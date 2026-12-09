@@ -9,12 +9,22 @@
 
 Versions:
 
+- v1.3 (2026-12-09, mission 2e00-1-rfc12-write): spike S1 of mission
+  7141-67 passed with conditions, so the runtime is run, not only
+  documented, on every target; the question "if S1 fails" closes.
+  Embeddings were bit-identical across platforms at one thread, so
+  REQ-SRC-065 compares SHA-256s first and each batch records its thread
+  count (REQ-SRC-060, 066). The app's utility processes are not confined
+  by Node's permission model, and Node 24's does not block network
+  connects (Security and privacy; REQ-SEC-452's test). The macOS JIT
+  entitlement goes to RFC-0008. The `.wasm` is 14.8 MB; build time uses
+  S1's smoke.
 - v1.2 (2026-12-09, mission 2e00-1-rfc12-write): the search index moves
   to its own subdirectory, `index/` (D7141-116 as amended in `4fa26c2`),
   so backups and indexers can skip it; the markers that make them skip it
   are left to the directories and logging RFC of mission 7141-69, as is
   whether the search and index processes relay their log records
-  (REQ-SRC-111, REQ-SEC-455, "Unresolved questions" 9 and 10).
+  (REQ-SRC-111, REQ-SEC-455, and two new unresolved questions).
 - v1.1 (2026-12-09, mission 2e00-1-rfc12-write): design review 2e00-2,
   round 1 (2 blocking, 17 minor), applied with orchestrator 7141-68's
   rulings. B1: a read-only search process answers every app search
@@ -230,13 +240,13 @@ Terms:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-SRC-060 | Each generation shall record its model repository and full commit, the path, size and SHA-256 of each model file, the tokenizer file's SHA-256, the quantization, the dimensions, the input rule, the chunking rule, the query and document templates, the floor, the runtime epoch, its state (`building`, `ready`, `retired`) and its creation time; each batch shall record the runtime's name and version. [example] |
+| REQ-SRC-060 | Each generation shall record its model repository and full commit, the path, size and SHA-256 of each model file, the tokenizer file's SHA-256, the quantization, the dimensions, the input rule, the chunking rule, the query and document templates, the floor, the runtime epoch, its state (`building`, `ready`, `retired`) and its creation time; each batch shall record the runtime's name and version and the runtime's thread count. [example] |
 | REQ-SRC-061 | viewsesh shall start a new generation only when the build's generation key (Design, "Generations") differs from that of every generation in the search index, never for a runtime version alone. [example] |
 | REQ-SRC-062 | Searches shall use the newest `ready` generation whose model files the build carries and whose runtime epoch and tokenizer equal the build's, else the newest `building` one, with its coverage. [example] |
 | REQ-SRC-063 | When a generation becomes `ready`, viewsesh shall mark every older generation `retired` and delete its vectors in the background. [example] |
 | REQ-SRC-064 | A release that changes the generation key by a new model shall also bundle the previous release's model files, so that the previous generation keeps answering while the new one builds; a library whose only generation the build cannot use (REQ-SRC-062) shall be answered by the new generation, with its coverage. [example] |
-| REQ-SRC-065 | If a pull request changes the runtime's or the tokenizer's version, then CI shall fail unless every embedding of the committed synthetic set has a cosine similarity of at least 0.999 (target, spike S5) with its golden vector, or the pull request raises the runtime epoch. [example] |
-| REQ-SRC-066 | A record's provenance panel (RFC-0001 REQ-UI-022) shall name, for each of its vectors, the generation and the runtime version of the batch that embedded it. [example] |
+| REQ-SRC-065 | If a pull request changes the runtime's or the tokenizer's version, then CI shall embed the committed synthetic set at one thread and fail unless every embedding has its golden vector's SHA-256 or, where one differs, every embedding has a cosine similarity of at least 0.999 (target, spike S5) with its golden vector, or the pull request raises the runtime epoch. [example] |
+| REQ-SRC-066 | A record's provenance panel (RFC-0001 REQ-UI-022) shall name, for each of its vectors, the generation and the runtime version and thread count of the batch that embedded it. [example] |
 
 ### Deletion readiness
 
@@ -321,9 +331,14 @@ the keyword leg's thread (REQ-SRC-113, 115). The cost is a second model
 copy while the index process runs (estimate: the 97.9 MB int8 file plus
 the runtime's arena, measured by spike S2); the index process exits when
 idle (REQ-SRC-045). The main process sets it to the lowest priority
-`os.setPriority` offers (spike S1 records it per OS); its thread count
-comes from S2, at most half the logical CPUs, and is 1 under the CLI's
-permission model (RFC-0001 REQ-SEC-021).
+`os.setPriority` offers on each OS (REQ-SRC-042's test reads it back).
+It embeds at one thread, at which spike S1 measured bit-identical
+embeddings across platforms, unless S2 shows more threads worth it and
+S5 shows they keep the bits; never more than half the logical CPUs, and
+1 under the CLI's permission model (RFC-0001 REQ-SEC-021).
+
+Neither process is confined by Node's permission model, which Electron's
+utility process does not enforce (S1; "Security and privacy").
 
 ### The search index file
 
@@ -337,7 +352,7 @@ derived index files, so backups and content indexers can skip it while
 every evidence file stays backed up; which markers tell them to (Linux
 `CACHEDIR.TAG`, a macOS backup exclusion, Windows' not-content-indexed
 attribute) is the directories and logging RFC's decision (mission
-7141-69; Unresolved question 9), not this RFC's.
+7141-69; Unresolved question 8), not this RFC's.
 
 **D7141-047 and P3.** D7141-047 makes the library one SQLite database that
 stores each distinct line once. D7141-116 reads that database as the
@@ -431,12 +446,16 @@ the mapper gave 0 errors.
   dimensions, Apache-2.0 with a LICENSE file in its repository, 97.9 MB
   (measured, research 7141-61 section 4); granite-embedding-small-english-r2
   (52.5 MB) is the fallback if spike S2 shows it too slow (D7141-109).
-- **Runtime.** `onnxruntime-web`'s Node build, WebAssembly only, with
-  `@huggingface/tokenizers` (D7141-110): research 7141-61 section 3 found
-  it documented for every supported platform and for the CLI under Node's
-  permission model (documented, not run; spike S1 confirms). Each needs
-  its tool evaluation and Phase 2 approval (D7141-069, RFC-0004
-  REQ-SEC-151).
+- **Runtime.** `onnxruntime-web` 1.31.1's Node build, WebAssembly only,
+  one thread, with `@huggingface/tokenizers` 0.2.0 (D7141-110). Spike S1
+  of mission 7141-67 (research 7141-67, in its pull request) ran all three
+  models with it under `node --permission` on Node 24.22.3 and 26.13.1
+  and in Electron 45.6.2's utility process, on macOS 27 (M5 Max), Ubuntu
+  24.04 and 26.04 (x64 and arm64), `windows-2025` and `windows-11-arm`,
+  and saw 0 network sockets on macOS and Linux (measured). Its `.wasm` is
+  14.8 MB. Each package needs its tool evaluation and Phase 2 approval
+  (D7141-069, RFC-0004 REQ-SEC-151); `onnxruntime-web` declares two stale
+  dependencies it does not use, a yellow flag for its record (S1).
 - **Input and chunking.** Natural-language text is 2.8% of line bytes;
   tool output 24.8%, tool-call arguments 3.4%, base64 9.4%, harness
   payloads 28.2% (measured, S6 section 1), so embedding record text alone
@@ -452,8 +471,11 @@ the mapper gave 0 errors.
   2,000,000 vectors, estimate), re-reading newer blocks when
   `data_version` on `index/search.db` changes.
 - **Claims.** A semantic miss is never absence (REQ-SRC-017, D7141-038).
-  Bit-identity across platforms and thread counts is unknown until spike
-  S5; each vector names the runtime that made it (REQ-SRC-066).
+  At one thread, embeddings had identical SHA-256s across all 83 runs per
+  model on every platform S1 ran (measured), so the same text embeds to
+  the same vector there; across thread counts it is unknown until spike
+  S5. Each vector names the runtime and thread count that made it
+  (REQ-SRC-066). Nothing more is claimed.
 
 ### Fusion
 
@@ -516,10 +538,11 @@ pretrained, bundled and frozen per release: viewsesh never trains it.
   automated pin move (D7141-117). The release bundles the previous model
   too (REQ-SRC-064), so the old generation answers while the new one
   builds, as RFC-0002 keeps an older parse until a reparse completes. The
-  model adds about 98 MB to every release and update package (52.5 MB for
-  the English fallback; RFC-0010 has no delta packages), about 196 MB to a
-  transition release, about 150 MB if the new model is the English one
-  (estimate): worth it against hours or days of partial coverage.
+  model and the 14.8 MB `.wasm` (S1) add about 113 MB to every release
+  and update package (67 MB with the English fallback; RFC-0010 has no
+  delta packages), about 211 MB to a transition release, about 165 MB if
+  the new model is the English one (estimate, from the measured file
+  sizes): worth it against hours or days of partial coverage.
 - **Retirement** (REQ-SRC-063) uses the delete and compact paths v0.2
   deletion uses (REQ-SRC-071).
 
@@ -580,13 +603,18 @@ first (FTS5 can return matches in rowid order unranked; inferred) and
 ranks in chunks, each continuation its own step under RFC-0002
 REQ-SEC-060's 2 s.
 
-**Build time.** Unknown until spike S2. The WebAssembly rates research
-7141-61 section 6 cites, about 1.9 and 2.5 embeddings a second at sequence
-length 512, give 9 to 12 hours for the corpus and 8 to 12 days for 50 GB
-(estimate); they are pessimistic, since most texts are far shorter (S6
-section 4). Its native and WebGPU rows are not this runtime. Searches
-answer throughout (REQ-SRC-047); S2 decides the toggle's default and the
-fallback model.
+**Build time.** Spike S1's smoke, not S2: the granite models took about
+4.3 s per 6 texts of 512 tokens at one thread on the M5 Max, 5 s on x64
+runners and 10 s on arm64 runners (measured), about 710, 610 and 310
+tokens a second. S6 counts 13.7 to 15.2 million multilingual tokens for
+the corpus (estimate, S6 section 6), so a first build of the corpus takes
+about 5 to 6 hours on the M5 Max, 6 to 7 on x64 and 12 to 14 on arm64,
+and 50 GB of content about 5 to 7 days on the first two and 12 to 13 days
+on arm64, at one thread (estimate). The 512-token rate is pessimistic:
+half of all texts have 44 tokens or fewer (S6 section 4), and repeated
+texts embed once (REQ-SRC-025). Searches answer throughout
+(REQ-SRC-047); S2 sets the batch size, the thread count, the toggle's
+default and whether the fallback model ships.
 
 ### Model supply
 
@@ -630,11 +658,11 @@ would change a requirement's text goes through RFC-0000.
 
 | Spike | Sets |
 |-------|------|
-| S1 runtime | that the design runs on every target, under the CLI's permission model, in a utility process and its worker thread; the lowest process priority per OS; the worker's network guards; else REQ-SRC-027 and an RFI |
+| S1 runtime (passed; research 7141-67, in its pull request) | the design runs on every target S1 ran, under `node --permission` on Node 24 and 26 and in Electron's utility process, with bit-identical embeddings at one thread; its conditions: the macOS JIT entitlement (RFC-0008 change), no permission model in the app's utility processes and none for network connects on Node 24 (Design, "Processes"), the 14.8 MB `.wasm`, and a yellow flag in `onnxruntime-web`'s record; REQ-SRC-027 stays the fallback |
 | S2 throughput and memory | batch size, thread count, memory bounds (REQ-SEC-454), the toggle's default, the fallback model |
 | S3 query latency, also during ingest and embedding (7141-67's added run) | REQ-SRC-032's and 082's targets |
 | S4 retrieval quality | candidate count, floor, case folding, window overlap |
-| S5 bit-identity | REQ-SRC-065's tolerance |
+| S5 bit-identity across thread counts | REQ-SRC-065's tolerance; whether the index process may use more than one thread |
 | S6 text shares and vocabulary (done, v1.3) | chunking, input, sizing |
 | Scale projection (7141-67's added run) | the approximate index's takeover point |
 
@@ -672,8 +700,8 @@ would change a requirement's text goes through RFC-0000.
   drift instead.
 - RFC-0001's raw FTS5 "advanced syntax": dropped; input could change the
   query (RFC-0004 T9).
-- macOS-only semantic search: not needed; the WebAssembly path is
-  documented for every platform (research 7141-61 section 10).
+- macOS-only semantic search: not needed; the WebAssembly path runs on
+  every platform (spike S1; research 7141-61 section 10).
 
 ## Security and privacy
 
@@ -688,7 +716,17 @@ would change a requirement's text goes through RFC-0000.
   or the mirror and checked at every load (REQ-SEC-450, 451; T13); pinning
   stops a changed file, not one bad when pinned, and the ONNX conversion
   is a third party's (research 7141-61 section 12).
-- **Network.** None (REQ-SEC-452, 453; T3).
+- **Network and confinement.** None (REQ-SEC-452, 453; T3). The app's
+  search and index processes are not confined by Node's permission model,
+  which Electron's utility process accepts but does not enforce (S1);
+  their confinement is RFC-0001 REQ-SEC-009 and 032, REQ-SEC-452 and the
+  OS-level network test, which also covers the CLI on the Node 24 floor,
+  whose `--permission` does not block network connects (S1).
+- **JIT on macOS.** The hardened runtime needs the
+  `com.apple.security.cs.allow-jit` entitlement on the app and its plain
+  Helper for WebAssembly (S1; Developer ID signing untested). It lets
+  those processes make writable, executable memory, which widens what an
+  exploited flaw in them could do (residual risk, RFC-0004 T2 and T6).
 - **Stored data.** Vectors are derived from record text and may reveal
   some of it (not measured); they sit unencrypted in the owner-only
   library like everything else (D7141-028). No query is logged or kept
@@ -742,8 +780,8 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | CLI test: `ingest` writes keyword rows and opens no model (spy) | REQ-SRC-053 |
 | Unit over generated generation records: every field of REQ-SRC-060 present; a key change starts a generation and a runtime version alone does not; queries pick the newest ready generation whose model is bundled and whose runtime epoch and tokenizer equal the build's, else the building one; a new ready generation retires the old and deletes its rows | REQ-SRC-060 to 063 |
 | Packaging test: a build with a new model bundles both models; an integration test over a library with only an old generation the build cannot use answers from the new one with coverage | REQ-SRC-064 |
-| CI check on a pull request that bumps `onnxruntime-web` or the tokenizer: the committed synthetic set is embedded and compared with golden vectors; a drift below the tolerance fails unless the runtime epoch rises | REQ-SRC-065 |
-| DOM test: a record's provenance panel names each vector's generation and runtime version | REQ-SRC-066 |
+| CI check on a pull request that bumps `onnxruntime-web` or the tokenizer: the committed synthetic set is embedded at one thread; equal SHA-256s pass, a set within the cosine tolerance passes, and a drift below it fails unless the runtime epoch rises; the same set embedded on each OS of the platform jobs gives the golden SHA-256s | REQ-SRC-065 |
+| DOM test: a record's provenance panel names each vector's generation, runtime version and thread count | REQ-SRC-066 |
 | Property over generated add and delete sequences in a test build: deleting a record removes its map row, and its text's vectors and code slots only when no record maps to it; results equal those of a fresh index built without the deleted records, also after compaction; `EXPLAIN QUERY PLAN` of each delete statement uses an index, never a scan | REQ-SRC-070, 071 |
 | Unit with a test deletion log: deletions above the mark apply in the transaction that raises it; v0.1 libraries keep the mark at 0 | REQ-SRC-072 |
 | Unit: `PRAGMA secure_delete` reads 1 on every `index/search.db` connection; a deleted sentinel vector's bytes are absent from the file | REQ-SRC-074 |
@@ -751,7 +789,7 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | Integration with a generated library where one word is in every record: the 50 most recently added show first, labelled; ranking proceeds in chunks, stops at an injected 2 s bound saying it is incomplete, and Continue Ranking takes a further bounded step; the stop names the unfinished leg | REQ-SRC-083, 084 |
 | CLI tests on three OSes under Node, the floor Node and packaged `--cli` mode: every flag and operator, `--help` naming the model sources, plain and JSON lines output with markers, the settings default, both legs awaited, coverage stated, nothing written (file hashes unchanged), exit codes 0, 2, 3 and 4; `index` with the lock held exits 4 and waits with `--wait`, and with no checked model updates the helpers and exits 3; the npm CLI with no model, a bad `--model-dir` and a good one; a failed index check gives T0 and filters with the reason | REQ-SRC-090 to 095 |
 | Unit with a local test server: the fetch script takes only listed files from the pinned commit or the mirror, fails on a changed byte or an unlisted file, and leaves no file on failure | REQ-SEC-451 |
-| OS-level network accounting (RFC-0001 REQ-SEC-010's test) over a scripted session with semantic search on, indexing and searching: no connection and no DNS query by the search, index or CLI processes; a loader spy shows every model and `.wasm` byte read from the bundle; in each worker thread `fetch` throws before any module loads | REQ-SEC-452 |
+| OS-level network accounting (RFC-0001 REQ-SEC-010's test) over a scripted session with semantic search on, indexing and searching: no connection and no DNS query by the search, index or CLI processes, the CLI run both under the `tool-pins.json` floor Node (Node 24, whose `--permission` does not block network connects, S1) and under the current release; a loader spy shows every model and `.wasm` byte read from the bundle; in each worker thread `fetch` throws before any module loads | REQ-SEC-452 |
 | Bundle scan and lint: no import of `onnxruntime-node`, `@huggingface/transformers` or a native inference addon | REQ-SEC-453 |
 | Property over generated hostile texts (a 4 MiB line of one repeated character, 10 MB of mixed scripts, deep Unicode combining sequences, 100,000 short words): tokenization reads at most 1 MiB, at most 64 windows are embedded, and the index process and query worker stay under their bounds | REQ-SEC-454 |
 | Integration: an `index/search.db` with another `application_id`, an extra trigger, or an unknown `user_version`: the search process and `search` run T0 and filters and say why; the index process sets it aside as `index/search.db.refused`, logs it and builds a new one; a second refusal replaces the first | REQ-SEC-455 |
@@ -759,8 +797,10 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 
 ## Unresolved questions
 
-Closed in v1.1: the model pin stays out of D7141-094's automated moves;
-the commander answered "97) yes" (RFI 7141-97), recorded as D7141-117.
+Closed: the model pin stays out of D7141-094's automated moves (v1.1;
+the commander answered "97) yes" to RFI 7141-97, recorded as D7141-117);
+and what to do if the runtime fails on a platform (v1.3; spike S1 passed
+on every target it ran, and REQ-SRC-027 stays the fallback).
 
 1. **Toggle default.** Suggested answer: on, labelled alpha, unless spike
    S2 shows indexing too heavy for a laptop (for example, more than a day
@@ -775,27 +815,24 @@ the commander answered "97) yes" (RFI 7141-97), recorded as D7141-117.
    model commit, never latest, tagged
    `models-<model slug>-<first 12 hex of the commit>`; RFC-0008 adds the
    name and a check.
-5. **If S1 fails on a platform.** Suggested answer: that platform shows
-   semantic search unavailable (REQ-SRC-027) and the session commander
-   raises an RFI before v0.1 (D7141-108, P4).
-6. **Chinese, Japanese and Thai word search.** Suggested answer: a v0.2
+5. **Chinese, Japanese and Thai word search.** Suggested answer: a v0.2
    opt-in trigram index that shows its size (research 7141-61 section 13,
    question 7); the multilingual semantic leg covers them in meaning.
-7. **Which RFC designs v0.2 content deletion?** Suggested answer: a v0.2
+6. **Which RFC designs v0.2 content deletion?** Suggested answer: a v0.2
    change to RFC-0002: custody events, the ordered log REQ-SRC-072 reads,
    and `secure_delete` or a vacuum for `viewsesh.db`.
-8. **The keyword index's growth from harness text** (about double;
+7. **The keyword index's growth from harness text** (about double;
    Design, "Scale"). Suggested answer: keep the `harness` column in v0.1,
    since RFC-0002 REQ-PRV-061 asks for it and filters cannot find harness
    text; if users report the size, a v0.2 setting leaves it out and says
    harness records are then found only by filters.
-9. **Which markers keep backups and content indexers out of `index/`?**
+8. **Which markers keep backups and content indexers out of `index/`?**
    Suggested answer: the directories and logging RFC (mission 7141-69)
    decides them for every derived directory at once; RFC-0012 sets none.
-10. **Do the search and index processes write their own product logs or
-    relay them to the main process?** Suggested answer: follow the
-    directories and logging RFC (mission 7141-69); REQ-SRC-111 already
-    allows either.
+9. **Do the search and index processes write their own product logs or
+   relay them to the main process?** Suggested answer: follow the
+   directories and logging RFC (mission 7141-69); REQ-SRC-111 already
+   allows either.
 
 ## Changes other documents need
 
@@ -829,7 +866,8 @@ new rows after "Update feed":
 | Model manifest | `packages/core/src/search/models.json` | RFC-0012 REQ-SEC-450, 451 |
 | npm script | `models:fetch` | RFC-0012 REQ-SEC-451 |
 new Design note in "Toolchain pins" (REQ-BLD-094 is frozen and unchanged): The search model's manifest is not a pin the `pin-bump` job moves; a model change is a release decision made by pull request, with RFC-0012's transition (D7141-117).
-new text in "Release artifacts": The app bundles the model files and the onnxruntime-web `.wasm`: about 98 MB more per release and update package (52.5 MB for the English fallback; estimate), about 196 MB in a release that changes the model (about 150 MB if the new model is the English one; RFC-0012 REQ-SRC-064); the third-party notices carry the model's Apache-2.0 licence.
+new text in "Release artifacts": The app bundles the model files (97.9 MB) and the onnxruntime-web `.wasm` (14.8 MB): about 113 MB more per release and update package (67 MB with the English fallback; estimate), about 211 MB in a release that changes the model (about 165 MB if the new model is the English one; RFC-0012 REQ-SRC-064); the third-party notices carry the model's Apache-2.0 licence.
+new Design note after the paragraph ending "silicon build ("Builds") does not set it." (RFC-0008 has no entitlements text yet): The macOS app and its plain Helper carry the hardened-runtime entitlement `com.apple.security.cs.allow-jit`, which the WebAssembly runtime of RFC-0012 needs (spike S1 of mission 7141-67; Developer ID signing with it is untested); no other process or entitlement is added.
 ```
 
 **[RFC-0004](0004-threat-model.md)** (owner 7141-62): the Summary and
