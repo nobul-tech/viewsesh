@@ -1,0 +1,86 @@
+# Throwaway Phase 2 test of mission 305f-1-records-ci: actions/attest at
+# its candidate pin attests one generated file, and gh 2.106.0 verifies it.
+# HELD: on this public repository the Action signs through the public
+# Sigstore instance and writes the attestation to its public, immutable
+# transparency log. Pushing branch spike/305f-1-attest runs it, so the
+# branch stays local until the commander approves that public write.
+# Never merged, no pull request.
+name: spike-305f-1-attest
+
+on:
+  push:
+    branches: [spike/305f-1-attest]
+
+permissions: {}
+
+concurrency:
+  group: spike-305f-1-attest-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  attest:
+    name: attest and verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # the OIDC token Sigstore's certificate authority needs
+      attestations: write # store the attestation through the attestations API
+    steps:
+      - name: Generate the subject
+        id: subject
+        env:
+          COMMIT: ${{ github.sha }}
+        run: |
+          mkdir "$RUNNER_TEMP/spike"
+          printf 'viewsesh attestation spike 305f-1 at %s\n' "$COMMIT" > "$RUNNER_TEMP/spike/subject.txt"
+          sha256sum "$RUNNER_TEMP/spike/subject.txt"
+          echo "path=$RUNNER_TEMP/spike/subject.txt" >> "$GITHUB_OUTPUT"
+      - name: Attest (SLSA provenance)
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.subject.outputs.path }}
+      # gh 2.106.0, checked against the SHA-256 its evaluation record pins
+      # (docs/engineering/tool-evaluations/gh.md, D7141-113), as ci.yml does.
+      - name: Install gh 2.106.0 (SHA-256 pinned)
+        env:
+          GH_CLI_VERSION: "2.106.0"
+          GH_CLI_SHA256: "a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033"
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/gh.tar.gz" \
+            "https://github.com/cli/cli/releases/download/v${GH_CLI_VERSION}/gh_${GH_CLI_VERSION}_linux_amd64.tar.gz"
+          echo "${GH_CLI_SHA256}  $RUNNER_TEMP/gh.tar.gz" | sha256sum --check --strict
+          mkdir "$RUNNER_TEMP/gh-cli"
+          tar -xzf "$RUNNER_TEMP/gh.tar.gz" -C "$RUNNER_TEMP/gh-cli" --strip-components=2 "gh_${GH_CLI_VERSION}_linux_amd64/bin/gh"
+          "$RUNNER_TEMP/gh-cli/gh" --version
+          echo "$RUNNER_TEMP/gh-cli" >> "$GITHUB_PATH"
+      - name: Verify (attestations API, then the bundle offline)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUBJECT: ${{ steps.subject.outputs.path }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          ATTESTATION_URL: ${{ steps.attest.outputs.attestation-url }}
+        run: |
+          echo "attestation: $ATTESTATION_URL"
+          gh attestation verify "$SUBJECT" --repo "$REPO" \
+            --signer-workflow "$REPO/.github/workflows/spike-305f-1-attest.yml" \
+            --source-ref "$REF" --deny-self-hosted-runners
+          gh attestation verify "$SUBJECT" --repo "$REPO" --bundle "$BUNDLE" \
+            --signer-workflow "$REPO/.github/workflows/spike-305f-1-attest.yml" \
+            --source-ref "$REF" --deny-self-hosted-runners --format json \
+            --jq '.[] | {predicateType: .verificationResult.statement.predicateType, tlog: [.attestation.bundle.verificationMaterial.tlogEntries[]?.logIndex], timestamps: [.verificationResult.verifiedTimestamps[].type]}'
+      - name: Verify fails for a changed subject
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUBJECT: ${{ steps.subject.outputs.path }}
+          REPO: ${{ github.repository }}
+        run: |
+          printf 'changed\n' >> "$SUBJECT"
+          if gh attestation verify "$SUBJECT" --repo "$REPO"; then
+            echo "::error::verification passed for a changed subject"
+            exit 1
+          fi
+          echo "verification failed for the changed subject, as expected"
