@@ -371,6 +371,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     cite them all and add P21 (D7141-125); the Intent statements of
     `decisions.md` and `design-principles.md` state their scope
     positively. Merged as PR #26 (`f7587ca`, mission 7141-72).
+  - Merged as PR #23 (`1ffb57e`, mission 7141-73): RFC-0005 v1.6, with
+    the `lint:instructions` check (REQ-HRN-067), RFC-0008 v1.10, the new
+    RFC-0014 v1.0 on harness evaluation, and
+    `docs/engineering/agentic-development.md` v1.16 as plain positive
+    instructions (D7141-125).
   - Mission 7141-72's guides pull request: `AGENTS.md`, `CLAUDE.md` and
     the `docs/`, `rfcs/` and `fixtures/` guides as plain positive
     instructions (D7141-125). An independent meaning check compared all
@@ -392,13 +397,12 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      commander's "90) proceed with all work that is not blocked. all
      missions are approved to download packages adhering to web
      standards and tool-eval guidance." (RFI 7141-90).
-  2. **D7141-125 remediation:** the repository's agent-facing files
-     rewritten as plain positive instructions, each rule's meaning
-     checked before and after: `docs/engineering/agentic-development.md`
-     (mission 7141-73), the `lint:instructions` check (D7141-138, in
-     RFC-0005 v1.6), and
-     `agents/prompts/` and `agents/rules/` (mission 7141-70); the
-     commander's aitools rules through an aitools issue (cross-repo).
+  2. **D7141-125 remediation:** the rest of the repository's agent-facing
+     files rewritten as plain positive instructions, each rule's meaning
+     checked before and after: `agents/prompts/` and `agents/rules/`
+     (mission 7141-70); the commander's aitools rules through an aitools
+     issue (cross-repo); and the `lint:instructions` check that enforces
+     it (D7141-138; RFC-0005 v1.6, REQ-HRN-067).
   3. **Acceptance:** RFC-0001 after the spike results and RFC-0012's
      amendments; RFC-0002 after the Windows and Linux writer-lock
      evidence; RFC-0011; RFC-0012.
