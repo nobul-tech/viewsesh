@@ -64,7 +64,7 @@ One feature per session. Work that spans sessions keeps its plan in
 | `npm run check` | Format, lint, typecheck, unit tests, guards (under 60 s); the stop hook runs it |
 | `npm run check:full` | `check`, then `npm test` and the end-to-end tests |
 | `npm test` | Unit, integration and conformance tiers, never end-to-end or corpus tests; today `node --test` over `tools/` and the fixture generators |
-| `npm run attest -- squash-body <pr> --body-file <file> --author <a>` / `check-commit <sha> --author-login <login>` | Build a pull request's squash-merge message; check a commit on `main`. `<a>` is the address D7141-104 sets for the merging account, `<login>` that account's GitHub login ([RFC-0007](rfcs/0007-agent-attestation.md)) |
+| `npm run attest -- squash-body <pr> --body-file <file> --author <a>` / `check-commit <sha> --author-login <login>` | Build a pull request's squash-merge message; check a commit on `main`. `<a>` is the address the commander chose for the merging account (D7141-104), `<login>` that account's GitHub login ([RFC-0007](rfcs/0007-agent-attestation.md)) |
 | `npm run guard -- --staged` | Corpus guard over the staged files; run it by hand before every commit until git hooks do; `--help` lists the other modes |
 | `npm run test:corpus` | Opt-in tier over a real local corpus (`VIEWSESH_CORPUS=<path>`) |
 | `npm run agents:sync` | Regenerate `.claude/` and `.cursor/` files from `agents/` |
@@ -126,8 +126,8 @@ Commands and the Layout directories arrive with the scaffolding;
   its commits. A pull request with any agent commit lands under the
   address the commander chose for the merging account, the attestations
   recording the agents (D7141-104); one whose commits are all by one
-  person or one allow-listed bot keeps that author (RFC-0007, "Squash
-  merges").
+  person or one allow-listed bot keeps that author
+  (RFC-0007, "Squash merges").
 - Branch prefixes: `feature/`, `fix/`, `docs/`. Work in a git worktree, not
   the main checkout.
 - Agents reach GitHub through the commander's authenticated `gh` CLI or

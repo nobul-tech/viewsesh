@@ -315,9 +315,11 @@ address. For a commit that carries `Agent-Attestation` and is not by the
 agent identity, it asks GitHub with
 `gh api repos/{owner}/{repo}/commits/<sha> --jq .author.login`, where
 `<sha>` is the commit's full SHA, and the commit passes the second rule
-only when the login equals `<login>`. A `gh` failure or an empty login
-exits 3. Without `--author-login`, only the agent identity passes; with
-it, nothing else changes.
+only when the login equals `<login>`, compared without regard to case,
+as GitHub compares logins. A `gh` failure or an empty or `null` login
+exits 3; `gh` prints an empty login when GitHub links the author's
+address to no account. Without `--author-login`, only the agent identity
+passes, and `gh` is not asked; with it, nothing else changes.
 
 A commit that carries `Agent-Attestation` and passes the second rule, by
 the agent identity or by the `--author-login` account, may carry

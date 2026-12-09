@@ -52,11 +52,13 @@ Versions:
   the pushing account's login (`github.actor`) and the workflow token
   through `env:` ("CI workflows"); Motivation, the settings paragraph and
   "Security and privacy" follow; no address other than `info@nobul.tech`
-  is written.
-  Motivation cites the renumbered RFIs 7141-82 and 83. Doc review 9615-5
-  round 2, wording only: "Commit identities" no longer repeats its table
-  and heading line on D7141-104; Motivation says in one sentence why the
-  RFIs were renumbered; "Security and privacy" says "authored under".
+  is written. Motivation cites the renumbered RFIs 7141-82 and 83, and
+  RFI 7141-89. Doc review 9615-5, rounds 2 and 3, wording only: "Commit
+  identities" no longer repeats its table and heading line on D7141-104;
+  Motivation says in one sentence why the RFIs were renumbered, and in
+  another what RFI 7141-89 settled; "Security and privacy" says the push
+  run checks the account GitHub resolves the squash commit's author to;
+  "Branches and merging" is rewrapped.
 - v1.7 (2026-12-09, mission 7141-58-rfc8-followup): acceptance review
   7141-55's requirement findings, as the session commander settled them
   (D7141-071, review after). B1 and N1: REQ-BLD-073 names the call forms
@@ -295,11 +297,11 @@ requests ("80) approved.", D7141-094) and pull requests gated only by
 fast Linux checks ("81) ok lets go with all your suggestions here",
 D7141-095). Answering RFI 7141-82, he settled the merge method: "lets use
 squash, thats decided." (D7141-103). Answering RFI 7141-83, he chose the
-account that merges, which authors each squash commit of an agent pull
-request, and answering RFI 7141-89, after GitHub refused that account's
-noreply address, the address it authors under, "for now" (D7141-104).
-He was asked the first two as RFIs 7141-57 and 58, renumbered because
-turn 45's RFIs already held those numbers.
+account that merges to author each squash commit of an agent pull
+request; after GitHub refused that account's noreply address, he chose,
+answering RFI 7141-89, the address it authors under "for now"
+(D7141-104). He was asked the first two as RFIs 7141-57 and 58,
+renumbered because turn 45's RFIs already held those numbers.
 
 Decisions this builds on ([decision log](../docs/decisions.md)): D7141-001
 (the repository), D7141-002 (MIT), D7141-004 (three OSes), D7141-009 (free
@@ -1148,12 +1150,11 @@ pending. Order:
   the account's noreply address as `gh pr merge --author-email` on
   2026-12-09 ("Invalid email address"), so that address is not used. A
   person's own pull request may land under that person's chosen address.
-  `main` gets one
-  Conventional Commit per pull request, its subject the pull request
-  title (REQ-BLD-052) with the pull request's number, from which the
-  changelog is written (REQ-BLD-060); `red-first` records its red and
-  green commits in a comment (REQ-BLD-044), so the test-first proof
-  survives the squash. Pull requests #1 to #4 merged by rebase
+  `main` gets one Conventional Commit per pull request, its subject the
+  pull request title (REQ-BLD-052) with the pull request's number, from
+  which the changelog is written (REQ-BLD-060); `red-first` records its
+  red and green commits in a comment (REQ-BLD-044), so the test-first
+  proof survives the squash. Pull requests #1 to #4 merged by rebase
   (`gh pr merge --rebase`), before D7141-103, and stay as they are.
 - Agents reach GitHub through the commander's authenticated `gh` CLI or
   the GitHub connector or MCP server (D7141-084). No script, workflow or
@@ -1490,9 +1491,9 @@ requires:
   (REQ-BLD-054, 055, 086; D7141-022, D7141-065, D7141-077). The squash
   commit of an agent pull request is authored under the address the
   commander chose for the merging account, which D7141-065 allows on his
-  own commits, and it is checked too, after the merge, by the GitHub
-  account its author resolves to (RFC-0007 REQ-HRN-101; D7141-103,
-  D7141-104).
+  own commits; after the merge, the push run checks that GitHub resolves
+  its author to the account that pushed it (RFC-0007 REQ-HRN-101;
+  D7141-103, D7141-104).
 - The build identity holds no host name, user name or path, because it is
   shown in screenshots and written into exports and the custody log
   (REQ-BLD-025).
