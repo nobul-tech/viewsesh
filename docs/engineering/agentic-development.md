@@ -11,6 +11,12 @@ product design (RFCs in `rfcs/`). NOT project decisions
 `docs/research/`). **Audience**: Maintainers, contributors and coding agents
 working in this repository.
 
+v1.15 (2026-12-09, mission 7141-73): corrections from research
+[7141-71](../research/7141-71-agent-harness.md), section 7. The cloud agent
+row names `.cursor/environment.json` as verified; the threat model is
+RFC-0004 (Proposed); the rule-to-check map is planned as a file RFC-0005
+REQ-HRN-050 generates; the readiness review counts Factory's nine pillars.
+
 v1.14 (2026-12-09, mission 7141-71): the "Harness review" row links the
 [agentic development resources](agentic-resources.md).
 
@@ -190,7 +196,7 @@ Test integrity rules for agents:
 | Pinned toolchain | `.node-version` and `packageManager` in `package.json`; `.python-version` for the test oracles; lockfile committed; `npm ci`. Pins stay exact, and an automated pull request moves each to the newest release the day it meets REQ-SEC-151's 30-day age, or at once for a security release (D7141-070); agents merge it (D7141-094) | CI; Dependabot for npm and Actions; the `pin-bump` job for the other pins (REQ-BLD-094) | adopt |
 | Languages | Product, CLI, app and repository code is TypeScript; independent test oracles are Python 3 with the standard library only, under `<workspace>/test/oracles/`; no other language, except the bootstrap twins, JavaScript files a tool requires (on the language check's allow-list) and the one-line packaged launchers (D7141-058, D7141-083) | a check fails on code in another language (REQ-BLD-076) and on a Python import outside the standard library (REQ-BLD-077); CI runs every oracle with `-I` under the `.python-version` release on all three OSes (REQ-BLD-078) | adopt |
 | Per-worktree app state | In development and test the app keeps its store and logs under `VIEWSESH_DATA_DIR` (default `<worktree>/.viewsesh-dev/`), never the default app-data directory; one JSON-lines log per run; a `--smoke` launch mode for the bootstrap smoke test | `app.setPath('userData', ...)` in dev and test builds; E2E | adopt |
-| Cloud agent setup | Claude Code web, Cursor cloud and Copilot cloud agents set Node to the `.node-version` release in their environment setup, then run `scripts/bootstrap.sh`; a devcontainer provides the same | `.devcontainer/`, `.cursor/environment.json` (file name unverified), `.github/workflows/copilot-setup-steps.yml` | plan |
+| Cloud agent setup | Claude Code web, Cursor cloud and Copilot cloud agents set Node to the `.node-version` release in their environment setup, then run `scripts/bootstrap.sh`; a devcontainer provides the same | `.devcontainer/`, `.cursor/environment.json` (read when the cloud environment points at it), `.github/workflows/copilot-setup-steps.yml` | plan |
 | OS parity | Every CLI and app script is written, tested and evaluated on macOS, Windows and Linux (D7141-058): the `check` and `test` CI jobs run the tests of every workspace, `tools/` included, and of the fixture generators on all three: on Linux for every PR, and on macOS and Windows after each merge and nightly, opening an issue when they fail; `npm run check` runs locally before each push; Phase 2 tool tests run locally on the commander's Mac, his Windows machine and an Ubuntu container (D7141-095); a test skips an OS only through the platform-skip helper, which records the OS and a reason; a new dependency's evaluation record names all three platforms | CI matrix (REQ-BLD-079, 080); the `dependency-gate` job (REQ-BLD-081) | adopt |
 
 ### G. Parallel agents and risk
@@ -220,7 +226,7 @@ Test integrity rules for agents:
 
 | Practice | What we do | Enforced by | Status |
 |----------|-----------|-------------|--------|
-| Threat model | An RFC models transcripts as hostile input to the product: script injection into the renderer (and from there to the host), size and decompression bombs, path traversal, query injection in search, terminal escapes, invisible or bidirectional Unicode (Trojan Source), which the viewer shows, not hides. It also models the agents that build viewsesh: transcripts can carry prompt injection, and an agent session holds private data, reaches the network and can push to a public repository. Each threat gets a `REQ-SEC-*` requirement and a failing test before its defence | RFC | plan (RFC-0004) |
+| Threat model | An RFC models transcripts as hostile input to the product: script injection into the renderer (and from there to the host), size and decompression bombs, path traversal, query injection in search, terminal escapes, invisible or bidirectional Unicode (Trojan Source), which the viewer shows, not hides. It also models the agents that build viewsesh: transcripts can carry prompt injection, and an agent session holds private data, reaches the network and can push to a public repository. Each threat gets a `REQ-SEC-*` requirement and a failing test before its defence | [RFC-0004](../../rfcs/0004-threat-model.md) | adopt (RFC-0004, Proposed) |
 | Corpus handling | Agents read real corpus records under the terms of [D7141-029](../decisions.md); corpus-tier output is aggregate and content-free | corpus guard; corpus-tier output format; review | adopt |
 | Credential deny rules | Checked-in agent settings deny reads of SSH keys, cloud credentials and `.env` files (D7141-064; [what they deny and miss](credential-deny-rules.md)) | `.claude/settings.json` `permissions.deny`; `.cursor/cli.json`; `.cursorignore` | adopt |
 | Agent sandbox | Development agents, unattended and background runs included, run without an OS sandbox or egress limits for now. A sandbox would be considered only if one serves every harness and environment, never one per harness | none | dropped ([D7141-052](../decisions.md)) |
@@ -248,7 +254,7 @@ Test integrity rules for agents:
 | Flaky test quarantine | A flaky test is quarantined with an issue within one day; it never stays retried silently | adopt |
 | Mistake to rule | The second time agents make the same mistake, one line goes into the nearest `AGENTS.md` or the review rules; the third time it becomes a lint rule, structural test or hook. The PR cites the earlier occurrences | adopt |
 | Feedback flywheel | Each session's report (after action review or progress entry) names the friction the agent hit and any harness change it proposes; at each release the maintainer reviews them and removes rules as well as adding them | adopt |
-| Rule-to-check map | `docs/engineering/rule-checks.md` maps each `AGENTS.md` rule to the check that enforces it, or marks it unenforced; unenforced rules are the queue for new checks | adopt |
+| Rule-to-check map | `docs/engineering/rule-checks.md`, which `npm run agents:sync` generates from the area rules and `agents/hard-rules.json`, maps each hard rule and area invariant to the check that holds it, or marks it unenforced; unenforced rules are the queue for new checks ([RFC-0005](../../rfcs/0005-agent-harness.md) REQ-HRN-050) | plan (scaffold) |
 | Harness review | At each release and default-model change: Claude Code `/doctor prompt-audit` on the guides, rules and agents, and a review of this catalog against current vendor guidance, read from the [agentic development resources](agentic-resources.md); each vendor-specific row records its doc URL and last-verified date; removals go in `docs/decisions.md` | adopt |
 | Metrics | At each release: PR cycle time, CI failure causes, escaped defects, lint and complexity totals, rework within 14 days, test edits after the red commit, surviving mutants, agent tokens and spend per merged feature, computed by viewsesh over our own sessions, privately. The share of AI-written code is provenance, never a target | plan |
 
@@ -267,7 +273,7 @@ Confirmed by research and scheduled; each starts when its trigger is met.
 | Agent Skills | Project skills in the Agent Skills format, generated per harness from `agents/` | RFC-0005 revision |
 | Requirements register | Generated register of current requirement text and status | first change to an accepted requirement |
 | Maintenance agents | Weekly scheduled agent opens small PRs for stale docs and duplicate helpers | after v0.1 |
-| Readiness review | The v0.1 release review scores the repository against Factory's eight agent-readiness pillars | v0.1 |
+| Readiness review | The v0.1 release review scores the repository against Factory's nine agent-readiness pillars ([agent readiness](https://docs.factory.com/agent-readiness/overview)) | v0.1 |
 | Harness canaries | Nightly run of every check's must-fail fixture, if a check depends on something outside PRs | when such a check exists |
 | Typecheck after edit | `PostToolUse` runs the package typecheck, once its time is measured | after scaffolding |
 | Test-tamper signals | Product feature: flag, without any LLM, session events that alter checks (test edits, removed assertions, added skips, CI or hook edits), labelled derived observations (D7141-033) | v0.2 RFC |

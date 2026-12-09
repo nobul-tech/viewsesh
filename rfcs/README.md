@@ -17,6 +17,7 @@ Index of viewsesh design proposals. Process:
 | [0009](0009-session-exports.md) | Session exports | Accepted |
 | [0010](0010-updates.md) | Updates | Accepted |
 | [0011](0011-user-interface.md) | User interface | Proposed |
+| [0014](0014-harness-evaluation.md) | Harness evaluation | Proposed |
 
 ## Requirement ID ranges
 
@@ -43,6 +44,7 @@ Reserved so that RFCs written in parallel never collide:
 | `REQ-PRV`, `REQ-DED` | 0002 |
 | `REQ-ING` | 0003 |
 | `REQ-DOC` | none yet: reserve with the first DOC requirement |
-| `REQ-HRN-001` to `017`, `025` to `099`, `150` and up | 0005 |
+| `REQ-HRN-001` to `017`, `025` to `099`, `150` to `199`, `250` and up | 0005 |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
+| `REQ-HRN-200` to `249` | 0014 (harness evaluation; carved from 0005's range) |
 | `REQ-BLD-001` and up | 0008 (repository, build, CI and release) |

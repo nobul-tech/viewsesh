@@ -11,6 +11,8 @@ except where it interacts with project files. **Audience**: Session commander
 v1.0 (2026-12-08), mission 7141-13-claude-mech. Claude Code 2.1.339 on macOS
 (`claude --version`), Node v26.3.1.
 v1.1 (2026-12-08): errata markers (7141-18).
+v1.2 (2026-12-09): `Since` markers in sections 2 and 3 from research 7141-71
+(mission 7141-73).
 
 Evidence labels: **doc** = verbatim quote from the page cited; **probe** =
 local run described in [section 4](#4-probes); **inferred** = reasoned from
@@ -142,7 +144,12 @@ JSON output: universal `continue`, `stopReason`, `systemMessage`,
 `terminalSequence`; top-level `decision: "block"` + `reason`; and
 `hookSpecificOutput` with `hookEventName`. Doc [H]: "A hook's
 `additionalContext`, `systemMessage`, and `initialUserMessage` strings, and its
-plain stdout, are capped at 10,000 characters". PreToolUse precedence:
+plain stdout, are capped at 10,000 characters". (Since 2026-12-09: the
+hooks page says output past the cap is moved to a file, and Claude gets the
+file path and a preview of up to the first 2,000 characters, with no request
+to read the file; research
+[7141-71](7141-71-agent-harness.md), section 7 and Verification V52.)
+PreToolUse precedence:
 "`deny` > `defer` > `ask` > `allow`". Doc [H] on gates: "On `PreToolUse`, a
 timed-out `command`, `http`, or `mcp_tool` hook doesn't block the tool call,
 except for hooks whose failure blocks the action"; `onFailure` "Requires
@@ -263,7 +270,7 @@ You are the viewsesh doc reviewer. ...
 | Other fields | doc [S]: `tools`, `disallowedTools`, `model`, `permissionMode`, `maxTurns`, `autoCompactWindow`, `skills`, `mcpServers`, `hooks`, `memory`, `background`, `omitClaudeMd`, `effort`, `isolation`, `color`, `initialPrompt`, `experimental`. Unknown fields are ignored without error (Erratum v1.1: this last sentence is not in [S], so it is unverified, not doc; the closest [S] statement is that `--agents` JSON ignores `color` and `experimental`; see Verification V43.) |
 | Body | doc [S]: "The body becomes the system prompt ... not the Claude Code system prompt." Subagents still get CLAUDE.md files and project rules unless `omitClaudeMd: true` |
 | Live reload | doc [S]: "Claude Code detects the change within a few seconds and the next delegation uses the updated definition, with no restart needed." |
-| Frontmatter hooks need workspace trust | doc [S]: "a `-p` session doesn't count as trusted". probes B and C: the agent's frontmatter `PreToolUse` hook never fired |
+| Frontmatter hooks need workspace trust | doc [S]: "a `-p` session doesn't count as trusted". probes B and C: the agent's frontmatter `PreToolUse` hook never fired (Since 2026-12-09: [S] exempts user-level agents and `--agents` definitions: "Hooks from user-level subagents in `~/.claude/agents/` and from definitions you pass with `--agents` run without this step."; research [7141-71](7141-71-agent-harness.md), section 7 and Verification V53.) |
 
 Invocation:
 
