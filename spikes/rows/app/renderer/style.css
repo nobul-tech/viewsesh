@@ -1,0 +1,20 @@
+/* Throwaway spike code, mission 7141-65 / 4647-4-rows; never merged. */
+html, body, #root { margin: 0; height: 100%; overflow: hidden; }
+body { font: 13px/16px monospace; color: #1d1d1f; background: #fff; }
+* { box-sizing: border-box; }
+.app { display: flex; flex-direction: column; height: 100%; }
+.band { flex: none; height: 40px; padding: 2px 8px; background: #1b2b44; color: #fff; border-bottom: 2px solid #f5b400; font: 12px/18px monospace; white-space: pre; overflow: hidden; }
+.main { flex: 1; display: flex; min-height: 0; position: relative; }
+.list { flex: 1; min-width: 0; position: relative; overflow: clip; }
+.row { display: flex; border-bottom: 1px solid #dde; }
+.gutter { flex: none; width: 250px; padding: 2px 4px; background: #f2f2f6; border-right: 1px solid #ccd; color: #445; font: 11px/16px monospace; white-space: pre; overflow: hidden; }
+.content { flex: 1; min-width: 0; padding: 2px 6px; font: 13px/16px monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.marker { background: #fde; border: 1px solid #c8a; }
+.sizer { width: 1px; }
+.scrollbar { flex: none; width: 12px; position: relative; background: #eee; }
+.thumb { position: absolute; left: 1px; width: 10px; height: 24px; background: #889; }
+.results { position: absolute; top: 0; bottom: 0; right: 12px; width: 360px; overflow: clip; background: #fff; border-left: 1px solid #ccc; font: 11px/14px monospace; }
+.rhead { padding: 4px; background: #eef; }
+.result { padding: 2px 4px; border-bottom: 1px solid #eee; }
+.rloc { color: #556; }
+.rsnip { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28px; overflow: hidden; }

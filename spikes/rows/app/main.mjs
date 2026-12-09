@@ -1,0 +1,128 @@
+// Throwaway spike code, mission 7141-65 / 4647-4-rows; never merged.
+// Electron main process: one window (sandboxed renderer), one utility
+// process that owns the library, and an IPC router between them. The main
+// process never opens the database (RFC-0001 REQ-STO-007).
+// Environment: ROWS_DB (library file), ROWS_OUT (result JSON file),
+// ROWS_RUN (label), ROWS_WIDTH/ROWS_HEIGHT (window, default 1280x800),
+// ROWS_QUERIES (queries.json), ROWS_SCROLL_MS (default 10000),
+// ROWS_SPEED (px/s, default 5000), ROWS_MANUAL=1 (no automatic run).
+import { app, BrowserWindow, ipcMain, utilityProcess } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const env = process.env;
+const out = env.ROWS_OUT;
+const userData = path.join(path.dirname(path.resolve(out || 'rows-out.json')), `userdata-${env.ROWS_RUN || 'x'}`);
+app.setPath('userData', userData);
+const tStart = performance.now();
+const log = (...a) => console.log(`[main +${Math.round(performance.now() - tStart)}ms]`, ...a);
+
+const consoleLines = [];
+let util;
+let utilReady;
+const pending = new Map();
+let nextId = 1;
+
+function startUtility() {
+  util = utilityProcess.fork(path.join(here, 'utility.mjs'), [], {
+    serviceName: 'rows-store',
+    stdio: 'inherit',
+    env: { ...process.env, ROWS_DB: env.ROWS_DB },
+  });
+  utilReady = new Promise((resolve, reject) => {
+    util.once('exit', (code) => reject(new Error(`utility exited ${code}`)));
+    util.on('message', (m) => {
+      if (m && m.ready) { resolve(m); return; }
+      const p = pending.get(m.id);
+      if (!p) return;
+      pending.delete(m.id);
+      if (m.error) p.reject(new Error(m.error)); else p.resolve(m.result);
+    });
+  });
+}
+
+function callUtility(op, args) {
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    util.postMessage({ id, op, args });
+  });
+}
+
+const OPS = new Set(['open', 'page', 'search']);
+
+app.whenReady().then(async () => {
+  startUtility();
+  const ready = await utilReady;
+  log('utility ready', JSON.stringify(ready));
+  const win = new BrowserWindow({
+    width: Number(env.ROWS_WIDTH || 1280),
+    height: Number(env.ROWS_HEIGHT || 800),
+    useContentSize: true,
+    show: true,
+    webPreferences: {
+      preload: path.join(here, 'preload.cjs'),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      spellcheck: false,
+      backgroundThrottling: false,
+    },
+  });
+  win.webContents.on('console-message', (e) => {
+    const line = `${e.level}: ${e.message}`;
+    consoleLines.push(line.slice(0, 500));
+    console.log('[renderer]', line.slice(0, 300));
+  });
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+
+  // REQ-SEC-002 in miniature: only this window's main frame, only known ops.
+  ipcMain.handle('store', async (e, req) => {
+    if (e.sender !== win.webContents || e.senderFrame !== win.webContents.mainFrame) throw new Error('rejected sender');
+    if (!req || !OPS.has(req.op)) throw new Error('rejected op');
+    return callUtility(req.op, req.args || {});
+  });
+  ipcMain.handle('config', () => ({
+    run: env.ROWS_RUN || 'manual',
+    manual: env.ROWS_MANUAL === '1',
+    willChange: env.ROWS_WILL_CHANGE === '1',
+    scrollMs: Number(env.ROWS_SCROLL_MS || 10000),
+    speed: Number(env.ROWS_SPEED || 5000),
+    queries: env.ROWS_QUERIES ? JSON.parse(fs.readFileSync(env.ROWS_QUERIES, 'utf8')) : [],
+  }));
+  ipcMain.handle('metrics', () => app.getAppMetrics().map((m) => ({
+    type: m.type, name: m.name || m.serviceName || '', pid: m.pid,
+    workingSetKB: m.memory.workingSetSize, peakWorkingSetKB: m.memory.peakWorkingSetSize,
+    privateKB: m.memory.privateBytes,
+  })));
+  ipcMain.on('done', async (e, result) => {
+    const gpu = app.getGPUFeatureStatus();
+    const full = {
+      ...result,
+      env: {
+        platform: `${process.platform}-${process.arch}`,
+        versions: { electron: process.versions.electron, node: process.versions.node, chrome: process.versions.chrome },
+        sqlite: ready.sqlite,
+        gpu,
+        argvSwitches: process.argv.slice(2),
+        window: win.getContentSize(),
+        scaleFactor: (await import('electron')).screen.getPrimaryDisplay().scaleFactor,
+        refreshRate: (await import('electron')).screen.getPrimaryDisplay().displayFrequency,
+      },
+      console: consoleLines,
+      mainMs: Math.round(performance.now() - tStart),
+    };
+    const text = JSON.stringify(full);
+    if (out) fs.writeFileSync(out, text + '\n');
+    console.log(`ROWS_RESULT ${JSON.stringify({ run: full.run, summary: full.summary })}`);
+    util.kill();
+    app.quit();
+  });
+  await win.loadFile(path.join(here, '..', 'dist', 'renderer', 'index.html'));
+  log('window loaded');
+});
+
+app.on('window-all-closed', () => app.quit());

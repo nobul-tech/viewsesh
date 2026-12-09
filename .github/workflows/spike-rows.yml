@@ -1,0 +1,88 @@
+# Throwaway spike workflow, mission 7141-65 / delegate 4647-4-rows (spike
+# branch only; never merged). Measures RFC-0001 REQ-UI-009 and REQ-UI-032
+# on the reference machine (ubuntu-24.04, software rendering, warm
+# library): a synthetic 100,000-record session opened, scrolled and
+# searched in an Electron 45.6.2 + React 19.3.1 + TanStack Virtual 3.14.26
+# app built with Vite 8.3.7, five measured runs per variant.
+# Actions are pinned by commit SHA as ci.yml pins them; read-only token.
+name: spike-rows
+
+on:
+  push:
+    branches: [docs/7141-65-spike-runs]
+    paths:
+      - spikes/rows/**
+      - .github/workflows/spike-rows.yml
+
+permissions: {}
+
+jobs:
+  rows:
+    name: rows (${{ matrix.os }}, will-change ${{ matrix.will_change }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        os: [ubuntu-24.04]
+        will_change: ['0', '1']
+    defaults:
+      run:
+        shell: bash
+        working-directory: spikes/rows
+    env:
+      ROWS_WILL_CHANGE: ${{ matrix.will_change }}
+    steps:
+      - name: Data directory
+        working-directory: .
+        run: echo "DATA=$RUNNER_TEMP/rows" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Runner facts
+        run: |
+          uname -a
+          nproc
+          grep MemTotal /proc/meminfo
+          grep PRETTY_NAME /etc/os-release
+          echo "image: ${ImageOS:-unknown} ${ImageVersion:-unknown}"
+          lscpu | grep -E 'Model name|^CPU\(s\)'
+          df -h "$RUNNER_TEMP"
+      - name: Kit install (spikes/kit lockfile, ignore-scripts, min-release-age=30)
+        run: |
+          cp ../kit/package.json ../kit/package-lock.json ../kit/.npmrc .
+          npm ci
+          node node_modules/electron/install.js
+          ELECTRON_BIN="$(node -p "require('electron')")"
+          ELECTRON_RUN_AS_NODE=1 "$ELECTRON_BIN" -p "JSON.stringify({electron: process.versions.electron, node: process.versions.node, chrome: process.versions.chrome, sqlite: process.versions.sqlite})"
+          npm ls --all @tanstack/react-virtual @tanstack/virtual-core react react-dom vite
+      - name: Allow the Chromium sandbox (Ubuntu 24.04 restricts unprivileged user namespaces)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Generate the synthetic session (seed 4647)
+        run: |
+          mkdir -p "$DATA"
+          node gen/gen.mjs --out "$DATA/session.jsonl"
+          sha256sum "$DATA/session.jsonl"
+          cat "$DATA/queries.json"
+      - name: Build the warm library under Electron's Node
+        run: |
+          ELECTRON_BIN="$(node -p "require('electron')")"
+          ELECTRON_RUN_AS_NODE=1 "$ELECTRON_BIN" build-db.mjs --in "$DATA/session.jsonl" --db "$DATA/lib/viewsesh.db"
+          ls -l "$DATA/lib"
+      - name: Build the renderer (Vite)
+        run: node node_modules/vite/bin/vite.js build --config app/vite.config.mjs
+      - name: Measure (1 warm-up, 5 runs) under xvfb-run
+        run: xvfb-run -a --server-args="-screen 0 1920x1080x24" node run.mjs --db "$DATA/lib/viewsesh.db" --queries "$DATA/queries.json" --out "$DATA/out" --runs 5 --warmup 1
+      - name: Per-run results
+        if: always()
+        run: |
+          for f in "$DATA"/out/warmup-*.json "$DATA"/out/run-*.json; do
+            echo "== $f"
+            node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')); const s=r.steps||{}; const pick=(k)=>s[k]&&{interval:s[k].interval,work:s[k].work,dropped:s[k].droppedFrames,mismatch:s[k].bandMismatchFrames,placeholders:s[k].placeholderFrames,adj:s[k].adjustmentFrames,scrollTopNonZero:s[k].scrollTopNonZeroFrames,distance:s[k].distancePx,first:s[k].firstIndex,last:s[k].lastIndex,pages:s[k].pagesFetched,loaf:s[k].longAnimationFrames,worst:s[k].worstFrames}; console.log(JSON.stringify({run:r.run,error:r.error,willChange:r.willChange,open:s.open&&{toPaintedMs:s.open.toPaintedMs,openIpcMs:s.open.openIpcMs,outlineUtilMs:s.open.outlineUtilMs,firstCommitMs:s.open.firstCommitMs,visibleRows:s.open.visibleRows,firstLast:s.open.firstLast,pages:s.open.pages,totalSizePx:s.open.totalSizePx},scrollTop:pick('scrollTop'),probes:s.probes,scrollBig:pick('scrollBig'),search:s.search,memory:r.memory,stats:r.stats,layout:r.layout,env:r.env&&{gpu:r.env.gpu,refreshRate:r.env.refreshRate,scaleFactor:r.env.scaleFactor,window:r.env.window}}))" "$f"
+          done
