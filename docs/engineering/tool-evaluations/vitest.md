@@ -17,6 +17,10 @@ coverage example follow RFC-0008 v1.1 (`tools/` keeps `node --test`), and
 the network line follows D7141-061. Re-review c324-20-rr-web: RFI
 8097-4-5 notes RFC-0008 v1.1's `electron` job.
 
+v1.2 (2026-12-09), mission 7141-75-spike-amendments: spike 7141-65
+answers RFI 8097-4-5 ("Open questions"), and the bullet on running under
+Electron says the route is tested.
+
 Status: approved by the commander on 2026-12-09 (D7141-069), at the
 version this record pins. Phase 2 test: run by mission 7141-40 on macOS
 arm64 on 2026-12-09, passed; not run on Windows or Linux (section "Phase 2
@@ -174,9 +178,9 @@ Whether the project runs its own CI on Windows arm64: unknown.
   plan) and the JSONL fixture "by the app under Electron" (RFC-0002 test
   plan, REQ-PRV-022): Vitest runs under Node. Running it inside the
   unfused test build's Node (`ELECTRON_RUN_AS_NODE=1`) would satisfy its
-  engine range (Electron 45 bundles Node 24.23.0) but is documented
-  nowhere and untested; the alternative is an E2E test through the app
-  (RFI 8097-4-5).
+  engine range (Electron 45 bundles Node 24.23.0) and is documented
+  nowhere; spike 7141-65 tested it (RFI 8097-4-5, "Open questions"), and
+  an E2E test through the app stays the fallback.
 - TypeScript 7 (RFC-0001, "Versions and patches"): the coverage guide
   says TypeScript sources "are transpiled using esbuild", so the
   TypeScript 7 compiler takes no part in running tests; viewsesh
@@ -227,16 +231,15 @@ build step.
 
 ### Open questions
 
-Raised with the session commander; it needs his answer.
+None open. Answered:
 
 - RFI 8097-4-5: RFC-0003's conformance suite and RFC-0002's REQ-PRV-022
   fixture run under Node and Electron, and running Vitest inside
-  Electron's Node is not documented. Suggested answer: a scaffolding spike
-  runs `vitest run` with `ELECTRON_RUN_AS_NODE=1` against the unfused test
-  build; if it fails, an E2E ingest-and-compare through the app replaces
-  it. RFC-0008 v1.1 counts on the spike passing: its `electron` job runs
-  the core's conformance tier under Electron's Node ("Toolchain", "CI
-  workflows", REQ-BLD-009).
+  Electron's Node is not documented. Answered by spike 7141-65
+  ([research 7141-65](../../research/7141-65-vitest-electron.md)):
+  `vitest run` with `ELECTRON_RUN_AS_NODE=1` passes under the unfused
+  Electron 45.6.2 with all four pools on macOS, Linux and Windows;
+  RFC-0008 keeps the route and its fallback ("Toolchain").
 
 ## Phase 2 test
 

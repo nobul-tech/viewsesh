@@ -9,12 +9,30 @@
   by mission 7141-55-rfc8-accept; v1.7 by mission 7141-58-rfc8-followup;
   v1.8 by mission 7141-60-squash-merge; v1.9 by mission
   7141-62-rfc8-accept; v1.10 by mission 7141-73-harness-rfcs; v1.11 by
-  mission 2e00-16-amend-rfc4-8 and orchestrator 7141-68-search-rfc
+  mission 2e00-16-amend-rfc4-8 and orchestrator 7141-68-search-rfc; v1.12
+  by mission 7141-75-spike-amendments
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.12 (2026-12-09, mission 7141-75-spike-amendments; by pull request,
+  D7141-056): spike 7141-65 answers RFI 8097-4-5
+  ([research 7141-65](../docs/research/7141-65-vitest-electron.md)):
+  Vitest 5.1.0 ran under Electron 45.6.2's Node with
+  `ELECTRON_RUN_AS_NODE=1` against the unfused build on every runner of
+  the platform matrix, so "Toolchain" keeps the `electron` job's route,
+  adds a test that fails unless the tests ran under the pinned Electron,
+  and keeps the `--cli` route as the fallback for a later release; the
+  REQ-BLD-009 test row names that test. "Toolchain" and "Toolchain pins"
+  name the floor Node 24.24.0 (D7141-112) in place of 24.22.3. "Builds"
+  and the `e2e` row of "CI workflows" make Linux's `chrome-sandbox`
+  root-owned with mode 4755, which Chromium's sandbox needs on Ubuntu
+  24.04 and 26.04 ([research 7141-65](../docs/research/7141-65-drop-path.md),
+  finding 8; search spike S1 of mission 7141-67, section 7), and a new
+  question asks how the Linux `.zip` starts with the sandbox on. Spike
+  S1's note supports "Build identity"'s `allow-jit` text as v1.11 wrote
+  it. No requirement changed.
 - v1.11 (2026-12-09, mission 2e00-16-amend-rfc4-8, from
   [RFC-0012](0012-search.md)'s "Changes other documents need"; by pull
   request, D7141-056): Design notes, rows and text, with no existing
@@ -774,22 +792,33 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   between Node releases (7141-32 section 5) and content roots record it
   (RFC-0002 REQ-PRV-022). The core and the CLI keep a 24.x floor
   (RFC-0001 REQ-CLI-006), pinned in `tool-pins.json`: at this version
-  24.22.3, the first 24.x release that bundles SQLite 3.54.1, which meets
-  REQ-SEC-151's age from 2026-12-11T16:44:08Z. It replaces 24.15.0, which
-  advisories in Node and in its bundled undici, OpenSSL and SQLite affect,
-  and it follows each 24.x security release through the pin file alone
+  24.24.0, the 24.x security release of 2026-12-09, which bundles SQLite
+  3.54.1 and enters before REQ-SEC-151's age under D7141-070 (D7141-112).
+  It replaces 24.22.3 and 24.15.0, which advisories in Node and in its
+  bundled undici, OpenSSL and SQLite affect, and it follows each 24.x
+  security release through the pin file alone
   (REQ-BLD-094), since REQ-CLI-006, REQ-BLD-011 and 013 name the pin, not
   a number ([Node record](../docs/engineering/tool-evaluations/node.md),
   "Verdict"). Electron bundles its own Node (24.23 in Electron 45,
   RFC-0001); the `electron` job runs the core's conformance tier and the
   capability test under it on the platform matrix, through `vitest run`
   with `ELECTRON_RUN_AS_NODE=1` against the unfused test build. Vitest
-  does not document running there, so a scaffolding spike tries it first
-  ([Vitest record](../docs/engineering/tool-evaluations/vitest.md), RFI
-  8097-4-5). If it fails, the `electron` job instead ingests the
-  conformance fixtures through the unfused app's `--cli` mode and compares
-  the records and content roots with the tier's golden outputs, and runs
-  RFC-0001's REQ-STO-005 capability probe through the same mode.
+  does not document running there; spike 7141-65 ran Vitest 5.1.0 that
+  way under Electron 45.6.2 on macOS arm64, on Ubuntu 24.04 and 26.04
+  x64 and arm64, on Windows Server 2025 x64 and on Windows 11 arm64:
+  every pool's workers ran in Electron's Node and a failing test failed
+  the run
+  ([research 7141-65](../docs/research/7141-65-vitest-electron.md);
+  closes RFI 8097-4-5). The job runs the default `forks` pool, and one
+  of its tests fails unless `process.versions.electron` is the pinned
+  Electron release, so a run that silently used the runner's Node fails.
+  A build with the RunAsNode fuse off cannot host the job: Electron then
+  ignores the variable and refuses `child_process.fork`. If a later
+  Electron or Vitest release breaks the route, the `electron` job instead
+  ingests the conformance fixtures through the unfused app's `--cli` mode
+  and compares the records and content roots with the tier's golden
+  outputs, and runs RFC-0001's REQ-STO-005 capability probe through the
+  same mode.
 - **Floor job.** `npm ci` runs under the `.node-version` Node, because
   `engine-strict` makes npm refuse the root and `tools/` workspaces under
   the floor release (design review 7b46-1 read this in npm 11.16's
@@ -905,7 +934,7 @@ workflow's values, and each record's, with it (REQ-BLD-093).
 
 | Pin | Where | Age counted from |
 |-----|-------|------------------|
-| Node | `.node-version`; the floor job's release (REQ-BLD-013; 24.22.3 at this version) in `tool-pins.json`; each release's official archive SHA-256 per OS and architecture in `tool-pins.json` (REQ-BLD-010) | the `published_at` of its GitHub release |
+| Node | `.node-version`; the floor job's release (REQ-BLD-013; 24.24.0 at this version, D7141-112) in `tool-pins.json`; each release's official archive SHA-256 per OS and architecture in `tool-pins.json` (REQ-BLD-010) | the `published_at` of its GitHub release |
 | Python | `.python-version` | the later of its git tag's tagger date and its `release_date` on python.org |
 | npm | `packageManager` | its npm registry `time` entry |
 | Release binaries of approved tools (gitleaks, actionlint) | `tool-pins.json`: version, URL and SHA-256 per OS and architecture, read by `ci:fetch-tool` (REQ-BLD-091) | the GitHub release's `published_at` |
@@ -985,6 +1014,16 @@ zizmor, gitleaks, actionlint and npm sbom have their records too.
   builds the finished bundle is re-signed ad hoc after packaging
   ([Forge record](../docs/engineering/tool-evaluations/electron-forge.md),
   "Phase 2 result").
+- On Linux, Chromium's sandbox needs `chrome-sandbox` owned by root with
+  mode 4755: without it a window with the sandbox on (RFC-0001
+  REQ-SEC-001) aborts at launch on Ubuntu 24.04 and 26.04, where
+  `kernel.apparmor_restrict_unprivileged_userns` is 1
+  ([research 7141-65](../docs/research/7141-65-drop-path.md), finding 8;
+  search spike S1 of mission 7141-67, section 7). The `e2e` job sets that
+  owner and mode before Electron starts, and the `.deb` installs the file
+  with them; a test run with the sandbox off would test a configuration
+  users never get. A `.zip` cannot carry an owner or the setuid bit
+  (Unresolved questions).
 
 ### Build identity
 
@@ -1129,7 +1168,7 @@ Every OS stays tested, only not before a merge.
 | | `floor` (REQ-BLD-013) | the platform matrix |
 | | `electron` (the conformance tier and RFC-0001's REQ-STO-005 capability test under Electron's Node; RFC-0002 REQ-PRV-022's Node and Electron roots) | the platform matrix |
 | | `capability` (REQ-STO-005 under the `.node-version` Node) | the platform matrix |
-| | `e2e` | three OSes; Linux under a virtual display |
+| | `e2e` | three OSes; Linux under a virtual display, with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
 | | `package` (artifacts kept 7 days) | three OSes |
 | | `bootstrap` (REQ-BLD-071, 072) | three OSes, before any Node setup step |
 | | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `issues: write` only; REQ-BLD-095) | Linux |
@@ -1728,7 +1767,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Workflow check: the `test` job sets up the `.python-version` Python on all three OSes; unit: the oracle runner starts Python with `-I`, and fails naming the release when no interpreter of that minor version is found | REQ-BLD-078 |
 | Workflow check: `check` and `test` run over every workspace and the fixture generators on Linux in `ci.yml` for pull requests and pushes to `main`, and on macOS and Windows in `platforms.yml` for pushes to `main` and nightly; unit: a test skipped on a bare `process.platform` condition fails, and one skipped through the helper passes with its OS and reason in the report | REQ-BLD-079, 080 |
 | Unit over generated pull requests: a dependency whose record lacks a "Platforms" section, or whose section omits an OS, fails `dependency-gate` | REQ-BLD-081 |
-| Unit: `.node-version` and `packageManager` are exact releases; workflow check: every Node job but `bootstrap` downloads the official Node archive of `.node-version`'s release and checks its SHA-256 against `tool-pins.json`, installs the `packageManager` npm, then checks that `npm --version` prints that release on each OS, and installs Node no other way; a generated archive with one changed byte fails the setup step; the `floor` job switches to the `tool-pins.json` floor release only after `npm ci`; the `electron` job's test steps run under Electron; the `floor` job's floor release comes the same way, checked against its `tool-pins.json` SHA-256 | REQ-BLD-008, 009, 010, 013 |
+| Unit: `.node-version` and `packageManager` are exact releases; workflow check: every Node job but `bootstrap` downloads the official Node archive of `.node-version`'s release and checks its SHA-256 against `tool-pins.json`, installs the `packageManager` npm, then checks that `npm --version` prints that release on each OS, and installs Node no other way; a generated archive with one changed byte fails the setup step; the `floor` job switches to the `tool-pins.json` floor release only after `npm ci`; the `electron` job's test steps run under Electron, checked by a test that fails unless `process.versions.electron` is the pinned release; the `floor` job's floor release comes the same way, checked against its `tool-pins.json` SHA-256 | REQ-BLD-008, 009, 010, 013 |
 | Unit: each workspace's `engines.node`, core's and CLI's equal to `>=` the `tool-pins.json` floor; a range in any of the four dependency fields fails | REQ-BLD-011, 012, 014 |
 | A generated package with an install script outside `allowScripts`: `npm ci` fails; on the macOS runner, `npm ci` of the real lockfile passes with the `fsevents` entry | REQ-BLD-015 |
 | Unit over generated lockfile diffs and registry times: a transitive version 29 days old, added or changed, fails `dependency-gate` and is named; one 30 days old passes; a younger patch release of an approved package passes only when the body cites an advisory or release notes naming a security fix; a younger version brought in beside an excepted one fails | REQ-BLD-087 |
@@ -1818,6 +1857,12 @@ requests #1 to #4 merged by rebase before it.
   8097-2-3: `.zip` on every OS now; `.dmg`, the Windows installer and
   `.deb` after their makers pass the Forge record's test B with their
   overrides; and whatever format RFC-0010's updater needs.
+- How does the Linux `.zip` start with Chromium's sandbox on, since a zip
+  cannot make `chrome-sandbox` root-owned with mode 4755 ("Builds")?
+  Suggested answer: the release notes and the README give the two
+  commands for the extracted file (`sudo chown root:root` and
+  `sudo chmod 4755`), the `.deb` becomes the recommended Linux artifact
+  once its maker passes, and the app never turns the sandbox off.
 - Which release tool? Suggested answer: release-please, evaluated before
   the first release, with a GitHub App token the maintainer creates; no
   `release.yml` until then.

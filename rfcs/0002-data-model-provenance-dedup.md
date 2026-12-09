@@ -9,6 +9,20 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
+- v1.13 (2026-12-09, mission 7141-75-spike-amendments): the results of
+  [spike 7141-65](../docs/research/7141-65-writer-lock.md) on the writer
+  lock, run on macOS, Ubuntu 24.04 and 26.04 and Windows Server 2025,
+  under Node and Electron's Node in every pairing: a held lock blocks
+  every other process, and another process took a killed holder's lock
+  within 7 ms on macOS and Linux and 40 ms on Windows. "The lock" and
+  "Only SQLite opens these files" give the measured behaviour, Windows
+  included; the test row of REQ-STO-020 to 022 no longer waits for a
+  spike, and its `fs` case expects the lock lost on macOS and Linux and
+  kept on Windows. "Local disks only" states that viewsesh refuses a
+  library on a network file system (D7141-132), with what Node reports
+  on each OS, and names RFC-0013 (Proposed) for the check, so the lock
+  and network questions leave "Unresolved questions". No requirement is
+  added or changed (session commander, review after).
 - v1.12 (2026-12-09, mission 2e00-15-amend-rfc2): follows
   [RFC-0012](0012-search.md) (search), its "Changes other documents
   need". Storage: `record.id` is `INTEGER PRIMARY KEY AUTOINCREMENT`,
@@ -770,18 +784,24 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
   an open `BEGIN EXCLUSIVE` transaction on it, taken with busy timeout 0;
   a working directory's `owner.lock` works the same way. The OS drops a
   process's file locks when the process ends, so a killed holder leaves no
-  stale lock: on macOS another process took it within 2 ms (design review
-  dcbb-1's probe, 2026-12-09). On Windows the release can lag: the time it
-  takes "depends upon available system resources"
-  ([LockFileEx](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex)).
+  stale lock: after a SIGKILL (Windows `TerminateProcess`) another process
+  took it within 7 ms on macOS and Linux and within 40 ms on Windows,
+  under Node and under Electron's Node in every pairing
+  ([spike 7141-65](../docs/research/7141-65-writer-lock.md)). Windows
+  documents that the release "depends upon available system resources"
+  ([LockFileEx](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex)),
+  and SQLite's Windows build tries a busy lock three times, sleeping 1 ms
+  between tries, so a try there can take about 30 ms before it reports
+  the lock busy.
 - **Only SQLite opens these files.** On POSIX, `close()` "will cancel all
   POSIX advisory locks on the same file" for the whole process
-  ([SQLite](https://www.sqlite.org/howtocorrupt.html)), and the same probe
-  showed it on macOS: a holder that opened and closed `viewsesh.lock` with `fs`
-  lost the lock without knowing. So only the `Store` module opens the
-  database, the locks and their journals, and only RFC-0012's
-  `SearchIndex` module opens the search index's files, each through
-  SQLite (REQ-STO-029, 049).
+  ([SQLite](https://www.sqlite.org/howtocorrupt.html)), and spike 7141-65
+  showed it on macOS and Linux: a holder that opened and closed
+  `viewsesh.lock` with `fs` lost the lock without knowing. Windows ties a
+  lock to its file handle, and there the holder kept it. On every OS only
+  the `Store` module opens the database, the locks and their journals, and
+  only RFC-0012's `SearchIndex` module opens the search index's files,
+  each through SQLite (REQ-STO-029, 049).
 - **Writing jobs.** Each takes the lock for the span below (REQ-STO-020),
   and the app runs them one at a time (REQ-STO-022); RFC-0010 REQ-UPD-009
   cites this list. Taking the lock first runs, in order, the schema check
@@ -836,8 +856,14 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
   (REQ-CLI-004, 014, 015, 019).
 - **Local disks only.** SQLite's documentation says "WAL does not work over
   a network filesystem" ([WAL](https://www.sqlite.org/wal.html), read
-  2026-12-09), and the lock relies on local file locks (Unresolved
-  questions).
+  2026-12-09), and the lock relies on local file locks, so viewsesh
+  refuses a library on a network file system (D7141-132); RFC-0013
+  (Proposed), "Location checks", specifies the check. Node's
+  `fs.statfs()` gives a usable type on Linux only, the `statfs(2)` magic
+  number (ext4 `0xef53`); on macOS it gives a bare `f_type` number (APFS
+  `0x1a`), and on Windows 0, for a local drive and a mapped SMB share
+  alike, where Windows' `GetDriveType` reports that share as a network
+  drive ([spike 7141-65](../docs/research/7141-65-writer-lock.md)).
 
 ### Adapter upgrades
 
@@ -1052,7 +1078,7 @@ denied reads of the credential list (RFC-0004 REQ-SEC-155).
 | Unit with a test adapter at versions 1.0.0 and 1.1.0: after the build's adapter moves to 1.1.0, the app and `list` report the count and re-parse only on request (not at startup, after an update or in an ingest), and a version with no parse is not counted; the 1.0.0 records and rows remain; every acquisition custody root is unchanged; the reparse's entries, row and custody root verify, and its rows' `acquisition` values equal the 1.0.0 rows'; the view, search (one hit per line), `list`, `show`, exports and roots use 1.1.0; a session ingested at 1.0.0 and re-parsed to 1.1.0 has the content root of the same bytes ingested at 1.1.0 under the same limits; `verify --session` with the 1.0.0 session root passes, naming the reparse; a version whose identity changes, and one past the row budget, keep their old parse and are listed in the outcome entry; a kill mid-reparse leaves a started and interrupted pair; verify reports the 1.0.0 parses as not re-derived | REQ-STO-028, 100, REQ-DED-006, REQ-PRV-022, 035, 039, 041 to 046, 063 to 071, 081 |
 | Unit on three OSes: a new library holds exactly the files of "Library files" with their modes, `index/` excepted until RFC-0012's index process first runs; its `application_id` and `user_version` read back through SQLite; a creation killed before the rename leaves only `viewsesh.lock`, its journal and `viewsesh.db.new`, and the next creation completes it; a folder whose `viewsesh.db` has another `application_id` is refused as foreign | REQ-STO-019, 034, REQ-SEC-067 |
 | Lint and spy: no module but the `Store` module opens `viewsesh.db`, its `-wal` and `-shm`, `viewsesh.lock` or an `owner.lock`, no module but `SearchIndex` opens `index/search.db`, its `-wal` and `-shm` or `index/search.lock`, and each opens them only through SQLite; `verify` of the running library hashes a `VACUUM INTO` snapshot in its own `work/` directory and never opens `viewsesh.db` with `fs` | REQ-STO-029, 049, REQ-PRV-080 |
-| Spike before acceptance, then integration on three OSes, with two processes on one library (the CLI under Node and in packaged `--cli` mode beside the app's utility process, and two CLIs): a write command while the lock is held exits 4 and leaves `viewsesh.db` unchanged, and with `--wait` waits; the app queues its jobs and shows them waiting; a holder killed (SIGKILL; Windows `TerminateProcess`) frees the lock within 10 s, and the next holder appends `ingest-interrupted` and deletes only the `work/` directories whose owner lock it can take; a reader keeps its working copy while another process takes the lock, and a `work/` directory whose `owner.lock` is less than 60 s old, its lock not yet taken, survives the cleanup; two processes creating one library at once leave one library; a holder that opens and closes `viewsesh.lock` with `fs` (the spike's must-fail case) loses the lock; reads during a long ingest return committed states without waiting for its transactions; an ingest during a hand-over waits, and the hand-over entry's roots equal those recomputed from its file; an export commits while the app is idle; entries written by both processes form one chain | REQ-STO-020 to 022, 024, 035 to 038, 040, 041, REQ-PRV-050, 051, 058, REQ-SEC-091 |
+| Integration on three OSes (spike 7141-65 ran the lock's cases on each before acceptance), with two processes on one library (the CLI under Node and in packaged `--cli` mode beside the app's utility process, and two CLIs): a write command while the lock is held exits 4 and leaves `viewsesh.db` unchanged, and with `--wait` waits; the app queues its jobs and shows them waiting; a holder killed (SIGKILL; Windows `TerminateProcess`) frees the lock within 10 s, and the next holder appends `ingest-interrupted` and deletes only the `work/` directories whose owner lock it can take; a reader keeps its working copy while another process takes the lock, and a `work/` directory whose `owner.lock` is less than 60 s old, its lock not yet taken, survives the cleanup; two processes creating one library at once leave one library; a holder that opens and closes `viewsesh.lock` with `fs` loses the lock on macOS and Linux and keeps it on Windows; reads during a long ingest return committed states without waiting for its transactions; an ingest during a hand-over waits, and the hand-over entry's roots equal those recomputed from its file; an export commits while the app is idle; entries written by both processes form one chain | REQ-STO-020 to 022, 024, 035 to 038, 040, 041, REQ-PRV-050, 051, 058, REQ-SEC-091 |
 | E2E: outside `--cli` mode a second app launch brings the first window to the front and exits, and the library was opened once; with the app open, the packaged launcher's `ingest` takes the writer lock and runs | REQ-STO-023, 039 |
 | Fixture libraries of each earlier schema version: each migrates step by step only after confirmation (the dialog; `--migrate`), in the order of "Schema versions", every step logged and every row hash unchanged; a failed step rolls back; without confirmation `viewsesh.db` is unchanged and the CLI exits 5; a library of a higher version is refused, naming both versions, with `viewsesh.db` unchanged, and the CLI exits 6 | REQ-STO-025 to 027, 042 to 048, REQ-PRV-037, 091, REQ-SEC-065 |
 | Injectable file system: an entry swapped for a symlink or FIFO between check and open; mocked placeholder attributes on each OS; a 2-link file | REQ-SEC-063, 064, 072 to 075 |
@@ -1065,18 +1091,6 @@ denied reads of the credential list (RFC-0004 REQ-SEC-155).
 
 ## Unresolved questions
 
-- Does the lock of "One writer" behave the same on Windows and Linux? On
-  macOS (design review dcbb-1's probe, 2026-12-09) it blocks a second
-  process, survives a second SQLite connection in the holder, frees within
-  2 ms of a SIGKILL, and is lost when the holder opens and closes the file
-  with `fs`. Suggested answer: the spike of the test plan reruns that probe
-  on Windows and Linux before acceptance; if the lock fails on an OS, that
-  OS uses an exclusively created lock file naming the holder's process ID
-  and start time, which the next process removes once that process is
-  gone.
-- A library on a network file system? Suggested answer: refuse it at open,
-  naming the file system type, since WAL and the lock need local file
-  locks; the spike lists the network types each OS reports.
 - Should a build re-parse versions it could not parse before (no parse,
   or "not parsed: `<limit>`"), and versions parsed under other limits by
   its own adapter version? Suggested answer: not in v0.1, which keeps
