@@ -389,7 +389,8 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     as PR #28 (`378f07e`).
   - Merged as PR #27 (`1f225e1`, mission 7141-68): RFC-0012's amendments
     to RFC-0001 to 0004, RFC-0008, RFC-0011, the methodology and
-    `PRIVACY.md`, with REQ-BLD-103 for model releases.
+    `PRIVACY.md`, with REQ-BLD-103 for model releases; RFC-0012 v1.14
+    records them as made.
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-65 (spikes: the writer lock on Windows
      and Linux, `getPathForFile`, `utilityProcess` and `--permission`,
