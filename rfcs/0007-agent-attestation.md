@@ -226,12 +226,13 @@ full subject, a blank line, then the message body in `squash-body`, and
 the message git holds in `check-commit`. Paragraphs are separated by
 blank or whitespace-only lines. The last paragraph is the trailer block
 only when the message has more than one paragraph and every line of it
-is a trailer line: `Key: value`, a key of letters, digits and hyphens, a
-colon, then at least one space. Otherwise the commit has no trailers. So
-the subject line never holds trailers; a continuation line, which starts
-with no key, leaves its paragraph with none; and so does a `Key:value`
-line with no space after the colon, such as a URL. Lines may end in
-CRLF. Keys match without regard to case.
+is a trailer line: `Key: value`, a key of letters, digits and hyphens
+that starts with a letter or digit, a colon, then at least one space.
+Otherwise the commit has no trailers. So the subject line never holds
+trailers; a continuation line, which starts with no key, leaves its
+paragraph with none; and so does a `Key:value` line with no space after
+the colon, such as a URL. Lines may end in CRLF. Keys match without
+regard to case.
 
 The author (REQ-HRN-100) comes from each commit's git author: the first
 entry of the commit's `authors` list in `gh`'s output, since later
@@ -267,15 +268,15 @@ order:
    shape, or for another pull request number), and the commit count,
    when it differs.
 3. The faults above, exit 1. A pull request that lists no commits is at
-   fault too.
+   fault too, reported under its head commit's short SHA.
 4. A pull request with any agent commit and no `--author`: exit 2, saying
    so.
 5. The author rules. With several authors and no agent commit, no rule
    applies: every commit is at fault for that reason, exit 1.
 
 On exit 1 it prints one line per fault on stdout, the commit's short SHA
-(its first 12 characters) and the reason naming the rule, then a summary
-line. It writes the body file only when it exits 0.
+(its first 12 characters) and the reason, naming the rule it breaks,
+then a summary line. It writes the body file only when it exits 0.
 
 Addresses compare without regard to case. The address of a
 `Signed-off-by` value is the text inside its last `<` and `>`; a value
@@ -317,15 +318,16 @@ neither of those addresses (the second rule).
 
 `check-commit` prints nothing for a clean commit. With findings, it
 prints each on stdout after the commit's short SHA (its first 12
-characters), then a summary line. A `<rev>` that starts
-with `-` is a usage error (exit 2) and never reaches `git`; an unknown
-revision, or a run outside a git repository, exits 3.
+characters), then a summary line. A `<rev>` that starts with `-` is a
+usage error (exit 2) and never reaches `git`; an unknown revision, or a
+run outside a git repository, exits 3.
 
 Both commands exit 0 when clean, 1 on findings, 2 on a usage error and 3
 on an internal error (a `gh` or `git` failure, unreadable input, or a
 body file that cannot be written), as the corpus guard does; usage and
 internal errors go to stderr. Options take `--name value` or
 `--name=value`, and `--help` prints the usage and exits 0.
+
 RFC-0008 sets the rest: the `trailers` job that runs `check-commit` on
 each push to `main` ("CI workflows") and the `main` ruleset's one merge
 method ("Rulesets"). The first squash merge tests whether GitHub accepts
@@ -384,7 +386,7 @@ one, and no tracked file or code default holds it (D7141-104).
 | Unit: each harness adapter fed recorded hook input and environment; a commit in a worktree created after the session started, and two sessions in one checkout, each get their own session's values | REQ-HRN-018, 019 |
 | Property-based: generated value sets never yield an invented key, and never a path, host or email | REQ-HRN-019, 024 |
 | Unit and CI over generated pull-request ranges: each trailer combination; an agent-identity commit with and without the attestation; a person's commit signed off under their own address; an allow-listed bot's commit with neither trailer; a range that excludes an older failing commit | REQ-HRN-020 to 022 |
-| Unit: `squash-body` over recorded `gh pr view` output: the three stdout lines, `head` included; the subject and the commit list; a headline cut with `…` and a body starting with `…` rebuilt into the full subject, used by the summary line and by the trailer reading; trailers read from the last paragraph only, never from the subject line; a last paragraph holding a `Key:value` line with no space after the colon is no trailer block; several attestations from several harnesses, duplicates dropped, first-seen order kept; a line that differs only by trailing whitespace or a carriage return dropped as a duplicate; a key in another case carried as written; `Co-Authored-By` and `Signed-off-by` kept, other trailers and trailers outside the last paragraph not carried; with no such trailer, the first paragraph alone; two runs give identical output; property over generated pull requests: the commit list and every distinct carried trailer, no trailer line that is not in the commits | REQ-HRN-023 |
+| Unit: `squash-body` over recorded `gh pr view` output: the three stdout lines, `head` included; the subject and the commit list; a headline cut with `…` and a body starting with `…` rebuilt into the full subject, used by the commit list and by the trailer reading; trailers read from the last paragraph only, never from the subject line; a last paragraph holding a `Key:value` line with no space after the colon is no trailer block; several attestations from several harnesses, duplicates dropped, first-seen order kept; a line that differs only by trailing whitespace or a carriage return dropped as a duplicate; a key in another case carried as written; `Co-Authored-By` and `Signed-off-by` kept, other trailers and trailers outside the last paragraph not carried; with no such trailer, the first paragraph alone; two runs give identical output; property over generated pull requests: the commit list and every distinct carried trailer, no trailer line that is not in the commits | REQ-HRN-023 |
 | Unit and command line over recorded `gh pr view` output: `squash-body`'s author, taken from the first `authors` entry and never a co-author: the `--author` address for agents' commits and for an agent's and a person's commits; the person's address for one person's signed-off commits and the bot's for one allow-listed bot, `--author` ignored for both; a pull request with any agent commit and no `--author` exits 2 and writes no file, but commits at fault are reported first; exit 1, each commit at fault named by short SHA and no file written, for several people (every commit), a commit with neither trailer, both trailers, the agent identity without attestation, and a person's commit signed off under another address (only the commits at fault); addresses matched in another case, a `Signed-off-by` address taken from inside `<` and `>` and none from a sign-off without them, and the bot list read from the repository's `.github/bot-authors.json` by default; `--agent-email` sets the identity for the per-commit faults; the `gh` path, driven in-process with a fake `gh`: a commit count that differs from `gh api`'s exits 3, and so does `gh` failing; a pull request that lists no commits exits 1; usage errors exit 2: no `<pr>`, an extra or non-numeric `<pr>`, no `--body-file`, an option without its value, with an empty value or given twice, an unknown option or command, while `--name=value` is accepted; exit 3 for an unreadable or malformed pull request JSON, one of the wrong shape or for another number, an unreadable or malformed bot list, and a body file that cannot be written; `--help` exits 0; tests remove the temporary directories they create | REQ-HRN-100 |
 | Unit and command line over generated git repositories: each rule of `check-commit` passes and fails; trailers read from the last paragraph only; a commit with `Agent-Attestation` by a noreply-shaped address passes with that address as `--author` and fails without it; an agent squash commit with `Signed-off-by` passes, by the agent identity or the `--author` address; addresses matched in another case and a `Signed-off-by` address taken from inside `<` and `>`; `--agent-email` overrides the default; the named revision is checked, not `HEAD`; usage errors (no `<rev>`, an unknown option, an option without its value, a `<rev>` that starts with `-`, which never reaches `git`) exit 2, and an unknown revision or a run outside a git repository 3; workflow check: the `trailers` job runs `check-commit` on a push to `main` with an `--author` built at run time from the pushing account's `env:` values, and `ci-ok` needs it | REQ-HRN-101 |
 
