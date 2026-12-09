@@ -9,11 +9,14 @@ verdict, use, date and status. NOT the evaluations themselves (each
 `reference/tool-evaluation-criteria.md`). **Audience**: The commander,
 contributors and agents adding a dependency.
 
-v1.10 (2026-12-09): doc review 6126-9-docrev-index: the GitHub Actions row says
-what setup-node v7.2.0 fixes; the GitHub CLI row names 2.103.3, the release the
-age rule allows, as the one the seven advisories affect, and the OSes its Phase
-2 test has not run on; the Node.js and Python rows date their Phase 2 runs; this
-paragraph refilled. v1.9, mission 7141-64-pins-records: the GitHub CLI row
+v1.11 (2026-12-09), mission 6126-11-approvals: the Node.js row's floor is
+24.24.0, approved (D7141-112), its Phase 2 test not run; the GitHub CLI row
+approved at 2.106.0 (D7141-113) and pinned in `ci.yml` (pull request #9). v1.10:
+doc review 6126-9-docrev-index: the GitHub Actions row says what setup-node
+v7.2.0 fixes; the GitHub CLI row names 2.103.3, the release the age rule allows,
+as the one the seven advisories affect, and the OSes its Phase 2 test has not
+run on; the Node.js and Python rows date their Phase 2 runs; this paragraph
+refilled. v1.9, mission 7141-64-pins-records: the GitHub CLI row
 (6126-2-gh-actions); the GitHub Actions row's status after the afternoon
 re-check and the first CI runs; the Node.js and Python rows after the re-pins to
 26.15.0 and 3.15.3 (6126-1-node-python). v1.8: doc review 6868-2: the Python row
@@ -52,8 +55,8 @@ Phase 2 test has run and how it went.
 | [zizmor](zizmor.md) | 1.32.0; action v0.8.1 | recommend | Workflow security lint (REQ-SEC-152) | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 with `--persona pedantic` (7141-40); record fixes applied (7141-42) |
 | [actionlint](actionlint.md) | 1.7.12 | recommend with disclosure | Workflow syntax and type lint, beside zizmor | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 (7141-40) |
 | [GitHub Actions](github-actions.md) | checkout v7.0.1, setup-node v7.1.0, setup-python v7.1.0 (SHA-pinned) | approve only by explicit exception (advisories in bundled npm packages) | CI checkout, Node and Python setup (REQ-SEC-151, 152; REQ-BLD-009, 010, 078) | 2026-12-09 | approved by explicit exception (D7141-093), re-pinned when fixed releases ship (no new release at the 18:25Z re-check; setup-node v7.2.0, which fixes only its five `undici` advisories, meets the age from 2027-01-01T02:48:31Z); `setup-node` gives way to a checksum-verified Node download with the scaffolding; Phase 2 passed in CI on 2026-12-09 with Node 26.13.1 and Python 3.15.2, not yet run with 26.15.0 and 3.15.3 (6126-2) |
-| [GitHub CLI (`gh`)](gh.md) | 2.106.0 (security release; age met from 2026-12-25T22:48:46Z) | recommend: the SHA-256-pinned release archive, not the runner image's copy | The `gh api` call of `attest check-commit` in the `trailers` job (REQ-HRN-101) | 2026-12-09 | not approved: awaits the commander's Phase 2 gate, which should name 2.106.0 (D7141-070 covers only approved packages; 2.103.3, the newest release old enough, has the seven advisories 2.106.0 fixes); Phase 2 passed 2026-12-09 on macOS arm64 (6126-2), not run on Windows or Linux; the CI step is not yet in `ci.yml` |
-| [Node.js](node.md) | 26.15.0 (security release, D7141-070; age met from 2027-01-08T08:56:45Z); floor 24.22.3 in RFC-0008, known-vulnerable since 24.24.0 shipped; 24.24.0 recommended (age met from 2027-01-08T08:56:39Z) | pin 26.15.0 (no advisory known); move the floor to 24.24.0; 26.13.1 and 24.22.3 are hard blocks (December CVEs) | `.node-version`, every CI Node job, the floor job (REQ-BLD-008 to 013, 088; REQ-CLI-006) | 2026-12-09 | approved (D7141-082); 26.15.0 pinned under D7141-070 (7141-64); floor 24.24.0 recommended (RFI 7141-64-1); Phase 2 passed 2026-12-09 for 26.15.0 on macOS arm64 (6126-1, signature not verified), not run on Windows, Linux or for a floor release |
+| [GitHub CLI (`gh`)](gh.md) | 2.106.0 (security release; age met from 2026-12-25T22:48:46Z) | recommend: the SHA-256-pinned release archive, not the runner image's copy | The `gh api` call of `attest check-commit` in the `trailers` job (REQ-HRN-101) | 2026-12-09 | approved at 2.106.0 (D7141-113), named because D7141-070 covers only approved packages and 2.103.3, the newest release old enough, has the seven advisories 2.106.0 fixes; pinned in `ci.yml`'s `trailers` job since pull request #9; Phase 2 passed 2026-12-09 on macOS arm64 (6126-2), not run on Windows or Linux |
+| [Node.js](node.md) | 26.15.0 (security release, D7141-070; age met from 2027-01-08T08:56:45Z); floor 24.24.0 (security release, D7141-070, D7141-112; age met from 2027-01-08T08:56:39Z), in place of RFC-0008's 24.22.3, known-vulnerable since 24.24.0 shipped | pin 26.15.0 (no advisory known) and 24.24.0 as the floor; 26.13.1 and 24.22.3 are hard blocks (December CVEs) | `.node-version`, every CI Node job, the floor job (REQ-BLD-008 to 013, 088; REQ-CLI-006) | 2026-12-09 | approved (D7141-082); 26.15.0 pinned under D7141-070 (7141-64); the 24 line approved for the floor at 24.24.0 (D7141-112); Phase 2 passed 2026-12-09 for 26.15.0 on macOS arm64 (6126-1, signature not verified), not run on Windows, Linux or for the floor |
 | [Python](python.md) | 3.15.3 (security release, D7141-070; age met from 2027-01-07T15:34:24Z) | pin 3.15.3; its Windows builds' SQLite 3.53.4 stays under the explicit exception | Standard-library test oracles in CI (REQ-BLD-076 to 078; D7141-058) | 2026-12-09 | approved (D7141-082), with explicit exception for the advisories the record lists; 3.15.3 pinned under D7141-070 (7141-64); Phase 2 passed 2026-12-09 on macOS arm64 in Astral's build (6126-1), not run on Windows or Linux |
 
 ## Releases and exports

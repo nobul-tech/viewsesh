@@ -26,6 +26,8 @@ re-checked in the afternoon, no fixed release yet (section "Advisories",
 job added; Phase 2 passed in the first CI runs.
 v1.4 (2026-12-09): independent doc review 6126-7-docrev-actions (which
 3.15.2 build mission 7141-53 re-read; "both runtimes" in "Platforms").
+v1.5 (2026-12-09), mission 6126-11-approvals: the "Phase 2 test" Pass
+criteria add `trailers` on the push to `main` (doc review 6126-7).
 
 Status: approved by explicit exception for the advisories in the npm
 packages each Action bundles (D7141-093, the commander, 2026-12-09: "79)
@@ -263,13 +265,13 @@ D7141-095 runs Phase 2 tool tests locally, on the commander's Mac, his
 Windows machine and an Ubuntu container; for these Actions only the
 checks below run locally, and so far they have run on macOS only.
 
-Pass: `ci.yml`'s `guard`, `test` (both Linux runners), `workflow-lint`
-and `ci-ok` jobs pass on the pull request, and `platforms.yml`'s `test`
-(macOS and Windows) after its merge; each checkout step checks out the
-commit under test; setup-node reports the `.node-version` release
-(26.15.0 since v1.3) and setup-python the `.python-version` release
-(3.15.3) on every runner that uses them. Fail: any of these steps fails,
-or another version is installed.
+Pass: `ci.yml`'s `guard`, `test` (both Linux runners), `workflow-lint` and
+`ci-ok` jobs pass on the pull request, and `trailers` on the push to `main`, and
+`platforms.yml`'s `test` (macOS and Windows) after its merge; each checkout step
+checks out the commit under test; setup-node reports the `.node-version` release
+(26.15.0 since v1.3) and setup-python the `.python-version` release (3.15.3) on
+every runner that uses them. Fail: any of these steps fails, or another version
+is installed.
 
 Result in CI, 2026-12-09, with Node 26.13.1 and Python 3.15.2 (S14),
 read by mission 6126-2-gh-actions:

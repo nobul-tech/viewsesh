@@ -2,44 +2,54 @@
 
 **Intent**: **Purpose**: Record the `/tool-eval` evaluation of the GitHub
 CLI, `gh`, which the `trailers` job of `ci.yml` runs through
-`attest check-commit` (RFC-0007 REQ-HRN-101), and decide whether CI pins
-it or uses the runner image's copy (P13, D7141-080). **Scope**: The `gh`
+`attest check-commit` (RFC-0007 REQ-HRN-101), and why CI pins it rather
+than using the runner image's copy (P13, D7141-080). **Scope**: The `gh`
 binary as CI runs it, the release archives, the runner images' copies
 and the workstation install methods. NOT the `attest` tool. NOT the
 agents' own `gh` sign-in (D7141-084). NOT the workflows themselves.
-**Audience**: The commander, who approves `gh` at its Phase 2 gate, and
-the pull request that pins it.
+**Audience**: The commander, who approved `gh` at 2.106.0 at its Phase 2
+gate (D7141-113), and the reviewers of the pull request that pins it.
 
 v1.0 (2026-12-09), mission 6126-2-gh-actions (orchestrator
 7141-64-pins-records), the follow-up of mission 7141-60.
+v1.1 (2026-12-09), mission 6126-11-approvals: approved at 2.106.0
+(D7141-113; the commander, "95) yes", RFI 7141-95): the Intent, Status,
+"Verdict", "Facts", the disclosure, "Recommended method" and "Phase 2
+test" say so, and "Use in viewsesh" and "Recommended method" describe
+the `trailers` job's pinned step, added by pull request #9, as done; the
+"Verdict" and "Hard blocks" no longer say every release old enough has
+all seven advisories (doc review 6126-9).
 
-Status: not approved. `gh` has had no Phase 2 gate in viewsesh; the
-commander's approval is asked for (section "Recommended method"). Phase 2
-test: run by mission 6126-2-gh-actions on macOS arm64 on 2026-12-09,
-passed; not run on Windows or Linux (section "Phase 2 test"). Until a
-pull request adds the pinned step, the `trailers` job runs the runner
-image's copy, 2.106.0 on 2026-12-09 (S9, S10).
+Status: approved at the Phase 2 gate at 2.106.0 (D7141-113, the
+commander, 2026-12-09: "95) yes", RFI 7141-95); its later security
+releases fall under D7141-070. Phase 2 test: run by mission
+6126-2-gh-actions on macOS arm64 on 2026-12-09, passed; not run on
+Windows or Linux (section "Phase 2 test"). Since pull request #9,
+`ci.yml`'s `trailers` job installs the pinned archive (the step "Install
+gh 2.106.0 (SHA-256 pinned)"); before it merged, the job ran the image's
+copy, 2.106.0 on 2026-12-09 (S9, S10).
 
 ## Verdict
 
-Recommend: the official `linux_amd64` release archive of `gh` 2.106.0,
-pinned in the `trailers` job by version and SHA-256 as `ci.yml` installs
-gitleaks and actionlint, and put first on `PATH`; not the copy the runner
-image preinstalls. `gh` is GitHub's own CLI, MIT, very widely adopted,
-built and attested by a workflow in its repository, and published as
-immutable releases. The runner image installs whatever release is newest
-when the image is built and changes it weekly (S3, S10), so CI would run
-a version no pull request chose, younger than REQ-SEC-151's 30 days
-whenever the image is new enough: unpinned, against P13.
+Recommend, and approved (D7141-113): the official `linux_amd64` release
+archive of `gh` 2.106.0, pinned in the `trailers` job by version and
+SHA-256 as `ci.yml` installs gitleaks and actionlint, and put first on
+`PATH`; not the copy the runner image preinstalls. `gh` is GitHub's own
+CLI, MIT, very widely adopted, built and attested by a workflow in its
+repository, and published as immutable releases. The runner image
+installs whatever release is newest when the image is built and changes
+it weekly (S3, S10), so CI would run a version no pull request chose,
+younger than REQ-SEC-151's 30 days whenever the image is new enough:
+unpinned, against P13.
 
-Which version to pin needs the commander's word. Every release at least
-30 days old on 2026-12-09 (2.103.3 and older) is affected by seven
-advisories that 2.106.0 fixes (section "Advisories"), a hard block.
-2.106.0, 13 days old, is a minor release in the same major version, from
-the same publisher, whose release notes name the seven security fixes.
-It meets every condition of D7141-070 but one: `gh` is not yet an
-approved package. So the approval should name it: approve `gh` at
-2.106.0.
+The version is the commander's: 2.106.0 (D7141-113, "95) yes", RFI
+7141-95). 2.103.3, the newest release at least 30 days old on
+2026-12-09, has all seven advisories that 2.106.0 fixes, and every older
+release at least four of them (section "Advisories", column
+"Affected"), a hard block. 2.106.0, 13 days old, is a minor release in
+the same major version, from the same publisher, whose release notes
+name the seven security fixes. It met every condition of D7141-070 but
+one, that `gh` be an approved package, so the approval names it.
 
 ## Use in viewsesh
 
@@ -50,8 +60,10 @@ approved package. So the approval should name it: approve `gh` at
   `tools/agent-hooks/src/attest/cli.ts`) and, when the commit carries
   `Agent-Attestation` and is not by the agent identity, runs one
   read-only call: `gh api repos/{owner}/{repo}/commits/<sha> --jq
-  .author.login` (REQ-HRN-101; RFC-0007 "Squash merges"). The job has no
-  install step, so today it runs the image's `gh` (S9).
+  .author.login` (REQ-HRN-101; RFC-0007 "Squash merges"). Since pull
+  request #9, the job's step "Install gh 2.106.0 (SHA-256 pinned)" puts the
+  pinned archive's `gh` first on `PATH` before that call; before it, the
+  job ran the image's `gh` (S9).
 - `attest squash-body` runs `gh pr view` and `gh api` on the merging
   agent's machine, under the commander's signed-in `gh` (D7141-084), not
   in CI.
@@ -73,7 +85,7 @@ Read 2026-12-09 between 18:20Z and 18:30Z.
 | Field | Value | Source |
 |-------|-------|--------|
 | Newest release | 2.106.1, published 2026-12-04T00:13:44Z (5 days old); tag on commit `9171e63e7e6028db976bd064d9f65ce62c93d2ff`; release notes name features, bug fixes and dependency updates, no security fix | S1 |
-| Recommended pin | 2.106.0, published 2026-11-25T22:48:46Z (13 days old; 30 days old from 2026-12-25T22:48:46Z); lightweight tag on commit `529111a21612ff1e29dc45e567a157df24e0e243`; release notes: "Seven security vulnerabilities have been identified and fixed in this release" | S1 |
+| Pin (approved, D7141-113) | 2.106.0, published 2026-11-25T22:48:46Z (13 days old; 30 days old from 2026-12-25T22:48:46Z); lightweight tag on commit `529111a21612ff1e29dc45e567a157df24e0e243`; release notes: "Seven security vulnerabilities have been identified and fixed in this release" | S1 |
 | Newest release at least 30 days old (REQ-SEC-151) | 2.103.3, published 2026-10-26T19:20:08Z (43 days old), commit `63837fb778d6a39f02be0ce76ff89f2bc8d74bdc`; affected by the seven advisories 2.106.0 fixes | S1, S4 |
 | Next releases to meet the age | 2.104.0 from 2026-12-12T19:03:51Z, 2.105.0 from 2026-12-18T00:18:35Z, 2.106.0 from 2026-12-25T22:48:46Z, 2.106.1 from 2027-01-03T00:13:44Z | S1 |
 | Release cadence | 25 releases from 2.88.0 (2026-03-10) to 2.106.1 (2026-12-04): a minor release every one to four weeks, patch releases between | S1 |
@@ -158,9 +170,9 @@ Hard blocks, against aitools `reference/tool-evaluation-criteria.md`: at
 2.106.0, none. The repository is active, official (GitHub's CLI, named
 in GitHub's runner images and its own README), not a fork, not a
 typosquat, and in CI it runs only with the job's read-only token. Every
-release that meets REQ-SEC-151's age on 2026-12-09 has the seven open
-advisories above: the age-rule pin, 2.103.3, would need an explicit
-exception.
+release that meets REQ-SEC-151's age on 2026-12-09 has at least four of
+the seven open advisories above, and the age-rule pin, 2.103.3, all
+seven: it would need an explicit exception.
 
 Yellow flags on the criteria's list: none (adoption, maintainers, release
 age, licence and archive state all pass). Disclosed, in the criteria's
@@ -169,8 +181,8 @@ format:
 > I'd suggest `gh` 2.106.0, pinned by SHA-256, for this, but note:
 >
 > - Note: 2.106.0 is under REQ-SEC-151's 30 days; it is a security
->   release, but D7141-070 covers only approved packages, so your approval
->   has to name it (S1, S4)
+>   release, but D7141-070 covers only approved packages, so the approval
+>   names it (D7141-113; S1, S4)
 > - Note (provenance): the `cli` organization is not marked verified on
 >   GitHub; the release's SLSA provenance, signed by the repository's
 >   `deployment.yml` on `trunk`, and the immutable release carry the
@@ -204,10 +216,11 @@ provenance, latest stable, cross-platform delivery):
 - **GitHub-hosted CI (`trailers`, `ubuntu-24.04`)**: the official
   `linux_amd64` archive of 2.106.0, downloaded from its release URL,
   checked against the SHA-256 above before it runs, and put first on
-  `PATH` for the `attest` step. The step, for the pull request that adds
-  it, after `setup-node` in the `trailers` job (zizmor 1.32.0
+  `PATH` for the `attest` step. Pull request #9 added the step after
+  `setup-node` in the `trailers` job, as below (zizmor 1.32.0
   `--persona pedantic` and actionlint 1.7.12 found nothing in a copy of
-  `ci.yml` with it, S11):
+  `ci.yml` with it, S11, nor, as its commit message records, in `ci.yml`
+  at that commit):
 
   ```yaml
   # gh for check-commit's `gh api` call: the official release archive,
@@ -240,12 +253,14 @@ provenance, latest stable, cross-platform delivery):
   download, and RFC-0008 already relies on it for `report-failure` and the
   release steps. P13's "pinned exactly" and REQ-BLD-093's check of every
   pinned value outweigh that for a check that gates `main`.
-- **Pin**: 2.106.0, named in the commander's approval at the Phase 2
-  gate (section "Verdict"). The other route reaches the same pin: approve
-  2.103.3 by explicit exception for the seven advisories, then re-pin to
-  2.106.0 under D7141-070 at once.
+- **Pin**: 2.106.0, approved at the Phase 2 gate (D7141-113; the
+  commander, 2026-12-09: "95) yes", RFI 7141-95). The other route, to
+  approve 2.103.3 by explicit exception for the seven advisories and then
+  re-pin to 2.106.0 under D7141-070, was not needed.
 - **Next moves**: 2.106.1 meets the age from 2027-01-03T00:13:44Z; a later
-  release that fixes a published advisory may move it earlier (D7141-070).
+  release that fixes a published advisory may move it earlier, under
+  D7141-070 now that `gh` is approved (D7141-113), by pull request
+  (D7141-094).
 - **Workstations**: the aitools-managed `gh` (Homebrew on macOS, winget on
   Windows, apt from `cli.github.com` on Linux), signed in by the commander
   (D7141-084).
@@ -325,10 +340,10 @@ download in its own new empty directory:
   CI step's `tar` command extracted `bin/gh` alone (an x86-64 ELF). It was
   not run.
 - Not run: Windows, Linux (no Ubuntu container run, D7141-095), and the
-  pinned step in CI.
+  pinned step in CI, which first runs on the push to `main` that merges
+  this branch (the `trailers` job runs on pushes to `main` only).
 
-Removal, if the gate rejects it: delete the `gh-eval` directory. Nothing
-was installed.
+The gate approved it (D7141-113); nothing was installed.
 
 ## Platforms
 

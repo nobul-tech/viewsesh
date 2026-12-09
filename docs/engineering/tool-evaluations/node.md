@@ -3,7 +3,7 @@
 **Intent**: **Purpose**: Record one `/tool-eval` evaluation of the Node.js
 releases viewsesh pins: `.node-version` 26.15.0, the December 2026
 security release that replaces 26.13.1, and the floor job's 24.x release,
-24.22.3 in RFC-0008 v1.4 and 24.24.0 as this record recommends, so each
+24.24.0, approved in place of RFC-0008 v1.4's 24.22.3 (D7141-112), so each
 pull request that adds or moves a pin can name it (REQ-SEC-151,
 D7141-080, RFC-0008 REQ-BLD-088). **Scope**: The official Node.js release
 binaries: facts, the age rule and its security-release exception,
@@ -12,8 +12,9 @@ platforms, the CI install and the Phase 2 test. NOT `actions/setup-node`
 ([github-actions.md](github-actions.md)). NOT the Node inside Electron
 ([electron.md](electron.md)). NOT the npm that `packageManager` pins
 ([npm-sbom.md](npm-sbom.md)). **Audience**: The commander, who approved
-Node 26 at the Phase 2 gate (D7141-082); the authors and reviewers of the
-pull requests that add or move the pins.
+Node 26 at the Phase 2 gate (D7141-082) and the 24 line for the floor, at
+24.24.0 (D7141-112); the authors and reviewers of the pull requests that
+add or move the pins.
 
 v1.0 (2026-12-09), mission 7141-49-runtime-eval.
 v1.1 (2026-12-09): independent doc review bbae-1 (wording, the 24.x
@@ -41,20 +42,28 @@ and the facts of 26.13.1, 24.15.0 and 24.22.3 move to "Earlier pins";
 Phase 2 passed for 26.15.0 on macOS arm64.
 v1.6 (2026-12-09): independent doc review 6126-4 (wording and wrapping
 in "Age rule", "Install methods", "Platforms" and "Phase 2 test").
+v1.7 (2026-12-09), mission 6126-11-approvals: the floor is 24.24.0,
+approved (D7141-112; the commander, "94) yes", RFI 7141-94, which asked
+RFI 7141-64-1): the Intent, Status, "Verdict", "Use in viewsesh", "Age
+rule", the disclosure, "Recommended method" and "Earlier pins" say so;
+RFC-0008 and RFC-0001 still name 24.22.3, and `ci.yml`'s header comment
+names 24.24.0 since pull request #9; "Use in viewsesh" adds `trailers`
+to the jobs that run Node today (doc review 6126-7).
 
 Status: Node 26 approved at the Phase 2 gate (D7141-082, the commander,
 2026-12-09: "49-1) approved."), first at 26.13.1 with an explicit
 exception for that release's advisories; 26.15.0, a security release of
 the same line, is pinned under D7141-070, as D7141-082 provides. The
-floor: RFC-0008 v1.4 pins 24.22.3 (RFI 7141-49-2, decided by the session
-commander); this record recommends 24.24.0 in its place (RFI 7141-64-1).
-Phase 2 test: 26.15.0 passed on macOS arm64 on 2026-12-09, its signature
-not verified; not run on Windows or Linux, or for any floor release
-(section "Phase 2 test").
+floor: the Node 24 line is approved for the floor, at 24.24.0 under
+D7141-070 (D7141-112, the commander, 2026-12-09: "94) yes", RFI
+7141-94), in place of the 24.22.3 that RFC-0008 v1.4 pins (RFI 7141-49-2,
+decided by the session commander). Phase 2 test: 26.15.0 passed on macOS
+arm64 on 2026-12-09, its signature not verified; not run on Windows or
+Linux, or for any floor release (section "Phase 2 test").
 
 ## Verdict
 
-Pin 26.15.0; move the floor to 24.24.0.
+Pin 26.15.0, and 24.24.0 as the floor (D7141-112).
 
 - **26.15.0** is the Node 26 LTS line's December 2026 security release,
   published 2026-12-09T08:56:45Z: 9 hours old at 2026-12-09T18:20Z, the
@@ -72,29 +81,32 @@ Pin 26.15.0; move the floor to 24.24.0.
   REQ-SEC-151's age from 2026-12-11T16:44:08Z, but those 16 CVEs and
   OpenSSL 3.5.9's 13 advisories affect it: a hard block since 24.24.0
   shipped. 24.24.0 meets the age by itself from 2027-01-08T08:56:39Z;
-  whether D7141-070 covers it sooner depends on whether the 24.x line is
-  approved (RFI 7141-64-1). 24.15.0, the floor before RFC-0008 v1.4, stays
-  a hard block ("Earlier pins").
+  with the 24 line approved for the floor (D7141-112), D7141-070 covers
+  it now (section "Age rule"). 24.15.0, the floor before RFC-0008 v1.4,
+  stays a hard block ("Earlier pins").
 
 ## Use in viewsesh
 
 | Pin | Where | Jobs | Requirements |
 |-----|-------|------|--------------|
-| 26.15.0 | `.node-version` (26.13.1 from mission 7141-45 until this record's v1.5) | every CI job that runs Node: `guard` and `test` today; `check`, `electron` (setup only), `capability`, `e2e`, `package` and the first half of `floor` later | REQ-BLD-008, 009, 010, 012; RFC-0001 REQ-STO-005; RFC-0002 REQ-PRV-022 |
-| 24.24.0 recommended; 24.22.3 in RFC-0008 v1.4 | the floor job's Node, kept in `.github/tool-pins.json` (RFC-0008, "Toolchain pins"), which REQ-BLD-011 and 013 and RFC-0001 REQ-CLI-006 name instead of a number | `floor`: the tests of `packages/core` and `packages/cli` after `npm ci` under 26.15.0 | REQ-BLD-011, 013; RFC-0001 REQ-CLI-006 |
+| 26.15.0 | `.node-version` (26.13.1 from mission 7141-45 until this record's v1.5) | every CI job that runs Node: `guard`, `test` and `trailers` today; `check`, `electron` (setup only), `capability`, `e2e`, `package` and the first half of `floor` later | REQ-BLD-008, 009, 010, 012; RFC-0001 REQ-STO-005; RFC-0002 REQ-PRV-022 |
+| 24.24.0, approved (D7141-112); 24.22.3 in RFC-0008 v1.4 until a later pull request | the floor job's Node, kept in `.github/tool-pins.json` (RFC-0008, "Toolchain pins"), which REQ-BLD-011 and 013 and RFC-0001 REQ-CLI-006 name instead of a number | `floor`: the tests of `packages/core` and `packages/cli` after `npm ci` under 26.15.0 | REQ-BLD-011, 013; RFC-0001 REQ-CLI-006 |
 
 RFC-0008 explains both pins ("Toolchain"): the release is exact because
 the SQLite that `node:sqlite` bundles changes between Node releases and
 content roots record it (RFC-0002 REQ-PRV-022), and the core and CLI keep
-a 24.x floor, 24.22.3 at RFC-0008 v1.4. Research 7141-4 had chosen
-24.15.0, the release in which `node:sqlite` became a release candidate
-(its section 7, item 3); this record's first version found it affected
-by advisories. On `docs/7141-64-pins-records` at 4be661f, `ci.yml` and
-`platforms.yml` read `.node-version` through `actions/setup-node`'s
-`node-version-file`, so the move to 26.15.0 changes no workflow; there is
-no `floor` job and no `tool-pins.json` yet (the scaffolding adds them),
-and `ci.yml`'s header comment names 24.22.3 (S12). D7141-009: Node.js is
-MIT.
+a 24.x floor, 24.22.3 at RFC-0008 v1.4 and 24.24.0 since D7141-112.
+RFC-0008 ("Toolchain", "Toolchain pins") and RFC-0001 (REQ-CLI-006's
+"Versions and patches" passage) still name 24.22.3 and change in a later
+pull request. Research 7141-4 had chosen 24.15.0, the release in which
+`node:sqlite` became a release candidate (its section 7, item 3); this
+record's first version found it affected by advisories. On
+`docs/7141-64-pins-records` at 4be661f, `ci.yml` and `platforms.yml` read
+`.node-version` through `actions/setup-node`'s `node-version-file`, so
+the move to 26.15.0 changes no workflow; there is no `floor` job and no
+`tool-pins.json` yet (the scaffolding adds them). `ci.yml`'s header
+comment named 24.22.3 at 4be661f and names 24.24.0 since pull request #9
+on the same branch (S12). D7141-009: Node.js is MIT.
 
 ## Facts
 
@@ -171,13 +183,19 @@ D7141-070's exception, checked for 26.15.0 against its wording:
 The pull request that moves the pin cites the release notes (S2) and the
 post (S5).
 
-24.24.0 meets every condition but the last: D7141-082 approved Node
-26 at its record's pins, while the 24.x floor was the session
-commander's choice (RFI 7141-49-2), written into RFC-0008 v1.4, which
-also says "A new major line needs its own evaluation and approval
-first." Whether that makes 24.x an approved line is RFI 7141-64-1. If it
-is not, 24.24.0 meets the age by itself from 2027-01-08T08:56:39Z, and
-24.22.3 from 2026-12-11T16:44:08Z, though known-vulnerable.
+24.24.0 meets the first four conditions as 26.15.0 does (a minor release
+of the 24 line, by the same tagger; its release notes list 16 CVE IDs,
+and the same post names v24.24.0). The last was open until 2026-12-09:
+D7141-082 approved Node 26 at its record's pins, while the 24.x floor
+was the session commander's choice (RFI 7141-49-2), written into
+RFC-0008 v1.4, which also says "A new major line needs its own
+evaluation and approval first." This record asked whether that made 24.x
+an approved line (RFI 7141-64-1, put to the commander as RFI 7141-94);
+he answered "94) yes", and D7141-112 approves the Node 24 line for the
+floor, at 24.24.0 under D7141-070, so every condition is now met.
+Without that approval 24.24.0 would have met the age by itself only from
+2027-01-08T08:56:39Z, and 24.22.3 from 2026-12-11T16:44:08Z, though
+known-vulnerable.
 
 ## Advisories
 
@@ -231,8 +249,8 @@ Yellow flags: none of the criteria's.
 >
 > - Note: both are under 30 days old until 2027-01-08 (08:56:45Z and
 >   08:56:39Z); 26.15.0 is pinned under D7141-070 (S2)
-> - Note: 24.24.0 can be pinned before then only if the 24.x line counts
->   as approved (RFI 7141-64-1)
+> - Note: 24.24.0 is pinned before then under D7141-070, the 24 line
+>   being approved for the floor (D7141-112, RFI 7141-94)
 > - Hard block: 26.13.1 and 24.22.3 are affected by the CVEs these
 >   releases fix (S2, S5)
 >
@@ -305,13 +323,14 @@ this record's first version, left the platforms with D7141-085.
   - `.node-version`: 26.15.0 under D7141-070, citing its release notes
     (S2) and the vendor's post (S5); it meets the age by itself from
     2027-01-08T08:56:45Z;
-  - floor: 24.24.0, by a change to `tool-pins.json` and this record when
-    the scaffolding adds the file (RFC-0008 REQ-BLD-094), under D7141-070
-    if the 24.x line counts as approved, else from 2027-01-08T08:56:39Z
-    (RFI 7141-64-1). Not 24.22.3, though it meets the age from
-    2026-12-11T16:44:08Z: the 16 CVEs 24.24.0 fixes affect it. RFC-0008
-    ("Toolchain", "Toolchain pins") and RFC-0001 ("Versions and
-    patches") name 24.22.3 "at this version", and change with the move;
+  - floor: 24.24.0, approved under D7141-070 (D7141-112; RFI 7141-94,
+    answered), written into `tool-pins.json` when the scaffolding adds
+    the file (RFC-0008 REQ-BLD-094). Not 24.22.3, though it meets the
+    age from 2026-12-11T16:44:08Z: the 16 CVEs 24.24.0 fixes affect it.
+    RFC-0008 ("Toolchain", "Toolchain pins") and RFC-0001 (REQ-CLI-006's
+    "Versions and patches" passage) still name 24.22.3 "at this version"
+    and change in a later pull request; `ci.yml`'s header comment names
+    24.24.0 since pull request #9;
   - each later 26.x and 24.x security release moves the same way, by an
     automated pull request once `pins.yml` runs and by an agent until
     then (D7141-094).
@@ -429,9 +448,10 @@ history holds their archive SHA-256s):
   reached by opening an attacker's database file, which RFC-0004 T6 and
   RFC-0002 REQ-SEC-059 treat as viewsesh's input; the two 3.53.2 CVEs
   need defensive mode off, which REQ-SEC-059 keeps on (S2, S7 to S10).
-- **24.22.3**, the floor of RFC-0008 v1.4: the first 24.x release that
-  bundles SQLite 3.54.1, published 2026-11-11T16:44:08Z, with OpenSSL
-  3.5.9 and undici 7.30.2; the 16 CVEs 24.24.0 fixes affect it.
+- **24.22.3**, the floor of RFC-0008 v1.4 until D7141-112 approved
+  24.24.0: the first 24.x release that bundles SQLite 3.54.1, published
+  2026-11-11T16:44:08Z, with OpenSSL 3.5.9 and undici 7.30.2; the 16
+  CVEs 24.24.0 fixes affect it.
 
 The 24.x line after 24.15.0, by bundled SQLite and undici (S7):
 
@@ -495,7 +515,8 @@ Accessed 2026-12-09: for the earlier pins between 04:25Z and 04:50Z
   `phase2-node.sh`, `phase2-node.log` and `phase2-node-npm-test.log`; all
   in the missions' scratch directories, not committed.
 - S12: `docs/7141-64-pins-records` at 4be661f: `.node-version`,
-  `.github/workflows/ci.yml` and `platforms.yml`; earlier,
+  `.github/workflows/ci.yml` and `platforms.yml`; in pull request #9,
+  `ci.yml`'s header comment and `trailers` job; earlier,
   `chore/7141-45-repo-sync` at d81c47c (`git -C <repo> show` and
   `ls-tree`).
 - S13: <https://formulae.brew.sh/api/formula/node.json> (version 26.14.0
