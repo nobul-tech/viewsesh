@@ -442,10 +442,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      test A v1.1, first on macOS arm64; the packager pull request on or
      after 2027-01-07; `codeql.yml` and `release.yml`, whose Actions'
      Phase 2 tests have passed (D7141-119, 120); the `yaml` 2.9.1 pin
-     (D7141-136); the arm64 runners in `platforms.yml` with the platform-matrix jobs, each
-     added to `report-failure`'s `needs` and condition (RFI 7141-53-2);
-     tests named with REQ-BLD-054 and 086 for the `trailers` checks
-     (today two test names cite REQ-BLD-054 and none REQ-BLD-086).
+     (D7141-136); the arm64 runners in `platforms.yml` with the
+     platform-matrix jobs, each added to `report-failure`'s `needs` and
+     condition (RFI 7141-53-2); tests named with REQ-BLD-054 and 086 for
+     the `trailers` checks (today two test names cite REQ-BLD-054 and
+     none REQ-BLD-086).
   10. **Remaining spikes:** `printToPDF` text extraction (RFC-0006);
       Squirrel from a local feed, Smart App Control, the update HTTP
       client and the CLI launcher after a Squirrel move (RFC-0010); the

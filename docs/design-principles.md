@@ -80,17 +80,17 @@ A principle changes only through a new decision that supersedes its source.
   network calls. Libraries of tens of gigabytes in v0.1 and hundreds later,
   ingested, embedded and indexed incrementally in the background whatever the
   semantic search setting, so the app stays usable and search answers from what
-  is indexed so far; the user can pause, resume and rebuild the embeddings in the
-  app and the CLI. Files live where each OS expects them: on Windows under
-  `%LOCALAPPDATA%\nobul\viewsesh`, on Linux in the XDG base directories, and logs
-  written with no library open in the state location. Derived data stays out of
-  backups and OS indexers while `viewsesh.db` stays in backups; a library on a
-  network file system is refused, one in a synced folder is used after a warning
-  and the user's confirmation, and on Windows the profile's inherited access
-  control protects the files. No usage telemetry, no encryption layer of its own
-  (D7141-004, D7141-024, D7141-028, D7141-059, D7141-061, D7141-085, D7141-090,
-  D7141-100, D7141-101, D7141-106, D7141-109, D7141-111, D7141-114, D7141-123,
-  D7141-126, D7141-127, D7141-128, D7141-131, D7141-132, D7141-133,
+  is indexed so far; the user can pause, resume and rebuild the embeddings in
+  the app and the CLI. Files live where each OS expects them: on Windows under
+  `%LOCALAPPDATA%\nobul\viewsesh`, on Linux in the XDG base directories, and
+  logs written with no library open in the state location. Derived data stays
+  out of backups and OS indexers while `viewsesh.db` stays in backups; a library
+  on a network file system is refused, one in a synced folder is used after a
+  warning and the user's confirmation, and on Windows the profile's inherited
+  access control protects the files. No usage telemetry, no encryption layer of
+  its own (D7141-004, D7141-024, D7141-028, D7141-059, D7141-061, D7141-085,
+  D7141-090, D7141-100, D7141-101, D7141-106, D7141-109, D7141-111, D7141-114,
+  D7141-123, D7141-126, D7141-127, D7141-128, D7141-131, D7141-132, D7141-133,
   D7141-135).
 - **P5 One core under an Electron app and a CLI, in one repository.** In v0.1
   the CLI's `--json` output is the one programmatic interface; v0.2 adds a
