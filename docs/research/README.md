@@ -10,14 +10,14 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 agents reading this repository.
 
 v1.12 (2026-12-09): the 7141-74 row covers spikes S7 and S8 of the note's
-v1.3 (mission 7141-74). v1.11: row for 7141-74's runner spikes; the 7141-69
-row cites RFC-0013 (mission 7141-74); doc review fef5-6 refilled this
-paragraph, gave the
-new row a link text like the other rows', added S3's temporary directories to
-its summary and stated the Intent's scope positively (D7141-125). v1.10: rows
-for the six 7141-65 spike notes; doc review 4647-19 added their reviewers
-4647-7 to 4647-12 among those who touched the notes and made the writer lock,
-drop path and export memory rows match their notes. v1.9: mission 7141-73's
+v1.3 (mission 7141-74); doc review fef5-15 refilled this paragraph. v1.11:
+row for 7141-74's runner spikes; the 7141-69 row cites RFC-0013 (mission
+7141-74); doc review fef5-6 refilled this paragraph, gave the new row a link
+text like the other rows', added S3's temporary directories to its summary
+and stated the Intent's scope positively (D7141-125). v1.10: rows for the six
+7141-65 spike notes; doc review 4647-19 added their reviewers 4647-7 to 4647-12
+among those who touched the notes and made the writer lock, drop path and
+export memory rows match their notes. v1.9: mission 7141-73's
 `Since` markers in 7141-7, 7141-13 and 7141-14, from 7141-71; the 7141-71 row
 cites RFC-0005, RFC-0008 and RFC-0014, and the 7141-61 row cites
 RFC-0012; doc review e44a-5e added agentic development v1.15 to the 7141-71 row

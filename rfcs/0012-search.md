@@ -18,7 +18,10 @@ Versions:
   file" names the markers on `index/` (RFC-0013 REQ-SEC-518, 520, 521),
   with the `SearchIndex` module writing `index/CACHEDIR.TAG`; the closed
   questions on markers and the log relay, "Security and privacy" and
-  Sources cite RFC-0013, now written.
+  Sources cite RFC-0013, now written. Doc review fef5-14: "The search
+  index file" names the CLI beside the main process and, on Windows, the
+  whole library, as REQ-SEC-520 and 521 say; a paragraph of "Security
+  and privacy" refilled.
 - v1.14 (2026-12-09, orchestrator 7141-68-search-rfc, pull request 2 of
   mission 7141-68): status text only, no requirement changed: "Changes
   other documents need" records that its items are made (pull request 11
@@ -839,9 +842,10 @@ and the library is marked for indexers to skip (D7141-133). The markers
 that do it follow [RFC-0013](0013-application-files-and-logging.md),
 which sets them for every derived directory at once: the `SearchIndex`
 module writes `index/CACHEDIR.TAG` when it creates `index/` (RFC-0013
-REQ-SEC-518), and the app's main process excludes `index/` from Time
-Machine and marks it not to be content-indexed on Windows (REQ-SEC-520,
-521).
+REQ-SEC-518), and at each library open the app's main process, or the
+CLI outside Node's permission model, excludes `index/` from Time Machine
+on macOS and marks the whole library, `index/` included, not to be
+content-indexed on Windows (REQ-SEC-520, 521).
 
 **D7141-047 and P3.** D7141-047 makes the library one SQLite database that
 stores each distinct line once; D7141-116 reads it as the evidence store
@@ -1435,9 +1439,9 @@ would change a requirement's text goes through RFC-0000.
   library like everything else (D7141-028), whether or not
   `search.semantic` is on (REQ-SRC-158). `index/` is excluded from
   backups and OS indexers, and the library is marked for indexers to skip
-  (D7141-133; RFC-0013 REQ-SEC-518 to 523). No query
-  is logged or kept (REQ-SEC-456, 472; T12); logs are capped, with
-  30-day retention (D7141-129).
+  (D7141-133; RFC-0013 REQ-SEC-518 to 523). No query is logged or kept
+  (REQ-SEC-456, 472; T12); logs are capped, with 30-day retention
+  (D7141-129).
 - **A tampered index** is refused (REQ-SEC-455, 467 to 471; T6); it is in
   no root, hand-over, export or verification (REQ-SRC-041), so altering it
   can mislead a search but not what `verify` attests.

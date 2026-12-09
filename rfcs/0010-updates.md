@@ -18,7 +18,8 @@ Versions:
   `update-state.json`, the highest verified version's file, in the
   user-data directory (RFC-0013's config role). `updates-off`
   (REQ-UPD-004) keeps its place: the user-data directory is the config
-  role.
+  role. Doc review fef5-13: "Changes other documents need" adds RFC-0004
+  v1.18 (T21 maps REQ-SEC-316).
 - v1.6 (2026-12-09, mission 7141-72-docs-followups), by pull request
   (D7141-056), no requirement ID or obligation changed: the manifest
   example's `build_hash` is 64 hex, as RFC-0008's "Build identity" has it
@@ -588,7 +589,7 @@ Made by 2026-12-09, each at its source:
   boundary 4, T3 and the threats T21 to T23; v1.9: T21 and T23 follow
   this RFC's v1.3, and T21 maps REQ-SEC-315; v1.10, after D7141-090:
   T13's residual risk names Developer ID signed artifacts published with
-  a stolen token.
+  a stolen token; v1.18: T21 maps REQ-SEC-316.
 - [RFC-0008](0008-repository-build-release.md) v1.1: "Release artifacts",
   the release workflow (`make_latest`, the maintainer's signature file,
   REQ-UPD-017) and the release smoke's network run (REQ-BLD-062). Its

@@ -13,14 +13,18 @@ Versions:
   documents need"): the threat table maps RFC-0013's REQ-SEC-500 to 533
   and RFC-0010's new REQ-SEC-316. New T25: record text or paths leaving
   the library by a side door (logs, SQLite's temporary files, crash
-  dumps, Chromium's storage, the OS temporary directory, search indexes,
-  backups), with its residual risks (D7141-028, 130, 134); T4 adds 524
-  (macOS consent prompts); T5 adds the log caps and the relay limit
+  dumps, Chromium's storage, the OS temporary directory, OS search
+  indexes, backups), mapped to REQ-SEC-505 to 511, 518 to 523, 525 to
+  529, 532 and 533, REQ-LOG-012 to 014 and 033, and REQ-PTH-001, 014 and
+  015, with its residual risks (D7141-028, 130, 134); T4 adds 524 (macOS
+  consent prompts); T5 adds the log caps and the relay limit
   (REQ-LOG-014, 020 to 023, 035, 037); T12 adds the log privacy rules
   (525 to 528); T20 adds network and synced locations, modes, the umask
   and Windows ACLs (500 to 504, 512 to 517, 530, 531) and their
   residual risks; T21 adds 316. Summary and Motivation name RFC-0013.
-  `threat_check.py`: 26 threats, every defined `REQ-SEC` ID mapped.
+  The REQ-SEC-150 check finds 26 threats (T0 to T25) and every defined
+  `REQ-SEC` ID mapped. Doc review fef5-13: wording only; T20's residual
+  risk adds the CLI's warning (REQ-SEC-531).
 - v1.17 (2026-12-09, mission 2e00-16-amend-rfc4-8, from
   [RFC-0012](0012-search.md)'s "Changes other documents need"): the threat
   table maps RFC-0012's REQ-SEC-450 to 473: T3 452, 453 and 462 to 464;
@@ -263,7 +267,7 @@ D denial of service, E elevation of privilege.
 | T17 | A vulnerability report carries a real transcript | I | REQ-SEC-158 | a reporter may ignore the request |
 | T18 | A hostile PDF, HTML or session export, received from another party, attacks `viewsesh verify` | D, E | REQ-SEC-200, 263 | a flaw in the pinned extractor |
 | T19 | A production or export writes outside its destination through a crafted prefix, stored value, name or zip entry | T | REQ-SEC-201, 250, 251, 257 | none known |
-| T20 | The library location harms the user's files or exposes evidence: a non-empty folder taken over, permissions changed recursively or left wide, working copies left behind, a library on a network file system or in a synced folder | T, I | REQ-SEC-067, 068, 089, 090, 091, 092, 500, 501, 502, 503, 504, 512, 513, 514, 515, 516, 517, 530, 531 | a file reported at a wider mode stays as found until the user fixes it; on Windows a library keeps the ACL it inherits, which viewsesh does not check, and one outside the profile is only confirmed (D7141-135); the folders of sync clients viewsesh does not detect get no confirmation, only the first-run notice ([RFC-0013](0013-application-files-and-logging.md), "Location checks") |
+| T20 | The library location harms the user's files or exposes evidence: a non-empty folder taken over, permissions changed recursively or left wide, working copies left behind, a library on a network file system or in a synced folder | T, I | REQ-SEC-067, 068, 089, 090, 091, 092, 500, 501, 502, 503, 504, 512, 513, 514, 515, 516, 517, 530, 531 | a file reported at a wider mode stays as found until the user fixes it; on Windows a library keeps the ACL it inherits, which viewsesh does not check, and one outside the profile is only confirmed in the app and warned about in the CLI (D7141-135); the folders of sync clients viewsesh does not detect get no confirmation, only the first-run notice ([RFC-0013](0013-application-files-and-logging.md), "Location checks") |
 | T21 | A forged, replayed, downgraded or swapped update reaches the user's machine | S, T, E | REQ-SEC-301, 303, 304, 305, 306, 307, 308, 310, 311, 312, 315, 316, REQ-BLD-065 | a key stolen from the maintainer's machine by someone who can also publish a release (T13) signs updates that an install accepts until it has updated past a release that embeds a new key, and can raise an install's highest verified version, which only a release installed by hand resets; a lost key has no offline successor (D7141-090), so no installed build verifies a manifest signed by its replacement, and each falls back to REQ-UI-039's notice and a release installed by hand; a merged change that marks the key lost and adds another key, once the maintainer approves that release (REQ-SEC-315), gives a user who installs it by hand a build that trusts the new key ([RFC-0010](0010-updates.md), "Signing keys"); a genuine release older than the latest but newer than the running one, served by an attacker who controls GitHub's responses; a freeze shows only as REQ-UI-039's notice; unsigned Windows updates (D7141-012) rely on the manifest key alone, and on Linux, on macOS builds before the first Developer ID signed one and on portable copies the key guards only the notify route's notice |
 | T22 | The update check leaks data or tracks users | I | REQ-SEC-300, 302, 309, 314, REQ-UPD-003, 004, 005, 014 | GitHub sees each check's IP address and time, and each download's platform |
 | T23 | An update interrupts evidence work, stalls the app or leaves it unable to start | D, T | REQ-SEC-313, REQ-UPD-009, 011, 012, 018 | an unsigned Windows update blocked by Smart App Control after install, with no rollback: Windows takes that route only if the Smart App Control spike passes (D7141-090), but each unsigned version builds its reputation anew ([RFC-0010](0010-updates.md), "Install routes"), and the release notes say how to reinstall the previous release |

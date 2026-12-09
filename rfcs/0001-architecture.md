@@ -27,7 +27,11 @@ mission 7141-19):
   location" takes every role from the paths module and moves
   `sessionData` to the cache role; "Security and privacy" lists RFC-0013's
   range and the CLI's location checks and markers before it starts again
-  under the permission model; two test rows follow.
+  under the permission model; two test rows follow. Doc review fef5-12:
+  REQ-SEC-020 and 021 cite RFC-0013 by name; "Components" says the
+  packaged `--cli` mode chooses its own `work/<id>/`, and the `pending/`
+  file is owner-only on macOS and Linux, as REQ-SEC-061 now reads;
+  "Library location" flushes where the process may, as REQ-STO-009 does.
 - v1.14 (2026-12-09, mission 2e00-14-amend-rfc1): follows
   [RFC-0012](0012-search.md), "Changes other documents need" (D7141-105,
   108): REQ-UI-030 searches as RFC-0012 specifies and labels each result
@@ -486,10 +490,10 @@ IDs REQ-SEC-001 to 049 and 400 to 449
 | REQ-SEC-047 | While a PDF export renders, the export window's process shall stay under the memory bound the export spike records here, whatever the size or content of the range or of any one record. [example] |
 | REQ-SEC-014 | Release builds shall turn off the RunAsNode, EnableNodeOptionsEnvironmentVariable, EnableNodeCliInspectArguments and GrantFileProtocolExtraPrivileges fuses and turn on ASAR integrity and only-load-from-ASAR. [example] |
 | REQ-SEC-019 | If a release build starts with a `--remote-debugging-port`, `--remote-debugging-pipe`, `--inspect`, `--inspect-brk` or `--js-flags` switch, then it shall exit before it opens a window or the library. [example] |
-| REQ-SEC-020 | The app and the CLI shall write product logs only inside the library or, while no library is open, in `logs/` under RFC-0013's state role (REQ-LOG-017, 018), with the permissions of RFC-0002 REQ-SEC-061. [example] |
+| REQ-SEC-020 | The app and the CLI shall write product logs only inside the library or, while no library is open, in `logs/` under RFC-0013's state role (RFC-0013 REQ-LOG-017, 018), with the permissions of RFC-0002 REQ-SEC-061. [example] |
 | REQ-SEC-048 | The product logs of the app and the CLI shall hold no record content. [example] |
 | REQ-SEC-049 | The product logs of the app and the CLI shall name each source by file hash and locator, a locator by its kind and numbers and any locator bytes by their SHA-256 (RFC-0013 REQ-SEC-526). [example] |
-| REQ-SEC-021 | Where the CLI runs under plain Node 25 or later, it shall run under `--permission` with read grants only for its code, the library and the command's input (the chosen root of `ingest`, the target of `verify`, the model directory of `search` and `index`), `settings.json` for `search` and `index` (RFC-0012 REQ-SRC-092, 281), read and write grants only for the library, the outputs the command names (`export --out`, `handover <dest>`, `verify --log`), `settings.json` and the file it is written through for `index --pause` and `--resume` (RFC-0012 REQ-SRC-277, 278), its own `work/<id>/` under RFC-0013's cache role for SQLite's temporary files and, when there is no library, its working copies (RFC-0013 REQ-PTH-016, 031, 032; RFC-0002 REQ-PRV-050), and, while no library is open, `logs/` under RFC-0013's state role (REQ-LOG-018), `--allow-child-process` only to fork its parse process, and no `--allow-worker`, `--allow-net` or `--allow-addons`. [example] |
+| REQ-SEC-021 | Where the CLI runs under plain Node 25 or later, it shall run under `--permission` with read grants only for its code, the library and the command's input (the chosen root of `ingest`, the target of `verify`, the model directory of `search` and `index`), `settings.json` for `search` and `index` (RFC-0012 REQ-SRC-092, 281), read and write grants only for the library, the outputs the command names (`export --out`, `handover <dest>`, `verify --log`), `settings.json` and the file it is written through for `index --pause` and `--resume` (RFC-0012 REQ-SRC-277, 278), its own `work/<id>/` under RFC-0013's cache role for SQLite's temporary files and, when there is no library, its working copies (RFC-0013 REQ-PTH-016, 031, 032; RFC-0002 REQ-PRV-050), and, while no library is open, `logs/` under RFC-0013's state role (RFC-0013 REQ-LOG-018), `--allow-child-process` only to fork its parse process, and no `--allow-worker`, `--allow-net` or `--allow-addons`. [example] |
 | REQ-SEC-400 | Where the CLI runs under plain Node 25 or later, it shall fork the parse process with an explicit `execArgv` holding `--permission` and read grants only for its code and its working-copy directory. [example] |
 
 ## Design
@@ -552,13 +556,14 @@ and the update, search and index processes, renderers and export windows
 to the main process (RFC-0013 REQ-LOG-010, 011). Each process that opens
 `node:sqlite` keeps SQLite's temporary files for its life in its own
 `work/<id>/` under RFC-0013's cache role, whose path the process that
-starts it chooses (RFC-0013 REQ-SEC-506, REQ-PTH-031, 032).
+starts it chooses; the CLI in packaged `--cli` mode chooses its own
+(RFC-0013 REQ-SEC-506, REQ-PTH-031, 032).
 
 When the utility process, a renderer or an export window exits
 unexpectedly, the main process saves the exit's details as a pending
-`process-exit` entry: one owner-only file under `pending/` in the
-directory of RFC-0013's data role (the user-data directory on macOS and
-Windows; RFC-0002 REQ-SEC-061's modes), written whole and
+`process-exit` entry: one file under `pending/` in the directory of
+RFC-0013's data role (the user-data directory on macOS and Windows),
+owner-only on macOS and Linux (RFC-0002 REQ-SEC-061), written whole and
 renamed, that names its library, the exit's time and a random ID. The
 utility process, a new one if the old one exited, appends its library's
 pending entries before any other job and deletes each file only after its
@@ -780,12 +785,13 @@ chosen in settings is kept in `settings.json` in the app's user-data
 directory, outside any library, so the app and the CLI can find a library
 before they open one (REQ-STO-008). It is a UTF-8 JSON object holding a
 version `v` and one key per setting, `library` among them. A replacement
-is written whole, flushed and renamed over the old file, so a crash leaves
-one whole file, and keys a newer release added survive an older one. An
-unreadable file stays as found until the user chooses a location; a chosen
-location that holds no library (an unmounted disk, a moved folder) is
-reported, never silently replaced by a new library. When the library path
-comes from an environment variable, the status bar says so (REQ-UI-054).
+is written whole, flushed where the process may (REQ-STO-009) and renamed
+over the old file, so a crash leaves one whole file, and keys a newer
+release added survive an older one. An unreadable file stays as found
+until the user chooses a location; a chosen location that holds no
+library (an unmounted disk, a moved folder) is reported, never silently
+replaced by a new library. When the library path comes from an
+environment variable, the status bar says so (REQ-UI-054).
 Every role's directory, the user-data directory (RFC-0013's config role)
 included, comes from RFC-0013's paths module, whose names come from
 RFC-0008's constants (REQ-BLD-075), which the packager configuration and
@@ -891,10 +897,11 @@ that risk but does not remove it. Node's permission model (REQ-SEC-021,
 REQ-SEC-059 and 084 to 086, the working copies of RFC-0002 REQ-PRV-006,
 050 and 051, and an `ATTACHED` limit of 0 stay the defence. Grants cannot
 narrow at runtime, so the CLI under plain Node computes them, runs
-RFC-0013's location checks and backup and indexer markers, chooses its
-`work/<id>/` under RFC-0013's cache role, and starts itself again under
-`--permission`; the second process creates and locks that directory
-(RFC-0013 REQ-PTH-032), and the first deletes it when the second exits.
+RFC-0013's location checks, sets its backup and indexer markers, chooses
+its `work/<id>/` under RFC-0013's cache role, and starts itself again
+under `--permission`; the second process creates and locks that
+directory (RFC-0013 REQ-PTH-032), and the first deletes it when the
+second exits.
 
 ## Test plan
 

@@ -11,7 +11,8 @@ documents need": where viewsesh keeps its files, product logs as
 non-evidence with their caps and retention, the hand-over as the
 supported copy of a library and what its hash covers, and derived data
 kept out of backups. Like v0.10, it records RFC designs ahead of the
-code.
+code. Doc review fef5-14 added unknown file systems and the CLI's
+warning, that the path hashes are plain, and what stays in backups.
 v0.10 (2026-12-09, mission 2e00-15-amend-rfc2): search's derived values
 (the `search-*-v1` methods) and two known limitations of search, from
 [RFC-0012](../rfcs/0012-search.md), "Changes other documents need". They
@@ -120,15 +121,17 @@ viewsesh keeps the default library, its settings, logs written while no
 library is open, and rebuildable caches where
 [RFC-0013](../rfcs/0013-application-files-and-logging.md) names them for
 each OS ("Locations"). A library the user places elsewhere is refused on
-a network file system and confirmed in a synced folder (D7141-132).
+a network file system; in a synced folder or on an unknown file system,
+the app asks the user to confirm it and the CLI warns (D7141-132;
+RFC-0013, "Location checks").
 
 - **Product logs are not evidence.** They record what viewsesh did as
   typed events (counts, hashes, codes), with no record text and paths
-  only as SHA-256 hashes (D7141-134). Each log file and each log
-  directory is capped, and files older than 30 days are deleted, each
-  deletion logged (D7141-129). The custody log in `viewsesh.db` is the
-  record of what happened to the evidence; a product log helps diagnose
-  a failure.
+  only as plain SHA-256 hashes, which anyone who guesses a path can match
+  (D7141-134). Each log file and each log directory is capped, and files
+  older than 30 days are deleted, each deletion logged (D7141-129). The
+  custody log in `viewsesh.db` is the record of what happened to the
+  evidence; a product log helps diagnose a failure.
 - **Copying a library.** A backup or file copy taken while viewsesh runs
   can hold `viewsesh.db` and its write-ahead log from different moments
   and then may not open
@@ -139,9 +142,11 @@ a network file system and confirmed in a synced folder (D7141-132).
   copy, not the bytes of the library's own files; the content roots and
   custody entries it holds verify as they do in the library.
 - **Derived data stays out of backups.** The search index (`index/`) and
-  working copies (`work/`) carry markers that backups and OS search
-  indexes honour where the OS allows, and viewsesh rebuilds them from
-  `viewsesh.db` (D7141-133; RFC-0013, "Backups and indexers").
+  working copies (`work/`) are marked for backups and OS indexers to skip,
+  as far as each OS's tools allow, and viewsesh rebuilds them from
+  `viewsesh.db`. `viewsesh.db` and `logs/` stay in backups (D7141-133;
+  RFC-0013 REQ-SEC-523); RFC-0013, "Backups and indexers", lists what
+  each OS still backs up or indexes.
 
 ## Integrity manifest (D7141-011)
 

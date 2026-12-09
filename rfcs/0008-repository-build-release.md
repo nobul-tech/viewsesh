@@ -22,12 +22,14 @@ Versions:
   user-data rows with RFC-0013's roles (Windows under
   `%LOCALAPPDATA%\nobul\viewsesh`, D7141-127; Linux by XDG role,
   D7141-128; `viewsesh-dev` in dev and test builds) and adds rows for
-  product logs and the Squirrel package ID `viewsesh`; REQ-BLD-075's
-  user-data directory is RFC-0013's config role. `PTH` and `LOG` join
-  RFC-0000's areas; the approved-stack note counts RFC-0013's lint bans;
-  "Builds" adds the Squirrel maker's `name`, the macOS `Info.plist` usage
-  descriptions and the Linux `chrome-sandbox`; `platforms.yml` gains the
-  `file-tree` job.
+  product logs and the Squirrel package ID `viewsesh`; the Library row
+  puts `library/` under the data role and names `.trackerignore` and the
+  `CACHEDIR.TAG` files; REQ-BLD-075's user-data directory is RFC-0013's
+  config role. `PTH` and `LOG` join RFC-0000's areas; the approved-stack
+  note names RFC-0013's lint bans; "Builds" adds the Squirrel maker's
+  `name`, the macOS `Info.plist` usage descriptions and the Linux
+  `chrome-sandbox`; `platforms.yml` gains the `file-tree` job. Doc review
+  fef5-13: wording only.
 - v1.11 (2026-12-09, mission 2e00-16-amend-rfc4-8, from
   [RFC-0012](0012-search.md)'s "Changes other documents need"; by pull
   request, D7141-056): Design notes, rows and text, with no existing
@@ -703,7 +705,7 @@ lowercase, like the project's; files and directories use kebab case.
 | Product name | `viewsesh` | Window titles, menus, installers (REQ-BLD-075) |
 | App ID | `tech.nobul.viewsesh` | Reverse DNS of `nobul.tech`: macOS `CFBundleIdentifier`, Windows AppUserModelID, Linux desktop-file ID (REQ-BLD-075) |
 | App executable | `viewsesh.app` (macOS), `viewsesh.exe` (Windows), `viewsesh` (Linux) | Inside the install directory, beside `bin/` |
-| Application directories | `viewsesh` (`viewsesh-dev` in dev and test builds) in each OS's directory for each role of [RFC-0013](0013-application-files-and-logging.md), "Locations" (config, data, state, cache); on Windows `nobul\viewsesh` under `%LOCALAPPDATA%` | macOS `~/Library/Application Support/viewsesh` (config, data, state) and `~/Library/Caches/viewsesh` (cache); Windows `%LOCALAPPDATA%\nobul\viewsesh`, its cache in `cache\` (D7141-127); Linux `viewsesh` in `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_STATE_HOME` and `$XDG_CACHE_HOME` (D7141-128). The user-data directory, Electron's `userData` and RFC-0001 REQ-STO-004's, is the config role (REQ-BLD-075; RFC-0013 REQ-PTH-002, 006, 009) |
+| Application directories | `viewsesh` (`viewsesh-dev` in dev and test builds) in each OS's directory for each role of [RFC-0013](0013-application-files-and-logging.md), "Locations" (config, data, state, cache); on Windows `nobul\viewsesh` under `%LOCALAPPDATA%` | macOS `~/Library/Application Support/viewsesh` (config, data, state) and `~/Library/Caches/viewsesh` (cache); Windows `%LOCALAPPDATA%\nobul\viewsesh`, its cache in `cache\` (D7141-127); Linux `viewsesh` in `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_STATE_HOME` and `$XDG_CACHE_HOME` (D7141-128). The user-data directory (Electron's `userData`, RFC-0001 REQ-STO-004) is the config role (REQ-BLD-075; RFC-0013 REQ-PTH-002, 006, 009) |
 | Library | `library/` under the data role, unless `VIEWSESH_HOME` or the settings choose another | RFC-0001 REQ-STO-001; its files (`viewsesh.db`, `viewsesh.lock`, `index/search.db`, `index/search.lock`, `work/`, `logs/`, `.trackerignore` and the `CACHEDIR.TAG` files) are named in RFC-0002, "Library files" |
 | Application files | `settings.json`, `updates-off` and `update-state.json` in the config role; `pending/` in the data role; `logs/` in the state role while no library is open; `chromium/` (Electron's `sessionData`), `updates/` and each process's `work/<id>/` in the cache role | RFC-0013, "Locations"; RFC-0001 REQ-STO-008, "Components" and "Library location"; RFC-0010 REQ-UPD-004 and "Process" |
 | Product logs | `viewsesh-<UTC date>-<process kind>-<pid>[-<n>].jsonl` in `logs/` | RFC-0013 REQ-LOG-015 |
@@ -880,11 +882,12 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   TypeScript, React, TanStack Virtual, Vite, Vitest, Playwright and Biome;
   electron-builder is not adopted. Biome formats and lints (REQ-BLD-019
   to 021), each ban through a built-in rule or a GritQL plugin with a
-  must-fail fixture, RFC-0013's bans on reaching paths, environment
-  variables, console output and file modes outside their modules among
-  them (RFC-0013 REQ-PTH-030, "Lint rules"); REQ-UI-008's `RenderValue`
-  rule is the type checker's (RFC-0001 v1.7), so neither ESLint nor a
-  TypeScript 6 pin is needed
+  must-fail fixture. Among them are RFC-0013's bans on path lookups,
+  environment variables and console output outside their modules, file
+  creation without a mode, web storage, the crash reporter and SQLite's
+  `temp_store_directory` (RFC-0013 REQ-PTH-030, "Lint rules").
+  REQ-UI-008's `RenderValue` rule is the type checker's (RFC-0001 v1.7),
+  so neither ESLint nor a TypeScript 6 pin is needed
   ([Biome record](../docs/engineering/tool-evaluations/biome.md)).
 - **The packager pull request** lands on or after 2027-01-07. Under
   `min-release-age=30`, npm would have resolved `@electron/asar` 4.3.1

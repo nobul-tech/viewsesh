@@ -17,7 +17,9 @@ Versions:
   `showItemInFolder` with the paths module's log file, and its test row
   follows; the library dialogs gain RFC-0013's refusal of a network file
   system and confirmations of synced, unknown and out-of-profile
-  locations (REQ-SEC-504, 512 to 515).
+  locations (REQ-SEC-504, 512 to 515). Doc review fef5-14 moved the Help
+  items' citations from the "Menus" table into a bullet that says what
+  each item does.
 - v1.4 (2026-12-09, mission 2e00-17-amend-rfc11): the RFC-0011 block of
   [RFC-0012](0012-search.md)'s "Changes other documents need" (RFC-0012
   v1.13). Design, "Search (placeholder)" becomes "Search", which points to
@@ -327,7 +329,7 @@ record values (REQ-SEC-351).
 | Edit | the `editMenu` role (Undo, Redo, Cut, Copy, Paste, Select All); Copy Record Reference; Find; Find Next; Find Previous; Go to Record… | the same |
 | View | Library Pane; Detail Panel; Status Bar; Provenance Band; Raw Text (RFC-0001 REQ-UI-060); Appearance (System, Light, Dark); Zoom In, Zoom Out, Actual Size; Enter Full Screen | the same |
 | Window | the `windowMenu` role (Minimize, Zoom) | the same |
-| Help | Keyboard Shortcuts; Methodology; Preserving Agent Sessions; Notices; Show Logs Folder; Copy Diagnostics; Verbose Logging (a check item that lasts until quit) (RFC-0013 REQ-LOG-009, 029, 031) | the same, then About viewsesh |
+| Help | Keyboard Shortcuts; Methodology; Preserving Agent Sessions; Notices; Show Logs Folder; Copy Diagnostics; Verbose Logging | the same, then About viewsesh |
 
 - Export items are RFC-0009's File > Export and RFC-0001's PNG and PDF
   range exports (REQ-EXP-001, 002); Verify Library verifies the running
@@ -342,6 +344,12 @@ record values (REQ-SEC-351).
   search is available (RFC-0012 REQ-SRC-027, 168, 272; D7141-126), and
   Rebuild Keyword Index (RFC-0012 REQ-SRC-288), these two each asking for
   confirmation.
+- The Help menu's last three items are RFC-0013's: Show Logs Folder shows
+  the newest log file in the file manager, the one menu item that calls
+  `shell` (RFC-0013 REQ-LOG-031; REQ-SEC-350); Copy Diagnostics copies
+  the diagnostics text for a bug report (REQ-LOG-029); Verbose Logging is
+  a check item that keeps `debug` records on until the app quits
+  (REQ-LOG-009).
 - macOS places About and Settings in the app menu and offers a Window
   menu even for one window, so Full Keyboard Access reaches Minimize and
   Zoom (S5). Its Help menu gets the system's search field through the

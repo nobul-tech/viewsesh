@@ -13,15 +13,19 @@ mission 7141-19):
   [RFC-0013](0013-application-files-and-logging.md), "Changes other
   documents need" (D7141-129, 133, 135): "Library files" names log files
   `.jsonl` with RFC-0013's caps and 30-day retention, adds
-  `index/CACHEDIR.TAG`, `work/CACHEDIR.TAG` and `.trackerignore`, written
-  after the rename that completes a creation, and places SQLite's own
-  temporary files in each process's `work/<id>/` under the cache role;
-  REQ-PRV-050's no-library working copies move from the OS temporary
-  directory to the cache role; REQ-SEC-061 keeps 0700 and 0600 on macOS
-  and Linux and the inherited ACL on Windows, and REQ-SEC-068 checks
-  macOS and Linux only; their test rows follow. "Local disks only" and
-  the network file system question stay as mission 7141-75's v1.13 left
-  them.
+  `.trackerignore` and `work/CACHEDIR.TAG`, written after the rename that
+  completes a creation, and `index/CACHEDIR.TAG`, which RFC-0012's
+  `SearchIndex` module writes, and places SQLite's own temporary files in
+  each process's `work/<id>/` under RFC-0013's cache role; REQ-PRV-050's
+  no-library working copies move from the OS temporary directory to the
+  cache role; REQ-SEC-061 keeps 0700 and 0600 on macOS and Linux and the
+  inherited ACL on Windows, and REQ-SEC-068 checks macOS and Linux only;
+  their test rows follow. "Local disks only" and the network file system
+  question stay as mission 7141-75's v1.13 left them. Doc review
+  fef5-12: this entry places `index/CACHEDIR.TAG` with its writer;
+  "Library files" calls the library owner-only on macOS and Linux, as
+  REQ-SEC-061 now reads, and its SQLite bullet is split and says the
+  packaged `--cli` mode chooses its own `work/<id>/`.
 - v1.12 (2026-12-09, mission 2e00-15-amend-rfc2): follows
   [RFC-0012](0012-search.md) (search), its "Changes other documents
   need". Storage: `record.id` is `INTEGER PRIMARY KEY AUTOINCREMENT`,
@@ -751,8 +755,8 @@ custody_log(seq PK, entry_json, entry_hash)
 
 ### Library files
 
-The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
-054, REQ-SEC-061), named after the conventions of
+The library is one directory (RFC-0001 REQ-STO-001, 003 and 054),
+owner-only on macOS and Linux (REQ-SEC-061), named after the conventions of
 [RFC-0008](0008-repository-build-release.md), "Naming conventions":
 
 | Name | Holds |
@@ -781,10 +785,11 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
 - The settings file that names the library's location is in the user-data
   directory, outside the library (RFC-0001, "Library location").
 - SQLite's own temporary files (sort spills, transient indexes) go to a
-  second `work/<id>/` of each process, under RFC-0013's cache role, whose
-  path the process that starts it chooses and which the process creates
-  and locks as above and keeps for its life, whichever library it has open
-  (RFC-0013 REQ-SEC-506, REQ-PTH-031, 032).
+  second `work/<id>/` of each process, under RFC-0013's cache role. The
+  process's parent chooses its path (the CLI in packaged `--cli` mode
+  chooses its own); the process creates and locks it as above and keeps
+  it for its life, whichever library it has open (RFC-0013 REQ-SEC-506,
+  REQ-PTH-031, 032).
 
 ### One writer
 

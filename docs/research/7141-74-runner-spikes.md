@@ -20,13 +20,15 @@ logger.
 v1.3 (2026-12-09): mission fef5-10-mapped-drive adds section 9 (spikes S7
 and S8, run 48423372802, assumption A4), their summary rows, their "Not
 run" items, an observation and their sources; "Not run" and
-"Observations" become sections 10 and 11. No earlier value changed. v1.2:
-mission 7141-74 labels the S6 dictionary download inferred (doc review
-fef5-4's question). v1.1: doc review fef5-4 defined assumptions A1 to A3,
-cited RFC-0002, D7141-132 and D7141-135 in the proposed text, and named
-sections 3, 6 and 9 of research 7141-69 as the spikes' source; no value
-changed. v1.0 (2026-12-09), mission fef5-1-runner-spikes for
-7141-74-files-logging-rfc.
+"Observations" become sections 10 and 11. No earlier value changed. Doc
+review fef5-15 split section 9's S7 method sentence, named the ubuntu-24.04
+job in section 11's cloud observation and linked research 7141-65 and
+RFC-0013; no value changed. v1.2: mission 7141-74 labels the S6 dictionary
+download inferred (doc review fef5-4's question). v1.1: doc review fef5-4
+defined assumptions A1 to A3, cited RFC-0002, D7141-132 and D7141-135 in
+the proposed text, and named sections 3, 6 and 9 of research 7141-69 as
+the spikes' source; no value changed. v1.0 (2026-12-09), mission
+fef5-1-runner-spikes for 7141-74-files-logging-rfc.
 
 Conventions:
 
@@ -582,22 +584,22 @@ mount, and what `statfs` type does Node give?
 
 **Method.** Run [48423372802][run2], commit `cca1578d`
 (`cca1578d1c7b32c5c84bd7d17a04e931160cfb80c6da52503019e99b60e72992`), four
-jobs, all `success`; the S1 to S6 jobs skipped by `if: false`. Node 26.15.0
+jobs, all `success`; `if: false` skipped the S1 to S6 jobs. Node 26.15.0
 from setup-node on every job (the release of section 2; its executable was
 not hashed again).
 
 - **S7** on `windows-2025` (image windows-2025-vs2026 20261129.326.1,
   build 26100.33828, x64) and `windows-11-arm` (image
-  windows-11-vs2026-arm64 20261127.230.1, build 26200.9974), as the
-  elevated `runneradmin` of section 5, as research
-  `7141-65-writer-lock.md` section 5.4 did (on `main`): `New-SmbShare` shares
-  `D:\a\_temp\s7\share` as `\\localhost\s7share`, `net use Y:` maps it,
-  and `subst X:` maps the local folder `D:\a\_temp\s7\local` as the
-  control. `s7-paths.ts` prints, for each path, its nearest existing
-  ancestor, `fs.realpathSync.native`, `fs.realpathSync`,
-  `fs.promises.realpath` and every `fs.statfsSync` field, then writes a
-  file through it. PowerShell prints .NET `DriveInfo` and
-  `Win32_LogicalDisk`.
+  windows-11-vs2026-arm64 20261127.230.1, build 26200.9974, arm64), as
+  the elevated `runneradmin` of section 5. As research
+  [7141-65 writer lock](7141-65-writer-lock.md) section 5.4 did (on
+  `main`), `New-SmbShare` shares `D:\a\_temp\s7\share` as
+  `\\localhost\s7share` and `net use Y:` maps it; `subst X:` maps the
+  local folder `D:\a\_temp\s7\local` as the control. `s7-paths.ts`
+  prints, for each path, its nearest existing ancestor,
+  `fs.realpathSync.native`, `fs.realpathSync`, `fs.promises.realpath` and
+  every `fs.statfsSync` field, then writes a file through it. PowerShell
+  prints .NET `DriveInfo` and `Win32_LogicalDisk`.
 - **S8** on `ubuntu-24.04` (image 20261129.29.1, kernel `7.0.0-1018-aws`)
   and `ubuntu-26.04` (image 20261129.15.1, kernel `7.0.0-1020-azure`):
   `apt-get install nfs-kernel-server samba cifs-utils` from the runner's
@@ -768,8 +770,8 @@ build; the others need a setup the runners lack, or a later run:
   windows-11-arm image versions), so a platform job records the image
   version it ran on.
 - **One runner label, two clouds.** Run 48409986532's ubuntu-24.04 jobs
-  ran kernel `7.0.0-1020-azure`; run 48423372802's S8 job ran on AWS
-  (`Region: us-west-2`), kernel `7.0.0-1018-aws`, root file system
+  ran kernel `7.0.0-1020-azure`; run 48423372802's ubuntu-24.04 S8 job ran
+  on AWS (`Region: us-west-2`), kernel `7.0.0-1018-aws`, root file system
   `/dev/mapper/cow-root`, with the same image version 20261129.29.1. A
   platform job also records the kernel and the cloud.
 - **Electron downloads a spelling dictionary on Linux** when spellcheck is
@@ -818,11 +820,12 @@ Other sources:
   `635f08e4` (S1 to S6) and commit `cca1578d` (S7 and S8, adding
   `s7-paths.ts` and `s8-mounts.ts`), `spikes/7141-74/` and
   `.github/workflows/spike-7141-74.yml`.
-- Research `7141-65-writer-lock.md` (on `main`), section 5.4: the earlier
-  loopback SMB share mapped as `Z:`, with `DriveInfo` `Network` and
-  `statfs` type 0.
-- RFC-0013 Design, "Location checks", and Unresolved question 3, in mission
-  7141-74's worktree on 2026-12-09.
+- Research [7141-65 writer lock](7141-65-writer-lock.md) (on `main`),
+  section 5.4: the earlier loopback SMB share mapped as `Z:`, with
+  `DriveInfo` `Network` and `statfs` type 0.
+- [RFC-0013](../../rfcs/0013-application-files-and-logging.md) Design,
+  "Location checks", and Unresolved question 3, in mission 7141-74's
+  worktree on 2026-12-09.
 - Electron 45.6.2 release assets and digests: `gh api
   repos/electron/electron/releases/tags/v45.6.2`, read 2026-12-09.
 - SQLite pragmas, `temp_store_directory` and `temp_store`: read in a

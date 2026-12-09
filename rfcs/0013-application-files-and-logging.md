@@ -16,7 +16,12 @@ Versions:
   `fs.realpathSync`, so the Windows bullet of "Location checks" names
   those two calls; the Linux bullet records the loopback NFS and SMB
   mount types; the test row of REQ-SEC-512 to 517 runs both loopback
-  setups in CI. No requirement changed.
+  setups in CI; Sources cite both runs. REQ-PTH-018 and the `updates/`
+  row cite RFC-0010's REQ-SEC-316, which supersedes 307, and the RFC-0010
+  and RFC-0002 items of "Changes other documents need" follow (pull
+  request 33). No requirement's meaning changed. Doc review fef5-12: this
+  entry lists every v1.5 change, the S7 example names the mapped letter,
+  and question 3 and the RFC-0002 item say who records and makes what.
 - v1.4 (2026-12-09, doc review fef5-9 of the v1.3 edits): question 11
   and the test plan leave the undetected sync clients to the first-run
   notice, as Design does; the Design sentence on those clients allows
@@ -533,11 +538,11 @@ classes the location by the mount's file-system type:
   local disk (fef5-2, Q1; spikes S1 and S7), so the real path decides:
   `fs.realpathSync.native` and `fs.promises.realpath` give
   `\\server\share\...` for a share and for a drive letter mapped to one
-  (on Windows Server 2025 and Windows 11 25H2, `Y:\sub` mapped to
-  `\\localhost\s7share` gave `\\localhost\s7share\sub`, spike S7), and
-  the target folder for a `subst` drive. The paths module calls only
-  those two: `fs.realpathSync` without `.native` keeps a mapped drive's
-  letter. The profile check of REQ-SEC-504 compares real paths
+  (on Windows Server 2025 and Windows 11 25H2, with `Y:` mapped to
+  `\\localhost\s7share`, `Y:\sub` gave `\\localhost\s7share\sub`; spike
+  S7), and the target folder for a `subst` drive. The paths module calls
+  only those two: `fs.realpathSync` without `.native` keeps a mapped
+  drive's letter. The profile check of REQ-SEC-504 compares real paths
   case-insensitively, since Windows can return 8.3 short names (spike
   S3).
 - **Where they run**: in the main process, and in the CLI before it
@@ -919,9 +924,9 @@ threat RFC-0004 gains ("Changes other documents need"):
 3. **Does a mapped network drive resolve to a `\\` path?** Answered yes
    by spike S7 (v1.5): with `fs.realpathSync.native`, a loopback share
    mapped as a drive letter by an elevated administrator gave its UNC
-   path on Windows Server 2025 and Windows 11 25H2. The commander's
-   machine still records a drive mapped in Explorer by a standard user
-   (Test plan).
+   path on Windows Server 2025 and Windows 11 25H2. A drive mapped in
+   Explorer by a standard user is still to be recorded on the
+   commander's machine (Test plan).
 4. **What ACL does a standard user's `%LOCALAPPDATA%` pass down?** The
    runners ran as an elevated administrator. Suggested answer: the
    commander records it on Windows 11 26H2 x64; D7141-135 stands either
@@ -1013,9 +1018,9 @@ security requirements are mapped to threats before it binds.
   second `work/<id>/`, under the cache role, whose path its parent chose
   (REQ-PTH-031, 032); REQ-SEC-061's Windows clause is the inherited ACL
   and REQ-SEC-068 does not check it on Windows; the network file system
-  question leaves "Unresolved questions", answered by REQ-SEC-512 (made
-  by mission 7141-75's pull request 33, which states the refusal in "Local
-  disks only").
+  question leaves "Unresolved questions", answered by REQ-SEC-512; mission
+  7141-75's pull request 33 makes that change and states the refusal in
+  "Local disks only".
 - **[RFC-0012](0012-search.md)** (Proposed): REQ-SRC-182 lets the search
   process keep SQLite's temporary files in its own `work/<id>/` under
   the cache role (REQ-SEC-506); the `SearchIndex` module writes
