@@ -13,12 +13,13 @@ Versions:
   table maps RFC-0012's REQ-SEC-450 to 473: T3 452, 453 and 462 to 464;
   T5 454, 465 and 466; T6 455 and 467 to 471; T9 457 and 473, with
   REQ-SRC-002 and 121 to 125; T12 456 and 472; T13 450, 451 and 458 to
-  461, and RFC-0008's new REQ-BLD-103 (model releases). Residual risks:
-  T2 names `allow-jit` under the macOS hardened runtime; T5 the hours a
-  large library takes to embed; T9 records crafted to rank high,
-  replacing "none known"; T12 the unencrypted vectors in the library
-  folder; T13 the third party's ONNX conversion.
-  Summary and Motivation name RFC-0012 among the RFCs it cross-checks.
+  461, with RFC-0008's new REQ-BLD-103 (model releases). New residual
+  risks replace "none known" in T2 (`allow-jit` under the macOS hardened
+  runtime) and T9 (records crafted to rank high), and are appended in T5
+  (the hours a large library takes to embed), T12 (the unencrypted
+  vectors in the library folder) and T13 (the third party's ONNX
+  conversion). Summary and Motivation name RFC-0012 among the RFCs it
+  cross-checks.
 - v1.16 (2026-12-09, mission 7141-66-ui-rfc): T2, T3 and T8 map RFC-0011's
   REQ-SEC-350 to 352: T2 the release menus with no developer items (350)
   and the settings channel (352), T3 the menus that open no URL (350), T8

@@ -26,6 +26,13 @@ Versions:
   REQ-UI-210's status messages add indexing progress and
   `Indexing paused`. The test rows of REQ-UI-200 to 202, 208 and 210
   follow. The RFC is Proposed, so the three IDs keep their numbers.
+  Beyond the block: Find Next and Find Previous are enabled while a
+  search result is open (RFC-0012 REQ-SRC-147), as REQ-UI-212 asks of
+  every command, and of the File menu's indexing commands only Reindex
+  and Rebuild Keyword Index ask for confirmation (RFC-0012 REQ-SRC-272,
+  288). Doc review 2e00-20 reordered "filters, scope and order" in
+  Design, "Search" as "scope, filters and order", the order of its
+  citations.
 - v1.3 (2026-12-09): after RFC-0001 v1.12 and RFC-0002 v1.11 split their
   compound requirements (mission 7141-63), every citation of a split ID
   names the part it means: for example RFC-0001 REQ-UI-076 for subtrees,
@@ -277,7 +284,7 @@ release page, on a click in the update notice (RFC-0010 REQ-SEC-310).
 ### Search
 
 The toolbar keeps a search field and the Find command (Command or
-Control+F), with the filters, scope and order of RFC-0012 REQ-SRC-016,
+Control+F), with the scope, filters and order of RFC-0012 REQ-SRC-016,
 100 and 149. While a search is active, the library pane lists its results;
 RFC-0012 specifies search's behaviour and results (D7141-105, 108).
 

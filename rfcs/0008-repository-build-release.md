@@ -8,27 +8,29 @@
   mission 7141-51-accept-fixes; v1.5 by mission 7141-54-followups; v1.6
   by mission 7141-55-rfc8-accept; v1.7 by mission 7141-58-rfc8-followup;
   v1.8 by mission 7141-60-squash-merge; v1.9 by mission
-  7141-62-rfc8-accept; v1.10 by mission 2e00-16-amend-rfc4-8
+  7141-62-rfc8-accept; v1.10 by mission 2e00-16-amend-rfc4-8 and
+  orchestrator 7141-68-search-rfc
 - Supersedes:
 - Superseded by:
 
 Versions:
 
 - v1.10 (2026-12-09, mission 2e00-16-amend-rfc4-8, from
-  [RFC-0012](0012-search.md)'s "Changes other documents need"), by pull
-  request, Design notes, rows and text, no existing requirement changed
-  (D7141-056): the `SRC` area joins RFC-0000's areas ("Amendments to
-  RFC-0000"); "Naming conventions" lists `index/search.db` and
-  `index/search.lock` among the library's files and adds the Model
-  mirror, Model manifest and `models:fetch` rows; "Toolchain pins" says
-  the search model's manifest moves only by a release decision, never by
-  `pin-bump` (D7141-117; REQ-BLD-094 unchanged); "Build identity" adds
-  the hardened runtime's `allow-jit` entitlements (spike S1 of mission
-  7141-67); "Release artifacts" adds the bundled model's size and
-  licence. One requirement is added, by orchestrator 7141-68-search-rfc:
-  REQ-BLD-103, a model release that is not a prerelease or holds an asset
-  the manifest does not list fails before publishing, with its test row;
-  the Model mirror row cites it (RFC-0012 Unresolved question 4).
+  [RFC-0012](0012-search.md)'s "Changes other documents need"; by pull
+  request, D7141-056): Design notes, rows and text, with no existing
+  requirement changed. The `SRC` area joins RFC-0000's areas
+  ("Amendments to RFC-0000"); "Naming conventions" lists
+  `index/search.db` and `index/search.lock` among the library's files and
+  adds the Model mirror, Model manifest and `models:fetch` rows;
+  "Toolchain pins" says the search model's manifest moves only by a
+  release decision, never by `pin-bump` (D7141-117; REQ-BLD-094
+  unchanged); "Build identity" adds the hardened runtime's `allow-jit`
+  entitlements (spike S1 of mission 7141-67); "Release artifacts" adds
+  the bundled model's size and licence. Orchestrator 7141-68-search-rfc
+  adds one requirement with its test row, REQ-BLD-103: a model release
+  that is not a prerelease, or holds an asset the manifest does not list,
+  fails before publishing. The Model mirror row cites it (RFC-0012
+  Unresolved question 4).
 - v1.9 (2026-12-09, mission 7141-62-rfc8-accept): a job of
   `platforms.yml` that times out or never gets a runner now reports too.
   Platforms runs 48352447241 and 48366589119 on `main` ended `failure`
