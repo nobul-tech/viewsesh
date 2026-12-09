@@ -1,0 +1,67 @@
+# Throwaway spike workflow, mission 7141-65, delegate 4647-1-lock (spike
+# branch only; never merged). Reruns design review dcbb-1's macOS writer-lock
+# probe (RFC-0002 "One writer") on Linux and Windows, under the runner's Node
+# and under Electron 45.6.2's Node (ELECTRON_RUN_AS_NODE=1), with kill-release
+# latency and the file system types Node reports. Actions are pinned by commit
+# SHA as ci.yml pins them; read-only token.
+name: spike-lock
+
+on:
+  push:
+    branches: [docs/7141-65-spike-runs]
+    paths:
+      - spikes/lock/**
+      - .github/workflows/spike-lock.yml
+
+permissions: {}
+
+jobs:
+  lock:
+    name: lock (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04, windows-2025]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: npm ci from the kit lockfile (ignore-scripts, min-release-age=30)
+        working-directory: spikes/kit
+        run: |
+          node --version
+          npm ci
+      - name: Electron binary (install.js checks the zip against checksums.json)
+        working-directory: spikes/kit
+        run: node node_modules/electron/install.js
+      - name: Runner facts and file system types from the OS
+        run: |
+          uname -a
+          if [ -r /etc/os-release ]; then grep PRETTY_NAME /etc/os-release; fi
+          echo "ImageOS=${ImageOS:-} ImageVersion=${ImageVersion:-}"
+          if command -v findmnt > /dev/null; then
+            for d in "$GITHUB_WORKSPACE" "$RUNNER_TEMP" /tmp; do
+              stat -f -c "%n: type %T, magic 0x%t" "$d"
+              findmnt -n -o TARGET,SOURCE,FSTYPE -T "$d"
+            done
+          fi
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            pwsh -NoProfile -Command '[System.IO.DriveInfo]::GetDrives() | Format-Table -AutoSize Name, DriveType, DriveFormat'
+            pwsh -NoProfile -Command '[System.Environment]::OSVersion.VersionString'
+          fi
+      - name: Lock probes (run-all.sh)
+        run: |
+          NODE_BIN="$(node -p process.execPath)"
+          ELECTRON_BIN="$(cd spikes/kit && node -p "require('electron')")"
+          export NODE_BIN ELECTRON_BIN
+          bash spikes/lock/run-all.sh "workspace=$GITHUB_WORKSPACE" "runner_temp=$RUNNER_TEMP"
