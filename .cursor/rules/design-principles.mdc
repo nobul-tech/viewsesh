@@ -22,9 +22,11 @@ modular v0.1), P4 cites D7141-146 (no Spotlight marker), P13 cites D7141-144
 and 145 (`@types/node`, the OIDC federation spike), P14 cites D7141-142 and
 143 (OIDC federation in CI, harness subscription tokens kept out of it); P4,
 P10, P11 and P14 state their rules positively (D7141-125), each checked
-against the decisions it cites, with no principle changed. v1.30: P21 cites
-D7141-138 (the `lint:instructions` check); P13 cites D7141-141 (`REVIEW.md`
-in place of a hosted review bot), P14 cites D7141-139 (observe mode for the `test-first` hook and the mutation gate), P16
+against the decisions it cites, with no principle changed; doc review a464-2
+brought the new clauses of P1, P4, P10, P13 and P14 to their decisions'
+wording. v1.30: P21 cites D7141-138 (the `lint:instructions` check); P13
+cites D7141-141 (`REVIEW.md` in place of a hosted review bot), P14 cites
+D7141-139 (observe mode for the `test-first` hook and the mutation gate), P16
 cites D7141-140 (harness targets); doc review 7084-11 brought the new clauses of
 P13 and P14 to their decisions' wording. v1.29: P1 cites D7141-123 (the semantic
 search backend always runs); P4 cites D7141-123, 126 to 128, 131 to 133 and 135
@@ -77,7 +79,7 @@ A principle changes only through a new decision that supersedes its source.
   local semantic search as an alpha whose backend always runs, with a setting,
   on by default, that decides whether queries use semantic results. How keyword
   and semantic results are combined and shown gets its deep design in v0.2;
-  v0.1 builds that step behind a modular architecture that v0.2 can change
+  v0.1 keeps its fusion behind a modular architecture, so v0.2 can change both
   without reworking the search legs or the store (D7141-001, D7141-005,
   D7141-032, D7141-044, D7141-060, D7141-068, D7141-105, D7141-108,
   D7141-123, D7141-147, D7141-148).
@@ -98,20 +100,20 @@ A principle changes only through a new decision that supersedes its source.
   against a manifest signed with a key kept on the maintainer's machine, where
   the v0.2 apt repository's key is kept too. The semantic search model is taken
   at build time and ships inside the app, so search runs offline. Libraries of
-  tens of gigabytes in v0.1 and hundreds later,
-  ingested, embedded and indexed incrementally in the background whatever the
-  semantic search setting, so the app stays usable and search answers from what
-  is indexed so far; the user can pause, resume and reindex the embeddings in
-  the app and the CLI. Files live where Windows and Linux expect them: on
-  Windows under `%LOCALAPPDATA%\nobul\viewsesh`, on Linux in the XDG base
-  directories, and logs written with no library open in the state location.
-  Derived data stays out of backups and OS indexers while `viewsesh.db` stays in
-  backups, through markers named the same on every OS; on macOS the first-run
+  tens of gigabytes in v0.1 and hundreds later, ingested, embedded and indexed
+  incrementally in the background whatever the semantic search setting, so the
+  app stays usable and search answers from what is indexed so far; the user can
+  pause, resume and reindex the embeddings in the app and the CLI. Files live
+  where Windows and Linux expect them: on Windows under
+  `%LOCALAPPDATA%\nobul\viewsesh`, on Linux in the XDG base directories, and
+  logs written with no library open in the state location. Derived data stays
+  out of backups and OS indexers, the library carries indexer markers named the
+  same on every OS, and `viewsesh.db` stays in backups; on macOS the first-run
   notice says Spotlight may still index the library's file names and sizes,
   extracting no text. A library on a network file system is refused, one in a
   synced folder is used after a warning and the user's confirmation, and on
-  Windows v0.1 keeps the profile's inherited access control on its files. Usage
-  stays on the user's machine, unreported, and encryption at rest is left to the
+  Windows v0.1 keeps the profile's inherited access control on its files. The
+  product is free of usage telemetry, and encryption at rest is left to the
   operating system (D7141-004, D7141-024, D7141-028, D7141-059, D7141-061,
   D7141-085, D7141-090, D7141-100, D7141-101, D7141-106, D7141-109, D7141-111,
   D7141-114, D7141-123, D7141-126, D7141-127, D7141-128, D7141-131, D7141-132,
@@ -140,7 +142,7 @@ A principle changes only through a new decision that supersedes its source.
 ## Security and privacy
 
 - **P10 Transcript text is hostile data**: agents read it as data and take
-  instructions only from those directing their work, and the app renders it
+  instructions only from those directing their work, and viewsesh renders it
   only through an allow-listed renderer that builds every element itself, shows
   any HTML in the text as text and leaves everything the text names unloaded;
   code and command output keep their layout, uncoloured in v0.1, and the raw
@@ -152,9 +154,9 @@ A principle changes only through a new decision that supersedes its source.
   settings are on, and the history starts clean. The product keeps the same
   care: release builds leave Electron's crash reporter unstarted and crash
   handling to the OS as the user set it, and logs name paths by their plain
-  SHA-256, documented as pseudonymous
-  (D7141-010, D7141-014, D7141-022, D7141-055, D7141-066, D7141-067, D7141-075,
-  D7141-077, D7141-130, D7141-134; `AGENTS.md` hard rules).
+  SHA-256, documented as pseudonymous (D7141-010, D7141-014, D7141-022,
+  D7141-055, D7141-066, D7141-067, D7141-075, D7141-077, D7141-130, D7141-134;
+  `AGENTS.md` hard rules).
 
 ## Engineering
 
@@ -180,12 +182,12 @@ A principle changes only through a new decision that supersedes its source.
   token. A hosted review bot's mechanisms are reused through the generated
   `REVIEW.md`, and the bot itself is left unevaluated for now. `@types/node`
   26.6.6 is approved as an exact root dev dependency, and the OIDC federation
-  spike runs from a throwaway branch, never merged, with the federation IDs as
-  repository variables (D7141-002, D7141-009, D7141-012, D7141-045, D7141-054,
-  D7141-062, D7141-063, D7141-069, D7141-070, D7141-080, D7141-082, D7141-090,
-  D7141-093, D7141-094, D7141-110, D7141-112, D7141-113, D7141-115, D7141-117,
-  D7141-119, D7141-120, D7141-121, D7141-122, D7141-136, D7141-141, D7141-144,
-  D7141-145).
+  spike may run from a throwaway branch, never merged, with the federation IDs
+  as uncommitted repository variables (D7141-002, D7141-009, D7141-012,
+  D7141-045, D7141-054, D7141-062, D7141-063, D7141-069, D7141-070, D7141-080,
+  D7141-082, D7141-090, D7141-093, D7141-094, D7141-110, D7141-112, D7141-113,
+  D7141-115, D7141-117, D7141-119, D7141-120, D7141-121, D7141-122, D7141-136,
+  D7141-141, D7141-144, D7141-145).
 - **P14 The tooling gets the product's discipline.**
   [Agentic practices](docs/engineering/agentic-development.md#principles)
   (D7141-015); hooks and scripts are product-grade TypeScript, test oracles
@@ -205,11 +207,11 @@ A principle changes only through a new decision that supersedes its source.
   budget limit (D7141-124). CI reaches Anthropic's API through GitHub OIDC
   federation limited to `main` or one environment, and the repository's
   secrets hold neither an Anthropic API key nor a harness subscription token;
-  evals that run in CI use that federation, and the others, Cursor's
-  included, run on the maintainer's machine (D7141-142, D7141-143). The
-  `test-first` hook and the mutation gate start in observe mode; each
-  enforces only by a later decision, taken after ten feature pull requests
-  for the hook and a nightly baseline for the gate (D7141-139).
+  evals that run in CI use that federation in place of a subscription, and the
+  others, Cursor's included, run on the maintainer's machine (D7141-142,
+  D7141-143). The `test-first` hook and the mutation gate start in observe
+  mode; each enforces only by a later decision, taken after ten feature pull
+  requests for the hook and a nightly baseline for the gate (D7141-139).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,
