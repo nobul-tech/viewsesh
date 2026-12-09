@@ -10,6 +10,9 @@ configuration except where it reaches project sessions. **Audience**:
 Session commander 7141 (RFC-0005), the authors of `tools/agent-sync` and
 `tools/agent-hooks`.
 
+v1.2 (2026-12-09), mission 6126-3-zizmor-since: `Since` markers in
+section 5 ("Windows") and implications 4 and 5 for 7141-20 section 8,
+rows 18 and 19 (RFI 7141-46-3).
 v1.1 (2026-12-09), mission 4305-4-errata-a: errata for Verification rows
 31 and 54; `Since` markers in sections 0 and 1 and implication 3 for the
 findings of [7141-20](7141-20-agentcli2-format.md) section 8.
@@ -458,7 +461,10 @@ that noise.
   "On Windows, use PowerShell or WSL." (Erratum v1.1: that sentence is
   under "Requirements" on the overview page and says where to run `grok`,
   not which shell runs hooks; the Terminal UI's hook shell on Windows is
-  unknown on the pages read. See Verification row 54.)
+  unknown on the pages read. See Verification row 54.) (Since
+  2026-12-08: a native Windows build exists; `install.ps1` installs
+  `%USERPROFILE%\.grok\bin\agent-host.exe`, per
+  [7141-20](7141-20-agentcli2-format.md) section 8, row 18.)
 - User rule files: `%USERPROFILE%\.cursor\rules` (rules help).
 
 ### Precedence
@@ -522,14 +528,20 @@ What in the RFC-0005 plan Cursor cannot do, or does differently:
    Cursor field, probe 1). Relying on the import alone loses `failClosed`
    and `afterFileEdit`, and breaks if a user turns the import off. The
    Terminal UI reads both files as well; which stdin field tells its runs
-   apart is unknown (not probed).
+   apart is unknown (not probed). (Since 2026-12-08: `hookEventName` with
+   a snake_case value; see implication 5.)
 5. **Stdin shapes**: one normaliser must accept three shapes: Claude Code
    (PascalCase `hook_event_name`), Cursor (camelCase `hook_event_name`,
    snake_case fields, tool names `Shell`, `Write`, `Read`), and the Terminal
-   UI (camelCase keys `hookEventName`, `toolName`). Record fixtures from
-   each (RFC-0005 test plan), with `user_email` and paths replaced: Cursor
-   sends the signed-in address on every call, so hooks must never log raw
-   stdin.
+   UI (camelCase keys `hookEventName`, `toolName`). (Since 2026-12-08: the
+   Terminal UI's input also carries Claude's keys, `hook_event_name` in
+   PascalCase among them, so `hookEventName` with a snake_case value
+   (`pre_tool_use`) is what tells it apart, and its tool names are
+   `list_dir` and `run_terminal_command`, per
+   [7141-20](7141-20-agentcli2-format.md) section 6.5 and section 8,
+   row 19.) Record fixtures from each (RFC-0005 test plan), with
+   `user_email` and paths replaced: Cursor sends the signed-in address on
+   every call, so hooks must never log raw stdin.
 6. **Per hook**:
    - `corpus-guard`: `preToolUse`, `"matcher": "Write"`, `failClosed: true`;
      `tool_input.content` holds the whole new file, so the guard can judge

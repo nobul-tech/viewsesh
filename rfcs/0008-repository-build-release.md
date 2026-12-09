@@ -1,18 +1,49 @@
 # RFC-0008: Repository, build and release
 
-- Status: Proposed
+- Status: Accepted (2026-12-09, D7141-107)
 - Created: 2026-12-09
 - Authors: mission 7141-33-repo-rfc for session commander 7141 (Claude
   Code), for the maintainer; v1.1 by mission 7141-38-rfc8-v11; v1.2 by
   mission 7141-46-followups; v1.3 by the session commander; v1.4 by
   mission 7141-51-accept-fixes; v1.5 by mission 7141-54-followups; v1.6
   by mission 7141-55-rfc8-accept; v1.7 by mission 7141-58-rfc8-followup;
-  v1.8 by mission 7141-60-squash-merge
+  v1.8 by mission 7141-60-squash-merge; v1.9 by mission
+  7141-62-rfc8-accept
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.9 (2026-12-09, mission 7141-62-rfc8-accept): a job of
+  `platforms.yml` that times out or never gets a runner now reports too.
+  Platforms runs 48352447241 and 48366589119 on `main` ended `failure`
+  because no hosted runner acquired `test (xcode-27)`, which GitHub ended
+  `cancelled`; `report-failure`, under `failure()`, was skipped and no
+  issue opened. GitHub's `failure()` is true only after a failed job, and
+  a job that times out is cancelled, so `report-failure` now runs under
+  `!cancelled()` when a job's result is `failure` or `cancelled`, and a
+  run cancelled as a whole still reports nothing. REQ-BLD-095, its test
+  row, "CI workflows" (its paragraph and the `report-failure` row) and
+  `platforms.yml`'s condition and comments follow (D7141-095).
+  Conformance check 9deb-3 (verdict "accept after fixes"; its fixes change
+  no requirement): the "Acceptance" amendment cites D7141-086 (at most two
+  rounds of design review), and so does Motivation's decision list; the
+  traceability amendment says an RFC is Implemented once every
+  requirement it does not mark superseded has a passing test, replacing
+  RFC-0000's Implemented meaning too; `build_hash` is the full 64-hex
+  SHA-256 commit ID ("Build identity"); "Changes other documents need"
+  records that pull request #6 shipped the `trailers` job's push run,
+  and "Still needed" adds `codeql.yml`, whose required check needs a
+  CodeQL Action evaluation first. "Security and privacy" lists
+  REQ-BLD-025, 062 and 065, which RFC-0004 v1.14 maps to T12 (025), T3
+  and T13 (062), and T13 and T21 (065), as RFI 9deb-3-2 asked; "Changes
+  other documents need" records this mission's changes. Accepted
+  (2026-12-09, D7141-107) by the session commander under the commander's
+  delegation (D7141-071), recorded per D7141-056: its requirement IDs are
+  now frozen (D7141-041). Doc review 9deb-9, no requirement changed: this
+  entry says 9deb-3's fixes change no requirement; "Changes other
+  documents need" adds the RFC index and the progress log to this
+  mission's changes; "Toolchain pins" is rewrapped.
 - v1.8 (2026-12-09, mission 7141-60-squash-merge): the commander's
   D7141-103, pull requests merge by squash only, closes "Squash merges or
   merge commits?" (Unresolved questions). The `main` ruleset allows squash
@@ -316,7 +347,7 @@ top-tier open-source project), D7141-046 (Electron), D7141-056 (the
 commander accepts an RFC by his word), D7141-057 to D7141-066 (turn 45),
 D7141-069 to D7141-071 (turn 46), D7141-075 to D7141-077 (the decision
 audit), D7141-080 (the age rule covers runtimes and Actions),
-D7141-082 to D7141-085, D7141-087 and D7141-090 (turn 48; D7141-090:
+D7141-082 to D7141-087 and D7141-090 (turn 48; D7141-090:
 macOS builds can be Developer ID signed and notarized), D7141-093 to
 D7141-095 (turn 49), D7141-101 (turn 52: "Windows 11" means its two
 newest feature updates), D7141-102 (turn 53: REQ-BLD-073's deny rules
@@ -456,7 +487,7 @@ From section D, "Test strategy", of
 |----|--------------------|
 | REQ-BLD-050 | Each workflow of Design, "CI workflows" shall run its jobs on the events and runners that table gives them. [example] |
 | REQ-BLD-051 | The `ci-ok` and `pr-ok` jobs shall each fail unless every other job of their workflow passed or was skipped by its own event condition. [example] |
-| REQ-BLD-095 | If a job of `platforms.yml` fails in a run on `main` of `nobul-tech/viewsesh`, then its `report-failure` job shall open an issue under the workflow's fixed failure title, whose body names the run, its event and the commit, or comment on the open issue with that title when there is one; no other job of the workflow shall hold `issues: write`, and a run on another branch or in a fork shall report nothing (D7141-095). [example] |
+| REQ-BLD-095 | If a job of `platforms.yml` fails or is cancelled, a job that times out or never gets a runner included, in a run on `main` of `nobul-tech/viewsesh` that was not cancelled as a whole, then its `report-failure` job shall open an issue under the workflow's fixed failure title, whose body names the run, its event and the commit, or comment on the open issue with that title when there is one; no other job of the workflow shall hold `issues: write`, and a run cancelled as a whole, a run on another branch and a run in a fork shall report nothing (D7141-095). [example] |
 | REQ-BLD-052 | If a pull request's title is not a Conventional Commits subject, then the `pr-title` job shall fail. [example] |
 | REQ-BLD-053 | Workflows shall pass a pull request's title, body and branch name to a step only through an environment variable or the event payload file, never written into a `run:` line. [example] |
 | REQ-BLD-054 | If a commit that the `trailers` job checks (REQ-BLD-086) has an author email other than `info@nobul.tech`, an address on the bot allow-list or the address of one of its own `Signed-off-by` trailers, and is not a commit pushed to `main` that carries `Agent-Attestation` and whose author GitHub resolves to the pushing account (`attest check-commit --author-login`), then the `trailers` job shall fail (D7141-022, D7141-065, D7141-104). [example] |
@@ -512,9 +543,10 @@ RFC-0000 is read with these changes:
 
 - **Acceptance.** An RFC is accepted by the commander's word in a
   session, or by the session commander under his delegation once it meets
-  RFC-0000 and every decision and principle. Each acceptance is recorded
-  as a decision citing those words, and the status change is committed on
-  `main` (D7141-056, D7141-071, D7141-076). Every later change to an
+  RFC-0000 and every decision and principle, after at most two rounds of
+  design review (D7141-086). Each acceptance is recorded as a decision
+  citing those words, and the status change is committed on `main`
+  (D7141-056, D7141-071, D7141-076). Every later change to an
   accepted RFC goes through a pull request (D7141-056). This replaces
   RFC-0000's "Merging the PR accepts the RFC (D7141-016)", the "Merged"
   meaning of Accepted in its lifecycle table, and its "An accepted RFC
@@ -525,8 +557,10 @@ RFC-0000 is read with these changes:
   only once its RFC is Implemented or its feature is `passing`, and lists
   the untested requirements of Accepted RFCs; it neither fails on nor
   lists a requirement its RFC marks superseded, which owes no test
-  (REQ-BLD-041, 042). This replaces RFC-0000's "fails when an accepted
-  requirement has no test".
+  (REQ-BLD-041, 042), so an RFC is Implemented once every requirement it
+  does not mark superseded has a passing test. This replaces RFC-0000's
+  "fails when an accepted requirement has no test" and the Implemented
+  meaning in its lifecycle table, "Every requirement has a passing test".
 
 ### Repository model
 
@@ -834,15 +868,14 @@ D7141-070 ("Toolchain", "The security-fix exception"). The daily
 `.node-version`, the floor Node, `.python-version`, `packageManager` and
 each entry of `tool-pins.json`, moving the matching pin in each
 tool-evaluation record and each workflow that repeats it too
-(REQ-BLD-094). It uses the release tool's
-GitHub App token, since a pull request opened with the workflow's own
-token starts no workflow runs ("Bot pull requests"); until that App
-exists (Unresolved questions), `pins.yml` does not run, and agents move
-these pins by hand under the same rules. Each such pull request passes
-the dependency gate like any other (REQ-BLD-087, 088); an agent adds the
-changed record's doc-review verdict to its body (RFC-0005 REQ-HRN-016)
-and merges it (D7141-087). A new major line needs its own evaluation and
-approval first.
+(REQ-BLD-094). It uses the release tool's GitHub App token, since a pull
+request opened with the workflow's own token starts no workflow runs
+("Bot pull requests"); until that App exists (Unresolved questions),
+`pins.yml` does not run, and agents move these pins by hand under the
+same rules. Each such pull request passes the dependency gate like any
+other (REQ-BLD-087, 088); an agent adds the changed record's doc-review
+verdict to its body (RFC-0005 REQ-HRN-016) and merges it (D7141-087). A
+new major line needs its own evaluation and approval first.
 
 Records: Node 26 and Python 3.15 are approved at the pins their records
 give, with an explicit exception for the advisories the records list,
@@ -886,7 +919,7 @@ zizmor, gitleaks, actionlint and npm sbom have their records too.
 | Field | Value |
 |-------|-------|
 | `version` | The root `package.json` version |
-| `build_hash` | The 40-hex git commit SHA the build was made from, with `-dirty` appended in dev and test builds of a changed tree (REQ-BLD-028 forbids it in release builds) |
+| `build_hash` | The full git commit ID the build was made from, 64 hex characters since the repository uses SHA-256 object names ("Bring-up"), with `-dirty` appended in dev and test builds of a changed tree (REQ-BLD-028 forbids it in release builds) |
 | `build_date` | The commit time of that commit, in UTC (REQ-BLD-027) |
 | `flavour` | `release`, `dev` or `test` (RFC-0001 REQ-STO-003) |
 
@@ -988,9 +1021,12 @@ and `codeql.yml`, and `npm run check` runs locally before each push
 after each push to `main`, nightly at 03:17 UTC and on demand; the
 platform-matrix jobs (`floor`, `electron`, `capability`) and the `e2e`,
 `package` and `bootstrap` jobs live there too, on the Linux x64 runners
-as well (the table below). A failed run on `main` opens one issue, or
-comments on it while it stays open, from a `report-failure` job that
-alone holds `issues: write` (REQ-BLD-095), and a later change fixes it.
+as well (the table below). A run on `main` whose job fails, times out or
+never gets a runner opens one issue, or comments on it while it stays
+open, from a `report-failure` job that alone holds `issues: write`
+(REQ-BLD-095), and a later change fixes it. GitHub ends a job that times
+out or never gets a runner as cancelled, which `failure()` misses, so
+`report-failure` runs under `!cancelled()` and reads each job's result.
 Every OS stays tested, only not before a merge.
 
 | Workflow and events | Job | Runners |
@@ -1010,7 +1046,7 @@ Every OS stays tested, only not before a merge.
 | | `e2e` | three OSes; Linux under a virtual display |
 | | `package` (artifacts kept 7 days) | three OSes |
 | | `bootstrap` (REQ-BLD-071, 072) | three OSes, before any Node setup step |
-| | `report-failure` (after a failed job, on `main` of `nobul-tech/viewsesh` only; `issues: write` only; REQ-BLD-095) | Linux |
+| | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `issues: write` only; REQ-BLD-095) | Linux |
 | `pins.yml`: daily | `pin-bump` (`ci:pin-bump`, REQ-BLD-094) | Linux |
 | `release.yml`: push to `main` | Release pull request; on its merge: tag, draft release, `package`, then the smoke suite and RFC-0010's network run per artifact (REQ-BLD-062), checksums, SBOMs and attestations (REQ-SEC-153) and the update manifest, whose `key` field names the key the build embeds (RFC-0010, "Feed"); it waits for the signature file the maintainer makes on his machine and uploads (RFC-0010 REQ-SEC-311), runs RFC-0010 REQ-UPD-017 and REQ-SEC-315's key-change check, then `publish` in the `release` environment, which sets `make_latest` explicitly | per artifact |
 
@@ -1371,6 +1407,17 @@ REQ-HRN-101); RFC-0004 v1.13 (T24 maps REQ-HRN-100 and 101); the decision
 log (D7141-103, D7141-104), the design principles (P18) and the progress
 log; AGENTS.md, CONTRIBUTING.md and agentic development (pull requests
 merge by squash, with `attest squash-body` and `attest check-commit`).
+Its code pull request (#6, merged at 4be661f) added the `attest` tool and
+the `trailers` job's push run in `ci.yml` (RFC-0007 REQ-HRN-101,
+REQ-BLD-086).
+
+Made by mission 7141-62-rfc8-accept with v1.9: `platforms.yml`
+(`report-failure` also reports a cancelled job, REQ-BLD-095); RFC-0004
+v1.14 (T24 maps RFC-0007's REQ-HRN-023; T3, T12, T13 and T21 map
+REQ-BLD-025, 062 and 065); the decision log (D7141-107, this
+acceptance), the design principles (P12), the RFC index (Accepted), the
+progress log and `docs/features.json` (this RFC's features, `failing`
+until their tests pass).
 
 Still needed, each in its own change with the review that document
 requires:
@@ -1390,10 +1437,11 @@ requires:
   tree scan reads the tracked files only (REQ-BLD-090); its other jobs
   and those of `platforms.yml` arrive with the scripts they run, and
   `pins.yml` with the release tool's App (D7141-094, D7141-095).
-- `ci.yml`: the `trailers` job's push run, which runs
-  `npm run attest -- check-commit` on the pushed commit (RFC-0007
-  REQ-HRN-101, REQ-BLD-086), with mission 7141-60-squash-merge's code
-  pull request, which adds the `attest` tool (D7141-103).
+- `codeql.yml`, whose check the `main` ruleset requires ("Rulesets"): the
+  CodeQL Action, like the attestation Action of `release.yml`, needs a
+  tool-evaluation record and the commander's approval first (D7141-080,
+  P13), and until `codeql.yml` reports, that required check blocks every
+  merge once "Bring-up" step 5 applies the ruleset.
 - The fixture generators: a TypeScript configuration that extends
   `tsconfig.base.json` (REQ-BLD-016); the Python-oracle test in
   `test/claude-code.test.ts`, a unit test that skips when no Python is
@@ -1520,11 +1568,12 @@ requires:
   (RFC-0004 T13, T16). A token of the agents' own without
   administration, environment or deployment-approval rights would make
   REQ-BLD-064 hold by permission ("Branches and merging").
-- The security requirements here (REQ-BLD-010, 015, 033, 035, 053 to
-  056, 064, 066, 068, 073, 077, 083 and 086 to 096) are outside RFC-0004
-  REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs; RFC-0004's threat
-  table maps them all (T2, T13 to T16, T24), 087 to 093 since its v1.8,
-  010, 094 and 096 since its v1.11, and 068 and 095 since its v1.12.
+- The security requirements here (REQ-BLD-010, 015, 025, 033, 035, 053
+  to 056, 062, 064 to 066, 068, 073, 077, 083 and 086 to 096) are
+  outside RFC-0004 REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs;
+  RFC-0004's threat table maps them all (T2, T3, T12 to T16, T21, T24),
+  087 to 093 since its v1.8, 010, 094 and 096 since its v1.11, 068 and
+  095 since its v1.12, and 025, 062 and 065 since its v1.14.
 
 ## Test plan
 
@@ -1565,7 +1614,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit over generated git histories and pull request event files: a test failing by assertion at its first commit and passing at the head passes `red-first` and records both commits; one failing by an import error, or passing at its first commit, fails unless listed with a reason; a test that went red, then green, then lost an assertion in the same pull request fails `test-integrity`, as do an edited base test, a removed assertion and an added `.skip`, each passing when listed | REQ-BLD-043 to 047 |
 | Unit: a removed feature and changed test paths each fail `features-diff` unless listed; a `passing` feature with a missing test fails `features:check` | REQ-BLD-048, 049 |
 | Workflow check against the "CI workflows" table: events (with `edited` for `pr.yml`), jobs and runners, and no job of `platforms.yml` or `pins.yml` runs on a pull request; a generated run where one job fails makes `ci-ok` and `pr-ok` fail and one skipped by its event condition does not | REQ-BLD-050, 051 |
-| Unit with generated `platforms.yml` run results and a recorded issues API: a failed job on `main` makes `report-failure` open an issue with the fixed title and a body naming the run, event and commit; a second failure comments on that open issue; a clean run, a run on another branch and a run in a fork open none; a workflow check finds `issues: write` on `report-failure` only | REQ-BLD-095 |
+| Unit with generated `platforms.yml` run results and a recorded issues API: a failed job on `main` makes `report-failure` open an issue with the fixed title and a body naming the run, event and commit; a second failure comments on that open issue; a run with a cancelled job, one with a job that never got a runner and one with a timed-out job each open or update the issue; a clean run, a run cancelled as a whole, a run on another branch and a run in a fork open none; a workflow check finds `issues: write` on `report-failure` only | REQ-BLD-095 |
 | Unit: the title `update stuff` fails `pr-title`; no `run:` line in any workflow holds a title, body or branch expression | REQ-BLD-052, 053 |
 | Integration on three OSes over generated git repositories with planted fake tokens: one added only in a merge commit (a conflict resolution), one in an ordinary commit and one in a tracked file of the commit each make `ci:secret-scan` exit non-zero, with the finding redacted; one only in an ignored, untracked file and a clean range pass; a tracked file under a generated `export-ignore` attribute is still scanned | REQ-BLD-090 |
 | Integration on three OSes: `secret-scan` fails on a staged fake token and passes a clean stage; with no gitleaks on `PATH` it exits non-zero and names `npm run ci:fetch-tool -- gitleaks` | REQ-BLD-092 |

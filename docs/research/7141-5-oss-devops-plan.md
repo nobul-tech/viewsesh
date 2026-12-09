@@ -17,6 +17,10 @@ v1.0 (2026-12-08), mission 7141-5-oss-devops.
 v1.1 (2026-12-08), errata markers (7141-18).
 v1.2 (2026-12-09), errata markers in sections 9.1 and 10 (4305-5-errata-b,
 for mission 7141-46-followups).
+v1.3 (2026-12-09), `Since` markers for the 30-day `min-release-age` and
+Dependabot cooldown in sections 3, 6 and 10 (6126-3-zizmor-since, for
+mission 7141-64-pins-records); section 6's also gives Dependabot's groups
+(doc review 6126-10-docrev-research).
 
 Method: every version, date, licence, owner and star count below was read on
 2026-12-08 with `npm view` and `gh api` (read-only probes; raw output kept in
@@ -137,7 +141,7 @@ tool (version, licence, owner, flags) is in section 4.
 | Area | Recommended | Alternative | Why the recommendation wins |
 |------|-------------|-------------|-----------------------------|
 | Runtime | Node 26 LTS (`.node-version` = `26`); unit matrix also runs the CLI and core on Node 24 (Linux only) | Node 24 only | 26 is Active LTS to 2029-04-30 (C20) and runs `.ts` scripts natively; 24 stays supported for CLI users until 2028-04-30 |
-| Package manager and workspaces | npm 12.2 workspaces, pinned in `packageManager` (`npm@12.2.3`) and installed explicitly in CI (the npm bundled with Node 26: unknown); `.npmrc`: `min-release-age=7`, `strict-allow-scripts=true`, `engine-strict=true`, `save-exact=true` | pnpm 12 | Full GitHub dependency-graph support (C7), native trusted publishing and `npm sbom` (C15, C16), no extra bootstrap tool on Windows, matches D7141-015. pnpm's stricter linking is the main loss |
+| Package manager and workspaces | npm 12.2 workspaces, pinned in `packageManager` (`npm@12.2.3`) and installed explicitly in CI (the npm bundled with Node 26: unknown); `.npmrc`: `min-release-age=7`, `strict-allow-scripts=true`, `engine-strict=true`, `save-exact=true` (Since 2026-12-09: `min-release-age=30`, RFC-0004 REQ-SEC-151's age, per RFC-0008 "Toolchain".) | pnpm 12 | Full GitHub dependency-graph support (C7), native trusted publishing and `npm sbom` (C15, C16), no extra bootstrap tool on Windows, matches D7141-015. pnpm's stricter linking is the main loss |
 | Task running | Root `package.json` scripts with `--workspaces` (`npm run check`, `check:full`, `test:corpus`) | Turborepo 2.11 (MIT, vercel org, 31k stars) | Three or four packages do not need a task graph or remote cache; one less tool. Revisit if CI exceeds 10 minutes |
 | Lint and format (TS, JSON, CSS) | Biome 2.6 (`biome ci` in CI, `biome check --write` locally) | ESLint 10 + typescript-eslint 8 + Prettier 3 | One fast binary, no TypeScript peer cap (C17). Electron security lint rules that ESLint plugins offer must be replaced by tests (agentic doc section I already does this) (Erratum v1.1: agentic doc section I enforces Electron hardening by lint rules and tests; it does not replace the lint rules with tests; see Verification V27.) |
 | Markdown lint | markdownlint-cli2 0.24 | Prettier `--check` for Markdown | Biome 2.6 Markdown support: unknown (not verified), so a dedicated linter; RFCs and docs are first-class artefacts |
@@ -150,7 +154,7 @@ tool (version, licence, owner, flags) is in section 4.
 | macOS signing | Unsigned for now (D7141-012); CI wired for Developer ID signing and notarization via electron-builder when secrets exist | Apple Developer Program, 99 USD/yr (C11) | Free; users clear quarantine by hand (document it). Verify that electron-builder ad-hoc signs arm64 builds so they launch on Apple silicon |
 | Windows signing | Unsigned for now; apply to SignPath Foundation after the first public release (D7141-012, C12) | Azure Artifact Signing, $9.99/month (C13) | Free for OSS; first release must exist unsigned anyway |
 | Linux integrity | SHA256SUMS + GitHub artifact attestations for every asset | GPG-signed SHA256SUMS | Attestations are free on public repos (C9), keyless, verifiable with `gh attestation verify` |
-| Dependency updates | Dependabot version + security updates for `npm` and `github-actions`, weekly, grouped, `cooldown` 7 days | Renovate (AGPL-3.0; Mend-hosted app) | Native, no third-party app; updates SHA-pinned actions; cooldown aligns with `min-release-age` |
+| Dependency updates | Dependabot version + security updates for `npm` and `github-actions`, weekly, grouped, `cooldown` 7 days (Since 2026-12-09: daily, with a cooldown equal to REQ-SEC-151's 30 days, per RFC-0008 REQ-BLD-068, D7141-094 and `.github/dependabot.yml`.) | Renovate (AGPL-3.0; Mend-hosted app) | Native, no third-party app; updates SHA-pinned actions; cooldown aligns with `min-release-age` |
 | Dependency review | `actions/dependency-review-action` on PRs (fail on moderate+, licence allowlist) | osv-scanner (Google, Apache-2.0) | Native to the dependency graph npm feeds; licence gate keeps MIT-compatible deps |
 | SAST | CodeQL (`javascript-typescript` and `actions` languages) on PR, push and weekly | Semgrep CE (LGPL-2.1; not evaluated in depth) | Free on public repos, results in code scanning, satisfies Scorecard SAST |
 | Workflow security | zizmor (action v0.9.2) on every workflow change | actionlint 1.7 | zizmor finds injection, excessive permissions, unpinned actions; actionlint is a syntax linter with a sole maintainer |
@@ -441,7 +445,7 @@ hold on every OS.
 | `.github/ISSUE_TEMPLATE/feature_request.yml` | Problem, proposed behaviour, alternatives, "needs an RFC?" |
 | `.github/ISSUE_TEMPLATE/harness_support.yml` | Harness name, version, OS, where it stores sessions, format (JSONL, SQLite, protobuf, other), public documentation links; asks for a description of the schema, never sample data |
 | `.github/ISSUE_TEMPLATE/config.yml` | `blank_issues_enabled: false`; contact links: security policy, Discussions |
-| `.github/dependabot.yml` | `npm` (directory `/`, weekly, `cooldown.default-days: 7`, groups: dev tooling, electron, production deps) and `github-actions` (weekly, grouped) |
+| `.github/dependabot.yml` | `npm` (directory `/`, weekly, `cooldown.default-days: 7`, groups: dev tooling, electron, production deps) and `github-actions` (weekly, grouped) (Since 2026-12-09: daily, with a 30-day cooldown and one group per ecosystem, per `.github/dependabot.yml`; see section 3, "Dependency updates".) |
 | `rfcs/README.md`, `rfcs/0000-template.md` (Since 2026-12-08: the template is `rfcs/TEMPLATE.md`; see Verification, Observations.) | Section 7 |
 
 ## 7. RFC-lite process (input to RFC-0000)
@@ -736,7 +740,8 @@ arm64).
    7141-4 picks). (Erratum v1.2: Electron needs no `allowScripts` entry,
    having no install script since Electron 42; see the
    [Electron record](../engineering/tool-evaluations/electron.md),
-   "Install method".)
+   "Install method".) (Since 2026-12-09: `min-release-age=30`; see
+   section 3, "Package manager and workspaces".)
 2. Use Biome for lint and format. Ask 7141-4 to state the TypeScript major;
    if it is 6.0.x and ESLint-only rules are needed, revisit.
 3. Make the first commit carry the whole leak guard (section 8): `.gitignore`,
