@@ -1,10 +1,8 @@
 // `attest squash-body` core: a pull request's squash commit subject, body
 // and author (RFC-0007, "Squash merges"; REQ-HRN-023, REQ-HRN-100).
-//
-// Stub committed with its failing tests (AGENTS.md "Process for every
-// task", step 2): it holds the API the tests call and no logic, so the
-// tests fail by assertion (RFC-0008 REQ-BLD-043). The implementation
-// replaces the body.
+// Pure: no I/O; cli.ts reads `gh` and writes the files.
+
+import { hasKey, parseTrailers, trailerFacts, type Trailer } from './trailers.ts';
 
 /** One commit author as `gh pr view --json commits` lists it. */
 export type PrAuthor = { email: string; name: string; login?: string };
@@ -50,10 +48,97 @@ export type SquashResult =
   | { ok: true; subject: string; body: string; authorEmail: string; head: string }
   | { ok: false; faults: SquashFault[]; needsAuthor?: boolean };
 
+/** The trailer keys a squash commit carries (REQ-HRN-023), lower-cased. */
+const CARRIED = ['assisted-by', 'agent-session', 'agent-attestation', 'co-authored-by', 'signed-off-by'];
+
+/** A commit's message as git holds it: the headline, a blank line, the body. */
+function messageOf(c: PrCommit): string {
+  return `${c.messageHeadline}\n\n${c.messageBody}`;
+}
+
+/** The commit's git author: the first `authors` entry; later ones are `Co-authored-by` names. */
+function gitAuthor(c: PrCommit): string {
+  return c.authors.length > 0 ? c.authors[0].email : '';
+}
+
+/**
+ * The faults of one commit against REQ-HRN-020, 021, 022 and RFC-0008
+ * REQ-BLD-054 ("Squash merges": a commit is at fault when any would fail it).
+ */
+function commitFaults(c: PrCommit, trailers: Trailer[], agent: string, bots: Set<string>): SquashFault[] {
+  const facts = trailerFacts(trailers);
+  const author = gitAuthor(c).toLowerCase();
+  const faults: SquashFault[] = [];
+  const fault = (reason: string): void => {
+    faults.push({ oid: c.oid, reason });
+  };
+  if (facts.attested && facts.signedOff) {
+    fault('REQ-HRN-020: carries both Agent-Attestation and Signed-off-by; agents never certify the DCO');
+  }
+  if (author === agent && !facts.attested) {
+    fault('REQ-HRN-021: by the agent identity without Agent-Attestation');
+  }
+  if (!facts.attested && !facts.signedOff && !bots.has(author)) {
+    fault('REQ-HRN-022: carries neither Agent-Attestation nor Signed-off-by and its author is not an allow-listed bot');
+  }
+  if (author !== agent && !bots.has(author) && !facts.signoffAddresses.includes(author)) {
+    fault(
+      'RFC-0008 REQ-BLD-054: its author is not the agent identity, an allow-listed bot or the address of one of its own Signed-off-by trailers',
+    );
+  }
+  return faults;
+}
+
+/**
+ * Builds the squash commit of a pull request (RFC-0007, "Squash merges").
+ * Every commit is checked first; commits at fault come back as faults. With
+ * none, a pull request with any agent commit (one carrying
+ * `Agent-Attestation`) takes `opts.author` and, without it, asks for one
+ * (`needsAuthor`); otherwise all commits must share one author address, a
+ * person's signed off under it or an allow-listed bot's, or every commit is
+ * at fault. The same input always gives the same output.
+ */
 export function buildSquash(pr: PrView, opts: SquashOptions): SquashResult {
-  void pr;
-  void opts;
-  return { ok: false, faults: [] };
+  if (pr.commits.length === 0) {
+    return { ok: false, faults: [{ oid: pr.headRefOid, reason: 'the pull request lists no commits' }] };
+  }
+  const agent = opts.agentEmail.toLowerCase();
+  const bots = new Set(opts.bots.map((b) => b.toLowerCase()));
+  const parsed = pr.commits.map((c) => ({ commit: c, trailers: parseTrailers(messageOf(c)) }));
+
+  const faults = parsed.flatMap((p) => commitFaults(p.commit, p.trailers, agent, bots));
+  if (faults.length > 0) return { ok: false, faults };
+
+  let authorEmail: string;
+  if (parsed.some((p) => p.trailers.some((t) => hasKey(t, 'Agent-Attestation')))) {
+    if (opts.author === undefined) return { ok: false, faults: [], needsAuthor: true };
+    authorEmail = opts.author;
+  } else {
+    const authors = new Set(pr.commits.map((c) => gitAuthor(c).toLowerCase()));
+    if (authors.size !== 1) {
+      const reason = `REQ-HRN-100: the pull request's commits have ${authors.size} different authors and none carries Agent-Attestation, so no squash author rule applies`;
+      return { ok: false, faults: pr.commits.map((c) => ({ oid: c.oid, reason })) };
+    }
+    // One person signed off under their own address, or one allow-listed bot:
+    // the per-commit checks above have already proved which.
+    authorEmail = gitAuthor(pr.commits[0]);
+  }
+
+  const summary = pr.commits.map((c) => `- ${c.messageHeadline}`);
+  const seen = new Set<string>();
+  const carried: string[] = [];
+  for (const p of parsed) {
+    for (const t of p.trailers) {
+      if (!CARRIED.includes(t.key.toLowerCase())) continue;
+      // Compared, and written, without trailing whitespace or carriage returns.
+      const line = t.line.replace(/\s+$/, '');
+      if (seen.has(line)) continue;
+      seen.add(line);
+      carried.push(line);
+    }
+  }
+  const body = carried.length > 0 ? `${summary.join('\n')}\n\n${carried.join('\n')}\n` : `${summary.join('\n')}\n`;
+  return { ok: true, subject: `${pr.title} (#${pr.number})`, body, authorEmail, head: pr.headRefOid };
 }
 
 /**
@@ -63,7 +148,39 @@ export function buildSquash(pr: PrView, opts: SquashOptions): SquashResult {
  * numbers (the CLI exits 3, so no commit is ever left out).
  */
 export function checkCommitCount(listed: number, expected: number): string | undefined {
-  void listed;
-  void expected;
-  return undefined;
+  if (listed === expected) return undefined;
+  return `gh pr view listed ${listed} commits but the pull request has ${expected}; refusing to build a squash message with commits missing`;
+}
+
+/**
+ * Checks that parsed JSON has the shape of `PrView` and returns it; throws
+ * an Error naming the first field that does not (the CLI exits 3).
+ */
+export function toPrView(json: unknown): PrView {
+  const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+  if (!isObject(json)) throw new Error('the pull request JSON is not an object');
+  const { number, title, headRefOid, commits } = json;
+  if (typeof number !== 'number' || !Number.isInteger(number)) throw new Error('the pull request JSON has no integer "number"');
+  if (typeof title !== 'string') throw new Error('the pull request JSON has no string "title"');
+  if (typeof headRefOid !== 'string' || !/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(headRefOid)) {
+    throw new Error('the pull request JSON has no object ID "headRefOid"');
+  }
+  if (!Array.isArray(commits)) throw new Error('the pull request JSON has no "commits" list');
+  const out: PrCommit[] = commits.map((c: unknown, i: number) => {
+    if (!isObject(c)) throw new Error(`commit ${i} is not an object`);
+    const { oid, messageHeadline, messageBody, authors } = c;
+    if (typeof oid !== 'string' || !/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(oid)) throw new Error(`commit ${i} has no object ID "oid"`);
+    if (typeof messageHeadline !== 'string' || typeof messageBody !== 'string') {
+      throw new Error(`commit ${oid} has no string "messageHeadline" and "messageBody"`);
+    }
+    if (!Array.isArray(authors) || authors.length === 0) throw new Error(`commit ${oid} has no "authors" list`);
+    const list: PrAuthor[] = authors.map((a: unknown) => {
+      if (!isObject(a) || typeof a.email !== 'string' || typeof a.name !== 'string') {
+        throw new Error(`commit ${oid} has an author without string "email" and "name"`);
+      }
+      return typeof a.login === 'string' ? { email: a.email, name: a.name, login: a.login } : { email: a.email, name: a.name };
+    });
+    return { oid, messageHeadline, messageBody, authors: list };
+  });
+  return { number, title, headRefOid, commits: out };
 }

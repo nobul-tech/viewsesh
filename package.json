@@ -10,6 +10,7 @@
   },
   "scripts": {
     "test": "node --test \"tools/**/test/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\"",
-    "guard": "node tools/agent-hooks/src/corpus-guard.ts"
+    "guard": "node tools/agent-hooks/src/corpus-guard.ts",
+    "attest": "node tools/agent-hooks/src/attest/cli.ts"
   }
 }
