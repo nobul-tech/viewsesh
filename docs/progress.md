@@ -385,16 +385,20 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     settled RFIs: the `test-first` hook and the mutation gate start in
     observe mode, the harness artifacts target Claude Code and Cursor,
     and no hosted review bot is evaluated now (all by the session
-    commander; review after); decisions v1.38, principles v1.30.
+    commander; review after); decisions v1.38, principles v1.30. Merged
+    as PR #28 (`378f07e`).
+  - Merged as PR #27 (`1f225e1`, mission 7141-68): RFC-0012's amendments
+    to RFC-0001 to 0004, RFC-0008, RFC-0011, the methodology and
+    `PRIVACY.md`, with REQ-BLD-103 for model releases; RFC-0012 v1.14
+    records them as made.
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-65 (spikes: the writer lock on Windows
      and Linux, `getPathForFile`, `utilityProcess` and `--permission`,
      100k-row rendering, export memory, Vitest under Electron), 7141-67
      (search spikes S2 to S5 and S8: indexing rate, query time at scale
      and where an approximate index is needed, query time while
-     embedding runs), 7141-68 (RFC-0012's amendments to other
-     documents), 7141-70 (scaffolding), 7141-72 (this log, the decision
-     rows, the follow-ups) and 7141-74 (RFC-0013), under the
+     embedding runs), 7141-70 (scaffolding), 7141-72 (this log, the
+     decision rows, the follow-ups) and 7141-74 (RFC-0013), under the
      commander's "90) proceed with all work that is not blocked. all
      missions are approved to download packages adhering to web
      standards and tool-eval guidance." (RFI 7141-90).
@@ -404,11 +408,10 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      (mission 7141-70); the commander's aitools rules through an aitools
      issue (cross-repo); and the `lint:instructions` check that enforces
      it (D7141-138; RFC-0005 v1.6, REQ-HRN-067).
-  3. **Acceptance:** RFC-0001 after the spike results and RFC-0012's
-     amendments; RFC-0002 after the Windows and Linux writer-lock
-     evidence; RFC-0011; RFC-0012.
-  4. **Split-ID citations** outside RFC-0001 and 0002, after mission
-     7141-68's amendments merge: RFC-0003, 0006 and 0008, `PRIVACY.md`,
+  3. **Acceptance:** RFC-0001 after the spike results; RFC-0002 after the
+     Windows and Linux writer-lock evidence; RFC-0011; RFC-0012.
+  4. **Split-ID citations** outside RFC-0001 and 0002, now that PR #27
+     has merged RFC-0012's amendments: RFC-0003, 0006 and 0008, `PRIVACY.md`,
      agentic-development, the tool records and the fixtures (their
      `case.json` files and generators), by mission 7141-63's map.
      RFC-0011's "Still to make" list names the RFC-0009 test-row change
