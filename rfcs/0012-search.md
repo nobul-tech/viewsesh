@@ -9,6 +9,11 @@
 
 Versions:
 
+- v1.14 (2026-12-09, orchestrator 7141-68-search-rfc, pull request 2 of
+  mission 7141-68): status text only, no requirement changed: "Changes
+  other documents need" records that its items are made (pull request 11
+  for `rfcs/README.md`, PR 2 for the rest); Unresolved question 4 cites
+  RFC-0008 REQ-BLD-097, which PR 2 adds.
 - v1.13 (2026-12-09, mission 2e00-13-v113): re-review 2e00-12 of v1.12
   (R) and session commander 7141's items on decisions D7141-126, 129, 131
   and 133 (S).
@@ -1525,8 +1530,8 @@ relay follows RFC-0013, and REQ-SRC-182 allows either).
    section 11); the tool-evaluation record reads the date of `536a9f24`.
 4. **The mirror's form.** Suggested answer: one immutable prerelease per
    model commit, never latest, tagged
-   `models-<model slug>-<first 12 hex of the commit>`; RFC-0008 adds the
-   name and a check.
+   `models-<model slug>-<first 12 hex of the commit>`; RFC-0008 names it
+   ("Naming conventions") and checks it (REQ-BLD-097).
 5. **Chinese, Japanese and Thai word search.** Suggested answer: a v0.2
    opt-in trigram index that shows its size (research 7141-61 section 13,
    question 7); the multilingual semantic leg covers them in meaning.
@@ -1541,8 +1546,11 @@ relay follows RFC-0013, and REQ-SRC-182 allows either).
 
 ## Changes other documents need
 
-PR 2 of mission 7141-68 makes these; every owner's pull request has
-merged except where a file says otherwise. Old texts are from `main` at
+Pull request 11 made the `rfcs/README.md` item; PR 2 of mission 7141-68
+(`docs/7141-68-search-amend`) made every other item below, with the
+deviations its version entries in each file list, and added RFC-0008
+REQ-BLD-097 for the model mirror. The texts stay here as the record of
+what was asked. Old texts are from `main` at
 `ba5ed05` as merged into this branch (RFC-0001 v1.12, RFC-0002 v1.11,
 RFC-0004, accepted RFC-0008, RFC-0011 v1.3, `rfcs/README.md`, the
 methodology). D7141-105 to 114 are on `main`; D7141-116 and 117 on this

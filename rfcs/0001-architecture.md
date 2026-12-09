@@ -23,8 +23,10 @@ mission 7141-19):
   search from the utility process, adds the search and index processes,
   and says their exits write no custody entry. "Versions and patches"
   gives the CLI's Node floor as the one `.github/tool-pins.json` names,
-  24.24.0 at this version (D7141-112). IDs keep their numbers while this
-  RFC is Proposed.
+  24.24.0 at this version (D7141-112). The process-exit test row no longer
+  kills the utility process mid-search, since search left that process
+  (RFC-0012 covers the search process). IDs keep their numbers while
+  this RFC is Proposed.
 - v1.13 (2026-12-09, mission 7141-66-ui-rfc): the band's frame test row
   reaches the controls of overscan rows with Enter, as RFC-0011 REQ-UI-217
   says; no requirement changed.
@@ -912,7 +914,7 @@ directory when the second exits.
 | E2E: IPC from a child frame and another origin is rejected; every channel but drop resolution rejects raw path strings, reused tokens and another window's tokens, and logs a rejected path only as its hash; a contract test lists every bridge function and shows none passes a main-world string to the drop-resolution channel; a synthetic `new File()` gets no token; the GUI started with a path argument and a `second-instance` event ingests nothing | REQ-SEC-002, 007, 015, 017, 023 to 029, 401 |
 | Lint over first-party source (Biome, approved under D7141-069: `noRestrictedImports`, `noRestrictedGlobals`, `noDangerouslySetInnerHtml`, `noRestrictedElements` and GritQL plugins, each with a must-fail fixture), since bundled libraries such as React contain the banned sinks; a bundle scan for network modules only, which finds them only in the modules RFC-0010 REQ-SEC-309 names; startup replaces the globals in every process but the update process | REQ-SEC-009, 011, 032 |
 | OS-level network accounting (Linux: a network namespace with no route and a connect audit; macOS and Windows: firewall or ETW audit) over a scripted app session and a CLI ingest, verify and export: with updates off, no connection and no DNS query; with updates on, against the release artifact (RFC-0010 test plan), connections and DNS queries only by or for the update process, to RFC-0010 REQ-SEC-301's hosts, and none by the CLI | REQ-SEC-010 |
-| Unit: page caps; kill the utility process mid-ingest and mid-search, the renderer and the export window mid-render: a utility process appends each `process-exit` entry with its fields (plus `ingest-interrupted` for the ingest), the stopped job is reported and not run again, queued jobs survive, and a spy shows the main process opening no database file; three kills within 60 s stop the restarts with a message; pending entries survive a quit and a kill of the main process and are appended, before any other job, at the next start, a pending file whose ID the log already holds is not appended again, and pending files are owner-only; kill the update process mid-check and find no custody entry | REQ-SEC-012, 013, 016, 033 to 046 |
+| Unit: page caps; kill the utility process mid-ingest, the renderer and the export window mid-render: a utility process appends each `process-exit` entry with its fields (plus `ingest-interrupted` for the ingest), the stopped job is reported and not run again, queued jobs survive, and a spy shows the main process opening no database file; three kills within 60 s stop the restarts with a message; pending entries survive a quit and a kill of the main process and are appended, before any other job, at the next start, a pending file whose ID the log already holds is not appended again, and pending files are owner-only; kill the update process mid-check and find no custody entry | REQ-SEC-012, 013, 016, 033 to 046 |
 
 ## Unresolved questions
 
