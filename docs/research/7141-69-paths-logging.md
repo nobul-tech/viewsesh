@@ -15,7 +15,7 @@ that follows.
 v1.0 (2026-12-09), mission 7141-69-paths-logging, from the findings of
 delegates ccea-1-macos, ccea-2-windows, ccea-3-linux, ccea-4-electron and
 ccea-5-logging, checked by verifier ccea-6-verify
-([Verification](#verification)).
+([Verification](#verification)) and doc-reviewed by ccea-7-docrev.
 
 Conventions:
 
@@ -27,7 +27,7 @@ Conventions:
   documentation and from source at a named ref.
 - **Sources**: web pages read with the chrome-devtools MCP; source code
   with `gh api` at the ref named. Quotes are verbatim.
-- **Names**: `<user-data>` is the directory RFC-0008 names today,
+- **Names**: "user-data" is the directory RFC-0008 names today,
   `<library>` the library directory of RFC-0002, "Library files".
 
 ## 1. Answers
@@ -44,7 +44,8 @@ logging design:
 - RFC-0002 names the library's files, `work/` and `logs/` (one file per
   process and UTC day); RFC-0001 sets the lookup order and keeps product
   logs inside the library with no record content (REQ-SEC-020, 048, 049);
-  RFC-0010 adds `updates/`; RFC-0012 (pull request #11) adds `search.db`.
+  RFC-0010 adds `updates/`; RFC-0012 (pull request #11) adds
+  `index/search.db`.
 - Missing: caches, crash data, what Chromium and Squirrel write, SQLite's
   own temporary files, a log format, levels, writers, size limits and
   retention, CLI output rules, logs before a library opens, and anything
@@ -61,9 +62,10 @@ every pull request and the real file tree on each OS after merge; and
 generate the documented path table from the module, so the documents
 cannot drift from the code (section 6).
 
-**Objective 3**: this note is the plan. Section 8 proposes one new RFC
-and amendments to eight documents, section 9 their order against the
-running missions, section 10 the questions for the commander.
+**Objective 3: if not answered, plan amendments, new RFCs and next
+steps.** This note is the plan. Section 8 proposes one new RFC and
+amendments to eight documents, section 9 their order against the running
+missions, section 10 the questions for the commander.
 
 ## 2. What the RFCs say today
 
@@ -79,7 +81,7 @@ running missions, section 10 the questions for the commander.
 | Product logs | `<library>/logs/viewsesh-<YYYY-MM-DD>-<pid>.log`; "logs are not evidence, and v0.1 deletes none"; no record content; sources by file hash and locator | RFC-0002; RFC-0001 REQ-SEC-020, 048, 049 |
 | Working copies | `<library>/work/<id>/`; with no library, "under the OS temporary directory" | RFC-0002 REQ-PRV-050; RFC-0001 REQ-SEC-021 |
 | Update downloads | `updates/` under user-data; `updates-off` file there | RFC-0010 REQ-SEC-307, REQ-UPD-004 |
-| Search index | `search.db` beside `viewsesh.db` (proposed, D7141-116 on that branch) | RFC-0012, pull request #11 |
+| Search index | `index/search.db` and `index/search.lock` in the library (proposed, D7141-116 on that branch); the first version put `search.db` beside `viewsesh.db` | RFC-0012, pull request #11 |
 | Permissions | library and its files owner-only: POSIX 0700 and 0600, Windows an ACL for the user and SYSTEM | RFC-0002 REQ-SEC-061, 068 |
 | First-run notice | "the library is unencrypted and may be backed up by the OS" | RFC-0001 REQ-UI-017 |
 | Code that differs by OS | one module per concern, `<name>.darwin.ts`, `.win32.ts`, `.linux.ts`, each tested on its OS | RFC-0008 "Repository model" |
@@ -146,9 +148,9 @@ says only "in the user-data directory").
   as of Windows 11" ([Store and retrieve app data][ms-appdata], written
   for packaged apps). With roaming profiles, "When the user signs out of
   the computer, the local copy of their profile merges with the server
-  copy" ([Roaming User Profiles][ms-rup]). Electron's `appData` is `%APPDATA%` (Roaming) and it
-  has no path name for `%LOCALAPPDATA%` (source, `electron_paths.h`).
-  Verified.
+  copy" ([Roaming User Profiles][ms-rup]). Electron's `appData` is
+  `%APPDATA%` (Roaming) and it has no path name for `%LOCALAPPDATA%`
+  (source, `electron_paths.h`). Verified.
 - **Squirrel owns `%LOCALAPPDATA%\<package id>`.** It installs to
   `%LocalAppData%\<NuGet Package ID>` and its full uninstall calls
   `Utility.DeleteDirectoryOrJustGiveUp(rootAppDirectory)`
@@ -160,7 +162,8 @@ says only "in the user-data directory").
   ([GetTempPath2][ms-gettemp]); Storage Sense "will delete the user's
   temporary files" ([Storage CSP][ms-storage-csp]).
 - **Windows Search** excludes each user's AppData by default, per a page
-  that covers Windows 7 and Vista only (Windows 11 unverified);
+  that covers Windows 7 and Vista only ([What is included in the
+  index][ms-search]; Windows 11 unverified);
   `FILE_ATTRIBUTE_NOT_CONTENT_INDEXED` marks a file or directory "not to
   be indexed" ([File attributes][ms-attrs]).
 - **OneDrive** Known Folder Move covers "Desktop, Documents, Pictures,
@@ -298,7 +301,8 @@ says only "in the user-data directory").
   ([clig][clig]).
 - **Several processes.** VS Code, GitHub Desktop and Bitwarden send
   renderer records to the main process over IPC; electron-log notes "Logs
-  from a `utilityProcess` aren't sent to the main process automatically".
+  from a `utilityProcess` aren't sent to the main process automatically"
+  (megahertz/electron-log `README.md` at `32be627d`).
 - **Bug reports.** VS Code "Open Logs Folder" and "Export Logs"; GitHub
   Desktop "Show Logs in Finder"; Signal redacts paths before showing its
   log.
@@ -333,7 +337,7 @@ with a pull request that adds a dependency.
 
 | Candidate | Publisher, licence | Fit |
 |-----------|--------------------|-----|
-| `env-paths` 4.0.0 | sindresorhus (personal account, one maintainer), MIT; one 0.x dependency | Poor: its layout differs from viewsesh's on every OS ("Data/config/cache/log are invented by me as Windows isn't opinionated about this") |
+| `env-paths` 4.0.0 | sindresorhus (personal account, one maintainer), MIT; one 0.x dependency | Poor: its layout differs from viewsesh's on every OS ("Data/config/cache/log are invented by me as Windows isn't opinionated about this", sindresorhus/env-paths `index.js` at `02bed3cb`) |
 | pino 10.4.0 | pinojs organization, MIT; 11 dependencies | Poor: transports run in worker threads, which the CLI's permission model blocks; default record carries `hostname` |
 | electron-log 5.4.4 | megahertz (personal account, one maintainer), MIT; no dependencies | Poor: ships a remote HTTP transport (off by default), default file mode `0o666`, text format |
 
@@ -400,9 +404,9 @@ third-party when the gap is small"; Electron's `app.getPath` plus Node's
    per-OS template, owner process, modes, retention, whether it may hold
    record content); a `tools/` workspace renders it into the RFC and a
    user-facing "Where viewsesh keeps its files" document, and
-   `npm run check` fails when they differ, as RFC-0001 REQ-UI-028 already
-   checks code against the methodology. The event registry gets the same
-   treatment.
+   `npm run check` fails when they differ, as RFC-0001 REQ-UI-103 already
+   checks REQ-UI-028's registry against the methodology. The event
+   registry gets the same treatment.
 
 ### Proposed layout
 
@@ -427,8 +431,9 @@ Why each choice:
   .NET uses; the alternative is a different Squirrel package ID
   (question Q1).
 - Linux follows XDG. Electron's `userData` stays `$XDG_CONFIG_HOME/viewsesh`
-  only to hold the single-instance lock, `Local State` and similar small
-  files; the default library moves to `$XDG_DATA_HOME`.
+  only to hold the single-instance lock files and `settings.json`;
+  `sessionData`, and with it `Local State`, moves to the cache role, and
+  the default library to `$XDG_DATA_HOME`.
 - Inside the library: `index/` holds `search.db` and its lock, with a
   `CACHEDIR.TAG` and a Time Machine exclusion, so backups skip derived
   data while `viewsesh.db` is backed up; `work/` gets the same. SQLite's
@@ -444,7 +449,7 @@ Why each choice:
 | Default library | `library/` under user-data | RFC-0001 REQ-STO-001 | Placement per role; warning for synced and network folders |
 | Caches | none | none | A cache role; Chromium `sessionData` and update downloads in it |
 | Temporary files | "the OS temporary directory" with no library | RFC-0002 REQ-PRV-050; RFC-0001 REQ-SEC-021 | Which API defines it; tmpfs and cleaners; SQLite's own temp files; the permission grant |
-| Search index | `search.db` beside `viewsesh.db` | RFC-0012 (pull request #11) | Its own directory, backup and index exclusions |
+| Search index | `index/search.db` in the library | RFC-0012 (pull request #11) | Backup and indexer exclusions for `index/` |
 | Update downloads | `updates/` under user-data | RFC-0010 REQ-SEC-307 | Placement in the cache role; Squirrel's own `packages\` and log named |
 | Crash data | none | none | A policy: crash reporter, OS handlers, dumps holding record text |
 | Chromium side files | `chromium/` only | RFC-0001 "Library location" | Lock files, `Local State`, logging switches, `--cli` mode |
@@ -480,9 +485,14 @@ NOT the library's internal files (RFC-0002). NOT update security
 (RFC-0010). NOT the search index's content (RFC-0012). **Audience**: code
 authors, testers and the methodology.
 
-Requirement areas, reserved in `rfcs/README.md` with the RFC: `REQ-PTH-001`
-and up (paths), `REQ-LOG-001` and up (logging), `REQ-CLI-100` to `149`
-(CLI output), `REQ-SEC-500` to `549` (its security requirements).
+Requirement areas, reserved in `rfcs/README.md` with the RFC:
+`REQ-PTH-001` and up (paths), `REQ-LOG-001` and up (logging) and
+`REQ-SEC-500` to `549` (its security requirements; RFC-0012 takes 450 to
+499). CLI output rules (stdout and stderr roles, `--quiet`, `--debug`,
+`NO_COLOR`) need `REQ-CLI` IDs, an area `rfcs/README.md` reserves whole
+for RFC-0001: either the same change narrows RFC-0001's reservation and
+gives RFC-0013 `REQ-CLI-100` to `149`, or those rules go into RFC-0001 as
+part of A2.
 
 ### 8.2 Amendments
 
@@ -491,16 +501,17 @@ and up (paths), `REQ-LOG-001` and up (logging), `REQ-CLI-100` to `149`
 | A1 | RFC-0008 (Accepted: a change pull request, D7141-056) | "Naming conventions": the user-data rows give way to RFC-0013's roles and table; Windows under `%LOCALAPPDATA%` and outside Squirrel's directory; Linux by XDG role; REQ-BLD-075's naming module grows into the paths module; packaging adds macOS usage strings for protected folders; the lint rows add section 6's bans |
 | A2 | RFC-0001 (Proposed) | REQ-STO-001's default library comes from the `data` role; REQ-STO-004 and 055 compute every role; REQ-SEC-020 allows the `state` log location; REQ-SEC-019 also refuses or strips Chromium's logging switches and variables; REQ-SEC-021 grants the no-library working directory in the cache role and states that `node:sqlite` is outside the model; "Library location" moves `sessionData` to the cache role; "Components" names the log writers and the relay |
 | A3 | RFC-0002 (Proposed) | "Library files": logs as RFC-0013 says (format, name, cap); `index/` and `work/` excluded from backups and indexers; `.trackerignore` and the not-content-indexed attribute on the library; REQ-PRV-050's no-library location; `SQLITE_TMPDIR` per process; a warning or refusal for synced and network locations; how REQ-SEC-061 and 068 work on Windows; bounded retries on Windows sharing violations |
-| A4 | RFC-0010 (Accepted: a change pull request) | REQ-SEC-307's `updates/` moves to the cache role; the highest-verified-version file and `updates-off` are named in RFC-0013's table; no viewsesh file in Squirrel's directory, and Squirrel's own log is named for support |
+| A4 | RFC-0010 (Accepted: a change pull request, D7141-056) | REQ-SEC-307's `updates/` moves to the cache role; the highest-verified-version file and `updates-off` are named in RFC-0013's table; no viewsesh file in Squirrel's directory, and Squirrel's own log is named for support |
 | A5 | RFC-0011 (Proposed) | Help gains Reveal Logs and Copy Diagnostics; Settings gains a verbose-logging switch that turns itself off; the first-run notice adds indexing, backup and sync |
-| A6 | RFC-0012 (pull request #11) | `search.db` and its lock move into `<library>/index/`; the search and index processes relay log records instead of writing files; their SQLite temporary files go to their own `work/` (sent to the session commander on 2026-12-09) |
+| A6 | RFC-0012 (pull request #11) | `search.db` and its lock move into `<library>/index/` (Since 2026-12-09: adopted in pull request #11 as D7141-116, `index/search.db`); `index/` gets RFC-0013's backup and indexer exclusions; the search and index processes relay log records instead of writing files; their SQLite temporary files go to their own `work/` (sent to the session commander on 2026-12-09) |
 | A7 | RFC-0004 (Proposed) | Assets and threats: record text leaking through crash dumps, OS indexers, backups, cloud sync, SQLite temporary files and logs |
-| A8 | Methodology | Where viewsesh's files are, that logs are not evidence, what a backup of a live library gets, and that `handover` is the supported copy |
+| A8 | Methodology (`docs/methodology.md`) | Where viewsesh's files are, that logs are not evidence, what a backup of a live library gets, and that `handover` is the supported copy |
 
 ## 9. Order against the running missions
 
 1. **Now**: A6 goes to mission 7141-68 through the session commander
-   (sent), while pull request #11 is open.
+   (sent) while pull request #11 is open; its directory part is already
+   adopted there, and the logging and temporary-file parts remain.
 2. **Commander's answers** to section 10, recorded as decisions by the
    mission that owns `docs/decisions.md` at the time.
 3. **Spikes**, before RFC-0013 is accepted (downloads approved by RFI
@@ -582,9 +593,11 @@ and up (paths), `REQ-LOG-001` and up (logging), `REQ-CLI-100` to `149`
 - **fsync under Node's permission model** throws, so "flushed" writes in
   the CLI under plain Node (REQ-STO-009's pattern, working copies) may
   fail; the spike in section 9 settles it.
-- **`VACUUM INTO`** "purges deleted content ... leaving behind no forensic
-  traces" and writes a logical copy, not the file's bytes; the
-  methodology should say what a hand-over's hash covers.
+- **`VACUUM INTO`** writes a new file that "will contain the same logical
+  content as the original database, fully vacuumed", and vacuuming cleans
+  "the database of all traces of deleted content" ([VACUUM][sqlite-vacuum]);
+  a hand-over is a logical copy, not the library's bytes, and the
+  methodology should say what its hash covers.
 - **Cloud placeholders at ingest** (an iCloud file macOS would download on
   read) are already skipped and recorded by RFC-0002 REQ-SEC-064 and 075.
 
@@ -642,6 +655,7 @@ open-source apps named in section 4 at their default branches.
 [ms-gettemp]: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppath2w
 [ms-storage-csp]: https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-storage
 [ms-attrs]: https://learn.microsoft.com/en-us/windows/win32/fileio/file-attribute-constants
+[ms-search]: https://learn.microsoft.com/en-us/windows/win32/search/-search-3x-wds-included-in-index
 [ms-kfm]: https://learn.microsoft.com/en-us/sharepoint/redirect-known-folders
 [ms-cfa]: https://learn.microsoft.com/en-us/defender-endpoint/controlled-folder-access-overview
 [ms-defender]: https://learn.microsoft.com/en-us/defender-endpoint/common-exclusion-mistakes-microsoft-defender-antivirus
