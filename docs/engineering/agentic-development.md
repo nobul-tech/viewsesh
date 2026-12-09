@@ -11,6 +11,9 @@ product design (RFCs in `rfcs/`). NOT project decisions
 `docs/research/`). **Audience**: Maintainers, contributors and coding agents
 working in this repository.
 
+v1.14 (2026-12-09, mission 7141-71): the "Harness review" row links the
+[agentic development resources](agentic-resources.md).
+
 v1.13 (2026-12-09, mission 7141-60): the "Merge" and "Agent attestation"
 rows name the address the commander chose for the merging account
 (D7141-104) in place of its GitHub noreply address, which GitHub refused.
@@ -246,7 +249,7 @@ Test integrity rules for agents:
 | Mistake to rule | The second time agents make the same mistake, one line goes into the nearest `AGENTS.md` or the review rules; the third time it becomes a lint rule, structural test or hook. The PR cites the earlier occurrences | adopt |
 | Feedback flywheel | Each session's report (after action review or progress entry) names the friction the agent hit and any harness change it proposes; at each release the maintainer reviews them and removes rules as well as adding them | adopt |
 | Rule-to-check map | `docs/engineering/rule-checks.md` maps each `AGENTS.md` rule to the check that enforces it, or marks it unenforced; unenforced rules are the queue for new checks | adopt |
-| Harness review | At each release and default-model change: Claude Code `/doctor prompt-audit` on the guides, rules and agents, and a review of this catalog against current vendor guidance; each vendor-specific row records its doc URL and last-verified date; removals go in `docs/decisions.md` | adopt |
+| Harness review | At each release and default-model change: Claude Code `/doctor prompt-audit` on the guides, rules and agents, and a review of this catalog against current vendor guidance, read from the [agentic development resources](agentic-resources.md); each vendor-specific row records its doc URL and last-verified date; removals go in `docs/decisions.md` | adopt |
 | Metrics | At each release: PR cycle time, CI failure causes, escaped defects, lint and complexity totals, rework within 14 days, test edits after the red commit, surviving mutants, agent tokens and spend per merged feature, computed by viewsesh over our own sessions, privately. The share of AI-written code is provenance, never a target | plan |
 
 ### Backlog
