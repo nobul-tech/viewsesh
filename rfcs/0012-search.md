@@ -9,11 +9,31 @@
 
 Versions:
 
-- v1.15 (2026-12-09, mission 7141-67-search-spikes): citations only, no
+- v1.16 (2026-12-10, mission 7141-67-search-spikes): citations only, no
   requirement changed: spikes S1 and S6, cited as "in that mission's pull
   request", now link to their notes, [7141-67 S1][s1] and [7141-67 S6][s6],
   in Design ("Semantic leg" and "Spikes") and Sources. Doc review
   43b2-8-docrev refilled this entry and the "Semantic leg" Runtime item.
+- v1.15 (2026-12-09, mission 7141-74-files-logging-rfc): follows
+  [RFC-0013](0013-application-files-and-logging.md), "Changes other
+  documents need": REQ-SRC-182 lets the search process write files only
+  in its own `work/<id>/` under the cache role (RFC-0013 REQ-SEC-506,
+  REQ-PTH-032), and its test row checks that directory's `owner.lock`
+  and SQLite's temporary files, and the search process's log records
+  relayed to the main process (RFC-0013 REQ-LOG-011); "The search index
+  file" names the markers on `index/` (RFC-0013 REQ-SEC-518, 520, 521),
+  with the `SearchIndex` module writing `index/CACHEDIR.TAG`; the closed
+  questions on markers and the log relay, "Security and privacy" and
+  Sources cite RFC-0013, now written. Doc review fef5-14: "The search
+  index file" names the CLI beside the main process and, on Windows, the
+  whole library, as REQ-SEC-520 and 521 say; a paragraph of "Security
+  and privacy" refilled. Conformance review fef5-11: REQ-SRC-182 holds
+  one obligation, and the log relay is checked in its test row; "The
+  search index file" and "Security and privacy" cite RFC-0002's
+  REQ-SEC-061 and 094 for the library's permissions, and "Security and
+  privacy" says that Spotlight may index the library's file names and
+  sizes and extracts no text (D7141-146). Doc review 2cd1-6: wording
+  only.
 - v1.14 (2026-12-09, orchestrator 7141-68-search-rfc, pull request 2 of
   mission 7141-68): status text only, no requirement changed: "Changes
   other documents need" records that its items are made (pull request 11
@@ -519,7 +539,7 @@ Terms:
 | REQ-SRC-111 | The search process shall open `viewsesh.db` and the search index read-only, on connections of its own. [example] |
 | REQ-SRC-180 | The search process shall take neither `viewsesh.lock` nor `index/search.lock`. [example] |
 | REQ-SRC-181 | The search process shall read only committed snapshots. [example] |
-| REQ-SRC-182 | The search process shall write no file other than the product log records that RFC-0001 REQ-SEC-020 routes. [example] |
+| REQ-SRC-182 | The search process shall write no file outside its own `work/<id>/` directory under RFC-0013's cache role (RFC-0013 REQ-SEC-506, REQ-PTH-032). [example] |
 | REQ-SRC-112 | While an ingest, reparse, migration or other writing job runs, or the index process embeds, a search shall read a committed snapshot on the search process's own read-only connection. [example] |
 | REQ-SRC-183 | While an ingest, reparse, migration or other writing job runs, or the index process embeds, RFC-0001 REQ-UI-032's first-page bound shall hold. [example] |
 | REQ-SRC-113 | The search process shall run the semantic leg (query embedding, scan and rescoring) in its query worker, a worker thread, so that the keyword leg never waits on WebAssembly. [example] |
@@ -826,14 +846,18 @@ mode, with `application_id` `0x76737263` (ASCII `vsrc`), its own
 `user_version` and migrations, `secure_delete` on, and its own writer
 lock, `index/search.lock`, locked as RFC-0002's `viewsesh.lock` is. Only
 the `SearchIndex` module in `packages/core` opens them, through SQLite,
-with RFC-0002 REQ-SEC-061's owner-only modes. One directory holds all
-derived index files, so backups and OS indexers skip it while every
+with the permissions of RFC-0002 REQ-SEC-061 and 094. One directory holds
+all derived index files, so backups and OS indexers skip it while every
 evidence file stays backed up: derived data, `index/` and `work/`
 included, is excluded from backups and OS indexers with uniform names,
-and the library is marked for indexers to skip (D7141-133, to be
-recorded by mission 7141-72). The markers that do it follow RFC-0013
-(directories and logging, being written), which sets them for every
-derived directory at once.
+and the library is marked for indexers to skip (D7141-133). The markers
+that do it follow [RFC-0013](0013-application-files-and-logging.md),
+which sets them for every derived directory at once: the `SearchIndex`
+module writes `index/CACHEDIR.TAG` when it creates `index/` (RFC-0013
+REQ-SEC-518), and at each library open the app's main process, or the
+CLI outside Node's permission model, excludes `index/` from Time Machine
+on macOS and marks the whole library, `index/` included, not to be
+content-indexed on Windows (RFC-0013 REQ-SEC-520, 521).
 
 **D7141-047 and P3.** D7141-047 makes the library one SQLite database that
 stores each distinct line once; D7141-116 reads it as the evidence store
@@ -1423,12 +1447,15 @@ would change a requirement's text goes through RFC-0000.
   its residual risk in RFC-0004 T2 ("Changes other documents need").
   REQ-SRC-118 and 173 check that the signed, notarized app embeds.
 - **Stored data.** Vectors are derived from record text and may reveal
-  some of it (not measured); they sit unencrypted in the owner-only
-  library like everything else (D7141-028), whether or not
-  `search.semantic` is on (REQ-SRC-158). `index/` is excluded from
-  backups and OS indexers, and the library is marked for indexers to skip
-  (D7141-133; RFC-0013, directories and logging, being written). No query
-  is logged or kept (REQ-SEC-456, 472; T12); logs are capped, with
+  some of it (not measured); they sit unencrypted in the library like
+  everything else, whether or not `search.semantic` is on (D7141-028,
+  REQ-SRC-158), owner-only on macOS and Linux and under the folder's
+  inherited ACL on Windows (RFC-0002 REQ-SEC-061, 094). `index/` is
+  excluded from backups and OS indexers, and the library is marked for
+  indexers to skip (D7141-133; RFC-0013 REQ-SEC-518 to 523); on macOS no
+  marker keeps Spotlight out, so it may index the library's file names
+  and sizes, though it extracts no text (D7141-146; RFC-0004 T25). No
+  query is logged or kept (REQ-SEC-456, 472; T12); logs are capped, with
   30-day retention (D7141-129).
 - **A tampered index** is refused (REQ-SEC-455, 467 to 471; T6); it is in
   no root, hand-over, export or verification (REQ-SRC-041), so altering it
@@ -1464,7 +1491,7 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | E2E: Settings shows the index size; Remove Search Index asks, the `index/search.db` files are gone, deleted only after the index process stopped and the search process closed them (spy), and a new index builds | REQ-SRC-029, 171, 172, 315 |
 | Property over generated keyword and semantic lists: order equals a reference implementation of the two groups, ranks counted within each group and the fusion formula, ties by row hash; repeated runs give an identical completed list; no score appears in the DOM, the JSON output or the search index | REQ-SRC-030, 031, 033, 175 |
 | E2E with a semantic leg delayed by a test hook and keyword legs of 100 and 400 ms: results show by the earlier deadline, a status message offers the fused list, and shown rows do not move until it is used | REQ-SRC-032, 176, 177 |
-| E2E: search 100 times during the ingest of a generated 1 GB tree, during a reparse, during a migration, during a keyword-index merge and during a Rebuild Keyword Index: every first page within REQ-UI-032's 500 ms on the reference machine, results only from committed sets; a spy shows the search process's own read-only connections, neither `viewsesh.lock` nor `index/search.lock` opened, and no file written other than the product log records REQ-SEC-020 routes, and the core utility process answering no search; the search process starts with the app and its priority reads as normal on each OS | REQ-SRC-110 to 112, 178 to 183 |
+| E2E: search 100 times during the ingest of a generated 1 GB tree, during a reparse, during a migration, during a keyword-index merge and during a Rebuild Keyword Index: every first page within REQ-UI-032's 500 ms on the reference machine, results only from committed sets; a spy shows the search process's own read-only connections, neither `viewsesh.lock` nor `index/search.lock` opened, and no file written outside its own `work/<id>/` under RFC-0013's cache role (its `owner.lock` and SQLite's temporary files), its log records relayed to the main process (RFC-0013 REQ-LOG-011), and the core utility process answering no search; the search process starts with the app and its priority reads as normal on each OS | REQ-SRC-110 to 112, 178 to 183 |
 | Unit: the semantic leg runs on the worker thread and the keyword leg completes while the worker is blocked; no record-embedding module loads in the search process (bundle check) | REQ-SRC-113, 184 |
 | Fault injection: kill the search process mid-search three times within 60 s: the search is reported failed, a new process starts until the limit, then search is unavailable with a message; no custody entry is written and a running ingest continues; kill and fail the query worker: keyword results with the reason, a new worker, at most three in 10 min | REQ-SRC-114, 115, 185 to 191 |
 | Schema test: `viewsesh.db` holds no vector or helper table; a hand-over, an export and `verify` read no search-index file (spy); deleting `index/search.db` and restarting rebuilds it with equal results | REQ-SRC-040, 041, 196 |
@@ -1515,15 +1542,15 @@ whether Pause stays, given that embedding always runs (v1.12; the
 commander answered RFI 7141-114 with "114) pause/resume/reindex should
 all be supported actions on embeddings", and Pause lasts until Resume,
 D7141-126; REQ-SRC-207 to 209 and 263 to 285). Closed in v1.13 by
-decisions D7141-129, 131 and 133: which markers keep backups
-and content indexers out of `index/` (derived data, `index/` and `work/`
-included, is excluded from backups and OS indexers with uniform names,
-and the library is marked for indexers to skip, D7141-133; the markers
-follow RFC-0013, directories and logging, being written); and whether the
-search and index processes write their own product logs or relay them to
-the main process (logs with no library go to the `state` location,
-D7141-131; logs are capped, with 30-day retention, D7141-129; the log
-relay follows RFC-0013, and REQ-SRC-182 allows either).
+decisions D7141-129, 131 and 133: which markers keep backups and content
+indexers out of `index/` (derived data, `index/` and `work/` included, is
+excluded from backups and OS indexers with uniform names, and the library
+is marked for indexers to skip, D7141-133; the markers follow RFC-0013
+REQ-SEC-518 to 523); and whether the search and index processes write
+their own product logs or relay them to the main process (logs with no
+library go to the `state` location, D7141-131; logs are capped, with
+30-day retention, D7141-129; both processes relay, RFC-0013 REQ-LOG-011,
+which REQ-SRC-182's test row checks for the search process).
 
 1. **Toggle default.** The default decides only whether queries use the
    semantic leg: indexing runs, and costs the same, whatever
@@ -1801,8 +1828,9 @@ entry.
 - D7141-129 (logs capped, 30-day retention), D7141-131 (logs with no
   library go to the `state` location) and D7141-133 (derived data,
   `index/` and `work/` included, excluded from backups and OS indexers;
-  the library marked for indexers to skip), in the decision log; RFC-0013
-  (directories and logging, being written by mission 7141-74).
+  the library marked for indexers to skip), in the decision log;
+  [RFC-0013](0013-application-files-and-logging.md) v1.5, application
+  files and logging.
 - Re-review 2e00-12 of v1.12 (findings F1 to F11) and orchestrator
   7141-68's rulings on it.
 

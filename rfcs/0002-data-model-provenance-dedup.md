@@ -9,6 +9,46 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
+- v1.14 (2026-12-09, mission 7141-74-files-logging-rfc): follows
+  [RFC-0013](0013-application-files-and-logging.md), "Changes other
+  documents need" (D7141-129, 133, 135): "Library files" names log files
+  `.jsonl` with RFC-0013's caps and 30-day retention, adds
+  `.trackerignore` and `work/CACHEDIR.TAG`, written after the rename that
+  completes a creation, and `index/CACHEDIR.TAG`, which RFC-0012's
+  `SearchIndex` module writes, and places SQLite's own temporary files in
+  each process's `work/<id>/` under RFC-0013's cache role; REQ-PRV-050's
+  no-library working copies move from the OS temporary directory to the
+  cache role; REQ-SEC-061 keeps 0700 and 0600 on macOS and Linux, new
+  REQ-SEC-094 holds the inherited ACL on Windows, and REQ-SEC-068 checks
+  macOS and Linux only; their test rows follow. "Local disks only" and
+  the network file system question stay as v1.13 (pull request 33) left
+  them. Doc review fef5-12: this entry places `index/CACHEDIR.TAG` with
+  its writer; "Library files" calls the library owner-only on macOS and
+  Linux, as REQ-SEC-061 now reads, and its SQLite bullet is split and
+  says the packaged `--cli` mode chooses its own `work/<id>/`.
+  Conformance review fef5-11: REQ-SEC-061's Windows clause becomes
+  REQ-SEC-094, so each holds one obligation; REQ-SEC-068's note on
+  Windows moves to "Library files"; REQ-PRV-050 and "Security and
+  privacy" no longer call the library owner-only on Windows; "One
+  writer" places `pending/` in RFC-0013's data role, as RFC-0001 does.
+  Doc review 2cd1-6: "The app" and "Security and privacy" refilled.
+  Conformance re-review 2cd1-4 (N1): REQ-STO-045 and 048 exempt
+  `viewsesh diagnostics` from exits 5 and 6 (RFC-0013 REQ-CLI-111), as
+  RFC-0001 REQ-CLI-016 and 017 do.
+- v1.13 (2026-12-09, mission 7141-75-spike-amendments): the results of
+  [spike 7141-65](../docs/research/7141-65-writer-lock.md) on the writer
+  lock, run on macOS, Ubuntu 24.04 and 26.04 and Windows Server 2025,
+  under Node and Electron's Node in every pairing: a held lock blocks
+  every other process, and another process took a killed holder's lock
+  within 7 ms on macOS and Linux and 40 ms on Windows. "The lock" and
+  "Only SQLite opens these files" give the measured behaviour, Windows
+  included; the test row of REQ-STO-020 to 022 no longer waits for a
+  spike, and its `fs` case expects the lock lost on macOS and Linux and
+  kept on Windows. "Local disks only" states that viewsesh refuses a
+  library on a network file system (D7141-132), with what Node reports
+  on each OS, and names RFC-0013's REQ-SEC-512 to 514 for the check, so
+  the lock and network questions leave "Unresolved questions". No
+  requirement is added or changed (session commander, review after).
 - v1.12 (2026-12-09, mission 2e00-15-amend-rfc2): follows
   [RFC-0012](0012-search.md) (search), its "Changes other documents
   need". Storage: `record.id` is `INTEGER PRIMARY KEY AUTOINCREMENT`,
@@ -185,7 +225,7 @@ Terms are defined under [Design](#design).
 | REQ-PRV-049 | If no attempt is stable, then ingest shall record the last copy's hash beside the observed hashes and mark the occurrence "copied while live". [example] |
 | REQ-PRV-032 | If a file's end size differs from its start size, then its occurrence shall record both sizes, mark it "grew during acquisition" or "shrank during acquisition", and state the bytes not acquired. [example] |
 | REQ-PRV-006 | The store shall never open a source file or a stored file with SQLite in place. [example] |
-| REQ-PRV-050 | Parsing and verification shall use a working copy rebuilt from stored bytes in an owner-only directory of its own process under the library's `work/` directory (Design, "Library files"), or under the OS temporary directory when there is no library. [example] |
+| REQ-PRV-050 | Parsing and verification shall use a working copy rebuilt from stored bytes in a directory of its own process under the library's `work/` directory (Design, "Library files"), or, when there is no library, in its own `work/<id>/` under RFC-0013's cache role (RFC-0013 REQ-PTH-016). [example] |
 | REQ-PRV-051 | A working copy that parsing or verification uses (REQ-PRV-050) shall be deleted after use. [example] |
 | REQ-PRV-007 | Ingest shall compute each file's SHA-256 over the bytes as read, before splitting them into lines. [example] |
 | REQ-PRV-008 | If a file rebuilt from the store hashes differently from the bytes as read, then ingest shall roll back that file. [example] |
@@ -294,11 +334,11 @@ Terms are defined under [Design](#design).
 | REQ-STO-026 | When viewsesh opens a library whose schema version is lower than its own, it shall migrate it only after the user confirms (in the app's dialog, which offers a hand-over first; in the CLI, `--migrate` on any command that opens the library). [example] |
 | REQ-STO-043 | When viewsesh migrates a library (REQ-STO-026), it shall migrate it one step per version, each in its own transaction under the writer lock and logged (REQ-PRV-037). [example] |
 | REQ-STO-044 | If viewsesh opens a library whose schema version is lower than its own and the user does not confirm the migration (REQ-STO-026), then viewsesh shall leave `viewsesh.db` unchanged. [example] |
-| REQ-STO-045 | If viewsesh opens a library whose schema version is lower than its own and the user does not confirm the migration (REQ-STO-026), then the CLI shall exit 5. [example] |
+| REQ-STO-045 | If viewsesh opens a library whose schema version is lower than its own and the user does not confirm the migration (REQ-STO-026), then every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 5. [example] |
 | REQ-STO-027 | If a library's schema version is higher than the build's, then viewsesh shall read only its `application_id` and `user_version`, through SQLite. [example] |
 | REQ-STO-046 | If a library's schema version is higher than the build's, then viewsesh shall write nothing to `viewsesh.db`. [example] |
 | REQ-STO-047 | If a library's schema version is higher than the build's, then viewsesh shall say that it needs a newer viewsesh, naming both schema versions. [example] |
-| REQ-STO-048 | If a library's schema version is higher than the build's, then the CLI shall exit 6. [example] |
+| REQ-STO-048 | If a library's schema version is higher than the build's, then every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 6. [example] |
 | REQ-STO-029 | No code but the `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` or a working directory's `owner.lock`, and no code but RFC-0012's `SearchIndex` module shall open `index/search.db`, its `-wal` and `-shm` files or `index/search.lock`. [example] |
 | REQ-STO-049 | The `Store` and `SearchIndex` modules shall open the files of REQ-STO-029 only through SQLite connections. [example] |
 
@@ -387,10 +427,11 @@ IDs REQ-SEC-050 to 099 ([ranges](README.md#requirement-id-ranges)).
 | REQ-SEC-087 | The `Store` module shall refuse a library whose schema differs from the one that migration steps 1 to its schema version build (REQ-STO-025, 042; no extra table, trigger, view or index). [example] |
 | REQ-SEC-088 | If the `Store` module refuses a library under REQ-SEC-087, then it shall record the refusal in the product log. [example] |
 | REQ-SEC-060 | During ingest, `PRAGMA quick_check` and every statement on a foreign SQLite file shall run in a parse process that holds no handle on the library; the store process counts rows and holds the transaction. At the row budget (default 10,000,000 rows) REQ-PRV-040 applies; if a statement is still running at the watchdog (default 60 s), then the store process shall kill the parse process (SIGKILL; Windows `TerminateProcess`), roll back that set and continue with the next (REQ-PRV-040, REQ-SEC-057). A search shall stop after 2 s, report itself incomplete and write nothing to the store. [example] |
-| REQ-SEC-061 | The library directory and every file in it, working copies included, shall be readable and writable only by the OS user who owns them (POSIX 0700 and 0600; on Windows, an ACL for that user and SYSTEM). [example] |
+| REQ-SEC-061 | On macOS and Linux, the library directory and every file in it, working copies included, shall be readable and writable only by the OS user who owns them (0700 and 0600; RFC-0013 REQ-SEC-500, 501, 530). [example] |
+| REQ-SEC-094 | On Windows, the library directory and every file in it, working copies included, shall keep the ACL they inherit from the folder they are in (D7141-135; RFC-0013 REQ-SEC-502). [example] |
 | REQ-SEC-067 | If a chosen library location is an existing directory that is not empty, holds no viewsesh library and is not an interrupted creation (Design, "Library files"), then viewsesh shall refuse it. [example] |
 | REQ-SEC-089 | If a chosen library location is an existing directory that is not empty, holds no viewsesh library and is not an interrupted creation (Design, "Library files"), then viewsesh shall change nothing in it. [example] |
-| REQ-SEC-068 | When the library opens, viewsesh shall check the permissions of REQ-SEC-061 and report each file that differs. [example] |
+| REQ-SEC-068 | When the library opens on macOS or Linux, viewsesh shall check the permissions of REQ-SEC-061 and report each file that differs. [example] |
 | REQ-SEC-090 | When the library opens, viewsesh shall never change permissions recursively. [example] |
 | REQ-SEC-091 | When a process takes the writer lock, it shall delete each `work/` directory whose `owner.lock` was last modified more than 60 s before and whose owner lock it can take, and each one that has no `owner.lock` and was last modified more than 60 s before (both checked with `fs.stat`), never one whose owner lock is held. [example] |
 | REQ-SEC-092 | When a process deletes a `work/` directory under REQ-SEC-091, it shall log the deletion (RFC-0001 REQ-SEC-020, 048, 049). [example] |
@@ -738,8 +779,9 @@ custody_log(seq PK, entry_json, entry_hash)
 
 ### Library files
 
-The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
-054, REQ-SEC-061), named after the conventions of
+The library is one directory (RFC-0001 REQ-STO-001, 003 and 054),
+owner-only on macOS and Linux (REQ-SEC-061) and under the ACL it inherits
+from its folder on Windows (REQ-SEC-094), named after the conventions of
 [RFC-0008](0008-repository-build-release.md), "Naming conventions":
 
 | Name | Holds |
@@ -747,21 +789,35 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
 | `viewsesh.db`, `viewsesh.db-wal`, `viewsesh.db-shm` | The database of "Storage", in WAL mode; `PRAGMA application_id` is `0x76736573` (ASCII `vses`), which marks a folder as a viewsesh library and is read only through SQLite (REQ-STO-029, 034, 049, REQ-SEC-067), and `PRAGMA user_version` is the schema version (REQ-STO-025) |
 | `viewsesh.lock`, `viewsesh.lock-journal` | The writer lock ("One writer") and the journal SQLite keeps beside it |
 | `index/search.db`, `index/search.db-wal`, `index/search.db-shm`; `index/search.lock`, `index/search.lock-journal` | RFC-0012's search index and its writer lock: derived data, rebuildable from `viewsesh.db`, in no root, hand-over or verification (RFC-0012 REQ-SRC-041, 196, D7141-116); `application_id` `0x76737263` (ASCII `vsrc`) |
+| `index/CACHEDIR.TAG` | The Cache Directory Tagging file RFC-0012's `SearchIndex` module writes when it creates `index/`, so backups that honour it skip derived data (RFC-0013 REQ-SEC-518) |
 | `work/<id>/` | One process's working copies (REQ-PRV-050), `<id>` 32 random hex characters, with an `owner.lock` (and its journal) that the process creates and locks, as it would the writer lock, at once after it creates the directory, and holds while it lives |
-| `logs/` | Product logs (RFC-0001 REQ-SEC-020, 048, 049): one file per process and UTC day, `viewsesh-<YYYY-MM-DD>-<process ID>.log`, so no two processes write one file; logs are not evidence, and v0.1 deletes none |
+| `work/CACHEDIR.TAG` | The Cache Directory Tagging file, so backups that honour it skip working copies (RFC-0013 REQ-SEC-518) |
+| `logs/` | Product logs (RFC-0001 REQ-SEC-020, 048, 049; RFC-0013, "Log files"): files named `viewsesh-<UTC date>-<process kind>-<pid>[-<n>].jsonl`, each written by one process; logs are not evidence; each file is capped at 16 MiB and the directory at 128 MiB, and files older than 30 days are deleted, each deletion logged (D7141-129; RFC-0013 REQ-LOG-015 to 025, 035, 037) |
+| `.trackerignore` | An empty file that tells GNOME LocalSearch to skip the library (RFC-0013 REQ-SEC-519) |
 
-- A new library is created under its own lock: the creator makes `viewsesh.lock`
-  and takes the writer lock, checks again that no `viewsesh.db` exists, builds
-  `viewsesh.db.new` with its `application_id`, its schema and `user_version` 1
-  in one transaction, closes it, renames it to `viewsesh.db`, reopens it in WAL
-  mode and only then releases the lock; it makes no `logs/` or `work/` entry
-  before the rename. A second creator waits for the lock and then finds the
-  library. A crash leaves no `viewsesh.db` or a whole one. A folder that holds
-  only `viewsesh.lock`, its journal or a `viewsesh.db.new` is an interrupted
-  creation, which the next creator completes from the start under the lock
-  (REQ-SEC-067).
+- A new library is created under its own lock: the creator makes
+  `viewsesh.lock` and takes the writer lock, checks again that no
+  `viewsesh.db` exists, builds `viewsesh.db.new` with its `application_id`,
+  its schema and `user_version` 1 in one transaction, closes it, renames it
+  to `viewsesh.db`, reopens it in WAL mode and only then releases the lock;
+  it makes no `logs/` or `work/` entry, `.trackerignore` or
+  `work/CACHEDIR.TAG` before the rename, so a crash still leaves an
+  interrupted creation. A second creator waits for the lock and then finds
+  the library. A crash leaves no `viewsesh.db` or a whole one. A folder
+  that holds only `viewsesh.lock`, its journal or a `viewsesh.db.new` is an
+  interrupted creation, which the next creator completes from the start
+  under the lock (REQ-SEC-067).
 - The settings file that names the library's location is in the user-data
   directory, outside the library (RFC-0001, "Library location").
+- When the library opens on macOS or Linux, REQ-SEC-068 checks the modes
+  of REQ-SEC-061. On Windows nothing checks the inherited ACL; RFC-0013
+  REQ-SEC-503 logs `library.acl-unchecked` in its place.
+- SQLite's own temporary files (sort spills, transient indexes) go to a
+  second `work/<id>/` of each process, under RFC-0013's cache role. The
+  process's parent chooses its path (the CLI in packaged `--cli` mode
+  chooses its own); the process creates and locks it as above and keeps
+  it for its life, whichever library it has open (RFC-0013 REQ-SEC-506,
+  REQ-PTH-031, 032).
 
 ### One writer
 
@@ -770,18 +826,25 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
   an open `BEGIN EXCLUSIVE` transaction on it, taken with busy timeout 0;
   a working directory's `owner.lock` works the same way. The OS drops a
   process's file locks when the process ends, so a killed holder leaves no
-  stale lock: on macOS another process took it within 2 ms (design review
-  dcbb-1's probe, 2026-12-09). On Windows the release can lag: the time it
-  takes "depends upon available system resources"
-  ([LockFileEx](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex)).
+  stale lock: after a SIGKILL (Windows `TerminateProcess`) another process
+  took it within 7 ms on macOS and Linux and within 40 ms on Windows
+  Server 2025, under Node and under Electron's Node in every pairing
+  ([spike 7141-65](../docs/research/7141-65-writer-lock.md); not run on
+  Windows 11 or on a machine under antivirus load). Windows documents
+  that the release "depends upon available system resources"
+  ([LockFileEx](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex)),
+  and SQLite's Windows build tries a busy lock three times, sleeping 1 ms
+  between tries, so a try there took up to about 30 ms on that runner
+  before it reported the lock busy.
 - **Only SQLite opens these files.** On POSIX, `close()` "will cancel all
   POSIX advisory locks on the same file" for the whole process
-  ([SQLite](https://www.sqlite.org/howtocorrupt.html)), and the same probe
-  showed it on macOS: a holder that opened and closed `viewsesh.lock` with `fs`
-  lost the lock without knowing. So only the `Store` module opens the
-  database, the locks and their journals, and only RFC-0012's
-  `SearchIndex` module opens the search index's files, each through
-  SQLite (REQ-STO-029, 049).
+  ([SQLite](https://www.sqlite.org/howtocorrupt.html)), and spike 7141-65
+  showed it on macOS and Linux: a holder that opened and closed
+  `viewsesh.lock` with `fs` lost the lock without knowing. Windows ties a
+  lock to its file handle, and there the holder kept it. On every OS only
+  the `Store` module opens the database, the locks and their journals, and
+  only RFC-0012's `SearchIndex` module opens the search index's files,
+  each through SQLite (REQ-STO-029, 049).
 - **Writing jobs.** Each takes the lock for the span below (REQ-STO-020),
   and the app runs them one at a time (REQ-STO-022); RFC-0010 REQ-UPD-009
   cites this list. Taking the lock first runs, in order, the schema check
@@ -802,21 +865,21 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
   The two RFC-0012 jobs change only `record_fts`, which is in no content
   or custody root, and write no custody entry (RFC-0012 REQ-SRC-292, 298).
 
-- **The app.** Its utility process takes the lock per writing job, not for its
-  whole run, so the CLI can write while the app is idle. The main process never
-  opens the library: when a utility process, renderer or export window exits
-  unexpectedly, it saves the exit's details as a pending `process-exit`
-  entry, an owner-only file under `pending/` in the user-data directory
-  (RFC-0001, "Components"), and starts a new utility process, which appends
-  the pending entries before any other writing job and skips a file whose ID
-  the log already holds (RFC-0001 REQ-SEC-013, 016, 034 to 046). The queue
-  of writing jobs lives in the main process, so a utility crash loses no
-  queued job; after three unexpected exits within 60 s the app stops
-  restarting the utility process and says so, and the pending files stay
-  until a utility process appends them. One app instance per user-data
-  directory (REQ-STO-023) is Electron's `requestSingleInstanceLock`, which
-  `--cli` mode never calls (REQ-STO-039), so the packaged CLI runs while
-  the app is open.
+- **The app.** Its utility process takes the lock per writing job, not for
+  its whole run, so the CLI can write while the app is idle. The main
+  process never opens the library: when a utility process, renderer or
+  export window exits unexpectedly, it saves the exit's details as a
+  pending `process-exit` entry, a file under `pending/` in RFC-0013's data
+  role (RFC-0001, "Components"), and starts a new utility process, which
+  appends the pending entries before any other writing job and skips a
+  file whose ID the log already holds (RFC-0001 REQ-SEC-013, 016, 034 to
+  046). The queue of writing jobs lives in the main process, so a utility
+  crash loses no queued job; after three unexpected exits within 60 s the
+  app stops restarting the utility process and says so, and the pending
+  files stay until a utility process appends them. One app instance per
+  user-data directory (REQ-STO-023) is Electron's
+  `requestSingleInstanceLock`, which `--cli` mode never calls
+  (REQ-STO-039), so the packaged CLI runs while the app is open.
 - **Readers.** Listing, showing, searching and paging run short read
   transactions on WAL snapshots, take no lock and keep their working
   copies in their own `work/` directory, which no cleanup deletes while
@@ -836,8 +899,15 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
   (REQ-CLI-004, 014, 015, 019).
 - **Local disks only.** SQLite's documentation says "WAL does not work over
   a network filesystem" ([WAL](https://www.sqlite.org/wal.html), read
-  2026-12-09), and the lock relies on local file locks (Unresolved
-  questions).
+  2026-12-09), and the lock relies on local file locks, so viewsesh
+  refuses a library on a network file system (D7141-132);
+  [RFC-0013](0013-application-files-and-logging.md) (Proposed) specifies
+  the check in "Location checks" (REQ-SEC-512 to 514). Node's
+  `fs.statfs()` gives a usable type on Linux only, the `statfs(2)` magic
+  number (ext4 `0xef53`); on macOS it gives a bare `f_type` number (APFS
+  `0x1a`), and on Windows 0, for a local drive and a mapped SMB share
+  alike; Windows' own `GetDriveType` reports that share as a network
+  drive ([spike 7141-65](../docs/research/7141-65-writer-lock.md)).
 
 ### Adapter upgrades
 
@@ -1010,11 +1080,13 @@ data names, for each acquisition, the host, OS user, chosen root and
 custodian, and the paths and metadata of its files (REQ-PRV-030). `verify`
 never writes beside its target. Secrets are reported, never removed, and
 long ones also sit in the search index (D7141-043). The library is
-owner-only and not encrypted (D7141-028). One process writes at a time
-(REQ-STO-020, 035), so two writers cannot fork the custody chain or delete
-each other's working copies; neither a newer adapter nor a migration
-changes a stored row's hash (REQ-STO-100, REQ-PRV-091). Coding agents are
-denied reads of the credential list (RFC-0004 REQ-SEC-155).
+owner-only on macOS and Linux (REQ-SEC-061), keeps its folder's inherited
+ACL on Windows (REQ-SEC-094), and is not encrypted (D7141-028). One
+process writes at a time (REQ-STO-020, 035), so two writers cannot fork
+the custody chain or delete each other's working copies; neither a newer
+adapter nor a migration changes a stored row's hash (REQ-STO-100,
+REQ-PRV-091). Coding agents are denied reads of the credential list
+(RFC-0004 REQ-SEC-155).
 
 ## Test plan
 
@@ -1052,31 +1124,19 @@ denied reads of the credential list (RFC-0004 REQ-SEC-155).
 | Unit with a test adapter at versions 1.0.0 and 1.1.0: after the build's adapter moves to 1.1.0, the app and `list` report the count and re-parse only on request (not at startup, after an update or in an ingest), and a version with no parse is not counted; the 1.0.0 records and rows remain; every acquisition custody root is unchanged; the reparse's entries, row and custody root verify, and its rows' `acquisition` values equal the 1.0.0 rows'; the view, search (one hit per line), `list`, `show`, exports and roots use 1.1.0; a session ingested at 1.0.0 and re-parsed to 1.1.0 has the content root of the same bytes ingested at 1.1.0 under the same limits; `verify --session` with the 1.0.0 session root passes, naming the reparse; a version whose identity changes, and one past the row budget, keep their old parse and are listed in the outcome entry; a kill mid-reparse leaves a started and interrupted pair; verify reports the 1.0.0 parses as not re-derived | REQ-STO-028, 100, REQ-DED-006, REQ-PRV-022, 035, 039, 041 to 046, 063 to 071, 081 |
 | Unit on three OSes: a new library holds exactly the files of "Library files" with their modes, `index/` excepted until RFC-0012's index process first runs; its `application_id` and `user_version` read back through SQLite; a creation killed before the rename leaves only `viewsesh.lock`, its journal and `viewsesh.db.new`, and the next creation completes it; a folder whose `viewsesh.db` has another `application_id` is refused as foreign | REQ-STO-019, 034, REQ-SEC-067 |
 | Lint and spy: no module but the `Store` module opens `viewsesh.db`, its `-wal` and `-shm`, `viewsesh.lock` or an `owner.lock`, no module but `SearchIndex` opens `index/search.db`, its `-wal` and `-shm` or `index/search.lock`, and each opens them only through SQLite; `verify` of the running library hashes a `VACUUM INTO` snapshot in its own `work/` directory and never opens `viewsesh.db` with `fs` | REQ-STO-029, 049, REQ-PRV-080 |
-| Spike before acceptance, then integration on three OSes, with two processes on one library (the CLI under Node and in packaged `--cli` mode beside the app's utility process, and two CLIs): a write command while the lock is held exits 4 and leaves `viewsesh.db` unchanged, and with `--wait` waits; the app queues its jobs and shows them waiting; a holder killed (SIGKILL; Windows `TerminateProcess`) frees the lock within 10 s, and the next holder appends `ingest-interrupted` and deletes only the `work/` directories whose owner lock it can take; a reader keeps its working copy while another process takes the lock, and a `work/` directory whose `owner.lock` is less than 60 s old, its lock not yet taken, survives the cleanup; two processes creating one library at once leave one library; a holder that opens and closes `viewsesh.lock` with `fs` (the spike's must-fail case) loses the lock; reads during a long ingest return committed states without waiting for its transactions; an ingest during a hand-over waits, and the hand-over entry's roots equal those recomputed from its file; an export commits while the app is idle; entries written by both processes form one chain | REQ-STO-020 to 022, 024, 035 to 038, 040, 041, REQ-PRV-050, 051, 058, REQ-SEC-091 |
+| Integration on three OSes (spike 7141-65 ran the lock's cases on each before acceptance), with two processes on one library (the CLI under Node and in packaged `--cli` mode beside the app's utility process, and two CLIs): a write command while the lock is held exits 4 and leaves `viewsesh.db` unchanged, and with `--wait` waits; the app queues its jobs and shows them waiting; a holder killed (SIGKILL; Windows `TerminateProcess`) frees the lock within 10 s, and the next holder appends `ingest-interrupted` and deletes only the `work/` directories whose owner lock it can take; a reader keeps its working copy while another process takes the lock, and a `work/` directory whose `owner.lock` is less than 60 s old, its lock not yet taken, survives the cleanup; two processes creating one library at once leave one library; a holder that opens and closes `viewsesh.lock` with `fs` loses the lock on macOS and Linux and keeps it on Windows; reads during a long ingest return committed states without waiting for its transactions; an ingest during a hand-over waits, and the hand-over entry's roots equal those recomputed from its file; an export commits while the app is idle; entries written by both processes form one chain | REQ-STO-020 to 022, 024, 035 to 038, 040, 041, REQ-PRV-050, 051, 058, REQ-SEC-091 |
 | E2E: outside `--cli` mode a second app launch brings the first window to the front and exits, and the library was opened once; with the app open, the packaged launcher's `ingest` takes the writer lock and runs | REQ-STO-023, 039 |
 | Fixture libraries of each earlier schema version: each migrates step by step only after confirmation (the dialog; `--migrate`), in the order of "Schema versions", every step logged and every row hash unchanged; a failed step rolls back; without confirmation `viewsesh.db` is unchanged and the CLI exits 5; a library of a higher version is refused, naming both versions, with `viewsesh.db` unchanged, and the CLI exits 6 | REQ-STO-025 to 027, 042 to 048, REQ-PRV-037, 091, REQ-SEC-065 |
 | Injectable file system: an entry swapped for a symlink or FIFO between check and open; mocked placeholder attributes on each OS; a 2-link file | REQ-SEC-063, 064, 072 to 075 |
 | Generated bombs (a 1 GiB line with no newline; a line just under the parse limit of `{},` repeated; nesting 100,000; a Brotli bomb; a declared size of 1 KiB over 1 GiB of data; a store.db whose one blob holds 4 MiB - 1 and 64 MiB of `{},`; a protobuf blob of 10,000,000 empty fields; a 200 MiB blob column; a row over `SQLITE_LIMIT_LENGTH`): each finishes under 512 MiB peak memory with its observation, keeps the version's other records, and gives the record hash its locator defines; prototype and duplicate keys | REQ-SEC-055 to 058, 066, 077, 081 to 083 |
 | Malformed, oversized and slow-query SQLite fixtures; connection options, limits, the row budget and the watchdog asserted; a search stopped at 2 s writes nothing; a library with one extra trigger is refused, the app's own library reopens | REQ-SEC-059, 060, 065, 084 to 088 |
-| Modes and ACLs on three OSes | REQ-SEC-061 |
-| On three OSes: a non-empty foreign folder chosen as the library is refused and keeps its entries, modes and times; a library with one file at a wider mode is reported and left as found; working copies left by a killed process are deleted when the writer lock is next taken and each deletion is logged | REQ-SEC-067, 068, 089 to 092 |
+| Modes on macOS and Linux (0700 and 0600, `node:sqlite`'s own files included); on Windows, every entry's ACEs read inherited (`Get-Acl`) and no ACL call is made | REQ-SEC-061, 094 |
+| On three OSes: a non-empty foreign folder chosen as the library is refused and keeps its entries, modes and times; on macOS and Linux, a library with one file at a wider mode is reported and left as found; working copies left by a killed process are deleted when the writer lock is next taken and each deletion is logged | REQ-SEC-067, 068, 089 to 092 |
 | Non-UTF-8 Linux names and lone-surrogate Windows names round-trip; export paths never come from stored paths; two rowids differing only above bit 53 give two records | REQ-SEC-062, 093, REQ-PRV-013 |
 | Corpus tier over a pinned, gitignored list of the archive's paths and SHA-256s (2026-12-08): exact distinct-line count and uncompressed distinct-line bytes over the list; every source round-trips; a second ingest adds 0 lines, files, versions and records and 1 acquisition; the count of `same-id` observations is reported, so each adapter can list the benign causes it measures | REQ-STO-011, REQ-DED-001, 010 |
 
 ## Unresolved questions
 
-- Does the lock of "One writer" behave the same on Windows and Linux? On
-  macOS (design review dcbb-1's probe, 2026-12-09) it blocks a second
-  process, survives a second SQLite connection in the holder, frees within
-  2 ms of a SIGKILL, and is lost when the holder opens and closes the file
-  with `fs`. Suggested answer: the spike of the test plan reruns that probe
-  on Windows and Linux before acceptance; if the lock fails on an OS, that
-  OS uses an exclusively created lock file naming the holder's process ID
-  and start time, which the next process removes once that process is
-  gone.
-- A library on a network file system? Suggested answer: refuse it at open,
-  naming the file system type, since WAL and the lock need local file
-  locks; the spike lists the network types each OS reports.
 - Should a build re-parse versions it could not parse before (no parse,
   or "not parsed: `<limit>`"), and versions parsed under other limits by
   its own adapter version? Suggested answer: not in v0.1, which keeps
