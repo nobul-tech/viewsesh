@@ -4,6 +4,14 @@ How viewsesh acquires, preserves, verifies and presents AI-agent
 transcripts, written so an examiner or expert can describe and reproduce it.
 Not legal advice.
 
+v0.11 (2026-12-09, mission 7141-74-files-logging-rfc): "Files, logs and
+copies of a library", from
+[RFC-0013](../rfcs/0013-application-files-and-logging.md), "Changes other
+documents need": where viewsesh keeps its files, product logs as
+non-evidence with their caps and retention, the hand-over as the
+supported copy of a library and what its hash covers, and derived data
+kept out of backups. Like v0.10, it records RFC designs ahead of the
+code.
 v0.10 (2026-12-09, mission 2e00-15-amend-rfc2): search's derived values
 (the `search-*-v1` methods) and two known limitations of search, from
 [RFC-0012](../rfcs/0012-search.md), "Changes other documents need". They
@@ -105,6 +113,35 @@ acquisitions made by several builds:
   root uses each version's newest parse (REQ-PRV-043).
 - A lab that must keep one version for a matter turns updates off
   (RFC-0010 REQ-UPD-003, 004).
+
+## Files, logs and copies of a library
+
+viewsesh keeps the default library, its settings, logs written while no
+library is open, and rebuildable caches where
+[RFC-0013](../rfcs/0013-application-files-and-logging.md) names them for
+each OS ("Locations"). A library the user places elsewhere is refused on
+a network file system and confirmed in a synced folder (D7141-132).
+
+- **Product logs are not evidence.** They record what viewsesh did as
+  typed events (counts, hashes, codes), with no record text and paths
+  only as SHA-256 hashes (D7141-134). Each log file and each log
+  directory is capped, and files older than 30 days are deleted, each
+  deletion logged (D7141-129). The custody log in `viewsesh.db` is the
+  record of what happened to the evidence; a product log helps diagnose
+  a failure.
+- **Copying a library.** A backup or file copy taken while viewsesh runs
+  can hold `viewsesh.db` and its write-ahead log from different moments
+  and then may not open
+  ([SQLite, "How To Corrupt"](https://www.sqlite.org/howtocorrupt.html)).
+  The supported copy is a hand-over (`viewsesh handover`, RFC-0002
+  REQ-PRV-036), one file that SQLite's `VACUUM INTO` writes with the
+  library's logical content. Its SHA-256 covers that file, a logical
+  copy, not the bytes of the library's own files; the content roots and
+  custody entries it holds verify as they do in the library.
+- **Derived data stays out of backups.** The search index (`index/`) and
+  working copies (`work/`) carry markers that backups and OS search
+  indexes honour where the OS allows, and viewsesh rebuilds them from
+  `viewsesh.db` (D7141-133; RFC-0013, "Backups and indexers").
 
 ## Integrity manifest (D7141-011)
 
