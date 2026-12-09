@@ -9,6 +9,26 @@
 
 Versions:
 
+- v1.3 (2026-12-09, mission 7141-74-files-logging-rfc): design review
+  fef5-7 (round 2) found round 1's eight blocking findings resolved and
+  two new ones, both fixed. N1: SQLite reads `SQLITE_TMPDIR` and `TMPDIR`
+  once per process (fef5-7's probe, rerun by this mission), so each
+  SQLite process keeps its temporary files in a `work/<id>/` under the
+  cache role for its whole life (REQ-SEC-506, REQ-PTH-031, 032 and the
+  Design reworded). N2: `viewsesh diagnostics` is exempt from REQ-SEC-514's
+  exit 3, and the RFC-0001 item exempts it from REQ-CLI-016's exit 6.
+  Minor: REQ-LOG-035 split (new REQ-LOG-037); REQ-SEC-530 binds the
+  processes that run Node; REQ-CLI-103 keeps REQ-CLI-108's line; the
+  library markers are written after the rename; the macOS `mount` parse
+  rule; undetected sync clients in the first-run notice; future-dated
+  logs; question 3's timing. Sources cite the spike note's v1.2.
+- v1.2 (2026-12-09, doc review fef5-8): Motivation names D7141-127 to
+  135 by subject and links the decisions; repetition cut between
+  Motivation, Design and "Security and privacy", the pragma measurements
+  moved to Alternatives; REQ-STO-023 cited from RFC-0002; the spellcheck
+  bullet says which part research 7141-69 holds and which spike S6
+  observed; pointers name their Unresolved question; paragraphs
+  refilled. No requirement changed.
 - v1.1 (2026-12-09, mission 7141-74-files-logging-rfc): design review
   fef5-3 (round 1), all 8 blocking and 20 minor findings applied. B1:
   REQ-SEC-523 covers backup exclusions only. B2: the parent chooses a
@@ -40,16 +60,16 @@ Versions:
 Besides a library the user places, viewsesh writes four kinds of file:
 settings, data (the default library and pending custody entries), logs
 written while no library is open, and rebuildable caches. This RFC names
-each kind's place as a role
-(`config`, `data`, `state`, `cache`), gives one directory per role on each
-OS, following each OS's own guidance, and puts the table in one paths
-module in `packages/core` that the app and the CLI share. It specifies
-product logging: JSON Lines records of typed events with no free text,
-written by three processes and relayed by the others, capped and kept for
-30 days. It sets the CLI's output rules, where SQLite and Chromium put
-their own files, what backups and OS search indexes skip, which library
-locations viewsesh refuses or asks about, and how lint rules, a file-tree
-probe and generated documents keep every platform uniform.
+each kind's place as a role (`config`, `data`, `state`, `cache`), gives
+one directory per role on each OS, following each OS's own guidance, and
+puts the table in one paths module in `packages/core` that the app and
+the CLI share. It specifies product logging: JSON Lines records of typed
+events with no free text, written by three processes and relayed by the
+others, capped and kept for 30 days. It sets the CLI's output rules,
+where SQLite and Chromium put their own files, what backups and OS search
+indexes skip, which library locations viewsesh refuses or asks about,
+and how lint rules, a file-tree probe and generated documents keep every
+platform uniform.
 
 ## Motivation
 
@@ -60,29 +80,20 @@ to keep the platforms uniform (2026-12-09, objectives of mission
 there was no logging design, Windows kept a library of tens of gigabytes
 (D7141-114) in the roaming profile, and Linux kept it in the configuration
 directory. It proposed this RFC and asked nine questions, which the
-commander answered "103-111) yes" (2026-12-09), recorded as:
+commander answered "103-111) yes" (2026-12-09), recorded in
+[docs/decisions.md](../docs/decisions.md) and applied where this RFC
+cites them:
 
-- D7141-127: every Windows file under `%LOCALAPPDATA%\nobul\viewsesh`,
-  outside Squirrel's install directory.
-- D7141-128: Linux by XDG role: configuration, data, state and cache.
-- D7141-129: product logs are not stored content; each file and each
-  `logs/` directory is capped, files older than 30 days are deleted, and
-  each deletion is recorded in the next log file.
-- D7141-130: release builds never start Electron's crash reporter, so
-  viewsesh writes no memory dumps; the OS's own crash handlers stay as the
-  user set them, and the privacy notice says so.
-- D7141-131: logs written while no library is open go to the `state` role,
-  under the same content rules.
-- D7141-132: a library on a network file system is refused; one in a
-  synced folder is used only after a warning and the user's confirmation.
-- D7141-133: backups and OS indexers skip derived data (`index/`, `work/`,
-  caches), and the library is marked for indexers to skip, with the same
-  file names on every OS, while `viewsesh.db` stays backed up; the
-  first-run notice says what the OS may still index or back up.
-- D7141-134: paths in logs are plain SHA-256 hashes, documented as
-  pseudonymous.
-- D7141-135: on Windows, viewsesh relies on the ACL a folder inherits from
-  the user's profile and sets none.
+- D7141-127: every Windows file under `%LOCALAPPDATA%\nobul\viewsesh`.
+- D7141-128: Linux by XDG role.
+- D7141-129: product logs are not stored content; capped, kept 30 days.
+- D7141-130: no Electron crash reporter in release builds.
+- D7141-131: logs in the `state` role while no library is open.
+- D7141-132: network library locations refused, synced ones confirmed.
+- D7141-133: derived data out of backups and OS indexers, `viewsesh.db`
+  in backups.
+- D7141-134: paths in logs as plain SHA-256 hashes.
+- D7141-135: the inherited Windows ACL.
 
 Also built on: D7141-024 (no network), 028 (no encryption at rest), 029
 (record text never in logs), 047 (one SQLite library), 061 (the update
@@ -131,8 +142,8 @@ Terms:
 | REQ-PTH-015 | The renderer shall keep no state in web storage, IndexedDB, the Cache API or cookies. [example] |
 | REQ-PTH-016 | With no library, a process's working directory (RFC-0002 REQ-PRV-050) shall be `work/<id>/` under the cache role, made and locked as RFC-0002, "Library files", makes one in a library. [example] |
 | REQ-PTH-017 | When a process creates its `work/<id>/` under the cache role, it shall first delete each stale directory there by the rule RFC-0002 REQ-SEC-091 applies in a library's `work/`. [example] |
-| REQ-PTH-031 | When a process starts a child that opens `node:sqlite`, it shall choose the child's `work/<id>/` path and set the variables of Design, "Temporary files", to that path in the child's environment, creating no directory there. [example] |
-| REQ-PTH-032 | A process given a `work/<id>/` path by its parent shall create and lock that directory (RFC-0002, "Library files") before it opens its first SQLite connection. [example] |
+| REQ-PTH-031 | When a process starts a child that opens `node:sqlite`, it shall choose a `work/<id>/` path under the cache role for the child's SQLite temporary files and set the variables of Design, "Temporary files", to that path in the child's environment, creating no directory there. [example] |
+| REQ-PTH-032 | A process given a `work/<id>/` path by its parent shall create and lock that directory (RFC-0002, "Library files") before it opens its first SQLite connection, and keep it locked until it exits. [example] |
 
 ### Names
 
@@ -202,7 +213,8 @@ Terms:
 | REQ-LOG-021 | After a writer caps a file (REQ-LOG-020), it shall write no record but `fatal` records until the next UTC date. [example] |
 | REQ-LOG-022 | When a writer opens its first file in a `logs/` directory, and at each new UTC date, it shall delete each log file there whose name's date is more than 30 days before the current UTC date (D7141-129). [example] |
 | REQ-LOG-023 | If, when REQ-LOG-022 runs, the log files of a `logs/` directory total more than 128 MiB, then the writer shall delete log files dated other than the current UTC date and unmodified for 60 seconds, oldest date first, until the total is at most 128 MiB or none is left to delete. [example] |
-| REQ-LOG-035 | If the log files of a `logs/` directory still total more than 128 MiB after REQ-LOG-023, then each writer that opens a file there shall write `log.capped` to it and no record but `fatal` records until a later pruning brings the total to at most 128 MiB (D7141-129). [example] |
+| REQ-LOG-035 | If the log files of a `logs/` directory still total more than 128 MiB after REQ-LOG-023, then each writer that opens a file there shall write `log.capped` to it (D7141-129). [example] |
+| REQ-LOG-037 | After a writer writes `log.capped` under REQ-LOG-035, it shall write no record but `fatal` records to that directory until a later pruning brings its total to at most 128 MiB. [example] |
 | REQ-LOG-024 | When a writer deletes a log file, it shall log `log.pruned`, with that file's date, process kind and size, in its own current file (D7141-129). [example] |
 | REQ-LOG-025 | A writer shall delete, in a `logs/` directory, only files whose names match REQ-LOG-015's pattern. [property] |
 
@@ -225,7 +237,7 @@ Terms:
 | REQ-CLI-100 | The CLI shall write to standard output only the command's result: its JSON lines, listings, verification results and the paths of the files it wrote. [example] |
 | REQ-CLI-101 | The CLI shall write its messages, progress, warnings and errors to standard error. [example] |
 | REQ-CLI-102 | Unless `--debug` is given, the CLI's lines on standard error shall carry no level label, timestamp or process ID. [example] |
-| REQ-CLI-103 | While `--quiet` or `-q` is given, the CLI shall write to standard error only its error lines and the warnings of REQ-SEC-517 and 531. [example] |
+| REQ-CLI-103 | While `--quiet` or `-q` is given, the CLI shall write to standard error only its error lines, REQ-CLI-108's line among them, and the warnings of REQ-SEC-517 and 531. [example] |
 | REQ-CLI-104 | While `--debug` is given, the CLI shall also write each log record it writes to standard error, one per line. [example] |
 | REQ-CLI-105 | The CLI shall show progress only while standard error is a terminal and `--quiet` is not given. [example] |
 | REQ-CLI-106 | The CLI shall colour a stream only while that stream is a terminal, `NO_COLOR` is unset or empty, `TERM` is not `dumb` and `--no-color` is not given. [property] |
@@ -244,13 +256,13 @@ IDs REQ-SEC-500 to 549 ([ranges](README.md#requirement-id-ranges)).
 |----|--------------------|
 | REQ-SEC-500 | On macOS and Linux, viewsesh shall create each directory under a role or in the library with mode 0700, passed to the call that creates it. [example] |
 | REQ-SEC-501 | On macOS and Linux, viewsesh's code shall create each file under a role or in the library with mode 0600, passed to the call that creates it. [example] |
-| REQ-SEC-530 | On macOS and Linux, each viewsesh process shall set its umask to 077 on its main thread at startup, before it creates any file, so that the files SQLite and Chromium create are owner-only. [example] |
+| REQ-SEC-530 | On macOS and Linux, each viewsesh process that runs Node (main, utility, parse, update, search, index and CLI) shall set its umask to 077 on its main thread at startup, before it creates any file, so that the files SQLite creates are owner-only. [example] |
 | REQ-SEC-502 | On Windows, viewsesh shall set no ACL on what it creates, so each entry inherits the ACL of the folder it is in (D7141-135). [example] |
 | REQ-SEC-503 | When a library opens on Windows, viewsesh shall log `library.acl-unchecked` in place of RFC-0002 REQ-SEC-068's check. [example] |
 | REQ-SEC-504 | If a library location chosen in the app on Windows is outside the user's profile directory (`%USERPROFILE%`), then the app shall ask the user to confirm it, saying that its ACL comes from the folder it is in. [example] |
 | REQ-SEC-531 | When the CLI opens a library on Windows outside the user's profile directory, it shall write a warning to standard error. [example] |
 | REQ-SEC-505 | viewsesh's code shall create no file in the OS temporary directory. [example] |
-| REQ-SEC-506 | Each process that opens a database with `node:sqlite` shall keep SQLite's temporary files in its own `work/<id>/` directory. [example] |
+| REQ-SEC-506 | Each process that opens a database with `node:sqlite` shall keep SQLite's temporary files, for its whole life, in its own `work/<id>/` directory under the cache role, whichever library it has open. [example] |
 | REQ-SEC-507 | viewsesh shall not set `PRAGMA temp_store_directory`. [example] |
 | REQ-SEC-508 | No file that viewsesh's processes write, outside the library's `viewsesh.db` files, its `index/` and `work/` directories, the cache role's `work/`, the data role's `pending/` and the destinations a user names, shall hold record content. [example] |
 | REQ-SEC-509 | Release builds shall not call `crashReporter.start()` (D7141-130). [example] |
@@ -258,7 +270,7 @@ IDs REQ-SEC-500 to 549 ([ranges](README.md#requirement-id-ranges)).
 | REQ-SEC-511 | viewsesh shall change no OS crash-reporting setting (Windows Error Reporting, apport, macOS crash reporting). [example] |
 | REQ-SEC-512 | If a library location is on a network file system (Design, "Location checks"), then viewsesh shall refuse it (D7141-132). [example] |
 | REQ-SEC-513 | If viewsesh refuses a library location under REQ-SEC-512, then it shall say so, naming the file-system type as the OS reports it, or, on Windows, the network share. [example] |
-| REQ-SEC-514 | If viewsesh refuses a library location under REQ-SEC-512, then the CLI shall exit 3. [example] |
+| REQ-SEC-514 | If viewsesh refuses a library location under REQ-SEC-512, then every CLI command but `viewsesh diagnostics` (REQ-CLI-111) shall exit 3. [example] |
 | REQ-SEC-515 | When the user chooses a library location that Design, "Location checks", classes as synced or unknown, the app shall ask the user to confirm it, naming the risk (D7141-132). [example] |
 | REQ-SEC-516 | While the open library is in a location classed as synced or unknown, the app's status bar shall say so. [example] |
 | REQ-SEC-517 | When the CLI opens a library in a location classed as synced or unknown, it shall write a warning to standard error. [example] |
@@ -312,7 +324,7 @@ Entries below the roles:
 | `logs/`: product logs while no library is open | state | writers | 30 days, capped | yes | no |
 | `chromium/`: Electron's `sessionData` | cache | Electron | may be purged | no | no (REQ-SEC-508) |
 | `updates/`: update downloads (RFC-0010 REQ-SEC-307) | cache | update process | until installed or failed | no | no |
-| `work/<id>/`: working directories with no library | cache | the process that owns it | deleted after use | no | yes |
+| `work/<id>/`: each SQLite process's temporary files, and working copies with no library | cache | the process that owns it | deleted when it exits | no | yes |
 | `CACHEDIR.TAG` | cache | main process, CLI | always | n/a | no |
 
 "Backed up" says whether viewsesh leaves an entry to the OS's backups
@@ -323,9 +335,9 @@ Entries this RFC adds in the library (RFC-0002 names the others):
 
 | Entry | Written by | Purpose |
 |-------|------------|---------|
-| `.trackerignore` | `Store` module, at creation | GNOME LocalSearch skips the library (REQ-SEC-519) |
+| `.trackerignore` | `Store` module, after the rename that completes a creation | GNOME LocalSearch skips the library (REQ-SEC-519) |
 | `index/CACHEDIR.TAG` | RFC-0012's `SearchIndex` module | backups that honour the tag skip the search index (REQ-SEC-518) |
-| `work/CACHEDIR.TAG` | `Store` module, at creation | backups that honour the tag skip working copies (REQ-SEC-518) |
+| `work/CACHEDIR.TAG` | `Store` module, after the rename that completes a creation | backups that honour the tag skip working copies (REQ-SEC-518) |
 | `logs/viewsesh-<UTC date>-<process kind>-<pid>[-<n>].jsonl` | writers | product logs (REQ-LOG-015); RFC-0002's `.log` name becomes `.jsonl` |
 
 Files other components write for viewsesh's processes (REQ-PTH-014;
@@ -357,10 +369,9 @@ Why each choice:
   Squirrel maker sets the package ID `viewsesh`, since a scoped package
   name breaks the maker (fact check fef5-2, Q6).
 - **Linux** follows XDG by role. Electron's `userData` is the config role,
-  holding the single-instance lock and `settings.json`; the library lives
-  in the data role and Chromium's storage in the cache role.
+  holding the single-instance lock and `settings.json`.
 - **The user-data directory** is the config role on all three OSes, so
-  RFC-0001 REQ-STO-023's one instance per user-data directory and
+  RFC-0002 REQ-STO-023's one instance per user-data directory and
   RFC-0010 REQ-UPD-004's `updates-off` keep their meaning.
 - **No file moves.** No release has shipped, so no library or setting
   exists at the old places.
@@ -415,30 +426,36 @@ cleaned as in a library.
 SQLite's sort spills and transient indexes hold record text. Spike S2
 found that without help `node:sqlite` writes them to `$TMPDIR` on macOS,
 to `/var/tmp` on Linux and to `%TMP%` on Windows, outside the owner-only
-library. A parent that starts a process opening `node:sqlite` chooses
-that process's `<id>` and sets, in its environment, `SQLITE_TMPDIR` and
-`TMPDIR` to the `work/<id>/` path on macOS and Linux, or `TMP` and `TEMP`
-on Windows, where SQLite 3.54.1 follows `TMP` and Node's `os.tmpdir()`
-follows `TEMP` (spikes S2 and S3; REQ-PTH-031). The parent creates
-nothing: the main process, which starts the search and index processes,
-opens no `work/` directory (RFC-0001 REQ-STO-007). The child creates the
-directory and locks its `owner.lock` at once, as RFC-0002 has every
-process do, before its first SQLite connection (REQ-PTH-032), so no
-unlocked directory waits for RFC-0002 REQ-SEC-091's cleanup. A process
-with no parent to set them (the CLI in packaged `--cli` mode) sets them
-in its own environment before its first connection; SQLite reads the
-variables on each temporary file (fact check fef5-2, Q7), and
-REQ-SEC-506's test proves it. Two other ways were measured and not
-taken: `PRAGMA temp_store_directory` works but is deprecated, process-wide
-and not thread-safe (REQ-SEC-507), and `PRAGMA temp_store = MEMORY` raised
-a 300,000-row sort's peak memory from 60 to 86 MiB to 374 to 476 MiB,
-against RFC-0002 REQ-SEC-066's 512 MiB.
+library. SQLite on macOS and Linux reads `SQLITE_TMPDIR` and `TMPDIR`
+once, when it initializes in a process: set before a process's first
+`node:sqlite` connection, the variable received the sort's files; set
+after it, it received none (design review fef5-7's probe, confirmed by
+mission 7141-74, Node 26.3.1 with SQLite 3.53.2 on macOS; 3.54.1 and
+Linux inferred from the same code). So a process's SQLite temporary
+directory is fixed for its life, and it lives in the cache role, not in
+a library the process may stop using or whose disk may go away: a
+parent that starts a process opening `node:sqlite` chooses that
+process's `<id>` and sets, in its environment, `SQLITE_TMPDIR` and
+`TMPDIR` to `work/<id>/` under the cache role on macOS and Linux, or
+`TMP` and `TEMP` on Windows, where SQLite 3.54.1 follows `TMP` and
+Node's `os.tmpdir()` follows `TEMP` (spikes S2 and S3; REQ-PTH-031).
+The parent creates nothing: the main process, which starts the search
+and index processes, opens no `work/` directory (RFC-0001 REQ-STO-007).
+The child creates the directory and locks its `owner.lock` at once, as
+RFC-0002 has every process do, before its first SQLite connection, and
+keeps it until it exits (REQ-PTH-032), so no unlocked directory waits
+for RFC-0002 REQ-SEC-091's cleanup and the directory outlives every
+library change. Working copies of RFC-0002 REQ-PRV-050 stay in the open
+library's `work/`. A process with no parent to set the variables (the
+CLI in packaged `--cli` mode) sets them in its own environment before
+SQLite initializes, that is, before its first connection, and
+REQ-SEC-506's test proves it. Two SQLite pragmas were measured and not
+taken (Alternatives).
 
 ### Electron and Chromium
 
-- `sessionData` under the cache role holds `Local State` and Chromium's
-  caches, in `--cli` mode too (S6). The renderer stores nothing there that
-  must survive (REQ-PTH-015), so a purged cache loses nothing.
+- The renderer stores nothing in `sessionData` that must survive
+  (REQ-PTH-015), so a purged cache loses nothing.
 - Release builds never start the crash reporter (REQ-SEC-509): Crashpad
   then starts only on request, writes no dump and registers no Windows
   Error Reporting helper (research 7141-69 section 3.4; fact check
@@ -452,9 +469,9 @@ against RFC-0002 REQ-SEC-066's 512 MiB.
 - On Linux the `.deb` installs `chrome-sandbox` owned by root with mode
   4755; CI runs the unpacked build with `--no-sandbox`, which S6 needed on
   `ubuntu-24.04`.
-- Spellcheck stays off (RFC-0001 REQ-SEC-001): left on, a dictionary
-  appeared in `sessionData` on Linux within 5 seconds (S6), which Electron
-  downloads by default (research 7141-69 section 11).
+- Spellcheck stays off (RFC-0001 REQ-SEC-001): left on, Electron on
+  Linux downloads a dictionary by default (research 7141-69 section 11),
+  and one appeared in `sessionData` within 5 seconds (S6).
 
 ### Location checks
 
@@ -481,11 +498,15 @@ classes the location by the mount's file-system type:
   in the kernel, but smbfs and other network types get a number at load
   time (fef5-2, Q1). So the main process, and the CLI outside Node's
   permission model, run `/sbin/mount` by absolute path, with no
-  arguments and no shell, and read each line's type in parentheses.
+  arguments and no shell. Each line reads `<device> on <mount point>
+  (<type>, <options>)`, and a mount point may hold spaces and parentheses
+  unescaped, so the parser takes the type from the last ` (` of the line
+  and the mount point from between the first ` on ` and that ` (`, then
+  picks the longest mount point that holds the path.
 - **Windows**: Node's `statfs` type is always 0 (fef5-2, Q1; spike S1),
   so the real path decides: `realpathSync.native` gives `\\server\share`
   for a share and, by inference from libuv's source, for a mapped network
-  drive (Unresolved questions). The profile check of REQ-SEC-504 compares
+  drive (Unresolved question 3). The profile check of REQ-SEC-504 compares
   real paths case-insensitively, since Windows can return 8.3 short names
   (spike S3).
 - **Where they run**: in the main process, and in the CLI before it
@@ -497,11 +518,13 @@ classes the location by the mount's file-system type:
   a share mounted on a once local path is refused at its next open.
 - **Synced folders.** `~/Desktop` and `~/Documents` count as synced on
   macOS because iCloud's Desktop and Documents option syncs them, and how
-  it shows on disk is not yet known. Dropbox, Box and Google Drive for
-  desktop are not detected yet (Unresolved questions). The confirmation
-  says that a sync client can copy a live database mid-write, leaving a
-  copy that does not open, and can replace files with placeholders, and
-  names the clients viewsesh does not detect.
+  it shows on disk is not yet known (Unresolved question 1). Dropbox, Box
+  and Google Drive for desktop are not detected yet (question 11), so a
+  library in their folders classes as local and gets no confirmation; the
+  first-run notice names them and says the same risk applies (RFC-0001
+  REQ-UI-017, "Changes other documents need"). The confirmation says that
+  a sync client can copy a live database mid-write, leaving a copy that
+  does not open, and can replace files with placeholders.
 
 ### Backups and indexers
 
@@ -520,19 +543,17 @@ Node's permission model:
 | `.jsonl` log names | `logs/` | Spotlight has no importer for `.jsonl` and extracts `.log` files as text | spike S4 |
 | the location itself | the cache role | Time Machine skips `~/Library/Caches`; Déjà Dup skips `~/.cache`; Windows 11 25H2's default Windows Search rules exclude `C:\Users\*\AppData\` | research 7141-69; spike S3 |
 
-`/usr/bin/tmutil` and `%SystemRoot%\System32\attrib.exe` run with
-argument arrays, never a shell, after each library open, without holding
-up the open, and each exit code is logged (REQ-SEC-520 to 522, 532,
-533). Both are idempotent, so running them at every open repairs a
-library the CLI created under the permission model.
+`tmutil` and `attrib` are idempotent, so running them at every library
+open (REQ-SEC-520 to 522, 532, 533) repairs a library the CLI created
+under the permission model.
 
 What each OS still sees (the first-run notice says it; RFC-0001
 REQ-UI-017, "Changes other documents need"):
 
-- **macOS**: no marker keeps Spotlight out of the library with the same
-  name on every OS. Spotlight indexes the file names and sizes in
+- **macOS**: no marker with the same name on every OS keeps Spotlight
+  out of the library. Spotlight indexes the file names and sizes in
   Application Support; it extracts no text, as neither `viewsesh.db` nor
-  `.jsonl` has an importer (spike S4). Unresolved questions.
+  `.jsonl` has an importer (spike S4; Unresolved question 13).
 - **Windows**: no Windows backup honours `CACHEDIR.TAG`. File History and
   Windows Backup cover the user's folders, not `AppData`, so a library in
   the default place is not backed up by them; a library the user places
@@ -543,8 +564,8 @@ REQ-UI-017, "Changes other documents need"):
   `.trackerignore`, a library placed elsewhere.
 
 A backup of a live library may hold a database that does not open;
-RFC-0002's hand-over (`VACUUM INTO`) is the supported copy (the
-methodology, same section).
+RFC-0002's hand-over (`VACUUM INTO`) is the supported copy, which the
+methodology gains ("Changes other documents need").
 
 ### Permissions
 
@@ -555,9 +576,9 @@ and Chromium create files with no mode from viewsesh: under umask 022,
 `node:sqlite` created `viewsesh.db` with 0644, and under umask 077 with
 0600 (design review fef5-3's probe on macOS). So each process sets umask
 077 on its main thread at startup (REQ-SEC-530), and RFC-0002
-REQ-SEC-068's check finds owner-only files. On Windows, Node's
-`mode` arguments leave no trace in the ACL, and Node can neither set nor
-read an ACL without `icacls`, a child process (spike S3; research 7141-69
+REQ-SEC-068's check finds owner-only files. On Windows, Node's `mode`
+arguments leave no trace in the ACL, and Node can neither set nor read
+an ACL without `icacls`, a child process (spike S3; research 7141-69
 section 3.2). Each entry inherits its folder's ACL: under
 `%LOCALAPPDATA%` on the runners that was SYSTEM, Administrators and the
 user, each with full control (S3, under an elevated administrator
@@ -633,9 +654,8 @@ channel, which RFC-0001 REQ-SEC-002 checks. A process that parses hostile
 input may be compromised, so the writer validates each relayed record
 against the registry, size and rate, and sets its `proc` and `pid` from
 the channel it came on, so a child cannot claim to be another process
-(REQ-LOG-012 to 014, 033). What a compromised child can still add is a
-bounded stream of well-formed records whose counts and choices could
-encode a few bytes each (Security and privacy).
+(REQ-LOG-012 to 014, 033); "Security and privacy" states what such a
+child can still add.
 
 The logger buffers records and appends them in the background, at least
 once a second, so the main process stays within RFC-0001 REQ-STO-002's
@@ -653,18 +673,20 @@ holds a file of an earlier date.
 Caps and retention (D7141-129): 16 MiB per file, 128 MiB per `logs/`
 directory, 30 days by the date in each file's name. Pruning runs when a
 writer opens its first file in a directory and at each UTC date. The age
-rule deletes files more than 30 days old; the size rule deletes files of
-any other date than the current one, oldest first, skipping a file
-modified in the last 60 seconds, so a clock set back cannot keep
-future-dated files from counting. A file another writer already deleted
-is skipped without a record. When the files of the current date alone
-exceed the cap, every writer that opens a file there writes `log.capped`
-and then only `fatal` records until a later pruning brings the total
-under the cap (REQ-LOG-035), so CLI runs and restarted processes cannot
-grow the directory past it. Each deletion is recorded in the deleting
-writer's current file, which is the next log file to be written
-(REQ-LOG-024). Other desktop apps cap their logs too (fact check fef5-2,
-Q9).
+rule deletes files more than 30 days old. The size rule deletes files of
+every date but the current one, future dates included, so a clock set
+back cannot keep them from counting; it goes oldest first and skips a
+file modified in the last 60 seconds. Future-dated files, the newest
+records after a clock change, go last, and the age rule reaches them
+once the clock passes their date by 30 days. A file another writer
+already deleted is skipped without a record. When the current date's
+files alone exceed the cap, REQ-LOG-035 and 037 cap every file opened
+there, so CLI runs and restarted processes add at most one capped file
+of a few records each (`log.opened`, `log.capped`, `fatal`) until the
+next date's pruning. Each deletion
+is recorded in the deleting writer's current file, which is the next log
+file to be written (REQ-LOG-024). Other desktop apps cap their logs too
+(fact check fef5-2, Q9).
 
 ### Verbose logging
 
@@ -694,26 +716,22 @@ which a user pastes into a bug report (REQ-LOG-029, REQ-CLI-110, 111):
 - the event, time and error code of the last 50 records of level `warn`
   or above in the current log directory.
 
-Help > Show Logs Folder shows the newest log file in the file manager,
-selected inside its directory (`shell.showItemInFolder` selects the item
-it is given, so a directory would be shown from its parent), so the user
-can attach logs (REQ-LOG-031). The path comes from the paths
+Help > Show Logs Folder opens the log directory in the file manager with
+the newest log file selected, ready to attach (REQ-LOG-031); it passes a
+file because `shell.showItemInFolder` selects the item it is given and
+would show a directory from its parent. The path comes from the paths
 module, never from IPC or a record, which is why RFC-0011 REQ-SEC-350
 gains this one exception ("Changes other documents need").
 
 ### CLI output
 
-The CLI follows clig.dev and no-color.org (fact check fef5-2, Q10):
-results on standard output, every message on standard error, no level
-labels by default, `--quiet` for errors and the two location warnings
-only, `--debug` for log records, progress only on a terminal, and colour
-only where every condition of REQ-CLI-106 holds. Standard error carries
-user-supplied text (paths named on the command line), so it gets
-RFC-0001 REQ-CLI-005's markers (REQ-CLI-107). The CLI parses its
-arguments before it opens a log, so a usage error (exit 2) writes no log
-file and ends with its usage message (REQ-CLI-108, 112). The exit codes
-stay RFC-0001's, and `--raw` (RFC-0001 REQ-CLI-022) concerns standard
-output only.
+REQ-CLI-100 to 106 follow clig.dev and no-color.org (fact check fef5-2,
+Q10). Standard error carries user-supplied text (paths named on the
+command line), so it gets RFC-0001 REQ-CLI-005's markers (REQ-CLI-107).
+The CLI parses its arguments before it opens a log, so a usage error
+(exit 2) writes no log file and ends with its usage message (REQ-CLI-108,
+112). The exit codes stay RFC-0001's, and `--raw` (RFC-0001 REQ-CLI-022)
+concerns standard output only.
 
 ### Lint rules
 
@@ -768,10 +786,12 @@ Five pieces keep the platforms alike:
 - The OS's own logs (Apple's unified log, the Windows Event Log,
   journald): rejected; three formats, and Event Log registration needs an
   administrator (research 7141-69 section 3.2).
-- `PRAGMA temp_store = MEMORY` everywhere: rejected; four to six times the
-  peak memory of a large sort (spike S2).
-- `PRAGMA temp_store_directory`: rejected; deprecated, process-wide and
-  not thread-safe (S2; REQ-SEC-507).
+- `PRAGMA temp_store = MEMORY` everywhere: rejected; it raised a
+  300,000-row sort's peak memory from 60 to 86 MiB to 374 to 476 MiB,
+  four to six times as much, against RFC-0002 REQ-SEC-066's 512 MiB
+  (spike S2).
+- `PRAGMA temp_store_directory`: rejected; it works but is deprecated,
+  process-wide and not thread-safe (S2; REQ-SEC-507).
 - A keyed hash for paths in logs: rejected by D7141-134; the key would
   need custody of its own.
 - Setting ACLs with `icacls`: rejected by D7141-135.
@@ -785,9 +805,8 @@ Five pieces keep the platforms alike:
 
 ## Security and privacy
 
-RFC-0013 owns REQ-SEC-500 to 549. Its subject is record text leaving the
-library by side doors, a threat RFC-0004 gains ("Changes other documents
-need"):
+This RFC's subject is record text leaving the library by side doors, a
+threat RFC-0004 gains ("Changes other documents need"):
 
 - **Logs** hold typed events only, each attribute from a declared source
   that is never a record's text, with paths and locator bytes hashed and
@@ -795,16 +814,14 @@ need"):
   plain SHA-256 of a path is pseudonymous: anyone who guesses the path can
   match it, and the privacy text says so (D7141-134, REQ-SEC-528). Caps
   bound the disk logs use (RFC-0004 T5).
-- **Relayed records** from a compromised child are validated, sized,
-  rate-limited and stamped with the channel's process kind and ID
-  (REQ-LOG-012 to 014, 033). Residual: such a child can still encode a
-  few bytes per record in counts and list choices, at most 100 records a
-  second, into a log that stays on the user's machine.
+- **Relayed records** are checked as Design, "Writers, relays and files",
+  says (REQ-LOG-012 to 014, 033). Residual: a compromised child can still
+  encode a few bytes per record in counts and list choices, at most 100
+  records a second, into a log that stays on the user's machine.
 - **Temporary files** stay in owner-only working directories
-  (REQ-SEC-505, 506; REQ-PTH-031, 032), and every process runs under
-  umask 077, so SQLite's and Chromium's own files are owner-only too
-  (REQ-SEC-530).
-- **Crash dumps** are not written by viewsesh (REQ-SEC-509, 511). The
+  (REQ-SEC-505, 506; REQ-PTH-031, 032); umask 077 keeps SQLite's and
+  Chromium's own files owner-only (REQ-SEC-530).
+- **Crash dumps**: viewsesh writes none (REQ-SEC-509, 511). The
   OS's own handlers (macOS `.ips` reports, Windows Error Reporting,
   Ubuntu's apport) stay as the user set them and may keep process memory;
   the privacy text says so (D7141-130).
@@ -831,7 +848,7 @@ need"):
 | Property over generated platforms, environments, home directories and flavours: the CLI's entry and the main process's startup module resolve equal tables; a spy shows no `app.getPath` call and `process.env` and `os.homedir()` read only in `paths/inputs.ts` | REQ-PTH-007, 008 |
 | File-tree probe on each OS in `platforms.yml` (RFC-0008 REQ-BLD-079), with the packaged app and fresh `HOME`, `USERPROFILE`, `LOCALAPPDATA`, `APPDATA`, `XDG_*` and temporary variables: start the app, open and close a window, crash a renderer, quit; run the CLI's `ingest`, `verify`, `export` and `diagnostics`; then every created path is in the "Locations" tables or "Files other components write"; `userData` and `sessionData` are set before `ready`; on macOS and Linux directories read 0700 and files 0600, other components' files aside; on Windows every ACE reads inherited (`Get-Acl`); nothing is in Squirrel's directory or the OS temporary directory; on macOS `mdimport -t` finds no importer for any viewsesh file under the library or the roles (Chromium's LevelDB `*.log` files aside) | REQ-PTH-001, 009 to 014, 016, REQ-SEC-500 to 502, 505, 530 |
 | Sentinel test: a scripted app session and a CLI session over fixtures whose records hold sentinel strings, with a search, an export and a renderer crash; then no sentinel in any file outside `viewsesh.db` and its `-wal` and `-shm` files, `index/`, the `work/` directories, `pending/` and the export folder, and each `work/<id>/` gone after exit | REQ-SEC-508, REQ-PTH-015 |
-| Spilling sort (300,000 rows, 1 KiB each, `cache_size = -512`) in each process that opens `node:sqlite` (utility, parse, search, index, the CLI under Node and in packaged `--cli` mode), watching its `work/<id>/`, the OS temporary directory and, on Linux, `/var/tmp`: temporary files appear only in `work/<id>/`; a spy shows the parent creating no directory and the child creating and locking its own before its first connection | REQ-SEC-506, REQ-PTH-031, 032 |
+| Spilling sort (300,000 rows, 1 KiB each, `cache_size = -512`) in each process that opens `node:sqlite` (utility, parse, search, index, the CLI under Node and in packaged `--cli` mode), watching its `work/<id>/` under the cache role, the library's `work/`, the OS temporary directory and, on Linux, `/var/tmp`: temporary files appear only in the cache role's `work/<id>/`, also after the app opens another library and the first library's folder is deleted; a spy shows the parent creating no directory and the child creating and locking its own before its first connection and holding it until exit | REQ-SEC-506, REQ-PTH-031, 032 |
 | Unit with injected clocks and file systems: a `work/<id>/` with no library under the cache role, locked; stale ones deleted by RFC-0002's rule | REQ-PTH-016, 017 |
 | Unit, and CLI tests under `--permission` on the pinned and the floor Node: the helper replaces a file whole; under the model it completes unflushed and logs one `file.flush-refused`; an injected `EIO` flush leaves the old file; on Windows, injected `EBUSY` renames succeed on the third try and fail after ten | REQ-PTH-020 to 023 |
 | Repository check: the module's tables equal this RFC's, and `docs/files-and-logs.md` equals the tool's output; a changed row in either fails | REQ-PTH-024 to 026 |
@@ -840,13 +857,13 @@ need"):
 | Unit: default level `info`; `debug` with Verbose Logging and with `--debug`; Verbose Logging is off after a restart and in no file the app wrote | REQ-LOG-008, 009, 032 |
 | Property over generated relayed records (fields, sizes, events, claimed `proc` and `pid`) from a parse, update, search, index and renderer process: a spy shows only the three writer kinds opening log files; valid records arrive with the channel's `proc` and `pid` and their own `run`; records that fail the schema, name an event the sender may not send, exceed 4 KiB or exceed 100 a second are dropped and logged | REQ-LOG-010 to 014, 033 |
 | Integration with an injected clock: file names, exclusive creation and the `-<n>` suffix for a reused process ID; an idle writer closes its file at midnight and its next record starts a new one; `log.opened` fields; `log.moved` when a library opens and closes; the state role's `logs/` while none is open | REQ-LOG-015 to 019, 034 |
-| Integration with injected caps and clock: `log.capped` written, then only `fatal`; files older than 30 days, and the oldest of other dates over the directory cap, deleted, each in a `log.pruned` record; a file modified in the last 60 s kept; future-dated files counted and pruned; current-date files over the cap make new files capped; property over generated directory contents: nothing deleted that does not match the pattern | REQ-LOG-020 to 025, 035 |
+| Integration with injected caps and clock: `log.capped` written, then only `fatal`; files older than 30 days, and the oldest of other dates over the directory cap, deleted, each in a `log.pruned` record; a file modified in the last 60 s kept; future-dated files counted and pruned; current-date files over the cap make new files capped, then only `fatal` until the next pruning; property over generated directory contents: nothing deleted that does not match the pattern | REQ-LOG-020 to 025, 035, 037 |
 | Fault injection in each writer: an uncaught exception and an unhandled rejection leave a flushed `process.fatal` record; killed children leave `process.gone` records | REQ-LOG-026 to 028 |
 | Property over generated settings (unknown keys, invalid values) and libraries (none, newer schema, refused): diagnostics hold only the listed fields and valid schema keys, no path and no fixture text; `viewsesh diagnostics` exits 0 in each case; a spy shows Show Logs Folder passing the newest log file from the paths module's directory to `shell.showItemInFolder` | REQ-LOG-029, 031, 036, REQ-CLI-110, 111 |
 | CLI tests on a pseudo-terminal and on pipes: standard output holds only results; messages, progress and errors go to standard error without labels; `--quiet` leaves error lines and the two location warnings; `--debug` adds one line per record; progress only on a terminal; the last line of a failing run names the log file, and a usage error writes no log; every command takes the four flags | REQ-CLI-100 to 105, 108, 109, 112 |
 | Property over generated terminal states, `NO_COLOR` and `TERM` values and `--no-color`: colour only when every condition holds; over generated arguments holding ESC, C1 controls and bidirectional code points: standard error prints their markers and no such byte | REQ-CLI-106, 107 |
 | Unit on three OSes: a directory and a file created under each role and in the library get 0700 and 0600 under umask 002 and 022, and SQLite's files 0600 under the process's umask 077; on Windows no ACL call is made and `library.acl-unchecked` is logged at open; a location outside `%USERPROFILE%`, compared by real path and case-insensitively, asks for confirmation in the app and warns in the CLI | REQ-SEC-500 to 504, 530, 531 |
-| Packaging test: start the release artifact with each Chromium logging switch and variable: it exits with no window and the library unopened, and any file Chromium wrote before the check ran is recorded (Unresolved questions); a bundle scan finds no `crashReporter` call; after the file-tree probe, no Windows Error Reporting registry value, apport setting or macOS crash-reporting preference changed | REQ-SEC-509 to 511 |
+| Packaging test: start the release artifact with each Chromium logging switch and variable: it exits with no window and the library unopened, and any file Chromium wrote before the check ran is recorded (Unresolved question 12); a bundle scan finds no `crashReporter` call; after the file-tree probe, no Windows Error Reporting registry value, apport setting or macOS crash-reporting preference changed | REQ-SEC-509 to 511 |
 | Unit with injected mount tables, `statfs` results and real paths per OS, one case per row of "Location checks": the class and outcome; on Linux CI, a loopback NFS export and a loopback SMB share mounted on the runner are refused; E2E: the refusal names the type, the CLI exits 3, the confirmation names the risk and the clients not detected, the status bar and standard error warn; a recorded run on the commander's machines with an SMB share on macOS and a mapped network drive on Windows | REQ-SEC-512 to 517 |
 | Unit: `CACHEDIR.TAG` bytes and `.trackerignore` in a new library and cache role; E2E on macOS: `tmutil isexcluded` reports `index/` and `work/` excluded and `viewsesh.db` and `logs/` not; on Windows: `NotContentIndexed` on the library and a file created later; both after an app open and after a packaged `--cli` open; a spy shows each command started by absolute path, with no shell, the library open not waiting for it, and its exit code logged | REQ-SEC-518 to 523, 532, 533 |
 | Packaging test: the macOS `Info.plist` holds the five usage descriptions | REQ-SEC-524 |
@@ -865,9 +882,11 @@ need"):
    Windows machine signed in to OneDrive; the check uses those that
    exist.
 3. **Does a mapped network drive resolve to a `\\` path?** Inferred from
-   libuv's `realpath`, not run. Suggested answer: the recorded run of the
-   test plan, before acceptance; if it does not, a mapped drive is
-   "unknown" and confirmed.
+   libuv's `realpath`, not run. Suggested answer: the test plan's recorded
+   run on the commander's Windows machine, with the first Windows build;
+   if a mapped drive keeps its letter, a change to this RFC adds a Windows
+   "unknown" rule for it (for example, every drive but the system drive),
+   and until then such a library is not refused.
 4. **What ACL does a standard user's `%LOCALAPPDATA%` pass down?** The
    runners ran as an elevated administrator. Suggested answer: the
    commander records it on Windows 11 26H2 x64; D7141-135 stands either
@@ -905,11 +924,10 @@ need"):
     starts (research 7141-69 section 3.4). Suggested answer: the
     packaging test records it; if a file appears, it goes in "Files other
     components write" and the check deletes it before it exits.
-13. **macOS indexing.** No marker with the same name on every OS keeps
-    Spotlight out of the library (D7141-133 asks for one); Spotlight
-    extracts no text from it (spike S4) but indexes its file names. Asked
-    of the commander as RFI 7141-74-1, suggested answer: accept that, and
-    the first-run notice says so.
+13. **macOS indexing.** D7141-133 asks for a marker with the same name
+    on every OS, and none keeps Spotlight out of the library (Design,
+    "Backups and indexers"). Asked of the commander as RFI 7141-74-1,
+    suggested answer: accept that, and the first-run notice says so.
 
 ## Changes other documents need
 
@@ -939,21 +957,26 @@ security requirements are mapped to threats before it binds.
   state role's `logs/`, in place of the OS temporary directory, and runs
   the location checks and markers before the CLI starts again under the
   model; REQ-SEC-002 gives export windows the `log` channel; REQ-CLI-001
-  adds `diagnostics`; REQ-UI-017's notice adds what backups and indexers
-  may still copy on each OS, the hand-over as the supported copy, and the
-  risk of synced folders; "Components" names the writers and the relays
-  and moves `pending/` from the user-data directory to the data role
-  (the same directory on macOS and Windows, not on Linux); "Library
+  adds `diagnostics`, and REQ-CLI-016's exit 6 exempts it (REQ-CLI-111);
+  REQ-UI-017's notice adds what backups and indexers may still copy on
+  each OS, the hand-over as the supported copy, the risk of synced
+  folders, and the sync clients viewsesh does not detect; "Components"
+  names the writers, the relays and each SQLite process's temporary
+  directory in the cache role, kept for its life, and moves `pending/`
+  from the user-data directory to the data role (the same directory on
+  macOS and Windows, not on Linux); "Library
   location" moves `sessionData` to the cache role.
 - **[RFC-0002](0002-data-model-provenance-dedup.md)** (Proposed):
   "Library files" names log files `.jsonl` with this RFC's caps and
   retention, and adds `.trackerignore`, `index/CACHEDIR.TAG` and
   `work/CACHEDIR.TAG`, written after the rename that completes a
   creation, so a crash still leaves an interrupted creation
-  (REQ-SEC-067); REQ-PRV-050's no-library location is the cache role and
-  a child may take its `work/<id>/` path from its parent (REQ-PTH-031,
-  032); REQ-SEC-061's Windows clause is the inherited ACL and REQ-SEC-068
-  does not check it on Windows; the network file system question leaves
+  (REQ-SEC-067); REQ-PRV-050's no-library location is the cache role, and
+  "Library files" says that a process's SQLite temporary files sit in a
+  second `work/<id>/`, under the cache role, whose path its parent chose
+  (REQ-PTH-031, 032); REQ-SEC-061's Windows clause is the inherited ACL
+  and REQ-SEC-068 does not check it on Windows; the network file system
+  question leaves
   "Unresolved questions", answered by REQ-SEC-512.
 - **[RFC-0012](0012-search.md)** (Proposed): REQ-SRC-182 lets the search
   process keep SQLite's temporary files in its own `work/<id>/`
@@ -990,7 +1013,7 @@ logger and the lint bans before any code reads a path or writes a log
 - Research [7141-69](../docs/research/7141-69-paths-logging.md), sections
   1 to 11, and its verification (68 claims confirmed), read 2026-12-09.
 - Runner spikes S1 to S6,
-  [7141-74](../docs/research/7141-74-runner-spikes.md) v1.0: run
+  [7141-74](../docs/research/7141-74-runner-spikes.md) v1.2: run
   48409986532 on `ubuntu-24.04`, `ubuntu-26.04`, `xcode-27`,
   `windows-2025` and `windows-11-arm`, 2026-12-09.
 - Fact check fef5-2 for mission 7141-74, 2026-12-09, questions Q1 to Q10
