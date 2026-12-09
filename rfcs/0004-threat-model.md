@@ -8,6 +8,11 @@
 
 Versions:
 
+- v1.13 (2026-12-09, mission 7141-60-squash-merge): T24 maps RFC-0007
+  v1.3's REQ-HRN-100 (`attest squash-body` sets the squash commit's
+  author from its pull request's commits) and 101 (`attest check-commit`
+  checks each commit pushed to `main`), which follow the commander's
+  D7141-103: pull requests merge by squash only.
 - v1.12 (2026-12-09, mission 7141-58-rfc8-followup): T13 maps RFC-0008's
   REQ-BLD-068 (Dependabot holds new versions to REQ-SEC-151's age) and
   T14 its REQ-BLD-095 (only `platforms.yml`'s `report-failure` job may
@@ -207,7 +212,7 @@ D denial of service, E elevation of privilege.
 | T21 | A forged, replayed, downgraded or swapped update reaches the user's machine | S, T, E | REQ-SEC-301, 303, 304, 305, 306, 307, 308, 310, 311, 312, 315 | a key stolen from the maintainer's machine by someone who can also publish a release (T13) signs updates that an install accepts until it has updated past a release that embeds a new key, and can raise an install's highest verified version, which only a release installed by hand resets; a lost key has no offline successor (D7141-090), so no installed build verifies a manifest signed by its replacement, and each falls back to REQ-UI-039's notice and a release installed by hand; a merged change that marks the key lost and adds another key, once the maintainer approves that release (REQ-SEC-315), gives a user who installs it by hand a build that trusts the new key ([RFC-0010](0010-updates.md), "Signing keys"); a genuine release older than the latest but newer than the running one, served by an attacker who controls GitHub's responses; a freeze shows only as REQ-UI-039's notice; unsigned Windows updates (D7141-012) rely on the manifest key alone, and on Linux, on macOS builds before the first Developer ID signed one and on portable copies the key guards only the notify route's notice |
 | T22 | The update check leaks data or tracks users | I | REQ-SEC-300, 302, 309, 314, REQ-UPD-003, 004, 005, 014 | GitHub sees each check's IP address and time, and each download's platform |
 | T23 | An update interrupts evidence work, stalls the app or leaves it unable to start | D, T | REQ-SEC-313, REQ-UPD-009, 011, 012, 018 | an unsigned Windows update blocked by Smart App Control after install, with no rollback: Windows takes that route only if the Smart App Control spike passes (D7141-090), but each unsigned version builds its reputation anew ([RFC-0010](0010-updates.md), "Install routes"), and the release notes say how to reinstall the previous release |
-| T24 | A commit misstates who made it: an agent's commit without its attestation, an author address that is neither the project's, an allow-listed bot's nor its signer's own, or a bot exemption claimed by another author | S, R | REQ-BLD-054, 055, 086, REQ-HRN-020, 021, 022 | trailers and author fields are claims, not proof: anyone who can push a branch can write them; signed commits would add proof ([RFC-0007](0007-agent-attestation.md), "Alternatives") |
+| T24 | A commit misstates who made it: an agent's commit without its attestation, an author address that is neither the project's, an allow-listed bot's nor its signer's own, or a bot exemption claimed by another author | S, R | REQ-BLD-054, 055, 086, REQ-HRN-020, 021, 022, 100, 101 | trailers and author fields are claims, not proof: anyone who can push a branch can write them; signed commits would add proof ([RFC-0007](0007-agent-attestation.md), "Alternatives") |
 
 T21 to T23 hold the threats of [RFC-0010](0010-updates.md), which links
 them instead of copying them. The table also maps the security

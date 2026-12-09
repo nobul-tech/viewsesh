@@ -6,12 +6,35 @@
   Code), for the maintainer; v1.1 by mission 7141-38-rfc8-v11; v1.2 by
   mission 7141-46-followups; v1.3 by the session commander; v1.4 by
   mission 7141-51-accept-fixes; v1.5 by mission 7141-54-followups; v1.6
-  by mission 7141-55-rfc8-accept; v1.7 by mission 7141-58-rfc8-followup
+  by mission 7141-55-rfc8-accept; v1.7 by mission 7141-58-rfc8-followup;
+  v1.8 by mission 7141-60-squash-merge
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.8 (2026-12-09, mission 7141-60-squash-merge): the commander's
+  D7141-103, pull requests merge by squash only, closes "Squash merges or
+  merge commits?" (Unresolved questions). The `main` ruleset allows squash
+  merges only and requires linear history; `.github/settings.json` turns
+  rebase and merge commits off and sets the squash commit's default
+  subject and message ("Rulesets"). Agents merge with RFC-0007's
+  `attest squash-body` and check `main`'s new commit with
+  `attest check-commit`, linking RFC-0007 "Squash merges" for the steps
+  ("Branches and merging"). The `trailers` job also runs on each push to
+  `main`, checking the pushed commit (RFC-0007 REQ-HRN-101), and
+  REQ-BLD-086 and its test row say so; "Commit identities" names the
+  agent squash commit's `Signed-off-by` exception to REQ-HRN-020; "CI
+  workflows", the `attest` row of "Script contract", Motivation, "Not in
+  this RFC" and "Security and privacy" follow. REQ-BLD-041 and 042 exempt
+  a requirement its RFC marks superseded, which `npm run trace` neither
+  fails on nor lists (RFC-0005's REQ-HRN-042 is "Superseded by
+  REQ-HRN-045"); "Script contract" says how an RFC marks one, and the
+  test row and "Amendments to RFC-0000" add the clause. REQ-BLD-073's
+  call forms are separated by semicolons, so `--env release` no longer
+  reads as applying to `gh repo edit` too. "Changes other documents
+  need" records the mission's other changes and, under "Still needed",
+  the `trailers` job's push run in `ci.yml`.
 - v1.7 (2026-12-09, mission 7141-58-rfc8-followup): acceptance review
   7141-55's requirement findings, as the session commander settled them
   (D7141-071, review after). B1 and N1: REQ-BLD-073 names the call forms
@@ -248,7 +271,8 @@ D7141-087). At turn 49 he approved the Actions by exception
 ("79) approved as suggested", D7141-093), pins moved by automated pull
 requests ("80) approved.", D7141-094) and pull requests gated only by
 fast Linux checks ("81) ok lets go with all your suggestions here",
-D7141-095).
+D7141-095). Answering RFI 7141-57, he settled the merge method: "lets use
+squash, thats decided." (D7141-103).
 
 Decisions this builds on ([decision log](../docs/decisions.md)): D7141-001
 (the repository), D7141-002 (MIT), D7141-004 (three OSes), D7141-009 (free
@@ -266,8 +290,9 @@ audit), D7141-080 (the age rule covers runtimes and Actions),
 D7141-082 to D7141-085, D7141-087 and D7141-090 (turn 48; D7141-090:
 macOS builds can be Developer ID signed and notarized), D7141-093 to
 D7141-095 (turn 49), D7141-101 (turn 52: "Windows 11" means its two
-newest feature updates) and D7141-102 (turn 53: REQ-BLD-073's deny rules
-wait for the commander).
+newest feature updates), D7141-102 (turn 53: REQ-BLD-073's deny rules
+wait for the commander) and D7141-103 (RFI 7141-57: pull requests merge
+by squash only).
 
 Evidence: research [7141-5](../docs/research/7141-5-oss-devops-plan.md)
 sections 3, 5, 9 and 10;
@@ -376,8 +401,8 @@ These add to and refine
 | REQ-BLD-038 | If an ID is defined in more than one requirement table, then `npm run trace` shall fail and name it. [example] |
 | REQ-BLD-039 | If an ID lies outside the range that [README.md](README.md#requirement-id-ranges) reserves for the RFC that defines it, then `npm run trace` shall fail and name it. [example] |
 | REQ-BLD-040 | If the committed `docs/traceability.md` differs from what `npm run trace` generates, then `npm run trace -- --check` shall fail. [example] |
-| REQ-BLD-041 | If a requirement of an Implemented RFC, or of a feature that `docs/features.json` marks `passing`, has no test, then `npm run trace` shall fail and name it. [example] |
-| REQ-BLD-042 | `npm run trace` shall list, without failing, every requirement of an Accepted RFC that has no test. [example] |
+| REQ-BLD-041 | If a requirement of an Implemented RFC, or of a feature that `docs/features.json` marks `passing`, has no test, and its RFC does not mark it superseded (Design, "Script contract"), then `npm run trace` shall fail and name it. [example] |
+| REQ-BLD-042 | `npm run trace` shall list, without failing, every requirement of an Accepted RFC that has no test, except a requirement its RFC marks superseded, which it shall not list. [example] |
 
 ### Test-first gates
 
@@ -405,7 +430,7 @@ From section D, "Test strategy", of
 | REQ-BLD-053 | Workflows shall pass a pull request's title, body and branch name to a step only through an environment variable or the event payload file, never written into a `run:` line. [example] |
 | REQ-BLD-054 | If a commit that a pull request adds has an author email other than `info@nobul.tech`, an address on the bot allow-list, or the address of one of its own `Signed-off-by` trailers, then the `trailers` job shall fail (D7141-022, D7141-065). [example] |
 | REQ-BLD-055 | The CI checks that read commit trailers, the pull request body or dependency changes shall identify Dependabot and release-tool pull requests by the pull request author's login (never the workflow run's actor), and their commits by the author identities on the bot allow-list `.github/bot-authors.json`, and apply to them exactly the exemptions of Design, "Bot pull requests". [example] |
-| REQ-BLD-086 | The `trailers` job shall check exactly the commits that a pull request adds to its base, and no other commit (D7141-065). [example] |
+| REQ-BLD-086 | When the `trailers` job runs for a pull request, it shall check exactly the commits that the pull request adds to its base, and no other commit (D7141-065); when it runs for a push to `main`, it shall check only the pushed commit, with RFC-0007's `attest check-commit` (REQ-HRN-101; D7141-103). [example] |
 | REQ-BLD-090 | `npm run ci:secret-scan` shall scan for secrets (RFC-0004 REQ-SEC-154) every commit of the range it is given, each merge commit's changes against its first parent included, and every tracked file of the commit it is given, and exit non-zero on a finding. [example] |
 | REQ-BLD-092 | `npm run secret-scan` shall scan the staged changes for secrets (RFC-0004 REQ-SEC-154) and exit non-zero on a finding; if gitleaks is not installed, then it shall exit non-zero and name the command that fetches the pinned release (`npm run ci:fetch-tool -- gitleaks`). [example] |
 
@@ -427,7 +452,7 @@ From section D, "Test strategy", of
 | REQ-BLD-062 | The release workflow shall publish a release only after each artifact passed RFC-0001's packaging test and smoke suite (REQ-CLI-008), and RFC-0010's network run, on the smoke runner that Design, "Release artifacts" names for it. [example] |
 | REQ-BLD-063 | If Design, "Release artifacts" names no smoke runner for an artifact, then the release notes shall mark that artifact "not smoke-tested". [example] |
 | REQ-BLD-064 | The release workflow's publishing job shall run in a `release` environment whose required reviewer is the maintainer. [example] |
-| REQ-BLD-073 | The checked-in Claude Code and Cursor settings shall deny agent commands and tool calls that approve pending deployments, change the `release` environment, the rulesets or the repository settings, or publish a release or an npm package, in each call form that Test plan lists (`gh api` REST and GraphQL, `gh release`, `gh repo edit`, `gh secret` and `gh variable` with `--env release`, `npm publish`, `curl`, and each such tool of the GitHub MCP server agents use, under the server name `github` that Design, "Branches and merging" fixes, where the harness can deny it). [example] |
+| REQ-BLD-073 | The checked-in Claude Code and Cursor settings shall deny agent commands and tool calls that approve pending deployments, change the `release` environment, the rulesets or the repository settings, or publish a release or an npm package, in each call form that Test plan lists (`gh api` REST and GraphQL; `gh release`; `gh repo edit`; `gh secret` and `gh variable` with `--env release`; `npm publish`; `curl`; and each such tool of the GitHub MCP server agents use, under the server name `github` that Design, "Branches and merging" fixes, where the harness can deny it). [example] |
 | REQ-BLD-065 | Where signing secrets are configured, the release workflow shall sign the macOS and Windows artifacts, and notarize and staple the macOS ones (D7141-012, D7141-090). [example] |
 | REQ-BLD-096 | Each macOS build shall embed a signed-build constant that is true only in an artifact the release workflow builds to sign with Developer ID and notarize (RFC-0010, "Install routes"), and false in every other build; if signing, notarizing or stapling such an artifact fails, then the release workflow shall fail before publishing (D7141-090). [example] |
 | REQ-BLD-066 | If the release workflow publishes an artifact unsigned, then the release notes shall say so and link the steps to verify it against `SHA256SUMS` (RFC-0004 REQ-SEC-153). [example] |
@@ -467,8 +492,10 @@ RFC-0000 is read with these changes:
   requirement areas.
 - **Traceability.** `npm run trace` fails for a requirement without a test
   only once its RFC is Implemented or its feature is `passing`, and lists
-  the untested requirements of Accepted RFCs (REQ-BLD-041, 042), in place
-  of RFC-0000's "fails when an accepted requirement has no test".
+  the untested requirements of Accepted RFCs; it neither fails on nor
+  lists a requirement its RFC marks superseded, which owes no test
+  (REQ-BLD-041, 042). This replaces RFC-0000's "fails when an accepted
+  requirement has no test".
 
 ### Repository model
 
@@ -869,7 +896,7 @@ runner or linter can change without changing the contract.
 | `features:check` | REQ-BLD-049 |
 | `build`, `package` | REQ-BLD-022 to 028, 082; `package` for the host OS and architecture |
 | `repo:settings` | REQ-BLD-056 to 058 |
-| `attest` | RFC-0007 squash-merge body |
+| `attest` | RFC-0007: `squash-body` builds a pull request's squash commit, its subject, body and author (REQ-HRN-023, 100); `check-commit` checks one commit on `main` after the merge (REQ-HRN-101) |
 | `ci:check` | `check`, timed for REQ-BLD-036 |
 | `secret-scan` | gitleaks (D7141-063) over the staged changes (`gitleaks git --staged`), for the pre-commit hook (REQ-BLD-092, RFC-0004 REQ-SEC-154) |
 | `ci:secret-scan` | gitleaks with the repository's `.gitleaks.toml` and `--redact`: `gitleaks git` over the range it is given with `--log-opts` holding `--full-history --diff-merges=first-parent`, then `gitleaks dir` over a checkout of the commit's tracked files in a temporary directory (`git worktree add --detach`, which, unlike `git archive`, ignores the `export-ignore` and `export-subst` attributes), since `gitleaks dir` reads no `.gitignore` and would scan `.scratch/`, `.viewsesh-dev/` and `node_modules/` (gitleaks 8.30.1 `sources/files.go`, and `gitleaks dir --help`, which offers no ignore option; REQ-BLD-090, RFC-0004 REQ-SEC-154; [gitleaks record](../docs/engineering/tool-evaluations/gitleaks.md), "Recommended method") |
@@ -881,7 +908,11 @@ runner or linter can change without changing the contract.
 Tests in `packages/` and `apps/` run under Vitest (D7141-069); `tools/` keeps
 `node --test`, which needs no dependency and which the corpus guard's tests use
 (mission 7141-26). `trace` finds test IDs statically: the first string argument
-of each `test`, `it` or `describe` call that starts with `REQ-`.
+of each `test`, `it` or `describe` call that starts with `REQ-`. An RFC marks a
+requirement superseded, as RFC-0000 "Requirements" asks of a changed one, by
+starting its requirement cell with `Superseded by` and the new ID (RFC-0005's
+REQ-HRN-042 reads "Superseded by REQ-HRN-045"); such a requirement owes no
+test, and `trace` neither fails on it nor lists it (REQ-BLD-041, 042).
 
 ### CI workflows
 
@@ -931,12 +962,17 @@ comments on it while it stays open, from a `report-failure` job that
 alone holds `issues: write` (REQ-BLD-095), and a later change fixes it.
 Every OS stays tested, only not before a merge.
 
+On each push to `main`, the `trailers` job checks the pushed commit, the
+squash commit of a merge (D7141-103), with `attest check-commit`
+(RFC-0007 REQ-HRN-101; REQ-BLD-086), and `ci-ok` needs it like every
+other job of `ci.yml` (REQ-BLD-051).
+
 | Workflow and events | Job | Runners |
 |---------------------|-----|---------|
 | `ci.yml`: pull request to `main`, push to `main` | `guard` (the corpus guard, RFC-0005 REQ-HRN-017; `ci:fetch-tool gitleaks`, then `ci:secret-scan` over the pull request's or the push's commits, REQ-BLD-090) | Linux |
 | | `check` (`ci:check`) | Linux |
 | | `test` (integration and conformance tiers, Python oracles included; `ci:fetch-tool gitleaks` first, for REQ-BLD-090's and 092's tests) | `ubuntu-24.04` and `ubuntu-26.04` |
-| | `trailers` (pull requests only; RFC-0007 REQ-HRN-020 to 022; REQ-BLD-054, 086) | Linux |
+| | `trailers` (on a pull request, the commits it adds: RFC-0007 REQ-HRN-020 to 022, REQ-BLD-054, 086, arriving with the scaffolding and skipped until then; on a push to `main`, `npm run attest -- check-commit` on the pushed commit: RFC-0007 REQ-HRN-101, REQ-BLD-086) | Linux |
 | | `workflow-lint` (zizmor's pinned Action with the pedantic persona, gating by exit code; `ci:fetch-tool actionlint`, then `ci:workflow-lint`; approved by D7141-063) | Linux |
 | | `ci-ok` | Linux |
 | `pr.yml`: pull request to `main`, also when its title or body is edited | `red-first`, `test-integrity`, `features-diff`, `pr-title`, `doc-review`, `dependency-gate`, `pr-ok` | Linux |
@@ -992,33 +1028,44 @@ D7141-065, with RFC-0007 v1.2:
 
 D7141-077 limits the personal address to the person's own commits: agent
 commits and every tracked file use `info@nobul.tech`, and no tracked file
-names a person's own address. The `trailers` job checks only the commits a
-pull request adds (REQ-BLD-086), so earlier history, the squashed root
-commit of D7141-066 included, is never checked again, and a commit on
-`main` is checked only as part of the pull request that added it. In a
+names a person's own address. On a pull request, the `trailers` job checks
+only the commits the pull request adds (REQ-BLD-086), so earlier history,
+the squashed root commit of D7141-066 included, is never checked again,
+and a pull request's own commits are checked only as part of it. Each
+commit pushed to `main`, the squash commit of a merge included, is
+checked by the job's push run (RFC-0007 REQ-HRN-101; REQ-BLD-086). A
+squash commit's author follows RFC-0007, "Squash merges"; one by the
+agent identity may carry, beside its attestations, the `Signed-off-by`
+lines of the people whose commits it squashed: the one exception to
+REQ-HRN-020, which applies only to the check of commits on `main`. In a
 checkout whose local identity is `info@nobul.tech`, the maintainer commits
 under his own address per commit, with
 `git -c user.email=<address> commit -s` or a git alias in his own user
 configuration, never with `git config --worktree` (Unresolved questions).
-A squash commit's author follows RFC-0007, "Squash merges". GitHub's
-"Update branch" button adds a merge commit under the clicking account
-with no trailer, which REQ-BLD-054 fails; agents update a branch with
-`git merge` under the agent identity instead.
+GitHub's "Update branch" button adds a merge commit under the clicking
+account with no trailer, which REQ-BLD-054 fails; agents update a branch
+with `git merge` under the agent identity instead.
 
 ### Rulesets
 
 | Ruleset | Rules |
 |---------|-------|
-| `main` | Pull request required; required checks `ci-ok`, `pr-ok` and CodeQL, all on Linux, and no job of `platforms.yml` or `pins.yml` (D7141-095); conversations resolved; force pushes and deletion blocked; one merge method (Unresolved questions); required approvals 0 while there is one maintainer (D7141-062); no bypass actor |
+| `main` | Pull request required; required checks `ci-ok`, `pr-ok` and CodeQL, all on Linux, and no job of `platforms.yml` or `pins.yml` (D7141-095); conversations resolved; force pushes and deletion blocked; squash merges only (D7141-103) and linear history required; required approvals 0 while there is one maintainer (D7141-062); no bypass actor |
 | `v*` tags | Creation only by the identity `release.yml` tags with (GitHub Actions as the ruleset's bypass actor, or the release tool's GitHub App if that App creates the tag); update and deletion blocked; only `release.yml` requests `contents: write` |
 
 `.github/settings.json` holds the settings of 7141-5 section 9.4: secret
 scanning and push protection, private vulnerability reporting (RFC-0004
-REQ-SEC-158), Dependabot alerts and security updates, the merge method and
-its default message, immutable releases, auto-delete of head branches,
-approval of first-time contributors' workflow runs, a read-only default
-workflow token, wiki off, Discussions on (D7141-062), and the `rfc` and
-`structural` labels.
+REQ-SEC-158), Dependabot alerts and security updates, the merge method,
+immutable releases, auto-delete of head branches, approval of first-time
+contributors' workflow runs, a read-only default workflow token, wiki
+off, Discussions on (D7141-062), and the `rfc` and `structural` labels.
+The merge method is squash only, with rebase and merge commits off
+(D7141-103); the squash commit's default subject is the pull request
+title and its default message the commits' messages, so a merge made in
+GitHub's web interface still keeps the trailers, though under the
+clicking account as author, which the `trailers` job's push run checks
+(RFC-0007 REQ-HRN-101). Applying the settings stays the maintainer's
+(REQ-BLD-057, "Bring-up" step 5).
 
 ### Bring-up
 
@@ -1056,9 +1103,20 @@ pending. Order:
   `main`; no stacked pull requests.
 - Agents merge whenever a merge makes sense, before and after the first
   push (D7141-087), once the required checks pass and the reviewer's
-  verdict is posted (D7141-016), and set the merge commit's author as
-  RFC-0007, "Squash merges" says, since GitHub otherwise takes the merging
-  account's email.
+  verdict is posted (D7141-016), and only by squash (D7141-103): the
+  merging agent builds the squash commit's subject, message and author
+  with RFC-0007's `attest squash-body`, merges with `gh pr merge --squash`,
+  and checks `main`'s new commit with `attest check-commit`; the steps are
+  in [RFC-0007, "Squash merges"](0007-agent-attestation.md#squash-merges).
+  The squash commit's author is set as RFC-0007 says, since GitHub
+  otherwise takes the merging account's email; whether GitHub accepts an
+  address that is not the merging account's own is still open (RFI
+  7141-58). `main` gets one Conventional Commit per pull request, its
+  subject the pull request title (REQ-BLD-052) with the pull request's
+  number, from which the changelog is written (REQ-BLD-060); `red-first`
+  records its red and green commits in a comment (REQ-BLD-044), so the
+  test-first proof survives the squash. Pull requests #1 to #4 merged by
+  rebase (`gh pr merge --rebase`), before D7141-103, and stay as they are.
 - Agents reach GitHub through the commander's authenticated `gh` CLI or
   the GitHub connector or MCP server (D7141-084). No script, workflow or
   setting in the repository names the credential agents use or where it
@@ -1267,6 +1325,14 @@ untested); the header comment of `ci.yml` (which jobs belong to
 `platforms.yml`); the zizmor record's "Platforms" rows (Ubuntu 26.04 and
 24.04, D7141-085).
 
+Made by mission 7141-60-squash-merge with v1.8 (D7141-103): RFC-0007 v1.3
+(`attest squash-body` sets the squash commit's author, REQ-HRN-100, and
+`attest check-commit` checks each commit on `main`, REQ-HRN-101);
+RFC-0004 v1.13 (T24 maps REQ-HRN-100 and 101); `docs/decisions.md`
+(D7141-103), the design principles (P18) and the progress log; AGENTS.md,
+CONTRIBUTING.md and agentic development (pull requests merge by squash,
+with `attest squash-body` and `attest check-commit`).
+
 Still needed, each in its own change with the review that document
 requires:
 
@@ -1285,6 +1351,10 @@ requires:
   tree scan reads the tracked files only (REQ-BLD-090); its other jobs
   and those of `platforms.yml` arrive with the scripts they run, and
   `pins.yml` with the release tool's App (D7141-094, D7141-095).
+- `ci.yml`: the `trailers` job's push run, which runs
+  `npm run attest -- check-commit` on the pushed commit (RFC-0007
+  REQ-HRN-101, REQ-BLD-086), with mission 7141-60-squash-merge's code
+  pull request, which adds the `attest` tool (D7141-103).
 - The fixture generators: a TypeScript configuration that extends
   `tsconfig.base.json` (REQ-BLD-016); the Python-oracle test in
   `test/claude-code.test.ts`, a unit test that skips when no Python is
@@ -1300,8 +1370,8 @@ requires:
   to 154.
 - Agent hooks, git hooks, Markdown lint and the agent-file generator:
   [RFC-0005](0005-agent-harness.md).
-- Commit trailers and the squash-merge body:
-  [RFC-0007](0007-agent-attestation.md).
+- Commit trailers, the squash commit's message and author, and the
+  post-merge check: [RFC-0007](0007-agent-attestation.md).
 - The updater: [RFC-0010](0010-updates.md) (D7141-061).
 - Governance files (`GOVERNANCE.md`, `SUPPORT.md`, `CITATION.cff`), the
   docs site, Scorecard and coverage: later changes.
@@ -1379,7 +1449,9 @@ requires:
 - Agent commits and every tracked file use `info@nobul.tech`; only a
   person's own signed-off commits carry that person's address, a bot's
   commits its own identity, and no tracked file names a person's own
-  address (REQ-BLD-054, 055, 086; D7141-022, D7141-065, D7141-077).
+  address (REQ-BLD-054, 055, 086; D7141-022, D7141-065, D7141-077). The
+  squash commit a merge adds to `main` is checked too, after the merge
+  (RFC-0007 REQ-HRN-101; D7141-103).
 - The build identity holds no host name, user name or path, because it is
   shown in screenshots and written into exports and the custody log
   (REQ-BLD-025).
@@ -1447,7 +1519,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit: a test file outside the tier directories fails, and one in `fixtures/synthetic/generators/test/` passes; `npm test` over a fixture with one test per tier, in a workspace and in the generators, runs exactly the unit, integration and conformance tests | REQ-BLD-031, 032 |
 | Unit: `test:corpus` with `CI=true`, and with `VIEWSESH_CORPUS` unset, exits non-zero and a spy shows no corpus path opened; a generated workflow setting `VIEWSESH_CORPUS` fails | REQ-BLD-033, 034, 035 |
 | Unit: `ci:check` with an injected 61 s duration writes it to the summary on every runner and emits a warning only on `ubuntu-24.04` | REQ-BLD-036 |
-| Unit over generated RFCs, tests and features: an unknown ID in a test name; an ID in two tables; an ID outside its RFC's range; a stale `docs/traceability.md` with `--check`; an untested requirement of an Implemented RFC and of a `passing` feature each fail; one of an Accepted RFC is listed and passes; a requirement whose only test is in the fixture generators counts as tested | REQ-BLD-037 to 042 |
+| Unit over generated RFCs, tests and features: an unknown ID in a test name; an ID in two tables; an ID outside its RFC's range; a stale `docs/traceability.md` with `--check`; an untested requirement of an Implemented RFC and of a `passing` feature each fail; one of an Accepted RFC is listed and passes; a superseded requirement with no test passes and is not listed, in an Accepted RFC, in an Implemented RFC and in a `passing` feature; a requirement whose only test is in the fixture generators counts as tested | REQ-BLD-037 to 042 |
 | Unit over generated git histories and pull request event files: a test failing by assertion at its first commit and passing at the head passes `red-first` and records both commits; one failing by an import error, or passing at its first commit, fails unless listed with a reason; a test that went red, then green, then lost an assertion in the same pull request fails `test-integrity`, as do an edited base test, a removed assertion and an added `.skip`, each passing when listed | REQ-BLD-043 to 047 |
 | Unit: a removed feature and changed test paths each fail `features-diff` unless listed; a `passing` feature with a missing test fails `features:check` | REQ-BLD-048, 049 |
 | Workflow check against the "CI workflows" table: events (with `edited` for `pr.yml`), jobs and runners, and no job of `platforms.yml` or `pins.yml` runs on a pull request; a generated run where one job fails makes `ci-ok` and `pr-ok` fail and one skipped by its event condition does not | REQ-BLD-050, 051 |
@@ -1455,7 +1527,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit: the title `update stuff` fails `pr-title`; no `run:` line in any workflow holds a title, body or branch expression | REQ-BLD-052, 053 |
 | Integration on three OSes over generated git repositories with planted fake tokens: one added only in a merge commit (a conflict resolution), one in an ordinary commit and one in a tracked file of the commit each make `ci:secret-scan` exit non-zero, with the finding redacted; one only in an ignored, untracked file and a clean range pass; a tracked file under a generated `export-ignore` attribute is still scanned | REQ-BLD-090 |
 | Integration on three OSes: `secret-scan` fails on a staged fake token and passes a clean stage; with no gitleaks on `PATH` it exits non-zero and names `npm run ci:fetch-tool -- gitleaks` | REQ-BLD-092 |
-| Unit over generated pull-request ranges: an author email that is not the project's, an allow-listed bot's or its own signer's fails; `info@nobul.tech`, an allow-listed bot and a person's own signed-off address pass; a commit before the base with a bad author is not checked | REQ-BLD-054, 086 |
+| Unit over generated pull-request ranges: an author email that is not the project's, an allow-listed bot's or its own signer's fails; `info@nobul.tech`, an allow-listed bot and a person's own signed-off address pass; a commit before the base with a bad author is not checked; workflow check: on a push to `main` the job runs `attest check-commit` on the pushed commit alone | REQ-BLD-054, 086 |
 | Unit over generated event files from `dependabot[bot]` and the release app, and commits by an allow-listed and an unlisted bot author: exactly the exemptions of the table apply, the unlisted author gets none, and a person's pull request re-run by a bot actor gets none | REQ-BLD-055 |
 | Unit over `.github/rulesets/*.json` against the "Rulesets" table; `repo:settings` against a recorded API response applies each item, and with one changed rule `--check` reports it and exits non-zero | REQ-BLD-056, 057, 058 |
 | Unit: a workspace version that differs from the root fails | REQ-BLD-059 |
@@ -1506,16 +1578,13 @@ that reading with the two newest feature updates. D7141-084 keeps agents on the
 commander's authenticated GitHub access for now; only their GitHub sign-in
 changes when they move to an agent token ("Branches and merging").
 
-- Squash merges or merge commits? Suggested answer: squash only, with the
-  pull request title as the commit subject and the author RFC-0007,
-  "Squash merges" sets, so a person's own pull request lands under that
-  person. `main` gets one Conventional Commit per change for the
-  changelog; RFC-0007 REQ-HRN-023 carries every attestation into the
-  squash message; `red-first` records its commits in a comment
-  (REQ-BLD-044), so the test-first proof survives the squash (7141-5
-  section 3, agentic development section D). A fact, not an answer: since
-  the first push, pull requests merge with `gh pr merge --rebase`, which
-  keeps each commit's author and RFC-0007 trailers.
+v1.8 closes one more. The commander's D7141-103 settled "Squash merges
+or merge commits?": squash only, each squash commit built by RFC-0007's
+`attest squash-body` and checked on `main` by `attest check-commit`
+("Branches and merging", "Rulesets"), as the question's suggested answer
+proposed (7141-5 section 3, agentic development section D). Pull
+requests #1 to #4 merged by rebase before it.
+
 - Which installers ship in v0.1? Suggested answer: follow 7141-31's RFI
   8097-2-3: `.zip` on every OS now; `.dmg`, the Windows installer and
   `.deb` after their makers pass the Forge record's test B with their
