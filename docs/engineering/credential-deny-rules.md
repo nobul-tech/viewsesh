@@ -95,11 +95,10 @@ create such files at run time in a temporary directory instead.
 
 ## Denying MCP tools
 
-Claude Code and the agent CLI 1.x can each deny one MCP tool by name.
+Claude Code and the agent CLI 1.x can each deny an MCP tool by name.
 Mission 7141-54 probed both on 2026-12-09 with a throwaway stdio server
-named `github`
-([RFC-0008](../../rfcs/0008-repository-build-release.md), "Branches and
-merging"):
+named `github` ([RFC-0008](../../rfcs/0008-repository-build-release.md),
+"Branches and merging"):
 
 | Harness | Rule | Where |
 |---------|------|-------|

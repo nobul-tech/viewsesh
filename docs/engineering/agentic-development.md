@@ -11,6 +11,9 @@ product design (RFCs in `rfcs/`). NOT project decisions
 `docs/research/`). **Audience**: Maintainers, contributors and coding agents
 working in this repository.
 
+v1.10 (2026-12-09, mission 7141-59): the "Code reviewer" row cites
+REQ-HRN-045, which supersedes REQ-HRN-042 (RFC-0005 v1.5).
+
 v1.9 (2026-12-09, mission 7141-54): the `AGENTS.md` row names the import and
 sections that RFC-0005 v1.4's REQ-HRN-001 requires, in place of "no prose
 overview". Doc review 2c6d-5: the bootstrap row says RFC-0008 v1.2 settled that
@@ -184,7 +187,7 @@ Test integrity rules for agents:
 | Practice | What we do | Enforced by | Status |
 |----------|-----------|-------------|--------|
 | Review rules | `AGENTS.md` (root and `packages/core`) lists the invariants, each with its safe path: transcript text renders as text or as the allow-listed elements the one content renderer builds, never as HTML ([RFC-0001](../../rfcs/0001-architecture.md) REQ-UI-007, 057); hashes are computed over the original source bytes; ingest never writes a source; dedup never drops a record whose bytes differ and keeps every location that held a copy; timestamps keep the original text beside the parsed instant; no network calls; fixtures are synthetic. PRs touching acquisition, hashing, time, dedup or export are also checked against `docs/methodology.md` | code reviewer, one pass per rule on PRs touching the paths it governs | adopt |
-| Code reviewer | Saved prompt `agents/prompts/code-reviewer.md`, generated as a subagent that leaves the working tree, index and refs unchanged (REQ-HRN-041, 042). It starts a fresh session with the diff, the requirement IDs and the review rules, reads test diffs first, reports pass or fail per rule and per requirement, or `followed` for a requirement whose test arrives with the scaffolding, and skips style. The author's self-critique never counts. Verdict posted as a PR comment | `npm run agents:sync`; merge gate (D7141-016) | adopt |
+| Code reviewer | Saved prompt `agents/prompts/code-reviewer.md`, generated as a subagent that leaves the working tree, index and refs unchanged (REQ-HRN-041, 045). It starts a fresh session with the diff, the requirement IDs and the review rules, reads test diffs first, reports pass or fail per rule and per requirement, or `followed` for a requirement whose test arrives with the scaffolding, and skips style. The author's self-critique never counts. Verdict posted as a PR comment | `npm run agents:sync`; merge gate (D7141-016) | adopt |
 | Doc review | Every changed `.md` file is reviewed with [`agents/prompts/doc-reviewer.md`](../../agents/prompts/doc-reviewer.md); verdicts go in the PR body | CI PR-body check (REQ-HRN-016) | adopt |
 | Model diversity | A second model family reviews tier-3 changes where available | process | plan |
 | Evidence in PRs | The PR body holds what [AGENTS.md step 6](../../AGENTS.md#process-for-every-task) lists; it links the CI run instead of pasting output, and UI screenshots use synthetic fixtures | PR template | adopt |
