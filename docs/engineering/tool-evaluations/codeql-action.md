@@ -12,43 +12,52 @@ the Phase 2 run. NOT `codeql.yml` itself. NOT zizmor, the workflow linter
 gate, and the agent that writes `codeql.yml`.
 
 v1.0 (2026-12-09), mission 305f-1-records-ci.
+v1.1 (2026-12-09): independent doc review 305f-1-docrev-1 (wording and
+layout; the `minimatch` row shows that GHSA-c859-jr93-m5j4 affects both
+locked versions, and the `cross-spawn` row which release fixes which
+advisory, both re-checked with `gh api`).
+v1.2 (2026-12-09), mission 305f-1-records-ci: the review's author items
+(the upload RFI's ID; D7141-092 covers merged branches only).
 
-Status: not approved; awaiting the commander at the Phase 2 gate, by
-explicit exception for the advisories in the npm packages the Action
-locks (section "Advisories"). Phase 2 test: passed on 2026-12-09 on
-`ubuntu-24.04`, in run 48383477310 of a throwaway workflow on branch
-`spike/305f-1-codeql`, for `javascript-typescript` and `actions`, with
-nothing uploaded to the repository's code scanning (section "Phase 2
-test"). Not run on macOS or Windows, where viewsesh does not run it.
+Status: not approved; it awaits the commander at the Phase 2 gate, where
+approval needs an explicit exception for the advisories in the npm
+packages the Action locks (section "Advisories"). Phase 2 test: passed on
+2026-12-09 on `ubuntu-24.04`, in run 48383477310 of a throwaway workflow
+on branch `spike/305f-1-codeql`, for `javascript-typescript` and
+`actions`, with nothing uploaded to the repository's code scanning
+(section "Phase 2 test"). Not run on macOS or Windows, where viewsesh
+does not run it.
 
 ## Verdict
 
 Approve only by explicit exception. The CodeQL Action is GitHub's own
 (the verified `github` organization), MIT, very active, and the only way
 to run the CodeQL analysis that RFC-0008's `codeql.yml` names for
-`javascript-typescript` and `actions`. No advisory affects v4.39.3. But
-its lockfile holds 16 published advisories in 6 npm packages it ships,
-one critical (`cross-spawn`, Windows only) and 4 high. v4.39.6 locks none
-of them, only one new low one, but is not 30 days old until 2027-01-08
-(section "Advisories"). Two disclosures go with it: the CodeQL bundle it
-runs is not open source, and its terms allow it only for open-source
-code, in CI only on GitHub.com (section "Facts"); and on github.com the
-CodeQL version is chosen by GitHub's server-side flags unless the
-workflow pins it (`tools: linked`, section "Recommended method").
+`javascript-typescript` and `actions`. No advisory naming the Action
+affects v4.39.3. But its lockfile holds 16 published advisories in 6 npm
+packages it ships, one critical (`cross-spawn`, Windows only) and 4 high.
+v4.39.6 locks none of them, only one new low one, but is not 30 days old
+until 2027-01-08 (section "Advisories"). Two disclosures go with it:
+
+- The CodeQL bundle it runs is not open source, and its terms allow it
+  only for open-source code, in CI only on GitHub.com (section "Facts").
+- On github.com, GitHub's server-side flags choose the CodeQL version
+  unless the workflow pins it with `tools: linked` (section "Recommended
+  method").
 
 ## Use in viewsesh
 
 - RFC-0008 "CI workflows": `codeql.yml` runs "CodeQL for
   `javascript-typescript` and `actions`" on Linux, for pull requests,
   pushes to `main` and weekly; pull requests wait on it, and the pinned
-  CodeQL Action is a setup step exempt from REQ-BLD-030 (S12).
+  CodeQL Action is one of the steps exempt from REQ-BLD-030 (S12).
 - RFC-0008 "Rulesets": the `main` ruleset requires `ci-ok`, `pr-ok` and
   CodeQL; "Still needed": until `codeql.yml` reports, that required check
   blocks every merge once the rulesets are applied, and the Action needs
-  this record and the commander's approval first (D7141-080, P13) (S12).
+  this record and the commander's approval first (D7141-080, P13; S12).
 - Research 7141-5 chose CodeQL for SAST, "results in code scanning", and
-  listed v4.39.5 in its section 4.2 table, which is under REQ-SEC-151's
-  age on 2026-12-09; this record pins v4.39.3 (S14).
+  listed v4.39.5 in its section 4.2 table; v4.39.5 is under REQ-SEC-151's
+  age on 2026-12-09, so this record pins v4.39.3 (S14).
 - The zizmor record lists CodeQL's `actions` language as an alternative
   it did not evaluate against REQ-SEC-152; zizmor stays the gate
   ([zizmor.md](zizmor.md), "Alternatives").
@@ -63,7 +72,7 @@ workflow pins it (`tools: linked`, section "Recommended method").
 | Age on 2026-12-09 (REQ-SEC-151) | 35 days; 30 days old since 2026-12-04T16:49:20Z | S1 |
 | Tag and commit | annotated tag object `f3bbb05694c2f74569081c28664c0866d64dec21` (tagger date 2026-11-04T16:49:16Z, signature not verified by GitHub) on commit `33d7b85da1a04171e211befe2c739303b9a4c066` (committed 2026-11-04T16:47:01Z); in the history of `main` (`compare`: `ahead`, `behind_by` 0) | S2, S3 |
 | Newer releases | v4.39.4 (2026-11-20T10:06:18Z, bundle 2.27.5), v4.39.5 (2026-11-24T14:58:24Z, bundle 2.27.6), v4.39.6 (2026-12-09T11:04:59Z, "No user facing changes"); none under REQ-SEC-151's age; the v3 line is released in step | S1 |
-| Default CodeQL bundle | `codeql-bundle-v2.27.4` (`src/defaults.json` at the pin), a release of the same repository published 2026-11-02T16:13:49Z, immutable: 37 days old, 30 days since 2026-12-02T16:13:49Z | S4, S1 |
+| Default CodeQL bundle | `codeql-bundle-v2.27.4` (`src/defaults.json` at the pin), a release of the same repository published 2026-11-02T16:13:49Z, immutable: 37 days old; 30 days old since 2026-12-02T16:13:49Z | S4, S1 |
 | Bundle assets the run used | `codeql-bundle-javascript-linux64.tar.zst` (SHA-256 `082e798c97831283a2a5f69e9198c51270e5767013d5333daeeab6520af9ce72`) and `codeql-bundle-actions-linux64.tar.zst` (`f12b84c1ed3540c54691257ddea1b72b62f785c8bb3eca907562c6a8a2361d32`), digests from the release; whether the Action checks them was not read | S1, S15 |
 | Runtime | `node24` (`analyze/action.yml`, `init/action.yml`) | S5 |
 | Licence | Action: MIT (S6, S10). CodeQL bundle: the "GitHub CodeQL Terms and Conditions", not an open-source licence (S11) | S6, S10, S11 |
@@ -110,9 +119,9 @@ against GitHub's advisory database (S9). The Action bundles its code in
 
 | Package (locked version) | Advisories (severity) | First patched |
 |--------------------------|-----------------------|---------------|
-| `cross-spawn` 7.0.6 | GHSA-ghv9-86vm-4v8m (critical), GHSA-w3gc-668g-rf8f, GHSA-m6qr-m48x-3xhh (high): command and argument injection on Windows; published 2026-12-01 and 12-04 | 7.1.0, 7.1.1 |
+| `cross-spawn` 7.0.6 | GHSA-ghv9-86vm-4v8m (critical), GHSA-w3gc-668g-rf8f, GHSA-m6qr-m48x-3xhh (high): command and argument injection on Windows; published 2026-12-01 and 12-04 | 7.1.0 (GHSA-w3gc-668g-rf8f: 7.1.1) |
 | `follow-redirects` 1.16.1 | GHSA-mrwp-f3q8-3g9p (high): custom credentials can follow redirects | 1.16.2 |
-| `minimatch` 10.2.5, 11.0.2 | GHSA-cf2h-pxjq-68xw (high, 11.0.2 only); GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249 (10.2.5 only) (medium) | 11.0.7, 11.0.8, 11.0.1 |
+| `minimatch` 10.2.5, 11.0.2 | GHSA-cf2h-pxjq-68xw (high, 11.0.2 only); GHSA-c859-jr93-m5j4 (medium, both); GHSA-g3hv-75wg-m249 (medium, 10.2.5 only) | 11.0.7, 11.0.8, 11.0.1 |
 | `glob` 14.0.3 | GHSA-c6wh-w8c3-cv3g, GHSA-qxr8-q827-836c (medium) | 14.0.6 |
 | `fast-xml-parser` 5.7.1 | GHSA-7cfw-w2rf-f3jc (medium); GHSA-474x-hrwr-fgx4 (low) | 5.12.1, 5.12.0 |
 | `node-forge` 1.4.1 | GHSA-w4xr-hqv8-ch44, GHSA-6cv4-p8m7-4r25, GHSA-j8rw-jp99-435v (medium); GHSA-w73w-hhm4-q25p, GHSA-6889-vf6x-f3g5 (low) | 1.4.3 (GHSA-w73w-hhm4-q25p: 1.4.4) |
@@ -147,8 +156,8 @@ Yellow flags, in the criteria's disclosure format:
 >
 > - Hard block: 16 published advisories, 1 critical (Windows only) and
 >   4 high, in the npm packages it locks; approval needs the commander's
->   explicit exception, as D7141-093 gave the setup Actions; v4.39.6,
->   with one low advisory, meets the age rule on 2027-01-08 (S9)
+>   explicit exception, as D7141-093 gave checkout and the setup Actions;
+>   v4.39.6, with one low advisory, meets the age rule on 2027-01-08 (S9)
 > - Yellow flag: the CodeQL bundle is proprietary, free only for
 >   OSI-licensed code on GitHub.com; D7141-009 prefers open source, and
 >   the terms would end the use if viewsesh's code stopped being an "Open
@@ -183,9 +192,10 @@ The SHA was resolved on 2026-12-09 (S2, S3):
 
 ### Platforms
 
-The Action runs only on GitHub-hosted runners (REQ-BLD-081), and viewsesh
-runs it on Linux only (RFC-0008 "CI workflows"). The bundle release also
-carries macOS (`osx64`) and Windows (`win64`) bundles (S1), unused here.
+For REQ-BLD-081: the Action runs only on GitHub-hosted runners, and
+viewsesh runs it on Linux only (RFC-0008 "CI workflows"). The bundle
+release also carries macOS (`osx64`) and Windows (`win64`) bundles (S1),
+unused here.
 
 | OS | Runner | Phase 2 | Health |
 |----|--------|---------|--------|
@@ -243,15 +253,15 @@ jobs:
   because its token could not read the flags (section "Phase 2 test").
 - `build-mode: none`: the README says "Interpreted languages must use
   none for the build mode" (S10).
-- Uploading or not is the commander's choice (RFI in this mission's
-  report). With `security-events: write`, `analyze` uploads the results
-  to code scanning, the route the README documents ("uploads the results
-  to Code Scanning", S10); a run for a pull request from a fork must
-  still get a read-only token (REQ-SEC-152). With only `contents: read`,
-  `upload: never` and `upload-database: false`, as in the Phase 2 run,
-  nothing reaches code scanning, but the job passed with 3 results, so a
-  gate on findings would need a contract script over the SARIF file
-  (REQ-BLD-030).
+- Uploading or not is the commander's choice (RFI 305f-1-1 of mission
+  305f-1-records-ci). With `security-events: write`, `analyze` uploads
+  the results to code scanning, the route the README documents ("uploads
+  the results to Code Scanning", S10); a run for a pull request from a
+  fork must still get a read-only token (REQ-SEC-152). With only
+  `contents: read`, `upload: never` and `upload-database: false`, as in
+  the Phase 2 run, nothing reaches code scanning, but the job passed with
+  3 results, so a gate on findings would need a contract script over the
+  SARIF file (REQ-BLD-030).
 - Default setup is off on the repository (`not-configured`, S13); it
   stays off while `codeql.yml` exists.
 - Re-pin when a release meets the age rule: v4.39.4 from
@@ -259,8 +269,8 @@ jobs:
   the one with a single low advisory, from 2027-01-08T11:04:59Z.
   Dependabot moves the SHA (D7141-094); `tools: linked` then moves the
   bundle with it, and the pull request names this record (REQ-BLD-088).
-  Each bundle is a release of the same repository; its age was not part
-  of RFC-0008's "Toolchain pins" table, and with `tools: linked` it is
+  Each bundle is a release of the same repository. RFC-0008's "Toolchain
+  pins" table does not cover its age, and with `tools: linked` it is
   older than the Action that ships it (2.27.4 is 2 days older than
   v4.39.3).
 
@@ -274,16 +284,17 @@ pushed and never merged, with no pull request. It runs `init` and
 `analyze` at the pin for `javascript-typescript` and `actions` on
 `ubuntu-24.04` with `permissions: contents: read` only and
 `trap-caching: false`, `dependency-caching: false`, then prints a summary
-of each SARIF file with `jq`. Its `analyze` step sets the input the
-Action documents for this (S5, quoted):
+of each SARIF file with `jq`. Its `analyze` step sets `upload: never`,
+the input the Action documents for this (S5, quoted):
 
 > 'never' avoids uploading the SARIF file to Code Scanning, even if the
 > code scanning run fails.
 
-with `upload: never` and `upload-database: false` ("Whether to upload
-the resulting CodeQL database", S5), and no `security-events`
-permission, so an upload could not succeed even by mistake. zizmor
-1.32.0 (`--offline --persona pedantic`) reports no findings and
+It also sets `upload-database: false` ("Whether to upload the resulting
+CodeQL database", S5), and the job has no `security-events` permission,
+so an upload could not succeed even by mistake.
+
+zizmor 1.32.0 (`--offline --persona pedantic`) reports no findings and
 actionlint 1.7.12 prints nothing for the workflow, on macOS arm64.
 
 Pass: both jobs succeed; `analyze` writes a SARIF file per language;
@@ -292,9 +303,10 @@ analysis appears.
 
 Result, run 48383477310, 2026-12-09T19:14:20Z to 19:16:35Z (S15):
 
-- Both jobs passed: `codeql (javascript-typescript)` and `codeql
-  (actions)`, on runner image `ubuntu-24.04` version 20261129.29.1, with
-  the token permissions `Contents: read` and `Metadata: read`.
+- Both jobs passed, `codeql (javascript-typescript)` and
+  `codeql (actions)`, on runner image `ubuntu-24.04` version
+  20261129.29.1, with the token permissions `Contents: read` and
+  `Metadata: read`.
 - Each `init` logged "Feature flags do not specify a default CLI version.
   Falling back to the CLI version shipped with the Action. This is
   2.27.4.", then downloaded that version's per-language bundle from the
@@ -319,9 +331,11 @@ Result, run 48383477310, 2026-12-09T19:14:20Z to 19:16:35Z (S15):
   repos/nobul-tech/viewsesh/code-scanning/analyses` answers "no analysis
   found" (HTTP 404), as before the run (S13).
 
-If the commander rejects the Action, nothing needs removing: the spike
-branch was never merged, and D7141-092 removes merged and spike branches
-at the session's end.
+If the commander rejects the Action, nothing on `main` needs removing:
+the workflow lives only on the spike branch, which is never merged.
+D7141-092's end-of-session cleanup removes merged branches only, so the
+spike branch stays on GitHub until someone deletes it (RFI 305f-1-3 of
+mission 305f-1-records-ci).
 
 ## Alternatives
 
@@ -383,7 +397,8 @@ Accessed 2026-12-09 (UTC).
   (chrome-devtools), sections "Definitions" and "Use Rights; Scope of
   License"
 - S12: [RFC-0008](../../../rfcs/0008-repository-build-release.md) "CI
-  workflows", "Rulesets", "Toolchain pins" and "Still needed";
+  workflows", "Rulesets", "Toolchain pins", "Still needed" and
+  "Alternatives";
   [RFC-0004](../../../rfcs/0004-threat-model.md) REQ-SEC-151 and 152
 - S13: `gh api repos/nobul-tech/viewsesh/code-scanning/default-setup`
   (`state`: `not-configured`) and

@@ -12,16 +12,21 @@ and the Phase 2 test. NOT `release.yml` itself. NOT the SBOM tool
 commander, at the Phase 2 gate, and the agent that writes `release.yml`.
 
 v1.0 (2026-12-09), mission 305f-1-records-ci.
+v1.1 (2026-12-09): independent doc review 305f-1-docrev-2 (the human
+commit count re-read from S6; what the workflow copy leaves out; long
+commands as code blocks; wording and layout).
+v1.2 (2026-12-09), mission 305f-1-records-ci: D7141-093 named all three
+Actions; an unsourced claim about the wrapper's use removed.
 
-Status: not approved; awaiting the commander at the Phase 2 gate, by
-explicit exception for the advisories in the npm packages the Action
-locks (section "Advisories"). Phase 2 test: held. It is written and
-committed on the local branch `spike/305f-1-attest`, not pushed and not
-run, because on this public repository it writes an entry to Sigstore's
+Status: not approved; awaits the commander at the Phase 2 gate, where
+approval needs an explicit exception for the advisories in the npm
+packages the Action locks (section "Advisories"). Phase 2 test: held. It
+is committed on the local branch `spike/305f-1-attest`, not pushed and
+not run: on this public repository it writes an entry to Sigstore's
 public, immutable transparency log, which needs the commander's approval
-(section "Phase 2 test"). Its read-only half passed on macOS arm64: `gh
-attestation verify` accepted an attestation that this Action, at this
-pin, made for `gh` 2.106.0.
+(section "Phase 2 test"). Its read-only half passed on macOS arm64:
+`gh attestation verify` accepted an attestation that this Action, at
+this pin, made for `gh` 2.106.0.
 
 ## Verdict
 
@@ -42,8 +47,8 @@ wrapper (section "Alternatives").
   attestations (REQ-SEC-153)" after the smoke runs, and the pinned
   attestation Action is a setup step exempt from REQ-BLD-030 (S11).
 - REQ-SEC-153: each release publishes `SHA256SUMS`, "a GitHub artifact
-  attestation (SLSA provenance) and an SBOM"; its test plan runs `gh
-  attestation verify` in a release dry run (S11). REQ-BLD-066 points
+  attestation (SLSA provenance) and an SBOM"; its test plan runs
+  `gh attestation verify` in a release dry run (S11). REQ-BLD-066 points
   users of unsigned artifacts to `SHA256SUMS` and the attestations.
 - RFC-0008 "Still needed": the attestation Action of `release.yml` needs
   this record and the commander's approval first (D7141-080, P13).
@@ -67,7 +72,7 @@ wrapper (section "Alternatives").
 | Licence | MIT | S5 |
 | Publisher | organization `actions` ("GitHub Actions"), verified on GitHub, created 2018-10-10 | S5 |
 | Adoption | 198 stars, 66 forks; the wrapper `actions/attest-build-provenance` 1,071 stars, 862 forks | S5 |
-| Maintainers (commits) | `bdehamer` 104, `ejahnGithub` 13, `malancas` 4 (humans); `dependabot[bot]` 205 | S6 |
+| Maintainers (commits) | `bdehamer` 104, `ejahnGithub` 13, `malancas` 4, five others 6 (humans, 127 in all); `dependabot[bot]` 205 | S6 |
 | Security policy | none in the repository's community profile; private vulnerability reporting on; no repository advisory | S7 |
 | Advisories naming the Action | none (also none for the wrapper) | S8 |
 | Advisories in its locked npm packages | 52 in 9 packages (134 non-dev packages checked); 2 more listed are withdrawn | S9 |
@@ -117,10 +122,11 @@ checked.
   any of them.
 - Reachability, from the advisory summaries only and not verified in the
   code: `cross-spawn`'s three need Windows, and viewsesh runs the Action
-  on Linux ("Platforms"); `tar`'s need a hostile archive; `undici`'s need
-  a hostile server or response, where the Action talks to GitHub and
-  Sigstore hosts; `@sigstore/core`'s concerns checking a DSSE envelope's
-  payload type, which viewsesh's verification does with `gh` instead.
+  on Linux (section "Platforms"); `tar`'s need a hostile archive;
+  `undici`'s need a hostile server or response, where the Action talks to
+  GitHub and Sigstore hosts; `@sigstore/core`'s concerns checking a DSSE
+  envelope's payload type, which viewsesh's verification does with `gh`
+  instead.
 - D7141-070 cannot reach a younger fixed release: the Action is not yet
   approved, and none exists.
 
@@ -138,12 +144,11 @@ Yellow flags, in the criteria's disclosure format:
 >
 > - Hard block: 52 published advisories, 1 critical and 27 high, in the
 >   npm packages it locks; approval needs the commander's explicit
->   exception, as D7141-093 gave the setup Actions (S9)
-> - Yellow flag: low adoption, 198 stars (under 500); its wrapper, which
->   most workflows use, has 1,071 (S5)
+>   exception, as D7141-093 gave checkout and the setup Actions (S9)
+> - Yellow flag: low adoption, 198 stars (under 500); its wrapper has
+>   1,071 (S5)
 > - Yellow flag: one maintainer writes most human commits (`bdehamer` 104
->   of the 126 by its top human contributors), mitigated by GitHub's
->   `actions` organization owning it (S6)
+>   of 127), mitigated by GitHub's `actions` organization owning it (S6)
 > - Note: on this public repository every run writes the attestation to
 >   Sigstore's public, immutable transparency log (S12); that is the
 >   purpose for releases, and the reason the Phase 2 test waits for the
@@ -158,8 +163,8 @@ Yellow flags, in the criteria's disclosure format:
 
 An Action has one install method: a `uses:` line naming its full commit
 SHA, with the version as a comment, which GitHub-hosted runners fetch at
-run time (REQ-SEC-152). Nothing is installed on a workstation; `gh
-attestation verify` is the verifier ([gh.md](gh.md)).
+run time (REQ-SEC-152). Nothing is installed on a workstation;
+`gh attestation verify` is the verifier ([gh.md](gh.md)).
 
 The SHA was resolved on 2026-12-09 (S2, S3):
 
@@ -173,13 +178,13 @@ The SHA was resolved on 2026-12-09 (S2, S3):
 
 The Action runs only on GitHub-hosted runners (REQ-BLD-081). viewsesh
 runs it in one Linux job of `release.yml`, over the release's assets
-("Recommended method"); its `action.yml` declares a `node24` Action with
+(section "Recommended method"); its `action.yml` declares a `node24` Action with
 no OS-specific step (S4), and the README names no OS limit (S10).
 Verification runs wherever `gh` runs.
 
 | OS | Action in CI | Verification with `gh attestation verify` | Evidence |
 |----|--------------|------------------------------------------|----------|
-| macOS | not used | gh 2.106.0 builds for darwin ([gh.md](gh.md)) | passed on macOS arm64, Darwin 27.0.0, 2026-12-09, for `gh` 2.106.0's Linux archive attested by this pin (gh 2.106.1 as verifier; "Phase 2 test") |
+| macOS | not used | gh 2.106.0 builds for darwin ([gh.md](gh.md)) | passed on macOS arm64, Darwin 27.0.0, 2026-12-09, for `gh` 2.106.0's Linux archive attested by this pin (gh 2.106.1 as verifier; section "Phase 2 test") |
 | Windows | not used | gh 2.106.0 builds for windows ([gh.md](gh.md)) | not run |
 | Linux | `ubuntu-24.04` (x64), the planned release job | gh 2.106.0 `linux_amd64`, SHA-256 pinned | not run: the held Phase 2 workflow |
 
@@ -210,10 +215,16 @@ steps:
 - No `artifact-metadata: write`: storage records need
   `push-to-registry`, which viewsesh does not use (S10).
 - The release dry run of REQ-SEC-153's test plan verifies each asset
-  with `gh attestation verify <asset> --repo nobul-tech/viewsesh
-  --signer-workflow nobul-tech/viewsesh/.github/workflows/release.yml
-  --deny-self-hosted-runners`. A dry run that attests also writes to the
-  public log, so it needs the same approval as the Phase 2 test.
+  with:
+
+  ```sh
+  gh attestation verify <asset> --repo nobul-tech/viewsesh \
+    --signer-workflow nobul-tech/viewsesh/.github/workflows/release.yml \
+    --deny-self-hosted-runners
+  ```
+
+  A dry run that attests also writes to the public log, so it needs the
+  same approval as the Phase 2 test.
 - Re-pin when a release that fixes the advisories is 30 days old;
   Dependabot's `github-actions` updates open that pull request
   (D7141-094). None exists on 2026-12-09.
@@ -229,7 +240,8 @@ which is not pushed: its `push` trigger runs it on the first push.
 Held: needs the commander's approval to write a public transparency-log
 entry. The entry would hold the generated file's SHA-256 and the signing
 certificate, which names the repository, workflow, branch, commit and run
-(S12, S13 fields), all public already, but the entry cannot be removed.
+(S12; the certificate fields of S13's run). All of these are public
+already, but the entry cannot be removed.
 
 No route without a public write exists for this repository: private
 repositories use GitHub's own Sigstore instance with no transparency log
@@ -241,13 +253,16 @@ To run it once approved: push the branch
 (`git push -u origin spike/305f-1-attest` from its worktree); never merge
 it, and open no pull request.
 
-Pass: the job succeeds; the attest step prints an attestation URL; `gh`
-2.106.0 passes its SHA-256 check; `gh attestation verify` passes through
-the attestations API and offline from the bundle, with predicate type
-`https://slsa.dev/provenance/v1` and one transparency-log entry; and it
-fails for the changed file. Fail: any step fails.
+- Pass: the job succeeds; the attest step prints an attestation URL;
+  `gh` 2.106.0 passes its SHA-256 check; `gh attestation verify` passes
+  through the attestations API and offline from the bundle, with
+  predicate type `https://slsa.dev/provenance/v1` and one
+  transparency-log entry; and it fails for the changed file.
+- Fail: any step fails.
 
-The workflow, as committed:
+The workflow as committed, less two comments: the header, which says
+why the run is held, and the one above the gh step, which cites
+[gh.md](gh.md) and D7141-113.
 
 ```yaml
 name: spike-305f-1-attest
@@ -329,7 +344,6 @@ jobs:
           echo "verification failed for the changed subject, as expected"
 ```
 
-The committed file also carries a header comment saying why it is held.
 zizmor 1.32.0 (`--offline --persona pedantic`) reports no findings and
 actionlint 1.7.12 prints nothing for it, on macOS arm64.
 
@@ -343,9 +357,14 @@ Mission 305f-1-records-ci verified, on macOS arm64 (Darwin 27.0.0) on
   release into a new empty directory; its SHA-256,
   `a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033`,
   equals [gh.md](gh.md)'s pin.
-- `gh attestation verify <file> --repo cli/cli --signer-workflow
-  cli/cli/.github/workflows/deployment.yml`: exit 0, with the local gh
-  2.106.1. The JSON result: one attestation, predicate type
+- With the local gh 2.106.1, this command exited 0:
+
+  ```sh
+  gh attestation verify <file> --repo cli/cli \
+    --signer-workflow cli/cli/.github/workflows/deployment.yml
+  ```
+
+  The JSON result: one attestation, predicate type
   `https://slsa.dev/provenance/v1`, certificate issued by
   `sigstore-intermediate` (`O=sigstore.dev`, the public-good instance)
   for the OIDC issuer `https://token.actions.githubusercontent.com`,
@@ -370,9 +389,10 @@ permissions or the Action's signing step, which only the held run tests.
   should use actions/attest instead" (S10). It adds a layer and pins an
   older `actions/attest`; not chosen.
 - Signing with `cosign` or another Sigstore client in a `run:` step:
-  REQ-SEC-153 names a GitHub artifact attestation, which `gh attestation
-  verify` checks through GitHub's attestations API; a hand-rolled client
-  would need its own evaluation and the API upload. Not evaluated.
+  REQ-SEC-153 names a GitHub artifact attestation, which
+  `gh attestation verify` checks through GitHub's attestations API; a
+  hand-rolled client would need its own evaluation and the API upload.
+  Not evaluated.
 - Attesting in a private repository through GitHub's own Sigstore
   instance, with no public log: needs GitHub Enterprise Cloud (S10), and
   viewsesh is public from day 1 (D7141-010).
