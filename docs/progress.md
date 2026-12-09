@@ -190,26 +190,33 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     instead; it passed review and CI and merged (4ca7166), and the next
     push run on `main` (48254583275) ran the range step and passed. `ci`,
     `platforms` (macOS, Windows) and Dependabot are green on `main`.
+  - After the second compaction, the session commander re-read every RFC,
+    the decisions, the principles and the session's record, and settled
+    acceptance review 7141-55's open points: B1 and N1 (REQ-BLD-073 names
+    the GitHub MCP server `github` and the `gh repo edit`, `gh secret` and
+    `gh variable --env release` call forms; the deny rules still wait,
+    D7141-102), B2 (Windows 11 25H2 on x64 stays untested and the release
+    notes say so, P8), N2 to N6 and N8. RFC-0000 itself is not edited:
+    RFC-0008's amendment replaces its line on changing accepted RFCs.
+    Mission 7141-58 applies them (RFC-0008 v1.7, RFC-0004 v1.12); mission
+    7141-59 makes the follow-ups to the accepted RFC-0005, 0009 and 0010
+    by pull request (D7141-056), REQ-HRN-042's `followed` result under a
+    new ID, REQ-HRN-045, since accepted IDs are frozen (D7141-041).
 - **Next** (every open to-do in the session's record, in order):
   1. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
-     scaffolding's platform-matrix jobs (RFI 7141-53-2); `doc-reviewer.md`
-     exempts YAML front matter from its 80-column rule once markdownlint's
-     MD013 behaviour is confirmed (RFI 7141-54-2); `credential-deny-rules.md`
-     records the MCP deny syntax both harnesses accept; after the push, by
-     pull request (D7141-056): RFC-0005 REQ-HRN-042 names the `followed`
-     result, RFC-0009's v1.5 line names "session commander 7141" and its
-     linkify-it question links the test-only dependency question, RFC-0000
-     line 31 follows D7141-056's pull-request process.
-  2. **Accept RFC-0008** once a follow-up applies acceptance review
-     7141-55's requirement findings: B1 (REQ-BLD-073's GitHub MCP server
-     named `github` in every harness, plus `gh repo edit` and `gh secret`
-     or `gh variable --env release`), B2 (the Windows 11 x64 smoke runs,
-     RFI 7141-55-3), N2 (pin-bump moves a workflow's repeated pin), N3
-     (`v*` tag creation identity), N4 (REQ-BLD-092's test tier), N5 (the
-     floor job's checksum), N6 (RFC-0004 maps REQ-BLD-068 and 095), N8
-     (the amendment also replaces RFC-0000's line on changing accepted
-     RFCs). Also from 7141-55: `ci.yml`'s header lists jobs that live in
-     `platforms.yml`; `zizmor.md` still names Ubuntu 22.04.
+     scaffolding's platform-matrix jobs (RFI 7141-53-2). Mission 7141-59
+     carries these: `doc-reviewer.md` exempts YAML front matter from its
+     80-column rule once markdownlint's MD013 behaviour is confirmed
+     (RFI 7141-54-2); `credential-deny-rules.md` records the MCP deny
+     syntax both harnesses accept; by pull request (D7141-056), RFC-0005's
+     `followed` result takes the new REQ-HRN-045, since REQ-HRN-042 is
+     frozen (D7141-041), and RFC-0009's v1.5 line names
+     "session commander 7141" and its linkify-it question links the
+     test-only dependency question. RFC-0008's amendment, not an edit of
+     RFC-0000, replaces RFC-0000 line 31 with D7141-056's pull-request
+     process.
+  2. **Accept RFC-0008** once mission 7141-58 merges (D7141-071, recorded
+     per D7141-056).
   3. **Repository rules.** No ruleset is applied yet (RFC-0008
      "Bring-up" step 5), so `main` still takes direct and force pushes,
      though every change now reaches it by pull request. The rulesets are
