@@ -71,7 +71,7 @@ those runners when the app exists.
 | OS | Version | Architecture | Status | Notes |
 |----|---------|--------------|--------|-------|
 | macOS | 27, the current release | arm64 | CI-tested | `xcode-27` runner, after each merge and nightly |
-| Windows | 11, the two newest feature updates (25H2 and 26H2 on 2026-12-09) | x64 | untested | No standard GitHub runner runs Windows 11 on x64; a recorded manual run per release, on the newest feature update, is planned |
+| Windows | 11, the two newest feature updates (25H2 and 26H2 on 2026-12-09) | x64 | untested | No standard GitHub runner runs Windows 11 on x64; a recorded manual run per release on the newest feature update is planned, and the older one (25H2 on 2026-12-09) stays untested on x64 |
 | Windows | 11, as above | arm64 | untested | CI on `windows-11-arm` (25H2) and a recorded manual run per release (26H2) are planned |
 | Ubuntu | 26.04 LTS | x64 | CI-tested | `ubuntu-26.04` runner |
 | Ubuntu | 26.04 LTS | arm64 | untested | CI on `ubuntu-26.04-arm` is planned |
