@@ -9,12 +9,12 @@ them ([decision log][decisions], [RFCs][rfcs]). NOT the rules for adding to
 a note ([docs/AGENTS.md][docs-agents]). **Audience**: Contributors,
 reviewers and coding agents reading this repository.
 
-v1.4 (2026-12-09): doc review 806b-4: who added the later markers; the
-7141-3 row credits 4305-5-errata-b. v1.3: mission 7141-46's markers in six
-notes; an Erratum may point to a later record. v1.2: leak check 7141-27's
-markers and the privacy-fix exception. v1.1: row for 7141-32. v1.0
-(2026-12-09), mission 7141-28-research-index, from the notes on `main` at
-commit 281dd88.
+v1.5 (2026-12-09): row for 7141-61. v1.4: doc review 806b-4: who added
+the later markers; the 7141-3 row credits 4305-5-errata-b. v1.3: mission
+7141-46's markers in six notes; an Erratum may point to a later record.
+v1.2: leak check 7141-27's markers and the privacy-fix exception. v1.1: row
+for 7141-32. v1.0 (2026-12-09), mission 7141-28-research-index, from the
+notes on `main` at commit 281dd88.
 
 ## How to read a note
 
@@ -61,6 +61,7 @@ counts the "adopt now" verdicts the verifier lowered.
 | [7141-17](7141-17-agy-cli-format.md) | 7141-17-agy | 2026-12-08 | Antigravity CLI (`agy`): tool evaluation and on-disk session format from three throwaway sessions (D7141-026) | no independent verifier; the author checked each finding on the recorded sessions; section 7 checks 7141-3 | none | [RFC-0003][rfc3] |
 | [7141-20](7141-20-agentcli2-format.md) | 7141-20-agentcli2 | 2026-12-08 | Agent CLI 2.x: tool evaluation and on-disk session format from three throwaway sessions (D7141-042) | no independent verifier; the author checked each finding on the recorded sessions, and v1.1 refutes the storage layout v1.0 took from the bundled docs; section 8 checks 7141-14 | `Since` for 7141-41-fixtures' WAL finding (sections 5.1, 7 and 9) | [RFC-0003][rfc3], [RFC-0005][rfc5] |
 | [7141-32](7141-32-node-perm-spike.md) | 7141-32-node-perm-spike | 2026-12-09 | Spike on Node 26.3.1: Node's permission model for the CLI and parse process, and `node:sqlite`'s FTS5, contentless delete, JSONB and WAL | no independent verifier; every result reproduced from logged runs; doc-reviewed | none | [RFC-0001][rfc1] (REQ-SEC-021, the unresolved question on the permission model), [RFC-0002][rfc2] ("SQLite limits"), [RFC-0004][rfc4] |
+| [7141-61](7141-61-search-research.md) | 7141-61-search-research | 2026-12-09 | Local semantic search with open-source embedding models (runtimes, models and licences, vector storage, model delivery, Apple silicon) and forgiving keyword search in `node:sqlite` FTS5, with a recommended design and spikes | d8bc-6-verify: 60 / 2 / 0, on the findings of delegates d8bc-1 to d8bc-5 that the note is built from, not on the note itself | none | none yet; the search RFC is to follow |
 
 [decisions]: ../decisions.md
 [rfcs]: ../../rfcs/README.md
