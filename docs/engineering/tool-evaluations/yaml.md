@@ -2,14 +2,15 @@
 
 **Intent**: **Purpose**: Record the `/tool-eval` evaluation of a YAML
 parser for the `tools/repo-check` checks that read the workflows and the
-Dependabot file (RFC-0008, "Test plan"), so the commander can decide at
-the Phase 2 gate and the pull request that adds it can cite this record
-(REQ-SEC-151). **Scope**: The npm package `yaml` (eemeli/yaml), the
-compared `js-yaml`, and a parser written in the repository. NOT
-integration code (the checks themselves). NOT the YAML that
-release-please reads ([release-please.md](release-please.md)).
-**Audience**: The commander, and the agents who build
-`tools/repo-check`.
+Dependabot file (RFC-0008, "Test plan"), and answer the commander's
+questions on it (RFI 7141-100), so the commander can confirm or reverse
+his tentative approval and the pull request that adds it can cite this
+record (REQ-SEC-151). **Scope**: The npm package `yaml` (eemeli/yaml),
+the compared `js-yaml` and `@std/yaml`, and the options without a parser
+package, a parser written in the repository included. NOT integration
+code (the checks themselves). NOT the YAML that release-please reads
+([release-please.md](release-please.md)). **Audience**: The commander,
+and the agents who build `tools/repo-check`.
 
 v1.0 (2026-12-09), mission 305f-2-records-yaml (delegate of
 7141-70-scaffolding).
@@ -21,10 +22,145 @@ parser written in the repository, and REQ-BLD-093 for REQ-SEC-152.
 v1.2 (2026-12-09), the author, after doc review 305f-2-docrev-2 of
 [release-please.md](release-please.md): S8 names where Darwin 27.0.0
 comes from.
+v1.3 (2026-12-09), mission 305f-8-yaml-answers (delegate of
+7141-70-scaffolding): section "The commander's questions (RFI
+7141-100)"; status tentatively approved; `yaml`'s security policy found
+in `docs/SECURITY.md` and `js-yaml`'s in its organization's `.github`
+repository, so the Verdict, Facts and yellow flags no longer say there
+is none; two disclosures added; the verdict is otherwise unchanged;
+sources S10 to S17.
 
-Status: awaiting the commander's approval at the Phase 2 gate. Phase 2
-test: run on macOS arm64 under Node 26.3.1 on 2026-12-09, passed; not run
-under Node 24, on Windows or on Linux (section "Phase 2 test command").
+Status: tentatively approved (RFI 7141-100): agents may build on it while
+the commander weighs the answers below. Phase 2 test: run on macOS arm64
+under Node 26.3.1 on 2026-12-09, passed; not run under Node 24, on
+Windows or on Linux (section "Phase 2 test command").
+
+## The commander's questions (RFI 7141-100)
+
+The commander: "100) tentatively approve.  is the repo well maintained?
+audited? is there no better option?" Each answer comes first, then its
+evidence, gathered on 2026-12-09 (S4, S10 to S17).
+
+### Answers
+
+1. **Well maintained?** Yes, actively, by one person: a release every one
+   to four months and a maintainer reply to most issues within a day, but
+   one account writes most commits and alone can publish, and nothing has
+   been committed since 2026-09-23.
+2. **Audited?** No third-party security audit was found, but the project
+   scores 7.3 of 10 on the OpenSSF Scorecard, runs property-based fuzz
+   tests, CodeQL and the YAML and JSON test suites in CI, and has had two
+   advisories since 2018, each fixed in a patch release before it was
+   published.
+3. **No better option?** None was found: `js-yaml` has thirteen
+   advisories and a runtime dependency, `@std/yaml` is a JSR-only port of
+   an old `js-yaml`, GitHub's own TypeScript workflow parser uses `yaml`,
+   and the options without a parser package either still need one, give
+   up comments and duplicate-key errors, or must match GitHub's parser by
+   hand.
+
+### Maintenance
+
+- Releases from 2024-12-09 to 2026-12-09: nine of 2.x (2.7.0 on
+  2024-12-31 to 2.9.1 on 2026-09-11), 1.10.3 (a security backport,
+  2026-03-21) and three 3.0.0 prereleases, each with a GitHub Release; the
+  longest wait between 2.x releases was 123 days, 2.9.0 to 2.9.1 (S10).
+- Commits on `main` since 2024-12-01: 174, in 20 of the 24 months (none
+  in February and October 2025 or in October and November 2026); the last
+  on 2026-09-23 (S10).
+- Response, over every issue and pull request opened since 2025-12-01 by
+  someone other than the maintainer: he answered 25 of 30 issues, median
+  first reply 0.9 days, and 30 of 44 pull requests, median 4 days; 18
+  issues closed, median 15.9 days. Issues opened in October and November
+  2026 were answered within a day (#735, #739, #743), but 13 of the 15
+  pull requests opened since 2026-10-10 have no reply (S11).
+- Open: 30 issues and 20 pull requests, the oldest from 2021-06-14 (S11).
+- Bus factor: `eemeli` wrote 137 of the 174 commits (79 %) and `43081j`
+  26 (15 %); all time, 1,587 commits against 26 for the next contributor.
+  The npm package has one maintainer, `eemeli`, so no one else can
+  publish a fix (S10). If he stops, the exact pin keeps working, and a
+  fork or a switch of parser touches only `tools/repo-check`.
+- Support policy, `docs/SECURITY.md` (since 2022-04-03, last updated
+  2026-09-12): "Security updates will be provided for the most recent
+  minor v1 and v2 releases of `yaml`"; reports go through GitHub's private
+  vulnerability reporting, which is on, with a reply "within two weeks"
+  for reports written by people (S10).
+- CI (`nodejs.yml`): the tests on Ubuntu, Windows and macOS under Node
+  20.19.0, 22.12.0, 24.0.0 and the latest, with the yaml-test-suite (the
+  maintainer's fork) and the JSONTestSuite as submodules; four sub-tests
+  of three suite cases are skipped, each with its reason
+  (`tests/yaml-test-suite.ts`). Its workflows pin Actions by tag
+  (`actions/checkout@v4`), not by SHA (S13).
+
+### Audits
+
+- Third-party audit: none found. OSTIF's site search for "yaml" finds only
+  its audit of Symfony YAML (PHP); neither repository's code holds
+  "audit" or "pentest" except `js-yaml`'s changelog, and the one issue
+  matching "security audit", `js-yaml` #476, asks about an `npm audit`
+  warning (S14).
+- OpenSSF Scorecard (API, Scorecard v5.7.0): `eemeli/yaml` 7.3 of 10 on
+  2026-12-07, with 10 for Maintained, Security-Policy, Dangerous-Workflow,
+  Binary-Artifacts, License and Fuzzing, 9 for SAST and Token-Permissions,
+  and low scores for Code-Review 1 (4 of 26 changesets approved),
+  Pinned-Dependencies 2, Branch-Protection 3 and CII-Best-Practices 0;
+  `nodeca/js-yaml` 6.7 on 2026-11-30 (S12).
+- Fuzzing: no OSS-Fuzz project for `yaml`; `tests/properties.ts` runs
+  fast-check property tests (random values stringified, then parsed back
+  and compared), which Scorecard counts as fuzzing. `js-yaml` has an
+  OSS-Fuzz project (a Jazzer.js target from 2023) (S13).
+- Advisories, all time, two, both denial of service by crafted input,
+  neither affecting 2.9.1: GHSA-f9xv-q969-pqx4 (high, CVE-2023-2251, an
+  uncaught exception), fixed in 2.2.2 on 2023-04-24 and published the
+  same day; GHSA-48c2-rrv3-qjmp (medium, CVE-2026-33532, a stack overflow
+  on deeply nested collections), fixed in 2.8.3 and in 1.10.3 on
+  2026-03-21 and published on 2026-03-23. When each was reported is not
+  public (S4).
+- What a crafted input could do here: the checks parse only the
+  repository's own workflow and Dependabot files, which pull requests
+  review, so such a crash fails a check; it reaches no user.
+
+### Alternatives compared
+
+What the checks need (RFC-0008 "Test plan" for REQ-BLD-010, 030, 050,
+053, 068, 078, 079, 093 and 095): every key and scalar of
+`.github/workflows/*.yml` and `.github/dependabot.yml` read as GitHub
+reads it (events, jobs, runners, permissions, each step's `uses`, `run`,
+`with` and `env`; Dependabot's schedule, cooldown and groups), values
+compared as written, and malformed files and duplicate keys reported with
+their file.
+
+| Option | Reads what the checks need | Releases; commits (24 months) | Publishers; top author | Median first reply since 2025-12-01 | Advisories; Scorecard; fuzzing | Dependencies; registry |
+|--------|----------------------------|-------------------------------|------------------------|-------------------------------------|--------------------------------|------------------------|
+| `yaml` 2.9.1 | yes: YAML 1.2 core, errors with line and column, duplicate keys refused (S5, S8) | 9 of 2.x, 1 backport, 3 prereleases; 174 | npm `eemeli` only; 79 % | issues 0.9 days (25 of 30), pull requests 4 days (30 of 44) | 2; 7.3; fast-check property tests | none; npm |
+| `js-yaml` 5.5.0 | yes: YAML 1.2 core by default (S6); errors and duplicate keys not tested here | 25 (14 of 5.x), the first on 2025-11-12; 331, all since November 2025 | npm `vitaly` only; 98 % (`puzrin`) | issues 0.5 days (30 of 34), pull requests 0.2 days (29 of 31), all closed | 12 in the database and 1 in the repository only, 10 of them since 2025-11-14; 6.7; OSS-Fuzz | `argparse`; npm |
+| `@std/yaml` 1.3.0 (Deno standard library) | "generally supports" YAML 1.2, as a port of `js-yaml` 3.13.1; not tested | 12 (1.0.6 on 2025-04-24 to 1.3.0 on 2026-09-24); 41 to `yaml/` | organization `denoland`; 44 % (`timreichen`) | not measured: one tracker for the whole library, 334 open | none listed; no Scorecard result; not checked | not checked; JSR only, so npm needs `@jsr:registry=https://npm.jsr.io` in `.npmrc` |
+| actionlint 1.7.12 output (approved, D7141-063) | no: `-format` renders "a sequence of error objects", and none of its 13 flags prints the parsed workflow | see [actionlint.md](actionlint.md) | see its record | see its record | see its record | already planned for CI |
+| SchemaStore `github-workflow.json` and `dependabot-2.0.json` | no: a JSON Schema checks a file's shape, not this repository's values, and validating YAML against one still needs a YAML parser | n/a | n/a | n/a | n/a | a JSON Schema validator, not evaluated |
+| Workflows written as JSON, read by `JSON.parse` | partly: YAML 1.2 is "a strict superset of JSON", but JSON has no comments (94 comment lines in the three files today), `JSON.parse` keeps the last of two duplicate keys with no error, and whether GitHub and Dependabot accept such files was not tested | n/a | n/a | n/a | n/a | none |
+| A parser for the subset, in `tools/repo-check` | only if it reads every file as GitHub does: the three files use flow mappings and sequences, 8 block scalars, 24 lines with `${{ }}` expressions, comments and quoted strings; `yaml`'s `src/` holds 79 files | ours | ours | n/a | its own tests only | none |
+
+Sources for the table: S1, S4 to S6, S8, S10 to S17.
+
+- GitHub's TypeScript workflow parser, `@actions/workflow-parser` 0.3.62
+  (repository `actions/languageservices`), depends on `yaml` `^2.0.0-8`
+  (S15).
+- `js-yaml` answers faster today, but it had no commit from December 2024
+  to October 2025, and ten advisories in the thirteen months since
+  (Alternatives, below).
+- Not compared further: `yaml-ast-parser` 0.0.43, whose registry entry
+  last changed on 2022-06-29 (inactive more than two years, a hard
+  block), and `@stoplight/yaml` 4.3.0, a wrapper over Stoplight's fork of
+  it with four runtime dependencies (S15).
+
+### Effect on the verdict
+
+The evidence leaves the verdict as it was. It corrects v1.2 on one point:
+`yaml` has a security policy and private vulnerability reporting, and
+`js-yaml` takes its policy from its organization's `.github` repository;
+GitHub's community profile API reports neither, and v1.2 relied on it.
+It adds two disclosures: no commit since 2026-09-23, with 13 pull
+requests unanswered, and no third-party audit.
 
 ## Verdict
 
@@ -34,10 +170,11 @@ Recommend with disclosure: `yaml` 2.9.1, the newest release, published
 script and no advisory that affects 2.9.1; it parses YAML 1.2 with the
 core schema by default, reports each error with its line and column, and
 refuses duplicate keys. Disclosed: one maintainer on a personal account,
-no npm provenance, no security policy file. `js-yaml` 5.5.0 meets the
-requirements too but carries a runtime dependency and ten advisories
-since November 2025; a parser written in the repository would be the
-larger risk ([Alternatives](#alternatives)).
+no npm provenance, no third-party audit, and no commit since 2026-09-23
+([the commander's questions](#the-commanders-questions-rfi-7141-100)).
+`js-yaml` 5.5.0 meets the requirements too but carries a runtime
+dependency and ten advisories since November 2025; a parser written in
+the repository would be the larger risk ([Alternatives](#alternatives)).
 
 ## Use in viewsesh
 
@@ -48,7 +185,8 @@ larger risk ([Alternatives](#alternatives)).
   (`.github/rulesets/*.json`) are JSON and need no YAML parser.
 - AGENTS.md allows no new dependency without a tool evaluation, and the
   commander approves each tool at its Phase 2 gate
-  ([records index](README.md)); this record asks for that approval.
+  ([records index](README.md)); this record asked for that approval,
+  given tentatively (RFI 7141-100).
 - release-please, if adopted, depends on `yaml` `^2.2.2`, which resolves
   to the same 2.9.1 ([release-please.md](release-please.md)).
 
@@ -97,7 +235,7 @@ makes a date; plain dates stay strings).
 | Unpacked size | 686,297 bytes, 233 files | 1,626,579 bytes, 13 files (5.5.0) | S1 |
 | Advisories, all time | 2: GHSA-f9xv-q969-pqx4 (high, fixed 2.2.2), GHSA-48c2-rrv3-qjmp (medium, fixed 2.8.3) | 12 in the advisory database, 9 of them since 2025-11-14; one more published only in the repository on 2026-12-06 (GHSA-2xrw-5p2q-h55j, 3.x and 4.x) | S4 |
 | Advisories affecting the pin | none | none (each 5.x range ends at 5.4.0 or earlier) | S4 |
-| Security policy | no `SECURITY.md`; GHSA-48c2-rrv3-qjmp was published through the repository's advisories | no `SECURITY.md` | S3, S4 |
+| Security policy | `docs/SECURITY.md` (since 2022-04-03): security updates for the newest v1 and v2 minor releases; private vulnerability reporting on; GHSA-48c2-rrv3-qjmp was published through the repository's advisories | `SECURITY.md` of the organization's `nodeca/.github` repository; private vulnerability reporting on | S4, S10 |
 
 ## Hard blocks and yellow flags
 
@@ -112,10 +250,13 @@ Yellow flags, in the criteria's disclosure format:
 > - Yellow flag: sole maintainer on a personal account, no organization
 >   backing (`eemeli`: 1,587 commits, next 26; npm maintainer `eemeli`
 >   only).
-> - Disclosure: no npm provenance attestation and no security policy
->   file (evaluation principle 2; not on the criteria's list), so a
->   tarball cannot be traced to a CI build; the lockfile's integrity hash
->   and the registry signature are the controls.
+> - Disclosure: no npm provenance attestation (evaluation principle 2;
+>   not on the criteria's list), so a tarball cannot be traced to a CI
+>   build; the lockfile's integrity hash and the registry signature are
+>   the controls.
+> - Disclosure: no commit since 2026-09-23, with 13 of the 15 pull
+>   requests opened since 2026-10-10 unanswered, and no third-party
+>   security audit (section "The commander's questions (RFI 7141-100)").
 >
 > Want to proceed, or should I look for alternatives?
 
@@ -341,6 +482,9 @@ Nothing else was installed.
 - Converting YAML to JSON with another tool in CI: the checks run in
   `npm run check` on every machine (RFC-0008 "Alternatives", check logic
   is not written into workflows), so they need a parser in Node.
+- `@std/yaml`, actionlint's output, the SchemaStore schemas and
+  workflows written as JSON: compared in section "The commander's
+  questions (RFI 7141-100)".
 
 ## Sources
 
@@ -360,7 +504,9 @@ Accessed 2026-12-09 (UTC).
   `js-yaml` and `argparse`;
   `gh api repos/nodeca/js-yaml/security-advisories/GHSA-2xrw-5p2q-h55j`;
   `gh api repos/nodeca/argparse/security-advisories/GHSA-gh4w-rw27-p87x`;
-  2026-12-09T19:07Z to 19:10Z
+  2026-12-09T19:07Z to 19:10Z; re-run for v1.3 at 20:43Z, with
+  `gh api /advisories/<id>` for both `yaml` advisories and
+  `npm view yaml time --json` for the dates of their fixes
 - S5: <https://eemeli.org/yaml/> (introduction, Options, Parse Options,
   Schema Options, Errors), read with the chrome-devtools MCP
 - S6: <https://github.com/nodeca/js-yaml> README and
@@ -377,3 +523,62 @@ Accessed 2026-12-09 (UTC).
   log records `Darwin arm64`; `uname -rsm` on the same machine printed
   `Darwin 27.0.0 arm64`
 - S9: `.github/workflows/ci.yml` and `platforms.yml` at e3c01b5
+- S10: maintenance, 2026-12-09T20:40Z to 20:50Z: `gh api` on
+  `repos/eemeli/yaml` and `repos/nodeca/js-yaml`, each with `/releases`,
+  `/tags`, `/commits?since=2024-12-01T00:00:00Z` (every page, counted by
+  month and author), `/contributors`, `/community/profile` and
+  `/private-vulnerability-reporting`; `repos/eemeli/yaml/contents/docs`,
+  `contents/docs/SECURITY.md` and `commits?path=docs/SECURITY.md`;
+  `repos/nodeca/.github/contents`; `npm view <pkg> maintainers` and
+  `npm view <pkg> time --json` for `yaml` and `js-yaml`
+- S11: response, 2026-12-09T20:42Z: every issue and pull request opened
+  from 2025-12-01 by an account other than the maintainers (`eemeli`;
+  `puzrin`, `ixti` and `rlidwka` for `js-yaml`) and not a bot; first
+  reply = the first maintainer comment or review, or a maintainer's
+  close; `gh api` on `/issues`, `/issues/<n>/comments` and
+  `/pulls/<n>/reviews`, and `/issues?state=open` for the open lists; the
+  script `issues.mjs` in the mission's scratch folder
+  `.scratch/worktrees/305f-8-yaml-answers/.scratch/session-305f-8/`, not
+  committed
+- S12: OpenSSF Scorecard API,
+  `https://api.securityscorecards.dev/projects/github.com/<repo>` for
+  `eemeli/yaml`, `nodeca/js-yaml` and `denoland/std` (`curl`, JSON),
+  2026-12-09T20:43Z
+- S13: tests and fuzzing: `gh api` on `repos/eemeli/yaml/contents/` for
+  `.github/workflows` (`nodejs.yml`, `codeql-analysis.yml` and four
+  more), `.gitmodules`, `package.json`, `tests/properties.ts` and
+  `tests/yaml-test-suite.ts`; `repos/google/oss-fuzz/contents/projects/`
+  for `yaml`, `eemeli-yaml` (none) and `js-yaml` (`project.yaml`,
+  `fuzz.js`); `search/code` for `fuzz` and `fast-check` in
+  `eemeli/yaml`, 2026-12-09T20:44Z
+- S14: audits: <https://ostif.org/?s=yaml>, read with the chrome-devtools
+  MCP; `gh api search/code` for `audit` and `pentest` and
+  `search/issues` for "security audit" in both repositories;
+  `gh api repos/nodeca/js-yaml/issues/476`, 2026-12-09T20:46Z to 20:55Z
+- S15: alternatives: `npm view` for `@stoplight/yaml`, `yaml-ast-parser`,
+  `@std/yaml` (404 Not Found) and `@actions/workflow-parser`;
+  `gh api repos/actions/languageservices/contents/workflow-parser/package.json`;
+  `https://jsr.io/@std/yaml/meta.json` (`curl`, JSON); `gh api` on
+  `repos/denoland/std`, `contents/yaml/mod.ts` and
+  `commits?path=yaml&since=2024-12-01T00:00:00Z`;
+  `gh api "/advisories?affects=@std/yaml"` (it listed only other `@std`
+  packages); <https://jsr.io/docs/npm-compatibility>, read with the
+  chrome-devtools MCP; 2026-12-09T20:45Z to 21:00Z
+- S16: actionlint: <https://github.com/rhysd/actionlint/blob/main/docs/usage.md>
+  ("Format error messages"), read with the chrome-devtools MCP;
+  `gh api "repos/rhysd/actionlint/contents/command.go?ref=v1.7.12"` (13
+  flags: `-ignore`, `-shellcheck`, `-pyflakes`, `-oneline`, `-format`,
+  `-config-file`, `-init-config`, `-no-color`, `-color`, `-verbose`,
+  `-debug`, `-version`, `-stdin-filename`)
+- S17: no parser package: <https://yaml.org/spec/1.2.2/> (section 1.2,
+  "YAML History"),
+  read with the chrome-devtools MCP; `gh api` on
+  `repos/SchemaStore/schemastore/contents/src/schemas/json/` for
+  `github-workflow.json` (120,408 bytes, last changed 2026-11-19) and
+  `dependabot-2.0.json`; `node -e` with
+  `JSON.parse('{"runs-on":"a","runs-on":"b"}')`, which returned
+  `{"runs-on":"b"}`; line counts by `grep` of `ci.yml`, `platforms.yml`
+  and `.github/dependabot.yml` at 4465763: comment lines 57, 26 and 11;
+  block scalars 7, 1 and 0; lines with `${{` 15, 9 and 0;
+  `gh api "repos/eemeli/yaml/git/trees/main?recursive=1"` (79 files under
+  `src/`)
