@@ -1,0 +1,70 @@
+# Spike 7141-67 S8: keyword and semantic query latency while an embedding
+# job runs in a separate process at low priority, on the reference runner
+# (RFC-0001: GitHub-hosted ubuntu-24.04, 4 vCPU, 16 GB). Runs
+# spike/search/s8/s8-run.ts over a 200,000-record synthetic library, plus
+# the two S8 probes. Throwaway: lives only on branch
+# docs/7141-67-search-spike-runs-s8 and is never merged. Results go to the
+# job log between marker lines (no artifacts). Actions pinned by commit as
+# ci.yml pins them (REQ-SEC-152, D7141-093); runner by version; values reach
+# run: only through env:.
+name: spike-search-s8
+
+on:
+  push:
+    branches: [docs/7141-67-search-spike-runs-s8]
+    paths:
+      - "spike/search/s8/**"
+      - ".github/workflows/spike-search-s8.yml"
+
+permissions: {}
+
+jobs:
+  s8:
+    name: s8 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Runner facts
+        run: |
+          echo "image=${ImageOS:-?} version=${ImageVersion:-?}"
+          uname -a
+          nproc
+          grep -m 1 'model name' /proc/cpuinfo
+          free -m
+      # The repository's Node (.node-version, 26.13.1)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Versions
+        run: node -p "process.version + ' sqlite ' + process.versions.sqlite"
+      - name: Install the spike packages (lockfile, scripts off)
+        working-directory: spike/search
+        run: npm ci --ignore-scripts
+      - name: Fetch the pinned model (size and SHA-256 checked)
+        run: node spike/search/fetch-models.ts "$RUNNER_TEMP/models" granite-97m-multilingual-r2
+      - name: Probe, FTS5 delete and last_insert_rowid
+        run: node spike/search/s8/s8-fts-rowid-probe.ts
+      - name: Probe, embedding loop and timers in one process
+        run: |
+          for t in 1 4; do
+            node spike/search/s8/s8-starve.ts --models-dir "$RUNNER_TEMP/models" --threads "$t" --seconds 10
+            node spike/search/s8/s8-starve.ts --models-dir "$RUNNER_TEMP/models" --threads "$t" --seconds 10 --yield
+          done
+      - name: S8 runs
+        env:
+          RUNNER_LABEL: ${{ matrix.os }}
+        run: |
+          node spike/search/s8/s8-run.ts --db "$RUNNER_TEMP/s8/library.db" --models-dir "$RUNNER_TEMP/models" \
+            --label "$RUNNER_LABEL" --records 200000 --duration-s 60 --repeats 3
