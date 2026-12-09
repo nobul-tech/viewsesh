@@ -30,7 +30,10 @@ Versions:
   `main` with no environment (was: a `harness-eval` environment), and
   the spike's refused re-run is the narrowed rule working; REQ-HRN-226
   also stops the cloud-provider variables and, on the maintainer's
-  machine, an active `oidc_federation` profile.
+  machine, an active `oidc_federation` profile. Doc review a464-3,
+  second pass: this repository's jobs present GitHub's immutable subject
+  format, which the saved rule's subject does not match; Design and
+  Unresolved questions record it (no requirement changed).
 - v1.0 (2026-12-09, mission 7141-73-harness-rfcs): first version, from
   research [7141-71](../docs/research/7141-71-agent-harness.md), sections
   2.6, 3 and 6 (proposals C1 to C4), and the commander's answers to RFIs
@@ -230,14 +233,23 @@ four IDs are repository variables (D7141-145), never committed. The
 commander saved the federation rule on 2026-12-09 with the exact subject
 `repo:nobul-tech/viewsesh:ref:refs/heads/main`, the audience, and the
 claims `repository_owner: nobul-tech`, the owner's numeric ID and
-`ref: refs/heads/main` (D7141-142). A job in a GitHub environment
-presents the subject `repo:nobul-tech/viewsesh:environment:<name>`
-instead, which this rule refuses, so `harness-eval.yml` runs in no
-environment and REQ-HRN-234 keeps it to `main`. The federation spike
-(D7141-145) exchanged a token on the unmerged `spike/anthropic-wif`
-branch and got an answer from `/v1/messages` (run 48429519362,
-attempt 1); after the rule was narrowed, its re-run (attempt 2) was
-refused with `authentication_error`, as intended.
+`ref: refs/heads/main` (D7141-142; his "ive saved, done."). This
+repository was created after
+2026-07-15, so GitHub gives its jobs the immutable subject format,
+`repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:ref:refs/heads/main`
+(its OIDC settings report `use_immutable_subject: true`;
+[GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc),
+"Immutable subject claims"), which that exact subject never matches: the
+rule's subject takes the immutable form before `harness-eval.yml` can
+sign in (Unresolved questions). A job in a GitHub environment presents
+`environment:<name>` in place of the `ref:` part, which the rule
+refuses, so `harness-eval.yml` runs in no environment and REQ-HRN-234
+keeps it to `main`. The federation spike (D7141-145) exchanged a token
+on the unmerged `spike/anthropic-wif` branch and got an answer from
+`/v1/messages` (run 48429519362, attempt 1); after the rule was
+narrowed, its re-run (attempt 2) was refused with
+`authentication_error`, as the spike branch should be. No run on `main`
+has tested the narrowed rule.
 
 A GitHub OIDC token lasts about five minutes and is exchanged once (its
 `jti` claim); the Anthropic token lasts the lesser of the rule's lifetime
@@ -510,10 +522,10 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
   Its job can still request GitHub OIDC tokens, so code merged to `main`
   can mint Anthropic access while the job runs. The federation rule
   accepts only `main`, and the job runs with read-only contents
-  (REQ-HRN-234); each Anthropic
-  token lasts minutes, and the harness never sees the token request
-  (REQ-HRN-237). RFC-0004 gains a threat row for this and its residual
-  risk before `harness-eval.yml` is added (Unresolved questions).
+  (REQ-HRN-234); each Anthropic token lasts minutes, and the harness
+  never sees the token request (REQ-HRN-237). RFC-0004 gains a threat
+  row for this and its residual risk before `harness-eval.yml` is added
+  (Unresolved questions).
 - Anthropic's usage limits "assume ordinary, individual usage of Claude
   Code and the Agent SDK"
   ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance.md)).
@@ -564,8 +576,10 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
   through OIDC federation, and Cursor's on his machine. Before
   `harness-eval.yml` is added: Claude Code's tool-evaluation record and
   exact pin (D7141-080), moved by the `pin-bump` job like any pin
-  (RFC-0008 REQ-BLD-094), and RFC-0004's threat row. The federation rule
-  is already limited to `main` (D7141-142, saved 2026-12-09).
+  (RFC-0008 REQ-BLD-094), RFC-0004's threat row, and the federation
+  rule's subject in this repository's immutable format (Design, "Where
+  the tiers run"). The federation rule is already limited to `main`
+  (D7141-142, saved 2026-12-09).
 - Can a Cursor probe learn which rules loaded without asking the model?
   Suggested answer: use the agent CLI 2.x `/context` if 2.x becomes
   supported; the canary until then.
