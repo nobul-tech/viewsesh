@@ -7,8 +7,12 @@
 /** One trailer line: its key and value as written, and the whole line. */
 export type Trailer = { key: string; value: string; line: string };
 
-/** `Key: value`: a key of letters, digits and hyphens, then a colon. */
-const TRAILER_LINE = /^([A-Za-z0-9][A-Za-z0-9-]*):[ \t]*(.*)$/;
+/**
+ * `Key: value`: a key of letters, digits and hyphens that starts with a
+ * letter or digit, a colon, then at least one space. `Key:value` with no
+ * space, such as a URL, is no trailer line (shared contract v1.2, item J).
+ */
+const TRAILER_LINE = /^([A-Za-z0-9][A-Za-z0-9-]*): (.*)$/;
 
 /**
  * The trailers of a commit message, read from its last paragraph only, as

@@ -51,9 +51,25 @@ export type SquashResult =
 /** The trailer keys a squash commit carries (REQ-HRN-023), lower-cased. */
 const CARRIED = ['assisted-by', 'agent-session', 'agent-attestation', 'co-authored-by', 'signed-off-by'];
 
-/** A commit's message as git holds it: the headline, a blank line, the body. */
-function messageOf(c: PrCommit): string {
-  return `${c.messageHeadline}\n\n${c.messageBody}`;
+/** U+2026, which GitHub puts at the cut of a long `messageHeadline` and the start of its continuation. */
+const ELLIPSIS = '…';
+
+/**
+ * A commit's full subject and its message as git holds it: the full
+ * subject, a blank line, the message body. GitHub cuts a long
+ * `messageHeadline` and ends it with `…`; the rest of the subject then
+ * starts `messageBody`, after a `…`. When both are so, the subject is
+ * rebuilt and the message body is the rest of `messageBody` after its first
+ * line (RFC-0007, "Squash merges"; shared contract v1.2, item I).
+ */
+function fullMessage(c: PrCommit): { subject: string; message: string } {
+  if (c.messageHeadline.endsWith(ELLIPSIS) && c.messageBody.startsWith(ELLIPSIS)) {
+    const nl = c.messageBody.indexOf('\n');
+    const first = (nl === -1 ? c.messageBody : c.messageBody.slice(0, nl)).replace(/\r$/, '');
+    const subject = c.messageHeadline.slice(0, -ELLIPSIS.length) + first.slice(ELLIPSIS.length);
+    return { subject, message: `${subject}\n\n${nl === -1 ? '' : c.messageBody.slice(nl + 1)}` };
+  }
+  return { subject: c.messageHeadline, message: `${c.messageHeadline}\n\n${c.messageBody}` };
 }
 
 /** The commit's git author: the first `authors` entry; later ones are `Co-authored-by` names. */
@@ -104,7 +120,10 @@ export function buildSquash(pr: PrView, opts: SquashOptions): SquashResult {
   }
   const agent = opts.agentEmail.toLowerCase();
   const bots = new Set(opts.bots.map((b) => b.toLowerCase()));
-  const parsed = pr.commits.map((c) => ({ commit: c, trailers: parseTrailers(messageOf(c)) }));
+  const parsed = pr.commits.map((c) => {
+    const full = fullMessage(c);
+    return { commit: c, subject: full.subject, trailers: parseTrailers(full.message) };
+  });
 
   const faults = parsed.flatMap((p) => commitFaults(p.commit, p.trailers, agent, bots));
   if (faults.length > 0) return { ok: false, faults };
@@ -124,7 +143,7 @@ export function buildSquash(pr: PrView, opts: SquashOptions): SquashResult {
     authorEmail = gitAuthor(pr.commits[0]);
   }
 
-  const summary = pr.commits.map((c) => `- ${c.messageHeadline}`);
+  const summary = parsed.map((p) => `- ${p.subject}`);
   const seen = new Set<string>();
   const carried: string[] = [];
   for (const p of parsed) {
