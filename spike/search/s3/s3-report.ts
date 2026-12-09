@@ -137,7 +137,7 @@ for (const n of counts) {
 out.cold = coldRows;
 p("");
 
-p("Warm queries (all but each process's first): p50 / p95 in ms over every warm query of every process; in brackets the range of the per-process p50 of the total.");
+p("Warm queries (all but each process's first): p50 / p95 in ms over every warm query of every process; in brackets the range of the per-process p50 of the total, then the number of warm queries at that depth.");
 p("");
 p("| Vectors | Variant | Embed | Read | Scan | Select | Scan stage | Fetch k=100/400/1000 (p50) | Score k=1000 (p50) | Total k=100 | Total k=400 | Total k=1000 |");
 p("|--------:|---------|------:|-----:|-----:|-------:|-----------:|------------------------:|-------------------:|------------:|------------:|-------------:|");
@@ -148,14 +148,21 @@ for (const n of counts) {
     if (ps.length === 0) continue;
     const warm = ps.flatMap((q) => q.queries.slice(1));
     const pp = (xs: number[]): string => `${r0(percentile(xs, 50))} / ${r0(percentile(xs, 95))}`;
-    const tot = (k: number): number[] => warm.map((r) => r.perK.find((x) => x.k === k)?.totalMs ?? Number.NaN);
-    const fetch = (k: number): number[] => warm.map((r) => r.perK.find((x) => x.k === k)?.fetchMs ?? Number.NaN);
+    // A query carries one depth (or, in logs before the one-depth change,
+    // all three); only queries that ran depth k count for k.
+    const field = (rs: Q[], k: number, f: (x: PerK) => number): number[] =>
+      rs.flatMap((r) => {
+        const x = r.perK.find((y) => y.k === k);
+        return x === undefined ? [] : [f(x)];
+      });
+    const tot = (k: number): number[] => field(warm, k, (x) => x.totalMs);
+    const fetch = (k: number): number[] => field(warm, k, (x) => x.fetchMs);
     const perProc = (k: number): string => {
-      const xs = ps.map((q) => median(q.queries.slice(1).map((r) => r.perK.find((x) => x.k === k)?.totalMs ?? Number.NaN)));
-      return `[${r0(Math.min(...xs))}-${r0(Math.max(...xs))}]`;
+      const xs = ps.map((q) => median(field(q.queries.slice(1), k, (x) => x.totalMs)));
+      return `[${r0(Math.min(...xs))}-${r0(Math.max(...xs))}] (${tot(k).length})`;
     };
     p(
-      `| ${n.toLocaleString("en")} | ${v} | ${pp(warm.map((r) => r.embedMs))} | ${pp(warm.map((r) => r.readMs))} | ${pp(warm.map((r) => r.scanMs))} | ${pp(warm.map((r) => r.selectMs))} | ${pp(warm.map((r) => r.scanStageMs))} | ${r0(percentile(fetch(100), 50))} / ${r0(percentile(fetch(400), 50))} / ${r0(percentile(fetch(1000), 50))} | ${r0(percentile(warm.map((r) => r.perK.find((x) => x.k === 1000)?.scoreMs ?? Number.NaN), 50))} | ${pp(tot(100))} ${perProc(100)} | ${pp(tot(400))} ${perProc(400)} | ${pp(tot(1000))} ${perProc(1000)} |`,
+      `| ${n.toLocaleString("en")} | ${v} | ${pp(warm.map((r) => r.embedMs))} | ${pp(warm.map((r) => r.readMs))} | ${pp(warm.map((r) => r.scanMs))} | ${pp(warm.map((r) => r.selectMs))} | ${pp(warm.map((r) => r.scanStageMs))} | ${r0(percentile(fetch(100), 50))} / ${r0(percentile(fetch(400), 50))} / ${r0(percentile(fetch(1000), 50))} | ${r0(percentile(field(warm, 1000, (x) => x.scoreMs), 50))} | ${pp(tot(100))} ${perProc(100)} | ${pp(tot(400))} ${perProc(400)} | ${pp(tot(1000))} ${perProc(1000)} |`,
     );
     warmRows.push({
       n,

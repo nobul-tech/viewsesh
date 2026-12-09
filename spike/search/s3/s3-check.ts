@@ -17,6 +17,7 @@ if (a[0] !== "--db" || a[1] === undefined) {
 }
 const db = new DatabaseSync(a[1], { readOnly: true });
 const n = Number((db.prepare("SELECT value FROM meta WHERE key = 'count'").get() as { value: string }).value);
+const blockSize = Number((db.prepare("SELECT value FROM meta WHERE key = 'block'").get() as { value: string }).value);
 const codes = new Uint32Array(n * WORDS);
 for (const row of db.prepare("SELECT first_id, codes FROM code_block ORDER BY block").iterate()) {
   const r = row as { first_id: number; codes: Uint8Array };
@@ -71,9 +72,11 @@ for (let t = 0; t < 20; t++) {
     all.push([nd, i]);
   }
   all.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-  // Four ranges, as the workers split them.
-  const per = Math.ceil(n / 4);
-  const parts = [0, 1, 2, 3].map((p) => {
+  // Four ranges of whole code blocks, as s3-query.ts splits them.
+  const per = Math.ceil(Math.ceil(n / blockSize) / 4) * blockSize;
+  const parts = [0, 1, 2, 3]
+    .filter((p) => p * per < n)
+    .map((p) => {
     const lo = p * per;
     const hi = Math.min(n, lo + per);
     const dd = new Uint16Array(hi - lo);

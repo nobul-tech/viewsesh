@@ -20,7 +20,7 @@ permissions: {}
 
 jobs:
   s3:
-    name: s3 (${{ matrix.os }})
+    name: s3 (${{ matrix.os }}, vm ${{ matrix.vm }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     permissions:
@@ -29,6 +29,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04]
+        # Two jobs, so two runner VMs (CPU models vary between them).
+        vm: [1, 2]
     defaults:
       run:
         shell: bash
@@ -61,7 +63,7 @@ jobs:
         run: node spike/search/fetch-models.ts "$RUNNER_TEMP/models" granite-97m-multilingual-r2
       - name: S3 runs
         env:
-          RUNNER_LABEL: ${{ matrix.os }}
+          RUNNER_LABEL: ${{ matrix.os }}-vm${{ matrix.vm }}
         run: |
           node spike/search/s3/s3-runner.ts --models-dir "$RUNNER_TEMP/models" --work-dir "$RUNNER_TEMP/s3" \
-            --label "$RUNNER_LABEL" --reps 3 --queries 12 --delete-after
+            --label "$RUNNER_LABEL" --reps 3 --queries 24 --delete-after

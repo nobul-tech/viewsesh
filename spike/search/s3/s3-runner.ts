@@ -12,7 +12,7 @@
 // is new. Prints every child's output between marker lines.
 //
 // Usage: node s3-runner.ts --models-dir <dir> --work-dir <dir> --label <s>
-//          [--counts 84000,370000,...] [--reps 3] [--queries 12]
+//          [--counts 84000,370000,...] [--reps 3] [--queries 24]
 //          [--variants 1t-read,1t-resident,4w-read,4w-resident]
 //          [--delete-after]
 // Throwaway spike code, never merged.
@@ -39,7 +39,7 @@ interface Opts {
 function args(): Opts {
   const a = process.argv.slice(2);
   if (a.includes("--help")) {
-    process.stdout.write("Usage: node s3-runner.ts --models-dir <dir> --work-dir <dir> --label <s> [--counts n,...] [--reps 3] [--queries 12] [--variants ...] [--delete-after]\n");
+    process.stdout.write("Usage: node s3-runner.ts --models-dir <dir> --work-dir <dir> --label <s> [--counts n,...] [--reps 3] [--queries 24] [--variants ...] [--delete-after]\n");
     process.exit(0);
   }
   const o: Opts = {
@@ -48,7 +48,7 @@ function args(): Opts {
     label: "",
     counts: [84000, 370000, 1900000, 5000000, 12000000],
     reps: 3,
-    queries: 12,
+    queries: 24,
     variants: ["1t-read", "1t-resident", "4w-read", "4w-resident"],
     deleteAfter: false,
   };
