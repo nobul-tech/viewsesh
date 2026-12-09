@@ -13,6 +13,11 @@ release-please reads ([release-please.md](release-please.md)).
 
 v1.0 (2026-12-09), mission 305f-2-records-yaml (delegate of
 7141-70-scaffolding).
+v1.1 (2026-12-09): independent doc review 305f-2-docrev-1: the
+Requirements lead-in names every source its rows cite; the Phase 2 test
+says what replaces `<viewsesh checkout>`; one paragraph rewrapped. Then
+the author: "Alternatives" cites D7141-058 only for the language of a
+parser written in the repository, and REQ-BLD-093 for REQ-SEC-152.
 
 Status: awaiting the commander's approval at the Phase 2 gate. Phase 2
 test: run on macOS arm64 under Node 26.3.1 on 2026-12-09, passed; not run
@@ -46,8 +51,10 @@ larger risk ([Alternatives](#alternatives)).
 
 ## Requirements
 
-From the mission brief of 305f-2-records-yaml, each checked in the Phase
-2 run (S8) or in the package metadata (S1):
+The requirements come from the mission brief of 305f-2-records-yaml.
+Each row cites what checked it: the package metadata (S1), the
+repository (S3), the documentation (S5), the installed code (S7) or the
+Phase 2 run (S8).
 
 | Requirement | `yaml` 2.9.1 |
 |-------------|--------------|
@@ -131,9 +138,10 @@ npm package `yaml@2.9.1`, exact-pinned in `tools/repo-check/package.json`
 and the root lockfile. Ranked against the evaluation principles: (1) the
 documented npm install; (2) no provenance, so the lockfile integrity hash
 (`sha512-3NxN8+78...Eb2yFw==`) and the registry signature are the
-controls; (3) the newest release, also the newest REQ-SEC-151 allows; (4,
-5) one npm tarball on every OS; (6) installed by `npm ci`; (7) a release
-every few months, advisories fixed in patch releases; (8) no build step.
+controls; (3) the newest release, also the newest REQ-SEC-151 allows;
+(4, 5) one npm tarball on every OS; (6) installed by `npm ci`; (7) a
+release every few months, advisories fixed in patch releases; (8) no
+build step.
 
 Use in the checks:
 
@@ -171,7 +179,8 @@ installs the same files on every platform; the Node that RFC-0008 pins
 The test installs the pinned package with no install scripts in an empty
 folder, then runs a TypeScript script from a second folder, outside the
 install, against a viewsesh checkout. Node runs the script directly
-(type stripping).
+(type stripping). Replace `<viewsesh checkout>` with that checkout's
+path.
 
 macOS and Linux (zsh or bash):
 
@@ -313,13 +322,14 @@ Nothing else was installed.
   advisory database did not yet list (S4). markdownlint-cli2 already
   brings in a `js-yaml` 5 ([markdownlint-cli2.md](markdownlint-cli2.md)),
   which does not make it the better parser to call directly.
-- A parser written in the repository (D7141-058 and the commander's
-  preference favour no dependency when the gap is small). Not chosen: the
-  gap is not small. The workflows alone use block and flow mappings and
-  sequences (`permissions: {}`, `branches: [main]`), double-quoted, plain
-  and block scalars (`|`, `>-`), comments and `${{ }}` expressions inside
-  plain scalars (S9). The checks gate security requirements (REQ-BLD-053,
-  REQ-SEC-152), so a parser that reads one file differently from GitHub
+- A parser written in the repository, in TypeScript (D7141-058), as the
+  commander's preference for the standard library over a third-party
+  package when the gap is small would suggest. Not chosen: the gap is not
+  small. The workflows alone use block and flow mappings and sequences
+  (`permissions: {}`, `branches: [main]`), double-quoted, plain and block
+  scalars (`|`, `>-`), comments and `${{ }}` expressions inside plain
+  scalars (S9). The checks gate security requirements (REQ-BLD-053,
+  REQ-BLD-093), so a parser that reads one file differently from GitHub
   lets a bad workflow pass; matching the YAML 1.2 spec and reporting line
   numbers would take a test suite of its own, where `yaml` passes the
   yaml-test-suite with no dependency.
