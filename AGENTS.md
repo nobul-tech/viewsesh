@@ -47,9 +47,8 @@ These steps are the definition of done.
    where `<a>` is the merging account's GitHub noreply address
    (D7141-104): it writes the message and prints the subject, author email
    and head SHA. Pass them with the file to `gh pr merge <pr> --squash`
-   (the email as `--author-email`), then run
-   `npm run attest -- check-commit <sha> --author <a>` on `main`'s new
-   commit
+   (the email as `--author-email`), then check `main`'s new commit with
+   `npm run attest -- check-commit <sha> --author <a>`
    ([RFC-0007, "Squash merges"](rfcs/0007-agent-attestation.md#squash-merges)).
    A failed macOS or Windows run on `main` opens an issue (D7141-095).
 
@@ -125,8 +124,8 @@ Commands and the Layout directories arrive with the scaffolding;
   lands on `main` as one commit carrying every attestation and sign-off of
   its commits. A pull request with any agent commit lands under the
   merging account's GitHub noreply address, the attestations recording
-  the agents (D7141-104); a person's own pull request keeps that person as
-  author (RFC-0007, "Squash merges").
+  the agents (D7141-104); one whose commits are all by one person or one
+  allow-listed bot keeps that author (RFC-0007, "Squash merges").
 - Branch prefixes: `feature/`, `fix/`, `docs/`. Work in a git worktree, not
   the main checkout.
 - Agents reach GitHub through the commander's authenticated `gh` CLI or

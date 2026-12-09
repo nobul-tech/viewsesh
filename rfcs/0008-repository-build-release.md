@@ -49,7 +49,10 @@ Versions:
   checks it; the `trailers` push run builds the address at run time from
   `github.actor_id` and `github.actor` through `env:` ("CI workflows");
   Motivation, the settings paragraph and "Security and privacy" follow.
-  Motivation cites the renumbered RFIs 7141-82 and 83.
+  Motivation cites the renumbered RFIs 7141-82 and 83. Doc review 9615-5
+  round 2, wording only: "Commit identities" no longer repeats its table
+  and heading line on D7141-104; Motivation says in one sentence why the
+  RFIs were renumbered; "Security and privacy" says "authored under".
 - v1.7 (2026-12-09, mission 7141-58-rfc8-followup): acceptance review
   7141-55's requirement findings, as the session commander settled them
   (D7141-071, review after). B1 and N1: REQ-BLD-073 names the call forms
@@ -289,9 +292,9 @@ fast Linux checks ("81) ok lets go with all your suggestions here",
 D7141-095). Answering RFI 7141-82, he settled the merge method: "lets use
 squash, thats decided." (D7141-103). Answering RFI 7141-83, he chose the
 account that merges, whose GitHub noreply address authors each squash
-commit of an agent pull request (D7141-104). (Asked in the session as RFI
-7141-57/58; renumbered 7141-82/83, those numbers being taken by turn 45's
-RFIs.)
+commit of an agent pull request (D7141-104). He was asked them as RFIs
+7141-57 and 58, renumbered because turn 45's RFIs already held those
+numbers.
 
 Decisions this builds on ([decision log](../docs/decisions.md)): D7141-001
 (the repository), D7141-002 (MIT), D7141-004 (three OSes), D7141-009 (free
@@ -1050,18 +1053,17 @@ the squashed root commit of D7141-066 included, is never checked again,
 and a pull request's own commits are checked only as part of it. Each
 commit pushed to `main`, the squash commit of a merge included, is
 checked by the job's push run (RFC-0007 REQ-HRN-101; REQ-BLD-086). A
-squash commit's author follows RFC-0007, "Squash merges". For a pull
-request with any agent commit it is the merging account under its GitHub
-noreply address, so no personal address enters the history, and the
-attestations record the agents; D7141-104 amends D7141-065 for squash
-commits only, and agents' own commits stay `info@nobul.tech`. The push
-run passes that address to `check-commit --author`, so REQ-BLD-054
-accepts it for a commit that carries `Agent-Attestation`. Such a squash
-commit may carry, beside its attestations, the `Signed-off-by` lines of
-the people whose commits it squashed: the one exception to REQ-HRN-020,
-which applies only to the check of commits on `main`. In a
-checkout whose local identity is `info@nobul.tech`, the maintainer commits
-under his own address per commit, with
+squash commit's author follows RFC-0007, "Squash merges", and the table's
+last row: no personal address enters the history, and the attestations
+record the agents (D7141-104). The push run passes the pushing account's
+GitHub noreply address, for a squash merge the merging account's, to
+`check-commit --author`, so REQ-BLD-054 accepts it for a commit that
+carries `Agent-Attestation`. Such a squash commit may carry, beside its
+attestations, the `Signed-off-by` lines of the people whose commits it
+squashed: the one exception to REQ-HRN-020, which applies only to the
+check of commits on `main`. In a checkout whose local identity is
+`info@nobul.tech`, the maintainer commits under his own address per
+commit, with
 `git -c user.email=<address> commit -s` or a git alias in his own user
 configuration, never with `git config --worktree` (Unresolved questions).
 GitHub's "Update branch" button adds a merge commit under the clicking
@@ -1475,7 +1477,7 @@ requires:
   person's own signed-off commits carry that person's address, a bot's
   commits its own identity, and no tracked file names a person's own
   address (REQ-BLD-054, 055, 086; D7141-022, D7141-065, D7141-077). The
-  squash commit of an agent pull request is authored by the merging
+  squash commit of an agent pull request is authored under the merging
   account's GitHub noreply address, so it adds no personal address
   either, and it is checked too, after the merge (RFC-0007 REQ-HRN-101;
   D7141-103, D7141-104).

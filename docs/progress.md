@@ -221,11 +221,12 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     the `attest` tool test-first.
   - The commander's answers: RFI 7141-83 (which GitHub identity merges,
     since `info@nobul.tech` belongs to an account other than the merging
-    one) gives D7141-104: squash commits are authored by the merging
-    account under its GitHub noreply address, their messages carrying the
-    agents' attestations (principles v1.23). RFI 7141-84 (turning rebase
-    and merge commits off): yes, he switches them off in the repository's
-    settings after the first squash merge. RFI 7141-85 (the `rfc` label):
+    one) gives D7141-104: a pull request with any agent commit lands as a
+    squash commit authored by the merging account under its GitHub
+    noreply address, its message carrying the agents' attestations
+    (principles v1.23). RFI 7141-84 (turning rebase
+    and merge commits off in the repository's settings once the first
+    tool-built squash merge succeeds): yes. RFI 7141-85 (the `rfc` label):
     yes, the label exists. RFIs 7141-82 to 85 were asked in the session
     as RFIs 7141-57 to 60 and renumbered, those numbers being taken by
     the RFIs of turns 45 and 46.
@@ -242,9 +243,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      not committed yet (REQ-BLD-056); the commander applies them with
      `npm run repo:settings` once it exists, or by hand from RFC-0008's
      "Rulesets" table before then. The `main` ruleset allows squash only
-     and requires linear history (RFC-0008 v1.8); the commander turns
-     rebase and merge commits off in the repository's settings after the
-     first squash merge (RFI 7141-84, turning them off: yes).
+     and requires linear history (RFC-0008 v1.8); rebase and merge
+     commits are turned off in the repository's settings once the first
+     tool-built squash merge succeeds (RFI 7141-84).
   4. **After the push.** Run the writer-lock probes
      (`7141-44-lock-probes/`) on Windows and Linux, which gate RFC-0002's
      acceptance; run the D7141-063 tools' Phase 2 tests locally on Windows

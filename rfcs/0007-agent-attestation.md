@@ -17,9 +17,10 @@ Versions:
   commits only). New REQ-HRN-100 (the squash commit's author) and
   REQ-HRN-101 (CI checks each commit that reaches `main`, in its push
   run). The mixed pull request question is closed by "Squash merges", the
-  `--author-email` question by D7141-104, and the hook question's
-  requirements take REQ-HRN-102 on. Doc review 9615-6: one reading for
-  each rule of "Squash merges", each with a Test plan row.
+  `--author-email` question is narrowed by D7141-104 to whether GitHub
+  accepts the noreply address, and the hook question's requirements take
+  REQ-HRN-102 on. Doc review 9615-6 (two rounds): wording of "Squash
+  merges" and its Test plan rows.
 - v1.2 (2026-12-09): commit identities (D7141-065). REQ-HRN-021 applies
   to the agent identity `info@nobul.tech`, REQ-HRN-022 exempts allow-listed
   bots, and CI checks only the commits a pull request adds (RFC-0008).
@@ -69,18 +70,18 @@ checks. D7141-077 limits a person's own address to that person's own
 commits: agent commits and every tracked file keep to `info@nobul.tech`.
 
 [D7141-103](../docs/decisions.md), from the commander's answer to RFI
-7141-82 ("lets use squash, thats decided"; asked in the session as RFI
-7141-57/58; renumbered 7141-82/83, those numbers being taken by turn 45's
-RFIs): pull requests merge by squash only. GitHub's squash runs no hooks
-and takes the merging account's default email, so v1.3 specifies the
-tool that builds the squash commit's message and author, and a check of
-each commit that reaches `main`, which no pull-request check sees.
+7141-82, asked as 7141-57 ("lets use squash, thats decided"): pull
+requests merge by squash only. GitHub's squash runs no hooks and takes
+the merging account's default email, so v1.3 specifies the tool that
+builds the squash commit's message and author, and a check of each
+commit that reaches `main`, which no pull-request check sees.
 
 [D7141-104](../docs/decisions.md), from the commander's answer to RFI
-7141-83: a squash commit is authored by the account that merges, under
-its GitHub noreply address, so no personal address enters the history,
-and its message's attestations record the agents. It amends D7141-065
-for squash commits only: agents' own commits stay `info@nobul.tech`.
+7141-83, asked as 7141-58: a squash commit is authored by the account
+that merges, under its GitHub noreply address, so no personal address
+enters the history, and its message's attestations record the agents. It
+amends D7141-065 for squash commits only: agents' own commits stay
+`info@nobul.tech`.
 
 Prior art: the Linux kernel requires `Assisted-by: AGENT_NAME:MODEL_VERSION
 [TOOL1] [TOOL2]` and forbids agents from adding `Signed-off-by`
@@ -175,6 +176,8 @@ npm run attest -- check-commit <rev> --author <noreply>
 ```
 
 `<noreply>` is the merging account's GitHub noreply address (D7141-104).
+An agent commit, here and in REQ-HRN-100, is a commit that carries
+`Agent-Attestation`.
 
 1. `squash-body` reads the pull request with
    `gh pr view <pr> --json number,title,headRefOid,commits` and checks
@@ -205,14 +208,15 @@ or `Signed-off-by` (the key matched without regard to case, the line kept
 as written), in order of first appearance: commits in pull request order,
 lines in message order. A line equal to one already written, once
 trailing whitespace and carriage returns are removed from both, is
-dropped. Trailers are read from the last paragraph of each commit message only
-(its `messageHeadline`, a blank line, then its `messageBody`), as git
-reads them; other trailers are not carried. Every trailer test in this
-section, in `squash-body` and in `check-commit`, reads trailers the same
-way, the key matched without regard to case. With no such line, the body
-is the first paragraph alone. The tool never writes a trailer line that
-is not in the commits (no invented value, REQ-HRN-019's rule), and the
-same input always gives the same output (REQ-HRN-023).
+dropped. Trailers are read from the last paragraph of each commit
+message only (its `messageHeadline`, a blank line, then its
+`messageBody`), as git reads them; other trailers are not carried. Every
+trailer test in this section, in `squash-body` and in `check-commit`,
+reads trailers the same way, the key matched without regard to case.
+With no such line, the body is the first paragraph alone. The tool never
+writes a trailer line that is not in the commits (no invented value,
+REQ-HRN-019's rule), and the same input always gives the same output
+(REQ-HRN-023).
 
 The author (REQ-HRN-100) comes from each commit's git author: the first
 entry of the commit's `authors` list in `gh`'s output, since later

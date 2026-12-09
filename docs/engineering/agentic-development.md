@@ -13,7 +13,9 @@ working in this repository.
 
 v1.12 (2026-12-09, mission 7141-60): the "Merge" and "Agent attestation"
 rows follow D7141-104: a squash commit of a pull request with any agent
-commit is by the merging account's GitHub noreply address.
+commit is by the merging account's GitHub noreply address. Doc review
+9615-9 round 2: the "Merge" row names the allow-listed bot's pull request
+beside the person's.
 
 v1.11 (2026-12-09, mission 7141-60): the "Merge" row says agents merge by
 squash only, with RFC-0007's `attest` tool, and the `trailers` job checks
@@ -202,7 +204,7 @@ Test integrity rules for agents:
 | Doc review | Every changed `.md` file is reviewed with [`agents/prompts/doc-reviewer.md`](../../agents/prompts/doc-reviewer.md); verdicts go in the PR body | CI PR-body check (REQ-HRN-016) | adopt |
 | Model diversity | A second model family reviews tier-3 changes where available | process | plan |
 | Evidence in PRs | The PR body holds what [AGENTS.md step 6](../../AGENTS.md#process-for-every-task) lists; it links the CI run instead of pasting output, and UI screenshots use synthetic fixtures | PR template | adopt |
-| Merge | Agents merge every tier whenever a merge makes sense, before and after the repository's first push to GitHub, once the required checks pass (Linux only, D7141-095) and an independent reviewer has posted its verdict (D7141-016, D7141-030, D7141-087). They merge by squash only, with the message that RFC-0007's `npm run attest -- squash-body` builds; a pull request with any agent commit is squashed under the merging account's GitHub noreply address, its message carrying the agents' attestations, and a person's own pull request keeps that person as author. They check `main`'s new commit with `npm run attest -- check-commit` (D7141-103, D7141-104; [RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges)); a CI review action follows under D7141-017 | ruleset: required checks, squash merges only; the `trailers` CI job on each push to `main` (REQ-HRN-101) | adopt |
+| Merge | Agents merge every tier whenever a merge makes sense, before and after the repository's first push to GitHub, once the required checks pass (Linux only, D7141-095) and an independent reviewer has posted its verdict (D7141-016, D7141-030, D7141-087). They merge by squash only, with the message that RFC-0007's `npm run attest -- squash-body` builds; a pull request with any agent commit is squashed under the merging account's GitHub noreply address, its message carrying the agents' attestations, and one whose commits are all by one person or one allow-listed bot keeps that author. They check `main`'s new commit with `npm run attest -- check-commit` (D7141-103, D7141-104; [RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges)); a CI review action follows under D7141-017 | ruleset: required checks, squash merges only; the `trailers` CI job on each push to `main` (REQ-HRN-101) | adopt |
 | CODEOWNERS | Tier-3 paths name the maintainer, for notification. A required approval waits for a second human maintainer: GitHub refuses an approval from the PR's own account | `.github/CODEOWNERS` | adopt (notify); plan (required approval) |
 | Practitioner review | The outside practitioner review that [D7141-030](../decisions.md) requires before legal use | release checklist | plan (before legal use) |
 

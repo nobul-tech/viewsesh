@@ -147,13 +147,13 @@ A principle changes only through a new decision that supersedes its source.
   whenever a merge makes sense, before and after the first push, after an
   independent verdict and CI where the repository's rules require it.
   Each pull request lands on `main` as one commit whose message carries
-  every attestation of its commits; one with any agent commit is authored
-  by the merging account under its GitHub noreply address, the
-  attestations recording the agents. Agents reach GitHub through the
-  commander's authenticated tools until they get a token of their own;
-  every agent commit records who made it, while people sign off under
-  their own address (D7141-016, D7141-017, D7141-031, D7141-033,
-  D7141-065, D7141-084, D7141-087, D7141-103, D7141-104;
+  every attestation of its commits; when any of those commits is an
+  agent's, the merging account authors it under its GitHub noreply
+  address, and the attestations record the agents. Agents reach GitHub
+  through the commander's authenticated tools until they get a token of
+  their own; every agent commit records who made it, while people sign
+  off under their own address (D7141-016, D7141-017, D7141-031,
+  D7141-033, D7141-065, D7141-084, D7141-087, D7141-103, D7141-104;
   [RFC-0007](rfcs/0007-agent-attestation.md)).
 - **P19 Settled words stay settled.** Decisions are logged as
   `D<sid4>-<nnn>` with their source and not contradicted, agent decisions
