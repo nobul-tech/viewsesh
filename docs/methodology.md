@@ -4,8 +4,8 @@ How viewsesh acquires, preserves, verifies and presents AI-agent
 transcripts, written so an examiner or expert can describe and reproduce it.
 Not legal advice.
 
-v0.9 (2026-12-09): citations name the requirements RFC-0001 v1.12 and
-RFC-0002 v1.11 split, one obligation per ID (mission 7141-63-req-splits).
+v0.9 (2026-12-09): citations follow the requirement splits of RFC-0001 v1.12
+and RFC-0002 v1.11, one obligation per ID (mission 7141-63-req-splits).
 v0.8 (2026-12-09): builds that change between acquisitions (RFC-0010),
 parses, reparses and one writer per library (RFC-0002 v1.9), the
 transformations and method IDs of the renderers (RFC-0001 REQ-UI-028, 057
@@ -127,8 +127,7 @@ content out (RFC-0001, "Content rendering", D7141-072). Each transformation
 below is a registry entry (RFC-0001 REQ-UI-028, 102, 103); a transformation
 that the code applies and this section does not describe fails the build's
 tests. Shown text, with each transformation undone, gives back the record
-bytes; a property test checks it (RFC-0001 REQ-UI-024 to 028, 085, 102,
-103).
+bytes; a property test checks it (RFC-0001 REQ-UI-024 to 028, 102).
 
 ### Text renderer
 
@@ -152,13 +151,16 @@ The registry IDs are RFC-0001's:
   built from it (RFC-0001 REQ-UI-057). The entry records the parser and
   its version and the allow-list. Consumed syntax, such as emphasis
   markers, is recorded by source range; the raw toggle shows it. Markdown
-  nested deeper than 32 levels shows as one code block that says why.
-- **html-as-text**: raw HTML shows as text; an HTML block as a code block.
+  nested deeper than 32 levels shows as one code block that says why
+  (REQ-UI-094).
+- **html-as-text**: raw HTML shows as text; an HTML block as a code block
+  (REQ-UI-092).
 - **link-inert**: a link, autolink or image shows as its text, then its
-  target in code style; nothing is fetched, opened or made clickable.
+  target in code style; nothing is fetched, opened or made clickable
+  (REQ-UI-093).
 - **tab-stop**: in a code block, a tab advances to the next stop of the
   width the adapter's field catalog states, else 8 columns; the text keeps
-  its tab characters (REQ-UI-095).
+  its tab characters (REQ-UI-058, 095).
 - **pdf-line-continuation**: in a PDF, a line wider than the page continues
   on the next printed line after a continuation mark that is not part of
   the text (REQ-UI-098).

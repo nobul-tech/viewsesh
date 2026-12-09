@@ -9,18 +9,21 @@ they stopped on the commander's word ("2 rounds of reviews is fine so stop
 soon"). **Audience**: Whoever writes RFC-0001 and RFC-0002 v1.6.
 
 v1.6 (2026-12-09): m19 and m30 done by RFC-0001 v1.12 and RFC-0002 v1.11
-(mission 7141-63-req-splits). v1.5 (2026-12-08): m17, m25, m26, m32, m33,
-m34 and m36 done; m23's `record.meta` bound made; m12's question and risk
-statement added. v1.4: m2, m3, m6, m7, m11, m14 and m15 done. v1.3: m24, m35
-and m28 done. v1.2: m21, m22 and m31 done; m8 and m13 completed after
-review. v1.1: the first RFC-0001 v1.6 batch marked done. v1.0 (2026-12-08),
-session commander 7141. An issue replaces this file once the repository is
-pushed (D7141-010).
+(mission 7141-63-req-splits); the States paragraph notes their ID splits.
+v1.5 (2026-12-08): m17, m25, m26, m32, m33, m34 and m36 done; m23's
+`record.meta` bound made; m12's question and risk statement added. v1.4: m2,
+m3, m6, m7, m11, m14 and m15 done. v1.3: m24, m35 and m28 done. v1.2: m21,
+m22 and m31 done; m8 and m13 completed after review. v1.1: the first RFC-0001
+v1.6 batch marked done. v1.0 (2026-12-08), session commander 7141. An issue
+replaces this file once the repository is pushed (D7141-010).
 
-States: **fixed** (v1.5 already meets the finding), **done** (v1.6 made
-the change), **next** (v1.6 makes the change), **question** (v1.6 adds an
-unresolved question with a suggested answer). "High" marks findings about
-facts that cannot be recovered later, security, or a missing test oracle.
+States: **fixed** (v1.5 already meets the finding), **done** (a later
+revision made the change), **next** (v1.6 makes the change), **question**
+(v1.6 adds an unresolved question with a suggested answer). "High" marks
+findings about facts that cannot be recovered later, security, or a missing
+test oracle. Requirement IDs are those of the revision that made the change:
+RFC-0001 v1.12 and RFC-0002 v1.11 split many of them, and their version
+entries map each split.
 
 ## RFC-0001
 
@@ -43,7 +46,7 @@ facts that cannot be recovered later, security, or a missing test oracle.
 | m15 | How bundled documents are shown under REQ-SEC-005 and 011 | done | REQ-UI-056: build-time HTML in an in-app view; REQ-SEC-011 allows one listed module |
 | m16 | Custody events missing from REQ-PRV-020 | fixed | REQ-PRV-020 and the `location-change` and `process-exit` events |
 | m17 | Test gaps: bundle scan fails on React; the CSP test is vacuous; no settings spy; no pseudo-terminal | done | Lint over first-party source; CSP tested through a test-only hook; a spy on harness settings paths (the REQ-UI-010 test row). Release-artifact packaging test: fixed; CLI tests on a pseudo-terminal: done |
-| m19 | Compound requirements, wrong tags, ID ranges | done | RFC-0001 v1.12 and RFC-0002 v1.11 split them, one obligation per ID (D7141-041; mission 7141-63), and retag. ID ranges: fixed, `rfcs/README.md` reserves every area |
+| m19 | Compound requirements, wrong tags, ID ranges | done | RFC-0001 v1.12 and RFC-0002 v1.11 split them, one obligation per ID (D7141-041; mission 7141-63-req-splits), and retag. ID ranges: fixed, `rfcs/README.md` reserves every area |
 | m20 | The HTML export CSP blocks its fonts | done | REQ-EXP-007 adds `font-src data:`; the style hash is fixed |
 
 ## RFC-0002

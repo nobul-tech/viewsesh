@@ -32,16 +32,16 @@ mission 7141-19):
   into 008 and 030, 003 into 003 and 031, 009 into 009 and 032, 012 into
   012 and 033, 013 into 013 and 034 to 043, 016 into 016 and 044 to 046,
   018 into 018 and 047, 020 into 020, 048 and 049, 021 into 021 and 400.
-  The session commander reserved REQ-STO-050 to 099 and REQ-SEC-400 to 449
-  for RFC-0001 once 009 and 022 to 049 were used. Citations of split IDs,
-  this file's and RFC-0002's, follow them; equivalence review 01ea-4
-  checked every split, and REQ-UI-113, REQ-CLI-028 and REQ-SEC-401, split
-  on its findings, come last, out of text order. Tags match their test
-  rows: REQ-UI-058, REQ-EXP-014, REQ-SEC-002 and 006 become `[example]`,
-  REQ-EXP-005 `[property]`; REQ-UI-082 uses "While" for a state. 7141-50's
-  RFI 8: the REQ-SEC-013 test row checks that a pending file whose ID the
-  log already holds is not appended again (REQ-SEC-037). REQ-CLI-006 moves
-  to the CLI test row, which runs under the floor Node.
+  The session commander reserved REQ-STO-050 to 099 and REQ-SEC-400 to 449 for
+  RFC-0001, to use after REQ-STO-009 and REQ-SEC-022 to 049. Citations of split
+  IDs, this file's and RFC-0002's, follow the splits; equivalence review 01ea-4
+  checked every split, and REQ-UI-113, REQ-CLI-028 and REQ-SEC-401, split on its
+  findings, take the last IDs, out of text order. Tags match their test rows:
+  REQ-UI-058, REQ-EXP-014, REQ-SEC-002 and 006 become `[example]`, REQ-EXP-005
+  `[property]`; REQ-UI-082 uses "While" for a state. 7141-50's RFI 8: the
+  REQ-SEC-013 test row checks that a pending file whose ID the log already holds
+  is not appended again (REQ-SEC-037). REQ-CLI-006 moves from the packaging test
+  row to the CLI test row, which runs under the floor Node.
 - v1.11 (2026-12-09, mission 7141-54-followups): REQ-CLI-006 names the
   floor Node release that `.github/tool-pins.json` pins, not a number, so
   a 24.x security release moves the pin file, not a requirement that
@@ -361,7 +361,7 @@ Terms:
 |----|--------------------|
 | REQ-CLI-001 | The CLI shall provide `ingest`, `list`, `show`, `verify` (with `--session <selector>`, RFC-0002 REQ-PRV-045), `reparse [--harness <name>]` (RFC-0002 REQ-PRV-041, 063, 064), `handover` and `export` (RFC-0009 REQ-EXP-221: HTML, Markdown and JSON; PNG and PDF stay in the app). [example] |
 | REQ-CLI-009 | Each CLI command that writes to the library, a migration included, shall accept `--wait <seconds>` (RFC-0002 REQ-STO-021). [example] |
-| REQ-CLI-010 | Each CLI command that opens the library shall accept `--migrate` (REQ-STO-026). [example] |
+| REQ-CLI-010 | Each CLI command that opens the library shall accept `--migrate` (RFC-0002 REQ-STO-026). [example] |
 | REQ-CLI-011 | When a CLI command is given `--help`, it shall exit 0. [example] |
 | REQ-CLI-028 | When a CLI command is given `--help`, it shall print usage. [example] |
 | REQ-CLI-012 | If a CLI command is given an unknown flag, then it shall exit 2. [example] |
@@ -372,10 +372,10 @@ Terms:
 | REQ-CLI-014 | Every CLI command shall exit 2 on a usage error, a selector or version key that matches nothing or several, or an output path its command refuses (RFC-0009 REQ-EXP-221). [example] |
 | REQ-CLI-015 | Every CLI command shall exit 3 with the reason when its target or the library cannot be read or opened (REQ-STO-053). [example] |
 | REQ-CLI-016 | Every CLI command shall exit 6 when the library needs a newer viewsesh (RFC-0002 REQ-STO-048). [example] |
-| REQ-CLI-017 | Every CLI command shall exit 5 when the library needs `--migrate` (REQ-STO-045). [example] |
-| REQ-CLI-018 | Every CLI command shall exit 4 when it cannot take the writer lock in time (REQ-STO-021). [example] |
+| REQ-CLI-017 | Every CLI command shall exit 5 when the library needs `--migrate` (RFC-0002 REQ-STO-045). [example] |
+| REQ-CLI-018 | Every CLI command shall exit 4 when it cannot take the writer lock in time (RFC-0002 REQ-STO-021). [example] |
 | REQ-CLI-019 | Every CLI command shall exit 1 when it fails after it starts, a `verify` mismatch included, except where REQ-CLI-020 requires 7. [example] |
-| REQ-CLI-020 | `verify --expect-root` shall exit 7 when it meets an incomplete content root (REQ-PRV-078). [example] |
+| REQ-CLI-020 | `verify --expect-root` shall exit 7 when it meets an incomplete content root (RFC-0002 REQ-PRV-078). [example] |
 | REQ-CLI-021 | When more than one of the exit codes of REQ-CLI-004 and 014 to 020 applies, a CLI command shall exit with the first that applies in the order 0, 2, 3, 6, 5, 4, then 1 or 7. [example] |
 | REQ-CLI-005 | The CLI shall write control, invisible and bidirectional characters to a terminal as the REQ-UI-026 markers. [property] |
 | REQ-CLI-022 | The CLI shall write raw bytes only with `--raw` to a file or pipe. [example] |
@@ -885,7 +885,7 @@ directory when the second exits.
 | E2E: IPC from a child frame and another origin is rejected; every channel but drop resolution rejects raw path strings, reused tokens and another window's tokens, and logs a rejected path only as its hash; a contract test lists every bridge function and shows none passes a main-world string to the drop-resolution channel; a synthetic `new File()` gets no token; the GUI started with a path argument and a `second-instance` event ingests nothing | REQ-SEC-002, 007, 015, 017, 023 to 029, 401 |
 | Lint over first-party source (Biome, approved under D7141-069: `noRestrictedImports`, `noRestrictedGlobals`, `noDangerouslySetInnerHtml`, `noRestrictedElements` and GritQL plugins, each with a must-fail fixture), since bundled libraries such as React contain the banned sinks; a bundle scan for network modules only, which finds them only in the modules RFC-0010 REQ-SEC-309 names; startup replaces the globals in every process but the update process | REQ-SEC-009, 011, 032 |
 | OS-level network accounting (Linux: a network namespace with no route and a connect audit; macOS and Windows: firewall or ETW audit) over a scripted app session and a CLI ingest, verify and export: with updates off, no connection and no DNS query; with updates on, against the release artifact (RFC-0010 test plan), connections and DNS queries only by or for the update process, to RFC-0010 REQ-SEC-301's hosts, and none by the CLI | REQ-SEC-010 |
-| Unit: page caps; kill the utility process mid-ingest and mid-search, the renderer and the export window mid-render: a utility process appends each `process-exit` entry with its fields (plus `ingest-interrupted` for the ingest), the stopped job is reported and not run again, queued jobs survive, and a spy shows the main process opening no database file; three kills within 60 s stop the restarts with a message; pending entries survive a quit and a kill of the main process and are appended, before any other job, at the next start, a pending file whose ID the log already holds is not appended again, and their files are owner-only; kill the update process mid-check and find no custody entry | REQ-SEC-012, 013, 016, 033 to 046 |
+| Unit: page caps; kill the utility process mid-ingest and mid-search, the renderer and the export window mid-render: a utility process appends each `process-exit` entry with its fields (plus `ingest-interrupted` for the ingest), the stopped job is reported and not run again, queued jobs survive, and a spy shows the main process opening no database file; three kills within 60 s stop the restarts with a message; pending entries survive a quit and a kill of the main process and are appended, before any other job, at the next start, a pending file whose ID the log already holds is not appended again, and pending files are owner-only; kill the update process mid-check and find no custody entry | REQ-SEC-012, 013, 016, 033 to 046 |
 
 ## Unresolved questions
 
