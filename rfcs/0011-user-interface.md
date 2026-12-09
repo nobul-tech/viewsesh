@@ -9,6 +9,14 @@
 
 Versions:
 
+- v1.2 (2026-12-09): design review c3b4-5, round 2 (pass with minor
+  findings), applied: Back is the Escape key binding and a Back button
+  (REQ-UI-206); the key bindings are marked in "Shortcuts"; `lang=""` in
+  the WCAG table and its test; Close Window quits on every OS; the
+  automated check's axe-core tags named in Design; the wording check
+  covers every mention of accessibility; Select All in the library is
+  the Edit role's; an invalid `library` counts as a location that holds
+  no library (REQ-UI-226); REQ-UI-238 and 239 move to "Records".
 - v1.1 (2026-12-09): design review c3b4-4, round 1 (2 blocking, 15
   minor findings). Commands and key bindings are separate entries of one
   table, and no key binding is a character key alone (REQ-UI-212, 214,
@@ -106,7 +114,7 @@ Terms:
 | REQ-UI-203 | When one session has been the only one selected in the library pane for 300 ms, the session view shall open it (RFC-0001 REQ-UI-052) and focus shall stay in the library pane; while several sessions are selected, the open session shall stay as it was and the pane shall show the selection count (RFC-0009 REQ-EXP-201). [example] |
 | REQ-UI-204 | When the user opens a record's provenance (RFC-0001 REQ-UI-022) or raw bytes (REQ-UI-025), the detail panel shall show them beside the session view; when the panel closes, focus shall return to the record that opened it. [example] |
 | REQ-UI-205 | The View menu shall show and hide the library pane, the detail panel and the status bar, each by its own command. [example] |
-| REQ-UI-206 | Settings, About (RFC-0010 REQ-UPD-006), Keyboard Shortcuts and the bundled documents (RFC-0001 REQ-UI-056) shall open as views inside the main window that keep the session view's state; Escape or the Back command shall return to the previous view, with focus on the element that had it. [example] |
+| REQ-UI-206 | Settings, About (RFC-0010 REQ-UPD-006), Keyboard Shortcuts and the bundled documents (RFC-0001 REQ-UI-056) shall open as views inside the main window that keep the session view's state; the Escape key binding or the view's Back button shall return to the previous view, with focus on the element that had it. [example] |
 | REQ-UI-207 | The main window's title shall be "viewsesh" while no session is open, else the harness name, a space, the lookup prefix of the session content root, " - viewsesh". [example] |
 | REQ-UI-208 | The status bar shall show the library folder's name and, when it comes from a variable, that variable (RFC-0001 REQ-UI-054); the writing-job queue with a cancel control per queued job (RFC-0002 REQ-STO-022); the count of versions a newer adapter can re-parse, with the Re-parse command (RFC-0002 REQ-PRV-041); and the update notice and restart control (RFC-0010 REQ-UPD-008, 010). [example] |
 | REQ-UI-209 | Every error the app shows shall say what failed (a file by its display path, a session by harness and lookup prefix, a setting by its label), what happened and what the user can do, in words from the string table that meet RFC-0001 REQ-UI-029, and shall never show a stack trace. [example] |
@@ -146,7 +154,7 @@ Terms:
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-UI-225 | The Settings view shall offer the settings of Design, "Settings", in its sections, each with a visible label and its current value; a change shall take effect at once, with no Apply button, no restart and no move of focus. [example] |
-| REQ-UI-226 | If `settings.json` holds a value that fails its key's schema, for any key but `library`, whose case RFC-0001 REQ-STO-008 governs, then the app shall use that key's default, say in the Settings view which setting it reset, and keep the file's value until the user changes that setting. [example] |
+| REQ-UI-226 | If `settings.json` holds a value that fails its key's schema, for any key but `library`, whose invalid value counts as a chosen location that holds no library (RFC-0001 REQ-STO-008), then the app shall use that key's default, say in the Settings view which setting it reset, and keep the file's value until the user changes that setting. [example] |
 | REQ-UI-227 | Each section of the Settings view shall offer Restore Defaults, which asks for confirmation and then sets that section's settings to their defaults; it shall never change the library location. [example] |
 
 ### Appearance
@@ -168,6 +176,11 @@ Terms:
 | REQ-UI-235 | The app shall meet every WCAG 2.2 level A and AA success criterion, as WCAG2ICT applies it to software, in the light and dark token sets and in forced-colours mode, on every platform of RFC-0008 Design, "Supported platforms"; Design, "WCAG 2.2 AA" maps each criterion to the requirements that meet it. [example] |
 | REQ-UI-236 | The automated accessibility check (Design, "Testing accessibility") over every view of Design, "Screens", in the light and dark token sets, shall run every rule its checker maps to a WCAG 2.0, 2.1 or 2.2 level A or AA criterion, rules its checker turns off by default included, and fail on any violation, and on any result for colour contrast or target size that the checker could not decide and that no reviewed entry in the check's exception list names with its reason. [example] |
 | REQ-UI-237 | Every document, view and release note that mentions accessibility shall say that the app is designed and tested against WCAG 2.2 AA and how it is tested, and shall never claim conformance or compliance, except to a criterion a test proves (P8). [example] |
+
+### Records
+
+| ID | Requirement (EARS) |
+|----|--------------------|
 | REQ-UI-238 | The Copy Record Reference command shall put on the clipboard, as plain text, the active record's harness, transcript identity, locator, record hash and session content root, each labelled, from the values the gutter and band show (RFC-0001 REQ-UI-008). [example] |
 | REQ-UI-239 | When the user enters a locator or a record hash's lookup prefix in Go to Record…, the session view shall move to the one record that matches, list the records when several match, or say that none matches. [example] |
 
@@ -281,10 +294,10 @@ record values (REQ-SEC-351).
   Zoom (S5). Its Help menu gets the system's search field through the
   `help` role (S4). The app menu has no Services submenu in v0.1: it
   would hand selected transcript text to other apps (REQ-SEC-350).
-- Close Window on macOS closes the main window and leaves the app
-  running, as macOS apps do; a click on its Dock icon opens the window
-  again. On Windows and Linux, closing the main window quits. A quit
-  waits for writing jobs as RFC-0010 REQ-UPD-009 says.
+- Close Window closes the main window, which quits the app on every OS,
+  macOS included: with one window, a running app without it would leave
+  every menu item that opens a view with no window to open it in
+  (REQ-SEC-350).
 - On Windows and Linux Electron draws the menu bar in the window (S4).
   Each top-level label carries an `&` access key (`&File`, `&Edit`,
   `&View`, `&Window`, `&Help`), and `autoHideMenuBar` stays false. GNOME
@@ -297,8 +310,10 @@ record values (REQ-SEC-351).
 
 ### Shortcuts
 
-| Command | macOS | Windows and Linux |
-|---------|-------|-------------------|
+Commands' shortcuts, then the window-wide key bindings:
+
+| Command or key binding | macOS | Windows and Linux |
+|------------------------|-------|-------------------|
 | Add Folder… | Command+O | Ctrl+O |
 | Export… | Shift+Command+E | Ctrl+Shift+E |
 | Settings… | Command+comma | Ctrl+comma |
@@ -308,8 +323,9 @@ record values (REQ-SEC-351).
 | Provenance Band, Raw Text | Shift+Command+B, Shift+Command+T | Ctrl+Shift+B, Ctrl+Shift+T |
 | Zoom In, Zoom Out, Actual Size | Command+plus, Command+minus, Command+0 | Ctrl+plus, Ctrl+minus, Ctrl+0 |
 | Keyboard Shortcuts | Command+slash | Ctrl+slash, F1 |
-| Next and previous region | F6, Shift+F6 | F6, Shift+F6 |
 | Enter Full Screen | Control+Command+F (role) | F11 (role) |
+| Next and previous region (key binding) | F6, Shift+F6 | F6, Shift+F6 |
+| Back from a view, close a dialog (key binding) | Escape | Escape |
 
 Reserved, never assigned to any other command (REQ-UI-214): the
 accelerators Electron gives its roles on each OS (the Edit and Window
@@ -324,8 +340,9 @@ Regions in F6 order: toolbar, library pane, band, session view, detail
 panel, status bar; a hidden region is skipped. Within a region:
 
 - **Library pane**: a list box of sessions, with Up and Down, Shift with
-  arrows to extend, Command or Ctrl+A to select all (RFC-0009
-  REQ-EXP-201); selecting one opens it (REQ-UI-203).
+  arrows to extend, and the Edit menu's Select All, which selects every
+  session while the list has focus (RFC-0009 REQ-EXP-201); selecting one
+  opens it (REQ-UI-203).
 - **Session view**: one tab stop (REQ-UI-217). Rows are `article`
   elements in a `feed`, the WAI-ARIA pattern for a long list that renders
   as it scrolls, each with its place in the whole session (REQ-UI-218).
@@ -441,7 +458,7 @@ is met:
 | 2.5.1, 2.5.2, 2.5.7 | no gesture needed; actions on release; every drag has a click and keyboard path | REQ-UI-223 |
 | 2.5.3 | accessible names hold the visible label | REQ-UI-236 |
 | 2.5.8 | 24 CSS px targets or an exception | REQ-UI-222 |
-| 3.1.1, 3.1.2 | the string table's language; transcript text has an indeterminate language and no `lang` | REQ-UI-211 |
+| 3.1.1, 3.1.2 | the string table's language; transcript text has an indeterminate language, marked `lang=""` | REQ-UI-211 |
 | 3.2.1, 3.2.2 | selecting a session changes content, not context; settings apply without moving focus | REQ-UI-203, 225 |
 | 3.3.1 to 3.3.4 | errors name the item and the fix; Restore Defaults asks first; nothing stored is deleted (P9) | REQ-UI-209, 227 |
 | 3.3.7 | no flow asks for the same information twice | none |
@@ -452,7 +469,9 @@ is met:
 
 - **Automated check**: axe-core (Deque, MPL-2.0), injected into each view
   of the Electron app through Playwright's `_electron` API with
-  `page.evaluate(axe.source)` and run with REQ-UI-236's tags (S9).
+  `page.evaluate(axe.source)` and run with the tags that mark REQ-UI-236's
+  rules in axe-core: `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and
+  `wcag22aa` (S9).
   `@axe-core/playwright` is not used: its `analyze()` opens a new page,
   which Electron does not support (S10). axe-core's one WCAG 2.2 rule,
   `target-size`, is off by default, so the check asserts it ran, and
@@ -524,7 +543,7 @@ REQ-SEC-352 to T2, as its REQ-SEC-150 requires.
 | DOM tests over a fixture library: the regions and their labels, the empty state with its button and drop text, the first-run view and Help > Notices, the detail panel returning focus, each view opening inside the main window and Escape restoring the view and focus | REQ-UI-200 to 202, 204, 206 |
 | E2E: a session selected for 300 ms opens with focus kept in the list, and arrowing past sessions faster opens none of them; selecting three keeps the open session and shows "3 selected"; each View command hides and shows its pane; the window title with and without a session | REQ-UI-203, 205, 207 |
 | DOM tests: the status bar's library name and variable, the queue with cancel controls, the re-parse count and command, the update notice and restart control | REQ-UI-208 |
-| Unit over every error of the string table: names its item, says what happened and what to do, passes RFC-0001 REQ-UI-029's blocklist, holds no stack trace; lint finds no literal interface text outside the string table; the document's `lang` | REQ-UI-209, 211 |
+| Unit over every error of the string table: names its item, says what happened and what to do, passes RFC-0001 REQ-UI-029's blocklist, holds no stack trace; lint finds no literal interface text outside the string table; the document's `lang`, and `lang=""` on every element that holds transcript content | REQ-UI-209, 211 |
 | E2E with an accessibility-tree probe: ingest progress, outcomes, the job queue, export progress, update notices and search counts arrive as `status` or `alert` and focus does not move; a notice with an action stays until dismissed | REQ-UI-210 |
 | Unit over the command table per OS: every entry has a label and an enabled condition, every command a menu place; no key shared where both entries can act; no reserved shortcut; every shortcut holds Command or Control or is a function key; no shortcut or key binding is a character key alone or with only Shift; the built menus and context menu match Design, "Menus" and "Commands"; disabled commands show disabled | REQ-UI-212 to 214 |
 | E2E per OS, generated from the command table: each command invoked from its menu by keyboard and by its shortcut, each key binding in its region; a Tab and F6 walk of every view reaches every control and returns to its start; Escape closes each dialog and returns focus | REQ-UI-215, 216 |
@@ -533,7 +552,7 @@ REQ-SEC-352 to T2, as its REQ-SEC-150 requires.
 | DOM measurement of every pointer target in every view against 24 by 24 CSS px and the exceptions | REQ-UI-222 |
 | E2E: adding a folder, resizing a pane, reordering band fields and scrolling, each by clicks only and by keyboard only | REQ-UI-223 |
 | DOM tests: each hover element appears on focus, stays under the pointer and closes with Escape; lint finds no information in `title` attributes | REQ-UI-224 |
-| E2E: each setting changes the app at once with focus kept; a schema-invalid value of each key but `library` falls back to its default, is reported and stays in the file, while an invalid `library` opens no library and asks for a location (RFC-0001 REQ-STO-008); Restore Defaults asks and resets its section and never the library | REQ-UI-225 to 227 |
+| E2E: each setting changes the app at once with focus kept; a schema-invalid value of each key but `library` falls back to its default, is reported and stays in the file, while an invalid `library` is treated as a location that holds no library: no library opens and the app asks for a location (RFC-0001 REQ-STO-008); Restore Defaults asks and resets its section and never the library | REQ-UI-225 to 227 |
 | E2E: each Appearance value sets `themeSource`; under System, an emulated OS change switches token sets within 1 s | REQ-UI-228 |
 | Unit over every declared token pair in the light and dark sets with the WCAG formula; a pair at 2.999:1 fails | REQ-UI-229 |
 | E2E with forced colours emulated, and a manual pass on Windows with a contrast theme: focus indicators, control boundaries and the band and gutter borders visible | REQ-UI-230 |
@@ -543,7 +562,7 @@ REQ-SEC-352 to T2, as its REQ-SEC-150 requires.
 | DOM tests with the text-spacing style injected through a test hook: no clipped text, rows re-measured | REQ-UI-234 |
 | The automated check over every view in light and dark: no violation, `target-size` ran, no unlisted `incomplete` result for contrast or target size; a seeded violation and a seeded dark-only contrast failure are found | REQ-UI-236 |
 | `toMatchAriaSnapshot` per view, the automated check, the tests of this table and the manual screen-reader checklist per release, mapped criterion by criterion as Design, "WCAG 2.2 AA" lists | REQ-UI-235 |
-| String-table and documentation test: no "conforms", "compliant" or "compliance" beside "WCAG", and every text that names WCAG states "designed and tested against WCAG 2.2 AA" and links how it is tested | REQ-UI-237 |
+| String-table and documentation test: no "conforms", "compliant" or "compliance" beside "WCAG", and every string, document and release note that mentions accessibility or WCAG states "designed and tested against WCAG 2.2 AA" and links how it is tested | REQ-UI-237 |
 | E2E: Copy Record Reference puts the labelled values as plain text only, equal to the gutter's and band's; Go to Record… with a locator, a unique prefix, a shared prefix and an unknown value moves, lists or says none matches | REQ-UI-238, 239 |
 | Unit: the menu is set before the first window; in a release build no `reload`, `forceReload`, `toggleDevTools`, `services` or `about` role and no item that opens a URL, a path or a window; a spy on `shell` during a walk of every menu item records no call | REQ-SEC-350 |
 | Property over fixtures whose native IDs, file names, paths and content hold bidirectional, invisible and control characters: every window title, menu label, native dialog text, notification and `accessibleTitle` holds none of their bytes | REQ-SEC-351 |
