@@ -9,6 +9,13 @@
 
 Versions:
 
+- v1.11 (2026-12-09, orchestrator 7141-68-search-rfc): re-review 2e00-9
+  (R1-1, R1-2, R3-1): REQ-SRC-205 states coverage only while
+  `search.semantic` is on, so it no longer contradicts REQ-SRC-160;
+  REQ-SRC-047, 062 and 223 name the semantic leg, not searches, as the
+  user of a generation; its test row checks progress with the setting on
+  and off; the RFC-0011 REQ-UI-202 text cites Design, "Settings", and
+  RFC-0011's first-run test row gains the line offering semantic search.
 - v1.10 (2026-12-09, mission 2e00-10-v110): three sets of changes.
   - A, equivalence review 2e00-8: REQ-SRC-185 and 052 restart only below
     their exit limits (F1, F2); REQ-SRC-093 updates the helpers under
@@ -434,8 +441,8 @@ Terms:
 | REQ-SRC-203 | When the index process has exited with nothing to index (REQ-SRC-202), the main process shall start it again at the next report that REQ-SRC-045 names or at Resume. [example] |
 | REQ-SRC-046 | The index process shall size each batch so that its embedding takes at most 2 s (target, spike S2) on the machine that runs it. [example] |
 | REQ-SRC-204 | Pause and quit shall take effect in the index process within one batch. [example] |
-| REQ-SRC-047 | While a generation builds, searches shall use it. [example] |
-| REQ-SRC-205 | While a generation builds, searches shall state its coverage. [example] |
+| REQ-SRC-047 | While a generation builds, the semantic leg shall use it. [example] |
+| REQ-SRC-205 | While a generation builds and `search.semantic` is on, searches shall state its coverage. [example] |
 | REQ-SRC-206 | While a generation builds, no search shall wait for indexing. [example] |
 | REQ-SRC-048 | The app shall show indexing progress as a status message (RFC-0011 REQ-UI-210), records examined of searchable records for the generation that builds. [example] |
 | REQ-SRC-207 | The app shall show the indexing progress of REQ-SRC-048 with Pause and Resume. [example] |
@@ -465,11 +472,11 @@ Terms:
 | REQ-SRC-060 | Each generation shall record its model repository and full commit, the path, size and SHA-256 of each model file, the tokenizer file's SHA-256, the quantization, the dimensions, the input rule, the chunking rule, the query and document templates, the floor, the runtime epoch, its state (`building`, `ready`, `retired`) and its creation time. [example] |
 | REQ-SRC-221 | Each batch shall record the runtime's name and version, the tokenizer library's name and version, and the runtime's thread count. [example] |
 | REQ-SRC-061 | viewsesh shall start a new generation only when the build's generation key (Design, "Generations") differs from that of every generation in the search index, never for a runtime version alone. [example] |
-| REQ-SRC-062 | Searches shall use the newest `ready` generation whose model files the build carries and whose runtime epoch equals the build's, else the newest `building` one, with its coverage. [example] |
+| REQ-SRC-062 | The semantic leg shall use the newest `ready` generation whose model files the build carries and whose runtime epoch equals the build's, else the newest `building` one, with its coverage. [example] |
 | REQ-SRC-063 | When a generation becomes `ready`, viewsesh shall mark every older generation `retired`. [example] |
 | REQ-SRC-222 | When a generation becomes `ready`, viewsesh shall delete the vectors of every older generation in the background. [example] |
 | REQ-SRC-064 | A release that changes the generation key by a new model shall also bundle the previous release's model files, so that the previous generation keeps answering while the new one builds. [example] |
-| REQ-SRC-223 | A library whose only generation the build cannot use (REQ-SRC-062) shall be answered by the new generation, with its coverage. [example] |
+| REQ-SRC-223 | In a library whose only generation the build cannot use (REQ-SRC-062), the semantic leg shall use the new generation, with its coverage. [example] |
 | REQ-SRC-065 | If a pull request changes the runtime's or the tokenizer's version, then CI shall embed the committed synthetic set at one thread. [example] |
 | REQ-SRC-224 | If a pull request changes the runtime's or the tokenizer's version, then CI shall fail unless every embedding of REQ-SRC-065 has its golden vector's SHA-256 or, where one differs, every embedding has a cosine similarity of at least 0.999 (target, spike S5) with its golden vector, or the pull request raises the runtime epoch. [example] |
 | REQ-SRC-066 | A record's provenance panel (RFC-0001 REQ-UI-022) shall name, for each of its vectors, the generation and the runtime version, tokenizer library version and thread count of the batch that embedded it. [example] |
@@ -1071,7 +1078,7 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | Kill the index process at injected points in a batch (SIGKILL; Windows `TerminateProcess`): after restart no vector is stored twice, at most one batch is lost, and the mark equals the last committed batch's | REQ-SRC-044, 201 |
 | Integration with an injected clock, with `search.semantic` on and with it off: indexing starts at start, after a reported writing job, and after a commit by a second process seen through `data_version`; the process exits after 60 s idle and starts again on the next report and at Resume | REQ-SRC-045, 202, 203 |
 | Integration with an injected slow model: batches stay under the bound, and pause and quit act within one batch; the pause survives a restart | REQ-SRC-046, 204, 208, 209 |
-| E2E: searches during a build return results with coverage below 100% and never wait; progress shows records examined of searchable records as a status message | REQ-SRC-047, 048, 205 to 207 |
+| E2E: with `search.semantic` on, searches during a build return results with coverage below 100% and never wait; with it on and with it off, progress shows records examined of searchable records as a status message | REQ-SRC-047, 048, 205 to 207 |
 | Unit with a test adapter at 1.0.0 and 1.1.0: after a reparse the new parse's records are indexed, unchanged texts reuse their vectors (spy: no embedding), and the 1.0.0 records never appear in results | REQ-SRC-049, 050, 210 |
 | Integration: a `viewsesh.db` replaced by an older copy, one from another library, and one whose largest record ID is below the mark: the index process keeps the vectors of matching generations, rebuilds map, marks and helpers, embeds only missing texts (spy) and logs why; `search` meanwhile writes nothing; from the swap until the new binding is recorded, the search process (checked at open and after a `data_version` change) runs T0 and filters alone, returns no semantic result and no word form, and says why | REQ-SRC-051, 119, 192 to 194, 211 to 215, 258 |
 | E2E on each OS: change the library location, open a hand-over into a new location, and create a library at another location on first run: the index process stops, the next search runs in a search process opened on the new library, and on Windows the old library's `index/` files are no longer held open | REQ-SRC-120, 195 |
@@ -1297,7 +1304,9 @@ new: update notices; search result counts and indexing progress, RFC-0012 REQ-SR
 old (REQ-UI-208): and the update notice and restart control (RFC-0010 REQ-UPD-008, 010).
 new: the update notice and restart control (RFC-0010 REQ-UPD-008, 010); and search indexing progress with Pause and Resume (RFC-0012 REQ-SRC-048, 207).
 old: | REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017 and 067 and RFC-0010 REQ-UPD-005 in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
-new: | REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017 and 067 and RFC-0010 REQ-UPD-005, and, where `search.semantic` ships off by default, a line offering semantic search (RFC-0012 Unresolved question 1), in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
+new: | REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017 and 067 and RFC-0010 REQ-UPD-005, and, where `search.semantic` ships off by default, a line offering semantic search (Design, "Settings"), in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
+old (test row of REQ-UI-200 to 202): the first-run view and Help > Notices,
+new: the first-run view, with the line offering semantic search only where `search.semantic` ships off, and Help > Notices,
 new commands (Edit menu, after Find): Find Next and Find Previous, RFC-0012 REQ-SRC-147's Next Result and Previous Result.
 new row in "Shortcuts", after "| Find | Command+F | Ctrl+F |": | Find Next, Find Previous | Command+G, Shift+Command+G | F3, Shift+F3 |
 ```
