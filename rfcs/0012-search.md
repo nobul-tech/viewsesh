@@ -10,39 +10,42 @@
 Versions:
 
 - v1.10 (2026-12-09, mission 2e00-10-v110): three sets of changes.
-  A, equivalence review 2e00-8: REQ-SRC-185 and 052 restart only below
-  their exit limits (F1, F2); REQ-SRC-093 updates the helpers under
-  `index/search.lock` (F3); REQ-SRC-256 and 257 are merged back into 095,
-  one exit mapping, and stay unused (F4); REQ-SRC-172 builds after the
-  confirmed deletion (F5); v1.9's "as RFC-0001's Components text already
-  says" should read "as the new text this RFC gives RFC-0001's Components
-  ("Changes other documents need") already says" (F6); new REQ-SRC-261
-  and 262, the search process's fallback on a refused index, join
-  REQ-SEC-467's test row; the rows of REQ-SRC-178 and 200 now assert
-  them; REQ-SRC-044 and 201 become `[example]`, as their row is.
-  B, the commander's order that `search.semantic` gate queries only
-  (D7141-123): REQ-SRC-021 is re-cut into 021, 160, 158, 159 and 162,
-  and 161 stays unused. Meanings changed (old -> new): 021 "load no
-  model" -> "run no semantic leg for a query"; 160 "show no semantic
-  label" -> also no More Like This control or semantic coverage; 158
-  "embed nothing" -> embedding and index maintenance continue as when
-  on; 159 "run no semantic leg" -> the search process keeps its model
-  loaded; 161 "keep the search index's vectors as they are" -> unused,
-  covered by 158; 162 "take effect without a restart" -> at the next
-  query without a restart; 116 loads the model at start and when the
-  setting turns on, while it is on -> at start whatever the setting;
-  203 also restarts the index process when the setting turns on -> not;
-  204 "Pause, quit and a setting change" -> "Pause and quit"; 246, 249
-  and 250 lose their `search.semantic` condition. Summary, Motivation,
-  Design ("Indexing", "Scale"), spike S2, Alternatives, Security and
-  privacy, the test plan and RFC-0011's `search.semantic` row follow;
-  Unresolved question 1 is reworded and question 10 (Pause, RFI
-  7141-114) added. C, the session commander's additions: RFC-0011
-  REQ-UI-202's first-run view gains the line offering semantic search
-  when it ships off; RFC-0004 and RFC-0008 have no other owner, and
-  `docs/features.json` and `docs/progress.md` are follow-ups of missions
-  7141-70 and 7141-72; Alternatives add a local HTTP search API
-  (rejected) and an MCP server over stdio (deferred, D7141-118).
+  - A, equivalence review 2e00-8: REQ-SRC-185 and 052 restart only below
+    their exit limits (F1, F2); REQ-SRC-093 updates the helpers under
+    `index/search.lock` (F3); REQ-SRC-256 and 257 are merged back into
+    095, one exit mapping, and stay unused (F4); REQ-SRC-172 builds after
+    the confirmed deletion (F5); v1.9's "as RFC-0001's Components text
+    already says" should read "as the new text this RFC gives RFC-0001's
+    Components ("Changes other documents need") already says" (F6); new
+    REQ-SRC-261 and 262, the search process's fallback on a refused
+    index, join REQ-SEC-467's test row; the rows of REQ-SRC-178 and 200
+    now assert them; REQ-SRC-044 and 201 become `[example]`, as their row
+    is.
+  - B, the commander's order that `search.semantic` gate queries only
+    (D7141-123): REQ-SRC-021 is re-cut into 021, 160, 158, 159 and 162,
+    and 161 stays unused. Meanings changed (old -> new): 021 "load no
+    model" -> "run no semantic leg for a query"; 160 "show no semantic
+    label" -> also no More Like This control or semantic coverage; 158
+    "embed nothing" -> embedding and index maintenance continue as when
+    on; 159 "run no semantic leg" -> the search process keeps its model
+    loaded; 161 "keep the search index's vectors as they are" -> unused,
+    covered by 158; 162 "take effect without a restart" -> at the next
+    query without a restart; 116 loads the model at start and when the
+    setting turns on, while it is on -> at start whatever the setting;
+    203 also restarts the index process when the setting turns on -> not;
+    204 "Pause, quit and a setting change" -> "Pause and quit"; 246, 249
+    and 250 lose their `search.semantic` condition. Summary, Motivation,
+    Design ("Indexing", "Scale"), spike S2, Alternatives, Security and
+    privacy, the test plan, RFC-0011's `search.semantic` row, the
+    `PRIVACY.md` item, the decisions note of "Changes other documents
+    need" and Sources follow; Unresolved question 1 is reworded and
+    question 10 (Pause, RFI 7141-114) added.
+  - C, the session commander's additions: RFC-0011 REQ-UI-202's
+    first-run view gains the line offering semantic search when it ships
+    off; RFC-0004 and RFC-0008 have no other owner, and
+    `docs/features.json` and `docs/progress.md` are follow-ups of
+    missions 7141-70 and 7141-72; Alternatives add a local HTTP search
+    API (rejected) and an MCP server over stdio (deferred, D7141-118).
 - v1.9 (2026-12-09, orchestrator 7141-68-search-rfc): two meanings fixed
   that the split exposed (RFIs 2e00-7-1 and 2e00-7-2): REQ-SRC-219, every
   unexpected exit of the index process writes no custody entry, not only
@@ -159,20 +162,20 @@ kind, role, time and any catalogued field, all inside the SQLite that
 turns on or off for queries (D7141-108, 123), finds records near the
 query in meaning with a bundled open-source BERT-class model,
 granite-embedding-97m-multilingual-r2 (D7141-109), run by
-`onnxruntime-web`'s WebAssembly build (D7141-110). The
-two ranked lists merge by reciprocal rank fusion, exact keyword matches
-always first, and every result names the methods that found it. A result
-opens in its session, in context.
+`onnxruntime-web`'s WebAssembly build (D7141-110). The two ranked lists
+merge by reciprocal rank fusion, exact keyword matches always first, and
+every result names the methods that found it. A result opens in its
+session, in context.
 
 Searches run in a read-only search process, so an ingest never holds them
 up. Keyword indexing happens inside each ingest; embedding happens later,
 in a lowest-priority index process, above a high-water mark, whether or
 not the setting is on, and searches answer from what is indexed so far,
-saying how much. The model is frozen
-per release: only a model change re-embeds, as a new generation built
-while the old one answers. Vectors and helpers live in a derived
-`index/search.db` in the library (D7141-116), keyed for v0.2 deletion;
-the design targets tens of GB in v0.1 and hundreds later (D7141-114).
+saying how much. The model is frozen per release: only a model change
+re-embeds, as a new generation built while the old one answers. Vectors
+and helpers live in a derived `index/search.db` in the library (D7141-116),
+keyed for v0.2 deletion; the design targets tens of GB in v0.1 and hundreds
+later (D7141-114).
 
 This RFC declares the requirement area `SRC` (search), beside the areas
 of [RFC-0000](0000-rfc-process.md#requirements).
@@ -1178,9 +1181,8 @@ new Design note after the paragraph ending "silicon build ("Builds") does not se
 ```
 
 **[RFC-0004](0004-threat-model.md)** (no other owner since 7141-62
-finished; PR 2 at any time): the Summary, T2's
-residual risk, and the Requirements cells of six threats (old, new;
-residual risk added):
+finished; PR 2 at any time): the Summary, T2's residual risk, and the
+Requirements cells of six threats (old, new; residual risk added):
 
 ```text
 Summary old: [RFC-0009](0009-session-exports.md), [RFC-0010](0010-updates.md) and
@@ -1286,7 +1288,7 @@ new rows in the Screens table (Design, "Screens"):
 | Search results | Find, or typing in the search field | results with labels and snippets, Context, More Like This, filters, "did you mean", Results by meaning ready | RFC-0012 REQ-SRC-005, 010 to 019, 100 to 107, 127 to 129, 136 to 154 |
 | Indexing status | the status bar | progress, Pause, Resume | RFC-0012 REQ-SRC-048, 207 |
 new Settings rows after "Updates":
-| Search | `search.semantic` | `true`, `false`; semantic results in searches (indexing always runs); default per RFC-0012 Unresolved question 1, until answered | RFC-0012 REQ-SRC-021, 116, 158 to 160, 162 |
+| Search | `search.semantic` | `true`, `false` (default per RFC-0012 Unresolved question 1, until answered); semantic results in searches (indexing always runs) | RFC-0012 REQ-SRC-021, 116, 158 to 160, 162 |
 | Search | `search.nearSpellings` | `true`, `false` (`false`) | RFC-0012 REQ-SRC-006, 130 |
 | Search | `search.indexingPaused` | `true`, `false` (`false`) | RFC-0012 REQ-SRC-208 |
 and in the Settings view's search section: the index size and Remove Search Index (RFC-0012 REQ-SRC-029, 171, 172).
