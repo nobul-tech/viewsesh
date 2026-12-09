@@ -13,11 +13,16 @@ catalog itself ([agentic-resources.md](../engineering/agentic-resources.md)).
 **Audience**: Session commander 7141 and the agents that will build the
 harness changes.
 
-v1.1 (2026-12-09): verification 05fc-7's findings applied before the
-note reached `main`: the deny rules and `workflow-lint` among today's
-checks, REQ-BLD-045 already catches edited tests (the swap-check proposal
-is dropped), three quotes and two titles corrected, sources added where
-it found none. v1.0 (2026-12-09), mission 7141-71-agent-harness.
+v1.2 (2026-12-09): doc review 05fc-10, wording and wrapping only (no
+finding changed); its questions answered: sources added for the skill
+directories, Codex hook trust and `/doctor`, the Böckeler date's origin
+stated, an unsourced remark on hosted eval services removed, and the
+intros of sections 3 and 5 reworded. v1.1: verification 05fc-7's findings
+applied before the note reached `main`: the deny rules and
+`workflow-lint` among today's checks, REQ-BLD-045 already catches edited
+tests (the swap-check proposal is dropped), three quotes and two titles
+corrected, sources added where it found none. v1.0 (2026-12-09), mission
+7141-71-agent-harness.
 
 ## Method
 
@@ -145,8 +150,8 @@ instruction writing: "Avoid boosters (IMPORTANT, MUST, CRITICAL) and
 scripted reasoning." and "Avoid mandatory delegation."
 ([unhobbling](https://claude.dev/blog/unhobbling-agent-harnesses/),
 2026-12-08), on the evidence of a small benchmark of Anthropic's own that
-measured cost per task, not rule adherence. This bears on
-the commander's own process rules (RFI 05fc-4 below).
+measured cost per task, not rule adherence. This bears on the commander's
+own process rules (RFI 05fc-4 below).
 
 ### 2.2 Small always-on context, area detail on demand
 
@@ -156,6 +161,7 @@ the commander's own process rules (RFI 05fc-4 below).
 | Gloaguen et al., [arXiv 2602.11988](https://arxiv.org/abs/2602.11988) (v3 2026-09-29) | "providing context files does not generally improve task success rates, while increasing inference cost by over 20% on average"; "instructions in the context files are well followed", while "repository overviews ... are not helpful". |
 | HumanLayer, [writing a good CLAUDE.md](https://www.humanlayer.dev/blog/writing-a-good-claude-md) (2025-11-25) | "As instruction count increases, instruction-following quality decreases uniformly." |
 | Stripe, [Minions part 2](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2) (date unknown) | "we almost exclusively give minions context from files that are scoped to specific subdirectories or file patterns, automatically attached as the agent traverses the filesystem." |
+| Anthropic, [skills](https://code.claude.com/docs/en/skills.md) (`/doctor`) | `/doctor` reports "the always-loaded guidance that remains, which Claude offers to migrate into skills and nested `CLAUDE.md` files that load on demand". |
 | Vercel, [AGENTS.md outperforms skills](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals) (2026-01-27) | "In 56% of eval cases, the skill was never invoked." |
 | Devin CLI, [rules](https://docs.devin.ai/cli/extensibility/rules) | "**Rules and AGENTS should be kept as small as possible.**" and a rule should "reference skills that the model should use in particular scenarios." |
 | OpenAI, [GPT-6 Astra prompts](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra) (2026-09-11) | "Prompting the model to read files before every edit is a great way to burn context and slow work down." |
@@ -187,7 +193,7 @@ and the rest by section.
 | Claude Code on the web | "Cloud sessions don't read your local `~/.claude/settings.json`." | [hooks](https://code.claude.com/docs/en/hooks.md) |
 | Cursor subagent | "Subagents start with a clean context. The parent agent includes relevant information in the prompt"; `subagentStart` "Can allow or deny subagent creation" and cannot inject context. Always-apply rules reached a subagent in 7141-14 probe 3; the docs are silent. | [subagents](https://docs.grok.com/build/agents-window/subagents.md), [hooks](https://docs.grok.com/build/agents-window/hooks.md) |
 | Cursor cloud agent | `sessionStart` is "Deferred while cloud agents can still start in a read-only environment"; "User-level hooks (`~/.cursor/hooks.json`) are not available in cloud agents." Repository `.cursor/rules/*.mdc` "apply to all agents using that repository". | [hooks](https://docs.grok.com/build/agents-window/hooks.md), [cloud best practices](https://docs.grok.com/build/agents-window/cloud-agent/best-practices.md) |
-| Codex, Devin, Copilot | Read `AGENTS.md` (Devin only its first 16 KiB); none of the pages read documents `@file` imports, so `@docs/design-principles.md` is likely a plain line there. | [Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [Devin](https://docs.devin.ai/onboard-devin/agents-md), [Copilot](https://docs.github.com/en/copilot/reference/custom-instructions-support) |
+| Codex, Devin, Copilot | Read `AGENTS.md` (Devin only its first 16 KiB); none of the pages read for this note documents `@file` imports, so `@docs/design-principles.md` is likely a plain line there. | [Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [Devin](https://docs.devin.ai/onboard-devin/agents-md), [Copilot](https://docs.github.com/en/copilot/reference/custom-instructions-support) |
 
 Anthropic's own advice for a rule a subagent must follow matches the
 commander's delegation duty: "If a rule must, such as "ignore the `vendor/`
@@ -200,10 +206,19 @@ deterministic way to give them a pointer. In Cursor, rules are the only
 channel into a subagent besides the parent's prompt, and the
 session-context hook never fires in a cloud agent, so its content must
 also be reachable from `AGENTS.md`. Two cross-vendor file names widen the
-reach for free: `.claude/skills/` is read by Claude Code, Cursor
-([skills](https://docs.grok.com/build/agents-window/skills.md)), Devin and
-Copilot, and `REVIEW.md` by Claude Code's review, Devin Review and Copilot
-code review.
+reach for free:
+
+- `.claude/skills/` is read by Claude Code, Cursor
+  ([skills](https://docs.grok.com/build/agents-window/skills.md)), Devin
+  ([skills](https://docs.devin.ai/product-guides/skills): its list of
+  skill paths names `.claude/skills/...`, and "All ten paths are scanned
+  in every repo.") and Copilot
+  ([add skills](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills):
+  "create a `.github/skills`, `.claude/skills`, or `.agents/skills`
+  directory"); Codex reads `.agents/skills`
+  ([build skills](https://learn.chatgpt.com/docs/build-skills)).
+- `REVIEW.md` is read by Claude Code's review, Devin Review and Copilot
+  code review (section 2.4).
 
 ### 2.4 Review against the rules
 
@@ -249,7 +264,7 @@ What fails:
   or faked the red step"; some tests "checked the implementation's output
   against itself"
   ([Böckeler](https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html),
-  page modified 2026-08-10).
+  modified 2026-08-10 per the page's metadata; its text shows no date).
 - Weakened tests that keep their shape: "Ordinary CI reports 2 passed for
   all three PRs." (an honest fix, a loosened assertion, and both;
   [DZone](https://dzone.com/articles/coding-agent-test-fixes), 2026-10-28).
@@ -261,13 +276,13 @@ What fails:
   checks to pass unit tests"
   ([NIST](https://www.nist.gov/caissi/cheating-ai-agent-evaluations)).
 - Counter-evidence on value: Böckeler's small eval found "no clearly
-  discernable difference based on TDD workflow versus no TDD workflow" at
-  "At least 3x the tokens", and points to mutation testing instead:
-  "Regression effectiveness can be monitored and improved with mutation
-  testing". viewsesh
-  keeps test-first for evidence (P8, P12: every requirement has a test that
-  was seen to fail), not for design, so the answer is to enforce outcomes
-  outside the agent, not to write longer TDD prompts.
+  discernable difference based on TDD workflow versus no TDD workflow", at
+  a cost of "At least 3x the tokens", and points to mutation testing
+  instead: "Regression effectiveness can be monitored and improved with
+  mutation testing". viewsesh keeps test-first for evidence (P8, P12: every
+  requirement has a test that was seen to fail), not for design, so the
+  answer is to enforce outcomes outside the agent, not to write longer TDD
+  prompts.
 
 What works:
 
@@ -282,8 +297,8 @@ What works:
 | Gate rollout | Start a gate in observe mode | "We've set it up with off, observe, and enforce modes." ([Anthropic](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)) |
 | Review | "never remove a test because it is failing" | [GitHub, 2,500 agent files](https://github.blog/ai-and-ml/github-copilot/how-to-write-a-great-agents-md-lessons-from-over-2500-repositories/) (2025-11-19) |
 
-None of the vendor pages read documents a mechanism that enforces
-test-first order: Anthropic's
+None of the vendor pages read for this note documents a mechanism that
+enforces test-first order: Anthropic's
 [best practices](https://code.claude.com/docs/en/best-practices.md) give it
 as prompt wording ("write a failing test that reproduces it, then fix
 it"), and Cursor as advice
@@ -344,12 +359,13 @@ is a candidate for later evaluation.
 [Inspect SWE](https://github.com/meridianlabs-ai/inspect_swe) and
 [Harbor](https://github.com/harbor-framework/harbor) are Python projects,
 which D7141-058 allows only as standard-library oracles: reference only.
-Braintrust and LangSmith are hosted services, which would take eval
-transcripts off the machine.
+Braintrust and LangSmith, which Anthropic's evals post names, were not
+evaluated for this note.
 
 ## 3. What exists and what is missing
 
-On `main` at `16600bc`; "specified" means an accepted RFC requires it.
+On `main` at `16600bc`. The "Specified" column names the accepted RFC
+requirement, or the agentic-development row, that asks for the artifact.
 
 | Artifact | Specified | On `main` | Gap |
 |----------|-----------|-----------|-----|
@@ -392,16 +408,18 @@ Cursor [hooks](https://docs.grok.com/build/agents-window/hooks.md),
 [changelog](https://grok.com/product/build/changelog) (2.0.5: "nest
 subagents up to five levels deep"); Codex
 [hooks](https://learn.chatgpt.com/docs/hooks) ("A `PreToolUse` error,
-timeout, or malformed response can let the tool run."); Copilot
+timeout, or malformed response can let the tool run." and "new or changed
+hooks are marked for review and skipped until trusted"); Copilot
 [risks and mitigations](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations)
 ("cannot approve or merge a pull request").
 
 ## 5. Requirement-to-harness map
 
 What must reach an agent in each area, and what should carry it.
-Requirement counts are rows on `main` (05fc-6); "area rule" is the
-proposed path-scoped rule of proposal A1 (section 6). Code paths are those
-RFC-0001 and RFC-0008 name; the exact globs follow the scaffolding.
+Requirement ranges are those on `main`, as mission 05fc-6 mapped them,
+except those marked in flight; the area rule of proposal A1 (section 6)
+would carry each row. Code paths are those RFC-0001 and RFC-0008 name;
+the exact globs follow the scaffolding.
 
 | Area | Governing specification | Must be in context there | Invariants and the check that holds each |
 |------|-------------------------|--------------------------|------------------------------------------|
@@ -611,11 +629,11 @@ For a later mission to apply as `Erratum` or `Since` markers
   guidance versus the commander's user-scope rules.** The unhobbling post
   (2026-12-08) recommends removing IMPORTANT and MUST markers and mandatory
   delegation; the commander's rules use both, and viewsesh's hard rules use
-  "never". Its evidence is cost on a toy benchmark, not adherence (V10).
-  Suggested answer: change nothing now; once tier C3 exists, run a
-  before-and-after eval of the wording in this repository's own guides, and
-  raise the user-scope question in aitools, since those rules govern every
-  repository.
+  "never". Its evidence is cost on a toy benchmark, not adherence
+  (Verification, V10). Suggested answer: change nothing now; once tier C3
+  exists, run a before-and-after eval of the wording in this repository's
+  own guides, and raise the user-scope question in aitools, since those
+  rules govern every repository.
 - **RFI 05fc-5: Other harnesses.** Codex, Devin and Copilot read
   `AGENTS.md` but probably not the imported principles. Suggested answer:
   support only Claude Code and Cursor for now, and add an emitter (for
