@@ -115,21 +115,38 @@ let bandEl = null;
 let onCommit = null;
 const searchState = { results: null };
 
-function bandRange(v, offset) {
-  const vh = v.scrollRect ? v.scrollRect.height : 0;
+// One rule for the band and for the DOM check (rects relative to the
+// viewport top, in CSS px, tolerance 0.5 px):
+// full: the first and last fully visible records (REQ-UI-003);
+// cover: no record fully visible, one record covers the viewport
+// (REQ-UI-044); partial: no record fully visible and none covers it, so
+// the viewport shows the end of one record and the start of the next (a
+// case the RFC does not name; the band shows both, marked "partial").
+const TOL = 0.5;
+function classify(rects, vh) {
   let first = -1;
   let last = -1;
   let cover = -1;
-  for (const it of v.getVirtualItems()) {
-    const top = it.start - offset;
-    const bottom = it.end - offset;
-    if (bottom <= 0 || top >= vh) continue;
-    if (top >= -0.5 && bottom <= vh + 0.5) {
-      if (first < 0) first = it.index;
-      last = it.index;
-    } else if (top <= 0 && bottom >= vh) cover = it.index;
+  let pFirst = -1;
+  let pLast = -1;
+  for (const r of rects) {
+    if (r.bottom <= TOL || r.top >= vh - TOL) continue;
+    if (pFirst < 0) pFirst = r.index;
+    pLast = r.index;
+    if (r.top >= -TOL && r.bottom <= vh + TOL) {
+      if (first < 0) first = r.index;
+      last = r.index;
+    } else if (r.top <= TOL && r.bottom >= vh - TOL) cover = r.index;
   }
-  return { first, last, cover };
+  if (first >= 0) return { mode: 'full', first, last };
+  if (cover >= 0) return { mode: 'cover', first: cover, last: cover };
+  if (pFirst >= 0) return { mode: 'partial', first: pFirst, last: pLast };
+  return { mode: 'none', first: -1, last: -1 };
+}
+
+function bandRange(v, offset) {
+  const vh = v.scrollRect ? v.scrollRect.height : 0;
+  return classify(v.getVirtualItems().map((it) => ({ index: it.index, top: it.start - offset, bottom: it.end - offset })), vh);
 }
 
 function App() {
@@ -168,9 +185,11 @@ function App() {
   const loc = (i) => (i < 0 || !o ? '-' : `L${i + 1} @${o.offsets[i]}`);
   const bandText = !o
     ? 'no session open'
-    : band.first >= 0
+    : band.mode === 'full'
       ? `synthetic · session spike-100k · file ${o.fileHash} · ${loc(band.first)} – ${loc(band.last)} · ${count} records`
-      : `synthetic · session spike-100k · file ${o.fileHash} · in ${loc(band.cover)} · ${count} records`;
+      : band.mode === 'cover'
+        ? `synthetic · session spike-100k · file ${o.fileHash} · in ${loc(band.first)} · ${count} records`
+        : `synthetic · session spike-100k · file ${o.fileHash} · partial ${loc(band.first)} – ${loc(band.last)} · ${count} records`;
   const translate = items.length ? items[0].start - offset : 0;
   const trackH = v.scrollRect ? v.scrollRect.height : 0;
   const thumbTop = total > 0 ? Math.round((offset / total) * Math.max(0, trackH - 24)) : 0;
@@ -183,7 +202,7 @@ function App() {
 
   return (
     <div className="app">
-      <div className="band" ref={(n) => { bandEl = n; }} data-first={band.first} data-last={band.last} data-cover={band.cover}>
+      <div className="band" ref={(n) => { bandEl = n; }} data-mode={band.mode} data-first={band.first} data-last={band.last}>
         {bandText}
         {`\nrender ${new Date().toISOString()} (local clock, unverified) · offset ${Math.round(offset)} of ${Math.round(total)}`}
       </div>
@@ -236,24 +255,21 @@ function afterPaint() {
 
 function checkBand() {
   const vp = listEl.getBoundingClientRect();
-  let first = -1;
-  let last = -1;
-  let cover = -1;
   let placeholders = 0;
   let visible = 0;
+  const rects = [];
   for (const n of blockEl.children) {
     const r = n.getBoundingClientRect();
     if (r.bottom <= vp.top || r.top >= vp.bottom) continue;
     visible++;
-    const i = Number(n.dataset.index);
     if (n.dataset.loaded !== '1') placeholders++;
-    if (r.top >= vp.top - 0.5 && r.bottom <= vp.bottom + 0.5) {
-      if (first < 0) first = i;
-      last = i;
-    } else if (r.top <= vp.top && r.bottom >= vp.bottom) cover = i;
+    rects.push({ index: Number(n.dataset.index), top: r.top - vp.top, bottom: r.bottom - vp.top });
   }
+  const dom = classify(rects, vp.height);
+  const { first, last, mode } = dom;
+  const cover = mode === 'cover' ? first : -1;
   const d = bandEl.dataset;
-  const ok = first >= 0 ? Number(d.first) === first && Number(d.last) === last : Number(d.cover) === cover;
+  const ok = d.mode === mode && Number(d.first) === first && Number(d.last) === last;
   let edges = null;
   if (!ok) {
     edges = [];
@@ -264,7 +280,7 @@ function checkBand() {
     }
     edges.push(['vp', Math.round(vp.height * 100) / 100]);
   }
-  return { ok, first, last, cover, placeholders, visible, edges, scrollTop: listEl.scrollTop, scrollLeft: listEl.scrollLeft };
+  return { ok, mode, first, last, cover, placeholders, visible, edges, scrollTop: listEl.scrollTop, scrollLeft: listEl.scrollLeft };
 }
 
 function waitSettled(timeoutMs = 10000) {
@@ -349,9 +365,9 @@ function scrollTest(ms, speed) {
       const c = checkBand();
       frames.push({
         interval, work: performance.now() - w0, ok: c.ok, placeholders: c.placeholders,
-        adj: store.stats.adjustments - adj0, offset: store.offset, target, first: c.first, last: c.last,
+        adj: store.stats.adjustments - adj0, offset: store.offset, target, first: c.first, last: c.last, mode: c.mode,
         scrollTop: c.scrollTop,
-        mismatch: c.ok ? null : { dom: [c.first, c.last, c.cover], band: [Number(bandEl.dataset.first), Number(bandEl.dataset.last), Number(bandEl.dataset.cover)], edges: c.edges },
+        mismatch: c.ok ? null : { dom: [c.mode, c.first, c.last], band: [bandEl.dataset.mode, Number(bandEl.dataset.first), Number(bandEl.dataset.last)], edges: c.edges },
       });
       if (ts - startTs < ms) requestAnimationFrame(frame);
       else {
@@ -369,6 +385,7 @@ function scrollTest(ms, speed) {
           over16ms: intervals.filter((x) => x > 16.7).length,
           workOver16ms: frames.filter((f) => f.work > 16).length,
           bandMismatchFrames: frames.filter((f) => !f.ok).length,
+          bandModes: { full: frames.filter((f) => f.mode === 'full').length, cover: frames.filter((f) => f.mode === 'cover').length, partial: frames.filter((f) => f.mode === 'partial').length, none: frames.filter((f) => f.mode === 'none').length },
           placeholderFrames: frames.filter((f) => f.placeholders > 0).length,
           adjustmentFrames: frames.filter((f) => f.adj > 0).length,
           scrollTopNonZeroFrames: frames.filter((f) => f.scrollTop !== 0).length,
@@ -437,7 +454,7 @@ async function run() {
     toPaintedMs: s.t - t0,
     timedOut: s.timedOut,
     visibleRows: s.check.visible,
-    firstLast: [s.check.first, s.check.last],
+    firstLast: [s.check.mode, s.check.first, s.check.last],
     pages: store.pageMs.slice(),
     totalSizePx: virtualizerRef.getTotalSize(),
     scrollTop: s.check.scrollTop,
