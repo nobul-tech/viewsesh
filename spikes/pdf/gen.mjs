@@ -199,8 +199,9 @@ export function isMarked(cp) {
 const hex = (n, w) => n.toString(16).toUpperCase().padStart(w, '0');
 
 class Lines {
-  constructor(out) {
+  constructor(out, markerMin = 0) {
     this.out = out;
+    this.markerMin = markerMin; // a marker counts at least this many units
     this.parts = [];
     this.col = 0;
     this.units = 0;
@@ -242,7 +243,7 @@ class Lines {
     if (!fresh && this.col + label.length > COLS) this.wrap();
     this.parts.push(`\u0001${label}\u0002`);
     this.col += label.length;
-    this.units += label.length;
+    this.units += Math.max(label.length, this.markerMin);
   }
   header(label) {
     this.out.push({ s: `\u0004${label}`, u: label.length });
@@ -426,7 +427,9 @@ function decodeWindow(rec, start, limit, L) {
 // rendered length, the continuation mark counted as 1) for every record.
 // A record whose bytes exceed `chunkUnits` renders in 1 MiB byte windows,
 // each opened by a header stating its byte range (RFC-0001, "Exports").
-export function* renderLines(records, chunkUnits) {
+// With markerMin > 0 every marker counts at least markerMin units, which
+// caps the markers (DOM elements) a chunk can hold at chunkUnits/markerMin.
+export function* renderLines(records, chunkUnits, markerMin = 0) {
   for (const rec of records) {
     const windowed = rec.size > chunkUnits;
     let off = 0;
@@ -437,7 +440,7 @@ export function* renderLines(records, chunkUnits) {
     }
     while (off < rec.size) {
       const out = [];
-      const L = new Lines(out);
+      const L = new Lines(out, markerMin);
       const used = decodeWindow(rec, off, windowed ? WINDOW_BYTES : rec.size, L);
       L.end();
       if (used === 0) throw new Error(`no progress at record ${rec.index} offset ${off}`);

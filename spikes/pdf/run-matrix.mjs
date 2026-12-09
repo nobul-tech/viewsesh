@@ -18,6 +18,7 @@ const HELP = `usage: node run-matrix.mjs [options]
   --case-timeout-s N   kill a case after N seconds (default 1800)
   --tag TEXT           tag copied into every line
   --fresh              open a new export window (renderer process) per chunk
+  --marker-min N       count every marker as at least N code units
   --help               this text
 Environment: ELECTRON_BIN overrides the Electron binary (else require('electron')).`;
 
@@ -40,6 +41,7 @@ const maxS = opt('max-s', '');
 const caseTimeout = Number(opt('case-timeout-s', '1800'));
 const tag = opt('tag', '');
 const fresh = args.includes('--fresh');
+const markerMin = opt('marker-min', '');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const electronBin = process.env.ELECTRON_BIN || createRequire(import.meta.url)('electron');
@@ -57,6 +59,7 @@ function runCase(kind, chunkMi, run) {
     };
     if (rangeMi > 0) env.SPIKE_RANGE_MI = String(rangeMi);
     if (fresh) env.SPIKE_FRESH = '1';
+    if (markerMin) env.SPIKE_MARKER_MIN = markerMin;
     if (maxS) env.SPIKE_MAX_S = maxS;
     const t0 = Date.now();
     const child = spawn(electronBin, [mainPath], { env, stdio: ['ignore', 'pipe', 'pipe'] });

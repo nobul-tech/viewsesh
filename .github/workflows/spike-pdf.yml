@@ -6,6 +6,12 @@
 # rendering). Content is generated from a seed; no corpus. Results are
 # printed to the log ("SPIKE " and "TABLE " lines). Actions pinned by SHA
 # as ci.yml pins them; read-only token.
+#
+# Run 1 (commit a437da9) measured chunk sizes 1 to 32 Mi in one export
+# window. Run 2 measures the proposed configuration: a new export window
+# per chunk (--fresh), chunks of 2 or 4 Mi code units, every marker
+# counted as at least 16 code units (--marker-min 16), then whole ranges:
+# the 100,000-record profile and 1 GiB hostile lines, end to end.
 name: spike-pdf
 
 on:
@@ -28,27 +34,51 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: chunks benign
+          - name: bound 2 Mi fresh m16
             timeout: 240
-            args: --kinds benign --chunks 1,4,8,16,32 --runs 5 --range-mi 64 --case-timeout-s 1800
-          - name: chunks bidi-lit
+            args: --kinds benign,mix,bidi-lit,bidi-esc,bad-alt --chunks 2 --runs 5 --range-mi 64 --fresh --marker-min 16 --case-timeout-s 1800
+          - name: bound 4 Mi fresh m16
             timeout: 240
-            args: --kinds bidi-lit --chunks 1,4,8,16,32 --runs 5 --range-mi 64 --case-timeout-s 1800
-          - name: chunks bidi-esc
-            timeout: 240
-            args: --kinds bidi-esc --chunks 1,4,8,16,32 --runs 5 --range-mi 64 --case-timeout-s 1800
-          - name: chunks bad-alt
-            timeout: 240
-            args: --kinds bad-alt --chunks 1,4,8,16,32 --runs 5 --range-mi 64 --case-timeout-s 1800
-          - name: chunks mix
-            timeout: 240
-            args: --kinds mix --chunks 1,4,8,16,32 --runs 5 --range-mi 64 --case-timeout-s 1800
-          - name: collapse ff zwsp 1 GiB
-            timeout: 120
-            args: --kinds ff,zwsp --chunks 1,8,32 --runs 5 --range-mi 0 --case-timeout-s 1200
-          - name: fresh window per chunk
-            timeout: 240
-            args: --kinds bidi-lit,benign --chunks 4,8 --runs 3 --range-mi 64 --case-timeout-s 1800 --fresh
+            args: --kinds benign,mix,bidi-lit,bidi-esc,bad-alt --chunks 4 --runs 5 --range-mi 64 --fresh --marker-min 16 --case-timeout-s 1800
+          - name: whole benign 100k
+            timeout: 300
+            args: --kinds benign --chunks 4 --runs 5 --range-mi 0 --fresh --marker-min 16 --case-timeout-s 3600
+          - name: whole bidi-lit 1 GiB r1
+            timeout: 350
+            args: --kinds bidi-lit --chunks 4 --runs 1 --range-mi 0 --fresh --marker-min 16 --max-s 19000 --case-timeout-s 20400 --tag r1
+          - name: whole bidi-lit 1 GiB r2
+            timeout: 350
+            args: --kinds bidi-lit --chunks 4 --runs 1 --range-mi 0 --fresh --marker-min 16 --max-s 19000 --case-timeout-s 20400 --tag r2
+          - name: whole bidi-lit 1 GiB r3
+            timeout: 350
+            args: --kinds bidi-lit --chunks 4 --runs 1 --range-mi 0 --fresh --marker-min 16 --max-s 19000 --case-timeout-s 20400 --tag r3
+          - name: whole bidi-lit 1 GiB r4
+            timeout: 350
+            args: --kinds bidi-lit --chunks 4 --runs 1 --range-mi 0 --fresh --marker-min 16 --max-s 19000 --case-timeout-s 20400 --tag r4
+          - name: whole bidi-lit 1 GiB r5
+            timeout: 350
+            args: --kinds bidi-lit --chunks 4 --runs 1 --range-mi 0 --fresh --marker-min 16 --max-s 19000 --case-timeout-s 20400 --tag r5
+          - name: whole bidi-esc 1 GiB r1
+            timeout: 350
+            args: --kinds bidi-esc --chunks 4 --runs 1 --range-mi 0 --fresh --marker-min 16 --max-s 19000 --case-timeout-s 20400 --tag r1
+          - name: whole bidi-esc 1 GiB r2
+            timeout: 350
+            args: --kinds bidi-esc --chunks 4 --runs 1 --range-mi 0 --fresh --marker-min 16 --max-s 19000 --case-timeout-s 20400 --tag r2
+          - name: whole bidi-esc 1 GiB r3
+            timeout: 350
+            args: --kinds bidi-esc --chunks 4 --runs 1 --range-mi 0 --fresh --marker-min 16 --max-s 19000 --case-timeout-s 20400 --tag r3
+          - name: whole bidi-esc 1 GiB r4
+            timeout: 350
+            args: --kinds bidi-esc --chunks 4 --runs 1 --range-mi 0 --fresh --marker-min 16 --max-s 19000 --case-timeout-s 20400 --tag r4
+          - name: whole bidi-esc 1 GiB r5
+            timeout: 350
+            args: --kinds bidi-esc --chunks 4 --runs 1 --range-mi 0 --fresh --marker-min 16 --max-s 19000 --case-timeout-s 20400 --tag r5
+          - name: whole bad-alt 1 GiB time-limited
+            timeout: 350
+            args: --kinds bad-alt --chunks 4 --runs 1 --range-mi 0 --fresh --marker-min 16 --max-s 19000 --case-timeout-s 20400 --tag r1
+          - name: whole bidi-lit 1 GiB one window
+            timeout: 350
+            args: --kinds bidi-lit --chunks 4 --runs 1 --range-mi 0 --marker-min 16 --max-s 19000 --case-timeout-s 20400 --tag one
     defaults:
       run:
         shell: bash

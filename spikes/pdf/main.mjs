@@ -38,12 +38,13 @@ const MAX_S = Number(env.SPIKE_MAX_S || 1e9);
 const SAMPLE_MS = Number(env.SPIKE_SAMPLE_MS || 50);
 const TAG = env.SPIKE_TAG || '';
 const FRESH = env.SPIKE_FRESH === '1'; // a new export window (process) per chunk
+const MARKER_MIN = Number(env.SPIKE_MARKER_MIN || 0); // units a marker counts at least
 const PAGE_UNITS = MI; // IPC page: at most ~1 Mi code units of lines
 const T0 = Date.now();
 // Unquantized performance.memory in the export window (a measuring aid).
 app.commandLine.appendSwitch('enable-precise-memory-info');
 
-const log = (obj) => console.log(`SPIKE ${JSON.stringify({ tag: TAG, kind: KIND, chunkMi: CHUNK_UNITS / MI, ...obj })}`);
+const log = (obj) => console.log(`SPIKE ${JSON.stringify({ tag: TAG, kind: KIND, chunkMi: CHUNK_UNITS / MI, fresh: FRESH, markerMin: MARKER_MIN, ...obj })}`);
 
 // ------------------------------------------------------------ sampling
 let exportPid = -1;
@@ -136,12 +137,13 @@ function countPages(buf) {
 
 // ------------------------------------------------------------ line source
 const opts = { bytes: BYTES, seed: SEED, records: RECORDS };
-const it = renderLines(recordsOf(KIND, opts), CHUNK_UNITS);
+const it = renderLines(recordsOf(KIND, opts), CHUNK_UNITS, MARKER_MIN);
 let carry = null;
 let sourceDone = false;
 let totalUnits = 0;
 let chunkUnits = 0;
 let chunkLines = 0;
+let chunkRendered = 0;
 let chunkOpen = false;
 
 function nextLine() {
@@ -180,6 +182,14 @@ ipcMain.handle('pull', () => {
       break;
     }
     page.push(ln.s);
+    // rendered code units: the line minus its encoding characters (the
+    // continuation mark U+0003 stands for one rendered character)
+    let enc = 0;
+    for (let k = 0; k < ln.s.length; k++) {
+      const c = ln.s.charCodeAt(k);
+      if (c === 1 || c === 2 || c === 4) enc++;
+    }
+    chunkRendered += ln.s.length - enc;
     pageUnits += ln.u;
     chunkUnits += ln.u;
     totalUnits += ln.u;
@@ -247,6 +257,7 @@ async function run() {
   let chunk = 0;
   let pdfBytes = 0;
   let pdfPages = 0;
+  let renderedTotal = 0;
   let stopReason = 'source-end';
   for (;;) {
     if (sourceDone && !carry) break;
@@ -270,6 +281,7 @@ async function run() {
     }
     chunkUnits = 0;
     chunkLines = 0;
+    chunkRendered = 0;
     genMs = 0;
     chunkOpen = true;
     takePhase();
@@ -297,6 +309,7 @@ async function run() {
     if (!KEEP) fs.unlinkSync(file);
     pdfBytes += pdf.length;
     pdfPages += pages;
+    renderedTotal += chunkRendered;
     const clearedP = waitFor('cleared');
     const tc = performance.now();
     wc.send('clear');
@@ -309,6 +322,7 @@ async function run() {
       event: 'chunk',
       chunk,
       units: chunkUnits,
+      rendered: chunkRendered,
       lines: chunkLines,
       totalUnits,
       elements: built.elements,
@@ -319,9 +333,9 @@ async function run() {
       buildWallMs: Math.round(buildWall),
       layoutMs: Math.round(built.layoutMs),
       fontsMs: Math.round(built.fontsMs),
-      fresh: FRESH,
       printMs: Math.round(printMs),
       clearMs: Math.round(cleared.clearMs),
+      elementsAfterClear: cleared.elements,
       clearWallMs: Math.round(clearWall),
       pdfBytes: pdf.length,
       pdfPages: pages,
@@ -343,6 +357,7 @@ async function run() {
     stopReason,
     chunks: chunk,
     totalUnits,
+    renderedTotal,
     pdfBytes,
     pdfPages,
     samples,
