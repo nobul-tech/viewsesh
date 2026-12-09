@@ -9,6 +9,53 @@
 
 Versions:
 
+- v1.13 (2026-12-09, mission 2e00-13-v113): re-review 2e00-12 of v1.12
+  (R) and session commander 7141's items on decisions D7141-126, 129, 131
+  and 133 (S).
+  - R, re-review 2e00-12, applied with orchestrator 7141-68's rulings:
+    F1, REQ-SRC-205 states the answering generation's coverage, and its
+    test row checks it during a Reindex; F2, REQ-SRC-247 and 248 leave out
+    `--pause`, `--resume` and `--rebuild-keyword-index`, Design,
+    "Indexing", says how long each process holds `index/search.lock`, and
+    new REQ-SRC-318 and 319 make the index process try the lock again
+    every 10 s while the app says another viewsesh process is indexing;
+    F3, the RFC-0001 REQ-SEC-021 text grants `settings.json` to `search`
+    and `index`, which both read it (REQ-SRC-092, 281); F4, new
+    REQ-SRC-317: the main process reads the pause every 10 s; F5, the
+    RFC-0002 REQ-STO-021 text, and that of its split sibling REQ-STO-036,
+    add `index --rebuild-keyword-index`; F6, REQ-SRC-316 holds while the
+    answering generation has the build's key and binds `index` too; F7,
+    REQ-SRC-313 and 314 check every condition of REQ-SRC-212; F8,
+    REQ-SRC-287 becomes `[property]`; F9, REQ-SRC-304 holds in every mode,
+    and Design, "Indexing", follows; F10, the
+    performance row runs the largest number of index workers; F11,
+    "(inferred)" in Design, "Keyword index maintenance". Design,
+    "Indexing", adds that Reindex during a first build restarts the build;
+    the code span `INTEGER PRIMARY KEY AUTOINCREMENT` is on one line.
+  - S, the session commander's items: Unresolved questions 8 and 9 close
+    (D7141-133, 131 and 129; the markers and the log relay follow
+    RFC-0013, directories and logging, being written); Design, "The
+    search index file", and Security and privacy, "Stored data", follow.
+    The RFC-0011 text of "Changes other documents need" adds the commands
+    Pause Indexing, Resume Indexing, Reindex and Rebuild Keyword Index (the
+    File menu, the status bar's indexing control, the Keyboard model's
+    status bar), and its Settings, Screens and REQ-UI-208 texts name them;
+    Design, "Indexing", names them too. D7141-129, 131 and 133 are cited
+    as to be recorded by mission 7141-72.
+  - Meanings changed (old -> new): REQ-SRC-205 "searches shall state its
+    coverage" -> the coverage of the generation that answers them; 247
+    and 248 "If `index` cannot take `index/search.lock`" -> `index`
+    without `--pause`, `--resume` or `--rebuild-keyword-index`; 304 "Where
+    the CLI runs under Node's permission model ..., `index` shall embed
+    one batch at a time on its main thread" -> in every mode; 313 "compare
+    the hashes that REQ-SRC-119 compares" -> check the conditions of
+    REQ-SRC-212; 314 "If the comparison of REQ-SRC-313 finds a difference"
+    -> if a check finds one of REQ-SRC-212's conditions; 316 "While a
+    generation that Reindex started builds, the index process shall
+    embed" -> while it builds and the answering generation has the
+    build's key, the index process and `index` shall embed. "Processes",
+    Design ("Indexing", "CLI"), Motivation, the test plan and Sources
+    follow.
 - v1.12 (2026-12-09, mission 2e00-11-v112): the commander's answer to RFI
   7141-114 and his questions on threads and on change during an index run,
   as items 1 to 4 of session commander 7141 (D7141-126).
@@ -269,7 +316,7 @@ its answer here:
 | "does the entire model have to be reproduced?" | No: REQ-SRC-060 to 066, 221 to 224; Design, "Generations" |
 | "we cant hang ... still need to return search results while indexing/embeddings are calculating" | REQ-SRC-042, 046, 047, 081, 110 to 115, 117, 119, 120, 178 to 195, 197, 204 to 206, 229, 235 to 237; Design, "Processes" |
 | "support 10s or 100s of GBs ... v0.1 can be 10s of GBs" | REQ-SRC-080 to 084, 229 to 234; Design, "Scale" |
-| "pause/resume/reindex should all be supported actions on embeddings" | REQ-SRC-048, 207 to 209, 263 to 285, 316; D7141-126 (to be recorded by mission 7141-72); Design, "Indexing" |
+| "pause/resume/reindex should all be supported actions on embeddings" | REQ-SRC-048, 207 to 209, 263 to 285, 316, 317; D7141-126 (to be recorded by mission 7141-72); Design, "Indexing" |
 | "what about sqlite3 fts?" | REQ-SRC-007, 053, 131, 286 to 299; Design, "Keyword index maintenance" |
 | "is indexing multithreated?" | REQ-SRC-113, 300 to 304; Design, "Processes" and "Indexing" |
 | "what will be ghe behavior when we are in the middle of an index and we ingest or delete sessiins?" | REQ-SRC-305 to 316; Design, "Changes during an index run" |
@@ -495,6 +542,8 @@ Terms:
 | REQ-SRC-198 | The index process shall take no writer lock (RFC-0002 REQ-STO-020). [example] |
 | REQ-SRC-199 | The index process shall read only in short read transactions (RFC-0002 REQ-STO-024). [example] |
 | REQ-SRC-200 | The index process shall write the search index only while it holds `index/search.lock`. [example] |
+| REQ-SRC-318 | If the index process cannot take `index/search.lock`, then it shall try again every 10 s. [example] |
+| REQ-SRC-319 | While the index process waits for `index/search.lock`, the app shall say that another viewsesh process is indexing. [example] |
 | REQ-SRC-044 | The index process shall examine records in ascending record ID above the generation's mark, in batches. [example] |
 | REQ-SRC-201 | The index process shall commit each batch's vectors, text map and new mark in one transaction, so that a stop at any point loses at most one batch per index worker and stores no vector twice. [example] |
 | REQ-SRC-045 | The index process shall look for records to index when it starts and when the main process reports that a writing job finished or that the search process saw another process's commit (`PRAGMA data_version` on `viewsesh.db`, checked every 10 s). [example] |
@@ -503,7 +552,7 @@ Terms:
 | REQ-SRC-046 | The index process shall size each batch so that its embedding takes at most 2 s (target, spike S2) on the machine that runs it, with every index worker running. [example] |
 | REQ-SRC-204 | Pause and quit shall take effect in the index process within one batch. [example] |
 | REQ-SRC-047 | While a generation builds and the build has no `ready` generation it can use (REQ-SRC-062), the semantic leg shall use it. [example] |
-| REQ-SRC-205 | While a generation builds and `search.semantic` is on, searches shall state its coverage. [example] |
+| REQ-SRC-205 | While a generation builds and `search.semantic` is on, searches shall state the coverage of the generation that answers them (REQ-SRC-062). [example] |
 | REQ-SRC-206 | While a generation builds, no search shall wait for indexing. [example] |
 | REQ-SRC-048 | The app shall show indexing progress as a status message (RFC-0011 REQ-UI-210), records examined of searchable records for the generation that builds. [example] |
 | REQ-SRC-207 | The app shall show the indexing progress of REQ-SRC-048 with Pause and Resume. [example] |
@@ -539,19 +588,20 @@ Terms:
 | REQ-SRC-269 | The index process shall read `search.indexingPaused` from `settings.json` before each batch. [example] |
 | REQ-SRC-270 | When `search.indexingPaused` turns off in `settings.json`, by Resume or by `index --resume`, embedding shall start again within 10 s. [example] |
 | REQ-SRC-271 | When the app writes a change to `settings.json` (RFC-0001 REQ-STO-009), it shall keep the `search.indexingPaused` value the file holds at that moment, unless the change is to that setting. [example] |
+| REQ-SRC-317 | While the app runs, the main process shall read `search.indexingPaused` from `settings.json` every 10 s. [example] |
 | REQ-SRC-272 | The Settings view shall offer Reindex, which after confirmation starts a new generation with the build's generation key. [example] |
 | REQ-SRC-273 | A generation that Reindex starts shall get its vectors by embedding every text anew, copying no vector from another generation. [example] |
 | REQ-SRC-274 | When Reindex starts a generation, viewsesh shall mark every other `building` generation of the build's key `retired`. [example] |
 | REQ-SRC-275 | When Reindex starts a generation, the index process shall rebuild the vocabulary helpers from the keyword index, replacing them in one transaction. [example] |
 | REQ-SRC-276 | When Reindex starts a generation while the index process embeds, the index process shall embed for the new generation from its next batch. [example] |
-| REQ-SRC-316 | While a generation that Reindex started builds, the index process shall embed the records above the answering generation's mark for the answering generation before each batch of the new one. [example] |
+| REQ-SRC-316 | While a generation that Reindex started builds and the answering generation has the build's key, the index process and `index` shall embed the records above the answering generation's mark for the answering generation before each batch of the new one. [example] |
 
 ### Keyword index maintenance
 
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-SRC-286 | An ingest or reparse, in the app or the CLI, shall write each record's keyword-index row in the transaction that writes the record. [property] |
-| REQ-SRC-287 | While `search.indexingPaused` is on, ingests and reparses shall write the keyword index as when it is off. [example] |
+| REQ-SRC-287 | While `search.indexingPaused` is on, ingests and reparses shall write the keyword index as when it is off. [property] |
 | REQ-SRC-288 | The Settings view shall offer Rebuild Keyword Index, which after confirmation queues a writing job (RFC-0002, "One writer") that rebuilds the keyword index from stored records. [example] |
 | REQ-SRC-289 | Rebuild Keyword Index shall empty the keyword index with FTS5's `delete-all` command and insert every record's row again as REQ-SRC-007 and 131 define it. [example] |
 | REQ-SRC-290 | Rebuild Keyword Index shall run in one transaction under the writer lock, so a search reads the previous keyword index until it commits and a stop before its commit leaves the previous one whole. [example] |
@@ -573,7 +623,7 @@ Terms:
 | REQ-SRC-301 | The index process shall embed in index workers, worker threads that each embed whole batches, at least 1 and at most half the logical CPUs (target, spike S2). [example] |
 | REQ-SRC-302 | The index process shall commit a batch only after every batch of lower record IDs for the same generation has committed. [property] |
 | REQ-SRC-303 | An index worker shall start a batch only after its previous batch has committed. [example] |
-| REQ-SRC-304 | Where the CLI runs under Node's permission model (RFC-0001 REQ-SEC-021), `index` shall embed one batch at a time on its main thread. [example] |
+| REQ-SRC-304 | `index` shall embed one batch at a time on its main thread. [example] |
 
 ### Changes during an index run
 
@@ -587,8 +637,8 @@ Terms:
 | REQ-SRC-310 | When the index process exits for a changed `user_version` (REQ-SRC-309), the main process shall start it again. [example] |
 | REQ-SRC-311 | An exit of the index process for a changed `user_version` (REQ-SRC-309) shall count as an expected exit, outside REQ-SRC-052 and 216. [example] |
 | REQ-SRC-312 | When a location change starts (RFC-0001 REQ-UI-018), the main process shall stop the index process. [example] |
-| REQ-SRC-313 | Between batches, when `PRAGMA data_version` on `viewsesh.db` has changed, the index process shall compare the hashes that REQ-SRC-119 compares. [example] |
-| REQ-SRC-314 | If the comparison of REQ-SRC-313 finds a difference, then the index process shall act as REQ-SRC-212 to 215 say before its next batch. [example] |
+| REQ-SRC-313 | Between batches, when `PRAGMA data_version` on `viewsesh.db` has changed, the index process shall check the conditions of REQ-SRC-212. [example] |
+| REQ-SRC-314 | If a check of REQ-SRC-313 finds one of REQ-SRC-212's conditions, then the index process shall act as REQ-SRC-212 to 215 say before its next batch. [example] |
 | REQ-SRC-315 | Remove Search Index (REQ-SRC-171) shall delete the `index/search.db` files only after the index process has stopped and the search process has closed them. [example] |
 
 ### Generations
@@ -658,8 +708,8 @@ Terms:
 | REQ-SRC-245 | While semantic search is on, `search` shall embed no record. [example] |
 | REQ-SRC-093 | `index` shall bring the vocabulary helpers up to date, holding `index/search.lock`. [example] |
 | REQ-SRC-246 | While `search.indexingPaused` is off, `index` shall embed every searchable record that the generation it builds (the newest `building` one of the build's key, else the answering one; REQ-SRC-316) has not examined, holding `index/search.lock`. [example] |
-| REQ-SRC-247 | If `index` cannot take `index/search.lock` within `--wait <seconds>` (default 0), then it shall exit 4. [example] |
-| REQ-SRC-248 | If `index` cannot take `index/search.lock` within `--wait <seconds>` (default 0), then it shall change nothing. [example] |
+| REQ-SRC-247 | If `index` without `--pause`, `--resume` or `--rebuild-keyword-index` cannot take `index/search.lock` within `--wait <seconds>` (default 0), then it shall exit 4. [example] |
+| REQ-SRC-248 | If `index` without `--pause`, `--resume` or `--rebuild-keyword-index` cannot take `index/search.lock` within `--wait <seconds>` (default 0), then it shall change nothing. [example] |
 | REQ-SRC-249 | If no checked model is available, then `index` shall update the vocabulary helpers. [example] |
 | REQ-SRC-250 | If no checked model is available, then `index` shall exit 3 and name the reason. [example] |
 | REQ-SRC-277 | `index --pause` shall turn `search.indexingPaused` on in `settings.json`, writing the file as RFC-0001 REQ-STO-009 and 050 say the app writes it. [example] |
@@ -728,9 +778,9 @@ index process    lowest priority: vocabulary helpers, batch commits;
   index workers  worker threads: each embeds whole batches, one runtime
                  thread each
 CLI search       both legs in its own process; writes nothing
-CLI index        the index process's work on one thread, under
-                 index/search.lock; --pause, --resume, --reindex and
-                 --rebuild-keyword-index
+CLI index        the index process's work on one thread, and --reindex,
+                 under index/search.lock; --pause, --resume and
+                 --rebuild-keyword-index without that lock
 ```
 
 **Why a search process.** The core utility process runs ingests on
@@ -764,11 +814,13 @@ mode, with `application_id` `0x76737263` (ASCII `vsrc`), its own
 lock, `index/search.lock`, locked as RFC-0002's `viewsesh.lock` is. Only
 the `SearchIndex` module in `packages/core` opens them, through SQLite,
 with RFC-0002 REQ-SEC-061's owner-only modes. One directory holds all
-derived index files, so backups and content indexers can skip it while
-every evidence file stays backed up; which markers tell them to (Linux
-`CACHEDIR.TAG`, a macOS backup exclusion, Windows' not-content-indexed
-attribute) is the directories and logging RFC's decision (mission
-7141-69; Unresolved question 8), not this RFC's.
+derived index files, so backups and OS indexers skip it while every
+evidence file stays backed up: derived data, `index/` and `work/`
+included, is excluded from backups and OS indexers with uniform names,
+and the library is marked for indexers to skip (D7141-133, to be
+recorded by mission 7141-72). The markers that do it follow RFC-0013
+(directories and logging, being written), which sets them for every
+derived directory at once.
 
 **D7141-047 and P3.** D7141-047 makes the library one SQLite database that
 stores each distinct line once; D7141-116 reads it as the evidence store
@@ -937,10 +989,11 @@ Record IDs rise with each commit: one process writes at a time (RFC-0002
 REQ-STO-020), and SQLite gives a new row a larger ID than any in the
 table. On `main` the column is `id` with no stated rule, which holds while
 nothing is deleted (v0.1); SQLite may reuse the largest ID once deleted,
-so RFC-0002 is asked to declare `record.id` `INTEGER PRIMARY KEY
-AUTOINCREMENT` and that no migration changes it. A reparse's records get
-new IDs, but texts already embedded cost nothing (REQ-SRC-025, 210); a
-grown copy of a session likewise embeds only its new lines.
+so RFC-0002 is asked to declare `record.id`
+`INTEGER PRIMARY KEY AUTOINCREMENT` and that no migration changes it. A
+reparse's records get new IDs, but texts already embedded cost nothing
+(REQ-SRC-025, 210); a grown copy of a session likewise embeds only its
+new lines.
 
 **Index workers.** Spike S1 measured bit-identical embeddings across
 platforms at one runtime thread; across thread counts the bits are
@@ -960,9 +1013,19 @@ take effect within one batch (REQ-SRC-204, 209), each worker finishing
 the batch it holds. A text that two batches in flight both hold may be
 embedded twice; it is stored once (REQ-SRC-025). The search process
 embeds queries in its own query worker (REQ-SRC-113). The CLI's `index`
-runs under Node's permission model with no `--allow-worker` grant
-(RFC-0001 REQ-SEC-021), so it embeds one batch at a time on its main
-thread (REQ-SRC-304).
+embeds one batch at a time on its main thread in every mode
+(REQ-SRC-304): under Node's permission model it has no `--allow-worker`
+grant (RFC-0001 REQ-SEC-021), and one path serves the floor Node and
+packaged `--cli` mode alike.
+
+The index process holds `index/search.lock` from its start until it
+exits, and `index` from its start to its exit. So while the app's index
+process runs, `index` and `index --reindex` exit 4 (REQ-SRC-247) unless
+`--wait` outlasts it, and the app's Reindex serves instead;
+`index --pause`, `--resume` and `--rebuild-keyword-index` take no
+`index/search.lock` and work while the app indexes. While `index` holds
+the lock, the index process tries again every 10 s and the app says that
+another viewsesh process is indexing (REQ-SRC-318, 319).
 
 **Pause, Resume and Reindex** (D7141-126). Pause is the user's choice: it
 lasts in `search.indexingPaused` until Resume, in the app or with
@@ -974,17 +1037,26 @@ exits when idle (REQ-SRC-266 to 268). The app and `index --pause` and
 `--resume` all write the setting to `settings.json`; the index process
 and `index` read it before each batch, a resume starts embedding within
 10 s, and the app's own writes keep a value another process wrote
-(REQ-SRC-269 to 271, 277, 278, 281). Reindex builds a new generation of
+(REQ-SRC-269 to 271, 277, 278, 281). The main process reads the setting
+every 10 s, so a pause or resume another process writes reaches the
+status bar, and a resume starts an index process that has exited
+(REQ-SRC-203, 264, 270, 317). Reindex builds a new generation of
 the build's key from scratch: the index process embeds every text again
 (REQ-SRC-273) while the newest `ready` generation keeps answering
 (REQ-SRC-047, 062) and stays current, newly ingested records embedded for
 it first (REQ-SRC-316). The index process also rebuilds the vocabulary
 helpers in one transaction (REQ-SRC-275). When the new generation becomes
 `ready`, the old one is retired and its vectors deleted in the background
-(REQ-SRC-063, 222). Reindex serves a user who doubts the vectors, for
-example after a disk fault; while paused, the new generation waits for
-Resume. Remove Search Index stays the hard reset: it deletes the files and
-builds anew (REQ-SRC-171, 172, 315).
+(REQ-SRC-063, 222). During a first build no `ready` generation answers,
+so Reindex there restarts the build (REQ-SRC-062, 274). Reindex serves a
+user who doubts the vectors, for example after a disk fault; while
+paused, the new generation waits for Resume. Remove Search Index stays
+the hard reset: it deletes the files and builds anew (REQ-SRC-171, 172,
+315). RFC-0011's command table holds these actions as Pause Indexing,
+Resume Indexing, Reindex and Rebuild Keyword Index, in the File menu,
+the status bar's indexing control offering Pause Indexing or Resume
+Indexing, and Reindex enabled while semantic search is available
+(REQ-SRC-027, 168; "Changes other documents need").
 
 ### Keyword index maintenance
 
@@ -1004,10 +1076,10 @@ and it is current at every commit. The FTS5 facts below are from SQLite's
 - **Keyword-index merge.** An automerge only begins a merge; most of its
   work "is performed as part of subsequent INSERT, UPDATE or DELETE
   operations", so a merge can stay partial once ingests stop, and queries
-  then read more b-trees. After an ingest or reparse, when no writing job
-  waits, the core utility process runs FTS5's `merge` command with a
-  positive page count N, which "merges b-tree structures together until
-  roughly N pages of merged data have been written": one step per
+  then read more b-trees (inferred). After an ingest or reparse, when no
+  writing job waits, the core utility process runs FTS5's `merge` command
+  with a positive page count N, which "merges b-tree structures together
+  until roughly N pages of merged data have been written": one step per
   transaction under the writer lock, until a step does no work (a rise of
   less than 2 in `sqlite3_total_changes()`, as FTS5 documents) or another
   writing job is queued (REQ-SRC-294 to 297). A positive N merges b-trees
@@ -1220,9 +1292,9 @@ whether the fallback model ships. A first build runs whatever
 `viewsesh search` and `viewsesh index` work as "Processes" shows; `index`
 indexes where the app is not running, for example (REQ-SRC-093, 095, 246
 to 250, 258 to 260). Under Node's permission model both need read grants
-for the model directory and run `onnxruntime-web` with one thread, which
-starts no worker (research 7141-61 section 3), so `search` embeds its
-query after its keyword leg.
+for the model directory and `settings.json` (REQ-SRC-092, 281) and run
+`onnxruntime-web` with one thread, which starts no worker (research
+7141-61 section 3), so `search` embeds its query after its keyword leg.
 
 `index --pause`, `--resume`, `--reindex` and `--rebuild-keyword-index`
 give the CLI the app's actions (REQ-SRC-238, 277 to 285). They are flags
@@ -1340,8 +1412,11 @@ would change a requirement's text goes through RFC-0000.
 - **Stored data.** Vectors are derived from record text and may reveal
   some of it (not measured); they sit unencrypted in the owner-only
   library like everything else (D7141-028), whether or not
-  `search.semantic` is on (REQ-SRC-158). No query is logged or kept
-  (REQ-SEC-456, 472; T12).
+  `search.semantic` is on (REQ-SRC-158). `index/` is excluded from
+  backups and OS indexers, and the library is marked for indexers to skip
+  (D7141-133; RFC-0013, directories and logging, being written). No query
+  is logged or kept (REQ-SEC-456, 472; T12); logs are capped, with
+  30-day retention (D7141-129).
 - **A tampered index** is refused (REQ-SEC-455, 467 to 471; T6); it is in
   no root, hand-over, export or verification (REQ-SRC-041), so altering it
   can mislead a search but not what `verify` attests.
@@ -1382,21 +1457,21 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | Schema test: `viewsesh.db` holds no vector or helper table; a hand-over, an export and `verify` read no search-index file (spy); deleting `index/search.db` and restarting rebuilds it with equal results | REQ-SRC-040, 041, 196 |
 | Bundle and process checks: the embedding and helper modules load only in the index process and the query worker; the index process's priority reads as the lowest on each OS; its `viewsesh.db` connection is read-only and never opens `viewsesh.lock`; it writes `index/search.db` only while it holds `index/search.lock` (spy) | REQ-SRC-042, 043, 197 to 200 |
 | Kill the index process at injected points in a batch (SIGKILL; Windows `TerminateProcess`), with one and with four index workers: after restart no vector is stored twice, at most one batch per index worker is lost, and the mark equals the last committed batch's | REQ-SRC-044, 201 |
-| Integration with an injected clock, with `search.semantic` on and with it off: indexing starts at start, after a reported writing job, and after a commit by a second process seen through `data_version`; the process exits after 60 s idle and starts again on the next report and at Resume | REQ-SRC-045, 202, 203 |
+| Integration with an injected clock, with `search.semantic` on and with it off: indexing starts at start, after a reported writing job, and after a commit by a second process seen through `data_version`; the process exits after 60 s idle and starts again on the next report and at Resume; while a CLI `index` holds `index/search.lock`, the index process tries again every 10 s and the app says that another viewsesh process is indexing | REQ-SRC-045, 202, 203, 318, 319 |
 | Integration with an injected slow model, with one and with four index workers: batches stay under the bound with every worker running, and pause and quit act within one batch; the pause survives a restart | REQ-SRC-046, 204, 208, 209 |
-| E2E: with `search.semantic` on, searches during a build return results with coverage below 100% and never wait; with it on and with it off, progress shows records examined of searchable records as a status message | REQ-SRC-047, 048, 205 to 207 |
+| E2E: with `search.semantic` on, searches during a first build return results with coverage below 100% and never wait, and during a Reindex state the answering generation's coverage; with it on and with it off, progress shows records examined of searchable records as a status message | REQ-SRC-047, 048, 205 to 207 |
 | Unit with a test adapter at 1.0.0 and 1.1.0: after a reparse the new parse's records are indexed, unchanged texts reuse their vectors (spy: no embedding), and the 1.0.0 records never appear in results | REQ-SRC-049, 050, 210 |
 | Integration: a `viewsesh.db` replaced by an older copy, one from another library, and one whose largest record ID is below the mark: the index process keeps the vectors of matching generations, rebuilds map, marks and helpers, embeds only missing texts (spy) and logs why; `search` meanwhile writes nothing; from the swap until the new binding is recorded, the search process (checked at open and after a `data_version` change) runs T0 and filters alone, returns no semantic result and no word form, and says why | REQ-SRC-051, 119, 192 to 194, 211 to 215, 258 |
 | E2E on each OS: change the library location, open a hand-over into a new location, and create a library at another location on first run: the index process stops, the next search runs in a search process opened on the new library, and on Windows the old library's `index/` files are no longer held open | REQ-SRC-120, 195 |
 | Fault injection: three index-process crashes within 10 min stop restarts with a message after the stated backoff; search still answers; no custody entry is written | REQ-SRC-052, 216 to 219 |
 | CLI test: `ingest` writes keyword rows and opens no model (spy) | REQ-SRC-053, 220 |
-| E2E and integration with an injected clock: Settings offers Pause and Resume; while paused the status bar says `Indexing paused` with Resume, also with nothing to index; a pause lasts through a restart, Reindex, Remove Search Index, an update and a change of library, and ends at Resume in the app and at `index --resume`; while paused the helpers follow an ingest, a test deletion log is applied, and the index process exits after 60 s idle; a pause written by a second process stops embedding within one batch, and a resume written by it starts embedding within 10 s, with the index process running and with it exited; a settings change the app writes keeps a pause another process wrote meanwhile | REQ-SRC-263 to 271 |
+| E2E and integration with an injected clock: Settings offers Pause and Resume; while paused the status bar says `Indexing paused` with Resume, also with nothing to index; a pause lasts through a restart, Reindex, Remove Search Index, an update and a change of library, and ends at Resume in the app and at `index --resume`; while paused the helpers follow an ingest, a test deletion log is applied, and the index process exits after 60 s idle; a pause written by a second process stops embedding within one batch, and a resume written by it starts embedding within 10 s, with the index process running and with it exited; the main process reads the setting every 10 s, so the status bar shows a pause or resume another process wrote within 10 s; a settings change the app writes keeps a pause another process wrote meanwhile | REQ-SRC-263 to 271, 317 |
 | Integration with an injected test embedder: Reindex asks for confirmation, then starts a generation with the build's key while the old `ready` one answers every search (spy); every text is embedded again (spy: no vector copied); a `building` generation of the same key is retired; the helpers are replaced in one transaction; a running index process embeds for the new generation from its next batch; a session ingested meanwhile is embedded for the answering generation before the next batch of the new one; at `ready` the old generation is retired and its vectors deleted | REQ-SRC-047, 061, 063, 222, 272 to 276, 316 |
 | Property over generated libraries: after each ingest and reparse, in the app and the CLI, the keyword index holds every new record's row in the same transaction (a kill before the commit leaves neither); with `search.indexingPaused` on, ingests write the same rows as with it off | REQ-SRC-286, 287 |
 | Integration over a generated library: Rebuild Keyword Index asks, runs as a queued writing job under the writer lock, and leaves the keyword index equal, row for row and term for term (`fts5vocab`), to a fresh build; a search during it returns the previous index's results; a kill before the commit leaves the previous index whole and passing FTS5's `integrity-check`; `optimize` is its last statement (spy); no custody entry is written; the product log holds its record count and duration | REQ-SRC-288 to 293 |
 | Integration with a statement spy: after an ingest, with no job queued, the keyword-index merge runs `merge` steps with a positive page count, each its own transaction holding the writer lock; it stops at a step that changes fewer than 2 rows, and before its next step when a writing job is queued; it writes no custody entry; `optimize` and a negative `merge` appear only inside Rebuild Keyword Index | REQ-SRC-294 to 299 |
-| Unit, and property over random worker delays, with an injected test embedder: every runtime session is created with one thread (spy), in the index workers, the query worker and `search`; the number of index workers stays between 1 and half the logical CPUs; with workers delayed in random order, batches commit in record-ID order, a worker holds at most one uncommitted batch, and the mark never passes an uncommitted batch; `index` under `--permission` embeds on its main thread | REQ-SRC-300 to 304 |
-| Integration with an injected test embedder and generated libraries: during a run, an ingest and a reparse commit; their records are examined in later batches of the same run with no restart (spy: one model load), and the helpers hold their terms before the next batch; with a test deletion log, deletions apply before the next batch and a record deleted after its batch read it has no map row or vector after the commit; a migration that changes `user_version` makes the index process exit after its batch and start again, continuing from its mark, with no unexpected exit counted; a location change stops the index process at its start; a `viewsesh.db` swapped mid-run is re-mapped before the next batch | REQ-SRC-305 to 314 |
+| Unit, and property over random worker delays, with an injected test embedder: every runtime session is created with one thread (spy), in the index workers, the query worker and `search`; the number of index workers stays between 1 and half the logical CPUs; with workers delayed in random order, batches commit in record-ID order, a worker holds at most one uncommitted batch, and the mark never passes an uncommitted batch; `index` embeds on its main thread, under `--permission` and in packaged `--cli` mode | REQ-SRC-300 to 304 |
+| Integration with an injected test embedder and generated libraries: during a run, an ingest and a reparse commit; their records are examined in later batches of the same run with no restart (spy: one model load), and the helpers hold their terms before the next batch; with a test deletion log, deletions apply before the next batch and a record deleted after its batch read it has no map row or vector after the commit; a migration that changes `user_version` makes the index process exit after its batch and start again, continuing from its mark, with no unexpected exit counted; a location change stops the index process at its start; a `viewsesh.db` swapped mid-run, from another library or an older copy of the same one, is re-mapped before the next batch | REQ-SRC-305 to 314 |
 | Unit over generated generation records: every field of REQ-SRC-060 and 221 present; a key change starts a generation and a runtime version alone does not; queries pick the newest ready generation whose model is bundled and whose runtime epoch equals the build's, else the building one, and in a transition build the previous model's generation answers although its `tokenizer.json` differs; a new ready generation retires the old and deletes its rows | REQ-SRC-060 to 063, 221, 222 |
 | Packaging test: a build with a new model bundles both models; an integration test over a library with only an old generation the build cannot use answers from the new one with coverage | REQ-SRC-064, 223 |
 | CI check on a pull request that bumps `onnxruntime-web` or the tokenizer: the committed synthetic set is embedded at one thread; equal SHA-256s pass, a set within the cosine tolerance passes, and a drift below it fails unless the runtime epoch rises; the same set embedded on each OS of the platform jobs gives the golden SHA-256s | REQ-SRC-065, 224 |
@@ -1404,12 +1479,12 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | Property over generated add and delete sequences in a test build: deleting a record removes its map row, and its text's vectors and code slots only when no record maps to it; results equal those of a fresh index built without the deleted records, also after compaction; `EXPLAIN QUERY PLAN` of each delete statement uses an index, never a scan | REQ-SRC-070, 071, 225 to 227 |
 | Unit with a test deletion log: deletions above the mark apply in the transaction that raises it; v0.1 libraries keep the mark at 0 | REQ-SRC-072, 228 |
 | Unit: `PRAGMA secure_delete` reads 1 on every `index/search.db` connection; after `PRAGMA wal_checkpoint(TRUNCATE)`, a deleted sentinel vector's bytes are absent from `index/search.db` and its `-wal` file | REQ-SRC-074 |
-| Performance job on the reference machine, in a dedicated job as RFC-0001's REQ-UI-032 row runs, with 2,000,000 generated vectors and the index process embedding: the semantic leg's p95 is within 1 s, and REQ-STO-002's lag and REQ-UI-032's first page hold; a local run on a generated 50 GB library before each release checks every bound of this RFC | REQ-SRC-080 to 082, 229 |
+| Performance job on the reference machine, in a dedicated job as RFC-0001's REQ-UI-032 row runs, with 2,000,000 generated vectors and the index process embedding with its largest number of index workers: the semantic leg's p95 is within 1 s, and REQ-STO-002's lag and REQ-UI-032's first page hold; a local run on a generated 50 GB library before each release checks every bound of this RFC | REQ-SRC-080 to 082, 229 |
 | Integration with a generated library where one word is in every record: the 50 most recently added show first, labelled; ranking proceeds in chunks, stops at an injected 2 s bound saying it is incomplete, and Continue Ranking takes a further bounded step; the stop names the unfinished leg | REQ-SRC-083, 084, 230 to 234 |
 | CLI tests with an injected model load of 3 s and of 11 s: at 3 s the semantic leg still gets its full 2 s after the load and standard error states the load time; at 11 s the search returns its keyword results and says the semantic leg was unavailable and why | REQ-SRC-117, 235 to 237 |
 | Release smoke on the signed, notarized macOS artifact (RFC-0008 REQ-BLD-062, 065): the app's utility process embeds the committed synthetic set with each bundled model, every SHA-256 equals its golden value, and one semantic search returns results | REQ-SRC-118, 173, 174 |
 | CLI tests on three OSes under Node, the floor Node and packaged `--cli` mode: every flag and operator, `--help` naming the model sources, plain and JSON lines output with markers, the settings default, both legs awaited, coverage stated, nothing written (file hashes unchanged), exit codes 0, 2, 3 and 4; `index` with the lock held exits 4, changes nothing and waits with `--wait`, updates the helpers and embeds with `search.semantic` on and with it off, and with no checked model updates the helpers and exits 3; the npm CLI with no model, a bad `--model-dir` and a good one; a failed index check gives T0 and filters with the reason | REQ-SRC-090 to 095, 238 to 255, 258 to 260 |
-| CLI tests on three OSes under Node, the floor Node and packaged `--cli` mode: `index --pause` and `--resume` turn `search.indexingPaused` on and off in `settings.json`, by a new file renamed over the old one, keeping unknown keys, and load no model; `index --reindex` with a checked model starts a generation of the build's key and embeds it; `index --rebuild-keyword-index` rebuilds the keyword index, exits 4 while another process holds the writer lock, and loads no model; a pause written while `index` embeds stops it within one batch; while paused `index` embeds nothing and says so on standard error; two of the four flags together exit 2 | REQ-SRC-238, 277 to 285 |
+| CLI tests on three OSes under Node, the floor Node and packaged `--cli` mode: `index --pause` and `--resume` turn `search.indexingPaused` on and off in `settings.json`, by a new file renamed over the old one, keeping unknown keys, and load no model; `index --reindex` with a checked model starts a generation of the build's key and embeds it; with `index --reindex`, a session ingested meanwhile is embedded for the answering generation first; `index --rebuild-keyword-index` rebuilds the keyword index, exits 4 while another process holds the writer lock, and loads no model; `index --pause`, `--resume` and `--rebuild-keyword-index` succeed while another process holds `index/search.lock`; a pause written while `index` embeds stops it within one batch; while paused `index` embeds nothing and says so on standard error; two of the four flags together exit 2 | REQ-SRC-238, 247, 277 to 285, 316 |
 | Unit with a local test server: the fetch script takes only listed files from the pinned commit or the mirror, fails on a changed byte or an unlisted file, and leaves no file on failure | REQ-SEC-451, 459 to 461 |
 | OS-level network accounting (RFC-0001 REQ-SEC-010's test) over a scripted session with semantic search on, indexing and searching: no connection and no DNS query by the search, index or CLI processes, the CLI run both under the `tool-pins.json` floor Node (Node 24, whose `--permission` does not block network connects, S1) and under the current release; a loader spy shows every model and `.wasm` byte read from the bundle; in each worker thread `fetch` throws before any module loads | REQ-SEC-452, 462 to 464 |
 | Bundle scan and lint: no import of `onnxruntime-node`, `@huggingface/transformers` or a native inference addon | REQ-SEC-453 |
@@ -1426,7 +1501,16 @@ every target it ran, and REQ-SRC-027, 168 and 169 stay the fallback); and
 whether Pause stays, given that embedding always runs (v1.12; the
 commander answered RFI 7141-114 with "114) pause/resume/reindex should
 all be supported actions on embeddings", and Pause lasts until Resume,
-D7141-126; REQ-SRC-207 to 209 and 263 to 285).
+D7141-126; REQ-SRC-207 to 209 and 263 to 285). Closed in v1.13 by
+decisions to be recorded by mission 7141-72: which markers keep backups
+and content indexers out of `index/` (derived data, `index/` and `work/`
+included, is excluded from backups and OS indexers with uniform names,
+and the library is marked for indexers to skip, D7141-133; the markers
+follow RFC-0013, directories and logging, being written); and whether the
+search and index processes write their own product logs or relay them to
+the main process (logs with no library go to the `state` location,
+D7141-131; logs are capped, with 30-day retention, D7141-129; the log
+relay follows RFC-0013, and REQ-SRC-182 allows either).
 
 1. **Toggle default.** The default decides only whether queries use the
    semantic leg: indexing runs, and costs the same, whatever
@@ -1454,13 +1538,6 @@ D7141-126; REQ-SRC-207 to 209 and 263 to 285).
    since RFC-0002 REQ-PRV-061 asks for it and filters cannot find harness
    text; if users report the size, a v0.2 setting leaves it out and says
    harness records are then found only by filters.
-8. **Which markers keep backups and content indexers out of `index/`?**
-   Suggested answer: the directories and logging RFC (mission 7141-69)
-   decides them for every derived directory at once; RFC-0012 sets none.
-9. **Do the search and index processes write their own product logs or
-   relay them to the main process?** Suggested answer: follow the
-   directories and logging RFC (mission 7141-69); REQ-SRC-182 already
-   allows either.
 
 ## Changes other documents need
 
@@ -1470,7 +1547,8 @@ merged except where a file says otherwise. Old texts are from `main` at
 RFC-0004, accepted RFC-0008, RFC-0011 v1.3, `rfcs/README.md`, the
 methodology). D7141-105 to 114 are on `main`; D7141-116 and 117 on this
 branch (`f0ec72e`, `646dbad`; D7141-116 amended in `4fa26c2`); D7141-118,
-123 and 126 are not yet recorded (docs mission 7141-72 records them).
+123, 126, 129, 131 and 133 are not yet recorded (docs mission 7141-72
+records them).
 
 **[rfcs/README.md](README.md)** (made in this RFC's own pull request,
 11, once 7141-62's had merged):
@@ -1553,7 +1631,7 @@ new: Main, utility, search, index, update, preload and CLI code shall import
 old: | REQ-SEC-032 | Each Node process but the update process shall replace the `fetch`, `WebSocket` and `EventSource` globals at startup with functions that throw and log. [example] |
 new: | REQ-SEC-032 | Each Node process but the update process, and each worker thread, shall replace the `fetch`, `WebSocket` and `EventSource` globals at startup, before it loads other code, with functions that throw and log. [example] |
 old (REQ-SEC-021): the library and the command's input (the chosen root of `ingest`, the target of `verify`),
-new: the library and the command's input (the chosen root of `ingest`, the target of `verify`, the model directory of `search` and `index`),
+new: the library and the command's input (the chosen root of `ingest`, the target of `verify`, the model directory of `search` and `index`), `settings.json` for `search` and `index` (RFC-0012 REQ-SRC-092, 281),
 old (REQ-SEC-021): the outputs the command names (`export --out`, `handover <dest>`, `verify --log`) and,
 new: the outputs the command names (`export --out`, `handover <dest>`, `verify --log`), `settings.json` and the file it is written through for `index --pause` and `--resume` (RFC-0012 REQ-SRC-277, 278) and,
 old (Components): utility process  core: ingest, store, search, verify, session exports;
@@ -1585,6 +1663,10 @@ old: | REQ-STO-029 | No code but the `Store` module shall open `viewsesh.db`, it
 new: | REQ-STO-029 | No code but the `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` or a working directory's `owner.lock`, and no code but RFC-0012's `SearchIndex` module shall open `index/search.db`, its `-wal` and `-shm` files or `index/search.lock`. [example] |
 old: | REQ-STO-049 | The `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` and a working directory's `owner.lock` only through SQLite connections. [example] |
 new: | REQ-STO-049 | The `Store` and `SearchIndex` modules shall open the files of REQ-STO-029 only through SQLite connections. [example] |
+old (REQ-STO-021): (`ingest`, `reparse`, `export`, `verify`, `handover`)
+new: (`ingest`, `reparse`, `export`, `verify`, `handover`, `index --rebuild-keyword-index`)
+old (REQ-STO-036): (`ingest`, `reparse`, `export`, `verify`, `handover`)
+new: (`ingest`, `reparse`, `export`, `verify`, `handover`, `index --rebuild-keyword-index`)
 old (One writer, Readers): A WAL checkpoint, whoever runs it, changes no row.
 new: A WAL checkpoint, whoever runs it, changes no row. RFC-0012's search and index processes are such readers: they never take the writer lock, and only the index process writes, to `index/search.db`, under `index/search.lock`.
 new last bullet of "Unresolved questions": - v0.2 content deletion? Suggested answer: its own change to this RFC, defining its custody events, an ordered log of deleted record IDs that RFC-0012 REQ-SRC-228 reads, and `secure_delete` or a vacuum for `viewsesh.db`.
@@ -1615,21 +1697,26 @@ new: ### Search
      RFC-0012 specifies search's behaviour and results (D7141-105, 108).
 new rows in the Screens table (Design, "Screens"):
 | Search results | Find, or typing in the search field | results with labels and snippets, Context, More Like This, filters, "did you mean", Results by meaning ready | RFC-0012 REQ-SRC-005, 010 to 019, 100 to 107, 127 to 129, 136 to 154 |
-| Indexing status | the status bar | progress, Pause, Resume, `Indexing paused` | RFC-0012 REQ-SRC-048, 207, 264 |
+| Indexing status | the status bar | progress, Pause Indexing or Resume Indexing, `Indexing paused` | RFC-0012 REQ-SRC-048, 207, 264 |
 new Settings rows after "Updates":
 | Search | `search.semantic` | `true`, `false` (default per RFC-0012 Unresolved question 1, until answered); semantic results in searches (indexing always runs) | RFC-0012 REQ-SRC-021, 116, 158 to 160, 162 |
 | Search | `search.nearSpellings` | `true`, `false` (`false`) | RFC-0012 REQ-SRC-006, 130 |
 | Search | `search.indexingPaused` | `true`, `false` (`false`); set by Pause or `viewsesh index --pause`, and lasting until Resume or `viewsesh index --resume` | RFC-0012 REQ-SRC-208, 265, 277, 278 |
-and in the Settings view's search section: the index size, Pause and Resume, Reindex, Rebuild Keyword Index and Remove Search Index (RFC-0012 REQ-SRC-029, 171, 172, 263, 272, 288; D7141-126).
+and in the Settings view's search section: the index size, Pause Indexing and Resume Indexing, Reindex, Rebuild Keyword Index and Remove Search Index (RFC-0012 REQ-SRC-029, 171, 172, 263, 272, 288; D7141-126).
 old (REQ-UI-210): update notices; search result counts)
 new: update notices; search result counts, indexing progress and `Indexing paused`, RFC-0012 REQ-SRC-018, 048, 264)
 old (REQ-UI-208): and the update notice and restart control (RFC-0010 REQ-UPD-008, 010).
-new: the update notice and restart control (RFC-0010 REQ-UPD-008, 010); and search indexing progress with Pause and Resume, and `Indexing paused` while paused (RFC-0012 REQ-SRC-048, 207, 264).
+new: the update notice and restart control (RFC-0010 REQ-UPD-008, 010); and search indexing progress with Pause Indexing or Resume Indexing, and `Indexing paused` while paused (RFC-0012 REQ-SRC-048, 207, 264).
 old: | REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017 and 067 and RFC-0010 REQ-UPD-005 in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
 new: | REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017 and 067 and RFC-0010 REQ-UPD-005, and, where `search.semantic` ships off by default, a line offering semantic search (Design, "Settings"), in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
 old (test row of REQ-UI-200 to 202): the first-run view and Help > Notices,
 new: the first-run view, with the line offering semantic search only where `search.semantic` ships off, and Help > Notices,
 new commands (Edit menu, after Find): Find Next and Find Previous, RFC-0012 REQ-SRC-147's Next Result and Previous Result.
+new commands (File menu, after Re-parse Sessions…), each with no keys: Pause Indexing, enabled while `search.indexingPaused` is off, and Resume Indexing, enabled while it is on, both also in the status bar's indexing control (RFC-0012 REQ-SRC-207, 263, 264; D7141-126); Reindex, enabled while semantic search is available (RFC-0012 REQ-SRC-027, 168, 272; D7141-126), and Rebuild Keyword Index (RFC-0012 REQ-SRC-288), each asking for confirmation.
+old (Menus, File row): Verify Library; Re-parse Sessions…; Close Window
+new: Verify Library; Re-parse Sessions…; Pause Indexing; Resume Indexing; Reindex; Rebuild Keyword Index; Close Window
+old (Keyboard model, Status bar): the queue's cancel controls, Re-parse and the update
+new: the queue's cancel controls, Re-parse, Pause Indexing or Resume Indexing, and the update
 new row in "Shortcuts", after "| Find | Command+F | Ctrl+F |": | Find Next, Find Previous | Command+G, Shift+Command+G | F3, Shift+F3 |
 ```
 
@@ -1700,3 +1787,11 @@ entry.
 - D7141-126 (Pause, Resume and Reindex; Pause lasts until Resume), as
   relayed by session commander 7141 on 2026-12-09, not yet recorded in
   [docs/decisions.md](../docs/decisions.md).
+- D7141-129 (logs capped, 30-day retention), D7141-131 (logs with no
+  library go to the `state` location) and D7141-133 (derived data,
+  `index/` and `work/` included, excluded from backups and OS indexers;
+  the library marked for indexers to skip), as relayed by session
+  commander 7141 on 2026-12-09, to be recorded by mission 7141-72; RFC-0013
+  (directories and logging, being written by mission 7141-74).
+- Re-review 2e00-12 of v1.12 (findings F1 to F11) and orchestrator
+  7141-68's rulings on it.
