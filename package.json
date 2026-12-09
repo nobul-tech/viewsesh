@@ -15,7 +15,10 @@
     "tools/*"
   ],
   "scripts": {
-    "check": "npm run test:unit && npm run guard -- --tree",
+    "check": "npm run format:check && npm run lint && npm run test:unit && npm run guard -- --tree",
+    "lint": "biome lint --error-on-warnings --diagnostic-level=warn --max-diagnostics=none",
+    "format": "biome format --write",
+    "format:check": "biome format --max-diagnostics=none",
     "test": "node --test \"tools/*/test/*.test.ts\" \"tools/*/test/integration/*.test.ts\" \"tools/*/test/conformance/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\" \"fixtures/synthetic/generators/test/integration/*.test.ts\" \"fixtures/synthetic/generators/test/conformance/*.test.ts\"",
     "test:unit": "node --test \"tools/*/test/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\"",
     "typecheck": "node tools/repo-check/src/typescript.ts",
@@ -23,6 +26,7 @@
     "attest": "node tools/agent-hooks/src/attest/cli.ts"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.6",
     "typescript": "7.0.2"
   }
 }
