@@ -23,15 +23,15 @@ Reserved so that RFCs written in parallel never collide:
 
 | Range | RFC |
 |-------|-----|
-| `REQ-SEC-001` to `049` | 0001 (components of the app) |
+| `REQ-SEC-001` to `049`, `400` to `449` | 0001 (components of the app) |
 | `REQ-SEC-050` to `099` | 0002 (ingest and store) |
 | `REQ-SEC-100` to `149` | 0003 |
 | `REQ-SEC-150` to `199` | 0004 |
 | `REQ-SEC-200` to `249` | 0006 |
 | `REQ-SEC-250` to `299` | 0009 |
 | `REQ-SEC-300` to `349` | 0010 |
-| `REQ-STO-001` to `009` | 0001 |
-| `REQ-STO-010` to `049` | 0002 |
+| `REQ-STO-001` to `009`, `050` to `099` | 0001 |
+| `REQ-STO-010` to `049`, `100` to `149` | 0002 |
 | `REQ-EXP-001` to `099` | 0001 (v0.1 exports) |
 | `REQ-EXP-100` to `199` | 0006 |
 | `REQ-EXP-200` to `299` | 0009 (session exports) |
