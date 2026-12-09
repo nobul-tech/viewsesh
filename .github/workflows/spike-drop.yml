@@ -1,0 +1,92 @@
+# Throwaway spike workflow 4647-2-drop, mission 7141-65 (spike branch
+# only; never merged). RFC-0001 gate for REQ-UI-001: does
+# webUtils.getPathForFile return a dropped directory's path? Drives CDP
+# Input.dispatchDragEvent drops into a sandboxed Electron 45.6.2 window
+# through Playwright 1.65.0 (spikes/drop/drop.spec.mjs) on Linux and
+# Windows; macOS ran locally. Actions pinned by SHA as ci.yml pins them;
+# read-only token; synthetic fixtures only.
+name: spike-drop
+
+on:
+  push:
+    branches: [docs/7141-65-spike-runs]
+    paths:
+      - spikes/drop/**
+      - .github/workflows/spike-drop.yml
+
+permissions: {}
+
+jobs:
+  drop:
+    name: drop (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    defaults:
+      run:
+        shell: bash
+        working-directory: spikes/drop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: npm ci from the kit lockfile (ignore-scripts, min-release-age=30)
+        run: |
+          node --version
+          npm --version
+          npm ci
+      - name: Electron binary (install.js checks the zip against checksums.json)
+        run: node node_modules/electron/install.js
+      - name: Runner facts
+        run: |
+          uname -a
+          if [ -r /etc/os-release ]; then grep PRETTY_NAME /etc/os-release; fi
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
+          if [ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            echo "apparmor_restrict_unprivileged_userns=$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)"
+          fi
+          if [ -e node_modules/electron/dist/chrome-sandbox ]; then
+            ls -l node_modules/electron/dist/chrome-sandbox
+          fi
+      - name: Drop spike (Linux, as installed, under xvfb-run)
+        id: linux_first
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        env:
+          DROP_FIXTURES: ${{ runner.temp }}/fix1
+          DROP_OUT: ${{ runner.temp }}/drop-linux-1.json
+        run: xvfb-run -a ./node_modules/.bin/playwright test
+      - name: Linux SUID sandbox helper (only if the first run failed)
+        if: runner.os == 'Linux' && steps.linux_first.outcome == 'failure'
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+          ls -l node_modules/electron/dist/chrome-sandbox
+      - name: Drop spike (Linux, second run, only if the first failed)
+        if: runner.os == 'Linux' && steps.linux_first.outcome == 'failure'
+        env:
+          DROP_FIXTURES: ${{ runner.temp }}/fix2
+          DROP_OUT: ${{ runner.temp }}/drop-linux-2.json
+        run: xvfb-run -a ./node_modules/.bin/playwright test
+      - name: Drop spike (Windows)
+        if: runner.os == 'Windows'
+        env:
+          DROP_FIXTURES: ${{ runner.temp }}/fix1
+          DROP_OUT: ${{ runner.temp }}/drop-windows-1.json
+        run: ./node_modules/.bin/playwright test
+      - name: Result files
+        if: always()
+        env:
+          RESULT_DIR: ${{ runner.temp }}
+        run: |
+          for f in "$RESULT_DIR"/drop-*.json; do
+            if [ -f "$f" ]; then echo "== $f"; cat "$f"; fi
+          done
