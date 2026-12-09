@@ -10,10 +10,11 @@ distribution. NOT design detail (the RFCs in `rfcs/`). NOT task tracking
 Maintainers, contributors and coding agents.
 
 v1.35 (2026-12-09): D7141-108 to 114 (search in v0.1, model, runtime, pins,
-scale). v1.34: D7141-105 to 107 (search; RFC-0008 accepted); this paragraph
-refilled (doc review 9deb-11, cosmetic). v1.33: D7141-104, with squash commits
-under the commander's own address for now (RFI 7141-89; GitHub refused the
-merging account's noreply address), scoped to pull requests with any agent
+scale); the version and ID rules moved to their own paragraph (doc review
+9deb-14, cosmetic). v1.34: D7141-105 to 107 (search; RFC-0008 accepted); this
+paragraph refilled (doc review 9deb-11, cosmetic). v1.33: D7141-104, with squash
+commits under the commander's own address for now (RFI 7141-89; GitHub refused
+the merging account's noreply address), scoped to pull requests with any agent
 commit by the session commander (RFI 9615-a; review after); D7141-103 and 104
 cite RFIs 7141-82 and 83, renumbered from 7141-57 and 58, which turn 45's RFIs
 had already used. v1.32: D7141-103. v1.31: D7141-102. v1.30: D7141-090's Source
@@ -25,10 +26,11 @@ D7141-082 to 092. v1.23: D7141-081. v1.22: D7141-080. v1.21: D7141-079. v1.20:
 D7141-078 (RFC-0007 accepted). v1.19: the Source cells of D7141-001 to 013, 017
 to 019, 021 to 023, 031 and 032 quote the commander's words, D7141-030 marks its
 renamed ID, and D7141-016 says where its conditions come from (decision audit
-7141-39); no decision changed. v1.18: D7141-073 to 077. The version rises each
-time rows are appended or their sources corrected. IDs are `D<sid4>-<nnn>`: the
-last four hex digits of the session that recorded the decision, then its number
-in that session (D7141-051).
+7141-39); no decision changed. v1.18: D7141-073 to 077.
+
+The version rises each time rows are appended or their sources corrected. IDs
+are `D<sid4>-<nnn>`: the last four hex digits of the session that recorded the
+decision, then its number in that session (D7141-051).
 
 | ID | Decision | Date | By | Source |
 |----|----------|------|----|--------|

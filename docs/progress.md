@@ -248,8 +248,8 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - Mission 7141-60 done: PRs #5 (documents) and #6 (the `attest` tool)
     squash-merged as 83f2e02 and 4be661f, and the repository allows
     squash merges only. F-HRN-009 and F-HRN-010 are `passing`: every
-    listed test passed on `main` at 4be661f in ci run 48368434523
-    (Ubuntu 26.04 and 24.04) and platforms run 48368434429 (macOS 27,
+    listed test passed on `main` at 4be661f in `ci` run 48368434523
+    (Ubuntu 26.04 and 24.04) and `platforms` run 48368434429 (macOS 27,
     Windows Server 2025).
   - The commander's search request and answers recorded as D7141-105
     (semantic search with open-source BERT-class models run locally, and
@@ -262,14 +262,14 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - Mission 7141-62: RFC-0008 v1.9 accepted (D7141-107, P12) after an
     independent conformance check (9deb-3, "accept after fixes", no
     requirement changed); its 95 requirements outside F-HRN-009 form 21
-    `F-BLD` features, all `failing`. Platforms runs 48352447241 and
+    `F-BLD` features, all `failing`. `platforms` runs 48352447241 and
     48366589119 failed and opened no issue: no hosted runner took
     `test (xcode-27)`, GitHub cancelled it, and `report-failure` ran only
-    after a failed job. It now runs when a test job fails or is cancelled,
-    a timeout included, unless the whole run was cancelled (REQ-BLD-095).
-    RFC-0004 v1.14 maps REQ-HRN-023 in T24 and REQ-BLD-025, 062 and 065
-    in T3, T12, T13 and T21; `doc-reviewer.md` states MD013's exception
-    for a line with no whitespace past column 80.
+    after a failed job. `report-failure` now runs when a test job fails or
+    is cancelled, a timeout included, unless the whole run was cancelled
+    (REQ-BLD-095). RFC-0004 v1.14 maps REQ-HRN-023 in T24 and REQ-BLD-025,
+    062 and 065 in T3, T12, T13 and T21; `doc-reviewer.md` states MD013's
+    exception for a line with no whitespace past column 80.
   - The commander's answers to RFIs 7141-87 and 91 to 95 recorded as
     D7141-108 (semantic search ships in v0.1 as an alpha that a setting
     turns on or off, beside forgiving keyword search and "show in
@@ -279,11 +279,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     `@huggingface/tokenizers`, the session commander's choice; review
     after), D7141-111 (the model is taken at build time, pinned and
     mirrored; the app never downloads it), D7141-112 (the Node 24 line,
-    floor 24.24.0), D7141-113 (`gh` 2.106.0, installed in CI by SHA-256)
-    and D7141-114 (tens of gigabytes in v0.1, hundreds later; background
-    incremental ingest and indexing; deletion in v0.2, the indexes
-    designed for it from v0.1); decisions v1.35, principles v1.26 (P1,
-    P4, P9, P13).
+    floor 24.24.0), D7141-113 (`gh` 2.106.0, which CI installs checked
+    against its pinned SHA-256) and D7141-114 (tens of gigabytes in v0.1,
+    hundreds later; background incremental ingest and indexing; deletion
+    in v0.2, the indexes designed for it from v0.1); decisions v1.35,
+    principles v1.26 (P1, P4, P9, P13).
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-63 (RFC-0001 and 0002 requirement
      splits), 7141-64 (pins and tool records), 7141-65 (spikes), 7141-66
@@ -294,14 +294,14 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      and tool-eval guidance." (RFI 7141-90).
   2. **Search RFC-0012** (mission 7141-68; D7141-105, 106, 108 to 114)
      and the amendments it lists (RFC-0001, 0002, 0004, 0008, 0011 and
-     the methodology), with the search spikes (mission 7141-67, S1 to S6
-     of research 7141-61) that decide the fallback model (D7141-109).
+     the methodology), with mission 7141-67's search spikes, which decide
+     whether the English-only fallback model is needed (D7141-109).
   3. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
      scaffolding's platform-matrix jobs (RFI 7141-53-2), each added to
      `report-failure`'s `needs` and condition. A small documents pull
-     request changes the `<40 hex>` build-hash placeholders of the
-     accepted RFC-0009 and RFC-0010 to the 64-hex SHA-256 commit ID
-     (RFC-0008 "Build identity").
+     request changes the 40-hex build-hash placeholders of the accepted
+     RFC-0009 and RFC-0010 to the 64-hex SHA-256 commit ID (RFC-0008
+     "Build identity").
   4. **Repository rules.** No ruleset is applied yet (RFC-0008
      "Bring-up" step 5), so `main` still takes direct and force pushes,
      though every change now reaches it by pull request. The rulesets are
@@ -313,11 +313,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      Once applied, its required CodeQL check blocks every merge until
      `codeql.yml` reports (RFC-0008 "Still needed").
   5. **After the push.** Run the writer-lock probes
-     (`7141-44-lock-probes/`) on Windows and Linux, which gate RFC-0002's
-     acceptance; run the D7141-063 tools' Phase 2 tests locally on Windows
-     and an Ubuntu container (RFI 7141-46-4, D7141-095); the commander
-     applies for the OpenSSF badge before v0.1 (D7141-062) and reserves
-     the npm name `viewsesh` (RFC-0008).
+     (`7141-44-lock-probes/`) on Windows and Linux (mission 7141-65),
+     which gate RFC-0002's acceptance; run the D7141-063 tools' Phase 2
+     tests locally on Windows and an Ubuntu container (RFI 7141-46-4,
+     D7141-095); the commander applies for the OpenSSF badge before v0.1
+     (D7141-062) and reserves the npm name `viewsesh` (RFC-0008).
   6. **Re-pins** under D7141-070 and 094 (mission 7141-64 owns the
      pins): Node's December 26.x security release (announced for
      2026-12-09 or soon after); the floor becomes Node 24.24.0, the 24.x
@@ -337,19 +337,19 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      and `tools/trace`; the fixture generators' `tsconfig` and their
      Python-oracle test moved to `test/integration/`; `ci:fetch-tool`,
      `ci:secret-scan`, `ci:workflow-lint` and `.github/tool-pins.json`;
-     CI installs `gh` 2.106.0, checked against its pinned SHA-256 (D7141-113);
-     a checksum-verified Node download replacing setup-node (D7141-093); the
-     automated pin job (D7141-094); a CI step that prints and checks the Node,
-     SQLite and Python versions; Forge test A v1.1, first on macOS arm64; the
-     packager pull request on or after 2027-01-07; tool evaluations for
-     release-please and a YAML parser; tool-evaluation records for the
-     CodeQL Action and the attestation Action, approved at the Phase 2
-     gate before `codeql.yml` and `release.yml` (RFI 9deb-3-1); tests
-     named with REQ-BLD-054 and 086 for the `trailers` checks (today two
-     test names cite REQ-BLD-054 and none REQ-BLD-086).
-  9. **Spikes** (mission 7141-65): `webUtils.getPathForFile` on a
-     dropped directory, 100k-row rendering, export memory,
-     `utilityProcess` and `--permission` (RFC-0001); `printToPDF` text
+     CI installs `gh` 2.106.0, checked against its pinned SHA-256
+     (D7141-113); a checksum-verified Node download replacing setup-node
+     (D7141-093); the automated pin job (D7141-094); a CI step that prints
+     and checks the Node, SQLite and Python versions; Forge test A v1.1,
+     first on macOS arm64; the packager pull request on or after
+     2027-01-07; tool evaluations for release-please, a YAML parser, the
+     CodeQL Action and the attestation Action, the last two approved at
+     the Phase 2 gate before `codeql.yml` and `release.yml` (RFI
+     9deb-3-1); tests named with REQ-BLD-054 and 086 for the `trailers`
+     checks (today two test names cite REQ-BLD-054 and none REQ-BLD-086).
+  9. **Spikes:** `webUtils.getPathForFile` on a dropped directory,
+     100k-row rendering, export memory, `utilityProcess` and
+     `--permission` (RFC-0001; mission 7141-65); `printToPDF` text
      extraction (RFC-0006); Squirrel from a local feed, Smart App
      Control, the update HTTP client and the CLI launcher after a
      Squirrel move (RFC-0010); the Cursor code reviewer's `readonly`
