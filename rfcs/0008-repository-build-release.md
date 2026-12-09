@@ -11,12 +11,26 @@
   7141-62-rfc8-accept; v1.10 by mission 7141-73-harness-rfcs; v1.11 by
   mission 2e00-16-amend-rfc4-8 and orchestrator 7141-68-search-rfc; v1.12
   by mission 7141-75-spike-amendments; v1.13 by mission
-  7141-74-files-logging-rfc and orchestrator 7141-77-pr34-finish
+  7141-74-files-logging-rfc and orchestrator 7141-77-pr34-finish; v1.14
+  by mission 7141-76-oidc-docs
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.14 (2026-12-09, mission 7141-76-oidc-docs; by pull request,
+  D7141-056): the commander's D7141-142, 143 and 149. REQ-BLD-036 is
+  superseded by REQ-BLD-110, the same 60-second warning on the
+  `ubuntu-24.04` run without calling that runner the reference machine:
+  it measures the tooling's speed, and only RFC-0001's reference
+  machine, now the commander's Mac, judges the product's performance
+  (D7141-149). "CI workflows": the `harness-eval.yml` row runs Claude
+  Code only, signed in through GitHub OIDC federation with no Anthropic
+  or harness secret (D7141-142, 143; RFC-0014 v1.1), from `main`, its
+  threat in RFC-0004 T26; the text after the table drops RFC-0001's
+  reference-machine performance job (it runs on the Mac, outside CI)
+  and has the CI review action sign in through federation, its trigger
+  an Unresolved question.
 - v1.13 (2026-12-09, mission 7141-74-files-logging-rfc, from
   [RFC-0013](0013-application-files-and-logging.md)'s "Changes other
   documents need"; by pull request, D7141-056): Design rows and text, no
@@ -542,7 +556,8 @@ that uses them, so nothing committed fails a check.
 | REQ-BLD-033 | If `CI` is set, then `npm run test:corpus` shall exit non-zero, saying why, before it reads any corpus path. [example] |
 | REQ-BLD-034 | If `VIEWSESH_CORPUS` is unset or empty, then `npm run test:corpus` shall exit non-zero and say so. [example] |
 | REQ-BLD-035 | If a workflow file sets `VIEWSESH_CORPUS`, then a check shall fail. [example] |
-| REQ-BLD-036 | The `check` job shall record the duration of `npm run check` in its job summary and, in its `ubuntu-24.04` run (the reference machine, RFC-0001 "Terms"), raise a warning when it exceeds 60 s. [example] |
+| REQ-BLD-036 | Superseded by REQ-BLD-110 (v1.14). The `check` job shall record the duration of `npm run check` in its job summary and, in its `ubuntu-24.04` run (the reference machine, RFC-0001 "Terms"), raise a warning when it exceeds 60 s. [example] |
+| REQ-BLD-110 | The `check` job shall record the duration of `npm run check` in its job summary and, in its `ubuntu-24.04` run, raise a warning when it exceeds 60 s; the warning measures the tooling's speed, not the product's performance, which only the reference machine judges (RFC-0001 "Terms", D7141-149). [example] |
 
 ### Traceability
 
@@ -1140,7 +1155,7 @@ runner or linter can change without changing the contract.
 | `build`, `package` | REQ-BLD-022 to 028, 082; `package` for the host OS and architecture |
 | `repo:settings` | REQ-BLD-056 to 058 |
 | `attest` | RFC-0007: `squash-body` builds the subject, body and author of a pull request's squash commit (REQ-HRN-023, 100); `check-commit` checks one commit on `main` after the merge (REQ-HRN-101) |
-| `ci:check` | `check`, timed for REQ-BLD-036 |
+| `ci:check` | `check`, timed for REQ-BLD-110 |
 | `secret-scan` | gitleaks (D7141-063) over the staged changes (`gitleaks git --staged`), for the pre-commit hook (REQ-BLD-092, RFC-0004 REQ-SEC-154) |
 | `ci:secret-scan` | gitleaks with the repository's `.gitleaks.toml` and `--redact`: `gitleaks git` over the range it is given with `--log-opts` holding `--full-history --diff-merges=first-parent`, then `gitleaks dir` over a checkout of the commit's tracked files in a temporary directory (`git worktree add --detach`, which, unlike `git archive`, ignores the `export-ignore` and `export-subst` attributes), since `gitleaks dir` reads no `.gitignore` and would scan `.scratch/`, `.viewsesh-dev/` and `node_modules/` (gitleaks 8.30.1 `sources/files.go`, and `gitleaks dir --help`, which offers no ignore option; REQ-BLD-090, RFC-0004 REQ-SEC-154; [gitleaks record](../docs/engineering/tool-evaluations/gitleaks.md), "Recommended method") |
 | `ci:fetch-tool` | Downloads a pinned release binary and checks its SHA-256 (REQ-BLD-091, "Toolchain pins") |
@@ -1230,18 +1245,27 @@ Every OS stays tested, only not before a merge.
 | `pins.yml`: daily | `pin-bump` (`ci:pin-bump`, REQ-BLD-094) | Linux |
 | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101) | Linux |
 | `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102) | `ubuntu-24.04` |
-| `harness-eval.yml`, once RFC-0014 is accepted and the commander approves CI placement (RFI 7141-118): push to `main` that changes a harness artifact, weekly, manual | `harness-eval` (`harness:live`, then `harness:eval`; [RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235) | Linux |
+| `harness-eval.yml`, once RFC-0014 is accepted and Claude Code has its tool-evaluation record and pin (threat: RFC-0004 T26): push to `main` that changes a harness artifact, weekly, manual, from `main` only | `harness-eval` for Claude Code (`harness:live`, then `harness:eval`; signed in through GitHub OIDC federation with `id-token: write`, no Anthropic or harness secret, D7141-142, D7141-143; [RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235, 237) | Linux |
 | `release.yml`: push to `main` | Release pull request; on its merge: tag, draft release, `package`, then the smoke suite and RFC-0010's network run per artifact (REQ-BLD-062), checksums, SBOMs and attestations (REQ-SEC-153) and the update manifest, whose `key` field names the key the build embeds (RFC-0010, "Feed"); it waits for the signature file the maintainer makes on his machine and uploads (RFC-0010 REQ-SEC-311), runs RFC-0010 REQ-UPD-017 and REQ-SEC-315's key-change check, then `publish` in the `release` environment, which sets `make_latest` explicitly | per artifact |
 
 `pr.yml` holds the jobs that read the pull request body, so editing the
 body re-runs only them. Later, each after its tool evaluation or spike:
-RFC-0001's reference-machine performance job and OS-level network test
-(REQ-UI-009, 032, REQ-SEC-010), dependency review with a licence allowlist
-(7141-5 section 9.1), OpenSSF Scorecard, the docs site, coverage
-thresholds and the mutation jobs (REQ-BLD-099 to 102); and the CI review
-action, once the Anthropic API key is in the repository secrets
-(D7141-017). The maintainer applies for the OpenSSF Best Practices badge
-before v0.1, and the README shows it from v0.1 on (D7141-062).
+RFC-0001's OS-level network test (REQ-SEC-010), dependency review with a
+licence allowlist (7141-5 section 9.1), OpenSSF Scorecard, the docs site,
+coverage thresholds and the mutation jobs (REQ-BLD-099 to 102); and the CI
+review action (D7141-017), signed in through GitHub OIDC federation in
+place of an Anthropic API key among the repository secrets (D7141-142).
+The federation rule is limited to `main`, whose jobs present GitHub's
+immutable subject,
+`repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:ref:refs/heads/main`
+([RFC-0014](0014-harness-evaluation.md), "Where the tiers run"); a
+`pull_request` run presents `...:pull_request` instead, so the review
+action's trigger and the rule it needs are still to be designed
+(Unresolved questions). RFC-0001's performance run (REQ-UI-009, 032, 105,
+114) is no CI job: it runs on the reference machine, the commander's Mac
+(D7141-149), and GitHub's runners run the same tests for function only.
+The maintainer applies for the OpenSSF Best Practices badge before v0.1,
+and the README shows it from v0.1 on (D7141-062).
 
 The mutation jobs report surviving mutants of the lines a branch changes.
 The candidate tool, StrykerJS, shapes them as follows. Its tool evaluation
@@ -1838,7 +1862,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit: each contract script runs the steps its row names; a generated workflow with a checking `run:` step that is no contract script fails, as does a binary download in a `run:` step, and each exempt step of "CI workflows" passes (the pinned zizmor Action, the `ci-ok` step) | REQ-BLD-029, 030 |
 | Unit: a test file outside the tier directories fails, and one in `fixtures/synthetic/generators/test/` passes; `npm test` over a fixture with one test per tier, in a workspace and in the generators, runs exactly the unit, integration and conformance tests | REQ-BLD-031, 032 |
 | Unit: `test:corpus` with `CI=true`, and with `VIEWSESH_CORPUS` unset, exits non-zero and a spy shows no corpus path opened; a generated workflow setting `VIEWSESH_CORPUS` fails | REQ-BLD-033, 034, 035 |
-| Unit: `ci:check` with an injected 61 s duration writes it to the summary on every runner and emits a warning only on `ubuntu-24.04` | REQ-BLD-036 |
+| Unit: `ci:check` with an injected 61 s duration writes it to the summary on every runner and emits a warning only on `ubuntu-24.04` | REQ-BLD-110 |
 | Unit over generated RFCs, tests and features: an unknown ID in a test name; an ID in two tables; an ID outside its RFC's range; a stale `docs/traceability.md` with `--check`; an untested requirement of an Implemented RFC and of a `passing` feature each fail; one of an Accepted RFC is listed and passes; a superseded requirement with no test passes and is not listed, in an Accepted RFC, in an Implemented RFC and in a `passing` feature; a requirement whose only test is in the fixture generators counts as tested | REQ-BLD-037 to 042 |
 | Unit over generated git histories and pull request event files: a test failing by assertion at its first commit and passing at the head passes `red-first` and records both commits; one failing by an import error, or passing at its first commit, fails unless listed with a reason; a test that went red, then green, then lost an assertion in the same pull request fails `test-integrity`, as do an edited base test, a removed assertion and an added `.skip`, each passing when listed | REQ-BLD-043 to 047 |
 | Unit: a removed feature and changed test paths each fail `features-diff` unless listed; a `passing` feature with a missing test fails `features:check` | REQ-BLD-048, 049 |
@@ -1979,3 +2003,13 @@ requests #1 to #4 merged by rebase before it.
   answer: the commander reserves it under the project's npm account after
   the first push, an outward action he approves at that time; REQ-BLD-083
   applies from the first release that publishes it.
+- How does the CI review action (D7141-017) get Anthropic access, now
+  that it signs in through OIDC federation (D7141-142) and the rule is
+  limited to `main`? A `pull_request` run's subject ends in
+  `:pull_request`, which that rule refuses.
+  Suggested answer: a second federation rule for a `pull_request_target`
+  job in a GitHub environment that only `main` may use; the job reads the
+  pull request's diff through the API, checks out none of its code
+  (REQ-SEC-152), and holds `id-token: write`, `contents: read` and
+  `pull-requests: write` only. The commander saves that rule; RFC-0004's
+  T26 covers both jobs.

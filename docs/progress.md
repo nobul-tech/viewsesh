@@ -445,19 +445,41 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - Merged as PR #34 (`b74a039`, missions 7141-74 and 7141-77): RFC-0013's
     amendments to RFC-0001, 0002, 0004, 0008, 0010 to 0012, the
     methodology and `PRIVACY.md`, with spikes S7 and S8.
+  - Merged as PR #32 (`4572906`, mission 7141-67, done): research
+    7141-67, search spikes S1 to S6 and S8, S2 final.
+  - Merged as PR #40 (`a1630db`, mission 7141-80): the Cursor probe note.
+    The agent CLI loads the root guides and the principles rule;
+    directory guides load on first read; deny rules work; the
+    always-loaded text is 26,553 to 27,118 characters, over RFC-0014's
+    24,000 budget.
+  - Merged as PR #37 (`ce3e010`, mission 7141-76): RFC-0014 v1.1. Claude
+    Code's harness tiers also run in CI, signed in through OIDC
+    federation from `main` with no GitHub environment (REQ-HRN-234), with
+    a token file per Claude Code process (REQ-HRN-237). Doc review a464-3
+    found that this repository uses GitHub's immutable OIDC subject
+    format (`repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:...`),
+    so the subject the commander saved matched no job on `main`; the
+    session commander verified it, and the commander is re-saving the
+    rule. He deleted the spike run, whose public log showed the
+    federation IDs (RFI 7141-128).
+  - Mission 7141-81 launched: role profiles and actionable scheduled
+    evals (D7141-151 and 152 to come).
+  - Mission 7141-76's third pull request: RFC-0001 v1.17 (the reference
+    machine is the commander's Mac, D7141-149), RFC-0002 v1.15, RFC-0004
+    v1.19 (T26, a CI job that can mint Anthropic access; T19 maps
+    REQ-SEC-265), RFC-0008 v1.14 (REQ-BLD-110 supersedes REQ-BLD-036;
+    `harness-eval.yml` and the CI review action through federation),
+    RFC-0009 v1.8 (REQ-SEC-265 supersedes REQ-SEC-257: exports on Windows
+    keep the inherited ACL, the session commander's ruling on RFI
+    2cd1-77-1) and RFC-0011 v1.6 (`search.semantic` on by default,
+    labelled alpha, D7141-147).
 - **Next** (every open to-do in the session's record, in order):
-  1. **Running:** missions 7141-67 (search spikes S2 to S5 and S8:
-     indexing rate, query time at scale and where an approximate index is
-     needed, query time while embedding runs), 7141-70 (scaffolding),
-     7141-75 (RFC-0012 from 7141-67's results, with D7141-147's
-     `search.semantic` on by default, labelled alpha), 7141-76 (PR #37,
-     RFC-0014 v1.1; then RFC-0004's threat row for a CI job that
-     can mint Anthropic access, RFC-0008's CI review action and
-     `harness-eval.yml` row, RFC-0011's `search.semantic` default and
-     "Still to make" item, and D7141-149 in RFC-0001's reference machine,
-     its REQ-UI-009, 032 and 105 test rows and RFC-0008's performance
-     job; it also keeps this log), 7141-79 (blink-8M's speed and quality on
-     the commander's Mac, D7141-150) and 7141-78 (the architecture of search
+  1. **Running:** missions 7141-70 (scaffolding), 7141-75 (RFC-0012
+     from 7141-67's results, with D7141-147's `search.semantic` on by
+     default, labelled alpha), 7141-76 (its third pull request, above;
+     it also keeps this log), 7141-79 (blink-8M's speed and quality on
+     the commander's Mac, D7141-150), 7141-81 (role profiles and
+     scheduled evals) and 7141-78 (the architecture of search
      results, its fusion and result model, added to RFC-0012 after 7141-75's
      pull request merges), under the commander's "90) proceed with all work
      that is not blocked. all missions are approved to download packages
@@ -535,7 +557,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       (D7141-062); the npm name `viewsesh` (RFC-0008); his Developer ID
       certificate, after which he signs macOS builds (D7141-090); the
       Windows 11 desktop spikes (RFC-0010); the GitHub App token for
-      release-please (D7141-122).
+      release-please (D7141-122); the federation rule's subject in the
+      repository's immutable format, then a run from `main` that checks
+      the exchange (D7141-142, RFC-0014 "Where the tiers run"); a second
+      rule for the CI review action, if he takes RFC-0008's suggested
+      answer.
   12. **Smaller follow-ups:** verify the agent CLI and Antigravity store
       paths on Windows and Linux before release (RFC-0003).
   13. **Observations to settle in their RFCs:** the app's one utility

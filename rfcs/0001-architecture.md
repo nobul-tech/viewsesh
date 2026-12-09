@@ -9,6 +9,16 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
+- v1.17 (2026-12-09, mission 7141-76-oidc-docs): the reference machine
+  (Terms) is the commander's Mac, an Apple M5 Max with 128 GB, where
+  performance targets are set and checked (D7141-149, the commander's
+  "gh CI runners should never be used to judge performance"); the
+  tracing test row runs there, outside CI, and records the Mac's model
+  and macOS version in place of the runner's CPU class; the export
+  test row's 1 GiB timing is labelled a GitHub runner's; Unresolved
+  questions says the runner figures are to be measured again on the
+  Mac. REQ-UI-009, 032, 105 and 114 keep their text, which names the
+  reference machine.
 - v1.16 (2026-12-09, mission 7141-74-files-logging-rfc): follows
   [RFC-0013](0013-application-files-and-logging.md), "Changes other
   documents need" (D7141-127 to 135): REQ-STO-001's default library is
@@ -277,12 +287,11 @@ Terms:
 - **Band hash**: at least the first 32 hex characters of a SHA-256 (128
   bits).
 - **Content root**, **custody anchor**: defined in RFC-0002, "Manifest".
-- **Reference machine**: a GitHub-hosted `ubuntu-24.04` standard runner
-  (4 vCPU, 16 GB) with software rendering, warm library, under
-  `xvfb-run` with a 1920 by 1080 virtual screen, after one discarded
-  launch of the app. GitHub assigns runners of several CPU models, so
-  each run records its CPU class, and each target is checked against the
-  slowest class seen.
+- **Reference machine**: the commander's Mac, an Apple M5 Max with 128 GB
+  on the latest macOS, warm library, after one discarded launch of the
+  app; each run records the Mac's model and macOS version. Performance
+  targets are set and checked there only; GitHub's runners run the same
+  tests for function, never to judge performance (D7141-149).
 - **Message text**, **tool call**, **command output**: content fields as
   the adapter's field map names them (Design, "Content rendering").
 - **Code block**: content shown in the monospace font with its whitespace
@@ -1037,13 +1046,13 @@ second exits.
 | Typecheck and lint: every rendered value is a `RenderValue`; unit: every registry entry and method ID appears as literal text in its section of the bundled methodology | REQ-UI-008, 028, 103 |
 | String-table test against a blocklist; the class-mark legend and the "local clock, unverified" label are in the string table | REQ-UI-029, 104 |
 | Property: generated FTS5 metacharacters never raise; generated strings with at least one token are found, the oracle computed by the same tokenizer; empty and timed-out results use the required wording; each result is labelled with the method or methods that found it; an empty result names each method that ran, and a timed-out one each leg that did not finish | REQ-UI-030, 031, 046 |
-| Playwright with Chromium tracing on the reference machine, in a dedicated job: the `fixtures/perf/` session in a library built before the timed steps, one discarded launch, then five launches, each timing the open to painted rows and band (the commit, then the next frame), a 10 s scripted scroll (main-thread work per frame; dropped frames from the trace's frame reports; the band against the DOM and `scrollTop` 0 in every frame) and each `queries.json` query to its first 50 results painted; the job records the CPU class and gates on the median of the five, each target held to the slowest class seen (Terms) ([spike 7141-65](../docs/research/7141-65-100k-rows.md)) | REQ-UI-009, 032, 034, 050, 105, 114 |
+| Playwright with Chromium tracing on the reference machine, outside CI (D7141-149): the `fixtures/perf/` session in a library built before the timed steps, one discarded launch, then five launches, each timing the open to painted rows and band (the commit, then the next frame), a 10 s scripted scroll (main-thread work per frame; dropped frames from the trace's frame reports; the band against the DOM and `scrollTop` 0 in every frame) and each `queries.json` query to its first 50 results painted; the run records the Mac's model and macOS version and gates on the median of the five (Terms) ([spike 7141-65](../docs/research/7141-65-100k-rows.md)) | REQ-UI-009, 032, 034, 050, 105, 114 |
 | Unit: `document.fonts` sources are bundled; no `local()` faces | REQ-UI-033 |
 | Playwright with CDP screencast or tracing frame capture during real input (mouse wheel, PageDown and arrows, a scrollbar drag, a synthetic trackpad fling): every frame's band range equals its visible rows or shows the marker; after Tab and Shift+Tab through every focusable element of the overscan rows (each row entered with Enter, as RFC-0011 REQ-UI-217 says), `scrollIntoView()` on an overscan row, a selection drag past the bottom edge and an accessibility scroll action, the container's `scrollTop` is 0 and every frame still matches; one tall record; spans of files and transcripts; content roots equal across a fresh store; hidden-field marker; test provider; registering a provider at runtime throws; token swap; lint bans literal styles; each setting changes DOM order, position or spacing; the path field is absent until turned on | REQ-UI-003 to 005, 034 to 038, 044, 047 to 050, 106 to 109 |
 | Unit with an injected build date | REQ-UI-039 |
 | Golden-file exports, compared by extracted text and per-page footers (HTML: the static footer text), with their data verified by `viewsesh verify` with no library; records with locators and IDs long enough to wrap the footer, exported across 3 files: n runs 1 to m with no gap or repeat, m equals the PDFs' page total, each footer's first and last locators equal the first and last records extracted from its page, every page prints the same anchor and "file k of K", and the one custody entry lists all three file hashes; the custody sidecar beside each file chains to the printed anchor | REQ-EXP-001 to 004, 016, 021 to 023 |
 | Fault injection: a second pass forced to give one extra page fails the export, writes no custody entry and leaves no files | REQ-EXP-013, 019, 020 |
-| Export ranges holding a generated 1 GiB line of 0xFF bytes, of U+200B, and of alternating U+202E and U+2066 (escaped and literal), a 64 MiB line of alternating invalid bytes 0xFE and 0xFF, and separately the 100,000-record REQ-UI-009 profile, sampling every export window's process with `app.getAppMetrics` at least every 100 ms: each window holds at most one chunk and is closed before the next opens, memory stays under 3 GiB, and the export completes (on the reference machine the literal 1 GiB line took 1 h 51 min to 2 h 44 min, so it runs in a dedicated job) | REQ-EXP-002, 015, REQ-SEC-018, 047, REQ-UI-051 |
+| Export ranges holding a generated 1 GiB line of 0xFF bytes, of U+200B, and of alternating U+202E and U+2066 (escaped and literal), a 64 MiB line of alternating invalid bytes 0xFE and 0xFF, and separately the 100,000-record REQ-UI-009 profile, sampling every export window's process with `app.getAppMetrics` at least every 100 ms: each window holds at most one chunk and is closed before the next opens, memory stays under 3 GiB, and the export completes (on a GitHub runner the literal 1 GiB line took 1 h 51 min to 2 h 44 min, so it runs in a dedicated job) | REQ-EXP-002, 015, REQ-SEC-018, 047, REQ-UI-051 |
 | Property with tiny injected windows: records holding multi-byte UTF-8, invalid bytes and escaped and literal REQ-UI-026 code points at every offset around each window edge give windowed export text equal to the unwindowed transformation, every marker present | REQ-EXP-008, REQ-UI-026, 027 |
 | A PNG with a record cut at an edge and a tall record shows the markers, and its sidecar holds every byte of every visible record; a CLI JSON export equals the stored records byte for byte | REQ-EXP-011, 012, 018 |
 | Property: invalid UTF-8, bidi and 3 MB records give parsed PDF and HTML text equal to the documented transformation of the bytes, with every marker; export records 10 to 20 and the data block holds exactly those record hashes; a scan of the library after the export finds no rendered HTML | REQ-EXP-005, 008, 009, 017, 024 |
@@ -1080,7 +1089,10 @@ second exits.
   (rare, common, prefix) took 2.7 to 19.9 ms; RFC-0012's search process
   is still to be measured. Scrolling dropped at most one frame of 601.
   REQ-UI-105 now bounds the work per frame, since a 60 Hz display spaces
-  frames 16.7 ms apart, and REQ-UI-114 the dropped frames.
+  frames 16.7 ms apart, and REQ-UI-114 the dropped frames. Those figures
+  come from GitHub's runners, the reference machine of v1.15; the
+  reference machine is now the commander's Mac (D7141-149), where the
+  targets are measured again before they gate.
 - When does the app move to Electron 46? Suggested answer: start on 45.6.2;
   move when 46 is stable.
 - Which Markdown parser does the content renderer use? Suggested answer: a
