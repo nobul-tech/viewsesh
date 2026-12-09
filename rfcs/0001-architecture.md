@@ -28,7 +28,11 @@ mission 7141-19):
   since search left that process (RFC-0012 covers the search process).
   IDs keep their numbers while this RFC is Proposed. Doc review 2e00-18
   refilled the utility process's entry in "Components" and kept
-  "release" in "Versions and patches"; no requirement changed.
+  "release" in "Versions and patches"; no requirement changed. Doc review
+  2e00-18's author items: "Security and privacy" has the search and index
+  processes read the store with the utility process's privileges, and the
+  FTS5 and lint test rows also test method labels, unfinished legs and
+  worker threads.
 - v1.13 (2026-12-09, mission 7141-66-ui-rfc): the band's frame test row
   reaches the controls of overscan rows with Enter, as RFC-0011 REQ-UI-217
   says; no requirement changed.
@@ -829,8 +833,9 @@ Each RFC owns the threats of its own part
 Transcripts are hostile input: the renderer has no Node and no network, IPC
 is checked by sender, channel and schema, and raw paths cross IPC only on
 the drop-resolution channel and are tokens everywhere else. Outside
-`--cli` mode only the utility process opens the library, one writing job
-at a time under RFC-0002's writer lock (REQ-STO-007, 056, 057). Fetching
+`--cli` mode only the utility process writes the library's database, one
+writing job at a time under RFC-0002's writer lock, and it and RFC-0012's
+search and index processes read it (REQ-STO-007, 056, 057). Fetching
 updates from the project's GitHub Releases is the one network access the
 product makes (D7141-061): only the update process opens connections, to
 GitHub only, with no library handle and no transcript data, and the CLI
@@ -843,11 +848,12 @@ with AA contrast survive in command output (REQ-UI-007, 057, 059, 091 to
 unencrypted (D7141-028) and owner-only (RFC-0002 REQ-SEC-061). ASAR
 integrity (REQ-SEC-014) has no effect on Linux and limited value while
 builds are unsigned (D7141-012). The utility and parse processes parse
-hostile input with full Node and file-system privileges: a memory-safety
-flaw in SQLite reached through a crafted store would run as the user.
-RFC-0002's SQLite hardening (REQ-SEC-059, 084 to 086) lowers that risk but
-does not remove it. Node's permission model (REQ-SEC-021, 400) confines the
-CLI's own JavaScript but not `node:sqlite` or native code
+hostile input with full Node and file-system privileges; RFC-0012's
+search and index processes read the same store with the same privileges:
+a memory-safety flaw in SQLite reached through a crafted store would run
+as the user. RFC-0002's SQLite hardening (REQ-SEC-059, 084 to 086) lowers
+that risk but does not remove it. Node's permission model (REQ-SEC-021,
+400) confines the CLI's own JavaScript but not `node:sqlite` or native code
 ([spike 7141-32](../docs/research/7141-32-node-perm-spike.md)), so
 REQ-SEC-059 and 084 to 086, the working copies of RFC-0002 REQ-PRV-006,
 050 and 051, and an `ATTACHED` limit of 0 stay the defence. Grants cannot
@@ -894,7 +900,7 @@ directory when the second exits.
 | Property: shown bytes plus marker counts equal stored bytes | REQ-UI-006 |
 | Typecheck and lint: every rendered value is a `RenderValue`; unit: every registry entry and method ID appears as literal text in its section of the bundled methodology | REQ-UI-008, 028, 103 |
 | String-table test against a blocklist; the class-mark legend and the "local clock, unverified" label are in the string table | REQ-UI-029, 104 |
-| Property: generated FTS5 metacharacters never raise; generated strings with at least one token are found, the oracle computed by the same tokenizer; empty and timed-out results use the required wording | REQ-UI-030, 031, 046 |
+| Property: generated FTS5 metacharacters never raise; generated strings with at least one token are found, the oracle computed by the same tokenizer; empty and timed-out results use the required wording; each result is labelled with the method or methods that found it; an empty result names each method that ran, and a timed-out one each leg that did not finish | REQ-UI-030, 031, 046 |
 | Playwright with Chromium tracing on the reference machine, in a dedicated job, after the 100k-row spike records its numbers here | REQ-UI-009, 032, 105 |
 | Unit: `document.fonts` sources are bundled; no `local()` faces | REQ-UI-033 |
 | Playwright with CDP screencast or tracing frame capture during real input (mouse wheel, PageDown and arrows, a scrollbar drag, a synthetic trackpad fling): every frame's band range equals its visible rows or shows the marker; after Tab and Shift+Tab through every focusable element of the overscan rows (each row entered with Enter, as RFC-0011 REQ-UI-217 says), `scrollIntoView()` on an overscan row, a selection drag past the bottom edge and an accessibility scroll action, the container's `scrollTop` is 0 and every frame still matches; one tall record; spans of files and transcripts; content roots equal across a fresh store; hidden-field marker; test provider; registering a provider at runtime throws; token swap; lint bans literal styles; each setting changes DOM order, position or spacing; the path field is absent until turned on | REQ-UI-003 to 005, 034 to 038, 044, 047 to 050, 106 to 109 |
@@ -914,7 +920,7 @@ directory when the second exits.
 | E2E: an http image, a CSS `url()` and an inline script, injected through a test-only hook (record content cannot create an image, a style or a script, REQ-UI-007), are blocked by CSP in the app and export windows, no request reaches the test server, and the log holds the host and URL only as hashes | REQ-SEC-003, 004, 031 |
 | Unit: `..`, `%2e%2e`, encoded backslashes, absolute paths and symlinks get 404 | REQ-SEC-006, 022 |
 | E2E: IPC from a child frame and another origin is rejected; every channel but drop resolution rejects raw path strings, reused tokens and another window's tokens, and logs a rejected path only as its hash; a contract test lists every bridge function and shows none passes a main-world string to the drop-resolution channel; a synthetic `new File()` gets no token; the GUI started with a path argument and a `second-instance` event ingests nothing | REQ-SEC-002, 007, 015, 017, 023 to 029, 401 |
-| Lint over first-party source (Biome, approved under D7141-069: `noRestrictedImports`, `noRestrictedGlobals`, `noDangerouslySetInnerHtml`, `noRestrictedElements` and GritQL plugins, each with a must-fail fixture), since bundled libraries such as React contain the banned sinks; a bundle scan for network modules only, which finds them only in the modules RFC-0010 REQ-SEC-309 names; startup replaces the globals in every process but the update process | REQ-SEC-009, 011, 032 |
+| Lint over first-party source (Biome, approved under D7141-069: `noRestrictedImports`, `noRestrictedGlobals`, `noDangerouslySetInnerHtml`, `noRestrictedElements` and GritQL plugins, each with a must-fail fixture), since bundled libraries such as React contain the banned sinks; a bundle scan for network modules only, which finds them only in the modules RFC-0010 REQ-SEC-309 names; startup replaces the globals in every process but the update process and in each worker thread before any module loads (RFC-0012 REQ-SEC-463's test) | REQ-SEC-009, 011, 032 |
 | OS-level network accounting (Linux: a network namespace with no route and a connect audit; macOS and Windows: firewall or ETW audit) over a scripted app session and a CLI ingest, verify and export: with updates off, no connection and no DNS query; with updates on, against the release artifact (RFC-0010 test plan), connections and DNS queries only by or for the update process, to RFC-0010 REQ-SEC-301's hosts, and none by the CLI | REQ-SEC-010 |
 | Unit: page caps; kill the utility process mid-ingest, the renderer and the export window mid-render: a utility process appends each `process-exit` entry with its fields (plus `ingest-interrupted` for the ingest), the stopped job is reported and not run again, queued jobs survive, and a spy shows the main process opening no database file; three kills within 60 s stop the restarts with a message; pending entries survive a quit and a kill of the main process and are appended, before any other job, at the next start, a pending file whose ID the log already holds is not appended again, and pending files are owner-only; kill the update process mid-check and find no custody entry | REQ-SEC-012, 013, 016, 033 to 046 |
 

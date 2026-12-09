@@ -12,7 +12,9 @@ Versions:
   [RFC-0012](0012-search.md), "Changes other documents need": REQ-ING-001's
   field map gives each field its search role (`text`, `tool`, `harness` or
   `none`; RFC-0012 REQ-SRC-007, 023, 105). The ID keeps its number while
-  this RFC is Proposed.
+  this RFC is Proposed. Doc review 2e00-18's author items: "Field maps and
+  catalogs" gives `catalog.json` each field's search role, and the
+  REQ-ING-001 test row checks that every field carries one.
 - v1.4 (2026-12-09, doc review dcbb-4-doc-0003): the test plan names the
   Claude Code input directories `cc-<case>/`, takes `session-2x` from
   7141-20 rather than the 7141-2 builder, and links the fixture rules;
@@ -265,9 +267,10 @@ All links are derived values (RFC-0001, "Session view rendering").
 Each adapter keeps in `packages/core/src/adapters/<name>/`:
 
 - `catalog.json`: every field path with its type, meaning, version range
-  where known, and the flags `key` and `personal`. It includes every path of
-  the research catalog: the 7141-1 companion JSON, and the field tables of
-  the other notes (REQ-PRV-017).
+  where known, the flags `key` and `personal`, and its search role
+  (`text`, `tool`, `harness` or `none`, RFC-0012 REQ-SRC-007). It includes
+  every path of the research catalog: the 7141-1 companion JSON, and the
+  field tables of the other notes (REQ-PRV-017).
 - `fieldmap.json` (protobuf adapters): field numbers to names, each marked
   `observed`, `descriptor` (named in the harness's shipped descriptor,
   recorded as a fact with none of its text, D7141-053) or `inferred`. A
@@ -352,7 +355,7 @@ so the v0.2 redaction overlays (D7141-013) can find them.
 |-------|--------|
 | Conformance suite over [`fixtures/synthetic/`](../fixtures/synthetic/README.md): each case `<harness>/<case>/` holds its `input/` and a `case.json` naming the requirements it proves, and is listed in `MANIFEST.json`; the expected records (JSON Lines) and manifest replace the `case.json` placeholder once the adapter exists; one runner per adapter | REQ-ING-006, 007, 011, 012 |
 | Golden outputs stored per adapter version: a changed output under an unchanged version fails; the suite runs on the three-OS matrix under Node and Electron | REQ-ING-002 |
-| Declarations: each adapter's data validates against one schema; every research-catalog path is in its catalog | REQ-ING-001 |
+| Declarations: each adapter's data validates against one schema; every research-catalog path is in its catalog; every field carries one search role | REQ-ING-001 |
 | `router/claim-patterns`: every claim pattern and credential name, near misses (`store.db.bak`, `x.pb.tmp`, a database in a nested `conversations/` folder), credential names with a leading dot, in upper case and inside claimed directories, and a sidecar `journal.jsonl`; a spy asserts that no entry is opened before its claim is decided; `backup/.gemini/config/config.json` is excluded, since credential paths match as suffixes (RFC-0002, "Credential list") | REQ-ING-003, 015, REQ-SEC-101 |
 | Router cases in `fixtures/synthetic/router/`, and `cursor-cli/plain-transcript`: `one-per-signature`; `other-harness-role-message`; `unknown-63-then-claude-code`, whose Claude Code line is line 64 and decides the file, and `unknown-then-claude-code`, whose Claude Code line is line 65, past the window, so the file gets `no-identity`; `first-line-over-parse-limit` | REQ-ING-004 |
 | SQLite sets missing a required table (`cursor-cli/missing-required-table`, `antigravity/missing-required-table`), and with extra tables, one `WITHOUT ROWID` (`cursor-cli/extra-table`) | REQ-ING-005, 006 |

@@ -80,7 +80,7 @@ How the desktop app keeps itself current
 viewsesh keeps what it ingests in one library folder on your machine. Its
 location is `VIEWSESH_HOME` when set, else the location you choose in
 settings, else `library/` under the app's user-data directory. The library
-holds, in a SQLite database and product logs:
+holds, in SQLite databases and product logs:
 
 - the bytes of the copied files (each distinct line once; other files
   whole) and the records parsed from them, with a full-text search index
@@ -139,10 +139,12 @@ Review either before you share it.
 
 ## Deleting your data
 
-v0.1 has no command that deletes stored data. To delete everything, quit
-viewsesh, delete the library folder, and delete the app's user-data
-directory, which holds its settings and any downloaded update. Exports and
-hand-over files are separate: delete them where you wrote them.
+v0.1 has no command that deletes stored data. Remove Search Index deletes
+only the derived search index files, which the app builds again from the
+library ("What it stores"). To delete everything, quit viewsesh, delete
+the library folder, and delete the app's user-data directory, which holds
+its settings and any downloaded update. Exports and hand-over files are
+separate: delete them where you wrote them.
 
 ## Questions
 

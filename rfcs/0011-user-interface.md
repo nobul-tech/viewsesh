@@ -32,7 +32,9 @@ Versions:
   and Rebuild Keyword Index ask for confirmation (RFC-0012 REQ-SRC-272,
   288). Doc review 2e00-20 reordered "filters, scope and order" in
   Design, "Search" as "scope, filters and order", the order of its
-  citations.
+  citations. Its author items: the Summary gives search its place, its
+  commands, shortcuts and settings here, and the "Screens" diagram's
+  status bar shows jobs and indexing.
 - v1.3 (2026-12-09): after RFC-0001 v1.12 and RFC-0002 v1.11 split their
   compound requirements (mission 7141-63), every citation of a split ID
   names the part it means: for example RFC-0001 REQ-UI-076 for subtrees,
@@ -81,9 +83,9 @@ It links what other RFCs already require instead of restating it: the
 session view, band, notices and range exports of RFC-0001; File > Export
 of [RFC-0009](0009-session-exports.md); the update settings and About view
 of [RFC-0010](0010-updates.md); the library's migration and hand-over
-dialogs of [RFC-0002](0002-data-model-provenance-dedup.md). Search gets a
-place in the window and nothing more: its screens are RFC-0012's, which
-follows research 7141-61 (D7141-105).
+dialogs of [RFC-0002](0002-data-model-provenance-dedup.md). Search gets its
+place in the window, its commands, shortcuts and settings; its behaviour
+and results are RFC-0012's, which follows research 7141-61 (D7141-105).
 
 ## Motivation
 
@@ -240,7 +242,7 @@ Terms:
 | multi-select  | session view: gutter | content   | fields or raw    |
 |               | one row per record               | bytes and hex    |
 +---------------+----------------------------------+------------------+
-| status bar: library, job queue, re-parse count, update notice       |
+| status bar: library, jobs, re-parse count, indexing, update notice  |
 +---------------------------------------------------------------------+
 ```
 
