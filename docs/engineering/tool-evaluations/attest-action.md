@@ -22,6 +22,10 @@ exception (RFI 7141-98); the Phase 2 test ran at the commander's word
 (RFI 7141-99) and passed, in CI and verified on macOS arm64; the Status,
 "Verdict", "Advisories", the disclosure, "Platforms", "Recommended
 method" and "Phase 2 test" say so (S16).
+v1.4 (2026-12-09): independent doc review 305f-7-docrev-attest (the
+RFC-0008 bullet and the disclosure's hard block record the approval; the
+D7141-070 bullet and the re-pin step agree; the workflow header and the
+run's times described as the log shows them; "Platforms" rewrapped).
 
 Status: approved by explicit exception for the advisories in the npm
 packages the Action locks (RFI 7141-98; the commander, 2026-12-09: "98)
@@ -55,7 +59,8 @@ wrapper (section "Alternatives").
   `gh attestation verify` in a release dry run (S11). REQ-BLD-066 points
   users of unsigned artifacts to `SHA256SUMS` and the attestations.
 - RFC-0008 "Still needed": the attestation Action of `release.yml` needs
-  this record and the commander's approval first (D7141-080, P13).
+  this record and the commander's approval first (D7141-080, P13); he
+  gave it by explicit exception (RFI 7141-98).
 - Research 7141-5 chose `actions/attest-build-provenance` v4.2.2 "for
   every release asset" and the SBOM (sections 3 and 4.2); this record
   chooses `actions/attest` at the same version instead, as the wrapper's
@@ -131,8 +136,9 @@ checked.
   GitHub and Sigstore hosts; `@sigstore/core`'s concerns checking a DSSE
   envelope's payload type, which viewsesh's verification does with `gh`
   instead.
-- D7141-070 now covers the Action, approved by RFI 7141-98, but no
-  release that fixes these advisories exists.
+- The Action is now approved (RFI 7141-98), so D7141-070 allows a v4
+  patch or minor release whose notes or an advisory name a fix for these
+  advisories before it is 30 days old, but none exists.
 
 ## Hard blocks and yellow flags
 
@@ -147,8 +153,9 @@ Yellow flags, in the criteria's disclosure format:
 > I'd suggest `actions/attest` v4.2.2 for this, but note:
 >
 > - Hard block: 52 published advisories, 1 critical and 27 high, in the
->   npm packages it locks; approval needs the commander's explicit
->   exception, as D7141-093 gave checkout and the setup Actions (S9)
+>   npm packages it locks; approval needed the commander's explicit
+>   exception, as D7141-093 gave checkout and the setup Actions, and he
+>   gave it (RFI 7141-98; S9)
 > - Yellow flag: low adoption, 198 stars (under 500); its wrapper has
 >   1,071 (S5)
 > - Yellow flag: one maintainer writes most human commits (`bdehamer` 104
@@ -182,9 +189,9 @@ The SHA was resolved on 2026-12-09 (S2, S3):
 
 The Action runs only on GitHub-hosted runners (REQ-BLD-081). viewsesh
 runs it in one Linux job of `release.yml`, over the release's assets
-(section "Recommended method"); its `action.yml` declares a `node24` Action with
-no OS-specific step (S4), and the README names no OS limit (S10).
-Verification runs wherever `gh` runs.
+(section "Recommended method"); its `action.yml` declares a `node24`
+Action with no OS-specific step (S4), and the README names no OS limit
+(S10). Verification runs wherever `gh` runs.
 
 | OS | Action in CI | Verification with `gh attestation verify` | Evidence |
 |----|--------------|------------------------------------------|----------|
@@ -230,9 +237,10 @@ steps:
   A dry run that attests also writes to the public log; the commander's
   approval of the Phase 2 entry allows more ("99) approved, we can do
   more if needed", RFI 7141-99).
-- Re-pin when a release that fixes the advisories is 30 days old;
-  Dependabot's `github-actions` updates open that pull request
-  (D7141-094). None exists on 2026-12-09.
+- Re-pin when a release that fixes the advisories is 30 days old, or
+  sooner under D7141-070 (section "Advisories"); Dependabot's
+  `github-actions` updates open that pull request (D7141-094). None
+  exists on 2026-12-09.
 
 ## Phase 2 test
 
@@ -262,9 +270,9 @@ plan (S14). The Action has no dry-run input (S4).
   transparency-log entry; and it fails for the changed file.
 - Fail: any step fails.
 
-The workflow as committed, less two comments: the header, which says
-why the run is held, and the one above the gh step, which cites
-[gh.md](gh.md) and D7141-113.
+The workflow as committed, less two comments: the header, which held the
+run for the commander's approval, and the one above the gh step, which
+cites [gh.md](gh.md) and D7141-113.
 
 ```yaml
 name: spike-305f-1-attest
@@ -356,9 +364,10 @@ Mission 305f-7-records-v2 pushed the branch, at `c689138` unchanged, on
 if needed" (RFI 7141-99). The run (S16):
 <https://github.com/nobul-tech/viewsesh/actions/runs/48400269212>.
 
-- Job `attest and verify` passed, 20:40:03Z to 20:40:22Z, on
-  `ubuntu-24.04` image 20261129.29.1, with the token permissions
-  `Attestations: write`, `Contents: read` and `Metadata: read`.
+- Job `attest and verify` passed on `ubuntu-24.04` image 20261129.29.1;
+  its log runs from 20:40:03Z to 20:40:22Z, and its group
+  `GITHUB_TOKEN Permissions` lists `Attestations: write`,
+  `Contents: read` and `Metadata: read`.
 - The subject's SHA-256:
   `ed54c359f8566e3723261b437c12663bbbb57d47be2e8077caa812150556cf2a`.
 - The attest step logged "Attestation signed using certificate from

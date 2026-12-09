@@ -22,20 +22,25 @@ v1.3 (2026-12-09), mission 305f-7-records-v2: approved by explicit
 exception (RFI 7141-98); "Recommended method" records the upload
 decision (RFI 305f-5); the spike branch's cleanup follows the session
 commander's decision.
+v1.4 (2026-12-09): independent doc review 305f-7-docrev-codeql (RFI
+7141-98 tied to RFI 305f-1; "Use in viewsesh", "Advisories" and "Hard
+blocks and yellow flags" say the approval is given; the upload bullet of
+"Recommended method" reworded; the Verdict and Status rewrapped).
 
 Status: approved by explicit exception for the advisories in the npm
-packages the Action locks (RFI 7141-98; the commander, 2026-12-09: "98)
-approved"; section "Advisories"); the session commander records the
-decision row later. Phase 2 test: passed on 2026-12-09 on
-`ubuntu-24.04`, in run 48383477310 of a throwaway workflow on branch
-`spike/305f-1-codeql`, for `javascript-typescript` and `actions`, with
-nothing uploaded to the repository's code scanning (section "Phase 2
-test"). Not run on macOS or Windows, where viewsesh does not run it.
+packages the Action locks (RFI 7141-98, raised as RFI 305f-1; the
+commander, 2026-12-09: "98) approved"; section "Advisories"); the session
+commander records the decision row later. Phase 2 test: passed on
+2026-12-09 on `ubuntu-24.04`, in run 48383477310 of a throwaway workflow
+on branch `spike/305f-1-codeql`, for `javascript-typescript` and
+`actions`, with nothing uploaded to the repository's code scanning
+(section "Phase 2 test"). Not run on macOS or Windows, where viewsesh
+does not run it.
 
 ## Verdict
 
-Approved by explicit exception (RFI 7141-98). The CodeQL Action is GitHub's own
-(the verified `github` organization), MIT, very active, and the only way
+Approved by explicit exception (RFI 7141-98). The CodeQL Action is GitHub's
+own (the verified `github` organization), MIT, very active, and the only way
 to run the CodeQL analysis that RFC-0008's `codeql.yml` names for
 `javascript-typescript` and `actions`. No advisory naming the Action
 affects v4.39.3. But its lockfile holds 16 published advisories in 6 npm
@@ -58,7 +63,8 @@ until 2027-01-08 (section "Advisories"). Two disclosures go with it:
 - RFC-0008 "Rulesets": the `main` ruleset requires `ci-ok`, `pr-ok` and
   CodeQL; "Still needed": until `codeql.yml` reports, that required check
   blocks every merge once the rulesets are applied, and the Action needs
-  this record and the commander's approval first (D7141-080, P13; S12).
+  this record and the commander's approval first (D7141-080, P13; S12),
+  both now in place (RFI 7141-98).
 - Research 7141-5 chose CodeQL for SAST, "results in code scanning", and
   listed v4.39.5 in its section 4.2 table; v4.39.5 is under REQ-SEC-151's
   age on 2026-12-09, so this record pins v4.39.3 (S14).
@@ -144,7 +150,7 @@ against GitHub's advisory database (S9). The Action bundles its code in
   on Linux ("Platforms"); the others need hostile glob patterns, XML,
   keys, TLS peers or redirects, where the Action reads the repository and
   talks to GitHub.
-- D7141-070 now covers the Action, approved by RFI 7141-98, but cannot
+- D7141-070 now covers the Action, approved (RFI 7141-98), but cannot
   move the pin early: no newer release names a security fix.
 
 ## Hard blocks and yellow flags
@@ -175,6 +181,8 @@ Yellow flags, in the criteria's disclosure format:
 >   scanning API when the token allows it (S4, S15)
 >
 > Want to proceed, or should I look for alternatives?
+
+The commander gave the explicit exception on 2026-12-09 (RFI 7141-98).
 
 ## Install method
 
@@ -261,17 +269,17 @@ jobs:
   305f-5, review after): "upload to code scanning with `tools: linked`,
   once the commander approves CodeQL (RFI 305f-1); triage the three
   findings in fixtures/synthetic/generators before codeql.yml joins the
-  required checks." The commander approved it (RFI 7141-98), so
-  `codeql.yml` runs as above: with `security-events: write`, `analyze`
-  uploads the results, the route the README documents ("uploads the
-  results to Code Scanning", S10); a run for a pull request from a fork
-  must still get a read-only token (REQ-SEC-152). The three findings of
-  the Phase 2 run (section "Phase 2 test") are triaged before
-  `codeql.yml` becomes a required check. The Phase 2 run's other route,
-  only `contents: read` with `upload: never` and
-  `upload-database: false`, passed with those 3 results, so a gate there
-  would have needed a contract script over the SARIF file
-  (REQ-BLD-030).
+  required checks." The commander has approved CodeQL (RFI 7141-98,
+  raised as RFI 305f-1), so `codeql.yml` runs as above: with
+  `security-events: write`, `analyze` uploads the results to code
+  scanning, the route the README documents ("uploads the results to Code
+  Scanning", S10). A run for a pull request from a fork must still get a
+  read-only token (REQ-SEC-152). The Phase 2 run's three findings
+  (section "Phase 2 test") are triaged before `codeql.yml` becomes a
+  required check. The route not taken, `contents: read` only with
+  `upload: never` and `upload-database: false` as in the Phase 2 run,
+  passed with those 3 results, so a gate on it would have needed a
+  contract script over the SARIF file (REQ-BLD-030).
 - Default setup is off on the repository (`not-configured`, S13); it
   stays off while `codeql.yml` exists.
 - Re-pin when a release meets the age rule: v4.39.4 from

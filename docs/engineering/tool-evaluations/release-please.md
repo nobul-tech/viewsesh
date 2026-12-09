@@ -24,17 +24,22 @@ findings; S9 names where Darwin 27.0.0 comes from. The records index
 row goes to the index's owner.
 v1.2 (2026-12-09), mission 305f-7-records-v2: the commander chose the
 CLI (RFI 7141-101); the Status and "Recommended method" say so.
+v1.3 (2026-12-09), independent doc review 305f-7-docrev-rp: the Status
+names the suggestion the commander answered as the session commander's,
+drops the sentence that repeated it, and says the Phase 2 gate follows
+the test; "Use in viewsesh" notes the choice against RFC-0008's open
+question.
 
 Status: the chosen release tool (RFI 7141-101; the commander,
-2026-12-09: "101) yes", to "the release-please CLI, pinned as a dev
-dependency and run by a contract script (`ci:release`) with a GitHub
-App token you create"); the session commander records the decision row
-later. The CLI is run by the contract script `ci:release` with the
-GitHub App token the maintainer creates; its integration pull request
-lands on or after 2026-12-17T21:28:38Z. Phase 2 test: held until that
-token exists (RFC-0008 Unresolved questions); the install and audits
-that need no token ran on macOS arm64 on 2026-12-09 (section "Phase 2
-test command").
+2026-12-09: "101) yes", to the session commander's suggestion "the
+release-please CLI, pinned as a dev dependency and run by a contract
+script (`ci:release`) with a GitHub App token you create"); the session
+commander records the decision row later. The CLI's integration pull
+request lands on or after 2026-12-17T21:28:38Z. Phase 2 test: held
+until the maintainer creates that App token (RFC-0008 Unresolved
+questions), and the commander's approval at the Phase 2 gate follows
+it; the install and audits that need no token ran on macOS arm64 on
+2026-12-09 (section "Phase 2 test command").
 
 ## Verdict
 
@@ -68,7 +73,8 @@ code viewsesh's configuration does not reach.
   creation, pending this evaluation.
 - RFC-0008 Unresolved questions, "Which release tool?": release-please,
   evaluated before the first release, with a GitHub App token the
-  maintainer creates; no `release.yml` until then.
+  maintainer creates; no `release.yml` until then. The commander chose
+  the CLI (RFI 7141-101, Status).
 - RFC-0008 "Bot pull requests" and "Rulesets": the release tool's pull
   requests run CI only when opened with the App's token; its commit
   identity joins `.github/bot-authors.json`; only the identity
