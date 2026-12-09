@@ -52,7 +52,10 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: npm run guard -- --range "$BASE_SHA..$HEAD_SHA"
       - name: Corpus guard over every commit of the push
-        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        # A push that creates a branch has no "before" commit (all zeros, 40
+        # or 64 by the repository's hash format); the tree scan below covers
+        # it, so the range scan runs only for pushes to an existing branch.
+        if: github.event_name == 'push' && !github.event.created
         env:
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
