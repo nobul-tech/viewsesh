@@ -235,13 +235,24 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     yes, the label exists. RFIs 7141-82 to 85 were asked in the session
     as RFIs 7141-57 to 60 and renumbered, those numbers being taken by
     the RFIs of turns 45 and 46.
+  - PR #5 squash-merged as 83f2e02, the first squash merge: GitHub accepted
+    the address the commander chose, the commit's author resolves to the
+    merging account's GitHub login, and its message carries five distinct
+    attestations. Under RFI 7141-84, the commander switches rebase and
+    merge-commit merges off after this first squash merge. PR #6 adds the
+    `attest` tool (`squash-body`, `check-commit --author-login`;
+    REQ-HRN-023, 100 and 101): its tests were committed red first, then
+    the code; `ci.yml` gains the `trailers` push run and `features.json`
+    F-HRN-010. Code review 9615-12 failed it for missing guard-branch
+    tests, which were added; verification 9615-13 found 0 findings over
+    PRs #1 to #4.
 - **Next** (every open to-do in the session's record, in order):
   1. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
      scaffolding's platform-matrix jobs (RFI 7141-53-2). `doc-reviewer.md`
      states MD013's exception for lines with no whitespace beyond column
      80 (PR #4's open follow-up).
-  2. **Accept RFC-0008** once mission 7141-60's documents pull request
-     merges (D7141-071, recorded per D7141-056).
+  2. **Accept RFC-0008** now that PR #5 has merged (D7141-071, recorded
+     per D7141-056).
   3. **Repository rules.** No ruleset is applied yet (RFC-0008
      "Bring-up" step 5), so `main` still takes direct and force pushes,
      though every change now reaches it by pull request. The rulesets are
