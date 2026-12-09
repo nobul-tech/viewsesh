@@ -163,9 +163,9 @@ const NAME = String.raw`([^\s/\\"'<>\x60(),;:*?|]+)`;
  * mount (/mnt/c, /cygdrive/c) or the macOS data volume (/System/Volumes/Data).
  */
 const UNIX_HOME_RE = new RegExp(
-  String.raw`(?<![A-Za-z0-9._~-])(?:${SEP}(?:mnt|cygdrive))?(?:${SEP}[A-Za-z])?` +
+  `(?<![A-Za-z0-9._~-])(?:${SEP}(?:mnt|cygdrive))?(?:${SEP}[A-Za-z])?` +
     String.raw`(?:${SEP}System${SEP}Volumes${SEP}Data|${SEP}Volumes${SEP}[^/\\\s"']+)?` +
-    String.raw`${SEP}(?:Users|home|var${SEP}home)${SEP}${NAME}`,
+    `${SEP}(?:Users|home|var${SEP}home)${SEP}${NAME}`,
   'gi',
 );
 /** WSL paths and URIs: //wsl.localhost/<distro>/home/<name>, //wsl$/..., file://wsl.localhost/... */

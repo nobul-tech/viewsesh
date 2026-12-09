@@ -21,7 +21,8 @@
 //   error.
 //
 // Run as a script (`npm run typecheck`), it runs checkTsconfigs over the
-// repository, then typecheckProject over each project config it lists,
+// repository (or the one `--root <dir>` names, which tests use), then
+// typecheckProject over each project config it lists,
 // one `tsc -p` per project: the projects are not `composite`, so a
 // solution config built with `tsc -b` would have to emit build info.
 // Exit codes: 0 clean, 1 findings or type errors, 2 usage error, 3
@@ -138,38 +139,62 @@ function tscVersion(): string | undefined {
   return typeof m !== 'string' && typeof m.version === 'string' ? m.version : undefined;
 }
 
-const USAGE = `Usage: node tools/repo-check/src/typescript.ts [--help]
+const USAGE = `Usage: node tools/repo-check/src/typescript.ts [--root <dir>] [--help]
 
 Checks that every workspace and the fixture generators have a tsconfig.json
 extending the strict root tsconfig.base.json (REQ-BLD-016 to 018), then
 type-checks each of those projects with the repository's TypeScript 7,
 emitting nothing (npm run typecheck).
 
+Options:
+  --root <dir>  Check the repository at <dir> instead of this one; the
+                compiler is still this repository's.
+  --help, -h    Print this text.
+
 Exit codes: 0 clean, 1 findings or type errors, 2 usage error,
 3 internal error (TypeScript 7 is not installed: run npm ci).
 `;
+
+/** The repository root the arguments name, or a usage error. */
+function parseRoot(args: string[]): { root: string } | { error: string } {
+  let root = REPO_ROOT;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--root') {
+      const value = args[i + 1];
+      if (value === undefined || value === '') return { error: '--root needs a directory' };
+      if (!fs.existsSync(value) || !fs.statSync(value).isDirectory()) return { error: `--root ${value} is not a directory` };
+      root = path.resolve(value);
+      i++;
+    } else {
+      return { error: `unknown argument: ${args[i]}` };
+    }
+  }
+  return { root };
+}
 
 function main(args: string[]): number {
   if (args.includes('--help') || args.includes('-h')) {
     process.stdout.write(USAGE);
     return 0;
   }
-  if (args.length > 0) {
-    process.stderr.write(`unknown argument: ${args[0]}\n\n${USAGE}`);
+  const parsed = parseRoot(args);
+  if ('error' in parsed) {
+    process.stderr.write(`${parsed.error}\n\n${USAGE}`);
     return 2;
   }
+  const { root } = parsed;
   const version = tscVersion();
   if (version === undefined || !version.startsWith('7.')) {
     process.stderr.write(`typecheck: TypeScript 7 is not installed in node_modules (found ${version ?? 'none'}); run npm ci\n`);
     return 3;
   }
-  const result = checkTsconfigs(REPO_ROOT);
+  const result = checkTsconfigs(root);
   for (const f of result.findings) process.stderr.write(`${f.req} ${f.path}: ${f.message}\n`);
   let failed = result.findings.length > 0;
   for (const rel of result.checked) {
-    if (rel === BASE || !fs.existsSync(abs(REPO_ROOT, rel))) continue;
+    if (rel === BASE || !fs.existsSync(abs(root, rel))) continue;
     const dir = path.posix.dirname(rel);
-    const run = typecheckProject(abs(REPO_ROOT, dir));
+    const run = typecheckProject(abs(root, dir));
     if (run.code === 0) {
       process.stdout.write(`typecheck: ${dir} clean\n`);
     } else {

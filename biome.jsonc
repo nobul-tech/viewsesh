@@ -30,8 +30,6 @@
       // generators directory comes back by name.
       "!**/fixtures/synthetic/*",
       "**/fixtures/synthetic/generators",
-      // Dated research data, kept as its mission wrote it.
-      "!**/docs/research/**/*.json",
       // npm writes the lockfile.
       "!**/package-lock.json",
       // Claude Code workflow scripts are function bodies with a top-level
@@ -63,7 +61,15 @@
   },
   "linter": {
     "enabled": true,
-    "rules": { "preset": "recommended" }
+    "rules": {
+      "preset": "recommended",
+      // Every finding fails lint, information-level ones included
+      // (REQ-BLD-019). useTemplate is off: it asks for template literals in
+      // place of string concatenation, and the 82 concatenations it found
+      // sit on tier-3 paths, where a rewrite for style adds churn and no
+      // safety (mission 7141-70's decision, review after).
+      "style": { "useTemplate": "off" }
+    }
   },
   "plugins": [
     {
@@ -78,6 +84,12 @@
       // formatter keeps that layout so npm install and the format check agree.
       "includes": ["**/package.json"],
       "json": { "formatter": { "expand": "always" } }
+    },
+    {
+      // Dated research data keeps the layout its mission wrote: linted, not
+      // formatted.
+      "includes": ["**/docs/research/**/*.json"],
+      "formatter": { "enabled": false }
     },
     {
       // Tests and fixture generators read values they built themselves with
