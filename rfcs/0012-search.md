@@ -13,7 +13,8 @@ Versions:
   mission 7141-68): status text only, no requirement changed: "Changes
   other documents need" records that its items are made (pull request 11
   for `rfcs/README.md`, PR 2 for the rest); Unresolved question 4 cites
-  RFC-0008 REQ-BLD-103, which PR 2 adds.
+  RFC-0008 REQ-BLD-103, which PR 2 adds. Doc review 2e00-19 refilled
+  that section's lead and reworded its clause on deviations.
 - v1.13 (2026-12-09, mission 2e00-13-v113): re-review 2e00-12 of v1.12
   (R) and session commander 7141's items on decisions D7141-126, 129, 131
   and 133 (S).
@@ -1548,15 +1549,14 @@ relay follows RFC-0013, and REQ-SRC-182 allows either).
 
 Pull request 11 made the `rfcs/README.md` item; PR 2 of mission 7141-68
 (`docs/7141-68-search-amend`) made every other item below, with the
-deviations its version entries in each file list, and added RFC-0008
+deviations that the files' version entries list, and added RFC-0008
 REQ-BLD-103 for the model mirror. The texts stay here as the record of
-what was asked. Old texts are from `main` at
-`ba5ed05` as merged into this branch (RFC-0001 v1.12, RFC-0002 v1.11,
-RFC-0004, accepted RFC-0008, RFC-0011 v1.3, `rfcs/README.md`, the
-methodology). D7141-105 to 114 are on `main`; D7141-116 and 117 on this
-branch (`f0ec72e`, `646dbad`; D7141-116 amended in `4fa26c2`); D7141-118,
-123, 126, 129, 131 and 133 are not yet recorded (docs mission 7141-72
-records them).
+what was asked. Old texts are from `main` at `ba5ed05` as merged into
+this branch (RFC-0001 v1.12, RFC-0002 v1.11, RFC-0004, accepted RFC-0008,
+RFC-0011 v1.3, `rfcs/README.md`, the methodology). D7141-105 to 114 are
+on `main`; D7141-116 and 117 on this branch (`f0ec72e`, `646dbad`;
+D7141-116 amended in `4fa26c2`); D7141-118, 123, 126, 129, 131 and 133
+are not yet recorded (docs mission 7141-72 records them).
 
 **[rfcs/README.md](README.md)** (made in this RFC's own pull request,
 11, once 7141-62's had merged):

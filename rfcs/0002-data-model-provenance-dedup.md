@@ -22,7 +22,8 @@ mission 7141-19):
   "Unresolved questions" adds v0.2 content deletion. This RFC is
   Proposed, so the changed requirements keep their IDs. REQ-PRV-061 is
   unchanged; RFC-0012 REQ-SRC-105 meets it. The REQ-STO-019 test row
-  excepts `index/` until the index process first runs.
+  excepts `index/` until the index process first runs. Doc review 2e00-19
+  wrapped the two changed schema lines at 80 columns.
 - v1.11 (2026-12-09, mission 7141-63-req-splits): one obligation per
   requirement ID (minor finding m30). REQ-PRV-003 into 003, 047 and 048;
   005 into 005 and 049; 006 into 006, 050 and 051; 008 into 008, 052 and
@@ -703,14 +704,15 @@ parse(id, version_id, adapter, adapter_version, run, limits, engine NULL,
       damaged, UNIQUE (version_id, adapter, adapter_version))
 version_relation(id, row_hash, a, b, kind IN ('extends','divergent'),
                  first_diff)
-record(id INTEGER PRIMARY KEY AUTOINCREMENT, row_hash, version_id, locator_kind, locator, record_sha256, seq,
-       kind, role, natural_key, ts_raw, ts_utc, ts_precision, ts_zone_source,
-       ts_source, harness_version, adapter, adapter_version, uninterpreted,
-       meta, UNIQUE (version_id, locator, adapter, adapter_version))
+record(id INTEGER PRIMARY KEY AUTOINCREMENT, row_hash, version_id,
+       locator_kind, locator, record_sha256, seq, kind, role, natural_key,
+       ts_raw, ts_utc, ts_precision, ts_zone_source, ts_source,
+       harness_version, adapter, adapter_version, uninterpreted, meta,
+       UNIQUE (version_id, locator, adapter, adapter_version))
 record_acquisition(record_id, acquisition_id, by, row_hash)
 observation(id, row_hash, kind, record_ids, file_ids, detail)
-record_fts USING fts5(text, tool, harness, content='', contentless_delete=1, detail=full,
-                      tokenize='unicode61 remove_diacritics 0')
+record_fts USING fts5(text, tool, harness, content='', contentless_delete=1,
+                      detail=full, tokenize='unicode61 remove_diacritics 0')
 custody_log(seq PK, entry_json, entry_hash)
 ```
 
