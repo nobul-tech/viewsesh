@@ -10,7 +10,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { isUtf8 } from 'node:buffer';
 import { describe, it } from 'node:test';
@@ -525,14 +524,6 @@ function blobChecks(buf: Buffer): { line: number; ok: boolean }[] {
   return records(buf).flatMap((r, i) => (r?.type === 'api-request-blob' ? [{ line: i + 1, ok: r.hash === blobHash(r.message as Rec) }] : []));
 }
 
-function pythonOracle(): string[] | null {
-  for (const cmd of ['python3', 'python']) {
-    const r = spawnSync(cmd, ['-I', '-c', 'import sys; print(sys.version_info[0])'], { encoding: 'utf8' });
-    if (r.status === 0 && r.stdout.trim() === '3') return [cmd, '-I'];
-  }
-  return null;
-}
-
 describe('API request log and byte cases (bytes.ts)', () => {
   it('REQ-ING-016, REQ-PRV-028: every cc-api-log blob hash verifies, string content included', () => {
     const rs = recs(API_LOG());
@@ -584,28 +575,8 @@ describe('API request log and byte cases (bytes.ts)', () => {
     assert.ok(diff[0] >= lineStart && diff[0] < lineStart + lines(b)[bad.line - 1].length, 'the changed byte is not in the failing blob');
   });
 
-  it('REQ-ING-016 (D7141-058 oracle): the standard-library Python oracle agrees on both API logs', (t) => {
-    const py = pythonOracle();
-    if (py === null) {
-      t.skip('no Python 3 on PATH (python3 or python)');
-      return;
-    }
-    const oracle = fileURLToPath(new URL('./oracles/cc_api_blob_hash.py', import.meta.url));
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-cc-oracle-'));
-    try {
-      for (const [name, buf] of [['log.jsonl', API_LOG()], ['tampered.jsonl', API_TAMPERED()]] as const) {
-        const f = path.join(dir, name);
-        fs.writeFileSync(f, buf);
-        const r = spawnSync(py[0], [...py.slice(1), oracle, f], { encoding: 'utf8' });
-        assert.equal(r.status, 0, r.stderr);
-        // One line per blob: "<line> ok" or "<line> mismatch".
-        const got = r.stdout.trim().split(/\r?\n/).map((l) => l.trim());
-        assert.deepEqual(got, blobChecks(buf).map((c) => `${c.line} ${c.ok ? 'ok' : 'mismatch'}`));
-      }
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
+  // The standard-library Python oracle's test is an integration test:
+  // integration/oracle.test.ts (RFC-0008 REQ-BLD-078).
 
   it('REQ-PRV-013, REQ-PRV-014: cc-broken-record has a fragment cut inside a 3-byte character, mid-value fragments and a valid record between', () => {
     const buf = contentOf(spec('claude-code/broken-record'), 'input/cc-broken-record.jsonl');
