@@ -9,6 +9,37 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
+- v1.11 (2026-12-09, mission 7141-63-req-splits): one obligation per
+  requirement ID (minor finding m30). REQ-PRV-003 into 003, 047 and 048;
+  005 into 005 and 049; 006 into 006, 050 and 051; 008 into 008, 052 and
+  053; 011 into 011 and 054; 033 into 033 and 055; 012 into 012, 056 and
+  057; 031 into 031 and 058; 014 into 014, 059 and 060; 017 into 017 and
+  061; 019 into 019 and 062; 041 into 041, 063 and 064; 042 into 042, 065
+  and 066; 044 into 044 and 067; 046 into 046, 068 and 069; 039 into 039
+  and 070; 022 into 022 and 071; 040 into 040, 072 to 078 and 092; 023
+  into 023, 079 and 080; 035 into 035, 081 and 082; 024 into 024, 083 and
+  084; 025 into 025 and 085 to 087; 026 into 026 and 088; 036 into 036,
+  089 and 090; 037 into 037 and 091. REQ-STO-013 into 013, 030 and 031;
+  010 into 010 and 032; 014 into 014 and 033; 019 into 019 and 034; 020
+  into 020 and 035; 021 into 021 and 036; 022 into 022, 037 and 038; 023
+  into 023 and 039; 024 into 024, 040 and 041; 025 into 025 and 042; 026
+  into 026 and 043 to 045; 027 into 027 and 046 to 048; 029 into 029 and
+  049; 028 into 028 and 100. The session commander reserved REQ-STO-100
+  to 149 for RFC-0002 once 030 to 049 were used; REQ-PRV-092 and
+  REQ-STO-100 came last, out of text order. REQ-DED-001 into 001 and 010;
+  004 into 004 and 011; 005 into 005 and 012. REQ-SEC-050 into 050 and
+  069; 051 into 051 and 070; 052 into 052 and 071; 063 into 063 and 072 to
+  074; 064 into 064 and 075; 053 into 053 and 076; 055 into 055 and 077;
+  066 into 066 and 078 to 080; 057 into 057 and 081; 058 into 058, 082 and
+  083; 059 into 059 and 084 to 086; 065 into 065, 087 and 088; 067 into
+  067 and 089; 068 into 068 and 090 to 092; 062 into 062 and 093.
+  REQ-PRV-041 and 063 open with "While" (a state), not "When". Tags now
+  match their test rows: REQ-PRV-001, 016, 021, 023, 035, 039, 043,
+  REQ-STO-014, 020, 024, 028, REQ-SEC-050 and 062 are `[example]`,
+  REQ-SEC-057 and 066 `[property]`. The `process-exit` entry always has
+  `pending` and `exit_utc` (7141-50's RFI 8; doc review 806b-5). This
+  file's citations of split IDs, its own and RFC-0001's, follow the
+  splits; equivalence review 01ea-5 checked every split.
 - v1.10 (2026-12-09, session commander, from mission 7141-48's proposal
   1): pending `process-exit` entries are saved under `pending/` in the
   user-data directory, and the entry appended from one records its ID and
@@ -127,56 +158,79 @@ Terms are defined under [Design](#design).
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-PRV-001 | viewsesh shall make no change to a source tree: it shall create, delete and modify no file or directory entry there. [property] |
+| REQ-PRV-001 | viewsesh shall make no change to a source tree: it shall create, delete and modify no file or directory entry there. [example] |
 | REQ-PRV-002 | Ingest shall treat a SQLite database with its `-wal`, `-shm` and `-journal` files as one source set. [example] |
-| REQ-PRV-003 | Ingest shall record each file's size, modification time and SHA-256 at the start of an attempt, copy the set, hash the copy, then record each original's size, modification time and SHA-256 over the whole file at the end of the attempt. [example] |
+| REQ-PRV-003 | Ingest shall record each file's size, modification time and SHA-256 at the start of an attempt. [example] |
+| REQ-PRV-047 | When ingest has recorded an attempt's start values (REQ-PRV-003), it shall copy the set and hash the copy. [example] |
+| REQ-PRV-048 | When ingest has hashed the copy (REQ-PRV-047), it shall record each original's size, modification time and SHA-256 over the whole file at the end of the attempt. [example] |
 | REQ-PRV-004 | If any original's size, modification time or hash changed during an attempt, or a copy's hash differs from its original's start hash, then ingest shall retry the whole set, at most 3 retries. [example] |
-| REQ-PRV-005 | If no attempt is stable, then ingest shall keep the last copy, record its hash beside the observed hashes, and mark the occurrence "copied while live". [example] |
+| REQ-PRV-005 | If no attempt is stable, then ingest shall keep the last copy. [example] |
+| REQ-PRV-049 | If no attempt is stable, then ingest shall record the last copy's hash beside the observed hashes and mark the occurrence "copied while live". [example] |
 | REQ-PRV-032 | If a file's end size differs from its start size, then its occurrence shall record both sizes, mark it "grew during acquisition" or "shrank during acquisition", and state the bytes not acquired. [example] |
-| REQ-PRV-006 | The store shall never open a source file or a stored file with SQLite in place; parsing and verification shall use a working copy rebuilt from stored bytes in an owner-only directory of its own process under the library's `work/` directory (Design, "Library files"), or under the OS temporary directory when there is no library, deleted after use. [example] |
+| REQ-PRV-006 | The store shall never open a source file or a stored file with SQLite in place. [example] |
+| REQ-PRV-050 | Parsing and verification shall use a working copy rebuilt from stored bytes in an owner-only directory of its own process under the library's `work/` directory (Design, "Library files"), or under the OS temporary directory when there is no library. [example] |
+| REQ-PRV-051 | A working copy that parsing or verification uses (REQ-PRV-050) shall be deleted after use. [example] |
 | REQ-PRV-007 | Ingest shall compute each file's SHA-256 over the bytes as read, before splitting them into lines. [example] |
-| REQ-PRV-008 | If a file rebuilt from the store hashes differently from the bytes as read, then ingest shall roll back that file, and the whole source set when the file is a member of one, and record the failure in the custody log. [example] |
+| REQ-PRV-008 | If a file rebuilt from the store hashes differently from the bytes as read, then ingest shall roll back that file. [example] |
+| REQ-PRV-052 | If a file rebuilt from the store hashes differently from the bytes as read and the file is a member of a source set, then ingest shall roll back the whole source set. [example] |
+| REQ-PRV-053 | If a file rebuilt from the store hashes differently from the bytes as read, then ingest shall record the failure in the custody log. [example] |
 | REQ-PRV-009 | Each acquisition shall record the fields of the `acquisition` row form, each with its absent value. [example] |
 | REQ-PRV-034 | Each occurrence shall record the fields of the `occurrence` row form, each with its absent value. [example] |
 | REQ-PRV-010 | Ingest shall record an occurrence for every directory entry under the chosen root, with its outcome: stored, recorded without bytes, excluded with rule, skipped with reason, not parsed with limit, or unreadable with the OS error. [example] |
-| REQ-PRV-011 | Ingest shall store the bytes of files that an adapter claims (RFC-0003); it shall record other files, and files on the credential list (Design, "Credential list"), from their directory entry only, never opening or hashing them. [example] |
-| REQ-PRV-033 | Where the operator opts in for an acquisition, ingest shall store the credential-list files it finds and record the opt-in, asserted by the operator, in the acquisition and the custody log. [example] |
-| REQ-PRV-012 | When an ingest commits, it shall report to the user, for each file, the number of occurrences of secret-like strings in the lines this ingest newly stored, per pattern ID and pattern-list version (patterns from a committed list in `packages/core`), without their values, and record the same counts in its outcome custody entry; the report shall not block or delay the commit (D7141-043). [example] |
-| REQ-PRV-031 | Before reading any source, ingest shall commit an `ingest-started` custody entry naming the root and method; when a process takes the writer lock (REQ-STO-020) and an `ingest-started` or `reparse-started` entry has no outcome entry, that process shall append an `ingest-interrupted` or `reparse-interrupted` entry that cites it. [example] |
-| REQ-STO-013 | Each source set shall be committed in one transaction; if an ingest fails or is cancelled, then the store shall hold no part of the set in progress, and the custody log shall record the outcome. [example] |
+| REQ-PRV-011 | Ingest shall store the bytes of files that an adapter claims (RFC-0003). [example] |
+| REQ-PRV-054 | Ingest shall record files that no adapter claims, and files on the credential list (Design, "Credential list"), from their directory entry only, never opening or hashing them. [example] |
+| REQ-PRV-033 | Where the operator opts in for an acquisition, ingest shall store the credential-list files it finds. [example] |
+| REQ-PRV-055 | Where the operator opts in for an acquisition, ingest shall record the opt-in, asserted by the operator, in the acquisition and the custody log. [example] |
+| REQ-PRV-012 | When an ingest commits, it shall report to the user, for each file, the number of occurrences of secret-like strings in the lines this ingest newly stored, per pattern ID and pattern-list version (patterns from a committed list in `packages/core`), without their values. [example] |
+| REQ-PRV-056 | When an ingest commits, it shall record the counts that REQ-PRV-012 reports in its outcome custody entry. [example] |
+| REQ-PRV-057 | The report of REQ-PRV-012 shall not block or delay the commit (D7141-043). [example] |
+| REQ-PRV-031 | Before reading any source, ingest shall commit an `ingest-started` custody entry naming the root and method. [example] |
+| REQ-PRV-058 | When a process takes the writer lock (REQ-STO-020) and an `ingest-started` or `reparse-started` entry has no outcome entry, that process shall append an `ingest-interrupted` or `reparse-interrupted` entry that cites it. [example] |
+| REQ-STO-013 | Each source set shall be committed in one transaction. [example] |
+| REQ-STO-030 | If an ingest fails or is cancelled, then the store shall hold no part of the set in progress. [example] |
+| REQ-STO-031 | If an ingest fails or is cancelled, then the custody log shall record the outcome. [example] |
 
 ### Storage and records
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-STO-010 | The store shall keep each distinct line once, keyed by its line hash, and each non-line source file whole, keyed by its file hash. [example] |
+| REQ-STO-010 | The store shall keep each distinct line once, keyed by its line hash. [example] |
+| REQ-STO-032 | The store shall keep each non-line source file whole, keyed by its file hash. [example] |
 | REQ-STO-017 | The store shall keep a value larger than 16 MiB as ordered 16 MiB chunks under the value's key, so a line or file of any size round-trips. [example] |
 | REQ-STO-011 | Rebuilding any stored file shall give bytes whose SHA-256 equals the hash recorded for the bytes as read. [property] |
 | REQ-STO-012 | The full-text index shall be contentless: every column read returns NULL. [example] |
-| REQ-STO-014 | No table except `blob`, `blob_chunk` and the full-text index's shadow tables (which hold tokens) shall hold 64 or more bytes copied from a source; a longer source value is stored as its SHA-256 with a reference (offset and length) into its line. [property] |
+| REQ-STO-014 | No table except `blob`, `blob_chunk` and the full-text index's shadow tables (which hold tokens) shall hold 64 or more bytes copied from a source. [example] |
+| REQ-STO-033 | In every table except `blob`, `blob_chunk` and the full-text index's shadow tables, a source value of 64 or more bytes shall be stored as its SHA-256 with a reference (offset and length) into its line. [example] |
 | REQ-STO-015 | Every distinct byte sequence of a stored file shall become its own stored file, whatever the ingest order. [property] |
 | REQ-STO-018 | Every stored file or source set to which an adapter assigns a transcript identity shall become its own version of that transcript, whatever the ingest order. [property] |
 | REQ-DED-008 | If a stored file has no transcript identity (empty, sidecar or unknown format), then the store shall keep it as a file with a `no-identity` observation and no version, listed in the library manifest's `unassigned_files`. [example] |
 | REQ-DED-009 | If an adapter claims a file it cannot decode (D7141-025), then the store shall give it the identity `preserved:<file hash>`, one `byte-range` record covering the whole file and a `preserved` observation. [example] |
 | REQ-STO-016 | In v0.1, the product shall offer no operation that deletes or modifies stored source bytes, records, custody rows or custody entries. [example] |
 | REQ-PRV-013 | In each parse (one adapter version's records of one version, Design, "Adapter upgrades"), each line of a line-based source shall map to exactly one record, and each native record of a non-line source to exactly one record, keyed by its place (version and locator, Design, "Locators"). [property] |
-| REQ-PRV-014 | If a line does not parse, an empty line included, then its record shall have kind `unparsed`, keep its place and line hash, and mark its file damaged in that parse; a record left `unparsed` only by a parse limit (REQ-SEC-055) shall not mark its file damaged. [example] |
+| REQ-PRV-014 | If a line does not parse, an empty line included, then its record shall have kind `unparsed` and keep its place and line hash. [example] |
+| REQ-PRV-059 | If a line does not parse, an empty line included, then its record shall mark its file damaged in that parse (REQ-PRV-060 excepted). [example] |
+| REQ-PRV-060 | A record left `unparsed` only by a parse limit (REQ-SEC-055) shall not mark its file damaged. [example] |
 | REQ-PRV-015 | Each record shall keep its source (file or set), locator, record hash, the harness version it states (or null), and the adapter name and version that parsed it. [property] |
-| REQ-PRV-016 | If a record type or field is unknown to its adapter, then the record shall list the uninterpreted JSON paths as references into its bytes. [property] |
-| REQ-PRV-017 | Each adapter shall publish a field catalog that includes every path of its harness's research catalog, and the store shall make every catalogued field present in a record searchable or filterable within REQ-STO-014. [example] |
+| REQ-PRV-016 | If a record type or field is unknown to its adapter, then the record shall list the uninterpreted JSON paths as references into its bytes. [example] |
+| REQ-PRV-017 | Each adapter shall publish a field catalog that includes every path of its harness's research catalog. [example] |
+| REQ-PRV-061 | The store shall make every catalogued field (REQ-PRV-017) present in a record searchable or filterable within REQ-STO-014 and 033. [example] |
 | REQ-PRV-018 | Each provenance field shall carry the class that Design, "Field classes" gives its key or, for a field that is not a row-form key, the class that Design, "Record provenance fields" gives it. [example] |
-| REQ-PRV-019 | The store shall keep each record's primary timestamp as written, with its precision (ns, µs, ms, s or min), zone source (written or none) and time source (Design, "Time"); if the text names no zone, then the parsed instant shall be null. [property] |
+| REQ-PRV-019 | The store shall keep each record's primary timestamp as written, with its precision (ns, µs, ms, s or min), zone source (written or none) and time source (Design, "Time"). [property] |
+| REQ-PRV-062 | If a record's primary timestamp text names no zone, then its parsed instant shall be null. [property] |
 | REQ-PRV-038 | The Claude Code usage of an API response split over several records shall be totalled per transcript identity and `message.id` by one named method, `usage-last-of-group` (the last record of the group), provisional until question 8 of 7141-1 is settled. [example] |
 
 ### Dedup and versions
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-DED-001 | When sources with identical bytes are ingested again, the store shall add no line, file, version or record, and shall add one acquisition, its occurrences and its custody entries. [property] |
+| REQ-DED-001 | When sources with identical bytes are ingested again, the store shall add no line, file, version or record. [property] |
+| REQ-DED-010 | When sources with identical bytes are ingested again, the store shall add one acquisition, its occurrences and its custody entries. [property] |
 | REQ-DED-002 | When one version of a transcript extends another (file versions: its bytes start with the other's, a completed partial last line included; set versions: it holds every native record of the other with equal record bytes), the store shall record "extends" from the shorter to the longer. [property] |
 | REQ-DED-003 | When neither of two versions of one transcript extends the other, the store shall record them as divergent, the one with the smaller version key first, with the first differing byte offset (file versions) or locator (set versions). [property] |
-| REQ-DED-004 | The store shall record a relation for every unordered pair of versions of one transcript, and the set shall be the same whatever the ingest order. [property] |
-| REQ-DED-005 | If two records share a natural key and their bytes differ, then the store shall keep both and record a `same-id` observation naming both places. [property] |
+| REQ-DED-004 | The store shall record a relation for every unordered pair of versions of one transcript. [property] |
+| REQ-DED-011 | The set of relations among the versions of one transcript shall be the same whatever the ingest order. [property] |
+| REQ-DED-005 | If two records share a natural key and their bytes differ, then the store shall keep both. [property] |
+| REQ-DED-012 | If two records share a natural key and their bytes differ, then the store shall record a `same-id` observation naming both places. [property] |
 | REQ-DED-006 | Each record shall have a custody row naming the acquisition that first supplied its bytes, so records added by a later acquisition can be told apart, and the ingest or reparse that wrote the row. [example] |
 | REQ-DED-007 | Transcript identity shall come from record content, never from file names, by the rule each adapter defines (RFC-0003). [example] |
 
@@ -184,49 +238,96 @@ Terms are defined under [Design](#design).
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-STO-028 | The store shall keep every parse of a version beside the others, its records keyed by version, locator, adapter and adapter version, and a newer parse shall replace or delete no record (REQ-STO-016). [property] |
-| REQ-PRV-041 | When the build's adapter for a harness has a higher version than the newest parse of a stored version of that harness, viewsesh shall report the number of such versions, and shall re-parse them only when the user asks (the app's re-parse action, `viewsesh reparse`), never at startup, after an update or during an ingest; a version with no parse is neither counted nor re-parsed. [example] |
-| REQ-PRV-042 | A reparse shall commit a `reparse-started` custody entry before it reads stored bytes, write each version's new parse in one transaction, with a `record_acquisition` row for each record, and end with an outcome entry (Design, "Custody chain"). [example] |
-| REQ-PRV-043 | Every read surface (the session view, search, `list`, `show`, exports) and every content root shall use, for each version, its newest parse: the parse of the version's adapter whose adapter version has the highest SemVer 2.0.0 precedence. [property] |
-| REQ-PRV-044 | If a reparse gives a version a transcript identity other than its stored one, then the reparse shall write no parse for that version and shall list the version key and the hash of the new identity in its outcome entry. [example] |
+| REQ-STO-028 | The store shall keep every parse of a version beside the others, its records keyed by version, locator, adapter and adapter version. [example] |
+| REQ-STO-100 | A newer parse shall replace or delete no record (REQ-STO-016). [example] |
+| REQ-PRV-041 | While the build's adapter for a harness has a higher version than the newest parse of a stored version of that harness, viewsesh shall report the number of such versions. [example] |
+| REQ-PRV-063 | While the build's adapter for a harness has a higher version than the newest parse of a stored version of that harness, viewsesh shall re-parse such versions only when the user asks (the app's re-parse action, `viewsesh reparse`), never at startup, after an update or during an ingest. [example] |
+| REQ-PRV-064 | viewsesh shall neither count nor re-parse a version with no parse (REQ-PRV-041, 063). [example] |
+| REQ-PRV-042 | A reparse shall commit a `reparse-started` custody entry before it reads stored bytes. [example] |
+| REQ-PRV-065 | A reparse shall write each version's new parse in one transaction, with a `record_acquisition` row for each record. [example] |
+| REQ-PRV-066 | A reparse shall end with an outcome entry (Design, "Custody chain"). [example] |
+| REQ-PRV-043 | Every read surface (the session view, search, `list`, `show`, exports) and every content root shall use, for each version, its newest parse: the parse of the version's adapter whose adapter version has the highest SemVer 2.0.0 precedence. [example] |
+| REQ-PRV-044 | If a reparse gives a version a transcript identity other than its stored one, then the reparse shall write no parse for that version. [example] |
+| REQ-PRV-067 | If a reparse gives a version a transcript identity other than its stored one, then the reparse shall list the version key and the hash of the new identity in its outcome entry. [example] |
 | REQ-PRV-045 | If `viewsesh verify --session <selector> --expect-root <root>` (the selector of Design, "Adapter upgrades") finds that `<root>` differs from the session's content root but equals a session content root that a reparse outcome entry records as before that reparse, and verify recomputes that root from the stored rows (Design, "Adapter upgrades"), then verify shall pass and name that entry's seq. [example] |
-| REQ-PRV-046 | If a reparse reaches a version-level budget or the watchdog for a version, then it shall write no parse for that version, list the version key and the limit in its outcome entry, and leave the version's newest parse and its session's completeness unchanged. [example] |
+| REQ-PRV-046 | If a reparse reaches a version-level budget or the watchdog for a version, then it shall write no parse for that version. [example] |
+| REQ-PRV-068 | If a reparse reaches a version-level budget or the watchdog for a version, then it shall list the version key and the limit in its outcome entry. [example] |
+| REQ-PRV-069 | If a reparse reaches a version-level budget or the watchdog for a version, then it shall leave the version's newest parse and its session's completeness unchanged. [example] |
 
 ### Library, writers and schema
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-STO-019 | The library directory shall hold its database, lock, working copies and logs under the names of Design, "Library files"; a directory shall count as a viewsesh library only when its `viewsesh.db` carries viewsesh's `application_id`. [example] |
-| REQ-STO-020 | A process shall write to the library (commit a transaction that changes rows of `viewsesh.db`) only while it holds the writer lock, for the span that Design, "One writer", gives each writing job; while one process holds the lock, no other process shall write to the library. [property] |
-| REQ-STO-021 | If a CLI command that writes to the library (`ingest`, `reparse`, `export`, `verify`, `handover`) cannot take the writer lock within `--wait <seconds>` (default 0) when it needs it, then it shall exit 4, say that another viewsesh process is writing, and leave the library unchanged. [example] |
-| REQ-STO-022 | While the app runs a writing job (Design, "One writer") or another process holds the writer lock, the app shall queue each further writing job, run the queue in order, show each job as queued or waiting (retrying the lock every second), and let the user cancel a queued job. [example] |
-| REQ-STO-023 | Outside `--cli` mode, the desktop app shall run as one instance per user-data directory: a second launch shall bring the running instance's window to the front and exit without opening the library; `--cli` mode shall not take the single-instance lock. [example] |
-| REQ-STO-024 | Reading the library (listing, showing, searching, paging) shall take no writer lock and shall not wait for a writer's transaction, and each read transaction shall see one committed state. [property] |
-| REQ-STO-025 | The library shall record its schema version, a positive integer that rises by one with each schema change, in `PRAGMA user_version`, and each release that raises it shall carry one migration step per version. [example] |
-| REQ-STO-026 | When viewsesh opens a library whose schema version is lower than its own, it shall migrate it only after the user confirms (in the app's dialog, which offers a hand-over first; in the CLI, `--migrate` on any command that opens the library), one step per version, each in its own transaction under the writer lock and logged (REQ-PRV-037); without that confirmation it shall leave `viewsesh.db` unchanged, and the CLI shall exit 5. [example] |
-| REQ-STO-027 | If a library's schema version is higher than the build's, then viewsesh shall read only its `application_id` and `user_version`, through SQLite, write nothing to `viewsesh.db`, say that it needs a newer viewsesh, naming both schema versions, and, in the CLI, exit 6. [example] |
-| REQ-STO-029 | No code but the `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` or a working directory's `owner.lock`, and the `Store` module shall open them only through SQLite connections. [example] |
+| REQ-STO-019 | The library directory shall hold its database, lock, working copies and logs under the names of Design, "Library files". [example] |
+| REQ-STO-034 | A directory shall count as a viewsesh library only when its `viewsesh.db` carries viewsesh's `application_id`. [example] |
+| REQ-STO-020 | A process shall write to the library (commit a transaction that changes rows of `viewsesh.db`) only while it holds the writer lock, for the span that Design, "One writer", gives each writing job. [example] |
+| REQ-STO-035 | While one process holds the writer lock, no other process shall write to the library. [example] |
+| REQ-STO-021 | If a CLI command that writes to the library (`ingest`, `reparse`, `export`, `verify`, `handover`) cannot take the writer lock within `--wait <seconds>` (default 0) when it needs it, then it shall exit 4 and say that another viewsesh process is writing. [example] |
+| REQ-STO-036 | If a CLI command that writes to the library (`ingest`, `reparse`, `export`, `verify`, `handover`) cannot take the writer lock within `--wait <seconds>` (default 0) when it needs it, then it shall leave the library unchanged. [example] |
+| REQ-STO-022 | While the app runs a writing job (Design, "One writer") or another process holds the writer lock, the app shall queue each further writing job and run the queue in order. [example] |
+| REQ-STO-037 | While the app runs a writing job (Design, "One writer") or another process holds the writer lock, the app shall show each writing job it queues as queued or waiting (retrying the lock every second). [example] |
+| REQ-STO-038 | While the app runs a writing job (Design, "One writer") or another process holds the writer lock, the app shall let the user cancel a queued job. [example] |
+| REQ-STO-023 | Outside `--cli` mode, the desktop app shall run as one instance per user-data directory: a second launch shall bring the running instance's window to the front and exit without opening the library. [example] |
+| REQ-STO-039 | `--cli` mode shall not take the single-instance lock. [example] |
+| REQ-STO-024 | Reading the library (listing, showing, searching, paging) shall take no writer lock. [example] |
+| REQ-STO-040 | Reading the library (listing, showing, searching, paging) shall not wait for a writer's transaction. [example] |
+| REQ-STO-041 | Each read transaction on the library shall see one committed state. [example] |
+| REQ-STO-025 | The library shall record its schema version, a positive integer that rises by one with each schema change, in `PRAGMA user_version`. [example] |
+| REQ-STO-042 | Each release that raises the schema version shall carry one migration step per version. [example] |
+| REQ-STO-026 | When viewsesh opens a library whose schema version is lower than its own, it shall migrate it only after the user confirms (in the app's dialog, which offers a hand-over first; in the CLI, `--migrate` on any command that opens the library). [example] |
+| REQ-STO-043 | When viewsesh migrates a library (REQ-STO-026), it shall migrate it one step per version, each in its own transaction under the writer lock and logged (REQ-PRV-037). [example] |
+| REQ-STO-044 | If viewsesh opens a library whose schema version is lower than its own and the user does not confirm the migration (REQ-STO-026), then viewsesh shall leave `viewsesh.db` unchanged. [example] |
+| REQ-STO-045 | If viewsesh opens a library whose schema version is lower than its own and the user does not confirm the migration (REQ-STO-026), then the CLI shall exit 5. [example] |
+| REQ-STO-027 | If a library's schema version is higher than the build's, then viewsesh shall read only its `application_id` and `user_version`, through SQLite. [example] |
+| REQ-STO-046 | If a library's schema version is higher than the build's, then viewsesh shall write nothing to `viewsesh.db`. [example] |
+| REQ-STO-047 | If a library's schema version is higher than the build's, then viewsesh shall say that it needs a newer viewsesh, naming both schema versions. [example] |
+| REQ-STO-048 | If a library's schema version is higher than the build's, then the CLI shall exit 6. [example] |
+| REQ-STO-029 | No code but the `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` or a working directory's `owner.lock`. [example] |
+| REQ-STO-049 | The `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` and a working directory's `owner.lock` only through SQLite connections. [example] |
 
 ### Integrity and custody
 
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-PRV-020 | The custody log shall record every ingest start and outcome, reparse start and outcome, schema migration, library hand-over, library location change, unexpected process exit, verification of the running library, export and export set (RFC-0009 `export-batch`), with the fields under Design, "Custody chain". [example] |
-| REQ-PRV-021 | Each custody entry shall include the hash of the entry before it. [property] |
-| REQ-PRV-039 | Each ingest or reparse outcome entry shall record its acquisition or reparse row hash and its custody root, and `viewsesh verify` shall recompute each acquisition's and reparse's custody root and report, by seq, one that differs from its entry. [property] |
-| REQ-PRV-022 | Each session, each export and the library shall have a manifest with a content root and a custody root (Design, "Manifest"); the content root shall be the same in any store that ingests the same sources with the same adapter versions, limits and, for versions parsed through SQLite, SQLite version, unless the manifest marks it incomplete. [property] |
-| REQ-PRV-040 | Nothing that depends on time, load or another session shall enter a session's content: a version that reaches a version-level budget (the row budget, the decompression ceiling) gets no records and the occurrence outcome "not parsed: `<limit>`"; a value past a record-level limit (REQ-SEC-055) leaves its record `unparsed` and the version keeps its other records; an observation naming records of two sessions belongs to the library manifest; if the watchdog stops a set (REQ-SEC-060), then the acquisition's outcome entry lists that set under `watchdog`, every session with a file or set in that acquisition marks its content `incomplete`, and `verify --expect-root` exits 7 on an incomplete root instead of comparing it. [property] |
-| REQ-PRV-023 | `viewsesh verify` shall hash the target's files as received, verify a working copy rebuilt from those bytes, hash the target again, and report each mismatch by row; a target given by path, and the directory that holds it, shall keep their entries, sizes and modification times; for the running library, the files it hashes and verifies are a `VACUUM INTO` snapshot that the `Store` module writes into its own `work/` directory (REQ-STO-029). [property] |
-| REQ-PRV-035 | `viewsesh verify` shall re-derive version relations from the stored bytes, and the records, observations and damaged flags of each parse whose adapter version the build carries, report each difference from the stored rows, report each other parse as not re-derived, naming its adapter version, and report every output named in the custody log that is missing from the target. [property] |
-| REQ-PRV-024 | `viewsesh verify` shall print the target's content root and custody anchor (`<seq>:<entry hash>`); it shall fail if `--expect-root` differs from that content root (REQ-PRV-045 excepted), or if `--expect-log-head <seq>:<hash>` names an entry that is missing or differs or the chain is broken between entry 1 and the current head. [example] |
-| REQ-PRV-025 | When its target is the running library, `viewsesh verify` shall verify a working copy and then append its entry in a separate transaction; for any other target it shall write its entry to the verifier's own library if there is one, else to the `--log <path>` file, which must lie outside the target's directory and is created exclusively without following links, else to standard output, and never beside the target. [example] |
-| REQ-PRV-026 | `viewsesh verify --report` shall write a plain-language report of each source and copy, algorithm, both values, result, time, place, runtime, content root and custody anchor, and shall tell the reader to record the root and anchor outside the machine. [example] |
+| REQ-PRV-021 | Each custody entry shall include the hash of the entry before it. [example] |
+| REQ-PRV-039 | Each ingest or reparse outcome entry shall record its acquisition or reparse row hash and its custody root. [example] |
+| REQ-PRV-070 | `viewsesh verify` shall recompute each acquisition's and reparse's custody root and report, by seq, one that differs from its entry. [example] |
+| REQ-PRV-022 | Each session, each export and the library shall have a manifest with a content root and a custody root (Design, "Manifest"). [property] |
+| REQ-PRV-071 | The content root of a manifest shall be the same in any store that ingests the same sources with the same adapter versions, limits and, for versions parsed through SQLite, SQLite version, unless the manifest marks it incomplete. [property] |
+| REQ-PRV-040 | Nothing that depends on time, load or another session shall enter a session's content. [property] |
+| REQ-PRV-072 | If a version reaches a version-level budget (the row budget, the decompression ceiling), then it shall get no records. [property] |
+| REQ-PRV-073 | If a version reaches a version-level budget (the row budget, the decompression ceiling), then it shall get the occurrence outcome "not parsed: `<limit>`". [property] |
+| REQ-PRV-074 | If a value is past a record-level limit (REQ-SEC-055), then it shall leave its record `unparsed`. [property] |
+| REQ-PRV-092 | If a value is past a record-level limit (REQ-SEC-055), then the version shall keep its other records. [property] |
+| REQ-PRV-075 | An observation naming records of two sessions shall belong to the library manifest. [property] |
+| REQ-PRV-076 | If the watchdog stops a set (REQ-SEC-060), then the acquisition's outcome entry shall list that set under `watchdog`. [example] |
+| REQ-PRV-077 | If the watchdog stops a set (REQ-SEC-060), then every session with a file or set in that acquisition shall mark its content `incomplete`. [example] |
+| REQ-PRV-078 | If the content root that `verify --expect-root` checks is incomplete, then verify shall exit 7 instead of comparing it. [example] |
+| REQ-PRV-023 | `viewsesh verify` shall hash the target's files as received, verify a working copy rebuilt from those bytes, hash the target again, and report each mismatch by row. [example] |
+| REQ-PRV-079 | A target that `viewsesh verify` is given by path, and the directory that holds it, shall keep their entries, sizes and modification times. [example] |
+| REQ-PRV-080 | When its target is the running library, the files `viewsesh verify` hashes and verifies shall be a `VACUUM INTO` snapshot that the `Store` module writes into its own `work/` directory (REQ-STO-029, 049). [example] |
+| REQ-PRV-035 | `viewsesh verify` shall re-derive version relations from the stored bytes, and the records, observations and damaged flags of each parse whose adapter version the build carries, and report each difference from the stored rows. [example] |
+| REQ-PRV-081 | `viewsesh verify` shall report each parse whose adapter version the build does not carry as not re-derived, naming its adapter version. [example] |
+| REQ-PRV-082 | `viewsesh verify` shall report every output named in the custody log that is missing from the target. [example] |
+| REQ-PRV-024 | `viewsesh verify` shall print the target's content root and custody anchor (`<seq>:<entry hash>`). [example] |
+| REQ-PRV-083 | If `--expect-root` differs from the target's content root (REQ-PRV-045 excepted), then `viewsesh verify` shall fail. [example] |
+| REQ-PRV-084 | If `--expect-log-head <seq>:<hash>` names an entry that is missing or differs or the chain is broken between entry 1 and the current head, then `viewsesh verify` shall fail. [example] |
+| REQ-PRV-025 | When its target is the running library, `viewsesh verify` shall verify a working copy and then append its entry in a separate transaction. [example] |
+| REQ-PRV-085 | When its target is not the running library, `viewsesh verify` shall write its entry to the verifier's own library if there is one, else to the `--log <path>` file, else to standard output, and never beside the target. [example] |
+| REQ-PRV-086 | The `--log <path>` file of `viewsesh verify` shall lie outside the target's directory. [example] |
+| REQ-PRV-087 | The `--log <path>` file of `viewsesh verify` shall be created exclusively without following links. [example] |
+| REQ-PRV-026 | `viewsesh verify --report` shall write a plain-language report of each source and copy, algorithm, both values, result, time, place, runtime, content root and custody anchor. [example] |
+| REQ-PRV-088 | `viewsesh verify --report` shall tell the reader to record the content root and custody anchor outside the machine. [example] |
 | REQ-PRV-027 | Every export and verification report shall carry this statement: "viewsesh attests that these bytes match the hashes it recorded at ingest. That shows no change since ingest only when checked against a copy of those hashes kept outside the library. It attests nothing about the bytes before ingest, and does not check that a rendered page matches its data." [example] |
 | REQ-PRV-028 | `viewsesh verify` shall recompute each harness-native hash an adapter declares and report it as verified, failed or not applicable. [example] |
 | REQ-PRV-029 | For the committed test vectors (one row of each form, a `record_acquisition` row whose `by` differs from its `acquisition`, an acquisition and a reparse custody root, a REAL column, a lone-surrogate key, a non-ASCII path, a BLOB and TEXT pair with equal bytes, a file time of 1,796,000,000,123,456,789 ns, a rowid of 2^63 - 1), every row hash, root and chain hash shall equal those computed by an independent script that uses only SHA-256 and the published row forms. [example] |
 | REQ-PRV-030 | Every export shall carry, beside its manifest, the canonical JSON of every row the manifest lists, the custody entries named under Design, "Custody chain", and the bytes of every exported record, so `viewsesh verify` can check it with no library. [example] |
-| REQ-PRV-036 | `viewsesh handover <dest>` shall write the library to one file with `VACUUM INTO`, hash it, print its path and SHA-256, and log the hand-over with that hash and the library roots. [example] |
-| REQ-PRV-037 | Each schema migration shall be logged with the old and new schema versions and the library content root before and after; a migration shall change no row hash. [example] |
+| REQ-PRV-036 | `viewsesh handover <dest>` shall write the library to one file with `VACUUM INTO` and hash it. [example] |
+| REQ-PRV-089 | `viewsesh handover <dest>` shall print the file's path and SHA-256. [example] |
+| REQ-PRV-090 | `viewsesh handover <dest>` shall log the hand-over with the file's hash and the library roots. [example] |
+| REQ-PRV-037 | Each schema migration shall be logged with the old and new schema versions and the library content root before and after. [example] |
+| REQ-PRV-091 | A schema migration shall change no row hash. [example] |
 
 ### Hostile input
 
@@ -234,25 +335,50 @@ IDs REQ-SEC-050 to 099 ([ranges](README.md#requirement-id-ranges)).
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-SEC-050 | If a path met during ingest (an entry, a symlink or junction target, or a path read from a record) resolves outside the chosen root, then ingest shall not read it and shall record it as an occurrence marked "outside root, not followed". [property] |
-| REQ-SEC-051 | Ingest shall not follow symlinks; it shall record each as an occurrence with its target text. [example] |
-| REQ-SEC-052 | If an entry is not a regular file or directory (FIFO, device, socket), then ingest shall skip it and record the reason. [example] |
-| REQ-SEC-063 | Ingest shall open each file without following links and without blocking where the OS allows, and read it only if the open handle is a regular file with the device and inode (Windows: file index) it checked; otherwise it shall record "changed during read". It shall record the link count of a file with more than one hard link. [example] |
-| REQ-SEC-064 | If an entry is a cloud placeholder (macOS `SF_DATALESS`; Windows `RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN` or `OFFLINE`), then ingest shall not read it and shall record it as "cloud placeholder, not read". [example] |
-| REQ-SEC-053 | Ingest shall never ingest the library directory and shall stop descending at a depth of 64, the chosen root being depth 0. [example] |
+| REQ-SEC-050 | If a path met during ingest (an entry, a symlink or junction target, or a path read from a record) resolves outside the chosen root, then ingest shall not read it. [example] |
+| REQ-SEC-069 | If a path met during ingest (an entry, a symlink or junction target, or a path read from a record) resolves outside the chosen root, then ingest shall record it as an occurrence marked "outside root, not followed". [example] |
+| REQ-SEC-051 | Ingest shall not follow symlinks. [example] |
+| REQ-SEC-070 | Ingest shall record each symlink as an occurrence with its target text. [example] |
+| REQ-SEC-052 | If an entry is not a regular file or directory (FIFO, device, socket), then ingest shall skip it. [example] |
+| REQ-SEC-071 | If an entry is not a regular file or directory (FIFO, device, socket), then ingest shall record the reason for skipping it. [example] |
+| REQ-SEC-063 | Ingest shall open each file without following links and without blocking where the OS allows. [example] |
+| REQ-SEC-072 | Ingest shall read a file only if its open handle is a regular file with the device and inode (Windows: file index) it checked. [example] |
+| REQ-SEC-073 | If a file's open handle is not a regular file with the device and inode (Windows: file index) that ingest checked, then ingest shall record "changed during read". [example] |
+| REQ-SEC-074 | Ingest shall record the link count of a file with more than one hard link. [example] |
+| REQ-SEC-064 | If an entry is a cloud placeholder (macOS `SF_DATALESS`; Windows `RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN` or `OFFLINE`), then ingest shall not read it. [example] |
+| REQ-SEC-075 | If an entry is a cloud placeholder (macOS `SF_DATALESS`; Windows `RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN` or `OFFLINE`), then ingest shall record it as "cloud placeholder, not read". [example] |
+| REQ-SEC-053 | Ingest shall never ingest the library directory. [example] |
+| REQ-SEC-076 | Ingest shall stop descending at a depth of 64, the chosen root being depth 0. [example] |
 | REQ-SEC-054 | Ingest shall copy a file only up to the size it had at the start of its attempt (REQ-PRV-032 records the rest). [example] |
-| REQ-SEC-055 | If a line, a native record value (a `sqlite-row` column, a `sqlite-kv` value, a blob) or a decoded protobuf field, in a source or in a file `verify` parses, exceeds the parse limit (default 4 MiB), holds more than 1,000,000 JSON values or protobuf fields, or nests deeper than 256 levels, then the record that holds it (the line, the `sqlite-row` row, the `sqlite-kv` value, or the record whose blob holds the field) shall keep the locator and record bytes the Locators table defines and its record hash over them, take kind `unparsed`, and get a `parse-limit` observation naming the limit and the column, key or field path; no new record is made. [property] |
+| REQ-SEC-055 | If a line, a native record value (a `sqlite-row` column, a `sqlite-kv` value, a blob) or a decoded protobuf field, in a source or in a file `verify` parses, exceeds the parse limit (default 4 MiB), holds more than 1,000,000 JSON values or protobuf fields, or nests deeper than 256 levels, then the record that holds it (the line, the `sqlite-row` row, the `sqlite-kv` value, or the record whose blob holds the field) shall keep the locator and record bytes the Locators table defines and its record hash over them, and take kind `unparsed`; no new record is made. [property] |
+| REQ-SEC-077 | If a line, a native record value (a `sqlite-row` column, a `sqlite-kv` value, a blob) or a decoded protobuf field, in a source or in a file `verify` parses, exceeds the parse limit (default 4 MiB), holds more than 1,000,000 JSON values or protobuf fields, or nests deeper than 256 levels, then the record that holds it (the line, the `sqlite-row` row, the `sqlite-kv` value, or the record whose blob holds the field) shall get a `parse-limit` observation naming the limit and the column, key or field path. [property] |
 | REQ-SEC-056 | Every decompression shall be bounded by the lesser of the declared size and a ceiling (default 4 GiB), and fail closed above it. [property] |
-| REQ-SEC-066 | Ingest and verify shall hash and store by streaming, with peak memory under 512 MiB for any one input. Before reading any file, ingest shall count the entries under the chosen root; if the count exceeds the entry cap (default 1,000,000), then it shall store nothing and end with an `ingest-failed` entry naming the cap and the count. [example] |
-| REQ-SEC-057 | If one file fails, then ingest shall record the failure and continue with the other files. [example] |
-| REQ-SEC-058 | Adapters shall parse into null-prototype objects or `Map`s, keep `__proto__` and `constructor` keys as data, and flag duplicate JSON keys as a `duplicate-key` observation. [property] |
-| REQ-SEC-059 | Every SQLite file whose bytes came from outside the store, working copies included, shall be opened read-only with defensive mode on, the limits under Design, "SQLite limits", `trusted_schema` off, `mmap_size` 0 and `cell_size_check` on; `PRAGMA quick_check` runs first, and a failing file is recorded and not parsed. [example] |
-| REQ-SEC-065 | The `Store` module shall open its own library with defensive mode on and `trusted_schema` off, and shall refuse, and record, a library whose schema differs from the one that migration steps 1 to its schema version build (REQ-STO-025; no extra table, trigger, view or index), recording the refusal in the product log. [example] |
+| REQ-SEC-066 | Ingest and verify shall hash and store by streaming, with peak memory under 512 MiB for any one input. [property] |
+| REQ-SEC-078 | Before reading any file, ingest shall count the entries under the chosen root. [example] |
+| REQ-SEC-079 | If the count of entries under the chosen root (REQ-SEC-078) exceeds the entry cap (default 1,000,000), then ingest shall store nothing. [example] |
+| REQ-SEC-080 | If the count of entries under the chosen root (REQ-SEC-078) exceeds the entry cap (default 1,000,000), then ingest shall end with an `ingest-failed` entry naming the cap and the count. [example] |
+| REQ-SEC-057 | If one file fails, then ingest shall record the failure. [property] |
+| REQ-SEC-081 | If one file fails, then ingest shall continue with the other files. [property] |
+| REQ-SEC-058 | Adapters shall parse into null-prototype objects or `Map`s. [property] |
+| REQ-SEC-082 | Adapters shall keep `__proto__` and `constructor` keys as data. [property] |
+| REQ-SEC-083 | Adapters shall flag duplicate JSON keys as a `duplicate-key` observation. [property] |
+| REQ-SEC-059 | Every SQLite file whose bytes came from outside the store, working copies included, shall be opened read-only with defensive mode on, the limits under Design, "SQLite limits", `trusted_schema` off, `mmap_size` 0 and `cell_size_check` on. [example] |
+| REQ-SEC-084 | `PRAGMA quick_check` shall run first on every SQLite file whose bytes came from outside the store, working copies included. [example] |
+| REQ-SEC-085 | If `PRAGMA quick_check` fails on a SQLite file whose bytes came from outside the store, working copies included, then the file shall be recorded. [example] |
+| REQ-SEC-086 | If `PRAGMA quick_check` fails on a SQLite file whose bytes came from outside the store, working copies included, then the file shall not be parsed. [example] |
+| REQ-SEC-065 | The `Store` module shall open its own library with defensive mode on and `trusted_schema` off. [example] |
+| REQ-SEC-087 | The `Store` module shall refuse a library whose schema differs from the one that migration steps 1 to its schema version build (REQ-STO-025, 042; no extra table, trigger, view or index). [example] |
+| REQ-SEC-088 | If the `Store` module refuses a library under REQ-SEC-087, then it shall record the refusal in the product log. [example] |
 | REQ-SEC-060 | During ingest, `PRAGMA quick_check` and every statement on a foreign SQLite file shall run in a parse process that holds no handle on the library; the store process counts rows and holds the transaction. At the row budget (default 10,000,000 rows) REQ-PRV-040 applies; if a statement is still running at the watchdog (default 60 s), then the store process shall kill the parse process (SIGKILL; Windows `TerminateProcess`), roll back that set and continue with the next (REQ-PRV-040, REQ-SEC-057). A search shall stop after 2 s, report itself incomplete and write nothing to the store. [example] |
 | REQ-SEC-061 | The library directory and every file in it, working copies included, shall be readable and writable only by the OS user who owns them (POSIX 0700 and 0600; on Windows, an ACL for that user and SYSTEM). [example] |
-| REQ-SEC-067 | If a chosen library location is an existing directory that is not empty, holds no viewsesh library and is not an interrupted creation (Design, "Library files"), then viewsesh shall refuse it and change nothing in it. [example] |
-| REQ-SEC-068 | When the library opens, viewsesh shall check the permissions of REQ-SEC-061 and report each file that differs, never changing permissions recursively; when a process takes the writer lock, it shall delete each `work/` directory whose `owner.lock` was last modified more than 60 s before and whose owner lock it can take, and each one that has no `owner.lock` and was last modified more than 60 s before (both checked with `fs.stat`), never one whose owner lock is held, logging each deletion (RFC-0001 REQ-SEC-020). [example] |
-| REQ-SEC-062 | Source paths shall be stored as the exact OS bytes beside a display form; no export or rebuild shall derive an output path from a stored path. [property] |
+| REQ-SEC-067 | If a chosen library location is an existing directory that is not empty, holds no viewsesh library and is not an interrupted creation (Design, "Library files"), then viewsesh shall refuse it. [example] |
+| REQ-SEC-089 | If a chosen library location is an existing directory that is not empty, holds no viewsesh library and is not an interrupted creation (Design, "Library files"), then viewsesh shall change nothing in it. [example] |
+| REQ-SEC-068 | When the library opens, viewsesh shall check the permissions of REQ-SEC-061 and report each file that differs. [example] |
+| REQ-SEC-090 | When the library opens, viewsesh shall never change permissions recursively. [example] |
+| REQ-SEC-091 | When a process takes the writer lock, it shall delete each `work/` directory whose `owner.lock` was last modified more than 60 s before and whose owner lock it can take, and each one that has no `owner.lock` and was last modified more than 60 s before (both checked with `fs.stat`), never one whose owner lock is held. [example] |
+| REQ-SEC-092 | When a process deletes a `work/` directory under REQ-SEC-091, it shall log the deletion (RFC-0001 REQ-SEC-020, 048, 049). [example] |
+| REQ-SEC-062 | Source paths shall be stored as the exact OS bytes beside a display form. [example] |
+| REQ-SEC-093 | No export or rebuild shall derive an output path from a stored path. [example] |
 
 ## Design
 
@@ -393,8 +519,8 @@ entry, or of the `ingest-interrupted` entry.
   ran under and its `engine`: `{"sqlite": "<version>"}` when the adapter
   read the version through SQLite in that parse, else null. A session's
   content holds only the observations whose every record is in a newest
-  parse of the session and whose every file belongs to it (REQ-PRV-040);
-  an older parse's observations stay in the library but out of every
+  parse of the session and whose every file belongs to it (REQ-PRV-040,
+  075); an older parse's observations stay in the library but out of every
   content root, as do the library's cross-session observations of older
   parses. So the root changes only with the sources and, per parse, the
   adapter version, limits and SQLite engine, and a store that re-parsed to
@@ -435,15 +561,15 @@ of its canonical JSON, and `prev_hash` of entry 1 is 64 `0` characters.
 | Event | Outputs |
 |-------|---------|
 | `ingest-started` | root path (hex), method |
-| `ingest-completed`, `-failed`, `-cancelled`, `-interrupted` | the started entry's seq; the acquisition row hash; the acquisition custody root; stored file hashes, version keys and the content root of each session changed; `watchdog`: the set hashes the watchdog stopped; the secret counts of REQ-PRV-012; for an entry-cap failure, the cap and the count. An interrupted acquisition covers the sets committed before the interruption |
+| `ingest-completed`, `-failed`, `-cancelled`, `-interrupted` | the started entry's seq; the acquisition row hash; the acquisition custody root; stored file hashes, version keys and the content root of each session changed; `watchdog`: the set hashes the watchdog stopped; the secret counts of REQ-PRV-056; for an entry-cap failure, the cap and the count. An interrupted acquisition covers the sets committed before the interruption |
 | `reparse-started` | adapter name and the build's adapter version |
 | `reparse-completed`, `-failed`, `-cancelled`, `-interrupted` | the started entry's seq; the reparse row hash; the reparse custody root; each re-parsed version's key with its old and new adapter versions; the content root of each session changed and of the library, before and after; `identity-changed`: each version key REQ-PRV-044 kept, with the hash of the new identity; `limits`: each version key REQ-PRV-046 kept, with its limit; the key-field counts of RFC-0003 REQ-SEC-102 over the new parses |
 | `export` | `files`: `[{k, name, hash, first_page, last_page}]` for each of its K files, pages null in a format without pages; `format`; the export's content and custody roots; the content root of each session it exports; page count (null without pages); `permissions`: `owner-only` or `not supported` (RFC-0009 REQ-SEC-257), null for an export that sets none |
 | `export-batch` | `exports`: `[{seq, entry_hash}]` of its K `export` entries; `index`: `{name, hash}`; `container`: `{name, hash, size}` (RFC-0009 REQ-EXP-210) |
 | `handover` | output file hash, library content and custody roots |
 | `migration` | old and new schema version, library content root before and after |
-| `location-change` | old and new library path (hex) and each library's head; written in the old library, and the new library's first entry cites it; for an opened hand-over (RFC-0001 REQ-UI-062), the entry that names the file as the old library is written in the copy, which continues the file's chain, never in the file, and records the file's SHA-256 |
-| `process-exit` | process kind (utility, renderer, export), exit reason and code, the session content root and record locators in progress, and the started entry's seq when an ingest or reparse was running (that run then also gets `ingest-interrupted` or `reparse-interrupted`); when the entry was appended from a pending file, `pending`: the pending file's ID and `exit_utc`: the time of the exit |
+| `location-change` | old and new library path (hex) and each library's head; written in the old library, and the new library's first entry cites it; for an opened hand-over (RFC-0001 REQ-UI-062, 068 to 074), the entry that names the file as the old library is written in the copy, which continues the file's chain, never in the file, and records the file's SHA-256 |
+| `process-exit` | process kind (utility, renderer, export); exit reason and code; the session content root and record locators in progress; the started entry's seq when an ingest or reparse was running (that run then also gets `ingest-interrupted` or `reparse-interrupted`); `pending`: the pending file's ID; `exit_utc`: the time of the exit |
 | `verify` (running library) | result, content root, custody anchor |
 
 A run's custody rows are its occurrences and the record_acquisition rows
@@ -578,27 +704,27 @@ custody_log(seq PK, entry_json, entry_hash)
   except `record_fts` (REQ-STO-016).
 - Identities, native IDs, natural keys, record-read paths and `record.meta`
   values of 64 bytes or more are stored as their SHA-256 with a reference
-  into the line (REQ-STO-014). The index's shadow tables hold whole tokens,
-  so a long token, a secret-like one included (D7141-043), is also present
-  there; its tokens and positions can rebuild the text.
+  into the line (REQ-STO-014, 033). The index's shadow tables hold whole
+  tokens, so a long token, a secret-like one included (D7141-043), is also
+  present there; its tokens and positions can rebuild the text.
 - A `parse` row is one adapter version's parse of one version; `run` is
   the `started` of the ingest or reparse that wrote it. Its limits,
-  `engine` and damaged flag belong to the parse (REQ-PRV-014).
+  `engine` and damaged flag belong to the parse (REQ-PRV-059).
 - Hand-over uses `VACUUM INTO` to one file (REQ-PRV-036); the live WAL
   database is not a single file.
 
 ### Library files
 
-The library is one owner-only directory (RFC-0001 REQ-STO-001 and 003,
-REQ-SEC-061), named after the conventions of
+The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
+054, REQ-SEC-061), named after the conventions of
 [RFC-0008](0008-repository-build-release.md), "Naming conventions":
 
 | Name | Holds |
 |------|-------|
-| `viewsesh.db`, `viewsesh.db-wal`, `viewsesh.db-shm` | The database of "Storage", in WAL mode; `PRAGMA application_id` is `0x76736573` (ASCII `vses`), which marks a folder as a viewsesh library and is read only through SQLite (REQ-STO-019, 029, REQ-SEC-067), and `PRAGMA user_version` is the schema version (REQ-STO-025) |
+| `viewsesh.db`, `viewsesh.db-wal`, `viewsesh.db-shm` | The database of "Storage", in WAL mode; `PRAGMA application_id` is `0x76736573` (ASCII `vses`), which marks a folder as a viewsesh library and is read only through SQLite (REQ-STO-029, 034, 049, REQ-SEC-067), and `PRAGMA user_version` is the schema version (REQ-STO-025) |
 | `viewsesh.lock`, `viewsesh.lock-journal` | The writer lock ("One writer") and the journal SQLite keeps beside it |
-| `work/<id>/` | One process's working copies (REQ-PRV-006), `<id>` 32 random hex characters, with an `owner.lock` (and its journal) that the process creates and locks, as it would the writer lock, at once after it creates the directory, and holds while it lives |
-| `logs/` | Product logs (RFC-0001 REQ-SEC-020): one file per process and UTC day, `viewsesh-<YYYY-MM-DD>-<process ID>.log`, so no two processes write one file; logs are not evidence, and v0.1 deletes none |
+| `work/<id>/` | One process's working copies (REQ-PRV-050), `<id>` 32 random hex characters, with an `owner.lock` (and its journal) that the process creates and locks, as it would the writer lock, at once after it creates the directory, and holds while it lives |
+| `logs/` | Product logs (RFC-0001 REQ-SEC-020, 048, 049): one file per process and UTC day, `viewsesh-<YYYY-MM-DD>-<process ID>.log`, so no two processes write one file; logs are not evidence, and v0.1 deletes none |
 
 - A new library is created under its own lock: the creator makes `viewsesh.lock`
   and takes the writer lock, checks again that no `viewsesh.db` exists, builds
@@ -629,11 +755,12 @@ REQ-SEC-061), named after the conventions of
   ([SQLite](https://www.sqlite.org/howtocorrupt.html)), and the same probe
   showed it on macOS: a holder that opened and closed `viewsesh.lock` with `fs`
   lost the lock without knowing. So only the `Store` module opens the
-  database, the locks and their journals, through SQLite (REQ-STO-029).
+  database, the locks and their journals, through SQLite (REQ-STO-029,
+  049).
 - **Writing jobs.** Each takes the lock for the span below (REQ-STO-020),
   and the app runs them one at a time (REQ-STO-022); RFC-0010 REQ-UPD-009
   cites this list. Taking the lock first runs, in order, the schema check
-  (REQ-SEC-065), the duty of REQ-PRV-031 and the cleanup of REQ-SEC-068;
+  (REQ-SEC-087), the duty of REQ-PRV-058 and the cleanup of REQ-SEC-091;
   a migration then follows "Schema versions".
 
   | Job | Holds the writer lock |
@@ -652,27 +779,28 @@ REQ-SEC-061), named after the conventions of
   entry, an owner-only file under `pending/` in the user-data directory
   (RFC-0001, "Components"), and starts a new utility process, which appends
   the pending entries before any other writing job and skips a file whose ID
-  the log already holds (RFC-0001 REQ-SEC-013, 016). The queue of writing
-  jobs lives in the main process, so a utility crash loses no queued job;
-  after three unexpected exits within 60 s the app stops restarting the
-  utility process and says so, and the pending files stay until a utility
-  process appends them. One app instance per user-data directory
-  (REQ-STO-023) is Electron's `requestSingleInstanceLock`, which `--cli`
-  mode never calls, so the packaged CLI runs while the app is open.
+  the log already holds (RFC-0001 REQ-SEC-013, 016, 034 to 046). The queue
+  of writing jobs lives in the main process, so a utility crash loses no
+  queued job; after three unexpected exits within 60 s the app stops
+  restarting the utility process and says so, and the pending files stay
+  until a utility process appends them. One app instance per user-data
+  directory (REQ-STO-023) is Electron's `requestSingleInstanceLock`, which
+  `--cli` mode never calls (REQ-STO-039), so the packaged CLI runs while
+  the app is open.
 - **Readers.** Listing, showing, searching and paging run short read
   transactions on WAL snapshots, take no lock and keep their working
   copies in their own `work/` directory, which no cleanup deletes while
-  they live (REQ-STO-024, REQ-PRV-006, REQ-SEC-068). One view's pages come
-  from one snapshot: when `PRAGMA data_version` shows another process's
-  commit, the view reloads, so it never mixes two states under one band
-  root. Every connection to `viewsesh.db` sets a busy timeout of 5 s; a
-  `SQLITE_BUSY` after it fails the operation with its reason, never a
-  silent retry. A WAL checkpoint, whoever runs it, changes no row.
+  they live (REQ-STO-024, 040, 041, REQ-PRV-050, REQ-SEC-091). One view's
+  pages come from one snapshot: when `PRAGMA data_version` shows another
+  process's commit, the view reloads, so it never mixes two states under
+  one band root. Every connection to `viewsesh.db` sets a busy timeout of
+  5 s; a `SQLITE_BUSY` after it fails the operation with its reason, never
+  a silent retry. A WAL checkpoint, whoever runs it, changes no row.
 - **Exit codes.** The CLI adds 4 (the writer lock is busy; retry,
-  REQ-STO-021), 5 (the library needs `--migrate`, REQ-STO-026), 6 (the
-  library needs a newer viewsesh, REQ-STO-027) and 7 (`verify
-  --expect-root` met an incomplete root, REQ-PRV-040) to RFC-0001
-  REQ-CLI-004's 0 to 3.
+  REQ-STO-021), 5 (the library needs `--migrate`, REQ-STO-045), 6 (the
+  library needs a newer viewsesh, REQ-STO-048) and 7 (`verify
+  --expect-root` met an incomplete root, REQ-PRV-078) to RFC-0001's 0 to 3
+  (REQ-CLI-004, 014, 015, 019).
 - **Local disks only.** SQLite's documentation says "WAL does not work over
   a network filesystem" ([WAL](https://www.sqlite.org/wal.html), read
   2026-12-09), and the lock relies on local file locks (Unresolved
@@ -690,18 +818,18 @@ adapter does not rewrite stored records:
   error) report the versions whose newest parse is older than the build's
   adapter, and viewsesh re-parses them only on the user's request: the
   app's re-parse action, or `viewsesh reparse [--harness <name>]`, which
-  runs one reparse per harness (REQ-PRV-041). Ingest of bytes already
+  runs one reparse per harness (REQ-PRV-041, 063). Ingest of bytes already
   stored adds no parse (REQ-DED-001).
 - A reparse runs like an ingest of stored bytes: its own started and
-  outcome entries, the parse process and limits of REQ-SEC-055 to 060, one
-  transaction per version (REQ-PRV-042); a version it cannot parse within
-  a version-level limit keeps its newest parse (REQ-PRV-046). Each new
-  record's `record_acquisition` row has the reparse as `by`, and as
-  `acquisition` the one the older parse names for a record of the same
-  version with the same record bytes, else the acquisition that first
-  stored the version's file or set. So the record keeps its first
-  acquisition, and every acquisition custody root stays as its outcome
-  entry recorded it.
+  outcome entries, the parse process and limits of REQ-SEC-055 to 060,
+  077 and 081 to 086, one transaction per version (REQ-PRV-065); a version
+  it cannot parse within a version-level limit keeps its newest parse
+  (REQ-PRV-046, 069). Each new record's `record_acquisition` row has the
+  reparse as `by`, and as `acquisition` the one the older parse names for
+  a record of the same version with the same record bytes, else the
+  acquisition that first stored the version's file or set. So the record
+  keeps its first acquisition, and every acquisition custody root stays as
+  its outcome entry recorded it.
 - Search returns only records of newest parses (REQ-PRV-043). An ingest or
   a reparse computes observations that span versions, such as `same-id`,
   against the newest parses of the other versions.
@@ -726,16 +854,17 @@ adapter does not rewrite stored records:
   relations stay those of the stored identities.
 - `verify` re-derives only the parses whose adapter version the build
   carries; it checks every other parse by its hashes and roots and reports
-  it as not re-derived (REQ-PRV-035). No build carries old adapter versions.
+  it as not re-derived (REQ-PRV-035, 081). No build carries old adapter
+  versions.
 
 ### Schema versions
 
 - The first release's schema is version 1; each release carries every
-  migration step from version 1 to its own (REQ-STO-025).
+  migration step from version 1 to its own (REQ-STO-042).
 - The `custody_log` table and the entry format are the same in every
   schema version, so a build can append entries to any library it can
   migrate. It checks a library of version k against the schema that steps
-  1 to k build from an empty database (REQ-SEC-065), and it reads, for
+  1 to k build from an empty database (REQ-SEC-087), and it reads, for
   roots and custody, every schema version it can migrate, so it can log a
   migration's roots before and after, a hand-over's roots and an
   interrupted run's custody root; each is tested on a fixture library of
@@ -743,15 +872,15 @@ adapter does not rewrite stored records:
 - An older library migrates only after the user confirms (REQ-STO-026), in
   this order: take the writer lock, which first runs the duties of "One
   writer"; make the hand-over if the user chose one; then run each step
-  as a logged transaction that changes no row hash (REQ-PRV-037). The
+  as a logged transaction that changes no row hash (REQ-PRV-037, 091). The
   app's dialog offers the hand-over; the CLI needs `--migrate`, so a script
   never migrates a library by surprise.
-- A newer library is refused (REQ-STO-027): a build cannot check a schema
-  it does not know (REQ-SEC-065). An older release reinstalled after a
-  migration cannot open the migrated library, and its release notes say so
-  ([RFC-0010](0010-updates.md) REQ-UPD-018); the hand-over made before the
-  migration keeps the older schema, so the older release can open it as a
-  library (RFC-0001 REQ-UI-062).
+- A newer library is refused (REQ-STO-027, 046 to 048): a build cannot
+  check a schema it does not know (REQ-SEC-087). An older release
+  reinstalled after a migration cannot open the migrated library, and its
+  release notes say so ([RFC-0010](0010-updates.md) REQ-UPD-018); the
+  hand-over made before the migration keeps the older schema, so the older
+  release can open it as a library (RFC-0001 REQ-UI-062, 068 to 074).
 
 ### SQLite limits
 
@@ -831,7 +960,7 @@ values shown on demand.
   took the lock would delete working copies another process still reads
   (design review dcbb-1).
 - Opening a newer library read-only: rejected for v0.1; a build cannot
-  check a schema it does not know (REQ-SEC-065).
+  check a schema it does not know (REQ-SEC-087).
 - The Perl line-hash recipe of v1.6: replaced; D7141-058 allows no
   language but TypeScript and standard-library Python, and it gave a
   file holding only a BOM one empty line.
@@ -841,65 +970,65 @@ values shown on demand.
 Sources are opened read-only, without following links, and SQLite sources
 only as working copies built from stored bytes. Foreign SQLite files,
 harness stores, working copies and libraries given to `verify` alike are
-hostile (REQ-SEC-059, 065). Unclaimed files are never opened, and
-credential-list files only on opt-in (REQ-PRV-011, 033). Exports carry only
-the exported records and the custody data they need, but that custody data
-names, for each acquisition, the host, OS user, chosen root and custodian,
-and the paths and metadata of its files (REQ-PRV-030). `verify` never writes
-beside its target. Secrets are reported, never removed, and long ones also
-sit in the search index (D7141-043). The library is owner-only and not
-encrypted (D7141-028). One process writes at a time (REQ-STO-020), so two
-writers cannot fork the custody chain or delete each other's working
-copies; neither a newer adapter nor a migration changes a stored row's
-hash (REQ-STO-028, REQ-PRV-037). Coding agents are denied reads of the
-credential list (RFC-0004 REQ-SEC-155).
+hostile (REQ-SEC-059, 065, 084 to 088). Unclaimed files are never opened,
+and credential-list files only on opt-in (REQ-PRV-033, 054). Exports carry
+only the exported records and the custody data they need, but that custody
+data names, for each acquisition, the host, OS user, chosen root and
+custodian, and the paths and metadata of its files (REQ-PRV-030). `verify`
+never writes beside its target. Secrets are reported, never removed, and
+long ones also sit in the search index (D7141-043). The library is
+owner-only and not encrypted (D7141-028). One process writes at a time
+(REQ-STO-020, 035), so two writers cannot fork the custody chain or delete
+each other's working copies; neither a newer adapter nor a migration
+changes a stored row's hash (REQ-STO-100, REQ-PRV-091). Coding agents are
+denied reads of the credential list (RFC-0004 REQ-SEC-155).
 
 ## Test plan
 
 | Layer | Proves |
 |-------|--------|
 | Conformance: a static synthetic tree (files, a WAL-only SQLite set, directories) has the same hashes, sizes, mtimes, entries and directory mtimes after ingest; a spy asserts no source path reaches `node:sqlite` | REQ-PRV-001, 002, 006 |
-| Unit with an injectable reader: append during copy, in-place edit, truncation, a `-wal` that grows while `-shm` is touched; expected attempts, flags, sizes and hashes for each | REQ-PRV-003 to 005, 032, REQ-SEC-054 |
-| Unit: a faulty splitter (drops a lone CR) makes ingest roll back the file; a faulty store write of one member of a WAL set (its rebuild hashes differently) rolls back the whole set | REQ-PRV-007, 008 |
+| Unit with an injectable reader: append during copy, in-place edit, truncation, a `-wal` that grows while `-shm` is touched; expected attempts, flags, sizes and hashes for each | REQ-PRV-003 to 005, 032, 047 to 049, REQ-SEC-054 |
+| Unit: a faulty splitter (drops a lone CR) makes ingest roll back the file; a faulty store write of one member of a WAL set (its rebuild hashes differently) rolls back the whole set | REQ-PRV-007, 008, 052, 053 |
 | Unit on the three-OS matrix: a 3-file fixture with distinct mtimes gives three occurrence rows with exact ns times; owner, mode, file and volume IDs and extended attributes (a quarantine attribute on macOS) filled or null as each OS allows; each key filled or absent as its form says | REQ-PRV-009, 018, 034 |
 | Property: every key of every row form appears in exactly one class of Design, "Field classes"; the provenance panel shows each field with that class | REQ-PRV-018 |
-| Fixture tree, made at run time in a temporary directory, with an unknown file, an unreadable file, a credential file of each name and pattern of "Credential list" (`State.vscdb-wal`, `state.vscdb.backup`, `.env.local` and `oauth_creds.json` among them), a symlink out of root, a loop, a FIFO and a nested library; a spy asserts no credential or unclaimed path is opened; opt-in stores the credential file | REQ-PRV-010, 011, 033, REQ-SEC-050 to 053 |
-| Unit: a fixture with a known number of fake tokens per pattern gives exactly those counts, per file and pattern-list version, in the ingest report and the outcome custody entry, and never prints a token; a second ingest of the same bytes counts nothing new; the ingest commits without waiting for input | REQ-PRV-012 |
-| Kill the ingest after set 1 commits and at other injected points, reopen: no partial set, a started and interrupted pair, and set 1's custody row hashes equal those recomputed from the committed rows | REQ-STO-013, REQ-PRV-031, REQ-DED-006 |
-| Property: generated bytes (CRLF, lone CR, BOM, invalid UTF-8, no final newline, empty file, 3 MB lines) round-trip; vectors give the expected lines, offsets and hashes; a 1.5 GiB line and a 1.5 GiB non-line file round-trip | REQ-STO-010, 011, 017, REQ-PRV-013, 015 |
-| Unit: FTS reads return NULL; a 128-byte sentinel placed as a value, a key name, a catalogued field, an identity, a natural key, a record-read path and a `record.meta` value appears in no table but `blob`, `blob_chunk` and the index's shadow tables | REQ-STO-012, 014, REQ-PRV-016, 017 |
-| Property over stored files in any ingest order: the same files, versions, relations (golden sets for grown copies, divergent copies, a three-way branch, a WAL that grows between two acquisitions, two chats with identical db files) and roots; the empty file and a sidecar get no version and are in `unassigned_files` | REQ-STO-015, 018, REQ-DED-001 to 004, 008 |
+| Fixture tree, made at run time in a temporary directory, with an unknown file, an unreadable file, a credential file of each name and pattern of "Credential list" (`State.vscdb-wal`, `state.vscdb.backup`, `.env.local` and `oauth_creds.json` among them), a symlink out of root, a loop, a FIFO and a nested library; a spy asserts no credential or unclaimed path is opened; opt-in stores the credential file | REQ-PRV-010, 011, 033, 054, 055, REQ-SEC-050 to 053, 069 to 071, 076 |
+| Unit: a fixture with a known number of fake tokens per pattern gives exactly those counts, per file and pattern-list version, in the ingest report and the outcome custody entry, and never prints a token; a second ingest of the same bytes counts nothing new; the ingest commits without waiting for input | REQ-PRV-012, 056, 057 |
+| Kill the ingest after set 1 commits and at other injected points, reopen: no partial set, a started and interrupted pair, and set 1's custody row hashes equal those recomputed from the committed rows | REQ-STO-013, 030, 031, REQ-PRV-031, 058, REQ-DED-006 |
+| Property: generated bytes (CRLF, lone CR, BOM, invalid UTF-8, no final newline, empty file, 3 MB lines) round-trip; vectors give the expected lines, offsets and hashes; a 1.5 GiB line and a 1.5 GiB non-line file round-trip | REQ-STO-010, 011, 017, 032, REQ-PRV-013, 015 |
+| Unit: FTS reads return NULL; a 128-byte sentinel placed as a value, a key name, a catalogued field, an identity, a natural key, a record-read path and a `record.meta` value appears in no table but `blob`, `blob_chunk` and the index's shadow tables | REQ-STO-012, 014, 033, REQ-PRV-016, 061 |
+| Property over stored files in any ingest order: the same files, versions, relations (golden sets for grown copies, divergent copies, a three-way branch, a WAL that grows between two acquisitions, two chats with identical db files) and roots; the empty file and a sidecar get no version and are in `unassigned_files` | REQ-STO-015, 018, REQ-DED-001 to 004, 008, 010, 011 |
 | A synthetic `.pb` claimed by a test adapter: identity, one byte-range record, observation | REQ-DED-009 |
 | Unit: `UPDATE` and `DELETE` on each protected table fail | REQ-STO-016 |
-| Property: same-ID different-bytes pairs in every order are both kept and observed; a grown copy from a second custodian keeps its first acquisition | REQ-DED-005, 006 |
-| Tampered fixtures against their originals, each worded as an observation, never as a conclusion: a record edited but keeping its `uuid` gives a `same-id` observation; two records swapped make the versions divergent at the first differing offset; a parent link pointing nowhere is a derived value (RFC-0003 REQ-ING-014) | REQ-DED-003, 005 |
-| `cc-broken-record.jsonl`, `cc-truncated-tail.jsonl` and a file with an empty middle line: records = lines, unparsed records shown, file damaged; a file whose only bad line is over the parse limit: that record `unparsed`, file not damaged | REQ-PRV-013, 014 |
+| Property: same-ID different-bytes pairs in every order are both kept and observed; a grown copy from a second custodian keeps its first acquisition | REQ-DED-005, 006, 012 |
+| Tampered fixtures against their originals, each worded as an observation, never as a conclusion: a record edited but keeping its `uuid` gives a `same-id` observation; two records swapped make the versions divergent at the first differing offset; a parent link pointing nowhere is a derived value (RFC-0003 REQ-ING-014) | REQ-DED-003, 005, 012 |
+| `cc-broken-record.jsonl`, `cc-truncated-tail.jsonl` and a file with an empty middle line: records = lines, unparsed records shown, file damaged; a file whose only bad line is over the parse limit: that record `unparsed`, file not damaged | REQ-PRV-013, 014, 059, 060 |
 | Conformance per adapter: every research-catalog path is in the adapter catalog | REQ-PRV-017, REQ-DED-007 |
-| Property: generated timestamps keep text, precision, zone source and time source; `cc-split-usage.jsonl` gives its expected total | REQ-PRV-019, 038 |
-| Unit: edited, deleted, reordered and inserted entries and rows, a deleted observation, a flipped relation, a cleared damaged flag and a deleted version are each reported; an acquisition field and an occurrence mtime changed with every row hash and root recomputed fail `--expect-log-head` with the acquisition's seq; `--expect-*` behave as specified; each event of the chain table verifies | REQ-PRV-020, 021, 024, 035, 039 |
-| Property: the same SQLite fixture ingested with a slow and a loaded runner and on a second store gives equal content roots and a clean verify; a table past the row budget leaves its version with no records; a 1,000-line transcript whose line 500 is 4 MiB + 1 byte gives 1,000 records, one `unparsed`; changing a limit changes the version's `limits` and the root; the same JSONL fixture ingested by the CLI under Node and by the app under Electron gives equal roots; a SQLite set's version names its engine, and a grown copy ingested later under another runtime keeps the first version's engine; ingesting an unrelated session that reuses a record ID leaves an earlier session's content root and anchor unchanged | REQ-PRV-022, 040 |
-| A fixture whose adapter statement is a recursive CTE that never yields a row, with an injected 1 s watchdog: the parse process is gone within 2 s, the set stores nothing, the next set in the same ingest is stored, the outcome lists the set under `watchdog`, the session content is `incomplete`, `verify --expect-root` exits 7, no `process-exit` entry is written, and a spy shows the parse process never opened the library | REQ-SEC-060, REQ-PRV-040 |
-| Entry cap injected at 10: a tree of 11 entries stores nothing and ends `ingest-failed` with the cap and count; a tree of 10 ingests fully | REQ-SEC-066 |
-| Verify a single-file hand-over and an export in writable directories with no library: the target, its directory's listing, sizes and mtimes are unchanged; a planted `--log` symlink is refused and its target untouched; with a library present the entry lands there; self-verification logs as specified | REQ-PRV-023, 025 |
-| Golden files: report text and the scope statement | REQ-PRV-026, 027 |
+| Property: generated timestamps keep text, precision, zone source and time source; `cc-split-usage.jsonl` gives its expected total | REQ-PRV-019, 038, 062 |
+| Unit: edited, deleted, reordered and inserted entries and rows, a deleted observation, a flipped relation, a cleared damaged flag and a deleted version are each reported; an acquisition field and an occurrence mtime changed with every row hash and root recomputed fail `--expect-log-head` with the acquisition's seq; `--expect-*` behave as specified; each event of the chain table verifies | REQ-PRV-020, 021, 024, 035, 039, 070, 082 to 084 |
+| Property: the same SQLite fixture ingested with a slow and a loaded runner and on a second store gives equal content roots and a clean verify; a table past the row budget leaves its version with no records; a 1,000-line transcript whose line 500 is 4 MiB + 1 byte gives 1,000 records, one `unparsed`; changing a limit changes the version's `limits` and the root; the same JSONL fixture ingested by the CLI under Node and by the app under Electron gives equal roots; a SQLite set's version names its engine, and a grown copy ingested later under another runtime keeps the first version's engine; ingesting an unrelated session that reuses a record ID leaves an earlier session's content root and anchor unchanged | REQ-PRV-022, 040, 071 to 075, 092 |
+| A fixture whose adapter statement is a recursive CTE that never yields a row, with an injected 1 s watchdog: the parse process is gone within 2 s, the set stores nothing, the next set in the same ingest is stored, the outcome lists the set under `watchdog`, the session content is `incomplete`, `verify --expect-root` exits 7, no `process-exit` entry is written, and a spy shows the parse process never opened the library | REQ-SEC-060, REQ-PRV-040, 076 to 078 |
+| Entry cap injected at 10: a tree of 11 entries stores nothing and ends `ingest-failed` with the cap and count; a tree of 10 ingests fully | REQ-SEC-078 to 080 |
+| Verify a single-file hand-over and an export in writable directories with no library: the target, its directory's listing, sizes and mtimes are unchanged; a planted `--log` symlink is refused and its target untouched; with a library present the entry lands there; self-verification logs as specified | REQ-PRV-023, 025, 079, 085 to 087 |
+| Golden files: report text and the scope statement | REQ-PRV-026, 027, 088 |
 | `cc-api-log.jsonl` and `cc-api-log-tampered.jsonl` (string-content rule included) | REQ-PRV-028 |
 | An independent Python script over committed vectors, grouped custody roots included (an acquisition with two occurrences of one file, one record_acquisition and a `{"none": true}` group; one with none; a reparse whose row's `by` differs from its `acquisition`), and an unparsed `sqlite-row` and `sqlite-kv` record; the line-hash recipe on the three-OS matrix | REQ-PRV-029 |
-| Verify a golden export of records 10 to 20 (a divergent sibling, a cross-range observation, an acquisition that also found unexported files) on a machine with no library against golden entry lists and content JSON, with a clean result; edit one acquisition field and verify names that row | REQ-PRV-030, 039 |
-| Hand-over and migration fixtures: logged entries and unchanged row hashes; `handover` prints the file's path and a SHA-256 equal to the logged hash | REQ-PRV-036, 037 |
+| Verify a golden export of records 10 to 20 (a divergent sibling, a cross-range observation, an acquisition that also found unexported files) on a machine with no library against golden entry lists and content JSON, with a clean result; edit one acquisition field and verify names that row | REQ-PRV-030, 039, 070 |
+| Hand-over and migration fixtures: logged entries and unchanged row hashes; `handover` prints the file's path and a SHA-256 equal to the logged hash | REQ-PRV-036, 037, 089 to 091 |
 | A golden export set of two sessions (RFC-0009): each session export's anchor is the set anchor; each `export` entry lists its files with names, its format, its session content roots and `permissions`; the `export-batch` entry names both entries, the index and the zip; each verifies with no library | REQ-PRV-020, 030 |
-| Unit with a test adapter at versions 1.0.0 and 1.1.0: after the build's adapter moves to 1.1.0, the app and `list` report the count and re-parse only on request (not at startup, after an update or in an ingest), and a version with no parse is not counted; the 1.0.0 records and rows remain; every acquisition custody root is unchanged; the reparse's entries, row and custody root verify, and its rows' `acquisition` values equal the 1.0.0 rows'; the view, search (one hit per line), `list`, `show`, exports and roots use 1.1.0; a session ingested at 1.0.0 and re-parsed to 1.1.0 has the content root of the same bytes ingested at 1.1.0 under the same limits; `verify --session` with the 1.0.0 session root passes, naming the reparse; a version whose identity changes, and one past the row budget, keep their old parse and are listed in the outcome entry; a kill mid-reparse leaves a started and interrupted pair; verify reports the 1.0.0 parses as not re-derived | REQ-STO-028, REQ-DED-006, REQ-PRV-022, 035, 039, 041 to 046 |
-| Unit on three OSes: a new library holds exactly the files of "Library files" with their modes; its `application_id` and `user_version` read back through SQLite; a creation killed before the rename leaves only `viewsesh.lock`, its journal and `viewsesh.db.new`, and the next creation completes it; a folder whose `viewsesh.db` has another `application_id` is refused as foreign | REQ-STO-019, REQ-SEC-067 |
-| Lint and spy: no module but the `Store` module opens `viewsesh.db`, its `-wal` and `-shm`, `viewsesh.lock` or an `owner.lock`, and it opens them only through SQLite; `verify` of the running library hashes a `VACUUM INTO` snapshot in its own `work/` directory and never opens `viewsesh.db` with `fs` | REQ-STO-029, REQ-PRV-023 |
-| Spike before acceptance, then integration on three OSes, with two processes on one library (the CLI under Node and in packaged `--cli` mode beside the app's utility process, and two CLIs): a write command while the lock is held exits 4 and leaves `viewsesh.db` unchanged, and with `--wait` waits; the app queues its jobs and shows them waiting; a holder killed (SIGKILL; Windows `TerminateProcess`) frees the lock within 10 s, and the next holder appends `ingest-interrupted` and deletes only the `work/` directories whose owner lock it can take; a reader keeps its working copy while another process takes the lock, and a `work/` directory whose `owner.lock` is less than 60 s old, its lock not yet taken, survives the cleanup; two processes creating one library at once leave one library; a holder that opens and closes `viewsesh.lock` with `fs` (the spike's must-fail case) loses the lock; reads during a long ingest return committed states without waiting for its transactions; an ingest during a hand-over waits, and the hand-over entry's roots equal those recomputed from its file; an export commits while the app is idle; entries written by both processes form one chain | REQ-STO-020 to 022, 024, REQ-PRV-006, 031, REQ-SEC-068 |
-| E2E: outside `--cli` mode a second app launch brings the first window to the front and exits, and the library was opened once; with the app open, the packaged launcher's `ingest` takes the writer lock and runs | REQ-STO-023 |
-| Fixture libraries of each earlier schema version: each migrates step by step only after confirmation (the dialog; `--migrate`), in the order of "Schema versions", every step logged and every row hash unchanged; a failed step rolls back; without confirmation `viewsesh.db` is unchanged and the CLI exits 5; a library of a higher version is refused, naming both versions, with `viewsesh.db` unchanged, and the CLI exits 6 | REQ-STO-025 to 027, REQ-PRV-037, REQ-SEC-065 |
-| Injectable file system: an entry swapped for a symlink or FIFO between check and open; mocked placeholder attributes on each OS; a 2-link file | REQ-SEC-063, 064 |
-| Generated bombs (a 1 GiB line with no newline; a line just under the parse limit of `{},` repeated; nesting 100,000; a Brotli bomb; a declared size of 1 KiB over 1 GiB of data; a store.db whose one blob holds 4 MiB - 1 and 64 MiB of `{},`; a protobuf blob of 10,000,000 empty fields; a 200 MiB blob column; a row over `SQLITE_LIMIT_LENGTH`): each finishes under 512 MiB peak memory with its observation, keeps the version's other records, and gives the record hash its locator defines; prototype and duplicate keys | REQ-SEC-055 to 058, 066 |
-| Malformed, oversized and slow-query SQLite fixtures; connection options, limits, the row budget and the watchdog asserted; a search stopped at 2 s writes nothing; a library with one extra trigger is refused, the app's own library reopens | REQ-SEC-059, 060, 065 |
+| Unit with a test adapter at versions 1.0.0 and 1.1.0: after the build's adapter moves to 1.1.0, the app and `list` report the count and re-parse only on request (not at startup, after an update or in an ingest), and a version with no parse is not counted; the 1.0.0 records and rows remain; every acquisition custody root is unchanged; the reparse's entries, row and custody root verify, and its rows' `acquisition` values equal the 1.0.0 rows'; the view, search (one hit per line), `list`, `show`, exports and roots use 1.1.0; a session ingested at 1.0.0 and re-parsed to 1.1.0 has the content root of the same bytes ingested at 1.1.0 under the same limits; `verify --session` with the 1.0.0 session root passes, naming the reparse; a version whose identity changes, and one past the row budget, keep their old parse and are listed in the outcome entry; a kill mid-reparse leaves a started and interrupted pair; verify reports the 1.0.0 parses as not re-derived | REQ-STO-028, 100, REQ-DED-006, REQ-PRV-022, 035, 039, 041 to 046, 063 to 071, 081 |
+| Unit on three OSes: a new library holds exactly the files of "Library files" with their modes; its `application_id` and `user_version` read back through SQLite; a creation killed before the rename leaves only `viewsesh.lock`, its journal and `viewsesh.db.new`, and the next creation completes it; a folder whose `viewsesh.db` has another `application_id` is refused as foreign | REQ-STO-019, 034, REQ-SEC-067 |
+| Lint and spy: no module but the `Store` module opens `viewsesh.db`, its `-wal` and `-shm`, `viewsesh.lock` or an `owner.lock`, and it opens them only through SQLite; `verify` of the running library hashes a `VACUUM INTO` snapshot in its own `work/` directory and never opens `viewsesh.db` with `fs` | REQ-STO-029, 049, REQ-PRV-080 |
+| Spike before acceptance, then integration on three OSes, with two processes on one library (the CLI under Node and in packaged `--cli` mode beside the app's utility process, and two CLIs): a write command while the lock is held exits 4 and leaves `viewsesh.db` unchanged, and with `--wait` waits; the app queues its jobs and shows them waiting; a holder killed (SIGKILL; Windows `TerminateProcess`) frees the lock within 10 s, and the next holder appends `ingest-interrupted` and deletes only the `work/` directories whose owner lock it can take; a reader keeps its working copy while another process takes the lock, and a `work/` directory whose `owner.lock` is less than 60 s old, its lock not yet taken, survives the cleanup; two processes creating one library at once leave one library; a holder that opens and closes `viewsesh.lock` with `fs` (the spike's must-fail case) loses the lock; reads during a long ingest return committed states without waiting for its transactions; an ingest during a hand-over waits, and the hand-over entry's roots equal those recomputed from its file; an export commits while the app is idle; entries written by both processes form one chain | REQ-STO-020 to 022, 024, 035 to 038, 040, 041, REQ-PRV-050, 051, 058, REQ-SEC-091 |
+| E2E: outside `--cli` mode a second app launch brings the first window to the front and exits, and the library was opened once; with the app open, the packaged launcher's `ingest` takes the writer lock and runs | REQ-STO-023, 039 |
+| Fixture libraries of each earlier schema version: each migrates step by step only after confirmation (the dialog; `--migrate`), in the order of "Schema versions", every step logged and every row hash unchanged; a failed step rolls back; without confirmation `viewsesh.db` is unchanged and the CLI exits 5; a library of a higher version is refused, naming both versions, with `viewsesh.db` unchanged, and the CLI exits 6 | REQ-STO-025 to 027, 042 to 048, REQ-PRV-037, 091, REQ-SEC-065 |
+| Injectable file system: an entry swapped for a symlink or FIFO between check and open; mocked placeholder attributes on each OS; a 2-link file | REQ-SEC-063, 064, 072 to 075 |
+| Generated bombs (a 1 GiB line with no newline; a line just under the parse limit of `{},` repeated; nesting 100,000; a Brotli bomb; a declared size of 1 KiB over 1 GiB of data; a store.db whose one blob holds 4 MiB - 1 and 64 MiB of `{},`; a protobuf blob of 10,000,000 empty fields; a 200 MiB blob column; a row over `SQLITE_LIMIT_LENGTH`): each finishes under 512 MiB peak memory with its observation, keeps the version's other records, and gives the record hash its locator defines; prototype and duplicate keys | REQ-SEC-055 to 058, 066, 077, 081 to 083 |
+| Malformed, oversized and slow-query SQLite fixtures; connection options, limits, the row budget and the watchdog asserted; a search stopped at 2 s writes nothing; a library with one extra trigger is refused, the app's own library reopens | REQ-SEC-059, 060, 065, 084 to 088 |
 | Modes and ACLs on three OSes | REQ-SEC-061 |
-| On three OSes: a non-empty foreign folder chosen as the library is refused and keeps its entries, modes and times; a library with one file at a wider mode is reported and left as found; working copies left by a killed process are deleted when the writer lock is next taken and each deletion is logged | REQ-SEC-067, 068 |
-| Non-UTF-8 Linux names and lone-surrogate Windows names round-trip; export paths never come from stored paths; two rowids differing only above bit 53 give two records | REQ-SEC-062, REQ-PRV-013 |
-| Corpus tier over a pinned, gitignored list of the archive's paths and SHA-256s (2026-12-08): exact distinct-line count and uncompressed distinct-line bytes over the list; every source round-trips; a second ingest adds 0 lines, files, versions and records and 1 acquisition; the count of `same-id` observations is reported, so each adapter can list the benign causes it measures | REQ-STO-011, REQ-DED-001 |
+| On three OSes: a non-empty foreign folder chosen as the library is refused and keeps its entries, modes and times; a library with one file at a wider mode is reported and left as found; working copies left by a killed process are deleted when the writer lock is next taken and each deletion is logged | REQ-SEC-067, 068, 089 to 092 |
+| Non-UTF-8 Linux names and lone-surrogate Windows names round-trip; export paths never come from stored paths; two rowids differing only above bit 53 give two records | REQ-SEC-062, 093, REQ-PRV-013 |
+| Corpus tier over a pinned, gitignored list of the archive's paths and SHA-256s (2026-12-08): exact distinct-line count and uncompressed distinct-line bytes over the list; every source round-trips; a second ingest adds 0 lines, files, versions and records and 1 acquisition; the count of `same-id` observations is reported, so each adapter can list the benign causes it measures | REQ-STO-011, REQ-DED-001, 010 |
 
 ## Unresolved questions
 
