@@ -305,7 +305,7 @@ names, so an RFC that lands reaches the agents who work under it.
 | Ingest and adapters | `ingest.md` | `packages/core` adapters and ingest | RFC-0003; RFC-0002 "Acquisition", "Adapter upgrades", "Hostile input" |
 | Store, custody and dedup | `store.md` | `packages/core` store and dedup | RFC-0002 "Storage", "Dedup and versions", "Library, writers and schema"; RFC-0001 `REQ-STO` |
 | Provenance and hashing | `provenance.md` | `packages/core` provenance | RFC-0002 "Integrity and custody", "Hash definitions"; RFC-0001 "Provenance band" |
-| Search and indexing | `search.md` | `packages/core` search and index | The search RFC once on `main`; until then research 7141-61 and D7141-105, 106, 108 to 111 and 114 |
+| Search and indexing | `search.md` | `packages/core` search and index | [RFC-0012](0012-search.md) (Proposed); research 7141-61; D7141-105, 106, 108 to 111, 114, 116 and 117 |
 | Files and logging | `files-logging.md` | `packages/core` paths and logger | RFC-0001 REQ-SEC-020, 025 and 048; the RFC research 7141-69 proposes, once on `main` |
 | Exports | `exports.md` | `packages/core` export model; export commands and views | RFC-0009, RFC-0006, RFC-0001 "Exports" |
 | UI and accessibility | `ui.md` | `apps/desktop` renderer | RFC-0001 `REQ-UI-001` to `113`, RFC-0011 |
