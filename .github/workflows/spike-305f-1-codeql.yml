@@ -1,0 +1,59 @@
+# Throwaway Phase 2 spike of mission 305f-1-records-ci: the CodeQL Action
+# at its candidate pin, run without uploading anything to code scanning.
+# Lives only on branch spike/305f-1-codeql; never merged, no pull request.
+name: spike-305f-1-codeql
+
+on:
+  push:
+    branches: [spike/305f-1-codeql]
+
+permissions: {}
+
+concurrency:
+  group: spike-305f-1-codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codeql:
+    name: codeql (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Least privilege: read the repository only. No security-events
+    # permission, so nothing can reach code scanning even by mistake.
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: CodeQL init
+        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          trap-caching: false
+          dependency-caching: false
+      - name: CodeQL analyze (no upload)
+        id: analyze
+        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          category: /language:${{ matrix.language }}
+          output: ${{ runner.temp }}/codeql-sarif
+          upload: never
+          upload-database: false
+          wait-for-processing: false
+      - name: SARIF summary
+        env:
+          SARIF_DIR: ${{ steps.analyze.outputs.sarif-output }}
+        run: |
+          ls -l "$SARIF_DIR"
+          for f in "$SARIF_DIR"/*.sarif; do
+            echo "== $(basename "$f")"
+            jq -r '.runs[] | "tool \(.tool.driver.name) \(.tool.driver.semanticVersion // .tool.driver.version // "?"); rules \(.tool.driver.rules | length); results \(.results | length)"' "$f"
+            jq -r '[.runs[].results[] | .ruleId] | group_by(.) | map("\(.[0]) \(length)") | .[]' "$f"
+            jq -r '.runs[].results[] | "\(.ruleId) \(.level // "warning") \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)"' "$f"
+          done
