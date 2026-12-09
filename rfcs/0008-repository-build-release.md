@@ -27,7 +27,12 @@ Versions:
   mode (REQ-BLD-099 to 102). "Script contract" adds `mutation`, RFC-0005's
   `verify` and RFC-0014's `harness:live` and `harness:eval`; "CI
   workflows" adds the `mutation` jobs; "Not in this RFC" points to
-  [RFC-0014](0014-harness-evaluation.md).
+  [RFC-0014](0014-harness-evaluation.md). Design review e44a-3 (round 1,
+  accept after fixes) applied: REQ-BLD-100 to 102 take REQ-BLD-099's
+  "Where" clause; the gate's mode is read from the pull request's base;
+  REQ-BLD-097 and 098 are proved by RFC-0014's behavioural cases; the
+  script and workflow rows for unapproved tools and for RFC-0014 say when
+  they apply.
 - v1.9 (2026-12-09, mission 7141-62-rfc8-accept): a job of
   `platforms.yml` that times out or never gets a runner now reports too.
   Platforms runs 48352447241 and 48366589119 on `main` ended `failure`
@@ -511,9 +516,9 @@ easy path for an agent (research
 | REQ-BLD-097 | If a pull request body lists under "Test changes" a change that removes a test, adds `.skip` or `todo` to it, or removes or loosens one of its assertions, and that test failed at the commit before the change, then the code reviewer shall fail the change unless the entry cites the requirement change it follows (a superseding requirement or a new RFC version). [example] |
 | REQ-BLD-098 | If a test that proves a claimed requirement takes the value it expects from the code under test (by calling that code, or another function of its module, to compute it) instead of from the requirement, a recorded fixture expectation, the test's own input or an independent oracle, then the code reviewer shall fail that requirement. [example] |
 | REQ-BLD-099 | Where a mutation-testing tool has passed its tool evaluation and the commander's Phase 2 approval, `npm run mutation` shall mutate the lines that the branch changes since its merge base with `origin/main` in the `src/` files of `packages/core`, run the tests that cover each mutant, and print one line per mutant that survives or that no test covers, with its file, line, mutator and the requirement IDs that start the names of the tests covering it. [example] |
-| REQ-BLD-100 | The `mutation` job shall run `npm run mutation` for each pull request and record its mutants in the job summary and in a pull request comment. [example] |
-| REQ-BLD-101 | While the `mutation` key of `agents/gate-modes.json` is `enforce`, if a mutant survives, or no test covers it, on a changed line of a tier-3 path (`agents/risk-tiers.json`), then the `mutation` job shall fail unless the pull request body lists that mutant under "Surviving mutants" with a reason; in any other mode, it shall fail on no mutant. [example] |
-| REQ-BLD-102 | Each night, the `mutation-full` job of `platforms.yml` shall mutate every `src/` file of `packages/core` and report in its job summary the mutants that survive or that no test covers, grouped by the requirement IDs of the tests that cover them, failing on none. [example] |
+| REQ-BLD-100 | Where the mutation tool of REQ-BLD-099 is approved, the `mutation` job shall run `npm run mutation` for each pull request and record its mutants in the job summary, and in a pull request comment when its token may write one. [example] |
+| REQ-BLD-101 | Where the mutation tool of REQ-BLD-099 is approved, while the `mutation` key of `agents/gate-modes.json` at the pull request's base is `enforce`, if a mutant survives, or no test covers it, on a changed line of a tier-3 path (`agents/risk-tiers.json`), then the `mutation` job shall fail unless the pull request body lists that mutant under "Surviving mutants" with a reason; in any other mode, it shall fail on no mutant. [example] |
+| REQ-BLD-102 | Where the mutation tool of REQ-BLD-099 is approved, each night, the `mutation-full` job of `platforms.yml` shall mutate every `src/` file of `packages/core` and report in its job summary the mutants that survive or that no test covers, grouped by the requirement IDs of the tests that cover them, failing on none. [example] |
 
 ### CI
 
@@ -989,8 +994,8 @@ runner or linter can change without changing the contract.
 | `test:corpus` | Corpus tier, opt-in (REQ-BLD-033, 034; RFC-0004 REQ-SEC-156) |
 | `lint`, `format`, `format:check`, `typecheck` | REQ-BLD-016 to 021 |
 | `lint:md`, `lint:instructions`, `agents:sync`, `verify` | RFC-0005 (`lint:instructions` REQ-HRN-067, `verify` REQ-HRN-060) |
-| `mutation` | REQ-BLD-099; `-- --all` mutates every `src/` file of `packages/core` for the nightly run (REQ-BLD-102) |
-| `harness:live`, `harness:eval` | [RFC-0014](0014-harness-evaluation.md)'s live-loading and behavioural tiers |
+| `mutation` | REQ-BLD-099, once its tool is approved; `-- --all` mutates every `src/` file of `packages/core` for the nightly run (REQ-BLD-102) |
+| `harness:live`, `harness:eval` | [RFC-0014](0014-harness-evaluation.md)'s live-loading and behavioural tiers, once RFC-0014 is accepted |
 | `guard` | Corpus guard (RFC-0005 REQ-HRN-007, 017) |
 | `trace` | RFC-0000; REQ-BLD-037 to 042 |
 | `features:check` | REQ-BLD-049 |
@@ -1086,7 +1091,7 @@ Every OS stays tested, only not before a merge.
 | `pins.yml`: daily | `pin-bump` (`ci:pin-bump`, REQ-BLD-094) | Linux |
 | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101) | Linux |
 | `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102) | `ubuntu-24.04` |
-| `harness-eval.yml`: push to `main` that changes a harness artifact, weekly, manual | `harness:live`, then `harness:eval` ([RFC-0014](0014-harness-evaluation.md) REQ-HRN-233) | Linux |
+| `harness-eval.yml`, once RFC-0014 is accepted and the commander approves CI placement (RFI 7141-118): push to `main` that changes a harness artifact, weekly, manual | `harness:live`, then `harness:eval` ([RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235) | Linux |
 | `release.yml`: push to `main` | Release pull request; on its merge: tag, draft release, `package`, then the smoke suite and RFC-0010's network run per artifact (REQ-BLD-062), checksums, SBOMs and attestations (REQ-SEC-153) and the update manifest, whose `key` field names the key the build embeds (RFC-0010, "Feed"); it waits for the signature file the maintainer makes on his machine and uploads (RFC-0010 REQ-SEC-311), runs RFC-0010 REQ-UPD-017 and REQ-SEC-315's key-change check, then `publish` in the `release` environment, which sets `make_latest` explicitly | per artifact |
 
 `pr.yml` holds the jobs that read the pull request body, so editing the
@@ -1113,7 +1118,11 @@ e44a-1-stryker-notes of mission 7141-73, from its
 [configuration](https://stryker-mutator.io/docs/stryker-js/configuration/),
 [incremental](https://stryker-mutator.io/docs/stryker-js/incremental/) and
 [Vitest runner](https://stryker-mutator.io/docs/stryker-js/vitest-runner/)
-pages; its tool evaluation is still to do (Unresolved questions).
+pages; its tool evaluation is still to do (Unresolved questions). The
+`mutation` job runs in `ci.yml` beside the other Linux jobs and counts in
+`ci-ok` (REQ-BLD-051). In observe mode it fails on no mutant, and its run
+time is measured there before a decision moves it to enforce, so pull
+requests keep to fast checks (D7141-095).
 
 ### Bot pull requests
 
@@ -1682,8 +1691,8 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit over generated RFCs, tests and features: an unknown ID in a test name; an ID in two tables; an ID outside its RFC's range; a stale `docs/traceability.md` with `--check`; an untested requirement of an Implemented RFC and of a `passing` feature each fail; one of an Accepted RFC is listed and passes; a superseded requirement with no test passes and is not listed, in an Accepted RFC, in an Implemented RFC and in a `passing` feature; a requirement whose only test is in the fixture generators counts as tested | REQ-BLD-037 to 042 |
 | Unit over generated git histories and pull request event files: a test failing by assertion at its first commit and passing at the head passes `red-first` and records both commits; one failing by an import error, or passing at its first commit, fails unless listed with a reason; a test that went red, then green, then lost an assertion in the same pull request fails `test-integrity`, as do an edited base test, a removed assertion and an added `.skip`, each passing when listed | REQ-BLD-043 to 047 |
 | Unit: a removed feature and changed test paths each fail `features-diff` unless listed; a `passing` feature with a missing test fails `features:check` | REQ-BLD-048, 049 |
-| Integration: the code reviewer, run headless over throwaway repositories, fails a pull request whose "Test changes" entry loosens an assertion of a test that failed at the commit before, and passes it when the entry cites a superseding requirement; it fails a claimed requirement whose test computes its expected value by calling the code under test, and passes one whose expected value is a literal from the requirement or the test's own input (a round trip) | REQ-BLD-097, 098 |
-| Unit over generated repositories, with the mutation tool's runner faked by recorded reports: `npm run mutation` mutates exactly the changed lines of `packages/core/src/` files and prints one line per surviving or uncovered mutant with file, line, mutator and requirement IDs; the job writes them to its summary and a comment; with `enforce`, a survivor on a changed tier-3 line fails unless listed under "Surviving mutants" with a reason, and one outside tier 3 passes; with `observe` or no key, nothing fails; `-- --all` covers every `src/` file and groups mutants by requirement ID | REQ-BLD-099 to 102 |
+| Behavioural cases of [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-236), accepted at a pass^3 of 1: the code reviewer over throwaway repositories fails a pull request whose "Test changes" entry loosens an assertion of a test that failed at the commit before, and passes it when the entry cites a superseding requirement; it fails a claimed requirement whose test computes its expected value by calling the code under test, and passes one whose expected value is a literal from the requirement or the test's own input (a round trip) | REQ-BLD-097, 098 |
+| Unit over generated repositories, with the mutation tool's runner faked by recorded reports: `npm run mutation` mutates exactly the changed lines of `packages/core/src/` files and prints one line per surviving or uncovered mutant with file, line, mutator and requirement IDs; the job writes them to its summary, and to a comment when its token may write one; with `enforce` at the base, a survivor on a changed tier-3 line fails unless listed under "Surviving mutants" with a reason, and one outside tier 3 passes; with `observe` or no key at the base, nothing fails, whatever the head's file says; `-- --all` covers every `src/` file and groups mutants by requirement ID | REQ-BLD-099 to 102 |
 | Workflow check against the "CI workflows" table: events (with `edited` for `pr.yml`), jobs and runners, and no job of `platforms.yml` or `pins.yml` runs on a pull request; a generated run where one job fails makes `ci-ok` and `pr-ok` fail and one skipped by its event condition does not | REQ-BLD-050, 051 |
 | Unit with generated `platforms.yml` run results and a recorded issues API: a failed job on `main` makes `report-failure` open an issue with the fixed title and a body naming the run, event and commit; a second failure comments on that open issue; a run with a cancelled job, one with a job that never got a runner and one with a timed-out job each open or update the issue; a clean run, a run cancelled as a whole, a run on another branch and a run in a fork open none; a workflow check finds `issues: write` on `report-failure` only | REQ-BLD-095 |
 | Unit: the title `update stuff` fails `pr-title`; no `run:` line in any workflow holds a title, body or branch expression | REQ-BLD-052, 053 |
@@ -1798,6 +1807,12 @@ requests #1 to #4 merged by rebase before it.
   its tool is approved and a baseline of nightly runs (REQ-BLD-102) shows
   how many equivalent mutants the tier-3 code has, by a decision in the
   decision log, as for RFC-0005's `test-first` hook.
+- Should mutation testing reach the other tier-3 paths (`apps/desktop`
+  main and preload, `tools/agent-hooks`)? Suggested answer: yes, in a
+  later version, once the `packages/core` gate has a baseline; the
+  desktop code runs under Vitest like the core, while `tools/` runs
+  `node:test`, which StrykerJS reaches only through its tap runner, one
+  test file at a time (e44a-1-stryker-notes).
 - The npm name `viewsesh` was unregistered on 2026-12-09 (the registry
   answered 404), and D7141-057 publishes the CLI under it. Suggested
   answer: the commander reserves it under the project's npm account after

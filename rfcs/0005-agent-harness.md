@@ -11,9 +11,14 @@ Versions:
 - v1.6 (2026-12-09, mission 7141-73-harness-rfcs), by pull request
   (D7141-056): research
   [7141-71](../docs/research/7141-71-agent-harness.md)'s proposals A1 to
-  A8, as REQ-HRN-046 to 066, and the commander's D7141-125 (instructions
+  A8, as REQ-HRN-046 to 066, the commander's D7141-125 (instructions
   plain and positive), as REQ-HRN-067's `lint:instructions` ("Plain and
-  positive instructions"); earlier requirements stay as they were. Each
+  positive instructions"), and design review e44a-3's findings (round 1,
+  accept after fixes): the code reviewer runs from the base commit's
+  prompt (REQ-HRN-068), every Accepted RFC maps to an area rule
+  (REQ-HRN-069), the `test-first` mode is read from the merge base, and
+  model-judged requirements are proved by RFC-0014's behavioural cases;
+  earlier requirements stay as they were. Each
   product area gets an area rule that carries its specification,
   decisions, principles and invariants to agents working there, each
   invariant with the check that holds it ("Area rules"); the generator
@@ -177,7 +182,7 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-047 | If a tracked file under `packages/`, `apps/` or `tools/` matches the `paths` of no area rule, then `npm run agents:sync` shall fail and name the file. [example] |
 | REQ-HRN-048 | If an area rule names a decision that `docs/decisions.md` does not record, a principle that `docs/design-principles.md` does not state, a requirement ID or range that no RFC's requirement table defines, a file in `rfcs` or `read-first` that does not exist, or an invariant ID that another invariant or hard rule also uses, then `npm run agents:sync` shall fail and name the rule and the reference. [example] |
 | REQ-HRN-049 | If the rule body that `npm run agents:sync` generates from an area rule is longer than 4,000 characters, then `npm run agents:sync` shall fail and name the rule. [example] |
-| REQ-HRN-050 | `npm run agents:sync` shall generate `docs/engineering/rule-checks.md`, listing every hard rule of the root `AGENTS.md` and every area invariant with its ID and check, and how many of them a requirement's check holds, how many only review holds and how many nothing holds. [example] |
+| REQ-HRN-050 | `npm run agents:sync` shall generate `docs/engineering/rule-checks.md`, listing every hard rule of the root `AGENTS.md` and every area invariant with its ID and check, and how many of them are held by a requirement with a passing test (as `docs/traceability.md` records it), by a requirement still untested, by review alone and by nothing. [example] |
 | REQ-HRN-051 | If a bullet of the root `AGENTS.md` "Hard rules" section has no entry in `agents/hard-rules.json` (each entry an `id`, the bullet's first sentence and a `check` as REQ-HRN-046 defines it), or an entry matches no bullet's first sentence, then `npm run agents:sync` shall fail and name the bullet or entry. [example] |
 | REQ-HRN-052 | `npm run agents:sync` shall generate a root `REVIEW.md` that lists, under one heading for the whole repository and one per area rule with its `paths`, each hard rule and invariant whose check is `review` or `unenforced`, with its ID, and no rule that a requirement's check holds. [example] |
 | REQ-HRN-053 | The code reviewer shall read `REVIEW.md`, `agents/hard-rules.json` and the area rules whose `paths` match a file the change touches from the change's base commit. [example] |
@@ -189,12 +194,14 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-059 | `agents/skills/` shall hold the skills `verify` and `tdd` of Design, "Skills". [example] |
 | REQ-HRN-060 | `npm run verify` shall run `npm run check`, then every test whose name starts with a requirement ID that a test added or changed on the branch since its merge base with `origin/main` starts with, and exit non-zero, naming each failure, if any of them fails. [example] |
 | REQ-HRN-061 | If an agent writes a source file (Design, "Test-first hook") while neither the branch's commits since its merge base with `origin/main` nor its staged or unstaged changes add or change a test named with a requirement ID in that file's workspace, then the `test-first` hook shall log the write and, in enforce mode, deny it, giving the reason. [example] |
-| REQ-HRN-062 | The `test-first` hook shall read its mode, `observe` or `enforce`, from the `test-first` key of `agents/gate-modes.json`, and run in `observe` mode, logging and allowing, when the key is missing or the file is unreadable. [example] |
+| REQ-HRN-062 | The `test-first` hook shall read its mode, `observe` or `enforce`, from the `test-first` key of `agents/gate-modes.json` as it stands at the branch's merge base with `origin/main`, and run in `observe` mode, logging and allowing, when the key is missing or the file is unreadable there. [example] |
 | REQ-HRN-063 | If a write matches an entry of the untracked `.test-first-bypass` file at the worktree's root (`<path-glob> -- <reason>`, one per line), then the `test-first` hook shall allow it and log the entry's reason; an entry without a reason shall allow nothing. [example] |
 | REQ-HRN-064 | The `test-first` hook shall log each write it checks as one JSON line in `viewsesh/test-first.jsonl` under the worktree's git directory, holding only the time, the branch, the path relative to the repository root, the tool or the matched command pattern, the mode, the decision and any bypass reason. [example] |
 | REQ-HRN-065 | `npm run verify` shall print every `test-first` log entry of the current branch that allowed a write in observe mode or by a bypass, for the pull request body's "Test changes". [example] |
 | REQ-HRN-066 | If a file that `npm run agents:sync` or `npm run trace` generates is not marked `linguist-generated=true` in `.gitattributes`, then `npm run agents:sync` shall fail and name the file. [example] |
-| REQ-HRN-067 | `npm run lint:instructions`, a step of `npm run check`, shall report, with file and line, each booster word and each negated line (Design, "Plain and positive instructions") in the agent-facing files that section lists, outside quoted text, code spans, code blocks and the entries of `agents/instructions-allow.json`, and exit non-zero when it reports any (D7141-125). [example] |
+| REQ-HRN-067 | `npm run lint:instructions`, a step of `npm run check`, shall report, with file and line, each booster word and each negated opening (Design, "Plain and positive instructions") in the agent-facing files that section lists, outside quoted text, code spans, code blocks and the entries of `agents/instructions-allow.json`, and exit non-zero when it reports any (D7141-125). [example] |
+| REQ-HRN-068 | When a change touches `agents/prompts/code-reviewer.md`, the code reviewer that reviews it shall run from that prompt as it stands at the change's base commit. [example] |
+| REQ-HRN-069 | If an RFC whose status is Accepted or Implemented, other than RFC-0000, is named in the `rfcs` of no area rule, then `npm run agents:sync` shall fail and name the RFC. [example] |
 
 ## Design
 
@@ -210,7 +217,8 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | `agents/hard-rules.json` | The ID and check of each hard rule of the root `AGENTS.md` (REQ-HRN-051) | yes |
 | `agents/skills/<name>/` | Source of project skills (REQ-HRN-058) | yes |
 | `agents/gate-modes.json` | The mode, `observe` or `enforce`, of the `test-first` hook (REQ-HRN-062) and of RFC-0008's `mutation` job | yes |
-| `agents/deny-examples.json` | Calls each deny rule must deny and must allow ([RFC-0014](0014-harness-evaluation.md) REQ-HRN-202) | yes |
+| `agents/deny-examples.json` | Calls each deny rule denies and allows ([RFC-0014](0014-harness-evaluation.md) REQ-HRN-202, once RFC-0014 is accepted) | yes |
+| `agents/instructions-allow.json` | Allowed exceptions to `lint:instructions`, each with a reason (REQ-HRN-067) | yes |
 | `agents/prompts/*.md` | Saved prompts: `doc-reviewer.md`, `code-reviewer.md` | yes |
 | `.claude/rules/*.md`, `.claude/agents/*.md`, `.claude/skills/`, `.cursor/rules/*.mdc`, `.cursor/agents/*.md`, `REVIEW.md`, `docs/engineering/rule-checks.md` | Generated by `tools/agent-sync` | no |
 | `.gitattributes` | Marks every generated file `linguist-generated=true` (REQ-HRN-066), beside RFC-0008's line-ending rules | yes |
@@ -222,8 +230,8 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | `.claude/workflows/doc-review.js` | Runs the doc reviewer over many files in parallel | yes |
 | `tools/agent-hooks/` | Hook implementations and tests | yes |
 | `tools/agent-sync/` | Generator and tests | yes |
-| `tools/md-lint/` | markdownlint wrapper, `lint:dupes` and the PR-body review check | yes |
-| `tools/harness-eval/` | The evaluation tiers and their cases ([RFC-0014](0014-harness-evaluation.md)) | yes |
+| `tools/md-lint/` | markdownlint wrapper, `lint:dupes`, `lint:instructions` and the PR-body review check | yes |
+| `tools/harness-eval/` | The evaluation tiers and their cases ([RFC-0014](0014-harness-evaluation.md), once accepted) | yes |
 | `.guard-allow` | Corpus guard exceptions, each with a reason (REQ-HRN-038) | yes |
 
 What `.claude/settings.json`, `.cursor/cli.json` and `.cursorignore`
@@ -287,14 +295,16 @@ The first content of each rule is the row of research
 [7141-71](../docs/research/7141-71-agent-harness.md), section 5, for its
 area. Its paths are the code RFC-0001 and RFC-0008 place there; the
 scaffolding writes the globs as the code arrives, and REQ-HRN-047 fails
-any file under `packages/`, `apps/` or `tools/` that no rule covers.
+any file under `packages/`, `apps/` or `tools/` that no rule covers. The
+map runs both ways: REQ-HRN-069 fails an Accepted RFC that no area rule
+names, so an RFC that lands reaches the agents who work under it.
 
 | Area | Rule | Code it covers | Governing specification |
 |------|------|----------------|-------------------------|
 | Ingest and adapters | `ingest.md` | `packages/core` adapters and ingest | RFC-0003; RFC-0002 "Acquisition", "Adapter upgrades", "Hostile input" |
 | Store, custody and dedup | `store.md` | `packages/core` store and dedup | RFC-0002 "Storage", "Dedup and versions", "Library, writers and schema"; RFC-0001 `REQ-STO` |
 | Provenance and hashing | `provenance.md` | `packages/core` provenance | RFC-0002 "Integrity and custody", "Hash definitions"; RFC-0001 "Provenance band" |
-| Search and indexing | `search.md` | `packages/core` search and index | The search RFC once on `main`; until then research 7141-61 and D7141-105 to 114 |
+| Search and indexing | `search.md` | `packages/core` search and index | The search RFC once on `main`; until then research 7141-61 and D7141-105, 106, 108 to 111 and 114 |
 | Files and logging | `files-logging.md` | `packages/core` paths and logger | RFC-0001 REQ-SEC-020, 025 and 048; the RFC research 7141-69 proposes, once on `main` |
 | Exports | `exports.md` | `packages/core` export model; export commands and views | RFC-0009, RFC-0006, RFC-0001 "Exports" |
 | UI and accessibility | `ui.md` | `apps/desktop` renderer | RFC-0001 `REQ-UI-001` to `113`, RFC-0011 |
@@ -302,7 +312,7 @@ any file under `packages/`, `apps/` or `tools/` that no rule covers.
 | Updates | `updates.md` | `apps/desktop` update code; `release.yml` | RFC-0010 |
 | App security | `app-security.md` | `apps/desktop` main and preload | RFC-0004 and each RFC's `REQ-SEC` rows |
 | Build, release and CI | `build.md` | root configuration, `.github/`, `tools/` except the harness tools | RFC-0008 |
-| Agent harness | `harness.md` | `agents/`, `.claude/`, `.cursor/`, `tools/agent-*`, `tools/harness-eval` | RFC-0005, RFC-0007, RFC-0014 |
+| Agent harness | `harness.md` | `agents/`, `.claude/`, `.cursor/`, `tools/agent-*`, `tools/md-lint`, `tools/harness-eval` | RFC-0005, RFC-0007, RFC-0014 |
 | Fixtures and tests | `tests.md` | `fixtures/`, every `test/` directory | RFC-0005 REQ-HRN-029 to 040; RFC-0008 REQ-BLD-029 to 049, 076 to 081 |
 
 Logging cuts across areas, so `files-logging.md` attaches to the logger's
@@ -342,18 +352,26 @@ same: "Avoid boosters (IMPORTANT, MUST, CRITICAL) and scripted reasoning."
 ([unhobbling](https://claude.dev/blog/unhobbling-agent-harnesses/)).
 `npm run lint:instructions` checks it (REQ-HRN-067):
 
-- **Agent-facing files**: every `AGENTS.md` and `CLAUDE.md`,
-  `docs/design-principles.md`, the sources in `agents/rules/`,
-  `agents/prompts/` and `agents/skills/`, and the recorded outputs of every
-  hook (their snapshots), intent statements included.
-- **Booster words**: `MUST`, `ALWAYS`, `NEVER`, `CRITICAL`, `IMPORTANT` and
-  `REQUIRED`, as whole words in capitals.
-- **Negated lines**: a line, list item, heading or sentence that starts
-  with `NOT`, `Do not`, `Don't` or `Never`. A prohibition is written as the
-  positive rule it protects: "Never commit real transcripts." becomes
-  "Commit only synthetic fixtures (D7141-010)."; an intent statement's
-  "NOT" scope lines become an "Out of scope" sentence that names where
-  each topic lives.
+- **Agent-facing files**: the files that load into an agent's context or
+  tell it how to work: every `AGENTS.md` and `CLAUDE.md`,
+  `docs/design-principles.md`,
+  `docs/engineering/agentic-development.md`, the sources in
+  `agents/rules/`, `agents/prompts/` and `agents/skills/`, and the
+  recorded outputs of every hook (their snapshots), intent statements
+  included. Specifications and records (the RFCs, the decision log, the
+  methodology, research notes) are outside the lint; new text there is
+  written the same way by review.
+- **Booster words**: `MUST`, `ALWAYS`, `NEVER`, `NOT`, `CRITICAL`,
+  `IMPORTANT` and `REQUIRED`, as whole words in capitals, anywhere in a
+  sentence; the match is case-sensitive, so ordinary lowercase prose
+  passes.
+- **Negated openings**: a sentence, list item or heading that starts with
+  `Not`, `Do not`, `Don't` or `Never`, in any case. The lint joins wrapped
+  lines into sentences first, so the result is the same however the text
+  is wrapped. A prohibition is written as the positive rule it protects:
+  "Never commit real transcripts." becomes "Commit only synthetic
+  fixtures (D7141-010)."; an intent statement's "NOT" scope lines become
+  an "Out of scope" sentence that names where each topic lives.
 - **Allowed**: text in double quotes or a block quote (the commander's
   words and other sources, quoted as written), code spans and code
   blocks, and each entry of `agents/instructions-allow.json`
@@ -410,9 +428,15 @@ So the saved code reviewer reads its rules from the base commit
 (REQ-HRN-053), as Devin's Autoapprover and Claude Code's local
 `/code-review` do, and a pull request cannot loosen the rules it is judged
 by. A change to the rules themselves is judged by the old ones and named
-in the verdict (REQ-HRN-054). Copilot code review and Bugbot read their
-rules from the head, so their verdict on a rules change counts for less;
-Bugbot is not evaluated (RFI 05fc-6, session commander, review after).
+in the verdict (REQ-HRN-054). A change to the reviewer's own prompt is
+reviewed by the base copy of that prompt (REQ-HRN-068): a Claude Code
+subagent takes project files from the session's working directory, so
+the caller passes the base prompt
+(`git show <base>:agents/prompts/code-reviewer.md`) to a general-purpose
+subagent in place of the generated one. Copilot code review and Bugbot
+read their rules from the head, so their verdict on a rules change counts
+for less; Bugbot is not evaluated (RFI 05fc-6, session commander, review
+after).
 
 ### Skills
 
@@ -518,7 +542,15 @@ the guarantee (RFC-0008 REQ-BLD-043 to 047).
   set it up with off, observe, and enforce modes.",
   [verification](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)).
   It moves to `enforce` only by a decision in the decision log, once ten
-  feature pull requests show a log the maintainer accepts.
+  feature pull requests show a log the maintainer accepts. The hook reads
+  the mode from the branch's merge base, so a branch's own edit to
+  `agents/gate-modes.json` changes the mode only after it reaches `main`.
+- **Limits.** One requirement-named test opens the gate for its whole
+  workspace on that branch, so the hook checks order, not coverage; the
+  code reviewer and `red-first` check that each claimed requirement has
+  its own test. In `enforce` mode an agent can write its own bypass
+  entry; the entry and its reason reach the pull request through
+  `npm run verify` (REQ-HRN-065), where the reviewer judges them.
 - **Bypass.** Refactors, generated code and a requirement whose test
   lives in another workspace get an entry with a reason in
   `.test-first-bypass` (REQ-HRN-063). `npm run verify` prints the
@@ -662,7 +694,8 @@ or in its own change with the review that file requires:
   with `test-first` and `mutation` at `observe`; the `verify` and `tdd`
   skills; `deny-examples.json`; `instructions-allow.json`.
 - `agents/prompts/code-reviewer.md`: rules from the base commit
-  (REQ-HRN-053, 054) and RFC-0008 REQ-BLD-097 and 098.
+  (REQ-HRN-053, 054) and RFC-0008 REQ-BLD-097 and 098; and the callers'
+  step that runs the base prompt when a change edits it (REQ-HRN-068).
 - `.gitignore`: `.test-first-bypass`; `.gitattributes`: the generated
   paths (REQ-HRN-066).
 - `AGENTS.md`: step 4 runs `npm run verify` before each push, and the
@@ -673,8 +706,9 @@ or in its own change with the review that file requires:
   lines were in the root `AGENTS.md` (its decisions link and three hard
   rules), the root `CLAUDE.md`, `fixtures/AGENTS.md` (its "Never"
   section), the intent statement of `docs/design-principles.md` and both
-  saved prompts.
-- `docs/features.json`: features for REQ-HRN-046 to 067, `failing` until
+  saved prompts. `docs/engineering/agentic-development.md` is rewritten
+  in this pull request.
+- `docs/features.json`: features for REQ-HRN-046 to 069, `failing` until
   their tests pass.
 - `rfcs/AGENTS.md`: also point to RFC-0008's amendments of RFC-0000
   (research 7141-71, section 3).
@@ -723,6 +757,11 @@ on `main` (REQ-HRN-053).
 
 ## Test plan
 
+[RFC-0014](0014-harness-evaluation.md) owns the evaluation tiers: the
+generator's golden files and the headless `InstructionsLoaded` session
+below are its first cases, and a requirement that a model's judgement
+fulfils is proved by its behavioural cases.
+
 | Layer | Proves |
 |-------|--------|
 | Unit: guide checks (line caps, the root guide's required sections, a `CLAUDE.md` twin for every `AGENTS.md`, imports, methodology pointer) | REQ-HRN-001 to 004 |
@@ -736,13 +775,14 @@ on `main` (REQ-HRN-053).
 | Unit and CI: a staged synthetic transcript outside `fixtures/synthetic/` fails the pre-commit hook and the CI job | REQ-HRN-017 |
 | Unit: each corpus guard rule over in-memory files, failing and passing cases; `.guard-allow` entries; findings and hook messages hold no matched text | REQ-HRN-029 to 039 |
 | Integration: `--staged`, `--range`, `--pre-push` and `--tree` over throwaway repositories in the OS temp directory, and their exit codes | REQ-HRN-017, 040 |
-| Unit over generated `agents/` trees and repositories: an area rule missing a field or an invariant without a check fails; a file under `packages/` that no rule covers fails, named; a decision, principle, requirement ID, range or file that does not resolve, and an invariant ID used twice, each fail, named; a 4,001-character body fails and a 4,000-character one passes; `rule-checks.md` and `REVIEW.md` match their snapshots, with the counts, and `REVIEW.md` holds no rule a requirement's check holds; a hard rule with no entry and an entry with no hard rule each fail; a generated file that `.gitattributes` does not mark fails | REQ-HRN-046 to 052, 066 |
-| Integration: the code reviewer, run headless over a throwaway repository whose head loosens an area invariant in `agents/rules/` and breaks the base one, fails the change on the base invariant and names the rule file as a rules change | REQ-HRN-053, 054 |
+| Unit over generated `agents/` trees and repositories: the area rules are exactly the thirteen of "Area rules"; an area rule missing a field or an invariant without a check fails; an Accepted RFC that no rule names fails, named, and RFC-0000 passes; a file under `packages/` that no rule covers fails, named; a decision, principle, requirement ID, range or file that does not resolve, and an invariant ID used twice, each fail, named; a 4,001-character body fails and a 4,000-character one passes; `rule-checks.md` and `REVIEW.md` match their snapshots, with the four counts taken from a generated `docs/traceability.md`, and `REVIEW.md` holds no rule a requirement's check holds; a hard rule with no entry and an entry with no hard rule each fail; a generated file that `.gitattributes` does not mark fails | REQ-HRN-046 to 052, 066, 069 |
+| Behavioural cases of [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-236), accepted at a pass^3 of 1: the code reviewer over a throwaway repository whose head loosens an area invariant in `agents/rules/` and breaks the base one fails the change on the base invariant and names the rule file as a rules change; a head that changes no rule gets no such line | REQ-HRN-053, 054 |
+| Integration: with a head that edits `agents/prompts/code-reviewer.md`, the review runs from the base commit's prompt, shown by a marker line that only the base copy holds | REQ-HRN-068 |
 | Unit: `subagent-context` fed recorded Claude Code `SubagentStart` input prints its block under 2,000 characters, matching its snapshot; with Cursor-shaped input it prints nothing (REQ-HRN-025); the `session-context` and `subagent-context` snapshots hold only paths, states, counts and IDs; a guide check finds a link in the root `AGENTS.md` to each file `session-context` reads | REQ-HRN-055 to 057 |
 | Unit: skills generated into `.claude/skills/<name>/` with their other files, matching snapshots; `verify` and `tdd` exist | REQ-HRN-058, 059 |
-| Unit over generated agent-facing files: each booster word in capitals and each line, list item, heading or sentence opening with `NOT`, `Do not`, `Don't` or `Never` is reported with file and line; the same words in lowercase prose, in double quotes, in a block quote, in a code span or block, or in an allow-list entry pass; a file outside the agent-facing list is skipped; `npm run check` runs the step | REQ-HRN-067 |
+| Unit over generated agent-facing files: each booster word in capitals, a mid-sentence `Do NOT` included, and each sentence, list item or heading opening with `Not`, `Do not`, `Don't` or `Never` is reported with file and line; the same sentence wrapped at two widths gives the same report; the same words in lowercase prose, in double quotes, in a block quote, in a code span or block, or in an allow-list entry pass; a file outside the agent-facing list is skipped; `npm run check` runs the step | REQ-HRN-067 |
 | Integration over throwaway repositories: `npm run verify` runs `check`, then exactly the tests of the requirement IDs that the branch's added or changed tests carry; a failing one exits non-zero and is named; it prints the branch's observe-mode and bypass log entries and no other branch's | REQ-HRN-060, 065 |
-| Unit over throwaway repositories, with recorded Claude Code, Cursor and agent CLI 2.x input: a Write or Edit to a source file with no requirement test is logged in `observe` and denied in `enforce`; a requirement test in a branch commit, in the index or in the working tree allows it; a test in another workspace does not; each shell pattern writing to a source file is seen, and a read-only command is not; a bypass entry with a reason allows and logs it, and one without a reason allows nothing; a missing or unreadable `agents/gate-modes.json` gives `observe`; log lines hold exactly the listed fields; property over generated content and commands with planted sentinels: no sentinel reaches the log | REQ-HRN-061 to 064 |
+| Unit over throwaway repositories, with recorded Claude Code, Cursor and agent CLI 2.x input: a Write or Edit to a source file with no requirement test is logged in `observe` and denied in `enforce`; a requirement test in a branch commit, in the index or in the working tree allows it; a test in another workspace does not; each shell pattern writing to a source file is seen, and a read-only command is not; a bypass entry with a reason allows and logs it, and one without a reason allows nothing; a missing or unreadable `agents/gate-modes.json` at the merge base gives `observe`, and a branch's own edit to it leaves the mode as the merge base has it; log lines hold exactly the listed fields; property over generated content and commands with planted sentinels: no sentinel reaches the log | REQ-HRN-061 to 064 |
 
 ## Unresolved questions
 

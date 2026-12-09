@@ -12,7 +12,13 @@ Versions:
 - v1.0 (2026-12-09, mission 7141-73-harness-rfcs): first version, from
   research [7141-71](../docs/research/7141-71-agent-harness.md), sections
   2.6, 3 and 6 (proposals C1 to C4), and the commander's answers to RFIs
-  7141-112 and 7141-113 (D7141-124, D7141-125).
+  7141-112 and 7141-113 (D7141-124, D7141-125). Design review e44a-3
+  (round 1, accept after fixes) applied: the tiers run on the maintainer's
+  machine until CI placement is approved (RFI 7141-118), with its
+  safeguards (REQ-HRN-234); results in the common git directory; a failed
+  probe or regression exits non-zero and opens an issue (REQ-HRN-235);
+  model-judged requirements proved by behavioural cases (REQ-HRN-236);
+  the canary probe's version check and retries.
 
 ## Summary
 
@@ -26,9 +32,10 @@ throwaway repository and checks which instructions loaded for which file.
 A behavioural tier runs scripted tasks several times per harness and model,
 grades them by code, and compares each changed rule with its previous
 version. The live and behavioural tiers run each harness's command-line
-tool in print mode on the maintainer's subscriptions, with the most
-cost-efficient model that serves the case, after every change to a harness
-artifact and weekly (D7141-124).
+tool in print mode on the maintainer's machine and subscriptions, with
+the most cost-efficient model that serves the case, after every change to
+a harness artifact and weekly (D7141-124); running them in CI waits for
+the commander (RFI 7141-118).
 
 ## Motivation
 
@@ -78,7 +85,6 @@ Decisions this follows ([decision log](../docs/decisions.md)):
 - D7141-058 and D7141-083: TypeScript, with standard-library Python
   oracles.
 - D7141-080: each tool CI installs has its tool-evaluation record.
-- D7141-084: agents use the commander's authenticated tools.
 - D7141-095: pull requests wait only on fast Linux checks.
 
 ## Requirements
@@ -108,10 +114,10 @@ artifacts" are the files Design, "Harness artifacts" lists.
 | REQ-HRN-210 | `npm run harness:live` shall build a temporary git repository from the tracked files of a given commit, outside the working tree, and run every probe there. [example] |
 | REQ-HRN-211 | For each area rule and each directory guide, `npm run harness:live` shall run one headless Claude Code session that reads one file of that area or directory, with a probe hook that logs every `InstructionsLoaded` event. [example] |
 | REQ-HRN-212 | If a Claude Code probe logs no `InstructionsLoaded` event for the rule or guide it expects, or no event at all, then `npm run harness:live` shall fail that probe and name the file it expected. [example] |
-| REQ-HRN-213 | For each area rule, `npm run harness:live` shall run one headless agent CLI 1.x session that reads one file of that area, with a canary line written for that run into each area's generated `.mdc` rule, and fail the probe unless the session reports its own area's canary and only that one. [example] |
+| REQ-HRN-213 | For each area rule, once `agent --version` reports a 1.x release, `npm run harness:live` shall run one headless agent CLI 1.x session that reads one file of that area, with a canary line written for that run into each area's generated `.mdc` rule, and fail the probe unless one of up to three such sessions reports its own area's canary and only that one. [example] |
 | REQ-HRN-214 | If a Claude Code subagent of a type that Design, "Live probes" lists starts in a live run and the `subagent-context` hook (RFC-0005 REQ-HRN-055) logs no run for it, then `npm run harness:live` shall fail that probe. [example] |
 | REQ-HRN-215 | `npm run harness:live` shall run each open probe of Design, "Live probes", and report its answer (`loaded`, `not loaded` or `error`) as information, with the run's result unchanged. [example] |
-| REQ-HRN-216 | Each live run shall record, under `.viewsesh-dev/harness-eval/`, the harness name and version, the model, the date, the commit and each probe's result. [example] |
+| REQ-HRN-216 | Each live run shall record, under `viewsesh/harness-eval/` in the common git directory (`git rev-parse --git-common-dir`), the harness name and version, the model, the date, the commit and each probe's result. [example] |
 | REQ-HRN-217 | When the `session-context` hook (RFC-0005 REQ-HRN-010) finds that the installed Claude Code or agent CLI version differs from the version of the last live run recorded on this machine, it shall print that the live tier has yet to run on the installed version. [example] |
 
 ### Behavioural tier
@@ -126,12 +132,15 @@ artifacts" are the files Design, "Harness artifacts" lists.
 | REQ-HRN-225 | `npm run harness:live` and `npm run harness:eval` shall run each harness through its command-line tool's print mode (`claude -p`, `agent -p`), signed in with the maintainer's subscription (Design, "Where the tiers run"), and record the sign-in kind each run used. [example] |
 | REQ-HRN-226 | If a Claude Code run would start with `--bare` or with `ANTHROPIC_API_KEY` set, then `npm run harness:live` and `npm run harness:eval` shall exit non-zero before starting it, naming the cause. [example] |
 | REQ-HRN-227 | `npm run harness:eval` shall start each trial in a temporary git repository built from the commit's tracked files and the case's synthetic starting tree, outside the working tree. [example] |
-| REQ-HRN-228 | `npm run harness:eval` shall write trial transcripts and results only under `.viewsesh-dev/harness-eval/`, which git ignores (D7141-029). [example] |
+| REQ-HRN-228 | `npm run harness:eval` shall write trial transcripts and results only under `viewsesh/harness-eval/` in the common git directory, which git never tracks (D7141-029). [example] |
 | REQ-HRN-229 | The figures `npm run harness:eval` reports shall equal those a standard-library Python oracle computes from the same recorded trial results (D7141-058). [property] |
 | REQ-HRN-230 | If a case whose pass^3 was 1 in the last recorded run for a harness and model has a pass^3 below 1 for the same harness and model, then `npm run harness:eval` shall report it as a regression. [example] |
 | REQ-HRN-231 | `npm run harness:live` and `npm run harness:eval` shall start each harness with its permission checks on and with only the allow list its probe or case names. [example] |
 | REQ-HRN-232 | `npm run harness:live` and `npm run harness:eval` shall run each harness with the model that `tools/harness-eval/models.json` names for it (the most cost-efficient model its subscription offers that serves the evaluation, D7141-124), unless `--model` names another. [example] |
-| REQ-HRN-233 | `.github/workflows/harness-eval.yml` shall run `npm run harness:live`, then `npm run harness:eval`, for each harness that Design, "Where the tiers run" places in CI, after each push to `main` that changes a harness artifact, weekly and on demand, writing only figures to its job summary. [example] |
+| REQ-HRN-233 | Where the commander has approved running a harness in CI (Design, "Where the tiers run"), `.github/workflows/harness-eval.yml` shall run `npm run harness:live`, then `npm run harness:eval`, for that harness after each push to `main` that changes a harness artifact, weekly and on demand, writing only figures to its job summary. [example] |
+| REQ-HRN-234 | Where `harness-eval.yml` runs, its job shall run in a `harness-eval` environment that only `main` of `nobul-tech/viewsesh` may use, with `contents: read` as its only permission besides `issues: write` for REQ-HRN-235, and give each harness's secret only to the step that starts that harness. [example] |
+| REQ-HRN-235 | If a live probe fails or `npm run harness:eval` reports a regression, then the command shall exit non-zero, and `harness-eval.yml` shall open an issue under its fixed failure title, or comment on the open one, naming the probe or case, the harness, the model and the commit. [example] |
+| REQ-HRN-236 | Each requirement that a model's judgement fulfils (Design, "Model-judged requirements") shall have behavioural cases where it should apply and where it should not, and count as proved only while each of its cases has a pass^3 of 1 on the harness and model that `models.json` names. [example] |
 
 ## Design
 
@@ -140,13 +149,17 @@ artifacts" are the files Design, "Harness artifacts" lists.
 | Tier | What it shows | When it runs | Model calls |
 |------|---------------|--------------|-------------|
 | Deterministic | The artifacts are what their sources say, each guard rule fires, the always-loaded text stays in budget | `npm run check`, so before every push and on every pull request (RFC-0008 `check` job) | none |
-| Live loading | Each harness loads the area rule and guide for each area, and subagents get the subagent context | after each change to a harness artifact, weekly, and when the installed harness version changes (REQ-HRN-217) | a few short sessions per harness |
-| Behavioural | Agents follow each rule as often as it needs, and a changed rule does better than the one it replaces | after each change to a harness artifact, and weekly (D7141-124) | `cases x trials x arms` sessions per harness and model |
+| Live loading | Each harness loads the area rule and guide for each area, and subagents get the subagent context | on the maintainer's machine after each change to a harness artifact, weekly, and when the installed harness version changes (REQ-HRN-217) | a few short sessions per harness |
+| Behavioural | Agents follow each rule as often as it needs, and a changed rule does better than the one it replaces | on the maintainer's machine after each change to a harness artifact, and weekly (D7141-124) | `cases x trials x arms` sessions per harness and model |
 
 The budget has no cap (D7141-124): every trial records its cost
 (REQ-HRN-224), and each harness review reads the totals. Pull requests
 wait only on the deterministic tier (D7141-095); the other two run after
-a change reaches `main`, so a failure there opens a fix-forward change.
+a change reaches `main`, and a failed probe or a regression exits
+non-zero and leads to a fix-forward change (REQ-HRN-235). This RFC owns
+the evaluation tiers: RFC-0005's test-plan rows for the generator's
+golden files and the headless `InstructionsLoaded` session are the first
+cases of REQ-HRN-200 and REQ-HRN-211.
 
 ### Harness artifacts
 
@@ -158,11 +171,19 @@ model in `tools/harness-eval/models.json`.
 
 ### Where the tiers run
 
-| Harness | Sign-in for print mode | Where |
-|---------|------------------------|-------|
-| Claude Code | the maintainer's subscription: his login on his machine; in CI, the one-year token of `claude setup-token` as `CLAUDE_CODE_OAUTH_TOKEN`, which "authenticates with your Claude subscription" | the maintainer's machine; CI, once Claude Code has its tool-evaluation record and pin (D7141-080) |
-| Cursor agent CLI 1.x | the maintainer's login; in CI, his personal key as `CURSOR_API_KEY`, which lets the CLI "sign in as you with the key, with the same access as a CLI login" | the maintainer's machine; CI, once the agent CLI has its record and pin |
-| Agent CLI 2.x | `grok login` on his machine; its documented CI credential, `XAI_API_KEY`, goes to the Grok API directly, outside the subscription | the maintainer's machine only, and only if 2.x becomes supported |
+In v1.0 the live and behavioural tiers run on the maintainer's machine,
+signed in with his subscriptions (D7141-124). CI placement waits for the
+commander (RFI 7141-118, Unresolved questions): a CI run would hold his
+tokens as secrets of a public repository whose agents run unsandboxed
+(D7141-052) and merge with no required approval (D7141-062, D7141-087),
+so merged code would run beside them. REQ-HRN-233 to 235 say how
+`harness-eval.yml` runs once he approves.
+
+| Harness | On the maintainer's machine | In CI, once approved |
+|---------|-----------------------------|----------------------|
+| Claude Code | his login | the one-year token of `claude setup-token` as `CLAUDE_CODE_OAUTH_TOKEN`, which "authenticates with your Claude subscription"; Claude Code's tool-evaluation record and pin first (D7141-080) |
+| Cursor agent CLI 1.x | his login | his personal key as `CURSOR_API_KEY`, which lets the CLI "sign in as you with the key, with the same access as a CLI login"; the agent CLI's record and pin first |
+| Agent CLI 2.x, if supported | `grok login` | none: its documented CI credential, `XAI_API_KEY`, goes to the Grok API directly, outside the subscription |
 
 Sources, read 2026-12-09 by delegate e44a-2-ci-auth of this mission:
 Claude Code [authentication](https://code.claude.com/docs/en/authentication.md)
@@ -177,10 +198,12 @@ and the agent CLI 2.x [enterprise](https://docs.grok.com/build/enterprise.md)
 page. The tiers run Claude Code with its project configuration and hooks:
 "Bare mode does not read `CLAUDE_CODE_OAUTH_TOKEN`", and in print mode an
 `ANTHROPIC_API_KEY` that is present takes precedence over the token
-(authentication page), so REQ-HRN-226 stops both before a run.
-`harness-eval.yml` runs on pushes to `main` and on its schedule, where the
-repository's secrets reach it; GitHub withholds them from fork pull
-requests.
+(authentication page), so REQ-HRN-226 stops both before a run. Once
+approved, `harness-eval.yml` runs on pushes to `main` and on its
+schedule, in an environment only `main` may use (REQ-HRN-234), and
+GitHub withholds the secrets from fork pull requests. It then restores
+the previous results from an Actions cache keyed by harness and model, so
+REQ-HRN-230 finds the last run.
 
 `tools/harness-eval/models.json` names, per harness, the model the tiers
 use and why it is the most cost-efficient that serves them: for Cursor, a
@@ -210,7 +233,7 @@ REQ-HRN-201 covers corpus guard rules G1 to G9, every `test-first`
 decision (RFC-0005 REQ-HRN-061 to 063), the PR-body checks (RFC-0005
 REQ-HRN-016, RFC-0008 REQ-BLD-043 to 048), the instruction lint (RFC-0005
 REQ-HRN-067) and each rule of `agents:sync`'s own checks (RFC-0005
-REQ-HRN-006, 043, 047 to 049, 051, 066). Inputs are generated into a
+REQ-HRN-006, 043, 047 to 049, 051, 066, 069). Inputs are generated into a
 temporary directory by the test that uses them, as RFC-0008 asks of
 must-fail fixtures.
 
@@ -261,9 +284,18 @@ what a `--bare` run looks like.
 
 The agent CLI 1.x reports no such event, so its probe asks the session to
 print every line starting `CANARY-` that it holds; each area's generated
-rule gets its own random canary for the run (REQ-HRN-213). The agent CLI
-2.x `/context` lists loaded rules files, and would replace the canary if
-2.x becomes supported.
+rule gets its own random canary for the run (REQ-HRN-213). That answer
+comes from the model, so the probe fails only when three sessions in a
+row miss it. The 2.x installer re-links `agent` to 2.x (RFC-0005,
+"Layout"), so the probe first checks that `agent --version` is a 1.x
+release. The agent CLI 2.x `/context` lists loaded rules files, and would
+replace the canary if 2.x becomes supported.
+
+REQ-HRN-217 reads the installed harness versions through RFC-0007's
+attestation adapters ("Filling the values"), the one place that knows
+each harness's version. Each live run's answer that changes a row of
+RFC-0005's "What reaches each agent" table, an open probe's included,
+goes into a change of that table.
 
 Subagent probes (REQ-HRN-214) start a general-purpose, an Explore and a
 Plan subagent. Explore and Plan skip `CLAUDE.md`
@@ -318,12 +350,24 @@ A case that passes with and without a rule shows nothing about the rule
 ("If a case scores 1.0 both with and without the plugin, the plugin isn't
 what made it pass.", plugin evals).
 
+### Model-judged requirements
+
+Some requirements are met by a model's judgement, so one headless run
+proves little: the code reviewer's verdicts (RFC-0005 REQ-HRN-045, 053
+and 054; RFC-0008 REQ-BLD-097 and 098) and the `tdd` skill's procedure
+(RFC-0005 REQ-HRN-059). Each gets behavioural cases, one where it should
+apply and one where it should not, and counts as proved while each case
+keeps a pass^3 of 1 (REQ-HRN-236). Their own RFCs' test-plan rows point
+here.
+
 ### Results and release review
 
-Results stay under `.viewsesh-dev/harness-eval/`, which `.gitignore`
-ignores and the corpus guard's G1 rejects in any commit (RFC-0005
-REQ-HRN-029); in CI they stay on the runner, and the job summary holds the
-figures (REQ-HRN-233). At each release, the "Harness review" of
+Results stay under `viewsesh/harness-eval/` in the common git directory,
+which every worktree of a checkout shares and git never tracks, as
+RFC-0007 keeps its attestation values; removing a mission's worktree
+(D7141-092) keeps them. In CI they stay in the runner and its cache, and
+the job summary holds the figures (REQ-HRN-233). At each release, the
+"Harness review" of
 [agentic development](../docs/engineering/agentic-development.md#k-process-health)
 reads the latest live and behavioural results, their cost, the
 always-loaded size and the share of rules each kind of check holds
@@ -367,19 +411,24 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
 - Probes and trials run in temporary repositories built from tracked files
   and synthetic starting trees (REQ-HRN-210, 227), apart from the corpus
   and the maintainer's real sessions (D7141-029, D7141-088).
-- Transcripts and results stay under `.viewsesh-dev/` or on the CI runner
-  (REQ-HRN-216, 228, 233); the validation report holds figures only.
+- Transcripts and results stay in the common git directory or in the CI
+  runner and its cache (REQ-HRN-216, 228, 233); the validation report
+  holds figures only.
 - Agents run without a sandbox (D7141-052), so every trial keeps its
   harness's permission checks on with only its case's allow list
   (REQ-HRN-231), and the repository's credential deny rules come with the
   copied settings (D7141-064). The checked-in `.cursor/cli.json` allow list
   stays empty (D7141-089); a trial's allow list lives in its temporary
   repository.
-- The harnesses call their vendors' models with the maintainer's sign-in
-  (D7141-084): his login locally, and in CI his `CLAUDE_CODE_OAUTH_TOKEN`
-  and `CURSOR_API_KEY` as repository secrets, which reach runs on `main`
-  and the schedule only. This is development tooling; the product's
-  network rule (D7141-024, D7141-061) is unchanged.
+- The harnesses call their vendors' models with the maintainer's own
+  sign-in on his machine (D7141-124). This is development tooling; the
+  product's network rule (D7141-024, D7141-061) is unchanged.
+- A CI run would hold his `CLAUDE_CODE_OAUTH_TOKEN` and `CURSOR_API_KEY`,
+  which act with his whole account, beside code that agents merged. So CI
+  placement waits for the commander (RFI 7141-118), and when approved
+  runs in an environment only `main` may use, with read-only contents and
+  each secret given to one step (REQ-HRN-234), after RFC-0004 gains the
+  threat row for it.
 - Anthropic's usage limits "assume ordinary, individual usage of Claude
   Code and the Agent SDK"
   ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance.md)),
@@ -397,13 +446,15 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
 | Unit over generated guide sets: 24,000 characters pass and 24,001 fail for each harness, with each file's size printed | REQ-HRN-204 |
 | Unit: a grader without its reference and planted traces fails the suite; each grader passes its reference and fails its violation | REQ-HRN-205 |
 | Unit: the deterministic tier runs with a network-refusing stub and a fake harness that fails when started, and reaches neither | REQ-HRN-206 |
-| Integration with a fake `claude` and a fake `agent` that replay recorded event logs: the temporary repository holds exactly the commit's tracked files, outside the working tree; one probe per area rule and guide; a missing event, a run with no events and the wrong area's canary each fail, named; a subagent type with no `subagent-context` log fails; open probes report and leave the result unchanged; the record holds versions, model, date, commit and results | REQ-HRN-210 to 216 |
+| Integration with a fake `claude` and a fake `agent` that replay recorded event logs: the temporary repository holds exactly the commit's tracked files, outside the working tree; one probe per area rule and guide; a missing event, a run with no events and three sessions with the wrong area's canary each fail, named, and one right session of three passes; a fake `agent` reporting a 2.x version gets no probe; a subagent type with no `subagent-context` log fails; open probes report and leave the result unchanged; the record, under the common git directory, holds versions, model, date, commit and results | REQ-HRN-210 to 216 |
 | Unit: `session-context` with an injected installed version and a recorded last run prints the notice only when they differ | REQ-HRN-217 |
 | Unit over generated case trees: a case missing a field fails; an unknown rule ID fails; a rule lacking a should-not case fails | REQ-HRN-220, 221 |
-| Integration with a fake harness whose trial results are scripted: pass^3 and mean pass rate per case and rule; `--trials 5`; `--compare` runs both arms for changed or added rules only and marks a case passing everything in both; each trial's record has every field; trials start in temporary repositories outside the working tree; writes land under `.viewsesh-dev/harness-eval/` only; a case dropping from pass^3 1 is a regression; each started harness gets print mode, its permission checks, its case's allow list and the model of `models.json` or `--model` | REQ-HRN-222 to 225, 227, 228, 230 to 232 |
+| Integration with a fake harness whose trial results are scripted: pass^3 and mean pass rate per case and rule; `--trials 5`; `--compare` runs both arms for changed or added rules only and marks a case passing everything in both; each trial's record has every field; trials start in temporary repositories outside the working tree; writes land under the common git directory's `viewsesh/harness-eval/` only; a case dropping from pass^3 1 is a regression; each started harness gets print mode, its permission checks, its case's allow list and the model of `models.json` or `--model` | REQ-HRN-222 to 225, 227, 228, 230 to 232 |
 | Unit: a Claude Code run set up with `--bare`, and one with `ANTHROPIC_API_KEY` in its environment, each exit non-zero before the fake harness starts, naming the cause | REQ-HRN-226 |
 | Integration: the Python oracle, run with `-I`, recomputes every reported figure from generated trial records; property over generated records: the figures always agree | REQ-HRN-229 |
-| Workflow check of `harness-eval.yml`: push to `main` filtered to the harness artifacts, a weekly schedule and `workflow_dispatch`; it runs `harness:live`, then `harness:eval`, for the harnesses placed in CI; the job summary step writes figures from the results file | REQ-HRN-233 |
+| Workflow check of `harness-eval.yml`, once CI placement is approved: push to `main` filtered to the harness artifacts, a weekly schedule and `workflow_dispatch`; it runs `harness:live`, then `harness:eval`, for the approved harnesses; the `harness-eval` environment limited to `main`; `contents: read` and `issues: write` only; each secret in the step that starts its harness alone; the job summary step writes figures from the results file | REQ-HRN-233, 234 |
+| Unit with a fake harness: a failed probe and a regression each make the command exit non-zero; with a recorded issues API, the workflow's failure step opens an issue under its fixed title naming the probe or case, harness, model and commit, and comments on that issue while it is open | REQ-HRN-235 |
+| Unit over the case tree: each requirement of "Model-judged requirements" has a should-apply and a should-not case; behavioural run: each such case has a pass^3 of 1 on the `models.json` harness and model | REQ-HRN-236 |
 | Manual, recorded in the release's validation report: one live run on each supported harness before the release | REQ-HRN-211 to 215 |
 
 ## Unresolved questions
@@ -421,10 +472,14 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
 - Harnesses beyond Claude Code and Cursor. Answered by the session
   commander (RFI 05fc-5, review after, D7141-019): evaluated once a
   maintainer uses one.
-- Installing Claude Code and the agent CLI in CI. Suggested answer: a
-  tool-evaluation record and an exact pin for each (D7141-080), so
-  `harness-eval.yml` runs the version the record names, moved by the
-  `pin-bump` job like any pin (RFC-0008 REQ-BLD-094).
+- May the live and behavioural tiers run in CI with the maintainer's
+  subscription tokens as repository secrets (RFI 7141-118, from design
+  review e44a-3's finding M2)? Suggested answer: v1.0 runs them on his
+  machine only. For CI, first an RFC-0004 threat row and REQ-SEC rows for
+  REQ-HRN-234's environment, then his approval per harness; Claude Code
+  and the agent CLI each need a tool-evaluation record and an exact pin
+  (D7141-080), moved by the `pin-bump` job like any pin (RFC-0008
+  REQ-BLD-094).
 - Can a Cursor probe learn which rules loaded without asking the model?
   Suggested answer: use the agent CLI 2.x `/context` if 2.x becomes
   supported; the canary until then.
