@@ -116,8 +116,8 @@ Commands and the Layout directories arrive with the scaffolding;
   the main checkout.
 - Agents reach GitHub through the commander's authenticated `gh` CLI or
   the GitHub connector or MCP server for now, with one place to switch to
-  an agent token later (D7141-084). Every harness configures that MCP
-  server under the name `github`, so deny rules can name its tools
+  an agent token later (D7141-084). Agents configure that MCP server as
+  `github` in every harness, so deny rules can name its tools
   ([RFC-0008](rfcs/0008-repository-build-release.md), "Branches and
   merging").
 - Toolchain and dependency pins stay exact. An automated pull request
