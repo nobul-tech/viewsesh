@@ -11,8 +11,8 @@ Versions:
 - v1.13 (2026-12-09, mission 7141-60-squash-merge): T24 maps RFC-0007
   v1.3's REQ-HRN-100 (`attest squash-body` sets the squash commit's
   author from its pull request's commits) and 101 (`attest check-commit`
-  checks each commit pushed to `main`), which follow the commander's
-  D7141-103: pull requests merge by squash only.
+  checks the commit each push brings to `main`), which follow the
+  commander's D7141-103: pull requests merge by squash only.
 - v1.12 (2026-12-09, mission 7141-58-rfc8-followup): T13 maps RFC-0008's
   REQ-BLD-068 (Dependabot holds new versions to REQ-SEC-151's age) and
   T14 its REQ-BLD-095 (only `platforms.yml`'s `report-failure` job may

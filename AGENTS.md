@@ -61,7 +61,7 @@ One feature per session. Work that spans sessions keeps its plan in
 | `npm run check` | Format, lint, typecheck, unit tests, guards (under 60 s); the stop hook runs it |
 | `npm run check:full` | `check`, then `npm test` and the end-to-end tests |
 | `npm test` | Unit, integration and conformance tiers, never end-to-end or corpus tests; today `node --test` over `tools/` and the fixture generators |
-| `npm run attest -- squash-body <pr>` / `check-commit <sha>` | Build a pull request's squash-merge message; check a commit on `main` ([RFC-0007](rfcs/0007-agent-attestation.md)) |
+| `npm run attest -- squash-body <pr> --body-file <file>` / `check-commit <sha>` | Build a pull request's squash-merge message; check a commit on `main` ([RFC-0007](rfcs/0007-agent-attestation.md)) |
 | `npm run guard -- --staged` | Corpus guard over the staged files; run it by hand before every commit until git hooks do; `--help` lists the other modes |
 | `npm run test:corpus` | Opt-in tier over a real local corpus (`VIEWSESH_CORPUS=<path>`) |
 | `npm run agents:sync` | Regenerate `.claude/` and `.cursor/` files from `agents/` |
@@ -118,9 +118,9 @@ Commands and the Layout directories arrive with the scaffolding;
   and never `Signed-off-by` (D7141-065). The `commit-msg` hook fills the
   trailers (until git hooks exist, write them yourself); declare what it
   cannot read in `VIEWSESH_AGENT_*` variables.
-- Pull requests merge by squash only: each lands on `main` as one commit
-  with the author RFC-0007, "Squash merges", gives and every attestation
-  and sign-off of its commits (D7141-103).
+- Pull requests merge by squash only (D7141-103), as step 7 says: each
+  lands on `main` as one commit, by the author RFC-0007's "Squash merges"
+  sets, carrying every attestation and sign-off of its commits.
 - Branch prefixes: `feature/`, `fix/`, `docs/`. Work in a git worktree, not
   the main checkout.
 - Agents reach GitHub through the commander's authenticated `gh` CLI or

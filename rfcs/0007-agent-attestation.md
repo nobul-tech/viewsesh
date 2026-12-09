@@ -14,7 +14,9 @@ Versions:
   commands and `--agent-email`. New REQ-HRN-100 (the squash commit's
   author) and REQ-HRN-101 (CI checks each commit that reaches `main`, in
   its push run). The mixed pull request question is closed by "Squash
-  merges"; the `--author-email` question is restated.
+  merges", the `--author-email` question is restated, and the hook
+  question's requirements take REQ-HRN-102 on. Doc review 9615-6: one
+  reading for each rule of "Squash merges", each with a Test plan row.
 - v1.2 (2026-12-09): commit identities (D7141-065). REQ-HRN-021 applies
   to the agent identity `info@nobul.tech`, REQ-HRN-022 exempts allow-listed
   bots, and CI checks only the commits a pull request adds (RFC-0008).
@@ -81,9 +83,9 @@ sweep, finding 4](../docs/research/7141-9-sweep-practice-findings.md)).
 In these requirements, CI is the `trailers` job of
 [RFC-0008](0008-repository-build-release.md). It checks exactly the
 commits a pull request adds (REQ-BLD-086) and, on each push to `main`, the
-commit the push brings (REQ-HRN-101). RFC-0008 REQ-BLD-054 rules which
-author addresses pass, and REQ-BLD-055 identifies bot pull requests and
-their commits.
+commit the push brings (REQ-HRN-101, REQ-BLD-086). RFC-0008 REQ-BLD-054
+rules which author addresses pass, and REQ-BLD-055 identifies bot pull
+requests and their commits.
 
 | ID | Requirement (EARS) |
 |----|--------------------|
@@ -159,7 +161,7 @@ in order:
 ```text
 npm run attest -- squash-body <pr> --body-file <file>
 gh pr merge <pr> --squash --subject "<subject>" --body-file <file> --author-email <address> --match-head-commit <sha>
-npm run attest -- check-commit <commit>
+npm run attest -- check-commit <rev>
 ```
 
 1. `squash-body` reads the pull request with
@@ -177,17 +179,21 @@ own squash subject reads, so every commit on `main` names its pull
 request.
 
 The body's first paragraph has one line `- <commit subject>` per commit,
-in the pull request's commit order. After a blank line comes one trailer
+in the pull request's commit order; the subject is the commit's
+`messageHeadline` in `gh`'s output. After a blank line comes one trailer
 block: every distinct trailer line of the pull request's commits whose key
 is `Assisted-by`, `Agent-Session`, `Agent-Attestation`, `Co-Authored-By`
 or `Signed-off-by` (the key matched without regard to case, the line kept
 as written), in order of first appearance: commits in pull request order,
 lines in message order. A line equal to one already written is dropped.
-Trailers are read from the last paragraph of each commit message only, as
-git reads them; other trailers are not carried. With no such line, the
-body is the first paragraph alone. The tool never writes a line that is
-not in the commits (no invented value, REQ-HRN-019's rule), and the same
-input always gives the same output (REQ-HRN-023).
+Trailers are read from the last paragraph of each commit message only
+(its `messageHeadline`, a blank line, then its `messageBody`), as git
+reads them; other trailers are not carried. Every trailer test in this
+section, in `squash-body` and in `check-commit`, reads trailers the same
+way, the key matched without regard to case. With no such line, the body
+is the first paragraph alone. The tool never writes a trailer line that
+is not in the commits (no invented value, REQ-HRN-019's rule), and the
+same input always gives the same output (REQ-HRN-023).
 
 The author (REQ-HRN-100) comes from each commit's git author: the first
 entry of the commit's `authors` list in `gh`'s output, since later
@@ -202,19 +208,22 @@ agent identity, an allow-listed bot or the address of one of its own
 first rule that applies:
 
 - any commit carries `Agent-Attestation`: the agent identity;
-- every commit is by one person, signed off under that person's address:
-  that address;
+- every commit is by one person (one author address), signed off under
+  that address: that address;
 - every commit is by one allow-listed bot: that bot's address.
 
-Otherwise the tool exits 1, names each commit at fault by short SHA and
-reason, and writes no file. With several authors and no agent commit,
-every commit is at fault for that reason.
+If a commit is at fault, or no rule applies (several authors and no
+commit carrying `Agent-Attestation`, which puts every commit at fault for
+that reason), the tool exits 1, names each commit at fault by short SHA
+and reason, and writes no file.
 
-`--agent-email <address>` (default `info@nobul.tech`) sets the agent
-identity's address for every rule here and in `check-commit`, where
-REQ-HRN-021 and RFC-0008 REQ-BLD-054 name `info@nobul.tech`. So the
-identity that merges can change with no code change: with the `gh`
-sign-in, the one place D7141-084 keeps.
+Both commands accept `--agent-email <address>` (default
+`info@nobul.tech`), which sets the agent identity's address for every
+rule here and in `check-commit`, where REQ-HRN-021 and RFC-0008
+REQ-BLD-054 name `info@nobul.tech`. So the
+identity that merges can change without a code change: only
+`--agent-email` and the `gh` sign-in, the one place D7141-084 keeps,
+change.
 
 `check-commit <rev>` (REQ-HRN-101) reads one commit with `git` and exits
 1, naming the rule, when:
@@ -229,7 +238,9 @@ sign-in, the one place D7141-084 keeps.
 A squash commit by the agent identity may carry `Signed-off-by` lines
 beside its attestations: those of the people whose commits it squashed.
 That is the one exception to REQ-HRN-020, and it applies only to this
-check of commits on `main`.
+check of commits on `main`. So `check-commit` has no rule of its own for
+REQ-HRN-020: a commit with both trailers fails only when its author is
+not the agent identity (the second rule).
 
 Both commands exit 0 when clean, 1 on findings, 2 on a usage error and 3
 on an internal error (a `gh` or `git` failure), as the corpus guard does.
@@ -288,9 +299,9 @@ D7141-077).
 | Unit: each harness adapter fed recorded hook input and environment; a commit in a worktree created after the session started, and two sessions in one checkout, each get their own session's values | REQ-HRN-018, 019 |
 | Property-based: generated value sets never yield an invented key, and never a path, host or email | REQ-HRN-019, 024 |
 | Unit and CI over generated pull-request ranges: each trailer combination; an agent-identity commit with and without the attestation; a person's commit signed off under their own address; an allow-listed bot's commit with neither trailer; a range that excludes an older failing commit | REQ-HRN-020 to 022 |
-| Unit: `squash-body` over recorded `gh pr view` output: the subject and the commit list; several attestations from several harnesses, duplicates dropped, first-seen order kept; `Co-Authored-By` and `Signed-off-by` kept, other trailers and trailers outside the last paragraph not carried; two runs give identical output; no line that is not in the commits | REQ-HRN-023 |
-| Unit: `squash-body`'s author for one agent, one person's signed-off commits, a mixed pull request and one allow-listed bot; exit 1, each commit at fault named and no file written, for several people, a commit with neither trailer, both trailers, and the agent identity without attestation; `--agent-email` overrides the default; a usage error exits 2 and a `gh` failure 3 | REQ-HRN-100 |
-| Unit over generated git repositories: each rule of `check-commit` passes and fails; an agent squash commit with `Signed-off-by` passes; workflow check: the `trailers` job runs `check-commit` on a push to `main` | REQ-HRN-101 |
+| Unit: `squash-body` over recorded `gh pr view` output: the three stdout lines, `head` included; the subject and the commit list; several attestations from several harnesses, duplicates dropped, first-seen order kept; a key in another case carried as written; `Co-Authored-By` and `Signed-off-by` kept, other trailers and trailers outside the last paragraph not carried; with no such trailer, the first paragraph alone; two runs give identical output; no trailer line that is not in the commits | REQ-HRN-023 |
+| Unit: `squash-body`'s author, taken from the first `authors` entry and never a co-author, for one agent, one person's signed-off commits, an agent's and a person's commits (the agent identity), an allow-listed bot's commit with `Agent-Attestation` (the agent identity) and one allow-listed bot; exit 1 and no file written for several people and for a person's and an allow-listed bot's commits, each commit named, and for a commit with neither trailer, both trailers, the agent identity without attestation, and a person's commit signed off under another address, only the commits at fault named; `--agent-email` overrides the default; a usage error exits 2 and a `gh` failure 3 | REQ-HRN-100 |
+| Unit over generated git repositories: each rule of `check-commit` passes and fails; an agent squash commit with `Signed-off-by` passes; `--agent-email` overrides the default; a usage error exits 2 and a `git` failure 3; workflow check: the `trailers` job runs `check-commit` on a push to `main` | REQ-HRN-101 |
 
 ## Unresolved questions
 

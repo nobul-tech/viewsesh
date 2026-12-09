@@ -34,7 +34,12 @@ Versions:
   call forms are separated by semicolons, so `--env release` no longer
   reads as applying to `gh repo edit` too. "Changes other documents
   need" records the mission's other changes and, under "Still needed",
-  the `trailers` job's push run in `ci.yml`.
+  the `trailers` job's push run in `ci.yml`. Doc review 9615-5, wording
+  only: "CI workflows" drops a paragraph that repeated the `trailers` row
+  and REQ-BLD-051; the `attest` row says `squash-body` builds the squash
+  commit's subject, body and author, not the commit; "Branches and
+  merging" gives the squash steps once; "Bring-up" step 5 names
+  `.github/settings.json`, as REQ-BLD-057 does.
 - v1.7 (2026-12-09, mission 7141-58-rfc8-followup): acceptance review
   7141-55's requirement findings, as the session commander settled them
   (D7141-071, review after). B1 and N1: REQ-BLD-073 names the call forms
@@ -896,7 +901,7 @@ runner or linter can change without changing the contract.
 | `features:check` | REQ-BLD-049 |
 | `build`, `package` | REQ-BLD-022 to 028, 082; `package` for the host OS and architecture |
 | `repo:settings` | REQ-BLD-056 to 058 |
-| `attest` | RFC-0007: `squash-body` builds a pull request's squash commit, its subject, body and author (REQ-HRN-023, 100); `check-commit` checks one commit on `main` after the merge (REQ-HRN-101) |
+| `attest` | RFC-0007: `squash-body` builds the subject, body and author of a pull request's squash commit (REQ-HRN-023, 100); `check-commit` checks one commit on `main` after the merge (REQ-HRN-101) |
 | `ci:check` | `check`, timed for REQ-BLD-036 |
 | `secret-scan` | gitleaks (D7141-063) over the staged changes (`gitleaks git --staged`), for the pre-commit hook (REQ-BLD-092, RFC-0004 REQ-SEC-154) |
 | `ci:secret-scan` | gitleaks with the repository's `.gitleaks.toml` and `--redact`: `gitleaks git` over the range it is given with `--log-opts` holding `--full-history --diff-merges=first-parent`, then `gitleaks dir` over a checkout of the commit's tracked files in a temporary directory (`git worktree add --detach`, which, unlike `git archive`, ignores the `export-ignore` and `export-subst` attributes), since `gitleaks dir` reads no `.gitignore` and would scan `.scratch/`, `.viewsesh-dev/` and `node_modules/` (gitleaks 8.30.1 `sources/files.go`, and `gitleaks dir --help`, which offers no ignore option; REQ-BLD-090, RFC-0004 REQ-SEC-154; [gitleaks record](../docs/engineering/tool-evaluations/gitleaks.md), "Recommended method") |
@@ -961,11 +966,6 @@ as well (the table below). A failed run on `main` opens one issue, or
 comments on it while it stays open, from a `report-failure` job that
 alone holds `issues: write` (REQ-BLD-095), and a later change fixes it.
 Every OS stays tested, only not before a merge.
-
-On each push to `main`, the `trailers` job checks the pushed commit, the
-squash commit of a merge (D7141-103), with `attest check-commit`
-(RFC-0007 REQ-HRN-101; REQ-BLD-086), and `ci-ok` needs it like every
-other job of `ci.yml` (REQ-BLD-051).
 
 | Workflow and events | Job | Runners |
 |---------------------|-----|---------|
@@ -1095,7 +1095,8 @@ pending. Order:
    pre-commit hook runs `secret-scan` over the staged changes once
    lefthook lands (REQ-SEC-154, D7141-063).
 5. The maintainer runs `npm run repo:settings`, which applies the
-   rulesets. From then on every change reaches `main` by pull request.
+   rulesets and `.github/settings.json` (REQ-BLD-057). From then on
+   every change reaches `main` by pull request.
 
 ### Branches and merging
 
@@ -1103,20 +1104,20 @@ pending. Order:
   `main`; no stacked pull requests.
 - Agents merge whenever a merge makes sense, before and after the first
   push (D7141-087), once the required checks pass and the reviewer's
-  verdict is posted (D7141-016), and only by squash (D7141-103): the
-  merging agent builds the squash commit's subject, message and author
-  with RFC-0007's `attest squash-body`, merges with `gh pr merge --squash`,
-  and checks `main`'s new commit with `attest check-commit`; the steps are
-  in [RFC-0007, "Squash merges"](0007-agent-attestation.md#squash-merges).
-  The squash commit's author is set as RFC-0007 says, since GitHub
-  otherwise takes the merging account's email; whether GitHub accepts an
-  address that is not the merging account's own is still open (RFI
-  7141-58). `main` gets one Conventional Commit per pull request, its
-  subject the pull request title (REQ-BLD-052) with the pull request's
-  number, from which the changelog is written (REQ-BLD-060); `red-first`
-  records its red and green commits in a comment (REQ-BLD-044), so the
-  test-first proof survives the squash. Pull requests #1 to #4 merged by
-  rebase (`gh pr merge --rebase`), before D7141-103, and stay as they are.
+  verdict is posted (D7141-016), and only by squash (D7141-103), with the
+  steps of
+  [RFC-0007, "Squash merges"](0007-agent-attestation.md#squash-merges):
+  `attest squash-body` builds the squash commit's subject, message and
+  author, since GitHub otherwise takes the merging account's email;
+  `gh pr merge --squash` merges; `attest check-commit` checks `main`'s new
+  commit. Whether GitHub accepts an author address that is not the
+  merging account's own is still open (RFI 7141-58). `main` gets one
+  Conventional Commit per pull request, its subject the pull request
+  title (REQ-BLD-052) with the pull request's number, from which the
+  changelog is written (REQ-BLD-060); `red-first` records its red and
+  green commits in a comment (REQ-BLD-044), so the test-first proof
+  survives the squash. Pull requests #1 to #4 merged by rebase
+  (`gh pr merge --rebase`), before D7141-103, and stay as they are.
 - Agents reach GitHub through the commander's authenticated `gh` CLI or
   the GitHub connector or MCP server (D7141-084). No script, workflow or
   setting in the repository names the credential agents use or where it

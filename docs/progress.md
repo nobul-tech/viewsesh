@@ -190,11 +190,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     instead; it passed review and CI and merged (4ca7166), and the next
     push run on `main` (48254583275) ran the range step and passed. `ci`,
     `platforms` (macOS, Windows) and Dependabot are green on `main`.
-  - After the third compaction, the session commander re-read every RFC,
-    the decisions, the principles and the session's record, and settled
-    acceptance review 7141-55's open points: B1 and N1 (REQ-BLD-073 names
-    the GitHub MCP server `github` and the `gh repo edit`, `gh secret` and
-    `gh variable --env release` call forms; the deny rules still wait,
+  - After the third compaction of 2026-12-09, the session commander re-read
+    every RFC, the decisions, the principles and the session's record, and
+    settled acceptance review 7141-55's open points: B1 and N1 (REQ-BLD-073
+    names the GitHub MCP server `github` and the `gh repo edit`, `gh secret`
+    and `gh variable --env release` call forms; the deny rules still wait,
     D7141-102), B2 (Windows 11 25H2 on x64 stays untested and the release
     notes say so, P8), N2 to N6 and N8. RFC-0000 itself is not edited:
     RFC-0008's amendment replaces its line on changing accepted RFCs.
@@ -209,7 +209,7 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     D7141-102; the MCP deny syntax in `credential-deny-rules.md`; the
     front-matter exemption in `doc-reviewer.md`; `main` 86d706a). The
     RFC-0010 follow-up is the one 7141-58's RFI 2 asked Next 1 to list,
-    so that RFI is settled. PR #4 merged a minute before the squash
+    so that RFI is settled. PR #4 merged 44 seconds before the squash
     decision reached its mission, and stays as it is. Of its two
     follow-ups, "superseded requirements owe no test" is done by RFC-0008
     v1.8's REQ-BLD-041 and 042 in mission 7141-60's documents pull

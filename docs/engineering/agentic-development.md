@@ -13,7 +13,10 @@ working in this repository.
 
 v1.11 (2026-12-09, mission 7141-60): the "Merge" row says agents merge by
 squash only, with RFC-0007's `attest` tool, and the `trailers` job checks
-each commit pushed to `main` (D7141-103, REQ-HRN-101).
+each commit pushed to `main` (D7141-103, REQ-HRN-101). Doc review 9615-9:
+the "Merge" row names the ruleset's squash-only method; the "Agent
+attestation" row says a squash commit by the agent identity keeps the
+sign-offs of the people whose commits it squashed (RFC-0007 v1.3).
 
 v1.10 (2026-12-09, mission 7141-59): the "Code reviewer" row cites
 REQ-HRN-045, which supersedes REQ-HRN-042 (RFC-0005 v1.5).
@@ -195,7 +198,7 @@ Test integrity rules for agents:
 | Doc review | Every changed `.md` file is reviewed with [`agents/prompts/doc-reviewer.md`](../../agents/prompts/doc-reviewer.md); verdicts go in the PR body | CI PR-body check (REQ-HRN-016) | adopt |
 | Model diversity | A second model family reviews tier-3 changes where available | process | plan |
 | Evidence in PRs | The PR body holds what [AGENTS.md step 6](../../AGENTS.md#process-for-every-task) lists; it links the CI run instead of pasting output, and UI screenshots use synthetic fixtures | PR template | adopt |
-| Merge | Agents merge every tier whenever a merge makes sense, before and after the repository's first push to GitHub, once the required checks pass (Linux only, D7141-095) and an independent reviewer has posted its verdict (D7141-016, D7141-030, D7141-087). They merge by squash only, with the message and author that RFC-0007's `npm run attest -- squash-body` builds, and check `main`'s new commit with `npm run attest -- check-commit` (D7141-103; [RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges)); a CI review action follows under D7141-017 | ruleset: required checks; the `trailers` CI job on each push to `main` (REQ-HRN-101) | adopt |
+| Merge | Agents merge every tier whenever a merge makes sense, before and after the repository's first push to GitHub, once the required checks pass (Linux only, D7141-095) and an independent reviewer has posted its verdict (D7141-016, D7141-030, D7141-087). They merge by squash only, with the message and author that RFC-0007's `npm run attest -- squash-body` builds, and check `main`'s new commit with `npm run attest -- check-commit` (D7141-103; [RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges)); a CI review action follows under D7141-017 | ruleset: required checks, squash merges only; the `trailers` CI job on each push to `main` (REQ-HRN-101) | adopt |
 | CODEOWNERS | Tier-3 paths name the maintainer, for notification. A required approval waits for a second human maintainer: GitHub refuses an approval from the PR's own account | `.github/CODEOWNERS` | adopt (notify); plan (required approval) |
 | Practitioner review | The outside practitioner review that [D7141-030](../decisions.md) requires before legal use | release checklist | plan (before legal use) |
 
@@ -217,7 +220,7 @@ Test integrity rules for agents:
 
 | Practice | What we do | Enforced by | Status |
 |----------|-----------|-------------|--------|
-| Agent attestation | Agent commits use the project identity (D7141-022) and carry a standard attestation of harness, model, settings such as effort when known, environment and OS, plus `Agent-Session` (D7141-031, D7141-033). Agents never add `Signed-off-by` | `commit-msg` hook; [RFC-0007](../../rfcs/0007-agent-attestation.md) | adopt |
+| Agent attestation | Agent commits use the project identity (D7141-022) and carry a standard attestation of harness, model, settings such as effort when known, environment and OS, plus `Agent-Session` (D7141-031, D7141-033). Agents never add `Signed-off-by`; a squash commit by the agent identity keeps the sign-offs of the people whose commits it squashed ([RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges), REQ-HRN-101) | `commit-msg` hook; [RFC-0007](../../rfcs/0007-agent-attestation.md) | adopt |
 | Conventional Commits | Commit messages and pull request titles follow Conventional Commits | the `pr-title` job for titles (RFC-0008 REQ-BLD-052); review for commits | adopt |
 | AI contribution policy | `CONTRIBUTING.md` asks outside contributors to disclose the tool and extent of AI help, keep a human responsible, and send AI-assisted PRs only against accepted issues | PR template; review | adopt |
 | Dogfooding | Maintainers view the project's own development sessions in viewsesh, privately | practice | plan (v0.1) |

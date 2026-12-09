@@ -16,7 +16,7 @@ requirements ([rfcs/](rfcs/README.md)). NOT the working process
 defaults (user-scope instruction files). **Audience**: Every coding agent
 and contributor (D7141-048).
 
-v1.22 (2026-12-09): P18 cites D7141-103 (squash merges). v1.21: the version
+v1.22 (2026-12-09): P18 adds squash-only merges (D7141-103). v1.21: the version
 paragraph, P13 and P14 refilled (cosmetic, D7141-049; no principle changed).
 v1.20: P14 cites D7141-102. v1.19: doc review 2c6d-6 applied to P4, P13, P14 and
 P15 (wording; no principle changed). v1.18: P4 cites D7141-101. v1.17: P4 cites
@@ -142,15 +142,16 @@ A principle changes only through a new decision that supersedes its source.
   through its source; dated research, tool records and generated files are
   exempt from the duplicate-sentence check (D7141-021, D7141-023,
   D7141-033, D7141-049, D7141-079, D7141-081).
-- **P18 Agents merge, review and attest.** Agents merge whenever a merge
-  makes sense, before and after the first push, after an independent
-  verdict and CI where the repository's rules require it, and a pull
-  request lands on `main` as one squash commit carrying every attestation
-  of its commits; they reach GitHub through the commander's authenticated
-  tools until they get a token of their own; every agent commit records
-  who made it, while people sign off under their own address (D7141-016,
-  D7141-017, D7141-031, D7141-033, D7141-065, D7141-084, D7141-087,
-  D7141-103; [RFC-0007](rfcs/0007-agent-attestation.md)).
+- **P18 Agents merge, review and attest.** Agents merge by squash only,
+  whenever a merge makes sense, before and after the first push, after an
+  independent verdict and CI where the repository's rules require it.
+  Each pull request lands on `main` as one commit carrying every
+  attestation of its commits. Agents reach GitHub through the commander's
+  authenticated tools until they get a token of their own; every agent
+  commit records who made it, while people sign off under their own
+  address (D7141-016, D7141-017, D7141-031, D7141-033, D7141-065,
+  D7141-084, D7141-087, D7141-103;
+  [RFC-0007](rfcs/0007-agent-attestation.md)).
 - **P19 Settled words stay settled.** Decisions are logged as
   `D<sid4>-<nnn>` with their source and not contradicted, agent decisions
   are marked for review after, decisions reaching beyond this repository
