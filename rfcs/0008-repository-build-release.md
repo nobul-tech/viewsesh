@@ -20,7 +20,7 @@ Versions:
   D7141-056): spike 7141-65 answers RFI 8097-4-5
   ([research 7141-65](../docs/research/7141-65-vitest-electron.md)):
   Vitest 5.1.0 ran under Electron 45.6.2's Node with
-  `ELECTRON_RUN_AS_NODE=1` against the unfused build on every runner of
+  `ELECTRON_RUN_AS_NODE=1` with the unfused npm binary on every runner of
   the platform matrix, so "Toolchain" keeps the `electron` job's route,
   adds a test that fails unless the tests ran under the pinned Electron,
   and keeps the `--cli` route as the fallback for a later release; the
@@ -1022,8 +1022,9 @@ zizmor, gitleaks, actionlint and npm sbom have their records too.
 - On Linux, Chromium's sandbox needs `chrome-sandbox` owned by root with
   mode 4755: without it a window with the sandbox on (RFC-0001
   REQ-SEC-001) aborted at launch on GitHub's Ubuntu 24.04 and 26.04
-  images, x64 and arm64, where `kernel.apparmor_restrict_unprivileged_userns`
-  is 1 ([research 7141-65](../docs/research/7141-65-drop-path.md),
+  images, x64 and arm64 (`kernel.apparmor_restrict_unprivileged_userns`
+  read 1 on the x64 images;
+  [research 7141-65](../docs/research/7141-65-drop-path.md),
   finding 8; search spike S1 of mission 7141-67, section 7). The `e2e` job
   sets that owner and mode before Electron starts, and the `.deb` installs
   the file with them; a test run with the sandbox off would test a

@@ -392,10 +392,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     `PRIVACY.md`, with REQ-BLD-103 for model releases; RFC-0012 v1.14
     records them as made.
   - Merged as PR #31 (`b9a86b7`, mission 7141-65): research notes on six
-    spikes. The writer lock passes on Ubuntu and Windows as on macOS; a
-    dropped folder's path resolves on every OS; no Electron process of a
-    release build runs under Node's permission model; a 100,000-record
-    session opens in 304 to 550 ms (medians) and scrolls at the display's
+    spikes. The writer lock passes on Ubuntu and Windows Server as on
+    macOS; a dropped folder's path resolves on every OS tested (Windows
+    Server 2025, not Windows 11); no Electron process of a release build
+    runs under Node's permission model; a 100,000-record session opens in
+    303 to 550 ms (medians, every CPU seen) and scrolls at the display's
     frame rate; 32 Mi PDF chunks with markers crashed the export window,
     while 4 Mi chunks, each marker counted as at least 16 and each chunk
     in a new window, stayed under 1.6 GiB; Vitest runs under Electron's
