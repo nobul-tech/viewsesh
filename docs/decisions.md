@@ -9,7 +9,8 @@ task tracking in GitHub issues, and the repo's principles, which cite these
 rows, in [design-principles.md](design-principles.md) (D7141-050).
 **Audience**: Maintainers, contributors and coding agents.
 
-v1.37 (2026-12-09): D7141-115 (axe-core, test-only) and D7141-118 to 137 (an MCP
+v1.38 (2026-12-09): D7141-138 (the `lint:instructions` check enforces
+D7141-125). v1.37: D7141-115 (axe-core, test-only) and D7141-118 to 137 (an MCP
 server in v0.2, the CodeQL and attestation Actions, Sigstore entries, `yaml`,
 release-please, the semantic search backend, harness evals, plain positive
 instructions for agents, pausing, resuming and reindexing embeddings, file
@@ -181,3 +182,4 @@ decision, then its number in that session (D7141-051).
 | D7141-135 | On Windows, v0.1 keeps the user profile's inherited access control on viewsesh's files, as the Windows spike confirms, in place of setting its own; amends RFC-0002 REQ-SEC-061's Windows clause | 2026-12-09 | commander | RFI 7141-111: "103-111) yes" |
 | D7141-136 | `yaml` 2.9.1 is approved at the Phase 2 gate, pinned exactly, with its disclosures (one maintainer, no third-party audit); confirms D7141-121's tentative approval | 2026-12-09 | commander | RFI 7141-116: "116) yes" |
 | D7141-137 | (user) CPython 3.15.3 is installed on the commander's Mac with `uv` for the Python test oracles | 2026-12-09 | commander | RFI 7141-117: "117) yes" |
+| D7141-138 | D7141-125 is enforced by a check in `npm run check` (`lint:instructions`, RFC-0005) over the repository's agent-facing files, with an allow-list for quoted text and code | 2026-12-09 | session commander 7141 | D7141-125 (RFI 7141-113: "these are decissions and design principles"); RFC-0005 v1.6 (mission 7141-73); review after |

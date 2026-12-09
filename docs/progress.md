@@ -370,7 +370,14 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     with `uv` on the commander's Mac; RFI 7141-117). Principles v1.29
     cite them all and add P21 (D7141-125); the Intent statements of
     `decisions.md` and `design-principles.md` state their scope
-    positively.
+    positively. Merged as PR #26 (`f7587ca`, mission 7141-72).
+  - Mission 7141-72's guides pull request: `AGENTS.md`, `CLAUDE.md` and
+    the `docs/`, `rfcs/` and `fixtures/` guides as plain positive
+    instructions (D7141-125). An independent meaning check compared all
+    26 rewritten rules with the decisions they cite and corrected 6 that
+    had widened or narrowed. D7141-138 records the `lint:instructions`
+    check behind P21 (session commander; review after); decisions v1.38,
+    principles v1.30.
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-65 (spikes: the writer lock on Windows
      and Linux, `getPathForFile`, `utilityProcess` and `--permission`,
@@ -387,9 +394,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      standards and tool-eval guidance." (RFI 7141-90).
   2. **D7141-125 remediation:** the repository's agent-facing files
      rewritten as plain positive instructions, each rule's meaning
-     checked before and after: `AGENTS.md`, `CLAUDE.md` and the
-     `docs/`, `rfcs/` and `fixtures/` guides (mission 7141-72),
-     `docs/engineering/agentic-development.md` (mission 7141-73), and
+     checked before and after: `docs/engineering/agentic-development.md`
+     (mission 7141-73), the `lint:instructions` check (D7141-138, in
+     RFC-0005 v1.6), and
      `agents/prompts/` and `agents/rules/` (mission 7141-70); the
      commander's aitools rules through an aitools issue (cross-repo).
   3. **Acceptance:** RFC-0001 after the spike results and RFC-0012's
