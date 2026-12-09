@@ -427,16 +427,35 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - The commander asked how search results are aggregated and presented.
     The deep work is v0.2's; v0.1 plans for it with its architecture,
     modularity and scaffolding (mission 7141-78, Next 1).
+  - Merged as PR #36 (`cc577b6`, mission 7141-76): decisions D7141-142 to
+    148 and principles v1.31, where P4, P10, P11 and P14 now state their
+    rules positively (D7141-125) and D7141-138 is worded as REQ-HRN-067
+    specifies the lint. Opened as PR #37: RFC-0014 v1.1, Claude Code's
+    harness tiers in CI through OIDC federation (new REQ-HRN-237).
+  - The commander (2026-12-09): "ive saved, done." He saved the OIDC
+    federation rule narrowed to `main` or an environment (D7141-142); a
+    re-run of the spike on `spike/anthropic-wif` checks that the rule now
+    refuses that branch. "126) run a performance test only on my mac.  gh
+    CI runners should never be used to judge performance.  run a mission
+    to do this.  it can download and install whatever": D7141-149
+    (performance is judged on his Mac, an Apple M5 Max with 128 GB; CI
+    keeps the functional tests) and D7141-150 (blink-8M's test as a fast
+    first pass), principles v1.32. Mission 7141-79 runs that test on his
+    Mac. The reference-machine reading of PR #33 above (targets checked
+    against the slowest runner CPU class) gives way to D7141-149.
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-67 (search spikes S2 to S5 and S8:
      indexing rate, query time at scale and where an approximate index is
      needed, query time while embedding runs), 7141-70 (scaffolding),
      7141-75 (RFC-0012 from 7141-67's results, with D7141-147's
-     `search.semantic` on by default, labelled alpha), 7141-76 (records
-     D7141-142 to 148: among them, D7141-142 limits CI's OIDC federation
-     with Anthropic to `main` or an environment, and D7141-143 keeps
-     harness subscription tokens out of CI secrets; then amends
-     RFC-0014, 0008 and 0004), 7141-77 (finishes PR #34, RFC-0013's
+     `search.semantic` on by default, labelled alpha), 7141-76 (PR #37,
+     RFC-0014 v1.1; after PR #34, RFC-0004's threat row for a CI job that
+     can mint Anthropic access, RFC-0008's CI review action and
+     `harness-eval.yml` row, RFC-0011's `search.semantic` default and
+     "Still to make" item, and D7141-149 in RFC-0001's reference machine,
+     its REQ-UI-009, 032 and 105 test rows and RFC-0008's performance
+     job; it also keeps this log), 7141-79 (blink-8M's speed and quality
+     on the commander's Mac, D7141-150), 7141-77 (finishes PR #34, RFC-0013's
      amendments to other documents and its RFC-0004 rows, after mission
      7141-74 ran out of context) and 7141-78 (the architecture of search
      results, its fusion and result model, added to RFC-0012 after
@@ -517,9 +536,8 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       (D7141-062); the npm name `viewsesh` (RFC-0008); his Developer ID
       certificate, after which he signs macOS builds (D7141-090); the
       Windows 11 desktop spikes (RFC-0010); the GitHub App token for
-      release-please (D7141-122); the federation rule in the Anthropic
-      Console through which CI reaches Anthropic by GitHub OIDC, for
-      CI-based review (D7141-017, RFI 7141-112, D7141-142 once recorded).
+      release-please (D7141-122). The federation rule in the Anthropic
+      Console is saved, limited to `main` or an environment (D7141-142).
   12. **Smaller follow-ups:** verify the agent CLI and Antigravity store
       paths on Windows and Linux before release (RFC-0003).
   13. **Observations to settle in their RFCs:** the app's one utility

@@ -9,9 +9,11 @@ in [rfcs/](../rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.31 (2026-12-09): P1 cites D7141-147 and 148 (semantic search on by default
-as an alpha; result aggregation and presentation designed in v0.2 behind a
-modular v0.1), P4 cites D7141-146 (no Spotlight marker), P13 cites D7141-144
+v1.32 (2026-12-09): P8 cites D7141-149 (performance judged on the
+commander's Mac, never on CI runners), P4 cites D7141-150 (blink-8M tested
+on his Mac). v1.31: P1 cites D7141-147 and 148 (semantic search on by
+default as an alpha; result aggregation and presentation designed in v0.2
+behind a modular v0.1), P4 cites D7141-146 (no Spotlight marker), P13 cites D7141-144
 and 145 (`@types/node`, the OIDC federation spike), P14 cites D7141-142 and
 143 (OIDC federation in CI, harness subscription tokens kept out of it); P4,
 P10, P11 and P14 state their rules positively (D7141-125), each checked
@@ -96,7 +98,9 @@ A principle changes only through a new decision that supersedes its source.
   tens of gigabytes in v0.1 and hundreds later, ingested, embedded and indexed
   incrementally in the background whatever the semantic search setting, so the
   app stays usable and search answers from what is indexed so far; the user can
-  pause, resume and reindex the embeddings in the app and the CLI. Files live
+  pause, resume and reindex the embeddings in the app and the CLI. Whether
+  blink-8M serves as a fast first pass for very large libraries is tested on
+  the commander's Mac. Files live
   where Windows and Linux expect them: on Windows under
   `%LOCALAPPDATA%\nobul\viewsesh`, on Linux in the XDG base directories, and
   logs written with no library open in the state location. Derived data stays
@@ -110,7 +114,7 @@ A principle changes only through a new decision that supersedes its source.
   operating system (D7141-004, D7141-024, D7141-028, D7141-059, D7141-061,
   D7141-085, D7141-090, D7141-100, D7141-101, D7141-106, D7141-109, D7141-111,
   D7141-114, D7141-123, D7141-126, D7141-127, D7141-128, D7141-131, D7141-132,
-  D7141-133, D7141-135, D7141-146).
+  D7141-133, D7141-135, D7141-146, D7141-150).
 - **P5 One core under an Electron app and a CLI, in one repository.** In v0.1
   the CLI's `--json` output is the one programmatic interface; v0.2 adds a
   read-only MCP server over stdio for agents, specified in its own RFC
@@ -124,7 +128,9 @@ A principle changes only through a new decision that supersedes its source.
 - **P7 Integrity anyone can check offline**, against hashes kept outside the
   library (D7141-011; methodology principle 4).
 - **P8 Claim only what is tested**, and have an outside practitioner review
-  before legal use (D7141-030, D7141-038; methodology principle 5).
+  before legal use. Performance is judged on the commander's Mac, where its
+  targets are set and checked, while CI runs the functional tests on every
+  platform (D7141-030, D7141-038, D7141-149; methodology principle 5).
 - **P9 Report, delete nothing before v0.2.** Secrets are flagged without
   blocking, and redaction is a logged v0.2 overlay. Nothing stored is deleted in
   v0.1; v0.2 supports deleting content, and the indexes are designed for it from
