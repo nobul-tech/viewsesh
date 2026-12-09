@@ -9,6 +9,18 @@
 
 Versions:
 
+- v1.1 (2026-12-09, mission 7141-76-oidc-docs): the commander answered
+  RFIs 7141-118 and 7141-119 (D7141-142, D7141-143). Claude Code's live
+  and behavioural tiers also run in CI, signed in through GitHub OIDC
+  workload identity federation; CI holds no subscription token, so
+  Cursor's tiers stay on the maintainer's machine. REQ-HRN-225, 226, 233
+  and 234 follow, and new REQ-HRN-237 keeps each Claude Code process's
+  identity token fresh and the token request out of the harness's reach.
+  The Summary, Motivation, "Tiers", "Where the tiers run", Alternatives,
+  Security and privacy, the test plan and Unresolved questions follow.
+  Sources read 2026-12-09: Claude Code's authentication page and Claude
+  Platform's Workload Identity Federation pages; the federation spike of
+  D7141-145 (run 48429519362) passed.
 - v1.0 (2026-12-09, mission 7141-73-harness-rfcs): first version, from
   research [7141-71](../docs/research/7141-71-agent-harness.md), sections
   2.6, 3 and 6 (proposals C1 to C4), and the commander's answers to RFIs
@@ -36,8 +48,9 @@ grades them by code, and compares each changed rule with its previous
 version. The live and behavioural tiers run each harness's command-line
 tool in print mode on the maintainer's machine and subscriptions, with
 the most cost-efficient model that serves the case, after every change to
-a harness artifact and weekly (D7141-124); running them in CI waits for
-the commander (RFI 7141-118).
+a harness artifact and weekly (D7141-124). Claude Code's also run in CI,
+signed in through GitHub OIDC workload identity federation, since CI
+holds no subscription token (D7141-142, D7141-143).
 
 ## Motivation
 
@@ -75,6 +88,10 @@ The commander's answers (2026-12-09):
   should also not be included (all of the NOT stuff doesnt help) these are
   decissions and design principles" (D7141-125; RFC-0005 REQ-HRN-067
   checks it).
+- RFIs 7141-118 and 7141-119: "118) no, going with oidc 119) yes": no
+  harness subscription token as a CI secret, and CI reaches Anthropic
+  through OIDC federation limited to `main` or one environment
+  (D7141-142, D7141-143).
 
 Decisions this follows ([decision log](../docs/decisions.md)):
 
@@ -132,18 +149,19 @@ artifacts" are the files listed in Design, "Harness artifacts".
 | REQ-HRN-222 | `npm run harness:eval` shall run each selected case `k` times (3 unless `--trials` says otherwise) for each harness and model it is given, and report, per case and per rule, pass^k (the share of cases whose `k` trials all passed) and the mean pass rate. [example] |
 | REQ-HRN-223 | When `npm run harness:eval` is given `--compare <base>`, it shall run each case whose targeted rule the head changes or adds both with the head's harness files and with the base's (for an added rule, the base without it), and report each case's paired difference, marking a case that passes every trial in both arms as showing nothing about the rule. [example] |
 | REQ-HRN-224 | `npm run harness:eval` shall record for each trial the harness name and version, the model ID, the effort, the commit, the case, each grader's result, and the turns, tokens, cost, duration and permission denials the harness reports. [example] |
-| REQ-HRN-225 | `npm run harness:live` and `npm run harness:eval` shall run each harness through its command-line tool's print mode (`claude -p`, `agent -p`), signed in with the maintainer's subscription (Design, "Where the tiers run"), and record the sign-in kind each run used. [example] |
-| REQ-HRN-226 | If a Claude Code run would start with `--bare` or with `ANTHROPIC_API_KEY` set, then `npm run harness:live` and `npm run harness:eval` shall exit non-zero before starting it, naming the cause. [example] |
+| REQ-HRN-225 | `npm run harness:live` and `npm run harness:eval` shall run each harness through its command-line tool's print mode (`claude -p`, `agent -p`), signed in as Design, "Where the tiers run", gives for the place it runs (the maintainer's subscription on his machine, D7141-142's federation in CI), and record the sign-in kind each run used. [example] |
+| REQ-HRN-226 | If a Claude Code run would start with `--bare`, with `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` or `ANTHROPIC_PROFILE` set, with an `apiKeyHelper` setting, or with a sign-in other than its place's (in CI, `CLAUDE_CODE_OAUTH_TOKEN` set or a federation variable of Design, "Where the tiers run", unset; on the maintainer's machine, `ANTHROPIC_FEDERATION_RULE_ID` set), then `npm run harness:live` and `npm run harness:eval` shall exit non-zero before starting it, naming the cause. [example] |
 | REQ-HRN-227 | `npm run harness:eval` shall start each trial in a temporary git repository built from the commit's tracked files and the case's synthetic starting tree, outside the working tree. [example] |
 | REQ-HRN-228 | `npm run harness:eval` shall write trial transcripts and results only under `viewsesh/harness-eval/` in the common git directory, which git never tracks (D7141-029). [example] |
 | REQ-HRN-229 | The figures `npm run harness:eval` reports shall equal those a standard-library Python oracle computes from the same recorded trial results (D7141-058). [property] |
 | REQ-HRN-230 | If a case whose pass^3 was 1 in the last recorded run for a harness and model has a pass^3 below 1 for the same harness and model, then `npm run harness:eval` shall report it as a regression. [example] |
 | REQ-HRN-231 | `npm run harness:live` and `npm run harness:eval` shall start each harness with its permission checks on and with only the allow list its probe or case names. [example] |
 | REQ-HRN-232 | `npm run harness:live` and `npm run harness:eval` shall run each harness with the model that `tools/harness-eval/models.json` names for it (the most cost-efficient model its subscription offers that serves the evaluation, D7141-124), unless `--model` names another. [example] |
-| REQ-HRN-233 | Where the commander has approved running a harness in CI (Design, "Where the tiers run"), `.github/workflows/harness-eval.yml` shall run `npm run harness:live`, then `npm run harness:eval`, for that harness after each push to `main` that changes a harness artifact, weekly and on demand, writing only figures to its job summary. [example] |
-| REQ-HRN-234 | Where `harness-eval.yml` runs, its job shall run in a `harness-eval` environment that only `main` of `nobul-tech/viewsesh` may use, with `contents: read` as its only permission besides `issues: write` for REQ-HRN-235, and give each harness's secret only to the step that starts that harness. [example] |
+| REQ-HRN-233 | For each harness that Design, "Where the tiers run", runs in CI (Claude Code, D7141-143), `.github/workflows/harness-eval.yml` shall run `npm run harness:live`, then `npm run harness:eval`, after each push to `main` that changes a harness artifact, weekly and on demand, writing only figures to its job summary. [example] |
+| REQ-HRN-234 | `harness-eval.yml`'s job shall run in a `harness-eval` environment that only `main` of `nobul-tech/viewsesh` may use, with `contents: read`, `id-token: write` for D7141-142's federation and `issues: write` for REQ-HRN-235 as its only permissions, and with no Anthropic API key or harness subscription token among the secrets it can read (D7141-143). [example] |
 | REQ-HRN-235 | If a live probe fails or `npm run harness:eval` reports a regression, then the command shall exit non-zero, and `harness-eval.yml` shall open an issue under its fixed failure title, or comment on the open one, naming the probe or case, the harness, the model and the commit. [example] |
 | REQ-HRN-236 | Each requirement that a model's judgement fulfils (Design, "Model-judged requirements") shall have behavioural cases where it should apply and where it should not, and count as proved only while each of its cases has a pass^3 of 1 on the harness and model that `models.json` names. [example] |
+| REQ-HRN-237 | While `npm run harness:live` or `npm run harness:eval` runs Claude Code in CI, it shall give each Claude Code process its own identity token file, write a fresh GitHub OIDC token with audience `https://api.anthropic.com` to it before the process starts and every two minutes while it runs, and start the process without `ACTIONS_ID_TOKEN_REQUEST_URL` and `ACTIONS_ID_TOKEN_REQUEST_TOKEN` in its environment. [example] |
 
 ## Design
 
@@ -152,8 +170,8 @@ artifacts" are the files listed in Design, "Harness artifacts".
 | Tier | What it shows | When it runs | Model calls |
 |------|---------------|--------------|-------------|
 | Deterministic | The artifacts are what their sources say, each guard rule fires, the always-loaded text stays in budget | `npm run check`, so before every push and on every pull request (RFC-0008 `check` job) | none |
-| Live loading | Each harness loads the area rule and guide for each area, and subagents get the subagent context | on the maintainer's machine after each change to a harness artifact, weekly, and when the installed harness version changes (REQ-HRN-217) | a few short sessions per harness |
-| Behavioural | Agents follow each rule as often as it needs, and a changed rule does better than the one it replaces | on the maintainer's machine after each change to a harness artifact, and weekly (D7141-124) | `cases x trials x arms` sessions per harness and model |
+| Live loading | Each harness loads the area rule and guide for each area, and subagents get the subagent context | on the maintainer's machine after each change to a harness artifact, weekly, and when the installed harness version changes (REQ-HRN-217); for Claude Code, also in CI (REQ-HRN-233) | a few short sessions per harness |
+| Behavioural | Agents follow each rule as often as it needs, and a changed rule does better than the one it replaces | on the maintainer's machine after each change to a harness artifact, and weekly (D7141-124); for Claude Code, also in CI (REQ-HRN-233) | `cases x trials x arms` sessions per harness and model |
 
 The budget has no cap (D7141-124): every trial records its cost
 (REQ-HRN-224), and each harness review reads the totals. Pull requests
@@ -174,39 +192,80 @@ model in `tools/harness-eval/models.json`.
 
 ### Where the tiers run
 
-In v1.0 the live and behavioural tiers run on the maintainer's machine,
-signed in with his subscriptions (D7141-124). CI placement waits for the
-commander (RFI 7141-118, Unresolved questions): a CI run would hold his
-tokens as secrets of a public repository whose agents run unsandboxed
-(D7141-052) and merge with no required approval (D7141-062, D7141-087),
-so merged code would run beside them. REQ-HRN-233 to 235 say how
-`harness-eval.yml` runs once he approves.
+The live and behavioural tiers run on the maintainer's machine, signed
+in with his subscriptions (D7141-124). Claude Code's also run in CI,
+signed in through GitHub OIDC workload identity federation (D7141-142).
+CI holds no subscription token and no Anthropic API key (D7141-143): a
+subscription token acts with his whole account, and CI runs code that
+agents run unsandboxed (D7141-052) and merge with no required approval
+(D7141-062, D7141-087). REQ-HRN-233 to 235 and 237 say how
+`harness-eval.yml` runs.
 
-| Harness | On the maintainer's machine | In CI, once approved |
-|---------|-----------------------------|----------------------|
-| Claude Code | his login | the one-year token of `claude setup-token` as `CLAUDE_CODE_OAUTH_TOKEN`, which "authenticates with your Claude subscription"; Claude Code's tool-evaluation record and pin first (D7141-080) |
-| Cursor agent CLI 1.x | his login | his personal key as `CURSOR_API_KEY`, which lets the CLI "sign in as you with the key, with the same access as a CLI login"; the agent CLI's record and pin first |
+| Harness | On the maintainer's machine | In CI |
+|---------|-----------------------------|-------|
+| Claude Code | his login | GitHub OIDC federation (D7141-142), once Claude Code's tool-evaluation record and pin exist (D7141-080) |
+| Cursor agent CLI 1.x | his login | none (D7141-143): its documented CI credential, his personal key as `CURSOR_API_KEY`, is a subscription token, and Cursor documents no GitHub OIDC sign-in for the CLI |
 | Agent CLI 2.x, if supported | `grok login` | none: its documented CI credential, `XAI_API_KEY`, goes to the Grok API directly, outside the subscription |
 
-Sources, read 2026-12-09 by delegate e44a-2-ci-auth of this mission:
-Claude Code [authentication](https://code.claude.com/docs/en/authentication.md)
-("For CI pipelines, scripts, or other environments where interactive
-browser login isn't available, generate a one-year OAuth token with
-`claude setup-token`") and
-[GitHub Actions](https://code.claude.com/docs/en/github-actions.md) ("If
-you authenticate with an OAuth token, runs use your Claude subscription
-instead of API billing."); Cursor
+In CI, the job's GitHub OIDC token, with audience
+`https://api.anthropic.com`, is exchanged for a short-lived Anthropic
+token that acts as a service account in one workspace. A federated token
+follows "its workspace's rate limits and usage attribution, the same as
+an API key", so CI runs are billed to that workspace, not to a
+subscription; the budget stays uncapped (D7141-124). Claude Code makes
+the exchange itself when `ANTHROPIC_FEDERATION_RULE_ID` and
+`ANTHROPIC_ORGANIZATION_ID` are set, reading `ANTHROPIC_SERVICE_ACCOUNT_ID`,
+`ANTHROPIC_WORKSPACE_ID` and `ANTHROPIC_IDENTITY_TOKEN_FILE` with them. The
+four IDs are repository variables (D7141-145), never committed. The
+federation rule matches the subject
+`repo:nobul-tech/viewsesh:environment:harness-eval`, the audience, and
+the claims `repository_owner: nobul-tech` and `ref: refs/heads/main`. The
+federation spike (run 48429519362 on the unmerged `spike/anthropic-wif`
+branch, D7141-145) exchanged a token and got an answer from
+`/v1/messages`, so the rule accepts that branch today; the commander
+limits its subject to `main` or an environment before real use
+(D7141-142).
+
+A GitHub OIDC token lasts about five minutes and is exchanged once (its
+`jti` claim); the Anthropic token lasts the lesser of the rule's lifetime
+(600 seconds in the Console's wizard) and twice the identity token's
+remaining life. A run outlasts both, and two Claude Code processes
+reading one file would present the same token, so REQ-HRN-237 gives each
+process its own file, rewritten with a fresh token every two minutes,
+which Claude Code rereads at each refresh. The two
+`ACTIONS_ID_TOKEN_REQUEST_*` variables stay out of the harness's
+environment, so an agent under test has no way to ask GitHub for a
+token; it can still read its own token file, a residual risk RFC-0004
+records.
+
+Claude Code ranks federation credentials below `ANTHROPIC_AUTH_TOKEN`,
+`ANTHROPIC_API_KEY`, `apiKeyHelper` and `CLAUDE_CODE_OAUTH_TOKEN`, a named
+`ANTHROPIC_PROFILE` takes precedence over the federation variables, and
+bare mode reads neither profiles nor federation variables, so REQ-HRN-226
+stops each of them in CI. On the maintainer's machine the federation
+variables would outrank his claude.ai login and bill the workspace, so
+REQ-HRN-226 stops them there.
+
+Sources, read 2026-12-09 by mission 7141-76-oidc-docs: Claude Code
+[authentication](https://code.claude.com/docs/en/authentication.md)
+("Authentication precedence"; "Anthropic profiles and federation
+credentials"); Claude Platform
+[Workload Identity Federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation),
+its [reference](https://platform.claude.com/docs/en/manage-claude/wif-reference)
+and [GitHub Actions](https://platform.claude.com/docs/en/manage-claude/wif-providers/github-actions)
+pages; Cursor [workload identity](https://docs.grok.com/build/agents-window/security/workload-identity.md),
+which signs in a self-hosted pool controller, and
+[trusted issuers](https://docs.grok.com/build/agents-window/security/trusted-issuers.md),
+which sign CLI users in with JWTs a backend signs with its own key. Read
+by delegate e44a-2-ci-auth for v1.0: Cursor
 [API keys](https://docs.grok.com/build/agents-window/security/api-keys.md)
 and the agent CLI 2.x [enterprise](https://docs.grok.com/build/enterprise.md)
-page. The tiers run Claude Code with its project configuration and hooks:
-"Bare mode does not read `CLAUDE_CODE_OAUTH_TOKEN`", and in print mode an
-`ANTHROPIC_API_KEY` that is present takes precedence over the token
-(authentication page), so REQ-HRN-226 stops both before a run. Once
-approved, `harness-eval.yml` runs on pushes to `main` and on its
-schedule, in an environment only `main` may use (REQ-HRN-234), and
-GitHub withholds the secrets from fork pull requests. It then restores
-the previous results from an Actions cache keyed by harness and model, so
-REQ-HRN-230 finds the last run.
+page.
+
+`harness-eval.yml` runs on pushes to `main`, on its schedule and on
+demand, never for a pull request, in an environment only `main` may use
+(REQ-HRN-234). It restores the previous results from an Actions cache
+keyed by harness and model, so REQ-HRN-230 finds the last run.
 
 `tools/harness-eval/models.json` names, per harness, the model the tiers
 use and why it is the most cost-efficient that serves them: for Cursor, a
@@ -404,7 +463,10 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
   oracles.
 - Hosted eval services (Braintrust, LangSmith): not evaluated; results
   would leave the machine.
-- Pay-per-use API keys: replaced by the subscriptions (D7141-124).
+- Pay-per-use API keys: replaced by the subscriptions on the maintainer's
+  machine (D7141-124) and by OIDC federation in CI (D7141-142).
+- Subscription tokens as CI secrets (`CLAUDE_CODE_OAUTH_TOKEN`,
+  `CURSOR_API_KEY`): rejected by the commander (D7141-143).
 - Model graders: deferred; a code grader is tested on a reference and a
   planted violation, a model grader only by another eval.
 - Behavioural evals on every pull request: rejected; minutes of model time
@@ -425,19 +487,21 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
   stays empty (D7141-089); a trial's allow list lives in its temporary
   repository.
 - The harnesses call their vendors' models with the maintainer's own
-  sign-in on his machine (D7141-124). This is development tooling; the
+  sign-in on his machine (D7141-124), and Claude Code calls Anthropic as
+  a service account in CI (D7141-142). This is development tooling; the
   product's network rule (D7141-024, D7141-061) is unchanged.
-- A CI run would hold his `CLAUDE_CODE_OAUTH_TOKEN` and `CURSOR_API_KEY`,
-  which act with his whole account, beside code that agents merged. So CI
-  placement waits for the commander (RFI 7141-118), and when approved
-  runs in an environment only `main` may use, with read-only contents and
-  each secret given to one step (REQ-HRN-234), after RFC-0004 gains the
-  threat row for it.
+- CI holds no subscription token and no Anthropic API key (D7141-143).
+  Its job can still request GitHub OIDC tokens, so code merged to `main`
+  can mint Anthropic access while the job runs. The federation rule
+  matches only the `harness-eval` environment, which only `main` may use,
+  and the job runs with read-only contents (REQ-HRN-234); each Anthropic
+  token lasts minutes, and the harness never sees the token request
+  (REQ-HRN-237). RFC-0004 records the threat and its residual risk.
 - Anthropic's usage limits "assume ordinary, individual usage of Claude
   Code and the Agent SDK"
-  ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance.md)),
-  and its docs offer the token for CI. Evaluations on change and weekly
-  stay within that use; the maintainer owns the account and its terms.
+  ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance.md)).
+  Evaluations on the maintainer's machine, on change and weekly, stay
+  within that use; the maintainer owns the account and its terms.
 
 ## Test plan
 
@@ -454,9 +518,10 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
 | Unit: `session-context` with an injected installed version and a recorded last run prints the notice only when they differ | REQ-HRN-217 |
 | Unit over generated case trees: a case missing a field fails; an unknown rule ID fails; a rule lacking a should-not case fails | REQ-HRN-220, 221 |
 | Integration with a fake harness whose trial results are scripted: pass^3 and mean pass rate per case and rule; `--trials 5`; `--compare` runs both arms for changed or added rules only and marks a case passing everything in both; each trial's record has every field; trials start in temporary repositories outside the working tree; writes land under the common git directory's `viewsesh/harness-eval/` only; a case dropping from pass^3 1 is a regression; each started harness gets print mode, its permission checks, its case's allow list and the model of `models.json` or `--model` | REQ-HRN-222 to 225, 227, 228, 230 to 232 |
-| Unit: a Claude Code run set up with `--bare`, and one with `ANTHROPIC_API_KEY` in its environment, each exit non-zero before the fake harness starts, naming the cause | REQ-HRN-226 |
+| Unit: a Claude Code run set up with `--bare`, with `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` or `ANTHROPIC_PROFILE` in its environment, or with an `apiKeyHelper` setting, each exits non-zero before the fake harness starts, naming the cause; so does a CI run with `CLAUDE_CODE_OAUTH_TOKEN` set or a federation variable unset, and a run on the maintainer's machine with `ANTHROPIC_FEDERATION_RULE_ID` set; a CI run with every federation variable set starts | REQ-HRN-226 |
 | Integration: the Python oracle, run with `-I`, recomputes every reported figure from generated trial records; property over generated records: the figures always agree | REQ-HRN-229 |
-| Workflow check of `harness-eval.yml`, once CI placement is approved: push to `main` filtered to the harness artifacts, a weekly schedule and `workflow_dispatch`; it runs `harness:live`, then `harness:eval`, for the approved harnesses; the `harness-eval` environment limited to `main`; `contents: read` and `issues: write` only; each secret in the step that starts its harness alone; the job summary step writes figures from the results file | REQ-HRN-233, 234 |
+| Workflow check of `harness-eval.yml`: push to `main` filtered to the harness artifacts, a weekly schedule and `workflow_dispatch`, and no pull request event; it runs `harness:live`, then `harness:eval`, for Claude Code only; the `harness-eval` environment limited to `main`; `contents: read`, `id-token: write` and `issues: write` only; the federation IDs read from repository variables, and no secret named for Anthropic or a harness; the job summary step writes figures from the results file | REQ-HRN-233, 234 |
+| Integration with a fake token endpoint and a fake `claude` in a simulated CI environment: two concurrent processes get different token files; each file holds a token before its process starts and a token not served before every two minutes after; the fake `claude`'s environment holds neither `ACTIONS_ID_TOKEN_REQUEST_*` variable | REQ-HRN-237 |
 | Unit with a fake harness: a failed probe and a regression each make the command exit non-zero; with a recorded issues API, the workflow's failure step opens an issue under its fixed title naming the probe or case, harness, model and commit, and comments on that issue while it is open | REQ-HRN-235 |
 | Unit over the case tree: each requirement of "Model-judged requirements" has a should-apply and a should-not case; behavioural run: each such case has a pass^3 of 1 on the `models.json` harness and model | REQ-HRN-236 |
 | Manual, recorded in the release's validation report: one live run on each supported harness before the release | REQ-HRN-211 to 215 |
@@ -477,12 +542,13 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
   maintainer uses one.
 - May the live and behavioural tiers run in CI with the maintainer's
   subscription tokens as repository secrets (RFI 7141-118, from design
-  review e44a-3's finding M2)? Suggested answer: v1.0 runs them on his
-  machine only. For CI, first an RFC-0004 threat row and REQ-SEC rows for
-  REQ-HRN-234's environment, then his approval per harness; Claude Code
-  and the agent CLI each need a tool-evaluation record and an exact pin
-  (D7141-080), moved by the `pin-bump` job like any pin (RFC-0008
-  REQ-BLD-094).
+  review e44a-3's finding M2)? Answered by the commander (D7141-142,
+  D7141-143, quoted in Motivation): no; Claude Code's tiers run in CI
+  through OIDC federation, and Cursor's on his machine. Before
+  `harness-eval.yml` is added: Claude Code's tool-evaluation record and
+  exact pin (D7141-080), moved by the `pin-bump` job like any pin
+  (RFC-0008 REQ-BLD-094); RFC-0004's threat row; and the federation rule
+  limited to the `harness-eval` environment on `main` (D7141-142).
 - Can a Cursor probe learn which rules loaded without asking the model?
   Suggested answer: use the agent CLI 2.x `/context` if 2.x becomes
   supported; the canary until then.
