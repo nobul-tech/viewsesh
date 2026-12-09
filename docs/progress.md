@@ -176,17 +176,19 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - 7141-55 merged: RFC-0008 v1.6 wording fixes (D7141-017 and 102
     applied). Its independent reviewer said "not yet", so RFC-0008 is not
     accepted yet; its requirement findings come first (Next 2).
-  - **First push (2026-12-09).** Final leak re-check clean; `main`
-    squashed to one root commit (D7141-066), the earlier history kept on
-    the commander's machine. GitHub's repository uses SHA-256 object
-    hashes, so on his word ("56-1) option b") the root commit was
-    recreated, byte for byte, in a SHA-256 repository and pushed; the
-    working checkout at `~/repos/viewsesh` is now that repository, and
-    the SHA-1 one is archived beside it ("do the swap now"). The first
-    `ci` run failed in `guard`: its push range step skipped a new branch
-    only for 40 zeros, while SHA-256 sends 64. PR #1 skips on
-    `github.event.created` instead; it passed review and CI, merged, and
-    the next push run on `main` ran the range step and passed. `ci`,
+  - First push: the final leak re-check was clean, and `main` was squashed
+    to one root commit (D7141-066), the earlier history kept on the
+    commander's machine. GitHub's repository uses SHA-256 object hashes,
+    so on his word ("56-1) option b") the commit was recreated from the
+    identical tree in a SHA-256 repository, every file compared byte for
+    byte, and pushed. The working checkout at `~/repos/viewsesh` is now
+    that repository; the SHA-1 one is archived at
+    `~/repos/viewsesh-sha1-archive` ("do the swap now"). The first `ci`
+    run (48253568293) failed in `guard`: its push range step skipped a new
+    branch only when GitHub's all-zero "before" commit had 40 digits, and
+    a SHA-256 repository sends 64. PR #1 skips on `github.event.created`
+    instead; it passed review and CI and merged (4ca7166), and the next
+    push run on `main` (48254583275) ran the range step and passed. `ci`,
     `platforms` (macOS, Windows) and Dependabot are green on `main`.
 - **Next** (every open to-do in the session's record, in order):
   1. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
@@ -209,9 +211,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      RFCs). Also from 7141-55: `ci.yml`'s header lists jobs that live in
      `platforms.yml`; `zizmor.md` still names Ubuntu 22.04.
   3. **Repository rules.** No ruleset is applied yet (RFC-0008
-     "Bring-up" step 5), so `main` takes direct and force pushes; the
-     commander applies the committed rulesets once `npm run repo:settings`
-     exists, or by hand before then.
+     "Bring-up" step 5), so `main` still takes direct and force pushes,
+     though every change now reaches it by pull request. The rulesets are
+     not committed yet (REQ-BLD-056); the commander applies them with
+     `npm run repo:settings` once it exists, or by hand from RFC-0008's
+     "Rulesets" table before then.
   4. **After the push.** Run the writer-lock probes
      (`7141-44-lock-probes/`) on Windows and Linux, which gate RFC-0002's
      acceptance; run the D7141-063 tools' Phase 2 tests locally on Windows
@@ -262,8 +266,7 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   12. **Session end** (D7141-092): copy each mission worktree's scratch
       out, then remove the worktrees and merged branches; the commander
       runs `aitools` to redeploy the `/delegate` skill.
-- **Blocked:** nothing; from now on every change reaches `main` by pull
-  request.
+- **Blocked:** nothing.
 
 ## 2026-12-08, evening: session 64a39e81 (session commander 7141)
 
