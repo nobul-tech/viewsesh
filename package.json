@@ -19,6 +19,7 @@
     "test": "node --test \"tools/*/test/*.test.ts\" \"tools/*/test/integration/*.test.ts\" \"tools/*/test/conformance/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\" \"fixtures/synthetic/generators/test/integration/*.test.ts\" \"fixtures/synthetic/generators/test/conformance/*.test.ts\"",
     "test:unit": "node --test \"tools/*/test/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\"",
     "guard": "node tools/agent-hooks/src/corpus-guard.ts",
-    "attest": "node tools/agent-hooks/src/attest/cli.ts"
+    "attest": "node tools/agent-hooks/src/attest/cli.ts",
+    "ci:fetch-tool": "node tools/ci/src/fetch-tool.ts"
   }
 }

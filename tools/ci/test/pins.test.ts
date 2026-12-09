@@ -221,3 +221,35 @@ test('REQ-BLD-091 the repository pins the Node release .node-version names and t
     assert.match(entry.sqlite, /^\d+\.\d+\.\d+$/, `Node ${release} sqlite`);
   }
 });
+
+// Added with the code (305f-15-2-fetch-code): one test per branch the
+// tests above leave open.
+
+test('REQ-BLD-091 installedPath is undefined for a platform name inherited from Object', (t) => {
+  assert.equal(installedPath(tempDir(t, 'tools'), 'gh', GH_PIN, 'toString'), undefined);
+});
+
+test('REQ-BLD-091 findOnPath searches only listed directories, never the current one for an empty entry', (t) => {
+  const here = tempDir(t, 'path-cwd');
+  writeFile(path.join(here, `vstool${EXE}`), 'in the current directory');
+  const before = process.cwd();
+  process.chdir(here);
+  try {
+    assert.equal(findOnPath('vstool', { PATH: ['', tempDir(t, 'path-other')].join(path.delimiter) }), undefined);
+  } finally {
+    process.chdir(before);
+  }
+});
+
+test('REQ-BLD-091 findOnPath reads Path when PATH is unset on win32 only', (t) => {
+  const bin = tempDir(t, 'path-win');
+  const file = writeFile(path.join(bin, `vstool${EXE}`), 'on Path');
+  assert.equal(findOnPath('vstool', { Path: bin }), process.platform === 'win32' ? file : undefined);
+});
+
+test('REQ-BLD-091 findTool passes over a tool name inherited from Object in the pins file', (t) => {
+  const pinsFile = pinsFor(t, 'vstool');
+  const bin = tempDir(t, 'path');
+  const onPath = writeFile(path.join(bin, `constructor${EXE}`), 'on path');
+  assert.equal(findTool('constructor', { VIEWSESH_TOOLS_DIR: tempDir(t, 'tools'), PATH: bin }, pinsFile), onPath);
+});

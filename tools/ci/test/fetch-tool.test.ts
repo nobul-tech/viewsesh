@@ -338,3 +338,102 @@ test('REQ-BLD-091 fetchTool in-process rejects an unknown tool with FetchError e
     return true;
   });
 });
+
+// Added with the code (305f-15-2-fetch-code): one test per branch the
+// tests above leave open.
+
+/** Adds a tool entry to the fixture's pins file. */
+function addPin(f: Fixture, name: string, url: string): void {
+  const pins = JSON.parse(fs.readFileSync(f.pinsFile, 'utf8'));
+  pins.tools[name] = {
+    platforms: { 'linux-x64': { path: name, sha256: sha256(HOSTED_TGZ), url } },
+    record: `docs/engineering/tool-evaluations/${name}.md`,
+    version: '0.0.1',
+  };
+  fs.writeFileSync(f.pinsFile, JSON.stringify(pins));
+}
+
+test('REQ-BLD-091 a tool name inherited from Object exits 2 as an unknown tool', async (t) => {
+  const f = fixture(t);
+  const r = await runCli(fetchArgs(f, 'constructor', 'linux-x64'));
+  assert.equal(r.status, 2, describeRun(r));
+  assertIncludes(r.stderr, ['constructor', 'demo'], 'stderr');
+});
+
+test('REQ-BLD-091 a platform name inherited from Object exits 1 as a missing platform', async (t) => {
+  const f = fixture(t);
+  const r = await runCli(fetchArgs(f, 'demo', 'toString'));
+  assert.equal(r.status, 1, describeRun(r));
+  assertIncludes(r.stderr, ['toString', 'linux-x64'], 'stderr');
+});
+
+test('REQ-BLD-091 a pinned URL that names no .tar.gz, .tgz or .zip archive exits 1 and downloads nothing', async (t) => {
+  const f = fixture(t);
+  addPin(f, 'plain', `${base}/hosted_4.5.6.tar.gz.sig`);
+  const { value: r, seen } = await requestsDuring(() => runCli(fetchArgs(f, 'plain', 'linux-x64')));
+  assert.equal(r.status, 1, describeRun(r));
+  assertIncludes(r.stderr, [`${base}/hosted_4.5.6.tar.gz.sig`], 'stderr');
+  assert.deepEqual(seen, []);
+  assert.deepEqual(fs.readdirSync(f.dest), []);
+});
+
+test('REQ-BLD-091 a network error exits 1 naming the URL, and leaves no file', async (t) => {
+  const f = fixture(t);
+  const closed = http.createServer();
+  await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${(closed.address() as AddressInfo).port}/gone.tar.gz`;
+  await new Promise<void>((resolve) => closed.close(() => resolve()));
+  addPin(f, 'gone', url);
+  const r = await runCli(fetchArgs(f, 'gone', 'linux-x64'));
+  assert.equal(r.status, 1, describeRun(r));
+  assertIncludes(r.stderr, [url], 'stderr');
+  assert.deepEqual(fs.readdirSync(f.dest), []);
+});
+
+test('REQ-BLD-091 an unreadable pins file exits 3 naming the file', async (t) => {
+  const f = fixture(t);
+  const missing = path.join(f.dir, 'absent.json');
+  const r = await runCli(['demo', '--pins', missing, '--dest', f.dest, '--platform', 'linux-x64']);
+  assert.equal(r.status, 3, describeRun(r));
+  assertIncludes(r.stderr, [missing], 'stderr');
+});
+
+test('REQ-BLD-091 two tool names print usage on stderr and exit 2', async (t) => {
+  const f = fixture(t);
+  const r = await runCli([...fetchArgs(f, 'demo', 'linux-x64'), 'hosted']);
+  assert.equal(r.status, 2, describeRun(r));
+  assert.match(r.stderr, /usage/i);
+  assert.deepEqual(fs.readdirSync(f.dest), []);
+});
+
+test('REQ-BLD-091 fetchTool sets mode 0755 under a umask that would clear group and other bits', async (t) => {
+  if (process.platform === 'win32') {
+    t.skip('Windows has no POSIX modes');
+    return;
+  }
+  const f = fixture(t);
+  const previous = process.umask(0o077);
+  try {
+    const result = await fetchTool({ name: 'demo', pinsFile: f.pinsFile, destDir: f.dest, platform: 'linux-x64' });
+    assert.equal(fs.statSync(result.path).mode & 0o777, 0o755);
+  } finally {
+    process.umask(previous);
+  }
+});
+
+test('REQ-BLD-091 a failed install exits 3 and leaves no temporary file beside the target', async (t) => {
+  const f = fixture(t);
+  // A directory in the binary's place makes the final rename fail.
+  fs.mkdirSync(path.join(f.dest, 'demo-1.2.3', 'demo'), { recursive: true });
+  const r = await runCli(fetchArgs(f, 'demo', 'linux-x64'));
+  assert.equal(r.status, 3, describeRun(r));
+  assert.deepEqual(fs.readdirSync(path.join(f.dest, 'demo-1.2.3')), ['demo']);
+  assert.equal(r.stdout, '');
+});
+
+test('REQ-BLD-091 an empty GITHUB_PATH is treated as unset', async (t) => {
+  const f = fixture(t);
+  const r = await runCli(fetchArgs(f, 'demo', 'linux-x64'), { GITHUB_PATH: '' });
+  assert.equal(r.status, 0, describeRun(r));
+  assert.equal(r.stdout.trim(), path.join(f.dest, 'demo-1.2.3', 'demo'));
+});

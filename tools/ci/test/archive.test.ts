@@ -5,8 +5,9 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import zlib from 'node:zlib';
 import { archiveKind, listMembers, readMember } from '../src/archive.ts';
-import { assertBytes, paxRecord, sampleBytes, tarGz, timestampExtra, zip } from './archives.ts';
+import { assertBytes, paxRecord, sampleBytes, tar, tarGz, timestampExtra, zip } from './archives.ts';
 
 const enc = new TextEncoder();
 
@@ -146,4 +147,71 @@ test('REQ-BLD-091 readMember throws naming the method of a zip member it cannot 
 test('REQ-BLD-091 readMember throws on a zip with no end-of-central-directory record', () => {
   const archive = sampleZip();
   assert.throws(() => readMember(archive.subarray(0, archive.length - 40), 'zip', 'bin/gh.exe'));
+});
+
+// Added with the code (305f-15-2-fetch-code): one test per malformed-input
+// branch of the reader.
+
+/** Rewrites a header field of the first tar entry and its checksum, then gzips the archive. */
+function retarWithField(raw: Uint8Array, offset: number, value: string): Uint8Array {
+  const copy = Uint8Array.from(raw);
+  copy.fill(0, offset, offset + 12);
+  copy.set(new TextEncoder().encode(value), offset);
+  copy.fill(0x20, 148, 156);
+  let sum = 0;
+  for (let i = 0; i < 512; i++) sum += copy[i];
+  copy.set(new TextEncoder().encode(`${sum.toString(8).padStart(6, '0')}\0 `), 148);
+  return new Uint8Array(zlib.gzipSync(copy));
+}
+
+/** Offset of the first occurrence of a 4-byte little-endian signature. */
+function signatureAt(archive: Uint8Array, signature: number, from = 0): number {
+  const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength);
+  for (let i = from; i + 4 <= archive.length; i++) if (view.getUint32(i, true) === signature) return i;
+  throw new Error(`signature ${signature.toString(16)} not found`);
+}
+
+test('REQ-BLD-091 readMember throws on a tar header whose checksum does not match', () => {
+  const raw = tar([{ name: 'actionlint', data: TOP, mode: 0o755 }]);
+  const copy = Uint8Array.from(raw);
+  copy[0] ^= 0x01;
+  assert.throws(() => readMember(new Uint8Array(zlib.gzipSync(copy)), 'tar.gz', 'actionlint'), /checksum/);
+});
+
+test('REQ-BLD-091 readMember throws on a tar size field that is not octal', () => {
+  const raw = tar([{ name: 'actionlint', data: TOP, mode: 0o755 }]);
+  assert.throws(() => readMember(retarWithField(raw, 124, '0000000019a'), 'tar.gz', 'actionlint'), /size/);
+});
+
+test('REQ-BLD-091 readMember throws on a tar member whose data runs past the end', () => {
+  const raw = tar([{ name: 'actionlint', data: TOP, mode: 0o755 }]);
+  assert.throws(() => readMember(new Uint8Array(zlib.gzipSync(raw.subarray(0, 1024))), 'tar.gz', 'actionlint'), /past the end/);
+});
+
+test('REQ-BLD-091 readMember throws on a tar with no end-of-archive block', () => {
+  const raw = tar([{ name: 'actionlint', data: TOP, mode: 0o755 }]);
+  const body = raw.subarray(0, 512 + Math.ceil(TOP.length / 512) * 512);
+  assert.throws(() => readMember(new Uint8Array(zlib.gzipSync(body)), 'tar.gz', 'actionlint'), /end-of-archive/);
+});
+
+test('REQ-BLD-091 listMembers throws on a zip whose central directory header is damaged', () => {
+  const archive = sampleZip();
+  const copy = Uint8Array.from(archive);
+  copy[signatureAt(archive, 0x02014b50)] ^= 0x01;
+  assert.throws(() => listMembers(copy, 'zip'), /central directory/);
+});
+
+test('REQ-BLD-091 readMember throws on a zip member whose local header is damaged', () => {
+  const copy = sampleZip();
+  copy[0] ^= 0x01;
+  assert.deepEqual(listMembers(copy, 'zip'), ['bin/', 'bin/gh.exe', 'LICENSE', 'README.md']);
+  assert.throws(() => readMember(copy, 'zip', 'bin/'), /local header/);
+});
+
+test('REQ-BLD-091 readMember throws on a zip member whose compressed size runs past the end', () => {
+  const copy = sampleZip();
+  const central = signatureAt(copy, 0x02014b50);
+  const second = signatureAt(copy, 0x02014b50, central + 4);
+  new DataView(copy.buffer, copy.byteOffset, copy.byteLength).setUint32(second + 20, 0x7fffffff, true);
+  assert.throws(() => readMember(copy, 'zip', 'bin/gh.exe'), /past the end/);
 });
