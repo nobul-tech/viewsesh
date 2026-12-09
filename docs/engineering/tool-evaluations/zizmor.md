@@ -39,7 +39,7 @@ viewsesh" and "Recommended method" describe the exempt Action step, its
 skipping zizmor under `CI`, in place of v1.3's open choice; the
 GitHub-hosted CI health flag is green from the `ci` runs on `main`, and
 Linux stays yellow for its workstation install; the re-pin dates are
-re-checked to the second (S8 to S11); S29.
+re-checked to the second (S8 to S11); S29; doc review 6126-8 (wording).
 
 Status: approved by the commander on 2026-12-09 (D7141-063), at the
 version this record pins. Phase 2 test: run by mission 7141-40 on macOS
@@ -85,15 +85,14 @@ test plan maps onto offline zizmor audits:
 
 - RFC-0008 v1.8 ("CI workflows") runs zizmor in `ci.yml`'s
   `workflow-lint` job as its pinned Action with the pedantic persona,
-  "gating by exit code", beside actionlint; the Action is a step exempt
-  from REQ-BLD-030. The `ci:workflow-lint` script runs actionlint, and
-  zizmor `--offline --persona pedantic` where it is installed, but skips
-  zizmor under `CI` ("Script contract"). The Action's `version` input
-  equals zizmor's pin in `.github/tool-pins.json` ("Toolchain pins"), and
-  a check compares the two (REQ-BLD-093). On `main` the job runs today
-  with actionlint in its own `run:` step, before `tool-pins.json` and
-  `ci:workflow-lint` exist (S26). OpenSSF Scorecard and the docs site come
-  later, each after its evaluation.
+  "gating by exit code", beside actionlint. The `ci:workflow-lint` script
+  runs actionlint, and zizmor `--offline --persona pedantic` where it is
+  installed, but skips zizmor under `CI` ("Script contract"). "Recommended
+  method" covers the Action step's REQ-BLD-030 exemption and its `version`
+  pin in `.github/tool-pins.json` ("Toolchain pins", REQ-BLD-093). On
+  `main` the job runs today with actionlint in its own `run:` step, before
+  `tool-pins.json` and `ci:workflow-lint` exist (S26). OpenSSF Scorecard
+  and the docs site come later, each after its evaluation.
 - Research 7141-5 section 4.2 workflow rules, each an offline audit:
   top-level `permissions` (`excessive-permissions`), untrusted values passed
   through `env:` (`template-injection`), `persist-credentials: false`
@@ -177,7 +176,7 @@ Health flags (per `/tool-eval` criteria; a platform stays yellow for
   built from the official tag.
 - Windows: yellow. Official delivery is PyPI wheels only, which the docs
   call best-effort; the action warns on non-Linux runners; no trial yet.
-- Linux: yellow for "version unverified" on workstations: neither
+- Linux: yellow for "version unverified" on workstations, since neither
   `uv tool install zizmor==1.32.0` nor the Phase 2 test has run on Ubuntu,
   x64 or arm64. Otherwise green: official manylinux and musllinux wheels
   and Homebrew bottles; GitHub-hosted Ubuntu runners are the action's
@@ -464,7 +463,7 @@ S29 read by mission 6126-3-zizmor-since at about 18:20Z.
   (`git show origin/main:.github/workflows/ci.yml`), job `workflow-lint`;
   its zizmor step is unchanged since `main`'s first commit, `d505f5d`
   (`git log -L`). v1.2 to v1.4 cited the same job on branch
-  `chore/7141-45-repo-sync` at d81c47c
+  `chore/7141-45-repo-sync` at `d81c47c`
 - S27: mission 7141-40's report, `7141-40-phase2-report.md` in
   `.scratch/session-64a39e81-cc5b-4a6b-a030-ea2c80787141/`, its header
   (macOS arm64, Darwin 27.0.0); not committed

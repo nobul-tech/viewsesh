@@ -55,9 +55,9 @@ approved package. So the approval should name it: approve `gh` at
 - `attest squash-body` runs `gh pr view` and `gh api` on the merging
   agent's machine, under the commander's signed-in `gh` (D7141-084), not
   in CI.
-- RFC-0008 names "GitHub's preinstalled `gh`" for `platforms.yml`'s
-  `report-failure` step and for the release steps ("CI workflows"), and
-  REQ-BLD-073's deny rules name `gh` commands. This record decides only
+- RFC-0008 ("CI workflows") names "GitHub's preinstalled `gh`" for
+  `platforms.yml`'s `report-failure` step, its release steps call `gh`,
+  and REQ-BLD-073's deny rules name `gh` commands. This record decides only
   the `trailers` job's copy; the others are an open question (section
   "Recommended method").
 - RFC-0008 "Toolchain pins": release binaries of approved tools are
@@ -257,10 +257,11 @@ against the SHA-256 above and its attestation, then run the binary's
 `--version` and the one call the `trailers` job makes, from a viewsesh
 checkout signed in with `gh`. `<sha>` is a commit on `main` carrying
 `Agent-Attestation`, for example `83f2e02`'s full SHA. Expected: the
-hash check prints `OK`; `gh attestation verify` exits 0; `--version`
-prints `gh version 2.106.0 (2026-11-25)`; the `gh api` call prints a
-GitHub login and exits 0. The attestation check uses an installed `gh`,
-the README's first option; its second is Sigstore `cosign` (S3).
+hash check prints `OK` (`True` on Windows); `gh attestation verify`
+exits 0; `--version` prints `gh version 2.106.0 (2026-11-25)`; the
+`gh api` call prints a GitHub login and exits 0. The attestation check
+uses an installed `gh`, the README's first option; its second is
+Sigstore `cosign` (S3).
 
 macOS (arm64):
 
@@ -301,8 +302,6 @@ Set-Location <viewsesh checkout>
 & "<gh-eval path>\gh\bin\gh.exe" api 'repos/{owner}/{repo}/commits/<sha>' --jq .author.login
 ```
 
-On Windows the hash line prints `True`.
-
 Result, mission 6126-2-gh-actions on macOS arm64 (27.0.1), 2026-12-09
 from 18:21Z (S11), by scratch scripts in place of the macOS lines, each
 download in its own new empty directory:
@@ -333,7 +332,8 @@ was installed.
 
 ## Platforms
 
-RFC-0008 REQ-BLD-081: macOS on arm64, Windows 11 and Ubuntu 24.04 and
+For RFC-0008 REQ-BLD-081 (D7141-058). Supported platforms (RFC-0008,
+"Supported platforms"): macOS on arm64, Windows 11 and Ubuntu 24.04 and
 26.04 on x64 and arm64 (D7141-059, D7141-085). `gh` is one Go binary per
 OS and CPU.
 

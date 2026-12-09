@@ -2,7 +2,7 @@
 
 **Intent**: **Purpose**: Record one `/tool-eval` evaluation of CPython
 3.15.3, the release `.python-version` pins for the standard-library test
-oracles in place of 3.15.2 (mission 7141-45), so each pull request that
+oracles in place of mission 7141-45's 3.15.2, so each pull request that
 adds or moves the pin can name it (REQ-SEC-151, D7141-080, RFC-0008
 REQ-BLD-088). **Scope**: CPython as the test oracles use it (D7141-058):
 facts, the age rule, advisories in CPython and in what its builds bundle,
@@ -32,16 +32,19 @@ from 3.15.2 to 3.15.3 under D7141-070 and D7141-094, now that
 rule", "Hard blocks", "Install methods", "Platforms", "Recommended
 method" and "Phase 2 test" describe 3.15.3, which passed on macOS arm64;
 3.15.2's facts stay where they explain the move.
+v1.6 (2026-12-09): independent doc review 6126-5 (wording in the Intent,
+"Status", "Advisories", "Recommended method", "Phase 2 test" and
+"Alternatives"; no fact changed).
 
 Status: Python 3.15 approved at the Phase 2 gate (D7141-082, the
 commander, 2026-12-09: "49-1) approved."), first at 3.15.2 with an
 explicit exception for the advisories this record lists; 3.15.3, a
 security release of the same line, is pinned under D7141-070, as
 D7141-082 provides, since `actions/python-versions` lists it
-(2026-12-09T00:44:26Z). That exception still covers the one advisory
-group 3.15.3 leaves, the SQLite 3.53.4 of its Windows builds. Phase 2
-test: 3.15.3 passed on macOS arm64 on 2026-12-09, in Astral's build; not
-run on Windows or Linux (section "Phase 2 test").
+(2026-12-09T00:44:26Z). D7141-082's exception still covers the one
+advisory group 3.15.3 leaves, the SQLite 3.53.4 of its Windows builds.
+Phase 2 test: 3.15.3 passed on macOS arm64 on 2026-12-09, in Astral's
+build; not run on Windows or Linux (section "Phase 2 test").
 
 ## Verdict
 
@@ -138,7 +141,7 @@ Both advisory sources were queried: the GitHub advisory database
 (`python/cpython` has no repository advisories; one CVE below is also an
 unreviewed global advisory) and the vendor's own pages: the Python
 `security-announce` list, the 3.15.3 changelog and release page (S2, S3,
-S4, S11). None names 3.15.3 itself.
+S4, S11). None lists 3.15.3 as affected.
 
 Affecting 3.15.2, fixed in 3.15.3 (from the 3.15.3 changelog's
 "Security" section, severities from the announcements):
@@ -244,7 +247,7 @@ the standard library, but only Astral's was tested.
 - **Workstations**: any CPython 3.15 release, since the runner checks the
   minor version locally and the exact release only in CI: python.org's
   installer on macOS and Windows, or uv on every OS, which reads
-  `.python-version` once its release offers the pin.
+  `.python-version` once a uv release offers the pin.
 - **Pin**: 3.15.3 under D7141-070, citing the 3.15.3 changelog's
   "Security" section (S3); it meets the age by itself from
   2027-01-07T15:34:24Z. Each later 3.15 security release moves the same
@@ -259,7 +262,7 @@ covers the CI runs. Pass: the interpreter prints 3.15.3, and `npm test`
 in a checkout of this repository passes with REQ-ING-016's oracle test
 run under it. Fail: another version, or a failing or skipped oracle test.
 
-macOS and Linux (uv; aitools installs it, and it needs a release that
+macOS and Linux (uv; aitools installs it, and it needs a uv release that
 offers 3.15.3):
 
 ```sh
@@ -312,7 +315,7 @@ minor version (RFC-0008, "Changes other documents need").
 
 ## Alternatives
 
-- **3.15.2**, the pin until this version: meets the age, but the
+- **3.15.2**, the pin until this record's v1.5: meets the age, but the
   advisories 3.15.3 fixes affect it.
 - **3.14.10** (2026-10-25) or **3.14.11** (2026-12-08, in
   `actions/python-versions` since 2026-12-09T00:39:26Z): the 3.14 line is

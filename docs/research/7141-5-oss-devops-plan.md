@@ -19,7 +19,8 @@ v1.2 (2026-12-09), errata markers in sections 9.1 and 10 (4305-5-errata-b,
 for mission 7141-46-followups).
 v1.3 (2026-12-09), `Since` markers for the 30-day `min-release-age` and
 Dependabot cooldown in sections 3, 6 and 10 (6126-3-zizmor-since, for
-mission 7141-64-pins-records).
+mission 7141-64-pins-records); section 6's also gives Dependabot's groups
+(doc review 6126-10-docrev-research).
 
 Method: every version, date, licence, owner and star count below was read on
 2026-12-08 with `npm view` and `gh api` (read-only probes; raw output kept in
@@ -444,7 +445,7 @@ hold on every OS.
 | `.github/ISSUE_TEMPLATE/feature_request.yml` | Problem, proposed behaviour, alternatives, "needs an RFC?" |
 | `.github/ISSUE_TEMPLATE/harness_support.yml` | Harness name, version, OS, where it stores sessions, format (JSONL, SQLite, protobuf, other), public documentation links; asks for a description of the schema, never sample data |
 | `.github/ISSUE_TEMPLATE/config.yml` | `blank_issues_enabled: false`; contact links: security policy, Discussions |
-| `.github/dependabot.yml` | `npm` (directory `/`, weekly, `cooldown.default-days: 7`, groups: dev tooling, electron, production deps) and `github-actions` (weekly, grouped) (Since 2026-12-09: daily, with a 30-day cooldown; see section 3, "Dependency updates".) |
+| `.github/dependabot.yml` | `npm` (directory `/`, weekly, `cooldown.default-days: 7`, groups: dev tooling, electron, production deps) and `github-actions` (weekly, grouped) (Since 2026-12-09: daily, with a 30-day cooldown and one group per ecosystem, per `.github/dependabot.yml`; see section 3, "Dependency updates".) |
 | `rfcs/README.md`, `rfcs/0000-template.md` (Since 2026-12-08: the template is `rfcs/TEMPLATE.md`; see Verification, Observations.) | Section 7 |
 
 ## 7. RFC-lite process (input to RFC-0000)

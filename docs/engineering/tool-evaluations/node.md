@@ -39,6 +39,8 @@ known-vulnerable release (RFI 7141-64-1); "Facts", "Advisories", "Hard
 blocks", "Platforms" and "Recommended method" describe the new releases,
 and the facts of 26.13.1, 24.15.0 and 24.22.3 move to "Earlier pins";
 Phase 2 passed for 26.15.0 on macOS arm64.
+v1.6 (2026-12-09): independent doc review 6126-4 (wording and wrapping
+in "Age rule", "Install methods", "Platforms" and "Phase 2 test").
 
 Status: Node 26 approved at the Phase 2 gate (D7141-082, the commander,
 2026-12-09: "49-1) approved."), first at 26.13.1 with an explicit
@@ -169,7 +171,7 @@ D7141-070's exception, checked for 26.15.0 against its wording:
 The pull request that moves the pin cites the release notes (S2) and the
 post (S5).
 
-24.24.0 meets the same conditions but the last: D7141-082 approved Node
+24.24.0 meets every condition but the last: D7141-082 approved Node
 26 at its record's pins, while the 24.x floor was the session
 commander's choice (RFI 7141-49-2), written into RFC-0008 v1.4, which
 also says "A new major line needs its own evaluation and approval
@@ -251,23 +253,24 @@ packing it again as `.tar.gz` or `.7z`; its builder code checks no
 `SHASUMS256.txt` (S14). Its manifest lists 26.15.0 (released there
 2026-12-09T15:40:12Z, `26.15.0-48338673724`) and 24.24.0
 (2026-12-09T15:40:24Z, `24.24.0-48338632632`) for darwin, linux and
-win32, x64 and arm64 (S14), so setup-node installs the new pin today. So
-the executable comes from nodejs.org, but nothing in that path checks it
-against the release's signed checksums, and REQ-BLD-010's "official
-Node.js release binaries" held only as far as GitHub's build is trusted
-(RFI 7141-49-4). D7141-093 settled RFI 7141-49-4: with the scaffolding,
-setup-node gives way to a checksum-verified download of the official
-binaries, which RFC-0008 v1.4's REQ-BLD-010 requires.
+win32, x64 and arm64 (S14), so setup-node installs the new pin today.
+The executable therefore comes from nodejs.org, but nothing in that path
+checks it against the release's signed checksums, and REQ-BLD-010's
+"official Node.js release binaries" held only as far as GitHub's build is
+trusted (RFI 7141-49-4). D7141-093 settled RFI 7141-49-4: with the
+scaffolding, setup-node gives way to a checksum-verified download of the
+official binaries, which RFC-0008 v1.4's REQ-BLD-010 requires.
 
 ## Platforms
 
-RFC-0008 REQ-BLD-081, for the platforms of D7141-085, which amends
-D7141-059. Node's `BUILDING.md` at v26.15.0 supports macOS 13.5 and
-later (arm64 Tier 1), Windows 10 and later (x64 Tier 1, arm64 Tier 2)
-and Linux with kernel 4.18 and glibc 2.28 or later (x64 and arm64 Tier
-1). Since Node 25 the official Linux binaries also need the `libatomic`
-runtime (`libatomic1` on Ubuntu), which 24.x releases do not (S15). The
-arm64 runners belong to RFC-0008's platform matrix ("CI workflows").
+This section meets RFC-0008 REQ-BLD-081 for the platforms of D7141-085,
+which amends D7141-059. Node's `BUILDING.md` at v26.15.0 supports macOS
+13.5 and later (arm64 Tier 1), Windows 10 and later (x64 Tier 1, arm64
+Tier 2) and Linux with kernel 4.18 and glibc 2.28 or later (x64 and arm64
+Tier 1). Since Node 25 the official Linux binaries also need the
+`libatomic` runtime (`libatomic1` on Ubuntu), which 24.x releases do not
+(S15). The arm64 runners belong to RFC-0008's platform matrix ("CI
+workflows").
 
 | OS | Binaries (both pins) | CI runners | Phase 2 test |
 |----|---------------------|------------|--------------|
@@ -360,7 +363,7 @@ node -p "process.versions.sqlite + ' ' + process.versions.openssl"
 ```
 
 Then the capability line and `npm test` as on macOS. The printed hash
-must equal the Windows row of "Facts".
+must equal the matching Windows row of "Facts".
 
 Result, mission 6126-1-node-python on macOS 27.0.1 arm64,
 2026-12-09T18:22Z (S11):

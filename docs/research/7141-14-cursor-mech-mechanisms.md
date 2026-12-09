@@ -538,11 +538,10 @@ What in the RFC-0005 plan Cursor cannot do, or does differently:
    PascalCase among them, so `hookEventName` with a snake_case value
    (`pre_tool_use`) is what tells it apart, and its tool names are
    `list_dir` and `run_terminal_command`, per
-   [7141-20](7141-20-agentcli2-format.md) section 6.5 and section 8, row
-   19.) Record fixtures from
-   each (RFC-0005 test plan), with `user_email` and paths replaced: Cursor
-   sends the signed-in address on every call, so hooks must never log raw
-   stdin.
+   [7141-20](7141-20-agentcli2-format.md) section 6.5 and section 8,
+   row 19.) Record fixtures from each (RFC-0005 test plan), with
+   `user_email` and paths replaced: Cursor sends the signed-in address on
+   every call, so hooks must never log raw stdin.
 6. **Per hook**:
    - `corpus-guard`: `preToolUse`, `"matcher": "Write"`, `failClosed: true`;
      `tool_input.content` holds the whole new file, so the guard can judge

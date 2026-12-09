@@ -24,6 +24,8 @@ re-checked in the afternoon, no fixed release yet (section "Advisories",
 "Re-check"); the runtimes are Node 26.15.0 and Python 3.15.3 (mission
 6126-1's moves of `.node-version` and `.python-version`); the `trailers`
 job added; Phase 2 passed in the first CI runs.
+v1.4 (2026-12-09): independent doc review 6126-7-docrev-actions (which
+3.15.2 build mission 7141-53 re-read; "both runtimes" in "Platforms").
 
 Status: approved by explicit exception for the advisories in the npm
 packages each Action bundles (D7141-093, the commander, 2026-12-09: "79)
@@ -90,7 +92,7 @@ D7141-070's exception, and requires this record. D7141-009: all three are MIT.
 | Advisories in its locked runtime npm packages | 11, all `undici` 6.27.0 (24 packages checked) | 10: `undici` 6.29.0 (5), `fast-xml-parser` 5.7.2 (2), `minimatch` 10.2.6 (2), `smol-toml` 1.7.1 (1) (59 checked) | 9: `undici` 6.29.0 (5), `fast-xml-parser` 5.11.2 (2), `minimatch` 10.2.5 (2) (46 checked) | S9 |
 | Token permissions the README recommends | `contents: read`, unless the `token` or `ssh-key` input is given | `contents: read` | `contents: read` | S10 |
 | Token use | `token` defaults to `github.token` and fetches the repository; `persist-credentials: false` keeps it out of the git configuration | `token` defaults to `github.token` on github.com and pulls Node from `actions/node-versions` | `token` defaults likewise and pulls Python from `actions/python-versions` | S4 |
-| Where the runtime comes from | n/a | the runner's tool cache, then `actions/node-versions` releases, then Node.js dist "on miss or failure"; 26.15.0 is listed for darwin, linux and win32, x64 and arm64 (its release published 2026-12-09T15:40:12Z; 26.13.1 before it) | the tool cache, then `actions/python-versions` GitHub Releases; 3.15.3 is listed for darwin, win32 and Linux 22.04, 24.04 and 26.04, x64 and arm64 (its release published 2026-12-09T00:44:26Z; 3.15.2 before it, 26.04 re-read by mission 7141-53) | S10, S11 |
+| Where the runtime comes from | n/a | the runner's tool cache, then `actions/node-versions` releases, then Node.js dist "on miss or failure"; 26.15.0 is listed for darwin, linux and win32, x64 and arm64 (its release published 2026-12-09T15:40:12Z; 26.13.1 before it) | the tool cache, then `actions/python-versions` GitHub Releases; 3.15.3 is listed for darwin, win32 and Linux 22.04, 24.04 and 26.04, x64 and arm64 (its release published 2026-12-09T00:44:26Z; 3.15.2 before it, whose 26.04 build mission 7141-53 re-read) | S10, S11 |
 
 Since v7, checkout refuses to check out a fork pull request's code under
 `pull_request_target` or `workflow_run` unless `allow-unsafe-pr-checkout`
@@ -212,8 +214,8 @@ setup-python is not in that table.
 
 The GitHub-hosted runners of `ci.yml` and `platforms.yml` (REQ-BLD-081).
 Neither workflow runs the arm64 runners of D7141-085 for Ubuntu and
-Windows 11 yet; S11 lists arm64 builds of both pins for win32 and Linux
-24.04 and 26.04.
+Windows 11 yet; S11 lists arm64 builds of both runtimes for win32 and
+Linux 24.04 and 26.04.
 
 | OS | Runner | What the pins need there | Health |
 |----|--------|--------------------------|--------|
