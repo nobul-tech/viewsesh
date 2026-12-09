@@ -1,0 +1,11 @@
+{
+  "name": "@viewsesh/repo-check",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Repository checks that npm run check runs (RFC-0008)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  }
+}
