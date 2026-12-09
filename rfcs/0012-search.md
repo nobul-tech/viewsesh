@@ -229,10 +229,9 @@ saying how much. Index workers embed batches in parallel, one runtime
 thread each; an index run continues through ingests and deletions; Pause,
 Resume and Reindex control it (D7141-126). The model is frozen per
 release: only a model change or a Reindex re-embeds, as a new generation
-built while the old one answers. Vectors
-and helpers live in a derived `index/search.db` in the library (D7141-116),
-keyed for v0.2 deletion; the design targets tens of GB in v0.1 and hundreds
-later (D7141-114).
+built while the old one answers. Vectors and helpers live in a derived
+`index/search.db` in the library (D7141-116), keyed for v0.2 deletion; the
+design targets tens of GB in v0.1 and hundreds later (D7141-114).
 
 This RFC declares the requirement area `SRC` (search), beside the areas
 of [RFC-0000](0000-rfc-process.md#requirements).
@@ -752,10 +751,10 @@ load, and the index process could not exit when idle. The query worker
 keeps WebAssembly off the keyword leg's thread (REQ-SRC-113, 115). The
 cost is a model copy per index worker beside the query worker's while the
 index process runs (estimate: the 97.9 MB int8 file plus the runtime's
-arena each, measured by spike S2); the
-index process exits when idle (REQ-SRC-202). The main process sets it
-to the lowest priority `os.setPriority` offers on each OS (REQ-SRC-197's
-test reads it back). Its index workers are in "Indexing".
+arena each, measured by spike S2); the index process exits when idle
+(REQ-SRC-202). The main process sets it to the lowest priority
+`os.setPriority` offers on each OS (REQ-SRC-197's test reads it back).
+"Indexing" describes its index workers.
 
 ### The search index file
 
@@ -966,9 +965,9 @@ runs under Node's permission model with no `--allow-worker` grant
 thread (REQ-SRC-304).
 
 **Pause, Resume and Reindex** (D7141-126). Pause is the user's choice: it
-lasts in `search.indexingPaused` until Resume, in the app or with `index
---resume`, through restarts and every other action (REQ-SRC-208, 265),
-and the status bar shows it (REQ-SRC-264). It stops embedding only:
+lasts in `search.indexingPaused` until Resume, in the app or with
+`index --resume`, through restarts and every other action (REQ-SRC-208,
+265), and the status bar shows it (REQ-SRC-264). It stops embedding only:
 ingests still write the keyword index (REQ-SRC-287), and the index
 process still merges the vocabulary and, in v0.2, applies deletions, then
 exits when idle (REQ-SRC-266 to 268). The app and `index --pause` and
@@ -979,12 +978,13 @@ and `index` read it before each batch, a resume starts embedding within
 the build's key from scratch: the index process embeds every text again
 (REQ-SRC-273) while the newest `ready` generation keeps answering
 (REQ-SRC-047, 062) and stays current, newly ingested records embedded for
-it first (REQ-SRC-316), rebuilds the vocabulary helpers in one transaction
-(REQ-SRC-275), and at `ready` retires the old generation and deletes its
-vectors in the background (REQ-SRC-063, 222). It serves a user who
-doubts the vectors, for example after a disk fault; while paused, the
-new generation waits for Resume. Remove Search Index stays the hard
-reset: it deletes the files and builds anew (REQ-SRC-171, 172, 315).
+it first (REQ-SRC-316). The index process also rebuilds the vocabulary
+helpers in one transaction (REQ-SRC-275). When the new generation becomes
+`ready`, the old one is retired and its vectors deleted in the background
+(REQ-SRC-063, 222). Reindex serves a user who doubts the vectors, for
+example after a disk fault; while paused, the new generation waits for
+Resume. Remove Search Index stays the hard reset: it deletes the files and
+builds anew (REQ-SRC-171, 172, 315).
 
 ### Keyword index maintenance
 
