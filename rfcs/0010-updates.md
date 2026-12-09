@@ -9,6 +9,13 @@
 
 Versions:
 
+- v1.6 (2026-12-09, mission 7141-72-docs-followups), by pull request,
+  status text only, no requirement ID or obligation changed (D7141-056):
+  the manifest example's `build_hash` is 64 hex, as RFC-0008's "Build
+  identity" has it (SHA-256 object names); each citation of an RFC-0001
+  or RFC-0002 requirement that RFC-0001 v1.12 or RFC-0002 v1.11 split
+  names the parts it means (REQ-UPD-011 and 018, "Process", "Updates and
+  evidence work").
 - v1.5 (2026-12-09, mission 7141-59-accepted-fixes), by pull request,
   status text only, no requirement or design changed (D7141-056):
   "Verification beyond TLS" says RFC-0008 REQ-BLD-073 would deny
@@ -161,7 +168,7 @@ for v0.1; Design, "Versions" says what v0.2 adds.
 | REQ-UPD-008 | When the automatic route has downloaded and verified an update, the app shall show a non-blocking "Restart to update to `<version>`" control, and shall hand the update to the platform installer only when the user restarts with that control or quits the app while the mode is automatic. [example] |
 | REQ-UPD-009 | While a writing job of RFC-0002, "One writer" (an ingest, reparse, export, verification, hand-over, migration or location change), runs or is queued, the app shall not restart to install an update; a restart the user asks for shall wait until that work ends, and the app shall say that it waits. [example] |
 | REQ-UPD-010 | When the notify route finds a newer verified version, the app shall show that version with a link to its release page and download no update file. [example] |
-| REQ-UPD-011 | If a check, download, verification or install fails, then the app shall keep running without an error dialog, write the outcome to the product log (RFC-0001 REQ-SEC-020), show it in the About view and try again at the next scheduled check. [example] |
+| REQ-UPD-011 | If a check, download, verification or install fails, then the app shall keep running without an error dialog, write the outcome to the product log (RFC-0001 REQ-SEC-020, 048 and 049), show it in the About view and try again at the next scheduled check. [example] |
 | REQ-UPD-012 | While no network is reachable, every app function other than the update check shall work as it does with updates off. [example] |
 | REQ-UPD-013 | When the app starts as a version other than the one it last ran, it shall write the old and the new version and build hash to the product log. [example] |
 | REQ-UPD-014 | The CLI shall never check for, download or install updates, under plain Node or in the packaged `--cli` mode. [example] |
@@ -174,7 +181,7 @@ for v0.1; Design, "Versions" says what v0.2 adds.
 |----|--------------------|
 | REQ-UPD-016 | Each release shall publish, as assets of its GitHub release, the update manifest, its signature file and every file the manifest names. [example] |
 | REQ-UPD-017 | If a manifest entry's size or SHA-256 differs from the asset it names or from `SHA256SUMS` (RFC-0004 REQ-SEC-153), or the signature file lacks a valid signature by each key that REQ-SEC-312 requires or holds a signature by any other key, then the release workflow shall fail before publishing. [example] |
-| REQ-UPD-018 | Each release's notes shall state, for each artifact, whether installs of it reach the next release by the automatic or the notify route, how to reinstall the previous release, and whether this release raises the library's schema version, so that the previous release cannot open a library it has migrated (RFC-0002 REQ-STO-027). [example] |
+| REQ-UPD-018 | Each release's notes shall state, for each artifact, whether installs of it reach the next release by the automatic or the notify route, how to reinstall the previous release, and whether this release raises the library's schema version, so that the previous release cannot open a library it has migrated (RFC-0002 REQ-STO-027 and 046 to 048). [example] |
 
 ### Security
 
@@ -298,7 +305,7 @@ arm64 never collide:
   "repository": "nobul-tech/viewsesh",
   "version": "0.1.1",
   "tag": "v0.1.1",
-  "build_hash": "<40 hex>",
+  "build_hash": "<64 hex>",
   "key": "<16 hex: the ID of the key this release's build embeds>",
   "files": [
     {"platform": "win32", "arch": "x64", "route": "squirrel-windows",
@@ -352,9 +359,9 @@ update process     Electron utilityProcess, started per check, then ended
    file into `updates/<version>/` (REQ-SEC-307), continuing a partial
    download (REQ-UPD-019).
 3. It reports the result, refused hosts as hashes, and exits; the main
-   process writes the product log (RFC-0001 REQ-SEC-020) and records the
-   highest verified version, keyed by the key ID of the build's key, in
-   the user-data directory.
+   process writes the product log (RFC-0001 REQ-SEC-020, 048 and 049) and
+   records the highest verified version, keyed by the key ID of the
+   build's key, in the user-data directory.
 4. The app shows the restart control (REQ-UPD-008) or the notify notice
    (REQ-UPD-010). Only on a restart with the control, or a quit in
    automatic mode, does the install module point `autoUpdater` at the
@@ -363,7 +370,7 @@ update process     Electron utilityProcess, started per check, then ended
    before that deletes the files (REQ-UPD-003), so a lab that pins a
    version keeps it.
 
-The update process is the one exception to RFC-0001 REQ-SEC-009's startup
+The update process is the one exception to RFC-0001 REQ-SEC-032's startup
 replacement of network globals. Its requests run outside every Electron session,
 so RFC-0001 REQ-SEC-003's request blocking, which applies to sessions, stays as
 it is. Its host names resolve with DNS-over-HTTPS off (REQ-SEC-314), since
@@ -500,11 +507,11 @@ An update changes the tool between acquisitions. RFC-0002 records the
 viewsesh version and build hash in every acquisition, reparse and custody
 entry, so each record stays attributable to the build that read it. A new
 version migrates the library's schema only after the user confirms, and
-logs each step (RFC-0002 REQ-STO-026, REQ-PRV-037); a newer adapter
-re-parses stored versions only when the user asks, beside the old records
-(REQ-PRV-041). An update never restarts the app during evidence work
-(REQ-UPD-009). A lab that must keep one version for a matter turns updates
-off (REQ-UPD-003, 004), which also discards a downloaded update.
+logs each step (RFC-0002 REQ-STO-026, 043 and 044, REQ-PRV-037); a newer
+adapter re-parses stored versions only when the user asks, beside the old
+records (REQ-PRV-063). An update never restarts the app during evidence
+work (REQ-UPD-009). A lab that must keep one version for a matter turns
+updates off (REQ-UPD-003, 004), which also discards a downloaded update.
 
 ### Signing needs and costs
 

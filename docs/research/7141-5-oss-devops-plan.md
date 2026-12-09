@@ -21,6 +21,9 @@ v1.3 (2026-12-09), `Since` markers for the 30-day `min-release-age` and
 Dependabot cooldown in sections 3, 6 and 10 (6126-3-zizmor-since, for
 mission 7141-64-pins-records); section 6's also gives Dependabot's groups
 (doc review 6126-10-docrev-research).
+v1.4 (2026-12-09), `Since` markers for RFC-0008's `npm@12.2.2` and CI's
+zizmor-action v0.8.1 in sections 3, 4.1, 4.2 and 5
+(7084-1-rfc-research-fixes, for mission 7141-72-docs-followups).
 
 Method: every version, date, licence, owner and star count below was read on
 2026-12-08 with `npm view` and `gh api` (read-only probes; raw output kept in
@@ -141,7 +144,7 @@ tool (version, licence, owner, flags) is in section 4.
 | Area | Recommended | Alternative | Why the recommendation wins |
 |------|-------------|-------------|-----------------------------|
 | Runtime | Node 26 LTS (`.node-version` = `26`); unit matrix also runs the CLI and core on Node 24 (Linux only) | Node 24 only | 26 is Active LTS to 2029-04-30 (C20) and runs `.ts` scripts natively; 24 stays supported for CLI users until 2028-04-30 |
-| Package manager and workspaces | npm 12.2 workspaces, pinned in `packageManager` (`npm@12.2.3`) and installed explicitly in CI (the npm bundled with Node 26: unknown); `.npmrc`: `min-release-age=7`, `strict-allow-scripts=true`, `engine-strict=true`, `save-exact=true` (Since 2026-12-09: `min-release-age=30`, RFC-0004 REQ-SEC-151's age, per RFC-0008 "Toolchain".) | pnpm 12 | Full GitHub dependency-graph support (C7), native trusted publishing and `npm sbom` (C15, C16), no extra bootstrap tool on Windows, matches D7141-015. pnpm's stricter linking is the main loss |
+| Package manager and workspaces | npm 12.2 workspaces, pinned in `packageManager` (`npm@12.2.3`) (Since 2026-12-09: RFC-0008 "Toolchain" pins `npm@12.2.2`, which meets RFC-0004 REQ-SEC-151's 30-day age.) and installed explicitly in CI (the npm bundled with Node 26: unknown); `.npmrc`: `min-release-age=7`, `strict-allow-scripts=true`, `engine-strict=true`, `save-exact=true` (Since 2026-12-09: `min-release-age=30`, RFC-0004 REQ-SEC-151's age, per RFC-0008 "Toolchain".) | pnpm 12 | Full GitHub dependency-graph support (C7), native trusted publishing and `npm sbom` (C15, C16), no extra bootstrap tool on Windows, matches D7141-015. pnpm's stricter linking is the main loss |
 | Task running | Root `package.json` scripts with `--workspaces` (`npm run check`, `check:full`, `test:corpus`) | Turborepo 2.11 (MIT, vercel org, 31k stars) | Three or four packages do not need a task graph or remote cache; one less tool. Revisit if CI exceeds 10 minutes |
 | Lint and format (TS, JSON, CSS) | Biome 2.6 (`biome ci` in CI, `biome check --write` locally) | ESLint 10 + typescript-eslint 8 + Prettier 3 | One fast binary, no TypeScript peer cap (C17). Electron security lint rules that ESLint plugins offer must be replaced by tests (agentic doc section I already does this) (Erratum v1.1: agentic doc section I enforces Electron hardening by lint rules and tests; it does not replace the lint rules with tests; see Verification V27.) |
 | Markdown lint | markdownlint-cli2 0.24 | Prettier `--check` for Markdown | Biome 2.6 Markdown support: unknown (not verified), so a dedicated linter; RFCs and docs are first-class artefacts |
@@ -157,7 +160,7 @@ tool (version, licence, owner, flags) is in section 4.
 | Dependency updates | Dependabot version + security updates for `npm` and `github-actions`, weekly, grouped, `cooldown` 7 days (Since 2026-12-09: daily, with a cooldown equal to REQ-SEC-151's 30 days, per RFC-0008 REQ-BLD-068, D7141-094 and `.github/dependabot.yml`.) | Renovate (AGPL-3.0; Mend-hosted app) | Native, no third-party app; updates SHA-pinned actions; cooldown aligns with `min-release-age` |
 | Dependency review | `actions/dependency-review-action` on PRs (fail on moderate+, licence allowlist) | osv-scanner (Google, Apache-2.0) | Native to the dependency graph npm feeds; licence gate keeps MIT-compatible deps |
 | SAST | CodeQL (`javascript-typescript` and `actions` languages) on PR, push and weekly | Semgrep CE (LGPL-2.1; not evaluated in depth) | Free on public repos, results in code scanning, satisfies Scorecard SAST |
-| Workflow security | zizmor (action v0.9.2) on every workflow change | actionlint 1.7 | zizmor finds injection, excessive permissions, unpinned actions; actionlint is a syntax linter with a sole maintainer |
+| Workflow security | zizmor (action v0.9.2) on every workflow change (Since 2026-12-09: `ci.yml` pins action v0.8.1 with zizmor 1.32.0, which meet RFC-0004 REQ-SEC-151's 30-day age, per the zizmor tool-evaluation record v1.5; v0.9.2 becomes eligible on 2026-12-24.) | actionlint 1.7 | zizmor finds injection, excessive permissions, unpinned actions; actionlint is a syntax linter with a sole maintainer |
 | Supply-chain posture | OpenSSF Scorecard action (weekly + push to main, results published, badge) and the OpenSSF Best Practices badge | Scorecard CLI run by hand | Public score; its checks (C23) map one-to-one onto this plan |
 | Secret scanning | GitHub secret scanning + push protection (free, public); `gitleaks` 8.30 binary in CI (full history on main, PR range on PRs); `secretlint` in pre-commit | TruffleHog (AGPL-3.0) | gitleaks binary is MIT (the action is not, C18); secretlint installs with `npm ci`, so every contributor gets it on every OS |
 | Transcript leak guard | `scripts/guard-corpus.ts` (project code, section 8) in pre-commit, pre-push, the Claude Code agent hook and CI | gitleaks custom rules only | Transcript shape, identity and fixture-manifest checks are beyond a secret scanner |
@@ -194,7 +197,7 @@ PR runs `npm audit` and `npm audit signatures`; treat the advisory column as
 
 | Tool | Version | Released | Weekly dl | Licence | Owner (type) | Stars | Flags | Verdict |
 |------|---------|----------|-----------|---------|--------------|-------|-------|---------|
-| npm | 12.2.3 (local is 11.16.0) | 2026-11-18 | n/a | Artistic-2.0 | npm (GitHub) | n/a | none | recommend |
+| npm | 12.2.3 (local is 11.16.0) (Since 2026-12-09: RFC-0008 "Toolchain" pins 12.2.2, which meets RFC-0004 REQ-SEC-151's 30-day age.) | 2026-11-18 | n/a | Artistic-2.0 | npm (GitHub) | n/a | none | recommend |
 | @biomejs/biome | 2.6.10 | 2026-12-03 | 31.7M | MIT OR Apache-2.0 | biomejs (org) | 26.4k | none | recommend |
 | lefthook | 2.3.2 | 2026-12-07 | 11.0M | MIT | evilmartians (org) | 9.1k | none | recommend |
 | @commitlint/cli, config-conventional | 21.3.0 | 2026-11-28 | 17.6M | MIT | conventional-changelog (org) | 18.9k | none | recommend |
@@ -202,7 +205,7 @@ PR runs `npm audit` and `npm audit signatures`; treat the advisory column as
 | markdownlint-cli2 | 0.24.2 | 2026-11-20 | 3.37M | MIT | DavidAnson (user) | 1.0k | yellow: sole maintainer, personal account | recommend with disclosure |
 | secretlint + preset-recommend | 14.1.0 / 13.1.0 | 2026-11-22 / 2026-10-26 | 2.09M / 3.21M | MIT | secretlint (org) | 1.5k | none | recommend |
 | gitleaks (binary) | 8.30.1 | 2026-03-21 | n/a | MIT | gitleaks (org) | 31.7k | none (release 8.5 months old) | recommend (CI) |
-| zizmor (via action) | 1.33.1 | 2026-11-22 | n/a | MIT | zizmorcore (org) | 7.3k | none | recommend |
+| zizmor (via action) | 1.33.1 (Since 2026-12-09: CI runs 1.32.0 through action v0.8.1, per the zizmor tool-evaluation record v1.5.) | 2026-11-22 | n/a | MIT | zizmorcore (org) | 7.3k | none | recommend |
 | electron-builder / electron-updater | 26.18.0 / 6.8.11 | 2026-10-20 | 10.1M / 7.87M | MIT | electron-userland (org) | 14.7k | none; its docs site already shows "next (v27)" | recommend (coordinate 7141-4) |
 | @electron/notarize, @electron/osx-sign | 3.1.2 / 2.7.2 | 2026-10-09 / 2026-10-25 | 13.1M / 13.0M | MIT / BSD-2-Clause | electron (org) | 197 / 637 | yellow (notarize): <500 stars, mitigated by Electron org | later (signing) |
 | @astrojs/starlight | 0.43.2 | 2026-11-26 | 3.09M | MIT | withastro (org) | 9.7k | none; pre-1.0 | recommend |
@@ -264,7 +267,7 @@ time: these are 2026-12-08 values.
 | github/codeql-action (init, analyze, upload-sarif) | v4.39.5 | 915412ff23e8b7659517e607487dbeae018f2934 | 2026-11-24 | MIT | github | 1.7k | none | CodeQL, Scorecard SARIF, zizmor SARIF |
 | actions/dependency-review-action | v5.0.1 | bbc44d14a204704ccc493733616cd1e93a0321ec | 2026-11-17 | MIT | actions | 939 | none | PRs |
 | ossf/scorecard-action | v2.6.0 | 23f22cd43608bae7a1f1fa2603d7314dee9538a5 | 2026-11-19 | Apache-2.0 | ossf | 437 | yellow: <500 stars, mitigated by OpenSSF org | weekly |
-| zizmorcore/zizmor-action | v0.9.2 | 1b4550e929643b8b26a62303c6bd64814271a4f1 | 2026-11-24 | MIT | zizmorcore | 191 | yellow: <500 stars, mitigated by tool's own org (7.3k-star tool) | workflow changes |
+| zizmorcore/zizmor-action | v0.9.2 (Since 2026-12-09: `ci.yml` pins v0.8.1, commit `45d7276c9ca790aabd705e31ca99c6185c3e76dd`, per the zizmor tool-evaluation record v1.5; v0.9.2 becomes eligible on 2026-12-24.) | 1b4550e929643b8b26a62303c6bd64814271a4f1 | 2026-11-24 | MIT | zizmorcore | 191 | yellow: <500 stars, mitigated by tool's own org (7.3k-star tool) | workflow changes |
 | googleapis/release-please-action | v5.0.0 | 45996ed1f6d02564a971a2fa1b5860e934307cf7 | 2026-04-22 | Apache-2.0 | googleapis | 2.6k | none | release |
 | actions/attest-build-provenance | v4.2.2 | 4d101475d8b20a2381f78447822ac1eab6504dd8 | 2026-08-06 | MIT | actions | 1.1k | none | release assets, SBOM |
 | actions/configure-pages | v6.0.0 | 45bfe0192ca1faeb007ade9deae92b16b8254a0d | 2026-03-25 | MIT | actions | 257 | yellow: <500 stars, mitigated by GitHub org | docs |
@@ -386,7 +389,7 @@ viewsesh/
 ├── biome.json
 ├── commitlint.config.ts
 ├── lefthook.yml
-├── package.json                 # workspaces: packages/*, apps/*, docs; packageManager npm@12.2.3
+├── package.json                 # workspaces: packages/*, apps/*, docs; packageManager npm@12.2.3 (Since 2026-12-09: npm@12.2.2, RFC-0008 "Toolchain".)
 ├── package-lock.json
 ├── release-please-config.json
 ├── tsconfig.base.json
