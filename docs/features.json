@@ -47,7 +47,7 @@
     {
       "id": "F-HRN-007",
       "title": "Agent provenance attestation trailers and DCO checks",
-      "requirements": ["REQ-HRN-018", "REQ-HRN-019", "REQ-HRN-020", "REQ-HRN-021", "REQ-HRN-022", "REQ-HRN-023", "REQ-HRN-024"],
+      "requirements": ["REQ-HRN-018", "REQ-HRN-019", "REQ-HRN-020", "REQ-HRN-021", "REQ-HRN-022", "REQ-HRN-024"],
       "status": "failing",
       "tests": ["tools/agent-hooks/test/attest.test.ts", "tools/agent-hooks/test/dco-check.test.ts"]
     },
@@ -65,6 +65,14 @@
       "status": "failing",
       "note": "Every listed test passes on macOS (npm test, 2026-12-09); stays failing until CI passes on all three OSes: ci.yml's Linux jobs and platforms.yml's macOS and Windows jobs (D7141-095, docs/AGENTS.md).",
       "tests": ["fixtures/synthetic/generators/test/core.test.ts", "fixtures/synthetic/generators/test/claude-code.test.ts", "fixtures/synthetic/generators/test/cursor-cli.test.ts", "fixtures/synthetic/generators/test/antigravity.test.ts", "fixtures/synthetic/generators/test/codex.test.ts"]
+    },
+    {
+      "id": "F-HRN-010",
+      "title": "attest squash-body and check-commit: squash merge message, author and post-merge check",
+      "requirements": ["REQ-HRN-023", "REQ-HRN-100", "REQ-HRN-101"],
+      "status": "failing",
+      "note": "Every listed test passes on macOS (npm test, 2026-12-09); stays failing until CI passes on all three OSes: ci.yml's Linux jobs and platforms.yml's macOS and Windows jobs (D7141-095, docs/AGENTS.md), as F-HRN-009 does.",
+      "tests": ["tools/agent-hooks/test/attest-squash.test.ts", "tools/agent-hooks/test/attest-check-commit.test.ts"]
     },
     {
       "id": "F-SEC-150",
