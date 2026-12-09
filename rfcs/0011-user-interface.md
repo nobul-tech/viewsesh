@@ -9,6 +9,23 @@
 
 Versions:
 
+- v1.4 (2026-12-09, mission 2e00-17-amend-rfc11): the RFC-0011 block of
+  [RFC-0012](0012-search.md)'s "Changes other documents need" (RFC-0012
+  v1.13). Design, "Search (placeholder)" becomes "Search", which points to
+  RFC-0012's filters, scope, order and results; "Screens" gains the
+  Search results and Indexing status views; "Settings" gains the
+  `search.semantic`, `search.nearSpellings` and `search.indexingPaused`
+  rows and the search section's actions; the Edit menu gains Find Next
+  and Find Previous (Command+G and Shift+Command+G, F3 and Shift+F3), and
+  the File menu Pause Indexing, Resume Indexing, Reindex and Rebuild
+  Keyword Index, with their enabled conditions in "Menus"; the Keyboard
+  model's status bar gains Pause Indexing or Resume Indexing.
+  REQ-UI-202's first-run view offers semantic search where
+  `search.semantic` ships off; REQ-UI-208's status bar shows indexing
+  progress with Pause Indexing or Resume Indexing and `Indexing paused`;
+  REQ-UI-210's status messages add indexing progress and
+  `Indexing paused`. The test rows of REQ-UI-200 to 202, 208 and 210
+  follow. The RFC is Proposed, so the three IDs keep their numbers.
 - v1.3 (2026-12-09): after RFC-0001 v1.12 and RFC-0002 v1.11 split their
   compound requirements (mission 7141-63), every citation of a split ID
   names the part it means: for example RFC-0001 REQ-UI-076 for subtrees,
@@ -121,15 +138,15 @@ Terms:
 |----|--------------------|
 | REQ-UI-200 | The main window shall hold the toolbar, the library pane, the session view with its band (RFC-0001), the detail panel and the status bar, each a labelled landmark region, laid out as Design, "Screens" shows. [example] |
 | REQ-UI-201 | While the library holds no session, the main window shall show an empty state with an "Add Folder…" button that opens the OS folder dialog (RFC-0001 REQ-UI-013) and text saying that a folder can also be dropped on the window (REQ-UI-001). [example] |
-| REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017 and 067 and RFC-0010 REQ-UPD-005 in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
+| REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017 and 067 and RFC-0010 REQ-UPD-005, and, where `search.semantic` ships off by default, a line offering semantic search (Design, "Settings"), in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
 | REQ-UI-203 | When one session has been the only one selected in the library pane for 300 ms, the session view shall open it (RFC-0001 REQ-UI-052, 086) and focus shall stay in the library pane; while several sessions are selected, the open session shall stay as it was and the pane shall show the selection count (RFC-0009 REQ-EXP-201). [example] |
 | REQ-UI-204 | When the user opens a record's provenance (RFC-0001 REQ-UI-022) or raw bytes (REQ-UI-025, 085), the detail panel shall show them beside the session view; when the panel closes, focus shall return to the record that opened it. [example] |
 | REQ-UI-205 | The View menu shall show and hide the library pane, the detail panel and the status bar, each by its own command. [example] |
 | REQ-UI-206 | Settings, About (RFC-0010 REQ-UPD-006), Keyboard Shortcuts and the bundled documents (RFC-0001 REQ-UI-056, 112) shall open as views inside the main window that keep the session view's state; the Escape key binding or the view's Back button shall return to the previous view, with focus on the element that had it. [example] |
 | REQ-UI-207 | The main window's title shall be "viewsesh" while no session is open, else the harness name, a space, the lookup prefix of the session content root, " - viewsesh". [example] |
-| REQ-UI-208 | The status bar shall show the library folder's name and, when it comes from a variable, that variable (RFC-0001 REQ-UI-054); the writing-job queue with a cancel control per queued job (RFC-0002 REQ-STO-022, 037, 038); the count of versions a newer adapter can re-parse, with the Re-parse command (RFC-0002 REQ-PRV-041, 063); and the update notice and restart control (RFC-0010 REQ-UPD-008, 010). [example] |
+| REQ-UI-208 | The status bar shall show the library folder's name and, when it comes from a variable, that variable (RFC-0001 REQ-UI-054); the writing-job queue with a cancel control per queued job (RFC-0002 REQ-STO-022, 037, 038); the count of versions a newer adapter can re-parse, with the Re-parse command (RFC-0002 REQ-PRV-041, 063); the update notice and restart control (RFC-0010 REQ-UPD-008, 010); and search indexing progress with Pause Indexing or Resume Indexing, and `Indexing paused` while paused (RFC-0012 REQ-SRC-048, 207, 264). [example] |
 | REQ-UI-209 | Every error the app shows shall say what failed (a file by its display path, a session by harness and lookup prefix, a setting by its label), what happened and what the user can do, in words from the string table that meet RFC-0001 REQ-UI-029 and 104, and shall never show a stack trace. [example] |
-| REQ-UI-210 | Each progress, count or outcome message that appears without taking focus (ingest progress and outcome counts, RFC-0001 REQ-UI-014 and RFC-0002 REQ-PRV-012; the job queue; export progress, RFC-0009 REQ-EXP-225; update notices; search result counts) shall be a status message (`role="status"`, or `role="alert"` for a failure) that assistive technology announces without a move of focus, and a message that offers an action shall stay until the user dismisses it. [example] |
+| REQ-UI-210 | Each progress, count or outcome message that appears without taking focus (ingest progress and outcome counts, RFC-0001 REQ-UI-014 and RFC-0002 REQ-PRV-012; the job queue; export progress, RFC-0009 REQ-EXP-225; update notices; search result counts, indexing progress and `Indexing paused`, RFC-0012 REQ-SRC-018, 048, 264) shall be a status message (`role="status"`, or `role="alert"` for a failure) that assistive technology announces without a move of focus, and a message that offers an action shall stay until the user dismisses it. [example] |
 | REQ-UI-211 | All text of the app's own interface shall come from one string table, and the document's `lang` shall name that table's language; each element that holds rendered transcript content shall carry `lang=""`, the language being unknown. [example] |
 
 ### Commands and menus
@@ -241,6 +258,8 @@ content root; filtering and search are RFC-0012's. Every view:
 | About | About viewsesh | version, build hash, update mode and last check, licence, `info@nobul.tech`, the 90-day notice | RFC-0010 REQ-UPD-006; RFC-0001 REQ-UI-039 |
 | Documents | the Help menu | methodology, "Preserving agent sessions", Keyboard Shortcuts, Notices | REQ-UI-202, 206; RFC-0001 REQ-UI-056, 111, 112 |
 | Go to Record | Edit > Go to Record… | a locator or record hash prefix, the matches | REQ-UI-239 |
+| Search results | Find, or typing in the search field | results with labels and snippets, Context, More Like This, filters, "did you mean", Results by meaning ready | RFC-0012 REQ-SRC-005, 010 to 019, 100 to 107, 127 to 129, 136 to 154 |
+| Indexing status | the status bar | progress, Pause Indexing or Resume Indexing, `Indexing paused` | RFC-0012 REQ-SRC-048, 207, 264 |
 | Library dialogs | opening or moving a library | migrate (a hand-over offered first), newer schema, open a hand-over, change location | RFC-0002 REQ-STO-026, 027, 043 to 048; RFC-0001 REQ-UI-017, 018, 062, 067 to 074 |
 | Verification result | File > Verify Library | the content root, custody anchor, mismatches and the REQ-PRV-027 statement | RFC-0002 REQ-PRV-023 to 025, 027, 080, 083, 084 |
 
@@ -255,13 +274,12 @@ address and `info@nobul.tech` as selectable text; no Help or About item
 opens a web page (REQ-SEC-350). The one link the app opens is RFC-0010's
 release page, on a click in the update notice (RFC-0010 REQ-SEC-310).
 
-### Search (placeholder)
+### Search
 
 The toolbar keeps a search field and the Find command (Command or
-Control+F). RFC-0012, written after research 7141-61, specifies search's
-screens and behaviour (D7141-105); until it is accepted, RFC-0001
-REQ-UI-030 to 032 and 046 are the search requirements, and this RFC adds
-none.
+Control+F), with the filters, scope and order of RFC-0012 REQ-SRC-016,
+100 and 149. While a search is active, the library pane lists its results;
+RFC-0012 specifies search's behaviour and results (D7141-105, 108).
 
 ### Commands
 
@@ -287,8 +305,8 @@ record values (REQ-SEC-351).
 | Menu | macOS | Windows and Linux |
 |------|-------|-------------------|
 | viewsesh (app menu) | About viewsesh; Settings…; Hide viewsesh, Hide Others, Show All; Quit viewsesh | none |
-| File | Add Folder…; Open Hand-over…; Export…; Export Visible Area as PNG; Export Range as PDF; Verify Library; Re-parse Sessions…; Close Window | the same, then Settings… and Exit |
-| Edit | the `editMenu` role (Undo, Redo, Cut, Copy, Paste, Select All); Copy Record Reference; Find; Go to Record… | the same |
+| File | Add Folder…; Open Hand-over…; Export…; Export Visible Area as PNG; Export Range as PDF; Verify Library; Re-parse Sessions…; Pause Indexing; Resume Indexing; Reindex; Rebuild Keyword Index; Close Window | the same, then Settings… and Exit |
+| Edit | the `editMenu` role (Undo, Redo, Cut, Copy, Paste, Select All); Copy Record Reference; Find; Find Next; Find Previous; Go to Record… | the same |
 | View | Library Pane; Detail Panel; Status Bar; Provenance Band; Raw Text (RFC-0001 REQ-UI-060); Appearance (System, Light, Dark); Zoom In, Zoom Out, Actual Size; Enter Full Screen | the same |
 | Window | the `windowMenu` role (Minimize, Zoom) | the same |
 | Help | Keyboard Shortcuts; Methodology; Preserving Agent Sessions; Notices | the same, then About viewsesh |
@@ -297,6 +315,15 @@ record values (REQ-SEC-351).
   range exports (REQ-EXP-001, 002); Verify Library verifies the running
   library (RFC-0002 REQ-PRV-023, 025, 080); Re-parse Sessions… is
   RFC-0002 REQ-PRV-063's action.
+- Find Next and Find Previous are RFC-0012 REQ-SRC-147's Next Result and
+  Previous Result, enabled while a result of a search is open.
+- The File menu's indexing commands have no keys: Pause Indexing, enabled
+  while `search.indexingPaused` is off, and Resume Indexing, enabled while
+  it is on, both also in the status bar's indexing control (RFC-0012
+  REQ-SRC-207, 263, 264; D7141-126); Reindex, enabled while semantic
+  search is available (RFC-0012 REQ-SRC-027, 168, 272; D7141-126), and
+  Rebuild Keyword Index (RFC-0012 REQ-SRC-288), these two each asking for
+  confirmation.
 - macOS places About and Settings in the app menu and offers a Window
   menu even for one window, so Full Keyboard Access reaches Minimize and
   Zoom (S5). Its Help menu gets the system's search field through the
@@ -326,6 +353,7 @@ Command shortcuts first, then the window-wide key bindings:
 | Export… | Shift+Command+E | Ctrl+Shift+E |
 | Settings… | Command+comma | Ctrl+comma |
 | Find | Command+F | Ctrl+F |
+| Find Next, Find Previous | Command+G, Shift+Command+G | F3, Shift+F3 |
 | Copy Record Reference, Go to Record… | Shift+Command+C, Command+L | Ctrl+Shift+C, Ctrl+L |
 | Library Pane, Detail Panel | Shift+Command+L, Shift+Command+D | Ctrl+Shift+L, Ctrl+Shift+D |
 | Provenance Band, Raw Text | Shift+Command+B, Shift+Command+T | Ctrl+Shift+B, Ctrl+Shift+T |
@@ -366,8 +394,8 @@ panel, status bar; a hidden region is skipped. Within a region:
 - **Band**: its switch and its field menu.
 - **Detail panel**: its fields, the raw panel's windows (RFC-0001
   REQ-UI-025, 085) and Close.
-- **Status bar**: the queue's cancel controls, Re-parse and the update
-  controls.
+- **Status bar**: the queue's cancel controls, Re-parse, Pause Indexing
+  or Resume Indexing, and the update controls.
 
 A session of many code blocks would give hundreds of tab stops if each
 were in the window's tab order; entering a row with Enter keeps the order
@@ -392,11 +420,17 @@ renderer reads values through the settings channel.
 | Provenance band | `band.edge` | `top`, `bottom`, `left`, `right` (`top`) | RFC-0001 REQ-UI-047 |
 | Provenance band | `band.density` | `compact`, `regular` (`regular`) | RFC-0001 REQ-UI-048 |
 | Updates | `updates` | `automatic`, `notify`, `off` (`automatic`) | RFC-0010 REQ-UPD-003, 004 |
+| Search | `search.semantic` | `true`, `false` (default per RFC-0012 Unresolved question 1, until answered); semantic results in searches (indexing always runs) | RFC-0012 REQ-SRC-021, 116, 158 to 160, 162 |
+| Search | `search.nearSpellings` | `true`, `false` (`false`) | RFC-0012 REQ-SRC-006, 130 |
+| Search | `search.indexingPaused` | `true`, `false` (`false`); set by Pause or `viewsesh index --pause`, and lasting until Resume or `viewsesh index --resume` | RFC-0012 REQ-SRC-208, 265, 277, 278 |
 
 RFC-0012 adds its search settings to this table, among them the switch
-for the semantic search alpha (D7141-108). Changes apply at once, as
-Microsoft's settings guidance asks (S6), and are not custody entries,
-except the library location's (RFC-0001 REQ-UI-018). The OS's own
+for the semantic search alpha (D7141-108). The Settings view's search
+section also shows the index size and offers Pause Indexing and Resume
+Indexing, Reindex, Rebuild Keyword Index and Remove Search Index
+(RFC-0012 REQ-SRC-029, 171, 172, 263, 272, 288; D7141-126). Changes apply
+at once, as Microsoft's settings guidance asks (S6), and are not custody
+entries, except the library location's (RFC-0001 REQ-UI-018). The OS's own
 accessibility settings (contrast, motion, text size) are followed, not
 repeated here (S5).
 
@@ -550,11 +584,11 @@ REQ-SEC-352 to T2, as its REQ-SEC-150 requires.
 
 | Layer | Proves |
 |-------|--------|
-| DOM tests over a fixture library: the regions and their labels, the empty state with its button and drop text, the first-run view and Help > Notices, the detail panel returning focus, each view opening inside the main window and Escape restoring the view and focus | REQ-UI-200 to 202, 204, 206 |
+| DOM tests over a fixture library: the regions and their labels, the empty state with its button and drop text, the first-run view, with the line offering semantic search only where `search.semantic` ships off, and Help > Notices, the detail panel returning focus, each view opening inside the main window and Escape restoring the view and focus | REQ-UI-200 to 202, 204, 206 |
 | E2E: a session selected for 300 ms opens with focus kept in the list, and arrowing past sessions faster opens none of them; selecting three keeps the open session and shows "3 selected"; each View command hides and shows its pane; the window title with and without a session | REQ-UI-203, 205, 207 |
-| DOM tests: the status bar's library name and variable, the queue with cancel controls, the re-parse count and command, the update notice and restart control | REQ-UI-208 |
+| DOM tests: the status bar's library name and variable, the queue with cancel controls, the re-parse count and command, the update notice and restart control, the indexing progress with Pause Indexing or Resume Indexing, and `Indexing paused` while paused | REQ-UI-208 |
 | Unit over every error of the string table: names its item, says what happened and what to do, passes RFC-0001 REQ-UI-104's blocklist, holds no stack trace; lint finds no literal interface text outside the string table; the document's `lang`, and `lang=""` on every element that holds transcript content | REQ-UI-209, 211 |
-| E2E with an accessibility-tree probe: ingest progress, outcomes, the job queue, export progress, update notices and search counts arrive as `status` or `alert` and focus does not move; a notice with an action stays until dismissed | REQ-UI-210 |
+| E2E with an accessibility-tree probe: ingest progress, outcomes, the job queue, export progress, update notices, search counts, indexing progress and `Indexing paused` arrive as `status` or `alert` and focus does not move; a notice with an action stays until dismissed | REQ-UI-210 |
 | Unit over the command table per OS: every entry has a label and an enabled condition, every command a menu place; no key shared where both entries can act; no reserved shortcut; every shortcut holds Command or Control or is a function key; no shortcut or key binding is a character key alone or with only Shift; the built menus and context menu match Design, "Menus" and "Commands"; disabled commands show disabled | REQ-UI-212 to 214 |
 | E2E per OS, generated from the command table: each command invoked from its menu by keyboard and by its shortcut, each key binding in its region; a Tab and F6 walk of every view reaches every control and returns to its start; Escape closes each dialog and returns focus | REQ-UI-215, 216 |
 | E2E over a 100,000-record fixture: each session-view key moves as REQ-UI-217 says; subtrees collapse and expand through the spawning row's disclosure button and its `aria-expanded`; every row's name, `aria-posinset` and `aria-setsize`; the focused row stays in the DOM after scrolling 10,000 rows away and back; a code block takes focus inside its record and scrolls with the arrows | REQ-UI-217 to 219 |
