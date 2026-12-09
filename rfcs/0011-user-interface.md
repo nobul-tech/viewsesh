@@ -186,8 +186,6 @@ Terms:
 
 ### Security
 
-IDs REQ-SEC-350 to 399 ([ranges](README.md#requirement-id-ranges)).
-
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-SEC-350 | The app shall set its own application menu before its first window opens; in release builds no menu shall hold an item with the role `reload`, `forceReload`, `toggleDevTools`, `services` or `about`, and no menu item shall open a URL, call `shell.openExternal` or `shell.openPath`, or open a window, Help items opening bundled documents in the main window (RFC-0001 REQ-UI-056). [example] |
@@ -199,16 +197,16 @@ IDs REQ-SEC-350 to 399 ([ranges](README.md#requirement-id-ranges)).
 ### Screens
 
 ```text
-+--------------------------------------------------------------------+
++---------------------------------------------------------------------+
 | toolbar: Add Folder, Export, band, formatted/raw, search (RFC-0012) |
-+---------------+----------------------------------+-----------------+
-| library pane  | band (any edge, RFC-0001)        | detail panel    |
-| sessions,     +----------------------------------+ provenance      |
-| multi-select  | session view: gutter | content   | fields or raw   |
-|               | one row per record               | bytes and hex   |
-+---------------+----------------------------------+-----------------+
-| status bar: library, job queue, re-parse count, update notice      |
-+--------------------------------------------------------------------+
++---------------+----------------------------------+------------------+
+| library pane  | band (any edge, RFC-0001)        | detail panel     |
+| sessions,     +----------------------------------+ provenance       |
+| multi-select  | session view: gutter | content   | fields or raw    |
+|               | one row per record               | bytes and hex    |
++---------------+----------------------------------+------------------+
+| status bar: library, job queue, re-parse count, update notice       |
++---------------------------------------------------------------------+
 ```
 
 The library pane, the detail panel and the status bar can be hidden
@@ -243,9 +241,8 @@ REQ-SEC-007). Settings is a view, not a second window (Alternatives).
 About viewsesh opens the in-app About view, never Electron's `about`
 role, which opens a native panel (S4). The view shows the repository's
 address and `info@nobul.tech` as selectable text; no Help or About item
-opens a web page (REQ-SEC-350).
-The one link the app opens is RFC-0010's release page, on a click in the
-update notice (RFC-0010 REQ-SEC-310).
+opens a web page (REQ-SEC-350). The one link the app opens is RFC-0010's
+release page, on a click in the update notice (RFC-0010 REQ-SEC-310).
 
 ### Search (placeholder)
 
@@ -310,7 +307,7 @@ record values (REQ-SEC-351).
 
 ### Shortcuts
 
-Commands' shortcuts, then the window-wide key bindings:
+Command shortcuts first, then the window-wide key bindings:
 
 | Command or key binding | macOS | Windows and Linux |
 |------------------------|-------|-------------------|
@@ -577,12 +574,12 @@ REQ-SEC-352 to T2, as its REQ-SEC-150 requires.
   the arrow keys themselves (S12); the first manual screen-reader pass
   checks REQ-UI-217's keys with each reader, and `treegrid` is the
   fallback.
-- axe-core: suggested answer: evaluate it as a test-only dependency, alone,
-  at 4.14.0 (published 2026-10-05), moving to 4.14.1 once 30 days old on
-  2026-12-16 (RFC-0004 REQ-SEC-151); its record proves injection under
-  the app's CSP and sandbox, that `target-size` runs, that the dark run
-  and `emulateMedia` take effect under `_electron`, and that
-  `@axe-core/playwright` fails there.
+- How is axe-core approved? Suggested answer: evaluate it as a test-only
+  dependency, alone, at 4.14.0 (published 2026-10-05), moving to 4.14.1
+  once 30 days old on 2026-12-16 (RFC-0004 REQ-SEC-151); its record
+  proves injection under the app's CSP and sandbox, that `target-size`
+  runs, that the dark run and `emulateMedia` take effect under
+  `_electron`, and that `@axe-core/playwright` fails there.
 - Does `page.emulateMedia` reach an Electron window for forced colours
   and reduced motion? Suggested answer: the axe-core evaluation's tests
   answer it; if not, those tests run in the macOS and Windows jobs with
@@ -611,9 +608,10 @@ REQ-SEC-350 to 352). Still to make:
 - [RFC-0009](0009-session-exports.md): its REQ-EXP-200 to 202 test row's
   "axe finds no violation" follows REQ-UI-236's check, by pull request
   (D7141-056).
-- [RFC-0001](0001-architecture.md): its REQ-UI-003 to 050 test row tabs
-  through the controls of overscan rows, which REQ-UI-217 reaches only
-  after Enter; the row follows this RFC's keyboard model.
+- [RFC-0001](0001-architecture.md): its test row for REQ-UI-003 to 005,
+  034 to 038, 044 and 047 to 050 tabs through the controls of overscan
+  rows, which REQ-UI-217 reaches only after Enter; the row follows this
+  RFC's keyboard model.
 - `docs/features.json`: this RFC's features, on acceptance.
 
 ## Sources
