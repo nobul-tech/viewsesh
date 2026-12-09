@@ -4,10 +4,11 @@
 // and a text check that ci.yml runs it on each push to `main`.
 //
 // Fixtures are synthetic: people at example.com, the agent identity
-// info@nobul.tech, a noreply-shaped merging account at example.com (the
-// squash author of D7141-104; never the real one), and the Dependabot
-// address read at run time from the repository's own
-// `.github/bot-authors.json`. Shared contract v1.1 items A to G.
+// info@nobul.tech, a merging account at example.com with a synthetic GitHub
+// login (the squash author of D7141-104; never the real one), and the
+// Dependabot address read at run time from the repository's own
+// `.github/bot-authors.json`. Shared contract v1.1 items A to G; v1.3 items
+// O and P (--author-login, resolved through a fake gh).
 
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,10 +29,12 @@ const VENDOR = 'noreply' + AT + 'anthropic.com';
 const PAT = 'pat.doe' + AT + 'example.com';
 const SAM = 'sam.roe' + AT + 'example.com';
 const OTHER_AGENT = 'agent' + AT + 'example.com';
-const MERGER = '12345+merger' + AT + 'users.noreply.example.com';
+// The merging account's commit address and GitHub login (D7141-104, contract v1.3 item O): synthetic.
+const MERGER = 'merger' + AT + 'example.com';
+const MERGER_LOGIN = 'example-merger';
 const BOT: string = JSON.parse(fs.readFileSync(path.join(ROOT, '.github', 'bot-authors.json'), 'utf8')).bots[0].author_email;
 const OPTS: CheckOptions = { agentEmail: AGENT, bots: [BOT] };
-const WITH_AUTHOR: CheckOptions = { agentEmail: AGENT, bots: [BOT], author: MERGER };
+const WITH_LOGIN: CheckOptions = { agentEmail: AGENT, bots: [BOT], authorLogin: MERGER_LOGIN };
 
 const ATTESTED = [
   'Assisted-by: claude-code:example-model-a',
@@ -56,13 +59,14 @@ const UNATTESTED_MSG = message('feat: synthetic change', 'Description.', `Co-Aut
 const BARE_MSG = message('fix: synthetic change', 'No trailers at all.');
 const WRONG_SIGNOFF_MSG = message('fix: synthetic change', 'Description.', `Signed-off-by: Sam Roe <${SAM}>`);
 
-function passes(authorEmail: string, msg: string, opts: CheckOptions = OPTS): void {
-  const r = checkCommit({ authorEmail, message: msg }, opts);
+/** `resolvedLogin` is the GitHub login the commit's author resolves to, as cli.ts reads it from gh (item O). */
+function passes(authorEmail: string, msg: string, opts: CheckOptions = OPTS, resolvedLogin?: string): void {
+  const r = checkCommit({ authorEmail, message: msg, resolvedLogin }, opts);
   assert.deepEqual(r, { ok: true, findings: [] });
 }
 
-function fails(authorEmail: string, msg: string, rule: RegExp, opts: CheckOptions = OPTS): void {
-  const r = checkCommit({ authorEmail, message: msg }, opts);
+function fails(authorEmail: string, msg: string, rule: RegExp, opts: CheckOptions = OPTS, resolvedLogin?: string): void {
+  const r = checkCommit({ authorEmail, message: msg, resolvedLogin }, opts);
   assert.equal(r.ok, false, JSON.stringify(r));
   assert.ok(r.findings.length > 0, 'at least one finding');
   assert.ok(r.findings.some((f) => rule.test(f)), `a finding names ${rule}: ${JSON.stringify(r.findings)}`);
@@ -113,19 +117,33 @@ test('REQ-HRN-101 checkCommit honours the agent identity it is given (--agent-em
   fails(AGENT, AGENT_MSG, /REQ-(HRN|BLD)-\d{3}/, other);
 });
 
-test('REQ-HRN-101 checkCommit passes an attested commit by the --author address, Signed-off-by included (D7141-104)', () => {
-  passes(MERGER, AGENT_MSG, WITH_AUTHOR);
-  passes(MERGER, SQUASH_MSG, WITH_AUTHOR);
-  passes(AGENT, SQUASH_MSG, WITH_AUTHOR);
-  fails(MERGER, SQUASH_MSG, /REQ-(HRN|BLD)-\d{3}/);
-  fails(MERGER, BARE_MSG, /REQ-HRN-022|REQ-BLD-054/, WITH_AUTHOR);
-  fails(PAT, AGENT_MSG, /REQ-(HRN|BLD)-\d{3}/, WITH_AUTHOR);
+test('REQ-HRN-101 checkCommit passes an attested commit whose author resolves to the --author-login account, Signed-off-by included (D7141-104)', () => {
+  passes(MERGER, AGENT_MSG, WITH_LOGIN, MERGER_LOGIN);
+  passes(MERGER, SQUASH_MSG, WITH_LOGIN, MERGER_LOGIN);
+  passes(MERGER, SQUASH_MSG, WITH_LOGIN, MERGER_LOGIN.toUpperCase());
+  passes(AGENT, SQUASH_MSG, WITH_LOGIN, 'some-other-account');
+  passes(AGENT, SQUASH_MSG, WITH_LOGIN);
+});
+
+test('REQ-HRN-101 checkCommit fails an attested non-agent commit unless its resolved login is the --author-login account', () => {
+  fails(MERGER, SQUASH_MSG, /REQ-(HRN|BLD)-\d{3}/, WITH_LOGIN, 'some-other-account');
+  fails(MERGER, SQUASH_MSG, /REQ-(HRN|BLD)-\d{3}/, WITH_LOGIN);
+  fails(MERGER, SQUASH_MSG, /REQ-(HRN|BLD)-\d{3}/, OPTS, MERGER_LOGIN);
+  fails(MERGER, SQUASH_MSG, /REQ-(HRN|BLD)-\d{3}/, OPTS);
+});
+
+test('REQ-HRN-101 checkCommit leaves unattested commits unaffected by --author-login', () => {
+  passes(PAT, PERSON_MSG, WITH_LOGIN, MERGER_LOGIN);
+  passes(BOT, BOT_MSG, WITH_LOGIN, MERGER_LOGIN);
+  fails(MERGER, BARE_MSG, /REQ-HRN-022|REQ-BLD-054/, WITH_LOGIN, MERGER_LOGIN);
+  fails(AGENT, UNATTESTED_MSG, /REQ-HRN-021/, WITH_LOGIN, MERGER_LOGIN);
+  fails(PAT, WRONG_SIGNOFF_MSG, /REQ-HRN-022|REQ-BLD-054/, WITH_LOGIN, MERGER_LOGIN);
 });
 
 test('REQ-HRN-101 checkCommit compares addresses without regard to case', () => {
   passes(AGENT.toUpperCase(), AGENT_MSG);
   passes('Pat.Doe' + AT + 'Example.COM', PERSON_MSG);
-  passes(MERGER.toUpperCase(), SQUASH_MSG, WITH_AUTHOR);
+  passes(MERGER.toUpperCase(), SQUASH_MSG, WITH_LOGIN, MERGER_LOGIN);
   passes(BOT.toUpperCase(), BOT_MSG);
   fails(AGENT.toUpperCase(), UNATTESTED_MSG, /REQ-HRN-021/);
 });
@@ -246,15 +264,128 @@ test('REQ-HRN-101 check-commit honours --agent-email', () => {
   assert.equal(r.status, 0, r.out);
 });
 
-test('REQ-HRN-101 check-commit --author passes a squash commit by the merging account', () => {
+// ---- --author-login: GitHub resolves the commit's author (contract v1.3, item O) ----
+
+const FAKE_BOTS = path.join(os.tmpdir(), 'viewsesh-attest-fake-io', 'bot-authors.json');
+const FAKE_BOTS_JSON = JSON.stringify({ version: 1, bots: [{ role: 'dependabot', author_email: BOT }] });
+
+function loginArgs(sha: string): string[] {
+  return ['api', `repos/{owner}/{repo}/commits/${sha}`, '--jq', '.author.login'];
+}
+
+function realGitRun(args: string[], cwd: string): ProcResult {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  return { status: r.status ?? 1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+}
+
+/** An io over a real git repository with a fake gh; records gh calls and output. */
+function loginIo(dir: string, gh: (args: string[]) => ProcResult) {
+  const ghCalls: string[][] = [];
+  const text: string[] = [];
+  const io: AttestIo = {
+    runGh: (args) => {
+      ghCalls.push([...args]);
+      return gh(args);
+    },
+    runGit: realGitRun,
+    readFile: (p) => {
+      if (p === FAKE_BOTS) return FAKE_BOTS_JSON;
+      throw Object.assign(new Error(`ENOENT: no such file, open '${p}'`), { code: 'ENOENT' });
+    },
+    writeFile: () => {
+      throw new Error('check-commit writes no file');
+    },
+    cwd: dir,
+    out: (line) => {
+      text.push(line);
+    },
+    err: (line) => {
+      text.push(line);
+    },
+  };
+  return { io, ghCalls, text: () => text.join('\n') };
+}
+
+/** A fake gh that resolves every commit's author login to `login` (stdout as gh prints it). */
+function resolvesTo(stdout: string): (args: string[]) => ProcResult {
+  return (args) =>
+    args.length === 4 && args[0] === 'api' && /^repos\/\{owner\}\/\{repo\}\/commits\/[0-9a-f]{40,64}$/.test(args[1]) && args[2] === '--jq' && args[3] === '.author.login'
+      ? { status: 0, stdout, stderr: '' }
+      : { status: 1, stdout: '', stderr: `fake gh: unexpected arguments ${JSON.stringify(args)}` };
+}
+
+function checkLogin(dir: string, sha: string, gh: (args: string[]) => ProcResult, ...extra: string[]) {
+  const f = loginIo(dir, gh);
+  const status = runAttest(['check-commit', sha, '--bots', FAKE_BOTS, ...extra], f.io);
+  return { status, ghCalls: f.ghCalls, text: f.text() };
+}
+
+test('REQ-HRN-101 check-commit --author-login passes an attested commit whose author GitHub resolves to that login, Signed-off-by included', () => {
   const dir = repo();
-  const bots = botsFile();
+  const attested = commitAs(dir, MERGER, AGENT_MSG);
+  const squash = commitAs(dir, MERGER, SQUASH_MSG);
+  for (const sha of [attested, squash]) {
+    const r = checkLogin(dir, sha, resolvesTo(`${MERGER_LOGIN}\n`), '--author-login', MERGER_LOGIN);
+    assert.equal(r.status, 0, r.text);
+    assert.deepEqual(r.ghCalls, [loginArgs(sha)], 'gh api repos/{owner}/{repo}/commits/<full sha> --jq .author.login');
+  }
+  const eq = checkLogin(dir, squash, resolvesTo(`${MERGER_LOGIN}\n`), `--author-login=${MERGER_LOGIN}`);
+  assert.equal(eq.status, 0, eq.text);
+});
+
+test('REQ-HRN-101 check-commit --author-login fails an attested commit whose resolved login differs, naming the rule', () => {
+  const dir = repo();
   const sha = commitAs(dir, MERGER, SQUASH_MSG);
-  const without = check(dir, [sha, '--bots', bots]);
-  assert.equal(without.status, 1, without.out);
-  const r = check(dir, [sha, '--bots', bots, '--author', MERGER]);
-  assert.equal(r.status, 0, r.out);
-  assert.equal(check(dir, [sha, '--bots', bots, '--author']).status, 2, '--author without its value');
+  const r = checkLogin(dir, sha, resolvesTo('some-other-account\n'), '--author-login', MERGER_LOGIN);
+  assert.equal(r.status, 1, r.text);
+  assert.match(r.text, /REQ-(HRN|BLD)-\d{3}/);
+});
+
+test('REQ-HRN-101 check-commit --author-login exits 3 when gh fails or resolves no login', () => {
+  const dir = repo();
+  const sha = commitAs(dir, MERGER, SQUASH_MSG);
+  const failing = (): ProcResult => ({ status: 1, stdout: '', stderr: 'gh: synthetic failure' });
+  assert.equal(checkLogin(dir, sha, failing, '--author-login', MERGER_LOGIN).status, 3, 'gh failing');
+  for (const stdout of ['', '\n', 'null\n']) {
+    const r = checkLogin(dir, sha, resolvesTo(stdout), '--author-login', MERGER_LOGIN);
+    assert.equal(r.status, 3, `${JSON.stringify(stdout)}: ${r.text}`);
+  }
+});
+
+test('REQ-HRN-101 check-commit without --author-login passes only the agent identity, and runs no gh', () => {
+  const dir = repo();
+  const byMerger = checkLogin(dir, commitAs(dir, MERGER, SQUASH_MSG), resolvesTo(`${MERGER_LOGIN}\n`));
+  assert.equal(byMerger.status, 1, byMerger.text);
+  const byAgent = checkLogin(dir, commitAs(dir, AGENT, SQUASH_MSG), resolvesTo(`${MERGER_LOGIN}\n`));
+  assert.equal(byAgent.status, 0, byAgent.text);
+  assert.deepEqual([...byMerger.ghCalls, ...byAgent.ghCalls], []);
+});
+
+test("REQ-HRN-101 check-commit --author-login leaves unattested and agent-identity commits as they were, and asks gh only about other attested commits", () => {
+  const dir = repo();
+  const failing = (): ProcResult => ({ status: 1, stdout: '', stderr: 'gh: must not be asked' });
+  const cases: [string, string, number][] = [
+    [PAT, PERSON_MSG, 0],
+    [BOT, BOT_MSG, 0],
+    [AGENT, AGENT_MSG, 0],
+    [AGENT, SQUASH_MSG, 0],
+    [PAT, BARE_MSG, 1],
+    [MERGER, BARE_MSG, 1],
+    [AGENT, UNATTESTED_MSG, 1],
+  ];
+  for (const [author, msg, want] of cases) {
+    const r = checkLogin(dir, commitAs(dir, author, msg), failing, '--author-login', MERGER_LOGIN);
+    assert.equal(r.status, want, `${author} ${msg.split('\n')[0]}: ${r.text}`);
+    assert.deepEqual(r.ghCalls, [], `${author}: no gh call`);
+  }
+});
+
+test('REQ-HRN-101 check-commit no longer takes --author: it exits 2', () => {
+  const dir = repo();
+  const sha = commitAs(dir, MERGER, SQUASH_MSG);
+  const r = check(dir, [sha, '--bots', botsFile(), '--author', MERGER]);
+  assert.equal(r.status, 2, r.out);
+  assert.equal(check(dir, [sha, '--bots', botsFile(), `--author=${MERGER}`]).status, 2, '--author=<address>');
 });
 
 test('REQ-HRN-101 check-commit checks the named revision, not HEAD', () => {
@@ -289,15 +420,16 @@ test('REQ-HRN-101 check-commit usage errors exit 2 and git failures exit 3', () 
 test('REQ-HRN-101 check-commit refuses an extra <rev>, an option given twice or an empty value, and takes --name=value', () => {
   const dir = repo();
   const bots = botsFile();
-  const sha = commitAs(dir, MERGER, SQUASH_MSG);
-  assert.equal(check(dir, [sha, '--bots', bots, `--author=${MERGER}`]).status, 0, '--author=<address>');
-  assert.equal(check(dir, [sha, `--bots=${bots}`, '--author', MERGER]).status, 0, '--bots=<file>');
+  const sha = commitAs(dir, AGENT, SQUASH_MSG);
+  assert.equal(check(dir, [sha, `--bots=${bots}`]).status, 0, '--bots=<file>');
+  assert.equal(check(dir, [sha, '--bots', bots, `--agent-email=${AGENT}`]).status, 0, '--agent-email=<address>');
   for (const args of [
     [sha, 'HEAD', '--bots', bots],
     [sha, '--bots', bots, '--bots', bots],
-    [sha, '--bots', bots, '--author', MERGER, `--author=${MERGER}`],
-    [sha, '--bots', bots, '--author', ''],
-    [sha, '--bots', bots, '--author='],
+    [sha, '--bots', bots, '--author-login', MERGER_LOGIN, `--author-login=${MERGER_LOGIN}`],
+    [sha, '--bots', bots, '--author-login', ''],
+    [sha, '--bots', bots, '--author-login='],
+    [sha, '--bots', bots, '--author-login'],
     [sha, '--bots', bots, '--agent-email='],
   ]) {
     const r = check(dir, args);
@@ -378,16 +510,20 @@ test("REQ-HRN-101 ci.yml's trailers job runs attest check-commit on a push to ma
   const yaml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
   const trailers = jobBlock(yaml, 'trailers');
   assert.ok(trailers !== '', 'ci.yml has a trailers job');
-  assert.match(trailers, /npm run attest -- check-commit/);
   assert.match(trailers, /github\.event_name == 'push'/);
-  // The squash author is the pushing account's noreply address, built at run
-  // time from env values, never from a tracked address (D7141-104; REQ-BLD-053).
-  assert.match(trailers, /--author "\$\{?ACTOR_ID\}?\+\$\{?ACTOR\}?@users\.noreply\.github\.com"/);
-  assert.match(trailers, /^\s+ACTOR_ID: \$\{\{ github\.actor_id \}\}\s*$/m);
+  // The squash author is checked by the pushing account's GitHub login, read
+  // at run time from env values (D7141-104; contract v1.3 item P; REQ-BLD-053).
+  const flat = trailers.replace(/\s+/g, ' ');
+  assert.match(flat, /npm run attest -- check-commit "\$\{?AFTER_SHA\}?" --author-login "\$\{?ACTOR\}?"/);
+  assert.match(trailers, /^\s+AFTER_SHA: \$\{\{ github\.sha \}\}\s*$/m);
   assert.match(trailers, /^\s+ACTOR: \$\{\{ github\.actor \}\}\s*$/m);
+  assert.match(trailers, /^\s+GH_TOKEN: \$\{\{ github\.token \}\}\s*$/m);
   for (const l of trailers.split('\n')) {
-    if (/\$\{\{[^}]*github\.actor/.test(l)) assert.match(l, /^\s+[A-Z][A-Z0-9_]*: \$\{\{/, `only env: entries read github.actor: ${l}`);
+    // `if:` conditions may use an expression; every other one is an env entry, never a run line.
+    if (l.includes('${{') && !/^\s+if:/.test(l)) assert.match(l, /^\s+[A-Z][A-Z0-9_]*: \$\{\{/, `\${{ }} only in env: entries: ${l}`);
   }
+  assert.ok(!yaml.includes('actor_id'), 'no actor_id in ci.yml');
+  assert.ok(!yaml.includes('users.noreply'), 'no noreply address template in ci.yml');
   const ciOk = jobBlock(yaml, 'ci-ok');
   const needs = /needs:\s*\[([^\]]*)\]/.exec(ciOk);
   assert.ok(needs !== null, 'ci-ok lists its needs');
