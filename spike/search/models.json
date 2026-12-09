@@ -1,0 +1,222 @@
+{
+  "note": "Pinned model files for spike 7141-67; size and SHA-256 per file, checked by fetch-models.ts",
+  "generated": "2026-12-09T18:30Z",
+  "models": [
+    {
+      "id": "granite-97m-multilingual-r2",
+      "kind": "onnx",
+      "licence": "Apache-2.0",
+      "onnx": "onnx/model_int8.onnx",
+      "files": [
+        {
+          "repo": "onnx-community/granite-embedding-97m-multilingual-r2-ONNX",
+          "commit": "536a9f241cb3f02a9c5995a1e708c784bd274859",
+          "path": "onnx/model_int8.onnx",
+          "size": 97858099,
+          "sha256": "704c1ebca5fbb7cd83ced41827658ac4c9990c64f7f2874d22b78044e5022e22",
+          "lfs": true
+        },
+        {
+          "repo": "onnx-community/granite-embedding-97m-multilingual-r2-ONNX",
+          "commit": "536a9f241cb3f02a9c5995a1e708c784bd274859",
+          "path": "tokenizer.json",
+          "size": 25301671,
+          "sha256": "51947676cae1f991fa51c6b9a24e14ee5460e5f0b9f692f13bb3159829d1592a",
+          "lfs": true
+        },
+        {
+          "repo": "onnx-community/granite-embedding-97m-multilingual-r2-ONNX",
+          "commit": "536a9f241cb3f02a9c5995a1e708c784bd274859",
+          "path": "tokenizer_config.json",
+          "size": 12860,
+          "sha256": "6ed69389e30a8ecabfce2f9ebcdf0c908b34056f24d994340f2f216521c057d5",
+          "gitOid": "6a228fd8b96ac3833a7878c92653c9dc4f85ac5d",
+          "lfs": false
+        },
+        {
+          "repo": "onnx-community/granite-embedding-97m-multilingual-r2-ONNX",
+          "commit": "536a9f241cb3f02a9c5995a1e708c784bd274859",
+          "path": "config.json",
+          "size": 1215,
+          "sha256": "ae74d55a56f779774cb9a8e63d3c2da9ae1af83c00229ffdff43d0b38407a0ee",
+          "gitOid": "86f913c0cb483de787c98af3c97fdcbe546997e1",
+          "lfs": false
+        },
+        {
+          "repo": "onnx-community/granite-embedding-97m-multilingual-r2-ONNX",
+          "commit": "536a9f241cb3f02a9c5995a1e708c784bd274859",
+          "path": "special_tokens_map.json",
+          "size": 871,
+          "sha256": "013787ee251ff611722479197c00853b62113ad303cb0a36524231783c676c69",
+          "gitOid": "d1a49f7ece7a2cf8ba21f77d97b2413e142ab73b",
+          "lfs": false
+        },
+        {
+          "repo": "ibm-granite/granite-embedding-97m-multilingual-r2",
+          "commit": "835ad14087e140460703cf0fae09f97d469d65c2",
+          "path": "1_Pooling/config.json",
+          "size": 313,
+          "sha256": "8bc5c9a40814fcf48d2fbe7cfeff4bee6736c3c2a823ba0ce098985c59d12ab7",
+          "gitOid": "95356aec72a5451eb362f23b30543efa547221e2",
+          "lfs": false
+        },
+        {
+          "repo": "ibm-granite/granite-embedding-97m-multilingual-r2",
+          "commit": "835ad14087e140460703cf0fae09f97d469d65c2",
+          "path": "modules.json",
+          "size": 349,
+          "sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf",
+          "gitOid": "952a9b81c0bfd99800fabf352f69c7ccd46c5e43",
+          "lfs": false
+        },
+        {
+          "repo": "ibm-granite/granite-embedding-97m-multilingual-r2",
+          "commit": "835ad14087e140460703cf0fae09f97d469d65c2",
+          "path": "sentence_bert_config.json",
+          "size": 60,
+          "sha256": "967ef958285e4a7a37d8ff1832473d967edd913b4e48572f31c3d3ea361d5327",
+          "gitOid": "4cf43a4f6f3e8493efb2bba6fbea420216221110",
+          "lfs": false
+        },
+        {
+          "repo": "ibm-granite/granite-embedding-97m-multilingual-r2",
+          "commit": "835ad14087e140460703cf0fae09f97d469d65c2",
+          "path": "config_sentence_transformers.json",
+          "size": 283,
+          "sha256": "93a59cbc7d82a47a7148719d9b21c0f2f111121e495b3918143184f4cd0ea25e",
+          "gitOid": "3ab1bc63caa3ea50028214685fad2b278d49ca2b",
+          "lfs": false
+        }
+      ]
+    },
+    {
+      "id": "granite-small-english-r2",
+      "kind": "onnx",
+      "licence": "Apache-2.0",
+      "onnx": "onnx/model_quantized.onnx",
+      "files": [
+        {
+          "repo": "onnx-community/granite-embedding-small-english-r2-ONNX",
+          "commit": "1dc7835ba0cb9c76a3618d0bf0c427c97671b3c8",
+          "path": "onnx/model_quantized.onnx",
+          "size": 598902,
+          "sha256": "a3fad524afc3f060216a8ddbb1ac89c9b6498fba8995b5718bde879076a2e9ba",
+          "lfs": true
+        },
+        {
+          "repo": "onnx-community/granite-embedding-small-english-r2-ONNX",
+          "commit": "1dc7835ba0cb9c76a3618d0bf0c427c97671b3c8",
+          "path": "onnx/model_quantized.onnx_data",
+          "size": 51885568,
+          "sha256": "1f4cf47e4adec7f7ae09db03d071ba8667e07f9a4203142c7efa8d37fe453597",
+          "lfs": true
+        },
+        {
+          "repo": "onnx-community/granite-embedding-small-english-r2-ONNX",
+          "commit": "1dc7835ba0cb9c76a3618d0bf0c427c97671b3c8",
+          "path": "tokenizer.json",
+          "size": 2128614,
+          "sha256": "feeb83348dcb033bc6b9d2e1f7906ca9eb2d122845000c9416d894d7c2927149",
+          "gitOid": "695dc19b96be8e5b3d7d7d75665ba7ead2f3a17a",
+          "lfs": false
+        },
+        {
+          "repo": "onnx-community/granite-embedding-small-english-r2-ONNX",
+          "commit": "1dc7835ba0cb9c76a3618d0bf0c427c97671b3c8",
+          "path": "tokenizer_config.json",
+          "size": 20839,
+          "sha256": "ce06781b38bb393db68c9e0709bddd31ef5d88f2c6fbb3fd9f369778fb85e451",
+          "gitOid": "0e0ec60fe3d43c52b03038e3bd1f113e96be5b0a",
+          "lfs": false
+        },
+        {
+          "repo": "onnx-community/granite-embedding-small-english-r2-ONNX",
+          "commit": "1dc7835ba0cb9c76a3618d0bf0c427c97671b3c8",
+          "path": "config.json",
+          "size": 1526,
+          "sha256": "1a1710c20911da8c96179716bf44058e54cca6fa7952cce77be83ef05edae3ee",
+          "gitOid": "1390978c2ea69f1a36aa9e4fd65787ebd779b641",
+          "lfs": false
+        },
+        {
+          "repo": "onnx-community/granite-embedding-small-english-r2-ONNX",
+          "commit": "1dc7835ba0cb9c76a3618d0bf0c427c97671b3c8",
+          "path": "special_tokens_map.json",
+          "size": 694,
+          "sha256": "ea97ecdbcc73713039d8d64dbb05e3689495c96657fbd9a18f5bed381be81049",
+          "gitOid": "6bf65ea14185a88eef7e24b41c86a953a58dcbad",
+          "lfs": false
+        },
+        {
+          "repo": "ibm-granite/granite-embedding-small-english-r2",
+          "commit": "2ab6fa8ea2d674564defd37171ae19079b864b33",
+          "path": "1_Pooling/config.json",
+          "size": 191,
+          "sha256": "7fae3727656cff4a760964a58f1e4b31695c97c75d2e26346df32a87d494bbca",
+          "gitOid": "7bee187588eb931bb73f2ccf257e06f09d52a8a4",
+          "lfs": false
+        },
+        {
+          "repo": "ibm-granite/granite-embedding-small-english-r2",
+          "commit": "2ab6fa8ea2d674564defd37171ae19079b864b33",
+          "path": "modules.json",
+          "size": 230,
+          "sha256": "0580fad756940809b1bc064ce1e7c1275c8b0dd80869562fe0abeb6f7059cb97",
+          "gitOid": "2c787222b8b9fc64a5a5c6bcf7506e2c4906bec5",
+          "lfs": false
+        },
+        {
+          "repo": "ibm-granite/granite-embedding-small-english-r2",
+          "commit": "2ab6fa8ea2d674564defd37171ae19079b864b33",
+          "path": "sentence_bert_config.json",
+          "size": 55,
+          "sha256": "23aa234ef6021d513cdf56947c07aaa6977000d85dcd1fd423f650b3382a39ca",
+          "gitOid": "b3030f4edaca7791ed3d3bfd6dd41bb25b54718c",
+          "lfs": false
+        }
+      ]
+    },
+    {
+      "id": "blink-8m",
+      "kind": "static",
+      "licence": "MIT",
+      "files": [
+        {
+          "repo": "minishlab/blink-8M",
+          "commit": "7a2065decd4a9b969165b360794a603d2845b0eb",
+          "path": "model.safetensors",
+          "size": 15360088,
+          "sha256": "fa49bc09b0d6856bf29bda135a49b45b20b642aa3b1ce492a13c5ead25e73422",
+          "lfs": true
+        },
+        {
+          "repo": "minishlab/blink-8M",
+          "commit": "7a2065decd4a9b969165b360794a603d2845b0eb",
+          "path": "tokenizer.json",
+          "size": 688359,
+          "sha256": "87dc695b5052b2bddc9dbe396fa4e3bbe28c557f2c8c7374476f183f54f9edfc",
+          "gitOid": "dc4b7567c0afe01435a2d257d7ed4f8578df61e1",
+          "lfs": false
+        },
+        {
+          "repo": "minishlab/blink-8M",
+          "commit": "7a2065decd4a9b969165b360794a603d2845b0eb",
+          "path": "config.json",
+          "size": 198,
+          "sha256": "31cfe867da72c40628ffa438589466cf2768e8d360bf856b2b9c7e6fc531e3f0",
+          "gitOid": "be75126c179c93a0760d4c7ab412a1506c070aa0",
+          "lfs": false
+        },
+        {
+          "repo": "minishlab/blink-8M",
+          "commit": "7a2065decd4a9b969165b360794a603d2845b0eb",
+          "path": "modules.json",
+          "size": 291,
+          "sha256": "0858e4a5e4c99ece0f93eae7660195497a2667a7cfca3dc3223b68df19097056",
+          "gitOid": "59ec12f7be250d4eb664f4abe17eb3903ada9c96",
+          "lfs": false
+        }
+      ]
+    }
+  ]
+}
