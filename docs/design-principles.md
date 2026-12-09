@@ -9,10 +9,11 @@ requirements ([rfcs/](../rfcs/README.md)). NOT the working process
 defaults (user-scope instruction files). **Audience**: Every coding agent
 and contributor (D7141-048).
 
-v1.25 (2026-12-09): P1 and P4 cite D7141-105 and 106 (search), P12 cites
-D7141-107 (RFC-0008 accepted). v1.24: P18's squash author is the address the
-commander chose for the merging account (D7141-104, RFI 7141-89). v1.23: P18
-adds the squash commit's author (D7141-104). v1.22: P18 adds squash-only merges
+v1.25 (2026-12-09): P1 cites D7141-105 and P4 cites D7141-106 (search), P12
+cites D7141-107 (RFC-0008 accepted); doc review 9deb-11 reworded P1 (no
+principle changed). v1.24: P18's squash author is the address the commander
+chose for the merging account (D7141-104, RFI 7141-89). v1.23: P18 adds the
+squash commit's author (D7141-104). v1.22: P18 adds squash-only merges
 (D7141-103). v1.21: the version paragraph, P13 and P14 refilled (cosmetic,
 D7141-049; no principle changed). v1.20: P14 cites D7141-102. v1.19: doc review
 2c6d-6 applied to P4, P13, P14 and P15 (wording; no principle changed). v1.18:
@@ -36,10 +37,10 @@ A principle changes only through a new decision that supersedes its source.
 
 - **P1 A viewer anyone can screenshot.** A friendly desktop browser for AI
   coding-agent transcripts from many harnesses, ingested by dropping a
-  folder, with a toggleable provenance band for screenshots, accessible to
-  WCAG 2.2 AA, exporting one or many sessions to HTML, Markdown and JSON,
-  with keyword search that forgives misspellings and local semantic search
-  where feasible (D7141-001, D7141-005, D7141-032, D7141-044, D7141-060,
+  folder, with a toggleable provenance band for screenshots, keyword search
+  that forgives misspellings and, where feasible, local semantic search,
+  accessible to WCAG 2.2 AA and exporting one or many sessions to HTML,
+  Markdown and JSON (D7141-001, D7141-005, D7141-032, D7141-044, D7141-060,
   D7141-068, D7141-105).
 - **P2 Every line carries its provenance.** As much telemetry and metadata
   per line as the source holds, and every displayed record traces to its

@@ -261,22 +261,23 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     (3c72cad).
   - Mission 7141-62: RFC-0008 v1.9 accepted (D7141-107, P12) after an
     independent conformance check (9deb-3, "accept after fixes", no
-    requirement changed); its 95 remaining requirements are 21 `F-BLD`
-    features, all `failing`. Platforms runs 48352447241 and 48366589119
-    failed without an issue: no hosted runner took `test (xcode-27)`,
-    GitHub cancelled it, and `report-failure` ran only after a failed
-    job. It now runs when a test job fails or is cancelled, a timeout
-    included, unless the whole run was cancelled (REQ-BLD-095). RFC-0004
-    v1.14 maps REQ-HRN-023 in T24 and REQ-BLD-025, 062 and 065 in T3, T12,
-    T13 and T21; `doc-reviewer.md` states MD013's exception for a line
-    with no whitespace past column 80.
+    requirement changed); its 95 requirements outside F-HRN-009 form 21
+    `F-BLD` features, all `failing`. Platforms runs 48352447241 and
+    48366589119 failed and opened no issue: no hosted runner took
+    `test (xcode-27)`, GitHub cancelled it, and `report-failure` ran only
+    after a failed job. It now runs when a test job fails or is cancelled,
+    a timeout included, unless the whole run was cancelled (REQ-BLD-095).
+    RFC-0004 v1.14 maps REQ-HRN-023 in T24 and REQ-BLD-025, 062 and 065
+    in T3, T12, T13 and T21; `doc-reviewer.md` states MD013's exception
+    for a line with no whitespace past column 80.
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-63 (RFC-0001 and 0002 requirement
-     splits), 7141-64 (pins and tool records), 7141-65 (spikes) and
-     7141-66 (RFC-0011, the user interface), under the commander's
-     "90) proceed with all work that is not blocked. all missions are
-     approved to download packages adhering to web standards and tool-eval
-     guidance." (RFI 7141-90).
+     splits), 7141-64 (pins and tool records), 7141-65 (spikes), 7141-66
+     (RFC-0011, the user interface) and 7141-67 (search spikes S1 to S6
+     of research 7141-61), under the commander's "90) proceed with all
+     work that is not blocked. all missions are approved to download
+     packages adhering to web standards and tool-eval guidance."
+     (RFI 7141-90).
   2. **Search RFC** (D7141-105, 106) from research 7141-61 (PR #7).
   3. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
      scaffolding's platform-matrix jobs (RFI 7141-53-2), each added to
@@ -292,8 +293,8 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      "Rulesets" table before then. The `main` ruleset allows squash only
      and requires linear history (RFC-0008 v1.8); rebase and merge
      commits are already off in the repository's settings (RFI 7141-84).
-     Its required CodeQL check blocks every merge until `codeql.yml`
-     reports (RFC-0008 "Still needed").
+     Once applied, its required CodeQL check blocks every merge until
+     `codeql.yml` reports (RFC-0008 "Still needed").
   5. **After the push.** Run the writer-lock probes
      (`7141-44-lock-probes/`) on Windows and Linux, which gate RFC-0002's
      acceptance; run the D7141-063 tools' Phase 2 tests locally on Windows
@@ -306,10 +307,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      once `actions/python-versions` offers it; the three Actions when fixed
      releases ship.
   7. **RFC-0001 to 0004.** Split the compound requirements (m19 in
-     RFC-0001, m30 in RFC-0002; mission 7141-63), with 7141-50's RFI 8 (RFC-0002
-     `process-exit` fields `pending` and `exit_utc` always present; an
-     RFC-0001 test that a pending file already logged is not appended
-     again); then accept, RFC-0002 after the cross-OS lock evidence.
+     RFC-0001, m30 in RFC-0002; mission 7141-63), with 7141-50's RFI 8
+     (RFC-0002 `process-exit` fields `pending` and `exit_utc` always
+     present; an RFC-0001 test that a pending file already logged is not
+     appended again); then accept, RFC-0002 after the cross-OS lock
+     evidence.
   8. **Scaffolding** (RFC-0005, RFC-0008): npm workspaces with
      `packageManager` npm@12.2.2 and the lockfile; lefthook wiring;
      `tools/repo-check`, `tools/md-lint` (MD013 skips code blocks, MD024
@@ -324,15 +326,15 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      release-please and a YAML parser; tool-evaluation records for the
      CodeQL Action and the attestation Action, approved at the Phase 2
      gate before `codeql.yml` and `release.yml` (RFI 9deb-3-1); tests
-     named with REQ-BLD-054 and 086 for the `trailers` checks, which
-     today's tests name only by REQ-HRN-101.
+     named with REQ-BLD-054 and 086 for the `trailers` checks (today two
+     test names cite REQ-BLD-054 and none REQ-BLD-086).
   9. **Spikes** (mission 7141-65): `webUtils.getPathForFile` on a
      dropped directory, 100k-row rendering, export memory,
-     `utilityProcess` and
-     `--permission` (RFC-0001); `printToPDF` text extraction (RFC-0006);
-     Squirrel from a local feed, Smart App Control, the update HTTP
-     client and the CLI launcher after a Squirrel move (RFC-0010); the
-     Cursor code reviewer's `readonly` setting (RFC-0005).
+     `utilityProcess` and `--permission` (RFC-0001); `printToPDF` text
+     extraction (RFC-0006); Squirrel from a local feed, Smart App
+     Control, the update HTTP client and the CLI launcher after a
+     Squirrel move (RFC-0010); the Cursor code reviewer's `readonly`
+     setting (RFC-0005).
   10. **UI RFC** (mission 7141-66): screens, settings, WCAG 2.2 AA
       (D7141-060).
   11. **Smaller follow-ups:** `Since` markers in research 7141-14 (rows

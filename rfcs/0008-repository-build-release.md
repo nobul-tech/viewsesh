@@ -25,8 +25,8 @@ Versions:
   run cancelled as a whole still reports nothing. REQ-BLD-095, its test
   row, "CI workflows" (its paragraph and the `report-failure` row) and
   `platforms.yml`'s condition and comments follow (D7141-095).
-  Conformance check 9deb-3 (verdict "accept after fixes", no requirement
-  changed): the "Acceptance" amendment cites D7141-086 (at most two
+  Conformance check 9deb-3 (verdict "accept after fixes"; its fixes change
+  no requirement): the "Acceptance" amendment cites D7141-086 (at most two
   rounds of design review), and so does Motivation's decision list; the
   traceability amendment says an RFC is Implemented once every
   requirement it does not mark superseded has a passing test, replacing
@@ -40,7 +40,10 @@ Versions:
   other documents need" records this mission's changes. Accepted
   (2026-12-09, D7141-107) by the session commander under the commander's
   delegation (D7141-071), recorded per D7141-056: its requirement IDs are
-  now frozen (D7141-041).
+  now frozen (D7141-041). Doc review 9deb-9, no requirement changed: this
+  entry says 9deb-3's fixes change no requirement; "Changes other
+  documents need" adds the RFC index and the progress log to this
+  mission's changes; "Toolchain pins" is rewrapped.
 - v1.8 (2026-12-09, mission 7141-60-squash-merge): the commander's
   D7141-103, pull requests merge by squash only, closes "Squash merges or
   merge commits?" (Unresolved questions). The `main` ruleset allows squash
@@ -865,15 +868,14 @@ D7141-070 ("Toolchain", "The security-fix exception"). The daily
 `.node-version`, the floor Node, `.python-version`, `packageManager` and
 each entry of `tool-pins.json`, moving the matching pin in each
 tool-evaluation record and each workflow that repeats it too
-(REQ-BLD-094). It uses the release tool's
-GitHub App token, since a pull request opened with the workflow's own
-token starts no workflow runs ("Bot pull requests"); until that App
-exists (Unresolved questions), `pins.yml` does not run, and agents move
-these pins by hand under the same rules. Each such pull request passes
-the dependency gate like any other (REQ-BLD-087, 088); an agent adds the
-changed record's doc-review verdict to its body (RFC-0005 REQ-HRN-016)
-and merges it (D7141-087). A new major line needs its own evaluation and
-approval first.
+(REQ-BLD-094). It uses the release tool's GitHub App token, since a pull
+request opened with the workflow's own token starts no workflow runs
+("Bot pull requests"); until that App exists (Unresolved questions),
+`pins.yml` does not run, and agents move these pins by hand under the
+same rules. Each such pull request passes the dependency gate like any
+other (REQ-BLD-087, 088); an agent adds the changed record's doc-review
+verdict to its body (RFC-0005 REQ-HRN-016) and merges it (D7141-087). A
+new major line needs its own evaluation and approval first.
 
 Records: Node 26 and Python 3.15 are approved at the pins their records
 give, with an explicit exception for the advisories the records list,
@@ -1413,8 +1415,9 @@ Made by mission 7141-62-rfc8-accept with v1.9: `platforms.yml`
 (`report-failure` also reports a cancelled job, REQ-BLD-095); RFC-0004
 v1.14 (T24 maps RFC-0007's REQ-HRN-023; T3, T12, T13 and T21 map
 REQ-BLD-025, 062 and 065); the decision log (D7141-107, this
-acceptance), the design principles (P12) and `docs/features.json` (this
-RFC's features, `failing` until their tests pass).
+acceptance), the design principles (P12), the RFC index (Accepted), the
+progress log and `docs/features.json` (this RFC's features, `failing`
+until their tests pass).
 
 Still needed, each in its own change with the review that document
 requires:

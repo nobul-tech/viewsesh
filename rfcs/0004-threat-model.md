@@ -16,12 +16,13 @@ Versions:
   merging account as a legitimate author of the squash commit of a pull
   request with any agent commit (D7141-104). Doc review 9deb-4: wording
   only. Then RFC-0008's REQ-BLD-025 (the build identity holds no host
-  name, user name or path) maps to T12, whose threat adds a screenshot,
+  name, user name or path) maps to T12, whose threat adds a screenshot;
   062 (a release publishes only after each artifact passed its
-  packaging, smoke and network runs) to T3 and T13, and 065 (signing and
-  notarizing where secrets are configured) to T13 and T21: the security
-  requirements RFC-0008 cites that no threat yet mapped (RFI 9deb-3-2 of
-  conformance check 9deb-3).
+  packaging, smoke and network runs) to T3 and T13; and 065 (signing and
+  notarizing where secrets are configured) to T13 and T21. These are the
+  security requirements RFC-0008's "Security and privacy" lists that no
+  threat yet mapped (RFI 9deb-3-2 of conformance check 9deb-3). Doc
+  review 9deb-10: wording only.
 - v1.13 (2026-12-09, mission 7141-60-squash-merge): T24 maps RFC-0007
   v1.3's REQ-HRN-100 (`attest squash-body` sets the squash commit's
   author) and 101 (`attest check-commit` checks the commit each push
