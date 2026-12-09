@@ -4,31 +4,39 @@
 its date, author and source, so contributors and agents build on settled
 ground. **Scope**: Decisions at any scope (this repo, several repos, the
 commander's own setup) that constrain design, scope, process or
-distribution. NOT design detail (the RFCs in `rfcs/`). NOT task tracking
-(GitHub issues). NOT the repo's principles, which cite these rows
-([design-principles.md](design-principles.md), D7141-050). **Audience**:
-Maintainers, contributors and coding agents.
+distribution, one row each. Design detail lives in the RFCs in `rfcs/`,
+task tracking in GitHub issues, and the repo's principles, which cite these
+rows, in [design-principles.md](design-principles.md) (D7141-050).
+**Audience**: Maintainers, contributors and coding agents.
 
-v1.36 (2026-12-09): D7141-116 (a separate derived search index file; D7141-115
-is reserved for another row) and D7141-117 (the search model's pin moves only by
-a release decision). v1.35: D7141-108 to 114 (search in v0.1, model, runtime,
-pins, scale); the version and ID rules moved to their own paragraph (doc review
-9deb-14, cosmetic). v1.34: D7141-105 to 107 (search; RFC-0008 accepted); this
-paragraph refilled (doc review 9deb-11, cosmetic). v1.33: D7141-104, with squash
-commits under the commander's own address for now (RFI 7141-89; GitHub refused
-the merging account's noreply address), scoped to pull requests with any agent
-commit by the session commander (RFI 9615-a; review after); D7141-103 and 104
-cite RFIs 7141-82 and 83, renumbered from 7141-57 and 58, which turn 45's RFIs
-had already used. v1.32: D7141-103. v1.31: D7141-102. v1.30: D7141-090's Source
-marks the session commander's reading (doc review 2c6d-6, RFI 7141-54-3). v1.29:
-D7141-101. v1.28: D7141-100. v1.27: D7141-098 and 099 (RFC-0005 and RFC-0009
-accepted). v1.26: D7141-097 (RFC-0010 accepted). v1.25: D7141-093 to 096; scope
-labels on D7141-026, 027, 034, 036, 037, 039 and 042 (D7141-096). v1.24:
-D7141-082 to 092. v1.23: D7141-081. v1.22: D7141-080. v1.21: D7141-079. v1.20:
-D7141-078 (RFC-0007 accepted). v1.19: the Source cells of D7141-001 to 013, 017
-to 019, 021 to 023, 031 and 032 quote the commander's words, D7141-030 marks its
-renamed ID, and D7141-016 says where its conditions come from (decision audit
-7141-39); no decision changed. v1.18: D7141-073 to 077.
+v1.37 (2026-12-09): D7141-115 (axe-core, test-only) and D7141-118 to 137 (an MCP
+server in v0.2, the CodeQL and attestation Actions, Sigstore entries, `yaml`,
+release-please, the semantic search backend, harness evals, plain positive
+instructions for agents, pausing, resuming and reindexing embeddings, file
+locations on Windows and Linux, logs, crash data, synced and network folders,
+backups and indexers, path hashes, Windows access control, CPython for the test
+oracles); D7141-105's Source gives the time of its first quotation; the Intent
+states its scope positively (D7141-125). v1.36: D7141-116 (a separate derived
+search index file; D7141-115 is reserved for another row) and D7141-117 (the
+search model's pin moves only by a release decision). v1.35: D7141-108 to 114
+(search in v0.1, model, runtime, pins, scale); the version and ID rules moved to
+their own paragraph (doc review 9deb-14, cosmetic). v1.34: D7141-105 to 107
+(search; RFC-0008 accepted); this paragraph refilled (doc review 9deb-11,
+cosmetic). v1.33: D7141-104, with squash commits under the commander's own
+address for now (RFI 7141-89; GitHub refused the merging account's noreply
+address), scoped to pull requests with any agent commit by the session commander
+(RFI 9615-a; review after); D7141-103 and 104 cite RFIs 7141-82 and 83,
+renumbered from 7141-57 and 58, which turn 45's RFIs had already used. v1.32:
+D7141-103. v1.31: D7141-102. v1.30: D7141-090's Source marks the session
+commander's reading (doc review 2c6d-6, RFI 7141-54-3). v1.29: D7141-101. v1.28:
+D7141-100. v1.27: D7141-098 and 099 (RFC-0005 and RFC-0009 accepted). v1.26:
+D7141-097 (RFC-0010 accepted). v1.25: D7141-093 to 096; scope labels on
+D7141-026, 027, 034, 036, 037, 039 and 042 (D7141-096). v1.24: D7141-082 to 092.
+v1.23: D7141-081. v1.22: D7141-080. v1.21: D7141-079. v1.20: D7141-078 (RFC-0007
+accepted). v1.19: the Source cells of D7141-001 to 013, 017 to 019, 021 to 023,
+031 and 032 quote the commander's words, D7141-030 marks its renamed ID, and
+D7141-016 says where its conditions come from (decision audit 7141-39); no
+decision changed. v1.18: D7141-073 to 077.
 
 The version rises each time rows are appended or their sources corrected. IDs
 are `D<sid4>-<nnn>`: the last four hex digits of the session that recorded the
@@ -140,7 +148,7 @@ decision, then its number in that session (D7141-051).
 | D7141-102 | The agent settings do not get RFC-0008 REQ-BLD-073's release-action deny rules for now; the requirement stays, unmet, until the commander decides otherwise | 2026-12-09 | commander | turn 53, RFI 7141-54-1: "54-1) no" |
 | D7141-103 | Pull requests merge by squash only: one commit per pull request on `main`. RFC-0007's `attest squash-body` tool builds its message, which carries every distinct attestation of the pull request's commits; its author follows D7141-104 | 2026-12-09 | commander | RFI 7141-82 (asked as 7141-57): "lets use squash, thats decided." |
 | D7141-104 | Squash commits of pull requests with any agent commit are authored by the account that merges, `nobul-jose`, under the commander's own address for now ([his own address]; D7141-065 allows it on his commits); their messages carry every attestation of the pull request's commits (REQ-HRN-023), which record the agents. Amends D7141-065 for squash commits only: agents' own commits stay `info@nobul.tech` | 2026-12-09 | commander | RFI 7141-83 (asked as 7141-58): "yes opus-aitools is my account too. 58) use nobul-jose"; RFI 7141-89: "89) use [his own address] for now" |
-| D7141-105 | The app and the CLI offer semantic search with open-source BERT-class models that run locally on macOS, Windows and Linux, and Google-style keyword search that forgives misspellings and capitalization and returns similar words, meanings and adjacent items; if local semantic search is not feasible, keyword search as forgiving as possible is acceptable. The design goes in a search RFC after research 7141-61 | 2026-12-09 | commander | "The cli/app need to support BERT semantic search and google type keyword search.  it needs to be forgiving of spelling errors and return results for similar words/meaning or adjacent items.  I want the BERT models to be open source and run local on mac/linux/windows.  is that possible? if not then keyword search that is as forgiving as possible for misspellings/capitalizations/etc is acceptable."; also "I am also open to the idea of only supporting semantic search on Mac OS X" |
+| D7141-105 | The app and the CLI offer semantic search with open-source BERT-class models that run locally on macOS, Windows and Linux, and Google-style keyword search that forgives misspellings and capitalization and returns similar words, meanings and adjacent items; if local semantic search is not feasible, keyword search as forgiving as possible is acceptable. The design goes in a search RFC after research 7141-61 | 2026-12-09 | commander | "The cli/app need to support BERT semantic search and google type keyword search.  it needs to be forgiving of spelling errors and return results for similar words/meaning or adjacent items.  I want the BERT models to be open source and run local on mac/linux/windows.  is that possible? if not then keyword search that is as forgiving as possible for misspellings/capitalizations/etc is acceptable." (2026-12-09T17:17:01Z); also "I am also open to the idea of only supporting semantic search on Mac OS X" |
 | D7141-106 | The semantic search model ships bundled in the app, so search makes no network access; multilingual models are preferred and English-only is acceptable; whether semantic search ships in v0.1 or v0.2 waits for research 7141-61 | 2026-12-09 | commander | RFIs 7141-86 to 88: "86) yes ... 87) lets wait until results from search research mission return 88) english only is fine, multi preferred." |
 | D7141-107 | RFC-0008 (repository, build and release) v1.9 is accepted: it meets RFC-0000 and every decision and principle, D7141-095, 102, 103 and 104 included, after acceptance review 7141-55's findings and the squash-merge changes were applied | 2026-12-09 | session commander 7141 | under D7141-071 (turn 46: "i defer approval of all rfcs to you"); recorded per D7141-056 |
 | D7141-108 | Semantic search ships in v0.1 as an alpha, beside forgiving keyword search and "show in context", with a setting that turns semantic search on or off; this settles the v0.1 question D7141-106 left open | 2026-12-09 | commander | RFI 7141-87: "87) i want semantic search on v0.1.  it can be an alpha version of semantic search.  there should be a toggle to enable/disable semantic search. ... forgiving and show in context for sure." |
@@ -150,5 +158,26 @@ decision, then its number in that session (D7141-051).
 | D7141-112 | The Node 24 line is approved for the core's and CLI's floor, and the floor is 24.24.0, the 24.x security release of 2026-12-09, under D7141-070 | 2026-12-09 | commander | RFI 7141-94: "94) yes" |
 | D7141-113 | The GitHub CLI `gh` 2.106.0 is approved at the Phase 2 gate; CI installs that release, checked against the SHA-256 its record pins, instead of the runner image's copy | 2026-12-09 | commander | RFI 7141-95: "95) yes" |
 | D7141-114 | viewsesh supports libraries of tens of gigabytes of content in v0.1 and hundreds of gigabytes later. Ingest and search indexing are incremental and run in the background: the app stays usable, and search returns results from what is indexed so far while embeddings are computed. v0.2 supports deleting content (v0.1 deletes nothing, D7141-013, RFC-0002 REQ-STO-016), and the indexes are designed for deletion from v0.1 | 2026-12-09 | commander | RFI 7141-87: "how does the model handle incremental ingests of sessions? how does it support deletions? ... we dont need to support deletions on v0.1 but we do on 0.2.  we need to plan for fast user performance amd experience with incremental ingest of content and deletions.  we cant hang and make the app unusuable during that, we still need to return search results while indexing/embeddings are calculating. ... we need to be able to support 10s or 100s of GBs of content eventually.  thats a decision.  v0.1 can be 10s of GBs." |
+| D7141-115 | axe-core (4.14.0, or 4.14.1 once it is 30 days old on 2026-12-16) is approved as a test-only dependency for RFC-0011's automated accessibility check, once its tool-evaluation record's Phase 2 test passes | 2026-12-09 | commander | RFI 7141-96: "96) yes" |
 | D7141-116 | D7141-047's one SQLite database is the evidence store. Derived, rebuildable search indexes may live in a separate SQLite file in its own subdirectory of the library directory (RFC-0012's `index/search.db`), holding no source line, outside every content and custody root, every hand-over and every verification, and under a lock of its own | 2026-12-09 | session commander 7141 | design review 2e00-2 of RFC-0012 (RFI 2e00-a); D7141-047 is the session commander's own reading of "either html or json or sqlite, whatever makes the most sense"; review after |
 | D7141-117 | The search model's pin is outside D7141-094's automated pin moves: a model change is a release decision made by pull request, with RFC-0012's transition (the previous model bundled for one release while libraries re-index in the background). Narrows D7141-094 for the model only | 2026-12-09 | commander | RFI 7141-97 (design review 2e00-2's RFI 2e00-b): "97) yes" |
+| D7141-118 | viewsesh offers agents a read-only MCP server over stdio (`viewsesh mcp`) to search and read sessions, specified in its own v0.2 RFC; in v0.1 the CLI's `--json` output is the programmatic interface, and there is no local HTTP API | 2026-12-09 | commander | RFI 7141-102: "mcp server is fine 102) yes" |
+| D7141-119 | GitHub's CodeQL Action v4.39.3 and `actions/attest` v4.2.2 are approved at the Phase 2 gate by explicit exception for the advisories in the npm packages they bundle, as D7141-093 approved the setup Actions | 2026-12-09 | commander | RFI 7141-98: "98) approved" |
+| D7141-120 | The attestation Action's Phase 2 test may write entries to Sigstore's public transparency log, more than one if needed | 2026-12-09 | commander | RFI 7141-99: "99) approved, we can do more if needed" |
+| D7141-121 | `yaml` 2.9.1 is tentatively approved for the repository checks' YAML parsing, pending answers on its maintenance, audits and alternatives | 2026-12-09 | commander | RFI 7141-100: "100) tentatively approve.  is the repo well maintained? audited? is there no better option?" |
+| D7141-122 | The release tool is the release-please CLI, pinned as a dev dependency and run by a contract script (`ci:release`) with a GitHub App token the maintainer creates, not release-please's Action | 2026-12-09 | commander | RFI 7141-101: "101) yes" |
+| D7141-123 | The semantic search backend (the search process with its loaded model, and the embedding and index maintenance that follow ingest and deletion) always runs; the semantic search setting only decides whether queries use semantic results. Clarifies D7141-108's toggle | 2026-12-09 | commander | "i want semantic search backend services available for queries always.  the toggle to gurn it on or off is for queries only.  the overhead of dbs and embeddings as we ingest and delete content is always thwre regardless, only queries.  please remediate ad needed" |
+| D7141-124 | Behavioural evals of the agent harness run with each harness's own CLI in print mode (`claude -p`, `agent -p`), so they use the maintainer's harness subscriptions, on the most cost-efficient model that serves each eval; they run on every change to the harness artifacts and weekly, with no budget limit | 2026-12-09 | commander | RFI 7141-112: "112) budget is unlimited.  ideally we run evails with the -p options of a harness cli so we can leverage subscriptions of multiple harmesses for evals.  we will want to use more cost efficiemt models.  run evails onlh on change plus weekly as suggested." |
+| D7141-125 | Instructions written for agents (guides, rules, saved prompts, skills, hook messages, and the intent statements of those files) state what to do, in plain positive sentences: no booster words (capitals or words for emphasis such as MUST, ALWAYS, CRITICAL, IMPORTANT) and no negated scope lines ("NOT ..."); a prohibition is written as the positive rule it protects. RFC requirement text keeps precise prohibitions (EARS); the commander's aitools rules follow through an aitools issue (cross-repo) | 2026-12-09 | commander | RFI 7141-113: "113)agreed booster words need to be removed.  negations should also not be included (all of the NOT stuff doesnt help) these are decissions and design principles"; RFI 7141-115: "115) yes on both" |
+| D7141-126 | Pause, Resume and Reindex are supported user actions on the semantic index's embeddings, in the app and the CLI | 2026-12-09 | commander | RFI 7141-114: "114) pause/resume/reindex should all be supported actions on embeddings." |
+| D7141-127 | On Windows every viewsesh file lives under `%LOCALAPPDATA%\nobul\viewsesh`, outside Roaming `%APPDATA%` and Squirrel's install directory; amends RFC-0008's naming conventions | 2026-12-09 | commander | RFI 7141-103: "103-111) yes" |
+| D7141-128 | On Linux viewsesh follows the XDG base directories: settings in `$XDG_CONFIG_HOME/viewsesh`, the default library in `$XDG_DATA_HOME/viewsesh`, logs with no library in `$XDG_STATE_HOME/viewsesh`, caches in `$XDG_CACHE_HOME/viewsesh` | 2026-12-09 | commander | RFI 7141-104: "103-111) yes" |
+| D7141-129 | Product logs are not stored content under P9 and D7141-114: v0.1 caps each log file and the logs directory, deletes log files older than 30 days and records each deletion in the next log file | 2026-12-09 | commander | RFI 7141-105: "103-111) yes" |
+| D7141-130 | Release builds never start Electron's crash reporter, so viewsesh writes no memory dumps; the OS's own crash handlers stay as the user set them, and the privacy notice says so | 2026-12-09 | commander | RFI 7141-106: "103-111) yes" |
+| D7141-131 | With no library open, product logs go to the `state` location, under the same content rules | 2026-12-09 | commander | RFI 7141-107: "103-111) yes" |
+| D7141-132 | viewsesh refuses a library on a network file system, and asks for confirmation, after a warning, before using a library in a synced folder (iCloud, OneDrive and similar) | 2026-12-09 | commander | RFI 7141-108: "103-111) yes" |
+| D7141-133 | Derived data (`index/`, `work/`, caches) is excluded from backups and OS content indexers, and the library is marked for indexers to skip, with the same file names on every OS, while `viewsesh.db` stays in backups; the first-run notice says what the OS may still index or back up | 2026-12-09 | commander | RFI 7141-109: "103-111) yes" |
+| D7141-134 | Product logs name paths by their plain SHA-256, documented as pseudonymous | 2026-12-09 | commander | RFI 7141-110: "103-111) yes" |
+| D7141-135 | On Windows, v0.1 keeps the user profile's inherited access control on viewsesh's files, as the Windows spike confirms, in place of setting its own; amends RFC-0002 REQ-SEC-061's Windows clause | 2026-12-09 | commander | RFI 7141-111: "103-111) yes" |
+| D7141-136 | `yaml` 2.9.1 is approved at the Phase 2 gate, pinned exactly, with its disclosures (one maintainer, no third-party audit); confirms D7141-121's tentative approval | 2026-12-09 | commander | RFI 7141-116: "116) yes" |
+| D7141-137 | (user) CPython 3.15.3 is installed on the commander's Mac with `uv` for the Python test oracles | 2026-12-09 | commander | RFI 7141-117: "117) yes" |
