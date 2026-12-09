@@ -33,13 +33,13 @@ mission 7141-19):
   066 into 066 and 078 to 080; 057 into 057 and 081; 058 into 058, 082 and
   083; 059 into 059 and 084 to 086; 065 into 065, 087 and 088; 067 into
   067 and 089; 068 into 068 and 090 to 092; 062 into 062 and 093.
-  REQ-PRV-041 and 063 open with "While" (a state). Tags now match their
-  test rows: REQ-PRV-001, 016, 021, 023, 035, 039, 043, REQ-STO-014, 020,
-  024, 028, REQ-SEC-050 and 062 are `[example]`, REQ-SEC-057 and 066
-  `[property]`. The `process-exit` entry always has `pending` and
-  `exit_utc` (7141-50's RFI 8; doc review 806b-5). Citations of split IDs,
-  this file's and RFC-0001's, follow them; equivalence review 01ea-5
-  checked every split.
+  REQ-PRV-041 and 063 open with "While" (a state), not "When". Tags now
+  match their test rows: REQ-PRV-001, 016, 021, 023, 035, 039, 043,
+  REQ-STO-014, 020, 024, 028, REQ-SEC-050 and 062 are `[example]`,
+  REQ-SEC-057 and 066 `[property]`. The `process-exit` entry always has
+  `pending` and `exit_utc` (7141-50's RFI 8; doc review 806b-5). This
+  file's citations of split IDs, its own and RFC-0001's, follow the
+  splits; equivalence review 01ea-5 checked every split.
 - v1.10 (2026-12-09, session commander, from mission 7141-48's proposal
   1): pending `process-exit` entries are saved under `pending/` in the
   user-data directory, and the entry appended from one records its ID and
@@ -569,7 +569,7 @@ of its canonical JSON, and `prev_hash` of entry 1 is 64 `0` characters.
 | `handover` | output file hash, library content and custody roots |
 | `migration` | old and new schema version, library content root before and after |
 | `location-change` | old and new library path (hex) and each library's head; written in the old library, and the new library's first entry cites it; for an opened hand-over (RFC-0001 REQ-UI-062, 068 to 074), the entry that names the file as the old library is written in the copy, which continues the file's chain, never in the file, and records the file's SHA-256 |
-| `process-exit` | process kind (utility, renderer, export), exit reason and code, the session content root and record locators in progress, and the started entry's seq when an ingest or reparse was running (that run then also gets `ingest-interrupted` or `reparse-interrupted`); `pending`: the pending file's ID; and `exit_utc`: the time of the exit |
+| `process-exit` | process kind (utility, renderer, export); exit reason and code; the session content root and record locators in progress; the started entry's seq when an ingest or reparse was running (that run then also gets `ingest-interrupted` or `reparse-interrupted`); `pending`: the pending file's ID; `exit_utc`: the time of the exit |
 | `verify` (running library) | result, content root, custody anchor |
 
 A run's custody rows are its occurrences and the record_acquisition rows
@@ -783,9 +783,10 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
   of writing jobs lives in the main process, so a utility crash loses no
   queued job; after three unexpected exits within 60 s the app stops
   restarting the utility process and says so, and the pending files stay
-  until a utility process appends them. One app instance per user-data directory
-  (REQ-STO-023) is Electron's `requestSingleInstanceLock`, which `--cli`
-  mode never calls, so the packaged CLI runs while the app is open.
+  until a utility process appends them. One app instance per user-data
+  directory (REQ-STO-023) is Electron's `requestSingleInstanceLock`, which
+  `--cli` mode never calls (REQ-STO-039), so the packaged CLI runs while
+  the app is open.
 - **Readers.** Listing, showing, searching and paging run short read
   transactions on WAL snapshots, take no lock and keep their working
   copies in their own `work/` directory, which no cleanup deletes while
@@ -823,13 +824,12 @@ adapter does not rewrite stored records:
   outcome entries, the parse process and limits of REQ-SEC-055 to 060,
   077 and 081 to 086, one transaction per version (REQ-PRV-065); a version
   it cannot parse within a version-level limit keeps its newest parse
-  (REQ-PRV-046, 069). Each new
-  record's `record_acquisition` row has the reparse as `by`, and as
-  `acquisition` the one the older parse names for a record of the same
-  version with the same record bytes, else the acquisition that first
-  stored the version's file or set. So the record keeps its first
-  acquisition, and every acquisition custody root stays as its outcome
-  entry recorded it.
+  (REQ-PRV-046, 069). Each new record's `record_acquisition` row has the
+  reparse as `by`, and as `acquisition` the one the older parse names for
+  a record of the same version with the same record bytes, else the
+  acquisition that first stored the version's file or set. So the record
+  keeps its first acquisition, and every acquisition custody root stays as
+  its outcome entry recorded it.
 - Search returns only records of newest parses (REQ-PRV-043). An ingest or
   a reparse computes observations that span versions, such as `same-id`,
   against the newest parses of the other versions.
