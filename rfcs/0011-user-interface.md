@@ -9,6 +9,15 @@
 
 Versions:
 
+- v1.5 (2026-12-09, mission 7141-74-files-logging-rfc): follows
+  [RFC-0013](0013-application-files-and-logging.md), "Changes other
+  documents need": the Help menu gains Show Logs Folder, Copy Diagnostics
+  and Verbose Logging (RFC-0013 REQ-LOG-009, 029, 031); REQ-SEC-350 makes
+  Show Logs Folder the one menu item that calls `shell`, through
+  `showItemInFolder` with the paths module's log file, and its test row
+  follows; the library dialogs gain RFC-0013's refusal of a network file
+  system and confirmations of synced, unknown and out-of-profile
+  locations (REQ-SEC-504, 512 to 515).
 - v1.4 (2026-12-09, mission 2e00-17-amend-rfc11): the RFC-0011 block of
   [RFC-0012](0012-search.md)'s "Changes other documents need" (RFC-0012
   v1.13). Design, "Search (placeholder)" becomes "Search", which points to
@@ -225,7 +234,7 @@ Terms:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-SEC-350 | The app shall set its own application menu before its first window opens; in release builds no menu shall hold an item with the role `reload`, `forceReload`, `toggleDevTools`, `services` or `about`, and no menu item shall open a URL, call `shell.openExternal` or `shell.openPath`, or open a window, Help items opening bundled documents in the main window (RFC-0001 REQ-UI-112). [example] |
+| REQ-SEC-350 | The app shall set its own application menu before its first window opens; in release builds no menu shall hold an item with the role `reload`, `forceReload`, `toggleDevTools`, `services` or `about`, and no menu item shall open a URL, call `shell.openExternal` or `shell.openPath`, or open a window, Help items opening bundled documents in the main window (RFC-0001 REQ-UI-112); the one menu item that calls `shell` shall be Help > Show Logs Folder, calling `shell.showItemInFolder` only with the log file the paths module gives (RFC-0013 REQ-LOG-031). [example] |
 | REQ-SEC-351 | The app shall pass no transcript-derived value (record content, native IDs, file names, paths read from records or from the source tree) to OS chrome or to a window's `accessibleTitle`; OS chrome names a session only by its harness name and the lookup prefix of its session content root. [property] |
 | REQ-SEC-352 | The main process shall accept a setting change only on the settings channel, only for a key of Design, "Settings" with a value valid under that key's schema, no schema admitting a file-system path (the library location changes only through a folder-dialog token, RFC-0001 REQ-SEC-024, and `displayZone` only to a zone of the bundled time-zone data), write it as RFC-0001 REQ-STO-008, 009 and 050 say, and reject and log any other message (REQ-SEC-002). [property] |
 
@@ -269,7 +278,7 @@ content root; filtering and search are RFC-0012's. Every view:
 | Go to Record | Edit > Go to Record… | a locator or record hash prefix, the matches | REQ-UI-239 |
 | Search results | Find, or typing in the search field | results with labels and snippets, Context, More Like This, filters, "did you mean", Results by meaning ready | RFC-0012 REQ-SRC-005, 010 to 019, 100 to 107, 127 to 129, 136 to 154 |
 | Indexing status | the status bar | progress, Pause Indexing or Resume Indexing, `Indexing paused` | RFC-0012 REQ-SRC-048, 207, 264 |
-| Library dialogs | opening or moving a library | migrate (a hand-over offered first), newer schema, open a hand-over, change location | RFC-0002 REQ-STO-026, 027, 043 to 048; RFC-0001 REQ-UI-017, 018, 062, 067 to 074 |
+| Library dialogs | opening or moving a library | migrate (a hand-over offered first), newer schema, open a hand-over, change location; a location refused as a network file system; confirmation of a synced, unknown or (on Windows) out-of-profile location | RFC-0002 REQ-STO-026, 027, 043 to 048; RFC-0001 REQ-UI-017, 018, 062, 067 to 074; RFC-0013 REQ-SEC-504, 512 to 515 |
 | Verification result | File > Verify Library | the content root, custody anchor, mismatches and the REQ-PRV-027 statement | RFC-0002 REQ-PRV-023 to 025, 027, 080, 083, 084 |
 
 Dialogs are modal HTML `dialog` elements drawn by the renderer from
@@ -318,7 +327,7 @@ record values (REQ-SEC-351).
 | Edit | the `editMenu` role (Undo, Redo, Cut, Copy, Paste, Select All); Copy Record Reference; Find; Find Next; Find Previous; Go to Record… | the same |
 | View | Library Pane; Detail Panel; Status Bar; Provenance Band; Raw Text (RFC-0001 REQ-UI-060); Appearance (System, Light, Dark); Zoom In, Zoom Out, Actual Size; Enter Full Screen | the same |
 | Window | the `windowMenu` role (Minimize, Zoom) | the same |
-| Help | Keyboard Shortcuts; Methodology; Preserving Agent Sessions; Notices | the same, then About viewsesh |
+| Help | Keyboard Shortcuts; Methodology; Preserving Agent Sessions; Notices; Show Logs Folder; Copy Diagnostics; Verbose Logging (a check item that lasts until quit) (RFC-0013 REQ-LOG-009, 029, 031) | the same, then About viewsesh |
 
 - Export items are RFC-0009's File > Export and RFC-0001's PNG and PDF
   range exports (REQ-EXP-001, 002); Verify Library verifies the running
@@ -617,7 +626,7 @@ REQ-SEC-352 to T2, as its REQ-SEC-150 requires.
 | `toMatchAriaSnapshot` per view, the automated check, the tests of this table and the manual screen-reader checklist per release, mapped criterion by criterion as Design, "WCAG 2.2 AA" lists | REQ-UI-235 |
 | String-table and documentation test: no "conforms", "compliant" or "compliance" beside "WCAG", and every string, document and release note that mentions accessibility or WCAG states "designed and tested against WCAG 2.2 AA" and links how it is tested | REQ-UI-237 |
 | E2E: Copy Record Reference puts the labelled values as plain text only, equal to the gutter's and band's; Go to Record… with a locator, a unique prefix, a shared prefix and an unknown value moves, lists or says none matches | REQ-UI-238, 239 |
-| Unit: the menu is set before the first window; in a release build no `reload`, `forceReload`, `toggleDevTools`, `services` or `about` role and no item that opens a URL, a path or a window; a spy on `shell` during a walk of every menu item records no call | REQ-SEC-350 |
+| Unit: the menu is set before the first window; in a release build no `reload`, `forceReload`, `toggleDevTools`, `services` or `about` role and no item that opens a URL, a path or a window; a spy on `shell` during a walk of every menu item records no call but Show Logs Folder's one `showItemInFolder` call, with the paths module's newest log file | REQ-SEC-350 |
 | Property over fixtures whose native IDs, file names, paths and content hold bidirectional, invisible and control characters: every window title, menu label, native dialog text, notification and `accessibleTitle` holds none of their bytes | REQ-SEC-351 |
 | IPC contract test: the settings channel rejects unknown keys, schema-invalid values, path strings and messages from other frames, and logs each | REQ-SEC-352 |
 
