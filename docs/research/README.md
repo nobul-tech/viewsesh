@@ -1,30 +1,31 @@
 # Research notes
 
-**Intent**: **Purpose**: Index the research notes in this directory, so a
-reader can tell what each note covers, which mission wrote it and when, how
-far it was verified or corrected, and where its findings landed.
-**Scope**: The files in `docs/research/` and their status. NOT the findings
-themselves (read the note). NOT the decisions and requirements built on
-them ([decision log][decisions], [RFCs][rfcs]). NOT the rules for adding to
-a note ([docs/AGENTS.md][docs-agents]). **Audience**: Contributors,
-reviewers and coding agents reading this repository.
+**Intent**: **Purpose**: Index the research notes in this directory, so a reader
+can tell what each note covers, which mission wrote it and when, how far it was
+verified or corrected, and where its findings landed. **Scope**: The files in
+`docs/research/` and their status. The findings themselves live in each note,
+the decisions and requirements built on them in the [decision log][decisions]
+and the [RFCs][rfcs], and the rules for adding to a note in
+[docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
+agents reading this repository.
 
 v1.10 (2026-12-09): row for 7141-74's runner spikes; the 7141-69 row cites
-RFC-0013 (mission 7141-74). v1.9: mission 7141-73's `Since` markers in
-7141-7, 7141-13 and
-7141-14, from 7141-71; the 7141-71 row cites RFC-0005, RFC-0008 and
-RFC-0014, and the 7141-61 row cites RFC-0012; doc review e44a-5e added
-agentic development v1.15 to the 7141-71 row and 7141-73 among those who
-touched the notes. v1.8: mission 7141-72's
-`Since` markers in 7141-5 for `npm@12.2.2` and CI's zizmor-action v0.8.1,
-and 7141-72 among those who touched the notes; doc review 7084-4 grouped
-the 7141-5 row's RFC-0008 markers. v1.7: rows for 7141-69 and 7141-71. v1.6:
-mission 7141-64's `Since` markers in 7141-5 and 7141-14. v1.5: row for
-7141-61. v1.4: doc review 806b-4: who added the later markers; the 7141-3
-row credits 4305-5-errata-b. v1.3: mission 7141-46's markers in six notes;
-an Erratum may point to a later record. v1.2: leak check 7141-27's markers
-and the privacy-fix exception. v1.1: row for 7141-32. v1.0 (2026-12-09),
-mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
+RFC-0013 (mission 7141-74); doc review fef5-6 refilled this paragraph, gave the
+new row a link text like the other rows', added S3's temporary directories to
+its summary and stated the Intent's scope positively (D7141-125). v1.9: mission
+7141-73's `Since` markers in 7141-7, 7141-13 and 7141-14, from 7141-71; the
+7141-71 row cites RFC-0005, RFC-0008 and RFC-0014, and the 7141-61 row cites
+RFC-0012; doc review e44a-5e added agentic development v1.15 to the 7141-71 row
+and 7141-73 among those who touched the notes. v1.8: mission 7141-72's `Since`
+markers in 7141-5 for `npm@12.2.2` and CI's zizmor-action v0.8.1, and 7141-72
+among those who touched the notes; doc review 7084-4 grouped the 7141-5 row's
+RFC-0008 markers. v1.7: rows for 7141-69 and 7141-71. v1.6: mission 7141-64's
+`Since` markers in 7141-5 and 7141-14. v1.5: row for 7141-61. v1.4: doc review
+806b-4: who added the later markers; the 7141-3 row credits 4305-5-errata-b.
+v1.3: mission 7141-46's markers in six notes; an Erratum may point to a later
+record. v1.2: leak check 7141-27's markers and the privacy-fix exception. v1.1:
+row for 7141-32. v1.0 (2026-12-09), mission 7141-28-research-index, from the
+notes on `main` at commit 281dd88.
 
 ## How to read a note
 
@@ -74,7 +75,7 @@ counts the "adopt now" verdicts the verifier lowered.
 | [7141-61](7141-61-search-research.md) | 7141-61-search-research | 2026-12-09 | Local semantic search with open-source embedding models (runtimes, models and licences, vector storage, model delivery, Apple silicon) and forgiving keyword search in `node:sqlite` FTS5, with a recommended design and spikes | d8bc-6-verify: 60 / 2 / 0, on the findings of delegates d8bc-1 to d8bc-5 that the note is built from, not on the note itself | none | [RFC-0012][rfc12] |
 | [7141-69](7141-69-paths-logging.md) | 7141-69-paths-logging | 2026-12-09 | Where viewsesh keeps its files and how it logs on macOS, Windows and Linux: each OS's guidance; what Electron, Chromium, Node and SQLite write; OS indexers, backups, cloud sync and antivirus; logging practice; how one design stays uniform; and the RFC changes and questions that follow | ccea-6-verify: 68 / 0 / 0, on the findings of delegates ccea-1 to ccea-5 that the note is built from, not on the note itself | `Since` for RFC-0012's `index/` directory (amendment A6) | [RFC-0013][rfc13] |
 | [7141-71](7141-71-agent-harness.md) | 7141-71-agent-harness | 2026-12-09 | Keeping coding agents on decisions, principles and requirements per product area; testing and evaluating harness artifacts; enforcing TDD; proposed RFC-0005, RFC-0008 and harness-evaluation RFC changes | 05fc-7-verify: 93 / 7 / 3, the refuted and unsourced claims corrected in v1.1 | none | [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0014][rfc14]; [agentic development][agentic] v1.15 |
-| [7141-74 runner spikes](7141-74-runner-spikes.md) | fef5-1-runner-spikes for 7141-74-files-logging-rfc | 2026-12-09 | Six spikes on GitHub-hosted runners for RFC-0013: flushes under Node's permission model, where `node:sqlite` puts its temporary files, Windows ACLs, attributes and Windows Search, Time Machine and Spotlight, Linux file systems, and the files Electron 45.6.2 writes under the proposed layout | no independent verifier; the author checked each value against the job logs of run 48409986532, and 7141-74 re-read S3 (b) and S4 in them | none | [RFC-0013][rfc13] |
+| [7141-74](7141-74-runner-spikes.md) | fef5-1-runner-spikes for 7141-74-files-logging-rfc | 2026-12-09 | Six spikes on GitHub-hosted runners for RFC-0013: flushes under Node's permission model, where `node:sqlite` puts its temporary files, Windows ACLs, attributes, temporary directories and Windows Search, Time Machine and Spotlight, Linux file systems, and the files Electron 45.6.2 writes under the proposed layout | no independent verifier; the author checked each value against the job logs of run 48409986532, and 7141-74 re-read S3 (b) and S4 in them | none | [RFC-0013][rfc13] |
 
 [decisions]: ../decisions.md
 [rfcs]: ../../rfcs/README.md

@@ -44,7 +44,7 @@ Reserved so that RFCs written in parallel never collide:
 | `REQ-EXP-200` to `299` | 0009 (session exports) |
 | `REQ-UPD-001` and up | 0010 (updates; the area is declared there) |
 | `REQ-SRC-001` and up | 0012 (search; the area is declared there) |
-| `REQ-PTH-001` and up, `REQ-LOG-001` and up | 0013 (application paths and logging; the areas are declared there) |
+| `REQ-PTH-001` and up, `REQ-LOG-001` and up | 0013 (application files and logging; the areas are declared there) |
 | `REQ-UI-001` to `199`, `REQ-CLI-001` to `099` | 0001 |
 | `REQ-CLI-100` to `149` | 0013 (command-line output) |
 | `REQ-UI-200` to `299` | 0011 |
@@ -54,4 +54,4 @@ Reserved so that RFCs written in parallel never collide:
 | `REQ-HRN-001` to `017`, `025` to `099`, `150` to `199`, `250` and up | 0005 |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
 | `REQ-HRN-200` to `249` | 0014 (harness evaluation; carved from 0005's range) |
-| `REQ-BLD-001` and up | 0008 (repository, build, CI and release) |
+| `REQ-BLD-001` and up | 0008 (repository, build, CI and release; the area is declared there) |

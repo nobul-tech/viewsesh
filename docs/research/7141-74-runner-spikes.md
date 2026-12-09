@@ -2,10 +2,10 @@
 
 **Intent**: **Purpose**: Record what GitHub-hosted runners showed for the six
 spikes that RFC-0013 ("Application files and logging") needs from research
-7141-69 section 9, and give, per spike, the text its result proposes for
-RFC-0013. **Scope**: run 48409986532 of the throwaway workflow on branch
-`docs/7141-74-spike-runs`, on synthetic data: S1 flush calls under Node's
-permission model, S2 where `node:sqlite` puts its temporary files, S3
+7141-69 (sections 3, 6 and 9), and give, per spike, the text its result
+proposes for RFC-0013. **Scope**: run 48409986532 of the throwaway workflow
+on branch `docs/7141-74-spike-runs`, on synthetic data: S1 flush calls under
+Node's permission model, S2 where `node:sqlite` puts its temporary files, S3
 Windows ACLs, attributes, temporary directories and Windows Search, S4
 macOS Time Machine and Spotlight, S5 Linux file systems, S6 the files
 Electron 45.6.2 writes under the proposed layout. NOT the RFC itself
@@ -14,6 +14,11 @@ commander's machine (section 9). **Audience**: Mission
 7141-74-files-logging-rfc, RFC-0013's design reviewers, and the agents that
 build the paths module and the logger.
 
+v1.2 (2026-12-09): mission 7141-74 labels the S6 dictionary download
+inferred (doc review fef5-4's question). v1.1: doc review fef5-4 defined
+assumptions A1 to A3, cited
+RFC-0002, D7141-132 and D7141-135 in the proposed text, and named sections
+3, 6 and 9 of research 7141-69 as the spikes' source; no value changed.
 v1.0 (2026-12-09), mission fef5-1-runner-spikes for 7141-74-files-logging-rfc.
 
 Conventions:
@@ -26,6 +31,11 @@ Conventions:
   [Sources](#sources). Job names have the form `s1 s2 node <version>
   (<runner>)`, `s3 s4 s5 os probes (<runner>)` and `s6 electron
   (<runner>)`.
+- **Assumptions** the mission set out to check: A1 Node's permission model
+  refuses `fsync` (research 7141-69 section 3.4); A2 `SQLITE_TMPDIR` in a
+  child's environment steers `node:sqlite`'s temporary files on macOS and
+  Linux, and `TMP` does on Windows; A3 `windows-11-arm` runs Windows 11
+  25H2, build 26200 (RFC-0008 "Supported platforms").
 - **Proposed text** is this mission's wording for RFC-0013, never a
   decision. The commander's decisions D7141-127 to 135 (research 7141-69
   questions Q1 to Q9, answered "yes") are the frame it fits.
@@ -331,9 +341,9 @@ ACL was seen only under an elevated administrator (section 9).
 > everything below it with Node's `fs` and sets no ACL: each entry
 > inherits `%LOCALAPPDATA%`'s entries (on the runners: SYSTEM,
 > Administrators and the user, each Full control), and the `mode`
-> arguments do not change the ACL. This is how REQ-SEC-061 and REQ-SEC-068
-> hold on Windows (the commander's decision on the inherited profile
-> ACL); viewsesh neither sets nor checks an ACL there.
+> arguments do not change the ACL. This is how RFC-0002 REQ-SEC-061 and
+> REQ-SEC-068 hold on Windows (D7141-135, the commander's decision on the
+> inherited profile ACL); viewsesh neither sets nor checks an ACL there.
 >
 > The main process marks `index\` and `work\` not to be content-indexed
 > once, when it creates them (`attrib +I`, a child process the CLI does
@@ -429,12 +439,12 @@ Ubuntu 26.04 mounts (research 7141-69 section 3.3); that check stays open
 > On Linux `fs.statfsSync(path).type` gives the file-system type that
 > `stat -f` reports (`0xef53`, which `stat` names `ext2/ext3`, for ext4 on
 > Ubuntu 24.04 and 26.04), so the paths module can refuse a library on a
-> network file system (the commander's decision on network file systems)
-> by that number, with the list of network types taken from the kernel's
-> `linux/magic.h` when the check is built. On macOS `type` was 26
+> network file system (D7141-132, the commander's decision on network file
+> systems) by that number, with the list of network types taken from the
+> kernel's `linux/magic.h` when the check is built. On macOS `type` was 26
 > (`0x1a`) and on Windows 0, with `files` 0, so those OSes need another
-> check. No viewsesh file goes to
-> `/tmp`, which is RAM on a stock Ubuntu 26.04.
+> check. No viewsesh file goes to `/tmp`, which is RAM on a stock Ubuntu
+> 26.04.
 
 ## 8. S6: Electron 45.6.2's file tree
 
@@ -498,9 +508,11 @@ Details (verified):
   and Windows and `killed` on macOS, `exitCode` 2 on all three; each app
   then quit with exit 0.
 - **Spelling dictionary.** On Linux r1 and r3,
-  `sessionData/Dictionaries/en-US-10-2.bdic` (451,982 bytes) appeared: a
-  download, as the spike left spellcheck at Electron's default. macOS and
-  Windows created no `Dictionaries` directory.
+  `sessionData/Dictionaries/en-US-10-2.bdic` (451,982 bytes) appeared, as
+  the spike left spellcheck at Electron's default. That it was downloaded
+  is inferred: the run recorded no network request, and research 7141-69
+  section 11 says Electron downloads dictionaries on Linux by default.
+  macOS and Windows created no `Dictionaries` directory.
 - **`app.getPath`.** Linux: `home`, `appData` and `temp` followed the
   fresh `HOME`, `XDG_CONFIG_HOME` and `TMPDIR`. macOS: `home`
   `/Users/runner`, `appData` `/Users/runner/Library/Application Support`
