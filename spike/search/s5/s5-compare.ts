@@ -30,8 +30,22 @@ export function parseLogs(files: string[]): Map<string, Run[]> {
   const byModel = new Map<string, Run[]>();
   for (const file of files) {
     let cur: Run | null = null;
+    // Electron's main process can write its own line into the middle of a
+    // relayed utility-process line ("...<hash>electron-main: utility exit 0"
+    // then the rest of the line). Rejoin such a line before parsing; in a
+    // GitHub job log the continuation carries a timestamp prefix to drop.
+    let pending = "";
     for (const raw of readFileSync(file, "utf8").split("\n")) {
-      const line = raw.replace(/\r$/, "");
+      let line = raw.replace(/\r$/, "");
+      if (pending !== "") {
+        line = pending + line.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z /, "");
+        pending = "";
+      }
+      const cut = line.indexOf("electron-main:");
+      if (cut > 0 && line.includes("S5V\t") && line.indexOf("S5V\t") < cut) {
+        pending = line.slice(0, cut);
+        continue;
+      }
       const h = line.indexOf("=====S5-HEAD===== ");
       if (h >= 0) {
         const head = JSON.parse(line.slice(h + 18)) as Record<string, unknown>;
