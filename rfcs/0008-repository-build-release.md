@@ -27,8 +27,9 @@ Versions:
   REQ-BLD-009 test row names that test. "Toolchain" and "Toolchain pins"
   name the floor Node 24.24.0 (D7141-112) in place of 24.22.3. "Builds"
   and the `e2e` row of "CI workflows" make Linux's `chrome-sandbox`
-  root-owned with mode 4755, which Chromium's sandbox needs on Ubuntu
-  24.04 and 26.04 ([research 7141-65](../docs/research/7141-65-drop-path.md),
+  root-owned with mode 4755, which Chromium's sandbox needed on GitHub's
+  Ubuntu 24.04 and 26.04 images
+  ([research 7141-65](../docs/research/7141-65-drop-path.md),
   finding 8; search spike S1 of mission 7141-67, section 7), and a new
   question asks how the Linux `.zip` starts with the sandbox on. Spike
   S1's note supports "Build identity"'s `allow-jit` text as v1.11 wrote
@@ -794,9 +795,10 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   (RFC-0001 REQ-CLI-006), pinned in `tool-pins.json`: at this version
   24.24.0, the 24.x security release of 2026-12-09, which bundles SQLite
   3.54.1 and enters before REQ-SEC-151's age under D7141-070 (D7141-112).
-  It replaces 24.22.3 and 24.15.0, which advisories in Node and in its
-  bundled undici, OpenSSL and SQLite affect, and it follows each 24.x
-  security release through the pin file alone
+  It replaces 24.22.3, which 16 Node CVEs and OpenSSL 3.5.9's advisories
+  affect, and 24.15.0, which advisories in Node and in its bundled undici,
+  OpenSSL and SQLite affect, and it follows each 24.x security release
+  through the pin file alone
   (REQ-BLD-094), since REQ-CLI-006, REQ-BLD-011 and 013 name the pin, not
   a number ([Node record](../docs/engineering/tool-evaluations/node.md),
   "Verdict"). Electron bundles its own Node (24.23 in Electron 45,
@@ -805,7 +807,9 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   with `ELECTRON_RUN_AS_NODE=1` against the unfused test build. Vitest
   does not document running there; spike 7141-65 ran Vitest 5.1.0 that
   way under Electron 45.6.2 on macOS arm64, on Ubuntu 24.04 and 26.04
-  x64 and arm64, on Windows Server 2025 x64 and on Windows 11 arm64:
+  x64 and arm64, on Windows Server 2025 x64 and on Windows 11 arm64 (the
+  npm `electron` binary, unfused like the test build; research 7141-65
+  section 9):
   every pool's workers ran in Electron's Node and a failing test failed
   the run
   ([research 7141-65](../docs/research/7141-65-vitest-electron.md);
@@ -1016,14 +1020,17 @@ zizmor, gitleaks, actionlint and npm sbom have their records too.
   "Phase 2 result").
 - On Linux, Chromium's sandbox needs `chrome-sandbox` owned by root with
   mode 4755: without it a window with the sandbox on (RFC-0001
-  REQ-SEC-001) aborts at launch on Ubuntu 24.04 and 26.04, where
+  REQ-SEC-001) aborted at launch on GitHub's Ubuntu 24.04 and 26.04
+  images, x64 and arm64, where
   `kernel.apparmor_restrict_unprivileged_userns` is 1
   ([research 7141-65](../docs/research/7141-65-drop-path.md), finding 8;
   search spike S1 of mission 7141-67, section 7). The `e2e` job sets that
   owner and mode before Electron starts, and the `.deb` installs the file
   with them; a test run with the sandbox off would test a configuration
-  users never get. A `.zip` cannot carry an owner or the setuid bit
-  (Unresolved questions).
+  users never get. Extracting a `.zip` as a user leaves `chrome-sandbox`
+  owned by that user, and `unzip` clears the setuid bit unless given
+  `-K`, so the zip alone cannot give the file its owner and mode (no spike
+  tested the `.zip`; Unresolved questions).
 
 ### Build identity
 

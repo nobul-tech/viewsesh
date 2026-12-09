@@ -398,11 +398,16 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     to 550 ms (medians) and scrolls at the display's frame rate; 32 Mi PDF
     chunks crashed the export window, while 4 Mi chunks, each in a new
     window, stayed under 1.6 GiB; Vitest runs under Electron's Node.
-  - Mission 7141-75 opened PR #33, which applies them: RFC-0001 v1.15
+  - Merged as PR #29 (`a7070d3`, mission 7141-74): RFC-0013 v1.4,
+    application files and logging, Proposed, with research note 7141-74
+    on its runner spikes; its amendments to other documents and its
+    RFC-0004 rows (REQ-SEC-500 to 533) follow in the mission's second
+    pull request.
+  - Mission 7141-75 opened PR #33, which applies PR #31's results: RFC-0001 v1.15
     (the drop path, the rendering targets with new REQ-UI-114, PDF chunks
     of 4 Mi with a 3 GiB bound and one file per chunk, the permission
     model), RFC-0002 v1.13 (the lock measured on three OSes; D7141-132's
-    refusal stated, its check left to RFC-0013), RFC-0008 v1.12 (Vitest
+    refusal stated, its check RFC-0013's), RFC-0008 v1.12 (Vitest
     under Electron, the 24.24.0 floor, Linux `chrome-sandbox`) and the
     Vitest record v1.2 (RFI 8097-4-5 answered). The session commander
     ruled, review after: RFC-0002 adds no network-refusal requirement,

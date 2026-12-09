@@ -179,8 +179,9 @@ Whether the project runs its own CI on Windows arm64: unknown.
   plan, REQ-PRV-022): Vitest runs under Node. Running it inside the
   unfused test build's Node (`ELECTRON_RUN_AS_NODE=1`) would satisfy its
   engine range (Electron 45 bundles Node 24.23.0) and is documented
-  nowhere; spike 7141-65 tested it (RFI 8097-4-5, "Open questions"), and
-  an E2E test through the app stays the fallback.
+  nowhere; spike 7141-65 tested it with the npm `electron` binary,
+  unfused like the test build (RFI 8097-4-5, "Open questions"), and an
+  E2E test through the app stays the fallback.
 - TypeScript 7 (RFC-0001, "Versions and patches"): the coverage guide
   says TypeScript sources "are transpiled using esbuild", so the
   TypeScript 7 compiler takes no part in running tests; viewsesh

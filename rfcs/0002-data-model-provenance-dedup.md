@@ -20,9 +20,9 @@ mission 7141-19):
   spike, and its `fs` case expects the lock lost on macOS and Linux and
   kept on Windows. "Local disks only" states that viewsesh refuses a
   library on a network file system (D7141-132), with what Node reports
-  on each OS, and names RFC-0013 (Proposed) for the check, so the lock
-  and network questions leave "Unresolved questions". No requirement is
-  added or changed (session commander, review after).
+  on each OS, and names RFC-0013's REQ-SEC-512 to 514 for the check, so
+  the lock and network questions leave "Unresolved questions". No
+  requirement is added or changed (session commander, review after).
 - v1.12 (2026-12-09, mission 2e00-15-amend-rfc2): follows
   [RFC-0012](0012-search.md) (search), its "Changes other documents
   need". Storage: `record.id` is `INTEGER PRIMARY KEY AUTOINCREMENT`,
@@ -785,14 +785,15 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
   a working directory's `owner.lock` works the same way. The OS drops a
   process's file locks when the process ends, so a killed holder leaves no
   stale lock: after a SIGKILL (Windows `TerminateProcess`) another process
-  took it within 7 ms on macOS and Linux and within 40 ms on Windows,
-  under Node and under Electron's Node in every pairing
-  ([spike 7141-65](../docs/research/7141-65-writer-lock.md)). Windows
+  took it within 7 ms on macOS and Linux and within 40 ms on Windows
+  Server 2025, under Node and under Electron's Node in every pairing
+  ([spike 7141-65](../docs/research/7141-65-writer-lock.md); Windows 11
+  and a machine under antivirus load not run). Windows
   documents that the release "depends upon available system resources"
   ([LockFileEx](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex)),
   and SQLite's Windows build tries a busy lock three times, sleeping 1 ms
-  between tries, so a try there can take about 30 ms before it reports
-  the lock busy.
+  between tries, so a try there took up to about 30 ms on that runner
+  before it reported the lock busy.
 - **Only SQLite opens these files.** On POSIX, `close()` "will cancel all
   POSIX advisory locks on the same file" for the whole process
   ([SQLite](https://www.sqlite.org/howtocorrupt.html)), and spike 7141-65
@@ -857,8 +858,9 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
 - **Local disks only.** SQLite's documentation says "WAL does not work over
   a network filesystem" ([WAL](https://www.sqlite.org/wal.html), read
   2026-12-09), and the lock relies on local file locks, so viewsesh
-  refuses a library on a network file system (D7141-132); RFC-0013
-  (Proposed), "Location checks", specifies the check. Node's
+  refuses a library on a network file system (D7141-132);
+  [RFC-0013](0013-application-files-and-logging.md) (Proposed) specifies
+  the check in "Location checks" (REQ-SEC-512 to 514). Node's
   `fs.statfs()` gives a usable type on Linux only, the `statfs(2)` magic
   number (ext4 `0xef53`); on macOS it gives a bare `f_type` number (APFS
   `0x1a`), and on Windows 0, for a local drive and a mapped SMB share

@@ -22,25 +22,25 @@ mission 7141-19):
   reference machine runs under `xvfb-run` after one discarded launch,
   records its CPU class per run, and is held to the slowest class seen
   (session commander, review after); REQ-UI-009 and 105 name the
-  `fixtures/perf/` profile and a 1280 by 800 window; REQ-UI-105 bounds
-  the main thread's work per frame, since a 60 Hz display spaces frames
-  16.7 ms apart, and new REQ-UI-114 bounds dropped frames; REQ-UI-044
-  covers a viewport that shows the end of one record and the start of
-  the next; "Provenance band" has viewsesh compute every scroll target
-  itself; the tracing test row says what it measures. PDF exports
-  ([research 7141-65](../docs/research/7141-65-export-memory.md); RFI
-  4647-5-1, session commander, review after): 32 Mi crashed the export
-  window on the reference machine, so a chunk holds at most 4 Mi rendered
-  code units, each marker counted as at least 16, each chunk renders in a
-  new export window whose process stays under 3 GiB, and each chunk is
-  one PDF file in v0.1, joining files waiting for RFC-0006 (REQ-EXP-002,
-  015, REQ-SEC-018, 047, Design "Exports", the export test row).
-  Permission model
+  `fixtures/perf/` profile and a content area of 1280 by 800 CSS px;
+  REQ-UI-105 bounds the main thread's work per frame, since a 60 Hz
+  display spaces frames 16.7 ms apart, and new REQ-UI-114 bounds dropped
+  frames; REQ-UI-044 covers a viewport that shows the end of one record
+  and the start of the next; "Provenance band" has viewsesh compute every
+  scroll target itself; the tracing test row says what it measures. PDF
+  exports ([research 7141-65](../docs/research/7141-65-export-memory.md);
+  RFI 4647-5-1, session commander, review after): 32 Mi chunks with
+  markers crashed the export window on the reference machine, so a chunk
+  holds at most 4 Mi rendered code units, each marker counted as at least
+  16, each chunk renders in a new export window whose process stays under
+  3 GiB, and each chunk is one PDF file in v0.1, joining files waiting for
+  RFC-0006 (REQ-EXP-002, 015, REQ-SEC-018, 047, Design "Exports", the
+  export test row). Permission model
   ([research 7141-65](../docs/research/7141-65-electron-permission.md);
-  spike S1): no Electron process runs under Node's permission model, and
-  Node 24's model leaves network connects open, so "Security and
-  privacy" says so and the network test runs the CLI under the Node 24
-  floor. The PDF and permission-model questions leave "Unresolved
+  spike S1): no Electron process of a release build runs under Node's
+  permission model, and Node 24's model leaves network connects open, so
+  "Security and privacy" says so and the network test runs the CLI under
+  the Node 24 floor. The PDF and permission-model questions leave "Unresolved
   questions"; the drop-path and performance questions stay, answered,
   each with what remains open. IDs keep their numbers while this RFC is
   Proposed.
@@ -354,9 +354,9 @@ Terms:
 | REQ-UI-030 | When a user searches, the app shall search as RFC-0012 specifies, link each result to its record, and label each result derived with the method or methods that found it (RFC-0012 REQ-SRC-010, 141). [example] |
 | REQ-UI-031 | If a search finds nothing, then the app shall say "no match by <methods>", naming each method that ran (RFC-0012 REQ-SRC-017), never that the text is absent. [example] |
 | REQ-UI-046 | If a search reaches its time bound (RFC-0002 REQ-SEC-060), then the app shall say the search was incomplete, naming each leg that did not finish (RFC-0012 REQ-SRC-234), and show the results found so far, never "no match". [example] |
-| REQ-UI-009 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a 1280 by 800 window on the reference machine, all rows in the viewport shall be painted with gutters and the band filled within 1 s of the open-session request. [example] |
-| REQ-UI-105 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a 1280 by 800 window on the reference machine, the renderer's main-thread work per frame shall stay under 16 ms at p95 during a scripted scroll at 5,000 px/s for 10 s. [example] |
-| REQ-UI-114 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a 1280 by 800 window on the reference machine, the compositor shall drop at most 1% of frames during a scripted scroll at 5,000 px/s for 10 s. [example] |
+| REQ-UI-009 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a window whose content area is 1280 by 800 CSS px on the reference machine, all rows in the viewport shall be painted with gutters and the band filled within 1 s of the open-session request. [example] |
+| REQ-UI-105 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a window whose content area is 1280 by 800 CSS px on the reference machine, the renderer's main-thread work per frame shall stay under 16 ms at p95 during a scripted scroll at 5,000 px/s for 10 s. [example] |
+| REQ-UI-114 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a window whose content area is 1280 by 800 CSS px on the reference machine, the compositor shall drop at most 1% of frames during a scripted scroll at 5,000 px/s for 10 s. [example] |
 | REQ-UI-032 | While a session of 100,000 records is open on the reference machine, for each query in `fixtures/perf/queries.json` (a rare token, a common token, a prefix), the first 50 results shall be painted within 500 ms of the search request. [example] |
 | REQ-UI-033 | The renderer shall load fonts only from bundled files. [example] |
 
@@ -751,9 +751,9 @@ chunk's DOM elements, and Chromium gives back only part of what a chunk
 used when its DOM is emptied, so a window prints one chunk and closes
 (REQ-EXP-002, REQ-EXP-015, REQ-SEC-018, REQ-SEC-047;
 [spike 7141-65](../docs/research/7141-65-export-memory.md)). Each chunk
-is one PDF file, numbered "file k of K" (REQ-EXP-003): the
-100,000-record REQ-UI-009 profile makes 146 files. v0.1 does not join
-them; joining files waits for RFC-0006.
+is one PDF file, numbered "file k of K" (REQ-EXP-003): the export
+spike's own 100,000-record profile, with REQ-UI-009's line sizes, made
+146 files. v0.1 does not join them; joining files waits for RFC-0006.
 
 The export paginates in the DOM in two passes, after
 `document.fonts.ready`. Every page container reserves a footer region of
@@ -913,10 +913,10 @@ that risk but does not remove it. Node's permission model (REQ-SEC-021,
 400) confines the CLI's own JavaScript under plain Node but not
 `node:sqlite` or native code
 ([spike 7141-32](../docs/research/7141-32-node-perm-spike.md)), and no
-Electron process runs under it: Electron ignores `--permission` on its
-command line and in a `utilityProcess`'s `execArgv`, and reads it only
-from `NODE_OPTIONS`, which a packaged app strips and the release fuses
-turn off
+Electron process of a release build runs under it: Electron ignores
+`--permission` on its command line and in a `utilityProcess`'s
+`execArgv`, and reads it only from `NODE_OPTIONS`, which a packaged app
+strips and the release fuses turn off
 ([spike 7141-65](../docs/research/7141-65-electron-permission.md)). So
 REQ-SEC-059 and 084 to 086, the working copies of RFC-0002 REQ-PRV-006,
 050 and 051, and an `ATTACHED` limit of 0 stay the defence in every
@@ -975,7 +975,7 @@ directory when the second exits.
 | Unit with an injected build date | REQ-UI-039 |
 | Golden-file exports, compared by extracted text and per-page footers (HTML: the static footer text), with their data verified by `viewsesh verify` with no library; records with locators and IDs long enough to wrap the footer, exported across 3 files: n runs 1 to m with no gap or repeat, m equals the PDFs' page total, each footer's first and last locators equal the first and last records extracted from its page, every page prints the same anchor and "file k of K", and the one custody entry lists all three file hashes; the custody sidecar beside each file chains to the printed anchor | REQ-EXP-001 to 004, 016, 021 to 023 |
 | Fault injection: a second pass forced to give one extra page fails the export, writes no custody entry and leaves no files | REQ-EXP-013, 019, 020 |
-| Export ranges holding a generated 1 GiB line of 0xFF bytes, of U+200B, and of alternating U+202E and U+2066 (escaped and literal), a 64 MiB line of alternating invalid bytes 0xFE and 0xFF, and separately the 100,000-record REQ-UI-009 profile, sampling every export window's process with `app.getAppMetrics` at least every 100 ms: each window holds at most one chunk and is closed before the next opens, memory stays under 3 GiB, and the export completes (on the reference machine the literal 1 GiB line takes 2 to 3 hours, so it runs in a dedicated job) | REQ-EXP-002, 015, REQ-SEC-018, 047, REQ-UI-051 |
+| Export ranges holding a generated 1 GiB line of 0xFF bytes, of U+200B, and of alternating U+202E and U+2066 (escaped and literal), a 64 MiB line of alternating invalid bytes 0xFE and 0xFF, and separately the 100,000-record REQ-UI-009 profile, sampling every export window's process with `app.getAppMetrics` at least every 100 ms: each window holds at most one chunk and is closed before the next opens, memory stays under 3 GiB, and the export completes (on the reference machine the literal 1 GiB line took 1 h 51 min to 2 h 44 min, so it runs in a dedicated job) | REQ-EXP-002, 015, REQ-SEC-018, 047, REQ-UI-051 |
 | Property with tiny injected windows: records holding multi-byte UTF-8, invalid bytes and escaped and literal REQ-UI-026 code points at every offset around each window edge give windowed export text equal to the unwindowed transformation, every marker present | REQ-EXP-008, REQ-UI-026, 027 |
 | A PNG with a record cut at an edge and a tall record shows the markers, and its sidecar holds every byte of every visible record; a CLI JSON export equals the stored records byte for byte | REQ-EXP-011, 012, 018 |
 | Property: invalid UTF-8, bidi and 3 MB records give parsed PDF and HTML text equal to the documented transformation of the bytes, with every marker; export records 10 to 20 and the data block holds exactly those record hashes; a scan of the library after the export finds no rendered HTML | REQ-EXP-005, 008, 009, 017, 024 |
@@ -1005,10 +1005,11 @@ directory when the second exits.
   recorded: the OS's own drag data, which CDP does not exercise.
 - Are 1 s and 500 ms right for the reference machine? Answered by [spike
   7141-65](../docs/research/7141-65-100k-rows.md): yes, keep both. The open
-  took 304 to 312 ms (medians of five) on the CPU GitHub assigned most
-  often and 550 ms on the slowest seen; the first 50 results of one
-  unranked FTS5 query took 3 to 20 ms, and RFC-0012's search process is
-  still to be measured; scrolling dropped at most one frame of 601.
+  took 304 to 312 ms (medians of five, the final run's four jobs) on the
+  CPU GitHub assigned most often and 550 ms on the slowest seen; the
+  first 50 results of each of three unranked FTS5 queries (rare, common,
+  prefix) took 2.7 to 19.9 ms, and RFC-0012's search process is still to
+  be measured; scrolling dropped at most one frame of 601.
   REQ-UI-105 now bounds the work per frame, since a 60 Hz display spaces
   frames 16.7 ms apart, and REQ-UI-114 the dropped frames.
 - When does the app move to Electron 46? Suggested answer: start on 45.6.2;
