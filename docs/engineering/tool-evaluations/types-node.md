@@ -30,7 +30,7 @@ Windows or Linux.
 | Eligible today (REQ-SEC-151) | 26.6.6, published 2026-10-28T18:36:36Z: the newest 26.x at least 30 days old on 2026-12-09T21:13Z (42 days) |
 | Dependency | `undici-types` `~8.9.0`, which resolves to 8.9.0 only, published 2026-07-24T12:32:56Z (138 days) |
 | Licence | MIT (both packages) |
-| Publisher | The npm user `types`, which DefinitelyTyped's tools publish under; source `DefinitelyTyped/DefinitelyTyped`, `types/node` (GitHub organization) |
+| Publisher | The npm user `types`, which DefinitelyTyped's tools publish under; source `types/node` in `DefinitelyTyped/DefinitelyTyped`, a GitHub organization's repository |
 | Adoption | 728,721,252 npm downloads in 2026-12-01..07 (`undici-types`: 570,540,173); 51,530 GitHub stars |
 | Activity | 12 releases of 26.6.x since 2026-09-15; repository pushed 2026-12-08T22:49:30Z; not archived |
 | Advisories | none for `@types/node` or `undici-types` |
@@ -48,9 +48,10 @@ DefinitelyTyped's README says "The master branch is automatically
 published to the @types scope on npm thanks to DefinitelyTyped-tools",
 and that packages "should update within an hour" of a merge (S5). The npm
 user `types`, the package's only maintainer, published 26.6.6 and 26.6.11
-(S1). The registry signs both tarballs; `@types/node`
-carries no npm provenance attestation, while `undici-types` 8.9.0 does
-(SLSA provenance, published from GitHub Actions) (S1, S6).
+(S1). The registry signs the tarballs of `@types/node` 26.6.6 and
+`undici-types` 8.9.0; `@types/node` carries no npm provenance attestation,
+while `undici-types` 8.9.0 does (SLSA provenance, published from GitHub
+Actions; S1, S6).
 
 The source is `types/node` in `DefinitelyTyped/DefinitelyTyped`, owned by
 the `DefinitelyTyped` GitHub organization (S3). Its `package.json` lists 21
@@ -178,7 +179,7 @@ from the lockfile, the same on every OS.
 |--------|----------|-------|---------|-------|------------------|-------|
 | npm registry, `@types/node` | Yes (DefinitelyTyped's README: `npm install --save-dev @types/node`) | Yes | Yes | Yes | `npm ci` | Chosen |
 | Through Electron's dependency | No | Yes | Yes | Yes | `npm ci` | Arrives only with Electron, on the 24 line for Electron 45, at a range |
-| Declarations written in the repository | No | n/a | n/a | n/a | n/a | Rebuilds what exists (principle 4) |
+| Declarations written in the repository | No | n/a | n/a | n/a | n/a | Rebuilds what exists (evaluation principle 4) |
 
 ### Flags
 
@@ -300,12 +301,12 @@ and check again:
 echo $?
 ```
 
-Expected result: `npm ls` shows `@types/node@26.6.6` with
-`undici-types@8.9.0` and `typescript@7.0.2`; `npm audit signatures`
-verifies every package; `npm audit` finds 0 vulnerabilities;
-`node_modules/.bin` holds `tsc -> ../typescript/bin/tsc`; `tsc --version`
-prints `Version 7.0.2`; the first check exits 0; after
-`bad.ts` is written, `tsc` reports error TS2322 and exits non-zero.
+Expected result: `npm ls` shows `@types/node@26.6.6` with `undici-types@8.9.0`
+and `typescript@7.0.2`; `npm audit signatures` verifies every package;
+`npm audit` finds 0 vulnerabilities; `node_modules/.bin` holds
+`tsc -> ../typescript/bin/tsc`; `tsc --version` prints `Version 7.0.2`;
+the first check exits 0; after `bad.ts` is written, `tsc` reports error
+TS2322 and exits non-zero.
 
 If rejected: delete `$HOME/viewsesh-eval/types-node`; nothing else was
 installed.

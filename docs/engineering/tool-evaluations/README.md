@@ -9,7 +9,7 @@ verdict, use, date and status. NOT the evaluations themselves (each
 `reference/tool-evaluation-criteria.md`). **Audience**: The commander,
 contributors and agents adding a dependency.
 
-v1.17 (2026-12-09), mission 305f-12-types-node: the @types/node row, in
+v1.17 (2026-12-09), mission 305f-12-types-node: the `@types/node` row, in
 "Application stack" after TypeScript, which it serves; it awaits the commander
 (RFI 305f-10). v1.16, independent doc review 305f-7-docrev-index: the CodeQL
 Action row says `codeql.yml` is not yet written and RFI 305f-5 is the session
@@ -96,7 +96,7 @@ Phase 2 test has run and how it went.
 ## Application stack
 
 Records by mission 7141-31-stack-eval; axe-core's by 305f-5-axe-core;
-@types/node's by 305f-12-types-node.
+`@types/node`'s by 305f-12-types-node.
 
 | Tool | Pinned | Verdict | Use | Date | Status |
 |------|--------|---------|-----|------|--------|

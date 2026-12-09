@@ -36,7 +36,7 @@ v1.6 (2026-12-09): independent doc review 6126-5 (wording in the Intent,
 "Status", "Advisories", "Recommended method", "Phase 2 test" and
 "Alternatives"; no fact changed).
 v1.7 (2026-12-09), mission 305f-12-types-node: the CI runs of 3.15.3 on
-all four runners, after the Status (the session commander's word).
+all four runners, after the Status (approved by the session commander).
 
 Status: Python 3.15 approved at the Phase 2 gate (D7141-082, the
 commander, 2026-12-09: "49-1) approved."), first at 3.15.2 with an

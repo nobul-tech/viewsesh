@@ -54,7 +54,7 @@ the Status, "Use in viewsesh", "Age rule", the disclosure and
 "Recommended method"; RFC-0001's "Versions and patches" cited as a
 section).
 v1.9 (2026-12-09), mission 305f-12-types-node: the CI runs of 26.15.0
-on all four runners, after the Status (the session commander's word).
+on all four runners, after the Status (approved by the session commander).
 
 Status: Node 26 approved at the Phase 2 gate (D7141-082, the commander,
 2026-12-09: "49-1) approved."), first at 26.13.1 with an explicit
