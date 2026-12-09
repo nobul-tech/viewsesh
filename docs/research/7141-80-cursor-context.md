@@ -5,7 +5,7 @@ live-loading tier for Cursor: which guides, rules and settings the Cursor
 agent CLI loads at start and on reading a file in each directory of viewsesh,
 whether `.cursor/cli.json` and `.cursorignore` take effect, and how large its
 always-loaded text is against RFC-0014's budget. **Scope**: Headless
-`agent -p` sessions on one Mac on 2026-12-10, in throwaway git repositories
+`agent -p` sessions on one Mac on 2026-12-09, in throwaway git repositories
 built from the tracked files of `main` at `cc577b6`, with one canary line per
 probed file. The findings, and proposals that name the RFC they would change.
 NOT an RFC or a decision. NOT a change to any rule or guide. NOT Claude Code,
@@ -13,7 +13,7 @@ subagents, hooks or the `.mdc` area rules, which do not exist yet.
 **Audience**: The commander, mission 7141-70 (the area rules) and the session
 commander.
 
-v1.0 (2026-12-10), mission 7141-80-cursor-context. No independent verifier:
+v1.0 (2026-12-09), mission 7141-80-cursor-context. No independent verifier:
 each figure below is read from the probe outputs or counted from the files,
 and the commands are listed under [Method](#method).
 
@@ -94,7 +94,7 @@ them, so their size is unmeasured here.
   probe files and print each canary or `BLOCKED`. Each probe ran 3 times
   (deny variants other than both-together, 2 times).
 - **Answers come from the model.** A first round with a looser wording
-  printed only the new directory's canaries in some sessions; the stricter
+  printed only the new directory's canaries in some sessions; the second-round
   wording above printed the root ones too, so a missing line there reflected
   the model's selection, not the load. One start session in 3 declined to
   print the canaries ("won't reproduce those canary strings"); it counts as no
@@ -103,7 +103,7 @@ them, so their size is unmeasured here.
 
 ## Finding: probes inside the working tree inherit its settings
 
-A first round ran the probe repositories under the worktree's own `.scratch/`.
+Verified in the first round. It ran the probe repositories under the worktree's own `.scratch/`.
 There, with neither `.cursor/cli.json` nor `.cursorignore` in the probe, the
 read of `probe/secrets.json` still failed with "Permission denied", while the
 same variant outside the tree read it. The agent CLI applies the deny rules
@@ -133,7 +133,7 @@ Each proposal is this mission's, never a decision.
    for "a 1.x release" needs a rule that fits it, for example the presence of
    `.cursor/` loading in the probe itself or a list of known builds. Propose
    to the RFC-0014 author.
-4. **Probe wording.** Ask for the canaries in the phrasing of the stricter
+4. **Probe wording.** Ask for the canaries in the phrasing of the second-round
    prompt above (every line, from anywhere in the context), since the looser
    one led the model to print only the lines it judged relevant, and expect
    the occasional refusal: RFC-0014's three-session rule already covers it.
