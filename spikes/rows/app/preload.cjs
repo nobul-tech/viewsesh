@@ -6,5 +6,6 @@ contextBridge.exposeInMainWorld('rows', {
   store: (op, args) => ipcRenderer.invoke('store', { op, args }),
   config: () => ipcRenderer.invoke('config'),
   metrics: () => ipcRenderer.invoke('metrics'),
+  trace: (cmd, label) => ipcRenderer.invoke('trace', cmd, label),
   done: (result) => ipcRenderer.send('done', result),
 });

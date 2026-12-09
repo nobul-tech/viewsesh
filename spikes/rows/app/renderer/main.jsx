@@ -254,7 +254,17 @@ function checkBand() {
   }
   const d = bandEl.dataset;
   const ok = first >= 0 ? Number(d.first) === first && Number(d.last) === last : Number(d.cover) === cover;
-  return { ok, first, last, cover, placeholders, visible, scrollTop: listEl.scrollTop, scrollLeft: listEl.scrollLeft };
+  let edges = null;
+  if (!ok) {
+    edges = [];
+    for (const n of blockEl.children) {
+      const r = n.getBoundingClientRect();
+      if (r.bottom <= vp.top || r.top >= vp.bottom) continue;
+      edges.push([Number(n.dataset.index), Math.round((r.top - vp.top) * 100) / 100, Math.round((r.bottom - vp.top) * 100) / 100]);
+    }
+    edges.push(['vp', Math.round(vp.height * 100) / 100]);
+  }
+  return { ok, first, last, cover, placeholders, visible, edges, scrollTop: listEl.scrollTop, scrollLeft: listEl.scrollLeft };
 }
 
 function waitSettled(timeoutMs = 10000) {
@@ -341,6 +351,7 @@ function scrollTest(ms, speed) {
         interval, work: performance.now() - w0, ok: c.ok, placeholders: c.placeholders,
         adj: store.stats.adjustments - adj0, offset: store.offset, target, first: c.first, last: c.last,
         scrollTop: c.scrollTop,
+        mismatch: c.ok ? null : { dom: [c.first, c.last, c.cover], band: [Number(bandEl.dataset.first), Number(bandEl.dataset.last), Number(bandEl.dataset.cover)], edges: c.edges },
       });
       if (ts - startTs < ms) requestAnimationFrame(frame);
       else {
@@ -367,6 +378,7 @@ function scrollTest(ms, speed) {
           lastIndex: frames.length ? frames[frames.length - 1].last : -1,
           pagesFetched: store.pagesFetched - pages0,
           longAnimationFrames: { count: windowLoafs.length, maxMs: windowLoafs.reduce((m, l) => Math.max(m, l.duration), 0), entries: windowLoafs.slice(0, 8) },
+          mismatches: frames.filter((f) => !f.ok).slice(0, 5).map((f) => ({ offset: f.offset, ...f.mismatch })),
           worstFrames: [...frames].sort((a, b) => b.interval - a.interval).slice(0, 5).map((f) => ({ interval: Math.round(f.interval * 10) / 10, work: Math.round(f.work * 10) / 10, first: f.first, adj: f.adj, placeholders: f.placeholders })),
         });
       }
@@ -401,6 +413,9 @@ async function run() {
   charsPerLine = Math.max(20, Math.floor(contentW / charW));
   result.layout = { charW, contentW, charsPerLine, viewport: { w: window.innerWidth, h: window.innerHeight }, devicePixelRatio: window.devicePixelRatio };
   if (cfg.manual) return;
+  // Frames must be flowing before the measured request: a user's open
+  // request comes from a window that is already on screen.
+  result.firstFramesMs = await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(performance.now()))));
   await sleep(500);
 
   // 1. open-session request to painted viewport rows with gutters and band
@@ -431,7 +446,9 @@ async function run() {
   await sleep(300);
 
   // 2. scripted scroll from the top
+  if (cfg.trace) await window.rows.trace('start');
   result.steps.scrollTop = await scrollTest(cfg.scrollMs, cfg.speed);
+  if (cfg.trace) result.steps.scrollTop.trace = await window.rows.trace('stop', 'scrollTop');
   result.memory.push(memory('afterScrollTop', await window.rows.metrics()));
   await sleep(300);
 
@@ -462,8 +479,26 @@ async function run() {
   await sleep(300);
 
   // 4. scripted scroll through the region of a line over 1 MB
+  if (cfg.trace) await window.rows.trace('start');
   result.steps.scrollBig = await scrollTest(cfg.scrollMs, cfg.speed);
+  if (cfg.trace) result.steps.scrollBig.trace = await window.rows.trace('stop', 'scrollBig');
   result.memory.push(memory('afterScrollBig', await window.rows.metrics()));
+  await sleep(300);
+
+  // 4b. jump to a region whose pages are not loaded (record 60,000), to
+  // painted rows: the cost of opening a far search result
+  {
+    const coldTarget = Math.min(opened.count - 1, 60000);
+    const c = virtualizerRef.measurementsCache && virtualizerRef.measurementsCache[coldTarget];
+    const exp = c ? c.start : null;
+    const loadedBefore = store.data[coldTarget] !== undefined;
+    const pages0 = store.pagesFetched;
+    const t1 = performance.now();
+    const st = waitSettled();
+    flushSync(() => store.setOffset(exp));
+    const sc = await st;
+    result.steps.jumpCold = { target: coldTarget, expectedStart: exp, loadedBefore, offsetAfter: store.offset, toPaintedMs: sc.t - t1, timedOut: sc.timedOut, pagesFetched: store.pagesFetched - pages0, visibleRows: sc.check.visible };
+  }
   await sleep(300);
 
   // 5. searches: request to the first 50 results painted

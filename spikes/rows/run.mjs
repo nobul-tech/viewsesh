@@ -104,7 +104,17 @@ const summary = {
   runs: runs.length,
   good: good.length,
   failed,
-  warmup: warm.map((w) => ({ label: w.label, code: w.code, openToPaintedMs: w.result && w.result.steps && w.result.steps.open ? r1(w.result.steps.open.toPaintedMs) : null })),
+  warmup: warm.map((w) => ({ label: w.label, code: w.code, firstFramesMs: w.result ? r1(w.result.firstFramesMs) : null, openToPaintedMs: w.result && w.result.steps && w.result.steps.open ? r1(w.result.steps.open.toPaintedMs) : null })),
+  firstFramesMs: spread(g((r) => r.result.firstFramesMs)),
+  jumpCold: good.length && good[0].result.steps.jumpCold ? {
+    toPaintedMs: spread(g((r) => r.result.steps.jumpCold.toPaintedMs)),
+    pagesFetched: g((r) => r.result.steps.jumpCold.pagesFetched),
+    loadedBefore: g((r) => r.result.steps.jumpCold.loadedBefore),
+    timedOut: g((r) => r.result.steps.jumpCold.timedOut),
+    visibleRows: g((r) => r.result.steps.jumpCold.visibleRows),
+  } : null,
+  traces: good.filter((r) => r.result.steps.scrollTop.trace).map((r) => ({ run: r.label, scrollTop: r.result.steps.scrollTop.trace, scrollBig: r.result.steps.scrollBig.trace })),
+  mismatches: good.map((r) => ({ run: r.label, scrollTop: r.result.steps.scrollTop.mismatches, scrollBig: r.result.steps.scrollBig.mismatches })).filter((m) => (m.scrollTop && m.scrollTop.length) || (m.scrollBig && m.scrollBig.length)),
   open: {
     toPaintedMs: spread(g((r) => r.result.steps.open.toPaintedMs)),
     openIpcMs: spread(g((r) => r.result.steps.open.openIpcMs)),

@@ -18,7 +18,7 @@ permissions: {}
 
 jobs:
   rows:
-    name: rows (${{ matrix.os }}, will-change ${{ matrix.will_change }})
+    name: rows (${{ matrix.os }}, will-change ${{ matrix.will_change }}, trace ${{ matrix.trace }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     permissions:
@@ -27,14 +27,17 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        os: [ubuntu-24.04]
-        will_change: ['0', '1']
+        include:
+          - { os: ubuntu-24.04, will_change: '0', trace: '0' }
+          - { os: ubuntu-24.04, will_change: '1', trace: '0' }
+          - { os: ubuntu-24.04, will_change: '0', trace: '1' }
     defaults:
       run:
         shell: bash
         working-directory: spikes/rows
     env:
       ROWS_WILL_CHANGE: ${{ matrix.will_change }}
+      ROWS_TRACE: ${{ matrix.trace }}
     steps:
       - name: Data directory
         working-directory: .
@@ -84,5 +87,5 @@ jobs:
         run: |
           for f in "$DATA"/out/warmup-*.json "$DATA"/out/run-*.json; do
             echo "== $f"
-            node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')); const s=r.steps||{}; const pick=(k)=>s[k]&&{interval:s[k].interval,work:s[k].work,dropped:s[k].droppedFrames,mismatch:s[k].bandMismatchFrames,placeholders:s[k].placeholderFrames,adj:s[k].adjustmentFrames,scrollTopNonZero:s[k].scrollTopNonZeroFrames,distance:s[k].distancePx,first:s[k].firstIndex,last:s[k].lastIndex,pages:s[k].pagesFetched,loaf:s[k].longAnimationFrames,worst:s[k].worstFrames}; console.log(JSON.stringify({run:r.run,error:r.error,willChange:r.willChange,open:s.open&&{toPaintedMs:s.open.toPaintedMs,openIpcMs:s.open.openIpcMs,outlineUtilMs:s.open.outlineUtilMs,firstCommitMs:s.open.firstCommitMs,visibleRows:s.open.visibleRows,firstLast:s.open.firstLast,pages:s.open.pages,totalSizePx:s.open.totalSizePx},scrollTop:pick('scrollTop'),probes:s.probes,scrollBig:pick('scrollBig'),search:s.search,memory:r.memory,stats:r.stats,layout:r.layout,env:r.env&&{gpu:r.env.gpu,refreshRate:r.env.refreshRate,scaleFactor:r.env.scaleFactor,window:r.env.window}}))" "$f"
+            node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')); const s=r.steps||{}; const pick=(k)=>s[k]&&{interval:s[k].interval,work:s[k].work,dropped:s[k].droppedFrames,mismatch:s[k].bandMismatchFrames,placeholders:s[k].placeholderFrames,adj:s[k].adjustmentFrames,scrollTopNonZero:s[k].scrollTopNonZeroFrames,distance:s[k].distancePx,first:s[k].firstIndex,last:s[k].lastIndex,pages:s[k].pagesFetched,loaf:s[k].longAnimationFrames,worst:s[k].worstFrames}; console.log(JSON.stringify({run:r.run,error:r.error,willChange:r.willChange,firstFramesMs:r.firstFramesMs,jumpCold:s.jumpCold,traces:s.scrollTop&&{scrollTop:s.scrollTop.trace,scrollBig:s.scrollBig&&s.scrollBig.trace},mismatches:s.scrollTop&&{scrollTop:s.scrollTop.mismatches,scrollBig:s.scrollBig&&s.scrollBig.mismatches},open:s.open&&{toPaintedMs:s.open.toPaintedMs,openIpcMs:s.open.openIpcMs,outlineUtilMs:s.open.outlineUtilMs,firstCommitMs:s.open.firstCommitMs,visibleRows:s.open.visibleRows,firstLast:s.open.firstLast,pages:s.open.pages,totalSizePx:s.open.totalSizePx},scrollTop:pick('scrollTop'),probes:s.probes,scrollBig:pick('scrollBig'),search:s.search,memory:r.memory,stats:r.stats,layout:r.layout,env:r.env&&{gpu:r.env.gpu,refreshRate:r.env.refreshRate,scaleFactor:r.env.scaleFactor,window:r.env.window}}))" "$f"
           done
