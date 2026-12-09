@@ -11,9 +11,9 @@ Versions:
 
 - v1.15 (2026-12-09, mission 7141-67-search-spikes): citations only, no
   requirement changed: spikes S1 and S6, cited as "in that mission's pull
-  request", now link to their notes,
-  [7141-67 S1][s1] and [7141-67 S6][s6], in Design ("Semantic leg" and
-  "Spikes") and Sources.
+  request", now link to their notes, [7141-67 S1][s1] and [7141-67 S6][s6],
+  in Design ("Semantic leg" and "Spikes") and Sources. Doc review
+  43b2-8-docrev refilled this entry and the "Semantic leg" Runtime item.
 - v1.14 (2026-12-09, orchestrator 7141-68-search-rfc, pull request 2 of
   mission 7141-68): status text only, no requirement changed: "Changes
   other documents need" records that its items are made (pull request 11
@@ -930,14 +930,14 @@ the mapper gave 0 errors.
   (52.5 MB) is the fallback if spike S2 shows it too slow (D7141-109).
 - **Runtime.** `onnxruntime-web` 1.31.1's Node build, WebAssembly only,
   one thread, with `@huggingface/tokenizers` 0.2.0 (D7141-110). Spike S1
-  of mission 7141-67 ([research 7141-67 S1][s1]) ran all three
-  models with it under `node --permission` on Node 24.22.3 and 26.13.1
-  and in Electron 45.6.2's utility process, on macOS 27 (M5 Max), Ubuntu
-  24.04 and 26.04 (x64 and arm64), `windows-2025` and `windows-11-arm`,
-  and saw 0 network sockets on macOS and Linux (measured). Its `.wasm` is
-  14.8 MB. Each package needs its tool evaluation and Phase 2 approval
-  (D7141-069, RFC-0004 REQ-SEC-151); `onnxruntime-web` declares two stale
-  dependencies it does not use, a yellow flag for its record (S1).
+  of mission 7141-67 ([research 7141-67 S1][s1]) ran all three models
+  with it under `node --permission` on Node 24.22.3 and 26.13.1 and in
+  Electron 45.6.2's utility process, on macOS 27 (M5 Max), Ubuntu 24.04
+  and 26.04 (x64 and arm64), `windows-2025` and `windows-11-arm`, and saw
+  0 network sockets on macOS and Linux (measured). Its `.wasm` is 14.8 MB.
+  Each package needs its tool evaluation and Phase 2 approval (D7141-069,
+  RFC-0004 REQ-SEC-151); `onnxruntime-web` declares two stale dependencies
+  it does not use, a yellow flag for its record (S1).
 - **Input and chunking.** Natural-language text is 2.8% of line bytes;
   tool output 24.8%, tool-call arguments 3.4%, base64 9.4%, harness
   payloads 28.2% (measured, S6 section 1), so embedding record text alone

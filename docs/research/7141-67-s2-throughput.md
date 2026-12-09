@@ -14,7 +14,11 @@ text, GitHub-hosted runners and this Mac, 2026-12-09. NOT query latency
 section 9 proposes text. **Audience**: Orchestrator
 7141-67-search-spikes and session commander 7141, who writes RFC-0012.
 
-v1.2 (2026-12-09): evidence review 0cbb-1 applied (the arm64 runners stay
+v1.3 (2026-12-10, orchestrator 7141-67-search-spikes): every runner
+figure is data, never a target (the commander's order, D7141-149);
+targets are set on the commander's Mac (mission 7141-79); the arm64
+thread default is an open question for a maintainer-owned machine, not a
+runner contention run. v1.2 (2026-12-09): evidence review 0cbb-1 applied (the arm64 runners stay
 slower than x64 at four threads; CPU-time ratios per machine; memory in
 GiB and about 40% less for granite-small at batch 1; blink-8M up to 7,300;
 the arm64 cost of the one-thread default; rounding); S8's thread figures
@@ -34,6 +38,12 @@ Conventions:
 - **Length**: for the granite models, the model input in tokens, the two
   special tokens included; for blink-8M, tokens (it adds none). "Mix" is
   S6's real length mix (section 2).
+- **Runner figures are data, not targets.** The commander ordered on
+  2026-12-10 that GitHub-hosted CI runners never be used to judge
+  performance (D7141-149). Every rate, time and projection measured on a
+  runner here, "the reference runner" and "the reference machine"
+  included, is evidence of how the code behaves, never a target or a pass
+  mark; targets are set on the commander's Mac (mission 7141-79).
 - **Harness**: `spike/search/s2/` on branch
   `docs/7141-67-search-spike-runs-s2`, never merged. `$S` is the
   mission's scratch directory (`.scratch/session-43b2-2-s2/`), which holds
@@ -390,14 +400,16 @@ For the session commander; requirement IDs are the RFC's to assign.
   every core of a 4-CPU machine for at most 1.9x on x64; S8: keyword p99
   rises 1.4 to 1.7x and semantic p99 2.5 to 2.8x, and S8 proposes the
   same one-thread rule). Whether 4-CPU arm64 machines, where four threads
-  gain 3.7x, should use more waits for a contention run there.
+  gain 3.7x, should use more is an open question, to be measured on a
+  maintainer-owned arm64 machine, not a runner (D7141-149).
 - The app shall show indexing progress and an estimate of the time left,
   from the measured rate, so a first build of hours to days is visible
   (S2: 10 GB in 20 to 23 h at one thread on the reference machine).
-- Sizing for the RFC: on the reference machine, granite-97m embeds 4.8
-  vectors per second at one thread on S6's length mix (8.9 at four); the
-  commander's corpus builds in about 5 h, 10 GB in about a day, 50 GB in
-  4 to 5 days, at one thread (S2, estimate).
+- Sizing data for the RFC, not targets (D7141-149): on the
+  `ubuntu-24.04` runner, granite-97m embeds 4.8 vectors per second at one
+  thread on S6's length mix (8.9 at four); the commander's corpus builds
+  in about 5 h, 10 GB in about a day, 50 GB in 4 to 5 days, at one thread
+  (S2, estimate). Targets come from the commander's Mac (mission 7141-79).
 - Embedding shall cover the natural-language text S6 names; embedding
   tool output would multiply the build by about 11 (S2, S6).
 - RFC-0012 should decide, after S4, whether blink-8M builds a first index
