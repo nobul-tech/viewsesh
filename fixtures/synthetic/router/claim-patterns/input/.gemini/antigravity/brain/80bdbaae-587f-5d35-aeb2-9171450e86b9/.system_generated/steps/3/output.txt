@@ -1,0 +1,1 @@
+viewsesh-synthetic-fixture claim-pattern entry: .gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/steps/3/output.txt

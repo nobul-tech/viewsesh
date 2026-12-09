@@ -1,0 +1,23 @@
+{
+  "harness": "claude-code",
+  "case": "truncated-tail",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+  "requirements": [
+    "REQ-PRV-014"
+  ],
+  "purpose": "Research 7141-1 E3: the last line is cut mid-JSON and has no final newline, as in a file being written.",
+  "inputs": [
+    "input/cc-truncated-tail.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker (G3): every user and assistant record carries its own cwd under /synthetic/viewsesh-fixture/projects/demo; the uuid-less API log records hold at most two envelope keys and need none.",
+    "The cut line is an assistant record ended inside its usage object; it holds two envelope keys and needs no marker."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Four records, one per line: user, assistant, user, then line 4 of kind unparsed keeping its place and line hash; the file marked damaged (REQ-PRV-014) and, having no final newline, treated as possibly still being written (research 7141-1 E3).",
+    "manifest": "pending-adapter"
+  }
+}

@@ -1,0 +1,2 @@
+{"role":"user","message":{"content":[{"type":"text","text":"Dolor reprehenderit consectetur laboris occaecat ullamco exercitation quis labore nisi ex ullamco."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Duis dolor do dolore excepteur ad laboris dolor laborum ullamco mollit."},{"type":"tool_use","id":"1cbfa137-eb37-57f3-9a51-ae87317e243b","name":"Shell","input":{"command":"ls","description":"ex voluptate culpa"}}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}

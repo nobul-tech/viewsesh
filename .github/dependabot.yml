@@ -1,0 +1,38 @@
+# Dependabot version updates (RFC-0008 REQ-BLD-068; D7141-094): grouped
+# pull requests for the npm and GitHub Actions pins. The 30-day cooldown is
+# REQ-SEC-151's age, so a version update arrives on the first daily run
+# after its release is 30 days old; security updates, which the
+# repository's settings turn on (D7141-075), ignore the cooldown and arrive
+# at once (GitHub's Dependabot options reference, "cooldown"). Agents merge
+# them (D7141-087) after the dependency gate. Dependabot does not cover
+# `.node-version`, `.python-version`, zizmor-action's `version` input or
+# the gitleaks and actionlint release pins: their automated update arrives
+# with the scaffolding (`.github/tool-pins.json`, RFC-0008 "Toolchain
+# pins").
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 30
+    groups:
+      npm:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 30
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore
+      include: scope

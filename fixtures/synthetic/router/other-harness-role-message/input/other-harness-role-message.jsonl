@@ -1,0 +1,8 @@
+{"role":"user","message":{"content":[{"type":"text","text":"Adipiscing minim consectetur sint excepteur sit reprehenderit tempor sed adipiscing aute velit."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Porta irure amet enim officia sint fugiat nisi pariatur minim."},{"type":"tool_use","id":"31a2a960-13bc-5949-8c7b-5027c5ec8a8b","name":"Shell","input":{"command":"ls","description":"fugiat consectetur sunt"}}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Tempor dolor aute mollit ea occaecat sunt qui ex sint anim reprehenderit cupidatat."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"type":"turn_ended","status":"success"}
+{"role":"user","message":{"content":[{"type":"text","text":"Nunc reprehenderit nunc esse commodo."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Pariatur duis amet incididunt culpa aliqua consequat ex deserunt."},{"type":"tool_use","id":"1dae55fe-a8bc-5768-b456-9280b2916136","name":"Shell","input":{"command":"ls","description":"fugiat est velit"}}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Et in ex non veniam dolore dolor ut est ut."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"type":"turn_ended","status":"success"}

@@ -1,0 +1,39 @@
+{
+  "harness": "cursor-cli",
+  "case": "store-2026-11-wal-only",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+  "requirements": [
+    "REQ-ING-017",
+    "REQ-PRV-006"
+  ],
+  "purpose": "The 2026-11 chat with all of its content in an un-checkpointed WAL: store.db alone is one page with no table (research 7141-2 section 1 item 12 and section 7 step 5).",
+  "inputs": [
+    "input/chats/c60b182a73578a17952aa207c7afc11d/56cccfbd-c761-5d8f-bbef-00cdd60c0e16/meta.json",
+    "input/chats/c60b182a73578a17952aa207c7afc11d/56cccfbd-c761-5d8f-bbef-00cdd60c0e16/prompt_history.json"
+  ],
+  "builtAtTest": [
+    {
+      "path": "input/chats/c60b182a73578a17952aa207c7afc11d/56cccfbd-c761-5d8f-bbef-00cdd60c0e16/store.db",
+      "description": "Main database file: one page, no table, every row in the WAL (built from the chat SQL in WAL mode, checkpoints off)."
+    },
+    {
+      "path": "input/chats/c60b182a73578a17952aa207c7afc11d/56cccfbd-c761-5d8f-bbef-00cdd60c0e16/store.db-wal",
+      "description": "Un-checkpointed WAL holding every blobs and meta row."
+    },
+    {
+      "path": "input/chats/c60b182a73578a17952aa207c7afc11d/56cccfbd-c761-5d8f-bbef-00cdd60c0e16/store.db-shm",
+      "description": "WAL index of the open writer, copied with the WAL."
+    }
+  ],
+  "notes": [
+    "Marker: the SQL source header names viewsesh-synthetic-fixture, and every path the set holds (root field 9 workspace URI, read and file-state paths, meta.json cwd or workspacePaths) is under /synthetic/viewsesh-fixture/. The SQL holds no record shape the corpus guard reads (no {role, message} object), so no row needs a marker of its own.",
+    "Structure: research 7141-2 sections 3 and 4 and the section 7 builder recipe, ported to TypeScript; protobuf field numbers from the CLI descriptors, named as facts (D7141-053). The SQL source becomes store.db only at test time (lib/build.ts materializeCase).",
+    "store.db, store.db-wal and store.db-shm are built at test time (a .sql source cannot hold a WAL): the SQL of store-2026-11 for this chat, run in WAL mode with wal_autocheckpoint 0, the three files copied while the writing connection is still open. Their content is deterministic; their bytes are not (SQLite writes random WAL salts)."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "With the -wal and -shm members in the working copy, the same records as store-2026-11 (own agentId); from store.db alone, no table, so no record. The set is claimed as one source set (store.db with its -wal and -shm).",
+    "manifest": "pending-adapter"
+  }
+}

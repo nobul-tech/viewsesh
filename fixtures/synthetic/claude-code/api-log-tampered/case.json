@@ -1,0 +1,24 @@
+{
+  "harness": "claude-code",
+  "case": "api-log-tampered",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+  "requirements": [
+    "REQ-ING-016",
+    "REQ-PRV-028"
+  ],
+  "purpose": "The cc-api-log bytes with one ASCII letter changed inside one blob text, so that blob alone fails its hash check.",
+  "inputs": [
+    "input/cc-api-log-tampered.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker (G3): every user and assistant record carries its own cwd under /synthetic/viewsesh-fixture/projects/demo; the uuid-less API log records hold at most two envelope keys and need none.",
+    "Derived in code from the cc-api-log bytes: same length, exactly one byte differs, the line stays valid JSON and UTF-8."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "The records of cc-api-log, with the blob on line 5 reported as a hash mismatch and every other blob verified; the file still parses line by line and is not damaged.",
+    "manifest": "pending-adapter"
+  }
+}

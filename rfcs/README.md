@@ -1,0 +1,45 @@
+# RFCs
+
+Index of viewsesh design proposals. Process:
+[RFC-0000](0000-rfc-process.md). Template: [TEMPLATE.md](TEMPLATE.md).
+
+| RFC | Title | Status |
+|-----|-------|--------|
+| [0000](0000-rfc-process.md) | RFC-lite process | Accepted |
+| [0001](0001-architecture.md) | Architecture | Proposed |
+| [0002](0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Proposed |
+| [0003](0003-ingest-adapters.md) | Ingest adapters | Proposed |
+| [0004](0004-threat-model.md) | Threat model | Proposed |
+| [0005](0005-agent-harness.md) | Agent harness | Accepted |
+| [0006](0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed |
+| [0007](0007-agent-attestation.md) | Agent provenance attestation | Accepted |
+| [0008](0008-repository-build-release.md) | Repository, build and release | Proposed |
+| [0009](0009-session-exports.md) | Session exports | Accepted |
+| [0010](0010-updates.md) | Updates | Accepted |
+
+## Requirement ID ranges
+
+Reserved so that RFCs written in parallel never collide:
+
+| Range | RFC |
+|-------|-----|
+| `REQ-SEC-001` to `049` | 0001 (components of the app) |
+| `REQ-SEC-050` to `099` | 0002 (ingest and store) |
+| `REQ-SEC-100` to `149` | 0003 |
+| `REQ-SEC-150` to `199` | 0004 |
+| `REQ-SEC-200` to `249` | 0006 |
+| `REQ-SEC-250` to `299` | 0009 |
+| `REQ-SEC-300` to `349` | 0010 |
+| `REQ-STO-001` to `009` | 0001 |
+| `REQ-STO-010` to `049` | 0002 |
+| `REQ-EXP-001` to `099` | 0001 (v0.1 exports) |
+| `REQ-EXP-100` to `199` | 0006 |
+| `REQ-EXP-200` to `299` | 0009 (session exports) |
+| `REQ-UPD-001` and up | 0010 (updates; the area is declared there) |
+| `REQ-UI`, `REQ-CLI` | 0001 |
+| `REQ-PRV`, `REQ-DED` | 0002 |
+| `REQ-ING` | 0003 |
+| `REQ-DOC` | none yet: reserve with the first DOC requirement |
+| `REQ-HRN-001` to `017`, `025` to `099`, `150` and up | 0005 |
+| `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
+| `REQ-BLD-001` and up | 0008 (repository, build, CI and release) |

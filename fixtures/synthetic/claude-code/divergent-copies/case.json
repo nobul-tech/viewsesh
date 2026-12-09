@@ -1,0 +1,26 @@
+{
+  "harness": "claude-code",
+  "case": "divergent-copies",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+  "requirements": [
+    "REQ-DED-003",
+    "REQ-DED-004",
+    "REQ-DED-007"
+  ],
+  "purpose": "Two archive copies of one main session whose first 3 lines are equal and whose line 4 differs, so neither extends the other.",
+  "inputs": [
+    "input/cc-divergent-copies/2000-01-01_2ba7c985.jsonl",
+    "input/cc-divergent-copies/2000-01-02_2ba7c985.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: every tree record carries its own cwd under /synthetic/viewsesh-fixture/ (the G3 marker field); metadata records carry no cwd and are not record shapes.",
+    "The research corpus held no divergent versions of one transcript (7141-1 section 8.2); this case serves the RFC-0002 divergent rule, built as two branches after line 3."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "One transcript, claude-code:2ba7c985-fef0-51ca-b602-e1103627d843:main, with two versions recorded as divergent, the smaller version key first, first differing byte offset 2417 (inside line 4); the 3 shared lines are stored once; both line-4 records are kept (different uuids, so no same-id observation).",
+    "manifest": "pending-adapter"
+  }
+}

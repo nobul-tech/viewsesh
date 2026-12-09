@@ -1,0 +1,24 @@
+{
+  "harness": "claude-code",
+  "case": "untimed-beside-timed",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+  "requirements": [
+    "REQ-ING-010",
+    "REQ-UI-021"
+  ],
+  "purpose": "An untimed permission-mode record between a timed prompt and a timed attachment that is 2 s earlier than the prompt (the user to attachment inversion of 7141-1 E15).",
+  "inputs": [
+    "input/cc-untimed-beside-timed.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker (G3): every tree record (user, assistant, attachment, system, progress) carries its own `cwd` under the fixture root /synthetic/viewsesh-fixture/projects/demo; the uuid-less metadata records hold fewer than three envelope keys, so they are not record shapes and need none.",
+    "Values are seeded: UUIDs from fixtureUuid, times from the fixed epoch, text from the lorem vocabulary, ids and hashes from the seed. Identifier values of fields for which the catalog gives no enum (hook names, task types, reminder types and similar) are invented placeholders, not harness vocabulary."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Four records in file order. The permission-mode record has no primary timestamp and takes none from its neighbours (REQ-ING-010); the attachment keeps its own earlier timestamp and the inversion against the prompt is flagged, not reordered (REQ-UI-021).",
+    "manifest": "pending-adapter"
+  }
+}

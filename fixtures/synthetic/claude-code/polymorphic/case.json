@@ -1,0 +1,23 @@
+{
+  "harness": "claude-code",
+  "case": "polymorphic",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+  "requirements": [
+    "REQ-ING-008"
+  ],
+  "purpose": "Polymorphic fields in each of their shapes: toolUseResult as a string, an array and an object; tool_result content as a string and an array; run_in_background as true and \"true\"; stop_sequence as null and as an empty string; message.content as a string and an array (7141-1 section 9.1, cc-polymorphic; E9).",
+  "inputs": [
+    "input/cc-polymorphic.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker (G3): every tree record (user, assistant, attachment, system, progress) carries its own `cwd` under the fixture root /synthetic/viewsesh-fixture/projects/demo; the uuid-less metadata records hold fewer than three envelope keys, so they are not record shapes and need none.",
+    "Values are seeded: UUIDs from fixtureUuid, times from the fixed epoch, text from the lorem vocabulary, ids and hashes from the seed. Identifier values of fields for which the catalog gives no enum (hook names, task types, reminder types and similar) are invented placeholders, not harness vocabulary."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Eight records whose values keep their source types: no string is coerced to a boolean (`run_in_background` \"true\" stays a string), a string `toolUseResult` stays a string, an array stays an array; `stop_sequence` null and empty string stay distinct. Roles: prompt `user`, tool calls and replies `assistant`, results `tool`.",
+    "manifest": "pending-adapter"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "harness": "cursor-cli",
+  "case": "compacted-chat",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+  "requirements": [
+    "REQ-ING-007",
+    "REQ-ING-011"
+  ],
+  "purpose": "A compacted chat: the latest root no longer lists the first turn, which earlier snapshots and a ConversationSummaryArchive still hold.",
+  "inputs": [
+    "input/chats/c60b182a73578a17952aa207c7afc11d/f4a05708-d79c-5d19-98dd-9a3d53d3fede/store.db.sql"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: the SQL source header names viewsesh-synthetic-fixture, and every path the set holds (root field 9 workspace URI, read and file-state paths, meta.json cwd or workspacePaths) is under /synthetic/viewsesh-fixture/. The SQL holds no record shape the corpus guard reads (no {role, message} object), so no row needs a marker of its own.",
+    "Structure: research 7141-2 sections 3 and 4 and the section 7 builder recipe, ported to TypeScript; protobuf field numbers from the CLI descriptors, named as facts (D7141-053). The SQL source becomes store.db only at test time (lib/build.ts materializeCase).",
+    "Compaction was not observed in the corpus (7141-2 section 6): the summary message text form and the archive window_tail value (field 3) are invented."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Every snapshot, message and archive is its own record (REQ-ING-011); merging all snapshots in rowid order recovers the first turn messages, which are not in the latest root. Root field 6 names a ConversationSummary, field 11 a ConversationSummaryArchive (field 1 the summarized messages, 4 the summary message), field 17 self_summary_count 1.",
+    "manifest": "pending-adapter"
+  }
+}

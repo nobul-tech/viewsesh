@@ -1,0 +1,24 @@
+{
+  "harness": "cursor-cli",
+  "case": "plain-transcript",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+  "requirements": [
+    "REQ-ING-004",
+    "REQ-ING-012"
+  ],
+  "purpose": "A plain agent CLI transcript alone, with no store beside it.",
+  "inputs": [
+    "input/projects/synthetic-viewsesh-fixture-project/agent-transcripts/3b099fdf-1da7-5b05-97b3-ee57a75d6f56/3b099fdf-1da7-5b05-97b3-ee57a75d6f56.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: each plain transcript line keeps exactly the keys role and message (the RFC-0003 content signature) and carries viewsesh_fixture inside its message object.",
+    "Lines from the same chat builder as the stores; no store.db is written."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "One message record per line (roles user and assistant, no timestamps), identity cursor-cli:anon:<line hash of line 1>, no link.",
+    "manifest": "pending-adapter"
+  }
+}

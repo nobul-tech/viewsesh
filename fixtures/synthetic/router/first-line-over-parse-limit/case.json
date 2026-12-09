@@ -1,0 +1,27 @@
+{
+  "harness": "router",
+  "case": "first-line-over-parse-limit",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+  "requirements": [
+    "REQ-ING-004",
+    "REQ-SEC-055"
+  ],
+  "purpose": "Line 1 is a valid Codex session_meta line over the 4 MiB parse limit and line 2 a Claude Code line: a router that skips the over-limit line routes to claude-code, one that parses it would route to codex.",
+  "inputs": [],
+  "builtAtTest": [
+    {
+      "path": "input/first-line-over-parse-limit.jsonl",
+      "description": "Line 1: a Codex session_meta line just over 4 MiB (payload.base_instructions of repeated lorem words); line 2: a Claude Code user line."
+    }
+  ],
+  "notes": [
+    "Marker: payload.cwd of line 1 (a path under /synthetic/viewsesh-fixture/) and the cwd of the Claude Code line.",
+    "Built at test time (over 4 MiB, guard G6): base_instructions is the lorem vocabulary repeated to just over the parse limit."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Routing: claude-code (line 1 counts toward the 64 lines and is not parsed). The claude-code adapter then makes two records: line 1 unparsed with a parse-limit observation (its raw bytes kept), line 2 a user record.",
+    "manifest": "pending-adapter"
+  }
+}

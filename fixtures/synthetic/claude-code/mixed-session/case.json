@@ -1,0 +1,24 @@
+{
+  "harness": "claude-code",
+  "case": "mixed-session",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+  "requirements": [
+    "REQ-ING-013",
+    "REQ-ING-012"
+  ],
+  "purpose": "A subagent file whose tree records name two sessionIds, one more often (7141-1 E8), so identity takes the dominant one and each record keeps its own.",
+  "inputs": [
+    "input/cc-mixed-session.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: every tree record carries its own cwd under /synthetic/viewsesh-fixture/ (the G3 marker field); metadata records carry no cwd and are not record shapes.",
+    "Every tree record is isSidechain true with one agentId; the second sessionId continues the parent chain, as a resumed agent would."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "One transcript, claude-code:473d27ca-036a-500d-b876-70ecff0328f2:ad51da949cf865cb0: 473d27ca-036a-500d-b876-70ecff0328f2 is named by 4 records and 4b112bd1-88c0-5ef3-915f-dc0cef77765d by 2; every record keeps its own sessionId, and the file is flagged as naming more than one sessionId.",
+    "manifest": "pending-adapter"
+  }
+}

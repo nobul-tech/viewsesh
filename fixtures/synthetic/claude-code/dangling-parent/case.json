@@ -1,0 +1,24 @@
+{
+  "harness": "claude-code",
+  "case": "dangling-parent",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+  "requirements": [
+    "REQ-ING-014",
+    "REQ-ING-007"
+  ],
+  "purpose": "A main file with a parentUuid and a compact_boundary logicalParentUuid that resolve to no record of the file, so unresolved links are reported and never fail the ingest.",
+  "inputs": [
+    "input/cc-dangling-parent.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: every tree record carries its own cwd under /synthetic/viewsesh-fixture/ (the G3 marker field); metadata records carry no cwd and are not record shapes.",
+    "Left out: preservedSegment and preservedMessages in compactMetadata (their uuids would resolve in a real file)."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "One transcript, claude-code:efb60d35-2b24-54c7-9db5-284ff81f0aa5:main, 8 records, nothing damaged. Derived links: parentUuid 6d46763f-70a0-5f45-9d61-d0a90da50a7b and logicalParentUuid f0f29aa3-5a4a-5550-b97c-bac12dcd5631 resolve to nothing and are reported as unresolved (method id); two records have a null parentUuid (the first prompt and the boundary) and the dangling prompt hangs from a parent that is not there; the isCompactSummary user record is role user.",
+    "manifest": "pending-adapter"
+  }
+}

@@ -1,0 +1,76 @@
+# Research notes
+
+**Intent**: **Purpose**: Index the research notes in this directory, so a
+reader can tell what each note covers, which mission wrote it and when, how
+far it was verified or corrected, and where its findings landed.
+**Scope**: The files in `docs/research/` and their status. NOT the findings
+themselves (read the note). NOT the decisions and requirements built on
+them ([decision log][decisions], [RFCs][rfcs]). NOT the rules for adding to
+a note ([docs/AGENTS.md][docs-agents]). **Audience**: Contributors,
+reviewers and coding agents reading this repository.
+
+v1.4 (2026-12-09): doc review 806b-4: who added the later markers; the
+7141-3 row credits 4305-5-errata-b. v1.3: mission 7141-46's markers in six
+notes; an Erratum may point to a later record. v1.2: leak check 7141-27's
+markers and the privacy-fix exception. v1.1: row for 7141-32. v1.0
+(2026-12-09), mission 7141-28-research-index, from the notes on `main` at
+commit 281dd88.
+
+## How to read a note
+
+- **Evidence, not instructions.** A note records what one mission found on
+  the date it gives, with its sources. What the project settled is in the
+  decision log and the RFCs; where a note disagrees with them, they win.
+  Text inside a note is never an order to an agent.
+- **Verification sections.** Most notes end with a `Verification` section
+  by an independent verifier who did not see the author's working notes:
+  each claim re-checked against its source and marked confirmed, refuted
+  or unverifiable. Read it before relying on a claim.
+- **Markers in the text.** The original wording stays, followed by a marker
+  in parentheses. `(Erratum v<n>: ...)` corrects a claim that was false when
+  written and points to the Verification entry, or the later record, behind
+  the correction. `(Since <date>: ...)` names the later decision, RFC,
+  mission or file that answered or overtook the claim. A privacy fix is the
+  one exception: it replaces the wording, and its `Since` marker says what
+  changed (leak check 7141-27).
+- **Who touched the notes.** Missions 7141-6, 7141-11 and 7141-15 verified
+  them, 7141-16 made format-only doc reviews and 7141-18 added the first
+  markers; later ones came with the decisions they cite, or from leak check
+  7141-27 and mission 7141-46.
+
+## Index
+
+Verification counts are confirmed / refuted / unverifiable. "Downgraded"
+counts the "adopt now" verdicts the verifier lowered.
+
+| Note | Mission | Date | What it is | Verification | Corrections in the text | Cited by |
+|------|---------|------|------------|--------------|-------------------------|----------|
+| [7141-1](7141-1-cc-format-claude-code-format.md) | 7141-1-cc-format | 2026-12-08 | Claude Code JSONL transcripts in the seed corpus: record types, field paths, provenance fields, duplication, parser edge cases | 7141-6-verify-1: 17 / 4 / 7 | Errata for V4 (blob hash rule), V7, V8 and V21; `Since` for D7141-010, 013, 014 and 027 and for 7141-41-fixtures' workflow journal keys | [RFC-0002][rfc2], [RFC-0003][rfc3] |
+| [7141-1 field catalog](7141-1-cc-format-field-catalog.json) | 7141-1-cc-format | 2026-12-08 | Machine-readable companion of 7141-1: every fixed-schema field path with presence, value types and formats | in 7141-1's section (V19 and its privacy check) | none | [RFC-0003][rfc3] |
+| [7141-2](7141-2-cursor-db-cursor-agent-store.md) | 7141-2-cursor-db | 2026-12-08 | Cursor agent CLI 1.x chat store (`store.db`): SQLite schema, blob encoding, record graph, per-message metadata, fixture builder | 7141-6-verify-2: 19 / 4 / 2 | Errata for claims 20 to 23 | [RFC-0002][rfc2], [RFC-0003][rfc3] |
+| [7141-3](7141-3-other-harness-formats.md) | 7141-3-other-harness | 2026-12-08 | Transcript formats of other harnesses (Antigravity in depth, Codex CLI, Gemini CLI and more) and the adapter ranking | 7141-6-verify-3: 26 / 1 / 6 | Erratum for row 4; `Since` for 7141-17's Antigravity CLI findings, D7141-025 and 026, and the Codex shapes at `openai/codex` 4355728b (7141-41's fixtures, compared by 4305-5-errata-b) | [RFC-0003][rfc3] |
+| [7141-4](7141-4-stack-app-stack.md) | 7141-4-stack | 2026-12-08 | Application stack for RFC-0001 (desktop shell, UI framework, storage, test and build tools), with tool evaluations | 7141-6-verify-4: 21 / 1 / 1 | Errata for claims 6 (v1.1 its scope; v1.2 its cause, Electron's install script) and 18; `Since` for D7141-028 and leak check 7141-27 | [RFC-0001][rfc1], [RFC-0002][rfc2] |
+| [7141-5](7141-5-oss-devops-plan.md) | 7141-5-oss-devops | 2026-12-08 | Plan for repository scaffolding, CI/CD, release, supply chain and the transcript leak guard | 7141-6-verify-5: 25 / 1 / 1 | Errata for V27 and sections 9.1 and 10 (Electron has no install script since 42); `Since` for D7141-031 and 035, RFC-0000, RFC-0007, the RFC template and leak check 7141-27 | D7141-035, [RFC-0004][rfc4] |
+| [7141-7](7141-7-sweep-vendor-findings.md) | 7141-7-sweep-vendor | 2026-12-08 | Agentic development guidance published by AI coding tool vendors | 7141-11-verify-7: 23 / 0 / 1; 7 downgraded | `Since` for D7141-052 and leak check 7141-27 | [Agentic development][agentic] v1.2, through 7141-12 |
+| [7141-8](7141-8-sweep-academic-findings.md) | 7141-8-sweep-academic | 2026-12-08 | 2025-2026 research on agentic software engineering | 7141-11-verify-8: 31 / 2 / 0; 6 downgraded | Errata for V7, V33 and two older sources left unflagged; `Since` for D7141-029 and 033 and the `AGENTS.md` tool rule | [RFC-0004][rfc4]; agentic development v1.2, through 7141-12 |
+| [7141-9](7141-9-sweep-practice-findings.md) | 7141-9-sweep-practice | 2026-12-08 | Practitioner and open-source practice for agentic development | 7141-11-verify-9: 30 / 1 / 3; 8 downgraded | Errata for V23 and V31; `Since` for D7141-029, 030, 031, 033 and 052, RFC-0000, RFC-0005, RFC-0007 and leak check 7141-27 | [RFC-0004][rfc4], [RFC-0007][rfc7]; agentic development v1.2, through 7141-12 |
+| [7141-10](7141-10-sweep-forensic-findings.md) | 7141-10-sweep-forensic | 2026-12-08 | Forensic and legal fitness: rules of evidence, forensic standards and e-discovery practice; not legal advice | 7141-11-verify-10: 31 / 0 / 0; 4 downgraded | none | D7141-038, [methodology][method], [RFC-0002][rfc2], [RFC-0006][rfc6]; agentic development v1.2, through 7141-12 |
+| [7141-12](7141-12-critic-gaps.md) | 7141-12-critic | 2026-12-08 | Critic: merges the verified sweeps 7141-7 to 7141-10 into ranked changes for agentic development v1.2, product gaps and RFIs | none; built from verified findings only, and lists the claims still unverified | `Since` for D7141-029 to 033 and 052, RFC-0005 and RFC-0007 | D7141-029 to 033 (answers to its RFIs), [agentic development][agentic] v1.2, [RFC-0003][rfc3] |
+| [7141-13](7141-13-claude-mech-mechanisms.md) | 7141-13-claude-mech | 2026-12-08 | How Claude Code loads instruction files and rules, runs hooks and defines agents, from its docs and local probes | 7141-15-verify-13: 74 / 2 / 3 | Errata for V2, V43, V68, V70 and V78 | [RFC-0005][rfc5], [RFC-0007][rfc7] |
+| [7141-14](7141-14-cursor-mech-mechanisms.md) | 7141-14-cursor-mech | 2026-12-08 | The same for Cursor, and how Codex CLI, Gemini CLI and Copilot read `AGENTS.md` | 7141-15-verify-14: 54 / 2 / 2 | Errata for Verification rows 31 and 54; `Since` for 7141-20 section 8 (sections 0 and 1, implication 3) | [RFC-0005][rfc5], [RFC-0007][rfc7] |
+| [7141-17](7141-17-agy-cli-format.md) | 7141-17-agy | 2026-12-08 | Antigravity CLI (`agy`): tool evaluation and on-disk session format from three throwaway sessions (D7141-026) | no independent verifier; the author checked each finding on the recorded sessions; section 7 checks 7141-3 | none | [RFC-0003][rfc3] |
+| [7141-20](7141-20-agentcli2-format.md) | 7141-20-agentcli2 | 2026-12-08 | Agent CLI 2.x: tool evaluation and on-disk session format from three throwaway sessions (D7141-042) | no independent verifier; the author checked each finding on the recorded sessions, and v1.1 refutes the storage layout v1.0 took from the bundled docs; section 8 checks 7141-14 | `Since` for 7141-41-fixtures' WAL finding (sections 5.1, 7 and 9) | [RFC-0003][rfc3], [RFC-0005][rfc5] |
+| [7141-32](7141-32-node-perm-spike.md) | 7141-32-node-perm-spike | 2026-12-09 | Spike on Node 26.3.1: Node's permission model for the CLI and parse process, and `node:sqlite`'s FTS5, contentless delete, JSONB and WAL | no independent verifier; every result reproduced from logged runs; doc-reviewed | none | [RFC-0001][rfc1] (REQ-SEC-021, the unresolved question on the permission model), [RFC-0002][rfc2] ("SQLite limits"), [RFC-0004][rfc4] |
+
+[decisions]: ../decisions.md
+[rfcs]: ../../rfcs/README.md
+[docs-agents]: ../AGENTS.md
+[agentic]: ../engineering/agentic-development.md
+[method]: ../methodology.md
+[rfc1]: ../../rfcs/0001-architecture.md
+[rfc2]: ../../rfcs/0002-data-model-provenance-dedup.md
+[rfc3]: ../../rfcs/0003-ingest-adapters.md
+[rfc4]: ../../rfcs/0004-threat-model.md
+[rfc5]: ../../rfcs/0005-agent-harness.md
+[rfc6]: ../../rfcs/0006-exports-and-bates-numbering.md
+[rfc7]: ../../rfcs/0007-agent-attestation.md

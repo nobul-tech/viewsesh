@@ -1,0 +1,24 @@
+{
+  "harness": "cursor-cli",
+  "case": "duplicate-blob",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+  "requirements": [
+    "REQ-ING-006",
+    "REQ-ING-007"
+  ],
+  "purpose": "Identical messages stored once: two turns end with the same assistant message, one blobs row referenced twice by the latest root.",
+  "inputs": [
+    "input/chats/c60b182a73578a17952aa207c7afc11d/4daf290a-0e8c-5cef-8db8-0a8483339135/store.db.sql"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: the SQL source header names viewsesh-synthetic-fixture, and every path the set holds (root field 9 workspace URI, read and file-state paths, meta.json cwd or workspacePaths) is under /synthetic/viewsesh-fixture/. The SQL holds no record shape the corpus guard reads (no {role, message} object), so no row needs a marker of its own.",
+    "Structure: research 7141-2 sections 3 and 4 and the section 7 builder recipe, ported to TypeScript; protobuf field numbers from the CLI descriptors, named as facts (D7141-053). The SQL source becomes store.db only at test time (lib/build.ts materializeCase)."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "One record for the shared row (one row, one record); the latest root lists it at two positions (occurrences 1 and 2), which the viewer shows as two messages. The identical assistant-text step is likewise one row named by both turns.",
+    "manifest": "pending-adapter"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "harness": "claude-code",
+  "case": "min-main",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+  "requirements": [
+    "REQ-ING-007",
+    "REQ-PRV-013"
+  ],
+  "purpose": "The smallest main transcript: one typed prompt and one assistant text reply, each with the full current-era envelope (7141-1 section 9.1, cc-min-main).",
+  "inputs": [
+    "input/cc-min-main.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker (G3): every tree record (user, assistant, attachment, system, progress) carries its own `cwd` under the fixture root /synthetic/viewsesh-fixture/projects/demo; the uuid-less metadata records hold fewer than three envelope keys, so they are not record shapes and need none.",
+    "Values are seeded: UUIDs from fixtureUuid, times from the fixed epoch, text from the lorem vocabulary, ids and hashes from the seed. Identifier values of fields for which the catalog gives no enum (hook names, task types, reminder types and similar) are invented placeholders, not harness vocabulary."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Two records: kind `user`, role `user`, natural key its `uuid`, a root (`parentUuid` null); then kind `assistant`, role `assistant`, linked to the first by `parentUuid`, with `message.usage` and `requestId`. Identity `claude-code:<sessionId>:main`; harness version 2.1.339; primary timestamps from each `timestamp`.",
+    "manifest": "pending-adapter"
+  }
+}

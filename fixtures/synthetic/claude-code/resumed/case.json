@@ -1,0 +1,28 @@
+{
+  "harness": "claude-code",
+  "case": "resumed",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+  "requirements": [
+    "REQ-ING-014",
+    "REQ-DED-005",
+    "REQ-DED-007",
+    "REQ-ING-007"
+  ],
+  "purpose": "Session A with a continued-in record naming session B, and session B with a derived-from record naming A and copies of A's records under B's sessionId, so resume links and copied uuids can be tested.",
+  "inputs": [
+    "input/cc-resumed/218408c0-1718-5208-b95c-3c5df10c940b.jsonl",
+    "input/cc-resumed/ec3746ad-d697-5ee4-9247-94f3858769eb.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: every tree record carries its own cwd under /synthetic/viewsesh-fixture/ (the G3 marker field); metadata records carry no cwd and are not record shapes.",
+    "In the corpus continued-in was written by 2.1.301 to 2.1.306 and derived-from by 2.1.325 to 2.1.331 (7141-1 section 4); both files here use one version of the current era.",
+    "Left out: the session-owner and api-request records that precede derived-from in local files."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Two transcripts: claude-code:218408c0-1718-5208-b95c-3c5df10c940b:main (7 records, the continued-in record kind continued-in, role harness, no uuid) and claude-code:ec3746ad-d697-5ee4-9247-94f3858769eb:main (9 records, the derived-from record kind derived-from, role harness). Links (method id): A continued in B (continuedInSessionId) and B derived from A (sessions[0], via resume). The 6 copied records keep A's uuids under B's sessionId: their logical keys (sessionId, main, uuid) differ from A's, so each is a separate record linked as copied from A's record; no same-id observation within a transcript.",
+    "manifest": "pending-adapter"
+  }
+}

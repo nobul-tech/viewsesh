@@ -1,0 +1,22 @@
+{
+  "harness": "claude-code",
+  "case": "crlf-bom",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+  "requirements": [
+    "REQ-PRV-013"
+  ],
+  "purpose": "Research 7141-1 E25: a UTF-8 byte-order mark and CRLF after every line; every line is valid.",
+  "inputs": [
+    "input/cc-crlf-bom.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker (G3): every user and assistant record carries its own cwd under /synthetic/viewsesh-fixture/projects/demo; the uuid-less API log records hold at most two envelope keys and need none."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Four records (user, assistant, user, assistant) parsed with the BOM and each CR removed for parsing only; raw-line hashes and offsets cover the bytes as written (BOM and CR included).",
+    "manifest": "pending-adapter"
+  }
+}

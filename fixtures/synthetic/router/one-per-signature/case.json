@@ -1,0 +1,27 @@
+{
+  "harness": "router",
+  "case": "one-per-signature",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+  "requirements": [
+    "REQ-ING-004"
+  ],
+  "purpose": "One small file per content signature, each first line satisfying exactly its adapter's row of RFC-0003 \"Content signatures\".",
+  "inputs": [
+    "input/antigravity.jsonl",
+    "input/claude-code.jsonl",
+    "input/codex.jsonl",
+    "input/cursor-cli.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: codex lines carry it in payload.cwd (a path under /synthetic/viewsesh-fixture/); antigravity lines in the viewsesh_fixture key; cursor-cli lines inside message (viewsesh_fixture), since the line must keep exactly two keys; the claude-code lines in their own cwd.",
+    "Other harnesses' lines hold only the keys their signatures need plus fields their research notes list; cli_version 0.0.0, model fixture-model and approval_policy and effort values are placeholders, not observed values (no real Codex rollout has been seen, D7141-053).",
+    "Antigravity created_at has seconds precision with Z, as 7141-17 section 6.3 reports."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Routing: codex.jsonl to codex (line 1 has timestamp, payload and type session_meta), antigravity.jsonl to antigravity (step_index, source, type, status, created_at), cursor-cli.jsonl to cursor-cli (exactly role and message), claude-code.jsonl to claude-code (type user). Records are the adapters' own (their fixture cases cover them).",
+    "manifest": "pending-adapter"
+  }
+}

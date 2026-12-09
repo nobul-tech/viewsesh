@@ -1,0 +1,23 @@
+{
+  "harness": "claude-code",
+  "case": "json-numbers",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+  "requirements": [
+    "REQ-ING-008"
+  ],
+  "purpose": "JSON numbers a JavaScript parser would change (1e400, 0.10, -0, 2^63 + 1) and the string \"true\" where a boolean is usual, all kept as written.",
+  "inputs": [
+    "input/cc-json-numbers.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker (G3): every user and assistant record carries its own cwd under /synthetic/viewsesh-fixture/projects/demo; the uuid-less API log records hold at most two envelope keys and need none.",
+    "Lines 2 and 3 are written byte for byte (RawLine): JSON.stringify cannot write these numbers. The field choice is synthetic; the shapes are what a parser must keep."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Four records (user, assistant tool_use, user tool_result, assistant); the tool input keeps timeout 0.10 and run_in_background \"true\", and toolUseResult keeps durationMs 1e400, persistedOutputSize -0 and totalTokens 9223372036854775809 exactly as their source bytes, never coerced on ingest.",
+    "manifest": "pending-adapter"
+  }
+}

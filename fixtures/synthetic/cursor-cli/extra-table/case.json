@@ -1,0 +1,24 @@
+{
+  "harness": "cursor-cli",
+  "case": "extra-table",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+  "requirements": [
+    "REQ-ING-006"
+  ],
+  "purpose": "A store.db with two tables the adapter does not know, one of them WITHOUT ROWID.",
+  "inputs": [
+    "input/chats/c60b182a73578a17952aa207c7afc11d/085b414d-a11a-56fa-85bc-361bfcc617f2/store.db.sql"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: the SQL source header names viewsesh-synthetic-fixture, and every path the set holds (root field 9 workspace URI, read and file-state paths, meta.json cwd or workspacePaths) is under /synthetic/viewsesh-fixture/. The SQL holds no record shape the corpus guard reads (no {role, message} object), so no row needs a marker of its own.",
+    "Structure: research 7141-2 sections 3 and 4 and the section 7 builder recipe, ported to TypeScript; protobuf field numbers from the CLI descriptors, named as facts (D7141-053). The SQL source becomes store.db only at test time (lib/build.ts materializeCase).",
+    "Extra table values are words from the lorem vocabulary (64 words)."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "One sqlite-row record per row of fixture_extra (rowid order) and of fixture_extra_norowid (primary-key order: amet, labore, tempor, not insertion order), with kind unknown and role none, beside the usual blobs and meta records; tables in byte order: blobs, fixture_extra, fixture_extra_norowid, meta.",
+    "manifest": "pending-adapter"
+  }
+}

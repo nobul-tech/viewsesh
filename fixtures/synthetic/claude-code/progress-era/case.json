@@ -1,0 +1,27 @@
+{
+  "harness": "claude-code",
+  "case": "progress-era",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+  "requirements": [
+    "REQ-ING-007",
+    "REQ-ING-018"
+  ],
+  "purpose": "A 2.1.5x file (envelope first, no record-level telemetry, no attachments) with the 7 progress subtypes; agent_progress nests a user and an assistant record of the subagent (7141-1 section 9.1, cc-progress-era; section 5.6).",
+  "inputs": [
+    "input/cc-progress-era.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "The nested records in agent_progress data.message follow the catalog and local transcripts (type, message, uuid, timestamp, and requestId on the assistant one): they carry no envelope and no cwd, so the guard does not read them as record shapes. This departs from the mission brief, which asked for a nested cwd (recorded in the mission AAR).",
+    "toolUseID values that are not tool-use ids (bash-progress-0, task-wait-0, search-progress-1, agent_msg_01...) are invented in the shapes the catalog formats allow.",
+    "The progress-era tool results carry no permissionDecision, which current-era records add.",
+    "Marker (G3): every tree record (user, assistant, attachment, system, progress) carries its own `cwd` under the fixture root /synthetic/viewsesh-fixture/projects/demo; the uuid-less metadata records hold fewer than three envelope keys, so they are not record shapes and need none.",
+    "Values are seeded: UUIDs from fixtureUuid, times from the fixed epoch, text from the lorem vocabulary, ids and hashes from the seed. Identifier values of fields for which the catalog gives no enum (hook names, task types, reminder types and similar) are invented placeholders, not harness vocabulary."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Every record has harness version 2.1.56. `progress` records are kind `progress`, role `harness`, natural key `uuid`, children of the tool call they report on; their `toolUseID` and `parentToolUseID` link to the tool_use block. The records nested in agent_progress `data.message` stay inside their progress record (no records of their own); the Agent tool_result `toolUseResult.agentId` names the subagent (`id`). Tool results are role `tool`.",
+    "manifest": "pending-adapter"
+  }
+}

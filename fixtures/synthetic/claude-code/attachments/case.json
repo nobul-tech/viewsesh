@@ -1,0 +1,27 @@
+{
+  "harness": "claude-code",
+  "case": "attachments",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+  "requirements": [
+    "REQ-ING-007"
+  ],
+  "purpose": "One attachment record of each of the 42 attachment subtypes of the research catalog, each payload with the catalog keys of its subtype group, between a prompt and a reply (7141-1 section 9.1, cc-attachments).",
+  "inputs": [
+    "input/cc-attachments.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "rendered[] and renderedRole are written for each subtype whose catalog group lists rendered; command_permissions, credential_org, date_change, deferred_tools_record, hook_non_blocking_error, hook_system_message, prompt_snapshot, session_cron_carry, structured_output, thinking_drop and ultra_effort_enter carry none (resolution of the 7141-1 9.1 wording by f498-1-claude-code).",
+    "Each payload uses the key order most frequent in local transcripts and the most common key subset; optional keys (toolLimits, hookKinds, digests of every kind) are left out where the common shape has none.",
+    "Open-schema subtrees the catalog cuts (thinking_drop newlyDropped.first and .last, reasonCounts, session_cron_carry tasks[]) are empty objects or arrays; deferred_tools_record entries[] has no input_schema because the catalog lists none.",
+    "Hook, read-truncation and structured-output toolUseID values name no tool call in the file: they are dangling ids (REQ-ING-014 reports them as derived, unresolved).",
+    "Marker (G3): every tree record (user, assistant, attachment, system, progress) carries its own `cwd` under the fixture root /synthetic/viewsesh-fixture/projects/demo; the uuid-less metadata records hold fewer than three envelope keys, so they are not record shapes and need none.",
+    "Values are seeded: UUIDs from fixtureUuid, times from the fixed epoch, text from the lorem vocabulary, ids and hashes from the seed. Identifier values of fields for which the catalog gives no enum (hook names, task types, reminder types and similar) are invented placeholders, not harness vocabulary."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Forty-four records: the prompt (role `user`), 42 `attachment` records (kind `attachment`, role `harness`, natural key `uuid`, each a child of the record before it), and the reply (role `assistant`). The `rendered[].content` text, `renderedRole`, `renderedInHumanTurn` and `renderedBesideToolResult` are kept as written; payload paths the field map does not interpret are listed as uninterpreted.",
+    "manifest": "pending-adapter"
+  }
+}

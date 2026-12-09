@@ -1,0 +1,9 @@
+# gitleaks configuration (RFC-0004 REQ-SEC-154): the default rules, plus one
+# allow-list marker for synthetic test tokens, which secretlint's `allows`
+# option shares (docs/engineering/tool-evaluations/gitleaks.md).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "synthetic test tokens (REQ-SEC-154)"
+regexes = ['''viewseshsynthetic''']

@@ -1,0 +1,25 @@
+{
+  "harness": "claude-code",
+  "case": "system-subtypes",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+  "requirements": [
+    "REQ-ING-007"
+  ],
+  "purpose": "One system record of each of the 9 system subtypes of the research catalog with its subtype fields, after a prompt and a reply; the compact_boundary is a root whose logicalParentUuid resolves to an earlier record (7141-1 section 9.1, cc-system-subtypes; section 5.5).",
+  "inputs": [
+    "input/cc-system-subtypes.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Key order per subtype follows the most frequent order in local transcripts; model_refusal_no_fallback is built in this module because it writes uuid before timestamp.",
+    "Optional subtype keys (commandRun, hookAdditionalContext, pendingBackgroundAgentCount, compactMetadata beyond trigger and preTokens) are left out.",
+    "Marker (G3): every tree record (user, assistant, attachment, system, progress) carries its own `cwd` under the fixture root /synthetic/viewsesh-fixture/projects/demo; the uuid-less metadata records hold fewer than three envelope keys, so they are not record shapes and need none.",
+    "Values are seeded: UUIDs from fixtureUuid, times from the fixed epoch, text from the lorem vocabulary, ids and hashes from the seed. Identifier values of fields for which the catalog gives no enum (hook names, task types, reminder types and similar) are invented placeholders, not harness vocabulary."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Twelve records. Each `system` record is kind `system`, role `harness`, natural key `uuid`, primary timestamp its `timestamp`. The compact_boundary has no parent (a second root) and a `logicalParentUuid` link to the scheduled_task_fire record (`id`); the refusal names the prompt by `refusedUserMessageUuid`. The api_error `retryInMs` keeps its source text 512.5.",
+    "manifest": "pending-adapter"
+  }
+}

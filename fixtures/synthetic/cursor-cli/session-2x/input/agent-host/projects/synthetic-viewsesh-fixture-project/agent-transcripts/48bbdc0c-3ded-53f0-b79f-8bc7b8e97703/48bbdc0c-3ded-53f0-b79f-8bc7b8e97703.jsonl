@@ -1,0 +1,4 @@
+{"role":"user","message":{"content":[{"type":"text","text":"Dolore officia sunt laborum est quis."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"tool_use","name":"Shell","id":"toolu_04f16a4474c8de69465028a6","input":{"command":"ls","description":"Elit commodo fugiat in."}}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"tool_use","name":"Read","id":"toolu_0007381662417cc22beadbc4","input":{"path":"/synthetic/viewsesh-fixture/project/consequat.txt"}}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Aliqua id ut pariatur."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}

@@ -1,0 +1,2 @@
+{"timestamp":"2000-01-01T00:00:00.000Z","type":"session_meta","payload":{"id":"59ffcf48-e772-520f-9f24-75f27070e367","timestamp":"2000-01-01T00:00:00.000Z","cwd":"/synthetic/viewsesh-fixture/projects/demo","cli_version":"0.0.0"}}
+{"timestamp":"2000-01-01T00:00:01.000Z","type":"turn_context","payload":{"turn_id":"5ae43676-398a-5355-b5f5-3d4c42e8b230","cwd":"/synthetic/viewsesh-fixture/projects/demo","approval_policy":"never","model":"fixture-model","effort":"medium"}}

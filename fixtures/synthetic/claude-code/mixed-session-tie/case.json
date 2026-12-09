@@ -1,0 +1,23 @@
+{
+  "harness": "claude-code",
+  "case": "mixed-session-tie",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+  "requirements": [
+    "REQ-ING-013"
+  ],
+  "purpose": "A subagent file whose tree records name two sessionIds equally often, so the tie rule (the smaller in byte order) decides identity.",
+  "inputs": [
+    "input/cc-mixed-session-tie.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: every tree record carries its own cwd under /synthetic/viewsesh-fixture/ (the G3 marker field); metadata records carry no cwd and are not record shapes.",
+    "The first sessionId in file order is 9b8278d0-f461-581f-9064-2e493ab5d123, so a rule that took the first value instead of the smaller one would differ."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "One transcript, claude-code:35edc3f6-3001-5529-83c1-0896c8bd6077:a2588a8aad137d6f4: both sessionIds are named by 2 records, and 35edc3f6-3001-5529-83c1-0896c8bd6077 is smaller in byte order than 9b8278d0-f461-581f-9064-2e493ab5d123; every record keeps its own sessionId, and the file is flagged as naming more than one sessionId.",
+    "manifest": "pending-adapter"
+  }
+}

@@ -1,0 +1,11 @@
+# Exceptions to the corpus guard (tools/agent-hooks/src/corpus-guard.ts,
+# RFC-0005 REQ-HRN-038). One entry per line, each with a reason:
+#   <rule> <path-glob> <value|*> -- <reason>
+# Only G4 (transcript shape: whole file, value *), G5 (identity: an email
+# address or a home-directory user name) and G6 (size: whole file, value *)
+# take exceptions. A change here is reviewed like code.
+
+G5 ** info@nobul.tech -- the project's public address and git identity (D7141-022)
+G5 ** noreply@anthropic.com -- the vendor's no-reply address in agent commit trailers (RFC-0007, D7141-031)
+G5 docs/research/7141-1-cc-format-claude-code-format.md test -- the fake fixture home directory the note proposes; names no person
+G5 docs/engineering/tool-evaluations/lefthook.md lefthook@evilmartians.com -- the lefthook vendor's published security contact, cited by its tool evaluation

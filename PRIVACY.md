@@ -1,0 +1,141 @@
+# Privacy
+
+What viewsesh reads, stores and sends. viewsesh is pre-release: this page
+describes the design in the [RFCs](rfcs/README.md) and changes with it.
+
+## Network
+
+The desktop app makes one kind of network request: it checks this
+project's GitHub Releases for updates and, where it installs them itself,
+downloads them ("Updates", below; D7141-061, D7141-090). Nothing else in
+the app connects, and the CLI opens no outbound connection and makes no
+DNS query. viewsesh sends no usage telemetry and no crash reports
+(D7141-024; [RFC-0001](rfcs/0001-architecture.md) REQ-SEC-009 and 010).
+The telemetry inside transcripts is data viewsesh shows you, never data
+it sends.
+
+## Updates
+
+How the desktop app keeps itself current
+([RFC-0010](rfcs/0010-updates.md)):
+
+- **When.** 60 seconds after the app starts, then 24 hours after each
+  check while it runs, and never more than once an hour. On first run,
+  before it checks, the app tells you that it checks, what a check shows
+  GitHub and how to turn checks off.
+- **Where.** Only `github.com` and `release-assets.githubusercontent.com`,
+  over HTTPS, from a separate update process that holds no handle on your
+  library.
+- **What it sends.** Requests with no body and only the headers `Host`,
+  `User-Agent: viewsesh-updater`, `Accept` and, to resume a download,
+  `Range`. They carry no library content, transcript, path, locale or
+  usage data, and not the version you run.
+- **What GitHub sees.** Each check shows GitHub your IP address, the time
+  and that a copy of viewsesh is checking. A download also shows, through
+  the file's name, the new version, your platform and architecture, and
+  how viewsesh was installed. How long GitHub keeps its request logs is
+  set by GitHub's privacy statement.
+- **What it installs.** Only a version newer than the one you run, from
+  files named in an update manifest signed with the project's one key,
+  which stays on the maintainer's machine, each file checked by size and
+  SHA-256. Where your install route allows automatic updates (in v0.1, at
+  most the Windows installer and, from the first Developer ID signed and
+  notarized build, macOS) and the mode is automatic, the update is
+  installed when you restart with the app's "Restart to update" control
+  or quit the app. The Windows installer takes that route only if tests
+  show that Windows installs and starts an unsigned update. On other
+  routes, Linux included, and in notify only mode, the app downloads no
+  update file and shows the new version with a link to its release page,
+  opened only when you click it. From v0.2, Linux updates come through a
+  signed apt repository with your system's own updates.
+- **Turning it off.** The settings offer automatic (the default), notify
+  only and off, each in force without a restart. Setting the environment
+  variable `VIEWSESH_UPDATES=off`, or creating a file named `updates-off`
+  in the app's user-data directory, stops every check whatever the
+  setting says, and the settings name the switch in force. Leaving
+  automatic mode deletes a downloaded update that has not been installed.
+  Development builds never check, and test builds check only a test feed
+  they are given.
+
+## What it reads
+
+- Only the folder you drop on the window, choose in the folder dialog or
+  pass to the CLI.
+- Inside that folder, it copies the files a harness adapter claims
+  ([RFC-0003](rfcs/0003-ingest-adapters.md)). Every other file is recorded
+  from its directory entry only, never opened.
+- Credential files, such as `.env`, `auth.json`, SSH private keys and
+  `state.vscdb`, are recorded the same way, never opened or copied unless
+  you opt in for that ingest
+  ([RFC-0002](rfcs/0002-data-model-provenance-dedup.md), "Credential
+  list"). `state.vscdb` also holds Cursor IDE chats, so they need the
+  opt-in too.
+- It creates, changes and deletes nothing in that folder. It follows no
+  symlink, reads nothing outside the folder and opens no path named inside
+  a transcript.
+- It reads and changes no harness setting.
+
+## What it stores
+
+viewsesh keeps what it ingests in one library folder on your machine. Its
+location is `VIEWSESH_HOME` when set, else the location you choose in
+settings, else `library/` under the app's user-data directory. The library
+holds, in a SQLite database and product logs:
+
+- the bytes of the copied files (each distinct line once; other files
+  whole) and the records parsed from them, with a full-text search index
+- for each ingest: the host name, OS, OS user, chosen folder, time zone,
+  an optional custodian name you type, any credential opt-in, the viewsesh
+  version and the times
+- for each directory entry under the chosen folder: its path, type, size,
+  times, owner, permissions, link target, file and volume IDs, and
+  extended-attribute names with hashes of their values
+- a custody log of ingests, exports, checks and other library events, each
+  naming the OS user and host
+- product logs, with no transcript content
+
+The library is not encrypted (D7141-028). Its files are readable only by
+your OS user, but OS backups may copy them; on first run the app says so
+and offers another location.
+
+Downloaded updates wait in an `updates` folder in the app's user-data
+directory, outside the library and readable only by your OS user, until
+they are installed or discarded.
+
+## Secrets in transcripts
+
+Transcripts often hold API keys, tokens and personal data. When an ingest
+commits, viewsesh reports the number of secret-like strings per file and
+records the counts in the custody log, never the values. It does not
+block, remove or redact them (D7141-043): in v0.1 they stay visible and
+searchable. Logged, non-destructive redaction is planned for v0.2
+(D7141-013).
+
+## What leaves your machine
+
+Apart from the update check, viewsesh sends nothing. What you share is
+what you write with it:
+
+- An export holds the exported records, their provenance and the custody
+  data needed to check it without the library. That includes, for each
+  ingest that found them, the host name, OS user, chosen folder and
+  custodian name, and the paths and metadata of their files. Before an
+  export starts, viewsesh shows the number of secret-like strings in the
+  records it will write, never their values, and says what custody data
+  the export names, without blocking the export
+  ([RFC-0009](rfcs/0009-session-exports.md)).
+- `viewsesh handover` writes the whole library to one file.
+
+Review either before you share it.
+
+## Deleting your data
+
+v0.1 has no command that deletes stored data. To delete everything, quit
+viewsesh, delete the library folder, and delete the app's user-data
+directory, which holds its settings and any downloaded update. Exports and
+hand-over files are separate: delete them where you wrote them.
+
+## Questions
+
+Write to <info@nobul.tech> or open an issue, with no real transcript
+content in either. For a vulnerability, follow [SECURITY.md](SECURITY.md).

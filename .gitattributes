@@ -1,0 +1,10 @@
+# Line endings: LF in the repository and in every checkout (7141-5 section 5)
+* text=auto eol=lf
+
+# Fixture bytes stay identical on every OS, so MANIFEST.json hashes and
+# lossless round trips hold on Windows checkouts too (corpus guard G2)
+fixtures/synthetic/** -text
+
+*.png binary
+*.icns binary
+*.ico binary

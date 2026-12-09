@@ -1,0 +1,24 @@
+{
+  "harness": "cursor-cli",
+  "case": "meta-json-without-store",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+  "requirements": [
+    "REQ-ING-003",
+    "REQ-PRV-011"
+  ],
+  "purpose": "A chat directory the 2026-11 build created with meta.json only: hasConversation false and no store.db (7141-2 section 2).",
+  "inputs": [
+    "input/chats/c60b182a73578a17952aa207c7afc11d/96d18c24-bab5-5cf5-ad39-dc851755ed74/meta.json"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: meta.json cwd is under /synthetic/viewsesh-fixture/; meta.json is not a record shape the corpus guard reads.",
+    "meta.json without a title, as the corpus chat without a conversation had (title is optional, 7141-2 section 2)."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "No claim: meta.json is a sidecar only beside a store.db, so the entry is recorded from its directory entry only (REQ-PRV-011); no record, no identity.",
+    "manifest": "pending-adapter"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "harness": "codex",
+  "case": "zst-preserved",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/codex.ts",
+  "requirements": [
+    "REQ-ING-020",
+    "REQ-ING-018"
+  ],
+  "purpose": "A cold rollout compressed in place to .jsonl.zst: claimed by codex as a preserved file and never decompressed.",
+  "inputs": [],
+  "builtAtTest": [
+    {
+      "path": "input/sessions/2000/01/03/rollout-2000-01-03T00-00-00-a4e8264d-a600-5a15-8c1f-1a3a358e119e.jsonl.zst",
+      "description": "zstd frame (level 3) of the rollout zstSourceRollout() generates"
+    }
+  ],
+  "notes": [
+    "Synthetic marker (G3): session_meta and turn_context lines carry it as payload.cwd under /synthetic/viewsesh-fixture/; every other line carries a top-level \"viewsesh_fixture\" key, which Codex does not write and an adapter lists as uninterpreted.",
+    "Shapes from openai/codex at 4355728bf549baeb399a9918fab58c5c27cb1f9e (codex-rs/history/src/lib.rs and rollout_payload.rs, codex-rs/protocol/src/protocol.rs and models.rs, codex-rs/rollout/src/recorder.rs and rollout_file_name.rs); field names as facts, no source text (D7141-053).",
+    "Thread, session and turn IDs are name-based UUIDs (version 5) from the fixture namespace where Codex writes version 7; the date directory and file name use UTC where Codex uses local time.",
+    "The .jsonl.zst cannot be committed (G1, G6; README rule 5): it is built at test time with zlib.zstdCompressSync at level 3, the codex-rs compression level. Compressed bytes may differ between zstd versions; tests compare the decompressed bytes."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "No record and no transcript identity: the file is stored byte for byte as a preserved file (REQ-DED-009, REQ-ING-020); its SHA-256 is that of the compressed bytes.",
+    "manifest": "pending-adapter"
+  }
+}

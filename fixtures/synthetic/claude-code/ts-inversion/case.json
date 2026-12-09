@@ -1,0 +1,23 @@
+{
+  "harness": "claude-code",
+  "case": "ts-inversion",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+  "requirements": [
+    "REQ-UI-021"
+  ],
+  "purpose": "File order that differs from timestamp order: a progress record followed by the user tool_result whose timestamp is 1.5 s earlier (7141-1 section 9.1, cc-ts-inversion; E15, the most common inversion).",
+  "inputs": [
+    "input/cc-ts-inversion.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker (G3): every tree record (user, assistant, attachment, system, progress) carries its own `cwd` under the fixture root /synthetic/viewsesh-fixture/projects/demo; the uuid-less metadata records hold fewer than three envelope keys, so they are not record shapes and need none.",
+    "Values are seeded: UUIDs from fixtureUuid, times from the fixed epoch, text from the lorem vocabulary, ids and hashes from the seed. Identifier values of fields for which the catalog gives no enum (hook names, task types, reminder types and similar) are invented placeholders, not harness vocabulary."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Five records in file order, never reordered; each primary timestamp is taken from its own record (REQ-ING-010), so the tool_result is earlier than the progress record before it and the inversion is flagged, not corrected. Harness version 2.1.56.",
+    "manifest": "pending-adapter"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "harness": "cursor-cli",
+  "case": "meta-encryption-key",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+  "requirements": [
+    "REQ-SEC-102"
+  ],
+  "purpose": "A 2026-11 meta row 0 with blobEncryptionKey (7141-2 section 3.1), whose value must be counted under its field ID and never printed.",
+  "inputs": [
+    "input/chats/c60b182a73578a17952aa207c7afc11d/6236d80b-7b8e-53ce-aaa1-dc96c2d1f353/meta.json",
+    "input/chats/c60b182a73578a17952aa207c7afc11d/6236d80b-7b8e-53ce-aaa1-dc96c2d1f353/prompt_history.json",
+    "input/chats/c60b182a73578a17952aa207c7afc11d/6236d80b-7b8e-53ce-aaa1-dc96c2d1f353/store.db.sql"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: the SQL source header names viewsesh-synthetic-fixture, and every path the set holds (root field 9 workspace URI, read and file-state paths, meta.json cwd or workspacePaths) is under /synthetic/viewsesh-fixture/. The SQL holds no record shape the corpus guard reads (no {role, message} object), so no row needs a marker of its own.",
+    "Structure: research 7141-2 sections 3 and 4 and the section 7 builder recipe, ported to TypeScript; protobuf field numbers from the CLI descriptors, named as facts (D7141-053). The SQL source becomes store.db only at test time (lib/build.ts materializeCase).",
+    "The blobEncryptionKey value is obviously synthetic: 64 hex characters, \"deadbeef\" eight times, never a real key; its low entropy keeps secret scanners such as gitleaks from reporting the committed fixture."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "The meta record holds the key field; the secret report counts one key field for store.db under its catalog field ID, without the value.",
+    "manifest": "pending-adapter"
+  }
+}

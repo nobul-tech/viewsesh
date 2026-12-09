@@ -1,0 +1,32 @@
+{
+  "harness": "antigravity",
+  "case": "pb-preserved",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/antigravity.ts",
+  "requirements": [
+    "REQ-ING-019",
+    "REQ-DED-009"
+  ],
+  "purpose": "Legacy App conversations/<id>.pb and implicit/<id>.pb files as random bytes: the adapter claims and preserves them, holds no key and decrypts nothing (D7141-025).",
+  "inputs": [],
+  "builtAtTest": [
+    {
+      "path": "input/conversations/9e9c6746-f9f0-5b96-b8d5-948cbfa49d01.pb",
+      "description": "2025 random bytes from Rng('antigravity/pb-preserved/conversation-pb'), standing in for an encrypted legacy conversation"
+    },
+    {
+      "path": "input/implicit/f73589d9-5b92-5782-aa28-411718895898.pb",
+      "description": "377 random bytes from Rng('antigravity/pb-preserved/implicit-pb'), standing in for an encrypted background record"
+    }
+  ],
+  "notes": [
+    "Both .pb files are random bytes from Rng, built at test time and never committed (README rule 5; a .pb name is G1 in the corpus guard). No encryption is reproduced: they are not AES-256-GCM output of any plaintext, so no key could open them.",
+    "Marker: none; the files are random bytes with no record shape and are never committed.",
+    "Left out: a .db beside a .pb of the same id (the fork rule of 7141-3 section 2.7 is not a v0.1 requirement)."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Both files claimed by antigravity as preserved files: stored byte for byte with their hashes, no record, no transcript identity, and no decryption attempt.",
+    "manifest": "pending-adapter"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "harness": "claude-code",
+  "case": "empty",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+  "requirements": [
+    "REQ-DED-008"
+  ],
+  "purpose": "Research 7141-1 E1: a zero-byte transcript file.",
+  "inputs": [
+    "input/cc-empty.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Zero bytes: no marker is possible, and the corpus guard asks none of an empty file (its whole-file check skips empty files)."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "No records; the file kept with a no-identity observation and no version, listed in the library manifest unassigned_files (REQ-DED-008); its SHA-256 is the hash of zero bytes; no crash.",
+    "manifest": "pending-adapter"
+  }
+}

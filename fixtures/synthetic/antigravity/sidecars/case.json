@@ -1,0 +1,37 @@
+{
+  "harness": "antigravity",
+  "case": "sidecars",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/antigravity.ts",
+  "requirements": [
+    "REQ-ING-003",
+    "REQ-ING-008",
+    "REQ-ING-015"
+  ],
+  "purpose": "One file for each antigravity sidecar pattern of RFC-0003 \"Claim rules\": messages, step outputs, task logs, artifacts with resolved versions and metadata, and an annotation.",
+  "inputs": [
+    "input/annotations/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52.pbtxt",
+    "input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/messages/3af89275-2ba1-5b94-aa3d-6784bfdd25e3.json",
+    "input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/messages/954a40f0-c59b-5a19-8467-210337a9df5f.json",
+    "input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/messages/cursor.json",
+    "input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/messages/read.json",
+    "input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/steps/2/output.txt",
+    "input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/steps/4/output.txt",
+    "input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/tasks/task-0.log",
+    "input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/lorem_plan.md",
+    "input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/lorem_plan.md.metadata.json",
+    "input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/lorem_plan.md.resolved",
+    "input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/lorem_plan.md.resolved.0"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: none needed; no file has a record shape (the guard reads none as a transcript). The artifact Markdown files are synthetic lorem fixtures, not documents.",
+    "Keys from 7141-3 section 2.2: messages (id, sender, recipient, priority, timestamp, content, hideFromUser), read.json (message id to bool), cursor.json (last_read_unix_nano), .md.metadata.json (artifactType, summary, updatedAt, requestFeedback), annotations (last_user_view_time { seconds nanos }). Value types of priority, timestamp and updatedAt are inferred.",
+    "Left out: messages renderDetails and sourceMetadata, messages/undelivered/ (an empty directory), uploaded_media_<epoch-ms>.img (no claim rule names it)."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Every file is claimed by antigravity as a sidecar and stored without transcript identity (REQ-DED-008); no record. Derived values may name a sidecar only by its file hash (REQ-ING-015). messages/cursor.json keeps last_read_unix_nano digit for digit.",
+    "manifest": "pending-adapter"
+  }
+}

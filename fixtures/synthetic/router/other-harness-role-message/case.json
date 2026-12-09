@@ -1,0 +1,23 @@
+{
+  "harness": "router",
+  "case": "other-harness-role-message",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+  "requirements": [
+    "REQ-ING-004"
+  ],
+  "purpose": "A JSON Lines file of the agent CLI plain transcript shape found in a Claude Code folder (7141-1 E6): role and message lines and turn_ended lines, none of which satisfies the claude-code signature.",
+  "inputs": [
+    "input/other-harness-role-message.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: inside message (the viewsesh_fixture key), since a plain transcript line keeps exactly the keys role and message; the turn_ended lines are not record shapes and carry none.",
+    "Tool name Shell and the tool_use part keys (id, name, input) follow 7141-20 section 6.3; turn_ended status success is the catalog value of 7141-1."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Routing: cursor-cli (line 1 has exactly role and message); never claude-code. Records (cursor-cli plain transcript): 8 records, kind message with role user or assistant for the role lines; the turn_ended lines are records the cursor-cli adapter keeps (kind and role per its catalog, unknown if not catalogued); identity cursor-cli:anon:<line hash of line 1>.",
+    "manifest": "pending-adapter"
+  }
+}

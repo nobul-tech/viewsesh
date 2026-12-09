@@ -1,0 +1,29 @@
+{
+  "harness": "antigravity",
+  "case": "missing-required-table",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/antigravity.ts",
+  "requirements": [
+    "REQ-ING-005",
+    "REQ-ING-006"
+  ],
+  "purpose": "Two CLI sets: one without the required steps table (REQ-ING-005), and one complete set with an eighth table that no adapter knows (REQ-ING-006).",
+  "inputs": [
+    "input/conversations/8061e3b9-50a9-5f9e-884d-78ab105512f1.db.sql",
+    "input/conversations/d122ecdc-cde9-5938-857e-8370063a69ce.db.sql"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "The .db is never committed: input/conversations/<cascade_id>.db.sql is its SQL source, built with node:sqlite by materializeCase at test time (README rule 5).",
+    "Kept from 7141-17 section 6.1: the DDL of the seven tables and two indexes, page size 32768, WAL journal mode, user_version 1, trajectory_type 4 and source 17. A SQL source cannot reproduce the page layout, free pages or a live -wal/-shm pair.",
+    "Protobuf blobs are written by lib/protobuf.ts from the field numbers of 7141-17 section 6.2: metadata 1.{1,2} created_at seconds and nanoseconds, 3 source, 9 usage (2 input, 3 output, 5 cache-read, 7 response id, 9 thinking tokens) on PLANNER_RESPONSE, 12 an execution id; step_payload 1 type, 4 status, 5 the metadata byte for byte.",
+    "Inferred or left out: the per-type payloads (step_payload fields 19, 20 and 140) hold one string at inner field 1 as a stand-in, because their inner layout is unknown; metadata fields 6, 7, 8, 20, 26, 32 and 35, the usage constants 9.1 and 9.6, the large executor configuration and the trajectory_metadata_blob strings are unknown in meaning and left out or reduced to one lorem string.",
+    "Marker: the SQL source holds no JSON record, so the guard needs none; its header comment names viewsesh-synthetic-fixture. Model ids are synthetic (viewsesh-fixture-model), not the model the research sessions used.",
+    "The set without steps keeps trajectory_meta and the five other tables; its gen_metadata and executor_metadata rows still describe a short turn. The extra table viewsesh_fixture_extra (key text, value blob) is synthetic; no real store has it."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Set d122ecdc-cde9-5938-857e-8370063a69ce: no record; stored with a no-identity observation. Set 8061e3b9-50a9-5f9e-884d-78ab105512f1: identity antigravity:8061e3b9-50a9-5f9e-884d-78ab105512f1; records as in conversation-db, plus one sqlite-row record per row of viewsesh_fixture_extra (kind viewsesh-fixture-extra, role harness, no timestamp), in table-name byte order.",
+    "manifest": "pending-adapter"
+  }
+}

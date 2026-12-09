@@ -1,0 +1,24 @@
+{
+  "harness": "claude-code",
+  "case": "split-usage",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+  "requirements": [
+    "REQ-PRV-038",
+    "REQ-ING-011"
+  ],
+  "purpose": "One API response split over three assistant records (thinking, text, tool_use) with one message.id and requestId, usage identical on the first two and output_tokens grown on the third (7141-1 section 9.1, cc-split-usage; E10).",
+  "inputs": [
+    "input/cc-split-usage.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker (G3): every tree record (user, assistant, attachment, system, progress) carries its own `cwd` under the fixture root /synthetic/viewsesh-fixture/projects/demo; the uuid-less metadata records hold fewer than three envelope keys, so they are not record shapes and need none.",
+    "Values are seeded: UUIDs from fixtureUuid, times from the fixed epoch, text from the lorem vocabulary, ids and hashes from the seed. Identifier values of fields for which the catalog gives no enum (hook names, task types, reminder types and similar) are invented placeholders, not harness vocabulary."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Six records, none merged or dropped. The three split `assistant` records keep their own `uuid` and `usage`; the API message key (`requestId`, `message.id`) groups them, and the session usage counts that message once, from the record whose `output_tokens` grew (REQ-PRV-038), never as the sum of three. The Read tool_result is role `tool`; the last reply is its own message.",
+    "manifest": "pending-adapter"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "harness": "claude-code",
+  "case": "api-log",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+  "requirements": [
+    "REQ-ING-016",
+    "REQ-PRV-028",
+    "REQ-ING-014"
+  ],
+  "purpose": "The 2.1.301+ API request log: a route, a shape, four content-addressed blobs (one with string content), two requests (the second with base) and two replies whose requestRef names them.",
+  "inputs": [
+    "input/cc-api-log.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker (G3): every user and assistant record carries its own cwd under /synthetic/viewsesh-fixture/projects/demo; the uuid-less API log records hold at most two envelope keys and need none.",
+    "shapeHash and requestDigest are 64 seeded hex characters: their preimages are unknown (research 7141-1 section 5.7), so they are not recomputed.",
+    "params.betas[] and params.context_management.edits[] are empty, and the rare thread and echoWireToolInputs fields are left out: their values are vendor vocabulary not needed here.",
+    "cacheControl[].path is a plausible message path; its meaning is not verified.",
+    "The system blob holds a newline and U+2019 to exercise the hash rule with ensure_ascii=False."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Two user records (role user, string content) and two assistant records (role assistant, one text block, requestRef resolved to api-request ids), keyed by (sessionId, main, uuid); api-request-route, api-request-shape, four api-request-blob and two api-request records as uuid-less records keyed by ordinal and line hash; every blob hash verifies under the REQ-ING-016 rule (the system blob only after its string content is wrapped as one text block); request 2 links base to request 1; every shapeHash resolves to the shape; each tail hash names a blob of the file.",
+    "manifest": "pending-adapter"
+  }
+}

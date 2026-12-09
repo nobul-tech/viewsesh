@@ -1,0 +1,25 @@
+{
+  "harness": "claude-code",
+  "case": "unknown-type",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+  "requirements": [
+    "REQ-ING-007",
+    "REQ-PRV-016"
+  ],
+  "purpose": "A record of a type no catalog lists (future-thing) with fields no catalog group names, between ordinary records of a Claude Code file (7141-1 section 9.1, cc-unknown-type; E18).",
+  "inputs": [
+    "input/cc-unknown-type.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "The future-thing record holds only sessionId among the envelope keys, so it is not a record shape for the guard and carries no cwd.",
+    "Marker (G3): every tree record (user, assistant, attachment, system, progress) carries its own `cwd` under the fixture root /synthetic/viewsesh-fixture/projects/demo; the uuid-less metadata records hold fewer than three envelope keys, so they are not record shapes and need none.",
+    "Values are seeded: UUIDs from fixtureUuid, times from the fixed epoch, text from the lorem vocabulary, ids and hashes from the seed. Identifier values of fields for which the catalog gives no enum (hook names, task types, reminder types and similar) are invented placeholders, not harness vocabulary."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Three records. The first line routes the file to claude-code. The `future-thing` record is kind `unknown`, role `none`, natural key null, with every path of its value (`futureField`, `horizon.depth`, `horizon.labels[]`, `sessionId`, `timestamp`, `type`) listed as uninterpreted (REQ-PRV-016) and its bytes kept so it round-trips; the other two records map as usual.",
+    "manifest": "pending-adapter"
+  }
+}

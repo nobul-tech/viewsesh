@@ -1,0 +1,37 @@
+{
+  "harness": "cursor-cli",
+  "case": "session-2x",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+  "requirements": [
+    "REQ-ING-005",
+    "REQ-ING-006",
+    "REQ-ING-007",
+    "REQ-ING-010",
+    "REQ-ING-012",
+    "REQ-ING-014",
+    "REQ-ING-015",
+    "REQ-ING-017"
+  ],
+  "purpose": "An agent CLI 2.x session: session.sqlite with ItemTable and cursorDiskKV, one turn with a shell call that succeeded and a read that failed, every instant in ms and in microseconds, meta.json and usage.json sidecars, and its plain transcript.",
+  "inputs": [
+    "input/agent-host/projects/synthetic-viewsesh-fixture-project/agent-transcripts/48bbdc0c-3ded-53f0-b79f-8bc7b8e97703/48bbdc0c-3ded-53f0-b79f-8bc7b8e97703.jsonl",
+    "input/agent-host/sessions/48bbdc0c-3ded-53f0-b79f-8bc7b8e97703/meta.json",
+    "input/agent-host/sessions/48bbdc0c-3ded-53f0-b79f-8bc7b8e97703/session.sqlite.sql",
+    "input/agent-host/sessions/48bbdc0c-3ded-53f0-b79f-8bc7b8e97703/usage.json"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: the SQL source header names viewsesh-synthetic-fixture, and every path the set holds (root field 9 workspace URI, read and file-state paths, meta.json cwd or workspacePaths) is under /synthetic/viewsesh-fixture/. The SQL holds no record shape the corpus guard reads (no {role, message} object), so no row needs a marker of its own.",
+    "Marker: each plain transcript line keeps exactly the keys role and message (the RFC-0003 content signature) and carries viewsesh_fixture inside its message object.",
+    "Structure: research 7141-20 sections 5.1, 6.1 and 9 item 8; key order and formatting of meta.json (compact), usage.json (two-space indent, no final newline) and the ItemTable JSON follow the throwaway sessions of D7141-042, read for structure only.",
+    "journal_mode is WAL: the SQLite header of the throwaway session.sqlite files says WAL (bytes 18 and 19 are 2), where 7141-20 section 5.1 says delete.",
+    "No <timestamp> tag in 2.x user messages: research 7141-20 does not say whether 2.x writes one.",
+    "Left out: turn fields 17 (76 bytes) and the 15-entry field 9 list in their observed size, ShellSuccess fields 18 and 19, the checkpoints ItemTable rows, the per-session text files (grok-session-model and the others) and prompt_history.jsonl: their contents are not catalogued."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "One sqlite-kv record per ItemTable row (kind item; agentHost:sessionManifest gives the primary timestamp createdAtMs) and per cursorDiskKV row (kinds message, state, user-message, turn, step), in table-name byte order (ItemTable before cursorDiskKV), then rowid. Identity cursor-cli:<sessionId> from the manifest. Primary timestamps from the microsecond fields (UserMessage 1003, step 1000, ToolCall 1005), each one ms-floor from its ms twin. Root field 52 and turn field 1000 stay uninterpreted. Every agentKv:blob key verifies (REQ-ING-017). The plain transcript links to the set by path-id. meta.json and usage.json are sidecars.",
+    "manifest": "pending-adapter"
+  }
+}

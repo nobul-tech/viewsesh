@@ -1,0 +1,180 @@
+# CI (RFC-0008, "CI workflows"; research 7141-5 sections 8.5 and 9.1).
+# Pull requests wait only on fast Linux jobs, with `npm run check` run
+# locally before the push; the macOS and Windows tests run in platforms.yml
+# after a merge to `main` and nightly (D7141-095). Jobs so far: guard
+# (corpus guard and gitleaks), test (npm test on the Ubuntu 24.04 and 26.04
+# runners, D7141-085), workflow-lint (zizmor and actionlint) and ci-ok, the
+# check the `main` ruleset requires. RFC-0008's other ci.yml jobs (check,
+# floor, electron, capability, e2e, package, bootstrap, trailers) arrive
+# with the scaffolding that adds their npm scripts; the floor job's Node is
+# 24.22.3, eligible under REQ-SEC-151's age from 2026-12-11T16:44:08Z
+# (docs/engineering/tool-evaluations/node.md). Runners are named by
+# version, never `-latest`. Every Action is pinned by full commit SHA and
+# each release binary by SHA-256, re-resolved with `gh api` on 2026-12-09
+# (REQ-SEC-152). The three `actions/*` Actions are approved by explicit
+# exception for the advisories in the npm packages they bundle (D7141-093);
+# with the scaffolding, setup-node gives way to a checksum-verified
+# download of the official Node binaries. Untrusted values reach `run:`
+# only through `env:` (REQ-BLD-053).
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  guard:
+    name: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Corpus guard over every commit of the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: npm run guard -- --range "$BASE_SHA..$HEAD_SHA"
+      - name: Corpus guard over every commit of the push
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: npm run guard -- --range "$BEFORE_SHA..$AFTER_SHA"
+      - name: Corpus guard over the tree
+        run: npm run guard -- --tree
+      # gitleaks for REQ-SEC-154, approved by D7141-063: the official release
+      # archive, checked against the SHA-256 its evaluation record pins
+      # (docs/engineering/tool-evaluations/gitleaks.md). Findings are
+      # redacted (D7141-043). gitleaks reads commits with `git log -p`, which
+      # prints no patch for a merge commit unless asked: every history scan
+      # passes `--diff-merges=first-parent`, as the corpus guard does, and the
+      # tree is scanned too (RFC-0008, "Bring-up").
+      - name: Install gitleaks 8.30.1 (SHA-256 pinned)
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      - name: Secret scan of every commit of the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: >-
+          "$RUNNER_TEMP/gitleaks" git --no-banner --redact
+          --config .gitleaks.toml
+          --log-opts="--full-history --diff-merges=first-parent ${BASE_SHA}..${HEAD_SHA}" .
+      - name: Secret scan of the history of the pushed commit
+        if: github.event_name == 'push'
+        env:
+          AFTER_SHA: ${{ github.sha }}
+        run: >-
+          "$RUNNER_TEMP/gitleaks" git --no-banner --redact
+          --config .gitleaks.toml
+          --log-opts="--full-history --diff-merges=first-parent ${AFTER_SHA}" .
+      - name: Secret scan of the tree
+        run: >-
+          "$RUNNER_TEMP/gitleaks" dir --no-banner --redact
+          --config .gitleaks.toml .
+
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # The fast Linux runners that gate a pull request: Ubuntu 24.04 and
+        # 26.04 LTS, x64 (D7141-085, D7141-095). macOS 27 arm64 and
+        # Windows Server 2025 x64 run the same steps in platforms.yml.
+        os: [ubuntu-24.04, ubuntu-26.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      # The standard-library Python test oracles run from the TypeScript
+      # tests, under the exact release .python-version names (REQ-BLD-078,
+      # D7141-058); no Python package is installed.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Tests
+        run: npm test
+
+  # zizmor (the REQ-SEC-152 gate) and actionlint (workflow correctness), both
+  # approved by D7141-063; see their records in
+  # docs/engineering/tool-evaluations/. zizmor runs with the pedantic persona
+  # (mission 7141-40's Phase 2 run) and fails the job by its exit code.
+  workflow-lint:
+    name: workflow-lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: zizmor 1.32.0
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        with:
+          version: 1.32.0
+          persona: pedantic
+          advanced-security: false
+      - name: Install actionlint 1.7.12 (SHA-256 pinned)
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+      - name: actionlint
+        run: '"$RUNNER_TEMP/actionlint" -no-color'
+
+  # The required check: fails unless every other job passed or was skipped
+  # by its own event condition (REQ-BLD-051).
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [guard, test, workflow-lint]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::a job of this workflow ended with: $result"; exit 1 ;;
+            esac
+          done
+          echo "every job: $RESULTS"

@@ -1,0 +1,5 @@
+{"role":"user","message":{"content":[{"type":"text","text":"Laboris dolor sed veniam sint ipsum do excepteur enim porta."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"tool_use","name":"Shell","id":"toolu_5e2c9f78d59eeea75e0a8988","input":{"command":"ls","description":"Culpa irure."}}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Amet qui et ad exercitation est dolore dolor velit sed."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"user","message":{"content":[{"type":"text","text":"Et est dolor non excepteur qui irure elit."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Officia tempor dolore dolor."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}

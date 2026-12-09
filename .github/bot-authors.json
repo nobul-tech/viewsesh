@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "note": "Bot allow-list (RFC-0008 REQ-BLD-055, Design \"Bot pull requests\"). Commits by these author identities, in pull requests opened by these logins, get exactly the exemptions of that table. The release tool's GitHub App joins when it is created.",
+  "bots": [
+    {
+      "role": "dependabot",
+      "login": "dependabot[bot]",
+      "author_name": "dependabot[bot]",
+      "author_email": "49699333+dependabot[bot]@users.noreply.github.com"
+    }
+  ]
+}

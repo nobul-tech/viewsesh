@@ -1,0 +1,24 @@
+{
+  "harness": "cursor-cli",
+  "case": "image",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+  "requirements": [
+    "REQ-ING-007"
+  ],
+  "purpose": "A prompt with an image: a raw JPEG blob, named by UserMessage.selected_context.selected_images, and the same bytes inline as hex in the JSON user message.",
+  "inputs": [
+    "input/chats/c60b182a73578a17952aa207c7afc11d/e76c00b2-0f7d-53b3-b5ee-3181f3262572/store.db.sql"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: the SQL source header names viewsesh-synthetic-fixture, and every path the set holds (root field 9 workspace URI, read and file-state paths, meta.json cwd or workspacePaths) is under /synthetic/viewsesh-fixture/. The SQL holds no record shape the corpus guard reads (no {role, message} object), so no row needs a marker of its own.",
+    "Structure: research 7141-2 sections 3 and 4 and the section 7 builder recipe, ported to TypeScript; protobuf field numbers from the CLI descriptors, named as facts (D7141-053). The SQL source becomes store.db only at test time (lib/build.ts materializeCase).",
+    "The JPEG is a one-pixel grey image built segment by segment (cursor-cli/jpeg.ts), not a real image."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "The JPEG blob is a raw record (binary, starts ff d8 ff); the JSON image part (__type Uint8Array, hex, mimeType image/jpeg) decodes to the bytes whose SHA-256 is that blob id.",
+    "manifest": "pending-adapter"
+  }
+}

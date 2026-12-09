@@ -1,0 +1,27 @@
+{
+  "harness": "codex",
+  "case": "compaction",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/codex.ts",
+  "requirements": [
+    "REQ-ING-018",
+    "REQ-ING-011",
+    "REQ-ING-014"
+  ],
+  "purpose": "A rollout compacted mid-turn: the compacted item, its context_compacted event and the turn context written after it.",
+  "inputs": [
+    "input/sessions/2000/01/01/rollout-2000-01-01T01-00-00-03996091-3737-5ab1-889d-15e0e788beff.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Synthetic marker (G3): session_meta and turn_context lines carry it as payload.cwd under /synthetic/viewsesh-fixture/; every other line carries a top-level \"viewsesh_fixture\" key, which Codex does not write and an adapter lists as uninterpreted.",
+    "Shapes from openai/codex at 4355728bf549baeb399a9918fab58c5c27cb1f9e (codex-rs/history/src/lib.rs and rollout_payload.rs, codex-rs/protocol/src/protocol.rs and models.rs, codex-rs/rollout/src/recorder.rs and rollout_file_name.rs); field names as facts, no source text (D7141-053).",
+    "Thread, session and turn IDs are name-based UUIDs (version 5) from the fixture namespace where Codex writes version 7; the date directory and file name use UTC where Codex uses local time.",
+    "The compacted payload omits the optional window IDs, guardian history and retained context."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Identity codex:03996091-3737-5ab1-889d-15e0e788beff. One record per line (17), none merged or dropped (REQ-ING-011): the compacted line is one record of kind compacted, role harness, holding its replacement history as data; messages before it stay their own records. Two turn-context records for the same turn_id.",
+    "manifest": "pending-adapter"
+  }
+}

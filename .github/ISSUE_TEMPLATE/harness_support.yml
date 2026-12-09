@@ -1,0 +1,73 @@
+name: Harness support
+description: Ask viewsesh to read the sessions of another AI coding tool.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is public. Describe the format's structure; never paste a sample record, file or path from a real session. Planned harnesses are listed in [RFC-0003](https://github.com/nobul-tech/viewsesh/blob/main/rfcs/0003-ingest-adapters.md).
+  - type: checkboxes
+    id: synthetic-data
+    attributes:
+      label: Synthetic data only
+      options:
+        - label: My report uses synthetic data, no real transcript content.
+          required: true
+  - type: input
+    id: harness
+    attributes:
+      label: Harness name
+      placeholder: Example CLI
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Harness version
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating systems you use it on
+      multiple: true
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Where it stores sessions
+      description: A path pattern with placeholders, not a real path.
+      placeholder: ~/.example/sessions/<session-id>.jsonl
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Storage format
+      multiple: true
+      options:
+        - JSON Lines
+        - SQLite
+        - Protobuf
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: schema
+    attributes:
+      label: Structure of a session
+      description: Record types, field names, and how a session and its records are identified. Field names only, never values from a real session.
+    validations:
+      required: true
+  - type: textarea
+    id: docs
+    attributes:
+      label: Public documentation
+      description: Links to the vendor's documentation or source code for the format.
+    validations:
+      required: false

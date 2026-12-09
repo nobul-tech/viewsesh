@@ -1,0 +1,52 @@
+# Layer 1 of the transcript leak guard (research 7141-5 section 8.1). The
+# corpus guard (tools/agent-hooks/src/corpus-guard.ts, G1) also rejects the
+# real-data directories and the transcript and database names below, so a
+# forced add still fails.
+
+# Session scratch and local harness state: never leave this machine (D7141-010)
+.scratch/
+.aitools/
+harvesting/
+
+# Real data and anything derived from it (D7141-010, D7141-014)
+/corpus/
+/.corpus-out/
+*.viewsesh
+.viewsesh/
+.viewsesh-dev/
+.viewsesh-guard.local
+
+# Transcript-shaped and database files: never committed (D7141-010, D7141-014).
+# Fixtures are synthetic .jsonl under fixtures/synthetic/; databases and
+# protobuf files are built at test time from text sources.
+*.jsonl
+*.jsonl.*
+*.ndjson
+*.ndjson.*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.vscdb
+*.vscdb-*
+*.vscdb.*
+*.pb
+!/fixtures/synthetic/**/*.jsonl
+
+# Test output
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# Dependencies and build output
+node_modules/
+dist/
+out/
+release/
+
+# OS files
+.DS_Store
+Thumbs.db

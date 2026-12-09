@@ -1,0 +1,36 @@
+# Credential files agents may not read: RFC-0004 REQ-SEC-155, D7141-064.
+# Blocks Cursor's file tools and @ mentions inside the workspace, not the
+# terminal or MCP. Outside the workspace: .cursor/cli.json (agent CLI only).
+# How it works and how to bypass it: docs/engineering/credential-deny-rules.md
+state.vscdb
+.state.vscdb
+state.vscdb.*
+state.vscdb-*
+.state.vscdb.*
+.state.vscdb-*
+auth.json
+.auth.json
+credentials.json
+.credentials.json
+secrets.json
+.secrets.json
+.env
+.env.*
+*.pem
+id_rsa
+.id_rsa
+id_dsa
+.id_dsa
+id_ecdsa
+.id_ecdsa
+id_ed25519
+.id_ed25519
+**/.gemini/config/config.json
+oauth_creds.json
+.oauth_creds.json
+mcp-oauth-tokens.json
+.mcp-oauth-tokens.json
+a2a-oauth-tokens.json
+.a2a-oauth-tokens.json
+unified-install-secret
+.unified-install-secret

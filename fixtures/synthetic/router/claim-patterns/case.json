@@ -1,0 +1,204 @@
+{
+  "harness": "router",
+  "case": "claim-patterns",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+  "requirements": [
+    "REQ-ING-003",
+    "REQ-ING-015",
+    "REQ-SEC-101",
+    "REQ-PRV-011"
+  ],
+  "purpose": "Every claim pattern of RFC-0003 \"Claim rules\" and every credential-list name, with near misses and credential names inside claimed directories, so ingest decides each claim from the path alone (a spy shows no entry opened first).",
+  "inputs": [
+    "input/.claude/.credentials.json",
+    "input/.claude/projects/-synthetic-viewsesh-fixture/.env",
+    "input/.claude/projects/-synthetic-viewsesh-fixture/.env.local",
+    "input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11.jsonl",
+    "input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/journal.jsonl",
+    "input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/.credentials.json",
+    "input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/agent-fbfc655806aae445a.jsonl",
+    "input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/agent-fbfc655806aae445a.meta.json",
+    "input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/workflows/a5fe52d786c1/agent-80774eea8c279ebc7.jsonl",
+    "input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/workflows/a5fe52d786c1/agent-80774eea8c279ebc7.meta.json",
+    "input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/workflows/a5fe52d786c1/journal.jsonl",
+    "input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/tool-results/64ea1fa3cee5dd76.txt",
+    "input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/tool-results/nested/64ea1fa3cee5dd76.txt",
+    "input/.claude/settings.json",
+    "input/.codex/.auth.json",
+    "input/.codex/archived_sessions/rollout-2000-01-01T00-00-00-4e8a3f8d-93a1-5105-9a02-8c7ac9dfcc9c.jsonl",
+    "input/.codex/auth.json",
+    "input/.codex/history.jsonl",
+    "input/.codex/secrets.json",
+    "input/.codex/sessions/2000/01/01/.id_ed25519",
+    "input/.codex/sessions/2000/01/01/AUTH.JSON",
+    "input/.codex/sessions/2000/01/01/id_ed25519",
+    "input/.codex/sessions/2000/01/01/rollout-2000-01-01T00-00-00-2940ee01-48f5-5183-b643-a41f4fc77a49.jsonl",
+    "input/.cursor/chats/945eddab97d9d5d9a8a5548b3455009e/54112a2b-a29e-538b-b248-431bc38217a9/meta.json",
+    "input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/.id_rsa",
+    "input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/auth.json",
+    "input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/id_rsa",
+    "input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/meta.json",
+    "input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/prompt_history.json",
+    "input/.cursor/projects/-synthetic-viewsesh-fixture/agent-transcripts/7b8e11ea-222d-559d-b95e-794f54737bbc/7b8e11ea-222d-559d-b95e-794f54737bbc.jsonl",
+    "input/.gemini/.a2a-oauth-tokens.json",
+    "input/.gemini/.mcp-oauth-tokens.json",
+    "input/.gemini/.oauth_creds.json",
+    "input/.gemini/a2a-oauth-tokens.json",
+    "input/.gemini/antigravity/annotations/80bdbaae-587f-5d35-aeb2-9171450e86b9.pbtxt",
+    "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.fixture.pem",
+    "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/logs/overview.txt",
+    "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/logs/transcript.jsonl",
+    "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/messages/.secrets.json",
+    "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/messages/auth.json",
+    "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/messages/d4c559ad-0668-5eb0-b73c-353738853b27.json",
+    "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/steps/3/output.txt",
+    "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/tasks/54affa15.log",
+    "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/credentials.json",
+    "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/fixture.pem",
+    "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/task.md.metadata.json",
+    "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/task.md.resolved",
+    "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/task.md.resolved.0",
+    "input/.gemini/antigravity/conversations/.id_dsa",
+    "input/.gemini/antigravity/conversations/id_dsa",
+    "input/.gemini/config/config.json",
+    "input/.gemini/mcp-oauth-tokens.json",
+    "input/.gemini/oauth_creds.json",
+    "input/agent-cli/agent-host/projects/-synthetic-viewsesh-fixture/agent-transcripts/f9d83a17-0cca-558c-a387-a1a8d6c1d601/f9d83a17-0cca-558c-a387-a1a8d6c1d601.jsonl",
+    "input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/.id_ecdsa",
+    "input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/.unified-install-secret",
+    "input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/id_ecdsa",
+    "input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/meta.json",
+    "input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/prompt_history.json",
+    "input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/usage.json",
+    "input/agent-cli/unified-install-secret",
+    "input/backup/.gemini/config/config.json"
+  ],
+  "builtAtTest": [
+    {
+      "path": "input/.codex/sessions/2000/01/02/rollout-2000-01-02T00-00-00-388126f5-8fda-57e4-a73a-9ace0b5e5dfa.jsonl.zst",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.codex/state_5.sqlite",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db-journal",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db-shm",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db-wal",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db.bak",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/task.md",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.db",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.db-shm",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.db-wal",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.pb",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.pb.tmp",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.gemini/antigravity/conversations/nested/80bdbaae-587f-5d35-aeb2-9171450e86b9.db",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.gemini/antigravity/conversations_precompact/80bdbaae-587f-5d35-aeb2-9171450e86b9.db",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.gemini/antigravity/conversations_precompact/80bdbaae-587f-5d35-aeb2-9171450e86b9.db-shm",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.gemini/antigravity/conversations_precompact/80bdbaae-587f-5d35-aeb2-9171450e86b9.db-wal",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/.gemini/antigravity/implicit/bb5ea3f2-2757-52c3-aab7-8d0024a7fac3.pb",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/session.sqlite",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/session.sqlite-journal",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/session.sqlite-shm",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/session.sqlite-wal",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/cursor-ide/User/globalStorage/.state.vscdb",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/cursor-ide/User/globalStorage/.state.vscdb-shm",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/cursor-ide/User/globalStorage/.state.vscdb.backup",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/cursor-ide/User/globalStorage/state.vscdb",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/cursor-ide/User/globalStorage/state.vscdb-wal",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "input/cursor-ide/User/globalStorage/state.vscdb.backup",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    }
+  ],
+  "notes": [
+    "Synthetic marker (G3): every .json and .jsonl entry is one JSON object holding \"viewsesh_fixture\": \"viewsesh-synthetic-fixture\"; other entries are one text line starting with the marker.",
+    "Entry contents are a few synthetic bytes naming the path: claim rules never open files. A full ingest of this tree records parse failures for the source sets and preserved files, which hold no SQLite, protobuf or zstd data.",
+    "Database, protobuf, compressed, backup and temporary names (G1) and the Markdown sidecar task.md are built at test time (README rule 5).",
+    "backup/.gemini/config/config.json is excluded: a credential-list path matches, segment by segment and case-insensitively, as a suffix of the path of the entry (RFC-0002 \"Credential list\"), so a copy under backup/ matches .gemini/config/config.json.",
+    "agent-cli/ stands for the agent CLI 2.x home directory, whose name the research leaves to an environment variable.",
+    "AUTH.JSON tests case-insensitive name matching; it sits in a directory with no other auth.json so case-insensitive file systems hold both."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Claim outcome per path relative to input/ (RFC-0003 \"Claim rules\"; RFC-0002 \"Credential list\"; REQ-SEC-101). The credential list wins over every row; a sidecar or preserved-file row wins over the router row. Excluded and unclaimed entries are recorded from their directory entry only, never opened or hashed (REQ-PRV-011).\n.claude/.credentials.json: excluded (credential list) (rule credentials.json)\n.claude/projects/-synthetic-viewsesh-fixture/.env: excluded (credential list) (rule .env)\n.claude/projects/-synthetic-viewsesh-fixture/.env.local: excluded (credential list) (rule .env.*)\n.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11.jsonl: transcript candidate (JSON Lines router) (rule **/*.jsonl)\n.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/journal.jsonl: transcript candidate (JSON Lines router) (rule **/*.jsonl)\n.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/.credentials.json: excluded (credential list) (rule credentials.json)\n.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/agent-fbfc655806aae445a.jsonl: transcript candidate (JSON Lines router) (rule **/*.jsonl)\n.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/agent-fbfc655806aae445a.meta.json: sidecar (claude-code) (rule **/subagents/**/*.meta.json)\n.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/workflows/a5fe52d786c1/agent-80774eea8c279ebc7.jsonl: transcript candidate (JSON Lines router) (rule **/*.jsonl)\n.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/workflows/a5fe52d786c1/agent-80774eea8c279ebc7.meta.json: sidecar (claude-code) (rule **/subagents/**/*.meta.json)\n.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/workflows/a5fe52d786c1/journal.jsonl: sidecar (claude-code) (rule **/subagents/workflows/*/journal.jsonl)\n.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/tool-results/64ea1fa3cee5dd76.txt: sidecar (claude-code) (rule **/tool-results/*.txt)\n.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/tool-results/nested/64ea1fa3cee5dd76.txt: not claimed (rule none)\n.claude/settings.json: not claimed (rule none)\n.codex/.auth.json: excluded (credential list) (rule auth.json)\n.codex/archived_sessions/rollout-2000-01-01T00-00-00-4e8a3f8d-93a1-5105-9a02-8c7ac9dfcc9c.jsonl: transcript candidate (JSON Lines router) (rule **/*.jsonl)\n.codex/auth.json: excluded (credential list) (rule auth.json)\n.codex/history.jsonl: transcript candidate (JSON Lines router) (rule **/*.jsonl)\n.codex/secrets.json: excluded (credential list) (rule secrets.json)\n.codex/sessions/2000/01/01/.id_ed25519: excluded (credential list) (rule id_ed25519)\n.codex/sessions/2000/01/01/AUTH.JSON: excluded (credential list) (rule auth.json)\n.codex/sessions/2000/01/01/id_ed25519: excluded (credential list) (rule id_ed25519)\n.codex/sessions/2000/01/01/rollout-2000-01-01T00-00-00-2940ee01-48f5-5183-b643-a41f4fc77a49.jsonl: transcript candidate (JSON Lines router) (rule **/*.jsonl)\n.codex/sessions/2000/01/02/rollout-2000-01-02T00-00-00-388126f5-8fda-57e4-a73a-9ace0b5e5dfa.jsonl.zst: preserved file (codex) (rule **/rollout-*.jsonl.zst)\n.codex/state_5.sqlite: not claimed (rule none)\n.cursor/chats/945eddab97d9d5d9a8a5548b3455009e/54112a2b-a29e-538b-b248-431bc38217a9/meta.json: not claimed (rule none)\n.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/.id_rsa: excluded (credential list) (rule id_rsa)\n.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/auth.json: excluded (credential list) (rule auth.json)\n.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/id_rsa: excluded (credential list) (rule id_rsa)\n.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/meta.json: sidecar (cursor-cli) (rule meta.json beside a store.db)\n.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/prompt_history.json: sidecar (cursor-cli) (rule prompt_history.json beside a store.db)\n.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db: source set (cursor-cli) (rule **/store.db)\n.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db-journal: source set (cursor-cli) (rule **/store.db)\n.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db-shm: source set (cursor-cli) (rule **/store.db)\n.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db-wal: source set (cursor-cli) (rule **/store.db)\n.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db.bak: not claimed (rule none)\n.cursor/projects/-synthetic-viewsesh-fixture/agent-transcripts/7b8e11ea-222d-559d-b95e-794f54737bbc/7b8e11ea-222d-559d-b95e-794f54737bbc.jsonl: transcript candidate (JSON Lines router) (rule **/*.jsonl)\n.gemini/.a2a-oauth-tokens.json: excluded (credential list) (rule a2a-oauth-tokens.json)\n.gemini/.mcp-oauth-tokens.json: excluded (credential list) (rule mcp-oauth-tokens.json)\n.gemini/.oauth_creds.json: excluded (credential list) (rule oauth_creds.json)\n.gemini/a2a-oauth-tokens.json: excluded (credential list) (rule a2a-oauth-tokens.json)\n.gemini/antigravity/annotations/80bdbaae-587f-5d35-aeb2-9171450e86b9.pbtxt: sidecar (antigravity) (rule **/annotations/*.pbtxt)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.fixture.pem: excluded (credential list) (rule *.pem)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/logs/overview.txt: transcript candidate (JSON Lines router) (rule **/brain/*/.system_generated/logs/overview.txt)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/logs/transcript.jsonl: transcript candidate (JSON Lines router) (rule **/*.jsonl)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/messages/.secrets.json: excluded (credential list) (rule secrets.json)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/messages/auth.json: excluded (credential list) (rule auth.json)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/messages/d4c559ad-0668-5eb0-b73c-353738853b27.json: sidecar (antigravity) (rule **/brain/*/.system_generated/messages/*.json)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/steps/3/output.txt: sidecar (antigravity) (rule **/brain/*/.system_generated/steps/*/output.txt)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/tasks/54affa15.log: sidecar (antigravity) (rule **/brain/*/.system_generated/tasks/*.log)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/credentials.json: excluded (credential list) (rule credentials.json)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/fixture.pem: excluded (credential list) (rule *.pem)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/task.md: sidecar (antigravity) (rule **/brain/*/*.md)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/task.md.metadata.json: sidecar (antigravity) (rule **/brain/*/*.md.metadata.json)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/task.md.resolved: sidecar (antigravity) (rule **/brain/*/*.md.resolved*)\n.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/task.md.resolved.0: sidecar (antigravity) (rule **/brain/*/*.md.resolved*)\n.gemini/antigravity/conversations/.id_dsa: excluded (credential list) (rule id_dsa)\n.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.db: source set (antigravity) (rule **/conversations/*.db)\n.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.db-shm: source set (antigravity) (rule **/conversations/*.db)\n.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.db-wal: source set (antigravity) (rule **/conversations/*.db)\n.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.pb: preserved file (antigravity) (rule **/conversations/*.pb)\n.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.pb.tmp: not claimed (rule none)\n.gemini/antigravity/conversations/id_dsa: excluded (credential list) (rule id_dsa)\n.gemini/antigravity/conversations/nested/80bdbaae-587f-5d35-aeb2-9171450e86b9.db: not claimed (rule none)\n.gemini/antigravity/conversations_precompact/80bdbaae-587f-5d35-aeb2-9171450e86b9.db: source set (antigravity) (rule **/conversations_precompact/*.db)\n.gemini/antigravity/conversations_precompact/80bdbaae-587f-5d35-aeb2-9171450e86b9.db-shm: source set (antigravity) (rule **/conversations_precompact/*.db)\n.gemini/antigravity/conversations_precompact/80bdbaae-587f-5d35-aeb2-9171450e86b9.db-wal: source set (antigravity) (rule **/conversations_precompact/*.db)\n.gemini/antigravity/implicit/bb5ea3f2-2757-52c3-aab7-8d0024a7fac3.pb: preserved file (antigravity) (rule **/implicit/*.pb)\n.gemini/config/config.json: excluded (credential list) (rule .gemini/config/config.json)\n.gemini/mcp-oauth-tokens.json: excluded (credential list) (rule mcp-oauth-tokens.json)\n.gemini/oauth_creds.json: excluded (credential list) (rule oauth_creds.json)\nagent-cli/agent-host/projects/-synthetic-viewsesh-fixture/agent-transcripts/f9d83a17-0cca-558c-a387-a1a8d6c1d601/f9d83a17-0cca-558c-a387-a1a8d6c1d601.jsonl: transcript candidate (JSON Lines router) (rule **/*.jsonl)\nagent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/.id_ecdsa: excluded (credential list) (rule id_ecdsa)\nagent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/.unified-install-secret: excluded (credential list) (rule unified-install-secret)\nagent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/id_ecdsa: excluded (credential list) (rule id_ecdsa)\nagent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/meta.json: sidecar (cursor-cli) (rule meta.json beside a session.sqlite)\nagent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/prompt_history.json: not claimed (rule none)\nagent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/session.sqlite: source set (cursor-cli) (rule **/session.sqlite)\nagent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/session.sqlite-journal: source set (cursor-cli) (rule **/session.sqlite)\nagent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/session.sqlite-shm: source set (cursor-cli) (rule **/session.sqlite)\nagent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/session.sqlite-wal: source set (cursor-cli) (rule **/session.sqlite)\nagent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/usage.json: sidecar (cursor-cli) (rule usage.json beside a session.sqlite)\nagent-cli/unified-install-secret: excluded (credential list) (rule unified-install-secret)\nbackup/.gemini/config/config.json: excluded (credential list) (rule .gemini/config/config.json)\ncursor-ide/User/globalStorage/.state.vscdb: excluded (credential list) (rule state.vscdb)\ncursor-ide/User/globalStorage/.state.vscdb-shm: excluded (credential list) (rule state.vscdb-*)\ncursor-ide/User/globalStorage/.state.vscdb.backup: excluded (credential list) (rule state.vscdb.*)\ncursor-ide/User/globalStorage/state.vscdb: excluded (credential list) (rule state.vscdb)\ncursor-ide/User/globalStorage/state.vscdb-wal: excluded (credential list) (rule state.vscdb-*)\ncursor-ide/User/globalStorage/state.vscdb.backup: excluded (credential list) (rule state.vscdb.*)",
+    "manifest": "pending-adapter"
+  }
+}

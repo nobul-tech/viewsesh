@@ -1,0 +1,28 @@
+{
+  "harness": "claude-code",
+  "case": "over-parse-limit",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+  "requirements": [
+    "REQ-SEC-055",
+    "REQ-PRV-014"
+  ],
+  "purpose": "One valid JSON line over the 4 MiB parse limit (a long tool result) among valid lines; the file is not damaged.",
+  "inputs": [],
+  "builtAtTest": [
+    {
+      "path": "input/cc-over-parse-limit.jsonl",
+      "description": "A Bash tool round trip whose result line (content and toolUseResult.stdout) is over 4 MiB, from the seed claude-code/over-parse-limit."
+    }
+  ],
+  "notes": [
+    "Marker (G3): every user and assistant record carries its own cwd under /synthetic/viewsesh-fixture/projects/demo; the uuid-less API log records hold at most two envelope keys and need none.",
+    "Line 3 is valid JSON: only its size keeps it from being parsed.",
+    "Built at test time (README rule 5; G6): about 8.6 MB."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Four records, one per line: user, assistant tool_use, line 3 of kind unparsed with a parse-limit observation (REQ-SEC-055) keeping its locator, bytes and record hash, then assistant text; the file not marked damaged (REQ-PRV-014).",
+    "manifest": "pending-adapter"
+  }
+}

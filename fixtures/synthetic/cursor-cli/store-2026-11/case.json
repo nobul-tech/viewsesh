@@ -1,0 +1,31 @@
+{
+  "harness": "cursor-cli",
+  "case": "store-2026-11",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+  "requirements": [
+    "REQ-ING-007",
+    "REQ-ING-010",
+    "REQ-ING-012",
+    "REQ-ING-015",
+    "REQ-ING-017"
+  ],
+  "purpose": "An agent CLI 1.x chat as the 2026-11 build writes it: ms times on the prompt, steps and tool call, git branch and recent message ids in the root, meta.json and prompt_history.json beside store.db.",
+  "inputs": [
+    "input/chats/c60b182a73578a17952aa207c7afc11d/e456dc75-bb61-543f-a431-4fb499739560/meta.json",
+    "input/chats/c60b182a73578a17952aa207c7afc11d/e456dc75-bb61-543f-a431-4fb499739560/prompt_history.json",
+    "input/chats/c60b182a73578a17952aa207c7afc11d/e456dc75-bb61-543f-a431-4fb499739560/store.db.sql"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: the SQL source header names viewsesh-synthetic-fixture, and every path the set holds (root field 9 workspace URI, read and file-state paths, meta.json cwd or workspacePaths) is under /synthetic/viewsesh-fixture/. The SQL holds no record shape the corpus guard reads (no {role, message} object), so no row needs a marker of its own.",
+    "Structure: research 7141-2 sections 3 and 4 and the section 7 builder recipe, ported to TypeScript; protobuf field numbers from the CLI descriptors, named as facts (D7141-053). The SQL source becomes store.db only at test time (lib/build.ts materializeCase).",
+    "No blobEncryptionKey here: the key field is the subject of meta-encryption-key.",
+    "Left out: the bytes SQLite keeps but no query returns (freelist pages, superseded WAL frames, deleted rows: RFC-0003 \"Not read in v0.1\"); pending_tool_calls (root field 4) and most of the ~75 ToolCall members; the Edit and Read JSON toolName and args keys are inferred, not observed."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Records as in store-2026-05, with primary timestamps: UserMessage field 25 (ms), thinking and assistant-text started_at_ms, ToolCall field 59 (ms). The user message also holds a <timestamp> tag at UTC-5 (local date the previous day), time source tag and zone source written, naming the same minute. meta.json and prompt_history.json are sidecars: stored without identity, read only to derive values naming their file hash.",
+    "manifest": "pending-adapter"
+  }
+}

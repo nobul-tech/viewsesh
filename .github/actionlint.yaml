@@ -1,0 +1,13 @@
+# actionlint configuration (docs/engineering/tool-evaluations/actionlint.md).
+# actionlint 1.7.12 predates two standard GitHub-hosted runners the
+# workflows use, so it reports their labels as unknown: `xcode-27` (macOS 27
+# on arm64, platforms.yml) and `ubuntu-26.04` (Ubuntu 26.04 LTS on x64,
+# ci.yml), both listed in the actions/runner-images README's "Available
+# Images" table (read 2026-12-09; RFC-0008, "CI workflows"). This is
+# actionlint's documented way to accept a label it does not know; neither
+# runner is self-hosted. Remove each entry once the pinned actionlint knows
+# the label.
+self-hosted-runner:
+  labels:
+    - xcode-27
+    - ubuntu-26.04

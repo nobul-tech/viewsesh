@@ -1,0 +1,24 @@
+{
+  "harness": "cursor-cli",
+  "case": "protobuf-shapes",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+  "requirements": [
+    "REQ-ING-009"
+  ],
+  "purpose": "Protobuf shapes a schemaless decoder must not guess at: unnamed fields, a named string and an unnamed field that both parse as messages, and a truncated field.",
+  "inputs": [
+    "input/chats/c60b182a73578a17952aa207c7afc11d/bb4d1135-7ce9-5d2d-a112-c765d528ff1e/store.db.sql"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: the SQL source header names viewsesh-synthetic-fixture, and every path the set holds (root field 9 workspace URI, read and file-state paths, meta.json cwd or workspacePaths) is under /synthetic/viewsesh-fixture/. The SQL holds no record shape the corpus guard reads (no {role, message} object), so no row needs a marker of its own.",
+    "Structure: research 7141-2 sections 3 and 4 and the section 7 builder recipe, ported to TypeScript; protobuf field numbers from the CLI descriptors, named as facts (D7141-053). The SQL source becomes store.db only at test time (lib/build.ts materializeCase).",
+    "The prompt starts with \"J \" (0x4a 0x20: field 9, length-delimited, 32 bytes) so that the text is both readable and valid wire format."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "UserMessage.text (field 1, a string in the field map) parses as a message but is decoded as a string; UserMessage field 1099 (unnamed) parses as a message but is listed as uninterpreted by offset and length, as is ThinkingMessage field 77; the assistant-text step blob ends inside its last field and keeps its bytes with the truncation reported.",
+    "manifest": "pending-adapter"
+  }
+}

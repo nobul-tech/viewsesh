@@ -1,0 +1,29 @@
+{
+  "harness": "codex",
+  "case": "rollout",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/codex.ts",
+  "requirements": [
+    "REQ-ING-018",
+    "REQ-ING-007",
+    "REQ-ING-012"
+  ],
+  "purpose": "One Codex CLI rollout with session meta, dynamic tools, turn context, developer, system, user and assistant messages, reasoning, a function call and its output, events, and every other RolloutItem variant but compacted.",
+  "inputs": [
+    "input/sessions/2000/01/01/rollout-2000-01-01T00-00-00-fcba7421-d0b5-5745-aaa7-50cb88705956.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Synthetic marker (G3): session_meta and turn_context lines carry it as payload.cwd under /synthetic/viewsesh-fixture/; every other line carries a top-level \"viewsesh_fixture\" key, which Codex does not write and an adapter lists as uninterpreted.",
+    "Shapes from openai/codex at 4355728bf549baeb399a9918fab58c5c27cb1f9e (codex-rs/history/src/lib.rs and rollout_payload.rs, codex-rs/protocol/src/protocol.rs and models.rs, codex-rs/rollout/src/recorder.rs and rollout_file_name.rs); field names as facts, no source text (D7141-053).",
+    "Thread, session and turn IDs are name-based UUIDs (version 5) from the fixture namespace where Codex writes version 7; the date directory and file name use UTC where Codex uses local time.",
+    "Legacy history mode: no line has an ordinal (fork case covers paginated ordinals).",
+    "Payloads hold the required fields and a few optional ones; payload shapes not settled from the source: world_state.state keys (an open map), turn_context effort spelling, user_message fields beyond message and local_images.",
+    "Values that look like keys or IDs (call_, resp_, rt_ prefixes, the commit hash) are hex from the seed."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Identity codex:fcba7421-d0b5-5745-aaa7-50cb88705956; session native ID fcba7421-d0b5-5745-aaa7-50cb88705956 (payload.session_id). One record per line (23), kind = the line type in kebab case (session-meta, dynamic-tools-updated, turn-context, event-msg, response-item, security-risk-score, inter-agent-communication, inter-agent-communication-metadata, token-usage-record, world-state, retained-context, realtime-item); role = payload.role for message response items (developer, system, user, assistant), tool for the function_call_output, harness for the others; natural key payload.id on session-meta, else null; primary timestamp = timestamp; harness version 0.0.1-fixture from session-meta payload.cli_version. Link: the function_call_output names its call by call_id (method id). The top-level viewsesh_fixture key is uninterpreted.",
+    "manifest": "pending-adapter"
+  }
+}

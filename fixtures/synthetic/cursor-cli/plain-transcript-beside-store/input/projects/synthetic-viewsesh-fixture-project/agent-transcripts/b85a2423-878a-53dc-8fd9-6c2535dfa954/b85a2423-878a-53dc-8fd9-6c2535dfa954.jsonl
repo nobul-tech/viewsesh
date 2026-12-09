@@ -1,0 +1,5 @@
+{"role":"user","message":{"content":[{"type":"text","text":"Ea laborum anim voluptate cupidatat nostrud nulla incididunt amet anim proident fugiat."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"tool_use","name":"Shell","id":"toolu_f073646657ad185717d2993f","input":{"command":"ls","description":"Nostrud voluptate qui."}}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Irure reprehenderit enim aliqua dolore pariatur."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"user","message":{"content":[{"type":"text","text":"Labore amet dolore cupidatat dolor consectetur."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"Ipsum mollit minim duis laborum officia."}],"viewsesh_fixture":"viewsesh-synthetic-fixture"}}

@@ -1,0 +1,28 @@
+{
+  "harness": "claude-code",
+  "case": "grown-copies",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+  "requirements": [
+    "REQ-DED-002",
+    "REQ-DED-003",
+    "REQ-DED-004",
+    "REQ-DED-007"
+  ],
+  "purpose": "Three archive copies of one main session taken on three days, each a line prefix of the next, as the archive keeps a session that grew after it was first archived.",
+  "inputs": [
+    "input/cc-grown-copies/2000-01-01_f39611f2.jsonl",
+    "input/cc-grown-copies/2000-01-02_f39611f2.jsonl",
+    "input/cc-grown-copies/2000-01-03_f39611f2.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: every tree record carries its own cwd under /synthetic/viewsesh-fixture/ (the G3 marker field); metadata records carry no cwd and are not record shapes.",
+    "Each copy ends with LF; the archive date of each copy is the day of its last record (7141-1 section 8.1: the date is the file mtime at archive time)."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "One transcript, claude-code:f39611f2-e2c2-5ad8-b0f7-e82a20b9c16a:main, with three versions of 4, 8, 12 lines; relations: the first extends to the second, the second to the third and the first to the third (extends, shorter to longer), whatever the ingest order. Records: 12 distinct lines stored once; each record kind its type, role by RFC-0003 Records (Bash results role tool).",
+    "manifest": "pending-adapter"
+  }
+}

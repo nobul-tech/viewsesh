@@ -1,0 +1,86 @@
+# macOS and Windows tests (RFC-0008, "CI workflows"; D7141-095). Pull
+# requests wait only on ci.yml's fast Linux jobs; this workflow runs the
+# same `npm test` on macOS 27 arm64 and Windows Server 2025 x64 after every
+# merge to `main` and nightly, and when a test job on `main` fails it opens
+# one issue, or comments on it while it stays open.
+# The `test` job's steps are ci.yml's; keep the two in step. Every Action is
+# pinned by full commit SHA (REQ-SEC-152) and approved by explicit exception
+# (D7141-093). Values reach `run:` only through `env:` (REQ-BLD-053).
+name: platforms
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Nightly, 03:17 UTC: off the hour, when GitHub's scheduler is busiest.
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: platforms-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # RFC-0008's macOS and Windows runners: macOS 27 on Apple silicon
+        # (D7141-085) and Windows Server 2025 x64.
+        os: [xcode-27, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      # The standard-library Python test oracles run from the TypeScript
+      # tests, under the exact release .python-version names (REQ-BLD-078,
+      # D7141-058); no Python package is installed.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Tests
+        run: npm test
+
+  # Opens one issue for a failed run on `main` of this repository, or
+  # comments on the open one, so a failure on macOS or Windows is not lost
+  # between merges (D7141-095); a manual run on another branch, or a run in
+  # a fork, reports nothing. It reads no repository content and runs only
+  # GitHub's preinstalled `gh`. The open issue is found by exact title over
+  # the open-issue list, not GitHub's search index, which can lag.
+  report-failure:
+    name: report-failure
+    needs: [test]
+    if: failure() && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write # to open the failure issue or comment on it
+    steps:
+      - name: Open or update the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_TITLE: "platforms: macOS or Windows tests fail on main"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          body="The platforms workflow failed (event: ${EVENT_NAME}, commit ${COMMIT_SHA}): ${RUN_URL}"
+          number="$(gh issue list --state open --limit 1000 \
+            --json number,title --jq '[.[] | select(.title == env.ISSUE_TITLE)][0].number // empty')"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+            echo "commented on issue #${number}"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body "$body"
+          fi

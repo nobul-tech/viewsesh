@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "note": "Status changes to passing only when every listed test passes. Source of requirements: rfcs/.",
+  "features": [
+    {
+      "id": "F-HRN-001",
+      "title": "Root and directory agent guides",
+      "requirements": ["REQ-HRN-001", "REQ-HRN-002", "REQ-HRN-003", "REQ-HRN-004"],
+      "status": "failing",
+      "tests": ["tools/agent-sync/test/guides.test.ts"]
+    },
+    {
+      "id": "F-HRN-002",
+      "title": "Rule and prompt generator for Claude Code and Cursor",
+      "requirements": ["REQ-HRN-005", "REQ-HRN-006", "REQ-HRN-015", "REQ-HRN-027", "REQ-HRN-043"],
+      "status": "failing",
+      "tests": ["tools/agent-sync/test/sync.test.ts"]
+    },
+    {
+      "id": "F-HRN-003",
+      "title": "Corpus guard hook",
+      "requirements": ["REQ-HRN-007", "REQ-HRN-011", "REQ-HRN-012"],
+      "status": "failing",
+      "tests": ["tools/agent-hooks/test/corpus-guard.test.ts"]
+    },
+    {
+      "id": "F-HRN-004",
+      "title": "Format, stop-check and session-context hooks",
+      "requirements": ["REQ-HRN-008", "REQ-HRN-009", "REQ-HRN-010", "REQ-HRN-011", "REQ-HRN-012", "REQ-HRN-025", "REQ-HRN-026", "REQ-HRN-028", "REQ-HRN-044"],
+      "status": "failing",
+      "tests": ["tools/agent-hooks/test/format-on-edit.test.ts", "tools/agent-hooks/test/check-on-stop.test.ts", "tools/agent-hooks/test/session-context.test.ts"]
+    },
+    {
+      "id": "F-HRN-005",
+      "title": "Markdown lint, duplicate-sentence check and PR doc-review check",
+      "requirements": ["REQ-HRN-013", "REQ-HRN-014", "REQ-HRN-016"],
+      "status": "failing",
+      "tests": ["tools/md-lint/test/dupes.test.ts", "tools/md-lint/test/pr-review-check.test.ts"]
+    },
+    {
+      "id": "F-HRN-006",
+      "title": "Git pre-commit and CI corpus guard (the D7141-010 guarantee)",
+      "requirements": ["REQ-HRN-017", "REQ-HRN-029", "REQ-HRN-030", "REQ-HRN-031", "REQ-HRN-032", "REQ-HRN-033", "REQ-HRN-034", "REQ-HRN-035", "REQ-HRN-036", "REQ-HRN-037", "REQ-HRN-038", "REQ-HRN-039", "REQ-HRN-040"],
+      "status": "failing",
+      "tests": ["tools/agent-hooks/test/corpus-guard-git.test.ts", "tools/agent-hooks/test/corpus-guard.test.ts"]
+    },
+    {
+      "id": "F-HRN-007",
+      "title": "Agent provenance attestation trailers and DCO checks",
+      "requirements": ["REQ-HRN-018", "REQ-HRN-019", "REQ-HRN-020", "REQ-HRN-021", "REQ-HRN-022", "REQ-HRN-023", "REQ-HRN-024"],
+      "status": "failing",
+      "tests": ["tools/agent-hooks/test/attest.test.ts", "tools/agent-hooks/test/dco-check.test.ts"]
+    },
+    {
+      "id": "F-HRN-008",
+      "title": "Saved code reviewer, generated as Claude Code and Cursor subagents",
+      "requirements": ["REQ-HRN-041", "REQ-HRN-042"],
+      "status": "failing",
+      "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-hooks/test/integration/code-reviewer.test.ts"]
+    },
+    {
+      "id": "F-HRN-009",
+      "title": "Synthetic fixture generators, manifest and markers (byte-exact fixtures on every OS)",
+      "requirements": ["REQ-BLD-006", "REQ-HRN-030", "REQ-HRN-031"],
+      "status": "failing",
+      "note": "Every listed test passes on macOS (npm test, 2026-12-09); stays failing until CI passes on all three OSes: ci.yml's Linux jobs and platforms.yml's macOS and Windows jobs (D7141-095, docs/AGENTS.md).",
+      "tests": ["fixtures/synthetic/generators/test/core.test.ts", "fixtures/synthetic/generators/test/claude-code.test.ts", "fixtures/synthetic/generators/test/cursor-cli.test.ts", "fixtures/synthetic/generators/test/antigravity.test.ts", "fixtures/synthetic/generators/test/codex.test.ts"]
+    },
+    {
+      "id": "F-SEC-150",
+      "title": "Threat-table check: every REQ-SEC requirement mapped to a threat",
+      "requirements": ["REQ-SEC-150"],
+      "status": "failing",
+      "tests": ["tools/repo-check/test/threat-table.test.ts"]
+    },
+    {
+      "id": "F-SEC-151",
+      "title": "Dependency gate: registry, lockfile, evaluation record, 30-day age",
+      "requirements": ["REQ-SEC-151"],
+      "status": "failing",
+      "tests": ["tools/ci/test/dependency-gate.test.ts"]
+    },
+    {
+      "id": "F-SEC-152",
+      "title": "Workflow lint: Actions pinned by SHA, fork jobs read-only, no pull_request_target checkout",
+      "requirements": ["REQ-SEC-152"],
+      "status": "failing",
+      "tests": ["tools/ci/test/workflow-lint.test.ts"]
+    },
+    {
+      "id": "F-SEC-153",
+      "title": "Release checksums, artifact attestations and SBOM",
+      "requirements": ["REQ-SEC-153"],
+      "status": "failing",
+      "tests": ["tools/repo-check/test/release-workflow.test.ts"]
+    },
+    {
+      "id": "F-SEC-154",
+      "title": "Secret scan in the pre-commit hook and CI, with a synthetic-token allow-list",
+      "requirements": ["REQ-SEC-154"],
+      "status": "failing",
+      "tests": ["tools/repo-check/test/secret-scan.test.ts"]
+    },
+    {
+      "id": "F-SEC-155",
+      "title": "Credential deny rules in the checked-in Claude Code and Cursor settings",
+      "requirements": ["REQ-SEC-155"],
+      "status": "failing",
+      "tests": ["tools/repo-check/test/deny-rules.test.ts"]
+    },
+    {
+      "id": "F-UPD-001",
+      "title": "Update checks: schedule, modes, off switches, first-run notice and About view (RFC-0010)",
+      "requirements": ["REQ-UPD-001", "REQ-UPD-002", "REQ-UPD-003", "REQ-UPD-004", "REQ-UPD-005", "REQ-UPD-006", "REQ-UPD-015"],
+      "status": "failing",
+      "tests": ["apps/desktop/test/update-scheduler.test.ts", "apps/desktop/test/e2e/update-off-switch.test.ts"]
+    },
+    {
+      "id": "F-UPD-002",
+      "title": "Install routes: automatic restart, notify route, waiting for writing jobs, failures and resumed downloads (RFC-0010)",
+      "requirements": ["REQ-UPD-007", "REQ-UPD-008", "REQ-UPD-009", "REQ-UPD-010", "REQ-UPD-011", "REQ-UPD-012", "REQ-UPD-013", "REQ-UPD-019"],
+      "status": "failing",
+      "tests": ["apps/desktop/test/update-install.test.ts", "apps/desktop/test/e2e/update.test.ts"]
+    },
+    {
+      "id": "F-UPD-003",
+      "title": "The CLI never checks for, downloads or installs updates (RFC-0010)",
+      "requirements": ["REQ-UPD-014"],
+      "status": "failing",
+      "tests": ["packages/cli/test/integration/no-update.test.ts"]
+    },
+    {
+      "id": "F-UPD-004",
+      "title": "Release feed: manifest, signature file, one embedded key, key changes and release notes (RFC-0010)",
+      "requirements": ["REQ-UPD-016", "REQ-UPD-017", "REQ-UPD-018", "REQ-SEC-311", "REQ-SEC-312", "REQ-SEC-315"],
+      "status": "failing",
+      "tests": ["tools/repo-check/test/update-feed.test.ts", "tools/repo-check/test/release-workflow.test.ts"]
+    },
+    {
+      "id": "F-SEC-300",
+      "title": "Update process network confinement: one process, two hosts, fixed headers, timeouts, no DNS-over-HTTPS (RFC-0010)",
+      "requirements": ["REQ-SEC-300", "REQ-SEC-301", "REQ-SEC-302", "REQ-SEC-303", "REQ-SEC-309", "REQ-SEC-310", "REQ-SEC-313", "REQ-SEC-314"],
+      "status": "failing",
+      "tests": ["apps/desktop/test/update-network.test.ts"]
+    },
+    {
+      "id": "F-SEC-304",
+      "title": "Update verification: signed manifest, versions, file hashes, owner-only update directory, local install only (RFC-0010)",
+      "requirements": ["REQ-SEC-304", "REQ-SEC-305", "REQ-SEC-306", "REQ-SEC-307", "REQ-SEC-308"],
+      "status": "failing",
+      "tests": ["apps/desktop/test/update-verify.test.ts"]
+    },
+    {
+      "id": "F-EXP-200",
+      "title": "File > Export: selection, export dialog, progress and cancel (RFC-0009)",
+      "requirements": ["REQ-EXP-200", "REQ-EXP-201", "REQ-EXP-202", "REQ-EXP-225"],
+      "status": "failing",
+      "tests": ["apps/desktop/test/e2e/export-dialog.test.ts"]
+    },
+    {
+      "id": "F-EXP-203",
+      "title": "Export sets: folder or zip, stems, index, session exports and their custody (RFC-0009)",
+      "requirements": ["REQ-EXP-203", "REQ-EXP-204", "REQ-EXP-205", "REQ-EXP-206", "REQ-EXP-207", "REQ-EXP-208", "REQ-EXP-209", "REQ-EXP-210", "REQ-EXP-211", "REQ-EXP-226"],
+      "status": "failing",
+      "tests": ["packages/core/test/integration/export-set.test.ts"]
+    },
+    {
+      "id": "F-EXP-212",
+      "title": "Export formats: Markdown, HTML and JSON session files (RFC-0009)",
+      "requirements": ["REQ-EXP-212", "REQ-EXP-213", "REQ-EXP-214", "REQ-EXP-215", "REQ-EXP-216", "REQ-EXP-217", "REQ-EXP-218", "REQ-EXP-219"],
+      "status": "failing",
+      "tests": ["packages/core/test/conformance/export-formats.test.ts"]
+    },
+    {
+      "id": "F-EXP-220",
+      "title": "Export determinism, `viewsesh export` and `viewsesh verify` of exports (RFC-0009)",
+      "requirements": ["REQ-EXP-220", "REQ-EXP-221", "REQ-EXP-222", "REQ-EXP-223", "REQ-EXP-224"],
+      "status": "failing",
+      "tests": ["packages/cli/test/integration/export.test.ts", "packages/cli/test/integration/verify-export.test.ts"]
+    },
+    {
+      "id": "F-SEC-250",
+      "title": "Export safety: names, zip entries, inert Markdown, escapes, owner-only writes, atomic custody, bounded memory, hostile exports (RFC-0009)",
+      "requirements": ["REQ-SEC-250", "REQ-SEC-251", "REQ-SEC-252", "REQ-SEC-253", "REQ-SEC-254", "REQ-SEC-255", "REQ-SEC-256", "REQ-SEC-257", "REQ-SEC-258", "REQ-SEC-259", "REQ-SEC-260", "REQ-SEC-261", "REQ-SEC-262", "REQ-SEC-263", "REQ-SEC-264"],
+      "status": "failing",
+      "tests": ["packages/core/test/export-safety.test.ts", "packages/core/test/integration/export-safety.test.ts"]
+    }
+  ]
+}

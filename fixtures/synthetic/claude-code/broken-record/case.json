@@ -1,0 +1,25 @@
+{
+  "harness": "claude-code",
+  "case": "broken-record",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+  "requirements": [
+    "REQ-PRV-013",
+    "REQ-PRV-014"
+  ],
+  "purpose": "Research 7141-1 E2: valid lines, a fragment from { cut inside a 3-byte UTF-8 character, mid-value fragments around a complete valid record, then valid lines.",
+  "inputs": [
+    "input/cc-broken-record.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker (G3): every user and assistant record carries its own cwd under /synthetic/viewsesh-fixture/projects/demo; the uuid-less API log records hold at most two envelope keys and need none.",
+    "Line 3 holds only two envelope keys (parentUuid, isSidechain) before its cut, so it needs no marker of its own; lines 4 and 6 are record tails that hold their cwd marker.",
+    "The cut drops the third byte of U+2019 (e2 80 99), so e2 80 is followed by the ASCII text that came after the character; the line ends before its string closes. The file is not valid UTF-8 and is written byte for byte."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Eight records, one per line (REQ-PRV-013): lines 1, 2, 5, 7 and 8 as user and assistant records; lines 3, 4 and 6 of kind unparsed, each keeping its place and line hash (line 3 also fails UTF-8 decoding); the file marked damaged (REQ-PRV-014); the record on line 5 keeps a parentUuid that names a record lost in a fragment.",
+    "manifest": "pending-adapter"
+  }
+}

@@ -1,0 +1,1 @@
+viewsesh-synthetic-fixture claim-pattern entry: .claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/tool-results/64ea1fa3cee5dd76.txt

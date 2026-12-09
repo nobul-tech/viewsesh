@@ -1,0 +1,30 @@
+{
+  "harness": "claude-code",
+  "case": "legacy-subagent-names",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+  "requirements": [
+    "REQ-ING-012",
+    "REQ-ING-013",
+    "REQ-DED-007"
+  ],
+  "purpose": "An archive-style flat directory where one agent is saved under its legacy positional name and its agent-id name, and a different agent of another session and date has the same positional name, so identity must come from content, never from names.",
+  "inputs": [
+    "input/cc-legacy-subagent-names/2000-01-02_84495a57.jsonl",
+    "input/cc-legacy-subagent-names/2000-01-02_84495a57_agent-a8f7764aa6e8c9aa6.jsonl",
+    "input/cc-legacy-subagent-names/2000-01-02_84495a57_subagent-1.jsonl",
+    "input/cc-legacy-subagent-names/2000-01-05_b39f3710.jsonl",
+    "input/cc-legacy-subagent-names/2000-01-05_b39f3710_subagent-1.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: every tree record carries its own cwd under /synthetic/viewsesh-fixture/ (the G3 marker field); metadata records carry no cwd and are not record shapes.",
+    "Names follow the archive layout of 7141-1 section 2: <YYYY-MM-DD>_<sid8>.jsonl, <date>_<sid8>_subagent-<n>.jsonl and <date>_<sid8>_agent-<agentId>.jsonl, with dates from the fixed epoch and sid8 the first 8 hex digits of the sessionId.",
+    "Left out: .meta.json sidecars (the archive does not keep them, 7141-1 section 3)."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Four transcript identities from content: claude-code:84495a57-f503-5913-93f8-b0e449cd4bcf:main, claude-code:84495a57-f503-5913-93f8-b0e449cd4bcf:a8f7764aa6e8c9aa6 (one byte object found under two names, 2000-01-02_84495a57_subagent-1.jsonl and 2000-01-02_84495a57_agent-a8f7764aa6e8c9aa6.jsonl: one version, two occurrences), claude-code:b39f3710-1473-509d-9242-8a65026dbb24:main and claude-code:b39f3710-1473-509d-9242-8a65026dbb24:a9f85e76e992ff59e (2000-01-05_b39f3710_subagent-1.jsonl). The two _subagent-1 files share no uuid and are two transcripts, never versions of one. Each agent links to its main transcript by sessionId and to its Agent call by toolUseResult.agentId (method id).",
+    "manifest": "pending-adapter"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "harness": "cursor-cli",
+  "case": "store-2026-05",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+  "requirements": [
+    "REQ-ING-006",
+    "REQ-ING-007",
+    "REQ-ING-010",
+    "REQ-ING-011",
+    "REQ-ING-012",
+    "REQ-ING-014",
+    "REQ-ING-017"
+  ],
+  "purpose": "An agent CLI 1.x chat as the 2026-05 build writes it: one turn with thinking, a shell call, assistant text and a todo, a file snapshot and read path, no meta.json.",
+  "inputs": [
+    "input/chats/c60b182a73578a17952aa207c7afc11d/12cc1250-9cd1-5888-85b8-5480564216ee/store.db.sql"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: the SQL source header names viewsesh-synthetic-fixture, and every path the set holds (root field 9 workspace URI, read and file-state paths, meta.json cwd or workspacePaths) is under /synthetic/viewsesh-fixture/. The SQL holds no record shape the corpus guard reads (no {role, message} object), so no row needs a marker of its own.",
+    "Structure: research 7141-2 sections 3 and 4 and the section 7 builder recipe, ported to TypeScript; protobuf field numbers from the CLI descriptors, named as facts (D7141-053). The SQL source becomes store.db only at test time (lib/build.ts materializeCase).",
+    "The rowid gap (rowid 4) stands for a row the CLI deleted; the deleted bytes themselves are not simulated.",
+    "Left out: the bytes SQLite keeps but no query returns (freelist pages, superseded WAL frames, deleted rows: RFC-0003 \"Not read in v0.1\"); pending_tool_calls (root field 4) and most of the ~75 ToolCall members; the Edit and Read JSON toolName and args keys are inferred, not observed."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "One sqlite-kv record per blobs row and per meta row, in table-name then rowid order (rowid 4, after the first snapshot, is a gap): kinds message (JSON: system, context user, user, assistant, tool, assistant), state (3 snapshots), user-message, turn (4 rewrites, the highest rowid final), step (thinking, tool, assistant text), todo, raw (the text file snapshot) and meta. Identity cursor-cli:<agentId> from meta row 0. The only primary timestamp is the user message <timestamp> tag (UTC+0, minute precision, time source tag); steps have none. The shell step links to its JSON tool call by ShellArgs.tool_call_id (method id). Every blob verifies (REQ-ING-017).",
+    "manifest": "pending-adapter"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "harness": "antigravity",
+  "case": "plain-transcripts",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/antigravity.ts",
+  "requirements": [
+    "REQ-ING-004",
+    "REQ-ING-006",
+    "REQ-ING-008",
+    "REQ-ING-012"
+  ],
+  "purpose": "The CLI plain transcripts of one conversation: transcript.jsonl (tool arguments as strings) and transcript_full.jsonl (arguments with their JSON types), sharing line 1, and their byte-identical chunk copies (7141-17 sections 5 and 6.3).",
+  "inputs": [
+    "input/brain/c5d2eb57-6ab5-54d3-8e15-a586f761b24a/.system_generated/logs/chunks/transcript/00000000.jsonl",
+    "input/brain/c5d2eb57-6ab5-54d3-8e15-a586f761b24a/.system_generated/logs/chunks/transcript_full/00000000.jsonl",
+    "input/brain/c5d2eb57-6ab5-54d3-8e15-a586f761b24a/.system_generated/logs/transcript.jsonl",
+    "input/brain/c5d2eb57-6ab5-54d3-8e15-a586f761b24a/.system_generated/logs/transcript_full.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: the top-level key viewsesh_fixture = viewsesh-synthetic-fixture on every line (the antigravity signature needs only its five keys present).",
+    "Same step script as conversation-db, with its own seed and cascade id: the failed read_file step is status ERROR with an error and no content; the transient ERROR_MESSAGE has an error; the resumed turn has a SYSTEM_MESSAGE.",
+    "Keys from 7141-17 section 6.3: step_index, source, type, status, created_at, content, error, tool_calls ({name, args}), and on PLANNER_RESPONSE model, input_tokens, output_tokens and cache_read_tokens. No thinking key (the CLI wrote none). Tool and argument names are the ones 7141-17 lists; their values are synthetic.",
+    "Left out: the brain/<id>/scratch/ and .user_uploaded/ directories (empty in 7141-17; git keeps no empty directory)."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Each of the four files routes to antigravity by its first line and gets one record per line: kind step, role by type and source (GENERIC tool; MODEL assistant; USER_EXPLICIT user; SYSTEM harness), no natural key, primary timestamp created_at (seconds). Identity antigravity:anon:<line hash of line 1> for all four, so transcript.jsonl and transcript_full.jsonl are two divergent versions of one transcript and each chunk copy is another occurrence of its file. Link to a store by path-id: brain/c5d2eb57-6ab5-54d3-8e15-a586f761b24a/ (no store in this case, so the link is reported unresolved). Argument values keep their source types: every argument is a string in transcript.jsonl, while transcript_full.jsonl keeps a boolean and an integer.",
+    "manifest": "pending-adapter"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "harness": "codex",
+  "case": "fork",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/codex.ts",
+  "requirements": [
+    "REQ-ING-014",
+    "REQ-ING-012",
+    "REQ-ING-018"
+  ],
+  "purpose": "Thread lineage: a paginated fork with forked_from_id and history_base, a spawned child thread with parent_thread_id, and a fork whose parent is not in the input.",
+  "inputs": [
+    "input/sessions/2000/01/02/rollout-2000-01-02T00-00-00-b8403da2-b3bc-5907-b639-793a5c8144ec.jsonl",
+    "input/sessions/2000/01/02/rollout-2000-01-02T00-10-00-d28afdbb-35ca-570d-adff-44eeed5140c2.jsonl",
+    "input/sessions/2000/01/02/rollout-2000-01-02T00-20-00-70ca7296-b416-5591-b673-7fc0af4a02ba.jsonl",
+    "input/sessions/2000/01/02/rollout-2000-01-02T00-30-00-21347fac-e033-5aa9-be97-4d2f1c396740.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Synthetic marker (G3): session_meta and turn_context lines carry it as payload.cwd under /synthetic/viewsesh-fixture/; every other line carries a top-level \"viewsesh_fixture\" key, which Codex does not write and an adapter lists as uninterpreted.",
+    "Shapes from openai/codex at 4355728bf549baeb399a9918fab58c5c27cb1f9e (codex-rs/history/src/lib.rs and rollout_payload.rs, codex-rs/protocol/src/protocol.rs and models.rs, codex-rs/rollout/src/recorder.rs and rollout_file_name.rs); field names as facts, no source text (D7141-053).",
+    "Thread, session and turn IDs are name-based UUIDs (version 5) from the fixture namespace where Codex writes version 7; the date directory and file name use UTC where Codex uses local time.",
+    "Unsettled in the source: whether a fork keeps the parent session_id; the fork and the orphan carry their own (a new root), the spawned child the parent one.",
+    "The orphan fork is a legacy fork: its first items copy history it inherited, as a legacy fork replays its parent items."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Identities codex:b8403da2-b3bc-5907-b639-793a5c8144ec (parent), codex:d28afdbb-35ca-570d-adff-44eeed5140c2 (fork), codex:70ca7296-b416-5591-b673-7fc0af4a02ba (child), codex:21347fac-e033-5aa9-be97-4d2f1c396740 (orphan fork). Session native IDs: b8403da2-b3bc-5907-b639-793a5c8144ec for the parent and the child (child payload.session_id), the fork and orphan their own IDs. Links (method id, derived): fork -> parent from forked_from_id; child -> parent from parent_thread_id; orphan -> 989ce17b-ea29-5f61-acb8-1194838f5672 from forked_from_id, unresolved and reported as derived without failing the ingest. The fork ordinals continue at 5, after the 5 inherited parent lines (end_byte_offset 1587).",
+    "manifest": "pending-adapter"
+  }
+}

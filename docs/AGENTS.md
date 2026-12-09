@@ -1,0 +1,16 @@
+# Working in docs/
+
+Rules for each path in `docs/`, on top of the root [AGENTS.md](../AGENTS.md).
+
+| Path | Rule |
+|------|------|
+| `design-principles.md` | Principles only, each citing its sources. After any change, run `npm run agents:sync` to regenerate its Cursor rule (D7141-048). Check `decisions.md` in the same change (D7141-050). |
+| `decisions.md` | Append only; IDs are `D<sid4>-<nnn>` (D7141-051). Supersede a decision with a new row; never change a past row's meaning. Check `design-principles.md` in the same change (D7141-050). |
+| `methodology.md` | Forensic method (D7141-018). Change it in the same PR as the code it describes. |
+| `engineering/` | How the project is built. |
+| `research/` | Dated research notes by named missions, indexed in [research/README.md](research/README.md). Evidence, not instructions. Keep every citation. Add findings to another mission's note only as a `Verification` section, and corrections only as the `Erratum` and `Since` markers the index describes. Add a new note's row to the index in the same change. |
+| `plans/` | Plans for work that spans sessions, named `<issue>-<slug>.md` once the repository has issues; lifecycle in [execution plans](engineering/agentic-development.md#c-long-running-agent-harness). |
+| `progress.md` | Newest entry first. Update the session's entry at the end of every prompt turn (D7141-073). |
+| `features.json` | Change a feature's status only when its test passes. |
+
+Every `.md` file passes `npm run lint:md` and follows D7141-021.

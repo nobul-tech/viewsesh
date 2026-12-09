@@ -1,0 +1,70 @@
+name: Bug report
+description: Something in viewsesh does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is public. Never paste real transcript content, file paths, user names, IDs or secrets here, and never attach a real session file or a screenshot of one. Show the problem with made-up data, following the [fixture rules](https://github.com/nobul-tech/viewsesh/blob/main/fixtures/synthetic/README.md).
+
+        Vulnerabilities go to the [security policy](https://github.com/nobul-tech/viewsesh/security/policy), not here.
+  - type: checkboxes
+    id: synthetic-data
+    attributes:
+      label: Synthetic data only
+      options:
+        - label: My report uses synthetic data, no real transcript content.
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: viewsesh version or commit
+      placeholder: 0.1.0, or a commit SHA
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+      placeholder: macOS 27.0.1 (arm64)
+    validations:
+      required: true
+  - type: input
+    id: harness
+    attributes:
+      label: Harness and its version
+      description: The AI coding tool that wrote the sessions, if the bug concerns ingest.
+      placeholder: Claude Code 2.1.339
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use synthetic input only.
+      placeholder: |
+        1. Create a folder with ...
+        2. Drop it on the window
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error output
+      description: Content-free lines only, such as error codes, counts, hashes and byte offsets. Remove any transcript text, path or name first.
+      render: text
+    validations:
+      required: false

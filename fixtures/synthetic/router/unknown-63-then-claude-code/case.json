@@ -1,0 +1,24 @@
+{
+  "harness": "router",
+  "case": "unknown-63-then-claude-code",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+  "requirements": [
+    "REQ-ING-004"
+  ],
+  "purpose": "63 lines that satisfy no content signature, then a Claude Code line as line 64: the last line of the 64-line window decides the file.",
+  "inputs": [
+    "input/unknown-63-then-claude-code.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: the log value of every unknown line (a path under /synthetic/viewsesh-fixture/) and the cwd of the Claude Code line.",
+    "Unknown lines are JSON objects with seq, level, event, detail and log keys, shaped like a JSON log: no catalogued type, not exactly role and message, no Codex or Antigravity keys.",
+    "Exactly 64 lines, each ending in LF."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Routing: claude-code (line 64, inside the window). The claude-code adapter then makes one record per line: 63 of kind unknown, role none, every path uninterpreted, and one user record.",
+    "manifest": "pending-adapter"
+  }
+}

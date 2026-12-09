@@ -1,0 +1,25 @@
+{
+  "harness": "antigravity",
+  "case": "overview-txt",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/antigravity.ts",
+  "requirements": [
+    "REQ-ING-004",
+    "REQ-ING-012"
+  ],
+  "purpose": "An App-store overview.txt (7141-3 section 2.2): JSON Lines in the transcript schema holding only the USER_INPUT and PLANNER_RESPONSE steps, so step_index has gaps.",
+  "inputs": [
+    "input/brain/bb6d6d4b-c102-5411-88ae-5263a6cf3804/.system_generated/logs/overview.txt"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: the top-level key viewsesh_fixture = viewsesh-synthetic-fixture on every line.",
+    "App layout (store root ~/.gemini/antigravity/): the CLI writes no overview.txt (7141-17 section 7, row 19), so this case is separate from plain-transcripts.",
+    "App lines carry no model id or token counts, may carry thinking, and every tool argument is a string, with toolAction and toolSummary (7141-3 section 2.5). The App tool names and argument names here are synthetic guesses: 7141-3 names the step types, not the tools."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Claimed by the router rule **/brain/*/.system_generated/logs/overview.txt and routed to antigravity by line 1; one record per line: kind step, role user (USER_EXPLICIT) or assistant (MODEL), primary timestamp created_at, identity antigravity:anon:<line hash of line 1>. The step_index gaps are kept as written; no record is invented for them.",
+    "manifest": "pending-adapter"
+  }
+}

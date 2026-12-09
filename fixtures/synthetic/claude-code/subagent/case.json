@@ -1,0 +1,37 @@
+{
+  "harness": "claude-code",
+  "case": "subagent",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+  "requirements": [
+    "REQ-ING-013",
+    "REQ-ING-014",
+    "REQ-ING-015",
+    "REQ-ING-007"
+  ],
+  "purpose": "A live project directory with a main transcript, a subagent, a nested subagent, a workflow subagent with its journal, their .meta.json sidecars and a persisted tool output, so discovery, identity and every subagent link can be tested.",
+  "inputs": [
+    "input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86.jsonl",
+    "input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/agent-a1050d83166eaacb9.jsonl",
+    "input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/agent-a1050d83166eaacb9.meta.json",
+    "input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/agent-a650cf802cd59a40c.jsonl",
+    "input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/agent-a650cf802cd59a40c.meta.json",
+    "input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/workflows/wf_561280b2-793/agent-ae490ae79cb37092c.jsonl",
+    "input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/workflows/wf_561280b2-793/agent-ae490ae79cb37092c.meta.json",
+    "input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/workflows/wf_561280b2-793/journal.jsonl",
+    "input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/tool-results/toolu_01DIAJHN9rclrNmiu9Ur4FMA.txt"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: every tree record carries its own cwd under /synthetic/viewsesh-fixture/ (the G3 marker field); metadata records carry no cwd and are not record shapes.",
+    "The journal.jsonl is a sidecar, not a transcript: its marker is the result value of its last line, a path under /synthetic/viewsesh-fixture/ (real result lines hold other values; the key order of launched, started and result lines follows local files, and the launched line holds only its type, as observed).",
+    "The .meta.json files carry no marker: they are not record shapes and name no path. They are compact JSON with no final newline, as every local .meta.json is (brief assumption A1, a final newline, falsified by reading 591 local files by key and format only).",
+    "Left out: worktreePath, worktreeBranch, model, effort and revivedAt in .meta.json (rare per 7141-1 section 3), the Workflow tool call that launched the workflow agent (its shape is not in the research catalog), and slug, sessionKind and record-level telemetry.",
+    "The main file is named by its sessionId; persistedOutputPath is a path under the fixture root that ends with /06a69e86-a501-534e-8122-c67b46d0de86/tool-results/toolu_01DIAJHN9rclrNmiu9Ur4FMA.txt."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Four transcripts: claude-code:06a69e86-a501-534e-8122-c67b46d0de86:main (the main file), claude-code:06a69e86-a501-534e-8122-c67b46d0de86:a1050d83166eaacb9 (agent A), claude-code:06a69e86-a501-534e-8122-c67b46d0de86:a650cf802cd59a40c (agent B, nested in A) and claude-code:06a69e86-a501-534e-8122-c67b46d0de86:ae490ae79cb37092c (workflow agent C), each record kind its type and role by RFC-0003 Records (Agent and Bash results are role tool). Links (derived values): each agent file to the main transcript by the same sessionId (method id); agent A to the main Agent call toolu_01yvuHzetFtCOoUUN9oyzF4U by its .meta.json toolUseId (sidecar-id) and by toolUseResult.agentId (id); agent B to agent A by parentAgentId and to A's Agent call toolu_01IjRytDnPxBNXOiSmsUEGiv (sidecar-id), spawnDepth 2. Sidecars stored without identity (no-identity, REQ-DED-008, REQ-ING-015): the three .meta.json files, workflows/.../journal.jsonl and tool-results/toolu_01DIAJHN9rclrNmiu9Ur4FMA.txt; the Bash result's persistedOutputPath names the tool-results file by its path suffix, a value derived only with the sidecar's file hash.",
+    "manifest": "pending-adapter"
+  }
+}

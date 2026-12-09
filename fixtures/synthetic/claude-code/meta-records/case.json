@@ -1,0 +1,26 @@
+{
+  "harness": "claude-code",
+  "case": "meta-records",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+  "requirements": [
+    "REQ-ING-007",
+    "REQ-ING-012"
+  ],
+  "purpose": "The uuid-less record types of 7141-1 section 9.1 (cc-meta-records) around a prompt and a tool call, plus the rare types no other case holds: frame-link, artifact-autoreact-ledger, artifact-comment-monitor, data-flow-records and data-flow-incomplete.",
+  "inputs": [
+    "input/cc-meta-records.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "session-owner, credential and ledger account values are fixture UUIDs; the pr-link URL is under example.com; cost figures are invented.",
+    "Dynamic keys (trackedFileBackups, modelUsage, artifacts) hold one entry each.",
+    "Marker (G3): every tree record (user, assistant, attachment, system, progress) carries its own `cwd` under the fixture root /synthetic/viewsesh-fixture/projects/demo; the uuid-less metadata records hold fewer than three envelope keys, so they are not record shapes and need none.",
+    "Values are seeded: UUIDs from fixtureUuid, times from the fixed epoch, text from the lorem vocabulary, ids and hashes from the seed. Identifier values of fields for which the catalog gives no enum (hook names, task types, reminder types and similar) are invented placeholders, not harness vocabulary."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Twenty-two records in file order. The two tree records are role `user` and `assistant` with natural key `uuid`; every metadata record is kind its `type`, role `harness`, natural key null (keyed by ordinal and line hash), primary timestamp its `timestamp` where it has one (queue-operation, file-history-delta, pr-link, frame-link) and none otherwise. Identity `claude-code:<sessionId>:main` from the tree records; `last-prompt.leafUuid` resolves to the tool call; the file-history records name the prompt by `messageId`.",
+    "manifest": "pending-adapter"
+  }
+}

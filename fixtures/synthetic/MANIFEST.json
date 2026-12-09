@@ -1,0 +1,2086 @@
+{
+  "version": 1,
+  "about": "Every committed fixture under fixtures/synthetic/ with its SHA-256; all are synthetic (README.md). builtAtTest lists inputs the generators build into a temporary directory at test time; they are never committed. Regenerate with: node fixtures/synthetic/generators/generate.ts",
+  "files": [
+    {
+      "path": "fixtures/synthetic/antigravity/conversation-db/case.json",
+      "sha256": "b3b6510ee65e0bdf1d41920436fbcde14b80d2f1a79b2245aacca1a52e1ef7d5",
+      "bytes": 2904,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/conversation-db",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/conversation-db/input/conversations/44a0047a-4632-5d42-944a-cfcf94e8eec3.db.sql",
+      "sha256": "6bf3160e45ee88b97424c090df384395f05de8943d8767ca68d4aa200303e61b",
+      "bytes": 11415,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/conversation-db",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/missing-required-table/case.json",
+      "sha256": "fe500aa8729cbaa4d1db67357dacb0a13e4f21623a776d62506d3ab3ed10b19c",
+      "bytes": 2671,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/missing-required-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/missing-required-table/input/conversations/8061e3b9-50a9-5f9e-884d-78ab105512f1.db.sql",
+      "sha256": "50d483b86df7f4b69b33f574c47769a774c1cfb00a40c102e87354d6223e3c9a",
+      "bytes": 5107,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/missing-required-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/missing-required-table/input/conversations/d122ecdc-cde9-5938-857e-8370063a69ce.db.sql",
+      "sha256": "3f2b55681bcd16b75482659df24a73168948a232ee9fd335004ed7d52d2cd945",
+      "bytes": 2340,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/missing-required-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/overview-txt/case.json",
+      "sha256": "095f6b6c2774ee3b89666b7367ccb3ceb428fffba5b7ee67b3fbede7cfcb5cec",
+      "bytes": 1511,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/overview-txt",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/overview-txt/input/brain/bb6d6d4b-c102-5411-88ae-5263a6cf3804/.system_generated/logs/overview.txt",
+      "sha256": "5c4cc7bb0969a213223f2609b036b6c1337aa7af0a5235ec924009d8fa8eb1d9",
+      "bytes": 1797,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/overview-txt",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/pb-preserved/case.json",
+      "sha256": "538fddc12ac16e2cfab8c36ca976b40e9904dc3253f69c27b5e1e665db22d0cb",
+      "bytes": 1615,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/pb-preserved",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/plain-transcripts/case.json",
+      "sha256": "dc3338f5aad319c5371018de956c5186f40fc92967e1ef558b845e6cc14c42f7",
+      "bytes": 2666,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/plain-transcripts",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/plain-transcripts/input/brain/c5d2eb57-6ab5-54d3-8e15-a586f761b24a/.system_generated/logs/chunks/transcript/00000000.jsonl",
+      "sha256": "fcefa673ce70770d33f4574e07036579fe3af1cdfd2703a33d9ef880417e84ae",
+      "bytes": 4158,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/plain-transcripts",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/plain-transcripts/input/brain/c5d2eb57-6ab5-54d3-8e15-a586f761b24a/.system_generated/logs/chunks/transcript_full/00000000.jsonl",
+      "sha256": "8a726399c50ef2fb4fe9a8e1d6cf67ac2da1fac8ad85a8a1f49b988c4292e124",
+      "bytes": 4154,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/plain-transcripts",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/plain-transcripts/input/brain/c5d2eb57-6ab5-54d3-8e15-a586f761b24a/.system_generated/logs/transcript.jsonl",
+      "sha256": "fcefa673ce70770d33f4574e07036579fe3af1cdfd2703a33d9ef880417e84ae",
+      "bytes": 4158,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/plain-transcripts",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/plain-transcripts/input/brain/c5d2eb57-6ab5-54d3-8e15-a586f761b24a/.system_generated/logs/transcript_full.jsonl",
+      "sha256": "8a726399c50ef2fb4fe9a8e1d6cf67ac2da1fac8ad85a8a1f49b988c4292e124",
+      "bytes": 4154,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/plain-transcripts",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/sidecars/case.json",
+      "sha256": "15b569167a580bec64c3318085b8ed4e1f1e1126053350f5cc01e89105054a2d",
+      "bytes": 2616,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/sidecars",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/sidecars/input/annotations/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52.pbtxt",
+      "sha256": "dbf7bbd179f8a9220e7a29e22e3444044f4fe9c6445abeec9d930d7d22f7eab6",
+      "bytes": 64,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/sidecars",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/sidecars/input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/messages/3af89275-2ba1-5b94-aa3d-6784bfdd25e3.json",
+      "sha256": "be69365f9ae601d76b706eb69404814b3852b33861865a521739355edefa488f",
+      "bytes": 252,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/sidecars",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/sidecars/input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/messages/954a40f0-c59b-5a19-8467-210337a9df5f.json",
+      "sha256": "4486d2236fedc92e5c150cb86a55a76e151d238640ee59b03ca9ae0ee8575766",
+      "bytes": 249,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/sidecars",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/sidecars/input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/messages/cursor.json",
+      "sha256": "bfea853840bdd1a304dc165d6f9434797e2ca0b95a53ba5264d7adad6c722941",
+      "bytes": 43,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/sidecars",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/sidecars/input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/messages/read.json",
+      "sha256": "e683749f63c9f787116c5f80dc920928b898d656e5e0f3292b6f67868091ec17",
+      "bytes": 91,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/sidecars",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/sidecars/input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/steps/2/output.txt",
+      "sha256": "b3d1ff927b15ef1f8086482ccd473e8ef916bc1513b32315b9146f95299d0b4f",
+      "bytes": 94,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/sidecars",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/sidecars/input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/steps/4/output.txt",
+      "sha256": "902a40a40ba53737fd0f24172a51168b497022380f67432c835582a73166c20a",
+      "bytes": 76,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/sidecars",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/sidecars/input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/.system_generated/tasks/task-0.log",
+      "sha256": "4b27a1b8e020036c8790faf3365fabef751a760bf83de3ce96515ca8546a8404",
+      "bytes": 76,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/sidecars",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/sidecars/input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/lorem_plan.md",
+      "sha256": "1c6dd723f34f5290be74e8652d87292cd8432d160fbee5303cd4c83ea8df4d18",
+      "bytes": 138,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/sidecars",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/sidecars/input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/lorem_plan.md.metadata.json",
+      "sha256": "a54369a0576911d6172d484ea8923fb53ce7d8b7051865fb9f3b4c2ab13374eb",
+      "bytes": 218,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/sidecars",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/sidecars/input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/lorem_plan.md.resolved",
+      "sha256": "3f587544a0afca5972362805936153c7d825a6756f199cdf1829c911773b14fd",
+      "bytes": 137,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/sidecars",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/sidecars/input/brain/7bbe83dc-d9f9-5910-97e9-7343ed2ddb52/lorem_plan.md.resolved.0",
+      "sha256": "e4879aaf22685f67eabba9ec2e341118daa1da9129381e187f764328b8e4edbe",
+      "bytes": 139,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/sidecars",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/api-log-tampered/case.json",
+      "sha256": "fdb6b6be35ec13fa0cb5f7dffbde4a3925da5de56d931b8e936f47429010f514",
+      "bytes": 1032,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/api-log-tampered",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/api-log-tampered/input/cc-api-log-tampered.jsonl",
+      "sha256": "a0a4e88adf175a5a484bf4eb477241a8d72f99943966983f2012eb2caf2b617b",
+      "bytes": 6908,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/api-log-tampered",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/api-log/case.json",
+      "sha256": "2342da7f87ba5c2da172fe297238e9b1737eb2b2e1e86dd4fa746a1cb92def78",
+      "bytes": 1903,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/api-log",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/api-log/input/cc-api-log.jsonl",
+      "sha256": "e24c2812b43ee2831b54880c267da41c60a5d8026bf6149aba1e7977f35cbed3",
+      "bytes": 6908,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/api-log",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/attachments/case.json",
+      "sha256": "aaa49b90a7cafb244c70d3e678b318e355af707af03cd1db216261307ec4c8d4",
+      "bytes": 2618,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/attachments",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/attachments/input/cc-attachments.jsonl",
+      "sha256": "b74f8558c144a11d70d77a69954f191d8f8ac007612d36536d920f968595334c",
+      "bytes": 27457,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/attachments",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/broken-record/case.json",
+      "sha256": "44b6cb2e51947bac3478e206a30f303036024edfc73ac6172f74322bf22437e4",
+      "bytes": 1507,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/broken-record",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/broken-record/input/cc-broken-record.jsonl",
+      "sha256": "0e908a1315cac4ffa9ca0ba2502fe72647990b64c594a8914a7ffa9b914738e6",
+      "bytes": 5103,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/broken-record",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/compaction/case.json",
+      "sha256": "38ab572263e00a5f09f82f40318b26dae5e82aa21cc430abcc369506b8cfab9e",
+      "bytes": 1538,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/compaction",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/compaction/input/cc-compaction.jsonl",
+      "sha256": "64b265e35d0921b1cedb63d4e4a55c73c5cb3314ffbb1683dc20d9de6a4a3b99",
+      "bytes": 5549,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/compaction",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/crlf-bom/case.json",
+      "sha256": "307e7fdee2e73654446208d18297d2fec5f57bdf3bb18aaa582f6fed011ad3f8",
+      "bytes": 869,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/crlf-bom",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/crlf-bom/input/cc-crlf-bom.jsonl",
+      "sha256": "fdd0899bd301aefc70db05653146fef2a55df6257371f06ea5d3e545256e73ab",
+      "bytes": 2899,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/crlf-bom",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/dangling-parent/case.json",
+      "sha256": "2e2f538434d1efb3d9c20f40ead31ddaea8ec57dd552b6c45c4e91d69b485070",
+      "bytes": 1352,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/dangling-parent",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/dangling-parent/input/cc-dangling-parent.jsonl",
+      "sha256": "5e5674c6d52e2c3e9f7036274959d669275c1287f591a16d1b47bac4a05936db",
+      "bytes": 5586,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/dangling-parent",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/divergent-copies/case.json",
+      "sha256": "00e2b26bfbf9ca9f1f3fae489fd52bf906a241605886e06495b8400c7faf3881",
+      "bytes": 1303,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/divergent-copies",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/divergent-copies/input/cc-divergent-copies/2000-01-01_2ba7c985.jsonl",
+      "sha256": "8ee4a7d57391eeedc219bd775078d6a98602a0f65bfb71350dbf033075d29ab7",
+      "bytes": 4739,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/divergent-copies",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/divergent-copies/input/cc-divergent-copies/2000-01-02_2ba7c985.jsonl",
+      "sha256": "d85acd36813583103ba15052387a9bd0e437b0769effd9a0e314ea6cbdede9e9",
+      "bytes": 4826,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/divergent-copies",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/empty-middle-line/case.json",
+      "sha256": "74a82c137b4133789cdceafa4f4830d9a13b84a608921c4040e2186f11961b8e",
+      "bytes": 873,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/empty-middle-line",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/empty-middle-line/input/cc-empty-middle-line.jsonl",
+      "sha256": "aa416cd69ff1289dbd7b9f27d576d5006ef206e6c651bd321ecfd658a36c5d8a",
+      "bytes": 2987,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/empty-middle-line",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/empty/case.json",
+      "sha256": "c87e800be66a41d5e35625212662929e6e4eee7336c556dc6ed79ef52e7c04ff",
+      "bytes": 755,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/empty",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/empty/input/cc-empty.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/empty",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/grown-copies/case.json",
+      "sha256": "2b93f049d87444efe33f26fb1e7ce5e9345d269c1e30c5c0da4cb5d7d1461b5e",
+      "bytes": 1461,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/grown-copies",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/grown-copies/input/cc-grown-copies/2000-01-01_f39611f2.jsonl",
+      "sha256": "93722db90cdc5fcc9b3776229bc5281ebe44582e1516005c6d90ce5791b8edb4",
+      "bytes": 3266,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/grown-copies",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/grown-copies/input/cc-grown-copies/2000-01-02_f39611f2.jsonl",
+      "sha256": "c9acf706a27f0db76785a8bd5a39c18a3c05cd6dc97a851f913885bc9ce7a51d",
+      "bytes": 6551,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/grown-copies",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/grown-copies/input/cc-grown-copies/2000-01-03_f39611f2.jsonl",
+      "sha256": "9097a5b05b674dfd99c017834da50c3e991635005b6172441a2f01a59b746e84",
+      "bytes": 9841,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/grown-copies",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/huge-line/case.json",
+      "sha256": "15a866dede5e053df195bea2c273ca30afcef98a347b299554e6dad1933dd9c5",
+      "bytes": 1358,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/huge-line",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/json-numbers/case.json",
+      "sha256": "8cbbb36a62942a7fe4336798071a6d3945bd3a728acc4a3267bb01938daeeabf",
+      "bytes": 1210,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/json-numbers",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/json-numbers/input/cc-json-numbers.jsonl",
+      "sha256": "bc9664affb838b1f4c15a017c5cd568e20bf44f5de5af991c74bbf8e18584ae7",
+      "bytes": 3313,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/json-numbers",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/legacy-subagent-names/case.json",
+      "sha256": "dd13cba8d827cb3bc15f7fe61e0212ea349ba8c229ac76f0e26755694df704df",
+      "bytes": 2222,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/legacy-subagent-names",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/legacy-subagent-names/input/cc-legacy-subagent-names/2000-01-02_84495a57.jsonl",
+      "sha256": "2d347ff0198be0fabe4145bc7d9820c6caa2b5f5229ca53935ea1f76e1a38b62",
+      "bytes": 3693,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/legacy-subagent-names",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/legacy-subagent-names/input/cc-legacy-subagent-names/2000-01-02_84495a57_agent-a8f7764aa6e8c9aa6.jsonl",
+      "sha256": "1995ff4ce09ff259261d612ded1cf99ae4b621ee7404402e43841806cb13d96b",
+      "bytes": 3439,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/legacy-subagent-names",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/legacy-subagent-names/input/cc-legacy-subagent-names/2000-01-02_84495a57_subagent-1.jsonl",
+      "sha256": "1995ff4ce09ff259261d612ded1cf99ae4b621ee7404402e43841806cb13d96b",
+      "bytes": 3439,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/legacy-subagent-names",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/legacy-subagent-names/input/cc-legacy-subagent-names/2000-01-05_b39f3710.jsonl",
+      "sha256": "7baa91daa4152d57565766a8bf42a146cdd3b78ca2aebd3a42a2054a45dbc17e",
+      "bytes": 3607,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/legacy-subagent-names",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/legacy-subagent-names/input/cc-legacy-subagent-names/2000-01-05_b39f3710_subagent-1.jsonl",
+      "sha256": "e0425d57dfe68defb65825ffa3998a988df2c3d6208691c35fd73565f6e91afb",
+      "bytes": 3399,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/legacy-subagent-names",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/meta-records/case.json",
+      "sha256": "c044b2b7d2a73450acae67c65c597c2f404d59af683201e93248221a78dd8236",
+      "bytes": 2018,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/meta-records",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/meta-records/input/cc-meta-records.jsonl",
+      "sha256": "f311e2a0932b37e92039412439c7a902b3d61357a4a121f2b7b011ec1540922b",
+      "bytes": 5603,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/meta-records",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/min-main/case.json",
+      "sha256": "c33c562da2e1f1c33cc4dd7e0cca8452efdbe94146f3483d7706b2e147253c81",
+      "bytes": 1478,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/min-main",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/min-main/input/cc-min-main.jsonl",
+      "sha256": "cadbeb29131974776952616dbe3114806c6ed24b663f2fd1a406e6dbc5e6c30a",
+      "bytes": 1547,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/min-main",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/mixed-session-tie/case.json",
+      "sha256": "c3b62355bf30a48195e0cb3406b662cfe6470023852a2328fe838b9652ed3420",
+      "bytes": 1204,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/mixed-session-tie",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/mixed-session-tie/input/cc-mixed-session-tie.jsonl",
+      "sha256": "e5f644781e2fcdd297b9b1f2338d2432e9b00bc698c88dc2830ae42d53d5ee07",
+      "bytes": 3004,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/mixed-session-tie",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/mixed-session/case.json",
+      "sha256": "1528a0d2ebe14bf87b05ea80ca35f293008bb239e5c7b4d6a3f17ce94f6db212",
+      "bytes": 1169,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/mixed-session",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/mixed-session/input/cc-mixed-session.jsonl",
+      "sha256": "c5889484dbfca5d638fa7a2bcd2065696241815b8dcf6daef909cb90c24f14b3",
+      "bytes": 4932,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/mixed-session",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/over-parse-limit/case.json",
+      "sha256": "66206757fa32780e75abf9912fbf507af122ff40f8dfbbb83f4404597ee9c127",
+      "bytes": 1283,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/over-parse-limit",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/polymorphic/case.json",
+      "sha256": "7709d8a26920461d2bbc942aebc6f975342b5d25907c2b8e8e8b8336b28cd82f",
+      "bytes": 1634,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/polymorphic",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/polymorphic/input/cc-polymorphic.jsonl",
+      "sha256": "b1b485e43ad319f804b29a69efffadbae1bc5c9bc1d9f94b916e971f4bec0715",
+      "bytes": 7004,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/polymorphic",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/progress-era/case.json",
+      "sha256": "b5440a993a83871108a19eda81d1d9b159b461f854d9d57cffe7abd372c497af",
+      "bytes": 2304,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/progress-era",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/progress-era/input/cc-progress-era.jsonl",
+      "sha256": "8c51369bca10776e32ad3fb8c613106af5b39dfdaab05faf373ab9c1852608f9",
+      "bytes": 14449,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/progress-era",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/resumed/case.json",
+      "sha256": "23eb0a7f295eb69e94cc7263fc45b82f54276dbef06aee12f272a63fa1306ec9",
+      "bytes": 1812,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/resumed",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/resumed/input/cc-resumed/218408c0-1718-5208-b95c-3c5df10c940b.jsonl",
+      "sha256": "e97916668edf3d04d7a6929a50e62ae26f8d2e9ca2426aba56cde39e07cf7f36",
+      "bytes": 4945,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/resumed",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/resumed/input/cc-resumed/ec3746ad-d697-5ee4-9247-94f3858769eb.jsonl",
+      "sha256": "7083c65df9c0e3ef008002bf8e0d32f4fe77f26abccad1cc3ee0b235e6c268fa",
+      "bytes": 6382,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/resumed",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/split-usage/case.json",
+      "sha256": "5c2c37c9393416a073176570c312d41a3640061b345583355dc05f3426888bdf",
+      "bytes": 1618,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/split-usage",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/split-usage/input/cc-split-usage.jsonl",
+      "sha256": "c8de9333b1727e974e4c4b3b13987d3f7e614ed334feac2d2626662ae88c5c90",
+      "bytes": 5663,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/split-usage",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/subagent/case.json",
+      "sha256": "92ca444dc610ea384b770fa0e46ed55741b70ac7fb97b34958969d2158998542",
+      "bytes": 3960,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/subagent",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/subagent/input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86.jsonl",
+      "sha256": "7e4f958ff901bac3584a4e622f0da0abae9e14d17a33ab03f37b12e2d4be1771",
+      "bytes": 5883,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/subagent",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/subagent/input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/agent-a1050d83166eaacb9.jsonl",
+      "sha256": "a2ab5a948c70a1dd1836f1dc7167185bdd2c547ab16b643c1d55a8e9e0e03ba7",
+      "bytes": 3706,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/subagent",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/subagent/input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/agent-a1050d83166eaacb9.meta.json",
+      "sha256": "adea0c6cd52fe985bba0625b075951e2c91357891716e470a8dcbfaa4cdacfc8",
+      "bytes": 244,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/subagent",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/subagent/input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/agent-a650cf802cd59a40c.jsonl",
+      "sha256": "75edab744177373d2824cc3490b4ccf68a4ad5b32fe11933292bd1f40eb6fd1d",
+      "bytes": 1536,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/subagent",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/subagent/input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/agent-a650cf802cd59a40c.meta.json",
+      "sha256": "6e43a37044874615614d56c785fc3b90243b2b88022f366e41ca38ac847725b9",
+      "bytes": 247,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/subagent",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/subagent/input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/workflows/wf_561280b2-793/agent-ae490ae79cb37092c.jsonl",
+      "sha256": "309dd465a1c53995ce7e78b2dad92e11bfb4d2fa7c204509a431b3748ddc99d8",
+      "bytes": 1461,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/subagent",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/subagent/input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/workflows/wf_561280b2-793/agent-ae490ae79cb37092c.meta.json",
+      "sha256": "2b8aa2c007906f4e800b94bd6e9df2485f07a379103c7a57205347b034bd91d0",
+      "bytes": 197,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/subagent",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/subagent/input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/subagents/workflows/wf_561280b2-793/journal.jsonl",
+      "sha256": "3865a7339caaf8ac4424ec07495a3203c7ceac6cbb36648a01cc0b94403c4783",
+      "bytes": 277,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/subagent",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/subagent/input/cc-subagent/06a69e86-a501-534e-8122-c67b46d0de86/tool-results/toolu_01DIAJHN9rclrNmiu9Ur4FMA.txt",
+      "sha256": "f0fafcb3829f3ec1503d25b688d5bcb4638361f8ef3dcf3359c9f9ddfde7948e",
+      "bytes": 8186,
+      "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
+      "case": "claude-code/subagent",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/system-subtypes/case.json",
+      "sha256": "72e5b6f17e754fe6ef9fb5d8cc40f411bb0b6e193381ef39fc2528d6f339f4dc",
+      "bytes": 1965,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/system-subtypes",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/system-subtypes/input/cc-system-subtypes.jsonl",
+      "sha256": "e0a82d5b08098208586114f5b94b8cd5c1a77492ad6f0e4e8d47cde6c1f1e17e",
+      "bytes": 6677,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/system-subtypes",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/tool-roundtrip/case.json",
+      "sha256": "5b67ee150951bbd1ad2549a5e3720c4575e13dcb5a3bfeba76c2e68dbfda1f67",
+      "bytes": 1763,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/tool-roundtrip",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/tool-roundtrip/input/cc-tool-roundtrip.jsonl",
+      "sha256": "fd5a4b10bb003c8a09b4ca7e5db889e3ec6efcf5e7eda43b7310a6450b74523c",
+      "bytes": 4760,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/tool-roundtrip",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/truncated-tail/case.json",
+      "sha256": "1ea128edff9eaaf70bb251f36471d316db9c84f5f368c7c0c8422d9d5f5cd216",
+      "bytes": 1073,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/truncated-tail",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/truncated-tail/input/cc-truncated-tail.jsonl",
+      "sha256": "758b0095499fc8521c67825fda385669bbbe6849cc32ed24a928bbef01b6e96e",
+      "bytes": 2330,
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/truncated-tail",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/ts-inversion/case.json",
+      "sha256": "68891eb06d3f314d071341018184d5b5af2a574aac3f81e2103633186c2819ad",
+      "bytes": 1446,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/ts-inversion",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/ts-inversion/input/cc-ts-inversion.jsonl",
+      "sha256": "929c34b92ee17cbfc446b311ee5e5ace7d98c7070f66e83e64095d571e0b9f83",
+      "bytes": 3654,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/ts-inversion",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/unknown-type/case.json",
+      "sha256": "7e37d7ba20136e9fa9137280cfa7218424d33bd42c4cdd872f016ab4b4ffe5ca",
+      "bytes": 1702,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/unknown-type",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/unknown-type/input/cc-unknown-type.jsonl",
+      "sha256": "bc870626f08f69fef7112f71238eda38d82b0b699ed76c4c17c9deefdbabb060",
+      "bytes": 1567,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/unknown-type",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/untimed-beside-timed/case.json",
+      "sha256": "b4528a7f09c8205bb399b24e8444d17908dc074c70a1ea32a38af19f4501eb00",
+      "bytes": 1454,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/untimed-beside-timed",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/untimed-beside-timed/input/cc-untimed-beside-timed.jsonl",
+      "sha256": "535b25f081c79b793703602364bc25bf0a2ec88fa188f592bc88808b23e7b95b",
+      "bytes": 2031,
+      "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+      "case": "claude-code/untimed-beside-timed",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/codex/compaction/case.json",
+      "sha256": "bbb08a6c47bd5c86b2ac5d41526ef881877b9ed075d97772f840f7a82b03f2a5",
+      "bytes": 1759,
+      "generator": "fixtures/synthetic/generators/codex.ts",
+      "case": "codex/compaction",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/codex/compaction/input/sessions/2000/01/01/rollout-2000-01-01T01-00-00-03996091-3737-5ab1-889d-15e0e788beff.jsonl",
+      "sha256": "b2429e8eb1896409062225a71351a668cd71eb88299e310624849215ed469d0b",
+      "bytes": 5870,
+      "generator": "fixtures/synthetic/generators/codex.ts",
+      "case": "codex/compaction",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/codex/fork/case.json",
+      "sha256": "94eda02c6b73133212e626d994751adc9d20a495172f06b08e45ad0d4ef44f72",
+      "bytes": 2688,
+      "generator": "fixtures/synthetic/generators/codex.ts",
+      "case": "codex/fork",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/codex/fork/input/sessions/2000/01/02/rollout-2000-01-02T00-00-00-b8403da2-b3bc-5907-b639-793a5c8144ec.jsonl",
+      "sha256": "6174074eb15eef3ca7e7c6437322cd0adae009afc34288ed048f14906ee43087",
+      "bytes": 2448,
+      "generator": "fixtures/synthetic/generators/codex.ts",
+      "case": "codex/fork",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/codex/fork/input/sessions/2000/01/02/rollout-2000-01-02T00-10-00-d28afdbb-35ca-570d-adff-44eeed5140c2.jsonl",
+      "sha256": "40d972b1edd36b55ffd576ef0a1cf646161cd4dae121250650ea689ce45ed8d6",
+      "bytes": 1502,
+      "generator": "fixtures/synthetic/generators/codex.ts",
+      "case": "codex/fork",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/codex/fork/input/sessions/2000/01/02/rollout-2000-01-02T00-20-00-70ca7296-b416-5591-b673-7fc0af4a02ba.jsonl",
+      "sha256": "844297a39c5920db2d55de90b2ae81722d4c54ce6568424808dfe767bcdc387b",
+      "bytes": 1654,
+      "generator": "fixtures/synthetic/generators/codex.ts",
+      "case": "codex/fork",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/codex/fork/input/sessions/2000/01/02/rollout-2000-01-02T00-30-00-21347fac-e033-5aa9-be97-4d2f1c396740.jsonl",
+      "sha256": "991070f69cd9b748d66807253bb3c316dbf3f5acf527ccd855c2a0d829a37be3",
+      "bytes": 1847,
+      "generator": "fixtures/synthetic/generators/codex.ts",
+      "case": "codex/fork",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/codex/rollout/case.json",
+      "sha256": "2bb51ae485588a524ab12551dd6d6e6bb4dba4f16e043b4495eda6ed6c033a48",
+      "bytes": 2715,
+      "generator": "fixtures/synthetic/generators/codex.ts",
+      "case": "codex/rollout",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/codex/rollout/input/sessions/2000/01/01/rollout-2000-01-01T00-00-00-fcba7421-d0b5-5745-aaa7-50cb88705956.jsonl",
+      "sha256": "0376f039f46536ca12e2ad3c678f2b8ba0c6ed74fba10c30e2aeb343e4ec9a07",
+      "bytes": 8011,
+      "generator": "fixtures/synthetic/generators/codex.ts",
+      "case": "codex/rollout",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/codex/zst-preserved/case.json",
+      "sha256": "008659f54be53641aa8f2cef905f47634b40a280fd4695e083588e73ed745ad3",
+      "bytes": 1855,
+      "generator": "fixtures/synthetic/generators/codex.ts",
+      "case": "codex/zst-preserved",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/compacted-chat/case.json",
+      "sha256": "175b80e4e7e7c5111b8e221ceb2c41b2d53a6a60935bf155186944834a679733",
+      "bytes": 1731,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/compacted-chat",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/compacted-chat/input/chats/c60b182a73578a17952aa207c7afc11d/f4a05708-d79c-5d19-98dd-9a3d53d3fede/store.db.sql",
+      "sha256": "93164e24e94750e1104fa6d65a3132e398a4d1e6f7981299290555c36c798fca",
+      "bytes": 26980,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/compacted-chat",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/corrupt-blob/case.json",
+      "sha256": "014267b2e14fd29b97018cb7a2d1211487633aaa71dc8bf21cc9afad24966a8d",
+      "bytes": 1329,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/corrupt-blob",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/corrupt-blob/input/chats/c60b182a73578a17952aa207c7afc11d/d517c7c1-01b1-5670-9721-6ada0c103dcd/store.db.sql",
+      "sha256": "4211f7c496cd40e2c9b6757955d533d45978bd8a32dd8b88ad5e1ae720fd3066",
+      "bytes": 9884,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/corrupt-blob",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/duplicate-blob/case.json",
+      "sha256": "7be2fd4c30c10af43784bfacfd7131a899da771b2903c5a6f99ac54680c69a32",
+      "bytes": 1459,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/duplicate-blob",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/duplicate-blob/input/chats/c60b182a73578a17952aa207c7afc11d/4daf290a-0e8c-5cef-8db8-0a8483339135/store.db.sql",
+      "sha256": "2d5b9a22bde6e60147c06f4668701d600d96a0e7fd25f1ec258e01ede4778b2d",
+      "bytes": 16906,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/duplicate-blob",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/edit/case.json",
+      "sha256": "a2599328d6e7f79ef31bce6c9b54f7a52de7a82fd2908ba92dd048d774469b71",
+      "bytes": 1727,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/edit",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/edit/input/chats/c60b182a73578a17952aa207c7afc11d/460bd268-7fe5-5f47-8ad4-5039a2ca6347/store.db.sql",
+      "sha256": "df9b37efef445a1516ccb14767d9b34b96a4e5e59419d36ba92262baea2258b7",
+      "bytes": 12312,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/edit",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/extra-table/case.json",
+      "sha256": "e9eecd9203bb38dd3f3e272b4471185a972a1b510cdf11b256dd08995e398e1a",
+      "bytes": 1530,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/extra-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/extra-table/input/chats/c60b182a73578a17952aa207c7afc11d/085b414d-a11a-56fa-85bc-361bfcc617f2/store.db.sql",
+      "sha256": "4f5966a98450ded9098f0de36ce50d483225c94cf70d5b84e72a37c10985ca73",
+      "bytes": 7623,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/extra-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/image/case.json",
+      "sha256": "6002cc8e085ff69612641bda1864c8b822c0de121feb28be24b1116ea1fc7c26",
+      "bytes": 1505,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/image",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/image/input/chats/c60b182a73578a17952aa207c7afc11d/e76c00b2-0f7d-53b3-b5ee-3181f3262572/store.db.sql",
+      "sha256": "dd1636561c920147869671c26464fdc285dfd8bba0a84de39f4ef68f71e0b626",
+      "bytes": 8052,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/image",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/meta-encryption-key/case.json",
+      "sha256": "07cb26eb4fe6099e06b70ffec77d2a63977e6b5661715f6d061123c1207c85f3",
+      "bytes": 1773,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/meta-encryption-key",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/meta-encryption-key/input/chats/c60b182a73578a17952aa207c7afc11d/6236d80b-7b8e-53ce-aaa1-dc96c2d1f353/meta.json",
+      "sha256": "fec96a47e625b4df29f0a0d768fd7d88019c023ca077c63ba046e650c09036db",
+      "bytes": 164,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/meta-encryption-key",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/meta-encryption-key/input/chats/c60b182a73578a17952aa207c7afc11d/6236d80b-7b8e-53ce-aaa1-dc96c2d1f353/prompt_history.json",
+      "sha256": "ae81db0c12683764d0241913f0723e00d2867dfd28360e86a4e6cd3cd36830c2",
+      "bytes": 72,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/meta-encryption-key",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/meta-encryption-key/input/chats/c60b182a73578a17952aa207c7afc11d/6236d80b-7b8e-53ce-aaa1-dc96c2d1f353/store.db.sql",
+      "sha256": "5f26a7dbde743dd22b33ad829476796276d1c4a1180713eeec2871ca21836785",
+      "bytes": 10621,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/meta-encryption-key",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/meta-json-without-store/case.json",
+      "sha256": "5c9a858637cecaf3c2c90e2bdeb6bfec9830bf2e76b59f90799d24093744b028",
+      "bytes": 1005,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/meta-json-without-store",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/meta-json-without-store/input/chats/c60b182a73578a17952aa207c7afc11d/96d18c24-bab5-5cf5-ad39-dc851755ed74/meta.json",
+      "sha256": "a6039f1a05e66d91251a98d01fafff2ffa242edd7d83468fcd0eed63ca76f805",
+      "bytes": 141,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/meta-json-without-store",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/missing-blob/case.json",
+      "sha256": "1f9f0e7a95f5bb8cbfcba325fea6af5b7c90d4a5fb837133db4f438763bf8153",
+      "bytes": 1331,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/missing-blob",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/missing-blob/input/chats/c60b182a73578a17952aa207c7afc11d/dc147253-9934-5a5a-a5c5-17332ea4923c/store.db.sql",
+      "sha256": "7c12a8508f2b1bc44037e25326a38729208c54f7a6d84c72fa7e8bfab6cd5c68",
+      "bytes": 9365,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/missing-blob",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/missing-required-table/case.json",
+      "sha256": "533162edbed951e2561aa72d3148c38ab278a4e6baf59095b3aa366a778cb311",
+      "bytes": 1220,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/missing-required-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/missing-required-table/input/chats/c60b182a73578a17952aa207c7afc11d/414b1623-1037-529d-9692-0edd764d4f0a/store.db.sql",
+      "sha256": "60d14754d05639e17100ea7d63ed88f778c8860e2576025068bf1985fffc47c3",
+      "bytes": 6403,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/missing-required-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/plain-transcript-beside-store/case.json",
+      "sha256": "42c60456901fb0eea02f2af7013559a5a09f889ceb7ba723ea2eb601cf4f71da",
+      "bytes": 2044,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/plain-transcript-beside-store",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/plain-transcript-beside-store/input/chats/c60b182a73578a17952aa207c7afc11d/b85a2423-878a-53dc-8fd9-6c2535dfa954/store.db.sql",
+      "sha256": "d549103073680b539a6ccbf64ef3d1e97c004e620247e895632482d99b08564b",
+      "bytes": 15075,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/plain-transcript-beside-store",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/plain-transcript-beside-store/input/projects/synthetic-viewsesh-fixture-project/agent-transcripts/b85a2423-878a-53dc-8fd9-6c2535dfa954/b85a2423-878a-53dc-8fd9-6c2535dfa954.jsonl",
+      "sha256": "9a1ccc31143f31f716a0d71fb9a9a9bd27f1b109e2cefffa04bf99bc69a67f00",
+      "bytes": 918,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/plain-transcript-beside-store",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/plain-transcript/case.json",
+      "sha256": "ee8b0f3cd5f7569b3ba043419018b5c6e984ebd85cc5bf108273c54331822a7b",
+      "bytes": 977,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/plain-transcript",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/plain-transcript/input/projects/synthetic-viewsesh-fixture-project/agent-transcripts/3b099fdf-1da7-5b05-97b3-ee57a75d6f56/3b099fdf-1da7-5b05-97b3-ee57a75d6f56.jsonl",
+      "sha256": "06f7353db465324ccd89899a8bb3b0c92f6d63308a29df36284b2f164765af4b",
+      "bytes": 871,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/plain-transcript",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/protobuf-shapes/case.json",
+      "sha256": "9147762e0d1053823cbb6eaa19014df8ff3e9a1e6a362657d58aaf88dade5001",
+      "bytes": 1727,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/protobuf-shapes",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/protobuf-shapes/input/chats/c60b182a73578a17952aa207c7afc11d/bb4d1135-7ce9-5d2d-a112-c765d528ff1e/store.db.sql",
+      "sha256": "8e282e41eddc060aab60325f757ce55171fa51073ad0db392511b9646d0eae12",
+      "bytes": 10024,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/protobuf-shapes",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/rejected-shell-call/case.json",
+      "sha256": "5af2c9f150df3eba752e9dbdea138070d90380a3fd15e433ab6a5af4b5ab2540",
+      "bytes": 1422,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/rejected-shell-call",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/rejected-shell-call/input/chats/c60b182a73578a17952aa207c7afc11d/e3951260-864c-5688-be0b-60dfe64ee04b/store.db.sql",
+      "sha256": "09b312446377f535455c80b24591a509f12c29c455a81b97545ec6ae852295ce",
+      "bytes": 10031,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/rejected-shell-call",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/session-2x/case.json",
+      "sha256": "f67c5eaf6cfb4396a32fa850b70829b0cb085f6bf82a79f010ee6c3b5a6498be",
+      "bytes": 3099,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/session-2x",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/session-2x/input/agent-host/projects/synthetic-viewsesh-fixture-project/agent-transcripts/48bbdc0c-3ded-53f0-b79f-8bc7b8e97703/48bbdc0c-3ded-53f0-b79f-8bc7b8e97703.jsonl",
+      "sha256": "0fc9075c4c30469a7c49aae98d12f330ada4c7ce017f1326a7a8c66309a67ef0",
+      "bytes": 757,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/session-2x",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/session-2x/input/agent-host/sessions/48bbdc0c-3ded-53f0-b79f-8bc7b8e97703/meta.json",
+      "sha256": "2caabe534f29dc4dc1456567bfdfb6b50bb66bd3010a1173d7ccc7dc75e83cdc",
+      "bytes": 333,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/session-2x",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/session-2x/input/agent-host/sessions/48bbdc0c-3ded-53f0-b79f-8bc7b8e97703/session.sqlite.sql",
+      "sha256": "a90490bcfe4976eb2700eb99bab1e52b0ef9d1159fdcbf8f3d9b2b24dc9a2ef2",
+      "bytes": 14185,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/session-2x",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/session-2x/input/agent-host/sessions/48bbdc0c-3ded-53f0-b79f-8bc7b8e97703/usage.json",
+      "sha256": "423d912bcd77000496ccb519ae6c2951e2518b3f250b4bd300351860dd6ec4b3",
+      "bytes": 1368,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/session-2x",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/store-2026-05/case.json",
+      "sha256": "b04fa2fd1f9e5a2cc2659c662ae3e154f3fae65fa2b7c2aeabf2e290d6831ce8",
+      "bytes": 2420,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/store-2026-05",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/store-2026-05/input/chats/c60b182a73578a17952aa207c7afc11d/12cc1250-9cd1-5888-85b8-5480564216ee/store.db.sql",
+      "sha256": "d59c3b845de7a9b19effc73bc291a070876a455cdbd5ba4430cca6a6fdbb2b4d",
+      "bytes": 10904,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/store-2026-05",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/store-2026-11-wal-only/case.json",
+      "sha256": "ace26822d82520be786bad07c5ea944e74bda3097d30c99b1fe286dc633f690f",
+      "bytes": 2600,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/store-2026-11-wal-only",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/store-2026-11-wal-only/input/chats/c60b182a73578a17952aa207c7afc11d/56cccfbd-c761-5d8f-bbef-00cdd60c0e16/meta.json",
+      "sha256": "88b7ee0bb62abc21ca8ddbbcbbe10064ebfb712eb565846ab7d33a495978d0f9",
+      "bytes": 165,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/store-2026-11-wal-only",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/store-2026-11-wal-only/input/chats/c60b182a73578a17952aa207c7afc11d/56cccfbd-c761-5d8f-bbef-00cdd60c0e16/prompt_history.json",
+      "sha256": "4ba05264d32a23149e37c4511c66783651031e1d44cdf4f15611ce472ae6e744",
+      "bytes": 28,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/store-2026-11-wal-only",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/store-2026-11/case.json",
+      "sha256": "61c0466424cb9256dc340d3d9ecf56d1a4ca3f4225c9ec57859b1c4697b944cd",
+      "bytes": 2360,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/store-2026-11",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/store-2026-11/input/chats/c60b182a73578a17952aa207c7afc11d/e456dc75-bb61-543f-a431-4fb499739560/meta.json",
+      "sha256": "1923103433b875307bf49ee5cbe44dc2a8861831b532c5f11903cb7be5c21e73",
+      "bytes": 178,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/store-2026-11",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/store-2026-11/input/chats/c60b182a73578a17952aa207c7afc11d/e456dc75-bb61-543f-a431-4fb499739560/prompt_history.json",
+      "sha256": "136f3dfc1e710f8ae8208af795e8e51eef69f08114e4262326e7727845b39352",
+      "bytes": 61,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/store-2026-11",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/store-2026-11/input/chats/c60b182a73578a17952aa207c7afc11d/e456dc75-bb61-543f-a431-4fb499739560/store.db.sql",
+      "sha256": "ee3ad7291f525f1bfacb5d58228889f0cad8aa04135d81905a5f76812a8eda80",
+      "bytes": 10388,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/store-2026-11",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/unknown-fields/case.json",
+      "sha256": "26ba020b06d800453ef58cc0badedd9338e1908092358c2dc1d3eb34ebe334de",
+      "bytes": 1498,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/unknown-fields",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/unknown-fields/input/chats/c60b182a73578a17952aa207c7afc11d/aec23f27-7823-581b-b208-fbfa24644bc2/store.db.sql",
+      "sha256": "d685a82263c793294507ebd45af9195e49a0f7c8703956bcc6f5490739a01f82",
+      "bytes": 10547,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/unknown-fields",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/case.json",
+      "sha256": "2e524d76d2f1aecd8e26eb1d6e1a22d7186112e2c753fd81e1c5e7804cf37f69",
+      "bytes": 25287,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/.credentials.json",
+      "sha256": "5b81e4bf5d80faa5ec74c12ea901d8fad4e598d484fca721c0134dd1855d52fe",
+      "bytes": 94,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/.env",
+      "sha256": "2d2e8371601e8a130afb8dc1223189a652ae021b6caa057413ccfcae1cd77e8e",
+      "bytes": 98,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/.env.local",
+      "sha256": "fe8e0f0ab8667202fa16eedd63e7d9ffce2badbdeddde3d4dc72db6bab8d06f5",
+      "bytes": 104,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11.jsonl",
+      "sha256": "102edc049e48ffe0bf140c2c26ce0bba566ab4724745c119fc2b9589073ba30a",
+      "bytes": 156,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/journal.jsonl",
+      "sha256": "a1d9a47cb8ce3edbe4676c5c4e29b978bd7972c2e9f2a09b144f8c8a81ebabfe",
+      "bytes": 164,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/.credentials.json",
+      "sha256": "ba202822e2a196ec2557bfb98a5ccb64c08abcf2297e2f675cef6c46e64dedae",
+      "bytes": 178,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/agent-fbfc655806aae445a.jsonl",
+      "sha256": "2898b3fde24b0e0e5289473f61ab4882f7c0ee2710eba22a86539fb39523256f",
+      "bytes": 190,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/agent-fbfc655806aae445a.meta.json",
+      "sha256": "0fa9560c442434b54854fe5a479af58c18a6745903cceefa69f280e83274e877",
+      "bytes": 194,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/workflows/a5fe52d786c1/agent-80774eea8c279ebc7.jsonl",
+      "sha256": "d44dc7785b6c1f6062f891cd3c1ebc3a362e93d77019c2b8a466bf0b222fb573",
+      "bytes": 213,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/workflows/a5fe52d786c1/agent-80774eea8c279ebc7.meta.json",
+      "sha256": "ea35648770248cd9aab47d37e1aa98dd770f3eb0c37c89a5af393386f78cf823",
+      "bytes": 217,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/subagents/workflows/a5fe52d786c1/journal.jsonl",
+      "sha256": "04f87ee56c16dba244e84c1114603e99f0dc8e237d849bb805cb9ba00a9e897b",
+      "bytes": 197,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/tool-results/64ea1fa3cee5dd76.txt",
+      "sha256": "4fe8908637c5cd18c3668ed105598d96e52b08361bea944b4eacda918502f59f",
+      "bytes": 164,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/a3b55644-9bfe-547c-a195-ee25abbb8d11/tool-results/nested/64ea1fa3cee5dd76.txt",
+      "sha256": "c3852df3c796a2add011f5b394cf8f3bf146e99ff812f4d9dc573a04f6d8953e",
+      "bytes": 171,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/settings.json",
+      "sha256": "cf4027587b31c54e57d4578a9f14e5d0cb3e75ef2177227e15cb10abf4f827db",
+      "bytes": 90,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.codex/.auth.json",
+      "sha256": "722a58030d731e5203e3e52edcdc46202c0ef6f798807cf2fdc60790aa51a692",
+      "bytes": 86,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.codex/archived_sessions/rollout-2000-01-01T00-00-00-4e8a3f8d-93a1-5105-9a02-8c7ac9dfcc9c.jsonl",
+      "sha256": "7edcd13f9e651d1d2109a07450ebadb73b26467781ccbcb6344ab67688b799aa",
+      "bytes": 164,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.codex/auth.json",
+      "sha256": "e52d2c33b65527f58e8a69770665db07d3e91870d158edd5d8485e88a94040b2",
+      "bytes": 85,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.codex/history.jsonl",
+      "sha256": "6bffa9ce2a2a3d7634f3130f90de2a0893c8d1afcc4d3eed7398ba05a1bb167e",
+      "bytes": 89,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.codex/secrets.json",
+      "sha256": "564714c286f187b088458685b32d1c7b744a2eea5496fc7f8750b6b726d0021c",
+      "bytes": 88,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.codex/sessions/2000/01/01/.id_ed25519",
+      "sha256": "3e93e67e0f0b80aab83fee0d0815c725c9e12a5952e0c2ce2679d5930cf6c8f2",
+      "bytes": 87,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.codex/sessions/2000/01/01/AUTH.JSON",
+      "sha256": "851825ef9c49cd4948dedad39f85e72d8f518c6f05232d50636ea27688b0a126",
+      "bytes": 105,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.codex/sessions/2000/01/01/id_ed25519",
+      "sha256": "57f6cd773ef2b1e52e5997c06202ebb53788ac42c509c1f5c000b44540e5d78a",
+      "bytes": 86,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.codex/sessions/2000/01/01/rollout-2000-01-01T00-00-00-2940ee01-48f5-5183-b643-a41f4fc77a49.jsonl",
+      "sha256": "347eace929460e30e71372de1edb635ce7bb9312d0bebd10283edd66cd67e610",
+      "bytes": 166,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.cursor/chats/945eddab97d9d5d9a8a5548b3455009e/54112a2b-a29e-538b-b248-431bc38217a9/meta.json",
+      "sha256": "2b7d2a34326a83a6bf315ed6b0889e61c029350de58aac9647eb7fe1efa5f3e6",
+      "bytes": 162,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/.id_rsa",
+      "sha256": "6b9e3d400881a39bebf40fc84625fc1c953fa03fea13fb415198f06ef0a66682",
+      "bytes": 140,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/auth.json",
+      "sha256": "f1193a2ea57942b3c330bf16f28a1d2b3432bb3dcaeba3a2d49011d5ad2d281f",
+      "bytes": 162,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/id_rsa",
+      "sha256": "32b3a42912527cd8c5965c9528788eb6c23d23911f8c1aba1cbaf98e6a859384",
+      "bytes": 139,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/meta.json",
+      "sha256": "9742a8b968ee3383b51219c6844912cde0e82c113861c781f07fa3093b861f1f",
+      "bytes": 162,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/prompt_history.json",
+      "sha256": "02e6125e5c6f35102b7cab9477a1f69d2f2698255ab84fcd1173f00bb827ee2e",
+      "bytes": 172,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.cursor/projects/-synthetic-viewsesh-fixture/agent-transcripts/7b8e11ea-222d-559d-b95e-794f54737bbc/7b8e11ea-222d-559d-b95e-794f54737bbc.jsonl",
+      "sha256": "b89ca58b61019e54d5e972c3ddf355ed23cbf2a3e8bb50ab4b5a271962ecf0f5",
+      "bytes": 211,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/.a2a-oauth-tokens.json",
+      "sha256": "72de84ea2113058dc6e5ba4912766adeb9de5ed17fe5eb61a953607a6ab8077e",
+      "bytes": 99,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/.mcp-oauth-tokens.json",
+      "sha256": "77be0754c08f2c49943310fa7d2ec1a41e4e985fcf21ae8072506bde5b593ab9",
+      "bytes": 99,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/.oauth_creds.json",
+      "sha256": "5e76559c5d12ccce403fa54ef0a70529e9b7135cdf17423313bf67991b369fca",
+      "bytes": 94,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/a2a-oauth-tokens.json",
+      "sha256": "df86ee8cceb607c3a13781a30a8476d279957ecbd01777f26b5a3c4f3402252e",
+      "bytes": 98,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/annotations/80bdbaae-587f-5d35-aeb2-9171450e86b9.pbtxt",
+      "sha256": "0049722398317d2baf25ea38f9078292eae326f147002602e48a15f0c1b16b6c",
+      "bytes": 123,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.fixture.pem",
+      "sha256": "ef125e3446bc2115b5c4f113517b7ab1066c3fabd881ada40c475253affcd677",
+      "bytes": 124,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/logs/overview.txt",
+      "sha256": "4514a8767ba39d5b35666c036536acd1329ad1ae34c8cbd3cb539fecb41090c6",
+      "bytes": 147,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/logs/transcript.jsonl",
+      "sha256": "20b10cfa279169d719549b2965dbda0a4b2637bed20b4fb5fb15268c0dbf423c",
+      "bytes": 171,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/messages/.secrets.json",
+      "sha256": "33f93bdb65b2d98d76ad0895f303402f72decd1e1b30a3e262a7efbc09e24e60",
+      "bytes": 172,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/messages/auth.json",
+      "sha256": "7048ae46cac6789499819b6b7e704bba1e433d4e40fdf1c49cab332f131c1061",
+      "bytes": 168,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/messages/d4c559ad-0668-5eb0-b73c-353738853b27.json",
+      "sha256": "b7554cff1b71d997a77c733fed4674286bc9faff9e8fb18700e4807ceb1e4817",
+      "bytes": 200,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/steps/3/output.txt",
+      "sha256": "aa4fd6a975cb66553609fbd88d18b8447500055322f3628f4bb892992ed42a8a",
+      "bytes": 148,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/.system_generated/tasks/54affa15.log",
+      "sha256": "12823048e3fa001875712bfbc016750fd9f249ad7bdcfc4c19bf3506c3ec9d09",
+      "bytes": 148,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/credentials.json",
+      "sha256": "cffc648947e3d2c2f835ad1ea6e92195d20a804d602ec392fb19cd23c4df441b",
+      "bytes": 148,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/fixture.pem",
+      "sha256": "e15310e5f1115b5ec7ccad2b3dcaa5cb8b78b305f6b6054a6cf6a7e85a20aa5d",
+      "bytes": 123,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/task.md.metadata.json",
+      "sha256": "0613314330e24cdece4a57ab7f1a59e7a587e6590b35cbe22141b99df7840a97",
+      "bytes": 153,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/task.md.resolved",
+      "sha256": "e9ef7868d3fd58f316453253d62349d015d0435e3738195e462e31de9bc72bc2",
+      "bytes": 128,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/task.md.resolved.0",
+      "sha256": "741d05bd64657b3f50f6c759fb2d7f193d0421e231d089656d0f02f40e637843",
+      "bytes": 130,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/conversations/.id_dsa",
+      "sha256": "18afc5e69f32bab03c40649b3bcb796123a8212b2e1667805f0c91ad58477c38",
+      "bytes": 90,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/conversations/id_dsa",
+      "sha256": "f20a844d893c58e86e33851d545ea15c411a5de291205c3c7beb1afd4189c935",
+      "bytes": 89,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/config/config.json",
+      "sha256": "2d237bfae5c1dfdc7569f5b866f8d1c061323e9fb0f3e46fa8edbc0d0bb988dc",
+      "bytes": 95,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/mcp-oauth-tokens.json",
+      "sha256": "c1bddd8612852b6adfdc8e5e42e30ee4a49829510ae0a44cf6e545ff2bd7be99",
+      "bytes": 98,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/oauth_creds.json",
+      "sha256": "fb09a96fea772d90112ea7657cf54f88ac69113359045f08b0e9b5ec5c0c840b",
+      "bytes": 93,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/agent-cli/agent-host/projects/-synthetic-viewsesh-fixture/agent-transcripts/f9d83a17-0cca-558c-a387-a1a8d6c1d601/f9d83a17-0cca-558c-a387-a1a8d6c1d601.jsonl",
+      "sha256": "77812e07810f9e4fb6162b703bf25ff651dd175fac60619874600f8b02766b4a",
+      "bytes": 224,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/.id_ecdsa",
+      "sha256": "486ae80a9d7a504185bdcc4be5d160afbedc6d836b7a03a9062d47fa89720d70",
+      "bytes": 125,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/.unified-install-secret",
+      "sha256": "1a2267365f637b8f05e3417aa2f2a6c649cb158ed9f4fd098a59c68fa32131d4",
+      "bytes": 139,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/id_ecdsa",
+      "sha256": "877a334a9f55c8a24da49b8d74a8904d51fafae17312972de7eb0bea2fa033ab",
+      "bytes": 124,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/meta.json",
+      "sha256": "a95611dffed476566fee3693a8439e2cbc00e48753a77e3d618e23043c3f182d",
+      "bytes": 145,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/prompt_history.json",
+      "sha256": "0031a9aa00f5a1ab617775eab9f9b74d1a5e2d9c9d4c7c3587675951d7eb9315",
+      "bytes": 155,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/usage.json",
+      "sha256": "9604955250c6d73bb7ef166ff594f15500d0919dc7f75ebff80e1e9d5e15ab58",
+      "bytes": 146,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/agent-cli/unified-install-secret",
+      "sha256": "9d751be26852b9c7395fc68ce7dda0203630ff59cd190cc9f626e21ae17280d5",
+      "bytes": 81,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/backup/.gemini/config/config.json",
+      "sha256": "9fd8b9522f09f5443019066147b9dc7b3fb08772354a9d1663f3d7f3d44383b0",
+      "bytes": 102,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/first-line-over-parse-limit/case.json",
+      "sha256": "ea1dac23a115cc3d1b0a153896b21557c77e0d624d009e89d9c75f281b0f9b20",
+      "bytes": 1295,
+      "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+      "case": "router/first-line-over-parse-limit",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/one-per-signature/case.json",
+      "sha256": "ae981571d7f845c26a64e69ec0b16aa940c246db57b933cd5a531fe7af4d7aad",
+      "bytes": 1593,
+      "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+      "case": "router/one-per-signature",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/one-per-signature/input/antigravity.jsonl",
+      "sha256": "6e44c1e6e86e06f64e4591996dfbe6a6c32ede0d42de5cad0b17edd03ffd43ec",
+      "bytes": 454,
+      "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+      "case": "router/one-per-signature",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/one-per-signature/input/claude-code.jsonl",
+      "sha256": "022a2d8c1872b141d9644611fae9756a430b583353ddfa3b0e22b5ff44677b99",
+      "bytes": 1480,
+      "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+      "case": "router/one-per-signature",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/one-per-signature/input/codex.jsonl",
+      "sha256": "da379b266f8fc9f076da6b8c59ba6f5d63880a3dbb1dac8d7213de8de9415173",
+      "bytes": 472,
+      "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+      "case": "router/one-per-signature",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/one-per-signature/input/cursor-cli.jsonl",
+      "sha256": "e503b6a71d4217c9e0f7b2cac9e454d57be8a68a8e61645c8f4140e46f32a3f9",
+      "bytes": 541,
+      "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+      "case": "router/one-per-signature",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/other-harness-role-message/case.json",
+      "sha256": "c78723157969ef6db49f32abdf1561141b34af85054ac7beb3818a8e24f14d50",
+      "bytes": 1322,
+      "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+      "case": "router/other-harness-role-message",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/other-harness-role-message/input/other-harness-role-message.jsonl",
+      "sha256": "4f0988c5576c5329b745919b9b9805f133a6cc6829597551d535b73f2814a0c3",
+      "bytes": 1452,
+      "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+      "case": "router/other-harness-role-message",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/unknown-63-then-claude-code/case.json",
+      "sha256": "98221c7bf5d6e6e7c169f1c9512b2501b92448e217c40b3fa2aca1fff01ee2ae",
+      "bytes": 1108,
+      "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+      "case": "router/unknown-63-then-claude-code",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/unknown-63-then-claude-code/input/unknown-63-then-claude-code.jsonl",
+      "sha256": "ab9860ee40f58c577b46a36162db51f53394c2926d113847b1dbd501e498dec2",
+      "bytes": 9823,
+      "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+      "case": "router/unknown-63-then-claude-code",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/unknown-then-claude-code/case.json",
+      "sha256": "8d8ce864073b802e91afde0864cce8d0294ef0a87a972f17c3f2d21c14db34cc",
+      "bytes": 1037,
+      "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+      "case": "router/unknown-then-claude-code",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/unknown-then-claude-code/input/unknown-then-claude-code.jsonl",
+      "sha256": "feaa9f353539efbfad50900264c9bf6ce23f409ee25039caab94520ef9cf2e25",
+      "bytes": 9884,
+      "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+      "case": "router/unknown-then-claude-code",
+      "synthetic": true
+    }
+  ],
+  "builtAtTest": [
+    {
+      "path": "fixtures/synthetic/antigravity/pb-preserved/input/conversations/9e9c6746-f9f0-5b96-b8d5-948cbfa49d01.pb",
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/pb-preserved",
+      "description": "2025 random bytes from Rng('antigravity/pb-preserved/conversation-pb'), standing in for an encrypted legacy conversation"
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/pb-preserved/input/implicit/f73589d9-5b92-5782-aa28-411718895898.pb",
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/pb-preserved",
+      "description": "377 random bytes from Rng('antigravity/pb-preserved/implicit-pb'), standing in for an encrypted background record"
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/huge-line/input/cc-huge-line.jsonl",
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/huge-line",
+      "description": "A user record with a 3,000,000-character base64 image and an assistant record with a 150,000-character thinking signature, from the seed claude-code/huge-line."
+    },
+    {
+      "path": "fixtures/synthetic/claude-code/over-parse-limit/input/cc-over-parse-limit.jsonl",
+      "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+      "case": "claude-code/over-parse-limit",
+      "description": "A Bash tool round trip whose result line (content and toolUseResult.stdout) is over 4 MiB, from the seed claude-code/over-parse-limit."
+    },
+    {
+      "path": "fixtures/synthetic/codex/zst-preserved/input/sessions/2000/01/03/rollout-2000-01-03T00-00-00-a4e8264d-a600-5a15-8c1f-1a3a358e119e.jsonl.zst",
+      "generator": "fixtures/synthetic/generators/codex.ts",
+      "case": "codex/zst-preserved",
+      "description": "zstd frame (level 3) of the rollout zstSourceRollout() generates"
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/store-2026-11-wal-only/input/chats/c60b182a73578a17952aa207c7afc11d/56cccfbd-c761-5d8f-bbef-00cdd60c0e16/store.db",
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/store-2026-11-wal-only",
+      "description": "Main database file: one page, no table, every row in the WAL (built from the chat SQL in WAL mode, checkpoints off)."
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/store-2026-11-wal-only/input/chats/c60b182a73578a17952aa207c7afc11d/56cccfbd-c761-5d8f-bbef-00cdd60c0e16/store.db-shm",
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/store-2026-11-wal-only",
+      "description": "WAL index of the open writer, copied with the WAL."
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/store-2026-11-wal-only/input/chats/c60b182a73578a17952aa207c7afc11d/56cccfbd-c761-5d8f-bbef-00cdd60c0e16/store.db-wal",
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/store-2026-11-wal-only",
+      "description": "Un-checkpointed WAL holding every blobs and meta row."
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.codex/sessions/2000/01/02/rollout-2000-01-02T00-00-00-388126f5-8fda-57e4-a73a-9ace0b5e5dfa.jsonl.zst",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.codex/state_5.sqlite",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db-journal",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db-shm",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db-wal",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.cursor/chats/f3963ae7d937d4ae72766c4e73569de2/3c81f212-6dde-5604-ac3a-3bd6fc38552b/store.db.bak",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/brain/80bdbaae-587f-5d35-aeb2-9171450e86b9/task.md",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.db",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.db-shm",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.db-wal",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.pb",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/conversations/80bdbaae-587f-5d35-aeb2-9171450e86b9.pb.tmp",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/conversations/nested/80bdbaae-587f-5d35-aeb2-9171450e86b9.db",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/conversations_precompact/80bdbaae-587f-5d35-aeb2-9171450e86b9.db",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/conversations_precompact/80bdbaae-587f-5d35-aeb2-9171450e86b9.db-shm",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/conversations_precompact/80bdbaae-587f-5d35-aeb2-9171450e86b9.db-wal",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/implicit/bb5ea3f2-2757-52c3-aab7-8d0024a7fac3.pb",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/session.sqlite",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/session.sqlite-journal",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/session.sqlite-shm",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/agent-cli/agent-host/sessions/f9d83a17-0cca-558c-a387-a1a8d6c1d601/session.sqlite-wal",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/cursor-ide/User/globalStorage/.state.vscdb",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/cursor-ide/User/globalStorage/.state.vscdb-shm",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/cursor-ide/User/globalStorage/.state.vscdb.backup",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/cursor-ide/User/globalStorage/state.vscdb",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/cursor-ide/User/globalStorage/state.vscdb-wal",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/cursor-ide/User/globalStorage/state.vscdb.backup",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/first-line-over-parse-limit/input/first-line-over-parse-limit.jsonl",
+      "generator": "fixtures/synthetic/generators/claude-code/router.ts",
+      "case": "router/first-line-over-parse-limit",
+      "description": "Line 1: a Codex session_meta line just over 4 MiB (payload.base_instructions of repeated lorem words); line 2: a Claude Code user line."
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "harness": "cursor-cli",
+  "case": "unknown-fields",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+  "requirements": [
+    "REQ-ING-007",
+    "REQ-ING-009"
+  ],
+  "purpose": "Forward compatibility: fields no field map names, in the root (9001, 9002), a UserMessage (9003), a JSON message (fixtureUnknownKey), meta row 0 (fixtureUnknownMetaKey), and a blob of no known type.",
+  "inputs": [
+    "input/chats/c60b182a73578a17952aa207c7afc11d/aec23f27-7823-581b-b208-fbfa24644bc2/store.db.sql"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker: the SQL source header names viewsesh-synthetic-fixture, and every path the set holds (root field 9 workspace URI, read and file-state paths, meta.json cwd or workspacePaths) is under /synthetic/viewsesh-fixture/. The SQL holds no record shape the corpus guard reads (no {role, message} object), so no row needs a marker of its own.",
+    "Structure: research 7141-2 sections 3 and 4 and the section 7 builder recipe, ported to TypeScript; protobuf field numbers from the CLI descriptors, named as facts (D7141-053). The SQL source becomes store.db only at test time (lib/build.ts materializeCase)."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Records as usual; each unknown protobuf field listed as uninterpreted by offset and length, each unknown JSON path listed as uninterpreted, and the blob of no known type gets kind raw with role harness.",
+    "manifest": "pending-adapter"
+  }
+}

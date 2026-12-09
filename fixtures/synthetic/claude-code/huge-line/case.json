@@ -1,0 +1,27 @@
+{
+  "harness": "claude-code",
+  "case": "huge-line",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+  "requirements": [
+    "REQ-PRV-013"
+  ],
+  "purpose": "Research 7141-1 E5: a user record with a 3,000,000-character base64 image and an assistant thinking record with a 150,000-character signature, each line under the 4 MiB parse limit.",
+  "inputs": [],
+  "builtAtTest": [
+    {
+      "path": "input/cc-huge-line.jsonl",
+      "description": "A user record with a 3,000,000-character base64 image and an assistant record with a 150,000-character thinking signature, from the seed claude-code/huge-line."
+    }
+  ],
+  "notes": [
+    "Marker (G3): every user and assistant record carries its own cwd under /synthetic/viewsesh-fixture/projects/demo; the uuid-less API log records hold at most two envelope keys and need none.",
+    "The image data and signature are seeded random bytes in base64, not a real image or signature.",
+    "Built at test time (README rule 5; G6): about 3.2 MB."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Three records (user with text and image blocks, assistant thinking with an empty text and its signature, assistant text sharing its message.id and requestId); every field kept whole; nothing over the parse limit.",
+    "manifest": "pending-adapter"
+  }
+}

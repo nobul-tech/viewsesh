@@ -1,0 +1,23 @@
+{
+  "harness": "claude-code",
+  "case": "compaction",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/records.ts",
+  "requirements": [
+    "REQ-ING-014"
+  ],
+  "purpose": "A compaction: two turns, a compact_boundary root whose logicalParentUuid is the last record before it, the isCompactSummary user record, then another turn (7141-1 section 9.1, cc-compaction; E11).",
+  "inputs": [
+    "input/cc-compaction.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker (G3): every tree record (user, assistant, attachment, system, progress) carries its own `cwd` under the fixture root /synthetic/viewsesh-fixture/projects/demo; the uuid-less metadata records hold fewer than three envelope keys, so they are not record shapes and need none.",
+    "Values are seeded: UUIDs from fixtureUuid, times from the fixed epoch, text from the lorem vocabulary, ids and hashes from the seed. Identifier values of fields for which the catalog gives no enum (hook names, task types, reminder types and similar) are invented placeholders, not harness vocabulary."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Eight records in file order. The boundary is a `system` record with no parent and a derived `logicalParentUuid` link (`id`) to the reply before it; the summary is a `user` record marked `isCompactSummary` and `isVisibleInTranscriptOnly`, child of the boundary; the turn after it continues the tree. One identity, `claude-code:<sessionId>:main`.",
+    "manifest": "pending-adapter"
+  }
+}

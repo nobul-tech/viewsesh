@@ -1,0 +1,22 @@
+{
+  "harness": "claude-code",
+  "case": "empty-middle-line",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
+  "requirements": [
+    "REQ-PRV-014"
+  ],
+  "purpose": "An empty line between valid records, with a final LF.",
+  "inputs": [
+    "input/cc-empty-middle-line.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Marker (G3): every user and assistant record carries its own cwd under /synthetic/viewsesh-fixture/projects/demo; the uuid-less API log records hold at most two envelope keys and need none."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Five records, one per line: user and assistant on lines 1, 2, 4 and 5, and line 3 (empty) of kind unparsed keeping its place and line hash; the file marked damaged (REQ-PRV-014: an empty line does not parse).",
+    "manifest": "pending-adapter"
+  }
+}
