@@ -1,0 +1,70 @@
+# Throwaway spike workflow, mission 7141-65 delegate 4647-3-perm (spike
+# branch only; never merged). Do Electron 45.6.2's main process and
+# utilityProcess accept Node's permission model, unfused and with the
+# release fuses (REQ-SEC-014) flipped on a copy? Synthetic files only.
+# Actions are pinned by commit SHA as ci.yml pins them; read-only token.
+name: spike-perm
+
+on:
+  push:
+    branches: [docs/7141-65-spike-runs]
+    paths:
+      - spikes/perm/**
+      - .github/workflows/spike-perm.yml
+
+permissions: {}
+
+jobs:
+  perm:
+    name: perm (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04, windows-2025]
+    defaults:
+      run:
+        shell: bash
+        working-directory: spikes/perm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: npm ci from the kit lockfile (ignore-scripts, min-release-age=30)
+        run: |
+          node --version
+          npm --version
+          npm ci
+      - name: Electron binary (install.js checks the zip against checksums.json)
+        run: node node_modules/electron/install.js
+      - name: Let Chromium's sandbox use user namespaces (Ubuntu AppArmor)
+        if: runner.os == 'Linux'
+        run: |
+          if sysctl kernel.apparmor_restrict_unprivileged_userns > /dev/null 2>&1; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          else
+            echo "no apparmor_restrict_unprivileged_userns sysctl"
+          fi
+      - name: Probes (Linux, under xvfb-run)
+        if: runner.os == 'Linux'
+        env:
+          WORK_DIR: ${{ runner.temp }}/perm-work
+        run: xvfb-run -a node run.mjs "$WORK_DIR"
+      - name: Probes (Windows)
+        if: runner.os == 'Windows'
+        env:
+          WORK_DIR: ${{ runner.temp }}/perm-work
+        run: node run.mjs "$WORK_DIR"
+      - name: Runner facts
+        run: |
+          uname -a
+          if command -v nproc > /dev/null; then nproc; fi
+          if [ -r /proc/meminfo ]; then grep MemTotal /proc/meminfo; fi
+          if [ -r /etc/os-release ]; then grep PRETTY_NAME /etc/os-release; fi
+          echo "ImageOS=$ImageOS ImageVersion=$ImageVersion"
