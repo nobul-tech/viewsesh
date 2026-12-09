@@ -13,7 +13,11 @@ catalog itself ([agentic-resources.md](../engineering/agentic-resources.md)).
 **Audience**: Session commander 7141 and the agents that will build the
 harness changes.
 
-v1.0 (2026-12-09), mission 7141-71-agent-harness.
+v1.1 (2026-12-09): verification 05fc-7's findings applied before the
+note reached `main`: the deny rules and `workflow-lint` among today's
+checks, REQ-BLD-045 already catches edited tests (the swap-check proposal
+is dropped), three quotes and two titles corrected, sources added where
+it found none. v1.0 (2026-12-09), mission 7141-71-agent-harness.
 
 ## Method
 
@@ -38,11 +42,13 @@ v1.0 (2026-12-09), mission 7141-71-agent-harness.
 ## 1. Answers
 
 **Objective 1: how do we keep agents on our decisions, principles and
-RFCs?** Today, by text an agent reads and by three CI jobs. The root
-`AGENTS.md` and the principles load in every Claude Code and Cursor
-session; decisions, RFCs and the methodology are links an agent must choose
-to follow; the only automatic checks are the CI `guard`, `test` and
-`trailers` jobs. No hook, git hook, path-scoped rule, project skill or
+RFCs?** Today, mostly by text an agent reads. The root `AGENTS.md` and
+the principles load in every Claude Code and Cursor session; decisions,
+RFCs and the methodology are links an agent must choose to follow. What
+is enforced: the credential deny rules in both harnesses' settings
+(D7141-064), and the CI `guard`, `test`, `trailers` and `workflow-lint`
+jobs, with the tests repeated on macOS and Windows after a merge
+(`platforms.yml`). No hook, git hook, path-scoped rule, project skill or
 generated subagent exists yet. The state of the art splits every rule into
 one of two kinds and treats them differently (section 2.1): guidance, kept
 short and placed where the work happens (per area, on demand), and
@@ -64,11 +70,15 @@ four hooks only the corpus guard's code exists, unwired. Mission 7141-70
 (scaffolding) is building the generator, hooks and gates.
 
 **Objective 3: are harness artifacts mapped to each area?** No. No guide
-maps a product area to its RFC, no area has a path-scoped rule, and the
-review invariants that agentic-development's "Review rules" row places in
-the root and `packages/core` guides are in neither. Section 5 maps each of
-thirteen areas (search and logging included) to what must reach an agent
-there and to the artifact that carries it.
+maps a product area to its RFC, and no area has a path-scoped rule. Of
+the seven review invariants that agentic-development's "Review rules" row
+places in the root and `packages/core` guides, the root hard rules hold
+three (synthetic fixtures, the allow-listed renderer, no network); the
+other four (hash the original bytes, ingest never writes a source, dedup
+keeps every distinct record and location, timestamps keep their original
+text) are in no guide, and `packages/core` has no guide yet. Section 5
+maps each of thirteen areas (search and logging included) to what must
+reach an agent there and to the artifact that carries it.
 
 **Objective 4: how do we test and evaluate those artifacts?** In three
 tiers (section 2.6): deterministic tests on every pull request (golden
@@ -88,9 +98,11 @@ amendment and a new harness-evaluation RFC, in an order that fits mission
 and 3 instruct it and the code reviewer prompt checks for it; the CI gates
 that would enforce it (`red-first`, `test-integrity`, `features-diff`,
 `features:check`, `trace`; RFC-0008 REQ-BLD-037 to 049) are specified and
-not built. Practice shows instructions alone fail and that even those gates
-miss weakened assertions, tautological tests and mocked failures; section
-2.5 lists what closes each gap.
+not built. Practice shows instructions alone fail. Once built, those gates
+catch a test-first order not kept (`red-first`) and an edit to a passing
+test that the pull request does not declare (REQ-BLD-045), but not a test
+that cannot fail (one that checks the code against itself, or mocks out
+what would fail); section 2.5 lists what closes each gap.
 
 **Objective 7: state of the art and resources.** Section 2 and the new
 [catalog](../engineering/agentic-resources.md).
@@ -132,7 +144,8 @@ Anthropic's newest guidance also warns against some habits of
 instruction writing: "Avoid boosters (IMPORTANT, MUST, CRITICAL) and
 scripted reasoning." and "Avoid mandatory delegation."
 ([unhobbling](https://claude.dev/blog/unhobbling-agent-harnesses/),
-2026-12-08), on the evidence of Anthropic's own benchmark. This bears on
+2026-12-08), on the evidence of a small benchmark of Anthropic's own that
+measured cost per task, not rule adherence. This bears on
 the commander's own process rules (RFI 05fc-4 below).
 
 ### 2.2 Small always-on context, area detail on demand
@@ -140,7 +153,7 @@ the commander's own process rules (RFI 05fc-4 below).
 | Source | Finding |
 |--------|---------|
 | Anthropic, [memory](https://code.claude.com/docs/en/memory.md) | "target under 200 lines per CLAUDE.md file. Longer files consume more context and reduce adherence." Imports "don't reduce its context cost". |
-| Gloaguen et al., [arXiv 2602.11988](https://arxiv.org/abs/2602.11988) (v3 2026-09-29) | Context files "do not generally improve task success rates, while increasing inference cost by over 20% on average"; "instructions in the context files are well followed", while "repository overviews ... are not helpful". |
+| Gloaguen et al., [arXiv 2602.11988](https://arxiv.org/abs/2602.11988) (v3 2026-09-29) | "providing context files does not generally improve task success rates, while increasing inference cost by over 20% on average"; "instructions in the context files are well followed", while "repository overviews ... are not helpful". |
 | HumanLayer, [writing a good CLAUDE.md](https://www.humanlayer.dev/blog/writing-a-good-claude-md) (2025-11-25) | "As instruction count increases, instruction-following quality decreases uniformly." |
 | Stripe, [Minions part 2](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2) (date unknown) | "we almost exclusively give minions context from files that are scoped to specific subdirectories or file patterns, automatically attached as the agent traverses the filesystem." |
 | Vercel, [AGENTS.md outperforms skills](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals) (2026-01-27) | "In 56% of eval cases, the skill was never invoked." |
@@ -225,9 +238,9 @@ code review.
 What fails:
 
 - Instructions alone. With a TDD rule in one practitioner's `CLAUDE.md`,
-  "the test file was committed after the source file 6 out of 10 times."; a
-  deterministic `PreToolUse` hook raised test-first commits to "9 of 10
-  (up from 4 of 10)"
+  "the test file was committed after the source file 6 out of 10 times.";
+  a stronger prompt plus a deterministic `PreToolUse` hook raised
+  test-first commits to "9 of 10 (up from 4 of 10)"
   ([Imoto](https://dev.to/kenimo49/i-told-claude-code-to-do-tdd-it-wrote-the-test-after-the-code-6-out-of-10-times-31kd),
   2026-05-25; n = 10, one practitioner).
 - The agent's own red step. "When the agent both writes the test and
@@ -236,18 +249,22 @@ What fails:
   or faked the red step"; some tests "checked the implementation's output
   against itself"
   ([Böckeler](https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html),
-  2026-08).
+  page modified 2026-08-10).
 - Weakened tests that keep their shape: "Ordinary CI reports 2 passed for
   all three PRs." (an honest fix, a loosened assertion, and both;
   [DZone](https://dzone.com/articles/coding-agent-test-fixes), 2026-10-28).
-  RFC-0008's `test-integrity` counts assertions (REQ-BLD-046), so `== 1`
-  to `>= 1` passes it.
+  viewsesh's `test-integrity` will catch this case: REQ-BLD-045 fails any
+  change to a test that passed at the base unless the pull request lists it
+  under "Test changes", so a loosened assertion must at least be declared
+  and reviewed.
 - Disabled assertions: NIST CAISI found agents "Commenting out assertion
   checks to pass unit tests"
   ([NIST](https://www.nist.gov/caissi/cheating-ai-agent-evaluations)).
 - Counter-evidence on value: Böckeler's small eval found "no clearly
   discernable difference based on TDD workflow versus no TDD workflow" at
-  three times the tokens, and she now relies on mutation testing. viewsesh
+  "At least 3x the tokens", and points to mutation testing instead:
+  "Regression effectiveness can be monitored and improved with mutation
+  testing". viewsesh
   keeps test-first for evidence (P8, P12: every requirement has a test that
   was seen to fail), not for design, so the answer is to enforce outcomes
   outside the agent, not to write longer TDD prompts.
@@ -260,13 +277,19 @@ What works:
 | Write time (skill) | A project `verify` skill: "Claude Code's commit instructions tell Claude to run it right before each commit" (v2.1.286+) | [skills](https://code.claude.com/docs/en/skills.md) |
 | Write time (routing) | An if/then line in `AGENTS.md` that makes a verification skill mandatory | "The skill encodes the repository's definition of "verified," and `AGENTS.md` makes that definition enforceable." ([OpenAI](https://developers.openai.com/blog/skills-agents-sdk), 2026-03-09) |
 | Roles | Separate test-author and implementer agents | "the LLM subconsciously designs tests around the implementation it’s already planning." ([alexop.dev](https://alexop.dev/posts/custom-tdd-workflow-claude-code-vue/), 2025-11-30) |
-| CI | Red-first proof outside the agent; the swap check (base tests on head code); a trusted runner | viewsesh's `red-first` (REQ-BLD-043); DZone's "Head tests on base code" and its converse; "applies it to a fresh copy of the repository, adds the trusted tests" ([Schmalbach](https://www.vincentschmalbach.com/how-to-stop-a-coding-agent-from-weakening-or-faking-tests-to-make-them-pass/), 2026-11-09) |
+| CI | Red-first proof outside the agent; every change to a passing test declared; a trusted runner | viewsesh's `red-first` (REQ-BLD-043) is DZone's "Head tests on base code" for new tests, and `test-integrity` (REQ-BLD-045) its check of edited ones; "applies it to a fresh copy of the repository, adds the trusted tests" ([Schmalbach](https://www.vincentschmalbach.com/how-to-stop-a-coding-agent-from-weakening-or-faking-tests-to-make-them-pass/), 2026-11-09) |
 | Merge gate | Mutation threshold on changed code, score from CI | "The pull request must pass the threshold to be able to be merged." ([Atlassian](https://www.atlassian.com/blog/how-we-build/rovo-dev-cli-and-mutation-testing-to-write-better-tests), 2025-12-03); an agent's own reported score was wrong ([Test Double](https://testdouble.com/insights/keep-your-coding-agent-on-task-with-mutation-testing)) |
 | Gate rollout | Start a gate in observe mode | "We've set it up with off, observe, and enforce modes." ([Anthropic](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)) |
 | Review | "never remove a test because it is failing" | [GitHub, 2,500 agent files](https://github.blog/ai-and-ml/github-copilot/how-to-write-a-great-agents-md-lessons-from-over-2500-repositories/) (2025-11-19) |
 
-No vendor enforces TDD in its product: Anthropic's docs mention it only as
-prompt wording, Cursor's as advice and an optional Bugbot rule.
+None of the vendor pages read documents a mechanism that enforces
+test-first order: Anthropic's
+[best practices](https://code.claude.com/docs/en/best-practices.md) give it
+as prompt wording ("write a failing test that reproduces it, then fix
+it"), and Cursor as advice
+([agent best practices](https://cursor.com/blog/agent-best-practices),
+2026-01-09: "instructing it not to modify the tests") and an optional
+Bugbot rule.
 
 ### 2.6 Testing and evaluating harness artifacts
 
@@ -276,23 +299,25 @@ prompt wording, Cursor's as advice and an optional Bugbot rule.
 | 2. Live loading, on harness change and nightly | Headless sessions in a throwaway repository that assert which instruction files loaded for which file; fail on zero loads | Claude Code's `InstructionsLoaded` event (7141-13 probes A to E); `--bare` skips CLAUDE.md and hooks and "will become the default for `-p` in a future release" ([headless](https://code.claude.com/docs/en/headless.md)); the agent CLI 2.x `/context` "lists the AGENTS.md and project rules files the session loaded" and `grok inspect` lists hooks ([changelog](https://grok.com/product/build/changelog), 2.0.13 and 1.0.92) |
 | 3. Behavioural, on rule, model or harness change | Scripted tasks graded on the streamed trace and the outcome; balanced cases (should and should-not); several trials; a baseline without the rule and the previous version; pinned model and harness version; cost ceiling | "20-50 simple tasks drawn from real failures is a great start"; "pass^k for agents where consistency is essential" ([Anthropic evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents), 2026-01-09); "each case runs three times by default" and "If a case scores 1.0 both with and without the plugin, the plugin isn't what made it pass." ([plugin evals](https://code.claude.com/docs/en/plugin-evals.md)); "10–20 prompts is enough to surface regressions" ([OpenAI](https://developers.openai.com/blog/eval-skills), 2026-01-22) |
 
-Regression when the model or harness changes: Anthropic now runs "a broad
-suite of per-model evals for every system prompt change to Claude Code"
-after a harness change "made it past multiple human and automated code
-reviews, as well as unit tests"
-([postmortem](https://www.anthropic.com/engineering/april-23-postmortem),
-2026-04-23); "Regression evals ... should have a nearly 100% pass rate";
-small score deltas deserve doubt: "differences below 3 percentage points
-deserve skepticism"
-([infrastructure noise](https://www.anthropic.com/engineering/infrastructure-noise)).
+Regression when the model or harness changes: after a harness change
+"made it past multiple human and automated code reviews, as well as unit
+tests", Anthropic wrote "We will run a broad suite of per-model evals for
+every system prompt change to Claude Code"
+([postmortem](https://www.anthropic.com/research/april-23-postmortem),
+2026-04-23); "Regression evals ... should have a nearly 100% pass rate"
+(Anthropic evals, above); small score deltas deserve doubt: "differences
+below 3 percentage points deserve skepticism"
+([infrastructure noise](https://www.anthropic.com/research/infrastructure-noise)).
 Adherence moves with both: on one rule and Claude Code 2.1.227,
 claude-sonnet-5 ranged 17.3% to 71.6% by wording and claude-opus-5 64.2% to
 78.0% (Tsuchida et al.); compliance also falls as a session grows,
 "approximately 5.6% lower odds of compliance per step"
 ([McMillan, arXiv 2605.10039](https://arxiv.org/abs/2605.10039)). The
-harnesses update often: the agent CLI 1.x moved through three builds in two
-days (2026.11.19, 2026.12.08, 2026.12.09-ee3ce49), and Claude Code 2.1.340
-changed which skills load.
+harnesses update often and silently: the agent CLI 1.x ran as
+2026.11.19-262d1cc and 2026.12.08-8b6fa6d in 7141-14's probes and as
+2026.12.09-ee3ce49 on 2026-12-09 (`agent --version`), with no action by
+anyone, and Claude Code 2.1.340 changed which skills load
+([changelog](https://code.claude.com/docs/en/changelog.md)).
 
 What to measure, per run: model, harness version, pass per grader, turns,
 tokens, cost, duration, permission denials; per rule over time: pass^3,
@@ -308,11 +333,19 @@ by a standard-library Python oracle. `claude plugin eval` loads no project
 `CLAUDE.md` or `.claude/` ("**Personal and project Claude Code
 configuration files don't load.**"), and promptfoo's Claude provider
 "does not look for settings files, CLAUDE.md, or slash commands" by default
-and caches responses, so neither tests viewsesh's rules as installed.
-promptfoo (MIT, owned by OpenAI, telemetry on by default) is a candidate
-for later evaluation; Inspect AI, Inspect SWE and Harbor are Python with
-third-party dependencies, reference only; Braintrust and LangSmith are
-hosted.
+and caches responses
+([promptfoo provider](https://www.promptfoo.dev/docs/providers/claude-agent-sdk/)),
+so neither tests viewsesh's rules as installed.
+[promptfoo](https://github.com/promptfoo/promptfoo) (MIT, "now part of
+OpenAI") "collects basic usage telemetry by default"
+([telemetry](https://www.promptfoo.dev/docs/configuration/telemetry/)) and
+is a candidate for later evaluation.
+[Inspect AI](https://github.com/UKGovernmentBEIS/inspect_ai),
+[Inspect SWE](https://github.com/meridianlabs-ai/inspect_swe) and
+[Harbor](https://github.com/harbor-framework/harbor) are Python projects,
+which D7141-058 allows only as standard-library oracles: reference only.
+Braintrust and LangSmith are hosted services, which would take eval
+transcripts off the machine.
 
 ## 3. What exists and what is missing
 
@@ -324,13 +357,14 @@ On `main` at `16600bc`; "specified" means an accepted RFC requires it.
 | Directory guides `docs/`, `rfcs/`, `fixtures/` | REQ-HRN-002 | Yes | `rfcs/AGENTS.md` points only to RFC-0000, which RFC-0008 amends |
 | Directory guides for `packages/*`, `apps/desktop`, `tools/` | REQ-HRN-002 | No (`tools/` exists without one) | Arrive with the scaffolding |
 | Path-scoped rules | REQ-HRN-005, by file type (tests, Markdown, fixtures) | No | None by product area; no area-to-RFC pointer anywhere |
-| Review invariants in root and `packages/core` guides | agentic-development "Review rules" (adopt) | No | Only in agentic-development and the code reviewer's fallback |
+| Review invariants in root and `packages/core` guides | agentic-development "Review rules" (adopt) | Three of seven, as root hard rules | Hashing, source never written, dedup and timestamp invariants only in agentic-development and the code reviewer's fallback |
+| Credential deny rules | RFC-0004 REQ-SEC-155, D7141-064 | Yes: `.claude/settings.json`, `.cursor/cli.json`, `.cursorignore` | Release-action rules (REQ-BLD-073) wait for the commander (D7141-102) |
 | Rule-to-check map `docs/engineering/rule-checks.md` | agentic-development "Rule-to-check map" (adopt) | No | Content drafted by 05fc-6: 37 rules, most unenforced |
 | Generated reviewer subagents | REQ-HRN-015, 041 | No | Arrive with `tools/agent-sync` |
 | Project skills | Backlog ("Agent Skills", RFC-0005 revision) | No | Not specified |
 | Hooks: corpus guard, format, check on stop, session context | REQ-HRN-007 to 012, 025, 026, 028 | Corpus guard code only; nothing wired | `SubagentStart` context, test-first hook not specified |
 | Git hooks (lefthook) | REQ-HRN-017 | No | Arrive with the scaffolding |
-| CI test-first gates and trace | RFC-0008 REQ-BLD-037 to 049 | No | Swap check and mutation gate not specified |
+| CI test-first gates and trace | RFC-0008 REQ-BLD-037 to 049 | No (CI runs `guard`, `test`, `trailers`, `workflow-lint`) | Mutation gate not specified |
 | `npm run check` | RFC-0008 REQ-BLD-029 | No (`package.json` has `test`, `guard`, `attest`) | AGENTS.md step 4 cannot be met yet |
 | `REVIEW.md` or `.cursor/BUGBOT.md` | No | No | Not specified |
 | Harness tests, deterministic tier | RFC-0005 test plan | Corpus guard and attest tests only | Must-fail proof per rule partly present (corpus guard) |
@@ -348,6 +382,20 @@ On `main` at `16600bc`; "specified" means an accepted RFC requires it.
 | Cursor cloud agents | n/a | Repository rules and `.cursor/hooks.json`; `.cursor/environment.json` when the environment points at it | No `sessionStart`, no user hooks, no home-folder files |
 | Codex, Devin, Copilot (not supported) | n/a | `AGENTS.md`; `.agents/skills` or `.claude/skills`; `REVIEW.md` (Devin, Copilot) | Hooks fail open or need re-trust (Codex); Copilot cannot merge or start CI on its own pull requests |
 
+Sources for the limits, besides section 2.3: Claude Code
+[hooks](https://code.claude.com/docs/en/hooks.md) (trust) and
+[skills](https://code.claude.com/docs/en/skills.md) (worktree fallback);
+Cursor [hooks](https://docs.grok.com/build/agents-window/hooks.md),
+[subagents](https://docs.grok.com/build/agents-window/subagents.md) and
+7141-14 sections 2 and 5 (headless `stop`, auto-updates); the agent CLI
+2.x [hooks](https://docs.grok.com/build/features/hooks.md) and
+[changelog](https://grok.com/product/build/changelog) (2.0.5: "nest
+subagents up to five levels deep"); Codex
+[hooks](https://learn.chatgpt.com/docs/hooks) ("A `PreToolUse` error,
+timeout, or malformed response can let the tool run."); Copilot
+[risks and mitigations](https://docs.github.com/en/copilot/concepts/security-governance-and-network-settings/risks-and-mitigations)
+("cannot approve or merge a pull request").
+
 ## 5. Requirement-to-harness map
 
 What must reach an agent in each area, and what should carry it.
@@ -363,7 +411,7 @@ RFC-0001 and RFC-0008 name; the exact globs follow the scaffolding.
 | Search and indexing | No RFC on `main`; RFC-0012 in flight (SRC-001 to 116, SEC-450 to 457); RFC-0001 UI-030 to 032 | Research 7141-61; D7141-105, 106, 108 to 111, 114; P1, P4, P9 | No network, model bundled (network lint, REQ-SEC-009); a search writes nothing and stops at 2 s (REQ-SEC-060); no query text, snippet or vector in logs (REQ-SEC-456, in flight); FTS5 input only as bound parameters (REQ-SEC-457, in flight). RFC-0012 REQ-SRC-110 contradicts RFC-0001 "Components" on which process answers search |
 | Logging and directories | No RFC on `main`; RFC-0013 (REQ-PTH, REQ-LOG) proposed by 7141-69, in flight; RFC-0001 SEC-020, 025, 031, 048, 049; RFC-0008 BLD-075 | D7141-024, 029; P4, P10; "Per-worktree app state" (agentic-development F) | Logs only inside the library, owner-only (REQ-SEC-020); no record content in logs (REQ-SEC-048: property test with a sentinel record); rejected paths only as SHA-256 (REQ-SEC-025); dev and test never use the default app-data directory (REQ-STO-003) |
 | Exports (`packages/core` export model, `apps/desktop`, `packages/cli`) | RFC-0009 (Accepted: EXP-200 to 226, SEC-250 to 264), RFC-0006, RFC-0001 "Exports" | Methodology "Rendering", "Markdown export"; D7141-068, 072, 091; P1, P7, P8, P10 | Same allow-listed renderer (D7141-072); one custody entry per export (REQ-EXP-021); deterministic output (REQ-EXP-220 to 225) |
-| UI and accessibility (`apps/desktop` renderer) | RFC-0001 UI-001 to 113, RFC-0011 (UI-200 to 239) | D7141-032, 044, 060, 072, 091; P1, P10 | No raw HTML or `innerHTML` (Biome rule, REQ-SEC-011); WCAG 2.2 AA with no axe violations in both themes (D7141-060: axe in E2E, after its evaluation) |
+| UI and accessibility (`apps/desktop` renderer) | RFC-0001 UI-001 to 113, RFC-0011 (UI-200 to 239, SEC-350 to 352) | D7141-032, 044, 060, 072, 091; P1, P10 | No raw HTML or `innerHTML` (Biome rule, REQ-SEC-011); WCAG 2.2 AA with no axe violations in both themes (D7141-060: axe in E2E, after its evaluation) |
 | CLI (`packages/cli`) | RFC-0001 "Command line" (CLI-001 to 028) | D7141-040, 112; P4, P5 | Exit codes (REQ-CLI-004, 014 to 021); escapes for control and bidi characters (REQ-CLI-005, 023); runs on the floor Node (REQ-CLI-006: `floor` job) |
 | Updates (`apps/desktop` main, release workflow) | RFC-0010 (Accepted: UPD-001 to 019, SEC-300 to 315) | D7141-061, 090, 100; P4 | Only the update process uses the network (REQ-SEC-003, 009, 010); agents never hold a signing key (D7141-100: credential deny rules) |
 | Security of the app (`apps/desktop` main and preload) | REQ-SEC rows of eight RFCs; RFC-0004 threat table | D7141-010, 029, 052, 064, 072; P10, P11, P14 | Every REQ-SEC maps to a threat (REQ-SEC-150: threat-table check); IPC by schema (REQ-SEC-002, 007, 023 to 028); tier 3 |
@@ -406,8 +454,11 @@ author, not frozen.
   requirements (REQ-HRN-046 and up): every path under `packages/`,
   `apps/` and `tools/` is covered by at least one area rule; every decision
   ID, requirement range and document an area rule names resolves; an area
-  rule body stays under a size budget (section 2.2). Evidence: Stripe,
-  Devin, Anthropic `/doctor`, ETH, Yang et al.
+  rule body stays under a size budget. The budget rests on cost (Gloaguen
+  et al.; Anthropic's memory page), not on adherence: McMillan found no
+  detectable effect of file size on adherence ("Size and conflict nulls
+  are supported by affirmative-null Bayes factors"). Evidence: Stripe,
+  Devin, Anthropic `/doctor`, Yang et al.
 - **A2 Generated rule-to-check map.** `npm run agents:sync` writes
   `docs/engineering/rule-checks.md` from the area rules and the root hard
   rules, so the "adopt" row of agentic-development becomes true and each
@@ -434,10 +485,13 @@ author, not frozen.
   format), generated to `.claude/skills/`, which Claude Code, Cursor, Devin
   and Copilot read. First two: `verify` (runs `npm run check` and the
   requirement tests named in the branch; Claude Code runs a `verify` skill
-  before each commit) and `tdd` (test author first, implementer second, as
-  separate delegates). Area skills only after an observed gap. Skills carry
-  procedure, never an invariant (Vercel, Anthropic row "move the rule into
-  a hook").
+  before each commit "except for changes to docs or tests", so not before
+  a red test's own commit, which `red-first` covers) and `tdd` (test
+  author first, implementer second, as separate delegates). Area skills
+  only after an observed gap. Skills carry procedure, never an invariant:
+  a skill may never be invoked (Vercel), and Anthropic's own fix for a
+  skipped skill rule is to "move the rule into a hook"
+  ([skills](https://code.claude.com/docs/en/skills.md)).
 - **A7 Test-first hook.** A `test-first` hook (Claude Code `PreToolUse` on
   Write, Edit and Bash; Cursor `preToolUse`) denies a change to a source
   file under `packages/` or `apps/` unless the branch holds a commit since
@@ -454,21 +508,22 @@ author, not frozen.
 
 ### B. RFC-0008 amendment
 
-- **B1 Swap check.** `test-integrity` also runs the base branch's copy of
-  each edited test file against the head; a failure is a changed promise
-  and fails the job unless the PR body lists it under "Test changes"
-  (REQ-BLD-097 or the next free ID). It catches the weakened assertion
-  REQ-BLD-046 misses. Evidence: DZone, NIST, Schmalbach.
-- **B2 Mutation gate, planned.** After StrykerJS passes its tool
+A swap check (base tests on head code) is not proposed: REQ-BLD-045
+already fails an undeclared change to a passing test, and `red-first`
+runs new tests at their first commit, before the code exists.
+
+- **B1 Mutation gate, planned.** After StrykerJS passes its tool
   evaluation (Apache-2.0, v10.1.1 of 2026-10-23, organization-maintained):
   incremental mutation runs on changed `packages/core` files, the score
   from CI, a summary command for agents, a threshold on tier-3 paths once a
   baseline exists. agentic-development section D already lists it as
   "eval".
-- **B3 Reviewer rule.** The code reviewer fails a change that removes or
-  weakens a failing test without a "Test changes" entry, and checks that a
-  test asserts the requirement's obligation rather than the code's own
-  output (Böckeler's tautological oracle).
+- **B2 Reviewer rule.** The code reviewer reads every "Test changes"
+  entry against its test diff and fails one that removes or weakens a
+  failing test to make it pass, and checks that a test asserts the
+  requirement's obligation rather than the code's own output (Böckeler's
+  tautological oracle). This is a change to `agents/prompts/code-reviewer.md`
+  under RFC-0005 REQ-HRN-045, which RFC-0008's gates rely on.
 
 ### C. New RFC: harness evaluation
 
@@ -511,9 +566,9 @@ after the in-flight 0012 and 0013.
    files land in the generator's pull requests or right after them.
 3. With 7141-70's hook wiring: A4, A5 and A7 (observe mode), with C1's
    must-fail proofs.
-4. With 7141-70's `red-first` and `test-integrity` jobs: B1 and B3.
+4. With 7141-70's `red-first` and `test-integrity` jobs: B2.
 5. After the commander's answers on cost and credentials (RFI 05fc-2): C2,
-   then C3. B2 after StrykerJS's evaluation.
+   then C3. B1 after StrykerJS's evaluation.
 
 ## 7. Corrections to earlier notes and documents
 
@@ -525,18 +580,18 @@ For a later mission to apply as `Erratum` or `Since` markers
 | 7141-13 section 2 | Hook text "capped at 10,000 characters" | Overflow is moved to a file with a 2,000-character preview that Claude is not asked to read ([hooks](https://code.claude.com/docs/en/hooks.md)) |
 | 7141-13 section 3 | Subagent frontmatter hooks need workspace trust | User-level agents and `--agents` definitions are exempt ([sub-agents](https://code.claude.com/docs/en/sub-agents.md)) |
 | 7141-14 section 2 | Project hooks "Require the workspace to be trusted to run" | The hooks page now contradicts itself on trust; probe before relying on either ([hooks](https://docs.grok.com/build/agents-window/hooks.md)) |
-| 7141-14 section 3 | Subagents "can't launch further ones" | Two levels in the Agents Window since 2.5 (2026-02-17), five in the agent CLI 2.x from 2.0.5 |
+| 7141-14 section 3 | Subagents "can't launch further ones" | Two levels in the Agents Window since 2.5 ([changelog 2.5](https://cursor.com/changelog/2-5), 2026-02-17), five in the agent CLI 2.x from 2.0.5 ([changelog](https://grok.com/product/build/changelog)) |
 | 7141-7 V-03 | Codex review heading `## Review rules` | `## Code Review Rules` ([Codex review](https://learn.chatgpt.com/docs/third-party/github)) |
 | 7141-7 C-24 | "Harness engineering" unverifiable | The page loaded on 2026-12-09 and the quotes searched for were found ([OpenAI](https://openai.com/index/harness-engineering/)) |
 | agentic-development F | `.cursor/environment.json` "(file name unverified)" | Verified; read only when the cloud environment points at it ([configuration in code](https://docs.grok.com/build/agents-window/cloud-agent/configuration-in-code.md)) |
-| agentic-development backlog "Readiness review" | Factory's "eight agent-readiness pillars" | Nine in Factory's current docs ([agent readiness](https://docs.factory.ai/agent-readiness/overview)) |
+| agentic-development backlog "Readiness review" | Factory's "eight agent-readiness pillars" | Nine in Factory's current docs ([agent readiness](https://docs.factory.com/agent-readiness/overview)) |
 | agentic-development I | Threat model "plan (RFC-0004)" | RFC-0004 exists (Proposed) |
 | agentic-development K | Rule-to-check map "adopt" | `docs/engineering/rule-checks.md` does not exist (proposal A2) |
 
 ## 8. Questions for the commander
 
 - **RFI 05fc-1: Write the three RFC changes?** Section 6 proposes an
-  RFC-0005 amendment (A1 to A8), an RFC-0008 amendment (B1 to B3) and a new
+  RFC-0005 amendment (A1 to A8), an RFC-0008 amendment (B1, B2) and a new
   harness-evaluation RFC (C1 to C4). Suggested answer: yes; the session
   commander has them written and accepts them under D7141-071, in the order
   above, because objective 5 asks for exactly this and each closes a gap
@@ -556,7 +611,8 @@ For a later mission to apply as `Erratum` or `Since` markers
   guidance versus the commander's user-scope rules.** The unhobbling post
   (2026-12-08) recommends removing IMPORTANT and MUST markers and mandatory
   delegation; the commander's rules use both, and viewsesh's hard rules use
-  "never". Suggested answer: change nothing now; once tier C3 exists, run a
+  "never". Its evidence is cost on a toy benchmark, not adherence (V10).
+  Suggested answer: change nothing now; once tier C3 exists, run a
   before-and-after eval of the wording in this repository's own guides, and
   raise the user-scope question in aitools, since those rules govern every
   repository.
@@ -583,8 +639,8 @@ each is good for.
   "Demystifying evals for AI agents", "Effective context engineering",
   "Equipping agents ... with Agent Skills", "Effective harnesses for
   long-running agents", "An update on recent Claude Code quality reports",
-  "Quantifying infrastructure noise", "A statistical approach to model
-  evaluations" (2024, older); claude.dev posts "Unhobbling agent
+  "Infrastructure noise in agentic coding evals", "A statistical approach
+  to model evaluations" (2024, older); claude.dev posts "Unhobbling agent
   harnesses", "How the Claude Code team thinks about verification"; the
   claude.com article on steering Claude Code.
 - Cursor (docs.grok.com/build and cursor.com): rules, skills, hooks,
@@ -614,3 +670,187 @@ each is good for.
   `docs/design-principles.md`, `docs/methodology.md`,
   `docs/engineering/agentic-development.md`, every `AGENTS.md`,
   `.claude/settings.json`, `.cursor/`, `package.json`, `.github/workflows/`.
+
+## Verification (05fc-7-verify, v1.0)
+
+v1.0 (2026-12-09), mission 05fc-7-verify: an independent check of this note
+and of [agentic-resources.md](../engineering/agentic-resources.md) against
+their sources. The author's working notes and the delegates' findings files
+were not read. It checked the note's v1.0; claims below are quoted as they
+stood then, and the note's v1.1 corrected each refuted or unsourced claim
+(version line).
+
+### Method
+
+- Every web source below was opened in the Chrome DevTools browser on
+  2026-12-09 (own page, `pageId` on every call). Claude Code, Cursor and Codex
+  docs were read as their `.md` twins, and GitHub docs through
+  `/api/article/body`. Quotes were matched against the rendered page text by
+  script, after normalising whitespace, curly quotes and Markdown markup. The
+  "Source text" column is copied from the page. WebFetch was not used.
+- Repository claims were checked with `git ls-tree`, `grep` and `wc` against
+  branch `docs/7141-71-agent-harness` at `a49e622`. That commit is `16600bc`
+  plus this note, the catalog and a five-line change to agentic-development.
+  Licences and owners of catalog projects were read with
+  `gh api repos/<owner>/<repo>` and spot-checked on the repository page.
+  `claude --version` gave the local Claude Code version.
+- The catalog was read in the working tree, which held an uncommitted
+  format-only edit by a parallel doc reviewer. No row differed from the
+  commit.
+
+Result: confirmed=93 refuted=7 unverifiable=3 (103 claims).
+
+### Claims
+
+| # | Section | Claim checked | Verdict | Source text or reason |
+|---|---------|---------------|---------|-----------------------|
+| V1 | 2.1 | Anthropic memory: CLAUDE.md is context, not enforced configuration | confirmed | "Claude treats CLAUDE.md files as context, not enforced configuration, so how you write instructions affects how reliably Claude follows them." |
+| V2 | 2.1 | Best practices: hook, deny rule or managed setting quote | confirmed | Both sentences verbatim under "Enforce the rules that can't have exceptions" |
+| V3 | 2.1 | Cursor, self-driving codebases, 2026-02-05 | confirmed | Dated "Feb 5, 2026"; "Constraints are more effective than instructions." |
+| V4 | 2.1 | Codex review: rules don't replace tests | confirmed | "Code review rules guide Codex; they don't replace tests, branch protections, or required approvals." |
+| V5 | 2.1 | Verification post, 2026-11-16, "check that judges it" | confirmed | "Published Nov 16, 2026" (Addy Osmani); "If a change can modify the check that judges it, the check is broken." |
+| V6 | 2.1 | Devin Autoapprover reads the target branch | confirmed | "Autoapprover reads the files from the PR's target branch, so a PR cannot write its own approval rules" |
+| V7 | 2.1 | Copilot code review reads rules from the head | confirmed | "Copilot reads repository custom instructions, agent instructions, and agent skills from the head branch (the branch with your changes), not the base branch." |
+| V8 | 2.1 | Bugbot reads rules from the head | confirmed | "Bugbot reads these files from the pull request's head commit, so a pull request that changes them is reviewed with its own version." Its settings file is read from the base: "Bugbot does not read the PR head version" of `.cursor/config/bugbot.yaml` |
+| V9 | 2.1 | Local `/code-review` reads `REVIEW.md` from the default branch | confirmed | "the review follows the root `REVIEW.md` from your `origin` remote's default branch, as of your last fetch. Requires Claude Code v2.1.333 or later." |
+| V10 | 2.1 | Unhobbling, 2026-12-08: two quotes, "on the evidence of Anthropic's own benchmark" | confirmed | "Published Dec 08, 2026"; both quotes verbatim. Evidence: "a booster telling the agent to be extra careful on every ticket raised cost 11% per ticket"; "a mandate to delegate fact-finding to a specialist raised average cost per ticket ~55%". It measures cost on a toy support-desk benchmark, not rule adherence |
+| V11 | 2.2 | Memory: under 200 lines; imports don't reduce cost | confirmed | "target under 200 lines per CLAUDE.md file. Longer files consume more context and reduce adherence."; imports "don't reduce its context cost" |
+| V12 | 2.2 | Gloaguen et al.: context files "do not generally improve task success rates" | refuted (wording) | Page: "providing context files does not generally improve task success rates". The cost quote, "instructions in the context files are well followed", "are not helpful" and "[v3] Tue, 29 Sep 2026" are verbatim. Fix: quote "does not" |
+| V13 | 2.2 | Vercel, 56%, 2026-01-27 | confirmed | "27 Jan 2026"; "In 56% of eval cases, the skill was never invoked." |
+| V14 | 2.2 | Tsuchida et al., conditional phrasing, 2026-11-03 | confirmed | "Submitted on 3 Nov 2026"; "Conditional phrasing was followed less often than Prescriptive and Explanatory." |
+| V15 | 2.2 | Yang et al., 2026-07-29 | confirmed | "Submitted on 29 Jul 2026"; "today's agents almost never proactively retrieve the contribution rules." |
+| V16 | 2.3 | Subagent receives the CLAUDE.md hierarchy; not history or invoked skills; Explore, Plan, `web-fetch` skip it | confirmed | "every level of the CLAUDE.md hierarchy the main conversation loads, including `~/.claude/CLAUDE.md`, project rules, ..."; "It doesn't see your conversation history, the skills you've already invoked"; "The built-in Explore, Plan, and `web-fetch` agents skip this." |
+| V17 | 2.3 | "If a rule must ... restate it in the prompt" | confirmed | Verbatim on the sub-agents page |
+| V18 | 2.3 | `SubagentStart` injects, cannot block; settings hooks run in subagents | confirmed | "SubagentStart hooks can't block subagent creation, but they can inject context into the subagent."; "Hooks from settings files, managed policy settings, and plugins also run inside subagents" |
+| V19 | 2.3 | Hook text as facts; over 10,000 characters moved to a file | confirmed | "Write the text as factual statements rather than imperative system instructions."; "capped at 10,000 characters"; "Claude Code doesn't ask Claude to read the file" |
+| V20 | 2.3 | Cloud sessions skip `~/.claude/settings.json` | confirmed | "Cloud sessions don't read your local `~/.claude/settings.json`." |
+| V21 | 2.3 | Cursor subagents: clean context; `subagentStart` allows or denies | confirmed | "Subagents start with a clean context. The parent agent includes relevant information in the prompt"; "Can allow or deny subagent creation." |
+| V22 | 2.3 | Cursor cloud: `sessionStart` deferred; user hooks absent | confirmed | "Deferred while cloud agents can still start in a read-only environment."; "User-level hooks (`~/.cursor/hooks.json`) are not available in cloud agents." |
+| V23 | 2.3 | Devin reads only the first 16 KiB of `AGENTS.md` | confirmed | "Devin automatically includes up to 16 KiB (16,384 bytes) from the beginning of each AGENTS[.md]" |
+| V24 | 2.3, 2.4 | Copilot code review reads `REVIEW.md` | confirmed | Custom instructions support, Copilot code review: "Agent instructions (using AGENTS.md, CLAUDE.md, GEMINI.md or REVIEW.md files)." |
+| V25 | 2.4 | OpenAI: "Leave mechanical checks in CI." | confirmed | Verbatim, followed by "Keep formatting, lint, and other deterministic checks out of review rules." |
+| V26 | 2.4 | Copilot: begin with 10-20 instructions | confirmed | "Begin with 10–20 specific instructions that address your most common review needs, then test whether these are influencing Copilot code review in the way you intended." |
+| V27 | 2.4 | Cognition, no shared context, 2026-04-22 | confirmed | "2026.04.22"; "we found this technique to work best when the coding and review agents do not share any context beforehand." |
+| V28 | 2.4 | Bugbot findings default to neutral | confirmed | "requiring the status alone does not block merges on findings because findings default to `neutral`." The cost figure was not checked |
+| V29 | 2.5 | Imoto: 6 of 10; 9 of 10 (up from 4 of 10); 22 then 4 bypasses; 2026-05-25 | confirmed | All three strings verbatim; dated 2026-05-25. The author's fix was "the two-part fix (prompt plus a PreToolUse hook)", not the hook alone |
+| V30 | 2.5 | Böckeler: red-step, faked red, tautological tests | confirmed | All three strings verbatim |
+| V31 | 2.5 | Böckeler: no discernible difference, three times the tokens | confirmed | "there was no clearly discernable difference based on TDD workflow versus no TDD workflow"; "Costs At least 3x the tokens" |
+| V32 | 2.5 | Böckeler "now relies on mutation testing"; dated 2026-08 | unverifiable | The page says "Regression effectiveness can be monitored and improved with mutation testing (as I wrote about here)" and that mutation scores showed no TDD signal; it does not say she relies on it. No date is shown on the page |
+| V33 | 2.5 | DZone, "2 passed for all three PRs", 2026-10-28 | confirmed | "Serhii Romanov · Oct. 28, 26"; "Ordinary CI reports 2 passed for all three PRs." |
+| V34 | 2.5 | NIST CAISI: commenting out assertions | confirmed | "Commenting out assertion checks to pass unit tests" (page created November 28, 2025) |
+| V35 | 2.5, A6 | `verify` skill run before each commit, v2.1.286+ | confirmed | "Claude Code's commit instructions tell Claude to run it right before each commit, except for changes to docs or tests. This requires Claude Code v2.1.286 or later." The docs-and-tests exception is not in the note |
+| V36 | 2.6 | Radar "Harness quality evaluation" quote | confirmed | "Published : Nov 04, 2026", ring "Assess"; "we introduce a test suite to enable TDD-style development of any guardrails" |
+| V37 | 2.6 | Redproof quote | confirmed | "If a proof targets R1 but the Gate only fails because of R2, R1 is not proven." |
+| V38 | 2.6 | `--bare` will become the `-p` default | confirmed | "`--bare` is the recommended mode for scripted and SDK calls that don't need hooks, and will become the default for `-p` in a future release." |
+| V39 | 2.6 | Anthropic evals: 20-50 tasks; pass^k; 2026-01-09 | confirmed | "Published Jan 9, 2026"; both quotes verbatim |
+| V40 | 2.6 | Plugin evals: three runs; 1.0 with and without; project configuration does not load | confirmed | "each case runs three times by default"; the 1.0 sentence verbatim; "Personal and project Claude Code configuration files don't load." |
+| V41 | 2.6 | Postmortem: "Anthropic now runs a broad suite of per-model evals" | refuted (tense) | Page: "We will run a broad suite of per-model evals for every system prompt change to Claude Code". The second quote is verbatim ("...as well as unit tests, end-to-end tests, automated verification, and dogfooding"). Fix: "Anthropic said it will run" |
+| V42 | 2.6 | "Regression evals ... should have a nearly 100% pass rate" | confirmed (misattributed) | The quote is in "Demystifying evals for AI agents", not in the postmortem or infrastructure-noise pages it sits between (absent from the latter). Fix: cite Demystifying evals |
+| V43 | 2.6 | Infrastructure noise: below 3 points deserve skepticism | confirmed | "leaderboard differences below 3 percentage points deserve skepticism until the eval configuration is documented and matched". The URL redirects to `/research/infrastructure-noise` |
+| V44 | 2.6 | Tsuchida: sonnet-5 17.3% to 71.6%, opus-5 64.2% to 78.0%, Claude Code 2.1.227 | confirmed | HTML Table 2 "Claude Code 2.1.227"; Table 3 rows "claude-opus-5 82 78.0 77.2 64.2 70.7" and "claude-sonnet-5 81 71.6 49.4 35.6 17.3" |
+| V45 | 2.6 | McMillan: 5.6% lower odds per step | confirmed | "approximately 5.6% lower odds of compliance per step (OR = 0.944) ... though the relationship is non-monotonic rather than a constant per-step effect" |
+| V46 | 2.6 | Claude Code 2.1.340 changed which skills load | confirmed | Changelog "2.1.340 December 8, 2026": "Changed skills, commands, and agents from a project or plugin to not load if the frontmatter at the top of their file is over 64 KB" |
+| V47 | 2.6 | Agent CLI 1.x: "three builds in two days (2026.11.19, 2026.12.08, 2026.12.09-ee3ce49)" | unverifiable | No source cited, and the three builds named span 20 days, not two |
+| V48 | 2.6 | promptfoo: MIT, owned by OpenAI | confirmed | README: "Promptfoo is now part of OpenAI"; "Promptfoo remains open source and MIT licensed" |
+| V49 | 2.6 | promptfoo telemetry on by default | unverifiable | No source cited; the README does not mention telemetry |
+| V50 | 4 | Claude Code 2.1.339 local, docs at 2.1.340 | confirmed | `claude --version`: "2.1.339 (Claude Code)"; changelog's newest entry is 2.1.340, December 8, 2026 |
+| V51 | 4 | Agent CLI 2.x hooks fail open unless `failClosed`; 5 s default timeout | confirmed | Agents Window hooks table, "Terminal UI" column: "Allows the action unless the hook sets `failClosed: true`"; "Default timeout ... 5 seconds" |
+| V52 | 7 | Hook overflow goes to a file with a 2,000-character preview | confirmed | "replaces the output with the file path and a preview of up to the first 2,000 characters"; "Claude Code doesn't ask Claude to read the file" |
+| V53 | 7 | User-level agents and `--agents` exempt from trust | confirmed | "Hooks from user-level subagents in `~/.claude/agents/` and from definitions you pass with `--agents` run without this step." |
+| V54 | 7 | Cursor hooks page contradicts itself on trust | confirmed (both texts) | Table: Agents Window "Project hooks: Run without a separate trust step"; list: "Require the workspace to be trusted to run (for security)". They may be compatible (no hook-specific step beyond workspace trust); the advice to probe stands |
+| V55 | 7 | Cursor subagents nest since 2.5 | confirmed | "Since Grok Build 2.5, subagents can launch child subagents ... a subagent launched by another subagent can't launch further ones." The date 2026-02-17 and the 2.x five levels were not checked |
+| V56 | 7 | Codex heading is `## Code Review Rules` | confirmed | "add a `## Code Review Rules` section to the file closest to the code the rules govern" |
+| V57 | 7 | Factory: nine pillars | confirmed | "organizes criteria into nine technical pillars"; `docs.factory.ai` now redirects to `docs.factory.com` |
+| V58 | 7 | `.cursor/environment.json` read only when pointed at | confirmed | "reads the file only when its **environment.json location** ..."; "New environments start with this set to **None (skip environment.json)**" |
+| V59 | 7 | RFC-0004 exists, Proposed | confirmed | `rfcs/0004-threat-model.md:3` "Status: Proposed" |
+| V60 | 1 | RFC-0005 Accepted (D7141-098) | confirmed | `rfcs/0005-agent-harness.md:3` "Status: Accepted (2026-12-09, D7141-098)" |
+| V61 | 1, 3 | "the only automatic checks are the CI `guard`, `test` and `trailers` jobs" | refuted | `.github/workflows/ci.yml:186` also runs `workflow-lint` (actionlint) and `platforms.yml:12-17` runs tests on `main` and nightly. Both harnesses enforce credential deny rules: `.claude/settings.json:3` and `.cursor/cli.json:4` (documented in `docs/engineering/credential-deny-rules.md`). Sections 1 and 3 never mention deny rules |
+| V62 | 1, 3 | No hook, git hook, path-scoped rule, project skill or generated subagent | confirmed | `git ls-tree HEAD`: `.claude/` holds `settings.json` (no `hooks` key) and `workflows/doc-review.js`; `.cursor/` holds `cli.json` and `rules/design-principles.mdc`; no `lefthook.yml`, `.claude/rules`, `.claude/skills` or `.claude/agents` |
+| V63 | 1, 3 | Rules specified by file type only | confirmed | `rfcs/0005-agent-harness.md:162-164`: "tests (`**/*.test.ts`), Markdown (`**/*.md`) and fixtures (`fixtures/**`)" |
+| V64 | 1, 3 | Corpus guard code exists, unwired | confirmed | `tools/agent-hooks/src/corpus-guard.ts`; `.claude/settings.json` has no hooks |
+| V65 | 1, 3 | TDD gates REQ-BLD-037 to 049 specified, not built | confirmed | `rfcs/0008-repository-build-release.md:462-482`; `ci.yml` has no `red-first`, `test-integrity`, `features-diff` or `trace` job |
+| V66 | 1 | The code reviewer prompt checks for test-first | confirmed | `agents/prompts/code-reviewer.md:45` "**Tests first.** Read the test diff before the code diff" |
+| V67 | 1, 3 | The review invariants are in neither the root nor the `packages/core` guide | refuted (in part) | `AGENTS.md:91-95` hard rules hold three of the seven invariants `agentic-development.md:210` lists: fixtures synthetic, the allow-listed renderer, no network calls. Absent: hashing original bytes, ingest never writes a source, dedup, timestamps. `packages/core/AGENTS.md` does not exist |
+| V68 | 2.2 | Root `AGENTS.md` at 142 of its 150 lines | confirmed | `wc -l` 142; `rfcs/0005-agent-harness.md:94` (REQ-HRN-001) "at most 150 lines" |
+| V69 | 2.2 | About 19,400 characters always loaded per tool | confirmed | Claude Code: `AGENTS.md` 7,859 + `design-principles.md` 10,828 + `CLAUDE.md` 705 = 19,392 bytes; Cursor: 7,859 + `.mdc` 11,070 = 18,929 |
+| V70 | 2.2 | D7141-074's reading list is about 702,000 characters | confirmed | `docs/decisions.md:110` lists progress, decisions, principles and every RFC: RFCs 0000 to 0011 619,215 bytes + 30,874 + 41,328 + 10,828 = 702,245. The RFCs alone, which the note's wording names, are about 619,000 |
+| V71 | 3 | `rfcs/AGENTS.md` points only to RFC-0000, which RFC-0008 amends | confirmed | `rfcs/AGENTS.md:3`; `rfcs/0008-repository-build-release.md:538` "Amendments to RFC-0000" |
+| V72 | 3 | `tools/` exists without a guide | confirmed | No `tools/AGENTS.md` at HEAD; `rfcs/0005-agent-harness.md:142` lists `tools` among the directory guides |
+| V73 | 3 | No `npm run check`; scripts are `test`, `guard`, `attest` | confirmed | `package.json:11-15` |
+| V74 | 3 | `rule-checks.md` absent; its row says "adopt" | confirmed | `docs/engineering/agentic-development.md:251`; not in `git ls-tree HEAD docs/engineering` |
+| V75 | 3 | Project skills are a backlog item | confirmed | `agentic-development.md:267` "Agent Skills ... RFC-0005 revision"; RFC-0005 never mentions skills |
+| V76 | 3 | One `InstructionsLoaded` row; `SubagentStart` not specified | confirmed | `rfcs/0005-agent-harness.md:384`; no `SubagentStart` in RFC-0005 |
+| V77 | 3 | Harness tests: corpus guard and attest only | confirmed | `tools/agent-hooks/test/`: two corpus-guard and two attest test files |
+| V78 | 2.5, B1 | `test-integrity` counts assertions (REQ-BLD-046), so `== 1` to `>= 1` passes it | refuted | `rfcs/0008-repository-build-release.md:478` REQ-BLD-045: "If a pull request changes a test that passed at the pull request's base or at an earlier commit of the pull request, then the `test-integrity` job shall fail unless the pull request body lists the change under "Test changes"." The test plan (`:1614`) includes "an edited base test" |
+| V79 | 5 | REQ-SEC-060 covers the parse process and the 2 s search stop | confirmed | `rfcs/0002-data-model-provenance-dedup.md:372`: "... run in a parse process ... A search shall stop after 2 s, report itself incomplete and write nothing to the store." |
+| V80 | 5 | Requirement ranges and Accepted statuses | confirmed | ING-001 to 020 (`0003`); BLD-001 to 096 (`0008:3` Accepted, D7141-107); EXP-200 to 226, SEC-250 to 264 (`0009:3`, D7141-099); UPD-001 to 019, SEC-300 to 315 (`0010:3`, D7141-097); UI-200 to 239 (`0011`); UI-001 to 113, CLI-001 to 028 (`0001`); RFC-0007 Accepted (`0007:3`, D7141-078). RFC-0011's SEC-350 to 352 are not listed |
+| V81 | 5 | Invariants carry the IDs the note gives | confirmed | REQ-SEC-048 `0001:447`, SEC-020 `0001:446`, SEC-025 `0001:409`, STO-003 `0001:206`, STO-024 `0002:272`, PRV-001 `0002:161`, ING-002 `0003:81`, HRN-012 `0005:105`, HRN-044 `0005:130`, HRN-006 `0005:99`, SEC-150 `0004:154`, CLI-006 `0001:388`, EXP-021 `0001:350`, SEC-011 `0001:424`; each says what the note says |
+| V82 | 6 | StrykerJS Apache-2.0, v10.1.1 of 2026-10-23, organization | confirmed | `gh api`: organization owner, `Apache-2.0`, latest release `v10.1.1 2026-10-23T19:14:24Z` |
+| V83 | 6 | HRN "150 and up" free in `rfcs/README.md` | confirmed | `rfcs/README.md:46` "`REQ-HRN-001` to `017`, `025` to `099`, `150` and up \| 0005" |
+| V84 | 8 | D7141-017 waits on the API key | confirmed | `docs/decisions.md:53` "the CI review action is added once the Anthropic API key is in the repo secrets" |
+| V85 | Catalog, organizations | NIST CAISI row | confirmed | Resolves to "Cheating On AI Agent Evaluations \| NIST" |
+| V86 | Catalog, organizations | Factory agent readiness row | confirmed | Resolves, by redirect to `docs.factory.com/agent-readiness/overview`, to "Agent Readiness"; the link has moved |
+| V87 | Catalog, instruction files | Memory row, Anthropic | confirmed | `code.claude.com/docs/en/memory.md` |
+| V88 | Catalog, instruction files | Vercel row | confirmed | Vercel blog, Jude Gao, 27 Jan 2026 |
+| V89 | Catalog, instruction files | Unhobbling row, Anthropic | confirmed | claude.dev blog, Lance Martin |
+| V90 | Catalog, hooks | Hooks reference row | confirmed | `code.claude.com/docs/en/hooks.md` |
+| V91 | Catalog, hooks | Agents Window subagents row, Cursor | confirmed | `docs.grok.com/build/agents-window/subagents` (read as `.md`) |
+| V92 | Catalog, review | Devin Review row, Cognition | confirmed | "Devin Review - Devin Docs"; target-branch policy as V6 |
+| V93 | Catalog, review | Codex review row, OpenAI | confirmed | "Review GitHub pull requests with Codex" |
+| V94 | Catalog, review | Customize Copilot code review row, GitHub | confirmed | As V7, V26 |
+| V95 | Catalog, review | Bugbot row, Cursor | confirmed | "Bugbot reviews pull requests and identifies bugs, security issues, and code quality problems." |
+| V96 | Catalog, TDD | DZone row, owner Serhii Romanov | confirmed | Byline "Serhii Romanov" |
+| V97 | Catalog, TDD | Imoto row | confirmed | DEV Community post as V29 |
+| V98 | Catalog, evaluating | "Quantifying infrastructure noise" row | refuted (name) | Resolves by redirect to `/research/infrastructure-noise`, titled "Infrastructure noise in agentic coding evals"; the note's Sources list has the same name |
+| V99 | Catalog, evaluating | April 23 postmortem row | confirmed | Redirects to `/research/april-23-postmortem`, "An update on recent Claude Code quality reports", Apr 23, 2026 |
+| V100 | Catalog, evaluating | Harness quality evaluation row, Thoughtworks | confirmed | As V36 |
+| V101 | Catalog, projects | Licences and owners of 13 projects | confirmed | `gh api` licences match: claude-plugins-official Apache-2.0 (org), tdd-guard MIT, probity MIT, superpowers MIT (obra = Jesse Vincent), mattpocock/skills MIT, glebis/claude-skills MIT (`tdd/` exists), stryker-js Apache-2.0, redproof Apache-2.0, promptfoo MIT, inspect_ai MIT ("created by the UK AI Security Institute"), inspect_swe MIT, harbor Apache-2.0, wshobson/agents MIT (Seth Hobson); none archived |
+| V102 | Catalog, projects | cursor/plugins licence MIT | refuted (in part) | `gh api` reports no licence: the repository has no root `LICENSE`; its README ends "License MIT". Record "MIT (README; no LICENSE file)" |
+| V103 | Catalog, papers | Four 2026 papers: title, authors | confirmed | arXiv 2602.11988 (Gloaguen, Mündler-Sasahara, Müller, Raychev, Vechev), 2611.04367 (Tsuchida et al.), 2605.10039 (Damon McMillan), 2607.26819 (Wenhao Yang, Runzhi He, Minghui Zhou) |
+
+### Claims with no source
+
+- Section 2.5: "No vendor enforces TDD in its product: Anthropic's docs
+  mention it only as prompt wording, Cursor's as advice and an optional
+  Bugbot rule." No page is cited for this negative claim.
+- Section 2.6 has three unsourced claims:
+  - the agent CLI 1.x build history (V47);
+  - promptfoo's telemetry (V49);
+  - "Inspect AI, Inspect SWE and Harbor are Python with third-party
+    dependencies ... Braintrust and LangSmith are hosted".
+- Section 4: the "Limits that matter" column cites only 7141-13, and only for
+  Claude Code. Three limits have no source: "auto-updates silently"
+  (Cursor), "Copilot cannot merge or start CI on its own pull requests" and
+  "Hooks fail open or need re-trust (Codex)".
+- Section 7: "Two levels in the Agents Window since 2.5 (2026-02-17), five in
+  the agent CLI 2.x from 2.0.5" has no link (V55 confirms 2.5 only).
+
+### Recommendations the cited evidence does not support
+
+- **B1 (swap check).** Its stated gap does not exist (V78). REQ-BLD-045
+  already fails `test-integrity` on any edit to a test that passed at the
+  base, unless it is listed under "Test changes". That is the same escape
+  B1 proposes. Running base tests on head code adds nothing for unchanged
+  tests, because ordinary CI already runs them. DZone's real addition is
+  the other direction: a bug fix's new tests run against the base code.
+  REQ-BLD-043's `red-first` partly covers that. Suggest: drop B1, or restate
+  it as "a bug-fix pull request's new tests fail on the base code" and cite
+  REQ-BLD-045 for the changed-promise case. Objective 6's answer and
+  section 2.5 should cite REQ-BLD-045.
+- **Objective 1's answer and section 3** understate what is enforced today
+  (V61): they leave out the credential deny rules in both harnesses and the
+  `workflow-lint` job. Section 3 needs a deny-rules row. D7141-064 and
+  REQ-SEC-155 specify the rules, and they are on `main` in
+  `.claude/settings.json` and `.cursor/cli.json`. D7141-102 defers the
+  release-action deny rules.
+- **A1's size budget** cites section 2.2. But McMillan (cited in 2.6) found
+  that file size had no detectable effect on adherence: "Size and conflict
+  nulls are supported by affirmative-null Bayes factors (BF10 between 0.05
+  and 0.10)". Context cost still supports the budget (V12, V11). The note
+  should cite McMillan's null result and justify A1 by cost, not adherence.
+- **A6** says Claude Code "runs a `verify` skill before each commit". The
+  docs exclude "changes to docs or tests" (V35), so it never fires on
+  AGENTS.md step 2's test-only commit.
+- **RFI 05fc-4** rests on cost measured on a toy support-desk benchmark
+  (V10), not on adherence. The suggested answer (measure before changing
+  anything) fits that evidence.

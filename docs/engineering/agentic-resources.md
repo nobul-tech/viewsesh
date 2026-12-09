@@ -6,29 +6,32 @@ software with coding agents, each with what it is good for and when it was
 last read. **Scope**: Sources about keeping agents on a project's rules,
 context and instruction files, hooks, skills and subagents, review, test
 integrity and evaluating agent harnesses. NOT findings or recommendations
-(research notes in [docs/research/](../research/README.md), first
+(research notes in [docs/research/](../research/README.md), such as
 [7141-71](../research/7141-71-agent-harness.md)). NOT tool approvals
 ([tool evaluations](tool-evaluations/README.md)). **Audience**: Maintainers,
 contributors and coding agents who change viewsesh's agent harness.
 
 v1.0 (2026-12-09), mission 7141-71-agent-harness: first version, from
-sources its delegates read on that date.
+sources its delegates read on that date; 34 rows re-checked by verifier
+05fc-7 (see the note's
+[Verification section](../research/7141-71-agent-harness.md#verification-05fc-7-verify-v10)),
+and moved links updated.
 
 ## How this list is maintained
 
-- **Who adds a row:** any mission or contributor who has read the source,
+- **Who adds a row.** Any mission or contributor who has read the source,
   in a browser, on the date in "Read". A row names only what the source is
   good for; claims drawn from it belong in a research note.
-- **When rows are re-checked:** at each release and each change of a
+- **When rows are re-checked.** At each release and each change of a
   harness's default model, together with the "Harness review" row of
   [agentic development](agentic-development.md#k-process-health). Each
   re-check updates "Read".
-- **Stale rows:** a row not re-read for six months, or whose page moved or
+- **Stale rows.** A row not re-read for six months, or whose page moved or
   changed owner, is re-read or removed. A removal is listed in this file's
   version line with its reason.
-- **Listing is not approval:** a project listed here is not adopted. Using
+- **Listing is not approval.** A project listed here is not adopted. Using
   one as a dependency still needs a tool evaluation.
-- **Vendor names:** Cursor and its agent CLI keep those names here
+- **Vendor names.** Cursor and its agent CLI keep those names here
   (D7141-036), though their docs now live under the vendor's Grok Build
   name.
 
@@ -42,7 +45,7 @@ sources its delegates read on that date.
 | OpenAI | [Codex docs](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [developer blog](https://developers.openai.com/blog/eval-skills) | `AGENTS.md`, review rules, skill evals, harness engineering | 2026-12-09 |
 | GitHub | [Copilot docs](https://docs.github.com/en/copilot/reference/custom-instructions-support), [blog](https://github.blog/ai-and-ml/github-copilot/how-to-write-a-great-agents-md-lessons-from-over-2500-repositories/) | Instruction files across Copilot surfaces; cloud agent limits | 2026-12-09 |
 | Thoughtworks | [Technology Radar](https://www.thoughtworks.com/radar), [Böckeler's series](https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html) | Twice-yearly verdicts on agentic techniques; measured practice essays | 2026-12-09 |
-| Factory | [agent readiness](https://docs.factory.ai/agent-readiness/overview) | Readiness criteria for repositories agents work in | 2026-12-09 |
+| Factory | [agent readiness](https://docs.factory.com/agent-readiness/overview) | Readiness criteria for repositories agents work in | 2026-12-09 |
 | Stripe | [Minions, part 2](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2) | Path-scoped context and fixed workflow steps at scale | 2026-12-09 |
 | NIST CAISI | [cheating on agent evaluations](https://www.nist.gov/caissi/cheating-ai-agent-evaluations) | Measured ways agents game tests, and counter-measures | 2026-12-09 |
 
@@ -55,7 +58,7 @@ sources its delegates read on that date.
 | [Extend Claude Code](https://code.claude.com/docs/en/features-overview.md) | Anthropic | Which feature for which job, and its context cost | 2026-12-09 |
 | [Debug your configuration](https://code.claude.com/docs/en/debug-your-config.md) | Anthropic | Checking which instructions loaded | 2026-12-09 |
 | [Steering Claude Code](https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more) | Anthropic | Where each kind of instruction belongs | 2026-12-09 |
-| [Effective context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) | Anthropic | Small high-signal context, just-in-time retrieval | 2026-12-09 |
+| [Effective context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) | Anthropic | Small high-signal context, just-in-time retrieval | 2026-12-09 |
 | [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/) | Anthropic | Harness habits to remove; audits | 2026-12-09 |
 | [Rules (Agents Window)](https://docs.grok.com/build/agents-window/rules) | Cursor | `.mdc` frontmatter, team rules, precedence | 2026-12-09 |
 | [AGENTS.md in the agent CLI 2.x](https://docs.grok.com/build/features/project-rules) | Cursor | Rule discovery and `grok inspect` | 2026-12-09 |
@@ -81,7 +84,7 @@ sources its delegates read on that date.
 | [Skills](https://code.claude.com/docs/en/skills.md) | Anthropic | `paths`, invocation control, the `verify` skill, skill evaluation | 2026-12-09 |
 | [Subagents](https://code.claude.com/docs/en/sub-agents.md) | Anthropic | What a subagent inherits; nesting limits | 2026-12-09 |
 | [Settings](https://code.claude.com/docs/en/settings.md) and [managed settings](https://code.claude.com/docs/en/managed-settings.md) | Anthropic | Precedence; organization locks a contributor may run under | 2026-12-09 |
-| [Equipping agents with Agent Skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills) | Anthropic | Progressive disclosure; skills from observed gaps | 2026-12-09 |
+| [Equipping agents with Agent Skills](https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills) | Anthropic | Progressive disclosure; skills from observed gaps | 2026-12-09 |
 | [Agents Window hooks](https://docs.grok.com/build/agents-window/hooks) | Cursor | Event schemas; which hooks cloud agents run | 2026-12-09 |
 | [Third-party hooks](https://docs.grok.com/build/agents-window/reference/third-party-hooks) | Cursor | Claude Code hooks running in Cursor | 2026-12-09 |
 | [Agent CLI 2.x hooks](https://docs.grok.com/build/features/hooks) | Cursor | Timeouts and fail-open rules | 2026-12-09 |
@@ -119,7 +122,7 @@ sources its delegates read on that date.
 | [TDD in the agent loop](https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html) | Böckeler, Thoughtworks | Measured limits of TDD prompts | 2026-12-09 |
 | [Sensors for coding agents](https://martinfowler.com/articles/sensors-for-coding-agents.html) | Böckeler, Thoughtworks | Mutation testing and other sensors in a session | 2026-12-09 |
 | [How the Claude Code team thinks about verification](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/) | Anthropic | Gate modes; tests an agent cannot game | 2026-12-09 |
-| [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) | Anthropic | Feature lists and end-to-end checks | 2026-12-09 |
+| [Effective harnesses for long-running agents](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents) | Anthropic | Feature lists and end-to-end checks | 2026-12-09 |
 | [Generating tests with Cursor](https://docs.grok.com/build/agents-window/guides/test-generation) | Cursor | Tests from requirements; a "changed without tests" review rule | 2026-12-09 |
 | [Verifying agentic development at scale](https://cognition.com/blog/testing-development) | Cognition | Expectations written before actions | 2026-12-09 |
 | [I told Claude Code to do TDD](https://dev.to/kenimo49/i-told-claude-code-to-do-tdd-it-wrote-the-test-after-the-code-6-out-of-10-times-31kd) | Ken Imoto | A deterministic test-first hook, measured | 2026-12-09 |
@@ -139,8 +142,8 @@ sources its delegates read on that date.
 |------|-------|----------|------|
 | [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) | Anthropic | Graders, pass^k, capability and regression suites | 2026-12-09 |
 | [A statistical approach to model evals](https://www.anthropic.com/research/statistical-approach-to-model-evals) (2024) | Anthropic | Paired differences, clustered errors, power | 2026-12-09 |
-| [Quantifying infrastructure noise](https://www.anthropic.com/engineering/infrastructure-noise) | Anthropic | How far scores move with the environment | 2026-12-09 |
-| [April 23 postmortem](https://www.anthropic.com/engineering/april-23-postmortem) | Anthropic | How a harness change regressed, and the gates added after | 2026-12-09 |
+| [Infrastructure noise in agentic coding evals](https://www.anthropic.com/research/infrastructure-noise) | Anthropic | How far scores move with the environment | 2026-12-09 |
+| [April 23 postmortem](https://www.anthropic.com/research/april-23-postmortem) | Anthropic | How a harness change regressed, and the gates added after | 2026-12-09 |
 | [Test plugins with evals](https://code.claude.com/docs/en/plugin-evals.md) | Anthropic | `claude plugin eval`: graders, baselines, CI gating | 2026-12-09 |
 | [Run Claude Code programmatically](https://code.claude.com/docs/en/headless.md) | Anthropic | Headless runs, `stream-json`, the `--bare` caveat | 2026-12-09 |
 | [Evaluating skills](https://agentskills.io/skill-creation/evaluating-skills) | Agent Skills | With-and-without and old-and-new baselines | 2026-12-09 |
@@ -156,7 +159,7 @@ sources its delegates read on that date.
 | Project | Owner | Good for | Read | Licence |
 |---------|-------|----------|------|---------|
 | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) (skill-creator) | Anthropic | Reference plugins; the skill eval loop | 2026-12-09 | Apache-2.0 |
-| [cursor/plugins](https://github.com/cursor/plugins) | Cursor | Reference plugin layouts; a claim-verification skill | 2026-12-09 | MIT |
+| [cursor/plugins](https://github.com/cursor/plugins) | Cursor | Reference plugin layouts; a claim-verification skill | 2026-12-09 | MIT (README; no LICENSE file) |
 | [TDD Guard](https://github.com/nizos/tdd-guard) | nizos | The first Claude Code TDD hook; its shell-bypass notes | 2026-12-09 | MIT |
 | [Probity](https://github.com/nizos/probity) | nizos | Rule enforcement by hook for several harnesses (no Cursor) | 2026-12-09 | MIT |
 | [Superpowers](https://github.com/obra/superpowers) | Jesse Vincent | A widely used skill set, TDD skill included | 2026-12-09 | MIT |
