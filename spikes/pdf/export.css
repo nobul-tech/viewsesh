@@ -1,0 +1,9 @@
+/* Spike 4647-5-pdf (throwaway). One code block per record: every printed
+   line is a div of at most 100 monospace columns, no wrapping. */
+html, body { margin: 0; padding: 0; }
+body { font: 8pt/1.2 monospace; color: #000; background: #fff; }
+#root { width: 100ch; }
+.l, .h { white-space: pre; }
+.h { font-weight: bold; border-top: 1px solid #888; }
+.m { color: #a00; }
+.c { color: #888; }
