@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { checkCommit } from './check-commit.ts';
+import { checkCommit, needsLogin } from './check-commit.ts';
 import { buildSquash, checkCommitCount, toPrView, type PrView } from './squash.ts';
 
 const SELF = 'attest';
@@ -26,8 +26,8 @@ const DEFAULT_AGENT_EMAIL = 'info@nobul.tech';
 
 const USAGE = `Usage: ${SELF} squash-body <pr> --body-file <file> [--author <address>]
                      [--agent-email <address>] [--pr-json <file>] [--bots <file>]
-       ${SELF} check-commit <rev> [--author <address>] [--agent-email <address>]
-                     [--bots <file>]
+       ${SELF} check-commit <rev> [--author-login <login>]
+                     [--agent-email <address>] [--bots <file>]
        ${SELF} --help
 
 squash-body   Builds the squash commit of pull request <pr> (RFC-0007,
@@ -38,15 +38,20 @@ squash-body   Builds the squash commit of pull request <pr> (RFC-0007,
               It reads the pull request with gh pr view and checks with
               gh api that every commit was listed.
 check-commit  Checks one commit's author and trailers (REQ-HRN-101), as CI
-              does on each push to main.
+              does on each push to main. With --author-login it asks
+              GitHub (gh api) which login an attested commit's author
+              resolves to, when that author is not the agent identity.
 
 Options (each also as --name=value):
   --body-file <file>       where squash-body writes the message body
-  --author <address>       the squash author of a pull request with any
-                           agent commit: the merging account's GitHub
-                           noreply address (D7141-104); no default.
-                           squash-body needs it for such a pull request;
-                           check-commit also accepts an attested commit by it
+  --author <address>       squash-body: the squash author of a pull request
+                           with any agent commit, the address the commander
+                           chose for the merging account (D7141-104); no
+                           default, and needed for such a pull request
+  --author-login <login>   check-commit: also pass an attested commit whose
+                           author GitHub resolves to this login (gh api
+                           repos/{owner}/{repo}/commits/<sha> --jq
+                           .author.login), the merging account's; no default
   --agent-email <address>  the identity of agents' own commits
                            (default ${DEFAULT_AGENT_EMAIL})
   --pr-json <file>         read the pull request from this file (the JSON of
@@ -205,7 +210,7 @@ function squashBody(args: string[], io: AttestIo): number {
   if (!r.ok) {
     if (r.needsAuthor === true) {
       throw new UsageError(
-        `pull request #${pr} has an agent commit: pass --author <address>, the merging account's GitHub noreply address (D7141-104)`,
+        `pull request #${pr} has an agent commit: pass --author <address>, the address the commander chose for the merging account (D7141-104)`,
       );
     }
     const n = new Set(r.faults.map((f) => f.oid)).size;
@@ -227,7 +232,7 @@ function squashBody(args: string[], io: AttestIo): number {
 }
 
 function checkCommitCmd(args: string[], io: AttestIo): number {
-  const p = parseArgs(args, ['--author', '--agent-email', '--bots']);
+  const p = parseArgs(args, ['--author-login', '--agent-email', '--bots']);
   const rev = onePositional(p, '<rev>');
   const bots = readBots(io, p.options.get('--bots'));
   // parseArgs already refused anything starting with '-'; --end-of-options
@@ -241,10 +246,18 @@ function checkCommitCmd(args: string[], io: AttestIo): number {
   const author = /^author [^\n]*<([^<>\n]*)> -?\d+ [+-]\d{4}$/m.exec(header);
   if (author === null) throw new InternalError(`commit ${sha} has no author line`);
 
-  const r = checkCommit(
-    { authorEmail: author[1], message },
-    { agentEmail: p.options.get('--agent-email') ?? DEFAULT_AGENT_EMAIL, bots, author: p.options.get('--author') },
-  );
+  const opts = { agentEmail: p.options.get('--agent-email') ?? DEFAULT_AGENT_EMAIL, bots, authorLogin: p.options.get('--author-login') };
+  const facts = { authorEmail: author[1], message };
+  let resolvedLogin: string | undefined;
+  if (needsLogin(facts, opts)) {
+    // The login GitHub resolves the commit's author to (D7141-104); empty
+    // (or null) when GitHub links the address to no account.
+    resolvedLogin = gh(io, ['api', `repos/{owner}/{repo}/commits/${sha}`, '--jq', '.author.login']).trim();
+    if (resolvedLogin === '' || resolvedLogin === 'null') {
+      throw new InternalError(`GitHub resolves the author of commit ${sha.slice(0, 12)} to no login`);
+    }
+  }
+  const r = checkCommit({ ...facts, resolvedLogin }, opts);
   if (!r.ok) {
     const n = r.findings.length;
     io.out(

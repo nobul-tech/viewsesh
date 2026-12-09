@@ -30,7 +30,8 @@ export type SquashOptions = {
   bots: string[];
   /**
    * The squash author for a pull request with any agent commit (`--author`,
-   * the merging account's GitHub noreply address, D7141-104); no default.
+   * the address the commander chose for the merging account, D7141-104);
+   * no default.
    * Ignored for a pull request of one person's or one bot's commits.
    */
   author?: string;
