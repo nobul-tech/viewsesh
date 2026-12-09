@@ -9,13 +9,14 @@ requirements ([rfcs/](../rfcs/README.md)). NOT the working process
 defaults (user-scope instruction files). **Audience**: Every coding agent
 and contributor (D7141-048).
 
-v1.20 (2026-12-09): P14 cites D7141-102. v1.19: doc review 2c6d-6 applied
-to P4, P13, P14 and P15
-(wording; no principle changed). v1.18: P4 cites D7141-101. v1.17: P4 cites
-D7141-100. v1.16: P12 cites D7141-098 and 099 (RFC-0005 and RFC-0009
-accepted). v1.15: P12 cites D7141-097 (RFC-0010 accepted). v1.14: P13, P14
-and P19 cite D7141-093 to 096. v1.13: P4, P10, P12 to P16 and P18 cite
-D7141-082 to 092. v1.12: P17 cites D7141-081. v1.11: P13 cites D7141-080.
+v1.21 (2026-12-09): the version paragraph and P14 rewrapped (cosmetic,
+D7141-049). v1.20: P14 cites D7141-102. v1.19: doc review 2c6d-6 applied to
+P4, P13, P14 and P15 (wording; no principle changed). v1.18: P4 cites
+D7141-101. v1.17: P4 cites D7141-100. v1.16: P12 cites D7141-098 and 099
+(RFC-0005 and RFC-0009 accepted). v1.15: P12 cites D7141-097 (RFC-0010
+accepted). v1.14: P13, P14 and P19 cite D7141-093 to 096. v1.13: P4, P10,
+P12 to P16 and P18 cite D7141-082 to 092. v1.12: P17 cites D7141-081.
+v1.11: P13 cites D7141-080.
 v1.10: P17 cites D7141-079. v1.9: P12 cites D7141-078 (RFC-0007 accepted).
 v1.8: P11, P12 and P16 cite D7141-073 to D7141-077 (decision audit 7141-39).
 v1.7: P10 (rendering), P12 (delegated acceptance) and P13 (approvals,
@@ -96,8 +97,8 @@ A principle changes only through a new decision that supersedes its source.
   and free tools first, each approved after evaluation (one with an open
   advisory only by explicit exception), pinned exactly, at least 30 days
   old unless it fixes a published advisory, and moved to each new
-  eligible release by an automated pull request; Windows and
-  Linux builds are unsigned for now, and macOS builds can be signed
+  eligible release by an automated pull request; Windows and Linux builds
+  are unsigned for now, and macOS builds can be signed
   (D7141-002, D7141-009, D7141-012, D7141-045, D7141-054, D7141-062,
   D7141-063, D7141-069, D7141-070, D7141-080, D7141-082, D7141-090,
   D7141-093, D7141-094).
@@ -108,12 +109,11 @@ A principle changes only through a new decision that supersedes its source.
   tool-required JavaScript and one-line launchers the only exceptions;
   pull requests wait only on fast Linux checks and a local
   `npm run check`, while macOS and Windows run after a merge or nightly
-  (D7141-020,
-  D7141-035, D7141-058, D7141-083, D7141-095); agents run without a
-  sandbox for now, and any future one serves every harness, but they may
-  not read credential files, and the agent CLI's allow list stays empty;
-  release-action deny rules wait for the commander's word (D7141-052,
-  D7141-064, D7141-089, D7141-102).
+  (D7141-020, D7141-035, D7141-058, D7141-083, D7141-095); agents run
+  without a sandbox for now, and any future one serves every harness, but
+  they may not read credential files, and the agent CLI's allow list stays
+  empty; release-action deny rules wait for the commander's word
+  (D7141-052, D7141-064, D7141-089, D7141-102).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,

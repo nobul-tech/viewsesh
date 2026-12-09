@@ -176,6 +176,18 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - 7141-55 merged: RFC-0008 v1.6 wording fixes (D7141-017 and 102
     applied). Its independent reviewer said "not yet", so RFC-0008 is not
     accepted yet; its requirement findings come first (Next 2).
+  - **First push (2026-12-09).** Final leak re-check clean; `main`
+    squashed to one root commit (D7141-066), the earlier history kept on
+    the commander's machine. GitHub's repository uses SHA-256 object
+    hashes, so on his word ("56-1) option b") the root commit was
+    recreated, byte for byte, in a SHA-256 repository and pushed; the
+    working checkout at `~/repos/viewsesh` is now that repository, and
+    the SHA-1 one is archived beside it ("do the swap now"). The first
+    `ci` run failed in `guard`: its push range step skipped a new branch
+    only for 40 zeros, while SHA-256 sends 64. PR #1 skips on
+    `github.event.created` instead; it passed review and CI, merged, and
+    the next push run on `main` ran the range step and passed. `ci`,
+    `platforms` (macOS, Windows) and Dependabot are green on `main`.
 - **Next** (every open to-do in the session's record, in order):
   1. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
      scaffolding's platform-matrix jobs (RFI 7141-53-2); `doc-reviewer.md`
@@ -196,14 +208,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      (the amendment also replaces RFC-0000's line on changing accepted
      RFCs). Also from 7141-55: `ci.yml`'s header lists jobs that live in
      `platforms.yml`; `zizmor.md` still names Ubuntu 22.04.
-  3. **First push.** On the final `main`: re-run the leak check
-     (`7141-27-leakcheck-tools/rerun_all.sh`) and gitleaks over the tree
-     and all history with `--redact`; squash to one root commit with
-     `squash_root.sh --apply`, keeping the bundle and `pre-squash-main`
-     locally (D7141-066); add the remote and push `main` only on the
-     commander's go.
-  4. **After the push.** Watch the Linux gate and the first post-merge
-     macOS and Windows run (D7141-095); run the writer-lock probes
+  3. **Repository rules.** No ruleset is applied yet (RFC-0008
+     "Bring-up" step 5), so `main` takes direct and force pushes; the
+     commander applies the committed rulesets once `npm run repo:settings`
+     exists, or by hand before then.
+  4. **After the push.** Run the writer-lock probes
      (`7141-44-lock-probes/`) on Windows and Linux, which gate RFC-0002's
      acceptance; run the D7141-063 tools' Phase 2 tests locally on Windows
      and an Ubuntu container (RFI 7141-46-4, D7141-095); the commander
@@ -253,8 +262,8 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   12. **Session end** (D7141-092): copy each mission worktree's scratch
       out, then remove the worktrees and merged branches; the commander
       runs `aitools` to redeploy the `/delegate` skill.
-- **Blocked:** the first push waits only for the commander's go; items 1
-  and 2 can land before or after it.
+- **Blocked:** nothing; from now on every change reaches `main` by pull
+  request.
 
 ## 2026-12-08, evening: session 64a39e81 (session commander 7141)
 
