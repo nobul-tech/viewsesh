@@ -1,0 +1,67 @@
+# Spike 7141-67 S3 (research 7141-61 section 14): the semantic query path
+# end to end on the reference machine (RFC-0001: ubuntu-24.04, 4 vCPU,
+# 16 GB): granite-97m query embedding, binary scan of codes read from
+# node:sqlite, int8 rescoring, at 84,000 to 12,000,000 synthetic vectors.
+# Runs spike/search/s3/s3-runner.ts. Throwaway: lives only on branch
+# docs/7141-67-search-spike-runs-s3 and is never merged. Results go to the job
+# log between marker lines (no artifacts). Actions pinned by commit as ci.yml
+# pins them (REQ-SEC-152, D7141-093); runner by version; values reach run:
+# only through env:.
+name: spike-search-s3
+
+on:
+  push:
+    branches: [docs/7141-67-search-spike-runs-s3]
+    paths:
+      - "spike/search/s3/**"
+      - ".github/workflows/spike-search-s3.yml"
+
+permissions: {}
+
+jobs:
+  s3:
+    name: s3 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Runner facts
+        env:
+          IMAGE_OS: ${{ runner.os }}
+          RUNNER_ARCH_NAME: ${{ runner.arch }}
+        run: |
+          echo "runner os=${IMAGE_OS} arch=${RUNNER_ARCH_NAME} image=${ImageOS:-?} version=${ImageVersion:-?}"
+          uname -a
+          nproc
+          free -m
+          df -h "$RUNNER_TEMP" /
+          lscpu | head -n 20
+      # Node 24.22.3, the CLI floor (docs/engineering/tool-evaluations/node.md);
+      # Electron 45.6.2's utility process runs Node 24.23.0 (S1).
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.3
+      - name: Versions
+        run: node -p "process.version + ' sqlite ' + process.versions.sqlite"
+      - name: Install the spike packages (lockfile, scripts off)
+        working-directory: spike/search
+        run: npm ci --ignore-scripts
+      - name: Fetch the pinned model (size and SHA-256 checked)
+        run: node spike/search/fetch-models.ts "$RUNNER_TEMP/models" granite-97m-multilingual-r2
+      - name: S3 runs
+        env:
+          RUNNER_LABEL: ${{ matrix.os }}
+        run: |
+          node spike/search/s3/s3-runner.ts --models-dir "$RUNNER_TEMP/models" --work-dir "$RUNNER_TEMP/s3" \
+            --label "$RUNNER_LABEL" --reps 3 --queries 12 --delete-after
