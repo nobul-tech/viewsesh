@@ -62,8 +62,9 @@ A principle changes only through a new decision that supersedes its source.
 - **P3 One library, nothing stored twice.** viewsesh keeps its own
   deduplicated copy and renders from it; a copy found in another place is
   another occurrence of the same transcript. Derived, rebuildable search
-  indexes may sit in a file of their own beside it, holding no source line
-  (D7141-007, D7141-008, D7141-037, D7141-047, D7141-116).
+  indexes may sit in a file of their own, in a subdirectory of the library,
+  holding no source line (D7141-007, D7141-008, D7141-037, D7141-047,
+  D7141-116).
 - **P4 Everywhere, offline.** The latest macOS on Apple silicon, the two newest
   Windows 11 feature updates, and Ubuntu 26.04 and 24.04 LTS. No network calls
   except fetching its own updates from GitHub Releases, verified against a
