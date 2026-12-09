@@ -9,6 +9,18 @@
 
 Versions:
 
+- v1.4 (2026-12-09, doc review fef5-9 of the v1.3 edits): question 11
+  and the test plan leave the undetected sync clients to the first-run
+  notice, as Design does; the Design sentence on those clients allows
+  for a synced row that covers their folder; the RFC-0012
+  item places the search process's `work/<id>/` under the cache role;
+  the `mount` parse rule quotes its separators; long sentences split and
+  paragraphs refilled. No requirement changed. Then mission 7141-74, on
+  fef5-9's three questions: on macOS the current Dropbox, Box and Google
+  Drive clients sit under `~/Library/CloudStorage/` (expected, question
+  11 confirms); Permissions and Security and privacy claim umask 077 for
+  SQLite's files only, as REQ-SEC-530 does; the `process.env` lint row
+  names the packaged `--cli` mode's own SQLite variables.
 - v1.3 (2026-12-09, mission 7141-74-files-logging-rfc): design review
   fef5-7 (round 2) found round 1's eight blocking findings resolved and
   two new ones, both fixed. N1: SQLite reads `SQLITE_TMPDIR` and `TMPDIR`
@@ -432,25 +444,25 @@ once, when it initializes in a process: set before a process's first
 after it, it received none (design review fef5-7's probe, confirmed by
 mission 7141-74, Node 26.3.1 with SQLite 3.53.2 on macOS; 3.54.1 and
 Linux inferred from the same code). So a process's SQLite temporary
-directory is fixed for its life, and it lives in the cache role, not in
-a library the process may stop using or whose disk may go away: a
-parent that starts a process opening `node:sqlite` chooses that
-process's `<id>` and sets, in its environment, `SQLITE_TMPDIR` and
-`TMPDIR` to `work/<id>/` under the cache role on macOS and Linux, or
-`TMP` and `TEMP` on Windows, where SQLite 3.54.1 follows `TMP` and
-Node's `os.tmpdir()` follows `TEMP` (spikes S2 and S3; REQ-PTH-031).
-The parent creates nothing: the main process, which starts the search
-and index processes, opens no `work/` directory (RFC-0001 REQ-STO-007).
-The child creates the directory and locks its `owner.lock` at once, as
+directory is fixed for its life. It lives in the cache role, not in a
+library the process may stop using or whose disk may go away. A parent
+that starts a process opening `node:sqlite` chooses that process's
+`<id>` and sets, in its environment, `SQLITE_TMPDIR` and `TMPDIR` to
+`work/<id>/` under the cache role on macOS and Linux, or `TMP` and
+`TEMP` on Windows, where SQLite 3.54.1 follows `TMP` and Node's
+`os.tmpdir()` follows `TEMP` (spikes S2 and S3; REQ-PTH-031). The
+parent creates nothing: the main process, which starts the search and
+index processes, opens no `work/` directory (RFC-0001 REQ-STO-007). The
+child creates the directory and locks its `owner.lock` at once, as
 RFC-0002 has every process do, before its first SQLite connection, and
-keeps it until it exits (REQ-PTH-032), so no unlocked directory waits
-for RFC-0002 REQ-SEC-091's cleanup and the directory outlives every
-library change. Working copies of RFC-0002 REQ-PRV-050 stay in the open
-library's `work/`. A process with no parent to set the variables (the
-CLI in packaged `--cli` mode) sets them in its own environment before
-SQLite initializes, that is, before its first connection, and
-REQ-SEC-506's test proves it. Two SQLite pragmas were measured and not
-taken (Alternatives).
+holds the lock until it exits (REQ-PTH-032). So no unlocked directory
+waits for RFC-0002 REQ-SEC-091's cleanup, and the directory outlives
+every library change. Working copies of RFC-0002 REQ-PRV-050 stay in
+the open library's `work/`. A process with no parent to set the
+variables (the CLI in packaged `--cli` mode) sets them in its own
+environment before its first SQLite connection, and REQ-SEC-506's test
+proves it. Two SQLite pragmas were measured and not taken
+(Alternatives).
 
 ### Electron and Chromium
 
@@ -488,7 +500,7 @@ classes the location by the mount's file-system type:
 
 - **Linux** reads `/proc/self/mountinfo` with `fs`, decodes its octal
   escapes (`\040` for a space), and takes the longest mount point that
-  holds the path; the file-system type follows the ` - ` separator.
+  holds the path; the file-system type follows the `" - "` separator.
   Where that file cannot be read, `fs.statfsSync`'s type stands in, with
   the network numbers of `linux/magic.h` (NFS `0x6969`, SMB `0x517B`,
   CIFS `0xFF534D42`, SMB2 `0xFE534D42`, 9p `0x01021997`, AFS `0x5346414F`
@@ -498,11 +510,12 @@ classes the location by the mount's file-system type:
   in the kernel, but smbfs and other network types get a number at load
   time (fef5-2, Q1). So the main process, and the CLI outside Node's
   permission model, run `/sbin/mount` by absolute path, with no
-  arguments and no shell. Each line reads `<device> on <mount point>
-  (<type>, <options>)`, and a mount point may hold spaces and parentheses
-  unescaped, so the parser takes the type from the last ` (` of the line
-  and the mount point from between the first ` on ` and that ` (`, then
-  picks the longest mount point that holds the path.
+  arguments and no shell. Each line reads
+  `<device> on <mount point> (<type>, <options>)`, and a mount point may
+  hold spaces and parentheses unescaped. So the parser takes the type
+  from after the line's last `" ("`, and the mount point from between the
+  first `" on "` and that `" ("`; then it picks the longest mount point
+  that holds the path.
 - **Windows**: Node's `statfs` type is always 0 (fef5-2, Q1; spike S1),
   so the real path decides: `realpathSync.native` gives `\\server\share`
   for a share and, by inference from libuv's source, for a mapped network
@@ -519,12 +532,16 @@ classes the location by the mount's file-system type:
 - **Synced folders.** `~/Desktop` and `~/Documents` count as synced on
   macOS because iCloud's Desktop and Documents option syncs them, and how
   it shows on disk is not yet known (Unresolved question 1). Dropbox, Box
-  and Google Drive for desktop are not detected yet (question 11), so a
-  library in their folders classes as local and gets no confirmation; the
-  first-run notice names them and says the same risk applies (RFC-0001
-  REQ-UI-017, "Changes other documents need"). The confirmation says that
-  a sync client can copy a live database mid-write, leaving a copy that
-  does not open, and can replace files with placeholders.
+  and Google Drive for desktop are expected on current macOS under
+  `~/Library/CloudStorage/`, which the synced row covers (not checked
+  against their documentation); on Windows and Linux, and in older macOS
+  places such as `~/Dropbox`, they are not detected yet (Unresolved
+  question 11), so a library in their folders there gets no
+  confirmation; the first-run notice names them and says the
+  same risk applies (RFC-0001 REQ-UI-017, "Changes other documents
+  need"). The confirmation says that a sync client can copy a live
+  database mid-write, leaving a copy that does not open, and can replace
+  files with placeholders.
 
 ### Backups and indexers
 
@@ -572,7 +589,7 @@ methodology gains ("Changes other documents need").
 On macOS and Linux every `mkdir` and `open` in viewsesh's code passes
 0700 or 0600, which holds under Ubuntu's effective umask 002 and macOS's
 022 (research 7141-69 sections 3.1 and 3.3; REQ-SEC-500, 501). SQLite
-and Chromium create files with no mode from viewsesh: under umask 022,
+creates its files with no mode from viewsesh: under umask 022,
 `node:sqlite` created `viewsesh.db` with 0644, and under umask 077 with
 0600 (design review fef5-3's probe on macOS). So each process sets umask
 077 on its main thread at startup (REQ-SEC-530), and RFC-0002
@@ -676,17 +693,17 @@ writer opens its first file in a directory and at each UTC date. The age
 rule deletes files more than 30 days old. The size rule deletes files of
 every date but the current one, future dates included, so a clock set
 back cannot keep them from counting; it goes oldest first and skips a
-file modified in the last 60 seconds. Future-dated files, the newest
-records after a clock change, go last, and the age rule reaches them
-once the clock passes their date by 30 days. A file another writer
-already deleted is skipped without a record. When the current date's
-files alone exceed the cap, REQ-LOG-035 and 037 cap every file opened
-there, so CLI runs and restarted processes add at most one capped file
-of a few records each (`log.opened`, `log.capped`, `fatal`) until the
-next date's pruning. Each deletion
-is recorded in the deleting writer's current file, which is the next log
-file to be written (REQ-LOG-024). Other desktop apps cap their logs too
-(fact check fef5-2, Q9).
+file modified in the last 60 seconds. Future-dated files, which a clock
+set back leaves behind, sort as the newest dates and go last; the age
+rule reaches them once the clock passes their date by 30 days. A file
+another writer already deleted is skipped without a record. When the
+current date's files alone exceed the cap, REQ-LOG-035 and 037 cap
+every file opened there, so each CLI run and restarted process adds at
+most one capped file of a few records (`log.opened`, `log.capped`,
+`fatal`) until the next date's pruning. Each deletion is recorded in
+the deleting writer's current file, which is the next log file to be
+written (REQ-LOG-024). Other desktop apps cap their logs too (fact
+check fef5-2, Q9).
 
 ### Verbose logging
 
@@ -744,7 +761,7 @@ is allowed:
 | `node:os` `tmpdir` and `homedir` (named, default and namespace imports) | `paths/inputs.ts` |
 | `app.getPath`, `app.setAppLogsPath` | none |
 | `app.setPath` | the main process's startup module, with the resolver's results (REQ-PTH-009, 010) |
-| `process.env` | `paths/inputs.ts`; the settings module; RFC-0010's update module (`VIEWSESH_UPDATES`); the CLI's output module (`NO_COLOR`, `TERM`); the startup check of REQ-SEC-510; the child-start module, which sets a child's variables (REQ-PTH-031); the location-check module (`OneDrive*`); the marker module (`SystemRoot`) |
+| `process.env` | `paths/inputs.ts`; the settings module; RFC-0010's update module (`VIEWSESH_UPDATES`); the CLI's output module (`NO_COLOR`, `TERM`); the startup check of REQ-SEC-510; the child-start module, which sets a child's variables (REQ-PTH-031) and, in packaged `--cli` mode, the CLI's own before its first SQLite connection; the location-check module (`OneDrive*`); the marker module (`SystemRoot`) |
 | `console.*`, `process.stdout.write`, `process.stderr.write` | the logger and the CLI's output module |
 | `fs.mkdir`, `fs.writeFile`, `fs.open` and their forms without a `mode` | none |
 | `localStorage`, `sessionStorage`, `indexedDB`, `caches`, `document.cookie` | none |
@@ -819,8 +836,8 @@ threat RFC-0004 gains ("Changes other documents need"):
   encode a few bytes per record in counts and list choices, at most 100
   records a second, into a log that stays on the user's machine.
 - **Temporary files** stay in owner-only working directories
-  (REQ-SEC-505, 506; REQ-PTH-031, 032); umask 077 keeps SQLite's and
-  Chromium's own files owner-only (REQ-SEC-530).
+  (REQ-SEC-505, 506; REQ-PTH-031, 032); umask 077 keeps SQLite's own
+  files owner-only (REQ-SEC-530).
 - **Crash dumps**: viewsesh writes none (REQ-SEC-509, 511). The
   OS's own handlers (macOS `.ips` reports, Windows Error Reporting,
   Ubuntu's apport) stay as the user set them and may keep process memory;
@@ -864,7 +881,7 @@ threat RFC-0004 gains ("Changes other documents need"):
 | Property over generated terminal states, `NO_COLOR` and `TERM` values and `--no-color`: colour only when every condition holds; over generated arguments holding ESC, C1 controls and bidirectional code points: standard error prints their markers and no such byte | REQ-CLI-106, 107 |
 | Unit on three OSes: a directory and a file created under each role and in the library get 0700 and 0600 under umask 002 and 022, and SQLite's files 0600 under the process's umask 077; on Windows no ACL call is made and `library.acl-unchecked` is logged at open; a location outside `%USERPROFILE%`, compared by real path and case-insensitively, asks for confirmation in the app and warns in the CLI | REQ-SEC-500 to 504, 530, 531 |
 | Packaging test: start the release artifact with each Chromium logging switch and variable: it exits with no window and the library unopened, and any file Chromium wrote before the check ran is recorded (Unresolved question 12); a bundle scan finds no `crashReporter` call; after the file-tree probe, no Windows Error Reporting registry value, apport setting or macOS crash-reporting preference changed | REQ-SEC-509 to 511 |
-| Unit with injected mount tables, `statfs` results and real paths per OS, one case per row of "Location checks": the class and outcome; on Linux CI, a loopback NFS export and a loopback SMB share mounted on the runner are refused; E2E: the refusal names the type, the CLI exits 3, the confirmation names the risk and the clients not detected, the status bar and standard error warn; a recorded run on the commander's machines with an SMB share on macOS and a mapped network drive on Windows | REQ-SEC-512 to 517 |
+| Unit with injected mount tables, `statfs` results and real paths per OS, one case per row of "Location checks": the class and outcome; on Linux CI, a loopback NFS export and a loopback SMB share mounted on the runner are refused; E2E: the refusal names the type, the CLI exits 3, the confirmation names the risk, the status bar and standard error warn; a recorded run on the commander's machines with an SMB share on macOS and a mapped network drive on Windows | REQ-SEC-512 to 517 |
 | Unit: `CACHEDIR.TAG` bytes and `.trackerignore` in a new library and cache role; E2E on macOS: `tmutil isexcluded` reports `index/` and `work/` excluded and `viewsesh.db` and `logs/` not; on Windows: `NotContentIndexed` on the library and a file created later; both after an app open and after a packaged `--cli` open; a spy shows each command started by absolute path, with no shell, the library open not waiting for it, and its exit code logged | REQ-SEC-518 to 523, 532, 533 |
 | Packaging test: the macOS `Info.plist` holds the five usage descriptions | REQ-SEC-524 |
 | Property over hostile fixtures and injected errors whose messages and paths hold sentinel strings: no log record holds a path, a locator's bytes, an error message or stack text, or a sentinel; frames are relative; a unit test reads the privacy text's sentence on path hashes | REQ-SEC-525 to 528 |
@@ -915,10 +932,12 @@ threat RFC-0004 gains ("Changes other documents need"):
     Suggested answer: keep it; the inherited ACL there is unknown to
     viewsesh.
 11. **Other sync clients.** Dropbox, Box and Google Drive for desktop
-    (on Windows a virtual drive whose `statfs` type reads 0) are not
-    detected. Suggested answer: a research check reads where each client
-    documents its folders, and the check adds them; until then the
-    confirmation and the first-run notice name them.
+    are not detected on Windows (Google Drive is a virtual drive whose
+    `statfs` type reads 0) or Linux, nor in older macOS places such as
+    `~/Dropbox`. Suggested answer: a research check reads where each
+    client documents its folders on each OS, confirms the macOS
+    `~/Library/CloudStorage/` path, and the check adds the rest; until
+    then the first-run notice names them.
 12. **Does Chromium write a log file before REQ-SEC-510's check runs?**
     The check runs in the main script, after Chromium's own logging
     starts (research 7141-69 section 3.4). Suggested answer: the
@@ -964,8 +983,8 @@ security requirements are mapped to threats before it binds.
   names the writers, the relays and each SQLite process's temporary
   directory in the cache role, kept for its life, and moves `pending/`
   from the user-data directory to the data role (the same directory on
-  macOS and Windows, not on Linux); "Library
-  location" moves `sessionData` to the cache role.
+  macOS and Windows, not on Linux); "Library location" moves
+  `sessionData` to the cache role.
 - **[RFC-0002](0002-data-model-provenance-dedup.md)** (Proposed):
   "Library files" names log files `.jsonl` with this RFC's caps and
   retention, and adds `.trackerignore`, `index/CACHEDIR.TAG` and
@@ -976,13 +995,13 @@ security requirements are mapped to threats before it binds.
   second `work/<id>/`, under the cache role, whose path its parent chose
   (REQ-PTH-031, 032); REQ-SEC-061's Windows clause is the inherited ACL
   and REQ-SEC-068 does not check it on Windows; the network file system
-  question leaves
-  "Unresolved questions", answered by REQ-SEC-512.
+  question leaves "Unresolved questions", answered by REQ-SEC-512.
 - **[RFC-0012](0012-search.md)** (Proposed): REQ-SRC-182 lets the search
-  process keep SQLite's temporary files in its own `work/<id>/`
-  (REQ-SEC-506); the `SearchIndex` module writes `index/CACHEDIR.TAG`;
-  the search and index processes relay their log records (REQ-LOG-011),
-  which answers its Unresolved question 9 and the marker part of 8.
+  process keep SQLite's temporary files in its own `work/<id>/` under
+  the cache role (REQ-SEC-506); the `SearchIndex` module writes
+  `index/CACHEDIR.TAG`; the search and index processes relay their log
+  records (REQ-LOG-011), which answers its Unresolved question 9 and the
+  marker part of 8.
 - **[RFC-0010](0010-updates.md)** (Accepted): REQ-SEC-307's `updates`
   directory moves to the cache role under a new ID, 307 superseded;
   "Process" names `update-state.json` in the config role.
