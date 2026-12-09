@@ -322,8 +322,8 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     of line bytes are text worth embedding, where the research assumed
     10 to 50%, so his whole library needs about 80,000 vectors (some
     35 MB) rather than 0.5 to 1.5 million.
-  - The commander's answers, queued as decision rows for `decisions.md`
-    once PR #11 merges (it adds D7141-116 and 117 there): D7141-115
+  - The commander's answers, recorded in `decisions.md` v1.37 after PR #11
+    added D7141-116 and 117 (see below): D7141-115
     (axe-core as a test-only dependency, RFI 7141-96), D7141-118 (a
     read-only MCP server over stdio, specified in its own v0.2 RFC; in
     v0.1 the CLI's `--json` output is the programmatic interface, with no
@@ -336,57 +336,85 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     by `ci:release` with a GitHub App token, RFI 7141-101) and D7141-123
     (the semantic search backend always runs, and the setting decides
     only whether queries use semantic results, clarifying D7141-108).
-    Mission 7141-68 changes RFC-0012 to follow D7141-123 before PR #11
-    merges.
   - Mission 7141-72: RFC-0009 v1.7 and RFC-0010 v1.6, by pull request
     (D7141-056), give 64-hex build hashes, as RFC-0008's "Build
     identity" has them, and cite the split RFC-0001 and RFC-0002 IDs by
     the parts they mean; RFC-0009's accessibility test row runs RFC-0011
     REQ-UI-236's check. Research 7141-5 v1.4 gains `Since` markers:
     RFC-0008 pins `npm@12.2.2` and CI zizmor-action v0.8.1, not the
-    note's 12.2.3 and v0.9.2.
+    note's 12.2.3 and v0.9.2. Merged as PR #20 (`c9dd954`), with research
+    index v1.8.
+  - Merged, tool records and scaffolding (mission 7141-70): PR #21
+    (`06b51bc`, the `yaml` record answers the commander's questions on
+    maintenance, audits and alternatives), PR #22 (`4779b03`, the
+    approvals of RFIs 7141-98 to 101 recorded and the attestation
+    Action's Phase 2 test passed), PR #24 (`65e32cc`, the `@types/node`
+    record) and PR #19 (`e469e23`, npm workspaces, the npm 12.2.2
+    lockfile and the `repo-check` workspace checks).
+  - PR #11 (`9b33cba`, mission 7141-68): RFC-0012 v1.13, search,
+    Proposed, with D7141-116 and 117; its requirements split to one
+    obligation each (v1.8), always-on indexing (D7141-123) and pause,
+    resume, reindex and concurrent indexing (D7141-126).
+  - The commander's later answers, recorded in `decisions.md` v1.37 with
+    the rows above: D7141-124 (behavioural evals run through each
+    harness's CLI in print mode, on change and weekly, with no budget
+    limit; RFI 7141-112), D7141-125 (instructions for agents are plain
+    and positive, with no booster words or negated scope lines; RFIs
+    7141-113 and 115), D7141-126 (pause, resume and reindex of the
+    embeddings; RFI 7141-114), D7141-127 to 135 (files under
+    `%LOCALAPPDATA%\nobul\viewsesh` on Windows and in the XDG base
+    directories on Linux, log retention, no crash reporter, logs with no
+    library, synced and network folders, backups and indexers, path
+    hashes, Windows access control; RFIs 7141-103 to 111), D7141-136
+    (`yaml` 2.9.1 approved; RFI 7141-116) and D7141-137 (CPython 3.15.3
+    with `uv` on the commander's Mac; RFI 7141-117). Principles v1.29
+    cite them all and add P21 (D7141-125); the Intent statements of
+    `decisions.md` and `design-principles.md` state their scope
+    positively.
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-65 (spikes: the writer lock on Windows
      and Linux, `getPathForFile`, `utilityProcess` and `--permission`,
      100k-row rendering, export memory, Vitest under Electron), 7141-67
      (search spikes S2 to S5 and S8: indexing rate, query time at scale
      and where an approximate index is needed, query time while
-     embedding runs), 7141-68 (RFC-0012, search: PR #11, changed for
-     D7141-123, then its amendments to other documents and the split of
-     its compound requirements), 7141-70 (scaffolding: PR #19, npm
-     workspaces, the npm 12.2.2 lockfile and the `repo-check` workspace
-     checks), 7141-72 (this log, the decision rows above, the
-     follow-ups) and 7141-73 (RFC-0005 v1.6 area rules and a test-first
-     hook, RFC-0008 mutation testing and review rules, a new RFC-0014 on
-     harness evaluation), under the commander's "90) proceed with all
-     work that is not blocked. all missions are approved to download
-     packages adhering to web standards and tool-eval guidance." (RFI
-     7141-90).
-  2. **Decisions:** D7141-115 and 118 to 123 into `decisions.md`, with
-     the principles citing them and D7141-105's source given its
-     locator, once PR #11 merges (mission 7141-72).
+     embedding runs), 7141-68 (RFC-0012's amendments to other
+     documents), 7141-70 (scaffolding), 7141-72 (this log, the decision
+     rows, the follow-ups), 7141-73 (RFC-0005 v1.6 area rules and a
+     test-first hook, RFC-0008 mutation testing and review rules, a new
+     RFC-0014 on harness evaluation) and 7141-74 (RFC-0013), under the
+     commander's "90) proceed with all work that is not blocked. all
+     missions are approved to download packages adhering to web
+     standards and tool-eval guidance." (RFI 7141-90).
+  2. **D7141-125 remediation:** the repository's agent-facing files
+     rewritten as plain positive instructions, each rule's meaning
+     checked before and after: `AGENTS.md`, `CLAUDE.md` and the
+     `docs/`, `rfcs/` and `fixtures/` guides (mission 7141-72),
+     `docs/engineering/agentic-development.md` (mission 7141-73), and
+     `agents/prompts/` and `agents/rules/` (mission 7141-70); the
+     commander's aitools rules through an aitools issue (cross-repo).
   3. **Acceptance:** RFC-0001 after the spike results and RFC-0012's
      amendments; RFC-0002 after the Windows and Linux writer-lock
-     evidence; RFC-0011; RFC-0012 after its compound requirements are
-     split.
+     evidence; RFC-0011; RFC-0012.
   4. **Split-ID citations** outside RFC-0001 and 0002, after mission
      7141-68's amendments merge: RFC-0003, 0006 and 0008, `PRIVACY.md`,
      agentic-development, the tool records and the fixtures (their
      `case.json` files and generators), by mission 7141-63's map.
      RFC-0011's "Still to make" list names the RFC-0009 test-row change
-     that mission 7141-72 makes; accepted RFC-0009 now cites Proposed
+     that mission 7141-72 made; accepted RFC-0009 now cites Proposed
      RFC-0011's REQ-UI-236, to be confirmed when RFC-0011 is accepted.
   5. **Spike-results amendments**, after missions 7141-65 and 7141-67
      report: RFC-0001 (Electron's utility process does not enforce
-     `--permission`; the network test covers the CLI on the Node 24
-     floor; macOS `allow-jit` on the app and its helper; the Linux
-     Chromium sandbox in packaging), RFC-0008 (a Developer ID release
-     smoke on the macOS runner; entitlements) and RFC-0004 (residual
-     risks). RFC-0001 and RFC-0008's "24.22.3 at this version" becomes
-     24.24.0.
-  6. **RFC-0013, application files and logging** (research 7141-69),
-     once RFC-0012 merges and the commander answers RFIs 7141-103 to
-     111.
+     `--permission`; Node 24's `--permission` does not block network
+     connects, to re-test on 24.24.0, and the network test covers the
+     CLI on the Node 24 floor; macOS `allow-jit` on the app and its
+     helper; the Linux Chromium sandbox in packaging), RFC-0008 (a
+     Developer ID release smoke on the macOS runner; entitlements) and
+     RFC-0004 (residual risks). RFC-0001 and RFC-0008's "24.22.3 at this
+     version" becomes 24.24.0.
+  6. **RFC-0013, application files and logging** (mission 7141-74, from
+     research 7141-69 and D7141-127 to 135), with its amendments to
+     RFC-0001, 0002, 0004, 0008, 0010, 0011 and 0012 and the methodology.
+     Then the MCP server RFC for v0.2 (D7141-118).
   7. **Dated re-pins** (D7141-094): axe-core 4.14.1 on or after
      2026-12-16 (D7141-115); release-please on or after 2026-12-17;
      zizmor-action v0.9.2 with zizmor 1.33.1 on or after 2026-12-24;
@@ -402,7 +430,7 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      commits are already off in the repository's settings (RFI 7141-84).
      Once applied, its required CodeQL check blocks every merge until
      `codeql.yml` reports (RFC-0008 "Still needed").
-  9. **Scaffolding** (RFC-0005, RFC-0008; mission 7141-70, PR #19 first):
+  9. **Scaffolding** (RFC-0005, RFC-0008; mission 7141-70, after PR #19):
      lefthook wiring; `tools/repo-check`, `tools/md-lint` (MD013 skips
      code blocks, MD024 `siblings_only`), `tools/agent-sync` and
      `tools/trace`; the fixture generators' `tsconfig` and their
@@ -412,10 +440,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      setup-node (D7141-093); the automated pin job (D7141-094); a CI step
      that prints and checks the Node, SQLite and Python versions; Forge
      test A v1.1, first on macOS arm64; the packager pull request on or
-     after 2027-01-07; the Phase 2 tests of the CodeQL and attestation
-     Actions (D7141-119, 120) before `codeql.yml` and `release.yml`;
-     answers to the commander's questions on `yaml` (D7141-121); the
-     arm64 runners in `platforms.yml` with the platform-matrix jobs, each
+     after 2027-01-07; `codeql.yml` and `release.yml`, whose Actions'
+     Phase 2 tests have passed (D7141-119, 120); the `yaml` 2.9.1 pin
+     (D7141-136); the arm64 runners in `platforms.yml` with the platform-matrix jobs, each
      added to `report-failure`'s `needs` and condition (RFI 7141-53-2);
      tests named with REQ-BLD-054 and 086 for the `trailers` checks
      (today two test names cite REQ-BLD-054 and none REQ-BLD-086).
@@ -429,7 +456,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       (D7141-062); the npm name `viewsesh` (RFC-0008); his Developer ID
       certificate, after which he signs macOS builds (D7141-090); the
       Windows 11 desktop spikes (RFC-0010); the GitHub App token for
-      release-please (D7141-122); the open RFIs 7141-103 to 114.
+      release-please (D7141-122); the Anthropic API key as a repository
+      secret for CI-based review, when he is ready (D7141-017, RFI
+      7141-112).
   12. **Smaller follow-ups:** verify the agent CLI and Antigravity store
       paths on Windows and Linux before release (RFC-0003).
   13. **Observations to settle in their RFCs:** the app's one utility
