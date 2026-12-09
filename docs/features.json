@@ -28,7 +28,11 @@
       "title": "Format, stop-check and session-context hooks",
       "requirements": ["REQ-HRN-008", "REQ-HRN-009", "REQ-HRN-010", "REQ-HRN-011", "REQ-HRN-012", "REQ-HRN-025", "REQ-HRN-026", "REQ-HRN-028", "REQ-HRN-044"],
       "status": "failing",
-      "tests": ["tools/agent-hooks/test/format-on-edit.test.ts", "tools/agent-hooks/test/check-on-stop.test.ts", "tools/agent-hooks/test/session-context.test.ts"]
+      "tests": [
+        "tools/agent-hooks/test/format-on-edit.test.ts",
+        "tools/agent-hooks/test/check-on-stop.test.ts",
+        "tools/agent-hooks/test/session-context.test.ts"
+      ]
     },
     {
       "id": "F-HRN-005",
@@ -40,7 +44,21 @@
     {
       "id": "F-HRN-006",
       "title": "Git pre-commit and CI corpus guard (the D7141-010 guarantee)",
-      "requirements": ["REQ-HRN-017", "REQ-HRN-029", "REQ-HRN-030", "REQ-HRN-031", "REQ-HRN-032", "REQ-HRN-033", "REQ-HRN-034", "REQ-HRN-035", "REQ-HRN-036", "REQ-HRN-037", "REQ-HRN-038", "REQ-HRN-039", "REQ-HRN-040"],
+      "requirements": [
+        "REQ-HRN-017",
+        "REQ-HRN-029",
+        "REQ-HRN-030",
+        "REQ-HRN-031",
+        "REQ-HRN-032",
+        "REQ-HRN-033",
+        "REQ-HRN-034",
+        "REQ-HRN-035",
+        "REQ-HRN-036",
+        "REQ-HRN-037",
+        "REQ-HRN-038",
+        "REQ-HRN-039",
+        "REQ-HRN-040"
+      ],
       "status": "failing",
       "tests": ["tools/agent-hooks/test/corpus-guard-git.test.ts", "tools/agent-hooks/test/corpus-guard.test.ts"]
     },
@@ -64,7 +82,13 @@
       "requirements": ["REQ-BLD-006", "REQ-HRN-030", "REQ-HRN-031"],
       "status": "passing",
       "note": "Every listed test passes on all three OSes on main at 4be661f (2026-12-09): ci run 48368434523 (jobs test (ubuntu-26.04) and test (ubuntu-24.04)) and platforms run 48368434429 (jobs test (xcode-27) and test (windows-2025)), each job 362 of 362 tests passing (D7141-095, docs/AGENTS.md).",
-      "tests": ["fixtures/synthetic/generators/test/core.test.ts", "fixtures/synthetic/generators/test/claude-code.test.ts", "fixtures/synthetic/generators/test/cursor-cli.test.ts", "fixtures/synthetic/generators/test/antigravity.test.ts", "fixtures/synthetic/generators/test/codex.test.ts"]
+      "tests": [
+        "fixtures/synthetic/generators/test/core.test.ts",
+        "fixtures/synthetic/generators/test/claude-code.test.ts",
+        "fixtures/synthetic/generators/test/cursor-cli.test.ts",
+        "fixtures/synthetic/generators/test/antigravity.test.ts",
+        "fixtures/synthetic/generators/test/codex.test.ts"
+      ]
     },
     {
       "id": "F-HRN-010",
@@ -168,7 +192,18 @@
     {
       "id": "F-EXP-203",
       "title": "Export sets: folder or zip, stems, index, session exports and their custody (RFC-0009)",
-      "requirements": ["REQ-EXP-203", "REQ-EXP-204", "REQ-EXP-205", "REQ-EXP-206", "REQ-EXP-207", "REQ-EXP-208", "REQ-EXP-209", "REQ-EXP-210", "REQ-EXP-211", "REQ-EXP-226"],
+      "requirements": [
+        "REQ-EXP-203",
+        "REQ-EXP-204",
+        "REQ-EXP-205",
+        "REQ-EXP-206",
+        "REQ-EXP-207",
+        "REQ-EXP-208",
+        "REQ-EXP-209",
+        "REQ-EXP-210",
+        "REQ-EXP-211",
+        "REQ-EXP-226"
+      ],
       "status": "failing",
       "tests": ["packages/core/test/integration/export-set.test.ts"]
     },
@@ -189,7 +224,23 @@
     {
       "id": "F-SEC-250",
       "title": "Export safety: names, zip entries, inert Markdown, escapes, owner-only writes, atomic custody, bounded memory, hostile exports (RFC-0009)",
-      "requirements": ["REQ-SEC-250", "REQ-SEC-251", "REQ-SEC-252", "REQ-SEC-253", "REQ-SEC-254", "REQ-SEC-255", "REQ-SEC-256", "REQ-SEC-257", "REQ-SEC-258", "REQ-SEC-259", "REQ-SEC-260", "REQ-SEC-261", "REQ-SEC-262", "REQ-SEC-263", "REQ-SEC-264"],
+      "requirements": [
+        "REQ-SEC-250",
+        "REQ-SEC-251",
+        "REQ-SEC-252",
+        "REQ-SEC-253",
+        "REQ-SEC-254",
+        "REQ-SEC-255",
+        "REQ-SEC-256",
+        "REQ-SEC-257",
+        "REQ-SEC-258",
+        "REQ-SEC-259",
+        "REQ-SEC-260",
+        "REQ-SEC-261",
+        "REQ-SEC-262",
+        "REQ-SEC-263",
+        "REQ-SEC-264"
+      ],
       "status": "failing",
       "tests": ["packages/core/test/export-safety.test.ts", "packages/core/test/integration/export-safety.test.ts"]
     },
@@ -219,7 +270,12 @@
       "title": "Build outputs: JavaScript in dist/, no .ts file shipped, the viewsesh npm package, release fuses (RFC-0008)",
       "requirements": ["REQ-BLD-022", "REQ-BLD-023", "REQ-BLD-082", "REQ-BLD-089"],
       "status": "failing",
-      "tests": ["tools/repo-check/test/integration/build-output.test.ts", "packages/cli/test/integration/npm-package.test.ts", "apps/desktop/test/fuses.test.ts", "apps/desktop/test/e2e/packaging.test.ts"]
+      "tests": [
+        "tools/repo-check/test/integration/build-output.test.ts",
+        "packages/cli/test/integration/npm-package.test.ts",
+        "apps/desktop/test/fuses.test.ts",
+        "apps/desktop/test/e2e/packaging.test.ts"
+      ]
     },
     {
       "id": "F-BLD-024",
@@ -233,7 +289,12 @@
       "title": "Script contract and test tiers: contract scripts, CI steps through them, test file locations, npm test tiers, corpus-tier guards, check duration (RFC-0008)",
       "requirements": ["REQ-BLD-029", "REQ-BLD-030", "REQ-BLD-031", "REQ-BLD-032", "REQ-BLD-033", "REQ-BLD-034", "REQ-BLD-035", "REQ-BLD-036"],
       "status": "failing",
-      "tests": ["tools/repo-check/test/script-contract.test.ts", "tools/repo-check/test/test-layout.test.ts", "tools/repo-check/test/corpus-tier.test.ts", "tools/ci/test/ci-check.test.ts"]
+      "tests": [
+        "tools/repo-check/test/script-contract.test.ts",
+        "tools/repo-check/test/test-layout.test.ts",
+        "tools/repo-check/test/corpus-tier.test.ts",
+        "tools/ci/test/ci-check.test.ts"
+      ]
     },
     {
       "id": "F-BLD-037",
@@ -247,7 +308,12 @@
       "title": "Test-first gates: red-first, test-integrity, features-diff and features:check (RFC-0008)",
       "requirements": ["REQ-BLD-043", "REQ-BLD-044", "REQ-BLD-045", "REQ-BLD-046", "REQ-BLD-047", "REQ-BLD-048", "REQ-BLD-049"],
       "status": "failing",
-      "tests": ["tools/ci/test/red-first.test.ts", "tools/ci/test/test-integrity.test.ts", "tools/ci/test/features-diff.test.ts", "tools/features/test/features-check.test.ts"]
+      "tests": [
+        "tools/ci/test/red-first.test.ts",
+        "tools/ci/test/test-integrity.test.ts",
+        "tools/ci/test/features-diff.test.ts",
+        "tools/features/test/features-check.test.ts"
+      ]
     },
     {
       "id": "F-BLD-050",
@@ -275,7 +341,13 @@
       "title": "Versions and release notes: one repository version, generated changelog, not smoke-tested and unsigned artifacts named, README platform table, per-platform smoke status (RFC-0008)",
       "requirements": ["REQ-BLD-059", "REQ-BLD-060", "REQ-BLD-063", "REQ-BLD-066", "REQ-BLD-067", "REQ-BLD-085"],
       "status": "failing",
-      "tests": ["tools/repo-check/test/versions.test.ts", "tools/repo-check/test/integration/changelog.test.ts", "tools/repo-check/test/release-workflow.test.ts", "tools/repo-check/test/release-notes.test.ts", "tools/repo-check/test/platform-table.test.ts"]
+      "tests": [
+        "tools/repo-check/test/versions.test.ts",
+        "tools/repo-check/test/integration/changelog.test.ts",
+        "tools/repo-check/test/release-workflow.test.ts",
+        "tools/repo-check/test/release-notes.test.ts",
+        "tools/repo-check/test/platform-table.test.ts"
+      ]
     },
     {
       "id": "F-BLD-061",
@@ -283,7 +355,12 @@
       "requirements": ["REQ-BLD-061", "REQ-BLD-062", "REQ-BLD-064", "REQ-BLD-065", "REQ-BLD-083", "REQ-BLD-084", "REQ-BLD-096"],
       "status": "failing",
       "note": "REQ-BLD-061, 062 and 064 are also proven by the first release's hosted run, recorded in the validation report (RFC-0008, Test plan).",
-      "tests": ["tools/repo-check/test/release-workflow.test.ts", "tools/repo-check/test/release-assets.test.ts", "apps/desktop/test/signed-build.test.ts", "apps/desktop/test/e2e/packaging.test.ts"]
+      "tests": [
+        "tools/repo-check/test/release-workflow.test.ts",
+        "tools/repo-check/test/release-assets.test.ts",
+        "apps/desktop/test/signed-build.test.ts",
+        "apps/desktop/test/e2e/packaging.test.ts"
+      ]
     },
     {
       "id": "F-BLD-068",
@@ -319,7 +396,12 @@
       "title": "Languages and OS coverage: TypeScript but for the listed exceptions, standard-library Python oracles run isolated, every workspace tested on three OSes, the platform-skip helper (RFC-0008)",
       "requirements": ["REQ-BLD-076", "REQ-BLD-077", "REQ-BLD-078", "REQ-BLD-079", "REQ-BLD-080"],
       "status": "failing",
-      "tests": ["tools/repo-check/test/languages.test.ts", "tools/repo-check/test/oracle-runner.test.ts", "tools/repo-check/test/workflows.test.ts", "tools/repo-check/test/platform-skip.test.ts"]
+      "tests": [
+        "tools/repo-check/test/languages.test.ts",
+        "tools/repo-check/test/oracle-runner.test.ts",
+        "tools/repo-check/test/workflows.test.ts",
+        "tools/repo-check/test/platform-skip.test.ts"
+      ]
     },
     {
       "id": "F-BLD-081",

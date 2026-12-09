@@ -20,7 +20,8 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /** The marker note shared by every Claude Code case of this module. */
-const CC_MARKER = 'Marker: every tree record carries its own cwd under /synthetic/viewsesh-fixture/ (the G3 marker field); metadata records carry no cwd and are not record shapes.';
+const CC_MARKER =
+  'Marker: every tree record carries its own cwd under /synthetic/viewsesh-fixture/ (the G3 marker field); metadata records carry no cwd and are not record shapes.';
 
 // ------------------------------------------------------------------ record helpers
 
@@ -364,7 +365,10 @@ function grownCopiesCase(): CaseSpec {
     expected:
       `One transcript, claude-code:${s.sessionId}:main, with three versions of ${cuts.join(', ')} lines; relations: the first extends to the second, the second to the third and the first to the third (extends, shorter to longer), whatever the ingest order. ` +
       `Records: ${recs.length} distinct lines stored once; each record kind its type, role by RFC-0003 Records (Bash results role tool).`,
-    notes: [CC_MARKER, 'Each copy ends with LF; the archive date of each copy is the day of its last record (7141-1 section 8.1: the date is the file mtime at archive time).'],
+    notes: [
+      CC_MARKER,
+      'Each copy ends with LF; the archive date of each copy is the day of its last record (7141-1 section 8.1: the date is the file mtime at archive time).',
+    ],
     files,
   };
 }
@@ -439,7 +443,7 @@ function resumedCase(): CaseSpec {
     generator: GENERATOR,
     requirements: ['REQ-ING-014', 'REQ-DED-005', 'REQ-DED-007', 'REQ-ING-007'],
     purpose:
-      'Session A with a continued-in record naming session B, and session B with a derived-from record naming A and copies of A\'s records under B\'s sessionId, so resume links and copied uuids can be tested.',
+      "Session A with a continued-in record naming session B, and session B with a derived-from record naming A and copies of A's records under B's sessionId, so resume links and copied uuids can be tested.",
     expected:
       `Two transcripts: claude-code:${a.sessionId}:main (${aRecs.length} records, the continued-in record kind continued-in, role harness, no uuid) and claude-code:${b.sessionId}:main (${bRecs.length} records, the derived-from record kind derived-from, role harness). ` +
       `Links (method id): A continued in B (continuedInSessionId) and B derived from A (sessions[0], via resume). ` +
@@ -476,9 +480,9 @@ function mixedSessionCase(): CaseSpec {
     name: 'mixed-session',
     generator: GENERATOR,
     requirements: ['REQ-ING-013', 'REQ-ING-012'],
-    purpose: 'A subagent file whose tree records name two sessionIds, one more often (7141-1 E8), so identity takes the dominant one and each record keeps its own.',
-    expected:
-      `One transcript, claude-code:${m.first}:${m.agentId}: ${m.first} is named by 4 records and ${m.second} by 2; every record keeps its own sessionId, and the file is flagged as naming more than one sessionId.`,
+    purpose:
+      'A subagent file whose tree records name two sessionIds, one more often (7141-1 E8), so identity takes the dominant one and each record keeps its own.',
+    expected: `One transcript, claude-code:${m.first}:${m.agentId}: ${m.first} is named by 4 records and ${m.second} by 2; every record keeps its own sessionId, and the file is flagged as naming more than one sessionId.`,
     notes: [CC_MARKER, 'Every tree record is isSidechain true with one agentId; the second sessionId continues the parent chain, as a resumed agent would.'],
     files: [{ path: 'input/cc-mixed-session.jsonl', content: m.buf }],
   };
@@ -494,9 +498,11 @@ function mixedSessionTieCase(): CaseSpec {
     generator: GENERATOR,
     requirements: ['REQ-ING-013'],
     purpose: 'A subagent file whose tree records name two sessionIds equally often, so the tie rule (the smaller in byte order) decides identity.',
-    expected:
-      `One transcript, claude-code:${smaller}:${m.agentId}: both sessionIds are named by 2 records, and ${smaller} is smaller in byte order than ${larger}; every record keeps its own sessionId, and the file is flagged as naming more than one sessionId.`,
-    notes: [CC_MARKER, `The first sessionId in file order is ${m.first}, so a rule that took the first value instead of the smaller one would ${m.first === smaller ? 'agree here by chance' : 'differ'}.`],
+    expected: `One transcript, claude-code:${smaller}:${m.agentId}: both sessionIds are named by 2 records, and ${smaller} is smaller in byte order than ${larger}; every record keeps its own sessionId, and the file is flagged as naming more than one sessionId.`,
+    notes: [
+      CC_MARKER,
+      `The first sessionId in file order is ${m.first}, so a rule that took the first value instead of the smaller one would ${m.first === smaller ? 'agree here by chance' : 'differ'}.`,
+    ],
     files: [{ path: 'input/cc-mixed-session-tie.jsonl', content: m.buf }],
   };
 }
@@ -521,7 +527,13 @@ function danglingParentCase(): CaseSpec {
     timestamp: s.now(),
     post: {
       level: 'info',
-      compactMetadata: { trigger: 'auto', preTokens: s.rng.range(100000, 190000), durationMs: s.rng.range(5000, 90000), postTokens: s.rng.range(5000, 30000), cumulativeDroppedTokens: 0 },
+      compactMetadata: {
+        trigger: 'auto',
+        preTokens: s.rng.range(100000, 190000),
+        durationMs: s.rng.range(5000, 90000),
+        postTokens: s.rng.range(5000, 30000),
+        cumulativeDroppedTokens: 0,
+      },
     },
   });
   const summary = s.user({
@@ -537,7 +549,8 @@ function danglingParentCase(): CaseSpec {
     name: 'dangling-parent',
     generator: GENERATOR,
     requirements: ['REQ-ING-014', 'REQ-ING-007'],
-    purpose: 'A main file with a parentUuid and a compact_boundary logicalParentUuid that resolve to no record of the file, so unresolved links are reported and never fail the ingest.',
+    purpose:
+      'A main file with a parentUuid and a compact_boundary logicalParentUuid that resolve to no record of the file, so unresolved links are reported and never fail the ingest.',
     expected:
       `One transcript, claude-code:${s.sessionId}:main, ${recs.length} records, nothing damaged. Derived links: parentUuid ${missingParent} and logicalParentUuid ${missingLogical} resolve to nothing and are reported as unresolved (method id); ` +
       'two records have a null parentUuid (the first prompt and the boundary) and the dangling prompt hangs from a parent that is not there; the isCompactSummary user record is role user.',

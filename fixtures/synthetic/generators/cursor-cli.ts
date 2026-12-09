@@ -54,7 +54,10 @@ const compact = (v: unknown): string => JSON.stringify(v);
 function storeFiles(chat: Chat, opts: { meta?: Record<string, unknown> | null; sidecars?: boolean; extra?: string[] } = {}): FixtureFile[] {
   const dir = chatDir(chat);
   const files: FixtureFile[] = [
-    { path: `${dir}/store.db.sql`, content: store1xSql(chat.store, { generator: GENERATOR, meta: opts.meta === undefined ? chat.meta1x() : opts.meta, extra: opts.extra }) },
+    {
+      path: `${dir}/store.db.sql`,
+      content: store1xSql(chat.store, { generator: GENERATOR, meta: opts.meta === undefined ? chat.meta1x() : opts.meta, extra: opts.extra }),
+    },
   ];
   if (opts.sidecars === true) {
     files.push({ path: `${dir}/meta.json`, content: compact(chat.metaJson1x()) });
@@ -63,7 +66,15 @@ function storeFiles(chat: Chat, opts: { meta?: Record<string, unknown> | null; s
   return files;
 }
 
-function spec(name: string, requirements: string[], purpose: string, expected: string, notes: string[], files: FixtureFile[], builtAtTest?: BuiltAtTest[]): CaseSpec {
+function spec(
+  name: string,
+  requirements: string[],
+  purpose: string,
+  expected: string,
+  notes: string[],
+  files: FixtureFile[],
+  builtAtTest?: BuiltAtTest[],
+): CaseSpec {
   return { harness: HARNESS, name, generator: GENERATOR, requirements, purpose, expected, notes, files, ...(builtAtTest === undefined ? {} : { builtAtTest }) };
 }
 
@@ -170,10 +181,23 @@ function session2x(): CaseSpec {
   const updated = epochMs(chat.nowMs);
   const r = chat.rng.fork('session-2x-sidecars');
   const items: [string, unknown][] = [
-    ['agentHost:sessionManifest', { sessionId: sid, origin: 'host-native', createdAtMs: created, migratedBlobCount: 0, manifestVersion: 1, latestRootBlobIdHex: chat.root }],
+    [
+      'agentHost:sessionManifest',
+      { sessionId: sid, origin: 'host-native', createdAtMs: created, migratedBlobCount: 0, manifestVersion: 1, latestRootBlobIdHex: chat.root },
+    ],
     ['agentHost:fileCheckpointsFromFirstTurn', { v: 1 }],
     ['agentHost:owningClientInstanceId', r.hex(8)],
-    ['agentHost:turnModel', { modelId: MODEL, parameters: [{ id: 'context', value: '200k' }, { id: 'reasoning_effort', value: 'high' }, { id: 'fast', value: 'false' }] }],
+    [
+      'agentHost:turnModel',
+      {
+        modelId: MODEL,
+        parameters: [
+          { id: 'context', value: '200k' },
+          { id: 'reasoning_effort', value: 'high' },
+          { id: 'fast', value: 'false' },
+        ],
+      },
+    ],
     ['agentHost:listingProjection', { title: chat.title, updatedAtMs: updated }],
   ];
   const meta = {
@@ -335,7 +359,10 @@ function metaJsonWithoutStore(): CaseSpec {
     ['REQ-ING-003', 'REQ-PRV-011'],
     'A chat directory the 2026-11 build created with meta.json only: hasConversation false and no store.db (7141-2 section 2).',
     'No claim: meta.json is a sidecar only beside a store.db, so the entry is recorded from its directory entry only (REQ-PRV-011); no record, no identity.',
-    ['Marker: meta.json cwd is under /synthetic/viewsesh-fixture/; meta.json is not a record shape the corpus guard reads.', 'meta.json without a title, as the corpus chat without a conversation had (title is optional, 7141-2 section 2).'],
+    [
+      'Marker: meta.json cwd is under /synthetic/viewsesh-fixture/; meta.json is not a record shape the corpus guard reads.',
+      'meta.json without a title, as the corpus chat without a conversation had (title is optional, 7141-2 section 2).',
+    ],
     [{ path: `${chatDir(chat)}/meta.json`, content: compact(meta) }],
   );
 }
@@ -346,7 +373,11 @@ function corruptBlob(): CaseSpec {
   const t = chat.turn({ tools: ['shell-ok'] });
   const id = t.toolResults[0];
   const row = chat.store.rows.find((x) => x.id === id)!;
-  chat.store.corrupt(id, Buffer.from(row.data.toString('utf8').replace('"result":"', '"result":"x'), 'utf8'), 'tool message, Shell result, one byte added after hashing');
+  chat.store.corrupt(
+    id,
+    Buffer.from(row.data.toString('utf8').replace('"result":"', '"result":"x'), 'utf8'),
+    'tool message, Shell result, one byte added after hashing',
+  );
   return spec(
     name,
     ['REQ-ING-017'],
@@ -452,7 +483,11 @@ function protobufShapes(): CaseSpec {
     'Protobuf shapes a schemaless decoder must not guess at: unnamed fields, a named string and an unnamed field that both parse as messages, and a truncated field.',
     'UserMessage.text (field 1, a string in the field map) parses as a message but is decoded as a string; UserMessage field 1099 (unnamed) parses as a message but is listed as uninterpreted by offset and length, ' +
       'as is ThinkingMessage field 77; the assistant-text step blob ends inside its last field and keeps its bytes with the truncation reported.',
-    [MARKER_STORE, SOURCE_1X, 'The prompt starts with "J " (0x4a 0x20: field 9, length-delimited, 32 bytes) so that the text is both readable and valid wire format.'],
+    [
+      MARKER_STORE,
+      SOURCE_1X,
+      'The prompt starts with "J " (0x4a 0x20: field 9, length-delimited, 32 bytes) so that the text is both readable and valid wire format.',
+    ],
     storeFiles(chat),
   );
 }
@@ -490,7 +525,12 @@ function plainTranscriptBesideStore(): CaseSpec {
     'A plain transcript agent-transcripts/<id>/<id>.jsonl whose <id> is the agentId of a store.db in the same root.',
     'The transcript routes to cursor-cli (lines with exactly role and message), one message record per line with role from the line and no timestamp, identity cursor-cli:anon:<line hash of line 1>; ' +
       'a path-id link from it to the store transcript cursor-cli:<agentId>. The store gives its own records as in store-2026-05.',
-    [MARKER_STORE, MARKER_TRANSCRIPT, SOURCE_1X, 'Transcript lines hold user text, assistant tool_use and assistant text parts; the 7 of 357 corpus lines with only type and status keys are not reproduced.'],
+    [
+      MARKER_STORE,
+      MARKER_TRANSCRIPT,
+      SOURCE_1X,
+      'Transcript lines hold user text, assistant tool_use and assistant text parts; the 7 of 357 corpus lines with only type and status keys are not reproduced.',
+    ],
     [...storeFiles(chat), { path: transcriptPath('input/', chat.o.cwd, chat.id), content: jsonl(chat.transcript) }],
   );
 }

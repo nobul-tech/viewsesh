@@ -130,5 +130,9 @@ export function main(argv: string[], write: (s: string) => void, writeErr: (s: s
 }
 
 if (import.meta.main) {
-  process.exitCode = main(process.argv.slice(2), (s) => process.stdout.write(s), (s) => process.stderr.write(s));
+  process.exitCode = main(
+    process.argv.slice(2),
+    (s) => process.stdout.write(s),
+    (s) => process.stderr.write(s),
+  );
 }

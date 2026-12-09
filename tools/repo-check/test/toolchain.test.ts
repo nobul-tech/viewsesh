@@ -8,27 +8,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkToolchain } from '../src/toolchain.ts';
-import {
-  REPO_ROOT,
-  WORKSPACE_GLOBS,
-  assertChecked,
-  assertFinding,
-  assertNoFinding,
-  fixtureRepo,
-  json,
-  manifest,
-} from './fixture-repo.ts';
+import { REPO_ROOT, WORKSPACE_GLOBS, assertChecked, assertFinding, assertNoFinding, fixtureRepo, json, manifest } from './fixture-repo.ts';
 import type { TestContext } from 'node:test';
 import type { CheckResult } from '../src/types.ts';
 import type { Tree } from './fixture-repo.ts';
 
-const MANIFESTS = [
-  'package.json',
-  'packages/core/package.json',
-  'packages/cli/package.json',
-  'tools/a/package.json',
-  'tools/b/package.json',
-];
+const MANIFESTS = ['package.json', 'packages/core/package.json', 'packages/cli/package.json', 'tools/a/package.json', 'tools/b/package.json'];
 
 function root(extra: Record<string, unknown> = {}): string {
   return json({

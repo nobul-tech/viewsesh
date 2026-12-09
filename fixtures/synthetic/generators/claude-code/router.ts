@@ -93,15 +93,9 @@ function onePerSignatureCase(): CaseSpec {
   const codexRng = new Rng(`${seed}/codex`);
   const codex = jsonl([codexSessionMeta(codexRng), codexTurnContext(codexRng)]);
   const agyRng = new Rng(`${seed}/antigravity`);
-  const agy = jsonl([
-    agyLine(0, 'USER_EXPLICIT', 'USER_INPUT', sentence(agyRng)),
-    agyLine(1, 'MODEL', 'PLANNER_RESPONSE', sentence(agyRng, 6, 14)),
-  ]);
+  const agy = jsonl([agyLine(0, 'USER_EXPLICIT', 'USER_INPUT', sentence(agyRng)), agyLine(1, 'MODEL', 'PLANNER_RESPONSE', sentence(agyRng, 6, 14))]);
   const curRng = new Rng(`${seed}/cursor-cli`);
-  const cursor = jsonl([
-    roleLine('user', [textBlock(sentence(curRng))]),
-    roleLine('assistant', [textBlock(sentence(curRng, 6, 14)), shellCall(curRng)]),
-  ]);
+  const cursor = jsonl([roleLine('user', [textBlock(sentence(curRng))]), roleLine('assistant', [textBlock(sentence(curRng, 6, 14)), shellCall(curRng)])]);
   const ccSeed = `${seed}/claude-code`;
   const first = ccLine(ccSeed);
   const cc = jsonl([first, ccReply(ccSeed, first.uuid as string)]);
@@ -112,10 +106,10 @@ function onePerSignatureCase(): CaseSpec {
     requirements: ['REQ-ING-004'],
     purpose: 'One small file per content signature, each first line satisfying exactly its adapter\'s row of RFC-0003 "Content signatures".',
     expected:
-      'Routing: codex.jsonl to codex (line 1 has timestamp, payload and type session_meta), antigravity.jsonl to antigravity (step_index, source, type, status, created_at), cursor-cli.jsonl to cursor-cli (exactly role and message), claude-code.jsonl to claude-code (type user). Records are the adapters\' own (their fixture cases cover them).',
+      "Routing: codex.jsonl to codex (line 1 has timestamp, payload and type session_meta), antigravity.jsonl to antigravity (step_index, source, type, status, created_at), cursor-cli.jsonl to cursor-cli (exactly role and message), claude-code.jsonl to claude-code (type user). Records are the adapters' own (their fixture cases cover them).",
     notes: [
       'Marker: codex lines carry it in payload.cwd (a path under /synthetic/viewsesh-fixture/); antigravity lines in the viewsesh_fixture key; cursor-cli lines inside message (viewsesh_fixture), since the line must keep exactly two keys; the claude-code lines in their own cwd.',
-      'Other harnesses\' lines hold only the keys their signatures need plus fields their research notes list; cli_version 0.0.0, model fixture-model and approval_policy and effort values are placeholders, not observed values (no real Codex rollout has been seen, D7141-053).',
+      "Other harnesses' lines hold only the keys their signatures need plus fields their research notes list; cli_version 0.0.0, model fixture-model and approval_policy and effort values are placeholders, not observed values (no real Codex rollout has been seen, D7141-053).",
       'Antigravity created_at has seconds precision with Z, as 7141-17 section 6.3 reports.',
     ],
     files: [
@@ -143,8 +137,7 @@ function otherHarnessCase(): CaseSpec {
     requirements: ['REQ-ING-004'],
     purpose:
       'A JSON Lines file of the agent CLI plain transcript shape found in a Claude Code folder (7141-1 E6): role and message lines and turn_ended lines, none of which satisfies the claude-code signature.',
-    expected:
-      `Routing: cursor-cli (line 1 has exactly role and message); never claude-code. Records (cursor-cli plain transcript): ${lines.length} records, kind message with role user or assistant for the role lines; the turn_ended lines are records the cursor-cli adapter keeps (kind and role per its catalog, unknown if not catalogued); identity cursor-cli:anon:<line hash of line 1>.`,
+    expected: `Routing: cursor-cli (line 1 has exactly role and message); never claude-code. Records (cursor-cli plain transcript): ${lines.length} records, kind message with role user or assistant for the role lines; the turn_ended lines are records the cursor-cli adapter keeps (kind and role per its catalog, unknown if not catalogued); identity cursor-cli:anon:<line hash of line 1>.`,
     notes: [
       'Marker: inside message (the viewsesh_fixture key), since a plain transcript line keeps exactly the keys role and message; the turn_ended lines are not record shapes and carry none.',
       'Tool name Shell and the tool_use part keys (id, name, input) follow 7141-20 section 6.3; turn_ended status success is the catalog value of 7141-1.',
@@ -193,7 +186,8 @@ function overParseLimitCase(): CaseSpec {
     name: 'first-line-over-parse-limit',
     generator: GENERATOR,
     requirements: ['REQ-ING-004', 'REQ-SEC-055'],
-    purpose: 'Line 1 is a valid Codex session_meta line over the 4 MiB parse limit and line 2 a Claude Code line: a router that skips the over-limit line routes to claude-code, one that parses it would route to codex.',
+    purpose:
+      'Line 1 is a valid Codex session_meta line over the 4 MiB parse limit and line 2 a Claude Code line: a router that skips the over-limit line routes to claude-code, one that parses it would route to codex.',
     expected:
       'Routing: claude-code (line 1 counts toward the 64 lines and is not parsed). The claude-code adapter then makes two records: line 1 unparsed with a parse-limit observation (its raw bytes kept), line 2 a user record.',
     notes: [

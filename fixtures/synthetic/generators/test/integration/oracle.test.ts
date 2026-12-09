@@ -74,10 +74,7 @@ test('REQ-ING-016, REQ-BLD-078 the standard-library Python oracle agrees on both
   const python = findPython(VERSION_FILE);
   const minor = wantedMinor();
   assert.ok(python.command.length > 0, `findPython gives a command; got ${JSON.stringify(python)}`);
-  assert.ok(
-    python.version === minor || python.version.startsWith(`${minor}.`),
-    `findPython gives a Python ${minor}; got ${JSON.stringify(python.version)}`,
-  );
+  assert.ok(python.version === minor || python.version.startsWith(`${minor}.`), `findPython gives a Python ${minor}; got ${JSON.stringify(python.version)}`);
   const dir = tmpDir(t);
   const logs = [
     ['log.jsonl', input('claude-code/api-log', 'input/cc-api-log.jsonl')],
@@ -90,7 +87,10 @@ test('REQ-ING-016, REQ-BLD-078 the standard-library Python oracle agrees on both
     fs.writeFileSync(f, buf);
     const r = runOracle(python, ORACLE, [f]);
     assert.equal(r.status, 0, `the oracle exits 0 on ${name}: ${r.stderr}`);
-    const got = r.stdout.trim().split(/\r?\n/).map((l) => l.trim());
+    const got = r.stdout
+      .trim()
+      .split(/\r?\n/)
+      .map((l) => l.trim());
     assert.deepEqual(got, want, `the oracle agrees on ${name}`);
   }
 });
@@ -101,7 +101,10 @@ test('REQ-BLD-078 the oracle runner starts the Python it found in isolated mode 
   fs.writeFileSync(script, "import sys\nprint(sys.flags.isolated)\nprint('%d.%d.%d' % sys.version_info[:3])\n");
   const r = runOracle(python, script, []);
   assert.equal(r.status, 0, `the probe exits 0: ${r.stderr}`);
-  const [isolated, version] = r.stdout.trim().split(/\r?\n/).map((l) => l.trim());
+  const [isolated, version] = r.stdout
+    .trim()
+    .split(/\r?\n/)
+    .map((l) => l.trim());
   assert.equal(isolated, '1', `sys.flags.isolated is 1; got ${JSON.stringify(r.stdout)}`);
   assert.equal(version, python.version, 'the oracle ran under the interpreter findPython found');
 });

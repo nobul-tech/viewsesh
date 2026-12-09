@@ -16,18 +16,7 @@ import type { TestContext } from 'node:test';
 import { checkTsconfigs, typecheckProject } from '../src/typescript.ts';
 import { formatCheck, lintFiles } from '../src/lint-format.ts';
 import type { ToolRun } from '../src/types.ts';
-import {
-  REPO_ROOT,
-  WORKSPACE_GLOBS,
-  assertChecked,
-  assertFinding,
-  assertNoFinding,
-  fixtureRepo,
-  git,
-  json,
-  manifest,
-  writeTree,
-} from './fixture-repo.ts';
+import { REPO_ROOT, WORKSPACE_GLOBS, assertChecked, assertFinding, assertNoFinding, fixtureRepo, git, json, manifest, writeTree } from './fixture-repo.ts';
 import type { Tree } from './fixture-repo.ts';
 
 /** Spawning a compiler or linter can be slow on a cold Windows runner. */
@@ -79,12 +68,7 @@ function tsTree(): Tree {
   };
 }
 
-const TS_CONFIGS = [
-  'tsconfig.base.json',
-  'tools/a/tsconfig.json',
-  'packages/core/tsconfig.json',
-  'fixtures/synthetic/generators/tsconfig.json',
-];
+const TS_CONFIGS = ['tsconfig.base.json', 'tools/a/tsconfig.json', 'packages/core/tsconfig.json', 'fixtures/synthetic/generators/tsconfig.json'];
 
 test('REQ-BLD-016 a tree whose every config extends a strict base has no finding, each config checked', (t) => {
   const r = checkTsconfigs(fixtureRepo(t, tsTree()));
@@ -179,12 +163,7 @@ test('REQ-BLD-018 a generators config that turns erasableSyntaxOnly off fails an
 test('REQ-BLD-016 every workspace config and the fixture generators config of the repository extend the strict base', () => {
   const r = checkTsconfigs(REPO_ROOT);
   for (const req of ['REQ-BLD-016', 'REQ-BLD-017', 'REQ-BLD-018']) assertNoFinding(r, req);
-  assertChecked(r, [
-    'tsconfig.base.json',
-    'tools/agent-hooks/tsconfig.json',
-    'tools/repo-check/tsconfig.json',
-    'fixtures/synthetic/generators/tsconfig.json',
-  ]);
+  assertChecked(r, ['tsconfig.base.json', 'tools/agent-hooks/tsconfig.json', 'tools/repo-check/tsconfig.json', 'fixtures/synthetic/generators/tsconfig.json']);
 });
 
 // ---------------------------------------------------- REQ-BLD-017 and 018

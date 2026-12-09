@@ -10,16 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { checkTestLayout, testScriptArgs } from '../src/test-layout.ts';
-import {
-  REPO_ROOT,
-  WORKSPACE_GLOBS,
-  assertChecked,
-  assertFinding,
-  fixtureRepo,
-  json,
-  manifest,
-  writeTree,
-} from './fixture-repo.ts';
+import { REPO_ROOT, WORKSPACE_GLOBS, assertChecked, assertFinding, fixtureRepo, json, manifest, writeTree } from './fixture-repo.ts';
 import type { Tree } from './fixture-repo.ts';
 
 const GENERATORS = 'fixtures/synthetic/generators';
@@ -127,7 +118,9 @@ function markingTest(mark: string): string {
   ].join('\n');
 }
 
-test('REQ-BLD-032 the root test script runs exactly the unit, integration and conformance tiers of a tools/ workspace and of the fixture generators', { timeout: 60_000 }, (t) => {
+test('REQ-BLD-032 the root test script runs exactly the unit, integration and conformance tiers of a tools/ workspace and of the fixture generators', {
+  timeout: 60_000,
+}, (t) => {
   const args = testScriptArgs(REPO_ROOT);
   assert.ok(args.includes('--test'), `the root test script runs node --test; got the arguments ${JSON.stringify(args)}`);
 
@@ -139,7 +132,10 @@ test('REQ-BLD-032 the root test script runs exactly the unit, integration and co
     'package.json': json({ name: '@viewsesh/repo', private: true, type: 'module', workspaces: [...WORKSPACE_GLOBS] }),
     'tools/a/package.json': manifest('tools/a'),
   };
-  for (const [owner, testDir] of [['tools', 'tools/a/test'], ['generators', `${GENERATORS}/test`]] as const) {
+  for (const [owner, testDir] of [
+    ['tools', 'tools/a/test'],
+    ['generators', `${GENERATORS}/test`],
+  ] as const) {
     for (const tier of TIERS) {
       const mark = `${owner}-${tier}`;
       tree[`${tierDir(testDir, tier)}/${mark}.test.ts`] = markingTest(mark);

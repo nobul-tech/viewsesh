@@ -261,10 +261,9 @@ function checkCommitCmd(args: string[], io: AttestIo): number {
   if (!r.ok) {
     const n = r.findings.length;
     io.out(
-      [
-        ...r.findings.map((f) => `${sha.slice(0, 12)} ${f}`),
-        `${SELF}: commit ${sha.slice(0, 12)} breaks ${n} rule${n === 1 ? '' : 's'} (REQ-HRN-101)`,
-      ].join('\n'),
+      [...r.findings.map((f) => `${sha.slice(0, 12)} ${f}`), `${SELF}: commit ${sha.slice(0, 12)} breaks ${n} rule${n === 1 ? '' : 's'} (REQ-HRN-101)`].join(
+        '\n',
+      ),
     );
   }
   return r.ok ? 0 : 1;

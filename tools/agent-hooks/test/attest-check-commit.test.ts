@@ -69,7 +69,10 @@ function fails(authorEmail: string, msg: string, rule: RegExp, opts: CheckOption
   const r = checkCommit({ authorEmail, message: msg, resolvedLogin }, opts);
   assert.equal(r.ok, false, JSON.stringify(r));
   assert.ok(r.findings.length > 0, 'at least one finding');
-  assert.ok(r.findings.some((f) => rule.test(f)), `a finding names ${rule}: ${JSON.stringify(r.findings)}`);
+  assert.ok(
+    r.findings.some((f) => rule.test(f)),
+    `a finding names ${rule}: ${JSON.stringify(r.findings)}`,
+  );
 }
 
 // ---- the core ----
@@ -175,11 +178,11 @@ after(() => {
 });
 
 function git(cwd: string, args: string[], input?: string): string {
-  const r = spawnSync(
-    'git',
-    ['-c', 'user.name=Fixture Committer', '-c', 'user.email=committer@example.com', '-c', 'commit.gpgsign=false', ...args],
-    { cwd, encoding: 'utf8', input },
-  );
+  const r = spawnSync('git', ['-c', 'user.name=Fixture Committer', '-c', 'user.email=committer@example.com', '-c', 'commit.gpgsign=false', ...args], {
+    cwd,
+    encoding: 'utf8',
+    input,
+  });
   assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
   return r.stdout.trim();
 }
@@ -309,7 +312,11 @@ function loginIo(dir: string, gh: (args: string[]) => ProcResult) {
 /** A fake gh that resolves every commit's author login to `login` (stdout as gh prints it). */
 function resolvesTo(stdout: string): (args: string[]) => ProcResult {
   return (args) =>
-    args.length === 4 && args[0] === 'api' && /^repos\/\{owner\}\/\{repo\}\/commits\/[0-9a-f]{40,64}$/.test(args[1]) && args[2] === '--jq' && args[3] === '.author.login'
+    args.length === 4 &&
+    args[0] === 'api' &&
+    /^repos\/\{owner\}\/\{repo\}\/commits\/[0-9a-f]{40,64}$/.test(args[1]) &&
+    args[2] === '--jq' &&
+    args[3] === '.author.login'
       ? { status: 0, stdout, stderr: '' }
       : { status: 1, stdout: '', stderr: `fake gh: unexpected arguments ${JSON.stringify(args)}` };
 }
@@ -361,7 +368,7 @@ test('REQ-HRN-101 check-commit without --author-login passes only the agent iden
   assert.deepEqual([...byMerger.ghCalls, ...byAgent.ghCalls], []);
 });
 
-test("REQ-HRN-101 check-commit --author-login leaves unattested and agent-identity commits as they were, and asks gh only about other attested commits", () => {
+test('REQ-HRN-101 check-commit --author-login leaves unattested and agent-identity commits as they were, and asks gh only about other attested commits', () => {
   const dir = repo();
   const failing = (): ProcResult => ({ status: 1, stdout: '', stderr: 'gh: must not be asked' });
   const cases: [string, string, number][] = [
@@ -528,7 +535,10 @@ test("REQ-HRN-101 ci.yml's trailers job runs attest check-commit on a push to ma
   const needs = /needs:\s*\[([^\]]*)\]/.exec(ciOk);
   assert.ok(needs !== null, 'ci-ok lists its needs');
   assert.ok(
-    needs[1].split(',').map((s) => s.trim()).includes('trailers'),
+    needs[1]
+      .split(',')
+      .map((s) => s.trim())
+      .includes('trailers'),
     `ci-ok needs trailers: ${needs[1]}`,
   );
 });

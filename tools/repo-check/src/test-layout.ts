@@ -44,8 +44,7 @@ export function checkTestLayout(root: string): CheckResult {
     if (!TEST_FILE.test(name)) continue;
     const owner = dirs.find((d) => file.startsWith(`${d}/`));
     if (owner !== undefined && ALLOWED.test(file.slice(owner.length + 1))) continue;
-    const where =
-      owner === undefined ? 'outside every workspace and the fixture generators' : `in ${owner} but not in a tier directory`;
+    const where = owner === undefined ? 'outside every workspace and the fixture generators' : `in ${owner} but not in a tier directory`;
     findings.push({
       req: 'REQ-BLD-031',
       path: file,

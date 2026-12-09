@@ -324,7 +324,15 @@ export class CcSession {
   }
 
   /** An `attachment` record; `rendered` text becomes `rendered[{content}]` with its `renderedRole`. */
-  attachment(o: { parentUuid: string | null; attachment: Rec; rendered?: string; renderedRole?: 'system' | 'user'; uuid?: string; timestamp?: string; post?: Rec }): Rec {
+  attachment(o: {
+    parentUuid: string | null;
+    attachment: Rec;
+    rendered?: string;
+    renderedRole?: 'system' | 'user';
+    uuid?: string;
+    timestamp?: string;
+    post?: Rec;
+  }): Rec {
     const r: Rec = {
       ...this.head(o.parentUuid),
       attachment: o.attachment,

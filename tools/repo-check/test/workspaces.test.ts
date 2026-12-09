@@ -9,18 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { checkWorkspaces } from '../src/workspaces.ts';
-import {
-  REPO_ROOT,
-  WORKSPACE_GLOBS,
-  assertChecked,
-  assertFinding,
-  assertNoFinding,
-  findingsOf,
-  fixtureRepo,
-  git,
-  json,
-  manifest,
-} from './fixture-repo.ts';
+import { REPO_ROOT, WORKSPACE_GLOBS, assertChecked, assertFinding, assertNoFinding, findingsOf, fixtureRepo, git, json, manifest } from './fixture-repo.ts';
 import type { Tree } from './fixture-repo.ts';
 
 const WORKSPACE_DIRS = ['packages/core', 'packages/cli', 'apps/desktop', 'tools/a', 'tools/b'];
