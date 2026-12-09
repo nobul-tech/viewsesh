@@ -3,7 +3,8 @@
 # webUtils.getPathForFile return a dropped directory's path? Drives CDP
 # Input.dispatchDragEvent drops into a sandboxed Electron 45.6.2 window
 # through Playwright 1.65.0 (spikes/drop/drop.spec.mjs) on Linux and
-# Windows; macOS ran locally. Actions pinned by SHA as ci.yml pins them;
+# Windows; macOS ran locally. Run 2 adds ubuntu-26.04 and DEBUG=pw:browser
+# on the first Linux attempt, to log why the unconfigured sandbox fails. Actions pinned by SHA as ci.yml pins them;
 # read-only token; synthetic fixtures only.
 name: spike-drop
 
@@ -26,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025]
+        os: [ubuntu-24.04, ubuntu-26.04, windows-2025]
     defaults:
       run:
         shell: bash
@@ -61,6 +62,7 @@ jobs:
         if: runner.os == 'Linux'
         continue-on-error: true
         env:
+          DEBUG: pw:browser
           DROP_FIXTURES: ${{ runner.temp }}/fix1
           DROP_OUT: ${{ runner.temp }}/drop-linux-1.json
         run: xvfb-run -a ./node_modules/.bin/playwright test
