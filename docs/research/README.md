@@ -9,13 +9,15 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 [docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
 agents reading this repository.
 
-v1.14 (2026-12-10): rows for the seven 7141-67 search spike notes; doc review
-43b2-8-docrev added their evidence and doc reviewers among those who touched the
-notes, gave the S3 and S8 rows the versions their fixes landed in and named the
-S4 row for its topic, retrieval quality. v1.13 (2026-12-09): the 7141-74 row covers spikes S7 and S8 of the note's
-v1.3 (mission 7141-74); doc review fef5-15 refilled this paragraph. v1.12:
-the six 7141-65 rows name where their text landed (mission
-7141-75-spike-amendments, PR #33). v1.11: row for 7141-74's runner
+v1.15 (2026-12-09): row for 7141-80's Cursor context probe (mission
+7141-80-cursor-context). v1.14 (2026-12-10): rows for the seven 7141-67 search
+spike notes; doc review 43b2-8-docrev added their evidence and doc reviewers
+among those who touched the notes, gave the S3 and S8 rows the versions their
+fixes landed in and named the S4 row for its topic, retrieval quality. v1.13
+(2026-12-09): the 7141-74 row covers spikes S7 and S8 of the note's v1.3
+(mission 7141-74); doc review fef5-15 refilled this paragraph. v1.12: the six
+7141-65 rows name where their text landed (mission 7141-75-spike-amendments,
+PR #33). v1.11: row for 7141-74's runner
 spikes; the 7141-69 row cites RFC-0013 (mission 7141-74); doc review fef5-6
 refilled this paragraph, gave the new row a link text like the other rows',
 added S3's temporary directories to its summary and stated the Intent's scope
@@ -103,6 +105,7 @@ counts the "adopt now" verdicts the verifier lowered.
 | [7141-69](7141-69-paths-logging.md) | 7141-69-paths-logging | 2026-12-09 | Where viewsesh keeps its files and how it logs on macOS, Windows and Linux: each OS's guidance; what Electron, Chromium, Node and SQLite write; OS indexers, backups, cloud sync and antivirus; logging practice; how one design stays uniform; and the RFC changes and questions that follow | ccea-6-verify: 68 / 0 / 0, on the findings of delegates ccea-1 to ccea-5 that the note is built from, not on the note itself | `Since` for RFC-0012's `index/` directory (amendment A6) | [RFC-0013][rfc13] |
 | [7141-71](7141-71-agent-harness.md) | 7141-71-agent-harness | 2026-12-09 | Keeping coding agents on decisions, principles and requirements per product area; testing and evaluating harness artifacts; enforcing TDD; proposed RFC-0005, RFC-0008 and harness-evaluation RFC changes | 05fc-7-verify: 93 / 7 / 3, the refuted and unsourced claims corrected in v1.1 | none | [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0014][rfc14]; [agentic development][agentic] v1.15 |
 | [7141-74](7141-74-runner-spikes.md) | fef5-1-runner-spikes and fef5-10-mapped-drive for 7141-74-files-logging-rfc | 2026-12-09 | Eight spikes on GitHub-hosted runners for RFC-0013: flushes under Node's permission model, where `node:sqlite` puts its temporary files, Windows ACLs, attributes, temporary directories and Windows Search, Time Machine and Spotlight, Linux file systems, the files Electron 45.6.2 writes under the proposed layout, and how Windows and Linux network shares look to the location checks | no independent verifier; the authors checked each value against the job logs of runs 48409986532 and 48423372802, and 7141-74 re-read S3 (b), S4 and S7 in them | none | [RFC-0013][rfc13] |
+| [7141-80](7141-80-cursor-context.md) | 7141-80-cursor-context | 2026-12-09 | First live probe of what the Cursor agent CLI holds in context here: guides and rules loaded at start and on reading a file in each directory, the effect of `.cursor/cli.json` and `.cursorignore`, and the always-loaded size against RFC-0014's budget | no independent verifier; figures read from the probe outputs and counted on the files | none | [RFC-0014][rfc14] |
 
 [decisions]: ../decisions.md
 [rfcs]: ../../rfcs/README.md
