@@ -58,7 +58,10 @@ RFC-0014 "Always-loaded text" counts, for Cursor, root `AGENTS.md`, root
 | `.cursor/rules/design-principles.mdc` | 17,392 |
 | Cursor total | 26,553 |
 
-Claude Code's count (root `CLAUDE.md`, `AGENTS.md`, `docs/design-principles.md`)
+After principles v1.32 (`498d4b5`, merged while this note was in review) the
+principles file is 17,715 characters and the `.mdc` rule 17,957, so the Cursor
+total is 27,118 and the Claude Code total 26,876; the figures below are those
+of `cc577b6`. Claude Code's count (root `CLAUDE.md`, `AGENTS.md`, `docs/design-principles.md`)
 is 684 + 8,477 + 17,150 = 26,311. Both exceed REQ-HRN-204's budget of 24,000
 by 2,553 and 2,311 characters. RFC-0014 gives about 19,400 and 19,600 on
 2026-12-09; the principles file has grown since (v1.29 to v1.31 added the
