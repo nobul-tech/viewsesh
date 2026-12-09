@@ -49,12 +49,16 @@ rule", the disclosure, "Recommended method" and "Earlier pins" say so;
 RFC-0008 and RFC-0001 still name 24.22.3, and `ci.yml`'s header comment
 names 24.24.0 since pull request #9; "Use in viewsesh" adds `trailers`
 to the jobs that run Node today (doc review 6126-7).
+v1.8 (2026-12-09): independent doc review 6126-12-rereview (wording in
+the Status, "Use in viewsesh", "Age rule", the disclosure and
+"Recommended method"; RFC-0001's "Versions and patches" cited as a
+section).
 
 Status: Node 26 approved at the Phase 2 gate (D7141-082, the commander,
 2026-12-09: "49-1) approved."), first at 26.13.1 with an explicit
 exception for that release's advisories; 26.15.0, a security release of
 the same line, is pinned under D7141-070, as D7141-082 provides. The
-floor: the Node 24 line is approved for the floor, at 24.24.0 under
+floor: the Node 24 line is approved for it, at 24.24.0 under
 D7141-070 (D7141-112, the commander, 2026-12-09: "94) yes", RFI
 7141-94), in place of the 24.22.3 that RFC-0008 v1.4 pins (RFI 7141-49-2,
 decided by the session commander). Phase 2 test: 26.15.0 passed on macOS
@@ -96,9 +100,9 @@ RFC-0008 explains both pins ("Toolchain"): the release is exact because
 the SQLite that `node:sqlite` bundles changes between Node releases and
 content roots record it (RFC-0002 REQ-PRV-022), and the core and CLI keep
 a 24.x floor, 24.22.3 at RFC-0008 v1.4 and 24.24.0 since D7141-112.
-RFC-0008 ("Toolchain", "Toolchain pins") and RFC-0001 (REQ-CLI-006's
-"Versions and patches" passage) still name 24.22.3 and change in a later
-pull request. Research 7141-4 had chosen 24.15.0, the release in which
+RFC-0008 ("Toolchain", "Toolchain pins") and RFC-0001 ("Versions and
+patches", on REQ-CLI-006's floor) still name 24.22.3 and change in a
+later pull request. Research 7141-4 had chosen 24.15.0, the release in which
 `node:sqlite` became a release candidate (its section 7, item 3); this
 record's first version found it affected by advisories. On
 `docs/7141-64-pins-records` at 4be661f, `ci.yml` and `platforms.yml` read
@@ -185,15 +189,15 @@ post (S5).
 
 24.24.0 meets the first four conditions as 26.15.0 does (a minor release
 of the 24 line, by the same tagger; its release notes list 16 CVE IDs,
-and the same post names v24.24.0). The last was open until 2026-12-09:
+and the same post names v24.24.0). The last, approval, was open:
 D7141-082 approved Node 26 at its record's pins, while the 24.x floor
 was the session commander's choice (RFI 7141-49-2), written into
 RFC-0008 v1.4, which also says "A new major line needs its own
 evaluation and approval first." This record asked whether that made 24.x
-an approved line (RFI 7141-64-1, put to the commander as RFI 7141-94);
-he answered "94) yes", and D7141-112 approves the Node 24 line for the
-floor, at 24.24.0 under D7141-070, so every condition is now met.
-Without that approval 24.24.0 would have met the age by itself only from
+an approved line (RFI 7141-64-1, put to the commander as RFI 7141-94).
+His answer, "94) yes", is D7141-112: the Node 24 line is approved for
+the floor, at 24.24.0 under D7141-070, so every condition is met.
+Without it, 24.24.0 would have met the age by itself only from
 2027-01-08T08:56:39Z, and 24.22.3 from 2026-12-11T16:44:08Z, though
 known-vulnerable.
 
@@ -249,7 +253,7 @@ Yellow flags: none of the criteria's.
 >
 > - Note: both are under 30 days old until 2027-01-08 (08:56:45Z and
 >   08:56:39Z); 26.15.0 is pinned under D7141-070 (S2)
-> - Note: 24.24.0 is pinned before then under D7141-070, the 24 line
+> - Note: 24.24.0 can be pinned before then under D7141-070, the 24 line
 >   being approved for the floor (D7141-112, RFI 7141-94)
 > - Hard block: 26.13.1 and 24.22.3 are affected by the CVEs these
 >   releases fix (S2, S5)
@@ -323,14 +327,15 @@ this record's first version, left the platforms with D7141-085.
   - `.node-version`: 26.15.0 under D7141-070, citing its release notes
     (S2) and the vendor's post (S5); it meets the age by itself from
     2027-01-08T08:56:45Z;
-  - floor: 24.24.0, approved under D7141-070 (D7141-112; RFI 7141-94,
-    answered), written into `tool-pins.json` when the scaffolding adds
-    the file (RFC-0008 REQ-BLD-094). Not 24.22.3, though it meets the
-    age from 2026-12-11T16:44:08Z: the 16 CVEs 24.24.0 fixes affect it.
-    RFC-0008 ("Toolchain", "Toolchain pins") and RFC-0001 (REQ-CLI-006's
-    "Versions and patches" passage) still name 24.22.3 "at this version"
-    and change in a later pull request; `ci.yml`'s header comment names
-    24.24.0 since pull request #9;
+  - floor: 24.24.0 under D7141-070, the 24 line being approved for the
+    floor (D7141-112; RFI 7141-94, answered), written into
+    `tool-pins.json` when the scaffolding adds the file (RFC-0008
+    REQ-BLD-094). Not 24.22.3, though it meets the age from
+    2026-12-11T16:44:08Z: the 16 CVEs 24.24.0 fixes affect it. RFC-0008
+    ("Toolchain", "Toolchain pins") and RFC-0001 ("Versions and
+    patches") still name 24.22.3 "at this version" and change in a later
+    pull request; `ci.yml`'s header comment names 24.24.0 since pull
+    request #9;
   - each later 26.x and 24.x security release moves the same way, by an
     automated pull request once `pins.yml` runs and by an agent until
     then (D7141-094).

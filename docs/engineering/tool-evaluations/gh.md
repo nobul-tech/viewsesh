@@ -19,6 +19,12 @@ test" say so, and "Use in viewsesh" and "Recommended method" describe
 the `trailers` job's pinned step, added by pull request #9, as done; the
 "Verdict" and "Hard blocks" no longer say every release old enough has
 all seven advisories (doc review 6126-9).
+v1.2 (2026-12-09): independent doc review 6126-12-rereview (the
+"Recommended method" CI paragraph cites pull request #9's lint; "Install
+methods" no longer calls the image's copy today's; wording).
+v1.3 (2026-12-09), mission 7141-64-pins-records: "Use in viewsesh" says
+the other CI uses of `gh` keep the image's copy until a later pull
+request (review 6126-12's finding).
 
 Status: approved at the Phase 2 gate at 2.106.0 (D7141-113, the
 commander, 2026-12-09: "95) yes", RFI 7141-95); its later security
@@ -70,8 +76,9 @@ one, that `gh` be an approved package, so the approval names it.
 - RFC-0008 ("CI workflows") names "GitHub's preinstalled `gh`" for
   `platforms.yml`'s `report-failure` step, its release steps call `gh`,
   and REQ-BLD-073's deny rules name `gh` commands. This record decides only
-  the `trailers` job's copy; the others are an open question (section
-  "Recommended method").
+  the `trailers` job's copy; the others keep the runner image's `gh`, as
+  RFC-0008 has it, until a later pull request pins them (a follow-up of
+  pull request #9).
 - RFC-0008 "Toolchain pins": release binaries of approved tools are
   pinned by version, URL and SHA-256 per OS and architecture in
   `.github/tool-pins.json`, read by `ci:fetch-tool` (REQ-BLD-091); until
@@ -197,7 +204,7 @@ format:
 | Method | Official | macOS | Windows | Linux | GitHub-hosted CI | Notes |
 |--------|----------|-------|---------|-------|------------------|-------|
 | Release archive, SHA-256 pinned | Yes (README: "Precompiled binaries on releases page") | Yes | Yes | Yes | Chosen | Exact version; attested; no installer, no `PATH` change outside the job (S1, S2, S3) |
-| Runner image's preinstalled copy | Yes (README, "GitHub Actions") | `xcode-27` | `windows-2025` | `ubuntu-24.04`, `ubuntu-26.04` | Today, not chosen | Version moves with each weekly image; the README: "If a specific version is needed, your GitHub Actions workflow will need to install it" (S3, S10) |
+| Runner image's preinstalled copy | Yes (README, "GitHub Actions") | `xcode-27` | `windows-2025` | `ubuntu-24.04`, `ubuntu-26.04` | Not chosen; the `trailers` job's copy until pull request #9 | Version moves with each weekly image; the README: "If a specific version is needed, your GitHub Actions workflow will need to install it" (S3, S10) |
 | Homebrew (`brew install gh`) | Yes (README) | Yes | n/a | Yes (Homebrew on Linux) | Possible, not chosen | homebrew-core 2.106.1, built from the `v2.106.1` source tarball; bottles `arm64_golden_gate`, `arm64_tahoe`, `arm64_sequoia`, `arm64_linux`, `x86_64_linux`; installs the newest only (S7) |
 | winget (`GitHub.cli`) | Yes (README) | n/a | Yes | n/a | Possible, not chosen | Manifest 2.106.0 wraps the release `.msi` and zip; each SHA-256 equals the release asset's (S12) |
 | apt (`https://cli.github.com/packages`) | Yes (`docs/install_linux.md`, "Recommended (Official)") | n/a | n/a | Yes | Possible, not chosen | Signed repository; needs its keyring added; the page: "updates powered by GitHub CLI deployment workflow" (S13) |
@@ -216,11 +223,11 @@ provenance, latest stable, cross-platform delivery):
 - **GitHub-hosted CI (`trailers`, `ubuntu-24.04`)**: the official
   `linux_amd64` archive of 2.106.0, downloaded from its release URL,
   checked against the SHA-256 above before it runs, and put first on
-  `PATH` for the `attest` step. Pull request #9 added the step after
-  `setup-node` in the `trailers` job, as below (zizmor 1.32.0
-  `--persona pedantic` and actionlint 1.7.12 found nothing in a copy of
-  `ci.yml` with it, S11, nor, as its commit message records, in `ci.yml`
-  at that commit):
+  `PATH` for the `attest` step. zizmor 1.32.0 `--persona pedantic` and
+  actionlint 1.7.12 found nothing in a copy of `ci.yml` with the step
+  (S11), nor in `ci.yml` as pull request #9 changed it (its commit
+  message records both runs); that pull request added the step after
+  `setup-node` in the `trailers` job:
 
   ```yaml
   # gh for check-commit's `gh api` call: the official release archive,
@@ -343,7 +350,7 @@ download in its own new empty directory:
   pinned step in CI, which first runs on the push to `main` that merges
   this branch (the `trailers` job runs on pushes to `main` only).
 
-The gate approved it (D7141-113); nothing was installed.
+The gate approved `gh` (D7141-113). The test installed nothing.
 
 ## Platforms
 

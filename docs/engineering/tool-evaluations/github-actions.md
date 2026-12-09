@@ -28,6 +28,12 @@ v1.4 (2026-12-09): independent doc review 6126-7-docrev-actions (which
 3.15.2 build mission 7141-53 re-read; "both runtimes" in "Platforms").
 v1.5 (2026-12-09), mission 6126-11-approvals: the "Phase 2 test" Pass
 criteria add `trailers` on the push to `main` (doc review 6126-7).
+v1.6 (2026-12-09): independent doc review 6126-12-rereview (the Pass
+criteria's wording and wrapping).
+v1.7 (2026-12-09), mission 7141-64-pins-records: Phase 2 with Node
+26.15.0 and Python 3.15.3 passed on the Linux runners (pull request #9's
+`ci` run 48378682094); macOS and Windows wait for `platforms.yml` after
+the merge.
 
 Status: approved by explicit exception for the advisories in the npm
 packages each Action bundles (D7141-093, the commander, 2026-12-09: "79)
@@ -35,8 +41,9 @@ approved as suggested"), at the pins below, and re-pinned when fixed
 releases ship ("Recommended method"). With the scaffolding, setup-node
 gives way to a checksum-verified download of the official Node binaries
 (follow-up; "Alternatives"). Phase 2 test: passed in CI on 2026-12-09 on
-all four runners, with Node 26.13.1 and Python 3.15.2; not yet run with
-26.15.0 and 3.15.3 (section "Phase 2 test").
+all four runners, with Node 26.13.1 and Python 3.15.2; with 26.15.0 and
+3.15.3, passed on the two Linux runners, not yet run on macOS and Windows
+(section "Phase 2 test").
 
 ## Verdict
 
@@ -221,9 +228,9 @@ Linux 24.04 and 26.04.
 
 | OS | Runner | What the pins need there | Health |
 |----|--------|--------------------------|--------|
-| macOS | `xcode-27` (arm64), `platforms.yml` `test` | Node 26.15.0 and Python 3.15.3 darwin arm64 builds: listed (S11) | green for 26.13.1 and 3.15.2 (CI, S14); 26.15.0 and 3.15.3 not yet run |
-| Windows | `windows-2025` (x64; the label ran on the `windows-2025-vs2026` image), `platforms.yml` `test` | win32 x64 builds: listed | green for 26.13.1 and 3.15.2 (CI, S14); 26.15.0 and 3.15.3 not yet run |
-| Linux | `ubuntu-24.04` (x64), every `ci.yml` job; `ubuntu-26.04` (x64), `ci.yml` `test` | linux x64 builds, Python's for 24.04 and 26.04: listed | green for 26.13.1 and 3.15.2 (CI, S14); 26.15.0 and 3.15.3 not yet run |
+| macOS | `xcode-27` (arm64), `platforms.yml` `test` | Node 26.15.0 and Python 3.15.3 darwin arm64 builds: listed (S11) | green for 26.13.1 and 3.15.2 (CI, S14); 26.15.0 and 3.15.3 not yet run (after the merge) |
+| Windows | `windows-2025` (x64; the label ran on the `windows-2025-vs2026` image), `platforms.yml` `test` | win32 x64 builds: listed | green for 26.13.1 and 3.15.2 (CI, S14); 26.15.0 and 3.15.3 not yet run (after the merge) |
+| Linux | `ubuntu-24.04` (x64), every `ci.yml` job; `ubuntu-26.04` (x64), `ci.yml` `test` | linux x64 builds, Python's for 24.04 and 26.04: listed | green for 26.13.1 and 3.15.2 (CI, S14) and for 26.15.0 and 3.15.3 (pull request #9, run 48378682094) |
 
 ## Recommended method
 
@@ -265,13 +272,13 @@ D7141-095 runs Phase 2 tool tests locally, on the commander's Mac, his
 Windows machine and an Ubuntu container; for these Actions only the
 checks below run locally, and so far they have run on macOS only.
 
-Pass: `ci.yml`'s `guard`, `test` (both Linux runners), `workflow-lint` and
-`ci-ok` jobs pass on the pull request, and `trailers` on the push to `main`, and
-`platforms.yml`'s `test` (macOS and Windows) after its merge; each checkout step
-checks out the commit under test; setup-node reports the `.node-version` release
-(26.15.0 since v1.3) and setup-python the `.python-version` release (3.15.3) on
-every runner that uses them. Fail: any of these steps fails, or another version
-is installed.
+Pass: `ci.yml`'s `guard`, `test` (both Linux runners), `workflow-lint`
+and `ci-ok` jobs pass on the pull request, its `trailers` job on the push
+to `main`, and `platforms.yml`'s `test` (macOS and Windows) after the
+merge; each checkout step checks out the commit under test; setup-node
+reports the `.node-version` release (26.15.0 since v1.3) and setup-python
+the `.python-version` release (3.15.3) on every runner that uses them.
+Fail: any of these steps fails, or another version is installed.
 
 Result in CI, 2026-12-09, with Node 26.13.1 and Python 3.15.2 (S14),
 read by mission 6126-2-gh-actions:
@@ -290,8 +297,14 @@ read by mission 6126-2-gh-actions:
   downloaded 26.13.1 from `actions/node-versions` on both and printed
   `node: v26.13.1`; setup-python printed CPython 3.15.2.
 - The checkout steps' commits were not compared with the commit under
-  test beyond the run's head SHA. The pull request that lands mission
-  6126-1's moves is the first run with 26.15.0 and 3.15.3.
+  test beyond the run's head SHA.
+- `ci.yml` run 48378682094 on pull request #9, which lands mission
+  6126-1's moves: `guard`, `test (ubuntu-24.04)`, `test (ubuntu-26.04)`,
+  `workflow-lint` and `ci-ok` passed, `trailers` skipped as on every pull
+  request; setup-node printed `node: v26.15.0` and setup-python
+  "Successfully set up CPython (3.15.3)" (job 148570372806, read by
+  review 6126-12). macOS and Windows run in `platforms.yml` after the
+  merge.
 
 Checks that run now (macOS, Linux; the same commands in PowerShell on
 Windows), from the root of a checkout of the CI branch:
