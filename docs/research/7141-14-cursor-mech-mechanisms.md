@@ -10,6 +10,8 @@ configuration except where it reaches project sessions. **Audience**:
 Session commander 7141 (RFC-0005), the authors of `tools/agent-sync` and
 `tools/agent-hooks`.
 
+v1.3 (2026-12-09), mission 7141-73-harness-rfcs: `Since` markers in
+sections 2 (hook trust) and 3 (subagent nesting) from research 7141-71.
 v1.2 (2026-12-09), mission 6126-3-zizmor-since: `Since` markers in
 section 5 ("Windows") and implications 4 and 5 for 7141-20 section 8,
 rows 18 and 19 (RFI 7141-46-3).
@@ -183,9 +185,14 @@ Doc ([AGENTS.md in the Terminal UI](https://docs.grok.com/build/features/project
   `agent_message` values are concatenated." Priority: "Enterprise → Team →
   Project → User", then plugin hooks.
 - Trust and reload, doc (hooks): project hooks "Require the workspace to be
-  trusted to run"; "Grok Build watches hooks config files and reloads them
-  automatically." The legacy CLI takes `--trust` (`agent --help`: "Trust the
-  current workspace without prompting").
+  trusted to run" (Since 2026-12-09: the same page's table now says
+  Agents Window "Project hooks: Run without a separate trust step"; the two
+  may agree (no hook-specific step beyond workspace trust), so a probe
+  settles it before either is relied on; research
+  [7141-71](7141-71-agent-harness.md), section 7 and Verification V54);
+  "Grok Build watches hooks config files
+  and reloads them automatically." The legacy CLI takes `--trust`
+  (`agent --help`: "Trust the current workspace without prompting").
 - Matchers, doc (hooks): `preToolUse`/`postToolUse`/`postToolUseFailure`
   filter on tool type ("`Shell`, `Read`, `Write`, `Grep`, `Delete`, `Task`,
   and MCP tools using the `MCP:<tool_name>` format");
@@ -370,8 +377,13 @@ doc ([subagents](https://docs.grok.com/build/agents-window/subagents)):
   commands)"), `is_background`.
 - Invocation: "Request a specific subagent by using the `/name` syntax in
   your prompt", or "by mentioning them naturally". Nesting: "a subagent
-  launched by another subagent can't launch further ones." Resume: "Each
-  subagent execution returns an agent ID."
+  launched by another subagent can't launch further ones." (Since
+  2026-12-09: the page now also says "Since Grok Build 2.5, subagents can
+  launch child subagents", so subagents nest two levels in the Agents Window
+  (Verification V55); the agent CLI 2.x nests five levels from 2.0.5 by its
+  changelog, a claim V55 left unchecked; research
+  [7141-71](7141-71-agent-harness.md), section 7.) Resume: "Each subagent
+  execution returns an agent ID."
 - Headless: no subagent flag in `agent --help`; the prompt names the
   subagent (`agent -p --trust "Use the doc-reviewer subagent on <file>"`).
 - probe 3: that prompt launched the Task tool with

@@ -9,10 +9,14 @@ them ([decision log][decisions], [RFCs][rfcs]). NOT the rules for adding to
 a note ([docs/AGENTS.md][docs-agents]). **Audience**: Contributors,
 reviewers and coding agents reading this repository.
 
-v1.8 (2026-12-09): mission 7141-72's `Since` markers in 7141-5 for
-`npm@12.2.2` and CI's zizmor-action v0.8.1, and 7141-72 among those who
-touched the notes; doc review 7084-4 grouped the 7141-5 row's RFC-0008
-markers. v1.7: rows for 7141-69 and 7141-71. v1.6:
+v1.9 (2026-12-09): mission 7141-73's `Since` markers in 7141-7, 7141-13 and
+7141-14, from 7141-71; the 7141-71 row cites RFC-0005, RFC-0008 and
+RFC-0014, and the 7141-61 row cites RFC-0012; doc review e44a-5e added
+agentic development v1.15 to the 7141-71 row and 7141-73 among those who
+touched the notes. v1.8: mission 7141-72's
+`Since` markers in 7141-5 for `npm@12.2.2` and CI's zizmor-action v0.8.1,
+and 7141-72 among those who touched the notes; doc review 7084-4 grouped
+the 7141-5 row's RFC-0008 markers. v1.7: rows for 7141-69 and 7141-71. v1.6:
 mission 7141-64's `Since` markers in 7141-5 and 7141-14. v1.5: row for
 7141-61. v1.4: doc review 806b-4: who added the later markers; the 7141-3
 row credits 4305-5-errata-b. v1.3: mission 7141-46's markers in six notes;
@@ -40,7 +44,7 @@ mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
 - **Who touched the notes.** Missions 7141-6, 7141-11 and 7141-15 verified
   them, 7141-16 made format-only doc reviews and 7141-18 added the first
   markers; later ones came with the decisions they cite, or from leak check
-  7141-27 and missions 7141-46, 7141-64 and 7141-72.
+  7141-27 and missions 7141-46, 7141-64, 7141-72 and 7141-73.
 
 ## Index
 
@@ -55,19 +59,19 @@ counts the "adopt now" verdicts the verifier lowered.
 | [7141-3](7141-3-other-harness-formats.md) | 7141-3-other-harness | 2026-12-08 | Transcript formats of other harnesses (Antigravity in depth, Codex CLI, Gemini CLI and more) and the adapter ranking | 7141-6-verify-3: 26 / 1 / 6 | Erratum for row 4; `Since` for 7141-17's Antigravity CLI findings, D7141-025 and 026, and the Codex shapes at `openai/codex` 4355728b (7141-41's fixtures, compared by 4305-5-errata-b) | [RFC-0003][rfc3] |
 | [7141-4](7141-4-stack-app-stack.md) | 7141-4-stack | 2026-12-08 | Application stack for RFC-0001 (desktop shell, UI framework, storage, test and build tools), with tool evaluations | 7141-6-verify-4: 21 / 1 / 1 | Errata for claims 6 (v1.1 its scope; v1.2 its cause, Electron's install script) and 18; `Since` for D7141-028 and leak check 7141-27 | [RFC-0001][rfc1], [RFC-0002][rfc2] |
 | [7141-5](7141-5-oss-devops-plan.md) | 7141-5-oss-devops | 2026-12-08 | Plan for repository scaffolding, CI/CD, release, supply chain and the transcript leak guard | 7141-6-verify-5: 25 / 1 / 1 | Errata for V27 and sections 9.1 and 10 (Electron has no install script since 42); `Since` for D7141-031 and 035, RFC-0000, RFC-0007, the RFC template, leak check 7141-27, RFC-0008's 30-day `min-release-age` and `npm@12.2.2`, Dependabot's cooldown and groups (REQ-BLD-068, D7141-094), and CI's zizmor-action v0.8.1 | D7141-035, [RFC-0004][rfc4] |
-| [7141-7](7141-7-sweep-vendor-findings.md) | 7141-7-sweep-vendor | 2026-12-08 | Agentic development guidance published by AI coding tool vendors | 7141-11-verify-7: 23 / 0 / 1; 7 downgraded | `Since` for D7141-052 and leak check 7141-27 | [Agentic development][agentic] v1.2, through 7141-12 |
+| [7141-7](7141-7-sweep-vendor-findings.md) | 7141-7-sweep-vendor | 2026-12-08 | Agentic development guidance published by AI coding tool vendors | 7141-11-verify-7: 23 / 0 / 1; 7 downgraded | `Since` for D7141-052, leak check 7141-27, and 7141-71's Codex review heading (V-03) and loaded harness-engineering page (C-24) | [Agentic development][agentic] v1.2, through 7141-12 |
 | [7141-8](7141-8-sweep-academic-findings.md) | 7141-8-sweep-academic | 2026-12-08 | 2025-2026 research on agentic software engineering | 7141-11-verify-8: 31 / 2 / 0; 6 downgraded | Errata for V7, V33 and two older sources left unflagged; `Since` for D7141-029 and 033 and the `AGENTS.md` tool rule | [RFC-0004][rfc4]; agentic development v1.2, through 7141-12 |
 | [7141-9](7141-9-sweep-practice-findings.md) | 7141-9-sweep-practice | 2026-12-08 | Practitioner and open-source practice for agentic development | 7141-11-verify-9: 30 / 1 / 3; 8 downgraded | Errata for V23 and V31; `Since` for D7141-029, 030, 031, 033 and 052, RFC-0000, RFC-0005, RFC-0007 and leak check 7141-27 | [RFC-0004][rfc4], [RFC-0007][rfc7]; agentic development v1.2, through 7141-12 |
 | [7141-10](7141-10-sweep-forensic-findings.md) | 7141-10-sweep-forensic | 2026-12-08 | Forensic and legal fitness: rules of evidence, forensic standards and e-discovery practice; not legal advice | 7141-11-verify-10: 31 / 0 / 0; 4 downgraded | none | D7141-038, [methodology][method], [RFC-0002][rfc2], [RFC-0006][rfc6]; agentic development v1.2, through 7141-12 |
 | [7141-12](7141-12-critic-gaps.md) | 7141-12-critic | 2026-12-08 | Critic: merges the verified sweeps 7141-7 to 7141-10 into ranked changes for agentic development v1.2, product gaps and RFIs | none; built from verified findings only, and lists the claims still unverified | `Since` for D7141-029 to 033 and 052, RFC-0005 and RFC-0007 | D7141-029 to 033 (answers to its RFIs), [agentic development][agentic] v1.2, [RFC-0003][rfc3] |
-| [7141-13](7141-13-claude-mech-mechanisms.md) | 7141-13-claude-mech | 2026-12-08 | How Claude Code loads instruction files and rules, runs hooks and defines agents, from its docs and local probes | 7141-15-verify-13: 74 / 2 / 3 | Errata for V2, V43, V68, V70 and V78 | [RFC-0005][rfc5], [RFC-0007][rfc7] |
-| [7141-14](7141-14-cursor-mech-mechanisms.md) | 7141-14-cursor-mech | 2026-12-08 | The same for Cursor, and how Codex CLI, Gemini CLI and Copilot read `AGENTS.md` | 7141-15-verify-14: 54 / 2 / 2 | Errata for Verification rows 31 and 54; `Since` for 7141-20 section 8 (sections 0, 1 and 5, implications 3 to 5) | [RFC-0005][rfc5], [RFC-0007][rfc7] |
+| [7141-13](7141-13-claude-mech-mechanisms.md) | 7141-13-claude-mech | 2026-12-08 | How Claude Code loads instruction files and rules, runs hooks and defines agents, from its docs and local probes | 7141-15-verify-13: 74 / 2 / 3 | Errata for V2, V43, V68, V70 and V78; `Since` for 7141-71's hook-output overflow (section 2) and trust exemptions (section 3) | [RFC-0005][rfc5], [RFC-0007][rfc7] |
+| [7141-14](7141-14-cursor-mech-mechanisms.md) | 7141-14-cursor-mech | 2026-12-08 | The same for Cursor, and how Codex CLI, Gemini CLI and Copilot read `AGENTS.md` | 7141-15-verify-14: 54 / 2 / 2 | Errata for Verification rows 31 and 54; `Since` for 7141-20 section 8 (sections 0, 1 and 5, implications 3 to 5) and for 7141-71's hook trust (section 2) and subagent nesting (section 3) | [RFC-0005][rfc5], [RFC-0007][rfc7] |
 | [7141-17](7141-17-agy-cli-format.md) | 7141-17-agy | 2026-12-08 | Antigravity CLI (`agy`): tool evaluation and on-disk session format from three throwaway sessions (D7141-026) | no independent verifier; the author checked each finding on the recorded sessions; section 7 checks 7141-3 | none | [RFC-0003][rfc3] |
 | [7141-20](7141-20-agentcli2-format.md) | 7141-20-agentcli2 | 2026-12-08 | Agent CLI 2.x: tool evaluation and on-disk session format from three throwaway sessions (D7141-042) | no independent verifier; the author checked each finding on the recorded sessions, and v1.1 refutes the storage layout v1.0 took from the bundled docs; section 8 checks 7141-14 | `Since` for 7141-41-fixtures' WAL finding (sections 5.1, 7 and 9) | [RFC-0003][rfc3], [RFC-0005][rfc5] |
 | [7141-32](7141-32-node-perm-spike.md) | 7141-32-node-perm-spike | 2026-12-09 | Spike on Node 26.3.1: Node's permission model for the CLI and parse process, and `node:sqlite`'s FTS5, contentless delete, JSONB and WAL | no independent verifier; every result reproduced from logged runs; doc-reviewed | none | [RFC-0001][rfc1] (REQ-SEC-021, the unresolved question on the permission model), [RFC-0002][rfc2] ("SQLite limits"), [RFC-0004][rfc4] |
-| [7141-61](7141-61-search-research.md) | 7141-61-search-research | 2026-12-09 | Local semantic search with open-source embedding models (runtimes, models and licences, vector storage, model delivery, Apple silicon) and forgiving keyword search in `node:sqlite` FTS5, with a recommended design and spikes | d8bc-6-verify: 60 / 2 / 0, on the findings of delegates d8bc-1 to d8bc-5 that the note is built from, not on the note itself | none | none yet; the search RFC is to follow |
+| [7141-61](7141-61-search-research.md) | 7141-61-search-research | 2026-12-09 | Local semantic search with open-source embedding models (runtimes, models and licences, vector storage, model delivery, Apple silicon) and forgiving keyword search in `node:sqlite` FTS5, with a recommended design and spikes | d8bc-6-verify: 60 / 2 / 0, on the findings of delegates d8bc-1 to d8bc-5 that the note is built from, not on the note itself | none | [RFC-0012][rfc12] |
 | [7141-69](7141-69-paths-logging.md) | 7141-69-paths-logging | 2026-12-09 | Where viewsesh keeps its files and how it logs on macOS, Windows and Linux: each OS's guidance; what Electron, Chromium, Node and SQLite write; OS indexers, backups, cloud sync and antivirus; logging practice; how one design stays uniform; and the RFC changes and questions that follow | ccea-6-verify: 68 / 0 / 0, on the findings of delegates ccea-1 to ccea-5 that the note is built from, not on the note itself | `Since` for RFC-0012's `index/` directory (amendment A6) | none yet; RFC-0013 is to follow |
-| [7141-71](7141-71-agent-harness.md) | 7141-71-agent-harness | 2026-12-09 | Keeping coding agents on decisions, principles and requirements per product area; testing and evaluating harness artifacts; enforcing TDD; proposed RFC-0005, RFC-0008 and harness-evaluation RFC changes | 05fc-7-verify: 93 / 7 / 3, the refuted and unsourced claims corrected in v1.1 | none | none yet; the RFC changes are to follow |
+| [7141-71](7141-71-agent-harness.md) | 7141-71-agent-harness | 2026-12-09 | Keeping coding agents on decisions, principles and requirements per product area; testing and evaluating harness artifacts; enforcing TDD; proposed RFC-0005, RFC-0008 and harness-evaluation RFC changes | 05fc-7-verify: 93 / 7 / 3, the refuted and unsourced claims corrected in v1.1 | none | [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0014][rfc14]; [agentic development][agentic] v1.15 |
 
 [decisions]: ../decisions.md
 [rfcs]: ../../rfcs/README.md
@@ -81,3 +85,6 @@ counts the "adopt now" verdicts the verifier lowered.
 [rfc5]: ../../rfcs/0005-agent-harness.md
 [rfc6]: ../../rfcs/0006-exports-and-bates-numbering.md
 [rfc7]: ../../rfcs/0007-agent-attestation.md
+[rfc8]: ../../rfcs/0008-repository-build-release.md
+[rfc12]: ../../rfcs/0012-search.md
+[rfc14]: ../../rfcs/0014-harness-evaluation.md
