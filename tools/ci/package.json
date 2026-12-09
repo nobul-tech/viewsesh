@@ -1,0 +1,11 @@
+{
+  "name": "@viewsesh/ci",
+  "version": "0.0.0",
+  "private": true,
+  "description": "CI contract scripts: pinned tool downloads, secret scans, workflow lint and runtime versions (RFC-0008)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  }
+}
