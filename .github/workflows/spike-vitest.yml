@@ -1,0 +1,74 @@
+# Throwaway spike workflow, mission 7141-65, delegate 4647-6-vitest (spike
+# branch only; never merged). RFI 8097-4-5: does `vitest run` work under
+# Electron 45.6.2's Node with ELECTRON_RUN_AS_NODE=1 against the unfused
+# npm binary? spikes/vitest/run.mjs runs the forks, threads, vmForks and
+# vmThreads pools, a must-fail run, a plain-Node control, reads the fuses,
+# then repeats the command on a copy with the RunAsNode fuse off.
+# Actions are pinned by commit SHA as ci.yml pins them; read-only token.
+name: spike-vitest
+
+on:
+  push:
+    branches: [docs/7141-65-spike-runs]
+    paths:
+      - spikes/vitest/**
+      - .github/workflows/spike-vitest.yml
+
+permissions: {}
+
+concurrency:
+  group: spike-vitest-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  vitest-electron:
+    name: vitest-electron (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # The three runners of the brief, then the rest of RFC-0008's "the
+        # platform matrix" (xcode-27 and the arm64 runners; an extension: a
+        # cancelled job there means no runner picked it up). actionlint
+        # 1.x does not know the ubuntu-26.04-arm label; runner-images does.
+        os: [ubuntu-24.04, ubuntu-26.04, windows-2025, xcode-27, ubuntu-24.04-arm, ubuntu-26.04-arm, windows-11-arm]
+    defaults:
+      run:
+        shell: bash
+        working-directory: spikes/vitest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Runner facts
+        run: |
+          uname -a
+          if command -v nproc > /dev/null; then nproc; fi
+          if [ -r /proc/meminfo ]; then grep MemTotal /proc/meminfo; fi
+          if [ -r /etc/os-release ]; then grep PRETTY_NAME /etc/os-release; fi
+          echo "ImageOS=${ImageOS:-unset} ImageVersion=${ImageVersion:-unset}"
+          node --version
+          npm --version
+      - name: npm ci from the kit lockfile (ignore-scripts, min-release-age=30)
+        run: npm ci
+      - name: Electron binary (install.js checks the zip against checksums.json)
+        run: |
+          node node_modules/electron/install.js
+          node -p "require('electron')"
+      - name: Unfused binary, ELECTRON_RUN_AS_NODE=1, every pool
+        run: node run.mjs unfused
+      - name: Copy with the RunAsNode fuse off, same command (observed)
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ] && command -v xvfb-run > /dev/null; then
+            xvfb-run -a node run.mjs fused
+          else
+            if [ "$RUNNER_OS" = "Linux" ]; then echo "xvfb-run not found; running without a display"; fi
+            node run.mjs fused
+          fi
