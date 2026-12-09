@@ -9,6 +9,12 @@
 
 Versions:
 
+- v1.9 (2026-12-09, orchestrator 7141-68-search-rfc): two meanings fixed
+  that the split exposed (RFIs 2e00-7-1 and 2e00-7-2): REQ-SRC-219, every
+  unexpected exit of the index process writes no custody entry, not only
+  the third within 10 min, as RFC-0001's Components text already says;
+  REQ-SEC-473, filter values reach SQLite, not FTS5, only as bound
+  parameters, since filters read record and session columns.
 - v1.8 (2026-12-09, mission 2e00-7-splits): one obligation per
   requirement, as RFC-0001 and RFC-0002 were split; each first part keeps
   its ID, and no obligation is added, dropped or changed. REQ-SRC-002
@@ -406,7 +412,7 @@ Terms:
 | REQ-SRC-216 | If the index process exits unexpectedly a third time within 10 min, then the main process shall stop starting it again. [example] |
 | REQ-SRC-217 | If the index process exits unexpectedly a third time within 10 min, then the main process shall say that indexing stopped. [example] |
 | REQ-SRC-218 | If the index process exits unexpectedly a third time within 10 min, then the main process shall keep search working on the index as built. [example] |
-| REQ-SRC-219 | If the index process exits unexpectedly a third time within 10 min, then the main process shall write no custody entry. [example] |
+| REQ-SRC-219 | If the index process exits unexpectedly, then that exit shall write no custody entry. [example] |
 | REQ-SRC-053 | A CLI `ingest` or `reparse` shall write the keyword index (REQ-SRC-007, 131). [example] |
 | REQ-SRC-220 | A CLI `ingest` or `reparse` shall embed nothing; the app's index process or the CLI `index` command embeds what it added. [example] |
 
@@ -521,7 +527,7 @@ Terms:
 | REQ-SEC-456 | viewsesh shall write no query text, snippet, record text or vector to a product log, `settings.json` or the search index, other than the vectors and vocabulary helpers REQ-SRC-040 places there. [example] |
 | REQ-SEC-472 | Logs shall name a search only by its legs' counts and durations. [example] |
 | REQ-SEC-457 | The query mapper's output shall reach FTS5 only as one bound `MATCH` parameter built from quoted string literals and the operators of REQ-SRC-002. [property] |
-| REQ-SEC-473 | Filter values shall reach FTS5 only as bound parameters. [property] |
+| REQ-SEC-473 | Filter values shall reach SQLite only as bound parameters. [property] |
 
 ## Design
 
