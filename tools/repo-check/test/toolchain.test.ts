@@ -259,6 +259,55 @@ test('REQ-BLD-014 an npm: alias to a range fails and is named', (t) => {
   assertFinding(r, 'REQ-BLD-014', 'package.json', 'devDependencies', 'example-alias', alias);
 });
 
+// Branches review 305f-6-cr-ws found untested (section D, "Removal is
+// tested"). REQ-BLD-012 is read strictly here: a floor above the
+// .node-version release, or of a later major, would make engine-strict
+// refuse the pinned Node (RFI 305f-4-1, review after).
+
+test('REQ-BLD-012 a floor above the .node-version release fails and is named', (t) => {
+  const tree = { ...validTree(), 'tools/b/package.json': manifest('tools/b', { engines: { node: '>=26.16.0' } }) };
+  assertFinding(checkToolchain(fixtureRepo(t, tree)), 'REQ-BLD-012', 'tools/b/package.json', '>=26.16.0');
+});
+
+test('REQ-BLD-012 a floor of a later major than .node-version fails and is named', (t) => {
+  const tree = { ...validTree(), 'tools/b/package.json': manifest('tools/b', { engines: { node: '>=27' } }) };
+  assertFinding(checkToolchain(fixtureRepo(t, tree)), 'REQ-BLD-012', 'tools/b/package.json', '>=27');
+});
+
+test('REQ-BLD-014 an overrides entry "$name" passes when the root entry it names is exact', (t) => {
+  const tree = { ...validTree(), 'package.json': root({ overrides: { 'example-exact': '$example-exact' } }) };
+  const r = checkToolchain(fixtureRepo(t, tree));
+  assertNoFinding(r, 'REQ-BLD-014');
+  assertChecked(r, ['package.json']);
+});
+
+test('REQ-BLD-014 an overrides entry "$name" is not checked itself; a range in the root entry it names fails there', (t) => {
+  const tree = {
+    ...validTree(),
+    'package.json': root({
+      devDependencies: { 'example-ref': '^1.0.0' },
+      overrides: { 'example-ref': '$example-ref' },
+    }),
+  };
+  const r = checkToolchain(fixtureRepo(t, tree));
+  assertFinding(r, 'REQ-BLD-014', 'package.json', 'devDependencies', 'example-ref', '^1.0.0');
+  assert.ok(
+    !r.findings.some((f) => f.req === 'REQ-BLD-014' && f.message.includes('overrides')),
+    `the "$name" override itself is not a finding; got ${JSON.stringify(r.findings)}`,
+  );
+});
+
+test('REQ-BLD-014 a dependency field that is not an object fails and is named', (t) => {
+  const tree = validTree();
+  tree['tools/b/package.json'] = manifest('tools/b', { engines: { node: '>=26' }, dependencies: ['example-list'] });
+  assertFinding(checkToolchain(fixtureRepo(t, tree)), 'REQ-BLD-014', 'tools/b/package.json', 'dependencies');
+});
+
+test('REQ-BLD-014 an overrides field that is not an object fails and is named', (t) => {
+  const tree = { ...validTree(), 'package.json': root({ overrides: '1.0.0' }) };
+  assertFinding(checkToolchain(fixtureRepo(t, tree)), 'REQ-BLD-014', 'package.json', 'overrides');
+});
+
 // The real repository passes each check (shared contract item 4).
 
 test('REQ-BLD-008 the repository pins an exact Node and npm release', () => {

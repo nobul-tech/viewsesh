@@ -7,6 +7,9 @@
 // bytes are in the index and in the working tree alike.
 
 import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { checkLineEndings } from '../src/line-endings.ts';
 import { REPO_ROOT, assertChecked, assertFinding, assertNoFinding, fixtureRepo } from './fixture-repo.ts';
 import type { Tree } from './fixture-repo.ts';
@@ -82,6 +85,18 @@ test('REQ-BLD-007 a missing .gitattributes fails', (t) => {
   const tree = validTree();
   delete tree['.gitattributes'];
   assertFinding(checkLineEndings(fixtureRepo(t, tree)), 'REQ-BLD-007', '.gitattributes', '.gitattributes');
+});
+
+// A branch review 305f-6-cr-ws found untested (section D, "Removal is
+// tested").
+
+test('REQ-BLD-007 a tracked file deleted from the working tree is skipped, not read', (t) => {
+  const dir = fixtureRepo(t, { ...validTree(), 'docs/gone.md': '# gone\r\n' });
+  fs.rmSync(path.join(dir, 'docs', 'gone.md'));
+  const r = checkLineEndings(dir);
+  assertNoFinding(r, 'REQ-BLD-007');
+  assertChecked(r, ['README.md', 'docs/a.md']);
+  assert.ok(!r.checked.includes('docs/gone.md'), `the deleted file is not checked; got ${JSON.stringify(r.checked)}`);
 });
 
 // The real repository passes the check (shared contract item 4).
