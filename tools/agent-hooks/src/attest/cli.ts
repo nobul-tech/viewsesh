@@ -221,6 +221,34 @@ function checkCommitCmd(args: string[], io: Io): number {
   return r.ok ? 0 : 1;
 }
 
+/** One finished `gh` or `git` run. */
+export type ProcResult = { status: number; stdout: string; stderr: string };
+
+/**
+ * All the I/O of `runAttest` (shared contract v1.2, item K), so tests drive
+ * the `gh` path in-process with a fake `gh`. `out` and `err` take text that
+ * may hold several lines.
+ */
+export type AttestIo = {
+  runGh(args: string[]): ProcResult;
+  runGit(args: string[], cwd: string): ProcResult;
+  readFile(path: string): string;
+  writeFile(path: string, data: string): void;
+  cwd: string;
+  out(line: string): void;
+  err(line: string): void;
+};
+
+/**
+ * Stub committed with its failing tests (item K): returns no valid exit
+ * code. The implementation runs `main`'s commands over `io`.
+ */
+export function runAttest(argv: string[], io: AttestIo): number {
+  void argv;
+  void io;
+  return -1;
+}
+
 export function main(argv: string[], io: Io): number {
   try {
     const [command, ...rest] = argv;

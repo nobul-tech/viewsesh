@@ -9,7 +9,7 @@
 // address read at run time from the repository's own
 // `.github/bot-authors.json`. Shared contract v1.1 items A to G.
 
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 import { parseTrailers } from '../src/attest/trailers.ts';
 import { buildSquash, checkCommitCount, type PrCommit, type PrView, type SquashOptions } from '../src/attest/squash.ts';
+import { runAttest, type AttestIo, type ProcResult } from '../src/attest/cli.ts';
 
 const CLI = fileURLToPath(new URL('../src/attest/cli.ts', import.meta.url));
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -64,8 +65,11 @@ function commit(n: number, subject: string, authorEmail: string, paragraphs: str
 }
 
 function agentCommit(n: number, subject: string, trailers: string[] = CLAUDE, author = AGENT): PrCommit {
-  // The vendor's co-author entry comes second, as `gh` lists Co-authored-by names after the git author.
-  return commit(n, subject, author, ['Synthetic change description.', trailers.join('\n')], VENDOR);
+  // The vendor's co-author entry comes second, as `gh` lists Co-authored-by names after the git author;
+  // both carry a `login`, as real `gh` output does.
+  const c = commit(n, subject, author, ['Synthetic change description.', trailers.join('\n')], VENDOR);
+  c.authors = c.authors.map((a, i) => ({ ...a, login: i === 0 ? 'example-agent-account' : 'example-model-account' }));
+  return c;
 }
 
 function personCommit(n: number, subject: string, author: string, signoff = author): PrCommit {
@@ -275,6 +279,49 @@ test('REQ-HRN-023 duplicate trailer lines are compared after trailing whitespace
   assert.deepEqual(lines, ['- feat: a', '- feat: b', '', ...CLAUDE]);
 });
 
+const ELLIPSIS = '…';
+
+test('REQ-HRN-023 a subject GitHub cut with an ellipsis is rebuilt from messageHeadline and messageBody, and its trailers are still found', () => {
+  // GitHub cuts messageHeadline near 70 characters, ends it with an ellipsis and
+  // starts messageBody with an ellipsis and the rest of the subject (shared contract v1.2, item I).
+  const head = 'feat: a synthetic subject that runs long enough for GitHub to cut it at sev';
+  const tail = 'enty characters';
+  const cut = commit(1, `${head}${ELLIPSIS}`, AGENT, [`${ELLIPSIS}${tail}`, 'Synthetic description.', CLAUDE.join('\n')], VENDOR);
+  const bare = commit(2, `fix: a second synthetic subject cut with no description at all, at sev${ELLIPSIS}`, AGENT, [
+    `${ELLIPSIS}enty`,
+    CURSOR.join('\n'),
+  ]);
+  const kept = commit(3, `docs: a headline that ends with an ellipsis of its own${ELLIPSIS}`, AGENT, ['Not a continuation.', CODEX.join('\n')]);
+  const r = built(pr([cut, bare, kept]));
+  assert.equal(
+    r.body.trimEnd(),
+    body(
+      `- ${head}${tail}`,
+      '- fix: a second synthetic subject cut with no description at all, at seventy',
+      `- docs: a headline that ends with an ellipsis of its own${ELLIPSIS}`,
+      '',
+      ...CLAUDE,
+      ...CURSOR,
+      ...CODEX,
+    ),
+  );
+  assert.ok(!r.body.includes(`${ELLIPSIS}${tail}`), 'the continuation is not left in the body');
+});
+
+test('REQ-HRN-023 Key:value with no space after the colon is not a trailer line, so its paragraph is no trailer block', () => {
+  const url = 'https://example.com/synthetic/issue/7';
+  assert.deepEqual(parseTrailers(body('feat: x', '', 'Description.', '', 'See:the-notes')), []);
+  assert.deepEqual(parseTrailers(body('feat: x', '', 'Description.', '', CLAUDE[1], url)), []);
+  assert.deepEqual(parseTrailers(body('feat: x', '', 'Description.', '', CLAUDE[1])), [
+    { key: 'Agent-Session', value: '00000000-0000-4000-8000-000000000001', line: CLAUDE[1] },
+  ]);
+  // An agent commit whose last paragraph holds a URL line has no trailer block, so no attestation (REQ-HRN-021).
+  const withUrl = commit(2, 'feat: b', AGENT, ['Description.', [...CLAUDE, url].join('\n')], VENDOR);
+  const faults = faulted(pr([agentCommit(1, 'feat: a'), withUrl]));
+  assert.deepEqual(faultOids(faults), [oid(2)]);
+  assert.ok(hasReason(faults, oid(2), /REQ-HRN-021/), JSON.stringify(faults));
+});
+
 // ---- REQ-HRN-100: the squash commit's author, and commits at fault ----
 
 test('REQ-HRN-100 an agent pull request gets the --author address as author (D7141-104)', () => {
@@ -411,9 +458,17 @@ function cli(args: string[], cwd = os.tmpdir()): Run {
   return { status: r.status, stdout: r.stdout ?? '', out: (r.stdout ?? '') + (r.stderr ?? '') };
 }
 
+const TMP_DIRS: string[] = [];
+
 function tmp(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-attest-squash-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-attest-squash-'));
+  TMP_DIRS.push(dir);
+  return dir;
 }
+
+after(() => {
+  for (const dir of TMP_DIRS) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+});
 
 function files(view: PrView | string) {
   const dir = tmp();
@@ -513,4 +568,234 @@ test('REQ-HRN-100 squash-body exits 3 when the pull request JSON cannot be read'
   const bad = cli(['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots]);
   assert.equal(bad.status, 3, bad.out);
   assert.ok(!fs.existsSync(f.bodyFile));
+});
+
+// ---- guard branches through the command line (review 9615-12, "Removal is tested") ----
+
+function squashArgs(f: { prJson: string; bots: string; bodyFile: string }, ...extra: string[]): string[] {
+  return ['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots, ...extra];
+}
+
+test('REQ-HRN-100 squash-body: a pull request that lists no commits is at fault (exit 1)', () => {
+  const f = files(pr([]));
+  const r = cli(squashArgs(f, '--author', MERGER));
+  assert.equal(r.status, 1, r.out);
+  assert.ok(!fs.existsSync(f.bodyFile));
+});
+
+test('REQ-HRN-100 squash-body exits 3 on pull request JSON for another pull request', () => {
+  const f = files(pr([agentCommit(1, 'feat: a')], 'feat: other', 41));
+  const r = cli(squashArgs(f, '--author', MERGER));
+  assert.equal(r.status, 3, r.out);
+  assert.match(r.out, /41/);
+  assert.ok(!fs.existsSync(f.bodyFile));
+});
+
+test('REQ-HRN-100 squash-body exits 3 on pull request JSON of the wrong shape', () => {
+  const good = pr([agentCommit(1, 'feat: a')]);
+  const shapes: unknown[] = [
+    [],
+    { ...good, commits: 'none' },
+    { ...good, number: '42' },
+    { ...good, headRefOid: 'not-an-object-id' },
+    { ...good, commits: [{ ...good.commits[0], authors: [] }] },
+    { ...good, commits: [{ ...good.commits[0], messageBody: 7 }] },
+  ];
+  for (const shape of shapes) {
+    const f = files(JSON.stringify(shape));
+    const r = cli(squashArgs(f, '--author', MERGER));
+    assert.equal(r.status, 3, `${JSON.stringify(shape).slice(0, 80)}: ${r.out}`);
+    assert.ok(!fs.existsSync(f.bodyFile));
+  }
+});
+
+test("REQ-HRN-100 squash-body accepts gh's authors entries with login and id fields", () => {
+  const view = pr([agentCommit(1, 'feat: a'), personCommit(2, 'fix: b', PAT)]);
+  const raw = JSON.parse(JSON.stringify(view));
+  for (const c of raw.commits) {
+    c.authors = c.authors.map((a: Record<string, unknown>, i: number) => ({ ...a, id: `U_synthetic${i}`, login: a.login ?? 'example-person-account' }));
+  }
+  const f = files(JSON.stringify(raw));
+  const r = cli(squashArgs(f, '--author', MERGER));
+  assert.equal(r.status, 0, r.out);
+  assert.equal(fs.readFileSync(f.bodyFile, 'utf8').trimEnd(), built(view).body.trimEnd());
+});
+
+test('REQ-HRN-100 squash-body takes --name=value and refuses an option given twice or an empty value (exit 2)', () => {
+  const f = files(pr([agentCommit(1, 'feat: a')]));
+  const eq = cli(['squash-body', '42', `--body-file=${f.bodyFile}`, `--pr-json=${f.prJson}`, `--bots=${f.bots}`, `--author=${MERGER}`]);
+  assert.equal(eq.status, 0, eq.out);
+  assert.equal(lineOf(eq.stdout, 'author-email'), MERGER);
+  fs.rmSync(f.bodyFile);
+  for (const extra of [
+    ['--author', MERGER, '--author', MERGER],
+    ['--author', MERGER, `--author=${MERGER}`],
+    ['--author', ''],
+    ['--author='],
+    ['--author', MERGER, '--agent-email', ''],
+  ]) {
+    const r = cli(squashArgs(f, ...extra));
+    assert.equal(r.status, 2, `${extra.join(' ')}: ${r.out}`);
+    assert.ok(!fs.existsSync(f.bodyFile), extra.join(' '));
+  }
+});
+
+test('REQ-HRN-100 squash-body refuses an extra or non-numeric <pr> (exit 2)', () => {
+  const f = files(pr([agentCommit(1, 'feat: a')]));
+  const rest = ['--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots, '--author', MERGER];
+  for (const prs of [['42', '43'], ['abc'], ['#42'], ['4.2']]) {
+    const r = cli(['squash-body', ...prs, ...rest]);
+    assert.equal(r.status, 2, `${prs.join(' ')}: ${r.out}`);
+  }
+  assert.ok(!fs.existsSync(f.bodyFile));
+});
+
+test('REQ-HRN-100 squash-body exits 3 on an unreadable or malformed bot allow-list', () => {
+  const f = files(pr([botCommit(1, 'chore(deps): bump a')]));
+  const bad = path.join(f.dir, 'bad-bots.json');
+  for (const content of [undefined, 'not JSON', '[]', '{"bots": "none"}', '{"bots": [{}]}', '{"bots": [{"author_email": ""}]}']) {
+    if (content === undefined) fs.rmSync(bad, { force: true });
+    else fs.writeFileSync(bad, content);
+    const r = cli(['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', bad]);
+    assert.equal(r.status, 3, `${String(content)}: ${r.out}`);
+    assert.ok(!fs.existsSync(f.bodyFile));
+  }
+});
+
+test('REQ-HRN-100 squash-body exits 3 outside a git repository without --bots', () => {
+  const f = files(pr([botCommit(1, 'chore(deps): bump a')]));
+  const r = spawnSync(process.execPath, [CLI, 'squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson], {
+    cwd: f.dir,
+    encoding: 'utf8',
+    env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(f.dir) },
+  });
+  assert.equal(r.status, 3, (r.stdout ?? '') + (r.stderr ?? ''));
+  assert.ok(!fs.existsSync(f.bodyFile));
+});
+
+test('REQ-HRN-100 squash-body exits 3 when the body file cannot be written', () => {
+  const f = files(pr([agentCommit(1, 'feat: a')]));
+  const unwritable = path.join(f.dir, 'no-such-directory', 'squash-body.txt');
+  const r = cli(['squash-body', '42', '--body-file', unwritable, '--pr-json', f.prJson, '--bots', f.bots, '--author', MERGER]);
+  assert.equal(r.status, 3, r.out);
+  assert.ok(!fs.existsSync(path.dirname(unwritable)));
+});
+
+// ---- runAttest: the gh path in-process, with a fake gh (shared contract v1.2, items K and L) ----
+
+const FAKE_DIR = path.join(os.tmpdir(), 'viewsesh-attest-fake-io');
+const FAKE_BOTS = path.join(FAKE_DIR, 'bot-authors.json');
+const FAKE_BODY = path.join(FAKE_DIR, 'squash-body.txt');
+const VIEW_ARGS = ['pr', 'view', '42', '--json', 'number,title,headRefOid,commits'];
+const COUNT_ARGS = ['api', 'repos/{owner}/{repo}/pulls/42', '--jq', '.commits'];
+
+function done(stdout: string): ProcResult {
+  return { status: 0, stdout, stderr: '' };
+}
+
+/** A fake gh: `gh pr view` prints `view`, `gh api` prints `count`; anything else fails. */
+function fakeGh(view: string, count: string): (args: string[]) => ProcResult {
+  return (args) => {
+    if (JSON.stringify(args) === JSON.stringify(VIEW_ARGS)) return done(view);
+    if (JSON.stringify(args) === JSON.stringify(COUNT_ARGS)) return done(count);
+    return { status: 1, stdout: '', stderr: `fake gh: unexpected arguments ${JSON.stringify(args)}` };
+  };
+}
+
+function fakeIo(gh: (args: string[]) => ProcResult, files: Record<string, string> = {}) {
+  const ghCalls: string[][] = [];
+  const written = new Map<string, string>();
+  const out: string[] = [];
+  const err: string[] = [];
+  const io: AttestIo = {
+    runGh: (args) => {
+      ghCalls.push([...args]);
+      return gh(args);
+    },
+    runGit: () => ({ status: 128, stdout: '', stderr: 'fatal: not a git repository (fake io)' }),
+    readFile: (p) => {
+      if (Object.hasOwn(files, p)) return files[p];
+      throw Object.assign(new Error(`ENOENT: no such file, open '${p}'`), { code: 'ENOENT' });
+    },
+    writeFile: (p, data) => {
+      written.set(p, data);
+    },
+    cwd: FAKE_DIR,
+    out: (line) => {
+      out.push(line);
+    },
+    err: (line) => {
+      err.push(line);
+    },
+  };
+  const lines = (xs: string[]): string[] => xs.join('\n').split(/\r?\n/);
+  return { io, ghCalls, written, out: () => lines(out), err: () => err.join('\n') };
+}
+
+const BOTS_JSON = JSON.stringify({ version: 1, bots: [{ role: 'dependabot', author_email: BOT }] });
+const GH_ARGS = ['squash-body', '42', '--body-file', FAKE_BODY, '--bots', FAKE_BOTS, '--author', MERGER];
+
+test('REQ-HRN-100 runAttest squash-body reads the pull request with gh pr view and gh api and writes through its io', () => {
+  const view = pr([agentCommit(1, 'feat: a'), personCommit(2, 'fix: b', PAT)], 'feat: add squash merges', 42);
+  const f = fakeIo(fakeGh(JSON.stringify(view), '2\n'), { [FAKE_BOTS]: BOTS_JSON });
+  const status = runAttest(GH_ARGS, f.io);
+  assert.equal(status, 0, f.err());
+  assert.ok(f.ghCalls.some((c) => JSON.stringify(c) === JSON.stringify(VIEW_ARGS)), JSON.stringify(f.ghCalls));
+  assert.ok(f.ghCalls.some((c) => JSON.stringify(c) === JSON.stringify(COUNT_ARGS)), JSON.stringify(f.ghCalls));
+  assert.equal(f.written.get(FAKE_BODY)?.trimEnd(), built(view).body.trimEnd());
+  assert.equal(lineOf(f.out().join('\n'), 'subject'), 'feat: add squash merges (#42)');
+  assert.equal(lineOf(f.out().join('\n'), 'author-email'), MERGER);
+  assert.equal(lineOf(f.out().join('\n'), 'head'), HEAD);
+});
+
+test('REQ-HRN-100 runAttest squash-body exits 3 when gh api counts more commits than gh pr view listed', () => {
+  const view = pr([agentCommit(1, 'feat: a'), agentCommit(2, 'feat: b')]);
+  const f = fakeIo(fakeGh(JSON.stringify(view), '7\n'), { [FAKE_BOTS]: BOTS_JSON });
+  assert.equal(runAttest(GH_ARGS, f.io), 3, f.err());
+  assert.match(f.err(), /\b2\b/);
+  assert.match(f.err(), /\b7\b/);
+  assert.equal(f.written.size, 0, 'no body file');
+});
+
+test('REQ-HRN-100 runAttest squash-body exits 3 when gh fails', () => {
+  const view = JSON.stringify(pr([agentCommit(1, 'feat: a')]));
+  const failing = (): ProcResult => ({ status: 1, stdout: '', stderr: 'gh: synthetic failure' });
+  const viewFails = fakeIo(failing, { [FAKE_BOTS]: BOTS_JSON });
+  assert.equal(runAttest(GH_ARGS, viewFails.io), 3, viewFails.err());
+  assert.ok(viewFails.ghCalls.length > 0, 'gh was run');
+  const countFails = fakeIo(
+    (args) => (args[0] === 'api' ? failing() : fakeGh(view, '1\n')(args)),
+    { [FAKE_BOTS]: BOTS_JSON },
+  );
+  assert.equal(runAttest(GH_ARGS, countFails.io), 3, countFails.err());
+  assert.equal(viewFails.written.size + countFails.written.size, 0, 'no body file');
+});
+
+test('REQ-HRN-100 runAttest squash-body exits 3 when gh pr view prints no JSON or gh api no count', () => {
+  const view = JSON.stringify(pr([agentCommit(1, 'feat: a')]));
+  for (const [v, c] of [
+    ['not JSON', '1\n'],
+    [view, 'not a number\n'],
+    [view, '\n'],
+    [JSON.stringify({ number: 42 }), '1\n'],
+  ]) {
+    const f = fakeIo(fakeGh(v, c), { [FAKE_BOTS]: BOTS_JSON });
+    assert.equal(runAttest(GH_ARGS, f.io), 3, `${v.slice(0, 20)} / ${c.trim()}: ${f.err()}`);
+    assert.equal(f.written.size, 0, 'no body file');
+  }
+});
+
+test('REQ-HRN-100 runAttest squash-body with --pr-json reads the file through its io and runs no gh', () => {
+  const view = pr([personCommit(1, 'fix: a', PAT)]);
+  const prJson = path.join(FAKE_DIR, 'pr.json');
+  const f = fakeIo(fakeGh('', ''), { [FAKE_BOTS]: BOTS_JSON, [prJson]: JSON.stringify(view) });
+  const status = runAttest(['squash-body', '42', '--body-file', FAKE_BODY, '--bots', FAKE_BOTS, '--pr-json', prJson], f.io);
+  assert.equal(status, 0, f.err());
+  assert.deepEqual(f.ghCalls, []);
+  assert.equal(lineOf(f.out().join('\n'), 'author-email'), PAT);
+  assert.equal(f.written.get(FAKE_BODY)?.trimEnd(), built(view).body.trimEnd());
+  const help = fakeIo(fakeGh('', ''));
+  assert.equal(runAttest(['--help'], help.io), 0);
+  assert.match(help.out().join('\n'), /squash-body/);
+  assert.equal(runAttest(['squash-body'], help.io), 2);
 });

@@ -9,7 +9,7 @@
 // address read at run time from the repository's own
 // `.github/bot-authors.json`. Shared contract v1.1 items A to G.
 
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { checkCommit, type CheckOptions } from '../src/attest/check-commit.ts';
+import { runAttest, type AttestIo, type ProcResult } from '../src/attest/cli.ts';
 
 const CLI = fileURLToPath(new URL('../src/attest/cli.ts', import.meta.url));
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -143,9 +144,17 @@ interface Run {
   out: string;
 }
 
+const TMP_DIRS: string[] = [];
+
 function tmp(prefix: string): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  TMP_DIRS.push(dir);
+  return dir;
 }
+
+after(() => {
+  for (const dir of TMP_DIRS) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+});
 
 function git(cwd: string, args: string[], input?: string): string {
   const r = spawnSync(
@@ -273,6 +282,84 @@ test('REQ-HRN-101 check-commit usage errors exit 2 and git failures exit 3', () 
   assert.ok(!fs.existsSync(injected), 'no option reached git');
   assert.equal(check(dir, ['no-such-revision', '--bots', bots]).status, 3, 'an unknown revision');
   assert.equal(check(tmp('viewsesh-attest-norepo-'), ['HEAD', '--bots', bots]).status, 3, 'not a git repository');
+});
+
+// ---- guard branches (review 9615-12, "Removal is tested") ----
+
+test('REQ-HRN-101 check-commit refuses an extra <rev>, an option given twice or an empty value, and takes --name=value', () => {
+  const dir = repo();
+  const bots = botsFile();
+  const sha = commitAs(dir, MERGER, SQUASH_MSG);
+  assert.equal(check(dir, [sha, '--bots', bots, `--author=${MERGER}`]).status, 0, '--author=<address>');
+  assert.equal(check(dir, [sha, `--bots=${bots}`, '--author', MERGER]).status, 0, '--bots=<file>');
+  for (const args of [
+    [sha, 'HEAD', '--bots', bots],
+    [sha, '--bots', bots, '--bots', bots],
+    [sha, '--bots', bots, '--author', MERGER, `--author=${MERGER}`],
+    [sha, '--bots', bots, '--author', ''],
+    [sha, '--bots', bots, '--author='],
+    [sha, '--bots', bots, '--agent-email='],
+  ]) {
+    const r = check(dir, args);
+    assert.equal(r.status, 2, `${args.slice(1).join(' ')}: ${r.out}`);
+  }
+});
+
+test('REQ-HRN-101 check-commit exits 3 on an unreadable or malformed bot allow-list', () => {
+  const dir = repo();
+  const sha = commitAs(dir, AGENT, AGENT_MSG);
+  const bad = path.join(tmp('viewsesh-attest-badbots-'), 'bot-authors.json');
+  for (const content of [undefined, 'not JSON', '{"bots": "none"}', '{"bots": [{"author_email": 7}]}']) {
+    if (content !== undefined) fs.writeFileSync(bad, content);
+    const r = check(dir, [sha, '--bots', bad]);
+    assert.equal(r.status, 3, `${String(content)}: ${r.out}`);
+  }
+});
+
+// ---- runAttest: check-commit in-process through its io (shared contract v1.2, item K) ----
+
+test("REQ-HRN-101 runAttest check-commit reads the commit through its io's git and exits 3 when git fails", () => {
+  const dir = repo();
+  const sha = commitAs(dir, AGENT, AGENT_MSG);
+  const fakeBots = path.join(os.tmpdir(), 'viewsesh-attest-fake-io', 'bot-authors.json');
+  const botsJson = JSON.stringify({ version: 1, bots: [{ role: 'dependabot', author_email: BOT }] });
+  const gitCalls: { args: string[]; cwd: string }[] = [];
+  const out: string[] = [];
+  const err: string[] = [];
+  const io = (runGit: (args: string[], cwd: string) => ProcResult): AttestIo => ({
+    runGh: () => ({ status: 1, stdout: '', stderr: 'fake gh: check-commit runs no gh' }),
+    runGit: (args, cwd) => {
+      gitCalls.push({ args: [...args], cwd });
+      return runGit(args, cwd);
+    },
+    readFile: (p) => {
+      if (p === fakeBots) return botsJson;
+      throw Object.assign(new Error(`ENOENT: no such file, open '${p}'`), { code: 'ENOENT' });
+    },
+    writeFile: () => {
+      throw new Error('check-commit writes no file');
+    },
+    cwd: dir,
+    out: (line) => {
+      out.push(line);
+    },
+    err: (line) => {
+      err.push(line);
+    },
+  });
+  const realGit = (args: string[], cwd: string): ProcResult => {
+    const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+    return { status: r.status ?? 1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+  };
+  assert.equal(runAttest(['check-commit', sha, '--bots', fakeBots], io(realGit)), 0, err.join('\n'));
+  assert.ok(gitCalls.length > 0 && gitCalls.every((c) => c.cwd === dir), JSON.stringify(gitCalls));
+
+  const unattested = commitAs(dir, AGENT, UNATTESTED_MSG);
+  assert.equal(runAttest(['check-commit', unattested, '--bots', fakeBots], io(realGit)), 1, err.join('\n'));
+  assert.match([...out, ...err].join('\n'), /REQ-HRN-021/);
+
+  const broken = (): ProcResult => ({ status: 128, stdout: '', stderr: 'fatal: synthetic git failure' });
+  assert.equal(runAttest(['check-commit', sha, '--bots', fakeBots], io(broken)), 3);
 });
 
 // ---- CI: the trailers job on a push to main ----
