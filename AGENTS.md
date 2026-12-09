@@ -42,11 +42,14 @@ These steps are the definition of done.
 7. After pushing, watch the PR checks and fix failures before reporting
    done. Get an independent review. Merge whenever a merge makes sense,
    once the required checks pass and the reviewer has posted its verdict
-   (D7141-016, D7141-087), by squash only (D7141-103):
-   `npm run attest -- squash-body <pr> --body-file <file>` writes the
-   message and prints the subject, author email and head SHA; pass them
-   with the file to `gh pr merge <pr> --squash`, then run
-   `npm run attest -- check-commit <sha>` on `main`'s new commit
+   (D7141-016, D7141-087), by squash only (D7141-103). Run
+   `npm run attest -- squash-body <pr> --body-file <file> --author <a>`,
+   where `<a>` is the merging account's GitHub noreply address
+   (D7141-104): it writes the message and prints the subject, author email
+   and head SHA. Pass them with the file to `gh pr merge <pr> --squash`
+   (the email as `--author-email`), then run
+   `npm run attest -- check-commit <sha> --author <a>` on `main`'s new
+   commit
    ([RFC-0007, "Squash merges"](rfcs/0007-agent-attestation.md#squash-merges)).
    A failed macOS or Windows run on `main` opens an issue (D7141-095).
 
@@ -61,7 +64,7 @@ One feature per session. Work that spans sessions keeps its plan in
 | `npm run check` | Format, lint, typecheck, unit tests, guards (under 60 s); the stop hook runs it |
 | `npm run check:full` | `check`, then `npm test` and the end-to-end tests |
 | `npm test` | Unit, integration and conformance tiers, never end-to-end or corpus tests; today `node --test` over `tools/` and the fixture generators |
-| `npm run attest -- squash-body <pr> --body-file <file>` / `check-commit <sha>` | Build a pull request's squash-merge message; check a commit on `main` ([RFC-0007](rfcs/0007-agent-attestation.md)) |
+| `npm run attest -- squash-body <pr> --body-file <file> --author <a>` / `check-commit <sha> --author <a>` | Build a pull request's squash-merge message; check a commit on `main`. `<a>` is the merging account's GitHub noreply address ([RFC-0007](rfcs/0007-agent-attestation.md)) |
 | `npm run guard -- --staged` | Corpus guard over the staged files; run it by hand before every commit until git hooks do; `--help` lists the other modes |
 | `npm run test:corpus` | Opt-in tier over a real local corpus (`VIEWSESH_CORPUS=<path>`) |
 | `npm run agents:sync` | Regenerate `.claude/` and `.cursor/` files from `agents/` |
@@ -119,8 +122,11 @@ Commands and the Layout directories arrive with the scaffolding;
   trailers (until git hooks exist, write them yourself); declare what it
   cannot read in `VIEWSESH_AGENT_*` variables.
 - Pull requests merge by squash only (D7141-103), as step 7 says: each
-  lands on `main` as one commit, by the author RFC-0007's "Squash merges"
-  sets, carrying every attestation and sign-off of its commits.
+  lands on `main` as one commit carrying every attestation and sign-off of
+  its commits. A pull request with any agent commit lands under the
+  merging account's GitHub noreply address, the attestations recording
+  the agents (D7141-104); a person's own pull request keeps that person as
+  author (RFC-0007, "Squash merges").
 - Branch prefixes: `feature/`, `fix/`, `docs/`. Work in a git worktree, not
   the main checkout.
 - Agents reach GitHub through the commander's authenticated `gh` CLI or

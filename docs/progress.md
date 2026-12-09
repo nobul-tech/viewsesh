@@ -214,13 +214,21 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     follow-ups, "superseded requirements owe no test" is done by RFC-0008
     v1.8's REQ-BLD-041 and 042 in mission 7141-60's documents pull
     request; the other is Next 1.
-  - The commander's decision D7141-103 (RFI 7141-57): squash only
-    (principles v1.22). Mission 7141-60 writes the documents pull request
-    (RFC-0007 v1.3 with REQ-HRN-100 and 101, RFC-0008 v1.8, RFC-0004
-    v1.13, AGENTS.md, CONTRIBUTING, agentic-development), then the
-    `attest` tool test-first; the merges wait for the commander's answer
-    to RFI 7141-58 (which GitHub identity merges, since `info@nobul.tech`
-    belongs to an account other than the merging one).
+  - The commander's decision D7141-103 (RFI 7141-82, the merge method):
+    squash only (principles v1.22). Mission 7141-60 writes the documents
+    pull request (RFC-0007 v1.3 with REQ-HRN-100 and 101, RFC-0008 v1.8,
+    RFC-0004 v1.13, AGENTS.md, CONTRIBUTING, agentic-development), then
+    the `attest` tool test-first.
+  - The commander's answers: RFI 7141-83 (which GitHub identity merges,
+    since `info@nobul.tech` belongs to an account other than the merging
+    one) gives D7141-104: squash commits are authored by the merging
+    account under its GitHub noreply address, their messages carrying the
+    agents' attestations (principles v1.23). RFI 7141-84 (turning rebase
+    and merge commits off): yes, he switches them off in the repository's
+    settings after the first squash merge. RFI 7141-85 (the `rfc` label):
+    yes, the label exists. RFIs 7141-82 to 85 were asked in the session
+    as RFIs 7141-57 to 60 and renumbered, those numbers being taken by
+    the RFIs of turns 45 and 46.
 - **Next** (every open to-do in the session's record, in order):
   1. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
      scaffolding's platform-matrix jobs (RFI 7141-53-2). `doc-reviewer.md`
@@ -234,9 +242,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      not committed yet (REQ-BLD-056); the commander applies them with
      `npm run repo:settings` once it exists, or by hand from RFC-0008's
      "Rulesets" table before then. The `main` ruleset allows squash only
-     and requires linear history (RFC-0008 v1.8); the commander decides
-     when the repository's settings turn rebase and merge commits off
-     (RFI 7141-59).
+     and requires linear history (RFC-0008 v1.8); the commander turns
+     rebase and merge commits off in the repository's settings after the
+     first squash merge (RFI 7141-84, turning them off: yes).
   4. **After the push.** Run the writer-lock probes
      (`7141-44-lock-probes/`) on Windows and Linux, which gate RFC-0002's
      acceptance; run the D7141-063 tools' Phase 2 tests locally on Windows
