@@ -31,6 +31,10 @@ mission 7141-19):
   Windows moves to "Library files"; REQ-PRV-050 and "Security and
   privacy" no longer call the library owner-only on Windows; "One
   writer" places `pending/` in RFC-0013's data role, as RFC-0001 does.
+  Doc review 2cd1-6: "The app" and "Security and privacy" refilled.
+  Conformance re-review 2cd1-4 (N1): REQ-STO-045 and 048 exempt
+  `viewsesh diagnostics` from exits 5 and 6 (RFC-0013 REQ-CLI-111), as
+  RFC-0001 REQ-CLI-016 and 017 do.
 - v1.13 (2026-12-09, mission 7141-75-spike-amendments): the results of
   [spike 7141-65](../docs/research/7141-65-writer-lock.md) on the writer
   lock, run on macOS, Ubuntu 24.04 and 26.04 and Windows Server 2025,
@@ -330,11 +334,11 @@ Terms are defined under [Design](#design).
 | REQ-STO-026 | When viewsesh opens a library whose schema version is lower than its own, it shall migrate it only after the user confirms (in the app's dialog, which offers a hand-over first; in the CLI, `--migrate` on any command that opens the library). [example] |
 | REQ-STO-043 | When viewsesh migrates a library (REQ-STO-026), it shall migrate it one step per version, each in its own transaction under the writer lock and logged (REQ-PRV-037). [example] |
 | REQ-STO-044 | If viewsesh opens a library whose schema version is lower than its own and the user does not confirm the migration (REQ-STO-026), then viewsesh shall leave `viewsesh.db` unchanged. [example] |
-| REQ-STO-045 | If viewsesh opens a library whose schema version is lower than its own and the user does not confirm the migration (REQ-STO-026), then the CLI shall exit 5. [example] |
+| REQ-STO-045 | If viewsesh opens a library whose schema version is lower than its own and the user does not confirm the migration (REQ-STO-026), then every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 5. [example] |
 | REQ-STO-027 | If a library's schema version is higher than the build's, then viewsesh shall read only its `application_id` and `user_version`, through SQLite. [example] |
 | REQ-STO-046 | If a library's schema version is higher than the build's, then viewsesh shall write nothing to `viewsesh.db`. [example] |
 | REQ-STO-047 | If a library's schema version is higher than the build's, then viewsesh shall say that it needs a newer viewsesh, naming both schema versions. [example] |
-| REQ-STO-048 | If a library's schema version is higher than the build's, then the CLI shall exit 6. [example] |
+| REQ-STO-048 | If a library's schema version is higher than the build's, then every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 6. [example] |
 | REQ-STO-029 | No code but the `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` or a working directory's `owner.lock`, and no code but RFC-0012's `SearchIndex` module shall open `index/search.db`, its `-wal` and `-shm` files or `index/search.lock`. [example] |
 | REQ-STO-049 | The `Store` and `SearchIndex` modules shall open the files of REQ-STO-029 only through SQLite connections. [example] |
 
@@ -861,21 +865,21 @@ from its folder on Windows (REQ-SEC-094), named after the conventions of
   The two RFC-0012 jobs change only `record_fts`, which is in no content
   or custody root, and write no custody entry (RFC-0012 REQ-SRC-292, 298).
 
-- **The app.** Its utility process takes the lock per writing job, not for its
-  whole run, so the CLI can write while the app is idle. The main process never
-  opens the library: when a utility process, renderer or export window exits
-  unexpectedly, it saves the exit's details as a pending `process-exit`
-  entry, a file under `pending/` in RFC-0013's data role (RFC-0001,
-  "Components"), and starts a new utility process, which appends
-  the pending entries before any other writing job and skips a file whose ID
-  the log already holds (RFC-0001 REQ-SEC-013, 016, 034 to 046). The queue
-  of writing jobs lives in the main process, so a utility crash loses no
-  queued job; after three unexpected exits within 60 s the app stops
-  restarting the utility process and says so, and the pending files stay
-  until a utility process appends them. One app instance per user-data
-  directory (REQ-STO-023) is Electron's `requestSingleInstanceLock`, which
-  `--cli` mode never calls (REQ-STO-039), so the packaged CLI runs while
-  the app is open.
+- **The app.** Its utility process takes the lock per writing job, not for
+  its whole run, so the CLI can write while the app is idle. The main
+  process never opens the library: when a utility process, renderer or
+  export window exits unexpectedly, it saves the exit's details as a
+  pending `process-exit` entry, a file under `pending/` in RFC-0013's data
+  role (RFC-0001, "Components"), and starts a new utility process, which
+  appends the pending entries before any other writing job and skips a
+  file whose ID the log already holds (RFC-0001 REQ-SEC-013, 016, 034 to
+  046). The queue of writing jobs lives in the main process, so a utility
+  crash loses no queued job; after three unexpected exits within 60 s the
+  app stops restarting the utility process and says so, and the pending
+  files stay until a utility process appends them. One app instance per
+  user-data directory (REQ-STO-023) is Electron's
+  `requestSingleInstanceLock`, which `--cli` mode never calls
+  (REQ-STO-039), so the packaged CLI runs while the app is open.
 - **Readers.** Listing, showing, searching and paging run short read
   transactions on WAL snapshots, take no lock and keep their working
   copies in their own `work/` directory, which no cleanup deletes while
@@ -1078,11 +1082,11 @@ never writes beside its target. Secrets are reported, never removed, and
 long ones also sit in the search index (D7141-043). The library is
 owner-only on macOS and Linux (REQ-SEC-061), keeps its folder's inherited
 ACL on Windows (REQ-SEC-094), and is not encrypted (D7141-028). One
-process writes at a time
-(REQ-STO-020, 035), so two writers cannot fork the custody chain or delete
-each other's working copies; neither a newer adapter nor a migration
-changes a stored row's hash (REQ-STO-100, REQ-PRV-091). Coding agents are
-denied reads of the credential list (RFC-0004 REQ-SEC-155).
+process writes at a time (REQ-STO-020, 035), so two writers cannot fork
+the custody chain or delete each other's working copies; neither a newer
+adapter nor a migration changes a stored row's hash (REQ-STO-100,
+REQ-PRV-091). Coding agents are denied reads of the credential list
+(RFC-0004 REQ-SEC-155).
 
 ## Test plan
 

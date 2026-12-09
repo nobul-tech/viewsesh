@@ -101,7 +101,7 @@ The library holds, in SQLite databases and product logs:
   naming the OS user and host
 - product logs: typed events with no transcript content, naming each path
   only by its plain SHA-256 hash, which anyone who guesses the path can
-  match (D7141-134). Each log file and the log folder are capped, and logs
+  match (D7141-134). Each log file and each log folder is capped, and logs
   older than 30 days are deleted, each deletion logged (D7141-129). While
   no library is open, logs go to viewsesh's own state folder instead.
 
@@ -110,10 +110,11 @@ readable only by your OS user; on Windows they keep the access rules of
 the folder they are in (D7141-135). OS backups may copy `viewsesh.db` and
 the logs; viewsesh keeps the files it can rebuild (the search index and
 working copies) out of backups and OS search indexes where the OS allows
-(D7141-133). On macOS, Spotlight may index the names and sizes of the
-library's files in Application Support, and extracts no text from them
-(RFC-0013, "Backups and indexers"). On first run the app says what your
-OS may still back up or index, and offers another location.
+(D7141-133). On macOS, Spotlight may index the names and sizes of
+viewsesh's files in Application Support, the default library's included,
+and extracts no text from them (RFC-0013, "Backups and indexers"). On
+first run the app says what your OS may still back up or index, and
+offers another location.
 
 Search runs on your machine. Semantic search uses a model bundled with
 the app and sends nothing anywhere. Whether or not semantic search is on,
@@ -132,13 +133,16 @@ access rules of the folder they are in, as the library's files do.
 ## Crash data
 
 Release builds of viewsesh never start Electron's crash reporter, so they
-write no memory dumps and send no crash reports (D7141-130). A crash
-leaves a record in the product log and, when the process that writes the
-library, the app window or an export window exits unexpectedly, a
-`process-exit` entry in the custody log. Your OS's own crash reporting
-(macOS crash reports, Windows Error Reporting, Ubuntu's apport) stays as
-you set it; when viewsesh crashes, the OS may keep a copy of viewsesh's
-memory, which can hold transcript text.
+send no crash reports and are designed to write no memory dumps
+(D7141-130); a test on each OS is still to confirm that a crash leaves no
+dump (RFC-0013, Unresolved question 7). A crash
+leaves a record in the product log where viewsesh can still write one
+and, when the process that writes the library, the app window or an
+export window exits unexpectedly, a `process-exit` entry in the custody
+log. Your OS's own crash reporting (macOS crash reports, Windows Error
+Reporting, Ubuntu's apport) stays as you set it; when viewsesh crashes,
+the OS may keep a copy of viewsesh's memory, which can hold transcript
+text.
 
 ## Secrets in transcripts
 
@@ -184,11 +188,11 @@ it, `~/Library/Preferences/tech.nobul.viewsesh.plist`; on Windows
 install folder, `%LOCALAPPDATA%\viewsesh`; on Linux `viewsesh` in
 `~/.config`, `~/.local/share`, `~/.local/state` and `~/.cache` (or the
 folders your `XDG_*` variables name). On Linux, the font, graphics and
-certificate libraries viewsesh runs also write to folders that other
+certificate libraries viewsesh uses also write to folders that other
 apps share: `fontconfig` and `mesa_shader_cache` in `~/.cache`, and
 `pki/nssdb` in `~/.local/share`; deleting them affects those apps too
-(RFC-0013, "Files other components write"). Exports and hand-over files
-are separate: delete them where you wrote them.
+(RFC-0013, "Locations"). Exports and hand-over files are separate:
+delete them where you wrote them.
 
 ## Questions
 

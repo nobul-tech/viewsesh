@@ -29,7 +29,8 @@ Versions:
   ID of its own, one obligation, in place of a clause added to
   REQ-SEC-350 (M8), and to the data role's directory for the `library`
   setting's default and the config role's for user-made token sets, in
-  place of the user-data directory (M10).
+  place of the user-data directory (M10). Doc review 2cd1-7-docrev-c:
+  wording of REQ-UI-208's test row.
 - v1.4 (2026-12-09, mission 2e00-17-amend-rfc11): the RFC-0011 block of
   [RFC-0012](0012-search.md)'s "Changes other documents need" (RFC-0012
   v1.13). Design, "Search (placeholder)" becomes "Search", which points to
@@ -625,7 +626,7 @@ REQ-SEC-352 and 353 to T2, as its REQ-SEC-150 requires.
 |-------|--------|
 | DOM tests over a fixture library: the regions and their labels, the empty state with its button and drop text, the first-run view, with the line offering semantic search only where `search.semantic` ships off, and Help > Notices, the detail panel returning focus, each view opening inside the main window and Escape restoring the view and focus | REQ-UI-200 to 202, 204, 206 |
 | E2E: a session selected for 300 ms opens with focus kept in the list, and arrowing past sessions faster opens none of them; selecting three keeps the open session and shows "3 selected"; each View command hides and shows its pane; the window title with and without a session | REQ-UI-203, 205, 207 |
-| DOM tests: the status bar's library name and variable, the queue with cancel controls, the re-parse count and command, the update notice and restart control, the indexing progress with Pause Indexing or Resume Indexing, and `Indexing paused` while paused, and the warning for a library in a synced or unknown location | REQ-UI-208 |
+| DOM tests: the status bar's library name and variable, the queue with cancel controls, the re-parse count and command, the update notice and restart control, the indexing progress with Pause Indexing or Resume Indexing, `Indexing paused` while paused, and the warning for a library in a synced or unknown location | REQ-UI-208 |
 | Unit over every error of the string table: names its item, says what happened and what to do, passes RFC-0001 REQ-UI-104's blocklist, holds no stack trace; lint finds no literal interface text outside the string table; the document's `lang`, and `lang=""` on every element that holds transcript content | REQ-UI-209, 211 |
 | E2E with an accessibility-tree probe: ingest progress, outcomes, the job queue, export progress, update notices, search counts, indexing progress and `Indexing paused` arrive as `status` or `alert` and focus does not move; a notice with an action stays until dismissed | REQ-UI-210 |
 | Unit over the command table per OS: every entry has a label and an enabled condition, every command a menu place; no key shared where both entries can act; no reserved shortcut; every shortcut holds Command or Control or is a function key; no shortcut or key binding is a character key alone or with only Shift; the built menus and context menu match Design, "Menus" and "Commands"; disabled commands show disabled | REQ-UI-212 to 214 |

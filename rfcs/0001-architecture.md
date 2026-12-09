@@ -17,22 +17,22 @@ mission 7141-19):
   flushing where the process may; new REQ-UI-115 to 118 add to the
   first-run notice what each OS may still back up or index, the hand-over
   as the supported copy, synced folders and the sync clients not
-  detected; REQ-CLI-001 adds
-  `diagnostics`, and REQ-CLI-016 exempts it; REQ-SEC-002 gives export
-  windows the `log` channel; REQ-SEC-020 adds the state role's `logs/`
-  while no library is open; REQ-SEC-049 names locators as RFC-0013
-  REQ-SEC-526 does; REQ-SEC-021 grants the cache role's `work/<id>/` and
-  the state role's `logs/` in place of a directory under the OS temporary
-  directory. "Components" names the log writers and relays, SQLite's
-  temporary directory and `pending/` under the data role; "Library
-  location" takes every role from the paths module and moves
-  `sessionData` to the cache role; "Security and privacy" lists RFC-0013's
-  range and the CLI's location checks and markers before it starts again
-  under the permission model; two test rows follow. Doc review fef5-12:
-  REQ-SEC-020 and 021 cite RFC-0013 by name; "Components" says the
-  packaged `--cli` mode chooses its own `work/<id>/`, and the `pending/`
-  file is owner-only on macOS and Linux, as REQ-SEC-061 now reads;
-  "Library location" flushes where the process may, as REQ-STO-009 does.
+  detected; REQ-CLI-001 adds `diagnostics`, and REQ-CLI-016 exempts it;
+  REQ-SEC-002 gives export windows the `log` channel; REQ-SEC-020 adds
+  the state role's `logs/` while no library is open; REQ-SEC-049 names
+  locators as RFC-0013 REQ-SEC-526 does; REQ-SEC-021 grants the cache
+  role's `work/<id>/` and the state role's `logs/` in place of a
+  directory under the OS temporary directory. "Components" names the log
+  writers and relays, SQLite's temporary directory and `pending/` under
+  the data role; "Library location" takes every role from the paths
+  module and moves `sessionData` to the cache role; "Security and
+  privacy" lists RFC-0013's range and the CLI's location checks and
+  markers before it starts again under the permission model; two test
+  rows follow. Doc review fef5-12: REQ-SEC-020 and 021 cite RFC-0013 by
+  name; "Components" says the packaged `--cli` mode chooses its own
+  `work/<id>/`, and the `pending/` file is owner-only on macOS and Linux,
+  as REQ-SEC-061 now reads; "Library location" flushes where the process
+  may, as REQ-STO-009 does.
   Conformance review fef5-11: REQ-CLI-015, REQ-CLI-017 and REQ-STO-053
   exempt `diagnostics`, as REQ-CLI-016 does (B1); REQ-SEC-021 grants the
   cache role's `work/`, so the CLI can delete stale working directories
@@ -46,7 +46,11 @@ mission 7141-19):
   Windows RFC-0002's new REQ-SEC-094, the folder's inherited ACL, beside
   REQ-SEC-061, and the pending-file test row follows (M1). REQ-UI-115
   says that on macOS Spotlight may index file names and sizes and
-  extracts no text (D7141-146, RFC-0013 Unresolved question 13).
+  extracts no text (D7141-146, RFC-0013 Unresolved question 13). Doc
+  review 2cd1-5-docrev-a: this entry adds that fef5-11 also made the
+  first-run test row prove REQ-UI-115 to 118; this entry, "Components",
+  "Library location" and "Security and privacy" refilled; no requirement
+  changed.
 - v1.15 (2026-12-09, mission 7141-75-spike-amendments): the results of
   spike 7141-65 and of search spike S1 (mission 7141-67). Drop path
   ([research 7141-65](../docs/research/7141-65-drop-path.md)):
@@ -626,9 +630,9 @@ When the utility process, a renderer or an export window exits
 unexpectedly, the main process saves the exit's details as a pending
 `process-exit` entry: one file under `pending/` in the directory of
 RFC-0013's data role (the user-data directory on macOS and Windows),
-owner-only on macOS and Linux and on Windows keeping its folder's
-inherited ACL (RFC-0002 REQ-SEC-061, 094), written whole and
-renamed, that names its library, the exit's time and a random ID. The
+owner-only on macOS and Linux and, on Windows, keeping its folder's
+inherited ACL (RFC-0002 REQ-SEC-061, 094), written whole and renamed,
+that names its library, the exit's time and a random ID. The
 utility process, a new one if the old one exited, appends its library's
 pending entries before any other job and deletes each file only after its
 entry commits; an entry that records the file's ID makes a second append
@@ -870,14 +874,14 @@ release added survive an older one. An unreadable file stays as found
 until the user chooses a location; a chosen location that holds no
 library (an unmounted disk, a moved folder) is reported, never silently
 replaced by a new library. When the library path comes from an
-environment variable, the status bar says so (REQ-UI-054).
-Every role's directory, the user-data directory (RFC-0013's config role)
-included, comes from RFC-0013's paths module, whose names come from
-RFC-0008's constants (REQ-BLD-075), which the packager configuration and
-the CLI both import (REQ-STO-055). Electron advises keeping an app's own
-files apart from the files Chromium writes in `userData`, so the main
-process sets Electron's `sessionData` path to `chromium/` under RFC-0013's
-cache role before the app is ready (RFC-0013 REQ-PTH-010), which moves
+environment variable, the status bar says so (REQ-UI-054). Every role's
+directory, the user-data directory (RFC-0013's config role) included,
+comes from RFC-0013's paths module, whose names come from RFC-0008's
+constants (REQ-BLD-075), which the packager configuration and the CLI
+both import (REQ-STO-055). Electron advises keeping an app's own files
+apart from the files Chromium writes in `userData`, so the main process
+sets Electron's `sessionData` path to `chromium/` under RFC-0013's cache
+role before the app is ready (RFC-0013 REQ-PTH-010), which moves
 Chromium's storage and caches away from `settings.json`, `pending/` and
 the default `library/`.
 
@@ -965,16 +969,15 @@ with AA contrast survive in command output (REQ-UI-007, 057, 059, 091 to
 094, 099). Exports carry only the exported range. The library is
 unencrypted (D7141-028), owner-only on macOS and Linux (RFC-0002
 REQ-SEC-061), and on Windows keeps the ACL of its folder (RFC-0002
-REQ-SEC-094; D7141-135). ASAR
-integrity (REQ-SEC-014) has no effect on Linux and limited value while
-builds are unsigned (D7141-012). The utility and parse processes parse
-hostile input with full Node and file-system privileges; RFC-0012's
-search and index processes read the same store with the same privileges:
-a memory-safety flaw in SQLite reached through a crafted store would run
-as the user. RFC-0002's SQLite hardening (REQ-SEC-059, 084 to 086) lowers
-that risk but does not remove it. Node's permission model (REQ-SEC-021,
-400) confines the CLI's own JavaScript under plain Node but not
-`node:sqlite` or native code
+REQ-SEC-094; D7141-135). ASAR integrity (REQ-SEC-014) has no effect on
+Linux and limited value while builds are unsigned (D7141-012). The
+utility and parse processes parse hostile input with full Node and
+file-system privileges; RFC-0012's search and index processes read the
+same store with the same privileges: a memory-safety flaw in SQLite
+reached through a crafted store would run as the user. RFC-0002's SQLite
+hardening (REQ-SEC-059, 084 to 086) lowers that risk but does not remove
+it. Node's permission model (REQ-SEC-021, 400) confines the CLI's own
+JavaScript under plain Node but not `node:sqlite` or native code
 ([spike 7141-32](../docs/research/7141-32-node-perm-spike.md)). No
 Electron process of a release build runs under it: Electron ignores
 `--permission` on its command line and in a `utilityProcess`'s

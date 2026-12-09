@@ -30,8 +30,9 @@ Versions:
   (Show Logs Folder); T20 adds RFC-0001's new REQ-UI-117 and 118 and T25
   its REQ-UI-115 and 116 (the first-run notice); T25's residual risks
   add Windows backups, which honour no `CACHEDIR.TAG`, and say that
-  Spotlight may index the library's file names and sizes and extracts no
-  text, with no macOS-only marker (D7141-146).
+  viewsesh adds no macOS-only marker, so Spotlight may index the
+  library's file names and sizes, though it extracts no text (D7141-146).
+  Doc review 2cd1-6: wording only.
 - v1.17 (2026-12-09, mission 2e00-16-amend-rfc4-8, from
   [RFC-0012](0012-search.md)'s "Changes other documents need"): the threat
   table maps RFC-0012's REQ-SEC-450 to 473: T3 452, 453 and 462 to 464;
@@ -225,8 +226,8 @@ IDs are REQ-SEC-150 to 199
 Out of scope:
 
 - Malware running as the same OS user: the library is unencrypted
-  (D7141-028), owner-only on macOS and Linux (RFC-0002 REQ-SEC-061) and
-  on Windows under its folder's ACL (REQ-SEC-094). The release build
+  (D7141-028), owner-only on macOS and Linux and under its folder's
+  inherited ACL on Windows (RFC-0002 REQ-SEC-061, 094). The release build
   still refuses the launch paths such a process could use to drive it
   (fuses and debugging switches, T2).
 - Physical access and a compromised OS.

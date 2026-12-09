@@ -27,7 +27,8 @@ Versions:
   search index file" and "Security and privacy" cite RFC-0002's
   REQ-SEC-061 and 094 for the library's permissions, and "Security and
   privacy" says that Spotlight may index the library's file names and
-  sizes and extracts no text (D7141-146).
+  sizes and extracts no text (D7141-146). Doc review 2cd1-6: wording
+  only.
 - v1.14 (2026-12-09, orchestrator 7141-68-search-rfc, pull request 2 of
   mission 7141-68): status text only, no requirement changed: "Changes
   other documents need" records that its items are made (pull request 11
@@ -851,7 +852,7 @@ module writes `index/CACHEDIR.TAG` when it creates `index/` (RFC-0013
 REQ-SEC-518), and at each library open the app's main process, or the
 CLI outside Node's permission model, excludes `index/` from Time Machine
 on macOS and marks the whole library, `index/` included, not to be
-content-indexed on Windows (REQ-SEC-520, 521).
+content-indexed on Windows (RFC-0013 REQ-SEC-520, 521).
 
 **D7141-047 and P3.** D7141-047 makes the library one SQLite database that
 stores each distinct line once; D7141-116 reads it as the evidence store
@@ -1449,9 +1450,8 @@ would change a requirement's text goes through RFC-0000.
   indexers to skip (D7141-133; RFC-0013 REQ-SEC-518 to 523); on macOS no
   marker keeps Spotlight out, so it may index the library's file names
   and sizes, though it extracts no text (D7141-146; RFC-0004 T25). No
-  query is logged or kept
-  (REQ-SEC-456, 472; T12); logs are capped, with 30-day retention
-  (D7141-129).
+  query is logged or kept (REQ-SEC-456, 472; T12); logs are capped, with
+  30-day retention (D7141-129).
 - **A tampered index** is refused (REQ-SEC-455, 467 to 471; T6); it is in
   no root, hand-over, export or verification (REQ-SRC-041), so altering it
   can mislead a search but not what `verify` attests.
@@ -1537,16 +1537,15 @@ whether Pause stays, given that embedding always runs (v1.12; the
 commander answered RFI 7141-114 with "114) pause/resume/reindex should
 all be supported actions on embeddings", and Pause lasts until Resume,
 D7141-126; REQ-SRC-207 to 209 and 263 to 285). Closed in v1.13 by
-decisions D7141-129, 131 and 133: which markers keep backups
-and content indexers out of `index/` (derived data, `index/` and `work/`
-included, is excluded from backups and OS indexers with uniform names,
-and the library is marked for indexers to skip, D7141-133; the markers
-follow RFC-0013 REQ-SEC-518 to 523); and whether the search and index
-processes write their own product logs or relay them to the main process
-(logs with no library go to the `state` location, D7141-131; logs are
-capped, with 30-day retention, D7141-129; both processes relay, RFC-0013
-REQ-LOG-011, which REQ-SRC-182's test row checks for the search
-process).
+decisions D7141-129, 131 and 133: which markers keep backups and content
+indexers out of `index/` (derived data, `index/` and `work/` included, is
+excluded from backups and OS indexers with uniform names, and the library
+is marked for indexers to skip, D7141-133; the markers follow RFC-0013
+REQ-SEC-518 to 523); and whether the search and index processes write
+their own product logs or relay them to the main process (logs with no
+library go to the `state` location, D7141-131; logs are capped, with
+30-day retention, D7141-129; both processes relay, RFC-0013 REQ-LOG-011,
+which REQ-SRC-182's test row checks for the search process).
 
 1. **Toggle default.** The default decides only whether queries use the
    semantic leg: indexing runs, and costs the same, whatever

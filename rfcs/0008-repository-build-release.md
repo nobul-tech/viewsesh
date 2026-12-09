@@ -29,14 +29,20 @@ Versions:
   `CACHEDIR.TAG` files; REQ-BLD-075's user-data directory is RFC-0013's
   config role. `PTH` and `LOG` join RFC-0000's areas; the approved-stack
   note names RFC-0013's lint bans; "Builds" adds the Squirrel maker's
-  `name`, the macOS `Info.plist` usage descriptions and the Linux
-  `chrome-sandbox`; `platforms.yml` gains the `file-tree` job. Doc review
+  `name` and the macOS `Info.plist` usage descriptions; `platforms.yml`
+  gains the `file-tree` job, which, like `e2e`, makes Linux's
+  `chrome-sandbox` root-owned with mode 4755 ("Builds"). Doc review
   fef5-13: wording only. Conformance review fef5-11 (M9): the text after
   "Naming conventions" says which row holds REQ-BLD-075's user-data
   directory name, that RFC-0013's paths module takes its directory names
   from REQ-BLD-075's constants, and that the main process sets `userData`
   to the config role (RFC-0013 REQ-PTH-009) in place of deriving it from
-  the app name.
+  the app name. Doc review 2cd1-7-docrev-c, wording only: this entry's
+  "Builds" clause, and the Squirrel row says what REQ-PTH-013 says.
+  Conformance re-review 2cd1-4 (m2): the `file-tree` row of "CI
+  workflows" names the `chrome-sandbox` owner and mode, as "Builds" does;
+  the "Application files" row names the cache role's `CACHEDIR.TAG`
+  (RFC-0013 REQ-SEC-518; doc review 2cd1-7).
 - v1.12 (2026-12-09, mission 7141-75-spike-amendments; by pull request,
   D7141-056): spike 7141-65 answers RFI 8097-4-5
   ([research 7141-65](../docs/research/7141-65-vitest-electron.md)):
@@ -734,9 +740,9 @@ lowercase, like the project's; files and directories use kebab case.
 | App executable | `viewsesh.app` (macOS), `viewsesh.exe` (Windows), `viewsesh` (Linux) | Inside the install directory, beside `bin/` |
 | Application directories | `viewsesh` (`viewsesh-dev` in dev and test builds) in each OS's directory for each role of [RFC-0013](0013-application-files-and-logging.md), "Locations" (config, data, state, cache); on Windows `nobul\viewsesh` under `%LOCALAPPDATA%` | macOS `~/Library/Application Support/viewsesh` (config, data, state) and `~/Library/Caches/viewsesh` (cache); Windows `%LOCALAPPDATA%\nobul\viewsesh`, its cache in `cache\` (D7141-127); Linux `viewsesh` in `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_STATE_HOME` and `$XDG_CACHE_HOME` (D7141-128). The user-data directory (Electron's `userData`, RFC-0001 REQ-STO-004) is the config role (REQ-BLD-075; RFC-0013 REQ-PTH-002, 006, 009) |
 | Library | `library/` under the data role, unless `VIEWSESH_HOME` or the settings choose another | RFC-0001 REQ-STO-001; its files (`viewsesh.db`, `viewsesh.lock`, `index/search.db`, `index/search.lock`, `work/`, `logs/`, `.trackerignore` and the `CACHEDIR.TAG` files) are named in RFC-0002, "Library files" |
-| Application files | `settings.json`, `updates-off` and `update-state.json` in the config role; `pending/` in the data role; `logs/` in the state role while no library is open; `chromium/` (Electron's `sessionData`), `updates/` and each process's `work/<id>/` in the cache role | RFC-0013, "Locations"; RFC-0001 REQ-STO-008, "Components" and "Library location"; RFC-0010 REQ-UPD-004 and "Process" |
+| Application files | `settings.json`, `updates-off` and `update-state.json` in the config role; `pending/` in the data role; `logs/` in the state role while no library is open; `chromium/` (Electron's `sessionData`), `updates/`, each process's `work/<id>/` and the cache role's own `CACHEDIR.TAG` in the cache role | RFC-0013, "Locations"; RFC-0001 REQ-STO-008, "Components" and "Library location"; RFC-0010 REQ-UPD-004 and "Process" |
 | Product logs | `viewsesh-<UTC date>-<process kind>-<pid>[-<n>].jsonl` in `logs/` | RFC-0013 REQ-LOG-015 |
-| Squirrel package ID | `viewsesh`, set as the Squirrel maker's `name` (a scoped package name breaks the maker), so Squirrel installs to `%LOCALAPPDATA%\viewsesh`, which holds no viewsesh data | RFC-0013 REQ-PTH-013, "Locations" |
+| Squirrel package ID | `viewsesh`, set as the Squirrel maker's `name` (a scoped package name breaks the maker), so Squirrel installs to `%LOCALAPPDATA%\viewsesh`, where viewsesh's code writes no file | RFC-0013 REQ-PTH-013, "Locations" |
 | Dev and test library | `.viewsesh-dev/` | RFC-0001 REQ-STO-003; the same files |
 | Export outputs | `viewsesh-export-<stamp>[-<n>]`, a folder, or `<folder>.zip` for several sessions; inside it `<stem>.<ext>` per session, `index.<ext>` for several sessions, `data/<stem>.custody.json`, and for HTML and Markdown `data/<stem>.json`; a `.partial` suffix while written | RFC-0009 Design, "Layout", and REQ-EXP-204; the stamp keeps ISO 8601's uppercase `T` and `Z`, and RFC-0009 REQ-SEC-250 keeps two names of one export set from differing only in case |
 | Environment variables | `VIEWSESH_<NAME>` | `VIEWSESH_HOME`, `VIEWSESH_DATA_DIR`, `VIEWSESH_CORPUS`, `VIEWSESH_AGENT_*` |
@@ -1218,7 +1224,7 @@ Every OS stays tested, only not before a merge.
 | | `e2e` | three OSes; Linux under a virtual display, with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
 | | `package` (artifacts kept 7 days) | three OSes |
 | | `bootstrap` (REQ-BLD-071, 072) | three OSes, before any Node setup step |
-| | `file-tree` ([RFC-0013](0013-application-files-and-logging.md)'s file-tree probe over the `package` job's artifact with fresh roots, its sentinel test, and its location checks against a loopback SMB share on Windows and loopback NFS and SMB mounts on Linux) | three OSes |
+| | `file-tree` ([RFC-0013](0013-application-files-and-logging.md)'s file-tree probe over the `package` job's artifact with fresh roots, its sentinel test, and its location checks against a loopback SMB share on Windows and loopback NFS and SMB mounts on Linux) | three OSes; on Linux with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
 | | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `issues: write` only; REQ-BLD-095) | Linux |
 | `pins.yml`: daily | `pin-bump` (`ci:pin-bump`, REQ-BLD-094) | Linux |
 | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101) | Linux |

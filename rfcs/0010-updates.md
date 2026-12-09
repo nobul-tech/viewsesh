@@ -23,7 +23,7 @@ Versions:
   has the permissions of RFC-0002 REQ-SEC-061 and 094, since on Windows
   RFC-0002 now keeps the inherited ACL in place of an owner-only one,
   and its test row reads modes on macOS and Linux and inherited ACLs on
-  Windows.
+  Windows. Doc review 2cd1-6: wording only.
 - v1.6 (2026-12-09, mission 7141-72-docs-followups), by pull request
   (D7141-056), no requirement ID or obligation changed: the manifest
   example's `build_hash` is 64 hex, as RFC-0008's "Build identity" has it
@@ -665,7 +665,7 @@ users; and an update that interrupts evidence work, stalls the app or
 leaves it unable to start, each with its residual risk.
 
 The CLI stays offline. With updates off the app is exactly as offline as
-RFC-0001 specifies. Update files live in RFC-0013's cache role, never in
+RFC-0001 specifies. Update files live under RFC-0013's cache role, never in
 the library, so no evidence store holds downloaded code (REQ-SEC-316).
 
 ## Test plan

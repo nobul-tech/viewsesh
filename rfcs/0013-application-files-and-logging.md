@@ -38,16 +38,24 @@ Versions:
   REQ-UI-115) says what Spotlight may index; "Backups and indexers",
   "Location checks" and "Security and privacy" cite REQ-UI-115, 117 and
   118 in place of REQ-UI-017 where the notice's new statements are meant.
+  Doc review 2cd1-5-docrev-a: the RFC-0001 item of "Changes other
+  documents need" places the location checks and markers in RFC-0001's
+  "Security and privacy", where they are, not in REQ-SEC-021, and adds
+  that section's range entry; "Temporary files" splits the sentence on
+  stale directories; Sources cite D7141-146; paragraphs refilled. No
+  requirement changed. Conformance re-review 2cd1-4: the RFC-0002 item
+  names REQ-STO-045 and 048's exemption of `diagnostics` (N1) and says
+  why REQ-PRV-050 drops "owner-only" (m1).
 - v1.4 (2026-12-09, doc review fef5-9 of the v1.3 edits): question 11
   and the test plan leave the undetected sync clients to the first-run
   notice, as Design does; the Design sentence on those clients allows
-  for a synced row that covers their folder; the RFC-0012
-  item places the search process's `work/<id>/` under the cache role;
-  the `mount` parse rule quotes its separators; long sentences split and
-  paragraphs refilled. No requirement changed. Then mission 7141-74, on
-  fef5-9's three questions: on macOS the current Dropbox, Box and Google
-  Drive clients sit under `~/Library/CloudStorage/` (expected, question
-  11 confirms); Permissions and Security and privacy claim umask 077 for
+  for a synced row that covers their folder; the RFC-0012 item places
+  the search process's `work/<id>/` under the cache role; the `mount`
+  parse rule quotes its separators; long sentences split and paragraphs
+  refilled. No requirement changed. Then mission 7141-74, on fef5-9's
+  three questions: on macOS the current Dropbox, Box and Google Drive
+  clients sit under `~/Library/CloudStorage/` (expected, question 11
+  confirms); Permissions and Security and privacy claim umask 077 for
   SQLite's files only, as REQ-SEC-530 does; the `process.env` lint row
   names the packaged `--cli` mode's own SQLite variables.
 - v1.3 (2026-12-09, mission 7141-74-files-logging-rfc): design review
@@ -486,16 +494,16 @@ child creates the directory and locks its `owner.lock` at once, as
 RFC-0002 has every process do, before its first SQLite connection, and
 holds the lock until it exits (REQ-PTH-032). So no unlocked directory
 waits for RFC-0002 REQ-SEC-091's cleanup, and the directory outlives
-every library change. A process deletes the stale directories beside
-its own when it creates it (REQ-PTH-017), except the CLI's parse
-process: under the permission model its grants cover only its own
-directory (RFC-0001 REQ-SEC-400), and the CLI deleted them when it
-created its own. Working copies of RFC-0002 REQ-PRV-050 stay in
-the open library's `work/`. A process with no parent to set the
-variables (the CLI in packaged `--cli` mode) sets them in its own
-environment before its first SQLite connection, and REQ-SEC-506's test
-proves it. Two SQLite pragmas were measured and not taken
-(Alternatives).
+every library change. Before a process creates its own `work/<id>/`,
+it deletes the stale directories beside it (REQ-PTH-017). The CLI's
+parse process is the exception: under the permission model its grants
+cover only its own directory (RFC-0001 REQ-SEC-400), and the CLI
+deleted them when it created its own. Working copies of RFC-0002
+REQ-PRV-050 stay in the open library's `work/`. A process with no
+parent to set the variables (the CLI in packaged `--cli` mode) sets them
+in its own environment before its first SQLite connection, and
+REQ-SEC-506's test proves it. Two SQLite pragmas were measured and not
+taken (Alternatives).
 
 ### Electron and Chromium
 
@@ -585,8 +593,7 @@ classes the location by the mount's file-system type:
   confirmation; the first-run notice names them and says the same risk
   applies (RFC-0001 REQ-UI-117, 118). The confirmation says that a sync
   client can copy a live database mid-write, leaving a copy that does
-  not open, and can replace
-  files with placeholders.
+  not open, and can replace files with placeholders.
 
 ### Backups and indexers
 
@@ -623,8 +630,8 @@ REQ-UI-115):
   in a backed-up folder is backed up whole, `index/` and `work/`
   included.
 - **Linux**: Déjà Dup skips `index/`, `work/` and `~/.cache`;
-  LocalSearch skips the hidden XDG directories and, by
-  `.trackerignore`, a library placed elsewhere.
+  LocalSearch skips the hidden XDG directories and, by `.trackerignore`,
+  a library placed elsewhere.
 
 A backup of a live library may hold a database that does not open;
 RFC-0002's hand-over (`VACUUM INTO`) is the supported copy, which the
@@ -1025,24 +1032,24 @@ security requirements are mapped to threats before it binds.
   where it keeps its own `work/<id>/` and deletes stale ones
   (REQ-PTH-016, 017), the config role's directory, where the helper
   writes `settings.json`'s replacement, and, with no library, the state
-  role's `logs/`, in place of the OS temporary directory, and runs the
-  location checks and markers before the CLI starts again under the
-  model; REQ-SEC-400 grants the parse process its own `work/<id>/` under
-  the cache role for SQLite's temporary files (REQ-PTH-031, 032);
-  REQ-SEC-002 gives export windows the `log` channel; REQ-CLI-001 adds
-  `diagnostics`, and REQ-CLI-015, 016 and 017 and REQ-STO-053 exempt it
-  from exits 3, 6 and 5 (REQ-CLI-111); REQ-UI-017 keeps its statement,
-  and new REQ-UI-115 to 118 add to the first-run notice what backups and
-  indexers may still copy on each OS, Spotlight's file names and sizes on
-  macOS included (D7141-146), the hand-over as the supported copy, the
-  risk of synced folders, and the sync clients viewsesh does not detect;
-  "Components" names the writers, the relays and each SQLite process's
-  temporary directory in the cache role, kept for its life, and moves
-  `pending/` from the user-data directory to the data role (the same
-  directory on macOS and Windows, not on Linux), with the permissions of
-  RFC-0002 REQ-SEC-061 and 094; "Library location" moves `sessionData`
-  to the cache role; "Security and privacy" cites REQ-SEC-094 for
-  Windows.
+  role's `logs/`, in place of the OS temporary directory; REQ-SEC-400
+  grants the parse process its own `work/<id>/` under the cache role for
+  SQLite's temporary files (REQ-PTH-031, 032); REQ-SEC-002 gives export
+  windows the `log` channel; REQ-CLI-001 adds `diagnostics`, and
+  REQ-CLI-015, 016 and 017 and REQ-STO-053 exempt it from exits 3, 6 and
+  5 (REQ-CLI-111); REQ-UI-017 keeps its statement, and new REQ-UI-115 to
+  118 add to the first-run notice what backups and indexers may still
+  copy on each OS, Spotlight's file names and sizes on macOS included
+  (D7141-146), the hand-over as the supported copy, the risk of synced
+  folders, and the sync clients viewsesh does not detect; "Components"
+  names the writers, the relays and each SQLite process's temporary
+  directory in the cache role, kept for its life, and moves `pending/`
+  from the user-data directory to the data role (the same directory on
+  macOS and Windows, not on Linux), with the permissions of RFC-0002
+  REQ-SEC-061 and 094; "Library location" moves `sessionData` to the
+  cache role; "Security and privacy" lists this RFC's range, has the CLI
+  run the location checks and set the markers before it starts again
+  under the model, and cites REQ-SEC-094 for Windows.
 - **[RFC-0002](0002-data-model-provenance-dedup.md)** (Proposed):
   "Library files" names log files `.jsonl` with this RFC's caps and
   retention, and adds `.trackerignore`, `index/CACHEDIR.TAG` and
@@ -1054,18 +1061,19 @@ security requirements are mapped to threats before it binds.
   (REQ-PTH-031, 032); REQ-SEC-061 keeps 0700 and 0600 on macOS and Linux,
   the new REQ-SEC-094 holds the inherited ACL on Windows, REQ-SEC-068
   does not check it on Windows, and its note on REQ-SEC-503 moves to
-  "Library files"; REQ-PRV-050's working copies take the permissions of
-  REQ-SEC-061 and 094; "One writer" places `pending/` in the data role;
-  the network file system question leaves "Unresolved questions",
+  "Library files"; REQ-PRV-050 no longer calls its working copies
+  owner-only, since REQ-SEC-061 and 094 cover them; REQ-STO-045 and 048
+  exempt `diagnostics` from exits 5 and 6 (REQ-CLI-111); "One writer"
+  places `pending/` in the data role; the network file system question
+  leaves "Unresolved questions",
   answered by REQ-SEC-512, as mission 7141-75's pull request 33 made it,
   stating the refusal in "Local disks only".
 - **[RFC-0012](0012-search.md)** (Proposed): REQ-SRC-182 lets the search
   process write only in its own `work/<id>/` under the cache role, which
   holds its `owner.lock` and SQLite's temporary files (REQ-SEC-506,
-  REQ-PTH-032); the `SearchIndex` module writes
-  `index/CACHEDIR.TAG`; the search and index processes relay their log
-  records (REQ-LOG-011), which answers its Unresolved question 9 and the
-  marker part of 8.
+  REQ-PTH-032); the `SearchIndex` module writes `index/CACHEDIR.TAG`;
+  the search and index processes relay their log records (REQ-LOG-011),
+  which answers its Unresolved question 9 and the marker part of 8.
 - **[RFC-0010](0010-updates.md)** (Accepted): REQ-SEC-307's `updates`
   directory moves to the cache role under the new REQ-SEC-316, 307
   superseded, with the permissions of RFC-0002 REQ-SEC-061 and 094;
@@ -1124,7 +1132,8 @@ logger and the lint bans before any code reads a path or writes a log
 - [Research 7141-32](../docs/research/7141-32-node-perm-spike.md): Node's
   permission model and `node:sqlite`.
 - [docs/decisions.md](../docs/decisions.md) on `main` at `1f225e1`: the
-  decisions named in Motivation, D7141-127 to 135 among them.
+  decisions named in Motivation, D7141-127 to 135 among them; D7141-146
+  on `main` at `cc577b6` (pull request 36).
 - [RFC-0001](0001-architecture.md) v1.14,
   [RFC-0002](0002-data-model-provenance-dedup.md) v1.12,
   [RFC-0008](0008-repository-build-release.md) v1.11,
