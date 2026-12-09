@@ -16,28 +16,30 @@ mission 7141-19):
   057; 031 into 031 and 058; 014 into 014, 059 and 060; 017 into 017 and
   061; 019 into 019 and 062; 041 into 041, 063 and 064; 042 into 042, 065
   and 066; 044 into 044 and 067; 046 into 046, 068 and 069; 039 into 039
-  and 070; 022 into 022 and 071; 040 into 040 and 072 to 078; 023 into
-  023, 079 and 080; 035 into 035, 081 and 082; 024 into 024, 083 and 084;
-  025 into 025 and 085 to 087; 026 into 026 and 088; 036 into 036, 089 and
-  090; 037 into 037 and 091. REQ-STO-013 into 013, 030 and 031; 010 into
-  010 and 032; 014 into 014 and 033; 019 into 019 and 034; 020 into 020
-  and 035; 021 into 021 and 036; 022 into 022, 037 and 038; 023 into 023
-  and 039; 024 into 024, 040 and 041; 025 into 025 and 042; 026 into 026
-  and 043 to 045; 027 into 027 and 046 to 048; 029 into 029 and 049; 028
-  into 028 and 100 (from REQ-STO-100 to 149, reserved for RFC-0002 once
-  030 to 049 were used).
-  REQ-DED-001 into 001 and 010; 004 into 004 and 011; 005 into 005 and
-  012. REQ-SEC-050 into 050 and 069; 051 into 051 and 070; 052 into 052
-  and 071; 063 into 063 and 072 to 074; 064 into 064 and 075; 053 into 053
-  and 076; 055 into 055 and 077; 066 into 066 and 078 to 080; 057 into 057
-  and 081; 058 into 058, 082 and 083; 059 into 059 and 084 to 086; 065
-  into 065, 087 and 088; 067 into 067 and 089; 068 into 068 and 090 to
-  092; 062 into 062 and 093. REQ-PRV-041 and 063 open with "While" (a
-  state). Tags now match their test rows: REQ-PRV-001, 016, 021, 023, 035,
-  039, 043, REQ-STO-014, 020, 024, 028, REQ-SEC-050 and 062 are
-  `[example]`, REQ-SEC-057 and 066 `[property]`. The `process-exit` entry
-  always has `pending` and `exit_utc` (7141-50's RFI 8; doc review
-  806b-5).
+  and 070; 022 into 022 and 071; 040 into 040, 072 to 078 and 092; 023
+  into 023, 079 and 080; 035 into 035, 081 and 082; 024 into 024, 083 and
+  084; 025 into 025 and 085 to 087; 026 into 026 and 088; 036 into 036,
+  089 and 090; 037 into 037 and 091. REQ-STO-013 into 013, 030 and 031;
+  010 into 010 and 032; 014 into 014 and 033; 019 into 019 and 034; 020
+  into 020 and 035; 021 into 021 and 036; 022 into 022, 037 and 038; 023
+  into 023 and 039; 024 into 024, 040 and 041; 025 into 025 and 042; 026
+  into 026 and 043 to 045; 027 into 027 and 046 to 048; 029 into 029 and
+  049; 028 into 028 and 100. The session commander reserved REQ-STO-100
+  to 149 for RFC-0002 once 030 to 049 were used; REQ-PRV-092 and
+  REQ-STO-100 came last, out of text order. REQ-DED-001 into 001 and 010;
+  004 into 004 and 011; 005 into 005 and 012. REQ-SEC-050 into 050 and
+  069; 051 into 051 and 070; 052 into 052 and 071; 063 into 063 and 072 to
+  074; 064 into 064 and 075; 053 into 053 and 076; 055 into 055 and 077;
+  066 into 066 and 078 to 080; 057 into 057 and 081; 058 into 058, 082 and
+  083; 059 into 059 and 084 to 086; 065 into 065, 087 and 088; 067 into
+  067 and 089; 068 into 068 and 090 to 092; 062 into 062 and 093.
+  REQ-PRV-041 and 063 open with "While" (a state). Tags now match their
+  test rows: REQ-PRV-001, 016, 021, 023, 035, 039, 043, REQ-STO-014, 020,
+  024, 028, REQ-SEC-050 and 062 are `[example]`, REQ-SEC-057 and 066
+  `[property]`. The `process-exit` entry always has `pending` and
+  `exit_utc` (7141-50's RFI 8; doc review 806b-5). Citations of split IDs,
+  this file's and RFC-0001's, follow them; equivalence review 01ea-5
+  checked every split.
 - v1.10 (2026-12-09, session commander, from mission 7141-48's proposal
   1): pending `process-exit` entries are saved under `pending/` in the
   user-data directory, and the entry appended from one records its ID and
@@ -206,7 +208,7 @@ Terms are defined under [Design](#design).
 | REQ-STO-016 | In v0.1, the product shall offer no operation that deletes or modifies stored source bytes, records, custody rows or custody entries. [example] |
 | REQ-PRV-013 | In each parse (one adapter version's records of one version, Design, "Adapter upgrades"), each line of a line-based source shall map to exactly one record, and each native record of a non-line source to exactly one record, keyed by its place (version and locator, Design, "Locators"). [property] |
 | REQ-PRV-014 | If a line does not parse, an empty line included, then its record shall have kind `unparsed` and keep its place and line hash. [example] |
-| REQ-PRV-059 | If a line does not parse, an empty line included, then its record shall mark its file damaged in that parse. [example] |
+| REQ-PRV-059 | If a line does not parse, an empty line included, then its record shall mark its file damaged in that parse (REQ-PRV-060 excepted). [example] |
 | REQ-PRV-060 | A record left `unparsed` only by a parse limit (REQ-SEC-055) shall not mark its file damaged. [example] |
 | REQ-PRV-015 | Each record shall keep its source (file or set), locator, record hash, the harness version it states (or null), and the adapter name and version that parsed it. [property] |
 | REQ-PRV-016 | If a record type or field is unknown to its adapter, then the record shall list the uninterpreted JSON paths as references into its bytes. [example] |
@@ -296,7 +298,8 @@ Terms are defined under [Design](#design).
 | REQ-PRV-040 | Nothing that depends on time, load or another session shall enter a session's content. [property] |
 | REQ-PRV-072 | If a version reaches a version-level budget (the row budget, the decompression ceiling), then it shall get no records. [property] |
 | REQ-PRV-073 | If a version reaches a version-level budget (the row budget, the decompression ceiling), then it shall get the occurrence outcome "not parsed: `<limit>`". [property] |
-| REQ-PRV-074 | If a value is past a record-level limit (REQ-SEC-055), then it shall leave its record `unparsed`, and the version shall keep its other records. [property] |
+| REQ-PRV-074 | If a value is past a record-level limit (REQ-SEC-055), then it shall leave its record `unparsed`. [property] |
+| REQ-PRV-092 | If a value is past a record-level limit (REQ-SEC-055), then the version shall keep its other records. [property] |
 | REQ-PRV-075 | An observation naming records of two sessions shall belong to the library manifest. [property] |
 | REQ-PRV-076 | If the watchdog stops a set (REQ-SEC-060), then the acquisition's outcome entry shall list that set under `watchdog`. [example] |
 | REQ-PRV-077 | If the watchdog stops a set (REQ-SEC-060), then every session with a file or set in that acquisition shall mark its content `incomplete`. [example] |
@@ -309,7 +312,7 @@ Terms are defined under [Design](#design).
 | REQ-PRV-082 | `viewsesh verify` shall report every output named in the custody log that is missing from the target. [example] |
 | REQ-PRV-024 | `viewsesh verify` shall print the target's content root and custody anchor (`<seq>:<entry hash>`). [example] |
 | REQ-PRV-083 | If `--expect-root` differs from the target's content root (REQ-PRV-045 excepted), then `viewsesh verify` shall fail. [example] |
-| REQ-PRV-084 | `viewsesh verify` shall fail if `--expect-log-head <seq>:<hash>` names an entry that is missing or differs or the chain is broken between entry 1 and the current head. [example] |
+| REQ-PRV-084 | If `--expect-log-head <seq>:<hash>` names an entry that is missing or differs or the chain is broken between entry 1 and the current head, then `viewsesh verify` shall fail. [example] |
 | REQ-PRV-025 | When its target is the running library, `viewsesh verify` shall verify a working copy and then append its entry in a separate transaction. [example] |
 | REQ-PRV-085 | When its target is not the running library, `viewsesh verify` shall write its entry to the verifier's own library if there is one, else to the `--log <path>` file, else to standard output, and never beside the target. [example] |
 | REQ-PRV-086 | The `--log <path>` file of `viewsesh verify` shall lie outside the target's directory. [example] |
@@ -361,8 +364,8 @@ IDs REQ-SEC-050 to 099 ([ranges](README.md#requirement-id-ranges)).
 | REQ-SEC-083 | Adapters shall flag duplicate JSON keys as a `duplicate-key` observation. [property] |
 | REQ-SEC-059 | Every SQLite file whose bytes came from outside the store, working copies included, shall be opened read-only with defensive mode on, the limits under Design, "SQLite limits", `trusted_schema` off, `mmap_size` 0 and `cell_size_check` on. [example] |
 | REQ-SEC-084 | `PRAGMA quick_check` shall run first on every SQLite file whose bytes came from outside the store, working copies included. [example] |
-| REQ-SEC-085 | If `PRAGMA quick_check` fails on a SQLite file whose bytes came from outside the store, then the file shall be recorded. [example] |
-| REQ-SEC-086 | If `PRAGMA quick_check` fails on a SQLite file whose bytes came from outside the store, then the file shall not be parsed. [example] |
+| REQ-SEC-085 | If `PRAGMA quick_check` fails on a SQLite file whose bytes came from outside the store, working copies included, then the file shall be recorded. [example] |
+| REQ-SEC-086 | If `PRAGMA quick_check` fails on a SQLite file whose bytes came from outside the store, working copies included, then the file shall not be parsed. [example] |
 | REQ-SEC-065 | The `Store` module shall open its own library with defensive mode on and `trusted_schema` off. [example] |
 | REQ-SEC-087 | The `Store` module shall refuse a library whose schema differs from the one that migration steps 1 to its schema version build (REQ-STO-025, 042; no extra table, trigger, view or index). [example] |
 | REQ-SEC-088 | If the `Store` module refuses a library under REQ-SEC-087, then it shall record the refusal in the product log. [example] |
@@ -1003,7 +1006,7 @@ denied reads of the credential list (RFC-0004 REQ-SEC-155).
 | Conformance per adapter: every research-catalog path is in the adapter catalog | REQ-PRV-017, REQ-DED-007 |
 | Property: generated timestamps keep text, precision, zone source and time source; `cc-split-usage.jsonl` gives its expected total | REQ-PRV-019, 038, 062 |
 | Unit: edited, deleted, reordered and inserted entries and rows, a deleted observation, a flipped relation, a cleared damaged flag and a deleted version are each reported; an acquisition field and an occurrence mtime changed with every row hash and root recomputed fail `--expect-log-head` with the acquisition's seq; `--expect-*` behave as specified; each event of the chain table verifies | REQ-PRV-020, 021, 024, 035, 039, 070, 082 to 084 |
-| Property: the same SQLite fixture ingested with a slow and a loaded runner and on a second store gives equal content roots and a clean verify; a table past the row budget leaves its version with no records; a 1,000-line transcript whose line 500 is 4 MiB + 1 byte gives 1,000 records, one `unparsed`; changing a limit changes the version's `limits` and the root; the same JSONL fixture ingested by the CLI under Node and by the app under Electron gives equal roots; a SQLite set's version names its engine, and a grown copy ingested later under another runtime keeps the first version's engine; ingesting an unrelated session that reuses a record ID leaves an earlier session's content root and anchor unchanged | REQ-PRV-022, 040, 071 to 075 |
+| Property: the same SQLite fixture ingested with a slow and a loaded runner and on a second store gives equal content roots and a clean verify; a table past the row budget leaves its version with no records; a 1,000-line transcript whose line 500 is 4 MiB + 1 byte gives 1,000 records, one `unparsed`; changing a limit changes the version's `limits` and the root; the same JSONL fixture ingested by the CLI under Node and by the app under Electron gives equal roots; a SQLite set's version names its engine, and a grown copy ingested later under another runtime keeps the first version's engine; ingesting an unrelated session that reuses a record ID leaves an earlier session's content root and anchor unchanged | REQ-PRV-022, 040, 071 to 075, 092 |
 | A fixture whose adapter statement is a recursive CTE that never yields a row, with an injected 1 s watchdog: the parse process is gone within 2 s, the set stores nothing, the next set in the same ingest is stored, the outcome lists the set under `watchdog`, the session content is `incomplete`, `verify --expect-root` exits 7, no `process-exit` entry is written, and a spy shows the parse process never opened the library | REQ-SEC-060, REQ-PRV-040, 076 to 078 |
 | Entry cap injected at 10: a tree of 11 entries stores nothing and ends `ingest-failed` with the cap and count; a tree of 10 ingests fully | REQ-SEC-078 to 080 |
 | Verify a single-file hand-over and an export in writable directories with no library: the target, its directory's listing, sizes and mtimes are unchanged; a planted `--log` symlink is refused and its target untouched; with a library present the entry lands there; self-verification logs as specified | REQ-PRV-023, 025, 079, 085 to 087 |
