@@ -238,14 +238,13 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - PR #5 squash-merged as 83f2e02, the first squash merge: GitHub accepted
     the address the commander chose, the commit's author resolves to the
     merging account's GitHub login, and its message carries five distinct
-    attestations. Under RFI 7141-84, the commander switches rebase and
-    merge-commit merges off after this first squash merge. PR #6 adds the
-    `attest` tool (`squash-body`, `check-commit --author-login`;
-    REQ-HRN-023, 100 and 101): its tests were committed red first, then
-    the code; `ci.yml` gains the `trailers` push run and `features.json`
-    F-HRN-010. Code review 9615-12 failed it for missing guard-branch
-    tests, which were added; verification 9615-13 found 0 findings over
-    PRs #1 to #4.
+    attestations. Rebase and merge-commit merges are now off in the
+    repository's settings (RFI 7141-84). PR #6 adds the `attest` tool
+    (`squash-body`, `check-commit --author-login`; REQ-HRN-023, 100 and
+    101): its tests were committed red first, then the code; `ci.yml`
+    gains the `trailers` push run and `features.json` F-HRN-010. Code
+    review 9615-12 failed it for missing guard-branch tests, which were
+    added; verification 9615-13 found 0 findings over PRs #1 to #4.
 - **Next** (every open to-do in the session's record, in order):
   1. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
      scaffolding's platform-matrix jobs (RFI 7141-53-2). `doc-reviewer.md`
@@ -260,8 +259,7 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      `npm run repo:settings` once it exists, or by hand from RFC-0008's
      "Rulesets" table before then. The `main` ruleset allows squash only
      and requires linear history (RFC-0008 v1.8); rebase and merge
-     commits are turned off in the repository's settings once the first
-     tool-built squash merge succeeds (RFI 7141-84).
+     commits are already off in the repository's settings (RFI 7141-84).
   4. **After the push.** Run the writer-lock probes
      (`7141-44-lock-probes/`) on Windows and Linux, which gate RFC-0002's
      acceptance; run the D7141-063 tools' Phase 2 tests locally on Windows
