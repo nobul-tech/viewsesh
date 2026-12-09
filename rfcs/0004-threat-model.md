@@ -11,8 +11,9 @@ Versions:
 - v1.15 (2026-12-09, mission 7141-63-req-splits): RFC-0001 v1.12 and
   RFC-0002 v1.11 split their compound requirements, one obligation per
   ID; each threat that cited a split ID now also cites its new parts
-  (T1 to T8, T10 to T12, T20), and T5 cites REQ-UI-094, the nesting part
-  of REQ-UI-057. The REQ-SEC-150 check finds every REQ-SEC ID mapped.
+  (T1 to T8, T10 to T12, T20), and T5 swaps REQ-UI-057 for 094, its
+  nesting part. The REQ-SEC-150 check finds every REQ-SEC ID mapped.
+  Doc review 01ea-11: wording only.
 - v1.14 (2026-12-09, mission 7141-62-rfc8-accept, from mission 7141-60's
   follow-ups): T24 maps RFC-0007's REQ-HRN-023 (when an agent
   squash-merges a pull request, the commit message carries every
@@ -211,7 +212,7 @@ D denial of service, E elevation of privilege.
 | ID | Threat | STRIDE | Requirements | Residual risk |
 |----|--------|--------|--------------|---------------|
 | T0 | A defence with no modelled threat, or a threat with no defence | all | REQ-SEC-150 | none |
-| T1 | A script or markup in a record runs, loads or misleads in the renderer, an export or a reader of an export (a browser, a Markdown viewer, a JSON tool), through raw HTML, a link, an image or a terminal escape | T, E | REQ-SEC-001, 004, 005, 011, 252, 253, 254, 255, 256, 264, REQ-UI-007, 057, 059, 091, 092, 093, 094, 099, REQ-EXP-006, 007, 009, 014 | a Chromium flaw, or a flaw in the Markdown parser; Electron is kept current and the renderer builds only allow-listed elements |
+| T1 | A script or markup in a record runs, loads or misleads in the renderer, an export or a reader of an export (a browser, a Markdown viewer, a JSON tool), through raw HTML, a link, an image or a terminal escape | T, E | REQ-SEC-001, 004, 005, 011, 252, 253, 254, 255, 256, 264, REQ-UI-007, 057, 059, 091, 092, 093, 094, 099, REQ-EXP-006, 007, 009, 014, 025 | a Chromium flaw, or a flaw in the Markdown parser; Electron is kept current and the renderer builds only allow-listed elements |
 | T2 | A compromised renderer, or a process that launches the app, reaches the host: IPC abuse, a path or file name it supplies, `shell` calls, Node through fuses, debugging switches | E | REQ-SEC-002, 006, 007, 008, 014, 015, 017, 019, 022, 023, 024, 025, 026, 027, 028, 029, 030, 262, 401, REQ-BLD-089 | none known |
 | T3 | Data leaves the machine through a request from content or code | I | REQ-SEC-003, 009, 010, 021, 031, 032, 300, 301, 309, 314, 400, REQ-BLD-062 | the update check itself (T22) |
 | T4 | Ingest reads outside the chosen root, or writes beside a source: traversal, links, devices, cloud placeholders, its own library, a path inside a record | T, I | REQ-SEC-021, 050, 051, 052, 053, 062, 063, 064, 069, 070, 071, 072, 073, 074, 075, 076, 093, 100, 400 | none known |
