@@ -13,7 +13,8 @@ was downloaded. **Audience**: Session commander 7141, who writes the search
 RFC from it.
 
 v1.0 (2026-12-09), mission 7141-61-search-research, from the findings of
-delegates d8bc-1 to d8bc-5, checked by verifier d8bc-6 (Verification).
+delegates d8bc-1 to d8bc-5, checked by verifier d8bc-6
+([Verification](#verification)).
 
 Conventions:
 
@@ -23,7 +24,8 @@ Conventions:
   27): Homebrew Node 26.3.1 (SQLite 3.53.2) and the Electron 45.6.2 binary
   another mission had already downloaded (Node 24.23.0, SQLite 3.54.1,
   `ELECTRON_RUN_AS_NODE=1`). No Windows or Linux run.
-- **Corpus**: 442,846 distinct lines, 2.16 GB as distinct lines (research
+- **Corpus**: 442,846 distinct lines at the latest count; 2.16 GB as
+  distinct lines, measured at 439,083 lines and not re-measured (research
   [7141-1](7141-1-cc-format-claude-code-format.md), lines 76 and 721).
 - **Commander's answers** of 2026-12-09 to RFIs 7141-86 to 88, relayed by
   the session commander: "86) yes.  also is hugging face an option? 87)
@@ -162,7 +164,7 @@ architecture with no stated base model).
   Transformers report "397x faster on CPU" for a static model against
   all-mpnet-base-v2; verified), about 10 to 15 retrieval points lower
   (inferred, two publishers' tables). It runs in plain TypeScript with no
-  runtime (inferred). Only blink-8M is 30 days old today.
+  runtime (inferred). On 2026-12-09 only blink-8M was 30 days old.
 
 Unknowns: CPU throughput of every model (no card gives one); typo and
 capitalization robustness of any model (no card measures it; granite r2 is
@@ -173,9 +175,9 @@ restriction (legal question; IBM avoids the dataset).
 ## 5. How the model reaches the user
 
 RFI 7141-86 is answered: one model bundled in the app. The CLI never
-touches the network (RFC-0010 REQ-UPD-014).
+touches the network (RFC-0001 REQ-SEC-010; RFC-0010 REQ-UPD-014).
 
-| Route | Today | What it needs |
+| Route | Fit with the decisions | What it needs |
 |-------|-------|---------------|
 | **Bundled in the app** (decided) | fits D7141-024 and 061: no new network access | installer grows by the model file (52.5 or 97.9 MB int8) and the `.wasm` runtime (size not read: unknown) |
 | Bundled in the npm CLI package | fits | the package grows the same; the npm registry's size limit was not read (unknown); alternative: the CLI takes `--model <dir>` or reads the app's bundled copy |
@@ -214,7 +216,8 @@ Hugging Face facts (d8bc-5; verified unless marked):
 Vector counts and sizes (d8bc-3; arithmetic on the corpus figures).
 "Chunks" splits each line's text into 256-token pieces, assuming 4 bytes
 per token and a share of each line's bytes that is natural-language text
-(not measured: 10 to 50 percent).
+(not measured: 10 to 50 percent). Each range runs from whole chunks only
+to one more chunk per line.
 
 | Vectors | Count | int8, 384 dims | binary, 384 bits | float32, 384 dims |
 |---------|------:|---------------:|-----------------:|------------------:|
@@ -356,7 +359,7 @@ Mac OS X". Findings (d8bc-5):
 | `onnxruntime-node` native WebGPU (Dawn on Metal) | `executionProviders: ['webgpu']` | inferred yes (not run) | no | unknown |
 | WebGPU in Electron's renderer | `onnxruntime-web/webgpu` | no: `navigator.gpu` is absent in the utility and main processes (probe, Electron 45.6.2; verified) | no | browser: about 231 per s (M3 Max), 38 per s (M1 Air) |
 | `node-llama-cpp` with Metal | `createEmbeddingContext()` | undocumented; main process only documented | no | unknown |
-| MLX | no official JavaScript binding; third-party bindings 0.0.x or stale | | no | unknown |
+| MLX | no official JavaScript binding; third-party bindings 0.0.x or stale | n/a | no | unknown |
 | Swift helper (Core ML, NaturalLanguage) | child process | yes | needs `--allow-child-process` | unknown; a second language (D7141-058), and Apple's own models are not open source |
 
 - The macOS arm64 Node package of ONNX Runtime 1.30.0 and 1.31.1 is built
@@ -501,6 +504,12 @@ probe scripts are in the mission's scratch findings (not tracked).
 | SQLite | <https://www.sqlite.org/fts5.html>, <https://www.sqlite.org/spellfix1.html>, <https://www.sqlite.org/changes.html> |
 | Reciprocal rank fusion | <https://dl.acm.org/doi/10.1145/1571941.1572114>, <https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion> |
 | Throughput evidence | <https://huggingface.co/spaces/Xenova/webgpu-embedding-benchmark/discussions/1>, <https://huggingface.co/spaces/Xenova/webgpu-embedding-benchmark/discussions/102>, <https://manticoresearch.com/blog/onnx-embeddings-speedup> |
-| viewsesh | RFC-0001, RFC-0002, RFC-0004, RFC-0010, `docs/decisions.md`; research [7141-1](7141-1-cc-format-claude-code-format.md), [7141-4](7141-4-stack-app-stack.md), [7141-32](7141-32-node-perm-spike.md) |
+| viewsesh | [RFC-0001][rfc1], [RFC-0002][rfc2], [RFC-0003][rfc3], [RFC-0004][rfc4], [RFC-0010][rfc10], [`docs/decisions.md`][decisions]; research [7141-1](7141-1-cc-format-claude-code-format.md), [7141-4](7141-4-stack-app-stack.md), [7141-32](7141-32-node-perm-spike.md) |
 
 [node-perm]: https://nodejs.org/docs/v24.23.0/api/permissions.html
+[rfc1]: ../../rfcs/0001-architecture.md
+[rfc2]: ../../rfcs/0002-data-model-provenance-dedup.md
+[rfc3]: ../../rfcs/0003-ingest-adapters.md
+[rfc4]: ../../rfcs/0004-threat-model.md
+[rfc10]: ../../rfcs/0010-updates.md
+[decisions]: ../decisions.md
