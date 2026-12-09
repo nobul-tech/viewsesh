@@ -662,6 +662,5 @@ attacks `verify` (REQ-SEC-263).
   detector? Suggested answer: an in-repo detector, proven against
   linkify-it's fuzzy modes in the tests, so the product adds no
   dependency; linkify-it joins the product only after its tool evaluation.
-  Its use in the tests is the question above, "The Markdown tests need
-  CommonMark, GFM and linkify-it parsers": a test-only dependency, after
-  its own evaluation.
+  In the tests it is a test-only dependency, evaluated under the question
+  above, "The Markdown tests need CommonMark, GFM and linkify-it parsers".
