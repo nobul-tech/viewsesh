@@ -9,6 +9,11 @@
 
 Versions:
 
+- v1.5 (2026-12-09, mission 7141-59-accepted-fixes), by pull request,
+  status text only, no requirement or design changed (D7141-056):
+  "Verification beyond TLS" says RFC-0008 REQ-BLD-073 would deny
+  deployment approval only to agents, and that its deny rules are not yet
+  in place (D7141-102).
 - v1.4 (2026-12-09, mission 7141-54-followups), status text only, no
   requirement or design changed (D7141-056): "Changes other documents
   need" moves the `PRIVACY.md` and `README.md`, RFC-0008, RFC-0001 and
@@ -377,8 +382,9 @@ TLS proves only that the bytes came from GitHub. With unsigned builds
 (D7141-012) no OS signature check guards an update on Windows. The `release`
 environment does not protect a key held as its secret: its required reviewer is
 the maintainer, pull requests need no approval (D7141-062), and a stolen
-maintainer token can approve a deployment through the API (RFC-0008 REQ-BLD-073
-denies that only to agents). Agents reach GitHub through the maintainer's own
+maintainer token can approve a deployment through the API (RFC-0008
+REQ-BLD-073 would deny that only to agents, and its deny rules are not yet
+in place, D7141-102). Agents reach GitHub through the maintainer's own
 authenticated `gh` CLI or GitHub connector until they have a token of their own
 (D7141-084), so they act with his GitHub rights. The private key therefore stays
 on the maintainer's machine (REQ-SEC-311): the workflow builds the draft release

@@ -9,7 +9,11 @@
 
 Versions:
 
-- v1.5 (2026-12-09, session commander): the linkify-it question joins
+- v1.6 (2026-12-09, mission 7141-59-accepted-fixes), by pull request
+  (D7141-056), no requirement changed: the v1.5 line names session
+  commander 7141, and the linkify-it question points to the test-only
+  dependency question above it.
+- v1.5 (2026-12-09, session commander 7141): the linkify-it question joins
   "Unresolved questions" (RFI 7141-51-5); accepted (D7141-099).
 - v1.4 (2026-12-09, mission 7141-51-accept-fixes): requirement fixes from
   acceptance review 7141-50 (RFI 7141-50-4). `viewsesh export` exits in
@@ -658,3 +662,6 @@ attacks `verify` (REQ-SEC-263).
   detector? Suggested answer: an in-repo detector, proven against
   linkify-it's fuzzy modes in the tests, so the product adds no
   dependency; linkify-it joins the product only after its tool evaluation.
+  Its use in the tests is the question above, "The Markdown tests need
+  CommonMark, GFM and linkify-it parsers": a test-only dependency, after
+  its own evaluation.
