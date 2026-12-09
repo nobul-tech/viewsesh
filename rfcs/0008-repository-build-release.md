@@ -6,11 +6,34 @@
   Code), for the maintainer; v1.1 by mission 7141-38-rfc8-v11; v1.2 by
   mission 7141-46-followups; v1.3 by the session commander; v1.4 by
   mission 7141-51-accept-fixes; v1.5 by mission 7141-54-followups; v1.6
-  by mission 7141-55-rfc8-accept
+  by mission 7141-55-rfc8-accept; v1.7 by mission 7141-58-rfc8-followup
 - Supersedes:
 - Superseded by:
 
 Versions:
+
+- v1.7 (2026-12-09, mission 7141-58-rfc8-followup): acceptance review
+  7141-55's requirement findings, as the session commander settled them
+  (D7141-071, review after). B1 and N1: REQ-BLD-073 names the call forms
+  `gh repo edit`, and `gh secret` and `gh variable` with `--env release`,
+  and the GitHub MCP server agents use under the name `github`, which
+  "Branches and merging" fixes for every harness; a GitHub connector stays
+  outside the rules, and the residual risk in "Security and privacy" says
+  so; its test row follows; the rules are still not in place (D7141-102).
+  B2: the Windows 11 x64 row is smoke-tested on the newest feature update
+  only, and the older one stays untested on x64 and is marked so in the
+  release notes (REQ-BLD-085, P8), as is the "Windows 11 on x64"
+  question's suggested answer. N2: a `pin-bump` pull request also moves a
+  pin a workflow repeats (REQ-BLD-094, its test row and "Toolchain
+  pins"). N3: in "Rulesets", only the identity that `release.yml` tags
+  with may create `v*` tags. N4: REQ-BLD-092's test row is an
+  integration test, and the `test` job fetches gitleaks for it too. N5:
+  REQ-BLD-010's test row checks the floor job's Node archive. N6:
+  "Security and privacy" lists REQ-BLD-068 and 095, which RFC-0004 v1.12
+  maps to T13 and T14. N8: the amendment's "Acceptance" bullet also
+  replaces RFC-0000's line on changing accepted RFCs. "Bring-up" records
+  steps 1 to 3 as done, and "Squash merges or merge commits?" records the
+  rebase merges used since the first push, leaving the question open.
 
 - v1.6 (2026-12-09, mission 7141-55-rfc8-accept): acceptance review
   1bc5-1, wording only; no requirement changed. Motivation glosses
@@ -295,7 +318,7 @@ that uses them, so nothing committed fails a check.
 | REQ-BLD-088 | If a pull request changes a toolchain pin (Design, "Toolchain pins"), then the `dependency-gate` job shall fail unless the new release meets REQ-SEC-151's age, counted from its publication, or its security-fix exception with the advisory or release notes cited, and the pull request body names the pin's tool-evaluation record (D7141-080). [example] |
 | REQ-BLD-091 | `npm run ci:fetch-tool -- <name>` shall download only the release binary that `.github/tool-pins.json` names for that tool and the runner's OS and architecture, and if its SHA-256 differs from the pinned value, shall exit non-zero and leave no file at its destination. [example] |
 | REQ-BLD-093 | If a value that a workflow pins (a tool's version or SHA-256, a version an Action is told to install, the floor job's Node) differs from `.github/tool-pins.json`, or a release binary's or Node archive's version or SHA-256 there differs from the one its tool-evaluation record pins, then a check shall fail and name the value. [example] |
-| REQ-BLD-094 | Each day, the `pin-bump` job (`npm run ci:pin-bump`) shall, for `.node-version`, the floor Node, `.python-version`, `packageManager` and each entry of `.github/tool-pins.json`, open or update one pull request that moves the pin to the newest release of its approved line that meets RFC-0004 REQ-SEC-151's age, or to a newer security release of that line under D7141-070 with its advisory or release notes cited in the body; that pull request shall take each SHA-256 it pins from the release's published checksums, move the matching pin in the tool-evaluation record, and name that record in its body; it shall open none for a pin already there (D7141-094). [example] |
+| REQ-BLD-094 | Each day, the `pin-bump` job (`npm run ci:pin-bump`) shall, for `.node-version`, the floor Node, `.python-version`, `packageManager` and each entry of `.github/tool-pins.json`, open or update one pull request that moves the pin to the newest release of its approved line that meets RFC-0004 REQ-SEC-151's age, or to a newer security release of that line under D7141-070 with its advisory or release notes cited in the body; that pull request shall take each SHA-256 it pins from the release's published checksums, move the matching pin in the tool-evaluation record and in each workflow that repeats it, and name that record in its body; it shall open none for a pin already there (D7141-094). [example] |
 
 ### TypeScript, lint and format
 
@@ -397,7 +420,7 @@ From section D, "Test strategy", of
 | REQ-BLD-062 | The release workflow shall publish a release only after each artifact passed RFC-0001's packaging test and smoke suite (REQ-CLI-008), and RFC-0010's network run, on the smoke runner that Design, "Release artifacts" names for it. [example] |
 | REQ-BLD-063 | If Design, "Release artifacts" names no smoke runner for an artifact, then the release notes shall mark that artifact "not smoke-tested". [example] |
 | REQ-BLD-064 | The release workflow's publishing job shall run in a `release` environment whose required reviewer is the maintainer. [example] |
-| REQ-BLD-073 | The checked-in Claude Code and Cursor settings shall deny agent commands and tool calls that approve pending deployments, change the `release` environment, the rulesets or the repository settings, or publish a release or an npm package, in each call form that Test plan lists (`gh api` REST and GraphQL, `gh release`, `npm publish`, `curl`, and each such tool of a GitHub MCP server the settings enable, where the harness can deny it). [example] |
+| REQ-BLD-073 | The checked-in Claude Code and Cursor settings shall deny agent commands and tool calls that approve pending deployments, change the `release` environment, the rulesets or the repository settings, or publish a release or an npm package, in each call form that Test plan lists (`gh api` REST and GraphQL, `gh release`, `gh repo edit`, `gh secret` and `gh variable` with `--env release`, `npm publish`, `curl`, and each such tool of the GitHub MCP server agents use, under the server name `github` that Design, "Branches and merging" fixes, where the harness can deny it). [example] |
 | REQ-BLD-065 | Where signing secrets are configured, the release workflow shall sign the macOS and Windows artifacts, and notarize and staple the macOS ones (D7141-012, D7141-090). [example] |
 | REQ-BLD-096 | Each macOS build shall embed a signed-build constant that is true only in an artifact the release workflow builds to sign with Developer ID and notarize (RFC-0010, "Install routes"), and false in every other build; if signing, notarizing or stapling such an artifact fails, then the release workflow shall fail before publishing (D7141-090). [example] |
 | REQ-BLD-066 | If the release workflow publishes an artifact unsigned, then the release notes shall say so and link the steps to verify it against `SHA256SUMS` (RFC-0004 REQ-SEC-153). [example] |
@@ -431,7 +454,8 @@ these changes:
   `main` (D7141-056, D7141-071, D7141-076). This replaces RFC-0000's
   "Merging the PR accepts the RFC (D7141-016)" and the "Merged" meaning of
   Accepted in its lifecycle table. Every later change to an accepted RFC
-  goes through a pull request (D7141-056).
+  goes through a pull request (D7141-056). It also replaces RFC-0000's
+  "An accepted RFC changes only through a new RFC or a status update".
 - **Areas.** `BLD` (repository, build, CI and release) joins RFC-0000's
   requirement areas.
 - **Traceability.** `npm run trace` fails for a requirement without a test
@@ -744,7 +768,8 @@ D7141-070 ("Toolchain", "The security-fix exception"). The daily
 `pin-bump` job of `pins.yml` opens them for the other pins:
 `.node-version`, the floor Node, `.python-version`, `packageManager` and
 each entry of `tool-pins.json`, moving the matching pin in each
-tool-evaluation record too (REQ-BLD-094). It uses the release tool's
+tool-evaluation record and each workflow that repeats it too
+(REQ-BLD-094). It uses the release tool's
 GitHub App token, since a pull request opened with the workflow's own
 token starts no workflow runs ("Bot pull requests"); until that App
 exists (Unresolved questions), `pins.yml` does not run, and agents move
@@ -903,7 +928,7 @@ Every OS stays tested, only not before a merge.
 |---------------------|-----|---------|
 | `ci.yml`: pull request to `main`, push to `main` | `guard` (the corpus guard, RFC-0005 REQ-HRN-017; `ci:fetch-tool gitleaks`, then `ci:secret-scan` over the pull request's or the push's commits, REQ-BLD-090) | Linux |
 | | `check` (`ci:check`) | Linux |
-| | `test` (integration and conformance tiers, Python oracles included; `ci:fetch-tool gitleaks` first, for REQ-BLD-090's tests) | `ubuntu-24.04` and `ubuntu-26.04` |
+| | `test` (integration and conformance tiers, Python oracles included; `ci:fetch-tool gitleaks` first, for REQ-BLD-090's and 092's tests) | `ubuntu-24.04` and `ubuntu-26.04` |
 | | `trailers` (pull requests only; RFC-0007 REQ-HRN-020 to 022; REQ-BLD-054, 086) | Linux |
 | | `workflow-lint` (zizmor's pinned Action with the pedantic persona, gating by exit code; `ci:fetch-tool actionlint`, then `ci:workflow-lint`; approved by D7141-063) | Linux |
 | | `ci-ok` | Linux |
@@ -978,7 +1003,7 @@ with no trailer, which REQ-BLD-054 fails; agents update a branch with
 | Ruleset | Rules |
 |---------|-------|
 | `main` | Pull request required; required checks `ci-ok`, `pr-ok` and CodeQL, all on Linux, and no job of `platforms.yml` or `pins.yml` (D7141-095); conversations resolved; force pushes and deletion blocked; one merge method (Unresolved questions); required approvals 0 while there is one maintainer (D7141-062); no bypass actor |
-| `v*` tags | Creation only by the GitHub Actions bypass; update and deletion blocked; only `release.yml` requests `contents: write` |
+| `v*` tags | Creation only by the identity `release.yml` tags with (the GitHub Actions bypass, or the release tool's GitHub App if it creates the tag); update and deletion blocked; only `release.yml` requests `contents: write` |
 
 `.github/settings.json` holds the settings of 7141-5 section 9.4: secret
 scanning and push protection, private vulnerability reporting (RFC-0004
@@ -990,7 +1015,10 @@ workflow token, wiki off, Discussions on (D7141-062), and the `rfc` and
 
 ### Bring-up
 
-The GitHub repository exists, empty. No local remote is configured. Order:
+Steps 1 to 3 are done: the security settings are on (D7141-075), the
+leak check was clean, and `main` was squashed and pushed on 2026-12-09,
+in a SHA-256 repository, with `origin` configured. Steps 4 and 5 are
+pending. Order:
 
 1. Its security settings are turned on with `gh` (D7141-075): secret
    scanning, push protection, private vulnerability reporting, Dependabot
@@ -1040,8 +1068,12 @@ The GitHub repository exists, empty. No local remote is configured. Order:
   privacy").
 - Claude Code and the agent CLI 1.x can each deny an MCP tool by name, so
   REQ-BLD-073 reaches the GitHub MCP server's tools as well as commands.
-  Mission 7141-54-followups probed this on 2026-12-09 with a throwaway
-  stdio server named `github` that offered `get_me` and
+  Agents configure that server under the name `github` in every harness,
+  so the rules name `mcp__github__<tool>` in Claude Code and
+  `Mcp(github:<tool>)` in the agent CLI; a GitHub connector, whose tool
+  names the harness generates, stays outside them ("Security and
+  privacy"). Mission 7141-54-followups probed such rules on 2026-12-09
+  with a throwaway stdio server named `github` that offered `get_me` and
   `merge_pull_request` and logged each call, each probe run twice, with
   the deny rule and without it:
   - Claude Code 2.1.339 (`claude -p`, the deny rule passed with
@@ -1119,7 +1151,7 @@ for what is tested
 | OS | Versions | Architectures | CI runner | Smoke-tested by |
 |----|----------|---------------|-----------|-----------------|
 | macOS | 27 Golden Gate, the current release | arm64 | `xcode-27` (macOS 27.0.1) | CI |
-| Windows | 11, the two newest feature updates (25H2 and 26H2 on 2026-12-09; D7141-101) | x64 | none: GitHub's standard x64 Windows runners run Windows Server | a recorded manual run per release, on the newest feature update |
+| Windows | 11, the two newest feature updates (25H2 and 26H2 on 2026-12-09; D7141-101) | x64 | none: GitHub's standard x64 Windows runners run Windows Server | a recorded manual run per release on the newest feature update; the older one (25H2 on 2026-12-09) stays untested on x64, and the release notes say so (REQ-BLD-085) |
 | Windows | 11, as above | arm64 | `windows-11-arm` (25H2, build 26200) | CI for 25H2; a recorded manual run per release for 26H2 |
 | Ubuntu | 26.04 LTS | x64 | `ubuntu-26.04` | CI |
 | Ubuntu | 26.04 LTS | arm64 | `ubuntu-26.04-arm` | CI |
@@ -1219,6 +1251,13 @@ README's supported-platform table follow D7141-085 and D7141-095.
 Made by mission 7141-54-followups with v1.5: RFC-0001 v1.11 (REQ-CLI-006
 names the `tool-pins.json` floor) and RFC-0004 v1.11 (T13 maps
 REQ-BLD-010, 094 and 096).
+
+Made by mission 7141-58-rfc8-followup with v1.7: RFC-0004 v1.12 (T13
+maps REQ-BLD-068, T14 maps 095); AGENTS.md (agents configure the GitHub
+MCP server as `github`); README.md (Windows 11 25H2 on x64 stays
+untested); the header comment of `ci.yml` (which jobs belong to
+`platforms.yml`); the zizmor record's "Platforms" rows (Ubuntu 26.04 and
+24.04, D7141-085).
 
 Still needed, each in its own change with the review that document
 requires:
@@ -1353,17 +1392,18 @@ requires:
   call. Once in place, the rules, which match command forms and tool
   names, slow an agent but do not stop one that merges a change to
   `release.yml` or the environment, or that uses a call form the rules
-  miss, such as a tool of a GitHub MCP server or connector that the rules
-  do not name ("Branches and merging"). The manifest signature is the
-  check a stolen token cannot pass (RFC-0004 T13, T16). A token of the
-  agents' own without administration, environment or deployment-approval
-  rights would make REQ-BLD-064 hold by permission ("Branches and
-  merging").
+  miss, such as a tool of a GitHub connector or of a GitHub MCP server
+  configured under a name other than `github` ("Branches and merging").
+  The manifest signature is the check a stolen token cannot pass
+  (RFC-0004 T13, T16). A token of the agents' own without
+  administration, environment or deployment-approval rights would make
+  REQ-BLD-064 hold by permission ("Branches and merging").
 - The security requirements here (REQ-BLD-010, 015, 033, 035, 053, 054,
-  055, 056, 064, 066, 073, 077, 083, 086, 087 to 093, 094 and 096) are
-  outside RFC-0004 REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs;
-  RFC-0004's threat table maps them all (T2, T13 to T16, T24), 087 to 093
-  since its v1.8, and 010, 094 and 096 since its v1.11.
+  055, 056, 064, 066, 068, 073, 077, 083, 086, 087 to 093, 094, 095 and
+  096) are outside RFC-0004 REQ-SEC-150's cross-check, which covers
+  `REQ-SEC` IDs; RFC-0004's threat table maps them all (T2, T13 to T16,
+  T24), 087 to 093 since its v1.8, 010, 094 and 096 since its v1.11, and
+  068 and 095 since its v1.12.
 
 ## Test plan
 
@@ -1383,13 +1423,13 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Workflow check: the `test` job sets up the `.python-version` Python on all three OSes; unit: the oracle runner starts Python with `-I`, and fails naming the release when no interpreter of that minor version is found | REQ-BLD-078 |
 | Workflow check: `check` and `test` run over every workspace and the fixture generators on Linux in `ci.yml` for pull requests and pushes to `main`, and on macOS and Windows in `platforms.yml` for pushes to `main` and nightly; unit: a test skipped on a bare `process.platform` condition fails, and one skipped through the helper passes with its OS and reason in the report | REQ-BLD-079, 080 |
 | Unit over generated pull requests: a dependency whose record lacks a "Platforms" section, or whose section omits an OS, fails `dependency-gate` | REQ-BLD-081 |
-| Unit: `.node-version` and `packageManager` are exact releases; workflow check: every Node job but `bootstrap` downloads the official Node archive of `.node-version`'s release and checks its SHA-256 against `tool-pins.json`, installs the `packageManager` npm, then checks that `npm --version` prints that release on each OS, and installs Node no other way; a generated archive with one changed byte fails the setup step; the `floor` job switches to the `tool-pins.json` floor release only after `npm ci`; the `electron` job's test steps run under Electron | REQ-BLD-008, 009, 010, 013 |
+| Unit: `.node-version` and `packageManager` are exact releases; workflow check: every Node job but `bootstrap` downloads the official Node archive of `.node-version`'s release and checks its SHA-256 against `tool-pins.json`, installs the `packageManager` npm, then checks that `npm --version` prints that release on each OS, and installs Node no other way; a generated archive with one changed byte fails the setup step; the `floor` job switches to the `tool-pins.json` floor release only after `npm ci`; the `electron` job's test steps run under Electron; the `floor` job's floor release comes the same way, checked against its `tool-pins.json` SHA-256 | REQ-BLD-008, 009, 010, 013 |
 | Unit: each workspace's `engines.node`, core's and CLI's equal to `>=` the `tool-pins.json` floor; a range in any of the four dependency fields fails | REQ-BLD-011, 012, 014 |
 | A generated package with an install script outside `allowScripts`: `npm ci` fails; on the macOS runner, `npm ci` of the real lockfile passes with the `fsevents` entry | REQ-BLD-015 |
 | Unit over generated lockfile diffs and registry times: a transitive version 29 days old, added or changed, fails `dependency-gate` and is named; one 30 days old passes; a younger patch release of an approved package passes only when the body cites an advisory or release notes naming a security fix; a younger version brought in beside an excepted one fails | REQ-BLD-087 |
 | Unit over generated pull requests, one per row of "Toolchain pins" (`.node-version`, the floor Node, `.python-version`, `packageManager`, a release binary's version and hash, zizmor's version, an Action's commit): each changed to a release younger than the age, or with no record named, fails; each with the age met and its record named passes, as does a security release with its advisory or release notes cited; an Action commit with a backdated author date and no release, and one no release tags, fail | REQ-BLD-088 |
 | Unit over generated workflows, pins files and records: a workflow's gitleaks hash, zizmor `version` input or floor Node that differs from `tool-pins.json`, and a pinned hash, a Node archive's included, that differs from its record's, each fail and are named; matching values pass | REQ-BLD-093 |
-| Unit with a recorded release feed per pin and an injected clock: a pin whose newer release of its approved line turns 30 days old that day gets one pull request moving it there, its record named; a security release younger than 30 days gets one at once, citing its release notes; a newer major line, a release under the age and a pin already newest get none; a second run updates the open pull request instead of opening another; each SHA-256 in the pull request equals the one in the recorded release's checksums file; the pull request's `tool-pins.json` and record agree, so REQ-BLD-093's check passes | REQ-BLD-094 |
+| Unit with a recorded release feed per pin and an injected clock: a pin whose newer release of its approved line turns 30 days old that day gets one pull request moving it there, its record named; a security release younger than 30 days gets one at once, citing its release notes; a newer major line, a release under the age and a pin already newest get none; a second run updates the open pull request instead of opening another; each SHA-256 in the pull request equals the one in the recorded release's checksums file; a pin a generated workflow repeats (zizmor's `version` input) moves in that workflow in the same pull request; the pull request's `tool-pins.json`, record and workflows agree, so REQ-BLD-093's check passes | REQ-BLD-094 |
 | Unit with a local test server and a generated `tool-pins.json`: the pinned binary for the runner's OS and architecture is fetched and kept; one whose SHA-256 differs makes `ci:fetch-tool` exit non-zero with no file left at the destination; a tool or platform the file lacks exits non-zero | REQ-BLD-091 |
 | Generated must-fail inputs: a workspace or fixture-generator configuration that does not extend the base; a type error; an `enum` in a `tools/` file and in a generator file; a lint warning; a misformatted file, named; one test per requirement-enforcing lint rule | REQ-BLD-016 to 021 |
 | Unit after `npm run build`: `dist/` holds JavaScript for core and CLI; the packaged app and a packed CLI hold no `.ts` file | REQ-BLD-022, 023 |
@@ -1407,7 +1447,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit with generated `platforms.yml` run results and a recorded issues API: a failed job on `main` makes `report-failure` open an issue with the fixed title and a body naming the run, event and commit; a second failure comments on that open issue; a clean run, a run on another branch and a run in a fork open none; a workflow check finds `issues: write` on `report-failure` only | REQ-BLD-095 |
 | Unit: the title `update stuff` fails `pr-title`; no `run:` line in any workflow holds a title, body or branch expression | REQ-BLD-052, 053 |
 | Integration on three OSes over generated git repositories with planted fake tokens: one added only in a merge commit (a conflict resolution), one in an ordinary commit and one in a tracked file of the commit each make `ci:secret-scan` exit non-zero, with the finding redacted; one only in an ignored, untracked file and a clean range pass; a tracked file under a generated `export-ignore` attribute is still scanned | REQ-BLD-090 |
-| Unit on three OSes: `secret-scan` fails on a staged fake token and passes a clean stage; with no gitleaks on `PATH` it exits non-zero and names `npm run ci:fetch-tool -- gitleaks` | REQ-BLD-092 |
+| Integration on three OSes: `secret-scan` fails on a staged fake token and passes a clean stage; with no gitleaks on `PATH` it exits non-zero and names `npm run ci:fetch-tool -- gitleaks` | REQ-BLD-092 |
 | Unit over generated pull-request ranges: an author email that is not the project's, an allow-listed bot's or its own signer's fails; `info@nobul.tech`, an allow-listed bot and a person's own signed-off address pass; a commit before the base with a bad author is not checked | REQ-BLD-054, 086 |
 | Unit over generated event files from `dependabot[bot]` and the release app, and commits by an allow-listed and an unlisted bot author: exactly the exemptions of the table apply, the unlisted author gets none, and a person's pull request re-run by a bot actor gets none | REQ-BLD-055 |
 | Unit over `.github/rulesets/*.json` against the "Rulesets" table; `repo:settings` against a recorded API response applies each item, and with one changed rule `--check` reports it and exits non-zero | REQ-BLD-056, 057, 058 |
@@ -1415,7 +1455,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit in a generated repository: the changelog section lists every `feat` and `fix` subject since the previous tag; workflow check of `release.yml`: one `package` and smoke job per row of "Release artifacts", on its smoke runner, with RFC-0010's network run; `publish` needs every smoke job, the maintainer's signature file, REQ-UPD-017 and REQ-SEC-315's key-change check, names the `release` environment and sets `make_latest`; with signing secrets configured, the macOS job signs, notarizes and staples; the "not smoke-tested" and unsigned notes come from the matrix and the secrets' presence | REQ-BLD-060 to 066 |
 | Unit over the packager configuration and workflow check of `release.yml`: the signed-build constant is true only in the macOS build that the release workflow signs with Developer ID and notarizes; a dev or test build and an unsigned release build embed false; an injected notarization or stapling failure fails the release before `publish`; the packaging test reads the constant back from each artifact | REQ-BLD-096 |
 | The first release's hosted run, recorded in the validation report: every artifact exists per OS and architecture, publishing waited for the smoke jobs and the maintainer's approval | REQ-BLD-061, 062, 064 |
-| The settings files hold the deny rules; scripted agent calls in Claude Code and Cursor are each denied: approving a pending deployment through `gh api` REST, through the GraphQL `approveDeployments` mutation and through `curl`; changing the `release` environment, a ruleset and a repository setting; `gh release create`, `gh release edit` and `npm publish`; where the harness can deny MCP tools, each such tool of the enabled GitHub MCP server is denied | REQ-BLD-073 |
+| The settings files hold the deny rules; scripted agent calls in Claude Code and Cursor are each denied: approving a pending deployment through `gh api` REST, through the GraphQL `approveDeployments` mutation and through `curl`; changing the `release` environment, a ruleset and a repository setting, the last through `gh repo edit` too; setting or deleting a secret or variable of the `release` environment with `gh secret` and `gh variable` and `--env release`; `gh release create`, `gh release edit` and `npm publish`; where the harness can deny MCP tools, each such tool of a GitHub MCP server configured as `github` is denied | REQ-BLD-073 |
 | Unit: a README platform table that omits a "Supported platforms" row, uses another status word, or marks CI-tested a row the CI matrix does not run each fail; a manual-run row is not compared | REQ-BLD-067 |
 | Workflow check of `release.yml`: npm publishing happens only in `publish`, with provenance and the release's version | REQ-BLD-083 |
 | Unit: a generated asset list with one misnamed asset fails the name check before `publish`, naming it; the update-feed names, a `-setup.exe` and `-full.nupkg` pair and the four SBOM names (`desktop` and `cli`, `cdx` and `spdx`) pass, and `viewsesh-<version>-sbom.json` fails | REQ-BLD-084 |
@@ -1466,7 +1506,9 @@ changes when they move to an agent token ("Branches and merging").
   changelog; RFC-0007 REQ-HRN-023 carries every attestation into the
   squash message; `red-first` records its commits in a comment
   (REQ-BLD-044), so the test-first proof survives the squash (7141-5
-  section 3, agentic development section D).
+  section 3, agentic development section D). A fact, not an answer: since
+  the first push, pull requests merge with `gh pr merge --rebase`, which
+  keeps each commit's author and RFC-0007 trailers.
 - Which installers ship in v0.1? Suggested answer: follow 7141-31's RFI
   8097-2-3: `.zip` on every OS now; `.dmg`, the Windows installer and
   `.deb` after their makers pass the Forge record's test B with their
@@ -1483,10 +1525,12 @@ changes when they move to an agent token ("Branches and merging").
   added, specified once the first pull requests show the comment format
   holds.
 - Windows 11 on x64 has no standard GitHub runner. Suggested answer: a
-  recorded manual smoke run per release, in the validation report
-  (REQ-BLD-085); GitHub's larger Windows 11 runner needs a paid plan and
-  does not state its architecture, so it is not used; switch to CI when a
-  standard runner appears.
+  recorded manual smoke run per release on the newest feature update, in
+  the validation report; the older feature update (25H2 on 2026-12-09)
+  stays untested on x64, and the release notes say so (REQ-BLD-085, P8);
+  GitHub's larger Windows 11 runner needs a paid plan and does not state
+  its architecture, so it is not used; switch to CI when a standard
+  runner appears.
 - May D7141-070's exception reach a transitive package, such as `glob`
   or `minimatch` under Forge, which no decision approves by name?
   Suggested answer: no, as its words say ("an already-approved package");
