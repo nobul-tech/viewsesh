@@ -7,9 +7,9 @@ packages `@playwright/test`, `playwright` and `playwright-core`, the
 experimental Electron API (`_electron`), and the Chromium build
 `playwright install` downloads for tests outside Electron. NOT Electron
 itself ([electron.md](electron.md)) or its fuses
-([electron-fuses.md](electron-fuses.md)). NOT axe-core (a later evaluation).
-**Audience**: The commander, the scaffolding mission and the dependency's PR
-reviewers.
+([electron-fuses.md](electron-fuses.md)). NOT axe-core
+([axe-core.md](axe-core.md)). **Audience**: The commander, the scaffolding
+mission and the dependency's PR reviewers.
 
 v1.0 (2026-12-09), mission 7141-31-stack-eval (delegate 8097-4-test-lint).
 v1.1 (2026-12-09), mission 7141-42-record-fixes (delegate
@@ -20,6 +20,9 @@ passes the files to the bridge as an array and runs
 c324-18-ff-electron: the product's one network exception (D7141-061) and
 REQ-SEC-151's security-fix exception (RFC-0004 v1.6) checked against the
 pin; the `e2e` job as RFC-0008 v1.1 defines it.
+v1.2 (2026-12-09), mission 305f-7-records-v2: the Intent points to
+[axe-core.md](axe-core.md), the record that replaced "a later
+evaluation".
 
 Status: approved by the commander on 2026-12-09 (D7141-069), at the
 version this record pins. Phase 2 test: run by mission 7141-40 on macOS

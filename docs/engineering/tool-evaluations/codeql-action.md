@@ -18,19 +18,23 @@ locked versions, and the `cross-spawn` row which release fixes which
 advisory, both re-checked with `gh api`).
 v1.2 (2026-12-09), mission 305f-1-records-ci: the review's author items
 (the upload RFI's ID; D7141-092 covers merged branches only).
+v1.3 (2026-12-09), mission 305f-7-records-v2: approved by explicit
+exception (RFI 7141-98); "Recommended method" records the upload
+decision (RFI 305f-5); the spike branch's cleanup follows the session
+commander's decision.
 
-Status: not approved; it awaits the commander at the Phase 2 gate, where
-approval needs an explicit exception for the advisories in the npm
-packages the Action locks (section "Advisories"). Phase 2 test: passed on
-2026-12-09 on `ubuntu-24.04`, in run 48383477310 of a throwaway workflow
-on branch `spike/305f-1-codeql`, for `javascript-typescript` and
-`actions`, with nothing uploaded to the repository's code scanning
-(section "Phase 2 test"). Not run on macOS or Windows, where viewsesh
-does not run it.
+Status: approved by explicit exception for the advisories in the npm
+packages the Action locks (RFI 7141-98; the commander, 2026-12-09: "98)
+approved"; section "Advisories"); the session commander records the
+decision row later. Phase 2 test: passed on 2026-12-09 on
+`ubuntu-24.04`, in run 48383477310 of a throwaway workflow on branch
+`spike/305f-1-codeql`, for `javascript-typescript` and `actions`, with
+nothing uploaded to the repository's code scanning (section "Phase 2
+test"). Not run on macOS or Windows, where viewsesh does not run it.
 
 ## Verdict
 
-Approve only by explicit exception. The CodeQL Action is GitHub's own
+Approved by explicit exception (RFI 7141-98). The CodeQL Action is GitHub's own
 (the verified `github` organization), MIT, very active, and the only way
 to run the CodeQL analysis that RFC-0008's `codeql.yml` names for
 `javascript-typescript` and `actions`. No advisory naming the Action
@@ -140,8 +144,8 @@ against GitHub's advisory database (S9). The Action bundles its code in
   on Linux ("Platforms"); the others need hostile glob patterns, XML,
   keys, TLS peers or redirects, where the Action reads the repository and
   talks to GitHub.
-- D7141-070 cannot move the pin early: the Action is not yet approved,
-  and no newer release names a security fix.
+- D7141-070 now covers the Action, approved by RFI 7141-98, but cannot
+  move the pin early: no newer release names a security fix.
 
 ## Hard blocks and yellow flags
 
@@ -253,15 +257,21 @@ jobs:
   because its token could not read the flags (section "Phase 2 test").
 - `build-mode: none`: the README says "Interpreted languages must use
   none for the build mode" (S10).
-- Uploading or not is the commander's choice (RFI 305f-1-1 of mission
-  305f-1-records-ci). With `security-events: write`, `analyze` uploads
-  the results to code scanning, the route the README documents ("uploads
-  the results to Code Scanning", S10); a run for a pull request from a
-  fork must still get a read-only token (REQ-SEC-152). With only
-  `contents: read`, `upload: never` and `upload-database: false`, as in
-  the Phase 2 run, nothing reaches code scanning, but the job passed with
-  3 results, so a gate on findings would need a contract script over the
-  SARIF file (REQ-BLD-030).
+- Upload to code scanning, decided by the session commander (RFI
+  305f-5, review after): "upload to code scanning with `tools: linked`,
+  once the commander approves CodeQL (RFI 305f-1); triage the three
+  findings in fixtures/synthetic/generators before codeql.yml joins the
+  required checks." The commander approved it (RFI 7141-98), so
+  `codeql.yml` runs as above: with `security-events: write`, `analyze`
+  uploads the results, the route the README documents ("uploads the
+  results to Code Scanning", S10); a run for a pull request from a fork
+  must still get a read-only token (REQ-SEC-152). The three findings of
+  the Phase 2 run (section "Phase 2 test") are triaged before
+  `codeql.yml` becomes a required check. The Phase 2 run's other route,
+  only `contents: read` with `upload: never` and
+  `upload-database: false`, passed with those 3 results, so a gate there
+  would have needed a contract script over the SARIF file
+  (REQ-BLD-030).
 - Default setup is off on the repository (`not-configured`, S13); it
   stays off while `codeql.yml` exists.
 - Re-pin when a release meets the age rule: v4.39.4 from
@@ -321,7 +331,8 @@ Result, run 48383477310, 2026-12-09T19:14:20Z to 19:16:35Z (S15):
   `fixtures/synthetic/generators/lib/manifest.ts:20` (a file's SHA-256
   for `MANIFEST.json`), and `js/incomplete-sanitization` at
   `fixtures/synthetic/generators/test/claude-code.test.ts:670` (a test's
-  regular expression). Not triaged here.
+  regular expression). Not triaged here; they are triaged before
+  `codeql.yml` joins the required checks (RFI 305f-5).
 - `actions`: CodeQL 2.27.4, `actions.sarif` with 0 results.
 - 14 warnings, of two kinds only: 12 times "This run of the CodeQL
   Action does not have permission to access the CodeQL Action API
@@ -331,11 +342,11 @@ Result, run 48383477310, 2026-12-09T19:14:20Z to 19:16:35Z (S15):
   repos/nobul-tech/viewsesh/code-scanning/analyses` answers "no analysis
   found" (HTTP 404), as before the run (S13).
 
-If the commander rejects the Action, nothing on `main` needs removing:
-the workflow lives only on the spike branch, which is never merged.
-D7141-092's end-of-session cleanup removes merged branches only, so the
-spike branch stays on GitHub until someone deletes it (RFI 305f-1-3 of
-mission 305f-1-records-ci).
+The workflow lives only on the spike branch, which is never merged, so
+nothing on `main` came from the test. D7141-092's end-of-session cleanup
+covers merged branches; the session commander added the unmerged spike
+branches to it (2026-12-09, review after; RFI 305f-6, raised as RFI
+305f-1-3 of mission 305f-1-records-ci).
 
 ## Alternatives
 

@@ -22,12 +22,19 @@ the removal note says who deletes what. Then the author, from its notes:
 the CLI's hard-block line says `npm audit` exits 1 on the `minimatch`
 findings; S9 names where Darwin 27.0.0 comes from. The records index
 row goes to the index's owner.
+v1.2 (2026-12-09), mission 305f-7-records-v2: the commander chose the
+CLI (RFI 7141-101); the Status and "Recommended method" say so.
 
-Status: awaiting the commander's choice of release tool and his approval
-at the Phase 2 gate. Phase 2 test: held until the maintainer creates the
-GitHub App token it needs (RFC-0008 Unresolved questions); the install
-and audits that need no token ran on macOS arm64 on 2026-12-09 (section
-"Phase 2 test command").
+Status: the chosen release tool (RFI 7141-101; the commander,
+2026-12-09: "101) yes", to "the release-please CLI, pinned as a dev
+dependency and run by a contract script (`ci:release`) with a GitHub
+App token you create"); the session commander records the decision row
+later. The CLI is run by the contract script `ci:release` with the
+GitHub App token the maintainer creates; its integration pull request
+lands on or after 2026-12-17T21:28:38Z. Phase 2 test: held until that
+token exists (RFC-0008 Unresolved questions); the install and audits
+that need no token ran on macOS arm64 on 2026-12-09 (section "Phase 2
+test command").
 
 ## Verdict
 
@@ -193,9 +200,11 @@ an organization with 22 releases in 2026.
 
 What the integration needs, each outside this record:
 
-- A script in RFC-0008's "Script contract" for the release step: today
-  "CI workflows" exempts "the pinned Actions of CodeQL, attestation and
-  the release tool", and no contract script runs the release tool.
+- A script in RFC-0008's "Script contract" for the release step,
+  `ci:release` (RFI 7141-101): today "CI workflows" exempts "the pinned
+  Actions of CodeQL, attestation and the release tool", and no contract
+  script runs the release tool. The RFC-0008 change is its own pull
+  request.
 - The App's installation token in `release.yml`: minted either by
   another Action (for example `actions/create-github-app-token`, which
   needs its own evaluation) or by a contract script that signs the App's
