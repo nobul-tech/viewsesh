@@ -433,17 +433,17 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      needed, query time while embedding runs), 7141-70 (scaffolding),
      7141-75 (RFC-0012 from 7141-67's results, with D7141-147's
      `search.semantic` on by default, labelled alpha), 7141-76 (records
-     D7141-142 to 148, among them D7141-142, CI reaches Anthropic through
-     GitHub OIDC federation, limited to `main` or an environment, never a
-     stored API key, and D7141-143, harness subscription tokens never
-     stored as CI secrets; then amends RFC-0014, 0008 and 0004), 7141-77
-     (finishes PR #34, RFC-0013's amendments to other documents and its
-     RFC-0004 rows, after mission 7141-74 ran out of context) and 7141-78
-     (the architecture of search results, its fusion and result model,
-     added to RFC-0012 after 7141-75's pull request merges), under
-     the commander's "90) proceed with all work that is not blocked. all
-     missions are approved to download packages adhering to web standards
-     and tool-eval guidance." (RFI 7141-90).
+     D7141-142 to 148: among them, D7141-142 limits CI's OIDC federation
+     with Anthropic to `main` or an environment, and D7141-143 keeps
+     harness subscription tokens out of CI secrets; then amends
+     RFC-0014, 0008 and 0004), 7141-77 (finishes PR #34, RFC-0013's
+     amendments to other documents and its RFC-0004 rows, after mission
+     7141-74 ran out of context) and 7141-78 (the architecture of search
+     results, its fusion and result model, added to RFC-0012 after
+     7141-75's pull request merges), under the commander's "90) proceed
+     with all work that is not blocked. all missions are approved to
+     download packages adhering to web standards and tool-eval
+     guidance." (RFI 7141-90).
   2. **D7141-125 remediation:** the rest of the repository's agent-facing
      files rewritten as plain positive instructions, each rule's meaning
      checked before and after: `agents/prompts/` and `agents/rules/`
