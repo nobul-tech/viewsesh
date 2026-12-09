@@ -9,6 +9,12 @@
 
 Versions:
 
+- v1.2 (2026-12-09, mission 2e00-1-rfc12-write): the search index moves
+  to its own subdirectory, `index/` (D7141-116 as amended in `4fa26c2`),
+  so backups and indexers can skip it; the markers that make them skip it
+  are left to the directories and logging RFC of mission 7141-69, as is
+  whether the search and index processes relay their log records
+  (REQ-SRC-111, REQ-SEC-455, "Unresolved questions" 9 and 10).
 - v1.1 (2026-12-09, mission 2e00-1-rfc12-write): design review 2e00-2,
   round 1 (2 blocking, 17 minor), applied with orchestrator 7141-68's
   rulings. B1: a read-only search process answers every app search
@@ -43,8 +49,8 @@ in a lowest-priority index process, above a high-water mark, and searches
 answer from what is indexed so far, saying how much. The model is frozen
 per release: only a model change re-embeds, as a new generation built
 while the old one answers. Vectors and helpers live in a derived
-`search.db` beside `viewsesh.db` (D7141-116), keyed for v0.2 deletion; the
-design targets tens of GB in v0.1 and hundreds later (D7141-114).
+`index/search.db` in the library (D7141-116), keyed for v0.2 deletion;
+the design targets tens of GB in v0.1 and hundreds later (D7141-114).
 
 This RFC declares the requirement area `SRC` (search), beside the areas
 of [RFC-0000](0000-rfc-process.md#requirements).
@@ -110,7 +116,7 @@ Terms:
 | Record text, tool text, harness text | the text of a record's fields of that search role, joined in field order with one blank line |
 | Base64 run | 256 or more consecutive characters of the base64 or base64url alphabet, padding included |
 | Keyword index | RFC-0002's `record_fts`, in `viewsesh.db` |
-| Search index | `search.db` and its lock in the library directory: derived data (D7141-116; Design, "The search index file") |
+| Search index | `index/search.db` and `index/search.lock`, with their journal files, in the library's `index/` subdirectory: derived data (D7141-116; Design, "The search index file") |
 | Search process, query worker | the app process that answers every search, and its worker thread that runs the semantic leg (Design, "Processes") |
 | Index process | the app process that embeds records and builds the keyword helpers |
 | Core utility process | RFC-0001's utility process, which runs the core's writing jobs |
@@ -178,7 +184,7 @@ Terms:
 | REQ-SRC-026 | viewsesh shall embed at most the first 128 tokens of a query and, when it cuts a query, say so in the result list. [example] |
 | REQ-SRC-027 | If the bundled model, tokenizer or runtime fails to load or fails its check (REQ-SEC-450), then viewsesh shall run the keyword leg alone, say that semantic search is unavailable and why, and keep every other function working. [example] |
 | REQ-SRC-028 | The About view and `viewsesh --version` shall name the bundled model's repository and commit, its licence, the tokenizer and the runtime with their versions. [example] |
-| REQ-SRC-029 | The Settings view shall show the search index's size on disk and offer Remove Search Index, which after confirmation deletes the `search.db` files and, while the app runs, builds a new search index. [example] |
+| REQ-SRC-029 | The Settings view shall show the search index's size on disk and offer Remove Search Index, which after confirmation deletes the `index/search.db` files and, while the app runs, builds a new search index. [example] |
 | REQ-SRC-116 | While `search.semantic` is on, the search process shall load the model when it starts and when the setting turns on, not at the first search. [example] |
 
 ### Ranking
@@ -195,7 +201,7 @@ Terms:
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-SRC-110 | In the app, every search (both legs, filters, fusion, snippets, Context and More Like This) shall run in the search process, an Electron `utilityProcess` at normal priority that the main process starts with the app, and the core utility process shall answer no search. [example] |
-| REQ-SRC-111 | The search process shall open `viewsesh.db` and the search index read-only, on connections of its own, take no lock, read only committed snapshots, and write no file but its product log. [example] |
+| REQ-SRC-111 | The search process shall open `viewsesh.db` and the search index read-only, on connections of its own, take no lock, read only committed snapshots, and write no file other than the product log records that RFC-0001 REQ-SEC-020 routes. [example] |
 | REQ-SRC-112 | While an ingest, reparse, migration or other writing job runs, or the index process embeds, a search shall read a committed snapshot on the search process's own read-only connection, and RFC-0001 REQ-UI-032's first-page bound shall hold. [example] |
 | REQ-SRC-113 | The search process shall run the semantic leg (query embedding, scan and rescoring) in its query worker, a worker thread, so that the keyword leg never waits on WebAssembly; embedding records shall never run in the search process. [example] |
 | REQ-SRC-114 | If the search process exits unexpectedly, then the main process shall report the search that was running as failed and start a new search process, and after three unexpected exits within 60 s stop and say that search is unavailable; such an exit shall write no custody entry and interrupt no writing job. [example] |
@@ -208,7 +214,7 @@ Terms:
 | REQ-SRC-040 | viewsesh shall keep vectors and vocabulary helpers only in the search index, never in `viewsesh.db`, whose only search structure is the keyword index. [example] |
 | REQ-SRC-041 | The search index shall be in no content root, custody root, custody entry, hand-over, export or verification, and deleting it shall lose nothing that viewsesh cannot rebuild from `viewsesh.db`. [example] |
 | REQ-SRC-042 | In the app, embedding records and building vocabulary helpers shall run only in the index process, an Electron `utilityProcess` that the main process starts at the lowest OS priority, never in the main process, a renderer, the core utility process or the search process. [example] |
-| REQ-SRC-043 | The index process shall open `viewsesh.db` read-only, take no writer lock (RFC-0002 REQ-STO-020), read only in short read transactions (REQ-STO-024), and write the search index only while it holds `search.lock`. [example] |
+| REQ-SRC-043 | The index process shall open `viewsesh.db` read-only, take no writer lock (RFC-0002 REQ-STO-020), read only in short read transactions (REQ-STO-024), and write the search index only while it holds `index/search.lock`. [example] |
 | REQ-SRC-044 | The index process shall examine records in ascending record ID above the generation's mark, in batches, and commit each batch's vectors, text map and new mark in one transaction, so that a stop at any point loses at most one batch and stores no vector twice. [property] |
 | REQ-SRC-045 | The index process shall look for records to index when it starts and when the main process reports that a writing job finished or that the search process saw another process's commit (`PRAGMA data_version` on `viewsesh.db`, checked every 10 s); with nothing to index for 60 s, it shall exit, and the main process shall start it again at the next such report, at Resume or when `search.semantic` turns on. [example] |
 | REQ-SRC-046 | The index process shall size each batch so that its embedding takes at most 2 s (target, spike S2) on the machine that runs it, and pause, quit and a setting change shall take effect within one batch. [example] |
@@ -216,7 +222,7 @@ Terms:
 | REQ-SRC-048 | The app shall show indexing progress as a status message (RFC-0011 REQ-UI-210), records examined of searchable records for the generation that builds, with Pause and Resume; a pause shall persist across restarts in the setting `search.indexingPaused` and stop embedding within one batch. [example] |
 | REQ-SRC-049 | When a reparse writes a new parse (RFC-0002 REQ-PRV-042, 065), its records shall be indexed as new records, each record text already embedded reusing its vectors (REQ-SRC-025). [property] |
 | REQ-SRC-050 | Every result shall be a searchable record at the search's read snapshot of `viewsesh.db`; search-index rows of any other record shall never become results. [property] |
-| REQ-SRC-051 | The search index shall record the hash of the library's first custody entry and, with each committed batch, the custody head it read; if, when the index process or `viewsesh index` opens it, the library's custody log lacks that first entry or that head, or the largest record ID in `viewsesh.db` is below a generation's mark, then that process shall, under `search.lock`, keep the vectors and codes of every generation whose key equals the build's, rebuild the text map, marks and helpers, embed only texts a generation lacks, and log why. [example] |
+| REQ-SRC-051 | The search index shall record the hash of the library's first custody entry and, with each committed batch, the custody head it read; if, when the index process or `viewsesh index` opens it, the library's custody log lacks that first entry or that head, or the largest record ID in `viewsesh.db` is below a generation's mark, then that process shall, under `index/search.lock`, keep the vectors and codes of every generation whose key equals the build's, rebuild the text map, marks and helpers, embed only texts a generation lacks, and log why. [example] |
 | REQ-SRC-052 | If the index process exits unexpectedly, then the main process shall start it again after 5 s, 30 s and 5 min, and after a third unexpected exit within 10 min stop, say that indexing stopped, keep search working on the index as built, and write no custody entry. [example] |
 | REQ-SRC-053 | A CLI `ingest` or `reparse` shall write the keyword index (REQ-SRC-007) and embed nothing; the app's index process or the CLI `index` command embeds what it added. [example] |
 
@@ -259,7 +265,7 @@ Terms:
 | REQ-SRC-090 | The CLI shall provide `search <query>` with `--semantic`, `--no-semantic`, `--session <selector>` (RFC-0002, "Adapter upgrades"), `--newest`, `--limit <n>` (default 20, at most 1,000), `--context <k>`, `--near-spellings`, `--model-dir <dir>` and `--json`, and `index` with `--model-dir <dir>` and `--wait <seconds>`; the query takes REQ-SRC-100's and 101's operators. [example] |
 | REQ-SRC-091 | `search` shall print each result's fields of REQ-SRC-010, its snippet under RFC-0001 REQ-CLI-005, and the statements of REQ-SRC-017, 018 and 103, and with `--json` JSON lines with a versioned schema. [example] |
 | REQ-SRC-092 | Without `--semantic` or `--no-semantic`, `search` shall follow `search.semantic` in `settings.json`; with semantic search on, it shall embed the query in its own process, wait for both legs within REQ-SRC-084's bound, answer from the search index as built, state its coverage, and embed no record. [example] |
-| REQ-SRC-093 | `index` shall bring the vocabulary helpers up to date and, while semantic search is on, embed every searchable record the answering generation has not examined, holding `search.lock`; if it cannot take that lock within `--wait <seconds>` (default 0), then it shall exit 4 and change nothing; if semantic search is on and no checked model is available, then it shall update the helpers, exit 3 and name the reason. [example] |
+| REQ-SRC-093 | `index` shall bring the vocabulary helpers up to date and, while semantic search is on, embed every searchable record the answering generation has not examined, holding `index/search.lock`; if it cannot take that lock within `--wait <seconds>` (default 0), then it shall exit 4 and change nothing; if semantic search is on and no checked model is available, then it shall update the helpers, exit 3 and name the reason. [example] |
 | REQ-SRC-094 | The packaged CLI shall use the app's bundled model; the npm CLI shall use a model only from `--model-dir <dir>` after checking every file against the model manifest it carries (REQ-SEC-450), its `--help` naming the two sources (the mirror prerelease's assets, or an installed app's model directory); with no checked model, `--semantic` shall exit 3 naming the reason, while a search without it runs the keyword leg and says on standard error that semantic search is unavailable. [example] |
 | REQ-SRC-095 | `search` shall exit 0 whether or not it finds a result, 2 for a usage error or a refused query (REQ-SRC-002), and otherwise as RFC-0001 REQ-CLI-004 says, and shall write nothing to the library or the search index; if the search index fails its checks, it shall run T0 and the filters alone and say why. [example] |
 
@@ -274,7 +280,7 @@ IDs REQ-SEC-450 to 499.
 | REQ-SEC-452 | Model, tokenizer and WebAssembly files shall load only from paths inside the app bundle or a CLI `--model-dir`, the runtime receiving its WebAssembly module as bytes read from there, never from a URL; each worker thread shall replace the network globals before it loads other code (RFC-0001 REQ-SEC-032); and indexing and searching shall open no network connection and make no DNS query. [example] |
 | REQ-SEC-453 | No product module shall import `onnxruntime-node`, `@huggingface/transformers` or any other native inference addon in v0.1 (D7141-110). [example] |
 | REQ-SEC-454 | For any record, viewsesh shall tokenize at most the first 1 MiB of its record text and embed at most 64 windows, and the index process and the query worker shall each stay under the memory bound spike S2 records here (target 1 GiB). [property] |
-| REQ-SEC-455 | The `SearchIndex` module shall open the search index with defensive mode on and `trusted_schema` off; if its `application_id` is not `0x76737263` (ASCII `vsrc`) or its schema differs from the one its migrations build, then the search process and `search` shall not use it (REQ-SRC-095), and only the index process or `index`, under `search.lock`, shall set it aside as `search.db.refused`, in place of any earlier one, log it, and build a new one. [example] |
+| REQ-SEC-455 | The `SearchIndex` module shall open the search index with defensive mode on and `trusted_schema` off; if its `application_id` is not `0x76737263` (ASCII `vsrc`) or its schema differs from the one its migrations build, then the search process and `search` shall not use it (REQ-SRC-095), and only the index process or `index`, under `index/search.lock`, shall set it aside as `index/search.db.refused`, in place of any earlier one, log it, and build a new one. [example] |
 | REQ-SEC-456 | viewsesh shall write no query text, snippet, record text or vector to a product log, `settings.json` or the search index, other than the vectors and vocabulary helpers REQ-SRC-040 places there; logs name a search only by its legs' counts and durations. [example] |
 | REQ-SEC-457 | The query mapper's output shall reach FTS5 only as one bound `MATCH` parameter built from quoted string literals and the operators of REQ-SRC-002, and filter values only as bound parameters. [property] |
 
@@ -290,9 +296,9 @@ search process   normal priority, read-only: keyword leg, filters,
                  fusion, snippets, Context; restarted on exit
   query worker   worker thread: query embedding, binary scan, rescoring
 index process    lowest priority: vocabulary helpers and embeddings;
-                 reads viewsesh.db read-only; the only search.db writer
+                 reads viewsesh.db read-only; the only index/search.db writer
 CLI search       both legs in its own process; writes nothing
-CLI index        the index process's work, under search.lock
+CLI index        the index process's work, under index/search.lock
 ```
 
 **Why a search process.** The core utility process runs ingests on
@@ -321,21 +327,27 @@ permission model (RFC-0001 REQ-SEC-021).
 
 ### The search index file
 
-`search.db` sits beside `viewsesh.db` in WAL mode, with `application_id`
-`0x76737263` (ASCII `vsrc`), its own `user_version` and migrations,
-`secure_delete` on, and its own writer lock, `search.lock`, locked as
-RFC-0002's `viewsesh.lock` is. Only the `SearchIndex` module in
-`packages/core` opens them, through SQLite, with RFC-0002 REQ-SEC-061's
-owner-only modes.
+`index/search.db` sits in the library's own `index/` subdirectory, in WAL
+mode, with `application_id` `0x76737263` (ASCII `vsrc`), its own
+`user_version` and migrations, `secure_delete` on, and its own writer
+lock, `index/search.lock`, locked as RFC-0002's `viewsesh.lock` is. Only
+the `SearchIndex` module in `packages/core` opens them, through SQLite,
+with RFC-0002 REQ-SEC-061's owner-only modes. One directory holds all
+derived index files, so backups and content indexers can skip it while
+every evidence file stays backed up; which markers tell them to (Linux
+`CACHEDIR.TAG`, a macOS backup exclusion, Windows' not-content-indexed
+attribute) is the directories and logging RFC's decision (mission
+7141-69; Unresolved question 9), not this RFC's.
 
 **D7141-047 and P3.** D7141-047 makes the library one SQLite database that
 stores each distinct line once. D7141-116 reads that database as the
 evidence store and lets derived, rebuildable search indexes live in a
-separate SQLite file in the library directory, holding no source line,
-outside every root, hand-over and verification, under a lock of its own.
-`search.db` is that file: it holds vectors, keys and vocabulary terms of
-at most 63 bytes (within RFC-0002 REQ-STO-014 and 033), no line and no
-record, so nothing is stored twice (P3).
+separate SQLite file in their own subdirectory of the library directory,
+holding no source line, outside every root, hand-over and verification,
+under a lock of its own. `index/search.db` is that file: it holds
+vectors, keys and vocabulary terms of at most 63 bytes (within RFC-0002
+REQ-STO-014 and 033), no line and no record, so nothing is stored twice
+(P3).
 
 Tables in `viewsesh.db` would need the library writer lock for each batch
 (RFC-0002 REQ-STO-020), tie each index change to an evidence-schema
@@ -404,7 +416,7 @@ the mapper gave 0 errors.
   record's columns or `record.meta`, by hash for values stored as hashes
   (REQ-SRC-101). Alone, filters read record-ID chunks newest first
   (REQ-SRC-104) and may stop at the 2 s bound at tens of GB; a field index
-  in `search.db` is a v0.2 option. The semantic leg filters its
+  in `index/search.db` is a v0.2 option. The semantic leg filters its
   candidates, so a narrow filter can leave few semantic results
   (REQ-SRC-103).
 - **Limits.** Unicode 6.1 simple folding (`Straße` and `STRASSE` stay
@@ -438,7 +450,7 @@ the mapper gave 0 errors.
   candidate count and the floor for the chosen model. The query worker
   keeps the answering generation's code blocks in memory (96 MB for
   2,000,000 vectors, estimate), re-reading newer blocks when
-  `data_version` on `search.db` changes.
+  `data_version` on `index/search.db` changes.
 - **Claims.** A semantic miss is never absence (REQ-SRC-017, D7141-038).
   Bit-identity across platforms and thread counts is unknown until spike
   S5; each vector names the runtime that made it (REQ-SRC-066).
@@ -603,7 +615,7 @@ fallback model.
 ### CLI
 
 `viewsesh search` runs both legs in its own process and writes nothing;
-`viewsesh index` does the index process's work under `search.lock`, for
+`viewsesh index` does the index process's work under `index/search.lock`, for
 example where the app is not running (REQ-SRC-093, 095). Under Node's
 permission model both need read grants for the model directory and run
 `onnxruntime-web` with one thread, which starts no worker (research
@@ -712,13 +724,13 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | Property over generated records: only record text is embedded; tool and harness text and base64 never reach the tokenizer (spy); texts of 512 and 513 tokens give 1 and 3 inputs; a 20,000-token text gives 64 windows and "partly embedded"; identical texts in two records are embedded once | REQ-SRC-023 to 025 |
 | Unit: a 500-token query is cut to 128 tokens and the list says so | REQ-SRC-026 |
 | Fault injection: a model file with one changed byte, a missing tokenizer, a `.wasm` that fails to instantiate: keyword search works and the reason shows; About and `--version` name model, commit, licence, tokenizer and runtime | REQ-SRC-027, 028, REQ-SEC-450 |
-| E2E: Settings shows the index size; Remove Search Index asks, the `search.db` files are gone, and a new index builds | REQ-SRC-029 |
+| E2E: Settings shows the index size; Remove Search Index asks, the `index/search.db` files are gone, and a new index builds | REQ-SRC-029 |
 | Property over generated keyword and semantic lists: order equals a reference implementation of the two groups, ranks counted within each group and the fusion formula, ties by row hash; repeated runs give an identical completed list; no score appears in the DOM, the JSON output or the search index | REQ-SRC-030, 031, 033 |
 | E2E with a semantic leg delayed by a test hook and keyword legs of 100 and 400 ms: results show by the earlier deadline, a status message offers the fused list, and shown rows do not move until it is used | REQ-SRC-032 |
-| E2E: search 100 times during the ingest of a generated 1 GB tree, during a reparse and during a migration: every first page within REQ-UI-032's 500 ms on the reference machine, results only from committed sets; a spy shows the search process's own read-only connections, no lock taken and no file written but its log, and the core utility process answering no search | REQ-SRC-110 to 112 |
+| E2E: search 100 times during the ingest of a generated 1 GB tree, during a reparse and during a migration: every first page within REQ-UI-032's 500 ms on the reference machine, results only from committed sets; a spy shows the search process's own read-only connections, no lock taken and no file written other than the product log records REQ-SEC-020 routes, and the core utility process answering no search | REQ-SRC-110 to 112 |
 | Unit: the semantic leg runs on the worker thread and the keyword leg completes while the worker is blocked; no record-embedding module loads in the search process (bundle check) | REQ-SRC-113 |
 | Fault injection: kill the search process mid-search three times within 60 s: the search is reported failed, a new process starts until the limit, then search is unavailable with a message; no custody entry is written and a running ingest continues; kill and fail the query worker: keyword results with the reason, a new worker, at most three in 10 min | REQ-SRC-114, 115 |
-| Schema test: `viewsesh.db` holds no vector or helper table; a hand-over, an export and `verify` read no search-index file (spy); deleting `search.db` and restarting rebuilds it with equal results | REQ-SRC-040, 041 |
+| Schema test: `viewsesh.db` holds no vector or helper table; a hand-over, an export and `verify` read no search-index file (spy); deleting `index/search.db` and restarting rebuilds it with equal results | REQ-SRC-040, 041 |
 | Bundle and process checks: the embedding and helper modules load only in the index process and the query worker; the index process's priority reads as the lowest on each OS; its `viewsesh.db` connection is read-only and never opens `viewsesh.lock` | REQ-SRC-042, 043 |
 | Kill the index process at injected points in a batch (SIGKILL; Windows `TerminateProcess`): after restart no vector is stored twice, at most one batch is lost, and the mark equals the last committed batch's | REQ-SRC-044 |
 | Integration with an injected clock: indexing starts at start, after a reported writing job, and after a commit by a second process seen through `data_version`; the process exits after 60 s idle and starts again on the next report, at Resume and when the setting turns on | REQ-SRC-045 |
@@ -734,7 +746,7 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | DOM test: a record's provenance panel names each vector's generation and runtime version | REQ-SRC-066 |
 | Property over generated add and delete sequences in a test build: deleting a record removes its map row, and its text's vectors and code slots only when no record maps to it; results equal those of a fresh index built without the deleted records, also after compaction; `EXPLAIN QUERY PLAN` of each delete statement uses an index, never a scan | REQ-SRC-070, 071 |
 | Unit with a test deletion log: deletions above the mark apply in the transaction that raises it; v0.1 libraries keep the mark at 0 | REQ-SRC-072 |
-| Unit: `PRAGMA secure_delete` reads 1 on every `search.db` connection; a deleted sentinel vector's bytes are absent from the file | REQ-SRC-074 |
+| Unit: `PRAGMA secure_delete` reads 1 on every `index/search.db` connection; a deleted sentinel vector's bytes are absent from the file | REQ-SRC-074 |
 | Performance job on the reference machine, in a dedicated job as RFC-0001's REQ-UI-032 row runs, with 2,000,000 generated vectors and the index process embedding: the semantic leg's p95 is within 1 s, and REQ-STO-002's lag and REQ-UI-032's first page hold; a local run on a generated 50 GB library before each release checks every bound of this RFC | REQ-SRC-080 to 082 |
 | Integration with a generated library where one word is in every record: the 50 most recently added show first, labelled; ranking proceeds in chunks, stops at an injected 2 s bound saying it is incomplete, and Continue Ranking takes a further bounded step; the stop names the unfinished leg | REQ-SRC-083, 084 |
 | CLI tests on three OSes under Node, the floor Node and packaged `--cli` mode: every flag and operator, `--help` naming the model sources, plain and JSON lines output with markers, the settings default, both legs awaited, coverage stated, nothing written (file hashes unchanged), exit codes 0, 2, 3 and 4; `index` with the lock held exits 4 and waits with `--wait`, and with no checked model updates the helpers and exits 3; the npm CLI with no model, a bad `--model-dir` and a good one; a failed index check gives T0 and filters with the reason | REQ-SRC-090 to 095 |
@@ -742,8 +754,8 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | OS-level network accounting (RFC-0001 REQ-SEC-010's test) over a scripted session with semantic search on, indexing and searching: no connection and no DNS query by the search, index or CLI processes; a loader spy shows every model and `.wasm` byte read from the bundle; in each worker thread `fetch` throws before any module loads | REQ-SEC-452 |
 | Bundle scan and lint: no import of `onnxruntime-node`, `@huggingface/transformers` or a native inference addon | REQ-SEC-453 |
 | Property over generated hostile texts (a 4 MiB line of one repeated character, 10 MB of mixed scripts, deep Unicode combining sequences, 100,000 short words): tokenization reads at most 1 MiB, at most 64 windows are embedded, and the index process and query worker stay under their bounds | REQ-SEC-454 |
-| Integration: a `search.db` with another `application_id`, an extra trigger, or an unknown `user_version`: the search process and `search` run T0 and filters and say why; the index process sets it aside as `search.db.refused`, logs it and builds a new one; a second refusal replaces the first | REQ-SEC-455 |
-| Scripted session with sentinel strings in records and queries: no sentinel in product logs, `settings.json` or `search.db` outside vectors and helpers | REQ-SEC-456 |
+| Integration: an `index/search.db` with another `application_id`, an extra trigger, or an unknown `user_version`: the search process and `search` run T0 and filters and say why; the index process sets it aside as `index/search.db.refused`, logs it and builds a new one; a second refusal replaces the first | REQ-SEC-455 |
+| Scripted session with sentinel strings in records and queries: no sentinel in product logs, `settings.json` or `index/search.db` outside vectors and helpers | REQ-SEC-456 |
 
 ## Unresolved questions
 
@@ -777,6 +789,13 @@ the commander answered "97) yes" (RFI 7141-97), recorded as D7141-117.
    since RFC-0002 REQ-PRV-061 asks for it and filters cannot find harness
    text; if users report the size, a v0.2 setting leaves it out and says
    harness records are then found only by filters.
+9. **Which markers keep backups and content indexers out of `index/`?**
+   Suggested answer: the directories and logging RFC (mission 7141-69)
+   decides them for every derived directory at once; RFC-0012 sets none.
+10. **Do the search and index processes write their own product logs or
+    relay them to the main process?** Suggested answer: follow the
+    directories and logging RFC (mission 7141-69); REQ-SRC-111 already
+    allows either.
 
 ## Changes other documents need
 
@@ -785,7 +804,7 @@ merged except where a file says otherwise. Old texts are from `main` at
 `ba5ed05` as merged into this branch (RFC-0001 v1.12, RFC-0002 v1.11,
 RFC-0004, accepted RFC-0008, RFC-0011 v1.3, `rfcs/README.md`, the
 methodology). D7141-105 to 114 are on `main`; D7141-116 and 117 on this
-branch (`f0ec72e`, `646dbad`).
+branch (`f0ec72e`, `646dbad`; D7141-116 amended in `4fa26c2`).
 
 **[rfcs/README.md](README.md)** (owner 7141-62):
 
@@ -804,7 +823,7 @@ old: - **Areas.** `BLD` (repository, build, CI and release) joins RFC-0000's
 new: - **Areas.** `BLD` (repository, build, CI and release) and `SRC`
        (search, RFC-0012) join RFC-0000's requirement areas.
 old (Naming conventions, Library row): its files (`viewsesh.db`, `viewsesh.lock`, `work/`, `logs/`) are named in RFC-0002, "Library files"
-new: its files (`viewsesh.db`, `viewsesh.lock`, `search.db`, `search.lock`, `work/`, `logs/`) are named in RFC-0002, "Library files"
+new: its files (`viewsesh.db`, `viewsesh.lock`, `index/search.db`, `index/search.lock`, `work/`, `logs/`) are named in RFC-0002, "Library files"
 new rows after "Update feed":
 | Model mirror | a prerelease tagged `models-<model slug>-<first 12 hex of the commit>`, never latest, its assets named after the model's files with `/` as `-` | RFC-0012, "Model supply"; a new REQ-BLD requirement fails a model release that is not a prerelease or names a file the manifest does not list |
 | Model manifest | `packages/core/src/search/models.json` | RFC-0012 REQ-SEC-450, 451 |
@@ -870,7 +889,7 @@ new lines after the update process's entry:
   search process   answers every search, read-only, normal priority; a
                    query worker thread embeds queries (RFC-0012)
   index process    lowest priority: embeddings and keyword helpers; reads
-                   viewsesh.db read-only; writes search.db (RFC-0012)
+                   viewsesh.db read-only; writes index/search.db (RFC-0012)
 old (Components): "Process"). "The utility process" in this RFC means the core's.
 new: "Process"). "The utility process" in this RFC means the core's; the search and index processes are not it, and their exits write no custody entry (RFC-0012 REQ-SRC-052, 114).
 ```
@@ -886,13 +905,13 @@ old (Storage): record_fts USING fts5(text, content='', contentless_delete=1, det
 new:           record_fts USING fts5(text, tool, harness, content='', contentless_delete=1, detail=full,
 new bullet under Storage: - `record.id` is never reused, even after a v0.2 deletion, no migration changes it, and it rises with each commit under the one writer, so RFC-0012's high-water marks follow it. `record_fts`'s rowid is the record's `id`, and its columns hold the texts RFC-0012 REQ-SRC-007 defines.
 new row in "Library files":
-| `search.db`, `search.db-wal`, `search.db-shm`; `search.lock`, `search.lock-journal` | RFC-0012's search index and its writer lock: derived data, rebuildable from `viewsesh.db`, in no root, hand-over or verification (RFC-0012 REQ-SRC-041, D7141-116); `application_id` `0x76737263` (ASCII `vsrc`) |
+| `index/search.db`, `index/search.db-wal`, `index/search.db-shm`; `index/search.lock`, `index/search.lock-journal` | RFC-0012's search index and its writer lock: derived data, rebuildable from `viewsesh.db`, in no root, hand-over or verification (RFC-0012 REQ-SRC-041, D7141-116); `application_id` `0x76737263` (ASCII `vsrc`) |
 old: | REQ-STO-029 | No code but the `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` or a working directory's `owner.lock`. [example] |
-new: | REQ-STO-029 | No code but the `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` or a working directory's `owner.lock`, and no code but RFC-0012's `SearchIndex` module shall open `search.db`, its `-wal` and `-shm` files or `search.lock`. [example] |
+new: | REQ-STO-029 | No code but the `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` or a working directory's `owner.lock`, and no code but RFC-0012's `SearchIndex` module shall open `index/search.db`, its `-wal` and `-shm` files or `index/search.lock`. [example] |
 old: | REQ-STO-049 | The `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` and a working directory's `owner.lock` only through SQLite connections. [example] |
 new: | REQ-STO-049 | The `Store` and `SearchIndex` modules shall open the files of REQ-STO-029 only through SQLite connections. [example] |
 old (One writer, Readers): A WAL checkpoint, whoever runs it, changes no row.
-new: A WAL checkpoint, whoever runs it, changes no row. RFC-0012's search and index processes are such readers: they never take the writer lock, and only the index process writes, to `search.db`, under `search.lock`.
+new: A WAL checkpoint, whoever runs it, changes no row. RFC-0012's search and index processes are such readers: they never take the writer lock, and only the index process writes, to `index/search.db`, under `index/search.lock`.
 new last bullet of "Unresolved questions": - v0.2 content deletion? Suggested answer: its own change to this RFC, defining its custody events, an ordered log of deleted record IDs that RFC-0012 REQ-SRC-072 reads, and `secure_delete` or a vacuum for `viewsesh.db`.
 ```
 
@@ -948,7 +967,7 @@ new bullets at the end of "Known limitations":
 **`PRIVACY.md`** (no other owner; PR 2 at any time): a paragraph saying
 that semantic search runs on the user's machine with a bundled model,
 sends nothing anywhere, keeps vectors derived from transcript text in
-`search.db` in the library folder, keeps no query history, and that
+`index/search.db` in the library folder, keeps no query history, and that
 Remove Search Index deletes those files.
 
 **`docs/features.json` and `docs/progress.md`** (owner 7141-62): this
