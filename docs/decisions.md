@@ -9,19 +9,24 @@ distribution. NOT design detail (the RFCs in `rfcs/`). NOT task tracking
 ([design-principles.md](design-principles.md), D7141-050). **Audience**:
 Maintainers, contributors and coding agents.
 
-v1.31 (2026-12-09): D7141-102. v1.30: D7141-090's Source marks the session
-commander's reading (doc review 2c6d-6, RFI 7141-54-3). v1.29: D7141-101.
-v1.28: D7141-100. v1.27: D7141-098 and 099 (RFC-0005 and RFC-0009 accepted).
-v1.26: D7141-097 (RFC-0010 accepted). v1.25: D7141-093 to 096; scope
-labels on D7141-026, 027, 034, 036, 037, 039 and 042 (D7141-096). v1.24:
-D7141-082 to 092. v1.23: D7141-081. v1.22: D7141-080. v1.21: D7141-079.
-v1.20: D7141-078 (RFC-0007 accepted). v1.19: the Source cells of D7141-001 to
-013, 017 to 019, 021 to 023, 031 and 032 quote the commander's words,
-D7141-030 marks its renamed ID, and D7141-016 says where its conditions come
-from (decision audit 7141-39); no decision changed. v1.18: D7141-073 to 077.
-The version rises each time rows are appended or their sources corrected. IDs
-are `D<sid4>-<nnn>`: the last four hex digits of the session that recorded
-the decision, then its number in that session (D7141-051).
+v1.33 (2026-12-09): D7141-104, with squash commits under the commander's own
+address for now (RFI 7141-89; GitHub refused the merging account's noreply
+address), scoped to pull requests with any agent commit by the session commander
+(RFI 9615-a; review after); D7141-103 and 104 cite RFIs 7141-82 and 83,
+renumbered from 7141-57 and 58, which turn 45's RFIs had already used. v1.32:
+D7141-103. v1.31: D7141-102. v1.30: D7141-090's Source marks the session
+commander's reading (doc review 2c6d-6, RFI 7141-54-3). v1.29: D7141-101. v1.28:
+D7141-100. v1.27: D7141-098 and 099 (RFC-0005 and RFC-0009 accepted). v1.26:
+D7141-097 (RFC-0010 accepted). v1.25: D7141-093 to 096; scope labels on
+D7141-026, 027, 034, 036, 037, 039 and 042 (D7141-096). v1.24: D7141-082 to 092.
+v1.23: D7141-081. v1.22: D7141-080. v1.21: D7141-079. v1.20: D7141-078 (RFC-0007
+accepted). v1.19: the Source cells of D7141-001 to 013, 017 to 019, 021 to 023,
+031 and 032 quote the commander's words, D7141-030 marks its renamed ID, and
+D7141-016 says where its conditions come from (decision audit 7141-39); no
+decision changed. v1.18: D7141-073 to 077. The version rises each time rows are
+appended or their sources corrected. IDs are `D<sid4>-<nnn>`: the last four hex
+digits of the session that recorded the decision, then its number in that
+session (D7141-051).
 
 | ID | Decision | Date | By | Source |
 |----|----------|------|----|--------|
@@ -127,3 +132,5 @@ the decision, then its number in that session (D7141-051).
 | D7141-100 | The v0.2 apt repository is signed with its own GPG key, kept on the commander's machine like the update-manifest key; agents never create, read or hold it (D7141-064) | 2026-12-09 | commander | turn 51, RFI 7141-52-3: "52-3) yes" |
 | D7141-101 | "Windows 11" in D7141-059 and 085 means the two newest Windows 11 feature updates (25H2 and 26H2 on 2026-12-09), x64 and arm64 | 2026-12-09 | commander | turn 52, RFI 7141-51-4 (written "51-2"): "just the latest 2 release packs or whatever they are called" |
 | D7141-102 | The agent settings do not get RFC-0008 REQ-BLD-073's release-action deny rules for now; the requirement stays, unmet, until the commander decides otherwise | 2026-12-09 | commander | turn 53, RFI 7141-54-1: "54-1) no" |
+| D7141-103 | Pull requests merge by squash only: one commit per pull request on `main`. RFC-0007's `attest squash-body` tool builds its message, which carries every distinct attestation of the pull request's commits; its author follows D7141-104 | 2026-12-09 | commander | RFI 7141-82 (asked as 7141-57): "lets use squash, thats decided." |
+| D7141-104 | Squash commits of pull requests with any agent commit are authored by the account that merges, `nobul-jose`, under the commander's own address for now ([his own address]; D7141-065 allows it on his commits); their messages carry every attestation of the pull request's commits (REQ-HRN-023), which record the agents. Amends D7141-065 for squash commits only: agents' own commits stay `info@nobul.tech` | 2026-12-09 | commander | RFI 7141-83 (asked as 7141-58): "yes opus-aitools is my account too. 58) use nobul-jose"; RFI 7141-89: "89) use [his own address] for now" |

@@ -190,11 +190,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     instead; it passed review and CI and merged (4ca7166), and the next
     push run on `main` (48254583275) ran the range step and passed. `ci`,
     `platforms` (macOS, Windows) and Dependabot are green on `main`.
-  - After the second compaction, the session commander re-read every RFC,
-    the decisions, the principles and the session's record, and settled
-    acceptance review 7141-55's open points: B1 and N1 (REQ-BLD-073 names
-    the GitHub MCP server `github` and the `gh repo edit`, `gh secret` and
-    `gh variable --env release` call forms; the deny rules still wait,
+  - After the third compaction of 2026-12-09, the session commander re-read
+    every RFC, the decisions, the principles and the session's record, and
+    settled acceptance review 7141-55's open points: B1 and N1 (REQ-BLD-073
+    names the GitHub MCP server `github` and the `gh repo edit`, `gh secret`
+    and `gh variable --env release` call forms; the deny rules still wait,
     D7141-102), B2 (Windows 11 25H2 on x64 stays untested and the release
     notes say so, P8), N2 to N6 and N8. RFC-0000 itself is not edited:
     RFC-0008's amendment replaces its line on changing accepted RFCs.
@@ -202,27 +202,55 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     7141-59 makes the follow-ups to the accepted RFC-0005, 0009 and 0010
     by pull request (D7141-056), REQ-HRN-042's `followed` result under a
     new ID, REQ-HRN-045, since accepted IDs are frozen (D7141-041).
+  - 7141-58 merged (PR #3, rebase; RFC-0008 v1.7, RFC-0004 v1.12; `main`
+    d8b2c09) and 7141-59 merged (PR #4, rebase; RFC-0005 v1.5 with
+    REQ-HRN-045 superseding REQ-HRN-042, RFC-0009 v1.6, RFC-0010 v1.5,
+    whose status text says REQ-BLD-073's deny rules are not in place,
+    D7141-102; the MCP deny syntax in `credential-deny-rules.md`; the
+    front-matter exemption in `doc-reviewer.md`; `main` 86d706a). The
+    RFC-0010 follow-up is the one 7141-58's RFI 2 asked Next 1 to list,
+    so that RFI is settled. PR #4 merged 44 seconds before the squash
+    decision reached its mission, and stays as it is. Of its two
+    follow-ups, "superseded requirements owe no test" is done by RFC-0008
+    v1.8's REQ-BLD-041 and 042 in mission 7141-60's documents pull
+    request; the other is Next 1.
+  - The commander's decision D7141-103 (RFI 7141-82, the merge method):
+    squash only (principles v1.22). Mission 7141-60 writes the documents
+    pull request (RFC-0007 v1.3 with REQ-HRN-100 and 101, RFC-0008 v1.8,
+    RFC-0004 v1.13, AGENTS.md, CONTRIBUTING, agentic-development), then
+    the `attest` tool test-first.
+  - The commander's answers: RFI 7141-83 (which GitHub identity merges,
+    since `info@nobul.tech` belongs to an account other than the merging
+    one) gives D7141-104: a pull request with any agent commit lands as a
+    squash commit authored by the merging account, its message carrying
+    the agents' attestations. D7141-104 first named the merging account's
+    GitHub noreply address, but GitHub refused it as
+    `gh pr merge --author-email` ("Invalid email address"), and PR #5 did
+    not merge. On RFI 7141-89 (which address to use instead) he chose his
+    own address for now (principles v1.24). The post-merge check now
+    compares the GitHub login of the squash commit's author with the
+    pushing account's (RFC-0007 REQ-HRN-101). RFI 7141-84 (turning rebase
+    and merge commits off in the repository's settings once the first
+    tool-built squash merge succeeds): yes. RFI 7141-85 (the `rfc` label):
+    yes, the label exists. RFIs 7141-82 to 85 were asked in the session
+    as RFIs 7141-57 to 60 and renumbered, those numbers being taken by
+    the RFIs of turns 45 and 46.
 - **Next** (every open to-do in the session's record, in order):
   1. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
-     scaffolding's platform-matrix jobs (RFI 7141-53-2). Mission 7141-59
-     carries these: `doc-reviewer.md` exempts YAML front matter from its
-     80-column rule once markdownlint's MD013 behaviour is confirmed
-     (RFI 7141-54-2); `credential-deny-rules.md` records the MCP deny
-     syntax both harnesses accept; by pull request (D7141-056), RFC-0005's
-     `followed` result takes the new REQ-HRN-045, since REQ-HRN-042 is
-     frozen (D7141-041), and RFC-0009's v1.5 line names
-     "session commander 7141" and its linkify-it question links the
-     test-only dependency question. RFC-0008's amendment, not an edit of
-     RFC-0000, replaces RFC-0000 line 31 with D7141-056's pull-request
-     process.
-  2. **Accept RFC-0008** once mission 7141-58 merges (D7141-071, recorded
-     per D7141-056).
+     scaffolding's platform-matrix jobs (RFI 7141-53-2). `doc-reviewer.md`
+     states MD013's exception for lines with no whitespace beyond column
+     80 (PR #4's open follow-up).
+  2. **Accept RFC-0008** once mission 7141-60's documents pull request
+     merges (D7141-071, recorded per D7141-056).
   3. **Repository rules.** No ruleset is applied yet (RFC-0008
      "Bring-up" step 5), so `main` still takes direct and force pushes,
      though every change now reaches it by pull request. The rulesets are
      not committed yet (REQ-BLD-056); the commander applies them with
      `npm run repo:settings` once it exists, or by hand from RFC-0008's
-     "Rulesets" table before then.
+     "Rulesets" table before then. The `main` ruleset allows squash only
+     and requires linear history (RFC-0008 v1.8); rebase and merge
+     commits are turned off in the repository's settings once the first
+     tool-built squash merge succeeds (RFI 7141-84).
   4. **After the push.** Run the writer-lock probes
      (`7141-44-lock-probes/`) on Windows and Linux, which gate RFC-0002's
      acceptance; run the D7141-063 tools' Phase 2 tests locally on Windows
