@@ -9,24 +9,28 @@ distribution. NOT design detail (the RFCs in `rfcs/`). NOT task tracking
 ([design-principles.md](design-principles.md), D7141-050). **Audience**:
 Maintainers, contributors and coding agents.
 
-v1.33 (2026-12-09): D7141-104, with squash commits under the commander's own
-address for now (RFI 7141-89; GitHub refused the merging account's noreply
-address), scoped to pull requests with any agent commit by the session commander
-(RFI 9615-a; review after); D7141-103 and 104 cite RFIs 7141-82 and 83,
-renumbered from 7141-57 and 58, which turn 45's RFIs had already used. v1.32:
-D7141-103. v1.31: D7141-102. v1.30: D7141-090's Source marks the session
-commander's reading (doc review 2c6d-6, RFI 7141-54-3). v1.29: D7141-101. v1.28:
-D7141-100. v1.27: D7141-098 and 099 (RFC-0005 and RFC-0009 accepted). v1.26:
-D7141-097 (RFC-0010 accepted). v1.25: D7141-093 to 096; scope labels on
-D7141-026, 027, 034, 036, 037, 039 and 042 (D7141-096). v1.24: D7141-082 to 092.
-v1.23: D7141-081. v1.22: D7141-080. v1.21: D7141-079. v1.20: D7141-078 (RFC-0007
-accepted). v1.19: the Source cells of D7141-001 to 013, 017 to 019, 021 to 023,
-031 and 032 quote the commander's words, D7141-030 marks its renamed ID, and
-D7141-016 says where its conditions come from (decision audit 7141-39); no
-decision changed. v1.18: D7141-073 to 077. The version rises each time rows are
-appended or their sources corrected. IDs are `D<sid4>-<nnn>`: the last four hex
-digits of the session that recorded the decision, then its number in that
-session (D7141-051).
+v1.35 (2026-12-09): D7141-108 to 114 (search in v0.1, model, runtime, pins,
+scale); the version and ID rules moved to their own paragraph (doc review
+9deb-14, cosmetic). v1.34: D7141-105 to 107 (search; RFC-0008 accepted); this
+paragraph refilled (doc review 9deb-11, cosmetic). v1.33: D7141-104, with squash
+commits under the commander's own address for now (RFI 7141-89; GitHub refused
+the merging account's noreply address), scoped to pull requests with any agent
+commit by the session commander (RFI 9615-a; review after); D7141-103 and 104
+cite RFIs 7141-82 and 83, renumbered from 7141-57 and 58, which turn 45's RFIs
+had already used. v1.32: D7141-103. v1.31: D7141-102. v1.30: D7141-090's Source
+marks the session commander's reading (doc review 2c6d-6, RFI 7141-54-3). v1.29:
+D7141-101. v1.28: D7141-100. v1.27: D7141-098 and 099 (RFC-0005 and RFC-0009
+accepted). v1.26: D7141-097 (RFC-0010 accepted). v1.25: D7141-093 to 096; scope
+labels on D7141-026, 027, 034, 036, 037, 039 and 042 (D7141-096). v1.24:
+D7141-082 to 092. v1.23: D7141-081. v1.22: D7141-080. v1.21: D7141-079. v1.20:
+D7141-078 (RFC-0007 accepted). v1.19: the Source cells of D7141-001 to 013, 017
+to 019, 021 to 023, 031 and 032 quote the commander's words, D7141-030 marks its
+renamed ID, and D7141-016 says where its conditions come from (decision audit
+7141-39); no decision changed. v1.18: D7141-073 to 077.
+
+The version rises each time rows are appended or their sources corrected. IDs
+are `D<sid4>-<nnn>`: the last four hex digits of the session that recorded the
+decision, then its number in that session (D7141-051).
 
 | ID | Decision | Date | By | Source |
 |----|----------|------|----|--------|
@@ -134,3 +138,13 @@ session (D7141-051).
 | D7141-102 | The agent settings do not get RFC-0008 REQ-BLD-073's release-action deny rules for now; the requirement stays, unmet, until the commander decides otherwise | 2026-12-09 | commander | turn 53, RFI 7141-54-1: "54-1) no" |
 | D7141-103 | Pull requests merge by squash only: one commit per pull request on `main`. RFC-0007's `attest squash-body` tool builds its message, which carries every distinct attestation of the pull request's commits; its author follows D7141-104 | 2026-12-09 | commander | RFI 7141-82 (asked as 7141-57): "lets use squash, thats decided." |
 | D7141-104 | Squash commits of pull requests with any agent commit are authored by the account that merges, `nobul-jose`, under the commander's own address for now ([his own address]; D7141-065 allows it on his commits); their messages carry every attestation of the pull request's commits (REQ-HRN-023), which record the agents. Amends D7141-065 for squash commits only: agents' own commits stay `info@nobul.tech` | 2026-12-09 | commander | RFI 7141-83 (asked as 7141-58): "yes opus-aitools is my account too. 58) use nobul-jose"; RFI 7141-89: "89) use [his own address] for now" |
+| D7141-105 | The app and the CLI offer semantic search with open-source BERT-class models that run locally on macOS, Windows and Linux, and Google-style keyword search that forgives misspellings and capitalization and returns similar words, meanings and adjacent items; if local semantic search is not feasible, keyword search as forgiving as possible is acceptable. The design goes in a search RFC after research 7141-61 | 2026-12-09 | commander | "The cli/app need to support BERT semantic search and google type keyword search.  it needs to be forgiving of spelling errors and return results for similar words/meaning or adjacent items.  I want the BERT models to be open source and run local on mac/linux/windows.  is that possible? if not then keyword search that is as forgiving as possible for misspellings/capitalizations/etc is acceptable."; also "I am also open to the idea of only supporting semantic search on Mac OS X" |
+| D7141-106 | The semantic search model ships bundled in the app, so search makes no network access; multilingual models are preferred and English-only is acceptable; whether semantic search ships in v0.1 or v0.2 waits for research 7141-61 | 2026-12-09 | commander | RFIs 7141-86 to 88: "86) yes ... 87) lets wait until results from search research mission return 88) english only is fine, multi preferred." |
+| D7141-107 | RFC-0008 (repository, build and release) v1.9 is accepted: it meets RFC-0000 and every decision and principle, D7141-095, 102, 103 and 104 included, after acceptance review 7141-55's findings and the squash-merge changes were applied | 2026-12-09 | session commander 7141 | under D7141-071 (turn 46: "i defer approval of all rfcs to you"); recorded per D7141-056 |
+| D7141-108 | Semantic search ships in v0.1 as an alpha, beside forgiving keyword search and "show in context", with a setting that turns semantic search on or off; this settles the v0.1 question D7141-106 left open | 2026-12-09 | commander | RFI 7141-87: "87) i want semantic search on v0.1.  it can be an alpha version of semantic search.  there should be a toggle to enable/disable semantic search. ... forgiving and show in context for sure." |
+| D7141-109 | The bundled model is granite-embedding-97m-multilingual-r2 (int8), with granite-embedding-small-english-r2 as the fallback if spike S2 shows it too slow (research 7141-61) | 2026-12-09 | commander | RFI 7141-91: "91) yes" |
+| D7141-110 | The embedding runtime is `onnxruntime-web`'s WebAssembly build with `@huggingface/tokenizers`, the one path research 7141-61 found to run on every supported platform and in the CLI under Node's permission model; native ONNX Runtime is not in v0.1, and later only as an accelerator with its telemetry off; each needs its tool evaluation and Phase 2 approval | 2026-12-09 | session commander 7141 | RFI 7141-92: "92) i want semantic search day 1, runtime i defer to you based on that"; review after |
+| D7141-111 | The model is taken from Hugging Face at build time, pinned by repository revision and SHA-256, and mirrored as a GitHub Release asset; the app never downloads it | 2026-12-09 | commander | RFI 7141-93: "93) yes" |
+| D7141-112 | The Node 24 line is approved for the core's and CLI's floor, and the floor is 24.24.0, the 24.x security release of 2026-12-09, under D7141-070 | 2026-12-09 | commander | RFI 7141-94: "94) yes" |
+| D7141-113 | The GitHub CLI `gh` 2.106.0 is approved at the Phase 2 gate; CI installs that release, checked against the SHA-256 its record pins, instead of the runner image's copy | 2026-12-09 | commander | RFI 7141-95: "95) yes" |
+| D7141-114 | viewsesh supports libraries of tens of gigabytes of content in v0.1 and hundreds of gigabytes later. Ingest and search indexing are incremental and run in the background: the app stays usable, and search returns results from what is indexed so far while embeddings are computed. v0.2 supports deleting content (v0.1 deletes nothing, D7141-013, RFC-0002 REQ-STO-016), and the indexes are designed for deletion from v0.1 | 2026-12-09 | commander | RFI 7141-87: "how does the model handle incremental ingests of sessions? how does it support deletions? ... we dont need to support deletions on v0.1 but we do on 0.2.  we need to plan for fast user performance amd experience with incremental ingest of content and deletions.  we cant hang and make the app unusuable during that, we still need to return search results while indexing/embeddings are calculating. ... we need to be able to support 10s or 100s of GBs of content eventually.  thats a decision.  v0.1 can be 10s of GBs." |
