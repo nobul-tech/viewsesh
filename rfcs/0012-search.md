@@ -9,6 +9,14 @@
 
 Versions:
 
+- v1.4 (2026-12-09, doc review 2e00-4-docrev-rfc12): wording only, no
+  requirement, decision, quotation or number changed. Design prose that
+  restated requirements or "Security and privacy" is cut ("Processes",
+  "The search index file", "Semantic leg", "Deletion in v0.2", "CLI"),
+  as is the Security subsection's repeated ID range; spike S1's row
+  points to "Security and privacy", the "Search role" term to the
+  RFC-0003 item below, and the `PRIVACY.md` and `docs/` items link their
+  files.
 - v1.3 (2026-12-09, mission 2e00-1-rfc12-write): spike S1 of mission
   7141-67 passed with conditions, so the runtime is run, not only
   documented, on every target; the question "if S1 fails" closes.
@@ -122,7 +130,7 @@ Terms:
 | Term | Meaning |
 |------|---------|
 | Searchable record | a record of a newest parse (RFC-0002 REQ-PRV-043) that is present in `viewsesh.db` |
-| Search role | what a field of an adapter's field map holds for search (RFC-0003, "Changes other documents need"): `text` (user and assistant message text, thinking text), `tool` (tool-call arguments and tool output), `harness` (harness payloads: system, attachment, progress and API-log text) or `none` (IDs, hashes, numbers, base64 and binary values, and metadata, which filters reach) |
+| Search role | what a field of an adapter's field map holds for search (the RFC-0003 item of "Changes other documents need"): `text` (user and assistant message text, thinking text), `tool` (tool-call arguments and tool output), `harness` (harness payloads: system, attachment, progress and API-log text) or `none` (IDs, hashes, numbers, base64 and binary values, and metadata, which filters reach) |
 | Record text, tool text, harness text | the text of a record's fields of that search role, joined in field order with one blank line |
 | Base64 run | 256 or more consecutive characters of the base64 or base64url alphabet, padding included |
 | Keyword index | RFC-0002's `record_fts`, in `viewsesh.db` |
@@ -281,8 +289,6 @@ Terms:
 
 ### Security
 
-IDs REQ-SEC-450 to 499.
-
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-SEC-450 | Before it uses a model, viewsesh shall check each model and tokenizer file's size and SHA-256 against the model manifest compiled into the build, and refuse a model with any difference or a missing or extra file. [example] |
@@ -321,24 +327,21 @@ or migration costs what it costs on an idle library (REQ-SRC-112), and
 spike S3 sets latency targets only. Its crash touches no custody record
 and stops no writing job (REQ-SRC-114).
 
-**Bulk and query embedding.** Embedding records never runs in the process
-that answers queries; it runs in the index process at the lowest OS
-priority. Embedding a query must run where the query is answered, at
-normal priority: OS priority is per process, so a query embedded in the
-index process would wait at the lowest priority under load, and the index
-process could not exit when idle. The query worker keeps WebAssembly off
-the keyword leg's thread (REQ-SRC-113, 115). The cost is a second model
-copy while the index process runs (estimate: the 97.9 MB int8 file plus
-the runtime's arena, measured by spike S2); the index process exits when
-idle (REQ-SRC-045). The main process sets it to the lowest priority
-`os.setPriority` offers on each OS (REQ-SRC-042's test reads it back).
-It embeds at one thread, at which spike S1 measured bit-identical
-embeddings across platforms, unless S2 shows more threads worth it and
-S5 shows they keep the bits; never more than half the logical CPUs, and
-1 under the CLI's permission model (RFC-0001 REQ-SEC-021).
-
-Neither process is confined by Node's permission model, which Electron's
-utility process does not enforce (S1; "Security and privacy").
+**Bulk and query embedding.** Records embed in the index process at the
+lowest OS priority (REQ-SRC-042); a query must embed where it is
+answered, at normal priority: OS priority is per process, so a query
+embedded in the index process would wait at the lowest priority under
+load, and the index process could not exit when idle. The query worker
+keeps WebAssembly off the keyword leg's thread (REQ-SRC-113, 115). The
+cost is a second model copy while the index process runs (estimate: the
+97.9 MB int8 file plus the runtime's arena, measured by spike S2); the
+index process exits when idle (REQ-SRC-045). The main process sets it
+to the lowest priority `os.setPriority` offers on each OS (REQ-SRC-042's
+test reads it back). It embeds at one thread, at which spike S1
+measured bit-identical embeddings across platforms, unless S2 shows more
+threads worth it and S5 shows they keep the bits; never more than half
+the logical CPUs, and 1 under the CLI's permission model (RFC-0001
+REQ-SEC-021).
 
 ### The search index file
 
@@ -355,11 +358,9 @@ attribute) is the directories and logging RFC's decision (mission
 7141-69; Unresolved question 8), not this RFC's.
 
 **D7141-047 and P3.** D7141-047 makes the library one SQLite database that
-stores each distinct line once. D7141-116 reads that database as the
-evidence store and lets derived, rebuildable search indexes live in a
-separate SQLite file in their own subdirectory of the library directory,
-holding no source line, outside every root, hand-over and verification,
-under a lock of its own. `index/search.db` is that file: it holds
+stores each distinct line once; D7141-116 reads it as the evidence store
+and lets a derived, rebuildable search index live in a separate file
+(REQ-SRC-041). `index/search.db` is that file: it holds
 vectors, keys and vocabulary terms of at most 63 bytes (within RFC-0002
 REQ-STO-014 and 033), no line and no record, so nothing is stored twice
 (P3).
@@ -470,12 +471,12 @@ the mapper gave 0 errors.
   keeps the answering generation's code blocks in memory (96 MB for
   2,000,000 vectors, estimate), re-reading newer blocks when
   `data_version` on `index/search.db` changes.
-- **Claims.** A semantic miss is never absence (REQ-SRC-017, D7141-038).
-  At one thread, embeddings had identical SHA-256s across all 83 runs per
-  model on every platform S1 ran (measured), so the same text embeds to
-  the same vector there; across thread counts it is unknown until spike
-  S5. Each vector names the runtime and thread count that made it
-  (REQ-SRC-066). Nothing more is claimed.
+- **Reproducibility.** At one thread, embeddings had identical SHA-256s
+  across all 83 runs per model on every platform S1 ran (measured), so
+  the same text embeds to the same vector there; across thread counts it
+  is unknown until spike S5. Each vector names the runtime and thread
+  count that made it (REQ-SRC-066). Nothing more is claimed ("Security
+  and privacy", "Claims").
 
 ### Fusion
 
@@ -554,16 +555,17 @@ custody log and content roots then say) is a v0.2 change to RFC-0002,
 named here, not specified. It must give the index an ordered log of
 deleted record IDs (REQ-SRC-072), and turn `secure_delete` on for
 `viewsesh.db` or vacuum it, since SQLite otherwise keeps a deleted row's
-bytes in free pages. The index side is ready in v0.1: `record_fts` is
-contentless with `contentless_delete=1` and `fts5vocab` follows deletes
-(research 7141-61 section 8); a record's map row, and its text's vectors
-and code slots once no record uses the text, go by index lookup
-(REQ-SRC-070); compaction rewrites blocks in the background and
-`secure_delete` overwrites freed bytes (REQ-SRC-074); results skip absent
-records (REQ-SRC-050); and v0.1 already runs delete and compact
-(REQ-SRC-071). Remove Search Index deletes the files after the main
-process stops the index process and the search process's use of them,
-since Windows cannot delete a file another process holds open.
+bytes in free pages.
+
+The index side is ready in v0.1: `record_fts` is contentless with
+`contentless_delete=1` and `fts5vocab` follows deletes (research 7141-61
+section 8), and the search index deletes by index lookup, compacts in
+the background, overwrites freed bytes and skips absent records, with
+delete and compact already run in v0.1 (REQ-SRC-050, 070, 071, 074).
+
+Remove Search Index deletes the files after the main process stops the
+index process and the search process's use of them, since Windows cannot
+delete a file another process holds open.
 
 ### Scale
 
@@ -642,12 +644,12 @@ default and whether the fallback model ships.
 
 ### CLI
 
-`viewsesh search` runs both legs in its own process and writes nothing;
-`viewsesh index` does the index process's work under `index/search.lock`, for
-example where the app is not running (REQ-SRC-093, 095). Under Node's
-permission model both need read grants for the model directory and run
-`onnxruntime-web` with one thread, which starts no worker (research
-7141-61 section 3), so `search` embeds its query after its keyword leg.
+`viewsesh search` and `viewsesh index` work as "Processes" shows; `index`
+indexes where the app is not running, for example (REQ-SRC-093, 095).
+Under Node's permission model both need read grants for the model
+directory and run `onnxruntime-web` with one thread, which starts no
+worker (research 7141-61 section 3), so `search` embeds its query after
+its keyword leg.
 
 ### Spikes
 
@@ -658,7 +660,7 @@ would change a requirement's text goes through RFC-0000.
 
 | Spike | Sets |
 |-------|------|
-| S1 runtime (passed; research 7141-67, in its pull request) | the design runs on every target S1 ran, under `node --permission` on Node 24 and 26 and in Electron's utility process, with bit-identical embeddings at one thread; its conditions: the macOS JIT entitlement (RFC-0008 change), no permission model in the app's utility processes and none for network connects on Node 24 (Design, "Processes"), the 14.8 MB `.wasm`, and a yellow flag in `onnxruntime-web`'s record; REQ-SRC-027 stays the fallback |
+| S1 runtime (passed; research 7141-67, in its pull request) | the design runs on every target S1 ran, under `node --permission` on Node 24 and 26 and in Electron's utility process, with bit-identical embeddings at one thread; its conditions: the macOS JIT entitlement (RFC-0008 change), no permission model in the app's utility processes and none for network connects on Node 24 ("Security and privacy"), the 14.8 MB `.wasm`, and a yellow flag in `onnxruntime-web`'s record; REQ-SRC-027 stays the fallback |
 | S2 throughput and memory | batch size, thread count, memory bounds (REQ-SEC-454), the toggle's default, the fallback model |
 | S3 query latency, also during ingest and embedding (7141-67's added run) | REQ-SRC-032's and 082's targets |
 | S4 retrieval quality | candidate count, floor, case folding, window overlap |
@@ -1002,14 +1004,15 @@ new bullets at the end of "Known limitations":
 - Keyword search folds case by Unicode 6.1, stems English only, and does not split Chinese, Japanese or Thai runs into words (RFC-0012).
 ```
 
-**`PRIVACY.md`** (no other owner; PR 2 at any time): a paragraph saying
-that semantic search runs on the user's machine with a bundled model,
-sends nothing anywhere, keeps vectors derived from transcript text in
-`index/search.db` in the library folder, keeps no query history, and that
-Remove Search Index deletes those files.
+**[PRIVACY.md](../PRIVACY.md)** (no other owner; PR 2 at any time): a
+paragraph saying that semantic search runs on the user's machine with a
+bundled model, sends nothing anywhere, keeps vectors derived from
+transcript text in `index/search.db` in the library folder, keeps no
+query history, and that Remove Search Index deletes those files.
 
-**`docs/features.json` and `docs/progress.md`** (owner 7141-62): this
-RFC's features and progress entry when it is accepted (D7141-071).
+**[docs/features.json](../docs/features.json) and
+[docs/progress.md](../docs/progress.md)** (owner 7141-62): this RFC's
+features and progress entry when it is accepted (D7141-071).
 
 ## Sources
 
