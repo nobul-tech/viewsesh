@@ -9,37 +9,41 @@ verdict, use, date and status. NOT the evaluations themselves (each
 `reference/tool-evaluation-criteria.md`). **Audience**: The commander,
 contributors and agents adding a dependency.
 
-v1.13 (2026-12-09), mission 305f-5-axe-core: the axe-core row, in "Application
-stack" after Vitest and Playwright, the test tools it works with (approved, RFI
-7141-96); the CodeQL Action and yaml rows in "Leak guards and first CI" and the
-Attestation Action and release-please rows in "Releases and exports", for the
-records that pull requests #14 and #15 merged, their statuses naming the RFIs
-that await the commander; doc review 305f-5-docrev-index: this entry's wording,
-this paragraph refilled. v1.12, mission 7141-64-pins-records: the GitHub Actions
-row records Phase 2 with 26.15.0 and 3.15.3 on Linux (pull request #9). v1.11,
-mission 6126-11-approvals: the Node.js row's floor is 24.24.0, approved
-(D7141-112), its Phase 2 test not run; the GitHub CLI row approved at 2.106.0
-(D7141-113) and pinned in `ci.yml` (pull request #9). v1.10: doc review
-6126-9-docrev-index: the GitHub Actions row says what setup-node v7.2.0 fixes;
-the GitHub CLI row names 2.103.3, the release the age rule allows, as the one
-the seven advisories affect, and the OSes its Phase 2 test has not run on; the
-Node.js and Python rows date their Phase 2 runs; this paragraph refilled. v1.9,
-mission 7141-64-pins-records: the GitHub CLI row (6126-2-gh-actions); the GitHub
-Actions row's status after the afternoon re-check and the first CI runs; the
-Node.js and Python rows after the re-pins to 26.15.0 and 3.15.3
-(6126-1-node-python). v1.8: doc review 6868-2: the Python row cites REQ-BLD-076,
-as its record does; records hold at least the listed content; re-review 6868-8
-of the Node.js, Python and GitHub Actions statuses (wording, wrapping). v1.7:
-the Node.js and Python rows (mission 7141-49, D7141-080), added by mission
-7141-51, both approved (D7141-082), with the 24.22.3 floor; the three GitHub
-Actions approved by explicit exception (D7141-093). v1.6: doc review 806b-4:
-statuses name what each Phase 2 run left out, with the mission that ran it;
-approval is at the Phase 2 gate. v1.5: every record has a Platforms section
-(REQ-BLD-081, mission 7141-46). v1.4: statuses after the record fixes (7141-42).
-v1.3: Phase 2 results from mission 7141-40. v1.2: the ten app-stack tools
-approved (D7141-069); Electron at 45.6.2 (D7141-070). v1.1: the app-stack rows
-(7141-31); the leak-guard, release and export tools approved by the commander
-(D7141-063). v1.0 (2026-12-09), mission 7141-29-leak-tools-eval.
+v1.14 (2026-12-09), independent doc review 305f-7-docrev-a154 of commit a154a15:
+the GitHub Actions row records Phase 2 with 26.15.0 and 3.15.3 on all four
+runners (pull request #9 and the runs after its merge); the GitHub CLI row
+records the pinned step's first run in CI; this paragraph refilled. v1.13,
+mission 305f-5-axe-core: the axe-core row, in "Application stack" after Vitest
+and Playwright, the test tools it works with (approved, RFI 7141-96); the CodeQL
+Action and yaml rows in "Leak guards and first CI" and the Attestation Action
+and release-please rows in "Releases and exports", for the records that pull
+requests #14 and #15 merged, their statuses naming the RFIs that await the
+commander; doc review 305f-5-docrev-index: this entry's wording, this paragraph
+refilled. v1.12, mission 7141-64-pins-records: the GitHub Actions row records
+Phase 2 with 26.15.0 and 3.15.3 on Linux (pull request #9). v1.11, mission
+6126-11-approvals: the Node.js row's floor is 24.24.0, approved (D7141-112), its
+Phase 2 test not run; the GitHub CLI row approved at 2.106.0 (D7141-113) and
+pinned in `ci.yml` (pull request #9). v1.10: doc review 6126-9-docrev-index: the
+GitHub Actions row says what setup-node v7.2.0 fixes; the GitHub CLI row names
+2.103.3, the release the age rule allows, as the one the seven advisories
+affect, and the OSes its Phase 2 test has not run on; the Node.js and Python
+rows date their Phase 2 runs; this paragraph refilled. v1.9, mission
+7141-64-pins-records: the GitHub CLI row (6126-2-gh-actions); the GitHub Actions
+row's status after the afternoon re-check and the first CI runs; the Node.js and
+Python rows after the re-pins to 26.15.0 and 3.15.3 (6126-1-node-python). v1.8:
+doc review 6868-2: the Python row cites REQ-BLD-076, as its record does; records
+hold at least the listed content; re-review 6868-8 of the Node.js, Python and
+GitHub Actions statuses (wording, wrapping). v1.7: the Node.js and Python rows
+(mission 7141-49, D7141-080), added by mission 7141-51, both approved
+(D7141-082), with the 24.22.3 floor; the three GitHub Actions approved by
+explicit exception (D7141-093). v1.6: doc review 806b-4: statuses name what each
+Phase 2 run left out, with the mission that ran it; approval is at the Phase 2
+gate. v1.5: every record has a Platforms section (REQ-BLD-081, mission 7141-46).
+v1.4: statuses after the record fixes (7141-42). v1.3: Phase 2 results from
+mission 7141-40. v1.2: the ten app-stack tools approved (D7141-069); Electron at
+45.6.2 (D7141-070). v1.1: the app-stack rows (7141-31); the leak-guard, release
+and export tools approved by the commander (D7141-063). v1.0 (2026-12-09),
+mission 7141-29-leak-tools-eval.
 
 Each record holds at least this content, in one of two section orders:
 verdict, use in viewsesh, sourced facts, hard blocks and yellow flags,
@@ -62,8 +66,8 @@ Phase 2 test has run and how it went.
 | [markdownlint-cli2](markdownlint-cli2.md) | 0.24.0 | recommend with disclosure | Markdown lint (REQ-HRN-013) | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 with the `re2js` 2.8.7 override (7141-40); record fixes applied (7141-42) |
 | [zizmor](zizmor.md) | 1.32.0; action v0.8.1 | recommend | Workflow security lint (REQ-SEC-152) | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 with `--persona pedantic` (7141-40); record fixes applied (7141-42) |
 | [actionlint](actionlint.md) | 1.7.12 | recommend with disclosure | Workflow syntax and type lint, beside zizmor | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 (7141-40) |
-| [GitHub Actions](github-actions.md) | checkout v7.0.1, setup-node v7.1.0, setup-python v7.1.0 (SHA-pinned) | approve only by explicit exception (advisories in bundled npm packages) | CI checkout, Node and Python setup (REQ-SEC-151, 152; REQ-BLD-009, 010, 078) | 2026-12-09 | approved by explicit exception (D7141-093), re-pinned when fixed releases ship (no new release at the 18:25Z re-check; setup-node v7.2.0, which fixes only its five `undici` advisories, meets the age from 2027-01-01T02:48:31Z); `setup-node` gives way to a checksum-verified Node download with the scaffolding; Phase 2 passed in CI on 2026-12-09 with Node 26.13.1 and Python 3.15.2 (6126-2), and with 26.15.0 and 3.15.3 on the Linux runners (pull request #9); macOS and Windows after the merge |
-| [GitHub CLI (`gh`)](gh.md) | 2.106.0 (security release; age met from 2026-12-25T22:48:46Z) | recommend: the SHA-256-pinned release archive, not the runner image's copy | The `gh api` call of `attest check-commit` in the `trailers` job (REQ-HRN-101) | 2026-12-09 | approved at 2.106.0 (D7141-113), named because D7141-070 covers only approved packages and 2.103.3, the newest release old enough, has the seven advisories 2.106.0 fixes; pinned in `ci.yml`'s `trailers` job since pull request #9; Phase 2 passed 2026-12-09 on macOS arm64 (6126-2), not run on Windows or Linux |
+| [GitHub Actions](github-actions.md) | checkout v7.0.1, setup-node v7.1.0, setup-python v7.1.0 (SHA-pinned) | approve only by explicit exception (advisories in bundled npm packages) | CI checkout, Node and Python setup (REQ-SEC-151, 152; REQ-BLD-009, 010, 078) | 2026-12-09 | approved by explicit exception (D7141-093), re-pinned when fixed releases ship (no new release at the 18:25Z re-check; setup-node v7.2.0, which fixes only its five `undici` advisories, meets the age from 2027-01-01T02:48:31Z); `setup-node` gives way to a checksum-verified Node download with the scaffolding; Phase 2 passed in CI on 2026-12-09 with Node 26.13.1 and Python 3.15.2 (6126-2), and with 26.15.0 and 3.15.3 on all four (pull request #9 and the runs after its merge; 305f-7-docrev-a154) |
+| [GitHub CLI (`gh`)](gh.md) | 2.106.0 (security release; age met from 2026-12-25T22:48:46Z) | recommend: the SHA-256-pinned release archive, not the runner image's copy | The `gh api` call of `attest check-commit` in the `trailers` job (REQ-HRN-101) | 2026-12-09 | approved at 2.106.0 (D7141-113), named because D7141-070 covers only approved packages and 2.103.3, the newest release old enough, has the seven advisories 2.106.0 fixes; pinned in `ci.yml`'s `trailers` job since pull request #9; Phase 2 passed 2026-12-09 on macOS arm64 (6126-2), not run on Windows or Linux; the pinned step passed in CI on `ubuntu-24.04` on pull request #9's merge (305f-7-docrev-a154) |
 | [Node.js](node.md) | 26.15.0 (security release, D7141-070; age met from 2027-01-08T08:56:45Z); floor 24.24.0 (security release, D7141-070, D7141-112; age met from 2027-01-08T08:56:39Z), in place of RFC-0008's 24.22.3, known-vulnerable since 24.24.0 shipped | pin 26.15.0 (no advisory known) and 24.24.0 as the floor; 26.13.1 and 24.22.3 are hard blocks (December CVEs) | `.node-version`, every CI Node job, the floor job (REQ-BLD-008 to 013, 088; REQ-CLI-006) | 2026-12-09 | approved (D7141-082); 26.15.0 pinned under D7141-070 (7141-64); the 24 line approved for the floor at 24.24.0 (D7141-112); Phase 2 passed 2026-12-09 for 26.15.0 on macOS arm64 (6126-1, signature not verified), not run on Windows, Linux or for the floor |
 | [Python](python.md) | 3.15.3 (security release, D7141-070; age met from 2027-01-07T15:34:24Z) | pin 3.15.3; its Windows builds' SQLite 3.53.4 stays under the explicit exception | Standard-library test oracles in CI (REQ-BLD-076 to 078; D7141-058) | 2026-12-09 | approved (D7141-082), with explicit exception for the advisories the record lists; 3.15.3 pinned under D7141-070 (7141-64); Phase 2 passed 2026-12-09 on macOS arm64 in Astral's build (6126-1), not run on Windows or Linux |
 | [CodeQL Action](codeql-action.md) | v4.39.3 (SHA-pinned), default bundle 2.27.4 (`tools: linked`) | approve only by explicit exception (advisories in bundled npm packages); proprietary CodeQL bundle, free for open-source code | `codeql.yml`: CodeQL for `javascript-typescript` and `actions` (RFC-0008 "CI workflows") | 2026-12-09 | not approved (RFI 7141-98); Phase 2 passed 2026-12-09 on `ubuntu-24.04` with no upload to code scanning (run 48383477310, 305f-1-records-ci); not run on macOS or Windows, where viewsesh does not run it |
