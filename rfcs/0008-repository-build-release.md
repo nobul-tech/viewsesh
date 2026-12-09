@@ -1,6 +1,6 @@
 # RFC-0008: Repository, build and release
 
-- Status: Proposed
+- Status: Accepted (2026-12-09, D7141-107)
 - Created: 2026-12-09
 - Authors: mission 7141-33-repo-rfc for session commander 7141 (Claude
   Code), for the maintainer; v1.1 by mission 7141-38-rfc8-v11; v1.2 by
@@ -25,6 +25,22 @@ Versions:
   run cancelled as a whole still reports nothing. REQ-BLD-095, its test
   row, "CI workflows" (its paragraph and the `report-failure` row) and
   `platforms.yml`'s condition and comments follow (D7141-095).
+  Conformance check 9deb-3 (verdict "accept after fixes", no requirement
+  changed): the "Acceptance" amendment cites D7141-086 (at most two
+  rounds of design review), and so does Motivation's decision list; the
+  traceability amendment says an RFC is Implemented once every
+  requirement it does not mark superseded has a passing test, replacing
+  RFC-0000's Implemented meaning too; `build_hash` is the full 64-hex
+  SHA-256 commit ID ("Build identity"); "Changes other documents need"
+  records that pull request #6 shipped the `trailers` job's push run,
+  and "Still needed" adds `codeql.yml`, whose required check needs a
+  CodeQL Action evaluation first. "Security and privacy" lists
+  REQ-BLD-025, 062 and 065, which RFC-0004 v1.14 maps to T12 (025), T3
+  and T13 (062), and T13 and T21 (065), as RFI 9deb-3-2 asked; "Changes
+  other documents need" records this mission's changes. Accepted
+  (2026-12-09, D7141-107) by the session commander under the commander's
+  delegation (D7141-071), recorded per D7141-056: its requirement IDs are
+  now frozen (D7141-041).
 - v1.8 (2026-12-09, mission 7141-60-squash-merge): the commander's
   D7141-103, pull requests merge by squash only, closes "Squash merges or
   merge commits?" (Unresolved questions). The `main` ruleset allows squash
@@ -1393,6 +1409,13 @@ Its code pull request (#6, merged at 4be661f) added the `attest` tool and
 the `trailers` job's push run in `ci.yml` (RFC-0007 REQ-HRN-101,
 REQ-BLD-086).
 
+Made by mission 7141-62-rfc8-accept with v1.9: `platforms.yml`
+(`report-failure` also reports a cancelled job, REQ-BLD-095); RFC-0004
+v1.14 (T24 maps RFC-0007's REQ-HRN-023; T3, T12, T13 and T21 map
+REQ-BLD-025, 062 and 065); the decision log (D7141-107, this
+acceptance), the design principles (P12) and `docs/features.json` (this
+RFC's features, `failing` until their tests pass).
+
 Still needed, each in its own change with the review that document
 requires:
 
@@ -1542,11 +1565,12 @@ requires:
   (RFC-0004 T13, T16). A token of the agents' own without
   administration, environment or deployment-approval rights would make
   REQ-BLD-064 hold by permission ("Branches and merging").
-- The security requirements here (REQ-BLD-010, 015, 033, 035, 053 to
-  056, 064, 066, 068, 073, 077, 083 and 086 to 096) are outside RFC-0004
-  REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs; RFC-0004's threat
-  table maps them all (T2, T13 to T16, T24), 087 to 093 since its v1.8,
-  010, 094 and 096 since its v1.11, and 068 and 095 since its v1.12.
+- The security requirements here (REQ-BLD-010, 015, 025, 033, 035, 053
+  to 056, 062, 064 to 066, 068, 073, 077, 083 and 086 to 096) are
+  outside RFC-0004 REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs;
+  RFC-0004's threat table maps them all (T2, T3, T12 to T16, T21, T24),
+  087 to 093 since its v1.8, 010, 094 and 096 since its v1.11, 068 and
+  095 since its v1.12, and 025, 062 and 065 since its v1.14.
 
 ## Test plan
 

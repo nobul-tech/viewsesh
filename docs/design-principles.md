@@ -9,14 +9,15 @@ requirements ([rfcs/](../rfcs/README.md)). NOT the working process
 defaults (user-scope instruction files). **Audience**: Every coding agent
 and contributor (D7141-048).
 
-v1.24 (2026-12-09): P18's squash author is the address the commander chose for
-the merging account (D7141-104, RFI 7141-89). v1.23: P18 adds the squash
-commit's author (D7141-104). v1.22: P18 adds squash-only merges (D7141-103).
-v1.21: the version paragraph, P13 and P14 refilled (cosmetic, D7141-049; no
-principle changed). v1.20: P14 cites D7141-102. v1.19: doc review 2c6d-6 applied
-to P4, P13, P14 and P15 (wording; no principle changed). v1.18: P4 cites
-D7141-101. v1.17: P4 cites D7141-100. v1.16: P12 cites D7141-098 and 099
-(RFC-0005 and RFC-0009 accepted). v1.15: P12 cites D7141-097 (RFC-0010
+v1.25 (2026-12-09): P1 and P4 cite D7141-105 and 106 (search), P12 cites
+D7141-107 (RFC-0008 accepted). v1.24: P18's squash author is the address the
+commander chose for the merging account (D7141-104, RFI 7141-89). v1.23: P18
+adds the squash commit's author (D7141-104). v1.22: P18 adds squash-only merges
+(D7141-103). v1.21: the version paragraph, P13 and P14 refilled (cosmetic,
+D7141-049; no principle changed). v1.20: P14 cites D7141-102. v1.19: doc review
+2c6d-6 applied to P4, P13, P14 and P15 (wording; no principle changed). v1.18:
+P4 cites D7141-101. v1.17: P4 cites D7141-100. v1.16: P12 cites D7141-098 and
+099 (RFC-0005 and RFC-0009 accepted). v1.15: P12 cites D7141-097 (RFC-0010
 accepted). v1.14: P13, P14 and P19 cite D7141-093 to 096. v1.13: P4, P10, P12 to
 P16 and P18 cite D7141-082 to 092. v1.12: P17 cites D7141-081. v1.11: P13 cites
 D7141-080. v1.10: P17 cites D7141-079. v1.9: P12 cites D7141-078 (RFC-0007
@@ -36,8 +37,10 @@ A principle changes only through a new decision that supersedes its source.
 - **P1 A viewer anyone can screenshot.** A friendly desktop browser for AI
   coding-agent transcripts from many harnesses, ingested by dropping a
   folder, with a toggleable provenance band for screenshots, accessible to
-  WCAG 2.2 AA, exporting one or many sessions to HTML, Markdown and JSON
-  (D7141-001, D7141-005, D7141-032, D7141-044, D7141-060, D7141-068).
+  WCAG 2.2 AA, exporting one or many sessions to HTML, Markdown and JSON,
+  with keyword search that forgives misspellings and local semantic search
+  where feasible (D7141-001, D7141-005, D7141-032, D7141-044, D7141-060,
+  D7141-068, D7141-105).
 - **P2 Every line carries its provenance.** As much telemetry and metadata
   per line as the source holds, and every displayed record traces to its
   source (D7141-006;
@@ -51,10 +54,11 @@ A principle changes only through a new decision that supersedes its source.
   newest Windows 11 feature updates, and Ubuntu 26.04 and 24.04 LTS; no
   network calls except fetching its own updates from GitHub Releases,
   verified against a manifest signed with a key kept on the maintainer's
-  machine, where the v0.2 apt repository's key is kept too; no usage
-  telemetry, no encryption layer of its own (D7141-004, D7141-024,
+  machine, where the v0.2 apt repository's key is kept too; the semantic
+  search model is bundled in the app, so search makes no network calls; no
+  usage telemetry, no encryption layer of its own (D7141-004, D7141-024,
   D7141-028, D7141-059, D7141-061, D7141-085, D7141-090, D7141-100,
-  D7141-101).
+  D7141-101, D7141-106).
 - **P5 One core under an Electron app and a CLI, in one repository**
   (D7141-040, D7141-046, D7141-057;
   [RFC-0001](../rfcs/0001-architecture.md)).
@@ -93,7 +97,7 @@ A principle changes only through a new decision that supersedes its source.
   commander for RFCs that meet every decision and principle, after at most
   two rounds of design review), then a failing test, then code (D7141-003,
   D7141-041, D7141-056, D7141-071, D7141-076, D7141-078, D7141-086,
-  D7141-097, D7141-098, D7141-099;
+  D7141-097, D7141-098, D7141-099, D7141-107;
   [RFC-0000](../rfcs/0000-rfc-process.md)).
 - **P13 Built like a top-tier open-source project**: MIT, with open-source and
   free tools first, each approved after evaluation (one with an open advisory

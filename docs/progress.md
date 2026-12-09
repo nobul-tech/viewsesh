@@ -245,14 +245,46 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     gains the `trailers` push run and `features.json` F-HRN-010. Code
     review 9615-12 failed it for missing guard-branch tests, which were
     added; verification 9615-13 found 0 findings over PRs #1 to #4.
+  - Mission 7141-60 done: PRs #5 (documents) and #6 (the `attest` tool)
+    squash-merged as 83f2e02 and 4be661f, and the repository allows
+    squash merges only. F-HRN-009 and F-HRN-010 are `passing`: every
+    listed test passed on `main` at 4be661f in ci run 48368434523
+    (Ubuntu 26.04 and 24.04) and platforms run 48368434429 (macOS 27,
+    Windows Server 2025).
+  - The commander's search request and answers recorded as D7141-105
+    (semantic search with open-source BERT-class models run locally, and
+    keyword search that forgives misspellings; keyword search alone if
+    local semantic search is not feasible) and D7141-106 (the model is
+    bundled, so search makes no network access; multilingual preferred,
+    English-only acceptable; v0.1 or v0.2 waits for the research);
+    principles v1.25 (P1, P4). Mission 7141-61's research merged as PR #7
+    (3c72cad).
+  - Mission 7141-62: RFC-0008 v1.9 accepted (D7141-107, P12) after an
+    independent conformance check (9deb-3, "accept after fixes", no
+    requirement changed); its 95 remaining requirements are 21 `F-BLD`
+    features, all `failing`. Platforms runs 48352447241 and 48366589119
+    failed without an issue: no hosted runner took `test (xcode-27)`,
+    GitHub cancelled it, and `report-failure` ran only after a failed
+    job. It now runs when a test job fails or is cancelled, a timeout
+    included, unless the whole run was cancelled (REQ-BLD-095). RFC-0004
+    v1.14 maps REQ-HRN-023 in T24 and REQ-BLD-025, 062 and 065 in T3, T12,
+    T13 and T21; `doc-reviewer.md` states MD013's exception for a line
+    with no whitespace past column 80.
 - **Next** (every open to-do in the session's record, in order):
-  1. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
-     scaffolding's platform-matrix jobs (RFI 7141-53-2). `doc-reviewer.md`
-     states MD013's exception for lines with no whitespace beyond column
-     80 (PR #4's open follow-up).
-  2. **Accept RFC-0008** now that PR #5 has merged (D7141-071, recorded
-     per D7141-056).
-  3. **Repository rules.** No ruleset is applied yet (RFC-0008
+  1. **Running:** missions 7141-63 (RFC-0001 and 0002 requirement
+     splits), 7141-64 (pins and tool records), 7141-65 (spikes) and
+     7141-66 (RFC-0011, the user interface), under the commander's
+     "90) proceed with all work that is not blocked. all missions are
+     approved to download packages adhering to web standards and tool-eval
+     guidance." (RFI 7141-90).
+  2. **Search RFC** (D7141-105, 106) from research 7141-61 (PR #7).
+  3. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
+     scaffolding's platform-matrix jobs (RFI 7141-53-2), each added to
+     `report-failure`'s `needs` and condition. A small documents pull
+     request changes the `<40 hex>` build-hash placeholders of the
+     accepted RFC-0009 and RFC-0010 to the 64-hex SHA-256 commit ID
+     (RFC-0008 "Build identity").
+  4. **Repository rules.** No ruleset is applied yet (RFC-0008
      "Bring-up" step 5), so `main` still takes direct and force pushes,
      though every change now reaches it by pull request. The rulesets are
      not committed yet (REQ-BLD-056); the commander applies them with
@@ -260,23 +292,25 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      "Rulesets" table before then. The `main` ruleset allows squash only
      and requires linear history (RFC-0008 v1.8); rebase and merge
      commits are already off in the repository's settings (RFI 7141-84).
-  4. **After the push.** Run the writer-lock probes
+     Its required CodeQL check blocks every merge until `codeql.yml`
+     reports (RFC-0008 "Still needed").
+  5. **After the push.** Run the writer-lock probes
      (`7141-44-lock-probes/`) on Windows and Linux, which gate RFC-0002's
      acceptance; run the D7141-063 tools' Phase 2 tests locally on Windows
      and an Ubuntu container (RFI 7141-46-4, D7141-095); the commander
      applies for the OpenSSF badge before v0.1 (D7141-062) and reserves
      the npm name `viewsesh` (RFC-0008).
-  5. **Re-pins** under D7141-070 and 094: Node's December 26.x and 24.x
+  6. **Re-pins** under D7141-070 and 094: Node's December 26.x and 24.x
      security releases (announced for 2026-12-09 or soon after); the
      floor Node 24.22.3 (eligible 2026-12-11T16:44:08Z); Python 3.15.3
      once `actions/python-versions` offers it; the three Actions when fixed
      releases ship.
-  6. **RFC-0001 to 0004.** Split the compound requirements (m19 in
-     RFC-0001, m30 in RFC-0002), with 7141-50's RFI 8 (RFC-0002
+  7. **RFC-0001 to 0004.** Split the compound requirements (m19 in
+     RFC-0001, m30 in RFC-0002; mission 7141-63), with 7141-50's RFI 8 (RFC-0002
      `process-exit` fields `pending` and `exit_utc` always present; an
      RFC-0001 test that a pending file already logged is not appended
      again); then accept, RFC-0002 after the cross-OS lock evidence.
-  7. **Scaffolding** (RFC-0005, RFC-0008): npm workspaces with
+  8. **Scaffolding** (RFC-0005, RFC-0008): npm workspaces with
      `packageManager` npm@12.2.2 and the lockfile; lefthook wiring;
      `tools/repo-check`, `tools/md-lint` (MD013 skips code blocks, MD024
      `siblings_only`), `tools/agent-sync` and `tools/trace`; the fixture
@@ -287,27 +321,33 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      job (D7141-094); a CI step that prints and checks the Node, SQLite and
      Python versions; Forge test A v1.1, first on macOS arm64; the packager
      pull request on or after 2027-01-07; tool evaluations for
-     release-please and a YAML parser.
-  8. **Spikes:** `webUtils.getPathForFile` on a dropped directory,
-     100k-row rendering, export memory, `utilityProcess` and
+     release-please and a YAML parser; tool-evaluation records for the
+     CodeQL Action and the attestation Action, approved at the Phase 2
+     gate before `codeql.yml` and `release.yml` (RFI 9deb-3-1); tests
+     named with REQ-BLD-054 and 086 for the `trailers` checks, which
+     today's tests name only by REQ-HRN-101.
+  9. **Spikes** (mission 7141-65): `webUtils.getPathForFile` on a
+     dropped directory, 100k-row rendering, export memory,
+     `utilityProcess` and
      `--permission` (RFC-0001); `printToPDF` text extraction (RFC-0006);
      Squirrel from a local feed, Smart App Control, the update HTTP
      client and the CLI launcher after a Squirrel move (RFC-0010); the
      Cursor code reviewer's `readonly` setting (RFC-0005).
-  9. **UI RFC:** screens, settings, WCAG 2.2 AA (D7141-060).
-  10. **Smaller follow-ups:** `Since` markers in research 7141-14 (rows
+  10. **UI RFC** (mission 7141-66): screens, settings, WCAG 2.2 AA
+      (D7141-060).
+  11. **Smaller follow-ups:** `Since` markers in research 7141-14 (rows
       18 and 19 of 7141-20 section 8, RFI 7141-46-3) and 7141-5
       (`min-release-age` 7 vs 30); verify the agent CLI and Antigravity
       store paths on Windows and Linux before release (RFC-0003); the
       commander signs macOS builds once his Developer ID certificate is in
       place (D7141-090).
-  11. **Observations to settle in their RFCs:** the app's one utility
+  12. **Observations to settle in their RFCs:** the app's one utility
       process both serves reads and runs long ingest transactions
       (RFC-0002 REQ-STO-024); whether OS-made entries such as `.DS_Store`
       make a folder non-empty for REQ-UI-062; RFC-0002's "one `BEGIN
       IMMEDIATE` per entry" beside RFC-0009 REQ-SEC-259's many entries per
       transaction; Node 25 and later Linux binaries need `libatomic1`.
-  12. **Session end** (D7141-092): copy each mission worktree's scratch
+  13. **Session end** (D7141-092): copy each mission worktree's scratch
       out, then remove the worktrees and merged branches; the commander
       runs `aitools` to redeploy the `/delegate` skill.
 - **Blocked:** nothing.

@@ -13,7 +13,7 @@ Index of viewsesh design proposals. Process:
 | [0005](0005-agent-harness.md) | Agent harness | Accepted |
 | [0006](0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed |
 | [0007](0007-agent-attestation.md) | Agent provenance attestation | Accepted |
-| [0008](0008-repository-build-release.md) | Repository, build and release | Proposed |
+| [0008](0008-repository-build-release.md) | Repository, build and release | Accepted |
 | [0009](0009-session-exports.md) | Session exports | Accepted |
 | [0010](0010-updates.md) | Updates | Accepted |
 
