@@ -9,29 +9,30 @@
 Versions:
 
 - v1.6 (2026-12-09, mission 7141-73-harness-rfcs), by pull request
-  (D7141-056): research
-  [7141-71](../docs/research/7141-71-agent-harness.md)'s proposals A1 to
-  A8, as REQ-HRN-046 to 066, the commander's D7141-125 (instructions
-  plain and positive), as REQ-HRN-067's `lint:instructions` ("Plain and
-  positive instructions"), and design review e44a-3's findings (round 1,
-  accept after fixes): the code reviewer runs from the base commit's
-  prompt (REQ-HRN-068), every Accepted RFC maps to an area rule
-  (REQ-HRN-069), the `test-first` mode is read from the merge base, and
-  model-judged requirements are proved by RFC-0014's behavioural cases;
-  earlier requirements stay as they were. Each
-  product area gets an area rule that carries its specification,
-  decisions, principles and invariants to agents working there, each
-  invariant with the check that holds it ("Area rules"); the generator
-  writes the rule-to-check map and `REVIEW.md` from them, and the code
-  reviewer reads them from the base commit ("Review rules"); a
-  `subagent-context` hook; the project skills `verify` and `tdd`
-  ("Skills"); a `test-first` hook, in observe mode until a decision (RFI
-  05fc-3, "Test-first hook"); generated files marked
-  `linguist-generated`. "What reaches each agent" says which of these
-  reach each kind of Claude Code and Cursor agent. The tests and
-  evaluations of every harness artifact are
-  [RFC-0014](0014-harness-evaluation.md)'s, which takes `REQ-HRN-200` to
-  `249` from this RFC's range.
+  (D7141-056); earlier requirements stay as they were.
+  - Research [7141-71](../docs/research/7141-71-agent-harness.md)'s
+    proposals A1 to A8, as REQ-HRN-046 to 066: an area rule per product
+    area that carries its specification, decisions, principles and
+    invariants to agents working there, each invariant with the check that
+    holds it ("Area rules"); the rule-to-check map and `REVIEW.md`,
+    generated from them and read by the code reviewer from the base commit
+    ("Review rules"); a `subagent-context` hook; the project skills
+    `verify` and `tdd` ("Skills"); a `test-first` hook, in observe mode
+    until a decision (RFI 05fc-3, "Test-first hook"); generated files
+    marked `linguist-generated`.
+  - The commander's D7141-125 (instructions plain and positive), as
+    REQ-HRN-067's `lint:instructions` ("Plain and positive
+    instructions").
+  - Design review e44a-3's findings (round 1, accept after fixes): the
+    code reviewer runs from the base commit's prompt (REQ-HRN-068), every
+    Accepted RFC maps to an area rule (REQ-HRN-069), the `test-first` mode
+    is read from the merge base, and model-judged requirements are proved
+    by RFC-0014's behavioural cases.
+  - "What reaches each agent" says which of these reach each kind of
+    Claude Code and Cursor agent. The tests and evaluations of every
+    harness artifact are [RFC-0014](0014-harness-evaluation.md)'s, which
+    takes `REQ-HRN-200` to `249` from this RFC's range.
+  - Doc review e44a-5a: wording and layout; no requirement changed.
 - v1.5 (2026-12-09, mission 7141-59-accepted-fixes), by pull request
   (D7141-056): REQ-HRN-045 supersedes REQ-HRN-042, whose ID stays frozen
   (D7141-041), and adds the code reviewer's `followed` result for a
@@ -285,9 +286,9 @@ often (Tsuchida et al., [arXiv 2611.04367](https://arxiv.org/abs/2611.04367)):
 - the decisions and principles that bear on it, by ID;
 - its invariants, each with its ID and check.
 
-An agent that touches an area so has its pointers in context without
-having to look for them, and reads its area's RFCs in full rather than
-every RFC. An invariant is a short, positive order with its reason that
+So an agent that touches an area has its pointers in context without
+looking for them, and reads its area's RFCs in full rather than every
+RFC. An invariant is a short, positive order with its reason that
 cites a requirement by ID in place of copying its sentence, so
 `lint:dupes` and `lint:instructions` pass.
 
@@ -327,13 +328,14 @@ files raise inference cost "by over 20% on average" (Gloaguen et al.,
 ([arXiv 2605.10039](https://arxiv.org/abs/2605.10039)) found no detectable
 effect of file size on adherence. The agent CLI 2.x applies every
 `.claude/rules/*.md` to every session with its frontmatter stripped, so
-there every area rule loads at once; the budget bounds that cost while
-2.x is unsupported (D7141-019).
+there every area rule loads at once. 2.x is outside the supported
+harnesses, Claude Code and Cursor (D7141-019, RFI 05fc-5), and the budget
+keeps that cost bounded if a maintainer adopts it.
 
 Each invariant names what holds it (REQ-HRN-046). Rules that must hold
-every time become checks, and the rest stay guidance ("If something has to
-happen every time, make it a hook, a deny rule, or a managed setting.",
-[best practices](https://code.claude.com/docs/en/best-practices.md)):
+every time become checks, and the rest stay guidance, as Anthropic's
+[best practices](https://code.claude.com/docs/en/best-practices.md)
+advise (quoted in Motivation):
 
 - a requirement ID: the requirement whose test proves the lint rule, hook
   or CI job that holds the invariant (RFC-0008 REQ-BLD-021);
@@ -389,7 +391,7 @@ it would fail ("Changes other documents need").
 | Claude Code Explore, Plan and `web-fetch` | none: they skip `CLAUDE.md` | none | settings hooks; `subagent-context` is their one pointer | they have no Edit or Write tool, and their shell writes meet the hooks |
 | Claude Code on the web | as a session | as a session | project hooks, without the user's `~/.claude/settings.json` | the maintainer's user-level guards are absent; git hooks and CI stay the guarantee (REQ-HRN-017) |
 | Cursor editor and agent CLI 1.x | `AGENTS.md` and `CLAUDE.md`; the principles through their always-apply rule (REQ-HRN-027) | nested `AGENTS.md` and the `.mdc` area rule when a file they cover is in context | `.cursor/hooks.json`, and the `.claude/settings.json` hooks, which step aside (REQ-HRN-025); `stop` never fires headless | CI is the check gate for headless runs |
-| Cursor subagent | a clean context and its parent's prompt; always-apply rules reached one in a probe | unverified ([RFC-0014](0014-harness-evaluation.md) open probe) | project hooks; `subagentStart` cannot add context | the saved prompts and the parent's prompt carry the rules |
+| Cursor subagent | a clean context and its parent's prompt; always-apply rules reached a subagent in one probe (7141-14, probe 3) | unverified ([RFC-0014](0014-harness-evaluation.md) open probe) | project hooks; `subagentStart` cannot add context | the saved prompts and the parent's prompt carry the rules |
 | Cursor cloud agent | repository rules | as the editor | `.cursor/hooks.json`, but no `sessionStart` and no user hooks | `AGENTS.md` links what `session-context` prints (REQ-HRN-057) |
 
 Sources: research
@@ -457,7 +459,7 @@ alone, which Claude Code, Cursor, Devin and Copilot all read (research
 REQ-BLD-043). `tdd` is a procedure an agent chooses for one requirement,
 in line with Anthropic's advice to "Avoid mandatory delegation."
 ([unhobbling](https://claude.dev/blog/unhobbling-agent-harnesses/)). An
-area skill follows an observed gap ("Mistake to rule").
+area skill is added only after an observed gap ("Mistake to rule").
 
 ### Hooks
 
@@ -541,21 +543,21 @@ the guarantee (RFC-0008 REQ-BLD-043 to 047).
   session commander, review after), as Anthropic rolls out a gate ("We've
   set it up with off, observe, and enforce modes.",
   [verification](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)).
-  It moves to `enforce` only by a decision in the decision log, once ten
-  feature pull requests show a log the maintainer accepts. The hook reads
-  the mode from the branch's merge base, so a branch's own edit to
+  It moves to `enforce` only by a decision in the decision log
+  ("Unresolved questions" suggests when). The hook reads the mode from
+  the branch's merge base, so a branch's own edit to
   `agents/gate-modes.json` changes the mode only after it reaches `main`.
 - **Limits.** One requirement-named test opens the gate for its whole
   workspace on that branch, so the hook checks order, not coverage; the
   code reviewer and `red-first` check that each claimed requirement has
   its own test. In `enforce` mode an agent can write its own bypass
-  entry; the entry and its reason reach the pull request through
-  `npm run verify` (REQ-HRN-065), where the reviewer judges them.
+  entry, which the reviewer judges in the pull request ("Bypass").
 - **Bypass.** Refactors, generated code and a requirement whose test
   lives in another workspace get an entry with a reason in
   `.test-first-bypass` (REQ-HRN-063). `npm run verify` prints the
   branch's observe-mode and bypass entries for the pull request's "Test
-  changes" section (REQ-HRN-065), where the reviewer reads them.
+  changes" section (REQ-HRN-065), where the reviewer judges each entry
+  and its reason.
 - **Cost.** It runs `git` (the merge base, the changed file names), never
   the tests, so it stays inside the 5 s default `PreToolUse` timeout of
   the agent CLI 2.x (research 7141-71, section 4). It needs no model call,

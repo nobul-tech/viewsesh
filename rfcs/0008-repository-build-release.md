@@ -22,17 +22,24 @@ Versions:
   to the merge. The code reviewer fails a listed test change that weakens
   a failing test without a requirement change, and a test whose expected
   value comes from the code it tests (REQ-BLD-097, 098). A mutation gate
-  on the changed lines of `packages/core`, planned: it waits for its tool's
-  evaluation and the commander's Phase 2 approval, and starts in observe
-  mode (REQ-BLD-099 to 102). "Script contract" adds `mutation`, RFC-0005's
-  `verify` and RFC-0014's `harness:live` and `harness:eval`; "CI
-  workflows" adds the `mutation` jobs; "Not in this RFC" points to
+  on the changed lines of `packages/core` is planned: it waits for its
+  tool's evaluation and the commander's Phase 2 approval, and starts in
+  observe mode (REQ-BLD-099 to 102). "Script contract" adds `mutation`,
+  RFC-0005's `lint:instructions` and `verify`, and RFC-0014's
+  `harness:live` and `harness:eval`; "CI workflows" adds the `mutation`
+  jobs and `harness-eval.yml`; the test plan, "Changes other documents
+  need" and Unresolved questions follow; "Not in this RFC" points to
   [RFC-0014](0014-harness-evaluation.md). Design review e44a-3 (round 1,
   accept after fixes) applied: REQ-BLD-100 to 102 take REQ-BLD-099's
   "Where" clause; the gate's mode is read from the pull request's base;
   REQ-BLD-097 and 098 are proved by RFC-0014's behavioural cases; the
   script and workflow rows for unapproved tools and for RFC-0014 say when
-  they apply.
+  they apply. Doc review e44a-5b-docrev, no requirement changed: this
+  entry, the "Test-first gates" introduction and the StrykerJS notes (now
+  a list) reworded; the `verify` layer runs before a commit or push
+  (RFC-0005: Claude Code runs the skill before each commit, and AGENTS.md
+  step 4 is to run the script before each push); the "Still needed"
+  list joined into one list; the mutation-tool question rewrapped.
 - v1.9 (2026-12-09, mission 7141-62-rfc8-accept): a job of
   `platforms.yml` that times out or never gets a runner now reports too.
   Platforms runs 48352447241 and 48366589119 on `main` ended `failure`
@@ -488,15 +495,16 @@ These add to and refine
 ### Test-first gates
 
 From section D, "Test strategy", of
-[agentic development](../docs/engineering/agentic-development.md). These
-gates are the guarantee; the layers before them make test-first work the
-easy path for an agent (research
-[7141-71](../docs/research/7141-71-agent-harness.md), section 2.5):
+[agentic development](../docs/engineering/agentic-development.md). The
+pull request gates below are the guarantee; RFC-0005's hook and skills,
+which run earlier, make test-first work the easy path for an agent
+(research [7141-71](../docs/research/7141-71-agent-harness.md), section
+2.5):
 
 | Layer | Runs | Catches | Requirements |
 |-------|------|---------|--------------|
 | `test-first` hook | at an agent's write | source written before any requirement test on the branch (observe mode first) | RFC-0005 REQ-HRN-061 to 065 |
-| `verify` skill and script | before a push | failing checks and requirement tests | RFC-0005 REQ-HRN-058 to 060 |
+| `verify` skill and script | before a commit or push | failing checks and requirement tests | RFC-0005 REQ-HRN-058 to 060 |
 | `tdd` skill | when an agent chooses it | tests shaped by the code the agent plans | RFC-0005 REQ-HRN-059 |
 | `red-first` | each pull request | a requirement test that never failed by an assertion | REQ-BLD-043, 044 |
 | `test-integrity`, `features-diff`, `features:check` | each pull request | an undeclared change to a passing test, fewer assertions, added skips; feature edits | REQ-BLD-045 to 049 |
@@ -1091,7 +1099,7 @@ Every OS stays tested, only not before a merge.
 | `pins.yml`: daily | `pin-bump` (`ci:pin-bump`, REQ-BLD-094) | Linux |
 | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101) | Linux |
 | `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102) | `ubuntu-24.04` |
-| `harness-eval.yml`, once RFC-0014 is accepted and the commander approves CI placement (RFI 7141-118): push to `main` that changes a harness artifact, weekly, manual | `harness:live`, then `harness:eval` ([RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235) | Linux |
+| `harness-eval.yml`, once RFC-0014 is accepted and the commander approves CI placement (RFI 7141-118): push to `main` that changes a harness artifact, weekly, manual | `harness-eval` (`harness:live`, then `harness:eval`; [RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235) | Linux |
 | `release.yml`: push to `main` | Release pull request; on its merge: tag, draft release, `package`, then the smoke suite and RFC-0010's network run per artifact (REQ-BLD-062), checksums, SBOMs and attestations (REQ-SEC-153) and the update manifest, whose `key` field names the key the build embeds (RFC-0010, "Feed"); it waits for the signature file the maintainer makes on his machine and uploads (RFC-0010 REQ-SEC-311), runs RFC-0010 REQ-UPD-017 and REQ-SEC-315's key-change check, then `publish` in the `release` environment, which sets `make_latest` explicitly | per artifact |
 
 `pr.yml` holds the jobs that read the pull request body, so editing the
@@ -1105,23 +1113,29 @@ action, once the Anthropic API key is in the repository secrets
 before v0.1, and the README shows it from v0.1 on (D7141-062).
 
 The mutation jobs report surviving mutants of the lines a branch changes.
-The candidate tool, StrykerJS, mutates given line ranges
-(`--mutate <file>:<start>-<end>`) but has no option for "changed since a
-git base", so `npm run mutation` computes the ranges from `git diff`; it
-fails a run below `thresholds.break` only when that is set (default
-`null`), so REQ-BLD-101 counts survivors on changed lines instead of a
-score; and its Vitest runner always measures coverage per test, which
-gives each mutant its tests' requirement IDs. Its incremental baseline
-stays out of git while its Vitest test IDs change between runs (StrykerJS
-issue #6004). Notes on StrykerJS 10.1.1, read 2026-12-09 by delegate
-e44a-1-stryker-notes of mission 7141-73, from its
+The candidate tool, StrykerJS, shapes them as follows. Its tool evaluation
+is still to do (Unresolved questions); these notes on StrykerJS 10.1.1
+were read 2026-12-09 by delegate e44a-1-stryker-notes of mission 7141-73
+from its
 [configuration](https://stryker-mutator.io/docs/stryker-js/configuration/),
 [incremental](https://stryker-mutator.io/docs/stryker-js/incremental/) and
 [Vitest runner](https://stryker-mutator.io/docs/stryker-js/vitest-runner/)
-pages; its tool evaluation is still to do (Unresolved questions). The
-`mutation` job runs in `ci.yml` beside the other Linux jobs and counts in
-`ci-ok` (REQ-BLD-051). In observe mode it fails on no mutant, and its run
-time is measured there before a decision moves it to enforce, so pull
+pages:
+
+- StrykerJS mutates given line ranges (`--mutate <file>:<start>-<end>`)
+  but has no option for "changed since a git base", so `npm run mutation`
+  computes the ranges from `git diff`.
+- StrykerJS fails a run below `thresholds.break` only when that is set
+  (default `null`), so REQ-BLD-101 counts survivors on changed lines
+  instead of a score.
+- Its Vitest runner always measures coverage per test, which gives each
+  mutant its tests' requirement IDs.
+- Its incremental baseline stays out of git while its Vitest test IDs
+  change between runs (StrykerJS issue #6004).
+
+The `mutation` job runs in `ci.yml` beside the other Linux jobs and counts
+in `ci-ok` (REQ-BLD-051). In observe mode it fails on no mutant, and its
+run time is measured there before a decision moves it to enforce, so pull
 requests keep to fast checks (D7141-095).
 
 ### Bot pull requests
@@ -1485,7 +1499,9 @@ until their tests pass).
 
 Made by mission 7141-73-harness-rfcs with v1.10: RFC-0005 v1.6 (the area
 rules, `verify`, `lint:instructions` and the `test-first` hook), RFC-0014
-v1.0 (harness evaluation) and the RFC index, in the same pull request.
+v1.0 (harness evaluation), the RFC index, and agentic development v1.16,
+whose "Mutation testing" row cites REQ-BLD-099 to 102, in the same pull
+request.
 
 Still needed, each in its own change with the review that document
 requires:
@@ -1495,9 +1511,6 @@ requires:
 - The mutation tool's evaluation record, then `npm run mutation`, the
   `mutation` and `mutation-full` jobs, and the "Surviving mutants" section
   of the pull request template (REQ-BLD-099 to 102).
-- [Agentic development](../docs/engineering/agentic-development.md),
-  section D: the "Mutation testing" row cites REQ-BLD-099 to 102.
-
 - `.claude/settings.json` and `.cursor/cli.json`: REQ-BLD-073's deny
   rules, for the commands and, by name, for the tools of the GitHub MCP
   server agents use ("Branches and merging"); neither file holds them
@@ -1796,13 +1809,15 @@ requests #1 to #4 merged by rebase before it.
 - Which mutation tool, and with what exception? Suggested answer:
   StrykerJS with its Vitest runner, after a tool-evaluation record and the
   commander's Phase 2 approval. As its criteria are written, 10.1.1 meets
-  a hard block: `npm audit` reports "5 moderate severity
-  vulnerabilities" in its dependency tree, from two advisories on
-  `minimatch` 10.2.6, which its core pins (`~10.2.4`), and four on `qs`
-  6.15.1, which `typed-rest-client` pins for its dashboard reporter and
-  `stryker init` (e44a-1-stryker-notes).
-  The record tries `overrides` (`minimatch` 11.0.8 or later, `qs` 6.17.1)
-  first, and asks for an exception only if they break it.
+  a hard block: `npm audit --package-lock-only`, over a lockfile that
+  `npm install --package-lock-only --ignore-scripts` resolves for
+  `@stryker-mutator/core` and `@stryker-mutator/vitest-runner` 10.1.1,
+  reported "5 moderate severity vulnerabilities" on 2026-12-09, from two
+  advisories on `minimatch` 10.2.6, which its core pins (`~10.2.4`), and
+  four on `qs` 6.15.1, which `typed-rest-client` pins for its dashboard
+  reporter and `stryker init`. The record tries `overrides` (`minimatch`
+  11.0.8 or later, `qs` 6.17.1) first, and asks for an exception only if
+  they break it.
 - When does the mutation gate move to `enforce`? Suggested answer: once
   its tool is approved and a baseline of nightly runs (REQ-BLD-102) shows
   how many equivalent mutants the tier-3 code has, by a decision in the
@@ -1811,8 +1826,9 @@ requests #1 to #4 merged by rebase before it.
   main and preload, `tools/agent-hooks`)? Suggested answer: yes, in a
   later version, once the `packages/core` gate has a baseline; the
   desktop code runs under Vitest like the core, while `tools/` runs
-  `node:test`, which StrykerJS reaches only through its tap runner, one
-  test file at a time (e44a-1-stryker-notes).
+  `node:test`, which StrykerJS reaches only through its
+  [tap runner](https://stryker-mutator.io/docs/stryker-js/tap-runner/),
+  one test file at a time.
 - The npm name `viewsesh` was unregistered on 2026-12-09 (the registry
   answered 404), and D7141-057 publishes the CLI under it. Suggested
   answer: the commander reserves it under the project's npm account after

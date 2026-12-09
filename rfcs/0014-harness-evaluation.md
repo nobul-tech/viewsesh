@@ -18,7 +18,9 @@ Versions:
   safeguards (REQ-HRN-234); results in the common git directory; a failed
   probe or regression exits non-zero and opens an issue (REQ-HRN-235);
   model-judged requirements proved by behavioural cases (REQ-HRN-236);
-  the canary probe's version check and retries.
+  the canary probe's version check and retries. Doc review e44a-5c:
+  wording, wrapping, one link and one restatement cut (no requirement
+  changed).
 
 ## Summary
 
@@ -44,7 +46,7 @@ artifacts?" Research 7141-71 found that RFC-0005's test plan holds the
 deterministic tier and one live-loading row, and that the behavioural tier
 is specified nowhere (section 3).
 
-Why a deterministic tier is not enough:
+Why the live and behavioural tiers are needed too:
 
 - An instruction file is context, not configuration: "Claude treats
   CLAUDE.md files as context, not enforced configuration"
@@ -53,7 +55,8 @@ Why a deterministic tier is not enough:
 - Adherence moves with wording and model: on one rule and Claude Code
   2.1.227, one model ranged from 17.3% to 71.6% by wording (Tsuchida et
   al., [arXiv 2611.04367](https://arxiv.org/abs/2611.04367)). It falls as
-  a session grows ([McMillan, arXiv 2605.10039](https://arxiv.org/abs/2605.10039)).
+  a session grows
+  ([McMillan, arXiv 2605.10039](https://arxiv.org/abs/2605.10039)).
 - The harnesses change by themselves: the agent CLI 1.x ran three builds
   between 2026-11-19 and 2026-12-09, and Claude Code 2.1.340 changed which
   skills load (research 7141-71, section 2.6).
@@ -93,7 +96,7 @@ IDs are `REQ-HRN-200` to `249`, carved from RFC-0005's range
 ([reserved ranges](README.md#requirement-id-ranges)). "The deterministic
 tier" is the tests of the `tools/harness-eval` workspace and the
 generator's and hooks' tests that `npm run check` runs. "Harness
-artifacts" are the files Design, "Harness artifacts" lists.
+artifacts" are the files listed in Design, "Harness artifacts".
 
 ### Deterministic tier
 
@@ -230,7 +233,7 @@ A guard rule is proven by an input that breaks it alone and a finding that
 names it: "If a proof targets R1 but the Gate only fails because of R2, R1
 is not proven." ([Redproof](https://github.com/schalermthai/redproof)).
 REQ-HRN-201 covers corpus guard rules G1 to G9, every `test-first`
-decision (RFC-0005 REQ-HRN-061 to 063), the PR-body checks (RFC-0005
+decision (RFC-0005 REQ-HRN-061 to 063), the pull-request checks (RFC-0005
 REQ-HRN-016, RFC-0008 REQ-BLD-043 to 048), the instruction lint (RFC-0005
 REQ-HRN-067) and each rule of `agents:sync`'s own checks (RFC-0005
 REQ-HRN-006, 043, 047 to 049, 051, 066, 069). Inputs are generated into a
@@ -304,8 +307,9 @@ Plan subagent. Explore and Plan skip `CLAUDE.md`
 
 Open probes (REQ-HRN-215), each a question the docs leave open:
 
-- Does a Cursor subagent receive always-apply and glob rules? (7141-14
-  probe 3 saw always-apply rules reach one; the docs are silent.)
+- Does a Cursor subagent receive always-apply and glob rules?
+  ([7141-14](../docs/research/7141-14-cursor-mech-mechanisms.md) probe 3
+  saw always-apply rules reach one; the docs are silent.)
 - Does the agent CLI 2.x load `.cursor/rules/*.mdc` by their frontmatter?
   (Its changelog says so from 2.0.13; its docs say it skips `.mdc`.)
 - Does Cursor honour `paths` frontmatter in `.claude/skills/`?
@@ -460,9 +464,8 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
 ## Unresolved questions
 
 - Budget, cadence and credentials (RFI 05fc-2, asked as RFI 7141-112).
-  Answered by the commander (D7141-124): no budget cap; each harness's
-  print mode on his subscriptions, with the most cost-efficient models;
-  after each change plus weekly. "Where the tiers run" applies it.
+  Answered by the commander (D7141-124, quoted in Motivation); "Where the
+  tiers run" applies it.
 - Anthropic's advice to "Avoid boosters (IMPORTANT, MUST, CRITICAL)"
   ([unhobbling](https://claude.dev/blog/unhobbling-agent-harnesses/))
   against the commander's rules (RFI 05fc-4, asked as RFI 7141-113).

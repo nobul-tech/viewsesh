@@ -19,11 +19,16 @@ the independent meaning check e44a-4 confirmed after its eight fixes. Two
 rows say more than before: the review rules' network invariant names the
 update exception D7141-061 already made, and "Source unchanged" states
 that the source tree keeps exactly its files, the positive form of
-"creates or deletes". Version entries below stay as written.
+"creates or deletes". The last limit names the bundled search model
+(D7141-108), which v0.1 ships, and the mutation testing row cites RFC-0008
+REQ-BLD-099 to 102. Doc review e44a-5d: wrapping, `immutable` off, the
+cloud agent row's "only" restored, the overnight builds trigger; its
+questions applied (the threat model's status, the search model). Version
+entries below stay as written.
 
 v1.15 (2026-12-09, mission 7141-73): corrections from research
 [7141-71](../research/7141-71-agent-harness.md), section 7. The cloud agent
-row names `.cursor/environment.json` as verified; the threat model is
+row names `.cursor/environment.json` as verified; the threat model cites
 RFC-0004 (Proposed); the rule-to-check map is planned as a file RFC-0005
 REQ-HRN-050 generates; the readiness review counts Factory's nine pillars.
 
@@ -149,13 +154,13 @@ Agents lose memory between sessions and machines. The repo carries the state.
 | Property-based | Parser and dedup invariants hold for generated inputs (idempotent ingest, order independence, dedup keeps every distinct record); each property test names its requirement | fast-check | eval |
 | Fuzz | Parsers return records or parse errors on malformed input (truncated lines, invalid UTF-8, huge lines, deep nesting), and each fuzz case ends inside the CI time box | fast-check generators, time-boxed in CI | eval |
 | Lossless round trip | The stored copy reproduces the original source bytes exactly (SHA-256 equal) for every fixture and corpus file | Vitest | adopt |
-| Source unchanged | Ingest only reads a source and leaves everything beside it as it was: every file of a synthetic source tree, SQLite `-wal` and `-shm` included, keeps its hash, size and modification time, and the tree keeps exactly the files it had; SQLite opens originals with `immutable=1` unset | Vitest; adapter conformance suite | adopt |
+| Source unchanged | Ingest only reads a source and leaves everything beside it as it was: every file of a synthetic source tree, SQLite `-wal` and `-shm` included, keeps its hash, size and modification time, and the tree keeps exactly the files it had; SQLite opens originals with `immutable` off | Vitest; adapter conformance suite | adopt |
 | Adapter conformance | Every harness adapter passes one shared suite whose cases are data: `fixtures/synthetic/<harness>/<case>/` holds the input, the expected normalized records (JSON lines) and the expected manifest; one runner per adapter | Vitest | adopt |
 | Exemplar tests | One reviewed exemplar per layer (unit with a requirement ID, property, approved-fixture case, round trip); `AGENTS.md` names them as the patterns to follow | maintainer review | adopt |
 | Golden / approval | Normalized output and rendered HTML match reviewed snapshots | Vitest snapshots | eval |
 | Assertion strength | Every test asserts; test files report through assertions alone, and `console.log` belongs to exploration tests written while debugging, which stay in `.scratch/` | Biome `noConsole` for tests; Biome `useExpect` as the assertion rule; a weak-assertion report in the PR body (reviewed snapshots exempt) | adopt (Biome `noConsole`, `useExpect`; Biome approved, D7141-069); plan (report) |
 | Removal is tested | A changed or removed behaviour has a test that fails if the old path remains; every new guard or fallback branch is reachable and tested | code reviewer; branch coverage on changed lines | adopt (rule); plan (coverage) |
-| Mutation testing | Tests catch injected faults: nightly full run and incremental PR runs on `packages/core`; survivors reported per requirement; a survivor in hashing, dedup or parser code blocks merge once a baseline exists | Stryker | eval (tool); plan (gate) |
+| Mutation testing | Tests catch injected faults: nightly full run and incremental PR runs on `packages/core`; survivors reported per requirement; a survivor in hashing, dedup or parser code blocks merge once a baseline exists ([RFC-0008](../../rfcs/0008-repository-build-release.md) REQ-BLD-099 to 102) | Stryker | eval (tool); plan (gate) |
 | Corpus tier (opt-in) | Ingest over one or more real local corpora (`VIEWSESH_CORPUS`, an OS path list: the dotprofile archive and `~/.claude/projects`, D7141-027), asserting invariants. Output is aggregate metrics (files, records, parse errors, dedup ratio, timing) and content-free error locations (file SHA-256, byte offset); runs only on a developer's machine, outside public CI; its figures are internal evidence for the validation report | `npm run test:corpus`; `-- --fast` runs a seeded sample | adopt |
 | Fixture realism | The corpus tier counts only key paths and record types, leaving values out, and lists those seen in real data but missing from `fixtures/synthetic/` | corpus tier | plan (v0.1) |
 | Differential oracle | A minimal reference reader per format, written separately in Python 3 with the standard library only (`json`, `sqlite3`; D7141-058), reports session IDs, record counts and boundaries and per-record SHA-256; fixture tests and the corpus tier list every divergence | reference readers, run by the TypeScript tests that use them (REQ-BLD-078) | plan (v0.1) |
@@ -171,9 +176,8 @@ Test integrity rules for agents:
 - **Red first.** The `red-first` CI job runs the tests named with the PR's
   requirement IDs at the PR's test commit and requires them to fail by an
   assertion, as opposed to a compile error, then requires them to pass at
-  the head. It is a
-  required check and posts a PR comment, so the proof survives squash merges
-  (REQ-BLD-043, 044).
+  the head. It is a required check and posts a PR comment, so the proof
+  survives squash merges (REQ-BLD-043, 044).
 - **Tests are protected.** The `test-integrity` CI job fails a PR that edits
   a test file after its first passing commit, lowers a test file's assertion
   count, or adds `.only`, `.skip` or `todo`, unless the PR body lists the
@@ -208,7 +212,7 @@ Test integrity rules for agents:
 | Pinned toolchain | `.node-version` and `packageManager` in `package.json`; `.python-version` for the test oracles; lockfile committed; `npm ci`. Pins stay exact, and an automated pull request moves each to the newest release the day it meets REQ-SEC-151's 30-day age, or at once for a security release (D7141-070); agents merge it (D7141-094) | CI; Dependabot for npm and Actions; the `pin-bump` job for the other pins (REQ-BLD-094) | adopt |
 | Languages | Product, CLI, app and repository code is TypeScript; independent test oracles are Python 3 with the standard library only, under `<workspace>/test/oracles/`; the only other code is the bootstrap twins, JavaScript files a tool requires (on the language check's allow-list) and the one-line packaged launchers (D7141-058, D7141-083) | a check fails on code in another language (REQ-BLD-076) and on a Python import outside the standard library (REQ-BLD-077); CI runs every oracle with `-I` under the `.python-version` release on all three OSes (REQ-BLD-078) | adopt |
 | Per-worktree app state | In development and test the app keeps its store and logs under `VIEWSESH_DATA_DIR` (default `<worktree>/.viewsesh-dev/`), separate from the default app-data directory; one JSON-lines log per run; a `--smoke` launch mode for the bootstrap smoke test | `app.setPath('userData', ...)` in dev and test builds; E2E | adopt |
-| Cloud agent setup | Claude Code web, Cursor cloud and Copilot cloud agents set Node to the `.node-version` release in their environment setup, then run `scripts/bootstrap.sh`; a devcontainer provides the same | `.devcontainer/`, `.cursor/environment.json` (read when the cloud environment points at it), `.github/workflows/copilot-setup-steps.yml` | plan |
+| Cloud agent setup | Claude Code web, Cursor cloud and Copilot cloud agents set Node to the `.node-version` release in their environment setup, then run `scripts/bootstrap.sh`; a devcontainer provides the same | `.devcontainer/`, `.cursor/environment.json` (read only when the cloud environment points at it), `.github/workflows/copilot-setup-steps.yml` | plan |
 | OS parity | Every CLI and app script is written, tested and evaluated on macOS, Windows and Linux (D7141-058): the `check` and `test` CI jobs run the tests of every workspace, `tools/` included, and of the fixture generators on all three: on Linux for every PR, and on macOS and Windows after each merge and nightly, opening an issue when they fail; `npm run check` runs locally before each push; Phase 2 tool tests run locally on the commander's Mac, his Windows machine and an Ubuntu container (D7141-095); a test skips an OS only through the platform-skip helper, which records the OS and a reason; a new dependency's evaluation record names all three platforms | CI matrix (REQ-BLD-079, 080); the `dependency-gate` job (REQ-BLD-081) | adopt |
 
 ### G. Parallel agents and risk
@@ -238,7 +242,7 @@ Test integrity rules for agents:
 
 | Practice | What we do | Enforced by | Status |
 |----------|-----------|-------------|--------|
-| Threat model | An RFC models transcripts as hostile input to the product: script injection into the renderer (and from there to the host), size and decompression bombs, path traversal, query injection in search, terminal escapes, invisible or bidirectional Unicode (Trojan Source), which the viewer makes visible. It also models the agents that build viewsesh: transcripts can carry prompt injection, and an agent session holds private data, reaches the network and can push to a public repository. Each threat gets a `REQ-SEC-*` requirement and a failing test before its defence | [RFC-0004](../../rfcs/0004-threat-model.md) | adopt (RFC-0004, Proposed) |
+| Threat model | An RFC models transcripts as hostile input to the product: script injection into the renderer (and from there to the host), size and decompression bombs, path traversal, query injection in search, terminal escapes, invisible or bidirectional Unicode (Trojan Source), which the viewer makes visible. It also models the agents that build viewsesh: transcripts can carry prompt injection, and an agent session holds private data, reaches the network and can push to a public repository. Each threat gets a `REQ-SEC-*` requirement and a failing test before its defence | [RFC-0004](../../rfcs/0004-threat-model.md) | plan (RFC-0004, Proposed) |
 | Corpus handling | Agents read real corpus records under the terms of [D7141-029](../decisions.md); corpus-tier output is aggregate and content-free | corpus guard; corpus-tier output format; review | adopt |
 | Credential deny rules | Checked-in agent settings deny reads of SSH keys, cloud credentials and `.env` files (D7141-064; [what they deny and miss](credential-deny-rules.md)) | `.claude/settings.json` `permissions.deny`; `.cursor/cli.json`; `.cursorignore` | adopt |
 | Agent sandbox | Development agents, unattended and background runs included, run unsandboxed, with open network egress, for now. A sandbox would be considered only as one that serves every harness and environment alike | none | dropped ([D7141-052](../decisions.md)) |
@@ -289,7 +293,7 @@ Confirmed by research and scheduled; each starts when its trigger is met.
 | Harness canaries | Nightly run of every check's must-fail fixture, if a check depends on something outside PRs | when such a check exists |
 | Typecheck after edit | `PostToolUse` runs the package typecheck, once its time is measured | after scaffolding |
 | Test-tamper signals | Product feature: flag, by deterministic rules alone, session events that alter checks (test edits, removed assertions, added skips, CI or hook edits), labelled derived observations (D7141-033) | v0.2 RFC |
-| Overnight builds | An agent takes a feature-sized task unattended and leaves a tested PR | after the scaffolding, the only precondition (D7141-052) |
+| Overnight builds | An agent takes a feature-sized task unattended and leaves a tested PR | after the scaffolding; the agent sandbox is dropped (D7141-052) |
 
 ## Definition of done
 
@@ -300,9 +304,10 @@ The steps in
 
 The [AGENTS.md hard rules](../../AGENTS.md#hard-rules) apply. In addition:
 
-- Language models serve the agents that build viewsesh; the product itself
-  runs deterministic code alone: offline software (D7141-024) whose output
-  has to be reproducible.
+- Generative language models serve the agents that build viewsesh. The
+  product's one model is the bundled semantic search model (D7141-108,
+  D7141-111), and the product stays deterministic, offline software
+  (D7141-024) whose output has to be reproducible.
 - Issue assignment and file ownership (G) coordinate parallel work, in
   place of a multi-agent orchestration framework, task-lock files or an
   agent task graph.

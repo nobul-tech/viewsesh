@@ -187,9 +187,10 @@ Doc ([AGENTS.md in the Terminal UI](https://docs.grok.com/build/features/project
 - Trust and reload, doc (hooks): project hooks "Require the workspace to be
   trusted to run" (Since 2026-12-09: the same page's table now says
   Agents Window "Project hooks: Run without a separate trust step"; the two
-  may mean no step beyond workspace trust, so a probe settles it before
-  either is relied on; research [7141-71](7141-71-agent-harness.md),
-  section 7 and Verification V54); "Grok Build watches hooks config files
+  may agree (no hook-specific step beyond workspace trust), so a probe
+  settles it before either is relied on; research
+  [7141-71](7141-71-agent-harness.md), section 7 and Verification V54);
+  "Grok Build watches hooks config files
   and reloads them automatically." The legacy CLI takes `--trust`
   (`agent --help`: "Trust the current workspace without prompting").
 - Matchers, doc (hooks): `preToolUse`/`postToolUse`/`postToolUseFailure`
@@ -378,11 +379,11 @@ doc ([subagents](https://docs.grok.com/build/agents-window/subagents)):
   your prompt", or "by mentioning them naturally". Nesting: "a subagent
   launched by another subagent can't launch further ones." (Since
   2026-12-09: the page now also says "Since Grok Build 2.5, subagents can
-  launch child subagents", so subagents nest two levels in
-  the Agents Window, and the agent CLI 2.x nests five from 2.0.5 by its
-  changelog; research [7141-71](7141-71-agent-harness.md), section 7 and
-  Verification V55.) Resume: "Each
-  subagent execution returns an agent ID."
+  launch child subagents", so subagents nest two levels in the Agents Window
+  (Verification V55); the agent CLI 2.x nests five levels from 2.0.5 by its
+  changelog, a claim V55 left unchecked; research
+  [7141-71](7141-71-agent-harness.md), section 7.) Resume: "Each subagent
+  execution returns an agent ID."
 - Headless: no subagent flag in `agent --help`; the prompt names the
   subagent (`agent -p --trust "Use the doc-reviewer subagent on <file>"`).
 - probe 3: that prompt launched the Task tool with

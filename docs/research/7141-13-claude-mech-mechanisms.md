@@ -144,12 +144,11 @@ JSON output: universal `continue`, `stopReason`, `systemMessage`,
 `terminalSequence`; top-level `decision: "block"` + `reason`; and
 `hookSpecificOutput` with `hookEventName`. Doc [H]: "A hook's
 `additionalContext`, `systemMessage`, and `initialUserMessage` strings, and its
-plain stdout, are capped at 10,000 characters". (Since 2026-12-09: the
-hooks page says output past the cap is moved to a file, and Claude gets the
-file path and a preview of up to the first 2,000 characters, with no request
-to read the file; research
-[7141-71](7141-71-agent-harness.md), section 7 and Verification V52.)
-PreToolUse precedence:
+plain stdout, are capped at 10,000 characters". (Since 2026-12-09: the hooks
+page [H] says output past the cap is moved to a file, and Claude gets the file
+path and a preview of up to the first 2,000 characters, with no request to
+read the file; research [7141-71](7141-71-agent-harness.md), section 7 and
+Verification V52.) PreToolUse precedence:
 "`deny` > `defer` > `ask` > `allow`". Doc [H] on gates: "On `PreToolUse`, a
 timed-out `command`, `http`, or `mcp_tool` hook doesn't block the tool call,
 except for hooks whose failure blocks the action"; `onFailure` "Requires

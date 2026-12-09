@@ -11,10 +11,11 @@ reviewers and coding agents reading this repository.
 
 v1.9 (2026-12-09): mission 7141-73's `Since` markers in 7141-7, 7141-13 and
 7141-14, from 7141-71; the 7141-71 row cites RFC-0005, RFC-0008 and
-RFC-0014. v1.8: mission 7141-72's `Since` markers in 7141-5 for
-`npm@12.2.2` and CI's zizmor-action v0.8.1, and 7141-72 among those who
-touched the notes; doc review 7084-4 grouped the 7141-5 row's RFC-0008
-markers. v1.7: rows for 7141-69 and 7141-71. v1.6:
+RFC-0014; doc review e44a-5e added agentic development v1.15 to that row
+and 7141-73 among those who touched the notes. v1.8: mission 7141-72's
+`Since` markers in 7141-5 for `npm@12.2.2` and CI's zizmor-action v0.8.1,
+and 7141-72 among those who touched the notes; doc review 7084-4 grouped
+the 7141-5 row's RFC-0008 markers. v1.7: rows for 7141-69 and 7141-71. v1.6:
 mission 7141-64's `Since` markers in 7141-5 and 7141-14. v1.5: row for
 7141-61. v1.4: doc review 806b-4: who added the later markers; the 7141-3
 row credits 4305-5-errata-b. v1.3: mission 7141-46's markers in six notes;
@@ -42,7 +43,7 @@ mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
 - **Who touched the notes.** Missions 7141-6, 7141-11 and 7141-15 verified
   them, 7141-16 made format-only doc reviews and 7141-18 added the first
   markers; later ones came with the decisions they cite, or from leak check
-  7141-27 and missions 7141-46, 7141-64 and 7141-72.
+  7141-27 and missions 7141-46, 7141-64, 7141-72 and 7141-73.
 
 ## Index
 
@@ -69,7 +70,7 @@ counts the "adopt now" verdicts the verifier lowered.
 | [7141-32](7141-32-node-perm-spike.md) | 7141-32-node-perm-spike | 2026-12-09 | Spike on Node 26.3.1: Node's permission model for the CLI and parse process, and `node:sqlite`'s FTS5, contentless delete, JSONB and WAL | no independent verifier; every result reproduced from logged runs; doc-reviewed | none | [RFC-0001][rfc1] (REQ-SEC-021, the unresolved question on the permission model), [RFC-0002][rfc2] ("SQLite limits"), [RFC-0004][rfc4] |
 | [7141-61](7141-61-search-research.md) | 7141-61-search-research | 2026-12-09 | Local semantic search with open-source embedding models (runtimes, models and licences, vector storage, model delivery, Apple silicon) and forgiving keyword search in `node:sqlite` FTS5, with a recommended design and spikes | d8bc-6-verify: 60 / 2 / 0, on the findings of delegates d8bc-1 to d8bc-5 that the note is built from, not on the note itself | none | none yet; the search RFC is to follow |
 | [7141-69](7141-69-paths-logging.md) | 7141-69-paths-logging | 2026-12-09 | Where viewsesh keeps its files and how it logs on macOS, Windows and Linux: each OS's guidance; what Electron, Chromium, Node and SQLite write; OS indexers, backups, cloud sync and antivirus; logging practice; how one design stays uniform; and the RFC changes and questions that follow | ccea-6-verify: 68 / 0 / 0, on the findings of delegates ccea-1 to ccea-5 that the note is built from, not on the note itself | `Since` for RFC-0012's `index/` directory (amendment A6) | none yet; RFC-0013 is to follow |
-| [7141-71](7141-71-agent-harness.md) | 7141-71-agent-harness | 2026-12-09 | Keeping coding agents on decisions, principles and requirements per product area; testing and evaluating harness artifacts; enforcing TDD; proposed RFC-0005, RFC-0008 and harness-evaluation RFC changes | 05fc-7-verify: 93 / 7 / 3, the refuted and unsourced claims corrected in v1.1 | none | [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0014][rfc14] |
+| [7141-71](7141-71-agent-harness.md) | 7141-71-agent-harness | 2026-12-09 | Keeping coding agents on decisions, principles and requirements per product area; testing and evaluating harness artifacts; enforcing TDD; proposed RFC-0005, RFC-0008 and harness-evaluation RFC changes | 05fc-7-verify: 93 / 7 / 3, the refuted and unsourced claims corrected in v1.1 | none | [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0014][rfc14]; [agentic development][agentic] v1.15 |
 
 [decisions]: ../decisions.md
 [rfcs]: ../../rfcs/README.md
