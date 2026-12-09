@@ -302,14 +302,14 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     agents on spec, harness evaluations and test-first work, with
     `docs/engineering/agentic-resources.md`; PR #16 (`55f2a8c`, mission
     7141-69) on where viewsesh keeps its files and how it logs, which
-    proposes RFC-0013 and asks RFIs 7141-103 to 111. Mission 7141-73
-    turns research 7141-71 into RFC changes.
+    proposes RFC-0013 and whose nine questions are RFIs 7141-103 to 111.
+    Mission 7141-73 turns research 7141-71 into RFC changes.
   - Search spike S1 (mission 7141-67) passed: `onnxruntime-web` 1.31.1
     in WebAssembly with `@huggingface/tokenizers` 0.2.0 ran the three
     candidate models on macOS, Ubuntu 24.04 and 26.04 and Windows (x64
     and arm64), under Node 24 and 26 and in Electron 45.6.2's utility
-    process. Each model gave byte-identical embeddings in all 83 runs,
-    and no network connection was seen on macOS or Linux. Its
+    process. At one thread, each model gave byte-identical embeddings in
+    all 83 runs, and no network connection was seen on macOS or Linux. Its
     conditions: the macOS hardened runtime needs `allow-jit` on the app
     and its helper; Node 24.22.3's `--permission` does not block the
     network (Node 26's does); Electron's utility process does not enforce
@@ -342,8 +342,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     (D7141-056), give 64-hex build hashes, as RFC-0008's "Build
     identity" has them, and cite the split RFC-0001 and RFC-0002 IDs by
     the parts they mean; RFC-0009's accessibility test row runs RFC-0011
-    REQ-UI-236's check. Research 7141-5 v1.4 marks its `npm@12.2.3` and
-    zizmor-action v0.9.2 rows `Since` RFC-0008's 12.2.2 and CI's v0.8.1.
+    REQ-UI-236's check. Research 7141-5 v1.4 gains `Since` markers:
+    RFC-0008 pins `npm@12.2.2` and CI zizmor-action v0.8.1, not the
+    note's 12.2.3 and v0.9.2.
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-65 (spikes: the writer lock on Windows
      and Linux, `getPathForFile`, `utilityProcess` and `--permission`,
@@ -358,7 +359,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      follow-ups) and 7141-73 (RFC-0005 v1.6 area rules and a test-first
      hook, RFC-0008 mutation testing and review rules, a new RFC-0014 on
      harness evaluation), under the commander's "90) proceed with all
-     work that is not blocked." (RFI 7141-90).
+     work that is not blocked. all missions are approved to download
+     packages adhering to web standards and tool-eval guidance." (RFI
+     7141-90).
   2. **Decisions:** D7141-115 and 118 to 123 into `decisions.md`, with
      the principles citing them and D7141-105's source given its
      locator, once PR #11 merges (mission 7141-72).
@@ -371,7 +374,8 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      agentic-development, the tool records and the fixtures (their
      `case.json` files and generators), by mission 7141-63's map.
      RFC-0011's "Still to make" list names the RFC-0009 test-row change
-     that mission 7141-72 makes.
+     that mission 7141-72 makes; accepted RFC-0009 now cites Proposed
+     RFC-0011's REQ-UI-236, to be confirmed when RFC-0011 is accepted.
   5. **Spike-results amendments**, after missions 7141-65 and 7141-67
      report: RFC-0001 (Electron's utility process does not enforce
      `--permission`; the network test covers the CLI on the Node 24

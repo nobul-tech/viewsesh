@@ -14,11 +14,11 @@ Versions:
   placeholders in "Markdown file" and "JSON data file" are 64 hex, as
   RFC-0008's "Build identity" has them (SHA-256 object names); the
   REQ-EXP-200 to 202 test row runs RFC-0011 REQ-UI-236's automated
-  accessibility check; each citation of an RFC-0001 or RFC-0002
-  requirement that RFC-0001 v1.12 or RFC-0002 v1.11 split names the parts
-  it means: in Motivation, REQ-EXP-205, 206, 214, 216, 219, 222,
-  REQ-SEC-250, 255, 257, 258, 262 and 263, "Relation to other RFCs",
-  "Transcript order", "Message content" and "Alternatives".
+  accessibility check; each citation of a requirement that RFC-0001 v1.12
+  or RFC-0002 v1.11 split now names the parts it means: in Motivation,
+  REQ-EXP-205, 206, 214, 216, 219, 222, REQ-SEC-250, 255, 257, 258, 262
+  and 263, "Relation to other RFCs", "Transcript order", "Message content"
+  and "Alternatives".
 - v1.6 (2026-12-09, mission 7141-59-accepted-fixes), by pull request
   (D7141-056), no requirement changed: the v1.5 line names session
   commander 7141, and the linkify-it question points to the test-only

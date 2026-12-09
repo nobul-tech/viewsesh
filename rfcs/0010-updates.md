@@ -9,13 +9,12 @@
 
 Versions:
 
-- v1.6 (2026-12-09, mission 7141-72-docs-followups), by pull request,
-  status text only, no requirement ID or obligation changed (D7141-056):
-  the manifest example's `build_hash` is 64 hex, as RFC-0008's "Build
-  identity" has it (SHA-256 object names); each citation of an RFC-0001
-  or RFC-0002 requirement that RFC-0001 v1.12 or RFC-0002 v1.11 split
-  names the parts it means (REQ-UPD-011 and 018, "Process", "Updates and
-  evidence work").
+- v1.6 (2026-12-09, mission 7141-72-docs-followups), by pull request
+  (D7141-056), no requirement ID or obligation changed: the manifest
+  example's `build_hash` is 64 hex, as RFC-0008's "Build identity" has it
+  (SHA-256 object names); each citation of a requirement that RFC-0001
+  v1.12 or RFC-0002 v1.11 split now names the parts it means (REQ-UPD-011
+  and 018, "Process", "Updates and evidence work").
 - v1.5 (2026-12-09, mission 7141-59-accepted-fixes), by pull request,
   status text only, no requirement or design changed (D7141-056):
   "Verification beyond TLS" says RFC-0008 REQ-BLD-073 would deny
