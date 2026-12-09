@@ -17,6 +17,7 @@ Index of viewsesh design proposals. Process:
 | [0009](0009-session-exports.md) | Session exports | Accepted |
 | [0010](0010-updates.md) | Updates | Accepted |
 | [0011](0011-user-interface.md) | User interface | Proposed |
+| [0012](0012-search.md) | Search | Proposed |
 | [0014](0014-harness-evaluation.md) | Harness evaluation | Proposed |
 
 ## Requirement ID ranges
@@ -33,12 +34,14 @@ Reserved so that RFCs written in parallel never collide:
 | `REQ-SEC-250` to `299` | 0009 |
 | `REQ-SEC-300` to `349` | 0010 |
 | `REQ-SEC-350` to `399` | 0011 (user interface) |
+| `REQ-SEC-450` to `499` | 0012 (search) |
 | `REQ-STO-001` to `009`, `050` to `099` | 0001 |
 | `REQ-STO-010` to `049`, `100` to `149` | 0002 |
 | `REQ-EXP-001` to `099` | 0001 (v0.1 exports) |
 | `REQ-EXP-100` to `199` | 0006 |
 | `REQ-EXP-200` to `299` | 0009 (session exports) |
 | `REQ-UPD-001` and up | 0010 (updates; the area is declared there) |
+| `REQ-SRC-001` and up | 0012 (search; the area is declared there) |
 | `REQ-UI-001` to `199`, `REQ-CLI` | 0001 |
 | `REQ-UI-200` to `299` | 0011 |
 | `REQ-PRV`, `REQ-DED` | 0002 |
