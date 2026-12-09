@@ -29,6 +29,12 @@ in `docs/SECURITY.md` and `js-yaml`'s in its organization's `.github`
 repository, so the Verdict, Facts and yellow flags no longer say there
 is none; two disclosures added; the verdict is otherwise unchanged;
 sources S10 to S17.
+v1.4 (2026-12-09): independent doc review 305f-8-docrev: links to
+AGENTS.md and to the sections "Alternatives" and "Alternatives
+compared"; `@stoplight/yaml`'s fork named; S17 and one bullet rewrapped.
+Then the author, on the review's two findings: the first answer gives
+the median issue reply, not "most issues within a day", and "Maintenance"
+names the three issues of October and November 2026 with no reply.
 
 Status: tentatively approved (RFI 7141-100): agents may build on it while
 the commander weighs the answers below. Phase 2 test: run on macOS arm64
@@ -44,9 +50,9 @@ evidence, gathered on 2026-12-09 (S4, S10 to S17).
 ### Answers
 
 1. **Well maintained?** Yes, actively, by one person: a release every one
-   to four months and a maintainer reply to most issues within a day, but
-   one account writes most commits and alone can publish, and nothing has
-   been committed since 2026-09-23.
+   to four months and a median first reply to issues of 0.9 days, but one
+   account writes most commits and alone can publish, and nothing has been
+   committed since 2026-09-23.
 2. **Audited?** No third-party security audit was found, but the project
    scores 7.3 of 10 on the OpenSSF Scorecard, runs property-based fuzz
    tests, CodeQL and the YAML and JSON test suites in CI, and has had two
@@ -71,9 +77,11 @@ evidence, gathered on 2026-12-09 (S4, S10 to S17).
 - Response, over every issue and pull request opened since 2025-12-01 by
   someone other than the maintainer: he answered 25 of 30 issues, median
   first reply 0.9 days, and 30 of 44 pull requests, median 4 days; 18
-  issues closed, median 15.9 days. Issues opened in October and November
-  2026 were answered within a day (#735, #739, #743), but 13 of the 15
-  pull requests opened since 2026-10-10 have no reply (S11).
+  issues closed, median 15.9 days; 13 of the 30 got a reply within a day.
+  Of the six issues opened in October and November 2026, three were
+  answered within a day (#735, #739, #743) and three have no reply (#729,
+  #733, #740); 13 of the 15 pull requests opened since 2026-10-10 have no
+  reply (S11).
 - Open: 30 issues and 20 pull requests, the oldest from 2021-06-14 (S11).
 - Bus factor: `eemeli` wrote 137 of the 174 commits (79 %) and `43081j`
   26 (15 %); all time, 1,587 commits against 26 for the next contributor.
@@ -147,11 +155,11 @@ Sources for the table: S1, S4 to S6, S8, S10 to S17.
   (S15).
 - `js-yaml` answers faster today, but it had no commit from December 2024
   to October 2025, and ten advisories in the thirteen months since
-  (Alternatives, below).
+  ([Alternatives](#alternatives)).
 - Not compared further: `yaml-ast-parser` 0.0.43, whose registry entry
   last changed on 2022-06-29 (inactive more than two years, a hard
   block), and `@stoplight/yaml` 4.3.0, a wrapper over Stoplight's fork of
-  it with four runtime dependencies (S15).
+  `yaml-ast-parser` with four runtime dependencies (S15).
 
 ### Effect on the verdict
 
@@ -183,10 +191,10 @@ the repository would be the larger risk ([Alternatives](#alternatives)).
   (for example REQ-BLD-030, 035, 050, 053, 093 and 095) and
   `.github/dependabot.yml` for REQ-BLD-068. The rulesets
   (`.github/rulesets/*.json`) are JSON and need no YAML parser.
-- AGENTS.md allows no new dependency without a tool evaluation, and the
-  commander approves each tool at its Phase 2 gate
-  ([records index](README.md)); this record asked for that approval,
-  given tentatively (RFI 7141-100).
+- [AGENTS.md](../../../AGENTS.md#hard-rules) allows no new dependency
+  without a tool evaluation, and the commander approves each tool at its
+  Phase 2 gate ([records index](README.md)); this record asked for that
+  approval, given tentatively (RFI 7141-100).
 - release-please, if adopted, depends on `yaml` `^2.2.2`, which resolves
   to the same 2.9.1 ([release-please.md](release-please.md)).
 
@@ -483,8 +491,8 @@ Nothing else was installed.
   `npm run check` on every machine (RFC-0008 "Alternatives", check logic
   is not written into workflows), so they need a parser in Node.
 - `@std/yaml`, actionlint's output, the SchemaStore schemas and
-  workflows written as JSON: compared in section "The commander's
-  questions (RFI 7141-100)".
+  workflows written as JSON: compared in
+  [Alternatives compared](#alternatives-compared).
 
 ## Sources
 
@@ -571,8 +579,7 @@ Accessed 2026-12-09 (UTC).
   `-config-file`, `-init-config`, `-no-color`, `-color`, `-verbose`,
   `-debug`, `-version`, `-stdin-filename`)
 - S17: no parser package: <https://yaml.org/spec/1.2.2/> (section 1.2,
-  "YAML History"),
-  read with the chrome-devtools MCP; `gh api` on
+  "YAML History"), read with the chrome-devtools MCP; `gh api` on
   `repos/SchemaStore/schemastore/contents/src/schemas/json/` for
   `github-workflow.json` (120,408 bytes, last changed 2026-11-19) and
   `dependabot-2.0.json`; `node -e` with
