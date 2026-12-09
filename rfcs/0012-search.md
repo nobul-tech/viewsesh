@@ -9,6 +9,11 @@
 
 Versions:
 
+- v1.6 (2026-12-09, doc review 2e00-6-docrev-r2): wording only, no
+  requirement, decision, quotation or number changed: "CLI" states the
+  load medians once, "Entitlements" says "This RFC", Unresolved
+  question 1 names the rate it calls pessimistic, "Keyword leg" is
+  refilled, and spike S1 sits beside S6 in "Sources".
 - v1.5 (2026-12-09, mission 2e00-1-rfc12-write): design review 2e00-3,
   round 2 (pass with 7 minor findings and 5 nits), applied with
   orchestrator 7141-68's rulings. An old generation answers by runtime
@@ -450,8 +455,8 @@ the mapper gave 0 errors.
   record's columns or `record.meta`, by hash for values stored as hashes
   (REQ-SRC-101). Alone, filters read record-ID chunks newest first and,
   at tens of GB, reach the 2 s bound and offer Continue (REQ-SRC-104);
-  spike S3 times a rare value over 50 GB, and a field index
-  in `index/search.db` is a v0.2 option. The semantic leg filters its
+  spike S3 times a rare value over 50 GB, and a field index in
+  `index/search.db` is a v0.2 option. The semantic leg filters its
   candidates, so a narrow filter can leave few semantic results
   (REQ-SRC-103).
 - **Limits.** Unicode 6.1 simple folding (`Straße` and `STRASSE` stay
@@ -670,12 +675,12 @@ directory and run `onnxruntime-web` with one thread, which starts no
 worker (research 7141-61 section 3), so `search` embeds its query after
 its keyword leg.
 
-`search` loads the model on every run. Spike S1 measured granite-97m
-loads of 507 to 563 ms (median) on the M5 Max and 1,280 to 2,404 ms
-(median) on the 3- and 4-CPU runners (S1 section 3), most of a 2 s
-bound. RFC-0002 REQ-SEC-060's "A search shall stop after 2 s" is read as
-bounding the search's own steps: loading the model is setup before the
-semantic leg starts, bounded and reported on its own (REQ-SRC-117).
+`search` loads the model on every run. Spike S1 measured median
+granite-97m loads of 507 to 563 ms on the M5 Max and 1,280 to 2,404 ms on
+the 3- and 4-CPU runners (S1 section 3), most of a 2 s bound. RFC-0002
+REQ-SEC-060's "A search shall stop after 2 s" is read as bounding the
+search's own steps: loading the model is setup before the semantic leg
+starts, bounded and reported on its own (REQ-SRC-117).
 
 ### Spikes
 
@@ -750,7 +755,7 @@ would change a requirement's text goes through RFC-0000.
   their confinement is RFC-0001 REQ-SEC-009 and 032, REQ-SEC-452 and the
   OS-level network test, which also covers the CLI on the Node 24 floor,
   whose `--permission` does not block network connects (S1).
-- **Entitlements.** RFC-0012 adds none. Under the macOS hardened runtime
+- **Entitlements.** This RFC adds none. Under the macOS hardened runtime,
   V8 needs `com.apple.security.cs.allow-jit` in every process that runs
   Node, search or not, as `@electron/osx-sign`'s defaults grant (S1
   section 4): an Electron need, which RFC-0008's signing step owns, with
@@ -839,9 +844,9 @@ on every target it ran, and REQ-SRC-027 stays the fallback).
    to index 10 GB on S2's smallest Mac); then off, with a first-run line
    offering it. Today's smoke estimate already meets that "off"
    condition: 63 to 70 million tokens for 10 GB at about 710 a second is
-   25 to 27 hours on the M5 Max (estimate, Design, "Scale"), but it is a
-   512-token rate and pessimistic, so S2's measured rate on short texts
-   decides.
+   25 to 27 hours on the M5 Max (estimate, Design, "Scale"), but that
+   rate, for 512-token texts, is pessimistic, so S2's measured rate on
+   short texts decides.
 2. **Pause on battery?** Suggested answer: not in v0.1; the lowest
    priority, the batch bound and Pause serve; revisit after S2.
 3. **The 30-day age rule for model weights.** Suggested answer: apply
@@ -1061,14 +1066,14 @@ features and progress entry when it is accepted (D7141-071).
   v1.3 (in that mission's pull request), sections 1 to 8: text shares,
   token lengths, vocabulary and sizing for eight real sessions, counts
   only.
-- [docs/decisions.md](../docs/decisions.md): D7141-105 to 114, 116 and
-  117, and the decisions named in Motivation.
-- The commander's prompts of 2026-12-09, quoted in Motivation, from
-  session 64a39e81's transcript.
 - Spike S1 of mission 7141-67, `docs/research/7141-67-s1-wasm-runtime.md`
   v1.2 (in that mission's pull request), sections 1 to 9: runtime,
   permission model, macOS hardened runtime, load and embed timings,
   embedding hashes.
+- [docs/decisions.md](../docs/decisions.md): D7141-105 to 114, 116 and
+  117, and the decisions named in Motivation.
+- The commander's prompts of 2026-12-09, quoted in Motivation, from
+  session 64a39e81's transcript.
 - Design reviews 2e00-2 (round 1) and 2e00-3 (round 2) of pull request
   11, and orchestrator 7141-68's rulings on them.
 - [RFC-0001](0001-architecture.md) v1.12,
