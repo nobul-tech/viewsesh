@@ -1,6 +1,8 @@
 // Probe (spike 4647-1-lock): time from SIGKILL of a lock holder until another process
 // takes the lock. This process is the tryer: it keeps one connection to the lock file
 // and tries BEGIN EXCLUSIVE (busy timeout 0) every 1 ms (setTimeout(1)) after the kill.
+// Per repetition it also times one failed try while the lock is held (heldTryMs), the
+// kill call itself (killCallMs) and the first try after the kill (firstTryMs).
 // On Windows, Node documents process.kill(pid, 'SIGKILL') as TerminateProcess-like
 // ("unconditionally terminate").
 // Usage: <tryer runtime> kill-latency.mjs <holder executable> [repetitions, default 20]
@@ -48,23 +50,31 @@ for (let i = 1; i <= reps; i++) {
   });
   const db = new DatabaseSync(lock);
   db.exec("PRAGMA busy_timeout=0");
+  const h0 = performance.now();
   const heldBefore = !tryOnce(db);
+  const heldTryMs = performance.now() - h0;
   let exitMs = null;
   let exitInfo = null;
   const exited = new Promise((r) => holder.on("exit", (code, signal) => { exitMs = performance.now() - t0; exitInfo = { code, signal }; r(); }));
   const t0 = performance.now();
   holder.kill("SIGKILL");
+  const killCallMs = performance.now() - t0;
   let acquiredMs = null;
+  let firstTryMs = null;
   let attempts = 0;
   while (performance.now() - t0 < 10000) {
     attempts++;
-    if (tryOnce(db)) { acquiredMs = performance.now() - t0; break; }
+    const a0 = performance.now();
+    const got = tryOnce(db);
+    if (attempts === 1) firstTryMs = performance.now() - a0;
+    if (got) { acquiredMs = performance.now() - t0; break; }
     await sleep(1);
   }
   await exited;
   db.close();
   fs.rmSync(dir, { recursive: true, force: true });
-  const row = { rep: i, heldBefore, acquiredMs: acquiredMs === null ? null : Number(acquiredMs.toFixed(3)), exitEventMs: Number(exitMs.toFixed(3)), attempts, exit: exitInfo };
+  const ms = (x) => (x === null ? null : Number(x.toFixed(3)));
+  const row = { rep: i, heldBefore, heldTryMs: ms(heldTryMs), killCallMs: ms(killCallMs), firstTryMs: ms(firstTryMs), acquiredMs: ms(acquiredMs), exitEventMs: ms(exitMs), attempts, exit: exitInfo };
   rows.push(row);
   console.log("rep " + JSON.stringify(row));
 }
@@ -79,6 +89,9 @@ console.log("summary " + JSON.stringify({
   reps,
   allHeldBefore: rows.every((r) => r.heldBefore),
   notAcquiredWithin10s: rows.filter((r) => r.acquiredMs === null).length,
+  heldTryMs: stats(rows.map((r) => r.heldTryMs)),
+  killCallMs: stats(rows.map((r) => r.killCallMs)),
+  firstTryMs: stats(rows.map((r) => r.firstTryMs)),
   acquiredMs: stats(rows.map((r) => r.acquiredMs)),
   exitEventMs: stats(rows.map((r) => r.exitEventMs)),
   attempts: stats(rows.map((r) => r.attempts)),

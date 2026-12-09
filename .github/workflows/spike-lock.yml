@@ -59,6 +59,17 @@ jobs:
             pwsh -NoProfile -Command '[System.IO.DriveInfo]::GetDrives() | Format-Table -AutoSize Name, DriveType, DriveFormat'
             pwsh -NoProfile -Command '[System.Environment]::OSVersion.VersionString'
           fi
+      - name: Windows loopback SMB share (what Node and .NET report for a network drive)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'smbshare'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          New-SmbShare -Name spikelock -Path $dir -FullAccess Everyone | Out-Null
+          net use Z: \\localhost\spikelock
+          [System.IO.DriveInfo]::GetDrives() | Format-Table -AutoSize Name, DriveType, DriveFormat
+          node spikes/lock/fs-types.mjs 'unc=\\localhost\spikelock' 'mapped=Z:\'
       - name: Lock probes (run-all.sh)
         run: |
           NODE_BIN="$(node -p process.execPath)"
