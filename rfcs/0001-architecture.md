@@ -9,6 +9,43 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
+- v1.15 (2026-12-09, mission 7141-75-spike-amendments): the results of
+  spike 7141-65 and of search spike S1 (mission 7141-67). Drop path
+  ([research 7141-65](../docs/research/7141-65-drop-path.md)):
+  `webUtils.getPathForFile` returned each dropped folder's path on macOS,
+  Ubuntu and Windows, so the REQ-UI-001 gate passes for drops through
+  Chromium's drop handling; the drop test row, now end-to-end, drops
+  folders through the Chrome DevTools Protocol, since `setInputFiles`
+  gives a folder's files and never the folder; the data-flow paragraph
+  has the main process check each resolved path. Rendering
+  ([research 7141-65](../docs/research/7141-65-100k-rows.md)): the
+  reference machine runs under `xvfb-run` after one discarded launch,
+  records its CPU class per run, and is held to the slowest class seen
+  (session commander, review after); REQ-UI-009 and 105 name the
+  `fixtures/perf/` profile and a content area of 1280 by 800 CSS px;
+  REQ-UI-105 bounds the main thread's work per frame, since a 60 Hz
+  display spaces frames 16.7 ms apart, and new REQ-UI-114 bounds dropped
+  frames; REQ-UI-044 covers a viewport that shows the end of one record
+  and the start of the next; "Provenance band" has viewsesh compute every
+  scroll target itself; the tracing test row says what it measures. PDF
+  exports ([research 7141-65](../docs/research/7141-65-export-memory.md);
+  RFI 4647-5-1, session commander, review after): 32 Mi chunks with
+  markers crashed the export window on the reference machine, so a chunk
+  holds at most 4 Mi rendered code units, each marker counted as at least
+  16, each chunk renders in a new export window whose process stays under
+  3 GiB, and each chunk is one PDF file in v0.1, joining files waiting for
+  RFC-0006 (REQ-EXP-002, 015, REQ-SEC-018, 047, Design "Exports", the
+  export test row). Permission model
+  ([research 7141-65](../docs/research/7141-65-electron-permission.md);
+  spike S1): no Electron process of a release build runs under Node's
+  permission model, and Node 24's model leaves network connects open, so
+  "Security and privacy" says so and the network test runs the CLI under
+  the Node 24 floor. The PDF and permission-model questions leave
+  "Unresolved questions"; the drop-path and performance questions stay,
+  answered, each with what remains open. IDs keep their numbers while
+  this RFC is Proposed. Doc review 8070-7 split long sentences in
+  "Exports", "Security and privacy" and "Unresolved questions" and kept
+  each link's text on one line; no requirement changed.
 - v1.14 (2026-12-09, mission 2e00-14-amend-rfc1): follows
   [RFC-0012](0012-search.md), "Changes other documents need" (D7141-105,
   108): REQ-UI-030 searches as RFC-0012 specifies and labels each result
@@ -199,7 +236,11 @@ Terms:
   bits).
 - **Content root**, **custody anchor**: defined in RFC-0002, "Manifest".
 - **Reference machine**: a GitHub-hosted `ubuntu-24.04` standard runner
-  (4 vCPU, 16 GB) with software rendering, warm library.
+  (4 vCPU, 16 GB) with software rendering, warm library, under
+  `xvfb-run` with a 1920 by 1080 virtual screen, after one discarded
+  launch of the app. GitHub assigns runners of several CPU models, so
+  each run records its CPU class, and each target is checked against the
+  slowest class seen.
 - **Message text**, **tool call**, **command output**: content fields as
   the adapter's field map names them (Design, "Content rendering").
 - **Code block**: content shown in the monospace font with its whitespace
@@ -315,8 +356,9 @@ Terms:
 | REQ-UI-030 | When a user searches, the app shall search as RFC-0012 specifies, link each result to its record, and label each result derived with the method or methods that found it (RFC-0012 REQ-SRC-010, 141). [example] |
 | REQ-UI-031 | If a search finds nothing, then the app shall say "no match by <methods>", naming each method that ran (RFC-0012 REQ-SRC-017), never that the text is absent. [example] |
 | REQ-UI-046 | If a search reaches its time bound (RFC-0002 REQ-SEC-060), then the app shall say the search was incomplete, naming each leg that did not finish (RFC-0012 REQ-SRC-234), and show the results found so far, never "no match". [example] |
-| REQ-UI-009 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines) is open on the reference machine, all rows in the viewport shall be painted with gutters and the band filled within 1 s of the open-session request. [example] |
-| REQ-UI-105 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines) is open on the reference machine, p95 frame time shall stay under 16 ms during a scripted scroll at 5,000 px/s for 10 s. [example] |
+| REQ-UI-009 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a window whose content area is 1280 by 800 CSS px on the reference machine, all rows in the viewport shall be painted with gutters and the band filled within 1 s of the open-session request. [example] |
+| REQ-UI-105 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a window whose content area is 1280 by 800 CSS px on the reference machine, the renderer's main-thread work per frame shall stay under 16 ms at p95 during a scripted scroll at 5,000 px/s for 10 s. [example] |
+| REQ-UI-114 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a window whose content area is 1280 by 800 CSS px on the reference machine, the compositor shall drop at most 1% of frames during a scripted scroll at 5,000 px/s for 10 s. [example] |
 | REQ-UI-032 | While a session of 100,000 records is open on the reference machine, for each query in `fixtures/perf/queries.json` (a rare token, a common token, a prefix), the first 50 results shall be painted within 500 ms of the search request. [example] |
 | REQ-UI-033 | The renderer shall load fonts only from bundled files. [example] |
 
@@ -330,7 +372,7 @@ Terms:
 | REQ-UI-050 | The session list container's `scrollTop` and `scrollLeft` shall stay 0. [example] |
 | REQ-UI-107 | The session list's visible offset shall change only in a renderer commit that also updates the band, with wheel, trackpad, keyboard, focus and scrollbar input handled in script. [example] |
 | REQ-UI-035 | If the painted rows span more than one source file or transcript, then the band shall show the first and last of each and their counts. [example] |
-| REQ-UI-044 | If no record is fully visible, then the band shall show the locator of the record covering the viewport and the visible byte range within it. [example] |
+| REQ-UI-044 | If no record is fully visible, then the band shall show the locator of the record covering the viewport and the visible byte range within it, or, when the viewport shows the end of one record and the start of the next, the locator and visible byte range of each, marked partial. [example] |
 | REQ-UI-004 | The band's field set and field order shall be configurable. [example] |
 | REQ-UI-047 | The band's position shall be configurable to any window edge. [example] |
 | REQ-UI-048 | The band's density shall be configurable. [example] |
@@ -358,8 +400,8 @@ Terms:
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-EXP-001 | When a user exports the visible area, the app shall write a PNG of it with the band. [example] |
-| REQ-EXP-002 | When a user exports a range as PDF, the app shall render it in a hidden export window without virtualization, at a fixed width and scale. [example] |
-| REQ-EXP-015 | When a user exports a range as PDF, the app shall lay it out and print it in chunks of at most 32 Mi rendered code units (a marker counts its rendered length). [example] |
+| REQ-EXP-002 | When a user exports a range as PDF, the app shall render each chunk (REQ-EXP-015) in a new hidden export window that is closed after its print, without virtualization, at a fixed width and scale. [example] |
+| REQ-EXP-015 | When a user exports a range as PDF, the app shall lay it out and print it in chunks of at most 4 Mi rendered code units (a marker counts its rendered length, and at least 16). [example] |
 | REQ-EXP-016 | An HTML export shall be written as one file of the viewer and data blocks (REQ-EXP-005), with no export window. [example] |
 | REQ-EXP-008 | Every PDF and HTML export shall render record content from record bytes through the session view's text renderer (REQ-UI-006, 026, 027). [property] |
 | REQ-EXP-017 | Every PDF and HTML export shall include every byte of each record in its range. [property] |
@@ -463,8 +505,8 @@ IDs REQ-SEC-001 to 049 and 400 to 449
 | REQ-SEC-044 | If a renderer or export window's process exits unexpectedly, then the main process shall save the exit's details as a pending `process-exit` custody entry. [example] |
 | REQ-SEC-045 | The utility process shall append each pending `process-exit` entry that REQ-SEC-044 saves as its next writing job (REQ-SEC-037). [example] |
 | REQ-SEC-046 | If a renderer or export window's process exits unexpectedly, then the main process shall offer to reload. [example] |
-| REQ-SEC-018 | While a PDF export renders, the export window shall hold at most one chunk (REQ-EXP-015) in its DOM, whatever the size or content of the range or of any one record. [example] |
-| REQ-SEC-047 | While a PDF export renders, the export window's process shall stay under the memory bound the export spike records here, whatever the size or content of the range or of any one record. [example] |
+| REQ-SEC-018 | While a PDF export renders, each export window shall hold at most one chunk (REQ-EXP-015) in its DOM, whatever the size or content of the range or of any one record. [example] |
+| REQ-SEC-047 | While a PDF export renders, each export window's process shall keep its working set under 3 GiB, whatever the size or content of the range or of any one record. [example] |
 | REQ-SEC-014 | Release builds shall turn off the RunAsNode, EnableNodeOptionsEnvironmentVariable, EnableNodeCliInspectArguments and GrantFileProtocolExtraPrivileges fuses and turn on ASAR integrity and only-load-from-ASAR. [example] |
 | REQ-SEC-019 | If a release build starts with a `--remote-debugging-port`, `--remote-debugging-pipe`, `--inspect`, `--inspect-brk` or `--js-flags` switch, then it shall exit before it opens a window or the library. [example] |
 | REQ-SEC-020 | The app and the CLI shall write product logs only inside the library, with the permissions of RFC-0002 REQ-SEC-061. [example] |
@@ -515,7 +557,9 @@ the main process answers with single-use tokens (REQ-SEC-007, 015, 023,
 024, 026, 027), and every other request carries tokens, never paths. The
 main process cannot tell preload code from main-world code in the same
 frame, so the guarantee rests on context isolation and on no bridge
-function taking a path string.
+function taking a path string. A dropped path that no longer exists, or a
+folder that cannot be read, still resolves, so the main process checks
+each path before it issues a token (REQ-UI-015, 065).
 
 The utility process ingests and streams progress; the renderer pages
 records over IPC, each page capped (REQ-SEC-012). In `--cli` mode the core
@@ -678,6 +722,14 @@ of an entry in the methodology's "Rendering and its transformations": `markdown`
   scrollbar set the offset, and rows move by a transform in the same React
   commit as the band (REQ-UI-034, 050, 107). Keyboard scrolling and the
   accessibility tree keep working through those handlers.
+- TanStack Virtual's scroll commands clamp to the container's
+  `scrollHeight`, which a clip container does not grow, and Chromium caps
+  an element's height at about 2^25 device pixels, below a 100,000-record
+  session's height, so viewsesh computes every scroll target from the
+  virtualizer's measurements and writes its offset store itself. The
+  offset stays on whole device pixels, so the band and the painted rows
+  agree at the viewport's edges
+  ([spike 7141-65](../docs/research/7141-65-100k-rows.md)).
 - Field providers register an ID, a label, a function from the painted-row
   state to text, and a default position.
 - No hash of the visible rows: it would change on every scroll. Hash-stamped
@@ -692,11 +744,18 @@ bundled (candidates await tool evaluation).
 
 ### Exports
 
-A PDF export renders in the hidden export window of REQ-EXP-002, with the
-export token set and the session view's text and content renderers
-(REQ-EXP-014). Chunks are measured in rendered code units, markers at their
-rendered length, so hostile bytes cannot inflate a chunk (REQ-EXP-015,
-REQ-SEC-018).
+A PDF export renders each chunk in a new hidden export window of
+REQ-EXP-002, with the export token set and the session view's text and
+content renderers (REQ-EXP-014). Chunks are measured in rendered code
+units, each marker at its rendered length and at least 16, so hostile
+bytes cannot inflate a chunk or fill it with elements. Memory follows a
+chunk's DOM elements, and Chromium gives back only part of what a chunk
+used when its DOM is emptied, so a window prints one chunk and closes
+(REQ-EXP-002, 015, REQ-SEC-018, 047;
+[spike 7141-65](../docs/research/7141-65-export-memory.md)). Each chunk
+is one PDF file, numbered "file k of K" (REQ-EXP-003): the export
+spike's own 100,000-record profile, with REQ-UI-009's line sizes, made
+146 files. v0.1 does not join them; joining files waits for RFC-0006.
 
 The export paginates in the DOM in two passes, after
 `document.fonts.ready`. Every page container reserves a footer region of
@@ -853,10 +912,21 @@ search and index processes read the same store with the same privileges:
 a memory-safety flaw in SQLite reached through a crafted store would run
 as the user. RFC-0002's SQLite hardening (REQ-SEC-059, 084 to 086) lowers
 that risk but does not remove it. Node's permission model (REQ-SEC-021,
-400) confines the CLI's own JavaScript but not `node:sqlite` or native code
-([spike 7141-32](../docs/research/7141-32-node-perm-spike.md)), so
+400) confines the CLI's own JavaScript under plain Node but not
+`node:sqlite` or native code
+([spike 7141-32](../docs/research/7141-32-node-perm-spike.md)). No
+Electron process of a release build runs under it: Electron ignores
+`--permission` on its command line and in a `utilityProcess`'s
+`execArgv`, and reads it only from `NODE_OPTIONS`, which a packaged app
+strips and the release fuses turn off
+([spike 7141-65](../docs/research/7141-65-electron-permission.md)). So
 REQ-SEC-059 and 084 to 086, the working copies of RFC-0002 REQ-PRV-006,
-050 and 051, and an `ATTACHED` limit of 0 stay the defence. Grants cannot
+050 and 051, and an `ATTACHED` limit of 0 stay the defence in every
+process, the packaged CLI included. Node 24's model leaves network
+connects open (24.22.3 in search spike S1 of mission 7141-67; 24.23.0,
+which has no network scope, in spike 7141-65), and REQ-SEC-021 applies
+from Node 25, so REQ-SEC-010's OS-level network test runs the CLI under
+the Node 24 floor as well as under the current release. Grants cannot
 narrow at runtime, so the CLI under plain Node computes them, creates its
 temporary working-copy directory when there is no library, and starts
 itself again under `--permission`; the first process deletes that
@@ -866,8 +936,8 @@ directory when the second exits.
 
 | Layer | Proves |
 |-------|--------|
-| Spike before acceptance: `webUtils.getPathForFile` on a dropped directory on three OSes | REQ-UI-001 (gate) |
-| Integration: Playwright `setInputFiles` on a hidden `webkitdirectory` input feeds disk-backed `File`s to the preload resolver; a DOM test proves the drop handler forwards to the same function; one manual drag per OS recorded in the validation report; the dialog path; a file, an empty and an unreadable folder | REQ-UI-001, 013, 015, 065 |
+| Spike 7141-65 (drop path): `webUtils.getPathForFile` returned dropped directories' paths through CDP drops on macOS, Ubuntu and Windows; a manual drag per OS before release (next row) | REQ-UI-001 (gate, passed for CDP drops) |
+| E2E through Playwright on the three OSes: CDP `Input.dispatchDragEvent` drops of a folder, two folders, a file, an empty, an unreadable and a missing folder reach the preload's drop API, which resolves each with `webUtils.getPathForFile`; a page-built `new File()` gets no token; one manual drag per OS recorded in the validation report; the dialog path | REQ-UI-001, 013, 015, 065, REQ-SEC-015, 026, 401 |
 | E2E: custodian field and `--custodian` give two custodians for the same fixture from two paths | REQ-UI-023, 042, 063, REQ-CLI-007, 013 |
 | E2E: outcome counts and file lists for a tree with unknown, unreadable and credential files | REQ-UI-014, 064 |
 | DOM tests over fixtures with known values: library rows, absent values, relation counts, a synthetic `.pb` as "preserved, not decoded" | REQ-UI-016, 045, 066 |
@@ -901,13 +971,13 @@ directory when the second exits.
 | Typecheck and lint: every rendered value is a `RenderValue`; unit: every registry entry and method ID appears as literal text in its section of the bundled methodology | REQ-UI-008, 028, 103 |
 | String-table test against a blocklist; the class-mark legend and the "local clock, unverified" label are in the string table | REQ-UI-029, 104 |
 | Property: generated FTS5 metacharacters never raise; generated strings with at least one token are found, the oracle computed by the same tokenizer; empty and timed-out results use the required wording; each result is labelled with the method or methods that found it; an empty result names each method that ran, and a timed-out one each leg that did not finish | REQ-UI-030, 031, 046 |
-| Playwright with Chromium tracing on the reference machine, in a dedicated job, after the 100k-row spike records its numbers here | REQ-UI-009, 032, 105 |
+| Playwright with Chromium tracing on the reference machine, in a dedicated job: the `fixtures/perf/` session in a library built before the timed steps, one discarded launch, then five launches, each timing the open to painted rows and band (the commit, then the next frame), a 10 s scripted scroll (main-thread work per frame; dropped frames from the trace's frame reports; the band against the DOM and `scrollTop` 0 in every frame) and each `queries.json` query to its first 50 results painted; the job records the CPU class and gates on the median of the five, each target held to the slowest class seen (Terms) ([spike 7141-65](../docs/research/7141-65-100k-rows.md)) | REQ-UI-009, 032, 034, 050, 105, 114 |
 | Unit: `document.fonts` sources are bundled; no `local()` faces | REQ-UI-033 |
 | Playwright with CDP screencast or tracing frame capture during real input (mouse wheel, PageDown and arrows, a scrollbar drag, a synthetic trackpad fling): every frame's band range equals its visible rows or shows the marker; after Tab and Shift+Tab through every focusable element of the overscan rows (each row entered with Enter, as RFC-0011 REQ-UI-217 says), `scrollIntoView()` on an overscan row, a selection drag past the bottom edge and an accessibility scroll action, the container's `scrollTop` is 0 and every frame still matches; one tall record; spans of files and transcripts; content roots equal across a fresh store; hidden-field marker; test provider; registering a provider at runtime throws; token swap; lint bans literal styles; each setting changes DOM order, position or spacing; the path field is absent until turned on | REQ-UI-003 to 005, 034 to 038, 044, 047 to 050, 106 to 109 |
 | Unit with an injected build date | REQ-UI-039 |
 | Golden-file exports, compared by extracted text and per-page footers (HTML: the static footer text), with their data verified by `viewsesh verify` with no library; records with locators and IDs long enough to wrap the footer, exported across 3 files: n runs 1 to m with no gap or repeat, m equals the PDFs' page total, each footer's first and last locators equal the first and last records extracted from its page, every page prints the same anchor and "file k of K", and the one custody entry lists all three file hashes; the custody sidecar beside each file chains to the printed anchor | REQ-EXP-001 to 004, 016, 021 to 023 |
 | Fault injection: a second pass forced to give one extra page fails the export, writes no custody entry and leaves no files | REQ-EXP-013, 019, 020 |
-| Export spike on the reference machine records the memory bound; then export ranges holding a generated 1 GiB line of 0xFF bytes, of U+200B, and of alternating U+202E and U+2066 (escaped and literal), and separately the 100,000-record REQ-UI-009 profile, sampling the export process with `app.getAppMetrics`: the DOM holds at most one chunk, node count and memory stay under the bound, and the export completes | REQ-EXP-002, 015, REQ-SEC-018, 047, REQ-UI-051 |
+| Export ranges holding a generated 1 GiB line of 0xFF bytes, of U+200B, and of alternating U+202E and U+2066 (escaped and literal), a 64 MiB line of alternating invalid bytes 0xFE and 0xFF, and separately the 100,000-record REQ-UI-009 profile, sampling every export window's process with `app.getAppMetrics` at least every 100 ms: each window holds at most one chunk and is closed before the next opens, memory stays under 3 GiB, and the export completes (on the reference machine the literal 1 GiB line took 1 h 51 min to 2 h 44 min, so it runs in a dedicated job) | REQ-EXP-002, 015, REQ-SEC-018, 047, REQ-UI-051 |
 | Property with tiny injected windows: records holding multi-byte UTF-8, invalid bytes and escaped and literal REQ-UI-026 code points at every offset around each window edge give windowed export text equal to the unwindowed transformation, every marker present | REQ-EXP-008, REQ-UI-026, 027 |
 | A PNG with a record cut at an edge and a tall record shows the markers, and its sidecar holds every byte of every visible record; a CLI JSON export equals the stored records byte for byte | REQ-EXP-011, 012, 018 |
 | Property: invalid UTF-8, bidi and 3 MB records give parsed PDF and HTML text equal to the documented transformation of the bytes, with every marker; export records 10 to 20 and the data block holds exactly those record hashes; a scan of the library after the export finds no rendered HTML | REQ-EXP-005, 008, 009, 017, 024 |
@@ -921,21 +991,30 @@ directory when the second exits.
 | Unit: `..`, `%2e%2e`, encoded backslashes, absolute paths and symlinks get 404 | REQ-SEC-006, 022 |
 | E2E: IPC from a child frame and another origin is rejected; every channel but drop resolution rejects raw path strings, reused tokens and another window's tokens, and logs a rejected path only as its hash; a contract test lists every bridge function and shows none passes a main-world string to the drop-resolution channel; a synthetic `new File()` gets no token; the GUI started with a path argument and a `second-instance` event ingests nothing | REQ-SEC-002, 007, 015, 017, 023 to 029, 401 |
 | Lint over first-party source (Biome, approved under D7141-069: `noRestrictedImports`, `noRestrictedGlobals`, `noDangerouslySetInnerHtml`, `noRestrictedElements` and GritQL plugins, each with a must-fail fixture), since bundled libraries such as React contain the banned sinks; a bundle scan for network modules only, which finds them only in the modules RFC-0010 REQ-SEC-309 names; startup replaces the globals in every process but the update process and in each worker thread before any module loads (RFC-0012 REQ-SEC-463's test) | REQ-SEC-009, 011, 032 |
-| OS-level network accounting (Linux: a network namespace with no route and a connect audit; macOS and Windows: firewall or ETW audit) over a scripted app session and a CLI ingest, verify and export: with updates off, no connection and no DNS query; with updates on, against the release artifact (RFC-0010 test plan), connections and DNS queries only by or for the update process, to RFC-0010 REQ-SEC-301's hosts, and none by the CLI | REQ-SEC-010 |
+| OS-level network accounting (Linux: a network namespace with no route and a connect audit; macOS and Windows: firewall or ETW audit) over a scripted app session and a CLI ingest, verify and export, the CLI run under the `tool-pins.json` floor Node (`floor` job; Node 24, whose `--permission` does not block network connects) and under the current release: with updates off, no connection and no DNS query; with updates on, against the release artifact (RFC-0010 test plan), connections and DNS queries only by or for the update process, to RFC-0010 REQ-SEC-301's hosts, and none by the CLI | REQ-SEC-010 |
 | Unit: page caps; kill the utility process mid-ingest, the renderer and the export window mid-render: a utility process appends each `process-exit` entry with its fields (plus `ingest-interrupted` for the ingest), the stopped job is reported and not run again, queued jobs survive, and a spy shows the main process opening no database file; three kills within 60 s stop the restarts with a message; pending entries survive a quit and a kill of the main process and are appended, before any other job, at the next start, a pending file whose ID the log already holds is not appended again, and pending files are owner-only; kill the update process mid-check and find no custody entry | REQ-SEC-012, 013, 016, 033 to 046 |
 
 ## Unresolved questions
 
-- Does `webUtils.getPathForFile` return a dropped directory's path? Suggested
-  answer: the spike gates REQ-UI-001. If it does not, D7141-005 needs a
-  decision, because the dialog alone does not meet it.
-- Are 1 s and 500 ms right for the reference machine? Suggested answer: keep
-  them as targets; the spike records the measured numbers here before
-  acceptance.
-- What chunk size and memory bound for PDF exports? Suggested answer: start
-  at 32 Mi rendered code units; the export spike measures memory on the
-  reference machine, including the hostile-content cases, and records both
-  numbers here before acceptance.
+- Does `webUtils.getPathForFile` return a dropped directory's path?
+  Answered by [spike 7141-65](../docs/research/7141-65-drop-path.md): yes.
+  In Electron 45.6.2, sandboxed and context-isolated, it returned each
+  dropped directory's path on macOS, Ubuntu 24.04 and 26.04 and Windows
+  Server 2025, for CDP drops that reach Chromium's own drop handling, and
+  `""` for a page-built `File`. A dropped path that does not exist, or an
+  unreadable folder, resolves too, so the main process checks each path
+  (REQ-UI-015, 065). The question stays open until the manual drag per
+  OS (test plan) is recorded, since CDP does not exercise the OS's own
+  drag data.
+- Are 1 s and 500 ms right for the reference machine? Answered by
+  [spike 7141-65](../docs/research/7141-65-100k-rows.md): yes, keep both.
+  The open took 304 to 312 ms (medians of five, the final run's four
+  jobs) on the CPU GitHub assigned most often and 550 ms on the slowest
+  seen. The first 50 results of each of three unranked FTS5 queries
+  (rare, common, prefix) took 2.7 to 19.9 ms; RFC-0012's search process
+  is still to be measured. Scrolling dropped at most one frame of 601.
+  REQ-UI-105 now bounds the work per frame, since a 60 Hz display spaces
+  frames 16.7 ms apart, and REQ-UI-114 the dropped frames.
 - When does the app move to Electron 46? Suggested answer: start on 45.6.2;
   move when 46 is stable.
 - Which Markdown parser does the content renderer use? Suggested answer: a
@@ -948,11 +1027,3 @@ directory when the second exits.
   RFC-0003's field catalog gains a render role and an optional tab width
   per field; until it has them, a field with no role renders as a code
   block, its tab width 8.
-- Should the utility and parse processes, and the CLI, run under Node's
-  permission model? Answered for the CLI by
-  [spike 7141-32](../docs/research/7141-32-node-perm-spike.md): partly. It
-  does not confine `node:sqlite` or native code, so it does not lower the
-  SQLite risk; it is kept as a seat belt for the CLI's own JavaScript
-  (REQ-SEC-021). Open for the app: do `utilityProcess` and the main process
-  accept `--permission`? Suggested answer: the Electron spike answers it
-  before acceptance.

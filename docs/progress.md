@@ -391,25 +391,49 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     to RFC-0001 to 0004, RFC-0008, RFC-0011, the methodology and
     `PRIVACY.md`, with REQ-BLD-103 for model releases; RFC-0012 v1.14
     records them as made.
+  - Merged as PR #31 (`b9a86b7`, mission 7141-65): research notes on six
+    spikes. The writer lock passes on Ubuntu and Windows Server as on
+    macOS; a dropped folder's path resolves on every OS tested (Windows
+    Server 2025, not Windows 11); no Electron process of a release build
+    runs under Node's permission model; a 100,000-record session opens in
+    303 to 550 ms (medians, every CPU seen) and scrolls at the display's
+    frame rate; 32 Mi PDF chunks with markers crashed the export window,
+    while 4 Mi chunks, each marker counted as at least 16 and each chunk
+    in a new window, stayed under 1.6 GiB; Vitest runs under Electron's
+    Node.
+  - Merged as PR #29 (`a7070d3`, mission 7141-74): RFC-0013 v1.4,
+    application files and logging, Proposed, with research note 7141-74
+    on its runner spikes; its amendments to other documents and its
+    RFC-0004 rows (REQ-SEC-500 to 533) follow in the mission's second
+    pull request.
+  - Mission 7141-75 opened PR #33, which applies PR #31's results:
+    RFC-0001 v1.15 (the drop path, the rendering targets with new
+    REQ-UI-114, PDF chunks of 4 Mi with a 3 GiB bound and one file per
+    chunk, the permission model), RFC-0002 v1.13 (the lock measured on
+    three OSes; D7141-132's refusal stated, with its check in RFC-0013),
+    RFC-0008 v1.12 (Vitest under Electron, the 24.24.0 floor, Linux
+    `chrome-sandbox`) and the Vitest record v1.2 (RFI 8097-4-5 answered).
+    The session commander ruled, review after: RFC-0002 adds no
+    network-refusal requirement, since RFC-0013's REQ-SEC-512 to 514
+    hold it; the reference machine's targets are checked against the
+    slowest runner CPU class seen.
 - **Next** (every open to-do in the session's record, in order):
-  1. **Running:** missions 7141-65 (spikes: the writer lock on Windows
-     and Linux, `getPathForFile`, `utilityProcess` and `--permission`,
-     100k-row rendering, export memory, Vitest under Electron), 7141-67
-     (search spikes S2 to S5 and S8: indexing rate, query time at scale
-     and where an approximate index is needed, query time while
-     embedding runs), 7141-70 (scaffolding), 7141-72 (this log, the
-     decision rows, the follow-ups) and 7141-74 (RFC-0013), under the
-     commander's "90) proceed with all work that is not blocked. all
-     missions are approved to download packages adhering to web
-     standards and tool-eval guidance." (RFI 7141-90).
+  1. **Running:** missions 7141-67 (search spikes S2 to S5 and S8:
+     indexing rate, query time at scale and where an approximate index is
+     needed, query time while embedding runs), 7141-70 (scaffolding),
+     7141-74 (RFC-0013) and 7141-75 (the spike amendments, PR #33, then
+     RFC-0012 from 7141-67's results), under the commander's "90) proceed
+     with all work that is not blocked. all missions are approved to
+     download packages adhering to web standards and tool-eval guidance."
+     (RFI 7141-90).
   2. **D7141-125 remediation:** the rest of the repository's agent-facing
      files rewritten as plain positive instructions, each rule's meaning
      checked before and after: `agents/prompts/` and `agents/rules/`
      (mission 7141-70); the commander's aitools rules through an aitools
      issue (cross-repo); and the `lint:instructions` check that enforces
      it (D7141-138; RFC-0005 v1.6, REQ-HRN-067).
-  3. **Acceptance:** RFC-0001 after the spike results; RFC-0002 after the
-     Windows and Linux writer-lock evidence; RFC-0011; RFC-0012.
+  3. **Acceptance:** RFC-0001 and RFC-0002 once PR #33 merges; RFC-0011;
+     RFC-0012.
   4. **Split-ID citations** outside RFC-0001 and 0002, now that PR #27
      has merged RFC-0012's amendments: RFC-0003, 0006 and 0008, `PRIVACY.md`,
      agentic-development, the tool records and the fixtures (their
@@ -417,15 +441,15 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      RFC-0011's "Still to make" list names the RFC-0009 test-row change
      that mission 7141-72 made; accepted RFC-0009 now cites Proposed
      RFC-0011's REQ-UI-236, to be confirmed when RFC-0011 is accepted.
-  5. **Spike-results amendments**, after missions 7141-65 and 7141-67
-     report: RFC-0001 (Electron's utility process does not enforce
-     `--permission`; Node 24's `--permission` does not block network
-     connects, to re-test on 24.24.0, and the network test covers the
-     CLI on the Node 24 floor; macOS `allow-jit` on the app and its
-     helper; the Linux Chromium sandbox in packaging), RFC-0008 (a
-     Developer ID release smoke on the macOS runner; entitlements) and
-     RFC-0004 (residual risks). RFC-0001 and RFC-0008's "24.22.3 at this
-     version" becomes 24.24.0.
+  5. **Spike-results amendments** (mission 7141-75): PR #33's reviews and
+     merge; then a second pull request with mission 7141-67's proposals
+     for RFC-0012 (S2 to S5, S8, the scale projection, one text per
+     inference) and two items for RFC-0002 and RFC-0012 (the Store's
+     `setReadBigInts(true)`; FTS5 merges after many small write
+     batches); the export-memory note's v1.3 with the result of the
+     whole 1 GiB alternating-invalid-byte run (job 148598447763), checked
+     against RFC-0001's 3 GiB bound. The floor job's network test covers
+     Node 24.24.0 itself, whose network connects no spike tested.
   6. **RFC-0013, application files and logging** (mission 7141-74, from
      research 7141-69 and D7141-127 to 135), with its amendments A1 to
      A5, A7 and A8 to RFC-0001, 0002, 0004, 0008, 0010 and 0011 and the
