@@ -18,6 +18,7 @@ Index of viewsesh design proposals. Process:
 | [0010](0010-updates.md) | Updates | Accepted |
 | [0011](0011-user-interface.md) | User interface | Proposed |
 | [0012](0012-search.md) | Search | Proposed |
+| [0013](0013-application-files-and-logging.md) | Application files and logging | Proposed |
 | [0014](0014-harness-evaluation.md) | Harness evaluation | Proposed |
 
 ## Requirement ID ranges
@@ -35,6 +36,7 @@ Reserved so that RFCs written in parallel never collide:
 | `REQ-SEC-300` to `349` | 0010 |
 | `REQ-SEC-350` to `399` | 0011 (user interface) |
 | `REQ-SEC-450` to `499` | 0012 (search) |
+| `REQ-SEC-500` to `549` | 0013 (application files and logging) |
 | `REQ-STO-001` to `009`, `050` to `099` | 0001 |
 | `REQ-STO-010` to `049`, `100` to `149` | 0002 |
 | `REQ-EXP-001` to `099` | 0001 (v0.1 exports) |
@@ -42,7 +44,9 @@ Reserved so that RFCs written in parallel never collide:
 | `REQ-EXP-200` to `299` | 0009 (session exports) |
 | `REQ-UPD-001` and up | 0010 (updates; the area is declared there) |
 | `REQ-SRC-001` and up | 0012 (search; the area is declared there) |
-| `REQ-UI-001` to `199`, `REQ-CLI` | 0001 |
+| `REQ-PTH-001` and up, `REQ-LOG-001` and up | 0013 (application paths and logging; the areas are declared there) |
+| `REQ-UI-001` to `199`, `REQ-CLI-001` to `099` | 0001 |
+| `REQ-CLI-100` to `149` | 0013 (command-line output) |
 | `REQ-UI-200` to `299` | 0011 |
 | `REQ-PRV`, `REQ-DED` | 0002 |
 | `REQ-ING` | 0003 |
