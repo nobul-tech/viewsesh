@@ -130,14 +130,14 @@ export const KINDS = {
   benign: { records: (o) => benignRecords(o.seed, o.records ?? BENIGN_RECORDS) },
   // test-row hostile kinds
   ff: { pattern: Buffer.from([0xff]), json: false }, // invalid bytes; collapse
-  zwsp: { pattern: enc('​'), json: false }, // U+200B literal; collapse
-  'bidi-lit': { pattern: enc('‮⁦'), json: false }, // never collapse
+  zwsp: { pattern: enc('\u200b'), json: false }, // U+200B literal; collapse
+  'bidi-lit': { pattern: enc('\u202e\u2066'), json: false }, // never collapse
   'bidi-esc': { pattern: Buffer.from('\\u202E\\u2066', 'latin1'), json: true },
   // densest marker content under this spike's labels: alternating invalid
   // bytes, one 4-code-unit marker per byte
   'bad-alt': { pattern: Buffer.from([0xfe, 0xff]), json: false },
   // intermediate density: 56 ASCII characters then one U+202E marker
-  mix: { pattern: enc(`${'abcdefgh'.repeat(7)}‮`), json: false },
+  mix: { pattern: enc(`${'abcdefgh'.repeat(7)}\u202e`), json: false },
 };
 
 function* benignRecords(seed, n) {
