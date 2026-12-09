@@ -102,10 +102,10 @@ Search runs on your machine. Semantic search uses a model bundled with
 the app and sends nothing anywhere. Whether or not semantic search is on,
 viewsesh keeps vectors derived from transcript text in the
 `index/search.db` files of the library folder, unencrypted like the rest
-of the library; they may reveal some of that text. It keeps no history of
-your searches. Remove Search Index, in the settings, deletes those files,
-and the app then builds a new index from the library while it runs
-([RFC-0012](rfcs/0012-search.md)).
+of the library; they may reveal some of that text. viewsesh keeps no
+history of your searches. Remove Search Index, in the settings, deletes
+those files, and the app then builds a new index from the library while
+it runs ([RFC-0012](rfcs/0012-search.md)).
 
 Downloaded updates wait in an `updates` folder in the app's user-data
 directory, outside the library and readable only by your OS user, until

@@ -16,17 +16,19 @@ mission 7141-19):
   REQ-UI-046 names each leg that did not finish; REQ-CLI-001 adds `search`
   and `index`; REQ-STO-005 adds `onnxruntime-web`'s WebAssembly build;
   REQ-STO-007 lets the search and index processes read `viewsesh.db`;
-  REQ-SEC-009 adds search and index code; REQ-SEC-032 covers each worker
-  thread, before it loads other code; REQ-SEC-021 grants the model
-  directory and `settings.json` to `search` and `index`, and write access
-  to `settings.json` for `index --pause` and `--resume`; Components drops
-  search from the utility process, adds the search and index processes,
-  and says their exits write no custody entry. "Versions and patches"
-  gives the CLI's Node floor as the one `.github/tool-pins.json` names,
-  24.24.0 at this version (D7141-112). The process-exit test row no longer
-  kills the utility process mid-search, since search left that process
-  (RFC-0012 covers the search process). IDs keep their numbers while
-  this RFC is Proposed.
+  REQ-SEC-009 adds search and index code; REQ-SEC-032 adds each worker
+  thread and replaces the globals before other code loads; REQ-SEC-021
+  grants the model directory and `settings.json` to `search` and `index`,
+  and write access to `settings.json` for `index --pause` and `--resume`;
+  "Components" drops search from the utility process, adds the search and
+  index processes, and says their exits write no custody entry.
+  "Versions and patches" gives the CLI's Node floor as the one
+  `.github/tool-pins.json` names, 24.24.0 at this version (D7141-112). The
+  process-exit test row no longer kills the utility process mid-search,
+  since search left that process (RFC-0012 covers the search process).
+  IDs keep their numbers while this RFC is Proposed. Doc review 2e00-18
+  refilled the utility process's entry in "Components" and kept
+  "release" in "Versions and patches"; no requirement changed.
 - v1.13 (2026-12-09, mission 7141-66-ui-rfc): the band's frame test row
   reaches the controls of overscan rows with Enter, as RFC-0011 REQ-UI-217
   says; no requirement changed.
@@ -485,9 +487,9 @@ apps/desktop
                    pending process-exit entries; opens no database file
                    outside --cli mode (REQ-STO-007)
   utility process  core: ingest, store, verify, session exports; no
-                   search in the app (RFC-0012);
-                   takes the writer lock per writing job and appends
-                   process-exit entries (node:sqlite is synchronous)
+                   search in the app (RFC-0012); takes the writer lock
+                   per writing job and appends process-exit entries
+                   (node:sqlite is synchronous)
   parse process    one per foreign SQLite source set: no library handle,
                    streams records to the utility process (RFC-0002 REQ-SEC-060)
   update process   one per update check, then ended: the only network client,
@@ -788,9 +790,9 @@ at the version its
 [evaluation record](../docs/engineering/tool-evaluations/README.md) pins
 (D7141-069); electron-builder is not adopted. A security release follows
 each Electron security patch within 14 days. The CLI's Node floor
-(REQ-CLI-006) is the floor that `.github/tool-pins.json` names (24.24.0 at
-this version), and it follows each 24.x security release through a change
-to that file, not to a requirement (RFC-0008 Design, "Toolchain").
+(REQ-CLI-006) is the release that `.github/tool-pins.json` names, 24.24.0
+at this version, and it follows each 24.x security release through a
+change to that file, not to a requirement (RFC-0008 Design, "Toolchain").
 
 ## Alternatives
 
