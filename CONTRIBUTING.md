@@ -77,6 +77,12 @@ record.
   neither unless a listed bot wrote it, and one whose author address is
   not `info@nobul.tech`, a listed bot's or the address of its own
   `Signed-off-by` (REQ-HRN-020 to 022, REQ-BLD-054, 055 and 086).
+- **A pull request lands on `main` as one squash commit.** If you wrote
+  every commit in it and signed them off, the squash commit keeps you as
+  its author, with your `Signed-off-by`. If an agent wrote any of them, the
+  squash commit is by `info@nobul.tech` and carries every agent
+  attestation, and each person's sign-off is kept
+  ([RFC-0007, "Squash merges"](rfcs/0007-agent-attestation.md#squash-merges)).
 - To update your branch, run `git fetch`, then
   `git merge --signoff origin/main`. Do not use GitHub's "Update branch"
   button: its merge commit carries no sign-off.
