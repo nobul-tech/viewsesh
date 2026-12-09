@@ -9,6 +9,14 @@
 
 Versions:
 
+- v1.14 (2026-12-09, orchestrator 7141-68-search-rfc, pull request 2 of
+  mission 7141-68): status text only, no requirement changed: "Changes
+  other documents need" records that its items are made (pull request 11
+  for `rfcs/README.md`, PR 2 for the rest); Unresolved question 4 cites
+  RFC-0008 REQ-BLD-103, which PR 2 adds. Doc review 2e00-19 refilled
+  that section's lead and reworded its clause on deviations. D7141-118,
+  123, 125, 126, 129, 131 and 133 are cited as recorded (pull request
+  26).
 - v1.13 (2026-12-09, mission 2e00-13-v113): re-review 2e00-12 of v1.12
   (R) and session commander 7141's items on decisions D7141-126, 129, 131
   and 133 (S).
@@ -308,7 +316,7 @@ its answer here:
 | "forgiving of spelling errors" | REQ-SRC-004 to 006, 127 to 130 |
 | "similar words/meaning or adjacent items" | REQ-SRC-003 and 126 (word forms), 020 and 155 to 157 (meaning), 014 (neighbouring records), 015 and 148 (more like this) |
 | "a toggle to enable/disable semantic search" | REQ-SRC-021, 158 to 160, 162; "Unresolved questions" (its default) |
-| "semantic search backend services available for queries always.  the toggle ... is for queries only" | REQ-SRC-021, 116, 158 to 160, 162, 203, 204, 246, 249, 250; D7141-123 (to be recorded by mission 7141-72); Design, "Indexing" |
+| "semantic search backend services available for queries always.  the toggle ... is for queries only" | REQ-SRC-021, 116, 158 to 160, 162, 203, 204, 246, 249, 250; D7141-123; Design, "Indexing" |
 | "how are results aggregated from semantic and keyword search?" | REQ-SRC-030 to 033, 175 to 177; Design, "Fusion" |
 | "forgiving and show in context for sure" | REQ-SRC-004 to 006, 010 to 019, 106, 107, 127 to 130, 141 to 154 |
 | "how does the model handle incremental ingests of sessions?" | REQ-SRC-044 to 049, 201 to 210; Design, "Indexing" |
@@ -316,7 +324,7 @@ its answer here:
 | "does the entire model have to be reproduced?" | No: REQ-SRC-060 to 066, 221 to 224; Design, "Generations" |
 | "we cant hang ... still need to return search results while indexing/embeddings are calculating" | REQ-SRC-042, 046, 047, 081, 110 to 115, 117, 119, 120, 178 to 195, 197, 204 to 206, 229, 235 to 237; Design, "Processes" |
 | "support 10s or 100s of GBs ... v0.1 can be 10s of GBs" | REQ-SRC-080 to 084, 229 to 234; Design, "Scale" |
-| "pause/resume/reindex should all be supported actions on embeddings" | REQ-SRC-048, 207 to 209, 263 to 285, 316, 317; D7141-126 (to be recorded by mission 7141-72); Design, "Indexing" |
+| "pause/resume/reindex should all be supported actions on embeddings" | REQ-SRC-048, 207 to 209, 263 to 285, 316, 317; D7141-126; Design, "Indexing" |
 | "what about sqlite3 fts?" | REQ-SRC-007, 053, 131, 286 to 299; Design, "Keyword index maintenance" |
 | "is indexing multithreated?" | REQ-SRC-113, 300 to 304; Design, "Processes" and "Indexing" |
 | "what will be ghe behavior when we are in the middle of an index and we ingest or delete sessiins?" | REQ-SRC-305 to 316; Design, "Changes during an index run" |
@@ -1502,7 +1510,7 @@ whether Pause stays, given that embedding always runs (v1.12; the
 commander answered RFI 7141-114 with "114) pause/resume/reindex should
 all be supported actions on embeddings", and Pause lasts until Resume,
 D7141-126; REQ-SRC-207 to 209 and 263 to 285). Closed in v1.13 by
-decisions to be recorded by mission 7141-72: which markers keep backups
+decisions D7141-129, 131 and 133: which markers keep backups
 and content indexers out of `index/` (derived data, `index/` and `work/`
 included, is excluded from backups and OS indexers with uniform names,
 and the library is marked for indexers to skip, D7141-133; the markers
@@ -1525,8 +1533,8 @@ relay follows RFC-0013, and REQ-SRC-182 allows either).
    section 11); the tool-evaluation record reads the date of `536a9f24`.
 4. **The mirror's form.** Suggested answer: one immutable prerelease per
    model commit, never latest, tagged
-   `models-<model slug>-<first 12 hex of the commit>`; RFC-0008 adds the
-   name and a check.
+   `models-<model slug>-<first 12 hex of the commit>`; RFC-0008 names it
+   ("Naming conventions") and checks it (REQ-BLD-103).
 5. **Chinese, Japanese and Thai word search.** Suggested answer: a v0.2
    opt-in trigram index that shows its size (research 7141-61 section 13,
    question 7); the multilingual semantic leg covers them in meaning.
@@ -1541,14 +1549,15 @@ relay follows RFC-0013, and REQ-SRC-182 allows either).
 
 ## Changes other documents need
 
-PR 2 of mission 7141-68 makes these; every owner's pull request has
-merged except where a file says otherwise. Old texts are from `main` at
-`ba5ed05` as merged into this branch (RFC-0001 v1.12, RFC-0002 v1.11,
-RFC-0004, accepted RFC-0008, RFC-0011 v1.3, `rfcs/README.md`, the
-methodology). D7141-105 to 114 are on `main`; D7141-116 and 117 on this
-branch (`f0ec72e`, `646dbad`; D7141-116 amended in `4fa26c2`); D7141-118,
-123, 126, 129, 131 and 133 are not yet recorded (docs mission 7141-72
-records them).
+Pull request 11 made the `rfcs/README.md` item; PR 2 of mission 7141-68
+(`docs/7141-68-search-amend`) made every other item below, with the
+deviations that the files' version entries list, and added RFC-0008
+REQ-BLD-103 for the model mirror. The texts stay here as the record of
+what was asked. Old texts are from `main` at `ba5ed05` as merged into
+this branch (RFC-0001 v1.12, RFC-0002 v1.11, RFC-0004, accepted RFC-0008,
+RFC-0011 v1.3, `rfcs/README.md`, the methodology). D7141-105 to 114 are
+on `main`, D7141-116 and 117 since pull request 11, and D7141-118, 123,
+125, 126, 129, 131 and 133 since pull request 26.
 
 **[rfcs/README.md](README.md)** (made in this RFC's own pull request,
 11, once 7141-62's had merged):
@@ -1784,14 +1793,12 @@ entry.
   `usermerge` commands and options), read 2026-12-09 through a browser by
   mission 2e00-11-v112; quoted in Design, "Keyword index maintenance" and
   "Deletion in v0.2".
-- D7141-126 (Pause, Resume and Reindex; Pause lasts until Resume), as
-  relayed by session commander 7141 on 2026-12-09, not yet recorded in
+- D7141-126 (Pause, Resume and Reindex; Pause lasts until Resume), in
   [docs/decisions.md](../docs/decisions.md).
 - D7141-129 (logs capped, 30-day retention), D7141-131 (logs with no
   library go to the `state` location) and D7141-133 (derived data,
   `index/` and `work/` included, excluded from backups and OS indexers;
-  the library marked for indexers to skip), as relayed by session
-  commander 7141 on 2026-12-09, to be recorded by mission 7141-72; RFC-0013
+  the library marked for indexers to skip), in the decision log; RFC-0013
   (directories and logging, being written by mission 7141-74).
 - Re-review 2e00-12 of v1.12 (findings F1 to F11) and orchestrator
   7141-68's rulings on it.

@@ -9,6 +9,23 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
+- v1.12 (2026-12-09, mission 2e00-15-amend-rfc2): follows
+  [RFC-0012](0012-search.md) (search), its "Changes other documents
+  need". Storage: `record.id` is `INTEGER PRIMARY KEY AUTOINCREMENT`,
+  never reused and rising with each commit; `record_fts` gains the `tool`
+  and `harness` columns, and its rowid is the record's `id`. "Library
+  files" names `index/search.db` and `index/search.lock`, derived and in
+  no root (D7141-116). REQ-STO-029 and 049 add RFC-0012's `SearchIndex`
+  module; REQ-STO-021 and 036 add `index --rebuild-keyword-index`. "One
+  writer" names the search and index processes as readers and adds two
+  writing jobs, the keyword-index merge and Rebuild Keyword Index.
+  "Unresolved questions" adds v0.2 content deletion. This RFC is
+  Proposed, so the changed requirements keep their IDs. REQ-PRV-061 is
+  unchanged; RFC-0012 REQ-SRC-105 meets it. The REQ-STO-019 test row
+  excepts `index/` until the index process first runs. Doc review 2e00-19
+  wrapped the two changed schema lines at 80 columns. Its author items:
+  "One writer" and the "Lint and spy" test row have only RFC-0012's
+  `SearchIndex` module open the search index's files, through SQLite.
 - v1.11 (2026-12-09, mission 7141-63-req-splits): one obligation per
   requirement ID (minor finding m30). REQ-PRV-003 into 003, 047 and 048;
   005 into 005 and 049; 006 into 006, 050 and 051; 008 into 008, 052 and
@@ -262,8 +279,8 @@ Terms are defined under [Design](#design).
 | REQ-STO-034 | A directory shall count as a viewsesh library only when its `viewsesh.db` carries viewsesh's `application_id`. [example] |
 | REQ-STO-020 | A process shall write to the library (commit a transaction that changes rows of `viewsesh.db`) only while it holds the writer lock, for the span that Design, "One writer", gives each writing job. [example] |
 | REQ-STO-035 | While one process holds the writer lock, no other process shall write to the library. [example] |
-| REQ-STO-021 | If a CLI command that writes to the library (`ingest`, `reparse`, `export`, `verify`, `handover`) cannot take the writer lock within `--wait <seconds>` (default 0) when it needs it, then it shall exit 4 and say that another viewsesh process is writing. [example] |
-| REQ-STO-036 | If a CLI command that writes to the library (`ingest`, `reparse`, `export`, `verify`, `handover`) cannot take the writer lock within `--wait <seconds>` (default 0) when it needs it, then it shall leave the library unchanged. [example] |
+| REQ-STO-021 | If a CLI command that writes to the library (`ingest`, `reparse`, `export`, `verify`, `handover`, `index --rebuild-keyword-index`) cannot take the writer lock within `--wait <seconds>` (default 0) when it needs it, then it shall exit 4 and say that another viewsesh process is writing. [example] |
+| REQ-STO-036 | If a CLI command that writes to the library (`ingest`, `reparse`, `export`, `verify`, `handover`, `index --rebuild-keyword-index`) cannot take the writer lock within `--wait <seconds>` (default 0) when it needs it, then it shall leave the library unchanged. [example] |
 | REQ-STO-022 | While the app runs a writing job (Design, "One writer") or another process holds the writer lock, the app shall queue each further writing job and run the queue in order. [example] |
 | REQ-STO-037 | While the app runs a writing job (Design, "One writer") or another process holds the writer lock, the app shall show each writing job it queues as queued or waiting (retrying the lock every second). [example] |
 | REQ-STO-038 | While the app runs a writing job (Design, "One writer") or another process holds the writer lock, the app shall let the user cancel a queued job. [example] |
@@ -282,8 +299,8 @@ Terms are defined under [Design](#design).
 | REQ-STO-046 | If a library's schema version is higher than the build's, then viewsesh shall write nothing to `viewsesh.db`. [example] |
 | REQ-STO-047 | If a library's schema version is higher than the build's, then viewsesh shall say that it needs a newer viewsesh, naming both schema versions. [example] |
 | REQ-STO-048 | If a library's schema version is higher than the build's, then the CLI shall exit 6. [example] |
-| REQ-STO-029 | No code but the `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` or a working directory's `owner.lock`. [example] |
-| REQ-STO-049 | The `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` and a working directory's `owner.lock` only through SQLite connections. [example] |
+| REQ-STO-029 | No code but the `Store` module shall open `viewsesh.db`, its `-wal` and `-shm` files, `viewsesh.lock` or a working directory's `owner.lock`, and no code but RFC-0012's `SearchIndex` module shall open `index/search.db`, its `-wal` and `-shm` files or `index/search.lock`. [example] |
+| REQ-STO-049 | The `Store` and `SearchIndex` modules shall open the files of REQ-STO-029 only through SQLite connections. [example] |
 
 ### Integrity and custody
 
@@ -689,14 +706,15 @@ parse(id, version_id, adapter, adapter_version, run, limits, engine NULL,
       damaged, UNIQUE (version_id, adapter, adapter_version))
 version_relation(id, row_hash, a, b, kind IN ('extends','divergent'),
                  first_diff)
-record(id, row_hash, version_id, locator_kind, locator, record_sha256, seq,
-       kind, role, natural_key, ts_raw, ts_utc, ts_precision, ts_zone_source,
-       ts_source, harness_version, adapter, adapter_version, uninterpreted,
-       meta, UNIQUE (version_id, locator, adapter, adapter_version))
+record(id INTEGER PRIMARY KEY AUTOINCREMENT, row_hash, version_id,
+       locator_kind, locator, record_sha256, seq, kind, role, natural_key,
+       ts_raw, ts_utc, ts_precision, ts_zone_source, ts_source,
+       harness_version, adapter, adapter_version, uninterpreted, meta,
+       UNIQUE (version_id, locator, adapter, adapter_version))
 record_acquisition(record_id, acquisition_id, by, row_hash)
 observation(id, row_hash, kind, record_ids, file_ids, detail)
-record_fts USING fts5(text, content='', contentless_delete=1, detail=full,
-                      tokenize='unicode61 remove_diacritics 0')
+record_fts USING fts5(text, tool, harness, content='', contentless_delete=1,
+                      detail=full, tokenize='unicode61 remove_diacritics 0')
 custody_log(seq PK, entry_json, entry_hash)
 ```
 
@@ -712,6 +730,11 @@ custody_log(seq PK, entry_json, entry_hash)
   `engine` and damaged flag belong to the parse (REQ-PRV-059).
 - Hand-over uses `VACUUM INTO` to one file (REQ-PRV-036); the live WAL
   database is not a single file.
+- `record.id` is never reused, even after a v0.2 deletion, no migration
+  changes it, and it rises with each commit under the one writer, so
+  RFC-0012's high-water marks follow it. `record_fts`'s rowid is the
+  record's `id`, and its columns hold the texts RFC-0012 REQ-SRC-007 and
+  131 define.
 
 ### Library files
 
@@ -723,6 +746,7 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
 |------|-------|
 | `viewsesh.db`, `viewsesh.db-wal`, `viewsesh.db-shm` | The database of "Storage", in WAL mode; `PRAGMA application_id` is `0x76736573` (ASCII `vses`), which marks a folder as a viewsesh library and is read only through SQLite (REQ-STO-029, 034, 049, REQ-SEC-067), and `PRAGMA user_version` is the schema version (REQ-STO-025) |
 | `viewsesh.lock`, `viewsesh.lock-journal` | The writer lock ("One writer") and the journal SQLite keeps beside it |
+| `index/search.db`, `index/search.db-wal`, `index/search.db-shm`; `index/search.lock`, `index/search.lock-journal` | RFC-0012's search index and its writer lock: derived data, rebuildable from `viewsesh.db`, in no root, hand-over or verification (RFC-0012 REQ-SRC-041, 196, D7141-116); `application_id` `0x76737263` (ASCII `vsrc`) |
 | `work/<id>/` | One process's working copies (REQ-PRV-050), `<id>` 32 random hex characters, with an `owner.lock` (and its journal) that the process creates and locks, as it would the writer lock, at once after it creates the directory, and holds while it lives |
 | `logs/` | Product logs (RFC-0001 REQ-SEC-020, 048, 049): one file per process and UTC day, `viewsesh-<YYYY-MM-DD>-<process ID>.log`, so no two processes write one file; logs are not evidence, and v0.1 deletes none |
 
@@ -755,8 +779,9 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
   ([SQLite](https://www.sqlite.org/howtocorrupt.html)), and the same probe
   showed it on macOS: a holder that opened and closed `viewsesh.lock` with `fs`
   lost the lock without knowing. So only the `Store` module opens the
-  database, the locks and their journals, through SQLite (REQ-STO-029,
-  049).
+  database, the locks and their journals, and only RFC-0012's
+  `SearchIndex` module opens the search index's files, each through
+  SQLite (REQ-STO-029, 049).
 - **Writing jobs.** Each takes the lock for the span below (REQ-STO-020),
   and the app runs them one at a time (REQ-STO-022); RFC-0010 REQ-UPD-009
   cites this list. Taking the lock first runs, in order, the schema check
@@ -771,6 +796,11 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
   | Export ([RFC-0009](0009-session-exports.md)) | Only for the transaction that appends its entries; RFC-0009 REQ-SEC-259's checks of the head guard the rest |
   | Verification that logs to the library | Only for the transaction that appends its entry, which records the anchor it verified |
   | `process-exit` entry | For that entry's transaction |
+  | Keyword-index merge (RFC-0012 REQ-SRC-294) | For each `merge` step's transaction |
+  | Rebuild Keyword Index (RFC-0012 REQ-SRC-288) | For the whole job, one transaction |
+
+  The two RFC-0012 jobs change only `record_fts`, which is in no content
+  or custody root, and write no custody entry (RFC-0012 REQ-SRC-292, 298).
 
 - **The app.** Its utility process takes the lock per writing job, not for its
   whole run, so the CLI can write while the app is idle. The main process never
@@ -796,6 +826,9 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
   one band root. Every connection to `viewsesh.db` sets a busy timeout of
   5 s; a `SQLITE_BUSY` after it fails the operation with its reason, never
   a silent retry. A WAL checkpoint, whoever runs it, changes no row.
+  RFC-0012's search and index processes are such readers: they never take
+  the writer lock, and only the index process writes, to
+  `index/search.db`, under `index/search.lock`.
 - **Exit codes.** The CLI adds 4 (the writer lock is busy; retry,
   REQ-STO-021), 5 (the library needs `--migrate`, REQ-STO-045), 6 (the
   library needs a newer viewsesh, REQ-STO-048) and 7 (`verify
@@ -1017,8 +1050,8 @@ denied reads of the credential list (RFC-0004 REQ-SEC-155).
 | Hand-over and migration fixtures: logged entries and unchanged row hashes; `handover` prints the file's path and a SHA-256 equal to the logged hash | REQ-PRV-036, 037, 089 to 091 |
 | A golden export set of two sessions (RFC-0009): each session export's anchor is the set anchor; each `export` entry lists its files with names, its format, its session content roots and `permissions`; the `export-batch` entry names both entries, the index and the zip; each verifies with no library | REQ-PRV-020, 030 |
 | Unit with a test adapter at versions 1.0.0 and 1.1.0: after the build's adapter moves to 1.1.0, the app and `list` report the count and re-parse only on request (not at startup, after an update or in an ingest), and a version with no parse is not counted; the 1.0.0 records and rows remain; every acquisition custody root is unchanged; the reparse's entries, row and custody root verify, and its rows' `acquisition` values equal the 1.0.0 rows'; the view, search (one hit per line), `list`, `show`, exports and roots use 1.1.0; a session ingested at 1.0.0 and re-parsed to 1.1.0 has the content root of the same bytes ingested at 1.1.0 under the same limits; `verify --session` with the 1.0.0 session root passes, naming the reparse; a version whose identity changes, and one past the row budget, keep their old parse and are listed in the outcome entry; a kill mid-reparse leaves a started and interrupted pair; verify reports the 1.0.0 parses as not re-derived | REQ-STO-028, 100, REQ-DED-006, REQ-PRV-022, 035, 039, 041 to 046, 063 to 071, 081 |
-| Unit on three OSes: a new library holds exactly the files of "Library files" with their modes; its `application_id` and `user_version` read back through SQLite; a creation killed before the rename leaves only `viewsesh.lock`, its journal and `viewsesh.db.new`, and the next creation completes it; a folder whose `viewsesh.db` has another `application_id` is refused as foreign | REQ-STO-019, 034, REQ-SEC-067 |
-| Lint and spy: no module but the `Store` module opens `viewsesh.db`, its `-wal` and `-shm`, `viewsesh.lock` or an `owner.lock`, and it opens them only through SQLite; `verify` of the running library hashes a `VACUUM INTO` snapshot in its own `work/` directory and never opens `viewsesh.db` with `fs` | REQ-STO-029, 049, REQ-PRV-080 |
+| Unit on three OSes: a new library holds exactly the files of "Library files" with their modes, `index/` excepted until RFC-0012's index process first runs; its `application_id` and `user_version` read back through SQLite; a creation killed before the rename leaves only `viewsesh.lock`, its journal and `viewsesh.db.new`, and the next creation completes it; a folder whose `viewsesh.db` has another `application_id` is refused as foreign | REQ-STO-019, 034, REQ-SEC-067 |
+| Lint and spy: no module but the `Store` module opens `viewsesh.db`, its `-wal` and `-shm`, `viewsesh.lock` or an `owner.lock`, no module but `SearchIndex` opens `index/search.db`, its `-wal` and `-shm` or `index/search.lock`, and each opens them only through SQLite; `verify` of the running library hashes a `VACUUM INTO` snapshot in its own `work/` directory and never opens `viewsesh.db` with `fs` | REQ-STO-029, 049, REQ-PRV-080 |
 | Spike before acceptance, then integration on three OSes, with two processes on one library (the CLI under Node and in packaged `--cli` mode beside the app's utility process, and two CLIs): a write command while the lock is held exits 4 and leaves `viewsesh.db` unchanged, and with `--wait` waits; the app queues its jobs and shows them waiting; a holder killed (SIGKILL; Windows `TerminateProcess`) frees the lock within 10 s, and the next holder appends `ingest-interrupted` and deletes only the `work/` directories whose owner lock it can take; a reader keeps its working copy while another process takes the lock, and a `work/` directory whose `owner.lock` is less than 60 s old, its lock not yet taken, survives the cleanup; two processes creating one library at once leave one library; a holder that opens and closes `viewsesh.lock` with `fs` (the spike's must-fail case) loses the lock; reads during a long ingest return committed states without waiting for its transactions; an ingest during a hand-over waits, and the hand-over entry's roots equal those recomputed from its file; an export commits while the app is idle; entries written by both processes form one chain | REQ-STO-020 to 022, 024, 035 to 038, 040, 041, REQ-PRV-050, 051, 058, REQ-SEC-091 |
 | E2E: outside `--cli` mode a second app launch brings the first window to the front and exits, and the library was opened once; with the app open, the packaged launcher's `ingest` takes the writer lock and runs | REQ-STO-023, 039 |
 | Fixture libraries of each earlier schema version: each migrates step by step only after confirmation (the dialog; `--migrate`), in the order of "Schema versions", every step logged and every row hash unchanged; a failed step rolls back; without confirmation `viewsesh.db` is unchanged and the CLI exits 5; a library of a higher version is refused, naming both versions, with `viewsesh.db` unchanged, and the CLI exits 6 | REQ-STO-025 to 027, 042 to 048, REQ-PRV-037, 091, REQ-SEC-065 |
@@ -1074,3 +1107,7 @@ denied reads of the credential list (RFC-0004 REQ-SEC-155).
   Suggested answer: keep them; the corpus maximum is 2.1 MB per line, and
   design review round 3 measured 206 MiB peak memory for a 4 MiB line of
   the widest JSON.
+- v0.2 content deletion? Suggested answer: its own change to this RFC,
+  defining its custody events, an ordered log of deleted record IDs that
+  RFC-0012 REQ-SRC-228 reads, and `secure_delete` or a vacuum for
+  `viewsesh.db`.

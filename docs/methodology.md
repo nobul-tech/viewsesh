@@ -4,6 +4,10 @@ How viewsesh acquires, preserves, verifies and presents AI-agent
 transcripts, written so an examiner or expert can describe and reproduce it.
 Not legal advice.
 
+v0.10 (2026-12-09, mission 2e00-15-amend-rfc2): search's derived values
+(the `search-*-v1` methods) and two known limitations of search, from
+[RFC-0012](../rfcs/0012-search.md), "Changes other documents need". They
+record RFC-0012's design ahead of the code, which does not exist yet.
 v0.9 (2026-12-09): citations follow the requirement splits of RFC-0001 v1.12
 and RFC-0002 v1.11, one obligation per ID (mission 7141-63-req-splits).
 v0.8 (2026-12-09): builds that change between acquisitions (RFC-0010),
@@ -184,6 +188,11 @@ differs (RFC-0001 REQ-EXP-025).
 | `usage-last-of-group` | The token usage of an API response split over several Claude Code records: the last record of its `message.id` group | RFC-0002 REQ-PRV-038 |
 | `id`, `sidecar-id`, `path-id`, `position` | Links between transcripts and between records: by an ID in the record, an ID in a sidecar, an ID in the occurrence path, or by position | RFC-0003 REQ-ING-014 |
 | `markdown-export-v1` | A session's Markdown file from its export data file | RFC-0009; "Markdown export" below |
+| `search-exact-v1`, `search-variants-v1`, `search-spelling-v1`, `search-near-spelling-v1` | Keyword results by tier: exact words, accent and word-form variants, a spelling correction, near spellings | RFC-0012 REQ-SRC-001 to 006, 121 to 130 |
+| `search-filter-v1` | Records kept by a filter or a `<field>:<value>` operator | RFC-0012 REQ-SRC-100 to 104, 136 to 140 |
+| `search-semantic-v1`, `search-more-like-this-v1` | Semantic results from the named generation's model, and from a record's own vector | RFC-0012 REQ-SRC-015, 020, 148, 155 to 157 |
+| `search-fusion-rrf-v1` | The order of a result list: exact matches first, then reciprocal rank fusion with k = 60 within each group | RFC-0012 REQ-SRC-030 |
+| `search-collapse-v1` | One result per record hash per session | RFC-0012 REQ-SRC-012 |
 
 Each other derived value, such as a count or a time range in the library
 view, gets its row here with its first test (RFC-0001 REQ-UI-008, 103).
@@ -241,6 +250,11 @@ list is fixed here rather than taken from one.
 - A screenshot's provenance band shows what the screen showed; it is not a
   check. Its values are verified against the store or an export with
   `viewsesh verify`, never read off the image.
+- A search that finds nothing shows no match by the methods it ran, not
+  that the text is absent; semantic search, an alpha, can miss relevant
+  records, and its results may differ between platforms (RFC-0012).
+- Keyword search folds case by Unicode 6.1, stems English only, and does
+  not split Chinese, Japanese or Thai runs into words (RFC-0012).
 
 ## Planned additions
 

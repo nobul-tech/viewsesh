@@ -8,12 +8,29 @@
   mission 7141-51-accept-fixes; v1.5 by mission 7141-54-followups; v1.6
   by mission 7141-55-rfc8-accept; v1.7 by mission 7141-58-rfc8-followup;
   v1.8 by mission 7141-60-squash-merge; v1.9 by mission
-  7141-62-rfc8-accept; v1.10 by mission 7141-73-harness-rfcs
+  7141-62-rfc8-accept; v1.10 by mission 7141-73-harness-rfcs; v1.11 by
+  mission 2e00-16-amend-rfc4-8 and orchestrator 7141-68-search-rfc
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.11 (2026-12-09, mission 2e00-16-amend-rfc4-8, from
+  [RFC-0012](0012-search.md)'s "Changes other documents need"; by pull
+  request, D7141-056): Design notes, rows and text, with no existing
+  requirement changed. The `SRC` area joins RFC-0000's areas
+  ("Amendments to RFC-0000"); "Naming conventions" lists
+  `index/search.db` and `index/search.lock` among the library's files and
+  adds the Model mirror, Model manifest and `models:fetch` rows;
+  "Toolchain pins" says the search model's manifest moves only by a
+  release decision, never by `pin-bump` (D7141-117; REQ-BLD-094
+  unchanged); "Build identity" adds the hardened runtime's `allow-jit`
+  entitlements (spike S1 of mission 7141-67); "Release artifacts" adds
+  the bundled model's size and licence. Orchestrator 7141-68-search-rfc
+  adds one requirement with its test row, REQ-BLD-103: a model release
+  that is not a prerelease, or holds an asset the manifest does not list,
+  fails before publishing. The Model mirror row cites it (RFC-0012
+  Unresolved question 4).
 - v1.10 (2026-12-09, mission 7141-73-harness-rfcs), by pull request
   (D7141-056): research
   [7141-71](../docs/research/7141-71-agent-harness.md)'s proposals B1 and
@@ -564,6 +581,7 @@ which run earlier, make test-first work the easy path for an agent
 | REQ-BLD-073 | The checked-in Claude Code and Cursor settings shall deny agent commands and tool calls that approve pending deployments, change the `release` environment, the rulesets or the repository settings, or publish a release or an npm package, in each call form that Test plan lists (`gh api` REST and GraphQL; `gh release`; `gh repo edit`; `gh secret` and `gh variable` with `--env release`; `npm publish`; `curl`; and each such tool of the GitHub MCP server agents use, under the server name `github` that Design, "Branches and merging" fixes, where the harness can deny it). [example] |
 | REQ-BLD-065 | Where signing secrets are configured, the release workflow shall sign the macOS and Windows artifacts, and notarize and staple the macOS ones (D7141-012, D7141-090). [example] |
 | REQ-BLD-096 | Each macOS build shall embed a signed-build constant that is true only in an artifact the release workflow builds to sign with Developer ID and notarize (RFC-0010, "Install routes"), and false in every other build; if signing, notarizing or stapling such an artifact fails, then the release workflow shall fail before publishing (D7141-090). [example] |
+| REQ-BLD-103 | If a release tagged `models-*` (RFC-0012, "Model supply") is not a prerelease, or holds an asset that the model manifest does not list, then the workflow that publishes it shall fail before publishing. [example] |
 | REQ-BLD-066 | If the release workflow publishes an artifact unsigned, then the release notes shall say so and link the steps to verify it against `SHA256SUMS` (RFC-0004 REQ-SEC-153). [example] |
 | REQ-BLD-067 | If the README's supported-platform table omits a row of Design, "Supported platforms", marks a row other than CI-tested, tested by a recorded manual run, or untested, or marks a row CI-tested that the CI matrix does not run, then a check shall fail. [example] |
 | REQ-BLD-083 | Where the CLI is published to npm, the release workflow shall publish the package of REQ-BLD-082 only from its `publish` job, with an npm provenance attestation, at the release's version. [example] |
@@ -598,8 +616,8 @@ RFC-0000 is read with these changes:
   RFC-0000's "Merging the PR accepts the RFC (D7141-016)", the "Merged"
   meaning of Accepted in its lifecycle table, and its "An accepted RFC
   changes only through a new RFC or a status update".
-- **Areas.** `BLD` (repository, build, CI and release) joins RFC-0000's
-  requirement areas.
+- **Areas.** `BLD` (repository, build, CI and release) and `SRC`
+  (search, RFC-0012) join RFC-0000's requirement areas.
 - **Traceability.** `npm run trace` fails for a requirement without a test
   only once its RFC is Implemented or its feature is `passing`, and lists
   the untested requirements of Accepted RFCs; it neither fails on nor
@@ -672,7 +690,7 @@ lowercase, like the project's; files and directories use kebab case.
 | App ID | `tech.nobul.viewsesh` | Reverse DNS of `nobul.tech`: macOS `CFBundleIdentifier`, Windows AppUserModelID, Linux desktop-file ID (REQ-BLD-075) |
 | App executable | `viewsesh.app` (macOS), `viewsesh.exe` (Windows), `viewsesh` (Linux) | Inside the install directory, beside `bin/` |
 | User-data directory | `viewsesh` under the OS's application-data directory | macOS `~/Library/Application Support/viewsesh`, Windows `%APPDATA%\viewsesh`, Linux `$XDG_CONFIG_HOME/viewsesh` (default `~/.config/viewsesh`); Electron's `userData` and RFC-0001 REQ-STO-004 (REQ-BLD-075) |
-| Library | `library/` under the user-data directory, unless `VIEWSESH_HOME` or the settings choose another | RFC-0001 REQ-STO-001; its files (`viewsesh.db`, `viewsesh.lock`, `work/`, `logs/`) are named in RFC-0002, "Library files" |
+| Library | `library/` under the user-data directory, unless `VIEWSESH_HOME` or the settings choose another | RFC-0001 REQ-STO-001; its files (`viewsesh.db`, `viewsesh.lock`, `index/search.db`, `index/search.lock`, `work/`, `logs/`) are named in RFC-0002, "Library files" |
 | User-data files | `settings.json`, `pending/` and `chromium/` under the user-data directory | RFC-0001: the settings file (REQ-STO-008), pending `process-exit` entries ("Components") and Electron's `sessionData` ("Library location") |
 | Dev and test library | `.viewsesh-dev/` | RFC-0001 REQ-STO-003; the same files |
 | Export outputs | `viewsesh-export-<stamp>[-<n>]`, a folder, or `<folder>.zip` for several sessions; inside it `<stem>.<ext>` per session, `index.<ext>` for several sessions, `data/<stem>.custody.json`, and for HTML and Markdown `data/<stem>.json`; a `.partial` suffix while written | RFC-0009 Design, "Layout", and REQ-EXP-204; the stamp keeps ISO 8601's uppercase `T` and `Z`, and RFC-0009 REQ-SEC-250 keeps two names of one export set from differing only in case |
@@ -683,6 +701,9 @@ lowercase, like the project's; files and directories use kebab case.
 | Version and tags | One Semantic Versioning version for the repository; tags `v<version>` | REQ-BLD-059 |
 | Release assets | `viewsesh-<version>-<os>-<arch>[-<kind>].<ext>`: `<os>` is Node's `process.platform` (`darwin`, `win32`, `linux`), as in RFC-0007 and RFC-0010; `<arch>` is `arm64` or `x64`; `<kind>` names each further file of one OS and architecture (`setup` for an installer, `full` for a Squirrel package); `<ext>` comes from "Release artifacts" | Also `SHA256SUMS` and one SBOM per shipped workspace and format, `viewsesh-<version>-<workspace>-sbom.<format>.json`: `<workspace>` is `desktop` (the app) or `cli` (the npm package, where published), `<format>` is `cdx` (CycloneDX) or `spdx` (SPDX); the npm tarball is `viewsesh-<version>.tgz` (REQ-BLD-084) |
 | Update feed | `viewsesh-update.json`, `viewsesh-update.json.sig`, `RELEASES-<os>-<arch>` | Fixed names RFC-0010 ("Feed") reads in every release (REQ-BLD-084) |
+| Model mirror | a prerelease tagged `models-<model slug>-<first 12 hex of the commit>`, never latest, its assets named after the model's files with `/` as `-` | RFC-0012, "Model supply"; REQ-BLD-103 fails a model release that is not a prerelease or names a file the manifest does not list |
+| Model manifest | `packages/core/src/search/models.json` | RFC-0012 REQ-SEC-450, 451, 458 to 461 |
+| npm script | `models:fetch` | RFC-0012 REQ-SEC-451, 459 to 461 |
 | Workflows and jobs | `.github/workflows/<name>.yml`; job IDs in kebab case; the rulesets require the `ci-ok` and `pr-ok` jobs by their IDs, as check names | "CI workflows", "Rulesets" |
 | npm scripts | `<verb>` or `<area>:<verb>` | "Script contract" |
 | Rulesets | `.github/rulesets/main.json`, `.github/rulesets/tags.json` | "Rulesets" |
@@ -924,6 +945,10 @@ other (REQ-BLD-087, 088); an agent adds the changed record's doc-review
 verdict to its body (RFC-0005 REQ-HRN-016) and merges it (D7141-087). A
 new major line needs its own evaluation and approval first.
 
+The search model's manifest is not a pin the `pin-bump` job moves; a
+model change is a release decision made by pull request, with RFC-0012's
+transition (D7141-117).
+
 Records: Node 26 and Python 3.15 are approved at the pins their records
 give, with an explicit exception for the advisories the records list,
 and their later security patch releases fall under D7141-070
@@ -985,6 +1010,18 @@ release workflow sets it, for a build it then signs with Developer ID,
 notarizes and staples (REQ-BLD-065), with credentials only the commander
 enters (D7141-064, D7141-090); the ad hoc signature of an unsigned Apple
 silicon build ("Builds") does not set it.
+
+Under the hardened runtime, Electron's V8 needs
+`com.apple.security.cs.allow-jit` in every process that runs Node, or it
+does not start (spike S1 of mission 7141-67, section 4): the signing step
+grants it to the app and to every helper as `@electron/osx-sign`'s
+defaults do (the app and plain helper `allow-jit` with device
+entitlements; GPU and Renderer helpers `allow-jit`; the Plugin helper also
+`allow-unsigned-executable-memory` and `disable-library-validation`). S1's
+ad-hoc signed copies also needed `disable-library-validation` on the app
+and helpers to launch; a Developer ID signature, which gives the app and
+framework one Team ID, was not tested. RFC-0012 REQ-SRC-118 makes the
+macOS release smoke embed in the signed, notarized app.
 
 ### Script contract
 
@@ -1349,6 +1386,13 @@ each Windows architecture's `RELEASES-win32-<arch>` file beside its
 Squirrel package; the macOS update is the `.zip` above. Each is checked
 against `SHA256SUMS` and the signed manifest before publishing
 (REQ-UPD-017).
+
+The app bundles the model files (97.9 MB) and the onnxruntime-web `.wasm`
+(14.8 MB): about 113 MB more per release and update package (67 MB with
+the English fallback; estimate), about 211 MB in a release that changes
+the model (about 165 MB if the new model is the English one; RFC-0012
+REQ-SRC-064); the third-party notices carry the model's Apache-2.0
+licence.
 
 Electron Forge 8 packages every artifact (D7141-069,
 [Forge record](../docs/engineering/tool-evaluations/electron-forge.md)),
@@ -1717,6 +1761,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit: a workspace version that differs from the root fails | REQ-BLD-059 |
 | Unit in a generated repository: the changelog section lists every `feat` and `fix` subject since the previous tag; workflow check of `release.yml`: one `package` and smoke job per row of "Release artifacts", on its smoke runner, with RFC-0010's network run; `publish` needs every smoke job, the maintainer's signature file, REQ-UPD-017 and REQ-SEC-315's key-change check, names the `release` environment and sets `make_latest`; with signing secrets configured, the macOS job signs, notarizes and staples; the "not smoke-tested" and unsigned notes come from the matrix and the secrets' presence | REQ-BLD-060 to 066 |
 | Unit over the packager configuration and workflow check of `release.yml`: the signed-build constant is true only in the macOS build that the release workflow signs with Developer ID and notarizes; a dev or test build and an unsigned release build embed false; an injected notarization or stapling failure fails the release before `publish`; the packaging test reads the constant back from each artifact | REQ-BLD-096 |
+| Unit over generated release events and a generated model manifest: a `models-*` release that is not a prerelease, and one with an asset the manifest does not list, each fail the workflow before publishing; a prerelease whose assets are exactly the manifest's files publishes | REQ-BLD-103 |
 | The first release's hosted run, recorded in the validation report: every artifact exists per OS and architecture, publishing waited for the smoke jobs and the maintainer's approval | REQ-BLD-061, 062, 064 |
 | The settings files hold the deny rules; scripted agent calls in Claude Code and Cursor are each denied: approving a pending deployment through `gh api` REST, through the GraphQL `approveDeployments` mutation and through `curl`; changing the `release` environment, a ruleset and a repository setting, the last through `gh repo edit` too; setting or deleting a secret or variable of the `release` environment through `gh secret` and `gh variable` with `--env release`; `gh release create`, `gh release edit` and `npm publish`; where the harness can deny MCP tools, each such tool of a GitHub MCP server configured as `github` is denied | REQ-BLD-073 |
 | Unit: a README platform table that omits a "Supported platforms" row, uses another status word, or marks CI-tested a row the CI matrix does not run each fail; a manual-run row is not compared | REQ-BLD-067 |

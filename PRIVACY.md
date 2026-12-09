@@ -80,7 +80,7 @@ How the desktop app keeps itself current
 viewsesh keeps what it ingests in one library folder on your machine. Its
 location is `VIEWSESH_HOME` when set, else the location you choose in
 settings, else `library/` under the app's user-data directory. The library
-holds, in a SQLite database and product logs:
+holds, in SQLite databases and product logs:
 
 - the bytes of the copied files (each distinct line once; other files
   whole) and the records parsed from them, with a full-text search index
@@ -97,6 +97,15 @@ holds, in a SQLite database and product logs:
 The library is not encrypted (D7141-028). Its files are readable only by
 your OS user, but OS backups may copy them; on first run the app says so
 and offers another location.
+
+Search runs on your machine. Semantic search uses a model bundled with
+the app and sends nothing anywhere. Whether or not semantic search is on,
+viewsesh keeps vectors derived from transcript text in the
+`index/search.db` files of the library folder, unencrypted like the rest
+of the library; they may reveal some of that text. viewsesh keeps no
+history of your searches. Remove Search Index, in the settings, deletes
+those files, and the app then builds a new index from the library while
+it runs ([RFC-0012](rfcs/0012-search.md)).
 
 Downloaded updates wait in an `updates` folder in the app's user-data
 directory, outside the library and readable only by your OS user, until
@@ -130,10 +139,12 @@ Review either before you share it.
 
 ## Deleting your data
 
-v0.1 has no command that deletes stored data. To delete everything, quit
-viewsesh, delete the library folder, and delete the app's user-data
-directory, which holds its settings and any downloaded update. Exports and
-hand-over files are separate: delete them where you wrote them.
+v0.1 has no command that deletes stored data. Remove Search Index deletes
+only the derived search index files, which the app builds again from the
+library ("What it stores"). To delete everything, quit viewsesh, delete
+the library folder, and delete the app's user-data directory, which holds
+its settings and any downloaded update. Exports and hand-over files are
+separate: delete them where you wrote them.
 
 ## Questions
 
