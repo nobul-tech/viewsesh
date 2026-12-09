@@ -22,6 +22,8 @@
     "attest": "node tools/agent-hooks/src/attest/cli.ts",
     "ci:fetch-tool": "node tools/ci/src/fetch-tool.ts",
     "ci:secret-scan": "node tools/ci/src/secret-scan.ts",
-    "secret-scan": "node tools/ci/src/secret-scan.ts --staged"
+    "secret-scan": "node tools/ci/src/secret-scan.ts --staged",
+    "ci:workflow-lint": "node tools/ci/src/workflow-lint.ts",
+    "ci:versions": "node tools/ci/src/versions.ts"
   }
 }

@@ -14,6 +14,7 @@ import path from 'node:path';
 import type { TestContext } from 'node:test';
 import { test } from 'node:test';
 import { isCi, type LintPlan, planWorkflowLint, type Runner, runWorkflowLint } from '../src/workflow-lint.ts';
+import { main } from '../src/workflow-lint.ts';
 import { cleanEnv, REPO_ROOT, tempDir } from './git-fixture.ts';
 
 const CLI = path.join(REPO_ROOT, 'tools', 'ci', 'src', 'workflow-lint.ts');
@@ -216,4 +217,86 @@ test('REQ-SEC-152 the CLI with no actionlint in the tools directory or on PATH e
   const r = runCli(['--repo', repo], env);
   assert.equal(r.status, 3, describeRun(r));
   assert.ok(r.stderr.includes(FETCH_ACTIONLINT), `expected "${FETCH_ACTIONLINT}" on stderr; ${describeRun(r)}`);
+});
+
+// Tests added by the code writer (305f-15-8-lintver-code) for branches the
+// tests above leave open.
+
+test('REQ-SEC-152 outside CI zizmor gets no .github/actions that is a file rather than a directory', (t) => {
+  const repo = repoWith(t, ['workflows']);
+  fs.writeFileSync(path.join(repo, '.github', 'actions'), 'not a directory\n');
+  const plan = planWorkflowLint({ repo, ci: false, actionlint: ACTIONLINT, zizmor: ZIZMOR });
+  assertZizmorArgv(plan.commands[1].argv, repo, [path.join(repo, '.github', 'workflows')]);
+});
+
+test('REQ-SEC-152 runWorkflowLint returns 3 for a command killed by a signal (no exit status, no spawn error)', () => {
+  const { run, calls } = fakeRunner([{ status: null }, { status: 0 }]);
+  assert.equal(runWorkflowLint(TWO_COMMANDS, REPO, run), 3);
+  assert.equal(calls.length, 2, 'zizmor runs after actionlint is killed');
+});
+
+test('REQ-SEC-152 runWorkflowLint keeps 3 when a command that fails to start comes before one that exits non-zero', () => {
+  for (const results of [
+    [{ status: null, error: new Error('spawn actionlint ENOENT') }, { status: 1 }],
+    [{ status: 1 }, { status: null, error: new Error('spawn zizmor ENOENT') }],
+  ]) {
+    const { run, calls } = fakeRunner(results);
+    assert.equal(runWorkflowLint(TWO_COMMANDS, REPO, run), 3, JSON.stringify(results.map((r) => r.status)));
+    assert.equal(calls.length, 2);
+  }
+});
+
+test('REQ-SEC-152 the CLI exits 2 for a positional argument', () => {
+  const r = runCli(['.github/workflows']);
+  assert.equal(r.status, 2, describeRun(r));
+});
+
+test('REQ-SEC-152 the CLI takes actionlint and zizmor from PATH, runs both in the repository when CI is not set, and actionlint alone under CI', (t) => {
+  const dir = tempDir(t, 'viewsesh-workflow-lint-cli-');
+  const bin = path.join(dir, 'bin');
+  const repo = path.join(dir, 'repo');
+  fs.mkdirSync(bin);
+  fs.mkdirSync(path.join(repo, '.github', 'workflows'), { recursive: true });
+  // Empty files stand for the tools: the fake runner records each argv and starts nothing.
+  const actionlint = path.join(bin, 'actionlint');
+  const zizmor = path.join(bin, 'zizmor');
+  fs.writeFileSync(actionlint, '');
+  fs.writeFileSync(zizmor, '');
+  const cases: [string | undefined, string[]][] = [
+    [undefined, [actionlint, zizmor]],
+    ['false', [actionlint, zizmor]],
+    ['true', [actionlint]],
+  ];
+  for (const [ci, expected] of cases) {
+    const env: NodeJS.ProcessEnv = { PATH: bin, VIEWSESH_TOOLS_DIR: path.join(dir, 'no-tools') };
+    if (ci !== undefined) env.CI = ci;
+    const { run, calls } = fakeRunner([{ status: 0 }, { status: 0 }]);
+    let stderr = '';
+    t.mock.method(process.stderr, 'write', (chunk: string) => {
+      stderr += chunk;
+      return true;
+    });
+    let status: number;
+    try {
+      status = main(['--repo', repo], REPO_ROOT, env, run);
+    } finally {
+      t.mock.restoreAll();
+    }
+    assert.equal(status, 0, `CI ${ci}: ${stderr}`);
+    assert.deepEqual(
+      calls.map(([argv]) => argv[0]),
+      expected,
+      `CI ${ci}`,
+    );
+    for (const [, cwd] of calls) assert.equal(cwd, repo, `CI ${ci}: commands run in the repository`);
+    if (expected.length === 2) assertZizmorArgv([ZIZMOR, ...calls[1][0].slice(1)], repo, [path.join(repo, '.github', 'workflows')]);
+    else assert.match(stderr, /pinned Action/, `CI ${ci}: the note is printed`);
+  }
+});
+
+test('REQ-SEC-152 the CLI exits 2 when --repo names no directory', (t) => {
+  const missing = path.join(tempDir(t, 'viewsesh-workflow-lint-missing-'), 'absent');
+  const r = runCli(['--repo', missing]);
+  assert.equal(r.status, 2, describeRun(r));
+  assert.ok(r.stderr.includes(missing), `expected the missing directory named on stderr; ${describeRun(r)}`);
 });

@@ -14,6 +14,7 @@ import path from 'node:path';
 import type { TestContext } from 'node:test';
 import { test } from 'node:test';
 import { compareVersions, type Expected, expectedVersions } from '../src/versions.ts';
+import { findPython, main, PYTHON_PROBE, type PythonRunner, pythonCandidates } from '../src/versions.ts';
 import { cleanEnv, REPO_ROOT, tempDir } from './git-fixture.ts';
 
 const CLI = path.join(REPO_ROOT, 'tools', 'ci', 'src', 'versions.ts');
@@ -229,4 +230,167 @@ test('REQ-BLD-104 the CLI prints its usage for --help and exits 0, and exits 2 f
   assert.ok(help.stdout.includes('--floor') && help.stdout.includes('--repo'), `expected the usage to name --floor and --repo; ${describeRun(help)}`);
   const bogus = runCli(['--bogus']);
   assert.equal(bogus.status, 2, describeRun(bogus));
+});
+
+// Tests added by the code writer (305f-15-8-lintver-code): the Python probe
+// with an injected runner, so its order and its fallbacks run without a real
+// Python, and the branches of expectedVersions and the CLI the tests above
+// leave open.
+
+test('REQ-BLD-104 expectedVersions accepts a .node-version written with a leading v', (t) => {
+  const repo = repoWith(t, { nodeVersion: `v${CURRENT}\n` });
+  assert.deepEqual(expectedVersions(repo, false), { node: CURRENT, sqlite: CURRENT_SQLITE, pythonMinor: '3.15' });
+});
+
+test('REQ-BLD-104 expectedVersions throws naming a release the pins file holds without its SQLite, and a pins file with no floor', (t) => {
+  const repo = repoWith(t);
+  const pins = path.join(tempDir(t, 'viewsesh-versions-pins-'), 'pins.json');
+  const releases = { [CURRENT]: { archives: {}, record: 'r' }, [FLOOR]: { sqlite: FLOOR_SQLITE } };
+  fs.writeFileSync(pins, JSON.stringify({ actions: {}, node: { floor: FLOOR, releases }, tools: {} }));
+  assert.throws(() => expectedVersions(repo, false, pins), new RegExp(`SQLite.*${CURRENT.replaceAll('.', '\\.')}`));
+  fs.writeFileSync(pins, JSON.stringify({ actions: {}, node: { releases: { [CURRENT]: { sqlite: CURRENT_SQLITE } } }, tools: {} }));
+  assert.throws(() => expectedVersions(repo, true, pins), /floor/);
+});
+
+test('REQ-BLD-104 pythonCandidates follows RFI 305f-9: python3.<minor>, python3, python, then on Windows py -<minor> and py -3', () => {
+  assert.deepEqual(pythonCandidates('3.15', 'linux'), [['python3.15'], ['python3'], ['python']]);
+  assert.deepEqual(pythonCandidates('3.15', 'darwin'), [['python3.15'], ['python3'], ['python']]);
+  assert.deepEqual(pythonCandidates('3.15', 'win32'), [['python3.15'], ['python3'], ['python'], ['py', '-3.15'], ['py', '-3']]);
+  assert.deepEqual(pythonCandidates(undefined, 'win32'), [['python3'], ['python'], ['py', '-3']]);
+  assert.deepEqual(pythonCandidates(undefined, 'linux'), [['python3'], ['python']]);
+});
+
+/**
+ * A Python runner answering by the command (the argv before `-I`): a version
+ * prints it, 'fail' prints 3.15.9 and exits 1, 'garbage' prints no version,
+ * and a command absent from `versions` does not start.
+ */
+function fakePython(versions: Record<string, string>): { run: PythonRunner; calls: string[][] } {
+  const calls: string[][] = [];
+  const run: PythonRunner = (argv) => {
+    calls.push(argv);
+    const command = argv.slice(0, argv.indexOf('-I')).join(' ');
+    const answer = Object.hasOwn(versions, command) ? versions[command] : undefined;
+    if (answer === undefined) return { status: null, stdout: '', error: new Error(`spawn ${command} ENOENT`) };
+    if (answer === 'fail') return { status: 1, stdout: '3.15.9\n' };
+    if (answer === 'garbage') return { status: 0, stdout: 'Python\n' };
+    return { status: 0, stdout: `${answer}\n` };
+  };
+  return { run, calls };
+}
+
+test('REQ-BLD-104 findPython starts each candidate isolated with the probe and returns the first whose minor matches', () => {
+  const { run, calls } = fakePython({ python3: '3.14.6', python: '3.15.3', 'py -3.15': '3.15.1' });
+  assert.deepEqual(findPython('3.15', run, 'win32'), { version: '3.15.3', command: 'python' });
+  assert.deepEqual(calls, [
+    ['python3.15', '-I', '-c', PYTHON_PROBE],
+    ['python3', '-I', '-c', PYTHON_PROBE],
+    ['python', '-I', '-c', PYTHON_PROBE],
+  ]);
+  assert.deepEqual(findPython('3.15', fakePython({ 'python3.15': '3.15.3', python3: '3.15.0' }).run, 'linux'), { version: '3.15.3', command: 'python3.15' });
+  assert.deepEqual(findPython('3.15', fakePython({ python3: '3.14.6', 'py -3.15': '3.15.1' }).run, 'win32'), { version: '3.15.1', command: 'py -3.15' });
+});
+
+test('REQ-BLD-104 findPython skips a candidate that exits non-zero or prints no version', () => {
+  const skipped = fakePython({ 'python3.15': 'fail', python3: 'garbage', python: '3.15.2' });
+  assert.deepEqual(findPython('3.15', skipped.run, 'linux'), { version: '3.15.2', command: 'python' });
+  assert.equal(findPython('3.15', fakePython({ 'python3.15': 'fail', python3: 'garbage' }).run, 'linux'), undefined);
+});
+
+test('REQ-BLD-104 compareVersions says a missing Python was not found, rather than printing an undefined version', () => {
+  const [message] = compareVersions({ node: '26.15.0', sqlite: '3.54.1' }, EXPECTED);
+  assert.match(message, /found/i, message);
+  assert.equal(message.includes('undefined'), false, message);
+});
+
+test('REQ-BLD-104 compareVersions reads a Python version whose minor runs into letters as a difference', () => {
+  assertOneMessage(compareVersions({ node: '26.15.0', sqlite: '3.54.1', python: '3.15rc1' }, EXPECTED), 'python', ['3.15rc1', '3.15']);
+});
+
+test('REQ-BLD-104 expectedVersions throws for a .python-version that names a prerelease', (t) => {
+  const repo = repoWith(t, { pythonVersion: '3.15.3rc1\n' });
+  assert.throws(() => expectedVersions(repo, false), /\.python-version/);
+});
+
+test('REQ-BLD-104 the CLI writes no job summary when GITHUB_STEP_SUMMARY is empty', (t) => {
+  const node = process.versions.node;
+  const sqlite = process.versions.sqlite ?? '';
+  const repo = repoWith(t, { nodeVersion: `${node}\n`, releases: { [node]: sqlite, [FLOOR]: FLOOR_SQLITE } });
+  const r = runMain(t, ['--repo', repo], fakePython({ 'python3.15': '3.15.3' }).run, { GITHUB_STEP_SUMMARY: '' });
+  assert.equal(r.status, 0, describeRun(r));
+});
+
+test('REQ-BLD-104 findPython with no candidate of the minor returns the first that runs, and undefined when none runs', () => {
+  assert.deepEqual(findPython('3.15', fakePython({ python3: '3.14.6', python: '3.13.1' }).run, 'linux'), { version: '3.14.6', command: 'python3' });
+  assert.equal(findPython('3.15', fakePython({}).run, 'win32'), undefined);
+});
+
+test('REQ-BLD-104 findPython with no minor returns the first candidate that runs', () => {
+  const { run, calls } = fakePython({ python3: '3.14.6', python: '3.15.3' });
+  assert.deepEqual(findPython(undefined, run, 'linux'), { version: '3.14.6', command: 'python3' });
+  assert.equal(calls.length, 1);
+});
+
+/** Runs main in this process with `run` as the Python runner; returns its exit code and what it wrote. */
+function runMain(t: TestContext, args: string[], run: PythonRunner, env: NodeJS.ProcessEnv = {}): Run {
+  let stdout = '';
+  let stderr = '';
+  t.mock.method(process.stdout, 'write', (chunk: string) => {
+    stdout += chunk;
+    return true;
+  });
+  t.mock.method(process.stderr, 'write', (chunk: string) => {
+    stderr += chunk;
+    return true;
+  });
+  try {
+    const status = main(args, REPO_ROOT, env, run);
+    return { status, stdout, stderr };
+  } finally {
+    t.mock.restoreAll();
+  }
+}
+
+test('REQ-BLD-104 the CLI with no Python prints "python not found" naming the commands it tried, and exits 1 naming python', (t) => {
+  const node = process.versions.node;
+  const sqlite = process.versions.sqlite ?? '';
+  const repo = repoWith(t, { nodeVersion: `${node}\n`, releases: { [node]: sqlite, [FLOOR]: FLOOR_SQLITE } });
+  const r = runMain(t, ['--repo', repo], fakePython({}).run);
+  assert.equal(r.status, 1, describeRun(r));
+  assert.ok(lines(r).some((line) => line.startsWith('python not found') && line.includes('python3.15')), describeRun(r));
+  assert.match(r.stderr, /python/i, describeRun(r));
+  assert.equal(r.stderr.includes(`node ${node} differs`), false, describeRun(r));
+});
+
+test('REQ-BLD-104 the CLI exits 0 when Node, SQLite and Python all match the pins', (t) => {
+  const node = process.versions.node;
+  const sqlite = process.versions.sqlite ?? '';
+  const repo = repoWith(t, { nodeVersion: `${node}\n`, releases: { [node]: sqlite, [FLOOR]: FLOOR_SQLITE } });
+  const r = runMain(t, ['--repo', repo], fakePython({ 'python3.15': '3.15.3' }).run);
+  assert.equal(r.status, 0, describeRun(r));
+  assert.ok(lines(r).includes('python 3.15.3 (python3.15)'), describeRun(r));
+});
+
+test('REQ-BLD-104 the CLI exits 3 when a version file or the pins file is missing, after printing the versions it found', (t) => {
+  const repo = repoWith(t, { nodeVersion: '' });
+  const r = runMain(t, ['--repo', repo], fakePython({ python3: '3.14.6' }).run);
+  assert.equal(r.status, 3, describeRun(r));
+  assert.ok(lines(r).includes(`node ${process.versions.node}`), describeRun(r));
+  assert.ok(lines(r).includes('python 3.14.6 (python3)'), describeRun(r));
+  const noPins = tempDir(t, 'viewsesh-versions-nopins-');
+  fs.writeFileSync(path.join(noPins, '.node-version'), `${CURRENT}\n`);
+  fs.writeFileSync(path.join(noPins, '.python-version'), '3.15.3\n');
+  const p = runMain(t, ['--repo', noPins], fakePython({}).run);
+  assert.equal(p.status, 3, describeRun(p));
+  assert.match(p.stderr, /tool-pins\.json/, describeRun(p));
+});
+
+test('REQ-BLD-104 the job summary lists the expected versions beside the actual ones', (t) => {
+  const repo = repoWith(t);
+  const summary = path.join(tempDir(t, 'viewsesh-versions-summary-'), 'summary.md');
+  runMain(t, ['--repo', repo], fakePython({ 'python3.15': '3.15.3' }).run, { GITHUB_STEP_SUMMARY: summary });
+  const rows = fs.readFileSync(summary, 'utf8').split('\n');
+  assert.ok(rows.some((row) => row.includes('node') && row.includes(process.versions.node) && row.includes(CURRENT)), JSON.stringify(rows));
+  assert.ok(rows.some((row) => row.includes('sqlite') && row.includes(CURRENT_SQLITE)), JSON.stringify(rows));
+  assert.ok(rows.some((row) => row.includes('python') && row.includes('3.15.3 (python3.15)') && row.includes('3.15 ')), JSON.stringify(rows));
 });
