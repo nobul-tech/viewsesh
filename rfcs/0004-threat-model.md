@@ -8,6 +8,16 @@
 
 Versions:
 
+- v1.17 (2026-12-09, mission 2e00-16-amend-rfc4-8, from
+  [RFC-0012](0012-search.md)'s "Changes other documents need"): the threat
+  table maps RFC-0012's REQ-SEC-450 to 473: T3 452, 453 and 462 to 464;
+  T5 454, 465 and 466; T6 455 and 467 to 471; T9 457 and 473, with
+  REQ-SRC-002 and 121 to 125; T12 456 and 472; T13 450, 451 and 458 to
+  461. Residual risks: T2 names `allow-jit` under the macOS hardened
+  runtime; T5 the hours a large library takes to embed; T9 records
+  crafted to rank high, replacing "none known"; T12 the unencrypted
+  vectors in the library folder; T13 the third party's ONNX conversion.
+  Summary and Motivation name RFC-0012 among the RFCs it cross-checks.
 - v1.16 (2026-12-09, mission 7141-66-ui-rfc): T2, T3 and T8 map RFC-0011's
   REQ-SEC-350 to 352: T2 the release menus with no developer items (350)
   and the settings channel (352), T3 the menus that open no URL (350), T8
@@ -109,9 +119,10 @@ that remains. It cross-checks the security requirements of
 [RFC-0002](0002-data-model-provenance-dedup.md),
 [RFC-0003](0003-ingest-adapters.md),
 [RFC-0006](0006-exports-and-bates-numbering.md),
-[RFC-0009](0009-session-exports.md), [RFC-0010](0010-updates.md) and
-[RFC-0011](0011-user-interface.md), maps the repository requirements of
-[RFC-0005](0005-agent-harness.md), [RFC-0007](0007-agent-attestation.md) and
+[RFC-0009](0009-session-exports.md), [RFC-0010](0010-updates.md),
+[RFC-0011](0011-user-interface.md) and [RFC-0012](0012-search.md), maps the
+repository requirements of [RFC-0005](0005-agent-harness.md),
+[RFC-0007](0007-agent-attestation.md) and
 [RFC-0008](0008-repository-build-release.md), and adds requirements for
 two areas they leave open: the supply chain, and the agents that build
 viewsesh.
@@ -122,7 +133,7 @@ Transcripts are hostile input: they hold web pages, tool output and model
 text written by third parties, along with the user's secrets and personal
 data ([D7141-043](../docs/decisions.md)). viewsesh is meant for legal
 matters (D7141-006), so a defect that alters or leaks evidence does the
-most harm. RFC-0001 to RFC-0003, RFC-0006 and RFC-0009 to RFC-0011 each
+most harm. RFC-0001 to RFC-0003, RFC-0006 and RFC-0009 to RFC-0012 each
 own the threats of their components (RFC-0001,
 ["Security and privacy"](0001-architecture.md#security-and-privacy)); this
 RFC checks that the set is complete.
@@ -218,18 +229,18 @@ D denial of service, E elevation of privilege.
 |----|--------|--------|--------------|---------------|
 | T0 | A defence with no modelled threat, or a threat with no defence | all | REQ-SEC-150 | none |
 | T1 | A script or markup in a record runs, loads or misleads in the renderer, an export or a reader of an export (a browser, a Markdown viewer, a JSON tool), through raw HTML, a link, an image or a terminal escape | T, E | REQ-SEC-001, 004, 005, 011, 252, 253, 254, 255, 256, 264, REQ-UI-007, 057, 059, 091, 092, 093, 094, 099, REQ-EXP-006, 007, 009, 014, 025 | a Chromium flaw, or a flaw in the Markdown parser; Electron is kept current and the renderer builds only allow-listed elements |
-| T2 | A compromised renderer, or a process that launches the app, reaches the host: IPC abuse, a path or file name it supplies, `shell` calls, Node through fuses, debugging switches | E | REQ-SEC-002, 006, 007, 008, 014, 015, 017, 019, 022, 023, 024, 025, 026, 027, 028, 029, 030, 262, 350, 352, 401, REQ-BLD-089 | none known |
-| T3 | Data leaves the machine through a request from content or code | I | REQ-SEC-003, 009, 010, 021, 031, 032, 300, 301, 309, 314, 350, 400, REQ-BLD-062 | the update check itself (T22) |
+| T2 | A compromised renderer, or a process that launches the app, reaches the host: IPC abuse, a path or file name it supplies, `shell` calls, Node through fuses, debugging switches | E | REQ-SEC-002, 006, 007, 008, 014, 015, 017, 019, 022, 023, 024, 025, 026, 027, 028, 029, 030, 262, 350, 352, 401, REQ-BLD-089 | under the macOS hardened runtime every process that runs Node holds `allow-jit`, as Electron's V8 needs (RFC-0008, spike S1 of mission 7141-67), which widens what an exploited flaw in one could do |
+| T3 | Data leaves the machine through a request from content or code | I | REQ-SEC-003, 009, 010, 021, 031, 032, 300, 301, 309, 314, 350, 400, 452, 453, 462, 463, 464, REQ-BLD-062 | the update check itself (T22) |
 | T4 | Ingest reads outside the chosen root, or writes beside a source: traversal, links, devices, cloud placeholders, its own library, a path inside a record | T, I | REQ-SEC-021, 050, 051, 052, 053, 062, 063, 064, 069, 070, 071, 072, 073, 074, 075, 076, 093, 100, 400 | none known |
-| T5 | Resource exhaustion: long lines, bombs, deep nesting, large pages, export memory, one failing file | D | REQ-SEC-012, 018, 033, 047, 054, 055, 056, 057, 066, 077, 078, 079, 080, 081, 260, REQ-UI-094 | a slow ingest on a huge but valid store |
-| T6 | Hostile SQLite: malformed files, slow statements, schema tricks, a tampered library | T, D, E | REQ-SEC-021, 059, 060, 065, 084, 085, 086, 087, 088, 400 | a SQLite flaw; `node:sqlite` is kept current, and Node's permission model does not confine it (spike 7141-32) |
+| T5 | Resource exhaustion: long lines, bombs, deep nesting, large pages, export memory, one failing file | D | REQ-SEC-012, 018, 033, 047, 054, 055, 056, 057, 066, 077, 078, 079, 080, 081, 260, 454, 465, 466, REQ-UI-094 | a slow ingest on a huge but valid store; embedding a library of tens of GB takes hours (RFC-0012, spike S2), during which semantic coverage is partial and labelled |
+| T6 | Hostile SQLite: malformed files, slow statements, schema tricks, a tampered library | T, D, E | REQ-SEC-021, 059, 060, 065, 084, 085, 086, 087, 088, 400, 455, 467, 468, 469, 470, 471 | a SQLite flaw; `node:sqlite` is kept current, and Node's permission model does not confine it (spike 7141-32) |
 | T7 | Parser confusion: prototype keys, duplicate keys, number coercion | T | REQ-SEC-058, 082, 083, REQ-ING-008 | none known |
 | T8 | Deceptive text: terminal escapes, bidirectional and invisible characters, invalid UTF-8, formatting or column shifts that hide content | S, T | REQ-SEC-254, 351, REQ-UI-026, 027, 058, 059, 060, 095, 096, 097, 098, 099, 100, REQ-CLI-005, 022, 023, 024, 025 | allow-listed SGR styles show without a marker in the formatted view; the raw toggle shows every escape |
-| T9 | Search input changes the query | T | REQ-UI-030 | none known |
+| T9 | Search input changes the query | T | REQ-SEC-457, 473, REQ-UI-030, REQ-SRC-002, 121, 122, 123, 124, 125 | a record crafted to rank high (keyword stuffing, text tuned to sit near many query vectors) can push others down a result list; every keyword match stays listed, while the semantic leg keeps at most 200 (RFC-0012) |
 | T10 | Evidence is altered after ingest, the custody log is cut or rewritten, two writers fork the chain or delete each other's working copies, or a failed or concurrent export leaves a partial export or a broken chain | T, R | REQ-SEC-061, 065, 087, 088, 258, 259, REQ-PRV-021, 024, 035, 039, 070, 081, 082, 083, 084, REQ-STO-007, 020, 021, 022, 023, 024, 029, 035, 036, 037, 038, 039, 040, 041, 049, 056, 057 | truncation of the newest entries is caught only against an anchor kept outside the machine (RFC-0002, "Custody chain") |
 | T11 | A crash hides what was in progress | R | REQ-SEC-013, 016, 034, 035, 036, 037, 038, 039, 040, 041, 042, 043, 044, 045, 046 | none known |
-| T12 | Secrets and credentials are exposed, or an export or a screenshot discloses more than the user meant | I | REQ-SEC-020, 048, 049, 101, 102, 261, REQ-PRV-011, 012, 054, 056, 057, REQ-BLD-025 | secrets stay visible and searchable in v0.1, and secrets and personal data stay in exports until the v0.2 redaction overlays (D7141-013, D7141-043) |
-| T13 | A dependency, Action or release is compromised | T, E | REQ-SEC-014, 151, 152, 153, REQ-BLD-010, 015, 062, 064, 065, 066, 068, 073, 077, 083, 087, 088, 089, 091, 093, 094, 096 | Windows and Linux builds are unsigned (D7141-012), and macOS builds until RFC-0008's signing step (REQ-BLD-065) lands (D7141-090); a Developer ID certificate held as a `release` secret lets a stolen token publish a signed, notarized macOS artifact that opens without a Gatekeeper warning when installed by hand ([RFC-0010](0010-updates.md), "Install routes"); GitHub's checkout, setup-node and setup-python Actions run with advisories in the npm packages they bundle, by explicit exception until fixed releases ship, and setup-node only until REQ-BLD-010's checksum-checked Node download replaces it with the scaffolding (D7141-093); the SBOM lists npm packages but not the Chromium and Node binaries inside Electron, which no evaluated tool catalogs ([npm sbom evaluation](../docs/engineering/tool-evaluations/npm-sbom.md)); a security-fix release younger than 30 days may enter under D7141-070; agents hold the maintainer's token, and REQ-BLD-073's deny rules are not in place (D7141-102), so no agent setting stops an agent approving or publishing a release; once in place, they are rules a determined agent can route around (RFC-0008, "Security and privacy") |
+| T12 | Secrets and credentials are exposed, or an export or a screenshot discloses more than the user meant | I | REQ-SEC-020, 048, 049, 101, 102, 261, 456, 472, REQ-PRV-011, 012, 054, 056, 057, REQ-BLD-025 | secrets stay visible and searchable in v0.1, and secrets and personal data stay in exports until the v0.2 redaction overlays (D7141-013, D7141-043); the semantic index's vectors, derived from record text, sit unencrypted in the library folder and may reveal some of it (D7141-028, RFC-0012) |
+| T13 | A dependency, Action or release is compromised | T, E | REQ-SEC-014, 151, 152, 153, 450, 451, 458, 459, 460, 461, REQ-BLD-010, 015, 062, 064, 065, 066, 068, 073, 077, 083, 087, 088, 089, 091, 093, 094, 096 | Windows and Linux builds are unsigned (D7141-012), and macOS builds until RFC-0008's signing step (REQ-BLD-065) lands (D7141-090); a Developer ID certificate held as a `release` secret lets a stolen token publish a signed, notarized macOS artifact that opens without a Gatekeeper warning when installed by hand ([RFC-0010](0010-updates.md), "Install routes"); GitHub's checkout, setup-node and setup-python Actions run with advisories in the npm packages they bundle, by explicit exception until fixed releases ship, and setup-node only until REQ-BLD-010's checksum-checked Node download replaces it with the scaffolding (D7141-093); the SBOM lists npm packages but not the Chromium and Node binaries inside Electron, which no evaluated tool catalogs ([npm sbom evaluation](../docs/engineering/tool-evaluations/npm-sbom.md)); a security-fix release younger than 30 days may enter under D7141-070; agents hold the maintainer's token, and REQ-BLD-073's deny rules are not in place (D7141-102), so no agent setting stops an agent approving or publishing a release; once in place, they are rules a determined agent can route around (RFC-0008, "Security and privacy"); the bundled model's ONNX conversion is a third party's, pinned by SHA-256, which stops a changed file but not one that was bad when pinned (RFC-0012, "Model supply") |
 | T14 | A malicious pull request abuses CI or lands harmful code | T, E | REQ-SEC-152, REQ-BLD-053, 056, 095; review before merge (D7141-016) | an approval by a second human waits for a second maintainer (D7141-062) |
 | T15 | A real transcript or secret reaches the public repository | I | REQ-SEC-154, REQ-HRN-007, 017, REQ-BLD-033, 035, 090, 092 | content pasted into an issue or a PR comment is not scanned |
 | T16 | Prompt injection steers a development agent to leak the corpus or credentials, or to push or publish harmful changes | I, T, E | REQ-SEC-155, 156, REQ-BLD-056, 073 | agents read real corpus records (D7141-029) and run without a sandbox (D7141-052); with the maintainer's token an agent can merge a change to the release workflow, and REQ-BLD-073's deny rules are not in place (D7141-102), so no agent setting keeps it from the approval API; once the rules are in place, a call form they miss still reaches it |
