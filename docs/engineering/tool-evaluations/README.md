@@ -9,7 +9,9 @@ verdict, use, date and status. NOT the evaluations themselves (each
 `reference/tool-evaluation-criteria.md`). **Audience**: The commander,
 contributors and agents adding a dependency.
 
-v1.16 (2026-12-09), independent doc review 305f-7-docrev-index: the CodeQL
+v1.17 (2026-12-09), mission 305f-12-types-node: the @types/node row, in
+"Application stack" after TypeScript, which it serves; it awaits the commander
+(RFI 305f-10). v1.16, independent doc review 305f-7-docrev-index: the CodeQL
 Action row says `codeql.yml` is not yet written and RFI 305f-5 is the session
 commander's decision, without repeating `tools: linked`; the Attestation Action
 row says verification is what has not run on Windows; the release-please row's
@@ -93,7 +95,8 @@ Phase 2 test has run and how it went.
 
 ## Application stack
 
-Records by mission 7141-31-stack-eval; axe-core's by 305f-5-axe-core.
+Records by mission 7141-31-stack-eval; axe-core's by 305f-5-axe-core;
+@types/node's by 305f-12-types-node.
 
 | Tool | Pinned | Verdict | Use | Date | Status |
 |------|--------|---------|-----|------|--------|
@@ -103,6 +106,7 @@ Records by mission 7141-31-stack-eval; axe-core's by 305f-5-axe-core.
 | [Electron Forge](electron-forge.md) | 8.0.1 (cli, plugin-vite, plugin-fuses, maker-zip) | recommend, if Phase 2 passes with the `tar` 8.0.2 override | Packaging and Vite wiring (RFC-0001) | 2026-12-09 | approved (D7141-069); test A missed three expectations (7141-40); fixed in record v1.1 (7141-42), not yet re-run; test B not run |
 | [electron-builder](electron-builder.md) | 26.18.1 | not recommended for v0.1 (the evaluated alternative) | Packaging alternative | 2026-12-09 | not adopted (D7141-069) |
 | [TypeScript](typescript.md) | 7.0.2 | recommend with disclosure | Type checking, `strict` | 2026-12-09 | approved (D7141-069); Phase 2 passed with 7.0.2 alone (7141-40); record fixes applied (7141-42) |
+| [@types/node](types-node.md) | 26.6.6 (26.6.7 from 2026-12-24T19:34:51Z) | recommend with disclosure | Node's types for `npm run typecheck` (REQ-BLD-017) | 2026-12-09 | not approved; awaits the commander (RFI 305f-10); Phase 2 passed 2026-12-09 on macOS arm64 with TypeScript 7.0.2: 707 errors in the three projects of `feature/305f-typescript` before, 0 after (305f-12-types-node); not run on Windows or Linux |
 | [React](react.md) | 19.3.1 (`@types/react`, `@types/react-dom` 19.3.0) | recommend | Renderer UI | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 (7141-40) |
 | [TanStack Virtual](tanstack-react-virtual.md) | 3.14.26 | recommend with disclosure (the 100k-row spike is the gate) | Virtualized session list (REQ-UI-009, 034, 050) | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 (7141-40); the 100k-row spike still gates it |
 | [Vite](vite.md) | 8.3.7, `@vitejs/plugin-react` 6.3.0 | recommend with disclosure | Bundler | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 (7141-40); whether `fsevents`' install script ran is unknown |
