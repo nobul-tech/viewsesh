@@ -9,6 +9,14 @@
 
 Versions:
 
+- v1.5 (2026-12-09, mission 7141-74-files-logging-rfc, pull request 2):
+  spikes S7 and S8 (run 48423372802, research 7141-74 v1.3) answer
+  question 3: a drive letter mapped to an SMB share resolves to its UNC
+  path with `fs.realpathSync.native` or `fs.promises.realpath`, not with
+  `fs.realpathSync`, so the Windows bullet of "Location checks" names
+  those two calls; the Linux bullet records the loopback NFS and SMB
+  mount types; the test row of REQ-SEC-512 to 517 runs both loopback
+  setups in CI. No requirement changed.
 - v1.4 (2026-12-09, doc review fef5-9 of the v1.3 edits): question 11
   and the test plan leave the undetected sync clients to the first-run
   notice, as Design does; the Design sentence on those clients allows
@@ -505,7 +513,12 @@ classes the location by the mount's file-system type:
   the network numbers of `linux/magic.h` (NFS `0x6969`, SMB `0x517B`,
   CIFS `0xFF534D42`, SMB2 `0xFE534D42`, 9p `0x01021997`, AFS `0x5346414F`
   and `0x6B414653`, Ceph `0x00C36400`, Coda `0x73757245`, NCP `0x564C`)
-  and FUSE `0x65735546` as unknown (fact check fef5-2, Q1).
+  and FUSE `0x65735546` as unknown (fact check fef5-2, Q1). On Ubuntu
+  24.04 and 26.04, a loopback NFS export mounted with `vers=4.2` and
+  `vers=3` shows `nfs4` and `nfs`, and a Samba share mounted with
+  `-t cifs` and `-t smb3` (SMB 3.1.1) shows `cifs` and `smb3`; `statfs`
+  gives `0x6969` for both NFS mounts and `0xFE534D42` (SMB2) for both SMB
+  mounts (spike S8).
 - **macOS** gives Node no file-system name: `statfs` numbers NFS 2, fixed
   in the kernel, but smbfs and other network types get a number at load
   time (fef5-2, Q1). So the main process, and the CLI outside Node's
@@ -516,12 +529,17 @@ classes the location by the mount's file-system type:
   from after the line's last `" ("`, and the mount point from between the
   first `" on "` and that `" ("`; then it picks the longest mount point
   that holds the path.
-- **Windows**: Node's `statfs` type is always 0 (fef5-2, Q1; spike S1),
-  so the real path decides: `realpathSync.native` gives `\\server\share`
-  for a share and, by inference from libuv's source, for a mapped network
-  drive (Unresolved question 3). The profile check of REQ-SEC-504 compares
-  real paths case-insensitively, since Windows can return 8.3 short names
-  (spike S3).
+- **Windows**: Node's `statfs` type is always 0, for a share as for a
+  local disk (fef5-2, Q1; spikes S1 and S7), so the real path decides:
+  `fs.realpathSync.native` and `fs.promises.realpath` give
+  `\\server\share\...` for a share and for a drive letter mapped to one
+  (on Windows Server 2025 and Windows 11 25H2, `Y:\sub` mapped to
+  `\\localhost\s7share` gave `\\localhost\s7share\sub`, spike S7), and
+  the target folder for a `subst` drive. The paths module calls only
+  those two: `fs.realpathSync` without `.native` keeps a mapped drive's
+  letter. The profile check of REQ-SEC-504 compares real paths
+  case-insensitively, since Windows can return 8.3 short names (spike
+  S3).
 - **Where they run**: in the main process, and in the CLI before it
   starts again under Node's permission model, which refuses `statfs` on a
   path outside its grants (spike S1) and refuses child processes but the
@@ -881,7 +899,7 @@ threat RFC-0004 gains ("Changes other documents need"):
 | Property over generated terminal states, `NO_COLOR` and `TERM` values and `--no-color`: colour only when every condition holds; over generated arguments holding ESC, C1 controls and bidirectional code points: standard error prints their markers and no such byte | REQ-CLI-106, 107 |
 | Unit on three OSes: a directory and a file created under each role and in the library get 0700 and 0600 under umask 002 and 022, and SQLite's files 0600 under the process's umask 077; on Windows no ACL call is made and `library.acl-unchecked` is logged at open; a location outside `%USERPROFILE%`, compared by real path and case-insensitively, asks for confirmation in the app and warns in the CLI | REQ-SEC-500 to 504, 530, 531 |
 | Packaging test: start the release artifact with each Chromium logging switch and variable: it exits with no window and the library unopened, and any file Chromium wrote before the check ran is recorded (Unresolved question 12); a bundle scan finds no `crashReporter` call; after the file-tree probe, no Windows Error Reporting registry value, apport setting or macOS crash-reporting preference changed | REQ-SEC-509 to 511 |
-| Unit with injected mount tables, `statfs` results and real paths per OS, one case per row of "Location checks": the class and outcome; on Linux CI, a loopback NFS export and a loopback SMB share mounted on the runner are refused; E2E: the refusal names the type, the CLI exits 3, the confirmation names the risk, the status bar and standard error warn; a recorded run on the commander's machines with an SMB share on macOS and a mapped network drive on Windows | REQ-SEC-512 to 517 |
+| Unit with injected mount tables, `statfs` results and real paths per OS, one case per row of "Location checks": the class and outcome; on Windows CI, a loopback SMB share, by its UNC path and mapped as a drive letter, is refused and a `subst` drive is not; on Linux CI, after `apt-get install nfs-kernel-server samba cifs-utils`, loopback NFS (`vers=3`, `vers=4.2`) and SMB (`-t cifs`, `-t smb3`) mounts are refused (spikes S7, S8); E2E: the refusal names the type, the CLI exits 3, the confirmation names the risk, the status bar and standard error warn; a recorded run on the commander's machines with an SMB share on macOS and, on Windows, a drive mapped in Explorer by a standard user | REQ-SEC-512 to 517 |
 | Unit: `CACHEDIR.TAG` bytes and `.trackerignore` in a new library and cache role; E2E on macOS: `tmutil isexcluded` reports `index/` and `work/` excluded and `viewsesh.db` and `logs/` not; on Windows: `NotContentIndexed` on the library and a file created later; both after an app open and after a packaged `--cli` open; a spy shows each command started by absolute path, with no shell, the library open not waiting for it, and its exit code logged | REQ-SEC-518 to 523, 532, 533 |
 | Packaging test: the macOS `Info.plist` holds the five usage descriptions | REQ-SEC-524 |
 | Property over hostile fixtures and injected errors whose messages and paths hold sentinel strings: no log record holds a path, a locator's bytes, an error message or stack text, or a sentinel; frames are relative; a unit test reads the privacy text's sentence on path hashes | REQ-SEC-525 to 528 |
@@ -898,12 +916,12 @@ threat RFC-0004 gains ("Changes other documents need"):
    documentation. Suggested answer: the commander prints them on a
    Windows machine signed in to OneDrive; the check uses those that
    exist.
-3. **Does a mapped network drive resolve to a `\\` path?** Inferred from
-   libuv's `realpath`, not run. Suggested answer: the test plan's recorded
-   run on the commander's Windows machine, with the first Windows build;
-   if a mapped drive keeps its letter, a change to this RFC adds a Windows
-   "unknown" rule for it (for example, every drive but the system drive),
-   and until then such a library is not refused.
+3. **Does a mapped network drive resolve to a `\\` path?** Answered yes
+   by spike S7 (v1.5): with `fs.realpathSync.native`, a loopback share
+   mapped as a drive letter by an elevated administrator gave its UNC
+   path on Windows Server 2025 and Windows 11 25H2. The commander's
+   machine still records a drive mapped in Explorer by a standard user
+   (Test plan).
 4. **What ACL does a standard user's `%LOCALAPPDATA%` pass down?** The
    runners ran as an elevated administrator. Suggested answer: the
    commander records it on Windows 11 26H2 x64; D7141-135 stands either
@@ -1031,10 +1049,11 @@ logger and the lint bans before any code reads a path or writes a log
 
 - Research [7141-69](../docs/research/7141-69-paths-logging.md), sections
   1 to 11, and its verification (68 claims confirmed), read 2026-12-09.
-- Runner spikes S1 to S6,
-  [7141-74](../docs/research/7141-74-runner-spikes.md) v1.2: run
-  48409986532 on `ubuntu-24.04`, `ubuntu-26.04`, `xcode-27`,
-  `windows-2025` and `windows-11-arm`, 2026-12-09.
+- Runner spikes S1 to S8,
+  [7141-74](../docs/research/7141-74-runner-spikes.md) v1.3: runs
+  48409986532 (S1 to S6, on `ubuntu-24.04`, `ubuntu-26.04`, `xcode-27`,
+  `windows-2025` and `windows-11-arm`) and 48423372802 (S7 on the two
+  Windows runners, S8 on the two Ubuntu runners), 2026-12-09.
 - Fact check fef5-2 for mission 7141-74, 2026-12-09, questions Q1 to Q10
   (Node's `statfs` and libuv, `linux/magic.h`, xnu and SMBClient sources,
   Microsoft's file attribute and `attrib` pages, `man tmutil`, Electron
