@@ -14,32 +14,34 @@ mission 7141-19):
   into 042 and 063, 014 into 014 and 064, 015 into 015 and 065, 045 into
   045 and 066, 017 into 017 and 067, 062 into 062 and 068 to 074, 002 into
   002 and 075 to 077, 040 into 040, 078 and 079, 041 into 041, 080 and 081,
-  020 into 020 and 082 to 084, 025 into 025 and 085, 052 into 052, 086 and
-  087, 053 into 053 and 088, 055 into 055, 089 and 090, 007 into 007 and
-  091, 057 into 057 and 092 to 094, 058 into 058 and 095 to 098, 059 into
-  059 and 099, 060 into 060 and 100, 061 into 061 and 101, 028 into 028,
-  102 and 103, 029 into 029 and 104, 009 into 009 and 105, 034 into 034
-  and 106, 050 into 050 and 107, 037 into 037 and 108, 005 into 005 and
-  109, 010 into 010 and 110, 056 into 056, 111 and 112; REQ-STO-008 into
-  008, 009 and 050 to 053, 003 into 003 and 054, 004 into 004 and 055, 007
-  into 007, 056 and 057; REQ-EXP-002 into 002, 015 and 016, 008 into 008
-  and 017, 011 into 011 and 018, 013 into 013, 019 and 020, 004 into 004
-  and 021 to 023, 005 into 005 and 024, 014 into 014 and 025; REQ-CLI-001
-  into 001 and 009 to 012, 007 into 007 and 013, 004 into 004 and 014 to
-  021, 005 into 005 and 022 to 025, 006 into 006 and 026, 008 into 008 and
-  027; REQ-SEC-006 into 006 and 022, 007 into 007 and 023 to 025, 015 into
-  015 and 026 to 028, 017 into 017 and 029, 008 into 008 and 030, 003 into
-  003 and 031, 009 into 009 and 032, 012 into 012 and 033, 013 into 013
-  and 034 to 043, 016 into 016 and 044 to 046, 018 into 018 and 047, 020
-  into 020, 048 and 049, 021 into 021 and 400 (from REQ-SEC-400 to 449,
-  reserved for RFC-0001 once 022 to 049 were used). Citations of split
-  IDs in this file follow them.
-  Tags match their test rows: REQ-UI-058, REQ-EXP-014, REQ-SEC-002 and 006
-  become `[example]`, REQ-EXP-005 `[property]`; REQ-UI-082 uses "While"
-  for a state. 7141-50's RFI 8: the REQ-SEC-013 test row checks that a
-  pending file whose ID the log already holds is not appended again
-  (REQ-SEC-037). REQ-CLI-006 moves to the CLI test row, which runs under
-  the floor Node.
+  020 into 020 and 082 to 084, 021 into 021 and 113, 025 into 025 and 085,
+  052 into 052, 086 and 087, 053 into 053 and 088, 055 into 055, 089 and
+  090, 007 into 007 and 091, 057 into 057 and 092 to 094, 058 into 058 and
+  095 to 098, 059 into 059 and 099, 060 into 060 and 100, 061 into 061 and
+  101, 028 into 028, 102 and 103, 029 into 029 and 104, 009 into 009 and
+  105, 034 into 034 and 106, 050 into 050 and 107, 037 into 037 and 108,
+  005 into 005 and 109, 010 into 010 and 110, 056 into 056, 111 and 112;
+  REQ-STO-008 into 008, 009 and 050 to 053, 003 into 003 and 054, 004 into
+  004 and 055, 007 into 007, 056 and 057; REQ-EXP-002 into 002, 015 and
+  016, 008 into 008 and 017, 011 into 011 and 018, 013 into 013, 019 and
+  020, 004 into 004 and 021 to 023, 005 into 005 and 024, 014 into 014 and
+  025; REQ-CLI-001 into 001, 009 to 012 and 028, 007 into 007 and 013, 004
+  into 004 and 014 to 021, 005 into 005 and 022 to 025, 006 into 006 and
+  026, 008 into 008 and 027; REQ-SEC-006 into 006 and 022, 007 into 007 and
+  023 to 025, 015 into 015, 026 to 028 and 401, 017 into 017 and 029, 008
+  into 008 and 030, 003 into 003 and 031, 009 into 009 and 032, 012 into
+  012 and 033, 013 into 013 and 034 to 043, 016 into 016 and 044 to 046,
+  018 into 018 and 047, 020 into 020, 048 and 049, 021 into 021 and 400.
+  The session commander reserved REQ-STO-050 to 099 and REQ-SEC-400 to 449
+  for RFC-0001 once 009 and 022 to 049 were used. Citations of split IDs,
+  this file's and RFC-0002's, follow them; equivalence review 01ea-4
+  checked every split, and REQ-UI-113, REQ-CLI-028 and REQ-SEC-401, split
+  on its findings, come last, out of text order. Tags match their test
+  rows: REQ-UI-058, REQ-EXP-014, REQ-SEC-002 and 006 become `[example]`,
+  REQ-EXP-005 `[property]`; REQ-UI-082 uses "While" for a state. 7141-50's
+  RFI 8: the REQ-SEC-013 test row checks that a pending file whose ID the
+  log already holds is not appended again (REQ-SEC-037). REQ-CLI-006 moves
+  to the CLI test row, which runs under the floor Node.
 - v1.11 (2026-12-09, mission 7141-54-followups): REQ-CLI-006 names the
   floor Node release that `.github/tool-pins.json` pins, not a number, so
   a 24.x security release moves the pin file, not a requirement that
@@ -241,7 +243,8 @@ Terms:
 | REQ-UI-083 | A derived time in a row's gutter shall go through `derived()`. [property] |
 | REQ-UI-084 | Each row's gutter shall show `none` for a record with no time. [property] |
 | REQ-UI-043 | The display zone shall be chosen in settings, default UTC, independent of the host zone. [example] |
-| REQ-UI-021 | If a record's parsed time is earlier than that of the nearest earlier record in the same file that has a parsed time, compared at the coarser of their two precisions, then the row shall show an inversion marker; a record with no parsed time is never marked. [property] |
+| REQ-UI-021 | If a record's parsed time is earlier than that of the nearest earlier record in the same file that has a parsed time, compared at the coarser of their two precisions, then the row shall show an inversion marker. [property] |
+| REQ-UI-113 | If a record has no parsed time, then its row shall never show an inversion marker (REQ-UI-021). [property] |
 | REQ-UI-022 | When a user opens a record's provenance, the app shall show every field of RFC-0002 "Record provenance fields" with its class, every occurrence of the record's file, every other record with the same record hash (as derived), and every indexed field its adapter catalogues. [property] |
 | REQ-UI-023 | The session view shall show the version on screen, its relations to other versions, its number of occurrences and custodians, a "copied while live" marker where set, and the first record of each later acquisition. [example] |
 | REQ-UI-024 | The session view shall render every record's content from its record bytes (RFC-0002, "Locators"), never from normalized fields. [property] |
@@ -267,7 +270,7 @@ Terms:
 | REQ-UI-097 | A line of a code block that is wider than the block shall scroll horizontally in the view, with a marker on each cut edge stating the hidden columns. [example] |
 | REQ-UI-098 | While a code block renders in a PDF export, a line of it that is wider than the block shall continue on the next printed line after a continuation mark. [example] |
 | REQ-UI-059 | Where content is command output, the view shall render each SGR sequence whose parameters are all on the allow-list of Design, "Content rendering", as a style from design tokens. [property] |
-| REQ-UI-099 | Where content is command output, the view shall show every escape sequence other than those REQ-UI-059 renders as a style, an SGR sequence with any parameter off the list included, with REQ-UI-026 markers. [property] |
+| REQ-UI-099 | Where content is command output, the view shall show every escape sequence other than those REQ-UI-059 renders as a style, an SGR sequence with any parameter off the allow-list of Design, "Content rendering", included, with REQ-UI-026 markers. [property] |
 | REQ-UI-060 | The view shall offer a toggle, per session and per record, that shows content as plain text in a code block with the REQ-UI-026, 027 and 051 markers and no Markdown rendering or styling. [example] |
 | REQ-UI-100 | Each row shall state which form it shows (REQ-UI-060). [example] |
 | REQ-UI-061 | The view shall lay out each tool call with its tool name, its arguments as indented JSON that keeps every key in source order and every token's text as written, a command line as its own code block, and its result in code blocks, from the fields the adapter's field map names. [example] |
@@ -359,7 +362,8 @@ Terms:
 | REQ-CLI-001 | The CLI shall provide `ingest`, `list`, `show`, `verify` (with `--session <selector>`, RFC-0002 REQ-PRV-045), `reparse [--harness <name>]` (RFC-0002 REQ-PRV-041, 063, 064), `handover` and `export` (RFC-0009 REQ-EXP-221: HTML, Markdown and JSON; PNG and PDF stay in the app). [example] |
 | REQ-CLI-009 | Each CLI command that writes to the library, a migration included, shall accept `--wait <seconds>` (RFC-0002 REQ-STO-021). [example] |
 | REQ-CLI-010 | Each CLI command that opens the library shall accept `--migrate` (REQ-STO-026). [example] |
-| REQ-CLI-011 | When a CLI command is given `--help`, it shall exit 0 and print usage. [example] |
+| REQ-CLI-011 | When a CLI command is given `--help`, it shall exit 0. [example] |
+| REQ-CLI-028 | When a CLI command is given `--help`, it shall print usage. [example] |
 | REQ-CLI-012 | If a CLI command is given an unknown flag, then it shall exit 2. [example] |
 | REQ-CLI-007 | `ingest` shall accept `--custodian <text>`. [example] |
 | REQ-CLI-013 | `ingest` shall record the `--custodian` text as asserted by the operator. [example] |
@@ -385,7 +389,8 @@ Terms:
 
 ### Security
 
-IDs REQ-SEC-001 to 049 ([ranges](README.md#requirement-id-ranges)).
+IDs REQ-SEC-001 to 049 and 400 to 449
+([ranges](README.md#requirement-id-ranges)).
 
 | ID | Requirement (EARS) |
 |----|--------------------|
@@ -396,11 +401,12 @@ IDs REQ-SEC-001 to 049 ([ranges](README.md#requirement-id-ranges)).
 | REQ-SEC-022 | The app:// handler shall not be registered with `bypassCSP`. [example] |
 | REQ-SEC-002 | The main process shall reject any IPC message whose sender is not a main frame of a window it created with origin `app://viewsesh`, or whose channel is not allowed for that window type (export windows get render channels only), or that fails its schema. [example] |
 | REQ-SEC-007 | The main process shall accept a raw path string over IPC only on the drop-resolution channel, only from a main window's main frame. [example] |
-| REQ-SEC-023 | The main process shall answer a raw path string on the drop-resolution channel with single-use tokens. [example] |
+| REQ-SEC-023 | The main process shall answer each raw path string it accepts under REQ-SEC-007 with single-use tokens. [example] |
 | REQ-SEC-024 | On every IPC channel other than the drop-resolution channel, the main process shall accept a path or export destination only as a single-use token it issued on the drop-resolution channel or for its own dialog, and reject any other path, reused token or token of another window. [example] |
 | REQ-SEC-025 | The main process shall log every path, reused token or token of another window that it rejects under REQ-SEC-024, each path as its SHA-256. [example] |
 | REQ-SEC-015 | The preload's drop API shall accept only `File` objects. [example] |
-| REQ-SEC-026 | The preload's drop API shall resolve each `File` object with `webUtils.getPathForFile` and discard empty results. [example] |
+| REQ-SEC-026 | The preload's drop API shall resolve each `File` object with `webUtils.getPathForFile`. [example] |
+| REQ-SEC-401 | The preload's drop API shall discard each empty result of `webUtils.getPathForFile`. [example] |
 | REQ-SEC-027 | The preload's drop API shall be the only sender on the drop-resolution channel. [example] |
 | REQ-SEC-028 | No bridge function shall accept a path string from the main world. [example] |
 | REQ-SEC-017 | Outside `--cli` mode, the main process shall ignore path arguments in argv, `second-instance` argv and `open-file` events. [example] |
@@ -423,7 +429,7 @@ IDs REQ-SEC-001 to 049 ([ranges](README.md#requirement-id-ranges)).
 | REQ-SEC-038 | If the utility process exits unexpectedly, then the main process shall keep running. [example] |
 | REQ-SEC-039 | If the utility process exits unexpectedly three times within 60 s, then the main process shall stop restarting the utility process. [example] |
 | REQ-SEC-040 | If the utility process exits unexpectedly three times within 60 s, then the main process shall say that it has stopped restarting the utility process. [example] |
-| REQ-SEC-041 | Pending `process-exit` entries shall stay saved until a utility process appends them. [example] |
+| REQ-SEC-041 | If the utility process exits unexpectedly, then the pending `process-exit` entries that REQ-SEC-036 saves shall stay saved until a utility process appends them. [example] |
 | REQ-SEC-042 | A parse process killed by the watchdog shall be a limit outcome, not an unexpected exit (RFC-0002 REQ-SEC-060). [example] |
 | REQ-SEC-043 | The update process's exit shall be a finished or failed check that writes no custody entry (RFC-0010 REQ-UPD-011). [example] |
 | REQ-SEC-016 | If a renderer or export window's process exits unexpectedly, then the main process shall report the session and record range. [example] |
@@ -626,7 +632,7 @@ of an entry in the methodology's "Rendering and its transformations": `markdown`
 - Fixed to a window edge, on by default, switchable from the toolbar.
 - Every value is an identifier any store with the same adapter versions,
   SQLite engine and limits rebuilds from the same sources (RFC-0002
-  REQ-PRV-022, 040, 071 to 078): harness and native IDs, transcript
+  REQ-PRV-022, 040, 071 to 078, 092): harness and native IDs, transcript
   identity, file and record hashes, locators, the session content root.
   Store-local row IDs and the custody anchor never appear by default.
 - Chromium scrolls a native scroll container on the compositor thread,
@@ -780,7 +786,7 @@ change to that file, not to a requirement (RFC-0008 Design, "Toolchain").
 Each RFC owns the threats of its own part
 ([ID ranges](README.md#requirement-id-ranges)):
 
-- RFC-0001: the components it defines (REQ-SEC-001 to 049)
+- RFC-0001: the components it defines (REQ-SEC-001 to 049, 400 to 449)
 - RFC-0002: ingest and the store (REQ-SEC-050 to 099)
 - RFC-0003: the adapters (REQ-SEC-100 to 149)
 - RFC-0004: the supply chain and the agents that build viewsesh
@@ -835,7 +841,7 @@ directory when the second exits.
 | Capability test on RFC-0008's platform matrix under Node (its `capability` job) and Electron's Node (`electron` job), and under the `tool-pins.json` floor Node (`floor` job) | REQ-STO-005 |
 | E2E: first-run notices, with a spy showing that no harness settings path is opened; a location change writes `location-change` in the old library and the new library's first entry cites it | REQ-UI-010, 017, 018, 067, 110 |
 | E2E over hand-overs of fixture libraries: opening one into a new folder leaves the file's bytes and modification time unchanged, shows the copy's SHA-256, and makes the copy's first new entry a `location-change` naming the file; one of an earlier schema version asks to migrate before the rename, a refusal leaves the folder as it was, and a confirmation renames, logs the `location-change`, then migrates; one of a later version, one with an extra trigger, one failing `quick_check`, one with a broken chain and a file that is not a viewsesh library are each refused and leave the folder as it was; a folder holding a library or any other entry is refused as the location | REQ-UI-062, 068 to 074 |
-| Property over generated multi-file sessions: one row per record, each transcript in source order, subtrees at their spawn records, unparsed lines in place; roots, siblings spawned by one record, a transcript with two parent links only the later of which in identity order holds its spawning record, a session with no main transcript, a child whose spawning record is outside the shown version and a cycle of parent links in the order of RFC-0009, "Transcript order"; generated times mark every inversion within a file, at the coarser precision, and never an untimed record; `cc-ts-inversion.jsonl` and a mixed-precision fixture give their expected markers | REQ-UI-002, 021, 075 to 077 |
+| Property over generated multi-file sessions: one row per record, each transcript in source order, subtrees at their spawn records, unparsed lines in place; roots, siblings spawned by one record, a transcript with two parent links only the later of which in identity order holds its spawning record, a session with no main transcript, a child whose spawning record is outside the shown version and a cycle of parent links in the order of RFC-0009, "Transcript order"; generated times mark every inversion within a file, at the coarser precision, and never an untimed record; `cc-ts-inversion.jsonl` and a mixed-precision fixture give their expected markers | REQ-UI-002, 021, 075 to 077, 113 |
 | DOM tests per harness fixture: gutter fields, lookup prefixes, byte offsets, `encrypted` and `absent` | REQ-UI-019 |
 | Edit a blob in a fixture library: the mismatch marker shows and the band is flagged | REQ-UI-040, 078, 079 |
 | Property over fixtures carrying each observation kind: markers on exactly the named rows | REQ-UI-041, 080, 081 |
@@ -869,14 +875,14 @@ directory when the second exits.
 | A PNG with a record cut at an edge and a tall record shows the markers, and its sidecar holds every byte of every visible record; a CLI JSON export equals the stored records byte for byte | REQ-EXP-011, 012, 018 |
 | Property: invalid UTF-8, bidi and 3 MB records give parsed PDF and HTML text equal to the documented transformation of the bytes, with every marker; export records 10 to 20 and the data block holds exactly those record hashes; a scan of the library after the export finds no rendered HTML | REQ-EXP-005, 008, 009, 017, 024 |
 | Playwright Chromium outside Electron: generated `</script>`, `<!--`, `<img onerror>` and U+2028 in records, file names and IDs leave the parsed export equal to the input, run no script, create no element and print escaped footers; the CSP is asserted, and the opened export's computed styles and `document.fonts` show its styles and fonts loaded | REQ-EXP-006, 007, 009 |
-| CLI tests under the `tool-pins.json` floor Node (`floor` job) and the current LTS on three OSes, on a pseudo-terminal: help for every command (`reparse` and `verify --session` included), unknown flags, JSON lines schema, JSON export, `handover`, and every exit code of REQ-CLI-004 and 014 to 020 (1 for an ingest that fails after it starts; 2 for an ambiguous selector; 4 while another process holds the writer lock, and a wait with `--wait`; 5 without `--migrate`; 6 on a newer library; 7 on an incomplete root) with its order when several apply; generated ESC, U+009B, OSC 52, OSC 8 and U+202E print no 0x1B byte, no C1 control and no bidi code point, and JSON output carries each as an escape and parses back to the original strings; `--raw` to the terminal exits 2 and writes nothing to standard output | REQ-CLI-001, 003 to 006, 009 to 012, 014 to 025 |
+| CLI tests under the `tool-pins.json` floor Node (`floor` job) and the current LTS on three OSes, on a pseudo-terminal: help for every command (`reparse` and `verify --session` included), unknown flags, JSON lines schema, JSON export, `handover`, and every exit code of REQ-CLI-004 and 014 to 020 (1 for an ingest that fails after it starts; 2 for an ambiguous selector; 4 while another process holds the writer lock, and a wait with `--wait`; 5 without `--migrate`; 6 on a newer library; 7 on an incomplete root) with its order when several apply; generated ESC, U+009B, OSC 52, OSC 8 and U+202E print no 0x1B byte, no C1 control and no bidi code point, and JSON output carries each as an escape and parses back to the original strings; `--raw` to the terminal exits 2 and writes nothing to standard output | REQ-CLI-001, 003 to 006, 009 to 012, 014 to 025, 028 |
 | Packaging test: read every fuse with `@electron/fuses`; run `viewsesh --version` and the smoke suite through the launcher on the release artifact; start it with each debugging switch and see it exit with no window, the library unopened and no debugging port listening | REQ-CLI-008, 026, 027, REQ-SEC-014, 019 |
 | A scripted session over hostile fixtures: every product log is inside the library with its permissions, and none holds fixture content or the home path | REQ-SEC-020, 048, 049 |
 | CLI tests under plain Node 26: `ingest`, `verify` of a target with and without a library, `export --out` and `handover` each run to completion under the model; `process.permission.has` gives the granted paths in the CLI and its parse process; a write into the chosen root or the `verify` target, a worker start and a network connect each fail with `ERR_ACCESS_DENIED`; the temporary directory is gone after the command | REQ-SEC-021, 400 |
 | Unit: every window's `webPreferences`; the protocol response CSP; navigation and window handlers; the permission handler | REQ-SEC-001, 004, 005, 008, 030 |
 | E2E: an http image, a CSS `url()` and an inline script, injected through a test-only hook (record content cannot create an image, a style or a script, REQ-UI-007), are blocked by CSP in the app and export windows, no request reaches the test server, and the log holds the host and URL only as hashes | REQ-SEC-003, 004, 031 |
 | Unit: `..`, `%2e%2e`, encoded backslashes, absolute paths and symlinks get 404 | REQ-SEC-006, 022 |
-| E2E: IPC from a child frame and another origin is rejected; every channel but drop resolution rejects raw path strings, reused tokens and another window's tokens, and logs a rejected path only as its hash; a contract test lists every bridge function and shows none passes a main-world string to the drop-resolution channel; a synthetic `new File()` gets no token; the GUI started with a path argument and a `second-instance` event ingests nothing | REQ-SEC-002, 007, 015, 017, 023 to 029 |
+| E2E: IPC from a child frame and another origin is rejected; every channel but drop resolution rejects raw path strings, reused tokens and another window's tokens, and logs a rejected path only as its hash; a contract test lists every bridge function and shows none passes a main-world string to the drop-resolution channel; a synthetic `new File()` gets no token; the GUI started with a path argument and a `second-instance` event ingests nothing | REQ-SEC-002, 007, 015, 017, 023 to 029, 401 |
 | Lint over first-party source (Biome, approved under D7141-069: `noRestrictedImports`, `noRestrictedGlobals`, `noDangerouslySetInnerHtml`, `noRestrictedElements` and GritQL plugins, each with a must-fail fixture), since bundled libraries such as React contain the banned sinks; a bundle scan for network modules only, which finds them only in the modules RFC-0010 REQ-SEC-309 names; startup replaces the globals in every process but the update process | REQ-SEC-009, 011, 032 |
 | OS-level network accounting (Linux: a network namespace with no route and a connect audit; macOS and Windows: firewall or ETW audit) over a scripted app session and a CLI ingest, verify and export: with updates off, no connection and no DNS query; with updates on, against the release artifact (RFC-0010 test plan), connections and DNS queries only by or for the update process, to RFC-0010 REQ-SEC-301's hosts, and none by the CLI | REQ-SEC-010 |
 | Unit: page caps; kill the utility process mid-ingest and mid-search, the renderer and the export window mid-render: a utility process appends each `process-exit` entry with its fields (plus `ingest-interrupted` for the ingest), the stopped job is reported and not run again, queued jobs survive, and a spy shows the main process opening no database file; three kills within 60 s stop the restarts with a message; pending entries survive a quit and a kill of the main process and are appended, before any other job, at the next start, a pending file whose ID the log already holds is not appended again, and their files are owner-only; kill the update process mid-check and find no custody entry | REQ-SEC-012, 013, 016, 033 to 046 |
