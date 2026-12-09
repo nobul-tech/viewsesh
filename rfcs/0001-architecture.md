@@ -9,7 +9,7 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
-- v1.15 (2026-12-09, mission 7141-74-files-logging-rfc): follows
+- v1.16 (2026-12-09, mission 7141-74-files-logging-rfc): follows
   [RFC-0013](0013-application-files-and-logging.md), "Changes other
   documents need" (D7141-127 to 135): REQ-STO-001's default library is
   under the data role; REQ-STO-004 and 055 compute every role through

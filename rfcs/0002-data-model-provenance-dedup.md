@@ -9,6 +9,19 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
+- v1.14 (2026-12-09, mission 7141-74-files-logging-rfc): follows
+  [RFC-0013](0013-application-files-and-logging.md), "Changes other
+  documents need" (D7141-129, 133, 135): "Library files" names log files
+  `.jsonl` with RFC-0013's caps and 30-day retention, adds
+  `index/CACHEDIR.TAG`, `work/CACHEDIR.TAG` and `.trackerignore`, written
+  after the rename that completes a creation, and places SQLite's own
+  temporary files in each process's `work/<id>/` under the cache role;
+  REQ-PRV-050's no-library working copies move from the OS temporary
+  directory to the cache role; REQ-SEC-061 keeps 0700 and 0600 on macOS
+  and Linux and the inherited ACL on Windows, and REQ-SEC-068 checks
+  macOS and Linux only; their test rows follow. "Local disks only" and
+  the network file system question stay as mission 7141-75's v1.13 left
+  them.
 - v1.12 (2026-12-09, mission 2e00-15-amend-rfc2): follows
   [RFC-0012](0012-search.md) (search), its "Changes other documents
   need". Storage: `record.id` is `INTEGER PRIMARY KEY AUTOINCREMENT`,
@@ -185,7 +198,7 @@ Terms are defined under [Design](#design).
 | REQ-PRV-049 | If no attempt is stable, then ingest shall record the last copy's hash beside the observed hashes and mark the occurrence "copied while live". [example] |
 | REQ-PRV-032 | If a file's end size differs from its start size, then its occurrence shall record both sizes, mark it "grew during acquisition" or "shrank during acquisition", and state the bytes not acquired. [example] |
 | REQ-PRV-006 | The store shall never open a source file or a stored file with SQLite in place. [example] |
-| REQ-PRV-050 | Parsing and verification shall use a working copy rebuilt from stored bytes in an owner-only directory of its own process under the library's `work/` directory (Design, "Library files"), or under the OS temporary directory when there is no library. [example] |
+| REQ-PRV-050 | Parsing and verification shall use a working copy rebuilt from stored bytes in an owner-only directory of its own process under the library's `work/` directory (Design, "Library files"), or, when there is no library, in its own `work/<id>/` under RFC-0013's cache role (RFC-0013 REQ-PTH-016). [example] |
 | REQ-PRV-051 | A working copy that parsing or verification uses (REQ-PRV-050) shall be deleted after use. [example] |
 | REQ-PRV-007 | Ingest shall compute each file's SHA-256 over the bytes as read, before splitting them into lines. [example] |
 | REQ-PRV-008 | If a file rebuilt from the store hashes differently from the bytes as read, then ingest shall roll back that file. [example] |
@@ -387,10 +400,10 @@ IDs REQ-SEC-050 to 099 ([ranges](README.md#requirement-id-ranges)).
 | REQ-SEC-087 | The `Store` module shall refuse a library whose schema differs from the one that migration steps 1 to its schema version build (REQ-STO-025, 042; no extra table, trigger, view or index). [example] |
 | REQ-SEC-088 | If the `Store` module refuses a library under REQ-SEC-087, then it shall record the refusal in the product log. [example] |
 | REQ-SEC-060 | During ingest, `PRAGMA quick_check` and every statement on a foreign SQLite file shall run in a parse process that holds no handle on the library; the store process counts rows and holds the transaction. At the row budget (default 10,000,000 rows) REQ-PRV-040 applies; if a statement is still running at the watchdog (default 60 s), then the store process shall kill the parse process (SIGKILL; Windows `TerminateProcess`), roll back that set and continue with the next (REQ-PRV-040, REQ-SEC-057). A search shall stop after 2 s, report itself incomplete and write nothing to the store. [example] |
-| REQ-SEC-061 | The library directory and every file in it, working copies included, shall be readable and writable only by the OS user who owns them (POSIX 0700 and 0600; on Windows, an ACL for that user and SYSTEM). [example] |
+| REQ-SEC-061 | On macOS and Linux, the library directory and every file in it, working copies included, shall be readable and writable only by the OS user who owns them (0700 and 0600; RFC-0013 REQ-SEC-500, 501, 530); on Windows they shall keep the ACL they inherit from the folder they are in (D7141-135; RFC-0013 REQ-SEC-502). [example] |
 | REQ-SEC-067 | If a chosen library location is an existing directory that is not empty, holds no viewsesh library and is not an interrupted creation (Design, "Library files"), then viewsesh shall refuse it. [example] |
 | REQ-SEC-089 | If a chosen library location is an existing directory that is not empty, holds no viewsesh library and is not an interrupted creation (Design, "Library files"), then viewsesh shall change nothing in it. [example] |
-| REQ-SEC-068 | When the library opens, viewsesh shall check the permissions of REQ-SEC-061 and report each file that differs. [example] |
+| REQ-SEC-068 | When the library opens on macOS or Linux, viewsesh shall check the permissions of REQ-SEC-061 and report each file that differs (on Windows, RFC-0013 REQ-SEC-503 logs that the ACL is not checked). [example] |
 | REQ-SEC-090 | When the library opens, viewsesh shall never change permissions recursively. [example] |
 | REQ-SEC-091 | When a process takes the writer lock, it shall delete each `work/` directory whose `owner.lock` was last modified more than 60 s before and whose owner lock it can take, and each one that has no `owner.lock` and was last modified more than 60 s before (both checked with `fs.stat`), never one whose owner lock is held. [example] |
 | REQ-SEC-092 | When a process deletes a `work/` directory under REQ-SEC-091, it shall log the deletion (RFC-0001 REQ-SEC-020, 048, 049). [example] |
@@ -747,21 +760,31 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
 | `viewsesh.db`, `viewsesh.db-wal`, `viewsesh.db-shm` | The database of "Storage", in WAL mode; `PRAGMA application_id` is `0x76736573` (ASCII `vses`), which marks a folder as a viewsesh library and is read only through SQLite (REQ-STO-029, 034, 049, REQ-SEC-067), and `PRAGMA user_version` is the schema version (REQ-STO-025) |
 | `viewsesh.lock`, `viewsesh.lock-journal` | The writer lock ("One writer") and the journal SQLite keeps beside it |
 | `index/search.db`, `index/search.db-wal`, `index/search.db-shm`; `index/search.lock`, `index/search.lock-journal` | RFC-0012's search index and its writer lock: derived data, rebuildable from `viewsesh.db`, in no root, hand-over or verification (RFC-0012 REQ-SRC-041, 196, D7141-116); `application_id` `0x76737263` (ASCII `vsrc`) |
+| `index/CACHEDIR.TAG` | The Cache Directory Tagging file RFC-0012's `SearchIndex` module writes when it creates `index/`, so backups that honour it skip derived data (RFC-0013 REQ-SEC-518) |
 | `work/<id>/` | One process's working copies (REQ-PRV-050), `<id>` 32 random hex characters, with an `owner.lock` (and its journal) that the process creates and locks, as it would the writer lock, at once after it creates the directory, and holds while it lives |
-| `logs/` | Product logs (RFC-0001 REQ-SEC-020, 048, 049): one file per process and UTC day, `viewsesh-<YYYY-MM-DD>-<process ID>.log`, so no two processes write one file; logs are not evidence, and v0.1 deletes none |
+| `work/CACHEDIR.TAG` | The Cache Directory Tagging file, so backups that honour it skip working copies (RFC-0013 REQ-SEC-518) |
+| `logs/` | Product logs (RFC-0001 REQ-SEC-020, 048, 049; RFC-0013, "Log files"): files named `viewsesh-<UTC date>-<process kind>-<pid>[-<n>].jsonl`, each written by one process; logs are not evidence; each file is capped at 16 MiB and the directory at 128 MiB, and files older than 30 days are deleted, each deletion logged (D7141-129; RFC-0013 REQ-LOG-015 to 025, 035, 037) |
+| `.trackerignore` | An empty file that tells GNOME LocalSearch to skip the library (RFC-0013 REQ-SEC-519) |
 
-- A new library is created under its own lock: the creator makes `viewsesh.lock`
-  and takes the writer lock, checks again that no `viewsesh.db` exists, builds
-  `viewsesh.db.new` with its `application_id`, its schema and `user_version` 1
-  in one transaction, closes it, renames it to `viewsesh.db`, reopens it in WAL
-  mode and only then releases the lock; it makes no `logs/` or `work/` entry
-  before the rename. A second creator waits for the lock and then finds the
-  library. A crash leaves no `viewsesh.db` or a whole one. A folder that holds
-  only `viewsesh.lock`, its journal or a `viewsesh.db.new` is an interrupted
-  creation, which the next creator completes from the start under the lock
-  (REQ-SEC-067).
+- A new library is created under its own lock: the creator makes
+  `viewsesh.lock` and takes the writer lock, checks again that no
+  `viewsesh.db` exists, builds `viewsesh.db.new` with its `application_id`,
+  its schema and `user_version` 1 in one transaction, closes it, renames it
+  to `viewsesh.db`, reopens it in WAL mode and only then releases the lock;
+  it makes no `logs/` or `work/` entry, `.trackerignore` or
+  `work/CACHEDIR.TAG` before the rename, so a crash still leaves an
+  interrupted creation. A second creator waits for the lock and then finds
+  the library. A crash leaves no `viewsesh.db` or a whole one. A folder
+  that holds only `viewsesh.lock`, its journal or a `viewsesh.db.new` is an
+  interrupted creation, which the next creator completes from the start
+  under the lock (REQ-SEC-067).
 - The settings file that names the library's location is in the user-data
   directory, outside the library (RFC-0001, "Library location").
+- SQLite's own temporary files (sort spills, transient indexes) go to a
+  second `work/<id>/` of each process, under RFC-0013's cache role, whose
+  path the process that starts it chooses and which the process creates
+  and locks as above and keeps for its life, whichever library it has open
+  (RFC-0013 REQ-SEC-506, REQ-PTH-031, 032).
 
 ### One writer
 
@@ -1058,8 +1081,8 @@ denied reads of the credential list (RFC-0004 REQ-SEC-155).
 | Injectable file system: an entry swapped for a symlink or FIFO between check and open; mocked placeholder attributes on each OS; a 2-link file | REQ-SEC-063, 064, 072 to 075 |
 | Generated bombs (a 1 GiB line with no newline; a line just under the parse limit of `{},` repeated; nesting 100,000; a Brotli bomb; a declared size of 1 KiB over 1 GiB of data; a store.db whose one blob holds 4 MiB - 1 and 64 MiB of `{},`; a protobuf blob of 10,000,000 empty fields; a 200 MiB blob column; a row over `SQLITE_LIMIT_LENGTH`): each finishes under 512 MiB peak memory with its observation, keeps the version's other records, and gives the record hash its locator defines; prototype and duplicate keys | REQ-SEC-055 to 058, 066, 077, 081 to 083 |
 | Malformed, oversized and slow-query SQLite fixtures; connection options, limits, the row budget and the watchdog asserted; a search stopped at 2 s writes nothing; a library with one extra trigger is refused, the app's own library reopens | REQ-SEC-059, 060, 065, 084 to 088 |
-| Modes and ACLs on three OSes | REQ-SEC-061 |
-| On three OSes: a non-empty foreign folder chosen as the library is refused and keeps its entries, modes and times; a library with one file at a wider mode is reported and left as found; working copies left by a killed process are deleted when the writer lock is next taken and each deletion is logged | REQ-SEC-067, 068, 089 to 092 |
+| Modes on macOS and Linux (0700 and 0600, `node:sqlite`'s own files included); on Windows, every entry's ACEs read inherited (`Get-Acl`) and no ACL call is made | REQ-SEC-061 |
+| On three OSes: a non-empty foreign folder chosen as the library is refused and keeps its entries, modes and times; on macOS and Linux, a library with one file at a wider mode is reported and left as found; working copies left by a killed process are deleted when the writer lock is next taken and each deletion is logged | REQ-SEC-067, 068, 089 to 092 |
 | Non-UTF-8 Linux names and lone-surrogate Windows names round-trip; export paths never come from stored paths; two rowids differing only above bit 53 give two records | REQ-SEC-062, 093, REQ-PRV-013 |
 | Corpus tier over a pinned, gitignored list of the archive's paths and SHA-256s (2026-12-08): exact distinct-line count and uncompressed distinct-line bytes over the list; every source round-trips; a second ingest adds 0 lines, files, versions and records and 1 acquisition; the count of `same-id` observations is reported, so each adapter can list the benign causes it measures | REQ-STO-011, REQ-DED-001, 010 |
 
