@@ -1,0 +1,9 @@
+{
+  "name": "viewsesh-spike-s1-electron",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Spike 7141-67 S1: forks s1-smoke.ts in Electron's utility process; never merged",
+  "license": "MIT",
+  "type": "module",
+  "main": "main.ts"
+}

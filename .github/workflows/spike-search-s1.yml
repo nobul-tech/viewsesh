@@ -1,0 +1,81 @@
+# Spike 7141-67 S1 (research 7141-61 section 14): does onnxruntime-web's
+# WebAssembly path run on every target? Runs spike/search/s1-runner.ts on
+# each runner: s1-smoke.ts under node --permission on Node 24.22.3 and the
+# .node-version Node (26.13.1), and in Electron 45.6.2's utility process.
+# Throwaway: lives only on branch docs/7141-67-search-spike-runs and is never
+# merged. Results go to the job log between marker lines (no artifacts).
+# Actions pinned by commit as ci.yml pins them (REQ-SEC-152, D7141-093);
+# runners by version; values reach run: only through env:.
+name: spike-search-s1
+
+on:
+  push:
+    branches: [docs/7141-67-search-spike-runs]
+    paths:
+      - "spike/search/*"
+      - "spike/search/electron/**"
+      - ".github/workflows/spike-search-s1.yml"
+
+permissions: {}
+
+jobs:
+  s1:
+    name: s1 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, ubuntu-26.04, ubuntu-26.04-arm, windows-2025, windows-11-arm, xcode-27]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Runner facts
+        env:
+          IMAGE_OS: ${{ runner.os }}
+          RUNNER_ARCH_NAME: ${{ runner.arch }}
+        run: |
+          echo "runner os=${IMAGE_OS} arch=${RUNNER_ARCH_NAME} image=${ImageOS:-?} version=${ImageVersion:-?}"
+          uname -a
+      # Node 24.22.3, the CLI floor (docs/engineering/tool-evaluations/node.md)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.3
+      - name: Record the Node 24 path
+        run: echo "NODE24=$(node -p process.execPath)" >> "$GITHUB_ENV"
+      # The repository's Node (.node-version, 26.13.1); stays first on PATH
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Versions
+        run: |
+          "$NODE24" -p "process.version + ' sqlite ' + process.versions.sqlite"
+          node -p "process.version + ' sqlite ' + process.versions.sqlite"
+          npm --version
+      - name: Install the spike packages (lockfile, scripts off)
+        working-directory: spike/search
+        run: npm ci --ignore-scripts
+      - name: Fetch the pinned models (size and SHA-256 checked)
+        run: node spike/search/fetch-models.ts "$RUNNER_TEMP/models"
+      - name: Fetch Electron 45.6.2 (SHA-256 checked)
+        run: |
+          node spike/search/electron/fetch-electron.ts "$RUNNER_TEMP/electron" | tee "$RUNNER_TEMP/fetch-electron.log"
+          echo "ELECTRON_EXE=$(tail -n 1 "$RUNNER_TEMP/fetch-electron.log")" >> "$GITHUB_ENV"
+      - name: Linux audit and display tools
+        if: runner.os == 'Linux'
+        run: |
+          command -v strace || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends strace)
+          command -v xvfb-run || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends xvfb xauth)
+          strace -V | head -n 1
+      - name: S1 runs
+        env:
+          RUNNER_LABEL: ${{ matrix.os }}
+        run: |
+          node spike/search/s1-runner.ts --models-dir "$RUNNER_TEMP/models" --electron "$ELECTRON_EXE" \
+            --label "$RUNNER_LABEL" --node "$NODE24" --node "$(node -p process.execPath)"

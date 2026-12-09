@@ -147,12 +147,19 @@ async function main(): Promise<number> {
   return failures;
 }
 
+// An Electron utility process stays alive while its parent port is open, so
+// exit explicitly once stdout has drained.
+function done(code: number): void {
+  process.exitCode = code;
+  if ((process as unknown as { parentPort?: unknown }).parentPort !== undefined) {
+    process.stdout.write("", () => process.exit(code));
+  }
+}
+
 main().then(
-  (failures) => {
-    process.exitCode = failures === 0 ? 0 : 1;
-  },
+  (failures) => done(failures === 0 ? 0 : 1),
   (e: unknown) => {
     process.stderr.write(`s1-smoke FAILED ${String((e as Error).stack ?? e)}\n`);
-    process.exitCode = 2;
+    done(2);
   },
 );
