@@ -10,9 +10,10 @@ defaults (user-scope instruction files). **Audience**: Every coding agent
 and contributor (D7141-048).
 
 v1.27 (2026-12-09): P3 cites D7141-116 (a separate derived search index
-file); P13 cites D7141-117 (the search model's pin). v1.26: P1, P4, P9 and P13 cite D7141-108 to 114 (semantic search
-alpha in v0.1, bundled model, runtime, pins, scale); P9 retitled for deletion in
-v0.2; doc review 9deb-14 split P1, P4, P9 and P13 into shorter sentences and
+file); P13 cites D7141-117 (the search model's pin). v1.26: P1, P4, P9 and
+P13 cite D7141-108 to 114 (semantic search alpha in v0.1, bundled model,
+runtime, pins, scale); P9 retitled for deletion in v0.2; doc review 9deb-14
+split P1, P4, P9 and P13 into shorter sentences and
 shortened P9's new title (no principle changed). v1.25: P1 cites D7141-105 and
 P4 cites D7141-106 (search), P12 cites D7141-107 (RFC-0008 accepted); doc review
 9deb-11 reworded P1 (no principle changed). v1.24: P18's squash author is the

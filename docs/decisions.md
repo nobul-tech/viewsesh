@@ -9,11 +9,11 @@ distribution. NOT design detail (the RFCs in `rfcs/`). NOT task tracking
 ([design-principles.md](design-principles.md), D7141-050). **Audience**:
 Maintainers, contributors and coding agents.
 
-v1.36 (2026-12-09): D7141-116 (a separate derived search index file;
-D7141-115 is reserved for another row) and D7141-117 (the search model's pin
-moves only by a release decision). v1.35: D7141-108 to 114 (search in
-v0.1, model, runtime, pins, scale); the version and ID rules moved to their own
-paragraph (doc review 9deb-14, cosmetic). v1.34: D7141-105 to 107 (search; RFC-0008 accepted); this
+v1.36 (2026-12-09): D7141-116 (a separate derived search index file; D7141-115
+is reserved for another row) and D7141-117 (the search model's pin moves only by
+a release decision). v1.35: D7141-108 to 114 (search in v0.1, model, runtime,
+pins, scale); the version and ID rules moved to their own paragraph (doc review
+9deb-14, cosmetic). v1.34: D7141-105 to 107 (search; RFC-0008 accepted); this
 paragraph refilled (doc review 9deb-11, cosmetic). v1.33: D7141-104, with squash
 commits under the commander's own address for now (RFI 7141-89; GitHub refused
 the merging account's noreply address), scoped to pull requests with any agent
