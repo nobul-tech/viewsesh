@@ -270,15 +270,32 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     RFC-0004 v1.14 maps REQ-HRN-023 in T24 and REQ-BLD-025, 062 and 065
     in T3, T12, T13 and T21; `doc-reviewer.md` states MD013's exception
     for a line with no whitespace past column 80.
+  - The commander's answers to RFIs 7141-87 and 91 to 95 recorded as
+    D7141-108 (semantic search ships in v0.1 as an alpha that a setting
+    turns on or off, beside forgiving keyword search and "show in
+    context"), D7141-109 (the bundled model,
+    granite-embedding-97m-multilingual-r2, with an English-only fallback),
+    D7141-110 (the `onnxruntime-web` WebAssembly runtime with
+    `@huggingface/tokenizers`, the session commander's choice; review
+    after), D7141-111 (the model is taken at build time, pinned and
+    mirrored; the app never downloads it), D7141-112 (the Node 24 line,
+    floor 24.24.0), D7141-113 (`gh` 2.106.0, installed in CI by SHA-256)
+    and D7141-114 (tens of gigabytes in v0.1, hundreds later; background
+    incremental ingest and indexing; deletion in v0.2, the indexes
+    designed for it from v0.1); decisions v1.35, principles v1.26 (P1,
+    P4, P9, P13).
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-63 (RFC-0001 and 0002 requirement
      splits), 7141-64 (pins and tool records), 7141-65 (spikes), 7141-66
-     (RFC-0011, the user interface) and 7141-67 (search spikes S1 to S6
-     of research 7141-61), under the commander's "90) proceed with all
-     work that is not blocked. all missions are approved to download
-     packages adhering to web standards and tool-eval guidance."
-     (RFI 7141-90).
-  2. **Search RFC** (D7141-105, 106) from research 7141-61 (PR #7).
+     (RFC-0011, the user interface), 7141-67 (search spikes S1 to S6 of
+     research 7141-61) and 7141-68 (RFC-0012, search), under the
+     commander's "90) proceed with all work that is not blocked. all
+     missions are approved to download packages adhering to web standards
+     and tool-eval guidance." (RFI 7141-90).
+  2. **Search RFC-0012** (mission 7141-68; D7141-105, 106, 108 to 114)
+     and the amendments it lists (RFC-0001, 0002, 0004, 0008, 0011 and
+     the methodology), with the search spikes (mission 7141-67, S1 to S6
+     of research 7141-61) that decide the fallback model (D7141-109).
   3. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
      scaffolding's platform-matrix jobs (RFI 7141-53-2), each added to
      `report-failure`'s `needs` and condition. A small documents pull
@@ -301,10 +318,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      and an Ubuntu container (RFI 7141-46-4, D7141-095); the commander
      applies for the OpenSSF badge before v0.1 (D7141-062) and reserves
      the npm name `viewsesh` (RFC-0008).
-  6. **Re-pins** under D7141-070 and 094: Node's December 26.x and 24.x
-     security releases (announced for 2026-12-09 or soon after); the
-     floor Node 24.22.3 (eligible 2026-12-11T16:44:08Z); Python 3.15.3
-     once `actions/python-versions` offers it; the three Actions when fixed
+  6. **Re-pins** under D7141-070 and 094 (mission 7141-64 owns the
+     pins): Node's December 26.x security release (announced for
+     2026-12-09 or soon after); the floor becomes Node 24.24.0, the 24.x
+     security release of 2026-12-09 (D7141-112); Python 3.15.3 once
+     `actions/python-versions` offers it; the three Actions when fixed
      releases ship.
   7. **RFC-0001 to 0004.** Split the compound requirements (m19 in
      RFC-0001, m30 in RFC-0002; mission 7141-63), with 7141-50's RFI 8
@@ -312,17 +330,18 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      present; an RFC-0001 test that a pending file already logged is not
      appended again); then accept, RFC-0002 after the cross-OS lock
      evidence.
-  8. **Scaffolding** (RFC-0005, RFC-0008): npm workspaces with
-     `packageManager` npm@12.2.2 and the lockfile; lefthook wiring;
-     `tools/repo-check`, `tools/md-lint` (MD013 skips code blocks, MD024
-     `siblings_only`), `tools/agent-sync` and `tools/trace`; the fixture
-     generators' `tsconfig` and their Python-oracle test moved to
-     `test/integration/`; `ci:fetch-tool`, `ci:secret-scan`,
-     `ci:workflow-lint` and `.github/tool-pins.json`; a checksum-verified
-     Node download replacing setup-node (D7141-093); the automated pin
-     job (D7141-094); a CI step that prints and checks the Node, SQLite and
-     Python versions; Forge test A v1.1, first on macOS arm64; the packager
-     pull request on or after 2027-01-07; tool evaluations for
+  8. **Scaffolding** (RFC-0005, RFC-0008), once mission 7141-62's pull
+     request merges: npm workspaces with `packageManager` npm@12.2.2 and
+     the lockfile; lefthook wiring; `tools/repo-check`, `tools/md-lint`
+     (MD013 skips code blocks, MD024 `siblings_only`), `tools/agent-sync`
+     and `tools/trace`; the fixture generators' `tsconfig` and their
+     Python-oracle test moved to `test/integration/`; `ci:fetch-tool`,
+     `ci:secret-scan`, `ci:workflow-lint` and `.github/tool-pins.json`;
+     CI installs `gh` 2.106.0, checked against its pinned SHA-256 (D7141-113);
+     a checksum-verified Node download replacing setup-node (D7141-093); the
+     automated pin job (D7141-094); a CI step that prints and checks the Node,
+     SQLite and Python versions; Forge test A v1.1, first on macOS arm64; the
+     packager pull request on or after 2027-01-07; tool evaluations for
      release-please and a YAML parser; tool-evaluation records for the
      CodeQL Action and the attestation Action, approved at the Phase 2
      gate before `codeql.yml` and `release.yml` (RFI 9deb-3-1); tests
