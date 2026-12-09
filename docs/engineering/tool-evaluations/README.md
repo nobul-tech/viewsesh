@@ -9,8 +9,14 @@ verdict, use, date and status. NOT the evaluations themselves (each
 `reference/tool-evaluation-criteria.md`). **Audience**: The commander,
 contributors and agents adding a dependency.
 
-v1.12 (2026-12-09), mission 7141-64-pins-records: the GitHub Actions row
-records Phase 2 with 26.15.0 and 3.15.3 on Linux (pull request #9). v1.11,
+v1.13 (2026-12-09), mission 305f-5-axe-core: the axe-core row, in
+"Application stack" beside Playwright and Vitest, the test tools it works
+with (approved, RFI 7141-96); the CodeQL Action and yaml rows in "Leak
+guards and first CI" and the attestation Action and release-please rows in
+"Releases and exports", for the records pull requests #14 and #15 merged,
+their statuses naming the RFIs that await the commander. v1.12, mission
+7141-64-pins-records: the GitHub Actions row records Phase 2 with 26.15.0
+and 3.15.3 on Linux (pull request #9). v1.11,
 mission 6126-11-approvals: the Node.js row's floor is 24.24.0, approved
 (D7141-112), its Phase 2 test not run; the GitHub CLI row approved at
 2.106.0 (D7141-113) and pinned in `ci.yml` (pull request #9). v1.10:
@@ -60,6 +66,8 @@ Phase 2 test has run and how it went.
 | [GitHub CLI (`gh`)](gh.md) | 2.106.0 (security release; age met from 2026-12-25T22:48:46Z) | recommend: the SHA-256-pinned release archive, not the runner image's copy | The `gh api` call of `attest check-commit` in the `trailers` job (REQ-HRN-101) | 2026-12-09 | approved at 2.106.0 (D7141-113), named because D7141-070 covers only approved packages and 2.103.3, the newest release old enough, has the seven advisories 2.106.0 fixes; pinned in `ci.yml`'s `trailers` job since pull request #9; Phase 2 passed 2026-12-09 on macOS arm64 (6126-2), not run on Windows or Linux |
 | [Node.js](node.md) | 26.15.0 (security release, D7141-070; age met from 2027-01-08T08:56:45Z); floor 24.24.0 (security release, D7141-070, D7141-112; age met from 2027-01-08T08:56:39Z), in place of RFC-0008's 24.22.3, known-vulnerable since 24.24.0 shipped | pin 26.15.0 (no advisory known) and 24.24.0 as the floor; 26.13.1 and 24.22.3 are hard blocks (December CVEs) | `.node-version`, every CI Node job, the floor job (REQ-BLD-008 to 013, 088; REQ-CLI-006) | 2026-12-09 | approved (D7141-082); 26.15.0 pinned under D7141-070 (7141-64); the 24 line approved for the floor at 24.24.0 (D7141-112); Phase 2 passed 2026-12-09 for 26.15.0 on macOS arm64 (6126-1, signature not verified), not run on Windows, Linux or for the floor |
 | [Python](python.md) | 3.15.3 (security release, D7141-070; age met from 2027-01-07T15:34:24Z) | pin 3.15.3; its Windows builds' SQLite 3.53.4 stays under the explicit exception | Standard-library test oracles in CI (REQ-BLD-076 to 078; D7141-058) | 2026-12-09 | approved (D7141-082), with explicit exception for the advisories the record lists; 3.15.3 pinned under D7141-070 (7141-64); Phase 2 passed 2026-12-09 on macOS arm64 in Astral's build (6126-1), not run on Windows or Linux |
+| [CodeQL Action](codeql-action.md) | v4.39.3 (SHA-pinned), default bundle 2.27.4 (`tools: linked`) | approve only by explicit exception (advisories in bundled npm packages); proprietary CodeQL bundle, free for open-source code | `codeql.yml`: CodeQL for `javascript-typescript` and `actions` (RFC-0008 "CI workflows") | 2026-12-09 | not approved (RFI 7141-98); Phase 2 passed 2026-12-09 on `ubuntu-24.04` with no upload to code scanning (run 48383477310, 305f-1-records-ci); not run on macOS or Windows, where viewsesh does not run it |
+| [yaml](yaml.md) | 2.9.1 | recommend with disclosure | YAML parser for the tools/repo-check workflow and Dependabot checks (RFC-0008 Test plan) | 2026-12-09 | awaiting Phase 2 approval (RFI 7141-100); Phase 2 passed 2026-12-09 on macOS arm64 under Node 26.3.1 (305f-2-records-yaml), not run under Node 24, on Windows or Linux |
 
 ## Releases and exports
 
@@ -67,10 +75,12 @@ Phase 2 test has run and how it went.
 |------|--------|---------|-----|------|--------|
 | [npm sbom](npm-sbom.md) | npm 12.2.2 | recommend with disclosure | Release SBOM (REQ-SEC-153) | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 with npm 11.16.0 (7141-40); 12.2.2 untested |
 | [pdfjs-dist](pdfjs-dist.md) | 6.5.438 | recommend with disclosure | PDF text extraction for `verify`, v0.2 (RFC-0006: REQ-EXP-108, REQ-SEC-200) | 2026-12-09 | approved (D7141-063); Phase 2 passed with @napi-rs/canvas 1.2.1 (7141-40); 1.1.0 untested |
+| [Attestation Action](attest-action.md) | `actions/attest` v4.2.2 (SHA-pinned) | approve only by explicit exception (advisories in bundled npm packages) | `release.yml`: SLSA provenance and SBOM attestations (REQ-SEC-153) | 2026-12-09 | not approved (RFI 7141-98); Phase 2 held: its run writes to Sigstore's public transparency log and needs the commander's approval (RFI 7141-99); read-only verification of this pin's attestation passed on macOS arm64 (305f-1-records-ci) |
+| [release-please](release-please.md) | CLI 17.11.2 (integration on or after 2026-12-17T21:28:38Z); Action not recommended | recommend with disclosure (CLI); Action a hard block (bundled advisories) | Release PR, CHANGELOG and draft releases with forced tags (RFC-0008 Versions and changelog; REQ-BLD-059, 060) | 2026-12-09 | awaiting the release-tool choice and Phase 2 approval (RFI 7141-101); Phase 2 held: needs the GitHub App token the maintainer creates; install and audits ran on macOS arm64 (305f-2-records-yaml) |
 
 ## Application stack
 
-Records by mission 7141-31-stack-eval.
+Records by mission 7141-31-stack-eval; axe-core's by 305f-5-axe-core.
 
 | Tool | Pinned | Verdict | Use | Date | Status |
 |------|--------|---------|-----|------|--------|
@@ -85,4 +95,5 @@ Records by mission 7141-31-stack-eval.
 | [Vite](vite.md) | 8.3.7, `@vitejs/plugin-react` 6.3.0 | recommend with disclosure | Bundler | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 (7141-40); whether `fsevents`' install script ran is unknown |
 | [Vitest](vitest.md) | 5.1.0, `@vitest/coverage-v8` 5.1.0 | recommend | Unit, integration and conformance tests, coverage | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 (7141-40) |
 | [Playwright](playwright.md) | 1.65.0 | recommend with disclosure (Electron API is experimental) | E2E, screenshots, HTML-export tests | 2026-12-09 | approved (D7141-069); export project passed, Electron project failed as v1.0 wrote it (7141-40); fixed in record v1.1 (7141-42), not yet re-run |
+| [axe-core](axe-core.md) | 4.14.0 (4.14.1 from 2026-12-16T11:56:28Z) | recommend with disclosure (MPL-2.0; bundled code npm audit cannot see) | Test-only: the automated accessibility check, `axe.source` injected into each view (RFC-0011 REQ-UI-236) | 2026-12-09 | approved (RFI 7141-96); Phase 2 passed 2026-12-09 on macOS arm64 with Electron 45.6.2, injected by `executeJavaScript` and by Playwright 1.65.0's `page.evaluate` (305f-5-axe-core); not run on Windows or Linux |
 | [Biome](biome.md) | 2.6.6 (2.6.7 from 2026-12-11T21:44Z) | recommend with disclosure | Lint and format for TypeScript, JSON and CSS | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 once v1.1 enabled `noDangerouslySetInnerHtml` explicitly (7141-40, rerun by 7141-42); record fixes applied (7141-42) |
