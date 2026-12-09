@@ -11,10 +11,11 @@ Versions:
 - v1.14 (2026-12-09, mission 7141-62-rfc8-accept, from mission 7141-60's
   follow-ups): T24 maps RFC-0007's REQ-HRN-023 (when an agent
   squash-merges a pull request, the commit message carries every
-  distinct attestation of its commits), and its threat adds a squash
-  commit that drops one. T24's threat names the address the commander
-  chose for the merging account as a legitimate author of the squash
-  commit of a pull request with any agent commit (D7141-104).
+  distinct attestation of its commits). Its threat adds a squash commit
+  that drops one, and names the address the commander chose for the
+  merging account as a legitimate author of the squash commit of a pull
+  request with any agent commit (D7141-104). Doc review 9deb-4: wording
+  only.
 - v1.13 (2026-12-09, mission 7141-60-squash-merge): T24 maps RFC-0007
   v1.3's REQ-HRN-100 (`attest squash-body` sets the squash commit's
   author) and 101 (`attest check-commit` checks the commit each push

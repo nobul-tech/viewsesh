@@ -328,7 +328,7 @@ top-tier open-source project), D7141-046 (Electron), D7141-056 (the
 commander accepts an RFC by his word), D7141-057 to D7141-066 (turn 45),
 D7141-069 to D7141-071 (turn 46), D7141-075 to D7141-077 (the decision
 audit), D7141-080 (the age rule covers runtimes and Actions),
-D7141-082 to D7141-085, D7141-087 and D7141-090 (turn 48; D7141-090:
+D7141-082 to D7141-087 and D7141-090 (turn 48; D7141-090:
 macOS builds can be Developer ID signed and notarized), D7141-093 to
 D7141-095 (turn 49), D7141-101 (turn 52: "Windows 11" means its two
 newest feature updates), D7141-102 (turn 53: REQ-BLD-073's deny rules
@@ -524,9 +524,10 @@ RFC-0000 is read with these changes:
 
 - **Acceptance.** An RFC is accepted by the commander's word in a
   session, or by the session commander under his delegation once it meets
-  RFC-0000 and every decision and principle. Each acceptance is recorded
-  as a decision citing those words, and the status change is committed on
-  `main` (D7141-056, D7141-071, D7141-076). Every later change to an
+  RFC-0000 and every decision and principle, after at most two rounds of
+  design review (D7141-086). Each acceptance is recorded as a decision
+  citing those words, and the status change is committed on `main`
+  (D7141-056, D7141-071, D7141-076). Every later change to an
   accepted RFC goes through a pull request (D7141-056). This replaces
   RFC-0000's "Merging the PR accepts the RFC (D7141-016)", the "Merged"
   meaning of Accepted in its lifecycle table, and its "An accepted RFC
@@ -537,8 +538,10 @@ RFC-0000 is read with these changes:
   only once its RFC is Implemented or its feature is `passing`, and lists
   the untested requirements of Accepted RFCs; it neither fails on nor
   lists a requirement its RFC marks superseded, which owes no test
-  (REQ-BLD-041, 042). This replaces RFC-0000's "fails when an accepted
-  requirement has no test".
+  (REQ-BLD-041, 042), so an RFC is Implemented once every requirement it
+  does not mark superseded has a passing test. This replaces RFC-0000's
+  "fails when an accepted requirement has no test" and the Implemented
+  meaning in its lifecycle table, "Every requirement has a passing test".
 
 ### Repository model
 
@@ -898,7 +901,7 @@ zizmor, gitleaks, actionlint and npm sbom have their records too.
 | Field | Value |
 |-------|-------|
 | `version` | The root `package.json` version |
-| `build_hash` | The 40-hex git commit SHA the build was made from, with `-dirty` appended in dev and test builds of a changed tree (REQ-BLD-028 forbids it in release builds) |
+| `build_hash` | The full git commit ID the build was made from, 64 hex characters since the repository uses SHA-256 object names ("Bring-up"), with `-dirty` appended in dev and test builds of a changed tree (REQ-BLD-028 forbids it in release builds) |
 | `build_date` | The commit time of that commit, in UTC (REQ-BLD-027) |
 | `flavour` | `release`, `dev` or `test` (RFC-0001 REQ-STO-003) |
 
@@ -1386,6 +1389,9 @@ REQ-HRN-101); RFC-0004 v1.13 (T24 maps REQ-HRN-100 and 101); the decision
 log (D7141-103, D7141-104), the design principles (P18) and the progress
 log; AGENTS.md, CONTRIBUTING.md and agentic development (pull requests
 merge by squash, with `attest squash-body` and `attest check-commit`).
+Its code pull request (#6, merged at 4be661f) added the `attest` tool and
+the `trailers` job's push run in `ci.yml` (RFC-0007 REQ-HRN-101,
+REQ-BLD-086).
 
 Still needed, each in its own change with the review that document
 requires:
@@ -1405,10 +1411,11 @@ requires:
   tree scan reads the tracked files only (REQ-BLD-090); its other jobs
   and those of `platforms.yml` arrive with the scripts they run, and
   `pins.yml` with the release tool's App (D7141-094, D7141-095).
-- `ci.yml`: the `trailers` job's push run, which runs
-  `npm run attest -- check-commit` on the pushed commit (RFC-0007
-  REQ-HRN-101, REQ-BLD-086), with mission 7141-60-squash-merge's code
-  pull request, which adds the `attest` tool (D7141-103).
+- `codeql.yml`, whose check the `main` ruleset requires ("Rulesets"): the
+  CodeQL Action, like the attestation Action of `release.yml`, needs a
+  tool-evaluation record and the commander's approval first (D7141-080,
+  P13), and until `codeql.yml` reports, that required check blocks every
+  merge once "Bring-up" step 5 applies the ruleset.
 - The fixture generators: a TypeScript configuration that extends
   `tsconfig.base.json` (REQ-BLD-016); the Python-oracle test in
   `test/claude-code.test.ts`, a unit test that skips when no Python is
