@@ -14,7 +14,9 @@ Versions:
   its version and the thread count, as REQ-SRC-060 already says;
   Motivation places the search index in its own subdirectory (D7141-116);
   Unresolved question 1 reads 25 to 28 hours (70.4 million tokens at 710
-  a second); one paragraph refilled.
+  a second); one paragraph refilled; the `rfcs/README.md` row and ranges
+  are made in pull request 11 itself, and "Changes other documents need"
+  says so.
 - v1.6 (2026-12-09, doc review 2e00-6-docrev-r2): wording only, no
   requirement, decision, quotation or number changed: "CLI" states the
   load medians once, "Entitlements" says "This RFC", Unresolved
@@ -891,7 +893,8 @@ RFC-0004, accepted RFC-0008, RFC-0011 v1.3, `rfcs/README.md`, the
 methodology). D7141-105 to 114 are on `main`; D7141-116 and 117 on this
 branch (`f0ec72e`, `646dbad`; D7141-116 amended in `4fa26c2`).
 
-**[rfcs/README.md](README.md)** (owner 7141-62):
+**[rfcs/README.md](README.md)** (made in this RFC's own pull request,
+11, once 7141-62's had merged):
 
 ```text
 new row after "| [0011](0011-user-interface.md) | User interface | Proposed |": | [0012](0012-search.md) | Search | Proposed |
