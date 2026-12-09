@@ -10,7 +10,7 @@ in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
 v1.29 (2026-12-09): P1 cites D7141-123 (the semantic search backend always
-runs); P4 cites D7141-123, 126 to 128 and 131 to 133 and 135 (embedding whatever
+runs); P4 cites D7141-123, 126 to 128, 131 to 133 and 135 (embedding whatever
 the setting; pause, resume and reindex; file locations, synced and network
 folders, backups and indexers, Windows access control); P5 cites D7141-118 (the
 CLI's JSON output in v0.1, an MCP server in v0.2); P9 cites D7141-129 (log
@@ -18,34 +18,35 @@ retention); P11 cites D7141-130 and 134 (crash data, path hashes); P13 cites
 D7141-115, 119 to 122 and 136 (axe-core, the CodeQL and attestation Actions,
 Sigstore entries, `yaml`, release-please); P14 cites D7141-124 and 137 (harness
 evals, CPython for the oracles); new P21 (D7141-125); the Intent states its
-scope positively (D7141-125). v1.28: P3 places the search index file in a
-subdirectory of the library, as D7141-116 does (doc review 2e00-5); doc review
-2e00-6 dropped a comma from that clause (no principle changed). v1.27: P3 cites
-D7141-116 (a separate derived search index file); P13 cites D7141-117 (the
-search model's pin). v1.26: P1, P4, P9 and P13 cite D7141-108 to 114 (semantic
-search alpha in v0.1, bundled model, runtime, pins, scale); P9 retitled for
-deletion in v0.2; doc review 9deb-14 split P1, P4, P9 and P13 into shorter
-sentences and shortened P9's new title (no principle changed). v1.25: P1 cites
-D7141-105 and P4 cites D7141-106 (search), P12 cites D7141-107 (RFC-0008
-accepted); doc review 9deb-11 reworded P1 (no principle changed). v1.24: P18's
-squash author is the address the commander chose for the merging account
-(D7141-104, RFI 7141-89). v1.23: P18 adds the squash commit's author
-(D7141-104). v1.22: P18 adds squash-only merges (D7141-103). v1.21: the version
-paragraph, P13 and P14 refilled (cosmetic, D7141-049; no principle changed).
-v1.20: P14 cites D7141-102. v1.19: doc review 2c6d-6 applied to P4, P13, P14 and
-P15 (wording; no principle changed). v1.18: P4 cites D7141-101. v1.17: P4 cites
-D7141-100. v1.16: P12 cites D7141-098 and 099 (RFC-0005 and RFC-0009 accepted).
-v1.15: P12 cites D7141-097 (RFC-0010 accepted). v1.14: P13, P14 and P19 cite
-D7141-093 to 096. v1.13: P4, P10, P12 to P16 and P18 cite D7141-082 to 092.
-v1.12: P17 cites D7141-081. v1.11: P13 cites D7141-080. v1.10: P17 cites
-D7141-079. v1.9: P12 cites D7141-078 (RFC-0007 accepted). v1.8: P11, P12 and P16
-cite D7141-073 to D7141-077 (decision audit 7141-39). v1.7: P10 (rendering), P12
-(delegated acceptance) and P13 (approvals, security releases) cite D7141-069 to
-D7141-072. v1.6: D7141-056 to D7141-068 cited; P4 allows the update fetch
-(D7141-061). v1.5: P11 cites D7141-055, P13 cites D7141-054. v1.4: P14 cites
-D7141-052, P15 cites D7141-053. v1.3: P20 (decisions and principles check each
-other); decision IDs are `D<sid4>-<nnn>`. v1.2: citations list decisions first.
-v1.1: P17 cites D7141-049. v1.0: first version.
+scope positively (D7141-125); doc review 7084-8 brought the new clauses of P4,
+P9, P11, P13 and P14 to their decisions' wording. v1.28: P3 places the search
+index file in a subdirectory of the library, as D7141-116 does (doc review
+2e00-5); doc review 2e00-6 dropped a comma from that clause (no principle
+changed). v1.27: P3 cites D7141-116 (a separate derived search index file); P13
+cites D7141-117 (the search model's pin). v1.26: P1, P4, P9 and P13 cite
+D7141-108 to 114 (semantic search alpha in v0.1, bundled model, runtime, pins,
+scale); P9 retitled for deletion in v0.2; doc review 9deb-14 split P1, P4, P9
+and P13 into shorter sentences and shortened P9's new title (no principle
+changed). v1.25: P1 cites D7141-105 and P4 cites D7141-106 (search), P12 cites
+D7141-107 (RFC-0008 accepted); doc review 9deb-11 reworded P1 (no principle
+changed). v1.24: P18's squash author is the address the commander chose for the
+merging account (D7141-104, RFI 7141-89). v1.23: P18 adds the squash commit's
+author (D7141-104). v1.22: P18 adds squash-only merges (D7141-103). v1.21: the
+version paragraph, P13 and P14 refilled (cosmetic, D7141-049; no principle
+changed). v1.20: P14 cites D7141-102. v1.19: doc review 2c6d-6 applied to P4,
+P13, P14 and P15 (wording; no principle changed). v1.18: P4 cites D7141-101.
+v1.17: P4 cites D7141-100. v1.16: P12 cites D7141-098 and 099 (RFC-0005 and
+RFC-0009 accepted). v1.15: P12 cites D7141-097 (RFC-0010 accepted). v1.14: P13,
+P14 and P19 cite D7141-093 to 096. v1.13: P4, P10, P12 to P16 and P18 cite
+D7141-082 to 092. v1.12: P17 cites D7141-081. v1.11: P13 cites D7141-080. v1.10:
+P17 cites D7141-079. v1.9: P12 cites D7141-078 (RFC-0007 accepted). v1.8: P11,
+P12 and P16 cite D7141-073 to D7141-077 (decision audit 7141-39). v1.7: P10
+(rendering), P12 (delegated acceptance) and P13 (approvals, security releases)
+cite D7141-069 to D7141-072. v1.6: D7141-056 to D7141-068 cited; P4 allows the
+update fetch (D7141-061). v1.5: P11 cites D7141-055, P13 cites D7141-054. v1.4:
+P14 cites D7141-052, P15 cites D7141-053. v1.3: P20 (decisions and principles
+check each other); decision IDs are `D<sid4>-<nnn>`. v1.2: citations list
+decisions first. v1.1: P17 cites D7141-049. v1.0: first version.
 
 A principle changes only through a new decision that supersedes its source.
 
@@ -80,18 +81,18 @@ A principle changes only through a new decision that supersedes its source.
   network calls. Libraries of tens of gigabytes in v0.1 and hundreds later,
   ingested, embedded and indexed incrementally in the background whatever the
   semantic search setting, so the app stays usable and search answers from what
-  is indexed so far; the user can pause, resume and rebuild the embeddings in
-  the app and the CLI. Files live where each OS expects them: on Windows under
-  `%LOCALAPPDATA%\nobul\viewsesh`, on Linux in the XDG base directories, and
-  logs written with no library open in the state location. Derived data stays
-  out of backups and OS indexers while `viewsesh.db` stays in backups; a library
-  on a network file system is refused, one in a synced folder is used after a
-  warning and the user's confirmation, and on Windows the profile's inherited
-  access control protects the files. No usage telemetry, no encryption layer of
-  its own (D7141-004, D7141-024, D7141-028, D7141-059, D7141-061, D7141-085,
-  D7141-090, D7141-100, D7141-101, D7141-106, D7141-109, D7141-111, D7141-114,
-  D7141-123, D7141-126, D7141-127, D7141-128, D7141-131, D7141-132, D7141-133,
-  D7141-135).
+  is indexed so far; the user can pause, resume and reindex the embeddings in
+  the app and the CLI. Files live where Windows and Linux expect them: on
+  Windows under `%LOCALAPPDATA%\nobul\viewsesh`, on Linux in the XDG base
+  directories, and logs written with no library open in the state location.
+  Derived data stays out of backups and OS indexers while `viewsesh.db` stays in
+  backups; a library on a network file system is refused, one in a synced folder
+  is used after a warning and the user's confirmation, and on Windows v0.1 keeps
+  the profile's inherited access control on its files. No usage telemetry, no
+  encryption layer of its own (D7141-004, D7141-024, D7141-028, D7141-059,
+  D7141-061, D7141-085, D7141-090, D7141-100, D7141-101, D7141-106, D7141-109,
+  D7141-111, D7141-114, D7141-123, D7141-126, D7141-127, D7141-128, D7141-131,
+  D7141-132, D7141-133, D7141-135).
 - **P5 One core under an Electron app and a CLI, in one repository.** In v0.1
   the CLI's `--json` output is the one programmatic interface; v0.2 adds a
   read-only MCP server over stdio for agents, specified in its own RFC
@@ -109,9 +110,9 @@ A principle changes only through a new decision that supersedes its source.
 - **P9 Report, delete nothing before v0.2.** Secrets are flagged without
   blocking, and redaction is a logged v0.2 overlay. Nothing stored is deleted in
   v0.1; v0.2 supports deleting content, and the indexes are designed for it from
-  v0.1. Product logs are records about the app, kept apart from stored content:
-  v0.1 caps them, deletes log files older than 30 days and notes each deletion
-  in the next log (D7141-013, D7141-043, D7141-114, D7141-129).
+  v0.1. Product logs have their own rule: v0.1 caps them, deletes log files
+  older than 30 days and notes each deletion in the next log (D7141-013,
+  D7141-043, D7141-114, D7141-129).
 
 ## Security and privacy
 
@@ -122,13 +123,13 @@ A principle changes only through a new decision that supersedes its source.
   D7141-072, D7141-091;
   [hard rules](../AGENTS.md#hard-rules)).
 - **P11 Public from day 1**, so nothing private reaches the repository: the
-  project's one published contact address is `info@nobul.tech`, no tracked
-  file names a person's own address, the repository's security settings
-  are on, and the history starts clean. The product keeps the same care:
-  release builds keep Electron's crash reporter off and leave crash handling
-  to the OS as the user set it, and logs name paths by a pseudonymous SHA-256
-  (D7141-010, D7141-014, D7141-022, D7141-055, D7141-066, D7141-067,
-  D7141-075, D7141-077, D7141-130, D7141-134; `AGENTS.md` hard rules).
+  project's one published contact address is `info@nobul.tech`, no tracked file
+  names a person's own address, the repository's security settings are on, and
+  the history starts clean. The product keeps the same care: release builds keep
+  Electron's crash reporter off and leave crash handling to the OS as the user
+  set it, and logs name paths by their plain SHA-256, documented as pseudonymous
+  (D7141-010, D7141-014, D7141-022, D7141-055, D7141-066, D7141-067, D7141-075,
+  D7141-077, D7141-130, D7141-134; `AGENTS.md` hard rules).
 
 ## Engineering
 
@@ -147,14 +148,14 @@ A principle changes only through a new decision that supersedes its source.
   macOS builds can be signed. The Node 24 line and the `gh` CLI are approved;
   the embedding runtime still needs its evaluation and Phase 2 approval. The
   search model's pin moves only by a release decision, never by the automated
-  pull request. axe-core is approved as a test-only dependency, `yaml` 2.9.1
-  at the Phase 2 gate, and the CodeQL and attestation Actions by explicit
-  exception, with the attestation test free to write to Sigstore's public log;
-  releases run the release-please CLI with a GitHub App token (D7141-002,
-  D7141-009, D7141-012, D7141-045, D7141-054, D7141-062, D7141-063, D7141-069,
-  D7141-070, D7141-080, D7141-082, D7141-090, D7141-093, D7141-094, D7141-110,
-  D7141-112, D7141-113, D7141-115, D7141-117, D7141-119, D7141-120, D7141-121,
-  D7141-122, D7141-136).
+  pull request. axe-core is approved as a test-only dependency once its Phase 2
+  test passes, `yaml` 2.9.1 at the Phase 2 gate, and the CodeQL and attestation
+  Actions by explicit exception, with the attestation test free to write to
+  Sigstore's public log; releases run the release-please CLI with a GitHub App
+  token (D7141-002, D7141-009, D7141-012, D7141-045, D7141-054, D7141-062,
+  D7141-063, D7141-069, D7141-070, D7141-080, D7141-082, D7141-090, D7141-093,
+  D7141-094, D7141-110, D7141-112, D7141-113, D7141-115, D7141-117, D7141-119,
+  D7141-120, D7141-121, D7141-122, D7141-136).
 - **P14 The tooling gets the product's discipline.**
   [Agentic practices](engineering/agentic-development.md#principles)
   (D7141-015); hooks and scripts are product-grade TypeScript, test oracles
@@ -166,12 +167,12 @@ A principle changes only through a new decision that supersedes its source.
   without a sandbox for now, and any future one serves every harness, but
   they may not read credential files, and the agent CLI's allow list stays
   empty; release-action deny rules wait for the commander's word
-  (D7141-052, D7141-064, D7141-089, D7141-102). The Python oracles run on
-  CPython 3.15.3, installed with `uv` on the maintainer's Mac (D7141-137).
-  Behavioural evals of the harness run through each harness's own CLI in
-  print mode, on the maintainer's subscriptions and the most cost-efficient
-  model that serves each eval, at every harness change and weekly
-  (D7141-124).
+  (D7141-052, D7141-064, D7141-089, D7141-102). For the Python oracles,
+  CPython 3.15.3 is installed with `uv` on the maintainer's Mac (D7141-137).
+  Behavioural evals of the harness use each harness's own CLI in print mode
+  on the maintainer's subscriptions, each eval on the most cost-efficient
+  model that serves it, and run at every harness change and weekly, with no
+  budget limit (D7141-124).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,

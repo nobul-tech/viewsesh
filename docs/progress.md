@@ -323,19 +323,19 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     10 to 50%, so his whole library needs about 80,000 vectors (some
     35 MB) rather than 0.5 to 1.5 million.
   - The commander's answers, recorded in `decisions.md` v1.37 after PR #11
-    added D7141-116 and 117 (see below): D7141-115
-    (axe-core as a test-only dependency, RFI 7141-96), D7141-118 (a
-    read-only MCP server over stdio, specified in its own v0.2 RFC; in
-    v0.1 the CLI's `--json` output is the programmatic interface, with no
-    local HTTP API; RFI 7141-102), D7141-119 (the CodeQL Action v4.39.3
-    and `actions/attest` v4.2.2 by explicit exception, RFI 7141-98),
-    D7141-120 (the attestation Action's Phase 2 test may write to
-    Sigstore's public log, RFI 7141-99), D7141-121 (`yaml` 2.9.1,
-    tentatively, pending answers on its maintenance, audits and
-    alternatives, RFI 7141-100), D7141-122 (release-please as a CLI run
-    by `ci:release` with a GitHub App token, RFI 7141-101) and D7141-123
-    (the semantic search backend always runs, and the setting decides
-    only whether queries use semantic results, clarifying D7141-108).
+    added D7141-116 and 117 (see below): D7141-115 (axe-core as a
+    test-only dependency, RFI 7141-96), D7141-118 (a read-only MCP server
+    over stdio, specified in its own v0.2 RFC; in v0.1 the CLI's `--json`
+    output is the programmatic interface, with no local HTTP API; RFI
+    7141-102), D7141-119 (the CodeQL Action v4.39.3 and `actions/attest`
+    v4.2.2 by explicit exception, RFI 7141-98), D7141-120 (the
+    attestation Action's Phase 2 test may write to Sigstore's public log,
+    RFI 7141-99), D7141-121 (`yaml` 2.9.1, tentatively, pending answers
+    on its maintenance, audits and alternatives, RFI 7141-100), D7141-122
+    (release-please as a CLI run by `ci:release` with a GitHub App token,
+    RFI 7141-101) and D7141-123 (the semantic search backend always runs,
+    and the setting decides only whether queries use semantic results,
+    clarifying D7141-108).
   - Mission 7141-72: RFC-0009 v1.7 and RFC-0010 v1.6, by pull request
     (D7141-056), give 64-hex build hashes, as RFC-0008's "Build
     identity" has them, and cite the split RFC-0001 and RFC-0002 IDs by
@@ -352,9 +352,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     record) and PR #19 (`e469e23`, npm workspaces, the npm 12.2.2
     lockfile and the `repo-check` workspace checks).
   - PR #11 (`9b33cba`, mission 7141-68): RFC-0012 v1.13, search,
-    Proposed, with D7141-116 and 117; its requirements split to one
-    obligation each (v1.8), always-on indexing (D7141-123) and pause,
-    resume, reindex and concurrent indexing (D7141-126).
+    Proposed, with D7141-116 and 117: one obligation per requirement
+    (v1.8), always-on indexing (D7141-123), pause, resume and reindex
+    (D7141-126) and concurrent indexing (v1.12, v1.13).
   - The commander's later answers, recorded in `decisions.md` v1.37 with
     the rows above: D7141-124 (behavioural evals run through each
     harness's CLI in print mode, on change and weekly, with no budget
@@ -412,9 +412,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      RFC-0004 (residual risks). RFC-0001 and RFC-0008's "24.22.3 at this
      version" becomes 24.24.0.
   6. **RFC-0013, application files and logging** (mission 7141-74, from
-     research 7141-69 and D7141-127 to 135), with its amendments to
-     RFC-0001, 0002, 0004, 0008, 0010, 0011 and 0012 and the methodology.
-     Then the MCP server RFC for v0.2 (D7141-118).
+     research 7141-69 and D7141-127 to 135), with its amendments A1 to
+     A5, A7 and A8 to RFC-0001, 0002, 0004, 0008, 0010 and 0011 and the
+     methodology; RFC-0012's log relay and indexer markers then follow
+     RFC-0013 (RFC-0012 v1.13). Then the MCP server RFC for v0.2
+     (D7141-118).
   7. **Dated re-pins** (D7141-094): axe-core 4.14.1 on or after
      2026-12-16 (D7141-115); release-please on or after 2026-12-17;
      zizmor-action v0.9.2 with zizmor 1.33.1 on or after 2026-12-24;
