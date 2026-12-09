@@ -62,9 +62,13 @@ jobs:
             node spike/search/s8/s8-starve.ts --models-dir "$RUNNER_TEMP/models" --threads "$t" --seconds 10
             node spike/search/s8/s8-starve.ts --models-dir "$RUNNER_TEMP/models" --threads "$t" --seconds 10 --yield
           done
+      # Run 1 (commit 5f4d776) ran every condition for 60 s each. This run
+      # covers what run 1 could not: 1-thread writers with batches of 256,
+      # queried until one batch has committed (--cover-commit).
       - name: S8 runs
         env:
           RUNNER_LABEL: ${{ matrix.os }}
         run: |
           node spike/search/s8/s8-run.ts --db "$RUNNER_TEMP/s8/library.db" --models-dir "$RUNNER_TEMP/models" \
-            --label "$RUNNER_LABEL" --records 200000 --duration-s 60 --repeats 3
+            --label "$RUNNER_LABEL" --records 200000 --duration-s 60 --repeats 3 \
+            --cover-commit --conditions idle,bg-t1-b256,del-t1-b256

@@ -2,7 +2,7 @@
 //
 // Usage: node s8-run.ts --db <path> --models-dir <dir> --label <s>
 //          [--records 200000] [--rounds 2] [--duration-s 60] [--repeats 1]
-//          [--conditions idle,bg-t1-b32,...]
+//          [--conditions idle,bg-t1-b32,...] [--cover-commit]
 //
 // Builds the synthetic library if --db does not exist, then for each
 // repeat and condition starts the processes the condition names and prints
@@ -30,6 +30,9 @@ const label = arg("--label", "local");
 const records = arg("--records", "200000");
 const rounds = arg("--rounds", "2");
 const durationS = arg("--duration-s", "60");
+// --cover-commit: each condition with a writer queries until at least one of
+// its write batches has reached the query cache (at most 400 s).
+const coverCommit = process.argv.includes("--cover-commit");
 const repeats = Number(arg("--repeats", "1"));
 const conditions = arg("--conditions", "idle,bg-t1-b32,bg-t1-b256,bg-t4-b32,bg-t4-b256,del-t1-b32,del-t4-b256,bg-t4-b32-p0,one-t1-b32,one-t4-b32,one-t4-b32-i1,onedel-t4-b32").split(",");
 const node = process.execPath;
@@ -139,6 +142,7 @@ for (let rep = 1; rep <= repeats; rep++) {
       await sleep(3000); // the job is embedding when queries start
     }
     const qArgs = [join(here, "s8-query.ts"), "--db", dbPath, "--models-dir", modelsDir, "--rounds", rounds, "--duration-s", durationS];
+    if (coverCommit && c.mode !== "idle") qArgs.push("--min-added", String(c.batch), "--max-s", "400");
     if (c.mode === "one" || c.mode === "onedel") qArgs.push("--inproc-threads", String(c.threads), "--inproc-batch", String(c.batch), "--inproc-delete-frac", c.mode === "onedel" ? "0.25" : "0", "--inproc-infer-batch", String(c.infer));
     const q = start(qArgs);
     const qCode = await q.code;

@@ -4,8 +4,9 @@
 // Usage: node s8-query.ts --db <path> --models-dir <dir> [--rounds 2]
 //          [--duration-s 0] [--gap-ms 100] [--query-threads 1]
 //          [--inproc-threads <n> --inproc-batch <n> [--inproc-delete-frac 0]
-//           [--inproc-infer-batch 8]]
-// Runs at least --rounds rounds and until --duration-s seconds have passed.
+//           [--inproc-infer-batch 8]] [--min-added 0] [--max-s 300]
+// Runs at least --rounds rounds, until --duration-s seconds have passed and
+// until --min-added new vectors have reached the cache, but stops at --max-s.
 //
 // Each round: four keyword queries for their first 50 results (a rare
 // token, a common token ranked by bm25, the same token newest first, a
@@ -32,6 +33,11 @@ const modelsDir = arg("--models-dir");
 const rounds = Number(arg("--rounds", "2"));
 const durationS = Number(arg("--duration-s", "0"));
 const inprocInfer = Number(arg("--inproc-infer-batch", "8"));
+// Keep querying until the cache has taken in this many new vectors (at least
+// one commit of the embedding job), within --max-s seconds.
+const minAdded = Number(arg("--min-added", "0"));
+const maxS = Number(arg("--max-s", "300"));
+let totalAdded = 0;
 const gapMs = Number(arg("--gap-ms", "100"));
 const queryThreads = Number(arg("--query-threads", "1"));
 const inprocThreads = Number(arg("--inproc-threads", "0"));
@@ -171,6 +177,7 @@ async function semantic(text: string): Promise<Omit<Sample, "kind" | "ms" | "sta
   db.exec("BEGIN");
   try {
     const { added, removed } = refresh();
+    totalAdded += added;
     const refreshMs = nowMs() - tr;
     // Hamming scan over live codes; keep the CANDIDATES nearest.
     const ts = nowMs();
@@ -259,7 +266,12 @@ if (inprocThreads > 0) {
 }
 
 const tLoop = nowMs();
-for (let round = 0; round < rounds || nowMs() - tLoop < durationS * 1000; round++) {
+const more = (round: number): boolean => {
+  const el = nowMs() - tLoop;
+  if (el >= maxS * 1000) return false;
+  return round < rounds || el < durationS * 1000 || totalAdded < minAdded;
+};
+for (let round = 0; more(round); round++) {
   for (const k of kwStmts) {
     await timed(k.kind, async () => ({ hits: (k.stmt.all(k.q) as unknown[]).length }));
   }
@@ -284,6 +296,7 @@ const out = {
   cacheLoadMs: Math.round(cacheLoadMs),
   cacheVectors,
   vectorsAtEnd: n,
+  addedDuringLoop: totalAdded,
   rssMB: { start: rss0, afterModel: rssModel, afterCache: rssCache, end: rssMB() },
   loopMs: Math.round(loopMs),
   samples: samples.map((s) => ({ ...s, ms: Math.round(s.ms * 10) / 10, startDelayMs: Math.round(s.startDelayMs * 10) / 10 })),
