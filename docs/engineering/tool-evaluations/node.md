@@ -53,6 +53,8 @@ v1.8 (2026-12-09): independent doc review 6126-12-rereview (wording in
 the Status, "Use in viewsesh", "Age rule", the disclosure and
 "Recommended method"; RFC-0001's "Versions and patches" cited as a
 section).
+v1.9 (2026-12-09), mission 305f-12-types-node: the CI runs of 26.15.0
+on all four runners, after the Status (approved by the session commander).
 
 Status: Node 26 approved at the Phase 2 gate (D7141-082, the commander,
 2026-12-09: "49-1) approved."), first at 26.13.1 with an explicit
@@ -64,6 +66,11 @@ D7141-070 (D7141-112, the commander, 2026-12-09: "94) yes", RFI
 decided by the session commander). Phase 2 test: 26.15.0 passed on macOS
 arm64 on 2026-12-09, its signature not verified; not run on Windows or
 Linux, or for any floor release (section "Phase 2 test").
+
+CI runs: the repository's tests passed under 26.15.0, as
+`actions/setup-node` installs it, on `ubuntu-24.04` and `ubuntu-26.04`
+(ci run 48380175616) and on `xcode-27` and `windows-2025` (platforms run
+48380175236), for `main` at e3c01b5 on 2026-12-09: 362 of 362 on each.
 
 ## Verdict
 

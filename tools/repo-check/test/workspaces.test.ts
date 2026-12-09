@@ -5,6 +5,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { checkWorkspaces } from '../src/workspaces.ts';
 import {
   REPO_ROOT,
@@ -236,6 +239,46 @@ test('REQ-BLD-074 two workspaces with one directory name fail, each named', (t) 
   const text = found.map((f) => `${f.path} ${f.message}`).join('\n');
   assert.ok(text.includes('packages/a'), `names packages/a; got ${JSON.stringify(found)}`);
   assert.ok(text.includes('tools/a'), `names tools/a; got ${JSON.stringify(found)}`);
+});
+
+// Branches review 305f-6-cr-ws found untested (section D, "Removal is
+// tested").
+
+test('REQ-BLD-003 a tools/ workspace depending on a product workspace fails naming the edge', (t) => {
+  const tree = validTree();
+  tree['tools/b/package.json'] = manifest('tools/b', { dependencies: { '@viewsesh/core': '0.0.0' } });
+  const r = checkWorkspaces(fixtureRepo(t, tree));
+  assertFinding(r, 'REQ-BLD-003', 'tools/b/package.json', 'tools/b -> packages/core');
+});
+
+test('REQ-BLD-001 a missing root package.json fails', (t) => {
+  const tree = validTree();
+  delete tree['package.json'];
+  assertFinding(checkWorkspaces(fixtureRepo(t, tree)), 'REQ-BLD-001', 'package.json', 'package.json');
+});
+
+test('REQ-BLD-001 a root package.json that is not a JSON object fails', (t) => {
+  for (const body of ['{ "name": \n', '["packages/*", "apps/*", "tools/*"]\n']) {
+    const tree = { ...validTree(), 'package.json': body };
+    assertFinding(checkWorkspaces(fixtureRepo(t, tree)), 'REQ-BLD-001', 'package.json', 'package.json');
+  }
+});
+
+test('REQ-BLD-074 a workspace package.json that is not a JSON object fails naming the workspace', (t) => {
+  const tree = { ...validTree(), 'tools/b/package.json': '{ "name": "@viewsesh/b",\n' };
+  const r = checkWorkspaces(fixtureRepo(t, tree));
+  assertFinding(r, 'REQ-BLD-074', 'tools/b/package.json', 'tools/b');
+  assertChecked(r, ['tools/b']);
+});
+
+test('REQ-BLD-002 a root git cannot read as a repository throws naming git ls-files', (t) => {
+  // A .git file naming a git directory that does not exist: git fails the
+  // same way on every OS, whatever repository holds the temporary directory.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-repo-check-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  fs.writeFileSync(path.join(dir, '.git'), `gitdir: ${path.join(dir, 'missing-git-dir')}\n`);
+  fs.writeFileSync(path.join(dir, 'package.json'), root());
+  assert.throws(() => checkWorkspaces(dir), /git ls-files failed/);
 });
 
 // The real repository passes each check (shared contract item 4).

@@ -25,15 +25,22 @@ methods" no longer calls the image's copy today's; wording).
 v1.3 (2026-12-09), mission 7141-64-pins-records: "Use in viewsesh" says
 the other CI uses of `gh` keep the image's copy until a later pull
 request (review 6126-12's finding).
+v1.4 (2026-12-09): independent doc review 305f-7-docrev-a154 of commit
+a154a15: "Use in viewsesh" names the job that runs the pinned `gh` on
+`main` and says `report-failure` is to move to it under D7141-113 in
+the scaffolding's CI pull request; "Install methods" names `report-failure`
+as the image copy's user; the Status, "Phase 2 test" and "Platforms"
+record the pinned step's first CI run (S9).
 
 Status: approved at the Phase 2 gate at 2.106.0 (D7141-113, the
 commander, 2026-12-09: "95) yes", RFI 7141-95); its later security
 releases fall under D7141-070. Phase 2 test: run by mission
 6126-2-gh-actions on macOS arm64 on 2026-12-09, passed; not run on
-Windows or Linux (section "Phase 2 test"). Since pull request #9,
-`ci.yml`'s `trailers` job installs the pinned archive (the step "Install
-gh 2.106.0 (SHA-256 pinned)"); before it merged, the job ran the image's
-copy, 2.106.0 on 2026-12-09 (S9, S10).
+Windows, nor on Linux outside CI, where the pinned step passed on the
+push that merged pull request #9 (section "Phase 2 test"). Since pull
+request #9, `ci.yml`'s `trailers` job installs the pinned archive (the
+step "Install gh 2.106.0 (SHA-256 pinned)"); before it merged, the job
+ran the image's copy, 2.106.0 on 2026-12-09 (S9, S10).
 
 ## Verdict
 
@@ -75,10 +82,13 @@ one, that `gh` be an approved package, so the approval names it.
   in CI.
 - RFC-0008 ("CI workflows") names "GitHub's preinstalled `gh`" for
   `platforms.yml`'s `report-failure` step, its release steps call `gh`,
-  and REQ-BLD-073's deny rules name `gh` commands. This record decides only
-  the `trailers` job's copy; the others keep the runner image's `gh`, as
-  RFC-0008 has it, until a later pull request pins them (a follow-up of
-  pull request #9).
+  and REQ-BLD-073's deny rules name `gh` commands. On `main` on
+  2026-12-09, only the `trailers` job installs the pinned `gh`;
+  `report-failure` runs the runner image's copy, and no release workflow
+  exists yet. D7141-113 has CI install the pinned release instead of the
+  image's copy: `report-failure` is to move to it through `ci:fetch-tool`
+  in the scaffolding's CI pull request, and the release workflow falls
+  under the same decision.
 - RFC-0008 "Toolchain pins": release binaries of approved tools are
   pinned by version, URL and SHA-256 per OS and architecture in
   `.github/tool-pins.json`, read by `ci:fetch-tool` (REQ-BLD-091); until
@@ -204,7 +214,7 @@ format:
 | Method | Official | macOS | Windows | Linux | GitHub-hosted CI | Notes |
 |--------|----------|-------|---------|-------|------------------|-------|
 | Release archive, SHA-256 pinned | Yes (README: "Precompiled binaries on releases page") | Yes | Yes | Yes | Chosen | Exact version; attested; no installer, no `PATH` change outside the job (S1, S2, S3) |
-| Runner image's preinstalled copy | Yes (README, "GitHub Actions") | `xcode-27` | `windows-2025` | `ubuntu-24.04`, `ubuntu-26.04` | Not chosen; the `trailers` job's copy until pull request #9 | Version moves with each weekly image; the README: "If a specific version is needed, your GitHub Actions workflow will need to install it" (S3, S10) |
+| Runner image's preinstalled copy | Yes (README, "GitHub Actions") | `xcode-27` | `windows-2025` | `ubuntu-24.04`, `ubuntu-26.04` | Not chosen; `report-failure`'s copy on 2026-12-09 (moves under D7141-113), the `trailers` job's until pull request #9 | Version moves with each weekly image; the README: "If a specific version is needed, your GitHub Actions workflow will need to install it" (S3, S10) |
 | Homebrew (`brew install gh`) | Yes (README) | Yes | n/a | Yes (Homebrew on Linux) | Possible, not chosen | homebrew-core 2.106.1, built from the `v2.106.1` source tarball; bottles `arm64_golden_gate`, `arm64_tahoe`, `arm64_sequoia`, `arm64_linux`, `x86_64_linux`; installs the newest only (S7) |
 | winget (`GitHub.cli`) | Yes (README) | n/a | Yes | n/a | Possible, not chosen | Manifest 2.106.0 wraps the release `.msi` and zip; each SHA-256 equals the release asset's (S12) |
 | apt (`https://cli.github.com/packages`) | Yes (`docs/install_linux.md`, "Recommended (Official)") | n/a | n/a | Yes | Possible, not chosen | Signed repository; needs its keyring added; the page: "updates powered by GitHub CLI deployment workflow" (S13) |
@@ -346,9 +356,17 @@ download in its own new empty directory:
   SHA-256 and the checksums file, passed `gh attestation verify`, and the
   CI step's `tar` command extracted `bin/gh` alone (an x86-64 ELF). It was
   not run.
-- Not run: Windows, Linux (no Ubuntu container run, D7141-095), and the
-  pinned step in CI, which first runs on the push to `main` that merges
-  this branch (the `trailers` job runs on pushes to `main` only).
+- Not run: Windows, and Linux outside CI (no Ubuntu container run,
+  D7141-095).
+- In CI, the pinned step's first run (the `trailers` job runs on pushes
+  to `main` only): `ci.yml` run 48380175616 on the push of `e3c01b5`,
+  pull request #9's merge, job `trailers` on `ubuntu-24.04` image
+  20261129.29.1. The hash check printed `OK`, `--version` printed
+  `gh version 2.106.0 (2026-11-25)`, and the `attest check-commit` step
+  passed. That commit is attested and not by the agent identity, so the
+  step made the `gh api` call (`needsLogin` in
+  `tools/agent-hooks/src/attest/check-commit.ts`); the log does not
+  print the call. CI does not run `gh attestation verify` (S9).
 
 The gate approved `gh` (D7141-113). The test installed nothing.
 
@@ -363,13 +381,13 @@ OS and CPU.
 |----|----------|-----|-------|--------------|
 | macOS | Release zip; Homebrew; on `xcode-27` preinstalled | zip `macOS_amd64` | zip `macOS_arm64`; Homebrew bottles | Passed on arm64 (S11) |
 | Windows | Release zip and `.msi`; winget; on `windows-2025` preinstalled | zip, `.msi`, winget `x64` | zip, `.msi`, winget `arm64` | Not run |
-| Linux | Release archive (CI pins `linux_amd64`); `.deb` from the apt repository; on `ubuntu-24.04` and `ubuntu-26.04` preinstalled | archive, `.deb` | archive, `.deb` | Archive checked and attested on macOS; not run on Linux |
+| Linux | Release archive (CI pins `linux_amd64`); `.deb` from the apt repository; on `ubuntu-24.04` and `ubuntu-26.04` preinstalled | archive, `.deb` | archive, `.deb` | Archive checked and attested on macOS; not run on Linux, except the pinned CI step on `ubuntu-24.04` x64 (S9) |
 
 Health (`/tool-eval` criteria): macOS green (endorsed method, verified
 provenance, version verified on 2026-12-09); Windows and Linux yellow
-(version unverified on those OSes). No source names a minimum Windows
-release or glibc version; the Linux binary is statically linked (`file`,
-S11).
+(version unverified on Windows; on Linux only the CI step has run it,
+S9). No source names a minimum Windows release or glibc version; the
+Linux binary is statically linked (`file`, S11).
 
 ## Alternatives
 
@@ -416,6 +434,10 @@ Accessed 2026-12-09 (UTC), 18:15Z to 18:30Z.
   48368434429 (`xcode-27-arm64` 20261207.0423.1, `windows-2025-vs2026`
   20261129.326.1), read with `gh run view --log --job <id>`; `ci.yml` and
   `tools/agent-hooks/src/attest/cli.ts` on branch `docs/7141-64-pins-records`.
+  v1.4: `ci.yml` run 48380175616 (job `trailers` 148575862244), read the
+  same way by doc review 305f-7-docrev-a154 at 20:40Z;
+  `.github/workflows/` and `tools/agent-hooks/src/attest/check-commit.ts`
+  on `main` at 4465763.
 - S10: `actions/runner-images`: `images/ubuntu/Ubuntu2404-Readme.md`,
   `Ubuntu2604-Readme.md`, `images/macos/xcode-27-arm64-Readme.md`,
   `images/windows/Windows2025-Readme.md` and `Windows2025-VS2026-Readme.md`

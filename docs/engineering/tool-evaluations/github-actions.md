@@ -34,6 +34,11 @@ v1.7 (2026-12-09), mission 7141-64-pins-records: Phase 2 with Node
 26.15.0 and Python 3.15.3 passed on the Linux runners (pull request #9's
 `ci` run 48378682094); macOS and Windows wait for `platforms.yml` after
 the merge.
+v1.8 (2026-12-09): independent doc review 305f-7-docrev-a154 of commit
+a154a15: with 26.15.0 and 3.15.3, Phase 2 also passed on macOS and
+Windows (`platforms.yml` run 48380175236) and `trailers` on the push to
+`main` (`ci.yml` run 48380175616); the Status, "Platforms" and "Phase 2
+test" say so; the 26.15.0 results get their own list; S15.
 
 Status: approved by explicit exception for the advisories in the npm
 packages each Action bundles (D7141-093, the commander, 2026-12-09: "79)
@@ -41,9 +46,8 @@ approved as suggested"), at the pins below, and re-pinned when fixed
 releases ship ("Recommended method"). With the scaffolding, setup-node
 gives way to a checksum-verified download of the official Node binaries
 (follow-up; "Alternatives"). Phase 2 test: passed in CI on 2026-12-09 on
-all four runners, with Node 26.13.1 and Python 3.15.2; with 26.15.0 and
-3.15.3, passed on the two Linux runners, not yet run on macOS and Windows
-(section "Phase 2 test").
+all four runners, with Node 26.13.1 and Python 3.15.2, and again with
+26.15.0 and 3.15.3 (section "Phase 2 test").
 
 ## Verdict
 
@@ -228,9 +232,9 @@ Linux 24.04 and 26.04.
 
 | OS | Runner | What the pins need there | Health |
 |----|--------|--------------------------|--------|
-| macOS | `xcode-27` (arm64), `platforms.yml` `test` | Node 26.15.0 and Python 3.15.3 darwin arm64 builds: listed (S11) | green for 26.13.1 and 3.15.2 (CI, S14); 26.15.0 and 3.15.3 not yet run (after the merge) |
-| Windows | `windows-2025` (x64; the label ran on the `windows-2025-vs2026` image), `platforms.yml` `test` | win32 x64 builds: listed | green for 26.13.1 and 3.15.2 (CI, S14); 26.15.0 and 3.15.3 not yet run (after the merge) |
-| Linux | `ubuntu-24.04` (x64), every `ci.yml` job; `ubuntu-26.04` (x64), `ci.yml` `test` | linux x64 builds, Python's for 24.04 and 26.04: listed | green for 26.13.1 and 3.15.2 (CI, S14) and for 26.15.0 and 3.15.3 (pull request #9, run 48378682094) |
+| macOS | `xcode-27` (arm64), `platforms.yml` `test` | Node 26.15.0 and Python 3.15.3 darwin arm64 builds: listed (S11) | green for 26.13.1 and 3.15.2 (CI, S14) and for 26.15.0 and 3.15.3 (CI, S15) |
+| Windows | `windows-2025` (x64; the label ran on the `windows-2025-vs2026` image), `platforms.yml` `test` | win32 x64 builds: listed | green for 26.13.1 and 3.15.2 (CI, S14) and for 26.15.0 and 3.15.3 (CI, S15) |
+| Linux | `ubuntu-24.04` (x64), every `ci.yml` job; `ubuntu-26.04` (x64), `ci.yml` `test` | linux x64 builds, Python's for 24.04 and 26.04: listed | green for 26.13.1 and 3.15.2 (CI, S14) and for 26.15.0 and 3.15.3 (CI, S15) |
 
 ## Recommended method
 
@@ -296,15 +300,30 @@ read by mission 6126-2-gh-actions:
   (image `windows-2025-vs2026` 20261129.326.1) passed; setup-node
   downloaded 26.13.1 from `actions/node-versions` on both and printed
   `node: v26.13.1`; setup-python printed CPython 3.15.2.
-- The checkout steps' commits were not compared with the commit under
-  test beyond the run's head SHA.
+
+Result in CI, 2026-12-09, with Node 26.15.0 and Python 3.15.3 (S15):
+
 - `ci.yml` run 48378682094 on pull request #9, which lands mission
   6126-1's moves: `guard`, `test (ubuntu-24.04)`, `test (ubuntu-26.04)`,
   `workflow-lint` and `ci-ok` passed, `trailers` skipped as on every pull
   request; setup-node printed `node: v26.15.0` and setup-python
   "Successfully set up CPython (3.15.3)" (job 148570372806, read by
-  review 6126-12). macOS and Windows run in `platforms.yml` after the
-  merge.
+  review 6126-12).
+- `ci.yml` run 48380175616 on the push of `e3c01b5`, pull request #9's
+  merge, to `main`: every job passed, `trailers` included; the `test`
+  jobs ran on `ubuntu-24.04` (image 20261129.29.1) and `ubuntu-26.04`
+  (20261129.15.1), setup-node downloaded 26.15.0 from
+  `actions/node-versions` and printed `node: v26.15.0`, and setup-python
+  printed "Successfully set up CPython (3.15.3)".
+- `platforms.yml` run 48380175236 after that merge: `test (xcode-27)`
+  (image `xcode-27-arm64` 20261123.0387.2) and `test (windows-2025)`
+  (image `windows-2025-vs2026` 20261207.335.1) passed, `report-failure`
+  skipped; setup-node downloaded 26.15.0 from `actions/node-versions` on
+  both and printed `node: v26.15.0`; setup-python printed "Successfully
+  set up CPython (3.15.3)".
+
+In both, the checkout steps' commits were not compared with the commit
+under test beyond each run's head SHA.
 
 Checks that run now (macOS, Linux; the same commands in PowerShell on
 Windows), from the root of a checkout of the CI branch:
@@ -408,3 +427,6 @@ Accessed 2026-12-09 (UTC). `<name>` is `checkout`, `setup-node` or
   48368434429, read with `gh run view <run> --json jobs` and
   `gh run view --log --job <id>` (runner image, setup-node and
   setup-python lines)
+- S15 (v1.8): `nobul-tech/viewsesh` CI runs 48378682094 (read by
+  review 6126-12), 48380175616 and 48380175236 (read by doc review
+  305f-7-docrev-a154 at 20:40Z), the same way as S14
