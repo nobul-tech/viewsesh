@@ -9,32 +9,32 @@ verdict, use, date and status. NOT the evaluations themselves (each
 `reference/tool-evaluation-criteria.md`). **Audience**: The commander,
 contributors and agents adding a dependency.
 
-v1.13 (2026-12-09), mission 305f-5-axe-core: the axe-core row, in
-"Application stack" beside Playwright and Vitest, the test tools it works
-with (approved, RFI 7141-96); the CodeQL Action and yaml rows in "Leak
-guards and first CI" and the attestation Action and release-please rows in
-"Releases and exports", for the records pull requests #14 and #15 merged,
-their statuses naming the RFIs that await the commander. v1.12, mission
-7141-64-pins-records: the GitHub Actions row records Phase 2 with 26.15.0
-and 3.15.3 on Linux (pull request #9). v1.11,
+v1.13 (2026-12-09), mission 305f-5-axe-core: the axe-core row, in "Application
+stack" after Vitest and Playwright, the test tools it works with (approved, RFI
+7141-96); the CodeQL Action and yaml rows in "Leak guards and first CI" and the
+Attestation Action and release-please rows in "Releases and exports", for the
+records that pull requests #14 and #15 merged, their statuses naming the RFIs
+that await the commander; doc review 305f-5-docrev-index: this entry's wording,
+this paragraph refilled. v1.12, mission 7141-64-pins-records: the GitHub Actions
+row records Phase 2 with 26.15.0 and 3.15.3 on Linux (pull request #9). v1.11,
 mission 6126-11-approvals: the Node.js row's floor is 24.24.0, approved
-(D7141-112), its Phase 2 test not run; the GitHub CLI row approved at
-2.106.0 (D7141-113) and pinned in `ci.yml` (pull request #9). v1.10:
-doc review 6126-9-docrev-index: the GitHub Actions row says what setup-node
-v7.2.0 fixes; the GitHub CLI row names 2.103.3, the release the age rule allows,
-as the one the seven advisories affect, and the OSes its Phase 2 test has not
-run on; the Node.js and Python rows date their Phase 2 runs; this paragraph
-refilled. v1.9, mission 7141-64-pins-records: the GitHub CLI row
-(6126-2-gh-actions); the GitHub Actions row's status after the afternoon
-re-check and the first CI runs; the Node.js and Python rows after the re-pins to
-26.15.0 and 3.15.3 (6126-1-node-python). v1.8: doc review 6868-2: the Python row
-cites REQ-BLD-076, as its record does; records hold at least the listed content;
-re-review 6868-8 of the Node.js, Python and GitHub Actions statuses (wording,
-wrapping). v1.7: the Node.js and Python rows (mission 7141-49, D7141-080), added
-by mission 7141-51, both approved (D7141-082), with the 24.22.3 floor; the three
-GitHub Actions approved by explicit exception (D7141-093). v1.6: doc review
-806b-4: statuses name what each Phase 2 run left out, with the mission that ran
-it; approval is at the Phase 2 gate. v1.5: every record has a Platforms section
+(D7141-112), its Phase 2 test not run; the GitHub CLI row approved at 2.106.0
+(D7141-113) and pinned in `ci.yml` (pull request #9). v1.10: doc review
+6126-9-docrev-index: the GitHub Actions row says what setup-node v7.2.0 fixes;
+the GitHub CLI row names 2.103.3, the release the age rule allows, as the one
+the seven advisories affect, and the OSes its Phase 2 test has not run on; the
+Node.js and Python rows date their Phase 2 runs; this paragraph refilled. v1.9,
+mission 7141-64-pins-records: the GitHub CLI row (6126-2-gh-actions); the GitHub
+Actions row's status after the afternoon re-check and the first CI runs; the
+Node.js and Python rows after the re-pins to 26.15.0 and 3.15.3
+(6126-1-node-python). v1.8: doc review 6868-2: the Python row cites REQ-BLD-076,
+as its record does; records hold at least the listed content; re-review 6868-8
+of the Node.js, Python and GitHub Actions statuses (wording, wrapping). v1.7:
+the Node.js and Python rows (mission 7141-49, D7141-080), added by mission
+7141-51, both approved (D7141-082), with the 24.22.3 floor; the three GitHub
+Actions approved by explicit exception (D7141-093). v1.6: doc review 806b-4:
+statuses name what each Phase 2 run left out, with the mission that ran it;
+approval is at the Phase 2 gate. v1.5: every record has a Platforms section
 (REQ-BLD-081, mission 7141-46). v1.4: statuses after the record fixes (7141-42).
 v1.3: Phase 2 results from mission 7141-40. v1.2: the ten app-stack tools
 approved (D7141-069); Electron at 45.6.2 (D7141-070). v1.1: the app-stack rows

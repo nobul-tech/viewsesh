@@ -7,12 +7,15 @@ package `axe-core`, a test-only dependency injected into the app's views by
 RFC-0011's automated accessibility check, and the third-party code its
 build bundles. NOT `@axe-core/playwright` (not used; section "Fit with
 viewsesh"). NOT Playwright ([playwright.md](playwright.md)) or Electron
-([electron.md](electron.md)). NOT the accessibility design (RFC-0011).
-**Audience**: The commander, the agent that writes RFC-0011's first
-accessibility test, and the dependency's PR reviewers.
+([electron.md](electron.md)). NOT the accessibility design
+([RFC-0011](../../../rfcs/0011-user-interface.md)). **Audience**: The
+commander, the agent that writes RFC-0011's first accessibility test, and
+the dependency's PR reviewers.
 
 v1.0 (2026-12-09), mission 305f-5-axe-core (delegate of
-7141-70-scaffolding).
+7141-70-scaffolding). v1.1 (2026-12-09): independent doc review
+305f-5-docrev-record (wording, wrapping, the RFC-0011 link, part A's
+expected `RESULT` line).
 
 Status: approved (RFI 7141-96). The commander's answer of 2026-12-09,
 "96) yes", approves axe-core as a test-only dependency for RFC-0011's
@@ -149,9 +152,8 @@ contrast or target-size result its exception list does not name.
   "Error: browserContext.newPage: Protocol error (Target.createTarget):
   Not supported": `analyze()` opens a new page, which Electron does not
   support (RFC-0011, S10). The reporter adds that it was "Able to run in
-  Legacy Mode".
-  Direct injection needs no second package and was not tested against
-  the legacy mode, which this record does not evaluate.
+  Legacy Mode". Direct injection needs no second package; this record
+  neither tests nor evaluates the legacy mode.
 - **Rules that are off by default.** At 4.14.0, `axe.getRules()` for the
   five tags returns 70 rules, seven of them off by default:
   `target-size` (WCAG 2.2 2.5.8, the one WCAG 2.2 rule), four
@@ -253,13 +255,13 @@ provenance, registry signatures, no install script, no dependency, no
 advisory, with the bundled doT fork unknown; (3) latest stable: one patch
 behind only because of REQ-SEC-151; (4) and (5) one npm package on every
 platform; (6) automation: one string injected by the Playwright
-end-to-end tests; (7) maintenance: a minor release about every two months and
-frequent canary builds; (8) build time: none.
+end-to-end tests; (7) maintenance: a minor release about every two
+months and frequent canary builds; (8) build time: none.
 
 ### Open questions
 
-For the orchestrator and the session commander; RFC text belongs to no
-mission of this record.
+For the orchestrator and the session commander: changing RFC text is
+outside this record's mission.
 
 - RFC-0011 Design, "Testing accessibility", says "axe-core's one WCAG 2.2
   rule, `target-size`, is off by default". At 4.14.0 six more A and AA
@@ -269,18 +271,20 @@ mission of this record.
   off, and asserts `target-size` ran.
 - RFC-0011 Unresolved questions, "How is axe-core approved?" and "Does
   `page.emulateMedia` reach an Electron window": this record answers both
-  for macOS arm64. Suggested answer: the RFC cites this record and keeps
-  the Windows forced-colours manual pass.
+  for macOS arm64, and Design's "axe-core is not yet approved" no longer
+  holds. Suggested answer: the RFC cites this record and RFI 7141-96 (or
+  its decision row), and keeps the Windows forced-colours manual pass.
 
 ## Phase 2 test
 
-Run in new empty directories outside any tracked path, with no install
-scripts. Part A is the test the mission's brief set: plain Electron,
-`axe.source` injected with `webContents.executeJavaScript`.
-Part B repeats it the way RFC-0011 plans, through Playwright 1.65.0's
-`_electron` and `page.evaluate`, and probes the dark run and
-`page.emulateMedia`. Electron 45.6.2 and Playwright 1.65.0 are approved
-at their records' pins (D7141-069, D7141-070). On Windows, use Git Bash.
+Run in new empty directories outside any tracked path, every install
+with `--ignore-scripts`. Part A is the test the mission's brief set:
+plain Electron, `axe.source` injected with
+`webContents.executeJavaScript`. Part B repeats it the way RFC-0011
+plans, through Playwright 1.65.0's `_electron` and `page.evaluate`, and
+probes the dark run and `page.emulateMedia`. Electron 45.6.2 and
+Playwright 1.65.0 are approved at their records' pins (D7141-069,
+D7141-070). On Windows, use Git Bash.
 
 Part A, install (`p2a` is a new empty directory):
 
@@ -484,11 +488,12 @@ app.whenReady().then(
 );
 ```
 
-Expected result of part A: both audits pass; `RESULT {"verdict":"pass"}`
-and exit 0. The bad page reports `image-alt`, `color-contrast` (`.low`)
-and `target-size` (both 18-pixel buttons) in the light and the dark
-theme, and `.d` only in the dark; the clean page reports no violation and
-no `incomplete` result in either theme; `target-size` runs in every run.
+Expected result of part A: both audits pass;
+`RESULT {"verdict":"pass","failed":[]}` and exit 0. The bad page reports
+`image-alt`, `color-contrast` (`.low`) and `target-size` (both 18-pixel
+buttons) in the light and the dark theme, and `.d` only in the dark; the
+clean page reports no violation and no `incomplete` result in either
+theme; `target-size` runs in every run.
 
 Part B, in a second new empty directory `p2b`: the same two install
 commands with `@playwright/test@1.65.0` added to the first, then
