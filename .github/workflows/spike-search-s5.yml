@@ -1,0 +1,83 @@
+# Spike 7141-67 S5 (research 7141-61 section 14): are embeddings, and the
+# int8 and binary codes derived from them, bit-identical across platforms,
+# thread counts (1, 2, 4) and batch composition? Runs spike/search/s5/
+# s5-runner.ts on each runner of S1's matrix under the .node-version Node
+# (26.13.1), and in Electron 45.6.2's utility process on two runners.
+# Throwaway: lives only on branch docs/7141-67-search-spike-runs-s5 and is
+# never merged. Results go to the job log between marker lines (no
+# artifacts). Actions pinned by commit as ci.yml pins them (REQ-SEC-152,
+# D7141-093); runners by version; values reach run: only through env:.
+name: spike-search-s5
+
+on:
+  push:
+    branches: [docs/7141-67-search-spike-runs-s5]
+    paths:
+      - "spike/search/s5/**"
+      - ".github/workflows/spike-search-s5.yml"
+
+permissions: {}
+
+jobs:
+  s5:
+    name: s5 (${{ matrix.os }}, ${{ matrix.models }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, ubuntu-26.04, ubuntu-26.04-arm, windows-2025, windows-11-arm, xcode-27]
+        models: ["granite-97m-multilingual-r2", "granite-small-english-r2 blink-8m"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Runner facts
+        env:
+          IMAGE_OS: ${{ runner.os }}
+          RUNNER_ARCH_NAME: ${{ runner.arch }}
+        run: |
+          echo "runner os=${IMAGE_OS} arch=${RUNNER_ARCH_NAME} image=${ImageOS:-?} version=${ImageVersion:-?}"
+          uname -a
+      # The repository's Node (.node-version, 26.13.1)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Versions
+        run: |
+          node -p "process.version + ' v8 ' + process.versions.v8"
+          npm --version
+      - name: Install the spike packages (lockfile, scripts off)
+        working-directory: spike/search
+        run: npm ci --ignore-scripts
+      - name: Fetch the pinned models (size and SHA-256 checked)
+        env:
+          MODELS: ${{ matrix.models }}
+        run: |
+          # MODELS is a space-separated list of model ids; split on purpose
+          # shellcheck disable=SC2086
+          node spike/search/fetch-models.ts "$RUNNER_TEMP/models" $MODELS
+      - name: Fetch Electron 45.6.2 (SHA-256 checked)
+        if: matrix.os == 'ubuntu-24.04' || matrix.os == 'windows-11-arm'
+        run: |
+          node spike/search/electron/fetch-electron.ts "$RUNNER_TEMP/electron" | tee "$RUNNER_TEMP/fetch-electron.log"
+          echo "ELECTRON_EXE=$(tail -n 1 "$RUNNER_TEMP/fetch-electron.log")" >> "$GITHUB_ENV"
+      - name: Linux audit tool
+        if: runner.os == 'Linux'
+        run: |
+          command -v strace || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends strace)
+          strace -V | head -n 1
+      - name: S5 runs
+        env:
+          RUNNER_LABEL: ${{ matrix.os }}
+          MODELS: ${{ matrix.models }}
+        run: |
+          set --
+          for m in $MODELS; do set -- "$@" --model "$m"; done
+          node spike/search/s5/s5-runner.ts --models-dir "$RUNNER_TEMP/models" --label "$RUNNER_LABEL" \
+            --electron "${ELECTRON_EXE:-}" "$@"
