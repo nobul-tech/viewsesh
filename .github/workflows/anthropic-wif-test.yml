@@ -1,0 +1,41 @@
+# Spike for RFI 7141-122 (D7141-142): exchange GitHub's OIDC token for an
+# Anthropic access token and send Claude one short, billed message.
+# Runs only on the throwaway branch spike/anthropic-wif, never merged; the
+# IDs are repository variables, never committed.
+name: anthropic-wif-test
+on:
+  push:
+    branches: ["spike/anthropic-wif"]
+    paths: [.github/workflows/anthropic-wif-test.yml]
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  call-claude:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Exchange the GitHub OIDC token and call Claude
+        env:
+          FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+        run: |
+          set -euo pipefail
+          JWT=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -er '.value')
+          echo "::add-mask::$JWT"
+          ACCESS_TOKEN=$(jq -n --arg a "$JWT" --arg f "$FEDERATION_RULE_ID" \
+              --arg o "$ORGANIZATION_ID" --arg s "$SERVICE_ACCOUNT_ID" --arg w "$WORKSPACE_ID" \
+              '{grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer", assertion:$a,
+                federation_rule_id:$f, organization_id:$o, service_account_id:$s, workspace_id:$w}' \
+            | curl -sS https://api.anthropic.com/v1/oauth/token -H "content-type: application/json" --data @- \
+            | jq -er '.access_token // error(tojson)')
+          echo "::add-mask::$ACCESS_TOKEN"
+          curl -sS https://api.anthropic.com/v1/messages \
+            -H "authorization: Bearer $ACCESS_TOKEN" \
+            -H "anthropic-version: 2026-10-21" -H "content-type: application/json" \
+            --data '{"model":"claude-sonnet-5-5","max_tokens":64,"messages":[{"role":"user","content":"Hello, Claude"}]}' \
+            | jq -e 'if .type == "error" then error(tojson) else {model, stop_reason} end'
