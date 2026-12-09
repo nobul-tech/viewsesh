@@ -8,6 +8,13 @@
 
 Versions:
 
+- v1.3 (2026-12-09, mission 7141-60-squash-merge): squash is the merge
+  method (D7141-103). "Squash merges" gives the subject, the body and its
+  trailer order, the author rules, the `squash-body` and `check-commit`
+  commands and `--agent-email`. New REQ-HRN-100 (the squash commit's
+  author) and REQ-HRN-101 (CI checks each commit that reaches `main`, in
+  its push run). The mixed pull request question is closed by "Squash
+  merges"; the `--author-email` question is restated.
 - v1.2 (2026-12-09): commit identities (D7141-065). REQ-HRN-021 applies
   to the agent identity `info@nobul.tech`, REQ-HRN-022 exempts allow-listed
   bots, and CI checks only the commits a pull request adds (RFC-0008).
@@ -30,8 +37,9 @@ for interoperability), `Agent-Session`, and a versioned, extensible
 environment and OS. A `commit-msg` hook fills them from what the harness
 exposes and marks every value the agent only declared. People commit
 under their own address with `Signed-off-by` instead, and allow-listed bots
-carry neither. viewsesh reads the same trailers to link commits to the
-sessions that produced them.
+carry neither. Pull requests merge by squash, and a tool carries every
+attestation and the right author into the squash commit. viewsesh reads
+the same trailers to link commits to the sessions that produced them.
 
 ## Motivation
 
@@ -55,6 +63,13 @@ commits, which carry neither trailer; and no rule said which commits CI
 checks. D7141-077 limits a person's own address to that person's own
 commits: agent commits and every tracked file keep to `info@nobul.tech`.
 
+[D7141-103](../docs/decisions.md), from the commander's answer to RFI
+7141-57 ("lets use squash, thats decided"): pull requests merge by squash
+only. GitHub's squash runs no hooks and takes the merging account's
+address, so v1.3 specifies the tool that builds the squash commit's
+message and author, and a check of each commit that reaches `main`, which
+no pull-request check sees.
+
 Prior art: the Linux kernel requires `Assisted-by: AGENT_NAME:MODEL_VERSION
 [TOOL1] [TOOL2]` and forbids agents from adding `Signed-off-by`
 ([coding-assistants](https://docs.kernel.org/7.1/process/coding-assistants.html));
@@ -64,8 +79,9 @@ sweep, finding 4](../docs/research/7141-9-sweep-practice-findings.md)).
 ## Requirements
 
 In these requirements, CI is the `trailers` job of
-[RFC-0008](0008-repository-build-release.md), which checks exactly the
-commits a pull request adds (REQ-BLD-086). RFC-0008 REQ-BLD-054 rules which
+[RFC-0008](0008-repository-build-release.md). It checks exactly the
+commits a pull request adds (REQ-BLD-086) and, on each push to `main`, the
+commit the push brings (REQ-HRN-101). RFC-0008 REQ-BLD-054 rules which
 author addresses pass, and REQ-BLD-055 identifies bot pull requests and
 their commits.
 
@@ -78,6 +94,8 @@ their commits.
 | REQ-HRN-022 | If a commit has neither `Agent-Attestation` nor `Signed-off-by` and its author is not on the bot allow-list (RFC-0008 REQ-BLD-055), then CI shall fail: people certify the DCO under their own address. [example] |
 | REQ-HRN-023 | When an agent squash-merges a pull request, the merge commit message shall carry every distinct attestation of the PR's commits. [property] |
 | REQ-HRN-024 | The attestation shall contain no host name, user name, path or email address. [property] |
+| REQ-HRN-100 | When `attest squash-body` builds a squash commit's message, it shall set the author as "Squash merges" says; if a commit is at fault or no author rule there applies, then it shall exit 1, name each commit at fault and write no message. [example] |
+| REQ-HRN-101 | When a commit reaches `main`, CI shall check it with `attest check-commit` and fail if its author and trailers break REQ-HRN-020 to 022 or RFC-0008 REQ-BLD-054, except that a squash commit by the agent identity may carry `Signed-off-by` beside its attestations. [example] |
 
 ## Design
 
@@ -129,20 +147,97 @@ read only that trailer. `Co-Authored-By` stays where a harness adds it.
 
 ### Squash merges
 
-GitHub's server-side squash runs no hooks. The merging agent builds the
-message with `npm run attest -- squash-body <pr>` and passes it to
-`gh pr merge --squash --body-file`, with the squash commit's author set
-from the pull request's commits:
+Pull requests merge by squash only (D7141-103): one commit per pull
+request on `main`. Rebase merges and merge commits are no longer used;
+pull requests #1 to #4 merged by rebase before the decision and stay as
+they are. GitHub's server-side squash runs no hooks, so the `attest` tool
+builds the squash commit's subject, body and author. It lives in
+`tools/agent-hooks/src/attest/`, beside the harness adapters, and runs as
+`npm run attest` (RFC-0008, "Script contract"). The merging agent runs,
+in order:
 
-- every commit by one person: that person, and the message carries that
-  person's `Signed-off-by` and no attestation, so a person's own pull
-  request lands under that person;
-- any agent commit: the agent identity, and the message carries every
-  distinct attestation (REQ-HRN-023), with each person's `Signed-off-by`
-  kept.
+```text
+npm run attest -- squash-body <pr> --body-file <file>
+gh pr merge <pr> --squash --subject "<subject>" --body-file <file> --author-email <address> --match-head-commit <sha>
+npm run attest -- check-commit <commit>
+```
 
-Whether GitHub accepts an author address that is not the merging
-account's for a squash merge is not yet tested (Unresolved questions).
+1. `squash-body` reads the pull request with
+   `gh pr view <pr> --json number,title,headRefOid,commits`, writes the
+   squash commit's body to `<file>`, and prints three lines on stdout:
+   `subject: <subject>`, `author-email: <address>` and `head: <sha>`.
+2. `gh pr merge` takes those three values, so GitHub sets the author
+   instead of taking the merging account's address, and refuses the merge
+   if the branch moved after the body was built.
+3. `check-commit` checks the commit the merge adds to `main`
+   (REQ-HRN-101). CI runs the same check on every push to `main`.
+
+The subject is the pull request's title, then ` (#<number>)`, as GitHub's
+own squash subject reads, so every commit on `main` names its pull
+request.
+
+The body's first paragraph has one line `- <commit subject>` per commit,
+in the pull request's commit order. After a blank line comes one trailer
+block: every distinct trailer line of the pull request's commits whose key
+is `Assisted-by`, `Agent-Session`, `Agent-Attestation`, `Co-Authored-By`
+or `Signed-off-by` (the key matched without regard to case, the line kept
+as written), in order of first appearance: commits in pull request order,
+lines in message order. A line equal to one already written is dropped.
+Trailers are read from the last paragraph of each commit message only, as
+git reads them; other trailers are not carried. With no such line, the
+body is the first paragraph alone. The tool never writes a line that is
+not in the commits (no invented value, REQ-HRN-019's rule), and the same
+input always gives the same output (REQ-HRN-023).
+
+The author (REQ-HRN-100) comes from each commit's git author: the first
+entry of the commit's `authors` list in `gh`'s output, since later
+entries are `Co-authored-by` names. The tool first checks every commit.
+A commit is at fault when REQ-HRN-020, 021 or 022 or RFC-0008
+REQ-BLD-054 would fail it: it carries both `Agent-Attestation` and
+`Signed-off-by`; it is by the agent identity without an attestation; it
+carries neither trailer and its author is not an allow-listed bot
+(`author_email` in `.github/bot-authors.json`); or its author is not the
+agent identity, an allow-listed bot or the address of one of its own
+`Signed-off-by` trailers. With no commit at fault, the author is, by the
+first rule that applies:
+
+- any commit carries `Agent-Attestation`: the agent identity;
+- every commit is by one person, signed off under that person's address:
+  that address;
+- every commit is by one allow-listed bot: that bot's address.
+
+Otherwise the tool exits 1, names each commit at fault by short SHA and
+reason, and writes no file. With several authors and no agent commit,
+every commit is at fault for that reason.
+
+`--agent-email <address>` (default `info@nobul.tech`) sets the agent
+identity's address for every rule here and in `check-commit`, where
+REQ-HRN-021 and RFC-0008 REQ-BLD-054 name `info@nobul.tech`. So the
+identity that merges can change with no code change: with the `gh`
+sign-in, the one place D7141-084 keeps.
+
+`check-commit <rev>` (REQ-HRN-101) reads one commit with `git` and exits
+1, naming the rule, when:
+
+- its author is the agent identity and it has no `Agent-Attestation`
+  (REQ-HRN-021);
+- it has `Agent-Attestation` and its author is not the agent identity;
+- it has no `Agent-Attestation`, its author is not an allow-listed bot,
+  and no `Signed-off-by` names its author's address (REQ-HRN-022,
+  RFC-0008 REQ-BLD-054).
+
+A squash commit by the agent identity may carry `Signed-off-by` lines
+beside its attestations: those of the people whose commits it squashed.
+That is the one exception to REQ-HRN-020, and it applies only to this
+check of commits on `main`.
+
+Both commands exit 0 when clean, 1 on findings, 2 on a usage error and 3
+on an internal error (a `gh` or `git` failure), as the corpus guard does.
+RFC-0008 sets the rest: the `trailers` job that runs `check-commit` on
+each push to `main` ("CI workflows") and the `main` ruleset's one merge
+method ("Rulesets"). Whether GitHub accepts `--author-email` with an
+address that is not one of the merging account's own is untested
+(Unresolved questions).
 
 ### DCO
 
@@ -153,8 +248,10 @@ account's for a squash merge is not yet tested (Unresolved questions).
 | Bot on the allow-list (RFC-0008 REQ-BLD-055) | Its own author identity | Neither |
 
 The attestation records an agent commit's origin in place of the DCO
-(REQ-HRN-020 to 022). RFC-0008 Design, "Commit identities", sets the
-author addresses CI accepts (REQ-BLD-054).
+(REQ-HRN-020 to 022). A squash commit by the agent identity may also
+carry the `Signed-off-by` lines of the people whose commits it squashed
+("Squash merges", REQ-HRN-101). RFC-0008 Design, "Commit identities",
+sets the author addresses CI accepts (REQ-BLD-054).
 
 ### viewsesh as a reader
 
@@ -191,7 +288,9 @@ D7141-077).
 | Unit: each harness adapter fed recorded hook input and environment; a commit in a worktree created after the session started, and two sessions in one checkout, each get their own session's values | REQ-HRN-018, 019 |
 | Property-based: generated value sets never yield an invented key, and never a path, host or email | REQ-HRN-019, 024 |
 | Unit and CI over generated pull-request ranges: each trailer combination; an agent-identity commit with and without the attestation; a person's commit signed off under their own address; an allow-listed bot's commit with neither trailer; a range that excludes an older failing commit | REQ-HRN-020 to 022 |
-| Unit: squash-body builder over a PR with several attestations, a PR of one person's signed-off commits and a mixed PR, each with the author and trailers "Squash merges" gives | REQ-HRN-023 |
+| Unit: `squash-body` over recorded `gh pr view` output: the subject and the commit list; several attestations from several harnesses, duplicates dropped, first-seen order kept; `Co-Authored-By` and `Signed-off-by` kept, other trailers and trailers outside the last paragraph not carried; two runs give identical output; no line that is not in the commits | REQ-HRN-023 |
+| Unit: `squash-body`'s author for one agent, one person's signed-off commits, a mixed pull request and one allow-listed bot; exit 1, each commit at fault named and no file written, for several people, a commit with neither trailer, both trailers, and the agent identity without attestation; `--agent-email` overrides the default; a usage error exits 2 and a `gh` failure 3 | REQ-HRN-100 |
+| Unit over generated git repositories: each rule of `check-commit` passes and fails; an agent squash commit with `Signed-off-by` passes; workflow check: the `trailers` job runs `check-commit` on a push to `main` | REQ-HRN-101 |
 
 ## Unresolved questions
 
@@ -210,17 +309,13 @@ D7141-077).
   nothing, so a person's commit stays a person's. If such a commit's
   author is the agent identity, the hook stops it and says to commit under
   one's own address, since CI would fail it (REQ-HRN-021). Both behaviours
-  become requirements once `rfcs/README.md` reserves RFC-0007 an ID block
-  beyond REQ-HRN-024 (proposed: REQ-HRN-100 to 149).
-- What does the squash commit of a pull request that mixes agents' and
-  people's commits carry? Suggested answer: as "Squash merges" says: the
-  agent identity as author, every distinct attestation (REQ-HRN-023) and
-  every `Signed-off-by` of the pull request's commits. CI never checks the
-  squash commit (RFC-0008
-  REQ-BLD-086), so REQ-HRN-020 applies to the commits the pull request
-  adds, not to it.
-- Does GitHub accept, for a squash merge, an author address other than
-  the merging account's (`gh pr merge --author-email`)? Suggested answer:
-  test it on the first pull request after the push; if it does not, use
-  merge commits for a person's own pull requests, so each commit keeps its
-  author.
+  become requirements in RFC-0007's reserved block, from REQ-HRN-102 on.
+- Does GitHub accept, for a squash merge, an author address that is not
+  one of the merging account's own (`gh pr merge --author-email`)? It is
+  untested. On 2026-12-09 `gh` showed that `info@nobul.tech` belongs to a
+  GitHub account other than the one agents merge with, so the first
+  squash merge waits for the commander's answer on which identity merges
+  (RFI 7141-58). Suggested answer: agents merge with the GitHub account
+  that owns the agent identity's address; moving to it changes only the
+  `gh` sign-in, the one place D7141-084 keeps, and `--agent-email` if the
+  address changes too.
