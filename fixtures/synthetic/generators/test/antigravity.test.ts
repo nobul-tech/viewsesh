@@ -211,7 +211,9 @@ describe('antigravity cases', () => {
   });
 
   it('REQ-BLD-006: a second import of the module renders the same bytes and builds the same test-time inputs', async () => {
-    const again = (await import('../antigravity.ts?second-import')) as { cases: CaseSpec[] };
+    // A string variable: the query makes a second module instance, which the type checker cannot resolve.
+    const specifier: string = '../antigravity.ts?second-import';
+    const again = (await import(specifier)) as { cases: CaseSpec[] };
     assert.equal(again.cases.length, cases.length);
     for (const [i, c] of cases.entries()) {
       const a = renderCase(c);

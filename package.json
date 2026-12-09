@@ -18,7 +18,11 @@
     "check": "npm run test:unit && npm run guard -- --tree",
     "test": "node --test \"tools/*/test/*.test.ts\" \"tools/*/test/integration/*.test.ts\" \"tools/*/test/conformance/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\" \"fixtures/synthetic/generators/test/integration/*.test.ts\" \"fixtures/synthetic/generators/test/conformance/*.test.ts\"",
     "test:unit": "node --test \"tools/*/test/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\"",
+    "typecheck": "node tools/repo-check/src/typescript.ts",
     "guard": "node tools/agent-hooks/src/corpus-guard.ts",
     "attest": "node tools/agent-hooks/src/attest/cli.ts"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
   }
 }
