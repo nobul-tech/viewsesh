@@ -11,7 +11,8 @@ Versions:
 - v1.16 (2026-12-09, mission 7141-66-ui-rfc): T2, T3 and T8 map RFC-0011's
   REQ-SEC-350 to 352: T2 the release menus with no developer items (350)
   and the settings channel (352), T3 the menus that open no URL (350), T8
-  OS chrome that shows no transcript-derived text (351).
+  OS chrome that shows no transcript-derived text (351). Summary and
+  Motivation name RFC-0011 among the RFCs it cross-checks.
 - v1.15 (2026-12-09, mission 7141-63-req-splits): RFC-0001 v1.12 and
   RFC-0002 v1.11 split their compound requirements, one obligation per
   ID; each threat that cited a split ID now also cites its new parts
@@ -108,9 +109,9 @@ that remains. It cross-checks the security requirements of
 [RFC-0002](0002-data-model-provenance-dedup.md),
 [RFC-0003](0003-ingest-adapters.md),
 [RFC-0006](0006-exports-and-bates-numbering.md),
-[RFC-0009](0009-session-exports.md) and [RFC-0010](0010-updates.md), maps
-the repository requirements of [RFC-0005](0005-agent-harness.md),
-[RFC-0007](0007-agent-attestation.md) and
+[RFC-0009](0009-session-exports.md), [RFC-0010](0010-updates.md) and
+[RFC-0011](0011-user-interface.md), maps the repository requirements of
+[RFC-0005](0005-agent-harness.md), [RFC-0007](0007-agent-attestation.md) and
 [RFC-0008](0008-repository-build-release.md), and adds requirements for
 two areas they leave open: the supply chain, and the agents that build
 viewsesh.
@@ -121,8 +122,8 @@ Transcripts are hostile input: they hold web pages, tool output and model
 text written by third parties, along with the user's secrets and personal
 data ([D7141-043](../docs/decisions.md)). viewsesh is meant for legal
 matters (D7141-006), so a defect that alters or leaks evidence does the
-most harm. RFC-0001 to RFC-0003, RFC-0006, RFC-0009 and RFC-0010 each own
-the threats of their components (RFC-0001,
+most harm. RFC-0001 to RFC-0003, RFC-0006 and RFC-0009 to RFC-0011 each
+own the threats of their components (RFC-0001,
 ["Security and privacy"](0001-architecture.md#security-and-privacy)); this
 RFC checks that the set is complete.
 

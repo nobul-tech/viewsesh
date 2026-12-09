@@ -11,15 +11,15 @@ Versions:
 
 - v1.3 (2026-12-09): after RFC-0001 v1.12 and RFC-0002 v1.11 split their
   compound requirements (mission 7141-63), every citation of a split ID
-  names the part it means: for example REQ-UI-076 for subtrees, 097 for
-  code blocks that scroll, 107 for scroll handling, 112 for the document
-  view, REQ-STO-051 to 053 for an unusable library location, REQ-SEC-024
-  for dialog tokens, RFC-0002 REQ-STO-037, 038 for the job queue and
-  REQ-PRV-063 for re-parsing; no requirement of this RFC changed. The
-  settings note that RFC-0012 adds the semantic search alpha's switch
-  (D7141-108). With this version the pull request adds the README rows,
-  maps REQ-SEC-350 to 352 in RFC-0004 and moves RFC-0001's band test row
-  to REQ-UI-217's keys.
+  names the part it means: for example RFC-0001 REQ-UI-076 for subtrees,
+  097 for code blocks that scroll, 107 for scroll handling, 112 for the
+  document view, REQ-STO-051 to 053 for an unusable library location,
+  REQ-SEC-024 for dialog tokens, RFC-0002 REQ-STO-037 and 038 for the job
+  queue and REQ-PRV-063 for re-parsing; no requirement of this RFC
+  changed. Design, "Settings" notes that RFC-0012 adds the semantic search
+  alpha's switch (D7141-108). With this version the pull request adds the
+  README rows, maps REQ-SEC-350 to 352 in RFC-0004 and moves RFC-0001's
+  band test row to REQ-UI-217's keys.
 - v1.2 (2026-12-09): design review c3b4-5, round 2 (pass with minor
   findings), applied: Back is the Escape key binding and a Back button
   (REQ-UI-206); the key bindings are marked in "Shortcuts"; `lang=""` in
@@ -357,12 +357,12 @@ panel, status bar; a hidden region is skipped. Within a region:
   A row that spawned a subagent transcript holds a disclosure button with
   `aria-expanded`, which Left and Right operate. The keys move through
   RFC-0001's scroll handlers, which keep the container's offsets at 0
-  (REQ-UI-050, 107); the list is not a scroll container, so CSS scroll padding
-  has no effect, and the focus handler insets the offset by the measured
-  size of the band and bars instead (REQ-UI-221). Inside a row, Tab
-  reaches the gutter's Provenance and Raw controls, the row's form toggle
-  (RFC-0001 REQ-UI-060, 100) and each code block, which scrolls with the arrow
-  keys (REQ-UI-219).
+  (REQ-UI-050, 107); the list is not a scroll container, so CSS scroll
+  padding has no effect, and the focus handler insets the offset by the
+  measured size of the band and bars instead (REQ-UI-221). Inside a row,
+  Tab reaches the gutter's Provenance and Raw controls, the row's form
+  toggle (RFC-0001 REQ-UI-060, 100) and each code block, which scrolls
+  with the arrow keys (REQ-UI-219).
 - **Band**: its switch and its field menu.
 - **Detail panel**: its fields, the raw panel's windows (RFC-0001
   REQ-UI-025, 085) and Close.
@@ -617,7 +617,7 @@ REQ-SEC-352 to T2, as its REQ-SEC-150 requires.
 Made with this RFC: [rfcs/README.md](README.md) (its index row and
 ranges), [RFC-0004](0004-threat-model.md) v1.16 (T2, T3 and T8 map
 REQ-SEC-350 to 352) and [RFC-0001](0001-architecture.md) v1.13 (its
-band test row tabs into overscan rows with Enter, as REQ-UI-217 says).
+band test row enters overscan rows with Enter, as REQ-UI-217 says).
 Still to make:
 
 - [RFC-0009](0009-session-exports.md): its REQ-EXP-200 to 202 test row's
