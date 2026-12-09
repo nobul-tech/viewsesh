@@ -18,6 +18,9 @@ Requirements lead-in names every source its rows cite; the Phase 2 test
 says what replaces `<viewsesh checkout>`; one paragraph rewrapped. Then
 the author: "Alternatives" cites D7141-058 only for the language of a
 parser written in the repository, and REQ-BLD-093 for REQ-SEC-152.
+v1.2 (2026-12-09), the author, after doc review 305f-2-docrev-2 of
+[release-please.md](release-please.md): S8 names where Darwin 27.0.0
+comes from.
 
 Status: awaiting the commander's approval at the Phase 2 gate. Phase 2
 test: run on macOS arm64 under Node 26.3.1 on 2026-12-09, passed; not run
@@ -370,5 +373,7 @@ Accessed 2026-12-09 (UTC).
   `.scratch/worktrees/305f-2-records-yaml/.scratch/session-305f-2/`:
   `p2-yaml-install.log` (install, audits, `npm pack`, SHA-256),
   `p2-yaml-record.log` (the script above) and `p2-yaml-node26.log` (the
-  longer script, `p2-yaml/parse-yaml.ts`); not committed
+  longer script, `p2-yaml/parse-yaml.ts`); not committed. The install
+  log records `Darwin arm64`; `uname -rsm` on the same machine printed
+  `Darwin 27.0.0 arm64`
 - S9: `.github/workflows/ci.yml` and `platforms.yml` at e3c01b5

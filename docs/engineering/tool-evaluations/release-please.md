@@ -13,11 +13,20 @@ RFC text. **Audience**: The commander, and the agents who build
 
 v1.0 (2026-12-09), mission 305f-2-records-yaml (delegate of
 7141-70-scaffolding).
+v1.1 (2026-12-09): independent doc review 305f-2-docrev-2: the Status
+paragraph and the verdict's hard-block sentence reworded, the latter
+naming the evaluation criteria; the Facts table names the `yaml`
+dependency, which [yaml.md](yaml.md) cites this record for, and rewords
+its install-scripts cell; the Fit table says the Phase 2 test is held;
+the removal note says who deletes what. Then the author, from its notes:
+the CLI's hard-block line says `npm audit` exits 1 on the `minimatch`
+findings; S9 names where Darwin 27.0.0 comes from. The records index
+row goes to the index's owner.
 
 Status: awaiting the commander's choice of release tool and his approval
-at the Phase 2 gate. Phase 2 test: held: needs the GitHub App token the
-maintainer creates (RFC-0008 Unresolved questions); the install and
-audits that need no token ran on macOS arm64 on 2026-12-09 (section
+at the Phase 2 gate. Phase 2 test: held until the maintainer creates the
+GitHub App token it needs (RFC-0008 Unresolved questions); the install
+and audits that need no token ran on macOS arm64 on 2026-12-09 (section
 "Phase 2 test command").
 
 ## Verdict
@@ -30,11 +39,12 @@ GitHub App token. Its integration pull request lands on or after
 `minimatch` that two moderate advisories affect
 ([Transitive advisories](#transitive-advisories)).
 
-Not recommended: the Action. Its newest release old enough, v5.0.0,
-bundles release-please 17.6.0, and the lockfile at its tag lists 15
-advisories in production dependencies, one critical (`handlebars`) and
-six high; v5.0.1, one day old, lists the same 15 (S9). That is a hard
-block under the criteria.
+Not recommended: the Action. Its newest release at least 30 days old,
+v5.0.0, bundles release-please 17.6.0, and the lockfile at its tag lists
+15 advisories in production dependencies, one critical (`handlebars`)
+and six high; v5.0.1, one day old, lists the same 15 (S9). That is a
+hard block under the evaluation criteria (aitools
+`reference/tool-evaluation-criteria.md`).
 
 Disclosed: no npm provenance on `release-please` itself; a large tree
 (163 packages, TypeScript 4 among them); a `js-yaml` 4.3.2 under a
@@ -64,7 +74,7 @@ code viewsesh's configuration does not reach.
 | Need | How release-please meets it | Source |
 |------|-----------------------------|--------|
 | One version, tag `v<version>` | One root component (`"."`, release type `node`) with `include-component-in-tag` false, so tags are `v<version>` | S6 (manifest releaser, "include-component-in-tag") |
-| Every workspace's version bumped | The `node` type updates the root `package.json` and `package-lock.json`; each workspace's `package.json` and its lockfile entry are `extra-files` of type `json` with a `jsonpath` | S6 (customizing, "Updating arbitrary JSON files"); checked by the Phase 2 test |
+| Every workspace's version bumped | The `node` type updates the root `package.json` and `package-lock.json`; each workspace's `package.json` and its lockfile entry are `extra-files` of type `json` with a `jsonpath` | S6 (customizing, "Updating arbitrary JSON files"); the Phase 2 test checks it (held) |
 | `CHANGELOG.md` from Conventional Commits | Parses the history on `main` for Conventional Commit messages; footers sit at the end of the message, as RFC-0007's trailers do | S6 (README) |
 | Squash merges | The README says squash merges and merge commits both work, and recommends squash merges for a linear history | S6 (README) |
 | Draft releases | `"draft": true` in the manifest configuration | S6 (manifest releaser) |
@@ -95,8 +105,8 @@ Two findings from the CLI's source at 17.11.2 (S10):
 | Adoption | 7,856 stars; 664,332 downloads, week 2026-12-02 to 08 | 2,575 stars | S2, S3 |
 | Activity | 22 releases in 2026; pushed 2026-12-04; 402 open issues and pull requests | v4.4.1 (04-13), v5.0.0 (04-22), v5.0.1 (12-08); pushed 2026-12-08; 137 open | S1, S3, S4 |
 | Runtime | Node, `engines.node` `>=22.0.0` | `node24` (`action.yml`) | S1, S4 |
-| What it runs | its own code and 31 direct dependencies, 163 packages in all | `dist/index.js`, with release-please 17.6.0 in its lockfile (17.6.1 at v5.0.1) | S4, S9 |
-| Install-time scripts | no package in the installed tree has one (the lockfile marks none); the package itself defines a `prepare` script (`npm run compile`), and the test installs with `--ignore-scripts` | none (an Action) | S1, S9 |
+| What it runs | its own code and 31 direct dependencies, 163 packages in all; its `yaml` `^2.2.2` resolves to 2.9.1 under the age rule, the version [yaml.md](yaml.md) recommends | `dist/index.js`, with release-please 17.6.0 in its lockfile (17.6.1 at v5.0.1) | S1, S4, S9 |
+| Install-time scripts | none in the installed tree (the lockfile marks none); `release-please` defines a `prepare` script (`npm run compile`), and the test installs with `--ignore-scripts` | none (an Action) | S1, S9 |
 | npm provenance | none on 17.11.2; registry signatures on all 163 packages, attestations on 14 | n/a (pinned by commit SHA) | S1, S9 |
 | Advisories on the tool | none: advisory database and repository advisories | none: same | S3, S7 |
 | Transitive advisories | see [Transitive advisories](#transitive-advisories) | 15 in production dependencies (1 low, 7 moderate, 6 high, 1 critical), at v5.0.0 and at v5.0.1 | S9 |
@@ -138,7 +148,8 @@ Hard blocks:
   clean tree.
 - The CLI: none from 2026-12-17T21:28:38Z, when its tree resolves with
   no advisory in the database; before then the two moderate `minimatch`
-  advisories are `npm audit` warnings.
+  advisories are `npm audit` findings, and `npm audit` exits 1 on them,
+  so an audit step at npm's default level fails while they stand (S9).
 
 Yellow flags, in the criteria's disclosure format:
 
@@ -323,9 +334,9 @@ the GitHub part were not run; the CLI's options above were read from its
 source (S10).
 
 Removal, if the gate rejects it: the maintainer deletes the throwaway
-repository and the App's installation on it; delete
-`$HOME/viewsesh-eval/release-please` (`rm -rf`). Nothing else was
-installed.
+repository and the App's installation on it, and whoever ran the test
+deletes `$HOME/viewsesh-eval/release-please` (`rm -rf`). Nothing else
+was installed.
 
 ## Alternatives
 
@@ -384,7 +395,9 @@ Accessed 2026-12-09 (UTC).
   audits, and the Action v5.0.0 lockfile audit), `rp-audit2.log` (the
   Action's production audit, the `--min-release-age=30` resolution and
   its audit, the packages under 30 days old) and `rpa-audit501.log` (the
-  Action v5.0.1 production audit); not committed
+  Action v5.0.1 production audit); not committed. The logs record
+  `Darwin arm64`; `uname -rsm` on the same machine printed
+  `Darwin 27.0.0 arm64`
 - S10: the installed `release-please` 17.11.2:
   `build/src/bin/release-please.js` (lines 77 to 84, 96 to 100 and 403),
   `build/src/manifest.js` (line 831) and the files that load `js-yaml`
