@@ -9,35 +9,42 @@ requirements ([rfcs/](../rfcs/README.md)). NOT the working process
 defaults (user-scope instruction files). **Audience**: Every coding agent
 and contributor (D7141-048).
 
-v1.24 (2026-12-09): P18's squash author is the address the commander chose for
-the merging account (D7141-104, RFI 7141-89). v1.23: P18 adds the squash
-commit's author (D7141-104). v1.22: P18 adds squash-only merges (D7141-103).
-v1.21: the version paragraph, P13 and P14 refilled (cosmetic, D7141-049; no
-principle changed). v1.20: P14 cites D7141-102. v1.19: doc review 2c6d-6 applied
-to P4, P13, P14 and P15 (wording; no principle changed). v1.18: P4 cites
-D7141-101. v1.17: P4 cites D7141-100. v1.16: P12 cites D7141-098 and 099
-(RFC-0005 and RFC-0009 accepted). v1.15: P12 cites D7141-097 (RFC-0010
-accepted). v1.14: P13, P14 and P19 cite D7141-093 to 096. v1.13: P4, P10, P12 to
-P16 and P18 cite D7141-082 to 092. v1.12: P17 cites D7141-081. v1.11: P13 cites
-D7141-080. v1.10: P17 cites D7141-079. v1.9: P12 cites D7141-078 (RFC-0007
-accepted). v1.8: P11, P12 and P16 cite D7141-073 to D7141-077 (decision audit
-7141-39). v1.7: P10 (rendering), P12 (delegated acceptance) and P13 (approvals,
-security releases) cite D7141-069 to D7141-072. v1.6: D7141-056 to D7141-068
-cited; P4 allows the update fetch (D7141-061). v1.5: P11 cites D7141-055, P13
-cites D7141-054. v1.4: P14 cites D7141-052, P15 cites D7141-053. v1.3: P20
-(decisions and principles check each other); decision IDs are `D<sid4>-<nnn>`.
-v1.2: citations list decisions first. v1.1: P17 cites D7141-049. v1.0: first
-version.
+v1.26 (2026-12-09): P1, P4, P9 and P13 cite D7141-108 to 114 (semantic search
+alpha in v0.1, bundled model, runtime, pins, scale); P9 retitled for deletion in
+v0.2; doc review 9deb-14 split P1, P4, P9 and P13 into shorter sentences and
+shortened P9's new title (no principle changed). v1.25: P1 cites D7141-105 and
+P4 cites D7141-106 (search), P12 cites D7141-107 (RFC-0008 accepted); doc review
+9deb-11 reworded P1 (no principle changed). v1.24: P18's squash author is the
+address the commander chose for the merging account (D7141-104, RFI 7141-89).
+v1.23: P18 adds the squash commit's author (D7141-104). v1.22: P18 adds
+squash-only merges (D7141-103). v1.21: the version paragraph, P13 and P14
+refilled (cosmetic, D7141-049; no principle changed). v1.20: P14 cites
+D7141-102. v1.19: doc review 2c6d-6 applied to P4, P13, P14 and P15 (wording; no
+principle changed). v1.18: P4 cites D7141-101. v1.17: P4 cites D7141-100. v1.16:
+P12 cites D7141-098 and 099 (RFC-0005 and RFC-0009 accepted). v1.15: P12 cites
+D7141-097 (RFC-0010 accepted). v1.14: P13, P14 and P19 cite D7141-093 to 096.
+v1.13: P4, P10, P12 to P16 and P18 cite D7141-082 to 092. v1.12: P17 cites
+D7141-081. v1.11: P13 cites D7141-080. v1.10: P17 cites D7141-079. v1.9: P12
+cites D7141-078 (RFC-0007 accepted). v1.8: P11, P12 and P16 cite D7141-073 to
+D7141-077 (decision audit 7141-39). v1.7: P10 (rendering), P12 (delegated
+acceptance) and P13 (approvals, security releases) cite D7141-069 to D7141-072.
+v1.6: D7141-056 to D7141-068 cited; P4 allows the update fetch (D7141-061).
+v1.5: P11 cites D7141-055, P13 cites D7141-054. v1.4: P14 cites D7141-052, P15
+cites D7141-053. v1.3: P20 (decisions and principles check each other); decision
+IDs are `D<sid4>-<nnn>`. v1.2: citations list decisions first. v1.1: P17 cites
+D7141-049. v1.0: first version.
 
 A principle changes only through a new decision that supersedes its source.
 
 ## Product
 
 - **P1 A viewer anyone can screenshot.** A friendly desktop browser for AI
-  coding-agent transcripts from many harnesses, ingested by dropping a
-  folder, with a toggleable provenance band for screenshots, accessible to
-  WCAG 2.2 AA, exporting one or many sessions to HTML, Markdown and JSON
-  (D7141-001, D7141-005, D7141-032, D7141-044, D7141-060, D7141-068).
+  coding-agent transcripts from many harnesses, ingested by dropping a folder,
+  with a toggleable provenance band for screenshots, accessible to WCAG 2.2 AA,
+  exporting one or many sessions to HTML, Markdown and JSON. Keyword search
+  forgives misspellings, each search result is shown in context, and v0.1 ships
+  local semantic search as an alpha that a setting turns on or off (D7141-001,
+  D7141-005, D7141-032, D7141-044, D7141-060, D7141-068, D7141-105, D7141-108).
 - **P2 Every line carries its provenance.** As much telemetry and metadata
   per line as the source holds, and every displayed record traces to its
   source (D7141-006;
@@ -47,14 +54,18 @@ A principle changes only through a new decision that supersedes its source.
   deduplicated copy and renders from it; a copy found in another place is
   another occurrence of the same transcript (D7141-007, D7141-008,
   D7141-037, D7141-047).
-- **P4 Everywhere, offline.** The latest macOS on Apple silicon, the two
-  newest Windows 11 feature updates, and Ubuntu 26.04 and 24.04 LTS; no
-  network calls except fetching its own updates from GitHub Releases,
-  verified against a manifest signed with a key kept on the maintainer's
-  machine, where the v0.2 apt repository's key is kept too; no usage
-  telemetry, no encryption layer of its own (D7141-004, D7141-024,
-  D7141-028, D7141-059, D7141-061, D7141-085, D7141-090, D7141-100,
-  D7141-101).
+- **P4 Everywhere, offline.** The latest macOS on Apple silicon, the two newest
+  Windows 11 feature updates, and Ubuntu 26.04 and 24.04 LTS. No network calls
+  except fetching its own updates from GitHub Releases, verified against a
+  manifest signed with a key kept on the maintainer's machine, where the v0.2
+  apt repository's key is kept too; the semantic search model is taken at build
+  time and bundled in the app, which never downloads it, so search makes no
+  network calls. Libraries of tens of gigabytes in v0.1 and hundreds later,
+  ingested and indexed incrementally in the background, so the app stays usable
+  and search answers from what is indexed so far. No usage telemetry, no
+  encryption layer of its own (D7141-004, D7141-024, D7141-028, D7141-059,
+  D7141-061, D7141-085, D7141-090, D7141-100, D7141-101, D7141-106, D7141-109,
+  D7141-111, D7141-114).
 - **P5 One core under an Electron app and a CLI, in one repository**
   (D7141-040, D7141-046, D7141-057;
   [RFC-0001](../rfcs/0001-architecture.md)).
@@ -67,9 +78,10 @@ A principle changes only through a new decision that supersedes its source.
   library (D7141-011; methodology principle 4).
 - **P8 Claim only what is tested**, and have an outside practitioner review
   before legal use (D7141-030, D7141-038; methodology principle 5).
-- **P9 Report, never remove.** Secrets are flagged without blocking, nothing
-  stored is deleted in v0.1, and redaction is a logged v0.2 overlay
-  (D7141-013, D7141-043).
+- **P9 Report, delete nothing before v0.2.** Secrets are flagged without
+  blocking, and redaction is a logged v0.2 overlay. Nothing stored is deleted in
+  v0.1; v0.2 supports deleting content, and the indexes are designed for it from
+  v0.1 (D7141-013, D7141-043, D7141-114).
 
 ## Security and privacy
 
@@ -93,16 +105,18 @@ A principle changes only through a new decision that supersedes its source.
   commander for RFCs that meet every decision and principle, after at most
   two rounds of design review), then a failing test, then code (D7141-003,
   D7141-041, D7141-056, D7141-071, D7141-076, D7141-078, D7141-086,
-  D7141-097, D7141-098, D7141-099;
+  D7141-097, D7141-098, D7141-099, D7141-107;
   [RFC-0000](../rfcs/0000-rfc-process.md)).
 - **P13 Built like a top-tier open-source project**: MIT, with open-source and
   free tools first, each approved after evaluation (one with an open advisory
   only by explicit exception), pinned exactly, at least 30 days old unless it
   fixes a published advisory, and moved to each new eligible release by an
   automated pull request; Windows and Linux builds are unsigned for now, and
-  macOS builds can be signed (D7141-002, D7141-009, D7141-012, D7141-045,
-  D7141-054, D7141-062, D7141-063, D7141-069, D7141-070, D7141-080, D7141-082,
-  D7141-090, D7141-093, D7141-094).
+  macOS builds can be signed. The Node 24 line and the `gh` CLI are approved;
+  the embedding runtime still needs its evaluation and Phase 2 approval
+  (D7141-002, D7141-009, D7141-012, D7141-045, D7141-054, D7141-062, D7141-063,
+  D7141-069, D7141-070, D7141-080, D7141-082, D7141-090, D7141-093, D7141-094,
+  D7141-110, D7141-112, D7141-113).
 - **P14 The tooling gets the product's discipline.**
   [Agentic practices](engineering/agentic-development.md#principles)
   (D7141-015); hooks and scripts are product-grade TypeScript, test oracles
