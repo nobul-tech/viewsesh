@@ -9,6 +9,11 @@
 
 Versions:
 
+- v1.16 (2026-12-10, mission 7141-67-search-spikes): citations only, no
+  requirement changed: spikes S1 and S6, cited as "in that mission's pull
+  request", now link to their notes, [7141-67 S1][s1] and [7141-67 S6][s6],
+  in Design ("Semantic leg" and "Spikes") and Sources. Doc review
+  43b2-8-docrev refilled this entry and the "Semantic leg" Runtime item.
 - v1.15 (2026-12-09, mission 7141-74-files-logging-rfc): follows
   [RFC-0013](0013-application-files-and-logging.md), "Changes other
   documents need": REQ-SRC-182 lets the search process write files only
@@ -949,14 +954,14 @@ the mapper gave 0 errors.
   (52.5 MB) is the fallback if spike S2 shows it too slow (D7141-109).
 - **Runtime.** `onnxruntime-web` 1.31.1's Node build, WebAssembly only,
   one thread, with `@huggingface/tokenizers` 0.2.0 (D7141-110). Spike S1
-  of mission 7141-67 (research 7141-67, in its pull request) ran all three
-  models with it under `node --permission` on Node 24.22.3 and 26.13.1
-  and in Electron 45.6.2's utility process, on macOS 27 (M5 Max), Ubuntu
-  24.04 and 26.04 (x64 and arm64), `windows-2025` and `windows-11-arm`,
-  and saw 0 network sockets on macOS and Linux (measured). Its `.wasm` is
-  14.8 MB. Each package needs its tool evaluation and Phase 2 approval
-  (D7141-069, RFC-0004 REQ-SEC-151); `onnxruntime-web` declares two stale
-  dependencies it does not use, a yellow flag for its record (S1).
+  of mission 7141-67 ([research 7141-67 S1][s1]) ran all three models
+  with it under `node --permission` on Node 24.22.3 and 26.13.1 and in
+  Electron 45.6.2's utility process, on macOS 27 (M5 Max), Ubuntu 24.04
+  and 26.04 (x64 and arm64), `windows-2025` and `windows-11-arm`, and saw
+  0 network sockets on macOS and Linux (measured). Its `.wasm` is 14.8 MB.
+  Each package needs its tool evaluation and Phase 2 approval (D7141-069,
+  RFC-0004 REQ-SEC-151); `onnxruntime-web` declares two stale dependencies
+  it does not use, a yellow flag for its record (S1).
 - **Input and chunking.** Natural-language text is 2.8% of line bytes;
   tool output 24.8%, tool-call arguments 3.4%, base64 9.4%, harness
   payloads 28.2% (measured, S6 section 1), so embedding record text alone
@@ -1351,12 +1356,12 @@ would change a requirement's text goes through RFC-0000.
 
 | Spike | Sets |
 |-------|------|
-| S1 runtime (passed; research 7141-67, in its pull request) | the design runs on every target S1 ran, under `node --permission` on Node 24 and 26 and in Electron's utility process, with bit-identical embeddings at one thread; its conditions: Electron's macOS JIT entitlement (RFC-0008 change; REQ-SRC-118, 173, 174), no permission model in the app's utility processes and none for network connects on Node 24 ("Security and privacy"), the 14.8 MB `.wasm`, and a yellow flag in `onnxruntime-web`'s record; REQ-SRC-027, 168 and 169 stay the fallback |
+| S1 runtime (passed; [research 7141-67 S1][s1]) | the design runs on every target S1 ran, under `node --permission` on Node 24 and 26 and in Electron's utility process, with bit-identical embeddings at one thread; its conditions: Electron's macOS JIT entitlement (RFC-0008 change; REQ-SRC-118, 173, 174), no permission model in the app's utility processes and none for network connects on Node 24 ("Security and privacy"), the 14.8 MB `.wasm`, and a yellow flag in `onnxruntime-web`'s record; REQ-SRC-027, 168 and 169 stay the fallback |
 | S2 throughput and memory | batch size, the number of index workers (REQ-SRC-301), memory bounds (REQ-SEC-466), the fallback model |
 | S3 query latency, also during ingest and embedding (7141-67's added run), the CLI's cold start, a rare-value filter alone, and the time and WAL growth of Rebuild Keyword Index and of a keyword-index merge step, over the generated 50 GB library | REQ-SRC-032's, 082's and 235's targets; how far back REQ-SRC-104's first step reads; REQ-SRC-294's page count |
 | S4 retrieval quality | candidate count, floor, case folding, window overlap |
 | S5 bit-identity across thread counts | REQ-SRC-224's tolerance; whether one embedding may use more than one runtime thread in a later release (v0.1 uses one, REQ-SRC-300) |
-| S6 text shares and vocabulary (done, v1.3) | chunking, input, sizing |
+| S6 text shares and vocabulary (done, v1.3; [research 7141-67 S6][s6]) | chunking, input, sizing |
 | Scale projection (7141-67's added run) | the approximate index's takeover point |
 
 ## Alternatives
@@ -1790,14 +1795,12 @@ entry.
   sections 1 to 14, read 2026-12-09. Its own sources (Node, ONNX Runtime,
   model cards, SQLite, reciprocal rank fusion) were read through a browser
   by its delegates on 2026-12-09; this RFC quotes none of them directly.
-- Spike S6 of mission 7141-67, `docs/research/7141-67-s6-corpus-counts.md`
-  v1.3 (in that mission's pull request), sections 1 to 8: text shares,
-  token lengths, vocabulary and sizing for eight real sessions, counts
-  only.
-- Spike S1 of mission 7141-67, `docs/research/7141-67-s1-wasm-runtime.md`
-  v1.2 (in that mission's pull request), sections 1 to 9: runtime,
-  permission model, macOS hardened runtime, load and embed timings,
-  embedding hashes.
+- Spike S6 of mission 7141-67, [research 7141-67 S6][s6] v1.3, sections
+  1 to 8: text shares, token lengths, vocabulary and sizing for eight real
+  sessions, counts only.
+- Spike S1 of mission 7141-67, [research 7141-67 S1][s1] v1.2, sections 1
+  to 9: runtime, permission model, macOS hardened runtime, load and embed
+  timings, embedding hashes.
 - [docs/decisions.md](../docs/decisions.md): D7141-105 to 114, 116 and
   117, and the decisions named in Motivation; D7141-118 (an MCP server
   over stdio in its own v0.2 RFC; RFI 7141-102) and D7141-123 (the
@@ -1830,3 +1833,6 @@ entry.
   files and logging.
 - Re-review 2e00-12 of v1.12 (findings F1 to F11) and orchestrator
   7141-68's rulings on it.
+
+[s1]: ../docs/research/7141-67-s1-wasm-runtime.md
+[s6]: ../docs/research/7141-67-s6-corpus-counts.md
