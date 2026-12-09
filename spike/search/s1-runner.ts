@@ -94,6 +94,12 @@ function run(variant: string, cmd: string[], env: Record<string, string>, note: 
   process.stdout.write(`=====S1-RUN-END ${variant} exit=${r.status} signal=${r.signal} ms=${ms}=====\n`);
 }
 
+// Positive control for the strace audit: a loopback connect (port 9, nothing
+// leaves the machine) must show up as one AF_INET call.
+if (strace !== null) {
+  run("control-loopback-connect", [process.execPath, "-e", 'require("node:net").connect(9,"127.0.0.1").on("error",()=>{})'], {}, "audit positive control: expect inetConnects >= 1");
+}
+
 const smokeArgs = ["--models-dir", a.modelsDir, "--threads", "1"];
 const grants = [`--allow-fs-read=${here}`, `--allow-fs-read=${a.modelsDir}`];
 // A shared install outside the harness directory (local runs) needs its own grant.
