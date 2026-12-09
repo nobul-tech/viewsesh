@@ -34,7 +34,11 @@ const store = {
   stats: { scrollToFn: 0, adjustments: 0, onChange: 0 },
   setOffset(v) {
     const max = this.maxOffset();
-    const next = Math.max(0, Math.min(max, v));
+    let next = Math.max(0, Math.min(max, v));
+    // Optional (ROWS_ROUND_OFFSET=1): keep the offset on whole device
+    // pixels, so the band's arithmetic and the painted layout agree at
+    // the viewport's edges.
+    if (this.roundOffset) next = Math.round(next * window.devicePixelRatio) / window.devicePixelRatio;
     if (next === this.offset) return;
     this.offset = next;
     for (const cb of this.offsetSubs) cb(next, this.isScrolling);
@@ -415,7 +419,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---- the automatic run --------------------------------------------------
 async function run() {
   const cfg = await window.rows.config();
-  const result = { run: cfg.run, willChange: cfg.willChange, steps: {}, memory: [] };
+  const result = { run: cfg.run, willChange: cfg.willChange, roundOffset: cfg.roundOffset, steps: {}, memory: [] };
+  store.roundOffset = cfg.roundOffset;
   if (cfg.willChange) flushSync(() => { store.willChange = true; store.bump(); });
   // characters per content line, measured in the content font
   const probe = document.createElement('span');

@@ -18,19 +18,20 @@ permissions: {}
 
 jobs:
   rows:
-    name: rows (${{ matrix.os }}, will-change ${{ matrix.will_change }}, trace ${{ matrix.trace }})
+    name: rows (${{ matrix.os }}, will-change ${{ matrix.will_change }}, trace ${{ matrix.trace }}, round ${{ matrix.round }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     permissions:
       contents: read
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 4
       matrix:
         include:
-          - { os: ubuntu-24.04, will_change: '0', trace: '0' }
-          - { os: ubuntu-24.04, will_change: '1', trace: '0' }
-          - { os: ubuntu-24.04, will_change: '0', trace: '1' }
+          - { os: ubuntu-24.04, will_change: '0', trace: '0', round: '0' }
+          - { os: ubuntu-24.04, will_change: '1', trace: '0', round: '0' }
+          - { os: ubuntu-24.04, will_change: '0', trace: '1', round: '0' }
+          - { os: ubuntu-24.04, will_change: '0', trace: '0', round: '1' }
     defaults:
       run:
         shell: bash
@@ -38,6 +39,7 @@ jobs:
     env:
       ROWS_WILL_CHANGE: ${{ matrix.will_change }}
       ROWS_TRACE: ${{ matrix.trace }}
+      ROWS_ROUND_OFFSET: ${{ matrix.round }}
     steps:
       - name: Data directory
         working-directory: .

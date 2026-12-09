@@ -165,6 +165,7 @@ app.whenReady().then(async () => {
     manual: env.ROWS_MANUAL === '1',
     willChange: env.ROWS_WILL_CHANGE === '1',
     trace: env.ROWS_TRACE === '1',
+    roundOffset: env.ROWS_ROUND_OFFSET === '1',
     scrollMs: Number(env.ROWS_SCROLL_MS || 10000),
     speed: Number(env.ROWS_SPEED || 5000),
     queries: env.ROWS_QUERIES ? JSON.parse(fs.readFileSync(env.ROWS_QUERIES, 'utf8')) : [],
