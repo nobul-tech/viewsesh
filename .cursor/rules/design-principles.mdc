@@ -16,7 +16,8 @@ requirements ([rfcs/](rfcs/README.md)). NOT the working process
 defaults (user-scope instruction files). **Audience**: Every coding agent
 and contributor (D7141-048).
 
-v1.26 (2026-12-09): P1, P4, P9 and P13 cite D7141-108 to 114 (semantic search
+v1.27 (2026-12-09): P3 cites D7141-116 (a separate derived search index
+file). v1.26: P1, P4, P9 and P13 cite D7141-108 to 114 (semantic search
 alpha in v0.1, bundled model, runtime, pins, scale); P9 retitled for deletion in
 v0.2; doc review 9deb-14 split P1, P4, P9 and P13 into shorter sentences and
 shortened P9's new title (no principle changed). v1.25: P1 cites D7141-105 and
@@ -59,8 +60,9 @@ A principle changes only through a new decision that supersedes its source.
   [methodology](docs/methodology.md#principles) principle 3).
 - **P3 One library, nothing stored twice.** viewsesh keeps its own
   deduplicated copy and renders from it; a copy found in another place is
-  another occurrence of the same transcript (D7141-007, D7141-008,
-  D7141-037, D7141-047).
+  another occurrence of the same transcript. Derived, rebuildable search
+  indexes may sit in a file of their own beside it, holding no source line
+  (D7141-007, D7141-008, D7141-037, D7141-047, D7141-116).
 - **P4 Everywhere, offline.** The latest macOS on Apple silicon, the two newest
   Windows 11 feature updates, and Ubuntu 26.04 and 24.04 LTS. No network calls
   except fetching its own updates from GitHub Releases, verified against a
