@@ -9,6 +9,12 @@
 
 Versions:
 
+- v1.7 (2026-12-09, orchestrator 7141-68-search-rfc): doc review
+  2e00-6's author items: the `batch` schema gains the tokenizer library,
+  its version and the thread count, as REQ-SRC-060 already says;
+  Motivation places the search index in its own subdirectory (D7141-116);
+  Unresolved question 1 reads 25 to 28 hours (70.4 million tokens at 710
+  a second); one paragraph refilled.
 - v1.6 (2026-12-09, doc review 2e00-6-docrev-r2): wording only, no
   requirement, decision, quotation or number changed: "CLI" states the
   load medians once, "Entitlements" says "This RFC", Unresolved
@@ -127,10 +133,11 @@ REQ-PRV-061 asks that every catalogued field be searchable or filterable.
 Research 7141-61 section 11 lists what each decision implies for search;
 "Changes other documents need" carries each implication. Also built on:
 D7141-024 and 061 (no network but updates), 038 (claims), 047 and 116
-(one library; a derived search index beside it), 058 and 083 (TypeScript
-only), 060 (WCAG 2.2 AA), 069 and 070 (approval and age rule), 094 and
-117 (pins; the model's pin moves only by a release decision), 009 and 002
-(open source, MIT) and 088 (a handful of real sessions for local QA).
+(one library; a derived search index in its own subdirectory), 058 and
+083 (TypeScript only), 060 (WCAG 2.2 AA), 069 and 070 (approval and age
+rule), 094 and 117 (pins; the model's pin moves only by a release
+decision), 009 and 002 (open source, MIT) and 088 (a handful of real
+sessions for local QA).
 
 Numbers below are labelled **measured** (with the note and section that
 measured them), **estimate** (arithmetic on measured figures) or
@@ -382,10 +389,9 @@ attribute) is the directories and logging RFC's decision (mission
 **D7141-047 and P3.** D7141-047 makes the library one SQLite database that
 stores each distinct line once; D7141-116 reads it as the evidence store
 and lets a derived, rebuildable search index live in a separate file
-(REQ-SRC-041). `index/search.db` is that file: it holds
-vectors, keys and vocabulary terms of at most 63 bytes (within RFC-0002
-REQ-STO-014 and 033), no line and no record, so nothing is stored twice
-(P3).
+(REQ-SRC-041). `index/search.db` is that file: it holds vectors, keys and
+vocabulary terms of at most 63 bytes (within RFC-0002 REQ-STO-014 and
+033), no line and no record, so nothing is stored twice (P3).
 
 Tables in `viewsesh.db` would need the library writer lock for each batch
 (RFC-0002 REQ-STO-020), tie each index change to an evidence-schema
@@ -402,7 +408,8 @@ generation(id, key_hash UNIQUE, model_repo, model_commit, files,
            query_template, doc_template, floor, runtime_epoch, state,
            created_utc, mark, deletion_mark)
 batch(generation_id, seq, mark, custody_seq, custody_hash, runtime,
-      runtime_version, examined, embedded, utc)
+      runtime_version, tokenizer_lib, tokenizer_lib_version, threads,
+      examined, embedded, utc)
 text_map(generation_id, record_id, text_sha256 NULL, windows, partial,
          PRIMARY KEY (generation_id, record_id))
          INDEX (generation_id, text_sha256)
@@ -844,7 +851,7 @@ on every target it ran, and REQ-SRC-027 stays the fallback).
    to index 10 GB on S2's smallest Mac); then off, with a first-run line
    offering it. Today's smoke estimate already meets that "off"
    condition: 63 to 70 million tokens for 10 GB at about 710 a second is
-   25 to 27 hours on the M5 Max (estimate, Design, "Scale"), but that
+   25 to 28 hours on the M5 Max (estimate, Design, "Scale"), but that
    rate, for 512-token texts, is pessimistic, so S2's measured rate on
    short texts decides.
 2. **Pause on battery?** Suggested answer: not in v0.1; the lowest
