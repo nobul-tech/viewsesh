@@ -9,6 +9,9 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
+- v1.13 (2026-12-09, mission 7141-66-ui-rfc): the band's frame test row
+  reaches the controls of overscan rows with Enter, as RFC-0011 REQ-UI-217
+  says; no requirement changed.
 - v1.12 (2026-12-09, mission 7141-63-req-splits): one obligation per
   requirement (minor finding m19); each first part keeps its ID. REQ-UI-042
   into 042 and 063, 014 into 014 and 064, 015 into 015 and 065, 045 into
@@ -866,7 +869,7 @@ directory when the second exits.
 | Property: generated FTS5 metacharacters never raise; generated strings with at least one token are found, the oracle computed by the same tokenizer; empty and timed-out results use the required wording | REQ-UI-030, 031, 046 |
 | Playwright with Chromium tracing on the reference machine, in a dedicated job, after the 100k-row spike records its numbers here | REQ-UI-009, 032, 105 |
 | Unit: `document.fonts` sources are bundled; no `local()` faces | REQ-UI-033 |
-| Playwright with CDP screencast or tracing frame capture during real input (mouse wheel, PageDown and arrows, a scrollbar drag, a synthetic trackpad fling): every frame's band range equals its visible rows or shows the marker; after Tab and Shift+Tab through every focusable element of the overscan rows, `scrollIntoView()` on an overscan row, a selection drag past the bottom edge and an accessibility scroll action, the container's `scrollTop` is 0 and every frame still matches; one tall record; spans of files and transcripts; content roots equal across a fresh store; hidden-field marker; test provider; registering a provider at runtime throws; token swap; lint bans literal styles; each setting changes DOM order, position or spacing; the path field is absent until turned on | REQ-UI-003 to 005, 034 to 038, 044, 047 to 050, 106 to 109 |
+| Playwright with CDP screencast or tracing frame capture during real input (mouse wheel, PageDown and arrows, a scrollbar drag, a synthetic trackpad fling): every frame's band range equals its visible rows or shows the marker; after Tab and Shift+Tab through every focusable element of the overscan rows, entered with Enter as RFC-0011 REQ-UI-217 says, `scrollIntoView()` on an overscan row, a selection drag past the bottom edge and an accessibility scroll action, the container's `scrollTop` is 0 and every frame still matches; one tall record; spans of files and transcripts; content roots equal across a fresh store; hidden-field marker; test provider; registering a provider at runtime throws; token swap; lint bans literal styles; each setting changes DOM order, position or spacing; the path field is absent until turned on | REQ-UI-003 to 005, 034 to 038, 044, 047 to 050, 106 to 109 |
 | Unit with an injected build date | REQ-UI-039 |
 | Golden-file exports, compared by extracted text and per-page footers (HTML: the static footer text), with their data verified by `viewsesh verify` with no library; records with locators and IDs long enough to wrap the footer, exported across 3 files: n runs 1 to m with no gap or repeat, m equals the PDFs' page total, each footer's first and last locators equal the first and last records extracted from its page, every page prints the same anchor and "file k of K", and the one custody entry lists all three file hashes; the custody sidecar beside each file chains to the printed anchor | REQ-EXP-001 to 004, 016, 021 to 023 |
 | Fault injection: a second pass forced to give one extra page fails the export, writes no custody entry and leaves no files | REQ-EXP-013, 019, 020 |

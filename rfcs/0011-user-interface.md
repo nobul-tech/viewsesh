@@ -9,6 +9,17 @@
 
 Versions:
 
+- v1.3 (2026-12-09): after RFC-0001 v1.12 and RFC-0002 v1.11 split their
+  compound requirements (mission 7141-63), every citation of a split ID
+  names the part it means: for example REQ-UI-076 for subtrees, 097 for
+  code blocks that scroll, 107 for scroll handling, 112 for the document
+  view, REQ-STO-051 to 053 for an unusable library location, REQ-SEC-024
+  for dialog tokens, RFC-0002 REQ-STO-037, 038 for the job queue and
+  REQ-PRV-063 for re-parsing; no requirement of this RFC changed. The
+  settings note that RFC-0012 adds the semantic search alpha's switch
+  (D7141-108). With this version the pull request adds the README rows,
+  maps REQ-SEC-350 to 352 in RFC-0004 and moves RFC-0001's band test row
+  to REQ-UI-217's keys.
 - v1.2 (2026-12-09): design review c3b4-5, round 2 (pass with minor
   findings), applied: Back is the Escape key binding and a Back button
   (REQ-UI-206); the key bindings are marked in "Shortcuts"; `lang=""` in
@@ -110,14 +121,14 @@ Terms:
 |----|--------------------|
 | REQ-UI-200 | The main window shall hold the toolbar, the library pane, the session view with its band (RFC-0001), the detail panel and the status bar, each a labelled landmark region, laid out as Design, "Screens" shows. [example] |
 | REQ-UI-201 | While the library holds no session, the main window shall show an empty state with an "Add Folder…" button that opens the OS folder dialog (RFC-0001 REQ-UI-013) and text saying that a folder can also be dropped on the window (REQ-UI-001). [example] |
-| REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010 and 017 and RFC-0010 REQ-UPD-005 in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
-| REQ-UI-203 | When one session has been the only one selected in the library pane for 300 ms, the session view shall open it (RFC-0001 REQ-UI-052) and focus shall stay in the library pane; while several sessions are selected, the open session shall stay as it was and the pane shall show the selection count (RFC-0009 REQ-EXP-201). [example] |
-| REQ-UI-204 | When the user opens a record's provenance (RFC-0001 REQ-UI-022) or raw bytes (REQ-UI-025), the detail panel shall show them beside the session view; when the panel closes, focus shall return to the record that opened it. [example] |
+| REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017 and 067 and RFC-0010 REQ-UPD-005 in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
+| REQ-UI-203 | When one session has been the only one selected in the library pane for 300 ms, the session view shall open it (RFC-0001 REQ-UI-052, 086) and focus shall stay in the library pane; while several sessions are selected, the open session shall stay as it was and the pane shall show the selection count (RFC-0009 REQ-EXP-201). [example] |
+| REQ-UI-204 | When the user opens a record's provenance (RFC-0001 REQ-UI-022) or raw bytes (REQ-UI-025, 085), the detail panel shall show them beside the session view; when the panel closes, focus shall return to the record that opened it. [example] |
 | REQ-UI-205 | The View menu shall show and hide the library pane, the detail panel and the status bar, each by its own command. [example] |
-| REQ-UI-206 | Settings, About (RFC-0010 REQ-UPD-006), Keyboard Shortcuts and the bundled documents (RFC-0001 REQ-UI-056) shall open as views inside the main window that keep the session view's state; the Escape key binding or the view's Back button shall return to the previous view, with focus on the element that had it. [example] |
+| REQ-UI-206 | Settings, About (RFC-0010 REQ-UPD-006), Keyboard Shortcuts and the bundled documents (RFC-0001 REQ-UI-056, 112) shall open as views inside the main window that keep the session view's state; the Escape key binding or the view's Back button shall return to the previous view, with focus on the element that had it. [example] |
 | REQ-UI-207 | The main window's title shall be "viewsesh" while no session is open, else the harness name, a space, the lookup prefix of the session content root, " - viewsesh". [example] |
-| REQ-UI-208 | The status bar shall show the library folder's name and, when it comes from a variable, that variable (RFC-0001 REQ-UI-054); the writing-job queue with a cancel control per queued job (RFC-0002 REQ-STO-022); the count of versions a newer adapter can re-parse, with the Re-parse command (RFC-0002 REQ-PRV-041); and the update notice and restart control (RFC-0010 REQ-UPD-008, 010). [example] |
-| REQ-UI-209 | Every error the app shows shall say what failed (a file by its display path, a session by harness and lookup prefix, a setting by its label), what happened and what the user can do, in words from the string table that meet RFC-0001 REQ-UI-029, and shall never show a stack trace. [example] |
+| REQ-UI-208 | The status bar shall show the library folder's name and, when it comes from a variable, that variable (RFC-0001 REQ-UI-054); the writing-job queue with a cancel control per queued job (RFC-0002 REQ-STO-022, 037, 038); the count of versions a newer adapter can re-parse, with the Re-parse command (RFC-0002 REQ-PRV-041, 063); and the update notice and restart control (RFC-0010 REQ-UPD-008, 010). [example] |
+| REQ-UI-209 | Every error the app shows shall say what failed (a file by its display path, a session by harness and lookup prefix, a setting by its label), what happened and what the user can do, in words from the string table that meet RFC-0001 REQ-UI-029 and 104, and shall never show a stack trace. [example] |
 | REQ-UI-210 | Each progress, count or outcome message that appears without taking focus (ingest progress and outcome counts, RFC-0001 REQ-UI-014 and RFC-0002 REQ-PRV-012; the job queue; export progress, RFC-0009 REQ-EXP-225; update notices; search result counts) shall be a status message (`role="status"`, or `role="alert"` for a failure) that assistive technology announces without a move of focus, and a message that offers an action shall stay until the user dismisses it. [example] |
 | REQ-UI-211 | All text of the app's own interface shall come from one string table, and the document's `lang` shall name that table's language; each element that holds rendered transcript content shall carry `lang=""`, the language being unknown. [example] |
 
@@ -135,18 +146,18 @@ Terms:
 |----|--------------------|
 | REQ-UI-215 | Every command shall be operable from its menu item by keyboard, every key binding shall act in its region, and every control the app draws shall be reachable and operable by keyboard alone through Design, "Keyboard model". [example] |
 | REQ-UI-216 | F6 and Shift+F6 shall move focus to the next and the previous shown region, in the order of Design, "Keyboard model"; Tab and Shift+Tab shall follow the window's tab order region by region, in visual order within each; focus shall be held only inside a modal dialog, which Escape closes, returning focus to the element that opened it. [example] |
-| REQ-UI-217 | The session view shall be one tab stop in which Up and Down move to the previous and next record, Page Up and Page Down move by one viewport, Home and End move to the first and last record, Left and Right collapse and expand a subagent subtree through the disclosure button of the record that spawned it (RFC-0001 REQ-UI-002), Enter moves into the active record's controls and code blocks, where Tab moves among them, and Escape returns to the record. [example] |
+| REQ-UI-217 | The session view shall be one tab stop in which Up and Down move to the previous and next record, Page Up and Page Down move by one viewport, Home and End move to the first and last record, Left and Right collapse and expand a subagent subtree through the disclosure button of the record that spawned it (RFC-0001 REQ-UI-076), Enter moves into the active record's controls and code blocks, where Tab moves among them, and Escape returns to the record. [example] |
 | REQ-UI-218 | Each record row shall expose an accessible name stating its kind, role and locator, and its place among all records of the session (`aria-posinset`, `aria-setsize`); the row that holds focus shall stay rendered, whatever virtualization removes. [example] |
-| REQ-UI-219 | Each code block that scrolls horizontally (RFC-0001 REQ-UI-058) shall take focus inside its record, have an accessible name stating its line count, and scroll with the arrow keys while it has focus. [example] |
+| REQ-UI-219 | Each code block that scrolls horizontally (RFC-0001 REQ-UI-097) shall take focus inside its record, have an accessible name stating its line count, and scroll with the arrow keys while it has focus. [example] |
 | REQ-UI-220 | The element with keyboard focus shall show a focus indicator at least 2 CSS px thick whose colour has a contrast ratio of at least 3:1 with each colour next to it, in every token set. [example] |
-| REQ-UI-221 | When focus moves to a record, a control or a code block, the view shall bring it fully into view, or its top when it is taller than the visible area, so that the band, toolbar, status bar or a notice hides no part of it, within RFC-0001 REQ-UI-050's scroll handling. [example] |
+| REQ-UI-221 | When focus moves to a record, a control or a code block, the view shall bring it fully into view, or its top when it is taller than the visible area, so that the band, toolbar, status bar or a notice hides no part of it, within the scroll handling of RFC-0001 REQ-UI-050 and 107. [example] |
 
 ### Pointer
 
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-UI-222 | Every pointer target the app draws shall be at least 24 by 24 CSS px, or meet the spacing, equivalent or inline exception of WCAG 2.2 success criterion 2.5.8. [example] |
-| REQ-UI-223 | Every function done by dragging (dropping a folder, resizing a pane, ordering band fields under RFC-0001 REQ-UI-004, the custom scrollbar of REQ-UI-050) shall also be done by single clicks and by keyboard. [example] |
+| REQ-UI-223 | Every function done by dragging (dropping a folder, resizing a pane, ordering band fields under RFC-0001 REQ-UI-004, the custom scrollbar of REQ-UI-107) shall also be done by single clicks and by keyboard. [example] |
 | REQ-UI-224 | Information or controls that appear on hover shall also appear on keyboard focus, stay while the pointer moves onto them, and close with Escape without a move of focus; no information shall be shown only in a native `title` tooltip. [example] |
 
 ### Settings
@@ -154,7 +165,7 @@ Terms:
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-UI-225 | The Settings view shall offer the settings of Design, "Settings", in its sections, each with a visible label and its current value; a change shall take effect at once, with no Apply button, no restart and no move of focus. [example] |
-| REQ-UI-226 | If `settings.json` holds a value that fails its key's schema, for any key but `library`, whose invalid value counts as a chosen location that holds no library (RFC-0001 REQ-STO-008), then the app shall use that key's default, say in the Settings view which setting it reset, and keep the file's value until the user changes that setting. [example] |
+| REQ-UI-226 | If `settings.json` holds a value that fails its key's schema, for any key but `library`, whose invalid value counts as a chosen location that holds no library (RFC-0001 REQ-STO-051 to 053), then the app shall use that key's default, say in the Settings view which setting it reset, and keep the file's value until the user changes that setting. [example] |
 | REQ-UI-227 | Each section of the Settings view shall offer Restore Defaults, which asks for confirmation and then sets that section's settings to their defaults; it shall never change the library location. [example] |
 
 ### Appearance
@@ -163,7 +174,7 @@ Terms:
 |----|--------------------|
 | REQ-UI-228 | The Appearance setting shall offer System (the default), Light and Dark and set Electron's `nativeTheme.themeSource` to `system`, `light` or `dark`; under System, the app shall switch token sets within 1 s of the OS changing its appearance, without a restart. [example] |
 | REQ-UI-229 | Every pair of tokens the token file declares as text on a background shall have a contrast ratio of at least 4.5:1, or 3:1 for large text, and every pair it declares as a control boundary, a state or a focus indicator on a background at least 3:1, in the light and dark sets, computed by the WCAG 2.2 formula and never rounded. [property] |
-| REQ-UI-230 | While the OS's forced-colours mode is active (Windows contrast themes), the app shall render with CSS system colours and keep every focus indicator, control boundary and the borders that separate the band and gutter from the content column (RFC-0001 REQ-UI-055) visible. [example] |
+| REQ-UI-230 | While the OS's forced-colours mode is active (Windows contrast themes), the app shall render with CSS system colours and keep every focus indicator, control boundary and the borders that separate the band and gutter from the content column (RFC-0001 REQ-UI-055, 089) visible. [example] |
 | REQ-UI-231 | While the OS asks for reduced motion (`prefers-reduced-motion: reduce`), the app shall run no animation or transition; otherwise no animation shall loop or last more than 1 s, and progress shall show as a count and, once its total is known, a determinate bar. [example] |
 | REQ-UI-232 | The Zoom In, Zoom Out and Actual Size commands shall set the main window's zoom to the steps of Design, "Zoom", from 50% to 400%, keep it in settings, and never change an export window's zoom (RFC-0001 REQ-EXP-002). [example] |
 | REQ-UI-233 | While the zoom is from 100% to 400% and the main window's viewport is at least 320 CSS px wide, the app shall lose or clip no text, control or function: in the narrow layout one of the library pane, the session view and the detail panel shall show at a time, with View commands to move between them, message text shall wrap, code blocks shall scroll in their own containers, and the band shall sit on the top or bottom edge, wrap its fields and take at most a third of the window's height, scrolling within itself beyond that. [example] |
@@ -188,9 +199,9 @@ Terms:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-SEC-350 | The app shall set its own application menu before its first window opens; in release builds no menu shall hold an item with the role `reload`, `forceReload`, `toggleDevTools`, `services` or `about`, and no menu item shall open a URL, call `shell.openExternal` or `shell.openPath`, or open a window, Help items opening bundled documents in the main window (RFC-0001 REQ-UI-056). [example] |
+| REQ-SEC-350 | The app shall set its own application menu before its first window opens; in release builds no menu shall hold an item with the role `reload`, `forceReload`, `toggleDevTools`, `services` or `about`, and no menu item shall open a URL, call `shell.openExternal` or `shell.openPath`, or open a window, Help items opening bundled documents in the main window (RFC-0001 REQ-UI-112). [example] |
 | REQ-SEC-351 | The app shall pass no transcript-derived value (record content, native IDs, file names, paths read from records or from the source tree) to OS chrome or to a window's `accessibleTitle`; OS chrome names a session only by its harness name and the lookup prefix of its session content root. [property] |
-| REQ-SEC-352 | The main process shall accept a setting change only on the settings channel, only for a key of Design, "Settings" with a value valid under that key's schema, no schema admitting a file-system path (the library location changes only through a folder-dialog token, RFC-0001 REQ-SEC-007, and `displayZone` only to a zone of the bundled time-zone data), write it as RFC-0001 REQ-STO-008 says, and reject and log any other message (REQ-SEC-002). [property] |
+| REQ-SEC-352 | The main process shall accept a setting change only on the settings channel, only for a key of Design, "Settings" with a value valid under that key's schema, no schema admitting a file-system path (the library location changes only through a folder-dialog token, RFC-0001 REQ-SEC-024, and `displayZone` only to a zone of the bundled time-zone data), write it as RFC-0001 REQ-STO-008, 009 and 050 say, and reject and log any other message (REQ-SEC-002). [property] |
 
 ## Design
 
@@ -222,21 +233,21 @@ content root; filtering and search are RFC-0012's. Every view:
 | First run | the first start | notices | REQ-UI-202 |
 | Empty library | a library with no session | Add Folder…, drop hint | REQ-UI-201; RFC-0001 REQ-UI-001, 013 |
 | Library pane | always | session list, selection count | RFC-0001 REQ-UI-016, 045; RFC-0009 REQ-EXP-201 |
-| Ingest | Add Folder… or a drop | custodian field, progress, outcome counts and file lists, secret counts | REQ-UI-210; RFC-0001 REQ-UI-014, 015, 042; RFC-0002 REQ-PRV-012 |
+| Ingest | Add Folder… or a drop | custodian field, progress, outcome counts and file lists, secret counts | REQ-UI-210; RFC-0001 REQ-UI-014, 015, 042, 063 to 065; RFC-0002 REQ-PRV-012, 056, 057 |
 | Session view and band | selecting a session | rows, band, version | RFC-0001, "Session view", "Provenance band" |
-| Detail panel | a row's Provenance or Raw command | provenance fields; bytes and hex | REQ-UI-204; RFC-0001 REQ-UI-022, 025 |
+| Detail panel | a row's Provenance or Raw command | provenance fields; bytes and hex | REQ-UI-204; RFC-0001 REQ-UI-022, 025, 085 |
 | Export dialog | File > Export… | formats, destination, secret counts | RFC-0009 REQ-EXP-200 to 202, REQ-SEC-261 |
 | Settings | Settings… | Design, "Settings" | REQ-UI-225 to 227 |
 | About | About viewsesh | version, build hash, update mode and last check, licence, `info@nobul.tech`, the 90-day notice | RFC-0010 REQ-UPD-006; RFC-0001 REQ-UI-039 |
-| Documents | the Help menu | methodology, "Preserving agent sessions", Keyboard Shortcuts, Notices | REQ-UI-202, 206; RFC-0001 REQ-UI-056 |
+| Documents | the Help menu | methodology, "Preserving agent sessions", Keyboard Shortcuts, Notices | REQ-UI-202, 206; RFC-0001 REQ-UI-056, 111, 112 |
 | Go to Record | Edit > Go to Record… | a locator or record hash prefix, the matches | REQ-UI-239 |
-| Library dialogs | opening or moving a library | migrate (a hand-over offered first), newer schema, open a hand-over, change location | RFC-0002 REQ-STO-026, 027; RFC-0001 REQ-UI-017, 018, 062 |
-| Verification result | File > Verify Library | the content root, custody anchor, mismatches and the REQ-PRV-027 statement | RFC-0002 REQ-PRV-023 to 025, 027 |
+| Library dialogs | opening or moving a library | migrate (a hand-over offered first), newer schema, open a hand-over, change location | RFC-0002 REQ-STO-026, 027, 043 to 048; RFC-0001 REQ-UI-017, 018, 062, 067 to 074 |
+| Verification result | File > Verify Library | the content root, custody anchor, mismatches and the REQ-PRV-027 statement | RFC-0002 REQ-PRV-023 to 025, 027, 080, 083, 084 |
 
 Dialogs are modal HTML `dialog` elements drawn by the renderer from
 `RenderValue`s (RFC-0001 REQ-UI-008); only the OS folder and save dialogs
 are native, opened by the main process for their tokens (RFC-0001
-REQ-SEC-007). Settings is a view, not a second window (Alternatives).
+REQ-SEC-024). Settings is a view, not a second window (Alternatives).
 
 About viewsesh opens the in-app About view, never Electron's `about`
 role, which opens a native panel (S4). The view shows the repository's
@@ -284,8 +295,8 @@ record values (REQ-SEC-351).
 
 - Export items are RFC-0009's File > Export and RFC-0001's PNG and PDF
   range exports (REQ-EXP-001, 002); Verify Library verifies the running
-  library (RFC-0002 REQ-PRV-023, 025); Re-parse Sessions… is RFC-0002
-  REQ-PRV-041's action.
+  library (RFC-0002 REQ-PRV-023, 025, 080); Re-parse Sessions… is
+  RFC-0002 REQ-PRV-063's action.
 - macOS places About and Settings in the app menu and offers a Window
   menu even for one window, so Full Keyboard Access reaches Minimize and
   Zoom (S5). Its Help menu gets the system's search field through the
@@ -346,15 +357,15 @@ panel, status bar; a hidden region is skipped. Within a region:
   A row that spawned a subagent transcript holds a disclosure button with
   `aria-expanded`, which Left and Right operate. The keys move through
   RFC-0001's scroll handlers, which keep the container's offsets at 0
-  (REQ-UI-050); the list is not a scroll container, so CSS scroll padding
+  (REQ-UI-050, 107); the list is not a scroll container, so CSS scroll padding
   has no effect, and the focus handler insets the offset by the measured
   size of the band and bars instead (REQ-UI-221). Inside a row, Tab
   reaches the gutter's Provenance and Raw controls, the row's form toggle
-  (RFC-0001 REQ-UI-060) and each code block, which scrolls with the arrow
+  (RFC-0001 REQ-UI-060, 100) and each code block, which scrolls with the arrow
   keys (REQ-UI-219).
 - **Band**: its switch and its field menu.
 - **Detail panel**: its fields, the raw panel's windows (RFC-0001
-  REQ-UI-025) and Close.
+  REQ-UI-025, 085) and Close.
 - **Status bar**: the queue's cancel controls, Re-parse and the update
   controls.
 
@@ -364,14 +375,14 @@ short (Alternatives).
 
 ### Settings
 
-`settings.json` (RFC-0001 REQ-STO-008) holds each key as a JSON member; a
-dotted name is a nested member. The main process owns the schema, checks
-every change (REQ-SEC-352) and writes the file; the renderer reads values
-through the settings channel.
+`settings.json` (RFC-0001 REQ-STO-008, 009, 050) holds each key as a JSON
+member; a dotted name is a nested member. The main process owns the
+schema, checks every change (REQ-SEC-352) and writes the file; the
+renderer reads values through the settings channel.
 
 | Section | Key | Values (default) | Requirements |
 |---------|-----|------------------|--------------|
-| Library | `library` | a folder chosen in the folder dialog (`library/` under the user-data directory) | RFC-0001 REQ-STO-001, 008, REQ-UI-017, 018; RFC-0002 REQ-SEC-067 |
+| Library | `library` | a folder chosen in the folder dialog (`library/` under the user-data directory) | RFC-0001 REQ-STO-001, 008, 051 to 053, REQ-UI-018, 067; RFC-0002 REQ-SEC-067, 089 |
 | Appearance | `appearance` | `system`, `light`, `dark` (`system`) | REQ-UI-228 |
 | Appearance | `zoom` | a step of Design, "Zoom" (100) | REQ-UI-232 |
 | Layout | `panes.library`, `panes.detail`, `panes.statusBar` | `true`, `false` (`true`) | REQ-UI-205 |
@@ -382,15 +393,17 @@ through the settings channel.
 | Provenance band | `band.density` | `compact`, `regular` (`regular`) | RFC-0001 REQ-UI-048 |
 | Updates | `updates` | `automatic`, `notify`, `off` (`automatic`) | RFC-0010 REQ-UPD-003, 004 |
 
-Changes apply at once, as Microsoft's settings guidance asks (S6), and
-are not custody entries, except the library location's (RFC-0001
-REQ-UI-018). The OS's own accessibility settings (contrast, motion, text
-size) are followed, not repeated here (S5).
+RFC-0012 adds its search settings to this table, among them the switch
+for the semantic search alpha (D7141-108). Changes apply at once, as
+Microsoft's settings guidance asks (S6), and are not custody entries,
+except the library location's (RFC-0001 REQ-UI-018). The OS's own
+accessibility settings (contrast, motion, text size) are followed, not
+repeated here (S5).
 
 ### Theming
 
 RFC-0001 keeps the tokens in one file and ships light, dark and export
-sets (REQ-UI-005). This RFC adds:
+sets (REQ-UI-005, 109). This RFC adds:
 
 - The token file declares each pair it uses as text, large text, control
   boundary, state or focus indicator on a background, so a unit test
@@ -431,8 +444,8 @@ is met:
 
 | Criteria | How viewsesh meets them | Requirements |
 |----------|------------------------|--------------|
-| 1.1.1 | icon buttons and status icons have text names; transcript images render as inert text (RFC-0001) | REQ-UI-211; RFC-0001 REQ-UI-057 |
-| 1.2.1 to 1.2.5, 1.4.2, 2.5.4 | no audio, video or motion input; transcript media renders as text | RFC-0001 REQ-UI-057 |
+| 1.1.1 | icon buttons and status icons have text names; transcript images render as inert text (RFC-0001) | REQ-UI-211; RFC-0001 REQ-UI-093 |
+| 1.2.1 to 1.2.5, 1.4.2, 2.5.4 | no audio, video or motion input; transcript media renders as text | RFC-0001 REQ-UI-093 |
 | 1.3.1, 4.1.2 | landmarks, list box, feed of articles, native controls, names, roles and states | REQ-UI-200, 218, 219 |
 | 1.3.2, 2.4.3 | DOM order is reading order; F6 and Tab order; focus returns after dialogs | REQ-UI-204, 206, 216 |
 | 1.3.3, 1.4.1 | instructions name controls, not places or colours; every marker and state has a text label | REQ-UI-201, 235; RFC-0001 REQ-UI-041, 053 |
@@ -449,7 +462,7 @@ is met:
 | 2.3.1 | nothing flashes | REQ-UI-231 |
 | 2.4.1, 2.4.5, 3.2.3, 3.2.4, 3.2.6 | met by definition for one program (S2); landmarks and F6, library and search, one menu and command table, Help in the same place on every view | REQ-UI-200, 212, 216 |
 | 2.4.2 | as WCAG2ICT's "Non-web Software Titled": the window title | REQ-UI-207 |
-| 2.4.4 | transcript links are inert text, not links; the app's own controls name their action | RFC-0001 REQ-UI-057 |
+| 2.4.4 | transcript links are inert text, not links; the app's own controls name their action | RFC-0001 REQ-UI-093 |
 | 2.4.6 | headings per pane and record; labelled settings | REQ-UI-218, 225 |
 | 2.4.7, 2.4.11 | a 3:1 indicator never hidden by the band or bars | REQ-UI-220, 221 |
 | 2.5.1, 2.5.2, 2.5.7 | no gesture needed; actions on release; every drag has a click and keyboard path | REQ-UI-223 |
@@ -540,7 +553,7 @@ REQ-SEC-352 to T2, as its REQ-SEC-150 requires.
 | DOM tests over a fixture library: the regions and their labels, the empty state with its button and drop text, the first-run view and Help > Notices, the detail panel returning focus, each view opening inside the main window and Escape restoring the view and focus | REQ-UI-200 to 202, 204, 206 |
 | E2E: a session selected for 300 ms opens with focus kept in the list, and arrowing past sessions faster opens none of them; selecting three keeps the open session and shows "3 selected"; each View command hides and shows its pane; the window title with and without a session | REQ-UI-203, 205, 207 |
 | DOM tests: the status bar's library name and variable, the queue with cancel controls, the re-parse count and command, the update notice and restart control | REQ-UI-208 |
-| Unit over every error of the string table: names its item, says what happened and what to do, passes RFC-0001 REQ-UI-029's blocklist, holds no stack trace; lint finds no literal interface text outside the string table; the document's `lang`, and `lang=""` on every element that holds transcript content | REQ-UI-209, 211 |
+| Unit over every error of the string table: names its item, says what happened and what to do, passes RFC-0001 REQ-UI-104's blocklist, holds no stack trace; lint finds no literal interface text outside the string table; the document's `lang`, and `lang=""` on every element that holds transcript content | REQ-UI-209, 211 |
 | E2E with an accessibility-tree probe: ingest progress, outcomes, the job queue, export progress, update notices and search counts arrive as `status` or `alert` and focus does not move; a notice with an action stays until dismissed | REQ-UI-210 |
 | Unit over the command table per OS: every entry has a label and an enabled condition, every command a menu place; no key shared where both entries can act; no reserved shortcut; every shortcut holds Command or Control or is a function key; no shortcut or key binding is a character key alone or with only Shift; the built menus and context menu match Design, "Menus" and "Commands"; disabled commands show disabled | REQ-UI-212 to 214 |
 | E2E per OS, generated from the command table: each command invoked from its menu by keyboard and by its shortcut, each key binding in its region; a Tab and F6 walk of every view reaches every control and returns to its start; Escape closes each dialog and returns focus | REQ-UI-215, 216 |
@@ -549,7 +562,7 @@ REQ-SEC-352 to T2, as its REQ-SEC-150 requires.
 | DOM measurement of every pointer target in every view against 24 by 24 CSS px and the exceptions | REQ-UI-222 |
 | E2E: adding a folder, resizing a pane, reordering band fields and scrolling, each by clicks only and by keyboard only | REQ-UI-223 |
 | DOM tests: each hover element appears on focus, stays under the pointer and closes with Escape; lint finds no information in `title` attributes | REQ-UI-224 |
-| E2E: each setting changes the app at once with focus kept; a schema-invalid value of each key but `library` falls back to its default, is reported and stays in the file, while an invalid `library` is treated as a location that holds no library: no library opens and the app asks for a location (RFC-0001 REQ-STO-008); Restore Defaults asks and resets its section and never the library | REQ-UI-225 to 227 |
+| E2E: each setting changes the app at once with focus kept; a schema-invalid value of each key but `library` falls back to its default, is reported and stays in the file, while an invalid `library` is treated as a location that holds no library: no library opens and the app asks for a location (RFC-0001 REQ-STO-051, 052); Restore Defaults asks and resets its section and never the library | REQ-UI-225 to 227 |
 | E2E: each Appearance value sets `themeSource`; under System, an emulated OS change switches token sets within 1 s | REQ-UI-228 |
 | Unit over every declared token pair in the light and dark sets with the WCAG formula; a pair at 2.999:1 fails | REQ-UI-229 |
 | E2E with forced colours emulated, and a manual pass on Windows with a contrast theme: focus indicators, control boundaries and the band and gutter borders visible | REQ-UI-230 |
@@ -602,16 +615,14 @@ REQ-SEC-352 to T2, as its REQ-SEC-150 requires.
 ## Changes other documents need
 
 Made with this RFC: [rfcs/README.md](README.md) (its index row and
-ranges) and [RFC-0004](0004-threat-model.md) (T2, T3 and T8 map
-REQ-SEC-350 to 352). Still to make:
+ranges), [RFC-0004](0004-threat-model.md) v1.16 (T2, T3 and T8 map
+REQ-SEC-350 to 352) and [RFC-0001](0001-architecture.md) v1.13 (its
+band test row tabs into overscan rows with Enter, as REQ-UI-217 says).
+Still to make:
 
 - [RFC-0009](0009-session-exports.md): its REQ-EXP-200 to 202 test row's
   "axe finds no violation" follows REQ-UI-236's check, by pull request
   (D7141-056).
-- [RFC-0001](0001-architecture.md): its test row for REQ-UI-003 to 005,
-  034 to 038, 044 and 047 to 050 tabs through the controls of overscan
-  rows, which REQ-UI-217 reaches only after Enter; the row follows this
-  RFC's keyboard model.
 - `docs/features.json`: this RFC's features, on acceptance.
 
 ## Sources

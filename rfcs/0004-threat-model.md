@@ -8,6 +8,10 @@
 
 Versions:
 
+- v1.16 (2026-12-09, mission 7141-66-ui-rfc): T2, T3 and T8 map RFC-0011's
+  REQ-SEC-350 to 352: T2 the release menus with no developer items (350)
+  and the settings channel (352), T3 the menus that open no URL (350), T8
+  OS chrome that shows no transcript-derived text (351).
 - v1.15 (2026-12-09, mission 7141-63-req-splits): RFC-0001 v1.12 and
   RFC-0002 v1.11 split their compound requirements, one obligation per
   ID; each threat that cited a split ID now also cites its new parts
@@ -213,13 +217,13 @@ D denial of service, E elevation of privilege.
 |----|--------|--------|--------------|---------------|
 | T0 | A defence with no modelled threat, or a threat with no defence | all | REQ-SEC-150 | none |
 | T1 | A script or markup in a record runs, loads or misleads in the renderer, an export or a reader of an export (a browser, a Markdown viewer, a JSON tool), through raw HTML, a link, an image or a terminal escape | T, E | REQ-SEC-001, 004, 005, 011, 252, 253, 254, 255, 256, 264, REQ-UI-007, 057, 059, 091, 092, 093, 094, 099, REQ-EXP-006, 007, 009, 014, 025 | a Chromium flaw, or a flaw in the Markdown parser; Electron is kept current and the renderer builds only allow-listed elements |
-| T2 | A compromised renderer, or a process that launches the app, reaches the host: IPC abuse, a path or file name it supplies, `shell` calls, Node through fuses, debugging switches | E | REQ-SEC-002, 006, 007, 008, 014, 015, 017, 019, 022, 023, 024, 025, 026, 027, 028, 029, 030, 262, 401, REQ-BLD-089 | none known |
-| T3 | Data leaves the machine through a request from content or code | I | REQ-SEC-003, 009, 010, 021, 031, 032, 300, 301, 309, 314, 400, REQ-BLD-062 | the update check itself (T22) |
+| T2 | A compromised renderer, or a process that launches the app, reaches the host: IPC abuse, a path or file name it supplies, `shell` calls, Node through fuses, debugging switches | E | REQ-SEC-002, 006, 007, 008, 014, 015, 017, 019, 022, 023, 024, 025, 026, 027, 028, 029, 030, 262, 350, 352, 401, REQ-BLD-089 | none known |
+| T3 | Data leaves the machine through a request from content or code | I | REQ-SEC-003, 009, 010, 021, 031, 032, 300, 301, 309, 314, 350, 400, REQ-BLD-062 | the update check itself (T22) |
 | T4 | Ingest reads outside the chosen root, or writes beside a source: traversal, links, devices, cloud placeholders, its own library, a path inside a record | T, I | REQ-SEC-021, 050, 051, 052, 053, 062, 063, 064, 069, 070, 071, 072, 073, 074, 075, 076, 093, 100, 400 | none known |
 | T5 | Resource exhaustion: long lines, bombs, deep nesting, large pages, export memory, one failing file | D | REQ-SEC-012, 018, 033, 047, 054, 055, 056, 057, 066, 077, 078, 079, 080, 081, 260, REQ-UI-094 | a slow ingest on a huge but valid store |
 | T6 | Hostile SQLite: malformed files, slow statements, schema tricks, a tampered library | T, D, E | REQ-SEC-021, 059, 060, 065, 084, 085, 086, 087, 088, 400 | a SQLite flaw; `node:sqlite` is kept current, and Node's permission model does not confine it (spike 7141-32) |
 | T7 | Parser confusion: prototype keys, duplicate keys, number coercion | T | REQ-SEC-058, 082, 083, REQ-ING-008 | none known |
-| T8 | Deceptive text: terminal escapes, bidirectional and invisible characters, invalid UTF-8, formatting or column shifts that hide content | S, T | REQ-SEC-254, REQ-UI-026, 027, 058, 059, 060, 095, 096, 097, 098, 099, 100, REQ-CLI-005, 022, 023, 024, 025 | allow-listed SGR styles show without a marker in the formatted view; the raw toggle shows every escape |
+| T8 | Deceptive text: terminal escapes, bidirectional and invisible characters, invalid UTF-8, formatting or column shifts that hide content | S, T | REQ-SEC-254, 351, REQ-UI-026, 027, 058, 059, 060, 095, 096, 097, 098, 099, 100, REQ-CLI-005, 022, 023, 024, 025 | allow-listed SGR styles show without a marker in the formatted view; the raw toggle shows every escape |
 | T9 | Search input changes the query | T | REQ-UI-030 | none known |
 | T10 | Evidence is altered after ingest, the custody log is cut or rewritten, two writers fork the chain or delete each other's working copies, or a failed or concurrent export leaves a partial export or a broken chain | T, R | REQ-SEC-061, 065, 087, 088, 258, 259, REQ-PRV-021, 024, 035, 039, 070, 081, 082, 083, 084, REQ-STO-007, 020, 021, 022, 023, 024, 029, 035, 036, 037, 038, 039, 040, 041, 049, 056, 057 | truncation of the newest entries is caught only against an anchor kept outside the machine (RFC-0002, "Custody chain") |
 | T11 | A crash hides what was in progress | R | REQ-SEC-013, 016, 034, 035, 036, 037, 038, 039, 040, 041, 042, 043, 044, 045, 046 | none known |
