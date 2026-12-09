@@ -9,6 +9,22 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
+- v1.14 (2026-12-09, mission 2e00-14-amend-rfc1): follows
+  [RFC-0012](0012-search.md), "Changes other documents need" (D7141-105,
+  108): REQ-UI-030 searches as RFC-0012 specifies and labels each result
+  with the methods that found it; REQ-UI-031 names each method that ran;
+  REQ-UI-046 names each leg that did not finish; REQ-CLI-001 adds `search`
+  and `index`; REQ-STO-005 adds `onnxruntime-web`'s WebAssembly build;
+  REQ-STO-007 lets the search and index processes read `viewsesh.db`;
+  REQ-SEC-009 adds search and index code; REQ-SEC-032 covers each worker
+  thread, before it loads other code; REQ-SEC-021 grants the model
+  directory and `settings.json` to `search` and `index`, and write access
+  to `settings.json` for `index --pause` and `--resume`; Components drops
+  search from the utility process, adds the search and index processes,
+  and says their exits write no custody entry. "Versions and patches"
+  gives the CLI's Node floor as the one `.github/tool-pins.json` names,
+  24.24.0 at this version (D7141-112). IDs keep their numbers while this
+  RFC is Proposed.
 - v1.13 (2026-12-09, mission 7141-66-ui-rfc): the band's frame test row
   reaches the controls of overscan rows with Enter, as RFC-0011 REQ-UI-217
   says; no requirement changed.
@@ -210,10 +226,10 @@ Terms:
 | REQ-STO-055 | The CLI shall read the user-data directory's name from the naming module of RFC-0008 REQ-BLD-075. [example] |
 | REQ-STO-002 | While the app window is open and ingest, verification or search runs, the main process's event-loop lag shall stay under 50 ms at p99. [example] |
 | REQ-STO-006 | No renderer or preload bundle shall import `node:sqlite` or a core store module. [example] |
-| REQ-STO-007 | Outside `--cli` mode, the main process shall open none of the files RFC-0002 REQ-STO-029 names and no `work/` directory, so the utility process does every database read and write (RFC-0002, "One writer"). [example] |
+| REQ-STO-007 | Outside `--cli` mode, the main process shall open none of the files RFC-0002 REQ-STO-029 names and no `work/` directory, so the utility process does every write to `viewsesh.db`, and it and RFC-0012's search and index processes every read (RFC-0002, "One writer"). [example] |
 | REQ-STO-056 | Outside `--cli` mode, the main process shall load neither `node:sqlite` nor a core store module. [example] |
 | REQ-STO-057 | Outside `--cli` mode, the main process's only file in the library shall be its own product log (REQ-SEC-020). [example] |
-| REQ-STO-005 | The core shall run on every platform of RFC-0008 Design, "Supported platforms" (macOS arm64; Windows 11, Ubuntu 26.04 and Ubuntu 24.04, each x64 and arm64; D7141-085), under the bundled Electron Node and the CLI's Node floor, with `node:sqlite` providing FTS5, contentless delete, JSONB and WAL. [example] |
+| REQ-STO-005 | The core shall run on every platform of RFC-0008 Design, "Supported platforms" (macOS arm64; Windows 11, Ubuntu 26.04 and Ubuntu 24.04, each x64 and arm64; D7141-085), under the bundled Electron Node and the CLI's Node floor, with `node:sqlite` providing FTS5, contentless delete, JSONB and WAL, and `onnxruntime-web`'s WebAssembly build running the bundled model (RFC-0012). [example] |
 | REQ-UI-017 | On first run, the app shall state that the library is unencrypted and may be backed up by the OS. [example] |
 | REQ-UI-067 | On first run, the app shall offer another location for the library. [example] |
 | REQ-UI-018 | When the library location changes, the app shall write a `location-change` custody entry (RFC-0002, "Custody chain"). [example] |
@@ -288,9 +304,9 @@ Terms:
 | REQ-UI-103 | Every registry entry and method ID shall be the label of an entry (a bold term or a table's first cell) in its section of the bundled `docs/methodology.md` ("Rendering and its transformations" for registry entries, "Derived values and their methods" for method IDs). [example] |
 | REQ-UI-029 | The app shall word every integrity indicator as a statement about bytes since ingest. [example] |
 | REQ-UI-104 | The app shall never use "authentic", "verified evidence", "admissible" or "forensically sound" (D7141-038). [example] |
-| REQ-UI-030 | When a user searches, the app shall pass the query as an FTS5 string literal unless advanced syntax is on, link each result to its record, and label results derived with the tokenizer named (`unicode61 remove_diacritics 0`). [example] |
-| REQ-UI-031 | If a search finds nothing, then the app shall say "no match by <method>", never that the text is absent. [example] |
-| REQ-UI-046 | If a search reaches its time bound (RFC-0002 REQ-SEC-060), then the app shall say the search was incomplete and show the results found so far, never "no match". [example] |
+| REQ-UI-030 | When a user searches, the app shall search as RFC-0012 specifies, link each result to its record, and label each result derived with the method or methods that found it (RFC-0012 REQ-SRC-010, 141). [example] |
+| REQ-UI-031 | If a search finds nothing, then the app shall say "no match by <methods>", naming each method that ran (RFC-0012 REQ-SRC-017), never that the text is absent. [example] |
+| REQ-UI-046 | If a search reaches its time bound (RFC-0002 REQ-SEC-060), then the app shall say the search was incomplete, naming each leg that did not finish (RFC-0012 REQ-SRC-234), and show the results found so far, never "no match". [example] |
 | REQ-UI-009 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines) is open on the reference machine, all rows in the viewport shall be painted with gutters and the band filled within 1 s of the open-session request. [example] |
 | REQ-UI-105 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines) is open on the reference machine, p95 frame time shall stay under 16 ms during a scripted scroll at 5,000 px/s for 10 s. [example] |
 | REQ-UI-032 | While a session of 100,000 records is open on the reference machine, for each query in `fixtures/perf/queries.json` (a rare token, a common token, a prefix), the first 50 results shall be painted within 500 ms of the search request. [example] |
@@ -362,7 +378,7 @@ Terms:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-CLI-001 | The CLI shall provide `ingest`, `list`, `show`, `verify` (with `--session <selector>`, RFC-0002 REQ-PRV-045), `reparse [--harness <name>]` (RFC-0002 REQ-PRV-041, 063, 064), `handover` and `export` (RFC-0009 REQ-EXP-221: HTML, Markdown and JSON; PNG and PDF stay in the app). [example] |
+| REQ-CLI-001 | The CLI shall provide `ingest`, `list`, `show`, `verify` (with `--session <selector>`, RFC-0002 REQ-PRV-045), `reparse [--harness <name>]` (RFC-0002 REQ-PRV-041, 063, 064), `handover`, `export` (RFC-0009 REQ-EXP-221: HTML, Markdown and JSON; PNG and PDF stay in the app), `search` and `index` (RFC-0012 REQ-SRC-090, 238). [example] |
 | REQ-CLI-009 | Each CLI command that writes to the library, a migration included, shall accept `--wait <seconds>` (RFC-0002 REQ-STO-021). [example] |
 | REQ-CLI-010 | Each CLI command that opens the library shall accept `--migrate` (RFC-0002 REQ-STO-026). [example] |
 | REQ-CLI-011 | When a CLI command is given `--help`, it shall exit 0. [example] |
@@ -418,8 +434,8 @@ IDs REQ-SEC-001 to 049 and 400 to 449
 | REQ-SEC-030 | Every session's permission handler shall deny every request. [example] |
 | REQ-SEC-003 | Every session shall cancel any request whose scheme is not `app:`, `data:` or `blob:` (the update process makes its requests outside every session, RFC-0010 REQ-SEC-314). [example] |
 | REQ-SEC-031 | Every session shall log the scheme of each request it cancels (REQ-SEC-003) and the SHA-256 of its host and of its URL, never the host or the URL. [example] |
-| REQ-SEC-009 | Main, utility, update, preload and CLI code shall import none of `node:http`, `https`, `http2`, `net`, `tls`, `dgram`, `dns`, `undici`, Electron `net` or `autoUpdater`, nor reference `fetch`, `WebSocket` or `EventSource`, except the modules RFC-0010 REQ-SEC-309 names. [example] |
-| REQ-SEC-032 | Each Node process but the update process shall replace the `fetch`, `WebSocket` and `EventSource` globals at startup with functions that throw and log. [example] |
+| REQ-SEC-009 | Main, utility, search, index, update, preload and CLI code shall import none of `node:http`, `https`, `http2`, `net`, `tls`, `dgram`, `dns`, `undici`, Electron `net` or `autoUpdater`, nor reference `fetch`, `WebSocket` or `EventSource`, except the modules RFC-0010 REQ-SEC-309 names. [example] |
+| REQ-SEC-032 | Each Node process but the update process, and each worker thread, shall replace the `fetch`, `WebSocket` and `EventSource` globals at startup, before it loads other code, with functions that throw and log. [example] |
 | REQ-SEC-010 | The app and the CLI shall open no outbound network connection and make no DNS query, except the update process's lookups of the hosts RFC-0010 REQ-SEC-301 allows and its HTTPS connections to them, which never run for the CLI (RFC-0010 REQ-UPD-014). [example] |
 | REQ-SEC-011 | Renderer code shall not use `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `srcdoc`, `DOMParser`, `createContextualFragment` or `<webview>`, except one allow-listed module that inserts the build-time HTML of bundled documents (REQ-UI-056). [example] |
 | REQ-SEC-012 | Each IPC page shall carry at most 256 KiB per field and 4 MiB in total. [example] |
@@ -446,7 +462,7 @@ IDs REQ-SEC-001 to 049 and 400 to 449
 | REQ-SEC-020 | The app and the CLI shall write product logs only inside the library, with the permissions of RFC-0002 REQ-SEC-061. [example] |
 | REQ-SEC-048 | The product logs of the app and the CLI shall hold no record content. [example] |
 | REQ-SEC-049 | The product logs of the app and the CLI shall name each source by file hash and locator. [example] |
-| REQ-SEC-021 | Where the CLI runs under plain Node 25 or later, it shall run under `--permission` with read grants only for its code, the library and the command's input (the chosen root of `ingest`, the target of `verify`), read and write grants only for the library, the outputs the command names (`export --out`, `handover <dest>`, `verify --log`) and, when there is no library, one directory it creates for its working copies under the OS temporary directory before it starts under the model (RFC-0002 REQ-PRV-050), `--allow-child-process` only to fork its parse process, and no `--allow-worker`, `--allow-net` or `--allow-addons`. [example] |
+| REQ-SEC-021 | Where the CLI runs under plain Node 25 or later, it shall run under `--permission` with read grants only for its code, the library and the command's input (the chosen root of `ingest`, the target of `verify`, the model directory of `search` and `index`), `settings.json` for `search` and `index` (RFC-0012 REQ-SRC-092, 281), read and write grants only for the library, the outputs the command names (`export --out`, `handover <dest>`, `verify --log`), `settings.json` and the file it is written through for `index --pause` and `--resume` (RFC-0012 REQ-SRC-277, 278) and, when there is no library, one directory it creates for its working copies under the OS temporary directory before it starts under the model (RFC-0002 REQ-PRV-050), `--allow-child-process` only to fork its parse process, and no `--allow-worker`, `--allow-net` or `--allow-addons`. [example] |
 | REQ-SEC-400 | Where the CLI runs under plain Node 25 or later, it shall fork the parse process with an explicit `execArgv` holding `--permission` and read grants only for its code and its working-copy directory. [example] |
 
 ## Design
@@ -466,7 +482,8 @@ apps/desktop
                    (--cli), update scheduler and install module (RFC-0010),
                    pending process-exit entries; opens no database file
                    outside --cli mode (REQ-STO-007)
-  utility process  core: ingest, store, search, verify, session exports;
+  utility process  core: ingest, store, verify, session exports; no
+                   search in the app (RFC-0012);
                    takes the writer lock per writing job and appends
                    process-exit entries (node:sqlite is synchronous)
   parse process    one per foreign SQLite source set: no library handle,
@@ -474,6 +491,11 @@ apps/desktop
   update process   one per update check, then ended: the only network client,
                    to GitHub only; no library handle; never in --cli mode
                    (RFC-0010, "Process")
+  search process   answers every search, read-only, normal priority; a
+                   query worker thread embeds queries (RFC-0012)
+  index process    lowest priority: embeddings, in index worker threads,
+                   and keyword helpers; reads viewsesh.db read-only;
+                   writes index/search.db (RFC-0012)
   preload          typed bridge; File objects to path tokens via the main
                    process
   renderer         React 19 + TanStack Virtual; no Node, no network
@@ -514,7 +536,9 @@ The update process, an Electron `utilityProcess` like the core's, is the
 one exception to no network (D7141-061): the main process starts it for
 each check and gives it no library handle, it fetches only from the
 project's GitHub Releases, and it never runs for the CLI (RFC-0010,
-"Process"). "The utility process" in this RFC means the core's.
+"Process"). "The utility process" in this RFC means the core's; the search
+and index processes are not it, and their exits write no custody entry
+(RFC-0012 REQ-SRC-188, 219).
 
 ### Session view rendering
 
@@ -762,9 +786,9 @@ at the version its
 [evaluation record](../docs/engineering/tool-evaluations/README.md) pins
 (D7141-069); electron-builder is not adopted. A security release follows
 each Electron security patch within 14 days. The CLI's Node floor
-(REQ-CLI-006) is the release that `.github/tool-pins.json` names, 24.22.3
-at this version, and it follows each 24.x security release through a
-change to that file, not to a requirement (RFC-0008 Design, "Toolchain").
+(REQ-CLI-006) is the floor that `.github/tool-pins.json` names (24.24.0 at
+this version), and it follows each 24.x security release through a change
+to that file, not to a requirement (RFC-0008 Design, "Toolchain").
 
 ## Alternatives
 

@@ -8,6 +8,11 @@
 
 Versions:
 
+- v1.5 (2026-12-09, mission 2e00-14-amend-rfc1): follows
+  [RFC-0012](0012-search.md), "Changes other documents need": REQ-ING-001's
+  field map gives each field its search role (`text`, `tool`, `harness` or
+  `none`; RFC-0012 REQ-SRC-007, 023, 105). The ID keeps its number while
+  this RFC is Proposed.
 - v1.4 (2026-12-09, doc review dcbb-4-doc-0003): the test plan names the
   Claude Code input directories `cc-<case>/`, takes `session-2x` from
   7141-20 rather than the 7141-2 builder, and links the fixture rules;
@@ -77,7 +82,7 @@ The format research shapes the design:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-ING-001 | Each adapter shall declare, as data in `packages/core`, its name and version (`MAJOR.MINOR.PATCH` with an optional pre-release and no build metadata, RFC-0002 "Adapter upgrades"), the harness it reads, its claim rules, its field map and field catalog, the harness-native hashes it verifies, its credential names and its harness's documented local retention (or `unknown`). [example] |
+| REQ-ING-001 | Each adapter shall declare, as data in `packages/core`, its name and version (`MAJOR.MINOR.PATCH` with an optional pre-release and no build metadata, RFC-0002 "Adapter upgrades"), the harness it reads, its claim rules, its field map, with each field's search role (`text`, `tool`, `harness` or `none`, RFC-0012 REQ-SRC-007, 023, 105), and field catalog, the harness-native hashes it verifies, its credential names and its harness's documented local retention (or `unknown`). [example] |
 | REQ-ING-002 | For the same input bytes, an adapter shall produce byte-identical records at the same adapter version on every OS and runtime; any change to a record it produces shall come with a new adapter version. [property] |
 | REQ-ING-003 | Ingest shall decide whether a directory entry is claimed, by which adapter and as what (transcript candidate, source set, preserved file or sidecar), from the entry's path relative to the chosen root, its name and its type only (Design, "Claim rules"), never from its content. [property] |
 | REQ-ING-004 | The JSON Lines router shall test the first 64 lines of each file it receives, in order, against the content signatures (Design, "Content signatures") and give the file to the adapter whose signature the first matching line satisfies; a line over the parse limit (REQ-SEC-055) counts toward the 64 and is not parsed; if no line matches, then the file shall be stored with a `no-identity` observation (REQ-DED-008). [example] |
