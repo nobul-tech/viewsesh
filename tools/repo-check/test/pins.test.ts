@@ -519,6 +519,197 @@ test('REQ-BLD-093 a .github/tool-pins.json that is a JSON array fails and is nam
   assertFinding(checkPins(fixtureRepo(t, files)), REQ, PINS, 'tool-pins.json');
 });
 
+// Added with the code (305f-15-4-pins-code): the branches the check adds for
+// malformed pins entries and for workflow shapes, each with a test that
+// fails when the branch is removed.
+
+/** Asserts no finding message prints `undefined` in place of a value. */
+function assertNoUndefined(r: CheckResult): void {
+  const bad = r.findings.filter((f) => f.message.includes('undefined'));
+  assert.deepEqual(bad, [], 'expected every finding to name its values');
+}
+
+/** Sets (or, for undefined, deletes) the value at `keys` in a JSON object. */
+function setAt(target: Record<string, unknown>, keys: string[], value: unknown): void {
+  let at = target;
+  for (const key of keys.slice(0, -1)) at = at[key] as Record<string, unknown>;
+  const last = keys[keys.length - 1];
+  if (value === undefined) delete at[last];
+  else at[last] = value;
+}
+
+// Each case: the JSON path a finding names, the keys to change, the new value
+// (undefined deletes it), and the workflows that may also report, since a
+// pins file without an `actions` object pins no zizmor version.
+const MALFORMED: [string, string[], unknown, string[]][] = [
+  ['tools', ['tools'], 5, []],
+  ['node', ['node'], [], []],
+  ['actions', ['actions'], 'x', [CI, PLATFORMS]],
+  ['tools.gitleaks', ['tools', 'gitleaks'], null, []],
+  ['tools.gitleaks.version', ['tools', 'gitleaks', 'version'], 9, []],
+  ['tools.gitleaks.record', ['tools', 'gitleaks', 'record'], undefined, []],
+  ['tools.gitleaks.platforms', ['tools', 'gitleaks', 'platforms'], [], []],
+  ['tools.gitleaks.platforms.linux-x64', ['tools', 'gitleaks', 'platforms', 'linux-x64'], 'x', []],
+  ['tools.gitleaks.platforms.linux-x64.url', ['tools', 'gitleaks', 'platforms', 'linux-x64', 'url'], undefined, []],
+  ['tools.gitleaks.platforms.win32-x64.sha256', ['tools', 'gitleaks', 'platforms', 'win32-x64', 'sha256'], 1, []],
+  ['node.floor', ['node', 'floor'], 28, []],
+  ['node.releases', ['node', 'releases'], null, []],
+  [`node.releases.${RELEASE}`, ['node', 'releases', RELEASE], [], []],
+  [`node.releases.${RELEASE}.record`, ['node', 'releases', RELEASE, 'record'], undefined, []],
+  [`node.releases.${FLOOR}.sqlite`, ['node', 'releases', FLOOR, 'sqlite'], 3, []],
+  [`node.releases.${FLOOR}.archives`, ['node', 'releases', FLOOR, 'archives'], 'x', []],
+  [`node.releases.${RELEASE}.archives.linux-x64`, ['node', 'releases', RELEASE, 'archives', 'linux-x64'], 0, []],
+  [`node.releases.${RELEASE}.archives.linux-x64.file`, ['node', 'releases', RELEASE, 'archives', 'linux-x64', 'file'], undefined, []],
+  [`node.releases.${FLOOR}.archives.win32-x64.sha256`, ['node', 'releases', FLOOR, 'archives', 'win32-x64', 'sha256'], false, []],
+  ['actions.example', ['actions', 'example'], 7, []],
+  ['actions.example.version', ['actions', 'example'], { record: ZIZMOR_RECORD }, []],
+  ['actions.example.record', ['actions', 'example'], { version: ZIZMOR }, []],
+];
+
+for (const [label, keys, value, alsoAt] of MALFORMED) {
+  test(`REQ-BLD-093 a malformed ${label} in tool-pins.json is named there once and left out of every comparison`, (t) => {
+    const pins = JSON.parse(json(validPins())) as Record<string, unknown>;
+    setAt(pins, keys, value);
+    const r = checkPins(fixtureRepo(t, { ...tree(), [PINS]: json(pins) }));
+    const atPins = r.findings.filter((f) => f.path === PINS);
+    assert.equal(atPins.length, 1, `expected one finding at ${PINS}; got ${JSON.stringify(r.findings)}`);
+    assert.ok(atPins[0].message.includes(label), `expected the finding to name ${label}; got ${atPins[0].message}`);
+    assert.deepEqual(
+      r.findings.filter((f) => f.path !== PINS && !alsoAt.includes(f.path)),
+      [],
+    );
+    assertNoUndefined(r);
+  });
+}
+
+test('REQ-BLD-093 a missing .github/tool-pins.json is named as missing', (t) => {
+  const files = tree();
+  delete files[PINS];
+  assertFinding(checkPins(fixtureRepo(t, files)), REQ, PINS, 'tool-pins.json', 'missing');
+});
+
+test('REQ-BLD-093 a .github/tool-pins.json that is a JSON array is one finding, not one per missing section', (t) => {
+  const r = checkPins(fixtureRepo(t, { ...tree(), [PINS]: '[]\n' }));
+  assert.equal(r.findings.length, 1, JSON.stringify(r.findings));
+  assertFinding(r, REQ, PINS, 'tool-pins.json', 'not a JSON object');
+});
+
+test('REQ-BLD-093 workflows are checked in file-name order', (t) => {
+  const names = ['z.yml', 'a.yaml', 'm.yml', 'b.yml'].map((n) => `.github/workflows/${n}`);
+  const extra = Object.fromEntries(names.map((n) => [n, 'name: x\n']));
+  const r = check(t, { extra });
+  const workflows = r.checked.filter((c) => c.startsWith('.github/workflows/'));
+  assert.deepEqual(workflows, [...workflows].sort());
+  assertChecked(r, names);
+});
+
+test('REQ-BLD-093 without .node-version the Node release set is left to REQ-BLD-008, and the rest is checked', (t) => {
+  const files = tree();
+  delete files['.node-version'];
+  const r = checkPins(fixtureRepo(t, files));
+  assertNoFinding(r, REQ);
+  assertChecked(r, [PINS, NODE_RECORD, GITLEAKS_RECORD, ZIZMOR_RECORD, CI, PLATFORMS]);
+});
+
+test('REQ-BLD-093 a repository without .github/workflows has its pins and records checked', (t) => {
+  const files = tree();
+  delete files[CI];
+  delete files[PLATFORMS];
+  const r = checkPins(fixtureRepo(t, files));
+  assertNoFinding(r, REQ);
+  assertChecked(r, [PINS, NODE_RECORD, GITLEAKS_RECORD, ZIZMOR_RECORD]);
+});
+
+test('REQ-BLD-093 a file in .github/workflows that is not .yml or .yaml is not read', (t) => {
+  const notes = '.github/workflows/notes.md';
+  const r = check(t, { extra: { [notes]: 'jobs: [\n' } });
+  assertNoFinding(r, REQ);
+  assert.ok(!r.checked.includes(notes), `expected checked to leave out ${notes}; got ${JSON.stringify(r.checked)}`);
+});
+
+test('REQ-BLD-093 a Node archive under a platform key with no official archive fails, naming the release and platform', (t) => {
+  const pins = validPins();
+  pins.node.releases[RELEASE].archives['sunos-x64'] = { file: `node-v${RELEASE}-sunos-x64.tar.xz`, sha256: sha('sunos') };
+  const r = check(t, { pins });
+  assertFinding(r, REQ, PINS, RELEASE, 'sunos-x64');
+  assertNoUndefined(r);
+});
+
+test('REQ-BLD-093 an Action record file that is missing fails, naming the Action and record', (t) => {
+  const pins = validPins();
+  const missing = 'docs/engineering/tool-evaluations/zizmor-0.md';
+  pins.actions.zizmor.record = missing;
+  assertFinding(check(t, { pins, recordPins: validPins() }), REQ, missing, 'zizmor', missing);
+});
+
+test('REQ-BLD-093 a record two pins share is read once and listed once in checked', (t) => {
+  const r = check(t);
+  assert.equal(r.checked.filter((c) => c === NODE_RECORD).length, 1, JSON.stringify(r.checked));
+  assert.equal(new Set(r.checked).size, r.checked.length, JSON.stringify(r.checked));
+});
+
+test('REQ-BLD-093 workflows of other shapes (scalars where maps or lists stand, empty documents) pass without a finding', (t) => {
+  const odd = [
+    'name: odd',
+    'on: push',
+    'env: plain',
+    'jobs:',
+    '  a: b',
+    '  c:',
+    '    env: [1, 2]',
+    '    steps: none',
+    '  d:',
+    '    steps:',
+    '      - plain',
+    '      - env:',
+    '      - uses: 5',
+    '',
+  ].join('\n');
+  const extra = { '.github/workflows/odd.yml': odd, '.github/workflows/empty.yml': '', '.github/workflows/scalar.yml': 'just text\n' };
+  const r = check(t, { extra });
+  assertNoFinding(r, REQ);
+  assertChecked(r, Object.keys(extra));
+});
+
+test('REQ-BLD-093 a pinned env key set to a list fails, naming the key, and no value prints as undefined', (t) => {
+  const r = check(t, { workflows: { platformsVersion: `[${GITLEAKS}]` } });
+  assertFinding(r, REQ, PLATFORMS, 'GITLEAKS_VERSION');
+  assertNoUndefined(r);
+});
+
+test('REQ-BLD-093 a zizmor-action step fails when tool-pins.json pins no zizmor version, naming actions.zizmor', (t) => {
+  const pins = validPins();
+  pins.actions = {};
+  const r = check(t, { pins });
+  assertFinding(r, REQ, CI, 'zizmor', 'actions.zizmor');
+  assertFinding(r, REQ, PLATFORMS, 'zizmor', 'actions.zizmor');
+  assertNoUndefined(r);
+});
+
+test('REQ-BLD-093 a zizmor-action step without a version input names with.version and the pinned version', (t) => {
+  const r = check(t, { workflows: { ciZizmor: undefined } });
+  assertFinding(r, REQ, CI, 'with.version', ZIZMOR);
+  assertNoUndefined(r);
+});
+
+test('REQ-BLD-093 a zizmor-action step whose with is not a map fails, naming with.version', (t) => {
+  const plain = [
+    'name: plain',
+    'on: push',
+    'jobs:',
+    '  lint:',
+    '    runs-on: ubuntu-24.04',
+    '    steps:',
+    `      - uses: zizmorcore/zizmor-action@${ZIZMOR_ACTION_COMMIT}`,
+    '        with: plain',
+    '',
+  ].join('\n');
+  const file = '.github/workflows/plain.yml';
+  const r = check(t, { extra: { [file]: plain } });
+  assertFinding(r, REQ, file, 'with.version');
+  assertNoUndefined(r);
+});
+
 // The real repository passes (shared contract item 4).
 
 test('REQ-BLD-093 the repository workflows and records agree with .github/tool-pins.json', () => {
