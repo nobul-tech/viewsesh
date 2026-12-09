@@ -10,7 +10,8 @@
   v1.8 by mission 7141-60-squash-merge; v1.9 by mission
   7141-62-rfc8-accept; v1.10 by mission 7141-73-harness-rfcs; v1.11 by
   mission 2e00-16-amend-rfc4-8 and orchestrator 7141-68-search-rfc; v1.12
-  by mission 7141-75-spike-amendments
+  by mission 7141-75-spike-amendments; v1.13 by mission
+  7141-74-files-logging-rfc and orchestrator 7141-77-pr34-finish
 - Supersedes:
 - Superseded by:
 
@@ -30,7 +31,12 @@ Versions:
   note names RFC-0013's lint bans; "Builds" adds the Squirrel maker's
   `name`, the macOS `Info.plist` usage descriptions and the Linux
   `chrome-sandbox`; `platforms.yml` gains the `file-tree` job. Doc review
-  fef5-13: wording only.
+  fef5-13: wording only. Conformance review fef5-11 (M9): the text after
+  "Naming conventions" says which row holds REQ-BLD-075's user-data
+  directory name, that RFC-0013's paths module takes its directory names
+  from REQ-BLD-075's constants, and that the main process sets `userData`
+  to the config role (RFC-0013 REQ-PTH-009) in place of deriving it from
+  the app name.
 - v1.12 (2026-12-09, mission 7141-75-spike-amendments; by pull request,
   D7141-056): spike 7141-65 answers RFI 8097-4-5
   ([research 7141-65](../docs/research/7141-65-vitest-electron.md)):
@@ -751,9 +757,15 @@ lowercase, like the project's; files and directories use kebab case.
 | Deployment environment | `release` | REQ-BLD-064 |
 | Labels | `rfc`, `structural` | "Rulesets" |
 
-The desktop workspace's `productName` is `viewsesh`, and the main process
-sets the app name from the core's constant before it reads any path, so
-Electron's `userData` and the CLI's lookup agree.
+The desktop workspace's `productName` is `viewsesh`. REQ-BLD-075's
+user-data directory name is the "Application directories" row's
+`viewsesh` (`viewsesh-dev` in dev and test builds; `nobul\viewsesh` on
+Windows). RFC-0013's paths module takes its directory names from
+REQ-BLD-075's constants, so the packager configuration, the app and the
+CLI agree on them (RFC-0001 REQ-STO-055). The main process sets the app
+name from those constants, and sets Electron's `userData` to the config
+role's directory before `ready` (RFC-0013 REQ-PTH-009), so `userData`
+and the CLI's lookup agree.
 
 ### Package boundaries
 

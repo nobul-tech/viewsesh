@@ -19,7 +19,11 @@ Versions:
   user-data directory (RFC-0013's config role). `updates-off`
   (REQ-UPD-004) keeps its place: the user-data directory is the config
   role. Doc review fef5-13: "Changes other documents need" adds RFC-0004
-  v1.18 (T21 maps REQ-SEC-316).
+  v1.18 (T21 maps REQ-SEC-316). Conformance review fef5-11: REQ-SEC-316
+  has the permissions of RFC-0002 REQ-SEC-061 and 094, since on Windows
+  RFC-0002 now keeps the inherited ACL in place of an owner-only one,
+  and its test row reads modes on macOS and Linux and inherited ACLs on
+  Windows.
 - v1.6 (2026-12-09, mission 7141-72-docs-followups), by pull request
   (D7141-056), no requirement ID or obligation changed: the manifest
   example's `build_hash` is 64 hex, as RFC-0008's "Build identity" has it
@@ -205,7 +209,7 @@ for v0.1; Design, "Versions" says what v0.2 adds.
 | REQ-SEC-305 | The app shall reject a manifest whose repository or tag differs from the build's repository and the tag it read, whose version is not a SemVer 2.0.0 version greater than both the running version and the highest version it verified before under the key it embeds, or, on the automatic route, that has no entry for the running platform, architecture and route. [property] |
 | REQ-SEC-306 | The update process shall accept a downloaded file only if its size and SHA-256 equal its signed manifest entry, shall stop reading at the declared size, and shall delete a file that fails. [property] |
 | REQ-SEC-307 | Superseded by REQ-SEC-316 (v1.7). Update files shall be written only in an `updates` directory under the app's user-data directory, owner-only as RFC-0002 REQ-SEC-061, opened without following links, under names that match `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`; at start, the app shall delete the files of updates that failed or are installed. [property] |
-| REQ-SEC-316 | Update files shall be written only in an `updates` directory under the cache role of [RFC-0013](0013-application-files-and-logging.md) ("Locations"), owner-only as RFC-0002 REQ-SEC-061, opened without following links, under names that match `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`; at start, the app shall delete the files of updates that failed or are installed. [property] |
+| REQ-SEC-316 | Update files shall be written only in an `updates` directory under the cache role of [RFC-0013](0013-application-files-and-logging.md) ("Locations"), with the permissions of RFC-0002 REQ-SEC-061 and 094, opened without following links, under names that match `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`; at start, the app shall delete the files of updates that failed or are installed. [property] |
 | REQ-SEC-308 | The automatic route shall give the platform installer only files that passed REQ-SEC-306, by local path, and never a network URL. [example] |
 | REQ-SEC-309 | Only the update process's network module shall import an HTTP client, and only the main process's install module shall import Electron `autoUpdater`; a lint rule shall fail any other import. [example] |
 | REQ-SEC-310 | The notify route shall open only `https://github.com/<repository>/releases/tag/v<version>`, built from the build's repository constant and a version that passed REQ-SEC-305, and only when the user clicks it. [example] |
@@ -691,7 +695,7 @@ REQ-BLD-062).
 | Packaging test: the release build ignores a feed URL in environment, arguments and settings | REQ-SEC-303 |
 | Property over generated manifests and signature files: oversized, unsigned, wrong-key, altered-byte, other-repository, other-tag, equal, older, below the high-water mark and malformed versions, a missing entry on the automatic route; each rejected before or at parse | REQ-SEC-304, 305 |
 | Property over generated downloads: short, long, altered by one byte; each deleted and reported; a file larger than declared stops at the declared size | REQ-SEC-306 |
-| Unit on three OSes: `updates` directory modes and ACLs, a planted symlink refused, generated `local_name` values with separators, `..`, leading dots and reserved names refused, leftovers deleted at start; the directory is under RFC-0013's cache role | REQ-SEC-316 |
+| Unit on three OSes: `updates` directory modes on macOS and Linux and inherited ACLs on Windows, a planted symlink refused, generated `local_name` values with separators, `..`, leading dots and reserved names refused, leftovers deleted at start; the directory is under RFC-0013's cache role | REQ-SEC-316 |
 | Lint fixtures: an HTTP client or `autoUpdater` import outside the two modules fails | REQ-SEC-309 |
 | Unit: the link is built from the constant and the verified version; a manifest URL field is ignored; nothing opens without a click | REQ-SEC-310 |
 | Workflow check of `release.yml`: no step holds or reads a private key, publishing waits for the uploaded signature file; a scan of the repository, logs and artifacts finds no private key | REQ-SEC-311 |

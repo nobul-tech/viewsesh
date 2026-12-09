@@ -18,14 +18,19 @@ mission 7141-19):
   `SearchIndex` module writes, and places SQLite's own temporary files in
   each process's `work/<id>/` under RFC-0013's cache role; REQ-PRV-050's
   no-library working copies move from the OS temporary directory to the
-  cache role; REQ-SEC-061 keeps 0700 and 0600 on macOS and Linux and the
-  inherited ACL on Windows, and REQ-SEC-068 checks macOS and Linux only;
-  their test rows follow. "Local disks only" and the network file system
-  question stay as mission 7141-75's v1.13 left them. Doc review
-  fef5-12: this entry places `index/CACHEDIR.TAG` with its writer;
-  "Library files" calls the library owner-only on macOS and Linux, as
-  REQ-SEC-061 now reads, and its SQLite bullet is split and says the
-  packaged `--cli` mode chooses its own `work/<id>/`.
+  cache role; REQ-SEC-061 keeps 0700 and 0600 on macOS and Linux, new
+  REQ-SEC-094 holds the inherited ACL on Windows, and REQ-SEC-068 checks
+  macOS and Linux only; their test rows follow. "Local disks only" and
+  the network file system question stay as v1.13 (pull request 33) left
+  them. Doc review fef5-12: this entry places `index/CACHEDIR.TAG` with
+  its writer; "Library files" calls the library owner-only on macOS and
+  Linux, as REQ-SEC-061 now reads, and its SQLite bullet is split and
+  says the packaged `--cli` mode chooses its own `work/<id>/`.
+  Conformance review fef5-11: REQ-SEC-061's Windows clause becomes
+  REQ-SEC-094, so each holds one obligation; REQ-SEC-068's note on
+  Windows moves to "Library files"; REQ-PRV-050 and "Security and
+  privacy" no longer call the library owner-only on Windows; "One
+  writer" places `pending/` in RFC-0013's data role, as RFC-0001 does.
 - v1.13 (2026-12-09, mission 7141-75-spike-amendments): the results of
   [spike 7141-65](../docs/research/7141-65-writer-lock.md) on the writer
   lock, run on macOS, Ubuntu 24.04 and 26.04 and Windows Server 2025,
@@ -216,7 +221,7 @@ Terms are defined under [Design](#design).
 | REQ-PRV-049 | If no attempt is stable, then ingest shall record the last copy's hash beside the observed hashes and mark the occurrence "copied while live". [example] |
 | REQ-PRV-032 | If a file's end size differs from its start size, then its occurrence shall record both sizes, mark it "grew during acquisition" or "shrank during acquisition", and state the bytes not acquired. [example] |
 | REQ-PRV-006 | The store shall never open a source file or a stored file with SQLite in place. [example] |
-| REQ-PRV-050 | Parsing and verification shall use a working copy rebuilt from stored bytes in an owner-only directory of its own process under the library's `work/` directory (Design, "Library files"), or, when there is no library, in its own `work/<id>/` under RFC-0013's cache role (RFC-0013 REQ-PTH-016). [example] |
+| REQ-PRV-050 | Parsing and verification shall use a working copy rebuilt from stored bytes in a directory of its own process under the library's `work/` directory (Design, "Library files"), or, when there is no library, in its own `work/<id>/` under RFC-0013's cache role (RFC-0013 REQ-PTH-016). [example] |
 | REQ-PRV-051 | A working copy that parsing or verification uses (REQ-PRV-050) shall be deleted after use. [example] |
 | REQ-PRV-007 | Ingest shall compute each file's SHA-256 over the bytes as read, before splitting them into lines. [example] |
 | REQ-PRV-008 | If a file rebuilt from the store hashes differently from the bytes as read, then ingest shall roll back that file. [example] |
@@ -418,10 +423,11 @@ IDs REQ-SEC-050 to 099 ([ranges](README.md#requirement-id-ranges)).
 | REQ-SEC-087 | The `Store` module shall refuse a library whose schema differs from the one that migration steps 1 to its schema version build (REQ-STO-025, 042; no extra table, trigger, view or index). [example] |
 | REQ-SEC-088 | If the `Store` module refuses a library under REQ-SEC-087, then it shall record the refusal in the product log. [example] |
 | REQ-SEC-060 | During ingest, `PRAGMA quick_check` and every statement on a foreign SQLite file shall run in a parse process that holds no handle on the library; the store process counts rows and holds the transaction. At the row budget (default 10,000,000 rows) REQ-PRV-040 applies; if a statement is still running at the watchdog (default 60 s), then the store process shall kill the parse process (SIGKILL; Windows `TerminateProcess`), roll back that set and continue with the next (REQ-PRV-040, REQ-SEC-057). A search shall stop after 2 s, report itself incomplete and write nothing to the store. [example] |
-| REQ-SEC-061 | On macOS and Linux, the library directory and every file in it, working copies included, shall be readable and writable only by the OS user who owns them (0700 and 0600; RFC-0013 REQ-SEC-500, 501, 530); on Windows they shall keep the ACL they inherit from the folder they are in (D7141-135; RFC-0013 REQ-SEC-502). [example] |
+| REQ-SEC-061 | On macOS and Linux, the library directory and every file in it, working copies included, shall be readable and writable only by the OS user who owns them (0700 and 0600; RFC-0013 REQ-SEC-500, 501, 530). [example] |
+| REQ-SEC-094 | On Windows, the library directory and every file in it, working copies included, shall keep the ACL they inherit from the folder they are in (D7141-135; RFC-0013 REQ-SEC-502). [example] |
 | REQ-SEC-067 | If a chosen library location is an existing directory that is not empty, holds no viewsesh library and is not an interrupted creation (Design, "Library files"), then viewsesh shall refuse it. [example] |
 | REQ-SEC-089 | If a chosen library location is an existing directory that is not empty, holds no viewsesh library and is not an interrupted creation (Design, "Library files"), then viewsesh shall change nothing in it. [example] |
-| REQ-SEC-068 | When the library opens on macOS or Linux, viewsesh shall check the permissions of REQ-SEC-061 and report each file that differs (on Windows, RFC-0013 REQ-SEC-503 logs that the ACL is not checked). [example] |
+| REQ-SEC-068 | When the library opens on macOS or Linux, viewsesh shall check the permissions of REQ-SEC-061 and report each file that differs. [example] |
 | REQ-SEC-090 | When the library opens, viewsesh shall never change permissions recursively. [example] |
 | REQ-SEC-091 | When a process takes the writer lock, it shall delete each `work/` directory whose `owner.lock` was last modified more than 60 s before and whose owner lock it can take, and each one that has no `owner.lock` and was last modified more than 60 s before (both checked with `fs.stat`), never one whose owner lock is held. [example] |
 | REQ-SEC-092 | When a process deletes a `work/` directory under REQ-SEC-091, it shall log the deletion (RFC-0001 REQ-SEC-020, 048, 049). [example] |
@@ -770,7 +776,8 @@ custody_log(seq PK, entry_json, entry_hash)
 ### Library files
 
 The library is one directory (RFC-0001 REQ-STO-001, 003 and 054),
-owner-only on macOS and Linux (REQ-SEC-061), named after the conventions of
+owner-only on macOS and Linux (REQ-SEC-061) and under the ACL it inherits
+from its folder on Windows (REQ-SEC-094), named after the conventions of
 [RFC-0008](0008-repository-build-release.md), "Naming conventions":
 
 | Name | Holds |
@@ -798,6 +805,9 @@ owner-only on macOS and Linux (REQ-SEC-061), named after the conventions of
   under the lock (REQ-SEC-067).
 - The settings file that names the library's location is in the user-data
   directory, outside the library (RFC-0001, "Library location").
+- When the library opens on macOS or Linux, REQ-SEC-068 checks the modes
+  of REQ-SEC-061. On Windows nothing checks the inherited ACL; RFC-0013
+  REQ-SEC-503 logs `library.acl-unchecked` in its place.
 - SQLite's own temporary files (sort spills, transient indexes) go to a
   second `work/<id>/` of each process, under RFC-0013's cache role. The
   process's parent chooses its path (the CLI in packaged `--cli` mode
@@ -855,8 +865,8 @@ owner-only on macOS and Linux (REQ-SEC-061), named after the conventions of
   whole run, so the CLI can write while the app is idle. The main process never
   opens the library: when a utility process, renderer or export window exits
   unexpectedly, it saves the exit's details as a pending `process-exit`
-  entry, an owner-only file under `pending/` in the user-data directory
-  (RFC-0001, "Components"), and starts a new utility process, which appends
+  entry, a file under `pending/` in RFC-0013's data role (RFC-0001,
+  "Components"), and starts a new utility process, which appends
   the pending entries before any other writing job and skips a file whose ID
   the log already holds (RFC-0001 REQ-SEC-013, 016, 034 to 046). The queue
   of writing jobs lives in the main process, so a utility crash loses no
@@ -1066,7 +1076,9 @@ data names, for each acquisition, the host, OS user, chosen root and
 custodian, and the paths and metadata of its files (REQ-PRV-030). `verify`
 never writes beside its target. Secrets are reported, never removed, and
 long ones also sit in the search index (D7141-043). The library is
-owner-only and not encrypted (D7141-028). One process writes at a time
+owner-only on macOS and Linux (REQ-SEC-061), keeps its folder's inherited
+ACL on Windows (REQ-SEC-094), and is not encrypted (D7141-028). One
+process writes at a time
 (REQ-STO-020, 035), so two writers cannot fork the custody chain or delete
 each other's working copies; neither a newer adapter nor a migration
 changes a stored row's hash (REQ-STO-100, REQ-PRV-091). Coding agents are
@@ -1114,7 +1126,7 @@ denied reads of the credential list (RFC-0004 REQ-SEC-155).
 | Injectable file system: an entry swapped for a symlink or FIFO between check and open; mocked placeholder attributes on each OS; a 2-link file | REQ-SEC-063, 064, 072 to 075 |
 | Generated bombs (a 1 GiB line with no newline; a line just under the parse limit of `{},` repeated; nesting 100,000; a Brotli bomb; a declared size of 1 KiB over 1 GiB of data; a store.db whose one blob holds 4 MiB - 1 and 64 MiB of `{},`; a protobuf blob of 10,000,000 empty fields; a 200 MiB blob column; a row over `SQLITE_LIMIT_LENGTH`): each finishes under 512 MiB peak memory with its observation, keeps the version's other records, and gives the record hash its locator defines; prototype and duplicate keys | REQ-SEC-055 to 058, 066, 077, 081 to 083 |
 | Malformed, oversized and slow-query SQLite fixtures; connection options, limits, the row budget and the watchdog asserted; a search stopped at 2 s writes nothing; a library with one extra trigger is refused, the app's own library reopens | REQ-SEC-059, 060, 065, 084 to 088 |
-| Modes on macOS and Linux (0700 and 0600, `node:sqlite`'s own files included); on Windows, every entry's ACEs read inherited (`Get-Acl`) and no ACL call is made | REQ-SEC-061 |
+| Modes on macOS and Linux (0700 and 0600, `node:sqlite`'s own files included); on Windows, every entry's ACEs read inherited (`Get-Acl`) and no ACL call is made | REQ-SEC-061, 094 |
 | On three OSes: a non-empty foreign folder chosen as the library is refused and keeps its entries, modes and times; on macOS and Linux, a library with one file at a wider mode is reported and left as found; working copies left by a killed process are deleted when the writer lock is next taken and each deletion is logged | REQ-SEC-067, 068, 089 to 092 |
 | Non-UTF-8 Linux names and lone-surrogate Windows names round-trip; export paths never come from stored paths; two rowids differing only above bit 53 give two records | REQ-SEC-062, 093, REQ-PRV-013 |
 | Corpus tier over a pinned, gitignored list of the archive's paths and SHA-256s (2026-12-08): exact distinct-line count and uncompressed distinct-line bytes over the list; every source round-trips; a second ingest adds 0 lines, files, versions and records and 1 acquisition; the count of `same-id` observations is reported, so each adapter can list the benign causes it measures | REQ-STO-011, REQ-DED-001, 010 |

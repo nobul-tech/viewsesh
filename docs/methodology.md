@@ -12,7 +12,9 @@ non-evidence with their caps and retention, the hand-over as the
 supported copy of a library and what its hash covers, and derived data
 kept out of backups. Like v0.10, it records RFC designs ahead of the
 code. Doc review fef5-14 added unknown file systems and the CLI's
-warning, that the path hashes are plain, and what stays in backups.
+warning, that the path hashes are plain, and what stays in backups;
+conformance review fef5-11: the confirmation covers the sync folders
+viewsesh detects, not every one.
 v0.10 (2026-12-09, mission 2e00-15-amend-rfc2): search's derived values
 (the `search-*-v1` methods) and two known limitations of search, from
 [RFC-0012](../rfcs/0012-search.md), "Changes other documents need". They
@@ -121,9 +123,11 @@ viewsesh keeps the default library, its settings, logs written while no
 library is open, and rebuildable caches where
 [RFC-0013](../rfcs/0013-application-files-and-logging.md) names them for
 each OS ("Locations"). A library the user places elsewhere is refused on
-a network file system; in a synced folder or on an unknown file system,
-the app asks the user to confirm it and the CLI warns (D7141-132;
-RFC-0013, "Location checks").
+a network file system; in a sync client's folder that viewsesh detects,
+or on a file system it does not recognise, the app asks the user to
+confirm it and the CLI warns (D7141-132). viewsesh does not yet detect
+every sync client's folders, and the first-run notice names those it
+misses (RFC-0013, "Location checks").
 
 - **Product logs are not evidence.** They record what viewsesh did as
   typed events (counts, hashes, codes), with no record text and paths

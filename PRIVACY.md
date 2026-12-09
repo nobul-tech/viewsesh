@@ -82,10 +82,12 @@ location is `VIEWSESH_HOME` when set, else the location you choose in
 settings, else `library/` in viewsesh's data folder (where each kind of
 file lives on each OS: [RFC-0013](rfcs/0013-application-files-and-logging.md),
 "Locations"). viewsesh refuses a library on a network file system. It asks
-before using one in a folder it knows a sync client copies, such as iCloud
-Drive or OneDrive, or on a disk whose type it does not recognise; it does
-not yet recognise every sync client's folders (D7141-132). The library
-holds, in SQLite databases and product logs:
+before using one in a sync client's folder that it detects, such as
+iCloud Drive on macOS or OneDrive on Windows, or on a disk whose type it
+does not recognise (D7141-132). It does not yet detect every sync
+client's folders, and on Linux it detects none; the first-run notice
+names the sync clients it does not detect (RFC-0013, "Location checks").
+The library holds, in SQLite databases and product logs:
 
 - the bytes of the copied files (each distinct line once; other files
   whole) and the records parsed from them, with a full-text search index
@@ -108,8 +110,10 @@ readable only by your OS user; on Windows they keep the access rules of
 the folder they are in (D7141-135). OS backups may copy `viewsesh.db` and
 the logs; viewsesh keeps the files it can rebuild (the search index and
 working copies) out of backups and OS search indexes where the OS allows
-(D7141-133). On first run the app says what your OS may still back up or
-index, and offers another location.
+(D7141-133). On macOS, Spotlight may index the names and sizes of the
+library's files in Application Support, and extracts no text from them
+(RFC-0013, "Backups and indexers"). On first run the app says what your
+OS may still back up or index, and offers another location.
 
 Search runs on your machine. Semantic search uses a model bundled with
 the app and sends nothing anywhere. Whether or not semantic search is on,
@@ -121,8 +125,9 @@ those files, and the app then builds a new index from the library while
 it runs ([RFC-0012](rfcs/0012-search.md)).
 
 Downloaded updates wait in an `updates` folder in viewsesh's cache folder,
-outside the library and with the same access rules as the library's
-files, until they are installed or discarded.
+outside the library, until they are installed or discarded. On macOS and
+Linux they are readable only by your OS user; on Windows they keep the
+access rules of the folder they are in, as the library's files do.
 
 ## Crash data
 
@@ -173,12 +178,17 @@ library ("What it stores"). To delete everything, quit viewsesh, delete
 the library folder, and delete viewsesh's own folders (config, data,
 state and cache), which hold its settings, logs, caches and any
 downloaded update: on macOS `~/Library/Application Support/viewsesh` and
-`~/Library/Caches/viewsesh`, and its preferences file
-`~/Library/Preferences/tech.nobul.viewsesh.plist`; on Windows
-`%LOCALAPPDATA%\nobul\viewsesh`; on Linux `viewsesh` in `~/.config`,
-`~/.local/share`, `~/.local/state` and `~/.cache` (or the folders your
-`XDG_*` variables name). Exports and hand-over files are separate: delete
-them where you wrote them.
+`~/Library/Caches/viewsesh`, and the preferences file macOS writes for
+it, `~/Library/Preferences/tech.nobul.viewsesh.plist`; on Windows
+`%LOCALAPPDATA%\nobul\viewsesh`, and uninstalling viewsesh deletes its
+install folder, `%LOCALAPPDATA%\viewsesh`; on Linux `viewsesh` in
+`~/.config`, `~/.local/share`, `~/.local/state` and `~/.cache` (or the
+folders your `XDG_*` variables name). On Linux, the font, graphics and
+certificate libraries viewsesh runs also write to folders that other
+apps share: `fontconfig` and `mesa_shader_cache` in `~/.cache`, and
+`pki/nssdb` in `~/.local/share`; deleting them affects those apps too
+(RFC-0013, "Files other components write"). Exports and hand-over files
+are separate: delete them where you wrote them.
 
 ## Questions
 
