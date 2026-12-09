@@ -373,7 +373,7 @@ IDs REQ-SEC-050 to 099 ([ranges](README.md#requirement-id-ranges)).
 | REQ-SEC-068 | When the library opens, viewsesh shall check the permissions of REQ-SEC-061 and report each file that differs. [example] |
 | REQ-SEC-090 | When the library opens, viewsesh shall never change permissions recursively. [example] |
 | REQ-SEC-091 | When a process takes the writer lock, it shall delete each `work/` directory whose `owner.lock` was last modified more than 60 s before and whose owner lock it can take, and each one that has no `owner.lock` and was last modified more than 60 s before (both checked with `fs.stat`), never one whose owner lock is held. [example] |
-| REQ-SEC-092 | When a process deletes a `work/` directory under REQ-SEC-091, it shall log the deletion (RFC-0001 REQ-SEC-020). [example] |
+| REQ-SEC-092 | When a process deletes a `work/` directory under REQ-SEC-091, it shall log the deletion (RFC-0001 REQ-SEC-020, 048, 049). [example] |
 | REQ-SEC-062 | Source paths shall be stored as the exact OS bytes beside a display form. [example] |
 | REQ-SEC-093 | No export or rebuild shall derive an output path from a stored path. [example] |
 
@@ -565,7 +565,7 @@ of its canonical JSON, and `prev_hash` of entry 1 is 64 `0` characters.
 | `export-batch` | `exports`: `[{seq, entry_hash}]` of its K `export` entries; `index`: `{name, hash}`; `container`: `{name, hash, size}` (RFC-0009 REQ-EXP-210) |
 | `handover` | output file hash, library content and custody roots |
 | `migration` | old and new schema version, library content root before and after |
-| `location-change` | old and new library path (hex) and each library's head; written in the old library, and the new library's first entry cites it; for an opened hand-over (RFC-0001 REQ-UI-062), the entry that names the file as the old library is written in the copy, which continues the file's chain, never in the file, and records the file's SHA-256 |
+| `location-change` | old and new library path (hex) and each library's head; written in the old library, and the new library's first entry cites it; for an opened hand-over (RFC-0001 REQ-UI-062, 068 to 074), the entry that names the file as the old library is written in the copy, which continues the file's chain, never in the file, and records the file's SHA-256 |
 | `process-exit` | process kind (utility, renderer, export), exit reason and code, the session content root and record locators in progress, and the started entry's seq when an ingest or reparse was running (that run then also gets `ingest-interrupted` or `reparse-interrupted`); `pending`: the pending file's ID; and `exit_utc`: the time of the exit |
 | `verify` (running library) | result, content root, custody anchor |
 
@@ -712,8 +712,8 @@ custody_log(seq PK, entry_json, entry_hash)
 
 ### Library files
 
-The library is one owner-only directory (RFC-0001 REQ-STO-001 and 003,
-REQ-SEC-061), named after the conventions of
+The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
+054, REQ-SEC-061), named after the conventions of
 [RFC-0008](0008-repository-build-release.md), "Naming conventions":
 
 | Name | Holds |
@@ -721,7 +721,7 @@ REQ-SEC-061), named after the conventions of
 | `viewsesh.db`, `viewsesh.db-wal`, `viewsesh.db-shm` | The database of "Storage", in WAL mode; `PRAGMA application_id` is `0x76736573` (ASCII `vses`), which marks a folder as a viewsesh library and is read only through SQLite (REQ-STO-029, 034, 049, REQ-SEC-067), and `PRAGMA user_version` is the schema version (REQ-STO-025) |
 | `viewsesh.lock`, `viewsesh.lock-journal` | The writer lock ("One writer") and the journal SQLite keeps beside it |
 | `work/<id>/` | One process's working copies (REQ-PRV-050), `<id>` 32 random hex characters, with an `owner.lock` (and its journal) that the process creates and locks, as it would the writer lock, at once after it creates the directory, and holds while it lives |
-| `logs/` | Product logs (RFC-0001 REQ-SEC-020): one file per process and UTC day, `viewsesh-<YYYY-MM-DD>-<process ID>.log`, so no two processes write one file; logs are not evidence, and v0.1 deletes none |
+| `logs/` | Product logs (RFC-0001 REQ-SEC-020, 048, 049): one file per process and UTC day, `viewsesh-<YYYY-MM-DD>-<process ID>.log`, so no two processes write one file; logs are not evidence, and v0.1 deletes none |
 
 - A new library is created under its own lock: the creator makes `viewsesh.lock`
   and takes the writer lock, checks again that no `viewsesh.db` exists, builds
@@ -776,11 +776,11 @@ REQ-SEC-061), named after the conventions of
   entry, an owner-only file under `pending/` in the user-data directory
   (RFC-0001, "Components"), and starts a new utility process, which appends
   the pending entries before any other writing job and skips a file whose ID
-  the log already holds (RFC-0001 REQ-SEC-013, 016). The queue of writing
-  jobs lives in the main process, so a utility crash loses no queued job;
-  after three unexpected exits within 60 s the app stops restarting the
-  utility process and says so, and the pending files stay until a utility
-  process appends them. One app instance per user-data directory
+  the log already holds (RFC-0001 REQ-SEC-013, 016, 034 to 046). The queue
+  of writing jobs lives in the main process, so a utility crash loses no
+  queued job; after three unexpected exits within 60 s the app stops
+  restarting the utility process and says so, and the pending files stay
+  until a utility process appends them. One app instance per user-data directory
   (REQ-STO-023) is Electron's `requestSingleInstanceLock`, which `--cli`
   mode never calls, so the packaged CLI runs while the app is open.
 - **Readers.** Listing, showing, searching and paging run short read
@@ -795,8 +795,8 @@ REQ-SEC-061), named after the conventions of
 - **Exit codes.** The CLI adds 4 (the writer lock is busy; retry,
   REQ-STO-021), 5 (the library needs `--migrate`, REQ-STO-045), 6 (the
   library needs a newer viewsesh, REQ-STO-048) and 7 (`verify
-  --expect-root` met an incomplete root, REQ-PRV-078) to RFC-0001
-  REQ-CLI-004's 0 to 3.
+  --expect-root` met an incomplete root, REQ-PRV-078) to RFC-0001's 0 to 3
+  (REQ-CLI-004, 014, 015, 019).
 - **Local disks only.** SQLite's documentation says "WAL does not work over
   a network filesystem" ([WAL](https://www.sqlite.org/wal.html), read
   2026-12-09), and the lock relies on local file locks (Unresolved
@@ -877,7 +877,7 @@ adapter does not rewrite stored records:
   reinstalled after a migration cannot open the migrated library, and its
   release notes say so ([RFC-0010](0010-updates.md) REQ-UPD-018); the
   hand-over made before the migration keeps the older schema, so the older
-  release can open it as a library (RFC-0001 REQ-UI-062).
+  release can open it as a library (RFC-0001 REQ-UI-062, 068 to 074).
 
 ### SQLite limits
 

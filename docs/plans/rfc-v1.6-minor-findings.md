@@ -8,12 +8,14 @@ full text (the review output in the session scratch). NOT new design reviews:
 they stopped on the commander's word ("2 rounds of reviews is fine so stop
 soon"). **Audience**: Whoever writes RFC-0001 and RFC-0002 v1.6.
 
-v1.5 (2026-12-08): m17, m25, m26, m32, m33, m34 and m36 done; m23's
-`record.meta` bound made; m12's question and risk statement added. v1.4: m2, m3,
-m6, m7, m11, m14 and m15 done. v1.3: m24, m35 and m28 done. v1.2: m21, m22 and
-m31 done; m8 and m13 completed after review. v1.1: the first RFC-0001 v1.6 batch
-marked done. v1.0 (2026-12-08), session commander 7141. An issue replaces this
-file once the repository is pushed (D7141-010).
+v1.6 (2026-12-09): m19 and m30 done by RFC-0001 v1.12 and RFC-0002 v1.11
+(mission 7141-63-req-splits). v1.5 (2026-12-08): m17, m25, m26, m32, m33,
+m34 and m36 done; m23's `record.meta` bound made; m12's question and risk
+statement added. v1.4: m2, m3, m6, m7, m11, m14 and m15 done. v1.3: m24, m35
+and m28 done. v1.2: m21, m22 and m31 done; m8 and m13 completed after
+review. v1.1: the first RFC-0001 v1.6 batch marked done. v1.0 (2026-12-08),
+session commander 7141. An issue replaces this file once the repository is
+pushed (D7141-010).
 
 States: **fixed** (v1.5 already meets the finding), **done** (v1.6 made
 the change), **next** (v1.6 makes the change), **question** (v1.6 adds an
@@ -41,7 +43,7 @@ facts that cannot be recovered later, security, or a missing test oracle.
 | m15 | How bundled documents are shown under REQ-SEC-005 and 011 | done | REQ-UI-056: build-time HTML in an in-app view; REQ-SEC-011 allows one listed module |
 | m16 | Custody events missing from REQ-PRV-020 | fixed | REQ-PRV-020 and the `location-change` and `process-exit` events |
 | m17 | Test gaps: bundle scan fails on React; the CSP test is vacuous; no settings spy; no pseudo-terminal | done | Lint over first-party source; CSP tested through a test-only hook; a spy on harness settings paths (the REQ-UI-010 test row). Release-artifact packaging test: fixed; CLI tests on a pseudo-terminal: done |
-| m19 | Compound requirements, wrong tags, ID ranges | next | Split compound requirements (D7141-041); retag. ID ranges: fixed, `rfcs/README.md` reserves every area |
+| m19 | Compound requirements, wrong tags, ID ranges | done | RFC-0001 v1.12 and RFC-0002 v1.11 split them, one obligation per ID (D7141-041; mission 7141-63), and retag. ID ranges: fixed, `rfcs/README.md` reserves every area |
 | m20 | The HTML export CSP blocks its fonts | done | REQ-EXP-007 adds `font-src data:`; the style hash is fixed |
 
 ## RFC-0002
@@ -56,7 +58,7 @@ facts that cannot be recovered later, security, or a missing test oracle.
 | m26 | Credential-list names and how they match | done | The list adds `secrets.json` and `.gemini/config/config.json`; a name matches the file name case-insensitively, a path the path under the root. RFC-0003 adds a name and the leading-dot rule; reading named keys of `state.vscdb` waits for v0.2 |
 | m27 | SQLite limits and statement time bound unnamed | fixed | "SQLite limits", REQ-SEC-060 parse process and watchdog |
 | m28 | A library in an existing folder: recursive permission changes, leftover working copies (high) | done | REQ-SEC-067: a non-empty folder that holds no library is refused; REQ-SEC-068: permissions are checked, never changed recursively, and leftover working copies are deleted and logged |
-| m30 | Compound requirements and EARS form | next | As m19 |
+| m30 | Compound requirements and EARS form | done | As m19 |
 | m31 | Line edge cases without an oracle (high) | done | Final LF: fixed. REQ-PRV-014: an empty line is `unparsed` and marks its file damaged; a line left `unparsed` only by a parse limit does not. REQ-PRV-008: a failed rebuild rolls back the file, or the whole set that holds it. Test rows name the fixtures |
 | m32 | REQ-PRV-012 counts what, and where | done | REQ-PRV-012: occurrences in newly stored lines, per pattern ID and list version, in the ingest report and the outcome custody entry |
 | m33 | Consistency checks for tampered transcripts | done | Dangling references are derived values (RFC-0003 REQ-ING-014); a tampered-fixture test row maps REQ-DED-005 |

@@ -214,7 +214,7 @@ Terms:
 | REQ-UI-018 | When the library location changes, the app shall write a `location-change` custody entry (RFC-0002, "Custody chain"). [example] |
 | REQ-UI-062 | When a user opens a hand-over file (RFC-0002 REQ-PRV-036) into a library location that is absent or empty, the app shall copy the file there. [example] |
 | REQ-UI-068 | When a user opens a hand-over file (RFC-0002 REQ-PRV-036) into a library location that is absent or empty, the app shall leave the original unchanged. [example] |
-| REQ-UI-069 | When a user opens a hand-over file (RFC-0002 REQ-PRV-036) into a library location that is absent or empty, the app shall check the copy as a foreign SQLite file and as a library (RFC-0002 REQ-SEC-059, 065, REQ-STO-019, 026, 027) with an unbroken custody chain (REQ-PRV-024). [example] |
+| REQ-UI-069 | When a user opens a hand-over file (RFC-0002 REQ-PRV-036) into a library location that is absent or empty, the app shall check the copy as a foreign SQLite file and as a library (RFC-0002 REQ-SEC-059, 065, 084 to 088, REQ-STO-019, 026, 027, 034, 043 to 048) with an unbroken custody chain (REQ-PRV-084). [example] |
 | REQ-UI-070 | When a user opens a hand-over file (RFC-0002 REQ-PRV-036) into a library location that is absent or empty, the app shall show the copy's SHA-256 for comparison with the hash recorded when the hand-over was made. [example] |
 | REQ-UI-071 | When a user opens a hand-over file (RFC-0002 REQ-PRV-036) into a library location that is absent or empty, the app shall make the copy the library's `viewsesh.db` only after it has checked the copy (REQ-UI-069) and shown its SHA-256 (REQ-UI-070). [example] |
 | REQ-UI-072 | When the app makes the copy of a hand-over file the library's `viewsesh.db` (REQ-UI-071), it shall log the change as Design, "Library location", says. [example] |
@@ -356,7 +356,7 @@ Terms:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-CLI-001 | The CLI shall provide `ingest`, `list`, `show`, `verify` (with `--session <selector>`, RFC-0002 REQ-PRV-045), `reparse [--harness <name>]` (RFC-0002 REQ-PRV-041), `handover` and `export` (RFC-0009 REQ-EXP-221: HTML, Markdown and JSON; PNG and PDF stay in the app). [example] |
+| REQ-CLI-001 | The CLI shall provide `ingest`, `list`, `show`, `verify` (with `--session <selector>`, RFC-0002 REQ-PRV-045), `reparse [--harness <name>]` (RFC-0002 REQ-PRV-041, 063, 064), `handover` and `export` (RFC-0009 REQ-EXP-221: HTML, Markdown and JSON; PNG and PDF stay in the app). [example] |
 | REQ-CLI-009 | Each CLI command that writes to the library, a migration included, shall accept `--wait <seconds>` (RFC-0002 REQ-STO-021). [example] |
 | REQ-CLI-010 | Each CLI command that opens the library shall accept `--migrate` (REQ-STO-026). [example] |
 | REQ-CLI-011 | When a CLI command is given `--help`, it shall exit 0 and print usage. [example] |
@@ -367,11 +367,11 @@ Terms:
 | REQ-CLI-004 | Every CLI command shall exit 0 on success. [example] |
 | REQ-CLI-014 | Every CLI command shall exit 2 on a usage error, a selector or version key that matches nothing or several, or an output path its command refuses (RFC-0009 REQ-EXP-221). [example] |
 | REQ-CLI-015 | Every CLI command shall exit 3 with the reason when its target or the library cannot be read or opened (REQ-STO-053). [example] |
-| REQ-CLI-016 | Every CLI command shall exit 6 when the library needs a newer viewsesh (RFC-0002 REQ-STO-027). [example] |
-| REQ-CLI-017 | Every CLI command shall exit 5 when the library needs `--migrate` (REQ-STO-026). [example] |
+| REQ-CLI-016 | Every CLI command shall exit 6 when the library needs a newer viewsesh (RFC-0002 REQ-STO-048). [example] |
+| REQ-CLI-017 | Every CLI command shall exit 5 when the library needs `--migrate` (REQ-STO-045). [example] |
 | REQ-CLI-018 | Every CLI command shall exit 4 when it cannot take the writer lock in time (REQ-STO-021). [example] |
 | REQ-CLI-019 | Every CLI command shall exit 1 when it fails after it starts, a `verify` mismatch included, except where REQ-CLI-020 requires 7. [example] |
-| REQ-CLI-020 | `verify --expect-root` shall exit 7 when it meets an incomplete content root (REQ-PRV-040). [example] |
+| REQ-CLI-020 | `verify --expect-root` shall exit 7 when it meets an incomplete content root (REQ-PRV-078). [example] |
 | REQ-CLI-021 | When more than one of the exit codes of REQ-CLI-004 and 014 to 020 applies, a CLI command shall exit with the first that applies in the order 0, 2, 3, 6, 5, 4, then 1 or 7. [example] |
 | REQ-CLI-005 | The CLI shall write control, invisible and bidirectional characters to a terminal as the REQ-UI-026 markers. [property] |
 | REQ-CLI-022 | The CLI shall write raw bytes only with `--raw` to a file or pipe. [example] |
@@ -437,7 +437,7 @@ IDs REQ-SEC-001 to 049 ([ranges](README.md#requirement-id-ranges)).
 | REQ-SEC-020 | The app and the CLI shall write product logs only inside the library, with the permissions of RFC-0002 REQ-SEC-061. [example] |
 | REQ-SEC-048 | The product logs of the app and the CLI shall hold no record content. [example] |
 | REQ-SEC-049 | The product logs of the app and the CLI shall name each source by file hash and locator. [example] |
-| REQ-SEC-021 | Where the CLI runs under plain Node 25 or later, it shall run under `--permission` with read grants only for its code, the library and the command's input (the chosen root of `ingest`, the target of `verify`), read and write grants only for the library, the outputs the command names (`export --out`, `handover <dest>`, `verify --log`) and, when there is no library, one directory it creates for its working copies under the OS temporary directory before it starts under the model (RFC-0002 REQ-PRV-006), `--allow-child-process` only to fork its parse process, and no `--allow-worker`, `--allow-net` or `--allow-addons`. [example] |
+| REQ-SEC-021 | Where the CLI runs under plain Node 25 or later, it shall run under `--permission` with read grants only for its code, the library and the command's input (the chosen root of `ingest`, the target of `verify`), read and write grants only for the library, the outputs the command names (`export --out`, `handover <dest>`, `verify --log`) and, when there is no library, one directory it creates for its working copies under the OS temporary directory before it starts under the model (RFC-0002 REQ-PRV-050), `--allow-child-process` only to fork its parse process, and no `--allow-worker`, `--allow-net` or `--allow-addons`. [example] |
 | REQ-SEC-400 | Where the CLI runs under plain Node 25 or later, it shall fork the parse process with an explicit `execArgv` holding `--permission` and read grants only for its code and its working-copy directory. [example] |
 
 ## Design
@@ -626,9 +626,9 @@ of an entry in the methodology's "Rendering and its transformations": `markdown`
 - Fixed to a window edge, on by default, switchable from the toolbar.
 - Every value is an identifier any store with the same adapter versions,
   SQLite engine and limits rebuilds from the same sources (RFC-0002
-  REQ-PRV-022, 040): harness and native IDs, transcript identity, file and
-  record hashes, locators, the session content root. Store-local row IDs
-  and the custody anchor never appear by default.
+  REQ-PRV-022, 040, 071 to 078): harness and native IDs, transcript
+  identity, file and record hashes, locators, the session content root.
+  Store-local row IDs and the custody anchor never appear by default.
 - Chromium scrolls a native scroll container on the compositor thread,
   before script runs, so a band updated by React would lag the painted rows.
   The session list is not a scroll container (`overflow: clip`, so focus,
@@ -731,17 +731,17 @@ existing library is never mistaken for the hand-over. The utility process
 follows RFC-0002, "Library files", to create the library, but in place of
 building `viewsesh.db.new` it copies the hand-over file to that name,
 opens the copy read-only as a foreign SQLite file (RFC-0002
-REQ-SEC-059: defensive mode, limits, `quick_check`), checks its
-`application_id`, schema version and schema (REQ-SEC-065) and its custody
-chain (REQ-PRV-024). A copy of an earlier schema version needs the user's
-confirmation to migrate (REQ-STO-026) before the rename; on a refusal or
-a failed check it deletes what it created. Then it renames the copy,
-appends the `location-change` entry and only then migrates. The hand-over
-file is never written, and the copy continues its chain, so that entry is
-appended to the copy, naming the file's path and head as the old library,
-with the file's SHA-256 (RFC-0002, "Custody chain"); if another library
-was open, REQ-UI-018's entry is written there too. A library viewsesh
-refuses (REQ-STO-027) gets no entry.
+REQ-SEC-059, 084 to 086: defensive mode, limits, `quick_check`), checks
+its `application_id`, schema version and schema (REQ-SEC-065, 087, 088)
+and its custody chain (REQ-PRV-084). A copy of an earlier schema version
+needs the user's confirmation to migrate (REQ-STO-026) before the rename;
+on a refusal or a failed check it deletes what it created. Then it renames
+the copy, appends the `location-change` entry and only then migrates. The
+hand-over file is never written, and the copy continues its chain, so that
+entry is appended to the copy, naming the file's path and head as the old
+library, with the file's SHA-256 (RFC-0002, "Custody chain"); if another
+library was open, REQ-UI-018's entry is written there too. A library
+viewsesh refuses (REQ-STO-027, 046 to 048) gets no entry.
 
 ### Versions and patches
 
@@ -808,16 +808,16 @@ integrity (REQ-SEC-014) has no effect on Linux and limited value while
 builds are unsigned (D7141-012). The utility and parse processes parse
 hostile input with full Node and file-system privileges: a memory-safety
 flaw in SQLite reached through a crafted store would run as the user.
-RFC-0002's SQLite hardening (REQ-SEC-059) lowers that risk but does not
-remove it. Node's permission model (REQ-SEC-021, 400) confines the CLI's own
-JavaScript but not `node:sqlite` or native code
+RFC-0002's SQLite hardening (REQ-SEC-059, 084 to 086) lowers that risk but
+does not remove it. Node's permission model (REQ-SEC-021, 400) confines the
+CLI's own JavaScript but not `node:sqlite` or native code
 ([spike 7141-32](../docs/research/7141-32-node-perm-spike.md)), so
-REQ-SEC-059, the working copies of RFC-0002 REQ-PRV-006 and an `ATTACHED`
-limit of 0 stay the defence. Grants cannot narrow at runtime, so the CLI
-under plain Node computes them, creates its temporary working-copy
-directory when there is no library, and starts itself again under
-`--permission`; the first process deletes that directory when the second
-exits.
+REQ-SEC-059 and 084 to 086, the working copies of RFC-0002 REQ-PRV-006,
+050 and 051, and an `ATTACHED` limit of 0 stay the defence. Grants cannot
+narrow at runtime, so the CLI under plain Node computes them, creates its
+temporary working-copy directory when there is no library, and starts
+itself again under `--permission`; the first process deletes that
+directory when the second exits.
 
 ## Test plan
 

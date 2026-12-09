@@ -4,6 +4,8 @@ How viewsesh acquires, preserves, verifies and presents AI-agent
 transcripts, written so an examiner or expert can describe and reproduce it.
 Not legal advice.
 
+v0.9 (2026-12-09): citations name the requirements RFC-0001 v1.12 and
+RFC-0002 v1.11 split, one obligation per ID (mission 7141-63-req-splits).
 v0.8 (2026-12-09): builds that change between acquisitions (RFC-0010),
 parses, reparses and one writer per library (RFC-0002 v1.9), the
 transformations and method IDs of the renderers (RFC-0001 REQ-UI-028, 057
@@ -45,7 +47,7 @@ complete this document in v1.0. When to read and update it:
    errors, dedup ratio, round-trip failures). End-to-end tests run on an
    unfused build; the release binary runs a forensic smoke suite, and the
    fuse settings are the only difference
-   ([RFC-0001](../rfcs/0001-architecture.md) REQ-CLI-008).
+   ([RFC-0001](../rfcs/0001-architecture.md) REQ-CLI-008, 027).
 
 ## Acquisition record
 
@@ -89,7 +91,8 @@ acquisitions made by several builds:
   evidence (RFC-0010 REQ-UPD-013; RFC-0002, "Library files").
 - A new build migrates the library's schema only after the user confirms,
   logging each step with the library's content root before and after; no
-  step changes a row hash (RFC-0002 REQ-STO-026, REQ-PRV-037).
+  step changes a row hash (RFC-0002 REQ-STO-026, 043 to 045, REQ-PRV-037,
+  091).
 - A newer adapter re-parses stored sources only when the user asks. Its
   records, a new parse, sit beside the older ones, which are never
   replaced; the reparse is logged with each session's content root before
@@ -111,7 +114,7 @@ acquisitions made by several builds:
   pages, which RFC-0006 will check; it re-renders a Markdown export
   ("Markdown export" below). It re-derives records only with the adapter
   versions its build carries; it checks older parses by their hashes and
-  roots and reports them as not re-derived (RFC-0002 REQ-PRV-035).
+  roots and reports them as not re-derived (RFC-0002 REQ-PRV-035, 081).
 
 ## Rendering and its transformations
 
@@ -121,10 +124,11 @@ with a method ID (RFC-0001 REQ-UI-008; RFC-0009 REQ-EXP-219). Content
 renders from the record bytes through two renderers: the text renderer,
 which decodes and marks, and the content renderer, which lays decoded
 content out (RFC-0001, "Content rendering", D7141-072). Each transformation
-below is a registry entry (RFC-0001 REQ-UI-028); a transformation that the
-code applies and this section does not describe fails the build's tests.
-Shown text, with each transformation undone, gives back the record bytes;
-a property test checks it (RFC-0001 REQ-UI-024 to 028).
+below is a registry entry (RFC-0001 REQ-UI-028, 102, 103); a transformation
+that the code applies and this section does not describe fails the build's
+tests. Shown text, with each transformation undone, gives back the record
+bytes; a property test checks it (RFC-0001 REQ-UI-024 to 028, 085, 102,
+103).
 
 ### Text renderer
 
@@ -154,13 +158,14 @@ The registry IDs are RFC-0001's:
   target in code style; nothing is fetched, opened or made clickable.
 - **tab-stop**: in a code block, a tab advances to the next stop of the
   width the adapter's field catalog states, else 8 columns; the text keeps
-  its tab characters (REQ-UI-058).
+  its tab characters (REQ-UI-095).
 - **pdf-line-continuation**: in a PDF, a line wider than the page continues
   on the next printed line after a continuation mark that is not part of
-  the text (REQ-UI-058).
+  the text (REQ-UI-098).
 - **sgr-style**: in command output, an SGR sequence whose parameters are
   all on RFC-0001's allow-list shows as a style from design tokens instead
-  of a marker; every other escape sequence shows its markers (REQ-UI-059).
+  of a marker; every other escape sequence shows its markers (REQ-UI-059,
+  099).
 - **json-indent**: tool-call arguments show as indented JSON with keys in
   source order, duplicates kept, and every token's text as written; only
   whitespace between tokens changes (REQ-UI-061).
@@ -168,7 +173,7 @@ The registry IDs are RFC-0001's:
 The raw toggle shows a record's decoded text as one code block, with every
 marker and without Markdown rendering or SGR styles (REQ-UI-060). A PDF or
 HTML export's manifest names the session's form and each record whose form
-differs (RFC-0001 REQ-EXP-014).
+differs (RFC-0001 REQ-EXP-025).
 
 ## Derived values and their methods
 
@@ -179,7 +184,7 @@ differs (RFC-0001 REQ-EXP-014).
 | `markdown-export-v1` | A session's Markdown file from its export data file | RFC-0009; "Markdown export" below |
 
 Each other derived value, such as a count or a time range in the library
-view, gets its row here with its first test (RFC-0001 REQ-UI-008, 028).
+view, gets its row here with its first test (RFC-0001 REQ-UI-008, 103).
 
 ## Markdown export
 
