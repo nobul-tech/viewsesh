@@ -9,21 +9,22 @@ in [rfcs/](../rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.32 (2026-12-09): P8 cites D7141-149 (performance judged on the
-commander's Mac, never on CI runners), P4 cites D7141-150 (blink-8M tested
-on his Mac). v1.31: P1 cites D7141-147 and 148 (semantic search on by
-default as an alpha; result aggregation and presentation designed in v0.2
-behind a modular v0.1), P4 cites D7141-146 (no Spotlight marker), P13 cites D7141-144
-and 145 (`@types/node`, the OIDC federation spike), P14 cites D7141-142 and
-143 (OIDC federation in CI, harness subscription tokens kept out of it); P4,
-P10, P11 and P14 state their rules positively (D7141-125), each checked
-against the decisions it cites, with no principle changed; doc review a464-2
-brought the new clauses of P1, P4, P10, P13 and P14 to their decisions'
-wording. v1.30: P21 cites D7141-138 (the `lint:instructions` check); P13
-cites D7141-141 (`REVIEW.md` in place of a hosted review bot), P14 cites
-D7141-139 (observe mode for the `test-first` hook and the mutation gate), P16
-cites D7141-140 (harness targets); doc review 7084-11 brought the new clauses of
-P13 and P14 to their decisions' wording. v1.29: P1 cites D7141-123 (the semantic
+v1.32 (2026-12-09): P8 cites D7141-149 (performance judged on the commander's
+Mac, never on CI runners), P4 cites D7141-150 (blink-8M tested on his Mac only);
+doc review a464-4 brought both new clauses to their decisions' wording and
+refilled this paragraph. v1.31: P1 cites D7141-147 and 148 (semantic search on
+by default as an alpha; result aggregation and presentation designed in v0.2
+behind a modular v0.1), P4 cites D7141-146 (no Spotlight marker), P13 cites
+D7141-144 and 145 (`@types/node`, the OIDC federation spike), P14 cites
+D7141-142 and 143 (OIDC federation in CI, harness subscription tokens kept out
+of it); P4, P10, P11 and P14 state their rules positively (D7141-125), each
+checked against the decisions it cites, with no principle changed; doc review
+a464-2 brought the new clauses of P1, P4, P10, P13 and P14 to their decisions'
+wording. v1.30: P21 cites D7141-138 (the `lint:instructions` check); P13 cites
+D7141-141 (`REVIEW.md` in place of a hosted review bot), P14 cites D7141-139
+(observe mode for the `test-first` hook and the mutation gate), P16 cites
+D7141-140 (harness targets); doc review 7084-11 brought the new clauses of P13
+and P14 to their decisions' wording. v1.29: P1 cites D7141-123 (the semantic
 search backend always runs); P4 cites D7141-123, 126 to 128, 131 to 133 and 135
 (embedding whatever the setting; pause, resume and reindex; file locations,
 synced and network folders, backups and indexers, Windows access control); P5
@@ -99,22 +100,21 @@ A principle changes only through a new decision that supersedes its source.
   incrementally in the background whatever the semantic search setting, so the
   app stays usable and search answers from what is indexed so far; the user can
   pause, resume and reindex the embeddings in the app and the CLI. Whether
-  blink-8M serves as a fast first pass for very large libraries is tested on
-  the commander's Mac. Files live
-  where Windows and Linux expect them: on Windows under
-  `%LOCALAPPDATA%\nobul\viewsesh`, on Linux in the XDG base directories, and
-  logs written with no library open in the state location. Derived data stays
-  out of backups and OS indexers, the library carries indexer markers named the
-  same on every OS, and `viewsesh.db` stays in backups; on macOS the first-run
-  notice says Spotlight may still index the library's file names and sizes,
-  extracting no text. A library on a network file system is refused, one in a
-  synced folder is used after a warning and the user's confirmation, and on
-  Windows v0.1 keeps the profile's inherited access control on its files. The
-  product is free of usage telemetry, and encryption at rest is left to the
-  operating system (D7141-004, D7141-024, D7141-028, D7141-059, D7141-061,
-  D7141-085, D7141-090, D7141-100, D7141-101, D7141-106, D7141-109, D7141-111,
-  D7141-114, D7141-123, D7141-126, D7141-127, D7141-128, D7141-131, D7141-132,
-  D7141-133, D7141-135, D7141-146, D7141-150).
+  blink-8M can serve as a fast first pass for very large libraries is tested,
+  for speed and quality, on the commander's Mac only. Files live where Windows
+  and Linux expect them: on Windows under `%LOCALAPPDATA%\nobul\viewsesh`, on
+  Linux in the XDG base directories, and logs written with no library open in
+  the state location. Derived data stays out of backups and OS indexers, the
+  library carries indexer markers named the same on every OS, and `viewsesh.db`
+  stays in backups; on macOS the first-run notice says Spotlight may still index
+  the library's file names and sizes, extracting no text. A library on a network
+  file system is refused, one in a synced folder is used after a warning and the
+  user's confirmation, and on Windows v0.1 keeps the profile's inherited access
+  control on its files. The product is free of usage telemetry, and encryption
+  at rest is left to the operating system (D7141-004, D7141-024, D7141-028,
+  D7141-059, D7141-061, D7141-085, D7141-090, D7141-100, D7141-101, D7141-106,
+  D7141-109, D7141-111, D7141-114, D7141-123, D7141-126, D7141-127, D7141-128,
+  D7141-131, D7141-132, D7141-133, D7141-135, D7141-146, D7141-150).
 - **P5 One core under an Electron app and a CLI, in one repository.** In v0.1
   the CLI's `--json` output is the one programmatic interface; v0.2 adds a
   read-only MCP server over stdio for agents, specified in its own RFC
@@ -128,9 +128,10 @@ A principle changes only through a new decision that supersedes its source.
 - **P7 Integrity anyone can check offline**, against hashes kept outside the
   library (D7141-011; methodology principle 4).
 - **P8 Claim only what is tested**, and have an outside practitioner review
-  before legal use. Performance is judged on the commander's Mac, where its
-  targets are set and checked, while CI runs the functional tests on every
-  platform (D7141-030, D7141-038, D7141-149; methodology principle 5).
+  before legal use. The product's performance is judged on the commander's
+  Mac, where its targets are set and checked, while CI runs the functional
+  tests on every platform (D7141-030, D7141-038, D7141-149; methodology
+  principle 5).
 - **P9 Report, delete nothing before v0.2.** Secrets are flagged without
   blocking, and redaction is a logged v0.2 overlay. Nothing stored is deleted in
   v0.1; v0.2 supports deleting content, and the indexes are designed for it from

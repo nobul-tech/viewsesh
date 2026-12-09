@@ -11,17 +11,17 @@ rows, in [design-principles.md](design-principles.md) (D7141-050).
 
 v1.40 (2026-12-09): D7141-149 (performance is judged on the commander's Mac,
 never on GitHub's CI runners) and D7141-150 (blink-8M's test as a fast first
-pass runs on his Mac). v1.39: D7141-142 (CI reaches Anthropic's API through
-GitHub OIDC federation), D7141-143 (harness subscription tokens stay out of
-CI), D7141-144 (`@types/node`), D7141-145 (the OIDC federation spike),
-D7141-146 (no Spotlight marker), D7141-147 (semantic search on by default,
-alpha) and D7141-148 (result aggregation and presentation designed in v0.2,
-modular in v0.1); D7141-138
+pass runs on his Mac); this paragraph refilled (doc review a464-4, cosmetic).
+v1.39: D7141-142 (CI reaches Anthropic's API through GitHub OIDC federation),
+D7141-143 (harness subscription tokens stay out of CI), D7141-144
+(`@types/node`), D7141-145 (the OIDC federation spike), D7141-146 (no Spotlight
+marker), D7141-147 (semantic search on by default, alpha) and D7141-148 (result
+aggregation and presentation designed in v0.2, modular in v0.1); D7141-138
 worded as RFC-0005 REQ-HRN-067 specifies the check (it skips quoted text and
 code, and its allow-list holds the other exceptions), its meaning unchanged.
-v1.38: D7141-138 (the `lint:instructions` check enforces D7141-125)
-and D7141-139 to 141 (observe mode for the `test-first` hook and the mutation
-gate, harness targets, no hosted review bot for now). v1.37: D7141-115
+v1.38: D7141-138 (the `lint:instructions` check enforces D7141-125) and
+D7141-139 to 141 (observe mode for the `test-first` hook and the mutation gate,
+harness targets, no hosted review bot for now). v1.37: D7141-115
 (axe-core, test-only) and D7141-118 to 137 (an MCP server in v0.2, the CodeQL
 and attestation Actions, Sigstore entries, `yaml`, release-please, the semantic
 search backend, harness evals, plain positive instructions for agents, pausing,
@@ -204,5 +204,5 @@ decision, then its number in that session (D7141-051).
 | D7141-146 | viewsesh adds no macOS-only marker to keep Spotlight out of the library; the first-run notice says Spotlight may index the library's file names and sizes but extracts no text | 2026-12-09 | commander | RFI 7141-123 ("Should viewsesh add a macOS-only marker to keep Spotlight out of the library? Suggest: no"): "123) no" |
 | D7141-147 | The `search.semantic` setting is on by default in v0.1, labelled alpha | 2026-12-09 | commander | RFI 7141-124 ("semantic search on by default in v0.1?", suggested on and labelled alpha): "124) yes, labled alpha" |
 | D7141-148 | How keyword and semantic results are aggregated and presented to users gets deep design and work in v0.2. v0.1 keeps RFC-0012's fusion and builds it behind a modular architecture, so v0.2 can change aggregation and presentation without reworking the search legs or the store: a fusion-strategy interface, a typed result model between search and the UI, and a relevance evaluation harness | 2026-12-09 | commander | "have we defined how semantic and text search results will be aggregated and presented to users? that should be something lots of thought and work is put into in v.2. v.1 should plan for this with proper architecture/modularity/scaffolding."; the three parts of the v0.1 architecture are the session commander's reading, review after |
-| D7141-149 | GitHub's CI runners are never used to judge performance: performance targets are set and checked on the commander's Mac, an Apple M5 Max with 128 GB. CI still runs the functional tests on every platform. The product's performance targets (RFC-0001's reference machine and its targets, RFC-0012's search targets, RFC-0008's reference-machine performance job) move to his Mac; RFC-0008 REQ-BLD-036's 60-second warning for `npm run check` measures the tooling's speed, not the product's, and stays on the runner | 2026-12-09 | commander | "126) run a performance test only on my mac.  gh CI runners should never be used to judge performance."; the scope (functional tests stay in CI; which targets move; REQ-BLD-036 kept) is the session commander's reading, review after |
+| D7141-149 | GitHub's CI runners are never used to judge performance: performance targets are set and checked on the commander's Mac, an Apple M5 Max with 128 GB. CI still runs the functional tests on every platform. The product's performance targets (RFC-0001's reference machine and its targets, RFC-0012's search targets, RFC-0008's reference-machine performance job) move to his Mac; RFC-0008 REQ-BLD-036's 60-second warning for `npm run check` measures the tooling's speed, not the product's, and stays on the runner | 2026-12-09 | commander | RFI 7141-126: "126) run a performance test only on my mac.  gh CI runners should never be used to judge performance."; the scope (functional tests stay in CI; which targets move; REQ-BLD-036 kept) is the session commander's reading, review after |
 | D7141-150 | blink-8M's speed and quality as a fast first pass for very large libraries are tested on the commander's Mac only, by mission 7141-79, which may download and install what it needs | 2026-12-09 | commander | RFI 7141-126 (whether blink-8M should serve as a fast first pass for very large libraries): "126) run a performance test only on my mac.  gh CI runners should never be used to judge performance.  run a mission to do this.  it can download and install whatever" |
