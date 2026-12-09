@@ -169,7 +169,7 @@ Terms:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-PTH-018 | Each name viewsesh's code chooses for a file or directory below a role's directory or in the library shall match `[a-z0-9][a-z0-9._-]{0,127}`, except `CACHEDIR.TAG` and `.trackerignore`, whose names their tools fix, and update files, which RFC-0010 REQ-SEC-307 names. [property] |
+| REQ-PTH-018 | Each name viewsesh's code chooses for a file or directory below a role's directory or in the library shall match `[a-z0-9][a-z0-9._-]{0,127}`, except `CACHEDIR.TAG` and `.trackerignore`, whose names their tools fix, and update files, which RFC-0010 REQ-SEC-316 names. [property] |
 | REQ-PTH-019 | Each name the paths module gives to an entry below a role's directory shall be the same on every OS. [property] |
 
 ### Writing whole files
@@ -343,7 +343,7 @@ Entries below the roles:
 | `pending/<id>.json`: pending `process-exit` entries (RFC-0001, "Components") | data | main process | until appended | yes | may: the locators of the work an exit stopped |
 | `logs/`: product logs while no library is open | state | writers | 30 days, capped | yes | no |
 | `chromium/`: Electron's `sessionData` | cache | Electron | may be purged | no | no (REQ-SEC-508) |
-| `updates/`: update downloads (RFC-0010 REQ-SEC-307) | cache | update process | until installed or failed | no | no |
+| `updates/`: update downloads (RFC-0010 REQ-SEC-316) | cache | update process | until installed or failed | no | no |
 | `work/<id>/`: each SQLite process's temporary files, and working copies with no library | cache | the process that owns it | deleted when it exits | no | yes |
 | `CACHEDIR.TAG` | cache | main process, CLI | always | n/a | no |
 
@@ -1013,7 +1013,9 @@ security requirements are mapped to threats before it binds.
   second `work/<id>/`, under the cache role, whose path its parent chose
   (REQ-PTH-031, 032); REQ-SEC-061's Windows clause is the inherited ACL
   and REQ-SEC-068 does not check it on Windows; the network file system
-  question leaves "Unresolved questions", answered by REQ-SEC-512.
+  question leaves "Unresolved questions", answered by REQ-SEC-512 (made
+  by mission 7141-75's pull request 33, which states the refusal in "Local
+  disks only").
 - **[RFC-0012](0012-search.md)** (Proposed): REQ-SRC-182 lets the search
   process keep SQLite's temporary files in its own `work/<id>/` under
   the cache role (REQ-SEC-506); the `SearchIndex` module writes
@@ -1021,8 +1023,8 @@ security requirements are mapped to threats before it binds.
   records (REQ-LOG-011), which answers its Unresolved question 9 and the
   marker part of 8.
 - **[RFC-0010](0010-updates.md)** (Accepted): REQ-SEC-307's `updates`
-  directory moves to the cache role under a new ID, 307 superseded;
-  "Process" names `update-state.json` in the config role.
+  directory moves to the cache role under the new REQ-SEC-316, 307
+  superseded; "Process" names `update-state.json` in the config role.
 - **[RFC-0011](0011-user-interface.md)** (Proposed): the Help menu gains
   Show Logs Folder, Copy Diagnostics and Verbose Logging; REQ-SEC-350
   allows Show Logs Folder's `shell.showItemInFolder` call; the library

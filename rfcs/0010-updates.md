@@ -9,6 +9,16 @@
 
 Versions:
 
+- v1.7 (2026-12-09, mission 7141-74-files-logging-rfc), by pull request
+  (D7141-056), from [RFC-0013](0013-application-files-and-logging.md)'s
+  "Changes other documents need": update files move from the user-data
+  directory to RFC-0013's cache role, a changed obligation, so REQ-SEC-307
+  is superseded by the new REQ-SEC-316, and "Feed", "Process", "Security
+  and privacy" and the test row cite 316; "Process" names
+  `update-state.json`, the highest verified version's file, in the
+  user-data directory (RFC-0013's config role). `updates-off`
+  (REQ-UPD-004) keeps its place: the user-data directory is the config
+  role.
 - v1.6 (2026-12-09, mission 7141-72-docs-followups), by pull request
   (D7141-056), no requirement ID or obligation changed: the manifest
   example's `build_hash` is 64 hex, as RFC-0008's "Build identity" has it
@@ -193,7 +203,8 @@ for v0.1; Design, "Versions" says what v0.2 adds.
 | REQ-SEC-304 | The app shall parse a manifest only if it is at most 64 KiB, its signature file at most 4 KiB, and one of the signature file's Ed25519 signatures over the manifest's exact bytes verifies against a public key embedded in the build. [example] |
 | REQ-SEC-305 | The app shall reject a manifest whose repository or tag differs from the build's repository and the tag it read, whose version is not a SemVer 2.0.0 version greater than both the running version and the highest version it verified before under the key it embeds, or, on the automatic route, that has no entry for the running platform, architecture and route. [property] |
 | REQ-SEC-306 | The update process shall accept a downloaded file only if its size and SHA-256 equal its signed manifest entry, shall stop reading at the declared size, and shall delete a file that fails. [property] |
-| REQ-SEC-307 | Update files shall be written only in an `updates` directory under the app's user-data directory, owner-only as RFC-0002 REQ-SEC-061, opened without following links, under names that match `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`; at start, the app shall delete the files of updates that failed or are installed. [property] |
+| REQ-SEC-307 | Superseded by REQ-SEC-316 (v1.7). Update files shall be written only in an `updates` directory under the app's user-data directory, owner-only as RFC-0002 REQ-SEC-061, opened without following links, under names that match `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`; at start, the app shall delete the files of updates that failed or are installed. [property] |
+| REQ-SEC-316 | Update files shall be written only in an `updates` directory under the cache role of [RFC-0013](0013-application-files-and-logging.md) ("Locations"), owner-only as RFC-0002 REQ-SEC-061, opened without following links, under names that match `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`; at start, the app shall delete the files of updates that failed or are installed. [property] |
 | REQ-SEC-308 | The automatic route shall give the platform installer only files that passed REQ-SEC-306, by local path, and never a network URL. [example] |
 | REQ-SEC-309 | Only the update process's network module shall import an HTTP client, and only the main process's install module shall import Electron `autoUpdater`; a lint rule shall fail any other import. [example] |
 | REQ-SEC-310 | The notify route shall open only `https://github.com/<repository>/releases/tag/v<version>`, built from the build's repository constant and a version that passed REQ-SEC-305, and only when the user clicks it. [example] |
@@ -331,7 +342,7 @@ straddle a release published between them:
 3. On the automatic route, each file from the same directory.
 
 Every URL is built from constants and verified values, never from manifest
-text (REQ-SEC-303, 305); `local_name` must match REQ-SEC-307's pattern
+text (REQ-SEC-303, 305); `local_name` must match REQ-SEC-316's pattern
 before it names a file. `key` serves the release workflow (REQ-SEC-312,
 315); the app does not act on it. Prereleases and drafts are never latest
 (S25), so v0.1 has one channel.
@@ -355,12 +366,14 @@ update process     Electron utilityProcess, started per check, then ended
    and download directory (REQ-SEC-300).
 2. The update process reads the tag, the manifest and its signatures,
    verifies them, and on the automatic route downloads and verifies each
-   file into `updates/<version>/` (REQ-SEC-307), continuing a partial
+   file into `updates/<version>/` (REQ-SEC-316), continuing a partial
    download (REQ-UPD-019).
 3. It reports the result, refused hosts as hashes, and exits; the main
    process writes the product log (RFC-0001 REQ-SEC-020, 048 and 049) and
    records the highest verified version, keyed by the key ID of the
-   build's key, in the user-data directory.
+   build's key, in `update-state.json` in the user-data directory
+   (RFC-0013's config role), written through RFC-0013's file helper
+   (REQ-PTH-020).
 4. The app shows the restart control (REQ-UPD-008) or the notify notice
    (REQ-UPD-010). Only on a restart with the control, or a quit in
    automatic mode, does the install module point `autoUpdater` at the
@@ -647,8 +660,8 @@ users; and an update that interrupts evidence work, stalls the app or
 leaves it unable to start, each with its residual risk.
 
 The CLI stays offline. With updates off the app is exactly as offline as
-RFC-0001 specifies. Update files live in the user-data directory, never in
-the library, so no evidence store holds downloaded code.
+RFC-0001 specifies. Update files live in RFC-0013's cache role, never in
+the library, so no evidence store holds downloaded code (REQ-SEC-316).
 
 ## Test plan
 
@@ -677,7 +690,7 @@ REQ-BLD-062).
 | Packaging test: the release build ignores a feed URL in environment, arguments and settings | REQ-SEC-303 |
 | Property over generated manifests and signature files: oversized, unsigned, wrong-key, altered-byte, other-repository, other-tag, equal, older, below the high-water mark and malformed versions, a missing entry on the automatic route; each rejected before or at parse | REQ-SEC-304, 305 |
 | Property over generated downloads: short, long, altered by one byte; each deleted and reported; a file larger than declared stops at the declared size | REQ-SEC-306 |
-| Unit on three OSes: `updates` directory modes and ACLs, a planted symlink refused, generated `local_name` values with separators, `..`, leading dots and reserved names refused, leftovers deleted at start | REQ-SEC-307 |
+| Unit on three OSes: `updates` directory modes and ACLs, a planted symlink refused, generated `local_name` values with separators, `..`, leading dots and reserved names refused, leftovers deleted at start; the directory is under RFC-0013's cache role | REQ-SEC-316 |
 | Lint fixtures: an HTTP client or `autoUpdater` import outside the two modules fails | REQ-SEC-309 |
 | Unit: the link is built from the constant and the verified version; a manifest URL field is ignored; nothing opens without a click | REQ-SEC-310 |
 | Workflow check of `release.yml`: no step holds or reads a private key, publishing waits for the uploaded signature file; a scan of the repository, logs and artifacts finds no private key | REQ-SEC-311 |

@@ -15,6 +15,19 @@
 
 Versions:
 
+- v1.13 (2026-12-09, mission 7141-74-files-logging-rfc, from
+  [RFC-0013](0013-application-files-and-logging.md)'s "Changes other
+  documents need"; by pull request, D7141-056): Design rows and text, no
+  existing requirement changed. "Naming conventions" replaces the
+  user-data rows with RFC-0013's roles (Windows under
+  `%LOCALAPPDATA%\nobul\viewsesh`, D7141-127; Linux by XDG role,
+  D7141-128; `viewsesh-dev` in dev and test builds) and adds rows for
+  product logs and the Squirrel package ID `viewsesh`; REQ-BLD-075's
+  user-data directory is RFC-0013's config role. `PTH` and `LOG` join
+  RFC-0000's areas; the approved-stack note counts RFC-0013's lint bans;
+  "Builds" adds the Squirrel maker's `name`, the macOS `Info.plist` usage
+  descriptions and the Linux `chrome-sandbox`; `platforms.yml` gains the
+  `file-tree` job.
 - v1.11 (2026-12-09, mission 2e00-16-amend-rfc4-8, from
   [RFC-0012](0012-search.md)'s "Changes other documents need"; by pull
   request, D7141-056): Design notes, rows and text, with no existing
@@ -616,8 +629,9 @@ RFC-0000 is read with these changes:
   RFC-0000's "Merging the PR accepts the RFC (D7141-016)", the "Merged"
   meaning of Accepted in its lifecycle table, and its "An accepted RFC
   changes only through a new RFC or a status update".
-- **Areas.** `BLD` (repository, build, CI and release) and `SRC`
-  (search, RFC-0012) join RFC-0000's requirement areas.
+- **Areas.** `BLD` (repository, build, CI and release), `SRC` (search,
+  RFC-0012), `PTH` (application paths and files, RFC-0013) and `LOG`
+  (product logging, RFC-0013) join RFC-0000's requirement areas.
 - **Traceability.** `npm run trace` fails for a requirement without a test
   only once its RFC is Implemented or its feature is `passing`, and lists
   the untested requirements of Accepted RFCs; it neither fails on nor
@@ -689,9 +703,11 @@ lowercase, like the project's; files and directories use kebab case.
 | Product name | `viewsesh` | Window titles, menus, installers (REQ-BLD-075) |
 | App ID | `tech.nobul.viewsesh` | Reverse DNS of `nobul.tech`: macOS `CFBundleIdentifier`, Windows AppUserModelID, Linux desktop-file ID (REQ-BLD-075) |
 | App executable | `viewsesh.app` (macOS), `viewsesh.exe` (Windows), `viewsesh` (Linux) | Inside the install directory, beside `bin/` |
-| User-data directory | `viewsesh` under the OS's application-data directory | macOS `~/Library/Application Support/viewsesh`, Windows `%APPDATA%\viewsesh`, Linux `$XDG_CONFIG_HOME/viewsesh` (default `~/.config/viewsesh`); Electron's `userData` and RFC-0001 REQ-STO-004 (REQ-BLD-075) |
-| Library | `library/` under the user-data directory, unless `VIEWSESH_HOME` or the settings choose another | RFC-0001 REQ-STO-001; its files (`viewsesh.db`, `viewsesh.lock`, `index/search.db`, `index/search.lock`, `work/`, `logs/`) are named in RFC-0002, "Library files" |
-| User-data files | `settings.json`, `pending/` and `chromium/` under the user-data directory | RFC-0001: the settings file (REQ-STO-008), pending `process-exit` entries ("Components") and Electron's `sessionData` ("Library location") |
+| Application directories | `viewsesh` (`viewsesh-dev` in dev and test builds) in each OS's directory for each role of [RFC-0013](0013-application-files-and-logging.md), "Locations" (config, data, state, cache); on Windows `nobul\viewsesh` under `%LOCALAPPDATA%` | macOS `~/Library/Application Support/viewsesh` (config, data, state) and `~/Library/Caches/viewsesh` (cache); Windows `%LOCALAPPDATA%\nobul\viewsesh`, its cache in `cache\` (D7141-127); Linux `viewsesh` in `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_STATE_HOME` and `$XDG_CACHE_HOME` (D7141-128). The user-data directory, Electron's `userData` and RFC-0001 REQ-STO-004's, is the config role (REQ-BLD-075; RFC-0013 REQ-PTH-002, 006, 009) |
+| Library | `library/` under the data role, unless `VIEWSESH_HOME` or the settings choose another | RFC-0001 REQ-STO-001; its files (`viewsesh.db`, `viewsesh.lock`, `index/search.db`, `index/search.lock`, `work/`, `logs/`, `.trackerignore` and the `CACHEDIR.TAG` files) are named in RFC-0002, "Library files" |
+| Application files | `settings.json`, `updates-off` and `update-state.json` in the config role; `pending/` in the data role; `logs/` in the state role while no library is open; `chromium/` (Electron's `sessionData`), `updates/` and each process's `work/<id>/` in the cache role | RFC-0013, "Locations"; RFC-0001 REQ-STO-008, "Components" and "Library location"; RFC-0010 REQ-UPD-004 and "Process" |
+| Product logs | `viewsesh-<UTC date>-<process kind>-<pid>[-<n>].jsonl` in `logs/` | RFC-0013 REQ-LOG-015 |
+| Squirrel package ID | `viewsesh`, set as the Squirrel maker's `name` (a scoped package name breaks the maker), so Squirrel installs to `%LOCALAPPDATA%\viewsesh`, which holds no viewsesh data | RFC-0013 REQ-PTH-013, "Locations" |
 | Dev and test library | `.viewsesh-dev/` | RFC-0001 REQ-STO-003; the same files |
 | Export outputs | `viewsesh-export-<stamp>[-<n>]`, a folder, or `<folder>.zip` for several sessions; inside it `<stem>.<ext>` per session, `index.<ext>` for several sessions, `data/<stem>.custody.json`, and for HTML and Markdown `data/<stem>.json`; a `.partial` suffix while written | RFC-0009 Design, "Layout", and REQ-EXP-204; the stamp keeps ISO 8601's uppercase `T` and `Z`, and RFC-0009 REQ-SEC-250 keeps two names of one export set from differing only in case |
 | Environment variables | `VIEWSESH_<NAME>` | `VIEWSESH_HOME`, `VIEWSESH_DATA_DIR`, `VIEWSESH_CORPUS`, `VIEWSESH_AGENT_*` |
@@ -864,8 +880,11 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   TypeScript, React, TanStack Virtual, Vite, Vitest, Playwright and Biome;
   electron-builder is not adopted. Biome formats and lints (REQ-BLD-019
   to 021), each ban through a built-in rule or a GritQL plugin with a
-  must-fail fixture; REQ-UI-008's `RenderValue` rule is the type checker's
-  (RFC-0001 v1.7), so neither ESLint nor a TypeScript 6 pin is needed
+  must-fail fixture, RFC-0013's bans on reaching paths, environment
+  variables, console output and file modes outside their modules among
+  them (RFC-0013 REQ-PTH-030, "Lint rules"); REQ-UI-008's `RenderValue`
+  rule is the type checker's (RFC-0001 v1.7), so neither ESLint nor a
+  TypeScript 6 pin is needed
   ([Biome record](../docs/engineering/tool-evaluations/biome.md)).
 - **The packager pull request** lands on or after 2027-01-07. Under
   `min-release-age=30`, npm would have resolved `@electron/asar` 4.3.1
@@ -985,6 +1004,14 @@ zizmor, gitleaks, actionlint and npm sbom have their records too.
   builds the finished bundle is re-signed ad hoc after packaging
   ([Forge record](../docs/engineering/tool-evaluations/electron-forge.md),
   "Phase 2 result").
+- Files and logs ([RFC-0013](0013-application-files-and-logging.md)): the
+  Squirrel maker's `name` is `viewsesh` (Naming conventions); the macOS
+  `Info.plist` describes why viewsesh reads the Desktop, Documents and
+  Downloads folders and removable and network volumes (RFC-0013
+  REQ-SEC-524); the `.deb` installs `chrome-sandbox` owned by root with
+  mode 4755, while CI runs the unpacked Linux build with `--no-sandbox`,
+  which Electron 45.6.2 needed on `ubuntu-24.04` (RFC-0013, "Electron and
+  Chromium").
 
 ### Build identity
 
@@ -1132,6 +1159,7 @@ Every OS stays tested, only not before a merge.
 | | `e2e` | three OSes; Linux under a virtual display |
 | | `package` (artifacts kept 7 days) | three OSes |
 | | `bootstrap` (REQ-BLD-071, 072) | three OSes, before any Node setup step |
+| | `file-tree` ([RFC-0013](0013-application-files-and-logging.md)'s file-tree probe over the `package` job's artifact with fresh roots, its sentinel test, and its location checks against a loopback SMB share on Windows and loopback NFS and SMB mounts on Linux) | three OSes |
 | | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `issues: write` only; REQ-BLD-095) | Linux |
 | `pins.yml`: daily | `pin-bump` (`ci:pin-bump`, REQ-BLD-094) | Linux |
 | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101) | Linux |
