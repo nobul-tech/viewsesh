@@ -419,19 +419,28 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     slowest runner CPU class seen. Three spike-fidelity reviews, five doc
     reviews and a fresh re-review checked it before the merge.
   - The commander's answers of 2026-12-09: "118) no, going with oidc
-    119) yes 120) yes 121". CI reaches Anthropic through GitHub OIDC
-    federation, not a stored API key; mission 7141-76-oidc-docs records
-    the decisions (Next 1).
+    119) yes 120) yes 121", then "121) yes 122) yes 123) no 124) yes,
+    labled alpha". CI reaches Anthropic through GitHub OIDC federation,
+    not a stored API key; mission 7141-76 records the decisions, D7141-142
+    to 148 (Next 1). The OIDC test variables are set and
+    `spike/anthropic-wif` is pushed (D7141-145).
+  - The commander asked how search results are aggregated and presented.
+    The deep work is v0.2's; v0.1 plans for it with its architecture,
+    modularity and scaffolding (mission 7141-78, Next 1).
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-67 (search spikes S2 to S5 and S8:
      indexing rate, query time at scale and where an approximate index is
      needed, query time while embedding runs), 7141-70 (scaffolding),
-     7141-74 (RFC-0013's amendments to other documents and its RFC-0004
-     rows), 7141-75 (RFC-0012 from 7141-67's results) and
-     7141-76-oidc-docs (records D7141-142, CI reaches Anthropic through
+     7141-75 (RFC-0012 from 7141-67's results, with D7141-147's
+     `search.semantic` on by default, labelled alpha), 7141-76 (records
+     D7141-142 to 148, among them D7141-142, CI reaches Anthropic through
      GitHub OIDC federation, limited to `main` or an environment, never a
      stored API key, and D7141-143, harness subscription tokens never
-     stored as CI secrets; then amends RFC-0014, 0008 and 0004), under
+     stored as CI secrets; then amends RFC-0014, 0008 and 0004), 7141-77
+     (finishes PR #34, RFC-0013's amendments to other documents and its
+     RFC-0004 rows, after mission 7141-74 ran out of context) and 7141-78
+     (the architecture of search results, its fusion and result model,
+     added to RFC-0012 after 7141-75's pull request merges), under
      the commander's "90) proceed with all work that is not blocked. all
      missions are approved to download packages adhering to web standards
      and tool-eval guidance." (RFI 7141-90).
@@ -442,8 +451,8 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      issue (cross-repo); and the `lint:instructions` check that enforces
      it (D7141-138; RFC-0005 v1.6, REQ-HRN-067).
   3. **Acceptance:** the session commander holds RFC-0001 and RFC-0002
-     until mission 7141-74's second pull request lands, then reviews
-     RFC-0001, 0002, 0004 and 0013 together; RFC-0011; RFC-0012.
+     until PR #34 lands, then reviews RFC-0001, 0002, 0004 and 0013
+     together; RFC-0011; RFC-0012.
   4. **Split-ID citations** outside RFC-0001 and 0002, now that PR #27
      has merged RFC-0012's amendments: RFC-0003, 0006 and 0008, `PRIVACY.md`,
      agentic-development, the tool records and the fixtures (their
@@ -526,8 +535,6 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - CPython 3.15.3 on the commander's Mac (D7141-137): `brew upgrade uv`
     changed nothing, since uv 0.13.13, the newest release, does not list
     3.15.3 yet; it waits for the next uv release.
-  - RFI 7141-121 is unanswered, and mission 7141-70's typecheck waits on
-    it.
 
 ## 2026-12-08, evening: session 64a39e81 (session commander 7141)
 
