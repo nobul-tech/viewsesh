@@ -33,7 +33,9 @@ Versions:
   finding 8; search spike S1 of mission 7141-67, section 7), and a new
   question asks how the Linux `.zip` starts with the sandbox on. Spike
   S1's note supports "Build identity"'s `allow-jit` text as v1.11 wrote
-  it. No requirement changed.
+  it. No requirement changed. Doc review 8070-9-dr-rfc8, wording and
+  layout only: the "Toolchain" Node bullet split into shorter sentences
+  and rewrapped, and the "Builds" sandbox bullet rewrapped.
 - v1.11 (2026-12-09, mission 2e00-16-amend-rfc4-8, from
   [RFC-0012](0012-search.md)'s "Changes other documents need"; by pull
   request, D7141-056): Design notes, rows and text, with no existing
@@ -797,21 +799,20 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   3.54.1 and enters before REQ-SEC-151's age under D7141-070 (D7141-112).
   It replaces 24.22.3, which 16 Node CVEs and OpenSSL 3.5.9's advisories
   affect, and 24.15.0, which advisories in Node and in its bundled undici,
-  OpenSSL and SQLite affect, and it follows each 24.x security release
-  through the pin file alone
-  (REQ-BLD-094), since REQ-CLI-006, REQ-BLD-011 and 013 name the pin, not
-  a number ([Node record](../docs/engineering/tool-evaluations/node.md),
+  OpenSSL and SQLite affect. The floor follows each 24.x security release
+  through the pin file alone (REQ-BLD-094), since REQ-CLI-006, REQ-BLD-011
+  and 013 name the pin, not a number
+  ([Node record](../docs/engineering/tool-evaluations/node.md),
   "Verdict"). Electron bundles its own Node (24.23 in Electron 45,
   RFC-0001); the `electron` job runs the core's conformance tier and the
   capability test under it on the platform matrix, through `vitest run`
   with `ELECTRON_RUN_AS_NODE=1` against the unfused test build. Vitest
-  does not document running there; spike 7141-65 ran Vitest 5.1.0 that
+  does not document running there. Spike 7141-65 ran Vitest 5.1.0 that
   way under Electron 45.6.2 on macOS arm64, on Ubuntu 24.04 and 26.04
-  x64 and arm64, on Windows Server 2025 x64 and on Windows 11 arm64 (the
-  npm `electron` binary, unfused like the test build; research 7141-65
-  section 9):
-  every pool's workers ran in Electron's Node and a failing test failed
-  the run
+  x64 and arm64, on Windows Server 2025 x64 and on Windows 11 arm64, with
+  the npm `electron` binary, unfused like the test build (research 7141-65
+  section 9): every pool's workers ran in Electron's Node and a failing
+  test failed the run
   ([research 7141-65](../docs/research/7141-65-vitest-electron.md);
   closes RFI 8097-4-5). The job runs the default `forks` pool, and one
   of its tests fails unless `process.versions.electron` is the pinned
@@ -1021,16 +1022,15 @@ zizmor, gitleaks, actionlint and npm sbom have their records too.
 - On Linux, Chromium's sandbox needs `chrome-sandbox` owned by root with
   mode 4755: without it a window with the sandbox on (RFC-0001
   REQ-SEC-001) aborted at launch on GitHub's Ubuntu 24.04 and 26.04
-  images, x64 and arm64, where
-  `kernel.apparmor_restrict_unprivileged_userns` is 1
-  ([research 7141-65](../docs/research/7141-65-drop-path.md), finding 8;
-  search spike S1 of mission 7141-67, section 7). The `e2e` job sets that
-  owner and mode before Electron starts, and the `.deb` installs the file
-  with them; a test run with the sandbox off would test a configuration
-  users never get. Extracting a `.zip` as a user leaves `chrome-sandbox`
-  owned by that user, and `unzip` clears the setuid bit unless given
-  `-K`, so the zip alone cannot give the file its owner and mode (no spike
-  tested the `.zip`; Unresolved questions).
+  images, x64 and arm64, where `kernel.apparmor_restrict_unprivileged_userns`
+  is 1 ([research 7141-65](../docs/research/7141-65-drop-path.md),
+  finding 8; search spike S1 of mission 7141-67, section 7). The `e2e` job
+  sets that owner and mode before Electron starts, and the `.deb` installs
+  the file with them; a test run with the sandbox off would test a
+  configuration users never get. Extracting a `.zip` as a user leaves
+  `chrome-sandbox` owned by that user, and `unzip` clears the setuid bit
+  unless given `-K`, so the zip alone cannot give the file its owner and
+  mode (no spike tested the `.zip`; Unresolved questions).
 
 ### Build identity
 

@@ -392,36 +392,39 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     `PRIVACY.md`, with REQ-BLD-103 for model releases; RFC-0012 v1.14
     records them as made.
   - Merged as PR #31 (`b9a86b7`, mission 7141-65): research notes on six
-    spikes. The writer lock behaves on Ubuntu and Windows as on macOS; a
-    dropped folder's path resolves on every OS; no Electron process runs
-    under Node's permission model; a 100,000-record session opens in 304
-    to 550 ms (medians) and scrolls at the display's frame rate; 32 Mi PDF
-    chunks crashed the export window, while 4 Mi chunks, each in a new
-    window, stayed under 1.6 GiB; Vitest runs under Electron's Node.
+    spikes. The writer lock passes on Ubuntu and Windows as on macOS; a
+    dropped folder's path resolves on every OS; no Electron process of a
+    release build runs under Node's permission model; a 100,000-record
+    session opens in 304 to 550 ms (medians) and scrolls at the display's
+    frame rate; 32 Mi PDF chunks with markers crashed the export window,
+    while 4 Mi chunks, each marker counted as at least 16 and each chunk
+    in a new window, stayed under 1.6 GiB; Vitest runs under Electron's
+    Node.
   - Merged as PR #29 (`a7070d3`, mission 7141-74): RFC-0013 v1.4,
     application files and logging, Proposed, with research note 7141-74
     on its runner spikes; its amendments to other documents and its
     RFC-0004 rows (REQ-SEC-500 to 533) follow in the mission's second
     pull request.
-  - Mission 7141-75 opened PR #33, which applies PR #31's results: RFC-0001 v1.15
-    (the drop path, the rendering targets with new REQ-UI-114, PDF chunks
-    of 4 Mi with a 3 GiB bound and one file per chunk, the permission
-    model), RFC-0002 v1.13 (the lock measured on three OSes; D7141-132's
-    refusal stated, its check RFC-0013's), RFC-0008 v1.12 (Vitest
-    under Electron, the 24.24.0 floor, Linux `chrome-sandbox`) and the
-    Vitest record v1.2 (RFI 8097-4-5 answered). The session commander
-    ruled, review after: RFC-0002 adds no network-refusal requirement,
-    since RFC-0013's REQ-SEC-512 to 514 hold it; the reference machine's
-    targets are checked against the slowest runner CPU class seen.
+  - Mission 7141-75 opened PR #33, which applies PR #31's results:
+    RFC-0001 v1.15 (the drop path, the rendering targets with new
+    REQ-UI-114, PDF chunks of 4 Mi with a 3 GiB bound and one file per
+    chunk, the permission model), RFC-0002 v1.13 (the lock measured on
+    three OSes; D7141-132's refusal stated, with its check in RFC-0013),
+    RFC-0008 v1.12 (Vitest under Electron, the 24.24.0 floor, Linux
+    `chrome-sandbox`) and the Vitest record v1.2 (RFI 8097-4-5 answered).
+    The session commander ruled, review after: RFC-0002 adds no
+    network-refusal requirement, since RFC-0013's REQ-SEC-512 to 514
+    hold it; the reference machine's targets are checked against the
+    slowest runner CPU class seen.
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-67 (search spikes S2 to S5 and S8:
      indexing rate, query time at scale and where an approximate index is
      needed, query time while embedding runs), 7141-70 (scaffolding),
      7141-74 (RFC-0013) and 7141-75 (the spike amendments, PR #33, then
-     RFC-0012 from 7141-67's results), under the
-     commander's "90) proceed with all work that is not blocked. all
-     missions are approved to download packages adhering to web
-     standards and tool-eval guidance." (RFI 7141-90).
+     RFC-0012 from 7141-67's results), under the commander's "90) proceed
+     with all work that is not blocked. all missions are approved to
+     download packages adhering to web standards and tool-eval guidance."
+     (RFI 7141-90).
   2. **D7141-125 remediation:** the rest of the repository's agent-facing
      files rewritten as plain positive instructions, each rule's meaning
      checked before and after: `agents/prompts/` and `agents/rules/`
@@ -445,7 +448,7 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      batches); the export-memory note's v1.3 with the result of the
      whole 1 GiB alternating-invalid-byte run (job 148598447763), checked
      against RFC-0001's 3 GiB bound. The floor job's network test covers
-     Node 24.24.0 itself, which no spike ran.
+     Node 24.24.0 itself, whose network connects no spike tested.
   6. **RFC-0013, application files and logging** (mission 7141-74, from
      research 7141-69 and D7141-127 to 135), with its amendments A1 to
      A5, A7 and A8 to RFC-0001, 0002, 0004, 0008, 0010 and 0011 and the

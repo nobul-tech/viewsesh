@@ -787,9 +787,9 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
   stale lock: after a SIGKILL (Windows `TerminateProcess`) another process
   took it within 7 ms on macOS and Linux and within 40 ms on Windows
   Server 2025, under Node and under Electron's Node in every pairing
-  ([spike 7141-65](../docs/research/7141-65-writer-lock.md); Windows 11
-  and a machine under antivirus load not run). Windows
-  documents that the release "depends upon available system resources"
+  ([spike 7141-65](../docs/research/7141-65-writer-lock.md); not run on
+  Windows 11 or on a machine under antivirus load). Windows documents
+  that the release "depends upon available system resources"
   ([LockFileEx](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex)),
   and SQLite's Windows build tries a busy lock three times, sleeping 1 ms
   between tries, so a try there took up to about 30 ms on that runner
@@ -864,7 +864,7 @@ The library is one owner-only directory (RFC-0001 REQ-STO-001, 003 and
   `fs.statfs()` gives a usable type on Linux only, the `statfs(2)` magic
   number (ext4 `0xef53`); on macOS it gives a bare `f_type` number (APFS
   `0x1a`), and on Windows 0, for a local drive and a mapped SMB share
-  alike, where Windows' `GetDriveType` reports that share as a network
+  alike; Windows' own `GetDriveType` reports that share as a network
   drive ([spike 7141-65](../docs/research/7141-65-writer-lock.md)).
 
 ### Adapter upgrades

@@ -14,10 +14,10 @@ mission 7141-19):
   ([research 7141-65](../docs/research/7141-65-drop-path.md)):
   `webUtils.getPathForFile` returned each dropped folder's path on macOS,
   Ubuntu and Windows, so the REQ-UI-001 gate passes for drops through
-  Chromium's drop handling; the integration test row drops folders
-  through the Chrome DevTools Protocol, since `setInputFiles` gives a
-  folder's files and never the folder; the data-flow paragraph has the
-  main process check each resolved path. Rendering
+  Chromium's drop handling; the drop test row, now end-to-end, drops
+  folders through the Chrome DevTools Protocol, since `setInputFiles`
+  gives a folder's files and never the folder; the data-flow paragraph
+  has the main process check each resolved path. Rendering
   ([research 7141-65](../docs/research/7141-65-100k-rows.md)): the
   reference machine runs under `xvfb-run` after one discarded launch,
   records its CPU class per run, and is held to the slowest class seen
@@ -40,10 +40,12 @@ mission 7141-19):
   spike S1): no Electron process of a release build runs under Node's
   permission model, and Node 24's model leaves network connects open, so
   "Security and privacy" says so and the network test runs the CLI under
-  the Node 24 floor. The PDF and permission-model questions leave "Unresolved
-  questions"; the drop-path and performance questions stay, answered,
-  each with what remains open. IDs keep their numbers while this RFC is
-  Proposed.
+  the Node 24 floor. The PDF and permission-model questions leave
+  "Unresolved questions"; the drop-path and performance questions stay,
+  answered, each with what remains open. IDs keep their numbers while
+  this RFC is Proposed. Doc review 8070-7 split long sentences in
+  "Exports", "Security and privacy" and "Unresolved questions" and kept
+  each link's text on one line; no requirement changed.
 - v1.14 (2026-12-09, mission 2e00-14-amend-rfc1): follows
   [RFC-0012](0012-search.md), "Changes other documents need" (D7141-105,
   108): REQ-UI-030 searches as RFC-0012 specifies and labels each result
@@ -726,8 +728,8 @@ of an entry in the methodology's "Rendering and its transformations": `markdown`
   session's height, so viewsesh computes every scroll target from the
   virtualizer's measurements and writes its offset store itself. The
   offset stays on whole device pixels, so the band and the painted rows
-  agree at the viewport's edges ([spike
-  7141-65](../docs/research/7141-65-100k-rows.md)).
+  agree at the viewport's edges
+  ([spike 7141-65](../docs/research/7141-65-100k-rows.md)).
 - Field providers register an ID, a label, a function from the painted-row
   state to text, and a default position.
 - No hash of the visible rows: it would change on every scroll. Hash-stamped
@@ -746,10 +748,10 @@ A PDF export renders each chunk in a new hidden export window of
 REQ-EXP-002, with the export token set and the session view's text and
 content renderers (REQ-EXP-014). Chunks are measured in rendered code
 units, each marker at its rendered length and at least 16, so hostile
-bytes cannot inflate a chunk or fill it with elements; memory follows a
+bytes cannot inflate a chunk or fill it with elements. Memory follows a
 chunk's DOM elements, and Chromium gives back only part of what a chunk
 used when its DOM is emptied, so a window prints one chunk and closes
-(REQ-EXP-002, REQ-EXP-015, REQ-SEC-018, REQ-SEC-047;
+(REQ-EXP-002, 015, REQ-SEC-018, 047;
 [spike 7141-65](../docs/research/7141-65-export-memory.md)). Each chunk
 is one PDF file, numbered "file k of K" (REQ-EXP-003): the export
 spike's own 100,000-record profile, with REQ-UI-009's line sizes, made
@@ -912,7 +914,7 @@ as the user. RFC-0002's SQLite hardening (REQ-SEC-059, 084 to 086) lowers
 that risk but does not remove it. Node's permission model (REQ-SEC-021,
 400) confines the CLI's own JavaScript under plain Node but not
 `node:sqlite` or native code
-([spike 7141-32](../docs/research/7141-32-node-perm-spike.md)), and no
+([spike 7141-32](../docs/research/7141-32-node-perm-spike.md)). No
 Electron process of a release build runs under it: Electron ignores
 `--permission` on its command line and in a `utilityProcess`'s
 `execArgv`, and reads it only from `NODE_OPTIONS`, which a packaged app
@@ -1001,15 +1003,16 @@ directory when the second exits.
   Server 2025, for CDP drops that reach Chromium's own drop handling, and
   `""` for a page-built `File`. A dropped path that does not exist, or an
   unreadable folder, resolves too, so the main process checks each path
-  (REQ-UI-015, 065). Open until the manual drag per OS (test plan) is
-  recorded: the OS's own drag data, which CDP does not exercise.
-- Are 1 s and 500 ms right for the reference machine? Answered by [spike
-  7141-65](../docs/research/7141-65-100k-rows.md): yes, keep both. The open
-  took 304 to 312 ms (medians of five, the final run's four jobs) on the
-  CPU GitHub assigned most often and 550 ms on the slowest seen; the
-  first 50 results of each of three unranked FTS5 queries (rare, common,
-  prefix) took 2.7 to 19.9 ms, and RFC-0012's search process is still to
-  be measured; scrolling dropped at most one frame of 601.
+  (REQ-UI-015, 065). The question stays open until the manual drag per
+  OS (test plan) is recorded, since CDP does not exercise the OS's own
+  drag data.
+- Are 1 s and 500 ms right for the reference machine? Answered by
+  [spike 7141-65](../docs/research/7141-65-100k-rows.md): yes, keep both.
+  The open took 304 to 312 ms (medians of five, the final run's four
+  jobs) on the CPU GitHub assigned most often and 550 ms on the slowest
+  seen. The first 50 results of each of three unranked FTS5 queries
+  (rare, common, prefix) took 2.7 to 19.9 ms; RFC-0012's search process
+  is still to be measured. Scrolling dropped at most one frame of 601.
   REQ-UI-105 now bounds the work per frame, since a 60 Hz display spaces
   frames 16.7 ms apart, and REQ-UI-114 the dropped frames.
 - When does the app move to Electron 46? Suggested answer: start on 45.6.2;

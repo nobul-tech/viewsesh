@@ -15,11 +15,12 @@ c324-5-web-stack): status after the Phase 2 gate (D7141-069) and mission
 7141-40's result. Delegate c324-17-ff-web: the runner's scope and the
 coverage example follow RFC-0008 v1.1 (`tools/` keeps `node --test`), and
 the network line follows D7141-061. Re-review c324-20-rr-web: RFI
-8097-4-5 notes RFC-0008 v1.1's `electron` job.
-
-v1.2 (2026-12-09), mission 7141-75-spike-amendments: spike 7141-65
-answers RFI 8097-4-5 ("Open questions"), and the bullet on running under
-Electron says the route is tested.
+8097-4-5 notes RFC-0008 v1.1's `electron` job. v1.2 (2026-12-09), mission
+7141-75-spike-amendments: spike 7141-65 answers RFI 8097-4-5 ("Open
+questions"), and the "Fit with viewsesh" bullet on running under Electron
+says the route is tested; doc review 8070-10-dr-vitest: that bullet's
+wording, with the fallback named as RFC-0008 v1.12 names it; "Platforms"
+gives the floor as 24.24.0 (D7141-112).
 
 Status: approved by the commander on 2026-12-09 (D7141-069), at the
 version this record pins. Phase 2 test: run by mission 7141-40 on macOS
@@ -129,7 +130,8 @@ dependency gate (no tool-evaluation record exists for those packages).
 
 `vitest` 5.1.0 declares `engines.node` `^22.12.0 || ^24.0.0 || >=26.0.0`
 (`npm view vitest@5.1.0 engines`), which covers the CLI's Node floor of
-24.15 (REQ-CLI-006), Node 26 for development
+24.24.0 (REQ-CLI-006; 24.15 when this record was written, D7141-112),
+Node 26 for development
 ([7141-5](../../research/7141-5-oss-devops-plan.md) section 3) and the
 Node 24.23.0 inside Electron 45. Neither package declares `os` or `cpu`
 and neither ships native code, so they run wherever Node runs: macOS,
@@ -176,12 +178,13 @@ Whether the project runs its own CI on Windows arm64: unknown.
   retry. Review new snapshot files in the PR until 5.1.2 is pinned.
 - Running the conformance suite "under Node and Electron" (RFC-0003 test
   plan) and the JSONL fixture "by the app under Electron" (RFC-0002 test
-  plan, REQ-PRV-022): Vitest runs under Node. Running it inside the
-  unfused test build's Node (`ELECTRON_RUN_AS_NODE=1`) would satisfy its
-  engine range (Electron 45 bundles Node 24.23.0) and is documented
-  nowhere; spike 7141-65 tested it with the npm `electron` binary,
-  unfused like the test build (RFI 8097-4-5, "Open questions"), and an
-  E2E test through the app stays the fallback.
+  plan, REQ-PRV-022): Vitest runs under Node. The unfused test build's
+  Node (`ELECTRON_RUN_AS_NODE=1`; Node 24.23.0 in Electron 45) satisfies
+  Vitest's engine range. Running Vitest there is documented nowhere;
+  spike 7141-65 tested it with the npm `electron` binary, unfused like the
+  test build (RFI 8097-4-5, "Open questions"). The fallback stays
+  RFC-0008's ingest-and-compare through the unfused app's `--cli` mode
+  ("Toolchain").
 - TypeScript 7 (RFC-0001, "Versions and patches"): the coverage guide
   says TypeScript sources "are transpiled using esbuild", so the
   TypeScript 7 compiler takes no part in running tests; viewsesh
@@ -240,7 +243,7 @@ None open. Answered:
   ([research 7141-65](../../research/7141-65-vitest-electron.md)):
   `vitest run` with `ELECTRON_RUN_AS_NODE=1` passes under the unfused
   Electron 45.6.2 with all four pools on macOS, Linux and Windows;
-  RFC-0008 keeps the route and its fallback ("Toolchain").
+  RFC-0008 v1.12 keeps the route and its fallback ("Toolchain").
 
 ## Phase 2 test
 
