@@ -1,41 +1,55 @@
-# Runner spikes for RFC-0013: flushes, temporary files and file trees
+# Runner spikes for RFC-0013: flushes, temporary files, file trees, shares
 
-**Intent**: **Purpose**: Record what GitHub-hosted runners showed for the six
-spikes that RFC-0013 ("Application files and logging") needs from research
-7141-69 (sections 3, 6 and 9), and give, per spike, the text its result
-proposes for RFC-0013. **Scope**: run 48409986532 of the throwaway workflow
-on branch `docs/7141-74-spike-runs`, on synthetic data: S1 flush calls under
-Node's permission model, S2 where `node:sqlite` puts its temporary files, S3
-Windows ACLs, attributes, temporary directories and Windows Search, S4
-macOS Time Machine and Spotlight, S5 Linux file systems, S6 the files
-Electron 45.6.2 writes under the proposed layout. NOT the RFC itself
-(mission 7141-74 writes it). NOT a decision. NOT the checks that need the
-commander's machine (section 9). **Audience**: Mission
-7141-74-files-logging-rfc, RFC-0013's design reviewers, and the agents that
-build the paths module and the logger.
+**Intent**: **Purpose**: Record what GitHub-hosted runners showed for the
+eight spikes RFC-0013 ("Application files and logging") needs, six from
+research 7141-69 (sections 3, 6 and 9) and two from RFC-0013's own location
+checks, and give, per spike, the text its result proposes for RFC-0013.
+**Scope**: two runs of the throwaway workflow on branch
+`docs/7141-74-spike-runs`, on synthetic data. Run 48409986532: S1 flush
+calls under Node's permission model, S2 where `node:sqlite` puts its
+temporary files, S3 Windows ACLs, attributes, temporary directories and
+Windows Search, S4 macOS Time Machine and Spotlight, S5 Linux file systems,
+S6 the files Electron 45.6.2 writes under the proposed layout. Run
+48423372802: S7 a Windows SMB share mapped as a drive letter, S8 loopback
+NFS and SMB mounts on Linux. NOT the RFC itself (mission 7141-74 writes
+it). NOT a decision. NOT the checks that need the commander's machine
+(section 10). **Audience**: Mission 7141-74-files-logging-rfc, RFC-0013's
+design reviewers, and the agents that build the paths module and the
+logger.
 
-v1.2 (2026-12-09): mission 7141-74 labels the S6 dictionary download
-inferred (doc review fef5-4's question). v1.1: doc review fef5-4 defined
-assumptions A1 to A3, cited
-RFC-0002, D7141-132 and D7141-135 in the proposed text, and named sections
-3, 6 and 9 of research 7141-69 as the spikes' source; no value changed.
-v1.0 (2026-12-09), mission fef5-1-runner-spikes for 7141-74-files-logging-rfc.
+v1.3 (2026-12-09): mission fef5-10-mapped-drive adds section 9 (spikes S7
+and S8, run 48423372802, assumption A4), their summary rows, their "Not
+run" items, an observation and their sources; "Not run" and
+"Observations" become sections 10 and 11. No earlier value changed. Doc
+review fef5-15 split section 9's S7 method sentence, named the ubuntu-24.04
+job in section 11's cloud observation and linked research 7141-65 and
+RFC-0013; no value changed. v1.2: mission 7141-74 labels the S6 dictionary
+download inferred (doc review fef5-4's question). v1.1: doc review fef5-4
+defined assumptions A1 to A3, cited RFC-0002, D7141-132 and D7141-135 in
+the proposed text, and named sections 3, 6 and 9 of research 7141-69 as
+the spikes' source; no value changed. v1.0 (2026-12-09), mission
+fef5-1-runner-spikes for 7141-74-files-logging-rfc.
 
 Conventions:
 
-- **Labels**: **verified** (printed in a job log of run 48409986532),
-  **documented** (read in the cited source on 2026-12-09), **inferred**
-  (reasoned from verified facts, not run), **unknown**.
+- **Labels**: **verified** (printed in a job log of run 48409986532, or of
+  run 48423372802 for S7 and S8), **documented** (read in the cited source
+  on 2026-12-09), **inferred** (reasoned from verified facts, not run),
+  **unknown**.
 - **Quotes** from job logs are verbatim. Paths are the runners' own.
 - **Jobs**: each result names its job; the links are in
   [Sources](#sources). Job names have the form `s1 s2 node <version>
-  (<runner>)`, `s3 s4 s5 os probes (<runner>)` and `s6 electron
+  (<runner>)`, `s3 s4 s5 os probes (<runner>)`, `s6 electron
+  (<runner>)`, `s7 mapped drive (<runner>)` and `s8 network mounts
   (<runner>)`.
 - **Assumptions** the mission set out to check: A1 Node's permission model
   refuses `fsync` (research 7141-69 section 3.4); A2 `SQLITE_TMPDIR` in a
   child's environment steers `node:sqlite`'s temporary files on macOS and
   Linux, and `TMP` does on Windows; A3 `windows-11-arm` runs Windows 11
-  25H2, build 26200 (RFC-0008 "Supported platforms").
+  25H2, build 26200 (RFC-0008 "Supported platforms"); A4
+  `fs.realpathSync.native` on a drive letter mapped to an SMB share
+  returns the share's `\\server\share` path (fact check fef5-2, Q1, from
+  libuv's source; RFC-0013 Unresolved question 3).
 - **Proposed text** is this mission's wording for RFC-0013, never a
   decision. The commander's decisions D7141-127 to 135 (research 7141-69
   questions Q1 to Q9, answered "yes") are the frame it fits.
@@ -50,6 +64,8 @@ Conventions:
 | S4 | Time Machine exclusion and Spotlight on macOS 27.0.1 | `tmutil addexclusion` works without `-p` and covers items created later; the attribute written alone is also reported excluded; `.log` gets the RichText importer, `.jsonl` none; Spotlight is on | n/a |
 | S5 | Linux file system of `/tmp` and `$HOME` | ext4 on both Ubuntu runners (`0xef53`); the 26.04 image masks `tmp.mount`, so stock 26.04's tmpfs `/tmp` is not shown | n/a |
 | S6 | What Electron 45.6.2 writes under the layout | macOS and Windows: nothing outside `userData` and `sessionData` under the fresh roots. Linux: fontconfig, Mesa and NSS files under the XDG roots and `Crashpad/client_id`. macOS: `com.github.Electron.plist` in the real `~/Library/Preferences`. `Local State` lands in `sessionData` on all three, also with no window. Linux needs `--no-sandbox` for the unzipped build | n/a |
+| S7 | Does a drive mapped to an SMB share resolve to a `\\` path? | Yes. `realpathSync.native` and `promises.realpath` give `\\localhost\s7share\sub` for `Y:\sub` on Windows Server 2025 and Windows 11 25H2; a `subst` drive gives its local target; `realpathSync` without `.native` keeps the letter; `statfs` type is 0 for all; .NET `DriveInfo` reports `Network` | A4 verified |
+| S8 | What do RFC-0013's Linux rule and `statfs` find on NFS and SMB mounts? | `mountinfo` types `nfs4` (v4.2), `nfs` (v3), `cifs` and `smb3` (SMB 3.1.1), each in the RFC's network list; `statfs` `0x6969` for NFS and `0xfe534d42` (SMB2) for SMB, on Ubuntu 24.04 and 26.04 | n/a |
 
 ## 2. What ran
 
@@ -62,8 +78,11 @@ Conventions:
   Never merged; no pull request.
 - **Run**: [48409986532][run], 18 jobs, all `success`, 2026-12-09 from
   21:30:54Z to 21:37:25Z. No job was cancelled or rerun.
+- **Second run** (S7 and S8): [48423372802][run2], commit `cca1578d`,
+  2026-12-09 from 22:44:17Z to 22:45:09Z; section 9 gives its runners and
+  packages.
 - **Smoke test**: S1 and S2 ran first on the mission's Mac (Homebrew Node
-  26.3.1); those results are not used below except in section 10.
+  26.3.1); those results are not used below except in section 11.
 
 Runners (image and version from each job's "Runner Image" group; the
 Windows images changed between jobs of the same run):
@@ -333,7 +352,7 @@ does not exist (`reg query` exit 1).
 **Against the question.** Pass on (a) to (d). A3 is verified:
 `windows-11-arm` runs 25H2, build 26200. On Windows 11 25H2's default
 rules, `%LOCALAPPDATA%\nobul\viewsesh` is outside the index (rule 7). The
-ACL was seen only under an elevated administrator (section 9).
+ACL was seen only under an elevated administrator (section 10).
 
 **Proposed RFC-0013 text.**
 
@@ -391,7 +410,7 @@ Spotlight on?
   `Indexing enabled.`
 
 **Against the question.** Pass on (a) to (d). `tmutil isexcluded` is the
-evidence; no backup ran (section 9).
+evidence; no backup ran (section 10).
 
 **Proposed RFC-0013 text.**
 
@@ -432,7 +451,7 @@ ubuntu-26.04 (inactive on both).
 **Against the question.** Pass for the runners. The ubuntu-26.04 image
 masks `tmp.mount`, so this run does not show the tmpfs `/tmp` that stock
 Ubuntu 26.04 mounts (research 7141-69 section 3.3); that check stays open
-(section 9).
+(section 10).
 
 **Proposed RFC-0013 text.**
 
@@ -552,7 +571,160 @@ Linux and macOS each add files outside it that the layout must name.
 > Electron on Linux downloaded a dictionary into `sessionData` within
 > 5 s.
 
-## 9. Not run, and why
+## 9. S7 and S8: network shares
+
+**Question.** RFC-0013 Design, "Location checks", classes a location as
+network on Windows when its real path starts with `\\`, and on Linux by
+the file-system type of the mount that holds it in `/proc/self/mountinfo`,
+with `fs.statfsSync`'s type as the fallback. (S7) Does a drive letter
+mapped to an SMB share resolve to a `\\` path (Unresolved question 3,
+assumption A4), and what do `statfs` and .NET report for it? (S8) What
+type does the RFC's rule find for a folder on an NFS mount and on an SMB
+mount, and what `statfs` type does Node give?
+
+**Method.** Run [48423372802][run2], commit `cca1578d`
+(`cca1578d1c7b32c5c84bd7d17a04e931160cfb80c6da52503019e99b60e72992`), four
+jobs, all `success`; `if: false` skipped the S1 to S6 jobs. Node 26.15.0
+from setup-node on every job (the release of section 2; its executable was
+not hashed again).
+
+- **S7** on `windows-2025` (image windows-2025-vs2026 20261129.326.1,
+  build 26100.33828, x64) and `windows-11-arm` (image
+  windows-11-vs2026-arm64 20261127.230.1, build 26200.9974, arm64), as
+  the elevated `runneradmin` of section 5. As research
+  [7141-65 writer lock](7141-65-writer-lock.md) section 5.4 did (on
+  `main`), `New-SmbShare` shares `D:\a\_temp\s7\share` as
+  `\\localhost\s7share` and `net use Y:` maps it; `subst X:` maps the
+  local folder `D:\a\_temp\s7\local` as the control. `s7-paths.ts`
+  prints, for each path, its nearest existing ancestor,
+  `fs.realpathSync.native`, `fs.realpathSync`, `fs.promises.realpath` and
+  every `fs.statfsSync` field, then writes a file through it. PowerShell
+  prints .NET `DriveInfo` and `Win32_LogicalDisk`.
+- **S8** on `ubuntu-24.04` (image 20261129.29.1, kernel `7.0.0-1018-aws`)
+  and `ubuntu-26.04` (image 20261129.15.1, kernel `7.0.0-1020-azure`):
+  `apt-get install nfs-kernel-server samba cifs-utils` from the runner's
+  apt sources; `/srv/s8nfs` exported to `127.0.0.1` and mounted with
+  `vers=4.2` and with `vers=3`; a Samba share `s8smb` with
+  `guest ok = yes`, mounted as guest with `mount -t cifs` and with
+  `mount -t smb3`. `s8-mounts.ts` applies the RFC's rule (real path,
+  octal escapes decoded, the longest mount point that holds the path, the
+  type after `" - "`) and prints `fs.statfsSync`. The step held a fallback
+  to a random per-run Samba password for the runner account; the guest
+  mounts worked, and the fallback stayed unused.
+
+Packages (verified, `dpkg-query` in each job log):
+
+| Package | ubuntu-24.04 | ubuntu-26.04 |
+|---------|--------------|--------------|
+| `nfs-kernel-server`, `nfs-common` | `1:2.6.4-3ubuntu5.1` | `1:2.8.5-1ubuntu1` |
+| `rpcbind` | `1.2.6-7ubuntu2` | `1.2.7-1build2` |
+| `samba` | `2:4.19.5+dfsg-4ubuntu9.9` | `2:4.23.6+dfsg-1ubuntu2.4` |
+| `cifs-utils` | `2:7.0-2ubuntu0.6` | `2:7.4-1ubuntu0.26.04.4` |
+
+Both kernels ship `nfs`, `nfsd` and `cifs` as modules (`modinfo` printed
+`.../kernel/fs/nfs/nfs.ko.zst`, `.../fs/nfsd/nfsd.ko.zst` and
+`.../fs/smb/client/cifs.ko.zst`), so the runners' kernels served as
+they were.
+
+**S7 results** (verified, job `s7 mapped drive (<runner>)`; both runners
+printed the same paths and types). The last column applies the RFC's
+Windows rule to the native real path:
+
+| Path given | Nearest existing | `realpathSync.native`, `promises.realpath` | `realpathSync` | Starts with `\\` |
+|------------|------------------|--------------------------------------------|----------------|------------------|
+| `\\localhost\s7share` | the same | `\\localhost\s7share` | `\\localhost\s7share\` | yes |
+| `\\localhost\s7share\sub` | the same | `\\localhost\s7share\sub` | `\\localhost\s7share\sub` | yes |
+| `Y:\` | the same | `\\localhost\s7share` | `Y:\` | yes |
+| `Y:\sub` | the same | `\\localhost\s7share\sub` | `Y:\sub` | yes |
+| `Y:\sub\not-yet\deeper` | `Y:\sub` | `\\localhost\s7share\sub` | `Y:\sub` | yes |
+| `X:\` (subst) | the same | `D:\a\_temp\s7\local` | `X:\` | no |
+| `X:\sub` | the same | `D:\a\_temp\s7\local\sub` | `X:\sub` | no |
+| `D:\a\_temp\s7\share` | the same | `D:\a\_temp\s7\share` | `D:\a\_temp\s7\share` | no |
+
+- **`fs.statfsSync`**, every path on both runners: `type` 0, `bsize`
+  4096, `blocks` 57667327, `files` 0, `ffree` 0; `bfree` and `bavail`
+  followed drive D:'s free space. The share and its mapped drive give the
+  values of the local volume that holds the shared folder.
+- **.NET `DriveInfo`**: `Y:` `DriveType=Network DriveFormat=NTFS`; `X:`,
+  `C:` and `D:` `DriveType=Fixed DriveFormat=NTFS`. The UNC path is
+  refused: `Drive name must be a root directory (i.e. 'C:\') or a drive
+  letter ('C').`
+- **`Win32_LogicalDisk`**: `Y:` `DriveType` 4 with `ProviderName`
+  `\\localhost\s7share`; `X:`, `C:` and `D:` `DriveType` 3.
+- **Writes**: a file written through `Y:\sub` has the native real path
+  `\\localhost\s7share\sub\s7-mapped-sub.txt`; one written through `X:\`
+  resolves to `D:\a\_temp\s7\local\s7-subst.txt`.
+- `LanmanServer` and `LanmanWorkstation` were `Running`, `Automatic` on
+  both runners; `net use`, `subst` and `New-SmbShare` succeeded.
+
+**S8 results** (verified, job `s8 network mounts (<runner>)`; both
+runners gave the same types and classes):
+
+| Folder | Mount as made | `mountinfo` type | Source | RFC class | `statfs` type | `stat -f -c %T` |
+|--------|---------------|------------------|--------|-----------|---------------|-----------------|
+| `/mnt/s8nfs4/sub` | NFS `vers=4.2` | `nfs4` | `127.0.0.1:/srv/s8nfs` | network | `0x6969` (NFS) | `nfs` |
+| `/mnt/s8nfs3/sub` | NFS `vers=3` | `nfs` | `127.0.0.1:/srv/s8nfs` | network | `0x6969` (NFS) | `nfs` |
+| `/mnt/s8cifs/sub` | `mount -t cifs` | `cifs` | `//127.0.0.1/s8smb` | network | `0xfe534d42` (SMB2) | `smb2` |
+| `/mnt/s8smb3/sub` | `mount -t smb3` | `smb3` | `//127.0.0.1/s8smb` | network | `0xfe534d42` (SMB2) | `smb2` |
+| `$RUNNER_TEMP` | the root file system | `ext4` | `/dev/mapper/cow-root` (24.04), `/dev/root` (26.04) | local | `0xef53` | `ext2/ext3` |
+| `/srv/s8nfs/sub`, `/srv/s8smb/sub` | the root file system | `ext4` | as above | local | `0xef53` | `ext2/ext3` |
+
+- Both SMB mounts' options begin `rw,vers=3.1.1,sec=none`; the two NFS
+  mounts' carry `vers=4.2` and `vers=3`. `findmnt -T` named the same
+  mount point and type as the RFC's rule for every folder.
+- `fs.statfsSync` on the SMB mounts: `bsize` 1024, `files` 0, `ffree` 0;
+  on the NFS mounts: `bsize` 1048576 and the root file system's `files`.
+- Both SMB mounts gave SMB2's number, the one made with `-t cifs`
+  included. That `CIFS_MAGIC_NUMBER` `0xff534d42` marks an SMB1 mount is
+  inferred; this spike left SMB1 out.
+- Every mount took a write. `apt-get update` and `install` took 31 s on
+  ubuntu-24.04 and 17 s on ubuntu-26.04; the four mounts took under 1 s.
+
+**Against the question.** Pass on both. A4 is verified: on Windows Server
+2025 24H2 and Windows 11 25H2, the native real path of a mapped drive is
+its share's UNC path, so the RFC's Windows rule classes a library there
+as network, and Unresolved question 3 is answered yes. A `subst` drive
+resolves to its local target and stays local. `fs.realpathSync` without
+`.native` keeps the drive letter, so the rule holds only with `.native` or
+`fs.promises.realpath`. On Linux the RFC's rule and its `statfs` fallback
+each class all four mounts as network: the type name follows the NFS
+version (`nfs`, `nfs4`) and the name the SMB mount was made with (`cifs`,
+`smb3`), and all four are in the RFC's list. The shares were loopback and
+mapped by an elevated administrator (section 10).
+
+**Proposed RFC-0013 text.** For the Windows bullet of "Location checks":
+
+> - **Windows**: Node's `statfs` type is always 0, for a share as for a
+>   local disk (fef5-2, Q1; spikes S1 and S7), so the real path decides:
+>   `fs.realpathSync.native` and `fs.promises.realpath` give
+>   `\\server\share\...` for a share and for a drive letter mapped to one
+>   (on Windows Server 2025 and Windows 11 25H2, `Y:\sub` mapped to
+>   `\\localhost\s7share` gave `\\localhost\s7share\sub`, spike S7), and
+>   the target folder for a `subst` drive. The paths module calls only
+>   those two: `fs.realpathSync` without `.native` keeps a mapped drive's
+>   letter. The profile check of REQ-SEC-504 compares real paths
+>   case-insensitively, since Windows can return 8.3 short names (spike
+>   S3).
+
+For the Linux bullet, after its first sentence:
+
+> On Ubuntu 24.04 and 26.04, a loopback NFS export mounted with
+> `vers=4.2` and `vers=3` shows `nfs4` and `nfs`, and a Samba share
+> mounted with `-t cifs` and `-t smb3` (SMB 3.1.1) shows `cifs` and
+> `smb3`; `statfs` gives `0x6969` for both NFS mounts and `0xFE534D42`
+> (SMB2) for both SMB mounts (spike S8).
+
+Unresolved question 3 leaves the list, answered by spike S7. For the
+test plan row of REQ-SEC-512 to 517:
+
+> On Windows CI, a loopback SMB share, by its UNC path and mapped as a
+> drive letter, is refused and a `subst` drive is not; on Linux CI, after
+> `apt-get install nfs-kernel-server samba cifs-utils`, loopback NFS
+> (`vers=3`, `vers=4.2`) and SMB (`-t cifs`, `-t smb3`) mounts are
+> refused; a recorded run on the commander's machines covers an SMB share
+> on macOS and, on Windows, a drive mapped in Explorer by a standard user.
+
+## 10. Not run, and why
 
 The first two need the commander's machine and the third a packaged
 build; the others need a setup the runners lack, or a later run:
@@ -576,10 +748,14 @@ build; the others need a setup the runners lack, or a later run:
 - **S1 and S2 inside Electron's utility process** (Node 24.23.0), and S6
   on `windows-11-arm` and `ubuntu-26.04`: not in this mission's runner
   list.
-- **A network file system**: no NFS or SMB mount on the runners, so the
-  `statfs` values for one are unknown.
+- **Network shares beyond S7 and S8**: a share on another machine; a
+  drive mapped in Explorer by a standard, non-elevated user, and whether
+  viewsesh's process sees that mapping at all; DFS namespaces and WebDAV
+  drives on Windows; SMB1, FUSE network mounts (`sshfs`, `rclone`) and
+  `9p` on Linux; any NFS or SMB mount on macOS; the checks run under
+  Node's permission model.
 
-## 10. Observations outside the spikes
+## 11. Observations outside the spikes
 
 - **Homebrew Node 26.3.1** on the mission's Mac (smoke test, log not
   committed) let `FileHandle.sync()`, `FileHandle.datasync()` and
@@ -593,6 +769,11 @@ build; the others need a setup the runners lack, or a later run:
 - **Runner images moved within one run** (two windows-2025 and two
   windows-11-arm image versions), so a platform job records the image
   version it ran on.
+- **One runner label, two clouds.** Run 48409986532's ubuntu-24.04 jobs
+  ran kernel `7.0.0-1020-azure`; run 48423372802's ubuntu-24.04 S8 job ran
+  on AWS (`Region: us-west-2`), kernel `7.0.0-1018-aws`, root file system
+  `/dev/mapper/cow-root`, with the same image version 20261129.29.1. A
+  platform job also records the kernel and the cloud.
 - **Electron downloads a spelling dictionary on Linux** when spellcheck is
   left on, a network call the product must not make (D7141-024);
   RFC-0001 REQ-SEC-001's network test (REQ-SEC-010) can use this as its
@@ -624,11 +805,27 @@ repos/nobul-tech/viewsesh/actions/jobs/<id>/logs` on 2026-12-09):
 | s6 electron (xcode-27) | <https://github.com/nobul-tech/viewsesh/actions/runs/48409986532/job/148682607079> |
 | s6 electron (windows-2025) | <https://github.com/nobul-tech/viewsesh/actions/runs/48409986532/job/148682606450> |
 
+Job logs of run [48423372802][run2] (read the same way on 2026-12-09):
+
+| Job | Link |
+|-----|------|
+| s7 mapped drive (windows-2025) | <https://github.com/nobul-tech/viewsesh/actions/runs/48423372802/job/148730347741> |
+| s7 mapped drive (windows-11-arm) | <https://github.com/nobul-tech/viewsesh/actions/runs/48423372802/job/148730346377> |
+| s8 network mounts (ubuntu-24.04) | <https://github.com/nobul-tech/viewsesh/actions/runs/48423372802/job/148730347366> |
+| s8 network mounts (ubuntu-26.04) | <https://github.com/nobul-tech/viewsesh/actions/runs/48423372802/job/148730347419> |
+
 Other sources:
 
 - Spike code and workflow: branch `docs/7141-74-spike-runs`, commit
-  `635f08e4`, `spikes/7141-74/` and
+  `635f08e4` (S1 to S6) and commit `cca1578d` (S7 and S8, adding
+  `s7-paths.ts` and `s8-mounts.ts`), `spikes/7141-74/` and
   `.github/workflows/spike-7141-74.yml`.
+- Research [7141-65 writer lock](7141-65-writer-lock.md) (on `main`),
+  section 5.4: the earlier loopback SMB share mapped as `Z:`, with
+  `DriveInfo` `Network` and `statfs` type 0.
+- [RFC-0013](../../rfcs/0013-application-files-and-logging.md) Design,
+  "Location checks", and Unresolved question 3, in mission 7141-74's
+  worktree on 2026-12-09.
 - Electron 45.6.2 release assets and digests: `gh api
   repos/electron/electron/releases/tags/v45.6.2`, read 2026-12-09.
 - SQLite pragmas, `temp_store_directory` and `temp_store`: read in a
@@ -639,4 +836,5 @@ Other sources:
   model spike on Node 26.3.1.
 
 [run]: https://github.com/nobul-tech/viewsesh/actions/runs/48409986532
+[run2]: https://github.com/nobul-tech/viewsesh/actions/runs/48423372802
 [sqlite-pragma]: https://www.sqlite.org/pragma.html

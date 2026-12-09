@@ -9,6 +9,48 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
+- v1.16 (2026-12-09, mission 7141-74-files-logging-rfc): follows
+  [RFC-0013](0013-application-files-and-logging.md), "Changes other
+  documents need" (D7141-127 to 135): REQ-STO-001's default library is
+  under the data role; REQ-STO-004 and 055 compute every role through
+  RFC-0013's paths module; REQ-STO-009 writes through its file helper,
+  flushing where the process may; new REQ-UI-115 to 118 add to the
+  first-run notice what each OS may still back up or index, the hand-over
+  as the supported copy, synced folders and the sync clients not
+  detected; REQ-CLI-001 adds `diagnostics`, and REQ-CLI-016 exempts it;
+  REQ-SEC-002 gives export windows the `log` channel; REQ-SEC-020 adds
+  the state role's `logs/` while no library is open; REQ-SEC-049 names
+  locators as RFC-0013 REQ-SEC-526 does; REQ-SEC-021 grants the cache
+  role's `work/<id>/` and the state role's `logs/` in place of a
+  directory under the OS temporary directory. "Components" names the log
+  writers and relays, SQLite's temporary directory and `pending/` under
+  the data role; "Library location" takes every role from the paths
+  module and moves `sessionData` to the cache role; "Security and
+  privacy" lists RFC-0013's range and the CLI's location checks and
+  markers before it starts again under the permission model; two test
+  rows follow. Doc review fef5-12: REQ-SEC-020 and 021 cite RFC-0013 by
+  name; "Components" says the packaged `--cli` mode chooses its own
+  `work/<id>/`, and the `pending/` file is owner-only on macOS and Linux,
+  as REQ-SEC-061 now reads; "Library location" flushes where the process
+  may, as REQ-STO-009 does.
+  Conformance review fef5-11: REQ-CLI-015, REQ-CLI-017 and REQ-STO-053
+  exempt `diagnostics`, as REQ-CLI-016 does (B1); REQ-SEC-021 grants the
+  cache role's `work/`, so the CLI can delete stale working directories
+  there (RFC-0013 REQ-PTH-017), and the user-data directory, where the
+  file helper writes `settings.json`'s replacement (B2, M4); REQ-SEC-400
+  grants the parse process its own `work/<id>/` under the cache role for
+  SQLite's temporary files (B3); REQ-UI-017 keeps its one statement, and
+  the first-run notice's new statements are REQ-UI-115 to 118 (M6); the
+  REQ-SEC-020 test row allows the state role's `logs/` (M5); REQ-SEC-020,
+  "Components" (the `pending/` file) and "Security and privacy" give
+  Windows RFC-0002's new REQ-SEC-094, the folder's inherited ACL, beside
+  REQ-SEC-061, and the pending-file test row follows (M1). REQ-UI-115
+  says that on macOS Spotlight may index file names and sizes and
+  extracts no text (D7141-146, RFC-0013 Unresolved question 13). Doc
+  review 2cd1-5-docrev-a: this entry adds that fef5-11 also made the
+  first-run test row prove REQ-UI-115 to 118; this entry, "Components",
+  "Library location" and "Security and privacy" refilled; no requirement
+  changed.
 - v1.15 (2026-12-09, mission 7141-75-spike-amendments): the results of
   spike 7141-65 and of search spike S1 (mission 7141-67). Drop path
   ([research 7141-65](../docs/research/7141-65-drop-path.md)):
@@ -261,18 +303,18 @@ Terms:
 | REQ-UI-016 | The library view shall list each session with its harness, native session ID (or `none`), record count, time range (or `unknown` when no record has a parsed time) and version relations as counts (for example "extends 1, divergent 1"), each count and range labelled derived. [example] |
 | REQ-UI-045 | If a source is preserved without decoding (D7141-025, RFC-0002 REQ-DED-009), then the library shall list it as "preserved, not decoded" with its file hash and size. [example] |
 | REQ-UI-066 | If a source is preserved without decoding (REQ-UI-045), then its session view shall show its one record with the label "preserved, not decoded". [example] |
-| REQ-STO-001 | In release builds, the library shall be `VIEWSESH_HOME` when set, else the location chosen in settings, else `library/` under the app's user-data directory. [example] |
+| REQ-STO-001 | In release builds, the library shall be `VIEWSESH_HOME` when set, else the location chosen in settings, else `library/` under the directory of RFC-0013's data role ("Locations"). [example] |
 | REQ-STO-008 | The app shall keep the library location chosen in settings, and its other settings, in `settings.json` in the user-data directory (REQ-STO-004), outside any library. [example] |
-| REQ-STO-009 | The app shall write each change to `settings.json` (REQ-STO-008) to a new file that it flushes and renames over the old one. [example] |
+| REQ-STO-009 | The app shall write each change to `settings.json` (REQ-STO-008) through RFC-0013's file helper, which writes a new file, flushes it where the process may and renames it over the old one (REQ-PTH-020 to 022). [example] |
 | REQ-STO-050 | When the app writes a change to `settings.json` (REQ-STO-009), it shall keep every key it does not know. [example] |
 | REQ-STO-051 | If `settings.json` (REQ-STO-008) exists but cannot be read or parsed while REQ-STO-001 needs it, or the chosen location holds no library, then the app shall say so. [example] |
 | REQ-STO-052 | If `settings.json` (REQ-STO-008) exists but cannot be read or parsed while REQ-STO-001 needs it, or the chosen location holds no library, then the app shall open or create no library until the user chooses or confirms a location. [example] |
-| REQ-STO-053 | If `settings.json` (REQ-STO-008) exists but cannot be read or parsed while REQ-STO-001 needs it, or the chosen location holds no library, then the CLI shall exit 3. [example] |
+| REQ-STO-053 | If `settings.json` (REQ-STO-008) exists but cannot be read or parsed while REQ-STO-001 needs it, or the chosen location holds no library, then every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 3. [example] |
 | REQ-STO-003 | Where the embedded build flavour is dev or test (every build but a release, the unfused E2E build included), the library shall be `VIEWSESH_DATA_DIR` when set, else `.viewsesh-dev/` under the build's source root. [example] |
 | REQ-STO-054 | Release builds shall ignore `VIEWSESH_DATA_DIR`. [example] |
 | REQ-UI-054 | While the library path comes from `VIEWSESH_HOME` or `VIEWSESH_DATA_DIR`, the status bar shall show the path and the variable it came from. [example] |
-| REQ-STO-004 | The CLI shall compute the same user-data directory as the app on each OS without Electron. [example] |
-| REQ-STO-055 | The CLI shall read the user-data directory's name from the naming module of RFC-0008 REQ-BLD-075. [example] |
+| REQ-STO-004 | The CLI shall compute the same directory as the app for every role of RFC-0013, the user-data directory included, on each OS, without Electron (RFC-0013 REQ-PTH-007). [example] |
+| REQ-STO-055 | The CLI shall take every role's directory from RFC-0013's paths module, which takes its names from the constants of RFC-0008 REQ-BLD-075. [example] |
 | REQ-STO-002 | While the app window is open and ingest, verification or search runs, the main process's event-loop lag shall stay under 50 ms at p99. [example] |
 | REQ-STO-006 | No renderer or preload bundle shall import `node:sqlite` or a core store module. [example] |
 | REQ-STO-007 | Outside `--cli` mode, the main process shall open none of the files RFC-0002 REQ-STO-029 names and no `work/` directory, so the utility process does every write to `viewsesh.db`, and it and RFC-0012's search and index processes every read (RFC-0002, "One writer"). [example] |
@@ -280,6 +322,10 @@ Terms:
 | REQ-STO-057 | Outside `--cli` mode, the main process's only file in the library shall be its own product log (REQ-SEC-020). [example] |
 | REQ-STO-005 | The core shall run on every platform of RFC-0008 Design, "Supported platforms" (macOS arm64; Windows 11, Ubuntu 26.04 and Ubuntu 24.04, each x64 and arm64; D7141-085), under the bundled Electron Node and the CLI's Node floor, with `node:sqlite` providing FTS5, contentless delete, JSONB and WAL, and `onnxruntime-web`'s WebAssembly build running the bundled model (RFC-0012). [example] |
 | REQ-UI-017 | On first run, the app shall state that the library is unencrypted and may be backed up by the OS. [example] |
+| REQ-UI-115 | On first run, the app shall state what each OS may still back up or index of the library and of viewsesh's other files, on macOS that Spotlight may index their file names and sizes and extracts no text from them (RFC-0013, "Backups and indexers"; D7141-146). [example] |
+| REQ-UI-116 | On first run, the app shall state that a copy of the library taken while viewsesh runs may not open, and that a hand-over (RFC-0002 REQ-PRV-036) is the supported copy. [example] |
+| REQ-UI-117 | On first run, the app shall state that a sync client can damage a library in a folder it syncs. [example] |
+| REQ-UI-118 | On first run, the app shall name the sync clients whose folders viewsesh does not detect (RFC-0013, "Location checks"). [example] |
 | REQ-UI-067 | On first run, the app shall offer another location for the library. [example] |
 | REQ-UI-018 | When the library location changes, the app shall write a `location-change` custody entry (RFC-0002, "Custody chain"). [example] |
 | REQ-UI-062 | When a user opens a hand-over file (RFC-0002 REQ-PRV-036) into a library location that is absent or empty, the app shall copy the file there. [example] |
@@ -428,7 +474,7 @@ Terms:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-CLI-001 | The CLI shall provide `ingest`, `list`, `show`, `verify` (with `--session <selector>`, RFC-0002 REQ-PRV-045), `reparse [--harness <name>]` (RFC-0002 REQ-PRV-041, 063, 064), `handover`, `export` (RFC-0009 REQ-EXP-221: HTML, Markdown and JSON; PNG and PDF stay in the app), `search` and `index` (RFC-0012 REQ-SRC-090, 238). [example] |
+| REQ-CLI-001 | The CLI shall provide `ingest`, `list`, `show`, `verify` (with `--session <selector>`, RFC-0002 REQ-PRV-045), `reparse [--harness <name>]` (RFC-0002 REQ-PRV-041, 063, 064), `handover`, `export` (RFC-0009 REQ-EXP-221: HTML, Markdown and JSON; PNG and PDF stay in the app), `search` and `index` (RFC-0012 REQ-SRC-090, 238), and `diagnostics` (RFC-0013 REQ-CLI-110). [example] |
 | REQ-CLI-009 | Each CLI command that writes to the library, a migration included, shall accept `--wait <seconds>` (RFC-0002 REQ-STO-021). [example] |
 | REQ-CLI-010 | Each CLI command that opens the library shall accept `--migrate` (RFC-0002 REQ-STO-026). [example] |
 | REQ-CLI-011 | When a CLI command is given `--help`, it shall exit 0. [example] |
@@ -439,9 +485,9 @@ Terms:
 | REQ-CLI-003 | `list` and `show` shall offer JSON lines output with a versioned schema. [example] |
 | REQ-CLI-004 | Every CLI command shall exit 0 on success. [example] |
 | REQ-CLI-014 | Every CLI command shall exit 2 on a usage error, a selector or version key that matches nothing or several, or an output path its command refuses (RFC-0009 REQ-EXP-221). [example] |
-| REQ-CLI-015 | Every CLI command shall exit 3 with the reason when its target or the library cannot be read or opened (REQ-STO-053). [example] |
-| REQ-CLI-016 | Every CLI command shall exit 6 when the library needs a newer viewsesh (RFC-0002 REQ-STO-048). [example] |
-| REQ-CLI-017 | Every CLI command shall exit 5 when the library needs `--migrate` (RFC-0002 REQ-STO-045). [example] |
+| REQ-CLI-015 | Every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 3 with the reason when its target or the library cannot be read or opened (REQ-STO-053). [example] |
+| REQ-CLI-016 | Every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 6 when the library needs a newer viewsesh (RFC-0002 REQ-STO-048). [example] |
+| REQ-CLI-017 | Every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 5 when the library needs `--migrate` (RFC-0002 REQ-STO-045). [example] |
 | REQ-CLI-018 | Every CLI command shall exit 4 when it cannot take the writer lock in time (RFC-0002 REQ-STO-021). [example] |
 | REQ-CLI-019 | Every CLI command shall exit 1 when it fails after it starts, a `verify` mismatch included, except where REQ-CLI-020 requires 7. [example] |
 | REQ-CLI-020 | `verify --expect-root` shall exit 7 when it meets an incomplete content root (RFC-0002 REQ-PRV-078). [example] |
@@ -468,7 +514,7 @@ IDs REQ-SEC-001 to 049 and 400 to 449
 | REQ-SEC-005 | Every window shall block navigation and new windows. [example] |
 | REQ-SEC-006 | The app:// handler shall serve only files whose real path is inside the packaged renderer directory, and answer 404 for everything else. [example] |
 | REQ-SEC-022 | The app:// handler shall not be registered with `bypassCSP`. [example] |
-| REQ-SEC-002 | The main process shall reject any IPC message whose sender is not a main frame of a window it created with origin `app://viewsesh`, or whose channel is not allowed for that window type (export windows get render channels only), or that fails its schema. [example] |
+| REQ-SEC-002 | The main process shall reject any IPC message whose sender is not a main frame of a window it created with origin `app://viewsesh`, or whose channel is not allowed for that window type (export windows get render channels and the `log` channel of RFC-0013 REQ-LOG-011 only), or that fails its schema. [example] |
 | REQ-SEC-007 | The main process shall accept a raw path string over IPC only on the drop-resolution channel, only from a main window's main frame. [example] |
 | REQ-SEC-023 | The main process shall answer each raw path string it accepts under REQ-SEC-007 with single-use tokens. [example] |
 | REQ-SEC-024 | On every IPC channel other than the drop-resolution channel, the main process shall accept a path or export destination only as a single-use token it issued on the drop-resolution channel or for its own dialog, and reject any other path, reused token or token of another window. [example] |
@@ -509,11 +555,11 @@ IDs REQ-SEC-001 to 049 and 400 to 449
 | REQ-SEC-047 | While a PDF export renders, each export window's process shall keep its working set under 3 GiB, whatever the size or content of the range or of any one record. [example] |
 | REQ-SEC-014 | Release builds shall turn off the RunAsNode, EnableNodeOptionsEnvironmentVariable, EnableNodeCliInspectArguments and GrantFileProtocolExtraPrivileges fuses and turn on ASAR integrity and only-load-from-ASAR. [example] |
 | REQ-SEC-019 | If a release build starts with a `--remote-debugging-port`, `--remote-debugging-pipe`, `--inspect`, `--inspect-brk` or `--js-flags` switch, then it shall exit before it opens a window or the library. [example] |
-| REQ-SEC-020 | The app and the CLI shall write product logs only inside the library, with the permissions of RFC-0002 REQ-SEC-061. [example] |
+| REQ-SEC-020 | The app and the CLI shall write product logs only inside the library or, while no library is open, in `logs/` under RFC-0013's state role (RFC-0013 REQ-LOG-017, 018), with the permissions of RFC-0002 REQ-SEC-061 and 094. [example] |
 | REQ-SEC-048 | The product logs of the app and the CLI shall hold no record content. [example] |
-| REQ-SEC-049 | The product logs of the app and the CLI shall name each source by file hash and locator. [example] |
-| REQ-SEC-021 | Where the CLI runs under plain Node 25 or later, it shall run under `--permission` with read grants only for its code, the library and the command's input (the chosen root of `ingest`, the target of `verify`, the model directory of `search` and `index`), `settings.json` for `search` and `index` (RFC-0012 REQ-SRC-092, 281), read and write grants only for the library, the outputs the command names (`export --out`, `handover <dest>`, `verify --log`), `settings.json` and the file it is written through for `index --pause` and `--resume` (RFC-0012 REQ-SRC-277, 278) and, when there is no library, one directory it creates for its working copies under the OS temporary directory before it starts under the model (RFC-0002 REQ-PRV-050), `--allow-child-process` only to fork its parse process, and no `--allow-worker`, `--allow-net` or `--allow-addons`. [example] |
-| REQ-SEC-400 | Where the CLI runs under plain Node 25 or later, it shall fork the parse process with an explicit `execArgv` holding `--permission` and read grants only for its code and its working-copy directory. [example] |
+| REQ-SEC-049 | The product logs of the app and the CLI shall name each source by file hash and locator, a locator by its kind and numbers and any locator bytes by their SHA-256 (RFC-0013 REQ-SEC-526). [example] |
+| REQ-SEC-021 | Where the CLI runs under plain Node 25 or later, it shall run under `--permission` with read grants only for its code, the library and the command's input (the chosen root of `ingest`, the target of `verify`, the model directory of `search` and `index`), `settings.json` for `search` and `index` (RFC-0012 REQ-SRC-092, 281), read and write grants only for the library, the outputs the command names (`export --out`, `handover <dest>`, `verify --log`), the user-data directory (RFC-0013's config role), where RFC-0013's file helper writes the replacement of `settings.json`, for `index --pause` and `--resume` (RFC-0012 REQ-SRC-277, 278; RFC-0013 REQ-PTH-020), `work/` under RFC-0013's cache role, where it keeps its own `work/<id>/` for SQLite's temporary files and, when there is no library, its working copies, and deletes stale ones (RFC-0013 REQ-PTH-016, 017, 031, 032; RFC-0002 REQ-PRV-050), and, while no library is open, `logs/` under RFC-0013's state role (RFC-0013 REQ-LOG-018), `--allow-child-process` only to fork its parse process, and no `--allow-worker`, `--allow-net` or `--allow-addons`. [example] |
+| REQ-SEC-400 | Where the CLI runs under plain Node 25 or later, it shall fork the parse process with an explicit `execArgv` holding `--permission`, read grants only for its code and its working-copy directory, and read and write grants only for its own `work/<id>/` under RFC-0013's cache role, for SQLite's temporary files (RFC-0013 REQ-PTH-031, 032). [example] |
 
 ## Design
 
@@ -570,11 +616,23 @@ Outside `--cli` mode the main process never opens the database
 utility process, which takes RFC-0002's writer lock for that job only, so
 the CLI can write while the app is idle (RFC-0002, "One writer").
 
+Files and logs follow [RFC-0013](0013-application-files-and-logging.md).
+The main process, the utility process and the CLI write product logs;
+the parse process relays its records to the utility process or the CLI,
+and the update, search and index processes, renderers and export windows
+to the main process (RFC-0013 REQ-LOG-010, 011). Each process that opens
+`node:sqlite` keeps SQLite's temporary files for its life in its own
+`work/<id>/` under RFC-0013's cache role, whose path the process that
+starts it chooses; the CLI in packaged `--cli` mode chooses its own
+(RFC-0013 REQ-SEC-506, REQ-PTH-031, 032).
+
 When the utility process, a renderer or an export window exits
 unexpectedly, the main process saves the exit's details as a pending
-`process-exit` entry: one owner-only file under `pending/` in the
-user-data directory (RFC-0002 REQ-SEC-061's modes), written whole and
-renamed, that names its library, the exit's time and a random ID. The
+`process-exit` entry: one file under `pending/` in the directory of
+RFC-0013's data role (the user-data directory on macOS and Windows),
+owner-only on macOS and Linux and, on Windows, keeping its folder's
+inherited ACL (RFC-0002 REQ-SEC-061, 094), written whole and renamed,
+that names its library, the exit's time and a random ID. The
 utility process, a new one if the old one exited, appends its library's
 pending entries before any other job and deletes each file only after its
 entry commits; an entry that records the file's ID makes a second append
@@ -810,19 +868,22 @@ chosen in settings is kept in `settings.json` in the app's user-data
 directory, outside any library, so the app and the CLI can find a library
 before they open one (REQ-STO-008). It is a UTF-8 JSON object holding a
 version `v` and one key per setting, `library` among them. A replacement
-is written whole, flushed and renamed over the old file, so a crash leaves
-one whole file, and keys a newer release added survive an older one. An
-unreadable file stays as found until the user chooses a location; a chosen
-location that holds no library (an unmounted disk, a moved folder) is
-reported, never silently replaced by a new library. When the library path
-comes from an environment variable, the status bar says so (REQ-UI-054).
-The user-data directory's name comes from RFC-0008's naming module
-(REQ-BLD-075), which the packager configuration and the CLI both import
-(REQ-STO-055). Electron advises keeping an app's own files apart from the
-files Chromium writes in `userData`, so the main process sets Electron's
-`sessionData` path to `chromium/` under it before the app is ready, which
-moves Chromium's storage and caches away from `settings.json`, `pending/`
-and the default `library/`.
+is written whole, flushed where the process may (REQ-STO-009) and renamed
+over the old file, so a crash leaves one whole file, and keys a newer
+release added survive an older one. An unreadable file stays as found
+until the user chooses a location; a chosen location that holds no
+library (an unmounted disk, a moved folder) is reported, never silently
+replaced by a new library. When the library path comes from an
+environment variable, the status bar says so (REQ-UI-054). Every role's
+directory, the user-data directory (RFC-0013's config role) included,
+comes from RFC-0013's paths module, whose names come from RFC-0008's
+constants (REQ-BLD-075), which the packager configuration and the CLI
+both import (REQ-STO-055). Electron advises keeping an app's own files
+apart from the files Chromium writes in `userData`, so the main process
+sets Electron's `sessionData` path to `chromium/` under RFC-0013's cache
+role before the app is ready (RFC-0013 REQ-PTH-010), which moves
+Chromium's storage and caches away from `settings.json`, `pending/` and
+the default `library/`.
 
 Opening a hand-over (REQ-UI-062, 068 to 074) is how a user continues work
 from a `VACUUM INTO` file, for example after reinstalling an older release
@@ -888,6 +949,8 @@ Each RFC owns the threats of its own part
 - RFC-0006: productions (REQ-SEC-200 to 249)
 - [RFC-0009](0009-session-exports.md): session exports (REQ-SEC-250 to 299)
 - [RFC-0010](0010-updates.md): updates (REQ-SEC-300 to 349)
+- [RFC-0013](0013-application-files-and-logging.md): application files
+  and logging (REQ-SEC-500 to 549)
 
 Transcripts are hostile input: the renderer has no Node and no network, IPC
 is checked by sender, channel and schema, and raw paths cross IPC only on
@@ -904,16 +967,17 @@ elements: content never names an element or an attribute, raw HTML shows
 as text, links and images are inert text, and only allow-listed SGR styles
 with AA contrast survive in command output (REQ-UI-007, 057, 059, 091 to
 094, 099). Exports carry only the exported range. The library is
-unencrypted (D7141-028) and owner-only (RFC-0002 REQ-SEC-061). ASAR
-integrity (REQ-SEC-014) has no effect on Linux and limited value while
-builds are unsigned (D7141-012). The utility and parse processes parse
-hostile input with full Node and file-system privileges; RFC-0012's
-search and index processes read the same store with the same privileges:
-a memory-safety flaw in SQLite reached through a crafted store would run
-as the user. RFC-0002's SQLite hardening (REQ-SEC-059, 084 to 086) lowers
-that risk but does not remove it. Node's permission model (REQ-SEC-021,
-400) confines the CLI's own JavaScript under plain Node but not
-`node:sqlite` or native code
+unencrypted (D7141-028), owner-only on macOS and Linux (RFC-0002
+REQ-SEC-061), and on Windows keeps the ACL of its folder (RFC-0002
+REQ-SEC-094; D7141-135). ASAR integrity (REQ-SEC-014) has no effect on
+Linux and limited value while builds are unsigned (D7141-012). The
+utility and parse processes parse hostile input with full Node and
+file-system privileges; RFC-0012's search and index processes read the
+same store with the same privileges: a memory-safety flaw in SQLite
+reached through a crafted store would run as the user. RFC-0002's SQLite
+hardening (REQ-SEC-059, 084 to 086) lowers that risk but does not remove
+it. Node's permission model (REQ-SEC-021, 400) confines the CLI's own
+JavaScript under plain Node but not `node:sqlite` or native code
 ([spike 7141-32](../docs/research/7141-32-node-perm-spike.md)). No
 Electron process of a release build runs under it: Electron ignores
 `--permission` on its command line and in a `utilityProcess`'s
@@ -927,10 +991,12 @@ connects open (24.22.3 in search spike S1 of mission 7141-67; 24.23.0,
 which has no network scope, in spike 7141-65), and REQ-SEC-021 applies
 from Node 25, so REQ-SEC-010's OS-level network test runs the CLI under
 the Node 24 floor as well as under the current release. Grants cannot
-narrow at runtime, so the CLI under plain Node computes them, creates its
-temporary working-copy directory when there is no library, and starts
-itself again under `--permission`; the first process deletes that
-directory when the second exits.
+narrow at runtime, so the CLI under plain Node computes them, runs
+RFC-0013's location checks, sets its backup and indexer markers, chooses
+its `work/<id>/` under RFC-0013's cache role, and starts itself again
+under `--permission`; the second process creates and locks that
+directory (RFC-0013 REQ-PTH-032), and the first deletes it when the
+second exits.
 
 ## Test plan
 
@@ -941,12 +1007,12 @@ directory when the second exits.
 | E2E: custodian field and `--custodian` give two custodians for the same fixture from two paths | REQ-UI-023, 042, 063, REQ-CLI-007, 013 |
 | E2E: outcome counts and file lists for a tree with unknown, unreadable and credential files | REQ-UI-014, 064 |
 | DOM tests over fixtures with known values: library rows, absent values, relation counts, a synthetic `.pb` as "preserved, not decoded" | REQ-UI-016, 045, 066 |
-| Table-driven unit tests over every location combination and flavour, per OS; the CLI's user-data directory equals the app's and takes its name from RFC-0008 REQ-BLD-075's module; a packaging test on the release artifact ignores `VIEWSESH_DATA_DIR` | REQ-STO-001, 003, 004, 054, 055 |
+| Table-driven unit tests over every location combination and flavour, per OS; the CLI's directory for every RFC-0013 role equals the app's and comes from RFC-0013's paths module; a packaging test on the release artifact ignores `VIEWSESH_DATA_DIR` | REQ-STO-001, 003, 004, 054, 055 |
 | E2E: ingest 100 MB, verify, and search the 100k fixture while sampling main-process lag with `monitorEventLoopDelay` | REQ-STO-002 |
 | Unit per OS: `settings.json` round-trips a chosen location and keeps a key it does not know; a write killed before its rename leaves the old file whole; an unparsable file, and a chosen location that holds no library, make the app open and create no library and say so, and the CLI exit 3; after a session, nothing Chromium wrote is named `settings.json`, `pending` or `library` | REQ-STO-008, 009, 050 to 053 |
 | Bundle check: renderer and preload import no store module, and the main process imports one only through the CLI entry point; a spy over a scripted GUI session shows the main process opening no file REQ-STO-007 names, only its own log | REQ-STO-006, 007, 056, 057 |
 | Capability test on RFC-0008's platform matrix under Node (its `capability` job) and Electron's Node (`electron` job), and under the `tool-pins.json` floor Node (`floor` job) | REQ-STO-005 |
-| E2E: first-run notices, with a spy showing that no harness settings path is opened; a location change writes `location-change` in the old library and the new library's first entry cites it | REQ-UI-010, 017, 018, 067, 110 |
+| E2E: first-run notices, with a spy showing that no harness settings path is opened; a location change writes `location-change` in the old library and the new library's first entry cites it; the notices of REQ-UI-115 to 118 are in the first-run view | REQ-UI-010, 017, 018, 067, 110, 115 to 118 |
 | E2E over hand-overs of fixture libraries: opening one into a new folder leaves the file's bytes and modification time unchanged, shows the copy's SHA-256, and makes the copy's first new entry a `location-change` naming the file; one of an earlier schema version asks to migrate before the rename, a refusal leaves the folder as it was, and a confirmation renames, logs the `location-change`, then migrates; one of a later version, one with an extra trigger, one failing `quick_check`, one with a broken chain and a file that is not a viewsesh library are each refused and leave the folder as it was; a folder holding a library or any other entry is refused as the location | REQ-UI-062, 068 to 074 |
 | Property over generated multi-file sessions: one row per record, each transcript in source order, subtrees at their spawn records, unparsed lines in place; roots, siblings spawned by one record, a transcript with two parent links only the later of which in identity order holds its spawning record, a session with no main transcript, a child whose spawning record is outside the shown version and a cycle of parent links in the order of RFC-0009, "Transcript order"; generated times mark every inversion within a file, at the coarser precision, and never an untimed record; `cc-ts-inversion.jsonl` and a mixed-precision fixture give their expected markers | REQ-UI-002, 021, 075 to 077, 113 |
 | DOM tests per harness fixture: gutter fields, lookup prefixes, byte offsets, `encrypted` and `absent` | REQ-UI-019 |
@@ -984,15 +1050,15 @@ directory when the second exits.
 | Playwright Chromium outside Electron: generated `</script>`, `<!--`, `<img onerror>` and U+2028 in records, file names and IDs leave the parsed export equal to the input, run no script, create no element and print escaped footers; the CSP is asserted, and the opened export's computed styles and `document.fonts` show its styles and fonts loaded | REQ-EXP-006, 007, 009 |
 | CLI tests under the `tool-pins.json` floor Node (`floor` job) and the current LTS on three OSes, on a pseudo-terminal: help for every command (`reparse` and `verify --session` included), unknown flags, JSON lines schema, JSON export, `handover`, and every exit code of REQ-CLI-004 and 014 to 020 (1 for an ingest that fails after it starts; 2 for an ambiguous selector; 4 while another process holds the writer lock, and a wait with `--wait`; 5 without `--migrate`; 6 on a newer library; 7 on an incomplete root) with its order when several apply; generated ESC, U+009B, OSC 52, OSC 8 and U+202E print no 0x1B byte, no C1 control and no bidi code point, and JSON output carries each as an escape and parses back to the original strings; `--raw` to the terminal exits 2 and writes nothing to standard output | REQ-CLI-001, 003 to 006, 009 to 012, 014 to 025, 028 |
 | Packaging test: read every fuse with `@electron/fuses`; run `viewsesh --version` and the smoke suite through the launcher on the release artifact; start it with each debugging switch and see it exit with no window, the library unopened and no debugging port listening | REQ-CLI-008, 026, 027, REQ-SEC-014, 019 |
-| A scripted session over hostile fixtures: every product log is inside the library with its permissions, and none holds fixture content or the home path | REQ-SEC-020, 048, 049 |
-| CLI tests under plain Node 26: `ingest`, `verify` of a target with and without a library, `export --out` and `handover` each run to completion under the model; `process.permission.has` gives the granted paths in the CLI and its parse process; a write into the chosen root or the `verify` target, a worker start and a network connect each fail with `ERR_ACCESS_DENIED`; the temporary directory is gone after the command | REQ-SEC-021, 400 |
+| A scripted session over hostile fixtures: every product log is inside the library or, while no library is open, in `logs/` under RFC-0013's state role, with its permissions, and none holds fixture content or the home path | REQ-SEC-020, 048, 049 |
+| CLI tests under plain Node 26: `ingest`, `verify` of a target with and without a library, `export --out` and `handover` each run to completion under the model; `process.permission.has` gives the granted paths in the CLI and its parse process; a write into the chosen root or the `verify` target, a worker start and a network connect each fail with `ERR_ACCESS_DENIED`; the CLI's `work/<id>/` under RFC-0013's cache role is gone after the command | REQ-SEC-021, 400 |
 | Unit: every window's `webPreferences`; the protocol response CSP; navigation and window handlers; the permission handler | REQ-SEC-001, 004, 005, 008, 030 |
 | E2E: an http image, a CSS `url()` and an inline script, injected through a test-only hook (record content cannot create an image, a style or a script, REQ-UI-007), are blocked by CSP in the app and export windows, no request reaches the test server, and the log holds the host and URL only as hashes | REQ-SEC-003, 004, 031 |
 | Unit: `..`, `%2e%2e`, encoded backslashes, absolute paths and symlinks get 404 | REQ-SEC-006, 022 |
 | E2E: IPC from a child frame and another origin is rejected; every channel but drop resolution rejects raw path strings, reused tokens and another window's tokens, and logs a rejected path only as its hash; a contract test lists every bridge function and shows none passes a main-world string to the drop-resolution channel; a synthetic `new File()` gets no token; the GUI started with a path argument and a `second-instance` event ingests nothing | REQ-SEC-002, 007, 015, 017, 023 to 029, 401 |
 | Lint over first-party source (Biome, approved under D7141-069: `noRestrictedImports`, `noRestrictedGlobals`, `noDangerouslySetInnerHtml`, `noRestrictedElements` and GritQL plugins, each with a must-fail fixture), since bundled libraries such as React contain the banned sinks; a bundle scan for network modules only, which finds them only in the modules RFC-0010 REQ-SEC-309 names; startup replaces the globals in every process but the update process and in each worker thread before any module loads (RFC-0012 REQ-SEC-463's test) | REQ-SEC-009, 011, 032 |
 | OS-level network accounting (Linux: a network namespace with no route and a connect audit; macOS and Windows: firewall or ETW audit) over a scripted app session and a CLI ingest, verify and export, the CLI run under the `tool-pins.json` floor Node (`floor` job; Node 24, whose `--permission` does not block network connects) and under the current release: with updates off, no connection and no DNS query; with updates on, against the release artifact (RFC-0010 test plan), connections and DNS queries only by or for the update process, to RFC-0010 REQ-SEC-301's hosts, and none by the CLI | REQ-SEC-010 |
-| Unit: page caps; kill the utility process mid-ingest, the renderer and the export window mid-render: a utility process appends each `process-exit` entry with its fields (plus `ingest-interrupted` for the ingest), the stopped job is reported and not run again, queued jobs survive, and a spy shows the main process opening no database file; three kills within 60 s stop the restarts with a message; pending entries survive a quit and a kill of the main process and are appended, before any other job, at the next start, a pending file whose ID the log already holds is not appended again, and pending files are owner-only; kill the update process mid-check and find no custody entry | REQ-SEC-012, 013, 016, 033 to 046 |
+| Unit: page caps; kill the utility process mid-ingest, the renderer and the export window mid-render: a utility process appends each `process-exit` entry with its fields (plus `ingest-interrupted` for the ingest), the stopped job is reported and not run again, queued jobs survive, and a spy shows the main process opening no database file; three kills within 60 s stop the restarts with a message; pending entries survive a quit and a kill of the main process and are appended, before any other job, at the next start, a pending file whose ID the log already holds is not appended again, and pending files are owner-only on macOS and Linux and, on Windows, read only inherited ACEs (`Get-Acl`); kill the update process mid-check and find no custody entry | REQ-SEC-012, 013, 016, 033 to 046 |
 
 ## Unresolved questions
 
