@@ -66,6 +66,7 @@ function summarizeTrace(file) {
   const flags = {};
   const begins = new Map();
   const durations = [];
+  const byStream = {};
   let sample = null;
   const findState = (o, depth = 0) => {
     if (!o || typeof o !== 'object' || depth > 4) return null;
@@ -76,6 +77,11 @@ function summarizeTrace(file) {
     }
     return null;
   };
+  const procNames = new Map();
+  for (const ev of events) {
+    if (ev.ph === 'M' && ev.name === 'process_name' && ev.args) procNames.set(ev.pid, ev.args.name);
+  }
+  const streams = {};
   for (const ev of events) {
     if (/Pipeline|Frame|Present|Draw|Swap/.test(ev.name || '')) names.set(ev.name, (names.get(ev.name) || 0) + 1);
     if (ev.name !== 'PipelineReporter') continue;
@@ -84,27 +90,40 @@ function summarizeTrace(file) {
       const st = findState(ev.args) || 'unknown';
       states[st] = (states[st] || 0) + 1;
       const fr = ev.args && ev.args.frame_reporter;
+      // One stream per process and layer tree: the window's renderer
+      // compositor and any other compositor the trace caught.
+      const sk = `${procNames.get(ev.pid) || 'pid'}:${ev.pid}:tree${fr ? fr.layer_tree_host_id : '?'}`;
+      streams[sk] = streams[sk] || {};
+      streams[sk][st] = (streams[sk][st] || 0) + 1;
       if (fr) {
         for (const k of ['has_missing_content', 'checkerboarded_needs_raster', 'checkerboarded_needs_record', 'has_high_latency']) {
           if (fr[k] === true) flags[k] = (flags[k] || 0) + 1;
         }
       }
       if (!sample) sample = ev.args;
-      begins.set(key, ev.ts);
+      begins.set(key, { ts: ev.ts, sk });
     } else if (ev.ph === 'e' && begins.has(key)) {
-      durations.push((ev.ts - begins.get(key)) / 1000);
+      const b = begins.get(key);
+      const d = (ev.ts - b.ts) / 1000;
+      durations.push(d);
+      (byStream[b.sk] = byStream[b.sk] || []).push(d);
       begins.delete(key);
     }
   }
-  durations.sort((a, b) => a - b);
-  const q = (p) => (durations.length ? Math.round(durations[Math.min(durations.length - 1, Math.floor(p * durations.length))] * 100) / 100 : null);
+  const qs = (arr) => {
+    const s = [...arr].sort((a, b) => a - b);
+    const q = (p) => (s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(p * s.length))] * 100) / 100 : null);
+    return { n: s.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), max: q(1) };
+  };
   return {
     file: path.basename(file),
     events: events.length,
     names: Object.fromEntries([...names.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15)),
     pipelineStates: states,
+    pipelineStreams: streams,
     frameFlags: flags,
-    pipelineLatencyMs: { n: durations.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), max: q(1) },
+    pipelineLatencyMs: qs(durations),
+    pipelineLatencyByStreamMs: Object.fromEntries(Object.entries(byStream).map(([k, v]) => [k, qs(v)])),
     sampleArgs: sample ? JSON.stringify(sample).slice(0, 600) : null,
   };
 }
