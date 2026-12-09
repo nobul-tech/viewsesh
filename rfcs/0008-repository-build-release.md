@@ -7,12 +7,24 @@
   mission 7141-46-followups; v1.3 by the session commander; v1.4 by
   mission 7141-51-accept-fixes; v1.5 by mission 7141-54-followups; v1.6
   by mission 7141-55-rfc8-accept; v1.7 by mission 7141-58-rfc8-followup;
-  v1.8 by mission 7141-60-squash-merge
+  v1.8 by mission 7141-60-squash-merge; v1.9 by mission
+  7141-62-rfc8-accept
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.9 (2026-12-09, mission 7141-62-rfc8-accept): a job of
+  `platforms.yml` that times out or never gets a runner now reports too.
+  Platforms runs 48352447241 and 48366589119 on `main` ended `failure`
+  because no hosted runner acquired `test (xcode-27)`, which GitHub ended
+  `cancelled`; `report-failure`, under `failure()`, was skipped and no
+  issue opened. GitHub's `failure()` is true only after a failed job, and
+  a job that times out is cancelled, so `report-failure` now runs under
+  `!cancelled()` when a job's result is `failure` or `cancelled`, and a
+  run cancelled as a whole still reports nothing. REQ-BLD-095, its test
+  row, "CI workflows" (its paragraph and the `report-failure` row) and
+  `platforms.yml`'s condition and comments follow (D7141-095).
 - v1.8 (2026-12-09, mission 7141-60-squash-merge): the commander's
   D7141-103, pull requests merge by squash only, closes "Squash merges or
   merge commits?" (Unresolved questions). The `main` ruleset allows squash
@@ -456,7 +468,7 @@ From section D, "Test strategy", of
 |----|--------------------|
 | REQ-BLD-050 | Each workflow of Design, "CI workflows" shall run its jobs on the events and runners that table gives them. [example] |
 | REQ-BLD-051 | The `ci-ok` and `pr-ok` jobs shall each fail unless every other job of their workflow passed or was skipped by its own event condition. [example] |
-| REQ-BLD-095 | If a job of `platforms.yml` fails in a run on `main` of `nobul-tech/viewsesh`, then its `report-failure` job shall open an issue under the workflow's fixed failure title, whose body names the run, its event and the commit, or comment on the open issue with that title when there is one; no other job of the workflow shall hold `issues: write`, and a run on another branch or in a fork shall report nothing (D7141-095). [example] |
+| REQ-BLD-095 | If a job of `platforms.yml` fails or is cancelled, a job that times out or never gets a runner included, in a run on `main` of `nobul-tech/viewsesh` that was not cancelled as a whole, then its `report-failure` job shall open an issue under the workflow's fixed failure title, whose body names the run, its event and the commit, or comment on the open issue with that title when there is one; no other job of the workflow shall hold `issues: write`, and a run cancelled as a whole, a run on another branch and a run in a fork shall report nothing (D7141-095). [example] |
 | REQ-BLD-052 | If a pull request's title is not a Conventional Commits subject, then the `pr-title` job shall fail. [example] |
 | REQ-BLD-053 | Workflows shall pass a pull request's title, body and branch name to a step only through an environment variable or the event payload file, never written into a `run:` line. [example] |
 | REQ-BLD-054 | If a commit that the `trailers` job checks (REQ-BLD-086) has an author email other than `info@nobul.tech`, an address on the bot allow-list or the address of one of its own `Signed-off-by` trailers, and is not a commit pushed to `main` that carries `Agent-Attestation` and whose author GitHub resolves to the pushing account (`attest check-commit --author-login`), then the `trailers` job shall fail (D7141-022, D7141-065, D7141-104). [example] |
@@ -988,9 +1000,12 @@ and `codeql.yml`, and `npm run check` runs locally before each push
 after each push to `main`, nightly at 03:17 UTC and on demand; the
 platform-matrix jobs (`floor`, `electron`, `capability`) and the `e2e`,
 `package` and `bootstrap` jobs live there too, on the Linux x64 runners
-as well (the table below). A failed run on `main` opens one issue, or
-comments on it while it stays open, from a `report-failure` job that
-alone holds `issues: write` (REQ-BLD-095), and a later change fixes it.
+as well (the table below). A run on `main` whose job fails, times out or
+never gets a runner opens one issue, or comments on it while it stays
+open, from a `report-failure` job that alone holds `issues: write`
+(REQ-BLD-095), and a later change fixes it. GitHub ends a job that times
+out or never gets a runner as cancelled, which `failure()` misses, so
+`report-failure` runs under `!cancelled()` and reads each job's result.
 Every OS stays tested, only not before a merge.
 
 | Workflow and events | Job | Runners |
@@ -1010,7 +1025,7 @@ Every OS stays tested, only not before a merge.
 | | `e2e` | three OSes; Linux under a virtual display |
 | | `package` (artifacts kept 7 days) | three OSes |
 | | `bootstrap` (REQ-BLD-071, 072) | three OSes, before any Node setup step |
-| | `report-failure` (after a failed job, on `main` of `nobul-tech/viewsesh` only; `issues: write` only; REQ-BLD-095) | Linux |
+| | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `issues: write` only; REQ-BLD-095) | Linux |
 | `pins.yml`: daily | `pin-bump` (`ci:pin-bump`, REQ-BLD-094) | Linux |
 | `release.yml`: push to `main` | Release pull request; on its merge: tag, draft release, `package`, then the smoke suite and RFC-0010's network run per artifact (REQ-BLD-062), checksums, SBOMs and attestations (REQ-SEC-153) and the update manifest, whose `key` field names the key the build embeds (RFC-0010, "Feed"); it waits for the signature file the maintainer makes on his machine and uploads (RFC-0010 REQ-SEC-311), runs RFC-0010 REQ-UPD-017 and REQ-SEC-315's key-change check, then `publish` in the `release` environment, which sets `make_latest` explicitly | per artifact |
 
@@ -1565,7 +1580,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit over generated git histories and pull request event files: a test failing by assertion at its first commit and passing at the head passes `red-first` and records both commits; one failing by an import error, or passing at its first commit, fails unless listed with a reason; a test that went red, then green, then lost an assertion in the same pull request fails `test-integrity`, as do an edited base test, a removed assertion and an added `.skip`, each passing when listed | REQ-BLD-043 to 047 |
 | Unit: a removed feature and changed test paths each fail `features-diff` unless listed; a `passing` feature with a missing test fails `features:check` | REQ-BLD-048, 049 |
 | Workflow check against the "CI workflows" table: events (with `edited` for `pr.yml`), jobs and runners, and no job of `platforms.yml` or `pins.yml` runs on a pull request; a generated run where one job fails makes `ci-ok` and `pr-ok` fail and one skipped by its event condition does not | REQ-BLD-050, 051 |
-| Unit with generated `platforms.yml` run results and a recorded issues API: a failed job on `main` makes `report-failure` open an issue with the fixed title and a body naming the run, event and commit; a second failure comments on that open issue; a clean run, a run on another branch and a run in a fork open none; a workflow check finds `issues: write` on `report-failure` only | REQ-BLD-095 |
+| Unit with generated `platforms.yml` run results and a recorded issues API: a failed job on `main` makes `report-failure` open an issue with the fixed title and a body naming the run, event and commit; a second failure comments on that open issue; a run with a cancelled job, one with a job that never got a runner and one with a timed-out job each open or update the issue; a clean run, a run cancelled as a whole, a run on another branch and a run in a fork open none; a workflow check finds `issues: write` on `report-failure` only | REQ-BLD-095 |
 | Unit: the title `update stuff` fails `pr-title`; no `run:` line in any workflow holds a title, body or branch expression | REQ-BLD-052, 053 |
 | Integration on three OSes over generated git repositories with planted fake tokens: one added only in a merge commit (a conflict resolution), one in an ordinary commit and one in a tracked file of the commit each make `ci:secret-scan` exit non-zero, with the finding redacted; one only in an ignored, untracked file and a clean range pass; a tracked file under a generated `export-ignore` attribute is still scanned | REQ-BLD-090 |
 | Integration on three OSes: `secret-scan` fails on a staged fake token and passes a clean stage; with no gitleaks on `PATH` it exits non-zero and names `npm run ci:fetch-tool -- gitleaks` | REQ-BLD-092 |

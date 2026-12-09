@@ -28,7 +28,8 @@ The path of one Markdown file. If no path was given, stop and report
    skipped heading levels, fenced code blocks with a language, blank lines
    around headings, lists and code, no trailing spaces, `-` list markers,
    tables with a header row, lines of at most 80 characters outside tables,
-   code blocks and front matter (MD013, `rfcs/0005-agent-harness.md`).
+   code blocks and front matter, except a line with no whitespace past
+   column 80, such as a long URL (MD013, `rfcs/0005-agent-harness.md`).
 
 2. **Single source.** Replace content that already lives elsewhere with a
    link to its canonical home:

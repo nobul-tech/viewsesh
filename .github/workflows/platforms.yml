@@ -1,8 +1,9 @@
 # macOS and Windows tests (RFC-0008, "CI workflows"; D7141-095). Pull
 # requests wait only on ci.yml's fast Linux jobs; this workflow runs the
 # same `npm test` on macOS 27 arm64 and Windows Server 2025 x64 after every
-# merge to `main` and nightly, and when a test job on `main` fails it opens
-# one issue, or comments on it while it stays open.
+# merge to `main` and nightly, and when a test job on `main` fails, times
+# out or never gets a runner, it opens one issue, or comments on it while it
+# stays open.
 # The `test` job's steps are ci.yml's; keep the two in step. Every Action is
 # pinned by full commit SHA (REQ-SEC-152) and approved by explicit exception
 # (D7141-093). Values reach `run:` only through `env:` (REQ-BLD-053).
@@ -51,16 +52,21 @@ jobs:
       - name: Tests
         run: npm test
 
-  # Opens one issue for a failed run on `main` of this repository, or
-  # comments on the open one, so a failure on macOS or Windows is not lost
-  # between merges (D7141-095); a manual run on another branch, or a run in
-  # a fork, reports nothing. It reads no repository content and runs only
-  # GitHub's preinstalled `gh`. The open issue is found by exact title over
-  # the open-issue list, not GitHub's search index, which can lag.
+  # Opens one issue for a run on `main` of this repository whose test job
+  # failed, timed out or never got a runner, or comments on the open one, so
+  # a failure on macOS or Windows is not lost between merges (D7141-095).
+  # GitHub cancels a job that times out or that no runner acquires, and
+  # `failure()` is true only after a failed job, so the condition reads
+  # `needs.test.result` (`failure` or `cancelled`) under `!cancelled()`.
+  # A run cancelled as a whole (by hand, say), a manual run on another
+  # branch and a run in a fork report nothing. It reads no repository
+  # content and runs only GitHub's preinstalled `gh`.
+  # The open issue is found by exact title over the open-issue list, not
+  # GitHub's search index, which can lag.
   report-failure:
     name: report-failure
     needs: [test]
-    if: failure() && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'
+    if: ${{ !cancelled() && (needs.test.result == 'failure' || needs.test.result == 'cancelled') && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
