@@ -9,21 +9,22 @@ them ([decision log][decisions], [RFCs][rfcs]). NOT the rules for adding to
 a note ([docs/AGENTS.md][docs-agents]). **Audience**: Contributors,
 reviewers and coding agents reading this repository.
 
-v1.10 (2026-12-09): rows for the six 7141-65 spike notes. v1.9: mission
-7141-73's `Since` markers in 7141-7, 7141-13 and
-7141-14, from 7141-71; the 7141-71 row cites RFC-0005, RFC-0008 and
-RFC-0014, and the 7141-61 row cites RFC-0012; doc review e44a-5e added
-agentic development v1.15 to the 7141-71 row and 7141-73 among those who
-touched the notes. v1.8: mission 7141-72's
-`Since` markers in 7141-5 for `npm@12.2.2` and CI's zizmor-action v0.8.1,
-and 7141-72 among those who touched the notes; doc review 7084-4 grouped
-the 7141-5 row's RFC-0008 markers. v1.7: rows for 7141-69 and 7141-71. v1.6:
-mission 7141-64's `Since` markers in 7141-5 and 7141-14. v1.5: row for
-7141-61. v1.4: doc review 806b-4: who added the later markers; the 7141-3
-row credits 4305-5-errata-b. v1.3: mission 7141-46's markers in six notes;
-an Erratum may point to a later record. v1.2: leak check 7141-27's markers
-and the privacy-fix exception. v1.1: row for 7141-32. v1.0 (2026-12-09),
-mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
+v1.10 (2026-12-09): rows for the six 7141-65 spike notes; doc review 4647-19
+added their reviewers 4647-7 to 4647-12 among those who touched the notes and
+made the writer lock, drop path and export memory rows match their notes. v1.9:
+mission 7141-73's `Since` markers in 7141-7, 7141-13 and 7141-14, from 7141-71;
+the 7141-71 row cites RFC-0005, RFC-0008 and RFC-0014, and the 7141-61 row cites
+RFC-0012; doc review e44a-5e added agentic development v1.15 to the 7141-71 row
+and 7141-73 among those who touched the notes. v1.8: mission 7141-72's `Since`
+markers in 7141-5 for `npm@12.2.2` and CI's zizmor-action v0.8.1, and 7141-72
+among those who touched the notes; doc review 7084-4 grouped the 7141-5 row's
+RFC-0008 markers. v1.7: rows for 7141-69 and 7141-71. v1.6: mission 7141-64's
+`Since` markers in 7141-5 and 7141-14. v1.5: row for 7141-61. v1.4: doc review
+806b-4: who added the later markers; the 7141-3 row credits 4305-5-errata-b.
+v1.3: mission 7141-46's markers in six notes; an Erratum may point to a later
+record. v1.2: leak check 7141-27's markers and the privacy-fix exception. v1.1:
+row for 7141-32. v1.0 (2026-12-09), mission 7141-28-research-index, from the
+notes on `main` at commit 281dd88.
 
 ## How to read a note
 
@@ -43,9 +44,11 @@ mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
   one exception: it replaces the wording, and its `Since` marker says what
   changed (leak check 7141-27).
 - **Who touched the notes.** Missions 7141-6, 7141-11 and 7141-15 verified
-  them, 7141-16 made format-only doc reviews and 7141-18 added the first
-  markers; later ones came with the decisions they cite, or from leak check
-  7141-27 and missions 7141-46, 7141-64, 7141-72 and 7141-73.
+  them, and reviewers 4647-7 to 4647-12 the 7141-65 notes; 7141-16 made
+  format-only doc reviews, as 4647-13 to 4647-18 did of the 7141-65
+  notes, and 7141-18 added the first markers; later ones came
+  with the decisions they cite, or from leak check 7141-27, missions 7141-46,
+  7141-64, 7141-72 and 7141-73, and reviewers 4647-7 and 4647-8.
 
 ## Index
 
@@ -71,11 +74,11 @@ counts the "adopt now" verdicts the verifier lowered.
 | [7141-20](7141-20-agentcli2-format.md) | 7141-20-agentcli2 | 2026-12-08 | Agent CLI 2.x: tool evaluation and on-disk session format from three throwaway sessions (D7141-042) | no independent verifier; the author checked each finding on the recorded sessions, and v1.1 refutes the storage layout v1.0 took from the bundled docs; section 8 checks 7141-14 | `Since` for 7141-41-fixtures' WAL finding (sections 5.1, 7 and 9) | [RFC-0003][rfc3], [RFC-0005][rfc5] |
 | [7141-32](7141-32-node-perm-spike.md) | 7141-32-node-perm-spike | 2026-12-09 | Spike on Node 26.3.1: Node's permission model for the CLI and parse process, and `node:sqlite`'s FTS5, contentless delete, JSONB and WAL | no independent verifier; every result reproduced from logged runs; doc-reviewed | none | [RFC-0001][rfc1] (REQ-SEC-021, the unresolved question on the permission model), [RFC-0002][rfc2] ("SQLite limits"), [RFC-0004][rfc4] |
 | [7141-61](7141-61-search-research.md) | 7141-61-search-research | 2026-12-09 | Local semantic search with open-source embedding models (runtimes, models and licences, vector storage, model delivery, Apple silicon) and forgiving keyword search in `node:sqlite` FTS5, with a recommended design and spikes | d8bc-6-verify: 60 / 2 / 0, on the findings of delegates d8bc-1 to d8bc-5 that the note is built from, not on the note itself | none | [RFC-0012][rfc12] |
-| [7141-65 writer lock](7141-65-writer-lock.md) | 7141-65-spikes (4647-1-lock) | 2026-12-09 | Spike: RFC-0002's SQLite writer lock and owner locks on Ubuntu 24.04 and 26.04 and Windows Server 2025 runners beside macOS, under Node and Electron's Node; kill-release latency; what Node reports for network file systems | 4647-7-rv-lock: 53 / 4 / 2, the refuted claims corrected in v1.1 | `Since` for D7141-132 (network file systems refused) | none yet; text proposed for [RFC-0002][rfc2] |
-| [7141-65 drop path](7141-65-drop-path.md) | 7141-65-spikes (4647-2-drop) | 2026-12-09 | Spike: `webUtils.getPathForFile` on a dropped directory in sandboxed Electron 45.6.2, through CDP drops on macOS, Ubuntu and Windows runners | 4647-8-rv-drop: 43 / 3 / 2, the refuted claims corrected in v1.1 | `Since` for RFC-0001 v1.12's REQ-SEC-401 | none yet; text proposed for [RFC-0001][rfc1] |
+| [7141-65 writer lock](7141-65-writer-lock.md) | 7141-65-spikes (4647-1-lock) | 2026-12-09 | Spike: RFC-0002's SQLite writer lock and owner locks on Ubuntu 24.04 and 26.04 and Windows Server 2025 runners beside macOS, under Node and Electron's Node; kill-release latency; what Node and each OS report for local disks and a Windows SMB share | 4647-7-rv-lock: 53 / 4 / 2, the refuted claims corrected in v1.1 | `Since` for D7141-132 (network file systems refused) | none yet; text proposed for [RFC-0002][rfc2] |
+| [7141-65 drop path](7141-65-drop-path.md) | 7141-65-spikes (4647-2-drop) | 2026-12-09 | Spike: `webUtils.getPathForFile` on a dropped directory in sandboxed Electron 45.6.2, through CDP drops, on macOS locally and on Ubuntu and Windows runners | 4647-8-rv-drop: 43 / 3 / 2, the refuted claims corrected in v1.1 | `Since` for RFC-0001 v1.12's REQ-SEC-401 | none yet; text proposed for [RFC-0001][rfc1] |
 | [7141-65 Electron permission](7141-65-electron-permission.md) | 7141-65-spikes (4647-3-perm) | 2026-12-09 | Spike: Electron 45.6.2's main process and `utilityProcess` under Node's permission model, unfused and with release fuses, on macOS, Ubuntu and Windows | 4647-9-rv-perm: 50 / 4 / 2, the refuted claims corrected in v1.1 | none | none yet; text proposed for [RFC-0001][rfc1] |
 | [7141-65 100k rows](7141-65-100k-rows.md) | 7141-65-spikes (4647-4-rows) | 2026-12-09 | Spike: opening, scrolling and searching a 100,000-record synthetic session on the reference machine (React, TanStack Virtual, script-owned scrolling, `node:sqlite` FTS5) | 4647-10-rv-rows: 68 / 8 / 3, the refuted claims corrected in v1.1 | none | none yet; text proposed for [RFC-0001][rfc1] |
-| [7141-65 export memory](7141-65-export-memory.md) | 7141-65-spikes (4647-5-pdf) | 2026-12-09 | Spike: PDF export memory per chunk on the reference machine, benign and hostile synthetic content, chunk sizes 1 to 32 Mi, one window or a window per chunk | 4647-11-rv-pdf: 91 / 16 / 5, the refuted claims corrected in v1.1 | none | none yet; text proposed for [RFC-0001][rfc1] |
+| [7141-65 export memory](7141-65-export-memory.md) | 7141-65-spikes (4647-5-pdf) | 2026-12-09 | Spike: PDF export memory per chunk on the reference machine, benign and hostile synthetic content, chunk sizes 1 to 32 Mi rendered code units, one window or a window per chunk | 4647-11-rv-pdf: 91 / 16 / 5, the refuted claims corrected in v1.1 | none | none yet; text proposed for [RFC-0001][rfc1] |
 | [7141-65 Vitest in Electron](7141-65-vitest-electron.md) | 7141-65-spikes (4647-6-vitest) | 2026-12-09 | Spike: `vitest run` under Electron 45.6.2's Node with `ELECTRON_RUN_AS_NODE=1` on every runner of RFC-0008's platform matrix (RFI 8097-4-5) | 4647-12-rv-vitest: 47 / 3 / 2, the refuted claims corrected in v1.1 | none | none yet; text proposed for [RFC-0008][rfc8] |
 | [7141-69](7141-69-paths-logging.md) | 7141-69-paths-logging | 2026-12-09 | Where viewsesh keeps its files and how it logs on macOS, Windows and Linux: each OS's guidance; what Electron, Chromium, Node and SQLite write; OS indexers, backups, cloud sync and antivirus; logging practice; how one design stays uniform; and the RFC changes and questions that follow | ccea-6-verify: 68 / 0 / 0, on the findings of delegates ccea-1 to ccea-5 that the note is built from, not on the note itself | `Since` for RFC-0012's `index/` directory (amendment A6) | none yet; RFC-0013 is to follow |
 | [7141-71](7141-71-agent-harness.md) | 7141-71-agent-harness | 2026-12-09 | Keeping coding agents on decisions, principles and requirements per product area; testing and evaluating harness artifacts; enforcing TDD; proposed RFC-0005, RFC-0008 and harness-evaluation RFC changes | 05fc-7-verify: 93 / 7 / 3, the refuted and unsourced claims corrected in v1.1 | none | [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0014][rfc14]; [agentic development][agentic] v1.15 |

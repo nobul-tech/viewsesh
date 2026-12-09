@@ -38,8 +38,7 @@ Conventions:
   of 2 rows), and an empty `exp/lib/`.
 - **Confidence labels**: **verified** (run here), **documented** (Electron
   or Node documentation, Electron's source at tag v45.6.2, or, from v1.1,
-  Node's at v24.23.0),
-  **inferred**, **unknown**.
+  Node's at v24.23.0), **inferred**, **unknown**.
 
 ## 1. Summary
 

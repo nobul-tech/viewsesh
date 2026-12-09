@@ -1,10 +1,12 @@
 # RFC-0002's writer lock on macOS, Linux and Windows
 
-**Intent**: **Purpose**: Answer, by experiment, RFC-0002's first two
+**Intent**: **Purpose**: Answer, by experiment,
+[RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md)'s first two
 unresolved questions: does the writer lock of "One writer" behave on
 Windows and Linux as design review dcbb-1's probe showed on macOS, and
 which network file system types each OS reports. Propose the RFC text
-that follows. **Scope**: The 7141-44 lock and owner-lock probes rerun on
+that follows. **Scope**: The lock and owner-lock probes of mission
+7141-44-rfc-sync (design review dcbb-1) rerun on
 GitHub's `ubuntu-24.04`, `ubuntu-26.04` and `windows-2025` runners and on
 one Mac; kill-release latency; the holder and the taker under plain Node
 and under Electron's Node, in every pairing; what `fs.statfsSync` and the
@@ -86,8 +88,8 @@ the extra timings of `kill-latency.mjs` and the workflow's SMB step):
 | `fs-types.mjs` | `fs.statfsSync` of the temporary directory and given paths | new |
 | `run-all.sh` | Runs every script above under Node and Electron's Node, each kill pairing 20 times | new |
 
-The two path fixes are the only changes to the 7141-44 probes; their
-logic is unchanged.
+The two path fixes and those comment lines are the only changes to the
+7141-44 probes; their logic is unchanged.
 
 Commands:
 
@@ -435,7 +437,10 @@ Proposed:
 ## 8. Downloads
 
 Only the spike kit, at the versions and SHA-256s of orchestrator
-7141-65-spikes' kit file (`7141-65-spikes-kit.md`, "Versions"): on each
+7141-65-spikes' kit file (`7141-65-spikes-kit.md`, "Versions", in
+mission 7141-65's scratch; not committed; the pins themselves are
+tracked in `spikes/kit/package-lock.json` on branch
+`docs/7141-65-spike-runs`): on each
 runner `npm ci` from `spikes/kit/package-lock.json` and Electron's
 `install.js`, which checks the Electron zip against the `checksums.json`
 in the npm tarball. Locally nothing was downloaded: the Electron binary

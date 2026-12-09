@@ -14,10 +14,13 @@ proposes text only). NOT the product's preload, which this spike's probe
 only resembles. **Audience**: Mission 7141-65-spikes, then mission
 7141-63, which updates RFC-0001.
 
-v1.1 (2026-12-09), evidence review by 4647-8-rv-drop: finding 5 narrowed,
-the Linux sandbox output quoted in full, the proposed RFC-0001 text brought
-to v1.14 on `main`, and section "Verification" added. v1.0 (2026-12-09),
-spike 4647-2-drop of mission 7141-65-spikes.
+v1.2 (2026-12-09), doc review 4647-14-dr-drop: section 4's size table
+names its cases in full, section 6 says where the kit file is, one
+paragraph rewrapped; no finding changed. v1.1, evidence review by
+4647-8-rv-drop: finding 5 narrowed, the Linux sandbox output quoted in
+full, the proposed RFC-0001 text brought to v1.14 on `main`, and section
+"Verification" added. v1.0 (2026-12-09), spike 4647-2-drop of mission
+7141-65-spikes.
 
 ## Conventions
 
@@ -162,11 +165,10 @@ lines each, 9 with every `match` true); `$S/ci-linux-run1.log`,
 `$S/ci-windows-run1.log`, `$S/ci-windows-run2.log` (10 lines each, 8
 with every `match` true; no unreadable case). `$S/check-routes.pl` over
 those seven logs compared every path the bridge, the preload listener and
-the main process
-recorded with the path sent: `ok=204 bad=0`; no message came from
-anything but the main frame (`"fromMainFrame":false` 0 times in each).
-`missing-path` counts as equal because the path came back; see finding
-5.
+the main process recorded with the path sent: `ok=204 bad=0`; no message
+came from anything but the main frame (`"fromMainFrame":false` 0 times in
+each). `missing-path` counts as equal because the path came back; see
+finding 5.
 
 What the page sees for a dropped directory (`files[0].size`; `type` was
 `""` and `webkitGetAsEntry().isDirectory` `true` everywhere):
@@ -174,8 +176,8 @@ What the page sees for a dropped directory (`files[0].size`; `type` was
 | Case | macOS | Linux (both) | Windows |
 |------|-------|--------------|---------|
 | directory | 128 | 4096 | 0 |
-| nested-directory, inner, unicode, two1 | 96 | 4096 | 0 |
-| empty-directory, unreadable | 64 | 4096 | 0 (no unreadable case) |
+| nested-directory, inner-directory, unicode-spaces-directory, two-directories (`two1`) | 96 | 4096 | 0 |
+| empty-directory, unreadable-directory | 64 | 4096 | 0 (no unreadable case) |
 | missing-path (entry `null`) | 0 | 0 | 0 |
 
 The `directory` case on macOS, run 1 (`$S/macos-run1.log`), verbatim:
@@ -341,9 +343,10 @@ configuration users never get.
 ## 6. Downloads
 
 - The 7141-65 spike kit at the versions and SHA-256 in its kit file
-  (`7141-65-spikes-kit.md`, "Versions"), installed by `npm ci` from the
-  kit lockfile on macOS and on each runner; locally "added 59 packages",
-  on the runners "added 58 packages", "found 0 vulnerabilities" each.
+  (`7141-65-spikes-kit.md`, "Versions", in mission 7141-65's scratch; not
+  committed), installed by `npm ci` from the kit lockfile on macOS and on
+  each runner; locally "added 59 packages", on the runners "added 58
+  packages", "found 0 vulnerabilities" each.
 - `electron-v45.6.2-darwin-arm64.zip` from GitHub Releases through
   Electron's `install.js`, into `$S/electron-cache`, 2026-12-09:
   SHA-256 `6b09fcc666a880fa5431730b71c7cf4c8149b02603c025c2e827bc6f8a54f50d`,

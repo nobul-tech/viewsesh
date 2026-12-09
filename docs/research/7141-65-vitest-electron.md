@@ -1,4 +1,4 @@
-# Vitest under Electron's Node with ELECTRON_RUN_AS_NODE=1
+# Vitest under Electron's Node with `ELECTRON_RUN_AS_NODE=1`
 
 **Intent**: **Purpose**: Answer, by experiment, RFI 8097-4-5 for
 RFC-0008's `electron` job: does `vitest run` work under Electron 45.6.2's
@@ -14,6 +14,8 @@ the packaged app or Forge. NOT RFC edits (proposed only, section 7).
 **Audience**: Mission 7141-65-spikes, then mission 7141-62, owner of
 RFC-0008; the scaffolding mission that writes the `electron` job.
 
+v1.2 (2026-12-09), doc review 4647-18-dr-vitest: wording and layout, and
+the `<tmpdir>` placeholder named under Conventions; no finding changed.
 v1.1 (2026-12-09), independent evidence review 4647-12-rv-vitest: three
 claims corrected (section 3's run start, section 4's `SUMMARY` lines,
 section 8's package count on `xcode-27`); finding 4 and section 9 note
@@ -29,10 +31,11 @@ Conventions:
   Node 26.3.1 (Homebrew) and npm 11.16.0 for the driver. Runners: Node
   26.13.1 and npm 11.20.0 from `.node-version`; images in section 3.
 - **Placeholders**: `$S` is the delegate's local scratch directory.
-  Local outputs below replace its real path with `$S`, and Linux runner
-  outputs replace the runner's workspace path with `$GITHUB_WORKSPACE`;
-  Windows runner paths (`D:\a\viewsesh\viewsesh`) are shown as logged.
-  Nothing else in the outputs is edited.
+  Local outputs below replace its real path with `$S`, Linux runner
+  outputs replace the runner's workspace path with `$GITHUB_WORKSPACE`,
+  and the `xcode-27` output in section 5 shows the runner's temporary
+  directory as `<tmpdir>`; Windows runner paths (`D:\a\viewsesh\viewsesh`)
+  are shown as logged. Nothing else in the outputs is edited.
 - **Confidence labels**: **verified** (run here, log cited),
   **documented** (vendor documentation read in a browser or at the
   release tag), **inferred**, **unknown**.
@@ -277,7 +280,7 @@ timeout to exit, and fails on Linux.
 
 Current text, from "Electron bundles" to the end of the bullet (lines
 783-792 of v1.11 on `main` at a6cf8b4; the same words as lines 681-690
-of v1.8, which the author read). RFC-0008 is Accepted since v1.9
+of v1.8, which the author read). RFC-0008 has been Accepted since v1.9
 (D7141-107), so the change goes through a pull request (D7141-056):
 
 ```text
@@ -336,7 +339,7 @@ the `electron` job's test steps run under Electron, checked by a test
 that fails unless `process.versions.electron` is the pinned release
 ```
 
-### Vitest record, "Open questions" (owner 7141-64; for its owner)
+### Vitest record, "Open questions" and "Fit with viewsesh" (owner 7141-64)
 
 RFI 8097-4-5 can be marked answered: "Answered by spike 7141-65
 (research 7141-65): `vitest run` with `ELECTRON_RUN_AS_NODE=1` passes

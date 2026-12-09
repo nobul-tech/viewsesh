@@ -12,10 +12,11 @@ a non-reference comparison. NOT the two-pass pagination with footers
 edits (proposed in section 6 for mission 7141-63). **Audience**: Mission
 7141-65-spikes, then mission 7141-63, which owns RFC-0001.
 
-v1.1 (2026-12-09): independent evidence review 4647-11-rv-pdf (reviewer)
-corrected the claims the run logs refute, brought section 6 to RFC-0001
-v1.14 on `main` and added the Verification section. v1.0 (2026-12-09),
-spike 4647-5-pdf of mission 7141-65-spikes.
+v1.2 (2026-12-09): doc review 4647-17-dr-pdf: wording, wrapping and link
+style (no finding changed). v1.1: the independent evidence review
+4647-11-rv-pdf corrected the claims the run logs refute, brought section 6
+to RFC-0001 v1.14 on `main` and added the Verification section. v1.0
+(2026-12-09), spike 4647-5-pdf of mission 7141-65-spikes.
 
 Conventions:
 
@@ -85,9 +86,8 @@ is 3 GiB (finding 7); section 6 gives the RFC text.
    `cba232b1bc34731dfaa5e323858e731a2a319246ca18e69ea72706e4d1c70c21`
    only turns three literal hidden characters in `gen.mjs` into `\u`
    escapes, with the same strings, and started no run. The spike
-   directory holds a copy of the kit's
-   `package.json`, `package-lock.json` and `.npmrc`; nothing else is
-   installed.
+   directory holds a copy of the kit's `package.json`,
+   `package-lock.json` and `.npmrc`; nothing else is installed.
 2. `gen.mjs` generates content in the main process from a seeded
    generator (seed 4647) and applies an approximation of the text
    renderer: UTF-8 decoding with each invalid byte a hex marker
@@ -115,7 +115,7 @@ is 3 GiB (finding 7); section 6 gives the RFC text.
    records, p50 1,700, p99 70,000, ten 2,000,000-byte lines) but not in
    its bytes: that one draws stratified quantiles, caps lines at
    1,000,000 bytes and writes 629,241,459 bytes of Zipf-distributed
-   words. It was pushed while this spike's generator was being written.
+   words. That generator was pushed while this one was being written.
 3. `main.mjs` opens one hidden window (`show: false`, 900 by 1200,
    `sandbox`, `contextIsolation`, no Node integration, no spellcheck,
    `backgroundThrottling: false`) with a sandboxed preload. For each
@@ -147,25 +147,23 @@ is 3 GiB (finding 7); section 6 gives the RFC text.
    the content. A memory guard ends a case if `MemAvailable` falls under
    1 GiB; it never fired.
 6. Runs, all on `ubuntu-24.04`, triggered by pushes:
-   - Run 1, [48376130709](https://github.com/nobul-tech/viewsesh/actions/runs/48376130709),
-     2026-12-09T18:37Z to 20:33Z, commit `a437da9`: chunks of 1, 4, 8,
-     16 and 32 Mi in one window, 5 runs each, per kind (jobs
-     148561227117 `benign`, 148561227305 `mix`, 148561227134
-     `bidi-lit`, 148561226435 `bidi-esc`, 148561227023 `bad-alt`);
-     `ff` and `zwsp` whole at 1, 8 and 32 Mi, 5 runs each (job
-     148561227162); a new window per chunk for `bidi-lit` and `benign`
-     at 4 and 8 Mi, 3 runs each (job 148561227138).
-   - Run 2, [48386528778](https://github.com/nobul-tech/viewsesh/actions/runs/48386528778),
-     from 2026-12-09T19:29Z, commit `e36398b`: the proposed
-     configuration (new window per chunk, markers at least 16) at 2 and
-     4 Mi for every kind, 5 runs each (jobs 148598447118 and
-     148598447704); whole ranges at 4 Mi: `benign`, 5 runs (job
-     148598447909); `bidi-esc`, one run per job (148598447996,
-     148598447649, 148598447807, 148598448092, 148598447974);
-     `bidi-lit`, one run per job (148598447675, 148598447715,
-     148598448013, 148598448154, 148598447630); `bidi-lit` in one
-     window (148598447883); and `bad-alt`, limited to 19,000 s
-     (148598447763).
+   - Run 1, [48376130709][run1], 2026-12-09T18:37Z to 20:33Z, commit
+     `a437da9`: chunks of 1, 4, 8, 16 and 32 Mi in one window, 5 runs
+     each, per kind (jobs 148561227117 `benign`, 148561227305 `mix`,
+     148561227134 `bidi-lit`, 148561226435 `bidi-esc`, 148561227023
+     `bad-alt`); `ff` and `zwsp` whole at 1, 8 and 32 Mi, 5 runs each
+     (job 148561227162); a new window per chunk for `bidi-lit` and
+     `benign` at 4 and 8 Mi, 3 runs each (job 148561227138).
+   - Run 2, [48386528778][run2], from 2026-12-09T19:29Z, commit
+     `e36398b`: the proposed configuration (new window per chunk,
+     markers at least 16) at 2 and 4 Mi for every kind, 5 runs each
+     (jobs 148598447118 and 148598447704); whole ranges at 4 Mi:
+     `benign`, 5 runs (job 148598447909); `bidi-esc`, one run per job
+     (148598447996, 148598447649, 148598447807, 148598448092,
+     148598447974); `bidi-lit`, one run per job (148598447675,
+     148598447715, 148598448013, 148598448154, 148598447630);
+     `bidi-lit` in one window (148598447883); and `bad-alt`, limited to
+     19,000 s (148598447763).
    - macOS comparison, local: 2026-12-09T18:34Z to 18:54Z, `bidi-lit`
      and `benign` at 8 and 32 Mi in one window, 1 run each (the 32 Mi
      `bidi-lit` case stopped by hand after its first chunk); 19:50Z to
@@ -230,11 +228,10 @@ chunk and 2,181 [2,180-2,263] over the case; at 8 Mi 4,560 and 4,756.
 
 ### 4.2 Proposed configuration at 2 and 4 Mi (run 2)
 
-New export window per chunk, every marker counted as at least 16.
-
-5 runs over 64 Mi counted code units each; "Build and layout" is the
-median `buildWallMs` of the full chunks; "Wall" is the median wall time
-of a case.
+A new export window per chunk, every marker counted as at least 16 code
+units; 5 runs over 64 Mi counted code units each. "Build and layout" is
+the median `buildWallMs` of the full chunks; "Wall" is the median wall
+time of a case.
 
 | Kind | Chunk Mi | Rendered per chunk | Elements per chunk | Export MiB | Compositor MiB | Build and layout s | Print s | Pages per chunk | Wall s |
 |------|----------|--------------------|--------------------|------------|----------------|--------------------|---------|-----------------|--------|
@@ -322,10 +319,10 @@ last, chunk 1,373.
 
 ## 6. Proposed RFC text (RFC-0001; mission 7141-63 owns it)
 
-The current text below is RFC-0001 v1.14 on `main` (a6cf8b4). Its v1.12
-split REQ-EXP-002 into REQ-EXP-002, 015 and 016, and REQ-SEC-018 into
-REQ-SEC-018 and 047, one obligation each, so the proposals follow the
-split; REQ-EXP-016, the HTML export, needs no change (Review 4647-11:
+The current text below is RFC-0001 v1.14 on `main` (a6cf8b4). RFC-0001
+v1.12 split REQ-EXP-002 into REQ-EXP-002, 015 and 016, and REQ-SEC-018
+into REQ-SEC-018 and 047, one obligation each, so the proposals follow
+the split; REQ-EXP-016, the HTML export, needs no change (Review 4647-11:
 v1.0 quoted v1.11's REQ-EXP-002 and REQ-SEC-018).
 
 **Requirements, Exports, REQ-EXP-002.** Current:
@@ -420,8 +417,9 @@ Proposed:
 > the literal 1 GiB line takes 2 to 3 hours, so it runs in a dedicated
 > job)
 
-(Requirement column unchanged from `main`: REQ-EXP-002, 015, REQ-SEC-018,
-047, REQ-UI-051.)
+(Requirement column unchanged from `main`: REQ-EXP-002, 015,
+REQ-SEC-018, 047, REQ-UI-051.)
+
 The invalid-byte line is added because its 4-unit markers are the
 densest this spike found; at 64 MiB it fills a little over 1 Gi counted
 code units, about 257 chunks, where 1 GiB would need about 4,100 chunks
@@ -452,9 +450,10 @@ decision this spike does not make.
 None beyond the spike kit: the runners installed the kit's lockfile
 (`npm ci`, 58 packages) and the Electron zip through
 `node node_modules/electron/install.js`, whose versions and SHA-256
-values are in the kit file (`7141-65-spikes-kit.md`, "Versions"). The
-macOS comparison ran the Electron binary already installed in the kit
-directory; nothing was downloaded for it.
+values are in the kit file (`7141-65-spikes-kit.md`, "Versions", in
+mission 7141-65's scratch; not committed). The macOS comparison ran the
+Electron binary already installed in the kit directory; nothing was
+downloaded for it.
 
 ## 8. Not run
 
@@ -477,22 +476,21 @@ directory; nothing was downloaded for it.
 
 ## 9. Sources
 
-- Electron, [`webContents.printToPDF`](https://www.electronjs.org/docs/latest/api/web-contents),
-  [ProcessMetric](https://www.electronjs.org/docs/latest/api/structures/process-metric)
-  and [MemoryInfo](https://www.electronjs.org/docs/latest/api/structures/memory-info),
-  read in a browser on 2026-12-09 (the site offers no 45.x pages, so
-  these are the newest line's). MemoryInfo: "Note that all statistics
-  are reported in Kilobytes."
-- Chromium 156.0.8078.129,
-  [`sandbox/policy/linux/sandbox_linux.cc`](https://chromium.googlesource.com/chromium/src/+/refs/tags/156.0.8078.129/sandbox/policy/linux/sandbox_linux.cc),
+- Electron, [`webContents.printToPDF`][e-pdf],
+  [ProcessMetric][e-metric] and [MemoryInfo][e-mem], read in a browser
+  on 2026-12-09 (the site offers no 45.x pages, so these are the newest
+  line's). MemoryInfo: "Note that all statistics are reported in
+  Kilobytes."
+- Chromium 156.0.8078.129, [`sandbox/policy/linux/sandbox_linux.cc`][c-sbx],
   `GetProcessDataSizeLimit`, read in a browser on 2026-12-09: for a
   renderer, 32 GB above 32 GB of physical memory, 16 GB above 16 GB,
   else 8 GB, doubled when `kHigherRendererMemoryLimit` is on (the
   source's `GB` is `1024 * 1024 * 1024`); and
-  [`sandbox/policy/features.cc`](https://chromium.googlesource.com/chromium/src/+/refs/tags/156.0.8078.129/sandbox/policy/features.cc):
-  `kHigherRendererMemoryLimit` is `FEATURE_DISABLED_BY_DEFAULT`.
-- Runs 48376130709 and 48386528778 of `spike-pdf.yml` (section 3, step
-  6), their job logs, and the spike kit's runner check, run 48372476995.
+  [`sandbox/policy/features.cc`][c-feat]: `kHigherRendererMemoryLimit`
+  is `FEATURE_DISABLED_BY_DEFAULT`.
+- Runs [48376130709][run1] and [48386528778][run2] of `spike-pdf.yml`
+  (section 3, step 6), their job logs, and the spike kit's runner check,
+  run 48372476995.
 
 ## Verification
 
@@ -583,3 +581,11 @@ REQ-EXP-015 and REQ-SEC-047. Section 6 now quotes v1.14 and proposes
 against it. The test row's text and the unresolved question match
 `main` word for word. RFC-0009 and RFC-0011 mention the export window
 (REQ-EXP-002) in ways a window per chunk keeps true.
+
+[e-pdf]: https://www.electronjs.org/docs/latest/api/web-contents
+[e-metric]: https://www.electronjs.org/docs/latest/api/structures/process-metric
+[e-mem]: https://www.electronjs.org/docs/latest/api/structures/memory-info
+[c-sbx]: https://chromium.googlesource.com/chromium/src/+/refs/tags/156.0.8078.129/sandbox/policy/linux/sandbox_linux.cc
+[c-feat]: https://chromium.googlesource.com/chromium/src/+/refs/tags/156.0.8078.129/sandbox/policy/features.cc
+[run1]: https://github.com/nobul-tech/viewsesh/actions/runs/48376130709
+[run2]: https://github.com/nobul-tech/viewsesh/actions/runs/48386528778
