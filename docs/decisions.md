@@ -9,34 +9,36 @@ task tracking in GitHub issues, and the repo's principles, which cite these
 rows, in [design-principles.md](design-principles.md) (D7141-050).
 **Audience**: Maintainers, contributors and coding agents.
 
-v1.37 (2026-12-09): D7141-115 (axe-core, test-only) and D7141-118 to 137 (an MCP
-server in v0.2, the CodeQL and attestation Actions, Sigstore entries, `yaml`,
-release-please, the semantic search backend, harness evals, plain positive
-instructions for agents, pausing, resuming and reindexing embeddings, file
-locations on Windows and Linux, logs, crash data, synced and network folders,
-backups and indexers, path hashes, Windows access control, CPython for the test
-oracles); D7141-105's Source gives the time of its first quotation; the Intent
-states its scope positively (D7141-125). v1.36: D7141-116 (a separate derived
-search index file; D7141-115 is reserved for another row) and D7141-117 (the
-search model's pin moves only by a release decision). v1.35: D7141-108 to 114
-(search in v0.1, model, runtime, pins, scale); the version and ID rules moved to
-their own paragraph (doc review 9deb-14, cosmetic). v1.34: D7141-105 to 107
-(search; RFC-0008 accepted); this paragraph refilled (doc review 9deb-11,
-cosmetic). v1.33: D7141-104, with squash commits under the commander's own
-address for now (RFI 7141-89; GitHub refused the merging account's noreply
-address), scoped to pull requests with any agent commit by the session commander
-(RFI 9615-a; review after); D7141-103 and 104 cite RFIs 7141-82 and 83,
-renumbered from 7141-57 and 58, which turn 45's RFIs had already used. v1.32:
-D7141-103. v1.31: D7141-102. v1.30: D7141-090's Source marks the session
-commander's reading (doc review 2c6d-6, RFI 7141-54-3). v1.29: D7141-101. v1.28:
-D7141-100. v1.27: D7141-098 and 099 (RFC-0005 and RFC-0009 accepted). v1.26:
-D7141-097 (RFC-0010 accepted). v1.25: D7141-093 to 096; scope labels on
-D7141-026, 027, 034, 036, 037, 039 and 042 (D7141-096). v1.24: D7141-082 to 092.
-v1.23: D7141-081. v1.22: D7141-080. v1.21: D7141-079. v1.20: D7141-078 (RFC-0007
-accepted). v1.19: the Source cells of D7141-001 to 013, 017 to 019, 021 to 023,
-031 and 032 quote the commander's words, D7141-030 marks its renamed ID, and
-D7141-016 says where its conditions come from (decision audit 7141-39); no
-decision changed. v1.18: D7141-073 to 077.
+v1.38 (2026-12-09): D7141-138 (the `lint:instructions` check enforces D7141-125)
+and D7141-139 to 141 (observe mode for the `test-first` hook and the mutation
+gate, harness targets, no hosted review bot for now). v1.37: D7141-115
+(axe-core, test-only) and D7141-118 to 137 (an MCP server in v0.2, the CodeQL
+and attestation Actions, Sigstore entries, `yaml`, release-please, the semantic
+search backend, harness evals, plain positive instructions for agents, pausing,
+resuming and reindexing embeddings, file locations on Windows and Linux, logs,
+crash data, synced and network folders, backups and indexers, path hashes,
+Windows access control, CPython for the test oracles); D7141-105's Source gives
+the time of its first quotation; the Intent states its scope positively
+(D7141-125). v1.36: D7141-116 (a separate derived search index file; D7141-115
+is reserved for another row) and D7141-117 (the search model's pin moves only by
+a release decision). v1.35: D7141-108 to 114 (search in v0.1, model, runtime,
+pins, scale); the version and ID rules moved to their own paragraph (doc review
+9deb-14, cosmetic). v1.34: D7141-105 to 107 (search; RFC-0008 accepted); this
+paragraph refilled (doc review 9deb-11, cosmetic). v1.33: D7141-104, with squash
+commits under the commander's own address for now (RFI 7141-89; GitHub refused
+the merging account's noreply address), scoped to pull requests with any agent
+commit by the session commander (RFI 9615-a; review after); D7141-103 and 104
+cite RFIs 7141-82 and 83, renumbered from 7141-57 and 58, which turn 45's RFIs
+had already used. v1.32: D7141-103. v1.31: D7141-102. v1.30: D7141-090's Source
+marks the session commander's reading (doc review 2c6d-6, RFI 7141-54-3). v1.29:
+D7141-101. v1.28: D7141-100. v1.27: D7141-098 and 099 (RFC-0005 and RFC-0009
+accepted). v1.26: D7141-097 (RFC-0010 accepted). v1.25: D7141-093 to 096; scope
+labels on D7141-026, 027, 034, 036, 037, 039 and 042 (D7141-096). v1.24:
+D7141-082 to 092. v1.23: D7141-081. v1.22: D7141-080. v1.21: D7141-079. v1.20:
+D7141-078 (RFC-0007 accepted). v1.19: the Source cells of D7141-001 to 013, 017
+to 019, 021 to 023, 031 and 032 quote the commander's words, D7141-030 marks its
+renamed ID, and D7141-016 says where its conditions come from (decision audit
+7141-39); no decision changed. v1.18: D7141-073 to 077.
 
 The version rises each time rows are appended or their sources corrected. IDs
 are `D<sid4>-<nnn>`: the last four hex digits of the session that recorded the
@@ -181,3 +183,7 @@ decision, then its number in that session (D7141-051).
 | D7141-135 | On Windows, v0.1 keeps the user profile's inherited access control on viewsesh's files, as the Windows spike confirms, in place of setting its own; amends RFC-0002 REQ-SEC-061's Windows clause | 2026-12-09 | commander | RFI 7141-111: "103-111) yes" |
 | D7141-136 | `yaml` 2.9.1 is approved at the Phase 2 gate, pinned exactly, with its disclosures (one maintainer, no third-party audit); confirms D7141-121's tentative approval | 2026-12-09 | commander | RFI 7141-116: "116) yes" |
 | D7141-137 | (user) CPython 3.15.3 is installed on the commander's Mac with `uv` for the Python test oracles | 2026-12-09 | commander | RFI 7141-117: "117) yes" |
+| D7141-138 | D7141-125 is enforced by a check in `npm run check` (`lint:instructions`, RFC-0005) over the repository's agent-facing files, with an allow-list for quoted text and code | 2026-12-09 | session commander 7141 | D7141-125 (RFI 7141-113: "these are decissions and design principles"); RFC-0005 v1.6 (mission 7141-73); review after |
+| D7141-139 | The `test-first` hook and the mutation gate start in observe mode; each moves to enforcing only by a later decision, after ten feature pull requests for the hook and a nightly baseline for the gate (RFC-0005 v1.6, RFC-0008 v1.10) | 2026-12-09 | session commander 7141 | RFI 05fc-3 of research 7141-71; review after |
+| D7141-140 | The repository's harness artifacts target Claude Code and Cursor (D7141-019); generators for other harnesses are added when a maintainer uses one | 2026-12-09 | session commander 7141 | RFI 05fc-5 of research 7141-71; review after |
+| D7141-141 | No hosted review bot (Cursor Bugbot) is evaluated now; its mechanisms are reused through the generated `REVIEW.md` (RFC-0005 v1.6) | 2026-12-09 | session commander 7141 | RFI 05fc-6 of research 7141-71; review after |
