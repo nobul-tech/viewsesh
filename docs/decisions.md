@@ -10,7 +10,8 @@ distribution. NOT design detail (the RFCs in `rfcs/`). NOT task tracking
 Maintainers, contributors and coding agents.
 
 v1.36 (2026-12-09): D7141-116 (a separate derived search index file;
-D7141-115 is reserved for another row). v1.35: D7141-108 to 114 (search in
+D7141-115 is reserved for another row) and D7141-117 (the search model's pin
+moves only by a release decision). v1.35: D7141-108 to 114 (search in
 v0.1, model, runtime, pins, scale); the version and ID rules moved to their own
 paragraph (doc review 9deb-14, cosmetic). v1.34: D7141-105 to 107 (search; RFC-0008 accepted); this
 paragraph refilled (doc review 9deb-11, cosmetic). v1.33: D7141-104, with squash
@@ -150,3 +151,4 @@ decision, then its number in that session (D7141-051).
 | D7141-113 | The GitHub CLI `gh` 2.106.0 is approved at the Phase 2 gate; CI installs that release, checked against the SHA-256 its record pins, instead of the runner image's copy | 2026-12-09 | commander | RFI 7141-95: "95) yes" |
 | D7141-114 | viewsesh supports libraries of tens of gigabytes of content in v0.1 and hundreds of gigabytes later. Ingest and search indexing are incremental and run in the background: the app stays usable, and search returns results from what is indexed so far while embeddings are computed. v0.2 supports deleting content (v0.1 deletes nothing, D7141-013, RFC-0002 REQ-STO-016), and the indexes are designed for deletion from v0.1 | 2026-12-09 | commander | RFI 7141-87: "how does the model handle incremental ingests of sessions? how does it support deletions? ... we dont need to support deletions on v0.1 but we do on 0.2.  we need to plan for fast user performance amd experience with incremental ingest of content and deletions.  we cant hang and make the app unusuable during that, we still need to return search results while indexing/embeddings are calculating. ... we need to be able to support 10s or 100s of GBs of content eventually.  thats a decision.  v0.1 can be 10s of GBs." |
 | D7141-116 | D7141-047's one SQLite database is the evidence store. Derived, rebuildable search indexes may live in a separate SQLite file in the library directory (RFC-0012's `search.db`), holding no source line, outside every content and custody root, every hand-over and every verification, and under a lock of its own | 2026-12-09 | session commander 7141 | design review 2e00-2 of RFC-0012 (RFI 2e00-a); D7141-047 is the session commander's own reading of "either html or json or sqlite, whatever makes the most sense"; review after |
+| D7141-117 | The search model's pin is outside D7141-094's automated pin moves: a model change is a release decision made by pull request, with RFC-0012's transition (the previous model bundled for one release while libraries re-index in the background). Narrows D7141-094 for the model only | 2026-12-09 | commander | RFI 7141-97 (design review 2e00-2's RFI 2e00-b): "97) yes" |

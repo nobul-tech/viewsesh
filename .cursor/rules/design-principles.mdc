@@ -17,7 +17,7 @@ defaults (user-scope instruction files). **Audience**: Every coding agent
 and contributor (D7141-048).
 
 v1.27 (2026-12-09): P3 cites D7141-116 (a separate derived search index
-file). v1.26: P1, P4, P9 and P13 cite D7141-108 to 114 (semantic search
+file); P13 cites D7141-117 (the search model's pin). v1.26: P1, P4, P9 and P13 cite D7141-108 to 114 (semantic search
 alpha in v0.1, bundled model, runtime, pins, scale); P9 retitled for deletion in
 v0.2; doc review 9deb-14 split P1, P4, P9 and P13 into shorter sentences and
 shortened P9's new title (no principle changed). v1.25: P1 cites D7141-105 and
@@ -122,10 +122,11 @@ A principle changes only through a new decision that supersedes its source.
   fixes a published advisory, and moved to each new eligible release by an
   automated pull request; Windows and Linux builds are unsigned for now, and
   macOS builds can be signed. The Node 24 line and the `gh` CLI are approved;
-  the embedding runtime still needs its evaluation and Phase 2 approval
-  (D7141-002, D7141-009, D7141-012, D7141-045, D7141-054, D7141-062, D7141-063,
-  D7141-069, D7141-070, D7141-080, D7141-082, D7141-090, D7141-093, D7141-094,
-  D7141-110, D7141-112, D7141-113).
+  the embedding runtime still needs its evaluation and Phase 2 approval. The
+  search model's pin moves only by a release decision, never by the automated
+  pull request (D7141-002, D7141-009, D7141-012, D7141-045, D7141-054,
+  D7141-062, D7141-063, D7141-069, D7141-070, D7141-080, D7141-082, D7141-090,
+  D7141-093, D7141-094, D7141-110, D7141-112, D7141-113, D7141-117).
 - **P14 The tooling gets the product's discipline.**
   [Agentic practices](docs/engineering/agentic-development.md#principles)
   (D7141-015); hooks and scripts are product-grade TypeScript, test oracles
