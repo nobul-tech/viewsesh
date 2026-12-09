@@ -1,0 +1,56 @@
+# Throwaway spike workflow, mission 7141-65 (spike branch only; never
+# merged). Checks that the shared spike kit (spikes/kit: Electron 45.6.2
+# and the approved stack at their records' versions, D7141-069, D7141-070)
+# installs from its lockfile and starts on each runner the spikes use.
+# Actions are pinned by commit SHA as ci.yml pins them; read-only token.
+name: spike-kit
+
+on:
+  push:
+    branches: [docs/7141-65-spike-runs]
+    paths:
+      - spikes/kit/**
+      - .github/workflows/spike-kit.yml
+
+permissions: {}
+
+jobs:
+  kit:
+    name: kit (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04, windows-2025]
+    defaults:
+      run:
+        shell: bash
+        working-directory: spikes/kit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: npm ci from the kit lockfile (ignore-scripts, min-release-age=30)
+        run: |
+          node --version
+          npm --version
+          npm ci
+      - name: Electron binary (install.js checks the zip against checksums.json)
+        run: node node_modules/electron/install.js
+      - name: Versions under Electron's Node
+        run: |
+          ELECTRON_BIN="$(node -p "require('electron')")"
+          echo "binary: $ELECTRON_BIN"
+          ELECTRON_RUN_AS_NODE=1 "$ELECTRON_BIN" -p "JSON.stringify({electron: process.versions.electron, node: process.versions.node, chrome: process.versions.chrome, sqlite: process.versions.sqlite, platform: process.platform + '-' + process.arch})"
+      - name: Runner facts
+        run: |
+          uname -a
+          if command -v nproc > /dev/null; then nproc; fi
+          if [ -r /proc/meminfo ]; then grep MemTotal /proc/meminfo; fi
+          if [ -r /etc/os-release ]; then grep PRETTY_NAME /etc/os-release; fi
