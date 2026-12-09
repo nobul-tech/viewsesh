@@ -9,6 +9,40 @@
 
 Versions:
 
+- v1.10 (2026-12-09, mission 2e00-10-v110): three sets of changes.
+  A, equivalence review 2e00-8: REQ-SRC-185 and 052 restart only below
+  their exit limits (F1, F2); REQ-SRC-093 updates the helpers under
+  `index/search.lock` (F3); REQ-SRC-256 and 257 are merged back into 095,
+  one exit mapping, and stay unused (F4); REQ-SRC-172 builds after the
+  confirmed deletion (F5); v1.9's "as RFC-0001's Components text already
+  says" should read "as the new text this RFC gives RFC-0001's Components
+  ("Changes other documents need") already says" (F6); new REQ-SRC-261
+  and 262, the search process's fallback on a refused index, join
+  REQ-SEC-467's test row; the rows of REQ-SRC-178 and 200 now assert
+  them; REQ-SRC-044 and 201 become `[example]`, as their row is.
+  B, the commander's order that `search.semantic` gate queries only
+  (D7141-123): REQ-SRC-021 is re-cut into 021, 160, 158, 159 and 162,
+  and 161 stays unused. Meanings changed (old -> new): 021 "load no
+  model" -> "run no semantic leg for a query"; 160 "show no semantic
+  label" -> also no More Like This control or semantic coverage; 158
+  "embed nothing" -> embedding and index maintenance continue as when
+  on; 159 "run no semantic leg" -> the search process keeps its model
+  loaded; 161 "keep the search index's vectors as they are" -> unused,
+  covered by 158; 162 "take effect without a restart" -> at the next
+  query without a restart; 116 loads the model at start and when the
+  setting turns on, while it is on -> at start whatever the setting;
+  203 also restarts the index process when the setting turns on -> not;
+  204 "Pause, quit and a setting change" -> "Pause and quit"; 246, 249
+  and 250 lose their `search.semantic` condition. Summary, Motivation,
+  Design ("Indexing", "Scale"), spike S2, Alternatives, Security and
+  privacy, the test plan and RFC-0011's `search.semantic` row follow;
+  Unresolved question 1 is reworded and question 10 (Pause, RFI
+  7141-114) added. C, the session commander's additions: RFC-0011
+  REQ-UI-202's first-run view gains the line offering semantic search
+  when it ships off; RFC-0004 and RFC-0008 have no other owner, and
+  `docs/features.json` and `docs/progress.md` are follow-ups of missions
+  7141-70 and 7141-72; Alternatives add a local HTTP search API
+  (rejected) and an MCP server over stdio (deferred, D7141-118).
 - v1.9 (2026-12-09, orchestrator 7141-68-search-rfc): two meanings fixed
   that the split exposed (RFIs 2e00-7-1 and 2e00-7-2): REQ-SRC-219, every
   unexpected exit of the index process writes no custody entry, not only
@@ -122,17 +156,19 @@ Google-style and forgiving: exact words first, then accent and word-form
 variants, then spelling corrections, with filters by harness, session,
 kind, role, time and any catalogued field, all inside the SQLite that
 `node:sqlite` bundles. The semantic leg, an alpha in v0.1 that a setting
-turns on or off (D7141-108), finds records near the query in meaning with
-a bundled open-source BERT-class model, granite-embedding-97m-multilingual-r2
-(D7141-109), run by `onnxruntime-web`'s WebAssembly build (D7141-110). The
+turns on or off for queries (D7141-108, 123), finds records near the
+query in meaning with a bundled open-source BERT-class model,
+granite-embedding-97m-multilingual-r2 (D7141-109), run by
+`onnxruntime-web`'s WebAssembly build (D7141-110). The
 two ranked lists merge by reciprocal rank fusion, exact keyword matches
 always first, and every result names the methods that found it. A result
 opens in its session, in context.
 
 Searches run in a read-only search process, so an ingest never holds them
 up. Keyword indexing happens inside each ingest; embedding happens later,
-in a lowest-priority index process, above a high-water mark, and searches
-answer from what is indexed so far, saying how much. The model is frozen
+in a lowest-priority index process, above a high-water mark, whether or
+not the setting is on, and searches answer from what is indexed so far,
+saying how much. The model is frozen
 per release: only a model change re-embeds, as a new generation built
 while the old one answers. Vectors and helpers live in a derived
 `index/search.db` in the library (D7141-116), keyed for v0.2 deletion;
@@ -151,16 +187,18 @@ questions, "87) i want semantic search on v0.1.  it can be an alpha
 version of semantic search.  there should be a toggle to enable/disable
 semantic search." and "91) yes 92) i want semantic search day 1, runtime i
 defer to you based on that 93) yes" (D7141-108 to 111), and set the scale
-and the never-hang rule as a decision (D7141-114). Each of his questions
-has its answer here:
+and the never-hang rule as a decision (D7141-114). Later he ordered that
+the setting gate queries only, with embedding and the index always
+maintained (D7141-123). Each of his questions has its answer here:
 
 | The commander's words | Answered by |
 |-----------------------|-------------|
-| "BERT semantic search" | REQ-SRC-020 to 029, 116, 155 to 172; Design, "Semantic leg" |
+| "BERT semantic search" | REQ-SRC-020 to 029, 116, 155 to 160, 162 to 172; Design, "Semantic leg" |
 | "google type keyword search" | REQ-SRC-001 to 009, 100 to 105, 121 to 140; Design, "Keyword leg" |
 | "forgiving of spelling errors" | REQ-SRC-004 to 006, 127 to 130 |
 | "similar words/meaning or adjacent items" | REQ-SRC-003 and 126 (word forms), 020 and 155 to 157 (meaning), 014 (neighbouring records), 015 and 148 (more like this) |
-| "a toggle to enable/disable semantic search" | REQ-SRC-021, 158 to 162; "Unresolved questions" (its default) |
+| "a toggle to enable/disable semantic search" | REQ-SRC-021, 158 to 160, 162; "Unresolved questions" (its default) |
+| "semantic search backend services available for queries always.  the toggle ... is for queries only" | REQ-SRC-021, 116, 158 to 160, 162, 203, 204, 246, 249, 250; D7141-123 (to be recorded by mission 7141-72); Design, "Indexing" |
 | "how are results aggregated from semantic and keyword search?" | REQ-SRC-030 to 033, 175 to 177; Design, "Fusion" |
 | "forgiving and show in context for sure" | REQ-SRC-004 to 006, 010 to 019, 106, 107, 127 to 130, 141 to 154 |
 | "how does the model handle incremental ingests of sessions?" | REQ-SRC-044 to 049, 201 to 210; Design, "Indexing" |
@@ -300,12 +338,11 @@ Terms:
 | REQ-SRC-155 | Where the setting `search.semantic` is on, the semantic leg shall take the answering generation's candidate count of vectors (400 until spike S4 sets it) nearest to the query by Hamming distance between binary codes. [example] |
 | REQ-SRC-156 | Where the setting `search.semantic` is on, the semantic leg shall rescore the candidates of REQ-SRC-155 by the dot product of int8 vectors. [example] |
 | REQ-SRC-157 | Where the setting `search.semantic` is on, the semantic leg shall keep at most 200 searchable records whose best window's score is at or above the generation's floor. [example] |
-| REQ-SRC-021 | While `search.semantic` is off, viewsesh shall load no model. [example] |
-| REQ-SRC-158 | While `search.semantic` is off, viewsesh shall embed nothing. [example] |
-| REQ-SRC-159 | While `search.semantic` is off, viewsesh shall run no semantic leg. [example] |
-| REQ-SRC-160 | While `search.semantic` is off, viewsesh shall show no semantic label. [example] |
-| REQ-SRC-161 | While `search.semantic` is off, viewsesh shall keep the search index's vectors as they are. [example] |
-| REQ-SRC-162 | When the setting `search.semantic` changes, the change shall take effect without a restart. [example] |
+| REQ-SRC-021 | While `search.semantic` is off, viewsesh shall run no semantic leg for a query. [example] |
+| REQ-SRC-160 | While `search.semantic` is off, viewsesh shall show no semantic label, More Like This control or semantic coverage. [example] |
+| REQ-SRC-158 | While `search.semantic` is off, embedding and index maintenance shall continue as when it is on. [example] |
+| REQ-SRC-159 | While `search.semantic` is off, the search process shall keep its model loaded, as when it is on. [example] |
+| REQ-SRC-162 | When the setting `search.semantic` changes, the change shall take effect at the next query without a restart. [example] |
 | REQ-SRC-022 | Every semantic result, More Like This control and coverage statement shall carry the label "semantic (alpha)". [example] |
 | REQ-SRC-023 | viewsesh shall embed only record text, never tool text, harness text, base64 runs or a record's bytes. [property] |
 | REQ-SRC-163 | A record with no record text shall get no vector. [property] |
@@ -323,8 +360,8 @@ Terms:
 | REQ-SRC-170 | `viewsesh --version` shall name the bundled model's repository and commit, its licence, the tokenizer and the runtime with their versions. [example] |
 | REQ-SRC-029 | The Settings view shall show the search index's size on disk. [example] |
 | REQ-SRC-171 | The Settings view shall offer Remove Search Index, which after confirmation deletes the `index/search.db` files. [example] |
-| REQ-SRC-172 | While the app runs, Remove Search Index (REQ-SRC-171) shall build a new search index. [example] |
-| REQ-SRC-116 | While `search.semantic` is on, the search process shall load the model when it starts and when the setting turns on, not at the first search. [example] |
+| REQ-SRC-172 | When Remove Search Index (REQ-SRC-171) has deleted the `index/search.db` files, the app shall build a new search index while it runs. [example] |
+| REQ-SRC-116 | The search process shall load the model when it starts, whatever `search.semantic` says, not at the first search. [example] |
 | REQ-SRC-118 | The macOS release smoke (RFC-0008 REQ-BLD-062), on the artifact REQ-BLD-065 signs and notarizes, shall embed the committed synthetic set with each bundled model in the app's utility process. [example] |
 | REQ-SRC-173 | The macOS release smoke (RFC-0008 REQ-BLD-062), on the artifact REQ-BLD-065 signs and notarizes, shall fail unless every embedding of REQ-SRC-118 has its golden SHA-256. [example] |
 | REQ-SRC-174 | The macOS release smoke (RFC-0008 REQ-BLD-062), on the artifact REQ-BLD-065 signs and notarizes, shall run one semantic search. [example] |
@@ -357,7 +394,7 @@ Terms:
 | REQ-SRC-113 | The search process shall run the semantic leg (query embedding, scan and rescoring) in its query worker, a worker thread, so that the keyword leg never waits on WebAssembly. [example] |
 | REQ-SRC-184 | Embedding records shall never run in the search process. [example] |
 | REQ-SRC-114 | If the search process exits unexpectedly, then the main process shall report the search that was running as failed. [example] |
-| REQ-SRC-185 | If the search process exits unexpectedly, then the main process shall start a new search process. [example] |
+| REQ-SRC-185 | If the search process exits unexpectedly and has not exited unexpectedly three times within 60 s, then the main process shall start a new search process. [example] |
 | REQ-SRC-186 | If the search process has exited unexpectedly three times within 60 s, then the main process shall stop starting a new search process. [example] |
 | REQ-SRC-187 | If the search process has exited unexpectedly three times within 60 s, then the main process shall say that search is unavailable. [example] |
 | REQ-SRC-188 | If the search process exits unexpectedly, then that exit shall write no custody entry. [example] |
@@ -369,6 +406,8 @@ Terms:
 | REQ-SRC-192 | If the hashes REQ-SRC-119 compares differ, then the search process shall run T0 and the filters alone until the index process records the new binding (REQ-SRC-051). [example] |
 | REQ-SRC-193 | If the hashes REQ-SRC-119 compares differ, then the search process shall use no vector and no vocabulary helper until the index process records the new binding (REQ-SRC-051). [example] |
 | REQ-SRC-194 | If the hashes REQ-SRC-119 compares differ, then the search process shall say why until the index process records the new binding (REQ-SRC-051). [example] |
+| REQ-SRC-261 | If the search index fails its checks (REQ-SEC-467), then the search process shall run T0 and the filters alone. [example] |
+| REQ-SRC-262 | If the search index fails its checks (REQ-SEC-467), then the search process shall say why. [example] |
 | REQ-SRC-120 | When the app opens another library (a location change, RFC-0001 REQ-UI-018; an opened hand-over, REQ-UI-062 and 071; a library first created at another location, REQ-UI-067 and REQ-STO-001), the main process shall stop the index process. [example] |
 | REQ-SRC-195 | When the app opens another library (a location change, RFC-0001 REQ-UI-018; an opened hand-over, REQ-UI-062 and 071; a library first created at another location, REQ-UI-067 and REQ-STO-001), the main process shall start the search process on the new library before the next search runs. [example] |
 
@@ -385,13 +424,13 @@ Terms:
 | REQ-SRC-198 | The index process shall take no writer lock (RFC-0002 REQ-STO-020). [example] |
 | REQ-SRC-199 | The index process shall read only in short read transactions (RFC-0002 REQ-STO-024). [example] |
 | REQ-SRC-200 | The index process shall write the search index only while it holds `index/search.lock`. [example] |
-| REQ-SRC-044 | The index process shall examine records in ascending record ID above the generation's mark, in batches. [property] |
-| REQ-SRC-201 | The index process shall commit each batch's vectors, text map and new mark in one transaction, so that a stop at any point loses at most one batch and stores no vector twice. [property] |
+| REQ-SRC-044 | The index process shall examine records in ascending record ID above the generation's mark, in batches. [example] |
+| REQ-SRC-201 | The index process shall commit each batch's vectors, text map and new mark in one transaction, so that a stop at any point loses at most one batch and stores no vector twice. [example] |
 | REQ-SRC-045 | The index process shall look for records to index when it starts and when the main process reports that a writing job finished or that the search process saw another process's commit (`PRAGMA data_version` on `viewsesh.db`, checked every 10 s). [example] |
 | REQ-SRC-202 | When the index process has had nothing to index for 60 s, it shall exit. [example] |
-| REQ-SRC-203 | When the index process has exited with nothing to index (REQ-SRC-202), the main process shall start it again at the next report that REQ-SRC-045 names, at Resume or when `search.semantic` turns on. [example] |
+| REQ-SRC-203 | When the index process has exited with nothing to index (REQ-SRC-202), the main process shall start it again at the next report that REQ-SRC-045 names or at Resume. [example] |
 | REQ-SRC-046 | The index process shall size each batch so that its embedding takes at most 2 s (target, spike S2) on the machine that runs it. [example] |
-| REQ-SRC-204 | Pause, quit and a setting change shall take effect in the index process within one batch. [example] |
+| REQ-SRC-204 | Pause and quit shall take effect in the index process within one batch. [example] |
 | REQ-SRC-047 | While a generation builds, searches shall use it. [example] |
 | REQ-SRC-205 | While a generation builds, searches shall state its coverage. [example] |
 | REQ-SRC-206 | While a generation builds, no search shall wait for indexing. [example] |
@@ -408,7 +447,7 @@ Terms:
 | REQ-SRC-213 | If, when the index process or `viewsesh index` opens the search index, the library's custody log lacks the first entry that REQ-SRC-051 records or the head that REQ-SRC-211 records, or the largest record ID in `viewsesh.db` is below a generation's mark, then that process shall, under `index/search.lock`, rebuild the text map, marks and helpers. [example] |
 | REQ-SRC-214 | If, when the index process or `viewsesh index` opens the search index, the library's custody log lacks the first entry that REQ-SRC-051 records or the head that REQ-SRC-211 records, or the largest record ID in `viewsesh.db` is below a generation's mark, then that process shall, under `index/search.lock`, embed only texts a generation lacks. [example] |
 | REQ-SRC-215 | If, when the index process or `viewsesh index` opens the search index, the library's custody log lacks the first entry that REQ-SRC-051 records or the head that REQ-SRC-211 records, or the largest record ID in `viewsesh.db` is below a generation's mark, then that process shall, under `index/search.lock`, log why. [example] |
-| REQ-SRC-052 | If the index process exits unexpectedly, then the main process shall start it again after 5 s, 30 s and 5 min. [example] |
+| REQ-SRC-052 | If the index process exits unexpectedly and has not exited unexpectedly three times within 10 min, then the main process shall start it again after 5 s, 30 s and 5 min. [example] |
 | REQ-SRC-216 | If the index process exits unexpectedly a third time within 10 min, then the main process shall stop starting it again. [example] |
 | REQ-SRC-217 | If the index process exits unexpectedly a third time within 10 min, then the main process shall say that indexing stopped. [example] |
 | REQ-SRC-218 | If the index process exits unexpectedly a third time within 10 min, then the main process shall keep search working on the index as built. [example] |
@@ -481,21 +520,19 @@ Terms:
 | REQ-SRC-243 | While semantic search is on, `search` shall answer from the search index as built. [example] |
 | REQ-SRC-244 | While semantic search is on, `search` shall state its coverage. [example] |
 | REQ-SRC-245 | While semantic search is on, `search` shall embed no record. [example] |
-| REQ-SRC-093 | `index` shall bring the vocabulary helpers up to date. [example] |
-| REQ-SRC-246 | While `search.semantic` in `settings.json` is on, `index` shall embed every searchable record the answering generation has not examined, holding `index/search.lock`. [example] |
+| REQ-SRC-093 | `index` shall bring the vocabulary helpers up to date, holding `index/search.lock`. [example] |
+| REQ-SRC-246 | `index` shall embed every searchable record the answering generation has not examined, holding `index/search.lock`. [example] |
 | REQ-SRC-247 | If `index` cannot take `index/search.lock` within `--wait <seconds>` (default 0), then it shall exit 4. [example] |
 | REQ-SRC-248 | If `index` cannot take `index/search.lock` within `--wait <seconds>` (default 0), then it shall change nothing. [example] |
-| REQ-SRC-249 | If `search.semantic` in `settings.json` is on and no checked model is available, then `index` shall update the vocabulary helpers. [example] |
-| REQ-SRC-250 | If `search.semantic` in `settings.json` is on and no checked model is available, then `index` shall exit 3 and name the reason. [example] |
+| REQ-SRC-249 | If no checked model is available, then `index` shall update the vocabulary helpers. [example] |
+| REQ-SRC-250 | If no checked model is available, then `index` shall exit 3 and name the reason. [example] |
 | REQ-SRC-094 | The packaged CLI shall use the app's bundled model. [example] |
 | REQ-SRC-251 | The npm CLI shall use a model only from `--model-dir <dir>` after checking every file against the model manifest it carries (REQ-SEC-450). [example] |
 | REQ-SRC-252 | The npm CLI's `--help` shall name the two model sources (the mirror prerelease's assets, or an installed app's model directory). [example] |
 | REQ-SRC-253 | If the CLI has no checked model, then `search --semantic` shall exit 3 naming the reason. [example] |
 | REQ-SRC-254 | If the CLI has no checked model, then a search without `--semantic` shall run the keyword leg. [example] |
 | REQ-SRC-255 | If the CLI has no checked model, then a search without `--semantic` shall say on standard error that semantic search is unavailable. [example] |
-| REQ-SRC-095 | `search` shall exit 0 whether or not it finds a result. [example] |
-| REQ-SRC-256 | `search` shall exit 2 for a usage error or a refused query (REQ-SRC-124). [example] |
-| REQ-SRC-257 | In every case REQ-SRC-095 and 256 do not cover, `search` shall exit as RFC-0001 REQ-CLI-004 says. [example] |
+| REQ-SRC-095 | `search` shall exit 0 whether or not it finds a result, 2 for a usage error or a refused query (REQ-SRC-124), and otherwise as RFC-0001 REQ-CLI-004 says. [example] |
 | REQ-SRC-258 | `search` shall write nothing to the library or the search index. [example] |
 | REQ-SRC-259 | If the search index fails its checks, then `search` shall run T0 and the filters alone. [example] |
 | REQ-SRC-260 | If the search index fails its checks, then `search` shall say why. [example] |
@@ -740,11 +777,13 @@ record hash appears once per session (REQ-SRC-012).
 Keyword indexing is part of each ingest and reparse transaction, so a
 committed record is at once found by T0. On waking (REQ-SRC-045) the index
 process checks the binding (REQ-SRC-051, 211 to 215), merges the
-vocabulary when `record_fts` changed, and, while semantic search is on
-and not paused, embeds batches above the mark (REQ-SRC-044), skipping
-records not in a newest parse and texts already held. The first time the
-mark reaches the largest record ID seen at a wake, the generation becomes
-`ready`.
+vocabulary when `record_fts` changed, and, unless paused, embeds batches
+above the mark (REQ-SRC-044), skipping records not in a newest parse and
+texts already held, whatever `search.semantic` says: the setting gates
+only queries (REQ-SRC-021, 158, 159; D7141-123). Indexing progress
+(REQ-SRC-048) is the index's state, not a search's semantic coverage, so
+it shows with the setting off too. The first time the mark reaches the
+largest record ID seen at a wake, the generation becomes `ready`.
 
 Record IDs rise with each commit: one process writes at a time (RFC-0002
 REQ-STO-020), and SQLite gives a new row a larger ID than any in the
@@ -849,8 +888,9 @@ and 50 GB of content about 5 to 7 days on the first two and 12 to 13 days
 on arm64, at one thread (estimate). The 512-token rate is pessimistic:
 half of all texts have 44 tokens or fewer (S6 section 4), and repeated
 texts embed once (REQ-SRC-025). Searches answer throughout (REQ-SRC-047,
-205, 206); S2 sets the batch size, the thread count, the toggle's default
-and whether the fallback model ships.
+205, 206); S2 sets the batch size, the thread count and whether the
+fallback model ships. A first build runs whatever `search.semantic`
+says (REQ-SRC-158).
 
 ### Model supply
 
@@ -880,7 +920,7 @@ and whether the fallback model ships.
 
 `viewsesh search` and `viewsesh index` work as "Processes" shows; `index`
 indexes where the app is not running, for example (REQ-SRC-093, 095, 246
-to 250, 256 to 260). Under Node's permission model both need read grants
+to 250, 258 to 260). Under Node's permission model both need read grants
 for the model directory and run `onnxruntime-web` with one thread, which
 starts no worker (research 7141-61 section 3), so `search` embeds its
 query after its keyword leg.
@@ -902,7 +942,7 @@ would change a requirement's text goes through RFC-0000.
 | Spike | Sets |
 |-------|------|
 | S1 runtime (passed; research 7141-67, in its pull request) | the design runs on every target S1 ran, under `node --permission` on Node 24 and 26 and in Electron's utility process, with bit-identical embeddings at one thread; its conditions: Electron's macOS JIT entitlement (RFC-0008 change; REQ-SRC-118, 173, 174), no permission model in the app's utility processes and none for network connects on Node 24 ("Security and privacy"), the 14.8 MB `.wasm`, and a yellow flag in `onnxruntime-web`'s record; REQ-SRC-027, 168 and 169 stay the fallback |
-| S2 throughput and memory | batch size, thread count, memory bounds (REQ-SEC-466), the toggle's default, the fallback model |
+| S2 throughput and memory | batch size, thread count, memory bounds (REQ-SEC-466), the fallback model |
 | S3 query latency, also during ingest and embedding (7141-67's added run), the CLI's cold start, and a rare-value filter alone over the generated 50 GB library | REQ-SRC-032's, 082's and 235's targets; how far back REQ-SRC-104's first step reads |
 | S4 retrieval quality | candidate count, floor, case folding, window overlap |
 | S5 bit-identity across thread counts | REQ-SRC-224's tolerance; whether the index process may use more than one thread |
@@ -924,6 +964,15 @@ would change a requirement's text goes through RFC-0000.
   default (D7141-110; research 7141-61 section 3).
 - Downloading the model at run time: rejected; hosts beyond RFC-0010
   REQ-SEC-301's (D7141-024, 061, 106, 111).
+- Embedding, index maintenance and the model load only while
+  `search.semantic` is on (v1.0 to v1.9): rejected (D7141-123); the
+  setting gates queries only, so turning it on never waits for a build.
+- A local HTTP search API: rejected; a listening socket goes against
+  D7141-024 and 061, and other local processes and web pages could query
+  the library.
+- An MCP server over stdio (`viewsesh mcp`) for agents: deferred to its
+  own v0.2 RFC (D7141-118); v0.1's programmatic interface is the CLI's
+  `search --json` (REQ-SRC-240).
 - Score fusion (normalized BM25 plus cosine): rejected; BM25's scale moves
   between SQLite versions (research 7141-61 section 8).
 - Semantic results above exact ones, or tiers interleaved: rejected;
@@ -974,7 +1023,8 @@ would change a requirement's text goes through RFC-0000.
   REQ-SRC-118 and 173 check that the signed, notarized app embeds.
 - **Stored data.** Vectors are derived from record text and may reveal
   some of it (not measured); they sit unencrypted in the owner-only
-  library like everything else (D7141-028). No query is logged or kept
+  library like everything else (D7141-028), whether or not
+  `search.semantic` is on (REQ-SRC-158). No query is logged or kept
   (REQ-SEC-456, 472; T12).
 - **A tampered index** is refused (REQ-SEC-455, 467 to 471; T6); it is in
   no root, hand-over, export or verification (REQ-SRC-041), so altering it
@@ -1002,7 +1052,7 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | Property over generated extends chains: one result per record hash per session, at the version REQ-UI-052 opens, with the right count of other versions | REQ-SRC-012, 144, 145 |
 | E2E: opening a result focuses its record in its version with the band matching; Next and Previous Result; Context shows k records before and after in source order for k 1 and 10; More Like This runs without embedding (spy) and labels its results; scope and order, ties by row hash | REQ-SRC-013 to 016, 146 to 149 |
 | DOM tests: "no match by" names each method run and the coverage; result counts, methods and coverage arrive as status messages (accessibility-tree probe); every search control by keyboard alone; labels present as text with colours removed; completions as a combobox with a listbox, operated by keys with focus in the field; after ranking in and after More Like This, focus on the first new result, and Back restoring the list and its focus | REQ-SRC-017 to 019, 106, 107, 150 to 154 |
-| Integration with an injected deterministic test embedder, and with the real model in the nightly job: candidates, rescoring, floor and the 200 limit as specified; with the setting off, no model file is opened (spy), nothing embeds, no semantic label shows, and the vectors stay; the setting takes effect without a restart; with it on, the model loads at process start (spy) | REQ-SRC-020, 021, 116, 155 to 162 |
+| Integration with an injected deterministic test embedder, and with the real model in the nightly job: candidates, rescoring, floor and the 200 limit as specified; with the setting off, no query runs the semantic leg (spy) and no semantic label, More Like This control or coverage shows, while the index process embeds and maintains the index as with it on and the search process keeps its model loaded (spy); a change takes effect at the next query without a restart; with the setting on and with it off, the model loads at process start (spy) | REQ-SRC-020, 021, 116, 155 to 160, 162 |
 | DOM tests: every semantic element carries "semantic (alpha)" | REQ-SRC-022 |
 | Property over generated records: only record text is embedded; tool and harness text and base64 never reach the tokenizer (spy); texts of 512 and 513 tokens give 1 and 3 inputs; a 20,000-token text gives 64 windows and "partly embedded"; identical texts in two records are embedded once | REQ-SRC-023 to 025, 163 to 166 |
 | Unit: a 500-token query is cut to 128 tokens and the list says so | REQ-SRC-026, 167 |
@@ -1010,14 +1060,14 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | E2E: Settings shows the index size; Remove Search Index asks, the `index/search.db` files are gone, and a new index builds | REQ-SRC-029, 171, 172 |
 | Property over generated keyword and semantic lists: order equals a reference implementation of the two groups, ranks counted within each group and the fusion formula, ties by row hash; repeated runs give an identical completed list; no score appears in the DOM, the JSON output or the search index | REQ-SRC-030, 031, 033, 175 |
 | E2E with a semantic leg delayed by a test hook and keyword legs of 100 and 400 ms: results show by the earlier deadline, a status message offers the fused list, and shown rows do not move until it is used | REQ-SRC-032, 176, 177 |
-| E2E: search 100 times during the ingest of a generated 1 GB tree, during a reparse and during a migration: every first page within REQ-UI-032's 500 ms on the reference machine, results only from committed sets; a spy shows the search process's own read-only connections, neither `viewsesh.lock` nor `index/search.lock` opened, and no file written other than the product log records REQ-SEC-020 routes, and the core utility process answering no search | REQ-SRC-110 to 112, 178 to 183 |
+| E2E: search 100 times during the ingest of a generated 1 GB tree, during a reparse and during a migration: every first page within REQ-UI-032's 500 ms on the reference machine, results only from committed sets; a spy shows the search process's own read-only connections, neither `viewsesh.lock` nor `index/search.lock` opened, and no file written other than the product log records REQ-SEC-020 routes, and the core utility process answering no search; the search process starts with the app and its priority reads as normal on each OS | REQ-SRC-110 to 112, 178 to 183 |
 | Unit: the semantic leg runs on the worker thread and the keyword leg completes while the worker is blocked; no record-embedding module loads in the search process (bundle check) | REQ-SRC-113, 184 |
 | Fault injection: kill the search process mid-search three times within 60 s: the search is reported failed, a new process starts until the limit, then search is unavailable with a message; no custody entry is written and a running ingest continues; kill and fail the query worker: keyword results with the reason, a new worker, at most three in 10 min | REQ-SRC-114, 115, 185 to 191 |
 | Schema test: `viewsesh.db` holds no vector or helper table; a hand-over, an export and `verify` read no search-index file (spy); deleting `index/search.db` and restarting rebuilds it with equal results | REQ-SRC-040, 041, 196 |
-| Bundle and process checks: the embedding and helper modules load only in the index process and the query worker; the index process's priority reads as the lowest on each OS; its `viewsesh.db` connection is read-only and never opens `viewsesh.lock` | REQ-SRC-042, 043, 197 to 200 |
+| Bundle and process checks: the embedding and helper modules load only in the index process and the query worker; the index process's priority reads as the lowest on each OS; its `viewsesh.db` connection is read-only and never opens `viewsesh.lock`; it writes `index/search.db` only while it holds `index/search.lock` (spy) | REQ-SRC-042, 043, 197 to 200 |
 | Kill the index process at injected points in a batch (SIGKILL; Windows `TerminateProcess`): after restart no vector is stored twice, at most one batch is lost, and the mark equals the last committed batch's | REQ-SRC-044, 201 |
-| Integration with an injected clock: indexing starts at start, after a reported writing job, and after a commit by a second process seen through `data_version`; the process exits after 60 s idle and starts again on the next report, at Resume and when the setting turns on | REQ-SRC-045, 202, 203 |
-| Integration with an injected slow model: batches stay under the bound, and pause, quit and the setting act within one batch; the pause survives a restart | REQ-SRC-046, 204, 208, 209 |
+| Integration with an injected clock, with `search.semantic` on and with it off: indexing starts at start, after a reported writing job, and after a commit by a second process seen through `data_version`; the process exits after 60 s idle and starts again on the next report and at Resume | REQ-SRC-045, 202, 203 |
+| Integration with an injected slow model: batches stay under the bound, and pause and quit act within one batch; the pause survives a restart | REQ-SRC-046, 204, 208, 209 |
 | E2E: searches during a build return results with coverage below 100% and never wait; progress shows records examined of searchable records as a status message | REQ-SRC-047, 048, 205 to 207 |
 | Unit with a test adapter at 1.0.0 and 1.1.0: after a reparse the new parse's records are indexed, unchanged texts reuse their vectors (spy: no embedding), and the 1.0.0 records never appear in results | REQ-SRC-049, 050, 210 |
 | Integration: a `viewsesh.db` replaced by an older copy, one from another library, and one whose largest record ID is below the mark: the index process keeps the vectors of matching generations, rebuilds map, marks and helpers, embeds only missing texts (spy) and logs why; `search` meanwhile writes nothing; from the swap until the new binding is recorded, the search process (checked at open and after a `data_version` change) runs T0 and filters alone, returns no semantic result and no word form, and says why | REQ-SRC-051, 119, 192 to 194, 211 to 215, 258 |
@@ -1035,12 +1085,12 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | Integration with a generated library where one word is in every record: the 50 most recently added show first, labelled; ranking proceeds in chunks, stops at an injected 2 s bound saying it is incomplete, and Continue Ranking takes a further bounded step; the stop names the unfinished leg | REQ-SRC-083, 084, 230 to 234 |
 | CLI tests with an injected model load of 3 s and of 11 s: at 3 s the semantic leg still gets its full 2 s after the load and standard error states the load time; at 11 s the search returns its keyword results and says the semantic leg was unavailable and why | REQ-SRC-117, 235 to 237 |
 | Release smoke on the signed, notarized macOS artifact (RFC-0008 REQ-BLD-062, 065): the app's utility process embeds the committed synthetic set with each bundled model, every SHA-256 equals its golden value, and one semantic search returns results | REQ-SRC-118, 173, 174 |
-| CLI tests on three OSes under Node, the floor Node and packaged `--cli` mode: every flag and operator, `--help` naming the model sources, plain and JSON lines output with markers, the settings default, both legs awaited, coverage stated, nothing written (file hashes unchanged), exit codes 0, 2, 3 and 4; `index` with the lock held exits 4 and waits with `--wait`, follows `search.semantic` (with it off, it updates the helpers and embeds nothing), and with no checked model updates the helpers and exits 3; the npm CLI with no model, a bad `--model-dir` and a good one; a failed index check gives T0 and filters with the reason | REQ-SRC-090 to 095, 238 to 260 |
+| CLI tests on three OSes under Node, the floor Node and packaged `--cli` mode: every flag and operator, `--help` naming the model sources, plain and JSON lines output with markers, the settings default, both legs awaited, coverage stated, nothing written (file hashes unchanged), exit codes 0, 2, 3 and 4; `index` with the lock held exits 4, changes nothing and waits with `--wait`, updates the helpers and embeds with `search.semantic` on and with it off, and with no checked model updates the helpers and exits 3; the npm CLI with no model, a bad `--model-dir` and a good one; a failed index check gives T0 and filters with the reason | REQ-SRC-090 to 095, 238 to 255, 258 to 260 |
 | Unit with a local test server: the fetch script takes only listed files from the pinned commit or the mirror, fails on a changed byte or an unlisted file, and leaves no file on failure | REQ-SEC-451, 459 to 461 |
 | OS-level network accounting (RFC-0001 REQ-SEC-010's test) over a scripted session with semantic search on, indexing and searching: no connection and no DNS query by the search, index or CLI processes, the CLI run both under the `tool-pins.json` floor Node (Node 24, whose `--permission` does not block network connects, S1) and under the current release; a loader spy shows every model and `.wasm` byte read from the bundle; in each worker thread `fetch` throws before any module loads | REQ-SEC-452, 462 to 464 |
 | Bundle scan and lint: no import of `onnxruntime-node`, `@huggingface/transformers` or a native inference addon | REQ-SEC-453 |
 | Property over generated hostile texts (a 4 MiB line of one repeated character, 10 MB of mixed scripts, deep Unicode combining sequences, 100,000 short words): tokenization reads at most 1 MiB, at most 64 windows are embedded, and the index process and query worker stay under their bounds | REQ-SEC-454, 465, 466 |
-| Integration: an `index/search.db` with another `application_id`, an extra trigger, or an unknown `user_version`: the search process and `search` run T0 and filters and say why; the index process sets it aside as `index/search.db.refused`, logs it and builds a new one; a second refusal replaces the first | REQ-SEC-455, 467 to 471 |
+| Integration: an `index/search.db` with another `application_id`, an extra trigger, or an unknown `user_version`: the search process and `search` run T0 and filters and say why; the index process sets it aside as `index/search.db.refused`, logs it and builds a new one; a second refusal replaces the first | REQ-SRC-261, 262, REQ-SEC-455, 467 to 471 |
 | Scripted session with sentinel strings in records and queries: no sentinel in product logs, `settings.json` or `index/search.db` outside vectors and helpers | REQ-SEC-456, 472 |
 
 ## Unresolved questions
@@ -1050,14 +1100,11 @@ the commander answered "97) yes" to RFI 7141-97, recorded as D7141-117);
 and what to do if the runtime fails on a platform (v1.3; spike S1 passed
 on every target it ran, and REQ-SRC-027, 168 and 169 stay the fallback).
 
-1. **Toggle default.** Suggested answer: on, labelled alpha, unless spike
-   S2 shows indexing too heavy for a laptop (for example, more than a day
-   to index 10 GB on S2's smallest Mac); then off, with a first-run line
-   offering it. Today's smoke estimate already meets that "off"
-   condition: 63 to 70 million tokens for 10 GB at about 710 a second is
-   25 to 28 hours on the M5 Max (estimate, Design, "Scale"), but that
-   rate, for 512-token texts, is pessimistic, so S2's measured rate on
-   short texts decides.
+1. **Toggle default.** The default decides only whether queries use the
+   semantic leg: indexing runs, and costs the same, whatever
+   `search.semantic` says (REQ-SRC-158, 159; D7141-123). Suggested
+   answer: on, labelled alpha. If it ships off, a first-run line offers
+   it (the RFC-0011 item of "Changes other documents need").
 2. **Pause on battery?** Suggested answer: not in v0.1; the lowest
    priority, the batch bound and Pause serve; revisit after S2.
 3. **The 30-day age rule for model weights.** Suggested answer: apply
@@ -1085,6 +1132,10 @@ on every target it ran, and REQ-SRC-027, 168 and 169 stay the fallback).
    relay them to the main process?** Suggested answer: follow the
    directories and logging RFC (mission 7141-69); REQ-SRC-182 already
    allows either.
+10. **Does Pause stay, given that embedding always runs?** Suggested
+    answer: keep Pause and Resume as a temporary control that resets at
+    restart, for a laptop on battery; asked as RFI 7141-114. Until it is
+    answered, REQ-SRC-048 and 207 to 209 stand as written.
 
 ## Changes other documents need
 
@@ -1093,7 +1144,8 @@ merged except where a file says otherwise. Old texts are from `main` at
 `ba5ed05` as merged into this branch (RFC-0001 v1.12, RFC-0002 v1.11,
 RFC-0004, accepted RFC-0008, RFC-0011 v1.3, `rfcs/README.md`, the
 methodology). D7141-105 to 114 are on `main`; D7141-116 and 117 on this
-branch (`f0ec72e`, `646dbad`; D7141-116 amended in `4fa26c2`).
+branch (`f0ec72e`, `646dbad`; D7141-116 amended in `4fa26c2`); D7141-118
+and 123 are not yet recorded (123 by docs mission 7141-72).
 
 **[rfcs/README.md](README.md)** (made in this RFC's own pull request,
 11, once 7141-62's had merged):
@@ -1104,7 +1156,9 @@ after "| `REQ-SEC-350` to `399` | 0011 (user interface) |" add: | `REQ-SEC-450` 
 after "| `REQ-UPD-001` and up | 0010 (updates; the area is declared there) |" add: | `REQ-SRC-001` and up | 0012 (search; the area is declared there) |
 ```
 
-**[RFC-0008](0008-repository-build-release.md)** (owner 7141-62;
+**[RFC-0008](0008-repository-build-release.md)** (no other owner since
+7141-62 finished; mission 7141-70 may also edit its Design text, and
+whichever pull request merges second merges `main` in, with trailers;
 Accepted, so by pull request under D7141-056):
 
 ```text
@@ -1123,7 +1177,8 @@ new text in "Release artifacts": The app bundles the model files (97.9 MB) and t
 new Design note after the paragraph ending "silicon build ("Builds") does not set it." (RFC-0008 has no entitlements text yet): Under the hardened runtime, Electron's V8 needs `com.apple.security.cs.allow-jit` in every process that runs Node, or it does not start (spike S1 of mission 7141-67, section 4): the signing step grants it to the app and to every helper as `@electron/osx-sign`'s defaults do (the app and plain helper `allow-jit` with device entitlements; GPU and Renderer helpers `allow-jit`; the Plugin helper also `allow-unsigned-executable-memory` and `disable-library-validation`). S1's ad-hoc signed copies also needed `disable-library-validation` on the app and helpers to launch; a Developer ID signature, which gives the app and framework one Team ID, was not tested. RFC-0012 REQ-SRC-118 makes the macOS release smoke embed in the signed, notarized app.
 ```
 
-**[RFC-0004](0004-threat-model.md)** (owner 7141-62): the Summary, T2's
+**[RFC-0004](0004-threat-model.md)** (no other owner since 7141-62
+finished; PR 2 at any time): the Summary, T2's
 residual risk, and the Requirements cells of six threats (old, new;
 residual risk added):
 
@@ -1231,7 +1286,7 @@ new rows in the Screens table (Design, "Screens"):
 | Search results | Find, or typing in the search field | results with labels and snippets, Context, More Like This, filters, "did you mean", Results by meaning ready | RFC-0012 REQ-SRC-005, 010 to 019, 100 to 107, 127 to 129, 136 to 154 |
 | Indexing status | the status bar | progress, Pause, Resume | RFC-0012 REQ-SRC-048, 207 |
 new Settings rows after "Updates":
-| Search | `search.semantic` | `true`, `false` (default per RFC-0012 Unresolved question 1, until answered) | RFC-0012 REQ-SRC-021, 116, 158 to 162 |
+| Search | `search.semantic` | `true`, `false`; semantic results in searches (indexing always runs); default per RFC-0012 Unresolved question 1, until answered | RFC-0012 REQ-SRC-021, 116, 158 to 160, 162 |
 | Search | `search.nearSpellings` | `true`, `false` (`false`) | RFC-0012 REQ-SRC-006, 130 |
 | Search | `search.indexingPaused` | `true`, `false` (`false`) | RFC-0012 REQ-SRC-208 |
 and in the Settings view's search section: the index size and Remove Search Index (RFC-0012 REQ-SRC-029, 171, 172).
@@ -1239,6 +1294,8 @@ old (REQ-UI-210): update notices; search result counts)
 new: update notices; search result counts and indexing progress, RFC-0012 REQ-SRC-018, 048)
 old (REQ-UI-208): and the update notice and restart control (RFC-0010 REQ-UPD-008, 010).
 new: the update notice and restart control (RFC-0010 REQ-UPD-008, 010); and search indexing progress with Pause and Resume (RFC-0012 REQ-SRC-048, 207).
+old: | REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017 and 067 and RFC-0010 REQ-UPD-005 in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
+new: | REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017 and 067 and RFC-0010 REQ-UPD-005, and, where `search.semantic` ships off by default, a line offering semantic search (RFC-0012 Unresolved question 1), in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
 new commands (Edit menu, after Find): Find Next and Find Previous, RFC-0012 REQ-SRC-147's Next Result and Previous Result.
 new row in "Shortcuts", after "| Find | Command+F | Ctrl+F |": | Find Next, Find Previous | Command+G, Shift+Command+G | F3, Shift+F3 |
 ```
@@ -1261,12 +1318,15 @@ new bullets at the end of "Known limitations":
 **[PRIVACY.md](../PRIVACY.md)** (no other owner; PR 2 at any time): a
 paragraph saying that semantic search runs on the user's machine with a
 bundled model, sends nothing anywhere, keeps vectors derived from
-transcript text in `index/search.db` in the library folder, keeps no
-query history, and that Remove Search Index deletes those files.
+transcript text in `index/search.db` in the library folder whether or not
+semantic search is on, keeps no query history, and that Remove Search
+Index deletes those files.
 
-**[docs/features.json](../docs/features.json) and
-[docs/progress.md](../docs/progress.md)** (owner 7141-62): this RFC's
-features and progress entry when it is accepted (D7141-071).
+**Follow-ups, not this RFC's edits:** when this RFC is accepted
+(D7141-071), mission 7141-70, which owns
+[docs/features.json](../docs/features.json), adds its features, and docs
+mission 7141-72, which owns [docs/progress.md](../docs/progress.md), its
+entry.
 
 ## Sources
 
@@ -1283,7 +1343,10 @@ features and progress entry when it is accepted (D7141-071).
   permission model, macOS hardened runtime, load and embed timings,
   embedding hashes.
 - [docs/decisions.md](../docs/decisions.md): D7141-105 to 114, 116 and
-  117, and the decisions named in Motivation.
+  117, and the decisions named in Motivation; D7141-118 (an MCP server
+  over stdio in its own v0.2 RFC; RFI 7141-102) and D7141-123 (the
+  setting gates queries only) as relayed by session commander 7141, not
+  yet recorded there.
 - The commander's prompts of 2026-12-09, quoted in Motivation, from
   session 64a39e81's transcript.
 - Design reviews 2e00-2 (round 1) and 2e00-3 (round 2) of pull request
