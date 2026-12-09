@@ -45,7 +45,8 @@ Versions:
   stale directories; Sources cite D7141-146; paragraphs refilled. No
   requirement changed. Conformance re-review 2cd1-4: the RFC-0002 item
   names REQ-STO-045 and 048's exemption of `diagnostics` (N1) and says
-  why REQ-PRV-050 drops "owner-only" (m1).
+  why REQ-PRV-050 drops "owner-only" (m1). Doc review 2cd1-7 round 2:
+  that item refilled.
 - v1.4 (2026-12-09, doc review fef5-9 of the v1.3 edits): question 11
   and the test plan leave the undetected sync clients to the first-run
   notice, as Design does; the Design sentence on those clients allows
@@ -1062,12 +1063,13 @@ security requirements are mapped to threats before it binds.
   the new REQ-SEC-094 holds the inherited ACL on Windows, REQ-SEC-068
   does not check it on Windows, and its note on REQ-SEC-503 moves to
   "Library files"; REQ-PRV-050 no longer calls its working copies
-  owner-only, since REQ-SEC-061 and 094 cover them; REQ-STO-045 and 048
+  owner-only, since REQ-SEC-061 and 094 cover them in a library and
+  REQ-SEC-500 to 502 in the cache role; REQ-STO-045 and 048
   exempt `diagnostics` from exits 5 and 6 (REQ-CLI-111); "One writer"
   places `pending/` in the data role; the network file system question
-  leaves "Unresolved questions",
-  answered by REQ-SEC-512, as mission 7141-75's pull request 33 made it,
-  stating the refusal in "Local disks only".
+  leaves "Unresolved questions", answered by REQ-SEC-512, as mission
+  7141-75's pull request 33 made it, stating the refusal in "Local disks
+  only".
 - **[RFC-0012](0012-search.md)** (Proposed): REQ-SRC-182 lets the search
   process write only in its own `work/<id>/` under the cache role, which
   holds its `owner.lock` and SQLite's temporary files (REQ-SEC-506,

@@ -134,8 +134,8 @@ access rules of the folder they are in, as the library's files do.
 
 Release builds of viewsesh never start Electron's crash reporter, so they
 send no crash reports and are designed to write no memory dumps
-(D7141-130); a test on each OS is still to confirm that a crash leaves no
-dump (RFC-0013, Unresolved question 7). A crash
+(D7141-130); a test on each OS is still to confirm that Electron's crash
+handler then writes none (RFC-0013, Unresolved question 7). A crash
 leaves a record in the product log where viewsesh can still write one
 and, when the process that writes the library, the app window or an
 export window exits unexpectedly, a `process-exit` entry in the custody
