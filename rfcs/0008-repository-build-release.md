@@ -41,14 +41,18 @@ Versions:
   merging" gives the squash steps once; "Bring-up" step 5 names
   `.github/settings.json`, as REQ-BLD-057 does. Then the commander's
   D7141-104: the squash commit of an agent pull request is authored by
-  the merging account under its GitHub noreply address, passed to
-  `attest squash-body --author` ("Branches and merging"); "Commit
+  the merging account under the address the commander chose for it,
+  passed to `attest squash-body --author` ("Branches and merging"), since
+  GitHub refused the account's noreply address on 2026-12-09; "Commit
   identities" gains its row and says D7141-104 amends D7141-065 for
-  squash commits only; REQ-BLD-054 accepts that address for a commit
-  pushed to `main` that carries `Agent-Attestation`, and its test row
-  checks it; the `trailers` push run builds the address at run time from
-  `github.actor_id` and `github.actor` through `env:` ("CI workflows");
-  Motivation, the settings paragraph and "Security and privacy" follow.
+  squash commits only; REQ-BLD-054 accepts a commit pushed to `main` that
+  carries `Agent-Attestation` when GitHub resolves its author to the
+  pushing account, and REQ-BLD-086 and the test row check it with
+  `attest check-commit --author-login`; the `trailers` push run passes
+  the pushing account's login (`github.actor`) and the workflow token
+  through `env:` ("CI workflows"); Motivation, the settings paragraph and
+  "Security and privacy" follow; no address other than `info@nobul.tech`
+  is written.
   Motivation cites the renumbered RFIs 7141-82 and 83. Doc review 9615-5
   round 2, wording only: "Commit identities" no longer repeats its table
   and heading line on D7141-104; Motivation says in one sentence why the
@@ -291,10 +295,11 @@ requests ("80) approved.", D7141-094) and pull requests gated only by
 fast Linux checks ("81) ok lets go with all your suggestions here",
 D7141-095). Answering RFI 7141-82, he settled the merge method: "lets use
 squash, thats decided." (D7141-103). Answering RFI 7141-83, he chose the
-account that merges, whose GitHub noreply address authors each squash
-commit of an agent pull request (D7141-104). He was asked them as RFIs
-7141-57 and 58, renumbered because turn 45's RFIs already held those
-numbers.
+account that merges, which authors each squash commit of an agent pull
+request, and answering RFI 7141-89, after GitHub refused that account's
+noreply address, the address it authors under, "for now" (D7141-104).
+He was asked the first two as RFIs 7141-57 and 58, renumbered because
+turn 45's RFIs already held those numbers.
 
 Decisions this builds on ([decision log](../docs/decisions.md)): D7141-001
 (the repository), D7141-002 (MIT), D7141-004 (three OSes), D7141-009 (free
@@ -314,8 +319,9 @@ macOS builds can be Developer ID signed and notarized), D7141-093 to
 D7141-095 (turn 49), D7141-101 (turn 52: "Windows 11" means its two
 newest feature updates), D7141-102 (turn 53: REQ-BLD-073's deny rules
 wait for the commander), D7141-103 (RFI 7141-82: pull requests merge by
-squash only) and D7141-104 (RFI 7141-83: squash commits are authored by
-the merging account under its GitHub noreply address).
+squash only) and D7141-104 (RFIs 7141-83 and 89: squash commits are
+authored by the merging account under the address the commander chose
+for it).
 
 Evidence: research [7141-5](../docs/research/7141-5-oss-devops-plan.md)
 sections 3, 5, 9 and 10;
@@ -451,9 +457,9 @@ From section D, "Test strategy", of
 | REQ-BLD-095 | If a job of `platforms.yml` fails in a run on `main` of `nobul-tech/viewsesh`, then its `report-failure` job shall open an issue under the workflow's fixed failure title, whose body names the run, its event and the commit, or comment on the open issue with that title when there is one; no other job of the workflow shall hold `issues: write`, and a run on another branch or in a fork shall report nothing (D7141-095). [example] |
 | REQ-BLD-052 | If a pull request's title is not a Conventional Commits subject, then the `pr-title` job shall fail. [example] |
 | REQ-BLD-053 | Workflows shall pass a pull request's title, body and branch name to a step only through an environment variable or the event payload file, never written into a `run:` line. [example] |
-| REQ-BLD-054 | If a commit that the `trailers` job checks (REQ-BLD-086) has an author email other than `info@nobul.tech`, an address on the bot allow-list, the address of one of its own `Signed-off-by` trailers, or, for a commit pushed to `main` that carries `Agent-Attestation`, the pushing account's GitHub noreply address that the job passes to `attest check-commit --author`, then the `trailers` job shall fail (D7141-022, D7141-065, D7141-104). [example] |
+| REQ-BLD-054 | If a commit that the `trailers` job checks (REQ-BLD-086) has an author email other than `info@nobul.tech`, an address on the bot allow-list or the address of one of its own `Signed-off-by` trailers, and is not a commit pushed to `main` that carries `Agent-Attestation` and whose author GitHub resolves to the pushing account (`attest check-commit --author-login`), then the `trailers` job shall fail (D7141-022, D7141-065, D7141-104). [example] |
 | REQ-BLD-055 | The CI checks that read commit trailers, the pull request body or dependency changes shall identify Dependabot and release-tool pull requests by the pull request author's login (never the workflow run's actor), and their commits by the author identities on the bot allow-list `.github/bot-authors.json`, and apply to them exactly the exemptions of Design, "Bot pull requests". [example] |
-| REQ-BLD-086 | When the `trailers` job runs for a pull request, it shall check exactly the commits that the pull request adds to its base, and no other commit (D7141-065); when it runs for a push to `main`, it shall check only the pushed commit, with RFC-0007's `attest check-commit` (REQ-HRN-101; D7141-103). [example] |
+| REQ-BLD-086 | When the `trailers` job runs for a pull request, it shall check exactly the commits that the pull request adds to its base, and no other commit (D7141-065); when it runs for a push to `main`, it shall check only the pushed commit, with RFC-0007's `attest check-commit --author-login` given the pushing account's login (REQ-HRN-101; D7141-103, D7141-104). [example] |
 | REQ-BLD-090 | `npm run ci:secret-scan` shall scan for secrets (RFC-0004 REQ-SEC-154) every commit of the range it is given, each merge commit's changes against its first parent included, and every tracked file of the commit it is given, and exit non-zero on a finding. [example] |
 | REQ-BLD-092 | `npm run secret-scan` shall scan the staged changes for secrets (RFC-0004 REQ-SEC-154) and exit non-zero on a finding; if gitleaks is not installed, then it shall exit non-zero and name the command that fetches the pinned release (`npm run ci:fetch-tool -- gitleaks`). [example] |
 
@@ -990,7 +996,7 @@ Every OS stays tested, only not before a merge.
 | `ci.yml`: pull request to `main`, push to `main` | `guard` (the corpus guard, RFC-0005 REQ-HRN-017; `ci:fetch-tool gitleaks`, then `ci:secret-scan` over the pull request's or the push's commits, REQ-BLD-090) | Linux |
 | | `check` (`ci:check`) | Linux |
 | | `test` (integration and conformance tiers, Python oracles included; `ci:fetch-tool gitleaks` first, for REQ-BLD-090's and 092's tests) | `ubuntu-24.04` and `ubuntu-26.04` |
-| | `trailers` (on a pull request, the commits it adds: RFC-0007 REQ-HRN-020 to 022, REQ-BLD-054, 086, arriving with the scaffolding and skipped until then; on a push to `main`, `npm run attest -- check-commit` on the pushed commit with `--author "${ACTOR_ID}+${ACTOR}@users.noreply.github.com"`, the pushing account's GitHub noreply address built at run time from `ACTOR_ID: ${{ github.actor_id }}` and `ACTOR: ${{ github.actor }}` in `env:`, never from a tracked value; a squash merge is pushed by the merging account, so that is the squash commit's author (D7141-104): RFC-0007 REQ-HRN-101, REQ-BLD-054, 086) | Linux |
+| | `trailers` (on a pull request, the commits it adds: RFC-0007 REQ-HRN-020 to 022, REQ-BLD-054, 086, arriving with the scaffolding and skipped until then; on a push to `main`, `npm run attest -- check-commit "$AFTER_SHA" --author-login "$ACTOR"`, with `AFTER_SHA: ${{ github.sha }}`, `ACTOR: ${{ github.actor }}` and `GH_TOKEN: ${{ github.token }}` in the step's `env:` (REQ-BLD-053) and `permissions: contents: read`; a squash merge is pushed by the merging account, so its login is the squash commit's author (D7141-104): RFC-0007 REQ-HRN-101, REQ-BLD-054, 086) | Linux |
 | | `workflow-lint` (zizmor's pinned Action with the pedantic persona, gating by exit code; `ci:fetch-tool actionlint`, then `ci:workflow-lint`; approved by D7141-063) | Linux |
 | | `ci-ok` | Linux |
 | `pr.yml`: pull request to `main`, also when its title or body is edited | `red-first`, `test-integrity`, `features-diff`, `pr-title`, `doc-review`, `dependency-gate`, `pr-ok` | Linux |
@@ -1043,7 +1049,7 @@ D7141-065, amended for squash commits by D7141-104, with RFC-0007 v1.3:
 | Agent | `info@nobul.tech`, the repository's local identity (D7141-022) | The RFC-0007 attestation; never `Signed-off-by` |
 | Person, the maintainer included | Their own address | `Signed-off-by` with that address (`git commit -s`) |
 | Bot on `.github/bot-authors.json` | Its own author identity | Neither |
-| Squash commit of a pull request with any agent commit | The merging account's GitHub noreply address (D7141-104) | Every attestation of the pull request's commits, which record the agents, and the `Signed-off-by` lines of the people whose commits it squashed |
+| Squash commit of a pull request with any agent commit | The address the commander chose for the merging account (D7141-104) | Every attestation of the pull request's commits, which record the agents, and the `Signed-off-by` lines of the people whose commits it squashed |
 
 D7141-077 limits the personal address to the person's own commits: agent
 commits and every tracked file use `info@nobul.tech`, and no tracked file
@@ -1054,16 +1060,17 @@ and a pull request's own commits are checked only as part of it. Each
 commit pushed to `main`, the squash commit of a merge included, is
 checked by the job's push run (RFC-0007 REQ-HRN-101; REQ-BLD-086). A
 squash commit's author follows RFC-0007, "Squash merges", and the table's
-last row: no personal address enters the history, and the attestations
-record the agents (D7141-104). The push run passes the pushing account's
-GitHub noreply address, for a squash merge the merging account's, to
-`check-commit --author`, so REQ-BLD-054 accepts it for a commit that
-carries `Agent-Attestation`. Such a squash commit may carry, beside its
-attestations, the `Signed-off-by` lines of the people whose commits it
-squashed: the one exception to REQ-HRN-020, which applies only to the
-check of commits on `main`. In a checkout whose local identity is
-`info@nobul.tech`, the maintainer commits under his own address per
-commit, with
+last row: the address the commander chose for the merging account, which
+D7141-065 allows on his own commits and no tracked file names, while the
+attestations record the agents (D7141-104). The push run passes the
+pushing account's login, for a squash merge the merging account's, to
+`check-commit --author-login`, so REQ-BLD-054 accepts a commit that
+carries `Agent-Attestation` when GitHub resolves its author to that
+account. Such a squash commit may carry, beside its attestations, the
+`Signed-off-by` lines of the people whose commits it squashed: the one
+exception to REQ-HRN-020, which applies only to the check of commits on
+`main`. In a checkout whose local identity is `info@nobul.tech`, the
+maintainer commits under his own address per commit, with
 `git -c user.email=<address> commit -s` or a git alias in his own user
 configuration, never with `git config --worktree` (Unresolved questions).
 GitHub's "Update branch" button adds a merge commit under the clicking
@@ -1133,11 +1140,15 @@ pending. Order:
   [RFC-0007, "Squash merges"](0007-agent-attestation.md#squash-merges):
   `attest squash-body` builds the squash commit's subject, message and
   author; `gh pr merge --squash` merges under that author;
-  `attest check-commit` checks `main`'s new commit. The squash commit of
-  a pull request with any agent commit is authored by the merging account
-  under its GitHub noreply address, which the merging agent passes to
-  `attest squash-body --author` (D7141-104); a person's own pull request
-  may land under that person's chosen address. `main` gets one
+  `attest check-commit --author-login` checks `main`'s new commit. The
+  squash commit of a pull request with any agent commit is authored by
+  the merging account under the address the commander chose for it
+  (D7141-104), which the merging agent types on the command line for
+  `attest squash-body --author`; no tracked file holds it. GitHub refused
+  the account's noreply address as `gh pr merge --author-email` on
+  2026-12-09 ("Invalid email address"), so that address is not used. A
+  person's own pull request may land under that person's chosen address.
+  `main` gets one
   Conventional Commit per pull request, its subject the pull request
   title (REQ-BLD-052) with the pull request's number, from which the
   changelog is written (REQ-BLD-060); `red-first` records its red and
@@ -1473,14 +1484,15 @@ requires:
   parent and every tracked file (REQ-BLD-090), so a secret written while
   resolving a merge does not escape it; it skips ignored files, so a
   developer's local library and scratch files never reach its output.
-- Agent commits and every tracked file use `info@nobul.tech`; only a
-  person's own signed-off commits carry that person's address, a bot's
-  commits its own identity, and no tracked file names a person's own
-  address (REQ-BLD-054, 055, 086; D7141-022, D7141-065, D7141-077). The
-  squash commit of an agent pull request is authored under the merging
-  account's GitHub noreply address, so it adds no personal address
-  either, and it is checked too, after the merge (RFC-0007 REQ-HRN-101;
-  D7141-103, D7141-104).
+- Agent commits and every tracked file use `info@nobul.tech`; a person's
+  own signed-off commits carry that person's address, a bot's commits its
+  own identity, and no tracked file names a person's own address
+  (REQ-BLD-054, 055, 086; D7141-022, D7141-065, D7141-077). The squash
+  commit of an agent pull request is authored under the address the
+  commander chose for the merging account, which D7141-065 allows on his
+  own commits, and it is checked too, after the merge, by the GitHub
+  account its author resolves to (RFC-0007 REQ-HRN-101; D7141-103,
+  D7141-104).
 - The build identity holds no host name, user name or path, because it is
   shown in screenshots and written into exports and the custody log
   (REQ-BLD-025).
@@ -1556,7 +1568,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit: the title `update stuff` fails `pr-title`; no `run:` line in any workflow holds a title, body or branch expression | REQ-BLD-052, 053 |
 | Integration on three OSes over generated git repositories with planted fake tokens: one added only in a merge commit (a conflict resolution), one in an ordinary commit and one in a tracked file of the commit each make `ci:secret-scan` exit non-zero, with the finding redacted; one only in an ignored, untracked file and a clean range pass; a tracked file under a generated `export-ignore` attribute is still scanned | REQ-BLD-090 |
 | Integration on three OSes: `secret-scan` fails on a staged fake token and passes a clean stage; with no gitleaks on `PATH` it exits non-zero and names `npm run ci:fetch-tool -- gitleaks` | REQ-BLD-092 |
-| Unit over generated pull-request ranges: an author email that is not the project's, an allow-listed bot's or its own signer's fails; `info@nobul.tech`, an allow-listed bot and a person's own signed-off address pass; a commit before the base with a bad author is not checked; workflow check: on a push to `main` the job runs `attest check-commit` on the pushed commit alone, with `--author` built from `github.actor_id` and `github.actor` through `env:`; unit: a pushed commit with `Agent-Attestation` under the pushing account's noreply address passes, and one under another account's noreply address, or a pull request's commit under that address with no matching `Signed-off-by`, fails | REQ-BLD-054, 086 |
+| Unit over generated pull-request ranges: an author email that is not the project's, an allow-listed bot's or its own signer's fails; `info@nobul.tech`, an allow-listed bot and a person's own signed-off address pass; a commit before the base with a bad author is not checked; workflow check: on a push to `main` the job runs `attest check-commit` on the pushed commit alone, with `--author-login` given `github.actor` and `GH_TOKEN` the workflow token through `env:`, and no address in the workflow; unit with a recorded commits API: a pushed commit with `Agent-Attestation` whose author GitHub resolves to the pushing account passes, one it resolves to another account fails, and an empty login or a `gh` failure exits 3; a pull request's commit under an address that is not the project's, an allow-listed bot's or its own signer's fails whatever account it resolves to | REQ-BLD-054, 086 |
 | Unit over generated event files from `dependabot[bot]` and the release app, and commits by an allow-listed and an unlisted bot author: exactly the exemptions of the table apply, the unlisted author gets none, and a person's pull request re-run by a bot actor gets none | REQ-BLD-055 |
 | Unit over `.github/rulesets/*.json` against the "Rulesets" table; `repo:settings` against a recorded API response applies each item, and with one changed rule `--check` reports it and exits non-zero | REQ-BLD-056, 057, 058 |
 | Unit: a workspace version that differs from the root fails | REQ-BLD-059 |

@@ -9,23 +9,25 @@ requirements ([rfcs/](../rfcs/README.md)). NOT the working process
 defaults (user-scope instruction files). **Audience**: Every coding agent
 and contributor (D7141-048).
 
-v1.23 (2026-12-09): P18 adds the squash commit's author (D7141-104). v1.22: P18
-adds squash-only merges (D7141-103). v1.21: the version paragraph, P13 and P14
-refilled (cosmetic, D7141-049; no principle changed). v1.20: P14 cites
-D7141-102. v1.19: doc review 2c6d-6 applied to P4, P13, P14 and P15 (wording; no
-principle changed). v1.18: P4 cites D7141-101. v1.17: P4 cites D7141-100. v1.16:
-P12 cites D7141-098 and 099 (RFC-0005 and RFC-0009 accepted). v1.15: P12 cites
-D7141-097 (RFC-0010 accepted). v1.14: P13, P14 and P19 cite D7141-093 to 096.
-v1.13: P4, P10, P12 to P16 and P18 cite D7141-082 to 092. v1.12: P17 cites
-D7141-081. v1.11: P13 cites D7141-080. v1.10: P17 cites D7141-079. v1.9: P12
-cites D7141-078 (RFC-0007 accepted). v1.8: P11, P12 and P16 cite D7141-073 to
-D7141-077 (decision audit 7141-39). v1.7: P10 (rendering), P12 (delegated
-acceptance) and P13 (approvals, security releases) cite D7141-069 to D7141-072.
-v1.6: D7141-056 to D7141-068 cited; P4 allows the update fetch (D7141-061).
-v1.5: P11 cites D7141-055, P13 cites D7141-054. v1.4: P14 cites D7141-052, P15
-cites D7141-053. v1.3: P20 (decisions and principles check each other); decision
-IDs are `D<sid4>-<nnn>`. v1.2: citations list decisions first. v1.1: P17 cites
-D7141-049. v1.0: first version.
+v1.24 (2026-12-09): P18's squash author is the address the commander chose for
+the merging account (D7141-104, RFI 7141-89). v1.23: P18 adds the squash
+commit's author (D7141-104). v1.22: P18 adds squash-only merges (D7141-103).
+v1.21: the version paragraph, P13 and P14 refilled (cosmetic, D7141-049; no
+principle changed). v1.20: P14 cites D7141-102. v1.19: doc review 2c6d-6 applied
+to P4, P13, P14 and P15 (wording; no principle changed). v1.18: P4 cites
+D7141-101. v1.17: P4 cites D7141-100. v1.16: P12 cites D7141-098 and 099
+(RFC-0005 and RFC-0009 accepted). v1.15: P12 cites D7141-097 (RFC-0010
+accepted). v1.14: P13, P14 and P19 cite D7141-093 to 096. v1.13: P4, P10, P12 to
+P16 and P18 cite D7141-082 to 092. v1.12: P17 cites D7141-081. v1.11: P13 cites
+D7141-080. v1.10: P17 cites D7141-079. v1.9: P12 cites D7141-078 (RFC-0007
+accepted). v1.8: P11, P12 and P16 cite D7141-073 to D7141-077 (decision audit
+7141-39). v1.7: P10 (rendering), P12 (delegated acceptance) and P13 (approvals,
+security releases) cite D7141-069 to D7141-072. v1.6: D7141-056 to D7141-068
+cited; P4 allows the update fetch (D7141-061). v1.5: P11 cites D7141-055, P13
+cites D7141-054. v1.4: P14 cites D7141-052, P15 cites D7141-053. v1.3: P20
+(decisions and principles check each other); decision IDs are `D<sid4>-<nnn>`.
+v1.2: citations list decisions first. v1.1: P17 cites D7141-049. v1.0: first
+version.
 
 A principle changes only through a new decision that supersedes its source.
 
@@ -141,13 +143,13 @@ A principle changes only through a new decision that supersedes its source.
   independent verdict and CI where the repository's rules require it.
   Each pull request lands on `main` as one commit whose message carries
   every attestation of its commits; when any of those commits is an
-  agent's, the merging account authors it under its GitHub noreply
-  address, and the attestations record the agents. Agents reach GitHub
-  through the commander's authenticated tools until they get a token of
-  their own; every agent commit records who made it, while people sign
-  off under their own address (D7141-016, D7141-017, D7141-031,
-  D7141-033, D7141-065, D7141-084, D7141-087, D7141-103, D7141-104;
-  [RFC-0007](../rfcs/0007-agent-attestation.md)).
+  agent's, the merging account authors it under the address the
+  commander chose for it (D7141-104), and the attestations record the
+  agents. Agents reach GitHub through the commander's authenticated tools
+  until they get a token of their own; every agent commit records who
+  made it, while people sign off under their own address (D7141-016,
+  D7141-017, D7141-031, D7141-033, D7141-065, D7141-084, D7141-087,
+  D7141-103, D7141-104; [RFC-0007](../rfcs/0007-agent-attestation.md)).
 - **P19 Settled words stay settled.** Decisions are logged as
   `D<sid4>-<nnn>` with their source and not contradicted, agent decisions
   are marked for review after, decisions reaching beyond this repository

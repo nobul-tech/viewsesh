@@ -80,8 +80,8 @@ record.
 - **A pull request lands on `main` as one squash commit.** If you wrote
   every commit in it and signed them off, the squash commit keeps you as
   its author, with your `Signed-off-by`. If an agent wrote any of them, the
-  squash commit is authored by the merging maintainer account under its
-  GitHub noreply address; it carries the agents' attestations and keeps
+  squash commit is authored by the merging maintainer account under the
+  address the maintainer chose; it carries the agents' attestations and keeps
   each person's sign-off. A pull request whose commits are by several
   people, none of them an agent, cannot merge
   ([RFC-0007, "Squash merges"](rfcs/0007-agent-attestation.md#squash-merges)).

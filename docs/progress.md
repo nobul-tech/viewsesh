@@ -222,14 +222,18 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - The commander's answers: RFI 7141-83 (which GitHub identity merges,
     since `info@nobul.tech` belongs to an account other than the merging
     one) gives D7141-104: a pull request with any agent commit lands as a
-    squash commit authored by the merging account under its GitHub
-    noreply address, its message carrying the agents' attestations
-    (principles v1.23). RFI 7141-84 (turning rebase
-    and merge commits off in the repository's settings once the first
-    tool-built squash merge succeeds): yes. RFI 7141-85 (the `rfc` label):
-    yes, the label exists. RFIs 7141-82 to 85 were asked in the session
-    as RFIs 7141-57 to 60 and renumbered, those numbers being taken by
-    the RFIs of turns 45 and 46.
+    squash commit authored by the merging account, its message carrying
+    the agents' attestations. He first chose the merging account's GitHub
+    noreply address, but GitHub refused it as `gh pr merge --author-email`
+    ("Invalid email address"), and PR #5 did not merge. On RFI 7141-89
+    (which address to use instead) he chose his own address for now
+    (principles v1.24). The post-merge check now compares the squash
+    commit's GitHub login with the pushing account's. RFI 7141-84 (turning
+    rebase and merge commits off in the repository's settings once the
+    first tool-built squash merge succeeds): yes. RFI 7141-85 (the `rfc`
+    label): yes, the label exists. RFIs 7141-82 to 85 were asked in the
+    session as RFIs 7141-57 to 60 and renumbered, those numbers being
+    taken by the RFIs of turns 45 and 46.
 - **Next** (every open to-do in the session's record, in order):
   1. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
      scaffolding's platform-matrix jobs (RFI 7141-53-2). `doc-reviewer.md`
