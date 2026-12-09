@@ -5,15 +5,19 @@ reading credential files, what they do not stop, and how the maintainer
 bypasses them for one session. **Scope**: `.claude/settings.json`,
 `.cursor/cli.json` and `.cursorignore` as they implement
 [RFC-0004](../../rfcs/0004-threat-model.md) REQ-SEC-155 and
-[D7141-064](../decisions.md). NOT the threat model (RFC-0004). NOT hooks
+[D7141-064](../decisions.md), and the MCP tool deny syntax the first two
+accept. NOT the threat model (RFC-0004). NOT hooks
 ([RFC-0005](../../rfcs/0005-agent-harness.md)). **Audience**: The
 maintainer; contributors changing these files.
 
-v1.2 (2026-12-09, mission 7141-48): leading-dot forms of the Gemini CLI token
-names and the `state.vscdb` copies added, as the product's credential list
-matches them too. v1.1: review fixes; `state.vscdb` copies, Gemini CLI tokens,
-gh, Cargo and Modal added. v1.0 (2026-12-09), mission 7141-35. Verified on macOS
-with Claude Code 2.1.339 and the agent CLI 1.x 2026.12.08-8b6fa6d and
+v1.3 (2026-12-09, mission 7141-59-accepted-fixes): "Denying MCP tools"
+records the syntax each harness accepts, from mission 7141-54's probe, and
+that no MCP rule is in the settings (D7141-102). v1.2 (mission 7141-48):
+leading-dot forms of the Gemini CLI token names and the `state.vscdb`
+copies added, as the product's credential list matches them too. v1.1:
+review fixes; `state.vscdb` copies, Gemini CLI tokens, gh, Cargo and Modal
+added. v1.0 (2026-12-09), mission 7141-35. Verified on macOS with Claude
+Code 2.1.339 and the agent CLI 1.x 2026.12.08-8b6fa6d and
 2026.12.09-ee3ce49; Windows and the Cursor editor not tested.
 
 ## What is denied
@@ -88,6 +92,31 @@ VS Code's (`src/vs/base/parts/storage/node/storage.ts`).
 Fixtures that test the credential list (RFC-0002 REQ-PRV-011) cannot be
 written or read through the agents' file tools under these rules. Tests
 create such files at run time in a temporary directory instead.
+
+## Denying MCP tools
+
+Claude Code and the agent CLI 1.x can each deny one MCP tool by name.
+Mission 7141-54 probed both on 2026-12-09 with a throwaway stdio server
+named `github`
+([RFC-0008](../../rfcs/0008-repository-build-release.md), "Branches and
+merging"):
+
+| Harness | Rule | Where |
+|---------|------|-------|
+| Claude Code 2.1.339 | `mcp__<server>__<tool>`, such as `mcp__github__merge_pull_request` | `permissions.deny` in `.claude/settings.json` |
+| Agent CLI 1.x 2026.12.09-ee3ce49 | `Mcp(<server>:<tool>)`, such as `Mcp(github:merge_pull_request)` | `permissions.deny` in `.cursor/cli.json` |
+
+- Each rule matches the server name in that harness's own MCP
+  configuration; the same server registered under another name is not
+  denied.
+- Not probed (RFC-0008 lists them): the Cursor editor, the agent CLI 2.x,
+  the real GitHub MCP server and connector with their tool names, and glob
+  rules over every server.
+- No MCP rule is in the settings. The only planned ones are RFC-0008
+  REQ-BLD-073's release-action rules, which wait for the commander
+  (D7141-102).
+- A deny rule stops a tool call; it does not stop an allowed MCP tool from
+  reading a credential file ("What it does not stop").
 
 ## Bypass for one session (maintainer only)
 

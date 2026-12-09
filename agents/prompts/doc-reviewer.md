@@ -27,8 +27,8 @@ The path of one Markdown file. If no path was given, stop and report
    the script does not exist yet, apply the rules by hand: one H1, no
    skipped heading levels, fenced code blocks with a language, blank lines
    around headings, lists and code, no trailing spaces, `-` list markers,
-   tables with a header row, lines of at most 80 characters outside tables
-   and code blocks (MD013, `rfcs/0005-agent-harness.md`).
+   tables with a header row, lines of at most 80 characters outside tables,
+   code blocks and front matter (MD013, `rfcs/0005-agent-harness.md`).
 
 2. **Single source.** Replace content that already lives elsewhere with a
    link to its canonical home:

@@ -54,7 +54,7 @@
     {
       "id": "F-HRN-008",
       "title": "Saved code reviewer, generated as Claude Code and Cursor subagents",
-      "requirements": ["REQ-HRN-041", "REQ-HRN-042"],
+      "requirements": ["REQ-HRN-041", "REQ-HRN-045"],
       "status": "failing",
       "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-hooks/test/integration/code-reviewer.test.ts"]
     },
