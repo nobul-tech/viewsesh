@@ -1,0 +1,217 @@
+# Spike 7141-74 (research 7141-69 section 9; mission fef5-1-runner-spikes):
+# S1 flush calls under Node's permission model, S2 SQLite's temporary
+# files, S3 Windows ACLs, attributes, temporary directories and Windows
+# Search, S4 macOS Time Machine and Spotlight, S5 Linux file systems, S6
+# Electron 45.6.2's file tree. Throwaway: lives only on branch
+# docs/7141-74-spike-runs, is never merged and opens no pull request.
+# Results go to the job logs between "@@" marker lines (no artifacts).
+# Actions pinned by commit as ci.yml pins them (REQ-SEC-152, D7141-093);
+# runners by version; values reach run: only through env:. Synthetic data
+# only.
+name: spike-7141-74
+
+on:
+  push:
+    branches: [docs/7141-74-spike-runs]
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    name: s1 s2 node ${{ matrix.node }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04, xcode-27, windows-2025, windows-11-arm]
+        # .node-version (26.15.0) and the CLI floor (24.24.0, D7141-112).
+        node: ["26.15.0", "24.24.0"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Runner facts (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: |
+          echo "ImageOS=${ImageOS:-?} ImageVersion=${ImageVersion:-?}"
+          uname -a
+          id
+          if [ -f /etc/os-release ]; then grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release; fi
+          if command -v sw_vers >/dev/null; then sw_vers; fi
+      - name: Runner facts (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          "ImageOS=$env:ImageOS ImageVersion=$env:ImageVersion"
+          $os = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+          "ProductName=$($os.ProductName) DisplayVersion=$($os.DisplayVersion) CurrentBuild=$($os.CurrentBuild) UBR=$($os.UBR) EditionID=$($os.EditionID) InstallationType=$($os.InstallationType)"
+          "TMP=$env:TMP TEMP=$env:TEMP"
+      - name: Node facts
+        run: node -e "const c=require('node:crypto'),f=require('node:fs');console.log('@@NODE',process.version,process.platform,process.arch,process.execPath,'sha256',c.createHash('sha256').update(f.readFileSync(process.execPath)).digest('hex'),'sqlite',process.versions.sqlite)"
+      - name: S1 flush under the permission model
+        run: node spikes/7141-74/s1-runner.ts work/s1
+      - name: S2 SQLite temporary files
+        if: matrix.node == '26.15.0'
+        run: node spikes/7141-74/s2-runner.ts work/s2
+
+  os:
+    name: s3 s4 s5 os probes (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04, xcode-27, windows-2025, windows-11-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: S5 Linux file systems
+        if: runner.os == 'Linux'
+        run: |
+          set +e
+          grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release
+          uname -r
+          echo "HOME=$HOME RUNNER_TEMP=$RUNNER_TEMP TMPDIR=${TMPDIR:-unset}"
+          for p in /tmp "$HOME" /var/tmp "$RUNNER_TEMP"; do
+            echo "@@S5 == $p"
+            echo "@@S5 findmnt -no FSTYPE,OPTIONS $p: $(findmnt -no FSTYPE,OPTIONS "$p" || echo '(not a mount point)')"
+            echo "@@S5 findmnt -no TARGET,FSTYPE,OPTIONS -T $p: $(findmnt -no TARGET,FSTYPE,OPTIONS -T "$p")"
+            echo "@@S5 stat -f -c %T $p: $(stat -f -c %T "$p")"
+            echo "@@S5 node statfsSync().type $p: $(node -p "'0x' + require('node:fs').statfsSync(process.argv[1]).type.toString(16)" "$p")"
+          done
+          echo "@@S5 tmp.mount: $(systemctl is-enabled tmp.mount 2>&1) / $(systemctl is-active tmp.mount 2>&1)"
+          exit 0
+      - name: S4 macOS Time Machine and Spotlight
+        if: runner.os == 'macOS'
+        run: |
+          set +e
+          sw_vers
+          echo "user=$(id -un) uid=$(id -u)"
+          base="$RUNNER_TEMP/s4"
+          mkdir -p "$base/excl" "$base/attr-text" "$base/attr-bytes"
+          echo "@@S4a tmutil addexclusion (no -p)"
+          tmutil addexclusion "$base/excl"; echo "@@S4a addexclusion exit=$?"
+          tmutil isexcluded "$base/excl"; echo "@@S4a isexcluded exit=$?"
+          xattr -l "$base/excl"
+          hex="$(xattr -px com.apple.metadata:com_apple_backup_excludeItem "$base/excl")"
+          echo "@@S4a attribute hex: $hex"
+          echo synthetic > "$base/excl/after.txt"
+          mkdir "$base/excl/after-dir"
+          tmutil isexcluded "$base/excl/after.txt"
+          tmutil isexcluded "$base/excl/after-dir"
+          xattr -l "$base/excl/after.txt"
+          echo "@@S4b xattr -w with the text com.apple.backupd"
+          xattr -w com.apple.metadata:com_apple_backup_excludeItem com.apple.backupd "$base/attr-text"; echo "@@S4b xattr exit=$?"
+          tmutil isexcluded "$base/attr-text"
+          xattr -l "$base/attr-text"
+          echo "@@S4b2 xattr -wx with the bytes tmutil wrote"
+          xattr -wx com.apple.metadata:com_apple_backup_excludeItem "$hex" "$base/attr-bytes"; echo "@@S4b2 xattr exit=$?"
+          tmutil isexcluded "$base/attr-bytes"
+          echo "@@S4c mdimport"
+          printf '%s\n' '{"v":1,"level":"info","event":"synthetic.alpha","attrs":{"n":1}}' '{"v":1,"level":"warn","event":"synthetic.beta","attrs":{"n":2}}' > "$base/sample.log"
+          cp "$base/sample.log" "$base/sample.jsonl"
+          mdimport -t -d1 "$base/sample.log" 2>&1
+          echo "@@S4c mdimport .log exit=$?"
+          mdimport -t -d1 "$base/sample.jsonl" 2>&1
+          echo "@@S4c mdimport .jsonl exit=$?"
+          echo "@@S4d mdutil"
+          mdutil -s / 2>&1
+          mdutil -s /System/Volumes/Data 2>&1
+          exit 0
+      - name: S3 Windows facts
+        if: runner.os == 'Windows'
+        run: |
+          $os = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+          "@@S3 ProductName=$($os.ProductName) DisplayVersion=$($os.DisplayVersion) CurrentBuild=$($os.CurrentBuild) UBR=$($os.UBR) EditionID=$($os.EditionID) InstallationType=$($os.InstallationType)"
+          "@@S3 OSVersion=$([System.Environment]::OSVersion.VersionString)"
+          "@@S3 whoami=$(whoami)"
+          $p = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+          "@@S3 IsInRole(Administrator)=$($p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))"
+          whoami /groups | Select-String -Pattern 'Administrators|Mandatory Label'
+          net localgroup Administrators
+          "@@S3 LOCALAPPDATA=$env:LOCALAPPDATA APPDATA=$env:APPDATA TMP=$env:TMP TEMP=$env:TEMP USERPROFILE=$env:USERPROFILE"
+          exit 0
+      - name: S3a ACLs of a directory and file Node creates under LOCALAPPDATA
+        if: runner.os == 'Windows'
+        run: |
+          node spikes/7141-74/s3-fs.ts layout
+          $nobul = Join-Path $env:LOCALAPPDATA 'nobul'
+          $dir = Join-Path $nobul 'viewsesh'
+          $file = Join-Path $dir 'probe.txt'
+          foreach ($p in @($env:LOCALAPPDATA, $nobul, $dir, $file)) {
+            "@@S3a icacls $p"
+            icacls $p
+            (Get-Acl -LiteralPath $p).Access | Format-Table IdentityReference, FileSystemRights, AccessControlType, IsInherited, InheritanceFlags, PropagationFlags -AutoSize | Out-String -Width 300
+            "@@S3a owner $((Get-Acl -LiteralPath $p).Owner)"
+          }
+          exit 0
+      - name: S3b not-content-indexed attribute and its inheritance
+        if: runner.os == 'Windows'
+        run: |
+          $idx = Join-Path $env:LOCALAPPDATA 'nobul\viewsesh\index'
+          New-Item -ItemType Directory -Path $idx | Out-Null
+          attrib +I $idx
+          "@@S3b attrib +I exit=$LASTEXITCODE"
+          node spikes/7141-74/s3-fs.ts children $idx
+          foreach ($p in @($idx, (Join-Path $idx 'child.txt'), (Join-Path $idx 'sub'), (Join-Path $idx 'sub\grandchild.txt'))) {
+            "@@S3b attrib $p"
+            attrib $p
+            "@@S3b Attributes $p = $((Get-Item -Force -LiteralPath $p).Attributes)"
+          }
+          exit 0
+      - name: S3c TMP and TEMP in a child
+        if: runner.os == 'Windows'
+        run: node spikes/7141-74/s3-tmp.ts work/s3c
+      - name: S3d Windows Search service and default crawl rules
+        if: runner.os == 'Windows'
+        run: |
+          $svc = Get-Service -Name WSearch -ErrorAction SilentlyContinue
+          if ($null -eq $svc) { "@@S3d WSearch: no such service" } else { "@@S3d WSearch Status=$($svc.Status) StartType=$($svc.StartType)" }
+          "@@S3d reg query DefaultRules /s"
+          reg query "HKLM\SOFTWARE\Microsoft\Windows Search\CrawlScopeManager\Windows\SystemIndex\DefaultRules" /s
+          "@@S3d reg query exit=$LASTEXITCODE"
+          "@@S3d reg query SystemIndex (subkeys)"
+          reg query "HKLM\SOFTWARE\Microsoft\Windows Search\CrawlScopeManager\Windows\SystemIndex"
+          exit 0
+
+  electron:
+    name: s6 electron (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, xcode-27, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: S6 (Linux, under xvfb-run)
+        if: runner.os == 'Linux'
+        run: |
+          echo "@@S6X $(sysctl kernel.apparmor_restrict_unprivileged_userns 2>&1)"
+          exe="$(node spikes/7141-74/s6-fetch-electron.ts "$RUNNER_TEMP/electron-dl" | tee /dev/stderr | tail -n 1)"
+          xvfb-run -a node spikes/7141-74/s6-runner.ts "$exe" "$GITHUB_WORKSPACE/s6-roots"
+      - name: S6 (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          exe="$(node spikes/7141-74/s6-fetch-electron.ts "$RUNNER_TEMP/electron-dl" | tee /dev/stderr | tail -n 1)"
+          node spikes/7141-74/s6-runner.ts "$exe" "$GITHUB_WORKSPACE/s6-roots"
+      - name: S6 (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          $out = node spikes/7141-74/s6-fetch-electron.ts (Join-Path $env:RUNNER_TEMP 'electron-dl')
+          $out
+          $exe = $out | Select-Object -Last 1
+          node spikes/7141-74/s6-runner.ts $exe (Join-Path $env:GITHUB_WORKSPACE 's6-roots')

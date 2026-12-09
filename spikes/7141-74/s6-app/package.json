@@ -1,0 +1,10 @@
+{
+  "name": "viewsesh",
+  "productName": "viewsesh",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Spike 7141-74 S6: Electron file-tree probe; never merged",
+  "license": "MIT",
+  "type": "module",
+  "main": "main.ts"
+}
