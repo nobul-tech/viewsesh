@@ -2,7 +2,9 @@
 # S1 flush calls under Node's permission model, S2 SQLite's temporary
 # files, S3 Windows ACLs, attributes, temporary directories and Windows
 # Search, S4 macOS Time Machine and Spotlight, S5 Linux file systems, S6
-# Electron 45.6.2's file tree. Throwaway: lives only on branch
+# Electron 45.6.2's file tree; S7 (mission fef5-10-mapped-drive) a Windows
+# loopback SMB share mapped as a drive letter, S8 loopback NFS and SMB mounts
+# on Linux. Throwaway: lives only on branch
 # docs/7141-74-spike-runs, is never merged and opens no pull request.
 # Results go to the job logs between "@@" marker lines (no artifacts).
 # Actions pinned by commit as ci.yml pins them (REQ-SEC-152, D7141-093);
@@ -18,8 +20,11 @@ permissions:
   contents: read
 
 jobs:
+  # S1 to S6 ran in run 48409986532 (commit 635f08e4); from S7 on they skip,
+  # so a push reruns only S7 and S8.
   node:
     name: s1 s2 node ${{ matrix.node }} (${{ matrix.os }})
+    if: false
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -60,6 +65,7 @@ jobs:
 
   os:
     name: s3 s4 s5 os probes (${{ matrix.os }})
+    if: false
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -184,6 +190,7 @@ jobs:
 
   electron:
     name: s6 electron (${{ matrix.os }})
+    if: false
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -215,3 +222,162 @@ jobs:
           $out
           $exe = $out | Select-Object -Last 1
           node spikes/7141-74/s6-runner.ts $exe (Join-Path $env:GITHUB_WORKSPACE 's6-roots')
+
+  s7:
+    name: s7 mapped drive (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-11-arm]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: S7 share, mapped drive, subst control, and what Node and .NET see
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $os = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+          "@@S7 ImageOS=$env:ImageOS ImageVersion=$env:ImageVersion ProductName=$($os.ProductName) DisplayVersion=$($os.DisplayVersion) CurrentBuild=$($os.CurrentBuild) UBR=$($os.UBR)"
+          "@@S7 node $(node --version) $(node -p 'process.arch')"
+          foreach ($s in 'LanmanServer', 'LanmanWorkstation') {
+            $svc = Get-Service -Name $s -ErrorAction SilentlyContinue
+            if ($null -eq $svc) { "@@S7 service $($s): none" } else { "@@S7 service $($s): $($svc.Status) $($svc.StartType)" }
+          }
+          $base = Join-Path $env:RUNNER_TEMP 's7'
+          $shareDir = Join-Path $base 'share'
+          $substDir = Join-Path $base 'local'
+          New-Item -ItemType Directory -Force -Path (Join-Path $shareDir 'sub') | Out-Null
+          New-Item -ItemType Directory -Force -Path (Join-Path $substDir 'sub') | Out-Null
+          try {
+            New-SmbShare -Name s7share -Path $shareDir -FullAccess Everyone -ErrorAction Stop | Out-Null
+            "@@S7 New-SmbShare: ok"
+          } catch { "@@S7 New-SmbShare: $($_.Exception.Message)" }
+          Get-SmbShare -Name s7share -ErrorAction SilentlyContinue | Format-Table -AutoSize Name, Path, ShareType | Out-String -Width 300
+          net use Y: \\localhost\s7share
+          "@@S7 net use Y: exit=$LASTEXITCODE"
+          subst X: $substDir
+          "@@S7 subst X: exit=$LASTEXITCODE"
+          "@@S7 net use (list)"
+          net use
+          "@@S7 subst (list)"
+          subst
+          "@@S7 Get-SmbMapping"
+          Get-SmbMapping -ErrorAction SilentlyContinue | Format-Table -AutoSize LocalPath, RemotePath, Status | Out-String -Width 300
+          foreach ($d in 'C', 'D', 'X', 'Y') {
+            try {
+              $i = [System.IO.DriveInfo]::new($d)
+              $fmt = if ($i.IsReady) { $i.DriveFormat } else { '(not ready)' }
+              "@@S7 DriveInfo $($d): Name=$($i.Name) DriveType=$($i.DriveType) DriveFormat=$fmt IsReady=$($i.IsReady)"
+            } catch { "@@S7 DriveInfo $($d): $($_.Exception.GetType().Name): $($_.Exception.Message)" }
+          }
+          try {
+            $u = [System.IO.DriveInfo]::new('\\localhost\s7share')
+            "@@S7 DriveInfo UNC: Name=$($u.Name) DriveType=$($u.DriveType)"
+          } catch { "@@S7 DriveInfo UNC: $($_.Exception.GetType().Name): $($_.Exception.Message)" }
+          "@@S7 Win32_LogicalDisk"
+          Get-CimInstance -ClassName Win32_LogicalDisk | Format-Table -AutoSize DeviceID, DriveType, ProviderName, FileSystem | Out-String -Width 300
+          "@@S7 Resolve-Path / Get-Item"
+          foreach ($p in 'Y:\sub', 'X:\sub') {
+            $it = Get-Item -LiteralPath $p -ErrorAction SilentlyContinue
+            "@@S7 Get-Item $($p): FullName=$($it.FullName) Target=$($it.Target) LinkType=$($it.LinkType)"
+          }
+          node spikes/7141-74/s7-paths.ts "unc=\\localhost\s7share" "unc-sub=\\localhost\s7share\sub" "mapped=Y:\" "mapped-sub=Y:\sub" "mapped-missing=Y:\sub\not-yet\deeper" "subst=X:\" "subst-sub=X:\sub" "local=$shareDir"
+          "@@S7 node exit=$LASTEXITCODE"
+          exit 0
+
+  s8:
+    name: s8 network mounts (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: S8 loopback NFS and SMB mounts, and what the RFC's rule finds
+        run: |
+          set +e
+          grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release
+          echo "@@S8 ImageOS=${ImageOS:-?} ImageVersion=${ImageVersion:-?} kernel=$(uname -r) node=$(node --version)"
+          sudo apt-get update -q > /dev/null
+          echo "@@S8 apt-get update exit=$?"
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q nfs-kernel-server samba cifs-utils > "$RUNNER_TEMP/apt.txt" 2>&1
+          echo "@@S8 apt-get install exit=$?"
+          tail -n 5 "$RUNNER_TEMP/apt.txt"
+          dpkg-query -W -f='@@S8 pkg ${Package} ${Version}\n' nfs-kernel-server nfs-common rpcbind samba cifs-utils
+          for m in nfs nfsd cifs; do echo "@@S8 modinfo $m: $(modinfo -F filename "$m" 2>&1)"; done
+
+          echo "@@S8 == NFS"
+          sudo mkdir -p /srv/s8nfs/sub /mnt/s8nfs4 /mnt/s8nfs3
+          sudo chown -R runner: /srv/s8nfs
+          echo '/srv/s8nfs 127.0.0.1(rw,sync,no_subtree_check,insecure)' | sudo tee -a /etc/exports
+          sudo systemctl restart nfs-kernel-server
+          echo "@@S8 restart nfs-kernel-server exit=$?"
+          sudo exportfs -ra
+          echo "@@S8 exportfs -ra exit=$?"
+          sudo exportfs -v
+          sudo mount -t nfs -o vers=4.2 127.0.0.1:/srv/s8nfs /mnt/s8nfs4
+          echo "@@S8 mount nfs vers=4.2 exit=$?"
+          sudo mount -t nfs -o vers=3 127.0.0.1:/srv/s8nfs /mnt/s8nfs3
+          echo "@@S8 mount nfs vers=3 exit=$?"
+
+          echo "@@S8 == SMB"
+          sudo mkdir -p /srv/s8smb/sub /mnt/s8cifs /mnt/s8smb3
+          sudo chown -R runner: /srv/s8smb
+          printf '%s\n' '[s8smb]' '   path = /srv/s8smb' '   read only = no' '   guest ok = yes' '   force user = runner' | sudo tee -a /etc/samba/smb.conf
+          testparm -s 2>/dev/null | grep -i -E 'map to guest|^\[s8smb\]'
+          sudo systemctl restart smbd
+          echo "@@S8 restart smbd exit=$?"
+          opts="uid=runner,gid=runner"
+          sudo mount -t cifs //127.0.0.1/s8smb /mnt/s8cifs -o "guest,$opts"
+          rc=$?
+          echo "@@S8 mount cifs guest exit=$rc"
+          if [ "$rc" -ne 0 ]; then
+            # Fallback: a throwaway Samba password for the runner account,
+            # random per run, kept in a 0600 file under RUNNER_TEMP.
+            cred="$RUNNER_TEMP/s8cred"
+            pw="$(openssl rand -hex 16)"
+            printf '%s\n%s\n' "$pw" "$pw" | sudo smbpasswd -a -s runner
+            echo "@@S8 smbpasswd exit=$?"
+            printf 'username=runner\npassword=%s\n' "$pw" > "$cred"
+            chmod 600 "$cred"
+            opts="credentials=$cred,$opts"
+            sudo mount -t cifs //127.0.0.1/s8smb /mnt/s8cifs -o "$opts"
+            echo "@@S8 mount cifs user exit=$?"
+          else
+            opts="guest,$opts"
+          fi
+          sudo mount -t smb3 //127.0.0.1/s8smb /mnt/s8smb3 -o "$opts"
+          echo "@@S8 mount smb3 exit=$?"
+
+          echo "@@S8 == writes"
+          for d in /mnt/s8nfs4/sub /mnt/s8nfs3/sub /mnt/s8cifs/sub /mnt/s8smb3/sub; do
+            echo "synthetic s8" > "$d/s8.txt"
+            echo "@@S8 write $d exit=$?"
+          done
+
+          echo "@@S8 == mountinfo lines"
+          grep -E ' /mnt/s8' /proc/self/mountinfo
+          echo "@@S8 == findmnt and stat -f"
+          for d in /mnt/s8nfs4/sub /mnt/s8nfs3/sub /mnt/s8cifs/sub /mnt/s8smb3/sub "$RUNNER_TEMP"; do
+            echo "@@S8 findmnt -T $d: $(findmnt -no TARGET,SOURCE,FSTYPE -T "$d")"
+            echo "@@S8 stat -f $d: $(stat -f -c '%T 0x%t' "$d")"
+          done
+          echo "@@S8 == the RFC's rule in Node"
+          node spikes/7141-74/s8-mounts.ts nfs4=/mnt/s8nfs4/sub nfs3=/mnt/s8nfs3/sub cifs=/mnt/s8cifs/sub smb3=/mnt/s8smb3/sub "control=$RUNNER_TEMP" export=/srv/s8nfs/sub share-dir=/srv/s8smb/sub
+          echo "@@S8 node exit=$?"
+          exit 0
