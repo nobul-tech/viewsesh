@@ -95,6 +95,12 @@ function summarizeTrace(file) {
       const sk = `${procNames.get(ev.pid) || 'pid'}:${ev.pid}:tree${fr ? fr.layer_tree_host_id : '?'}`;
       streams[sk] = streams[sk] || {};
       streams[sk][st] = (streams[sk][st] || 0) + 1;
+      // A dropped or partial frame that Chromium marks as affecting
+      // smoothness counts again under "<state>+affects_smoothness".
+      if (fr && fr.affects_smoothness === true) {
+        const sm = `${st}+affects_smoothness`;
+        streams[sk][sm] = (streams[sk][sm] || 0) + 1;
+      }
       if (fr) {
         for (const k of ['has_missing_content', 'checkerboarded_needs_raster', 'checkerboarded_needs_record', 'has_high_latency']) {
           if (fr[k] === true) flags[k] = (flags[k] || 0) + 1;
