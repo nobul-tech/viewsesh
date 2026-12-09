@@ -694,8 +694,11 @@ or in its own change with the review that file requires:
   with `test-first` and `mutation` at `observe`; the `verify` and `tdd`
   skills; `deny-examples.json`; `instructions-allow.json`.
 - `agents/prompts/code-reviewer.md`: rules from the base commit
-  (REQ-HRN-053, 054) and RFC-0008 REQ-BLD-097 and 098; and the callers'
-  step that runs the base prompt when a change edits it (REQ-HRN-068).
+  (REQ-HRN-053, 054) and RFC-0008 REQ-BLD-097 and 098; the callers'
+  step that runs the base prompt when a change edits it (REQ-HRN-068);
+  and its step 2's name for section D's rule, "No silent fixes to the
+  oracle", which agentic development v1.16 calls "The oracle changes in
+  the open".
 - `.gitignore`: `.test-first-bypass`; `.gitattributes`: the generated
   paths (REQ-HRN-066).
 - `AGENTS.md`: step 4 runs `npm run verify` before each push, and the
