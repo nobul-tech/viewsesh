@@ -14,7 +14,10 @@ proposed in section 7). NOT the app's job queue, the packaged app's
 `utilityProcess` or real network mounts (section 9). **Audience**:
 Orchestrator 7141-65-spikes, then mission 7141-63, which updates RFC-0002.
 
-v1.0 (2026-12-09): mission 7141-65-spikes, spike delegate 4647-1-lock.
+v1.1 (2026-12-09): independent evidence review by 4647-7-rv-lock (section
+11): four claims corrected, RFC-0002 citations and quotes brought to v1.12
+on `main`, D7141-132 cited. v1.0: mission 7141-65-spikes, spike delegate
+4647-1-lock.
 
 ## 1. Conventions
 
@@ -29,9 +32,10 @@ v1.0 (2026-12-09): mission 7141-65-spikes, spike delegate 4647-1-lock.
 
   Chromium is not involved: every Electron process ran as Node.
 - **Placeholders**: `$S` is the delegate's scratch directory and `$W` its
-  worktree of the spike branch. Outputs below are copied from logs; only
-  timestamps, ANSI colour codes and the scripts' echoed source lines are
-  left out, and local paths are replaced by these names.
+  worktree of the spike branch. Outputs below are copied from logs, whole
+  except the two-line Ubuntu excerpt in 5.1; only timestamps, ANSI colour
+  codes and the scripts' echoed source lines are left out, and local paths
+  are replaced by these names.
 - **Data**: every lock file is an empty SQLite file created by the probe
   in the OS temporary directory. No transcript or corpus was opened.
 - **Terms**: the *holder* takes the lock (`BEGIN EXCLUSIVE`, busy timeout
@@ -48,7 +52,7 @@ v1.0 (2026-12-09): mission 7141-65-spikes, spike delegate 4647-1-lock.
 | 2 | Killing the holder (SIGKILL; on Windows Node's `kill` is `TerminateProcess`) frees the lock: in 160 kills per OS image, another process took it within 5.9 ms on macOS, 6.5 ms on Linux and 40 ms on Windows. RFC-0002's test bound is 10 s. | verified; `TerminateProcess` documented |
 | 3 | On Windows a try with busy timeout 0 is not instant: SQLite's Windows VFS tries the lock three times with a 1 ms sleep between tries, and a failed try took 3.1 to 30.6 ms on the runner (0.007 to 1.5 ms on macOS and Linux). | verified, documented |
 | 4 | Opening and closing the lock file with `fs` in the holder loses the lock on macOS and Linux (POSIX), and keeps it on Windows, where locks belong to the file handle. | verified, documented |
-| 5 | The owner-lock cleanup of REQ-SEC-068 behaves the same on every OS: it never deletes a held owner's directory, deletes a killed owner's, and deletes a directory whose creator has not yet taken its lock (the case v1.9's 60 s rule guards). | verified |
+| 5 | The owner-lock cleanup of REQ-SEC-091 (part of REQ-SEC-068 until RFC-0002 v1.11) behaves the same on every OS: it never deletes a held owner's directory, deletes a killed owner's, and deletes a directory whose creator has not yet taken its lock (the case v1.9's 60 s rule guards). | verified |
 | 6 | `fs.statfsSync(path).type` is the `statfs(2)` magic number on Linux (`0xef53` for ext4), the numeric `f_type` on macOS (`0x1a` for APFS) and 0 on Windows, for local drives and for a mapped SMB share alike. Windows' own `GetDriveType` (through .NET `DriveInfo`) reports that share as `Network`. | verified, documented |
 | 7 | Node exposes a network-type check on Linux only. macOS names the type in `f_fstypename` and marks local mounts with `MNT_LOCAL`; Windows reports `DRIVE_REMOTE`; Node exposes neither. | documented, verified for Windows |
 
@@ -70,15 +74,15 @@ check Node does not expose (finding 7).
 
 Scripts are in `spikes/lock/` on branch `docs/7141-65-spike-runs` at
 commit `0358b533819e` (the first version at `bca9883f9ba4`, which lacks
-the extra timings of `kill-latency.mjs`):
+the extra timings of `kill-latency.mjs` and the workflow's SMB step):
 
 | Script | Does | Origin |
 |--------|------|--------|
 | `lock-holder.mjs`, `lock-try.mjs` | Hold the lock and obey stdin commands; try the lock once | 7141-44, unchanged (a comment line added) |
 | `lock-run.mjs` | Holder and taker under one runtime: try while held, after a second SQLite connection in the holder, after the holder's `fs.openSync`/`closeSync` of the lock file, after SIGKILL | 7141-44; `here` now from `fileURLToPath(import.meta.url)` |
-| `owner-holder.mjs`, `owner-run.mjs` | `work/<id>/owner.lock` cleanup cases (REQ-SEC-068) | 7141-44; `owner-holder.mjs` takes the parent directory with `path.dirname` instead of a `/`-only regex; `owner-run.mjs` as `lock-run.mjs` |
+| `owner-holder.mjs`, `owner-run.mjs` | `work/<id>/owner.lock` cleanup cases (REQ-SEC-091) | 7141-44; `owner-holder.mjs` takes the parent directory with `path.dirname` instead of a `/`-only regex; `owner-run.mjs` as `lock-run.mjs` |
 | `lock-cross.mjs` | `lock-run.mjs`'s steps with the holder and the taker under two given runtimes | new |
-| `kill-latency.mjs` | 20 kills: per kill, one failed try while held (`heldTryMs`), the kill call (`killCallMs`), then a try every 1 ms (`setTimeout(1)`) until acquired (`acquiredMs`, `attempts`, `firstTryMs`) and the child's `exit` event (`exitEventMs`), all from `performance.now()` at the kill; p95 is the nearest rank (the 19th of 20) | new |
+| `kill-latency.mjs` | 20 kills: per kill, one failed try while held (`heldTryMs`), the kill call (`killCallMs`), then a try every 1 ms (`setTimeout(1)`) until acquired (`acquiredMs`, `attempts`, `firstTryMs`) and the child's `exit` event (`exitEventMs`); `acquiredMs` and `exitEventMs` count from `performance.now()` at the kill, while `heldTryMs`, `killCallMs` and `firstTryMs` each time one call; p95 is the nearest rank (the 19th of 20) | new |
 | `fs-types.mjs` | `fs.statfsSync` of the temporary directory and given paths | new |
 | `run-all.sh` | Runs every script above under Node and Electron's Node, each kill pairing 20 times | new |
 
@@ -138,7 +142,7 @@ lock:
 
 ```text
 after holder fs.open+close of the lock file: TRY: acquired
-after SIGKILL of holder (2 ms): TRY: acquired
+after SIGKILL of holder (4 ms): TRY: acquired
 ```
 
 Every case, each run (two runner runs, two local runs), each of the four
@@ -166,12 +170,14 @@ region." The POSIX rows match SQLite's: "the close() system call will
 cancel all POSIX advisory locks on the same file for all threads and all
 file descriptors in the process."
 
-### 5.2 Owner-lock cleanup (REQ-SEC-068)
+### 5.2 Owner-lock cleanup (REQ-SEC-091)
 
 `owner-run.mjs`, identical on every OS and runtime (here
 `windows-2025`, Node, run 48375186219):
 
 ```text
+owner> owner held
+files in work dir: ["copy.sqlite","owner.lock","owner.lock-journal"]
 other-process cleanup while owner alive: owner lock free=false, dir exists after=true
 owner> done self-scan acquired=false
 other-process cleanup after owner's own SQLite self-scan: owner lock free=false, dir exists after=true
@@ -234,7 +240,7 @@ at tags `v26.13.1` and `v24.23.0`) the `SIGKILL` case calls
 ### 5.4 File system types
 
 `fs-types.mjs` printed the same under Node and Electron's Node on each
-OS:
+OS (the SMB share was read under Node only):
 
 | OS | Paths | `fs.statfsSync().type` | The OS's own view |
 |----|-------|------------------------|-------------------|
@@ -276,25 +282,29 @@ What each OS and Node document:
 ## 6. What the results mean for viewsesh
 
 - The design of "One writer" holds on every OS tested (Windows 11 itself
-  was not; section 9). The CLI under
-  Node 26 and the app's Electron Node 24 lock one file compatibly in both
-  directions (inferred for the packaged `utilityProcess`, which runs the
-  same Electron Node and SQLite).
-- REQ-STO-021's `--wait 0` and REQ-STO-022's one-second retries are
+  was not; section 9). The CLI under Node 26 and the app's Electron Node
+  24 lock one file compatibly in both directions (inferred for the
+  packaged `utilityProcess`, which runs the same Electron Node and
+  SQLite).
+- REQ-STO-021's `--wait 0` and REQ-STO-037's one-second retries are
   unaffected by finding 3; a busy CLI would exit 4 within about 30 ms on
   Windows (inferred).
 - REQ-STO-029 stays necessary on macOS and Linux and is harmless on
   Windows.
 - The network check is a new requirement; on Linux Node gives it
-  directly. RFC-0002's `occurrence.fs_type` (`ascii`, observed) would be 0
-  for every Windows file if taken from `statfs.type`; 7141-63 may want to
-  say where its value comes from (observation; not part of this spike's
+  directly. (Since 2026-12-09: D7141-132 decides that viewsesh refuses a
+  library on a network file system; RFC-0002 v1.12 does not yet say so.)
+  RFC-0002's `occurrence.fs_type` (`ascii`, observed) would be 0 for
+  every Windows file if taken from `statfs.type`; 7141-63 may want to say
+  where its value comes from (observation; not part of this spike's
   question).
 
 ## 7. Proposed RFC text
 
 For mission 7141-63 (RFC-0002, Design, "One writer"; Test plan;
-Unresolved questions). Each quote is the v1.10 text.
+Unresolved questions). Each quote is the text of RFC-0002 v1.12 on `main`
+(a6cf8b4); review 4647-7 brought the quotes up from v1.10, of which only
+"Only SQLite opens these files" had changed.
 
 **"The lock."** Current:
 
@@ -337,7 +347,9 @@ Proposed:
   ([SQLite](https://www.sqlite.org/howtocorrupt.html)), and the same probe
   showed it on macOS: a holder that opened and closed `viewsesh.lock` with `fs`
   lost the lock without knowing. So only the `Store` module opens the
-  database, the locks and their journals, through SQLite (REQ-STO-029).
+  database, the locks and their journals, and only RFC-0012's
+  `SearchIndex` module opens the search index's files, each through
+  SQLite (REQ-STO-029, 049).
 ```
 
 Proposed:
@@ -349,8 +361,9 @@ Proposed:
   showed it on macOS and Linux: a holder that opened and closed
   `viewsesh.lock` with `fs` lost the lock without knowing. Windows ties a
   lock to its file handle, and there the holder kept it. On every OS only
-  the `Store` module opens the database, the locks and their journals,
-  through SQLite (REQ-STO-029).
+  the `Store` module opens the database, the locks and their journals, and
+  only RFC-0012's `SearchIndex` module opens the search index's files,
+  each through SQLite (REQ-STO-029, 049).
 ```
 
 **"Local disks only."** Current:
@@ -368,8 +381,8 @@ Proposed (the requirement ID is 7141-63's to assign):
 - **Local disks only.** SQLite's documentation says "WAL does not work over
   a network filesystem" ([WAL](https://www.sqlite.org/wal.html), read
   2026-12-09), and the lock relies on local file locks, so viewsesh refuses
-  a library on a network file system and names the type it found
-  (REQ-STO-0xx). On Linux it reads `fs.statfs().type`, the `statfs(2)`
+  a library on a network file system (D7141-132) and names the type it
+  found (REQ-STO-0xx). On Linux it reads `fs.statfs().type`, the `statfs(2)`
   magic number: NFS `0x6969`, SMB `0x517b`, SMB2 `0xfe534d42`, CIFS
   `0xff534d42`, AFS `0x5346414f`, Coda `0x73757245`, NCP `0x564c` and 9P
   `0x01021997` are refused. Node gives no usable type on macOS (a bare
@@ -399,7 +412,8 @@ New row:
 behave the same on Windows and Linux? ..."): delete it; "The lock" and
 "Only SQLite opens these files" carry the answer.
 
-Second bullet. Current:
+Second bullet, whose suggested answer D7141-132 has since decided.
+Current:
 
 ```text
 - A library on a network file system? Suggested answer: refuse it at open,
@@ -473,4 +487,67 @@ Read in a browser (Chrome DevTools MCP) on 2026-12-09 unless marked:
 - Runs: <https://github.com/nobul-tech/viewsesh/actions/runs/48374542495>,
   <https://github.com/nobul-tech/viewsesh/actions/runs/48375186219>
 - [RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md) v1.10,
-  "One writer", "Test plan", "Unresolved questions"
+  "One writer", "Test plan", "Unresolved questions"; v1.12 on `main`
+  (a6cf8b4) for section 7's quotes (review 4647-7)
+- [Decision log](../decisions.md), D7141-132 (network file systems)
+
+## 11. Verification
+
+- **Reviewer**: 4647-7-rv-lock, an independent reviewer delegate of
+  mission 7141-65-spikes that did not see the author's working notes or
+  report; 2026-12-09.
+- **Method**: the six job logs of runs 48374542495 and 48375186219,
+  fetched again with `gh api .../actions/jobs/<job>/logs`, and the
+  author's two local logs. Every `rep` line of `kill-latency.mjs` was
+  recomputed (min, median, nearest-rank p95, max) and matched the
+  script's own 32 `summary` lines; the case, owner and `statfs` lines were
+  counted in all eight logs. The probes at `0358b533819e` were compared
+  with the 7141-44 copies, and `src/os_win.c` at `version-3.54.1` and
+  `deps/uv/src/win/process.c` at Node `v26.13.1` and `v24.23.0` read with
+  `gh api`. The Node, libuv, man7, Microsoft Learn and SQLite pages of
+  section 10 were read in a browser, where every quote was found word for
+  word, and `man 2 statfs` and `otool -L` of the local Node on the same
+  Mac. Section 7 was compared with RFC-0002 v1.12 and the decision log on
+  `main` at a6cf8b4.
+- **Counts**: 59 claims: 53 confirmed, 4 refuted, 2 unverifiable.
+- Refuted, section 1, "Placeholders": section 5.2's output had left out
+  its first two lines (`owner> owner held` and the work directory
+  listing). v1.1 restores them and names the one excerpt, in 5.1.
+- Refuted, section 4, `kill-latency.mjs` row: not every time counts from
+  the kill. `heldTryMs` is timed before it, and `killCallMs` and
+  `firstTryMs` each time one call (`spikes/lock/kill-latency.mjs` at
+  `0358b533819e`); the row now says so.
+- Refuted, section 5.1, Ubuntu 24.04 excerpt: run 48375186219 (job
+  148557868136) printed `after SIGKILL of holder (4 ms)`; the `(2 ms)`
+  line is from run 48374542495. Fixed to 4 ms.
+- Refuted, section 5.4: the workflow's SMB step runs `fs-types.mjs` under
+  Node only, so the share was not read under Electron's Node. The lead-in
+  now says so; the value, 0, stands.
+- Unverifiable, section 5.1, "22 of 22": the note does not say which
+  lines were counted. The 16 `TRY:` lines, 4 `second-conn read err` lines
+  and 2 `files at end` lines make 22 in each of the six runner logs, each
+  as the case table shows.
+- Unverifiable, section 10: that sqlite.org's source browser showed a bot
+  check (not retried); the file was read from GitHub's `sqlite/sqlite`,
+  as the note says.
+- Completed, section 4: `bca9883f9ba4` also lacks the workflow's SMB
+  step, which `0358b533819e` added; run 48374542495 has no SMB step.
+- Brought to `main`: RFC-0002 v1.11 split REQ-SEC-068 into 068 and 090 to
+  092, so the owner-lock cleanup is REQ-SEC-091 (finding 5, sections 4
+  and 5.2), and REQ-STO-022 into 022, 037 and 038, so the one-second
+  retries are REQ-STO-037 (section 6).
+- Section 7 against v1.12: "The lock", "Local disks only", the test plan
+  row and both Unresolved questions bullets match word for word. "Only
+  SQLite opens these files" gained RFC-0012's `SearchIndex` clause and
+  REQ-STO-049 in v1.12; the current text is now v1.12's and the proposal
+  keeps the clause. D7141-132 decided the refusal of a library on a
+  network file system after v1.0, and no RFC holds it yet; the proposed
+  "Local disks only" text cites it. RFC-0002 says none of section 7's
+  proposals already.
+- Confirmed, among others: every cell of both latency tables, the earlier
+  run's maxima, `notAcquiredWithin10s` 0 in all 24 runner and 8 local
+  summaries, 1 to 7 tries on macOS and Linux, `attempts` 1 in all 160
+  Windows kills, the `firstTryMs`, `acquiredMs` and kill-call ranges,
+  every lock case and owner line in all eight logs, every `statfs` type,
+  the environment table, the run and job IDs, commits and start times,
+  and every quoted source.

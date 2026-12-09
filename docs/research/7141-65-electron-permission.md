@@ -14,7 +14,10 @@ renderer (sandboxed already). NOT the CLI under plain Node (spike
 fuses. NOT RFC edits (proposed in section 7). **Audience**: 7141-65-spikes,
 then mission 7141-63, which owns RFC-0001.
 
-v1.0 (2026-12-09), mission 7141-65-spikes, delegate 4647-3-perm.
+v1.1 (2026-12-09): independent evidence review by 4647-9-rv-perm
+(section "Verification"); four claims corrected, the cause of finding 7
+read from Node's source, and section 7 brought up to RFC-0001 v1.14. v1.0
+(2026-12-09), mission 7141-65-spikes, delegate 4647-3-perm.
 
 Conventions:
 
@@ -34,7 +37,8 @@ Conventions:
   (`SYNTHETIC-OUTSIDE-SENTINEL`), `exp/outside/other.db` (a table `blobs`
   of 2 rows), and an empty `exp/lib/`.
 - **Confidence labels**: **verified** (run here), **documented** (Electron
-  or Node documentation, or Electron's source at tag v45.6.2),
+  or Node documentation, Electron's source at tag v45.6.2, or, from v1.1,
+  Node's at v24.23.0),
   **inferred**, **unknown**.
 
 ## 1. Summary
@@ -44,10 +48,10 @@ Conventions:
 | 1 | `--permission` and `--allow-fs-*` on Electron's command line are ignored in the main process on every binary and OS: `process.permission` is `undefined`, and reads and writes outside the grants succeed. Electron passes only an allow-list of Node flags from its command line; the documentation says unsupported switches "will have no effect". | verified, documented |
 | 2 | `NODE_OPTIONS="--permission ..."` turns the model on in the main process only on the unfused binary with `app.isPackaged` false: `node:fs` reads and writes outside the grants, `spawn`, `fork` and `Worker` fail with `ERR_ACCESS_DENIED`. With `app.isPackaged` true Electron drops it ("Most NODE_OPTIONs are not supported in packaged apps."); with the nodeOptions fuse off it is ignored. | verified, documented |
 | 3 | No Electron API turns the model on: none appears in the 45.6.2 pages read (utilityProcess, command-line switches, environment variables, fuses), and `process.permission` does not exist while the model is off. | documented (pages read), inferred |
-| 4 | `utilityProcess.fork(..., { execArgv: ['--permission', ...] })` starts the child, which lists the flags in `process.execArgv`, but the model stays off: `process.permission` is `undefined` and every probe outside the grants succeeds. No error or warning says so. Same on every binary and OS. | verified |
+| 4 | `utilityProcess.fork(..., { execArgv: ['--permission', ...] })` starts the child, which lists the flags in `process.execArgv`, but the flags have no effect: the model stays off (`process.permission` is `undefined` and every probe outside the grants succeeds), unless the child inherits a `NODE_OPTIONS` that carries the model, and then it holds the parent's grants, not the narrower ones in its `execArgv` (section 4.3). No error or warning says so. Same on every binary and OS. | verified |
 | 5 | A utility process forked with `env: { NODE_OPTIONS: '--permission ...' }` runs under the model with exactly those grants, on the unfused binary with `app.isPackaged` false only; packaged or fused, it runs without it. | verified |
 | 6 | `utilityProcess.fork` is not gated by the model: a main process under the model (`has('child')` false) still forks utility processes, and one whose environment omits `NODE_OPTIONS` runs without the model and writes outside the main process's grants. | verified |
-| 7 | Inside an Electron process under the model, `node:sqlite` still opens and creates databases outside the grants (as spike 7141-32 found under Node 26), and `net.connect`, `fetch` and `dns.lookup` are not denied, though `has('net')` returns `false` (cause unknown; spike 7141-32 found no network permission documented for Node 24.15). | verified |
+| 7 | Inside an Electron process under the model, `node:sqlite` still opens and creates databases outside the grants (as spike 7141-32 found under Node 26), and `net.connect`, `fetch` and `dns.lookup` are not denied, though `has('net')` returns `false`: Node 24.23.0 has no network scope, and its `has()` returns `false` for a scope it does not know (`src/permission/permission.cc` and `permission_base.h` at tag v24.23.0; spike 7141-32 found no network permission documented for Node 24.15). (Review 4647-9: v1.0 gave the cause as unknown; it is read from Node's source, and Electron's patches to Node were not checked.) | verified; cause documented |
 | 8 | With RunAsNode, EnableNodeOptionsEnvironmentVariable, EnableNodeCliInspectArguments and GrantFileProtocolExtraPrivileges off on a copy (read back with `@electron/fuses`), no route turns the model on in the main or a utility process, and `child_process.fork` throws "child_process.fork() is not supported when the runAsNode fuse is disabled; use utilityProcess.fork() instead". | verified |
 | 9 | `process.parentPort` messaging works under the model (ping round trip 0.08 to 2.24 ms on the four systems). Startup to the first message differs by less than the noise with and without the model: medians 39.8 and 39.9 ms on macOS, 55.8 and 55.3 ms on ubuntu-24.04, 53.4 and 57.2 ms on ubuntu-26.04, 59.9 and 59.1 ms on windows-2025. | verified |
 | 10 | The 52 result rows (binary, launch, process; the two `run-as-node` controls included) are identical on macOS arm64, ubuntu-24.04, ubuntu-26.04 and windows-2025. | verified |
@@ -63,10 +67,11 @@ any of the four systems. Even where it works (an unfused, unpackaged dev
 run), it would not lower the risk RFC-0001 "Security and privacy" names:
 `node:sqlite` stays unconfined (finding 7), the network is not denied on
 Node 24.23, and a process under the model can start a utility process
-without it (finding 6). So the utility, parse and update processes and the
-packaged CLI (`--cli`, in the main process) run without the model;
-REQ-SEC-021 holds only where the CLI runs under plain Node, as it already
-says.
+without it (finding 6). So the utility, parse and update processes, the
+search and index processes that RFC-0001 v1.14 added after v1.0 of this
+note, and the packaged CLI (`--cli`, in the main process) run without the
+model; REQ-SEC-021 holds only where the CLI runs under plain Node, as it
+already says.
 
 ## 3. Method
 
@@ -233,7 +238,7 @@ shown:
 | fused | every launch | U0 to U3 | undefined | SYNTHETIC-OUTSIDE-SENTINEL | written | rows 2 / created | status 0 | child_process.fork() is not  | ran; read SYNTHETIC-OUTSIDE-SENTINEL | ECONNREFUSED |
 
 What the children report (macOS log; the runners' lines differ only in
-paths and times):
+paths, times and the `dns` address, which is `::1` there):
 
 ```text
 unfused-none U1 has=null execArgv=["--permission","--allow-fs-read=$CODE","--allow-fs-read=$WORK/exp/root"] nodeOptions=null spawnMs=4.8 readyMs=46.1 pongRoundTripMs=0.11 exit=0 dns={"address":"127.0.0.1"}
@@ -285,8 +290,9 @@ Read with `gh api repos/electron/electron/contents/<path>?ref=v45.6.2`:
   `--no-experimental-global-navigator`, and `--expose-internals` when not
   packaged); `--permission` is not among them. `SetNodeOptions` keeps
   `NODE_OPTIONS` when the nodeOptions fuse is on, except a few OpenSSL
-  options and, in a packaged app, everything but `--http-parser` and
-  `--max-http-header-size`; with the fuse off it unsets the variable.
+  options and `--experimental-policy` and, in a packaged app, everything
+  but `--http-parser` and `--max-http-header-size`; with the fuse off it
+  unsets the variable.
 - `shell/services/node/node_service.cc`: a utility process passes its
   `exec_args` to `CreateEnvironment`, while Node's options come from the
   filtered command line, which explains finding 4 (inferred from the
@@ -298,10 +304,11 @@ Read with `gh api repos/electron/electron/contents/<path>?ref=v45.6.2`:
   the model. The packaged CLI (`--cli`, in the main process) runs without
   it too, so REQ-SEC-021's seat belt exists only under plain Node.
 - **Dev and E2E builds**: E2E runs an unfused build of the same commit
-  (RFC-0001 "CLI in packaged builds"), which is packaged, so
-  `NODE_OPTIONS` is stripped there as well. Only an unpackaged dev run
-  could use it, and a test that relied on it would not describe the
-  release.
+  (RFC-0001 "CLI in packaged builds"), which is packaged (inferred:
+  `App::IsPackaged` at v45.6.2 treats an executable not named Electron as
+  packaged; not run), so `NODE_OPTIONS` is stripped there as well. Only
+  an unpackaged dev run could use it, and a test that relied on it would
+  not describe the release.
 - **No false confidence**: passing `--permission` in a utility process's
   `execArgv` looks like confinement and is not (finding 4).
 - **Defences that stay**: REQ-SEC-059 (limits, `ATTACHED` 0), the
@@ -312,10 +319,13 @@ Read with `gh api repos/electron/electron/contents/<path>?ref=v45.6.2`:
 
 ## 7. Proposed RFC text
 
-For mission 7141-63, owner of RFC-0001 (proposals only; the text is the
-same on `origin/main` and in the 7141-63 worktree, read 2026-12-09).
+For mission 7141-63, owner of RFC-0001 (proposals only). Review 4647-9
+checked each current text against RFC-0001 v1.14 on `origin/main`
+(a6cf8b4) on 2026-12-09: the first passage is as v1.0 of this note
+quoted it; the second changed after v1.0 was written (RFC-0001 v1.12 and
+v1.14), so its current and proposed texts below follow v1.14.
 
-**RFC-0001, "Unresolved questions", last bullet.** Current:
+**RFC-0001, "Unresolved questions", last bullet.** Current (v1.14):
 
 ```text
 - Should the utility and parse processes, and the CLI, run under Node's
@@ -331,34 +341,44 @@ same on `origin/main` and in the 7141-63 worktree, read 2026-12-09).
 Proposed: delete the bullet; the question is answered, and its answer
 moves to "Security and privacy" (as v1.9 moved two answered questions).
 
-**RFC-0001, "Security and privacy".** Current:
+**RFC-0001, "Security and privacy".** Current (v1.14; the paragraph goes
+on with "Grants cannot narrow at runtime", which stays as it is):
 
 ```text
-remove it. Node's permission model (REQ-SEC-021) confines the CLI's own
-JavaScript but not `node:sqlite` or native code
+that risk but does not remove it. Node's permission model (REQ-SEC-021,
+400) confines the CLI's own JavaScript but not `node:sqlite` or native code
 ([spike 7141-32](../docs/research/7141-32-node-perm-spike.md)), so
-REQ-SEC-059, the working copies of RFC-0002 REQ-PRV-006 and an `ATTACHED`
-limit of 0 stay the defence.
+REQ-SEC-059 and 084 to 086, the working copies of RFC-0002 REQ-PRV-006,
+050 and 051, and an `ATTACHED` limit of 0 stay the defence.
 ```
 
 Proposed:
 
 ```text
-remove it. Node's permission model (REQ-SEC-021) confines the CLI's own
-JavaScript under plain Node but not `node:sqlite` or native code
+that risk but does not remove it. Node's permission model (REQ-SEC-021,
+400) confines the CLI's own JavaScript under plain Node but not
+`node:sqlite` or native code
 ([spike 7141-32](../docs/research/7141-32-node-perm-spike.md)), and no
 Electron process runs under it: Electron ignores `--permission` on its
 command line and in a `utilityProcess`'s `execArgv`, and reads it only
 from `NODE_OPTIONS`, which a packaged app strips and the release fuses
 turn off
 ([spike 7141-65](../docs/research/7141-65-electron-permission.md)). So
-REQ-SEC-059, the working copies of RFC-0002 REQ-PRV-006 and an `ATTACHED`
-limit of 0 stay the defence in every process, the packaged CLI included.
+REQ-SEC-059 and 084 to 086, the working copies of RFC-0002 REQ-PRV-006,
+050 and 051, and an `ATTACHED` limit of 0 stay the defence in every
+process, the packaged CLI included.
 ```
 
-**RFC-0001, REQ-SEC-021.** No change: it already applies only "Where the
-CLI runs under plain Node 25 or later". No requirement should put the
-utility, parse or update process under the model.
+RFC-0012 v1.14 "Security and privacy" already says, from spike S1 of
+mission 7141-67, that the app's search and index processes are not
+confined by the model; the proposed sentence covers every Electron
+process, those two included.
+
+**RFC-0001, REQ-SEC-021 and REQ-SEC-400.** No change: both apply only
+"Where the CLI runs under plain Node 25 or later" (REQ-SEC-400, split
+from REQ-SEC-021 in v1.12, forks the plain-Node CLI's parse process under
+the model). No requirement should put an Electron process (the utility,
+parse, update, search or index process) under the model.
 
 ## 8. Downloads
 
@@ -370,7 +390,10 @@ SHA-256,
 `6b09fcc666a880fa5431730b71c7cf4c8149b02603c025c2e827bc6f8a54f50d`,
 matches the kit file. The runners fetched the `linux-x64` and `win32-x64`
 zips the same way, checked by `install.js` against `checksums.json`.
-Nothing else was downloaded.
+Beside the two pinned Actions, the runners fetched one more thing: on
+windows-2025, `actions/setup-node` downloaded Node 26.13.1
+(`node-26.13.1-win32-x64.7z` from `actions/node-versions`), which the two
+Ubuntu images had in their tool cache. Nothing else was downloaded.
 
 ## 9. Not run
 
@@ -380,11 +403,12 @@ Nothing else was downloaded.
   `ELECTRON_FORCE_IS_PACKAGED=1` instead of a real executable name.
 - Signed builds; macOS on x64; Windows 11 desktop; Linux and Windows on
   arm64; Electron 46.
-- The update process and the `--cli` parse process as such: both are
-  `utilityProcess` forks, so they behave as U1 to U3 (inferred).
+- The update, search and index processes and the `--cli` parse process
+  as such: each is a `utilityProcess` fork, so they behave as U1 to U3
+  (inferred).
 - `--permission-audit`, `--allow-addons`, WASI and the inspector scope.
-- The cause of `has('net')` returning `false` while connections are not
-  denied on Node 24.23 (unknown).
+- Whether Electron's patches to Node 24.23 change its permission scopes;
+  Node's own source at v24.23.0 has no network scope (finding 7).
 
 ## 10. Sources
 
@@ -415,10 +439,76 @@ against the same file at tag v45.6.2 with `gh api`:
   `shell/services/node/node_service.cc`,
   `shell/browser/api/electron_api_utility_process.cc`,
   `shell/browser/api/electron_api_app.cc`
+- Node source at v24.23.0 (review 4647-9): `src/permission/permission.cc`
+  and `src/permission/permission_base.h`, read with
+  `gh api repos/nodejs/node/contents/<path>?ref=v24.23.0`
 - Run 48375168472:
   <https://github.com/nobul-tech/viewsesh/actions/runs/48375168472>
 - [Spike 7141-32](7141-32-node-perm-spike.md);
   [`@electron/fuses` record](../engineering/tool-evaluations/electron-fuses.md);
   [RFC-0001](../../rfcs/0001-architecture.md) REQ-SEC-014, REQ-SEC-021,
   "Components", "CLI in packaged builds", "Security and privacy" and
-  "Unresolved questions"
+  "Unresolved questions"; [RFC-0012](../../rfcs/0012-search.md)
+  "Security and privacy" (review 4647-9)
+
+## Verification (4647-9-rv-perm)
+
+Independent evidence review of v1.0, 2026-12-09, by 4647-9-rv-perm for
+mission 7141-65-spikes. The reviewer did not see the author's working
+notes or report.
+
+- **Method**: each factual claim of v1.0 was listed and checked against
+  its evidence: the spike code at the commit of section 3; the logs of
+  jobs 148557802517, 148557801818 and 148557802566 of run 48375168472
+  (`gh api repos/nobul-tech/viewsesh/actions/jobs/<job>/logs`) and the
+  run's head commit and job times; the author's `local-setup.log`,
+  `local-run1.log` and `local-run2.log`; Electron's source and
+  documentation at v45.6.2 and Node's at v24.23.0, read with `gh api`;
+  RFC-0001 v1.14, RFC-0004 and RFC-0012 v1.14 on `origin/main`
+  (a6cf8b4); `sw_vers` on the Mac of the local run; and the SHA-256 of
+  the cached Electron zip. The reviewer's own script compared the 52
+  summary rows of the four logs: none differ (the author's `compare.mjs`
+  was not used). Nothing was re-run.
+- **Counts**: 58 claims; 50 confirmed, 4 refuted, 2 unverifiable, and 2
+  quotations of RFC-0001 that were true when written and are out of date
+  since RFC-0001 v1.12 and v1.14.
+- **Refuted, fixed in place**:
+  - Finding 4, "the model stays off ... Same on every binary and OS": in
+    the unfused `node-options` launch U1 ran under the model, with the
+    main process's grants inherited through `NODE_OPTIONS`, as section
+    4.3 shows; the finding now says so. The conclusion stands: `execArgv`
+    has no effect.
+  - Section 4.3, "the runners' lines differ only in paths and times": the
+    runners' `dns` address is `::1`, the Mac's `127.0.0.1`.
+  - Section 5, `SetNodeOptions` drops "a few OpenSSL options": its
+    disallowed set also holds `--experimental-policy`
+    (`node_bindings.cc` lines 469-476 at v45.6.2).
+  - Section 8, "Nothing else was downloaded": on windows-2025,
+    `actions/setup-node` downloaded Node 26.13.1 (job 148557802566 log:
+    "Attempting to download 26.13.1..."); the Ubuntu jobs found it in the
+    tool cache.
+- **Unverifiable**:
+  - Section 6, the unfused E2E build "is packaged": RFC-0001 says only
+    "an unfused build of the same commit", and no packaged build was run;
+    now marked inferred, from `App::IsPackaged` at v45.6.2.
+  - Section 10, the Electron site "serves only its newest documentation
+    line": not checked; this review read no web page. Every quotation
+    there matches the file at its tag.
+- **Out of date, brought up to `main`**: section 7's statement that the
+  text is the same on `origin/main`, and its quotation of RFC-0001
+  "Security and privacy", which changed after v1.0 was written (commits
+  346b9bd, RFC-0001 v1.12, and 1f225e1, v1.14): it now cites REQ-SEC-400,
+  REQ-SEC-084 to 086 and REQ-PRV-050 and 051. The proposed text keeps
+  v1.0's substance; the "Unresolved questions" bullet still matches word
+  for word.
+- **Changed without a refutation**: finding 7's cause of `has('net')`
+  returning `false`, unknown in v1.0, is read from Node's source at
+  v24.23.0 (section 9 follows); sections 2, 7 and 9 name the search and
+  index processes that RFC-0001 v1.14 added.
+- **Network finding, checked closely**: in all 28 processes that ran
+  under the model across the four logs, the plain-Node `run-as-node`
+  controls included, `has('net')` is `false`, `net.connect` fails with
+  the kernel's `ECONNREFUSED` (not `ERR_ACCESS_DENIED`), `dns.lookup`
+  resolves `localhost`, and `fetch` fails with cause `ECONNREFUSED`.
+  RFC-0012 v1.14 records the same for Node 24 from spike S1 of mission
+  7141-67.

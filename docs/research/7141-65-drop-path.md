@@ -14,7 +14,10 @@ proposes text only). NOT the product's preload, which this spike's probe
 only resembles. **Audience**: Mission 7141-65-spikes, then mission
 7141-63, which updates RFC-0001.
 
-v1.0 (2026-12-09), spike 4647-2-drop of mission 7141-65-spikes.
+v1.1 (2026-12-09), evidence review by 4647-8-rv-drop: finding 5 narrowed,
+the Linux sandbox output quoted in full, the proposed RFC-0001 text brought
+to v1.14 on `main`, and section "Verification" added. v1.0 (2026-12-09),
+spike 4647-2-drop of mission 7141-65-spikes.
 
 ## Conventions
 
@@ -48,8 +51,8 @@ v1.0 (2026-12-09), spike 4647-2-drop of mission 7141-65-spikes.
 | 1 | A CDP drop of a directory gives the page one `File` per dropped item, with `File.name` the directory's name, `type` `""` and `size` 128, 96 or 64 on macOS, 4096 on Linux and 0 on Windows; `DataTransferItem.webkitGetAsEntry()` gives `isDirectory: true`. | verified (4 OS images) |
 | 2 | `webUtils.getPathForFile` on that `File`, in the sandboxed preload, returns the dropped directory's absolute path, equal to the path sent, for a directory, a nested and an inner directory, an empty one, one whose name has spaces and non-ASCII characters, an unreadable one (macOS and Linux) and each of two directories dropped together. | verified (macOS twice, ubuntu-24.04 twice, ubuntu-26.04 once, windows-2025 twice) |
 | 3 | It does so on both routes the spike tried: the preload's own `drop` listener in the isolated world, and main-world code passing the `File`s in an array across `contextBridge`. The main process received both on the drop-resolution channel from the main frame. | verified |
-| 4 | A `File` built in the page with `new File()` resolves to `""` on every OS, as REQ-SEC-015 expects; no exception. | verified |
-| 5 | A dropped path that does not exist still gives the page a `File` (size 0) and `getPathForFile` returns the path; only `webkitGetAsEntry()` returns `null`. An unreadable directory resolves like a readable one. So the renderer cannot tell REQ-UI-015's cases apart; the main process must check each path. | verified |
+| 4 | A `File` built in the page with `new File()` resolves to `""` on every OS, as REQ-SEC-015 expects; no exception. (Since 2026-12-09: RFC-0001 v1.12 split REQ-SEC-015; discarding an empty result is now REQ-SEC-401.) | verified |
+| 5 | A dropped path that does not exist still gives the page a `File` (size 0) and `getPathForFile` returns the path; only `webkitGetAsEntry()` returns `null`. An unreadable directory resolves like a readable one. So the resolved path does not tell REQ-UI-015's cases apart, and the page sees an empty or unreadable directory as it sees a readable one (only a dropped file, `isFile: true`, and a missing path, a `null` entry, look different); the main process must check each path. | verified |
 | 6 | `setInputFiles` on a `webkitdirectory` input gives the files inside the directory (two, each resolving to its own path), never the directory itself: a different shape from a drop. | verified |
 | 7 | CDP `Input.dispatchDragEvent` enters Chromium's browser process and reaches `RenderWidgetHostImpl::DragTargetDrop`, the same function an OS drag reaches on Aura (Windows, Linux); that function grants the renderer access to the dropped files and builds the drag data. What CDP skips is the OS step that turns the platform's drag data into `DropData` file names. | documented (Chromium 156.0.8078.129 source); macOS view path inferred |
 | 8 | On both Ubuntu images, a sandboxed Electron window does not start until `chrome-sandbox` is owned by root with mode 4755: Chromium aborts with "The SUID sandbox helper binary was found, but is not configured correctly". `kernel.apparmor_restrict_unprivileged_userns` is 1 on both. | verified |
@@ -82,7 +85,9 @@ decision.
      and sends them on `drop-resolution`. It runs from the preload's own
      capturing `drop` listener and from a `contextBridge` function
      `vs.resolve(files)`. Unlike REQ-SEC-015's API it keeps empty results
-     and returns paths to the page, so the spike can record them.
+     and returns paths to the page, so the spike can record them. (Since
+     2026-12-09: RFC-0001 v1.12 moved the discard of empty results to
+     REQ-SEC-401.)
    - `page.js`, `index.html`, `page.css`: a full-window drop zone whose
      `dragenter` and `dragover` handlers call `preventDefault`; on `drop`
      it records `DataTransfer.types`, each item's `kind`, `type` and
@@ -153,10 +158,11 @@ Each cell holds in every run listed in section 3.
 
 Sources: `$S/macos-run1.log`, `$S/macos-run2.log` (11 `DROP-RESULT`
 lines each, 9 with every `match` true); `$S/ci-linux-run1.log`,
-`$S/ci-linux2404-run2.log`, `$S/ci-linux2604-run2.log` (9 each);
-`$S/ci-windows-run1.log`, `$S/ci-windows-run2.log` (8 each, no
-unreadable case). `$S/check-routes.pl` over those seven logs compared
-every path the bridge, the preload listener and the main process
+`$S/ci-linux2404-run2.log`, `$S/ci-linux2604-run2.log` (the same);
+`$S/ci-windows-run1.log`, `$S/ci-windows-run2.log` (10 lines each, 8
+with every `match` true; no unreadable case). `$S/check-routes.pl` over
+those seven logs compared every path the bridge, the preload listener and
+the main process
 recorded with the path sent: `ok=204 bad=0`; no message came from
 anything but the main frame (`"fromMainFrame":false` 0 times in each).
 `missing-path` counts as equal because the path came back; see finding
@@ -198,14 +204,14 @@ DROP-ENV {"platform":"win32-x64","versions":{"electron":"45.6.2","chrome":"156.0
 ```
 
 Linux sandbox (finding 8), `ubuntu-24.04`, run 2, first attempt
-(`$S/ci-linux2404-run2.log`, job 148557397688; the same line on
-`ubuntu-26.04`, job 148557398459); the runner path is shortened to
-`<spike>`:
+(`$S/ci-linux2404-run2.log`, job 148557397688; the same message on
+`ubuntu-26.04`, job 148557398459, from process 2409); the runner path is
+shortened to `<spike>`:
 
 ```text
 apparmor_restrict_unprivileged_userns=1
 -rwxr-xr-x 1 runner runner 15216 Jan  1  1980 node_modules/electron/dist/chrome-sandbox
-pw:browser [pid=2623][err] [2623:1209/183251.951340:FATAL:sandbox/linux/suid/client/setuid_sandbox_host.cc:172] The SUID sandbox helper binary was found, but is not configured correctly. Rather than run without sandboxing I'm aborting now. You need to make sure that <spike>/node_modules/electron/dist/chrome-sandbox is owned by root and has mode 4755.
+  pw:browser [pid=2623][err] [2623:1209/183251.951340:FATAL:sandbox/linux/suid/client/setuid_sandbox_host.cc:172] The SUID sandbox helper binary was found, but is not configured correctly. Rather than run without sandboxing I'm aborting now. You need to make sure that <spike>/node_modules/electron/dist/chrome-sandbox is owned by root and has mode 4755. +284ms
     Error: Process failed to launch!
 ```
 
@@ -241,9 +247,13 @@ read; that it also ends in `DragTargetDrop` is inferred.
 ## 5. Proposed RFC text
 
 For mission 7141-63 (RFC-0001 owner). Each passage: the current text of
-RFC-0001 v1.11, then the text proposed.
+RFC-0001 v1.14 on `main` (commit `a6cf8b4`), then the text proposed. v1.0
+of this note quoted v1.11; v1.12 split REQ-UI-015 into 015 and 065 and
+REQ-SEC-015 into 015, 026 to 028 and 401, which changed the second
+test-plan row and the data-flow paragraph below.
 
-**RFC-0001, "Unresolved questions", first bullet.** Current:
+**RFC-0001, "Unresolved questions", first bullet.** Current (unchanged
+since v1.11):
 
 ```text
 - Does `webUtils.getPathForFile` return a dropped directory's path? Suggested
@@ -261,11 +271,11 @@ Proposed:
   Server 2025, for CDP drops that reach Chromium's own drop handling, and
   `""` for a page-built `File`. A dropped path that does not exist, or an
   unreadable folder, resolves too, so the main process checks each path
-  (REQ-UI-015). Open until the manual drag per OS (test plan) is recorded:
-  the OS's own drag data, which CDP does not exercise.
+  (REQ-UI-015, 065). Open until the manual drag per OS (test plan) is
+  recorded: the OS's own drag data, which CDP does not exercise.
 ```
 
-**RFC-0001, "Test plan", first row.** Current:
+**RFC-0001, "Test plan", first row.** Current (unchanged since v1.11):
 
 ```text
 | Spike before acceptance: `webUtils.getPathForFile` on a dropped directory on three OSes | REQ-UI-001 (gate) |
@@ -280,26 +290,31 @@ Proposed:
 **RFC-0001, "Test plan", second row.** Current:
 
 ```text
-| Integration: Playwright `setInputFiles` on a hidden `webkitdirectory` input feeds disk-backed `File`s to the preload resolver; a DOM test proves the drop handler forwards to the same function; one manual drag per OS recorded in the validation report; the dialog path; a file, an empty and an unreadable folder | REQ-UI-001, 013, 015 |
+| Integration: Playwright `setInputFiles` on a hidden `webkitdirectory` input feeds disk-backed `File`s to the preload resolver; a DOM test proves the drop handler forwards to the same function; one manual drag per OS recorded in the validation report; the dialog path; a file, an empty and an unreadable folder | REQ-UI-001, 013, 015, 065 |
 ```
 
 Proposed:
 
 ```text
-| E2E through Playwright on the three OSes: CDP `Input.dispatchDragEvent` drops of a folder, two folders, a file, an empty, an unreadable and a missing folder reach the preload's drop API, which resolves each with `webUtils.getPathForFile`; a page-built `new File()` gets no token; one manual drag per OS recorded in the validation report; the dialog path | REQ-UI-001, 013, 015, REQ-SEC-015 |
+| E2E through Playwright on the three OSes: CDP `Input.dispatchDragEvent` drops of a folder, two folders, a file, an empty, an unreadable and a missing folder reach the preload's drop API, which resolves each with `webUtils.getPathForFile`; a page-built `new File()` gets no token; one manual drag per OS recorded in the validation report; the dialog path | REQ-UI-001, 013, 015, 065, REQ-SEC-015, 026, 401 |
 ```
 
 Reason: `setInputFiles` on a `webkitdirectory` input gives the files
 inside a folder, never the folder (finding 6), so it does not test the
-drop path; CDP drops do, on every OS in CI (findings 2, 7).
+drop path; CDP drops do, on every OS in CI (findings 2, 7). The RFC's
+IPC E2E row already says "a synthetic `new File()` gets no token"
+(REQ-SEC-015, 401), as v1.11 did; this row repeats it for the drop API.
 
 **RFC-0001, Design, "Components", the data-flow paragraph.** Current:
 
 ```text
 Data flow: the preload resolves dropped `File` objects to paths and sends
 them on the drop-resolution channel, the one channel that takes raw paths;
-the main process answers with single-use tokens (REQ-SEC-007, 015), and
-every other request carries tokens, never paths.
+the main process answers with single-use tokens (REQ-SEC-007, 015, 023,
+024, 026, 027), and every other request carries tokens, never paths. The
+main process cannot tell preload code from main-world code in the same
+frame, so the guarantee rests on context isolation and on no bridge
+function taking a path string.
 ```
 
 Proposed (one sentence added):
@@ -307,10 +322,13 @@ Proposed (one sentence added):
 ```text
 Data flow: the preload resolves dropped `File` objects to paths and sends
 them on the drop-resolution channel, the one channel that takes raw paths;
-the main process answers with single-use tokens (REQ-SEC-007, 015), and
-every other request carries tokens, never paths. A dropped path that no
-longer exists, or a folder that cannot be read, still resolves, so the
-main process checks each path before it issues a token (REQ-UI-015).
+the main process answers with single-use tokens (REQ-SEC-007, 015, 023,
+024, 026, 027), and every other request carries tokens, never paths. The
+main process cannot tell preload code from main-world code in the same
+frame, so the guarantee rests on context isolation and on no bridge
+function taking a path string. A dropped path that no longer exists, or a
+folder that cannot be read, still resolves, so the main process checks
+each path before it issues a token (REQ-UI-015, 065).
 ```
 
 Not proposed here, for the owners of RFC-0008 (mission 7141-62) and the
@@ -393,3 +411,67 @@ Runs and logs:
   `macos-run2.log`, `ci-linux-run1.log`, `ci-windows-run1.log`,
   `ci-linux2404-run2.log`, `ci-linux2604-run2.log`, `ci-windows-run2.log`,
   `setup-local.log`.
+
+## Verification (4647-8-rv-drop, v1.0)
+
+v1.0 (2026-12-09), reviewer 4647-8-rv-drop of mission 7141-65-spikes: an
+independent check of this note's v1.0 against its run evidence. The
+author's working notes and report were not read. The note's v1.1 made the
+fixes listed here.
+
+### Method
+
+- Run metadata from `gh run view`, and the five job logs from the GitHub
+  API (`actions/jobs/<id>/logs`), fetched 2026-12-09T22:20Z; each job log
+  was byte for byte the author's saved copy. The two macOS logs and
+  `setup-local.log` were read in the author's scratch directory.
+- A reviewer script parsed every `DROP-RESULT` and `DROP-ENV` line of the
+  seven logs and compared each path on each route with the path sent:
+  204 equal, 0 different, and no message from a frame other than the
+  main frame. A second script matched each quoted output line in section
+  4 against the logs.
+- Spike code read at `b0280cf` and the workflow at `6ad1264` on the spike
+  branch; the spike's `package.json`, `package-lock.json` and `.npmrc`
+  have the same SHA-256 as the kit's.
+- The Chromium source files at tag 156.0.8078.129 and the web pages of
+  section 8 were read in the browser (chrome-devtools MCP) on 2026-12-09,
+  and each quote matched the page text; the Playwright record was read on
+  `main`.
+- RFC-0001 read on `main` at `a6cf8b4` (v1.14), and at `d505f5d` (v1.11)
+  for the text v1.0 quoted.
+
+Result: confirmed=43 refuted=3 unverifiable=2 (48 claims).
+
+### Refuted and unverifiable claims
+
+| # | Section | Claim checked | Verdict | What the evidence shows; fix |
+|---|---------|---------------|---------|------------------------------|
+| V1 | 1, finding 5 | "the renderer cannot tell REQ-UI-015's cases apart" | refuted (overstated) | In every run the page saw `isFile: true` and type `text/plain` for the dropped file and a `null` entry for the missing path; only an empty or unreadable folder looked like a readable one. Narrowed to that; the conclusion, that the main process checks each path, stands |
+| V2 | 4, Linux sandbox | the `FATAL` line is quoted as logged, but for the shortened path | refuted | The logged line starts with two spaces and ends with ` +284ms` (Playwright's debug timer); both restored |
+| V3 | 4, Linux sandbox | "the same line on `ubuntu-26.04`" | refuted | Job 148557398459 logs the same message from process 2409 at `183243.735200`, not process 2623 at `183251.951340`; now "the same message" |
+| V4 | 4, CDP and the OS drag | the macOS view also ends in `DragTargetDrop` | unverifiable | Marked inferred by the author; `web_drag_dest_mac` was not read in this review either |
+| V5 | 8 | the Electron site "offered no 45.x page" | unverifiable | Not checked; the quoted text matched the `latest` pages |
+
+Also clarified, not refuted: the per-log counts in section 4 now say how
+many lines each log holds and how many have every `match` true.
+
+### RFC-0001 passages (section 5)
+
+All four "Current" quotes matched v1.11 word for word. On `main` (v1.14):
+
+- "Unresolved questions", first bullet, and the test plan's first row:
+  unchanged. The proposed bullet now cites REQ-UI-015 and 065.
+- The test plan's integration row: v1.12 added REQ-UI-065. Current text
+  replaced; the proposed row adds REQ-UI-065 and, for the split
+  REQ-SEC-015, REQ-SEC-026 (resolve each `File`) and 401 (discard an
+  empty result). Its "a page-built `new File()` gets no token" is already
+  in the RFC's IPC E2E row, as it was in v1.11; the note now says so.
+- The data-flow paragraph: v1.12 cites REQ-SEC-007, 015, 023, 024, 026
+  and 027 and adds two sentences on context isolation. Current text
+  replaced; the proposed sentence is appended to it, citing REQ-UI-015
+  and 065.
+- Finding 4 and section 3 cite REQ-SEC-015 as v1.11 wrote it; a `Since`
+  marker at each names REQ-SEC-401.
+
+Verdict: publish. Every finding stands on the logs, the spike code and
+the source read; the three refuted claims were wording, not results.

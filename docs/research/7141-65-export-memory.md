@@ -12,14 +12,19 @@ a non-reference comparison. NOT the two-pass pagination with footers
 edits (proposed in section 6 for mission 7141-63). **Audience**: Mission
 7141-65-spikes, then mission 7141-63, which owns RFC-0001.
 
-v1.0 (2026-12-09), spike 4647-5-pdf of mission 7141-65-spikes.
+v1.1 (2026-12-09): independent evidence review 4647-11-rv-pdf (reviewer)
+corrected the claims the run logs refute, brought section 6 to RFC-0001
+v1.14 on `main` and added the Verification section. v1.0 (2026-12-09),
+spike 4647-5-pdf of mission 7141-65-spikes.
 
 Conventions:
 
 - **Reference machine**: RFC-0001's, a GitHub-hosted `ubuntu-24.04`
   standard runner: Ubuntu 24.04.5 LTS, image `ubuntu24` 20261129.29.1,
-  kernel 7.0.0-1020-azure x86_64, 4 CPUs, `MemTotal` 16,366,488 kB,
-  3 GiB swap, no GPU (software rendering), under `xvfb-run -a`, with
+  x86_64, 4 CPUs, 3 GiB swap, on two kinds of host: kernel
+  7.0.0-1020-azure with `MemTotal` 16,366,488 to 16,367,500 kB (10 of
+  the 21 jobs) or 7.0.0-1018-aws with 16,078,396 to 16,078,400 kB (11
+  jobs), no GPU (software rendering), under `xvfb-run -a`, with
   `chrome-sandbox` made root-owned and setuid as spike 4647-2-drop found
   it needs. Node v26.13.1 and npm 11.20.0 run the driver; Electron
   45.6.2 (Node 24.23.0, Chromium 156.0.8078.129) runs the export.
@@ -44,14 +49,14 @@ Conventions:
 | # | Finding | Confidence |
 |---|---------|------------|
 | 1 | RFC-0001's suggested 32 Mi chunk fails on the reference machine: the export window crashed (`render-process-gone`, reason `crashed`) in 5 of 5 runs for each content with markers at 32 Mi (one marker per 4, 8 or 64 code units), at 16 Mi for markers every 4 or 8 units, and at 4 and 8 Mi for markers every 4 units. Only benign text completed at 32 Mi, at 6.1 GiB. | verified |
-| 2 | The last samples before the crashes of single chunks (8 to 32 Mi) showed 7,257 to 7,667 MiB (7.1 to 7.5 GiB); crashes in a later chunk at 4 Mi showed 6,641 to 6,930 MiB, the 50 ms sampling missing the last growth (inferred). Chromium limits a sandboxed renderer's data segment on Linux to 8 GiB when the host has 16 GiB or less of physical memory (the runner has 15.6 GiB), and to 16 or 32 GiB on larger hosts. | verified (crash level), documented (limit) |
+| 2 | The sampled peaks before the crashes of single chunks (8 to 32 Mi) were 7,257 to 7,667 MiB (7.1 to 7.5 GiB); crashes in a later chunk at 4 Mi showed 6,641 to 6,930 MiB, the 50 ms sampling missing the last growth (inferred). Chromium limits a sandboxed renderer's data segment on Linux to 8 GiB when the host has 16 GiB or less of physical memory (the runners have 15.3 or 15.6 GiB), and to 16 or 32 GiB on larger hosts. | verified (crash level), documented (limit) |
 | 3 | Memory grows with DOM elements, not only code units: at 4 Mi, a chunk of benign text (57,589 elements) peaked at 0.87 GiB and one of literal U+202E and U+2066 (605,357 elements) at 2.1 GiB. The print phase set the peak in all 4,132 full chunks of the new-window runs checked, and in 2,124 of 2,137 of the one-window runs. | verified |
-| 4 | In one export window, memory a chunk used is not given back after its DOM is emptied, so peaks rise over the export: 4 Mi chunks of literal U+202E and U+2066 started at 2.1 GiB and reached 4.5 to 5.5 GiB within 17 chunks. A new export window per chunk keeps every chunk at its own level. | verified |
+| 4 | In one export window, emptying a chunk's DOM gives back only part of the memory the chunk used (0.5 s later the working set was a median 4 to 31% below the chunk's peak, 73% for 32 Mi `benign` chunks), so peaks rise over the export (Review 4647-11: v1.0 said none is given back): 4 Mi chunks of literal U+202E and U+2066 started at 2.1 GiB and reached 4.5 to 5.5 GiB within 17 chunks. A new export window per chunk keeps every chunk at its own level. | verified |
 | 5 | Proposed configuration: chunks of at most 4 Mi rendered code units, every marker counted as at least 16 code units, and a new export window per chunk. Its largest export peak over every run was 1,564 MiB (1.53 GiB), p99 1,302 MiB per chunk, for every content kind. | verified |
-| 6 | Under it, every test-row range completed end to end: the 100,000-record REQ-UI-009 profile (5/5, 17 min, 146 chunks), 1 GiB of 0xFF and of U+200B (15/15 each over three chunk sizes, about 1 min or less, one chunk), and 1 GiB of alternating U+202E and U+2066, escaped (5/5, 57 min to 1 h 23 min) and literal (5/5, 1 h 51 min to 2 h 44 min). | verified |
-| 7 | Proposed bound: 3 GiB for the export window's process, 1.96 times the largest peak measured on the reference machine and 1.46 times the largest on the macOS comparison (2,097 MiB), and under the 8 GiB renderer limit of finding 2. | verified (measurements), inferred (margin choice) |
-| 8 | Printing time grows faster than the chunk: one-window benign chunks of 4, 8, 16 and 32 Mi printed in 5.8, 18.7, 65.5 and 238.5 s. At 4 Mi, a new window per chunk added about 0.3 s per chunk. | verified |
-| 9 | One print call is one file (RFC-0001, "Exports"), so 4 Mi chunks write 146 PDF files for the 100,000-record profile and 687 to 1,373 for the 1 GiB hostile lines. | verified |
+| 6 | Under it, every test-row range completed end to end: the 100,000-record REQ-UI-009 profile (5/5, 17 min, 146 chunks), 1 GiB of 0xFF and of U+200B (run 1, one window without the marker rule: 15/15 each over three chunk sizes, 30 to 122 s, one chunk of under 0.1 Mi, which the proposed rules leave unchanged, inferred; Review 4647-11: not run under the proposed configuration), and 1 GiB of alternating U+202E and U+2066, escaped (5/5, 57 min to 1 h 23 min) and literal (5/5, 1 h 51 min to 2 h 44 min). | verified |
+| 7 | Proposed bound: 3 GiB for the export window's process, 1.96 times the largest peak measured under it on the reference machine (finding 5) and 1.46 times the largest on the macOS comparison (2,097 MiB), and under the 8 GiB renderer limit of finding 2. | verified (measurements), inferred (margin choice) |
+| 8 | Printing time grows faster than the chunk: one-window benign chunks of 4, 8, 16 and 32 Mi printed in 5.8, 18.7, 65.5 and 238.5 s. A new window per chunk changed the time per chunk by -0.1 to +0.35 s, compared across runners: `benign` 4 Mi +0.35 s and `bidi-lit` 4 Mi -0.1 s (run 1), the literal 1 GiB line +0.1 s against its fastest new-window run, run 2 (Review 4647-11: v1.0 said about 0.3 s). | verified |
+| 9 | One print call is one file (RFC-0001, "Exports"), so 4 Mi chunks write 146 PDF files for the 100,000-record profile, 687 (escaped) and 1,373 (literal) for the 1 GiB U+202E and U+2066 lines, and one each for the 1 GiB 0xFF and U+200B lines. | verified |
 
 ## 2. Answer: 32 Mi fails; 4 Mi with two more rules passes
 
@@ -61,8 +66,8 @@ measuring the hostile cases. **32 Mi fails**: hostile markers crash the
 export window at Chromium's 8 GiB renderer limit (findings 1 and 2), and
 even benign text needs 6.1 GiB plus 1.5 GiB in the compositor. Chunk
 size in code units alone cannot bound memory, because memory follows DOM
-elements (finding 3), and one export window keeps what earlier chunks
-used (finding 4). **4 Mi passes** with two more rules: every marker
+elements (finding 3), and one export window keeps much of what earlier
+chunks used (finding 4). **4 Mi passes** with two more rules: every marker
 counts at least 16 code units, which caps a chunk's marker elements at
 262,144, and each chunk renders in a new export window. Then the export
 window stayed under 1.6 GiB in every chunk of every run, and every
@@ -196,7 +201,7 @@ case; "Print" is the median print time of a chunk.
 | bidi-esc | 4 | 605,336 | 2,173 [2,167-2,182] | 4,721 [4,502-6,667] | 601 | 7.6 | 548 | 5/5 |
 | bidi-esc | 8 | 1,210,678 | 4,742 [4,559-4,757] | 6,455 [6,277-7,154] | 1,135 | 19.1 | 1,095 | 5/5 |
 | bidi-esc | 16 | | | 7,321-7,667 at the crash | | | | 0/5, crashed |
-| bidi-esc | 32 | | | 7,642-7,658 at the crash | | | | 0/5, crashed |
+| bidi-esc | 32 | | | 7,643-7,658 at the crash | | | | 0/5, crashed |
 | bad-alt | 1 | 281,068 | 1,666 [1,105-1,679] | 4,385 [3,899-4,664] | 296 | 2.5 | 137 | 5/5 |
 | bad-alt | 4 | 1,124,223 | 5,157 [4,937-5,323] | 6,641-6,930 at the crash | | 12.1 | 548 | 0/5, crashed in chunk 2 or 3 |
 | bad-alt | 8 | | | 7,257-7,431 at the crash | | | | 0/5, crashed |
@@ -227,8 +232,9 @@ chunk and 2,181 [2,180-2,263] over the case; at 8 Mi 4,560 and 4,756.
 
 New export window per chunk, every marker counted as at least 16.
 
-5 runs over 64 Mi counted code units each; "Wall" is the median wall
-time of a case.
+5 runs over 64 Mi counted code units each; "Build and layout" is the
+median `buildWallMs` of the full chunks; "Wall" is the median wall time
+of a case.
 
 | Kind | Chunk Mi | Rendered per chunk | Elements per chunk | Export MiB | Compositor MiB | Build and layout s | Print s | Pages per chunk | Wall s |
 |------|----------|--------------------|--------------------|------------|----------------|--------------------|---------|-----------------|--------|
@@ -237,11 +243,11 @@ time of a case.
 | bidi-lit | 2 | 1,054,002 | 152,132 | 684 [683-686] | 202 | 0.7 | 2.0 | 138 | 107 |
 | bidi-esc | 2 | 1,054,008 | 152,126 | 684 [683-686] | 203 | 0.8 | 2.0 | 138 | 108 |
 | bad-alt | 2 | 528,359 | 141,630 | 625 [624-626] | 183 | 0.6 | 1.6 | 69 | 93 |
-| benign | 4 | 4,194,280 | 57,589 | 908 [899-917] | 251 | 0.7 | 6.0 | 724 | 115 |
-| mix | 4 | 3,732,539 | 134,685 | 1,070 [1,066-1,074] | 310 | 1.0 | 4.3 | 488 | 92 |
-| bidi-lit | 4 | 2,107,970 | 304,245 | 1,300 [1,298-1,302] | 336 | 1.2 | 3.3 | 276 | 81 |
-| bidi-esc | 4 | 2,108,016 | 304,250 | 1,298 [1,297-1,304] | 336 | 1.2 | 3.3 | 276 | 81 |
-| bad-alt | 4 | 1,056,718 | 283,252 | 1,220 [1,214-1,234] | 298 | 1.0 | 2.7 | 138 | 68 |
+| benign | 4 | 4,194,280 | 57,589 | 908 [899-917] | 251 | 0.6 | 6.0 | 724 | 115 |
+| mix | 4 | 3,732,539 | 134,685 | 1,070 [1,066-1,074] | 310 | 0.8 | 4.3 | 488 | 92 |
+| bidi-lit | 4 | 2,107,970 | 304,245 | 1,300 [1,298-1,302] | 336 | 1.0 | 3.3 | 276 | 81 |
+| bidi-esc | 4 | 2,108,016 | 304,250 | 1,298 [1,297-1,304] | 336 | 1.0 | 3.3 | 276 | 81 |
+| bad-alt | 4 | 1,056,718 | 283,252 | 1,220 [1,214-1,234] | 298 | 0.9 | 2.7 | 138 | 68 |
 
 "Rendered per chunk" is the median `rendered` field of the full chunks
 (the last chunk of a case is a short remainder). After every clear
@@ -293,10 +299,12 @@ last, chunk 1,373.
   shortest marker set the memory. Counting every marker as at least 16
   units caps a 4 Mi chunk at 262,144 markers, and the `bad-alt`,
   `bidi-lit` and `bidi-esc` chunks then peaked within 7% of each other.
-- **A window keeps what it used.** Emptying the DOM did not lower the
-  export window's working set; later chunks reuse that memory and add
-  to it, and the result varies from run to run (benign 4 Mi: 1,772 to
-  2,560 MiB). A new window per chunk frees it with the process.
+- **A window keeps much of what it used.** Emptying the DOM lowered the
+  export window's working set only partly (finding 4); later chunks
+  reuse what stays and add to it, and the result varies from run to run
+  (benign 4 Mi: 1,772 to 2,560 MiB). A new window per chunk frees it
+  with the process (Review 4647-11: v1.0 said emptying did not lower
+  the working set).
 - **The ceiling is Chromium's.** Crashes with 7.1 to 7.5 GiB resident
   fit the 8 GiB data-segment limit of a sandboxed renderer on a host
   with 16 GiB or less (section 9), since the data segment also counts
@@ -308,49 +316,72 @@ last, chunk 1,373.
   marker rule, 4 Mi has its worst chunk (1,564 MiB) well under a bound
   of less than half Chromium's limit; 2 Mi halves the peak but writes
   twice the files and is slower. The bound of 3 GiB gives 1.96 times
-  the reference machine's largest peak, which covers the first-chunk
-  excess and the run-to-run spread, and holds on the macOS comparison
-  (2,097 MiB).
+  the reference machine's largest peak under these rules, which covers
+  the first-chunk excess and the run-to-run spread, and holds on the
+  macOS comparison (2,097 MiB).
 
 ## 6. Proposed RFC text (RFC-0001; mission 7141-63 owns it)
+
+The current text below is RFC-0001 v1.14 on `main` (a6cf8b4). Its v1.12
+split REQ-EXP-002 into REQ-EXP-002, 015 and 016, and REQ-SEC-018 into
+REQ-SEC-018 and 047, one obligation each, so the proposals follow the
+split; REQ-EXP-016, the HTML export, needs no change (Review 4647-11:
+v1.0 quoted v1.11's REQ-EXP-002 and REQ-SEC-018).
 
 **Requirements, Exports, REQ-EXP-002.** Current:
 
 > When a user exports a range as PDF, the app shall render it in a hidden
-> export window without virtualization, at a fixed width and scale, laid
-> out and printed in chunks of at most 32 Mi rendered code units (a marker
-> counts its rendered length); an HTML export is written as one file of
-> the viewer and data blocks (REQ-EXP-005), with no export window.
+> export window without virtualization, at a fixed width and scale.
+> [example]
 
 Proposed:
 
-> When a user exports a range as PDF, the app shall render it without
-> virtualization, at a fixed width and scale, laid out and printed in
-> chunks of at most 4 Mi rendered code units (a marker counts its
-> rendered length, and at least 16), each chunk in a new hidden export
-> window that is closed after its print; an HTML export is written as one
-> file of the viewer and data blocks (REQ-EXP-005), with no export window.
+> When a user exports a range as PDF, the app shall render each chunk
+> (REQ-EXP-015) in a new hidden export window that is closed after its
+> print, without virtualization, at a fixed width and scale. [example]
+
+**Requirements, Exports, REQ-EXP-015.** Current:
+
+> When a user exports a range as PDF, the app shall lay it out and print
+> it in chunks of at most 32 Mi rendered code units (a marker counts its
+> rendered length). [example]
+
+Proposed:
+
+> When a user exports a range as PDF, the app shall lay it out and print
+> it in chunks of at most 4 Mi rendered code units (a marker counts its
+> rendered length, and at least 16). [example]
 
 **Requirements, Security, REQ-SEC-018.** Current:
 
 > While a PDF export renders, the export window shall hold at most one
-> chunk (REQ-EXP-002) in its DOM and its process shall stay under the
-> memory bound the export spike records here, whatever the size or
-> content of the range or of any one record.
+> chunk (REQ-EXP-015) in its DOM, whatever the size or content of the
+> range or of any one record. [example]
 
 Proposed:
 
 > While a PDF export renders, each export window shall hold at most one
-> chunk (REQ-EXP-002) in its DOM and its process's working set shall stay
-> under 3 GiB, whatever the size or content of the range or of any one
-> record.
+> chunk (REQ-EXP-015) in its DOM, whatever the size or content of the
+> range or of any one record. [example]
+
+**Requirements, Security, REQ-SEC-047.** Current:
+
+> While a PDF export renders, the export window's process shall stay
+> under the memory bound the export spike records here, whatever the size
+> or content of the range or of any one record. [example]
+
+Proposed:
+
+> While a PDF export renders, each export window's process shall keep its
+> working set under 3 GiB, whatever the size or content of the range or
+> of any one record. [example]
 
 **Design, "Exports", first paragraph.** Current:
 
 > A PDF export renders in the hidden export window of REQ-EXP-002, with the
 > export token set and the session view's text and content renderers
 > (REQ-EXP-014). Chunks are measured in rendered code units, markers at their
-> rendered length, so hostile bytes cannot inflate a chunk (REQ-EXP-002,
+> rendered length, so hostile bytes cannot inflate a chunk (REQ-EXP-015,
 > REQ-SEC-018).
 
 Proposed:
@@ -360,10 +391,13 @@ Proposed:
 > content renderers (REQ-EXP-014). Chunks are measured in rendered code
 > units, each marker at its rendered length and at least 16, so hostile
 > bytes cannot inflate a chunk or fill it with elements; memory follows a
-> chunk's DOM elements, and Chromium does not return what a chunk used
-> when its DOM is emptied, so a window prints one chunk and closes
-> (REQ-EXP-002, REQ-SEC-018;
+> chunk's DOM elements, and Chromium gives back only part of what a chunk
+> used when its DOM is emptied, so a window prints one chunk and closes
+> (REQ-EXP-002, REQ-EXP-015, REQ-SEC-018, REQ-SEC-047;
 > [spike 7141-65](../docs/research/7141-65-export-memory.md)).
+
+(Review 4647-11: v1.0 said Chromium does not return what a chunk used;
+finding 4.)
 
 **Test plan, the export spike row.** Current:
 
@@ -386,11 +420,12 @@ Proposed:
 > the literal 1 GiB line takes 2 to 3 hours, so it runs in a dedicated
 > job)
 
-(Requirement column unchanged: REQ-EXP-002, REQ-SEC-018, REQ-UI-051.)
+(Requirement column unchanged from `main`: REQ-EXP-002, 015, REQ-SEC-018,
+047, REQ-UI-051.)
 The invalid-byte line is added because its 4-unit markers are the
-densest this spike found; at 64 MiB it fills 1 Gi counted code units,
-256 chunks, where 1 GiB would need about 4,100 chunks and more than a
-6-hour job.
+densest this spike found; at 64 MiB it fills a little over 1 Gi counted
+code units, about 257 chunks, where 1 GiB would need about 4,100 chunks
+and more than a 6-hour job.
 
 **Unresolved questions.** Current:
 
@@ -403,9 +438,9 @@ Proposed: remove the item, and add to the version list:
 
 > PDF chunks of 4 Mi rendered code units, markers counted as at least 16,
 > one export window per chunk, and a 3 GiB bound on its process
-> (REQ-EXP-002, REQ-SEC-018, Design "Exports", the export test row), from
-> [spike 7141-65](../docs/research/7141-65-export-memory.md): 32 Mi
-> crashed the export window on the reference machine.
+> (REQ-EXP-002, 015, REQ-SEC-018, 047, Design "Exports", the export test
+> row), from [spike 7141-65](../docs/research/7141-65-export-memory.md):
+> 32 Mi crashed the export window on the reference machine.
 
 **Open for 7141-63 (not proposed text).** One print call is one file,
 so the 100,000-record profile becomes 146 PDF files. Whether that is
@@ -434,7 +469,9 @@ directory; nothing was downloaded for it.
 - Windows, `ubuntu-26.04` and arm64 runners; GPU rendering.
 - The 1 GiB `bad-alt` line end to end: at 4 Mi with markers counted as
   at least 16 it needs about 4,100 chunks, more than one job's 6 hours;
-  run 2 job 148598447763 runs it with a 19,000 s limit.
+  run 2 job 148598447763 runs it with a 19,000 s limit. It was still
+  running at review 4647-11 (2026-12-09T22:31Z), so its result is not
+  in this note.
 - 4647-4-rows' generator; this spike used its own (section 3, step 2).
 - Chunk sizes between 4 and 8 Mi, and marker weights other than 16.
 
@@ -456,3 +493,93 @@ directory; nothing was downloaded for it.
   `kHigherRendererMemoryLimit` is `FEATURE_DISABLED_BY_DEFAULT`.
 - Runs 48376130709 and 48386528778 of `spike-pdf.yml` (section 3, step
   6), their job logs, and the spike kit's runner check, run 48372476995.
+
+## Verification
+
+Reviewer: 4647-11-rv-pdf, of mission 7141-65-spikes, independent of the
+author: it read none of the author's working notes or report. Date:
+2026-12-09.
+
+Method: the `SPIKE` lines of the 21 completed job logs of runs
+48376130709 and 48386528778 (fetched per job with `gh api`) and of the
+two macOS logs the author kept were parsed with standard-library Python,
+and each number was recomputed from the `chunk`, `summary` and
+`render-process-gone` events. The spike code was read at `cba232b` on
+the spike branch, and the `benign` totals recomputed with its
+`benignTotals`. The two Chromium 156.0.8078.129 files and Electron's
+MemoryInfo page were read in a browser on 2026-12-09, and section 6's
+current text compared word for word with RFC-0001 v1.14 on `main`
+(a6cf8b4). Each table row counts as one claim.
+
+Counts: 91 confirmed, 16 refuted, 5 unverifiable.
+
+Refuted, and fixed in place:
+
+- Conventions, kernel and `MemTotal` (two claims): the 21 jobs ran on
+  two kinds of host, 7.0.0-1020-azure with 16,366,488 to 16,367,500 kB
+  (10 jobs) and 7.0.0-1018-aws with 16,078,396 to 16,078,400 kB (11).
+- Finding 2, "the runner has 15.6 GiB": the AWS hosts have 15.3 GiB.
+  Both are at most 16 GiB, so the 8 GiB limit applies to every job.
+- Finding 2, "the last samples before the crashes": the logged values
+  are each case's sampled peak (`overallPeakMiB.export`); the last
+  sample was 0 in most crashes, the process being gone. The range,
+  7,256.8 to 7,666.9 MiB (7.1 to 7.5 GiB), stands; an earlier 7.3 to
+  7.7 GiB is these MiB figures divided by 1,000.
+- Finding 4 and section 5, "not given back": 0.5 s after the DOM was
+  emptied, the export window's working set was below the chunk's peak
+  by a median 4 to 31% per one-window case group, and 73% for 32 Mi
+  `benign` chunks (job 148561227117). Peaks still rose over one-window
+  runs, so the conclusion, a new window per chunk, stands.
+- Finding 6, 0xFF and U+200B "under it": these ran only in run 1, in one
+  window without the marker rule (job 148561227162), and took 30 to
+  122 s, not "about 1 min or less".
+- Finding 7 and section 5, "the largest peak measured on the reference
+  machine": 1,564 MiB is the largest under the proposed configuration;
+  one-window runs reached 7,667 MiB.
+- Finding 8, "about 0.3 s per chunk": +0.35 s for `benign` 4 Mi (115.3
+  against 109.3 s per 64 Mi, jobs 148561227138 and 148561227117),
+  -0.1 s for `bidi-lit` 4 Mi (161.6 against 163.3 s, jobs 148561227138
+  and 148561227134), +0.1 s for the literal 1 GiB line (6,681.4 against
+  6,550.5 s over 1,373 chunks); each pair ran on different runners.
+- Finding 9, "687 to 1,373 for the 1 GiB hostile lines": those counts
+  are the U+202E and U+2066 lines; 0xFF and U+200B make one file each.
+- Table 4.1, `bidi-esc` at 32 Mi: the lowest crash peak is 7,642.8 MiB,
+  7,643 rounded.
+- Table 4.2, the five 4 Mi rows, "Build and layout s": the median
+  `buildWallMs` of job 148598447704's full chunks is 0.556, 0.825,
+  1.016, 1.023 and 0.859 s, not 0.7, 1.0, 1.2, 1.2 and 1.0; the 2 Mi
+  rows match.
+- Section 6, the 64 MiB invalid-byte line "fills 1 Gi counted code
+  units, 256 chunks": the 4 Mi `bad-alt` chunks of run 2 held about
+  261,500 bytes each (1,056,718 rendered units, 4 per marker plus a
+  continuation mark per line), so 64 MiB takes about 257 chunks; 1 GiB
+  takes about 4,100, as the note says.
+
+Unverifiable:
+
+- The Mac was shared with other delegates' runs: the local logs do not
+  show it.
+- The 32 Mi `bidi-lit` macOS case was "stopped by hand": its log ends
+  with `Printing failed` in chunk 2 after 657 s and exit code 2, which
+  does not say how it stopped.
+- The 1 GiB `bad-alt` line needs "more than one job's 6 hours": about
+  4,100 chunks at 4 Mi, computed from the run 2 chunks, is confirmed;
+  the time is not, as job 148598447763 was still running at
+  2026-12-09T22:31Z. Its result is not added.
+- The macOS comparison downloaded nothing: the logs hold no record of
+  the local install.
+- The Electron site offers no 45.x pages: not checked.
+
+Conventions the author used, checked and kept: "Print s" in table 4.1
+is the median over runs of each run's median; a median of an even count
+is the upper middle value ("Rendered per chunk" of `benign` 2 Mi and
+`bidi-esc` 4 Mi); the 4,132 full chunks include the five final chunks
+of the `benign` profile, each 88% of a chunk.
+
+RFC-0001: REQ-EXP-002, REQ-SEC-018 and the Design "Exports" paragraph
+changed on `main` (v1.12 split the two requirements, and the paragraph
+now cites REQ-EXP-015), and the test row's requirement column now lists
+REQ-EXP-015 and REQ-SEC-047. Section 6 now quotes v1.14 and proposes
+against it. The test row's text and the unresolved question match
+`main` word for word. RFC-0009 and RFC-0011 mention the export window
+(REQ-EXP-002) in ways a window per chunk keeps true.

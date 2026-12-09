@@ -14,7 +14,12 @@ the packaged app or Forge. NOT RFC edits (proposed only, section 7).
 **Audience**: Mission 7141-65-spikes, then mission 7141-62, owner of
 RFC-0008; the scaffolding mission that writes the `electron` job.
 
-v1.0 (2026-12-09), mission 7141-65-spikes, delegate 4647-6-vitest.
+v1.1 (2026-12-09), independent evidence review 4647-12-rv-vitest: three
+claims corrected (section 3's run start, section 4's `SUMMARY` lines,
+section 8's package count on `xcode-27`); finding 4 and section 9 note
+RFC-0001 v1.14's REQ-STO-005; section 7 re-checked against RFC-0008
+v1.11 on `main`; Verification section added. v1.0 (2026-12-09), mission
+7141-65-spikes, delegate 4647-6-vitest.
 
 Conventions:
 
@@ -39,7 +44,7 @@ Conventions:
 | 1 | `ELECTRON_RUN_AS_NODE=1 <electron> node_modules/vitest/vitest.mjs run` passes 7 of 7 tests in 4 files with exit 0 under the `forks` (default), `threads`, `vmForks` and `vmThreads` pools, on macOS arm64 (locally and on `xcode-27`), `ubuntu-24.04`, `ubuntu-26.04`, `windows-2025`, `ubuntu-24.04-arm`, `ubuntu-26.04-arm` and `windows-11-arm`: every runner of RFC-0008's platform matrix. | verified |
 | 2 | Vitest's main process and every worker report Electron 45.6.2, Node 24.23.0, SQLite 3.54.1, `ELECTRON_RUN_AS_NODE=1` and no `process.type`; `process.execPath` of each worker is the Electron binary. `forks` and `vmForks` workers are child processes of the Electron process the driver started; `threads` and `vmThreads` workers are threads inside it. | verified |
 | 3 | A run whose only test fails exits 1 under `forks` and `threads`, on every OS run. | verified |
-| 4 | The REQ-STO-005 probe passes as a Vitest test in Electron's Node on every OS run: FTS5 with `contentless_delete=1`, contentless delete, JSONB, WAL, and `sqlite_version()` equal to `process.versions.sqlite`. | verified |
+| 4 | The REQ-STO-005 probe passes as a Vitest test in Electron's Node on every OS run: FTS5 with `contentless_delete=1`, contentless delete, JSONB, WAL, and `sqlite_version()` equal to `process.versions.sqlite`. (Review 4647-12: this is REQ-STO-005's `node:sqlite` part; since RFC-0001 v1.14 the requirement also names `onnxruntime-web`'s WebAssembly build running the bundled model, which this spike did not run.) | verified |
 | 5 | A `.ts` test importing a `.ts` module, a `.mjs` test using `createRequire`, and a `vitest.config.ts` all load in Electron's Node (the config's main-process record is written on every run). That Vite loads the config through its native `rolldown` binding there is inferred, not traced. | verified; binding inferred |
 | 6 | The npm `electron` binary is unfused: `RunAsNode`, `EnableNodeOptionsEnvironmentVariable`, `EnableNodeCliInspectArguments` and `GrantFileProtocolExtraPrivileges` read `ENABLE` on every OS run. | verified |
 | 7 | On a copy with only `RunAsNode` off, Electron ignores the variable and runs `vitest.mjs` as its main process (`process.type` `browser`). On macOS and Windows the `forks` pool then fails to start ("child_process.fork() is not supported when the runAsNode fuse is disabled"), exit 1; the `threads` pool passes after a 10 s close timeout. On Linux the copy aborts on its sandbox helper before any JavaScript runs (SIGTRAP). | verified |
@@ -117,7 +122,7 @@ Runs:
   `$S/local-unfused-1.log`, `$S/local-fused-1.log` (not committed).
 - GitHub Actions, workflow `spike-vitest` (`.github/workflows/spike-vitest.yml`
   at the same commit), run 48375076041 (URL in section 10), started
-  2026-12-09T18:32:34Z, push trigger; attempt 2 (`gh run rerun
+  2026-12-09T18:32:33Z, push trigger; attempt 2 (`gh run rerun
   --failed`, 2026-12-09T18:48Z) re-ran only the cancelled `xcode-27`
   job, and the run concluded `success`. Steps: checkout and
   setup-node pinned by the kit's SHAs, `npm ci`,
@@ -143,9 +148,10 @@ whole platform matrix.
 
 ## 4. Results: unfused binary
 
-Every unfused case on every runner was `ok`; each `SUMMARY` line reads
-`"failures":[]`. Wall time per case in ms (the driver's `ms`, process
-start to close), from the `RESULT` lines of each log:
+Every unfused case on every runner was `ok`; each unfused `SUMMARY`
+line reads `"failures":[]` (the fused runs' lines list the cases they
+observed failing, section 5). Wall time per case in ms (the driver's
+`ms`, process start to close), from the `RESULT` lines of each log:
 
 | Case | macOS arm64 (local) | xcode-27 | ubuntu-24.04 | ubuntu-26.04 | windows-2025 | ubuntu-24.04-arm | ubuntu-26.04-arm | windows-11-arm |
 |------|---|---|---|---|---|---|---|---|
@@ -267,10 +273,12 @@ timeout to exit, and fails on Linux.
 
 ## 7. Proposed RFC text
 
-### RFC-0008 v1.8, Design, "Toolchain", Node bullet (owner 7141-62)
+### RFC-0008 v1.11, Design, "Toolchain", Node bullet (owner 7141-62)
 
 Current text, from "Electron bundles" to the end of the bullet (lines
-681-690 of v1.8):
+783-792 of v1.11 on `main` at a6cf8b4; the same words as lines 681-690
+of v1.8, which the author read). RFC-0008 is Accepted since v1.9
+(D7141-107), so the change goes through a pull request (D7141-056):
 
 ```text
 Electron bundles its own Node (24.23 in Electron 45,
@@ -319,8 +327,9 @@ cancellation as a failure of this route.
 
 REQ-BLD-009 exempts "the test steps of the `electron` job (Electron's own
 Node)" and names no route, so it needs no change. Its test-plan row says
-"the `electron` job's test steps run under Electron"; proposed addition
-at the end of that clause, so the row names how it is checked:
+"the `electron` job's test steps run under Electron" (both unchanged at
+v1.11); proposed addition at the end of that clause, so the row names
+how it is checked:
 
 ```text
 the `electron` job's test steps run under Electron, checked by a test
@@ -346,8 +355,9 @@ would then say "documented nowhere; tested by spike 7141-65".
   `electron-v45.6.2-darwin-arm64.zip` SHA-256
   `6b09fcc666a880fa5431730b71c7cf4c8149b02603c025c2e827bc6f8a54f50d`,
   matching the kit's table (`$S/local-setup.log` lines 3-9).
-- On runners, `npm ci` added 58 packages (`ubuntu-24.04` log line 187)
-  and `install.js` checked each zip against `checksums.json` in the
+- On the Linux and Windows runners `npm ci` added 58 packages
+  (`ubuntu-24.04` log line 187), and on `xcode-27` 59, as locally (log
+  line 189); `install.js` checked each zip against `checksums.json` in the
   electron 45.6.2 tarball; `xcode-27` downloaded the same darwin-arm64
   zip as the local run. The arm64 Linux and Windows runners downloaded
   `electron-v45.6.2-linux-arm64.zip` and
@@ -371,6 +381,8 @@ would then say "documented nowhere; tested by spike 7141-65".
 - SHA-256 of the arm64 Electron zips and native packages that runners
   downloaded; repeated timing runs.
 - Electron 46.
+- `onnxruntime-web` under Electron's Node and Vitest, which REQ-STO-005
+  names since RFC-0001 v1.14 (added by review 4647-12).
 
 ## 10. Sources
 
@@ -398,9 +410,69 @@ would then say "documented nowhere; tested by spike 7141-65".
   <https://github.com/nobul-tech/viewsesh/actions/runs/48371701605>,
   job `test (xcode-27)` cancelled, read with `gh run view`, 2026-12-09
 - [RFC-0008](../../rfcs/0008-repository-build-release.md) v1.8,
-  "Toolchain", "CI workflows", REQ-BLD-009;
-  [RFC-0001](../../rfcs/0001-architecture.md) REQ-STO-005;
+  re-checked at v1.11 by review 4647-12, "Toolchain", "CI workflows",
+  REQ-BLD-009; [RFC-0001](../../rfcs/0001-architecture.md) REQ-STO-005
+  (v1.14 for review 4647-12);
   [Vitest record](../engineering/tool-evaluations/vitest.md),
   [Electron record](../engineering/tool-evaluations/electron.md),
   [@electron/fuses record](../engineering/tool-evaluations/electron-fuses.md);
   research [7141-32](7141-32-node-perm-spike.md)
+
+## Verification
+
+Reviewer: 4647-12-rv-vitest, delegated by 7141-65-spikes, independent
+of the author: it read the spike code, the run's job logs and the
+author's local logs, not the author's working notes or report. Date:
+2026-12-09.
+
+Method:
+
+- Spike code (`spikes/vitest/`, `spike-vitest.yml`) read at commit
+  bbfed22 with `git show`; its three kit files have the same blob IDs as
+  `spikes/kit/`'s.
+- Every job log of run 48375076041 fetched again with `gh api
+  .../actions/jobs/<id>/logs` (job 148557466489 has none: HTTP 404), and
+  the run's attempts, jobs and annotation read with `gh run view` and
+  `gh api`; run 48371701605 read the same way. The author's local logs
+  read: `local-setup.log`, `local-unfused-1.log`, `local-fused-1.log`.
+- A script compared every number of sections 3 to 5 (times, pids,
+  thread IDs, exit codes, signals, versions, `execArgv`, fuse lines,
+  printed counts and errors) with the logs' `RESULT`, `FUSES`, `PROBE`
+  and `SUMMARY` lines; it found no difference. The `$GITHUB_WORKSPACE`
+  substitution in Linux paths is the note's own convention.
+- The cited lines of Vitest 5.1.0 and `@electron/fuses` 2.1.3 read in
+  the installed kit; research 7141-32 for Homebrew's SQLite 3.53.2.
+- Section 6's three pages read with the chrome-devtools MCP, and the
+  tag-v45.6.2 file and the runner-images README with `gh api`, on
+  2026-12-09.
+- Section 7's quotations compared with RFC-0008 v1.8 (83f2e02) and v1.11
+  on `main` (a6cf8b4), and with the Vitest record on `main`.
+
+Counts: 52 claims; 47 confirmed, 3 refuted, 2 unverifiable.
+
+Refuted, corrected in v1.1:
+
+- Section 3: run 48375076041 started at 2026-12-09T18:32:33Z (attempt
+  1's `run_started_at`), not 18:32:34Z, when its first jobs started.
+- Section 4: "each `SUMMARY` line reads `"failures":[]`" holds for the
+  unfused runs only; each fused run's line lists `fused-forks-pass`, and
+  on Linux `fused-threads-pass` too.
+- Section 8: `npm ci` added 58 packages on the Linux and Windows
+  runners, but 59 on `xcode-27` (log line 189), as locally.
+
+Unverifiable:
+
+- Section 8: that `install.js` checked each zip against
+  `checksums.json`, that `xcode-27` fetched the local run's zip, and
+  that the arm64 runners fetched the arm64 zips and native packages. No
+  job log prints what `install.js` or `npm ci` fetched; the workers'
+  `platform` records (`darwin-arm64`, `linux-arm64`, `win32-arm64`) and
+  the spike kit's account of `install.js` agree with the claim.
+- Section 8: "Nothing else was downloaded". The logs show no other
+  download by the spike's steps, but no record states the absence.
+
+Changed on `main` since the author wrote, not errors: RFC-0001 v1.14
+adds `onnxruntime-web`'s WebAssembly build to REQ-STO-005 (finding 4,
+section 9); RFC-0008 is at v1.11 and Accepted, and its "Toolchain"
+passage and REQ-BLD-009 test row read word for word as at v1.8
+(section 7).
