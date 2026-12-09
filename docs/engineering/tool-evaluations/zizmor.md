@@ -25,9 +25,10 @@ REQ-BLD-030 choice in "Recommended method": CI runs zizmor as its
 SHA-pinned Action, an exempt step, whose `version` input must equal
 `.github/tool-pins.json` (REQ-BLD-093); `ci:workflow-lint` runs zizmor
 `--offline --persona pedantic` only outside CI.
-v1.4 (2026-12-09), mission 7141-58-rfc8-followup: the "Platforms" rows
-name Ubuntu 26.04 and 24.04, 22.04 having left the platforms
-(D7141-085), and the Linux x64 row's CI run on `main` (S28).
+v1.4 (2026-12-09), mission 7141-58-rfc8-followup: the "Platforms" Linux
+rows name Ubuntu 26.04 and 24.04 (D7141-085 dropped 22.04), and the Linux
+x64 row's CI cell records the `workflow-lint` pass on `main` (S28); doc
+review 3fff-3 (wording, table layout).
 
 Status: approved by the commander on 2026-12-09 (D7141-063), at the
 version this record pins. Phase 2 test: run by mission 7141-40 on macOS
@@ -237,7 +238,7 @@ PyPI wheels that `uv tool install` takes hold only that executable (S11)
 and need Python 3.11 or later (S8).
 
 | OS (D7141-059, D7141-085) | Architecture | Workstation install (`uv tool install zizmor==1.32.0`) | Phase 2 test | CI |
-|----------------|--------------|----------------------------------------------------------|--------------|----|
+|---------------------------|--------------|----------------------------------------------------------|--------------|----|
 | macOS 27 | arm64 | wheel `macosx_11_0_arm64` | passed: mission 7141-40, Darwin 27.0.0 on arm64 (S27), uv 0.13.13 `aarch64-apple-darwin` (S25, `zizmor.log` line 3) | none |
 | Windows 11 | x64 | wheel `win_amd64` | not run | none |
 | Windows 11 | arm64 | wheel `win_arm64` | not run | none |

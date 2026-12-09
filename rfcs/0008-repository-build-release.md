@@ -21,20 +21,27 @@ Versions:
   outside the rules, and the residual risk in "Security and privacy" says
   so; its test row follows; the rules are still not in place (D7141-102).
   B2: the Windows 11 x64 row is smoke-tested on the newest feature update
-  only, and the older one stays untested on x64 and is marked so in the
-  release notes (REQ-BLD-085, P8), as is the "Windows 11 on x64"
-  question's suggested answer. N2: a `pin-bump` pull request also moves a
-  pin a workflow repeats (REQ-BLD-094, its test row and "Toolchain
-  pins"). N3: in "Rulesets", only the identity that `release.yml` tags
-  with may create `v*` tags. N4: REQ-BLD-092's test row is an
-  integration test, and the `test` job fetches gitleaks for it too. N5:
-  REQ-BLD-010's test row checks the floor job's Node archive. N6:
-  "Security and privacy" lists REQ-BLD-068 and 095, which RFC-0004 v1.12
-  maps to T13 and T14. N8: the amendment's "Acceptance" bullet also
-  replaces RFC-0000's line on changing accepted RFCs. "Bring-up" records
-  steps 1 to 3 as done, and "Squash merges or merge commits?" records the
-  rebase merges used since the first push, leaving the question open.
-
+  only; the older one stays untested on x64, and the release notes say so
+  (REQ-BLD-085, P8); the "Windows 11 on x64" question's suggested answer
+  says the same. N2: a `pin-bump` pull request also moves a pin a
+  workflow repeats (REQ-BLD-094, its test row and "Toolchain pins"). N3:
+  in "Rulesets", only the identity that `release.yml` tags with may
+  create `v*` tags. N4: REQ-BLD-092's test row is an integration test,
+  and the `test` job fetches gitleaks for it too. N5: REQ-BLD-010's test
+  row checks the floor job's Node archive. N6: "Security and privacy"
+  lists REQ-BLD-068 and 095, which RFC-0004 v1.12 maps to T13 and T14.
+  N8: the amendment's "Acceptance" bullet also replaces RFC-0000's line
+  on changing accepted RFCs. "Bring-up" records steps 1 to 3 as done,
+  "Squash merges or merge commits?" records the rebase merges used since
+  the first push, leaving the question open, and "Changes other documents
+  need" records this mission's changes. Doc review 3fff-1, wording only:
+  "Branches and merging" no longer says the deny rules name the GitHub
+  MCP server's tools today; Summary and "Amendments to RFC-0000" say
+  that RFC-0000 changes only through a new RFC by its own rule; the
+  "Acceptance" bullet lists its three replacements in one sentence;
+  "Bring-up" step 1 names the repository; the `v*` tags row and
+  REQ-BLD-073's test row are reworded; "Security and privacy" lists ID
+  runs as ranges.
 - v1.6 (2026-12-09, mission 7141-55-rfc8-accept): acceptance review
   1bc5-1, wording only; no requirement changed. Motivation glosses
   D7141-017 apart from D7141-016, and "CI workflows" lists its CI review
@@ -198,10 +205,10 @@ Releases carry one version for the whole repository, a build identity that
 names the commit, and an artifact set per supported OS and architecture,
 published only with the maintainer's approval. This RFC fixes the
 project's naming conventions and amends the accepted
-[RFC-0000](0000-rfc-process.md), which changes only through a new RFC
-(Design, "Amendments to RFC-0000"): how an RFC is accepted, the
-requirement area `BLD` (repository, build, CI and release), and the
-traceability rule (REQ-BLD-041, 042).
+[RFC-0000](0000-rfc-process.md), which by its own rule changes only
+through a new RFC (Design, "Amendments to RFC-0000"): how an RFC is
+accepted, the requirement area `BLD` (repository, build, CI and release),
+and the traceability rule (REQ-BLD-041, 042).
 
 ## Motivation
 
@@ -443,19 +450,19 @@ From section D, "Test strategy", of
 
 ### Amendments to RFC-0000
 
-[RFC-0000](0000-rfc-process.md) is Accepted (D7141-076), so it changes
-only through a new RFC; this RFC is that RFC, and RFC-0000 is read with
-these changes:
+[RFC-0000](0000-rfc-process.md) is Accepted (D7141-076), so by its own
+rule it changes only through a new RFC; this RFC is that RFC, and
+RFC-0000 is read with these changes:
 
 - **Acceptance.** An RFC is accepted by the commander's word in a
   session, or by the session commander under his delegation once it meets
   RFC-0000 and every decision and principle. Each acceptance is recorded
   as a decision citing those words, and the status change is committed on
-  `main` (D7141-056, D7141-071, D7141-076). This replaces RFC-0000's
-  "Merging the PR accepts the RFC (D7141-016)" and the "Merged" meaning of
-  Accepted in its lifecycle table. Every later change to an accepted RFC
-  goes through a pull request (D7141-056). It also replaces RFC-0000's
-  "An accepted RFC changes only through a new RFC or a status update".
+  `main` (D7141-056, D7141-071, D7141-076). Every later change to an
+  accepted RFC goes through a pull request (D7141-056). This replaces
+  RFC-0000's "Merging the PR accepts the RFC (D7141-016)", the "Merged"
+  meaning of Accepted in its lifecycle table, and its "An accepted RFC
+  changes only through a new RFC or a status update".
 - **Areas.** `BLD` (repository, build, CI and release) joins RFC-0000's
   requirement areas.
 - **Traceability.** `npm run trace` fails for a requirement without a test
@@ -1003,7 +1010,7 @@ with no trailer, which REQ-BLD-054 fails; agents update a branch with
 | Ruleset | Rules |
 |---------|-------|
 | `main` | Pull request required; required checks `ci-ok`, `pr-ok` and CodeQL, all on Linux, and no job of `platforms.yml` or `pins.yml` (D7141-095); conversations resolved; force pushes and deletion blocked; one merge method (Unresolved questions); required approvals 0 while there is one maintainer (D7141-062); no bypass actor |
-| `v*` tags | Creation only by the identity `release.yml` tags with (the GitHub Actions bypass, or the release tool's GitHub App if it creates the tag); update and deletion blocked; only `release.yml` requests `contents: write` |
+| `v*` tags | Creation only by the identity `release.yml` tags with (GitHub Actions as the ruleset's bypass actor, or the release tool's GitHub App if that App creates the tag); update and deletion blocked; only `release.yml` requests `contents: write` |
 
 `.github/settings.json` holds the settings of 7141-5 section 9.4: secret
 scanning and push protection, private vulnerability reporting (RFC-0004
@@ -1020,9 +1027,10 @@ leak check was clean, and `main` was squashed and pushed on 2026-12-09,
 in a SHA-256 repository, with `origin` configured. Steps 4 and 5 are
 pending. Order:
 
-1. Its security settings are turned on with `gh` (D7141-075): secret
-   scanning, push protection, private vulnerability reporting, Dependabot
-   alerts and security updates and Discussions on, the wiki off.
+1. The repository's security settings are turned on with `gh`
+   (D7141-075): secret scanning, push protection, private vulnerability
+   reporting, Dependabot alerts and security updates and Discussions on,
+   the wiki off.
 2. The guards and the verified leak check, gitleaks over the tree and the
    history included, land on the local `main` (D7141-010, D7141-063);
    until then agents merge mission branches locally whenever a merge
@@ -1069,13 +1077,13 @@ pending. Order:
 - Claude Code and the agent CLI 1.x can each deny an MCP tool by name, so
   REQ-BLD-073 reaches the GitHub MCP server's tools as well as commands.
   Agents configure that server under the name `github` in every harness,
-  so the rules name `mcp__github__<tool>` in Claude Code and
-  `Mcp(github:<tool>)` in the agent CLI; a GitHub connector, whose tool
-  names the harness generates, stays outside them ("Security and
-  privacy"). Mission 7141-54-followups probed such rules on 2026-12-09
-  with a throwaway stdio server named `github` that offered `get_me` and
-  `merge_pull_request` and logged each call, each probe run twice, with
-  the deny rule and without it:
+  so REQ-BLD-073's rules, once in place, name `mcp__github__<tool>` in
+  Claude Code and `Mcp(github:<tool>)` in the agent CLI; a GitHub
+  connector, whose tool names the harness generates, stays outside them
+  ("Security and privacy"). Mission 7141-54-followups probed such rules
+  on 2026-12-09 with a throwaway stdio server named `github` that offered
+  `get_me` and `merge_pull_request` and logged each call, each probe run
+  twice, with the deny rule and without it:
   - Claude Code 2.1.339 (`claude -p`, the deny rule passed with
     `--settings`, both tools allowed with `--allowedTools`):
     `mcp__github__merge_pull_request` in `permissions.deny` removed the
@@ -1398,12 +1406,11 @@ requires:
   (RFC-0004 T13, T16). A token of the agents' own without
   administration, environment or deployment-approval rights would make
   REQ-BLD-064 hold by permission ("Branches and merging").
-- The security requirements here (REQ-BLD-010, 015, 033, 035, 053, 054,
-  055, 056, 064, 066, 068, 073, 077, 083, 086, 087 to 093, 094, 095 and
-  096) are outside RFC-0004 REQ-SEC-150's cross-check, which covers
-  `REQ-SEC` IDs; RFC-0004's threat table maps them all (T2, T13 to T16,
-  T24), 087 to 093 since its v1.8, 010, 094 and 096 since its v1.11, and
-  068 and 095 since its v1.12.
+- The security requirements here (REQ-BLD-010, 015, 033, 035, 053 to
+  056, 064, 066, 068, 073, 077, 083 and 086 to 096) are outside RFC-0004
+  REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs; RFC-0004's threat
+  table maps them all (T2, T13 to T16, T24), 087 to 093 since its v1.8,
+  010, 094 and 096 since its v1.11, and 068 and 095 since its v1.12.
 
 ## Test plan
 
@@ -1455,7 +1462,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit in a generated repository: the changelog section lists every `feat` and `fix` subject since the previous tag; workflow check of `release.yml`: one `package` and smoke job per row of "Release artifacts", on its smoke runner, with RFC-0010's network run; `publish` needs every smoke job, the maintainer's signature file, REQ-UPD-017 and REQ-SEC-315's key-change check, names the `release` environment and sets `make_latest`; with signing secrets configured, the macOS job signs, notarizes and staples; the "not smoke-tested" and unsigned notes come from the matrix and the secrets' presence | REQ-BLD-060 to 066 |
 | Unit over the packager configuration and workflow check of `release.yml`: the signed-build constant is true only in the macOS build that the release workflow signs with Developer ID and notarizes; a dev or test build and an unsigned release build embed false; an injected notarization or stapling failure fails the release before `publish`; the packaging test reads the constant back from each artifact | REQ-BLD-096 |
 | The first release's hosted run, recorded in the validation report: every artifact exists per OS and architecture, publishing waited for the smoke jobs and the maintainer's approval | REQ-BLD-061, 062, 064 |
-| The settings files hold the deny rules; scripted agent calls in Claude Code and Cursor are each denied: approving a pending deployment through `gh api` REST, through the GraphQL `approveDeployments` mutation and through `curl`; changing the `release` environment, a ruleset and a repository setting, the last through `gh repo edit` too; setting or deleting a secret or variable of the `release` environment with `gh secret` and `gh variable` and `--env release`; `gh release create`, `gh release edit` and `npm publish`; where the harness can deny MCP tools, each such tool of a GitHub MCP server configured as `github` is denied | REQ-BLD-073 |
+| The settings files hold the deny rules; scripted agent calls in Claude Code and Cursor are each denied: approving a pending deployment through `gh api` REST, through the GraphQL `approveDeployments` mutation and through `curl`; changing the `release` environment, a ruleset and a repository setting, the last through `gh repo edit` too; setting or deleting a secret or variable of the `release` environment through `gh secret` and `gh variable` with `--env release`; `gh release create`, `gh release edit` and `npm publish`; where the harness can deny MCP tools, each such tool of a GitHub MCP server configured as `github` is denied | REQ-BLD-073 |
 | Unit: a README platform table that omits a "Supported platforms" row, uses another status word, or marks CI-tested a row the CI matrix does not run each fail; a manual-run row is not compared | REQ-BLD-067 |
 | Workflow check of `release.yml`: npm publishing happens only in `publish`, with provenance and the release's version | REQ-BLD-083 |
 | Unit: a generated asset list with one misnamed asset fails the name check before `publish`, naming it; the update-feed names, a `-setup.exe` and `-full.nupkg` pair and the four SBOM names (`desktop` and `cli`, `cdx` and `spdx`) pass, and `viewsesh-<version>-sbom.json` fails | REQ-BLD-084 |

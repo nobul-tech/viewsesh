@@ -204,16 +204,17 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     new ID, REQ-HRN-045, since accepted IDs are frozen (D7141-041).
 - **Next** (every open to-do in the session's record, in order):
   1. **Small follow-ups.** The arm64 runners join `platforms.yml` with the
-     scaffolding's platform-matrix jobs (RFI 7141-53-2); `doc-reviewer.md`
-     exempts YAML front matter from its 80-column rule once markdownlint's
-     MD013 behaviour is confirmed (RFI 7141-54-2; mission 7141-59);
-     `credential-deny-rules.md` records the MCP deny syntax both harnesses
-     accept (mission 7141-59); by pull request (D7141-056): RFC-0005
-     REQ-HRN-042 names the `followed` result (mission 7141-59), RFC-0009's
-     v1.5 line names "session commander 7141" and its linkify-it question
-     links the test-only dependency question (mission 7141-59), RFC-0000
-     line 31 follows D7141-056's pull-request process (RFC-0008's
-     amendment).
+     scaffolding's platform-matrix jobs (RFI 7141-53-2). Mission 7141-59
+     carries these: `doc-reviewer.md` exempts YAML front matter from its
+     80-column rule once markdownlint's MD013 behaviour is confirmed
+     (RFI 7141-54-2); `credential-deny-rules.md` records the MCP deny
+     syntax both harnesses accept; by pull request (D7141-056), RFC-0005's
+     `followed` result takes the new REQ-HRN-045, since REQ-HRN-042 is
+     frozen (D7141-041), and RFC-0009's v1.5 line names
+     "session commander 7141" and its linkify-it question links the
+     test-only dependency question. RFC-0008's amendment, not an edit of
+     RFC-0000, replaces RFC-0000 line 31 with D7141-056's pull-request
+     process.
   2. **Accept RFC-0008** once mission 7141-58 merges (D7141-071, recorded
      per D7141-056).
   3. **Repository rules.** No ruleset is applied yet (RFC-0008
