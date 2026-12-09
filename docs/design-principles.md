@@ -9,45 +9,47 @@ in [rfcs/](../rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.30 (2026-12-09): P21 cites D7141-138 (the `lint:instructions` check). v1.29:
-P1 cites D7141-123 (the semantic search backend always runs); P4 cites
-D7141-123, 126 to 128, 131 to 133 and 135 (embedding whatever the setting;
-pause, resume and reindex; file locations, synced and network folders, backups
-and indexers, Windows access control); P5 cites D7141-118 (the CLI's JSON output
-in v0.1, an MCP server in v0.2); P9 cites D7141-129 (log retention); P11 cites
-D7141-130 and 134 (crash data, path hashes); P13 cites D7141-115, 119 to 122 and
-136 (axe-core, the CodeQL and attestation Actions, Sigstore entries, `yaml`,
-release-please); P14 cites D7141-124 and 137 (harness evals, CPython for the
-oracles); new P21 (D7141-125); the Intent states its scope positively
-(D7141-125); doc review 7084-8 brought the new clauses of P4, P9, P11, P13 and
-P14 to their decisions' wording. v1.28: P3 places the search index file in a
-subdirectory of the library, as D7141-116 does (doc review 2e00-5); doc review
-2e00-6 dropped a comma from that clause (no principle changed). v1.27: P3 cites
-D7141-116 (a separate derived search index file); P13 cites D7141-117 (the
-search model's pin). v1.26: P1, P4, P9 and P13 cite D7141-108 to 114 (semantic
-search alpha in v0.1, bundled model, runtime, pins, scale); P9 retitled for
-deletion in v0.2; doc review 9deb-14 split P1, P4, P9 and P13 into shorter
-sentences and shortened P9's new title (no principle changed). v1.25: P1 cites
-D7141-105 and P4 cites D7141-106 (search), P12 cites D7141-107 (RFC-0008
-accepted); doc review 9deb-11 reworded P1 (no principle changed). v1.24: P18's
-squash author is the address the commander chose for the merging account
-(D7141-104, RFI 7141-89). v1.23: P18 adds the squash commit's author
-(D7141-104). v1.22: P18 adds squash-only merges (D7141-103). v1.21: the version
-paragraph, P13 and P14 refilled (cosmetic, D7141-049; no principle changed).
-v1.20: P14 cites D7141-102. v1.19: doc review 2c6d-6 applied to P4, P13, P14 and
-P15 (wording; no principle changed). v1.18: P4 cites D7141-101. v1.17: P4 cites
-D7141-100. v1.16: P12 cites D7141-098 and 099 (RFC-0005 and RFC-0009 accepted).
-v1.15: P12 cites D7141-097 (RFC-0010 accepted). v1.14: P13, P14 and P19 cite
-D7141-093 to 096. v1.13: P4, P10, P12 to P16 and P18 cite D7141-082 to 092.
-v1.12: P17 cites D7141-081. v1.11: P13 cites D7141-080. v1.10: P17 cites
-D7141-079. v1.9: P12 cites D7141-078 (RFC-0007 accepted). v1.8: P11, P12 and P16
-cite D7141-073 to D7141-077 (decision audit 7141-39). v1.7: P10 (rendering), P12
-(delegated acceptance) and P13 (approvals, security releases) cite D7141-069 to
-D7141-072. v1.6: D7141-056 to D7141-068 cited; P4 allows the update fetch
-(D7141-061). v1.5: P11 cites D7141-055, P13 cites D7141-054. v1.4: P14 cites
-D7141-052, P15 cites D7141-053. v1.3: P20 (decisions and principles check each
-other); decision IDs are `D<sid4>-<nnn>`. v1.2: citations list decisions first.
-v1.1: P17 cites D7141-049. v1.0: first version.
+v1.30 (2026-12-09): P21 cites D7141-138 (the `lint:instructions` check); P13
+cites D7141-141 (`REVIEW.md` in place of a hosted review bot), P14 cites
+D7141-139 (observe mode for the test-first hook and the mutation gate), P16
+cites D7141-140 (harness targets). v1.29: P1 cites D7141-123 (the semantic
+search backend always runs); P4 cites D7141-123, 126 to 128, 131 to 133 and 135
+(embedding whatever the setting; pause, resume and reindex; file locations,
+synced and network folders, backups and indexers, Windows access control); P5
+cites D7141-118 (the CLI's JSON output in v0.1, an MCP server in v0.2); P9 cites
+D7141-129 (log retention); P11 cites D7141-130 and 134 (crash data, path
+hashes); P13 cites D7141-115, 119 to 122 and 136 (axe-core, the CodeQL and
+attestation Actions, Sigstore entries, `yaml`, release-please); P14 cites
+D7141-124 and 137 (harness evals, CPython for the oracles); new P21 (D7141-125);
+the Intent states its scope positively (D7141-125); doc review 7084-8 brought
+the new clauses of P4, P9, P11, P13 and P14 to their decisions' wording. v1.28:
+P3 places the search index file in a subdirectory of the library, as D7141-116
+does (doc review 2e00-5); doc review 2e00-6 dropped a comma from that clause (no
+principle changed). v1.27: P3 cites D7141-116 (a separate derived search index
+file); P13 cites D7141-117 (the search model's pin). v1.26: P1, P4, P9 and P13
+cite D7141-108 to 114 (semantic search alpha in v0.1, bundled model, runtime,
+pins, scale); P9 retitled for deletion in v0.2; doc review 9deb-14 split P1, P4,
+P9 and P13 into shorter sentences and shortened P9's new title (no principle
+changed). v1.25: P1 cites D7141-105 and P4 cites D7141-106 (search), P12 cites
+D7141-107 (RFC-0008 accepted); doc review 9deb-11 reworded P1 (no principle
+changed). v1.24: P18's squash author is the address the commander chose for the
+merging account (D7141-104, RFI 7141-89). v1.23: P18 adds the squash commit's
+author (D7141-104). v1.22: P18 adds squash-only merges (D7141-103). v1.21: the
+version paragraph, P13 and P14 refilled (cosmetic, D7141-049; no principle
+changed). v1.20: P14 cites D7141-102. v1.19: doc review 2c6d-6 applied to P4,
+P13, P14 and P15 (wording; no principle changed). v1.18: P4 cites D7141-101.
+v1.17: P4 cites D7141-100. v1.16: P12 cites D7141-098 and 099 (RFC-0005 and
+RFC-0009 accepted). v1.15: P12 cites D7141-097 (RFC-0010 accepted). v1.14: P13,
+P14 and P19 cite D7141-093 to 096. v1.13: P4, P10, P12 to P16 and P18 cite
+D7141-082 to 092. v1.12: P17 cites D7141-081. v1.11: P13 cites D7141-080. v1.10:
+P17 cites D7141-079. v1.9: P12 cites D7141-078 (RFC-0007 accepted). v1.8: P11,
+P12 and P16 cite D7141-073 to D7141-077 (decision audit 7141-39). v1.7: P10
+(rendering), P12 (delegated acceptance) and P13 (approvals, security releases)
+cite D7141-069 to D7141-072. v1.6: D7141-056 to D7141-068 cited; P4 allows the
+update fetch (D7141-061). v1.5: P11 cites D7141-055, P13 cites D7141-054. v1.4:
+P14 cites D7141-052, P15 cites D7141-053. v1.3: P20 (decisions and principles
+check each other); decision IDs are `D<sid4>-<nnn>`. v1.2: citations list
+decisions first. v1.1: P17 cites D7141-049. v1.0: first version.
 
 A principle changes only through a new decision that supersedes its source.
 
@@ -153,10 +155,12 @@ A principle changes only through a new decision that supersedes its source.
   test passes, `yaml` 2.9.1 at the Phase 2 gate, and the CodeQL and attestation
   Actions by explicit exception, with the attestation test free to write to
   Sigstore's public log; releases run the release-please CLI with a GitHub App
-  token (D7141-002, D7141-009, D7141-012, D7141-045, D7141-054, D7141-062,
-  D7141-063, D7141-069, D7141-070, D7141-080, D7141-082, D7141-090, D7141-093,
-  D7141-094, D7141-110, D7141-112, D7141-113, D7141-115, D7141-117, D7141-119,
-  D7141-120, D7141-121, D7141-122, D7141-136).
+  token. A hosted review bot's mechanisms come through the generated
+  `REVIEW.md`, and the bot itself waits for a later evaluation (D7141-002,
+  D7141-009, D7141-012, D7141-045, D7141-054, D7141-062, D7141-063, D7141-069,
+  D7141-070, D7141-080, D7141-082, D7141-090, D7141-093, D7141-094, D7141-110,
+  D7141-112, D7141-113, D7141-115, D7141-117, D7141-119, D7141-120, D7141-121,
+  D7141-122, D7141-136, D7141-141).
 - **P14 The tooling gets the product's discipline.**
   [Agentic practices](engineering/agentic-development.md#principles)
   (D7141-015); hooks and scripts are product-grade TypeScript, test oracles
@@ -173,7 +177,9 @@ A principle changes only through a new decision that supersedes its source.
   Behavioural evals of the harness use each harness's own CLI in print mode
   on the maintainer's subscriptions, each eval on the most cost-efficient
   model that serves it, and run at every harness change and weekly, with no
-  budget limit (D7141-124).
+  budget limit (D7141-124). The `test-first` hook and the mutation gate start
+  in observe mode and enforce after a later decision: ten feature pull
+  requests for the hook, a nightly baseline for the gate (D7141-139).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,
@@ -184,13 +190,14 @@ A principle changes only through a new decision that supersedes its source.
 
 ## Agents and documentation
 
-- **P16 One guide for every agent.** `AGENTS.md` is canonical, tool files
-  only add to it at repo and directory level, and these principles load in
-  every session. Work is delegated, every delegate reads the same core
-  files and carries the learning forward, mission worktrees last until the
-  session ends, and the progress log is updated at every prompt turn
-  (D7141-019, D7141-048, D7141-073, D7141-074, D7141-092;
-  [RFC-0005](../rfcs/0005-agent-harness.md)).
+- **P16 One guide for every agent.** `AGENTS.md` is canonical, tool files only
+  add to it at repo and directory level, and these principles load in every
+  session. Work is delegated, every delegate reads the same core files and
+  carries the learning forward, mission worktrees last until the session ends,
+  and the progress log is updated at every prompt turn. The harness artifacts
+  target Claude Code and Cursor, and a generator for another harness is added
+  when a maintainer uses one (D7141-019, D7141-048, D7141-073, D7141-074,
+  D7141-092, D7141-140; [RFC-0005](../rfcs/0005-agent-harness.md)).
 - **P17 Markdown is readable, concise and links instead of copying**;
   cosmetic fixes are made, never deferred, and an independent reviewer
   checks every file, in Claude Code and Cursor alike, a generated file

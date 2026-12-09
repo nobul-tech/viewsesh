@@ -381,8 +381,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     instructions (D7141-125). An independent meaning check compared all
     26 rewritten rules with the decisions they cite and corrected 6 that
     had widened or narrowed. D7141-138 records the `lint:instructions`
-    check behind P21 (session commander; review after); decisions v1.38,
-    principles v1.30.
+    check behind P21, and D7141-139 to 141 record research 7141-71's
+    settled RFIs: the test-first hook and the mutation gate start in
+    observe mode, the harness artifacts target Claude Code and Cursor,
+    and no hosted review bot is evaluated now (all by the session
+    commander; review after); decisions v1.38, principles v1.30.
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-65 (spikes: the writer lock on Windows
      and Linux, `getPathForFile`, `utilityProcess` and `--permission`,
@@ -391,9 +394,7 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      and where an approximate index is needed, query time while
      embedding runs), 7141-68 (RFC-0012's amendments to other
      documents), 7141-70 (scaffolding), 7141-72 (this log, the decision
-     rows, the follow-ups), 7141-73 (RFC-0005 v1.6 area rules and a
-     test-first hook, RFC-0008 mutation testing and review rules, a new
-     RFC-0014 on harness evaluation) and 7141-74 (RFC-0013), under the
+     rows, the follow-ups) and 7141-74 (RFC-0013), under the
      commander's "90) proceed with all work that is not blocked. all
      missions are approved to download packages adhering to web
      standards and tool-eval guidance." (RFI 7141-90).
