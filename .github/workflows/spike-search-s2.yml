@@ -1,0 +1,71 @@
+# Spike 7141-67 S2 (research 7141-61 section 14): embedding throughput of
+# granite-97m-multilingual-r2, granite-small-english-r2 (int8) and blink-8M
+# at sequence lengths 64, 128, 256, 512 and S6's real mix, batch sizes 1, 8
+# and 32, one thread (under node --permission) and four (without it), on
+# the reference runner (ubuntu-24.04, three separate jobs for the spread)
+# and the other runners. Runs spike/search/s2/s2-runner.ts on the
+# .node-version Node (26.13.1). Throwaway: lives only on branch
+# docs/7141-67-search-spike-runs-s2 and is never merged. Results go to the
+# job log as S2-CELL / S2-PROC lines (no artifacts). Actions pinned by
+# commit as ci.yml pins them (REQ-SEC-152, D7141-093); runners by version;
+# values reach run: only through env:.
+name: spike-search-s2
+
+on:
+  push:
+    branches: [docs/7141-67-search-spike-runs-s2]
+    paths:
+      - "spike/search/s2/**"
+      - ".github/workflows/spike-search-s2.yml"
+
+permissions: {}
+
+jobs:
+  s2:
+    name: s2 (${{ matrix.os }} rep ${{ matrix.rep }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, rep: 1 }
+          - { os: ubuntu-24.04, rep: 2 }
+          - { os: ubuntu-24.04, rep: 3 }
+          - { os: ubuntu-24.04-arm, rep: 1 }
+          - { os: windows-2025, rep: 1 }
+          - { os: windows-11-arm, rep: 1 }
+          - { os: xcode-27, rep: 1 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Runner facts
+        env:
+          IMAGE_OS: ${{ runner.os }}
+          RUNNER_ARCH_NAME: ${{ runner.arch }}
+        run: |
+          echo "runner os=${IMAGE_OS} arch=${RUNNER_ARCH_NAME} image=${ImageOS:-?} version=${ImageVersion:-?}"
+          uname -a
+      # The repository's Node (.node-version, 26.13.1)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Versions
+        run: |
+          node -p "process.version + ' sqlite ' + process.versions.sqlite"
+          npm --version
+      - name: Install the spike packages (lockfile, scripts off)
+        working-directory: spike/search
+        run: npm ci --ignore-scripts
+      - name: Fetch the pinned models (size and SHA-256 checked)
+        run: node spike/search/fetch-models.ts "$RUNNER_TEMP/models"
+      - name: S2 runs
+        env:
+          RUNNER_LABEL: ${{ matrix.os }}-rep${{ matrix.rep }}
+        run: node spike/search/s2/s2-runner.ts --models-dir "$RUNNER_TEMP/models" --label "$RUNNER_LABEL"
