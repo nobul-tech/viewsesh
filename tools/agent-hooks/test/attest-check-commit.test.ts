@@ -4,8 +4,10 @@
 // and a text check that ci.yml runs it on each push to `main`.
 //
 // Fixtures are synthetic: people at example.com, the agent identity
-// info@nobul.tech, and the Dependabot address read at run time from the
-// repository's own `.github/bot-authors.json`.
+// info@nobul.tech, a noreply-shaped merging account at example.com (the
+// squash author of D7141-104; never the real one), and the Dependabot
+// address read at run time from the repository's own
+// `.github/bot-authors.json`. Shared contract v1.1 items A to G.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,8 +27,10 @@ const VENDOR = 'noreply' + AT + 'anthropic.com';
 const PAT = 'pat.doe' + AT + 'example.com';
 const SAM = 'sam.roe' + AT + 'example.com';
 const OTHER_AGENT = 'agent' + AT + 'example.com';
+const MERGER = '12345+merger' + AT + 'users.noreply.example.com';
 const BOT: string = JSON.parse(fs.readFileSync(path.join(ROOT, '.github', 'bot-authors.json'), 'utf8')).bots[0].author_email;
 const OPTS: CheckOptions = { agentEmail: AGENT, bots: [BOT] };
+const WITH_AUTHOR: CheckOptions = { agentEmail: AGENT, bots: [BOT], author: MERGER };
 
 const ATTESTED = [
   'Assisted-by: claude-code:example-model-a',
@@ -106,6 +110,30 @@ test('REQ-HRN-101 checkCommit honours the agent identity it is given (--agent-em
   passes(OTHER_AGENT, AGENT_MSG, other);
   fails(OTHER_AGENT, UNATTESTED_MSG, /REQ-HRN-021/, other);
   fails(AGENT, AGENT_MSG, /REQ-(HRN|BLD)-\d{3}/, other);
+});
+
+test('REQ-HRN-101 checkCommit passes an attested commit by the --author address, Signed-off-by included (D7141-104)', () => {
+  passes(MERGER, AGENT_MSG, WITH_AUTHOR);
+  passes(MERGER, SQUASH_MSG, WITH_AUTHOR);
+  passes(AGENT, SQUASH_MSG, WITH_AUTHOR);
+  fails(MERGER, SQUASH_MSG, /REQ-(HRN|BLD)-\d{3}/);
+  fails(MERGER, BARE_MSG, /REQ-HRN-022|REQ-BLD-054/, WITH_AUTHOR);
+  fails(PAT, AGENT_MSG, /REQ-(HRN|BLD)-\d{3}/, WITH_AUTHOR);
+});
+
+test('REQ-HRN-101 checkCommit compares addresses without regard to case', () => {
+  passes(AGENT.toUpperCase(), AGENT_MSG);
+  passes('Pat.Doe' + AT + 'Example.COM', PERSON_MSG);
+  passes(MERGER.toUpperCase(), SQUASH_MSG, WITH_AUTHOR);
+  passes(BOT.toUpperCase(), BOT_MSG);
+  fails(AGENT.toUpperCase(), UNATTESTED_MSG, /REQ-HRN-021/);
+});
+
+test('REQ-HRN-101 checkCommit reads a Signed-off-by address from inside < and >', () => {
+  const nameIsAnAddress = message('fix: synthetic change', 'Description.', `Signed-off-by: ${SAM} <${PAT}>`);
+  passes(PAT, nameIsAnAddress);
+  fails(SAM, nameIsAnAddress, /REQ-HRN-022|REQ-BLD-054/);
+  fails(PAT, message('fix: synthetic change', 'Description.', `Signed-off-by: ${PAT}`), /REQ-HRN-022|REQ-BLD-054/);
 });
 
 // ---- the command line over generated git repositories ----
@@ -209,6 +237,17 @@ test('REQ-HRN-101 check-commit honours --agent-email', () => {
   assert.equal(r.status, 0, r.out);
 });
 
+test('REQ-HRN-101 check-commit --author passes a squash commit by the merging account', () => {
+  const dir = repo();
+  const bots = botsFile();
+  const sha = commitAs(dir, MERGER, SQUASH_MSG);
+  const without = check(dir, [sha, '--bots', bots]);
+  assert.equal(without.status, 1, without.out);
+  const r = check(dir, [sha, '--bots', bots, '--author', MERGER]);
+  assert.equal(r.status, 0, r.out);
+  assert.equal(check(dir, [sha, '--bots', bots, '--author']).status, 2, '--author without its value');
+});
+
 test('REQ-HRN-101 check-commit checks the named revision, not HEAD', () => {
   const dir = repo();
   const bots = botsFile();
@@ -254,6 +293,14 @@ test("REQ-HRN-101 ci.yml's trailers job runs attest check-commit on a push to ma
   assert.ok(trailers !== '', 'ci.yml has a trailers job');
   assert.match(trailers, /npm run attest -- check-commit/);
   assert.match(trailers, /github\.event_name == 'push'/);
+  // The squash author is the pushing account's noreply address, built at run
+  // time from env values, never from a tracked address (D7141-104; REQ-BLD-053).
+  assert.match(trailers, /--author "\$\{?ACTOR_ID\}?\+\$\{?ACTOR\}?@users\.noreply\.github\.com"/);
+  assert.match(trailers, /^\s+ACTOR_ID: \$\{\{ github\.actor_id \}\}\s*$/m);
+  assert.match(trailers, /^\s+ACTOR: \$\{\{ github\.actor \}\}\s*$/m);
+  for (const l of trailers.split('\n')) {
+    if (/\$\{\{[^}]*github\.actor/.test(l)) assert.match(l, /^\s+[A-Z][A-Z0-9_]*: \$\{\{/, `only env: entries read github.actor: ${l}`);
+  }
   const ciOk = jobBlock(yaml, 'ci-ok');
   const needs = /needs:\s*\[([^\]]*)\]/.exec(ciOk);
   assert.ok(needs !== null, 'ci-ok lists its needs');

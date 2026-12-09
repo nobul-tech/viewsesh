@@ -10,10 +10,16 @@
 export type CommitFacts = { authorEmail: string; message: string };
 
 export type CheckOptions = {
-  /** The agent identity's address (`--agent-email`, default `info@nobul.tech`). */
+  /** The address of agents' own commits (`--agent-email`, default `info@nobul.tech`). */
   agentEmail: string;
   /** Allow-listed bot author addresses (`author_email` in `.github/bot-authors.json`). */
   bots: string[];
+  /**
+   * The squash author (`--author`, the merging account's GitHub noreply
+   * address, D7141-104): an attested commit by it passes the author rule
+   * and may carry `Signed-off-by`. No default.
+   */
+  author?: string;
 };
 
 /** `ok` is true when the commit passes; each finding names the rule it breaks. */

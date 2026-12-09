@@ -4,8 +4,10 @@
 // touches the network.
 //
 // Fixtures are synthetic: people at example.com, the agent identity
-// info@nobul.tech, and the Dependabot address read at run time from the
-// repository's own `.github/bot-authors.json`.
+// info@nobul.tech, a noreply-shaped merging account at example.com (the
+// squash author of D7141-104; never the real one), and the Dependabot
+// address read at run time from the repository's own
+// `.github/bot-authors.json`. Shared contract v1.1 items A to G.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,7 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { parseTrailers } from '../src/attest/trailers.ts';
-import { buildSquash, type PrCommit, type PrView, type SquashOptions } from '../src/attest/squash.ts';
+import { buildSquash, checkCommitCount, type PrCommit, type PrView, type SquashOptions } from '../src/attest/squash.ts';
 
 const CLI = fileURLToPath(new URL('../src/attest/cli.ts', import.meta.url));
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -27,8 +29,10 @@ const VENDOR = 'noreply' + AT + 'anthropic.com';
 const PAT = 'pat.doe' + AT + 'example.com';
 const SAM = 'sam.roe' + AT + 'example.com';
 const OTHER_AGENT = 'agent' + AT + 'example.com';
+const MERGER = '12345+merger' + AT + 'users.noreply.example.com';
 const BOT: string = JSON.parse(fs.readFileSync(path.join(ROOT, '.github', 'bot-authors.json'), 'utf8')).bots[0].author_email;
-const OPTS: SquashOptions = { agentEmail: AGENT, bots: [BOT] };
+const OPTS: SquashOptions = { agentEmail: AGENT, bots: [BOT], author: MERGER };
+const NO_AUTHOR: SquashOptions = { agentEmail: AGENT, bots: [BOT] };
 
 const CLAUDE = [
   'Assisted-by: claude-code:example-model-a',
@@ -257,15 +261,76 @@ test('REQ-HRN-023 property: over generated pull requests the body is the commit 
     const known = new Set<string>(['', ...summary]);
     for (const c of commits) for (const l of `${c.messageHeadline}\n\n${c.messageBody}`.split('\n')) known.add(l);
     for (const l of r.body.split('\n')) assert.ok(known.has(l), `seed ${seed}: invented line ${JSON.stringify(l)}`);
-    assert.equal(r.authorEmail, AGENT, `seed ${seed}`);
+    assert.equal(r.authorEmail, MERGER, `seed ${seed}`);
   }
+});
+
+test('REQ-HRN-023 duplicate trailer lines are compared after trailing whitespace and CR are removed', () => {
+  const spaced = CLAUDE.map((l) => `${l}  \t`).join('\n');
+  const c1 = commit(1, 'feat: a', AGENT, ['Description.', spaced], VENDOR);
+  const c2 = commit(2, 'feat: b', AGENT, ['Description.', CLAUDE.join('\n')], VENDOR);
+  c2.messageBody = c2.messageBody.replace(/\n/g, '\r\n');
+  const r = built(pr([c1, c2]));
+  const lines = r.body.trimEnd().split('\n').map((l) => l.replace(/\s+$/, ''));
+  assert.deepEqual(lines, ['- feat: a', '- feat: b', '', ...CLAUDE]);
 });
 
 // ---- REQ-HRN-100: the squash commit's author, and commits at fault ----
 
-test('REQ-HRN-100 an agent pull request gets the agent identity as author', () => {
+test('REQ-HRN-100 an agent pull request gets the --author address as author (D7141-104)', () => {
   const r = built(pr([agentCommit(1, 'feat: a'), agentCommit(2, 'feat: b', CURSOR)]));
-  assert.equal(r.authorEmail, AGENT);
+  assert.equal(r.authorEmail, MERGER);
+});
+
+test('REQ-HRN-100 a pull request with an agent commit and no --author asks for one', () => {
+  const r = buildSquash(pr([personCommit(1, 'fix: a', PAT), agentCommit(2, 'feat: b')]), NO_AUTHOR);
+  assert.equal(r.ok, false, JSON.stringify(r));
+  if (r.ok) throw new Error('unreachable');
+  assert.equal(r.needsAuthor, true, JSON.stringify(r));
+  assert.deepEqual(r.faults, []);
+});
+
+test('REQ-HRN-100 commits at fault are reported before a missing --author', () => {
+  const unattested = commit(2, 'feat: b', AGENT, ['Change.']);
+  const r = buildSquash(pr([agentCommit(1, 'feat: a'), unattested]), NO_AUTHOR);
+  assert.equal(r.ok, false, JSON.stringify(r));
+  if (r.ok) throw new Error('unreachable');
+  assert.deepEqual(faultOids(r.faults), [oid(2)]);
+  assert.notEqual(r.needsAuthor, true);
+});
+
+test("REQ-HRN-100 a person's or a bot's pull request ignores --author", () => {
+  assert.equal(built(pr([personCommit(1, 'fix: a', PAT)])).authorEmail, PAT);
+  assert.equal(built(pr([personCommit(1, 'fix: a', PAT)]), NO_AUTHOR).authorEmail, PAT);
+  assert.equal(built(pr([botCommit(2, 'chore(deps): bump a')])).authorEmail, BOT);
+  assert.equal(built(pr([botCommit(2, 'chore(deps): bump a')]), NO_AUTHOR).authorEmail, BOT);
+});
+
+test('REQ-HRN-100 addresses compare without regard to case', () => {
+  const person = commit(1, 'fix: a', 'Pat.Doe' + AT + 'Example.COM', ['Change.', `Signed-off-by: Fixture Person <${PAT}>`]);
+  assert.equal(built(pr([person])).authorEmail.toLowerCase(), PAT);
+  const agent = agentCommit(2, 'feat: b', CLAUDE, AGENT.toUpperCase());
+  assert.equal(built(pr([agent])).authorEmail, MERGER);
+  assert.equal(built(pr([agent]), { agentEmail: AGENT.toUpperCase(), bots: [BOT], author: MERGER }).authorEmail, MERGER);
+  const bot = commit(3, 'chore(deps): bump a', BOT.toUpperCase(), ['Bump.']);
+  assert.equal(built(pr([bot])).authorEmail.toLowerCase(), BOT.toLowerCase());
+});
+
+test('REQ-HRN-100 a Signed-off-by address is the text inside < and >', () => {
+  const line = `Signed-off-by: ${SAM} <${PAT}>`;
+  assert.equal(built(pr([commit(1, 'fix: a', PAT, ['Change.', line])])).authorEmail, PAT);
+  const bySam = faulted(pr([agentCommit(1, 'feat: a'), commit(2, 'fix: b', SAM, ['Change.', line])]));
+  assert.deepEqual(faultOids(bySam), [oid(2)]);
+  assert.ok(hasReason(bySam, oid(2), /REQ-BLD-054/), JSON.stringify(bySam));
+  const bare = faulted(pr([agentCommit(1, 'feat: a'), commit(3, 'fix: c', PAT, ['Change.', `Signed-off-by: ${PAT}`])]));
+  assert.deepEqual(faultOids(bare), [oid(3)], 'a sign-off with no <address> names no address');
+});
+
+test("REQ-HRN-100 squash-body checks that gh listed every commit of the pull request", () => {
+  const mismatch = checkCommitCount(250, 300);
+  assert.equal(typeof mismatch, 'string', 'a mismatch is reported');
+  assert.ok(mismatch !== undefined && mismatch.includes('250') && mismatch.includes('300'), String(mismatch));
+  assert.equal(checkCommitCount(3, 3), undefined);
 });
 
 test("REQ-HRN-100 one person's signed-off commits get that person's address and no attestation", () => {
@@ -277,9 +342,9 @@ test("REQ-HRN-100 one person's signed-off commits get that person's address and 
   assert.ok(!/agent-attestation/i.test(r.body));
 });
 
-test("REQ-HRN-100 a mixed pull request gets the agent identity and keeps the person's Signed-off-by", () => {
+test("REQ-HRN-100 a mixed pull request gets the --author address and keeps the person's Signed-off-by", () => {
   const r = built(pr([personCommit(1, 'fix: a', PAT), agentCommit(2, 'feat: b')]));
-  assert.equal(r.authorEmail, AGENT);
+  assert.equal(r.authorEmail, MERGER);
   assert.equal(r.body.trimEnd(), body('- fix: a', '- feat: b', '', `Signed-off-by: Fixture Person <${PAT}>`, ...CLAUDE));
 });
 
@@ -321,13 +386,16 @@ test("REQ-HRN-100 a person's commit signed off under another address is at fault
   assert.ok(hasReason(faults, oid(2), /REQ-BLD-054/), JSON.stringify(faults));
 });
 
-test('REQ-HRN-100 --agent-email sets the agent identity for every author rule', () => {
+test("REQ-HRN-100 --agent-email sets the identity of agents' own commits for the per-commit faults", () => {
+  const other: SquashOptions = { agentEmail: OTHER_AGENT, bots: [BOT], author: MERGER };
   const view = pr([agentCommit(1, 'feat: a', CLAUDE, OTHER_AGENT), agentCommit(2, 'feat: b', CURSOR, OTHER_AGENT)]);
-  assert.equal(built(view, { agentEmail: OTHER_AGENT, bots: [BOT] }).authorEmail, OTHER_AGENT);
+  assert.equal(built(view, other).authorEmail, MERGER);
   const faults = faulted(view);
   assert.deepEqual(faultOids(faults), [oid(1), oid(2)].sort(), 'attested commits by an address other than the default agent identity');
   const own = pr([agentCommit(3, 'feat: c')]);
-  assert.deepEqual(faultOids(faulted(own, { agentEmail: OTHER_AGENT, bots: [BOT] })), [oid(3)], 'the default identity is no longer the agent');
+  assert.deepEqual(faultOids(faulted(own, other)), [oid(3)], 'the default identity is no longer the agent');
+  const unattested = pr([agentCommit(4, 'feat: d'), commit(5, 'feat: e', OTHER_AGENT, ['Change.'])]);
+  assert.ok(hasReason(faulted(unattested, { ...other, agentEmail: OTHER_AGENT }), oid(5), /REQ-HRN-021/), 'REQ-HRN-021 follows --agent-email');
 });
 
 // ---- the command line ----
@@ -363,12 +431,27 @@ function lineOf(stdout: string, key: string): string | undefined {
 test('REQ-HRN-100 squash-body writes the body file and prints subject, author-email and head', () => {
   const view = pr([agentCommit(1, 'feat: a'), personCommit(2, 'fix: b', PAT)], 'feat: add squash merges', 42);
   const f = files(view);
-  const r = cli(['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots]);
+  const r = cli(['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots, '--author', MERGER]);
   assert.equal(r.status, 0, r.out);
   assert.equal(lineOf(r.stdout, 'subject'), 'feat: add squash merges (#42)');
-  assert.equal(lineOf(r.stdout, 'author-email'), AGENT);
+  assert.equal(lineOf(r.stdout, 'author-email'), MERGER);
   assert.equal(lineOf(r.stdout, 'head'), HEAD);
   assert.equal(fs.readFileSync(f.bodyFile, 'utf8').trimEnd(), built(view).body.trimEnd());
+});
+
+test('REQ-HRN-100 squash-body exits 2 and asks for --author when an agent pull request has none', () => {
+  const f = files(pr([agentCommit(1, 'feat: a')]));
+  const r = cli(['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots]);
+  assert.equal(r.status, 2, r.out);
+  assert.match(r.out, /--author/);
+  assert.ok(!fs.existsSync(f.bodyFile), 'no body file without an author');
+});
+
+test("REQ-HRN-100 squash-body ignores --author for a person's pull request", () => {
+  const f = files(pr([personCommit(1, 'fix: a', PAT)]));
+  const r = cli(['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots, '--author', MERGER]);
+  assert.equal(r.status, 0, r.out);
+  assert.equal(lineOf(r.stdout, 'author-email'), PAT);
 });
 
 test('REQ-HRN-100 squash-body exits 1, names each commit at fault by short SHA and writes no file', () => {
@@ -380,15 +463,16 @@ test('REQ-HRN-100 squash-body exits 1, names each commit at fault by short SHA a
   assert.ok(!fs.existsSync(f.bodyFile), 'no body file on faults');
 });
 
-test('REQ-HRN-100 squash-body --agent-email changes the agent identity', () => {
+test("REQ-HRN-100 squash-body --agent-email changes the identity of agents' own commits", () => {
   const f = files(pr([agentCommit(1, 'feat: a', CLAUDE, OTHER_AGENT)]));
-  const base = ['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots];
+  const base = ['squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson, '--bots', f.bots, '--author', MERGER];
   const without = cli(base);
   assert.equal(without.status, 1, without.out);
+  assert.ok(without.out.includes(oid(1).slice(0, 7)), without.out);
   assert.ok(!fs.existsSync(f.bodyFile));
   const withFlag = cli([...base, '--agent-email', OTHER_AGENT]);
   assert.equal(withFlag.status, 0, withFlag.out);
-  assert.equal(lineOf(withFlag.stdout, 'author-email'), OTHER_AGENT);
+  assert.equal(lineOf(withFlag.stdout, 'author-email'), MERGER);
 });
 
 test("REQ-HRN-100 squash-body reads the bot allow-list from the repository's .github/bot-authors.json by default", () => {
@@ -403,6 +487,7 @@ test('REQ-HRN-100 --help prints the usage of both commands and exits 0', () => {
   assert.equal(r.status, 0, r.out);
   assert.match(r.out, /squash-body/);
   assert.match(r.out, /check-commit/);
+  assert.match(r.out, /--author/);
   assert.match(r.out, /--agent-email/);
 });
 
