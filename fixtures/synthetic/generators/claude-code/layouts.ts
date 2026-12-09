@@ -490,6 +490,7 @@ function mixedSessionCase(): CaseSpec {
 
 function mixedSessionTieCase(): CaseSpec {
   const m = mixedSessionFile('claude-code/mixed-session-tie', 2, 2);
+  // biome-ignore lint/complexity/useMathMinMax: the operands are session ID strings, which Math.min does not compare.
   const smaller = m.first < m.second ? m.first : m.second;
   const larger = smaller === m.first ? m.second : m.first;
   return {

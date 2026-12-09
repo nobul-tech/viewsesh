@@ -106,10 +106,14 @@ const TEXT_SOURCE = /\.(sql|json|textproto|txt|md|ts|mts|cts|tsx|js|mjs|cjs|jsx|
 const REAL_DATA = /^(corpus|\.corpus-out)\/|(^|\/)\.viewsesh-dev\/|\.viewsesh(\/|$)/i;
 /** Leading bytes of gzip, zip (also empty or spanned), 7z, xz, zstd, bzip2, lz4 (also legacy) and zlib data, read as latin1. */
 const ARCHIVE_MAGIC =
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: the magic numbers of binary formats are control bytes.
   /^(?:\x1f\x8b|PK\x03\x04|PK\x05\x06|PK\x07\x08|7z\xbc\xaf\x27\x1c|\xfd7zXZ\x00|\x28\xb5\x2f\xfd|BZh[1-9]1AY&SY|\x04\x22\x4d\x18|\x02\x21\x4c\x18)/;
 /** zlib headers 78 01, 78 9c and 78 da: their second byte never follows an "x" in text. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: a zlib header's second byte can be a control byte.
 const ZLIB_MAGIC = /^x[\x01\x9c\xda]/;
 /** zlib 78 5e is "x^" in text: it counts only with a non-whitespace control byte in the first 16 bytes. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern looks for control bytes.
+// biome-ignore lint/correctness/noEmptyCharacterClassInRegex: [^] matches any byte, line breaks included.
 const ZLIB_TEXTLIKE_MAGIC = /^x\x5e[^]{0,14}[\x00-\x08\x0e-\x1f]/;
 
 /** Whether the first bytes are valid UTF-8, allowing a character cut at the end. */

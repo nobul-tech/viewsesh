@@ -621,12 +621,12 @@ describe('sidecars (RFC-0003 claim rules)', () => {
       assert.doesNotMatch(p, /\.jsonl$/);
       assert.doesNotMatch(p, /overview\.txt$/);
     }
-    SIDECAR_PATTERNS.forEach((pat, i) =>
+    SIDECAR_PATTERNS.forEach((pat, i) => {
       assert.ok(
         made.some((p) => res[i].test(p)),
         `a file for ${pat}`,
-      ),
-    );
+      );
+    });
     assert.ok(
       made.some((p) => /\.md\.resolved\.\d+$/.test(p)),
       'a numbered .md.resolved version',
