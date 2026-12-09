@@ -43,6 +43,15 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
+      # The npm that package.json's packageManager names, then the locked
+      # dependencies (Biome, TypeScript) that the tests spawn; both are setup
+      # steps exempt from REQ-BLD-030 (RFC-0008, "Toolchain", "CI workflows").
+      # zizmor's adhoc-packages audit reports any install outside a lockfile;
+      # this one installs the exact release that packageManager pins.
+      - name: Install npm 12.2.2, the packageManager pin
+        run: npm install --global npm@12.2.2 # zizmor: ignore[adhoc-packages]
+      - name: Install the locked dependencies
+        run: npm ci
       # The standard-library Python test oracles run from the TypeScript
       # tests, under the exact release .python-version names (REQ-BLD-078,
       # D7141-058); no Python package is installed.
