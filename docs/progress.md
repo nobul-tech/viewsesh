@@ -382,7 +382,7 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     26 rewritten rules with the decisions they cite and corrected 6 that
     had widened or narrowed. D7141-138 records the `lint:instructions`
     check behind P21, and D7141-139 to 141 record research 7141-71's
-    settled RFIs: the test-first hook and the mutation gate start in
+    settled RFIs: the `test-first` hook and the mutation gate start in
     observe mode, the harness artifacts target Claude Code and Cursor,
     and no hosted review bot is evaluated now (all by the session
     commander; review after); decisions v1.38, principles v1.30.

@@ -11,8 +11,9 @@ contributor (D7141-048).
 
 v1.30 (2026-12-09): P21 cites D7141-138 (the `lint:instructions` check); P13
 cites D7141-141 (`REVIEW.md` in place of a hosted review bot), P14 cites
-D7141-139 (observe mode for the test-first hook and the mutation gate), P16
-cites D7141-140 (harness targets). v1.29: P1 cites D7141-123 (the semantic
+D7141-139 (observe mode for the `test-first` hook and the mutation gate), P16
+cites D7141-140 (harness targets); doc review 7084-11 brought the new clauses of
+P13 and P14 to their decisions' wording. v1.29: P1 cites D7141-123 (the semantic
 search backend always runs); P4 cites D7141-123, 126 to 128, 131 to 133 and 135
 (embedding whatever the setting; pause, resume and reindex; file locations,
 synced and network folders, backups and indexers, Windows access control); P5
@@ -155,8 +156,8 @@ A principle changes only through a new decision that supersedes its source.
   test passes, `yaml` 2.9.1 at the Phase 2 gate, and the CodeQL and attestation
   Actions by explicit exception, with the attestation test free to write to
   Sigstore's public log; releases run the release-please CLI with a GitHub App
-  token. A hosted review bot's mechanisms come through the generated
-  `REVIEW.md`, and the bot itself waits for a later evaluation (D7141-002,
+  token. A hosted review bot's mechanisms are reused through the generated
+  `REVIEW.md`, and the bot itself is left unevaluated for now (D7141-002,
   D7141-009, D7141-012, D7141-045, D7141-054, D7141-062, D7141-063, D7141-069,
   D7141-070, D7141-080, D7141-082, D7141-090, D7141-093, D7141-094, D7141-110,
   D7141-112, D7141-113, D7141-115, D7141-117, D7141-119, D7141-120, D7141-121,
@@ -178,8 +179,9 @@ A principle changes only through a new decision that supersedes its source.
   on the maintainer's subscriptions, each eval on the most cost-efficient
   model that serves it, and run at every harness change and weekly, with no
   budget limit (D7141-124). The `test-first` hook and the mutation gate start
-  in observe mode and enforce after a later decision: ten feature pull
-  requests for the hook, a nightly baseline for the gate (D7141-139).
+  in observe mode; each enforces only by a later decision, taken after ten
+  feature pull requests for the hook and a nightly baseline for the gate
+  (D7141-139).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,

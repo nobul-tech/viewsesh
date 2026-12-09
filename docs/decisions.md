@@ -10,7 +10,7 @@ rows, in [design-principles.md](design-principles.md) (D7141-050).
 **Audience**: Maintainers, contributors and coding agents.
 
 v1.38 (2026-12-09): D7141-138 (the `lint:instructions` check enforces D7141-125)
-and D7141-139 to 141 (observe mode for the test-first hook and the mutation
+and D7141-139 to 141 (observe mode for the `test-first` hook and the mutation
 gate, harness targets, no hosted review bot for now). v1.37: D7141-115
 (axe-core, test-only) and D7141-118 to 137 (an MCP server in v0.2, the CodeQL
 and attestation Actions, Sigstore entries, `yaml`, release-please, the semantic
