@@ -4,6 +4,9 @@ How viewsesh acquires, preserves, verifies and presents AI-agent
 transcripts, written so an examiner or expert can describe and reproduce it.
 Not legal advice.
 
+v0.12 (2026-12-10, mission 7141-78-results-arch): the
+`search-fusion-rrf-v1` row cites RFC-0012 v1.18's fusion-strategy
+requirements beside REQ-SRC-030; its meaning is unchanged.
 v0.11 (2026-12-09, mission 7141-74-files-logging-rfc): "Files, logs and
 copies of a library", from
 [RFC-0013](../rfcs/0013-application-files-and-logging.md), "Changes other
@@ -237,7 +240,7 @@ differs (RFC-0001 REQ-EXP-025).
 | `search-exact-v1`, `search-variants-v1`, `search-spelling-v1`, `search-near-spelling-v1` | Keyword results by tier: exact words, accent and word-form variants, a spelling correction, near spellings | RFC-0012 REQ-SRC-001 to 006, 121 to 130 |
 | `search-filter-v1` | Records kept by a filter or a `<field>:<value>` operator | RFC-0012 REQ-SRC-100 to 104, 136 to 140 |
 | `search-semantic-v1`, `search-more-like-this-v1` | Semantic results from the named generation's model, and from a record's own vector | RFC-0012 REQ-SRC-015, 020, 148, 155 to 157 |
-| `search-fusion-rrf-v1` | The order of a result list: exact matches first, then reciprocal rank fusion with k = 60 within each group | RFC-0012 REQ-SRC-030 |
+| `search-fusion-rrf-v1` | The order of a result list: exact matches first, then reciprocal rank fusion with k = 60 within each group | RFC-0012 REQ-SRC-030, 327, 330 to 332 |
 | `search-collapse-v1` | One result per record hash per session | RFC-0012 REQ-SRC-012 |
 
 Each other derived value, such as a count or a time range in the library

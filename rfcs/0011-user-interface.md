@@ -9,6 +9,15 @@
 
 Versions:
 
+- v1.7 (2026-12-10, mission 7141-78-results-arch): follows RFC-0012
+  v1.18: new section "Search results" with REQ-UI-240, which renders
+  search results through one presentation component whose inputs are
+  RFC-0012's result models (REQ-SRC-337), so a v0.2 layout replaces it
+  alone (D7141-148), and REQ-UI-241 and 242, v0.1's layout with a heading
+  per group in the relevance order; Design, "Screens" (the Search results
+  row's requirements, now with REQ-SRC-176 and 177, which its Holds column
+  names) and "Search", the test plan and Unresolved questions follow.
+  Design review f899-5-design-r1 (round 1) applied.
 - v1.6 (2026-12-09, mission 7141-76-oidc-docs): `search.semantic` is on
   by default, shown with the label "alpha" (D7141-147, the commander's
   "124) yes, labled alpha"), so REQ-UI-202 and its test row drop the line
@@ -254,6 +263,14 @@ Terms:
 | REQ-UI-238 | The Copy Record Reference command shall put on the clipboard, as plain text, the active record's harness, transcript identity, locator, record hash and session content root, each labelled, from the values the gutter and band show (RFC-0001 REQ-UI-008). [example] |
 | REQ-UI-239 | When the user enters a locator or a record hash's lookup prefix in Go to Record…, the session view shall move to the one record that matches, list the records when several match, or say that none matches. [example] |
 
+### Search results
+
+| ID | Requirement (EARS) |
+|----|--------------------|
+| REQ-UI-240 | The search results view shall render results only through one presentation component whose inputs are result models of RFC-0012 REQ-SRC-337: the one shown, the completed one of REQ-SRC-343 when it has arrived, and the previous one that Back restores (REQ-SRC-154); the component holds the layout, the snippets, the method labels and the "Results by meaning ready" notice. [example] |
+| REQ-UI-241 | v0.1's presentation component shall show the results as one list in the result model's order, each with RFC-0012 REQ-SRC-010's fields. [example] |
+| REQ-UI-242 | When the result model's order is relevance, v0.1's presentation component shall show a heading before each group that holds results. [example] |
+
 ### Security
 
 | ID | Requirement (EARS) |
@@ -301,7 +318,7 @@ content root; filtering and search are RFC-0012's. Every view:
 | About | About viewsesh | version, build hash, update mode and last check, licence, `info@nobul.tech`, the 90-day notice | RFC-0010 REQ-UPD-006; RFC-0001 REQ-UI-039 |
 | Documents | the Help menu | methodology, "Preserving agent sessions", Keyboard Shortcuts, Notices | REQ-UI-202, 206; RFC-0001 REQ-UI-056, 111, 112 |
 | Go to Record | Edit > Go to Record… | a locator or record hash prefix, the matches | REQ-UI-239 |
-| Search results | Find, or typing in the search field | results with labels and snippets, Context, More Like This, filters, "did you mean", Results by meaning ready | RFC-0012 REQ-SRC-005, 010 to 019, 100 to 107, 127 to 129, 136 to 154 |
+| Search results | Find, or typing in the search field | results with labels and snippets, Context, More Like This, filters, "did you mean", Results by meaning ready | RFC-0012 REQ-SRC-005, 010 to 019, 100 to 107, 127 to 129, 136 to 154, 176, 177, 337, 338, 340, 343; REQ-UI-240 to 242 |
 | Indexing status | the status bar | progress, Pause Indexing or Resume Indexing, `Indexing paused` | RFC-0012 REQ-SRC-048, 207, 264 |
 | Library dialogs | opening or moving a library | migrate (a hand-over offered first), newer schema, open a hand-over, change location; a location refused as a network file system; confirmation of a synced, unknown or (on Windows) out-of-profile location | RFC-0002 REQ-STO-026, 027, 043 to 048; RFC-0001 REQ-UI-017, 018, 062, 067 to 074; RFC-0013 REQ-SEC-504, 512, 513, 515 |
 | Verification result | File > Verify Library | the content root, custody anchor, mismatches and the REQ-PRV-027 statement | RFC-0002 REQ-PRV-023 to 025, 027, 080, 083, 084 |
@@ -323,6 +340,21 @@ The toolbar keeps a search field and the Find command (Command or
 Control+F), with the scope, filters and order of RFC-0012 REQ-SRC-016,
 100 and 149. While a search is active, the library pane lists its results;
 RFC-0012 specifies search's behaviour and results (D7141-105, 108).
+
+Results reach the renderer as RFC-0012's result models and nothing else
+(RFC-0012 REQ-SRC-340). One presentation component draws them
+(REQ-UI-240), so the layout is a part v0.2 can replace alone: sections,
+grouping by session, a "why this result" view or passage snippets
+(RFC-0012 Unresolved question 10; research
+[7141-78](../docs/research/7141-78-results-arch.md) section 4). In the
+relevance order, v0.1's layout heads its two groups "Exact matches" and
+"Other matches" (string table, REQ-UI-211), so the list reads as the
+sections RFC-0012 REQ-SRC-030 makes and the exact-first rule shows
+(REQ-UI-242; research 7141-78 sections 4.2 and 6.4). In the list box each
+group is a `group` whose accessible name is its heading, so assistive
+technology announces "Exact matches" and "Other matches" as it does the
+visible headings. The component's tests feed it recorded result models,
+with no search process.
 
 ### Commands
 
@@ -657,6 +689,7 @@ REQ-SEC-352 and 353 to T2, as its REQ-SEC-150 requires.
 | `toMatchAriaSnapshot` per view, the automated check, the tests of this table and the manual screen-reader checklist per release, mapped criterion by criterion as Design, "WCAG 2.2 AA" lists | REQ-UI-235 |
 | String-table and documentation test: no "conforms", "compliant" or "compliance" beside "WCAG", and every string, document and release note that mentions accessibility or WCAG states "designed and tested against WCAG 2.2 AA" and links how it is tested | REQ-UI-237 |
 | E2E: Copy Record Reference puts the labelled values as plain text only, equal to the gutter's and band's; Go to Record… with a locator, a unique prefix, a shared prefix and an unknown value moves, lists or says none matches | REQ-UI-238, 239 |
+| DOM tests over recorded result models with no search process: the view draws every field, label and statement of each model, a heading before each non-empty group in the relevance order and none in the other orders, each group a `group` named by its heading (accessibility-tree probe), the late-results notice, and Back restoring the previous model; a bundle check finds that the component imports no leg, search-index, store or IPC module, only the result model's types, the text and `RenderValue` renderers, the string table, the design tokens and the UI framework; a second, test-only component replaces it through the same inputs and the view draws it with no other change | REQ-UI-240 to 242 |
 | Unit: the menu is set before the first window; in a release build no `reload`, `forceReload`, `toggleDevTools`, `services` or `about` role and no item that opens a URL, a path or a window, Show Logs Folder aside; a spy on `shell` during a walk of every menu item records no call but Show Logs Folder's one `showItemInFolder` call, with the newest log file of the paths module's log directory | REQ-SEC-350, 353 |
 | Property over fixtures whose native IDs, file names, paths and content hold bidirectional, invisible and control characters: every window title, menu label, native dialog text, notification and `accessibleTitle` holds none of their bytes | REQ-SEC-351 |
 | IPC contract test: the settings channel rejects unknown keys, schema-invalid values, path strings and messages from other frames, and logs each | REQ-SEC-352 |
@@ -694,6 +727,9 @@ REQ-SEC-352 and 353 to T2, as its REQ-SEC-150 requires.
 - Can Orca read the menu bar Electron draws on Linux? Unknown (S4).
   Suggested answer: the first Orca pass records it; any command it
   cannot reach also gets a toolbar or status-bar path.
+- How will v0.2 lay out search results? Suggested answer: as replacement
+  presentation components over the same result models (REQ-UI-240),
+  studied as RFC-0012 Unresolved question 10 plans.
 
 ## Changes other documents need
 
