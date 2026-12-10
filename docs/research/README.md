@@ -9,7 +9,8 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 [docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
 agents reading this repository.
 
-v1.17 (2026-12-10): the 7141-65 export memory row names the note's v1.3, job
+v1.18 (2026-12-10): row for 7141-79 (mission 7141-79-mac-perf). v1.17: the
+7141-65 export memory row names the note's v1.3, job
 148598447763's result, its evidence check and its markers (mission
 7141-75-spike-amendments, delegate 8070-15-export-v13), and 8070-15-1-evidence
 and 8070-15-3-docrev-note join those who touched the notes; doc review
@@ -120,6 +121,7 @@ counts the "adopt now" verdicts the verifier lowered.
 | [7141-74](7141-74-runner-spikes.md) | fef5-1-runner-spikes and fef5-10-mapped-drive for 7141-74-files-logging-rfc | 2026-12-09 | Eight spikes on GitHub-hosted runners for RFC-0013: flushes under Node's permission model, where `node:sqlite` puts its temporary files, Windows ACLs, attributes, temporary directories and Windows Search, Time Machine and Spotlight, Linux file systems, the files Electron 45.6.2 writes under the proposed layout, and how Windows and Linux network shares look to the location checks | no independent verifier; the authors checked each value against the job logs of runs 48409986532 and 48423372802, and 7141-74 re-read S3 (b), S4 and S7 in them | none | [RFC-0013][rfc13] |
 | [7141-78](7141-78-results-arch.md) | 7141-78-results-arch (f899-1-research) | 2026-12-09 | Aggregating and presenting keyword and semantic search results: fusion methods and engine defaults, local re-rankers, presentation patterns, offline evaluation and evidence-work constraints; whether RFC-0012's two-group fusion suits evidence work, what v0.1's architecture needs for v0.2's redesign (D7141-148), and a v0.2 plan | f899-2-verify: 80 / 12 / 5, the refuted claims corrected in v1.1 | Errata for F7, F8, F19, F21, P10, X2, R1, R2, R11, R13, R18 and R20 | none yet; amendments to [RFC-0011][rfc11] and [RFC-0012][rfc12] planned by mission 7141-78-results-arch |
 | [7141-80](7141-80-cursor-context.md) | 7141-80-cursor-context | 2026-12-09 | First live probe of what the Cursor agent CLI holds in context here: guides and rules loaded at start and on reading a file in each directory, the effect of `.cursor/cli.json` and `.cursorignore`, and the always-loaded size against RFC-0014's budget | no independent verifier; figures read from the probe outputs and counted on the files | none | [RFC-0014][rfc14] |
+| [7141-79](7141-79-mac-perf.md) | 7141-79-mac-perf (delegates ddbc-1 to ddbc-4) | 2026-12-10 | blink-8M beside granite-97m on the commander's Mac: embedding speed at 1 to 8 threads and workers, load time, first-build projections, quality on S4's labelled set and six real sessions (counts and scores only), a blink-first index that granite replaces; the Mac reference numbers for the semantic and keyword legs at 84,000 to 5,000,000 vectors and records, and RFC-0001's rendering targets at 120 Hz; answers RFI 7141-126 with a proposal | REVIEW-PENDING | none | none yet; numbers sent to the missions amending [RFC-0012][rfc12] and [RFC-0001][rfc1] |
 
 [decisions]: ../decisions.md
 [rfcs]: ../../rfcs/README.md
