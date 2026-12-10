@@ -12,9 +12,10 @@ rows, in [design-principles.md](design-principles.md) (D7141-050).
 v1.41 (2026-12-10): D7141-151 (session 7141's delegates keep reading every RFC
 until RFC-0005's context profiles replace D7141-074's reading) and D7141-152
 (every harness evaluation runs on a schedule, each outcome with a
-predetermined action, an owner and a deadline). v1.40 (2026-12-09): D7141-149 (performance is judged on the commander's Mac,
-never on GitHub's CI runners) and D7141-150 (blink-8M's test as a fast first
-pass runs on his Mac); this paragraph refilled (doc review a464-4, cosmetic).
+predetermined action, an owner and a deadline). v1.40 (2026-12-09): D7141-149
+(performance is judged on the commander's Mac, never on GitHub's CI runners)
+and D7141-150 (blink-8M's test as a fast first pass runs on his Mac); this
+paragraph refilled (doc review a464-4, cosmetic).
 v1.39: D7141-142 (CI reaches Anthropic's API through GitHub OIDC federation),
 D7141-143 (harness subscription tokens stay out of CI), D7141-144
 (`@types/node`), D7141-145 (the OIDC federation spike), D7141-146 (no Spotlight
