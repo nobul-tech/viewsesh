@@ -9,3 +9,6 @@ G5 ** info@nobul.tech -- the project's public address and git identity (D7141-02
 G5 ** noreply@anthropic.com -- the vendor's no-reply address in agent commit trailers (RFC-0007, D7141-031)
 G5 docs/research/7141-1-cc-format-claude-code-format.md test -- the fake fixture home directory the note proposes; names no person
 G5 docs/engineering/tool-evaluations/lefthook.md lefthook@evilmartians.com -- the lefthook vendor's published security contact, cited by its tool evaluation
+G5 docs/research/7141-74-runner-spikes.md runner -- the account of GitHub-hosted macOS and Linux runners, quoted from job logs; names no person
+G5 docs/research/7141-74-runner-spikes.md runneradmin -- the account of GitHub-hosted Windows runners, quoted from job logs; names no person
+G5 docs/research/7141-74-runner-spikes.md RUNNER~1 -- the 8.3 short name of the Windows runner account, a finding of spike S3; names no person
