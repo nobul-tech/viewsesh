@@ -31,7 +31,8 @@ Versions:
   REQ-HRN-220 adds each targeted rule's adherence target; REQ-HRN-234
   binds the `harness-eval` job, with the permissions of B3 below;
   REQ-HRN-235 keeps the non-zero exit and leaves the issue to REQ-HRN-238.
-  "Always-loaded text" gives the figures at `ce3e010`; "Live probes" asks
+  "Always-loaded text" gives the figures at `a71d4b8`, within budget
+  since RFC-0005 v1.7, and those at `ce3e010`; "Live probes" asks
   for canaries in 7141-80's wording. Sources read 2026-12-10: GitHub's
   "Events that trigger workflows" (`schedule`) and Apple's "Scheduling
   Timed Jobs" in the browser, and `man launchd.plist` and
@@ -79,7 +80,11 @@ Versions:
     as the run's total and its mean per trial, per harness and model
     (REQ-HRN-233, 241); the session commander's ruling (review after)
     answers the LaunchAgent's time: 10:17 local, changed with `--at`,
-    the maintainer installing the plist himself.
+    the maintainer installing the plist himself. With `main` merged in
+    after RFC-0005 v1.7 (`a71d4b8`): "Always-loaded text" recounted with
+    Python's `len()`, 23,273 characters for Claude Code and 23,505 for
+    Cursor, both within budget; every RFC-0005 ID this RFC cites checked
+    against v1.7; "Changes other documents need" records v1.7 as merged.
 - v1.1 (2026-12-09, mission 7141-76-oidc-docs): the commander answered
   RFIs 7141-118 and 7141-119 (D7141-142, D7141-143). Claude Code's live
   and behavioural tiers also run in CI, signed in through GitHub OIDC
@@ -221,10 +226,11 @@ Decisions this follows ([decision log](../docs/decisions.md)):
   evaluation runs on a schedule, and each of its outcomes has a
   predetermined action, an owner and a deadline, so no result goes
   unused.
-- D7141-155: evaluation costs appear in the status issue and the job
-  summary as totals and per-trial means per harness and model, with no
-  switch to hide them; the commander, asked how to show them: "whatever
-  is easiest for me to look at/read." (RFI 7141-132).
+- D7141-155, from the commander's answer to RFI 7141-132, which asked
+  how to show evaluation costs ("132) i dont care.  whatever is easiest
+  for me to look at/read."; recorded by mission 7141-83): costs appear in
+  the status issue and the job summary as totals and per-trial means per
+  harness and model, with no switch to hide them.
 
 ## Requirements
 
@@ -711,16 +717,19 @@ frontmatter is over 64 KB
 | Claude Code | root `CLAUDE.md`, `AGENTS.md`, `docs/design-principles.md` (its imports) |
 | Cursor | root `AGENTS.md` and `CLAUDE.md` (applied whatever their frontmatter), and every `.cursor/rules/*.mdc` with `alwaysApply: true` |
 
-On 2026-12-10, at `ce3e010`, these were 26,876 characters for Claude
-Code and 27,118 for Cursor: root `CLAUDE.md` 684, `AGENTS.md` 8,477,
-`docs/design-principles.md` 17,715 and its generated `.mdc` rule 17,957.
-Both are over the budget, so REQ-HRN-204's check would fail today; its
-action is the "Always-loaded text over budget" row of "Actions". Research
-7141-80 measured 26,311 and 26,553 at `cc577b6`; v1.0's 19,400 and 19,600
-came before the principles grew (research 7141-71, V69). RFC-0005's
-context profiles (mission 7141-81) move the principles' earlier version
-entries out of the always-loaded file, and these figures are recounted
-once that change is on `main`. The 24,000-character budget rests on
+On 2026-12-10, at `a71d4b8`, these were 23,273 characters for Claude
+Code and 23,505 for Cursor, counted with Python's `len()`: root
+`CLAUDE.md` 684, `AGENTS.md` 8,477, `docs/design-principles.md` 14,112
+and its generated `.mdc` rule 14,344. Both are within the budget, 727
+and 495 characters under it. They were over it before RFC-0005 v1.7
+moved the principles' earlier version entries to
+`docs/design-principles-history.md`, which the principles link to
+without importing (RFC-0005 REQ-HRN-265): 26,876 and
+27,118 at `ce3e010`, and 26,311 and 26,553 at `cc577b6` (research
+7141-80). v1.0's 19,400 and 19,600 came before the principles grew
+(research 7141-71, V69). A change that crosses the budget meets the
+"Always-loaded text over budget" row of "Actions". The 24,000-character
+budget rests on
 cost: context files raise inference cost "by over 20% on average"
 (Gloaguen et al., [arXiv 2602.11988](https://arxiv.org/abs/2602.11988)),
 while McMillan found file size had no detectable effect on adherence. A
@@ -947,12 +956,13 @@ Made with v1.2: [agentic development](../docs/engineering/agentic-development.md
 v1.17, section K ("Mistake to rule", "Rule-to-check map", "Harness
 review"). Still to make, each by its own pull request:
 
-- [RFC-0005](0005-agent-harness.md) (Accepted): v1.7, mission 7141-81's
-  pull request 1, specifies the context profiles REQ-HRN-245 and 246
-  probe (REQ-HRN-250 to 257), supersedes REQ-HRN-055 by REQ-HRN-255,
-  which REQ-HRN-214 cites, and REQ-HRN-054 by REQ-HRN-266, and adds
-  `gates:review` (REQ-HRN-263, 264). Still to make, by pull request 1 or
-  mission 7141-70, which own those files:
+- [RFC-0005](0005-agent-harness.md) (Accepted): v1.7, on `main` since
+  2026-12-10 (pull request #44, `a71d4b8`), specifies the context
+  profiles REQ-HRN-245 and 246 probe (REQ-HRN-250 to 257), supersedes
+  REQ-HRN-055 by REQ-HRN-255, which REQ-HRN-214 cites, and REQ-HRN-054
+  by REQ-HRN-266, and adds `gates:review` (REQ-HRN-263, 264). Still to
+  make, by a later RFC-0005 pull request or mission 7141-70, which own
+  those files:
   - `session-context` prints REQ-HRN-244's report beside REQ-HRN-217's
     notice and REQ-HRN-256's profile list, within REQ-HRN-010's 10,000
     characters.
