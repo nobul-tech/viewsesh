@@ -11,6 +11,17 @@ and tool selection detail in research (`docs/research/`).
 **Audience**: Maintainers, contributors and coding agents working in this
 repository.
 
+v1.17 (2026-12-10, mission ba50-2-rfc14-actions of 7141-81): section K
+follows RFC-0014 v1.2, where every harness evaluation runs on a schedule
+and each outcome has a predetermined action, owner and deadline
+(D7141-152). "Harness review" runs every 4 weeks from the issue the
+weekly CI run opens, and at each release and default-model change; it
+reads the status issue and the outcome issues and records each overdue
+action. "Mistake to rule" counts a rule below its adherence target as a
+miss, and "Rule-to-check map" gives each rule held by review or by
+nothing behavioural cases with an adherence target. Every other row
+stays as it was.
+
 v1.16 (2026-12-09, mission 7141-73): instructions plain and positive
 (D7141-125). Each prohibition is now the positive rule it protects, the
 scope's "NOT" lines say where each topic lives, and "What we deliberately
@@ -268,10 +279,10 @@ Test integrity rules for agents:
 | Practice | What we do | Status |
 |----------|-----------|--------|
 | Flaky test quarantine | A flaky test is quarantined with an issue within one day, in place of being retried silently | adopt |
-| Mistake to rule | The second time agents make the same mistake, one line goes into the nearest `AGENTS.md` or the review rules; the third time it becomes a lint rule, structural test or hook. The PR cites the earlier occurrences | adopt |
+| Mistake to rule | The second time agents make the same mistake, one line goes into the nearest `AGENTS.md` or the review rules; the third time it becomes a lint rule, structural test or hook. The PR cites the earlier occurrences. A rule that the behavioural tier finds below its adherence target counts as a miss: within 14 days the session commander rewords it and compares the two wordings, and at the second miss turns it into a check ([RFC-0014](../../rfcs/0014-harness-evaluation.md#actions) REQ-HRN-247) | adopt |
 | Feedback flywheel | Each session's report (after action review or progress entry) names the friction the agent hit and any harness change it proposes; at each release the maintainer reviews them and removes rules as well as adding them | adopt |
-| Rule-to-check map | `docs/engineering/rule-checks.md`, which `npm run agents:sync` generates from the area rules and `agents/hard-rules.json`, maps each hard rule and area invariant to the check that holds it, or marks it unenforced; unenforced rules are the queue for new checks ([RFC-0005](../../rfcs/0005-agent-harness.md) REQ-HRN-050) | plan (scaffold) |
-| Harness review | At each release and default-model change: Claude Code `/doctor prompt-audit` on the guides, rules and agents, and a review of this catalog against current vendor guidance, read from the [agentic development resources](agentic-resources.md); each vendor-specific row records its doc URL and last-verified date; removals go in `docs/decisions.md` | adopt |
+| Rule-to-check map | `docs/engineering/rule-checks.md`, which `npm run agents:sync` generates from the area rules and `agents/hard-rules.json`, maps each hard rule and area invariant to the check that holds it, or marks it unenforced; unenforced rules are the queue for new checks ([RFC-0005](../../rfcs/0005-agent-harness.md) REQ-HRN-050). Each rule held by review or by nothing gets behavioural cases with an adherence target, so its misses reach "Mistake to rule" ([RFC-0014](../../rfcs/0014-harness-evaluation.md#behavioural-cases) REQ-HRN-220, 247) | plan (scaffold) |
+| Harness review | Every 4 weeks, from the `Harness review due` issue the weekly CI run opens, and at each release and default-model change ([RFC-0014](../../rfcs/0014-harness-evaluation.md#actions) REQ-HRN-249). The session commander reads the `Harness evaluation status` issue and every open outcome and gate issue; for each overdue action it records why and sets a new due date, or reverts the change behind it; it reads the cost totals and the share of rules each kind of check holds. Then Claude Code `/doctor prompt-audit` on the guides, rules and agents, and a review of this catalog against current vendor guidance, read from the [agentic development resources](agentic-resources.md); each vendor-specific row records its doc URL and last-verified date; removals go in `docs/decisions.md`. The session commander closes the issue with the record, and the maintainer reads it | adopt (at each release); plan (the 4-week issue, RFC-0014) |
 | Metrics | At each release: PR cycle time, CI failure causes, escaped defects, lint and complexity totals, rework within 14 days, test edits after the red commit, surviving mutants, agent tokens and spend per merged feature, computed by viewsesh over our own sessions, privately. The share of AI-written code is recorded as provenance only, kept separate from targets | plan |
 
 ### Backlog
