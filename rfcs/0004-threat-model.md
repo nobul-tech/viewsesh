@@ -8,6 +8,17 @@
 
 Versions:
 
+- v1.19 (2026-12-09, mission 7141-76-oidc-docs): new T26, a CI job that
+  can request GitHub OIDC tokens minting Anthropic access through the
+  federation rule (D7141-142, D7141-143; RFC-0014 v1.1), mapped to
+  REQ-SEC-152 and RFC-0014's REQ-HRN-226, 234 and 237, with its residual
+  risks, and the note under the threat table names it. T19 adds RFC-0009's
+  new REQ-SEC-265, which supersedes REQ-SEC-257 for an export's permissions
+  on Windows (the inherited ACL, RFC-0002 REQ-SEC-094, D7141-135). Doc
+  review a464-5: the Summary and the note under the threat table name
+  RFC-0014 among the RFCs whose requirements the table maps; T26's
+  residual risk says the rule accepts only jobs outside a GitHub
+  environment, as RFC-0014 says.
 - v1.18 (2026-12-09, mission 7141-74-files-logging-rfc, from
   [RFC-0013](0013-application-files-and-logging.md)'s "Changes other
   documents need"): the threat table maps RFC-0013's REQ-SEC-500 to 533
@@ -150,8 +161,9 @@ that remains. It cross-checks the security requirements of
 [RFC-0011](0011-user-interface.md), [RFC-0012](0012-search.md) and
 [RFC-0013](0013-application-files-and-logging.md), maps the
 repository requirements of [RFC-0005](0005-agent-harness.md),
-[RFC-0007](0007-agent-attestation.md) and
-[RFC-0008](0008-repository-build-release.md), and adds requirements for
+[RFC-0007](0007-agent-attestation.md),
+[RFC-0008](0008-repository-build-release.md) and
+[RFC-0014](0014-harness-evaluation.md), and adds requirements for
 two areas they leave open: the supply chain, and the agents that build
 viewsesh.
 
@@ -275,22 +287,25 @@ D denial of service, E elevation of privilege.
 | T16 | Prompt injection steers a development agent to leak the corpus or credentials, or to push or publish harmful changes | I, T, E | REQ-SEC-155, 156, REQ-BLD-056, 073 | agents read real corpus records (D7141-029) and run without a sandbox (D7141-052); with the maintainer's token an agent can merge a change to the release workflow, and REQ-BLD-073's deny rules are not in place (D7141-102), so no agent setting keeps it from the approval API; once the rules are in place, a call form they miss still reaches it |
 | T17 | A vulnerability report carries a real transcript | I | REQ-SEC-158 | a reporter may ignore the request |
 | T18 | A hostile PDF, HTML or session export, received from another party, attacks `viewsesh verify` | D, E | REQ-SEC-200, 263 | a flaw in the pinned extractor |
-| T19 | A production or export writes outside its destination through a crafted prefix, stored value, name or zip entry | T | REQ-SEC-201, 250, 251, 257 | none known |
+| T19 | A production or export writes outside its destination through a crafted prefix, stored value, name or zip entry | T | REQ-SEC-201, 250, 251, 265, 257 (superseded by 265) | on Windows an export folder keeps the destination's inherited ACL, so another user who may write there can make an export fail by planting a name, which `O_EXCL` refuses ([RFC-0009](0009-session-exports.md), "Flow") |
 | T20 | The library location harms the user's files or exposes evidence: a non-empty folder taken over, permissions changed recursively or left wide, working copies left behind, a library on a network file system or in a synced folder | T, I | REQ-SEC-067, 068, 089, 090, 091, 092, 094, 500, 501, 502, 503, 504, 512, 513, 514, 515, 516, 517, 530, 531, REQ-UI-117, 118 | a file reported at a wider mode stays as found until the user fixes it; on Windows a library keeps the ACL it inherits, which viewsesh does not check, and one outside the profile is only confirmed in the app and warned about in the CLI (D7141-135); the folders of sync clients viewsesh does not detect get no confirmation, only the first-run notice ([RFC-0013](0013-application-files-and-logging.md), "Location checks") |
 | T21 | A forged, replayed, downgraded or swapped update reaches the user's machine | S, T, E | REQ-SEC-301, 303, 304, 305, 306, 307, 308, 310, 311, 312, 315, 316, REQ-BLD-065 | a key stolen from the maintainer's machine by someone who can also publish a release (T13) signs updates that an install accepts until it has updated past a release that embeds a new key, and can raise an install's highest verified version, which only a release installed by hand resets; a lost key has no offline successor (D7141-090), so no installed build verifies a manifest signed by its replacement, and each falls back to REQ-UI-039's notice and a release installed by hand; a merged change that marks the key lost and adds another key, once the maintainer approves that release (REQ-SEC-315), gives a user who installs it by hand a build that trusts the new key ([RFC-0010](0010-updates.md), "Signing keys"); a genuine release older than the latest but newer than the running one, served by an attacker who controls GitHub's responses; a freeze shows only as REQ-UI-039's notice; unsigned Windows updates (D7141-012) rely on the manifest key alone, and on Linux, on macOS builds before the first Developer ID signed one and on portable copies the key guards only the notify route's notice |
 | T22 | The update check leaks data or tracks users | I | REQ-SEC-300, 302, 309, 314, REQ-UPD-003, 004, 005, 014 | GitHub sees each check's IP address and time, and each download's platform |
 | T23 | An update interrupts evidence work, stalls the app or leaves it unable to start | D, T | REQ-SEC-313, REQ-UPD-009, 011, 012, 018 | an unsigned Windows update blocked by Smart App Control after install, with no rollback: Windows takes that route only if the Smart App Control spike passes (D7141-090), but each unsigned version builds its reputation anew ([RFC-0010](0010-updates.md), "Install routes"), and the release notes say how to reinstall the previous release |
 | T24 | A commit misstates who made it: an agent's commit without its attestation, a squash commit that drops an attestation of its pull request's commits, an author address that is none of the project's, an allow-listed bot's, its signer's own or, for the squash commit of a pull request with any agent commit, the address the commander chose for the merging account (D7141-104), or a bot exemption claimed by another author | S, R | REQ-BLD-054, 055, 086, REQ-HRN-020, 021, 022, 023, 100, 101 | trailers and author fields are claims, not proof: anyone who can push a branch can write them; a squash commit's author is the merging account (D7141-104), so only its attestation trailers record the agents; signed commits would add proof ([RFC-0007](0007-agent-attestation.md), "Alternatives") |
 | T25 | Record text or paths leave the library by a side door: product logs, SQLite's temporary files, crash dumps, Chromium's storage, the OS temporary directory, OS search indexes or backups | I | REQ-SEC-505, 506, 507, 508, 509, 510, 511, 518, 519, 520, 521, 522, 523, 525, 526, 527, 528, 529, 532, 533, REQ-LOG-012, 013, 014, 033, REQ-PTH-001, 014, 015, REQ-UI-115, 116 | backups keep `viewsesh.db` with its record text, unencrypted (D7141-028); the OS's own crash handlers may keep process memory (D7141-130); on macOS no marker keeps Spotlight out, so it may index the library's file names and sizes in Application Support, though it extracts no text from them, as the first-run notice says (D7141-146); no Windows backup honours `CACHEDIR.TAG`, so a library the user places in a backed-up folder is backed up whole, `index/` and `work/` included; a path hash in a log can be matched by anyone who guesses the path (D7141-134); a compromised child process can still encode a few bytes per relayed log record, at most 100 records a second ([RFC-0013](0013-application-files-and-logging.md), "Security and privacy") |
+| T26 | A CI job that can request GitHub OIDC tokens mints Anthropic access through the federation rule (D7141-142): merged code or a workflow change on `main`, or an agent under test in the harness evaluation, uses the workspace's API | S, E | REQ-SEC-152, REQ-HRN-226, 234, 237 | the rule accepts every job on `main` that holds `id-token: write` and runs outside a GitHub environment, and agents merge with no required approval (D7141-062, D7141-087), so a merged workflow change can call the API, billed to the workspace, for as long as its job runs; each Anthropic token lasts minutes; an agent under test can read its own identity token file and exchange it once before Claude Code does; repository variables print unmasked in public Actions logs, so the federation IDs, which identify but do not authenticate, are public unless a workflow masks them (the spike run's log showed them until the commander deleted it, RFI 7141-128); the Console's authentication history records each exchange ([WIF with GitHub Actions](https://platform.claude.com/docs/en/manage-claude/wif-providers/github-actions), "Verify the setup"; [RFC-0014](0014-harness-evaluation.md), "Where the tiers run") |
 
 T21 to T23 hold the threats of [RFC-0010](0010-updates.md), which links
 them instead of copying them; T25 holds those of
 [RFC-0013](0013-application-files-and-logging.md), whose files and logs
-also extend T4, T5, T12 and T20. The table also maps the security
-requirements of [RFC-0005](0005-agent-harness.md),
-[RFC-0007](0007-agent-attestation.md) and
-[RFC-0008](0008-repository-build-release.md); REQ-SEC-150's check covers
-`REQ-SEC` IDs only.
+also extend T4, T5, T12 and T20; T26 holds the CI threat of
+[RFC-0014](0014-harness-evaluation.md)'s OIDC federation, which RFC-0008's
+CI review action shares. The table also maps the security requirements
+of [RFC-0005](0005-agent-harness.md),
+[RFC-0007](0007-agent-attestation.md),
+[RFC-0008](0008-repository-build-release.md) and RFC-0014;
+REQ-SEC-150's check covers `REQ-SEC` IDs only.
 
 ## Alternatives
 

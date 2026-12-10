@@ -441,27 +441,54 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     D7141-150 (blink-8M's test as a fast first pass), principles v1.32.
     Mission 7141-79 runs that test on his Mac. The reference-machine reading
     of PR #33 above (targets checked against the slowest runner CPU class)
-    gives way to D7141-149.
+    gives way to D7141-149. Merged as PR #38 (`498d4b5`, mission 7141-76).
   - Merged as PR #34 (`b74a039`, missions 7141-74 and 7141-77): RFC-0013's
     amendments to RFC-0001, 0002, 0004, 0008, 0010 to 0012, the
     methodology and `PRIVACY.md`, with spikes S7 and S8.
+  - Merged as PR #32 (`4572906`, mission 7141-67, done): research
+    7141-67, search spikes S1 to S6 and S8, S2 final, and RFC-0012 v1.16,
+    which links the S1 and S6 notes.
+  - Merged as PR #40 (`a1630db`, mission 7141-80): the Cursor probe note.
+    The agent CLI loads the root guides and the principles rule;
+    directory guides load on first read; deny rules work; the
+    always-loaded text is 26,553 to 27,118 characters, over RFC-0014's
+    24,000 budget.
+  - Merged as PR #37 (`ce3e010`, mission 7141-76): RFC-0014 v1.1. Claude
+    Code's harness tiers also run in CI, signed in through OIDC
+    federation from `main` with no GitHub environment (REQ-HRN-234), with
+    a token file per Claude Code process (REQ-HRN-237). Doc review a464-3
+    found that this repository uses GitHub's immutable OIDC subject
+    format (`repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:...`),
+    so the subject the commander saved matched no job on `main`; the
+    session commander verified it. The commander re-saved the subject in
+    the immutable form on 2026-12-10 ("subject changed"), keeping the
+    `repository_owner`, `repository_owner_id` and `ref` claims and the
+    audience; `main` stays untested until the first `harness-eval.yml`
+    run. He deleted the spike run, whose public log showed the federation
+    IDs (RFI 7141-128).
+  - Mission 7141-81 launched: role profiles and actionable scheduled
+    evals (D7141-151 and 152 to come).
+  - Mission 7141-76's third pull request, PR #41: RFC-0001 v1.17 (the
+    reference machine is the commander's Mac, D7141-149), RFC-0002 v1.15,
+    RFC-0004 v1.19 (T26, a CI job that can mint Anthropic access; T19 maps
+    REQ-SEC-265), RFC-0008 v1.14 (REQ-BLD-110 supersedes REQ-BLD-036;
+    `harness-eval.yml` and the CI review action through federation),
+    RFC-0009 v1.8 (REQ-SEC-265 supersedes REQ-SEC-257: exports on Windows
+    keep the inherited ACL, the session commander's ruling on RFI
+    2cd1-77-1) and RFC-0011 v1.6 (`search.semantic` on by default,
+    labelled alpha, D7141-147).
 - **Next** (every open to-do in the session's record, in order):
-  1. **Running:** missions 7141-67 (search spikes S2 to S5 and S8:
-     indexing rate, query time at scale and where an approximate index is
-     needed, query time while embedding runs), 7141-70 (scaffolding),
-     7141-75 (RFC-0012 from 7141-67's results, with D7141-147's
-     `search.semantic` on by default, labelled alpha), 7141-76 (PR #37,
-     RFC-0014 v1.1; then RFC-0004's threat row for a CI job that
-     can mint Anthropic access, RFC-0008's CI review action and
-     `harness-eval.yml` row, RFC-0011's `search.semantic` default and
-     "Still to make" item, and D7141-149 in RFC-0001's reference machine,
-     its REQ-UI-009, 032 and 105 test rows and RFC-0008's performance
-     job; it also keeps this log), 7141-79 (blink-8M's speed and quality on
-     the commander's Mac, D7141-150) and 7141-78 (the architecture of search
-     results, its fusion and result model, added to RFC-0012 after 7141-75's
-     pull request merges), under the commander's "90) proceed with all work
-     that is not blocked. all missions are approved to download packages
-     adhering to web standards and tool-eval guidance." (RFI 7141-90).
+  1. **Running:** missions 7141-70 (scaffolding), 7141-75 (RFC-0012
+     from 7141-67's results, with D7141-147's `search.semantic` on by
+     default, labelled alpha), 7141-76 (its third pull request, above;
+     it also keeps this log), 7141-79 (blink-8M's speed and quality on
+     the commander's Mac, D7141-150), 7141-81 (role profiles and
+     scheduled evals) and 7141-78 (the architecture of search results, its
+     fusion and result model, whose research note is open as PR #39, added
+     to RFC-0012 after 7141-75's pull request merges), under the
+     commander's "90) proceed with all work that is not blocked. all
+     missions are approved to download packages adhering to web standards
+     and tool-eval guidance." (RFI 7141-90).
   2. **D7141-125 remediation:** the rest of the repository's agent-facing
      files rewritten as plain positive instructions, each rule's meaning
      checked before and after: `agents/prompts/` and `agents/rules/`
@@ -472,12 +499,12 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      RFC-0001, 0002, 0004 and 0013 together once mission 7141-76's RFC
      amendments land; RFC-0011; RFC-0012.
   4. **Split-ID citations** outside RFC-0001 and 0002, now that PR #27
-     has merged RFC-0012's amendments: RFC-0003, 0006 and 0008, `PRIVACY.md`,
-     agentic-development, the tool records and the fixtures (their
-     `case.json` files and generators), by mission 7141-63's map.
-     RFC-0011's "Still to make" list names the RFC-0009 test-row change
-     that mission 7141-72 made; accepted RFC-0009 now cites Proposed
-     RFC-0011's REQ-UI-236, to be confirmed when RFC-0011 is accepted.
+     has merged RFC-0012's amendments: RFC-0003, 0006 and 0008,
+     `PRIVACY.md`, agentic-development, the tool records and the fixtures
+     (their `case.json` files and generators), by mission 7141-63's map.
+     Accepted RFC-0009 cites Proposed RFC-0011's REQ-UI-236 (mission
+     7141-72's test-row change, recorded in RFC-0011 v1.6), to be
+     confirmed when RFC-0011 is accepted.
   5. **Spike-results amendments** (mission 7141-75): a second pull
      request with mission 7141-67's proposals for RFC-0012 (S2 to S5,
      S8, the scale projection, one text per inference) and two items for
@@ -535,7 +562,8 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       (D7141-062); the npm name `viewsesh` (RFC-0008); his Developer ID
       certificate, after which he signs macOS builds (D7141-090); the
       Windows 11 desktop spikes (RFC-0010); the GitHub App token for
-      release-please (D7141-122).
+      release-please (D7141-122); a second federation rule for the CI
+      review action, if he takes RFC-0008's suggested answer.
   12. **Smaller follow-ups:** verify the agent CLI and Antigravity store
       paths on Windows and Linux before release (RFC-0003).
   13. **Observations to settle in their RFCs:** the app's one utility
