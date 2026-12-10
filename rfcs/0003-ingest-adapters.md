@@ -22,19 +22,20 @@ Versions:
   007, 009, 010 and 012 are tagged `[example]`, and a test row over
   generated inputs proves 003, 006, 008, 011 and 013 (W6). "Time" gives an
   epoch integer zone source `written` (W14); a third departure from the
-  research: plain-transcript records are not marked derived (W23). Rulings,
-  each a session commander ruling, review after: new REQ-ING-037 and 038,
-  a render role and a tab width per catalogued field, which RFC-0001 reads
-  (745c-10; the seven roles are the parts RFC-0001 REQ-UI-061 and its
-  Unresolved question name, 7141-83-accept's reading, review after); REQ-SEC-107 leaves a credential-list entry unclaimed under a
-  claim rule, on opt-in too (745c-11); REQ-ING-016 and 017 run when
-  `viewsesh verify` runs (745c-12); a source role outside the six gives
-  role `none`, with an `unknown-role` case per adapter that copies a source
-  role (745c-13); a set whose identity row is missing, empty or not the
-  only one has no identity (REQ-ING-024, 745c-14); the claim order is
-  credential list, sidecar rows, preserved-file rows, then the other rows
-  in table order, and `conversations/store.db` joins the near misses
-  (745c-15).
+  research: plain-transcript records are not marked derived (W23).
+  Session commander rulings, review after: new REQ-ING-037 and 038, a
+  render role and a tab width per catalogued field, which RFC-0001 reads
+  (745c-10; the seven roles are the parts that RFC-0001 REQ-UI-061 and its
+  Unresolved question name, in 7141-83-accept's reading, review after);
+  REQ-SEC-107 leaves a credential-list entry unclaimed under a claim rule,
+  on opt-in too (745c-11); REQ-ING-016 and 017 run when `viewsesh verify`
+  runs (745c-12); a source role outside the six gives role `none`, with an
+  `unknown-role` case per adapter that copies a source role (745c-13); a
+  set whose identity row is missing, empty or not the only one has no
+  identity (REQ-ING-024, 745c-14); the claim order is credential list,
+  sidecar rows, preserved-file rows, then the other rows in table order,
+  and `conversations/store.db` joins the near misses (745c-15). Doc review
+  745c-11-docrev: wrapping, and the claim order as a numbered list.
 - v1.5 (2026-12-09, mission 2e00-14-amend-rfc1): follows
   [RFC-0012](0012-search.md), "Changes other documents need": REQ-ING-001's
   field map gives each field its search role (`text`, `tool`, `harness` or
@@ -231,11 +232,17 @@ Later adapters:
 ### Claim rules
 
 Patterns match the path relative to the chosen root: `**/` is any number of
-directories, `*` any part of one name. The credential list is tried
-first, and an entry on it stays unclaimed (REQ-SEC-107); then the sidecar
-rows, then the preserved-file rows, then the other rows in table order,
-and the first row that matches claims the entry. An entry that matches no
-row is recorded from its directory entry only (REQ-PRV-054).
+directories, `*` any part of one name. Each entry is tried in this order,
+and the first match decides:
+
+1. The credential list (RFC-0002, "Credential list"): the entry stays
+   unclaimed (REQ-SEC-107).
+2. The sidecar rows.
+3. The preserved-file rows.
+4. The other rows, in table order.
+
+An entry that matches no row is recorded from its directory entry only
+(REQ-PRV-054).
 
 | Pattern | Claimed by | As |
 |---------|------------|----|
@@ -338,11 +345,11 @@ adapters, its `fieldmap.json`.
   search role (`text`, `tool`, `harness` or `none`, RFC-0012
   REQ-SRC-007), its render role (`message-text`, `tool-name`,
   `tool-arguments`, `command-line`, `tool-result`, `command-output` or
-  `other`, default `other`; REQ-ING-037) and, where the adapter states one, its tab width in columns (default 8;
-  REQ-ING-038). RFC-0001 REQ-UI-095 and "Content rendering" read the
-  render role and tab width. It includes every path of the research
-  catalog: the 7141-1 companion JSON, and the field tables of the other
-  notes (REQ-PRV-017).
+  `other`, default `other`; REQ-ING-037) and, where the adapter states
+  one, its tab width in columns (default 8; REQ-ING-038). RFC-0001
+  REQ-UI-095 and "Content rendering" read the render role and tab width.
+  It includes every path of the research catalog: the 7141-1 companion
+  JSON, and the field tables of the other notes (REQ-PRV-017).
 - `fieldmap.json` (protobuf adapters): field numbers to names, each marked
   `observed`, `descriptor` (named in the harness's shipped descriptor,
   recorded as a fact with none of its text, D7141-053) or `inferred`. A

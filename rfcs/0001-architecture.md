@@ -10,17 +10,16 @@ Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
 - v1.18 (2026-12-10, mission 7141-83-accept, writer 745c-6): the fixes of
-  conformance review 745c-1 and the session commander's rulings, each
-  ruling a session commander ruling, review after. Ruling 745c-1 (F1):
-  Terms gains "Frame interval"; REQ-UI-105's bound becomes 96% of the
-  frame interval at p95 (16 ms at 60 Hz, 8 ms at 120 Hz), REQ-UI-114
-  keeps its text, and the tracing test row records the display's refresh
-  rate and the median frame interval. Ruling 745c-2 (F2): REQ-STO-002
-  holds on the reference machine, and its test row runs in the Mac
-  performance run, CI's E2E jobs sampling the lag without gating on it.
-  Ruling 745c-3 (F3): Terms says a performance target is met when the
-  median of five timed launches, after one discarded launch, meets it.
-  Ruling 745c-4 (F4): REQ-SEC-021 grants `diagnostics` reads of
+  conformance review 745c-1 and the session commander's rulings (review
+  after). Ruling 745c-1 (F1): Terms gains "Frame interval"; REQ-UI-105's
+  bound becomes 96% of the frame interval at p95 (16 ms at 60 Hz, 8 ms at
+  120 Hz), REQ-UI-114 keeps its text, and the tracing test row records the
+  display's refresh rate and the median frame interval. Ruling 745c-2
+  (F2): REQ-STO-002 holds on the reference machine, and its test row runs
+  in the Mac performance run, CI's E2E jobs sampling the lag without
+  gating on it. Ruling 745c-3 (F3): Terms says a performance target is met
+  when the median of five timed launches, after one discarded launch,
+  meets it. Ruling 745c-4 (F4): REQ-SEC-021 grants `diagnostics` reads of
   `settings.json`, `updates-off` and `update-state.json`, and its test row
   runs `diagnostics` under the model with no library, a library and a
   refused library. Addition (a): REQ-CLI-006 holds where the CLI runs
@@ -33,7 +32,7 @@ mission 7141-19):
   (D7141-090); F7 REQ-EXP-016 no longer repeats REQ-EXP-005's one file;
   F8 REQ-SEC-029 names its path sources besides the paths module's
   default locations; F9 REQ-STO-001, 007, 056, 057, REQ-SEC-017, 024,
-  REQ-UI-010, 017, 034, 067, 110 and 115 to 118 open with EARS keywords;
+  REQ-UI-010, 017, 034, 067, 110 and 115 to 118 follow EARS patterns;
   F10 the test rows of REQ-SEC-022, 029, 042 and REQ-UI-044 name the
   cases that prove them; F11 adds the fonts question; F12 Motivation cites
   D7141-101; F13 the Electron 46 question and "Versions and patches"

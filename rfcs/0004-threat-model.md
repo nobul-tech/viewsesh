@@ -9,7 +9,7 @@
 Versions:
 
 - v1.20 (2026-12-10, mission 7141-83-accept, writer 745c-9): the fixes of
-  conformance review 745c-4, accept after fixes. One obligation per ID (F1 to
+  conformance review 745c-4 (accept after fixes). One obligation per ID (F1 to
   F4): REQ-SEC-150 keeps the unmapped requirement and new 159 takes the threat
   with neither a requirement nor a residual risk (T0 maps both); 152 keeps the
   SHA pins, new 160 takes the fork jobs' read-only token and no secrets, and new
@@ -26,24 +26,24 @@ Versions:
   action will share T26 once it is added (F11); the Motivation admits a stated
   residual risk in place of a requirement (F12); a sentence after the
   Requirements table points toolchain runtimes and GitHub Actions to RFC-0008
-  REQ-BLD-088 (D7141-080, F13). Ruling 745c-16 (F5), session commander ruling,
-  review after: REQ-SEC-151 accepts, for a Dependabot pull request (RFC-0008
+  REQ-BLD-088 (D7141-080, F13). Session commander ruling 745c-16 (F5), review
+  after: REQ-SEC-151 accepts, for a Dependabot pull request (RFC-0008
   REQ-BLD-055), a record the evaluation index holds, and its test row adds that
-  case. Ruling 745c-17 (F6, and F7 in its "if F6 is yes" form), session
-  commander ruling, review after: REQ-SEC-150 skips a requirement marked
-  superseded, as RFC-0008's `trace` does (REQ-BLD-041, 042), its test row adds a
-  superseded fixture, T19 drops REQ-SEC-257 and T21 drops 307. The splits of the
-  mission's other RFCs follow: T4 maps RFC-0003's REQ-SEC-103 to 105 (split from
-  100), T12 its 106 to 109 (from 101 and 102) and T7 its REQ-ING-028 (from 008);
-  T6 maps RFC-0002's REQ-SEC-095 to 098 (from 060) and T10 its REQ-STO-102 (from
-  029); T8 maps RFC-0001's REQ-UI-119 (from 097) and T25 its REQ-UI-121 (from
-  116); T25 maps RFC-0013's new REQ-PTH-033 (a process deletes its own
-  `work/<id>/` at exit). RFC-0013's REQ-LOG-039 (from 014: the throttle's log
-  record) stays unmapped, since T5 and T25 rest on the drop, which 014 keeps.
-  The commander's D7141-154 (RFI 7141-131): T20 maps RFC-0013's new
-  REQ-SEC-534 to 536 (a synced or unknown location confirmed at every open
-  until confirmed, and refused by the CLI without that confirmation or
-  `--allow-synced`); its residual risk is unchanged.
+  case. Session commander ruling 745c-17 (F6, and F7 in its "if F6 is yes"
+  form), review after: REQ-SEC-150 skips a requirement marked superseded, as
+  RFC-0008's `trace` does (REQ-BLD-041, 042), its test row adds a superseded
+  fixture, T19 drops REQ-SEC-257 and T21 drops 307. The splits of the mission's
+  other RFCs follow: T4 maps RFC-0003's REQ-SEC-103 to 105 (split from 100), T12
+  its 106 to 109 (from 101 and 102) and T7 its REQ-ING-028 (from 008); T6 maps
+  RFC-0002's REQ-SEC-095 to 098 (from 060) and T10 its REQ-STO-102 (from 029);
+  T8 maps RFC-0001's REQ-UI-119 (from 097) and T25 its REQ-UI-121 (from 116);
+  T25 maps RFC-0013's new REQ-PTH-033 (a process deletes its own `work/<id>/` at
+  exit). RFC-0013's REQ-LOG-039 (from 014: the throttle's log record) stays
+  unmapped, since T5 and T25 rest on the drop, which 014 keeps. The commander's
+  D7141-154 (RFI 7141-131): T20 maps RFC-0013's new REQ-SEC-534 to 536 (a synced
+  or unknown location confirmed at every open until confirmed, and refused by
+  the CLI without that confirmation or `--allow-synced`); its residual risk is
+  unchanged.
 - v1.19 (2026-12-09, mission 7141-76-oidc-docs): new T26, a CI job that
   can request GitHub OIDC tokens minting Anthropic access through the
   federation rule (D7141-142, D7141-143; RFC-0014 v1.1), mapped to

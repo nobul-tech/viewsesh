@@ -10,45 +10,45 @@ Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
 - v1.16 (2026-12-10, mission 7141-83-accept, writer 745c-7): the fixes of
-  conformance review 745c-2. F1: REQ-SEC-060 keeps the parse process and
-  the row budget, now cited as REQ-PRV-072 and 073; new REQ-SEC-095 (the
-  watchdog kill), 096 (a search stops at its 2 s bound), 097 (a stopped
-  search reports itself incomplete) and 098 (a search writes nothing);
-  REQ-PRV-076, 077, "Adapter upgrades", "SQLite limits" and the watchdog
-  and SQLite test rows cite them. F2: REQ-STO-029 keeps the `Store`
-  clause, and new REQ-STO-102 takes the `SearchIndex` clause; REQ-STO-049,
-  "Library files", "One writer" and the "Lint and spy" row cite both
-  (REQ-STO-101 stays reserved for pull request 42). W3: "Custody chain"
-  appends entries in `BEGIN IMMEDIATE` transactions, an export's all in
-  one (RFC-0009 REQ-SEC-259). W4: "Storage" names the three importers of
+  conformance review 745c-2. F1: REQ-SEC-060 keeps the parse process and the row
+  budget, now cited as REQ-PRV-072 and 073; new REQ-SEC-095 (the watchdog kill),
+  096 (a search stops at its 2 s bound), 097 (a stopped search reports itself
+  incomplete) and 098 (a search writes nothing); REQ-PRV-076, 077, "Adapter
+  upgrades", "SQLite limits" and the watchdog and SQLite test rows cite them.
+  F2: REQ-STO-029 keeps the `Store` clause, and new REQ-STO-102 takes the
+  `SearchIndex` clause; REQ-STO-049, "Library files", "One writer" and the "Lint
+  and spy" row cite both (REQ-STO-101 stays reserved for pull request 42). W3:
+  "Custody chain" appends entries in `BEGIN IMMEDIATE` transactions, an export's
+  all in one (RFC-0009 REQ-SEC-259). W4: "Storage" names the three importers of
   `node:sqlite`. W5: "Unresolved questions" adds 7141-1 question 8
-  (REQ-PRV-038). W6: the "Unit on three OSes" row checks modes on macOS
-  and Linux only. W7: REQ-PRV-013, 029, 031, REQ-STO-016, 023,
-  REQ-SEC-061, 078 and 094 open with an EARS pattern. W8: REQ-SEC-055
-  cites REQ-PRV-074 for kind `unparsed`. Citations of IDs split in other
-  RFCs follow mission 7141-83-accept's ID map: RFC-0003 REQ-ING-021, 033
-  and REQ-SEC-109; RFC-0013 REQ-PTH-035 to 037 and REQ-LOG-040, 041.
-  Ruling 745c-5 (M1; session commander ruling, review after): REQ-SEC-096's
-  2 s bound counts the search's own steps and starts a semantic leg's
-  share when a model load ends (RFC-0012 REQ-SRC-084, 117). Ruling 745c-6
-  (M2; session commander ruling, review after): new REQ-PRV-093 and 094, a
-  row SQLite refuses under its limits becomes one `unparsed` record with a
-  null record hash and a `parse-limit` observation; REQ-SEC-055 and
-  REQ-PRV-015 except it, the `record` row form and "SQLite limits" cite
-  the new IDs, and the bombs row expects the null hash. Ruling
-  745c-7 (M3; session commander ruling, review after): REQ-PRV-020 logs
-  every verification; the `verify` row covers every target, with the
-  result, the target's kind and file hashes, its content root and custody
-  anchor, and `seq` and `prev_hash` null in a `--log` file or on standard
-  output; the hand-over and export verify row checks them. Ruling 745c-8
-  (M4; session commander ruling, review after): REQ-STO-021 and 036 cover
-  any command given `--migrate`, and the integration row adds the case.
-  Ruling 745c-9 (M5; session commander ruling, review after): REQ-PRV-001
-  excepts access times (methodology, principle 2). "Unresolved questions"
-  adds which process opens a `verify` target's foreign SQLite (writer
+  (REQ-PRV-038). W6: the "Unit on three OSes" row checks modes on macOS and
+  Linux only. W7: REQ-PRV-013, 029, 031, REQ-STO-016, 023, REQ-SEC-061, 078 and
+  094 open with an EARS pattern. W8: REQ-SEC-055 cites REQ-PRV-074 for kind
+  `unparsed`. Citations follow the IDs that mission 7141-83-accept split in
+  other RFCs: RFC-0003 REQ-ING-021, 033 and REQ-SEC-109; RFC-0013 REQ-PTH-035 to
+  037 and REQ-LOG-040, 041. Ruling 745c-5 (M1; session commander ruling, review
+  after): REQ-SEC-096's 2 s bound counts the search's own steps and starts a
+  semantic leg's share when a model load ends (RFC-0012 REQ-SRC-084, 117).
+  Ruling 745c-6 (M2; session commander ruling, review after): new REQ-PRV-093
+  and 094, a row SQLite refuses under its limits becomes one `unparsed` record
+  with a null record hash and a `parse-limit` observation; REQ-SEC-055 and
+  REQ-PRV-015 except it, the `record` row form and "SQLite limits" cite the new
+  IDs, and the bombs row expects the null hash. Ruling 745c-7 (M3; session
+  commander ruling, review after): REQ-PRV-020 logs every verification; the
+  `verify` row covers every target, with the result, the target's kind and file
+  hashes, its content root and custody anchor, and `seq` and `prev_hash` null in
+  a `--log` file or on standard output; the hand-over and export verify row
+  checks them. Ruling 745c-8 (M4; session commander ruling, review after):
+  REQ-STO-021 and 036 cover any command given `--migrate`, and the integration
+  row adds the case. Ruling 745c-9 (M5; session commander ruling, review after):
+  REQ-PRV-001 excepts access times (methodology principle 2). "Unresolved
+  questions" adds which process opens a `verify` target's foreign SQLite (writer
   745c-7's observation O2). RFI 745c-7-1 (session commander ruling, review
-  after): REQ-SEC-077 excepts REQ-PRV-094, since SQLite refuses the whole
-  row and the column may be unknown.
+  after): REQ-SEC-077 excepts REQ-PRV-094, since SQLite refuses the whole row
+  and the column may be unknown. Doc review 745c-11: REQ-PRV-001 links the
+  methodology; REQ-SEC-055 places its REQ-PRV-093 exception as REQ-SEC-077 does;
+  "Storage" names the importers first; this entry and the reparse bullet of
+  "Adapter upgrades" refilled.
 - v1.15 (2026-12-09, mission 7141-76-oidc-docs): the `export` entry's
   `permissions` cites RFC-0009's REQ-SEC-265, which supersedes
   REQ-SEC-257 and keeps the inherited ACL on Windows (REQ-SEC-094); no
@@ -260,7 +260,7 @@ Terms are defined under [Design](#design).
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-PRV-001 | viewsesh shall create, delete and modify no file or directory entry in a source tree, access times excepted (methodology, principle 2). [example] |
+| REQ-PRV-001 | viewsesh shall create, delete and modify no file or directory entry in a source tree, access times excepted ([methodology](../docs/methodology.md#principles) principle 2). [example] |
 | REQ-PRV-002 | Ingest shall treat a SQLite database with its `-wal`, `-shm` and `-journal` files as one source set. [example] |
 | REQ-PRV-003 | Ingest shall record each file's size, modification time and SHA-256 at the start of an attempt. [example] |
 | REQ-PRV-047 | When ingest has recorded an attempt's start values (REQ-PRV-003), it shall copy the set and hash the copy. [example] |
@@ -455,7 +455,7 @@ IDs REQ-SEC-050 to 099 ([ranges](README.md#requirement-id-ranges)).
 | REQ-SEC-053 | Ingest shall never ingest the library directory. [example] |
 | REQ-SEC-076 | Ingest shall stop descending at a depth of 64, the chosen root being depth 0. [example] |
 | REQ-SEC-054 | Ingest shall copy a file only up to the size it had at the start of its attempt (REQ-PRV-032 records the rest). [example] |
-| REQ-SEC-055 | If a line, a native record value (a `sqlite-row` column, a `sqlite-kv` value, a blob) or a decoded protobuf field, in a source or in a file `verify` parses, exceeds the parse limit (default 4 MiB), holds more than 1,000,000 JSON values or protobuf fields, or nests deeper than 256 levels, then the record that holds it (the line, the `sqlite-row` row, the `sqlite-kv` value, or the record whose blob holds the field) shall keep the locator and record bytes the Locators table defines and its record hash over them, REQ-PRV-093 excepted (kind `unparsed`: REQ-PRV-074); no new record is made. [property] |
+| REQ-SEC-055 | If a line, a native record value (a `sqlite-row` column, a `sqlite-kv` value, a blob) or a decoded protobuf field, in a source or in a file `verify` parses, exceeds the parse limit (default 4 MiB), holds more than 1,000,000 JSON values or protobuf fields, or nests deeper than 256 levels, then the record that holds it (the line, the `sqlite-row` row, the `sqlite-kv` value, or the record whose blob holds the field) shall keep the locator and record bytes the Locators table defines and its record hash over them (REQ-PRV-093 excepted); REQ-PRV-074 gives it kind `unparsed`, and no new record is made. [property] |
 | REQ-SEC-077 | If a line, a native record value (a `sqlite-row` column, a `sqlite-kv` value, a blob) or a decoded protobuf field, in a source or in a file `verify` parses, exceeds the parse limit (default 4 MiB), holds more than 1,000,000 JSON values or protobuf fields, or nests deeper than 256 levels, then the record that holds it (the line, the `sqlite-row` row, the `sqlite-kv` value, or the record whose blob holds the field) shall get a `parse-limit` observation naming the limit and the column, key or field path (REQ-PRV-094 excepted). [property] |
 | REQ-SEC-056 | Every decompression shall be bounded by the lesser of the declared size and a ceiling (default 4 GiB), and fail closed above it. [property] |
 | REQ-SEC-066 | Ingest and verify shall hash and store by streaming, with peak memory under 512 MiB for any one input. [property] |
@@ -777,9 +777,9 @@ also names the adapter that claims Antigravity `.pb` files (REQ-DED-009).
 
 ### Storage
 
-One SQLite database in WAL mode behind one `Store` module. Only the `Store`
-module, RFC-0012's `SearchIndex` module and the parse process's reader of
-foreign SQLite (REQ-SEC-060) import `node:sqlite`:
+Only the `Store` module, RFC-0012's `SearchIndex` module and the parse
+process's reader of foreign SQLite (REQ-SEC-060) import `node:sqlite`.
+`viewsesh.db` is one SQLite database in WAL mode behind the `Store` module:
 
 ```text
 blob(sha256 PK, size, codec IN ('none','br'), data NULL)
@@ -977,16 +977,15 @@ build's adapter does not rewrite stored records:
   app's re-parse action, or `viewsesh reparse [--harness <name>]`, which
   runs one reparse per harness (REQ-PRV-041, 063). Ingest of bytes already
   stored adds no parse (REQ-DED-001).
-- A reparse runs like an ingest of stored bytes: its own started and
-  outcome entries, the parse process and limits of REQ-SEC-055 to 060,
-  077, 081 to 086 and 095, one transaction per version (REQ-PRV-065); a
-  version it cannot parse within a version-level limit keeps its newest
-  parse (REQ-PRV-046, 069). Each new record's `record_acquisition` row has the
-  reparse as `by`, and as `acquisition` the one the older parse names for
-  a record of the same version with the same record bytes, else the
-  acquisition that first stored the version's file or set. So the record
-  keeps its first acquisition, and every acquisition custody root stays as
-  its outcome entry recorded it.
+- A reparse runs like an ingest of stored bytes: its own started and outcome
+  entries, the parse process and limits of REQ-SEC-055 to 060, 077, 081 to 086
+  and 095, one transaction per version (REQ-PRV-065); a version it cannot parse
+  within a version-level limit keeps its newest parse (REQ-PRV-046, 069). Each
+  new record's `record_acquisition` row has the reparse as `by`, and as
+  `acquisition` the one the older parse names for a record of the same version
+  with the same record bytes, else the acquisition that first stored the
+  version's file or set. So the record keeps its first acquisition, and every
+  acquisition custody root stays as its outcome entry recorded it.
 - Search returns only records of newest parses (REQ-PRV-043). An ingest or
   a reparse computes observations that span versions, such as `same-id`,
   against the newest parses of the other versions.

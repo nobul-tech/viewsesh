@@ -48,7 +48,15 @@ Versions:
   and its missing ancestors, REQ-SEC-500 creates them with mode 0700, and
   "Locations" and the file-tree probe name `%LOCALAPPDATA%\nobul`; 745c-25 (M8)
   REQ-LOG-009 keeps verbose logging on until the user turns it off or the app
-  quits, and "Verbose logging" and its test row follow.
+  quits, and "Verbose logging" and its test row follow. Doc review 745c-11
+  (round 1), no requirement's meaning changed: REQ-PTH-001's three cases
+  separated; Motivation's D7141-154 in the decision's words; "Temporary
+  files" in three paragraphs, naming the cleanup two processes are exempt
+  from; `--allow-synced` and `--migrate` compared plainly; "Verbose
+  logging" says no file holds its state; "Lint rules" leaves first-party
+  code to Terms; the closed questions listed; the v1.6 items of "Changes
+  other documents need" no longer say where they were made; paragraphs
+  refilled.
 - v1.5 (2026-12-09, mission 7141-74-files-logging-rfc, pull request 34):
   spikes S7 and S8 (run 48423372802, research 7141-74 v1.3) answer
   question 3: a drive letter mapped to an SMB share resolves to its UNC
@@ -185,13 +193,13 @@ cites them:
 - D7141-134: paths in logs as plain SHA-256 hashes.
 - D7141-135: the inherited Windows ACL.
 
-Also built on: D7141-154 (a synced or unknown location confirmed at
-every open until confirmed; RFI 7141-131), D7141-024 (no network), 028
-(no encryption at rest), 029 (record text never in logs), 047 (one
-SQLite library), 061 (the update process), 085 and 101 (platforms), 114
-(libraries of tens of gigabytes), 116 (the search index in `index/`),
-123 (indexing always runs) and 125 (plain, positive instructions);
-principles P4, P6, P9, P11 and P14.
+Also built on: D7141-154 (viewsesh asks to confirm a library in a synced
+or unknown location at every open until confirmed; RFI 7141-131),
+D7141-024 (no network), 028 (no encryption at rest), 029 (record text
+never in logs), 047 (one SQLite library), 061 (the update process), 085
+and 101 (platforms), 114 (libraries of tens of gigabytes), 116 (the
+search index in `index/`), 123 (indexing always runs) and 125 (plain,
+positive instructions); principles P4, P6, P9, P11 and P14.
 
 ## Requirements
 
@@ -220,7 +228,7 @@ Terms:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-PTH-001 | Every file and directory viewsesh's code creates, outside the destinations a user names, shall be a role's directory or one of its missing ancestors, under a role's directory, or in the library. [example] |
+| REQ-PTH-001 | Every file and directory viewsesh's code creates, outside the destinations a user names, shall be a role's directory or one of its missing ancestors, or be under a role's directory or in the library. [example] |
 | REQ-PTH-002 | The paths module shall resolve each role to the directory Design, "Locations", gives for the platform it is passed. [property] |
 | REQ-PTH-003 | The paths module's resolver shall take as inputs only a platform, an environment, a home directory and the build flavour, and read no other state. [property] |
 | REQ-PTH-004 | If `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` or `XDG_CACHE_HOME` is unset, empty or not an absolute path, then on Linux the paths module shall use that variable's default from the XDG Base Directory Specification, under the home directory. [property] |
@@ -546,12 +554,13 @@ after it, it received none (design review fef5-7's probe, confirmed by
 mission 7141-74, Node 26.3.1 with SQLite 3.53.2 on macOS; 3.54.1 and
 Linux inferred from the same code). So a process's SQLite temporary
 directory is fixed for its life. It lives in the cache role, not in a
-library the process may stop using or whose disk may go away. A parent
-that starts a process opening `node:sqlite` chooses that process's
-`<id>` and sets, in its environment, `SQLITE_TMPDIR` and `TMPDIR` to
-`work/<id>/` under the cache role on macOS and Linux, or `TMP` and
-`TEMP` on Windows, where SQLite 3.54.1 follows `TMP` and Node's
-`os.tmpdir()` follows `TEMP` (spikes S2 and S3; REQ-PTH-031). The
+library the process may stop using or whose disk may go away.
+
+A parent that starts a process opening `node:sqlite` chooses that
+process's `<id>` and sets, in its environment, `SQLITE_TMPDIR` and
+`TMPDIR` to `work/<id>/` under the cache role on macOS and Linux, or
+`TMP` and `TEMP` on Windows, where SQLite 3.54.1 follows `TMP` and
+Node's `os.tmpdir()` follows `TEMP` (spikes S2 and S3; REQ-PTH-031). The
 parent creates nothing (REQ-PTH-035): the main process, which starts the
 search and index processes, opens no `work/` directory (RFC-0001
 REQ-STO-007). The child creates the directory and locks its `owner.lock`
@@ -562,18 +571,19 @@ directory outlives every library change. A process with no parent to
 set the variables (the CLI in packaged `--cli` mode) chooses its own
 `work/<id>/` and sets them in its own environment before its first
 SQLite connection, then creates and locks the directory as a child does
-(REQ-PTH-037, 032); REQ-SEC-506's test proves it. At a normal exit each
-process deletes its own `work/<id>/` (REQ-PTH-033); one a crash leaves
-behind waits for the next cleanup. Before a process creates its own
-`work/<id>/`, it deletes the stale directories beside it (REQ-PTH-017).
-Two processes are exempt. The CLI's parse process: under the permission
-model its grants cover only its own directory (RFC-0001 REQ-SEC-400),
-and the CLI deleted them when it created its own. RFC-0012's search
-process: it writes nothing outside its own `work/<id>/` (REQ-SRC-182),
-and the utility, index and CLI processes delete them when they create
-theirs. Working copies of RFC-0002 REQ-PRV-050 stay in the open
-library's `work/`. Two SQLite pragmas were measured and not taken
-(Alternatives).
+(REQ-PTH-037, 032); REQ-SEC-506's test proves it.
+
+At a normal exit each process deletes its own `work/<id>/`
+(REQ-PTH-033); one a crash leaves behind waits for the next cleanup.
+Before a process creates its own `work/<id>/`, it deletes the stale
+directories beside it (REQ-PTH-017). Two processes are exempt from that
+cleanup. The CLI's parse process: under the permission model its grants
+cover only its own directory (RFC-0001 REQ-SEC-400), and the CLI
+deleted them when it created its own. RFC-0012's search process: it
+writes nothing outside its own `work/<id>/` (REQ-SRC-182), and the
+utility, index and CLI processes delete them when they create theirs.
+Working copies of RFC-0002 REQ-PRV-050 stay in the open library's
+`work/`. Two SQLite pragmas were measured and not taken (Alternatives).
 
 ### Electron and Chromium
 
@@ -671,10 +681,10 @@ classes the location by the mount's file-system type:
   the SHA-256 of the location's real path, so the setting holds no path
   (REQ-SEC-515, 534). The CLI reads those confirmations in its location
   check and exits 3 for an unconfirmed location unless the command is
-  given `--allow-synced`, which records nothing, as `--migrate` confirms
-  a migration for one command (RFC-0001 REQ-CLI-017); `viewsesh
-  diagnostics` still runs (REQ-SEC-535, 536, REQ-CLI-113). A location
-  the CLI opens still gets REQ-SEC-517's warning.
+  given `--allow-synced`, which confirms for that one command and records
+  nothing, as `--migrate` does for a migration (RFC-0001 REQ-CLI-017);
+  `viewsesh diagnostics` still runs (REQ-SEC-535, 536, REQ-CLI-113). A
+  location the CLI opens still gets REQ-SEC-517's warning.
 
 ### Backups and indexers
 
@@ -836,19 +846,18 @@ every file opened there, so each CLI run and restarted process adds at
 most one capped file of a few records (`log.opened`, `log.capped`,
 `fatal`) until the next date's pruning. A cap binds the file, not the
 writer: a writer that moves on from a capped file writes no `log.moved`
-to it and starts its new file with `log.opened` (REQ-LOG-019, 021,
-037). Each deletion is recorded in
-the deleting writer's current file, which is the next log file to be
-written (REQ-LOG-024). Other desktop apps cap their logs too (fact
-check fef5-2, Q9).
+to it and starts its new file with `log.opened` (REQ-LOG-019, 021, 037).
+Each deletion is recorded in the deleting writer's current file, which is
+the next log file to be written (REQ-LOG-024). Other desktop apps cap
+their logs too (fact check fef5-2, Q9).
 
 ### Verbose logging
 
 Help > Verbose Logging turns `debug` records on until the user turns it
-off or the app quits, and is never written to a file (REQ-LOG-009, 032),
-so it cannot stay on unnoticed. `debug` records follow every rule
-above. The CLI's `--debug` does the same for one command (REQ-LOG-008,
-REQ-CLI-104).
+off or the app quits, and its state is never written to a file
+(REQ-LOG-009, 032), so it cannot stay on unnoticed. `debug` records
+follow every rule above. The CLI's `--debug` does the same for one
+command (REQ-LOG-008, REQ-CLI-104).
 
 ### Diagnostics
 
@@ -892,8 +901,8 @@ concerns standard output only.
 
 Biome 2.6 (approved, D7141-069) enforces each ban with a must-fail
 fixture (REQ-PTH-030). Each rule's `includes` names first-party code
-(Terms), `packages/*/src` and `apps/desktop/src` without their tests,
-and a GritQL plugin's `includes` leaves out the modules a ban allows:
+(Terms), and a GritQL plugin's `includes` leaves out the modules a ban
+allows:
 
 | Ban | Allowed in |
 |-----|------------|
@@ -1029,16 +1038,21 @@ threat RFC-0004 gains ("Changes other documents need"):
 
 ## Unresolved questions
 
-Answered in v1.5 and closed in v1.6, keeping the numbers other files
-cite: question 3's first part, whether a mapped network drive resolves to
-a `\\` path (yes: spike S7, with `fs.realpathSync.native`, a loopback
-share mapped as a drive letter by an elevated administrator gave its UNC
-path on Windows Server 2025 and Windows 11 25H2); and question 13, macOS
-indexing (D7141-133 asks for a marker with the same name on every OS, and
-none keeps Spotlight out of the library, Design, "Backups and indexers";
-D7141-146, RFI 7141-123: no macOS-only marker, and the first-run notice
-says that Spotlight may index the library's file names and sizes in
-Application Support and extracts no text, RFC-0001 REQ-UI-115).
+Answered in v1.5 and closed in v1.6; the open questions keep the numbers
+other files cite:
+
+- **Question 3, first part: does a mapped network drive resolve to a
+  `\\` path?** Yes: with `fs.realpathSync.native`, a loopback share
+  mapped as a drive letter by an elevated administrator gave its UNC
+  path on Windows Server 2025 and Windows 11 25H2 (spike S7).
+- **Question 13, macOS indexing.** D7141-133 asks for a marker with the
+  same name on every OS, and none keeps Spotlight out of the library
+  (Design, "Backups and indexers"). D7141-146 (RFI 7141-123): no
+  macOS-only marker, and the first-run notice says that Spotlight may
+  index the library's file names and sizes in Application Support and
+  extracts no text (RFC-0001 REQ-UI-115).
+
+Open:
 
 1. **How does iCloud's Desktop and Documents option show on disk?**
    Suggested answer: the commander checks on a Mac with it on (`ls -ld`,
@@ -1095,11 +1109,11 @@ Application Support and extracts no text, RFC-0001 REQ-UI-115).
 ## Changes other documents need
 
 Pull request 34, mission 7141-74's second, made these, after the open
-pull requests on the same files had merged. Accepted RFCs change by pull
-request (D7141-056); a changed accepted requirement gets a new ID in its
-RFC's range and the old one is marked superseded (RFC-0000). It added
-RFC-0004's rows, so this RFC's security requirements map to threats.
-Version 1.6's items follow that list.
+pull requests on the same files had merged, RFC-0004's rows included, so
+this RFC's security requirements map to threats. Accepted RFCs change by
+pull request (D7141-056); a changed accepted requirement gets a new ID in
+its RFC's range and the old one is marked superseded (RFC-0000). Version
+1.6's items follow the list.
 
 - **[RFC-0008](0008-repository-build-release.md)** (Accepted): "Naming
   conventions" replaces the user-data rows with the roles of "Locations",
@@ -1194,8 +1208,8 @@ Version 1.6's items follow that list.
   Spotlight may index (D7141-146); and, under deleting everything, the
   files other components write for viewsesh.
 
-Version 1.6 adds these, made in the same change as v1.6, for review
-745c-5's M6 and the commander's D7141-154:
+Version 1.6 adds these, for review 745c-5's M6 and the commander's
+D7141-154:
 
 - **RFC-0004**: T25 maps REQ-PTH-033, and a threat maps REQ-SEC-534 to
   536.

@@ -11,16 +11,18 @@ contributor (D7141-048).
 
 v1.33 (2026-12-10): P4 cites D7141-154 (a synced or unknown library location
 confirmed at every open until confirmed, or `--allow-synced` in the CLI), P13
-cites D7141-153 and 156 (macOS builds signed and notarized on the maintainer's
-Mac, the keys in his keychain), P14 cites D7141-155 (how evaluation costs are
-shown). v1.32 (2026-12-09): P8 cites D7141-149 (performance judged on the commander's
-Mac, never on CI runners), P4 cites D7141-150 (blink-8M tested on his Mac only);
-doc review a464-4 brought both new clauses to their decisions' wording and
-refilled this paragraph. v1.31: P1 cites D7141-147 and 148 (semantic search on
-by default as an alpha; result aggregation and presentation designed in v0.2
-behind a modular v0.1), P4 cites D7141-146 (no Spotlight marker), P13 cites
-D7141-144 and 145 (`@types/node`, the OIDC federation spike), P14 cites
-D7141-142 and 143 (OIDC federation in CI, harness subscription tokens kept out
+cites D7141-153 and 156 (macOS builds signed, notarized and stapled on the
+commander's Mac, the notarization key in his keychain), P14 cites D7141-155
+(how evaluation costs are shown); doc review 745c-11 brought the new clauses
+of P4, P13 and P14 to their decisions' wording. v1.32 (2026-12-09): P8 cites
+D7141-149 (performance judged on the commander's Mac, never on CI runners), P4
+cites D7141-150 (blink-8M tested on his Mac only); doc review a464-4 brought
+both new clauses to their decisions' wording and refilled this paragraph.
+v1.31: P1 cites D7141-147 and 148 (semantic search on by default as an alpha;
+result aggregation and presentation designed in v0.2 behind a modular v0.1), P4
+cites D7141-146 (no Spotlight marker), P13 cites D7141-144 and 145
+(`@types/node`, the OIDC federation spike), P14 cites D7141-142
+and 143 (OIDC federation in CI, harness subscription tokens kept out
 of it); P4, P10, P11 and P14 state their rules positively (D7141-125), each
 checked against the decisions it cites, with no principle changed; doc review
 a464-2 brought the new clauses of P1, P4, P10, P13 and P14 to their decisions'
@@ -112,15 +114,15 @@ A principle changes only through a new decision that supersedes its source.
   library carries indexer markers named the same on every OS, and `viewsesh.db`
   stays in backups; on macOS the first-run notice says Spotlight may still index
   the library's file names and sizes, extracting no text. A library on a network
-  file system is refused; one in a synced or unknown location is used after a
-  warning, once the user confirms it in the app, asked at every open until
-  confirmed, or the CLI is given `--allow-synced`; and on Windows v0.1 keeps
-  the profile's inherited access control on its files. The product is free of usage telemetry, and encryption
-  at rest is left to the operating system (D7141-004, D7141-024, D7141-028,
-  D7141-059, D7141-061, D7141-085, D7141-090, D7141-100, D7141-101, D7141-106,
-  D7141-109, D7141-111, D7141-114, D7141-123, D7141-126, D7141-127, D7141-128,
-  D7141-131, D7141-132, D7141-133, D7141-135, D7141-146, D7141-150,
-  D7141-154).
+  file system is refused. One in a synced or unknown location is used after a
+  warning once the user confirms it: the app asks at every open until then,
+  and the CLI accepts the app's confirmation or `--allow-synced`. On Windows
+  v0.1 keeps the profile's inherited access control on its files. The product
+  is free of usage telemetry, and encryption at rest is left to the operating
+  system (D7141-004, D7141-024, D7141-028, D7141-059, D7141-061, D7141-085,
+  D7141-090, D7141-100, D7141-101, D7141-106, D7141-109, D7141-111, D7141-114,
+  D7141-123, D7141-126, D7141-127, D7141-128, D7141-131, D7141-132, D7141-133,
+  D7141-135, D7141-146, D7141-150, D7141-154).
 - **P5 One core under an Electron app and a CLI, in one repository.** In v0.1
   the CLI's `--json` output is the one programmatic interface; v0.2 adds a
   read-only MCP server over stdio for agents, specified in its own RFC
@@ -178,10 +180,11 @@ A principle changes only through a new decision that supersedes its source.
   only by explicit exception), pinned exactly, at least 30 days old unless it
   fixes a published advisory, and moved to each new eligible release by an
   automated pull request; Windows and Linux builds are unsigned for now, and
-  macOS builds are signed and notarized on the maintainer's Mac, with the
-  signing identity and the notarization key in his keychain, never in GitHub
-  secrets. The Node 24 line and the `gh` CLI are approved;
-  the embedding runtime still needs its evaluation and Phase 2 approval. The
+  macOS release artifacts are signed with Developer ID, notarized and stapled
+  on the commander's Mac by one command, with the notarization key in his
+  keychain and every signing and notarization credential kept out of GitHub
+  secrets. The Node 24 line and the `gh` CLI are approved; the embedding
+  runtime still needs its evaluation and Phase 2 approval. The
   search model's pin moves only by a release decision, never by the automated
   pull request. axe-core is approved as a test-only dependency once its Phase 2
   test passes, `yaml` 2.9.1 at the Phase 2 gate, and the CodeQL and attestation
@@ -212,9 +215,10 @@ A principle changes only through a new decision that supersedes its source.
   Behavioural evals of the harness use each harness's own CLI in print mode
   on the maintainer's subscriptions, each eval on the most cost-efficient
   model that serves it, and run at every harness change and weekly, with no
-  budget limit (D7141-124); their costs are shown as totals and per-trial
-  means per harness and model (D7141-155). CI reaches Anthropic's API through GitHub OIDC
-  federation limited to `main` or one environment, and the repository's
+  budget limit (D7141-124); the harness status issue and the job summary show
+  their costs as totals and per-trial means per harness and model
+  (D7141-155). CI reaches Anthropic's API through GitHub OIDC federation
+  limited to `main` or one environment, and the repository's
   secrets hold neither an Anthropic API key nor a harness subscription token;
   evals that run in CI use that federation in place of a subscription, and the
   others, Cursor's included, run on the maintainer's machine (D7141-142,

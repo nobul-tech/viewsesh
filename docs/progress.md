@@ -484,11 +484,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - Mission 7141-83 (acceptance of RFC-0001, 0002, 0003, 0004 and 0013):
     five fresh conformance reviews (745c-1 to 5) each said "accept after
     fixes". Every RFC still held compound requirements, now split into new
-    IDs before acceptance freezes them (D7141-041); 25 questions on meaning
-    went to the session commander, who ruled 24 as suggested (review
-    after) and sent 745c-18, the confirmation D7141-132 asks for a library
-    in a synced folder when the CLI or a source other than the app's
-    dialog names it, to the commander as RFI 7141-131. Among the rulings:
+    IDs before acceptance freezes them (D7141-041). Of 25 questions on
+    meaning, the session commander ruled 24 as suggested (review after)
+    and sent the 25th, 745c-18, to the commander as RFI 7141-131: the
+    confirmation D7141-132 asks for a library in a synced folder when the
+    CLI or a source other than the app's dialog names it. Among the rulings:
     REQ-UI-105's per-frame bound becomes 96% of the frame interval, since
     the commander's Mac drives its display at 120 Hz; RFC-0003 gets a
     render role and tab width per catalogued field; RFC-0004 REQ-SEC-150
@@ -496,15 +496,18 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     (D7141-086 sets a cap); a re-check of its changed lines replaces one.
     The fixes are RFC-0001 v1.18, 0002 v1.16, 0003 v1.6, 0004 v1.20, 0013
     v1.6, with citation updates in RFC-0008 v1.15.
-  - In progress: missions 7141-81 (PRs #44 and #45) and 7141-75 (PR #42).
   - The commander answered RFI 7141-129: notarization uses an App Store
     Connect team API key in his login keychain, as the notarytool profile
     `viewsesh-notary` (D7141-153). He answered RFI 7141-131 with the
     reviewer's proposal for synced and unknown library locations
-    (D7141-154), so RFC-0013's acceptance no longer waits. His G2
-    intermediate certificate is installed and his Developer ID identity is
-    valid: the session commander checked on 2026-12-10 with
-    `security find-identity -v -p codesigning` (1 valid identity).
+    (D7141-154), so RFC-0013's acceptance no longer waits. His answers to
+    RFI 7141-132 and 133 give D7141-155 (how evaluation costs are shown)
+    and D7141-156 (macOS builds signed, notarized and stapled on his Mac,
+    no credential in GitHub secrets), each partly the session commander's
+    reading, review after. His G2 intermediate certificate is installed
+    and his Developer ID identity is valid: the session commander checked
+    on 2026-12-10 with `security find-identity -v -p codesigning` (1 valid
+    identity).
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-70 (scaffolding), 7141-75 (RFC-0012
      from 7141-67's results, with D7141-147's `search.semantic` on by
@@ -608,8 +611,6 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - CPython 3.15.3 on the commander's Mac (D7141-137): `brew upgrade uv`
     changed nothing, since uv 0.13.13, the newest release, does not list
     3.15.3 yet; it waits for the next uv release.
-  - macOS signing waits only on RFI 7141-133 (where signing and notarizing
-    run).
 
 ## 2026-12-08, evening: session 64a39e81 (session commander 7141)
 
