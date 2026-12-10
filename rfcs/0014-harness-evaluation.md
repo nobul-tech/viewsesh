@@ -31,11 +31,11 @@ Versions:
   REQ-HRN-220 adds each targeted rule's adherence target; REQ-HRN-234
   binds the `harness-eval` job, with the permissions of B3 below;
   REQ-HRN-235 keeps the non-zero exit and leaves the issue to REQ-HRN-238.
-  "Always-loaded text" gives the figures at `a71d4b8`, within budget
-  since RFC-0005 v1.7, and those at `ce3e010`; "Live probes" asks
-  for canaries in 7141-80's wording. Sources read 2026-12-10: GitHub's
-  "Events that trigger workflows" (`schedule`) and Apple's "Scheduling
-  Timed Jobs" in the browser, and `man launchd.plist` and
+  "Always-loaded text" gives the figures at `60efe56`, within budget
+  since RFC-0005 v1.7, and earlier counts (`a71d4b8`, `ce3e010`); "Live
+  probes" asks for canaries in 7141-80's wording. Sources read 2026-12-10:
+  GitHub's "Events that trigger workflows" (`schedule`) and Apple's
+  "Scheduling Timed Jobs" in the browser, and `man launchd.plist` and
   `man launchctl` on macOS 27. Then, on orchestrator 7141-81's word,
   with `main` merged in: RFC-0004's T26 is cited where v1.1 called the
   threat row future work, and the federation rule's subject as saved in
@@ -88,7 +88,7 @@ Versions:
     Python's `len()`, 23,273 characters for Claude Code and 23,505 for
     Cursor, both within budget; every RFC-0005 ID this RFC cites checked
     against v1.7; "Changes other documents need" records v1.7 as merged.
-    On 7141-81's word, the names RFC-0008 v1.15 (pull request #48)
+    On 7141-81's word, the names RFC-0008 v1.16 (pull request #48)
     gives, so both RFCs use one set, with no requirement's meaning
     changed: `npm run harness:status -- --issues` for the
     `harness-status` job, `-- --release <tag>` for `release.yml`'s
@@ -105,6 +105,13 @@ Versions:
     checked by the first live run, and the RFC-0005 line also runs
     `harness:status`. "No switch to hide them" is marked as the session
     commander's reading of D7141-155, review after.
+  - Mission 40ff-4-pr45 (after merging `origin/main` through pull request
+    #53, `60efe56`, which brings in D7141-153 to 162 and principles v1.34
+    from pull request #50): recounted "Always-loaded text" with Python's
+    `len()` (23,753 characters for Claude Code and 23,985 for Cursor, 247
+    and 15 under REQ-HRN-204's 24,000), and updated the pull request #48
+    reference to RFC-0008 v1.16 (renumbered after pull request #50 landed
+    v1.15 on `main`).
 - v1.1 (2026-12-09, mission 7141-76-oidc-docs): the commander answered
   RFIs 7141-118 and 7141-119 (D7141-142, D7141-143). Claude Code's live
   and behavioural tiers also run in CI, signed in through GitHub OIDC
@@ -761,14 +768,15 @@ frontmatter is over 64 KB
 | Claude Code | root `CLAUDE.md`, `AGENTS.md`, `docs/design-principles.md` (its imports) |
 | Cursor | root `AGENTS.md` and `CLAUDE.md` (applied whatever their frontmatter), and every `.cursor/rules/*.mdc` with `alwaysApply: true` |
 
-On 2026-12-10, at `a71d4b8`, these were 23,273 characters for Claude
-Code and 23,505 for Cursor, counted with Python's `len()`: root
-`CLAUDE.md` 684, `AGENTS.md` 8,477, `docs/design-principles.md` 14,112
-and its generated `.mdc` rule 14,344. Both are within the budget, 727
-and 495 characters under it. They were over it before RFC-0005 v1.7
-moved the principles' earlier version entries to
-`docs/design-principles-history.md`, which the principles link to
-without importing (RFC-0005 REQ-HRN-265): 26,876 and 27,118 at
+On 2026-12-10, at `60efe56` (after principles v1.34 in pull request #50,
+`e1bb7e0`), these were 23,753 characters for Claude Code and 23,985 for
+Cursor, counted with Python's `len()`: root `CLAUDE.md` 684, `AGENTS.md`
+8,477, `docs/design-principles.md` 14,592 and its generated `.mdc` rule
+14,824. Both are within the budget, 247 and 15 characters under it
+(after RFC-0005 v1.7 at `a71d4b8`, they were 23,273 and 23,505). They
+were over it before RFC-0005 v1.7 moved the principles' earlier version
+entries to `docs/design-principles-history.md`, which the principles
+link to without importing (RFC-0005 REQ-HRN-265): 26,876 and 27,118 at
 `ce3e010`, and 26,311 and 26,553 at `cc577b6` (research 7141-80).
 v1.0's 19,400 and 19,600 came before the principles grew (research
 7141-71, V69).
