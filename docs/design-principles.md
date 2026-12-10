@@ -61,8 +61,9 @@ A principle changes only through a new decision that supersedes its source.
   the library's file names and sizes, extracting no text. A library on a network
   file system is refused; one in a synced or unknown location is used after a
   warning once confirmed in the app, which asks at every open until then, or
-  given `--allow-synced` in the CLI. On Windows v0.1 keeps the profile's inherited access control on its files. The product
-  is free of usage telemetry, and encryption at rest is left to the operating
+  given `--allow-synced` in the CLI. On Windows v0.1 keeps the profile's
+  inherited access control on its files. The product is free of usage
+  telemetry, and encryption at rest is left to the operating
   system (D7141-004, D7141-024, D7141-028, D7141-059, D7141-061, D7141-085,
   D7141-090, D7141-100, D7141-101, D7141-106, D7141-109, D7141-111, D7141-114,
   D7141-123, D7141-126, D7141-127, D7141-128, D7141-131, D7141-132, D7141-133,
@@ -125,8 +126,9 @@ A principle changes only through a new decision that supersedes its source.
   fixes a published advisory, and moved to each new eligible release by an
   automated pull request; Windows and Linux builds are unsigned for now, and
   macOS release artifacts are signed, notarized and stapled on the commander's
-  Mac, every credential kept out of GitHub secrets. The Node 24 line and the `gh` CLI are approved; the embedding
-  runtime still needs its evaluation and Phase 2 approval. The
+  Mac, every credential kept out of GitHub secrets. The Node 24 line and
+  the `gh` CLI are approved; the embedding runtime still needs its
+  evaluation and Phase 2 approval. The
   search model's pin moves only by a release decision, never by the automated
   pull request. axe-core is approved as a test-only dependency once its Phase 2
   test passes, `yaml` 2.9.1 at the Phase 2 gate, and the CodeQL and attestation
@@ -158,9 +160,10 @@ A principle changes only through a new decision that supersedes its source.
   on the maintainer's subscriptions, each eval on the most cost-efficient
   model that serves it, and run at every harness change and weekly, with no
   budget limit (D7141-124), their costs shown as totals and per-trial means
-  per harness and model (D7141-155). CI reaches Anthropic's API through GitHub OIDC federation
-  limited to `main` or one environment, and the repository's
-  secrets hold neither an Anthropic API key nor a harness subscription token;
+  per harness and model (D7141-155). CI reaches Anthropic's API through
+  GitHub OIDC federation limited to `main` or one environment, and the
+  repository's secrets hold neither an Anthropic API key nor a harness
+  subscription token;
   evals that run in CI use that federation in place of a subscription, and the
   others, Cursor's included, run on the maintainer's machine (D7141-142,
   D7141-143). The `test-first` hook and the mutation gate start in observe

@@ -1,6 +1,6 @@
 # RFC-0013: Application files and logging
 
-- Status: Proposed
+- Status: Accepted (2026-12-10, D7141-162)
 - Created: 2026-12-09
 - Authors: mission 7141-74-files-logging-rfc for session commander 7141
   (Claude Code), for the maintainer
@@ -14,7 +14,7 @@ Versions:
   commander's decision D7141-154 (RFI 7141-131): the app asks at every open of
   an unconfirmed synced or unknown location, whatever its source (REQ-SEC-515),
   and records the confirmation in `settings.json` as the SHA-256 of the
-  location's real path (new REQ-SEC-534); every CLI command but `viewsesh
+  location's checked path (new REQ-SEC-534); every CLI command but `viewsesh
   diagnostics` exits 3 for such a location unless the app confirmed it or the
   command is given `--allow-synced` (new REQ-SEC-535, 536, REQ-CLI-113);
   REQ-SEC-517's warning stays for a location the CLI opens; Motivation,
@@ -56,7 +56,15 @@ Versions:
   logging" says no file holds its state; "Lint rules" leaves first-party
   code to Terms; the closed questions listed; the v1.6 items of "Changes
   other documents need" no longer say where they were made; paragraphs
-  refilled.
+  refilled. Re-check 745c-12: REQ-SEC-534 hashes the path "Location checks"
+  takes, so a location confirmed before it exists, or spelled otherwise on
+  Windows, keeps its confirmation (R13); REQ-SEC-535 binds only a command
+  that would open such a library (R12); new REQ-SEC-537, a declined or
+  closed confirmation opens no library there and offers another location
+  (session commander ruling 745c-12-1, review after; R11), in the location
+  test row and RFC-0004 T20; REQ-PTH-036 holds the lock until the process
+  deletes its directory or exits (R15); "Changes other documents need"
+  separates the v1.6 items made from RFC-0011's still to make (R14).
 - v1.5 (2026-12-09, mission 7141-74-files-logging-rfc, pull request 34):
   spikes S7 and S8 (run 48423372802, research 7141-74 v1.3) answer
   question 3: a drive letter mapped to an SMB share resolves to its UNC
@@ -249,7 +257,7 @@ Terms:
 | REQ-PTH-035 | A process that starts a child opening `node:sqlite` shall create no directory at the child's `work/<id>/` path. [example] |
 | REQ-PTH-037 | Where the CLI runs in packaged `--cli` mode, it shall choose its `work/<id>/` under the cache role and set the variables of Design, "Temporary files", in its own environment before its first SQLite connection. [example] |
 | REQ-PTH-032 | A process given a `work/<id>/` path by its parent, and the CLI in packaged `--cli` mode for the one it chooses itself, shall create and lock that directory (RFC-0002, "Library files") before it opens its first SQLite connection. [example] |
-| REQ-PTH-036 | A process shall keep its `work/<id>/` under the cache role locked until it exits. [example] |
+| REQ-PTH-036 | A process shall keep its `work/<id>/` under the cache role locked until it deletes it (REQ-PTH-033) or exits. [example] |
 | REQ-PTH-033 | When a process exits normally, it shall delete its own `work/<id>/` under the cache role. [example] |
 
 ### Names
@@ -385,10 +393,11 @@ IDs REQ-SEC-500 to 549 ([ranges](README.md#requirement-id-ranges)).
 | REQ-SEC-513 | If viewsesh refuses a library location under REQ-SEC-512, then it shall say so, naming the file-system type as the OS reports it, or, on Windows, the network share. [example] |
 | REQ-SEC-514 | If viewsesh refuses a library location under REQ-SEC-512, then every CLI command but `viewsesh diagnostics` (REQ-CLI-111) shall exit 3. [example] |
 | REQ-SEC-515 | When the user chooses, or the app is about to open, a library location that Design, "Location checks", classes as synced or unknown and whose confirmation `settings.json` does not record (REQ-SEC-534), the app shall ask the user to confirm it, naming the risk (D7141-132, D7141-154). [example] |
-| REQ-SEC-534 | When the user confirms a library location under REQ-SEC-515, the app shall record the confirmation in `settings.json` as the SHA-256 of the OS bytes of the location's real path (Design, "Location checks"; D7141-154). [example] |
+| REQ-SEC-534 | When the user confirms a library location under REQ-SEC-515, the app shall record the confirmation in `settings.json` as the SHA-256 of the OS bytes of the location's checked path: the real path of its nearest existing ancestor joined with the rest of the location, case-folded on Windows (Design, "Location checks"; D7141-154). [example] |
 | REQ-SEC-516 | While the open library is in a location classed as synced or unknown, the app's status bar shall say so. [example] |
-| REQ-SEC-535 | If a library location is classed as synced or unknown, `settings.json` records no confirmation of it (REQ-SEC-534) and the command is not given `--allow-synced`, then every CLI command but `viewsesh diagnostics` (REQ-CLI-111) shall exit 3 (D7141-154). [example] |
+| REQ-SEC-535 | If a CLI command other than `viewsesh diagnostics` (REQ-CLI-111) would open a library in a location classed as synced or unknown, `settings.json` records no confirmation of that location (REQ-SEC-534), and the command is not given `--allow-synced`, then the command shall exit 3 (D7141-154). [example] |
 | REQ-SEC-536 | When a CLI command exits under REQ-SEC-535, its error line shall name the risk and `--allow-synced`. [example] |
+| REQ-SEC-537 | If the user does not confirm a library location under REQ-SEC-515, then the app shall open no library there and offer another location (RFC-0001 REQ-UI-067). [example] |
 | REQ-SEC-517 | When the CLI opens a library in a location classed as synced or unknown, it shall write a warning to standard error. [example] |
 | REQ-SEC-518 | The library's `index/` and `work/` directories and the cache role's directory shall each hold a `CACHEDIR.TAG` file that begins with the 43-byte signature of the Cache Directory Tagging Specification (D7141-133). [example] |
 | REQ-SEC-519 | The library directory shall hold an empty `.trackerignore` file (D7141-133). [example] |
@@ -617,7 +626,7 @@ classes the location by the mount's file-system type:
 | Class | macOS | Windows | Linux | Outcome |
 |-------|-------|---------|-------|---------|
 | network | type `smbfs`, `nfs`, `afpfs` or `webdav` in `/sbin/mount`'s list; `statfs` type 2 (NFS) | the real path starts with `\\` (a share, or a mapped network drive) | type `nfs`, `nfs4`, `cifs`, `smb3`, `smbfs`, `9p`, `afs`, `ceph`, `coda`, `ncpfs`, `fuse.sshfs`, `fuse.rclone` or `fuse.gvfsd-fuse` in `/proc/self/mountinfo` | refused (REQ-SEC-512 to 514) |
-| synced | under `~/Library/Mobile Documents/`, `~/Library/CloudStorage/`, `~/Desktop` or `~/Documents` | under the value of `OneDrive`, `OneDriveConsumer` or `OneDriveCommercial`, where set and absolute | none known | confirmed (REQ-SEC-515 to 517, 534 to 536) |
+| synced | under `~/Library/Mobile Documents/`, `~/Library/CloudStorage/`, `~/Desktop` or `~/Documents` | under the value of `OneDrive`, `OneDriveConsumer` or `OneDriveCommercial`, where set and absolute | none known | confirmed (REQ-SEC-515 to 517, 534 to 537) |
 | unknown | any other type but `apfs` and `hfs`, such as an external `exfat` disk or a FUSE mount | none | any other `fuse.*` type | confirmed |
 | local | otherwise | otherwise | otherwise | none |
 
@@ -678,10 +687,14 @@ classes the location by the mount's file-system type:
   or unknown location until the user confirms it, whether the location
   came from the location dialog, `VIEWSESH_HOME`, `settings.json` or an
   opened hand-over, and records the confirmation in `settings.json` as
-  the SHA-256 of the location's real path, so the setting holds no path
-  (REQ-SEC-515, 534). The CLI reads those confirmations in its location
-  check and exits 3 for an unconfirmed location unless the command is
-  given `--allow-synced`, which confirms for that one command and records
+  the SHA-256 of the path this check takes (the real path of the nearest
+  existing ancestor joined with the rest, case-folded on Windows), so the
+  setting holds no path and a location confirmed before it exists keeps
+  its confirmation (REQ-SEC-515, 534). Declining or closing the question
+  opens no library there and offers another location (REQ-SEC-537). The
+  CLI reads those confirmations in its location check, and a command that
+  would open an unconfirmed location exits 3 unless it is given
+  `--allow-synced`, which confirms for that one command and records
   nothing, as `--migrate` does for a migration (RFC-0001 REQ-CLI-017);
   `viewsesh diagnostics` still runs (REQ-SEC-535, 536, REQ-CLI-113). A
   location the CLI opens still gets REQ-SEC-517's warning.
@@ -995,7 +1008,7 @@ threat RFC-0004 gains ("Changes other documents need"):
   as RFC-0001 REQ-UI-115's notice says (D7141-146). `viewsesh.db` stays
   in backups, unencrypted (D7141-028), as REQ-UI-017's notice says.
 - **Sync and network folders** are refused or confirmed (REQ-SEC-512 to
-  517, 534 to 536; D7141-154).
+  517, 534 to 537; D7141-154).
 - **Chromium's storage** holds no record content (REQ-SEC-508), which the
   sentinel test checks.
 - **Child processes** (`tmutil`, `attrib`, `mount`) run fixed system
@@ -1030,7 +1043,7 @@ threat RFC-0004 gains ("Changes other documents need"):
 | Property over generated terminal states, `NO_COLOR` and `TERM` values and `--no-color`: colour only when every condition holds; over generated arguments holding ESC, C1 controls and bidirectional code points: standard error prints their markers and no such byte | REQ-CLI-106, 107 |
 | Unit on three OSes: a directory and a file created under each role and in the library get 0700 and 0600 under umask 002 and 022, and SQLite's files 0600 under the process's umask 077; on Windows no ACL call is made and `library.acl-unchecked` is logged at open; a location outside `%USERPROFILE%`, compared by real path and case-insensitively, asks for confirmation in the app and warns in the CLI | REQ-SEC-500 to 504, 530, 531 |
 | Packaging test: start the release artifact with each Chromium logging switch and variable: it exits with no window and the library unopened, and any file Chromium wrote before the check ran is recorded (Unresolved question 12); a bundle scan finds no `crashReporter` call; after the file-tree probe, no Windows Error Reporting registry value, apport setting or macOS crash-reporting preference changed | REQ-SEC-509 to 511 |
-| Unit with injected mount tables, `statfs` results and real paths per OS, one case per row of "Location checks": the class and outcome; on Windows CI, a loopback SMB share, by its UNC path and mapped as a drive letter, is refused and a `subst` drive is not; on Linux CI, after `apt-get install nfs-kernel-server samba cifs-utils`, loopback NFS (`vers=3`, `vers=4.2`) and SMB (`-t cifs`, `-t smb3`) mounts are refused (spikes S7, S8); E2E: the refusal names the type and the CLI exits 3; the app asks at each open of an unconfirmed synced or unknown location, from the location dialog, `VIEWSESH_HOME`, `settings.json` and an opened hand-over, naming the risk, records the confirmed location's real-path SHA-256 in `settings.json` and then asks no more; for an unconfirmed location the CLI exits 3 with an error line naming the risk and `--allow-synced`, and `viewsesh diagnostics` exits 0; after the app's confirmation, or with `--allow-synced`, the CLI opens it, warns on standard error and leaves `settings.json` unchanged; the status bar warns; a recorded run on the commander's machines with an SMB share on macOS and, on Windows, a drive mapped in Explorer by a standard user | REQ-SEC-512 to 517, 534 to 536, REQ-CLI-113 |
+| Unit with injected mount tables, `statfs` results and real paths per OS, one case per row of "Location checks": the class and outcome; on Windows CI, a loopback SMB share, by its UNC path and mapped as a drive letter, is refused and a `subst` drive is not; on Linux CI, after `apt-get install nfs-kernel-server samba cifs-utils`, loopback NFS (`vers=3`, `vers=4.2`) and SMB (`-t cifs`, `-t smb3`) mounts are refused (spikes S7, S8); E2E: the refusal names the type and the CLI exits 3; the app asks at each open of an unconfirmed synced or unknown location, from the location dialog, `VIEWSESH_HOME`, `settings.json` and an opened hand-over, naming the risk, records the SHA-256 of the confirmed location's checked path in `settings.json` (the same for a location that does not exist yet and, on Windows, for another case or 8.3 spelling) and then asks no more; declining or closing the confirmation opens no library, offers another location and leaves `settings.json` unchanged; for an unconfirmed location the CLI exits 3 with an error line naming the risk and `--allow-synced`, and `viewsesh diagnostics` exits 0; after the app's confirmation, or with `--allow-synced`, the CLI opens it, warns on standard error and leaves `settings.json` unchanged; the status bar warns; a recorded run on the commander's machines with an SMB share on macOS and, on Windows, a drive mapped in Explorer by a standard user | REQ-SEC-512 to 517, 534 to 537, REQ-CLI-113 |
 | Unit: `CACHEDIR.TAG` bytes and `.trackerignore` in a new library and cache role; E2E on macOS: `tmutil isexcluded` reports `index/` and `work/` excluded and `viewsesh.db` and `logs/` not; on Windows: `NotContentIndexed` on the library and a file created later; both after an app open and after a packaged `--cli` open; a spy shows each command started by absolute path, with no shell, the library open not waiting for it, and its exit code logged | REQ-SEC-518 to 523, 532, 533 |
 | Packaging test: the macOS `Info.plist` holds the five usage descriptions | REQ-SEC-524 |
 | Property over hostile fixtures and injected errors whose messages and paths hold sentinel strings: no log record holds a path, a locator's bytes, an error message or stack text, or a sentinel; frames are relative; a unit test reads the privacy text's sentence on path hashes | REQ-SEC-525 to 528 |
@@ -1209,22 +1222,25 @@ its RFC's range and the old one is marked superseded (RFC-0000). Version
   files other components write for viewsesh.
 
 Version 1.6 adds these, for review 745c-5's M6 and the commander's
-D7141-154:
+D7141-154. Made in the same change as v1.6:
 
-- **RFC-0004**: T25 maps REQ-PTH-033, and a threat maps REQ-SEC-534 to
-  536.
-- **RFC-0001**: REQ-CLI-015's exit 3 covers an unconfirmed synced or
-  unknown location (REQ-SEC-535), and the commands that open a library
-  take `--allow-synced` (REQ-CLI-113).
-- **RFC-0011**: the library dialogs ask at each open of an unconfirmed
-  synced or unknown location (REQ-SEC-515), and the settings schema holds
-  the confirmations of REQ-SEC-534.
+- **RFC-0004**: T25 maps REQ-PTH-033, and T20 maps REQ-SEC-534 to 537
+  and REQ-CLI-113.
+- **RFC-0001**: REQ-CLI-015's exit 3 cites REQ-SEC-535 for an unconfirmed
+  synced or unknown location; the `--allow-synced` flag itself is this
+  RFC's REQ-CLI-113.
 - **Methodology**: the app asks at every open until the user confirms,
   and the CLI exits 3 for an unconfirmed location unless given
   `--allow-synced`, in place of "the CLI warns".
 - **`PRIVACY.md`**: the app asks at every open until the user confirms
   and keeps each confirmation as the SHA-256 of the location's path; the
   CLI refuses an unconfirmed location unless given `--allow-synced`.
+
+Still to make, by mission 7141-78 in RFC-0011 (Proposed): the library
+dialogs ask at each open of an unconfirmed synced or unknown location
+(REQ-SEC-515), and declining opens no library there (REQ-SEC-537); the
+Settings table gains a key for REQ-SEC-534's confirmations, a list of
+SHA-256 hex strings, so REQ-SEC-352 accepts it.
 
 Follow-ups, not this RFC's edits: `docs/features.json` gains this RFC's
 features once it is accepted, and its RFC-0010 feature cites REQ-SEC-316

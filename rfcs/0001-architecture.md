@@ -1,6 +1,6 @@
 # RFC-0001: Architecture
 
-- Status: Proposed
+- Status: Accepted (2026-12-10, D7141-158)
 - Created: 2026-12-08
 - Authors: session commander 7141 (Claude Code), for the maintainer
 - Supersedes:
@@ -28,11 +28,12 @@ mission 7141-19):
   24.23.0 in Electron 45.6.2, below the floor. Findings: F5 rewords the
   performance question in "Unresolved questions" (the runner figures show
   the targets reachable and do not judge them) and drops its 60 Hz
-  premise; F6 "Security and privacy" says macOS builds can be signed
-  (D7141-090); F7 REQ-EXP-016 no longer repeats REQ-EXP-005's one file;
-  F8 REQ-SEC-029 names its path sources besides the paths module's
-  default locations; F9 REQ-STO-001, 007, 056, 057, REQ-SEC-017, 024,
-  REQ-UI-010, 017, 034, 067, 110 and 115 to 118 follow EARS patterns;
+  premise; F6 "Security and privacy" says macOS release artifacts are
+  signed, notarized and stapled (D7141-090, D7141-156); F7 REQ-EXP-016 no
+  longer repeats REQ-EXP-005's one file; F8 REQ-SEC-029 names its path
+  sources besides the paths module's default locations; F9 REQ-STO-001,
+  007, 056, 057, REQ-SEC-017, 024, REQ-UI-010, 017, 034, 067, 110 and 115
+  to 118 follow EARS patterns;
   F10 the test rows of REQ-SEC-022, 029, 042 and REQ-UI-044 name the
   cases that prove them; F11 adds the fonts question; F12 Motivation cites
   D7141-101; F13 the Electron 46 question and "Versions and patches"
@@ -46,7 +47,10 @@ mission 7141-19):
   REQ-ING-037 and 038 (ruling 745c-10). REQ-CLI-015 cites RFC-0013
   REQ-SEC-535, under which the CLI exits 3 for a synced or unknown location
   the app has not confirmed, unless given `--allow-synced` (the commander's
-  D7141-154).
+  D7141-154). Re-check 745c-12 (R1 to R4): F6 follows D7141-156; REQ-UI-119
+  holds while a line is wider than its block, so the marker shows at rest;
+  REQ-CLI-015 names `--allow-synced`; the REQ-STO-002 row runs in each of
+  the five timed launches.
 - v1.17 (2026-12-09, mission 7141-76-oidc-docs): the reference machine
   (Terms) is the commander's Mac, an Apple M5 Max with 128 GB, where
   performance targets are set and checked (D7141-149, the commander's
@@ -437,7 +441,7 @@ Terms:
 | REQ-UI-095 | Each code block shall advance each tab to the next stop of the width the adapter's field catalog states for its field, else 8 columns. [example] |
 | REQ-UI-096 | Each code block shall never reflow or wrap. [example] |
 | REQ-UI-097 | A line of a code block that is wider than the block shall scroll horizontally in the view. [example] |
-| REQ-UI-119 | While a line of a code block scrolls horizontally in the view (REQ-UI-097), the block shall show a marker on each cut edge stating the hidden columns. [example] |
+| REQ-UI-119 | While a line of a code block is wider than the block (REQ-UI-097), the block shall show a marker on each cut edge stating the hidden columns. [example] |
 | REQ-UI-098 | While a code block renders in a PDF export, a line of it that is wider than the block shall continue on the next printed line after a continuation mark. [example] |
 | REQ-UI-059 | Where content is command output, the view shall render each SGR sequence whose parameters are all on the allow-list of Design, "Content rendering", as a style from design tokens. [property] |
 | REQ-UI-099 | Where content is command output, the view shall show every escape sequence other than those REQ-UI-059 renders as a style, an SGR sequence with any parameter off the allow-list of Design, "Content rendering", included, with REQ-UI-026 markers. [property] |
@@ -542,7 +546,7 @@ Terms:
 | REQ-CLI-003 | `list` and `show` shall offer JSON lines output with a versioned schema. [example] |
 | REQ-CLI-004 | Every CLI command shall exit 0 on success. [example] |
 | REQ-CLI-014 | Every CLI command shall exit 2 on a usage error, a selector or version key that matches nothing or several, or an output path its command refuses (RFC-0009 REQ-EXP-221). [example] |
-| REQ-CLI-015 | Every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 3 with the reason when its target or the library cannot be read or opened (REQ-STO-053; for a synced or unknown location the app has not confirmed, RFC-0013 REQ-SEC-535). [example] |
+| REQ-CLI-015 | Every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 3 with the reason when its target or the library cannot be read or opened (REQ-STO-053; for a synced or unknown location that neither the app nor `--allow-synced` has confirmed, RFC-0013 REQ-SEC-535). [example] |
 | REQ-CLI-016 | Every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 6 when the library needs a newer viewsesh (RFC-0002 REQ-STO-048). [example] |
 | REQ-CLI-017 | Every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 5 when the library needs `--migrate` (RFC-0002 REQ-STO-045). [example] |
 | REQ-CLI-018 | Every CLI command shall exit 4 when it cannot take the writer lock in time (RFC-0002 REQ-STO-021). [example] |
@@ -1032,7 +1036,8 @@ unencrypted (D7141-028), owner-only on macOS and Linux (RFC-0002
 REQ-SEC-061), and on Windows keeps the ACL of its folder (RFC-0002
 REQ-SEC-094; D7141-135). ASAR integrity (REQ-SEC-014) has no effect on
 Linux, and limited value on Windows while its builds are unsigned
-(D7141-012); macOS builds can be Developer ID signed (D7141-090). The
+(D7141-012); macOS release artifacts are signed with Developer ID,
+notarized and stapled on the maintainer's Mac (D7141-090, D7141-156). The
 utility and parse processes parse hostile input with full Node and
 file-system privileges; RFC-0012's search and index processes read the
 same store with the same privileges: a memory-safety flaw in SQLite
@@ -1070,7 +1075,7 @@ second exits.
 | E2E: outcome counts and file lists for a tree with unknown, unreadable and credential files | REQ-UI-014, 064 |
 | DOM tests over fixtures with known values: library rows, absent values, relation counts, a synthetic `.pb` as "preserved, not decoded" | REQ-UI-016, 045, 066 |
 | Table-driven unit tests over every location combination and flavour, per OS; the CLI's directory for every RFC-0013 role equals the app's and comes from RFC-0013's paths module; a packaging test on the release artifact ignores `VIEWSESH_DATA_DIR` | REQ-STO-001, 003, 004, 054, 055 |
-| In the performance run on the reference machine, outside CI (D7141-149; the tracing row below): ingest 100 MB, verify, and search the 100k fixture while sampling main-process lag with `monitorEventLoopDelay`, gating on the median of the five launches (Terms); CI's E2E jobs may sample the lag and report it without gating on it | REQ-STO-002 |
+| In the performance run on the reference machine, outside CI (D7141-149; the tracing row below): in each of the run's five timed launches, ingest 100 MB, verify, and search the 100k fixture while sampling main-process lag with `monitorEventLoopDelay`, gating on the median of the five (Terms); CI's E2E jobs may sample the lag and report it without gating on it | REQ-STO-002 |
 | Unit per OS: `settings.json` round-trips a chosen location and keeps a key it does not know; a write killed before its rename leaves the old file whole; an unparsable file, and a chosen location that holds no library, make the app open and create no library and say so, and the CLI exit 3; after a session, nothing Chromium wrote is named `settings.json`, `pending` or `library` | REQ-STO-008, 009, 050 to 053 |
 | Bundle check: renderer and preload import no store module, and the main process imports one only through the CLI entry point; a spy over a scripted GUI session shows the main process opening no file REQ-STO-007 names, only its own log | REQ-STO-006, 007, 056, 057 |
 | Capability test on RFC-0008's platform matrix under Node (its `capability` job) and Electron's Node (`electron` job), and under the `tool-pins.json` floor Node (`floor` job) | REQ-STO-005 |

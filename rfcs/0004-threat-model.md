@@ -1,6 +1,6 @@
 # RFC-0004: Threat model
 
-- Status: Proposed
+- Status: Accepted (2026-12-10, D7141-161)
 - Created: 2026-12-08
 - Authors: session commander 7141 (Claude Code), for the maintainer
 - Supersedes:
@@ -42,8 +42,11 @@ Versions:
   unmapped, since T5 and T25 rest on the drop, which 014 keeps. The commander's
   D7141-154 (RFI 7141-131): T20 maps RFC-0013's new REQ-SEC-534 to 536 (a synced
   or unknown location confirmed at every open until confirmed, and refused by
-  the CLI without that confirmation or `--allow-synced`); its residual risk is
-  unchanged.
+  the CLI without that confirmation or `--allow-synced`), 537 (a declined
+  confirmation opens no library; session commander ruling 745c-12-1, review
+  after) and REQ-CLI-113 (the flag); its residual risk adds that
+  `--allow-synced` opens such a location with a warning only (re-check
+  745c-12, R10).
 - v1.19 (2026-12-09, mission 7141-76-oidc-docs): new T26, a CI job that
   can request GitHub OIDC tokens minting Anthropic access through the
   federation rule (D7141-142, D7141-143; RFC-0014 v1.1), mapped to
@@ -337,7 +340,7 @@ D denial of service, E elevation of privilege.
 | T17 | A vulnerability report carries a real transcript | I | REQ-SEC-158, 163 | a reporter may ignore the request |
 | T18 | A hostile PDF, HTML or session export, received from another party, attacks `viewsesh verify` | D, E | REQ-SEC-200, 263 | a flaw in the pinned extractor |
 | T19 | A production or export writes outside its destination through a crafted prefix, stored value, name or zip entry | T | REQ-SEC-201, 250, 251, 265 | on Windows an export folder keeps the destination's inherited ACL, so another user who may write there can make an export fail by planting a name, which `O_EXCL` refuses ([RFC-0009](0009-session-exports.md), "Flow") |
-| T20 | The library location harms the user's files or exposes evidence: a non-empty folder taken over, permissions changed recursively or left wide, working copies left behind, a library on a network file system or in a synced folder | T, I | REQ-SEC-067, 068, 089, 090, 091, 092, 094, 500, 501, 502, 503, 504, 512, 513, 514, 515, 516, 517, 530, 531, 534, 535, 536, REQ-UI-117, 118 | a file reported at a wider mode stays as found until the user fixes it; on Windows a library keeps the ACL it inherits, which viewsesh does not check, and one outside the profile is only confirmed in the app and warned about in the CLI (D7141-135); the folders of sync clients viewsesh does not detect get no confirmation, only the first-run notice ([RFC-0013](0013-application-files-and-logging.md), "Location checks") |
+| T20 | The library location harms the user's files or exposes evidence: a non-empty folder taken over, permissions changed recursively or left wide, working copies left behind, a library on a network file system or in a synced folder | T, I | REQ-SEC-067, 068, 089, 090, 091, 092, 094, 500, 501, 502, 503, 504, 512, 513, 514, 515, 516, 517, 530, 531, 534, 535, 536, 537, REQ-CLI-113, REQ-UI-117, 118 | a file reported at a wider mode stays as found until the user fixes it; on Windows a library keeps the ACL it inherits, which viewsesh does not check, and one outside the profile is only confirmed in the app and warned about in the CLI (D7141-135); the folders of sync clients viewsesh does not detect get no confirmation, only the first-run notice ([RFC-0013](0013-application-files-and-logging.md), "Location checks"); a CLI command given `--allow-synced` opens an unconfirmed synced or unknown location with a warning only (D7141-154) |
 | T21 | A forged, replayed, downgraded or swapped update reaches the user's machine | S, T, E | REQ-SEC-301, 303, 304, 305, 306, 308, 310, 311, 312, 315, 316, REQ-BLD-065 | a key stolen from the maintainer's machine by someone who can also publish a release (T13) signs updates that an install accepts until it has updated past a release that embeds a new key, and can raise an install's highest verified version, which only a release installed by hand resets; a lost key has no offline successor (D7141-090), so no installed build verifies a manifest signed by its replacement, and each falls back to REQ-UI-039's notice and a release installed by hand; a merged change that marks the key lost and adds another key, once the maintainer approves that release (REQ-SEC-315), gives a user who installs it by hand a build that trusts the new key ([RFC-0010](0010-updates.md), "Signing keys"); a genuine release older than the latest but newer than the running one, served by an attacker who controls GitHub's responses; a freeze shows only as REQ-UI-039's notice; unsigned Windows updates (D7141-012) rely on the manifest key alone, and on Linux, on macOS builds before the first Developer ID signed one and on portable copies the key guards only the notify route's notice |
 | T22 | The update check leaks data or tracks users | I | REQ-SEC-300, 302, 309, 314, REQ-UPD-003, 004, 005, 014 | GitHub sees each check's IP address and time, and each download's platform |
 | T23 | An update interrupts evidence work, stalls the app or leaves it unable to start | D, T | REQ-SEC-313, REQ-UPD-009, 011, 012, 018 | an unsigned Windows update blocked by Smart App Control after install, with no rollback: Windows takes that route only if the Smart App Control spike passes (D7141-090), but each unsigned version builds its reputation anew ([RFC-0010](0010-updates.md), "Install routes"), and the release notes say how to reinstall the previous release |

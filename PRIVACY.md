@@ -85,8 +85,9 @@ file lives on each OS: [RFC-0013](rfcs/0013-application-files-and-logging.md),
 one in a sync client's folder that it detects, such as iCloud Drive on
 macOS or OneDrive on Windows, or on a disk whose type it does not
 recognise, the app asks you to confirm it at every open until you do,
-and keeps your confirmation as the SHA-256 of the location's real path,
-not the path itself. The CLI refuses such a location unless you
+and keeps your confirmation as the SHA-256 of the location's path, not
+the path itself, though anyone who guesses the path can match it, as with
+the path hashes in logs (D7141-134). The CLI refuses such a location unless you
 confirmed it in the app or give the command `--allow-synced`
 (D7141-132, D7141-154). viewsesh does not yet detect every sync client's
 folders, and on Linux it detects none; the first-run notice names the

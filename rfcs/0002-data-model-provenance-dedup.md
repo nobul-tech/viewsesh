@@ -1,6 +1,6 @@
 # RFC-0002: Data model, provenance and dedup
 
-- Status: Proposed
+- Status: Accepted (2026-12-10, D7141-159)
 - Created: 2026-12-08
 - Authors: session commander 7141 (Claude Code), for the maintainer
 - Supersedes:

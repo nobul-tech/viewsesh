@@ -1,6 +1,6 @@
 # RFC-0003: Ingest adapters
 
-- Status: Proposed
+- Status: Accepted (2026-12-10, D7141-160)
 - Created: 2026-12-08
 - Authors: session commander 7141 (Claude Code), for the maintainer
 - Supersedes:
@@ -36,6 +36,10 @@ Versions:
   sidecar rows, preserved-file rows, then the other rows in table order,
   and `conversations/store.db` joins the near misses (745c-15). Doc review
   745c-11-docrev: wrapping, and the claim order as a numbered list.
+  Re-check 745c-12 of the changed lines (in place of a design round,
+  D7141-086): REQ-SEC-103 is one clause (R6) and REQ-ING-021's subject is
+  the adapter (R7). The fixture cases the test plan now names, and the
+  `case.json` citations of the moved parts, follow in the fixtures (R8).
 - v1.5 (2026-12-09, mission 2e00-14-amend-rfc1): follows
   [RFC-0012](0012-search.md), "Changes other documents need": REQ-ING-001's
   field map gives each field its search role (`text`, `tool`, `harness` or
@@ -116,7 +120,7 @@ The format research shapes the design:
 | REQ-ING-037 | Each field catalog shall give every field exactly one render role (`message-text`, `tool-name`, `tool-arguments`, `command-line`, `tool-result`, `command-output` or `other`; Design, "Field maps and catalogs"), `other` where the adapter states none; RFC-0001 "Content rendering" shows an `other` field as one code block. [example] |
 | REQ-ING-038 | Where an adapter states a field's tab width, its field catalog shall give that width in columns; a field without one has the default of 8 columns (RFC-0001 REQ-UI-095). [example] |
 | REQ-ING-002 | For the same input bytes, an adapter shall produce byte-identical records at the same adapter version on every OS and runtime. [example] |
-| REQ-ING-021 | When a change to an adapter changes a record it produces, the change shall come with a new adapter version (RFC-0002, "Adapter upgrades"). [example] |
+| REQ-ING-021 | When a change to an adapter changes a record it produces, the adapter shall take a new adapter version (RFC-0002, "Adapter upgrades"). [example] |
 | REQ-ING-003 | Ingest shall decide whether a directory entry is claimed, by which adapter and as what (transcript candidate, source set, preserved file or sidecar), from the entry's path (relative to the chosen root for claim rules, and as RFC-0002, "Credential list", matches paths for that list), its name and its type only (Design, "Claim rules"), never from its content. [property] |
 | REQ-ING-004 | The JSON Lines router shall test the first 64 lines of each file it receives, in order, against the content signatures (Design, "Content signatures") and give the file to the adapter whose signature the first matching line satisfies. [example] |
 | REQ-ING-022 | If a line the router tests is over the parse limit (REQ-SEC-055), then the router shall count it toward the 64 lines and not parse it. [example] |
@@ -178,7 +182,7 @@ IDs REQ-SEC-100 to 149 ([ranges](README.md#requirement-id-ranges)).
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-SEC-100 | Adapter code shall import no file-system, network, process, worker or decryption API. [example] |
-| REQ-SEC-103 | Adapter code shall open no path, and shall receive bytes and working copies from ingest. [example] |
+| REQ-SEC-103 | Adapter code shall open no path, taking its bytes and working copies from ingest. [example] |
 | REQ-SEC-104 | Adapter code shall run no harness binary. [example] |
 | REQ-SEC-105 | Adapter code shall contact no harness process. [example] |
 | REQ-SEC-101 | The credential list (RFC-0002, "Credential list") shall also hold the name `unified-install-secret` (7141-20 section 5.2). [example] |

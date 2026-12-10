@@ -30,7 +30,9 @@ Versions:
   RFC" lists REQ-SEC-151 to 154 and 160 to 162. The citations of 153 (the
   published files) and 158 (the reporting channels) keep their IDs.
   RFC-0013 v1.6 moves the log file name pattern from REQ-LOG-015 to
-  REQ-LOG-041, and the "Product logs" naming row cites 041.
+  REQ-LOG-041, and the "Product logs" naming row cites 041. The Unresolved
+  question on the npm name `viewsesh` is answered: the commander reserved
+  it on 2026-12-10.
 - v1.14 (2026-12-09, mission 7141-76-oidc-docs; by pull request,
   D7141-056): the commander's D7141-142, 143 and 149. REQ-BLD-036 is
   superseded by REQ-BLD-110, the same 60-second warning on the
@@ -2020,11 +2022,10 @@ requests #1 to #4 merged by rebase before it.
   `node:test`, which StrykerJS reaches only through its
   [tap runner](https://stryker-mutator.io/docs/stryker-js/tap-runner/),
   one test file at a time.
-- The npm name `viewsesh` was unregistered on 2026-12-09 (the registry
-  answered 404), and D7141-057 publishes the CLI under it. Suggested
-  answer: the commander reserves it under the project's npm account after
-  the first push, an outward action he approves at that time; REQ-BLD-083
-  applies from the first release that publishes it.
+- The npm name `viewsesh`, unregistered on 2026-12-09, under which
+  D7141-057 publishes the CLI? Answered: the commander reserved it on
+  2026-12-10; REQ-BLD-083 applies from the first release that publishes
+  it.
 - How does the CI review action (D7141-017) get Anthropic access, now
   that it signs in through OIDC federation (D7141-142) and the rule is
   limited to `main`? A `pull_request` run's subject ends in
