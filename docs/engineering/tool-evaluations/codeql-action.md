@@ -26,6 +26,9 @@ v1.4 (2026-12-09): independent doc review 305f-7-docrev-codeql (RFI
 7141-98 tied to RFI 305f-1; "Use in viewsesh", "Advisories" and "Hard
 blocks and yellow flags" say the approval is given; the upload bullet of
 "Recommended method" reworded; the Verdict and Status rewrapped).
+v1.5 (2026-12-10), mission 305f-7-records-v2: "Recommended method" quotes
+the "Toolchain pins" row RFC-0008 v1.15 adds for the bundle's age, which
+arrives with pull request #47 (doc review 305f-15-11's finding).
 
 Status: approved by explicit exception for the advisories in the npm
 packages the Action locks (RFI 7141-98, raised as RFI 305f-1; the
@@ -287,10 +290,14 @@ jobs:
   the one with a single low advisory, from 2027-01-08T11:04:59Z.
   Dependabot moves the SHA (D7141-094); `tools: linked` then moves the
   bundle with it, and the pull request names this record (REQ-BLD-088).
-  Each bundle is a release of the same repository. RFC-0008's "Toolchain
-  pins" table does not cover its age, and with `tools: linked` it is
-  older than the Action that ships it (2.27.4 is 2 days older than
-  v4.39.3).
+  Each bundle is a release of the same repository, and with
+  `tools: linked` it is older than the Action that ships it (2.27.4 is 2
+  days older than v4.39.3). RFC-0008 v1.15, which arrives with pull
+  request #47, adds a "Toolchain pins" row for the bundle's age: "A
+  version an Action installs by default (the CodeQL bundle under
+  `tools: linked`)", pinned by "the Action's `src/defaults.json` at its
+  pinned commit", its age counted from "the `published_at` of the
+  bundle's GitHub release, in the Action's repository".
 
 ## Phase 2 test
 

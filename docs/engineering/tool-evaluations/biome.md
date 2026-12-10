@@ -19,6 +19,9 @@ Delegate c324-17-ff-web: the six proposals are marked applied on `main`,
 and the REQ-SEC-009 rows follow RFC-0001 v1.7. Re-review c324-20-rr-web:
 in "Install method", tests generate the must-fail fixtures, as RFC-0008
 v1.1 requires.
+v1.2 (2026-12-10), mission 305f-7-records-v2: "Install method" names the
+configuration file `biome.jsonc` (pull request #25) and says why
+`files.includes` lists extensions (mission 305f-11-biome's finding).
 
 Status: approved by the commander on 2026-12-09 (D7141-069), at the
 version this record pins. Phase 2 test: run by mission 7141-40 on macOS
@@ -241,9 +244,9 @@ The old and new texts below are kept as the proposals were made.
 ### Install method
 
 The scaffolding adds `@biomejs/biome` to the root `package.json` as an
-exact dev dependency, `biome.json` at the root, and the GritQL plugins
-under `tools/`, each with a test that generates its must-fail fixture in a
-temporary directory (RFC-0008 v1.1, REQ-BLD-021):
+exact dev dependency, `biome.jsonc` at the root (pull request #25), and
+the GritQL plugins under `tools/`, each with a test that generates its
+must-fail fixture in a temporary directory (RFC-0008 v1.1, REQ-BLD-021):
 
 ```sh
 npm install --save-exact --save-dev @biomejs/biome@2.6.7
@@ -253,8 +256,15 @@ No install script runs (none published), so npm's install-script policy
 needs no entry; npm picks the platform package by `os`, `cpu` and `libc`.
 No platform gap.
 
-Two settings of the scaffolding's `biome.json` follow from the Phase 2 run
-(section "Phase 2 test"):
+Three settings of the scaffolding's `biome.jsonc` follow from the Phase 2
+run (section "Phase 2 test") and from pull request #25:
+
+- **`files.includes` lists file extensions.** Biome 2.6.6 also formats
+  Markdown and YAML (mission 305f-11-biome's finding), so `files.includes`
+  names the extensions Biome owns, TypeScript, JavaScript, JSON and CSS
+  (`**/*.ts`, `**/*.json`, `**/*.css` and their siblings), and leaves
+  Markdown and YAML out; markdownlint lints the Markdown
+  ([markdownlint-cli2.md](markdownlint-cli2.md)).
 
 - **`noDangerouslySetInnerHtml` set explicitly.** Biome lists the rule as
   recommended and in the `react` domain, and turns on a domain's
