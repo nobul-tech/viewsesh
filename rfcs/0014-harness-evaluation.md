@@ -85,6 +85,13 @@ Versions:
     Python's `len()`, 23,273 characters for Claude Code and 23,505 for
     Cursor, both within budget; every RFC-0005 ID this RFC cites checked
     against v1.7; "Changes other documents need" records v1.7 as merged.
+    On 7141-81's word, the names RFC-0008 v1.15 (pull request #48)
+    gives, so both RFCs use one set, with no requirement's meaning
+    changed: `npm run harness:status -- --issues` for the
+    `harness-status` job, `-- --release <tag>` for `release.yml`'s
+    `harness-review` job ("Where the tiers run", REQ-HRN-249, "Results
+    and release review"), and `gates.yml`'s `gate-review` job, weekly at
+    Monday 06:17 UTC ("Schedules").
 - v1.1 (2026-12-09, mission 7141-76-oidc-docs): the commander answered
   RFIs 7141-118 and 7141-119 (D7141-142, D7141-143). Claude Code's live
   and behavioural tiers also run in CI, signed in through GitHub OIDC
@@ -311,7 +318,7 @@ workflow's runs, which it reads from the `harness-eval` job's artifact.
 | REQ-HRN-242 | Each week the `harness-status` job of `harness-eval.yml`, which runs no harness and holds `contents: read` and `issues: write` as its only permissions, and each day `npm run harness:scheduled`, shall open the issue `Harness evaluation overdue: <harness>`, or comment on the open one, for each harness whose last run in the status issue's comments is more than 8 days old or absent. [example] |
 | REQ-HRN-243 | Each run of `npm run harness:scheduled`, whether or not it runs a tier, and each run of `npm run harness:status`, on any OS, shall write `viewsesh/harness-eval/status.json` in the common git directory, holding each harness's last run as the status issue's comments give it and each open issue labelled `harness-eval`, titled `Gate decision due: <gate>` or opened by RFC-0008 REQ-BLD-095, with its number, title, outcome, owner and due date, as `gh` reads them. [example] |
 | REQ-HRN-244 | When an agent session starts, the `session-context` hook (RFC-0005 REQ-HRN-010) shall print, from `status.json` alone and with no network access, each open action's issue number, outcome, owner and due date, marked overdue once its due date has passed, each harness whose last run is more than 8 days old, and the file's age, or that this machine records no status, and, when the file is absent or more than a day old, the command `npm run harness:status`. [example] |
-| REQ-HRN-249 | When no issue titled `Harness review due: <date>` is open, and either 28 days have passed since the last one was opened or a push to `main` changed a model in `tools/harness-eval/models.json`, the `harness-status` job shall open one titled with that UTC date, its body linking the status issue and listing each open outcome and gate issue with its due date, those past it marked, and the steps of agentic development's "Harness review". [example] |
+| REQ-HRN-249 | When no issue titled `Harness review due: <date>` is open, and either 28 days have passed since the last one was opened or a push to `main` changed a model in `tools/harness-eval/models.json`, the `harness-status` job, through `npm run harness:status -- --issues`, shall open one titled with that UTC date, its body linking the status issue and listing each open outcome and gate issue with its due date, those past it marked, and the steps of agentic development's "Harness review". [example] |
 
 ## Design
 
@@ -452,12 +459,19 @@ nothing (D7141-052):
   run, so REQ-HRN-223's paired comparison runs on every change; and it
   uploads its results, figures only, as an artifact of the run.
 - `harness-status` runs no harness and holds `contents: read` and
-  `issues: write`. It reads that artifact, when the run has one, and
-  writes the outcome issues and its comment on the status issue
-  (REQ-HRN-238, 241); each week it also runs the overdue check and opens
-  the harness review issue (REQ-HRN-242, 249). It needs no Anthropic
-  access, so it lands with `harness:scheduled`, before the `harness-eval`
-  job.
+  `issues: write`. It runs `npm run harness:status -- --issues`, which
+  reads that artifact, when the run has one, and writes the outcome
+  issues and its comment on the status issue (REQ-HRN-238, 241); each
+  week it also runs the overdue check and opens the harness review issue
+  (REQ-HRN-242, 249). It needs no Anthropic access, so it lands with
+  `harness:scheduled`, before the `harness-eval` job.
+
+`npm run harness:status` has three modes, which RFC-0008's "Script
+contract" names: with no option it writes `status.json` on any OS
+(REQ-HRN-243); `-- --issues` is the `harness-status` job's; and
+`-- --release <tag>` is the `harness-review` job's in `release.yml`,
+which opens `Harness review due: <UTC date>` for the release, or
+comments on the open one ("Results and release review").
 
 `tools/harness-eval/models.json` names, per harness, the model the tiers
 use and why it is the most cost-efficient that serves them: for Cursor, a
@@ -481,8 +495,8 @@ harnesses are Claude Code and the agent CLI 1.x (D7141-140).
 | Profile probes | both, with the live tier | as the live tier | `harness:live` (REQ-HRN-245, 246) |
 | Overdue check | CI and the maintainer's Mac | weekly in CI, with the tiers' schedule; daily on the Mac | the `harness-status` job; `harness:scheduled` (REQ-HRN-242) |
 | Status refresh | any checkout where `gh` is signed in, any OS | at session start, when `status.json` is absent or more than a day old | `npm run harness:status`, which `session-context` names (REQ-HRN-243, 244) |
-| Gate review | CI | weekly | `gates.yml` running `gates:review` ([RFC-0005](0005-agent-harness.md) REQ-HRN-263, 264; RFC-0008) |
-| Harness review | the issue the `harness-status` job opens | every 4 weeks; after a push to `main` that changes a model in `models.json`; at each release | agentic development, section K, "Harness review" (REQ-HRN-249; the release workflow, RFC-0008) |
+| Gate review | CI | weekly (Monday 06:17 UTC); on demand | the `gate-review` job of `gates.yml`, running `npm run gates:review -- --issues` ([RFC-0005](0005-agent-harness.md) REQ-HRN-263, 264; RFC-0008, "CI workflows") |
+| Harness review | the issue the `harness-status` job (`npm run harness:status -- --issues`) or the `harness-review` job of `release.yml` (`npm run harness:status -- --release <tag>`) opens | every 4 weeks; after a push to `main` that changes a model in `models.json`; at each release | agentic development, section K, "Harness review" (REQ-HRN-249; RFC-0008, "CI workflows") |
 
 - **GitHub's schedule.** The weekly run starts at 05:17 UTC, off the
   hour: GitHub delays scheduled runs "during periods of high loads",
@@ -502,9 +516,9 @@ harnesses are Claude Code and the agent CLI 1.x (D7141-140).
   federation rule) is covered until it is fixed.
 - **Status anywhere.** `status.json` is written on the Mac each day, and
   on any other checkout where `gh` is signed in, his Windows machine
-  included, by `npm run harness:status`, which fetches the issues and
-  runs no tier; `session-context` names that command when the file is absent
-  or more than a day old (REQ-HRN-243, 244).
+  included, by `npm run harness:status` with no option, which fetches
+  the issues and runs no tier; `session-context` names that command when
+  the file is absent or more than a day old (REQ-HRN-243, 244).
 
 ### Local scheduled run
 
@@ -930,10 +944,13 @@ issues into `viewsesh/harness-eval/status.json` (REQ-HRN-243), so
 as RFC-0005 REQ-HRN-056 asks: facts only. Issues are public, so their
 bodies hold figures, IDs, versions, model names and commits only.
 
-Every 4 weeks, after a push to `main` that changes a model in
-`models.json`, and at each release, from the issue the `harness-status`
-job or the release workflow opens (REQ-HRN-249; RFC-0008), the "Harness
-review" of
+Every 4 weeks and after a push to `main` that changes a model in
+`models.json`, from the issue the `harness-status` job opens
+(`npm run harness:status -- --issues`, REQ-HRN-249), and at each release,
+from the issue the `harness-review` job of `release.yml` opens, or
+comments on when one is open, naming the release
+(`npm run harness:status -- --release <tag>`; RFC-0008, "CI workflows"),
+the "Harness review" of
 [agentic development](../docs/engineering/agentic-development.md#k-process-health)
 reads the status issue, every open outcome issue and the overdue ones.
 At each release it also reads the latest live and behavioural results,
@@ -974,13 +991,14 @@ review"). Still to make, each by its own pull request:
   - "Moving to profiles" step 2 names the Cursor subagent path as
     unprobed until the open probe on headless subagents is answered.
 - [RFC-0008](0008-repository-build-release.md) (Accepted): "Script
-  contract" adds `harness:scheduled` and `harness:status`; "CI
-  workflows" gives `harness-eval.yml` its `harness-status` job
-  (`contents: read`, `issues: write`, no harness), which lands with
-  `harness:scheduled`, and its `harness-eval` job (`contents: read`,
-  `id-token: write`, `persist-credentials: false`, results as an
-  artifact), which keeps the row's conditions; the release workflow
-  opens `Harness review due` at each release; REQ-BLD-095's issue names
+  contract" adds `harness:scheduled` and `harness:status` with its
+  `--issues` and `--release <tag>` modes; "CI workflows" gives
+  `harness-eval.yml` its `harness-status` job (`contents: read`,
+  `issues: write`, no harness), which lands with `harness:scheduled`, and
+  its `harness-eval` job (`contents: read`, `id-token: write`,
+  `persist-credentials: false`, results as an artifact), which keeps the
+  row's conditions; `release.yml`'s `harness-review` job opens
+  `Harness review due` at each release; REQ-BLD-095's issue names
   its owner, the session commander, and its 7-day deadline;
   `.github/settings.json`'s labels add `harness-eval`.
 - [RFC-0004](0004-threat-model.md): T14 adds the `harness-status` job
