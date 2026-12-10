@@ -84,9 +84,13 @@ file lives on each OS: [RFC-0013](rfcs/0013-application-files-and-logging.md),
 "Locations"). viewsesh refuses a library on a network file system. It asks
 before using one in a sync client's folder that it detects, such as
 iCloud Drive on macOS or OneDrive on Windows, or on a disk whose type it
-does not recognise (D7141-132). It does not yet detect every sync
-client's folders, and on Linux it detects none; the first-run notice
-names the sync clients it does not detect (RFC-0013, "Location checks").
+does not recognise, at every open until you confirm it, and keeps your
+confirmation as the SHA-256 of the location's path, not the path itself;
+the CLI refuses such a location unless you confirmed it in the app or
+give the command `--allow-synced` (D7141-132, D7141-154). It does not yet
+detect every sync client's folders, and on Linux it detects none; the
+first-run notice names the sync clients it does not detect (RFC-0013,
+"Location checks").
 The library holds, in SQLite databases and product logs:
 
 - the bytes of the copied files (each distinct line once; other files

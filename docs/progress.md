@@ -476,16 +476,45 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     RFC-0009 v1.8 (REQ-SEC-265 supersedes REQ-SEC-257: exports on Windows
     keep the inherited ACL, the session commander's ruling on RFI
     2cd1-77-1) and RFC-0011 v1.6 (`search.semantic` on by default,
-    labelled alpha, D7141-147).
+    labelled alpha, D7141-147). Merged as `af656ce`.
+  - Merged as PR #43 (`60ada6c`): `.gitignore` covers `/secrets/` and
+    signing-key file types.
+  - Merged as PR #39 (`c728547`): research 7141-78, the v0.1 architecture
+    for combining and showing search results.
+  - Mission 7141-83 (acceptance of RFC-0001, 0002, 0003, 0004 and 0013):
+    five fresh conformance reviews (745c-1 to 5) each said "accept after
+    fixes". Every RFC still held compound requirements, now split into new
+    IDs before acceptance freezes them (D7141-041); 25 questions on meaning
+    went to the session commander, who ruled 24 as suggested (review
+    after) and sent 745c-18, the confirmation D7141-132 asks for a library
+    in a synced folder when the CLI or a source other than the app's
+    dialog names it, to the commander as RFI 7141-131. Among the rulings:
+    REQ-UI-105's per-frame bound becomes 96% of the frame interval, since
+    the commander's Mac drives its display at 120 Hz; RFC-0003 gets a
+    render role and tab width per catalogued field; RFC-0004 REQ-SEC-150
+    skips superseded requirements. RFC-0003 needs no design review round
+    (D7141-086 sets a cap); a re-check of its changed lines replaces one.
+    The fixes are RFC-0001 v1.18, 0002 v1.16, 0003 v1.6, 0004 v1.20, 0013
+    v1.6, with citation updates in RFC-0008 v1.15.
+  - In progress: missions 7141-81 (PRs #44 and #45) and 7141-75 (PR #42).
+  - The commander answered RFI 7141-129: notarization uses an App Store
+    Connect team API key in his login keychain, as the notarytool profile
+    `viewsesh-notary` (D7141-153). He answered RFI 7141-131 with the
+    reviewer's proposal for synced and unknown library locations
+    (D7141-154), so RFC-0013's acceptance no longer waits. His G2
+    intermediate certificate is installed and his Developer ID identity is
+    valid: the session commander checked on 2026-12-10 with
+    `security find-identity -v -p codesigning` (1 valid identity).
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-70 (scaffolding), 7141-75 (RFC-0012
      from 7141-67's results, with D7141-147's `search.semantic` on by
-     default, labelled alpha), 7141-76 (its third pull request, above;
-     it also keeps this log), 7141-79 (blink-8M's speed and quality on
-     the commander's Mac, D7141-150), 7141-81 (role profiles and
-     scheduled evals) and 7141-78 (the architecture of search results, its
-     fusion and result model, whose research note is open as PR #39, added
-     to RFC-0012 after 7141-75's pull request merges), under the
+     default, labelled alpha; PR #42, which also adds REQ-STO-101 to
+     RFC-0002 and follows the new IDs of mission 7141-83), 7141-79
+     (blink-8M's speed and quality on the commander's Mac, D7141-150),
+     7141-81 (role profiles and scheduled evals, PRs #44 and #45), 7141-78
+     (the architecture of search results, added to RFC-0012 after
+     7141-75's pull request merges) and 7141-83 (acceptance of RFC-0001,
+     0002, 0003, 0004 and 0013; it also keeps this log), under the
      commander's "90) proceed with all work that is not blocked. all
      missions are approved to download packages adhering to web standards
      and tool-eval guidance." (RFI 7141-90).
@@ -495,9 +524,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      (mission 7141-70); the commander's aitools rules through an aitools
      issue (cross-repo); and the `lint:instructions` check that enforces
      it (D7141-138; RFC-0005 v1.6, REQ-HRN-067).
-  3. **Acceptance:** with PR #34 merged, the session commander reviews
-     RFC-0001, 0002, 0004 and 0013 together once mission 7141-76's RFC
-     amendments land; RFC-0011; RFC-0012.
+  3. **Acceptance:** RFC-0001, 0002, 0003, 0004 and 0013 once mission
+     7141-83's fix pull request merges and the session commander gives the
+     go; then RFC-0011 and RFC-0012.
   4. **Split-ID citations** outside RFC-0001 and 0002, now that PR #27
      has merged RFC-0012's amendments: RFC-0003, 0006 and 0008,
      `PRIVACY.md`, agentic-development, the tool records and the fixtures
@@ -579,6 +608,8 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - CPython 3.15.3 on the commander's Mac (D7141-137): `brew upgrade uv`
     changed nothing, since uv 0.13.13, the newest release, does not list
     3.15.3 yet; it waits for the next uv release.
+  - macOS signing waits only on RFI 7141-133 (where signing and notarizing
+    run).
 
 ## 2026-12-08, evening: session 64a39e81 (session commander 7141)
 

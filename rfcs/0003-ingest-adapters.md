@@ -8,6 +8,33 @@
 
 Versions:
 
+- v1.6 (2026-12-10, mission 7141-83-accept, writer 745c-8): the fixes of
+  conformance review 745c-3 for acceptance. Each requirement that held
+  more than one obligation keeps its first, and the others move to new IDs
+  (W7 to W22): REQ-ING-021 from 002, 022 and 023 from 004, 024 from 005,
+  025 and 026 from 006, 027 from 007, 028 from 008, 029 from 009, 030 from
+  010, 031 from 012, 032 from 013, 033 from 014, 034 from 015, 035 from
+  019, 036 from 020; REQ-SEC-103 to 105 from 100, 106 and 107 from 101,
+  108 and 109 from 102. Citations of RFC-0002's split IDs name REQ-PRV-054
+  and 050 (W1 to W3). REQ-ING-001 names the field catalog beside the field
+  map, and "Field maps and catalogs" says what a field map is (W4);
+  REQ-ING-003 says how the credential list matches paths (W5). REQ-ING-002,
+  007, 009, 010 and 012 are tagged `[example]`, and a test row over
+  generated inputs proves 003, 006, 008, 011 and 013 (W6). "Time" gives an
+  epoch integer zone source `written` (W14); a third departure from the
+  research: plain-transcript records are not marked derived (W23). Rulings,
+  each a session commander ruling, review after: new REQ-ING-037 and 038,
+  a render role and a tab width per catalogued field, which RFC-0001 reads
+  (745c-10; the seven roles are the parts RFC-0001 REQ-UI-061 and its
+  Unresolved question name, 7141-83-accept's reading, review after); REQ-SEC-107 leaves a credential-list entry unclaimed under a
+  claim rule, on opt-in too (745c-11); REQ-ING-016 and 017 run when
+  `viewsesh verify` runs (745c-12); a source role outside the six gives
+  role `none`, with an `unknown-role` case per adapter that copies a source
+  role (745c-13); a set whose identity row is missing, empty or not the
+  only one has no identity (REQ-ING-024, 745c-14); the claim order is
+  credential list, sidecar rows, preserved-file rows, then the other rows
+  in table order, and `conversations/store.db` joins the near misses
+  (745c-15).
 - v1.5 (2026-12-09, mission 2e00-14-amend-rfc1): follows
   [RFC-0012](0012-search.md), "Changes other documents need": REQ-ING-001's
   field map gives each field its search role (`text`, `tool`, `harness` or
@@ -84,46 +111,64 @@ The format research shapes the design:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-ING-001 | Each adapter shall declare, as data in `packages/core`, its name and version (`MAJOR.MINOR.PATCH` with an optional pre-release and no build metadata, RFC-0002 "Adapter upgrades"), the harness it reads, its claim rules, its field map, with each field's search role (`text`, `tool`, `harness` or `none`, RFC-0012 REQ-SRC-007, 023, 105), and field catalog, the harness-native hashes it verifies, its credential names and its harness's documented local retention (or `unknown`). [example] |
-| REQ-ING-002 | For the same input bytes, an adapter shall produce byte-identical records at the same adapter version on every OS and runtime; any change to a record it produces shall come with a new adapter version. [property] |
-| REQ-ING-003 | Ingest shall decide whether a directory entry is claimed, by which adapter and as what (transcript candidate, source set, preserved file or sidecar), from the entry's path relative to the chosen root, its name and its type only (Design, "Claim rules"), never from its content. [property] |
-| REQ-ING-004 | The JSON Lines router shall test the first 64 lines of each file it receives, in order, against the content signatures (Design, "Content signatures") and give the file to the adapter whose signature the first matching line satisfies; a line over the parse limit (REQ-SEC-055) counts toward the 64 and is not parsed; if no line matches, then the file shall be stored with a `no-identity` observation (REQ-DED-008). [example] |
-| REQ-ING-005 | If a claimed SQLite set lacks a table its adapter requires (Design, "Records"), then the adapter shall make no record from it, and the set shall be stored with a `no-identity` observation. [example] |
+| REQ-ING-001 | Each adapter shall declare, as data in `packages/core`, its name and version (`MAJOR.MINOR.PATCH` with an optional pre-release and no build metadata, RFC-0002 "Adapter upgrades"), the harness it reads, its claim rules, its field map and its field catalog, with each field's search role (`text`, `tool`, `harness` or `none`, RFC-0012 REQ-SRC-007, 023, 105), the harness-native hashes it verifies, its credential names and its harness's documented local retention (or `unknown`). [example] |
+| REQ-ING-037 | Each field catalog shall give every field exactly one render role (`message-text`, `tool-name`, `tool-arguments`, `command-line`, `tool-result`, `command-output` or `other`; Design, "Field maps and catalogs"), `other` where the adapter states none; RFC-0001 "Content rendering" shows an `other` field as one code block. [example] |
+| REQ-ING-038 | Where an adapter states a field's tab width, its field catalog shall give that width in columns; a field without one has the default of 8 columns (RFC-0001 REQ-UI-095). [example] |
+| REQ-ING-002 | For the same input bytes, an adapter shall produce byte-identical records at the same adapter version on every OS and runtime. [example] |
+| REQ-ING-021 | When a change to an adapter changes a record it produces, the change shall come with a new adapter version (RFC-0002, "Adapter upgrades"). [example] |
+| REQ-ING-003 | Ingest shall decide whether a directory entry is claimed, by which adapter and as what (transcript candidate, source set, preserved file or sidecar), from the entry's path (relative to the chosen root for claim rules, and as RFC-0002, "Credential list", matches paths for that list), its name and its type only (Design, "Claim rules"), never from its content. [property] |
+| REQ-ING-004 | The JSON Lines router shall test the first 64 lines of each file it receives, in order, against the content signatures (Design, "Content signatures") and give the file to the adapter whose signature the first matching line satisfies. [example] |
+| REQ-ING-022 | If a line the router tests is over the parse limit (REQ-SEC-055), then the router shall count it toward the 64 lines and not parse it. [example] |
+| REQ-ING-023 | If no line the router tests matches a content signature, then ingest shall store the file with a `no-identity` observation (REQ-DED-008). [example] |
+| REQ-ING-005 | If a claimed SQLite set lacks a table its adapter requires (Design, "Records"), then the adapter shall make no record from it. [example] |
+| REQ-ING-024 | If a claimed SQLite set lacks a table its adapter requires, or its identity row (Design, "Identity") is missing, is empty or is not the only one, then ingest shall store the set with a `no-identity` observation (REQ-DED-008). [example] |
 
 ### Record mapping
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-ING-006 | An adapter shall make one record per line of a JSON Lines file and one per row of each table of a SQLite set other than SQLite's own `sqlite_*` tables, with a `sqlite-kv` locator for the tables that Design, "Records" lists as key-value and a `sqlite-row` locator for the others; a set's records are in table-name byte order, then rowid order (primary-key order for a `WITHOUT ROWID` table). [property] |
-| REQ-ING-007 | Each adapter shall set every record's kind, role, natural key, primary timestamp and harness version by its row of Design, "Records"; a record of a type its adapter does not know shall get kind `unknown` and role `none`, with every path of its value listed as uninterpreted (REQ-PRV-016). [property] |
-| REQ-ING-008 | Adapters shall keep each JSON number as its source text and shall never coerce a value to another type: a string `"true"` stays a string, and an integer above 2^53 keeps every digit. [property] |
-| REQ-ING-009 | Adapters shall decode protobuf by its wire format against the adapter's field map; a length-delimited field shall be decoded as a nested message only where the field map names it one, and each field the map does not name shall be listed as uninterpreted by its offset and length in the record bytes. [property] |
-| REQ-ING-010 | An adapter shall take a record's primary timestamp only from that record's own bytes, never from another record or from file times; a Unix epoch integer counts as a time written in UTC, with the precision of its unit. [property] |
+| REQ-ING-006 | An adapter shall make one record per line of a JSON Lines file and one per row of each table of a SQLite set other than SQLite's own `sqlite_*` tables. [property] |
+| REQ-ING-025 | An adapter shall give a record from a table that Design, "Records" lists as key-value a `sqlite-kv` locator, and a record from any other table a `sqlite-row` locator. [example] |
+| REQ-ING-026 | An adapter shall order a SQLite set's records by table name in byte order, then by rowid (by primary key for a `WITHOUT ROWID` table). [property] |
+| REQ-ING-007 | Each adapter shall set every record's kind, role, natural key, primary timestamp and harness version by its row of Design, "Records". [example] |
+| REQ-ING-027 | If a record's type is unknown to its adapter, then the adapter shall give it kind `unknown` and role `none`, with every path of its value listed as uninterpreted (REQ-PRV-016). [example] |
+| REQ-ING-008 | Adapters shall keep each JSON number as its source text, so that an integer above 2^53 keeps every digit. [property] |
+| REQ-ING-028 | Adapters shall never coerce a value to another type: a string `"true"` stays a string. [property] |
+| REQ-ING-009 | Adapters shall decode protobuf by its wire format against the adapter's field map, decoding a length-delimited field as a nested message only where the field map names it one. [example] |
+| REQ-ING-029 | Adapters shall list each protobuf field that the field map does not name as uninterpreted, by its offset and length in the record bytes. [example] |
+| REQ-ING-010 | An adapter shall take a record's primary timestamp only from that record's own bytes, never from another record or from file times. [example] |
+| REQ-ING-030 | An adapter shall read a Unix epoch integer as a time written in UTC, with the precision of its unit (Design, "Time"). [example] |
 | REQ-ING-011 | Adapters shall never merge, reorder or drop records: each part of a split API response, each rewritten turn blob and each state snapshot stays its own record. [property] |
 
 ### Identity and links
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-ING-012 | Each adapter shall assign transcript identity from record content by Design, "Identity"; a file whose format carries no session ID in its content shall get the identity `<harness>:anon:<line hash of its first line>`. [property] |
-| REQ-ING-013 | When the records of one Claude Code file name more than one `sessionId` or `agentId`, the adapter shall use, for identity, the value that the most records name, the smallest in byte order on a tie, and shall keep each record's own value. [property] |
-| REQ-ING-014 | Adapters shall report links between transcripts (subagent to parent, fork, resume, continuation, a plain transcript to its store) and between records (tool call to result, reference to blob) as derived values naming their method (`id`, `sidecar-id`, `path-id` or `position`); a reference that resolves to nothing shall be reported as derived, never fail the ingest. [example] |
-| REQ-ING-015 | Ingest shall store sidecar files (Design, "Claim rules") without transcript identity (REQ-DED-008); an adapter shall read a sidecar only to derive a value that names the sidecar's file hash. [example] |
+| REQ-ING-012 | Each adapter shall assign transcript identity from record content by Design, "Identity". [example] |
+| REQ-ING-031 | If a file's format carries no session ID in its content, then its adapter shall give it the identity `<harness>:anon:<line hash of its first line>`. [example] |
+| REQ-ING-013 | When the records of one Claude Code file name more than one `sessionId` or `agentId`, the adapter shall use, for identity, the value that the most records name, the smallest in byte order on a tie. [property] |
+| REQ-ING-032 | When the records of one Claude Code file name more than one `sessionId` or `agentId`, the adapter shall keep each record's own value in that record. [example] |
+| REQ-ING-014 | Adapters shall report links between transcripts (subagent to parent, fork, resume, continuation, a plain transcript to its store) and between records (tool call to result, reference to blob) as derived values naming their method (`id`, `sidecar-id`, `path-id` or `position`). [example] |
+| REQ-ING-033 | If a reference resolves to nothing, then the adapter shall report it as a derived value without failing the ingest. [example] |
+| REQ-ING-015 | Ingest shall store sidecar files (Design, "Claim rules") without transcript identity (REQ-DED-008). [example] |
+| REQ-ING-034 | An adapter shall read a sidecar only to derive a value that names the sidecar's file hash. [example] |
 
 ### Harness-native hashes
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-ING-016 | The claude-code adapter shall check each `api-request-blob` `hash` against the SHA-256 of the UTF-8 bytes that Python's `json.dumps(message, sort_keys=True, separators=(",", ":"), ensure_ascii=False)` gives for its `message`, after wrapping a string `message.content` as `[{"type": "text", "text": <content>}]`, and report each blob per REQ-PRV-028. [example] |
-| REQ-ING-017 | The cursor-cli adapter shall check that each blob's key (agent CLI 1.x `blobs.id`; 2.x the hex after `agentKv:blob:`) is the SHA-256 of its value, and report each blob per REQ-PRV-028. [example] |
+| REQ-ING-016 | When `viewsesh verify` runs (RFC-0002 REQ-PRV-028), the claude-code adapter shall check each `api-request-blob` `hash` against the SHA-256 of the UTF-8 bytes that Python's `json.dumps(message, sort_keys=True, separators=(",", ":"), ensure_ascii=False)` gives for its `message`, after wrapping a string `message.content` as `[{"type": "text", "text": <content>}]`, and report each blob per REQ-PRV-028. [example] |
+| REQ-ING-017 | When `viewsesh verify` runs (RFC-0002 REQ-PRV-028), the cursor-cli adapter shall check that each blob's key (agent CLI 1.x `blobs.id`; 2.x the hex after `agentKv:blob:`) is the SHA-256 of its value, and report each blob per REQ-PRV-028. [example] |
 
 ### Scope of v0.1
 
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-ING-018 | viewsesh v0.1 shall ship the adapters `claude-code`, `cursor-cli`, `antigravity` and `codex`, each reading the v0.1 sources that Design, "Adapters" lists for it. [example] |
-| REQ-ING-019 | The antigravity adapter shall claim `conversations/*.pb` and `implicit/*.pb` files and preserve them (REQ-DED-009), holding no key and attempting no decryption (D7141-025). [example] |
-| REQ-ING-020 | The codex adapter shall claim `rollout-*.jsonl.zst` files and preserve them (REQ-DED-009) without decompressing them. [example] |
+| REQ-ING-019 | The antigravity adapter shall claim `conversations/*.pb` and `implicit/*.pb` files and preserve them (REQ-DED-009). [example] |
+| REQ-ING-035 | The antigravity adapter shall hold no key and attempt no decryption (D7141-025). [example] |
+| REQ-ING-020 | The codex adapter shall claim `rollout-*.jsonl.zst` files and preserve them (REQ-DED-009). [example] |
+| REQ-ING-036 | The codex adapter shall never decompress the `rollout-*.jsonl.zst` files it preserves. [example] |
 
 ### Security
 
@@ -131,9 +176,16 @@ IDs REQ-SEC-100 to 149 ([ranges](README.md#requirement-id-ranges)).
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-SEC-100 | Adapter code shall import no file-system, network, process, worker or decryption API and shall open no path; it shall receive bytes and working copies from ingest, run no harness binary and contact no harness process. [example] |
-| REQ-SEC-101 | The credential list (RFC-0002, "Credential list") shall also hold the name `unified-install-secret` (7141-20 section 5.2); each name on the list shall also match with a leading dot (`.credentials.json`), and an entry on the list shall stay excluded even when a claim rule matches it. [example] |
-| REQ-SEC-102 | Each field catalog shall mark the fields that hold keys or credentials (the `blobEncryptionKey` in the agent CLI 1.x `meta` row) and the fields that hold personal data; the secret report (REQ-PRV-012) shall count each present key field per file under its field ID, without its value. [example] |
+| REQ-SEC-100 | Adapter code shall import no file-system, network, process, worker or decryption API. [example] |
+| REQ-SEC-103 | Adapter code shall open no path, and shall receive bytes and working copies from ingest. [example] |
+| REQ-SEC-104 | Adapter code shall run no harness binary. [example] |
+| REQ-SEC-105 | Adapter code shall contact no harness process. [example] |
+| REQ-SEC-101 | The credential list (RFC-0002, "Credential list") shall also hold the name `unified-install-secret` (7141-20 section 5.2). [example] |
+| REQ-SEC-106 | Each name on the credential list shall also match with a leading dot (`.credentials.json`). [example] |
+| REQ-SEC-107 | Ingest shall leave an entry on the credential list unclaimed even when a claim rule matches it; RFC-0002 REQ-PRV-054 records it, or, on opt-in, REQ-PRV-033 stores its bytes only, with no records and a `no-identity` observation. [example] |
+| REQ-SEC-102 | Each field catalog shall mark the fields that hold keys or credentials (the `blobEncryptionKey` in the agent CLI 1.x `meta` row). [example] |
+| REQ-SEC-108 | Each field catalog shall mark the fields that hold personal data. [example] |
+| REQ-SEC-109 | The secret report (REQ-PRV-012) shall count each present key field per file under its field ID, without its value. [example] |
 
 ## Design
 
@@ -153,7 +205,7 @@ and `trajectory_meta.source` tells the surface where it is known. Retention
 is documented for Claude Code only ([RFC-0001](0001-architecture.md)
 REQ-UI-010); the other three declare `unknown`.
 
-Two choices depart from the research:
+Three choices depart from the research:
 
 - Antigravity `.db` sets are parsed in v0.1, not v0.2 as 7141-3 section 6
   planned: 7141-17 section 6 verified that they are plain SQLite whose
@@ -161,6 +213,10 @@ Two choices depart from the research:
 - Both `transcript.jsonl` and `transcript_full.jsonl` are read, where
   7141-17 section 8 reads only the second when it is present: each file is
   claimed evidence, so each gets its records.
+- Plain-transcript records are not marked derived, as 7141-3 section 7
+  item 1 proposed: each is a record of its own claimed file, under an
+  `anon` identity, with a `path-id` link to its store, so the view shows
+  both.
 
 Later adapters:
 
@@ -175,10 +231,11 @@ Later adapters:
 ### Claim rules
 
 Patterns match the path relative to the chosen root: `**/` is any number of
-directories, `*` any part of one name. A sidecar or preserved-file row wins
-over the router row; the credential list wins over every row
-(REQ-SEC-101). An entry that matches no row is recorded from its directory
-entry only (REQ-PRV-011).
+directories, `*` any part of one name. The credential list is tried
+first, and an entry on it stays unclaimed (REQ-SEC-107); then the sidecar
+rows, then the preserved-file rows, then the other rows in table order,
+and the first row that matches claims the entry. An entry that matches no
+row is recorded from its directory entry only (REQ-PRV-054).
 
 | Pattern | Claimed by | As |
 |---------|------------|----|
@@ -192,7 +249,7 @@ entry only (REQ-PRV-011).
 | `**/brain/*/.system_generated/messages/*.json`; `**/brain/*/.system_generated/steps/*/output.txt`; `**/brain/*/.system_generated/tasks/*.log`; `**/brain/*/*.md`, `**/brain/*/*.md.resolved*`, `**/brain/*/*.md.metadata.json`; `**/annotations/*.pbtxt` | `antigravity` | sidecar |
 
 A claimed SQLite set is opened only as a working copy in the parse process
-(RFC-0002 REQ-PRV-006, REQ-SEC-060).
+(RFC-0002 REQ-PRV-006, 050, REQ-SEC-060).
 
 ### Content signatures
 
@@ -211,7 +268,9 @@ it satisfies names the adapter.
 
 - Roles: `user` (a person's input), `assistant` (model output), `tool` (a
   tool's result), `system` (a system prompt), `harness` (what the harness
-  recorded about the session), `none` (unknown or unparsed).
+  recorded about the session), `none` (unknown or unparsed). A source role
+  outside these six gives role `none`; the value stays in the record
+  bytes.
 - Key-value tables: agent CLI 1.x `blobs` (key `id`) and `meta` (key
   `key`); 2.x `ItemTable` and `cursorDiskKV` (key `key`).
 - Required tables: agent CLI 1.x `blobs` and `meta`; 2.x `ItemTable` and
@@ -243,6 +302,12 @@ from that source (D7141-053).
 | `codex` file | `codex:<payload.id>` (the thread), from the `session-meta` record; none if no record is `session-meta` | `payload.session_id` (the root session its threads share), else `payload.id` |
 | plain transcript (`cursor-cli`, `antigravity`) | `<harness>:anon:<line hash of line 1>` | none |
 
+A set's identity row is the agent CLI 1.x `meta` row `0` with its
+`agentId`, the 2.x `agentHost:sessionManifest` item, or the Antigravity
+`trajectory_meta` row. A set whose identity row is missing or empty, or is
+not the only one, has no identity and is stored with a `no-identity`
+observation (REQ-ING-024).
+
 A grown copy of a plain transcript keeps its first line, so it joins the
 same transcript and extends the older copy. Antigravity's `transcript.jsonl`
 and `transcript_full.jsonl` share line 1 and differ only in how tool
@@ -264,13 +329,20 @@ All links are derived values (RFC-0001, "Session view rendering").
 
 ### Field maps and catalogs
 
-Each adapter keeps in `packages/core/src/adapters/<name>/`:
+Each adapter keeps in `packages/core/src/adapters/<name>/` the files
+below. An adapter's field map is its `catalog.json` and, for protobuf
+adapters, its `fieldmap.json`.
 
 - `catalog.json`: every field path with its type, meaning, version range
-  where known, the flags `key` and `personal`, and its search role
-  (`text`, `tool`, `harness` or `none`, RFC-0012 REQ-SRC-007). It includes
-  every path of the research catalog: the 7141-1 companion JSON, and the
-  field tables of the other notes (REQ-PRV-017).
+  where known, the flags `key` and `personal` (REQ-SEC-102, 108), its
+  search role (`text`, `tool`, `harness` or `none`, RFC-0012
+  REQ-SRC-007), its render role (`message-text`, `tool-name`,
+  `tool-arguments`, `command-line`, `tool-result`, `command-output` or
+  `other`, default `other`; REQ-ING-037) and, where the adapter states one, its tab width in columns (default 8;
+  REQ-ING-038). RFC-0001 REQ-UI-095 and "Content rendering" read the
+  render role and tab width. It includes every path of the research
+  catalog: the 7141-1 companion JSON, and the field tables of the other
+  notes (REQ-PRV-017).
 - `fieldmap.json` (protobuf adapters): field numbers to names, each marked
   `observed`, `descriptor` (named in the harness's shipped descriptor,
   recorded as a fact with none of its text, D7141-053) or `inferred`. A
@@ -281,8 +353,9 @@ Each adapter keeps in `packages/core/src/adapters/<name>/`:
 
 These rules add to RFC-0002, "Time":
 
-- A Unix epoch integer is an instant in UTC with the precision of its unit;
-  `ts_raw` is its decimal text.
+- A Unix epoch integer is an instant in UTC with the precision of its unit
+  (REQ-ING-030); its zone source is `written`, and `ts_raw` is its decimal
+  text.
 - Seconds plus nanoseconds (Antigravity `metadata` field 1) have precision ns.
 - When a record holds the same instant in ms and µs (agent CLI 2.x), the µs
   field is primary.
@@ -317,7 +390,7 @@ Not claimed:
 - Identity from file or directory names: rejected; archive copies are
   renamed and legacy names collide (7141-1 finding 7).
 - Claiming files by reading their content: rejected; an unclaimed file is
-  never opened (REQ-PRV-011). Content chooses only between adapters, after
+  never opened (REQ-PRV-054). Content chooses only between adapters, after
   a path rule has claimed the file.
 - One cross-harness record schema built at ingest: rejected; records keep
   their bytes and are read at render time (D7141-008), so a newer adapter
@@ -342,33 +415,36 @@ Every source is hostile input. Adapters get only bytes and working copies
 from ingest, read SQLite in the parse process (REQ-SEC-060) and parse within
 RFC-0002's limits. They open no path, so a path inside a record (a `cwd`, a
 `persistedOutputPath`, a `read_paths` entry) is never followed
-(REQ-SEC-100). Credential files stay excluded even under a claim rule
-(REQ-SEC-101). Key fields inside claimed files are counted and reported,
-never removed (D7141-043, REQ-SEC-102). Nothing is decrypted (D7141-025),
-and no adapter makes a network call (D7141-024). Catalogs mark personal
-fields (paths, account and organization IDs, email addresses, branch names)
-so the v0.2 redaction overlays (D7141-013) can find them.
+(REQ-SEC-103). Credential files stay unclaimed even under a claim rule
+(REQ-SEC-107). Key fields inside claimed files are counted and reported,
+never removed (D7141-043, REQ-SEC-102, 109). Nothing is decrypted
+(D7141-025, REQ-ING-035), and no adapter makes a network call (D7141-024).
+Catalogs mark personal fields (paths, account and organization IDs, email
+addresses, branch names) so the v0.2 redaction overlays (D7141-013) can
+find them (REQ-SEC-108).
 
 ## Test plan
 
 | Layer | Proves |
 |-------|--------|
 | Conformance suite over [`fixtures/synthetic/`](../fixtures/synthetic/README.md): each case `<harness>/<case>/` holds its `input/` and a `case.json` naming the requirements it proves, and is listed in `MANIFEST.json`; the expected records (JSON Lines) and manifest replace the `case.json` placeholder once the adapter exists; one runner per adapter | REQ-ING-006, 007, 011, 012 |
-| Golden outputs stored per adapter version: a changed output under an unchanged version fails; the suite runs on the three-OS matrix under Node and Electron | REQ-ING-002 |
-| Declarations: each adapter's data validates against one schema; every research-catalog path is in its catalog; every field carries one search role | REQ-ING-001 |
-| `router/claim-patterns`: every claim pattern and credential name, near misses (`store.db.bak`, `x.pb.tmp`, a database in a nested `conversations/` folder), credential names with a leading dot, in upper case and inside claimed directories, and a sidecar `journal.jsonl`; a spy asserts that no entry is opened before its claim is decided; `backup/.gemini/config/config.json` is excluded, since credential paths match as suffixes (RFC-0002, "Credential list") | REQ-ING-003, 015, REQ-SEC-101 |
-| Router cases in `fixtures/synthetic/router/`, and `cursor-cli/plain-transcript`: `one-per-signature`; `other-harness-role-message`; `unknown-63-then-claude-code`, whose Claude Code line is line 64 and decides the file, and `unknown-then-claude-code`, whose Claude Code line is line 65, past the window, so the file gets `no-identity`; `first-line-over-parse-limit` | REQ-ING-004 |
-| SQLite sets missing a required table (`cursor-cli/missing-required-table`, `antigravity/missing-required-table`), and with extra tables, one `WITHOUT ROWID` (`cursor-cli/extra-table`) | REQ-ING-005, 006 |
-| Claude Code cases of 7141-1 section 9.1 in `fixtures/synthetic/claude-code/`, whose inputs are named `cc-<case>.jsonl` (a directory `cc-<case>/` for `subagent` and `legacy-subagent-names`): `min-main`, `meta-records`, `attachments`, `system-subtypes`, `progress-era`, `unknown-type`, `polymorphic`, `tool-roundtrip`, `split-usage`, `api-log`, `api-log-tampered`, `subagent` and `legacy-subagent-names`; `mixed-session`, where one `sessionId` is named more often, and `mixed-session-tie`, where two are named equally often and the smaller in byte order wins | REQ-ING-007, 011, 013, 016 |
-| Agent CLI 1.x sets built by a TypeScript port of the 7141-2 builder (`cursor-cli/store-2026-05`, `store-2026-11`, `store-2026-11-wal-only`), the 2.x set `session-2x` (7141-20) and the 7141-2 section 7 matrix (`compacted-chat`, `rejected-shell-call`, `edit`, `image`, `duplicate-blob`, `meta-json-without-store`, `corrupt-blob`, `missing-blob`, `unknown-fields`) | REQ-ING-007, 014, 017 |
-| `cursor-cli/protobuf-shapes`: unnamed fields, a named and an unnamed length-delimited field that both parse as messages, a truncated field | REQ-ING-009 |
-| `claude-code/json-numbers`: `1e400`, `0.10`, `-0` and 2^63 + 1, and the string `"true"`, keep their source text; `claude-code/polymorphic`: each shape of a polymorphic field keeps its type | REQ-ING-008 |
-| Time cases: ms with `Z`, a µs and ms epoch pair, seconds plus nanoseconds, a minute tag with an offset (`cursor-cli/store-2026-05`, `store-2026-11`, `session-2x`, `antigravity/conversation-db`), and `claude-code/untimed-beside-timed` | REQ-ING-010 |
-| Antigravity cases from 7141-17 section 8: `conversation-db` (a failed tool step, a transient error and a resumed turn), `plain-transcripts` (`transcript.jsonl`, `transcript_full.jsonl` and chunk copies), `overview-txt`, `sidecars`; `pb-preserved`, whose random-byte `.pb` files are preserved | REQ-ING-012, 019 |
-| Codex cases from the `openai/codex` source shapes: `rollout` (session meta, turn context, response items, events), `compaction`, `fork` (`forked_from_id`, a child thread), `zst-preserved` | REQ-ING-014, 018, 020 |
-| Links: `claude-code/subagent` (`.meta.json`, a nested agent, a workflow subagent), `resumed`, `compaction` and `dangling-parent`; `cursor-cli/plain-transcript-beside-store` and `missing-blob` | REQ-ING-014, 015 |
-| Static rule: adapter modules import no file-system, network, process or worker API and no `createDecipheriv`; a spy over a full ingest shows no adapter opening a path | REQ-SEC-100 |
-| `cursor-cli/meta-encryption-key`: a `meta` row with `blobEncryptionKey` is counted once under its field ID and never printed | REQ-SEC-102 |
+| Property tests over generated inputs: generated paths, names and types get the same claim whatever their bytes, and a spy shows no content read; generated JSON Lines files and SQLite sets (some tables `WITHOUT ROWID`) give one record per line or row, none merged, reordered or dropped, a set's records in table-name then rowid or primary-key order; generated JSON numbers and type-ambiguous strings (`"true"`, `"1"`, `"null"`) keep their source text and type; generated `sessionId` and `agentId` multisets, ties included, give the most-named value, the smallest in byte order on a tie | REQ-ING-003, 006, 008, 011, 013, 026, 028 |
+| Golden outputs stored per adapter version: a changed output under an unchanged version fails; the suite runs on the three-OS matrix under Node and Electron | REQ-ING-002, 021 |
+| Declarations: each adapter's data validates against one schema; every research-catalog path is in its catalog; every field carries one search role and one render role, `other` where the adapter states none; a field with a stated tab width keeps it and every other field has 8; every catalog marks its key and credential fields and its personal-data fields | REQ-ING-001, 037, 038, REQ-SEC-102, 108 |
+| `router/claim-patterns`: every claim pattern and credential name, `unified-install-secret` included, near misses (`store.db.bak`, `x.pb.tmp`, a database in a nested `conversations/` folder, and `conversations/store.db`, which two source-set rows match and the first in table order claims), credential names with a leading dot, in upper case and inside claimed directories, a credential name that a claim rule also matches (`.env.x.jsonl`), left unclaimed and, on opt-in, stored as bytes with no records and a `no-identity` observation, and a sidecar `journal.jsonl`; a spy asserts that no entry is opened before its claim is decided; `backup/.gemini/config/config.json` is excluded, since credential paths match as suffixes (RFC-0002, "Credential list") | REQ-ING-003, 015, REQ-SEC-101, 106, 107 |
+| Router cases in `fixtures/synthetic/router/`, and `cursor-cli/plain-transcript`: `one-per-signature`; `other-harness-role-message`; `unknown-63-then-claude-code`, whose Claude Code line is line 64 and decides the file, and `unknown-then-claude-code`, whose Claude Code line is line 65, past the window, so the file gets `no-identity`; `first-line-over-parse-limit` | REQ-ING-004, 022, 023 |
+| SQLite sets missing a required table, and sets whose identity row is missing, empty or not the only one (`cursor-cli/missing-required-table` for 1.x and 2.x, `antigravity/missing-required-table`), and with extra tables, one `WITHOUT ROWID` (`cursor-cli/extra-table`): locators and record order | REQ-ING-005, 006, 024 to 026 |
+| Claude Code cases of 7141-1 section 9.1 in `fixtures/synthetic/claude-code/`, whose inputs are named `cc-<case>.jsonl` (a directory `cc-<case>/` for `subagent` and `legacy-subagent-names`): `min-main`, `meta-records`, `attachments`, `system-subtypes`, `progress-era`, `unknown-type`, `polymorphic`, `tool-roundtrip`, `split-usage`, `api-log`, `api-log-tampered`, `subagent` and `legacy-subagent-names`; `mixed-session`, where one `sessionId` is named more often, and `mixed-session-tie`, where two are named equally often and the smaller in byte order wins; in both, each record keeps its own `sessionId` and `agentId` | REQ-ING-007, 011, 013, 016, 027, 032 |
+| Source roles outside the six (`cursor-cli/unknown-role`, `antigravity/unknown-role`, `codex/unknown-role`): each record gets role `none`, and its record bytes keep the value | REQ-ING-007 |
+| Agent CLI 1.x sets built by a TypeScript port of the 7141-2 builder (`cursor-cli/store-2026-05`, `store-2026-11`, `store-2026-11-wal-only`), the 2.x set `session-2x` (7141-20) and the 7141-2 section 7 matrix (`compacted-chat`, `rejected-shell-call`, `edit`, `image`, `duplicate-blob`, `meta-json-without-store`, `corrupt-blob`, `missing-blob`, `unknown-fields`) | REQ-ING-007, 014, 017, 033 |
+| `cursor-cli/protobuf-shapes`: unnamed fields, a named and an unnamed length-delimited field that both parse as messages, a truncated field | REQ-ING-009, 029 |
+| `claude-code/json-numbers`: `1e400`, `0.10`, `-0` and 2^63 + 1, and the string `"true"`, keep their source text; `claude-code/polymorphic`: each shape of a polymorphic field keeps its type | REQ-ING-008, 028 |
+| Time cases: ms with `Z`, a µs and ms epoch pair, seconds plus nanoseconds, a minute tag with an offset (`cursor-cli/store-2026-05`, `store-2026-11`, `session-2x`, `antigravity/conversation-db`), and `claude-code/untimed-beside-timed` | REQ-ING-010, 030 |
+| Antigravity cases from 7141-17 section 8: `conversation-db` (a failed tool step, a transient error and a resumed turn), `plain-transcripts` (`transcript.jsonl`, `transcript_full.jsonl` and chunk copies, under one `anon` identity), `overview-txt`, `sidecars`; `pb-preserved`, whose random-byte `.pb` files are preserved, with no key read and no decryption attempted | REQ-ING-012, 019, 031, 035 |
+| Codex cases from the `openai/codex` source shapes: `rollout` (session meta, turn context, response items, events), `compaction`, `fork` (`forked_from_id`, a child thread), `zst-preserved`, whose file is stored as it is and never decompressed | REQ-ING-014, 018, 020, 036 |
+| Links: `claude-code/subagent` (`.meta.json`, a nested agent, a workflow subagent; each value derived from a sidecar names its file hash), `resumed`, `compaction` and `dangling-parent`; `cursor-cli/plain-transcript-beside-store` and `missing-blob` | REQ-ING-014, 015, 033, 034 |
+| Static rule: adapter modules import no file-system, network, process or worker API and no `createDecipheriv`; a spy over a full ingest shows no adapter opening a path, starting a process or opening a connection | REQ-SEC-100, 103 to 105 |
+| `cursor-cli/meta-encryption-key`: a `meta` row with `blobEncryptionKey` is marked a key field, counted once under its field ID and never printed | REQ-SEC-102, 109 |
 | Corpus tier: every archive file routes to its adapter (the two non-Claude-Code archive files to `cursor-cli`); 966 of 966 agent CLI 1.x blobs verify; the throwaway agent CLI 2.x and `agy` sessions parse with no `unknown` record | REQ-ING-004, 017, 018 |
 
 ## Unresolved questions
