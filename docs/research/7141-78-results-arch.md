@@ -5,7 +5,9 @@
 what that means for viewsesh: whether RFC-0012's two-group reciprocal rank
 fusion suits evidence work, what v0.1's architecture needs so that v0.2 can
 redesign aggregation and presentation without reworking the search legs,
-the indexes or the store (D7141-148), and how v0.2 should plan that work.
+the indexes or the store (D7141-148) (Erratum v1.1: D7141-148 names the
+search legs and the store, not the indexes; see Verification R2), and how
+v0.2 should plan that work.
 **Scope**: fusion methods and engine defaults, re-rankers that could run
 locally, presentation patterns, offline evaluation, evidence-work
 constraints, and their implications, from sources read on 2026-12-09 and
@@ -14,6 +16,10 @@ RFC or a decision. NOT product code. Nothing was installed or downloaded.
 **Audience**: The commander, session commander 7141, and the implementers
 of RFC-0012 and RFC-0011.
 
+v1.1 (2026-12-09), verifier f899-2-verify: the
+[Verification](#verification-f899-2-verify-v10) section (80 confirmed, 12
+refuted, 5 unverifiable) and Erratum markers for F7, F8, F19, F21, P10, X2,
+R1, R2, R11, R13, R18 and R20; link `[chuklin]` added for P10.
 v1.0 (2026-12-09), mission 7141-78-results-arch, written by delegate
 f899-1-research from the source notes of its delegates 8a75-1-fusion,
 8a75-2-present and 8a75-3-eval. Verification: pending (an independent
@@ -34,12 +40,13 @@ Conventions:
 
 ## 1. Question and answer
 
-The commander asked (2026-12-09, about 23:55Z): "have we defined how
-semantic and text search results will be aggregated and presented to
-users? that should be something lots of thought and work is put into in
-v.2. v.1 should plan for this with proper architecture/modularity/
-scaffolding." D7141-148 records the answer: deep work in v0.2, a modular
-v0.1.
+The commander asked (2026-12-09, about 23:55Z) (Erratum v1.1: the session
+transcript records the prompt at 23:19Z; see Verification R1): "have we
+defined how semantic and text search results will be aggregated and
+presented to users? that should be something lots of thought and work is
+put into in v.2. v.1 should plan for this with proper
+architecture/modularity/scaffolding." D7141-148 records the answer: deep
+work in v0.2, a modular v0.1.
 
 Answers, each detailed below:
 
@@ -104,12 +111,16 @@ RFC-0012 as it stands in the worktree (read 2026-12-09):
   session's versions are one result.
 - **Semantic leg.** Binary-code candidates rescored by int8 vectors, at
   most 200 records above a floor (REQ-SRC-155 to 157), an exact scan, not
-  an approximate index (Design, "Semantic leg").
+  an approximate index (Design, "Semantic leg") (Erratum v1.1: the exact
+  binary scan and the v0.2 approximate index are in Design, "Scale"; see
+  Verification R11).
 - **CLI.** REQ-SRC-240: `search --json` prints JSON lines with a
   versioned schema, v0.1's programmatic interface (D7141-118).
 
 Research 7141-61 sections 7, 8 and 12 already justify RRF over raw scores
-and exact-first ordering; this note does not repeat them.
+and exact-first ordering (Erratum v1.1: sections 8 and 12 do; section 7
+covers vector storage and the repeatable order of exact vector search; see
+Verification R13); this note does not repeat them.
 
 ## 3. Fusion methods
 
@@ -148,10 +159,15 @@ and exact-first ordering; this note does not repeat them.
 - **Normalization choice matters little** once scores are normalized;
   a convex combination of unnormalized BM25 and semantic scores was
   ineffective and inconsistent, since BM25 is unbounded
-  ([Bruch et al.][bruch]). The paper studied two
-  retrievers at collection level, not per query ([Bruch et al.][bruch]).
+  ([Bruch et al.][bruch]) (Erratum v1.1: the paper says often ineffective,
+  and adding unnormalized lexical scores, while it degraded in-domain
+  ranking, often gave significant gains out of domain; see Verification
+  F7). The paper studied two retrievers at collection level, not per
+  query ([Bruch et al.][bruch]).
 - **Per-query normalization has edge cases.** OpenSearch's min-max, l2
-  and z-score each put a different document first on its worked example;
+  and z-score each put a different document first on its worked example
+  (Erratum v1.1: min-max and l2 put the same document first, in the same
+  order; only z-score puts another first; see Verification F8);
   z-score collapses every below-mean document to one value; arithmetic
   mean halves the score of a document only one clause found
   ([OpenSearch normalization][os-norm]).
@@ -205,9 +221,11 @@ graded relevance labels per query ([Burges][burges]). The same report shows
 how to find exactly the linear combination of two rankers that maximizes
 nDCG, by sweeping its weight ([Burges][burges]), which is the tuning step
 of a convex combination (inferred). Every method in it needs labelled
-query-document judgments ([Burges][burges]); viewsesh has no clicks to
-learn from (D7141-024), so a learned ranker could learn only from
-synthetic or locally judged data (inferred).
+query-document judgments ([Burges][burges]) (Erratum v1.1: RankNet needs
+only a set of preferred document pairs per query, not labels; LambdaRank
+and LambdaMART use graded labels; see Verification F19); viewsesh has no
+clicks to learn from (D7141-024), so a learned ranker could learn only
+from synthetic or locally judged data (inferred).
 
 ### 3.6 Re-rankers that could run locally
 
@@ -292,9 +310,11 @@ which ranker is better; it was more sensitive than absolute usage metrics
 ([Radlinski et al.][radlinski], [Chapelle et al.][chapelle], both abstract
 only). It is an online evaluation method built on clicks, not a
 presentation design; grouped pages need a grouping-aware variant
-([interleaving aggregated search][interleave-agg], abstract only). viewsesh
-collects no usage data (D7141-024), so interleaving is out of bounds for
-the product (inferred).
+([interleaving aggregated search][interleave-agg], abstract only)
+(Erratum v1.1: that link serves Chapelle et al.; the source of this point
+is [Chuklin et al.][chuklin], CIKM 2013, abstract only; see Verification
+P10). viewsesh collects no usage data (D7141-024), so interleaving is out
+of bounds for the product (inferred).
 
 ### 4.4 "Why this result"
 
@@ -305,7 +325,9 @@ the product (inferred).
 - Engine-level explanations are numeric trees for developers:
   Elasticsearch's explain API ([explain][es-explain]), Weaviate's
   `explain_score` ([Weaviate how-to][weaviate-hybrid]), Azure's `debug`
-  subscores ([Azure][azure-rrf]).
+  subscores ([Azure][azure-rrf]) (Erratum v1.1: only Elasticsearch's is a
+  tree; Weaviate's `explain_score` is a text line per contribution, and
+  Azure's page does not show the shape of `debug`; see Verification F21).
 - Explainable retrieval is an open research area, including how to
   evaluate explanations ([Anand et al.][anand], abstract only).
 - For viewsesh (inferred): its method labels already name the factors
@@ -395,10 +417,11 @@ key and expands each group with `inner_hits`, one extra query per group
 
 Lexical search is a robust baseline out of domain ([BEIR][beir]); the
 bundled model kept only 25% to 39% of a clean query's top 10 when about a
-third of the words were misspelt (spike S4); e-discovery tools keep
-keyword results separable from conceptual ones (section 4.7). Exact-first
-ordering keeps the literal evidence a reviewer can verify at the top
-(inferred).
+third of the words were misspelt (spike S4) (Erratum v1.1: 25% and 28% for
+the bundled model; 34% and 39% are the English fallback's; see Verification
+R18); e-discovery tools keep keyword results separable from conceptual
+ones (section 4.7). Exact-first ordering keeps the literal evidence a
+reviewer can verify at the top (inferred).
 
 ### 6.2 No claim of completeness
 
@@ -406,7 +429,10 @@ ordering keeps the literal evidence a reviewer can verify at the top
   review (TAR) may use keyword, conceptual and other searches, judged by
   recall, precision and F1 ([Grossman and Cormack][grossman]).
 - Most TAR stopping rules lack valid statistical guarantees; recall is
-  certified from random samples ([Lewis et al.][lewis], abstract only).
+  certified from random samples ([Lewis et al.][lewis], abstract only)
+  (Erratum v1.1: the abstract says this of one-phase TAR workflows, and
+  gives sample-based stopping rules without saying the samples are random;
+  see Verification X2).
 - Even TREC's Total Recall track treats recall "as close as practicable to
   100%" as a target ([TREC Total Recall][trec-tr], first page read).
 - For viewsesh (inferred): a viewer that samples nothing has no basis for
@@ -423,7 +449,9 @@ ordering keeps the literal evidence a reviewer can verify at the top
   search gives a stable order at higher cost ([Qdrant search][qdrant-search]);
   HNSW recall is a tunable trade-off ([hnswlib][hnswlib]).
 - For viewsesh (inferred): v0.1's exact scan, batch-of-one embedding
-  (spike S4) and tie by record row hash meet REQ-SRC-033. An approximate
+  (spike S4) (Erratum v1.1: batch-of-one embedding is spike S4's
+  recommendation, not yet RFC-0012 text in the worktree; see Verification
+  R20) and tie by record row hash meet REQ-SRC-033. An approximate
   index in v0.2, or a re-ranker that depends on batching, would need its
   own rule to keep it.
 
@@ -596,6 +624,7 @@ PDF viewer), Solr grouping, Everlaw's similar-documents article, DISCO.
 [radlinski]: https://api.openalex.org/works?search=How%20does%20clickthrough%20data%20reflect%20retrieval%20quality
 [chapelle]: https://api.openalex.org/works?search=Large-scale%20validation%20and%20analysis%20of%20interleaved%20search%20evaluation
 [interleave-agg]: https://api.openalex.org/works?search=Large-scale%20validation%20and%20analysis%20of%20interleaved%20search%20evaluation
+[chuklin]: https://api.openalex.org/works/doi:10.1145/2505515.2505698
 [google-blog]: https://blog.google/products-and-platforms/products/search/helping-you-find-and-control-personalized-results-in-search/
 [google-help]: https://support.google.com/websearch/answer/11127743?hl=en
 [es-highlight]: https://www.elastic.co/docs/reference/elasticsearch/rest-apis/highlighting
@@ -623,3 +652,163 @@ PDF viewer), Solr grouping, Everlaw's similar-documents article, DISCO.
 [es-consistent]: https://www.elastic.co/guide/en/elasticsearch/reference/8.19/consistent-scoring.html
 [qdrant-search]: https://qdrant.tech/documentation/search/search/
 [hnswlib]: https://github.com/nmslib/hnswlib
+
+## Verification (f899-2-verify, v1.0)
+
+v1.0 (2026-12-09), mission f899-2-verify, delegated by mission
+7141-78-results-arch: an independent check of this note's v1.0 against its
+sources. The author's working notes were not read. Claims are listed as
+they stood in v1.0; v1.1 marks each refuted one in the text with an
+Erratum.
+
+### Method
+
+- **Grouping.** One row per claim, or per group of claims resting on one
+  source or one set of requirements; an engine's table row in section 3.4
+  is one row. Inferred statements were checked only for the facts and IDs
+  they cite. Rows F (section 3 and the engine items of 4.4), P (section 4),
+  M (section 3.6's models), E (section 5), X (sections 6.2, 6.3 and 9.8)
+  and R (repository documents, decisions and the commander's words).
+- **Web sources.** Delegates f224-1-fusion (rows F), f224-2-present (rows
+  P) and f224-3-models (rows M, E and X) read every source on their own
+  page of the chrome-devtools browser on 2026-12-09: page text by script,
+  PDFs by screenshot or by decoding their text in the page. No WebFetch,
+  nothing downloaded, no bot check passed, no terms accepted. f899-2-verify
+  re-read F8, F15 and P10 in the browser; each agreed.
+- **Repository claims.** f899-2-verify checked rows R with `grep` and
+  `git show` against the worktree's `rfcs/0012-search.md`,
+  `docs/decisions.md` and research 7141-61, spike S4 on
+  `origin/docs/7141-67-search-spikes`, D7141-148 on `origin/main`, and the
+  session commander's transcript for the commander's prompt.
+- **Verdicts.** A claim with any part wrong is refuted. A claim whose
+  substance holds is confirmed, with any detail the source lacks named in
+  the last column, unless that detail carries the claim; then it is
+  unverifiable.
+
+Result: confirmed=80 refuted=12 unverifiable=5 (97 claims).
+
+### Claims
+
+| # | Section | Claim checked | Verdict | Source or reason |
+|---|---------|---------------|---------|------------------|
+| F1 | 3.1 | RRF's formula; k = 60 from a pilot, near-optimal but not critical; MAP 0.2072 at k = 0, 0.2138 to 0.2147 for k = 40 to 90 | confirmed | [rrf] (screenshots): the pilot fixed k = 60; Table 1 gives the MAP values |
+| F2 | 3.1 | RRF beat Condorcet everywhere, CombMNZ in all but one collection, the best run except one with a human in the loop; ranks only | confirmed | [rrf] Table 2: CombMNZ wins only on TREC 3; TREC 9's best run had a human in the loop; the discussion states the ranks-only property |
+| F3 | 3.1 | RRF ignores score distances, is sensitive to k, a k tuned in domain generalizes poorly out of domain | confirmed | [bruch] abstract, conclusion and Table 3 |
+| F4 | 3.1 | Rank origin 1 in Cormack et al. and Elasticsearch, 0 in Weaviate and Qdrant | confirmed | [rrf], [es-rrf]; Qdrant states zero-based ranks; Weaviate's worked example gives its top result 1/60 |
+| F5 | 3.1 | Elasticsearch fuses each child's top `rank_window_size` and pages consistently only with that window fixed | confirmed | [es-rrf], pagination |
+| F6 | 1, 3.2 | TM2C2 significantly beat RRF (k = 60) on nDCG on every dataset, in and out of domain; alpha 0.6 to 0.8; under 5% of training data | confirmed | [bruch] results and conclusion |
+| F7 | 3.2 | Normalization choice matters little; unnormalized convex combination ineffective and inconsistent; two retrievers, collection level | refuted | [bruch]: the first and last parts hold; the paper says unnormalized combination is often ineffective, and adding unnormalized lexical scores degraded in-domain ranking but often gave significant gains out of domain |
+| F8 | 3.2 | OpenSearch's min-max, l2 and z-score each put a different document first; z-score's floor; arithmetic mean halves one-clause documents | refuted | [os-norm]: min-max and l2 both rank document 2 first, in the same order; only z-score puts another first, though the page's prose speaks of three different rankings; the other parts hold |
+| F9 | 3.2 | DBSF by mean and 3 standard deviations; one outlier skews a query | confirmed | [qdrant] |
+| F10 | 3.3 | Fox and Shaw: CombSUM, CombMNZ, one weighting scheme, normalization as future work | confirmed | [foxshaw] Table 6 and future work |
+| F11 | 3.4 | Elasticsearch row | confirmed | weights from 9.2, `rank_constant` 60, no tuning needed ([es-rrf], [es-rrf-ret]); [es-linear] also offers `none`; no page names a default between the two retrievers |
+| F12 | 3.4 | OpenSearch row | confirmed | `min_max` the default; the score ranker introduced in 2.19; `rank_constant` 60 |
+| F13 | 3.4 | Vespa row | confirmed | the three functions listed; `reciprocal_rank`'s k defaults to 60; fusion is what the application writes |
+| F14 | 3.4 | Weaviate row | confirmed | `relativeScoreFusion` the default from v1.24; alpha 0.75 on the server, though some clients send their own; rank 0 as in F4 |
+| F15 | 3.4 | Qdrant row | confirmed | k defaults to 2, ranks from 0, k settable from v1.16, weights from v1.17, RRF the safe default when there is no evaluation set |
+| F16 | 3.4 | Azure row | confirmed | k is a small value such as 60; no exact default is stated, so "about 60" holds |
+| F17 | 3.4 | Qdrant maps the fusion choice to evidence; hand-tuned weights unlikely to beat the default | confirmed | [qdrant] decision table and weights guidance |
+| F18 | 3.4 | Elasticsearch, Azure and Weaviate expose fused scores or their parts | confirmed | `_score` and explain; `@search.score` and `debug`; `score` and `explain_score` |
+| F19 | 3.5 | LambdaMART; the nDCG-maximizing linear combination by a weight sweep; every method needs labelled judgments | refuted | [burges] (text decoded in the page): the first two parts hold (section 7.1); RankNet needs only preferred document pairs per query, not labels |
+| F20 | 3.6 | Vespa's global phase runs ONNX cross-encoders; Azure's semantic ranker runs after RRF; Qdrant re-scores with ColBERT | confirmed | each holds; Qdrant says a multi-vector model such as ColBERT, without the words late interaction |
+| F21 | 4.4 | Engine explanations are numeric trees: Elasticsearch, Weaviate, Azure | refuted | [es-explain] returns a tree of values and descriptions; Weaviate's `explain_score` is a text line per contribution; [azure-rrf] does not show the shape of `debug` |
+| P1 | 4.1 | A vertical list of surrogates: title, metadata, query-biased summary | confirmed | [hearst] 5.1 and 5.2 |
+| P2 | 4.1 | Scores out of favour, for the three reasons given | confirmed | [hearst] 5.4 offers the reasons as possible explanations and notes the studies did not use standard result lists |
+| P3 | 4.1 | Relativity's concept Rank runs from 0 to 100, is a distance, not a percentage of relevancy | unverifiable | [rel-concept] confirms the distance, the caveat and 100 as the closest distance; it states no lower bound |
+| P4 | 4.2 | Google's sections for an ambiguous query; blended results best a few positions down | confirmed | [hearst] Figure 5.1 and the informal reports it cites |
+| P5 | 4.2 | 48 participants; position significant only in the blended design | confirmed | [sushmita], OpenAlex abstract |
+| P6 | 4.2 | Spill-over for images, shopping and video, not news | confirmed | [arguello13], OpenAlex abstract; the image finding is earlier work it cites |
+| P7 | 4.2 | Aggregated search: selecting sources and presenting them beside the core results | confirmed | [arguello17] now shows a bot check; the abstract was read at OpenAlex, DOI 10.1561/1500000052 |
+| P8 | 4.2 | GitHub switches between result types | confirmed | [github] |
+| P9 | 4.3 | Interleaving merges two rankings; more sensitive than absolute usage metrics | confirmed | OpenAlex abstracts; both links are searches whose top hit is the paper (DOIs 10.1145/1458082.1458092 and 10.1145/2094072.2094078) |
+| P10 | 4.3 | Grouped pages need a grouping-aware interleaving variant ([interleave-agg]) | refuted | the link is [chapelle]'s and serves Chapelle et al.; the point holds for Chuklin et al., CIKM 2013 ([chuklin]), re-read by f899-2-verify |
+| P11 | 4.4 | Google's panel gave plain factors (2022); today's factors unknown; the help URL serves another article | confirmed | the blog (2022-09-28) names matching keywords, related terms and language; "not by a score" is inference; the help URL serves an article on a page's source |
+| P12 | 4.4 | Explainable retrieval is an open area, evaluation included | confirmed | [anand] abstract |
+| P13 | 4.5 | KWIC the de facto standard, better than leading sentences, more clicks with every term; highlighting useful | confirmed | [hearst] 5.2 and 5.3 |
+| P14 | 4.5 | Elasticsearch's semantic highlighter returns the most similar chunks | confirmed | [es-highlight], [es-semantic]: fragments chosen by semantic similarity to the query |
+| P15 | 4.5 | OpenSearch's second, sentence-level model highlights sentences without the query terms | confirmed | [os-semhl] |
+| P16 | 4.5 | Azure's extractive captions with phrase-level highlights | confirmed | captions extracted verbatim, highlighting on by default; phrase-level highlights appear in the example output |
+| P17 | 4.6 | Site grouping with a "more from this site" link; grouping by metadata | confirmed | [hearst]; the quoted words are the note's, the source describes a link to more hits from the site |
+| P18 | 4.6 | Elasticsearch's collapse; `inner_hits` costs a query per group | confirmed | [es-collapse] |
+| P19 | 4.7 | Relativity: LSI, fixed minimum rank 60, single-word queries advised against | confirmed | [rel-concept], [rel-analytics] |
+| P20 | 4.7 | Find-similar submits the whole document as the query | confirmed | [rel-similar] serves the find-similar page |
+| P21 | 4.7 | Relativity narrows one search with the other, not a fused ranking | confirmed | concept search limits keyword or dtSearch results; no fusion is described |
+| P22 | 4.7 | Everlaw hides outliers and counts them; a keyword search filters the map | confirmed | [everlaw]; the filter is any query-builder search, not only a keyword search |
+| P23a | 4.7 | No recall or completeness claim on the vendor pages read | confirmed | four pages read; Relativity claims accuracy over keyword search, not recall |
+| P23b | 1, 6.1 | E-discovery tools keep keyword and conceptual results separable | unverifiable | no vendor page says so; both show conceptual results in a view of their own; the point is this note's inference |
+| M1 | 3.6 | A cross-encoder is more accurate, less efficient, and re-ranks a top-k | confirmed | [hf-bge-base] model list and footnote |
+| M2 | 3.6 | ms-marco-MiniLM-L6-v2 row | confirmed | 22.7M, Apache-2.0, English; `onnx/` holds four 8-bit files of 23.2 MB |
+| M3 | 3.6 | answerai-colbert-small-v1 row | confirmed | 33.4M, Apache-2.0; `onnx/` present |
+| M4 | 3.6 | mxbai-rerank-xsmall-v1 row | confirmed | 70.8M; `model_quantized.onnx` 87.2 MB; loaded as a cross-encoder |
+| M5 | 3.6 | granite-embedding-reranker-english-r2 row | confirmed | 149M in the card text (the badge rounds to 0.1B); only `model.safetensors` |
+| M6 | 3.6 | jina-reranker-v2-base-multilingual row | confirmed | 278M in the card's table; CC-BY-NC-4.0; `onnx/` present |
+| M7 | 3.6 | bge-reranker-base row | confirmed | 0.3B, MIT, Chinese and English; `onnx/model.onnx` 1.11 GB |
+| M8 | 3.6 | bge-reranker-v2-m3 row | confirmed | 0.6B, Apache-2.0; `model.safetensors` 2.27 GB; no `.onnx` file |
+| M9 | 3.6 | No card states a CPU latency; MiniLM-L6's 1,800 documents per second on a V100 | confirmed | the seven cards |
+| M10 | 3.6 | jina's card limits it to research and evaluation | confirmed | [hf-jina]; commercial use goes through Jina's APIs or cloud marketplaces |
+| M11 | 3.6 | granite left out MS MARCO for its licence; MiniLM-L6 trained on MS MARCO | confirmed | [hf-granite], [hf-minilm] |
+| E1 | 5 | Graded relevance; cumulated gain and its discounted and normalized forms | confirmed | [ndcg], OpenAlex abstract; it does not use the name nDCG |
+| E2 | 5 | Recall@k, Success@k by TREC convention, RR | confirmed | [irm] |
+| E3 | 5 | Randomization, bootstrap and t tests agree; Wilcoxon and sign tests to be dropped | confirmed | [smucker] page 1 (screenshot) |
+| E4 | 5 | trec_eval: C, NIST public-service notice | confirmed | [trec-eval] licence and language statistics |
+| E5 | 5 | ir-measures: Apache-2.0, needs pandas and pytrec-eval-terrier | confirmed | [irm-gh] `requirements.txt` |
+| E6 | 5 | ranx: MIT, 13 dependencies, three tests, 25 fusions, tuning, checked against trec_eval | confirmed | [ranx] README and `requirements.txt` |
+| E7 | 1, 5, 6.1 | BEIR: 18 datasets, BM25 robust, re-ranking and late interaction best at high cost | confirmed | [beir] abstract |
+| E8 | 5 | The measures need judgments, not clicks | confirmed | both sources define them on judgments and a ranking; neither mentions clicks |
+| X1 | 6.2 | Manual review not a gold standard; TAR's search methods; recall, precision, F1 | unverifiable | the abstract supports TAR beating exhaustive manual review on recall, precision and F1; the rest is in the full text, behind a human check that was not passed |
+| X2 | 6.2 | Most TAR stopping rules lack guarantees; recall certified from random samples | refuted | [lewis] abstract: one-phase TAR workflows; sample-based rules, randomness not stated |
+| X3 | 6.2 | TREC Total Recall's near-100% recall target | confirmed | [trec-tr] page 1 (screenshot) |
+| X4 | 6.3 | Replica statistics differ; ties by internal order; the 8.19 page no longer updated | confirmed | [es-consistent] |
+| X5 | 6.3 | HNSW can shift a ranking; exact search is stable at higher cost | confirmed | [qdrant-search] |
+| X6 | 6.3 | HNSW recall is tunable | confirmed | [hnswlib], `ef` |
+| X7 | 9.8 | The Sedona download page asks to accept terms; Grossman and Cormack quote the point | unverifiable | the page shows terms and an agree control (not accepted); the second part needs the full text, behind the human check |
+| R1 | 1 | The commander's words, 2026-12-09, about 23:55Z | refuted | the quote matches the session transcript word for word; the transcript records the prompt at 23:19Z |
+| R2 | Intent | v0.2 redesigns without reworking the search legs, the indexes or the store (D7141-148) | refuted | D7141-148 names the search legs and the store, not the indexes |
+| R3 | 1, 7 | D7141-148 records the answer and names three parts | confirmed | the row names the three parts and records them as the session commander's reading |
+| R4 | 2 | REQ-SRC-030; Design, "Fusion" | confirmed | BM25's scale changed between SQLite 3.53.2 and 3.54.1 (research 7141-61 section 8); literal hits lead |
+| R5 | 2 | REQ-SRC-031, 175 | confirmed | RFC-0012 |
+| R6 | 2 | REQ-SRC-010, 141, 153; the nine method IDs | confirmed | the IDs are in Design, "Keyword leg" and "Fusion" |
+| R7 | 2 | REQ-SRC-011, 143 | confirmed | RFC-0012 |
+| R8 | 2 | REQ-SRC-032, 176, 177 | confirmed | RFC-0012 |
+| R9 | 2 | REQ-SRC-033 | confirmed | RFC-0012 |
+| R10 | 2 | REQ-SRC-012, 144, 145 | confirmed | RFC-0012 |
+| R11 | 2 | Semantic leg (REQ-SRC-155 to 157), an exact scan (Design, "Semantic leg") | refuted | the requirements hold; the exact binary scan and the v0.2 approximate index are in Design, "Scale" |
+| R12 | 2 | REQ-SRC-240; D7141-118 | confirmed | RFC-0012; decision log |
+| R13 | 2 | Research 7141-61 sections 7, 8 and 12 justify RRF and exact-first ordering | refuted | sections 8 and 12 do; section 7 covers vector storage and the repeatable order of exact vector search |
+| R14 | 3.1, 6.4, 9.3 | REQ-SRC-030 leaves the rank origin open; REQ-SRC-157 caps the semantic list at 200; no keyword-list depth | confirmed | no section of RFC-0012 states a keyword-list depth, which settles section 3.1's open point; `--limit` (REQ-SRC-090) caps the results shown |
+| R15 | 3.6 | The re-rankers are unevaluated (D7141-106, 111; P13); the embedding model is multilingual (D7141-109) | confirmed | no tool-evaluation record names them |
+| R16 | 3.6 | A vector depends on its batch (S4) | confirmed | S4 section 2 |
+| R17 | 5, 7 | S4's 20,000 texts and 1,830 graded queries; recall@10 and nDCG@10 | confirmed | S4 section 3; the 1,830 also hold the 40 English twins of the other-language queries, which the note leaves out |
+| R18 | 1, 6.1 | The bundled model kept 25% to 39% of a clean top 10 under typos | refuted | S4 section 6: 25% and 28% for the bundled model; 34% and 39% for the English fallback |
+| R19 | 6.2 | REQ-SRC-017, 150 to 152; D7141-038 | confirmed | REQ-SRC-151: never says the text is absent |
+| R20 | 6.3 | v0.1 embeds a batch of one (S4) | refuted | S4 section 7 recommends it; RFC-0012 in the worktree does not say it |
+| R21 | 6.4 | `--no-semantic`, REQ-SRC-092 | confirmed | the flag is defined in REQ-SRC-090 |
+| R22 | 3.5, 4.3 | D7141-024: no usage data | confirmed | decision log |
+| R23 | 5, 7 | D7141-058, D7141-088; REQ-SEC-456, 472 | confirmed | the two requirements keep query text out of logs and name a search by counts and durations; "scores" is the note's proposal |
+| R24 | 8 | S4 recommends feeding T2's correction into the semantic query | confirmed | S4 summary and section 7 |
+| R25 | Sources | The repository documents are where named | confirmed | S4 on `origin/docs/7141-67-search-spikes`; D7141-148 on `origin/main` (commit cc577b6) |
+| R26 | Sources | Every source read in the browser, none through WebFetch | unverifiable | the author's process; the working notes were not read |
+
+### Effect on the findings
+
+No correction changes a finding of sections 1, 6.4, 7, 8 or 9:
+
+- R18 lowers the bundled model's typo figure, which strengthens section
+  6.1 and answer 1.
+- P23b leaves "keep keyword and conceptual results separable" (answer 1,
+  sections 6.1 and 6.4 point 3) as this note's inference from the vendor
+  pages, not a vendor's statement.
+- R14 settles section 3.1's open point: RFC-0012 states no keyword-list
+  depth anywhere, as section 6.4 point 2 and question 3 assume.
+- F19 adds preference pairs as training data for a learned ranker;
+  section 3.5's inference holds, since such pairs are judgments too.
+
+### Observations
+
+- [arguello17] now shows a bot check; [radlinski] and [chapelle] are
+  searches, not stable links (P7, P9).
+- The Elasticsearch RRF page gives `rank_window_size` a default of `size`,
+  the RRF retriever page 10; no claim rests on it.
+- An auto-mode permission check refused f224-3-models a second copy of
+  Grossman and Cormack's paper; it was not retried, so X1 and X7 stay
+  unverifiable.
