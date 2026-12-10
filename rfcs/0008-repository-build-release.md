@@ -64,6 +64,13 @@ Versions:
     item.
   - F1, F2: follow-ups that need requirements, under "Changes other
     documents need".
+
+  Design review ba50-9, round 2 (accept), its notes applied: R2-1, a step
+  that calls GitHub takes the workflow token or, where this RFC says so,
+  the release tool's App token; R2-2, a test row for the mutant-list
+  artifact between `npm run mutation` and `gates:review`; R2-3, the
+  RFC-0004 item names the risk of a pull request's own `mutation`
+  artifact.
 - v1.14 (2026-12-09, mission 7141-76-oidc-docs; by pull request,
   D7141-056): the commander's D7141-142, 143 and 149. REQ-BLD-036 is
   superseded by REQ-BLD-110, the same 60-second warning on the
@@ -1235,8 +1242,10 @@ Every Action is pinned by commit SHA and every fork job is read-only
 (REQ-SEC-152). Each job sets `timeout-minutes`, and a new push cancels the
 superseded run of a pull request. Every checkout sets
 `persist-credentials: false`, as the `artipacked` audit of zizmor in
-`workflow-lint` asks, and a step that calls GitHub takes the workflow
-token from its `env:`. Steps exempt from REQ-BLD-030:
+`workflow-lint` asks, and a step that calls GitHub takes its token (the
+workflow token, or the release tool's App token where "Toolchain pins"
+and "Bot pull requests" say so) from its `env:`. Steps exempt from
+REQ-BLD-030:
 
 - setup: checkout; Node setup, which downloads the official Node archive
   and checks its SHA-256 against `tool-pins.json` (REQ-BLD-010), with
@@ -1873,7 +1882,11 @@ requires:
   two; T14 or T26 names the residual risk that the agent under test in
   `harness-eval` can change the artifact and cache behind
   `harness-status`'s issues, though not the issues ("Security and
-  privacy").
+  privacy"), and the risk that a pull request's own code produces its
+  `mutation` artifact, so it could misstate its mutants or run time for
+  `gate-review`: a misstatement toward `enforce` only makes the gate
+  stricter, and the owner reads the evidence before deciding ("Mutation
+  gate decision").
 - [RFC-0014](0014-harness-evaluation.md): it may name `harness:status`'s
   `--issues` and `--release` modes, which "Script contract" gives the
   `harness-status` and `harness-review` jobs, and the check of
@@ -2108,6 +2121,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit: a removed feature and changed test paths each fail `features-diff` unless listed; a `passing` feature with a missing test fails `features:check` | REQ-BLD-048, 049 |
 | Behavioural cases of [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-236), accepted at a pass^3 of 1: the code reviewer over throwaway repositories fails a pull request whose "Test changes" entry loosens an assertion of a test that failed at the commit before, and passes it when the entry cites a superseding requirement; it fails a claimed requirement whose test computes its expected value by calling the code under test, and passes one whose expected value is a literal from the requirement or the test's own input (a round trip) | REQ-BLD-097, 098 |
 | Unit over generated repositories, with the mutation tool's runner faked by recorded reports: `npm run mutation` mutates exactly the changed lines of `packages/core/src/` files and prints one line per surviving or uncovered mutant with file, line, mutator and requirement IDs; the job writes them to its summary, and to a comment when its token may write one; with `enforce` at the base, a survivor on a changed tier-3 line fails unless listed under "Surviving mutants" with a reason, and one outside tier 3 passes; with `observe` or no key at the base, nothing fails, whatever the head's file says; `-- --all` covers every `src/` file and groups mutants by requirement ID | REQ-BLD-099 to 102 |
+| Integration, with the scaffolding that builds `tools/agent-gates`: RFC-0005's REQ-HRN-263 and 264 test reads the mutant-list artifacts that `npm run mutation` writes with the faked runner (file, line, mutator and requirement IDs; no record text), so the two sides of that contract cannot drift ("Mutation gate decision") | REQ-BLD-100, 102; RFC-0005 REQ-HRN-263, 264 |
 | Workflow check against the "CI workflows" table: events (with `edited` for `pr.yml`), jobs and runners, and no job of `platforms.yml`, `pins.yml`, `gates.yml` or `harness-eval.yml` runs on a pull request; a generated run where one job fails makes `ci-ok` and `pr-ok` fail and one skipped by its event condition does not | REQ-BLD-050, 051 |
 | Unit with generated `platforms.yml` run results and a recorded issues API: a failed job on `main` makes `report-failure` open an issue with the fixed title and a body naming the run, event and commit; a second failure comments on that open issue; a run with a cancelled job, one with a job that never got a runner and one with a timed-out job each open or update the issue; a clean run, a run cancelled as a whole, a run on another branch and a run in a fork open none; a workflow check finds `issues: write` on no job of `platforms.yml` but `report-failure` | REQ-BLD-095 |
 | Unit: the title `update stuff` fails `pr-title`; no `run:` line in any workflow holds a title, body or branch expression | REQ-BLD-052, 053 |
