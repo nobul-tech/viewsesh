@@ -895,10 +895,10 @@ merge that grows with the index (inferred from FTS5's `automerge` and
 process of its own reads committed WAL snapshots, which a writer never
 blocks (RFC-0002 REQ-STO-040, 041), so a search during an ingest, reparse
 or migration costs what it costs on an idle library (REQ-SRC-112, 183);
-spike S8 timed searches beside an embedding process that also wrote
-FTS5 rows in batches of 32 and 256, not beside an ingest job ("Priority"
-below). Its crash touches no custody
-record and stops no writing job (REQ-SRC-188, 189).
+spike S8 timed searches beside an embedding process that also wrote FTS5
+rows in batches of 32 and 256, not beside an ingest job ("Priority"
+below). Its crash touches no custody record and stops no writing job
+(REQ-SRC-188, 189).
 
 **Bulk and query embedding.** Records embed in the index process at the
 lowest OS priority (REQ-SRC-042, 197); a query must embed where it is
@@ -922,15 +922,15 @@ embedding process at priority 19 and one runtime thread, no repeat's p99
 passed 325 ms and the semantic p99 was 57 to 65 ms against 55 ms idle in
 run 48393831701 (44 against 43 ms and 49 to 50 against 39 ms in the two
 later runs, through a 256-record commit); the same process at four
-threads and priority 0 put 63 of 104 prefix queries over 500 ms (p99 710
-ms); embedding in the query process gave p95 of 1.8 to 8.0 s with
-inference groups of 8 texts, and with one text per inference at four
-threads still put 21 of 94 prefix queries over 500 ms, the slowest
-808 ms (S8 sections 1 and 3). Write transactions of 32
-records took at most 71.4 ms per repeat and no query met `SQLITE_BUSY`
-(S8 section 3). S8 did not run Windows' priority class, Electron's
-utility process or a library beyond about 214,000 records (S8 section
-8). "Indexing" describes the index workers.
+threads and priority 0 put 63 of 104 prefix queries over 500 ms
+(p99 710 ms); embedding in the query process gave p95 of 1.8 to 8.0 s
+with inference groups of 8 texts, and with one text per inference at
+four threads still put 21 of 94 prefix queries over 500 ms, the slowest
+808 ms (S8 sections 1 and 3). Write transactions of 32 records took at
+most 71.4 ms per repeat and no query met `SQLITE_BUSY` (S8 section 3).
+S8 did not run Windows' priority class, Electron's utility process or a
+library beyond about 214,000 records (S8 section 8). "Indexing"
+describes the index workers.
 
 ### The search index file
 
@@ -1031,9 +1031,8 @@ the mapper gave 0 errors.
   at tens of GB, reach the 2 s bound and offer Continue (REQ-SRC-104,
   140); no spike has yet timed a rare value alone over 50 GB (S3 timed
   the semantic path only), and a field index in `index/search.db` is a
-  v0.2 option. The semantic leg filters its
-  candidates, so a narrow filter can leave few semantic results
-  (REQ-SRC-103).
+  v0.2 option. The semantic leg filters its candidates, so a narrow
+  filter can leave few semantic results (REQ-SRC-103).
 - **Limits.** Unicode 6.1 simple folding (`Straße` and `STRASSE` stay
   different); no word search inside Chinese, Japanese or Thai runs;
   Porter stems English only; suggestions come only from the library's own
@@ -1326,8 +1325,8 @@ and it is current at every commit. The FTS5 facts below are from SQLite's
   not corrupt". It costs a WAL about the size of the keyword index until
   the next checkpoint (estimate) and the writer lock for the whole job,
   with ingests queued meanwhile (RFC-0002 REQ-STO-022); no spike has
-  measured either yet. The index process then merges
-  the vocabulary at its next wake (REQ-SRC-045, 132).
+  measured either yet. The index process then merges the vocabulary at
+  its next wake (REQ-SRC-045, 132).
 - **Custody.** The keyword index is in no content or custody root
   (RFC-0002, "Manifest"), so a merge or a rebuild changes no root and
   writes no custody entry; a rebuild logs its record count and duration
@@ -1451,11 +1450,10 @@ map rows; estimate). Spike S3's store, a packed binary code and an int8
 row per vector with no keys or map rows, took 459 bytes per vector on
 disk and the codes 48 bytes per vector in memory (measured, [S3][s3]
 section 1), about 16 to 18 MB per GB of transcript at S6's vector
-density (estimate). The keyword index takes
-S6's 262 to 294 MB for the corpus's message and tool text (S6 section
-6), plus harness text, 28.2% of line bytes, at S6's 0.43 to 0.44 index
-bytes per text byte: the `harness` column about doubles it (Unresolved
-questions).
+density (estimate). The keyword index takes S6's 262 to 294 MB for the
+corpus's message and tool text (S6 section 6), plus harness text, 28.2%
+of line bytes, at S6's 0.43 to 0.44 index bytes per text byte: the
+`harness` column about doubles it (Unresolved questions).
 
 **Query time.** Spike S3 timed the whole semantic path (a 6- to 32-token
 query embedded at one thread, a binary scan, int8 rescoring of the top
@@ -1474,24 +1472,25 @@ p95 over both VMs:
 
 The slowest warm query took 852 ms (12,000,000 vectors, one thread, k of
 1,000), within RFC-0002 REQ-SEC-060's 2 s. Two earlier runs on other VMs
-give about 244 to 262 ms at 1,900,000 vectors on the one-thread path at k
-= 400 (inferred by S3's evidence review, S3 section 3). At REQ-SRC-155's k
-of 1,000 for that count, run 48404154915's VMs took 237 to 243 ms at p95
-on that path (measured, S3 section 3). On the M5 Max, the reference
-machine (D7141-149), the one-thread path took 158 ms at p95 at 1,900,000
-vectors and k = 400, with the file cached and other work running (S3
-section 4); S3 ran no embedding beside its queries, so REQ-SRC-082's 300
-ms stays a target. That path crosses 500 ms at p95 at about 4.9 to 8.2
-million vectors, about 125 to 233 GB of transcript, depending on the
-runner VM (7.2 and 8.2 million by a fit to run 48404154915's VMs; about
-4.9 and 5.0 million inferred for the earlier runs' VMs; S3 section 5).
-From a cold page cache the first one-thread query read every code from
-disk: 1.09 to 1.41 s at 5,000,000 vectors and 2.37 to 3.24 s at 12,000,000
-(measured), which loading the codes in the background avoids (inferred;
-Design, "Semantic leg"). S3 did not measure painting, IPC, Electron's
-utility process or the keyword leg, which share RFC-0001 REQ-UI-032's 500
-ms (S3 section 8). Every query process on both platforms S3 ran returned
-the same top 50 for each query and depth (S3 section 1).
+give about 244 to 262 ms at 1,900,000 vectors on the one-thread path at
+k = 400 (inferred by S3's evidence review, S3 section 3). At
+REQ-SRC-155's k of 1,000 for that count, run 48404154915's VMs took 237
+to 243 ms at p95 on that path (measured, S3 section 3). On the M5 Max,
+the reference machine (D7141-149), the one-thread path took 158 ms at
+p95 at 1,900,000 vectors and k = 400, with the file cached and other
+work running (S3 section 4); S3 ran no embedding beside its queries, so
+REQ-SRC-082's 300 ms stays a target. That path crosses 500 ms at p95 at
+about 4.9 to 8.2 million vectors, about 125 to 233 GB of transcript,
+depending on the runner VM (7.2 and 8.2 million by a fit to run
+48404154915's VMs; about 4.9 and 5.0 million inferred for the earlier
+runs' VMs; S3 section 5). From a cold page cache the first one-thread
+query read every code from disk: 1.09 to 1.41 s at 5,000,000 vectors and
+2.37 to 3.24 s at 12,000,000 (measured), which loading the codes in the
+background avoids (inferred; Design, "Semantic leg"). S3 did not measure
+painting, IPC, Electron's utility process or the keyword leg, which
+share RFC-0001 REQ-UI-032's 500 ms (S3 section 8). Every query process
+on both platforms S3 ran returned the same top 50 for each query and
+depth (S3 section 1).
 
 **Approximate index.** Exact scan serves v0.1's tens of GB. Above about
 2 million vectors, and by 5 million (about 51 to 143 GB), IVF over the
@@ -1524,35 +1523,36 @@ Vectors per second:
 
 From S6's vector counts, a first build of natural-language text on
 `ubuntu-24.04` takes, at one / four threads: the corpus 4.4 to 4.9 h /
-2.4 to 2.6 h; 10 GB 20 to 23 h / 11 to 12 h; 50 GB 4.3 to 4.7 days / 2.3
-to 2.5 days; 300 GB 25 to 28 days / 14 to 15 days; the M5 Max builds 10
-GB at four threads in 6.6 to 7.3 h (estimate, S2 section 5). The runner
-figures are data, not targets (D7141-149). The four-thread figures are
-four runtime threads in one session, which REQ-SRC-300 does not run: on
-four logical CPUs viewsesh runs one index worker (REQ-SRC-301), so the
-one-thread column is its build time there, and four index workers, as on
-the M5 Max, were not measured (Unresolved question 9). Embedding tool
-output and tool-call arguments too would make each build about 10 to
-11.2 times longer (estimate, from bytes), which REQ-SRC-023 avoids.
-Searches answer throughout (REQ-SRC-047, 205, 206), and a first build
-runs whatever `search.semantic` says (REQ-SRC-158).
+2.4 to 2.6 h; 10 GB 20 to 23 h / 11 to 12 h; 50 GB 4.3 to 4.7 days /
+2.3 to 2.5 days; 300 GB 25 to 28 days / 14 to 15 days; the M5 Max builds
+10 GB at four threads in 6.6 to 7.3 h (estimate, S2 section 5). The
+runner figures are data, not targets (D7141-149). The four-thread
+figures are four runtime threads in one session, which REQ-SRC-300 does
+not run: on four logical CPUs viewsesh runs one index worker
+(REQ-SRC-301), so the one-thread column is its build time there, and
+four index workers, as on the M5 Max, were not measured (Unresolved
+question 9). Embedding tool output and tool-call arguments too would
+make each build about 10 to 11.2 times longer (estimate, from bytes),
+which REQ-SRC-023 avoids. Searches answer throughout (REQ-SRC-047, 205,
+206), and a first build runs whatever `search.semantic` says
+(REQ-SRC-158).
 
 **The model stays.** granite-embedding-small-english-r2 is no faster
 (within 5%, 11% slower on `xcode-27` at four threads), needs about 6%
 more vectors, and has a file about half the size (52.5 against 97.9 MB)
-and about 40% less memory at one input per inference (0.58 against 0.98
-GiB peak, M5 Max) (S2 sections 1, 5 and 7); of the two, only granite-97m
-found relevant texts from S4's German and Japanese queries ([S4][s4]
-sections 1 and 7). So granite-97m stays the model, with no fallback
-shipped (D7141-109). No operating system is the slow one: per thread,
-Linux x64 matches the M5 Max (4.76 against 4.78 vectors per second),
-Windows x64 is about a fifth slower (3.74), and the arm64 runners of
-both run at about a third of its rate (1.6), so at REQ-SRC-301's one
-index worker a four-CPU arm64 machine builds 10 GB in 59 to 66 h
-(estimate). Granite at hundreds of GB is slow on every CPU, so a
-macOS-only accelerator (spike S7) does not arise for v0.1 (S2 sections
-1, 5 and 7, inferred). Whether a faster model builds a first index is
-Unresolved question 8.
+and about 40% less memory at one input per inference (0.58 against
+0.98 GiB peak on the M5 Max; S2 sections 1, 5 and 7); of the two, only
+granite-97m found relevant texts from S4's German and Japanese queries
+([S4][s4] sections 1 and 7). So granite-97m stays the model, with no
+fallback shipped (D7141-109). No operating system is the slow one: per
+thread, Linux x64 matches the M5 Max (4.76 against 4.78 vectors per
+second), Windows x64 is about a fifth slower (3.74), and the arm64
+runners of both run at about a third of its rate (1.6), so at
+REQ-SRC-301's one index worker a four-CPU arm64 machine builds 10 GB in
+59 to 66 h (estimate). Granite at hundreds of GB is slow on every CPU,
+so a macOS-only accelerator (spike S7) does not arise for v0.1 (S2
+sections 1, 5 and 7, inferred). Whether a faster model builds a first
+index is Unresolved question 8.
 
 ### Model supply
 
@@ -1858,14 +1858,14 @@ which REQ-SRC-182's test row checks for the search process).
    text; if users report the size, a v0.2 setting leaves it out and says
    harness records are then found only by filters.
 8. **blink-8M as a fast first pass?** It embeds 2,900 to 7,300 vectors a
-   second on the mix (GitHub's runners and the M5 Max), all of 300 GB in
-   at most 1.1 h on the runners ([S2][s2] sections 1, 3 and 5), but
-   scores about 10 to 15 retrieval points lower than a transformer
+   second on S6's length mix (GitHub's runners and the M5 Max), all of
+   300 GB in at most 1.1 h on the runners ([S2][s2] sections 1, 3 and 5),
+   but scores about 10 to 15 retrieval points lower than a transformer
    (research 7141-61 section 4, inferred; spike S4 did not measure it).
    Suggested answer: not in v0.1. Ship granite-97m only: the 50 GB first
    build takes 4.3 to 4.7 days at one thread on the `ubuntu-24.04`
-   runner, REQ-SRC-301's one index worker on four CPUs (2.3 to 2.5 days
-   at four runtime threads; estimates, runner data, not targets,
+   runner, whose four CPUs get REQ-SRC-301's one index worker (2.3 to 2.5
+   days at four runtime threads; estimates, runner data, not targets,
    D7141-149), in the background with search answering throughout, and
    D7141-114 targets tens of GB. Mission 7141-79 tests blink-8M's speed
    and quality as a fast first pass on the commander's Mac (D7141-150);
@@ -1875,8 +1875,8 @@ which REQ-SRC-182's test row checks for the search process).
    session, and spike S5 found 1, 2 and 4 runtime threads bit-identical
    under Node 26.13.1, and 1 and 4 in Electron's utility process on 3 of
    its 8 machines; 3 threads, REQ-SRC-301's number on 12 to 15 logical
-   CPUs, were not run, nor more than 4. Index workers each load a model
-   copy, about 0.65 to 0.8 GB of resident memory each (S8 section 5.4,
+   CPUs, were not run, nor more than 4. Each index worker loads a model
+   copy, about 0.65 to 0.8 GB of resident memory (S8 section 5.4,
    inferred per copy); one granite-97m process peaked at 0.98 to 0.99
    GiB at one input per inference (S2 section 5, M5 Max) and at up to
    1,079 MB in S8's embedding process (S8 section 5.4), so REQ-SEC-466's
@@ -1901,8 +1901,8 @@ this branch (RFC-0001 v1.12, RFC-0002 v1.11, RFC-0004, accepted RFC-0008,
 RFC-0011 v1.3, `rfcs/README.md`, the methodology). D7141-105 to 114 are
 on `main`, D7141-116 and 117 since pull request 11, and D7141-118, 123,
 125, 126, 129, 131 and 133 since pull request 26. v1.17 set the RFC-0011
-texts below to D7141-147's default (pull request 36); "RFC-0011, v1.17's
-items" lists what RFC-0011 itself still needs.
+texts below to the default of D7141-147, on `main` since pull request 36;
+"RFC-0011, v1.17's items" lists what RFC-0011 itself still needs.
 
 **[rfcs/README.md](README.md)** (made in this RFC's own pull request,
 11, once 7141-62's had merged):
