@@ -9,7 +9,7 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
-- v1.16 (2026-12-09, mission 8070-14-rfc12-pr for orchestrator
+- v1.17 (2026-12-09, mission 8070-14-rfc12-pr for orchestrator
   7141-75-spike-amendments): new REQ-STO-101, the `Store` module reads
   every write statement's results as BigInt, from spike S8 of mission
   7141-67 (section 5.2); "Storage" gives the finding, and a test row
@@ -17,7 +17,8 @@ mission 7141-19):
   REQ-STO-101 is the next free ID of the 100 to 149 range; 010 to 049
   are all taken. Doc review 8070-14-6: this entry leaves the finding to
   "Storage", whose bullet is split into shorter sentences and links
-  section 5.2 itself.
+  section 5.2 itself. Mission 8070-17-pr42-mac renumbered this entry
+  from v1.16, which mission 7141-83 takes.
 - v1.15 (2026-12-09, mission 7141-76-oidc-docs): the `export` entry's
   `permissions` cites RFC-0009's REQ-SEC-265, which supersedes
   REQ-SEC-257 and keeps the inherited ACL on Windows (REQ-SEC-094); no
