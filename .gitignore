@@ -35,6 +35,12 @@ harvesting/
 *.pb
 !/fixtures/synthetic/**/*.jsonl
 
+# Signing material stays on the maintainer's machine (D7141-064, D7141-090):
+# certificates and keys go in /secrets/, and keys never reach a repository.
+/secrets/
+*.p12
+*.p8
+
 # Test output
 coverage/
 test-results/
