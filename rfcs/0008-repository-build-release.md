@@ -12,12 +12,27 @@
   mission 2e00-16-amend-rfc4-8 and orchestrator 7141-68-search-rfc; v1.12
   by mission 7141-75-spike-amendments; v1.13 by mission
   7141-74-files-logging-rfc and orchestrator 7141-77-pr34-finish; v1.14
-  by mission 7141-76-oidc-docs
+  by mission 7141-76-oidc-docs; v1.15 by mission 7141-83-accept
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.15 (2026-12-10, mission 7141-83-accept, writer 745c-9; by pull
+  request, D7141-056): citations only, no requirement changed. RFC-0004
+  v1.20 splits REQ-SEC-150, 152, 153 and 158 (conformance review 745c-4,
+  F1 to F4), and the citations follow the parts they mean: the `check`
+  row cites the threat-table check as REQ-SEC-150 and 159; the
+  `ci:workflow-lint` row cites 152, 160 and 161; "CI workflows" and
+  "Security and privacy" cite the fork jobs' read-only token (160) beside
+  the SHA pins (152); the Unresolved question on the CI review action
+  cites 161 for checking out none of a pull request's code; "Not in this
+  RFC" lists REQ-SEC-151 to 154 and 160 to 162. The citations of 153 (the
+  published files) and 158 (the reporting channels) keep their IDs.
+  RFC-0013 v1.6 moves the log file name pattern from REQ-LOG-015 to
+  REQ-LOG-041, and the "Product logs" naming row cites 041. The Unresolved
+  question on the npm name `viewsesh` closes, out of the list: the
+  commander reserved it on 2026-12-10.
 - v1.14 (2026-12-09, mission 7141-76-oidc-docs; by pull request,
   D7141-056): the commander's D7141-142, 143 and 149. REQ-BLD-036 is
   superseded by REQ-BLD-110, the same 60-second warning on the
@@ -764,7 +779,7 @@ lowercase, like the project's; files and directories use kebab case.
 | Application directories | `viewsesh` (`viewsesh-dev` in dev and test builds) in each OS's directory for each role of [RFC-0013](0013-application-files-and-logging.md), "Locations" (config, data, state, cache); on Windows `nobul\viewsesh` under `%LOCALAPPDATA%` | macOS `~/Library/Application Support/viewsesh` (config, data, state) and `~/Library/Caches/viewsesh` (cache); Windows `%LOCALAPPDATA%\nobul\viewsesh`, its cache in `cache\` (D7141-127); Linux `viewsesh` in `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_STATE_HOME` and `$XDG_CACHE_HOME` (D7141-128). The user-data directory (Electron's `userData`, RFC-0001 REQ-STO-004) is the config role (REQ-BLD-075; RFC-0013 REQ-PTH-002, 006, 009) |
 | Library | `library/` under the data role, unless `VIEWSESH_HOME` or the settings choose another | RFC-0001 REQ-STO-001; its files (`viewsesh.db`, `viewsesh.lock`, `index/search.db`, `index/search.lock`, `work/`, `logs/`, `.trackerignore` and the `CACHEDIR.TAG` files) are named in RFC-0002, "Library files" |
 | Application files | `settings.json`, `updates-off` and `update-state.json` in the config role; `pending/` in the data role; `logs/` in the state role while no library is open; `chromium/` (Electron's `sessionData`), `updates/`, each process's `work/<id>/` and `CACHEDIR.TAG` in the cache role | RFC-0013, "Locations"; RFC-0001 REQ-STO-008, "Components" and "Library location"; RFC-0010 REQ-UPD-004 and "Process" |
-| Product logs | `viewsesh-<UTC date>-<process kind>-<pid>[-<n>].jsonl` in `logs/` | RFC-0013 REQ-LOG-015 |
+| Product logs | `viewsesh-<UTC date>-<process kind>-<pid>[-<n>].jsonl` in `logs/` | RFC-0013 REQ-LOG-041 |
 | Squirrel package ID | `viewsesh`, set as the Squirrel maker's `name` (a scoped package name breaks the maker), so Squirrel installs to `%LOCALAPPDATA%\viewsesh`, where viewsesh's code writes no file | RFC-0013 REQ-PTH-013, "Locations" |
 | Dev and test library | `.viewsesh-dev/` | RFC-0001 REQ-STO-003; the same files |
 | Export outputs | `viewsesh-export-<stamp>[-<n>]`, a folder, or `<folder>.zip` for several sessions; inside it `<stem>.<ext>` per session, `index.<ext>` for several sessions, `data/<stem>.custody.json`, and for HTML and Markdown `data/<stem>.json`; a `.partial` suffix while written | RFC-0009 Design, "Layout", and REQ-EXP-204; the stamp keeps ISO 8601's uppercase `T` and `Z`, and RFC-0009 REQ-SEC-250 keeps two names of one export set from differing only in case |
@@ -1146,7 +1161,7 @@ runner or linter can change without changing the contract.
 
 | Script | Steps |
 |--------|-------|
-| `check` | `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (RFC-0004 REQ-SEC-150), the corpus guard over the tree; aim: under 60 s |
+| `check` | `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (RFC-0004 REQ-SEC-150, 159), the corpus guard over the tree; aim: under 60 s |
 | `check:full` | `check`, then `test` and `test:e2e` |
 | `test` | Unit, integration and conformance tiers, Python oracles included (REQ-BLD-032, 078) |
 | `test:unit`, `test:e2e` | One tier; `test:e2e` builds the app first |
@@ -1167,7 +1182,7 @@ runner or linter can change without changing the contract.
 | `ci:secret-scan` | gitleaks with the repository's `.gitleaks.toml` and `--redact`: `gitleaks git` over the range it is given with `--log-opts` holding `--full-history --diff-merges=first-parent`, then `gitleaks dir` over a checkout of the commit's tracked files in a temporary directory (`git worktree add --detach`, which, unlike `git archive`, ignores the `export-ignore` and `export-subst` attributes), since `gitleaks dir` reads no `.gitignore` and would scan `.scratch/`, `.viewsesh-dev/` and `node_modules/` (gitleaks 8.30.1 `sources/files.go`, and `gitleaks dir --help`, which offers no ignore option; REQ-BLD-090, RFC-0004 REQ-SEC-154; [gitleaks record](../docs/engineering/tool-evaluations/gitleaks.md), "Recommended method") |
 | `ci:fetch-tool` | Downloads a pinned release binary and checks its SHA-256 (REQ-BLD-091, "Toolchain pins") |
 | `ci:pin-bump` | Opens or updates the pull requests that move the toolchain pins Dependabot does not move (REQ-BLD-094, "Toolchain pins") |
-| `ci:workflow-lint` | actionlint over `.github/workflows/`, and zizmor `--offline --persona pedantic` where it is installed; under `CI` it skips zizmor, which runs as its pinned Action ("CI workflows") (RFC-0004 REQ-SEC-152) |
+| `ci:workflow-lint` | actionlint over `.github/workflows/`, and zizmor `--offline --persona pedantic` where it is installed; under `CI` it skips zizmor, which runs as its pinned Action ("CI workflows") (RFC-0004 REQ-SEC-152, 160, 161) |
 | `ci:red-first`, `ci:test-integrity`, `ci:features-diff`, `ci:pr-title`, `ci:trailers`, `ci:doc-review`, `ci:dependency-gate` | The pull-request jobs of "CI workflows"; `ci:doc-review` is RFC-0005 REQ-HRN-016, `ci:dependency-gate` RFC-0004 REQ-SEC-151 and REQ-BLD-081, 087 and 088 |
 
 Tests in `packages/` and `apps/` run under Vitest (D7141-069); `tools/` keeps
@@ -1182,7 +1197,7 @@ test, and `trace` neither fails on it nor lists it (REQ-BLD-041, 042).
 ### CI workflows
 
 Every Action is pinned by commit SHA and every fork job is read-only
-(REQ-SEC-152). Each job sets `timeout-minutes`, and a new push cancels the
+(REQ-SEC-152, 160). Each job sets `timeout-minutes`, and a new push cancels the
 superseded run of a pull request. Steps exempt from REQ-BLD-030:
 
 - setup: checkout; Node setup, which downloads the official Node archive
@@ -1714,7 +1729,7 @@ requires:
 ### Not in this RFC
 
 - Supply-chain requirements: [RFC-0004](0004-threat-model.md) REQ-SEC-151
-  to 154.
+  to 154 and 160 to 162.
 - Agent hooks, git hooks, Markdown lint and the agent-file generator:
   [RFC-0005](0005-agent-harness.md).
 - Tests and evaluations of the agent harness:
@@ -1771,7 +1786,7 @@ requires:
 - No transcript reaches a build or CI run: the corpus tier refuses to run
   in CI and no workflow names a corpus (REQ-BLD-033, 035); fixtures are
   synthetic (D7141-010); the corpus guard runs first (RFC-0005).
-- Workflows run with least privilege and pinned Actions (REQ-SEC-152), and
+- Workflows run with least privilege and pinned Actions (REQ-SEC-152, 160), and
   contributor-controlled text reaches a step only through the environment
   or the event file (REQ-BLD-053).
 - Pull requests wait only on Linux checks (D7141-095), so a change that
@@ -1941,6 +1956,11 @@ or merge commits?": squash only, each squash commit built by RFC-0007's
 proposed (7141-5 section 3, agentic development section D). Pull
 requests #1 to #4 merged by rebase before it.
 
+v1.15 closes one more. The npm name `viewsesh`, under which D7141-057
+publishes the CLI, was unregistered on 2026-12-09; the commander reserved
+it on 2026-12-10, and REQ-BLD-083 applies from the first release that
+publishes it.
+
 - Which installers ship in v0.1? Suggested answer: follow 7141-31's RFI
   8097-2-3: `.zip` on every OS now; `.dmg`, the Windows installer and
   `.deb` after their makers pass the Forge record's test B with their
@@ -2007,11 +2027,6 @@ requests #1 to #4 merged by rebase before it.
   `node:test`, which StrykerJS reaches only through its
   [tap runner](https://stryker-mutator.io/docs/stryker-js/tap-runner/),
   one test file at a time.
-- The npm name `viewsesh` was unregistered on 2026-12-09 (the registry
-  answered 404), and D7141-057 publishes the CLI under it. Suggested
-  answer: the commander reserves it under the project's npm account after
-  the first push, an outward action he approves at that time; REQ-BLD-083
-  applies from the first release that publishes it.
 - How does the CI review action (D7141-017) get Anthropic access, now
   that it signs in through OIDC federation (D7141-142) and the rule is
   limited to `main`? A `pull_request` run's subject ends in
@@ -2019,6 +2034,6 @@ requests #1 to #4 merged by rebase before it.
   Suggested answer: a second federation rule for a `pull_request_target`
   job in a GitHub environment that only `main` may use; the job reads the
   pull request's diff through the API, checks out none of its code
-  (REQ-SEC-152), and holds `id-token: write`, `contents: read` and
+  (REQ-SEC-161), and holds `id-token: write`, `contents: read` and
   `pull-requests: write` only. The commander saves that rule; RFC-0004's
   T26 covers both jobs.

@@ -4,6 +4,12 @@ How viewsesh acquires, preserves, verifies and presents AI-agent
 transcripts, written so an examiner or expert can describe and reproduce it.
 Not legal advice.
 
+v0.12 (2026-12-10, mission 7141-83-accept): the app asks the user to
+confirm a synced or unknown library location at every open until
+confirmed, and the CLI refuses it without that confirmation or
+`--allow-synced` (D7141-154; RFC-0013 v1.6). Doc review 745c-11: the
+confirmation hashes the real path, and the paragraph is split into
+sentences.
 v0.11 (2026-12-09, mission 7141-74-files-logging-rfc): "Files, logs and
 copies of a library", from
 [RFC-0013](../rfcs/0013-application-files-and-logging.md), "Changes other
@@ -123,9 +129,14 @@ viewsesh keeps the default library, its settings, logs written while no
 library is open, and rebuildable caches where
 [RFC-0013](../rfcs/0013-application-files-and-logging.md) names them for
 each OS ("Locations"). A library the user places elsewhere is refused on
-a network file system; in a sync client's folder that viewsesh detects,
-or on a file system it does not recognise, the app asks the user to
-confirm it and the CLI warns (D7141-132). viewsesh does not yet detect
+a network file system. For one in a sync client's folder that viewsesh
+detects, or on a file system it does not recognise, the app asks the
+user to confirm it at every open until the user does, and records the
+confirmation as the SHA-256 of the location's checked path (RFC-0013
+REQ-SEC-534); declining opens no library there. The CLI refuses such a
+location unless the app has confirmed it or the command is given
+`--allow-synced`, and warns when it uses one (D7141-132, D7141-154;
+RFC-0013 REQ-SEC-515 to 517, 534 to 537). viewsesh does not yet detect
 every sync client's folders, and the first-run notice names those it
 misses (RFC-0013, "Location checks").
 
