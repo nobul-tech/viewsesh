@@ -106,12 +106,20 @@ Versions:
     `harness:status`. "No switch to hide them" is marked as the session
     commander's reading of D7141-155, review after.
   - Mission 40ff-4-pr45 (after merging `origin/main` through pull request
-    #53, `60efe56`, which brings in D7141-153 to 162 and principles v1.34
-    from pull request #50): recounted "Always-loaded text" with Python's
-    `len()` (23,753 characters for Claude Code and 23,985 for Cursor, 247
-    and 15 under REQ-HRN-204's 24,000), and updated the pull request #48
-    reference to RFC-0008 v1.16 (renumbered after pull request #50 landed
-    v1.15 on `main`).
+    #48, `a31b6dd`, which brings in RFC-0008 v1.16, #53 at `60efe56`,
+    RFC-0012 v1.17 from #42 at `964330e`, and D7141-153 to 162 plus
+    principles v1.34 from #50 at `e1bb7e0`): recounted "Always-loaded
+    text" with Python's `len()` (23,753 characters for Claude Code and
+    23,985 for Cursor, 247 and 15 under REQ-HRN-204's 24,000), and
+    updated the pull request #48 reference to RFC-0008 v1.16 (renumbered
+    after pull request #50 landed v1.15 on `main`). Doc review
+    e26a-1-docrev-rfc14: updated "Changes other documents need" for
+    RFC-0008 v1.16 on `main`, RFC-0004's Accepted status and
+    `docs/features.json`'s full requirement range; updated RFC-0012's
+    character count (209,728) and added RFC-0007 and RFC-0012 links;
+    tightened D7141-152's summary and corrected RFI 7141-132's question
+    and D7141-140 citations; cut one repeated sentence and wrapped one
+    source link (no requirement changed).
 - v1.1 (2026-12-09, mission 7141-76-oidc-docs): the commander answered
   RFIs 7141-118 and 7141-119 (D7141-142, D7141-143). Claude Code's live
   and behavioural tiers also run in CI, signed in through GitHub OIDC
@@ -234,9 +242,9 @@ from the agent CLI's version string.
 
 Decisions this follows ([decision log](../docs/decisions.md)):
 
-- D7141-019: the supported harnesses are Claude Code and Cursor, which
-  the session commander kept as the evaluated set (RFI 05fc-5, review
-  after).
+- D7141-019 and D7141-140: the supported harnesses are Claude Code and
+  Cursor, which the session commander kept as the evaluated set (RFI
+  05fc-5, review after).
 - D7141-020: harness code is product-grade, tested first.
 - D7141-029 and D7141-088: record text stays out of tracked files; real
   sessions stay local.
@@ -249,16 +257,16 @@ Decisions this follows ([decision log](../docs/decisions.md)):
   mode until a decision, whose trigger "Actions" schedules.
 - D7141-149: GitHub's runners never judge performance, so durations are
   recorded and the cost-spike outcome is about spend.
-- D7141-152: every harness artifact is evaluated; every harness
-  evaluation runs on a schedule, and each of its outcomes has a
-  predetermined action, an owner and a deadline, so no result goes
+- D7141-152: every harness artifact is evaluated on a schedule, with a
+  predetermined action, owner and deadline per outcome so none goes
   unused.
 - D7141-155, from the commander's answer to RFI 7141-132, which asked
-  how to show evaluation costs ("132) i dont care.  whatever is easiest
-  for me to look at/read."; recorded by mission 7141-83): costs appear in
-  the status issue and the job summary as totals and per-trial means per
-  harness and model, with no switch to hide them (that last part is the
-  session commander's reading of his answer, review after).
+  whether cost figures may appear in the public status issue ("132) i
+  dont care.  whatever is easiest for me to look at/read."; recorded by
+  mission 7141-83): costs appear in the status issue and the job summary
+  as totals and per-trial means per harness and model, with no switch to
+  hide them (that last part is the session commander's reading of his
+  answer, review after).
 
 ## Requirements
 
@@ -423,8 +431,7 @@ REQ-HRN-234 keeps it to `main`. The federation spike (D7141-145)
 exchanged a token on the unmerged `spike/anthropic-wif` branch and got
 an answer from `/v1/messages` (run 48429519362, attempt 1); after the
 rule was narrowed, its re-run (attempt 2) was refused with
-`authentication_error`, as the spike branch should be. No run on `main`
-has tested the narrowed rule.
+`authentication_error`, as the spike branch should be.
 
 A GitHub OIDC token lasts about five minutes and is exchanged once (its
 `jti` claim); the Anthropic token lasts the lesser of the rule's lifetime
@@ -456,7 +463,8 @@ credentials"); Claude Platform
 [Workload Identity Federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation),
 its [reference](https://platform.claude.com/docs/en/manage-claude/wif-reference)
 and [GitHub Actions](https://platform.claude.com/docs/en/manage-claude/wif-providers/github-actions)
-pages; Cursor [workload identity](https://docs.grok.com/build/agents-window/security/workload-identity.md),
+pages; Cursor
+[workload identity](https://docs.grok.com/build/agents-window/security/workload-identity.md),
 which signs in a self-hosted pool controller, and
 [trusted issuers](https://docs.grok.com/build/agents-window/security/trusted-issuers.md),
 which sign CLI users in with JWTs a backend signs with its own key. Read
@@ -853,8 +861,9 @@ resolution it probes. Each probe starts its agent on the channel RFC-0005,
   limits, before its first Write, Edit or final result. Claude Code's
   Read tool returns one call's output only up to about 25,000 tokens
   (seen by this mission and by design review ba50-4 on 2026-12-10), so a
-  file of RFC-0012's 168,739 characters arrives in parts, and an agent
-  may write a line of text before its first tool call.
+  file of [RFC-0012](0012-search.md)'s 209,728 characters arrives in
+  parts, and an agent may write a line of text before its first tool
+  call.
 - **In Claude Code**, the evidence is the `InstructionsLoaded` events for
   the always-loaded and area-rule layers; for the hook layer, the
   probe's log of each hook's output, which holds `subagent-context`'s
@@ -886,11 +895,11 @@ or the 2.x terminal: REQ-HRN-213 probes the glob area rules, and the open
 probes below, three added for subagents, `sessionStart` output and user
 rules, hold the rest.
 
-REQ-HRN-217 reads the installed harness versions through RFC-0007's
-attestation adapters ("Filling the values"), the one place that knows
-each harness's version. Each live run's answer that changes a row of
-RFC-0005's "What reaches each agent" table, an open probe's included,
-goes into a change of that table.
+REQ-HRN-217 reads the installed harness versions through
+[RFC-0007](0007-agent-attestation.md)'s attestation adapters ("Filling
+the values"), the one place that knows each harness's version. Each live
+run's answer that changes a row of RFC-0005's "What reaches each agent"
+table, an open probe's included, goes into a change of that table.
 
 Subagent probes (REQ-HRN-214) start a general-purpose, an Explore and a
 Plan subagent. Explore and Plan skip `CLAUDE.md`
@@ -1018,6 +1027,20 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
 Made with v1.2:
 [agentic development](../docs/engineering/agentic-development.md) v1.17,
 section K ("Mistake to rule", "Rule-to-check map", "Harness review").
+Already on `main`:
+
+- [RFC-0008](0008-repository-build-release.md) (Accepted): v1.16, on
+  `main` since 2026-12-10 (pull request #48, `a31b6dd`), adds
+  `harness:scheduled` and `harness:status` (`--issues`,
+  `--release <tag>`) to "Script contract"; gives `harness-eval.yml` its
+  `harness-status` job (`contents: read`, `issues: write`, no harness),
+  which lands with `harness:scheduled`, and its `harness-eval` job
+  (`contents: read`, `id-token: write`, `persist-credentials: false`,
+  results as an artifact), which keeps the row's conditions; adds
+  `release.yml`'s `harness-review` job; records the session commander
+  and 7-day deadline for REQ-BLD-095's issue; and adds the
+  `harness-eval` label to `.github/settings.json`'s specification.
+
 Still to make, each by its own pull request:
 
 - [RFC-0005](0005-agent-harness.md) (Accepted): v1.7, on `main` since
@@ -1039,25 +1062,14 @@ Still to make, each by its own pull request:
     `npm run harness:status` when `session-context` names it.
   - "Moving to profiles" step 2 names the Cursor subagent path as
     unprobed until the open probe on headless subagents is answered.
-- [RFC-0008](0008-repository-build-release.md) (Accepted): "Script
-  contract" adds `harness:scheduled` and `harness:status` with its
-  `--issues` and `--release <tag>` modes; "CI workflows" gives
-  `harness-eval.yml` its `harness-status` job (`contents: read`,
-  `issues: write`, no harness), which lands with `harness:scheduled`, and
-  its `harness-eval` job (`contents: read`, `id-token: write`,
-  `persist-credentials: false`, results as an artifact), which keeps the
-  row's conditions; `release.yml`'s `harness-review` job opens
-  `Harness review due` at each release; REQ-BLD-095's issue names its
-  owner, the session commander, and its 7-day deadline;
-  `.github/settings.json`'s labels add `harness-eval`.
-- [RFC-0004](0004-threat-model.md): T14 adds the `harness-status` job
-  as the one job of `harness-eval.yml` that writes issues, as RFC-0008's
-  `report-failure` is for `platforms.yml`; T26 notes that the
-  `harness-eval` job holds no `issues: write` and persists no token; a
-  threat row names the local scheduled run's residual risk ("Security
-  and privacy").
-- `docs/features.json`: features for REQ-HRN-238 to 249 once this RFC is
-  accepted (mission 7141-70).
+- [RFC-0004](0004-threat-model.md) (Accepted): T14 adds the
+  `harness-status` job as the one job of `harness-eval.yml` that writes
+  issues, as RFC-0008's `report-failure` is for `platforms.yml`; T26
+  notes that the `harness-eval` job holds no `issues: write` and
+  persists no token; a threat row names the local scheduled run's
+  residual risk ("Security and privacy").
+- `docs/features.json`: features for REQ-HRN-200 to 208 and 210 to 249
+  once this RFC is accepted (mission 7141-70).
 
 ## Alternatives
 
@@ -1195,8 +1207,8 @@ Still to make, each by its own pull request:
   positive; RFC-0005 REQ-HRN-067 checks the repository's agent-facing
   files, and the behavioural tier measures the rules as written.
 - Harnesses beyond Claude Code and Cursor. Answered by the session
-  commander (RFI 05fc-5, review after, D7141-019): evaluated once a
-  maintainer uses one.
+  commander (RFI 05fc-5, review after, D7141-019, D7141-140): evaluated
+  once a maintainer uses one.
 - May the live and behavioural tiers run in CI with the maintainer's
   subscription tokens as repository secrets (RFI 7141-118, from design
   review e44a-3's finding M2)? Answered by the commander (D7141-142,
@@ -1219,9 +1231,10 @@ Still to make, each by its own pull request:
   wake. The maintainer installs the plist himself ("Local scheduled
   run").
 - Does the `harness-eval` label exist before the first scheduled run?
-  Suggested answer: RFC-0008's `.github/settings.json` adds it beside
-  `rfc` and `structural` ("Changes other documents need"), and the first
-  scheduled run opens the status issue.
+  Suggested answer: RFC-0008 v1.16 adds it to `.github/settings.json`'s
+  specification beside `rfc` and `structural` ("Changes other documents
+  need"), applied with the scaffolding, and the first scheduled run
+  opens the status issue.
 - How are cost figures shown, in a public status issue? Answered by the
   commander (RFI 7141-132, D7141-155): as the run's total and its mean
   per trial, per harness and model, in the status issue and the job
