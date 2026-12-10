@@ -9,6 +9,37 @@
 
 Versions:
 
+- v1.6 (2026-12-09, mission 7141-76-oidc-docs): `search.semantic` is on
+  by default, shown with the label "alpha" (D7141-147, the commander's
+  "124) yes, labled alpha"), so REQ-UI-202 and its test row drop the line
+  that offered semantic search where it shipped off; the RFC is Proposed,
+  so REQ-UI-202 keeps its number. "Changes other documents need": the
+  RFC-0009 test-row item, made by mission 7141-72 in RFC-0009 v1.7,
+  leaves "Still to make". Doc review a464-7-docrev-rfc11-prog: this
+  entry's wording, and Design, "Settings" says the Search rows are
+  RFC-0012's, no longer that RFC-0012 adds them.
+- v1.5 (2026-12-09, mission 7141-74-files-logging-rfc): follows
+  [RFC-0013](0013-application-files-and-logging.md), "Changes other
+  documents need": the Help menu gains Show Logs Folder, Copy Diagnostics
+  and Verbose Logging (RFC-0013 REQ-LOG-009, 029, 031); new REQ-SEC-353
+  makes Show Logs Folder the one menu item that calls `shell`, through
+  `showItemInFolder` with the newest log file of the paths module's log
+  directory, beside an unchanged REQ-SEC-350, and their test row follows;
+  REQ-UI-202's first-run view shows RFC-0001's new REQ-UI-115 to 118;
+  REQ-UI-208's status bar shows RFC-0013 REQ-SEC-516's warning; the
+  library dialogs gain RFC-0013's refusal of a network file system and
+  confirmations of synced, unknown and out-of-profile locations
+  (REQ-SEC-504, 512, 513, 515); the Summary names RFC-0013. Doc review
+  fef5-14 moved the Help items' citations from the "Menus" table into a
+  bullet that says what each item does; its questions led to the newest
+  log file, the cited REQ-SEC-504, 512, 513 and 515, REQ-UI-208's warning,
+  the Show Logs Folder exception in the test row and the Summary's
+  RFC-0013 clause. Conformance review fef5-11 led to REQ-SEC-353 as an
+  ID of its own, one obligation, in place of a clause added to
+  REQ-SEC-350 (M8), and to the data role's directory for the `library`
+  setting's default and the config role's for user-made token sets, in
+  place of the user-data directory (M10). Doc review 2cd1-7-docrev-c:
+  wording of REQ-UI-208's test row.
 - v1.4 (2026-12-09, mission 2e00-17-amend-rfc11): the RFC-0011 block of
   [RFC-0012](0012-search.md)'s "Changes other documents need" (RFC-0012
   v1.13). Design, "Search (placeholder)" becomes "Search", which points to
@@ -83,9 +114,11 @@ It links what other RFCs already require instead of restating it: the
 session view, band, notices and range exports of RFC-0001; File > Export
 of [RFC-0009](0009-session-exports.md); the update settings and About view
 of [RFC-0010](0010-updates.md); the library's migration and hand-over
-dialogs of [RFC-0002](0002-data-model-provenance-dedup.md). Search gets its
-place in the window, its commands, shortcuts and settings; its behaviour
-and results are RFC-0012's, which follows research 7141-61 (D7141-105).
+dialogs of [RFC-0002](0002-data-model-provenance-dedup.md); the Help
+items for logs and diagnostics and the library-location checks of
+[RFC-0013](0013-application-files-and-logging.md). Search gets its place
+in the window, its commands, shortcuts and settings; its behaviour and
+results are RFC-0012's, which follows research 7141-61 (D7141-105).
 
 ## Motivation
 
@@ -147,13 +180,13 @@ Terms:
 |----|--------------------|
 | REQ-UI-200 | The main window shall hold the toolbar, the library pane, the session view with its band (RFC-0001), the detail panel and the status bar, each a labelled landmark region, laid out as Design, "Screens" shows. [example] |
 | REQ-UI-201 | While the library holds no session, the main window shall show an empty state with an "Add Folder…" button that opens the OS folder dialog (RFC-0001 REQ-UI-013) and text saying that a folder can also be dropped on the window (REQ-UI-001). [example] |
-| REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017 and 067 and RFC-0010 REQ-UPD-005, and, where `search.semantic` ships off by default, a line offering semantic search (Design, "Settings"), in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
+| REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017, 067 and 115 to 118 and RFC-0010 REQ-UPD-005 in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
 | REQ-UI-203 | When one session has been the only one selected in the library pane for 300 ms, the session view shall open it (RFC-0001 REQ-UI-052, 086) and focus shall stay in the library pane; while several sessions are selected, the open session shall stay as it was and the pane shall show the selection count (RFC-0009 REQ-EXP-201). [example] |
 | REQ-UI-204 | When the user opens a record's provenance (RFC-0001 REQ-UI-022) or raw bytes (REQ-UI-025, 085), the detail panel shall show them beside the session view; when the panel closes, focus shall return to the record that opened it. [example] |
 | REQ-UI-205 | The View menu shall show and hide the library pane, the detail panel and the status bar, each by its own command. [example] |
 | REQ-UI-206 | Settings, About (RFC-0010 REQ-UPD-006), Keyboard Shortcuts and the bundled documents (RFC-0001 REQ-UI-056, 112) shall open as views inside the main window that keep the session view's state; the Escape key binding or the view's Back button shall return to the previous view, with focus on the element that had it. [example] |
 | REQ-UI-207 | The main window's title shall be "viewsesh" while no session is open, else the harness name, a space, the lookup prefix of the session content root, " - viewsesh". [example] |
-| REQ-UI-208 | The status bar shall show the library folder's name and, when it comes from a variable, that variable (RFC-0001 REQ-UI-054); the writing-job queue with a cancel control per queued job (RFC-0002 REQ-STO-022, 037, 038); the count of versions a newer adapter can re-parse, with the Re-parse command (RFC-0002 REQ-PRV-041, 063); the update notice and restart control (RFC-0010 REQ-UPD-008, 010); and search indexing progress with Pause Indexing or Resume Indexing, and `Indexing paused` while paused (RFC-0012 REQ-SRC-048, 207, 264). [example] |
+| REQ-UI-208 | The status bar shall show the library folder's name and, when it comes from a variable, that variable (RFC-0001 REQ-UI-054); the writing-job queue with a cancel control per queued job (RFC-0002 REQ-STO-022, 037, 038); the count of versions a newer adapter can re-parse, with the Re-parse command (RFC-0002 REQ-PRV-041, 063); the update notice and restart control (RFC-0010 REQ-UPD-008, 010); search indexing progress with Pause Indexing or Resume Indexing, and `Indexing paused` while paused (RFC-0012 REQ-SRC-048, 207, 264); and, while the library is in a synced or unknown location, a warning that says so (RFC-0013 REQ-SEC-516). [example] |
 | REQ-UI-209 | Every error the app shows shall say what failed (a file by its display path, a session by harness and lookup prefix, a setting by its label), what happened and what the user can do, in words from the string table that meet RFC-0001 REQ-UI-029 and 104, and shall never show a stack trace. [example] |
 | REQ-UI-210 | Each progress, count or outcome message that appears without taking focus (ingest progress and outcome counts, RFC-0001 REQ-UI-014 and RFC-0002 REQ-PRV-012; the job queue; export progress, RFC-0009 REQ-EXP-225; update notices; search result counts, indexing progress and `Indexing paused`, RFC-0012 REQ-SRC-018, 048, 264) shall be a status message (`role="status"`, or `role="alert"` for a failure) that assistive technology announces without a move of focus, and a message that offers an action shall stay until the user dismisses it. [example] |
 | REQ-UI-211 | All text of the app's own interface shall come from one string table, and the document's `lang` shall name that table's language; each element that holds rendered transcript content shall carry `lang=""`, the language being unknown. [example] |
@@ -226,6 +259,7 @@ Terms:
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-SEC-350 | The app shall set its own application menu before its first window opens; in release builds no menu shall hold an item with the role `reload`, `forceReload`, `toggleDevTools`, `services` or `about`, and no menu item shall open a URL, call `shell.openExternal` or `shell.openPath`, or open a window, Help items opening bundled documents in the main window (RFC-0001 REQ-UI-112). [example] |
+| REQ-SEC-353 | Of all menu items, only Help > Show Logs Folder shall call `shell`, and only `shell.showItemInFolder` with the newest log file of the log directory the paths module gives (RFC-0013 REQ-LOG-031). [example] |
 | REQ-SEC-351 | The app shall pass no transcript-derived value (record content, native IDs, file names, paths read from records or from the source tree) to OS chrome or to a window's `accessibleTitle`; OS chrome names a session only by its harness name and the lookup prefix of its session content root. [property] |
 | REQ-SEC-352 | The main process shall accept a setting change only on the settings channel, only for a key of Design, "Settings" with a value valid under that key's schema, no schema admitting a file-system path (the library location changes only through a folder-dialog token, RFC-0001 REQ-SEC-024, and `displayZone` only to a zone of the bundled time-zone data), write it as RFC-0001 REQ-STO-008, 009 and 050 say, and reject and log any other message (REQ-SEC-002). [property] |
 
@@ -269,7 +303,7 @@ content root; filtering and search are RFC-0012's. Every view:
 | Go to Record | Edit > Go to Record… | a locator or record hash prefix, the matches | REQ-UI-239 |
 | Search results | Find, or typing in the search field | results with labels and snippets, Context, More Like This, filters, "did you mean", Results by meaning ready | RFC-0012 REQ-SRC-005, 010 to 019, 100 to 107, 127 to 129, 136 to 154 |
 | Indexing status | the status bar | progress, Pause Indexing or Resume Indexing, `Indexing paused` | RFC-0012 REQ-SRC-048, 207, 264 |
-| Library dialogs | opening or moving a library | migrate (a hand-over offered first), newer schema, open a hand-over, change location | RFC-0002 REQ-STO-026, 027, 043 to 048; RFC-0001 REQ-UI-017, 018, 062, 067 to 074 |
+| Library dialogs | opening or moving a library | migrate (a hand-over offered first), newer schema, open a hand-over, change location; a location refused as a network file system; confirmation of a synced, unknown or (on Windows) out-of-profile location | RFC-0002 REQ-STO-026, 027, 043 to 048; RFC-0001 REQ-UI-017, 018, 062, 067 to 074; RFC-0013 REQ-SEC-504, 512, 513, 515 |
 | Verification result | File > Verify Library | the content root, custody anchor, mismatches and the REQ-PRV-027 statement | RFC-0002 REQ-PRV-023 to 025, 027, 080, 083, 084 |
 
 Dialogs are modal HTML `dialog` elements drawn by the renderer from
@@ -318,7 +352,7 @@ record values (REQ-SEC-351).
 | Edit | the `editMenu` role (Undo, Redo, Cut, Copy, Paste, Select All); Copy Record Reference; Find; Find Next; Find Previous; Go to Record… | the same |
 | View | Library Pane; Detail Panel; Status Bar; Provenance Band; Raw Text (RFC-0001 REQ-UI-060); Appearance (System, Light, Dark); Zoom In, Zoom Out, Actual Size; Enter Full Screen | the same |
 | Window | the `windowMenu` role (Minimize, Zoom) | the same |
-| Help | Keyboard Shortcuts; Methodology; Preserving Agent Sessions; Notices | the same, then About viewsesh |
+| Help | Keyboard Shortcuts; Methodology; Preserving Agent Sessions; Notices; Show Logs Folder; Copy Diagnostics; Verbose Logging | the same, then About viewsesh |
 
 - Export items are RFC-0009's File > Export and RFC-0001's PNG and PDF
   range exports (REQ-EXP-001, 002); Verify Library verifies the running
@@ -333,6 +367,12 @@ record values (REQ-SEC-351).
   search is available (RFC-0012 REQ-SRC-027, 168, 272; D7141-126), and
   Rebuild Keyword Index (RFC-0012 REQ-SRC-288), these two each asking for
   confirmation.
+- The Help menu's last three items are RFC-0013's: Show Logs Folder shows
+  the newest log file in the file manager, the one menu item that calls
+  `shell` (RFC-0013 REQ-LOG-031; REQ-SEC-353); Copy Diagnostics copies
+  the diagnostics text for a bug report (REQ-LOG-029); Verbose Logging is
+  a check item that keeps `debug` records on until the app quits
+  (REQ-LOG-009).
 - macOS places About and Settings in the app menu and offers a Window
   menu even for one window, so Full Keyboard Access reaches Minimize and
   Zoom (S5). Its Help menu gets the system's search field through the
@@ -419,7 +459,7 @@ renderer reads values through the settings channel.
 
 | Section | Key | Values (default) | Requirements |
 |---------|-----|------------------|--------------|
-| Library | `library` | a folder chosen in the folder dialog (`library/` under the user-data directory) | RFC-0001 REQ-STO-001, 008, 051 to 053, REQ-UI-018, 067; RFC-0002 REQ-SEC-067, 089 |
+| Library | `library` | a folder chosen in the folder dialog (`library/` in the data role's directory, RFC-0013) | RFC-0001 REQ-STO-001, 008, 051 to 053, REQ-UI-018, 067; RFC-0002 REQ-SEC-067, 089 |
 | Appearance | `appearance` | `system`, `light`, `dark` (`system`) | REQ-UI-228 |
 | Appearance | `zoom` | a step of Design, "Zoom" (100) | REQ-UI-232 |
 | Layout | `panes.library`, `panes.detail`, `panes.statusBar` | `true`, `false` (`true`) | REQ-UI-205 |
@@ -429,12 +469,12 @@ renderer reads values through the settings channel.
 | Provenance band | `band.edge` | `top`, `bottom`, `left`, `right` (`top`) | RFC-0001 REQ-UI-047 |
 | Provenance band | `band.density` | `compact`, `regular` (`regular`) | RFC-0001 REQ-UI-048 |
 | Updates | `updates` | `automatic`, `notify`, `off` (`automatic`) | RFC-0010 REQ-UPD-003, 004 |
-| Search | `search.semantic` | `true`, `false` (default per RFC-0012 Unresolved question 1, until answered); semantic results in searches (indexing always runs) | RFC-0012 REQ-SRC-021, 116, 158 to 160, 162 |
+| Search | `search.semantic` | `true`, `false` (`true`, shown with the label "alpha", D7141-147); semantic results in searches (indexing always runs) | RFC-0012 REQ-SRC-021, 116, 158 to 160, 162 |
 | Search | `search.nearSpellings` | `true`, `false` (`false`) | RFC-0012 REQ-SRC-006, 130 |
 | Search | `search.indexingPaused` | `true`, `false` (`false`); set by Pause or `viewsesh index --pause`, and lasting until Resume or `viewsesh index --resume` | RFC-0012 REQ-SRC-208, 265, 277, 278 |
 
-RFC-0012 adds its search settings to this table, among them the switch
-for the semantic search alpha (D7141-108). The Settings view's search
+The Search rows are RFC-0012's settings, among them the switch for the
+semantic search alpha (D7141-108). The Settings view's search
 section also shows the index size and offers Pause Indexing and Resume
 Indexing, Reindex, Rebuild Keyword Index and Remove Search Index
 (RFC-0012 REQ-SRC-029, 171, 172, 263, 272, 288; D7141-126). Changes apply
@@ -587,15 +627,15 @@ no global shortcut. The accessibility tree gives transcript text to the
 assistive technology the user runs, as the screen does.
 
 RFC-0004 maps REQ-SEC-350 to threats T2 and T3, REQ-SEC-351 to T8 and
-REQ-SEC-352 to T2, as its REQ-SEC-150 requires.
+REQ-SEC-352 and 353 to T2, as its REQ-SEC-150 requires.
 
 ## Test plan
 
 | Layer | Proves |
 |-------|--------|
-| DOM tests over a fixture library: the regions and their labels, the empty state with its button and drop text, the first-run view, with the line offering semantic search only where `search.semantic` ships off, and Help > Notices, the detail panel returning focus, each view opening inside the main window and Escape restoring the view and focus | REQ-UI-200 to 202, 204, 206 |
+| DOM tests over a fixture library: the regions and their labels, the empty state with its button and drop text, the first-run view and Help > Notices, the detail panel returning focus, each view opening inside the main window and Escape restoring the view and focus | REQ-UI-200 to 202, 204, 206 |
 | E2E: a session selected for 300 ms opens with focus kept in the list, and arrowing past sessions faster opens none of them; selecting three keeps the open session and shows "3 selected"; each View command hides and shows its pane; the window title with and without a session | REQ-UI-203, 205, 207 |
-| DOM tests: the status bar's library name and variable, the queue with cancel controls, the re-parse count and command, the update notice and restart control, the indexing progress with Pause Indexing or Resume Indexing, and `Indexing paused` while paused | REQ-UI-208 |
+| DOM tests: the status bar's library name and variable, the queue with cancel controls, the re-parse count and command, the update notice and restart control, the indexing progress with Pause Indexing or Resume Indexing, `Indexing paused` while paused, and the warning for a library in a synced or unknown location | REQ-UI-208 |
 | Unit over every error of the string table: names its item, says what happened and what to do, passes RFC-0001 REQ-UI-104's blocklist, holds no stack trace; lint finds no literal interface text outside the string table; the document's `lang`, and `lang=""` on every element that holds transcript content | REQ-UI-209, 211 |
 | E2E with an accessibility-tree probe: ingest progress, outcomes, the job queue, export progress, update notices, search counts, indexing progress and `Indexing paused` arrive as `status` or `alert` and focus does not move; a notice with an action stays until dismissed | REQ-UI-210 |
 | Unit over the command table per OS: every entry has a label and an enabled condition, every command a menu place; no key shared where both entries can act; no reserved shortcut; every shortcut holds Command or Control or is a function key; no shortcut or key binding is a character key alone or with only Shift; the built menus and context menu match Design, "Menus" and "Commands"; disabled commands show disabled | REQ-UI-212 to 214 |
@@ -617,7 +657,7 @@ REQ-SEC-352 to T2, as its REQ-SEC-150 requires.
 | `toMatchAriaSnapshot` per view, the automated check, the tests of this table and the manual screen-reader checklist per release, mapped criterion by criterion as Design, "WCAG 2.2 AA" lists | REQ-UI-235 |
 | String-table and documentation test: no "conforms", "compliant" or "compliance" beside "WCAG", and every string, document and release note that mentions accessibility or WCAG states "designed and tested against WCAG 2.2 AA" and links how it is tested | REQ-UI-237 |
 | E2E: Copy Record Reference puts the labelled values as plain text only, equal to the gutter's and band's; Go to Record… with a locator, a unique prefix, a shared prefix and an unknown value moves, lists or says none matches | REQ-UI-238, 239 |
-| Unit: the menu is set before the first window; in a release build no `reload`, `forceReload`, `toggleDevTools`, `services` or `about` role and no item that opens a URL, a path or a window; a spy on `shell` during a walk of every menu item records no call | REQ-SEC-350 |
+| Unit: the menu is set before the first window; in a release build no `reload`, `forceReload`, `toggleDevTools`, `services` or `about` role and no item that opens a URL, a path or a window, Show Logs Folder aside; a spy on `shell` during a walk of every menu item records no call but Show Logs Folder's one `showItemInFolder` call, with the newest log file of the paths module's log directory | REQ-SEC-350, 353 |
 | Property over fixtures whose native IDs, file names, paths and content hold bidirectional, invisible and control characters: every window title, menu label, native dialog text, notification and `accessibleTitle` holds none of their bytes | REQ-SEC-351 |
 | IPC contract test: the settings channel rejects unknown keys, schema-invalid values, path strings and messages from other frames, and logs each | REQ-SEC-352 |
 
@@ -646,8 +686,8 @@ REQ-SEC-352 to T2, as its REQ-SEC-150 requires.
   users ask.
 - User-made token sets (D7141-032, "styling that can change later")?
   Suggested answer: v0.2, as token files checked against the token
-  schema and REQ-UI-229, loaded only from the user-data directory, never
-  as CSS beyond custom-property values.
+  schema and REQ-UI-229, loaded only from the config role's directory
+  (RFC-0013), never as CSS beyond custom-property values.
 - Interface languages? Suggested answer: English in v0.1, every string
   already in the string table (REQ-UI-211), so a translation adds a
   table.
@@ -661,12 +701,9 @@ Made with this RFC: [rfcs/README.md](README.md) (its index row and
 ranges), [RFC-0004](0004-threat-model.md) v1.16 (T2, T3 and T8 map
 REQ-SEC-350 to 352) and [RFC-0001](0001-architecture.md) v1.13 (its
 band test row enters overscan rows with Enter, as REQ-UI-217 says).
-Still to make:
-
-- [RFC-0009](0009-session-exports.md): its REQ-EXP-200 to 202 test row's
-  "axe finds no violation" follows REQ-UI-236's check, by pull request
-  (D7141-056).
-- `docs/features.json`: this RFC's features, on acceptance.
+[RFC-0009](0009-session-exports.md) v1.7 made its REQ-EXP-200 to 202
+test row follow REQ-UI-236's check (mission 7141-72). Still to make:
+`docs/features.json`, this RFC's features, on acceptance.
 
 ## Sources
 

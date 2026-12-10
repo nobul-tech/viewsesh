@@ -406,50 +406,114 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     on its runner spikes; its amendments to other documents and its
     RFC-0004 rows (REQ-SEC-500 to 533) follow in the mission's second
     pull request.
-  - Mission 7141-75 opened PR #33, which applies PR #31's results:
-    RFC-0001 v1.15 (the drop path, the rendering targets with new
-    REQ-UI-114, PDF chunks of 4 Mi with a 3 GiB bound and one file per
-    chunk, the permission model), RFC-0002 v1.13 (the lock measured on
+  - Merged as PR #33 (`6a5e3a6`, mission 7141-75), which applies PR #31's
+    results: RFC-0001 v1.15 (the drop path, the rendering targets with
+    new REQ-UI-114, PDF chunks of 4 Mi with a 3 GiB bound and one file
+    per chunk, the permission model), RFC-0002 v1.13 (the lock measured on
     three OSes; D7141-132's refusal stated, with its check in RFC-0013),
     RFC-0008 v1.12 (Vitest under Electron, the 24.24.0 floor, Linux
     `chrome-sandbox`) and the Vitest record v1.2 (RFI 8097-4-5 answered).
     The session commander ruled, review after: RFC-0002 adds no
     network-refusal requirement, since RFC-0013's REQ-SEC-512 to 514
     hold it; the reference machine's targets are checked against the
-    slowest runner CPU class seen.
+    slowest runner CPU class seen. Three spike-fidelity reviews, five doc
+    reviews and a fresh re-review checked it before the merge.
+  - The commander's answers of 2026-12-09: "118) no, going with oidc
+    119) yes 120) yes 121", then "121) yes 122) yes 123) no 124) yes,
+    labled alpha". CI reaches Anthropic through GitHub OIDC federation,
+    not a stored API key; mission 7141-76 records the decisions, D7141-142
+    to 148 (Next 1). The OIDC test variables are set and
+    `spike/anthropic-wif` is pushed (D7141-145).
+  - The commander asked how search results are aggregated and presented.
+    The deep work is v0.2's; v0.1 plans for it with its architecture,
+    modularity and scaffolding (mission 7141-78, Next 1).
+  - Merged as PR #36 (`cc577b6`, mission 7141-76): decisions D7141-142 to
+    148 and principles v1.31, where P4, P10, P11 and P14 now state their
+    rules positively (D7141-125) and D7141-138 is worded as REQ-HRN-067
+    specifies the lint. Opened as PR #37: RFC-0014 v1.1, Claude Code's
+    harness tiers in CI through OIDC federation (new REQ-HRN-237).
+  - The commander (2026-12-09): "ive saved, done." He saved the OIDC
+    federation rule with its subject narrowed to `main` (D7141-142), and a
+    re-run of the spike on `spike/anthropic-wif` (run 48429519362) was
+    refused with "Authentication failed", as intended. His answer to RFI
+    7141-126, quoted in D7141-150, gives D7141-149 (performance is judged on
+    his Mac, an Apple M5 Max with 128 GB; CI keeps the functional tests) and
+    D7141-150 (blink-8M's test as a fast first pass), principles v1.32.
+    Mission 7141-79 runs that test on his Mac. The reference-machine reading
+    of PR #33 above (targets checked against the slowest runner CPU class)
+    gives way to D7141-149. Merged as PR #38 (`498d4b5`, mission 7141-76).
+  - Merged as PR #34 (`b74a039`, missions 7141-74 and 7141-77): RFC-0013's
+    amendments to RFC-0001, 0002, 0004, 0008, 0010 to 0012, the
+    methodology and `PRIVACY.md`, with spikes S7 and S8.
+  - Merged as PR #32 (`4572906`, mission 7141-67, done): research
+    7141-67, search spikes S1 to S6 and S8, S2 final, and RFC-0012 v1.16,
+    which links the S1 and S6 notes.
+  - Merged as PR #40 (`a1630db`, mission 7141-80): the Cursor probe note.
+    The agent CLI loads the root guides and the principles rule;
+    directory guides load on first read; deny rules work; the
+    always-loaded text is 26,553 to 27,118 characters, over RFC-0014's
+    24,000 budget.
+  - Merged as PR #37 (`ce3e010`, mission 7141-76): RFC-0014 v1.1. Claude
+    Code's harness tiers also run in CI, signed in through OIDC
+    federation from `main` with no GitHub environment (REQ-HRN-234), with
+    a token file per Claude Code process (REQ-HRN-237). Doc review a464-3
+    found that this repository uses GitHub's immutable OIDC subject
+    format (`repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:...`),
+    so the subject the commander saved matched no job on `main`; the
+    session commander verified it. The commander re-saved the subject in
+    the immutable form on 2026-12-10 ("subject changed"), keeping the
+    `repository_owner`, `repository_owner_id` and `ref` claims and the
+    audience; `main` stays untested until the first `harness-eval.yml`
+    run. He deleted the spike run, whose public log showed the federation
+    IDs (RFI 7141-128).
+  - Mission 7141-81 launched: role profiles and actionable scheduled
+    evals (D7141-151 and 152 to come).
+  - Mission 7141-76's third pull request, PR #41: RFC-0001 v1.17 (the
+    reference machine is the commander's Mac, D7141-149), RFC-0002 v1.15,
+    RFC-0004 v1.19 (T26, a CI job that can mint Anthropic access; T19 maps
+    REQ-SEC-265), RFC-0008 v1.14 (REQ-BLD-110 supersedes REQ-BLD-036;
+    `harness-eval.yml` and the CI review action through federation),
+    RFC-0009 v1.8 (REQ-SEC-265 supersedes REQ-SEC-257: exports on Windows
+    keep the inherited ACL, the session commander's ruling on RFI
+    2cd1-77-1) and RFC-0011 v1.6 (`search.semantic` on by default,
+    labelled alpha, D7141-147).
 - **Next** (every open to-do in the session's record, in order):
-  1. **Running:** missions 7141-67 (search spikes S2 to S5 and S8:
-     indexing rate, query time at scale and where an approximate index is
-     needed, query time while embedding runs), 7141-70 (scaffolding),
-     7141-74 (RFC-0013) and 7141-75 (the spike amendments, PR #33, then
-     RFC-0012 from 7141-67's results), under the commander's "90) proceed
-     with all work that is not blocked. all missions are approved to
-     download packages adhering to web standards and tool-eval guidance."
-     (RFI 7141-90).
+  1. **Running:** missions 7141-70 (scaffolding), 7141-75 (RFC-0012
+     from 7141-67's results, with D7141-147's `search.semantic` on by
+     default, labelled alpha), 7141-76 (its third pull request, above;
+     it also keeps this log), 7141-79 (blink-8M's speed and quality on
+     the commander's Mac, D7141-150), 7141-81 (role profiles and
+     scheduled evals) and 7141-78 (the architecture of search results, its
+     fusion and result model, whose research note is open as PR #39, added
+     to RFC-0012 after 7141-75's pull request merges), under the
+     commander's "90) proceed with all work that is not blocked. all
+     missions are approved to download packages adhering to web standards
+     and tool-eval guidance." (RFI 7141-90).
   2. **D7141-125 remediation:** the rest of the repository's agent-facing
      files rewritten as plain positive instructions, each rule's meaning
      checked before and after: `agents/prompts/` and `agents/rules/`
      (mission 7141-70); the commander's aitools rules through an aitools
      issue (cross-repo); and the `lint:instructions` check that enforces
      it (D7141-138; RFC-0005 v1.6, REQ-HRN-067).
-  3. **Acceptance:** RFC-0001 and RFC-0002 once PR #33 merges; RFC-0011;
-     RFC-0012.
+  3. **Acceptance:** with PR #34 merged, the session commander reviews
+     RFC-0001, 0002, 0004 and 0013 together once mission 7141-76's RFC
+     amendments land; RFC-0011; RFC-0012.
   4. **Split-ID citations** outside RFC-0001 and 0002, now that PR #27
-     has merged RFC-0012's amendments: RFC-0003, 0006 and 0008, `PRIVACY.md`,
-     agentic-development, the tool records and the fixtures (their
-     `case.json` files and generators), by mission 7141-63's map.
-     RFC-0011's "Still to make" list names the RFC-0009 test-row change
-     that mission 7141-72 made; accepted RFC-0009 now cites Proposed
-     RFC-0011's REQ-UI-236, to be confirmed when RFC-0011 is accepted.
-  5. **Spike-results amendments** (mission 7141-75): PR #33's reviews and
-     merge; then a second pull request with mission 7141-67's proposals
-     for RFC-0012 (S2 to S5, S8, the scale projection, one text per
-     inference) and two items for RFC-0002 and RFC-0012 (the Store's
-     `setReadBigInts(true)`; FTS5 merges after many small write
-     batches); the export-memory note's v1.3 with the result of the
-     whole 1 GiB alternating-invalid-byte run (job 148598447763), checked
-     against RFC-0001's 3 GiB bound. The floor job's network test covers
-     Node 24.24.0 itself, whose network connects no spike tested.
+     has merged RFC-0012's amendments: RFC-0003, 0006 and 0008,
+     `PRIVACY.md`, agentic-development, the tool records and the fixtures
+     (their `case.json` files and generators), by mission 7141-63's map.
+     Accepted RFC-0009 cites Proposed RFC-0011's REQ-UI-236 (mission
+     7141-72's test-row change, recorded in RFC-0011 v1.6), to be
+     confirmed when RFC-0011 is accepted.
+  5. **Spike-results amendments** (mission 7141-75): a second pull
+     request with mission 7141-67's proposals for RFC-0012 (S2 to S5,
+     S8, the scale projection, one text per inference) and two items for
+     RFC-0002 and RFC-0012 (the Store's `setReadBigInts(true)`; FTS5
+     merges after many small write batches); the export-memory note's
+     v1.3 with the result of the whole 1 GiB alternating-invalid-byte run
+     (job 148598447763), checked against RFC-0001's 3 GiB bound. The
+     floor job's network test covers Node 24.24.0 itself, whose network
+     connects no spike tested.
   6. **RFC-0013, application files and logging** (mission 7141-74, from
      research 7141-69 and D7141-127 to 135), with its amendments A1 to
      A5, A7 and A8 to RFC-0001, 0002, 0004, 0008, 0010 and 0011 and the
@@ -498,9 +562,8 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       (D7141-062); the npm name `viewsesh` (RFC-0008); his Developer ID
       certificate, after which he signs macOS builds (D7141-090); the
       Windows 11 desktop spikes (RFC-0010); the GitHub App token for
-      release-please (D7141-122); the Anthropic API key as a repository
-      secret for CI-based review, when he is ready (D7141-017, RFI
-      7141-112).
+      release-please (D7141-122); a second federation rule for the CI
+      review action, if he takes RFC-0008's suggested answer.
   12. **Smaller follow-ups:** verify the agent CLI and Antigravity store
       paths on Windows and Linux before release (RFC-0003).
   13. **Observations to settle in their RFCs:** the app's one utility
@@ -512,7 +575,10 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   14. **Session end** (D7141-092): copy each mission worktree's scratch
       out, then remove the worktrees and merged branches; the commander
       runs `aitools` to redeploy the `/delegate` skill.
-- **Blocked:** nothing.
+- **Blocked:**
+  - CPython 3.15.3 on the commander's Mac (D7141-137): `brew upgrade uv`
+    changed nothing, since uv 0.13.13, the newest release, does not list
+    3.15.3 yet; it waits for the next uv release.
 
 ## 2026-12-08, evening: session 64a39e81 (session commander 7141)
 

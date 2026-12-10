@@ -10,12 +10,61 @@
   v1.8 by mission 7141-60-squash-merge; v1.9 by mission
   7141-62-rfc8-accept; v1.10 by mission 7141-73-harness-rfcs; v1.11 by
   mission 2e00-16-amend-rfc4-8 and orchestrator 7141-68-search-rfc; v1.12
-  by mission 7141-75-spike-amendments
+  by mission 7141-75-spike-amendments; v1.13 by mission
+  7141-74-files-logging-rfc and orchestrator 7141-77-pr34-finish; v1.14
+  by mission 7141-76-oidc-docs
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.14 (2026-12-09, mission 7141-76-oidc-docs; by pull request,
+  D7141-056): the commander's D7141-142, 143 and 149. REQ-BLD-036 is
+  superseded by REQ-BLD-110, the same 60-second warning on the
+  `ubuntu-24.04` run without calling that runner the reference machine:
+  it measures the tooling's speed, and only RFC-0001's reference
+  machine, now the commander's Mac, judges the product's performance
+  (D7141-149); the `ci:check` row of "Script contract" and the test row
+  follow. "CI workflows": the `harness-eval.yml` row runs Claude Code
+  only, signed in through GitHub OIDC federation with no Anthropic or
+  harness secret (D7141-142, 143; RFC-0014 v1.1), from `main`, its
+  threat in RFC-0004 T26; the text after the table drops RFC-0001's
+  reference-machine performance job (it runs on the Mac, outside CI)
+  and has the CI review action sign in through federation, its trigger
+  an Unresolved question. Doc review a464-5, no requirement changed: the
+  `harness-eval.yml` row also waits for the federation rule's subject in
+  GitHub's immutable form, and says its job runs only for `main`, in no
+  environment (RFC-0014 REQ-HRN-234, "Where the tiers run"); the text
+  after the table says the saved rule's subject must take that form.
+  Then the author: the commander saved the subject in that form on
+  2026-12-10, untested on `main` until the first `harness-eval.yml` run.
+- v1.13 (2026-12-09, mission 7141-74-files-logging-rfc, from
+  [RFC-0013](0013-application-files-and-logging.md)'s "Changes other
+  documents need"; by pull request, D7141-056): Design rows and text, no
+  existing requirement changed. "Naming conventions" replaces the
+  user-data rows with RFC-0013's roles (Windows under
+  `%LOCALAPPDATA%\nobul\viewsesh`, D7141-127; Linux by XDG role,
+  D7141-128; `viewsesh-dev` in dev and test builds) and adds rows for
+  product logs and the Squirrel package ID `viewsesh`; the Library row
+  puts `library/` under the data role and names `.trackerignore` and the
+  `CACHEDIR.TAG` files; REQ-BLD-075's user-data directory is RFC-0013's
+  config role. `PTH` and `LOG` join RFC-0000's areas; the approved-stack
+  note names RFC-0013's lint bans; "Builds" adds the Squirrel maker's
+  `name` and the macOS `Info.plist` usage descriptions; `platforms.yml`
+  gains the `file-tree` job, which, like `e2e`, makes Linux's
+  `chrome-sandbox` root-owned with mode 4755 ("Builds"). Doc review
+  fef5-13: wording only. Conformance review fef5-11 (M9): the text after
+  "Naming conventions" says which row holds REQ-BLD-075's user-data
+  directory name, that RFC-0013's paths module takes its directory names
+  from REQ-BLD-075's constants, and that the main process sets `userData`
+  to the config role (RFC-0013 REQ-PTH-009) in place of deriving it from
+  the app name. Doc review 2cd1-7-docrev-c, wording only: this entry's
+  "Builds" clause, and the Squirrel row says what REQ-PTH-013 says.
+  Conformance re-review 2cd1-4 (m2): the `file-tree` row of "CI
+  workflows" names the `chrome-sandbox` owner and mode, as "Builds" does.
+  From doc review 2cd1-7's question: the "Application files" row names
+  the cache role's `CACHEDIR.TAG` (RFC-0013 REQ-SEC-518). Doc review
+  2cd1-7 round 2: that row's wording.
 - v1.12 (2026-12-09, mission 7141-75-spike-amendments; by pull request,
   D7141-056): spike 7141-65 answers RFI 8097-4-5
   ([research 7141-65](../docs/research/7141-65-vitest-electron.md)):
@@ -514,7 +563,8 @@ that uses them, so nothing committed fails a check.
 | REQ-BLD-033 | If `CI` is set, then `npm run test:corpus` shall exit non-zero, saying why, before it reads any corpus path. [example] |
 | REQ-BLD-034 | If `VIEWSESH_CORPUS` is unset or empty, then `npm run test:corpus` shall exit non-zero and say so. [example] |
 | REQ-BLD-035 | If a workflow file sets `VIEWSESH_CORPUS`, then a check shall fail. [example] |
-| REQ-BLD-036 | The `check` job shall record the duration of `npm run check` in its job summary and, in its `ubuntu-24.04` run (the reference machine, RFC-0001 "Terms"), raise a warning when it exceeds 60 s. [example] |
+| REQ-BLD-036 | Superseded by REQ-BLD-110 (v1.14). The `check` job shall record the duration of `npm run check` in its job summary and, in its `ubuntu-24.04` run (the reference machine, RFC-0001 "Terms"), raise a warning when it exceeds 60 s. [example] |
+| REQ-BLD-110 | The `check` job shall record the duration of `npm run check` in its job summary and, in its `ubuntu-24.04` run, raise a warning when it exceeds 60 s; the warning measures the tooling's speed, not the product's performance, which only the reference machine judges (RFC-0001 "Terms", D7141-149). [example] |
 
 ### Traceability
 
@@ -637,8 +687,9 @@ RFC-0000 is read with these changes:
   RFC-0000's "Merging the PR accepts the RFC (D7141-016)", the "Merged"
   meaning of Accepted in its lifecycle table, and its "An accepted RFC
   changes only through a new RFC or a status update".
-- **Areas.** `BLD` (repository, build, CI and release) and `SRC`
-  (search, RFC-0012) join RFC-0000's requirement areas.
+- **Areas.** `BLD` (repository, build, CI and release), `SRC` (search,
+  RFC-0012), `PTH` (application paths and files, RFC-0013) and `LOG`
+  (product logging, RFC-0013) join RFC-0000's requirement areas.
 - **Traceability.** `npm run trace` fails for a requirement without a test
   only once its RFC is Implemented or its feature is `passing`, and lists
   the untested requirements of Accepted RFCs; it neither fails on nor
@@ -710,9 +761,11 @@ lowercase, like the project's; files and directories use kebab case.
 | Product name | `viewsesh` | Window titles, menus, installers (REQ-BLD-075) |
 | App ID | `tech.nobul.viewsesh` | Reverse DNS of `nobul.tech`: macOS `CFBundleIdentifier`, Windows AppUserModelID, Linux desktop-file ID (REQ-BLD-075) |
 | App executable | `viewsesh.app` (macOS), `viewsesh.exe` (Windows), `viewsesh` (Linux) | Inside the install directory, beside `bin/` |
-| User-data directory | `viewsesh` under the OS's application-data directory | macOS `~/Library/Application Support/viewsesh`, Windows `%APPDATA%\viewsesh`, Linux `$XDG_CONFIG_HOME/viewsesh` (default `~/.config/viewsesh`); Electron's `userData` and RFC-0001 REQ-STO-004 (REQ-BLD-075) |
-| Library | `library/` under the user-data directory, unless `VIEWSESH_HOME` or the settings choose another | RFC-0001 REQ-STO-001; its files (`viewsesh.db`, `viewsesh.lock`, `index/search.db`, `index/search.lock`, `work/`, `logs/`) are named in RFC-0002, "Library files" |
-| User-data files | `settings.json`, `pending/` and `chromium/` under the user-data directory | RFC-0001: the settings file (REQ-STO-008), pending `process-exit` entries ("Components") and Electron's `sessionData` ("Library location") |
+| Application directories | `viewsesh` (`viewsesh-dev` in dev and test builds) in each OS's directory for each role of [RFC-0013](0013-application-files-and-logging.md), "Locations" (config, data, state, cache); on Windows `nobul\viewsesh` under `%LOCALAPPDATA%` | macOS `~/Library/Application Support/viewsesh` (config, data, state) and `~/Library/Caches/viewsesh` (cache); Windows `%LOCALAPPDATA%\nobul\viewsesh`, its cache in `cache\` (D7141-127); Linux `viewsesh` in `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_STATE_HOME` and `$XDG_CACHE_HOME` (D7141-128). The user-data directory (Electron's `userData`, RFC-0001 REQ-STO-004) is the config role (REQ-BLD-075; RFC-0013 REQ-PTH-002, 006, 009) |
+| Library | `library/` under the data role, unless `VIEWSESH_HOME` or the settings choose another | RFC-0001 REQ-STO-001; its files (`viewsesh.db`, `viewsesh.lock`, `index/search.db`, `index/search.lock`, `work/`, `logs/`, `.trackerignore` and the `CACHEDIR.TAG` files) are named in RFC-0002, "Library files" |
+| Application files | `settings.json`, `updates-off` and `update-state.json` in the config role; `pending/` in the data role; `logs/` in the state role while no library is open; `chromium/` (Electron's `sessionData`), `updates/`, each process's `work/<id>/` and `CACHEDIR.TAG` in the cache role | RFC-0013, "Locations"; RFC-0001 REQ-STO-008, "Components" and "Library location"; RFC-0010 REQ-UPD-004 and "Process" |
+| Product logs | `viewsesh-<UTC date>-<process kind>-<pid>[-<n>].jsonl` in `logs/` | RFC-0013 REQ-LOG-015 |
+| Squirrel package ID | `viewsesh`, set as the Squirrel maker's `name` (a scoped package name breaks the maker), so Squirrel installs to `%LOCALAPPDATA%\viewsesh`, where viewsesh's code writes no file | RFC-0013 REQ-PTH-013, "Locations" |
 | Dev and test library | `.viewsesh-dev/` | RFC-0001 REQ-STO-003; the same files |
 | Export outputs | `viewsesh-export-<stamp>[-<n>]`, a folder, or `<folder>.zip` for several sessions; inside it `<stem>.<ext>` per session, `index.<ext>` for several sessions, `data/<stem>.custody.json`, and for HTML and Markdown `data/<stem>.json`; a `.partial` suffix while written | RFC-0009 Design, "Layout", and REQ-EXP-204; the stamp keeps ISO 8601's uppercase `T` and `Z`, and RFC-0009 REQ-SEC-250 keeps two names of one export set from differing only in case |
 | Environment variables | `VIEWSESH_<NAME>` | `VIEWSESH_HOME`, `VIEWSESH_DATA_DIR`, `VIEWSESH_CORPUS`, `VIEWSESH_AGENT_*` |
@@ -733,9 +786,15 @@ lowercase, like the project's; files and directories use kebab case.
 | Deployment environment | `release` | REQ-BLD-064 |
 | Labels | `rfc`, `structural` | "Rulesets" |
 
-The desktop workspace's `productName` is `viewsesh`, and the main process
-sets the app name from the core's constant before it reads any path, so
-Electron's `userData` and the CLI's lookup agree.
+The desktop workspace's `productName` is `viewsesh`. REQ-BLD-075's
+user-data directory name is the "Application directories" row's
+`viewsesh` (`viewsesh-dev` in dev and test builds; `nobul\viewsesh` on
+Windows). RFC-0013's paths module takes its directory names from
+REQ-BLD-075's constants, so the packager configuration, the app and the
+CLI agree on them (RFC-0001 REQ-STO-055). The main process sets the app
+name from those constants, and sets Electron's `userData` to the config
+role's directory before `ready` (RFC-0013 REQ-PTH-009), so `userData`
+and the CLI's lookup agree.
 
 ### Package boundaries
 
@@ -898,8 +957,12 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   TypeScript, React, TanStack Virtual, Vite, Vitest, Playwright and Biome;
   electron-builder is not adopted. Biome formats and lints (REQ-BLD-019
   to 021), each ban through a built-in rule or a GritQL plugin with a
-  must-fail fixture; REQ-UI-008's `RenderValue` rule is the type checker's
-  (RFC-0001 v1.7), so neither ESLint nor a TypeScript 6 pin is needed
+  must-fail fixture. Among them are RFC-0013's bans on path lookups,
+  environment variables and console output outside their modules, file
+  creation without a mode, web storage, the crash reporter and SQLite's
+  `temp_store_directory` (RFC-0013 REQ-PTH-030, "Lint rules").
+  REQ-UI-008's `RenderValue` rule is the type checker's (RFC-0001 v1.7),
+  so neither ESLint nor a TypeScript 6 pin is needed
   ([Biome record](../docs/engineering/tool-evaluations/biome.md)).
 - **The packager pull request** lands on or after 2027-01-07. Under
   `min-release-age=30`, npm would have resolved `@electron/asar` 4.3.1
@@ -1019,19 +1082,24 @@ zizmor, gitleaks, actionlint and npm sbom have their records too.
   builds the finished bundle is re-signed ad hoc after packaging
   ([Forge record](../docs/engineering/tool-evaluations/electron-forge.md),
   "Phase 2 result").
+- Files and logs ([RFC-0013](0013-application-files-and-logging.md)): the
+  Squirrel maker's `name` is `viewsesh` (Naming conventions), and the
+  macOS `Info.plist` describes why viewsesh reads the Desktop, Documents
+  and Downloads folders and removable and network volumes (RFC-0013
+  REQ-SEC-524).
 - On Linux, Chromium's sandbox needs `chrome-sandbox` owned by root with
   mode 4755: without it a window with the sandbox on (RFC-0001
   REQ-SEC-001) aborted at launch on GitHub's Ubuntu 24.04 and 26.04
   images, x64 and arm64 (`kernel.apparmor_restrict_unprivileged_userns`
   read 1 on the x64 images;
   [research 7141-65](../docs/research/7141-65-drop-path.md),
-  finding 8; search spike S1 of mission 7141-67, section 7). The `e2e` job
-  sets that owner and mode before Electron starts, and the `.deb` installs
-  the file with them; a test run with the sandbox off would test a
-  configuration users never get. Extracting a `.zip` as a user leaves
-  `chrome-sandbox` owned by that user, and `unzip` clears the setuid bit
-  unless given `-K`, so the zip alone cannot give the file its owner and
-  mode (no spike tested the `.zip`; Unresolved questions).
+  finding 8; search spike S1 of mission 7141-67, section 7). The `e2e`
+  and `file-tree` jobs set that owner and mode before Electron starts, and
+  the `.deb` installs the file with them; a test run with the sandbox off
+  would test a configuration users never get. Extracting a `.zip` as a
+  user leaves `chrome-sandbox` owned by that user, and `unzip` clears the
+  setuid bit unless given `-K`, so the zip alone cannot give the file its
+  owner and mode (no spike tested the `.zip`; Unresolved questions).
 
 ### Build identity
 
@@ -1094,7 +1162,7 @@ runner or linter can change without changing the contract.
 | `build`, `package` | REQ-BLD-022 to 028, 082; `package` for the host OS and architecture |
 | `repo:settings` | REQ-BLD-056 to 058 |
 | `attest` | RFC-0007: `squash-body` builds the subject, body and author of a pull request's squash commit (REQ-HRN-023, 100); `check-commit` checks one commit on `main` after the merge (REQ-HRN-101) |
-| `ci:check` | `check`, timed for REQ-BLD-036 |
+| `ci:check` | `check`, timed for REQ-BLD-110 |
 | `secret-scan` | gitleaks (D7141-063) over the staged changes (`gitleaks git --staged`), for the pre-commit hook (REQ-BLD-092, RFC-0004 REQ-SEC-154) |
 | `ci:secret-scan` | gitleaks with the repository's `.gitleaks.toml` and `--redact`: `gitleaks git` over the range it is given with `--log-opts` holding `--full-history --diff-merges=first-parent`, then `gitleaks dir` over a checkout of the commit's tracked files in a temporary directory (`git worktree add --detach`, which, unlike `git archive`, ignores the `export-ignore` and `export-subst` attributes), since `gitleaks dir` reads no `.gitignore` and would scan `.scratch/`, `.viewsesh-dev/` and `node_modules/` (gitleaks 8.30.1 `sources/files.go`, and `gitleaks dir --help`, which offers no ignore option; REQ-BLD-090, RFC-0004 REQ-SEC-154; [gitleaks record](../docs/engineering/tool-evaluations/gitleaks.md), "Recommended method") |
 | `ci:fetch-tool` | Downloads a pinned release binary and checks its SHA-256 (REQ-BLD-091, "Toolchain pins") |
@@ -1179,22 +1247,34 @@ Every OS stays tested, only not before a merge.
 | | `e2e` | three OSes; Linux under a virtual display, with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
 | | `package` (artifacts kept 7 days) | three OSes |
 | | `bootstrap` (REQ-BLD-071, 072) | three OSes, before any Node setup step |
+| | `file-tree` ([RFC-0013](0013-application-files-and-logging.md)'s file-tree probe over the `package` job's artifact with fresh roots, its sentinel test, and its location checks against a loopback SMB share on Windows and loopback NFS and SMB mounts on Linux) | three OSes; on Linux with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
 | | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `issues: write` only; REQ-BLD-095) | Linux |
 | `pins.yml`: daily | `pin-bump` (`ci:pin-bump`, REQ-BLD-094) | Linux |
 | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101) | Linux |
 | `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102) | `ubuntu-24.04` |
-| `harness-eval.yml`, once RFC-0014 is accepted and the commander approves CI placement (RFI 7141-118): push to `main` that changes a harness artifact, weekly, manual | `harness-eval` (`harness:live`, then `harness:eval`; [RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235) | Linux |
+| `harness-eval.yml`, once RFC-0014 is accepted and Claude Code has its tool-evaluation record and pin; the federation rule's subject is in GitHub's immutable form (saved 2026-12-10; threat: RFC-0004 T26): push to `main` that changes a harness artifact, weekly, manual; its job runs only for `main`, in no environment | `harness-eval` for Claude Code (`harness:live`, then `harness:eval`; signed in through GitHub OIDC federation with `id-token: write`, no Anthropic or harness secret, D7141-142, D7141-143; [RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235, 237) | Linux |
 | `release.yml`: push to `main` | Release pull request; on its merge: tag, draft release, `package`, then the smoke suite and RFC-0010's network run per artifact (REQ-BLD-062), checksums, SBOMs and attestations (REQ-SEC-153) and the update manifest, whose `key` field names the key the build embeds (RFC-0010, "Feed"); it waits for the signature file the maintainer makes on his machine and uploads (RFC-0010 REQ-SEC-311), runs RFC-0010 REQ-UPD-017 and REQ-SEC-315's key-change check, then `publish` in the `release` environment, which sets `make_latest` explicitly | per artifact |
 
 `pr.yml` holds the jobs that read the pull request body, so editing the
 body re-runs only them. Later, each after its tool evaluation or spike:
-RFC-0001's reference-machine performance job and OS-level network test
-(REQ-UI-009, 032, REQ-SEC-010), dependency review with a licence allowlist
-(7141-5 section 9.1), OpenSSF Scorecard, the docs site, coverage
-thresholds and the mutation jobs (REQ-BLD-099 to 102); and the CI review
-action, once the Anthropic API key is in the repository secrets
-(D7141-017). The maintainer applies for the OpenSSF Best Practices badge
-before v0.1, and the README shows it from v0.1 on (D7141-062).
+RFC-0001's OS-level network test (REQ-SEC-010), dependency review with a
+licence allowlist (7141-5 section 9.1), OpenSSF Scorecard, the docs site,
+coverage thresholds and the mutation jobs (REQ-BLD-099 to 102); and the CI
+review action (D7141-017), signed in through GitHub OIDC federation in
+place of an Anthropic API key among the repository secrets (D7141-142).
+The federation rule is limited to `main`, whose jobs present GitHub's
+immutable subject,
+`repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:ref:refs/heads/main`,
+which the commander saved as the rule's subject on 2026-12-10, untested
+on `main` until the first `harness-eval.yml` run
+([RFC-0014](0014-harness-evaluation.md), "Where the tiers run"); a
+`pull_request` run presents `...:pull_request` instead, so the review
+action's trigger and the rule it needs are still to be designed
+(Unresolved questions). RFC-0001's performance run (REQ-UI-009, 032, 105,
+114) is no CI job: it runs on the reference machine, the commander's Mac
+(D7141-149), and GitHub's runners run the same tests for function only.
+The maintainer applies for the OpenSSF Best Practices badge before v0.1,
+and the README shows it from v0.1 on (D7141-062).
 
 The mutation jobs report surviving mutants of the lines a branch changes.
 The candidate tool, StrykerJS, shapes them as follows. Its tool evaluation
@@ -1791,7 +1871,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit: each contract script runs the steps its row names; a generated workflow with a checking `run:` step that is no contract script fails, as does a binary download in a `run:` step, and each exempt step of "CI workflows" passes (the pinned zizmor Action, the `ci-ok` step) | REQ-BLD-029, 030 |
 | Unit: a test file outside the tier directories fails, and one in `fixtures/synthetic/generators/test/` passes; `npm test` over a fixture with one test per tier, in a workspace and in the generators, runs exactly the unit, integration and conformance tests | REQ-BLD-031, 032 |
 | Unit: `test:corpus` with `CI=true`, and with `VIEWSESH_CORPUS` unset, exits non-zero and a spy shows no corpus path opened; a generated workflow setting `VIEWSESH_CORPUS` fails | REQ-BLD-033, 034, 035 |
-| Unit: `ci:check` with an injected 61 s duration writes it to the summary on every runner and emits a warning only on `ubuntu-24.04` | REQ-BLD-036 |
+| Unit: `ci:check` with an injected 61 s duration writes it to the summary on every runner and emits a warning only on `ubuntu-24.04` | REQ-BLD-110 |
 | Unit over generated RFCs, tests and features: an unknown ID in a test name; an ID in two tables; an ID outside its RFC's range; a stale `docs/traceability.md` with `--check`; an untested requirement of an Implemented RFC and of a `passing` feature each fail; one of an Accepted RFC is listed and passes; a superseded requirement with no test passes and is not listed, in an Accepted RFC, in an Implemented RFC and in a `passing` feature; a requirement whose only test is in the fixture generators counts as tested | REQ-BLD-037 to 042 |
 | Unit over generated git histories and pull request event files: a test failing by assertion at its first commit and passing at the head passes `red-first` and records both commits; one failing by an import error, or passing at its first commit, fails unless listed with a reason; a test that went red, then green, then lost an assertion in the same pull request fails `test-integrity`, as do an edited base test, a removed assertion and an added `.skip`, each passing when listed | REQ-BLD-043 to 047 |
 | Unit: a removed feature and changed test paths each fail `features-diff` unless listed; a `passing` feature with a missing test fails `features:check` | REQ-BLD-048, 049 |
@@ -1932,3 +2012,13 @@ requests #1 to #4 merged by rebase before it.
   answer: the commander reserves it under the project's npm account after
   the first push, an outward action he approves at that time; REQ-BLD-083
   applies from the first release that publishes it.
+- How does the CI review action (D7141-017) get Anthropic access, now
+  that it signs in through OIDC federation (D7141-142) and the rule is
+  limited to `main`? A `pull_request` run's subject ends in
+  `:pull_request`, which that rule refuses.
+  Suggested answer: a second federation rule for a `pull_request_target`
+  job in a GitHub environment that only `main` may use; the job reads the
+  pull request's diff through the API, checks out none of its code
+  (REQ-SEC-152), and holds `id-token: write`, `contents: read` and
+  `pull-requests: write` only. The commander saves that rule; RFC-0004's
+  T26 covers both jobs.
