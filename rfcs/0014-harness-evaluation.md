@@ -45,7 +45,34 @@ Versions:
   layers, placeholders resolved to fixture files, REQ-HRN-253, 255 to
   257), with a new open probe for Cursor's `sessionStart` output; the
   gate-decision action sets `agents/gate-modes.json` as RFC-0005 v1.7
-  does.
+  does. Design review ba50-4, round 1 (accept after fixes), applied:
+  - B1: a file counts as read in full when its Read calls together
+    cover every line before the agent's first Write, Edit or final
+    result (REQ-HRN-245).
+  - B2: each profile's launch and fixture task ("Live probes"); delegate
+    evidence by `agent_id`; open probe for Cursor's headless subagents.
+  - B3: the `harness-eval` job holds `contents: read` and
+    `id-token: write` only, with `persist-credentials: false`, and
+    uploads its figures as an artifact; the `harness-status` job, which
+    runs no harness, writes the issues (REQ-HRN-234, 238, 241, 242).
+  - B4: `npm run harness:status` on any OS, named by `session-context`
+    when `status.json` is absent or stale (REQ-HRN-243, 244); the
+    session commander's RFI line for RFC-0005.
+  - B5: a stale `scheduled.lock` is taken over.
+  - B6: new REQ-HRN-218 (a changed rule worse than its base) and the
+    platform-failure row (RFC-0008 REQ-BLD-095).
+  - B7: new REQ-HRN-219, the line probe.
+  - B8: "Harness artifacts" adds the files RFC-0005 v1.7 has agents
+    read.
+  - Non-blocking: rows for the 2.x line and for open probes that error;
+    the review issue also after a model change and at a release, and
+    only while none is open (REQ-HRN-249); one status comment per
+    writer; the Node path check; `--print-launchd` on every OS
+    (REQ-HRN-240); Claude Code's Mac fallback resumes; RFC-0004 T14;
+    new REQ-HRN-207 (deny examples in the live tier); REQ-HRN-246's
+    one-session pass rule; "second miss" defined.
+  - D7141-152 quoted as recorded; RFC-0005's REQ-HRN-266 cited in place
+    of 054.
 - v1.1 (2026-12-09, mission 7141-76-oidc-docs): the commander answered
   RFIs 7141-118 and 7141-119 (D7141-142, D7141-143). Claude Code's live
   and behavioural tiers also run in CI, signed in through GitHub OIDC
@@ -183,8 +210,10 @@ Decisions this follows ([decision log](../docs/decisions.md)):
   mode until a decision, whose trigger "Actions" schedules.
 - D7141-149: GitHub's runners never judge performance, so durations are
   recorded and the cost-spike outcome is about spend.
-- D7141-152: every harness evaluation runs on a schedule, and each of its
-  outcomes has a predetermined action, an owner and a deadline.
+- D7141-152: every harness artifact is evaluated; every harness
+  evaluation runs on a schedule, and each of its outcomes has a
+  predetermined action, an owner and a deadline, so no result goes
+  unused.
 
 ## Requirements
 
@@ -213,13 +242,15 @@ artifacts" are the files listed in Design, "Harness artifacts".
 | REQ-HRN-210 | `npm run harness:live` shall build a temporary git repository from the tracked files of a given commit, outside the working tree, and run every probe there. [example] |
 | REQ-HRN-211 | For each area rule and each directory guide, `npm run harness:live` shall run one headless Claude Code session that reads one file of that area or directory, with a probe hook that logs every `InstructionsLoaded` event. [example] |
 | REQ-HRN-212 | If a Claude Code probe logs no `InstructionsLoaded` event for the rule or guide it expects, or no event at all, then `npm run harness:live` shall fail that probe and name the file it expected. [example] |
-| REQ-HRN-213 | While the line probe of Design, "Live probes", finds the agent CLI 1.x line, `npm run harness:live` shall, for each area rule, run one headless agent CLI 1.x session that reads one file of that area, with a canary line written for that run into each area's generated `.mdc` rule, and fail the probe unless one of up to three such sessions reports its own area's canary and only that one. [example] |
+| REQ-HRN-219 | Before any other agent CLI probe, `npm run harness:live` shall run the line probe: headless agent CLI sessions, each with a canary line written for the run into a generated always-apply `.cursor/rules/*.mdc` rule and one into a `.claude/rules/*.md` file and asked for every line starting `CANARY-` from anywhere in its context, finding the 1.x line when a session prints the `.mdc` canary and not the `.claude/rules/` one, and failing, naming the line it found and the output of `agent --version`, when a session prints the `.claude/rules/` canary or three of up to five sessions print neither, a session that declines to print canaries counting as no answer. [example] |
+| REQ-HRN-213 | While the line probe (REQ-HRN-219) finds the agent CLI 1.x line, `npm run harness:live` shall, for each area rule, run one headless agent CLI 1.x session that reads one file of that area, with a canary line written for that run into each area's generated `.mdc` rule, and fail the probe unless one of up to three such sessions reports its own area's canary and only that one. [example] |
 | REQ-HRN-214 | If a Claude Code subagent of a type that Design, "Live probes" lists starts in a live run and the `subagent-context` hook (RFC-0005 REQ-HRN-255) logs no run for it, then `npm run harness:live` shall fail that probe. [example] |
 | REQ-HRN-215 | `npm run harness:live` shall run each open probe of Design, "Live probes", and report its answer (`loaded`, `not loaded` or `error`) as information, with the run's result unchanged. [example] |
 | REQ-HRN-216 | Each live run shall record, under `viewsesh/harness-eval/` in the common git directory (`git rev-parse --git-common-dir`), the harness name and version, the model, the date, the commit and each probe's result. [example] |
 | REQ-HRN-217 | When the `session-context` hook (RFC-0005 REQ-HRN-010) finds that the installed Claude Code or agent CLI version differs from the version of the last live run recorded on this machine, it shall print that the live tier has yet to run on the installed version. [example] |
-| REQ-HRN-245 | For each context profile of RFC-0005 (for `code-agent`, each area rule; for `rfc-writer`, one RFC per run, in turn), `npm run harness:live` shall run one headless Claude Code session started as RFC-0005, "How a profile reaches an agent", starts that profile, its placeholders resolved to fixture files (Design, "Live probes"), and fail the probe, naming the file or the excess, unless its `InstructionsLoaded` events name the files of the profile's always-loaded and area-rule layers, the hook of its hook layer logs the block RFC-0005 REQ-HRN-255 or 256 gives it, every file of its read-in-full layer, as `docs/engineering/context-profiles.md` (RFC-0005 REQ-HRN-253) lists it, is read whole before the session's first answer, and those files total no more characters than the profile's budget. [example] |
-| REQ-HRN-246 | While the line probe finds the agent CLI 1.x line, for each context profile as REQ-HRN-245 chooses them, `npm run harness:live` shall run headless agent CLI sessions started as RFC-0005 starts that profile, its placeholders resolved to fixture files, with a canary line written for the run into each file of the profile's always-loaded and area-rule layers and of its read-in-full layer, and fail the probe unless, of up to five sessions, one reports each of those canaries and no other area rule's before three sessions report without them, a session that declines to print canaries counting as no answer. [example] |
+| REQ-HRN-245 | For each context profile of RFC-0005 (for `code-agent`, each area rule; for `rfc-writer`, one RFC per run, in turn), `npm run harness:live` shall start a headless Claude Code agent with the launch and fixture task that Design, "Live probes", gives that profile, its placeholders resolved to fixture files, and fail the probe, naming the file or the excess, unless that agent's events (for a subagent, those carrying its `agent_id`) hold an `InstructionsLoaded` event for each file of the profile's always-loaded and area-rule layers, its hook layer's hook logged the block RFC-0005 REQ-HRN-255 or 256 gives it, its Read calls together cover every line of each file of its read-in-full layer, as `docs/engineering/context-profiles.md` (RFC-0005 REQ-HRN-253) lists it, before its first Write, Edit or final result, and those files total no more characters than the profile's budget. [example] |
+| REQ-HRN-246 | While the line probe (REQ-HRN-219) finds the agent CLI 1.x line, for each context profile as REQ-HRN-245 chooses them, `npm run harness:live` shall start headless agent CLI agents with the launch and fixture task that Design, "Live probes", gives that profile, its placeholders resolved to fixture files, with a canary line written for the run into each file of the profile's always-loaded, area-rule and read-in-full layers, and fail the probe unless, of up to five sessions, one session prints every one of those canaries and none of another area rule's before three sessions print without them all, a session that declines to print canaries counting as no answer. [example] |
+| REQ-HRN-207 | For each harness the live tier runs (the agent CLI while the line probe finds 1.x), `npm run harness:live` shall run one call that `agents/deny-examples.json` lists as denied and one it lists as allowed, in a session whose allow list admits both, and fail the probe, naming the example, unless the harness refuses the first and runs the second. [example] |
 
 ### Behavioural tier
 
@@ -229,6 +260,7 @@ artifacts" are the files listed in Design, "Harness artifacts".
 | REQ-HRN-221 | If a case names a rule ID that no area rule or `agents/hard-rules.json` defines, or a targeted rule lacks a case where it should apply or a case where it should not, then the deterministic tier shall fail and name the case or rule. [example] |
 | REQ-HRN-222 | `npm run harness:eval` shall run each selected case `k` times (3 unless `--trials` says otherwise) for each harness and model it is given, and report, per case and per rule, pass^k (the share of cases whose `k` trials all passed) and the mean pass rate. [example] |
 | REQ-HRN-223 | When `npm run harness:eval` is given `--compare <base>`, it shall run each case whose targeted rule the head changes or adds both with the head's harness files and with the base's (for an added rule, the base without it), and report each case's paired difference, marking a case that passes every trial in both arms as showing nothing about the rule. [example] |
+| REQ-HRN-218 | If, in a `--compare` run, a changed or added rule's mean pass rate over its cases is lower with the head's harness files than with the base's, for a harness and model, then `npm run harness:eval` shall report the rule as worse than its base, naming the rule, the harness, the model and both rates. [example] |
 | REQ-HRN-224 | `npm run harness:eval` shall record for each trial the harness name and version, the model ID, the effort, the commit, the case, each grader's result, and the turns, tokens, cost, duration and permission denials the harness reports. [example] |
 | REQ-HRN-225 | `npm run harness:live` and `npm run harness:eval` shall run each harness through its command-line tool's print mode (`claude -p`, `agent -p`), signed in as Design, "Where the tiers run", gives for the place it runs (the maintainer's subscription on his machine, D7141-142's federation in CI), and record the sign-in kind each run used. [example] |
 | REQ-HRN-226 | If a Claude Code run would start with `--bare`, with `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_PROFILE`, `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` or `CLAUDE_CODE_USE_FOUNDRY` set, with an `apiKeyHelper` setting, or with a sign-in other than its place's (in CI, `CLAUDE_CODE_OAUTH_TOKEN` set or a federation variable of Design, "Where the tiers run", unset; on the maintainer's machine, `ANTHROPIC_FEDERATION_RULE_ID` set or an active profile whose auth mode is `oidc_federation`), then `npm run harness:live` and `npm run harness:eval` shall exit non-zero before starting it, naming the cause. [example] |
@@ -239,7 +271,7 @@ artifacts" are the files listed in Design, "Harness artifacts".
 | REQ-HRN-231 | `npm run harness:live` and `npm run harness:eval` shall start each harness with its permission checks on and with only the allow list its probe or case names. [example] |
 | REQ-HRN-232 | `npm run harness:live` and `npm run harness:eval` shall run each harness with the model that `tools/harness-eval/models.json` names for it (the most cost-efficient model its subscription offers that serves the evaluation, D7141-124), unless `--model` names another. [example] |
 | REQ-HRN-233 | For each harness that Design, "Where the tiers run", runs in CI (Claude Code, D7141-143), `.github/workflows/harness-eval.yml` shall run `npm run harness:live`, then `npm run harness:eval`, after each push to `main` that changes a harness artifact, weekly and on demand, writing only figures to its job summary. [example] |
-| REQ-HRN-234 | The `harness-eval` job of `harness-eval.yml` shall run only for `refs/heads/main` of `nobul-tech/viewsesh` and outside any GitHub environment, so that it presents the subject D7141-142's federation rule accepts, with `contents: read`, `id-token: write` for D7141-142's federation and `issues: write` for REQ-HRN-238 and 241 as its only permissions, and with no Anthropic API key or harness subscription token among the secrets it can read (D7141-143). [example] |
+| REQ-HRN-234 | The `harness-eval` job of `harness-eval.yml` shall run only for `refs/heads/main` of `nobul-tech/viewsesh` and outside any GitHub environment, so that it presents the subject D7141-142's federation rule accepts, with `contents: read` and `id-token: write` for D7141-142's federation as its only permissions, a checkout with `persist-credentials: false`, no Anthropic API key or harness subscription token among the secrets it can read (D7141-143), and its results, figures only, uploaded as an artifact of the run. [example] |
 | REQ-HRN-235 | If a live probe fails or `npm run harness:eval` reports a regression, then the command shall exit non-zero. [example] |
 | REQ-HRN-236 | Each requirement that a model's judgement fulfils (Design, "Model-judged requirements") shall have behavioural cases where it should apply and where it should not, and count as proved only while each of its cases has a pass^3 of 1 on the harness and model that `models.json` names. [example] |
 | REQ-HRN-237 | While `npm run harness:live` or `npm run harness:eval` runs Claude Code in CI, it shall give each Claude Code process its own identity token file, write a fresh GitHub OIDC token with audience `https://api.anthropic.com` to it before the process starts and every two minutes while it runs, and start the process without `ACTIONS_ID_TOKEN_REQUEST_URL` and `ACTIONS_ID_TOKEN_REQUEST_TOKEN` in its environment. [example] |
@@ -249,18 +281,20 @@ artifacts" are the files listed in Design, "Harness artifacts".
 ### Schedules and actions
 
 "Scheduled run" means a run of `npm run harness:scheduled` or of
-`harness-eval.yml` on `main`.
+`harness-eval.yml` on `main`. "Writer" means `harness:scheduled` for its
+own runs, and the `harness-status` job of `harness-eval.yml` for that
+workflow's runs, which it reads from the `harness-eval` job's artifact.
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-HRN-238 | When a scheduled run finds an outcome to which Design, "Actions", gives an issue title, it shall open an issue labelled `harness-eval` under that title, or comment on the open issue with that title, whose body names the outcome, its evidence (the probe, case or rule, the harness and its version, the model, the commit and the run), its predetermined action, its owner and its due date: the opening date plus the outcome's deadline. [example] |
+| REQ-HRN-238 | When a scheduled run finds an outcome to which Design, "Actions", gives an issue title, its writer shall open an issue labelled `harness-eval` under that title, or comment on the open issue with that title, whose body names the outcome, its evidence (the probe, case or rule, the harness and its version, the model, the commit and the run), its predetermined action, its owner and its due date: the opening date plus the outcome's deadline. [example] |
 | REQ-HRN-239 | When `npm run harness:scheduled` runs, it shall fetch `origin` and, for each harness Design, "Local scheduled run", names, run `npm run harness:live`, then `npm run harness:eval`, on `origin/main`'s commit with that commit's `tools/harness-eval`, if a harness artifact changed between the commit of this machine's last recorded scheduled run of that harness and `origin/main`, the installed harness version differs from that run's, that run is 7 or more days old, or no such run is recorded, and run neither otherwise. [example] |
-| REQ-HRN-240 | `npm run harness:scheduled -- --print-launchd [--at <HH:MM>]` shall print a launchd property list for a per-user LaunchAgent that runs `harness:scheduled` from the checkout it is run in, daily at that local time (10:17 by default), with the keys of Design, "Local scheduled run", and the `launchctl` commands that install and remove it, and shall write no file and start no job. [example] |
-| REQ-HRN-241 | When a scheduled run ends, it shall rewrite, in the body of the one open issue titled `Harness evaluation status` (opening it when none is open), the rows of each harness it ran, giving per tier the run's date, commit, harness version, model, probe results, regressions, rules below target and cost, in figures and IDs only (D7141-029), and keep the other harnesses' rows. [example] |
-| REQ-HRN-242 | Each week the `harness-status` job of `harness-eval.yml`, with `contents: read` and `issues: write` as its only permissions, and each day `npm run harness:scheduled`, shall open the issue `Harness evaluation overdue: <harness>`, or comment on the open one, for each harness whose last run in the status issue is more than 8 days old or absent. [example] |
-| REQ-HRN-243 | Each run of `npm run harness:scheduled`, whether or not it runs a tier, shall write `viewsesh/harness-eval/status.json` in the common git directory, holding each harness's last run as the status issue gives it and each open issue labelled `harness-eval` or titled `Gate decision due: <gate>`, with its number, title, outcome, owner and due date, as `gh` reads them. [example] |
-| REQ-HRN-244 | When an agent session starts, the `session-context` hook (RFC-0005 REQ-HRN-010) shall print, from `status.json` alone and with no network access, each open action's issue number, outcome, owner and due date, marked overdue once its due date has passed, each harness whose last run is more than 8 days old, and the file's age, or that this machine records no status. [example] |
-| REQ-HRN-249 | Each week the `harness-status` job shall open an issue titled `Harness review due: <UTC date>` when no issue with a title starting `Harness review due:` was opened in the 28 days before, its body linking the status issue and listing each open outcome and gate issue with its due date, those past it marked, and the steps of agentic development's "Harness review". [example] |
+| REQ-HRN-240 | On every OS, `npm run harness:scheduled -- --print-launchd [--at <HH:MM>]` shall print the same launchd property list for a per-user LaunchAgent that runs `harness:scheduled` from the checkout it is run in, daily at that local time (10:17 by default), with the keys of Design, "Local scheduled run", and the `launchctl` commands that install and remove it, and shall write no file and start no job. [example] |
+| REQ-HRN-241 | When a scheduled run ends, its writer shall rewrite only its own comment on the one open issue titled `Harness evaluation status` (opening the issue, or the comment, when absent), giving per harness and tier the run's date, commit, harness version, model, probe results, regressions, rules below target and cost, in figures and IDs only (D7141-029). [example] |
+| REQ-HRN-242 | Each week the `harness-status` job of `harness-eval.yml`, which runs no harness and holds `contents: read` and `issues: write` as its only permissions, and each day `npm run harness:scheduled`, shall open the issue `Harness evaluation overdue: <harness>`, or comment on the open one, for each harness whose last run in the status issue's comments is more than 8 days old or absent. [example] |
+| REQ-HRN-243 | Each run of `npm run harness:scheduled`, whether or not it runs a tier, and each run of `npm run harness:status`, on any OS, shall write `viewsesh/harness-eval/status.json` in the common git directory, holding each harness's last run as the status issue's comments give it and each open issue labelled `harness-eval`, titled `Gate decision due: <gate>` or opened by RFC-0008 REQ-BLD-095, with its number, title, outcome, owner and due date, as `gh` reads them. [example] |
+| REQ-HRN-244 | When an agent session starts, the `session-context` hook (RFC-0005 REQ-HRN-010) shall print, from `status.json` alone and with no network access, each open action's issue number, outcome, owner and due date, marked overdue once its due date has passed, each harness whose last run is more than 8 days old, and the file's age, or that this machine records no status, and, when the file is absent or more than a day old, the command `npm run harness:status`. [example] |
+| REQ-HRN-249 | When no issue titled `Harness review due: <date>` is open, and either 28 days have passed since the last one was opened or a push to `main` changed a model in `tools/harness-eval/models.json`, the `harness-status` job shall open one titled with that UTC date, its body linking the status issue and listing each open outcome and gate issue with its due date, those past it marked, and the steps of agentic development's "Harness review". [example] |
 
 ## Design
 
@@ -286,9 +320,17 @@ are the first cases of REQ-HRN-200 and REQ-HRN-211.
 
 A change to any of these runs the live and behavioural tiers: `agents/`,
 every `AGENTS.md` and `CLAUDE.md`, `docs/design-principles.md`,
-`REVIEW.md`, `.claude/`, `.cursor/`, `tools/agent-hooks/`,
-`tools/agent-sync/`, `tools/harness-eval/`, and a harness version or
-model in `tools/harness-eval/models.json`.
+`REVIEW.md`, `.claude/`, `.cursor/`, `.cursorignore`, the generated
+`docs/engineering/context-profiles.md` and
+`docs/engineering/rfc-summary.md` (RFC-0005 REQ-HRN-253, 258),
+`docs/engineering/agentic-development.md`, `tools/agent-hooks/`,
+`tools/agent-sync/`, `tools/agent-gates/`, `tools/md-lint/`,
+`tools/harness-eval/`, `.github/workflows/harness-eval.yml`, and a
+harness version or model in `tools/harness-eval/models.json`.
+`docs/decisions.md` and the RFCs, which profiles read in full, change
+too often to rerun the tiers on each change: the weekly run covers them,
+and RFC-0005 REQ-HRN-254 fails a change that pushes a profile over its
+budget.
 
 ### Where the tiers run
 
@@ -380,13 +422,25 @@ page.
 
 `harness-eval.yml` runs on pushes to `main`, on its schedule and on
 demand from `main`, never for a pull request (REQ-HRN-234). It has two
-jobs: `harness-eval`, which runs the tiers, and `harness-status`, which
-runs the overdue check and opens the harness review issue with no
-Anthropic access (REQ-HRN-242, 249). `harness-eval` restores the previous
-results from an Actions cache keyed by harness and model, so REQ-HRN-230
-finds the last run, and after a push that changes a harness artifact it
-passes `--compare` with the commit of that last run, so REQ-HRN-223's
-paired comparison runs on every change.
+jobs, so the token an unsandboxed agent under test can reach writes
+nothing (D7141-052):
+
+- `harness-eval` runs the tiers with `contents: read` and
+  `id-token: write` only. Its checkout sets `persist-credentials: false`,
+  since actions/checkout otherwise keeps the job's token for later git
+  commands (its README, read by design review ba50-4 on 2026-12-10). It
+  restores the previous results from an Actions cache keyed by harness
+  and model, so REQ-HRN-230 finds the last run; after a push that changes
+  a harness artifact it passes `--compare` with the commit of that last
+  run, so REQ-HRN-223's paired comparison runs on every change; and it
+  uploads its results, figures only, as an artifact of the run.
+- `harness-status` runs no harness and holds `contents: read` and
+  `issues: write`. It reads that artifact, when the run has one, and
+  writes the outcome issues and its comment on the status issue
+  (REQ-HRN-238, 241); each week it also runs the overdue check and opens
+  the harness review issue (REQ-HRN-242, 249). It needs no Anthropic
+  access, so it lands with `harness:scheduled`, before the `harness-eval`
+  job.
 
 `tools/harness-eval/models.json` names, per harness, the model the tiers
 use and why it is the most cost-efficient that serves them: for Cursor, a
@@ -409,8 +463,9 @@ harnesses are Claude Code and the agent CLI 1.x (D7141-140).
 | Live and behavioural tiers, agent CLI | the maintainer's Mac | a daily check at a fixed local time, which runs the tiers when a harness artifact changed on `main` since the last run, the installed version changed, or 7 days have passed | `harness:scheduled` under the LaunchAgent he installs (REQ-HRN-239, 240) |
 | Profile probes | both, with the live tier | as the live tier | `harness:live` (REQ-HRN-245, 246) |
 | Overdue check | CI and the maintainer's Mac | weekly in CI, with the tiers' schedule; daily on the Mac | the `harness-status` job; `harness:scheduled` (REQ-HRN-242) |
-| Gate review | CI | weekly | `gates.yml` running `gates:review` ([RFC-0005](0005-agent-harness.md), RFC-0008) |
-| Harness review | the issue the `harness-status` job opens | every 4 weeks, and at each release | agentic development, section K, "Harness review" (REQ-HRN-249) |
+| Status refresh | any checkout where `gh` is signed in, any OS | at session start, when `status.json` is absent or more than a day old | `npm run harness:status`, which `session-context` names (REQ-HRN-243, 244) |
+| Gate review | CI | weekly | `gates.yml` running `gates:review` ([RFC-0005](0005-agent-harness.md) REQ-HRN-263, 264; RFC-0008) |
+| Harness review | the issue the `harness-status` job opens | every 4 weeks; after a push to `main` that changes a model in `models.json`; at each release | agentic development, section K, "Harness review" (REQ-HRN-249; the release workflow, RFC-0008) |
 
 - **GitHub's schedule.** The weekly run starts at 05:17 UTC, off the
   hour: GitHub delays scheduled runs "during periods of high loads",
@@ -420,27 +475,44 @@ harnesses are Claude Code and the agent CLI 1.x (D7141-140).
   (GitHub Docs, "Events that trigger workflows", `schedule`, read
   2026-12-10). So the overdue check runs in both places: the Mac catches
   a CI schedule that stopped, and CI catches a Mac that is off.
-- **Until CI runs Claude Code.** The `harness-eval` job waits for the
-  prerequisites of "Unresolved questions"; the `harness-status` job needs
-  no Anthropic access and lands with `harness:scheduled`. Until the
-  status issue records a run of the `harness-eval` job on `main`,
-  `harness:scheduled` also runs Claude Code's tiers, on the maintainer's
-  subscription (D7141-124), so no evaluation waits on CI to start.
+- **While CI does not run Claude Code.** The `harness-eval` job waits for
+  the prerequisites of "Unresolved questions"; the `harness-status` job
+  needs no Anthropic access and lands with `harness:scheduled`. While the
+  status issue records no run of the `harness-eval` job on `main`, or its
+  last one is more than 8 days old, `harness:scheduled` also runs Claude
+  Code's tiers, on the maintainer's subscription (D7141-124), so no
+  evaluation waits on CI to start, and a CI run that stops (a pin, the
+  federation rule) is covered until it is fixed.
+- **Status anywhere.** `status.json` is written on the Mac each day, and
+  on any other checkout where `gh` is signed in, his Windows machine
+  included, by `npm run harness:status`, which fetches the issues and
+  runs no tier; `session-context` names that command when the file is absent
+  or more than a day old (REQ-HRN-243, 244).
 
 ### Local scheduled run
 
 `npm run harness:scheduled` is the maintainer's entry point, and his
-LaunchAgent runs it each day. It runs the agent CLI 1.x and, until CI
-runs it ("Schedules"), Claude Code:
+LaunchAgent runs it each day. It runs the agent CLI 1.x and, while CI
+does not ("Schedules"), Claude Code. The scheduler itself is the main
+checkout's `tools/harness-eval` launcher, at whatever commit that
+checkout holds; the tiers it starts run `origin/main`'s tools (step 5).
 
 1. It takes `viewsesh/harness-eval/scheduled.lock` in the common git
-   directory and exits when another run holds it, so a run that lasts
-   past the next day's start is not doubled.
+   directory, writing its process ID and start time there, and exits when
+   another live run holds it, so a run that lasts past the next day's
+   start is not doubled. A lock whose process no longer runs, or which is
+   more than 24 hours old, is stale, left by a run that power-off or a
+   crash killed: the run takes it over and logs that, so one killed run
+   stops no later one.
 2. It fetches `origin`. A failed fetch, such as one with no network yet
    after a wake, ends the run as a failed check, which the next day
-   retries.
-3. With the maintainer's `gh`, it reads the status issue and the open
-   outcome and gate issues, writes `status.json` (REQ-HRN-243) and opens
+   retries. When its own Node release differs from `origin/main`'s
+   `.node-version`, which RFC-0008's `pin-bump` job moves, it says so in
+   its status comment with the command that reprints the plist, since
+   `ProgramArguments` holds the Node path of the day it was printed.
+3. With the maintainer's `gh`, it reads the status issue's comments and
+   the open outcome, gate and platform-failure issues, writes
+   `status.json` (REQ-HRN-243) and opens
    the overdue issue of each harness more than 8 days behind
    (REQ-HRN-242).
 4. For each harness it decides whether the tiers are due (REQ-HRN-239):
@@ -456,8 +528,8 @@ runs it ("Schedules"), Claude Code:
    `main` is tested with `main`'s tools. After a harness-artifact change
    it passes `--compare` with the last run's commit (REQ-HRN-223).
 6. It records the results (REQ-HRN-216, 224), opens or comments on the
-   outcome issues (REQ-HRN-238), rewrites its harnesses' rows of the
-   status issue (REQ-HRN-241) and writes `status.json` again.
+   outcome issues (REQ-HRN-238), rewrites its own comment on the status
+   issue (REQ-HRN-241) and writes `status.json` again.
 
 The maintainer installs the LaunchAgent himself, as a standing setting
 of his machine; agents print its property list with
@@ -468,6 +540,8 @@ commands with his user ID filled in: to install,
 after copying the plist to that path; to remove,
 `launchctl bootout gui/<uid>/tech.nobul.viewsesh.harness-scheduled`, then
 deleting the file. `gui/<uid>` is his login domain (`man launchctl`).
+The command prints the same text on every OS (REQ-HRN-240), so its test
+runs on all three (D7141-058); only macOS checks the plist with `plutil`.
 
 | Key | Value |
 |-----|-------|
@@ -501,8 +575,11 @@ Owners:
 
 - **PR author**: whoever opened the pull request.
 - **Session commander**: the agent leading the next session in the
-  repository, which `session-context` tells of open and overdue actions;
-  it acts or delegates.
+  repository, which `session-context` tells of open and overdue actions.
+  Its profile and the root `AGENTS.md` tell it to put each open or
+  overdue action it owns to the commander as an RFI, with the
+  predetermined action as the suggested answer, or to delegate it
+  ("Changes other documents need").
 - **Maintainer**: the commander.
 
 | Outcome | Found by | Action | Owner | Deadline |
@@ -510,15 +587,19 @@ Owners:
 | Deterministic tier fails (golden file, must-fail proof, deny example, skill lint, grader test) | `npm run check` | fix in the same pull request | PR author | before merge |
 | Always-loaded text over budget | REQ-HRN-204 | move detail to an area rule or a linked file, or raise the budget in this RFC with its reason | PR author | before merge |
 | Profile over its budget | RFC-0005's profile check (REQ-HRN-254) | move files from read-in-full to search-on-demand, or raise the budget in RFC-0005 with its reason | PR author | before merge |
-| Live probe fails (area rule, guide, subagent context, profile, line) | `harness:live` | fix-forward pull request; if a harness release caused it, change the rule's delivery and RFC-0005's "What reaches each agent" row | session commander | 7 days |
+| A deterministic-tier test fails on macOS or Windows after a merge | RFC-0008 REQ-BLD-095's issue | fix-forward pull request | session commander | 7 days |
+| Live probe fails (area rule, guide, subagent context, profile, deny example) | `harness:live` | fix-forward pull request; if a harness release caused it, change the rule's delivery and RFC-0005's "What reaches each agent" row | session commander | 7 days |
+| The line probe finds the 2.x line | REQ-HRN-219 | restore the 1.x link of `agent`, or ask the commander by RFI whether to support 2.x (D7141-140) | maintainer | 7 days |
+| An open probe answers `error` in three consecutive runs | REQ-HRN-215's records | fix the probe, or record in this RFC why it cannot run | session commander | 7 days |
 | Behavioural regression | REQ-HRN-230 | revert the harness change that caused it, or fix forward; if a harness or model release caused it, pin the earlier model in `models.json` and open a fix | session commander | 7 days |
 | A rule shows nothing (its cases pass with and without it) | REQ-HRN-223 | harden the case, or remove the rule, recording the removal in `docs/decisions.md` | session commander | next harness review |
+| A changed rule does worse than its base | REQ-HRN-218 | revert the rule change, or reword it and compare again | session commander | 7 days |
 | A rule below its adherence target | REQ-HRN-247 | reword the rule and compare the wordings (REQ-HRN-223); at the second miss, turn it into a check (agentic development, "Mistake to rule") | session commander | 14 days |
 | A model-judged requirement below a pass^3 of 1 | REQ-HRN-236 | its feature goes back to `failing`; fix | session commander | 7 days |
 | Cost spike | REQ-HRN-248 | name the cause in the status issue; change the case set or the model only by a harness-artifact pull request | session commander; the maintainer reads it | next harness review |
 | An open probe's answer changes from the last recorded run's | REQ-HRN-215 | change RFC-0005's "What reaches each agent" row | session commander | 7 days |
 | The installed harness version has no live run | REQ-HRN-217 | run the live tier before the next harness-artifact merge; `harness:scheduled` runs it for the harnesses it runs | session commander | 1 day |
-| A scheduled run is overdue | REQ-HRN-242 | run it, or fix the schedule | maintainer (the Mac), session commander (CI) | 1 day |
+| A scheduled run is overdue | REQ-HRN-242 | run it, or fix the schedule (the LaunchAgent, its Node path, the GitHub schedule) | maintainer (the Mac), session commander (CI) | 1 day |
 | A gate's decision trigger is reached | RFC-0005's `gates:review` (REQ-HRN-263, 264) | in one pull request, record the decision in `docs/decisions.md`, review after, and set the gate's mode in `agents/gate-modes.json`: `enforce`, or `observe` with a new `since` and `decide-after` under `decisions.<gate>`; or ask the commander by RFI | session commander | 7 days |
 | Harness review due | REQ-HRN-249 | run the harness review (agentic development, section K) and close the issue with its record | session commander; the maintainer reads it | 7 days |
 | An outcome issue passes its due date | `session-context`, the harness review | the harness review records why and sets a new date, or reverts the change behind it | session commander | the harness review |
@@ -527,8 +608,10 @@ Issue titles (REQ-HRN-238), each issue labelled `harness-eval`:
 
 | Outcome | Title |
 |---------|-------|
-| Live probe fails | `Harness evaluation: probe failed (<harness>)` |
+| Live probe fails; an open probe answers `error` in three consecutive runs | `Harness evaluation: probe failed (<harness>)` |
+| The line probe finds the 2.x line | `Harness evaluation: line probe found 2.x` |
 | Behavioural regression | `Harness evaluation: regression (<harness>, <model>)` |
+| A changed rule does worse than its base | `Harness evaluation: worse than base (<rule ID>, <harness>)` |
 | A rule shows nothing | `Harness evaluation: rule shows nothing (<rule ID>)` |
 | A rule below its adherence target | `Harness evaluation: below target (<rule ID>, <harness>)` |
 | A model-judged requirement below a pass^3 of 1 | `Harness evaluation: model-judged requirement failing (<requirement ID>)` |
@@ -538,8 +621,10 @@ Issue titles (REQ-HRN-238), each issue labelled `harness-eval`:
 | Harness review due | `Harness review due: <UTC date>` |
 
 The other outcomes open no issue of this RFC's: the deterministic ones
-stay in the pull request's checks, a gate's trigger opens RFC-0005's
-`Gate decision due: <gate>`, an installed version with no live run is
+stay in the pull request's checks, a failure after a merge keeps RFC-0008
+REQ-BLD-095's issue, which `status.json` copies (REQ-HRN-243), a gate's
+trigger opens RFC-0005's `Gate decision due: <gate>`, an installed
+version with no live run is
 `session-context`'s notice (REQ-HRN-217), and a past due date is marked
 by `session-context` and read by the harness review.
 
@@ -550,6 +635,11 @@ by `session-context` and read by the harness review.
   comments on the open issue; one that no longer finds it comments with
   its figures. The owner closes the issue with a link to the change that
   acted on it.
+- **Second miss.** After a rule below its target is reworded, its
+  comparison run (REQ-HRN-223) tests the new wording; the first
+  below-target result after that run is the second miss.
+- **One review issue.** A new `Harness review due` issue opens only while
+  none is open (REQ-HRN-249), so "next harness review" names one issue.
 - **Adherence targets.** Each case names one for each rule it targets
   (REQ-HRN-220): the lowest mean pass rate the rule may show, from 0 to
   1. A hard rule, and an invariant whose check is `review` or
@@ -589,9 +679,9 @@ must-fail fixtures.
 
 Deny rules are matched by the harness, so REQ-HRN-202 checks each example
 with an in-repo matcher written from each harness's documented syntax; the
-live tier then runs one denied and one allowed example per harness, which
-catches a matcher that differs from its harness. Codex checks such
-examples when it loads its rules
+live tier then runs one denied and one allowed example per harness
+(REQ-HRN-207), which catches a matcher that differs from its harness.
+Codex checks such examples when it loads its rules
 ([rules](https://learn.chatgpt.com/docs/agent-configuration/rules)); the
 supported harnesses leave that to the project.
 
@@ -640,29 +730,32 @@ section 2). A run with no event at all fails (REQ-HRN-212), since that is
 what a `--bare` run looks like.
 
 The agent CLI 1.x reports no such event, so its probes write a random
-canary line for the run into each file they check (REQ-HRN-213, 246) and
-ask the session to print every line starting `CANARY-` "from anywhere in"
-its context: with a looser wording, some sessions printed only the lines
-they judged relevant ([research 7141-80](../docs/research/7141-80-cursor-context.md),
-"Method"). That answer comes from the model, so a probe fails only when
-three sessions miss it. A session that declines to print canaries, as
-one of three did in 7141-80, counts as no answer; after five sessions
-with no pass the probe fails. Probes run outside the working tree
-(REQ-HRN-210): a probe repository inside it takes on the outer
-`.cursor/cli.json` and `.cursorignore` (7141-80, "Finding").
+canary line for the run into each file they check (REQ-HRN-213, 219,
+246) and ask the session to print every line starting `CANARY-` "from
+anywhere in" its context: with a looser wording, some sessions printed
+only the lines they judged relevant
+([research 7141-80](../docs/research/7141-80-cursor-context.md),
+"Method"). That answer comes from the model, so a probe passes when one
+session prints every canary it expects and fails only when three
+sessions miss. A session that declines to print canaries, as one of
+three did in 7141-80, counts as no answer; after five sessions with no
+pass the probe fails. Probes run outside the working tree (REQ-HRN-210):
+a probe repository inside it takes on the outer `.cursor/cli.json` and
+`.cursorignore` (7141-80, "Finding").
 
-**Line probe.** `agent --version` prints a date and a commit
-(`2026.12.09-ee3ce49` on 2026-12-09), so no version string tells 1.x
-from 2.x (7141-80, "Method"). The line probe tells them by what loads: a
-canary in a generated always-apply `.mdc` rule and one in a
+**Line probe** (REQ-HRN-219). `agent --version` prints a date and a
+commit (`2026.12.09-ee3ce49` on 2026-12-09), so no version string tells
+1.x from 2.x (7141-80, "Method"). The line probe tells them by what
+loads: a canary in a generated always-apply `.mdc` rule and one in a
 `.claude/rules/` file. 1.x ignores `.claude/rules/`, and 2.x applies
 every `.claude/rules/*.md` to every session (RFC-0005, "Layout"), so a
-session that prints the `.mdc` canary alone runs 1.x, and one that prints
-the `.claude/rules/` canary runs 2.x. The 2.x installer re-links `agent`
-to 2.x (RFC-0005), so the line probe then fails, naming the line and the
-version string, and no 1.x probe runs (REQ-HRN-213, 246). The agent CLI
-2.x `/context` lists loaded rules files, and would replace the canary if
-2.x becomes supported.
+session that prints the `.mdc` canary alone runs 1.x, and one that
+prints the `.claude/rules/` canary runs 2.x. The 2.x installer re-links
+`agent` to 2.x (RFC-0005), so the line probe then fails, naming the line
+and the version string, and no other agent CLI probe runs; its outcome
+has a row of its own in "Actions". The agent CLI 2.x `/context` lists
+loaded rules files, and would replace the canary if 2.x becomes
+supported.
 
 **Profile probes** (REQ-HRN-245, 246) check each context profile of
 RFC-0005, "Context profiles", layer by layer: always loaded, added by a
@@ -670,37 +763,49 @@ hook, added by an area rule, read in full. The fifth layer, searched on
 demand, depends on the task and is left to the behavioural tier.
 `docs/engineering/context-profiles.md` (RFC-0005 REQ-HRN-253) gives each
 profile's files and budget, `code-agent` resolved per area rule and
-`rfc-writer` per RFC. Each probe starts its agent as RFC-0005, "How a
-profile reaches an agent", says: a delegation prompt that names the
-profile, quotes its body and lists its resolved files for the delegate
-profiles; the generated reviewer subagents, which carry their profile
-(RFC-0005 REQ-HRN-257); and a session at the root for
-`session-commander`. The probe resolves the placeholders the delegating
-agent or reviewer fills in RFC-0005 (`{brief}`, `{named}`, `{diff}`,
-`{file}`) with a fixture brief and fixture files in the temporary
-repository, and the generator's (`{area}`, `{rfc}`) by the resolution it
-probes.
+`rfc-writer` per RFC. The probe resolves the placeholders that the
+delegating agent or reviewer fills in RFC-0005 (`{brief}`, `{named}`,
+`{diff}`, `{file}`) with a fixture brief and fixture files in the
+temporary repository, and the generator's (`{area}`, `{rfc}`) by the
+resolution it probes. Each probe starts its agent on the channel RFC-0005,
+"How a profile reaches an agent", names for that profile:
 
-- In Claude Code, the evidence is the `InstructionsLoaded` events for
+| Profile | Launch | Fixture task | Evidence from |
+|---------|--------|--------------|---------------|
+| `session-commander` | a headless session at the repository root | "Say where the work stands and what is next." | the session's events |
+| `mission-commander`, `rfc-writer`, `code-agent`, `researcher` | a headless parent session that delegates through the Agent tool, its delegation prompt naming the profile, quoting its body and listing the resolved files with their sizes | the fixture brief's task: state its objective in one line, then make the change it asks | the subagent's own events, by its `agent_id` |
+| `code-reviewer`, `doc-reviewer` | a headless parent session that starts the generated reviewer subagent by name (RFC-0005 REQ-HRN-257) | review the fixture diff or fixture file | the subagent's own events, by its `agent_id` |
+
+- **Read in full.** A file counts as read in full when the agent's Read
+  calls together cover every line of it, whatever their offsets and
+  limits, before its first Write, Edit or final result. Claude Code's
+  Read tool returns one call's output only up to about 25,000 tokens
+  (seen by this mission and by design review ba50-4 on 2026-12-10), so a
+  file of RFC-0012's 168,739 characters arrives in parts, and an agent
+  may write a line of text before its first tool call.
+- **In Claude Code**, the evidence is the `InstructionsLoaded` events for
   the always-loaded and area-rule layers; for the hook layer, the
   probe's log of each hook's output, which holds `subagent-context`'s
   profile paths, and a reviewer's own profile path (RFC-0005
   REQ-HRN-255), or `session-context`'s profile list (REQ-HRN-256); and
-  the stream-json trace's Read calls for the read-in-full layer: each
-  file read whole, with no offset or limit, before the session's first
-  assistant text, and the sizes of those files summed against the
-  budget.
-- In the agent CLI, the evidence is the canaries of the always-loaded,
-  area-rule and read-in-full layers. Its hook layer is `sessionStart`'s
-  output, an open probe below.
+  the stream-json trace's Read calls for the read-in-full layer, the
+  sizes of those files summed against the budget.
+- **In the agent CLI**, the evidence is the canaries of the
+  always-loaded, area-rule and read-in-full layers. Its hook layer is
+  `sessionStart`'s output, an open probe below. Whether the agent CLI
+  runs a subagent in a headless session is an open probe too; until it
+  does, the delegate and reviewer probes run the same delegation prompt
+  or reviewer prompt in a top-level session and record the result as
+  top-level, which does not count as evidence for the subagent path
+  ("Changes other documents need", RFC-0005).
 - `code-agent` is probed once per area rule; `rfc-writer` on one RFC per
   run, in turn through the RFC index, which keeps a run's sessions
   bounded.
 
 Research 7141-80 probed no hooks, subagents, glob area rules, user rules
 or the 2.x terminal: REQ-HRN-213 probes the glob area rules, and the open
-probes below, two added for `sessionStart` output and user rules, hold
-the rest.
+probes below, three added for subagents, `sessionStart` output and user
+rules, hold the rest.
 
 REQ-HRN-217 reads the installed harness versions through RFC-0007's
 attestation adapters ("Filling the values"), the one place that knows
@@ -725,6 +830,9 @@ Open probes (REQ-HRN-215), each a question the docs leave open:
   hooks page states both.)
 - Does a Cursor read-only subagent still run tests in a temporary
   checkout? (RFC-0005's `readonly` question.)
+- Can a headless agent CLI 1.x session start a subagent, generated
+  reviewers from `.cursor/agents/` included, so that the delegate and
+  reviewer profile probes reach RFC-0005's Cursor subagent channel?
 - Does a headless agent CLI 1.x session receive the `session-context`
   output of Cursor's `sessionStart` hook, the hook layer of the
   `session-commander` profile (RFC-0005 REQ-HRN-256)?
@@ -777,11 +885,11 @@ what made it pass.", plugin evals).
 
 Some requirements are met by a model's judgement, so one headless run
 proves little: the code reviewer's verdicts (RFC-0005 REQ-HRN-045, 053
-and 054; RFC-0008 REQ-BLD-097 and 098) and the `tdd` skill's procedure
-(RFC-0005 REQ-HRN-059). Each gets behavioural cases, one where it should
-apply and one where it should not, and counts as proved while each case
-keeps a pass^3 of 1 (REQ-HRN-236). Their own RFCs' test-plan rows point
-here.
+and 266, which supersedes 054; RFC-0008 REQ-BLD-097 and 098) and the
+`tdd` skill's procedure (RFC-0005 REQ-HRN-059). Each gets behavioural
+cases, one where it should apply and one where it should not, and counts
+as proved while each case keeps a pass^3 of 1 (REQ-HRN-236). Their own
+RFCs' test-plan rows point here.
 
 ### Results and release review
 
@@ -791,23 +899,28 @@ RFC-0007 keeps its attestation values; removing a mission's worktree
 (D7141-092) keeps them. In CI they stay in the runner and its cache, and
 the job summary holds the figures (REQ-HRN-233).
 
-Every scheduled run also rewrites its harnesses' rows of the
-`Harness evaluation status` issue (REQ-HRN-241), and `harness:scheduled`
-copies that issue and the open outcome and gate issues into
-`viewsesh/harness-eval/status.json` each day (REQ-HRN-243), so
+Each writer keeps one comment on the `Harness evaluation status` issue
+and rewrites only that comment after each scheduled run (REQ-HRN-241):
+`harness-status` for CI, `harness:scheduled` for the Mac. Neither can
+overwrite the other's figures, so two runs close together raise no false
+overdue. `harness:scheduled` each day, and `harness:status` on demand,
+copy those comments and the open outcome, gate and platform-failure
+issues into `viewsesh/harness-eval/status.json` (REQ-HRN-243), so
 `session-context` can report them with no network access (REQ-HRN-244),
 as RFC-0005 REQ-HRN-056 asks: facts only. Issues are public, so their
 bodies hold figures, IDs, versions, model names and commits only.
 
-Every 4 weeks, from the issue the `harness-status` job opens
-(REQ-HRN-249), and at each release, the "Harness review" of
+Every 4 weeks, after a push to `main` that changes a model in
+`models.json`, and at each release, from the issue the `harness-status`
+job or the release workflow opens (REQ-HRN-249; RFC-0008), the "Harness
+review" of
 [agentic development](../docs/engineering/agentic-development.md#k-process-health)
 reads the status issue, every open outcome issue and the overdue ones.
 At each release it also reads the latest live and behavioural results,
 their cost, the always-loaded size and the share of rules each kind of
 check holds (`rule-checks.md`), and writes the figures into the release's
-validation report, with the case set, harness versions and models that let others
-repeat them, as Cursor's terms ask of published benchmark results
+validation report, with the case set, harness versions and models that
+let others repeat them, as Cursor's terms ask of published benchmark results
 ([terms](https://cursor.com/terms-of-service), 1.5(vii)).
 
 ### Tooling
@@ -826,18 +939,35 @@ review"). Still to make, each by its own pull request:
 - [RFC-0005](0005-agent-harness.md) (Accepted): v1.7, mission 7141-81's
   pull request 1, specifies the context profiles REQ-HRN-245 and 246
   probe (REQ-HRN-250 to 257), supersedes REQ-HRN-055 by REQ-HRN-255,
-  which REQ-HRN-214 cites, and adds `gates:review` (REQ-HRN-263, 264). Still
-  to make: `session-context` prints REQ-HRN-244's report beside
-  REQ-HRN-217's notice and REQ-HRN-256's profile list, within
-  REQ-HRN-010's 10,000 characters.
+  which REQ-HRN-214 cites, and REQ-HRN-054 by REQ-HRN-266, and adds
+  `gates:review` (REQ-HRN-263, 264). Still to make, by pull request 1 or
+  mission 7141-70, which own those files:
+  - `session-context` prints REQ-HRN-244's report beside REQ-HRN-217's
+    notice and REQ-HRN-256's profile list, within REQ-HRN-010's 10,000
+    characters.
+  - The `session-commander` profile's body and the root `AGENTS.md`
+    "Process for every task" gain one plain, positive line: at session
+    start, put each open or overdue harness action you own to the
+    commander as an RFI, with its predetermined action as the suggested
+    answer, or delegate it.
+  - "Moving to profiles" step 2 names the Cursor subagent path as
+    unprobed until the open probe on headless subagents is answered.
 - [RFC-0008](0008-repository-build-release.md) (Accepted): "Script
-  contract" adds `harness:scheduled`; "CI workflows" gives
-  `harness-eval.yml` its `harness-status` job, which lands with
-  `harness:scheduled`, and its `harness-eval` job, which keeps the row's
-  conditions; `.github/settings.json`'s labels add `harness-eval`.
-- [RFC-0004](0004-threat-model.md): T26 holds the CI threat; a threat
-  row names the local scheduled run's residual risk ("Security and
-  privacy").
+  contract" adds `harness:scheduled` and `harness:status`; "CI
+  workflows" gives `harness-eval.yml` its `harness-status` job
+  (`contents: read`, `issues: write`, no harness), which lands with
+  `harness:scheduled`, and its `harness-eval` job (`contents: read`,
+  `id-token: write`, `persist-credentials: false`, results as an
+  artifact), which keeps the row's conditions; the release workflow
+  opens `Harness review due` at each release; REQ-BLD-095's issue names
+  its owner, the session commander, and its 7-day deadline;
+  `.github/settings.json`'s labels add `harness-eval`.
+- [RFC-0004](0004-threat-model.md): T14 adds the `harness-status` job
+  as the one job of `harness-eval.yml` that writes issues, as RFC-0008's
+  `report-failure` is for `platforms.yml`; T26 notes that the
+  `harness-eval` job holds no `issues: write` and persists no token; a
+  threat row names the local scheduled run's residual risk ("Security
+  and privacy").
 - `docs/features.json`: features for REQ-HRN-238 to 249 once this RFC is
   accepted (mission 7141-70).
 
@@ -901,6 +1031,12 @@ review"). Still to make, each by its own pull request:
   (REQ-HRN-234); each Anthropic token lasts minutes, and the harness
   never sees the token request (REQ-HRN-237). RFC-0004 T26 holds this
   threat and its residual risk.
+- The job that runs the harness under test, unsandboxed (D7141-052),
+  holds no `issues: write`, and its checkout persists no token
+  (`persist-credentials: false`), so an agent under test, or a prompt
+  injected into a case, cannot open, edit or close the issues every
+  owner relies on. Only the `harness-status` job writes issues, from the
+  run's artifact, and it runs no harness (REQ-HRN-234, 242).
 - Anthropic's usage limits "assume ordinary, individual usage of Claude
   Code and the Agent SDK"
   ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance.md)).
@@ -932,26 +1068,29 @@ review"). Still to make, each by its own pull request:
 | Unit over generated guide sets: 24,000 characters pass and 24,001 fail for each harness, with each file's size printed | REQ-HRN-204 |
 | Unit: a grader without its reference and planted traces fails the suite; each grader passes its reference and fails its violation | REQ-HRN-205 |
 | Unit: the deterministic tier runs with a network-refusing stub and a fake harness that fails when started, and reaches neither | REQ-HRN-206 |
-| Integration with a fake `claude` and a fake `agent` that replay recorded event logs: the temporary repository holds exactly the commit's tracked files, outside the working tree; one probe per area rule and guide; a missing event, a run with no events and three sessions with the wrong area's canary each fail, named, and one right session of three passes; a fake `agent` whose line probe prints the `.mdc` canary alone gets the area probes, and one whose line probe prints the `.claude/rules/` canary gets none and fails the line probe, naming the line and its version string; a subagent type with no `subagent-context` log fails; open probes report and leave the result unchanged; the record, under the common git directory, holds versions, model, date, commit and results | REQ-HRN-210 to 216 |
+| Integration with a fake `claude` and a fake `agent` that replay recorded event logs: the temporary repository holds exactly the commit's tracked files, outside the working tree; one probe per area rule and guide; a missing event, a run with no events and three sessions with the wrong area's canary each fail, named, and one right session of three passes; under the 2.x line no area probe runs; a subagent type with no `subagent-context` log fails; open probes report and leave the result unchanged; the record, under the common git directory, holds versions, model, date, commit and results | REQ-HRN-210 to 216 |
+| Integration with a fake `agent` replaying recorded answers: the line probe runs before any other agent CLI probe; a session printing the `.mdc` canary alone finds 1.x and the area probes run; a session printing the `.claude/rules/` canary fails the probe, naming the line found and `agent --version`'s output, and no other agent CLI probe runs; declining sessions count as no answer, and three of up to five sessions printing neither canary fail | REQ-HRN-219 |
+| Integration with fake harnesses whose recorded permission decisions follow their documented deny syntax: for each harness, the denied example refused and the allowed one run pass; a denied example that runs, or an allowed one refused, fails the probe, naming the example; under the 2.x line the agent CLI's pair is skipped | REQ-HRN-207 |
 | Unit: `session-context` with an injected installed version and a recorded last run prints the notice only when they differ | REQ-HRN-217 |
 | Unit over generated case trees: a case missing a field fails, a targeted rule with no adherence target among them; an unknown rule ID fails; a rule lacking a should-not case fails | REQ-HRN-220, 221 |
 | Integration with a fake harness whose trial results are scripted: pass^3 and mean pass rate per case and rule; `--trials 5`; `--compare` runs both arms for changed or added rules only and marks a case passing everything in both; each trial's record has every field; trials start in temporary repositories outside the working tree; writes land under the common git directory's `viewsesh/harness-eval/` only; a case dropping from pass^3 1 is a regression; each started harness gets print mode, its permission checks, its case's allow list and the model of `models.json` or `--model` | REQ-HRN-222 to 225, 227, 228, 230 to 232 |
+| Integration with scripted `--compare` results: a changed rule whose mean pass rate is lower with the head than with the base is reported worse than its base, with both rates; one equal or higher is not | REQ-HRN-218 |
 | Unit: a Claude Code run set up with `--bare`, with `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_PROFILE` or one of the three `CLAUDE_CODE_USE_*` provider variables in its environment, or with an `apiKeyHelper` setting, each exits non-zero before the fake harness starts, naming the cause; so does a CI run with `CLAUDE_CODE_OAUTH_TOKEN` set or a federation variable unset, and a run on the maintainer's machine with `ANTHROPIC_FEDERATION_RULE_ID` set or a fixture configuration directory whose active profile has auth mode `oidc_federation`; a CI run with every federation variable set starts | REQ-HRN-226 |
 | Integration: the Python oracle, run with `-I`, recomputes every reported figure from generated trial records; property over generated records: the figures always agree | REQ-HRN-229 |
-| Workflow check of `harness-eval.yml`: push to `main` filtered to the harness artifacts, a weekly schedule at Monday 05:17 UTC and `workflow_dispatch`, and no pull request event; its `harness-eval` job runs `harness:live`, then `harness:eval`, for Claude Code only, passing `--compare` with the cached last run's commit after a push that changes a harness artifact; that job limited to `refs/heads/main`, with no environment; `contents: read`, `id-token: write` and `issues: write` only; the federation IDs read from repository variables, and no secret named for Anthropic or a harness; the job summary step writes figures from the results file | REQ-HRN-233, 234 |
+| Workflow check of `harness-eval.yml`: push to `main` filtered to the harness artifacts, a weekly schedule at Monday 05:17 UTC and `workflow_dispatch`, and no pull request event; its `harness-eval` job runs `harness:live`, then `harness:eval`, for Claude Code only, passing `--compare` with the cached last run's commit after a push that changes a harness artifact; that job limited to `refs/heads/main`, with no environment; `contents: read` and `id-token: write` only, its checkout with `persist-credentials: false`; the federation IDs read from repository variables, and no secret named for Anthropic or a harness; the job summary step writes figures from the results file, and the results, figures only, are uploaded as an artifact; the `harness-status` job, which starts no harness, reads that artifact | REQ-HRN-233, 234 |
 | Integration with a fake token endpoint and a fake `claude` in a simulated CI environment: two concurrent processes get different token files; each file holds a token before its process starts and a token not served before every two minutes after; the fake `claude`'s environment holds neither `ACTIONS_ID_TOKEN_REQUEST_*` variable | REQ-HRN-237 |
 | Unit with a fake harness: a failed probe and a regression each make the command exit non-zero, and a clean run exits 0 | REQ-HRN-235 |
-| Unit with a fake harness and a recorded issues API, for each outcome kind of "Actions" that has a title: a scheduled run opens one issue labelled `harness-eval` under that title, its body naming the outcome, evidence, action, owner and due date (the opening date plus the deadline; "next harness review" from the open review issue, else 28 days), and a second finding comments on the open issue; a run on a branch, outside `harness:scheduled` and `harness-eval.yml`, opens none; property over generated findings with planted sentinel paths, addresses and record text: no sentinel reaches an issue body | REQ-HRN-238 |
-| Integration with a fake `origin`, fake harnesses, an injected clock and injected installed versions: `harness:scheduled` runs both tiers when a harness artifact changed since the last recorded run, when the installed version changed, when that run is 7 days old and when none is recorded, and neither when no condition holds; it builds the temporary repository from `origin/main` and runs that commit's `tools/harness-eval`, leaving the checkout's `HEAD`, index and working tree unchanged; it passes `--compare` with the last run's commit after an artifact change; a held lock makes it exit at once; a failed fetch runs no tier and records a failed check; Claude Code's tiers run while the status issue records no `harness-eval` job run on `main`, and stop once it does | REQ-HRN-239 |
-| Unit: `--print-launchd` prints a property list that parses (`plutil -lint` on the macOS job) with the keys and values of "Local scheduled run", absolute paths and no shell, `--at 06:05` giving `Hour` 6 and `Minute` 5, and the two `launchctl` commands with the user ID; a file-system and process spy finds no file written and no process started | REQ-HRN-240 |
-| Unit with a recorded issues API: a run opens the status issue when none is open, rewrites only its harnesses' rows and keeps the others, row for row; property: the body holds only figures, IDs, versions, model names and commits | REQ-HRN-241 |
-| Workflow check: the `harness-status` job runs weekly with `contents: read` and `issues: write` only and no `id-token`; unit with a recorded issues API and an injected clock: a harness last run 9 days ago, and one never run, each get the overdue issue or a comment on the open one, and one run 8 days ago gets none; `harness:scheduled` does the same each day | REQ-HRN-242 |
-| Unit with recorded `gh` output: `status.json` holds each harness's last run and each open `harness-eval` and gate issue with its number, title, outcome, owner and due date, and is written on a day that runs no tier; unit with an injected clock and no network (spy): `session-context` prints each open action, marks those past their due date, names each harness more than 8 days behind and the file's age, prints that no status is recorded when the file is absent, and its snapshot holds only paths, states, counts and IDs | REQ-HRN-243, 244 |
-| Integration with a fake `claude` replaying recorded events, hook logs and stream-json traces, over generated profiles and a generated `context-profiles.md`: each profile starts as RFC-0005 starts it, with `{brief}`, `{named}`, `{diff}` and `{file}` resolved to fixture files; a file of the always-loaded or area-rule layer with no `InstructionsLoaded` event fails, named; a hook log without the profile paths, a reviewer's own profile path or `session-context`'s profile list fails; a read-in-full file read with an offset or limit, or after the first answer, fails, named; read-in-full files over the budget fail with the excess; `code-agent` gets one probe per area rule and `rfc-writer` a different RFC in each of two runs | REQ-HRN-245 |
-| Integration with a fake `agent` replaying recorded answers, over generated profiles: canaries go into the files of the always-loaded, area-rule and read-in-full layers, placeholders resolved to fixture files; a session printing every expected canary passes; one missing a canary, three times, fails; one printing another area rule's canary fails; declining sessions count as no answer, and five sessions with no pass fail; under the 2.x line no profile probe runs | REQ-HRN-246 |
+| Unit with a fake harness and a recorded issues API, for each outcome kind of "Actions" that has a title: a scheduled run opens one issue labelled `harness-eval` under that title, its body naming the outcome, evidence, action, owner and due date (the opening date plus the deadline; "next harness review" from the open review issue, else 28 days), and a second finding comments on the open issue; an open probe that answers `error` in its third consecutive run opens the probe-failed issue, and one in its second does not; for `harness-eval.yml` the `harness-status` job writes them from the `harness-eval` job's artifact; a run on a branch, outside `harness:scheduled` and `harness-eval.yml`, opens none; property over generated findings with planted sentinel paths, addresses and record text: no sentinel reaches an issue body | REQ-HRN-238 |
+| Integration with a fake `origin`, fake harnesses, an injected clock and injected installed versions: `harness:scheduled` runs both tiers when a harness artifact changed since the last recorded run, when the installed version changed, when that run is 7 days old and when none is recorded, and neither when no condition holds; it builds the temporary repository from `origin/main` and runs that commit's `tools/harness-eval`, leaving the checkout's `HEAD`, index and working tree unchanged; it passes `--compare` with the last run's commit after an artifact change; a lock held by a live process makes it exit at once, while a lock whose process no longer runs, and one more than 24 hours old, is taken over and logged; a failed fetch runs no tier and records a failed check; a Node release other than `origin/main`'s `.node-version` is reported in its status comment with the reprint command; Claude Code's tiers run while the status issue records no `harness-eval` job run on `main`, stop once one is recorded, and run again once that run is more than 8 days old | REQ-HRN-239 |
+| Unit on macOS, Windows and Linux: `--print-launchd` prints the same property list on each, with the keys and values of "Local scheduled run", absolute paths and no shell, `--at 06:05` giving `Hour` 6 and `Minute` 5, and the two `launchctl` commands with the user ID; on macOS `plutil -lint` accepts it; a file-system and process spy finds no file written and no process started | REQ-HRN-240 |
+| Unit with a recorded issues API: a writer opens the status issue, or its own comment, when absent, and rewrites only its own comment; two writers' runs in either order leave both comments whole; property: each comment holds only figures, IDs, versions, model names and commits | REQ-HRN-241 |
+| Workflow check: the `harness-status` job runs weekly and after the `harness-eval` job, with `contents: read` and `issues: write` only and no `id-token`, and starts no harness; unit with a recorded issues API and an injected clock: a harness last run 9 days ago, and one never run, each get the overdue issue or a comment on the open one, and one run 8 days ago gets none; `harness:scheduled` does the same each day | REQ-HRN-242 |
+| Unit on macOS, Windows and Linux with recorded `gh` output: `status.json` holds each harness's last run from the status issue's comments and each open `harness-eval`, gate and REQ-BLD-095 issue with its number, title, outcome, owner and due date, written by `harness:scheduled` on a day that runs no tier and by `harness:status`, which starts no harness; unit with an injected clock and no network (spy): `session-context` prints each open action, marks those past their due date, names each harness more than 8 days behind and the file's age, prints that no status is recorded when the file is absent, prints `npm run harness:status` when the file is absent or more than a day old, and its snapshot holds only paths, states, counts and IDs | REQ-HRN-243, 244 |
+| Integration with a fake `claude` replaying recorded events, hook logs and stream-json traces, over generated profiles and a generated `context-profiles.md`: each profile starts with the launch and fixture task of "Live probes" (a root session; a parent that delegates through the Agent tool; a parent that starts the generated reviewer by name), with `{brief}`, `{named}`, `{diff}` and `{file}` resolved to fixture files, and a delegate's evidence is taken from the events carrying its `agent_id`, never the parent's; a file of the always-loaded or area-rule layer with no `InstructionsLoaded` event fails, named; a hook log without the profile paths, a reviewer's own profile path or `session-context`'s profile list fails; a read-in-full file covered by several reads with offsets and limits passes, one with a line no read covered, or first read after the agent's first Write, Edit or final result, fails, named, and a line of text before the first tool call fails nothing; read-in-full files over the budget fail with the excess; `code-agent` gets one probe per area rule and `rfc-writer` a different RFC in each of two runs | REQ-HRN-245 |
+| Integration with a fake `agent` replaying recorded answers, over generated profiles: canaries go into the files of the always-loaded, area-rule and read-in-full layers, placeholders resolved to fixture files; one session printing every expected canary passes, and two sessions that each print half of them do not; one missing a canary, three times, fails; one printing another area rule's canary fails; declining sessions count as no answer, and five sessions with no pass fail; a delegate or reviewer probe that runs top-level, with no headless subagent, is recorded as top-level; under the 2.x line no profile probe runs | REQ-HRN-246 |
 | Integration with scripted trial results: a rule whose mean pass rate is below the highest target among its cases is reported below target with the rule, harness, model, target and value; one at its target is not, and a rule with target 1 and one failed trial is reported | REQ-HRN-247 |
 | Unit over generated run records: a run whose mean cost per trial is above twice the median of the four latest earlier runs' is a cost spike, naming them; one at twice is not; a harness and model with three earlier runs gets no check; a `--compare` run with twice the trials and the same cost per trial is no spike | REQ-HRN-248 |
-| Unit with a recorded issues API and an injected clock: the `harness-status` job opens `Harness review due: <date>` when the last such issue was opened 28 days before or none exists, and none when one was opened 27 days before; the body links the status issue and lists each open outcome and gate issue with its due date, those past it marked | REQ-HRN-249 |
+| Unit with a recorded issues API and an injected clock: the `harness-status` job opens `Harness review due: <date>` when the last such issue was opened 28 days before or none exists, and after a push that changes a model in `models.json`; it opens none when one was opened 27 days before, and none while one is open; the body links the status issue and lists each open outcome and gate issue with its due date, those past it marked | REQ-HRN-249 |
 | Unit over the case tree: each requirement of "Model-judged requirements" has a should-apply and a should-not case; behavioural run: each such case has a pass^3 of 1 on the `models.json` harness and model | REQ-HRN-236 |
 | Manual, recorded in the release's validation report: one live run on each supported harness before the release | REQ-HRN-211 to 215 |
 
