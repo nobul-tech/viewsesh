@@ -12,41 +12,41 @@ agents reading this repository.
 v1.17 (2026-12-10): the 7141-65 export memory row names the note's v1.3, job
 148598447763's result, its evidence check and its markers (mission
 7141-75-spike-amendments, delegate 8070-15-export-v13), and 8070-15-1-evidence
-joins those who touched the notes; doc review 8070-15-2-docrev-index added
-7141-75-spike-amendments among those who added markers and refilled this
-paragraph. v1.16
-(2026-12-09): row for 7141-78 (mission 7141-78-results-arch, written by its
-delegate f899-1-research, verified by f899-2-verify); doc review
-f899-4-docrev-index numbered this entry after main's v1.15, added f899-2-verify
-and f899-3-docrev-note among those who touched the notes, made the row's Cited
-by cell say that no RFC cites the note yet, and refilled this paragraph. v1.15
-(2026-12-09): row for 7141-80's Cursor context probe (mission
-7141-80-cursor-context). v1.14 (2026-12-10): rows for the seven 7141-67 search
-spike notes; doc review 43b2-8-docrev added their evidence and doc reviewers
-among those who touched the notes, gave the S3 and S8 rows the versions their
-fixes landed in and named the S4 row for its topic, retrieval quality. v1.13
-(2026-12-09): the 7141-74 row covers spikes S7 and S8 of the note's v1.3
-(mission 7141-74); doc review fef5-15 refilled this paragraph. v1.12: the six
-7141-65 rows name where their text landed (mission 7141-75-spike-amendments,
-PR #33). v1.11: row for 7141-74's runner spikes; the 7141-69 row cites RFC-0013
-(mission 7141-74); doc review fef5-6 refilled this paragraph, gave the new row a
-link text like the other rows', added S3's temporary directories to its summary
-and stated the Intent's scope positively (D7141-125). v1.10: rows for the six
-7141-65 spike notes; doc review 4647-19 added their reviewers 4647-7 to 4647-12
-among those who touched the notes and made the writer lock, drop path and export
-memory rows match their notes. v1.9: mission 7141-73's `Since` markers in
-7141-7, 7141-13 and 7141-14, from 7141-71; the 7141-71 row cites RFC-0005,
-RFC-0008 and RFC-0014, and the 7141-61 row cites RFC-0012; doc review e44a-5e
-added agentic development v1.15 to the 7141-71 row and 7141-73 among those who
-touched the notes. v1.8: mission 7141-72's `Since` markers in 7141-5 for
-`npm@12.2.2` and CI's zizmor-action v0.8.1, and 7141-72 among those who touched
-the notes; doc review 7084-4 grouped the 7141-5 row's RFC-0008 markers. v1.7:
-rows for 7141-69 and 7141-71. v1.6: mission 7141-64's `Since` markers in 7141-5
-and 7141-14. v1.5: row for 7141-61. v1.4: doc review 806b-4: who added the later
-markers; the 7141-3 row credits 4305-5-errata-b. v1.3: mission 7141-46's markers
-in six notes; an Erratum may point to a later record. v1.2: leak check 7141-27's
-markers and the privacy-fix exception. v1.1: row for 7141-32. v1.0 (2026-12-09),
-mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
+and 8070-15-3-docrev-note join those who touched the notes; doc review
+8070-15-2-docrev-index added 7141-75-spike-amendments among those who added
+markers and refilled this paragraph. v1.16 (2026-12-09): row for 7141-78
+(mission 7141-78-results-arch, written by its delegate f899-1-research, verified
+by f899-2-verify); doc review f899-4-docrev-index numbered this entry after
+main's v1.15, added f899-2-verify and f899-3-docrev-note among those who touched
+the notes, made the row's Cited by cell say that no RFC cites the note yet, and
+refilled this paragraph. v1.15 (2026-12-09): row for 7141-80's Cursor context
+probe (mission 7141-80-cursor-context). v1.14 (2026-12-10): rows for the seven
+7141-67 search spike notes; doc review 43b2-8-docrev added their evidence and
+doc reviewers among those who touched the notes, gave the S3 and S8 rows the
+versions their fixes landed in and named the S4 row for its topic, retrieval
+quality. v1.13 (2026-12-09): the 7141-74 row covers spikes S7 and S8 of the
+note's v1.3 (mission 7141-74); doc review fef5-15 refilled this paragraph.
+v1.12: the six 7141-65 rows name where their text landed (mission
+7141-75-spike-amendments, PR #33). v1.11: row for 7141-74's runner spikes; the
+7141-69 row cites RFC-0013 (mission 7141-74); doc review fef5-6 refilled this
+paragraph, gave the new row a link text like the other rows', added S3's
+temporary directories to its summary and stated the Intent's scope positively
+(D7141-125). v1.10: rows for the six 7141-65 spike notes; doc review 4647-19
+added their reviewers 4647-7 to 4647-12 among those who touched the notes and
+made the writer lock, drop path and export memory rows match their notes. v1.9:
+mission 7141-73's `Since` markers in 7141-7, 7141-13 and 7141-14, from 7141-71;
+the 7141-71 row cites RFC-0005, RFC-0008 and RFC-0014, and the 7141-61 row cites
+RFC-0012; doc review e44a-5e added agentic development v1.15 to the 7141-71 row
+and 7141-73 among those who touched the notes. v1.8: mission 7141-72's `Since`
+markers in 7141-5 for `npm@12.2.2` and CI's zizmor-action v0.8.1, and 7141-72
+among those who touched the notes; doc review 7084-4 grouped the 7141-5 row's
+RFC-0008 markers. v1.7: rows for 7141-69 and 7141-71. v1.6: mission 7141-64's
+`Since` markers in 7141-5 and 7141-14. v1.5: row for 7141-61. v1.4: doc review
+806b-4: who added the later markers; the 7141-3 row credits 4305-5-errata-b.
+v1.3: mission 7141-46's markers in six notes; an Erratum may point to a later
+record. v1.2: leak check 7141-27's markers and the privacy-fix exception. v1.1:
+row for 7141-32. v1.0 (2026-12-09), mission 7141-28-research-index, from the
+notes on `main` at commit 281dd88.
 
 ## How to read a note
 
@@ -68,14 +68,15 @@ mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
 - **Who touched the notes.** Missions 7141-6, 7141-11 and 7141-15 verified them,
   reviewers 4647-7 to 4647-12 the 7141-65 notes, evidence reviewers 44f6-1,
   0cbb-1, ade7-1, ea19-1, becc-1, 9c43-1 and da58-1 the 7141-67 notes,
-  f899-2-verify the 7141-78 note, and 8070-15-1-evidence the v1.3 of the
-  7141-65 export memory note. 7141-16 made format-only doc reviews, as
-  4647-13 to 4647-18 did of the 7141-65 notes; 44f6-2, 0cbb-2, ade7-2, ea19-2,
-  becc-2, 9c43-2 and da58-2 doc-reviewed the 7141-67 notes, and
-  f899-3-docrev-note the 7141-78 note. 7141-18 added the first markers; later
-  ones came with the decisions they cite, or from leak check 7141-27, missions
-  7141-46, 7141-64, 7141-72, 7141-73 and 7141-75-spike-amendments, and
-  reviewers 4647-7, 4647-8 and f899-2-verify.
+  f899-2-verify the 7141-78 note, and 8070-15-1-evidence the 7141-65 export
+  memory note's v1.3. 7141-16 made format-only doc reviews, as 4647-13 to
+  4647-18 did of the 7141-65 notes; 44f6-2, 0cbb-2, ade7-2, ea19-2, becc-2,
+  9c43-2 and da58-2 doc-reviewed the 7141-67 notes, f899-3-docrev-note the
+  7141-78 note, and 8070-15-3-docrev-note the 7141-65 export memory note's
+  v1.3. 7141-18 added the first markers; later ones came with the decisions
+  they cite, or from leak check 7141-27, missions 7141-46, 7141-64, 7141-72,
+  7141-73 and 7141-75-spike-amendments, and reviewers 4647-7, 4647-8 and
+  f899-2-verify.
 
 ## Index
 
