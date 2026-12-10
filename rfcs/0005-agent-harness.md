@@ -791,7 +791,9 @@ requests carry that output and every observe-mode write in them is either
 one that a requirement test should have preceded or one that a bypass
 entry with its reason would cover; `observe` with a new trigger, and a
 fix to the hook first, when a write shows a case the hook misjudges.
-RFC-0008 gives the mutation gate's evidence and default.
+When fewer than ten counted pull requests carry that output, the default
+is `observe` with a new trigger that counts only pull requests carrying
+it. RFC-0008 gives the mutation gate's evidence and default.
 
 ### Review rules
 
@@ -1150,7 +1152,9 @@ Still needed for v1.7, each in its own change:
 - `docs/features.json`: features for REQ-HRN-250 to 267, `failing` until
   their tests pass.
 - Mission 7141-70 builds `agents/profiles/`, the generator's profile,
-  summary and gate checks, `tools/agent-gates/` and the hooks' new output.
+  summary and gate checks, `tools/agent-gates/` and the hooks' new output,
+  and a script that prints the total size of a delegate's placeholder
+  files against the room `context-profiles.md` gives its profile.
 
 ## Alternatives
 
@@ -1255,7 +1259,7 @@ fulfils is proved by its behavioural cases.
 | Unit: `session-context` with a generated `context-profiles.md` prints each profile's ID, path and total, and its whole output stays under 10,000 characters | REQ-HRN-256 |
 | Unit: the generated `code-reviewer` and `doc-reviewer` subagents of both harnesses hold the saved prompt, then the profile body, matching their snapshots | REQ-HRN-257 |
 | Unit over generated RFC trees: `rfc-summary.md` matches its snapshot, entries in number order with every field, ranges joined, the first eight question sentences cut at 160 characters and the count of all, links both ways; an RFC lacking its title line, status line or Summary fails, named with the part; one with no versions or questions shows "unversioned" and none; a 3,501-character entry and a 40,001-character file each fail, with each entry's size, and entries at the caps pass | REQ-HRN-258 to 260 |
-| Unit: a `gate-modes.json` whose gate lacks `since` or `decide-after`, names an unknown trigger, a zero count, or a commit not on `main` fails, named; the file of "Gate decisions" passes | REQ-HRN-262 |
+| Unit: a `gate-modes.json` whose gate lacks `since` or `decide-after`, names an unknown trigger, a zero count, or a commit not on `main` fails, named; the file of "Gate decisions" passes, and a gate in `enforce` mode without `since` or `decide-after` passes | REQ-HRN-262 |
 | Integration over throwaway repositories, with a recorded GitHub API: `feat:` first-parent commits after `since` count and `fix:` and `docs:` ones do not; only completed `mutation-full` runs on `main` count; a gate in `enforce` is skipped; at the threshold, `--issues` opens one issue with the count, the commits or runs, the action, the owner and a due date seven days on, and comments while it is open; below the threshold it opens and comments on none; without `--issues` it only prints | REQ-HRN-263, 264 |
 | Unit over generated trees: a principles file with two version entries fails, as does one entry without a link to the history file and an `AGENTS.md` with a version paragraph; the files of "Always-loaded text" pass | REQ-HRN-265 |
 | Live probes of [RFC-0014](0014-harness-evaluation.md): each profile reaches its kind of agent in Claude Code and Cursor | the Claude Code and Cursor columns of "Context profiles", by RFC-0014's requirements |
