@@ -1416,10 +1416,10 @@ The issue lists the evidence, per counted run and pull request:
 The owner's default (session commander, review after):
 
 - `enforce` when every mutant the `mutation` job reported on a changed
-  tier-3 line is either one a test could kill, a gap enforcement exists to
-  catch, or an equivalent mutant, which a "Surviving mutants" entry with
-  its reason lets through (REQ-BLD-101), and the job's median run time
-  stays within the slowest other `ci.yml` job's;
+  tier-3 line is either one a test could kill (a gap enforcement exists
+  to catch) or an equivalent mutant, which a "Surviving mutants" entry
+  with its reason lets through (REQ-BLD-101), and the job's median run
+  time stays within the slowest other `ci.yml` job's;
 - `observe` with a new `since` and `decide-after`, and a fix to the job
   first, when a reported mutant shows the job misjudging (a mutant on a
   line the pull request left unchanged, or requirement IDs other than
@@ -1829,7 +1829,6 @@ requires:
   `--issues` and `--release` modes, which "Script contract" gives the
   `harness-status` and `harness-review` jobs, and the check of
   `gates.yml`'s schedule (Unresolved questions).
-
 - `agents/prompts/code-reviewer.md`: REQ-BLD-097 and 098, in its "Test
   integrity" and "Tests first" steps.
 - The mutation tool's evaluation record, then `npm run mutation`, the
