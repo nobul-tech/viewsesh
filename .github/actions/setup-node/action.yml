@@ -1,0 +1,26 @@
+# Node setup for every Node job but `bootstrap` (RFC-0008 REQ-BLD-009 and
+# REQ-BLD-010; D7141-093). This is the stub of the red test commit: both
+# steps have their id, name, shell and env, and each run script exits 0.
+# The scripts arrive in the next commit (contract 305f-15-ci section 4):
+# the `node` step downloads the official archive of the `.node-version`
+# release for the runner's OS and architecture, checks its SHA-256 against
+# .github/tool-pins.json and puts its bin directory on PATH; the `npm` step
+# installs the `packageManager` npm and checks `npm --version`.
+name: Set up the pinned Node and npm
+description: >-
+  Installs the official Node archive of the .node-version release, checked
+  against the SHA-256 that .github/tool-pins.json pins for the runner, then
+  the packageManager npm (RFC-0008 REQ-BLD-009, REQ-BLD-010; D7141-093).
+runs:
+  using: composite
+  steps:
+    - id: node
+      name: Install the pinned Node (SHA-256 checked)
+      shell: bash
+      env:
+        NODE_DIST_URL: https://nodejs.org/dist
+      run: exit 0
+    - id: npm
+      name: Install the packageManager npm
+      shell: bash
+      run: exit 0
