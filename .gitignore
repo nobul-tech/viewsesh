@@ -36,10 +36,15 @@ harvesting/
 !/fixtures/synthetic/**/*.jsonl
 
 # Signing material stays on the maintainer's machine (D7141-064, D7141-090):
-# certificates and keys go in /secrets/, and keys never reach a repository.
+# certificates and keys go in /secrets/, and the key file types below stay
+# out of the repository wherever they sit (RFC-0010 keeps its manifest key
+# as a .pem).
 /secrets/
 *.p12
 *.p8
+*.pem
+*.key
+!/fixtures/synthetic/**/*.pem
 
 # Test output
 coverage/
