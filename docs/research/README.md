@@ -9,11 +9,14 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 [docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
 agents reading this repository.
 
-v1.17 (2026-12-10): the 7141-65 export memory row names the note's v1.3,
-job 148598447763's result and its markers (mission
-7141-75-spike-amendments, delegate 8070-15-export-v13). v1.16
-(2026-12-09): row for 7141-78 (mission 7141-78-results-arch, written by
-its delegate f899-1-research, verified by f899-2-verify); doc review
+v1.17 (2026-12-10): the 7141-65 export memory row names the note's v1.3, job
+148598447763's result, its evidence check and its markers (mission
+7141-75-spike-amendments, delegate 8070-15-export-v13), and 8070-15-1-evidence
+joins those who touched the notes; doc review 8070-15-2-docrev-index added
+7141-75-spike-amendments among those who added markers and refilled this
+paragraph. v1.16
+(2026-12-09): row for 7141-78 (mission 7141-78-results-arch, written by its
+delegate f899-1-research, verified by f899-2-verify); doc review
 f899-4-docrev-index numbered this entry after main's v1.15, added f899-2-verify
 and f899-3-docrev-note among those who touched the notes, made the row's Cited
 by cell say that no RFC cites the note yet, and refilled this paragraph. v1.15
@@ -64,14 +67,15 @@ mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
   changed (leak check 7141-27).
 - **Who touched the notes.** Missions 7141-6, 7141-11 and 7141-15 verified them,
   reviewers 4647-7 to 4647-12 the 7141-65 notes, evidence reviewers 44f6-1,
-  0cbb-1, ade7-1, ea19-1, becc-1, 9c43-1 and da58-1 the 7141-67 notes, and
-  f899-2-verify the 7141-78 note. 7141-16 made format-only doc reviews, as
+  0cbb-1, ade7-1, ea19-1, becc-1, 9c43-1 and da58-1 the 7141-67 notes,
+  f899-2-verify the 7141-78 note, and 8070-15-1-evidence the v1.3 of the
+  7141-65 export memory note. 7141-16 made format-only doc reviews, as
   4647-13 to 4647-18 did of the 7141-65 notes; 44f6-2, 0cbb-2, ade7-2, ea19-2,
   becc-2, 9c43-2 and da58-2 doc-reviewed the 7141-67 notes, and
   f899-3-docrev-note the 7141-78 note. 7141-18 added the first markers; later
   ones came with the decisions they cite, or from leak check 7141-27, missions
-  7141-46, 7141-64, 7141-72 and 7141-73, and reviewers 4647-7, 4647-8 and
-  f899-2-verify.
+  7141-46, 7141-64, 7141-72, 7141-73 and 7141-75-spike-amendments, and
+  reviewers 4647-7, 4647-8 and f899-2-verify.
 
 ## Index
 
@@ -101,7 +105,7 @@ counts the "adopt now" verdicts the verifier lowered.
 | [7141-65 drop path](7141-65-drop-path.md) | 7141-65-spikes (4647-2-drop) | 2026-12-09 | Spike: `webUtils.getPathForFile` on a dropped directory in sandboxed Electron 45.6.2, through CDP drops, on macOS locally and on Ubuntu and Windows runners | 4647-8-rv-drop: 43 / 3 / 2, the refuted claims corrected in v1.1 | `Since` for RFC-0001 v1.12's REQ-SEC-401 | [RFC-0001][rfc1] v1.15 (PR #33) |
 | [7141-65 Electron permission](7141-65-electron-permission.md) | 7141-65-spikes (4647-3-perm) | 2026-12-09 | Spike: Electron 45.6.2's main process and `utilityProcess` under Node's permission model, unfused and with release fuses, on macOS, Ubuntu and Windows | 4647-9-rv-perm: 50 / 4 / 2, the refuted claims corrected in v1.1 | none | [RFC-0001][rfc1] v1.15 (PR #33) |
 | [7141-65 100k rows](7141-65-100k-rows.md) | 7141-65-spikes (4647-4-rows) | 2026-12-09 | Spike: opening, scrolling and searching a 100,000-record synthetic session on the reference machine (React, TanStack Virtual, script-owned scrolling, `node:sqlite` FTS5) | 4647-10-rv-rows: 68 / 8 / 3, the refuted claims corrected in v1.1 | none | [RFC-0001][rfc1] v1.15 (PR #33) |
-| [7141-65 export memory](7141-65-export-memory.md) | 7141-65-spikes (4647-5-pdf) | 2026-12-09 | Spike: PDF export memory per chunk on the reference machine, benign and hostile synthetic content, chunk sizes 1 to 32 Mi rendered code units, one window or a window per chunk | 4647-11-rv-pdf: 91 / 16 / 5, the refuted claims corrected in v1.1; v1.3 adds job 148598447763 (the whole 1 GiB `bad-alt` line) from its log | `Erratum` v1.3 in sections 6 and 8 (that line's run time); `Since` v1.3 for its 1,691.9 MiB peak (findings 5 and 7, sections 2 and 5) and its run time (section 8, Verification) | [RFC-0001][rfc1] v1.15 (PR #33) |
+| [7141-65 export memory](7141-65-export-memory.md) | 7141-65-spikes (4647-5-pdf) | 2026-12-09 | Spike: PDF export memory per chunk on the reference machine, benign and hostile synthetic content, chunk sizes 1 to 32 Mi rendered code units, one window or a window per chunk | 4647-11-rv-pdf: 91 / 16 / 5, the refuted claims corrected in v1.1; v1.3 adds job 148598447763 (the whole 1 GiB `bad-alt` line) from its log, checked by 8070-15-1-evidence: 105 / 4 / 0, the refuted claims corrected in v1.3 | `Since` (2026-12-10) for that job's 1,691.9 MiB peak (findings 5 and 7, sections 2 and 5) and its run time (sections 6 and 8, Verification) | [RFC-0001][rfc1] v1.15 (PR #33) |
 | [7141-65 Vitest in Electron](7141-65-vitest-electron.md) | 7141-65-spikes (4647-6-vitest) | 2026-12-09 | Spike: `vitest run` under Electron 45.6.2's Node with `ELECTRON_RUN_AS_NODE=1` on every runner of RFC-0008's platform matrix (RFI 8097-4-5) | 4647-12-rv-vitest: 47 / 3 / 2, the refuted claims corrected in v1.1 | none | [RFC-0008][rfc8] v1.12 and the Vitest record v1.2 (PR #33) |
 | [7141-67 S1 runtime](7141-67-s1-wasm-runtime.md) | 7141-67-search-spikes (43b2-1-s1-wasm) | 2026-12-09 | Spike S1: `onnxruntime-web`'s WebAssembly path with `@huggingface/tokenizers` and three embedding models under `node --permission` on Node 24 and 26 and in Electron 45.6.2's utility process, on macOS and every Ubuntu and Windows runner, with a network audit; also the downloads and harness the later spikes share | 44f6-1-s1-evrev: every number recomputed, fixes applied in v1.1 | none | [RFC-0012][rfc12] |
 | [7141-67 S2 throughput](7141-67-s2-throughput.md) | 7141-67-search-spikes (43b2-2-s2-speed) | 2026-12-09 | Spike S2: embedding throughput of three models by length, batch size and thread count on the reference runner, other runners and macOS, and first-build times projected to the corpus, 10 GB, 50 GB and 300 GB | 0cbb-1-evidence: all 401 table values matched the raw logs; 14 issues fixed in v1.2 | none | none yet; text proposed for [RFC-0012][rfc12] |
