@@ -9,10 +9,10 @@
 
 Versions:
 
-- v1.16 (2026-12-09, mission 8070-14-rfc12-pr for orchestrator
+- v1.17 (2026-12-10, mission 8070-14-rfc12-pr for orchestrator
   7141-75-spike-amendments): spikes S2 to S5, S8 and the scale
   projection of mission 7141-67, from its proposals checked against its
-  notes, and D7141-147.
+  notes, D7141-147, and D7141-149 and 150 where they bear on them.
   - New: REQ-SRC-320, one input per inference (S2, S4, S5); 321,
     all-capitals queries lower-cased (S4); 322, T2's correction embedded
     (S4); 323, the approximate label (S4); 324, int8 ranges fixed per
@@ -21,24 +21,28 @@ Versions:
     never an inference's input.
   - Meanings changed (old -> new): REQ-SRC-046 "size each batch so that
     its embedding takes at most 2 s (target, spike S2)" -> end each batch
-    at 32 vectors or 2 s, whichever comes first (S8); 060 also records
-    the int8 ranges; 065 "at one thread" -> one input per inference, at
-    one runtime thread and at the largest count viewsesh uses (S5); 082
-    "2,000,000 vectors ... within 1 s at p95 (target, spike S3)" ->
-    1,900,000 vectors within 300 ms (S3), checked against the slowest
-    runner CPU class seen (the session commander's ruling on RFI ade7-1,
-    in "Terms"); 155 "candidate count of vectors (400 until spike S4
-    sets it)" -> k = 400 × (N / 20,000)^(2/3), rounded up, from 400 to
-    1,000, ties by text SHA-256 and window (S4, S3); 156 "the dot
-    product of int8 vectors" -> the float32 query against the
-    dequantised int8 vector, never an integer dot product of codes (S4);
-    197 "The main process shall start the index process at the lowest OS
-    priority" -> the index process sets its own lowest priority before
-    it loads a model or starts an index worker (S8); 301 "at least 1 and
-    at most half the logical CPUs (target, spike S2)" -> 1 on 4 or fewer
-    logical CPUs, else the smaller of 4 and a quarter of them (S2). The
-    targets of 224, 235, 236 and 294 no longer name a spike that did not
-    set them; their values are unchanged.
+    at 32 vectors (S8) or 2 s (target, set by no spike), whichever comes
+    first; 060 also records the int8 ranges; 065 "at one thread" -> one
+    input per inference, at one runtime thread and at the largest count
+    viewsesh uses, under the floor Node, the `.node-version` Node and
+    Electron's utility process (S5); 082 "2,000,000 vectors ... within
+    1 s at p95 (target, spike S3)" -> 1,900,000 vectors within 300 ms at
+    p95 of warm queries (S3), on the reference machine, which "Terms"
+    now defines as the commander's Mac (D7141-149); 155 "candidate count
+    of vectors (400 until spike S4 sets it)" -> k = 400 × (N /
+    20,000)^(2/3), rounded up, from 400 to 1,000, ties by text SHA-256
+    and window (S4's depths and S3's fetch times; the rounding, the cap
+    and the tie rule are design choices); 156 "the dot product of int8
+    vectors" -> the float32 query against the dequantised int8 vector,
+    never an integer dot product of codes (S4); 197 "The main process
+    shall start the index process at the lowest OS priority" -> the
+    index process sets its own lowest priority before it loads a model
+    or starts an index worker (S8); 301 "at least 1 and at most half the
+    logical CPUs (target, spike S2)" -> 1 on 4 or fewer logical CPUs,
+    else the smaller of 4 and a quarter of them (from S2's
+    runtime-thread scaling; index workers not measured, Unresolved
+    question 9). The targets of 224, 235, 236 and 294 no longer name a
+    spike that did not set them; their values are unchanged.
   - D7141-147 closes Unresolved question 1: `search.semantic` is on by
     default, labelled alpha. Summary, Motivation and the RFC-0011 texts
     of "Changes other documents need" follow, and a new item there lists
@@ -49,19 +53,49 @@ Versions:
     inference, index workers), "Keyword index maintenance" (S8's
     fragmentation; no spike has timed a merge step or a rebuild),
     "Scale" (S3's sizes and query times; the approximate index from
-    about 2 million vectors, in v0.2; S2's build times; the model
-    stays), "Generations", "Model supply", "CLI" and "Spikes", with
-    Alternatives, the test plan and Sources. New Unresolved questions:
-    8, blink-8M as a first pass; 9, index workers or runtime threads,
-    and REQ-SEC-466's bound. The commander's rulings on RFIs 44f6-1 and
+    about 2 million vectors, in v0.2; S2's build times as data, not
+    targets, D7141-149; the model stays), "Generations", "Model supply",
+    "CLI" and "Spikes", with Alternatives, the test plan and Sources. New
+    Unresolved questions: 8, blink-8M as a first pass, which mission
+    7141-79 tests (D7141-150); 9, index workers or runtime threads, and
+    REQ-SEC-466's bound. The commander's rulings on RFIs 44f6-1 and
     44f6-2 are carried by REQ-SRC-118, 173 and 174 and REQ-SEC-464's
-    test row ("Spikes"). RFC-0002 v1.14 adds REQ-STO-101 (S8).
+    test row ("Spikes"). RFC-0002 v1.15 adds REQ-STO-101 (S8).
   - Where a proposal and its note differ, the note's verified figures
-    are used: the 300 ms target at 1,900,000 vectors, as S3 measured;
-    32-record write transactions of at most 71.4 ms (124 ms was a batch
-    of 256); 42% to 57% of nDCG@10 lost by an integer dot product; the
-    500 ms crossing at about 125 to 233 GB; Windows' priority class not
-    run.
+    are used: the 300 ms target at 1,900,000 vectors, the count S3
+    measured; 32-record write transactions of at most 71.4 ms (124 ms
+    was a batch of 256); 42% to 57% of nDCG@10 lost by an integer dot
+    product; the 500 ms crossing at about 125 to 233 GB; Windows'
+    priority class not run.
+  - Fidelity reviews 8070-14-1 to 8070-14-4 (one check per changed
+    requirement) applied: scope and labels of S2, S3, S5 and S8 figures,
+    S2 v1.3's memory in GiB and blink-8M's 7,300, and REQ-STO-101's test
+    row repeating S8's sequence.
+- v1.16 (2026-12-10, mission 7141-67-search-spikes): citations only, no
+  requirement changed: spikes S1 and S6, cited as "in that mission's pull
+  request", now link to their notes, [7141-67 S1][s1] and [7141-67 S6][s6],
+  in Design ("Semantic leg" and "Spikes") and Sources. Doc review
+  43b2-8-docrev refilled this entry and the "Semantic leg" Runtime item.
+- v1.15 (2026-12-09, mission 7141-74-files-logging-rfc): follows
+  [RFC-0013](0013-application-files-and-logging.md), "Changes other
+  documents need": REQ-SRC-182 lets the search process write files only
+  in its own `work/<id>/` under the cache role (RFC-0013 REQ-SEC-506,
+  REQ-PTH-032), and its test row checks that directory's `owner.lock`
+  and SQLite's temporary files, and the search process's log records
+  relayed to the main process (RFC-0013 REQ-LOG-011); "The search index
+  file" names the markers on `index/` (RFC-0013 REQ-SEC-518, 520, 521),
+  with the `SearchIndex` module writing `index/CACHEDIR.TAG`; the closed
+  questions on markers and the log relay, "Security and privacy" and
+  Sources cite RFC-0013, now written. Doc review fef5-14: "The search
+  index file" names the CLI beside the main process and, on Windows, the
+  whole library, as REQ-SEC-520 and 521 say; a paragraph of "Security
+  and privacy" refilled. Conformance review fef5-11: REQ-SRC-182 holds
+  one obligation, and the log relay is checked in its test row; "The
+  search index file" and "Security and privacy" cite RFC-0002's
+  REQ-SEC-061 and 094 for the library's permissions, and "Security and
+  privacy" says that Spotlight may index the library's file names and
+  sizes and extracts no text (D7141-146). Doc review 2cd1-6: wording
+  only.
 - v1.14 (2026-12-09, orchestrator 7141-68-search-rfc, pull request 2 of
   mission 7141-68): status text only, no requirement changed: "Changes
   other documents need" records that its items are made (pull request 11
@@ -433,7 +467,7 @@ Terms:
 | Runtime epoch | an integer in the model manifest that a pull request raises when a runtime change moves vectors past REQ-SRC-224's tolerance |
 | Tiers | T0 exact, T1 variants, T2 spelling, T2' near spellings (Design, "Keyword leg") |
 | Leg | the keyword leg (tiers and filters) or the semantic leg |
-| Reference machine | RFC-0001's; a target set on it is checked against the slowest runner CPU class seen, the class recorded per run (session commander's ruling on RFI ade7-1, review after) |
+| Reference machine | the commander's Mac, an Apple M5 Max with 128 GB, where RFC-0012's performance targets are set and checked, never on CI runners (D7141-149); a spike's runner figures are data, not targets |
 
 ### Keyword search
 
@@ -573,7 +607,7 @@ Terms:
 | REQ-SRC-111 | The search process shall open `viewsesh.db` and the search index read-only, on connections of its own. [example] |
 | REQ-SRC-180 | The search process shall take neither `viewsesh.lock` nor `index/search.lock`. [example] |
 | REQ-SRC-181 | The search process shall read only committed snapshots. [example] |
-| REQ-SRC-182 | The search process shall write no file other than the product log records that RFC-0001 REQ-SEC-020 routes. [example] |
+| REQ-SRC-182 | The search process shall write no file outside its own `work/<id>/` directory under RFC-0013's cache role (RFC-0013 REQ-SEC-506, REQ-PTH-032). [example] |
 | REQ-SRC-112 | While an ingest, reparse, migration or other writing job runs, or the index process embeds, a search shall read a committed snapshot on the search process's own read-only connection. [example] |
 | REQ-SRC-183 | While an ingest, reparse, migration or other writing job runs, or the index process embeds, RFC-0001 REQ-UI-032's first-page bound shall hold. [example] |
 | REQ-SRC-113 | The search process shall run the semantic leg (query embedding, scan and rescoring) in its query worker, a worker thread, so that the keyword leg never waits on WebAssembly. [example] |
@@ -723,7 +757,7 @@ Terms:
 | REQ-SRC-222 | When a generation becomes `ready`, viewsesh shall delete the vectors of every older generation in the background. [example] |
 | REQ-SRC-064 | A release that changes the generation key by a new model shall also bundle the previous release's model files, so that the previous generation keeps answering while the new one builds. [example] |
 | REQ-SRC-223 | In a library whose only generation the build cannot use (REQ-SRC-062), the semantic leg shall use the new generation, with its coverage. [example] |
-| REQ-SRC-065 | If a pull request changes the runtime's or the tokenizer's version, then CI shall embed the committed synthetic set, one input per inference, at one runtime thread and at the largest runtime thread count viewsesh uses. [example] |
+| REQ-SRC-065 | If a pull request changes the runtime's or the tokenizer's version, then CI shall embed the committed synthetic set, one input per inference, at one runtime thread and at the largest runtime thread count viewsesh uses, under the floor Node, the `.node-version` Node and Electron's utility process. [example] |
 | REQ-SRC-224 | If a pull request changes the runtime's or the tokenizer's version, then CI shall fail unless every embedding of REQ-SRC-065 has its golden vector's SHA-256 or, where one differs, every embedding has a cosine similarity of at least 0.999 (target) with its golden vector, or the pull request raises the runtime epoch. [example] |
 | REQ-SRC-066 | A record's provenance panel (RFC-0001 REQ-UI-022) shall name, for each of its vectors, the generation and the runtime version, tokenizer library version and thread count of the batch that embedded it. [example] |
 
@@ -748,7 +782,7 @@ Terms:
 | REQ-SRC-080 | viewsesh shall meet this RFC's requirements on a library of 50 GB of distinct-line content (target for v0.1's tens of GB, D7141-114), tested on a generated library with the text shares of spike S6. [example] |
 | REQ-SRC-081 | While the index process embeds, RFC-0001 REQ-STO-002's main-process lag bound shall hold. [example] |
 | REQ-SRC-229 | While the index process embeds, RFC-0001 REQ-UI-032's first-page bound shall hold. [example] |
-| REQ-SRC-082 | On the reference machine with 1,900,000 vectors in the answering generation and the index process embedding, the semantic leg (query embedding, scan and rescoring) shall finish within 300 ms at p95 (target). [example] |
+| REQ-SRC-082 | On the reference machine with 1,900,000 vectors in the answering generation and the index process embedding, the semantic leg (query embedding, scan and rescoring) shall finish within 300 ms at p95 of warm queries (target). [example] |
 | REQ-SRC-083 | If a keyword query's estimated match count, the smallest document count among its required terms, exceeds 20,000 (target, set on the reference machine), then viewsesh shall show the 50 matches most recently added first, labelled "most recently added, ranking". [example] |
 | REQ-SRC-230 | If a keyword query's estimated match count, the smallest document count among its required terms, exceeds 20,000 (target, set on the reference machine), then viewsesh shall rank the matches in record-ID chunks until REQ-SRC-084's bound. [example] |
 | REQ-SRC-231 | When the ranking of REQ-SRC-230 reaches REQ-SRC-084's bound, viewsesh shall say the ranking is incomplete. [example] |
@@ -885,10 +919,14 @@ had started before stayed at nice 0 (S8 section 2). S8 timed queries to
 their 50th result, unpainted, on a 200,000-record synthetic library on
 `ubuntu-24.04` (runs 48393831701, 48401839346 and 48409655656): with the
 embedding process at priority 19 and one runtime thread, no repeat's p99
-passed 325 ms and the semantic p99 was 57 to 65 ms against 55 ms idle;
-the same process at four threads and priority 0 put 63 of 104 prefix
-queries over 500 ms (p99 710 ms); embedding in the query process gave
-p95 of 1.8 to 8.0 s (S8 sections 1 and 3). Write transactions of 32
+passed 325 ms and the semantic p99 was 57 to 65 ms against 55 ms idle in
+run 48393831701 (44 against 43 ms and 49 to 50 against 39 ms in the two
+later runs, through a 256-record commit); the same process at four
+threads and priority 0 put 63 of 104 prefix queries over 500 ms (p99 710
+ms); embedding in the query process gave p95 of 1.8 to 8.0 s with
+inference groups of 8 texts, and with one text per inference at four
+threads still put 21 of 94 prefix queries over 500 ms, the slowest
+808 ms (S8 sections 1 and 3). Write transactions of 32
 records took at most 71.4 ms per repeat and no query met `SQLITE_BUSY`
 (S8 section 3). S8 did not run Windows' priority class, Electron's
 utility process or a library beyond about 214,000 records (S8 section
@@ -901,14 +939,18 @@ mode, with `application_id` `0x76737263` (ASCII `vsrc`), its own
 `user_version` and migrations, `secure_delete` on, and its own writer
 lock, `index/search.lock`, locked as RFC-0002's `viewsesh.lock` is. Only
 the `SearchIndex` module in `packages/core` opens them, through SQLite,
-with RFC-0002 REQ-SEC-061's owner-only modes. One directory holds all
-derived index files, so backups and OS indexers skip it while every
+with the permissions of RFC-0002 REQ-SEC-061 and 094. One directory holds
+all derived index files, so backups and OS indexers skip it while every
 evidence file stays backed up: derived data, `index/` and `work/`
 included, is excluded from backups and OS indexers with uniform names,
-and the library is marked for indexers to skip (D7141-133, to be
-recorded by mission 7141-72). The markers that do it follow RFC-0013
-(directories and logging, being written), which sets them for every
-derived directory at once.
+and the library is marked for indexers to skip (D7141-133). The markers
+that do it follow [RFC-0013](0013-application-files-and-logging.md),
+which sets them for every derived directory at once: the `SearchIndex`
+module writes `index/CACHEDIR.TAG` when it creates `index/` (RFC-0013
+REQ-SEC-518), and at each library open the app's main process, or the
+CLI outside Node's permission model, excludes `index/` from Time Machine
+on macOS and marks the whole library, `index/` included, not to be
+content-indexed on Windows (RFC-0013 REQ-SEC-520, 521).
 
 **D7141-047 and P3.** D7141-047 makes the library one SQLite database that
 stores each distinct line once; D7141-116 reads it as the evidence store
@@ -1007,14 +1049,14 @@ the mapper gave 0 errors.
   and S2 showed no speed reason to fall back (Design, "Scale").
 - **Runtime.** `onnxruntime-web` 1.31.1's Node build, WebAssembly only,
   one thread, with `@huggingface/tokenizers` 0.2.0 (D7141-110). Spike S1
-  of mission 7141-67 (research 7141-67, in its pull request) ran all three
-  models with it under `node --permission` on Node 24.22.3 and 26.13.1
-  and in Electron 45.6.2's utility process, on macOS 27 (M5 Max), Ubuntu
-  24.04 and 26.04 (x64 and arm64), `windows-2025` and `windows-11-arm`,
-  and saw 0 network sockets on macOS and Linux (measured). Its `.wasm` is
-  14.8 MB. Each package needs its tool evaluation and Phase 2 approval
-  (D7141-069, RFC-0004 REQ-SEC-151); `onnxruntime-web` declares two stale
-  dependencies it does not use, a yellow flag for its record (S1).
+  of mission 7141-67 ([research 7141-67 S1][s1]) ran all three models
+  with it under `node --permission` on Node 24.22.3 and 26.13.1 and in
+  Electron 45.6.2's utility process, on macOS 27 (M5 Max), Ubuntu 24.04
+  and 26.04 (x64 and arm64), `windows-2025` and `windows-11-arm`, and saw
+  0 network sockets on macOS and Linux (measured). Its `.wasm` is 14.8 MB.
+  Each package needs its tool evaluation and Phase 2 approval (D7141-069,
+  RFC-0004 REQ-SEC-151); `onnxruntime-web` declares two stale dependencies
+  it does not use, a yellow flag for its record (S1).
 - **Input and chunking.** Natural-language text is 2.8% of line bytes;
   tool output 24.8%, tool-call arguments 3.4%, base64 9.4%, harness
   payloads 28.2% (measured, S6 section 1), so embedding record text alone
@@ -1069,12 +1111,14 @@ the mapper gave 0 errors.
   8). S4 also suggests embedding the query as typed as well and fusing
   both lists, which the fusion design of D7141-148 can take up.
 - **Reproducibility.** One input per inference gave identical float32
-  vectors, int8 codes and binary codes in spike S5's 90 runs (Design,
-  "Indexing"), and S1's 83 runs per model at one thread had identical
-  SHA-256s too, so the same text embeds to the same vector on every
-  platform, runtime and thread count they ran. Each vector names the
-  runtime and thread count that made it (REQ-SRC-066). Nothing more is
-  claimed ("Security and privacy", "Claims").
+  vectors, int8 codes and binary codes in spike S5's 90 runs, on every
+  platform, runtime and thread count S5 ran (Design, "Indexing"). S1's 83
+  runs per model, each one padded batch of the same six texts at one
+  thread, had identical SHA-256s too, so a fixed batch repeats as well; a
+  text embedded in a batch with others gets another vector (S4 section 2,
+  S5 section 1). Each vector names the runtime and thread count that made
+  it (REQ-SRC-066). Nothing more is claimed ("Security and privacy",
+  "Claims").
 
 ### Fusion
 
@@ -1126,50 +1170,55 @@ reparse's records get new IDs, but texts already embedded cost nothing
 new lines.
 
 **One input per inference.** Spike S5 embedded synthetic texts alone and
-in batches with each model on 7 runner images and the M5 Max, at 1, 2
-and 4 runtime threads under Node 26.13.1, and at 1 and 4 in Electron
-45.6.2's utility process on 3 of those 8 machines (run 48389253582). One
-text per inference gave identical float32 vectors, int8 codes and binary
-codes in all 90 runs, 47,520 vectors; the same text in a batch of 8, or
-beside a text of 510 to 512 tokens, never matched its vector alone (0 of
-96 per granite model; cosine 0.916 to 0.984 for granite-97m; 4.7% to
-12.8% of binary bits flipped over both granite models) ([S5][s5]
-sections 1, 3 and 4). Both granite int8 files hold 48
-`DynamicQuantizeLinear` nodes, whose activation scale spans the whole
-batch tensor (the inferred cause, S5 section 5). S4 saw the same: none
-of 1,830 queries kept its vector when embedded alone instead of in
-padded batches, and the exact float32 top 10 of the two embeddings
-agreed on 34.9% ([S4][s4] section 2). So every inference takes one input
-(REQ-SRC-320), and a batch is a commit unit, never an inference's input
-("Terms"). One input costs nothing: on S6's length mix, batch 1 was the
-fastest batch size on every machine spike S2 ran but `xcode-27` at four
-threads, since batches of 8 and 32 add 9% and 42% padding tokens
-([S2][s2] section 4). A later model may batch inputs only after it
-passes a batch-invariance test with production padding (S5 section 7),
-a change to this RFC. A batch ends at 32 vectors or 2 s of embedding
-(REQ-SRC-046): S8's write transactions of 32 records took at most
-71.4 ms per repeat, and its batches of 256 at one thread on the runner became
-searchable 66 to 75 s after they started (inferred, [S8][s8] section 3).
+in batches with each model on 7 runner images and the M5 Max, at 1, 2 and
+4 runtime threads under Node 26.13.1, and at 1 and 4 in Electron 45.6.2's
+utility process on 3 of those 8 machines (run 48389253582). One text per
+inference gave identical float32 vectors, int8 codes and binary codes in
+all 90 runs, 36,000 vectors (47,520 with the batched layouts, which each
+run also reproduced bit for bit); the same text in a batch of 8, or beside
+a text of 510 to 512 tokens, never matched its vector alone (0 of 96 per
+granite model; cosine 0.916 to 0.984 for granite-97m; 4.7% to 12.8% of
+binary bits flipped over both granite models) ([S5][s5] sections 1, 3 and
+4). Both granite int8 files contain the operator name
+`DynamicQuantizeLinear` 48 times (a string count, not a parsed graph), an
+operator whose activation scale spans the whole input tensor, here the
+batch (the inferred cause, S5 section 5). S4 saw the same: none of 1,830
+queries kept its vector when embedded alone instead of in padded batches,
+and the exact float32 top 10 of the two embeddings agreed on 34.9%
+([S4][s4] section 2). So every inference takes one input (REQ-SRC-320),
+and a batch is a commit unit, never an inference's input ("Terms"). One
+input costs nothing: on S6's length mix, batch 1 was the fastest batch
+size on every machine spike S2 ran but `xcode-27` at four threads, since
+batches of 8 and 32 add 9% and 42% padding tokens ([S2][s2] section 4). A
+later model may batch inputs only after it passes a batch-invariance test
+with production padding (S5 section 7), a change to this RFC. A batch ends
+at 32 vectors or 2 s of embedding (REQ-SRC-046): S8's write transactions
+of 32 records took at most 71.4 ms per repeat, and its batches of 256 at
+one thread on the runner became searchable 66 to 75 s after they started
+(inferred, [S8][s8] section 3).
 
 **Index workers.** Every embedding runs at one runtime thread
 (REQ-SRC-300), and the index process gets its parallelism from index
-workers: worker threads that each embed whole batches, 1 on a machine
-with 4 or fewer logical CPUs, else the smaller of 4 and a quarter of the
+workers: worker threads that each embed whole batches, 1 on a machine with
+4 or fewer logical CPUs, else the smaller of 4 and a quarter of the
 logical CPUs, unless `search.indexWorkers` sets the number (REQ-SRC-301,
-325). The number is S2's: on four logical CPUs, four runtime threads
-took every core for 1.86 to 1.89 times one thread's rate on the x64
-runners (3.62 to 3.66 times on arm64), and 1.10 times on the 3-vCPU
-`xcode-27` (S2 section 6), while beside four threads on `ubuntu-24.04`
-S8 measured keyword p99 1.4 to 1.7 times and semantic p99 2.5 to 2.8
-times higher than idle (S8 section 1). S2 and S8 ran runtime threads
-within one inference session; index workers, each holding a model
-session of its own, were not measured (Unresolved question 9). Each
-thread that embeds yields a macrotask between inferences (REQ-SRC-326):
-in S8 a loop awaiting `onnxruntime-web` inferences kept a 100 ms timer in
-its own thread from firing until the loop ended (10.1 to 11.0 s), and a
-`setImmediate` after each inference call let it fire after one or two
-calls (verified on the runner and the M5 Max; I/O and IPC callbacks
-inferred to wait alike, S8 section 5.1).
+325). The number is S2's: on four logical CPUs, four runtime threads took
+every core for 1.86 to 1.89 times one thread's rate on the x64 runners
+(3.62 to 3.66 times on arm64), and 1.10 times on the 3-vCPU `xcode-27`,
+for granite-97m on S6's length mix (S2 section 6), while beside four
+threads on `ubuntu-24.04` S8 measured keyword p99 1.4 to 1.7 times and
+semantic p99 2.5 to 2.8 times higher than idle (S8 section 1). On four-CPU
+arm64 machines, where four threads gained about 3.7 times and the
+one-worker rule costs most, whether to run more is open: no query
+contention was measured there (S2 sections 6 and 10). S2 and S8 ran
+runtime threads within one inference session; index workers, each holding
+a model session of its own, were not measured (Unresolved question 9).
+Each thread that embeds yields a macrotask between inferences
+(REQ-SRC-326): in S8 a loop awaiting `onnxruntime-web` inferences kept a
+100 ms timer in its own thread from firing until the loop ended (10.1 to
+11.0 s), and a `setImmediate` after each inference call let it fire after
+one or two calls (verified on the runner and the M5 Max; I/O and IPC
+callbacks inferred to wait alike, S8 section 5.1).
 
 The index process's main thread reads each batch's records in a short read
 transaction, hands the batches out in ascending record ID and commits them
@@ -1400,8 +1449,9 @@ bytes (estimate):
 The search index takes about 530 bytes per vector (int8, code, keys and
 map rows; estimate). Spike S3's store, a packed binary code and an int8
 row per vector with no keys or map rows, took 459 bytes per vector on
-disk, about 16 to 18 MB per GB of transcript, and the codes 48 bytes per
-vector in memory (measured, [S3][s3] section 1). The keyword index takes
+disk and the codes 48 bytes per vector in memory (measured, [S3][s3]
+section 1), about 16 to 18 MB per GB of transcript at S6's vector
+density (estimate). The keyword index takes
 S6's 262 to 294 MB for the corpus's message and tool text (S6 section
 6), plus harness text, 28.2% of line bytes, at S6's 0.43 to 0.44 index
 bytes per text byte: the `harness` column about doubles it (Unresolved
@@ -1410,7 +1460,8 @@ questions).
 **Query time.** Spike S3 timed the whole semantic path (a 6- to 32-token
 query embedded at one thread, a binary scan, int8 rescoring of the top
 400, the top 50) over random vectors with synthetic queries, on two
-`ubuntu-24.04` runner VMs, run 48404154915 (S3 sections 1 and 2). Warm
+`ubuntu-24.04` runner VMs, run 48404154915 (S3 sections 1 and 2); like
+every runner figure here, these are data, not targets (D7141-149). Warm
 p95 over both VMs:
 
 | Content | Vectors | One thread, codes read from `node:sqlite` per query | Four worker threads, codes in memory |
@@ -1422,20 +1473,25 @@ p95 over both VMs:
 | 308 to 343 GB | 12,000,000 | 699 to 764 ms | 312 to 329 ms |
 
 The slowest warm query took 852 ms (12,000,000 vectors, one thread, k of
-1,000), within RFC-0002 REQ-SEC-060's 2 s. Two earlier runs on other
-VMs give about 244 to 262 ms at 1,900,000 vectors on the one-thread path
-(inferred by S3's evidence review, S3 section 3), within REQ-SRC-082's
-300 ms. That path crosses 500 ms at p95 at about 4.9 to 8.2 million
-vectors, about 125 to 233 GB of transcript, depending on the runner VM
-(7.2 and 8.2 million by a fit to run 48404154915's VMs; about 4.9 and
-5.0 million inferred for the earlier runs' VMs; S3 section 5). From a
-cold page cache the first one-thread query read every code from disk:
-1.09 to 1.41 s at 5,000,000 vectors and 2.37 to 3.24 s at 12,000,000
+1,000), within RFC-0002 REQ-SEC-060's 2 s. Two earlier runs on other VMs
+give about 244 to 262 ms at 1,900,000 vectors on the one-thread path at k
+= 400 (inferred by S3's evidence review, S3 section 3). At REQ-SRC-155's k
+of 1,000 for that count, run 48404154915's VMs took 237 to 243 ms at p95
+on that path (measured, S3 section 3). On the M5 Max, the reference
+machine (D7141-149), the one-thread path took 158 ms at p95 at 1,900,000
+vectors and k = 400, with the file cached and other work running (S3
+section 4); S3 ran no embedding beside its queries, so REQ-SRC-082's 300
+ms stays a target. That path crosses 500 ms at p95 at about 4.9 to 8.2
+million vectors, about 125 to 233 GB of transcript, depending on the
+runner VM (7.2 and 8.2 million by a fit to run 48404154915's VMs; about
+4.9 and 5.0 million inferred for the earlier runs' VMs; S3 section 5).
+From a cold page cache the first one-thread query read every code from
+disk: 1.09 to 1.41 s at 5,000,000 vectors and 2.37 to 3.24 s at 12,000,000
 (measured), which loading the codes in the background avoids (inferred;
 Design, "Semantic leg"). S3 did not measure painting, IPC, Electron's
-utility process or the keyword leg, which share RFC-0001 REQ-UI-032's
-500 ms (S3 section 8). Every query process on both platforms S3 ran
-returned the same top 50 for each query and depth (S3 section 1).
+utility process or the keyword leg, which share RFC-0001 REQ-UI-032's 500
+ms (S3 section 8). Every query process on both platforms S3 ran returned
+the same top 50 for each query and depth (S3 section 1).
 
 **Approximate index.** Exact scan serves v0.1's tens of GB. Above about
 2 million vectors, and by 5 million (about 51 to 143 GB), IVF over the
@@ -1460,34 +1516,43 @@ Vectors per second:
 
 | Machine | 1 thread | 4 threads |
 |---------|---------:|----------:|
-| `ubuntu-24.04`, the reference machine's runner (median of 3 jobs, range) | 4.76 (4.10 to 4.77) | 8.85 (7.65 to 9.04) |
+| `ubuntu-24.04` (median of 3 jobs, range) | 4.76 (4.10 to 4.77) | 8.85 (7.65 to 9.04) |
 | `windows-2025` (Windows Server 2025) | 3.74 | 7.07 |
 | `ubuntu-24.04-arm`, `windows-11-arm` | 1.64, 1.62 | 6.00, 5.87 |
 | `xcode-27` (a 3-vCPU M1 VM, standing in for an 8 or 16 GB Mac) | 2.40 | 2.65 |
-| M5 Max, 18 cores (median of 3 repeats) | 4.78 | 14.7 |
+| M5 Max, 18 cores, the reference machine (median of 3 repeats) | 4.78 | 14.7 |
 
 From S6's vector counts, a first build of natural-language text on
 `ubuntu-24.04` takes, at one / four threads: the corpus 4.4 to 4.9 h /
 2.4 to 2.6 h; 10 GB 20 to 23 h / 11 to 12 h; 50 GB 4.3 to 4.7 days / 2.3
 to 2.5 days; 300 GB 25 to 28 days / 14 to 15 days; the M5 Max builds 10
-GB at four threads in 6.6 to 7.3 h (estimate, S2 section 5). Embedding
-tool output and tool-call arguments too would make each build about 10
-to 11.2 times longer (estimate, from bytes), which REQ-SRC-023 avoids.
+GB at four threads in 6.6 to 7.3 h (estimate, S2 section 5). The runner
+figures are data, not targets (D7141-149). The four-thread figures are
+four runtime threads in one session, which REQ-SRC-300 does not run: on
+four logical CPUs viewsesh runs one index worker (REQ-SRC-301), so the
+one-thread column is its build time there, and four index workers, as on
+the M5 Max, were not measured (Unresolved question 9). Embedding tool
+output and tool-call arguments too would make each build about 10 to
+11.2 times longer (estimate, from bytes), which REQ-SRC-023 avoids.
 Searches answer throughout (REQ-SRC-047, 205, 206), and a first build
 runs whatever `search.semantic` says (REQ-SRC-158).
 
 **The model stays.** granite-embedding-small-english-r2 is no faster
 (within 5%, 11% slower on `xcode-27` at four threads), needs about 6%
-more vectors and only halves memory (0.60 against 1.00 GB peak at one
-input per inference, M5 Max) and file size (S2 sections 5 and 7); of the
-two, only granite-97m found relevant texts from S4's German and
-Japanese queries ([S4][s4] sections 1 and 7). So granite-97m stays the
-model, with no fallback shipped (D7141-109). No platform is the slow
-one: per thread, the Windows and Linux x64 runners embed 3.7 to 4.8
-vectors per second against the M5 Max's 4.8, and granite at hundreds of
-GB is slow on every CPU, so a macOS-only accelerator (spike S7) does not
-arise for v0.1 (S2 sections 1 and 7, inferred). Whether a faster model
-builds a first index is Unresolved question 8.
+more vectors, and has a file about half the size (52.5 against 97.9 MB)
+and about 40% less memory at one input per inference (0.58 against 0.98
+GiB peak, M5 Max) (S2 sections 1, 5 and 7); of the two, only granite-97m
+found relevant texts from S4's German and Japanese queries ([S4][s4]
+sections 1 and 7). So granite-97m stays the model, with no fallback
+shipped (D7141-109). No operating system is the slow one: per thread,
+Linux x64 matches the M5 Max (4.76 against 4.78 vectors per second),
+Windows x64 is about a fifth slower (3.74), and the arm64 runners of
+both run at about a third of its rate (1.6), so at REQ-SRC-301's one
+index worker a four-CPU arm64 machine builds 10 GB in 59 to 66 h
+(estimate). Granite at hundreds of GB is slow on every CPU, so a
+macOS-only accelerator (spike S7) does not arise for v0.1 (S2 sections
+1, 5 and 7, inferred). Whether a faster model builds a first index is
+Unresolved question 8.
 
 ### Model supply
 
@@ -1550,18 +1615,18 @@ Spikes S1 to S6 are research 7141-61 section 14's, run by mission
 7141-67, which added S8 and the scale projection. D7141-108 puts semantic
 search in v0.1 whatever they find; each outcome sets a target or picks an
 option this design allows, and one that would change a requirement's text
-goes through RFC-0000. v1.16 applies S2 to S5, S8 and the scale
+goes through RFC-0000. v1.17 applies S2 to S5, S8 and the scale
 projection.
 
 | Spike | Sets |
 |-------|------|
-| S1 runtime (passed; research 7141-67, in its pull request) | the design runs on every target S1 ran, under `node --permission` on Node 24 and 26 and in Electron's utility process, with bit-identical embeddings at one thread; its conditions: Electron's macOS JIT entitlement (RFC-0008 change; REQ-SRC-118, 173, 174), no permission model in the app's utility processes and none for network connects on Node 24 ("Security and privacy"), the 14.8 MB `.wasm`, and a yellow flag in `onnxruntime-web`'s record; REQ-SRC-027, 168 and 169 stay the fallback |
-| S2 throughput and memory (done, v1.16; [research 7141-67 S2][s2]) | one input per inference costs nothing (REQ-SRC-320); the number of index workers (REQ-SRC-301), from runtime-thread scaling; build times (Design, "Scale"); granite-97m stays, no fallback (D7141-109); its peak memory, which REQ-SEC-466's 1 GiB target does not yet fit (Unresolved question 9); the batch size is S8's |
-| S3 query path and scale (done, v1.16; [research 7141-67 S3][s3]) | REQ-SRC-082's 300 ms at 1,900,000 vectors; REQ-SRC-235's cap, kept; the code blocks loaded in the background (Design, "Semantic leg"); sizes and query times (Design, "Scale"). It timed the semantic path only: REQ-SRC-032's target, how far back REQ-SRC-104's first step reads, REQ-SRC-294's page count and Rebuild Keyword Index's time and WAL growth stay open |
-| S4 retrieval quality (done, v1.16; [research 7141-67 S4][s4]) | the candidate count (REQ-SRC-155), int8 scoring and ranges (REQ-SRC-156, 324), the approximate label (REQ-SRC-323), lower-cased all-capitals queries (REQ-SRC-321), T2's correction in the semantic query (REQ-SRC-322); no floor and no window overlap tested |
-| S5 bit-identity across platforms, threads and batches (done, v1.16; [research 7141-67 S5][s5]) | one input per inference (REQ-SRC-320); identity at 1, 2 and 4 threads, so REQ-SRC-065 embeds at one thread and at the largest count viewsesh uses; REQ-SRC-224's tolerance stays a target, since S5 ran one runtime version |
-| S8 queries while embedding (done, v1.16; [research 7141-67 S8][s8]) | the index process's own priority (REQ-SRC-197), batches of at most 32 vectors (REQ-SRC-046), a yield between inferences (REQ-SRC-326), the keyword-index merge's need (Design, "Keyword index maintenance"), and RFC-0002's BigInt reads |
-| S6 text shares and vocabulary (done, v1.3) | chunking, input, sizing |
+| S1 runtime (passed; [research 7141-67 S1][s1]) | the design runs on every target S1 ran, under `node --permission` on Node 24 and 26 and in Electron's utility process, with bit-identical embeddings at one thread; its conditions: Electron's macOS JIT entitlement (RFC-0008 change; REQ-SRC-118, 173, 174), no permission model in the app's utility processes and none for network connects on Node 24 ("Security and privacy"), the 14.8 MB `.wasm`, and a yellow flag in `onnxruntime-web`'s record; REQ-SRC-027, 168 and 169 stay the fallback |
+| S2 throughput and memory (done, v1.17; [research 7141-67 S2][s2]) | one input per inference costs nothing on S6's length mix, except on `xcode-27` at four threads (REQ-SRC-320); the number of index workers (REQ-SRC-301), from runtime-thread scaling; build times as data (Design, "Scale"); granite-97m stays, no fallback (D7141-109); its peak memory at one input per inference, 0.98 to 0.99 GiB on the M5 Max, under REQ-SEC-466's 1 GiB target with little room, which with S8's up to 1,079 MB leaves none for a second index worker (Unresolved question 9); the batch size is S8's |
+| S3 query path and scale (done, v1.17; [research 7141-67 S3][s3]) | REQ-SRC-082's 300 ms at p95 of warm queries at 1,900,000 vectors, a target checked on the reference machine (D7141-149); REQ-SRC-235's cap, kept; the code blocks loaded in the background (Design, "Semantic leg"); sizes and query times (Design, "Scale"). It timed the semantic path only: REQ-SRC-032's target, how far back REQ-SRC-104's first step reads, REQ-SRC-294's page count and Rebuild Keyword Index's time and WAL growth stay open |
+| S4 retrieval quality (done, v1.17; [research 7141-67 S4][s4]) | one input per inference, with S2 and S5 (REQ-SRC-320); the candidate count (REQ-SRC-155), int8 scoring and ranges (REQ-SRC-156, 324), the approximate label (REQ-SRC-323); lower-cased all-capitals queries (REQ-SRC-321) and T2's correction in the semantic query (REQ-SRC-322), inferred from its measurements, not run as rules; no floor and no window overlap tested |
+| S5 bit-identity across platforms, threads and batches (done, v1.17; [research 7141-67 S5][s5]) | one input per inference (REQ-SRC-320); identity at 1, 2 and 4 threads under Node 26.13.1 and at 1 and 4 in Electron's utility process (3 of 8 machines), so REQ-SRC-065 embeds at one thread and at the largest count viewsesh uses, under each runtime; REQ-SRC-224's tolerance stays a target, since S5 ran one runtime version |
+| S8 queries while embedding (done, v1.17; [research 7141-67 S8][s8]) | the index process's own priority (REQ-SRC-197), batches of at most 32 vectors (REQ-SRC-046), a yield between inferences (REQ-SRC-326), the keyword-index merge's need (Design, "Keyword index maintenance"), and RFC-0002's BigInt reads |
+| S6 text shares and vocabulary (done, v1.3; [research 7141-67 S6][s6]) | chunking, input, sizing |
 | Scale projection (7141-67's added run, in S3) | the approximate index's takeover point: above about 2 million vectors and by 5 million, in v0.2 (Design, "Scale") |
 
 The commander's rulings on RFIs 44f6-1 and 44f6-2 (yes to both) are
@@ -1659,12 +1724,15 @@ floor.
   its residual risk in RFC-0004 T2 ("Changes other documents need").
   REQ-SRC-118 and 173 check that the signed, notarized app embeds.
 - **Stored data.** Vectors are derived from record text and may reveal
-  some of it (not measured); they sit unencrypted in the owner-only
-  library like everything else (D7141-028), whether or not
-  `search.semantic` is on (REQ-SRC-158). `index/` is excluded from
-  backups and OS indexers, and the library is marked for indexers to skip
-  (D7141-133; RFC-0013, directories and logging, being written). No query
-  is logged or kept (REQ-SEC-456, 472; T12); logs are capped, with
+  some of it (not measured); they sit unencrypted in the library like
+  everything else, whether or not `search.semantic` is on (D7141-028,
+  REQ-SRC-158), owner-only on macOS and Linux and under the folder's
+  inherited ACL on Windows (RFC-0002 REQ-SEC-061, 094). `index/` is
+  excluded from backups and OS indexers, and the library is marked for
+  indexers to skip (D7141-133; RFC-0013 REQ-SEC-518 to 523); on macOS no
+  marker keeps Spotlight out, so it may index the library's file names
+  and sizes, though it extracts no text (D7141-146; RFC-0004 T25). No
+  query is logged or kept (REQ-SEC-456, 472; T12); logs are capped, with
   30-day retention (D7141-129).
 - **A tampered index** is refused (REQ-SEC-455, 467 to 471; T6); it is in
   no root, hand-over, export or verification (REQ-SRC-041), so altering it
@@ -1693,7 +1761,7 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | E2E: opening a result focuses its record in its version with the band matching; Next and Previous Result; Context shows k records before and after in source order for k 1 and 10; More Like This runs without embedding (spy) and labels its results; scope and order, ties by row hash | REQ-SRC-013 to 016, 146 to 149 |
 | DOM tests: "no match by" names each method run and the coverage; result counts, methods and coverage arrive as status messages (accessibility-tree probe); every search control by keyboard alone; labels present as text with colours removed; completions as a combobox with a listbox, operated by keys with focus in the field; after ranking in and after More Like This, focus on the first new result, and Back restoring the list and its focus | REQ-SRC-017 to 019, 106, 107, 150 to 154 |
 | Integration with an injected deterministic test embedder, and with the real model in the nightly job: candidates, rescoring, floor and the 200 limit as specified, k equal to REQ-SRC-155's formula at 1,000, 20,000, 50,000 and 1,900,000 vectors with ties by text SHA-256 and window, rescoring equal to the float query against the dequantised rows and no integer dot product of codes (spy); with the setting off, no query runs the semantic leg (spy) and no semantic label, More Like This control or coverage shows, while the index process embeds and maintains the index as with it on and the search process keeps its model loaded (spy); a change takes effect at the next query without a restart; with the setting on and with it off, the model loads at process start (spy) | REQ-SRC-020, 021, 116, 155 to 160, 162 |
-| Unit with an injected test embedder: an all-capitals query is embedded lower-cased and a mixed-case one as typed (spy); a query that REQ-SRC-005 corrects is embedded as corrected; every semantic result's label says it is approximate; int8 codes use the manifest's ranges with a value outside them clamped, and an ingest after a first build leaves every stored int8 row's bytes unchanged | REQ-SRC-321 to 324 |
+| Unit with an injected test embedder: an all-capitals query is embedded lower-cased and a mixed-case one as typed (spy); a query that REQ-SRC-005 corrects is embedded as corrected; every semantic result's label says it is approximate; int8 codes use the manifest's ranges with a value outside them clamped, and an ingest after a first build leaves every stored int8 row's bytes unchanged; the build's range step, given the injected embedder's vectors for a calibration set, writes each dimension's minimum and maximum and refuses a set of fewer than 1,000 texts | REQ-SRC-321 to 324 |
 | DOM tests: every semantic element carries "semantic (alpha)" | REQ-SRC-022 |
 | Property over generated records: only record text is embedded; tool and harness text and base64 never reach the tokenizer (spy); texts of 512 and 513 tokens give 1 and 3 inputs; a 20,000-token text gives 64 windows and "partly embedded"; identical texts in two records are embedded once | REQ-SRC-023 to 025, 163 to 166 |
 | Unit: a 500-token query is cut to 128 tokens and the list says so | REQ-SRC-026, 167 |
@@ -1701,7 +1769,7 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | E2E: Settings shows the index size; Remove Search Index asks, the `index/search.db` files are gone, deleted only after the index process stopped and the search process closed them (spy), and a new index builds | REQ-SRC-029, 171, 172, 315 |
 | Property over generated keyword and semantic lists: order equals a reference implementation of the two groups, ranks counted within each group and the fusion formula, ties by row hash; repeated runs give an identical completed list; no score appears in the DOM, the JSON output or the search index | REQ-SRC-030, 031, 033, 175 |
 | E2E with a semantic leg delayed by a test hook and keyword legs of 100 and 400 ms: results show by the earlier deadline, a status message offers the fused list, and shown rows do not move until it is used | REQ-SRC-032, 176, 177 |
-| E2E: search 100 times during the ingest of a generated 1 GB tree, during a reparse, during a migration, during a keyword-index merge and during a Rebuild Keyword Index: every first page within REQ-UI-032's 500 ms on the reference machine, results only from committed sets; a spy shows the search process's own read-only connections, neither `viewsesh.lock` nor `index/search.lock` opened, and no file written other than the product log records REQ-SEC-020 routes, and the core utility process answering no search; the search process starts with the app and its priority reads as normal on each OS | REQ-SRC-110 to 112, 178 to 183 |
+| E2E: search 100 times during the ingest of a generated 1 GB tree, during a reparse, during a migration, during a keyword-index merge and during a Rebuild Keyword Index: every first page within REQ-UI-032's 500 ms on the reference machine, results only from committed sets; a spy shows the search process's own read-only connections, neither `viewsesh.lock` nor `index/search.lock` opened, and no file written outside its own `work/<id>/` under RFC-0013's cache role (its `owner.lock` and SQLite's temporary files), its log records relayed to the main process (RFC-0013 REQ-LOG-011), and the core utility process answering no search; the search process starts with the app and its priority reads as normal on each OS | REQ-SRC-110 to 112, 178 to 183 |
 | Unit: the semantic leg runs on the worker thread and the keyword leg completes while the worker is blocked; no record-embedding module loads in the search process (bundle check) | REQ-SRC-113, 184 |
 | Fault injection: kill the search process mid-search three times within 60 s: the search is reported failed, a new process starts until the limit, then search is unavailable with a message; no custody entry is written and a running ingest continues; kill and fail the query worker: keyword results with the reason, a new worker, at most three in 10 min | REQ-SRC-114, 115, 185 to 191 |
 | Schema test: `viewsesh.db` holds no vector or helper table; a hand-over, an export and `verify` read no search-index file (spy); deleting `index/search.db` and restarting rebuilds it with equal results | REQ-SRC-040, 041, 196 |
@@ -1724,12 +1792,12 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | Integration with an injected test embedder and generated libraries: during a run, an ingest and a reparse commit; their records are examined in later batches of the same run with no restart (spy: one model load), and the helpers hold their terms before the next batch; with a test deletion log, deletions apply before the next batch and a record deleted after its batch read it has no map row or vector after the commit; a migration that changes `user_version` makes the index process exit after its batch and start again, continuing from its mark, with no unexpected exit counted; a location change stops the index process at its start; a `viewsesh.db` swapped mid-run, from another library or an older copy of the same one, is re-mapped before the next batch | REQ-SRC-305 to 314 |
 | Unit over generated generation records: every field of REQ-SRC-060 and 221 present; a key change starts a generation and a runtime version alone does not; queries pick the newest ready generation whose model is bundled and whose runtime epoch equals the build's, else the building one, and in a transition build the previous model's generation answers although its `tokenizer.json` differs; a new ready generation retires the old and deletes its rows | REQ-SRC-060 to 063, 221, 222 |
 | Packaging test: a build with a new model bundles both models; an integration test over a library with only an old generation the build cannot use answers from the new one with coverage | REQ-SRC-064, 223 |
-| CI check on a pull request that bumps `onnxruntime-web` or the tokenizer: the committed synthetic set is embedded one input per inference, at one runtime thread and at the largest count viewsesh uses; equal SHA-256s pass, a set within the cosine tolerance passes, and a drift below it fails unless the runtime epoch rises; the same set embedded on each OS of the platform jobs gives the golden SHA-256s | REQ-SRC-065, 224 |
+| CI check on a pull request that bumps `onnxruntime-web` or the tokenizer: the committed synthetic set is embedded one input per inference, under the floor Node, the `.node-version` Node and Electron's utility process, at one runtime thread and at the largest count viewsesh uses; equal SHA-256s pass, a set within the cosine tolerance passes, and a drift below it fails unless the runtime epoch rises; the same set embedded on each OS of the platform jobs gives the golden SHA-256s | REQ-SRC-065, 224 |
 | DOM test: a record's provenance panel names each vector's generation, runtime version, tokenizer library version and thread count | REQ-SRC-066 |
 | Property over generated add and delete sequences in a test build: deleting a record removes its map row, and its text's vectors and code slots only when no record maps to it; results equal those of a fresh index built without the deleted records, also after compaction; `EXPLAIN QUERY PLAN` of each delete statement uses an index, never a scan | REQ-SRC-070, 071, 225 to 227 |
 | Unit with a test deletion log: deletions above the mark apply in the transaction that raises it; v0.1 libraries keep the mark at 0 | REQ-SRC-072, 228 |
 | Unit: `PRAGMA secure_delete` reads 1 on every `index/search.db` connection; after `PRAGMA wal_checkpoint(TRUNCATE)`, a deleted sentinel vector's bytes are absent from `index/search.db` and its `-wal` file | REQ-SRC-074 |
-| Performance job on the reference machine, in a dedicated job as RFC-0001's REQ-UI-032 row runs, with 1,900,000 generated vectors and the index process embedding with its largest number of index workers: the semantic leg's p95 is within 300 ms, checked against the slowest runner CPU class seen, with the class recorded per run, and REQ-STO-002's lag and REQ-UI-032's first page hold; a local run on a generated 50 GB library before each release checks every bound of this RFC | REQ-SRC-080 to 082, 229 |
+| Performance run on the reference machine, the commander's Mac (D7141-149), never a CI runner, with 1,900,000 generated vectors and the index process embedding with its largest number of index workers: the semantic leg's p95 over warm queries is within 300 ms, and REQ-STO-002's lag and REQ-UI-032's first page hold; a local run on a generated 50 GB library before each release checks every bound of this RFC | REQ-SRC-080 to 082, 229 |
 | Integration with a generated library where one word is in every record: the 50 most recently added show first, labelled; ranking proceeds in chunks, stops at an injected 2 s bound saying it is incomplete, and Continue Ranking takes a further bounded step; the stop names the unfinished leg | REQ-SRC-083, 084, 230 to 234 |
 | CLI tests with an injected model load of 3 s and of 11 s: at 3 s the semantic leg still gets its full 2 s after the load and standard error states the load time; at 11 s the search returns its keyword results and says the semantic leg was unavailable and why | REQ-SRC-117, 235 to 237 |
 | Release smoke on the signed, notarized macOS artifact (RFC-0008 REQ-BLD-062, 065): the app's utility process embeds the committed synthetic set with each bundled model, every SHA-256 equals its golden value, and one semantic search returns results | REQ-SRC-118, 173, 174 |
@@ -1752,17 +1820,17 @@ whether Pause stays, given that embedding always runs (v1.12; the
 commander answered RFI 7141-114 with "114) pause/resume/reindex should
 all be supported actions on embeddings", and Pause lasts until Resume,
 D7141-126; REQ-SRC-207 to 209 and 263 to 285). Closed in v1.13 by
-decisions D7141-129, 131 and 133: which markers keep backups
-and content indexers out of `index/` (derived data, `index/` and `work/`
-included, is excluded from backups and OS indexers with uniform names,
-and the library is marked for indexers to skip, D7141-133; the markers
-follow RFC-0013, directories and logging, being written); and whether the
-search and index processes write their own product logs or relay them to
-the main process (logs with no library go to the `state` location,
-D7141-131; logs are capped, with 30-day retention, D7141-129; the log
-relay follows RFC-0013, and REQ-SRC-182 allows either).
+decisions D7141-129, 131 and 133: which markers keep backups and content
+indexers out of `index/` (derived data, `index/` and `work/` included, is
+excluded from backups and OS indexers with uniform names, and the library
+is marked for indexers to skip, D7141-133; the markers follow RFC-0013
+REQ-SEC-518 to 523); and whether the search and index processes write
+their own product logs or relay them to the main process (logs with no
+library go to the `state` location, D7141-131; logs are capped, with
+30-day retention, D7141-129; both processes relay, RFC-0013 REQ-LOG-011,
+which REQ-SRC-182's test row checks for the search process).
 
-1. **Toggle default.** Closed in v1.16: `search.semantic` is on by
+1. **Toggle default.** Closed in v1.17: `search.semantic` is on by
    default in v0.1, labelled alpha (D7141-147; the commander answered RFI
    7141-124 with "124) yes, labled alpha"). The default decides only
    whether queries use the semantic leg; indexing runs whatever the
@@ -1789,28 +1857,38 @@ relay follows RFC-0013, and REQ-SRC-182 allows either).
    since RFC-0002 REQ-PRV-061 asks for it and filters cannot find harness
    text; if users report the size, a v0.2 setting leaves it out and says
    harness records are then found only by filters.
-8. **blink-8M as a fast first pass?** It embeds 2,900 to 7,500 vectors a
-   second, all of 300 GB in at most 1.1 h ([S2][s2] sections 1 and 5),
-   but scores about 10 to 15 retrieval points lower than a transformer
+8. **blink-8M as a fast first pass?** It embeds 2,900 to 7,300 vectors a
+   second on the mix (GitHub's runners and the M5 Max), all of 300 GB in
+   at most 1.1 h on the runners ([S2][s2] sections 1, 3 and 5), but
+   scores about 10 to 15 retrieval points lower than a transformer
    (research 7141-61 section 4, inferred; spike S4 did not measure it).
    Suggested answer: not in v0.1. Ship granite-97m only: the 50 GB first
-   build takes 2.3 to 2.5 days at four threads on the reference machine,
-   in the background with search answering throughout, and D7141-114
-   targets tens of GB. Measure blink-8M's quality in a rerun of S4 and
-   decide for v0.2's hundreds of GB, where granite needs weeks.
+   build takes 4.3 to 4.7 days at one thread on the `ubuntu-24.04`
+   runner, REQ-SRC-301's one index worker on four CPUs (2.3 to 2.5 days
+   at four runtime threads; estimates, runner data, not targets,
+   D7141-149), in the background with search answering throughout, and
+   D7141-114 targets tens of GB. Mission 7141-79 tests blink-8M's speed
+   and quality as a fast first pass on the commander's Mac (D7141-150);
+   decide from it for v0.2's hundreds of GB, where granite needs weeks.
 9. **Index workers or runtime threads, and REQ-SEC-466's bound?** Spike
    S2 measured parallelism as runtime threads within one inference
-   session, and spike S5 found 1, 2 and 4 threads bit-identical. Index
-   workers each load a model copy, about 0.65 to 0.8 GB of resident
-   memory each (S8 section 5.4, inferred per copy), and one granite-97m
-   process peaked at 1.00 to 1.02 GB at one input per inference (S2
-   section 5, M5 Max) and at up to 1,079 MB in S8's embedding process
-   (S8 section 5.4), so REQ-SEC-466's 1 GiB target leaves no room for a
-   second index worker. Suggested answer: one index worker whose session
-   runs REQ-SRC-301's number of runtime threads, REQ-SRC-300 then binding
-   queries and the CLI's `index`, and REQ-SEC-466's target set from S2's
-   and S8's peaks with headroom (for example 1.5 GiB for the index process
-   and for the search process), the nightly memory row confirming it.
+   session, and spike S5 found 1, 2 and 4 runtime threads bit-identical
+   under Node 26.13.1, and 1 and 4 in Electron's utility process on 3 of
+   its 8 machines; 3 threads, REQ-SRC-301's number on 12 to 15 logical
+   CPUs, were not run, nor more than 4. Index workers each load a model
+   copy, about 0.65 to 0.8 GB of resident memory each (S8 section 5.4,
+   inferred per copy); one granite-97m process peaked at 0.98 to 0.99
+   GiB at one input per inference (S2 section 5, M5 Max) and at up to
+   1,079 MB in S8's embedding process (S8 section 5.4), so REQ-SEC-466's
+   1 GiB target leaves no room for a second index worker. On four-CPU
+   arm64 machines S2 leaves open whether to run more than one thread
+   (S2 sections 6 and 10). Suggested answer: one index worker whose
+   session runs REQ-SRC-301's number of runtime threads, limited to the
+   counts the identity check runs (REQ-SRC-065), REQ-SRC-300 then binding
+   queries and the CLI's `index`; REQ-SEC-466's target set from S2's and
+   S8's peaks with headroom (for example 1.5 GiB for the index process and
+   for the search process), its test row confirming it; and the arm64
+   default measured on a maintainer's arm64 machine (D7141-149).
 
 ## Changes other documents need
 
@@ -1822,8 +1900,8 @@ what was asked. Old texts are from `main` at `ba5ed05` as merged into
 this branch (RFC-0001 v1.12, RFC-0002 v1.11, RFC-0004, accepted RFC-0008,
 RFC-0011 v1.3, `rfcs/README.md`, the methodology). D7141-105 to 114 are
 on `main`, D7141-116 and 117 since pull request 11, and D7141-118, 123,
-125, 126, 129, 131 and 133 since pull request 26. v1.16 set the RFC-0011
-texts below to D7141-147's default (pull request 36); "RFC-0011, v1.16's
+125, 126, 129, 131 and 133 since pull request 26. v1.17 set the RFC-0011
+texts below to D7141-147's default (pull request 36); "RFC-0011, v1.17's
 items" lists what RFC-0011 itself still needs.
 
 **[rfcs/README.md](README.md)** (made in this RFC's own pull request,
@@ -1993,10 +2071,10 @@ new: the queue's cancel controls, Re-parse, Pause Indexing or Resume Indexing, a
 new row in "Shortcuts", after "| Find | Command+F | Ctrl+F |": | Find Next, Find Previous | Command+G, Shift+Command+G | F3, Shift+F3 |
 ```
 
-**[RFC-0011](0011-user-interface.md), v1.16's items** (not yet made;
+**[RFC-0011](0011-user-interface.md), v1.17's items** (not yet made;
 RFC-0011's owner makes them). D7141-147 answers Unresolved question 1,
-and REQ-SRC-325 adds a setting. RFC-0011 on `main` at `cc577b6` still
-waits on the question in three places:
+and REQ-SRC-325 adds a setting. RFC-0011 v1.5 on `main` (`ce3e010`)
+still waits on the question in three places:
 
 ```text
 old (Design, "Settings"): | Search | `search.semantic` | `true`, `false` (default per RFC-0012 Unresolved question 1, until answered); semantic results in searches (indexing always runs) | RFC-0012 REQ-SRC-021, 116, 158 to 160, 162 |
@@ -2042,14 +2120,12 @@ entry.
   sections 1 to 14, read 2026-12-09. Its own sources (Node, ONNX Runtime,
   model cards, SQLite, reciprocal rank fusion) were read through a browser
   by its delegates on 2026-12-09; this RFC quotes none of them directly.
-- Spike S6 of mission 7141-67, `docs/research/7141-67-s6-corpus-counts.md`
-  v1.3 (in that mission's pull request), sections 1 to 8: text shares,
-  token lengths, vocabulary and sizing for eight real sessions, counts
-  only.
-- Spike S1 of mission 7141-67, `docs/research/7141-67-s1-wasm-runtime.md`
-  v1.2 (in that mission's pull request), sections 1 to 9: runtime,
-  permission model, macOS hardened runtime, load and embed timings,
-  embedding hashes.
+- Spike S6 of mission 7141-67, [research 7141-67 S6][s6] v1.3, sections
+  1 to 8: text shares, token lengths, vocabulary and sizing for eight real
+  sessions, counts only.
+- Spike S1 of mission 7141-67, [research 7141-67 S1][s1] v1.2, sections 1
+  to 9: runtime, permission model, macOS hardened runtime, load and embed
+  timings, embedding hashes.
 - [docs/decisions.md](../docs/decisions.md): D7141-105 to 114, 116 and
   117, and the decisions named in Motivation; D7141-118 (an MCP server
   over stdio in its own v0.2 RFC; RFI 7141-102) and D7141-123 (the
@@ -2077,26 +2153,31 @@ entry.
 - D7141-129 (logs capped, 30-day retention), D7141-131 (logs with no
   library go to the `state` location) and D7141-133 (derived data,
   `index/` and `work/` included, excluded from backups and OS indexers;
-  the library marked for indexers to skip), in the decision log; RFC-0013
-  (directories and logging, being written by mission 7141-74).
+  the library marked for indexers to skip), in the decision log;
+  [RFC-0013](0013-application-files-and-logging.md) v1.5, application
+  files and logging.
 - Re-review 2e00-12 of v1.12 (findings F1 to F11) and orchestrator
   7141-68's rulings on it.
-- Spikes of mission 7141-67, read 2026-12-09: [S2][s2] v1.1, sections 1
-  to 10 (throughput, build time, threads, model choice); [S3][s3] v1.3,
-  sections 1 to 8 (query path, sizes, scale, approximate index);
-  [S4][s4] v1.2, sections 1 to 8 (codes, depth, queries); [S5][s5] v1.2,
-  sections 1 to 8 (bit-identity, batches); [S8][s8] v1.2, sections 1 to
-  8 (queries while embedding, starvation, BigInt reads, fragmentation,
+- Spikes of mission 7141-67, read 2026-12-09 and 10: [S2][s2] v1.3,
+  sections 1 to 10 (throughput, build time, threads, model choice);
+  [S3][s3] v1.3, sections 1 to 8 (query path, sizes, scale, approximate
+  index); [S4][s4] v1.2, sections 1 to 8 (codes, depth, queries); [S5][s5]
+  v1.2, sections 1 to 8 (bit-identity, batches); [S8][s8] v1.2, sections 1
+  to 8 (queries while embedding, starvation, BigInt reads, fragmentation,
   memory); with mission 7141-67's proposals as relayed by orchestrator
   7141-75-spike-amendments.
-- D7141-147 (`search.semantic` on by default in v0.1, labelled alpha), in
-  [docs/decisions.md](../docs/decisions.md); the session commander's
-  ruling on RFI ade7-1 (targets checked against the slowest runner CPU
-  class seen, review after) and the commander's rulings on RFIs 44f6-1
-  and 44f6-2 (yes), from session 64a39e81's transcript.
+- D7141-147 (`search.semantic` on by default in v0.1, labelled alpha),
+  D7141-149 (performance targets set and checked on the commander's Mac,
+  never on CI runners; it supersedes the session commander's ruling on
+  RFI ade7-1, which checked targets against the slowest runner CPU class)
+  and D7141-150 (blink-8M tested on his Mac by mission 7141-79), in
+  [docs/decisions.md](../docs/decisions.md); the commander's rulings on
+  RFIs 44f6-1 and 44f6-2 (yes), from session 64a39e81's transcript.
 
+[s1]: ../docs/research/7141-67-s1-wasm-runtime.md
 [s2]: ../docs/research/7141-67-s2-throughput.md
 [s3]: ../docs/research/7141-67-s3-query-path.md
 [s4]: ../docs/research/7141-67-s4-code-quality.md
 [s5]: ../docs/research/7141-67-s5-bit-identity.md
+[s6]: ../docs/research/7141-67-s6-corpus-counts.md
 [s8]: ../docs/research/7141-67-s8-background-indexing.md
