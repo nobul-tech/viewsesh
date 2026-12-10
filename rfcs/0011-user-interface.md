@@ -17,7 +17,11 @@ Versions:
   per group in the relevance order; Design, "Screens" (the Search results
   row's requirements, now with REQ-SRC-176 and 177, which its Holds column
   names) and "Search", the test plan and Unresolved questions follow.
-  Design review f899-5-design-r1 (round 1) applied.
+  Design review f899-5-design-r1 (round 1) applied. Two citations follow
+  mission 7141-83's fixes, relayed by the session commander: REQ-UI-223's
+  custom scrollbar is RFC-0001 REQ-UI-120 (was REQ-UI-107), and Design,
+  "Menus" keeps Verbose Logging on until the user turns it off or the app
+  quits (RFC-0013 REQ-LOG-009, ruling 745c-25; was "until the app quits").
 - v1.6 (2026-12-09, mission 7141-76-oidc-docs): `search.semantic` is on
   by default, shown with the label "alpha" (D7141-147, the commander's
   "124) yes, labled alpha"), so REQ-UI-202 and its test row drop the line
@@ -225,7 +229,7 @@ Terms:
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-UI-222 | Every pointer target the app draws shall be at least 24 by 24 CSS px, or meet the spacing, equivalent or inline exception of WCAG 2.2 success criterion 2.5.8. [example] |
-| REQ-UI-223 | Every function done by dragging (dropping a folder, resizing a pane, ordering band fields under RFC-0001 REQ-UI-004, the custom scrollbar of REQ-UI-107) shall also be done by single clicks and by keyboard. [example] |
+| REQ-UI-223 | Every function done by dragging (dropping a folder, resizing a pane, ordering band fields under RFC-0001 REQ-UI-004, the custom scrollbar of REQ-UI-120) shall also be done by single clicks and by keyboard. [example] |
 | REQ-UI-224 | Information or controls that appear on hover shall also appear on keyboard focus, stay while the pointer moves onto them, and close with Escape without a move of focus; no information shall be shown only in a native `title` tooltip. [example] |
 
 ### Settings
@@ -403,8 +407,8 @@ record values (REQ-SEC-351).
   the newest log file in the file manager, the one menu item that calls
   `shell` (RFC-0013 REQ-LOG-031; REQ-SEC-353); Copy Diagnostics copies
   the diagnostics text for a bug report (REQ-LOG-029); Verbose Logging is
-  a check item that keeps `debug` records on until the app quits
-  (REQ-LOG-009).
+  a check item that keeps `debug` records on until the user turns it off
+  or the app quits (REQ-LOG-009).
 - macOS places About and Settings in the app menu and offers a Window
   menu even for one window, so Full Keyboard Access reaches Minimize and
   Zoom (S5). Its Help menu gets the system's search field through the
