@@ -9,7 +9,7 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
-- v1.15 (2026-12-09, mission 8070-14-rfc12-pr for orchestrator
+- v1.16 (2026-12-09, mission 8070-14-rfc12-pr for orchestrator
   7141-75-spike-amendments): new REQ-STO-101, the `Store` module reads
   every write statement's results as BigInt, from spike S8 of mission
   7141-67 (section 5.2); "Storage" gives the finding, and a test row
@@ -18,6 +18,11 @@ mission 7141-19):
   are all taken. Doc review 8070-14-6: this entry leaves the finding to
   "Storage", whose bullet is split into shorter sentences and links
   section 5.2 itself.
+- v1.15 (2026-12-09, mission 7141-76-oidc-docs): the `export` entry's
+  `permissions` cites RFC-0009's REQ-SEC-265, which supersedes
+  REQ-SEC-257 and keeps the inherited ACL on Windows (REQ-SEC-094); no
+  requirement changed. Doc review a464-6: the row says a session export
+  on Windows, which sets no permissions, records null.
 - v1.14 (2026-12-09, mission 7141-74-files-logging-rfc): follows
   [RFC-0013](0013-application-files-and-logging.md), "Changes other
   documents need" (D7141-129, 133, 135): "Library files" names log files
@@ -632,7 +637,7 @@ of its canonical JSON, and `prev_hash` of entry 1 is 64 `0` characters.
 | `ingest-completed`, `-failed`, `-cancelled`, `-interrupted` | the started entry's seq; the acquisition row hash; the acquisition custody root; stored file hashes, version keys and the content root of each session changed; `watchdog`: the set hashes the watchdog stopped; the secret counts of REQ-PRV-056; for an entry-cap failure, the cap and the count. An interrupted acquisition covers the sets committed before the interruption |
 | `reparse-started` | adapter name and the build's adapter version |
 | `reparse-completed`, `-failed`, `-cancelled`, `-interrupted` | the started entry's seq; the reparse row hash; the reparse custody root; each re-parsed version's key with its old and new adapter versions; the content root of each session changed and of the library, before and after; `identity-changed`: each version key REQ-PRV-044 kept, with the hash of the new identity; `limits`: each version key REQ-PRV-046 kept, with its limit; the key-field counts of RFC-0003 REQ-SEC-102 over the new parses |
-| `export` | `files`: `[{k, name, hash, first_page, last_page}]` for each of its K files, pages null in a format without pages; `format`; the export's content and custody roots; the content root of each session it exports; page count (null without pages); `permissions`: `owner-only` or `not supported` (RFC-0009 REQ-SEC-257), null for an export that sets none |
+| `export` | `files`: `[{k, name, hash, first_page, last_page}]` for each of its K files, pages null in a format without pages; `format`; the export's content and custody roots; the content root of each session it exports; page count (null without pages); `permissions`: `owner-only` or `not supported` (RFC-0009 REQ-SEC-265), null for an export that sets none, as a session export on Windows does |
 | `export-batch` | `exports`: `[{seq, entry_hash}]` of its K `export` entries; `index`: `{name, hash}`; `container`: `{name, hash, size}` (RFC-0009 REQ-EXP-210) |
 | `handover` | output file hash, library content and custody roots |
 | `migration` | old and new schema version, library content root before and after |

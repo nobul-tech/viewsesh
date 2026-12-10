@@ -9,6 +9,20 @@
 
 Versions:
 
+- v1.8 (2026-12-09, mission 7141-76-oidc-docs), by pull request
+  (D7141-056): new REQ-SEC-265 supersedes REQ-SEC-257 (D7141-041). Since
+  RFC-0002 split its permissions requirement, REQ-SEC-061 covers macOS
+  and Linux and REQ-SEC-094 Windows' inherited ACL, so an export on
+  Windows keeps the ACL it inherits from the destination, as the library
+  does (D7141-135; the session commander's ruling on RFI 2cd1-77-1,
+  review after). The rest of REQ-SEC-257 is unchanged, its test row
+  proves REQ-SEC-265, and "Custody" and "Security and privacy" cite
+  REQ-SEC-265. RFC-0002's `export` entry row cites it too. Doc review
+  a464-6: the threat paragraph of "Security and privacy" cites
+  REQ-SEC-265 in place of 257; "Relation to other RFCs" names RFC-0002
+  v1.14 for REQ-SEC-094; "Flow" says the export folder is owner-only on
+  macOS and Linux and keeps its inherited ACL on Windows, and the
+  owner-only question names macOS and Linux.
 - v1.7 (2026-12-09, mission 7141-72-docs-followups), by pull request
   (D7141-056), no requirement ID or obligation changed: the build-hash
   placeholders in "Markdown file" and "JSON data file" are 64 hex, as
@@ -220,7 +234,8 @@ IDs REQ-SEC-250 to 299 ([ranges](README.md#requirement-id-ranges)).
 | REQ-SEC-254 | Markdown and HTML session files shall show the markers of RFC-0001 REQ-UI-026, 027 and 051 after every decoding step the content renderer applies (JSON unescaping, backslash escapes); a character reference, which the renderer never decodes (RFC-0001, "Content rendering"), shall show as written, and no Markdown viewer shall decode it either (in text its `&` is backslash-escaped, REQ-SEC-264; code spans and fences decode no reference); every Markdown file shall be valid UTF-8 and hold no code point that REQ-UI-026 lists. [property] |
 | REQ-SEC-255 | Every JSON file an export writes shall escape `<`, `>`, `&`, U+2028, U+2029 and every code point REQ-UI-026 lists as `\uXXXX` (RFC-0001 REQ-EXP-006, REQ-CLI-023). [property] |
 | REQ-SEC-256 | `index.html` shall be static escaped text with no script, carry the CSP of RFC-0001 REQ-EXP-007 without its `script-src` source, and link only to the session files by their names. [example] |
-| REQ-SEC-257 | An export shall write only inside the destination the user chose (in the app a dialog token, RFC-0001 REQ-SEC-024; in the CLI `--out`): it shall create its folder or zip file exclusively, create each file exclusively inside the folder it created, overwrite nothing, and give everything it writes owner-only permissions (the modes of RFC-0002 REQ-SEC-061); if the destination's file system cannot hold them, then it shall say so, record it in each `export` entry, and continue. [example] |
+| REQ-SEC-257 | Superseded by REQ-SEC-265 (v1.8). An export shall write only inside the destination the user chose (in the app a dialog token, RFC-0001 REQ-SEC-024; in the CLI `--out`): it shall create its folder or zip file exclusively, create each file exclusively inside the folder it created, overwrite nothing, and give everything it writes owner-only permissions (the modes of RFC-0002 REQ-SEC-061); if the destination's file system cannot hold them, then it shall say so, record it in each `export` entry, and continue. [example] |
+| REQ-SEC-265 | An export shall write only inside the destination the user chose (in the app a dialog token, RFC-0001 REQ-SEC-024; in the CLI `--out`): it shall create its folder or zip file exclusively, create each file exclusively inside the folder it created, and overwrite nothing; on macOS and Linux it shall give everything it writes owner-only permissions (the modes of RFC-0002 REQ-SEC-061), and on Windows everything it writes shall keep the ACL it inherits from the destination (RFC-0002 REQ-SEC-094, D7141-135); if the destination's file system cannot hold the macOS and Linux modes, then it shall say so, record it in each `export` entry, and continue. [example] |
 | REQ-SEC-258 | An export shall write under names ending in `.partial` and rename them to their final names only after its custody entries commit; if it fails or is cancelled before that commit, then it shall write no custody entry, delete its `.partial` files, leave nothing under a final name, report any path it could not delete, and write a product log line naming the failure without content (RFC-0001 REQ-SEC-020, 048 and 049); if a rename, or the removal of the folder it zipped, fails after the commit, then it shall report the `.partial` path. [example] |
 | REQ-SEC-259 | An export shall append all its custody entries in one transaction, with `utc` the export time; if the custody log's head differs from the set anchor when a session starts or when the transaction begins, then the export shall fail (REQ-SEC-258). [example] |
 | REQ-SEC-260 | Writing an export shall stream, with peak memory under 512 MiB whatever the size of any session or record (RFC-0002 REQ-SEC-066), and the zip shall carry Zip64 records wherever a size, offset or count reaches its APPNOTE field limit. [example] |
@@ -245,7 +260,8 @@ IDs REQ-SEC-250 to 299 ([ranges](README.md#requirement-id-ranges)).
 - **RFC-0002** defines the export manifest, the data an export carries
   (REQ-PRV-030) and the custody chain. Since its v1.7 it holds what this
   RFC needs: the set anchor ("Manifest"), the `export-batch` event and the
-  keys of the `export` event ("Custody chain").
+  keys of the `export` event ("Custody chain"); since its v1.14,
+  REQ-SEC-094, the inherited ACL that REQ-SEC-265 keeps on Windows.
 - **RFC-0006** (v0.2) keeps productions and page checks.
 
 ### Flow
@@ -287,9 +303,13 @@ reparse outcome entry names both roots.
 Exclusive creation is `O_EXCL`, which Node offers on every OS; Node has no
 `O_NOFOLLOW` on Windows ([Node `fs` docs](https://nodejs.org/api/fs.html),
 "File open constants"). Files are created only inside a folder viewsesh
-has just created with owner-only permissions, so no link can be waiting
-there except one planted by a process of the same user, which RFC-0004
-puts out of scope.
+has just created. On macOS and Linux that folder is owner-only, so no link
+can be waiting there except one planted by a process of the same user,
+which RFC-0004 puts out of scope; on Windows it keeps the ACL it inherits
+from the destination (REQ-SEC-265), so another user who may write there
+can plant a name in it. `O_EXCL` still fails on any name that exists,
+link or not, so the export stops on that file and writes through
+nothing (REQ-SEC-258).
 
 ### Transcript order
 
@@ -509,7 +529,7 @@ so it streams and greps line by line:
 RFC-0002's "Custody chain" table holds the outputs of the `export` entry
 and of the `export-batch` entry (REQ-EXP-210), and its REQ-PRV-020 lists
 both events. In a session export's `export` entry, pages are null (HTML,
-Markdown and JSON have none) and `permissions` comes from REQ-SEC-257.
+Markdown and JSON have none) and `permissions` comes from REQ-SEC-265.
 
 The `export-batch` entry cannot travel inside the zip it describes, since
 it holds the zip's hash; the app and the CLI show that hash (REQ-EXP-210),
@@ -576,21 +596,23 @@ Markdown (REQ-SEC-252 to 254, 264); escaped strings in JSON (REQ-SEC-255).
 Names never come from stored values, and zip entries cannot point outside
 their folder on extract (REQ-SEC-250, 251). An export writes only in the
 folder the user chose, never overwrites, and leaves nothing behind on
-failure (REQ-SEC-257 to 259).
+failure (REQ-SEC-258, 259, 265).
 
 An export copies sensitive data out of the owner-only library: the
 transcript text with any secrets in it (D7141-043; redaction is v0.2,
 D7141-013), and custody data naming hosts, OS users, roots, custodians and
 paths (RFC-0002, "Security and privacy"). The dialog counts the secrets in
 what will leave and says what the custody data names (REQ-SEC-261), and
-files are written owner-only where the file system allows (REQ-SEC-257).
+files are written owner-only on macOS and Linux where the file system
+allows, and under the destination's inherited ACL on Windows
+(REQ-SEC-265).
 Exports make no network request; the HTML loads nothing remote, and
 neither does the Markdown in the viewers the tests cover. `viewsesh verify`
 treats an export from another party as hostile (REQ-SEC-263).
 
 Since its v1.6, RFC-0004 maps these threats, as REQ-SEC-150 requires of
 every RFC with a `REQ-SEC` range: a hostile name or zip entry writes
-outside the destination (REQ-SEC-250, 251, 257); transcript text
+outside the destination (REQ-SEC-250, 251, 265); transcript text
 deceives, loads or runs in a reader of an export (REQ-SEC-252 to 256,
 264); an export discloses more than the user meant (REQ-SEC-261;
 residual: secrets and personal data stay in exports until the v0.2
@@ -621,7 +643,7 @@ attacks `verify` (REQ-SEC-263).
 | Hostile Markdown fixtures in content and in every other transcript value: backtick runs of every length to 1,000, values that begin or end with backticks or spaces, empty and all-space values, fence lines of backticks and tildes, `#` and setext headings, `---`, `<script>`, `<img src>`, links, images, autolinks, bare URLs, reference definitions, HTML comments, entities, pipes in tables, emphasis characters, `>`, LF, leading tabs in code, bare domains, e-mail and IP addresses, and fences tagged `mermaid`, `geojson`, `topojson`, `stl`, `math`, `plantuml`, `dot` and `kroki`: the whole file, front matter included, parsed as plain CommonMark, as GFM and by markdown-it with linkify-it in its fuzzy modes, holds no HTML, link or image node, no heading above level 3 from content and no fence tagged with a language off the list; every value outside the quotes is code text equal to its source; code lines keep their indentation | REQ-SEC-252, 253, 264 |
 | Property: Markdown files from generated bytes, and from content holding every REQ-UI-026 code point and decimal and hex character references to each of them, to U+0000, to a surrogate and to 0x110000 (`&#x110000;`), in text, code spans and fences, are valid UTF-8, hold no REQ-UI-026 code point, show every reference as written, which no viewer the tests cover decodes, and show every marker; for each record, the bytes the renderer read plus the marker's count equal the record bytes | REQ-SEC-254, REQ-EXP-213 |
 | Playwright on `index.html`: no script element, the CSP asserted, every link resolves to a session file in the folder | REQ-SEC-256 |
-| On three OSes: a read-only destination fails cleanly; a file or link planted with the folder's name is never written through; every written file and folder has owner-only permissions; on a FAT32 volume the export says so, records `not supported` and completes | REQ-SEC-257 |
+| On three OSes: a read-only destination fails cleanly; a file or link planted with the folder's name is never written through; on macOS and Linux every written file and folder has owner-only permissions, and on a FAT32 volume the export says so, records `not supported` and completes; on Windows every written file and folder carries exactly the ACL inherited from the destination | REQ-SEC-265 |
 | Fault injection at each step of Design, "Flow" (data write, zip write, commit, rename) and an undeletable `.partial` file: no final name and no custody entry on failure before the commit, the undeleted path reported and a log line written; after it, the `.partial` path reported for a failed rename and for a zipped folder that cannot be removed; an ingest that appends to the log mid-export makes it fail at the next session | REQ-SEC-258, 259 |
 | Export of a session with a 1 GiB line and of the 100,000-record profile: the export process stays under 512 MiB | REQ-SEC-260 |
 | Two sessions sharing a line with fake tokens, each exported alone: the dialog and the CLI's standard error count the tokens for each, with the pattern-list version and the custody-data notice, never a token; the export proceeds without input | REQ-SEC-261 |
@@ -654,9 +676,9 @@ attacks `verify` (REQ-SEC-263).
   and may be slow to open in a browser. Suggested answer: keep one file
   per session (RFC-0001 REQ-EXP-005); the export spike measures opening
   the REQ-UI-009 profile, and the dialog warns above the measured size.
-- Owner-only permissions may surprise a user who shares the folder.
-  Suggested answer: keep them; exports hold secrets and custody data, and
-  the user widens access knowingly.
+- Owner-only permissions on macOS and Linux may surprise a user who
+  shares the folder. Suggested answer: keep them; exports hold secrets
+  and custody data, and the user widens access knowingly.
 - A data file of several GiB is one JSON document. Suggested answer: keep
   it, one element per line; offer JSON Lines only if users ask.
 - The REQ-PRV-027 statement says viewsesh does not check that a rendered
