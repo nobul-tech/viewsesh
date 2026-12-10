@@ -8,6 +8,11 @@
 
 Versions:
 
+- v1.8 (2026-12-10, mission 7141-83-accept), by pull request (D7141-056),
+  citation only: the "Area rules" row for files and logging cites
+  [RFC-0013](0013-application-files-and-logging.md), accepted in the same
+  change, in place of "the RFC research 7141-69 proposes, once on `main`".
+  No requirement changed.
 - v1.7 (2026-12-10, mission ba50-1-rfc5-profiles of 7141-81-context-evals),
   by pull request (D7141-056); earlier requirements stay as they were, and
   new IDs start at REQ-HRN-250.
@@ -382,7 +387,7 @@ names, so an RFC that lands reaches the agents who work under it.
 | Store, custody and dedup | `store.md` | `packages/core` store and dedup | RFC-0002 "Storage", "Dedup and versions", "Library, writers and schema"; RFC-0001 `REQ-STO` |
 | Provenance and hashing | `provenance.md` | `packages/core` provenance | RFC-0002 "Integrity and custody", "Hash definitions"; RFC-0001 "Provenance band" |
 | Search and indexing | `search.md` | `packages/core` search and index | [RFC-0012](0012-search.md) (Proposed); research 7141-61; D7141-105, 106, 108 to 111, 114, 116 and 117 |
-| Files and logging | `files-logging.md` | `packages/core` paths and logger | RFC-0001 REQ-SEC-020, 025 and 048; the RFC research 7141-69 proposes, once on `main` |
+| Files and logging | `files-logging.md` | `packages/core` paths and logger | RFC-0001 REQ-SEC-020, 025 and 048; [RFC-0013](0013-application-files-and-logging.md) |
 | Exports | `exports.md` | `packages/core` export model; export commands and views | RFC-0009, RFC-0006, RFC-0001 "Exports" |
 | UI and accessibility | `ui.md` | `apps/desktop` renderer | RFC-0001 `REQ-UI-001` to `113`, RFC-0011 |
 | CLI | `cli.md` | `packages/cli` | RFC-0001 "Command line" |
