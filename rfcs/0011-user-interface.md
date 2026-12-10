@@ -9,6 +9,15 @@
 
 Versions:
 
+- v1.6 (2026-12-09, mission 7141-76-oidc-docs): `search.semantic` is on
+  by default, shown with the label "alpha" (D7141-147, the commander's
+  "124) yes, labled alpha"), so REQ-UI-202 and its test row drop the line
+  that offered semantic search where it shipped off; the RFC is Proposed,
+  so REQ-UI-202 keeps its number. "Changes other documents need": the
+  RFC-0009 test-row item, made by mission 7141-72 in RFC-0009 v1.7,
+  leaves "Still to make". Doc review a464-7-docrev-rfc11-prog: this
+  entry's wording, and Design, "Settings" says the Search rows are
+  RFC-0012's, no longer that RFC-0012 adds them.
 - v1.5 (2026-12-09, mission 7141-74-files-logging-rfc): follows
   [RFC-0013](0013-application-files-and-logging.md), "Changes other
   documents need": the Help menu gains Show Logs Folder, Copy Diagnostics
@@ -171,7 +180,7 @@ Terms:
 |----|--------------------|
 | REQ-UI-200 | The main window shall hold the toolbar, the library pane, the session view with its band (RFC-0001), the detail panel and the status bar, each a labelled landmark region, laid out as Design, "Screens" shows. [example] |
 | REQ-UI-201 | While the library holds no session, the main window shall show an empty state with an "Add Folder…" button that opens the OS folder dialog (RFC-0001 REQ-UI-013) and text saying that a folder can also be dropped on the window (REQ-UI-001). [example] |
-| REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017, 067 and 115 to 118 and RFC-0010 REQ-UPD-005, and, where `search.semantic` ships off by default, a line offering semantic search (Design, "Settings"), in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
+| REQ-UI-202 | On first run, the app shall show the notices of RFC-0001 REQ-UI-010, 017, 067 and 115 to 118 and RFC-0010 REQ-UPD-005 in one first-run view, operable by keyboard, before any other view; Help > Notices shall show that view again. [example] |
 | REQ-UI-203 | When one session has been the only one selected in the library pane for 300 ms, the session view shall open it (RFC-0001 REQ-UI-052, 086) and focus shall stay in the library pane; while several sessions are selected, the open session shall stay as it was and the pane shall show the selection count (RFC-0009 REQ-EXP-201). [example] |
 | REQ-UI-204 | When the user opens a record's provenance (RFC-0001 REQ-UI-022) or raw bytes (REQ-UI-025, 085), the detail panel shall show them beside the session view; when the panel closes, focus shall return to the record that opened it. [example] |
 | REQ-UI-205 | The View menu shall show and hide the library pane, the detail panel and the status bar, each by its own command. [example] |
@@ -460,12 +469,12 @@ renderer reads values through the settings channel.
 | Provenance band | `band.edge` | `top`, `bottom`, `left`, `right` (`top`) | RFC-0001 REQ-UI-047 |
 | Provenance band | `band.density` | `compact`, `regular` (`regular`) | RFC-0001 REQ-UI-048 |
 | Updates | `updates` | `automatic`, `notify`, `off` (`automatic`) | RFC-0010 REQ-UPD-003, 004 |
-| Search | `search.semantic` | `true`, `false` (default per RFC-0012 Unresolved question 1, until answered); semantic results in searches (indexing always runs) | RFC-0012 REQ-SRC-021, 116, 158 to 160, 162 |
+| Search | `search.semantic` | `true`, `false` (`true`, shown with the label "alpha", D7141-147); semantic results in searches (indexing always runs) | RFC-0012 REQ-SRC-021, 116, 158 to 160, 162 |
 | Search | `search.nearSpellings` | `true`, `false` (`false`) | RFC-0012 REQ-SRC-006, 130 |
 | Search | `search.indexingPaused` | `true`, `false` (`false`); set by Pause or `viewsesh index --pause`, and lasting until Resume or `viewsesh index --resume` | RFC-0012 REQ-SRC-208, 265, 277, 278 |
 
-RFC-0012 adds its search settings to this table, among them the switch
-for the semantic search alpha (D7141-108). The Settings view's search
+The Search rows are RFC-0012's settings, among them the switch for the
+semantic search alpha (D7141-108). The Settings view's search
 section also shows the index size and offers Pause Indexing and Resume
 Indexing, Reindex, Rebuild Keyword Index and Remove Search Index
 (RFC-0012 REQ-SRC-029, 171, 172, 263, 272, 288; D7141-126). Changes apply
@@ -624,7 +633,7 @@ REQ-SEC-352 and 353 to T2, as its REQ-SEC-150 requires.
 
 | Layer | Proves |
 |-------|--------|
-| DOM tests over a fixture library: the regions and their labels, the empty state with its button and drop text, the first-run view, with the line offering semantic search only where `search.semantic` ships off, and Help > Notices, the detail panel returning focus, each view opening inside the main window and Escape restoring the view and focus | REQ-UI-200 to 202, 204, 206 |
+| DOM tests over a fixture library: the regions and their labels, the empty state with its button and drop text, the first-run view and Help > Notices, the detail panel returning focus, each view opening inside the main window and Escape restoring the view and focus | REQ-UI-200 to 202, 204, 206 |
 | E2E: a session selected for 300 ms opens with focus kept in the list, and arrowing past sessions faster opens none of them; selecting three keeps the open session and shows "3 selected"; each View command hides and shows its pane; the window title with and without a session | REQ-UI-203, 205, 207 |
 | DOM tests: the status bar's library name and variable, the queue with cancel controls, the re-parse count and command, the update notice and restart control, the indexing progress with Pause Indexing or Resume Indexing, `Indexing paused` while paused, and the warning for a library in a synced or unknown location | REQ-UI-208 |
 | Unit over every error of the string table: names its item, says what happened and what to do, passes RFC-0001 REQ-UI-104's blocklist, holds no stack trace; lint finds no literal interface text outside the string table; the document's `lang`, and `lang=""` on every element that holds transcript content | REQ-UI-209, 211 |
@@ -692,12 +701,9 @@ Made with this RFC: [rfcs/README.md](README.md) (its index row and
 ranges), [RFC-0004](0004-threat-model.md) v1.16 (T2, T3 and T8 map
 REQ-SEC-350 to 352) and [RFC-0001](0001-architecture.md) v1.13 (its
 band test row enters overscan rows with Enter, as REQ-UI-217 says).
-Still to make:
-
-- [RFC-0009](0009-session-exports.md): its REQ-EXP-200 to 202 test row's
-  "axe finds no violation" follows REQ-UI-236's check, by pull request
-  (D7141-056).
-- `docs/features.json`: this RFC's features, on acceptance.
+[RFC-0009](0009-session-exports.md) v1.7 made its REQ-EXP-200 to 202
+test row follow REQ-UI-236's check (mission 7141-72). Still to make:
+`docs/features.json`, this RFC's features, on acceptance.
 
 ## Sources
 
