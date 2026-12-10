@@ -11,9 +11,10 @@ agents reading this repository.
 
 v1.19 (2026-12-10): the 7141-67 S2, S3, S4, S5 and S8 rows and the 7141-79 row
 are cited by RFC-0012 v1.17 (missions 8070-14-rfc12-pr and 8070-17-pr42-mac, PR
-#42); doc review 8070-14-7-doc-readme added the pull request to those rows, as
-in the 7141-65 rows; missions 8070-16-pr42-fix and 8070-17-pr42-mac numbered
-this entry after main's. v1.18: row for 7141-79 (mission 7141-79-mac-perf), and
+#42); doc review 8070-14-7-doc-readme added the pull request to the 7141-67
+rows, as in the 7141-65 rows, and 8070-17-pr42-mac gave the 7141-79 row its
+Cited by; missions 8070-16-pr42-fix and 8070-17-pr42-mac numbered this entry
+after main's. v1.18: row for 7141-79 (mission 7141-79-mac-perf), and
 ddbc-5-review among those who touched the notes. v1.17: the 7141-65 export
 memory row names the note's v1.3, job 148598447763's result, its evidence check
 and its markers (mission

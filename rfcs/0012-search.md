@@ -116,7 +116,7 @@ Versions:
     2 s bound is RFC-0002 REQ-SEC-096 in Motivation, REQ-SRC-084, 233 and
     234, "Scale" and "CLI", whose old reading REQ-SEC-096's own text now
     states; REQ-SRC-234 cites REQ-SEC-097 for the incomplete report;
-    REQ-SRC-182 cites RFC-0013 REQ-PTH-036 for the lock, and its test row
+    REQ-SRC-182 adds RFC-0013 REQ-PTH-036 for the lock, and its test row
     checks REQ-PTH-017's exemption; "Changes other documents need" keeps
     its texts and notes the new IDs.
 - v1.16 (2026-12-10, mission 7141-67-search-spikes): citations only, no
@@ -655,7 +655,7 @@ Terms:
 | REQ-SRC-111 | The search process shall open `viewsesh.db` and the search index read-only, on connections of its own. [example] |
 | REQ-SRC-180 | The search process shall take neither `viewsesh.lock` nor `index/search.lock`. [example] |
 | REQ-SRC-181 | The search process shall read only committed snapshots. [example] |
-| REQ-SRC-182 | The search process shall write no file outside its own `work/<id>/` directory under RFC-0013's cache role (RFC-0013 REQ-SEC-506, REQ-PTH-036). [example] |
+| REQ-SRC-182 | The search process shall write no file outside its own `work/<id>/` directory under RFC-0013's cache role (RFC-0013 REQ-SEC-506, REQ-PTH-032, 036). [example] |
 | REQ-SRC-112 | While an ingest, reparse, migration or other writing job runs, or the index process embeds, a search shall read a committed snapshot on the search process's own read-only connection. [example] |
 | REQ-SRC-183 | While an ingest, reparse, migration or other writing job runs, or the index process embeds, RFC-0001 REQ-UI-032's first-page bound shall hold. [example] |
 | REQ-SRC-113 | The search process shall run the semantic leg (query embedding, scan and rescoring) in its query worker, a worker thread, so that the keyword leg never waits on WebAssembly. [example] |
