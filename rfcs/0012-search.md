@@ -1476,25 +1476,26 @@ p95 over both VMs:
 
 The slowest warm query took 852 ms (12,000,000 vectors, one thread, k of
 1,000), within RFC-0002 REQ-SEC-060's 2 s. Two earlier runs on other VMs
-give about 244 to 262 ms at 1,900,000 vectors on the one-thread path at k
-= 400 (inferred by S3's evidence review, S3 section 3). At REQ-SRC-155's k
-of 1,000 for that count, run 48404154915's VMs took 237 to 243 ms at p95
-on that path (measured, S3 section 3). On the M5 Max, the reference
-machine (D7141-149), the one-thread path took 158 ms at p95 at 1,900,000
-vectors and k = 400, with the file cached and other work running (S3
-section 4), which gives no Mac figure at REQ-SRC-155's k of 1,000 for that
-count; S3 ran no embedding beside its queries, so REQ-SRC-082's 300 ms
-stays a target. That path crosses 500 ms at p95 at about 4.9 to 8.2
-million vectors, about 125 to 233 GB of transcript, depending on the
-runner VM (7.2 and 8.2 million by a fit to run 48404154915's VMs; about
-4.9 and 5.0 million inferred for the earlier runs' VMs; S3 section 5).
-From a cold page cache the first one-thread query read every code from
-disk: 1.09 to 1.41 s at 5,000,000 vectors and 2.37 to 3.24 s at 12,000,000
-(measured), which loading the codes in the background avoids (inferred;
-Design, "Semantic leg"). S3 did not measure painting, IPC, Electron's
-utility process or the keyword leg, which share RFC-0001 REQ-UI-032's 500
-ms (S3 section 8). Every query process on both platforms S3 ran returned
-the same top 50 for each query and depth (S3 section 1).
+give about 244 to 262 ms at 1,900,000 vectors on the one-thread path at
+k = 400 (inferred by S3's evidence review, S3 section 3). At
+REQ-SRC-155's k of 1,000 for that count, run 48404154915's VMs took 237
+to 243 ms at p95 on that path (measured, S3 section 3). On the M5 Max,
+the reference machine (D7141-149), the one-thread path took 158 ms at
+p95 at 1,900,000 vectors and k = 400, with the file cached and other
+work running (S3 section 4), which gives no Mac figure at REQ-SRC-155's
+k of 1,000 for that count; S3 ran no embedding beside its queries, so
+REQ-SRC-082's 300 ms stays a target. That path crosses 500 ms at p95 at
+about 4.9 to 8.2 million vectors, about 125 to 233 GB of transcript,
+depending on the runner VM (7.2 and 8.2 million by a fit to run
+48404154915's VMs; about 4.9 and 5.0 million inferred for the earlier
+runs' VMs; S3 section 5). From a cold page cache the first one-thread
+query read every code from disk: 1.09 to 1.41 s at 5,000,000 vectors and
+2.37 to 3.24 s at 12,000,000 (measured), which loading the codes in the
+background avoids (inferred; Design, "Semantic leg"). S3 did not measure
+painting, IPC, Electron's utility process or the keyword leg, which
+share RFC-0001 REQ-UI-032's 500 ms (S3 section 8). Every query process
+on both platforms S3 ran returned the same top 50 for each query and
+depth (S3 section 1).
 
 **Approximate index.** Exact scan serves v0.1's tens of GB. Above about
 2 million vectors, and by 5 million (about 51 to 143 GB), IVF over the

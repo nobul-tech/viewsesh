@@ -11,7 +11,7 @@ agents reading this repository.
 
 v1.17 (2026-12-10): the 7141-67 S2, S3, S4, S5 and S8 rows are cited by RFC-0012
 v1.17 (mission 8070-14-rfc12-pr, PR #42); doc review 8070-14-7-doc-readme added
-the pull request to those rows, as in the 7141-65 rows, and refilled its entry.
+the pull request to those rows, as in the 7141-65 rows, and refilled this entry.
 v1.16 (2026-12-09): row for 7141-78 (mission 7141-78-results-arch, written by
 its delegate f899-1-research, verified by f899-2-verify); doc review
 f899-4-docrev-index numbered this entry after main's v1.15, added f899-2-verify
