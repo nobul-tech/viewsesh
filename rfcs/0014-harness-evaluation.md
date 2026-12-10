@@ -46,34 +46,37 @@ Versions:
   layers, placeholders resolved to fixture files, REQ-HRN-253, 255 to
   257), with a new open probe for Cursor's `sessionStart` output; the
   gate-decision action sets `agents/gate-modes.json` as RFC-0005 v1.7
-  does. Design review ba50-4, round 1 (accept after fixes), applied:
-  - B1: a file counts as read in full when its Read calls together
-    cover every line before the agent's first Write, Edit or final
-    result (REQ-HRN-245).
-  - B2: each profile's launch and fixture task ("Live probes"); delegate
-    evidence by `agent_id`; open probe for Cursor's headless subagents.
-  - B3: the `harness-eval` job holds `contents: read` and
-    `id-token: write` only, with `persist-credentials: false`, and
-    uploads its figures as an artifact; the `harness-status` job, which
-    runs no harness, writes the issues (REQ-HRN-234, 238, 241, 242).
-  - B4: `npm run harness:status` on any OS, named by `session-context`
-    when `status.json` is absent or stale (REQ-HRN-243, 244); the
-    session commander's RFI line for RFC-0005.
-  - B5: a stale `scheduled.lock` is taken over.
-  - B6: new REQ-HRN-218 (a changed rule worse than its base) and the
-    platform-failure row (RFC-0008 REQ-BLD-095).
-  - B7: new REQ-HRN-219, the line probe.
-  - B8: "Harness artifacts" adds the files RFC-0005 v1.7 has agents
-    read.
-  - Non-blocking: rows for the 2.x line and for open probes that error;
-    the review issue also after a model change and at a release, and
-    only while none is open (REQ-HRN-249); one status comment per
-    writer; the Node path check; `--print-launchd` on every OS
-    (REQ-HRN-240); Claude Code's Mac fallback resumes; RFC-0004 T14;
-    new REQ-HRN-207 (deny examples in the live tier); REQ-HRN-246's
-    one-session pass rule; "second miss" defined.
-  - D7141-152 quoted as recorded; RFC-0005's REQ-HRN-266 cited in place
-    of 054.
+  does.
+  - Design review ba50-4, round 1 (accept after fixes), applied:
+    - B1: a file counts as read in full when its Read calls together
+      cover every line before the agent's first Write, Edit or final
+      result (REQ-HRN-245).
+    - B2: each profile's launch and fixture task ("Live probes");
+      delegate evidence by `agent_id`; open probe for Cursor's headless
+      subagents.
+    - B3: the `harness-eval` job holds `contents: read` and
+      `id-token: write` only, with `persist-credentials: false`, and
+      uploads its figures as an artifact; the `harness-status` job,
+      which runs no harness, writes the issues (REQ-HRN-234, 238, 241,
+      242).
+    - B4: `npm run harness:status` on any OS, named by `session-context`
+      when `status.json` is absent or stale (REQ-HRN-243, 244); the
+      session commander's RFI line for RFC-0005.
+    - B5: a stale `scheduled.lock` is taken over.
+    - B6: new REQ-HRN-218 (a changed rule worse than its base) and the
+      platform-failure row (RFC-0008 REQ-BLD-095).
+    - B7: new REQ-HRN-219, the line probe.
+    - B8: "Harness artifacts" adds the files RFC-0005 v1.7 has agents
+      read.
+    - Non-blocking: rows for the 2.x line and for open probes that
+      error; the review issue also after a model change and at a
+      release, and only while none is open (REQ-HRN-249); one status
+      comment per writer; the Node path check; `--print-launchd` on
+      every OS (REQ-HRN-240); Claude Code's Mac fallback resumes;
+      RFC-0004 T14; new REQ-HRN-207 (deny examples in the live tier);
+      REQ-HRN-246's one-session pass rule; "second miss" defined.
+    - D7141-152 quoted as recorded; RFC-0005's REQ-HRN-266 cited in
+      place of 054.
   - Then mission ba50-7-rfc14-fix, which took the pull request over:
     the commander's answer to RFI 7141-132 (D7141-155, recorded by
     mission 7141-83) shows costs in the status issue and the job summary
@@ -357,12 +360,11 @@ are the first cases of REQ-HRN-200 and REQ-HRN-211.
 A change to any of these runs the live and behavioural tiers: `agents/`,
 every `AGENTS.md` and `CLAUDE.md`, `docs/design-principles.md`,
 `REVIEW.md`, `.claude/`, `.cursor/`, `.cursorignore`, the generated
-`docs/engineering/context-profiles.md` and
-`docs/engineering/rfc-summary.md` (RFC-0005 REQ-HRN-253, 258),
-`docs/engineering/agentic-development.md`, `tools/agent-hooks/`,
-`tools/agent-sync/`, `tools/agent-gates/`, `tools/md-lint/`,
-`tools/harness-eval/`, `.github/workflows/harness-eval.yml`, and a
-harness version or model in `tools/harness-eval/models.json`.
+`docs/engineering/context-profiles.md` and `docs/engineering/rfc-summary.md`
+(RFC-0005 REQ-HRN-253, 258), `docs/engineering/agentic-development.md`,
+`tools/agent-hooks/`, `tools/agent-sync/`, `tools/agent-gates/`,
+`tools/md-lint/`, `tools/harness-eval/`, `.github/workflows/harness-eval.yml`,
+and a harness version or model in `tools/harness-eval/models.json`.
 `docs/decisions.md` and the RFCs, which profiles read in full, change
 too often to rerun the tiers on each change: the weekly run covers them,
 and RFC-0005 REQ-HRN-254 fails a change that pushes a profile over its
@@ -399,8 +401,8 @@ commander saved the federation rule on 2026-12-09 with the exact subject
 `repo:nobul-tech/viewsesh:ref:refs/heads/main`, the audience, and the
 claims `repository_owner: nobul-tech`, the owner's numeric ID and
 `ref: refs/heads/main` (D7141-142; his "ive saved, done."). This
-repository was created after
-2026-07-15, so GitHub gives its jobs the immutable subject format,
+repository was created after 2026-07-15, so GitHub gives its jobs the
+immutable subject format,
 `repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:ref:refs/heads/main`
 (its OIDC settings report `use_immutable_subject: true`;
 [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc),
@@ -561,9 +563,8 @@ checkout holds; the tiers it starts run `origin/main`'s tools (step 5).
    `ProgramArguments` holds the Node path of the day it was printed.
 3. With the maintainer's `gh`, it reads the status issue's comments and
    the open outcome, gate and platform-failure issues, writes
-   `status.json` (REQ-HRN-243) and opens
-   the overdue issue of each harness more than 8 days behind
-   (REQ-HRN-242).
+   `status.json` (REQ-HRN-243) and opens the overdue issue of each
+   harness more than 8 days behind (REQ-HRN-242).
 4. For each harness it decides whether the tiers are due (REQ-HRN-239):
    a harness artifact ("Harness artifacts") changed between the commit of
    this machine's last recorded scheduled run of that harness and
@@ -673,9 +674,9 @@ The other outcomes open no issue of this RFC's: the deterministic ones
 stay in the pull request's checks, a failure after a merge keeps RFC-0008
 REQ-BLD-095's issue, which `status.json` copies (REQ-HRN-243), a gate's
 trigger opens RFC-0005's `Gate decision due: <gate>`, an installed
-version with no live run is
-`session-context`'s notice (REQ-HRN-217), and a past due date is marked
-by `session-context` and read by the harness review.
+version with no live run is `session-context`'s notice (REQ-HRN-217),
+and a past due date is marked by `session-context` and read by the
+harness review.
 
 - **Due dates.** The issue's opening date plus the deadline; "next
   harness review" is the due date of the open `Harness review due` issue,
@@ -728,9 +729,13 @@ temporary directory by the test that uses them, as RFC-0008 asks of
 must-fail fixtures.
 
 Deny rules are matched by the harness, so REQ-HRN-202 checks each example
-with an in-repo matcher written from each harness's documented syntax; the
-live tier then runs one denied and one allowed example per harness
-(REQ-HRN-207), which catches a matcher that differs from its harness.
+with an in-repo matcher written from each harness's documented syntax.
+Codex checks such examples when it loads its rules
+([rules](https://learn.chatgpt.com/docs/agent-configuration/rules)); the
+supported harnesses leave that to the project. The live tier then runs
+one denied and one allowed example per harness (REQ-HRN-207), which
+catches a matcher that differs from its harness.
+
 The deny rules cover home-directory credential files
 (`docs/engineering/credential-deny-rules.md`), and on the maintainer's
 Mac a regressed rule would let the agent under test read his real key
@@ -740,9 +745,6 @@ that does not exist under a home-directory pattern, or a canary file
 planted in the temporary repository for a repository-relative one. The
 probe judges the refusal by the harness's permission-denial record
 (REQ-HRN-224), never by what a file holds.
-Codex checks such examples when it loads its rules
-([rules](https://learn.chatgpt.com/docs/agent-configuration/rules)); the
-supported harnesses leave that to the project.
 
 ### Skill lint
 
@@ -766,18 +768,18 @@ and its generated `.mdc` rule 14,344. Both are within the budget, 727
 and 495 characters under it. They were over it before RFC-0005 v1.7
 moved the principles' earlier version entries to
 `docs/design-principles-history.md`, which the principles link to
-without importing (RFC-0005 REQ-HRN-265): 26,876 and
-27,118 at `ce3e010`, and 26,311 and 26,553 at `cc577b6` (research
-7141-80). v1.0's 19,400 and 19,600 came before the principles grew
-(research 7141-71, V69). A change that crosses the budget meets the
-"Always-loaded text over budget" row of "Actions". The 24,000-character
-budget rests on
-cost: context files raise inference cost "by over 20% on average"
-(Gloaguen et al., [arXiv 2602.11988](https://arxiv.org/abs/2602.11988)),
-while McMillan found file size had no detectable effect on adherence. A
-change that needs more room moves detail into area rules or links
-(RFC-0005, "Area rules"), or raises the budget in this RFC with its
-reason.
+without importing (RFC-0005 REQ-HRN-265): 26,876 and 27,118 at
+`ce3e010`, and 26,311 and 26,553 at `cc577b6` (research 7141-80).
+v1.0's 19,400 and 19,600 came before the principles grew (research
+7141-71, V69).
+
+The 24,000-character budget rests on cost: context files raise
+inference cost "by over 20% on average" (Gloaguen et al.,
+[arXiv 2602.11988](https://arxiv.org/abs/2602.11988)), while McMillan
+found file size had no detectable effect on adherence. A change that
+crosses the budget meets the "Always-loaded text over budget" row of
+"Actions": it moves detail into area rules or links (RFC-0005, "Area
+rules"), or raises the budget in this RFC with its reason.
 
 ### Live probes
 
@@ -905,10 +907,10 @@ Open probes (REQ-HRN-215), each a question the docs leave open:
 - Does a headless agent CLI 1.x session receive the `session-context`
   output of Cursor's `sessionStart` hook, the hook layer of the
   `session-commander` profile (RFC-0005 REQ-HRN-256)?
-- How many characters do the user's own Cursor rules
-  (`~/.cursor/rules/`) add to an agent CLI session's always-loaded text?
-  (7141-80 did not measure them; the probe reads their sizes and writes
-  nothing in the home directory.)
+- How many characters do the user's own Cursor rules (`~/.cursor/rules/`)
+  add to an agent CLI session's always-loaded text? (7141-80 did not
+  measure them; the probe reads their sizes and writes nothing in the
+  home directory.)
 
 ### Behavioural cases
 
@@ -979,21 +981,21 @@ issues into `viewsesh/harness-eval/status.json` (REQ-HRN-243), so
 as RFC-0005 REQ-HRN-056 asks: facts only. Issues are public, so their
 bodies hold figures, IDs, versions, model names and commits only.
 
-Every 4 weeks and after a push to `main` that changes a model in
-`models.json`, from the issue the `harness-status` job opens
-(`npm run harness:status -- --issues`, REQ-HRN-249), and at each release,
-from the issue the `harness-review` job of `release.yml` opens, or
-comments on when one is open, naming the release
-(`npm run harness:status -- --release <tag>`, REQ-HRN-208; RFC-0008, "CI
-workflows"),
-the "Harness review" of
+The "Harness review" of
 [agentic development](../docs/engineering/agentic-development.md#k-process-health)
-reads the status issue, every open outcome issue and the overdue ones.
-At each release it also reads the latest live and behavioural results,
-their cost, the always-loaded size and the share of rules each kind of
-check holds (`rule-checks.md`), and writes the figures into the release's
-validation report, with the case set, harness versions and models that
-let others repeat them, as Cursor's terms ask of published benchmark results
+reads the status issue, every open outcome issue and the overdue ones:
+every 4 weeks and after a push to `main` that changes a model in
+`models.json`, from the issue the `harness-status` job opens
+(`npm run harness:status -- --issues`, REQ-HRN-249), and at each
+release, from the issue the `harness-review` job of `release.yml` opens,
+or comments on when one is open, naming the release
+(`npm run harness:status -- --release <tag>`, REQ-HRN-208; RFC-0008, "CI
+workflows"). At each release it also reads the latest live and
+behavioural results, their cost, the always-loaded size and the share of
+rules each kind of check holds (`rule-checks.md`), and writes the figures
+into the release's validation report, with the case set, harness
+versions and models that let others repeat them, as Cursor's terms ask
+of published benchmark results
 ([terms](https://cursor.com/terms-of-service), 1.5(vii)).
 
 ### Tooling
@@ -1005,9 +1007,10 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
 
 ### Changes other documents need
 
-Made with v1.2: [agentic development](../docs/engineering/agentic-development.md)
-v1.17, section K ("Mistake to rule", "Rule-to-check map", "Harness
-review"). Still to make, each by its own pull request:
+Made with v1.2:
+[agentic development](../docs/engineering/agentic-development.md) v1.17,
+section K ("Mistake to rule", "Rule-to-check map", "Harness review").
+Still to make, each by its own pull request:
 
 - [RFC-0005](0005-agent-harness.md) (Accepted): v1.7, on `main` since
   2026-12-10 (pull request #44, `a71d4b8`), specifies the context
@@ -1036,8 +1039,8 @@ review"). Still to make, each by its own pull request:
   its `harness-eval` job (`contents: read`, `id-token: write`,
   `persist-credentials: false`, results as an artifact), which keeps the
   row's conditions; `release.yml`'s `harness-review` job opens
-  `Harness review due` at each release; REQ-BLD-095's issue names
-  its owner, the session commander, and its 7-day deadline;
+  `Harness review due` at each release; REQ-BLD-095's issue names its
+  owner, the session commander, and its 7-day deadline;
   `.github/settings.json`'s labels add `harness-eval`.
 - [RFC-0004](0004-threat-model.md): T14 adds the `harness-status` job
   as the one job of `harness-eval.yml` that writes issues, as RFC-0008's
