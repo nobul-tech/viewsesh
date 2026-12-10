@@ -42,7 +42,10 @@ that list among the group's records only, ..."
     the relevance order (RFC-0011 REQ-UI-242). REQ-SRC-240 "JSON lines
     with a versioned schema" -> the result model's lines (REQ-SRC-341);
     the per-leg places in them are places, not the scores REQ-SRC-031
-    keeps from view.
+    keeps from view. The per-leg places and the heading per group are the
+    session commander's rulings on this mission's questions (review
+    after). Unresolved question 10 also lists research 7141-79's
+    blink-8M-plus-granite fusion as a proposal (RFI ddbc-2-1).
   - Design, "Fusion" gains the pipeline and the reasons; the test plan,
     Motivation, Unresolved question 10, "Changes other documents need"
     (RFC-0011 v1.7 made in this pull request; the methodology's
@@ -178,7 +181,16 @@ the oracle, so the oracle repeats every p-value (D7141-058).
     result" view from per-leg places and evidence, a "found by" filter
     and passage snippets for semantic matches, in local sessions with the
     commander and a few reviewers, with no telemetry; (5) specify what
-    wins.
+    wins. One more candidate for step (2), a proposal from research
+    [7141-79](../docs/research/7141-79-mac-perf.md) sections 5 and 6 (RFI
+    ddbc-2-1, the session commander's ruling, review after): keep
+    blink-8M vectors for every text and fuse them with granite-97m by
+    RRF. On the commander's Mac, over S4's synthetic set, this measured
+    +24.8% (±7.8%) nDCG@10 over granite alone, though below granite on
+    question queries; blink-8M alone could answer as a fast first pass
+    until granite covers about 75% of the library. blink-8M fails across
+    languages and ignores case. Adopting it needs a licence check, a tool
+    evaluation, a pin, a mirror and a decision (D7141-106, 111).
 
 ### Changes other documents need, new item
 
