@@ -48,11 +48,10 @@ const EXEMPT_JOBS: ReadonlySet<string> = new Set(['ci-ok', 'pr-ok', 'report-fail
 /** The job that runs before any Node setup (REQ-BLD-071). */
 const BOOTSTRAP = 'bootstrap';
 
-/** The Actions a workflow step may use (REQ-BLD-030), as prefixes of `uses`. */
+/** The remote Actions a workflow step may use (REQ-BLD-030), as prefixes of `uses`; `SETUP_USES` is matched by exact equality. */
 const ALLOWED_USES: readonly string[] = [
   'actions/checkout@',
   'actions/setup-python@',
-  SETUP_USES,
   'zizmorcore/zizmor-action@',
   'github/codeql-action/',
   'actions/attest@',
@@ -288,7 +287,7 @@ function isNodeStep(step: Json): boolean {
 }
 
 function usesSetup(step: Json): boolean {
-  return str(step.uses)?.startsWith(SETUP_USES) === true;
+  return str(step.uses) === SETUP_USES;
 }
 
 function isNodeJob(job: Job): boolean {
@@ -362,7 +361,7 @@ function checkWorkflowStep(run: Run, rel: string, job: Job, step: Json, index: n
     if (uses.startsWith(SETUP_NODE_ACTION)) {
       report(run, REQ_010, rel, `${where(rel, job, step, index)}: uses ${uses}; Node comes from ${SETUP_USES} (D7141-093)`);
     }
-    if (!ALLOWED_USES.some((prefix) => uses.startsWith(prefix))) {
+    if (uses !== SETUP_USES && !ALLOWED_USES.some((prefix) => uses.startsWith(prefix))) {
       report(run, REQ_030, rel, `${where(rel, job, step, index)}: uses ${uses}, which is not one of the Actions RFC-0008 "CI workflows" lists`);
     }
   }
