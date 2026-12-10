@@ -84,7 +84,7 @@ Versions:
     question, not its old number; "Scale"'s opening is reworded, its
     meaning unchanged.
   - Mission 8070-17-pr42-mac: mission 7141-79's measurements on the
-    reference machine (research note to follow) set REQ-SRC-082's 150 ms
+    reference machine ([research 7141-79][m79]) set REQ-SRC-082's 150 ms
     and REQ-SRC-083 and 230's 300,000 matches (Meanings changed above);
     new REQ-SRC-355 counts a `word*` prefix as the sum of its terms'
     document counts, the next ID after 327 to 354, which mission
@@ -109,7 +109,16 @@ Versions:
     the workers' memory after loading, the run's eight-worker load), the
     first query at 1,900,000 and 5,000,000 vectors from the note, S4's
     depth as max(400, ...), 7141-61's growth measured on synthetic text,
-    and 7141-79's first-page painting in spike 7141-65's harness.
+    and 7141-79's first-page painting in spike 7141-65's harness. After
+    pull requests 49 and 50 merged: 7141-79's note is linked and its v1.1
+    followed (the 0.5% over all 1,830 queries, 0.085 against 0.081 on the
+    English ones; ready at 557 to 632 ms; the k = 400 saving at p50); the
+    2 s bound is RFC-0002 REQ-SEC-096 in Motivation, REQ-SRC-084, 233 and
+    234, "Scale" and "CLI", whose old reading REQ-SEC-096's own text now
+    states; REQ-SRC-234 cites REQ-SEC-097 for the incomplete report;
+    REQ-SRC-182 cites RFC-0013 REQ-PTH-036 for the lock, and its test row
+    checks REQ-PTH-017's exemption; "Changes other documents need" keeps
+    its texts and notes the new IDs.
 - v1.16 (2026-12-10, mission 7141-67-search-spikes): citations only, no
   requirement changed: spikes S1 and S6, cited as "in that mission's pull
   request", now link to their notes, [7141-67 S1][s1] and [7141-67 S6][s6],
@@ -459,7 +468,7 @@ its answer here:
 
 Before this RFC, search was [RFC-0001](0001-architecture.md)'s REQ-UI-030,
 031, 032 and 046 over [RFC-0002](0002-data-model-provenance-dedup.md)'s
-contentless `record_fts`, with a 2 s bound (REQ-SEC-060); RFC-0002
+contentless `record_fts`, with a 2 s bound (REQ-SEC-096); RFC-0002
 REQ-PRV-061 asks that every catalogued field be searchable or filterable.
 Research 7141-61 section 11 lists what each decision implies for search;
 "Changes other documents need" carries each implication. Also built on:
@@ -646,7 +655,7 @@ Terms:
 | REQ-SRC-111 | The search process shall open `viewsesh.db` and the search index read-only, on connections of its own. [example] |
 | REQ-SRC-180 | The search process shall take neither `viewsesh.lock` nor `index/search.lock`. [example] |
 | REQ-SRC-181 | The search process shall read only committed snapshots. [example] |
-| REQ-SRC-182 | The search process shall write no file outside its own `work/<id>/` directory under RFC-0013's cache role (RFC-0013 REQ-SEC-506, REQ-PTH-032). [example] |
+| REQ-SRC-182 | The search process shall write no file outside its own `work/<id>/` directory under RFC-0013's cache role (RFC-0013 REQ-SEC-506, REQ-PTH-036). [example] |
 | REQ-SRC-112 | While an ingest, reparse, migration or other writing job runs, or the index process embeds, a search shall read a committed snapshot on the search process's own read-only connection. [example] |
 | REQ-SRC-183 | While an ingest, reparse, migration or other writing job runs, or the index process embeds, RFC-0001 REQ-UI-032's first-page bound shall hold. [example] |
 | REQ-SRC-113 | The search process shall run the semantic leg (query embedding, scan and rescoring) in its query worker, a worker thread, so that the keyword leg never waits on WebAssembly. [example] |
@@ -827,9 +836,9 @@ Terms:
 | REQ-SRC-355 | When viewsesh estimates a keyword query's match count for REQ-SRC-083 and 230, it shall count a required term written as a `word*` prefix as the sum of the document counts of the keyword index's terms that start with that prefix. [example] |
 | REQ-SRC-231 | When the ranking of REQ-SRC-230 reaches REQ-SRC-084's bound, viewsesh shall say the ranking is incomplete. [example] |
 | REQ-SRC-232 | When the ranking of REQ-SRC-230 reaches REQ-SRC-084's bound, viewsesh shall offer Continue Ranking, each continuation a further step within that bound. [example] |
-| REQ-SRC-084 | A search shall check its clock between bounded steps (record-ID chunks of the keyword leg, blocks of binary codes) and, at RFC-0002 REQ-SEC-060's 2 s bound, stop. [example] |
-| REQ-SRC-233 | When a search stops at RFC-0002 REQ-SEC-060's 2 s bound (REQ-SRC-084), it shall show the results found so far. [example] |
-| REQ-SRC-234 | When a search stops at RFC-0002 REQ-SEC-060's 2 s bound (REQ-SRC-084), it shall name each leg that did not finish. [example] |
+| REQ-SRC-084 | A search shall check its clock between bounded steps (record-ID chunks of the keyword leg, blocks of binary codes) and, at RFC-0002 REQ-SEC-096's 2 s bound, stop. [example] |
+| REQ-SRC-233 | When a search stops at RFC-0002 REQ-SEC-096's 2 s bound (REQ-SRC-084), it shall show the results found so far. [example] |
+| REQ-SRC-234 | When a search stops at RFC-0002 REQ-SEC-096's 2 s bound (REQ-SRC-084), it shall name each leg that did not finish in its report that it is incomplete (RFC-0002 REQ-SEC-097). [example] |
 | REQ-SRC-117 | When a search's semantic leg must first load the model (the CLI's `search`, or an app search before REQ-SRC-116's load ends), the leg's 2 s bound (REQ-SRC-084) shall start when the load ends. [example] |
 | REQ-SRC-235 | If a model load of REQ-SRC-117 takes more than 10 s (target), then viewsesh shall leave that search's semantic leg unavailable. [example] |
 | REQ-SRC-236 | If a model load of REQ-SRC-117 takes more than 10 s (target), then viewsesh shall say why that search's semantic leg is unavailable. [example] |
@@ -1478,7 +1487,7 @@ run in progress.
 
 The reference machine is the commander's Mac, an Apple M5 Max with 128 GB
 (D7141-149; "Terms"). Mission 7141-79 timed the query path and embedding
-there (research note to follow); its figures below are labelled
+there ([research 7141-79][m79]); its figures below are labelled
 "measured on the reference machine" and share its conditions: Node
 26.13.1, `onnxruntime-web` 1.31.1 and SQLite 3.54.1, a warm page cache (a
 cold one not measured), synthetic data, each timed cell started at a
@@ -1526,13 +1535,14 @@ The worst p95 at any size is 181 ms. At 5,000,000 vectors on one thread
 reading codes, the query's embedding took 21.0 / 40.4 ms, the scan 129 /
 144 and rescoring 4.36 / 13.9; query embedding took 10.8 ms at p50 for 6
 to 8 tokens, 19.8 for 12 to 16 and 36.7 for 24 to 32. At k = 400 the
-totals are within about 1 to 7 ms of k = 1,000 (5,000,000 vectors: 154 /
-179 on one thread reading codes, 44.9 / 64.1 with four workers and codes
-in memory). S4's uncapped depth, max(400, 400 × (N / 20,000)^(2/3)) with
-no cap, 15,874 at 5,000,000 vectors, cost 206 / 233 ms on one thread
-reading codes and 104 / 121 with four workers and codes in memory (all
-measured on the reference machine). REQ-SRC-155 keeps the cap of 1,000 for
-v0.1, which answers RFI ddbc-3-1 of mission 7141-79 from these figures.
+totals are 0.6 to 7 ms below k = 1,000 at p50 at every size (5,000,000
+vectors: 154 / 179 on one thread reading codes, 44.9 / 64.1 with four
+workers and codes in memory). S4's uncapped depth, max(400, 400 × (N /
+20,000)^(2/3)) with no cap, 15,874 at 5,000,000 vectors, cost 206 / 233 ms
+on one thread reading codes and 104 / 121 with four workers and codes in
+memory (all measured on the reference machine). REQ-SRC-155 keeps the cap
+of 1,000 for v0.1, which answers RFI ddbc-3-1 of mission 7141-79 from
+these figures.
 
 The query worker reads codes per query only until their background load
 ends (Design, "Semantic leg"), so one thread reading codes is the slowest
@@ -1556,7 +1566,7 @@ these are data, not targets (D7141-149). Warm p95 over both VMs:
 | 308 to 343 GB | 12,000,000 | 699 to 764 ms | 312 to 329 ms |
 
 The slowest warm query took 852 ms (12,000,000 vectors, one thread, k of
-1,000), within RFC-0002 REQ-SEC-060's 2 s. At REQ-SRC-155's k of 1,000,
+1,000), within RFC-0002 REQ-SEC-096's 2 s. At REQ-SRC-155's k of 1,000,
 run 48404154915's VMs took 237 to 243 ms at p95 at 1,900,000 vectors on
 the one-thread path (measured), and two earlier runs on other VMs about
 244 to 262 ms at k = 400 (inferred by S3's evidence review; S3 section 3).
@@ -1611,7 +1621,7 @@ record costs about 370 ms per GB of indexed text (measured, extrapolated),
 bytes (estimate). So above a threshold of estimated matches, REQ-SRC-083
 and 230 to 232 show the 50 matches most recently added first, which took
 at most 0.12 ms at p95 at every size for the common token, and rank in
-chunks, each continuation its own step under RFC-0002 REQ-SEC-060's 2 s.
+chunks, each continuation its own step under RFC-0002 REQ-SEC-096's 2 s.
 
 The threshold is 300,000 matches (REQ-SRC-083, 230), so that a ranked
 first page stays within RFC-0001 REQ-UI-032's 500 ms on the reference
@@ -1735,14 +1745,15 @@ start to the first results, one thread, of 1.39 to 1.44 s at 84,000
 vectors and 1.96 to 2.07 s at 1,900,000 ([S3][s3] section 1): there a
 search that loads the model reaches 2 s at about 50 GB. On the reference
 machine, mission 7141-79 measured a median load of 528 ms (496 to 622 ms
-over 48 processes), process start to ready in 567 ms, and ready plus the
-first query in 605 to 617 ms at 84,000 vectors, 657 to 660 ms at
-1,900,000 and 670 to 761 ms at 5,000,000 (measured on the reference
-machine; the last two from its research note). The app loads the model at
-start (REQ-SRC-116), and REQ-SRC-235's 10 s is a generous cap. RFC-0002
-REQ-SEC-060's "A search shall stop after 2 s" is read as bounding the
-search's own steps: loading the model is setup before the semantic leg
-starts, bounded and reported on its own (REQ-SRC-117, 235 to 237).
+over 48 processes), process start to ready in 557 to 632 ms, and ready
+plus the first query in 601 to 630 ms up to 370,000 vectors, 657 to 660
+ms at 1,900,000 and 670 to 761 ms at 5,000,000 (measured on the
+reference machine; [research 7141-79][m79] section 7). The app loads the
+model at start (REQ-SRC-116), and REQ-SRC-235's 10 s is a generous cap.
+RFC-0002 REQ-SEC-096's 2 s bound counts the search's own steps and starts
+a semantic leg's share when a model load ends: loading the model is setup
+before the semantic leg starts, bounded and reported on its own
+(REQ-SRC-117, 235 to 237).
 
 ### Spikes
 
@@ -1763,7 +1774,7 @@ and mission 7141-79's run on the reference machine (D7141-149, 150).
 | S8 queries while embedding (done, v1.17; [research 7141-67 S8][s8]) | the index process's own priority (REQ-SRC-197), batches of at most 32 vectors (REQ-SRC-046), a yield between inferences (REQ-SRC-326), the keyword-index merge's need (Design, "Keyword index maintenance"), and RFC-0002's BigInt reads |
 | S6 text shares and vocabulary (done, v1.3; [research 7141-67 S6][s6]) | chunking, input, sizing |
 | Scale projection (7141-67's added run, in S3) | the approximate index's takeover point: above about 2 million vectors and by 5 million, in v0.2 (Design, "Scale") |
-| Reference-machine run (mission 7141-79, research note to follow) | REQ-SRC-082's 150 ms and REQ-SRC-083 and 230's 300,000 matches, set on the commander's Mac (D7141-149); REQ-SRC-355, a prefix's estimate; the query, keyword and build times and the cap of REQ-SRC-155 kept (Design, "Scale"); blink-8M's speed and quality (Unresolved question 7, D7141-150); a prefix's first page in most-recently-added order left open (Unresolved question 9) |
+| Reference-machine run (mission 7141-79, [research 7141-79][m79]) | REQ-SRC-082's 150 ms and REQ-SRC-083 and 230's 300,000 matches, set on the commander's Mac (D7141-149); REQ-SRC-355, a prefix's estimate; the query, keyword and build times and the cap of REQ-SRC-155 kept (Design, "Scale"); blink-8M's speed and quality (Unresolved question 7, D7141-150); a prefix's first page in most-recently-added order left open (Unresolved question 9) |
 
 The commander's rulings on RFIs 44f6-1 and 44f6-2 (yes to both) are
 carried by REQ-SRC-118, 173 and 174, the embed smoke on the signed and
@@ -1905,7 +1916,7 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | E2E: Settings shows the index size; Remove Search Index asks, the `index/search.db` files are gone, deleted only after the index process stopped and the search process closed them (spy), and a new index builds | REQ-SRC-029, 171, 172, 315 |
 | Property over generated keyword and semantic lists: order equals a reference implementation of the two groups, ranks counted within each group and the fusion formula, ties by row hash; repeated runs give an identical completed list; no score appears in the DOM, the JSON output or the search index | REQ-SRC-030, 031, 033, 175 |
 | E2E with a semantic leg delayed by a test hook and keyword legs of 100 and 400 ms: results show by the earlier deadline, a status message offers the fused list, and shown rows do not move until it is used | REQ-SRC-032, 176, 177 |
-| E2E: search 100 times during the ingest of a generated 1 GB tree, during a reparse, during a migration, during a keyword-index merge and during a Rebuild Keyword Index: every first page within REQ-UI-032's 500 ms on the reference machine, results only from committed sets; a spy shows the search process's own read-only connections, neither `viewsesh.lock` nor `index/search.lock` opened, and no file written outside its own `work/<id>/` under RFC-0013's cache role (its `owner.lock` and SQLite's temporary files), its log records relayed to the main process (RFC-0013 REQ-LOG-011), and the core utility process answering no search; the search process starts with the app and its priority reads as normal on each OS | REQ-SRC-110 to 112, 178 to 183 |
+| E2E: search 100 times during the ingest of a generated 1 GB tree, during a reparse, during a migration, during a keyword-index merge and during a Rebuild Keyword Index: every first page within REQ-UI-032's 500 ms on the reference machine, results only from committed sets; a spy shows the search process's own read-only connections, neither `viewsesh.lock` nor `index/search.lock` opened, and no file written outside its own `work/<id>/` under RFC-0013's cache role (its `owner.lock` and SQLite's temporary files), no other process's stale `work/<id>/` deleted (RFC-0013 REQ-PTH-017), its log records relayed to the main process (RFC-0013 REQ-LOG-011), and the core utility process answering no search; the search process starts with the app and its priority reads as normal on each OS | REQ-SRC-110 to 112, 178 to 183 |
 | Unit: the semantic leg runs on the worker thread and the keyword leg completes while the worker is blocked; no record-embedding module loads in the search process (bundle check) | REQ-SRC-113, 184 |
 | Fault injection: kill the search process mid-search three times within 60 s: the search is reported failed, a new process starts until the limit, then search is unavailable with a message; no custody entry is written and a running ingest continues; kill and fail the query worker: keyword results with the reason, a new worker, at most three in 10 min | REQ-SRC-114, 115, 185 to 191 |
 | Schema test: `viewsesh.db` holds no vector or helper table; a hand-over, an export and `verify` read no search-index file (spy); deleting `index/search.db` and restarting rebuilds it with equal results | REQ-SRC-040, 041, 196 |
@@ -2001,11 +2012,12 @@ queries use the semantic leg; indexing runs whatever the setting says
    with a 0.09 s load and 155 MB resident (measured on the reference
    machine; batch 1). S2 had measured 2,900 to 7,300 vectors a second on
    GitHub's runners and the M5 Max ([S2][s2] sections 1, 3 and 5). On S4's
-   labelled synthetic set, one text per inference (measured on the reference
-   machine), blink-8M alone with exact float32 scores scored nDCG@10 0.5%
-   below granite-97m (±10.6%) on English queries, and 5.0% below (±10.2%)
-   with binary codes and int8 rescoring of the top 400; it scored 0 against
-   0.146 on foreign queries, and it ignores case. Mixing the two while
+   1,830 labelled synthetic queries, one text per inference (measured on the
+   reference machine), blink-8M alone with exact float32 scores scored
+   nDCG@10 0.5% below granite-97m (±10.6%), and 5.0% below (±10.2%) with
+   binary codes and int8 rescoring of the top 400; on the 1,750 English
+   queries it scored 0.085 against 0.081, on the 40 foreign ones 0 against
+   0.146, and it ignores case. Mixing the two while
    granite catches up cost nDCG@10: at 50% granite coverage, reciprocal rank
    fusion (RRF) of the disjoint lists scored 5.1% below granite alone, a
    per-query z-score 12.8% and raw cosine 35%. Fused by RRF with full
@@ -2074,6 +2086,10 @@ on `main`, D7141-116 and 117 since pull request 11, and D7141-118, 123,
 125, 126, 129, 131 and 133 since pull request 26. v1.17 set the RFC-0011
 texts below to the default of D7141-147, on `main` since pull request 36;
 "RFC-0011, v1.17's items" lists what RFC-0011 needed, and still needs.
+The texts keep the IDs they had: since pull request 50, RFC-0002's 2 s
+bound of REQ-SEC-060 is REQ-SEC-096 (and 097 for the incomplete report),
+REQ-STO-029's `SearchIndex` clause is REQ-STO-102, and RFC-0001 REQ-UI-046
+cites REQ-SEC-096 and 097.
 
 **[rfcs/README.md](README.md)** (made in this RFC's own pull request,
 11, once 7141-62's had merged):
@@ -2343,8 +2359,12 @@ entry.
 - Mission 7141-79's measurements on the commander's Mac (semantic and
   keyword legs, model load, embedding speed, blink-8M's speed and
   quality, RFI ddbc-3-1), as relayed by orchestrator
-  7141-75-spike-amendments on 2026-12-10, and its research note v1.0,
-  `docs/research/7141-79-mac-perf.md`, to follow by pull request.
+  7141-75-spike-amendments on 2026-12-10, and [research 7141-79][m79]
+  v1.1 (pull request 49), sections 1 to 8 and Verification.
+- [RFC-0002](0002-data-model-provenance-dedup.md) v1.16 and
+  [RFC-0013](0013-application-files-and-logging.md) as accepted by pull
+  request 50 (D7141-159, 162): REQ-SEC-096 and 097, REQ-STO-102,
+  REQ-PTH-017 and 036.
 
 [s1]: ../docs/research/7141-67-s1-wasm-runtime.md
 [s2]: ../docs/research/7141-67-s2-throughput.md
@@ -2353,3 +2373,4 @@ entry.
 [s5]: ../docs/research/7141-67-s5-bit-identity.md
 [s6]: ../docs/research/7141-67-s6-corpus-counts.md
 [s8]: ../docs/research/7141-67-s8-background-indexing.md
+[m79]: ../docs/research/7141-79-mac-perf.md
