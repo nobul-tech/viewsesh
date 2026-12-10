@@ -40,7 +40,30 @@ Versions:
   fixed issue titles, and the `main` ruleset requires no job of the new
   workflows. "Changes other documents need" and Unresolved questions
   follow: the mutation gate's `enforce` question is answered, and two
-  questions are added.
+  questions are added. Design review ba50-9, round 1 (accept after
+  fixes), applied, no requirement changed:
+  - B1: the `mutation` and `mutation-full` jobs also upload their mutant
+    list as an artifact, kept 90 days, since GitHub's REST API reads no
+    job summary; `gate-review` downloads it with `actions: read` and takes
+    run times from the jobs API.
+  - B2: the mutation gate's default is `enforce` only when no mutant shows
+    the job misjudging, at least ten counted pull requests carry its
+    artifact and its median run time stays within the slowest other
+    `ci.yml` job's, and `observe` with a new trigger otherwise; the
+    session commander's reading, review after.
+  - N1, N2: test rows only. REQ-BLD-095's workflow check is scoped to
+    `platforms.yml`, and REQ-BLD-050's covers `gates.yml` and
+    `harness-eval.yml`.
+  - N3: the `gates.yml` schedule question uses the last successful run.
+  - N4: no release job needs `harness-review`.
+  - N5: the overdue check runs on the weekly run.
+  - N6: every checkout sets `persist-credentials: false`.
+  - N7: `harness-status` finds a model change through the compare API.
+  - N8: "Security and privacy" names the four issue-writing jobs and the
+    residual risk of the artifact and cache, carried to the RFC-0004
+    item.
+  - F1, F2: follow-ups that need requirements, under "Changes other
+    documents need".
 - v1.14 (2026-12-09, mission 7141-76-oidc-docs; by pull request,
   D7141-056): the commander's D7141-142, 143 and 149. REQ-BLD-036 is
   superseded by REQ-BLD-110, the same 60-second warning on the
@@ -1181,7 +1204,7 @@ runner or linter can change without changing the contract.
 | `mutation` | REQ-BLD-099, once its tool is approved; `-- --all` mutates every `src/` file of `packages/core` for the nightly run (REQ-BLD-102) |
 | `harness:live`, `harness:eval` | [RFC-0014](0014-harness-evaluation.md)'s live-loading and behavioural tiers, once RFC-0014 is accepted |
 | `harness:scheduled` | RFC-0014's local scheduled run, on the maintainer's Mac and outside CI, started each day by the LaunchAgent he installs (REQ-HRN-239, 241 to 243); `-- --print-launchd [--at <HH:MM>]` prints that LaunchAgent on any OS (REQ-HRN-240); once RFC-0014 is accepted |
-| `harness:status` | Writes RFC-0014's `status.json` from the status, outcome, gate and REQ-BLD-095 issues, on any OS where `gh` is signed in (REQ-HRN-243); `-- --issues`, in `harness-eval.yml`'s `harness-status` job, writes the outcome issues from the `harness-eval` job's artifact, rewrites that job's comment on `Harness evaluation status`, runs the overdue check and opens `Harness review due: <UTC date>` when it is due (REQ-HRN-238, 241, 242, 249); `-- --release <tag>`, in `release.yml`'s `harness-review` job, opens that issue for the release, or comments on the open one ("CI workflows"); once RFC-0014 is accepted |
+| `harness:status` | Writes RFC-0014's `status.json` from the status, outcome, gate and REQ-BLD-095 issues, on any OS where `gh` is signed in (REQ-HRN-243); `-- --issues`, in `harness-eval.yml`'s `harness-status` job, writes the outcome issues from the `harness-eval` job's artifact, rewrites that job's comment on `Harness evaluation status`, runs the overdue check on the weekly run and opens `Harness review due: <UTC date>` when it is due (REQ-HRN-238, 241, 242, 249); `-- --release <tag>`, in `release.yml`'s `harness-review` job, opens that issue for the release, or comments on the open one ("CI workflows"); once RFC-0014 is accepted |
 | `gates:review` | RFC-0005 REQ-HRN-263: each observe-mode gate's count and threshold; `-- --issues`, in `gates.yml`'s `gate-review` job, opens or comments on `Gate decision due: <gate>` (REQ-HRN-264) |
 | `guard` | Corpus guard (RFC-0005 REQ-HRN-007, 017) |
 | `trace` | RFC-0000; REQ-BLD-037 to 042 |
@@ -1210,7 +1233,10 @@ test, and `trace` neither fails on it nor lists it (REQ-BLD-041, 042).
 
 Every Action is pinned by commit SHA and every fork job is read-only
 (REQ-SEC-152). Each job sets `timeout-minutes`, and a new push cancels the
-superseded run of a pull request. Steps exempt from REQ-BLD-030:
+superseded run of a pull request. Every checkout sets
+`persist-credentials: false`, as the `artipacked` audit of zizmor in
+`workflow-lint` asks, and a step that calls GitHub takes the workflow
+token from its `env:`. Steps exempt from REQ-BLD-030:
 
 - setup: checkout; Node setup, which downloads the official Node archive
   and checks its SHA-256 against `tool-pins.json` (REQ-BLD-010), with
@@ -1283,12 +1309,12 @@ Every OS stays tested, only not before a merge.
 | | `file-tree` ([RFC-0013](0013-application-files-and-logging.md)'s file-tree probe over the `package` job's artifact with fresh roots, its sentinel test, and its location checks against a loopback SMB share on Windows and loopback NFS and SMB mounts on Linux) | three OSes; on Linux with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
 | | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `issues: write` only; REQ-BLD-095) | Linux |
 | `pins.yml`: daily | `pin-bump` (`ci:pin-bump`, REQ-BLD-094) | Linux |
-| `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101) | Linux |
-| `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102) | `ubuntu-24.04` |
+| `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101; its mutant list uploaded as an artifact, "Mutation gate decision") | Linux |
+| `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102; its mutant list uploaded as an artifact, "Mutation gate decision") | `ubuntu-24.04` |
 | `gates.yml`: weekly (Monday 06:17 UTC), manual; its job runs only for `main` of `nobul-tech/viewsesh` | `gate-review` (`npm run gates:review -- --issues`, RFC-0005 REQ-HRN-263, 264; checkout with full history and `persist-credentials: false`; `contents: read`, `actions: read` and `issues: write` only) | Linux |
 | `harness-eval.yml`, once RFC-0014 is accepted: push to `main` that changes a harness artifact (RFC-0014, "Harness artifacts"), weekly (Monday 05:17 UTC), manual; its jobs run only for `main` of `nobul-tech/viewsesh`, in no environment | `harness-eval`, once Claude Code has its tool-evaluation record and pin; the federation rule's subject is in GitHub's immutable form (saved 2026-12-10; threat: RFC-0004 T26) (Claude Code's `harness:live`, then `harness:eval`, with `--compare` against the cached last run after a push that changes a harness artifact; signed in through GitHub OIDC federation, no Anthropic or harness secret, D7141-142, D7141-143; `contents: read` and `id-token: write` only, its checkout with `persist-credentials: false`; figures and costs in its job summary, and its results, figures only, uploaded as an artifact; [RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235, 237) | Linux |
 | | `harness-status`, which lands with `harness:scheduled`, before `harness-eval` (`npm run harness:status -- --issues`, after `harness-eval` under `!cancelled()`; runs no harness; `contents: read` and `issues: write` only; RFC-0014 REQ-HRN-238, 241, 242, 249) | Linux |
-| `release.yml`: push to `main` | Release pull request; on its merge: tag, draft release, `harness-review` (`npm run harness:status -- --release <tag>`; `contents: read` and `issues: write` only), `package`, then the smoke suite and RFC-0010's network run per artifact (REQ-BLD-062), checksums, SBOMs and attestations (REQ-SEC-153) and the update manifest, whose `key` field names the key the build embeds (RFC-0010, "Feed"); it waits for the signature file the maintainer makes on his machine and uploads (RFC-0010 REQ-SEC-311), runs RFC-0010 REQ-UPD-017 and REQ-SEC-315's key-change check, then `publish` in the `release` environment, which sets `make_latest` explicitly | per artifact |
+| `release.yml`: push to `main` | Release pull request; on its merge: tag, draft release, then `harness-review` (`npm run harness:status -- --release <tag>`; `contents: read` and `issues: write` only), which no release job needs, beside `package`, then the smoke suite and RFC-0010's network run per artifact (REQ-BLD-062), checksums, SBOMs and attestations (REQ-SEC-153) and the update manifest, whose `key` field names the key the build embeds (RFC-0010, "Feed"); it waits for the signature file the maintainer makes on his machine and uploads (RFC-0010 REQ-SEC-311), runs RFC-0010 REQ-UPD-017 and REQ-SEC-315's key-change check, then `publish` in the `release` environment, which sets `make_latest` explicitly | per artifact |
 
 `pr.yml` holds the jobs that read the pull request body, so editing the
 body re-runs only them. Later, each after its tool evaluation or spike:
@@ -1321,10 +1347,12 @@ date (D7141-152):
   since the `feature-prs` trigger counts first-parent commits on `main`
   after each gate's `since`, and persists no token; `gh` takes the
   workflow token from the step's `env:` (REQ-BLD-053). It holds
-  `contents: read`, `actions: read`, to list the `mutation-full` runs the
-  `nightly-runs` trigger counts, and `issues: write`, to open or comment
-  on `Gate decision due: <gate>` (RFC-0005 REQ-HRN-263, 264). The issue's
-  action, owner and due date are RFC-0005's
+  `contents: read`; `actions: read`, to list the `mutation-full` runs the
+  `nightly-runs` trigger counts, download the mutant lists the `mutation`
+  and `mutation-full` jobs upload, and read each job's run time from the
+  jobs API (`started_at`, `completed_at`); and `issues: write`, to open or
+  comment on `Gate decision due: <gate>` (RFC-0005 REQ-HRN-263, 264). The
+  issue's action, owner and due date are RFC-0005's
   ([Gate decisions](0005-agent-harness.md#gate-decisions)): one pull
   request records the decision and sets the gate, the session commander
   owns it, and it is due seven days after the issue opened. "Mutation
@@ -1341,12 +1369,18 @@ date (D7141-152):
   writes each outcome issue with the action, owner and deadline that
   RFC-0014's "Actions" gives that outcome, opens the harness review when
   it is due, and on the weekly run checks for overdue harnesses
-  (REQ-HRN-238, 241, 242, 249). It needs no Anthropic access, so it lands
-  with `harness:scheduled`, before the `harness-eval` job; until then the
-  maintainer's Mac runs Claude Code's tiers too (RFC-0014, "Schedules").
+  (REQ-HRN-238, 241, 242, 249). It finds a push's change to a model in
+  `tools/harness-eval/models.json` through the compare API between the
+  push's `before` and `after` commits, under `contents: read`. It needs
+  no Anthropic access, so it lands with `harness:scheduled`, before the
+  `harness-eval` job; until then the maintainer's Mac runs Claude Code's
+  tiers too (RFC-0014, "Schedules").
 - **`release.yml`**'s `harness-review` job, on the release pull request's
   merge, opens `Harness review due: <UTC date>` for the release, or
-  comments on the open one, naming the release. The review then writes
+  comments on the open one, naming the release. It runs beside `package`,
+  and no release job lists it under `needs:`, so a failed issue write
+  holds back no release; its failure shows on the release run, which the
+  maintainer reads before he approves `publish`. The review then writes
   the release's harness figures into its validation report while
   `publish` waits for the maintainer (RFC-0014, "Results and release
   review"); the session commander owns it, due seven days after the issue
@@ -1402,29 +1436,41 @@ RFC-0005's action, owner and due date: one pull request records the
 decision in `docs/decisions.md` and sets the gate, the session commander
 owns it, due seven days after the issue opened.
 
+GitHub's REST API reads no job summary (its workflow-jobs endpoints
+return a job, its steps and its log; design review ba50-9, read
+2026-12-10), so the `mutation` and `mutation-full` jobs also upload
+their mutant list as an artifact, kept 90 days, past the fourteen
+nightly runs of a window: each mutant's file, line, mutator and
+requirement IDs, and no record text (D7141-029).
+`gate-review` downloads those artifacts with `actions: read` and takes
+each job's run time from the jobs API's `started_at` and
+`completed_at`. A run or pull request whose artifact has expired counts
+as no evidence, never as clean.
+
 The issue lists the evidence, per counted run and pull request:
 
 - each counted `mutation-full` run's mutants that survive or that no test
   covers on tier-3 lines (`agents/risk-tiers.json`), grouped by
   requirement ID (REQ-BLD-102), so the counts show how the baseline moves;
-- each pull request merged after `since` whose `mutation` job reported a
-  mutant on a changed tier-3 line, with that mutant (REQ-BLD-100);
+- each counted pull request, one merged after `since` whose `mutation`
+  job mutated at least one changed line, with the mutants it reported on
+  changed tier-3 lines (REQ-BLD-100);
 - the `mutation` job's run time on those pull requests beside the slowest
   other job of `ci.yml` in the same runs, since pull requests keep to
   fast checks (D7141-095).
 
-The owner's default (session commander, review after):
+The owner's default, the session commander's reading (review after):
 
-- `enforce` when every mutant the `mutation` job reported on a changed
-  tier-3 line is either one a test could kill (a gap enforcement exists
-  to catch) or an equivalent mutant, which a "Surviving mutants" entry
-  with its reason lets through (REQ-BLD-101), and the job's median run
-  time stays within the slowest other `ci.yml` job's;
-- `observe` with a new `since` and `decide-after`, and a fix to the job
-  first, when a reported mutant shows the job misjudging (a mutant on a
-  line the pull request left unchanged, or requirement IDs other than
-  those of the tests covering it), or when its run time would make it the
-  slowest job of `ci.yml`;
+- `enforce` when all three hold: no reported mutant shows the job
+  misjudging (a mutant on a line the pull request left unchanged, or
+  requirement IDs other than those of the tests covering it); at least
+  ten counted pull requests carry the `mutation` job's artifact, the same
+  ten as the `test-first` gate's; and the job's median run time on them
+  stays within the slowest other `ci.yml` job's in the same runs;
+- otherwise `observe` with a new `since` and `decide-after`: after a fix
+  to the job when a mutant shows it misjudging, or to its speed when its
+  run time is over that limit, and with fourteen more nightly runs when
+  fewer than ten counted pull requests carry the artifact;
 - an RFI to the commander when the evidence leaves the choice open, as
   RFC-0005's action says.
 
@@ -1824,11 +1870,32 @@ requires:
 - [RFC-0004](0004-threat-model.md): T14 maps the issue-writing jobs of
   "CI workflows" (`gate-review`, `harness-status` and `harness-review`)
   beside `report-failure`, as RFC-0005 and RFC-0014 ask for the first
-  two.
+  two; T14 or T26 names the residual risk that the agent under test in
+  `harness-eval` can change the artifact and cache behind
+  `harness-status`'s issues, though not the issues ("Security and
+  privacy").
 - [RFC-0014](0014-harness-evaluation.md): it may name `harness:status`'s
   `--issues` and `--release` modes, which "Script contract" gives the
   `harness-status` and `harness-review` jobs, and the check of
   `gates.yml`'s schedule (Unresolved questions).
+- Follow-ups that need a requirement, for a later version of this RFC
+  (none is added here, the RFC being Accepted):
+  - F1, `report-failure`'s issue body. REQ-BLD-095 asks only that it name
+    the run, its event and the commit, and its test checks only those, so
+    the action, owner and due date this version adds are design text.
+    Suggested: a new REQ-BLD requirement that supersedes REQ-BLD-095 and
+    adds the three fields, with REQ-BLD-095's test row extended to read
+    them from the generated body; or none, if RFC-0014's `harness:status`
+    derives the owner and due date from the fixed title and the issue's
+    opening date, as REQ-HRN-238's due-date rule allows.
+  - F2, least privilege of the new jobs. No requirement covers
+    `gate-review`'s permissions and `main`-only condition or
+    `harness-review`'s permissions (REQ-BLD-095 covers `platforms.yml`,
+    RFC-0014 REQ-HRN-234 and 242 cover `harness-eval.yml`). Suggested: a
+    requirement in RFC-0005 for `gates.yml` and a new REQ-BLD requirement
+    for `release.yml`'s `harness-review`, each with a workflow-check test
+    row that finds exactly the permissions "CI workflows" gives the job
+    and, for `gate-review`, its `main`-only condition.
 - `agents/prompts/code-reviewer.md`: REQ-BLD-097 and 098, in its "Test
   integrity" and "Tests first" steps.
 - The mutation tool's evaluation record, then `npm run mutation`, the
@@ -1931,6 +1998,18 @@ requires:
   `platforms.yml` finds it after the merge and opens an issue
   (REQ-BLD-095), and no release is published until every artifact passes
   its smoke runner (REQ-BLD-062).
+- Four jobs write issues, `report-failure`, `gate-review`,
+  `harness-status` and `harness-review`, each the one job of its workflow
+  that holds `issues: write`, each running no harness, and their bodies
+  hold figures, IDs, commits, dates and the predetermined action, owner
+  and due date, never record or log text (D7141-029; "CI workflows").
+  The agent under test in `harness-eval` cannot write an issue. Residual
+  risk: `harness-status` writes outcome
+  issues from the artifact `harness-eval` uploads, and `harness-eval`
+  compares against the cache it restores, both made in the job that runs
+  that unsandboxed agent (D7141-052), so the agent could change the
+  figures behind an issue, though not the issue itself (RFC-0004 T14 and
+  T26, "Changes other documents need").
 - Install scripts run only for listed packages (REQ-BLD-015), new versions
   wait out REQ-SEC-151's age rule locally (`.npmrc`) and in Dependabot
   (REQ-BLD-068), and no Python package is installed at all (REQ-BLD-077).
@@ -2029,8 +2108,8 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit: a removed feature and changed test paths each fail `features-diff` unless listed; a `passing` feature with a missing test fails `features:check` | REQ-BLD-048, 049 |
 | Behavioural cases of [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-236), accepted at a pass^3 of 1: the code reviewer over throwaway repositories fails a pull request whose "Test changes" entry loosens an assertion of a test that failed at the commit before, and passes it when the entry cites a superseding requirement; it fails a claimed requirement whose test computes its expected value by calling the code under test, and passes one whose expected value is a literal from the requirement or the test's own input (a round trip) | REQ-BLD-097, 098 |
 | Unit over generated repositories, with the mutation tool's runner faked by recorded reports: `npm run mutation` mutates exactly the changed lines of `packages/core/src/` files and prints one line per surviving or uncovered mutant with file, line, mutator and requirement IDs; the job writes them to its summary, and to a comment when its token may write one; with `enforce` at the base, a survivor on a changed tier-3 line fails unless listed under "Surviving mutants" with a reason, and one outside tier 3 passes; with `observe` or no key at the base, nothing fails, whatever the head's file says; `-- --all` covers every `src/` file and groups mutants by requirement ID | REQ-BLD-099 to 102 |
-| Workflow check against the "CI workflows" table: events (with `edited` for `pr.yml`), jobs and runners, and no job of `platforms.yml` or `pins.yml` runs on a pull request; a generated run where one job fails makes `ci-ok` and `pr-ok` fail and one skipped by its event condition does not | REQ-BLD-050, 051 |
-| Unit with generated `platforms.yml` run results and a recorded issues API: a failed job on `main` makes `report-failure` open an issue with the fixed title and a body naming the run, event and commit; a second failure comments on that open issue; a run with a cancelled job, one with a job that never got a runner and one with a timed-out job each open or update the issue; a clean run, a run cancelled as a whole, a run on another branch and a run in a fork open none; a workflow check finds `issues: write` on `report-failure` only | REQ-BLD-095 |
+| Workflow check against the "CI workflows" table: events (with `edited` for `pr.yml`), jobs and runners, and no job of `platforms.yml`, `pins.yml`, `gates.yml` or `harness-eval.yml` runs on a pull request; a generated run where one job fails makes `ci-ok` and `pr-ok` fail and one skipped by its event condition does not | REQ-BLD-050, 051 |
+| Unit with generated `platforms.yml` run results and a recorded issues API: a failed job on `main` makes `report-failure` open an issue with the fixed title and a body naming the run, event and commit; a second failure comments on that open issue; a run with a cancelled job, one with a job that never got a runner and one with a timed-out job each open or update the issue; a clean run, a run cancelled as a whole, a run on another branch and a run in a fork open none; a workflow check finds `issues: write` on no job of `platforms.yml` but `report-failure` | REQ-BLD-095 |
 | Unit: the title `update stuff` fails `pr-title`; no `run:` line in any workflow holds a title, body or branch expression | REQ-BLD-052, 053 |
 | Integration on three OSes over generated git repositories with planted fake tokens: one added only in a merge commit (a conflict resolution), one in an ordinary commit and one in a tracked file of the commit each make `ci:secret-scan` exit non-zero, with the finding redacted; one only in an ignored, untracked file and a clean range pass; a tracked file under a generated `export-ignore` attribute is still scanned | REQ-BLD-090 |
 | Integration on three OSes: `secret-scan` fails on a staged fake token and passes a clean stage; with no gitleaks on `PATH` it exits non-zero and names `npm run ci:fetch-tool -- gitleaks` | REQ-BLD-092 |
@@ -2180,10 +2259,13 @@ evidence, the default, the action, the owner and the due date.
 - What notices a `gates.yml` schedule that GitHub stopped? GitHub
   disables a public repository's scheduled workflows after 60 days with
   no repository activity (RFC-0014, "Schedules"), and then no gate
-  decision comes due. Suggested answer: `harness:status` adds the date of
-  `gates.yml`'s last completed run to `status.json`, and `session-context`
-  reports it when it is more than 8 days old, as RFC-0014 does for each
-  harness; a change to RFC-0014.
+  decision comes due; a run whose `gate-review` fails (a `gh` error, a
+  broken `gates:review`) stops them as well. Suggested answer:
+  `harness:status` adds the date of `gates.yml`'s last successful run to
+  `status.json`, and `session-context` reports it when it is more than 8
+  days old, as RFC-0014 does for each harness, so one check catches a
+  disabled schedule and a failing job alike (D7141-152); a change to
+  RFC-0014.
 - Should `publish` wait for the release's harness review? Suggested
   answer: no; the review writes its figures into the validation report,
   which the maintainer reads before he approves `publish` in the
