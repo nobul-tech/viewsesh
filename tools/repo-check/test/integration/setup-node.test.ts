@@ -307,6 +307,164 @@ test('REQ-BLD-010 a matching official-shaped archive installs: its bin directory
   assert.equal(fs.existsSync(path.join(ws.temp, 'viewsesh-node', file)), false, 'expected the archive removed');
 });
 
+// Added by the code writer (305f-15-10-wf-code): each failure branch of the
+// node step that the cases above leave untested, and the npm step.
+
+for (const [platform, [runnerOs, runnerArch]] of Object.entries(RUNNERS)) {
+  test(`REQ-BLD-010 the runner ${runnerOs} ${runnerArch} maps to ${platform}: pins without that archive fail the node step, naming it`, {
+    timeout: TIMEOUT,
+  }, async (t) => {
+    const release = '30.3.3';
+    const other = platform === 'linux-x64' ? 'darwin-arm64' : 'linux-x64';
+    const ws = workspace(t, release, release, { [other]: { file: archiveFile(release, other), sha256: sha256(sampleBytes(64, 6)) } });
+    const r = await runNodeStep(ws, runnerOs, runnerArch);
+    assertFailed(r, ws);
+    assert.ok(r.output.includes(`Node ${release} for ${platform}`), `expected the output to name Node ${release} for ${platform}; output:\n${r.output}`);
+    assert.deepEqual(r.seen, [], 'expected no download');
+  });
+}
+
+test('REQ-BLD-010 a .node-version that is no release number fails the node step before any download, naming it', { timeout: TIMEOUT }, async (t) => {
+  const release = '30.1.2/../31.0.0';
+  const ws = workspace(t, release, release, { 'linux-x64': { file: `node-v${release}-linux-x64.tar.xz`, sha256: sha256(sampleBytes(64, 7)) } });
+  const r = await runNodeStep(ws, 'Linux', 'X64');
+  assertFailed(r, ws);
+  assert.ok(r.output.includes(`'${release}', not a Node release number`), `expected the output to name ${release}; output:\n${r.output}`);
+  assert.deepEqual(r.seen, [], 'expected no download');
+});
+
+test('REQ-BLD-010 the node step reads .node-version with its spaces and CRLF line ending removed', { timeout: TIMEOUT }, async (t) => {
+  const release = '30.2.3';
+  const ws = workspace(t, release, release, { 'linux-x64': { file: archiveFile(release, 'linux-x64'), sha256: sha256(sampleBytes(64, 11)) } });
+  fs.writeFileSync(path.join(ws.repo, '.node-version'), ` ${release} \r\n`);
+  const r = await runNodeStep(ws, 'Linux', 'ARM64');
+  assertFailed(r, ws);
+  assert.ok(r.output.includes(`no archive of Node ${release} for linux-arm64`), `expected the release read as ${release}; output:\n${r.output}`);
+});
+
+test('REQ-BLD-010 a pinned file that is no official archive name fails the node step before any download, naming it', { timeout: TIMEOUT }, async (t) => {
+  const release = '30.5.5';
+  const ws = workspace(t, release, release, { 'linux-x64': { file: 'tool.tar.xz', sha256: sha256(sampleBytes(64, 8)) } });
+  const r = await runNodeStep(ws, 'Linux', 'X64');
+  assertFailed(r, ws);
+  assert.ok(r.output.includes('tool.tar.xz'), `expected the output to name tool.tar.xz; output:\n${r.output}`);
+  assert.deepEqual(r.seen, [], 'expected no download');
+});
+
+test('REQ-BLD-010 a pinned archive without a sha256 fails the node step before any download, naming the platform', { timeout: TIMEOUT }, async (t) => {
+  const release = '30.6.6';
+  const ws = workspace(t, release, release, {});
+  const pinsFile = path.join(ws.repo, '.github', 'tool-pins.json');
+  const pins = JSON.parse(fs.readFileSync(pinsFile, 'utf8'));
+  pins.node.releases[release].archives['linux-x64'] = { file: archiveFile(release, 'linux-x64') };
+  fs.writeFileSync(pinsFile, `${JSON.stringify(pins, null, 2)}\n`);
+  const r = await runNodeStep(ws, 'Linux', 'X64');
+  assertFailed(r, ws);
+  const named = `no SHA-256 for the Node ${release} archive for linux-x64`;
+  assert.ok(r.output.includes(named), `expected the output to name the missing SHA-256; output:\n${r.output}`);
+  assert.deepEqual(r.seen, [], 'expected no download');
+});
+
+test('REQ-BLD-010 a workspace without .node-version fails the node step, naming .node-version', { timeout: TIMEOUT }, async (t) => {
+  const ws = workspace(t, '30.1.2', '30.1.2', { 'linux-x64': { file: archiveFile('30.1.2', 'linux-x64'), sha256: sha256(sampleBytes(64, 9)) } });
+  fs.rmSync(path.join(ws.repo, '.node-version'));
+  const r = await runNodeStep(ws, 'Linux', 'X64');
+  assertFailed(r, ws);
+  assert.ok(r.output.includes('.node-version is missing'), `expected the output to name .node-version; output:\n${r.output}`);
+  assert.deepEqual(r.seen, [], 'expected no download');
+});
+
+test('REQ-BLD-010 a failed download fails the node step, naming the URL', { timeout: TIMEOUT }, async (t) => {
+  const release = '30.9.9';
+  const file = archiveFile(release, 'linux-x64');
+  const ws = workspace(t, release, release, { 'linux-x64': { file, sha256: sha256(sampleBytes(64, 10)) } });
+  const r = await runNodeStep(ws, 'Linux', 'X64');
+  assertFailed(r, ws);
+  assert.ok(r.output.includes(`the download of ${base}/v${release}/${file} failed`), `expected the output to name the URL; output:\n${r.output}`);
+});
+
+// The npm step runs against a fake `npm` first on PATH: a shell script that
+// records its install arguments and then prints the version the test gives,
+// so it runs where the success cases run.
+
+/** The run script of the action's step `id`. */
+function stepScript(id: string): string {
+  const action = parse(fs.readFileSync(ACTION, 'utf8')) as { runs?: { steps?: { id?: unknown; run?: unknown }[] } };
+  const step = action.runs?.steps?.find((s) => s.id === id);
+  assert.ok(step !== undefined && typeof step.run === 'string', `${ACTION} has a step with id ${id} and a run script`);
+  return step.run;
+}
+
+interface NpmRun {
+  code: number | null;
+  output: string;
+  /** The arguments of each `npm` call other than --version, one line each. */
+  calls: string;
+}
+
+/** Runs the npm step in a workspace whose package.json names `packageManager`; the fake npm prints `installed` after an install. */
+async function runNpmStep(t: TestContext, packageManager: string, installed: string): Promise<NpmRun> {
+  requireTools();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-setup-npm-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  const repo = path.join(dir, 'repo');
+  const bin = path.join(dir, 'bin');
+  fs.mkdirSync(repo);
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(repo, 'package.json'), `${JSON.stringify({ name: 'fixture', packageManager }, null, 2)}\n`);
+  fs.writeFileSync(path.join(dir, 'version'), '11.0.0\n');
+  fs.writeFileSync(path.join(dir, 'calls'), '');
+  const fake = [
+    '#!/bin/sh',
+    'if [ "$1" = "--version" ]; then cat "$FAKE_NPM_DIR/version"; exit 0; fi',
+    'echo "$*" >> "$FAKE_NPM_DIR/calls"',
+    'echo "$FAKE_NPM_INSTALLED" > "$FAKE_NPM_DIR/version"',
+    '',
+  ].join('\n');
+  fs.writeFileSync(path.join(bin, 'npm'), fake, { mode: 0o755 });
+  const script = path.join(dir, 'npm-step.sh');
+  fs.writeFileSync(script, stepScript('npm'));
+  const env: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (!key.startsWith('GITHUB_') && !key.startsWith('RUNNER_') && !key.startsWith('npm_') && key !== 'NODE_TEST_CONTEXT') env[key] = value;
+  }
+  Object.assign(env, { PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}`, FAKE_NPM_DIR: dir, FAKE_NPM_INSTALLED: installed });
+  return await new Promise<NpmRun>((resolve, reject) => {
+    const child = spawn(BASH, ['--noprofile', '--norc', '-eo', 'pipefail', script], { cwd: repo, env });
+    let output = '';
+    child.stdout.on('data', (d: Buffer) => {
+      output += d.toString('utf8');
+    });
+    child.stderr.on('data', (d: Buffer) => {
+      output += d.toString('utf8');
+    });
+    child.on('error', reject);
+    child.on('close', (code) => resolve({ code, output, calls: fs.readFileSync(path.join(dir, 'calls'), 'utf8') }));
+  });
+}
+
+test('REQ-BLD-009 the npm step installs the packageManager npm release and checks npm --version', { timeout: TIMEOUT, skip: SUCCESS_SKIP }, async (t) => {
+  const r = await runNpmStep(t, 'npm@12.2.2', '12.2.2');
+  assert.equal(r.code, 0, `expected the npm step to pass; output:\n${r.output}`);
+  assert.equal(r.calls, 'install --global npm@12.2.2\n');
+});
+
+test('REQ-BLD-009 the npm step fails when npm --version prints another release, naming both', { timeout: TIMEOUT, skip: SUCCESS_SKIP }, async (t) => {
+  const r = await runNpmStep(t, 'npm@12.2.2', '12.2.1');
+  assert.notEqual(r.code, 0, `expected the npm step to fail; output:\n${r.output}`);
+  assert.ok(r.output.includes('prints 12.2.1, not 12.2.2'), `expected the output to name both releases; output:\n${r.output}`);
+});
+
+test('REQ-BLD-009 the npm step fails when packageManager names no npm release, naming it, and installs nothing', {
+  timeout: TIMEOUT,
+  skip: SUCCESS_SKIP,
+}, async (t) => {
+  const r = await runNpmStep(t, 'pnpm@9.0.0', '9.0.0');
+  assert.notEqual(r.code, 0, `expected the npm step to fail; output:\n${r.output}`);
+  assert.ok(r.output.includes("'pnpm@9.0.0'"), `expected the output to name pnpm@9.0.0; output:\n${r.output}`);
+  assert.equal(r.calls, '');
+});
+
 test('REQ-BLD-010 a matching archive whose node prints another version fails the node step', { timeout: TIMEOUT, skip: SUCCESS_SKIP }, async (t) => {
   const release = '30.8.8';
   const platform = HOST;

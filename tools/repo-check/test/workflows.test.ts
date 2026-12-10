@@ -884,3 +884,61 @@ test('REQ-BLD-053 the repository workflows and the setup action hold no REQ-BLD-
 test('REQ-BLD-095 the repository workflows and the setup action hold no REQ-BLD-095 finding', () => {
   assertPasses(checkWorkflows(REPO_ROOT), REQ_095, REAL);
 });
+
+// Added by the code writer (305f-15-10-wf-code): each finding branch the
+// cases above leave untested, so a mutant that removes it fails a test.
+
+test('REQ-BLD-010 a Node job whose runs-on names no runner label fails, naming the job', (t) => {
+  const files = withJobs(OTHER, (jobs) => {
+    jobs.extra = [
+      'runs-on: ${{ matrix.os }}',
+      ...READ,
+      'strategy:',
+      '  matrix:',
+      "    os: ${{ fromJSON('[\"ubuntu-24.04\"]') }}",
+      ...steps(CHECKOUT, SETUP, run('Tests', ['npm test'])),
+    ];
+  });
+  assertFinding(check(t, files), REQ_010, OTHER, 'extra', 'no runner label');
+});
+
+test('REQ-BLD-010 a Node job whose runs-on is a list maps each label: one with no platform fails, naming it', (t) => {
+  const files = withJobs(OTHER, (jobs) => {
+    jobs.extra = ['runs-on: [ubuntu-24.04, macos-15]', ...READ, ...steps(CHECKOUT, SETUP, run('Tests', ['npm test']))];
+  });
+  assertFinding(check(t, files), REQ_010, OTHER, 'extra', 'macos-15');
+});
+
+test('REQ-BLD-010 a job whose only Node part is the setup action is a Node job: its runner needs a Node archive', (t) => {
+  const files = withJobs(OTHER, (jobs) => {
+    jobs.extra = [...head('macos-15'), ...steps(CHECKOUT, SETUP)];
+  });
+  assertFinding(check(t, files), REQ_010, OTHER, 'extra', 'macos-15');
+});
+
+test('REQ-BLD-010 a finding on a step with no name names the step by its 1-based index', (t) => {
+  const files = withJobs(OTHER, (jobs) => {
+    jobs.extra = [...head('ubuntu-24.04'), ...steps(CHECKOUT, uses(`actions/setup-node@${commit('setup-node')} # v7.1.0`))];
+  });
+  assertFinding(check(t, files), REQ_010, OTHER, 'extra', 'step 2', 'actions/setup-node');
+});
+
+test('REQ-BLD-053 a run holding an expression with no closing braces fails, naming the expression start', (t) => {
+  const files = withJobs(OTHER, (jobs) => {
+    jobs['pr-ok'] = [...head('ubuntu-24.04', ['permissions: {}']), ...steps(run('Open', ['echo "${{ github.head_ref"']))];
+  });
+  assertFinding(check(t, files), REQ_053, OTHER, 'pr-ok', 'expression ${{');
+});
+
+test('REQ-BLD-095 permissions write-all on platforms.yml report-failure fails too, naming write-all', (t) => {
+  const files = withJobs(PLATFORMS, (jobs) => {
+    jobs['report-failure'] = reportJob({ perms: ['permissions: write-all'] });
+  });
+  assertFinding(check(t, files), REQ_095, PLATFORMS, 'report-failure', 'write-all');
+});
+
+test('REQ-BLD-095 a repository without platforms.yml fails, naming platforms.yml and report-failure', (t) => {
+  const files = tree();
+  delete files[PLATFORMS];
+  assertFinding(check(t, files), REQ_095, PLATFORMS, 'platforms.yml', 'report-failure');
+});

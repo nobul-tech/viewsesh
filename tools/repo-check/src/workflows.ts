@@ -1,12 +1,513 @@
 // Workflow checks: REQ-BLD-009, 010, 030, 053 and 095 (RFC-0008, "CI
-// workflows"; contract 305f-15-ci 3.2). This is the stub of the red test
-// commit: it returns no findings and lists nothing as checked, so every test
-// of test/workflows.test.ts fails by assertion. The check arrives in the next
-// commit.
+// workflows"; contract 305f-15-ci 3.2).
+//
+// - REQ-BLD-010: Node comes only from ./.github/actions/setup-node, the
+//   composite action that downloads the official archive of the
+//   .node-version release and checks its SHA-256 against
+//   .github/tool-pins.json; every Node job but `bootstrap` runs it before its
+//   first Node step, on runners whose platform has a pinned archive.
+// - REQ-BLD-009: the action installs the packageManager npm and checks
+//   `npm --version`; no workflow step installs Node or npm another way.
+// - REQ-BLD-030: workflow steps use only the listed Actions, and every `run`
+//   line outside the exempt jobs is a contract script; no workflow `run`
+//   downloads a file (the setup action alone downloads Node).
+// - REQ-BLD-053: no `run`, in a workflow or a composite action, holds a
+//   `${{` expression; values reach scripts through `env:`.
+// - REQ-BLD-095: `issues: write` only on platforms.yml's report-failure job,
+//   which keeps its conditions and needs every other job.
+//
+// Files are parsed with `yaml` 2.9.1 at its defaults (unique keys, strict);
+// a file that does not parse is one REQ-BLD-030 finding and is skipped.
+// Lookups keyed by names from files use Object.hasOwn.
 
-import type { CheckResult } from './types.ts';
+import fs from 'node:fs';
+import { parseDocument } from 'yaml';
+import { abs, isObject } from './repo.ts';
+import type { CheckResult, Finding } from './types.ts';
+
+const REQ_009 = 'REQ-BLD-009';
+const REQ_010 = 'REQ-BLD-010';
+const REQ_030 = 'REQ-BLD-030';
+const REQ_053 = 'REQ-BLD-053';
+const REQ_095 = 'REQ-BLD-095';
+
+const PKG = 'package.json';
+const NODE_VERSION = '.node-version';
+const PINS = '.github/tool-pins.json';
+const WORKFLOWS = '.github/workflows';
+const ACTIONS = '.github/actions';
+const SETUP_ACTION = '.github/actions/setup-node/action.yml';
+const SETUP_USES = './.github/actions/setup-node';
+const SETUP_NODE_ACTION = 'actions/setup-node@';
+const PLATFORMS = '.github/workflows/platforms.yml';
+const REPORT_JOB = 'report-failure';
+
+/** Jobs whose `run` steps may run more than contract scripts (RFC-0008, "CI workflows"). */
+const EXEMPT_JOBS: ReadonlySet<string> = new Set(['ci-ok', 'pr-ok', 'report-failure', 'bootstrap']);
+
+/** The job that runs before any Node setup (REQ-BLD-071). */
+const BOOTSTRAP = 'bootstrap';
+
+/** The Actions a workflow step may use (REQ-BLD-030), as prefixes of `uses`. */
+const ALLOWED_USES: readonly string[] = [
+  'actions/checkout@',
+  'actions/setup-python@',
+  SETUP_USES,
+  'zizmorcore/zizmor-action@',
+  'github/codeql-action/',
+  'actions/attest@',
+  'actions/upload-artifact@',
+  'actions/download-artifact@',
+];
+
+/** RFC-0008 "Script contract", with this pull request's `ci:versions` and `ci:release`. */
+const CONTRACT_SCRIPTS: ReadonlySet<string> = new Set([
+  'check',
+  'check:full',
+  'test',
+  'test:unit',
+  'test:e2e',
+  'smoke',
+  'test:corpus',
+  'lint',
+  'format',
+  'format:check',
+  'typecheck',
+  'lint:md',
+  'lint:instructions',
+  'agents:sync',
+  'verify',
+  'mutation',
+  'harness:live',
+  'harness:eval',
+  'guard',
+  'trace',
+  'features:check',
+  'build',
+  'package',
+  'repo:settings',
+  'attest',
+  'ci:check',
+  'secret-scan',
+  'ci:secret-scan',
+  'ci:fetch-tool',
+  'ci:pin-bump',
+  'ci:workflow-lint',
+  'ci:versions',
+  'ci:release',
+  'ci:red-first',
+  'ci:test-integrity',
+  'ci:features-diff',
+  'ci:pr-title',
+  'ci:trailers',
+  'ci:doc-review',
+  'ci:dependency-gate',
+]);
+
+/** Text in a `run` that downloads a file (REQ-BLD-030). */
+const DOWNLOADS: readonly string[] = ['curl ', 'wget ', 'Invoke-WebRequest', 'iwr ', 'Start-BitsTransfer', 'gh release download'];
+
+/** Text in a `run` line that installs Node or npm (REQ-BLD-009). */
+const INSTALLS: readonly string[] = ['npm install --global', 'npm install -g', 'npm i -g', 'npm i --global'];
+
+/** Line starts of the Node version managers (REQ-BLD-009). */
+const MANAGERS: readonly string[] = ['nvm ', 'fnm ', 'volta '];
+
+/** What the setup action's run scripts name, with the requirement each serves. */
+const ACTION_TEXTS: readonly [string, string][] = [
+  ['.node-version', REQ_010],
+  ['.github/tool-pins.json', REQ_010],
+  ['sha256', REQ_010],
+  ['packageManager', REQ_009],
+  ['npm --version', REQ_009],
+];
+
+/** The parts REQ-BLD-095 asks of report-failure's `if`. */
+const REPORT_IF: readonly string[] = ['!cancelled()', "github.ref == 'refs/heads/main'", "github.repository == 'nobul-tech/viewsesh'"];
+
+/** A Node step's `run`: `npm`, `npx` or `node` as a word (`node_modules` is not). */
+const NODE_WORD = /\b(npm|npx|node)\b/;
+
+/** `runs-on` that takes its runners from `strategy.matrix.os`. */
+const MATRIX_OS = /^\$\{\{\s*matrix\.os\s*\}\}$/;
+
+/** A contract-script line: `npm run <script>`, optionally ` -- <args>`. */
+const NPM_RUN = /^npm run (\S+)(?: -- .+)?$/;
+
+/** A trailing ` # comment` on a run line. */
+const TRAILING_COMMENT = /\s+#.*$/;
+
+/** The first `${{ ... }}` expression of a text. */
+const EXPRESSION = /\$\{\{[\s\S]*?\}\}/;
+
+/** Runner label patterns and the platform key of each (contract 3.2). */
+const RUNNER_PLATFORMS: readonly [RegExp, string][] = [
+  [/^ubuntu-\d+\.\d+$/, 'linux-x64'],
+  [/^ubuntu-\d+\.\d+-arm$/, 'linux-arm64'],
+  [/^xcode-\d+$/, 'darwin-arm64'],
+  [/^windows-\d{4}$/, 'win32-x64'],
+  [/^windows-11-arm$/, 'win32-arm64'],
+];
+
+type Json = Record<string, unknown>;
+
+/** One parsed workflow or composite action. */
+interface Parsed {
+  rel: string;
+  value: Json;
+}
+
+/** One job of a workflow, with what the rules need of it. */
+interface Job {
+  id: string;
+  value: Json;
+  steps: Json[];
+}
+
+/** The state of one run of the check. */
+interface Run {
+  root: string;
+  findings: Finding[];
+  checked: string[];
+  /** The root package.json `scripts` keys. */
+  scripts: Set<string>;
+  /** The trimmed `.node-version`, or undefined when it is missing. */
+  release: string | undefined;
+  /** The platform keys of the `.node-version` release's archives in the pins file. */
+  archives: Set<string>;
+}
+
+function report(run: Run, req: string, path: string, message: string): void {
+  run.findings.push({ req, path, message });
+}
+
+/** The text of the repository file `rel`, listed in `checked`; undefined when it does not exist. */
+function readText(run: Run, rel: string): string | undefined {
+  let text: string;
+  try {
+    text = fs.readFileSync(abs(run.root, rel), 'utf8');
+  } catch (err) {
+    if ((err as { code?: unknown }).code === 'ENOENT') return undefined;
+    throw err;
+  }
+  run.checked.push(rel);
+  return text;
+}
+
+/** The JSON object in the repository file `rel`; undefined when it is missing or no JSON object. */
+function readJson(run: Run, rel: string): Json | undefined {
+  const text = readText(run, rel);
+  if (text === undefined) return undefined;
+  try {
+    const value: unknown = JSON.parse(text);
+    return isObject(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The names of a directory's entries; none when it does not exist. */
+function listDir(root: string, rel: string): string[] {
+  try {
+    return fs.readdirSync(abs(root, rel)).sort();
+  } catch (err) {
+    const code = (err as { code?: unknown }).code;
+    if (code === 'ENOENT' || code === 'ENOTDIR') return [];
+    throw err;
+  }
+}
+
+/** The workflow files, `.yml` and `.yaml`, sorted. */
+function workflowFiles(root: string): string[] {
+  return listDir(root, WORKFLOWS)
+    .filter((name) => /\.ya?ml$/.test(name))
+    .map((name) => `${WORKFLOWS}/${name}`);
+}
+
+/** The composite action files, `.github/actions/<name>/action.yml` or `action.yaml`, sorted. */
+function actionFiles(root: string): string[] {
+  const files: string[] = [];
+  for (const dir of listDir(root, ACTIONS)) {
+    for (const name of ['action.yml', 'action.yaml']) {
+      const rel = `${ACTIONS}/${dir}/${name}`;
+      if (fs.existsSync(abs(root, rel))) files.push(rel);
+    }
+  }
+  return files;
+}
+
+/** The parsed YAML file `rel`; undefined (after one REQ-BLD-030 finding) when it does not parse. */
+function readYaml(run: Run, rel: string): Parsed | undefined {
+  const text = readText(run, rel) ?? '';
+  const doc = parseDocument(text);
+  const error = doc.errors[0];
+  if (error !== undefined) {
+    // yaml's pretty errors end their first line with "at line <n>, column <m>:".
+    report(run, REQ_030, rel, `${rel}: YAML error ${error.code}: ${error.message.split('\n')[0]}`);
+    return undefined;
+  }
+  const value: unknown = doc.toJS();
+  return { rel, value: isObject(value) ? value : {} };
+}
+
+/** The steps of a job or composite action: the objects of its `steps` list. */
+function stepsOf(value: unknown): Json[] {
+  const steps = isObject(value) ? value.steps : undefined;
+  return Array.isArray(steps) ? steps.filter(isObject) : [];
+}
+
+/** The jobs of a workflow. */
+function jobsOf(workflow: Json): Job[] {
+  const jobs = workflow.jobs;
+  if (!isObject(jobs)) return [];
+  const out: Job[] = [];
+  for (const [id, value] of Object.entries(jobs)) {
+    if (isObject(value)) out.push({ id, value, steps: stepsOf(value) });
+  }
+  return out;
+}
+
+function str(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+/** How a message names a step: its `name`, else its 1-based index. */
+function stepLabel(step: Json, index: number): string {
+  const name = str(step.name);
+  return name === undefined ? `step ${index + 1}` : `step "${name}"`;
+}
+
+function where(rel: string, job: Job, step?: Json, index?: number): string {
+  const at = `${rel}: job ${job.id}`;
+  return step === undefined || index === undefined ? at : `${at}, ${stepLabel(step, index)}`;
+}
+
+function isNodeStep(step: Json): boolean {
+  const run = str(step.run);
+  return run !== undefined && NODE_WORD.test(run);
+}
+
+function usesSetup(step: Json): boolean {
+  return str(step.uses)?.startsWith(SETUP_USES) === true;
+}
+
+function isNodeJob(job: Job): boolean {
+  return job.steps.some((s) => isNodeStep(s) || usesSetup(s));
+}
+
+/** The runner labels of a job: its `runs-on` string (or list), or `strategy.matrix.os` under `${{ matrix.os }}`. */
+function runnersOf(job: Job): string[] {
+  const runsOn = job.value['runs-on'];
+  if (typeof runsOn === 'string') {
+    if (!MATRIX_OS.test(runsOn.trim())) return [runsOn];
+    const strategy = job.value.strategy;
+    const matrix = isObject(strategy) ? strategy.matrix : undefined;
+    const os = isObject(matrix) ? matrix.os : undefined;
+    return Array.isArray(os) ? os.filter((l): l is string => typeof l === 'string') : [];
+  }
+  return Array.isArray(runsOn) ? runsOn.filter((l): l is string => typeof l === 'string') : [];
+}
+
+function platformOf(label: string): string | undefined {
+  for (const [pattern, platform] of RUNNER_PLATFORMS) if (pattern.test(label)) return platform;
+  return undefined;
+}
+
+// REQ-BLD-010 and 009 for one workflow's Node jobs.
+
+function checkNodeJob(run: Run, rel: string, job: Job): void {
+  if (job.id === BOOTSTRAP) return;
+  const setup = job.steps.findIndex(usesSetup);
+  const firstNode = job.steps.findIndex(isNodeStep);
+  if (firstNode >= 0 && (setup < 0 || setup > firstNode)) {
+    const step = job.steps[firstNode];
+    report(run, REQ_010, rel, `${where(rel, job)}: no step using ${SETUP_USES} comes before the first Node step (${stepLabel(step, firstNode)})`);
+  }
+  const runners = runnersOf(job);
+  if (runners.length === 0) report(run, REQ_010, rel, `${where(rel, job)}: runs-on names no runner label to map to a Node archive`);
+  for (const label of runners) {
+    const platform = platformOf(label);
+    if (platform === undefined) {
+      report(run, REQ_010, rel, `${where(rel, job)}: runner ${label} maps to no Node archive platform`);
+    } else if (!run.archives.has(platform)) {
+      const release = run.release ?? `(no ${NODE_VERSION})`;
+      report(run, REQ_010, rel, `${where(rel, job)}: runner ${label} (${platform}) has no archive of Node ${release} in ${PINS}`);
+    }
+  }
+}
+
+// REQ-BLD-030 for one workflow step's `run`.
+
+function contractLine(run: Run, line: string): boolean {
+  if (line === 'npm ci' || line === 'npm test') return true;
+  const m = NPM_RUN.exec(line);
+  return m !== null && run.scripts.has(m[1]) && CONTRACT_SCRIPTS.has(m[1]);
+}
+
+function checkRunLines(run: Run, rel: string, job: Job, step: Json, index: number, text: string): void {
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('#')) continue;
+    const command = line.replace(TRAILING_COMMENT, '');
+    if (!contractLine(run, command)) {
+      const message = `run line ${line} is no contract script (npm ci, npm test or npm run <script> of the Script contract)`;
+      report(run, REQ_030, rel, `${where(rel, job, step, index)}: ${message}`);
+    }
+  }
+}
+
+function checkWorkflowStep(run: Run, rel: string, job: Job, step: Json, index: number): void {
+  const uses = str(step.uses);
+  if (uses !== undefined) {
+    if (uses.startsWith(SETUP_NODE_ACTION)) {
+      report(run, REQ_010, rel, `${where(rel, job, step, index)}: uses ${uses}; Node comes from ${SETUP_USES} (D7141-093)`);
+    }
+    if (!ALLOWED_USES.some((prefix) => uses.startsWith(prefix))) {
+      report(run, REQ_030, rel, `${where(rel, job, step, index)}: uses ${uses}, which is not one of the Actions RFC-0008 "CI workflows" lists`);
+    }
+  }
+  const text = str(step.run);
+  if (text === undefined) return;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    const install = INSTALLS.find((i) => line.includes(i)) ?? MANAGERS.find((m) => line.startsWith(m));
+    if (install !== undefined) {
+      const message = `run line ${line} installs Node or npm itself (${install.trim()}); ${SETUP_USES} installs them`;
+      report(run, REQ_009, rel, `${where(rel, job, step, index)}: ${message}`);
+    }
+  }
+  const download = DOWNLOADS.find((d) => text.includes(d));
+  if (download !== undefined) {
+    report(run, REQ_030, rel, `${where(rel, job, step, index)}: run downloads with ${download.trim()}; tools come through npm run ci:fetch-tool`);
+  }
+  if (!EXEMPT_JOBS.has(job.id)) checkRunLines(run, rel, job, step, index, text);
+}
+
+/** REQ-BLD-053: a step's run holds no `${{` expression. */
+function checkExpression(run: Run, rel: string, at: string, step: Json): void {
+  const text = str(step.run);
+  if (text === undefined || !text.includes('${{')) return;
+  const expression = EXPRESSION.exec(text)?.[0] ?? '${{';
+  report(run, REQ_053, rel, `${at}: run holds the expression ${expression}; pass the value through env:`);
+}
+
+// REQ-BLD-095.
+
+function checkPermissions(run: Run, rel: string, at: string, permissions: unknown, allowIssues: boolean): void {
+  if (permissions === 'write-all') {
+    report(run, REQ_095, rel, `${at}: permissions write-all; only platforms.yml's ${REPORT_JOB} job holds issues: write`);
+  } else if (isObject(permissions) && permissions.issues === 'write' && !allowIssues) {
+    report(run, REQ_095, rel, `${at}: permissions hold issues: write; only platforms.yml's ${REPORT_JOB} job may`);
+  }
+}
+
+function checkReportFailure(run: Run, workflow: Parsed): void {
+  const rel = workflow.rel;
+  const jobs = jobsOf(workflow.value);
+  const job = jobs.find((j) => j.id === REPORT_JOB);
+  if (job === undefined) {
+    report(run, REQ_095, rel, `${rel}: no ${REPORT_JOB} job, which opens the failure issue`);
+    return;
+  }
+  const at = where(rel, job);
+  const permissions = job.value.permissions;
+  if (!isObject(permissions) || permissions.issues !== 'write') {
+    report(run, REQ_095, rel, `${at}: permissions lack issues: write, which opening the failure issue needs`);
+  }
+  const condition = str(job.value.if) ?? '';
+  for (const part of REPORT_IF) {
+    if (!condition.includes(part)) report(run, REQ_095, rel, `${at}: if lacks ${part}`);
+  }
+  const needsValue = job.value.needs;
+  const needs = typeof needsValue === 'string' ? [needsValue] : Array.isArray(needsValue) ? needsValue : [];
+  for (const other of jobs) {
+    if (other.id !== REPORT_JOB && !needs.includes(other.id)) report(run, REQ_095, rel, `${at}: needs lacks the job ${other.id}`);
+  }
+}
+
+// Each file.
+
+function checkWorkflow(run: Run, workflow: Parsed): boolean {
+  const rel = workflow.rel;
+  checkPermissions(run, rel, `${rel}: workflow`, workflow.value.permissions, false);
+  let hasNodeJob = false;
+  for (const job of jobsOf(workflow.value)) {
+    checkPermissions(run, rel, where(rel, job), job.value.permissions, rel === PLATFORMS && job.id === REPORT_JOB);
+    job.steps.forEach((step, index) => {
+      checkWorkflowStep(run, rel, job, step, index);
+      checkExpression(run, rel, where(rel, job, step, index), step);
+    });
+    if (isNodeJob(job)) {
+      hasNodeJob = true;
+      checkNodeJob(run, rel, job);
+    }
+  }
+  return hasNodeJob;
+}
+
+function checkAction(run: Run, action: Parsed): void {
+  stepsOf(action.value.runs).forEach((step, index) => {
+    checkExpression(run, action.rel, `${action.rel}: ${stepLabel(step, index)}`, step);
+  });
+}
+
+/** REQ-BLD-010 and 009: the setup action exists, is composite, and its run scripts name what the setup reads and checks. */
+function checkSetupAction(run: Run, actions: Parsed[], files: string[]): void {
+  if (!files.includes(SETUP_ACTION)) {
+    report(run, REQ_010, SETUP_ACTION, `${SETUP_ACTION} is missing; every Node job sets up Node through it`);
+    return;
+  }
+  const action = actions.find((a) => a.rel === SETUP_ACTION);
+  if (action === undefined) return;
+  const runs = action.value.runs;
+  const using = isObject(runs) ? runs.using : undefined;
+  if (using !== 'composite') {
+    report(run, REQ_010, SETUP_ACTION, `${SETUP_ACTION}: runs.using is ${String(using)}, not composite`);
+  }
+  const text = stepsOf(runs)
+    .map((s) => str(s.run) ?? '')
+    .join('\n');
+  for (const [wanted, req] of ACTION_TEXTS) {
+    if (!text.includes(wanted)) report(run, req, SETUP_ACTION, `${SETUP_ACTION}: its run scripts do not name ${wanted}`);
+  }
+}
+
+/** The platform keys of the archives the pins file holds for `release`. */
+function pinnedArchives(pins: Json | undefined, release: string | undefined): Set<string> {
+  const node = pins?.node;
+  const releases = isObject(node) ? node.releases : undefined;
+  if (release === undefined || !isObject(releases) || !Object.hasOwn(releases, release)) return new Set();
+  const entry = releases[release];
+  const archives = isObject(entry) ? entry.archives : undefined;
+  return new Set(isObject(archives) ? Object.keys(archives) : []);
+}
 
 /** Checks the workflows and composite actions of the repository at `root`. */
-export function checkWorkflows(_root: string): CheckResult {
-  return { findings: [], checked: [] };
+export function checkWorkflows(root: string): CheckResult {
+  const run: Run = { root, findings: [], checked: [], scripts: new Set(), release: undefined, archives: new Set() };
+  const pkg = readJson(run, PKG);
+  const scripts = pkg?.scripts;
+  if (isObject(scripts)) run.scripts = new Set(Object.keys(scripts));
+  run.release = readText(run, NODE_VERSION)?.trim();
+  run.archives = pinnedArchives(readJson(run, PINS), run.release);
+
+  const actionRels = actionFiles(root);
+  const actions: Parsed[] = [];
+  for (const rel of actionRels) {
+    const parsed = readYaml(run, rel);
+    if (parsed !== undefined) actions.push(parsed);
+  }
+  for (const action of actions) checkAction(run, action);
+
+  const workflowRels = workflowFiles(root);
+  let hasNodeJob = false;
+  for (const rel of workflowRels) {
+    const workflow = readYaml(run, rel);
+    if (workflow === undefined) continue;
+    if (checkWorkflow(run, workflow)) hasNodeJob = true;
+    if (rel === PLATFORMS) checkReportFailure(run, workflow);
+  }
+  if (!workflowRels.includes(PLATFORMS)) report(run, REQ_095, PLATFORMS, `${PLATFORMS} is missing; its ${REPORT_JOB} job opens the failure issue`);
+  if (hasNodeJob) checkSetupAction(run, actions, actionRels);
+  return { findings: run.findings, checked: run.checked };
 }
