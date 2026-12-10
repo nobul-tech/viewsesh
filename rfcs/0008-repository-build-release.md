@@ -12,12 +12,45 @@
   mission 2e00-16-amend-rfc4-8 and orchestrator 7141-68-search-rfc; v1.12
   by mission 7141-75-spike-amendments; v1.13 by mission
   7141-74-files-logging-rfc and orchestrator 7141-77-pr34-finish; v1.14
-  by mission 7141-76-oidc-docs
+  by mission 7141-76-oidc-docs; v1.15 by mission 305f-15-ci
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.15 (2026-12-10, mission 305f-15-ci; by pull request, D7141-056):
+  the CI scaffolding. New REQ-BLD-104 and its test row: `npm run
+  ci:versions` prints the Node, bundled SQLite and Python releases a job
+  runs, and fails on a difference from `.node-version` (or the floor),
+  from the SQLite that `tool-pins.json` records for that Node, or from
+  `.python-version`'s minor version; no other requirement changes.
+  "Toolchain pins" adds a row for a version an Action installs by default
+  (the CodeQL bundle under `tools: linked`), dated by the `published_at`
+  of the Action's GitHub release; the release-binary row names `gh`
+  (D7141-113), and the Node row the SQLite each release bundles.
+  "Toolchain" says that the Node setup action installs the
+  `packageManager` npm; that REQ-BLD-012's floor is the `.node-version`
+  major at or below the pinned release, since `engine-strict` would refuse
+  the pinned Node otherwise (RFI 305f-7, review after); and that the
+  oracle runner tries `python3.<minor>`, `python3`, `python`, then on
+  Windows `py -<minor>` and `py -3`, keeping only an interpreter of
+  `.python-version`'s minor version (RFI 305f-9). "Script contract":
+  `ci:fetch-tool` installs into `.tools/` and adds to `GITHUB_PATH`;
+  `ci:secret-scan` resolves each revision before it scans, since gitleaks
+  8.30.1 reports a clean scan when its own `git log` fails;
+  `ci:workflow-lint` also lints `.github/actions/`; new rows `ci:versions`
+  and `ci:release`, the release-please CLI run with the release tool's
+  GitHub App token (D7141-122), which also closes "Which release tool?"
+  and names the tool in "Versions and changelog". "CI workflows": Node
+  setup is the local action `.github/actions/setup-node`, in place of
+  `actions/setup-node` (D7141-093); the release tool's Action leaves the
+  exempt steps (D7141-122); `report-failure` checks out the repository
+  with `contents: read` beside `issues: write`, sets up Node and runs the
+  pinned `gh` that `ci:fetch-tool` installs (D7141-113), as the
+  `trailers` job does; the `test` jobs run `ci:versions`. The test plan's
+  YAML checks are the workflow and Dependabot checks, with `yaml` 2.9.1
+  (D7141-136); the rulesets are JSON. "Changes other documents need"
+  records this mission's changes.
 - v1.14 (2026-12-09, mission 7141-76-oidc-docs; by pull request,
   D7141-056): the commander's D7141-142, 143 and 149. REQ-BLD-036 is
   superseded by REQ-BLD-110, the same 60-second warning on the
@@ -525,6 +558,7 @@ that uses them, so nothing committed fails a check.
 | REQ-BLD-088 | If a pull request changes a toolchain pin (Design, "Toolchain pins"), then the `dependency-gate` job shall fail unless the new release meets REQ-SEC-151's age, counted from its publication, or its security-fix exception with the advisory or release notes cited, and the pull request body names the pin's tool-evaluation record (D7141-080). [example] |
 | REQ-BLD-091 | `npm run ci:fetch-tool -- <name>` shall download only the release binary that `.github/tool-pins.json` names for that tool and the runner's OS and architecture, and if its SHA-256 differs from the pinned value, shall exit non-zero and leave no file at its destination. [example] |
 | REQ-BLD-093 | If a value that a workflow pins (a tool's version or SHA-256, a version an Action is told to install, the floor job's Node) differs from `.github/tool-pins.json`, or a release binary's or Node archive's version or SHA-256 there differs from the one its tool-evaluation record pins, then a check shall fail and name the value. [example] |
+| REQ-BLD-104 | `npm run ci:versions` shall print the Node release it runs under, the SQLite release that Node bundles and the Python release it finds, and shall exit non-zero, naming each difference, when Node differs from `.node-version` (with `--floor`, from the floor release that `.github/tool-pins.json` names), SQLite from the release `tool-pins.json` records for that Node, or Python's minor version from that of `.python-version`. [example] |
 | REQ-BLD-094 | Each day, the `pin-bump` job (`npm run ci:pin-bump`) shall, for `.node-version`, the floor Node, `.python-version`, `packageManager` and each entry of `.github/tool-pins.json`, open or update one pull request that moves the pin to the newest release of its approved line that meets RFC-0004 REQ-SEC-151's age, or to a newer security release of that line under D7141-070 with its advisory or release notes cited in the body; that pull request shall take each SHA-256 it pins from the release's published checksums, move the matching pin in the tool-evaluation record and in each workflow that repeats it, and name that record in its body; it shall open none for a pin already there (D7141-094). [example] |
 
 ### TypeScript, lint and format
@@ -862,15 +896,18 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   through the pin file alone (REQ-BLD-094), since REQ-CLI-006, REQ-BLD-011
   and 013 name the pin, not a number
   ([Node record](../docs/engineering/tool-evaluations/node.md),
-  "Verdict"). Electron bundles its own Node (24.23 in Electron 45,
-  RFC-0001); the `electron` job runs the core's conformance tier and the
-  capability test under it on the platform matrix, through `vitest run`
-  with `ELECTRON_RUN_AS_NODE=1` against the unfused test build. Vitest
-  does not document running there. Spike 7141-65 ran Vitest 5.1.0 that
-  way under Electron 45.6.2 on macOS arm64, on Ubuntu 24.04 and 26.04
-  x64 and arm64, on Windows Server 2025 x64 and on Windows 11 arm64, with
-  the npm `electron` binary, unfused like the test build (research 7141-65
-  section 9): every pool's workers ran in Electron's Node and a failing
+  "Verdict"). REQ-BLD-012's `engines.node` elsewhere is `>=` the
+  `.node-version` major, or `>=M.m.p` of that major at or below the
+  pinned release, since `engine-strict` would otherwise refuse the pinned
+  Node (RFI 305f-7, review after). Electron bundles its own Node (24.23
+  in Electron 45, RFC-0001); the `electron` job runs the core's
+  conformance tier and the capability test under it on the platform
+  matrix, through `vitest run` with `ELECTRON_RUN_AS_NODE=1` against the
+  unfused test build. Vitest does not document running there. Spike
+  7141-65 ran Vitest 5.1.0 that way under Electron 45.6.2 on macOS arm64,
+  on Ubuntu 24.04 and 26.04 x64 and arm64, on Windows Server 2025 x64 and
+  on Windows 11 arm64, with the npm `electron` binary, unfused like the
+  test build (research 7141-65 section 9): every pool's workers ran in Electron's Node and a failing
   test failed the run
   ([research 7141-65](../docs/research/7141-65-vitest-electron.md);
   closes RFI 8097-4-5). The job runs the default `forks` pool, and one
@@ -891,7 +928,9 @@ Mac, his Windows machine and an Ubuntu container, and its record's
 - **npm.** `packageManager` is `npm@12.2.2`, set by the scaffolding pull
   request with the lockfile; 12.2.2 meets REQ-SEC-151's age (the
   [npm sbom record](../docs/engineering/tool-evaluations/npm-sbom.md)
-  pins it). CI installs it before `npm ci` on every Node job. `.npmrc`:
+  pins it). CI's Node setup action installs it before `npm ci` on every
+  Node job, and checks that `npm --version` prints it (REQ-BLD-009, "CI
+  workflows"). `.npmrc`:
   `engine-strict=true`, `save-exact=true`, `strict-allow-scripts=true`,
   `min-release-age=30`. The age matches REQ-SEC-151, not 7141-5's 7 days,
   and it also governs transitive dependencies (mission 7141-29's AAR,
@@ -986,11 +1025,13 @@ Mac, his Windows machine and an Ubuntu container, and its record's
 - **Python.** `.python-version` names an exact CPython 3 release. CI
   installs it with `actions/setup-python`, pinned by commit SHA
   (REQ-SEC-152); no Python package is installed (REQ-BLD-077). The
-  TypeScript test that runs an oracle finds the interpreter by the name
-  each OS uses (`python3`, `python` or `py -3`), starts it with `-I`, and
-  fails naming the required release when it finds none of the
-  `.python-version` minor version. Oracle tests are integration or
-  conformance tests, never unit tests, so only the `test` job needs Python.
+  TypeScript test that runs an oracle tries, in order, `python3.<minor>`,
+  `python3`, `python` and, on Windows, `py -<minor>` and `py -3`, keeps
+  the first interpreter whose version has the `.python-version` minor
+  version, starts it with `-I`, and fails naming the required release when
+  none has it (RFI 305f-9); `ci:versions` finds Python the same way
+  (REQ-BLD-104). Oracle tests are integration or conformance tests, never
+  unit tests, so only the `test` job needs Python.
 
 ### Toolchain pins
 
@@ -1002,11 +1043,12 @@ workflow's values, and each record's, with it (REQ-BLD-093).
 
 | Pin | Where | Age counted from |
 |-----|-------|------------------|
-| Node | `.node-version`; the floor job's release (REQ-BLD-013; 24.24.0 at this version, D7141-112) in `tool-pins.json`; each release's official archive SHA-256 per OS and architecture in `tool-pins.json` (REQ-BLD-010) | the `published_at` of its GitHub release |
+| Node | `.node-version`; the floor job's release (REQ-BLD-013; 24.24.0 at this version, D7141-112) in `tool-pins.json`; each release's official archive SHA-256 per OS and architecture, and the SQLite release it bundles, in `tool-pins.json` (REQ-BLD-010, 104) | the `published_at` of its GitHub release |
 | Python | `.python-version` | the later of its git tag's tagger date and its `release_date` on python.org |
 | npm | `packageManager` | its npm registry `time` entry |
-| Release binaries of approved tools (gitleaks, actionlint) | `tool-pins.json`: version, URL and SHA-256 per OS and architecture, read by `ci:fetch-tool` (REQ-BLD-091) | the GitHub release's `published_at` |
+| Release binaries of approved tools (gitleaks, actionlint, `gh`) | `tool-pins.json`: version, URL and SHA-256 per OS and architecture, read by `ci:fetch-tool` (REQ-BLD-091; `gh`, D7141-113) | the GitHub release's `published_at` |
 | A version an Action installs (zizmor's `version` input) | `tool-pins.json`, equal to the input | its registry's publication time |
+| A version an Action installs by default (the CodeQL bundle under `tools: linked`) | the Action's own pinned files (`defaults.json`) | the `published_at` of its GitHub release |
 | An Action | the commit SHA in `uses:` | the `published_at` of the GitHub release whose tag points at that commit; a commit no release tags fails, since a commit's own date is its author's claim |
 
 Each age runs from publication (REQ-BLD-088). The Node.js release index
@@ -1035,9 +1077,9 @@ each entry of `tool-pins.json`, moving the matching pin in each
 tool-evaluation record and each workflow that repeats it too
 (REQ-BLD-094). It uses the release tool's GitHub App token, since a pull
 request opened with the workflow's own token starts no workflow runs
-("Bot pull requests"); until that App exists (Unresolved questions),
-`pins.yml` does not run, and agents move these pins by hand under the
-same rules. Each such pull request passes the dependency gate like any
+("Bot pull requests"); until that App exists (the maintainer creates it,
+D7141-122), `pins.yml` does not run, and agents move these pins by hand
+under the same rules. Each such pull request passes the dependency gate like any
 other (REQ-BLD-087, 088); an agent adds the changed record's doc-review
 verdict to its body (RFC-0005 REQ-HRN-016) and merges it (D7141-087). A
 new major line needs its own evaluation and approval first.
@@ -1164,10 +1206,12 @@ runner or linter can change without changing the contract.
 | `attest` | RFC-0007: `squash-body` builds the subject, body and author of a pull request's squash commit (REQ-HRN-023, 100); `check-commit` checks one commit on `main` after the merge (REQ-HRN-101) |
 | `ci:check` | `check`, timed for REQ-BLD-110 |
 | `secret-scan` | gitleaks (D7141-063) over the staged changes (`gitleaks git --staged`), for the pre-commit hook (REQ-BLD-092, RFC-0004 REQ-SEC-154) |
-| `ci:secret-scan` | gitleaks with the repository's `.gitleaks.toml` and `--redact`: `gitleaks git` over the range it is given with `--log-opts` holding `--full-history --diff-merges=first-parent`, then `gitleaks dir` over a checkout of the commit's tracked files in a temporary directory (`git worktree add --detach`, which, unlike `git archive`, ignores the `export-ignore` and `export-subst` attributes), since `gitleaks dir` reads no `.gitignore` and would scan `.scratch/`, `.viewsesh-dev/` and `node_modules/` (gitleaks 8.30.1 `sources/files.go`, and `gitleaks dir --help`, which offers no ignore option; REQ-BLD-090, RFC-0004 REQ-SEC-154; [gitleaks record](../docs/engineering/tool-evaluations/gitleaks.md), "Recommended method") |
-| `ci:fetch-tool` | Downloads a pinned release binary and checks its SHA-256 (REQ-BLD-091, "Toolchain pins") |
+| `ci:secret-scan` | gitleaks with the repository's `.gitleaks.toml` and `--redact`: each revision of the range it is given resolved with `git rev-parse --verify` first, since gitleaks 8.30.1 reports a clean scan when its own `git log` fails (mission 305f-15-ci's probe of an unknown revision); then `gitleaks git` over the resolved range with `--log-opts` holding `--full-history --diff-merges=first-parent`, then `gitleaks dir` over a checkout of the commit's tracked files in a temporary directory (`git worktree add --detach`, which, unlike `git archive`, ignores the `export-ignore` and `export-subst` attributes), since `gitleaks dir` reads no `.gitignore` and would scan `.scratch/`, `.viewsesh-dev/` and `node_modules/` (gitleaks 8.30.1 `sources/files.go`, and `gitleaks dir --help`, which offers no ignore option; REQ-BLD-090, RFC-0004 REQ-SEC-154; [gitleaks record](../docs/engineering/tool-evaluations/gitleaks.md), "Recommended method") |
+| `ci:fetch-tool` | Downloads a pinned release binary and checks its SHA-256 before it writes anything; installs it as `.tools/<name>-<version>/<binary>` (or under `VIEWSESH_TOOLS_DIR`), where `secret-scan`, `ci:secret-scan` and `ci:workflow-lint` look first, and, when `GITHUB_PATH` is set, puts its directory on the job's `PATH` (REQ-BLD-091, "Toolchain pins") |
 | `ci:pin-bump` | Opens or updates the pull requests that move the toolchain pins Dependabot does not move (REQ-BLD-094, "Toolchain pins") |
-| `ci:workflow-lint` | actionlint over `.github/workflows/`, and zizmor `--offline --persona pedantic` where it is installed; under `CI` it skips zizmor, which runs as its pinned Action ("CI workflows") (RFC-0004 REQ-SEC-152) |
+| `ci:workflow-lint` | actionlint over `.github/workflows/`, and zizmor `--offline --persona pedantic` over `.github/workflows/` and `.github/actions/` where it is installed; under `CI` it skips zizmor, which runs as its pinned Action ("CI workflows") (RFC-0004 REQ-SEC-152) |
+| `ci:versions` | Prints the Node, bundled SQLite and Python releases the job runs, and checks them against `.node-version` (with `--floor`, the floor in `tool-pins.json`), the SQLite `tool-pins.json` records for that Node and `.python-version`'s minor version (REQ-BLD-104) |
+| `ci:release` | Runs the pinned release-please CLI with the release tool's GitHub App token: the release pull request, then a draft release with forced tag creation (D7141-122) |
 | `ci:red-first`, `ci:test-integrity`, `ci:features-diff`, `ci:pr-title`, `ci:trailers`, `ci:doc-review`, `ci:dependency-gate` | The pull-request jobs of "CI workflows"; `ci:doc-review` is RFC-0005 REQ-HRN-016, `ci:dependency-gate` RFC-0004 REQ-SEC-151 and REQ-BLD-081, 087 and 088 |
 
 Tests in `packages/` and `apps/` run under Vitest (D7141-069); `tools/` keeps
@@ -1185,21 +1229,27 @@ Every Action is pinned by commit SHA and every fork job is read-only
 (REQ-SEC-152). Each job sets `timeout-minutes`, and a new push cancels the
 superseded run of a pull request. Steps exempt from REQ-BLD-030:
 
-- setup: checkout; Node setup, which downloads the official Node archive
-  and checks its SHA-256 against `tool-pins.json` (REQ-BLD-010), with
-  `actions/setup-node` in its place until the scaffolding (D7141-093);
-  Python setup, installing the pinned npm, `npm ci`, starting a virtual
-  display, artifact upload and download;
-- the pinned Actions of CodeQL, attestation and the release tool, and of
-  zizmor (`zizmorcore/zizmor-action`, which installs zizmor from PyPI by
-  hash and runs it;
-  [zizmor record](../docs/engineering/tool-evaluations/zizmor.md));
+- setup: checkout; Node setup, the repository's own composite action
+  `.github/actions/setup-node`, which downloads the official Node archive
+  of the `.node-version` release for the runner, checks its SHA-256
+  against `tool-pins.json` and puts it first on `PATH` (REQ-BLD-010),
+  then installs the `packageManager` npm and checks `npm --version`
+  (REQ-BLD-009), in place of `actions/setup-node` (D7141-093); Python
+  setup, `npm ci`, starting a virtual display, artifact upload and
+  download;
+- the pinned Actions of CodeQL and attestation, and of zizmor
+  (`zizmorcore/zizmor-action`, which installs zizmor from PyPI by hash
+  and runs it;
+  [zizmor record](../docs/engineering/tool-evaluations/zizmor.md)); the
+  release tool runs as the contract script `ci:release` (D7141-122);
 - the `bootstrap` job's run of the bootstrap scripts;
 - the `ci-ok` and `pr-ok` steps, which read the other jobs' results, not
   the repository (REQ-BLD-051);
-- the `report-failure` step of `platforms.yml`, which reads no repository
-  content and runs GitHub's preinstalled `gh` to open or comment on the
-  failure issue (REQ-BLD-095);
+- the `report-failure` step of `platforms.yml`, which opens or comments
+  on the failure issue (REQ-BLD-095) with the pinned `gh` that
+  `ci:fetch-tool` installs in the job's earlier step (D7141-113); the job
+  checks out the repository, with `contents: read` beside `issues: write`,
+  to set up Node and run `ci:fetch-tool`;
 - the release steps that call `gh` or `npm publish`.
 
 Release binaries of approved tools come through `ci:fetch-tool`, a
@@ -1234,8 +1284,8 @@ Every OS stays tested, only not before a merge.
 |---------------------|-----|---------|
 | `ci.yml`: pull request to `main`, push to `main` | `guard` (the corpus guard, RFC-0005 REQ-HRN-017; `ci:fetch-tool gitleaks`, then `ci:secret-scan` over the pull request's or the push's commits, REQ-BLD-090) | Linux |
 | | `check` (`ci:check`) | Linux |
-| | `test` (integration and conformance tiers, Python oracles included; `ci:fetch-tool gitleaks` first, for REQ-BLD-090's and 092's tests) | `ubuntu-24.04` and `ubuntu-26.04` |
-| | `trailers` (on a pull request, the commits it adds: RFC-0007 REQ-HRN-020 to 022, REQ-BLD-054, 086, arriving with the scaffolding and skipped until then; on a push to `main`, `npm run attest -- check-commit "$AFTER_SHA" --author-login "$ACTOR"`, with `AFTER_SHA: ${{ github.sha }}`, `ACTOR: ${{ github.actor }}` and `GH_TOKEN: ${{ github.token }}` in the step's `env:` (REQ-BLD-053) and `permissions: contents: read`; a squash merge is pushed by the merging account, so its login is the squash commit's author (D7141-104): RFC-0007 REQ-HRN-101, REQ-BLD-054, 086) | Linux |
+| | `test` (integration and conformance tiers, Python oracles included; `ci:fetch-tool gitleaks` first, for REQ-BLD-090's and 092's tests, then `ci:versions`, REQ-BLD-104) | `ubuntu-24.04` and `ubuntu-26.04` |
+| | `trailers` (on a pull request, the commits it adds: RFC-0007 REQ-HRN-020 to 022, REQ-BLD-054, 086, arriving with the scaffolding and skipped until then; on a push to `main`, `npm run attest -- check-commit "$AFTER_SHA" --author-login "$ACTOR"`, with `AFTER_SHA: ${{ github.sha }}`, `ACTOR: ${{ github.actor }}` and `GH_TOKEN: ${{ github.token }}` in the step's `env:` (REQ-BLD-053) and `permissions: contents: read`, `gh` being the pinned release from `ci:fetch-tool gh` (D7141-113); a squash merge is pushed by the merging account, so its login is the squash commit's author (D7141-104): RFC-0007 REQ-HRN-101, REQ-BLD-054, 086) | Linux |
 | | `workflow-lint` (zizmor's pinned Action with the pedantic persona, gating by exit code; `ci:fetch-tool actionlint`, then `ci:workflow-lint`; approved by D7141-063) | Linux |
 | | `ci-ok` | Linux |
 | `pr.yml`: pull request to `main`, also when its title or body is edited | `red-first`, `test-integrity`, `features-diff`, `pr-title`, `doc-review`, `dependency-gate`, `pr-ok` | Linux |
@@ -1248,7 +1298,7 @@ Every OS stays tested, only not before a merge.
 | | `package` (artifacts kept 7 days) | three OSes |
 | | `bootstrap` (REQ-BLD-071, 072) | three OSes, before any Node setup step |
 | | `file-tree` ([RFC-0013](0013-application-files-and-logging.md)'s file-tree probe over the `package` job's artifact with fresh roots, its sentinel test, and its location checks against a loopback SMB share on Windows and loopback NFS and SMB mounts on Linux) | three OSes; on Linux with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
-| | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `issues: write` only; REQ-BLD-095) | Linux |
+| | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `contents: read` and `issues: write`, the only job with `issues: write`; checkout, Node setup and `ci:fetch-tool gh`, then the pinned `gh`; REQ-BLD-095, D7141-113) | Linux |
 | `pins.yml`: daily | `pin-bump` (`ci:pin-bump`, REQ-BLD-094) | Linux |
 | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101) | Linux |
 | `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102) | `ubuntu-24.04` |
@@ -1312,8 +1362,8 @@ requests keep to fast checks (D7141-095).
 | Test-first gates (REQ-BLD-043 to 049) | apply | apply |
 
 `.github/bot-authors.json` lists each bot's commit author identity:
-Dependabot's, and the release tool's GitHub App's once that App exists
-(Unresolved questions). The release tool runs with a GitHub App token,
+Dependabot's, and the release tool's GitHub App's once the maintainer
+creates that App (D7141-122). The release tool runs with a GitHub App token,
 because pull requests opened with the workflow's own token start no
 workflow runs, so `ci-ok` would never report. The `pin-bump` job's pull
 requests come from the same GitHub App, so they count as release-tool
@@ -1484,8 +1534,11 @@ pending. Order:
 One version for the repository, `0.x` until the first stable release,
 tagged `v<version>`. The release tool opens a release pull request that
 bumps every workspace's version and writes the `CHANGELOG.md` section from
-Conventional Commits. Candidate: release-please with draft releases and
-forced tag creation (7141-5 sections 3 and 9.3), pending evaluation.
+Conventional Commits. The release tool is the release-please CLI, pinned
+as a dev dependency and run by `ci:release` with a GitHub App token the
+maintainer creates, with draft releases and forced tag creation (7141-5
+sections 3 and 9.3; D7141-122; its
+[record](../docs/engineering/tool-evaluations/release-please.md)).
 
 ### Release artifacts
 
@@ -1674,6 +1727,17 @@ v1.0 (harness evaluation), the RFC index, and agentic development v1.16,
 whose "Mutation testing" row cites REQ-BLD-099 to 102, in the same pull
 request.
 
+Made by mission 305f-15-ci with v1.15, in pull request #47:
+`.github/tool-pins.json`; the `tools/ci` workspace (`ci:fetch-tool`,
+`ci:secret-scan`, `secret-scan`, `ci:workflow-lint`, `ci:versions`);
+`tools/repo-check`'s checks of REQ-BLD-009, 010, 030, 053, 093 and 095,
+with `yaml` 2.9.1 (D7141-136); the Node setup action
+`.github/actions/setup-node`; and `ci.yml` and `platforms.yml`, which set
+up Node through it, install gitleaks, actionlint and `gh` through
+`ci:fetch-tool`, scan and lint through the contract scripts, run
+`ci:versions` in the `test` jobs and give `report-failure` the pinned
+`gh` (D7141-093, D7141-113).
+
 Still needed, each in its own change with the review that document
 requires:
 
@@ -1687,16 +1751,11 @@ requires:
   server agents use ("Branches and merging"); neither file holds them
   yet, and they wait for the commander's word: until he decides
   otherwise, REQ-BLD-073 stays unmet (D7141-102).
-- `ci.yml` and `platforms.yml`: Node setup downloads the official archive
-  and checks its SHA-256 against `tool-pins.json` in place of
-  `actions/setup-node` (REQ-BLD-010, D7141-093).
-- `ci.yml`: an install of the `packageManager` npm before `npm ci` in
-  every Node job ("Toolchain"); its gitleaks and actionlint steps become
-  `ci:fetch-tool`, `ci:secret-scan` and `ci:workflow-lint`, with the pins
-  in `.github/tool-pins.json`, once `tools/` holds those scripts; its
-  tree scan reads the tracked files only (REQ-BLD-090); its other jobs
-  and those of `platforms.yml` arrive with the scripts they run, and
-  `pins.yml` with the release tool's App (D7141-094, D7141-095).
+- `ci.yml` and `platforms.yml`: their other jobs (`check`, the
+  platform-matrix jobs, `e2e`, `package`, `bootstrap` and `file-tree`)
+  arrive with the scripts they run, the `floor` job setting up its floor
+  release with the same SHA-256 check (REQ-BLD-013); `pins.yml` arrives
+  with the release tool's App (D7141-094, D7141-095).
 - `codeql.yml`, whose check the `main` ruleset requires ("Rulesets"): the
   CodeQL Action, like the attestation Action of `release.yml`, needs a
   tool-evaluation record and the commander's approval first (D7141-080,
@@ -1841,8 +1900,8 @@ requires:
 
 Unit tests in `tools/repo-check` read the committed files and generate
 their must-fail fixtures, including small git repositories, in a temporary
-directory; none uses the network. The workflow, Dependabot and ruleset
-checks parse YAML, which needs a parser that awaits tool evaluation.
+directory; none uses the network. The workflow and Dependabot checks
+parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 
 | Layer | Proves |
 |-------|--------|
@@ -1863,6 +1922,7 @@ checks parse YAML, which needs a parser that awaits tool evaluation.
 | Unit over generated workflows, pins files and records: a workflow's gitleaks hash, zizmor `version` input or floor Node that differs from `tool-pins.json`, and a pinned hash, a Node archive's included, that differs from its record's, each fail and are named; matching values pass | REQ-BLD-093 |
 | Unit with a recorded release feed per pin and an injected clock: a pin whose newer release of its approved line turns 30 days old that day gets one pull request moving it there, its record named; a security release younger than 30 days gets one at once, citing its release notes; a newer major line, a release under the age and a pin already newest get none; a second run updates the open pull request instead of opening another; each SHA-256 in the pull request equals the one in the recorded release's checksums file; a pin a generated workflow repeats (zizmor's `version` input) moves in that workflow in the same pull request; the pull request's `tool-pins.json`, record and workflows agree, so REQ-BLD-093's check passes | REQ-BLD-094 |
 | Unit with a local test server and a generated `tool-pins.json`: the pinned binary for the runner's OS and architecture is fetched and kept; one whose SHA-256 differs makes `ci:fetch-tool` exit non-zero with no file left at the destination; a tool or platform the file lacks exits non-zero | REQ-BLD-091 |
+| Unit over generated `.node-version`, `.python-version` and `tool-pins.json` files: the expected Node is the `.node-version` release, or with `--floor` the floor, and the expected SQLite the one the pins record for it; a different Node, SQLite or Python minor version each gives one message naming the runtime, the actual and the expected value, and a missing Python is a difference; the interpreters are tried in "Toolchain"'s order; the CLI exits non-zero naming each difference, and writes the three releases to the job summary | REQ-BLD-104 |
 | Generated must-fail inputs: a workspace or fixture-generator configuration that does not extend the base; a type error; an `enum` in a `tools/` file and in a generator file; a lint warning; a misformatted file, named; one test per requirement-enforcing lint rule | REQ-BLD-016 to 021 |
 | Unit after `npm run build`: `dist/` holds JavaScript for core and CLI; the packaged app and a packed CLI hold no `.ts` file | REQ-BLD-022, 023 |
 | Unit over generated commits: the module holds the four fields; two builds of one commit and flavour from a clean tree are equal; no host, user or path string appears; a modified file and an unignored new file each fail a release build; a lint rule finds no other source of the version or build hash in the app or the CLI | REQ-BLD-024 to 028 |
@@ -1941,6 +2001,11 @@ or merge commits?": squash only, each squash commit built by RFC-0007's
 proposed (7141-5 section 3, agentic development section D). Pull
 requests #1 to #4 merged by rebase before it.
 
+v1.15 closes one more. The commander's D7141-122 settled "Which release
+tool?": the release-please CLI, pinned as a dev dependency and run by
+`ci:release` with a GitHub App token the maintainer creates, in place of
+release-please's Action ("Versions and changelog", "Script contract").
+
 - Which installers ship in v0.1? Suggested answer: follow 7141-31's RFI
   8097-2-3: `.zip` on every OS now; `.dmg`, the Windows installer and
   `.deb` after their makers pass the Forge record's test B with their
@@ -1951,9 +2016,6 @@ requests #1 to #4 merged by rebase before it.
   commands for the extracted file (`sudo chown root:root` and
   `sudo chmod 4755`), the `.deb` becomes the recommended Linux artifact
   once its maker passes, and the app never turns the sandbox off.
-- Which release tool? Suggested answer: release-please, evaluated before
-  the first release, with a GitHub App token the maintainer creates; no
-  `release.yml` until then.
 - Who owns the `CODEOWNERS` paths? Suggested answer: a team such as
   `@nobul-tech/viewsesh-maintainers`, so no personal account is published
   and a second maintainer joins by team membership.
