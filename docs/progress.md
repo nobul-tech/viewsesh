@@ -3,6 +3,46 @@
 Where work stands: each entry lists done, next and blocked. Entry order
 and when to add one: [docs/AGENTS.md](AGENTS.md).
 
+## 2026-12-10: session 64a39e81 (session commander 7141), wind-down
+
+- **Done:**
+  - Merged and checked (author `nobul-jose`): #42 (`964330e`, RFC-0012
+    v1.17 with the Mac targets, RFC-0002 v1.17), #44 (`a71d4b8`, RFC-0005
+    v1.7 context profiles, D7141-151 and 152), #46 (`121e6b8`, export
+    memory v1.3), #49 (`495cbd7`, research 7141-79: blink-8M and the Mac
+    reference numbers; every RFC-0001 target passes at 120 Hz) and #50
+    (`e1bb7e0`, RFC-0001, 0002, 0003, 0004 and 0013 accepted, D7141-153
+    to 162). Merged after wind-down: #52 (`7a412a4`, tool records; its
+    `trailers` push check failed for missing trailers).
+  - The commander reserved the npm name `viewsesh`, installed Apple's
+    G2 intermediate (his Developer ID identity is valid) and keeps the
+    notary key in his keychain (D7141-153).
+  - On the commander's order ("lets wind down"), every mission pushed its
+    work, commented each open pull request's state and stopped. Work
+    continues in Cursor and the agent CLI.
+- **Next** (each pull request's comment holds its remaining steps):
+  1. Branch `docs/7141-78-results-rfc`: merge `main` in, apply its plan
+     (RFC-0012 v1.18, REQ-SRC-327 to 354) and the RFC-0011 items from
+     #50, design round 2, doc reviews, pull request, merge.
+  2. #45 (RFC-0014 v1.2): merge `main` in, recount the always-loaded
+     text, CI, merge.
+  3. #48 (RFC-0008, gates): doc review, merge `main` in; `main` already
+     holds RFC-0008 v1.15 (#50), and both #48 and #47 write v1.15, so the
+     first to merge takes v1.16 and the second v1.17.
+  4. #47 (CI): its code review failed on 436 changed lines on tier-3
+     paths (split, or an exception from the commander) and on a prefix
+     match of `./.github/actions/setup-node` in `workflows.ts`; then #51
+     (CodeQL), the Biome-format structural pull request and #25.
+  5. Relaunch mission 7141-84 (macOS signing, D7141-156: RFC-0008
+     REQ-BLD-111 on, RFC-0010, RFC-0004 T13 and T21).
+  6. Accept RFC-0011, 0012 and 0014 once their pull requests merge.
+  7. The rest of the scaffolding, `docs/features.json` (replace
+     REQ-SEC-307 with 316; the accepted RFCs' features) and the spikes,
+     as the entry below lists.
+- **Blocked:** CPython 3.15.3 waits for a uv release. The always-loaded
+  text is 15 characters under REQ-HRN-204's 24,000 in Cursor (23,985), so
+  the next change to the principles moves text out first.
+
 ## 2026-12-09: session 64a39e81 (session commander 7141)
 
 - **Done:**
@@ -476,28 +516,93 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     RFC-0009 v1.8 (REQ-SEC-265 supersedes REQ-SEC-257: exports on Windows
     keep the inherited ACL, the session commander's ruling on RFI
     2cd1-77-1) and RFC-0011 v1.6 (`search.semantic` on by default,
-    labelled alpha, D7141-147).
+    labelled alpha, D7141-147). Merged as `af656ce`.
+  - Merged as PR #43 (`60ada6c`): `.gitignore` covers `/secrets/` and
+    signing-key file types.
+  - Merged as PR #39 (`c728547`): research 7141-78, the v0.1 architecture
+    for combining and showing search results.
+  - Mission 7141-83 (acceptance of RFC-0001, 0002, 0003, 0004 and 0013):
+    five fresh conformance reviews (745c-1 to 5) each said "accept after
+    fixes". Every RFC still held compound requirements, now split into new
+    IDs before acceptance freezes them (D7141-041). Of 25 questions on
+    meaning, the session commander ruled 24 as suggested (review after)
+    and sent the 25th, 745c-18, to the commander as RFI 7141-131: the
+    confirmation D7141-132 asks for a library in a synced folder when the
+    CLI or a source other than the app's dialog names it. Among the rulings:
+    REQ-UI-105's per-frame bound becomes 96% of the frame interval, since
+    the commander's Mac drives its display at 120 Hz; RFC-0003 gets a
+    render role and tab width per catalogued field; RFC-0004 REQ-SEC-150
+    skips superseded requirements. RFC-0003 needs no design review round
+    (D7141-086 sets a cap); a re-check of its changed lines replaces one.
+    The fixes are RFC-0001 v1.18, 0002 v1.16, 0003 v1.6, 0004 v1.20, 0013
+    v1.6, with citation updates in RFC-0008 v1.15.
+  - The commander answered RFI 7141-129: notarization uses an App Store
+    Connect team API key in his login keychain, as the notarytool profile
+    `viewsesh-notary` (D7141-153). He answered RFI 7141-131 with the
+    reviewer's proposal for synced and unknown library locations
+    (D7141-154), so RFC-0013's acceptance no longer waits. His answers to
+    RFI 7141-132 and 133 give D7141-155 (how evaluation costs are shown)
+    and D7141-156 (macOS builds signed, notarized and stapled on his Mac,
+    no credential in GitHub secrets), each partly the session commander's
+    reading, review after. His G2 intermediate certificate is installed
+    and his Developer ID identity is valid: the session commander checked
+    on 2026-12-10 with `security find-identity -v -p codesigning` (1 valid
+    identity).
+  - Merged as PR #44 (`a71d4b8`, mission 7141-81): RFC-0005 v1.7 defines
+    seven context profiles, a generated and checked RFC summary, an `rfcs`
+    area rule and gate decision triggers (REQ-HRN-250 to 267). D7141-151
+    and 152 are recorded, and principles v1.33 moves the version history
+    out of the always-loaded text, then 23,273 characters in Claude Code
+    and 23,505 in Cursor against the 24,000 budget.
+  - Mission 7141-79 measured RFC-0001's targets on the commander's Mac at
+    120 Hz: a 100,000-record session opens in 185 ms (REQ-UI-009, 1 s),
+    main-thread work per frame is 0.6 ms at p95 (REQ-UI-105), 0.17% of
+    frames drop (REQ-UI-114, 1%), and the first 50 results paint in 5 to
+    17 ms (REQ-UI-032, 500 ms); the model loads in 528 ms (median). The
+    figures go into its research note.
+  - The commander reserved the npm name `viewsesh` (2026-12-10); RFC-0008
+    v1.15 closes its Unresolved question.
+  - Mission 7141-83's pull request: re-check 745c-12 of the changed lines
+    passed after its wording fixes, and the session commander's rulings
+    745c-12-1 (a declined confirmation opens no library, REQ-SEC-537) and
+    745c-11-1 (D7141-153's Source) were applied. RFC-0001 v1.18, 0002
+    v1.16, 0003 v1.6, 0004 v1.20 and 0013 v1.6 are accepted (D7141-158 to
+    162), with D7141-153 to 157 (D7141-157: delegates read the RFCs that
+    govern their task in full and search the rest); principles v1.34;
+    accepted RFC-0005 v1.8 and RFC-0009 v1.9 update their citations in
+    the same pull request (D7141-056). Accepted now: RFC-0000, 0001, 0002,
+    0003, 0004, 0005, 0007, 0008, 0009, 0010, 0013.
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-70 (scaffolding), 7141-75 (RFC-0012
      from 7141-67's results, with D7141-147's `search.semantic` on by
-     default, labelled alpha), 7141-76 (its third pull request, above;
-     it also keeps this log), 7141-79 (blink-8M's speed and quality on
-     the commander's Mac, D7141-150), 7141-81 (role profiles and
-     scheduled evals) and 7141-78 (the architecture of search results, its
-     fusion and result model, whose research note is open as PR #39, added
-     to RFC-0012 after 7141-75's pull request merges), under the
-     commander's "90) proceed with all work that is not blocked. all
-     missions are approved to download packages adhering to web standards
-     and tool-eval guidance." (RFI 7141-90).
+     default, labelled alpha; PR #42, which also adds REQ-STO-101 to
+     RFC-0002 and follows the new IDs of mission 7141-83), 7141-79
+     (blink-8M's speed and quality on the commander's Mac, D7141-150),
+     7141-81 (role profiles and scheduled evals, PR #45) and 7141-78 (the
+     architecture of search results, added to RFC-0012 after 7141-75's
+     pull request merges), under the commander's "90) proceed with all
+     work that is not blocked. all missions are approved to download
+     packages adhering to web standards and tool-eval guidance." (RFI
+     7141-90).
   2. **D7141-125 remediation:** the rest of the repository's agent-facing
      files rewritten as plain positive instructions, each rule's meaning
      checked before and after: `agents/prompts/` and `agents/rules/`
      (mission 7141-70); the commander's aitools rules through an aitools
      issue (cross-repo); and the `lint:instructions` check that enforces
      it (D7141-138; RFC-0005 v1.6, REQ-HRN-067).
-  3. **Acceptance:** with PR #34 merged, the session commander reviews
-     RFC-0001, 0002, 0004 and 0013 together once mission 7141-76's RFC
-     amendments land; RFC-0011; RFC-0012.
+  3. **Acceptance:** RFC-0011 and RFC-0012 next. Still to make after
+     mission 7141-83, each by pull request on the accepted RFCs
+     (D7141-056): RFC-0004 T13's residual risk and accepted RFC-0010's
+     macOS "Install routes" bullet follow D7141-156 (the relaunched
+     7141-84, next week); RFC-0011 asks at each open of an unconfirmed
+     synced or unknown location, opens no library when the user declines,
+     and gains a Settings key for RFC-0013 REQ-SEC-534's confirmations,
+     while its REQ-UI-202 adds RFC-0001 REQ-UI-121 and its REQ-UI-221 and
+     223 cite RFC-0001 REQ-UI-120 (7141-78); RFC-0012 cites RFC-0002
+     REQ-SEC-096 and 097 for the 2 s bound (PR #42); the fixtures add the
+     cases RFC-0003 v1.6 names and their `case.json` files cite the split
+     IDs (7141-70); RFC-0008's `release.yml` row may add RFC-0004
+     REQ-SEC-162.
   4. **Split-ID citations** outside RFC-0001 and 0002, now that PR #27
      has merged RFC-0012's amendments: RFC-0003, 0006 and 0008,
      `PRIVACY.md`, agentic-development, the tool records and the fixtures
@@ -559,11 +664,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       tools' Phase 2 tests on Windows and in an Ubuntu container (RFI
       7141-46-4, D7141-095).
   11. **The commander's own items:** the OpenSSF badge before v0.1
-      (D7141-062); the npm name `viewsesh` (RFC-0008); his Developer ID
-      certificate, after which he signs macOS builds (D7141-090); the
-      Windows 11 desktop spikes (RFC-0010); the GitHub App token for
-      release-please (D7141-122); a second federation rule for the CI
-      review action, if he takes RFC-0008's suggested answer.
+      (D7141-062); the one-command local sign, notarize and staple step
+      for macOS releases (D7141-156); the Windows 11 desktop spikes
+      (RFC-0010); the GitHub App token for release-please (D7141-122); a
+      second federation rule for the CI review action, if he takes
+      RFC-0008's suggested answer.
   12. **Smaller follow-ups:** verify the agent CLI and Antigravity store
       paths on Windows and Linux before release (RFC-0003).
   13. **Observations to settle in their RFCs:** the app's one utility

@@ -81,12 +81,18 @@ viewsesh keeps what it ingests in one library folder on your machine. Its
 location is `VIEWSESH_HOME` when set, else the location you choose in
 settings, else `library/` in viewsesh's data folder (where each kind of
 file lives on each OS: [RFC-0013](rfcs/0013-application-files-and-logging.md),
-"Locations"). viewsesh refuses a library on a network file system. It asks
-before using one in a sync client's folder that it detects, such as
-iCloud Drive on macOS or OneDrive on Windows, or on a disk whose type it
-does not recognise (D7141-132). It does not yet detect every sync
-client's folders, and on Linux it detects none; the first-run notice
-names the sync clients it does not detect (RFC-0013, "Location checks").
+"Locations"). viewsesh refuses a library on a network file system. For
+one in a sync client's folder that it detects, such as iCloud Drive on
+macOS or OneDrive on Windows, or on a disk whose type it does not
+recognise, the app asks you to confirm it at every open until you do,
+and keeps your confirmation as the SHA-256 of the location's path, not
+the path itself. Anyone who guesses the path can match that hash, as with
+the path hashes in logs (D7141-134). The CLI refuses such a location
+unless you confirmed it in the app or give the command `--allow-synced`
+(D7141-132, D7141-154). viewsesh does not yet detect every sync client's
+folders, and on Linux it detects none; the first-run notice names the
+sync clients it does not detect (RFC-0013, "Location checks").
+
 The library holds, in SQLite databases and product logs:
 
 - the bytes of the copied files (each distinct line once; other files
