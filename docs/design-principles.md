@@ -62,12 +62,12 @@ A principle changes only through a new decision that supersedes its source.
   file system is refused; one in a synced or unknown location is used after a
   warning once confirmed in the app, which asks at every open until then, or
   given `--allow-synced` in the CLI. On Windows v0.1 keeps the profile's
-  inherited access control on its files. The product is free of usage
-  telemetry, and encryption at rest is left to the operating
-  system (D7141-004, D7141-024, D7141-028, D7141-059, D7141-061, D7141-085,
-  D7141-090, D7141-100, D7141-101, D7141-106, D7141-109, D7141-111, D7141-114,
-  D7141-123, D7141-126, D7141-127, D7141-128, D7141-131, D7141-132, D7141-133,
-  D7141-135, D7141-146, D7141-150, D7141-154).
+  inherited access control on its files. The product is free of usage telemetry,
+  and encryption at rest is left to the operating system (D7141-004, D7141-024,
+  D7141-028, D7141-059, D7141-061, D7141-085, D7141-090, D7141-100, D7141-101,
+  D7141-106, D7141-109, D7141-111, D7141-114, D7141-123, D7141-126, D7141-127,
+  D7141-128, D7141-131, D7141-132, D7141-133, D7141-135, D7141-146, D7141-150,
+  D7141-154).
 - **P5 One core under an Electron app and a CLI, in one repository.** In v0.1
   the CLI's `--json` output is the one programmatic interface; v0.2 adds a
   read-only MCP server over stdio for agents, specified in its own RFC
@@ -126,52 +126,49 @@ A principle changes only through a new decision that supersedes its source.
   fixes a published advisory, and moved to each new eligible release by an
   automated pull request; Windows and Linux builds are unsigned for now, and
   macOS release artifacts are signed, notarized and stapled on the commander's
-  Mac, every credential kept out of GitHub secrets. The Node 24 line and
-  the `gh` CLI are approved; the embedding runtime still needs its
-  evaluation and Phase 2 approval. The
-  search model's pin moves only by a release decision, never by the automated
-  pull request. axe-core is approved as a test-only dependency once its Phase 2
-  test passes, `yaml` 2.9.1 at the Phase 2 gate, and the CodeQL and attestation
-  Actions by explicit exception, with the attestation test free to write to
-  Sigstore's public log; releases run the release-please CLI with a GitHub App
-  token. A hosted review bot's mechanisms are reused through the generated
-  `REVIEW.md`, and the bot itself is left unevaluated for now. `@types/node`
-  26.6.6 is approved as an exact root dev dependency, and the OIDC federation
-  spike may run from a throwaway branch, never merged, with the federation IDs
-  as uncommitted repository variables (D7141-002, D7141-009, D7141-012,
-  D7141-045, D7141-054, D7141-062, D7141-063, D7141-069, D7141-070, D7141-080,
-  D7141-082, D7141-090, D7141-093, D7141-094, D7141-110, D7141-112, D7141-113,
-  D7141-115, D7141-117, D7141-119, D7141-120, D7141-121, D7141-122, D7141-136,
-  D7141-141, D7141-144, D7141-145, D7141-153, D7141-156).
+  Mac, every credential kept out of GitHub secrets. The Node 24 line and the
+  `gh` CLI are approved; the embedding runtime still needs its evaluation and
+  Phase 2 approval. The search model's pin moves only by a release decision,
+  never by the automated pull request. axe-core is approved as a test-only
+  dependency once its Phase 2 test passes, `yaml` 2.9.1 at the Phase 2 gate, and
+  the CodeQL and attestation Actions by explicit exception, with the attestation
+  test free to write to Sigstore's public log; releases run the release-please
+  CLI with a GitHub App token. A hosted review bot's mechanisms are reused
+  through the generated `REVIEW.md`, and the bot itself is left unevaluated for
+  now. `@types/node` 26.6.6 is approved as an exact root dev dependency, and the
+  OIDC federation spike may run from a throwaway branch, never merged, with the
+  federation IDs as uncommitted repository variables (D7141-002, D7141-009,
+  D7141-012, D7141-045, D7141-054, D7141-062, D7141-063, D7141-069, D7141-070,
+  D7141-080, D7141-082, D7141-090, D7141-093, D7141-094, D7141-110, D7141-112,
+  D7141-113, D7141-115, D7141-117, D7141-119, D7141-120, D7141-121, D7141-122,
+  D7141-136, D7141-141, D7141-144, D7141-145, D7141-153, D7141-156).
 - **P14 The tooling gets the product's discipline.**
   [Agentic practices](engineering/agentic-development.md#principles)
   (D7141-015); hooks and scripts are product-grade TypeScript, test oracles
   standard-library Python, all tested on every OS, with bootstrap twins,
-  tool-required JavaScript and one-line launchers the only exceptions;
-  pull requests wait only on fast Linux checks and a local
-  `npm run check`, while macOS and Windows run after a merge or nightly
-  (D7141-020, D7141-035, D7141-058, D7141-083, D7141-095); agents run
-  unsandboxed for now, and any future sandbox serves every harness; the
-  agent settings deny their reads of credential files, and the agent CLI's
-  allow list stays empty; release-action deny rules wait for the commander's
-  word (D7141-052, D7141-064, D7141-089, D7141-102). For the Python oracles,
-  CPython 3.15.3 is installed with `uv` on the maintainer's Mac (D7141-137).
-  Behavioural evals of the harness use each harness's own CLI in print mode
-  on the maintainer's subscriptions, each eval on the most cost-efficient
-  model that serves it, and run at every harness change and weekly, with no
-  budget limit (D7141-124), their costs shown as totals and per-trial means
-  per harness and model (D7141-155). CI reaches Anthropic's API through
-  GitHub OIDC federation limited to `main` or one environment, and the
-  repository's secrets hold neither an Anthropic API key nor a harness
-  subscription token;
-  evals that run in CI use that federation in place of a subscription, and the
-  others, Cursor's included, run on the maintainer's machine (D7141-142,
-  D7141-143). The `test-first` hook and the mutation gate start in observe
-  mode; each enforces only by a later decision, taken after ten feature pull
-  requests for the hook and a nightly baseline for the gate (D7141-139).
-  Every harness artifact is evaluated; every such evaluation runs on a
-  schedule, and each of its outcomes has a predetermined action, an owner
-  and a deadline, so no result goes unused (D7141-152).
+  tool-required JavaScript and one-line launchers the only exceptions; pull
+  requests wait only on fast Linux checks and a local `npm run check`, while
+  macOS and Windows run after a merge or nightly (D7141-020, D7141-035,
+  D7141-058, D7141-083, D7141-095); agents run unsandboxed for now, and any
+  future sandbox serves every harness; the agent settings deny their reads of
+  credential files, and the agent CLI's allow list stays empty; release-action
+  deny rules wait for the commander's word (D7141-052, D7141-064, D7141-089,
+  D7141-102). For the Python oracles, CPython 3.15.3 is installed with `uv` on
+  the maintainer's Mac (D7141-137). Behavioural evals of the harness use each
+  harness's own CLI in print mode on the maintainer's subscriptions, each eval
+  on the most cost-efficient model that serves it, and run at every harness
+  change and weekly, with no budget limit (D7141-124), their costs shown as
+  totals and per-trial means per harness and model (D7141-155). CI reaches
+  Anthropic's API through GitHub OIDC federation limited to `main` or one
+  environment, and the repository's secrets hold neither an Anthropic API key
+  nor a harness subscription token; evals that run in CI use that federation in
+  place of a subscription, and the others, Cursor's included, run on the
+  maintainer's machine (D7141-142, D7141-143). The `test-first` hook and the
+  mutation gate start in observe mode; each enforces only by a later decision,
+  taken after ten feature pull requests for the hook and a nightly baseline for
+  the gate (D7141-139). Every harness artifact is evaluated; every such
+  evaluation runs on a schedule, and each of its outcomes has a predetermined
+  action, an owner and a deadline, so no result goes unused (D7141-152).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,

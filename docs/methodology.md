@@ -132,8 +132,8 @@ each OS ("Locations"). A library the user places elsewhere is refused on
 a network file system. For one in a sync client's folder that viewsesh
 detects, or on a file system it does not recognise, the app asks the
 user to confirm it at every open until the user does, and records the
-confirmation as the SHA-256 of the location's path as "Location checks"
-resolves it; declining opens no library there. The CLI refuses such a
+confirmation as the SHA-256 of the location's checked path (RFC-0013
+REQ-SEC-534); declining opens no library there. The CLI refuses such a
 location unless the app has confirmed it or the command is given
 `--allow-synced`, and warns when it uses one (D7141-132, D7141-154;
 RFC-0013 REQ-SEC-515 to 517, 534 to 537). viewsesh does not yet detect

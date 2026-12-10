@@ -31,8 +31,8 @@ Versions:
   published files) and 158 (the reporting channels) keep their IDs.
   RFC-0013 v1.6 moves the log file name pattern from REQ-LOG-015 to
   REQ-LOG-041, and the "Product logs" naming row cites 041. The Unresolved
-  question on the npm name `viewsesh` is answered: the commander reserved
-  it on 2026-12-10.
+  question on the npm name `viewsesh` closes, out of the list: the
+  commander reserved it on 2026-12-10.
 - v1.14 (2026-12-09, mission 7141-76-oidc-docs; by pull request,
   D7141-056): the commander's D7141-142, 143 and 149. REQ-BLD-036 is
   superseded by REQ-BLD-110, the same 60-second warning on the
@@ -1956,6 +1956,11 @@ or merge commits?": squash only, each squash commit built by RFC-0007's
 proposed (7141-5 section 3, agentic development section D). Pull
 requests #1 to #4 merged by rebase before it.
 
+v1.15 closes one more. The npm name `viewsesh`, under which D7141-057
+publishes the CLI, was unregistered on 2026-12-09; the commander reserved
+it on 2026-12-10, and REQ-BLD-083 applies from the first release that
+publishes it.
+
 - Which installers ship in v0.1? Suggested answer: follow 7141-31's RFI
   8097-2-3: `.zip` on every OS now; `.dmg`, the Windows installer and
   `.deb` after their makers pass the Forge record's test B with their
@@ -2022,10 +2027,6 @@ requests #1 to #4 merged by rebase before it.
   `node:test`, which StrykerJS reaches only through its
   [tap runner](https://stryker-mutator.io/docs/stryker-js/tap-runner/),
   one test file at a time.
-- The npm name `viewsesh`, unregistered on 2026-12-09, under which
-  D7141-057 publishes the CLI? Answered: the commander reserved it on
-  2026-12-10; REQ-BLD-083 applies from the first release that publishes
-  it.
 - How does the CI review action (D7141-017) get Anthropic access, now
   that it signs in through OIDC federation (D7141-142) and the rule is
   limited to `main`? A `pull_request` run's subject ends in

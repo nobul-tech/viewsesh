@@ -687,17 +687,18 @@ classes the location by the mount's file-system type:
   or unknown location until the user confirms it, whether the location
   came from the location dialog, `VIEWSESH_HOME`, `settings.json` or an
   opened hand-over, and records the confirmation in `settings.json` as
-  the SHA-256 of the path this check takes (the real path of the nearest
-  existing ancestor joined with the rest, case-folded on Windows), so the
-  setting holds no path and a location confirmed before it exists keeps
-  its confirmation (REQ-SEC-515, 534). Declining or closing the question
-  opens no library there and offers another location (REQ-SEC-537). The
-  CLI reads those confirmations in its location check, and a command that
-  would open an unconfirmed location exits 3 unless it is given
-  `--allow-synced`, which confirms for that one command and records
-  nothing, as `--migrate` does for a migration (RFC-0001 REQ-CLI-017);
-  `viewsesh diagnostics` still runs (REQ-SEC-535, 536, REQ-CLI-113). A
-  location the CLI opens still gets REQ-SEC-517's warning.
+  the SHA-256 of its checked path: the real path of its nearest existing
+  ancestor joined with the rest of the location, case-folded on Windows.
+  So the setting holds no path, and a location confirmed before it exists
+  keeps its confirmation (REQ-SEC-515, 534). Declining or closing the
+  question opens no library there and offers another location
+  (REQ-SEC-537). The CLI reads those confirmations in its location
+  check, and a command that would open an unconfirmed location exits 3
+  unless it is given `--allow-synced`, which confirms for that one
+  command and records nothing, as `--migrate` does for a migration
+  (RFC-0001 REQ-CLI-017); `viewsesh diagnostics` still runs (REQ-SEC-535,
+  536, REQ-CLI-113). A location the CLI opens still gets REQ-SEC-517's
+  warning.
 
 ### Backups and indexers
 
@@ -1222,7 +1223,7 @@ its RFC's range and the old one is marked superseded (RFC-0000). Version
   files other components write for viewsesh.
 
 Version 1.6 adds these, for review 745c-5's M6 and the commander's
-D7141-154. Made in the same change as v1.6:
+D7141-154, and makes them in the same change:
 
 - **RFC-0004**: T25 maps REQ-PTH-033, and T20 maps REQ-SEC-534 to 537
   and REQ-CLI-113.
@@ -1230,11 +1231,13 @@ D7141-154. Made in the same change as v1.6:
   synced or unknown location; the `--allow-synced` flag itself is this
   RFC's REQ-CLI-113.
 - **Methodology**: the app asks at every open until the user confirms,
-  and the CLI exits 3 for an unconfirmed location unless given
-  `--allow-synced`, in place of "the CLI warns".
+  declining opens no library there, and the CLI exits 3 for an
+  unconfirmed location unless given `--allow-synced`, in place of "the
+  CLI warns".
 - **`PRIVACY.md`**: the app asks at every open until the user confirms
-  and keeps each confirmation as the SHA-256 of the location's path; the
-  CLI refuses an unconfirmed location unless given `--allow-synced`.
+  and keeps each confirmation as the SHA-256 of the location's path,
+  which anyone who guesses the path can match; the CLI refuses an
+  unconfirmed location unless given `--allow-synced`.
 
 Still to make, by mission 7141-78 in RFC-0011 (Proposed): the library
 dialogs ask at each open of an unconfirmed synced or unknown location

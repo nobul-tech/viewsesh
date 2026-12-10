@@ -33,12 +33,12 @@ mission 7141-19):
   longer repeats REQ-EXP-005's one file; F8 REQ-SEC-029 names its path
   sources besides the paths module's default locations; F9 REQ-STO-001,
   007, 056, 057, REQ-SEC-017, 024, REQ-UI-010, 017, 034, 067, 110 and 115
-  to 118 follow EARS patterns;
-  F10 the test rows of REQ-SEC-022, 029, 042 and REQ-UI-044 name the
-  cases that prove them; F11 adds the fonts question; F12 Motivation cites
-  D7141-101; F13 the Electron 46 question and "Versions and patches"
-  follow D7141-094; F14 splits REQ-UI-097 into 097 and 119, 107 into 107
-  and 120, and 116 into 116 and 121, with their citations and test rows.
+  to 118 follow EARS patterns; F10 the test rows of REQ-SEC-022, 029, 042
+  and REQ-UI-044 name the cases that prove them; F11 adds the fonts
+  question; F12 Motivation cites D7141-101; F13 the Electron 46 question
+  and "Versions and patches" follow D7141-094; F14 splits REQ-UI-097 into
+  097 and 119, 107 into 107 and 120, and 116 into 116 and 121, with their
+  citations and test rows.
   Citations of IDs split by mission 7141-83-accept: RFC-0002 REQ-STO-029
   and 102 (REQ-STO-007), REQ-SEC-096 and 097 (REQ-UI-046), REQ-SEC-095
   (REQ-SEC-042); RFC-0013 REQ-PTH-035 and 036 (REQ-SEC-021, 400), 036 and

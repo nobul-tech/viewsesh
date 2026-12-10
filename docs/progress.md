@@ -521,7 +521,7 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     17 ms (REQ-UI-032, 500 ms); the model loads in 528 ms (median). The
     figures go into its research note.
   - The commander reserved the npm name `viewsesh` (2026-12-10); RFC-0008
-    v1.15 marks its Unresolved question answered.
+    v1.15 closes its Unresolved question.
   - Mission 7141-83's pull request: re-check 745c-12 of the changed lines
     passed after its wording fixes, and the session commander's rulings
     745c-12-1 (a declined confirmation opens no library, REQ-SEC-537) and
@@ -529,8 +529,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     v1.16, 0003 v1.6, 0004 v1.20 and 0013 v1.6 are accepted (D7141-158 to
     162), with D7141-153 to 157 (D7141-157: delegates read the RFCs that
     govern their task in full and search the rest); principles v1.34;
-    RFC-0005 v1.8 and RFC-0009 v1.9 follow by pull request. Accepted now:
-    RFC-0000, 0001, 0002, 0003, 0004, 0005, 0007, 0008, 0009, 0010, 0013.
+    accepted RFC-0005 v1.8 and RFC-0009 v1.9 update their citations in
+    the same pull request (D7141-056). Accepted now: RFC-0000, 0001, 0002,
+    0003, 0004, 0005, 0007, 0008, 0009, 0010, 0013.
 - **Next** (every open to-do in the session's record, in order):
   1. **Running:** missions 7141-70 (scaffolding), 7141-75 (RFC-0012
      from 7141-67's results, with D7141-147's `search.semantic` on by
@@ -539,10 +540,10 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      (blink-8M's speed and quality on the commander's Mac, D7141-150),
      7141-81 (role profiles and scheduled evals, PR #45) and 7141-78 (the
      architecture of search results, added to RFC-0012 after 7141-75's
-     pull request merges), under the
-     commander's "90) proceed with all work that is not blocked. all
-     missions are approved to download packages adhering to web standards
-     and tool-eval guidance." (RFI 7141-90).
+     pull request merges), under the commander's "90) proceed with all
+     work that is not blocked. all missions are approved to download
+     packages adhering to web standards and tool-eval guidance." (RFI
+     7141-90).
   2. **D7141-125 remediation:** the rest of the repository's agent-facing
      files rewritten as plain positive instructions, each rule's meaning
      checked before and after: `agents/prompts/` and `agents/rules/`
@@ -554,13 +555,14 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      (D7141-056): RFC-0004 T13's residual risk and accepted RFC-0010's
      macOS "Install routes" bullet follow D7141-156 (the relaunched
      7141-84, next week); RFC-0011 asks at each open of an unconfirmed
-     synced or unknown location, declines open nothing, and its Settings
-     table gains a key for RFC-0013 REQ-SEC-534's confirmations, while
-     REQ-UI-202 adds REQ-UI-121 and REQ-UI-221 and 223 cite REQ-UI-120
-     (7141-78); RFC-0012 cites RFC-0002 REQ-SEC-096 and 097 for the 2 s
-     bound (PR #42); the fixtures add the cases RFC-0003 v1.6 names and
-     their `case.json` files cite the split IDs (7141-70); RFC-0008's
-     `release.yml` row may add REQ-SEC-162.
+     synced or unknown location, opens no library when the user declines,
+     and gains a Settings key for RFC-0013 REQ-SEC-534's confirmations,
+     while its REQ-UI-202 adds RFC-0001 REQ-UI-121 and its REQ-UI-221 and
+     223 cite RFC-0001 REQ-UI-120 (7141-78); RFC-0012 cites RFC-0002
+     REQ-SEC-096 and 097 for the 2 s bound (PR #42); the fixtures add the
+     cases RFC-0003 v1.6 names and their `case.json` files cite the split
+     IDs (7141-70); RFC-0008's `release.yml` row may add RFC-0004
+     REQ-SEC-162.
   4. **Split-ID citations** outside RFC-0001 and 0002, now that PR #27
      has merged RFC-0012's amendments: RFC-0003, 0006 and 0008,
      `PRIVACY.md`, agentic-development, the tool records and the fixtures

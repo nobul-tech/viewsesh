@@ -10,12 +10,12 @@
 Versions:
 
 - v1.9 (2026-12-10, mission 7141-83-accept), by pull request (D7141-056);
-  no requirement changed. The E2E row that sampled main-process lag
-  during a large export reports it, and RFC-0001 REQ-STO-002 holds only
-  in the performance run on the reference machine (RFC-0001 v1.18,
-  session commander ruling 745c-2, D7141-149). "Content rendering" and
-  "Security and privacy" cite RFC-0001's new REQ-UI-119, the code block's
-  edge marker split from REQ-UI-097.
+  no requirement changed. The E2E row for a large export samples and
+  reports main-process lag, and holds it to RFC-0001 REQ-STO-002 only in
+  the performance run on the reference machine (RFC-0001 v1.18, session
+  commander ruling 745c-2, D7141-149). "Relation to other RFCs" and
+  "Message content" cite RFC-0001's new REQ-UI-119, the code block's edge
+  marker split from REQ-UI-097.
 - v1.8 (2026-12-09, mission 7141-76-oidc-docs), by pull request
   (D7141-056): new REQ-SEC-265 supersedes REQ-SEC-257 (D7141-041). Since
   RFC-0002 split its permissions requirement, REQ-SEC-061 covers macOS
