@@ -942,3 +942,23 @@ test('REQ-BLD-095 a repository without platforms.yml fails, naming platforms.yml
   delete files[PLATFORMS];
   assertFinding(check(t, files), REQ_095, PLATFORMS, 'platforms.yml', 'report-failure');
 });
+
+// Exact match for ./.github/actions/setup-node (mission 40ff-5-pr47).
+
+for (const ref of ['./.github/actions/setup-node-evil', './.github/actions/setup-node/sub']) {
+  test(`REQ-BLD-030 a step using ${ref} fails, naming the job and the Action`, (t) => {
+    const files = withJobs(OTHER, (jobs) => {
+      jobs.artifacts = [...head('ubuntu-24.04'), ...steps(CHECKOUT, uses(ref))];
+    });
+    assertFinding(check(t, files), REQ_030, OTHER, 'artifacts', ref);
+  });
+}
+
+test('REQ-BLD-010 a Node job whose setup step uses ./.github/actions/setup-node-evil fails, naming the job', (t) => {
+  const files = withJobs(CI, (jobs) => {
+    const list = guardSteps();
+    list[1] = uses('./.github/actions/setup-node-evil');
+    jobs.guard = [...head('ubuntu-24.04'), ...steps(...list)];
+  });
+  assertFinding(check(t, files), REQ_010, CI, 'guard');
+});
