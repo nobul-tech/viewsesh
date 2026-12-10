@@ -9,17 +9,22 @@ task tracking in GitHub issues, and the repo's principles, which cite these
 rows, in [design-principles.md](design-principles.md) (D7141-050).
 **Audience**: Maintainers, contributors and coding agents.
 
-v1.41 (2026-12-10): D7141-153 (the notarization credential stays in the
+v1.42 (2026-12-10): D7141-153 (the notarization credential stays in the
 commander's keychain), D7141-154 (synced and unknown library locations are
 confirmed at every open until confirmed; the CLI needs that confirmation
-or `--allow-synced`), D7141-155 (how evaluation costs are shown) and
-D7141-156 (macOS signing and notarization run on the commander's Mac);
-D7141-151 and 152 are reserved for mission 7141-81's rows; the Sources of
-D7141-155 and 156 mark the session commander's reading after a semicolon, as
-the other rows do (doc review 745c-11, cosmetic).
-v1.40 (2026-12-09): D7141-149 (performance is judged on the commander's Mac,
-never on GitHub's CI runners) and D7141-150 (blink-8M's test as a fast first
-pass runs on his Mac); this paragraph refilled (doc review a464-4, cosmetic).
+or `--allow-synced`), D7141-155 (how evaluation costs are shown), D7141-156
+(macOS signing and notarization run on the commander's Mac), D7141-157
+(delegates read the RFCs that govern their task in full and search the rest)
+and D7141-158 to 162 (RFC-0001, 0002, 0003, 0004 and 0013 accepted); the
+Sources of D7141-155 and 156 mark the session commander's reading after a
+semicolon, as the other rows do (doc review 745c-11, cosmetic).
+v1.41 (2026-12-10): D7141-151 (session 64a39e81's delegates keep reading every
+RFC until the commander adopts RFC-0005's context profiles) and D7141-152 (every
+harness artifact is evaluated, every evaluation runs on a schedule, each outcome
+with a predetermined action, an owner and a deadline). v1.40 (2026-12-09):
+D7141-149 (performance is judged on the commander's Mac, never on GitHub's CI
+runners) and D7141-150 (blink-8M's test as a fast first pass runs on his Mac);
+this paragraph refilled (doc review a464-4, cosmetic).
 v1.39: D7141-142 (CI reaches Anthropic's API through GitHub OIDC federation),
 D7141-143 (harness subscription tokens stay out of CI), D7141-144
 (`@types/node`), D7141-145 (the OIDC federation spike), D7141-146 (no Spotlight
@@ -214,6 +219,8 @@ decision, then its number in that session (D7141-051).
 | D7141-148 | How keyword and semantic results are aggregated and presented to users gets deep design and work in v0.2. v0.1 keeps RFC-0012's fusion and builds it behind a modular architecture, so v0.2 can change aggregation and presentation without reworking the search legs or the store: a fusion-strategy interface, a typed result model between search and the UI, and a relevance evaluation harness | 2026-12-09 | commander | "have we defined how semantic and text search results will be aggregated and presented to users? that should be something lots of thought and work is put into in v.2. v.1 should plan for this with proper architecture/modularity/scaffolding."; the three parts of the v0.1 architecture are the session commander's reading, review after |
 | D7141-149 | GitHub's CI runners are never used to judge performance: performance targets are set and checked on the commander's Mac, an Apple M5 Max with 128 GB. CI still runs the functional tests on every platform. The product's performance targets (RFC-0001's reference machine and its targets, RFC-0012's search targets, RFC-0008's reference-machine performance job) move to his Mac; RFC-0008 REQ-BLD-036's 60-second warning for `npm run check` measures the tooling's speed, not the product's, and stays on the runner | 2026-12-09 | commander | RFI 7141-126: "126) run a performance test only on my mac.  gh CI runners should never be used to judge performance."; the scope (functional tests stay in CI; which targets move; REQ-BLD-036 kept) is the session commander's reading, review after |
 | D7141-150 | blink-8M's speed and quality as a fast first pass for very large libraries are tested on the commander's Mac only, by mission 7141-79, which may download and install what it needs | 2026-12-09 | commander | RFI 7141-126 (whether blink-8M should serve as a fast first pass for very large libraries): "126) run a performance test only on my mac.  gh CI runners should never be used to judge performance.  run a mission to do this.  it can download and install whatever" |
+| D7141-151 | In this session (64a39e81) every delegate reads `docs/progress.md`, `docs/decisions.md`, `docs/design-principles.md` and every RFC, as D7141-074 says; role-based reading by RFC-0005's context profiles replaces it once the RFCs define the profiles and the commander says so | 2026-12-10 | commander | RFI 7141-127: "127) in this session, keep all RFCs in context of all delegates since context still fits.  role-based reading should be documented and defined in the RFCs as you suggest and perhaps with more thought into it."; that the replacement waits for the commander's word is the session commander's reading, review after |
+| D7141-152 | Every harness artifact is evaluated; every harness evaluation runs on a schedule, and each of its outcomes has a predetermined action, an owner and a deadline, so no result goes unused (RFC-0005, RFC-0008, RFC-0014) | 2026-12-10 | commander | RFI 7141-127: "All of these harness artifacts, again, have to be evaluated and the evals have to be actionable predetermined action needs to be scheduled so that they go unused."; that "so that they go unused" means "so that none goes unused" is the session commander's reading, review after |
 | D7141-153 | macOS notarization uses an App Store Connect team API key, which the commander keeps in his login keychain as the notarytool keychain profile `viewsesh-notary`; agents never read, export or copy it (D7141-064) | 2026-12-10 | commander | RFI 7141-129 ("which notarization credential? Suggest: an App Store Connect team API key with the Developer role"): "129) a team api key saved in my keychain as the profile viewsesh-notary" |
 | D7141-154 | viewsesh asks the user to confirm a library in a synced or unknown location at every open until confirmed, and records the confirmation in settings by the path's SHA-256; the CLI exits 3 for such a location unless the app has confirmed it or the command is given `--allow-synced`; `viewsesh diagnostics` is exempt. Implements D7141-132 | 2026-12-10 | commander | RFI 7141-131 (design review 745c-18 of RFC-0013): "131) i dont use cloud folders for this but sure, yes to reviewer's proposal" |
 | D7141-155 | The harness status issue and the job summary show evaluation costs as totals and per-trial means per harness and model, the form easiest for the commander to read | 2026-12-10 | commander | RFI 7141-132 ("may cost figures appear in the public harness status issue? Suggest: no"): "132) i dont care.  whatever is easiest for me to look at/read."; the form is the session commander's reading (mission 7141-81's suggested answer), review after |

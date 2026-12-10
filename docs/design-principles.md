@@ -9,65 +9,10 @@ in [rfcs/](../rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.33 (2026-12-10): P4 cites D7141-154 (a synced or unknown library location
-confirmed at every open until confirmed, or `--allow-synced` in the CLI), P13
-cites D7141-153 and 156 (macOS builds signed, notarized and stapled on the
-commander's Mac, the notarization key in his keychain), P14 cites D7141-155
-(how evaluation costs are shown); doc review 745c-11 brought the new clauses
-of P4, P13 and P14 to their decisions' wording. v1.32 (2026-12-09): P8 cites
-D7141-149 (performance judged on the commander's Mac, never on CI runners), P4
-cites D7141-150 (blink-8M tested on his Mac only); doc review a464-4 brought
-both new clauses to their decisions' wording and refilled this paragraph.
-v1.31: P1 cites D7141-147 and 148 (semantic search on by default as an alpha;
-result aggregation and presentation designed in v0.2 behind a modular v0.1), P4
-cites D7141-146 (no Spotlight marker), P13 cites D7141-144 and 145
-(`@types/node`, the OIDC federation spike), P14 cites D7141-142
-and 143 (OIDC federation in CI, harness subscription tokens kept out
-of it); P4, P10, P11 and P14 state their rules positively (D7141-125), each
-checked against the decisions it cites, with no principle changed; doc review
-a464-2 brought the new clauses of P1, P4, P10, P13 and P14 to their decisions'
-wording. v1.30: P21 cites D7141-138 (the `lint:instructions` check); P13 cites
-D7141-141 (`REVIEW.md` in place of a hosted review bot), P14 cites D7141-139
-(observe mode for the `test-first` hook and the mutation gate), P16 cites
-D7141-140 (harness targets); doc review 7084-11 brought the new clauses of P13
-and P14 to their decisions' wording. v1.29: P1 cites D7141-123 (the semantic
-search backend always runs); P4 cites D7141-123, 126 to 128, 131 to 133 and 135
-(embedding whatever the setting; pause, resume and reindex; file locations,
-synced and network folders, backups and indexers, Windows access control); P5
-cites D7141-118 (the CLI's JSON output in v0.1, an MCP server in v0.2); P9 cites
-D7141-129 (log retention); P11 cites D7141-130 and 134 (crash data, path
-hashes); P13 cites D7141-115, 119 to 122 and 136 (axe-core, the CodeQL and
-attestation Actions, Sigstore entries, `yaml`, release-please); P14 cites
-D7141-124 and 137 (harness evals, CPython for the oracles); new P21 (D7141-125);
-the Intent states its scope positively (D7141-125); doc review 7084-8 brought
-the new clauses of P4, P9, P11, P13 and P14 to their decisions' wording. v1.28:
-P3 places the search index file in a subdirectory of the library, as D7141-116
-does (doc review 2e00-5); doc review 2e00-6 dropped a comma from that clause (no
-principle changed). v1.27: P3 cites D7141-116 (a separate derived search index
-file); P13 cites D7141-117 (the search model's pin). v1.26: P1, P4, P9 and P13
-cite D7141-108 to 114 (semantic search alpha in v0.1, bundled model, runtime,
-pins, scale); P9 retitled for deletion in v0.2; doc review 9deb-14 split P1, P4,
-P9 and P13 into shorter sentences and shortened P9's new title (no principle
-changed). v1.25: P1 cites D7141-105 and P4 cites D7141-106 (search), P12 cites
-D7141-107 (RFC-0008 accepted); doc review 9deb-11 reworded P1 (no principle
-changed). v1.24: P18's squash author is the address the commander chose for the
-merging account (D7141-104, RFI 7141-89). v1.23: P18 adds the squash commit's
-author (D7141-104). v1.22: P18 adds squash-only merges (D7141-103). v1.21: the
-version paragraph, P13 and P14 refilled (cosmetic, D7141-049; no principle
-changed). v1.20: P14 cites D7141-102. v1.19: doc review 2c6d-6 applied to P4,
-P13, P14 and P15 (wording; no principle changed). v1.18: P4 cites D7141-101.
-v1.17: P4 cites D7141-100. v1.16: P12 cites D7141-098 and 099 (RFC-0005 and
-RFC-0009 accepted). v1.15: P12 cites D7141-097 (RFC-0010 accepted). v1.14: P13,
-P14 and P19 cite D7141-093 to 096. v1.13: P4, P10, P12 to P16 and P18 cite
-D7141-082 to 092. v1.12: P17 cites D7141-081. v1.11: P13 cites D7141-080. v1.10:
-P17 cites D7141-079. v1.9: P12 cites D7141-078 (RFC-0007 accepted). v1.8: P11,
-P12 and P16 cite D7141-073 to D7141-077 (decision audit 7141-39). v1.7: P10
-(rendering), P12 (delegated acceptance) and P13 (approvals, security releases)
-cite D7141-069 to D7141-072. v1.6: D7141-056 to D7141-068 cited; P4 allows the
-update fetch (D7141-061). v1.5: P11 cites D7141-055, P13 cites D7141-054. v1.4:
-P14 cites D7141-052, P15 cites D7141-053. v1.3: P20 (decisions and principles
-check each other); decision IDs are `D<sid4>-<nnn>`. v1.2: citations list
-decisions first. v1.1: P17 cites D7141-049. v1.0: first version.
+v1.34 (2026-12-10): P4, P13, P14 and P16 cite D7141-153 to 157; P12 cites
+D7141-158 to 162 (five RFCs accepted); doc review 745c-11.
+
+Earlier entries: [design-principles-history.md](design-principles-history.md).
 
 A principle changes only through a new decision that supersedes its source.
 
@@ -114,10 +59,9 @@ A principle changes only through a new decision that supersedes its source.
   library carries indexer markers named the same on every OS, and `viewsesh.db`
   stays in backups; on macOS the first-run notice says Spotlight may still index
   the library's file names and sizes, extracting no text. A library on a network
-  file system is refused. One in a synced or unknown location is used after a
-  warning once the user confirms it: the app asks at every open until then,
-  and the CLI accepts the app's confirmation or `--allow-synced`. On Windows
-  v0.1 keeps the profile's inherited access control on its files. The product
+  file system is refused; one in a synced or unknown location is used after a
+  warning once confirmed in the app, which asks at every open until then, or
+  given `--allow-synced` in the CLI. On Windows v0.1 keeps the profile's inherited access control on its files. The product
   is free of usage telemetry, and encryption at rest is left to the operating
   system (D7141-004, D7141-024, D7141-028, D7141-059, D7141-061, D7141-085,
   D7141-090, D7141-100, D7141-101, D7141-106, D7141-109, D7141-111, D7141-114,
@@ -173,17 +117,15 @@ A principle changes only through a new decision that supersedes its source.
   commander for RFCs that meet every decision and principle, after at most
   two rounds of design review), then a failing test, then code (D7141-003,
   D7141-041, D7141-056, D7141-071, D7141-076, D7141-078, D7141-086,
-  D7141-097, D7141-098, D7141-099, D7141-107;
-  [RFC-0000](../rfcs/0000-rfc-process.md)).
+  D7141-097, D7141-098, D7141-099, D7141-107, D7141-158, D7141-159,
+  D7141-160, D7141-161, D7141-162; [RFC-0000](../rfcs/0000-rfc-process.md)).
 - **P13 Built like a top-tier open-source project**: MIT, with open-source and
   free tools first, each approved after evaluation (one with an open advisory
   only by explicit exception), pinned exactly, at least 30 days old unless it
   fixes a published advisory, and moved to each new eligible release by an
   automated pull request; Windows and Linux builds are unsigned for now, and
-  macOS release artifacts are signed with Developer ID, notarized and stapled
-  on the commander's Mac by one command, with the notarization key in his
-  keychain and every signing and notarization credential kept out of GitHub
-  secrets. The Node 24 line and the `gh` CLI are approved; the embedding
+  macOS release artifacts are signed, notarized and stapled on the commander's
+  Mac, every credential kept out of GitHub secrets. The Node 24 line and the `gh` CLI are approved; the embedding
   runtime still needs its evaluation and Phase 2 approval. The
   search model's pin moves only by a release decision, never by the automated
   pull request. axe-core is approved as a test-only dependency once its Phase 2
@@ -215,9 +157,8 @@ A principle changes only through a new decision that supersedes its source.
   Behavioural evals of the harness use each harness's own CLI in print mode
   on the maintainer's subscriptions, each eval on the most cost-efficient
   model that serves it, and run at every harness change and weekly, with no
-  budget limit (D7141-124); the harness status issue and the job summary show
-  their costs as totals and per-trial means per harness and model
-  (D7141-155). CI reaches Anthropic's API through GitHub OIDC federation
+  budget limit (D7141-124), their costs shown as totals and per-trial means
+  per harness and model (D7141-155). CI reaches Anthropic's API through GitHub OIDC federation
   limited to `main` or one environment, and the repository's
   secrets hold neither an Anthropic API key nor a harness subscription token;
   evals that run in CI use that federation in place of a subscription, and the
@@ -225,6 +166,9 @@ A principle changes only through a new decision that supersedes its source.
   D7141-143). The `test-first` hook and the mutation gate start in observe
   mode; each enforces only by a later decision, taken after ten feature pull
   requests for the hook and a nightly baseline for the gate (D7141-139).
+  Every harness artifact is evaluated; every such evaluation runs on a
+  schedule, and each of its outcomes has a predetermined action, an owner
+  and a deadline, so no result goes unused (D7141-152).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,
@@ -243,6 +187,9 @@ A principle changes only through a new decision that supersedes its source.
   target Claude Code and Cursor, and a generator for another harness is added
   when a maintainer uses one (D7141-019, D7141-048, D7141-073, D7141-074,
   D7141-092, D7141-140; [RFC-0005](../rfcs/0005-agent-harness.md)).
+  Delegates read their task's RFCs, the decisions, these principles and the
+  RFC index in full and search the rest, then read by their role's RFC-0005
+  context profile once it is on `main` (D7141-151, D7141-157).
 - **P17 Markdown is readable, concise and links instead of copying**;
   cosmetic fixes are made, never deferred, and an independent reviewer
   checks every file, in Claude Code and Cursor alike, a generated file

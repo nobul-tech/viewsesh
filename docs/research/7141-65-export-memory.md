@@ -12,11 +12,18 @@ a non-reference comparison. NOT the two-pass pagination with footers
 edits (proposed in section 6 for mission 7141-63). **Audience**: Mission
 7141-65-spikes, then mission 7141-63, which owns RFC-0001.
 
-v1.2 (2026-12-09): doc review 4647-17-dr-pdf: wording, wrapping and link
-style (no finding changed). v1.1: the independent evidence review
-4647-11-rv-pdf corrected the claims the run logs refute, brought section 6
-to RFC-0001 v1.14 on `main` and added the Verification section. v1.0
-(2026-12-09), spike 4647-5-pdf of mission 7141-65-spikes.
+v1.3 (2026-12-10): Verification "v1.3: the whole 1 GiB invalid-byte line"
+adds job 148598447763's result (mission 7141-75-spike-amendments,
+delegate 8070-15-export-v13, checked by evidence reviewer
+8070-15-1-evidence); `Since` markers in findings 5 and 7 and sections 2
+and 5 (the largest peak), and in sections 6 and 8 and the Verification's
+unverifiable items (the line's run time); doc review 8070-15-3-docrev-note:
+wrapping in section 2, and the evidence review's fixes named as v1.3's (no
+finding changed). v1.2 (2026-12-09): doc review 4647-17-dr-pdf: wording,
+wrapping and link style (no finding changed). v1.1: the independent
+evidence review 4647-11-rv-pdf corrected the claims the run logs refute,
+brought section 6 to RFC-0001 v1.14 on `main` and added the Verification
+section. v1.0 (2026-12-09), spike 4647-5-pdf of mission 7141-65-spikes.
 
 Conventions:
 
@@ -53,9 +60,9 @@ Conventions:
 | 2 | The sampled peaks before the crashes of single chunks (8 to 32 Mi) were 7,257 to 7,667 MiB (7.1 to 7.5 GiB); crashes in a later chunk at 4 Mi showed 6,641 to 6,930 MiB, the 50 ms sampling missing the last growth (inferred). Chromium limits a sandboxed renderer's data segment on Linux to 8 GiB when the host has 16 GiB or less of physical memory (the runners have 15.3 or 15.6 GiB), and to 16 or 32 GiB on larger hosts. | verified (crash level), documented (limit) |
 | 3 | Memory grows with DOM elements, not only code units: at 4 Mi, a chunk of benign text (57,589 elements) peaked at 0.87 GiB and one of literal U+202E and U+2066 (605,357 elements) at 2.1 GiB. The print phase set the peak in all 4,132 full chunks of the new-window runs checked, and in 2,124 of 2,137 of the one-window runs. | verified |
 | 4 | In one export window, emptying a chunk's DOM gives back only part of the memory the chunk used (0.5 s later the working set was a median 4 to 31% below the chunk's peak, 73% for 32 Mi `benign` chunks), so peaks rise over the export (Review 4647-11: v1.0 said none is given back): 4 Mi chunks of literal U+202E and U+2066 started at 2.1 GiB and reached 4.5 to 5.5 GiB within 17 chunks. A new export window per chunk keeps every chunk at its own level. | verified |
-| 5 | Proposed configuration: chunks of at most 4 Mi rendered code units, every marker counted as at least 16 code units, and a new export window per chunk. Its largest export peak over every run was 1,564 MiB (1.53 GiB), p99 1,302 MiB per chunk, for every content kind. | verified |
+| 5 | Proposed configuration: chunks of at most 4 Mi rendered code units, every marker counted as at least 16 code units, and a new export window per chunk. Its largest export peak over every run was 1,564 MiB (1.53 GiB), p99 1,302 MiB per chunk, for every content kind. (Since 2026-12-10: job 148598447763, the whole 1 GiB `bad-alt` line, peaked at 1,691.9 MiB in its chunk 2; Verification, v1.3.) | verified |
 | 6 | Under it, every test-row range completed end to end: the 100,000-record REQ-UI-009 profile (5/5, 17 min, 146 chunks), 1 GiB of 0xFF and of U+200B (run 1, one window without the marker rule: 15/15 each over three chunk sizes, 30 to 122 s, one chunk of under 0.1 Mi, which the proposed rules leave unchanged, inferred; Review 4647-11: not run under the proposed configuration), and 1 GiB of alternating U+202E and U+2066, escaped (5/5, 57 min to 1 h 23 min) and literal (5/5, 1 h 51 min to 2 h 44 min). | verified |
-| 7 | Proposed bound: 3 GiB for the export window's process, 1.96 times the largest peak measured under it on the reference machine (finding 5) and 1.46 times the largest on the macOS comparison (2,097 MiB), and under the 8 GiB renderer limit of finding 2. | verified (measurements), inferred (margin choice) |
+| 7 | Proposed bound: 3 GiB for the export window's process, 1.96 times the largest peak measured under it on the reference machine (finding 5) and 1.46 times the largest on the macOS comparison (2,097 MiB), and under the 8 GiB renderer limit of finding 2. (Since 2026-12-10: 1.82 times job 148598447763's 1,691.9 MiB; Verification, v1.3.) | verified (measurements), inferred (margin choice) |
 | 8 | Printing time grows faster than the chunk: one-window benign chunks of 4, 8, 16 and 32 Mi printed in 5.8, 18.7, 65.5 and 238.5 s. A new window per chunk changed the time per chunk by -0.1 to +0.35 s, compared across runners: `benign` 4 Mi +0.35 s and `bidi-lit` 4 Mi -0.1 s (run 1), the literal 1 GiB line +0.1 s against its fastest new-window run, run 2 (Review 4647-11: v1.0 said about 0.3 s). | verified |
 | 9 | One print call is one file (RFC-0001, "Exports"), so 4 Mi chunks write 146 PDF files for the 100,000-record profile, 687 (escaped) and 1,373 (literal) for the 1 GiB U+202E and U+2066 lines, and one each for the 1 GiB 0xFF and U+200B lines. | verified |
 
@@ -72,8 +79,10 @@ chunks used (finding 4). **4 Mi passes** with two more rules: every marker
 counts at least 16 code units, which caps a chunk's marker elements at
 262,144, and each chunk renders in a new export window. Then the export
 window stayed under 1.6 GiB in every chunk of every run, and every
-range of the test row completed (findings 5 and 6). The proposed bound
-is 3 GiB (finding 7); section 6 gives the RFC text.
+range of the test row completed (findings 5 and 6). (Since 2026-12-10: job
+148598447763 reached 1,691.9 MiB, 1.65 GiB, in its chunk 2;
+Verification, v1.3.) The proposed bound is 3 GiB (finding 7); section 6
+gives the RFC text.
 
 ## 3. Method
 
@@ -315,7 +324,9 @@ last, chunk 1,373.
   twice the files and is slower. The bound of 3 GiB gives 1.96 times
   the reference machine's largest peak under these rules, which covers
   the first-chunk excess and the run-to-run spread, and holds on the
-  macOS comparison (2,097 MiB).
+  macOS comparison (2,097 MiB). (Since 2026-12-10: job 148598447763's worst
+  chunk peaked at 1,691.9 MiB, which 3 GiB covers 1.82 times;
+  Verification, v1.3.)
 
 ## 6. Proposed RFC text (RFC-0001; mission 7141-63 owns it)
 
@@ -423,7 +434,10 @@ REQ-SEC-018, 047, REQ-UI-051.)
 The invalid-byte line is added because its 4-unit markers are the
 densest this spike found; at 64 MiB it fills a little over 1 Gi counted
 code units, about 257 chunks, where 1 GiB would need about 4,100 chunks
-and more than a 6-hour job.
+and more than a 6-hour job. (Since 2026-12-10: job 148598447763 ran the
+1 GiB line in 4,107 chunks and 17,010.1 s, 4 h 44 min, on its runner;
+if that runner was as fast as section 4.3's fastest, one as slow as its
+slowest would take about 25,000 s (inferred); Verification, v1.3.)
 
 **Unresolved questions.** Current:
 
@@ -470,7 +484,8 @@ downloaded for it.
   at least 16 it needs about 4,100 chunks, more than one job's 6 hours;
   run 2 job 148598447763 runs it with a 19,000 s limit. It was still
   running at review 4647-11 (2026-12-09T22:31Z), so its result is not
-  in this note.
+  in this note. (Since 2026-12-10: the job completed the line in
+  17,010.1 s, under 6 hours on its runner; Verification, v1.3.)
 - 4647-4-rows' generator; this spike used its own (section 3, step 2).
 - Chunk sizes between 4 and 8 Mi, and marker weights other than 16.
 
@@ -563,7 +578,8 @@ Unverifiable:
 - The 1 GiB `bad-alt` line needs "more than one job's 6 hours": about
   4,100 chunks at 4 Mi, computed from the run 2 chunks, is confirmed;
   the time is not, as job 148598447763 was still running at
-  2026-12-09T22:31Z. Its result is not added.
+  2026-12-09T22:31Z. Its result is not added. (Since 2026-12-10: the job
+  ended; its time is in Verification, v1.3.)
 - The macOS comparison downloaded nothing: the logs hold no record of
   the local install.
 - The Electron site offers no 45.x pages: not checked.
@@ -581,6 +597,77 @@ REQ-EXP-015 and REQ-SEC-047. Section 6 now quotes v1.14 and proposes
 against it. The test row's text and the unresolved question match
 `main` word for word. RFC-0009 and RFC-0011 mention the export window
 (REQ-EXP-002) in ways a window per chunk keeps true.
+
+### v1.3: the whole 1 GiB invalid-byte line
+
+Added 2026-12-10 by 8070-15-export-v13, a delegate of mission
+7141-75-spike-amendments, from the log of job 148598447763 and its job
+record (both fetched with `gh api`; the record gives the conclusion and
+the start and end times), the log's `SPIKE`, `CASE` and `TABLE` lines
+parsed with standard-library Python. Evidence reviewer
+8070-15-1-evidence, independent of the author, checked it against the
+same log and the section 4.3 job logs: 105 claims confirmed, 4 refuted
+(sourcing and wording, corrected in v1.3), 0 unverifiable. Every figure
+is verified unless marked inferred.
+
+The job, `pdf (whole bad-alt 1 GiB time-limited)` of run 2
+([48386528778][run2], commit `e36398b`), ran `run-matrix.mjs` with
+`--kinds bad-alt --chunks 4 --runs 1 --range-mi 0 --fresh --marker-min 16
+--max-s 19000 --case-timeout-s 20400 --tag r1`: the proposed
+configuration, 4 Mi chunks, the whole line, no new chunk started after
+19,000 s. Its runner: `ubuntu-24.04`, image 20261129.29.1, kernel
+7.0.0-1018-aws, 4 CPUs, `MemTotal` 16,078,396 kB, so finding 2's 8 GiB
+renderer limit applies. The job's conclusion was `success`, from
+2026-12-09T19:29:42Z to 2026-12-10T00:13:37Z.
+
+| Measure | Result |
+|---------|--------|
+| Outcome | Completed: `stopReason` `source-end`, chunks 1 to 4,107 with none missing, case exit code 0, no failed case; no `render-process-gone`, `memory-guard` or `Printing failed` line |
+| Time | 17,010.1 s (`elapsedS`, as section 4.3 counts; 4 h 44 min), 17,012.892 s case wall time, under the 19,000 s limit; 4.14 s per chunk (inferred, 17,010.1 s over 4,107 chunks) |
+| Code units | 17,224,670,050 counted, 4,339,768,162 rendered; 1,056,718 rendered per full chunk |
+| Output | 4,107 PDF files, 566,740 pages, 4,787,965,335 bytes (4,566.2 MiB) |
+| Export window peak | 1,691.9 MiB in chunk 2, print phase; 1,662 MiB in chunk 1 |
+| Export per chunk p50 / p99 | 1,208.5 / 1,233.2 MiB; lowest 918.8 MiB |
+| Export per 64 Mi (16 chunks) | median 1,220.5 MiB over the 256 full windows, the upper middle value |
+| Chunks after chunk 2 above 1,304 MiB | 8 of 4,105, the highest 1,458 MiB (chunk 2,108); five of them, at 1,450.4 to 1,458 MiB, above 1,400 MiB |
+| Print Compositor peak | 300.7 MiB |
+| All processes peak | 2,295.2 MiB, in chunk 2 |
+| Per full chunk | 283,252 elements and 138 pages (medians); 8 elements after every clear; print 2.658 s and build and layout 0.848 s (medians) |
+
+Against the bound and the note:
+
+- **3 GiB (REQ-SEC-047): holds.** The peak, 1,691.9 MiB, is 55% of
+  3,072 MiB; 3 GiB is 1.82 times it (inferred: computed).
+- **Finding 5: exceeded.** The peak is 127.9 MiB (8.2%) above the
+  1,564 MiB of the runs logged before, so the largest export peak under
+  the proposed configuration is now 1,691.9 MiB (1.65 GiB), finding 7's
+  margin 1.82 times in place of 1.96, and section 2's "under 1.6 GiB"
+  no longer holds for every run.
+- **Section 4.3: partly matched.** This job's two highest peaks fell in
+  chunks 1 and 2, and in the escaped and literal runs every peak above
+  1,400 MiB fell in chunk 1 or 2; unlike them, eight later chunks here
+  peaked above 1,304 MiB, five of them above 1,400 MiB. The cause is
+  unknown.
+- **Section 4.2: matched.** Its `bad-alt` 4 Mi row has 1,056,718
+  rendered units, 283,252 elements and 138 pages per chunk, print 2.7 s,
+  compositor 298 MiB and export 1,220 MiB [1,214-1,234] per 64 Mi; this
+  job gives 1,220.5 MiB per 64 Mi.
+- **Sections 6 and 8: chunk count confirmed, time overtaken.** "About
+  4,100 chunks" matches the 4,107 it ran. "More than a 6-hour job" holds
+  only for a slower runner: this one took 4 h 44 min. Section 4.3's runs
+  of one range took 6,681 to 9,818 s, 1.47 times apart. If this runner
+  was as fast as their fastest, a runner as slow as their slowest would
+  take this line about 25,000 s, over 6 hours (inferred).
+
+RFC-0001 on `main` is now v1.17. Its 3 GiB bound (REQ-SEC-047) holds
+for this job. Its export test row keeps the 64 MiB invalid-byte line and
+no longer gives the 6-hour reason, so this result contradicts none of its
+text. Whether the row should run the whole 1 GiB line, in a dedicated job
+as it does the literal U+202E and U+2066 line, is a question for
+RFC-0001's owner. RFC-0001 v1.17 makes the commander's Mac the reference
+machine (D7141-149); this job, like every run of this note except the
+macOS comparison, ran on a GitHub runner, the reference machine until
+v1.16.
 
 [e-pdf]: https://www.electronjs.org/docs/latest/api/web-contents
 [e-metric]: https://www.electronjs.org/docs/latest/api/structures/process-metric
