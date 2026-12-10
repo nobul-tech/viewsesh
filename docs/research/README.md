@@ -11,21 +11,22 @@ agents reading this repository.
 
 v1.18 (2026-12-10): the 7141-67 S2, S3, S4, S5 and S8 rows are cited by RFC-0012
 v1.17 (mission 8070-14-rfc12-pr, PR #42); doc review 8070-14-7-doc-readme added
-the pull request to those rows, as in the 7141-65 rows; mission 8070-16-pr42-fix
-numbered this entry after main's v1.17. v1.17 (2026-12-10): the 7141-65 export
-memory row names the note's v1.3, job 148598447763's result, its evidence check
-and its markers (mission 7141-75-spike-amendments, delegate 8070-15-export-v13),
-and 8070-15-1-evidence and 8070-15-3-docrev-note join those who touched the
-notes; doc review 8070-15-2-docrev-index added 7141-75-spike-amendments among
-those who added markers and refilled this paragraph. v1.16 (2026-12-09): row for
-7141-78 (mission 7141-78-results-arch, written by its delegate f899-1-research,
-verified by f899-2-verify); doc review f899-4-docrev-index numbered this entry
-after main's v1.15, added f899-2-verify and f899-3-docrev-note among those who
-touched the notes, made the row's Cited by cell say that no RFC cites the note
-yet, and refilled this paragraph. v1.15 (2026-12-09): row for 7141-80's Cursor
-context probe (mission 7141-80-cursor-context). v1.14 (2026-12-10): rows for the
-seven 7141-67 search spike notes; doc review 43b2-8-docrev added their evidence
-and doc reviewers among those who touched the notes, gave the S3 and S8 rows the
+the pull request to those rows, as in the 7141-65 rows, and refilled this entry;
+mission 8070-16-pr42-fix numbered it after main's v1.17 and refilled this
+paragraph. v1.17 (2026-12-10): the 7141-65 export memory row names the note's
+v1.3, job 148598447763's result, its evidence check and its markers (mission
+7141-75-spike-amendments, delegate 8070-15-export-v13), and 8070-15-1-evidence
+and 8070-15-3-docrev-note join those who touched the notes; doc review
+8070-15-2-docrev-index added 7141-75-spike-amendments among those who added
+markers and refilled this paragraph. v1.16 (2026-12-09): row for 7141-78
+(mission 7141-78-results-arch, written by its delegate f899-1-research, verified
+by f899-2-verify); doc review f899-4-docrev-index numbered this entry after
+main's v1.15, added f899-2-verify and f899-3-docrev-note among those who touched
+the notes, made the row's Cited by cell say that no RFC cites the note yet, and
+refilled this paragraph. v1.15 (2026-12-09): row for 7141-80's Cursor context
+probe (mission 7141-80-cursor-context). v1.14 (2026-12-10): rows for the seven
+7141-67 search spike notes; doc review 43b2-8-docrev added their evidence and
+doc reviewers among those who touched the notes, gave the S3 and S8 rows the
 versions their fixes landed in and named the S4 row for its topic, retrieval
 quality. v1.13 (2026-12-09): the 7141-74 row covers spikes S7 and S8 of the
 note's v1.3 (mission 7141-74); doc review fef5-15 refilled this paragraph.

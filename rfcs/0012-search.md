@@ -44,11 +44,11 @@ Versions:
     question 8). The targets of 224, 235, 236, 294 and REQ-SEC-466 no
     longer name a spike that did not set them; their values are
     unchanged.
-  - D7141-147 closes Unresolved question 1: `search.semantic` is on by
-    default, labelled alpha. Summary, Motivation and the RFC-0011 texts
-    of "Changes other documents need" follow, and a new item there notes
-    that RFC-0011 v1.6 (pull request 41) made D7141-147's items and that
-    `search.indexWorkers`'s row is still to make.
+  - D7141-147 closes the toggle-default question: `search.semantic` is
+    on by default, labelled alpha. Summary, Motivation and the RFC-0011
+    texts of "Changes other documents need" follow, and a new item there
+    notes that RFC-0011 v1.6 (pull request 41) made D7141-147's items and
+    that `search.indexWorkers`'s row is still to make.
   - Design follows: "Processes" (priority), "Semantic leg" (candidates,
     scoring, queries, reproducibility), "Indexing" (one input per
     inference, index workers), "Keyword index maintenance" (S8's
@@ -79,7 +79,10 @@ Versions:
     closed questions, questions 2 to 9 become 1 to 8, and every citation
     follows; "Scale" opens by naming the reference machine, the
     commander's Mac (D7141-149), and keeps its figures as estimates
-    until mission 7141-79's measurements on that Mac arrive.
+    until mission 7141-79's measurements on that Mac arrive. Review
+    8070-16-1-review: the D7141-147 item above names the toggle-default
+    question, not its old number; "Scale"'s opening is reworded, its
+    meaning unchanged.
 - v1.16 (2026-12-10, mission 7141-67-search-spikes): citations only, no
   requirement changed: spikes S1 and S6, cited as "in that mission's pull
   request", now link to their notes, [7141-67 S1][s1] and [7141-67 S6][s6],
@@ -1445,8 +1448,8 @@ run in progress.
 
 The reference machine is the commander's Mac, an Apple M5 Max with 128 GB
 (D7141-149; "Terms"). Until mission 7141-79 sends its measurements from
-that Mac, this section's figures stand as estimates for it: the spikes'
-measurements and projections, every runner figure data, not a target.
+that Mac, the figures below are estimates for it, from the spikes'
+measurements and projections; runner figures are data, not targets.
 
 Spike S6 measured natural-language text at 2.8% of line bytes, giving
 75,000 to 84,000 vectors for the 2.16 GB corpus (S6 section 1). Linear in
