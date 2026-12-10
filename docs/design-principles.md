@@ -11,7 +11,7 @@ contributor (D7141-048).
 
 v1.35 (2026-12-10): P4, P11, P12, P13, P14, P16, P18 and P19 cite D40ff-001
 to 008; single-area detail in P4, P13 and P14 points to governing RFCs and
-area rules (D40ff-005); v1.34 moved to history.
+area rules (D40ff-005); v1.34 moved to history; doc review 4161-2.
 
 Earlier entries: [design-principles-history.md](design-principles-history.md).
 
@@ -46,16 +46,17 @@ A principle changes only through a new decision that supersedes its source.
   signed on the maintainer's machine (as is the v0.2 apt repo). Search runs
   offline with a build-time bundled model; large libraries (tens of gigabytes
   in v0.1, hundreds later) ingest, embed and index incrementally in the
-  background with pause, resume and reindex (`search.md`; blink-8M tested on
-  the commander's Mac only). File locations, backup and indexer exclusions,
-  synced/network handling and Windows ACLs follow
+  background with pause, resume and reindex
+  ([RFC-0012](../rfcs/0012-search.md), `agents/rules/search.md`; blink-8M
+  tested on the commander's Mac only). File locations, backup and indexer
+  exclusions, synced or network locations and Windows ACLs follow
   [RFC-0013](../rfcs/0013-application-files-and-logging.md) and
-  `files-logging.md`. The product is free of usage telemetry; encryption at
-  rest rests with the OS (D7141-004, D7141-024, D7141-028, D7141-059,
-  D7141-061, D7141-085, D7141-090, D7141-100, D7141-101, D7141-106,
-  D7141-109, D7141-111, D7141-114, D7141-123, D7141-126, D7141-127,
-  D7141-128, D7141-131, D7141-132, D7141-133, D7141-135, D7141-146,
-  D7141-150, D7141-154, D40ff-005).
+  `agents/rules/files-logging.md`. The product is free of usage telemetry;
+  encryption at rest rests with the OS (D7141-004, D7141-024, D7141-028,
+  D7141-059, D7141-061, D7141-085, D7141-090, D7141-100, D7141-101,
+  D7141-106, D7141-109, D7141-111, D7141-114, D7141-123, D7141-126,
+  D7141-127, D7141-128, D7141-131, D7141-132, D7141-133, D7141-135,
+  D7141-146, D7141-150, D7141-154, D40ff-005).
 - **P5 One core under an Electron app and a CLI, in one repository.** In v0.1
   the CLI's `--json` output is the one programmatic interface; v0.2 adds a
   read-only MCP server over stdio for agents, specified in its own RFC
@@ -105,10 +106,10 @@ A principle changes only through a new decision that supersedes its source.
   is Accepted: by the commander's word, delegated to the session commander
   for compliant RFCs after at most two design reviews), then a failing test,
   then code. Every requirement or decision defining a failure condition
-  specifies its trigger action (D7141-003, D7141-041, D7141-056, D7141-071,
-  D7141-076, D7141-078, D7141-086, D7141-097, D7141-098, D7141-099,
-  D7141-107, D7141-158, D7141-159, D7141-160, D7141-161, D7141-162,
-  D40ff-008; [RFC-0000](../rfcs/0000-rfc-process.md)).
+  specifies the action when it triggers (D7141-003, D7141-041, D7141-056,
+  D7141-071, D7141-076, D7141-078, D7141-086, D7141-097, D7141-098,
+  D7141-099, D7141-107, D7141-158, D7141-159, D7141-160, D7141-161,
+  D7141-162, D40ff-008; [RFC-0000](../rfcs/0000-rfc-process.md)).
 - **P13 Built like a top-tier open-source project**: MIT, open-source and
   free tools first, evaluated and approved (open advisories only by explicit
   exception), pinned exactly, 30+ days old unless fixing a published
@@ -117,26 +118,28 @@ A principle changes only through a new decision that supersedes its source.
   commander's Mac, keeping credentials out of GitHub secrets. Tool approvals,
   pin exceptions, release tooling and spikes live in
   [RFC-0008](../rfcs/0008-repository-build-release.md),
-  [tool evaluations](engineering/tool-evaluations/README.md) and `build.md`
-  (D7141-002, D7141-009, D7141-012, D7141-045, D7141-054, D7141-062,
-  D7141-063, D7141-069, D7141-070, D7141-080, D7141-082, D7141-090,
-  D7141-093, D7141-094, D7141-110, D7141-112, D7141-113, D7141-115,
-  D7141-117, D7141-119, D7141-120, D7141-121, D7141-122, D7141-136,
-  D7141-141, D7141-144, D7141-145, D7141-153, D7141-156, D40ff-005).
+  [tool evaluations](engineering/tool-evaluations/README.md) and
+  `agents/rules/build.md` (D7141-002, D7141-009, D7141-012, D7141-045,
+  D7141-054, D7141-062, D7141-063, D7141-069, D7141-070, D7141-080,
+  D7141-082, D7141-090, D7141-093, D7141-094, D7141-110, D7141-112,
+  D7141-113, D7141-115, D7141-117, D7141-119, D7141-120, D7141-121,
+  D7141-122, D7141-136, D7141-141, D7141-144, D7141-145, D7141-153,
+  D7141-156, D40ff-005).
 - **P14 The tooling gets the product's discipline.** Binding engineering
-  practices and raised PR size limits live in RFC-0015 with actionable
-  failure conditions (PR #47 has a one-time exception), with
-  [agentic-development.md](engineering/agentic-development.md) as
+  practices and raised PR size limits move to RFC-0015 with actionable
+  failure conditions (PR #47 has a one-time exception);
+  [agentic-development.md](engineering/agentic-development.md) is
   non-authoritative reference. Hooks and scripts are TypeScript, test oracles
   standard-library Python, all tested on every OS (exceptions: bootstrap
   twins, tool-required JS, one-line launchers); PRs wait on fast Linux checks
   and local `npm run check`, while macOS and Windows run post-merge or
   nightly. Agents run unsandboxed for now, deny credential reads and keep the
-  CLI allow list empty; CI uses GitHub OIDC for Anthropic, keeping keys and
-  harness tokens out of CI secrets. Every harness artifact is evaluated on a
-  schedule with actionable outcomes, owner and deadline; eval, gate, cost and
-  oracle details live in [RFC-0014](../rfcs/0014-harness-evaluation.md),
-  `harness.md` and `build.md` (D7141-015, D7141-020, D7141-035, D7141-052,
+  agent CLI allow list empty; CI uses GitHub OIDC for Anthropic, keeping keys
+  and harness tokens out of CI secrets. Every harness artifact is evaluated
+  on a schedule with actionable outcomes, owner and deadline; eval, gate,
+  cost and oracle details live in
+  [RFC-0014](../rfcs/0014-harness-evaluation.md), `agents/rules/harness.md`
+  and `agents/rules/build.md` (D7141-015, D7141-020, D7141-035, D7141-052,
   D7141-058, D7141-064, D7141-083, D7141-089, D7141-095, D7141-102,
   D7141-124, D7141-137, D7141-139, D7141-142, D7141-143, D7141-152,
   D7141-155, D40ff-001, D40ff-005, D40ff-006, D40ff-007).
@@ -152,14 +155,14 @@ A principle changes only through a new decision that supersedes its source.
 
 - **P16 One guide for every agent.** `AGENTS.md` is canonical, tool files
   only add to it, and these principles load in every session. RFCs define
-  always-loaded context and over-budget actions, moving single-area detail to
-  area rules while keeping every principle and citation here. Work is
+  always-loaded context and over-budget actions; single-area detail moves to
+  `agents/rules/` while every principle and citation stays here. Work is
   delegated, delegates read task RFCs (or role profiles once on `main`),
-  worktrees last until session end, and the progress log updates every turn.
-  Harness artifacts target Claude Code, Cursor and Antigravity (App and `agy`
-  CLI), adding others when a maintainer uses them (D7141-019, D7141-048,
-  D7141-073, D7141-074, D7141-092, D7141-140, D7141-151, D7141-157,
-  D40ff-001, D40ff-005; [RFC-0005](../rfcs/0005-agent-harness.md)).
+  worktrees last until session end, and the progress log updates every prompt
+  turn. Harness artifacts target Claude Code, Cursor and Antigravity (App and
+  `agy` CLI), adding others when a maintainer uses them (D7141-019,
+  D7141-048, D7141-073, D7141-074, D7141-092, D7141-140, D7141-151,
+  D7141-157, D40ff-001, D40ff-005; [RFC-0005](../rfcs/0005-agent-harness.md)).
 - **P17 Markdown is readable, concise and links instead of copying**;
   cosmetic fixes are made, never deferred, and an independent reviewer
   checks every file, in Claude Code and Cursor alike, a generated file
@@ -181,9 +184,9 @@ A principle changes only through a new decision that supersedes its source.
 - **P19 Settled words stay settled.** Decisions are logged as
   `D<sid4>-<nnn>` with their source and stay uncontradicted, agent decisions
   are marked for review after, wider decisions are labelled `(user)` or
-  `(cross-repo)`, failure conditions specify trigger actions, and Cursor and
-  its agent CLI keep those names whatever the vendor calls them (D7141-036,
-  D7141-051, D7141-096, D40ff-008; [decisions.md](decisions.md)).
+  `(cross-repo)`, failure conditions specify the action when triggered, and
+  Cursor and its agent CLI keep those names whatever the vendor calls them
+  (D7141-036, D7141-051, D7141-096, D40ff-008; [decisions.md](decisions.md)).
 - **P20 Principles and decisions check each other.** Every decision is
   cited by a principle; a change to either file updates the other in the
   same change, checked by the agent making it (D7141-050).
