@@ -1,6 +1,6 @@
 # RFC-0001: Architecture
 
-- Status: Proposed
+- Status: Accepted (2026-12-10, D7141-158)
 - Created: 2026-12-08
 - Authors: session commander 7141 (Claude Code), for the maintainer
 - Supersedes:
@@ -9,6 +9,48 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
+- v1.18 (2026-12-10, mission 7141-83-accept, writer 745c-6): the fixes of
+  conformance review 745c-1 and the session commander's rulings (review
+  after). Ruling 745c-1 (F1): Terms gains "Frame interval"; REQ-UI-105's
+  bound becomes 96% of the frame interval at p95 (16 ms at 60 Hz, 8 ms at
+  120 Hz), REQ-UI-114 keeps its text, and the tracing test row records the
+  display's refresh rate and the median frame interval. Ruling 745c-2
+  (F2): REQ-STO-002 holds on the reference machine, and its test row runs
+  in the Mac performance run, CI's E2E jobs sampling the lag without
+  gating on it. Ruling 745c-3 (F3): Terms says a performance target is met
+  when the median of five timed launches, after one discarded launch,
+  meets it. Ruling 745c-4 (F4): REQ-SEC-021 grants `diagnostics` reads of
+  `settings.json`, `updates-off` and `update-state.json`, and its test row
+  runs `diagnostics` under the model with no library, a library and a
+  refused library. Addition (a): REQ-CLI-006 holds where the CLI runs
+  under plain Node, since REQ-STO-005 covers Electron's bundled Node, and
+  "Versions and patches" says packaged `--cli` mode runs on that Node,
+  24.23.0 in Electron 45.6.2, below the floor. Findings: F5 rewords the
+  performance question in "Unresolved questions" (the runner figures show
+  the targets reachable and do not judge them) and drops its 60 Hz
+  premise; F6 "Security and privacy" says macOS release artifacts are
+  signed, notarized and stapled (D7141-090, D7141-156); F7 REQ-EXP-016 no
+  longer repeats REQ-EXP-005's one file; F8 REQ-SEC-029 names its path
+  sources besides the paths module's default locations; F9 REQ-STO-001,
+  007, 056, 057, REQ-SEC-017, 024, REQ-UI-010, 017, 034, 067, 110 and 115
+  to 118 follow EARS patterns; F10 the test rows of REQ-SEC-022, 029, 042
+  and REQ-UI-044 name the cases that prove them; F11 adds the fonts
+  question; F12 Motivation cites D7141-101; F13 the Electron 46 question
+  and "Versions and patches" follow D7141-094; F14 splits REQ-UI-097 into
+  097 and 119, 107 into 107 and 120, and 116 into 116 and 121, with their
+  citations and test rows.
+  Citations of IDs split by mission 7141-83-accept: RFC-0002 REQ-STO-029
+  and 102 (REQ-STO-007), REQ-SEC-096 and 097 (REQ-UI-046), REQ-SEC-095
+  (REQ-SEC-042); RFC-0013 REQ-PTH-035 and 036 (REQ-SEC-021, 400), 036 and
+  037 ("Components"). Other IDs keep their numbers. The question on where
+  render roles and tab widths come from is answered by RFC-0003 v1.6's
+  REQ-ING-037 and 038 (ruling 745c-10). REQ-CLI-015 cites RFC-0013
+  REQ-SEC-535, under which the CLI exits 3 for a synced or unknown location
+  the app has not confirmed, unless given `--allow-synced` (the commander's
+  D7141-154). Re-check 745c-12 (R1 to R4): F6 follows D7141-156; REQ-UI-119
+  holds while a line is wider than its block, so the marker shows at rest;
+  REQ-CLI-015 names `--allow-synced`; the REQ-STO-002 row runs in each of
+  the five timed launches.
 - v1.17 (2026-12-09, mission 7141-76-oidc-docs): the reference machine
   (Terms) is the commander's Mac, an Apple M5 Max with 128 GB, where
   performance targets are set and checked (D7141-149, the commander's
@@ -270,8 +312,8 @@ D7141-008 (one copy of content), D7141-011 (manifest in export footers),
 D7141-024 (no network) as amended by D7141-061 (fetching updates from
 GitHub Releases, RFC-0010), D7141-032 (configurable provenance band),
 D7141-038 (claims discipline), D7141-044 (screenshot-ready viewer),
-D7141-059 as amended by D7141-085 (supported platforms) and D7141-072
-(formatted content). Stack: verified research
+D7141-059 as amended by D7141-085 and D7141-101 (supported platforms) and
+D7141-072 (formatted content). Stack: verified research
 [7141-4](../docs/research/7141-4-stack-app-stack.md), approved at the
 versions its
 [evaluation records](../docs/engineering/tool-evaluations/README.md) pin
@@ -292,7 +334,13 @@ Terms:
   on the latest macOS, warm library, after one discarded launch of the
   app; each run records the Mac's model and macOS version. Performance
   targets are set and checked there only; GitHub's runners run the same
-  tests for function, never to judge performance (D7141-149).
+  tests for function, never to judge performance (D7141-149). A
+  performance target is met when the median of five timed launches, after
+  one discarded launch, meets it.
+- **Frame interval**: the time between the frames the compositor begins
+  during a performance run, read from its trace (16.7 ms at 60 Hz, 8.3 ms
+  at 120 Hz). Each run records the display's refresh rate and the median
+  frame interval.
 - **Message text**, **tool call**, **command output**: content fields as
   the adapter's field map names them (Design, "Content rendering").
 - **Code block**: content shown in the monospace font with its whitespace
@@ -313,7 +361,7 @@ Terms:
 | REQ-UI-016 | The library view shall list each session with its harness, native session ID (or `none`), record count, time range (or `unknown` when no record has a parsed time) and version relations as counts (for example "extends 1, divergent 1"), each count and range labelled derived. [example] |
 | REQ-UI-045 | If a source is preserved without decoding (D7141-025, RFC-0002 REQ-DED-009), then the library shall list it as "preserved, not decoded" with its file hash and size. [example] |
 | REQ-UI-066 | If a source is preserved without decoding (REQ-UI-045), then its session view shall show its one record with the label "preserved, not decoded". [example] |
-| REQ-STO-001 | In release builds, the library shall be `VIEWSESH_HOME` when set, else the location chosen in settings, else `library/` under the directory of RFC-0013's data role ("Locations"). [example] |
+| REQ-STO-001 | Where the build is a release build, the library shall be `VIEWSESH_HOME` when set, else the location chosen in settings, else `library/` under the directory of RFC-0013's data role ("Locations"). [example] |
 | REQ-STO-008 | The app shall keep the library location chosen in settings, and its other settings, in `settings.json` in the user-data directory (REQ-STO-004), outside any library. [example] |
 | REQ-STO-009 | The app shall write each change to `settings.json` (REQ-STO-008) through RFC-0013's file helper, which writes a new file, flushes it where the process may and renames it over the old one (REQ-PTH-020 to 022). [example] |
 | REQ-STO-050 | When the app writes a change to `settings.json` (REQ-STO-009), it shall keep every key it does not know. [example] |
@@ -325,18 +373,19 @@ Terms:
 | REQ-UI-054 | While the library path comes from `VIEWSESH_HOME` or `VIEWSESH_DATA_DIR`, the status bar shall show the path and the variable it came from. [example] |
 | REQ-STO-004 | The CLI shall compute the same directory as the app for every role of RFC-0013, the user-data directory included, on each OS, without Electron (RFC-0013 REQ-PTH-007). [example] |
 | REQ-STO-055 | The CLI shall take every role's directory from RFC-0013's paths module, which takes its names from the constants of RFC-0008 REQ-BLD-075. [example] |
-| REQ-STO-002 | While the app window is open and ingest, verification or search runs, the main process's event-loop lag shall stay under 50 ms at p99. [example] |
+| REQ-STO-002 | While the app window is open on the reference machine and ingest, verification or search runs, the main process's event-loop lag shall stay under 50 ms at p99. [example] |
 | REQ-STO-006 | No renderer or preload bundle shall import `node:sqlite` or a core store module. [example] |
-| REQ-STO-007 | Outside `--cli` mode, the main process shall open none of the files RFC-0002 REQ-STO-029 names and no `work/` directory, so the utility process does every write to `viewsesh.db`, and it and RFC-0012's search and index processes every read (RFC-0002, "One writer"). [example] |
-| REQ-STO-056 | Outside `--cli` mode, the main process shall load neither `node:sqlite` nor a core store module. [example] |
-| REQ-STO-057 | Outside `--cli` mode, the main process's only file in the library shall be its own product log (REQ-SEC-020). [example] |
+| REQ-STO-007 | While the app runs outside `--cli` mode, the main process shall open none of the files RFC-0002 REQ-STO-029 and 102 name and no `work/` directory, so the utility process does every write to `viewsesh.db`, and it and RFC-0012's search and index processes every read (RFC-0002, "One writer"). [example] |
+| REQ-STO-056 | While the app runs outside `--cli` mode, the main process shall load neither `node:sqlite` nor a core store module. [example] |
+| REQ-STO-057 | While the app runs outside `--cli` mode, the main process's only file in the library shall be its own product log (REQ-SEC-020). [example] |
 | REQ-STO-005 | The core shall run on every platform of RFC-0008 Design, "Supported platforms" (macOS arm64; Windows 11, Ubuntu 26.04 and Ubuntu 24.04, each x64 and arm64; D7141-085), under the bundled Electron Node and the CLI's Node floor, with `node:sqlite` providing FTS5, contentless delete, JSONB and WAL, and `onnxruntime-web`'s WebAssembly build running the bundled model (RFC-0012). [example] |
-| REQ-UI-017 | On first run, the app shall state that the library is unencrypted and may be backed up by the OS. [example] |
-| REQ-UI-115 | On first run, the app shall state what each OS may still back up or index of the library and of viewsesh's other files, on macOS that Spotlight may index their file names and sizes and extracts no text from them (RFC-0013, "Backups and indexers"; D7141-146). [example] |
-| REQ-UI-116 | On first run, the app shall state that a copy of the library taken while viewsesh runs may not open, and that a hand-over (RFC-0002 REQ-PRV-036) is the supported copy. [example] |
-| REQ-UI-117 | On first run, the app shall state that a sync client can damage a library in a folder it syncs. [example] |
-| REQ-UI-118 | On first run, the app shall name the sync clients whose folders viewsesh does not detect (RFC-0013, "Location checks"). [example] |
-| REQ-UI-067 | On first run, the app shall offer another location for the library. [example] |
+| REQ-UI-017 | When the app first runs, it shall state that the library is unencrypted and may be backed up by the OS. [example] |
+| REQ-UI-115 | When the app first runs, it shall state what each OS may still back up or index of the library and of viewsesh's other files, on macOS that Spotlight may index their file names and sizes and extracts no text from them (RFC-0013, "Backups and indexers"; D7141-146). [example] |
+| REQ-UI-116 | When the app first runs, it shall state that a copy of the library taken while viewsesh runs may not open. [example] |
+| REQ-UI-121 | When the app first runs, it shall state that a hand-over (RFC-0002 REQ-PRV-036) is the supported copy of the library. [example] |
+| REQ-UI-117 | When the app first runs, it shall state that a sync client can damage a library in a folder it syncs. [example] |
+| REQ-UI-118 | When the app first runs, it shall name the sync clients whose folders viewsesh does not detect (RFC-0013, "Location checks"). [example] |
+| REQ-UI-067 | When the app first runs, it shall offer another location for the library. [example] |
 | REQ-UI-018 | When the library location changes, the app shall write a `location-change` custody entry (RFC-0002, "Custody chain"). [example] |
 | REQ-UI-062 | When a user opens a hand-over file (RFC-0002 REQ-PRV-036) into a library location that is absent or empty, the app shall copy the file there. [example] |
 | REQ-UI-068 | When a user opens a hand-over file (RFC-0002 REQ-PRV-036) into a library location that is absent or empty, the app shall leave the original unchanged. [example] |
@@ -391,7 +440,8 @@ Terms:
 | REQ-UI-058 | Each code block (fenced and indented Markdown code, HTML blocks, command lines, tool arguments and results, and any other value not rendered as Markdown) shall keep every space and line break. [example] |
 | REQ-UI-095 | Each code block shall advance each tab to the next stop of the width the adapter's field catalog states for its field, else 8 columns. [example] |
 | REQ-UI-096 | Each code block shall never reflow or wrap. [example] |
-| REQ-UI-097 | A line of a code block that is wider than the block shall scroll horizontally in the view, with a marker on each cut edge stating the hidden columns. [example] |
+| REQ-UI-097 | A line of a code block that is wider than the block shall scroll horizontally in the view. [example] |
+| REQ-UI-119 | While a line of a code block is wider than the block (REQ-UI-097), the block shall show a marker on each cut edge stating the hidden columns. [example] |
 | REQ-UI-098 | While a code block renders in a PDF export, a line of it that is wider than the block shall continue on the next printed line after a continuation mark. [example] |
 | REQ-UI-059 | Where content is command output, the view shall render each SGR sequence whose parameters are all on the allow-list of Design, "Content rendering", as a style from design tokens. [property] |
 | REQ-UI-099 | Where content is command output, the view shall show every escape sequence other than those REQ-UI-059 renders as a style, an SGR sequence with any parameter off the allow-list of Design, "Content rendering", included, with REQ-UI-026 markers. [property] |
@@ -411,9 +461,9 @@ Terms:
 | REQ-UI-104 | The app shall never use "authentic", "verified evidence", "admissible" or "forensically sound" (D7141-038). [example] |
 | REQ-UI-030 | When a user searches, the app shall search as RFC-0012 specifies, link each result to its record, and label each result derived with the method or methods that found it (RFC-0012 REQ-SRC-010, 141). [example] |
 | REQ-UI-031 | If a search finds nothing, then the app shall say "no match by <methods>", naming each method that ran (RFC-0012 REQ-SRC-017), never that the text is absent. [example] |
-| REQ-UI-046 | If a search reaches its time bound (RFC-0002 REQ-SEC-060), then the app shall say the search was incomplete, naming each leg that did not finish (RFC-0012 REQ-SRC-234), and show the results found so far, never "no match". [example] |
+| REQ-UI-046 | If a search reaches its time bound (RFC-0002 REQ-SEC-096, 097), then the app shall say the search was incomplete, naming each leg that did not finish (RFC-0012 REQ-SRC-234), and show the results found so far, never "no match". [example] |
 | REQ-UI-009 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a window whose content area is 1280 by 800 CSS px on the reference machine, all rows in the viewport shall be painted with gutters and the band filled within 1 s of the open-session request. [example] |
-| REQ-UI-105 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a window whose content area is 1280 by 800 CSS px on the reference machine, the renderer's main-thread work per frame shall stay under 16 ms at p95 during a scripted scroll at 5,000 px/s for 10 s. [example] |
+| REQ-UI-105 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a window whose content area is 1280 by 800 CSS px on the reference machine, the renderer's main-thread work per frame shall stay under 96% of the frame interval at p95 (16 ms at 60 Hz, 8 ms at 120 Hz) during a scripted scroll at 5,000 px/s for 10 s. [example] |
 | REQ-UI-114 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a window whose content area is 1280 by 800 CSS px on the reference machine, the compositor shall drop at most 1% of frames during a scripted scroll at 5,000 px/s for 10 s. [example] |
 | REQ-UI-032 | While a session of 100,000 records is open on the reference machine, for each query in `fixtures/perf/queries.json` (a rare token, a common token, a prefix), the first 50 results shall be painted within 500 ms of the search request. [example] |
 | REQ-UI-033 | The renderer shall load fonts only from bundled files. [example] |
@@ -423,10 +473,11 @@ Terms:
 | ID | Requirement (EARS) |
 |----|--------------------|
 | REQ-UI-003 | While the band is on (the default), it shall show the harness and native session ID, the transcript identity, the source file name and band hash, the locators of the first and last fully visible records, the session content root in full, the viewsesh version and build hash, and the render time in UTC. [example] |
-| REQ-UI-034 | In every painted frame, the band shall describe that frame's rows. [property] |
+| REQ-UI-034 | When a frame is painted, the band shall describe that frame's rows. [property] |
 | REQ-UI-106 | While the band cannot describe a painted frame's rows, it shall show an "updating" marker in place of the range. [property] |
 | REQ-UI-050 | The session list container's `scrollTop` and `scrollLeft` shall stay 0. [example] |
-| REQ-UI-107 | The session list's visible offset shall change only in a renderer commit that also updates the band, with wheel, trackpad, keyboard, focus and scrollbar input handled in script. [example] |
+| REQ-UI-107 | The session list's visible offset shall change only in a renderer commit that also updates the band. [example] |
+| REQ-UI-120 | The session list shall handle wheel, trackpad, keyboard, focus and scrollbar input in script (REQ-UI-107). [example] |
 | REQ-UI-035 | If the painted rows span more than one source file or transcript, then the band shall show the first and last of each and their counts. [example] |
 | REQ-UI-044 | If no record is fully visible, then the band shall show the locator of the record covering the viewport and the visible byte range within it, or, when the viewport shows the end of one record and the start of the next, the locator and visible byte range of each, marked partial. [example] |
 | REQ-UI-004 | The band's field set and field order shall be configurable. [example] |
@@ -444,8 +495,8 @@ Terms:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-UI-010 | On first run, the app shall show each supported harness's documented local retention (Claude Code: 30 days by default through `cleanupPeriodDays`, sessions started or continued in Claude Desktop or Cowork exempt by default; others: unknown) with a link to the bundled "Preserving agent sessions" document. [example] |
-| REQ-UI-110 | On first run, the app shall read or change no harness setting. [example] |
+| REQ-UI-010 | When the app first runs, it shall show each supported harness's documented local retention (Claude Code: 30 days by default through `cleanupPeriodDays`, sessions started or continued in Claude Desktop or Cowork exempt by default; others: unknown) with a link to the bundled "Preserving agent sessions" document. [example] |
+| REQ-UI-110 | When the app first runs, it shall read or change no harness setting. [example] |
 | REQ-UI-056 | Bundled documents (the methodology, "Preserving agent sessions") shall be rendered to HTML at build time. [example] |
 | REQ-UI-111 | Bundled documents shall be served by app:// (REQ-SEC-006). [example] |
 | REQ-UI-112 | Bundled documents shall be shown in an in-app document view of the same window, never through navigation or a new window. [example] |
@@ -458,7 +509,7 @@ Terms:
 | REQ-EXP-001 | When a user exports the visible area, the app shall write a PNG of it with the band. [example] |
 | REQ-EXP-002 | When a user exports a range as PDF, the app shall render each chunk (REQ-EXP-015) in a new hidden export window that is closed after its print, without virtualization, at a fixed width and scale. [example] |
 | REQ-EXP-015 | When a user exports a range as PDF, the app shall lay it out and print it in chunks of at most 4 Mi rendered code units (a marker counts its rendered length, and at least 16). [example] |
-| REQ-EXP-016 | An HTML export shall be written as one file of the viewer and data blocks (REQ-EXP-005), with no export window. [example] |
+| REQ-EXP-016 | An HTML export shall be written without an export window (REQ-EXP-005). [example] |
 | REQ-EXP-008 | Every PDF and HTML export shall render record content from record bytes through the session view's text renderer (REQ-UI-006, 026, 027). [property] |
 | REQ-EXP-017 | Every PDF and HTML export shall include every byte of each record in its range. [property] |
 | REQ-EXP-011 | A PNG export shall show a REQ-UI-006 marker on each record its edges cut. [example] |
@@ -476,7 +527,7 @@ Terms:
 | REQ-EXP-024 | The library shall never store rendered HTML (D7141-008, D7141-047). [property] |
 | REQ-EXP-009 | The HTML export viewer shall apply REQ-UI-007, 026, 027, 091 and REQ-SEC-011, rendering from the record bytes in its data block. [property] |
 | REQ-EXP-006 | Every transcript-derived value written into an HTML export or a PDF header or footer shall be escaped for its context (in JSON data blocks `<` as `\u003c`, `>` as `\u003e`, `&` as `\u0026`, U+2028 as `\u2028` and U+2029 as `\u2029`; in templates, HTML-escaped). [property] |
-| REQ-EXP-014 | Every PDF and HTML export shall render record content through the session view's content renderer (REQ-UI-057 to 061, 092 to 101), in the form the REQ-UI-060 toggle shows for each record when the export starts (for an RFC-0009 session export, which no view's toggle reaches, the formatted form). [example] |
+| REQ-EXP-014 | Every PDF and HTML export shall render record content through the session view's content renderer (REQ-UI-057 to 061, 092 to 101, 119), in the form the REQ-UI-060 toggle shows for each record when the export starts (for an RFC-0009 session export, which no view's toggle reaches, the formatted form). [example] |
 | REQ-EXP-025 | The manifest of every PDF and HTML export shall name the session's form and each record whose form differs (REQ-EXP-014). [example] |
 | REQ-EXP-007 | An HTML export shall carry the CSP `default-src 'none'; script-src 'sha256-…'; style-src 'sha256-…'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'` with the hashes of its viewer script and style. [example] |
 
@@ -495,7 +546,7 @@ Terms:
 | REQ-CLI-003 | `list` and `show` shall offer JSON lines output with a versioned schema. [example] |
 | REQ-CLI-004 | Every CLI command shall exit 0 on success. [example] |
 | REQ-CLI-014 | Every CLI command shall exit 2 on a usage error, a selector or version key that matches nothing or several, or an output path its command refuses (RFC-0009 REQ-EXP-221). [example] |
-| REQ-CLI-015 | Every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 3 with the reason when its target or the library cannot be read or opened (REQ-STO-053). [example] |
+| REQ-CLI-015 | Every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 3 with the reason when its target or the library cannot be read or opened (REQ-STO-053; for a synced or unknown location that neither the app nor `--allow-synced` has confirmed, RFC-0013 REQ-SEC-535). [example] |
 | REQ-CLI-016 | Every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 6 when the library needs a newer viewsesh (RFC-0002 REQ-STO-048). [example] |
 | REQ-CLI-017 | Every CLI command but `diagnostics` (RFC-0013 REQ-CLI-111) shall exit 5 when the library needs `--migrate` (RFC-0002 REQ-STO-045). [example] |
 | REQ-CLI-018 | Every CLI command shall exit 4 when it cannot take the writer lock in time (RFC-0002 REQ-STO-021). [example] |
@@ -507,7 +558,7 @@ Terms:
 | REQ-CLI-023 | The CLI shall write every REQ-UI-026 code point in JSON output as a JSON `\uXXXX` escape. [property] |
 | REQ-CLI-024 | If `--raw` is given while standard output is a terminal, then the CLI shall exit 2. [example] |
 | REQ-CLI-025 | If `--raw` is given while standard output is a terminal, then the CLI shall write nothing. [example] |
-| REQ-CLI-006 | The CLI shall run under the floor Node release that RFC-0008's toolchain pins name (`.github/tool-pins.json`, "Toolchain pins") or any later release. [example] |
+| REQ-CLI-006 | Where the CLI runs under plain Node, it shall run under the floor Node release that RFC-0008's toolchain pins name (`.github/tool-pins.json`, "Toolchain pins") or any later release. [example] |
 | REQ-CLI-026 | Where the build is packaged, the CLI shall run through a `viewsesh` launcher that starts a fixed CLI entry point in the app, not through `ELECTRON_RUN_AS_NODE` (D7141-040). [example] |
 | REQ-CLI-008 | Each release binary shall pass a forensic smoke suite through the `viewsesh` launcher (ingest of the reference fixtures, `verify` against expected roots, a JSON export against golden values). [example] |
 | REQ-CLI-027 | The results of each release binary's REQ-CLI-008 smoke suite shall be published per artifact, keyed by build hash, OS and architecture (RFC-0008, "Release artifacts"). [example] |
@@ -527,15 +578,15 @@ IDs REQ-SEC-001 to 049 and 400 to 449
 | REQ-SEC-002 | The main process shall reject any IPC message whose sender is not a main frame of a window it created with origin `app://viewsesh`, or whose channel is not allowed for that window type (export windows get render channels and the `log` channel of RFC-0013 REQ-LOG-011 only), or that fails its schema. [example] |
 | REQ-SEC-007 | The main process shall accept a raw path string over IPC only on the drop-resolution channel, only from a main window's main frame. [example] |
 | REQ-SEC-023 | The main process shall answer each raw path string it accepts under REQ-SEC-007 with single-use tokens. [example] |
-| REQ-SEC-024 | On every IPC channel other than the drop-resolution channel, the main process shall accept a path or export destination only as a single-use token it issued on the drop-resolution channel or for its own dialog, and reject any other path, reused token or token of another window. [example] |
+| REQ-SEC-024 | The main process shall accept, on every IPC channel other than the drop-resolution channel, a path or export destination only as a single-use token it issued on the drop-resolution channel or for its own dialog, and reject any other path, reused token or token of another window. [example] |
 | REQ-SEC-025 | The main process shall log every path, reused token or token of another window that it rejects under REQ-SEC-024, each path as its SHA-256. [example] |
 | REQ-SEC-015 | The preload's drop API shall accept only `File` objects. [example] |
 | REQ-SEC-026 | The preload's drop API shall resolve each `File` object with `webUtils.getPathForFile`. [example] |
 | REQ-SEC-401 | The preload's drop API shall discard each empty result of `webUtils.getPathForFile`. [example] |
 | REQ-SEC-027 | The preload's drop API shall be the only sender on the drop-resolution channel. [example] |
 | REQ-SEC-028 | No bridge function shall accept a path string from the main world. [example] |
-| REQ-SEC-017 | Outside `--cli` mode, the main process shall ignore path arguments in argv, `second-instance` argv and `open-file` events. [example] |
-| REQ-SEC-029 | While the app runs in `--cli` mode, argv, `VIEWSESH_HOME`, `VIEWSESH_DATA_DIR` and settings shall be the only other path sources. [example] |
+| REQ-SEC-017 | While the app runs outside `--cli` mode, the main process shall ignore path arguments in argv, `second-instance` argv and `open-file` events. [example] |
+| REQ-SEC-029 | While the app runs in `--cli` mode, argv, `VIEWSESH_HOME`, `VIEWSESH_DATA_DIR` and settings shall be its only path sources besides the default locations of RFC-0013's paths module. [example] |
 | REQ-SEC-008 | The app shall never pass a transcript-derived value to `shell.openExternal` or `shell.openPath`. [example] |
 | REQ-SEC-030 | Every session's permission handler shall deny every request. [example] |
 | REQ-SEC-003 | Every session shall cancel any request whose scheme is not `app:`, `data:` or `blob:` (the update process makes its requests outside every session, RFC-0010 REQ-SEC-314). [example] |
@@ -555,7 +606,7 @@ IDs REQ-SEC-001 to 049 and 400 to 449
 | REQ-SEC-039 | If the utility process exits unexpectedly three times within 60 s, then the main process shall stop restarting the utility process. [example] |
 | REQ-SEC-040 | If the utility process exits unexpectedly three times within 60 s, then the main process shall say that it has stopped restarting the utility process. [example] |
 | REQ-SEC-041 | If the utility process exits unexpectedly, then the pending `process-exit` entries that REQ-SEC-036 saves shall stay saved until a utility process appends them. [example] |
-| REQ-SEC-042 | A parse process killed by the watchdog shall be a limit outcome, not an unexpected exit (RFC-0002 REQ-SEC-060). [example] |
+| REQ-SEC-042 | A parse process killed by the watchdog shall be a limit outcome, not an unexpected exit (RFC-0002 REQ-SEC-095). [example] |
 | REQ-SEC-043 | The update process's exit shall be a finished or failed check that writes no custody entry (RFC-0010 REQ-UPD-011). [example] |
 | REQ-SEC-016 | If a renderer or export window's process exits unexpectedly, then the main process shall report the session and record range. [example] |
 | REQ-SEC-044 | If a renderer or export window's process exits unexpectedly, then the main process shall save the exit's details as a pending `process-exit` custody entry. [example] |
@@ -568,8 +619,8 @@ IDs REQ-SEC-001 to 049 and 400 to 449
 | REQ-SEC-020 | The app and the CLI shall write product logs only inside the library or, while no library is open, in `logs/` under RFC-0013's state role (RFC-0013 REQ-LOG-017, 018), with the permissions of RFC-0002 REQ-SEC-061 and 094. [example] |
 | REQ-SEC-048 | The product logs of the app and the CLI shall hold no record content. [example] |
 | REQ-SEC-049 | The product logs of the app and the CLI shall name each source by file hash and locator, a locator by its kind and numbers and any locator bytes by their SHA-256 (RFC-0013 REQ-SEC-526). [example] |
-| REQ-SEC-021 | Where the CLI runs under plain Node 25 or later, it shall run under `--permission` with read grants only for its code, the library and the command's input (the chosen root of `ingest`, the target of `verify`, the model directory of `search` and `index`), `settings.json` for `search` and `index` (RFC-0012 REQ-SRC-092, 281), read and write grants only for the library, the outputs the command names (`export --out`, `handover <dest>`, `verify --log`), the user-data directory (RFC-0013's config role), where RFC-0013's file helper writes the replacement of `settings.json`, for `index --pause` and `--resume` (RFC-0012 REQ-SRC-277, 278; RFC-0013 REQ-PTH-020), `work/` under RFC-0013's cache role, where it keeps its own `work/<id>/` for SQLite's temporary files and, when there is no library, its working copies, and deletes stale ones (RFC-0013 REQ-PTH-016, 017, 031, 032; RFC-0002 REQ-PRV-050), and, while no library is open, `logs/` under RFC-0013's state role (RFC-0013 REQ-LOG-018), `--allow-child-process` only to fork its parse process, and no `--allow-worker`, `--allow-net` or `--allow-addons`. [example] |
-| REQ-SEC-400 | Where the CLI runs under plain Node 25 or later, it shall fork the parse process with an explicit `execArgv` holding `--permission`, read grants only for its code and its working-copy directory, and read and write grants only for its own `work/<id>/` under RFC-0013's cache role, for SQLite's temporary files (RFC-0013 REQ-PTH-031, 032). [example] |
+| REQ-SEC-021 | Where the CLI runs under plain Node 25 or later, it shall run under `--permission` with read grants only for its code, the library and the command's input (the chosen root of `ingest`, the target of `verify`, the model directory of `search` and `index`), `settings.json` for `search`, `index` and `diagnostics` (RFC-0012 REQ-SRC-092, 281; RFC-0013 REQ-CLI-110), the config role's `updates-off` and `update-state.json` for `diagnostics` (RFC-0013 REQ-CLI-110), read and write grants only for the library, the outputs the command names (`export --out`, `handover <dest>`, `verify --log`), the user-data directory (RFC-0013's config role), where RFC-0013's file helper writes the replacement of `settings.json`, for `index --pause` and `--resume` (RFC-0012 REQ-SRC-277, 278; RFC-0013 REQ-PTH-020), `work/` under RFC-0013's cache role, where it keeps its own `work/<id>/` for SQLite's temporary files and, when there is no library, its working copies, and deletes stale ones (RFC-0013 REQ-PTH-016, 017, 031, 032, 035, 036; RFC-0002 REQ-PRV-050), and, while no library is open, `logs/` under RFC-0013's state role (RFC-0013 REQ-LOG-018), `--allow-child-process` only to fork its parse process, and no `--allow-worker`, `--allow-net` or `--allow-addons`. [example] |
+| REQ-SEC-400 | Where the CLI runs under plain Node 25 or later, it shall fork the parse process with an explicit `execArgv` holding `--permission`, read grants only for its code and its working-copy directory, and read and write grants only for its own `work/<id>/` under RFC-0013's cache role, for SQLite's temporary files (RFC-0013 REQ-PTH-031, 032, 035, 036). [example] |
 
 ## Design
 
@@ -634,7 +685,7 @@ to the main process (RFC-0013 REQ-LOG-010, 011). Each process that opens
 `node:sqlite` keeps SQLite's temporary files for its life in its own
 `work/<id>/` under RFC-0013's cache role, whose path the process that
 starts it chooses; the CLI in packaged `--cli` mode chooses its own
-(RFC-0013 REQ-SEC-506, REQ-PTH-031, 032).
+(RFC-0013 REQ-SEC-506, REQ-PTH-031, 032, 036, 037).
 
 When the utility process, a renderer or an export window exits
 unexpectedly, the main process saves the exit's details as a pending
@@ -692,7 +743,7 @@ field is (RFC-0003, "Field maps and catalogs"):
 |---------|-----------|
 | Message text (user, assistant, system) | Markdown (REQ-UI-057, 092 to 094) |
 | Tool call | tool name, indented arguments, a command line as a code block (REQ-UI-061) |
-| Tool result | code blocks (REQ-UI-058, 095 to 098); command output with SGR styles (REQ-UI-059) |
+| Tool result | code blocks (REQ-UI-058, 095 to 098, 119); command output with SGR styles (REQ-UI-059) |
 | Any other value, an unparsed record, a field loaded in windows (REQ-SEC-033) | one code block of its text |
 
 **Markdown.** The renderer parses CommonMark with GFM tables and
@@ -788,7 +839,7 @@ of an entry in the methodology's "Rendering and its transformations": `markdown`
   `scrollIntoView` and selection drags cannot scroll it either): non-passive
   wheel, trackpad and keyboard handlers, a focus handler and a custom
   scrollbar set the offset, and rows move by a transform in the same React
-  commit as the band (REQ-UI-034, 050, 107). Keyboard scrolling and the
+  commit as the band (REQ-UI-034, 050, 107, 120). Keyboard scrolling and the
   accessibility tree keep working through those handlers.
 - TanStack Virtual's scroll commands clamp to the container's
   `scrollHeight`, which a clip container does not grow, and Chromium caps
@@ -916,17 +967,21 @@ viewsesh refuses (REQ-STO-027, 046 to 048) gets no entry.
 
 ### Versions and patches
 
-Electron 45.6.2 (Node 24.23, Chromium 156; pinned under D7141-070), moving
-to 46 when it is stable; TypeScript 7 (`strict`); React 19.3 with TanStack
-Virtual 3; Vite 8 through Electron Forge 8 (with its `tar` override);
-Vitest 5; Playwright 1.65; Biome 2.6; `@electron/fuses` 2. Each is approved
-at the version its
+Electron 45.6.2 (Node 24.23, Chromium 156; pinned under D7141-070), moved
+to 46 by the automated pin pull request once 46 is 30 days old
+(D7141-094), or at once for a security release (D7141-070); TypeScript 7
+(`strict`); React 19.3 with TanStack Virtual 3; Vite 8 through Electron
+Forge 8 (with its `tar` override); Vitest 5; Playwright 1.65; Biome 2.6;
+`@electron/fuses` 2. Each is approved at the version its
 [evaluation record](../docs/engineering/tool-evaluations/README.md) pins
 (D7141-069); electron-builder is not adopted. A security release follows
-each Electron security patch within 14 days. The CLI's Node floor
-(REQ-CLI-006) is the release that `.github/tool-pins.json` names, 24.24.0
-at this version, and it follows each 24.x security release through a
-change to that file, not to a requirement (RFC-0008 Design, "Toolchain").
+each Electron security patch within 14 days. The CLI's Node floor under
+plain Node (REQ-CLI-006) is the release that `.github/tool-pins.json`
+names, 24.24.0 at this version, and it follows each 24.x security release
+through a change to that file, not to a requirement (RFC-0008 Design,
+"Toolchain"). In packaged `--cli` mode the CLI runs on Electron's bundled
+Node (REQ-STO-005), 24.23.0 in Electron 45.6.2, below that floor until an
+Electron release carries the floor release or a later one.
 
 ## Alternatives
 
@@ -980,7 +1035,9 @@ with AA contrast survive in command output (REQ-UI-007, 057, 059, 091 to
 unencrypted (D7141-028), owner-only on macOS and Linux (RFC-0002
 REQ-SEC-061), and on Windows keeps the ACL of its folder (RFC-0002
 REQ-SEC-094; D7141-135). ASAR integrity (REQ-SEC-014) has no effect on
-Linux and limited value while builds are unsigned (D7141-012). The
+Linux, and limited value on Windows while its builds are unsigned
+(D7141-012); macOS release artifacts are signed with Developer ID,
+notarized and stapled on the maintainer's Mac (D7141-090, D7141-156). The
 utility and parse processes parse hostile input with full Node and
 file-system privileges; RFC-0012's search and index processes read the
 same store with the same privileges: a memory-safety flaw in SQLite
@@ -1018,11 +1075,11 @@ second exits.
 | E2E: outcome counts and file lists for a tree with unknown, unreadable and credential files | REQ-UI-014, 064 |
 | DOM tests over fixtures with known values: library rows, absent values, relation counts, a synthetic `.pb` as "preserved, not decoded" | REQ-UI-016, 045, 066 |
 | Table-driven unit tests over every location combination and flavour, per OS; the CLI's directory for every RFC-0013 role equals the app's and comes from RFC-0013's paths module; a packaging test on the release artifact ignores `VIEWSESH_DATA_DIR` | REQ-STO-001, 003, 004, 054, 055 |
-| E2E: ingest 100 MB, verify, and search the 100k fixture while sampling main-process lag with `monitorEventLoopDelay` | REQ-STO-002 |
+| In the performance run on the reference machine, outside CI (D7141-149; the tracing row below): in each of the run's five timed launches, ingest 100 MB, verify, and search the 100k fixture while sampling main-process lag with `monitorEventLoopDelay`, gating on the median of the five (Terms); CI's E2E jobs may sample the lag and report it without gating on it | REQ-STO-002 |
 | Unit per OS: `settings.json` round-trips a chosen location and keeps a key it does not know; a write killed before its rename leaves the old file whole; an unparsable file, and a chosen location that holds no library, make the app open and create no library and say so, and the CLI exit 3; after a session, nothing Chromium wrote is named `settings.json`, `pending` or `library` | REQ-STO-008, 009, 050 to 053 |
 | Bundle check: renderer and preload import no store module, and the main process imports one only through the CLI entry point; a spy over a scripted GUI session shows the main process opening no file REQ-STO-007 names, only its own log | REQ-STO-006, 007, 056, 057 |
 | Capability test on RFC-0008's platform matrix under Node (its `capability` job) and Electron's Node (`electron` job), and under the `tool-pins.json` floor Node (`floor` job) | REQ-STO-005 |
-| E2E: first-run notices, with a spy showing that no harness settings path is opened; a location change writes `location-change` in the old library and the new library's first entry cites it; the notices of REQ-UI-115 to 118 are in the first-run view | REQ-UI-010, 017, 018, 067, 110, 115 to 118 |
+| E2E: first-run notices, with a spy showing that no harness settings path is opened; a location change writes `location-change` in the old library and the new library's first entry cites it; the notices of REQ-UI-115 to 118 and 121 are in the first-run view | REQ-UI-010, 017, 018, 067, 110, 115 to 118, 121 |
 | E2E over hand-overs of fixture libraries: opening one into a new folder leaves the file's bytes and modification time unchanged, shows the copy's SHA-256, and makes the copy's first new entry a `location-change` naming the file; one of an earlier schema version asks to migrate before the rename, a refusal leaves the folder as it was, and a confirmation renames, logs the `location-change`, then migrates; one of a later version, one with an extra trigger, one failing `quick_check`, one with a broken chain and a file that is not a viewsesh library are each refused and leave the folder as it was; a folder holding a library or any other entry is refused as the location | REQ-UI-062, 068 to 074 |
 | Property over generated multi-file sessions: one row per record, each transcript in source order, subtrees at their spawn records, unparsed lines in place; roots, siblings spawned by one record, a transcript with two parent links only the later of which in identity order holds its spawning record, a session with no main transcript, a child whose spawning record is outside the shown version and a cycle of parent links in the order of RFC-0009, "Transcript order"; generated times mark every inversion within a file, at the coarser precision, and never an untimed record; `cc-ts-inversion.jsonl` and a mixed-precision fixture give their expected markers | REQ-UI-002, 021, 075 to 077, 113 |
 | DOM tests per harness fixture: gutter fields, lookup prefixes, byte offsets, `encrypted` and `absent` | REQ-UI-019 |
@@ -1038,7 +1095,7 @@ second exits.
 | E2E: each bundled-document link opens the in-app view with no navigation, no new window and no `shell.openPath` or `openExternal` call; lint finds HTML sinks only in the one allow-listed module | REQ-UI-056, 111, 112, REQ-SEC-011 |
 | Property: for generated records of each locator kind, in formatted and raw form, the rendered text and the renderer's recorded syntax ranges, inverted through the registered transformations, reproduce the record bytes; marked code points (escaped and literal), invalid UTF-8 and surrogates always show markers, inside emphasis, table cells, link targets and code blocks too; the raw panel windows a 1 GiB record | REQ-UI-024 to 028, 102 |
 | Property over generated Markdown mixed with HTML blocks and inline HTML (`<script>`, `<img onerror>`, `<iframe>`, `<style>`, `<svg onload>`), links, autolinks and images with `javascript:`, `data:`, `file:` and `http:` targets, attribute-injection strings in link titles, fence info strings and table cells, character references, list start numbers and nesting at and past 32 levels: the DOM holds only allow-listed elements, every attribute is in the renderer's fixed list, HTML shows as text (HTML blocks as code blocks), each link and image shows its target as text, a click opens nothing, no request reaches a test server, and over-deep input renders as one code block | REQ-UI-007, 057, 091 to 094 |
-| DOM and screenshot tests over fixtures with tabs at every column from 0 to 16, mixed tabs and spaces, a catalog-stated tab width, 10,000-column lines, CRLF, indented HTML and `ls -l`-style column output: each character's column, measured with `getClientRects` in the monospace font, equals the expected expansion; no line wraps; an over-wide block scrolls horizontally with its edge markers while the session list's offsets stay 0; a PDF export continues an over-wide line after the continuation mark with every character extracted | REQ-UI-058, 095 to 098 |
+| DOM and screenshot tests over fixtures with tabs at every column from 0 to 16, mixed tabs and spaces, a catalog-stated tab width, 10,000-column lines, CRLF, indented HTML and `ls -l`-style column output: each character's column, measured with `getClientRects` in the monospace font, equals the expected expansion; no line wraps; an over-wide block scrolls horizontally with its edge markers while the session list's offsets stay 0; a PDF export continues an over-wide line after the continuation mark with every character extracted | REQ-UI-058, 095 to 098, 119 |
 | Property over generated command output holding each allow-listed SGR parameter, off-list parameters (2, 5, 8, 38;5;n, 38;2, 48), other CSI, OSC 8, OSC 52, DCS, U+009B and sequences cut off at the end of the field: allow-listed sequences become token styles that pass an AA contrast check in every token set and show no marker; every other sequence shows its marker; the same text outside command output shows markers only | REQ-UI-026, 059, 099 |
 | DOM tests: the session and row toggles show the decoded text as one code block with every marker, no other allow-listed element and no SGR style; each row states its form; toggling keeps the band and the scroll position | REQ-UI-060, 100 |
 | DOM tests over each adapter's tool-call fixtures: tool name, indented arguments keeping key order, duplicate keys, number text and string escapes, a command line as a code block, results as code blocks; a tool call the field map does not name renders as indented JSON; each result stays in its own row and names its call | REQ-UI-061, 101 |
@@ -1047,9 +1104,9 @@ second exits.
 | Typecheck and lint: every rendered value is a `RenderValue`; unit: every registry entry and method ID appears as literal text in its section of the bundled methodology | REQ-UI-008, 028, 103 |
 | String-table test against a blocklist; the class-mark legend and the "local clock, unverified" label are in the string table | REQ-UI-029, 104 |
 | Property: generated FTS5 metacharacters never raise; generated strings with at least one token are found, the oracle computed by the same tokenizer; empty and timed-out results use the required wording; each result is labelled with the method or methods that found it; an empty result names each method that ran, and a timed-out one each leg that did not finish | REQ-UI-030, 031, 046 |
-| Playwright with Chromium tracing on the reference machine, outside CI (D7141-149): the `fixtures/perf/` session in a library built before the timed steps, one discarded launch, then five launches, each timing the open to painted rows and band (the commit, then the next frame), a 10 s scripted scroll (main-thread work per frame; dropped frames from the trace's frame reports; the band against the DOM and `scrollTop` 0 in every frame) and each `queries.json` query to its first 50 results painted; the run records the Mac's model and macOS version and gates on the median of the five (Terms) ([spike 7141-65](../docs/research/7141-65-100k-rows.md)) | REQ-UI-009, 032, 034, 050, 105, 114 |
+| Playwright with Chromium tracing on the reference machine, outside CI (D7141-149): the `fixtures/perf/` session in a library built before the timed steps, one discarded launch, then five launches, each timing the open to painted rows and band (the commit, then the next frame), a 10 s scripted scroll (main-thread work per frame; dropped frames from the trace's frame reports; the band against the DOM and `scrollTop` 0 in every frame) and each `queries.json` query to its first 50 results painted; the run records the Mac's model and macOS version, the display's refresh rate and the median frame interval, and gates on the median of the five (Terms) ([spike 7141-65](../docs/research/7141-65-100k-rows.md)) | REQ-UI-009, 032, 034, 050, 105, 114 |
 | Unit: `document.fonts` sources are bundled; no `local()` faces | REQ-UI-033 |
-| Playwright with CDP screencast or tracing frame capture during real input (mouse wheel, PageDown and arrows, a scrollbar drag, a synthetic trackpad fling): every frame's band range equals its visible rows or shows the marker; after Tab and Shift+Tab through every focusable element of the overscan rows (each row entered with Enter, as RFC-0011 REQ-UI-217 says), `scrollIntoView()` on an overscan row, a selection drag past the bottom edge and an accessibility scroll action, the container's `scrollTop` is 0 and every frame still matches; one tall record; spans of files and transcripts; content roots equal across a fresh store; hidden-field marker; test provider; registering a provider at runtime throws; token swap; lint bans literal styles; each setting changes DOM order, position or spacing; the path field is absent until turned on | REQ-UI-003 to 005, 034 to 038, 044, 047 to 050, 106 to 109 |
+| Playwright with CDP screencast or tracing frame capture during real input (mouse wheel, PageDown and arrows, a scrollbar drag, a synthetic trackpad fling): every frame's band range equals its visible rows or shows the marker; after Tab and Shift+Tab through every focusable element of the overscan rows (each row entered with Enter, as RFC-0011 REQ-UI-217 says), `scrollIntoView()` on an overscan row, a selection drag past the bottom edge and an accessibility scroll action, the container's `scrollTop` is 0 and every frame still matches; one tall record; a viewport that shows the end of one record and the start of the next, neither fully visible; spans of files and transcripts; content roots equal across a fresh store; hidden-field marker; test provider; registering a provider at runtime throws; token swap; lint bans literal styles; each setting changes DOM order, position or spacing; the path field is absent until turned on | REQ-UI-003 to 005, 034 to 038, 044, 047 to 050, 106 to 109, 120 |
 | Unit with an injected build date | REQ-UI-039 |
 | Golden-file exports, compared by extracted text and per-page footers (HTML: the static footer text), with their data verified by `viewsesh verify` with no library; records with locators and IDs long enough to wrap the footer, exported across 3 files: n runs 1 to m with no gap or repeat, m equals the PDFs' page total, each footer's first and last locators equal the first and last records extracted from its page, every page prints the same anchor and "file k of K", and the one custody entry lists all three file hashes; the custody sidecar beside each file chains to the printed anchor | REQ-EXP-001 to 004, 016, 021 to 023 |
 | Fault injection: a second pass forced to give one extra page fails the export, writes no custody entry and leaves no files | REQ-EXP-013, 019, 020 |
@@ -1061,14 +1118,14 @@ second exits.
 | CLI tests under the `tool-pins.json` floor Node (`floor` job) and the current LTS on three OSes, on a pseudo-terminal: help for every command (`reparse` and `verify --session` included), unknown flags, JSON lines schema, JSON export, `handover`, and every exit code of REQ-CLI-004 and 014 to 020 (1 for an ingest that fails after it starts; 2 for an ambiguous selector; 4 while another process holds the writer lock, and a wait with `--wait`; 5 without `--migrate`; 6 on a newer library; 7 on an incomplete root) with its order when several apply; generated ESC, U+009B, OSC 52, OSC 8 and U+202E print no 0x1B byte, no C1 control and no bidi code point, and JSON output carries each as an escape and parses back to the original strings; `--raw` to the terminal exits 2 and writes nothing to standard output | REQ-CLI-001, 003 to 006, 009 to 012, 014 to 025, 028 |
 | Packaging test: read every fuse with `@electron/fuses`; run `viewsesh --version` and the smoke suite through the launcher on the release artifact; start it with each debugging switch and see it exit with no window, the library unopened and no debugging port listening | REQ-CLI-008, 026, 027, REQ-SEC-014, 019 |
 | A scripted session over hostile fixtures: every product log is inside the library or, while no library is open, in `logs/` under RFC-0013's state role, with its permissions, and none holds fixture content or the home path | REQ-SEC-020, 048, 049 |
-| CLI tests under plain Node 26: `ingest`, `verify` of a target with and without a library, `export --out` and `handover` each run to completion under the model; `process.permission.has` gives the granted paths in the CLI and its parse process; a write into the chosen root or the `verify` target, a worker start and a network connect each fail with `ERR_ACCESS_DENIED`; the CLI's `work/<id>/` under RFC-0013's cache role is gone after the command | REQ-SEC-021, 400 |
+| CLI tests under plain Node 26: `ingest`, `verify` of a target with and without a library, `export --out` and `handover` each run to completion under the model, and so does `diagnostics` with no library, with a library and with a library it refuses; `process.permission.has` gives the granted paths in the CLI and its parse process; a write into the chosen root or the `verify` target, a worker start and a network connect each fail with `ERR_ACCESS_DENIED`; the CLI's `work/<id>/` under RFC-0013's cache role is gone after the command | REQ-SEC-021, 400 |
 | Unit: every window's `webPreferences`; the protocol response CSP; navigation and window handlers; the permission handler | REQ-SEC-001, 004, 005, 008, 030 |
 | E2E: an http image, a CSS `url()` and an inline script, injected through a test-only hook (record content cannot create an image, a style or a script, REQ-UI-007), are blocked by CSP in the app and export windows, no request reaches the test server, and the log holds the host and URL only as hashes | REQ-SEC-003, 004, 031 |
-| Unit: `..`, `%2e%2e`, encoded backslashes, absolute paths and symlinks get 404 | REQ-SEC-006, 022 |
-| E2E: IPC from a child frame and another origin is rejected; every channel but drop resolution rejects raw path strings, reused tokens and another window's tokens, and logs a rejected path only as its hash; a contract test lists every bridge function and shows none passes a main-world string to the drop-resolution channel; a synthetic `new File()` gets no token; the GUI started with a path argument and a `second-instance` event ingests nothing | REQ-SEC-002, 007, 015, 017, 023 to 029, 401 |
+| Unit: `..`, `%2e%2e`, encoded backslashes, absolute paths and symlinks get 404; the app:// scheme is registered without `bypassCSP` | REQ-SEC-006, 022 |
+| E2E: IPC from a child frame and another origin is rejected; every channel but drop resolution rejects raw path strings, reused tokens and another window's tokens, and logs a rejected path only as its hash; a contract test lists every bridge function and shows none passes a main-world string to the drop-resolution channel; a synthetic `new File()` gets no token; the GUI started with a path argument and a `second-instance` event ingests nothing; in `--cli` mode, a path offered only through another source is never read | REQ-SEC-002, 007, 015, 017, 023 to 029, 401 |
 | Lint over first-party source (Biome, approved under D7141-069: `noRestrictedImports`, `noRestrictedGlobals`, `noDangerouslySetInnerHtml`, `noRestrictedElements` and GritQL plugins, each with a must-fail fixture), since bundled libraries such as React contain the banned sinks; a bundle scan for network modules only, which finds them only in the modules RFC-0010 REQ-SEC-309 names; startup replaces the globals in every process but the update process and in each worker thread before any module loads (RFC-0012 REQ-SEC-463's test) | REQ-SEC-009, 011, 032 |
 | OS-level network accounting (Linux: a network namespace with no route and a connect audit; macOS and Windows: firewall or ETW audit) over a scripted app session and a CLI ingest, verify and export, the CLI run under the `tool-pins.json` floor Node (`floor` job; Node 24, whose `--permission` does not block network connects) and under the current release: with updates off, no connection and no DNS query; with updates on, against the release artifact (RFC-0010 test plan), connections and DNS queries only by or for the update process, to RFC-0010 REQ-SEC-301's hosts, and none by the CLI | REQ-SEC-010 |
-| Unit: page caps; kill the utility process mid-ingest, the renderer and the export window mid-render: a utility process appends each `process-exit` entry with its fields (plus `ingest-interrupted` for the ingest), the stopped job is reported and not run again, queued jobs survive, and a spy shows the main process opening no database file; three kills within 60 s stop the restarts with a message; pending entries survive a quit and a kill of the main process and are appended, before any other job, at the next start, a pending file whose ID the log already holds is not appended again, and pending files are owner-only on macOS and Linux and, on Windows, read only inherited ACEs (`Get-Acl`); kill the update process mid-check and find no custody entry | REQ-SEC-012, 013, 016, 033 to 046 |
+| Unit: page caps; kill the utility process mid-ingest, the renderer and the export window mid-render: a utility process appends each `process-exit` entry with its fields (plus `ingest-interrupted` for the ingest), the stopped job is reported and not run again, queued jobs survive, and a spy shows the main process opening no database file; three kills within 60 s stop the restarts with a message; pending entries survive a quit and a kill of the main process and are appended, before any other job, at the next start, a pending file whose ID the log already holds is not appended again, and pending files are owner-only on macOS and Linux and, on Windows, read only inherited ACEs (`Get-Acl`); kill the update process mid-check and find no custody entry; a parse process killed by the watchdog is reported as a limit outcome and writes no `process-exit` entry | REQ-SEC-012, 013, 016, 033 to 046 |
 
 ## Unresolved questions
 
@@ -1082,27 +1139,36 @@ second exits.
   (REQ-UI-015, 065). The question stays open until the manual drag per
   OS (test plan) is recorded, since CDP does not exercise the OS's own
   drag data.
-- Are 1 s and 500 ms right for the reference machine? Answered by
-  [spike 7141-65](../docs/research/7141-65-100k-rows.md): yes, keep both.
-  The open took 304 to 312 ms (medians of five, the final run's four
-  jobs) on the CPU GitHub assigned most often and 550 ms on the slowest
-  seen. The first 50 results of each of three unranked FTS5 queries
-  (rare, common, prefix) took 2.7 to 19.9 ms; RFC-0012's search process
-  is still to be measured. Scrolling dropped at most one frame of 601.
-  REQ-UI-105 now bounds the work per frame, since a 60 Hz display spaces
-  frames 16.7 ms apart, and REQ-UI-114 the dropped frames. Those figures
-  come from GitHub's runners, the reference machine until v1.16; the
-  reference machine is now the commander's Mac (D7141-149), where the
-  targets are measured again before they gate.
+- Are 1 s and 500 ms right for the reference machine? Suggested answer:
+  keep both, with REQ-UI-105's and 114's bounds, as the targets. GitHub's
+  runners met them in
+  [spike 7141-65](../docs/research/7141-65-100k-rows.md): the open took
+  304 to 312 ms (medians of five, the final run's four jobs) on the CPU
+  GitHub assigned most often and 550 ms on the slowest seen. The first 50
+  results of each of three unranked FTS5 queries (rare, common, prefix)
+  took 2.7 to 19.9 ms; RFC-0012's search process is still to be measured.
+  Scrolling dropped at most one frame of 601. REQ-UI-105 now bounds the
+  work per frame at 96% of the frame interval (Terms), 16 ms at the
+  runners' 60 Hz, and REQ-UI-114 the dropped frames; the spike's 120 Hz
+  macOS comparison measured the work at 0.5 ms at p95. Those runs show the
+  targets are reachable; they do not judge them (D7141-149). The first run
+  on the reference machine checks every target before it gates, and a
+  target it changes after acceptance takes a new ID (D7141-041).
 - When does the app move to Electron 46? Suggested answer: start on 45.6.2;
-  move when 46 is stable.
+  the automated pin pull request moves it to 46 once that release is 30
+  days old (D7141-094), or at once for a security release (D7141-070), and
+  "Versions and patches" follows.
 - Which Markdown parser does the content renderer use? Suggested answer: a
   CommonMark parser that emits a syntax tree with source positions, runs in
   linear time on hostile input, and passes tool evaluation; or a small
   in-repo parser for the allow-listed subset. Never one that emits HTML
   strings.
 - Where do message text, tool name, arguments, command line, result,
-  command output and a field's tab width come from? Suggested answer:
-  RFC-0003's field catalog gains a render role and an optional tab width
-  per field; until it has them, a field with no role renders as a code
-  block, its tab width 8.
+  command output and a field's tab width come from? Answered in RFC-0003
+  v1.6: its field catalog gives every field one render role and may give
+  a tab width (RFC-0003 REQ-ING-037, 038); a field whose adapter states no
+  role has the role `other` and renders as a code block, its tab width 8.
+- Which fonts does the app bundle? Suggested answer: openly licensed
+  interface and monospace families, each through tool evaluation
+  (AGENTS.md hard rules), the monospace one giving East Asian Wide and
+  Fullwidth characters two columns (Design, "Code blocks").

@@ -26,27 +26,34 @@ v1.4 (2026-12-09): independent doc review 305f-7-docrev-codeql (RFI
 7141-98 tied to RFI 305f-1; "Use in viewsesh", "Advisories" and "Hard
 blocks and yellow flags" say the approval is given; the upload bullet of
 "Recommended method" reworded; the Verdict and Status rewrapped).
+v1.5 (2026-12-10), mission 305f-7-records-v2: "Recommended method" quotes
+the "Toolchain pins" row RFC-0008 v1.15 adds for the bundle's age, which
+arrives with pull request #47 (doc review 305f-15-11's finding).
+v1.6 (2026-12-10): independent doc review 305f-7-docrev3-ci (the Status
+and "Verdict" cite D7141-119, the approval's decision row; the bundle's
+age gets its own bullet in "Recommended method", its quote cited as S16,
+pull request #47's branch).
 
 Status: approved by explicit exception for the advisories in the npm
 packages the Action locks (RFI 7141-98, raised as RFI 305f-1; the
-commander, 2026-12-09: "98) approved"; section "Advisories"); the session
-commander records the decision row later. Phase 2 test: passed on
-2026-12-09 on `ubuntu-24.04`, in run 48383477310 of a throwaway workflow
-on branch `spike/305f-1-codeql`, for `javascript-typescript` and
-`actions`, with nothing uploaded to the repository's code scanning
-(section "Phase 2 test"). Not run on macOS or Windows, where viewsesh
-does not run it.
+commander, 2026-12-09: "98) approved"; section "Advisories"), recorded
+as D7141-119. Phase 2 test: passed on 2026-12-09 on `ubuntu-24.04`, in
+run 48383477310 of a throwaway workflow on branch `spike/305f-1-codeql`,
+for `javascript-typescript` and `actions`, with nothing uploaded to the
+repository's code scanning (section "Phase 2 test"). Not run on macOS or
+Windows, where viewsesh does not run it.
 
 ## Verdict
 
-Approved by explicit exception (RFI 7141-98). The CodeQL Action is GitHub's
-own (the verified `github` organization), MIT, very active, and the only way
-to run the CodeQL analysis that RFC-0008's `codeql.yml` names for
-`javascript-typescript` and `actions`. No advisory naming the Action
-affects v4.39.3. But its lockfile holds 16 published advisories in 6 npm
-packages it ships, one critical (`cross-spawn`, Windows only) and 4 high.
-v4.39.6 locks none of them, only one new low one, but is not 30 days old
-until 2027-01-08 (section "Advisories"). Two disclosures go with it:
+Approved by explicit exception (D7141-119, RFI 7141-98). The CodeQL
+Action is GitHub's own (the verified `github` organization), MIT, very
+active, and the only way to run the CodeQL analysis that RFC-0008's
+`codeql.yml` names for `javascript-typescript` and `actions`. No
+advisory naming the Action affects v4.39.3. But its lockfile holds 16
+published advisories in 6 npm packages it ships, one critical
+(`cross-spawn`, Windows only) and 4 high. v4.39.6 locks none of them,
+only one new low one, but is not 30 days old until 2027-01-08 (section
+"Advisories"). Two disclosures go with it:
 
 - The CodeQL bundle it runs is not open source, and its terms allow it
   only for open-source code, in CI only on GitHub.com (section "Facts").
@@ -287,10 +294,14 @@ jobs:
   the one with a single low advisory, from 2027-01-08T11:04:59Z.
   Dependabot moves the SHA (D7141-094); `tools: linked` then moves the
   bundle with it, and the pull request names this record (REQ-BLD-088).
-  Each bundle is a release of the same repository. RFC-0008's "Toolchain
-  pins" table does not cover its age, and with `tools: linked` it is
-  older than the Action that ships it (2.27.4 is 2 days older than
-  v4.39.3).
+- The bundle's age: each bundle is a release of the same repository, and
+  with `tools: linked` it is older than the Action that ships it (2.27.4
+  is 2 days older than v4.39.3). RFC-0008 v1.15, which arrives with pull
+  request #47, adds a "Toolchain pins" row for it: "A version an Action
+  installs by default (the CodeQL bundle under `tools: linked`)", pinned
+  by "the Action's `src/defaults.json` at its pinned commit", its age
+  counted from "the `published_at` of the bundle's GitHub release, in the
+  Action's repository" (S16).
 
 ## Phase 2 test
 
@@ -376,7 +387,7 @@ branches to it (2026-12-09, review after; RFI 305f-6, raised as RFI
 
 ## Sources
 
-Accessed 2026-12-09 (UTC).
+Accessed 2026-12-09 (UTC), S16 on 2026-12-10.
 
 - S1: `gh api "repos/github/codeql-action/releases?per_page=40"` and
   `gh api repos/github/codeql-action/releases/tags/<tag>` for v4.39.3 to
@@ -428,3 +439,6 @@ Accessed 2026-12-09 (UTC).
 - S15: `nobul-tech/viewsesh` run 48383477310, read with
   `gh run view 48383477310 --log` (runner image, token permissions,
   `init` and `analyze` lines, the SARIF summary step)
+- S16: RFC-0008 v1.15 on pull request #47's branch, read with
+  `git show origin/feature/305f-15-ci:rfcs/0008-repository-build-release.md`
+  ("Versions" and the "Toolchain pins" table)
