@@ -35,7 +35,17 @@ Versions:
   for canaries in 7141-80's wording. Sources read 2026-12-10: GitHub's
   "Events that trigger workflows" (`schedule`) and Apple's "Scheduling
   Timed Jobs" in the browser, and `man launchd.plist` and
-  `man launchctl` on macOS 27.
+  `man launchctl` on macOS 27. Then, on orchestrator 7141-81's word,
+  with `main` merged in: RFC-0004's T26 is cited where v1.1 called the
+  threat row future work, and the federation rule's subject as saved in
+  the immutable form on 2026-12-10 (RFC-0008 v1.14), so the `harness-eval`
+  job waits for Claude Code's record and pin alone; REQ-HRN-214 cites
+  RFC-0005's REQ-HRN-255, which supersedes REQ-HRN-055; REQ-HRN-245 and
+  246 and "Live probes" follow RFC-0005 v1.7's "Context profiles" (five
+  layers, placeholders resolved to fixture files, REQ-HRN-253, 255 to
+  257), with a new open probe for Cursor's `sessionStart` output; the
+  gate-decision action sets `agents/gate-modes.json` as RFC-0005 v1.7
+  does.
 - v1.1 (2026-12-09, mission 7141-76-oidc-docs): the commander answered
   RFIs 7141-118 and 7141-119 (D7141-142, D7141-143). Claude Code's live
   and behavioural tiers also run in CI, signed in through GitHub OIDC
@@ -204,12 +214,12 @@ artifacts" are the files listed in Design, "Harness artifacts".
 | REQ-HRN-211 | For each area rule and each directory guide, `npm run harness:live` shall run one headless Claude Code session that reads one file of that area or directory, with a probe hook that logs every `InstructionsLoaded` event. [example] |
 | REQ-HRN-212 | If a Claude Code probe logs no `InstructionsLoaded` event for the rule or guide it expects, or no event at all, then `npm run harness:live` shall fail that probe and name the file it expected. [example] |
 | REQ-HRN-213 | While the line probe of Design, "Live probes", finds the agent CLI 1.x line, `npm run harness:live` shall, for each area rule, run one headless agent CLI 1.x session that reads one file of that area, with a canary line written for that run into each area's generated `.mdc` rule, and fail the probe unless one of up to three such sessions reports its own area's canary and only that one. [example] |
-| REQ-HRN-214 | If a Claude Code subagent of a type that Design, "Live probes" lists starts in a live run and the `subagent-context` hook (RFC-0005 REQ-HRN-055) logs no run for it, then `npm run harness:live` shall fail that probe. [example] |
+| REQ-HRN-214 | If a Claude Code subagent of a type that Design, "Live probes" lists starts in a live run and the `subagent-context` hook (RFC-0005 REQ-HRN-255) logs no run for it, then `npm run harness:live` shall fail that probe. [example] |
 | REQ-HRN-215 | `npm run harness:live` shall run each open probe of Design, "Live probes", and report its answer (`loaded`, `not loaded` or `error`) as information, with the run's result unchanged. [example] |
 | REQ-HRN-216 | Each live run shall record, under `viewsesh/harness-eval/` in the common git directory (`git rev-parse --git-common-dir`), the harness name and version, the model, the date, the commit and each probe's result. [example] |
 | REQ-HRN-217 | When the `session-context` hook (RFC-0005 REQ-HRN-010) finds that the installed Claude Code or agent CLI version differs from the version of the last live run recorded on this machine, it shall print that the live tier has yet to run on the installed version. [example] |
-| REQ-HRN-245 | For each context profile of RFC-0005 (for `code-agent`, each area rule; for `rfc-writer`, one RFC per run, in turn), `npm run harness:live` shall run one headless Claude Code session started as that profile starts, and fail the probe, naming the file or the excess, unless its `InstructionsLoaded` events name the profile's always-loaded files and area rule, its `subagent-context` log holds a run when the profile starts as a subagent, every file of its read-in-full layer is read whole before the session's first answer, and those files total no more characters than the profile's budget. [example] |
-| REQ-HRN-246 | While the line probe finds the agent CLI 1.x line, for each context profile as REQ-HRN-245 chooses them, `npm run harness:live` shall run headless agent CLI sessions started as that profile starts, with a canary line written for the run into each always-loaded file, the profile's area rule and each file of its read-in-full layer, and fail the probe unless, of up to five sessions, one reports each of those canaries and no other area rule's before three sessions report without them, a session that declines to print canaries counting as no answer. [example] |
+| REQ-HRN-245 | For each context profile of RFC-0005 (for `code-agent`, each area rule; for `rfc-writer`, one RFC per run, in turn), `npm run harness:live` shall run one headless Claude Code session started as RFC-0005, "How a profile reaches an agent", starts that profile, its placeholders resolved to fixture files (Design, "Live probes"), and fail the probe, naming the file or the excess, unless its `InstructionsLoaded` events name the files of the profile's always-loaded and area-rule layers, the hook of its hook layer logs the block RFC-0005 REQ-HRN-255 or 256 gives it, every file of its read-in-full layer, as `docs/engineering/context-profiles.md` (RFC-0005 REQ-HRN-253) lists it, is read whole before the session's first answer, and those files total no more characters than the profile's budget. [example] |
+| REQ-HRN-246 | While the line probe finds the agent CLI 1.x line, for each context profile as REQ-HRN-245 chooses them, `npm run harness:live` shall run headless agent CLI sessions started as RFC-0005 starts that profile, its placeholders resolved to fixture files, with a canary line written for the run into each file of the profile's always-loaded and area-rule layers and of its read-in-full layer, and fail the probe unless, of up to five sessions, one reports each of those canaries and no other area rule's before three sessions report without them, a session that declines to print canaries counting as no answer. [example] |
 
 ### Behavioural tier
 
@@ -316,12 +326,13 @@ repository was created after
 `repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:ref:refs/heads/main`
 (its OIDC settings report `use_immutable_subject: true`;
 [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc),
-"Immutable subject claims"), which that exact subject never matches: the
-rule's subject takes the immutable form before `harness-eval.yml` can
-sign in (Unresolved questions). A job in a GitHub environment presents
-`environment:<name>` in place of the `ref:` part, which the rule
-refuses, so `harness-eval.yml` runs in no environment and REQ-HRN-234
-keeps it to `main`. The federation spike (D7141-145) exchanged a token
+"Immutable subject claims"), which that exact subject never matches. The
+commander saved the rule's subject in the immutable form on 2026-12-10
+([RFC-0008](0008-repository-build-release.md) v1.14), untested on `main`
+until the first `harness-eval.yml` run. A job in a GitHub environment
+presents `environment:<name>` in place of the `ref:` part, which the
+rule refuses, so `harness-eval.yml` runs in no environment and
+REQ-HRN-234 keeps it to `main`. The federation spike (D7141-145) exchanged a token
 on the unmerged `spike/anthropic-wif` branch and got an answer from
 `/v1/messages` (run 48429519362, attempt 1); after the rule was
 narrowed, its re-run (attempt 2) was refused with
@@ -337,8 +348,8 @@ process its own file, rewritten with a fresh token every two minutes,
 which Claude Code reads each time it exchanges a token. The two
 `ACTIONS_ID_TOKEN_REQUEST_*` variables stay out of the harness's
 environment, so an agent under test has no way to ask GitHub for a
-token; it can still read its own token file, a residual risk for
-RFC-0004's threat row (Unresolved questions).
+token; it can still read its own token file, a residual risk that
+[RFC-0004](0004-threat-model.md) T26 records.
 
 Claude Code ranks federation credentials below `ANTHROPIC_AUTH_TOKEN`,
 `ANTHROPIC_API_KEY`, `apiKeyHelper` and `CLAUDE_CODE_OAUTH_TOKEN`, a named
@@ -498,7 +509,7 @@ Owners:
 |---------|----------|--------|-------|----------|
 | Deterministic tier fails (golden file, must-fail proof, deny example, skill lint, grader test) | `npm run check` | fix in the same pull request | PR author | before merge |
 | Always-loaded text over budget | REQ-HRN-204 | move detail to an area rule or a linked file, or raise the budget in this RFC with its reason | PR author | before merge |
-| Profile over its budget | RFC-0005's profile check | move files from read-in-full to search-on-demand, or raise the budget in RFC-0005 with its reason | PR author | before merge |
+| Profile over its budget | RFC-0005's profile check (REQ-HRN-254) | move files from read-in-full to search-on-demand, or raise the budget in RFC-0005 with its reason | PR author | before merge |
 | Live probe fails (area rule, guide, subagent context, profile, line) | `harness:live` | fix-forward pull request; if a harness release caused it, change the rule's delivery and RFC-0005's "What reaches each agent" row | session commander | 7 days |
 | Behavioural regression | REQ-HRN-230 | revert the harness change that caused it, or fix forward; if a harness or model release caused it, pin the earlier model in `models.json` and open a fix | session commander | 7 days |
 | A rule shows nothing (its cases pass with and without it) | REQ-HRN-223 | harden the case, or remove the rule, recording the removal in `docs/decisions.md` | session commander | next harness review |
@@ -508,7 +519,7 @@ Owners:
 | An open probe's answer changes from the last recorded run's | REQ-HRN-215 | change RFC-0005's "What reaches each agent" row | session commander | 7 days |
 | The installed harness version has no live run | REQ-HRN-217 | run the live tier before the next harness-artifact merge; `harness:scheduled` runs it for the harnesses it runs | session commander | 1 day |
 | A scheduled run is overdue | REQ-HRN-242 | run it, or fix the schedule | maintainer (the Mac), session commander (CI) | 1 day |
-| A gate's decision trigger is reached | RFC-0005's `gates:review` | record the decision (enforce, or stay in observe with a new trigger) in `docs/decisions.md`, review after, or ask the commander by RFI | session commander | 7 days |
+| A gate's decision trigger is reached | RFC-0005's `gates:review` (REQ-HRN-263, 264) | in one pull request, record the decision in `docs/decisions.md`, review after, and set the gate's mode in `agents/gate-modes.json`: `enforce`, or `observe` with a new `since` and `decide-after` under `decisions.<gate>`; or ask the commander by RFI | session commander | 7 days |
 | Harness review due | REQ-HRN-249 | run the harness review (agentic development, section K) and close the issue with its record | session commander; the maintainer reads it | 7 days |
 | An outcome issue passes its due date | `session-context`, the harness review | the harness review records why and sets a new date, or reverts the change behind it | session commander | the harness review |
 
@@ -654,21 +665,42 @@ version string, and no 1.x probe runs (REQ-HRN-213, 246). The agent CLI
 2.x becomes supported.
 
 **Profile probes** (REQ-HRN-245, 246) check each context profile of
-RFC-0005, "Context profiles": an agent of that profile starts with its
-always-loaded files and area rule, reads its read-in-full files, and
-stays within its budget. `docs/engineering/context-profiles.md`
-(RFC-0005) lists each profile's files and budget, `code-agent` per area
-rule and `rfc-writer` per RFC. In Claude Code the evidence is the
-`InstructionsLoaded` events, the `subagent-context` log for a profile
-that starts as a subagent, and the stream-json trace's Read calls: each
-read-in-full file read whole, with no offset or limit, before the
-session's first assistant text, and the sizes of those files summed
-against the budget. In the agent CLI the evidence is the canaries.
-`code-agent` is probed once per area rule; `rfc-writer` on one RFC per
-run, in turn through the RFC index, which keeps a run's sessions
-bounded. Research 7141-80 probed no hooks, subagents, glob area rules,
-user rules or the 2.x terminal: REQ-HRN-213 probes the glob area rules,
-and the open probes below, one added for user rules, hold the rest.
+RFC-0005, "Context profiles", layer by layer: always loaded, added by a
+hook, added by an area rule, read in full. The fifth layer, searched on
+demand, depends on the task and is left to the behavioural tier.
+`docs/engineering/context-profiles.md` (RFC-0005 REQ-HRN-253) gives each
+profile's files and budget, `code-agent` resolved per area rule and
+`rfc-writer` per RFC. Each probe starts its agent as RFC-0005, "How a
+profile reaches an agent", says: a delegation prompt that names the
+profile, quotes its body and lists its resolved files for the delegate
+profiles; the generated reviewer subagents, which carry their profile
+(RFC-0005 REQ-HRN-257); and a session at the root for
+`session-commander`. The probe resolves the placeholders the delegating
+agent or reviewer fills in RFC-0005 (`{brief}`, `{named}`, `{diff}`,
+`{file}`) with a fixture brief and fixture files in the temporary
+repository, and the generator's (`{area}`, `{rfc}`) by the resolution it
+probes.
+
+- In Claude Code, the evidence is the `InstructionsLoaded` events for
+  the always-loaded and area-rule layers; for the hook layer, the
+  probe's log of each hook's output, which holds `subagent-context`'s
+  profile paths, and a reviewer's own profile path (RFC-0005
+  REQ-HRN-255), or `session-context`'s profile list (REQ-HRN-256); and
+  the stream-json trace's Read calls for the read-in-full layer: each
+  file read whole, with no offset or limit, before the session's first
+  assistant text, and the sizes of those files summed against the
+  budget.
+- In the agent CLI, the evidence is the canaries of the always-loaded,
+  area-rule and read-in-full layers. Its hook layer is `sessionStart`'s
+  output, an open probe below.
+- `code-agent` is probed once per area rule; `rfc-writer` on one RFC per
+  run, in turn through the RFC index, which keeps a run's sessions
+  bounded.
+
+Research 7141-80 probed no hooks, subagents, glob area rules, user rules
+or the 2.x terminal: REQ-HRN-213 probes the glob area rules, and the open
+probes below, two added for `sessionStart` output and user rules, hold
+the rest.
 
 REQ-HRN-217 reads the installed harness versions through RFC-0007's
 attestation adapters ("Filling the values"), the one place that knows
@@ -693,6 +725,9 @@ Open probes (REQ-HRN-215), each a question the docs leave open:
   hooks page states both.)
 - Does a Cursor read-only subagent still run tests in a temporary
   checkout? (RFC-0005's `readonly` question.)
+- Does a headless agent CLI 1.x session receive the `session-context`
+  output of Cursor's `sessionStart` hook, the hook layer of the
+  `session-commander` profile (RFC-0005 REQ-HRN-256)?
 - How many characters do the user's own Cursor rules
   (`~/.cursor/rules/`) add to an agent CLI session's always-loaded text?
   (7141-80 did not measure them; the probe reads their sizes and writes
@@ -788,19 +823,21 @@ Made with v1.2: [agentic development](../docs/engineering/agentic-development.md
 v1.17, section K ("Mistake to rule", "Rule-to-check map", "Harness
 review"). Still to make, each by its own pull request:
 
-- [RFC-0005](0005-agent-harness.md) (Accepted; mission 7141-81's pull
-  request 1): the context profiles and `docs/engineering/context-profiles.md`
-  that REQ-HRN-245 and 246 probe, and `session-context`'s report of
-  REQ-HRN-244 beside REQ-HRN-217's notice, within REQ-HRN-010's 10,000
-  characters.
+- [RFC-0005](0005-agent-harness.md) (Accepted): v1.7, mission 7141-81's
+  pull request 1, specifies the context profiles REQ-HRN-245 and 246
+  probe (REQ-HRN-250 to 257), supersedes REQ-HRN-055 by REQ-HRN-255,
+  which REQ-HRN-214 cites, and adds `gates:review` (REQ-HRN-263, 264). Still
+  to make: `session-context` prints REQ-HRN-244's report beside
+  REQ-HRN-217's notice and REQ-HRN-256's profile list, within
+  REQ-HRN-010's 10,000 characters.
 - [RFC-0008](0008-repository-build-release.md) (Accepted): "Script
   contract" adds `harness:scheduled`; "CI workflows" gives
   `harness-eval.yml` its `harness-status` job, which lands with
   `harness:scheduled`, and its `harness-eval` job, which keeps the row's
   conditions; `.github/settings.json`'s labels add `harness-eval`.
-- [RFC-0004](0004-threat-model.md): the threat row of "Unresolved
-  questions" also names the local scheduled run's residual risk
-  ("Security and privacy").
+- [RFC-0004](0004-threat-model.md): T26 holds the CI threat; a threat
+  row names the local scheduled run's residual risk ("Security and
+  privacy").
 - `docs/features.json`: features for REQ-HRN-238 to 249 once this RFC is
   accepted (mission 7141-70).
 
@@ -862,9 +899,8 @@ review"). Still to make, each by its own pull request:
   can mint Anthropic access while the job runs. The federation rule
   accepts only `main`, and the job runs with read-only contents
   (REQ-HRN-234); each Anthropic token lasts minutes, and the harness
-  never sees the token request (REQ-HRN-237). RFC-0004 gains a threat
-  row for this and its residual risk before `harness-eval.yml` is added
-  (Unresolved questions).
+  never sees the token request (REQ-HRN-237). RFC-0004 T26 holds this
+  threat and its residual risk.
 - Anthropic's usage limits "assume ordinary, individual usage of Claude
   Code and the Agent SDK"
   ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance.md)).
@@ -911,8 +947,8 @@ review"). Still to make, each by its own pull request:
 | Unit with a recorded issues API: a run opens the status issue when none is open, rewrites only its harnesses' rows and keeps the others, row for row; property: the body holds only figures, IDs, versions, model names and commits | REQ-HRN-241 |
 | Workflow check: the `harness-status` job runs weekly with `contents: read` and `issues: write` only and no `id-token`; unit with a recorded issues API and an injected clock: a harness last run 9 days ago, and one never run, each get the overdue issue or a comment on the open one, and one run 8 days ago gets none; `harness:scheduled` does the same each day | REQ-HRN-242 |
 | Unit with recorded `gh` output: `status.json` holds each harness's last run and each open `harness-eval` and gate issue with its number, title, outcome, owner and due date, and is written on a day that runs no tier; unit with an injected clock and no network (spy): `session-context` prints each open action, marks those past their due date, names each harness more than 8 days behind and the file's age, prints that no status is recorded when the file is absent, and its snapshot holds only paths, states, counts and IDs | REQ-HRN-243, 244 |
-| Integration with a fake `claude` replaying recorded events and stream-json traces, over generated profiles: a profile whose always-loaded file or area rule has no `InstructionsLoaded` event fails, named; a subagent profile with no `subagent-context` run fails; a read-in-full file read with an offset or limit, or after the first answer, fails, named; read-in-full files over the budget fail with the excess; `code-agent` gets one probe per area rule and `rfc-writer` a different RFC in each of two runs | REQ-HRN-245 |
-| Integration with a fake `agent` replaying recorded answers, over generated profiles: a session printing every expected canary passes; one missing a canary, three times, fails; one printing another area rule's canary fails; declining sessions count as no answer, and five sessions with no pass fail; under the 2.x line no profile probe runs | REQ-HRN-246 |
+| Integration with a fake `claude` replaying recorded events, hook logs and stream-json traces, over generated profiles and a generated `context-profiles.md`: each profile starts as RFC-0005 starts it, with `{brief}`, `{named}`, `{diff}` and `{file}` resolved to fixture files; a file of the always-loaded or area-rule layer with no `InstructionsLoaded` event fails, named; a hook log without the profile paths, a reviewer's own profile path or `session-context`'s profile list fails; a read-in-full file read with an offset or limit, or after the first answer, fails, named; read-in-full files over the budget fail with the excess; `code-agent` gets one probe per area rule and `rfc-writer` a different RFC in each of two runs | REQ-HRN-245 |
+| Integration with a fake `agent` replaying recorded answers, over generated profiles: canaries go into the files of the always-loaded, area-rule and read-in-full layers, placeholders resolved to fixture files; a session printing every expected canary passes; one missing a canary, three times, fails; one printing another area rule's canary fails; declining sessions count as no answer, and five sessions with no pass fail; under the 2.x line no profile probe runs | REQ-HRN-246 |
 | Integration with scripted trial results: a rule whose mean pass rate is below the highest target among its cases is reported below target with the rule, harness, model, target and value; one at its target is not, and a rule with target 1 and one failed trial is reported | REQ-HRN-247 |
 | Unit over generated run records: a run whose mean cost per trial is above twice the median of the four latest earlier runs' is a cost spike, naming them; one at twice is not; a harness and model with three earlier runs gets no check; a `--compare` run with twice the trials and the same cost per trial is no spike | REQ-HRN-248 |
 | Unit with a recorded issues API and an injected clock: the `harness-status` job opens `Harness review due: <date>` when the last such issue was opened 28 days before or none exists, and none when one was opened 27 days before; the body links the status issue and lists each open outcome and gate issue with its due date, those past it marked | REQ-HRN-249 |
@@ -938,12 +974,13 @@ review"). Still to make, each by its own pull request:
   review e44a-3's finding M2)? Answered by the commander (D7141-142,
   D7141-143, quoted in Motivation): no; Claude Code's tiers run in CI
   through OIDC federation, and Cursor's on his machine. Before
-  `harness-eval.yml` is added: Claude Code's tool-evaluation record and
-  exact pin (D7141-080), moved by the `pin-bump` job like any pin
-  (RFC-0008 REQ-BLD-094), RFC-0004's threat row, and the federation
-  rule's subject in this repository's immutable format (Design, "Where
-  the tiers run"). The federation rule is already limited to `main`
-  (D7141-142, saved 2026-12-09). These hold back the `harness-eval` job
+  `harness-eval.yml`'s `harness-eval` job is added: Claude Code's
+  tool-evaluation record and exact pin (D7141-080), moved by the
+  `pin-bump` job like any pin (RFC-0008 REQ-BLD-094). The other
+  preconditions are met: RFC-0004 T26 holds the threat (RFC-0004 v1.19),
+  and the federation rule, limited to `main` (D7141-142), has its subject
+  in this repository's immutable format since 2026-12-10 (Design, "Where
+  the tiers run"). The record and pin hold back the `harness-eval` job
   only: the `harness-status` job needs none of them, and until the
   `harness-eval` job runs, `harness:scheduled` runs Claude Code's tiers
   ("Schedules").
