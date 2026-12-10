@@ -35,7 +35,7 @@ Versions:
   `M.m.p` release of the `.node-version` major no later than the pinned
   one, since `engine-strict` would refuse the pinned Node under a later
   floor (RFI 305f-7, review after); and that the oracle runner tries
-  `python3.<minor>`, `python3`, `python`, then on Windows `py -<minor>`
+  `python3.<minor>`, `python3`, `python`, then on Windows `py -3.<minor>`
   and `py -3`, keeping the first interpreter of `.python-version`'s minor
   version (RFI 305f-9). "Script contract": `ci:fetch-tool` installs into
   `.tools/` and adds to `GITHUB_PATH`; `ci:secret-scan` resolves each
@@ -57,7 +57,13 @@ Versions:
   records this mission's changes. Doc review 305f-15-11, no requirement
   changed: the wording and wrapping of these changes, and REQ-BLD-104's
   row moved after REQ-BLD-094's. On its RFI 305f-15-11-1, REQ-BLD-088's
-  test row adds the CodeQL bundle among the pins it changes.
+  test row adds the CodeQL bundle among the pins it changes. Doc review
+  77c7-1-docrev-rfc8 after the merge with v1.15 and v1.16, no requirement
+  changed: `py -3.<minor>` in place of `py -<minor>`; `report-failure`'s
+  `issues: write` limit scoped to `platforms.yml` in "CI workflows";
+  "Toolchain pins" "Records:" and "Changes other documents need" updated
+  for D7141-113, D7141-119, pull request #19's `test` script and pull
+  request #47's `.gitignore` and `docs/features.json`.
 - v1.16 (2026-12-10, mission ba50-8-rfc8-gates of orchestrator
   7141-81-context-evals; by pull request, D7141-056): Design text for the
   commander's D7141-152 (every harness evaluation runs on a schedule, and
@@ -1101,7 +1107,7 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   installs it with `actions/setup-python`, pinned by commit SHA
   (REQ-SEC-152); no Python package is installed (REQ-BLD-077). The
   TypeScript test that runs an oracle tries, in order, `python3.<minor>`,
-  `python3`, `python` and, on Windows, `py -<minor>` and `py -3`, keeps
+  `python3`, `python` and, on Windows, `py -3.<minor>` and `py -3`, keeps
   the first interpreter whose version has the `.python-version` minor
   version, starts it with `-I`, and fails naming the required release when
   none has it (RFI 305f-9); `ci:versions` finds Python the same way
@@ -1169,11 +1175,13 @@ and their later security patch releases fall under D7141-070
 (D7141-082). The first-party Actions (`actions/checkout`,
 `actions/setup-node`, `actions/setup-python`) are approved by explicit
 exception for the advisories in the npm packages they bundle, and are
-re-pinned when fixed releases ship; with the scaffolding, `setup-node`
-gives way to the checksum-verified Node download of REQ-BLD-010
-(D7141-093,
+re-pinned when fixed releases ship; in pull request #47, `setup-node`
+gave way to `.github/actions/setup-node`, the checksum-verified Node
+download of REQ-BLD-010 (D7141-093,
 [github-actions.md](../docs/engineering/tool-evaluations/github-actions.md)).
-zizmor, gitleaks, actionlint and npm sbom have their records too.
+The CodeQL and attestation Actions are approved the same way (D7141-119),
+and `gh` (D7141-113), zizmor, gitleaks, actionlint and npm sbom have
+their records too.
 
 ### Builds
 
@@ -1358,10 +1366,10 @@ platform-matrix jobs (`floor`, `electron`, `capability`) and the `e2e`,
 `package` and `bootstrap` jobs live there too, on the Linux x64 runners
 as well (the table below). A run on `main` whose job fails, times out or
 never gets a runner opens one issue, or comments on it while it stays
-open, from a `report-failure` job that alone holds `issues: write`
-(REQ-BLD-095). Its body also names the predetermined action, a
-fix-forward pull request; the owner, the session commander; and the due
-date, seven days after the issue opened
+open, from a `report-failure` job that alone in `platforms.yml` holds
+`issues: write` (REQ-BLD-095). Its body also names the predetermined
+action, a fix-forward pull request; the owner, the session commander; and
+the due date, seven days after the issue opened
 ([RFC-0014](0014-harness-evaluation.md), "Actions"; D7141-152), so
 RFC-0014's `status.json` and `session-context` report it like any other
 open action (REQ-HRN-243, 244). GitHub ends a job that times
@@ -1387,7 +1395,7 @@ Every OS stays tested, only not before a merge.
 | | `package` (artifacts kept 7 days) | three OSes |
 | | `bootstrap` (REQ-BLD-071, 072) | three OSes, before any Node setup step |
 | | `file-tree` ([RFC-0013](0013-application-files-and-logging.md)'s file-tree probe over the `package` job's artifact with fresh roots, its sentinel test, and its location checks against a loopback SMB share on Windows and loopback NFS and SMB mounts on Linux) | three OSes; on Linux with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
-| | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `contents: read` and `issues: write`, the only job with `issues: write`; checkout, Node setup and `ci:fetch-tool gh`, then the pinned `gh`; REQ-BLD-095, D7141-113) | Linux |
+| | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `contents: read` and `issues: write`, the workflow's only job with `issues: write`; checkout, Node setup and `ci:fetch-tool gh`, then the pinned `gh`; REQ-BLD-095, D7141-113) | Linux |
 | `pins.yml`: daily | `pin-bump` (`ci:pin-bump`, REQ-BLD-094) | Linux |
 | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101; its mutant list uploaded as an artifact, "Mutation gate decision") | Linux |
 | `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102; its mutant list uploaded as an artifact, "Mutation gate decision") | `ubuntu-24.04` |
@@ -1934,15 +1942,16 @@ and RFC-0014 v1.2 (pull request #45) list under their "Changes other
 documents need", and changes no other document.
 
 Made by mission 305f-15-ci with v1.17, in pull request #47:
-`.github/tool-pins.json`; the `tools/ci` workspace (`ci:fetch-tool`,
-`ci:secret-scan`, `secret-scan`, `ci:workflow-lint`, `ci:versions`);
-`tools/repo-check`'s checks of REQ-BLD-009, 010, 030, 053, 093 and 095,
-with `yaml` 2.9.1 (D7141-136); the Node setup action
-`.github/actions/setup-node`; and `ci.yml` and `platforms.yml`, which set
-up Node through it, install gitleaks, actionlint and `gh` through
-`ci:fetch-tool`, scan and lint through the contract scripts, run
-`ci:versions` in the `test` jobs and give `report-failure` the pinned
-`gh` (D7141-093, D7141-113).
+`.github/tool-pins.json`; `.gitignore` (`.tools/`); the `tools/ci`
+workspace (`ci:fetch-tool`, `ci:secret-scan`, `secret-scan`,
+`ci:workflow-lint`, `ci:versions`); `tools/repo-check`'s checks of
+REQ-BLD-009, 010, 030, 053, 093 and 095, with `yaml` 2.9.1 (D7141-136);
+the Node setup action `.github/actions/setup-node`; `ci.yml` and
+`platforms.yml`, which set up Node through it, install gitleaks,
+actionlint and `gh` through `ci:fetch-tool`, scan and lint through the
+contract scripts, run `ci:versions` in the `test` jobs and give
+`report-failure` the pinned `gh` (D7141-093, D7141-113); and
+`docs/features.json` (`F-BLD-090` and new `F-BLD-104` passing).
 
 Still needed, each in its own change with the review that document
 requires:
@@ -2008,18 +2017,18 @@ requires:
   release with the same SHA-256 check (REQ-BLD-013); `pins.yml` arrives
   with the release tool's App (D7141-094, D7141-095).
 - `codeql.yml`, whose check the `main` ruleset requires ("Rulesets"): the
-  CodeQL Action, like the attestation Action of `release.yml`, needs a
-  tool-evaluation record and the commander's approval first (D7141-080,
-  P13), and until `codeql.yml` reports, that required check blocks every
-  merge once "Bring-up" step 5 applies the ruleset.
+  CodeQL Action (like `actions/attest` for `release.yml`) now has its
+  record and approval by explicit exception (D7141-119), its Phase 2
+  findings in `fixtures/synthetic/generators` are triaged before it joins
+  the required checks (RFI 305f-5,
+  [codeql-action.md](../docs/engineering/tool-evaluations/codeql-action.md)),
+  and until `codeql.yml` reports, that required check blocks every merge
+  once "Bring-up" step 5 applies the ruleset.
 - The fixture generators: a TypeScript configuration that extends
   `tsconfig.base.json` (REQ-BLD-016); the Python-oracle test in
   `test/claude-code.test.ts`, a unit test that skips when no Python is
   found, moves to `test/integration/` and fails naming the
-  `.python-version` release instead ("Toolchain", "Python"); the root
-  `package.json`'s `test` script, which today runs only the files directly
-  in each `test/` directory of `tools/` and the generators, also runs the
-  `integration/` and `conformance/` directories inside them (REQ-BLD-032).
+  `.python-version` release instead ("Toolchain", "Python").
 
 ### Not in this RFC
 
