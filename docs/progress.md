@@ -11,8 +11,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     v1.7 context profiles, D7141-151 and 152), #46 (`121e6b8`, export
     memory v1.3), #49 (`495cbd7`, research 7141-79: blink-8M and the Mac
     reference numbers; every RFC-0001 target passes at 120 Hz) and #50
-    (`e1bb7e0`: RFC-0001, 0002, 0003, 0004 and 0013 accepted, D7141-153
-    to 162).
+    (`e1bb7e0`, RFC-0001, 0002, 0003, 0004 and 0013 accepted, D7141-153
+    to 162). Merged after wind-down: #52 (`7a412a4`, tool records; its
+    `trailers` push check failed for missing trailers).
   - The commander reserved the npm name `viewsesh`, installed Apple's
     G2 intermediate (his Developer ID identity is valid) and keeps the
     notary key in his keychain (D7141-153).
@@ -25,22 +26,22 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      #50, design round 2, doc reviews, pull request, merge.
   2. #45 (RFC-0014 v1.2): merge `main` in, recount the always-loaded
      text, CI, merge.
-  3. #48 (RFC-0008, gates): doc review, merge `main` in; it and #47 both
-     write RFC-0008 v1.15, so the second to merge takes v1.16.
+  3. #48 (RFC-0008, gates): doc review, merge `main` in; `main` already
+     holds RFC-0008 v1.15 (#50), and both #48 and #47 write v1.15, so the
+     first to merge takes v1.16 and the second v1.17.
   4. #47 (CI): its code review failed on 436 changed lines on tier-3
      paths (split, or an exception from the commander) and on a prefix
      match of `./.github/actions/setup-node` in `workflows.ts`; then #51
      (CodeQL), the Biome-format structural pull request and #25.
-  5. #52 (tool records): merge.
-  6. Relaunch mission 7141-84 (macOS signing, D7141-156: RFC-0008
+  5. Relaunch mission 7141-84 (macOS signing, D7141-156: RFC-0008
      REQ-BLD-111 on, RFC-0010, RFC-0004 T13 and T21).
-  7. Accept RFC-0011, 0012 and 0014 once their pull requests merge.
-  8. The rest of the scaffolding, `docs/features.json` (REQ-SEC-307 to
-     316; the accepted RFCs' features) and the spikes, as the entry
-     below lists.
+  6. Accept RFC-0011, 0012 and 0014 once their pull requests merge.
+  7. The rest of the scaffolding, `docs/features.json` (replace
+     REQ-SEC-307 with 316; the accepted RFCs' features) and the spikes,
+     as the entry below lists.
 - **Blocked:** CPython 3.15.3 waits for a uv release. The always-loaded
-  text is about 9 characters under REQ-HRN-204's 24,000 in Cursor, so the
-  next change to the principles moves text out first.
+  text is 15 characters under REQ-HRN-204's 24,000 in Cursor (23,985), so
+  the next change to the principles moves text out first.
 
 ## 2026-12-09: session 64a39e81 (session commander 7141)
 
