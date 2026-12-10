@@ -60,6 +60,11 @@ partial Phase 2 evidence on Linux and Windows (the session commander,
 2026-12-10): the tests ran under 26.15.0, while CI checked neither the
 archive's SHA-256 nor SQLite; the Status, "Platforms", its gaps and
 "Phase 2 test" say so.
+v1.11 (2026-12-10): independent doc review 305f-7-docrev3-np (the CI
+claims checked against both runs and pull request #47's branch; "CI runs"
+says #47's setup action takes the archive from nodejs.org; "Recommended
+method" names #47's `ci:versions`; "Phase 2 test" scopes the local
+result's "Not run" and says "Pass in part" for CI).
 
 Status: Node 26 approved at the Phase 2 gate (D7141-082, the commander,
 2026-12-09: "49-1) approved."), first at 26.13.1 with an explicit
@@ -82,8 +87,9 @@ CI runs: the repository's tests passed under 26.15.0, as
 `setup-node` took the binary from `actions/node-versions` and printed
 `node: v26.15.0`; CI checked neither the archive's SHA-256 nor the
 SQLite version. Both checks arrive with pull request #47: its setup
-action checks the archive against the SHA-256 `.github/tool-pins.json`
-records, and `ci:versions` prints SQLite and compares it with the pins.
+action downloads the official archive from nodejs.org and checks it
+against the SHA-256 `.github/tool-pins.json` records, and `ci:versions`
+prints SQLite and compares it with the pins.
 
 ## Verdict
 
@@ -338,7 +344,8 @@ this record's first version, left the platforms with D7141-085.
   after `npm ci` (REQ-BLD-013, 093). Add one step after each setup that
   prints `node --version` and `process.versions.sqlite` and fails unless
   the version equals `.node-version` (or the floor pin), so each run
-  records the SQLite that content roots name (REQ-PRV-022).
+  records the SQLite that content roots name (REQ-PRV-022); pull request
+  #47 adds it to the `test` jobs as `npm run ci:versions`.
 - **Workstations**: the official archive or installer from nodejs.org,
   checked against `SHASUMS256.txt.asc` as the Node README describes. Not
   Homebrew: its Node links Homebrew's SQLite and OpenSSL, so tests that
@@ -426,10 +433,11 @@ Result, mission 6126-1-node-python on macOS 27.0.1 arm64,
   3.15.3 first on `PATH` the result was the same
   ([python.md](python.md), "Phase 2 test").
 
-Pass on macOS arm64. Not run: the signature check, a floor release,
-Windows, Linux. Nothing was installed on the machine; the download stays
-in the mission's untracked scratch directory. Earlier, mission 7141-49
-ran the command forms under this Mac's Homebrew Node 26.3.1 over
+Pass on macOS arm64. Not run in this test: the signature check, a floor
+release, Windows, Linux (CI's runs, below, cover the last two in part).
+Nothing was installed on the machine; the download stays in the mission's
+untracked scratch directory. Earlier, mission 7141-49 ran the command
+forms under this Mac's Homebrew Node 26.3.1 over
 `chore/7141-45-repo-sync` at d81c47c (capability line
 `{"v":"3.53.2","j":"blob"}`; 277 of 277 tests passed), with no pin
 installed.
@@ -439,7 +447,7 @@ printed `node: v26.15.0` and `npm test` passed, 362 of 362, on
 `ubuntu-24.04`, `ubuntu-26.04` (ci run 48380175616), `windows-2025` and
 `xcode-27` (platforms run 48380175236). Two Pass conditions held: the
 version and the tests. The SHA-256, SQLite, OpenSSL and capability checks
-did not run. In part on Linux x64 and Windows x64.
+did not run. Pass in part on Linux x64 and Windows x64.
 
 ## Alternatives
 

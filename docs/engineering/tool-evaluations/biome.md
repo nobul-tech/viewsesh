@@ -22,6 +22,9 @@ v1.1 requires.
 v1.2 (2026-12-10), mission 305f-7-records-v2: "Install method" names the
 configuration file `biome.jsonc` (pull request #25) and says why
 `files.includes` lists extensions (mission 305f-11-biome's finding).
+v1.3 (2026-12-10), independent doc review 305f-7-docrev3-eb: the
+`files.includes` bullet names example variants in place of "siblings" and
+joins the list of settings without a blank line.
 
 Status: approved by the commander on 2026-12-09 (D7141-069), at the
 version this record pins. Phase 2 test: run by mission 7141-40 on macOS
@@ -261,11 +264,11 @@ run (section "Phase 2 test") and from pull request #25:
 
 - **`files.includes` lists file extensions.** Biome 2.6.6 also formats
   Markdown and YAML (mission 305f-11-biome's finding), so `files.includes`
-  names the extensions Biome owns, TypeScript, JavaScript, JSON and CSS
-  (`**/*.ts`, `**/*.json`, `**/*.css` and their siblings), and leaves
-  Markdown and YAML out; markdownlint lints the Markdown
+  names the extensions of the languages Biome serves in viewsesh,
+  TypeScript, JavaScript, JSON and CSS (`**/*.ts`, `**/*.json`,
+  `**/*.css` and their variants such as `**/*.tsx` and `**/*.jsonc`), and
+  leaves Markdown and YAML out; markdownlint lints the Markdown
   ([markdownlint-cli2.md](markdownlint-cli2.md)).
-
 - **`noDangerouslySetInnerHtml` set explicitly.** Biome lists the rule as
   recommended and in the `react` domain, and turns on a domain's
   recommended rules "automatically when your project depends on it", for
