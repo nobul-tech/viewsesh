@@ -23,11 +23,11 @@ Versions:
     `agents/gate-modes.json`, and `npm run gates:review` opens a decision
     issue naming its action, owner and due date (REQ-HRN-262 to 264). It
     answers the `test-first` question of "Unresolved questions".
-  - "Always-loaded text": each always-loaded file holds one version entry
-    (REQ-HRN-265). The principles' earlier entries move to
+  - "Always-loaded text": each always-loaded file holds at most one version
+    entry (REQ-HRN-265). The principles' earlier entries move to
     `docs/design-principles-history.md`, which brings the always-loaded
-    text from 26,876 to 23,254 characters in Claude Code and from 27,118 to
-    23,486 in Cursor, under RFC-0014's 24,000 (REQ-HRN-204).
+    text from 26,876 to 23,273 characters in Claude Code and from 27,118 to
+    23,505 in Cursor, under RFC-0014's 24,000 (REQ-HRN-204).
   - Design review ba50-3 round 1 (accept after fixes) applied: REQ-HRN-266
     supersedes REQ-HRN-054 and lists `agents/profiles/`, and REQ-HRN-267
     has a change to the code reviewer's profile judged by the base copy;
@@ -37,6 +37,8 @@ Versions:
     and evidence, the summary's estimate and eight questions, figures,
     the session commander's own profile). Note 9 (citation groups as
     ranges) was left out: profiles search decisions by their full ID.
+  - Doc review ba50-6-docrev-1: wording and layout; no requirement
+    changed.
 - v1.6 (2026-12-09, mission 7141-73-harness-rfcs), by pull request
   (D7141-056); earlier requirements stay as they were.
   - Research [7141-71](../docs/research/7141-71-agent-harness.md)'s
@@ -180,9 +182,9 @@ none goes unused", session commander, review after). D7141-074's reading
 commander, on 2026-12-09: "right now, im asking all agents to load
 decisiions/design principles/progress and all RFCs.  That consumes about
 65% of a 1M context window.  I think its helpful right now where we are
-doing heavy RFC work but not long term." The
-always-loaded text had also passed RFC-0014's 24,000-character budget:
-26,553 characters in Cursor and 26,311 in Claude Code at `cc577b6`
+doing heavy RFC work but not long term." The always-loaded text had also
+passed RFC-0014's 24,000-character budget: 26,553 characters in Cursor
+and 26,311 in Claude Code at `cc577b6`
 ([research 7141-80](../docs/research/7141-80-cursor-context.md)), 27,118
 and 26,876 after principles v1.32.
 
@@ -503,7 +505,7 @@ whose type is a profile ID, such as a generated reviewer, also gets its
 profile's path (REQ-HRN-255). What each kind of agent reads beyond these
 layers is its context profile ("Context profiles"). Anthropic's advice for a
 rule a subagent must follow matches the delegation prompt's duty: "If a
-rule must, such as "ignore the `vendor/` directory," restate it in the
+rule must, such as 'ignore the `vendor/` directory,' restate it in the
 prompt you give Claude when delegating." (sub-agents page).
 
 ### Context profiles
@@ -581,8 +583,8 @@ about 140,100, each still under its budget:
 | Profile | Counted | Total | Budget | Room |
 |---------|---------|------:|-------:|------|
 | `session-commander` | decisions 56,265; summary cap 40,000; agentic development 37,024; RFC-0000 2,495; index 2,855 | 138,639 | 180,000 | 41,361, for the decision log's growth |
-| `mission-commander` | decisions 56,265; summary 40,000; RFC-0000 2,495; index 2,855 | 101,615 | 300,000 | 198,385: the largest RFC (RFC-0012, 168,730) and a 29,655-character brief |
-| `rfc-writer` | decisions 56,265; summary 40,000; RFC-0000 2,495; template 1,189; index 2,855; its RFC, at most RFC-0012's 168,730 | 271,534 | 320,000 | 48,466, for its brief and the sections it changes |
+| `mission-commander` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; index 2,855 | 101,615 | 300,000 | 198,385: the largest RFC (RFC-0012, 168,730) and a 29,655-character brief |
+| `rfc-writer` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; template 1,189; index 2,855; its RFC, at most RFC-0012's 168,730 | 271,534 | 320,000 | 48,466, for its brief and the sections it changes |
 | `code-agent` | its area's specification, largest for search: RFC-0012 168,730 and research 7141-61 37,106 | 205,836 | 240,000 | 34,164, for its plan and brief |
 | `code-reviewer` | agentic development D, G, H and I 13,651; methodology 17,877; `REVIEW.md` and `hard-rules.json`, estimated at 11,000 until generated | 42,528 | 120,000 | 77,472: a 400-line diff (about 40,000) and the claimed requirements' sections |
 | `doc-reviewer` | the file under review, at most RFC-0012's 168,730 | 168,730 | 200,000 | 31,270, for linked sections |
@@ -590,12 +592,12 @@ about 140,100, each still under its budget:
 
 The other area resolutions are smaller, each counted as the whole RFCs
 its rule's row names (an upper bound until the rules name sections):
-build 159,996; harness 141,717 before v1.7 (RFC-0005, 0007, 0014); exports 87,318
-(RFC-0009, RFC-0006, RFC-0001 "Exports", the methodology); files and
-logging 86,255; store 27,505 (three RFC-0002 sections and the
-methodology). D7141-074's set was 1,132,719: progress 42,909, decisions
-56,265, principles 17,715 and the RFCs 1,015,830. The largest budget,
-320,000, is under a third of it.
+build 159,996; harness 141,717 before v1.7 (RFC-0005, 0007, 0014);
+exports 87,318 (RFC-0009, RFC-0006, RFC-0001 "Exports", the
+methodology); files and logging 86,255; store 27,505 (three RFC-0002
+sections and the methodology). D7141-074's set was 1,132,719: progress
+42,909, decisions 56,265, principles 17,715 and the RFCs 1,015,830. The
+largest budget, 320,000, is under a third of it.
 
 **Profile files.** `agents/profiles/<profile>.md` holds a profile
 (REQ-HRN-250): frontmatter `profile`, `description`, `read-full` and
@@ -656,7 +658,8 @@ quoting Yang et al., Stripe and Anthropic).
    probes run.
 2. When `context-profiles.md` generates within every budget and the
    profile probes pass on Claude Code and Cursor, the session commander
-   asks the commander by RFI to replace D7141-074's reading.
+   reports it and asks the commander by RFI to replace D7141-074's
+   reading.
 3. On his word a decision records it, the root `AGENTS.md` "Read before
    working" points to `agents/profiles/`, and delegation prompts name a
    profile in place of every RFC.
@@ -717,12 +720,12 @@ moves its predecessor's entry there. After the move, on 2026-12-10:
 |------|-----------:|
 | `CLAUDE.md` | 684 |
 | `AGENTS.md` | 8,477 |
-| `docs/design-principles.md` | 14,093 |
-| `.cursor/rules/design-principles.mdc` | 14,325 |
-| Claude Code total | 23,254 |
-| Cursor total | 23,486 |
+| `docs/design-principles.md` | 14,112 |
+| `.cursor/rules/design-principles.mdc` | 14,344 |
+| Claude Code total | 23,273 |
+| Cursor total | 23,505 |
 
-That leaves 746 characters of room in Claude Code and 514 in Cursor
+That leaves 727 characters of room in Claude Code and 495 in Cursor
 ("Unresolved questions"). The principles keep their citation lists,
 which D7141-048 and P20 require (Alternatives).
 
@@ -824,10 +827,9 @@ profile (`git show <base>:agents/profiles/code-reviewer.md`), to a
 general-purpose subagent in place of the generated one. The profile
 decides what the reviewer reads (`REVIEW.md`, `hard-rules.json`, the
 claimed requirements), so a head that loosens it is judged by the old
-one. Copilot code review and Bugbot
-read their rules from the head, so their verdict on a rules change counts
-for less; Bugbot is not evaluated (RFI 05fc-6, session commander, review
-after).
+one. Copilot code review and Bugbot read their rules from the head, so
+their verdict on a rules change counts for less; Bugbot is not evaluated
+(RFI 05fc-6, session commander, review after).
 
 ### Skills
 
@@ -1090,10 +1092,9 @@ or in its own change with the review that file requires:
 - `agents/prompts/code-reviewer.md`: rules from the base commit
   (REQ-HRN-053, 266) and RFC-0008 REQ-BLD-097 and 098; the callers'
   step that runs the base prompt and profile when a change edits either
-  (REQ-HRN-068, 267);
-  and its step 2's name for section D's rule, "No silent fixes to the
-  oracle", which agentic development v1.16 calls "The oracle changes in
-  the open".
+  (REQ-HRN-068, 267); and its step 2's name for section D's rule, "No
+  silent fixes to the oracle", which agentic development v1.16 calls "The
+  oracle changes in the open".
 - `.gitignore`: `.test-first-bypass`; `.gitattributes`: the generated
   paths (REQ-HRN-066).
 - `AGENTS.md`: step 4 runs `npm run verify` before each push, and the
@@ -1126,8 +1127,6 @@ Still needed for v1.7, each in its own change:
   and `docs/engineering/context-profiles.md` once the commander replaces
   D7141-074's reading ("Moving to profiles"); until then it stays as it
   is (D7141-151).
-- `agents/prompts/code-reviewer.md`'s callers pass the base profile with
-  the base prompt (REQ-HRN-267).
 - `agents/prompts/doc-reviewer.md`, "Read first" step 3: read the section
   each link targets and search for other files on the topic, as the
   `doc-reviewer` profile says, in place of every linked file in full.
@@ -1142,13 +1141,13 @@ Still needed for v1.7, each in its own change:
 - [RFC-0004](0004-threat-model.md): T14, which maps REQ-BLD-095's one
   issue-writing job, gains `gates.yml`'s job as a second.
 - [RFC-0014](0014-harness-evaluation.md): a live probe per context
-  profile on Claude Code and Cursor, in its live tier and schedule; the
-  "Always-loaded text" figures of this RFC's "Always-loaded text" in
-  place of v1.1's 19,400 and 19,600; the profile-budget outcome in its
-  actions; `session-context` reports open and overdue `Gate decision due`
-  issues (its pull request #45: REQ-HRN-243, 244); REQ-HRN-214 cites
-  REQ-HRN-255 in place of REQ-HRN-055, and "Model-judged requirements"
-  REQ-HRN-266 in place of REQ-HRN-054.
+  profile on Claude Code and Cursor, in its live tier and schedule; in its
+  "Always-loaded text", this RFC's figures in place of v1.1's 19,400 and
+  19,600; the profile-budget outcome in its actions; `session-context`
+  reports open and overdue `Gate decision due` issues (its pull
+  request #45: REQ-HRN-243, 244); REQ-HRN-214 cites REQ-HRN-255 in place
+  of REQ-HRN-055, and "Model-judged requirements" REQ-HRN-266 in place of
+  REQ-HRN-054.
 - `docs/features.json`: features for REQ-HRN-250 to 267, `failing` until
   their tests pass.
 - Mission 7141-70 builds `agents/profiles/`, the generator's profile,
@@ -1195,7 +1194,7 @@ Still needed for v1.7, each in its own change:
   principle to cite its decisions, and alone the move saved 2,308
   characters, leaving 24,568 in Claude Code at `ce3e010`, over 24,000.
   Moving the version history, with v1.33's two new clauses, brought it
-  down by 3,622.
+  down by 3,603.
 - Raising the always-loaded budget: rejected for now; context files raise
   inference cost "by over 20% on average" (Gloaguen et al., quoted in
   "Area rules"), and moving history was enough.
@@ -1261,7 +1260,7 @@ fulfils is proved by its behavioural cases.
 | Unit over generated RFC trees: `rfc-summary.md` matches its snapshot, entries in number order with every field, ranges joined, the first eight question sentences cut at 160 characters and the count of all, links both ways; an RFC lacking its title line, status line or Summary fails, named with the part; one with no versions or questions shows "unversioned" and none; a 3,501-character entry and a 40,001-character file each fail, with each entry's size, and entries at the caps pass | REQ-HRN-258 to 260 |
 | Unit: a `gate-modes.json` whose gate lacks `since` or `decide-after`, names an unknown trigger, a zero count, or a commit not on `main` fails, named; the file of "Gate decisions" passes, and a gate in `enforce` mode without `since` or `decide-after` passes | REQ-HRN-262 |
 | Integration over throwaway repositories, with a recorded GitHub API: `feat:` first-parent commits after `since` count and `fix:` and `docs:` ones do not; only completed `mutation-full` runs on `main` count; a gate in `enforce` is skipped; at the threshold, `--issues` opens one issue with the count, the commits or runs, the action, the owner and a due date seven days on, and comments while it is open; below the threshold it opens and comments on none; without `--issues` it only prints | REQ-HRN-263, 264 |
-| Unit over generated trees: a principles file with two version entries fails, as does one entry without a link to the history file and an `AGENTS.md` with a version paragraph; the files of "Always-loaded text" pass | REQ-HRN-265 |
+| Unit over generated trees: a principles file with two version entries fails, as does one with a single entry and no link to the history file; an `AGENTS.md` or `CLAUDE.md` with two version paragraphs fails, and one with none or one passes; the files of "Always-loaded text" pass | REQ-HRN-265 |
 | Live probes of [RFC-0014](0014-harness-evaluation.md): each profile reaches its kind of agent in Claude Code and Cursor | the Claude Code and Cursor columns of "Context profiles", by RFC-0014's requirements |
 
 ## Unresolved questions
@@ -1270,20 +1269,23 @@ fulfils is proved by its behavioural cases.
   ("Gate decisions", REQ-HRN-262 to 264): `gates:review` makes the
   decision due after ten feature pull requests (D7141-139), with its
   action, owner and due date; `red-first` stays the guarantee either way.
-- The always-loaded text has 746 characters of room in Claude Code and
-  514 in Cursor ("Always-loaded text"). What makes room next? Suggested
-  answer: move the detail clauses that belong to one area (P4's file
-  locations, P13's tool approvals) into the area rules that govern them
-  (`files-logging.md`, `build.md`), keeping each principle's statement
-  and citations, by a decision, since a principle changes only through
-  one; ask the commander by RFI before the next principle grows.
+- The always-loaded text has 727 characters of room in Claude Code and
+  495 in Cursor ("Always-loaded text"). What makes room next? Settled for
+  now (mission 7141-81's coordinator, review after): no change now; when
+  the room next runs out, the commander is asked by RFI before any
+  principle text moves. The suggestion for that RFI: move the detail
+  clauses that belong to one area (P4's file locations, P13's tool
+  approvals) into the area rules that govern them (`files-logging.md`,
+  `build.md`), keeping each principle's statement and citations, by a
+  decision, since a principle changes only through one.
 - Are the profile budgets right? Suggested answer: keep them until the
   first generated `context-profiles.md` and RFC-0014's profile probes,
   then revisit them at the first harness review with their figures.
 - When does role-based reading replace D7141-074's every-RFC reading?
-  Suggested answer: as "Moving to profiles" says, by RFI to the commander
-  once the profiles generate within budget and their probes pass on both
-  harnesses; D7141-151 holds until he answers.
+  Settled (mission 7141-81's coordinator, review after): as "Moving to
+  profiles" says, once the profiles generate within budget and their
+  probes pass on both harnesses, the session commander reports it and
+  asks the commander by RFI; D7141-151 holds until he answers.
 - Is 4,000 characters the right area-rule budget? Suggested answer: keep
   it until RFC-0014's behavioural tier compares one area rule at two
   sizes.

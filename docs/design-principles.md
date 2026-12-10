@@ -9,8 +9,9 @@ in [rfcs/](../rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.33 (2026-12-10): P14 cites D7141-152, P16 cites D7141-151; earlier
-entries are in [design-principles-history.md](design-principles-history.md).
+v1.33 (2026-12-10): P14 cites D7141-152, P16 cites D7141-151.
+
+Earlier entries: [design-principles-history.md](design-principles-history.md).
 
 A principle changes only through a new decision that supersedes its source.
 
@@ -161,9 +162,9 @@ A principle changes only through a new decision that supersedes its source.
   D7141-143). The `test-first` hook and the mutation gate start in observe
   mode; each enforces only by a later decision, taken after ten feature pull
   requests for the hook and a nightly baseline for the gate (D7141-139).
-  Every harness artifact is evaluated; every evaluation runs on a schedule,
-  and each of its outcomes has a predetermined action, an owner and a
-  deadline, so no result goes unused (D7141-152).
+  Every harness artifact is evaluated; every such evaluation runs on a
+  schedule, and each of its outcomes has a predetermined action, an owner
+  and a deadline, so no result goes unused (D7141-152).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,
@@ -182,8 +183,9 @@ A principle changes only through a new decision that supersedes its source.
   target Claude Code and Cursor, and a generator for another harness is added
   when a maintainer uses one (D7141-019, D7141-048, D7141-073, D7141-074,
   D7141-092, D7141-140; [RFC-0005](../rfcs/0005-agent-harness.md)).
-  D7141-074's every-RFC reading holds; RFC-0005's context profiles replace it
-  once the RFCs define them and the commander says so (D7141-151).
+  In session 7141, D7141-074's every-RFC reading holds; RFC-0005's context
+  profiles replace it once the RFCs define them and the commander says so
+  (D7141-151).
 - **P17 Markdown is readable, concise and links instead of copying**;
   cosmetic fixes are made, never deferred, and an independent reviewer
   checks every file, in Claude Code and Cursor alike, a generated file

@@ -9,13 +9,13 @@ task tracking in GitHub issues, and the repo's principles, which cite these
 rows, in [design-principles.md](design-principles.md) (D7141-050).
 **Audience**: Maintainers, contributors and coding agents.
 
-v1.41 (2026-12-10): D7141-151 (session 7141's delegates keep reading every RFC
-until RFC-0005's context profiles replace D7141-074's reading) and D7141-152
-(every harness artifact is evaluated, every evaluation runs on a schedule,
-each outcome with a predetermined action, an owner and a deadline). v1.40
-(2026-12-09): D7141-149 (performance is judged on the commander's Mac, never
-on GitHub's CI runners) and D7141-150 (blink-8M's test as a fast first pass
-runs on his Mac); this paragraph refilled (doc review a464-4, cosmetic).
+v1.41 (2026-12-10): D7141-151 (session 64a39e81's delegates keep reading every
+RFC until the commander adopts RFC-0005's context profiles) and D7141-152 (every
+harness artifact is evaluated, every evaluation runs on a schedule, each outcome
+with a predetermined action, an owner and a deadline). v1.40 (2026-12-09):
+D7141-149 (performance is judged on the commander's Mac, never on GitHub's CI
+runners) and D7141-150 (blink-8M's test as a fast first pass runs on his Mac);
+this paragraph refilled (doc review a464-4, cosmetic).
 v1.39: D7141-142 (CI reaches Anthropic's API through GitHub OIDC federation),
 D7141-143 (harness subscription tokens stay out of CI), D7141-144
 (`@types/node`), D7141-145 (the OIDC federation spike), D7141-146 (no Spotlight
@@ -211,4 +211,4 @@ decision, then its number in that session (D7141-051).
 | D7141-149 | GitHub's CI runners are never used to judge performance: performance targets are set and checked on the commander's Mac, an Apple M5 Max with 128 GB. CI still runs the functional tests on every platform. The product's performance targets (RFC-0001's reference machine and its targets, RFC-0012's search targets, RFC-0008's reference-machine performance job) move to his Mac; RFC-0008 REQ-BLD-036's 60-second warning for `npm run check` measures the tooling's speed, not the product's, and stays on the runner | 2026-12-09 | commander | RFI 7141-126: "126) run a performance test only on my mac.  gh CI runners should never be used to judge performance."; the scope (functional tests stay in CI; which targets move; REQ-BLD-036 kept) is the session commander's reading, review after |
 | D7141-150 | blink-8M's speed and quality as a fast first pass for very large libraries are tested on the commander's Mac only, by mission 7141-79, which may download and install what it needs | 2026-12-09 | commander | RFI 7141-126 (whether blink-8M should serve as a fast first pass for very large libraries): "126) run a performance test only on my mac.  gh CI runners should never be used to judge performance.  run a mission to do this.  it can download and install whatever" |
 | D7141-151 | In this session (64a39e81) every delegate reads `docs/progress.md`, `docs/decisions.md`, `docs/design-principles.md` and every RFC, as D7141-074 says; role-based reading by RFC-0005's context profiles replaces it once the RFCs define the profiles and the commander says so | 2026-12-10 | commander | RFI 7141-127: "127) in this session, keep all RFCs in context of all delegates since context still fits.  role-based reading should be documented and defined in the RFCs as you suggest and perhaps with more thought into it."; that the replacement waits for the commander's word is the session commander's reading, review after |
-| D7141-152 | Every harness artifact is evaluated; every harness evaluation runs on a schedule, and each of its outcomes has a predetermined action, an owner and a deadline, so no result goes unused (RFC-0005, RFC-0008, RFC-0014) | 2026-12-10 | commander | RFI 7141-127: "All of these harness artifacts, again, have to be evaluated and the evals have to be actionable predetermined action needs to be scheduled so that they go unused."; "so that they go unused" is read as "so that none goes unused" by the session commander, review after |
+| D7141-152 | Every harness artifact is evaluated; every harness evaluation runs on a schedule, and each of its outcomes has a predetermined action, an owner and a deadline, so no result goes unused (RFC-0005, RFC-0008, RFC-0014) | 2026-12-10 | commander | RFI 7141-127: "All of these harness artifacts, again, have to be evaluated and the evals have to be actionable predetermined action needs to be scheduled so that they go unused."; that "so that they go unused" means "so that none goes unused" is the session commander's reading, review after |
