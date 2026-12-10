@@ -14,8 +14,9 @@ query path at four library sizes, and RFC-0001's rendering targets for a
 what this note offers them. **Audience**: The commander, session commander
 7141 and the missions that set RFC-0012's and RFC-0001's targets.
 
-v1.0 (2026-12-10), mission 7141-79-mac-perf, from its delegates ddbc-1-speed,
-ddbc-2-quality, ddbc-3-ref and ddbc-4-ui.
+v1.1 (2026-12-10): evidence and doc review ddbc-5-review applied (section
+Verification). v1.0 (2026-12-10), mission 7141-79-mac-perf, from its
+delegates ddbc-1-speed, ddbc-2-quality, ddbc-3-ref and ddbc-4-ui.
 
 Conventions:
 
@@ -34,9 +35,10 @@ Conventions:
 
 1. **RFI 7141-126: propose blink-8M as the fast first index; adopt nothing
    yet.** It embeds 300 GB in 5 to 6 minutes at four workers (granite-97m
-   needs 7.8 to 8.6 days at the worker rule) and, on S4's English queries,
-   ranks as well as granite-97m (nDCG@10 -0.5%, 95% interval +/-10.6%). It
-   fails across languages (foreign queries: nDCG@10 0 against 0.146) and
+   needs 7.8 to 8.6 days at the worker rule) and, over S4's 1,830 labelled
+   queries, ranks as well as granite-97m (nDCG@10 -0.5%, 95% interval
+   +/-10.6%; on the 1,750 English queries 0.085 against 0.081). It fails
+   across languages (foreign queries: nDCG@10 0 against 0.146) and
    ignores case (verified, sections 3, 5).
 2. **Do not mix partial granite coverage into blink's ranking by score.** At
    50% granite coverage the best merge measured, reciprocal rank fusion (RRF)
@@ -45,12 +47,14 @@ Conventions:
    granite covers about 75% (verified, section 6).
 3. **The best design measured keeps blink for every text and fuses it with
    granite by RRF once granite covers the library**: +24.8% (+/-7.8%) nDCG@10
-   over granite alone on S4's set, and best or tied on real known items
-   (verified, section 6). This is a proposal for RFC-0012, resting on a
-   synthetic set with low absolute scores (section 5).
+   over granite alone on S4's set, and on real known items best in three
+   of six cells and within the intervals in the rest (verified, section 6).
+   This is a proposal for RFC-0012, resting on a synthetic set with low
+   absolute scores (section 5).
 4. **The semantic leg stays under 200 ms at p95 to 5,000,000 vectors** at
-   7141-67's candidate depth (k = 1,000): 181 ms reading codes from disk on
-   one thread, 69 ms with four workers and resident codes (verified,
+   the candidate depth this mission was given (k = 1,000): 181 ms reading
+   codes from disk on one thread, 69 ms with four workers and resident codes
+   (verified,
    section 7).
 5. **The keyword leg does not.** Library-wide ranked and prefix queries over
    very common terms grow with the match count: past 500 ms from about 1.0 to
@@ -61,8 +65,8 @@ Conventions:
    (verified, sections 4, 7).
 7. **RFC-0001's rendering targets pass on the Mac at 120 Hz** with 7141-65's
    100,000-record spike: the session opens in 185 ms (REQ-UI-009, 1 s),
-   main-thread work per frame is 0.6 ms at p95 (REQ-UI-105, 16 ms), 1 to 2
-   of about 1,200 frames drop in a 10 s scroll (REQ-UI-114, 1%), and the
+   main-thread work per frame is 0.6 ms at p95 (REQ-UI-105, 16 ms), at most
+   3 of about 1,200 frames drop in a 10 s scroll (REQ-UI-114, 1%), and the
    first 50 results paint in 4.6 to 16.9 ms (REQ-UI-032, 500 ms). The
    display runs at up to 120 Hz, so frames are 8.3 ms apart, not the 16.7
    ms REQ-UI-105's text assumes (verified, sections 2, 9).
@@ -76,13 +80,15 @@ Conventions:
 | Runtime | Node 26.13.1 (S1's checksum-checked archive), `onnxruntime-web` 1.31.1 (`wasm` backend), `@huggingface/tokenizers` 0.2.0, SQLite 3.54.1 (`node:sqlite`) |
 | Models | S1's pinned files, SHA-256 checked: granite-97m `model_int8.onnx` `704c1ebc...5022e22`, `tokenizer.json` `51947676...1592a`; blink-8M `model.safetensors` `fa49bc09...73422`, `tokenizer.json` `87dc695b...edfc` |
 | Downloads | none new; everything came from 7141-67's S1 download directory |
-| Times | speed 2026-12-09T23:49Z to 2026-12-10T00:33Z; quality 2026-12-09T23:39Z to 23:47Z; query path 2026-12-10T00:34Z to 00:44Z; rendering 00:54Z to 01:03Z |
+| Times | speed 2026-12-09T23:49Z to 2026-12-10T00:33Z, and one rerun at about 00:48Z; quality 2026-12-09T23:39Z to 23:47Z; query path 2026-12-10T00:34Z to 00:44Z; rendering 00:54Z to 01:03Z |
 | Data | synthetic, except the real-session check of section 5.3, which stayed local and is reported as counts and scores only (D7141-029, D7141-088) |
 
 **Load control.** Other missions ran on this Mac throughout. Before each
 timed cell a gate waited until the one-minute load average fell below 4; the
 load before and after each cell is logged. Every timed cell started at 1.7 to
-4.0, so none needed a rerun for load. One cell, the first repeat of granite at
+4.0, so none needed a rerun for load. The keyword libraries' builds (section
+8) were not gated and started at 4.2 to 4.8; their build times are
+indicative only. One cell, the first repeat of granite at
 eight workers, crashed at start (exit 132, no output) and was rerun once by
 hand under the same gate. Quality runs used one thread at `nice -n 19` beside
 the speed runs; their timing is not reported. The page cache was warm for the
@@ -114,7 +120,7 @@ fewer logical CPUs, else min(4, floor(CPUs / 4))) gives four on this Mac.
 | granite-97m | 8 threads | 58.5 (58.4-59.6) | 16.4 (16.4-16.4) | 7.86 (7.86-7.90) | 22.2 (22.1-22.2) | 7.94 |
 | granite-97m | worker rule (4 threads) | 46.3 (43.1-47.2) | 11.4 (10.7-11.5) | 5.22 (4.89-5.31) | 15.6 (15.0-15.9) | 4.00 |
 | granite-97m | 4 workers x 1 thread | 50.1 (48.2-51.8) | 11.4 (11.4-12.1) | 5.28 (5.23-5.45) | 15.9 (15.5-16.5) | 4.00 |
-| granite-97m | 8 workers x 1 thread | 94.1 to 96.8 | 20.3 to 21.9 | 7.33 to 9.75 | 29.0 (27.9-30.0) | 7.96 |
+| granite-97m | 8 workers x 1 thread | 93.2 to 96.8 | 20.3 to 21.9 | 7.33 to 9.75 | 29.0 (27.9-30.0) | 7.98 |
 | blink-8M | 1 thread (main thread) | 22,064 (21,834-22,358) | 5,529 (5,455-5,566) | 3,290 (3,140-3,294) | 7,620 (7,564-7,687) | 1.00 |
 | blink-8M | 2 workers | 42,439 (32,653-43,561) | 10,304 (9,566-10,957) | 5,240 (4,784-5,460) | 18,852 (17,627-19,310) | 2.01 |
 | blink-8M | 4 workers | 77,605 (74,666-81,068) | 18,813 (18,157-19,795) | 9,236 (9,041-9,675) | 32,553 (30,631-34,525) | 4.02 |
@@ -127,16 +133,16 @@ fewer logical CPUs, else min(4, floor(CPUs / 4))) gives four on this Mac.
 - granite-97m at one and four threads matches S2's Mac figures (4.78 and
   14.7 on the mix), now measured under the load gate.
 - Eight runtime threads gain 1.46 times over four; eight one-thread workers
-  gain 1.86 times, at 5.5 GB resident against 0.9 GB for one process
-  (verified, section 4).
+  gain 1.86 times over the worker rule (1.91 over four threads), at 5.5 GB
+  resident against 0.9 GB for one process (verified, section 4).
 - blink-8M scales almost linearly with workers (CPU / wall 2.01, 4.02, 8.02).
 
 ## 4. First build, load time and memory
 
-**First build** (estimate): S6's 34,900 to 38,700 vectors per GB of
-transcript (whole texts to 512 tokens, else 256-token windows, granite
-tokenizer) divided by the mix rate. blink-8M's rows reuse granite's vector
-counts (its own windowing was not counted).
+**First build** (estimate): 34,900 to 38,700 vectors per GB of transcript
+(whole texts to 512 tokens, else 256-token windows, granite tokenizer; S2
+section 5, from S6's counts) divided by the mix rate. blink-8M's rows reuse
+granite's vector counts (its own windowing was not counted).
 
 | Model | Config | Mix rate | Corpus, 2.16 GB | 10 GB | 50 GB | 300 GB |
 |-------|--------|---------:|----------------:|------:|------:|-------:|
@@ -155,8 +161,8 @@ multiplies each row by about 11 (S2 section 5).
 | Model | Load, median (range) | RSS after load | Peak RSS |
 |-------|---------------------:|---------------:|---------:|
 | granite-97m, one process, 1 to 8 threads | 0.51 s (0.50-0.54), 15 loads | 873 MB (856-906) | 972 to 1,026 MB |
-| granite-97m, per worker in pools of 2 to 8 | 0.79 s (0.58-0.96), 34 loads | pools: 1.7 GB (2), 3.2 GB (4), 5.2 to 5.5 GB (8) | n/a |
-| granite-97m, query process (section 7) | 528 ms (496-622), 48 loads | 0.83 to 0.96 GB at the end of a one-thread process | 1.55 GB |
+| granite-97m, per worker in pools of 2 to 8 | 0.79 s (0.58-0.96), 34 loads | pools: 1.7 GB (2), 3.2 GB (4), 5.5 to 5.6 GB (8) | n/a |
+| granite-97m, query process (section 7) | 528 ms (496-622), 48 loads | 0.83 to 1.13 GB at the end of a one-thread process | 1.55 GB |
 | blink-8M, one process | 0.09 s (0.09-0.09) | 155 MB | 230 MB |
 | blink-8M, per worker | 0.10 s (0.09-0.11), 57 loads | pools: 0.19 GB (1) to 0.88 GB (8) | 1.25 GB |
 
@@ -167,7 +173,8 @@ multiplies each row by about 11 (S2 section 5).
 S4's 20,000 texts, 1,830 labelled queries and 1,000 calibration texts
 ([S4](7141-67-s4-code-quality.md)), embedded by blink-8M one text per call
 and compared with S4's batch-1 granite vectors (verified,
-`$W/session-ddbc-2-qua/runs/quality-syn-v2.log`). blink-8M has 256
+`$W/session-ddbc-2-qua/runs/quality-syn-v2.log` and
+`$W/session-ddbc-2-qua/data/quality-syn.json`). blink-8M has 256
 dimensions, unit length; 3 of the 20,000 texts give a zero vector. The
 change in nDCG@10 is paired per query and given as a share of granite's
 mean, with its 95% interval.
@@ -265,22 +272,25 @@ At 0% coverage every merge is blink-8M alone, -0.5%.
   disjoint lists, until granite covers about 75%. A summed RRF over one full
   list and one partial list favours the texts in both, so it only helps once
   granite covers nearly everything.
-- At 100% coverage the blink-plus-granite fusion is positive in every English
-  class (K 0.480 against 0.447) and on real known items best or tied
-  (section 5.3). On the sessions' own prompts it shares 0.621 of granite's
-  top 10.
+- At 100% coverage the blink-plus-granite fusion is above granite in every
+  English class but Q (K 0.480 against 0.447; Q 0.019 against 0.023), and
+  on real known items best in three of six cells and within the intervals
+  in the rest (section 5.3). On the sessions' own prompts it shares 0.621
+  of granite's top 10.
 - Its query cost is one blink-8M embedding and one more scan of blink's
   codes; neither was timed here.
 
 ## 7. Semantic leg
 
 Query embedding, binary scan and int8 rescoring over S3's random-vector
-stores ([S3](7141-67-s3-query-path.md)). The candidate depth is 7141-67's k
-= clamp(400 x (N / 20,000)^(2/3), 400, 1,000), which is 1,000 at all four
-sizes (84,000 gives 1,041 before the clamp). Variants as S3's: one thread or
-four workers, int8 rows read from disk or held resident. Three processes per
-cell, 14 warm queries each at k = 1,000 and 15 at k = 400; ms, median over the
-three processes of each process's p50 / p95 (verified,
+stores ([S3](7141-67-s3-query-path.md)). The candidate depth is the one the
+session commander gave this mission from 7141-67's work, k = clamp(400 x (N /
+20,000)^(2/3), 400, 1,000), which is 1,000 at all four sizes (84,000 gives
+1,041 before the clamp); RFC-0012's REQ-SRC-155 still reads 400 until S4 sets
+it, and the 1,000 cap appears in no note on `main`. Variants as S3's: one
+thread or four workers, int8 rows read from disk or held resident. Three
+processes per cell, 14 warm queries each at k = 1,000 and 15 at k = 400; ms,
+median over the three processes of each process's p50 / p95 (verified,
 `$W/session-ddbc-3-ref/runs/s3-main-summary.txt`).
 
 | Vectors (transcript) | Variant | Embed p50 / p95 | Scan p50 / p95 | Rescore p50 / p95 | Total p50 | Total p95 |
@@ -300,18 +310,19 @@ three processes of each process's p50 / p95 (verified,
 
 - At 84,000 and 370,000 vectors the other variants lie between the two rows
   shown (the summary file holds all sixteen).
-- **k = 400** totals are 0.6 to 7 ms below k = 1,000 at every size (5,000,000,
-  1t-read 154 / 179; 4w-resident 44.9 / 64.1): rescoring 1,000 int8 rows
+- **k = 400** totals are 0.6 to 7 ms below k = 1,000 at p50 at every size
+  (5,000,000, 1t-read 154 / 179; 4w-resident 44.9 / 64.1): rescoring 1,000
+  int8 rows
   costs 3 to 4 ms here.
 - **S4's uncapped depth**, D = max(400, 400 x (N / 20,000)^(2/3)) with no cap
   (S4 lines 475 to 476): 1,041, 2,798, 8,328 and 15,874. At 5,000,000 it
   costs 206 / 233 ms on one thread reading and 104 / 121 ms with four workers
-  and resident codes. Which formula RFC-0012 takes is open (section 9).
+  and resident codes. Which formula RFC-0012 takes is open (section 10).
 - **Query embedding** by input length (special tokens included), p50 / p95:
   6 to 8 tokens 10.8 / 11.9 ms, 12 to 16 tokens 19.8 / 22.2, 24 to 32 tokens
   36.7 / 40.7.
 - **Cold start** in the query process: Node start 31 to 36 ms, model load 528
-  ms (496-622), ready 557 to 603 ms; ready plus the first query (k = 1,000)
+  ms (496-622), ready 557 to 632 ms; ready plus the first query (k = 1,000)
   601 to 630 ms up to 370,000 vectors, 657 to 660 ms at 1,900,000, 670 to 761
   ms at 5,000,000.
 - All 72 processes returned the same top 50 for each query, variant and depth
@@ -322,7 +333,7 @@ three processes of each process's p50 / p95 (verified,
 ## 8. Keyword leg
 
 First page (`LIMIT 50`) of S8's four keyword queries
-([S8](7141-67-s8-background-indexing.md) section 3) over synthetic libraries
+([S8](7141-67-s8-background-indexing.md) section 2) over synthetic libraries
 of S8's records at S3's sizes (one record per vector), with RFC-0002's
 `record_fts` table, after `optimize`. Fifteen rounds per process, three
 processes per library; ms, median over processes of each process's p50 / p95
@@ -395,10 +406,13 @@ searches are timed outside the trace (verified,
 | REQ-UI-032 | prefix | 16.9 ms (10.7-17.6) | 500 ms |
 
 - **Frames**: the `requestAnimationFrame` interval was 8.3 ms at p50 and 8.9
-  to 9.0 ms at p95, about 1,200 frames per scroll; the longest frame's work
-  was 10.7 ms from the top and 3.8 ms through the 2 MB line. Intervals over
-  1.5 times the median: 0 to 1 per scroll. The band matched the DOM in all
-  30 scrolls.
+  to 9.0 ms at p95, about 1,200 frames per scroll; the longest frame's work,
+  median over repeats, was 10.7 ms from the top (12.5 ms at most in any
+  launch) and 3.8 ms through the 2 MB line. Intervals over 1.5 times the
+  median: 0 to 2 per scroll. The band disagreed with the DOM in one frame of
+  3 of the 30 scrolls, all from the top, at a half-pixel offset, the tie
+  7141-65 says needs rounding to whole device pixels; the other scrolls
+  matched in every frame.
 - **Partial frames**: Chromium's trace also marks 115 to 685 frames per
   scroll as presented partially, with pipeline latency 20 ms at p95; every
   frame was presented. Whether a partial frame should count against
@@ -406,8 +420,8 @@ searches are timed outside the trace (verified,
   did.
 - **Against the runners**: the open took 185 ms here against 304 to 312 ms
   on the runners, and the warm-up launch showed no multi-second start delay.
-  The third repeat's searches ran about 40% faster than the first two, at no
-  lower load; the cause is unknown.
+  One repeat's searches ran about 40% faster than the other two, at no lower
+  load; the cause is unknown.
 - At 120 Hz, REQ-UI-105's 16 ms is two frames; a budget of one frame, 8.3
   ms, is also met by the 0.6 ms p95.
 
@@ -455,9 +469,47 @@ Read or run 2026-12-09 and 2026-12-10.
 | Topic | Source |
 |-------|--------|
 | Speed, load, projections | `$W/session-ddbc-1-spd/`: `run-all.sh`, `h/s2/s2-bench.ts`, `h/s2/pool-bench.ts`, `h/analyze.ts`; `runs/driver.log`, `runs/ledger.tsv`, `runs/ddbc-1-speed-tables.md`, `runs/rep1rr-g-p8x1.log` |
-| Quality, first pass | `$W/session-ddbc-2-qua/`: `spike/quality.ts`, `spike/real-quality.ts`; `runs/quality-syn-v2.log`, `runs/real-quality.log`; S4's data in `.scratch/session-43b2-4-s4/` |
+| Quality, first pass | `$W/session-ddbc-2-qua/`: `spike/quality.ts`, `spike/real-quality.ts`; `runs/quality-syn-v2.log`, `data/quality-syn.json`, `runs/real-quality.log`; S4's data in `.scratch/session-43b2-4-s4/` |
 | Query path | `$W/session-ddbc-3-ref/`: `tools/ref-driver.ts`, `tools/kw-build.ts`, `tools/kw-query.ts`; `runs/s3-main-summary.txt`, `runs/s3-deep-summary.txt`, `runs/kw-main-summary.txt`, `runs/mac-env.txt` |
 | Rendering | `$W/session-ddbc-4-ui/`: `repeat.sh`, `aggregate.py`; `out/rep-{1,2,3}.log`, `out/rep-N/run-K.json`, traces `out/rep-N/trace-run-K-*.json`; 7141-65's `spikes/rows/` in worktree `.scratch/worktrees/4647-4-rows` |
 | Display rate | AppKit `NSScreen.mainScreen` `maximumFramesPerSecond`, `minimumRefreshInterval`, `maximumRefreshInterval`, read with `osascript -l JavaScript` |
 | Earlier spikes | [S1](7141-67-s1-wasm-runtime.md), [S2](7141-67-s2-throughput.md), [S3](7141-67-s3-query-path.md), [S4](7141-67-s4-code-quality.md), [S6](7141-67-s6-corpus-counts.md), [S8](7141-67-s8-background-indexing.md) |
 | viewsesh | [research 7141-61](7141-61-search-research.md) section 4; [RFC-0012](../../rfcs/0012-search.md); [RFC-0001](../../rfcs/0001-architecture.md) "Reference machine", REQ-UI-009, 032, 105, 114; [decisions](../decisions.md) D7141-029, 088, 106, 109, 111, 149 and 150 |
+
+## Verification
+
+Independent evidence review and doc review ddbc-5-review, 2026-12-10, of
+v1.0 against the logs and the documents on `main`
+([PR #49 comment](https://github.com/nobul-tech/viewsesh/pull/49#issuecomment-7571425217)):
+102 claims, 81 confirmed, 14 refuted, 7 unverifiable. v1.1 corrects 13 of the
+refuted claims in place:
+
+- Section 1: the -0.5% is over all 1,830 queries, the 40 foreign ones
+  included; the English figure is added. The fused design is best in three
+  of six known-item cells, not "best or tied". Dropped frames read "at most
+  3", the largest launch count.
+- Section 2: the hand rerun at about 00:48Z and the ungated keyword builds
+  are named.
+- Sections 3 and 4: the eight-worker granite row (64-token range, CPU /
+  wall), its pool memory (5.5 to 5.6 GB) and the one-thread query process's
+  RSS (to 1.13 GB) are corrected; the 1.86 gain names its baseline; the
+  vectors per GB cite S2.
+- Section 6: the fusion is below granite in class Q.
+- Sections 7 and 8: "ready" spans 557 to 632 ms; the k = 400 saving holds at
+  p50; S8's queries are in its section 2; a section reference is fixed; the
+  candidate depth's source is named, since the 1,000 cap is in no note on
+  `main` and RFC-0012's REQ-SRC-155 still reads 400.
+- Section 9: the band disagreed with the DOM in one frame of 3 scrolls; the
+  fast searches are not tied to a repeat; the longest frame's maximum is
+  given.
+
+Not applied: the reviewer read REQ-UI-114's rows as 0 (0-1) and 1 (1-1).
+Those are the `requestAnimationFrame` interval counts, which section 9's
+bullet gives; the table counts the compositor's dropped frames from the
+trace, whose repeat medians are 2, 2 and 1 from the top and 2, 1 and 1
+through the 2 MB line (`aggregate.py` over `out/rep-1` to `rep-3`, re-run
+by the mission). Unverifiable as logged: the AppKit display values, the
+seed of the random half, the 1,000 cap's source, the keyword rounds per
+process, the session and archive SHA-256s with the library size, the
+rendering start loads and the partial-frame counts, which are in the traces
+only.
