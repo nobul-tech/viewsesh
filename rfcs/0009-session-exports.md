@@ -17,7 +17,12 @@ Versions:
   does (D7141-135; the session commander's ruling on RFI 2cd1-77-1,
   review after). The rest of REQ-SEC-257 is unchanged, its test row
   proves REQ-SEC-265, and "Custody" and "Security and privacy" cite
-  REQ-SEC-265. RFC-0002's `export` entry row cites it too.
+  REQ-SEC-265. RFC-0002's `export` entry row cites it too. Doc review
+  a464-6: the threat paragraph of "Security and privacy" cites
+  REQ-SEC-265 in place of 257; "Relation to other RFCs" names RFC-0002
+  v1.14 for REQ-SEC-094; "Flow" says the export folder is owner-only on
+  macOS and Linux and keeps its inherited ACL on Windows, and the
+  owner-only question names macOS and Linux.
 - v1.7 (2026-12-09, mission 7141-72-docs-followups), by pull request
   (D7141-056), no requirement ID or obligation changed: the build-hash
   placeholders in "Markdown file" and "JSON data file" are 64 hex, as
@@ -255,7 +260,8 @@ IDs REQ-SEC-250 to 299 ([ranges](README.md#requirement-id-ranges)).
 - **RFC-0002** defines the export manifest, the data an export carries
   (REQ-PRV-030) and the custody chain. Since its v1.7 it holds what this
   RFC needs: the set anchor ("Manifest"), the `export-batch` event and the
-  keys of the `export` event ("Custody chain").
+  keys of the `export` event ("Custody chain"); since its v1.14,
+  REQ-SEC-094, the inherited ACL that REQ-SEC-265 keeps on Windows.
 - **RFC-0006** (v0.2) keeps productions and page checks.
 
 ### Flow
@@ -297,9 +303,13 @@ reparse outcome entry names both roots.
 Exclusive creation is `O_EXCL`, which Node offers on every OS; Node has no
 `O_NOFOLLOW` on Windows ([Node `fs` docs](https://nodejs.org/api/fs.html),
 "File open constants"). Files are created only inside a folder viewsesh
-has just created with owner-only permissions, so no link can be waiting
-there except one planted by a process of the same user, which RFC-0004
-puts out of scope.
+has just created. On macOS and Linux that folder is owner-only, so no link
+can be waiting there except one planted by a process of the same user,
+which RFC-0004 puts out of scope; on Windows it keeps the ACL it inherits
+from the destination (REQ-SEC-265), so another user who may write there
+can plant a name in it. `O_EXCL` still fails on any name that exists,
+link or not, so the export stops on that file and writes through
+nothing (REQ-SEC-258).
 
 ### Transcript order
 
@@ -602,7 +612,7 @@ treats an export from another party as hostile (REQ-SEC-263).
 
 Since its v1.6, RFC-0004 maps these threats, as REQ-SEC-150 requires of
 every RFC with a `REQ-SEC` range: a hostile name or zip entry writes
-outside the destination (REQ-SEC-250, 251, 257); transcript text
+outside the destination (REQ-SEC-250, 251, 265); transcript text
 deceives, loads or runs in a reader of an export (REQ-SEC-252 to 256,
 264); an export discloses more than the user meant (REQ-SEC-261;
 residual: secrets and personal data stay in exports until the v0.2
@@ -666,9 +676,9 @@ attacks `verify` (REQ-SEC-263).
   and may be slow to open in a browser. Suggested answer: keep one file
   per session (RFC-0001 REQ-EXP-005); the export spike measures opening
   the REQ-UI-009 profile, and the dialog warns above the measured size.
-- Owner-only permissions may surprise a user who shares the folder.
-  Suggested answer: keep them; exports hold secrets and custody data, and
-  the user widens access knowingly.
+- Owner-only permissions on macOS and Linux may surprise a user who
+  shares the folder. Suggested answer: keep them; exports hold secrets
+  and custody data, and the user widens access knowingly.
 - A data file of several GiB is one JSON document. Suggested answer: keep
   it, one element per line; offer JSON Lines only if users ask.
 - The REQ-PRV-027 statement says viewsesh does not check that a rendered

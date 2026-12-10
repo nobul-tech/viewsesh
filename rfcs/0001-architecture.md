@@ -18,7 +18,8 @@ mission 7141-19):
   test row's 1 GiB timing is labelled a GitHub runner's; Unresolved
   questions says the runner figures are to be measured again on the
   Mac. REQ-UI-009, 032, 105 and 114 keep their text, which names the
-  reference machine.
+  reference machine. Doc review a464-6: Unresolved questions says the
+  runners were the reference machine until v1.16, not only in v1.15.
 - v1.16 (2026-12-09, mission 7141-74-files-logging-rfc): follows
   [RFC-0013](0013-application-files-and-logging.md), "Changes other
   documents need" (D7141-127 to 135): REQ-STO-001's default library is
@@ -1090,7 +1091,7 @@ second exits.
   is still to be measured. Scrolling dropped at most one frame of 601.
   REQ-UI-105 now bounds the work per frame, since a 60 Hz display spaces
   frames 16.7 ms apart, and REQ-UI-114 the dropped frames. Those figures
-  come from GitHub's runners, the reference machine of v1.15; the
+  come from GitHub's runners, the reference machine until v1.16; the
   reference machine is now the commander's Mac (D7141-149), where the
   targets are measured again before they gate.
 - When does the app move to Electron 46? Suggested answer: start on 45.6.2;

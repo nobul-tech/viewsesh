@@ -441,12 +441,13 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     D7141-150 (blink-8M's test as a fast first pass), principles v1.32.
     Mission 7141-79 runs that test on his Mac. The reference-machine reading
     of PR #33 above (targets checked against the slowest runner CPU class)
-    gives way to D7141-149.
+    gives way to D7141-149. Merged as PR #38 (`498d4b5`, mission 7141-76).
   - Merged as PR #34 (`b74a039`, missions 7141-74 and 7141-77): RFC-0013's
     amendments to RFC-0001, 0002, 0004, 0008, 0010 to 0012, the
     methodology and `PRIVACY.md`, with spikes S7 and S8.
   - Merged as PR #32 (`4572906`, mission 7141-67, done): research
-    7141-67, search spikes S1 to S6 and S8, S2 final.
+    7141-67, search spikes S1 to S6 and S8, S2 final, and RFC-0012 v1.16,
+    which links the S1 and S6 notes.
   - Merged as PR #40 (`a1630db`, mission 7141-80): the Cursor probe note.
     The agent CLI loads the root guides and the principles rule;
     directory guides load on first read; deny rules work; the
@@ -459,14 +460,17 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     found that this repository uses GitHub's immutable OIDC subject
     format (`repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:...`),
     so the subject the commander saved matched no job on `main`; the
-    session commander verified it, and the commander is re-saving the
-    rule. He deleted the spike run, whose public log showed the
-    federation IDs (RFI 7141-128).
+    session commander verified it. The commander re-saved the subject in
+    the immutable form on 2026-12-10 ("subject changed"), keeping the
+    `repository_owner`, `repository_owner_id` and `ref` claims and the
+    audience; `main` stays untested until the first `harness-eval.yml`
+    run. He deleted the spike run, whose public log showed the federation
+    IDs (RFI 7141-128).
   - Mission 7141-81 launched: role profiles and actionable scheduled
     evals (D7141-151 and 152 to come).
-  - Mission 7141-76's third pull request: RFC-0001 v1.17 (the reference
-    machine is the commander's Mac, D7141-149), RFC-0002 v1.15, RFC-0004
-    v1.19 (T26, a CI job that can mint Anthropic access; T19 maps
+  - Mission 7141-76's third pull request, PR #41: RFC-0001 v1.17 (the
+    reference machine is the commander's Mac, D7141-149), RFC-0002 v1.15,
+    RFC-0004 v1.19 (T26, a CI job that can mint Anthropic access; T19 maps
     REQ-SEC-265), RFC-0008 v1.14 (REQ-BLD-110 supersedes REQ-BLD-036;
     `harness-eval.yml` and the CI review action through federation),
     RFC-0009 v1.8 (REQ-SEC-265 supersedes REQ-SEC-257: exports on Windows
@@ -479,11 +483,12 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      default, labelled alpha), 7141-76 (its third pull request, above;
      it also keeps this log), 7141-79 (blink-8M's speed and quality on
      the commander's Mac, D7141-150), 7141-81 (role profiles and
-     scheduled evals) and 7141-78 (the architecture of search
-     results, its fusion and result model, added to RFC-0012 after 7141-75's
-     pull request merges), under the commander's "90) proceed with all work
-     that is not blocked. all missions are approved to download packages
-     adhering to web standards and tool-eval guidance." (RFI 7141-90).
+     scheduled evals) and 7141-78 (the architecture of search results, its
+     fusion and result model, whose research note is open as PR #39, added
+     to RFC-0012 after 7141-75's pull request merges), under the
+     commander's "90) proceed with all work that is not blocked. all
+     missions are approved to download packages adhering to web standards
+     and tool-eval guidance." (RFI 7141-90).
   2. **D7141-125 remediation:** the rest of the repository's agent-facing
      files rewritten as plain positive instructions, each rule's meaning
      checked before and after: `agents/prompts/` and `agents/rules/`
@@ -494,12 +499,12 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      RFC-0001, 0002, 0004 and 0013 together once mission 7141-76's RFC
      amendments land; RFC-0011; RFC-0012.
   4. **Split-ID citations** outside RFC-0001 and 0002, now that PR #27
-     has merged RFC-0012's amendments: RFC-0003, 0006 and 0008, `PRIVACY.md`,
-     agentic-development, the tool records and the fixtures (their
-     `case.json` files and generators), by mission 7141-63's map.
-     RFC-0011's "Still to make" list names the RFC-0009 test-row change
-     that mission 7141-72 made; accepted RFC-0009 now cites Proposed
-     RFC-0011's REQ-UI-236, to be confirmed when RFC-0011 is accepted.
+     has merged RFC-0012's amendments: RFC-0003, 0006 and 0008,
+     `PRIVACY.md`, agentic-development, the tool records and the fixtures
+     (their `case.json` files and generators), by mission 7141-63's map.
+     Accepted RFC-0009 cites Proposed RFC-0011's REQ-UI-236 (mission
+     7141-72's test-row change, recorded in RFC-0011 v1.6), to be
+     confirmed when RFC-0011 is accepted.
   5. **Spike-results amendments** (mission 7141-75): a second pull
      request with mission 7141-67's proposals for RFC-0012 (S2 to S5,
      S8, the scale projection, one text per inference) and two items for
@@ -557,11 +562,8 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       (D7141-062); the npm name `viewsesh` (RFC-0008); his Developer ID
       certificate, after which he signs macOS builds (D7141-090); the
       Windows 11 desktop spikes (RFC-0010); the GitHub App token for
-      release-please (D7141-122); the federation rule's subject in the
-      repository's immutable format, then a run from `main` that checks
-      the exchange (D7141-142, RFC-0014 "Where the tiers run"); a second
-      rule for the CI review action, if he takes RFC-0008's suggested
-      answer.
+      release-please (D7141-122); a second federation rule for the CI
+      review action, if he takes RFC-0008's suggested answer.
   12. **Smaller follow-ups:** verify the agent CLI and Antigravity store
       paths on Windows and Linux before release (RFC-0003).
   13. **Observations to settle in their RFCs:** the app's one utility

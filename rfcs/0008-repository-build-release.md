@@ -24,13 +24,20 @@ Versions:
   `ubuntu-24.04` run without calling that runner the reference machine:
   it measures the tooling's speed, and only RFC-0001's reference
   machine, now the commander's Mac, judges the product's performance
-  (D7141-149). "CI workflows": the `harness-eval.yml` row runs Claude
-  Code only, signed in through GitHub OIDC federation with no Anthropic
-  or harness secret (D7141-142, 143; RFC-0014 v1.1), from `main`, its
+  (D7141-149); the `ci:check` row of "Script contract" and the test row
+  follow. "CI workflows": the `harness-eval.yml` row runs Claude Code
+  only, signed in through GitHub OIDC federation with no Anthropic or
+  harness secret (D7141-142, 143; RFC-0014 v1.1), from `main`, its
   threat in RFC-0004 T26; the text after the table drops RFC-0001's
   reference-machine performance job (it runs on the Mac, outside CI)
   and has the CI review action sign in through federation, its trigger
-  an Unresolved question.
+  an Unresolved question. Doc review a464-5, no requirement changed: the
+  `harness-eval.yml` row also waits for the federation rule's subject in
+  GitHub's immutable form, and says its job runs only for `main`, in no
+  environment (RFC-0014 REQ-HRN-234, "Where the tiers run"); the text
+  after the table says the saved rule's subject must take that form.
+  Then the author: the commander saved the subject in that form on
+  2026-12-10, untested on `main` until the first `harness-eval.yml` run.
 - v1.13 (2026-12-09, mission 7141-74-files-logging-rfc, from
   [RFC-0013](0013-application-files-and-logging.md)'s "Changes other
   documents need"; by pull request, D7141-056): Design rows and text, no
@@ -1245,7 +1252,7 @@ Every OS stays tested, only not before a merge.
 | `pins.yml`: daily | `pin-bump` (`ci:pin-bump`, REQ-BLD-094) | Linux |
 | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101) | Linux |
 | `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102) | `ubuntu-24.04` |
-| `harness-eval.yml`, once RFC-0014 is accepted and Claude Code has its tool-evaluation record and pin (threat: RFC-0004 T26): push to `main` that changes a harness artifact, weekly, manual, from `main` only | `harness-eval` for Claude Code (`harness:live`, then `harness:eval`; signed in through GitHub OIDC federation with `id-token: write`, no Anthropic or harness secret, D7141-142, D7141-143; [RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235, 237) | Linux |
+| `harness-eval.yml`, once RFC-0014 is accepted and Claude Code has its tool-evaluation record and pin; the federation rule's subject is in GitHub's immutable form (saved 2026-12-10; threat: RFC-0004 T26): push to `main` that changes a harness artifact, weekly, manual; its job runs only for `main`, in no environment | `harness-eval` for Claude Code (`harness:live`, then `harness:eval`; signed in through GitHub OIDC federation with `id-token: write`, no Anthropic or harness secret, D7141-142, D7141-143; [RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235, 237) | Linux |
 | `release.yml`: push to `main` | Release pull request; on its merge: tag, draft release, `package`, then the smoke suite and RFC-0010's network run per artifact (REQ-BLD-062), checksums, SBOMs and attestations (REQ-SEC-153) and the update manifest, whose `key` field names the key the build embeds (RFC-0010, "Feed"); it waits for the signature file the maintainer makes on his machine and uploads (RFC-0010 REQ-SEC-311), runs RFC-0010 REQ-UPD-017 and REQ-SEC-315's key-change check, then `publish` in the `release` environment, which sets `make_latest` explicitly | per artifact |
 
 `pr.yml` holds the jobs that read the pull request body, so editing the
@@ -1257,7 +1264,9 @@ review action (D7141-017), signed in through GitHub OIDC federation in
 place of an Anthropic API key among the repository secrets (D7141-142).
 The federation rule is limited to `main`, whose jobs present GitHub's
 immutable subject,
-`repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:ref:refs/heads/main`
+`repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:ref:refs/heads/main`,
+which the commander saved as the rule's subject on 2026-12-10, untested
+on `main` until the first `harness-eval.yml` run
 ([RFC-0014](0014-harness-evaluation.md), "Where the tiers run"); a
 `pull_request` run presents `...:pull_request` instead, so the review
 action's trigger and the rule it needs are still to be designed

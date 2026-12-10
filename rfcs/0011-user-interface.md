@@ -11,11 +11,13 @@ Versions:
 
 - v1.6 (2026-12-09, mission 7141-76-oidc-docs): `search.semantic` is on
   by default, shown with the label "alpha" (D7141-147, the commander's
-  "124) yes, labled alpha"), so REQ-UI-202's first-run view drops the
-  line offering semantic search where it shipped off, and its test row
-  follows. "Changes other documents need": the RFC-0009 test-row item,
-  made by mission 7141-72 in RFC-0009 v1.7, leaves "Still to make".
-  The RFC is Proposed, so REQ-UI-202 keeps its number.
+  "124) yes, labled alpha"), so REQ-UI-202 and its test row drop the line
+  that offered semantic search where it shipped off; the RFC is Proposed,
+  so REQ-UI-202 keeps its number. "Changes other documents need": the
+  RFC-0009 test-row item, made by mission 7141-72 in RFC-0009 v1.7,
+  leaves "Still to make". Doc review a464-7-docrev-rfc11-prog: this
+  entry's wording, and Design, "Settings" says the Search rows are
+  RFC-0012's, no longer that RFC-0012 adds them.
 - v1.5 (2026-12-09, mission 7141-74-files-logging-rfc): follows
   [RFC-0013](0013-application-files-and-logging.md), "Changes other
   documents need": the Help menu gains Show Logs Folder, Copy Diagnostics
@@ -471,8 +473,8 @@ renderer reads values through the settings channel.
 | Search | `search.nearSpellings` | `true`, `false` (`false`) | RFC-0012 REQ-SRC-006, 130 |
 | Search | `search.indexingPaused` | `true`, `false` (`false`); set by Pause or `viewsesh index --pause`, and lasting until Resume or `viewsesh index --resume` | RFC-0012 REQ-SRC-208, 265, 277, 278 |
 
-RFC-0012 adds its search settings to this table, among them the switch
-for the semantic search alpha (D7141-108). The Settings view's search
+The Search rows are RFC-0012's settings, among them the switch for the
+semantic search alpha (D7141-108). The Settings view's search
 section also shows the index size and offers Pause Indexing and Resume
 Indexing, Reindex, Rebuild Keyword Index and Remove Search Index
 (RFC-0012 REQ-SRC-029, 171, 172, 263, 272, 288; D7141-126). Changes apply
