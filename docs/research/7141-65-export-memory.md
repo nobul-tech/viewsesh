@@ -17,12 +17,13 @@ adds job 148598447763's result (mission 7141-75-spike-amendments,
 delegate 8070-15-export-v13, checked by evidence reviewer
 8070-15-1-evidence); `Since` markers in findings 5 and 7 and sections 2
 and 5 (the largest peak), and in sections 6 and 8 and the Verification's
-unverifiable items (the line's run time). v1.2 (2026-12-09): doc review
-4647-17-dr-pdf: wording, wrapping and link style (no finding changed).
-v1.1: the independent evidence review 4647-11-rv-pdf corrected the
-claims the run logs refute, brought section 6 to RFC-0001 v1.14 on
-`main` and added the Verification section. v1.0 (2026-12-09), spike
-4647-5-pdf of mission 7141-65-spikes.
+unverifiable items (the line's run time); doc review 8070-15-3-docrev-note:
+wrapping in section 2, and the evidence review's fixes named as v1.3's (no
+finding changed). v1.2 (2026-12-09): doc review 4647-17-dr-pdf: wording,
+wrapping and link style (no finding changed). v1.1: the independent
+evidence review 4647-11-rv-pdf corrected the claims the run logs refute,
+brought section 6 to RFC-0001 v1.14 on `main` and added the Verification
+section. v1.0 (2026-12-09), spike 4647-5-pdf of mission 7141-65-spikes.
 
 Conventions:
 
@@ -80,8 +81,8 @@ counts at least 16 code units, which caps a chunk's marker elements at
 window stayed under 1.6 GiB in every chunk of every run, and every
 range of the test row completed (findings 5 and 6). (Since 2026-12-10: job
 148598447763 reached 1,691.9 MiB, 1.65 GiB, in its chunk 2;
-Verification, v1.3.) The proposed bound
-is 3 GiB (finding 7); section 6 gives the RFC text.
+Verification, v1.3.) The proposed bound is 3 GiB (finding 7); section 6
+gives the RFC text.
 
 ## 3. Method
 
@@ -435,8 +436,8 @@ densest this spike found; at 64 MiB it fills a little over 1 Gi counted
 code units, about 257 chunks, where 1 GiB would need about 4,100 chunks
 and more than a 6-hour job. (Since 2026-12-10: job 148598447763 ran the
 1 GiB line in 4,107 chunks and 17,010.1 s, 4 h 44 min, on its runner;
-a runner as slow as section 4.3's slowest would take about 25,000 s
-(inferred); Verification, v1.3.)
+if that runner was as fast as section 4.3's fastest, one as slow as its
+slowest would take about 25,000 s (inferred); Verification, v1.3.)
 
 **Unresolved questions.** Current:
 
@@ -606,7 +607,7 @@ the start and end times), the log's `SPIKE`, `CASE` and `TABLE` lines
 parsed with standard-library Python. Evidence reviewer
 8070-15-1-evidence, independent of the author, checked it against the
 same log and the section 4.3 job logs: 105 claims confirmed, 4 refuted
-(sourcing and wording, fixed before merge), 0 unverifiable. Every figure
+(sourcing and wording, corrected in v1.3), 0 unverifiable. Every figure
 is verified unless marked inferred.
 
 The job, `pdf (whole bad-alt 1 GiB time-limited)` of run 2
@@ -654,9 +655,9 @@ Against the bound and the note:
 - **Sections 6 and 8: chunk count confirmed, time overtaken.** "About
   4,100 chunks" matches the 4,107 it ran. "More than a 6-hour job" holds
   only for a slower runner: this one took 4 h 44 min. Section 4.3's runs
-  of one range took 6,681 to 9,818 s, 1.47 times apart; a runner as slow
-  as its slowest would take this line about 25,000 s, over 6 hours
-  (inferred).
+  of one range took 6,681 to 9,818 s, 1.47 times apart. If this runner
+  was as fast as their fastest, a runner as slow as their slowest would
+  take this line about 25,000 s, over 6 hours (inferred).
 
 RFC-0001 on `main` is now v1.17. Its 3 GiB bound (REQ-SEC-047) holds
 for this job. Its export test row keeps the 64 MiB invalid-byte line and
