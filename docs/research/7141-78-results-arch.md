@@ -16,6 +16,10 @@ RFC or a decision. NOT product code. Nothing was installed or downloaded.
 **Audience**: The commander, session commander 7141, and the implementers
 of RFC-0012 and RFC-0011.
 
+v1.3 (2026-12-10), mission 7141-78-results-arch: `Since` markers in
+sections 3.6 and 5 and Sources, since PR #32 put spike S4 on `main`.
+v1.2 (2026-12-10), doc review f899-3-docrev-note: section 5 cites spike S4
+in section 3.6's form (cosmetic; no finding changed).
 v1.1 (2026-12-09), verifier f899-2-verify: the
 [Verification](#verification-f899-2-verify-v10) section (80 confirmed, 12
 refuted, 5 unverifiable) and Erratum markers for F7, F8, F19, F21, P10, X2,
@@ -263,7 +267,8 @@ From the model cards, all unevaluated for viewsesh (D7141-106, 111; P13):
   English queries only).
 - Spike S4 found that a text's vector depends on the batch it is embedded
   with in viewsesh's runtime (research 7141-67, S4, on the branch of
-  pull request #32); a cross-encoder in the same runtime may behave the
+  pull request #32) (Since 2026-12-09: on `main`, PR #32 merged as
+  4572906); a cross-encoder in the same runtime may behave the
   same way, so scoring each pair alone is the deterministic choice
   (inferred, not run).
 
@@ -408,8 +413,9 @@ key and expands each group with `inner_hits`, one extra query per group
   labelled queries: seven English variants per topic (own words,
   paraphrase, question, both with typos, lower and upper case) and 40
   queries in four other languages, each relevant text graded 2 or 1. It
-  measured recall@10 and nDCG@10 on them (research 7141-67, S4, pull
-  request #32).
+  measured recall@10 and nDCG@10 on them (research 7141-67, S4, on the
+  branch of pull request #32) (Since 2026-12-09: on `main`, PR #32 merged
+  as 4572906).
 
 ## 6. Evidence-work constraints
 
@@ -588,7 +594,9 @@ passed, so their abstracts came from OpenAlex's API or an author copy.
 Repository documents: RFC-0012 and RFC-0011 in mission
 7141-78-results-arch's worktree, research 7141-61, research 7141-67 S4
 (`docs/research/7141-67-s4-code-quality.md` on branch
-`docs/7141-67-search-spikes`), and D7141-148 on `origin/main`.
+`docs/7141-67-search-spikes`) (Since 2026-12-09: on `main`, PR #32 merged
+as 4572906, with RFC-0012 v1.16; section 2 describes RFC-0012 v1.14), and
+D7141-148 on `origin/main`.
 
 Not read: the Sedona Conference commentary (terms to accept), Google's
 current list of "About this result" factors (the help URL now serves
