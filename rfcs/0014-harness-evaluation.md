@@ -29,7 +29,7 @@ Versions:
   from 2.x by what loads, since `agent --version` prints a date
   ([research 7141-80](../docs/research/7141-80-cursor-context.md));
   REQ-HRN-220 adds each targeted rule's adherence target; REQ-HRN-234
-  binds the `harness-eval` job and cites REQ-HRN-238 for `issues: write`;
+  binds the `harness-eval` job, with the permissions of B3 below;
   REQ-HRN-235 keeps the non-zero exit and leaves the issue to REQ-HRN-238.
   "Always-loaded text" gives the figures at `ce3e010`; "Live probes" asks
   for canaries in 7141-80's wording. Sources read 2026-12-10: GitHub's
