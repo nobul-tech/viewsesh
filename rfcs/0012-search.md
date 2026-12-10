@@ -41,7 +41,7 @@ Versions:
     logical CPUs (target, spike S2)" -> 1 on 4 or fewer logical CPUs,
     else the smaller of 4 and a quarter of them (from S2's
     runtime-thread scaling; index workers not measured, Unresolved
-    question 9). The targets of 224, 235, 236, 294 and REQ-SEC-466 no
+    question 8). The targets of 224, 235, 236, 294 and REQ-SEC-466 no
     longer name a spike that did not set them; their values are
     unchanged.
   - D7141-147 closes Unresolved question 1: `search.semantic` is on by
@@ -57,8 +57,8 @@ Versions:
     about 2 million vectors, in v0.2; S2's build times as data, not
     targets, D7141-149; the model stays), "Generations", "Model supply",
     "CLI" and "Spikes", with Alternatives, the test plan and Sources. New
-    Unresolved questions: 8, blink-8M as a first pass, which mission
-    7141-79 tests (D7141-150); 9, index workers or runtime threads, and
+    Unresolved questions: 7, blink-8M as a first pass, which mission
+    7141-79 tests (D7141-150); 8, index workers or runtime threads, and
     REQ-SEC-466's bound. The commander's rulings on RFIs 44f6-1 and
     44f6-2 are carried by REQ-SRC-118, 173 and 174 and REQ-SEC-464's
     test row ("Spikes"). RFC-0002 v1.16 adds REQ-STO-101 (S8).
@@ -75,6 +75,11 @@ Versions:
     time is at k = 400 only, the arm64 build time is the runners'
     estimate, and S8's 1,079 MB is its runner process with inference
     groups of 8. Doc review 8070-14-5: wrapping and wording.
+  - Mission 8070-16-pr42-fix: the toggle-default question moves to the
+    closed questions, questions 2 to 9 become 1 to 8, and every citation
+    follows; "Scale" opens by naming the reference machine, the
+    commander's Mac (D7141-149), and keeps its figures as estimates
+    until mission 7141-79's measurements on that Mac arrive.
 - v1.16 (2026-12-10, mission 7141-67-search-spikes): citations only, no
   requirement changed: spikes S1 and S6, cited as "in that mission's pull
   request", now link to their notes, [7141-67 S1][s1] and [7141-67 S6][s6],
@@ -857,7 +862,7 @@ Terms:
 | REQ-SEC-453 | No product module shall import `onnxruntime-node`, `@huggingface/transformers` or any other native inference addon in v0.1 (D7141-110). [example] |
 | REQ-SEC-454 | For any record, viewsesh shall tokenize at most the first 1 MiB of its record text. [property] |
 | REQ-SEC-465 | For any record, viewsesh shall embed at most 64 windows. [property] |
-| REQ-SEC-466 | The index process, with all its index workers, and the query worker shall each stay under the memory bound recorded here (target 1 GiB; Unresolved question 9). [property] |
+| REQ-SEC-466 | The index process, with all its index workers, and the query worker shall each stay under the memory bound recorded here (target 1 GiB; Unresolved question 8). [property] |
 | REQ-SEC-455 | The `SearchIndex` module shall open the search index with defensive mode on and `trusted_schema` off. [example] |
 | REQ-SEC-467 | If the search index's `application_id` is not `0x76737263` (ASCII `vsrc`) or its schema differs from the one its migrations build, then the search process shall not use it. [example] |
 | REQ-SEC-468 | If the search index's `application_id` is not `0x76737263` (ASCII `vsrc`) or its schema differs from the one its migrations build, then `search` shall not use it (REQ-SRC-259, 260). [example] |
@@ -1215,7 +1220,7 @@ arm64 machines, where four threads gained about 3.7 times and the
 one-worker rule costs most, whether to run more is open: no query
 contention was measured there (S2 sections 6 and 10). S2 and S8 ran
 runtime threads within one inference session; index workers, each holding
-a model session of its own, were not measured (Unresolved question 9).
+a model session of its own, were not measured (Unresolved question 8).
 Each thread that embeds yields a macrotask between inferences
 (REQ-SRC-326): in S8 a loop awaiting `onnxruntime-web` inferences kept a
 100 ms timer in its own thread from firing until the loop ended (10.1 to
@@ -1438,6 +1443,11 @@ run in progress.
 
 ### Scale
 
+The reference machine is the commander's Mac, an Apple M5 Max with 128 GB
+(D7141-149; "Terms"). Until mission 7141-79 sends its measurements from
+that Mac, this section's figures stand as estimates for it: the spikes'
+measurements and projections, every runner figure data, not a target.
+
 Spike S6 measured natural-language text at 2.8% of line bytes, giving
 75,000 to 84,000 vectors for the 2.16 GB corpus (S6 section 1). Linear in
 bytes (estimate):
@@ -1536,7 +1546,7 @@ figures are four runtime threads in one session, which REQ-SRC-300 does
 not run: on four logical CPUs viewsesh runs one index worker
 (REQ-SRC-301), so the one-thread column is its build time there, and
 four index workers, as on the M5 Max, were not measured (Unresolved
-question 9). Embedding tool output and tool-call arguments too would
+question 8). Embedding tool output and tool-call arguments too would
 make each build about 10 to 11.2 times longer (estimate, from bytes),
 which REQ-SRC-023 avoids. Searches answer throughout (REQ-SRC-047, 205,
 206), and a first build runs whatever `search.semantic` says
@@ -1557,7 +1567,7 @@ worker the four-CPU arm64 runners build 10 GB in 59 to 66 h (estimate;
 runner data, not targets, D7141-149). Granite at hundreds of GB is slow on
 every CPU, so a macOS-only accelerator (spike S7) does not arise for v0.1
 (S2 sections 1, 5 and 7, inferred). Whether a faster model builds a first
-index is Unresolved question 8.
+index is Unresolved question 7.
 
 ### Model supply
 
@@ -1626,7 +1636,7 @@ projection.
 | Spike | Sets |
 |-------|------|
 | S1 runtime (passed; [research 7141-67 S1][s1]) | the design runs on every target S1 ran, under `node --permission` on Node 24 and 26 and in Electron's utility process, with bit-identical embeddings at one thread; its conditions: Electron's macOS JIT entitlement (RFC-0008 change; REQ-SRC-118, 173, 174), no permission model in the app's utility processes and none for network connects on Node 24 ("Security and privacy"), the 14.8 MB `.wasm`, and a yellow flag in `onnxruntime-web`'s record; REQ-SRC-027, 168 and 169 stay the fallback |
-| S2 throughput and memory (done, v1.17; [research 7141-67 S2][s2]) | one input per inference costs nothing on S6's length mix, except on `xcode-27` at four threads (REQ-SRC-320); the number of index workers (REQ-SRC-301), from runtime-thread scaling; build times as data (Design, "Scale"); granite-97m stays, no fallback (D7141-109); its peak memory at one input per inference, 0.98 to 0.99 GiB on the M5 Max, under REQ-SEC-466's 1 GiB target with little room, while S8's embedding process on the runner, in inference groups of 8 texts, reached 1,079 MB, above it, so none is left for a second index worker (Unresolved question 9); the batch size is S8's |
+| S2 throughput and memory (done, v1.17; [research 7141-67 S2][s2]) | one input per inference costs nothing on S6's length mix, except on `xcode-27` at four threads (REQ-SRC-320); the number of index workers (REQ-SRC-301), from runtime-thread scaling; build times as data (Design, "Scale"); granite-97m stays, no fallback (D7141-109); its peak memory at one input per inference, 0.98 to 0.99 GiB on the M5 Max, under REQ-SEC-466's 1 GiB target with little room, while S8's embedding process on the runner, in inference groups of 8 texts, reached 1,079 MB, above it, so none is left for a second index worker (Unresolved question 8); the batch size is S8's |
 | S3 query path and scale (done, v1.17; [research 7141-67 S3][s3]) | REQ-SRC-082's 300 ms at p95 of warm queries at 1,900,000 vectors, a target checked on the reference machine (D7141-149); REQ-SRC-235's cap, kept; the code blocks loaded in the background (Design, "Semantic leg"); sizes and query times (Design, "Scale"). It timed the semantic path only: REQ-SRC-032's target, how far back REQ-SRC-104's first step reads, REQ-SRC-294's page count and Rebuild Keyword Index's time and WAL growth stay open |
 | S4 retrieval quality (done, v1.17; [research 7141-67 S4][s4]) | one input per inference, with S2 and S5 (REQ-SRC-320); the candidate count (REQ-SRC-155), int8 scoring and ranges (REQ-SRC-156, 324), the approximate label (REQ-SRC-323); lower-cased all-capitals queries (REQ-SRC-321) and T2's correction in the semantic query (REQ-SRC-322), inferred from its measurements, not run as rules; no floor and no window overlap tested |
 | S5 bit-identity across platforms, threads and batches (done, v1.17; [research 7141-67 S5][s5]) | one input per inference (REQ-SRC-320); identity at 1, 2 and 4 threads under Node 26.13.1 and at 1 and 4 in Electron's utility process (3 of 8 machines), so REQ-SRC-065 embeds at one thread and at the largest count viewsesh uses, under each runtime; REQ-SRC-224's tolerance stays a target, since S5 ran one runtime version |
@@ -1686,7 +1696,7 @@ floor.
   (Design, "Changes during an index run").
 - Several runtime threads in one embedding: not chosen for v0.1; S5 found
   1, 2 and 4 threads bit-identical, so whether index workers or runtime
-  threads parallelize indexing is Unresolved question 9 (Design,
+  threads parallelize indexing is Unresolved question 8 (Design,
   "Indexing").
 - Several inputs in one inference: rejected; a granite int8 vector then
   depends on its batch-mates, and on S6's length mix batching was slower
@@ -1833,36 +1843,36 @@ REQ-SEC-518 to 523); and whether the search and index processes write
 their own product logs or relay them to the main process (logs with no
 library go to the `state` location, D7141-131; logs are capped, with
 30-day retention, D7141-129; both processes relay, RFC-0013 REQ-LOG-011,
-which REQ-SRC-182's test row checks for the search process).
+which REQ-SRC-182's test row checks for the search process). Closed in
+v1.17 by D7141-147: the toggle default (`search.semantic` is on by
+default in v0.1, labelled alpha; the commander answered RFI 7141-124
+with "124) yes, labled alpha"). The default decides only whether
+queries use the semantic leg; indexing runs whatever the setting says
+(REQ-SRC-158, 159; D7141-123). No first-run line offers semantic search
+(the RFC-0011 item of "Changes other documents need").
 
-1. **Toggle default.** Closed in v1.17: `search.semantic` is on by
-   default in v0.1, labelled alpha (D7141-147; the commander answered RFI
-   7141-124 with "124) yes, labled alpha"). The default decides only
-   whether queries use the semantic leg; indexing runs whatever the
-   setting says (REQ-SRC-158, 159; D7141-123). No first-run line offers
-   semantic search (the RFC-0011 item of "Changes other documents need").
-2. **Pause on battery?** Suggested answer: not in v0.1; the lowest
+1. **Pause on battery?** Suggested answer: not in v0.1; the lowest
    priority, the batch bound and Pause, which lasts until Resume
    (D7141-126), serve; revisit after S2.
-3. **The 30-day age rule for model weights.** Suggested answer: apply
+2. **The 30-day age rule for model weights.** Suggested answer: apply
    RFC-0004 REQ-SEC-151 to the pinned commit's date (research 7141-61
    section 11); the tool-evaluation record reads the date of `536a9f24`.
-4. **The mirror's form.** Suggested answer: one immutable prerelease per
+3. **The mirror's form.** Suggested answer: one immutable prerelease per
    model commit, never latest, tagged
    `models-<model slug>-<first 12 hex of the commit>`; RFC-0008 names it
    ("Naming conventions") and checks it (REQ-BLD-103).
-5. **Chinese, Japanese and Thai word search.** Suggested answer: a v0.2
+4. **Chinese, Japanese and Thai word search.** Suggested answer: a v0.2
    opt-in trigram index that shows its size (research 7141-61 section 13,
    question 7); the multilingual semantic leg covers them in meaning.
-6. **Which RFC designs v0.2 content deletion?** Suggested answer: a v0.2
+5. **Which RFC designs v0.2 content deletion?** Suggested answer: a v0.2
    change to RFC-0002: custody events, the ordered log REQ-SRC-228 reads,
    and `secure_delete` or a vacuum for `viewsesh.db`.
-7. **The keyword index's growth from harness text** (about double;
+6. **The keyword index's growth from harness text** (about double;
    Design, "Scale"). Suggested answer: keep the `harness` column in v0.1,
    since RFC-0002 REQ-PRV-061 asks for it and filters cannot find harness
    text; if users report the size, a v0.2 setting leaves it out and says
    harness records are then found only by filters.
-8. **blink-8M as a fast first pass?** It embeds 2,900 to 7,300 vectors a
+7. **blink-8M as a fast first pass?** It embeds 2,900 to 7,300 vectors a
    second on S6's length mix (GitHub's runners and the M5 Max), all of
    300 GB in at most 1.1 h on the runners ([S2][s2] sections 1, 3 and 5),
    but scores about 10 to 15 retrieval points lower than a transformer
@@ -1875,7 +1885,7 @@ which REQ-SRC-182's test row checks for the search process).
    D7141-114 targets tens of GB. Mission 7141-79 tests blink-8M's speed
    and quality as a fast first pass on the commander's Mac (D7141-150);
    decide from it for v0.2's hundreds of GB, where granite needs weeks.
-9. **Index workers or runtime threads, and REQ-SEC-466's bound?** Spike S2
+8. **Index workers or runtime threads, and REQ-SEC-466's bound?** Spike S2
    measured parallelism as runtime threads within one inference session,
    and spike S5 found 1, 2 and 4 runtime threads bit-identical under Node
    26.13.1, and 1 and 4 in Electron's utility process on 3 of its 8
@@ -2078,7 +2088,7 @@ new row in "Shortcuts", after "| Find | Command+F | Ctrl+F |": | Find Next, Find
 ```
 
 **[RFC-0011](0011-user-interface.md), v1.17's items.** D7141-147
-answers Unresolved question 1, and RFC-0011 v1.6 (pull request 41)
+closes the toggle-default question, and RFC-0011 v1.6 (pull request 41)
 already made its three items: the `search.semantic` row ("`true`, shown
 with the label "alpha", D7141-147"), REQ-UI-202 without the first-run
 line and its test row. REQ-SRC-325's setting is not yet made; RFC-0011's
