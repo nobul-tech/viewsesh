@@ -2033,17 +2033,17 @@ queries use the semantic leg; indexing runs whatever the setting says
    worker. On four-CPU arm64 machines S2 leaves open whether to run more
    than one thread (S2 sections 6 and 10). On the reference machine, mission
    7141-79 timed four and eight index workers of one runtime thread each at
-   15.9 and 29.0 vectors a second, against 15.2 and 15.6 for four runtime
-   threads in one session (two cells); four workers held 3.2 GB resident
-   after loading, their peak not recorded, and no identity check or queries
-   ran beside them (measured on the reference machine; Design, "Scale").
-   Suggested answer: one index worker whose session runs REQ-SRC-301's
-   number of runtime threads, limited to the counts the identity check runs
-   (REQ-SRC-065), REQ-SRC-300 then binding queries and the CLI's `index`;
-   REQ-SEC-466's target set from S2's and S8's peaks with headroom (for
-   example 1.5 GiB for the index process and for the search process), its
-   test row confirming it; and the arm64 default measured on a maintainer's
-   arm64 machine (D7141-149).
+   15.9 and 29.0 vectors a second (29.0 under other missions' load), against
+   15.2 and 15.6 for four runtime threads in one session (two cells); four
+   workers held 3.2 GB resident after loading, their peak not recorded, and
+   no identity check or queries ran beside them (measured on the reference
+   machine; Design, "Scale"). Suggested answer: one index worker whose
+   session runs REQ-SRC-301's number of runtime threads, limited to the
+   counts the identity check runs (REQ-SRC-065), REQ-SRC-300 then binding
+   queries and the CLI's `index`; REQ-SEC-466's target set from S2's and
+   S8's peaks with headroom (for example 1.5 GiB for the index process and
+   for the search process), its test row confirming it; and the arm64
+   default measured on a maintainer's arm64 machine (D7141-149).
 9. **A prefix's first page in most-recently-added order, and how variants
    and `OR` groups count?** Mission 7141-79 timed the most-recently-added
    order for one common token only, at most 0.12 ms at p95 at every size
