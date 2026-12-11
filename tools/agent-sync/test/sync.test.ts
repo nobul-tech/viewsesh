@@ -618,21 +618,19 @@ function padToLength(prefix: string, targetLen: number): string {
 }
 
 test('REQ-HRN-275 --check passes at exactly 24000 characters and fails at 24001 for Claude Code, Cursor, and Antigravity with counted files and all three remediation actions', (t) => {
-  // Measure generated header overhead for Cursor and Antigravity design-principles files
-  const probeDir = createFixtureRepo(t, baseTree());
+  const principlesText = padToLength(
+    '# Principles\n\nv1.0 (2026-12-10): ok.\n\nEarlier entries: [design-principles-history.md](design-principles-history.md).\n\n',
+    10000,
+  );
+  // Measure exact generated lengths for Cursor and Antigravity design-principles files
+  const probeDir = createFixtureRepo(t, baseTree({ 'docs/design-principles.md': principlesText }));
   assert.equal(runSync(probeDir, { check: false }).ok, true);
-  const basePrinciplesLen = readRel(probeDir, 'docs/design-principles.md').length;
-  const cursorHeaderDelta = readRel(probeDir, '.cursor/rules/design-principles.mdc').length - basePrinciplesLen;
-  const agyHeaderDelta = readRel(probeDir, '.agents/rules/design-principles.md').length - basePrinciplesLen;
+  const cursorPrinciplesLen = readRel(probeDir, '.cursor/rules/design-principles.mdc').length;
+  const agyPrinciplesLen = readRel(probeDir, '.agents/rules/design-principles.md').length;
 
   // 1. Exact 24,000 for Cursor (the largest set when CLAUDE.md > 0), with Claude and Antigravity <= 24,000
   {
     const claudeText = padToLength('@AGENTS.md\n', 1000);
-    const principlesText = padToLength(
-      '# Principles\n\nv1.0 (2026-12-10): ok.\n\nEarlier entries: [design-principles-history.md](design-principles-history.md).\n\n',
-      10000,
-    );
-    const cursorPrinciplesLen = principlesText.length + cursorHeaderDelta;
     const agentsLen = 24000 - claudeText.length - cursorPrinciplesLen;
     const agentsText = padToLength('# Guide\n\n', agentsLen);
 
@@ -667,38 +665,37 @@ test('REQ-HRN-275 --check passes at exactly 24000 characters and fails at 24001 
   // 2. Claude Code exact 24,000 vs 24,001
   {
     const claudeText = padToLength('@AGENTS.md\n', 1000);
-    const principlesText = padToLength(
-      '# Principles\n\nv1.0 (2026-12-10): ok.\n\nEarlier entries: [design-principles-history.md](design-principles-history.md).\n\n',
-      10000,
-    );
-    const agentsText = padToLength('# Guide\n\n', 24001 - claudeText.length - principlesText.length);
+    const agentsExact = 24000 - claudeText.length - principlesText.length;
     const dir = createFixtureRepo(
       t,
       baseTree({
-        'AGENTS.md': agentsText,
+        'AGENTS.md': padToLength('# Guide\n\n', agentsExact),
         'CLAUDE.md': claudeText,
         'docs/design-principles.md': principlesText,
       }),
     );
     assert.equal(runSync(dir, { check: false }).ok, true);
+    const atLimit = runSync(dir, { check: true });
+    assert.equal(atLimit.alwaysLoaded.claude.total, 24000, 'Claude Code total is exactly 24000');
+    assert.equal(
+      atLimit.errors.some((e) => e.includes('Claude Code')),
+      false,
+      'Claude Code at 24000 does not trigger REQ-HRN-275',
+    );
+
+    fs.writeFileSync(path.join(dir, 'AGENTS.md'), padToLength('# Guide\n\n', agentsExact + 1), 'utf8');
     const overClaude = runSync(dir, { check: true });
     assert.equal(overClaude.ok, false, '24001 chars for Claude Code must fail');
     const msg = overClaude.errors.join('\n');
-    assert.ok(msg.includes('claude') || /Claude Code/i.test(msg), `names Claude Code; got: ${msg}`);
+    assert.ok(/Claude Code/i.test(msg), `names Claude Code; got: ${msg}`);
     assert.ok(msg.includes('docs/design-principles.md'), 'lists docs/design-principles.md');
     assert.ok(msg.includes('24001'), 'prints 24001');
   }
 
-  // 3. Antigravity exact 24,000 vs 24,001 (with small CLAUDE.md so Antigravity is the one crossing 24,000)
+  // 3. Antigravity exact 24,000 vs 24,001
   {
     const claudeText = '@AGENTS.md\n';
-    const principlesText = padToLength(
-      '# Principles\n\nv1.0 (2026-12-10): ok.\n\nEarlier entries: [design-principles-history.md](design-principles-history.md).\n\n',
-      10000,
-    );
-    const agyPrinciplesLen = principlesText.length + agyHeaderDelta;
     const agentsExact = 24000 - agyPrinciplesLen;
-    // Note: if cursorHeaderDelta > agyHeaderDelta - claudeText.length, make claudeText tiny and test Antigravity specifically
     const dir = createFixtureRepo(
       t,
       baseTree({
@@ -710,6 +707,11 @@ test('REQ-HRN-275 --check passes at exactly 24000 characters and fails at 24001 
     assert.equal(runSync(dir, { check: false }).ok, true);
     const atLimit = runSync(dir, { check: true });
     assert.equal(atLimit.alwaysLoaded.antigravity.total, 24000, 'Antigravity total is exactly 24000');
+    assert.equal(
+      atLimit.errors.some((e) => /Antigravity/.test(e)),
+      false,
+      'Antigravity at 24000 does not trigger REQ-HRN-275',
+    );
 
     fs.writeFileSync(path.join(dir, 'AGENTS.md'), padToLength('# Guide\n\n', agentsExact + 1), 'utf8');
     const overAgy = runSync(dir, { check: true });
