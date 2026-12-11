@@ -313,7 +313,7 @@ test('REQ-HRN-274 corpus-guard --via agy catches malformed stdin and injected in
 
 // ---------------------------------------------------------------- REQ-HRN-279 & REQ-HRN-103 session-context
 
-test('REQ-HRN-279 REQ-HRN-103 session-context --via agy writes sanitized attestation JSON to git-common-dir and omits auto or missing model', (t) => {
+test('REQ-HRN-273 REQ-HRN-279 session-context --via agy writes sanitized attestation JSON to git-common-dir and omits auto or missing model', (t) => {
   const root = makeTempGitRepo(t, 'viewsesh-agy-sc-');
   const wtParent = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-wt-'));
   t.after(() => fs.rmSync(wtParent, { recursive: true, force: true }));
@@ -466,10 +466,29 @@ test('REQ-HRN-273 REQ-HRN-010 session-context --via agy injects failing features
   assert.ok(!msg.includes('2026-12-10: older entry'));
   assert.ok(msg.includes('code-agent'));
 
+  // Over-10,000-character progress entry is truncated cleanly below 10,000 characters.
+  const hugeRoot = makeTempGitRepo(t, 'viewsesh-agy-top-huge-');
+  fs.mkdirSync(path.join(hugeRoot, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(hugeRoot, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-11: huge entry\n\n${'x'.repeat(12000)}\n`);
+  const hugeRes = runSessionContext(
+    JSON.stringify({
+      hookEventName: 'SessionStart',
+      conversationId: 'root-huge-1',
+      rootConversationId: 'root-huge-1',
+      cwd: hugeRoot,
+    }),
+  );
+  assert.equal(hugeRes.exitCode, 0);
+  const hugeOut = JSON.parse(hugeRes.stdout) as { injectSteps: Array<Record<string, unknown>> };
+  const hugeMsg = String(hugeOut.injectSteps[0].systemMessage);
+  assert.ok(hugeMsg.length < 10000, `expected truncated output < 10000 chars, got ${hugeMsg.length}`);
+  assert.ok(hugeMsg.includes('truncated'));
+
   // Fail open on malformed stdin without leaking email or home path.
   const bad = runSessionContext(`{ bad ${PLANTED_EMAIL} ${PLANTED_MAC_HOME}`);
   assert.equal(bad.exitCode, 0);
   assert.equal(bad.stdout, '');
+  assert.ok(bad.stderr.length > 0, 'fail-open error must be reported on stderr');
   assert.ok(!bad.stderr.includes(PLANTED_EMAIL));
   assert.ok(!bad.stderr.includes(PLANTED_MAC_HOME));
 });
@@ -522,6 +541,51 @@ test('REQ-HRN-273 REQ-HRN-008 REQ-HRN-028 format-on-edit --via agy appends diagn
   assert.ok(String(pPri.overwriteResult).includes('Wrote file'));
   assert.ok(String(pPri.overwriteResult).includes('docs/decisions.md'));
 
+  // Markdown edit invokes runMarkdownLint and surfaces findings in overwriteResult preserving result.
+  const mdPath = path.join(root, 'docs', 'notes.md');
+  fs.writeFileSync(mdPath, '# Notes\n');
+  let mdLintCalledWith = '';
+  const rMd = runFormatOnEdit(
+    JSON.stringify({
+      hookEventName: 'PostToolUse',
+      conversationId: 'c1',
+      rootConversationId: 'c1',
+      cwd: root,
+      toolCall: { id: 't2b', name: 'write_file', args: { Path: mdPath, Content: '# Notes\n' } },
+      result: 'Wrote docs/notes.md',
+    }),
+    {},
+    {
+      runMarkdownLint: (_repo, file) => {
+        mdLintCalledWith = file;
+        return ['MD001 heading increment at docs/notes.md:2'];
+      },
+    },
+  );
+  assert.equal(rMd.exitCode, 0);
+  assert.equal(mdLintCalledWith, mdPath);
+  const pMd = JSON.parse(rMd.stdout) as Record<string, unknown>;
+  assert.deepEqual(Object.keys(pMd), ['overwriteResult']);
+  assert.ok(String(pMd.overwriteResult).startsWith('Wrote docs/notes.md'));
+  assert.ok(String(pMd.overwriteResult).includes('MD001 heading increment'));
+
+  // Real Biome formatting (defaultRunBiome, unmocked) reformats an unformatted .ts file on disk.
+  const unformattedPath = path.join(root, 'src', 'unformatted.ts');
+  fs.mkdirSync(path.dirname(unformattedPath), { recursive: true });
+  fs.writeFileSync(unformattedPath, 'export const   y=42\n');
+  const rRealFmt = runFormatOnEdit(
+    JSON.stringify({
+      hookEventName: 'PostToolUse',
+      conversationId: 'c1',
+      rootConversationId: 'c1',
+      cwd: root,
+      toolCall: { id: 't2c', name: 'write_file', args: { Path: unformattedPath, Content: 'export const   y=42\n' } },
+      result: 'Wrote unformatted.ts',
+    }),
+  );
+  assert.equal(rRealFmt.exitCode, 0);
+  assert.equal(fs.readFileSync(unformattedPath, 'utf8'), 'export const y = 42;\n');
+
   // Code file with diagnostics appends them via overwriteResult preserving original result.
   const tsPath = path.join(root, 'src', 'a.ts');
   fs.mkdirSync(path.dirname(tsPath), { recursive: true });
@@ -564,12 +628,13 @@ test('REQ-HRN-273 REQ-HRN-008 REQ-HRN-028 format-on-edit --via agy appends diagn
   const rBad = runFormatOnEdit(`{ broken ${PLANTED_EMAIL}`);
   assert.equal(rBad.exitCode, 0);
   assert.equal(rBad.stdout, '');
+  assert.ok(rBad.stderr.length > 0, 'fail-open error must be reported on stderr');
   assert.ok(!rBad.stderr.includes(PLANTED_EMAIL));
 });
 
-// ---------------------------------------------------------------- REQ-HRN-273 REQ-HRN-009 check-on-stop
+// ---------------------------------------------------------------- REQ-HRN-273 check-on-stop
 
-test('REQ-HRN-273 REQ-HRN-009 check-on-stop --via agy emits continue with first 40 failing lines only when fullyIdle is true and continuationActive is false', (t) => {
+test('REQ-HRN-273 check-on-stop --via agy emits continue with first 40 failing lines only when fullyIdle is true and continuationActive is false', (t) => {
   const root = makeTempGitRepo(t, 'viewsesh-agy-stop-');
   const sixtyLines = Array.from({ length: 60 }, (_, i) => `FAIL line ${i + 1}`).join('\n');
 
@@ -675,6 +740,7 @@ test('REQ-HRN-273 REQ-HRN-009 check-on-stop --via agy emits continue with first 
   );
   assert.equal(failed.exitCode, 0);
   assert.equal(failed.stdout, '');
+  assert.ok(failed.stderr.length > 0, 'fail-open error must be reported on stderr');
   assert.ok(!failed.stderr.includes(PLANTED_MAC_HOME));
   assert.ok(!failed.stderr.includes(PLANTED_EMAIL));
 });
@@ -746,5 +812,6 @@ test('REQ-HRN-273 REQ-HRN-012 test-first --via agy defaults to observe when gate
   const bad = runTestFirst(`{ not json ${PLANTED_EMAIL}`);
   assert.equal(bad.exitCode, 0);
   assert.equal(bad.stdout, '');
+  assert.ok(bad.stderr.length > 0, 'fail-open error must be reported on stderr');
   assert.ok(!bad.stderr.includes(PLANTED_EMAIL));
 });

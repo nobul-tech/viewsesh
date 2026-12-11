@@ -32,6 +32,7 @@ function preToolPayload(name: string, args: Record<string, unknown>, cwd = '/syn
 function assertDenied(res: { exitCode: number; stdout: string; stderr: string }, label: string): Record<string, unknown> {
   assert.equal(res.exitCode, 0, `${label}: expected exit 0`);
   assert.equal(res.stderr, '', `${label}: expected empty stderr`);
+  assert.ok(res.stdout.length > 0, `${label}: expected deny JSON on stdout`);
   const parsed = JSON.parse(res.stdout) as Record<string, unknown>;
   assert.deepEqual(Object.keys(parsed).sort(), ['decision', 'reason'], `${label}: only documented protojson keys allowed`);
   assert.equal(parsed.decision, 'deny', `${label}: expected decision=deny`);
@@ -149,6 +150,11 @@ test('REQ-SEC-164 credential-guard --via agy denies read_file for every home-dir
       assert.ok(!String(parsed.reason).includes(REAL_LIKE_WIN_HOME), 'deny reason must not leak Windows home path');
     }
   }
+
+  // Lexical `..` traversal into non-existent home credential path is also denied.
+  const traversalMac = `${SLASH}tmp${SLASH}sub${SLASH}..${SLASH}..${REAL_LIKE_MAC_HOME}/.aws/credentials`;
+  const traversalRes = runCredentialGuard(preToolPayload('read_file', { Path: traversalMac }), env);
+  assertDenied(traversalRes, 'lexical traversal into ~/.aws/credentials');
 });
 
 test('REQ-SEC-164 credential-guard --via agy denies run_command lines targeting credential files or home credential paths', () => {
