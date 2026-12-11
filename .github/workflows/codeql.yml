@@ -1,0 +1,55 @@
+# CodeQL (RFC-0008, "CI workflows" and "Rulesets"; RFC-0004 REQ-SEC-152).
+# Analyses the JavaScript and TypeScript code and the workflows on each
+# pull request to `main`, each push to `main` and weekly, and uploads the
+# results to code scanning, whose CodeQL check the `main` ruleset requires
+# (RFI 305f-5). github/codeql-action v4.39.3 is approved by explicit
+# exception for the advisories in the npm packages it bundles (D7141-119;
+# docs/engineering/tool-evaluations/codeql-action.md) and pinned by full
+# commit SHA. `tools: linked` runs the CodeQL bundle that the pinned Action
+# names in its own defaults.json (2.27.4), so the bundle moves only with
+# the Action's SHA and never by GitHub's server-side flags (RFC-0008,
+# "Toolchain pins"). The one job holds `contents: read` and
+# `security-events: write`, and the workflow grants nothing else. The
+# interpreted languages build nothing (`build-mode: none`).
+name: codeql
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    # Weekly, Monday 04:41 UTC: off the hour, when GitHub's scheduler is
+    # busiest.
+    - cron: "41 4 * * 1"
+
+permissions: {}
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  codeql:
+    name: codeql (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # analyze uploads the results to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          tools: linked
+      - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          category: /language:${{ matrix.language }}
