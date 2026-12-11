@@ -362,6 +362,31 @@ test('REQ-BLD-020 a misformatted file is named by the format check', SLOW, (t) =
   assert.ok(!run.output.includes('clean.ts'), `the clean file is not named; got ${JSON.stringify(run.output)}`);
 });
 
+test('REQ-BLD-020 gitignored local harness and data directories are excluded from format and lint checks', SLOW, (t) => {
+  const unformatted = '{"a":1,"b":2}\n';
+  const dir = lintTree(t, {
+    'tools/a/src/clean.ts': CLEAN_TS,
+    'harvesting/arxiv-abs.json': unformatted,
+    '.aitools/state.json': unformatted,
+    'corpus/local.json': unformatted,
+    'corpus/nested/local.json': unformatted,
+    '.corpus-out/summary.json': unformatted,
+    '.viewsesh/cache.json': unformatted,
+    '.tools/manifest.json': unformatted,
+  });
+  assertPasses(formatCheck(dir), 'format check ignores gitignored local harness and data directories');
+  assertPasses(lintFiles(dir), 'lint ignores gitignored local harness and data directories');
+});
+
+test('REQ-BLD-019, REQ-BLD-020, REQ-BLD-031 first-party test/corpus files remain checked by format and lint', SLOW, (t) => {
+  const dir = lintTree(t, {
+    'tools/a/src/clean.ts': CLEAN_TS,
+    'packages/core/test/corpus/bad.test.ts': 'export function bad(): number {\n  const   unused   =   1;\n  return 2;\n}\n',
+  });
+  assertFails(formatCheck(dir), 'bad.test.ts', 'format check catches misformatted file under test/corpus');
+  assertFails(lintFiles(dir), 'bad.test.ts', 'lint catches warning in file under test/corpus');
+});
+
 test('REQ-BLD-020 the format check names each misformatted file, a JSON file included, and no file under node_modules', SLOW, (t) => {
   const dir = lintTree(t, {
     'tools/a/src/first-misformatted.ts': 'export const   first   =   1\n',
