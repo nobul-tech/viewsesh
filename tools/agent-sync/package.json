@@ -1,0 +1,11 @@
+{
+  "name": "@viewsesh/agent-sync",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Generates and checks harness rules, skills, subagents and hooks from agents/ (RFC-0005)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  }
+}
