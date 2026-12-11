@@ -49,12 +49,16 @@ function readLastFailureHash(statePath: string | null): string | null {
 
 function writeLastFailureHash(statePath: string | null, hash: string): void {
   if (statePath === null) return;
-  try {
-    fs.mkdirSync(path.dirname(statePath), { recursive: true });
-    fs.writeFileSync(statePath, `${JSON.stringify({ lastFailureHash: hash })}\n`, 'utf8');
-  } catch {
-    // Non-blocking: fail open on state persistence errors (REQ-HRN-012).
-  }
+  // Let I/O errors propagate to runCheckOnStop's top-level catch so REQ-HRN-012
+  // reports a sanitized error on stderr and fails open instead of looping.
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  fs.writeFileSync(statePath, `${JSON.stringify({ lastFailureHash: hash })}\n`, 'utf8');
+}
+
+const VOLATILE_DURATION_RE = /\b\d+(?:\.\d+)?\s*(?:µs|us|ms|s)\b/g;
+
+function normalizeForHash(summary: string): string {
+  return summary.replace(VOLATILE_DURATION_RE, '<dur>');
 }
 
 function clearLastFailureHash(statePath: string | null): void {
@@ -105,7 +109,7 @@ export function runCheckOnStop(stdin: string, _env: Record<string, string | unde
       .map((l) => sanitizeErrorMessage(l));
 
     const summary = lines.length > 0 ? lines.join('\n') : 'npm run check exited non-zero.';
-    const failureHash = createHash('sha256').update(summary).digest('hex');
+    const failureHash = createHash('sha256').update(normalizeForHash(summary)).digest('hex');
     if (readLastFailureHash(statePath) === failureHash) {
       return agyAllow();
     }
