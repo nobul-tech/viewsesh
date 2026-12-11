@@ -310,7 +310,9 @@ describe('codex rollout cases (RFC-0003 test plan, Codex row)', () => {
     assert.equal(once.length, twice.length);
     once.forEach((c, i) => {
       assert.deepEqual(renderCase(c), renderCase(twice[i]));
-      (c.builtAtTest ?? []).forEach((b, j) => assert.ok(b.build().equals((twice[i].builtAtTest ?? [])[j].build()), b.path));
+      (c.builtAtTest ?? []).forEach((b, j) => {
+        assert.ok(b.build().equals((twice[i].builtAtTest ?? [])[j].build()), b.path);
+      });
     });
   });
 });

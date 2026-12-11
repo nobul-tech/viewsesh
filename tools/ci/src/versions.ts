@@ -14,11 +14,13 @@
 // version has `.python-version`'s minor; when none has it, the first that runs
 // is reported and the comparison fails.
 
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { PYTHON_PROBE, type PythonRunner, probePython, pythonCandidates } from '../../repo-check/src/oracle-runner.ts';
 import { readPins } from './pins.ts';
+
+export { PYTHON_PROBE, type PythonRunner, pythonCandidates };
 
 /** The versions a runtime reports, without a leading `v`. */
 export interface Runtime {
@@ -39,12 +41,6 @@ export interface FoundPython {
   version: string;
   command: string;
 }
-
-/** Runs one argv; returns its exit status and standard output, or the error that kept it from starting. */
-export type PythonRunner = (argv: string[]) => { status: number | null; stdout: string; error?: Error };
-
-/** The Python code each candidate runs: it prints `major.minor.micro`. */
-export const PYTHON_PROBE = "import sys; print('.'.join(map(str, sys.version_info[:3])))";
 
 const USAGE = `Usage: npm run ci:versions [-- --floor] [-- --repo <dir>]
 
@@ -122,45 +118,14 @@ export function compareVersions(actual: Runtime, expected: Expected): string[] {
   return messages;
 }
 
-/** The commands to try for Python `minor` (`M.m`), in RFI 305f-9's order; without a minor, the ones that name none. */
-export function pythonCandidates(minor: string | undefined, platform: NodeJS.Platform = process.platform): string[][] {
-  const candidates: string[][] = [];
-  if (minor !== undefined) candidates.push([`python${minor}`]);
-  candidates.push(['python3'], ['python']);
-  if (platform === 'win32') {
-    if (minor !== undefined) candidates.push(['py', `-${minor}`]);
-    candidates.push(['py', '-3']);
-  }
-  return candidates;
-}
-
-/** Starts each argv with `-I -c` printing its version; returns undefined when it does not run or prints no `M.m.p`. */
-function probe(command: string[], run: PythonRunner): FoundPython | undefined {
-  const r = run([...command, '-I', '-c', PYTHON_PROBE]);
-  if (r.error !== undefined || r.status !== 0) return undefined;
-  const version = r.stdout.trim();
-  return /^\d+\.\d+\.\d+$/.test(version) ? { version, command: command.join(' ') } : undefined;
-}
-
 /**
  * The first candidate whose version has `minor`; when none has it (or no
  * minor is given), the first candidate that runs; undefined when none runs.
  */
-export function findPython(minor: string | undefined, run: PythonRunner = spawnPython, platform: NodeJS.Platform = process.platform): FoundPython | undefined {
-  let first: FoundPython | undefined;
-  for (const command of pythonCandidates(minor, platform)) {
-    const found = probe(command, run);
-    if (found === undefined) continue;
-    if (minor === undefined || majorMinor(found.version) === minor) return found;
-    first ??= found;
-  }
-  return first;
-}
-
-/** Spawns argv[0] with the rest as its arguments, with a time limit. */
-function spawnPython(argv: string[]): { status: number | null; stdout: string; error?: Error } {
-  const r = spawnSync(argv[0], argv.slice(1), { encoding: 'utf8', timeout: 30_000, stdio: ['ignore', 'pipe', 'pipe'] });
-  return { status: r.status, stdout: r.stdout ?? '', error: r.error };
+export function findPython(minor: string | undefined, run?: PythonRunner, platform: NodeJS.Platform = process.platform): FoundPython | undefined {
+  const { match, first } = probePython(minor, run, platform);
+  const found = match ?? first;
+  return found === undefined ? undefined : { version: found.version, command: found.command.join(' ') };
 }
 
 /** The Markdown table the job summary gets. */
@@ -177,8 +142,8 @@ const OPTIONS = {
 } as const;
 
 /** Prints and checks the runtime versions the command line asks for; returns the exit code. */
-export function main(argv: string[], cwd: string = process.cwd(), env: NodeJS.ProcessEnv = process.env, run: PythonRunner = spawnPython): number {
-  let parsed;
+export function main(argv: string[], cwd: string = process.cwd(), env: NodeJS.ProcessEnv = process.env, run?: PythonRunner): number {
+  let parsed: ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: false; strict: true }>>;
   try {
     parsed = parseArgs({ args: argv, options: OPTIONS, allowPositionals: false, strict: true });
   } catch (e) {

@@ -506,7 +506,7 @@ test("REQ-HRN-101 runAttest check-commit reads the commit through its io's git a
 /** A job's lines under `jobs:`: from its `  <job>:` line to the next line indented two spaces or less. */
 function jobBlock(yaml: string, job: string): string {
   const lines = yaml.split(/\r?\n/);
-  const start = lines.findIndex((l) => l === `  ${job}:`);
+  const start = lines.indexOf(`  ${job}:`);
   if (start === -1) return '';
   let end = start + 1;
   while (end < lines.length && !/^ {0,2}\S/.test(lines[end])) end++;

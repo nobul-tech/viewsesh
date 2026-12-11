@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noTemplateCurlyInString: workflow fixtures contain literal GitHub Actions and shell expressions.
 // Tests for the workflow checks of tools/repo-check (RFC-0008, "CI workflows";
 // contract 305f-15-ci 3.2): REQ-BLD-009 (the Node and npm of .node-version and
 // packageManager), REQ-BLD-010 (Node only from the checksum-checked official
@@ -170,7 +171,11 @@ type Jobs = Record<string, Job>;
 
 function steps(...list: Step[]): string[] {
   const out = ['steps:'];
-  for (const s of list) s.forEach((l, i) => out.push(i === 0 ? `  - ${l}` : l === '' ? '' : `    ${l}`));
+  for (const s of list) {
+    s.forEach((l, i) => {
+      out.push(i === 0 ? `  - ${l}` : l === '' ? '' : `    ${l}`);
+    });
+  }
   return out;
 }
 

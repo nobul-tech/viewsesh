@@ -138,7 +138,7 @@ function evalActionsIf(raw: string, ctx: RunContext): boolean {
   function parseUnary(): unknown {
     if (peek() === '!') {
       take();
-      return !Boolean(parseUnary());
+      return !parseUnary();
     }
     if (peek() === '(') {
       take();

@@ -229,7 +229,11 @@ test('REQ-HRN-023 property: over generated pull requests the body is the commit 
       const trailers: string[] = [];
       for (let k = Math.floor(next() * 5); k > 0; k--) trailers.push(pick(next() < 0.7 && isAgent ? agentPool : otherPool));
       if (isAgent) {
-        trailers.filter((t) => /^agent-attestation:/i.test(t)).forEach((t) => trailers.splice(trailers.indexOf(t), 1));
+        trailers
+          .filter((t) => /^agent-attestation:/i.test(t))
+          .forEach((t) => {
+            trailers.splice(trailers.indexOf(t), 1);
+          });
         trailers.splice(Math.floor(next() * (trailers.length + 1)), 0, pick([CLAUDE[2], CURSOR[2], CODEX[2]]));
       } else {
         trailers.push(`Signed-off-by: Fixture Person <${PAT}>`);
@@ -368,6 +372,7 @@ test('REQ-HRN-100 a Signed-off-by address is the text inside < and >', () => {
 test('REQ-HRN-100 squash-body checks that gh listed every commit of the pull request', () => {
   const mismatch = checkCommitCount(250, 300);
   assert.equal(typeof mismatch, 'string', 'a mismatch is reported');
+  // biome-ignore lint/complexity/useOptionalChain: the assertion keeps its explicit undefined check as written.
   assert.ok(mismatch !== undefined && mismatch.includes('250') && mismatch.includes('300'), String(mismatch));
   assert.equal(checkCommitCount(3, 3), undefined);
 });

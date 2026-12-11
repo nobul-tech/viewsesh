@@ -280,12 +280,6 @@ function finalTurns(rows: Row[]): Map<string, Map<number, Value[]>> {
   return out;
 }
 
-function stepOf(rows: Map<string, Row>, id: string): Map<number, Value[]> {
-  const r = rows.get(id);
-  assert.ok(r !== undefined, `step ${id.slice(0, 12)} is present`);
-  return fields(r.data);
-}
-
 /** The ToolCall of each tool step of a turn. */
 function toolCalls(rows: Map<string, Row>, turn: Map<number, Value[]>): Map<number, Value[]>[] {
   return refsOf(turn, 2)

@@ -202,6 +202,7 @@ function ciYml(v: WorkflowValues): string {
     `          GITLEAKS_VERSION: ${v.stepVersion}`,
     `          GITLEAKS_SHA256: ${v.stepSha}`,
     '          GITLEAKS_CONFIG: .gitleaks.toml',
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: workflow fixture contains a literal GitHub Actions expression.
     '          GH_TOKEN: ${{ github.token }}',
     ...v.stepExtra,
     '        run: echo "$GITLEAKS_VERSION"',

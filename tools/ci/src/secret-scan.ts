@@ -108,7 +108,7 @@ export function rangeRevisions(range: string): string[] | undefined {
 
 /** Reads the command line; `cwd` resolves `--repo` and is its default. */
 export function parseCli(argv: string[], cwd: string): Cli {
-  let parsed;
+  let parsed: ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true; strict: true }>>;
   try {
     parsed = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true });
   } catch (e) {

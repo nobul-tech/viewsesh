@@ -1,0 +1,39 @@
+// REQ-SEC-011 (RFC-0001): renderer code builds no DOM from an HTML string.
+// biome.jsonc applies this plugin to apps/desktop/src/renderer/ only. Each
+// diagnostic names the sink and starts with the requirement ID.
+or {
+  or {
+    `$target.innerHTML = $value`,
+    `$target.innerHTML += $value`,
+    `$target.innerHTML`
+  } as $sink where {
+    register_diagnostic(span = $sink, message = "REQ-SEC-011: innerHTML is an HTML sink; render transcript text as text through the allow-listed renderer.")
+  },
+  or {
+    `$target.outerHTML = $value`,
+    `$target.outerHTML`
+  } as $sink where {
+    register_diagnostic(span = $sink, message = "REQ-SEC-011: outerHTML is an HTML sink; render transcript text as text through the allow-listed renderer.")
+  },
+  or {
+    `$target.srcdoc = $value`,
+    `$target.srcdoc`
+  } as $sink where {
+    register_diagnostic(span = $sink, message = "REQ-SEC-011: srcdoc is an HTML sink; render transcript text as text through the allow-listed renderer.")
+  },
+  `$target.insertAdjacentHTML($...)` as $sink where {
+    register_diagnostic(span = $sink, message = "REQ-SEC-011: insertAdjacentHTML is an HTML sink; render transcript text as text through the allow-listed renderer.")
+  },
+  or {
+    `document.write($...)`,
+    `document.writeln($...)`
+  } as $sink where {
+    register_diagnostic(span = $sink, message = "REQ-SEC-011: document.write is an HTML sink; render transcript text as text through the allow-listed renderer.")
+  },
+  `new DOMParser($...)` as $sink where {
+    register_diagnostic(span = $sink, message = "REQ-SEC-011: DOMParser parses HTML; render transcript text as text through the allow-listed renderer.")
+  },
+  `$target.createContextualFragment($...)` as $sink where {
+    register_diagnostic(span = $sink, message = "REQ-SEC-011: createContextualFragment is an HTML sink; render transcript text as text through the allow-listed renderer.")
+  }
+}

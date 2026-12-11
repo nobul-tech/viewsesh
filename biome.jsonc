@@ -1,0 +1,240 @@
+// Biome formats and lints first-party TypeScript, JavaScript, JSON and CSS
+// (RFC-0008 REQ-BLD-019 to 021; docs/engineering/tool-evaluations/biome.md).
+// npm run lint, npm run format and npm run format:check run it, and
+// tools/repo-check/src/lint-format.ts applies this file to generated trees
+// in tests. Each requirement-enforcing rule below names its requirement in
+// its message and has a must-fail test in
+// tools/repo-check/test/typecheck-lint-format.test.ts (REQ-BLD-021).
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  // Globs start with **/ so that lint-format.ts, which runs Biome with this
+  // file over a generated tree outside the repository, matches them the
+  // same way: Biome matches globs against paths relative to this file.
+  "files": {
+    "includes": [
+      // First-party TypeScript, JavaScript, JSON and CSS (REQ-BLD-019, 020).
+      "**/*.ts",
+      "**/*.tsx",
+      "**/*.mts",
+      "**/*.cts",
+      "**/*.js",
+      "**/*.jsx",
+      "**/*.mjs",
+      "**/*.cjs",
+      "**/*.json",
+      "**/*.jsonc",
+      "**/*.css",
+      // Fixtures stay byte for byte (REQ-BLD-006); their generators are code.
+      // A directory excluded with /** cannot be re-included, so the
+      // exclusion names the entries of fixtures/synthetic/ and the
+      // generators directory comes back by name.
+      "!**/fixtures/synthetic/*",
+      "**/fixtures/synthetic/generators",
+      // npm writes the lockfile.
+      "!**/package-lock.json",
+      // Claude Code workflow scripts are function bodies with a top-level
+      // return, which no JavaScript parser accepts as a module (RFC-0005).
+      "!**/.claude/workflows",
+      "!**/.scratch",
+      "!**/.viewsesh-dev"
+    ]
+  },
+  // Settings measured against the code before the first format: two-space
+  // indent, single quotes, semicolons and trailing commas as written; at a
+  // line width of 160 the format changed the fewest lines of the widths
+  // 100 to 200 tried.
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineEnding": "lf",
+    "lineWidth": 160
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "jsxQuoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all",
+      "arrowParentheses": "always"
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      // Every finding fails lint, information-level ones included
+      // (REQ-BLD-019). useTemplate is off: it asks for template literals in
+      // place of string concatenation, and the 82 concatenations it found
+      // sit on tier-3 paths, where a rewrite for style adds churn and no
+      // safety (mission 7141-70's decision, review after).
+      "style": { "useTemplate": "off" }
+    }
+  },
+  "plugins": [
+    {
+      "path": "./tools/repo-check/lint/no-html-sinks.grit",
+      "resolutionKind": "config",
+      "includes": ["**/apps/desktop/src/renderer/**"]
+    }
+  ],
+  "overrides": [
+    {
+      // npm writes package.json with every object and array expanded; the
+      // formatter keeps that layout so npm install and the format check agree.
+      "includes": ["**/package.json"],
+      "json": { "formatter": { "expand": "always" } }
+    },
+    {
+      // Dated research data keeps the layout its mission wrote: linted, not
+      // formatted.
+      "includes": ["**/docs/research/**/*.json"],
+      "formatter": { "enabled": false }
+    },
+    {
+      // Tests and fixture generators read values they built themselves with
+      // a non-null assertion, and a missing value fails the test that reads
+      // it. Product code keeps the rule.
+      "includes": ["**/test/**", "**/fixtures/synthetic/generators/**"],
+      "linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }
+    },
+    {
+      // REQ-SEC-009 (RFC-0001): main-process, preload and CLI code reach no
+      // network. RFC-0010 REQ-SEC-309's two modules are negated here once
+      // they exist.
+      "includes": ["**/packages/cli/src/**", "**/apps/desktop/src/main/**", "**/apps/desktop/src/preload/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:http": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "http": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "node:https": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "https": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "node:http2": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "http2": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "node:net": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "net": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "node:tls": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "tls": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "node:dgram": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "dgram": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "node:dns": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "dns": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "node:dns/promises": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "dns/promises": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "undici": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "electron": {
+                    "importNames": ["net", "autoUpdater"],
+                    "message": "REQ-SEC-009: Electron net and autoUpdater belong to RFC-0010's update modules only."
+                  }
+                }
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "fetch": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "WebSocket": "REQ-SEC-009: main-process, preload and CLI code make no network calls.",
+                  "EventSource": "REQ-SEC-009: main-process, preload and CLI code make no network calls."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // REQ-SEC-011 (RFC-0001): renderer code renders no raw HTML and no
+      // <webview>; the HTML sink properties and calls are in the plugin
+      // above. noDangerouslySetInnerHtml is set explicitly because Biome
+      // enables React-domain rules only when it detects a React dependency
+      // (Biome record, "Install method").
+      "includes": ["**/apps/desktop/src/renderer/**"],
+      "linter": {
+        "rules": {
+          "security": { "noDangerouslySetInnerHtml": "error" },
+          "correctness": {
+            "noRestrictedElements": {
+              "level": "error",
+              "options": {
+                "elements": {
+                  "webview": "REQ-SEC-011: renderer code embeds no webview."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // REQ-SEC-100 (RFC-0003): adapter code receives bytes from ingest and
+      // imports no file-system, network, process, worker or decryption API.
+      "includes": ["**/packages/core/src/adapters/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:fs": "REQ-SEC-100: adapters read no files; ingest passes them bytes.",
+                  "fs": "REQ-SEC-100: adapters read no files; ingest passes them bytes.",
+                  "node:fs/promises": "REQ-SEC-100: adapters read no files; ingest passes them bytes.",
+                  "fs/promises": "REQ-SEC-100: adapters read no files; ingest passes them bytes.",
+                  "node:child_process": "REQ-SEC-100: adapters start no process.",
+                  "child_process": "REQ-SEC-100: adapters start no process.",
+                  "node:process": "REQ-SEC-100: adapters use no process API.",
+                  "process": "REQ-SEC-100: adapters use no process API.",
+                  "node:worker_threads": "REQ-SEC-100: adapters start no worker.",
+                  "worker_threads": "REQ-SEC-100: adapters start no worker.",
+                  "node:cluster": "REQ-SEC-100: adapters start no process.",
+                  "cluster": "REQ-SEC-100: adapters start no process.",
+                  "node:http": "REQ-SEC-100: adapters make no network calls.",
+                  "http": "REQ-SEC-100: adapters make no network calls.",
+                  "node:https": "REQ-SEC-100: adapters make no network calls.",
+                  "https": "REQ-SEC-100: adapters make no network calls.",
+                  "node:http2": "REQ-SEC-100: adapters make no network calls.",
+                  "http2": "REQ-SEC-100: adapters make no network calls.",
+                  "node:net": "REQ-SEC-100: adapters make no network calls.",
+                  "net": "REQ-SEC-100: adapters make no network calls.",
+                  "node:tls": "REQ-SEC-100: adapters make no network calls.",
+                  "tls": "REQ-SEC-100: adapters make no network calls.",
+                  "node:dgram": "REQ-SEC-100: adapters make no network calls.",
+                  "dgram": "REQ-SEC-100: adapters make no network calls.",
+                  "node:dns": "REQ-SEC-100: adapters make no network calls.",
+                  "dns": "REQ-SEC-100: adapters make no network calls.",
+                  "undici": "REQ-SEC-100: adapters make no network calls.",
+                  "node:crypto": {
+                    "importNames": ["createDecipheriv", "privateDecrypt"],
+                    "message": "REQ-SEC-100: adapters decrypt nothing."
+                  },
+                  "crypto": {
+                    "importNames": ["createDecipheriv", "privateDecrypt"],
+                    "message": "REQ-SEC-100: adapters decrypt nothing."
+                  }
+                }
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "process": "REQ-SEC-100: adapters use no process API.",
+                  "fetch": "REQ-SEC-100: adapters make no network calls.",
+                  "WebSocket": "REQ-SEC-100: adapters make no network calls.",
+                  "EventSource": "REQ-SEC-100: adapters make no network calls.",
+                  "Worker": "REQ-SEC-100: adapters start no worker."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
