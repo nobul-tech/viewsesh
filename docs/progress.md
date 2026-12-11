@@ -43,9 +43,12 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     (`conversationId`, `rootConversationId`, `model`); `check-on-stop` ran
     `npm run check` without looping; `--agent compliance-verifier` loaded
     strictly read-only.
+  - Post-merge `ci`, `codeql` and `platforms` (`xcode-27`, `windows-2025`)
+    workflows passed on `origin/main` at `0e44b6d` and `d323eac`, including
+    pinned Python 3.15.3 checks across Linux, macOS and Windows runners.
   - Always-loaded character counts verified under the 24,000-character
-    budget (REQ-HRN-275): Claude Code 22,111, Cursor 22,330 and
-    Antigravity 21,647.
+    budget (REQ-HRN-275), relieving session 7141's Cursor budget crunch
+    (23,985 -> 22,330; Claude Code 22,111; Antigravity 21,647).
   - Session close-out bookkeeping and follow-ups (mission
     40ff-18-progress-followups): added F-HRN-012, F-HRN-013 and F-BLD-113
     as `passing` in `docs/features.json`; aligned
@@ -55,22 +58,29 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     (`linguist-generated=true`); synced generated harness files with
     `npm run agents:sync`.
 - **Next:**
-  1. Configure the GitHub App credentials (`VIEWSESH_APP_ID`,
-     `VIEWSESH_APP_PRIVATE_KEY`) so `.github/workflows/merge.yml` (and
-     later `pins.yml` and `release.yml`, D7141-122) executes curated
-     squash merges instead of posting the inactive notice.
-  2. Build the remaining RFC-0005, RFC-0008 and RFC-0015 scaffolding:
-     `agents/rules/`, `agents/profiles/`, `tools/md-lint` (`lint:md`,
-     `lint:dupes`, `lint:instructions`), PR-range `ci:trailers` (for
-     F-BLD-054), `ci:pr-metadata`, `ci:pr-size` (`agents/risk-tiers.json`)
-     and `packages/core`.
-  3. Complete pending RFC acceptance and carry-over items from session
-     7141's queue (RFC-0011, RFC-0012, RFC-0014 and RFC-0015 acceptance;
-     macOS signing RFC amendments per D7141-156; dated dependency re-pins
-     per D7141-094).
-- **Blocked:** `merge.yml` live execution waits for the maintainer's
-  GitHub App setup (D7141-122); CPython 3.15.3 on macOS waits for a `uv`
-  release.
+  1. Finish `docs/7141-78-results-rfc`: bring `main` in, carry out the
+     RFC-0012 v1.18 plan (REQ-SRC-327 to 354) and #50's RFC-0011 updates,
+     then run round-2 design review, doc reviews, pull request and merge.
+  2. Mission 7141-84 (macOS signing, D7141-156): update RFC-0008 (starting
+     at REQ-BLD-116, since REQ-BLD-111 to 115 shipped in v1.19), RFC-0010,
+     and RFC-0004 T13 and T21.
+  3. Accept RFC-0011, 0012, 0014 and 0015 once their follow-ups land.
+  4. Configure the GitHub App (`VIEWSESH_APP_ID`,
+     `VIEWSESH_APP_PRIVATE_KEY` and a `"merge_app": true` entry in
+     `.github/bot-authors.json`, D7141-122) to activate `merge.yml`,
+     `pins.yml` and `release.yml`.
+  5. Build the remaining scaffolding: `agents/rules/`, `agents/profiles/`,
+     `tools/md-lint` (`lint:md`, `lint:dupes`, `lint:instructions`),
+     PR-range `ci:trailers` (F-BLD-054), `ci:pr-provenance`,
+     `ci:pr-metadata`, `ci:pr-size` (`agents/risk-tiers.json`) and
+     `packages/core`.
+  6. Complete remaining carry-over items from session 7141's queue:
+     `docs/features.json` updates (replace REQ-SEC-307 with 316 and add
+     accepted RFC features), spikes and dated dependency re-pins
+     (D7141-094).
+- **Blocked:** GitHub App creation for `merge.yml`, `pins.yml` and
+  `release.yml` awaits the commander (D7141-122); local macOS still lacks
+  `python3.15` (D7141-137), while Linux, macOS and Windows CI pass.
 
 ## 2026-12-10: session 64a39e81 (session commander 7141), wind-down
 
