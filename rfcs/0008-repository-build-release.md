@@ -14,12 +14,61 @@
   7141-74-files-logging-rfc and orchestrator 7141-77-pr34-finish; v1.14
   by mission 7141-76-oidc-docs; v1.15 by mission 7141-83-accept; v1.16
   by mission ba50-8-rfc8-gates of orchestrator 7141-81-context-evals;
-  v1.17 by mission 305f-15-ci; v1.18 by mission 40ff-7-pr51
+  v1.17 by mission 305f-15-ci; v1.18 by mission 40ff-7-pr51; v1.19 by
+  mission 40ff-11-rfc7-8-merge
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.19 (2026-12-11, mission 40ff-11-rfc7-8-merge; by pull request, D7141-056):
+  Option B `trailers` push check and curated `.github/workflows/merge.yml`
+  web/mobile merge workflow (D40ff-002, D40ff-004, D40ff-008, D40ff-009).
+  REQ-BLD-054 is superseded by REQ-BLD-111 and REQ-BLD-086 by REQ-BLD-112:
+  on a push to `main`, `trailers` (with `contents: read` and
+  `pull-requests: read`) runs RFC-0007 REQ-HRN-102's multi-paragraph Option B
+  check (accepting GitHub web `COMMIT_MESSAGES` merges and, when
+  `github.actor` matches a `"merge_app": true` entry in
+  `.github/bot-authors.json`, the merged pull request's author), fails loudly
+  on blank or title-only squash bodies for non-bot commits, and prints
+  RFC-0007's recovery steps (D40ff-008). New REQ-BLD-113 to 115 specify
+  `.github/workflows/merge.yml` (split into read-only secret-free `authorize`,
+  secret-free `report-block` and maintainer-gated `merge` jobs, passing
+  `zizmor --persona pedantic`) and its `ci:merge` contract script (triggered
+  by `ready-to-merge` label or `/merge` comment; checks out `main` only per
+  REQ-SEC-161; verifies maintainer permission and live `main` required checks
+  before mounting the GitHub App token of D7141-122; runs `attest squash-body`
+  and verifies `head` matches `checked_head_sha`; removes the label and
+  squash-merges under the App token so `on: push` workflows fire and the
+  squash author defaults to the PR author; stays inactive until the App is
+  created, like `pins.yml`; every failure condition specifies its remediation
+  action). `pr.yml` adds `pr-provenance` (`ci:pr-provenance`, RFC-0007
+  REQ-HRN-104) with bot exemption in "Bot pull requests". "Naming
+  conventions", "Script contract", "CI workflows", "Commit identities",
+  "Rulesets", "Branches and merging", new "Curated web and mobile merge
+  (`merge.yml`)", "Changes other documents need" (noting RFC-0004 T14/T24 and
+  REQ-SEC-160 follow-up), "Security and privacy" and Test plan follow;
+  `jose@nobul.tech` replaces earlier unnamed-address wording (D40ff-004).
+  Design review 7cbd-1-desrev-rfc7-8 (round 1, accept after fixes) applied:
+  B1 (`trailers` `pull-requests: read`), B2 (`merge.yml` `checks: read`,
+  `statuses: read`, live `rules/branches/main` source, collaborator check
+  without undefined allowlist), B3 (job-level `if:`, `authorize` /
+  `report-block` / `merge` secret isolation, `zizmor --persona pedantic`,
+  anti-spam on unauthorized comments), B4 (`pr-provenance` / `ci:pr-provenance`
+  and bot exemption), B5 (bot exemption on blank/title-only commits), N1
+  (`squash.head === checked_head_sha` TOCTOU check), N2 (all non-2xx merge
+  rejections, App-token/API failure row, exit codes), N3 (`"merge_app": true`
+  in `.github/bot-authors.json`), N4 (stale REQ-BLD-054 in Bot pull
+  requests) and N7 (dual-event concurrency key and human-only `Signed-off-by`
+  caveat). Doc review 7cbd-3-docrev-rfc8, no requirement changed: escaped
+  `||` in the REQ-BLD-113 to 115 Test plan row (MD056), rewrapped lines over
+  80 characters in "Bot pull requests" and "Curated web and mobile merge
+  (`merge.yml`)" (MD013) plus uneven breaks in "Commit identities" and
+  "Rulesets", joined the "Still needed" list, standardized bold list
+  lead-ins to `**Label.**` and table-row grammar, named `merge.yml` beside
+  the other App-token sections in "CI workflows", noted `.agents/` and
+  D40ff-006/010 in the `AGENTS.md` summary, and excluded superseded
+  REQ-BLD-054 and 086 from the active security-requirement list.
 - v1.18 (2026-12-11, mission 40ff-7-pr51; by pull request, D7141-056):
   "Changes other documents need" records pull request #51's
   `.github/workflows/codeql.yml`, the triage of the three Phase 2
@@ -570,8 +619,18 @@ squash, thats decided." (D7141-103). Answering RFI 7141-83, he chose the
 account that merges to author each squash commit of an agent pull
 request; after GitHub refused that account's noreply address, he chose,
 answering RFI 7141-89, the address it authors under "for now"
-(D7141-104). He was asked the first two as RFIs 7141-57 and 58,
-renumbered because turn 45's RFIs already held those numbers.
+(D7141-104), designated as `jose@nobul.tech` in session 40ff turn 5
+(D40ff-004). He was asked the first two as RFIs 7141-57 and 58,
+renumbered because turn 45's RFIs already held those numbers. In session
+40ff turns 4, 5 and 10 (RFI 40ff-9), he decided that GitHub web and app
+merges must pass post-merge attestation without requiring CLI
+`attest squash-body` (D40ff-002), choosing Option B multi-paragraph
+trailer checking on `COMMIT_MESSAGES` plus a curated
+`.github/workflows/merge.yml` workflow (`ready-to-merge` label or `/merge`
+comment, using the GitHub App token of D7141-122) while continuing to fail
+loudly on blank or title-only squash bodies such as PR #52 `7a412a4`
+(D40ff-009), and requiring every failure condition to specify the action to
+take when triggered (D40ff-008).
 
 Decisions this builds on ([decision log](../docs/decisions.md)): D7141-001
 (the repository), D7141-002 (MIT), D7141-004 (three OSes), D7141-009 (free
@@ -591,9 +650,12 @@ macOS builds can be Developer ID signed and notarized), D7141-093 to
 D7141-095 (turn 49), D7141-101 (turn 52: "Windows 11" means its two
 newest feature updates), D7141-102 (turn 53: REQ-BLD-073's deny rules
 wait for the commander), D7141-103 (RFI 7141-82: pull requests merge by
-squash only) and D7141-104 (RFIs 7141-83 and 89: squash commits are
-authored by the merging account under the address the commander chose
-for it).
+squash only), D7141-104 (RFIs 7141-83 and 89: squash commits are
+authored by the merging account), D40ff-002 (GitHub web and app merges pass
+post-merge attestation), D40ff-004 (`jose@nobul.tech` is the merging and
+commander email and may be logged), D40ff-008 (every failure condition
+specifies the action to take when triggered) and D40ff-009 (Option B
+multi-paragraph trailer checking plus curated `merge.yml` workflow).
 
 Evidence: research [7141-5](../docs/research/7141-5-oss-devops-plan.md)
 sections 3, 5, 9 and 10;
@@ -752,9 +814,14 @@ which run earlier, make test-first work the easy path for an agent
 | REQ-BLD-095 | If a job of `platforms.yml` fails or is cancelled, a job that times out or never gets a runner included, in a run on `main` of `nobul-tech/viewsesh` that was not cancelled as a whole, then its `report-failure` job shall open an issue under the workflow's fixed failure title, whose body names the run, its event and the commit, or comment on the open issue with that title when there is one; no other job of the workflow shall hold `issues: write`, and a run cancelled as a whole, a run on another branch and a run in a fork shall report nothing (D7141-095). [example] |
 | REQ-BLD-052 | If a pull request's title is not a Conventional Commits subject, then the `pr-title` job shall fail. [example] |
 | REQ-BLD-053 | Workflows shall pass a pull request's title, body and branch name to a step only through an environment variable or the event payload file, never written into a `run:` line. [example] |
-| REQ-BLD-054 | If a commit that the `trailers` job checks (REQ-BLD-086) has an author email other than `info@nobul.tech`, an address on the bot allow-list or the address of one of its own `Signed-off-by` trailers, and is not a commit pushed to `main` that carries `Agent-Attestation` and whose author GitHub resolves to the pushing account (`attest check-commit --author-login`), then the `trailers` job shall fail (D7141-022, D7141-065, D7141-104). [example] |
+| REQ-BLD-054 | Superseded by REQ-BLD-111 (v1.19). If a commit that the `trailers` job checks (REQ-BLD-086) has an author email other than `info@nobul.tech`, an address on the bot allow-list or the address of one of its own `Signed-off-by` trailers, and is not a commit pushed to `main` that carries `Agent-Attestation` and whose author GitHub resolves to the pushing account (`attest check-commit --author-login`), then the `trailers` job shall fail (D7141-022, D7141-065, D7141-104). [example] |
+| REQ-BLD-111 | If a commit that the `trailers` job checks (REQ-BLD-112) has an author email other than `info@nobul.tech`, an address on the bot allow-list or the address of one of its own `Signed-off-by` trailers, and is not a commit pushed to `main` that carries `Agent-Attestation` in any valid trailer-block paragraph after the subject and whose author GitHub resolves either to the pushing account (`attest check-commit --author-login`) or, when the pushing account matches a `"merge_app": true` entry in `.github/bot-authors.json`, to the author of the merged pull request (`merged_at` non-null) whose `merge_commit_sha` equals the commit, then the `trailers` job shall fail and print the failure recovery action of RFC-0007, "Failure recovery" (D7141-022, D7141-065, D7141-104, D40ff-002, D40ff-004, D40ff-008, D40ff-009). [example] |
 | REQ-BLD-055 | The CI checks that read commit trailers, the pull request body or dependency changes shall identify Dependabot and release-tool pull requests by the pull request author's login (never the workflow run's actor), and their commits by the author identities on the bot allow-list `.github/bot-authors.json`, and apply to them exactly the exemptions of Design, "Bot pull requests". [example] |
-| REQ-BLD-086 | When the `trailers` job runs for a pull request, it shall check exactly the commits that the pull request adds to its base, and no other commit (D7141-065); when it runs for a push to `main`, it shall check only the pushed commit, with RFC-0007's `attest check-commit --author-login` given the pushing account's login (REQ-HRN-101; D7141-103, D7141-104). [example] |
+| REQ-BLD-086 | Superseded by REQ-BLD-112 (v1.19). When the `trailers` job runs for a pull request, it shall check exactly the commits that the pull request adds to its base, and no other commit (D7141-065); when it runs for a push to `main`, it shall check only the pushed commit, with RFC-0007's `attest check-commit --author-login` given the pushing account's login (REQ-HRN-101; D7141-103, D7141-104). [example] |
+| REQ-BLD-112 | When the `trailers` job runs for a pull request, it shall check exactly the commits that the pull request adds to its base, and no other commit (D7141-065); when it runs for a push to `main`, it shall check only the pushed commit with RFC-0007's `attest check-commit --author-login` given the pushing account's login (REQ-HRN-102, holding read-only `contents: read` and `pull-requests: read`), accepting valid trailer-block paragraphs anywhere in a multi-paragraph squash body, failing loudly on any blank or title-only body whose author is not an allow-listed bot (preserving REQ-BLD-055) and printing the failure recovery action of RFC-0007, "Failure recovery" (D7141-103, D7141-104, D40ff-002, D40ff-008, D40ff-009). [example] |
+| REQ-BLD-113 | When the `ready-to-merge` label is added to a pull request (`pull_request_target: [labeled]`) or a comment is posted on a pull request (`issue_comment: [created]`), `.github/workflows/merge.yml` shall gate its entry job `authorize` by a job-level `if:` skipping non-`ready-to-merge` labels and plain issues, check out `main` only (`ref: main`, `persist-credentials: false`, never pull request head code, RFC-0004 REQ-SEC-161), pass every untrusted event field only through `env:` or `$GITHUB_EVENT_PATH` (REQ-BLD-053), pass `zizmor --persona pedantic` (with narrow justified `dangerous-triggers` ignores), and run its logic through `npm run ci:merge` (REQ-BLD-030); if a comment's trimmed body is not `/merge`, then `authorize` shall exit 0 cleanly with no action, and if the GitHub App credentials (D7141-122) are not configured when `merge` runs, then it shall remove the `ready-to-merge` label when present, post a comment stating the App is not yet configured and to merge via GitHub web (`COMMIT_MESSAGES`) or CLI `attest squash-body`, and exit 0 without merging (D40ff-008, D40ff-009). [example] |
+| REQ-BLD-114 | In `.github/workflows/merge.yml`, the `authorize` job shall run with no secrets and read-only permissions (`contents: read`, `pull-requests: read`, `checks: read`, `statuses: read`, preserving RFC-0004 REQ-SEC-160 on untrusted triggers) and shall verify via `npm run ci:merge -- --authorize` that the triggering actor holds repository `admin` or `maintain` permission, that the pull request is open, targets `main` and is not a draft, and that every required check context returned by `GET /repos/{owner}/{repo}/rules/branches/main` (`required_status_checks`, failing closed if empty) has concluded `success` in `/commits/<head.sha>/check-runs` or `/commits/<head.sha>/status` on the pull request's current head SHA; if authorization fails on an `issue_comment` without `ready-to-merge`, then it shall exit 0 silently (preventing comment spam) and the `merge` job shall never run; if `ready-to-merge` was applied or an authorized actor's pull request fails state or check gates, then `authorize` shall signal the secret-free `report-block` job (`pull-requests: write`, never `issues: write`) to remove `ready-to-merge` and post a comment naming the failing condition and required remediation of Design, "Curated web and mobile merge (`merge.yml`)" without starting `merge` (D40ff-008, D40ff-009). [example] |
+| REQ-BLD-115 | Only when `authorize` outputs `authorized=true`, the `merge` job of `.github/workflows/merge.yml` (checkout `main` only, `contents: read` and `pull-requests: write`, never `issues: write`) shall run `npm run ci:merge -- --execute`, which runs `npm run attest -- squash-body` (with `--author jose@nobul.tech`, D40ff-004), verifies that `squash-body`'s `head:` output equals `authorize`'s checked `head_sha`, mints a short-lived GitHub App token scoped to `contents: write` and `pull-requests: write` (D7141-122), removes the `ready-to-merge` label, and squash-merges via GitHub's REST merge API (`PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge`) passing `sha` equal to `checked_head_sha`, `commit_title`, `commit_message` and `merge_method: "squash"` without overriding author email so the squash commit's author defaults to the pull request author and post-merge `on: push` workflows fire; if `attest squash-body` fails, `head` mismatches, App-token minting fails or the merge API returns any non-2xx status (including 403, 405, 409, 422 or 5xx), then it shall not merge, shall ensure `ready-to-merge` is removed, and shall post a comment quoting the error and remediation action of Design, "Curated web and mobile merge (`merge.yml`)" (D40ff-008, D40ff-009). [example] |
 | REQ-BLD-090 | `npm run ci:secret-scan` shall scan for secrets (RFC-0004 REQ-SEC-154) every commit of the range it is given, each merge commit's changes against its first parent included, and every tracked file of the commit it is given, and exit non-zero on a finding. [example] |
 | REQ-BLD-092 | `npm run secret-scan` shall scan the staged changes for secrets (RFC-0004 REQ-SEC-154) and exit non-zero on a finding; if gitleaks is not installed, then it shall exit non-zero and name the command that fetches the pinned release (`npm run ci:fetch-tool -- gitleaks`). [example] |
 
@@ -911,7 +978,7 @@ lowercase, like the project's; files and directories use kebab case.
 | Bot allow-list | `.github/bot-authors.json` | REQ-BLD-055 |
 | Toolchain pins | `.github/tool-pins.json` | "Toolchain pins"; REQ-BLD-088, 091 |
 | Deployment environment | `release` | REQ-BLD-064 |
-| Labels | `rfc`, `structural`, `harness-eval` | "Rulesets"; `harness-eval` marks [RFC-0014](0014-harness-evaluation.md)'s evaluation issues (REQ-HRN-238) |
+| Labels | `rfc`, `structural`, `harness-eval`, `ready-to-merge` | "Rulesets"; `harness-eval` marks [RFC-0014](0014-harness-evaluation.md)'s evaluation issues (REQ-HRN-238); `ready-to-merge` triggers `.github/workflows/merge.yml` (REQ-BLD-113, D40ff-009) |
 | Issue titles | `platforms: macOS or Windows tests fail on main` (REQ-BLD-095); `Gate decision due: <gate>` (RFC-0005 REQ-HRN-264); `Harness evaluation status`, `Harness evaluation overdue: <harness>`, `Harness review due: <UTC date>` and the outcome titles of RFC-0014, "Actions" | Fixed (or prefix `Harness review due:` for the dated review issue, RFC-0014 REQ-HRN-208, 249), so each writer finds its open issue ("CI workflows") |
 
 The desktop workspace's `productName` is `viewsesh`. REQ-BLD-075's
@@ -1302,7 +1369,7 @@ runner or linter can change without changing the contract.
 | `features:check` | REQ-BLD-049 |
 | `build`, `package` | REQ-BLD-022 to 028, 082; `package` for the host OS and architecture |
 | `repo:settings` | REQ-BLD-056 to 058 |
-| `attest` | RFC-0007: `squash-body` builds the subject, body and author of a pull request's squash commit (REQ-HRN-023, 100); `check-commit` checks one commit on `main` after the merge (REQ-HRN-101) |
+| `attest` | RFC-0007: `squash-body` builds the subject, body and author of a pull request's squash commit (REQ-HRN-023, 100); `check-commit` checks one commit on `main` after the merge using Option B multi-paragraph parsing and App-login PR-author fallback (REQ-HRN-102) |
 | `ci:check` | `check`, timed for REQ-BLD-110 |
 | `secret-scan` | gitleaks (D7141-063) over the staged changes (`gitleaks git --staged`), for the pre-commit hook (REQ-BLD-092, RFC-0004 REQ-SEC-154) |
 | `ci:secret-scan` | gitleaks with the repository's `.gitleaks.toml` and `--redact`: each revision of the range it is given resolved with `git rev-parse --verify` first, since gitleaks 8.30.1 reports a clean scan when its own `git log` fails (mission 305f-15-ci's probe of an unknown revision); then `gitleaks git` over the resolved range with `--log-opts` holding `--full-history --diff-merges=first-parent`, then `gitleaks dir` over a checkout of the commit's tracked files in a temporary directory (`git worktree add --detach`, which, unlike `git archive`, ignores the `export-ignore` and `export-subst` attributes), since `gitleaks dir` reads no `.gitignore` and would scan `.scratch/`, `.viewsesh-dev/` and `node_modules/` (gitleaks 8.30.1 `sources/files.go`, and `gitleaks dir --help`, which offers no ignore option; REQ-BLD-090, RFC-0004 REQ-SEC-154; [gitleaks record](../docs/engineering/tool-evaluations/gitleaks.md), "Recommended method") |
@@ -1311,7 +1378,8 @@ runner or linter can change without changing the contract.
 | `ci:workflow-lint` | actionlint over `.github/workflows/`, and zizmor `--offline --persona pedantic` over `.github/workflows/` and `.github/actions/` where it is installed; under `CI` it skips zizmor, which runs as its pinned Action ("CI workflows") (RFC-0004 REQ-SEC-152, 160, 161) |
 | `ci:versions` | Prints the Node, bundled SQLite and Python releases the job runs, and checks them against `.node-version` (with `--floor`, the floor in `tool-pins.json`), the SQLite `tool-pins.json` records for that Node and `.python-version`'s minor version (REQ-BLD-104) |
 | `ci:release` | Runs the pinned release-please CLI with the release tool's GitHub App token: the release pull request, then a draft release with forced tag creation (D7141-122) |
-| `ci:red-first`, `ci:test-integrity`, `ci:features-diff`, `ci:pr-title`, `ci:trailers`, `ci:doc-review`, `ci:dependency-gate` | The pull-request jobs of "CI workflows"; `ci:doc-review` is RFC-0005 REQ-HRN-016, `ci:dependency-gate` RFC-0004 REQ-SEC-151 and REQ-BLD-081, 087 and 088 |
+| `ci:merge` | Runs `.github/workflows/merge.yml`'s curated squash-merge stages: `--authorize` (read-only actor, PR state and live `main` required-check verification), `--report-block` (label removal and remediation comment) and `--execute` (`attest squash-body`, `head` SHA match, GitHub App token and REST squash-merge; REQ-BLD-113 to 115, D40ff-009) |
+| `ci:red-first`, `ci:test-integrity`, `ci:features-diff`, `ci:pr-title`, `ci:pr-provenance`, `ci:trailers`, `ci:doc-review`, `ci:dependency-gate` | The pull-request jobs of "CI workflows"; `ci:pr-provenance` is RFC-0007 REQ-HRN-104 (`Depends on:` and full `Agent-Session:`), `ci:doc-review` is RFC-0005 REQ-HRN-016, `ci:dependency-gate` RFC-0004 REQ-SEC-151 and REQ-BLD-081, 087 and 088 |
 
 Tests in `packages/` and `apps/` run under Vitest (D7141-069); `tools/` keeps
 `node --test`, which needs no dependency and which the corpus guard's tests use
@@ -1329,9 +1397,9 @@ Every Action is pinned by commit SHA and every fork job is read-only
 the superseded run of a pull request. Every checkout sets
 `persist-credentials: false`, as the `artipacked` audit of zizmor in
 `workflow-lint` asks, and a step that calls GitHub takes its token (the
-workflow token, or the release tool's App token where "Toolchain pins"
-and "Bot pull requests" say so) from its `env:`. Steps exempt from
-REQ-BLD-030:
+workflow token, or the release tool's App token where "Toolchain pins",
+"Bot pull requests" and "Curated web and mobile merge (`merge.yml`)" say so)
+from its `env:`. Steps exempt from REQ-BLD-030:
 
 - setup: checkout; Node setup, the repository's own composite action
   `.github/actions/setup-node`, which downloads the official Node archive
@@ -1395,10 +1463,10 @@ Every OS stays tested, only not before a merge.
 | `ci.yml`: pull request to `main`, push to `main` | `guard` (the corpus guard, RFC-0005 REQ-HRN-017; `ci:fetch-tool gitleaks`, then `ci:secret-scan` over the pull request's or the push's commits, REQ-BLD-090) | Linux |
 | | `check` (`ci:check`; its checkout fetches full history, `fetch-depth: 0`, so `agents:sync -- --check` can test with `git merge-base --is-ancestor` that each gate's `since` is on `main`, RFC-0005 REQ-HRN-262) | Linux |
 | | `test` (integration and conformance tiers, Python oracles included; `ci:fetch-tool gitleaks` first, for REQ-BLD-090's and 092's tests, then `ci:versions`, REQ-BLD-104) | `ubuntu-24.04` and `ubuntu-26.04` |
-| | `trailers` (on a pull request, the commits it adds: RFC-0007 REQ-HRN-020 to 022, REQ-BLD-054, 086, arriving with the scaffolding and skipped until then; on a push to `main`, `npm run attest -- check-commit "$AFTER_SHA" --author-login "$ACTOR"`, with `AFTER_SHA: ${{ github.sha }}`, `ACTOR: ${{ github.actor }}` and `GH_TOKEN: ${{ github.token }}` in the step's `env:` (REQ-BLD-053) and `permissions: contents: read`; `gh` is the pinned release from `ci:fetch-tool gh` (D7141-113); a squash merge is pushed by the merging account, so its login is the squash commit's author (D7141-104): RFC-0007 REQ-HRN-101, REQ-BLD-054, 086) | Linux |
+| | `trailers` (on a pull request, the commits it adds: RFC-0007 REQ-HRN-020 to 022, REQ-BLD-111, 112, arriving with the scaffolding and skipped until then; on a push to `main`, `npm run attest -- check-commit "$AFTER_SHA" --author-login "$ACTOR"`, with `AFTER_SHA: ${{ github.sha }}`, `ACTOR: ${{ github.actor }}` and `GH_TOKEN: ${{ github.token }}` in the step's `env:` (REQ-BLD-053) and read-only `permissions: contents: read` and `pull-requests: read`; `gh` is the pinned release from `ci:fetch-tool gh` (D7141-113); Option B multi-paragraph parsing accepts GitHub web `COMMIT_MESSAGES` merges, fails loudly with recovery steps on blank or title-only bodies for non-bot commits, and resolves the merged PR's author when `$ACTOR` matches a `"merge_app": true` entry in `.github/bot-authors.json`: RFC-0007 REQ-HRN-102, REQ-BLD-111, 112, D7141-104, D40ff-002, D40ff-008, D40ff-009) | Linux |
 | | `workflow-lint` (zizmor's pinned Action with the pedantic persona, gating by exit code; `ci:fetch-tool actionlint`, then `ci:workflow-lint`; approved by D7141-063) | Linux |
 | | `ci-ok` | Linux |
-| `pr.yml`: pull request to `main`, also when its title or body is edited | `red-first`, `test-integrity`, `features-diff`, `pr-title`, `doc-review`, `dependency-gate`, `pr-ok` | Linux |
+| `pr.yml`: pull request to `main`, also when its title or body is edited | `red-first`, `test-integrity`, `features-diff`, `pr-title`, `pr-provenance` (RFC-0007 REQ-HRN-104), `doc-review`, `dependency-gate`, `pr-ok` | Linux |
 | `codeql.yml`: pull request, push to `main`, weekly | CodeQL for `javascript-typescript` and `actions` | Linux |
 | `platforms.yml`: push to `main`, nightly (03:17 UTC), manual (`workflow_dispatch`) | `check` and `test`, as in `ci.yml` | `xcode-27` and `windows-2025` |
 | | `floor` (REQ-BLD-013) | the platform matrix |
@@ -1410,6 +1478,7 @@ Every OS stays tested, only not before a merge.
 | | `file-tree` ([RFC-0013](0013-application-files-and-logging.md)'s file-tree probe over the `package` job's artifact with fresh roots, its sentinel test, and its location checks against a loopback SMB share on Windows and loopback NFS and SMB mounts on Linux) | three OSes; on Linux with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
 | | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `contents: read` and `issues: write`, the workflow's only job with `issues: write`; checkout, Node setup and `ci:fetch-tool gh`, then the pinned `gh`; REQ-BLD-095, D7141-113) | Linux |
 | `pins.yml`: daily | `pin-bump` (`ci:pin-bump`, REQ-BLD-094) | Linux |
+| `merge.yml`: `pull_request_target` (`labeled`), `issue_comment` (`created`); inactive until the maintainer creates the GitHub App (D7141-122) | `authorize` (`npm run ci:merge -- --authorize`; job-level `if:` filter; checkout `main` only with `persist-credentials: false`, REQ-SEC-161; no secrets; read-only `contents: read`, `pull-requests: read`, `checks: read`, `statuses: read`; REQ-BLD-113, 114), `report-block` (`npm run ci:merge -- --report-block`; no secrets; `contents: read`, `pull-requests: write`; REQ-BLD-114), and `merge` (`needs: [authorize]`, `if: needs.authorize.outputs.authorized == 'true'`; `npm run ci:merge -- --execute`; checkout `main` only; `contents: read`, `pull-requests: write`; `ci:fetch-tool gh`, D7141-113; `attest squash-body`, `head` SHA check, GitHub App token and REST squash-merge; REQ-BLD-115, D40ff-008, D40ff-009) | Linux |
 | `ci.yml`, once the mutation tool is approved | `mutation` (REQ-BLD-099 to 101; its mutant list uploaded as an artifact, "Mutation gate decision") | Linux |
 | `platforms.yml`, nightly, once the mutation tool is approved | `mutation-full` (REQ-BLD-102; its mutant list uploaded as an artifact, "Mutation gate decision") | `ubuntu-24.04` |
 | `gates.yml`: weekly (Monday 06:17 UTC), manual; its job runs only for `main` of `nobul-tech/viewsesh` | `gate-review` (`npm run gates:review -- --issues`, RFC-0005 REQ-HRN-263, 264; checkout with full history and `persist-credentials: false`; `contents: read`, `actions: read` and `issues: write` only) | Linux |
@@ -1577,62 +1646,70 @@ The owner's default, the session commander's reading (review after):
 
 | Check | Dependabot | Release tool |
 |-------|------------|--------------|
-| Trailers (RFC-0007 REQ-HRN-021, 022; REQ-BLD-054) | exempt | exempt |
+| Trailers (RFC-0007 REQ-HRN-021, 022; REQ-BLD-111) | exempt | exempt |
+| PR provenance (RFC-0007 REQ-HRN-104) | exempt | exempt |
 | Doc review (RFC-0005 REQ-HRN-016) | applies | `CHANGELOG.md` exempt, as generated |
 | Dependency gate (REQ-SEC-151, REQ-BLD-081, 087, 088) | applies; the record is found by package name, or an Action's by its `owner/repo`, in the evaluation index, in place of the body's citation of it | applies |
 | Test-first gates (REQ-BLD-043 to 049) | apply | apply |
 
 `.github/bot-authors.json` lists each bot's commit author identity:
 Dependabot's, and the release tool's GitHub App's once the maintainer
-creates that App (D7141-122). The release tool runs with a GitHub App
-token, because pull requests opened with the workflow's own token start
-no workflow runs, so `ci-ok` would never report. The `pin-bump` job's
-pull requests come from the same GitHub App, so they count as
-release-tool pull requests here; the dependency gate finds each pin's
-record as REQ-BLD-088 asks, named in the body (REQ-BLD-094).
+creates that App (D7141-122). The release tool's GitHub App entry also sets
+`"merge_app": true` so RFC-0007 REQ-HRN-102's post-merge PR-author check
+applies only to that App (never `dependabot[bot]`) when
+`.github/workflows/merge.yml` merges with its token (D40ff-009). The release
+tool runs with a GitHub App token, because pull requests opened with the
+workflow's own token start no workflow runs, so `ci-ok` would never report.
+The `pin-bump` job's pull requests come from the same GitHub App, so they
+count as release-tool pull requests here; the dependency gate finds each
+pin's record as REQ-BLD-088 asks, named in the body (REQ-BLD-094).
 
 ### Commit identities
 
-D7141-065, amended for squash commits by D7141-104, with RFC-0007 v1.3:
+D7141-065, amended for squash commits by D7141-104, D40ff-004 and D40ff-009,
+with RFC-0007 v1.4:
 
 | Author | Commits as | Trailers |
 |--------|------------|----------|
 | Agent | `info@nobul.tech`, the repository's local identity (D7141-022) | The RFC-0007 attestation; never `Signed-off-by` |
 | Person, the maintainer included | Their own address | `Signed-off-by` with that address (`git commit -s`) |
 | Bot on `.github/bot-authors.json` | Its own author identity | Neither |
-| Squash commit of a pull request with any agent commit | The address the commander chose for the merging account (D7141-104) | Every attestation of the pull request's commits, which record the agents, and the `Signed-off-by` lines of the people whose commits it squashed |
+| Squash commit of a pull request with any agent commit | `jose@nobul.tech` under CLI or web merges (D7141-104, D40ff-004), or the pull request author under `.github/workflows/merge.yml` (D40ff-009) | Every attestation of the pull request's commits, which record the agents, and the `Signed-off-by` lines of the people whose commits it squashed |
 
-D7141-077 limits the personal address to the person's own commits: agent
-commits and every tracked file use `info@nobul.tech`, and no tracked file
-names a person's own address. On a pull request, the `trailers` job checks
-only the commits the pull request adds (REQ-BLD-086), so earlier history,
-the squashed root commit of D7141-066 included, is never checked again,
-and a pull request's own commits are checked only as part of it. Each
-commit pushed to `main`, the squash commit of a merge included, is
-checked by the job's push run (RFC-0007 REQ-HRN-101; REQ-BLD-086). A
-squash commit's author follows RFC-0007, "Squash merges", and the table's
-last row: the address the commander chose for the merging account, which
-D7141-065 allows on his own commits and no tracked file names, while the
-attestations record the agents (D7141-104). The push run passes the
-pushing account's login, for a squash merge the merging account's, to
-`check-commit --author-login`, so REQ-BLD-054 accepts a commit that
-carries `Agent-Attestation` when GitHub resolves its author to that
-account. Such a squash commit may carry, beside its attestations, the
-`Signed-off-by` lines of the people whose commits it squashed: the one
-exception to REQ-HRN-020, which applies only to the check of commits on
-`main`. In a checkout whose local identity is `info@nobul.tech`, the
-maintainer commits under his own address per commit, with
-`git -c user.email=<address> commit -s` or a git alias in his own user
-configuration, never with `git config --worktree` (Unresolved questions).
-GitHub's "Update branch" button adds a merge commit under the clicking
-account with no trailer, which REQ-BLD-054 fails; agents update a branch
-with `git merge` under the agent identity instead.
+D7141-077, amended by D40ff-004, keeps every personal address other than
+`jose@nobul.tech` out of tracked files: agent commits keep `info@nobul.tech`,
+while `jose@nobul.tech` is the commander's viewsesh and merging address and
+may be logged. On a pull request, the `trailers` job checks only the commits
+the pull request adds (REQ-BLD-112), so earlier history, the squashed root
+commit of D7141-066 included, is never checked again, and a pull request's
+own commits are checked only as part of it. Each commit pushed to `main`, the
+squash commit of a merge included, is checked by the job's push run with
+Option B multi-paragraph parsing (RFC-0007 REQ-HRN-102; REQ-BLD-111, 112;
+D40ff-002, D40ff-009). A squash commit's author follows RFC-0007, "Squash
+merges", and the table's last row. The push run passes the pushing account's
+login to `check-commit --author-login`, so REQ-BLD-111 accepts a commit
+carrying `Agent-Attestation` in any valid trailer-block paragraph after the
+subject when GitHub resolves its author to that account or, when that account
+matches a `"merge_app": true` entry in `.github/bot-authors.json` (the
+`merge.yml` path, D7141-122, D40ff-009), to the author of the merged pull
+request (`merged_at` non-null) whose `merge_commit_sha` equals the commit.
+Blank or title-only squash bodies fail loudly for every non-bot commit and
+print RFC-0007's recovery action (D40ff-008). Such a squash commit may
+carry, beside its attestations, the `Signed-off-by` lines of the people
+whose commits it squashed: the one exception to REQ-HRN-020, which applies
+only to the check of commits on `main`. In a checkout whose local identity
+is `info@nobul.tech`, the maintainer commits under his own address per
+commit, with `git -c user.email=<address> commit -s` or a git alias in his
+own user configuration, never with `git config --worktree` (Unresolved
+questions). GitHub's "Update branch" button adds a merge commit under the
+clicking account with no trailer, which REQ-BLD-111 fails; agents update a
+branch with `git merge` under the agent identity instead.
 
 ### Rulesets
 
 | Ruleset | Rules |
 |---------|-------|
-| `main` | Pull request required; required checks `ci-ok`, `pr-ok` and CodeQL, all on Linux, and no job of `platforms.yml`, `pins.yml`, `gates.yml` or `harness-eval.yml`, which run on no pull request (D7141-095); conversations resolved; force pushes and deletion blocked; squash merges only (D7141-103) and linear history required; required approvals 0 while there is one maintainer (D7141-062); no bypass actor |
+| `main` | Pull request required; required checks `ci-ok`, `pr-ok` and CodeQL, all on Linux, and no job of `platforms.yml`, `pins.yml`, `gates.yml`, `harness-eval.yml` or `merge.yml`, which do not gate pull requests (D7141-095); conversations resolved; force pushes and deletion blocked; squash merges only (D7141-103) and linear history required; required approvals 0 while there is one maintainer (D7141-062); no bypass actor |
 | `v*` tags | Creation only by the identity `release.yml` tags with (GitHub Actions as the ruleset's bypass actor, or the release tool's GitHub App if that App creates the tag); update and deletion blocked; only `release.yml` requests `contents: write` |
 
 `.github/settings.json` holds the settings of 7141-5 section 9.4: secret
@@ -1640,15 +1717,20 @@ scanning and push protection, private vulnerability reporting (RFC-0004
 REQ-SEC-158), Dependabot alerts and security updates, the merge method,
 immutable releases, auto-delete of head branches, approval of first-time
 contributors' workflow runs, a read-only default workflow token, wiki
-off, Discussions on (D7141-062), and the `rfc`, `structural` and
-`harness-eval` labels, the last in place before the first scheduled
-harness evaluation writes an issue (RFC-0014 REQ-HRN-238).
-The merge method is squash only, with rebase and merge commits off
-(D7141-103); the squash commit's default subject is the pull request
-title and its default message the commits' messages, so a merge made in
-GitHub's web interface still keeps the trailers, though GitHub then
-picks the author address, which the `trailers` job's push run checks
-(RFC-0007 REQ-HRN-101; D7141-104). Applying the settings stays the
+off, Discussions on (D7141-062), and the `rfc`, `structural`,
+`harness-eval` and `ready-to-merge` labels (`harness-eval` in place before
+the first scheduled harness evaluation writes an issue, RFC-0014
+REQ-HRN-238; `ready-to-merge` for `.github/workflows/merge.yml`,
+REQ-BLD-113). The merge method is squash only, with rebase and merge commits
+off (D7141-103); the squash commit's default subject is the pull request
+title (`PR_TITLE`) and its default message the commits' messages
+(`COMMIT_MESSAGES`), so a one-click merge in GitHub's web interface keeps
+each commit's trailer block and passes Option B in `trailers`'s push run
+(RFC-0007 REQ-HRN-102; REQ-BLD-111, 112; D40ff-002, D40ff-009), while a
+blank or title-only merge (such as an accidental GitHub mobile app merge)
+fails loudly with recovery steps (D40ff-008) and
+`.github/workflows/merge.yml` provides the curated one-tap web and mobile
+merge path (REQ-BLD-113 to 115). Applying the settings stays the
 maintainer's (REQ-BLD-057, "Bring-up" step 5).
 
 ### Bring-up
@@ -1688,19 +1770,27 @@ pending. Order:
   `main`; no stacked pull requests.
 - Agents merge whenever a merge makes sense, before and after the first
   push (D7141-087), once the required checks pass and the reviewer's
-  verdict is posted (D7141-016), and only by squash (D7141-103), with the
-  steps of
-  [RFC-0007, "Squash merges"](0007-agent-attestation.md#squash-merges):
-  `attest squash-body` builds the squash commit's subject, message and
-  author; `gh pr merge --squash` merges under that author;
-  `attest check-commit --author-login` checks `main`'s new commit. The
-  squash commit of a pull request with any agent commit is authored by
-  the merging account under the address the commander chose for it
-  (D7141-104), which the merging agent types on the command line for
-  `attest squash-body --author`; no tracked file holds it. GitHub refused
-  the account's noreply address as `gh pr merge --author-email` on
-  2026-12-09 ("Invalid email address"), so that address is not used. A
-  person's own pull request may land under that person's chosen address.
+  verdict is posted (D7141-016), and only by squash (D7141-103). Three
+  paths land a valid squash commit on `main` (D40ff-002, D40ff-009;
+  [RFC-0007, "Squash merges"](0007-agent-attestation.md#squash-merges)):
+  1. **CLI.** `attest squash-body` with `--author jose@nobul.tech`
+     (D7141-104, D40ff-004) builds the squash commit's subject, message
+     and author; `gh pr merge --squash --author-email` merges under that
+     author; `attest check-commit --author-login` checks `main`'s new
+     commit. GitHub refused the account's noreply address as
+     `gh pr merge --author-email` on 2026-12-09 ("Invalid email address"),
+     so that address is not used.
+  2. **GitHub web one-click (`COMMIT_MESSAGES`).** Merges in GitHub's web UI
+     keeping the `COMMIT_MESSAGES` squash default; Option B in
+     `check-commit` (REQ-HRN-102, REQ-BLD-112) accepts valid trailer blocks
+     in any paragraph after the subject, while blank or title-only bodies
+     fail loudly with RFC-0007's recovery steps (D40ff-008).
+  3. **Curated web and mobile merge (`merge.yml`).** Adding the
+     `ready-to-merge` label or posting `/merge` runs
+     `.github/workflows/merge.yml` ("Curated web and mobile merge
+     (`merge.yml`)", REQ-BLD-113 to 115).
+
+  A person's own pull request may land under that person's chosen address.
   `main` gets one Conventional Commit per pull request, its subject the
   pull request title (REQ-BLD-052) with the pull request's number, from
   which the changelog is written (REQ-BLD-060); `red-first` records its
@@ -1751,6 +1841,110 @@ pending. Order:
   and connector and their tool names, and rules that match a tool on any
   server by a glob. A rule names the server as each harness configures
   it, so the same server under another name escapes the rule.
+
+### Curated web and mobile merge (`merge.yml`)
+
+`.github/workflows/merge.yml` gives the maintainer a one-tap curated squash
+merge from GitHub web or mobile without losing clean deduplicated trailers or
+post-merge CI runs (D40ff-009, REQ-BLD-113 to 115). Like `pins.yml`
+("Toolchain pins"), `merge.yml` depends on the GitHub App that the maintainer
+creates for `release.yml` and `pins.yml` (D7141-122) and stays inactive until
+that App's credentials are configured.
+
+- **Triggers, concurrency and `zizmor`.** `pull_request_target`
+  (`types: [labeled]`) and `issue_comment` (`types: [created]`). Concurrency
+  uses group
+  `merge-${{ github.event.pull_request.number || github.event.issue.number }}`
+  with `cancel-in-progress: false` so triggers from both events on one pull
+  request share a queue and serialize rather than race. Top-level
+  `permissions: {}`. Because `workflow-lint` runs
+  `zizmor --persona pedantic` (which flags `pull_request_target` and
+  `issue_comment` under `dangerous-triggers`), `merge.yml` carries narrow
+  `# zizmor: ignore[dangerous-triggers]` annotations with rationale pointing
+  to `ref: main`-only checkout (REQ-SEC-161) and the secret-free `authorize`
+  gate below.
+- **Job isolation (`authorize` -> `report-block` / `merge`).** Three jobs
+  keep the GitHub App private key off any runner triggered by an unauthorized
+  actor and preserve RFC-0004 REQ-SEC-160 on untrusted triggers:
+  1. **`authorize`** (no secrets; read-only `contents: read`,
+     `pull-requests: read`, `checks: read`, `statuses: read`): gated by a
+     job-level `if:` so non-`ready-to-merge` labels and plain issues never
+     start a runner. Checks out `main` only (`ref: main`,
+     `persist-credentials: false`, REQ-SEC-161), sets up Node via
+     `.github/actions/setup-node`, fetches pinned `gh` (`ci:fetch-tool gh`,
+     D7141-113), and runs `npm run ci:merge -- --authorize` (REQ-BLD-030),
+     reading every untrusted field only from `$GITHUB_EVENT_PATH` or `env:`
+     (REQ-BLD-053). In order:
+     - **Filter.** Exit 0 silently if an `issue_comment`'s trimmed body is
+       not `/merge`.
+     - **Authorize actor.** Verify `github.actor` holds `admin` or `maintain`
+       permission via
+       `GET /repos/{owner}/{repo}/collaborators/{actor}/permission` (Phase 3
+       verifies read-only `GITHUB_TOKEN` access on `nobul-tech/viewsesh`;
+       if GitHub returns 403, pre-filter `author_association` to `OWNER` or
+       `MEMBER` and verify permission with a `metadata: read`-only token,
+       never granting write permissions before authorization). If an
+       unauthorized actor posts `/merge` with no `ready-to-merge` label,
+       exit 0 silently without commenting (preventing public-repo comment
+       spam); if `ready-to-merge` was applied by an unauthorized actor,
+       output `cleanup=true` and the refusal reason.
+     - **Verify PR state and live required checks.** Require the pull request
+       to be open, non-draft, targeting `main`, and read the live required
+       check contexts from `GET /repos/{owner}/{repo}/rules/branches/main`
+       (`required_status_checks` rule, failing closed if empty). Verify every
+       listed context has `conclusion === "success"` in paginated
+       `/commits/<head.sha>/check-runs` or `state === "success"` in
+       `/commits/<head.sha>/status` on `head.sha`. Output `authorized=true`,
+       `pr_number` and `head_sha` when all pass, or `cleanup=true` with
+       `reason` and `remediation` when any check fails.
+  2. **`report-block`** (no secrets; `contents: read`,
+     `pull-requests: write`, never `issues: write`, preserving "CI
+     workflows"'s four issue-writing jobs; `needs: [authorize]`,
+     `if: needs.authorize.outputs.cleanup == 'true'`): checks out `main`
+     only and runs `npm run ci:merge -- --report-block`, which removes
+     `ready-to-merge` when present and posts the remediation comment.
+  3. **`merge`** (`needs: [authorize]`,
+     `if: needs.authorize.outputs.authorized == 'true'`; `contents: read`,
+     `pull-requests: write`, never `issues: write`): checks out `main` only
+     (`ref: main`, `persist-credentials: false`), fetches pinned `gh`, and
+     runs `npm run ci:merge -- --execute`. If the GitHub App credentials
+     (D7141-122) are unset, it removes `ready-to-merge`, posts a comment
+     stating the App is inactive and to merge via GitHub web
+     (`COMMIT_MESSAGES`) or CLI `attest squash-body`, and exits 0. Otherwise
+     it runs `npm run attest -- squash-body <pr> --body-file <tmp>` with
+     `--author jose@nobul.tech` (D40ff-004), verifies that `squash-body`'s
+     `head:` output equals `authorize`'s `head_sha` (preventing TOCTOU
+     head-swap drift), mints a short-lived GitHub App installation token
+     scoped to `nobul-tech/viewsesh` (`contents: write`,
+     `pull-requests: write`) using Node's `node:crypto` (no third-party
+     Action required), removes `ready-to-merge`, and calls
+     `PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge` with
+     `merge_method: "squash"`, `sha: <head_sha>`, `commit_title` and
+     `commit_message`. Omitting `author_email` lets GitHub default the
+     squash commit's author to the pull request author, and authenticating
+     with the GitHub App token ensures GitHub fires post-merge `on: push` CI
+     and platform workflows (which `GITHUB_TOKEN` suppresses). The resulting
+     `trailers` push run passes via RFC-0007 REQ-HRN-102's `"merge_app": true`
+     PR-author check. Note: a human-only pull request (no `Agent-Attestation`)
+     merged via `merge.yml` needs its `Signed-off-by` address to match the
+     pull request author's primary GitHub email; otherwise use CLI or web
+     merge.
+- **Exit codes and failure actions (D40ff-008).** `ci:merge` exits `0` on
+  clean merge, no-op filter, silent unauthorized `/merge`, unconfigured App,
+  or expected pre-merge refusal handled via `report-block`; it exits non-zero
+  on internal, App-token or API errors after cleaning up `ready-to-merge` and
+  posting a comment:
+
+| Failure condition | Action taken by `ci:merge` | Required human or agent remediation |
+|-------------------|----------------------------|-------------------------------------|
+| Unauthorized actor posts `/merge` (no `ready-to-merge` label) | `authorize` exits 0 silently; no comment posted; `merge` never runs | Only a repository maintainer (`admin`/`maintain`) may trigger `/merge` |
+| Unauthorized actor triggers `ready-to-merge` | `authorize` signals `report-block` (no secrets), which removes `ready-to-merge` and comments refusing merge; `merge` never runs | Only a repository maintainer may apply `ready-to-merge` |
+| GitHub App credentials unset | `merge` removes `ready-to-merge`; comments that App is inactive; exits 0 | Merge via GitHub web (`COMMIT_MESSAGES`) or CLI `attest squash-body`, or configure the GitHub App (D7141-122) |
+| PR closed, draft or base not `main` | `report-block` removes `ready-to-merge`; comments naming PR state | Mark PR ready for review or retarget `main`, then re-trigger |
+| Required check missing, pending, non-`success` or ruleset empty on `head.sha` | `report-block` removes `ready-to-merge`; comments listing non-green checks | Wait for checks to pass or fix failing checks (or verify `main` ruleset), then re-apply `ready-to-merge` or `/merge` |
+| `attest squash-body` exits non-zero or `head:` mismatches `head_sha` | `merge` removes `ready-to-merge`; comments quoting findings or SHA mismatch; exits non-zero | Fix/amend offending commits on the PR branch or wait for checks on the new head SHA, then re-trigger |
+| App-token minting or transient GitHub API error | `merge` ensures `ready-to-merge` is removed; comments quoting error; exits non-zero | Check GitHub App secret/installation status or transient API health, then re-trigger |
+| REST merge returns any non-2xx (403, 405, 409, 422, 5xx) | `merge` ensures `ready-to-merge` is removed; comments quoting status and message; exits non-zero | Resolve conflicts, unresolved review threads, ruleset blocks or head-SHA drift, then re-trigger |
 
 ### Versions and changelog
 
@@ -1977,9 +2171,38 @@ positives; RFI 305f-5); and
 (RFC-0008 v1.17 and REQ-SEC-160 citations, and pull request #51's
 workflow and triage).
 
+Made by mission 40ff-11-rfc7-8-merge with v1.19 (D40ff-001 to 004,
+D40ff-006, D40ff-008 to 010): [RFC-0007](0007-agent-attestation.md) v1.4
+(REQ-HRN-102 superseding REQ-HRN-101 for Option B multi-paragraph squash
+checking, App-login PR-author fallback and failure recovery; REQ-HRN-103
+Antigravity adapter; REQ-HRN-104 PR metadata provenance; `jose@nobul.tech`)
+and [AGENTS.md](../AGENTS.md) (`.agents/`, reference note for
+`agentic-development.md`, `compliance-verifier.md`, `Depends on:` and full
+session ID, web/app merge paths, `jose@nobul.tech`).
+
 Still needed, each in its own change with the review that document
 requires:
 
+- [RFC-0004](0004-threat-model.md): T14 maps REQ-BLD-113 to 115
+  (`.github/workflows/merge.yml` `pull_request_target` / `issue_comment`
+  `main`-only checkout, secret-free `authorize` gate before `merge`,
+  `zizmor --persona pedantic` `dangerous-triggers` residual risk, and
+  head-SHA pinning) and reconciles REQ-SEC-160 for maintainer-gated
+  `main`-checkout merge jobs on fork PRs; T24 maps REQ-BLD-111 and 112 and
+  RFC-0007 REQ-HRN-102 to 104 (in place of superseded REQ-BLD-054, 086 and
+  REQ-HRN-101).
+- Phase 3 implementation for v1.19 and RFC-0007 v1.4: Option B
+  multi-paragraph parsing, `"merge_app": true` PR-author fallback and failure
+  recovery in `tools/agent-hooks/src/attest/`, `pull-requests: read` on
+  `ci.yml`'s `trailers` job, the Antigravity adapter
+  `tools/agent-hooks/src/attest/agy.ts`, `npm run ci:pr-provenance` and
+  `pr.yml`'s `pr-provenance` job, `.github/PULL_REQUEST_TEMPLATE.md`
+  (`Depends on:` and `Agent-Session:` prompts), `npm run ci:merge` in
+  `tools/ci`, adding `ci:merge` and `ci:pr-provenance` to `CONTRACT_SCRIPTS`
+  in `tools/repo-check/src/workflows.ts`, `.github/workflows/merge.yml`
+  (inactive until the maintainer creates the GitHub App of D7141-122; live
+  probe of `/collaborators/{actor}/permission` under `GITHUB_TOKEN`), and
+  the `ready-to-merge` label in `.github/settings.json`.
 - With the scaffolding (mission 7141-70): `gates.yml` and
   `gates:review` (RFC-0005 REQ-HRN-263, 264); the `check` job's checkout
   with `fetch-depth: 0` in `ci.yml` and `platforms.yml` (REQ-HRN-262);
@@ -2142,15 +2365,37 @@ requires:
   parent and every tracked file (REQ-BLD-090), so a secret written while
   resolving a merge does not escape it; it skips ignored files, so a
   developer's local library and scratch files never reach its output.
-- Agent commits and every tracked file use `info@nobul.tech`; a person's
+- Agent commits keep `info@nobul.tech`; `jose@nobul.tech` is the
+  commander's viewsesh and merging address and may be logged; a person's
   own signed-off commits carry that person's address, a bot's commits its
-  own identity, and no tracked file names a person's own address
-  (REQ-BLD-054, 055, 086; D7141-022, D7141-065, D7141-077). The squash
-  commit of an agent pull request is authored under the address the
-  commander chose for the merging account, which D7141-065 allows on his
-  own commits; after the merge, the push run checks that GitHub resolves
-  its author to the account that pushed it (RFC-0007 REQ-HRN-101;
-  D7141-103, D7141-104).
+  own identity, and every personal address other than `jose@nobul.tech`
+  stays out of tracked files (REQ-BLD-055, 111, 112; D7141-022, D7141-065,
+  D7141-077, D40ff-004). The squash commit of an agent pull request is
+  authored under `jose@nobul.tech` for direct CLI or web merges
+  (D7141-104, D40ff-004) or defaults to the pull request author under
+  `.github/workflows/merge.yml` (D40ff-009); after the merge, the
+  `trailers` push run (with read-only `contents: read` and
+  `pull-requests: read`) verifies Option B trailer paragraphs and checks
+  that GitHub resolves the commit's author to the pushing account or,
+  under a `"merge_app": true` GitHub App login, to the merged pull
+  request's author (RFC-0007 REQ-HRN-102; D7141-103, D7141-104, D40ff-002,
+  D40ff-009).
+- `.github/workflows/merge.yml` runs under `pull_request_target` and
+  `issue_comment` without ever checking out pull request code (`ref: main`
+  only, `persist-credentials: false`, RFC-0004 REQ-SEC-161), reads every
+  untrusted event field only via `$GITHUB_EVENT_PATH` or `env:`
+  (REQ-BLD-053), isolates untrusted triggers inside the read-only,
+  secret-free `authorize` job (`contents: read`, `pull-requests: read`,
+  `checks: read`, `statuses: read`, preserving REQ-SEC-160), mounts the
+  GitHub App secret only in the downstream `merge` job after `authorize`
+  verifies maintainer permission and live `main` required checks, never
+  holds `issues: write`, verifies `squash.head === head_sha` and pins `sha`
+  on the REST merge call against TOCTOU head-swap races, and stays inactive
+  until the maintainer creates the App (REQ-BLD-113 to 115; D7141-122,
+  D40ff-009). Residual risk: a compromised maintainer account or GitHub App
+  private key can trigger merges through `merge.yml`, the same trust
+  boundary as direct merge rights (RFC-0004 T14, "Changes other documents
+  need").
 - The build identity holds no host name, user name or path, because it is
   shown in screenshots and written into exports and the custody log
   (REQ-BLD-025).
@@ -2177,12 +2422,15 @@ requires:
   (RFC-0004 T13, T16). A token of the agents' own without
   administration, environment or deployment-approval rights would make
   REQ-BLD-064 hold by permission ("Branches and merging").
-- The security requirements here (REQ-BLD-010, 015, 025, 033, 035, 053
-  to 056, 062, 064 to 066, 068, 073, 077, 083 and 086 to 096) are
-  outside RFC-0004 REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs;
-  RFC-0004's threat table maps them all (T2, T3, T12 to T16, T21, T24),
-  087 to 093 since its v1.8, 010, 094 and 096 since its v1.11, 068 and
-  095 since its v1.12, and 025, 062 and 065 since its v1.14.
+- The security requirements here (REQ-BLD-010, 015, 025, 033, 035, 053,
+  055, 056, 062, 064 to 066, 068, 073, 077, 083, 087 to 096 and 111 to
+  115; superseded 054 and 086 are replaced by 111 and 112) are outside
+  RFC-0004 REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs;
+  RFC-0004's threat table maps the earlier ones through 096 (T2, T3, T12
+  to T16, T21, T24: 087 to 093 since v1.8, 010, 094 and 096 since v1.11,
+  068 and 095 since v1.12, and 025, 062 and 065 since v1.14), and
+  replacing 054 and 086 with 111 to 115 in T14 and T24 is tracked under
+  "Changes other documents need".
 
 ## Test plan
 
@@ -2231,7 +2479,8 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit: the title `update stuff` fails `pr-title`; no `run:` line in any workflow holds a title, body or branch expression | REQ-BLD-052, 053 |
 | Integration on three OSes over generated git repositories with planted fake tokens: one added only in a merge commit (a conflict resolution), one in an ordinary commit and one in a tracked file of the commit each make `ci:secret-scan` exit non-zero, with the finding redacted; one only in an ignored, untracked file and a clean range pass; a tracked file under a generated `export-ignore` attribute is still scanned | REQ-BLD-090 |
 | Integration on three OSes: `secret-scan` fails on a staged fake token and passes a clean stage; with no gitleaks on `PATH` it exits non-zero and names `npm run ci:fetch-tool -- gitleaks` | REQ-BLD-092 |
-| Unit over generated pull-request ranges: an author email that is not the project's, an allow-listed bot's or its own signer's fails; `info@nobul.tech`, an allow-listed bot and a person's own signed-off address pass; a commit before the base with a bad author is not checked; workflow check: on a push to `main` the job runs `attest check-commit` on the pushed commit alone, with `--author-login` given `github.actor` and `GH_TOKEN` the workflow token through `env:`, and no address in the workflow; unit with a recorded commits API: a pushed commit with `Agent-Attestation` whose author GitHub resolves to the pushing account passes, one it resolves to another account fails, and an empty login or a `gh` failure exits 3; a pull request's commit under an address that is not the project's, an allow-listed bot's or its own signer's fails whatever account it resolves to | REQ-BLD-054, 086 |
+| Unit over generated pull-request ranges: an author email that is not the project's, an allow-listed bot's or its own signer's fails; `info@nobul.tech`, an allow-listed bot and a person's own signed-off address pass; a commit before the base with a bad author is not checked; workflow check: on a push to `main` the `trailers` job holds read-only `contents: read` and `pull-requests: read` and runs `attest check-commit` on the pushed commit alone, with `--author-login` given `github.actor` and `GH_TOKEN` the workflow token through `env:`, and no personal address in the workflow; unit with a recorded commits and pulls API: a pushed multi-paragraph `COMMIT_MESSAGES` squash commit with `Agent-Attestation` in an earlier trailer-block paragraph passes when GitHub resolves its author to the pushing account or, when `--author-login` matches a `"merge_app": true` entry in `.github/bot-authors.json`, to the `user.login` of the merged pull request (`merged_at != null`) whose `merge_commit_sha` equals the commit; a blank or title-only squash body fails loudly and prints RFC-0007's recovery steps for non-bot commits while allow-listed bot commits stay exempt; a non-`merge_app` bot login, unrelated login or missing merged PR fails, and an empty login or `gh` failure exits 3; a pull request's commit under an address that is not the project's, an allow-listed bot's or its own signer's fails whatever account it resolves to | REQ-BLD-111, 112 |
+| Workflow check of `.github/workflows/merge.yml`: triggers are `pull_request_target` (`labeled`) and `issue_comment` (`created`); top-level `permissions: {}`; `authorize` has a job-level `if:` filter, no secrets and only `contents: read`, `pull-requests: read`, `checks: read`, `statuses: read`; `report-block` has no secrets and only `contents: read` and `pull-requests: write`; `merge` runs only on `needs.authorize.outputs.authorized == 'true'` with `contents: read` and `pull-requests: write` (no job holds `issues: write`); every checkout pins `ref: main` and `persist-credentials: false` (never PR head, REQ-SEC-161); no untrusted field interpolated in `run:` (REQ-BLD-053); calls `npm run ci:merge` (REQ-BLD-030) and fetches pinned `gh`; concurrency groups by `merge-${{ github.event.pull_request.number \|\| github.event.issue.number }}` with `cancel-in-progress: false`; passes `zizmor --persona pedantic`; unit over `ci:merge` with faked GitHub API and `attest`: non-`/merge` comment exits 0 silently; unauthorized `/merge` without label exits 0 silently with no comment and `authorized` false; unauthorized `ready-to-merge` sets `cleanup=true` and `report-block` removes label and posts refusal without starting `merge`; draft, closed, non-`main` base, empty `rules/branches/main` required checks or missing/pending/failed required check on `head.sha` sets `cleanup=true` and `report-block` removes label and posts remediation; unconfigured App in `merge` removes label, posts inactive comment and exits 0; authorized maintainer with green required checks runs `attest squash-body --author jose@nobul.tech`, verifies `squash.head === head_sha`, mints App token, removes `ready-to-merge` and calls REST `PUT /pulls/<n>/merge` with `merge_method: "squash"`, `sha: <head_sha>`, `commit_title` and `commit_message` (no `author_email`); `attest` fault, `head` mismatch, App-token error or any non-2xx merge response (403, 405, 409, 422, 5xx) removes label, posts error + remediation comment and exits non-zero without merging | REQ-BLD-113 to 115 |
 | Unit over generated event files from `dependabot[bot]` and the release app, and commits by an allow-listed and an unlisted bot author: exactly the exemptions of the table apply, the unlisted author gets none, and a person's pull request re-run by a bot actor gets none | REQ-BLD-055 |
 | Unit over `.github/rulesets/*.json` against the "Rulesets" table; `repo:settings` against a recorded API response applies each item, and with one changed rule `--check` reports it and exits non-zero | REQ-BLD-056, 057, 058 |
 | Unit: a workspace version that differs from the root fails | REQ-BLD-059 |
