@@ -118,7 +118,10 @@ test('REQ-BLD-090 parseCli returns a usage error for no range, two ranges, a ran
 });
 
 test('REQ-BLD-090 formatFinding prints the rule, file and line, and the first 12 characters of a commit when there is one', () => {
-  assert.equal(formatFinding({ RuleID: 'github-pat', File: 'a/b.env', StartLine: 4, Commit: '0123456789abcdef0123' }), 'github-pat a/b.env:4 (commit 0123456789ab)');
+  assert.equal(
+    formatFinding({ RuleID: 'github-pat', File: 'a/b.env', StartLine: 4, Commit: '0123456789abcdef0123' }),
+    'github-pat a/b.env:4 (commit 0123456789ab)',
+  );
   assert.equal(formatFinding({ RuleID: 'github-pat', File: 'a/b.env', StartLine: 4 }), 'github-pat a/b.env:4');
   assert.equal(formatFinding({ RuleID: 'github-pat', File: 'a/b.env', StartLine: 4, Commit: '' }), 'github-pat a/b.env:4');
 });

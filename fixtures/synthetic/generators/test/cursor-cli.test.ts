@@ -216,13 +216,17 @@ function open1x(name: string): Store {
     let metaType: string | null = null;
     if (tables.includes('meta')) {
       const rows = db.prepare('SELECT key, value, typeof(value) AS t FROM meta').all() as { key: string; value: string; t: string }[];
-      assert.deepEqual(rows.map((r) => r.key), ['0'], `${name}: meta has one row, key 0`);
+      assert.deepEqual(
+        rows.map((r) => r.key),
+        ['0'],
+        `${name}: meta has one row, key 0`,
+      );
       metaType = rows[0].t;
       meta = JSON.parse(Buffer.from(rows[0].value, 'hex').toString('utf8')) as Record<string, unknown>;
     }
-    const blobs = (db.prepare('SELECT rowid, id, data, typeof(data) AS t FROM blobs ORDER BY rowid').all() as { rowid: number; id: string; data: Uint8Array; t: string }[]).map(
-      (r) => ({ rowid: r.rowid, key: r.id, data: Buffer.from(r.data), type: r.t }),
-    );
+    const blobs = (
+      db.prepare('SELECT rowid, id, data, typeof(data) AS t FROM blobs ORDER BY rowid').all() as { rowid: number; id: string; data: Uint8Array; t: string }[]
+    ).map((r) => ({ rowid: r.rowid, key: r.id, data: Buffer.from(r.data), type: r.t }));
     return { root, rel, file, tables, ddl, userVersion, journalMode, meta, metaType, blobs, byId: new Map(blobs.map((b) => [b.key, b])) };
   } finally {
     db.close();
@@ -323,7 +327,10 @@ describe('cursor-cli cases (RFC-0003 test plan)', () => {
       assert.equal(c.generator, 'fixtures/synthetic/generators/cursor-cli.ts');
       assert.ok(c.requirements.length > 0);
       for (const r of c.requirements) assert.match(r, /^REQ-(ING|SEC|PRV|DED)-\d{3}$/);
-      assert.ok((c.notes ?? []).some((n) => /marker/i.test(n)), `${c.name}: notes say where the marker is`);
+      assert.ok(
+        (c.notes ?? []).some((n) => /marker/i.test(n)),
+        `${c.name}: notes say where the marker is`,
+      );
     }
   });
 
@@ -547,7 +554,7 @@ describe('agent CLI 1.x matrix (research 7141-2 section 7)', () => {
     const rejected = fields(bytesOf(result, 4));
     for (const no of [1, 2, 3]) assert.ok(rejected.has(no));
     const tool = messages(s, rootOf(s)).find((m) => m.role === 'tool');
-    const hl = ((tool!.providerOptions as Record<string, Record<string, Record<string, unknown>>>).cursor.highLevelToolCallResult);
+    const hl = (tool!.providerOptions as Record<string, Record<string, Record<string, unknown>>>).cursor.highLevelToolCallResult;
     assert.ok('rejected' in (hl.output as Record<string, unknown>));
     assert.equal(hl.isError, true);
   });
@@ -622,12 +629,24 @@ describe('agent CLI 1.x matrix (research 7141-2 section 7)', () => {
   it('REQ-ING-007, REQ-ING-009: unknown-fields: fields no field map names, in the root, a prompt, a JSON message and meta', () => {
     const s = open1x('unknown-fields');
     const root = rootOf(s);
-    assert.ok([...root.keys()].some((no) => no >= 9000), 'an unknown root field');
+    assert.ok(
+      [...root.keys()].some((no) => no >= 9000),
+      'an unknown root field',
+    );
     const [turn] = [...finalTurns(s.blobs).values()];
     const prompt = fields(s.byId.get(refsOf(turn, 1)[0])!.data);
-    assert.ok([...prompt.keys()].some((no) => no >= 9000), 'an unknown UserMessage field');
-    assert.ok(messages(s, root).some((m) => Object.keys(m).some((k) => k.startsWith('fixtureUnknown'))), 'an unknown JSON key');
-    assert.ok(Object.keys(s.meta!).some((k) => k.startsWith('fixtureUnknown')), 'an unknown meta key');
+    assert.ok(
+      [...prompt.keys()].some((no) => no >= 9000),
+      'an unknown UserMessage field',
+    );
+    assert.ok(
+      messages(s, root).some((m) => Object.keys(m).some((k) => k.startsWith('fixtureUnknown'))),
+      'an unknown JSON key',
+    );
+    assert.ok(
+      Object.keys(s.meta!).some((k) => k.startsWith('fixtureUnknown')),
+      'an unknown meta key',
+    );
   });
 
   it('REQ-ING-006: extra-table: the extra tables hold rows, one table WITHOUT ROWID', () => {
@@ -691,20 +710,28 @@ describe('agent CLI 2.x session.sqlite (research 7141-20 sections 5 to 7)', () =
   it('REQ-ING-017, REQ-ING-012: cursorDiskKV keys are agentKv:blob:<sha256 of value>; the manifest names the session and the last row as root', () => {
     const { root, rel, db } = open2x();
     try {
-      const kv = db.prepare('SELECT rowid, key, value, typeof(value) AS t FROM cursorDiskKV ORDER BY rowid').all() as { rowid: number; key: string; value: Uint8Array; t: string }[];
+      const kv = db.prepare('SELECT rowid, key, value, typeof(value) AS t FROM cursorDiskKV ORDER BY rowid').all() as {
+        rowid: number;
+        key: string;
+        value: Uint8Array;
+        t: string;
+      }[];
       assert.ok(kv.length > 10);
       for (const r of kv) {
         assert.equal(r.t, 'blob');
         assert.equal(r.key, `agentKv:blob:${sha256(Buffer.from(r.value))}`);
       }
       const items = db.prepare('SELECT key, value, typeof(value) AS t FROM ItemTable ORDER BY rowid').all() as { key: string; value: string; t: string }[];
-      assert.deepEqual(items.map((r) => r.key), [
-        'agentHost:sessionManifest',
-        'agentHost:fileCheckpointsFromFirstTurn',
-        'agentHost:owningClientInstanceId',
-        'agentHost:turnModel',
-        'agentHost:listingProjection',
-      ]);
+      assert.deepEqual(
+        items.map((r) => r.key),
+        [
+          'agentHost:sessionManifest',
+          'agentHost:fileCheckpointsFromFirstTurn',
+          'agentHost:owningClientInstanceId',
+          'agentHost:turnModel',
+          'agentHost:listingProjection',
+        ],
+      );
       for (const r of items) assert.equal(r.t, 'text');
       const manifest = JSON.parse(items[0].value) as Record<string, unknown>;
       assert.deepEqual(Object.keys(manifest), ['sessionId', 'origin', 'createdAtMs', 'migratedBlobCount', 'manifestVersion', 'latestRootBlobIdHex']);
@@ -712,7 +739,17 @@ describe('agent CLI 2.x session.sqlite (research 7141-20 sections 5 to 7)', () =
       assert.equal(manifest.sessionId, sid);
       assert.equal(`agentKv:blob:${manifest.latestRootBlobIdHex as string}`, kv[kv.length - 1].key);
       const meta = JSON.parse(fs.readFileSync(path.join(root, 'agent-host', 'sessions', sid, 'meta.json'), 'utf8')) as Record<string, unknown>;
-      assert.deepEqual(Object.keys(meta), ['schemaVersion', 'sessionId', 'origin', 'createdAtMs', 'updatedAtMs', 'title', 'isArchived', 'workspacePaths', 'latestRootBlobIdHex']);
+      assert.deepEqual(Object.keys(meta), [
+        'schemaVersion',
+        'sessionId',
+        'origin',
+        'createdAtMs',
+        'updatedAtMs',
+        'title',
+        'isArchived',
+        'workspacePaths',
+        'latestRootBlobIdHex',
+      ]);
       assert.equal(meta.latestRootBlobIdHex, manifest.latestRootBlobIdHex);
       assert.equal(meta.sessionId, sid);
       const state = fields(Buffer.from(kv[kv.length - 1].value));
@@ -753,14 +790,20 @@ describe('agent CLI 2.x session.sqlite (research 7141-20 sections 5 to 7)', () =
   it('REQ-ING-007: session-2x: a shell call that succeeded and a read that failed, with tool_call_id; no encrypted_model', () => {
     const { db } = open2x();
     try {
-      const rows = (db.prepare('SELECT key, value FROM cursorDiskKV ORDER BY rowid').all() as { key: string; value: Uint8Array }[]).map(
-        (r) => ({ rowid: 0, key: r.key.slice('agentKv:blob:'.length), data: Buffer.from(r.value), type: 'blob' }),
-      );
+      const rows = (db.prepare('SELECT key, value FROM cursorDiskKV ORDER BY rowid').all() as { key: string; value: Uint8Array }[]).map((r) => ({
+        rowid: 0,
+        key: r.key.slice('agentKv:blob:'.length),
+        data: Buffer.from(r.value),
+        type: 'blob',
+      }));
       const byId = new Map(rows.map((r) => [r.key, r]));
       const [turn] = [...finalTurns(rows).values()];
       assert.ok(!turn.has(4), 'no encrypted_model in 2.x');
       const calls = toolCalls(byId, turn);
-      assert.deepEqual(calls.map((c) => [...c.keys()].find((k) => ![57, 59, 60, 1005, 1006].includes(k))), [1, 8]);
+      assert.deepEqual(
+        calls.map((c) => [...c.keys()].find((k) => ![57, 59, 60, 1005, 1006].includes(k))),
+        [1, 8],
+      );
       const readResult = fields(bytesOf(fields(bytesOf(calls[1], 8)), 2));
       assert.ok(readResult.has(2), 'ReadResult oneof 2 (error)');
       for (const c of calls) assert.ok(c.has(57));
@@ -773,7 +816,10 @@ describe('agent CLI 2.x session.sqlite (research 7141-20 sections 5 to 7)', () =
     const root = build('session-2x');
     const sessions = listFiles(root).filter((p) => p.startsWith('agent-host/sessions/'));
     const sid = sessions[0].split('/')[2];
-    assert.deepEqual(sessions.map((p) => p.split('/').slice(3).join('/')), ['meta.json', 'session.sqlite', 'usage.json']);
+    assert.deepEqual(
+      sessions.map((p) => p.split('/').slice(3).join('/')),
+      ['meta.json', 'session.sqlite', 'usage.json'],
+    );
     const metaText = fs.readFileSync(path.join(root, 'agent-host', 'sessions', sid, 'meta.json'), 'utf8');
     assert.ok(!metaText.includes('\n'), 'meta.json is compact');
     const usageText = fs.readFileSync(path.join(root, 'agent-host', 'sessions', sid, 'usage.json'), 'utf8');

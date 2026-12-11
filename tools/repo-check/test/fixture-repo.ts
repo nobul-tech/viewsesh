@@ -104,9 +104,7 @@ export function findingsOf(result: CheckResult, req: string): Finding[] {
  * `file` is undefined) and whose message contains every one of `names`.
  */
 export function assertFinding(result: CheckResult, req: string, file: string | undefined, ...names: string[]): void {
-  const hit = result.findings.some(
-    (f) => f.req === req && (file === undefined || f.path === file) && names.every((n) => f.message.includes(n)),
-  );
+  const hit = result.findings.some((f) => f.req === req && (file === undefined || f.path === file) && names.every((n) => f.message.includes(n)));
   const where = file === undefined ? '' : ` at ${file}`;
   assert.ok(hit, `expected a ${req} finding${where} naming ${names.join(', ')}; got ${JSON.stringify(result.findings)}`);
 }

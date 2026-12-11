@@ -11,12 +11,7 @@ import path from 'node:path';
 export const WORKSPACE_GLOBS: readonly string[] = ['packages/*', 'apps/*', 'tools/*'];
 
 /** The four dependency fields whose entries are workspace edges (REQ-BLD-003). */
-export const EDGE_FIELDS: readonly string[] = [
-  'dependencies',
-  'devDependencies',
-  'optionalDependencies',
-  'peerDependencies',
-];
+export const EDGE_FIELDS: readonly string[] = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
 
 /**
  * One Semantic Versioning 2.0.0 version, prerelease and build allowed
@@ -117,9 +112,7 @@ function expandGlob(root: string, glob: string): string[] {
     if ((err as { code?: unknown }).code === 'ENOENT') return [];
     throw err;
   }
-  return entries
-    .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
-    .map((e) => `${parent}/${e.name}`);
+  return entries.filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => `${parent}/${e.name}`);
 }
 
 /**

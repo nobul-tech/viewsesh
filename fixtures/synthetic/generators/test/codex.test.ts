@@ -112,7 +112,10 @@ describe('codex rollout cases (RFC-0003 test plan, Codex row)', () => {
     for (const c of codexCases()) {
       assert.equal(c.generator, 'fixtures/synthetic/generators/codex.ts');
       assert.ok(c.requirements.includes('REQ-ING-018'), `${c.name} serves REQ-ING-018`);
-      assert.ok((c.notes ?? []).some((n) => n.includes(MARKER_KEY)), `${c.name} notes name the marker field`);
+      assert.ok(
+        (c.notes ?? []).some((n) => n.includes(MARKER_KEY)),
+        `${c.name} notes name the marker field`,
+      );
     }
   });
 
@@ -171,7 +174,10 @@ describe('codex rollout cases (RFC-0003 test plan, Codex row)', () => {
       .map(payloadOf);
     const roles = new Set(items.filter((p) => p.type === 'message').map((p) => String(p.role)));
     assert.deepEqual([...roles].sort(), ['assistant', 'developer', 'system', 'user']);
-    assert.ok(items.some((p) => p.type === 'reasoning'), 'a reasoning item');
+    assert.ok(
+      items.some((p) => p.type === 'reasoning'),
+      'a reasoning item',
+    );
     const call = items.find((p) => p.type === 'function_call');
     assert.ok(call, 'a function call');
     assert.equal(typeof call.arguments, 'string', 'function call arguments are a JSON string');
@@ -201,7 +207,10 @@ describe('codex rollout cases (RFC-0003 test plan, Codex row)', () => {
         }
         const ords = f.lines.map((r) => r.ordinal);
         if (ords.every((o) => o === undefined)) continue;
-        assert.ok(ords.every((o) => Number.isInteger(o)), `${f.path}: every line or none has an ordinal`);
+        assert.ok(
+          ords.every((o) => Number.isInteger(o)),
+          `${f.path}: every line or none has an ordinal`,
+        );
         for (let i = 1; i < ords.length; i++) assert.equal(ords[i], (ords[i - 1] as number) + 1, `${f.path}:${i + 1} ordinal`);
       }
     }
@@ -215,8 +224,14 @@ describe('codex rollout cases (RFC-0003 test plan, Codex row)', () => {
     assert.equal(typeof p.message, 'string');
     assert.ok(Array.isArray(p.replacement_history) && p.replacement_history.length > 0, 'replacement history');
     const after = f.lines.slice(at + 1);
-    assert.ok(after.some((r) => r.type === 'event_msg' && payloadOf(r).type === 'context_compacted'), 'context_compacted event');
-    assert.ok(after.some((r) => r.type === 'turn_context'), 'turn context after the compaction');
+    assert.ok(
+      after.some((r) => r.type === 'event_msg' && payloadOf(r).type === 'context_compacted'),
+      'context_compacted event',
+    );
+    assert.ok(
+      after.some((r) => r.type === 'turn_context'),
+      'turn context after the compaction',
+    );
   });
 
   it('REQ-ING-014: a paginated fork names its parent, the inherited ordinals and the exact byte offset of the inherited prefix', () => {
@@ -234,7 +249,13 @@ describe('codex rollout cases (RFC-0003 test plan, Codex row)', () => {
     assert.equal(meta.forked_from_ordinal_exclusive, n);
     assert.equal(fork.lines[0].ordinal, n, 'the fork continues the parent ordinals');
     assert.equal(parent.lines[n - 1].ordinal, n - 1);
-    const prefix = Buffer.from(parent.lines.slice(0, n).map((r) => `${JSON.stringify(r)}\n`).join(''), 'utf8');
+    const prefix = Buffer.from(
+      parent.lines
+        .slice(0, n)
+        .map((r) => `${JSON.stringify(r)}\n`)
+        .join(''),
+      'utf8',
+    );
     assert.ok(Buffer.from(parent.text, 'utf8').subarray(0, prefix.length).equals(prefix), 'prefix lines are the parent bytes');
     assert.equal(base.end_byte_offset, prefix.length, 'end_byte_offset follows the last inherited line');
   });
@@ -411,9 +432,7 @@ interface Expectation {
 function claimCase(): { spec: CaseSpec; table: Expectation[]; paths: string[] } {
   const spec = getCase('router', 'claim-patterns');
   const table = (codex.CLAIM_EXPECTATIONS as Expectation[] | undefined) ?? [];
-  const paths = [...spec.files.map((f) => f.path), ...(spec.builtAtTest ?? []).map((b) => b.path)]
-    .map((p) => p.slice('input/'.length))
-    .sort();
+  const paths = [...spec.files.map((f) => f.path), ...(spec.builtAtTest ?? []).map((b) => b.path)].map((p) => p.slice('input/'.length)).sort();
   return { spec, table, paths };
 }
 
@@ -437,12 +456,7 @@ describe('router/claim-patterns (RFC-0003 test plan, claim-rule row)', () => {
     const { paths } = claimCase();
     const all = new Set(paths);
     const used = new Set(paths.map((p) => claimOf(p, all).rule));
-    const rules = [
-      ...SIDECAR_OR_PRESERVED.map(([g]) => g),
-      ...SOURCE_SETS.map(([g]) => g),
-      ...BESIDE.map(([, , r]) => r),
-      ...ROUTER,
-    ];
+    const rules = [...SIDECAR_OR_PRESERVED.map(([g]) => g), ...SOURCE_SETS.map(([g]) => g), ...BESIDE.map(([, , r]) => r), ...ROUTER];
     for (const r of rules) assert.ok(used.has(r), `pattern ${r} claims an entry`);
     for (const [g] of SOURCE_SETS) {
       for (const m of SET_MEMBERS.slice(1)) {
@@ -471,11 +485,24 @@ describe('router/claim-patterns (RFC-0003 test plan, claim-rule row)', () => {
       assert.ok(names.includes(n), `${n} is in the tree`);
       if (n !== '.env') assert.ok(names.includes(`.${n}`), `.${n} is in the tree`);
     }
-    assert.ok(names.some((n) => n.endsWith('.pem') && !n.startsWith('.')), 'a *.pem file');
-    assert.ok(names.some((n) => n.endsWith('.pem') && n.startsWith('.')), 'a leading-dot *.pem file');
+    assert.ok(
+      names.some((n) => n.endsWith('.pem') && !n.startsWith('.')),
+      'a *.pem file',
+    );
+    assert.ok(
+      names.some((n) => n.endsWith('.pem') && n.startsWith('.')),
+      'a leading-dot *.pem file',
+    );
     for (const g of CREDENTIAL_GLOBS) {
-      assert.ok(names.some((n) => nameGlobRe(g, false).test(n)), `a ${g} file`);
-      if (!g.startsWith('.')) assert.ok(names.some((n) => nameGlobRe(`.${g}`, false).test(n)), `a leading-dot ${g} file`);
+      assert.ok(
+        names.some((n) => nameGlobRe(g, false).test(n)),
+        `a ${g} file`,
+      );
+      if (!g.startsWith('.'))
+        assert.ok(
+          names.some((n) => nameGlobRe(`.${g}`, false).test(n)),
+          `a leading-dot ${g} file`,
+        );
     }
     const caseVariant = paths.some((p) => {
       const base = p.slice(p.lastIndexOf('/') + 1);

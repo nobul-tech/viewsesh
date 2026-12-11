@@ -2,16 +2,7 @@
 // "Repository and workspaces"; Design, "Package boundaries" and "Naming
 // conventions").
 
-import {
-  EDGE_FIELDS,
-  WORKSPACE_GLOBS,
-  baseName,
-  discoverWorkspaces,
-  isObject,
-  readManifest,
-  trackedFiles,
-  workspaceGlobs,
-} from './repo.ts';
+import { EDGE_FIELDS, WORKSPACE_GLOBS, baseName, discoverWorkspaces, isObject, readManifest, trackedFiles, workspaceGlobs } from './repo.ts';
 import type { Manifest, Workspace } from './repo.ts';
 import type { CheckResult, Finding } from './types.ts';
 
@@ -164,7 +155,10 @@ function checkGraph(workspaces: Workspace[], findings: Finding[]): void {
       findings.push({ req, path: `${from}/package.json`, message: `${from} -> ${to} is an edge ${PACKAGE_BOUNDARIES} does not allow` });
     }
   }
-  for (const component of cycles(workspaces.map((w) => w.dir), edges)) {
+  for (const component of cycles(
+    workspaces.map((w) => w.dir),
+    edges,
+  )) {
     const members = new Set(component);
     const inCycle = edges
       .filter((e) => members.has(e.from) && members.has(e.to))

@@ -35,8 +35,17 @@ const TABLES: Record<string, string[]> = {
   gen_metadata: ['idx', 'data', 'size'],
   parent_references: ['idx', 'data'],
   steps: [
-    'idx', 'step_type', 'status', 'has_subtrajectory', 'metadata', 'error_details',
-    'permissions', 'task_details', 'render_info', 'step_payload', 'step_format',
+    'idx',
+    'step_type',
+    'status',
+    'has_subtrajectory',
+    'metadata',
+    'error_details',
+    'permissions',
+    'task_details',
+    'render_info',
+    'step_payload',
+    'step_format',
   ],
   trajectory_meta: ['trajectory_id', 'cascade_id', 'trajectory_type', 'source'],
   trajectory_metadata_blob: ['id', 'data'],
@@ -206,7 +215,10 @@ describe('antigravity cases', () => {
       assert.equal(c.harness, 'antigravity');
       assert.equal(c.generator, GENERATOR);
       assert.ok((c.notes ?? []).length > 0, `${c.name} has notes`);
-      assert.ok((c.notes ?? []).some((n) => /marker/i.test(n)), `${c.name} notes say where the marker is`);
+      assert.ok(
+        (c.notes ?? []).some((n) => /marker/i.test(n)),
+        `${c.name} notes say where the marker is`,
+      );
     }
   });
 
@@ -268,10 +280,17 @@ describe('conversation-db (7141-17 sections 6.1, 6.2 and 8.6)', () => {
       const tables = rows(db, "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").map((r) => r.name);
       assert.deepEqual(tables, Object.keys(TABLES).sort());
       for (const [t, cols] of Object.entries(TABLES)) {
-        assert.deepEqual(rows(db, `PRAGMA table_info(${t})`).map((r) => r.name), cols, t);
+        assert.deepEqual(
+          rows(db, `PRAGMA table_info(${t})`).map((r) => r.name),
+          cols,
+          t,
+        );
       }
       const indexes = rows(db, "SELECT name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL ORDER BY name");
-      assert.deepEqual(indexes.map((r) => r.name), ['idx_steps_status', 'idx_steps_step_type']);
+      assert.deepEqual(
+        indexes.map((r) => r.name),
+        ['idx_steps_status', 'idx_steps_step_type'],
+      );
     } finally {
       db.close();
     }
@@ -280,7 +299,10 @@ describe('conversation-db (7141-17 sections 6.1, 6.2 and 8.6)', () => {
   it('REQ-ING-012: steps run from 0 with no gap and hold a failed tool step, a transient error and a resumed turn', () => {
     const { db, list } = steps();
     try {
-      assert.deepEqual(list.map((r) => r.idx), list.map((_, i) => i));
+      assert.deepEqual(
+        list.map((r) => r.idx),
+        list.map((_, i) => i),
+      );
       const types = list.map((r) => Number(r.step_type));
       for (const t of Object.values(STEP)) assert.ok(types.includes(t), `step type ${t} present`);
       for (const r of list) {
@@ -294,9 +316,15 @@ describe('conversation-db (7141-17 sections 6.1, 6.2 and 8.6)', () => {
       const failed = list.filter((r) => r.status === STATUS.ERROR);
       assert.equal(failed.length, 1);
       assert.equal(failed[0].step_type, STEP.GENERIC);
-      assert.deepEqual(list.filter((r) => r.error_details !== null).map((r) => r.idx), [failed[0].idx]);
+      assert.deepEqual(
+        list.filter((r) => r.error_details !== null).map((r) => r.idx),
+        [failed[0].idx],
+      );
       const err = wire(blob(failed[0].error_details));
-      assert.deepEqual(err.map((f) => f.no), [2, 3]);
+      assert.deepEqual(
+        err.map((f) => f.no),
+        [2, 3],
+      );
       for (const f of err) assert.equal(f.wireType, 2);
       for (const r of list.filter((x) => x.status !== STATUS.ERROR)) assert.equal(r.status, STATUS.DONE);
       // Every GENERIC step follows a PLANNER_RESPONSE or another GENERIC step.
@@ -371,7 +399,10 @@ describe('conversation-db (7141-17 sections 6.1, 6.2 and 8.6)', () => {
       const turns = list.filter((r) => r.step_type === STEP.USER_INPUT).length;
       assert.equal(rows(db, 'SELECT * FROM executor_metadata').length, turns);
       const blobRows = rows(db, 'SELECT * FROM trajectory_metadata_blob');
-      assert.deepEqual(blobRows.map((r) => r.id), ['main']);
+      assert.deepEqual(
+        blobRows.map((r) => r.id),
+        ['main'],
+      );
       assert.equal(rows(db, 'SELECT * FROM parent_references').length, 0);
       assert.equal(rows(db, 'SELECT * FROM battle_mode_infos').length, 0);
     } finally {
@@ -457,7 +488,10 @@ describe('plain-transcripts (7141-17 sections 5 and 6.3)', () => {
       }
       const pc = pCalls as { name: string; args: Record<string, unknown> }[];
       const fc = fCalls as { name: string; args: Record<string, unknown> }[];
-      assert.deepEqual(pc.map((c) => c.name), fc.map((c) => c.name));
+      assert.deepEqual(
+        pc.map((c) => c.name),
+        fc.map((c) => c.name),
+      );
       pc.forEach((c, j) => {
         assert.deepEqual(Object.keys(c.args), Object.keys(fc[j].args));
         for (const [k, v] of Object.entries(fc[j].args)) {
@@ -469,7 +503,9 @@ describe('plain-transcripts (7141-17 sections 5 and 6.3)', () => {
     });
     assert.ok(typed >= 2, 'transcript_full.jsonl keeps a bool and an int argument');
     assert.ok(differing > 0, 'the files differ on the tool call lines');
-    const fullTypes = full.parsed.flatMap((l) => ((l.tool_calls ?? []) as { args: Record<string, unknown> }[]).flatMap((c) => Object.values(c.args).map((v) => typeof v)));
+    const fullTypes = full.parsed.flatMap((l) =>
+      ((l.tool_calls ?? []) as { args: Record<string, unknown> }[]).flatMap((c) => Object.values(c.args).map((v) => typeof v)),
+    );
     assert.ok(fullTypes.includes('boolean') && fullTypes.includes('number'));
   });
 
@@ -576,12 +612,23 @@ describe('sidecars (RFC-0003 claim rules)', () => {
     const { made } = built('sidecars');
     const res = SIDECAR_PATTERNS.map(claimRegex);
     for (const p of made) {
-      assert.ok(res.some((r) => r.test(p)), `${p} is a sidecar`);
+      assert.ok(
+        res.some((r) => r.test(p)),
+        `${p} is a sidecar`,
+      );
       assert.doesNotMatch(p, /\.jsonl$/);
       assert.doesNotMatch(p, /overview\.txt$/);
     }
-    SIDECAR_PATTERNS.forEach((pat, i) => assert.ok(made.some((p) => res[i].test(p)), `a file for ${pat}`));
-    assert.ok(made.some((p) => /\.md\.resolved\.\d+$/.test(p)), 'a numbered .md.resolved version');
+    SIDECAR_PATTERNS.forEach((pat, i) =>
+      assert.ok(
+        made.some((p) => res[i].test(p)),
+        `a file for ${pat}`,
+      ),
+    );
+    assert.ok(
+      made.some((p) => /\.md\.resolved\.\d+$/.test(p)),
+      'a numbered .md.resolved version',
+    );
   });
 
   it('message sidecars have the 7141-3 keys and read.json maps their ids to booleans', () => {

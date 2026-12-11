@@ -529,7 +529,12 @@ test('REQ-BLD-090 a finding in one scan and a failure in the other exit 1, print
 test('REQ-BLD-090 a failed git worktree remove exits 3, names the command and how to prune the worktree, and leaves no temporary directory', (t) => {
   const repo = fixtureRepo(t);
   const temp = tempDir(t, 'viewsesh-scan-temp-');
-  const env = { ...envWithFakeGitleaks(t, { git: { exit: 0, report: 'empty' }, dir: { exit: 0, report: 'empty', breakWorktree: true } }), TMPDIR: temp, TEMP: temp, TMP: temp };
+  const env = {
+    ...envWithFakeGitleaks(t, { git: { exit: 0, report: 'empty' }, dir: { exit: 0, report: 'empty', breakWorktree: true } }),
+    TMPDIR: temp,
+    TEMP: temp,
+    TMP: temp,
+  };
   const r = scan([head(repo), '--repo', repo], env);
   assert.equal(r.status, 3, describeRun(r));
   assert.ok(r.stderr.includes('worktree remove --force '), `expected the git worktree remove command named; ${describeRun(r)}`);
