@@ -14,12 +14,19 @@
   7141-74-files-logging-rfc and orchestrator 7141-77-pr34-finish; v1.14
   by mission 7141-76-oidc-docs; v1.15 by mission 7141-83-accept; v1.16
   by mission ba50-8-rfc8-gates of orchestrator 7141-81-context-evals;
-  v1.17 by mission 305f-15-ci
+  v1.17 by mission 305f-15-ci; v1.18 by mission 40ff-7-pr51
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.18 (2026-12-11, mission 40ff-7-pr51; by pull request, D7141-056):
+  "Changes other documents need" records pull request #51's
+  `.github/workflows/codeql.yml`, the triage of its three Phase 2
+  findings in `fixtures/synthetic/generators/` and the updated
+  [codeql-action.md](../docs/engineering/tool-evaluations/codeql-action.md)
+  record, and drops the `codeql.yml` item from "Still needed" (D7141-119,
+  RFI 305f-5); no requirement changed.
 - v1.17 (2026-12-10, mission 305f-15-ci; by pull request, D7141-056):
   the CI scaffolding. New REQ-BLD-104 and its test row:
   `npm run ci:versions` prints the Node, bundled SQLite and Python
@@ -1953,6 +1960,15 @@ contract scripts, run `ci:versions` in the `test` jobs and give
 `report-failure` the pinned `gh` (D7141-093, D7141-113); and
 `docs/features.json` (`F-BLD-090` and new `F-BLD-104` passing).
 
+Made by missions 305f-15-ci and 40ff-7-pr51 with v1.18, in pull request
+#51: `.github/workflows/codeql.yml` (`github/codeql-action` v4.39.3
+SHA-pinned, `tools: linked`, `build-mode: none`, uploading to code
+scanning with `security-events: write` on its one job; D7141-119);
+triage of the three Phase 2 findings in `fixtures/synthetic/generators/`
+(one regex fix and two annotated false positives; RFI 305f-5); and
+[codeql-action.md](../docs/engineering/tool-evaluations/codeql-action.md)
+(RFC-0008 v1.17 citation for the CodeQL bundle pin).
+
 Still needed, each in its own change with the review that document
 requires:
 
@@ -2016,14 +2032,6 @@ requires:
   arrive with the scripts they run, the `floor` job setting up its floor
   release with the same SHA-256 check (REQ-BLD-013); `pins.yml` arrives
   with the release tool's App (D7141-094, D7141-095).
-- `codeql.yml`, whose check the `main` ruleset requires ("Rulesets"): the
-  CodeQL Action (like `actions/attest` for `release.yml`) now has its
-  record and approval by explicit exception (D7141-119), its Phase 2
-  findings in `fixtures/synthetic/generators` are triaged before it joins
-  the required checks (RFI 305f-5,
-  [codeql-action.md](../docs/engineering/tool-evaluations/codeql-action.md)),
-  and until `codeql.yml` reports, that required check blocks every merge
-  once "Bring-up" step 5 applies the ruleset.
 - The fixture generators: a TypeScript configuration that extends
   `tsconfig.base.json` (REQ-BLD-016); the Python-oracle test in
   `test/claude-code.test.ts`, a unit test that skips when no Python is

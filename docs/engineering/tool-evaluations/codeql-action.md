@@ -27,12 +27,17 @@ v1.4 (2026-12-09): independent doc review 305f-7-docrev-codeql (RFI
 blocks and yellow flags" say the approval is given; the upload bullet of
 "Recommended method" reworded; the Verdict and Status rewrapped).
 v1.5 (2026-12-10), mission 305f-7-records-v2: "Recommended method" quotes
-the "Toolchain pins" row RFC-0008 v1.15 adds for the bundle's age, which
-arrives with pull request #47 (doc review 305f-15-11's finding).
+the "Toolchain pins" row RFC-0008 v1.17 adds for the bundle's age, which
+arrived with pull request #47 (doc review 305f-15-11's finding).
 v1.6 (2026-12-10): independent doc review 305f-7-docrev3-ci (the Status
 and "Verdict" cite D7141-119, the approval's decision row; the bundle's
 age gets its own bullet in "Recommended method", its quote cited as S16,
 pull request #47's branch).
+v1.7 (2026-12-11), mission 40ff-7-pr51: updated the renumbered RFC-0008
+v1.15 citations to v1.17 (pull request #47 merged on `main`), "Use in
+viewshesh" and "Recommended method" for pull request #51 shipping
+`codeql.yml` and triaging the three Phase 2 findings, the fork-token
+citation to REQ-SEC-160, and S16 (`77c7-1-docrev-rfc8` follow-up).
 
 Status: approved by explicit exception for the advisories in the npm
 packages the Action locks (RFI 7141-98, raised as RFI 305f-1; the
@@ -68,10 +73,10 @@ only one new low one, but is not 30 days old until 2027-01-08 (section
   pushes to `main` and weekly; pull requests wait on it, and the pinned
   CodeQL Action is one of the steps exempt from REQ-BLD-030 (S12).
 - RFC-0008 "Rulesets": the `main` ruleset requires `ci-ok`, `pr-ok` and
-  CodeQL; "Still needed": until `codeql.yml` reports, that required check
-  blocks every merge once the rulesets are applied, and the Action needs
-  this record and the commander's approval first (D7141-080, P13; S12),
-  both now in place (RFI 7141-98).
+  CodeQL (S12); the Action has this record and the commander's approval
+  by explicit exception (D7141-080, D7141-119, P13; RFI 7141-98), and
+  pull request #51 ships `.github/workflows/codeql.yml` after triaging
+  the three Phase 2 findings.
 - Research 7141-5 chose CodeQL for SAST, "results in code scanning", and
   listed v4.39.5 in its section 4.2 table; v4.39.5 is under REQ-SEC-151's
   age on 2026-12-09, so this record pins v4.39.3 (S14).
@@ -281,12 +286,12 @@ jobs:
   `security-events: write`, `analyze` uploads the results to code
   scanning, the route the README documents ("uploads the results to Code
   Scanning", S10). A run for a pull request from a fork must still get a
-  read-only token (REQ-SEC-152). The Phase 2 run's three findings
-  (section "Phase 2 test") are triaged before `codeql.yml` becomes a
-  required check. The route not taken, `contents: read` only with
-  `upload: never` and `upload-database: false` as in the Phase 2 run,
-  passed with those 3 results, so a gate on it would have needed a
-  contract script over the SARIF file (REQ-BLD-030).
+  read-only token (REQ-SEC-160). The Phase 2 run's three findings
+  (section "Phase 2 test") are triaged in pull request #51 before
+  `codeql.yml` becomes a required check. The route not taken,
+  `contents: read` only with `upload: never` and `upload-database: false`
+  as in the Phase 2 run, passed with those 3 results, so a gate on it
+  would have needed a contract script over the SARIF file (REQ-BLD-030).
 - Default setup is off on the repository (`not-configured`, S13); it
   stays off while `codeql.yml` exists.
 - Re-pin when a release meets the age rule: v4.39.4 from
@@ -296,11 +301,11 @@ jobs:
   bundle with it, and the pull request names this record (REQ-BLD-088).
 - The bundle's age: each bundle is a release of the same repository, and
   with `tools: linked` it is older than the Action that ships it (2.27.4
-  is 2 days older than v4.39.3). RFC-0008 v1.15, which arrives with pull
-  request #47, adds a "Toolchain pins" row for it: "A version an Action
-  installs by default (the CodeQL bundle under `tools: linked`)", pinned
-  by "the Action's `src/defaults.json` at its pinned commit", its age
-  counted from "the `published_at` of the bundle's GitHub release, in the
+  is 2 days older than v4.39.3). RFC-0008 v1.17 (merged in pull request
+  #47) covers it in "Toolchain pins": "A version an Action installs by
+  default (the CodeQL bundle under `tools: linked`)", pinned by "the
+  Action's `src/defaults.json` at its pinned commit", its age counted
+  from "the `published_at` of the bundle's GitHub release, in the
   Action's repository" (S16).
 
 ## Phase 2 test
@@ -387,7 +392,7 @@ branches to it (2026-12-09, review after; RFI 305f-6, raised as RFI
 
 ## Sources
 
-Accessed 2026-12-09 (UTC), S16 on 2026-12-10.
+Accessed 2026-12-09 (UTC), S16 on 2026-12-10 and re-checked 2026-12-11.
 
 - S1: `gh api "repos/github/codeql-action/releases?per_page=40"` and
   `gh api repos/github/codeql-action/releases/tags/<tag>` for v4.39.3 to
@@ -427,9 +432,8 @@ Accessed 2026-12-09 (UTC), S16 on 2026-12-10.
   (chrome-devtools), sections "Definitions" and "Use Rights; Scope of
   License"
 - S12: [RFC-0008](../../../rfcs/0008-repository-build-release.md) "CI
-  workflows", "Rulesets", "Toolchain pins", "Still needed" and
-  "Alternatives";
-  [RFC-0004](../../../rfcs/0004-threat-model.md) REQ-SEC-151 and 152
+  workflows", "Rulesets", "Toolchain pins" and "Alternatives";
+  [RFC-0004](../../../rfcs/0004-threat-model.md) REQ-SEC-151, 152 and 160
 - S13: `gh api repos/nobul-tech/viewsesh/code-scanning/default-setup`
   (`state`: `not-configured`) and
   `gh api repos/nobul-tech/viewsesh/code-scanning/analyses` before and
@@ -439,6 +443,6 @@ Accessed 2026-12-09 (UTC), S16 on 2026-12-10.
 - S15: `nobul-tech/viewsesh` run 48383477310, read with
   `gh run view 48383477310 --log` (runner image, token permissions,
   `init` and `analyze` lines, the SARIF summary step)
-- S16: RFC-0008 v1.15 on pull request #47's branch, read with
-  `git show origin/feature/305f-15-ci:rfcs/0008-repository-build-release.md`
-  ("Versions" and the "Toolchain pins" table)
+- S16: [RFC-0008](../../../rfcs/0008-repository-build-release.md) v1.17
+  (merged in pull request #47, commit `23d9bdb`; "Versions" and the
+  "Toolchain pins" table)
