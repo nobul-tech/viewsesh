@@ -54,8 +54,7 @@ These steps are the definition of done.
    [RFC-0007, "Squash merges"](rfcs/0007-agent-attestation.md#squash-merges)).
    A failed macOS or Windows run on `main` opens an issue (D7141-095).
 
-One feature per session. Work that spans sessions keeps its plan in
-`docs/plans/<issue>-<slug>.md`.
+Work that spans sessions keeps its plan in `docs/plans/<issue>-<slug>.md`.
 
 ## Commands
 
