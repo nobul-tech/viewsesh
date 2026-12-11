@@ -13,6 +13,8 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { agyAllow, agyDeny, agyInternalErrorDeny, hasViaAgy, normalizeAgyInput } from './agy-hook.ts';
+
 export type RuleId = 'G1' | 'G2' | 'G3' | 'G4' | 'G5' | 'G6' | 'G7' | 'G8' | 'G9' | 'ALLOW';
 
 export interface Finding {
@@ -1049,10 +1051,16 @@ function revList(root: string, revs: string[], tail: string[] = []): string[] {
 
 interface Args {
   mode: 'staged' | 'pre-push' | 'range' | 'tree' | 'hook' | 'help';
+  via?: 'agy' | 'claude' | 'cursor';
   range?: string;
   ref?: string;
   remote?: string;
   counts: boolean;
+}
+
+function parseViaValue(v: string | undefined): 'agy' | 'claude' | 'cursor' {
+  if (v === 'agy' || v === 'claude' || v === 'cursor') return v;
+  throw new UsageError('--via needs agy, claude or cursor');
 }
 
 function parseArgs(argv: string[]): Args {
@@ -1064,6 +1072,10 @@ function parseArgs(argv: string[]): Args {
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
+    if (arg.startsWith('--via=')) {
+      a.via = parseViaValue(arg.slice('--via='.length));
+      continue;
+    }
     switch (arg) {
       case '--help':
       case '-h':
@@ -1076,6 +1088,9 @@ function parseArgs(argv: string[]): Args {
         break;
       case '--hook':
         setMode('hook');
+        break;
+      case '--via':
+        a.via = parseViaValue(argv[++i]);
         break;
       case '--counts':
         a.counts = true;
@@ -1107,7 +1122,9 @@ function parseArgs(argv: string[]): Args {
         throw new UsageError(`unknown argument: ${arg}`);
     }
   }
+  if (mode === undefined && a.via === 'agy') mode = 'hook';
   if (mode === undefined) throw new UsageError('give a mode');
+  if (a.via !== undefined && mode !== 'hook') throw new UsageError('--via goes with --hook');
   if (a.ref !== undefined && mode !== 'tree') throw new UsageError('--ref goes with --tree');
   return { ...a, mode } as Args;
 }
@@ -1238,6 +1255,60 @@ export function runHook(stdin: string, env: Record<string, string | undefined>):
   }
 }
 
+/**
+ * Antigravity hook mode (`--via agy`, REQ-HRN-273, REQ-HRN-274): blocks a
+ * `write_file` or `edit_file` call with exit 0 and `{"decision":"deny","reason":"..."}`,
+ * catching any internal error at top level so workspace hooks fail closed.
+ */
+export function runAgyHook(stdin: string, env: Record<string, string | undefined>): HookResult {
+  try {
+    const input = normalizeAgyInput(stdin);
+    if (input.toolCall === null || input.filePath === '') {
+      throw new Error('hook input has no toolCall Path');
+    }
+    const t = input.toolArgs;
+    const parts: string[] = [];
+    const wholeFile = (typeof t.Content === 'string' && t.Append !== true) || typeof t.content === 'string' || typeof t.contents === 'string';
+    for (const k of ['Content', 'Replacement', 'content', 'new_string', 'contents']) {
+      if (typeof t[k] === 'string') parts.push(t[k] as string);
+    }
+    for (const listKey of ['Edits', 'edits']) {
+      const edits = t[listKey];
+      if (!Array.isArray(edits)) continue;
+      for (const e of edits) {
+        if (e === null || typeof e !== 'object') continue;
+        const item = e as { Replacement?: unknown; new_string?: unknown };
+        if (typeof item.Replacement === 'string') parts.push(item.Replacement);
+        if (typeof item.new_string === 'string') parts.push(item.new_string);
+      }
+    }
+    const base = input.cwd !== '' ? input.cwd : (env.CLAUDE_PROJECT_DIR ?? process.cwd());
+    const root = findRoot(base);
+    const rel = path.relative(root, path.resolve(base, input.filePath));
+    if (rel === '' || rel.startsWith('..') || path.isAbsolute(rel)) return agyAllow();
+    const p = rel.split(path.sep).join('/');
+    const buf = Buffer.from(parts.join('\n'), 'utf8');
+
+    const out: Finding[] = [];
+    const ctx: FileCtx = { file: p, display: p, commit: null, allow: [], out, note: '' };
+    const g1 = g1Path(p);
+    if (g1 !== null) add(ctx, 'G1', 0, null, null, g1);
+    shapeRules(ctx, splitLines(buf));
+    if (wholeFile && p.startsWith(SYNTH) && /\.jsonl$/i.test(p) && buf.length > 0 && !VALUE_MARKER_RE.test(buf.toString('latin1')) && out.length === 0) {
+      add(ctx, 'G3', 1, 0, null, 'transcript fixture without the synthetic marker in its designated field');
+    }
+    if (out.length === 0) return agyAllow();
+    const first = out[0];
+    const where = first.line > 0 ? `${p}:${first.line}` : p;
+    return agyDeny(
+      `corpus-guard blocked the write to ${where}: ${first.rule} ${first.reason} (REQ-HRN-007, REQ-HRN-274; ${out.length} findings). ` +
+        'Transcripts live only in fixtures/synthetic/, synthetic and marked (D7141-010).',
+    );
+  } catch (e) {
+    return agyInternalErrorDeny('corpus-guard', e);
+  }
+}
+
 export function main(
   argv: string[],
   env: Record<string, string | undefined>,
@@ -1249,6 +1320,12 @@ export function main(
   try {
     args = parseArgs(argv);
   } catch (e) {
+    if (hasViaAgy(argv)) {
+      const r = agyInternalErrorDeny('corpus-guard', e);
+      write(r.stdout);
+      writeErr(r.stderr);
+      return r.exitCode;
+    }
     if (e instanceof UsageError) {
       writeErr(`corpus-guard: ${e.message}\n\n${USAGE}`);
       return 2;
@@ -1258,6 +1335,17 @@ export function main(
   if (args.mode === 'help') {
     write(USAGE);
     return 0;
+  }
+  if (args.mode === 'hook' && args.via === 'agy') {
+    let r: HookResult;
+    try {
+      r = runAgyHook(readStdin(), env);
+    } catch (e) {
+      r = agyInternalErrorDeny('corpus-guard', e);
+    }
+    write(r.stdout);
+    writeErr(r.stderr);
+    return r.exitCode;
   }
   if (args.mode === 'hook') {
     let stdin: string;
@@ -1328,7 +1416,11 @@ export function main(
 if (import.meta.main === undefined) {
   // A Node that strips types but predates import.meta.main would otherwise exit 0 unchecked.
   const message = 'corpus-guard: needs Node 24.2 or later (import.meta.main); fails closed (REQ-HRN-012)';
-  if (process.argv.includes('--hook')) {
+  if (hasViaAgy(process.argv.slice(2))) {
+    const r = agyInternalErrorDeny('corpus-guard', new Error('Node 24.2 or later is needed (import.meta.main missing)'));
+    process.stdout.write(r.stdout);
+    process.exitCode = 0;
+  } else if (process.argv.includes('--hook')) {
     // Agent hooks block only on exit 2 (Claude Code) or a deny (Cursor).
     const r = blockResult(message);
     process.stdout.write(r.stdout);
