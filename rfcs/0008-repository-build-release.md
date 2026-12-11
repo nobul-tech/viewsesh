@@ -22,11 +22,17 @@ Versions:
 
 - v1.18 (2026-12-11, mission 40ff-7-pr51; by pull request, D7141-056):
   "Changes other documents need" records pull request #51's
-  `.github/workflows/codeql.yml`, the triage of its three Phase 2
+  `.github/workflows/codeql.yml`, the triage of the three Phase 2
   findings in `fixtures/synthetic/generators/` and the updated
   [codeql-action.md](../docs/engineering/tool-evaluations/codeql-action.md)
   record, and drops the `codeql.yml` item from "Still needed" (D7141-119,
-  RFI 305f-5); no requirement changed.
+  RFI 305f-5); no requirement changed. Doc review 1cdc-1-docrev-rfc8, no
+  requirement changed: "Changes other documents need" rewrapped so `#51:`
+  does not open a line (MD018), names `contents: read` beside
+  `security-events: write` on `codeql.yml`'s job, and records
+  `codeql-action.md`'s REQ-SEC-160 citation and pull request #51 updates
+  beside the RFC-0008 v1.17 citation; "its three Phase 2 findings" above
+  changed to "the three Phase 2 findings".
 - v1.17 (2026-12-10, mission 305f-15-ci; by pull request, D7141-056):
   the CI scaffolding. New REQ-BLD-104 and its test row:
   `npm run ci:versions` prints the Node, bundled SQLite and Python
@@ -1960,14 +1966,16 @@ contract scripts, run `ci:versions` in the `test` jobs and give
 `report-failure` the pinned `gh` (D7141-093, D7141-113); and
 `docs/features.json` (`F-BLD-090` and new `F-BLD-104` passing).
 
-Made by missions 305f-15-ci and 40ff-7-pr51 with v1.18, in pull request
-#51: `.github/workflows/codeql.yml` (`github/codeql-action` v4.39.3
+Made in pull request #51 by missions 305f-15-ci and 40ff-7-pr51 with
+v1.18: `.github/workflows/codeql.yml` (`github/codeql-action` v4.39.3
 SHA-pinned, `tools: linked`, `build-mode: none`, uploading to code
-scanning with `security-events: write` on its one job; D7141-119);
-triage of the three Phase 2 findings in `fixtures/synthetic/generators/`
-(one regex fix and two annotated false positives; RFI 305f-5); and
+scanning with `contents: read` and `security-events: write` on its one
+job; D7141-119); triage of the three Phase 2 findings in
+`fixtures/synthetic/generators/` (one regex fix and two annotated false
+positives; RFI 305f-5); and
 [codeql-action.md](../docs/engineering/tool-evaluations/codeql-action.md)
-(RFC-0008 v1.17 citation for the CodeQL bundle pin).
+(RFC-0008 v1.17 and REQ-SEC-160 citations, and pull request #51's
+workflow and triage).
 
 Still needed, each in its own change with the review that document
 requires:

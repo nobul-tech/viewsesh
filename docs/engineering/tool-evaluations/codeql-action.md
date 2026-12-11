@@ -1,15 +1,16 @@
 # CodeQL Action tool evaluation: `github/codeql-action`
 
 **Intent**: **Purpose**: Record the `/tool-eval` evaluation of GitHub's
-CodeQL Action and the CodeQL bundle it runs, at the version and commit SHA
-a pull request should pin, so the commander can approve it at the Phase 2
-gate before `codeql.yml` exists and that pull request can cite it
-(REQ-SEC-151, D7141-080; RFI 9deb-3-1). **Scope**: `github/codeql-action`
-v4.39.3 (`init` and `analyze`) and its default CodeQL bundle 2.27.4:
-facts, the age rule, advisories, licences, token permissions, the pin and
-the Phase 2 run. NOT `codeql.yml` itself. NOT zizmor, the workflow linter
-([zizmor.md](zizmor.md)). **Audience**: The commander, at the Phase 2
-gate, and the agent that writes `codeql.yml`.
+CodeQL Action and the CodeQL bundle it runs, approved at the Phase 2 gate
+by explicit exception (D7141-119), at the version and commit SHA pinned in
+`codeql.yml`, so pull request #51 and later pin-update pull requests can
+cite this record (REQ-SEC-151, REQ-BLD-088, D7141-080; RFI 9deb-3-1).
+**Scope**: `github/codeql-action` v4.39.3 (`init` and `analyze`) and its
+default CodeQL bundle 2.27.4: facts, the age rule, advisories, licences,
+token permissions, the pin and the Phase 2 run. NOT `codeql.yml` itself.
+NOT zizmor, the workflow linter ([zizmor.md](zizmor.md)). **Audience**:
+Pull requests that add or move the CodeQL pin in `codeql.yml`, and the
+commander.
 
 v1.0 (2026-12-09), mission 305f-1-records-ci.
 v1.1 (2026-12-09): independent doc review 305f-1-docrev-1 (wording and
@@ -27,7 +28,7 @@ v1.4 (2026-12-09): independent doc review 305f-7-docrev-codeql (RFI
 blocks and yellow flags" say the approval is given; the upload bullet of
 "Recommended method" reworded; the Verdict and Status rewrapped).
 v1.5 (2026-12-10), mission 305f-7-records-v2: "Recommended method" quotes
-the "Toolchain pins" row RFC-0008 v1.17 adds for the bundle's age, which
+the "Toolchain pins" row RFC-0008 v1.17 added for the bundle's age, which
 arrived with pull request #47 (doc review 305f-15-11's finding).
 v1.6 (2026-12-10): independent doc review 305f-7-docrev3-ci (the Status
 and "Verdict" cite D7141-119, the approval's decision row; the bundle's
@@ -38,6 +39,12 @@ v1.15 citations to v1.17 (pull request #47 merged on `main`), "Use in
 viewshesh" and "Recommended method" for pull request #51 shipping
 `codeql.yml` and triaging the three Phase 2 findings, the fork-token
 citation to REQ-SEC-160, and S16 (`77c7-1-docrev-rfc8` follow-up).
+v1.8 (2026-12-11): independent doc review 1cdc-2-docrev-codeql ("Facts"
+newer-releases age phrasing fixed to "none meets REQ-SEC-151's age";
+Intent updated for approval and pull request #51; "Recommended method"
+workflow snippet aligned with `.github/workflows/codeql.yml`; "Phase 2
+test" triage note, `GitHub.com` capitalization, D7141-119 citations and
+number style made consistent).
 
 Status: approved by explicit exception for the advisories in the npm
 packages the Action locks (RFI 7141-98, raised as RFI 305f-1; the
@@ -55,14 +62,14 @@ Action is GitHub's own (the verified `github` organization), MIT, very
 active, and the only way to run the CodeQL analysis that RFC-0008's
 `codeql.yml` names for `javascript-typescript` and `actions`. No
 advisory naming the Action affects v4.39.3. But its lockfile holds 16
-published advisories in 6 npm packages it ships, one critical
+published advisories in 6 npm packages it ships, 1 critical
 (`cross-spawn`, Windows only) and 4 high. v4.39.6 locks none of them,
 only one new low one, but is not 30 days old until 2027-01-08 (section
 "Advisories"). Two disclosures go with it:
 
 - The CodeQL bundle it runs is not open source, and its terms allow it
   only for open-source code, in CI only on GitHub.com (section "Facts").
-- On github.com, GitHub's server-side flags choose the CodeQL version
+- On GitHub.com, GitHub's server-side flags choose the CodeQL version
   unless the workflow pins it with `tools: linked` (section "Recommended
   method").
 
@@ -93,7 +100,7 @@ only one new low one, but is not 30 days old until 2027-01-08 (section
 | Pinned release | v4.39.3, published 2026-11-04T16:49:20Z, immutable release; notes: one fix to diff-informed alert filtering | S1 |
 | Age on 2026-12-09 (REQ-SEC-151) | 35 days; 30 days old since 2026-12-04T16:49:20Z | S1 |
 | Tag and commit | annotated tag object `f3bbb05694c2f74569081c28664c0866d64dec21` (tagger date 2026-11-04T16:49:16Z, signature not verified by GitHub) on commit `33d7b85da1a04171e211befe2c739303b9a4c066` (committed 2026-11-04T16:47:01Z); in the history of `main` (`compare`: `ahead`, `behind_by` 0) | S2, S3 |
-| Newer releases | v4.39.4 (2026-11-20T10:06:18Z, bundle 2.27.5), v4.39.5 (2026-11-24T14:58:24Z, bundle 2.27.6), v4.39.6 (2026-12-09T11:04:59Z, "No user facing changes"); none under REQ-SEC-151's age; the v3 line is released in step | S1 |
+| Newer releases | v4.39.4 (2026-11-20T10:06:18Z, bundle 2.27.5), v4.39.5 (2026-11-24T14:58:24Z, bundle 2.27.6), v4.39.6 (2026-12-09T11:04:59Z, "No user facing changes"); none meets REQ-SEC-151's age; the v3 line is released in step | S1 |
 | Default CodeQL bundle | `codeql-bundle-v2.27.4` (`src/defaults.json` at the pin), a release of the same repository published 2026-11-02T16:13:49Z, immutable: 37 days old; 30 days old since 2026-12-02T16:13:49Z | S4, S1 |
 | Bundle assets the run used | `codeql-bundle-javascript-linux64.tar.zst` (SHA-256 `082e798c97831283a2a5f69e9198c51270e5767013d5333daeeab6520af9ce72`) and `codeql-bundle-actions-linux64.tar.zst` (`f12b84c1ed3540c54691257ddea1b72b62f785c8bb3eca907562c6a8a2361d32`), digests from the release; whether the Action checks them was not read | S1, S15 |
 | Runtime | `node24` (`analyze/action.yml`, `init/action.yml`) | S5 |
@@ -106,7 +113,7 @@ only one new low one, but is not 30 days old until 2027-01-08 (section
 | Advisories naming the Action | GHSA-vqf5-2xx6-9wfm (high, 2025-01-24, "GitHub PAT written to debug artifacts": v3.26.11 to v3.28.2 and v2) and GHSA-g36v-2xff-pv5m (medium, 2021, the retired CodeQL runner); neither affects v4.39.3 | S8 |
 | Advisories in its locked npm packages | 16 in 6 packages (228 non-dev packages checked) | S9 |
 | Token permissions the README requires | "All advanced setup code scanning workflows must have the security-events: write permission. Workflows in private repositories must additionally have the contents: read permission." | S10 |
-| How the CodeQL version is chosen on github.com | from server-side feature flags `default_codeql_version_*_enabled`, read from `GET /repos/{owner}/{repo}/code-scanning/codeql-action/features`, which needs `security-events: read`; without them, the bundle in `defaults.json` | S4 |
+| How the CodeQL version is chosen on GitHub.com | from server-side feature flags `default_codeql_version_*_enabled`, read from `GET /repos/{owner}/{repo}/code-scanning/codeql-action/features`, which needs `security-events: read`; without them, the bundle in `defaults.json` | S4 |
 
 The CodeQL bundle's terms, quoted (S11, read 2026-12-09):
 
@@ -120,7 +127,7 @@ The CodeQL bundle's terms, quoted (S11, read 2026-12-09):
 > generate CodeQL databases for or during automated analysis, CI, or CD.
 
 An "Open Source Codebase" is "a codebase that is released under an
-OSI-approved License" (S11). viewsesh is MIT and public on github.com
+OSI-approved License" (S11). viewsesh is MIT and public on GitHub.com
 (D7141-002, D7141-010), so `codeql.yml` is within these terms; a private
 or non-OSI fork would not be. The README says the same: the action "may
 be used on open source projects hosted on GitHub" (S10).
@@ -162,8 +169,8 @@ against GitHub's advisory database (S9). The Action bundles its code in
   on Linux ("Platforms"); the others need hostile glob patterns, XML,
   keys, TLS peers or redirects, where the Action reads the repository and
   talks to GitHub.
-- D7141-070 now covers the Action, approved (RFI 7141-98), but cannot
-  move the pin early: no newer release names a security fix.
+- D7141-070 now covers the Action, approved (D7141-119, RFI 7141-98), but
+  cannot move the pin early: no newer release names a security fix.
 
 ## Hard blocks and yellow flags
 
@@ -194,7 +201,8 @@ Yellow flags, in the criteria's disclosure format:
 >
 > Want to proceed, or should I look for alternatives?
 
-The commander gave the explicit exception on 2026-12-09 (RFI 7141-98).
+The commander gave the explicit exception on 2026-12-09 (D7141-119,
+RFI 7141-98).
 
 ## Install method
 
@@ -233,17 +241,26 @@ check uses it.
 
 ## Recommended method
 
-`codeql.yml`, as RFC-0008 lays it out, with the pins above:
+[.github/workflows/codeql.yml](../../../.github/workflows/codeql.yml),
+shipped in pull request #51 with the pins above:
 
 ```yaml
+name: codeql
+
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
   schedule:
-    - cron: "<weekly>"
+    - cron: "41 4 * * 1"
+
 permissions: {}
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   codeql:
     name: codeql (${{ matrix.language }})
@@ -355,8 +372,8 @@ Result, run 48383477310, 2026-12-09T19:14:20Z to 19:16:35Z (S15):
   `fixtures/synthetic/generators/lib/manifest.ts:20` (a file's SHA-256
   for `MANIFEST.json`), and `js/incomplete-sanitization` at
   `fixtures/synthetic/generators/test/claude-code.test.ts:670` (a test's
-  regular expression). Not triaged here; they are triaged before
-  `codeql.yml` joins the required checks (RFI 305f-5).
+  regular expression). Not triaged in the Phase 2 run; triaged in pull
+  request #51 before `codeql.yml` joins the required checks (RFI 305f-5).
 - `actions`: CodeQL 2.27.4, `actions.sarif` with 0 results.
 - 14 warnings, of two kinds only: 12 times "This run of the CodeQL
   Action does not have permission to access the CodeQL Action API
