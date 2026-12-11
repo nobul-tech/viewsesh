@@ -230,7 +230,9 @@ function readPins(run: Run): Pins | undefined {
 function checkTools(run: Run, tools: Map<string, ToolPin>): void {
   for (const [name, pin] of tools) {
     const text = readRecord(run, pin.record, `tool ${name}`);
-    if (text !== undefined && !text.includes(pin.version)) {
+    if (pin.version.trim() === '') {
+      report(run, PINS, `${PINS}: tool ${name} version is empty`);
+    } else if (text !== undefined && !text.includes(pin.version)) {
       report(run, pin.record, `${pin.record}: tool ${name} version ${pin.version} is not in its record`);
     }
     for (const [platform, p] of pin.platforms) {
@@ -267,6 +269,9 @@ function checkNode(run: Run, node: NodePins, nodeVersion: string | undefined): v
       } else if (a.file !== `node-v${release}-${ending}`) {
         report(run, PINS, `${PINS}: Node ${release} ${platform} archive file ${a.file} is not node-v${release}-${ending}`);
       }
+      if (!SHA256.test(a.sha256)) {
+        report(run, PINS, `${PINS}: Node ${release} ${platform} archive sha256 ${a.sha256} is not 64 lowercase hex characters`);
+      }
       if (text !== undefined && !text.includes(a.sha256)) {
         report(run, r.record, `${r.record}: Node ${release} ${platform} archive SHA-256 ${a.sha256} is not in its record`);
       }
@@ -277,7 +282,9 @@ function checkNode(run: Run, node: NodePins, nodeVersion: string | undefined): v
 function checkActions(run: Run, actions: Map<string, ActionPin>): void {
   for (const [name, action] of actions) {
     const text = readRecord(run, action.record, `Action ${name}`);
-    if (text !== undefined && !text.includes(action.version)) {
+    if (action.version.trim() === '') {
+      report(run, PINS, `${PINS}: Action ${name} version is empty`);
+    } else if (text !== undefined && !text.includes(action.version)) {
       report(run, action.record, `${action.record}: Action ${name} version ${action.version} is not in its record`);
     }
   }
