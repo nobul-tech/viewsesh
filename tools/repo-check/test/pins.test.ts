@@ -726,3 +726,35 @@ test('REQ-BLD-093 the repository workflows and records agree with .github/tool-p
     ZIZMOR_RECORD,
   ]);
 });
+
+// Node archive SHA-256 format and non-empty version checks (mission 40ff-5-pr47).
+
+test('REQ-BLD-093 a Node archive with an empty sha256 fails, naming the platform', (t) => {
+  const pins = validPins();
+  pins.node.releases[RELEASE].archives['linux-x64'].sha256 = '';
+  assertFinding(check(t, { pins }), REQ, PINS, 'linux-x64', 'sha256');
+});
+
+test('REQ-BLD-093 a Node archive with a truncated 63-hex sha256 fails, naming the platform', (t) => {
+  const pins = validPins();
+  pins.node.releases[RELEASE].archives['linux-x64'].sha256 = pins.node.releases[RELEASE].archives['linux-x64'].sha256.slice(0, 63);
+  assertFinding(check(t, { pins }), REQ, PINS, 'linux-x64', 'sha256');
+});
+
+test('REQ-BLD-093 a Node archive with an uppercase sha256 fails, naming the platform', (t) => {
+  const pins = validPins();
+  pins.node.releases[RELEASE].archives['darwin-arm64'].sha256 = pins.node.releases[RELEASE].archives['darwin-arm64'].sha256.toUpperCase();
+  assertFinding(check(t, { pins }), REQ, PINS, 'darwin-arm64', 'sha256');
+});
+
+test('REQ-BLD-093 a tool pin with an empty version fails, naming the tool', (t) => {
+  const pins = validPins();
+  pins.tools.gitleaks.version = '';
+  assertFinding(check(t, { pins }), REQ, PINS, 'gitleaks', 'version');
+});
+
+test('REQ-BLD-093 an Action pin with an empty version fails, naming the Action', (t) => {
+  const pins = validPins();
+  pins.actions.zizmor.version = '';
+  assertFinding(check(t, { pins }), REQ, PINS, 'zizmor', 'version');
+});
