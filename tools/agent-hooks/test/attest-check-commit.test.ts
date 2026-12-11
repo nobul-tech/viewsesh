@@ -768,7 +768,7 @@ test("REQ-BLD-112 REQ-HRN-102 ci.yml's trailers job holds read-only contents: re
   const yaml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
   const trailers = jobBlock(yaml, 'trailers');
   assert.ok(trailers !== '', 'ci.yml has a trailers job');
-  assert.match(trailers, /^\s+contents:\s+read\s*$/m, 'trailers holds contents: read');
-  assert.match(trailers, /^\s+pull-requests:\s+read\s*$/m, 'trailers holds pull-requests: read');
+  assert.match(trailers, /^\s+contents:\s+read(?:\s+#.*)?\s*$/m, 'trailers holds contents: read');
+  assert.match(trailers, /^\s+pull-requests:\s+read(?:\s+#.*)?\s*$/m, 'trailers holds pull-requests: read');
   assert.doesNotMatch(trailers, /:\s+write\b/, 'trailers holds no write permission');
 });

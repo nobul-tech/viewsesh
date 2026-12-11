@@ -92,11 +92,18 @@
     },
     {
       "id": "F-HRN-010",
-      "title": "attest squash-body and check-commit: squash merge message, author and post-merge check",
-      "requirements": ["REQ-HRN-023", "REQ-HRN-100", "REQ-HRN-101"],
+      "title": "attest squash-body and check-commit: Option B multi-paragraph squash parsing, merge_app PR-author fallback, recovery guidance and post-merge check",
+      "requirements": ["REQ-HRN-023", "REQ-HRN-100", "REQ-HRN-102"],
       "status": "passing",
-      "note": "Every listed test passes on all three OSes on main at 4be661f (2026-12-09): ci run 48368434523 (jobs test (ubuntu-26.04) and test (ubuntu-24.04)) and platforms run 48368434429 (jobs test (xcode-27) and test (windows-2025)), each job 362 of 362 tests passing (D7141-095, docs/AGENTS.md).",
+      "note": "Updated for RFC-0007 v1.4 REQ-HRN-102 (Option B multi-paragraph parsing, loud blank/title-only failure with recovery guidance, and merge_app PR-author fallback; superseding REQ-HRN-101). Verified on local macOS and PR Linux CI; macOS and Windows run post-merge via platforms.yml (D7141-095).",
       "tests": ["tools/agent-hooks/test/attest-squash.test.ts", "tools/agent-hooks/test/attest-check-commit.test.ts"]
+    },
+    {
+      "id": "F-HRN-011",
+      "title": "Antigravity (agy / App 2.0) attestation adapter (RFC-0007 REQ-HRN-103)",
+      "requirements": ["REQ-HRN-103"],
+      "status": "passing",
+      "tests": ["tools/agent-hooks/test/attest-agy.test.ts"]
     },
     {
       "id": "F-SEC-150",
@@ -330,9 +337,14 @@
     {
       "id": "F-BLD-054",
       "title": "Trailers job and bot pull requests: commit author identities, the commits checked on a pull request and on a push to main, bot allow-list exemptions (RFC-0008)",
-      "requirements": ["REQ-BLD-054", "REQ-BLD-055", "REQ-BLD-086"],
+      "requirements": ["REQ-BLD-055", "REQ-BLD-111", "REQ-BLD-112"],
       "status": "failing",
-      "tests": ["tools/ci/test/trailers.test.ts", "tools/ci/test/bot-pull-requests.test.ts", "tools/agent-hooks/test/attest-check-commit.test.ts"]
+      "tests": [
+        "tools/ci/test/trailers.test.ts",
+        "tools/ci/test/bot-pull-requests.test.ts",
+        "tools/agent-hooks/test/attest-check-commit.test.ts",
+        "tools/repo-check/test/workflows.test.ts"
+      ]
     },
     {
       "id": "F-BLD-056",
