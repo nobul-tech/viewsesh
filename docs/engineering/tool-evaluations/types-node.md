@@ -2,30 +2,39 @@
 
 **Intent**: **Purpose**: Record the `/tool-eval` evaluation of `@types/node`,
 the Node.js type declarations that `npm run typecheck` needs (RFC-0008
-REQ-BLD-017), so the commander can decide at the Phase 2 gate and the pull
-request that adds the package can cite this record (REQ-SEC-151).
-**Scope**: The npm package `@types/node` on the 26.x line that
-`.node-version` sets, its one dependency `undici-types`, how the pin
-follows Node, the 24.x floor of `packages/core` and `packages/cli`, and the
-second copy that Electron brings. Node itself has its own record
-([node.md](node.md)), as do TypeScript ([typescript.md](typescript.md))
-and Electron ([electron.md](electron.md)). **Audience**: The commander, the
-mission that wires the package after approval, and that pull request's
-reviewers.
+REQ-BLD-017), approved at the Phase 2 gate (D7141-144) and pinned at 26.6.6
+in pull request #25 so the pull request and later pin updates can cite this
+record (REQ-SEC-151). **Scope**: The npm package `@types/node` on the 26.x
+line that `.node-version` sets, its one dependency `undici-types`, how the
+pin follows Node, the 24.x floor of `packages/core` and `packages/cli`, and
+the second copy that Electron brings. Node itself has its own record
+([node.md](node.md)), as do TypeScript ([typescript.md](typescript.md)) and
+Electron ([electron.md](electron.md)). **Audience**: The commander, pull
+requests that wire or move the pin, and their reviewers.
 
 v1.0 (2026-12-09), mission 305f-12-types-node, for mission
 7141-70-scaffolding: evaluation and Phase 2 test on macOS arm64.
+v1.1 (2026-12-11), mission 40ff-9-pr25: records approval (D7141-144),
+pinning at 26.6.6 in pull request #25 (`tsconfig.base.json` `"types":
+["node"]` and `npm run typecheck` wired into `npm run check`), and
+`tools/ci` joining the type-checked projects (four projects, 0 errors).
 
-Status: not approved; awaits the commander (RFI 305f-10). Phase 2 test:
-passed on macOS arm64 on 2026-12-09 (section "Phase 2 test"); not run on
-Windows or Linux.
+Status: approved as an exact root dev dependency by the commander on
+2026-12-09 (D7141-144), pinned at 26.6.6 in pull request #25 (resolving
+`undici-types` 8.9.0 under `.npmrc` `min-release-age=30`, with
+`"types": ["node"]` in `tsconfig.base.json` and `npm run typecheck` wired
+into `npm run check`). Phase 2 test: passed on macOS arm64 on 2026-12-09
+(section "Phase 2 test"); `npm run typecheck` passed on macOS arm64 on
+2026-12-11 over all four projects (`tools/agent-hooks`, `tools/ci`,
+`tools/repo-check` and `fixtures/synthetic/generators`, 0 errors); not run
+on Windows or Linux.
 
 ## Summary
 
 | Field | Value |
 |-------|-------|
 | Package | `@types/node`, with its dependency `undici-types` |
-| Role in viewsesh | Node's types for `tsc`: without them the type check of `tools/agent-hooks`, `tools/repo-check` and `fixtures/synthetic/generators` reports 707 errors, with them 0 (section "Phase 2 test") |
+| Role in viewsesh | Node's types for `tsc`: `npm run typecheck` checks `tools/agent-hooks`, `tools/ci`, `tools/repo-check` and `fixtures/synthetic/generators` with 0 errors at 26.6.6 (in the Phase 2 test, the three pre-`tools/ci` projects reported 707 errors without them and 0 with them; section "Phase 2 test") |
 | Latest | 26.6.11, published 2026-11-26T00:49:59Z (npm `latest`, `ts7.0` and `ts7.1` tags) |
 | Eligible today (REQ-SEC-151) | 26.6.6, published 2026-10-28T18:36:36Z: the newest 26.x at least 30 days old on 2026-12-09T21:13Z (42 days) |
 | Dependency | `undici-types` `~8.9.0`, which resolves to 8.9.0 only, published 2026-07-24T12:32:56Z (138 days) |
@@ -82,8 +91,8 @@ script (S1, S7).
   (S1).
 - REQ-SEC-151: 26.6.6 is eligible; 26.6.7 meets the age from
   2026-12-24T19:34:51Z and 26.6.11 from 2026-12-26T00:49:59Z. D7141-070's
-  exception is not needed and would not apply: the package is not yet
-  approved, and no release names a security fix.
+  exception is not needed and does not apply: no release names a security
+  fix.
 - `undici-types` `~8.9.0` allows 8.9.x, and 8.9.0 is the only one, so the
   age rule leaves the transitive tree as it is: `@types/node` 26.6.6 and
   `undici-types` 8.9.0 (S1, Phase 2).
@@ -163,9 +172,9 @@ errors for names such as `HTMLElement` in both layouts.
 
 ### Install method
 
-At the repository root, after approval, in the pull request that wires it
-(no flag needed: the repository's `min-release-age=30`, RFC-0008
-"Toolchain", allows 26.6.6):
+At the repository root, wired in pull request #25 (D7141-144; no flag
+needed: the repository's `min-release-age=30`, RFC-0008 "Toolchain", allows
+26.6.6):
 
 ```sh
 npm install --save-dev --save-exact @types/node@26.6.6
@@ -231,8 +240,10 @@ Declarations are the same files on every OS (RFC-0008 REQ-BLD-081):
 | Windows | the one tarball | `windows-2025` | Not run |
 | Linux | the one tarball | `ubuntu-24.04`, `ubuntu-26.04` | Not run |
 
-Once wired, `npm run typecheck` runs in the Linux pull-request checks and
-on macOS and Windows after the merge (D7141-095).
+`npm run typecheck` runs inside `npm run check` locally before every push,
+and `tools/repo-check/test/typecheck-lint-format.test.ts` runs in the Linux
+pull-request `test` job and on macOS and Windows after the merge
+(D7141-095).
 
 ## Phase 2 test
 
