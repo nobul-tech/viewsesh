@@ -9,34 +9,44 @@ task tracking in GitHub issues, and the repo's principles, which cite these
 rows, in [design-principles.md](design-principles.md) (D7141-050).
 **Audience**: Maintainers, contributors and coding agents.
 
-v1.42 (2026-12-10): D7141-153 (the notarization credential stays in the
-commander's keychain), D7141-154 (synced and unknown library locations are
-confirmed at every open until confirmed; the CLI needs that confirmation
-or `--allow-synced`), D7141-155 (how evaluation costs are shown), D7141-156
-(macOS signing and notarization run on the commander's Mac), D7141-157
-(delegates read the RFCs that govern their task in full and search the rest)
-and D7141-158 to 162 (RFC-0001, 0002, 0003, 0004 and 0013 accepted); the
+v1.43 (2026-12-10): D40ff-001 (Antigravity added as a supported harness),
+D40ff-002 (GitHub web and app merges pass post-merge attestation), D40ff-003
+(pull requests record dependencies and full session ID), D40ff-004
+(`jose@nobul.tech` is the merging and commander email and may be logged),
+D40ff-005 (RFCs define always-loaded context and over-budget actions;
+single-area detail moves out of the principles into area rules), D40ff-006
+(`agentic-development.md` is non-authoritative reference; binding practices move
+to RFC-0015), D40ff-007 (pull request line-count limits raised; one-time
+exception for PR #47) and D40ff-008 (every failure condition specifies the
+action to take when it triggers); D40ff-006 notes D7141-015, D40ff-004 and 008
+mark the session commander's reading in Source, and this paragraph refilled (doc
+review 4161-1, cosmetic). v1.42 (2026-12-10): D7141-153 (the notarization
+credential stays in the commander's keychain), D7141-154 (synced and unknown
+library locations are confirmed at every open until confirmed; the CLI needs
+that confirmation or `--allow-synced`), D7141-155 (how evaluation costs are
+shown), D7141-156 (macOS signing and notarization run on the commander's Mac),
+D7141-157 (delegates read the RFCs that govern their task in full and search the
+rest) and D7141-158 to 162 (RFC-0001, 0002, 0003, 0004 and 0013 accepted); the
 Sources of D7141-155 and 156 mark the session commander's reading after a
-semicolon, as the other rows do (doc review 745c-11, cosmetic), and
-D7141-153's Source marks "login" and its D7141-064 clause as his reading
-(RFI 745c-11-1); doc review 745c-13 reorders D7141-160's Source (cosmetic).
-v1.41 (2026-12-10): D7141-151 (session 64a39e81's delegates keep reading every
-RFC until the commander adopts RFC-0005's context profiles) and D7141-152 (every
-harness artifact is evaluated, every evaluation runs on a schedule, each outcome
-with a predetermined action, an owner and a deadline). v1.40 (2026-12-09):
-D7141-149 (performance is judged on the commander's Mac, never on GitHub's CI
-runners) and D7141-150 (blink-8M's test as a fast first pass runs on his Mac);
-this paragraph refilled (doc review a464-4, cosmetic).
-v1.39: D7141-142 (CI reaches Anthropic's API through GitHub OIDC federation),
-D7141-143 (harness subscription tokens stay out of CI), D7141-144
-(`@types/node`), D7141-145 (the OIDC federation spike), D7141-146 (no Spotlight
-marker), D7141-147 (semantic search on by default, alpha) and D7141-148 (result
-aggregation and presentation designed in v0.2, modular in v0.1); D7141-138
-worded as RFC-0005 REQ-HRN-067 specifies the check (it skips quoted text and
-code, and its allow-list holds the other exceptions), its meaning unchanged.
-v1.38: D7141-138 (the `lint:instructions` check enforces D7141-125) and
-D7141-139 to 141 (observe mode for the `test-first` hook and the mutation gate,
-harness targets, no hosted review bot for now). v1.37: D7141-115
+semicolon, as the other rows do (doc review 745c-11, cosmetic), and D7141-153's
+Source marks "login" and its D7141-064 clause as his reading (RFI 745c-11-1);
+doc review 745c-13 reorders D7141-160's Source (cosmetic). v1.41 (2026-12-10):
+D7141-151 (session 64a39e81's delegates keep reading every RFC until the
+commander adopts RFC-0005's context profiles) and D7141-152 (every harness
+artifact is evaluated, every evaluation runs on a schedule, each outcome with a
+predetermined action, an owner and a deadline). v1.40 (2026-12-09): D7141-149
+(performance is judged on the commander's Mac, never on GitHub's CI runners) and
+D7141-150 (blink-8M's test as a fast first pass runs on his Mac); this paragraph
+refilled (doc review a464-4, cosmetic). v1.39: D7141-142 (CI reaches Anthropic's
+API through GitHub OIDC federation), D7141-143 (harness subscription tokens stay
+out of CI), D7141-144 (`@types/node`), D7141-145 (the OIDC federation spike),
+D7141-146 (no Spotlight marker), D7141-147 (semantic search on by default,
+alpha) and D7141-148 (result aggregation and presentation designed in v0.2,
+modular in v0.1); D7141-138 worded as RFC-0005 REQ-HRN-067 specifies the check
+(it skips quoted text and code, and its allow-list holds the other exceptions),
+its meaning unchanged. v1.38: D7141-138 (the `lint:instructions` check enforces
+D7141-125) and D7141-139 to 141 (observe mode for the `test-first` hook and the
+mutation gate, harness targets, no hosted review bot for now). v1.37: D7141-115
 (axe-core, test-only) and D7141-118 to 137 (an MCP server in v0.2, the CodeQL
 and attestation Actions, Sigstore entries, `yaml`, release-please, the semantic
 search backend, harness evals, plain positive instructions for agents, pausing,
@@ -233,3 +243,11 @@ decision, then its number in that session (D7141-051).
 | D7141-160 | RFC-0003 (ingest adapters) v1.6 is accepted: it meets RFC-0000 and every decision and principle | 2026-12-10 | session commander 7141 | under D7141-071 (turn 46: "i defer approval of all rfcs to you.  i want all ot my decissions captured and all design principles followed."); conformance review 745c-3, with rulings 745c-10 to 15 (review after), re-check 745c-12 of the changed lines in place of a design review round, which D7141-086 caps and does not require; recorded per D7141-056 |
 | D7141-161 | RFC-0004 (threat model) v1.20 is accepted: it meets RFC-0000 and every decision and principle | 2026-12-10 | session commander 7141 | under D7141-071 (turn 46: "i defer approval of all rfcs to you.  i want all ot my decissions captured and all design principles followed."); conformance review 745c-4, with rulings 745c-16 and 17 (review after), re-check 745c-12 of the changed lines; recorded per D7141-056 |
 | D7141-162 | RFC-0013 (application files and logging) v1.6 is accepted: it meets RFC-0000 and every decision and principle | 2026-12-10 | session commander 7141 | under D7141-071 (turn 46: "i defer approval of all rfcs to you.  i want all ot my decissions captured and all design principles followed."); conformance review 745c-5, with rulings 745c-19 to 25 and 745c-12-1 (review after) and the commander's D7141-154, re-check 745c-12 of the changed lines; recorded per D7141-056 |
+| D40ff-001 | Antigravity (both Antigravity 2.0 App and `agy` CLI) is added as a supported harness alongside Claude Code and Cursor across RFC-0005, RFC-0007, RFC-0004 (credential deny rules) and RFC-0014 (local `agy -p` evaluations on the maintainer's machine, keeping harness tokens out of CI per D7141-143). Amends D7141-019 and D7141-140 | 2026-12-10 | commander | session 40ff turn 4, RFI 40ff-1 ("Should Antigravity (both Antigravity 2.0 App and `agy` CLI) be added as a full supported harness alongside Claude Code and Cursor across RFC-0005, RFC-0007, RFC-0004 (credential deny), and RFC-0014 (local `agy -p` evals on your machine, keeping tokens out of CI per D7141-143)?"): "RFIS: 1)  yes" |
+| D40ff-002 | Pull requests may be merged through the GitHub website or app and pass CI's post-merge attestation check without requiring `npm run attest -- squash-body`. Amends D7141-103's tooling requirement | 2026-12-10 | commander | session 40ff turn 4: "main takeaway is that i want to be able to merge through the github website/app.  right now if we merge that way we fail because it does not conform to using the attest tool developed.  that is a decision." |
+| D40ff-003 | Pull request provenance, metadata and attestation record which pull request(s) a pull request depends on and the filing agent's full session ID, so every pull request traces back to its session transcript file for future agents and users | 2026-12-10 | commander | session 40ff turn 4: "provenance/metadata/attestation of PRs should, in addition to everything already include, indicate which PR any given PR depends on, and the agent filing the PR should include its full sessionid in the attestation so that a PR can be traced back to its session transcript file and future agents/users can use session as reference." |
+| D40ff-004 | `jose@nobul.tech` is the merging and commander email used for viewsesh and may be logged; clarifies and amends D7141-077 and D7141-104 for `jose@nobul.tech`, while agents' own commits keep `info@nobul.tech` | 2026-12-10 | commander | session 40ff turn 5, RFI 40ff-4 (option B: squash-merge ready PRs with `npm run attest` while D40ff-002 is built in parallel): "4) jose@nobul.tech is the email we use, it can be logged no problem. B."; amending D7141-077 for tracked files is the session commander's reading, review after |
+| D40ff-005 | The RFCs define what must always be loaded in context and what action to take when over the 24,000-character budget (going over may be acceptable depending on the case); single-area implementation details move out of `docs/design-principles.md` into their governing area rules while keeping every principle statement and decision citation intact | 2026-12-10 | commander | session 40ff turn 5, RFI 40ff-6 ("Move single-area implementation detail clauses out of `docs/design-principles.md` ... into their governing area rules (`files-logging.md`, `build.md`), keeping every principle statement and every `D*` citation intact"): "6) The RFCs should define exactly what always must be loaded in context and what to do if we are over the 24,000 limit.  going over may be fine, it all depends.  i agree detail of implementation should move to governing area rules.  amend the RFCs with this decision in mind." |
+| D40ff-006 | `docs/engineering/agentic-development.md` is non-authoritative reference (suggestions only); binding engineering practices move into a formal RFC (RFC-0015: Agentic development process) with testable EARS requirements. Amends D7141-015 | 2026-12-10 | commander | session 40ff turn 4: "i am not happy with how unstructured agentic-development is.  it should not just be a engineering doc, it should be an RFC shouldnt it? we should use it as reference but it is not authoritaive."; session 40ff turn 5, RFI 40ff-7 (create Proposed RFC-0015 and mark `agentic-development.md` non-authoritative reference): "7) yes" |
+| D40ff-007 | Pull request line-count limits are raised across the board (moving from `docs/engineering/agentic-development.md`'s 400/200-line limits to RFC-0015 with actionable failure conditions), and PR #47 (`feature/305f-15-ci`, 436 tier-3 lines) receives a one-time size exception | 2026-12-10 | commander | session 40ff turn 5, RFI 40ff-8 (grant a one-time size exception for PR #47): "8) yes, these constraints on number of lines are very small.  we need to increase them across the board, hence why agentic-development is suggestion only, non authorative." |
+| D40ff-008 | Every decision or requirement that defines a failure condition also specifies the action that must or should be taken when that condition triggers (for example, exceeding a metric budget specifies whether to propose raising the budget, run a workflow, or split a pull request) | 2026-12-10 | commander | session 40ff turn 5: "new condition: for all decisions where we define a failure condition, we must also specify what action must or should be done.  for example, over-budget on x metric: either suggest increasing budget, or run github action to do Y, or split PR."; applying the rule to requirements as well as decisions is the session commander's reading, review after |

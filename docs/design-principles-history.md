@@ -14,6 +14,9 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.34 (2026-12-10): P4, P13, P14 and P16 cite D7141-153 to 157; P12 cites
+D7141-158 to 162 (five RFCs accepted); doc review 745c-11.
+
 v1.33 (2026-12-10): P14 cites D7141-152, P16 cites D7141-151.
 
 v1.32 (2026-12-09): P8 cites D7141-149 (performance judged on the commander's
