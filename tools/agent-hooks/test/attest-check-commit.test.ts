@@ -1,5 +1,6 @@
-// Tests for `attest check-commit` (RFC-0007 v1.3, "Squash merges";
-// REQ-HRN-101): the pure core, then the command line against throwaway git
+// Tests for `attest check-commit` (RFC-0007 v1.4, "Squash merges";
+// REQ-HRN-102, RFC-0008 REQ-BLD-111 and 112; legacy REQ-HRN-101 regressions
+// retained): the pure core, then the command line against throwaway git
 // repositories in the OS temp directory, as corpus-guard-git.test.ts does,
 // and a text check that ci.yml runs it on each push to `main`.
 //
@@ -20,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 
 import { checkCommit, type CheckOptions } from '../src/attest/check-commit.ts';
 import { runAttest, type AttestIo, type ProcResult } from '../src/attest/cli.ts';
+import { parseAllTrailerBlocks } from '../src/attest/trailers.ts';
 
 const CLI = fileURLToPath(new URL('../src/attest/cli.ts', import.meta.url));
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -108,9 +110,12 @@ test("REQ-HRN-101 checkCommit fails a person's commit with no or a mismatched Si
   fails(OTHER_AGENT, BOT_MSG, /REQ-HRN-022|REQ-BLD-054/);
 });
 
-test('REQ-HRN-101 checkCommit reads trailers from the last paragraph only', () => {
+test('REQ-HRN-102 checkCommit reads trailers from any valid trailer-block paragraph after paragraph 0 (supersedes REQ-HRN-101)', () => {
   const early = message('fix: synthetic change', `Signed-off-by: Pat Doe <${PAT}>`, 'Prose after the sign-off.');
-  fails(PAT, early, /REQ-HRN-022|REQ-BLD-054/);
+  passes(PAT, early);
+  fails(PAT, `Signed-off-by: Pat Doe <${PAT}>\n`, /REQ-HRN-022|REQ-BLD-111/);
+  const urlInBlock = message('fix: synthetic change', `Signed-off-by: Pat Doe <${PAT}>\nhttps://example.com/synthetic/1`, 'Prose.');
+  fails(PAT, urlInBlock, /REQ-HRN-022|REQ-BLD-111/);
 });
 
 test('REQ-HRN-101 checkCommit honours the agent identity it is given (--agent-email)', () => {
@@ -541,4 +546,246 @@ test("REQ-HRN-101 ci.yml's trailers job runs attest check-commit on a push to ma
       .includes('trailers'),
     `ci-ok needs trailers: ${needs[1]}`,
   );
+});
+
+// ---- RFC-0007 v1.4 REQ-HRN-102 & RFC-0008 v1.19 REQ-BLD-111, REQ-BLD-112 ----
+
+const MERGE_APP_LOGIN = 'viewsesh-release[bot]';
+const MERGE_APP_EMAIL = '99999+viewsesh-release[bot]' + AT + 'users.noreply.example.com';
+const PR_AUTHOR_LOGIN = 'example-pr-author';
+
+const COMMIT_MESSAGES_MULTI = [
+  'feat: synthetic multi-commit squash (#59)',
+  '',
+  '* test: add synthetic red tests',
+  '',
+  'First commit description with https://example.com/ref/1',
+  '',
+  ATTESTED,
+  '',
+  '* feat: implement synthetic green code',
+  '',
+  'Second commit prose after earlier trailer block.',
+  '',
+  `Signed-off-by: Pat Doe <${PAT}>`,
+  '',
+  'Trailing prose paragraph after final trailer block.',
+  '',
+].join('\n');
+
+const COMMIT_MESSAGES_AGENT_ONLY_EARLY = [
+  'feat: synthetic web squash (#60)',
+  '',
+  '* test: red commit',
+  '',
+  ATTESTED,
+  '',
+  '* docs: trailing note without trailers',
+  '',
+  'Just prose here.',
+  '',
+].join('\n');
+
+function mergeAppBotsJson(): string {
+  return JSON.stringify({
+    version: 1,
+    bots: [
+      { role: 'dependabot', login: 'dependabot[bot]', author_email: BOT },
+      { role: 'release', login: MERGE_APP_LOGIN, author_email: MERGE_APP_EMAIL, merge_app: true },
+    ],
+  });
+}
+
+function customBotsIo(dir: string, botsJson: string, gh: (args: string[]) => ProcResult) {
+  const ghCalls: string[][] = [];
+  const stdoutLines: string[] = [];
+  const stderrLines: string[] = [];
+  const io: AttestIo = {
+    runGh: (args) => {
+      ghCalls.push([...args]);
+      return gh(args);
+    },
+    runGit: realGitRun,
+    readFile: (p) => {
+      if (p === FAKE_BOTS) return botsJson;
+      throw Object.assign(new Error(`ENOENT: no such file, open '${p}'`), { code: 'ENOENT' });
+    },
+    writeFile: () => {
+      throw new Error('check-commit writes no file');
+    },
+    cwd: dir,
+    out: (line) => {
+      stdoutLines.push(line);
+    },
+    err: (line) => {
+      stderrLines.push(line);
+    },
+  };
+  return { io, ghCalls, stdout: () => stdoutLines.join('\n'), stderr: () => stderrLines.join('\n') };
+}
+
+test('REQ-HRN-102 parseAllTrailerBlocks collects trailers across multiple valid trailer-block paragraphs while ignoring subject and non-trailer paragraphs', () => {
+  const trailers = parseAllTrailerBlocks(COMMIT_MESSAGES_MULTI.replace(/\n/g, '\r\n'));
+  const keys = trailers.map((t) => t.key);
+  assert.deepEqual(keys, ['Assisted-by', 'Agent-Session', 'Agent-Attestation', 'Co-Authored-By', 'Signed-off-by']);
+  assert.deepEqual(parseAllTrailerBlocks('feat: title-only squash (#52)\n'), []);
+  assert.deepEqual(parseAllTrailerBlocks('feat: blank body (#52)\n\n   \n\t\n'), []);
+  assert.deepEqual(parseAllTrailerBlocks(`Agent-Attestation: v=1; harness=agy/1.5.28\n`), [], 'subject paragraph never holds trailers');
+  const mixedUrl = message('feat: mixed', `${ATTESTED}\nhttps://example.com/not-a-trailer`);
+  assert.deepEqual(parseAllTrailerBlocks(mixedUrl), [], 'paragraph containing Key:value with no space is not a trailer block');
+  const continuation = message('feat: cont', `${ATTESTED}\n  indented continuation`);
+  assert.deepEqual(parseAllTrailerBlocks(continuation), [], 'paragraph containing a continuation line is not a trailer block');
+});
+
+test('REQ-HRN-102 REQ-BLD-111 checkCommit accepts multi-paragraph GitHub web COMMIT_MESSAGES squash bodies', () => {
+  passes(AGENT, COMMIT_MESSAGES_MULTI);
+  passes(MERGER, COMMIT_MESSAGES_MULTI, WITH_LOGIN, MERGER_LOGIN);
+  passes(MERGER, COMMIT_MESSAGES_AGENT_ONLY_EARLY, WITH_LOGIN, MERGER_LOGIN);
+  fails(PAT, COMMIT_MESSAGES_MULTI, /REQ-HRN-102|REQ-BLD-111/);
+});
+
+test('REQ-HRN-102 REQ-BLD-111 check-commit fails loudly on blank or title-only non-bot squash bodies with RFC-0007 recovery guidance and keeps allow-listed bots exempt', () => {
+  const dir = repo();
+  const bots = botsFile();
+  for (const [author, msg] of [
+    [MERGER, 'feat: accidental mobile title-only squash (#52)\n'],
+    [PAT, 'fix: blank body squash (#53)\n\n   \n'],
+    [AGENT, 'feat: title-only agent commit\n'],
+  ]) {
+    const sha = commitAs(dir, author, msg);
+    const r = check(dir, [sha, '--bots', bots]);
+    assert.equal(r.status, 1, `${author}: ${r.out}`);
+    assert.match(r.out, /REQ-HRN-022|REQ-HRN-021/);
+    assert.match(r.out, /REQ-BLD-111/);
+    assert.match(r.out, /REQ-HRN-102/);
+    assert.match(r.out, /gh pr view <pr> --json commits,mergeCommit,author/);
+    assert.match(r.out, /docs\/progress\.md/);
+    assert.match(r.out, /COMMIT_MESSAGES/);
+    assert.match(r.out, /merge\.yml/);
+  }
+  const botSha = commitAs(dir, BOT, 'chore(deps): title-only bot commit (#54)\n');
+  const botRun = check(dir, [botSha, '--bots', bots]);
+  assert.equal(botRun.status, 0, `allow-listed bot title-only commit stays exempt: ${botRun.out}`);
+});
+
+test('REQ-HRN-102 REQ-BLD-111 checkCommit accepts merge_app login via mergedPrAuthorLogin (case-insensitive), Signed-off-by included', () => {
+  const mergeAppOpts: CheckOptions = {
+    agentEmail: AGENT,
+    bots: [BOT, MERGE_APP_EMAIL],
+    authorLogin: MERGE_APP_LOGIN,
+    mergeAppLogins: [MERGE_APP_LOGIN],
+  };
+  assert.deepEqual(
+    checkCommit({ authorEmail: MERGER, message: SQUASH_MSG, resolvedLogin: PR_AUTHOR_LOGIN, mergedPrAuthorLogin: PR_AUTHOR_LOGIN.toUpperCase() }, mergeAppOpts),
+    { ok: true, findings: [] },
+  );
+  assert.deepEqual(
+    checkCommit(
+      { authorEmail: MERGER, message: COMMIT_MESSAGES_MULTI, resolvedLogin: PR_AUTHOR_LOGIN, mergedPrAuthorLogin: PR_AUTHOR_LOGIN },
+      { ...mergeAppOpts, authorLogin: MERGE_APP_LOGIN.toUpperCase() },
+    ),
+    { ok: true, findings: [] },
+  );
+  const wrongPrAuthor = checkCommit(
+    { authorEmail: MERGER, message: SQUASH_MSG, resolvedLogin: PR_AUTHOR_LOGIN, mergedPrAuthorLogin: 'unrelated-user' },
+    mergeAppOpts,
+  );
+  assert.equal(wrongPrAuthor.ok, false);
+  assert.ok(wrongPrAuthor.findings.some((f) => /REQ-HRN-102/.test(f) && /REQ-BLD-111/.test(f)));
+
+  const nonMergeAppOpts: CheckOptions = {
+    agentEmail: AGENT,
+    bots: [BOT],
+    authorLogin: 'dependabot[bot]',
+    mergeAppLogins: [MERGE_APP_LOGIN],
+  };
+  const nonMergeApp = checkCommit(
+    { authorEmail: MERGER, message: SQUASH_MSG, resolvedLogin: PR_AUTHOR_LOGIN, mergedPrAuthorLogin: PR_AUTHOR_LOGIN },
+    nonMergeAppOpts,
+  );
+  assert.equal(nonMergeApp.ok, false, 'non-merge_app bot login must not use PR-author fallback');
+});
+
+test('REQ-HRN-102 REQ-BLD-111 check-commit with merge_app queries paginated commits/<sha>/pulls and verifies merged_at and merge_commit_sha', () => {
+  const dir = repo();
+  const sha = commitAs(dir, MERGER, COMMIT_MESSAGES_AGENT_ONLY_EARLY);
+  const botsJson = mergeAppBotsJson();
+  const pullsArgs = ['api', '--paginate', `repos/{owner}/{repo}/commits/${sha}/pulls`];
+
+  // Multi-page paginated response (`[...][...]`) where page 1 holds an unmerged/other-SHA PR and page 2 holds the merged match.
+  const page1 = JSON.stringify([
+    { number: 10, merged_at: null, merge_commit_sha: sha, user: { login: PR_AUTHOR_LOGIN } },
+    { number: 11, merged_at: '2026-12-10T00:00:00Z', merge_commit_sha: '0'.repeat(sha.length), user: { login: PR_AUTHOR_LOGIN } },
+  ]);
+  const page2 = JSON.stringify([{ number: 60, merged_at: '2026-12-11T00:00:00Z', merge_commit_sha: sha, user: { login: PR_AUTHOR_LOGIN.toUpperCase() } }]);
+
+  const okGh = (args: string[]): ProcResult => {
+    if (JSON.stringify(args) === JSON.stringify(loginArgs(sha))) return { status: 0, stdout: `${PR_AUTHOR_LOGIN}\n`, stderr: '' };
+    if (JSON.stringify(args) === JSON.stringify(pullsArgs)) return { status: 0, stdout: `${page1}${page2}`, stderr: '' };
+    return { status: 1, stdout: '', stderr: `unexpected gh args: ${JSON.stringify(args)}` };
+  };
+  const passRun = customBotsIo(dir, botsJson, okGh);
+  const passStatus = runAttest(['check-commit', sha, '--bots', FAKE_BOTS, '--author-login', MERGE_APP_LOGIN], passRun.io);
+  assert.equal(passStatus, 0, `${passRun.stdout()}\n${passRun.stderr()}`);
+  assert.deepEqual(passRun.ghCalls, [loginArgs(sha), pullsArgs]);
+
+  // Rejects when only an unmerged PR (merged_at: null) matches merge_commit_sha.
+  const unmergedGh = (args: string[]): ProcResult => {
+    if (JSON.stringify(args) === JSON.stringify(loginArgs(sha))) return { status: 0, stdout: `${PR_AUTHOR_LOGIN}\n`, stderr: '' };
+    if (JSON.stringify(args) === JSON.stringify(pullsArgs)) return { status: 0, stdout: page1, stderr: '' };
+    return { status: 1, stdout: '', stderr: 'unexpected' };
+  };
+  const unmergedRun = customBotsIo(dir, botsJson, unmergedGh);
+  assert.equal(runAttest(['check-commit', sha, '--bots', FAKE_BOTS, '--author-login', MERGE_APP_LOGIN], unmergedRun.io), 1);
+  assert.match(unmergedRun.stdout(), /REQ-HRN-102/);
+  assert.match(unmergedRun.stdout(), /gh pr view/);
+
+  // Non-merge_app bot (dependabot[bot]) fails without calling /pulls.
+  const nonAppRun = customBotsIo(dir, botsJson, okGh);
+  assert.equal(runAttest(['check-commit', sha, '--bots', FAKE_BOTS, '--author-login', 'dependabot[bot]'], nonAppRun.io), 1);
+  assert.deepEqual(nonAppRun.ghCalls, [loginArgs(sha)], 'dependabot[bot] must not trigger /pulls lookup');
+
+  // Exits 3 when /pulls fails or returns non-JSON, or when bot-authors.json has malformed merge_app.
+  const failPullsGh = (args: string[]): ProcResult => {
+    if (JSON.stringify(args) === JSON.stringify(loginArgs(sha))) return { status: 0, stdout: `${PR_AUTHOR_LOGIN}\n`, stderr: '' };
+    return { status: 1, stdout: '', stderr: 'gh: api error' };
+  };
+  assert.equal(runAttest(['check-commit', sha, '--bots', FAKE_BOTS, '--author-login', MERGE_APP_LOGIN], customBotsIo(dir, botsJson, failPullsGh).io), 3);
+
+  const badJsonGh = (args: string[]): ProcResult => {
+    if (JSON.stringify(args) === JSON.stringify(loginArgs(sha))) return { status: 0, stdout: `${PR_AUTHOR_LOGIN}\n`, stderr: '' };
+    return { status: 0, stdout: 'not-json', stderr: '' };
+  };
+  assert.equal(runAttest(['check-commit', sha, '--bots', FAKE_BOTS, '--author-login', MERGE_APP_LOGIN], customBotsIo(dir, botsJson, badJsonGh).io), 3);
+
+  const badBotsNoLogin = JSON.stringify({ version: 1, bots: [{ role: 'release', author_email: MERGE_APP_EMAIL, merge_app: true }] });
+  assert.equal(runAttest(['check-commit', sha, '--bots', FAKE_BOTS, '--author-login', MERGE_APP_LOGIN], customBotsIo(dir, badBotsNoLogin, okGh).io), 3);
+
+  const badBotsType = JSON.stringify({ version: 1, bots: [{ role: 'release', login: MERGE_APP_LOGIN, author_email: MERGE_APP_EMAIL, merge_app: 'yes' }] });
+  assert.equal(runAttest(['check-commit', sha, '--bots', FAKE_BOTS, '--author-login', MERGE_APP_LOGIN], customBotsIo(dir, badBotsType, okGh).io), 3);
+});
+
+test("REQ-BLD-112 REQ-HRN-102 ci.yml's trailers job holds read-only contents: read and pull-requests: read permissions", () => {
+  const yaml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+  const trailers = jobBlock(yaml, 'trailers');
+  assert.ok(trailers !== '', 'ci.yml has a trailers job');
+  assert.match(trailers, /^\s+contents:\s+read(?:\s+#.*)?\s*$/m, 'trailers holds contents: read');
+  assert.match(trailers, /^\s+pull-requests:\s+read(?:\s+#.*)?\s*$/m, 'trailers holds pull-requests: read');
+  assert.doesNotMatch(trailers, /:\s+write\b/, 'trailers holds no write permission');
+});
+
+test('REQ-HRN-102 REQ-BLD-111 check-commit exit 3 prints RFC-0007 internal-error recovery guidance on stderr (D40ff-008)', () => {
+  const dir = repo();
+  const sha = commitAs(dir, MERGER, COMMIT_MESSAGES_AGENT_ONLY_EARLY);
+  const botsJson = mergeAppBotsJson();
+  const failPullsGh = (args: string[]): ProcResult => {
+    if (JSON.stringify(args) === JSON.stringify(loginArgs(sha))) return { status: 0, stdout: `${PR_AUTHOR_LOGIN}\n`, stderr: '' };
+    return { status: 1, stdout: '', stderr: 'gh: api error' };
+  };
+  const r = customBotsIo(dir, botsJson, failPullsGh);
+  assert.equal(runAttest(['check-commit', sha, '--bots', FAKE_BOTS, '--author-login', MERGE_APP_LOGIN], r.io), 3);
+  assert.match(r.stderr(), /Recovery \(RFC-0007/);
+  assert.match(r.stderr(), /gh authentication/);
+  assert.match(r.stderr(), /\.github\/bot-authors\.json/);
+  assert.match(r.stderr(), /re-run/i);
 });

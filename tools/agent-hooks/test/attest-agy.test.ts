@@ -1,0 +1,394 @@
+// Tests for the Antigravity (agy CLI and App 2.0) attestation adapter
+// (RFC-0007 v1.4 REQ-HRN-103, REQ-HRN-019, REQ-HRN-024; D40ff-001, D40ff-008;
+// research 40ff-1 section 6).
+//
+// All values are synthetic (example.com, fixture-user, deterministic UUIDs).
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+
+import { formatAgyTrailers, isAntigravityEnv, readAgyFields, sessionFilePath } from '../src/attest/agy.ts';
+
+const ROOT_UUID = '00000000-0000-4000-8000-000000000010';
+const SUB_UUID = '00000000-0000-4000-8000-000000000020';
+const GIT_COMMON = '/tmp/viewsesh-agy-test-common.git';
+const OS = 'darwin-arm64';
+const AT = '@';
+const EXAMPLE_EMAIL = 'pat.doe' + AT + 'example.com';
+
+function filesReader(map: Record<string, string>): (p: string) => string {
+  return (p) => {
+    if (Object.hasOwn(map, p)) return map[p];
+    throw Object.assign(new Error(`ENOENT: no such file, open '${p}'`), { code: 'ENOENT' });
+  };
+}
+
+function sessionJson(data: Record<string, unknown>): Record<string, string> {
+  return { [path.join(GIT_COMMON, 'agent-attestation', `${ROOT_UUID}.json`)]: JSON.stringify(data) };
+}
+
+test('REQ-HRN-103 isAntigravityEnv detects ANTIGRAVITY_AGENT=1 and ignores absent or non-1 values', () => {
+  assert.equal(isAntigravityEnv({ ANTIGRAVITY_AGENT: '1' }), true);
+  assert.equal(isAntigravityEnv({}), false);
+  assert.equal(isAntigravityEnv({ ANTIGRAVITY_AGENT: '0' }), false);
+  assert.equal(isAntigravityEnv({ ANTIGRAVITY_AGENT: '' }), false);
+  assert.equal(readAgyFields({ env: {}, gitCommonDir: GIT_COMMON, os: OS }), undefined);
+  assert.deepEqual(formatAgyTrailers({ env: {}, gitCommonDir: GIT_COMMON, os: OS }), { ok: true, detected: false });
+});
+
+test('REQ-HRN-103 cli-<ver> maps to agy/<ver> and hub-<ver> maps to antigravity-app/<ver>', () => {
+  const files = sessionJson({ modelName: 'gemini-4-neon' });
+  const cli = formatAgyTrailers({
+    env: { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'cli-1.5.28', ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(files),
+    os: OS,
+  });
+  assert.equal(cli.detected, true);
+  assert.equal(cli.ok, true, JSON.stringify(cli));
+  if (!cli.detected || !cli.ok) throw new Error('unreachable');
+  assert.equal(cli.fields.harness, 'agy/1.5.28');
+  assert.deepEqual(cli.trailers, [
+    'Assisted-by: agy:gemini-4-neon',
+    `Agent-Session: ${ROOT_UUID}`,
+    `Agent-Attestation: v=1; harness=agy/1.5.28; model=gemini-4-neon; env=local; os=${OS}; role=session`,
+  ]);
+
+  const app = formatAgyTrailers({
+    env: { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.39.0', ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(files),
+    os: OS,
+  });
+  assert.equal(app.detected, true);
+  assert.equal(app.ok, true, JSON.stringify(app));
+  if (!app.detected || !app.ok) throw new Error('unreachable');
+  assert.equal(app.fields.harness, 'antigravity-app/2.39.0');
+  assert.equal(app.trailers[0], 'Assisted-by: antigravity-app:gemini-4-neon');
+  assert.match(app.trailers[2], /harness=antigravity-app\/2\.39\.0/);
+});
+
+test('REQ-HRN-103 top-level session sets role=session and Agent-Session=ANTIGRAVITY_CONVERSATION_ID', () => {
+  assert.equal(sessionFilePath(GIT_COMMON, ROOT_UUID), path.join(GIT_COMMON, 'agent-attestation', `${ROOT_UUID}.json`));
+  const r = formatAgyTrailers({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'cli-1.5.28',
+      ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+      ANTIGRAVITY_SOURCE_METADATA: JSON.stringify({ conversationId: ROOT_UUID, rootConversationId: ROOT_UUID, stepIndex: 1, tool: 'run_command' }),
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(sessionJson({ modelName: 'gemini-4-carbon-low' })),
+    os: OS,
+  });
+  assert.equal(r.detected, true);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  if (!r.detected || !r.ok) throw new Error('unreachable');
+  assert.equal(r.fields.role, 'session');
+  assert.equal(r.fields.session, ROOT_UUID);
+  assert.equal(r.fields.agent, undefined);
+  assert.deepEqual(r.fields.self, []);
+});
+
+test('REQ-HRN-103 subagent sets role=subagent, agent=ANTIGRAVITY_CONVERSATION_ID and Agent-Session=rootConversationId; VIEWSESH_AGENT_AGENT overrides agent under self', () => {
+  const subFiles = { [path.join(GIT_COMMON, 'agent-attestation', `${SUB_UUID}.json`)]: JSON.stringify({ modelName: 'gemini-4-neon' }) };
+  const baseEnv = {
+    ANTIGRAVITY_AGENT: '1',
+    ANTIGRAVITY_LS_VERSION: 'hub-2.39.0',
+    ANTIGRAVITY_CONVERSATION_ID: SUB_UUID,
+    ANTIGRAVITY_SOURCE_METADATA: JSON.stringify({ conversationId: SUB_UUID, rootConversationId: ROOT_UUID, stepIndex: 3, tool: 'run_command' }),
+  };
+  const r = formatAgyTrailers({ env: baseEnv, gitCommonDir: GIT_COMMON, readFile: filesReader(subFiles), os: OS });
+  assert.equal(r.detected, true);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  if (!r.detected || !r.ok) throw new Error('unreachable');
+  assert.equal(r.fields.role, 'subagent');
+  assert.equal(r.fields.agent, SUB_UUID);
+  assert.equal(r.fields.session, ROOT_UUID);
+  assert.deepEqual(r.fields.self, []);
+  assert.equal(r.trailers[1], `Agent-Session: ${ROOT_UUID}`);
+  assert.match(r.trailers[2], new RegExp(`role=subagent; agent=${SUB_UUID}$`));
+
+  const overridden = formatAgyTrailers({
+    env: { ...baseEnv, VIEWSESH_AGENT_AGENT: '40ff-14-option-b-attest' },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(subFiles),
+    os: OS,
+  });
+  assert.equal(overridden.detected, true);
+  assert.equal(overridden.ok, true, JSON.stringify(overridden));
+  if (!overridden.detected || !overridden.ok) throw new Error('unreachable');
+  assert.equal(overridden.fields.agent, '40ff-14-option-b-attest');
+  assert.deepEqual(overridden.fields.self, ['agent']);
+  assert.match(overridden.trailers[2], /role=subagent; agent=40ff-14-option-b-attest; self=agent$/);
+});
+
+test('REQ-HRN-103 malformed or empty ANTIGRAVITY_SOURCE_METADATA falls back to role=session (accepting VIEWSESH_AGENT_ROLE under self) and SessionStart rootConversationId fallback works when metadata is absent', () => {
+  const files = sessionJson({ modelName: 'gemini-4-neon' });
+  for (const badMeta of ['', 'not-json', '{}', JSON.stringify({ conversationId: '', rootConversationId: ROOT_UUID })]) {
+    const r = formatAgyTrailers({
+      env: {
+        ANTIGRAVITY_AGENT: '1',
+        ANTIGRAVITY_LS_VERSION: 'cli-1.5.28',
+        ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+        ANTIGRAVITY_SOURCE_METADATA: badMeta,
+      },
+      gitCommonDir: GIT_COMMON,
+      readFile: filesReader(files),
+      os: OS,
+    });
+    assert.equal(r.detected, true);
+    assert.equal(r.ok, true, `${badMeta}: ${JSON.stringify(r)}`);
+    if (!r.detected || !r.ok) throw new Error('unreachable');
+    assert.equal(r.fields.role, 'session');
+    assert.equal(r.fields.session, ROOT_UUID);
+  }
+
+  const selfRole = formatAgyTrailers({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'cli-1.5.28',
+      ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+      ANTIGRAVITY_SOURCE_METADATA: 'not-json',
+      VIEWSESH_AGENT_ROLE: 'subagent',
+      VIEWSESH_AGENT_AGENT: 'm-1',
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(files),
+    os: OS,
+  });
+  assert.equal(selfRole.detected, true);
+  assert.equal(selfRole.ok, true, JSON.stringify(selfRole));
+  if (!selfRole.detected || !selfRole.ok) throw new Error('unreachable');
+  assert.equal(selfRole.fields.role, 'subagent');
+  assert.equal(selfRole.fields.agent, 'm-1');
+  assert.deepEqual(selfRole.fields.self, ['role', 'agent']);
+
+  // SessionStart session file carrying rootConversationId detects subagent when ANTIGRAVITY_SOURCE_METADATA is absent.
+  const subSessionFiles = {
+    [path.join(GIT_COMMON, 'agent-attestation', `${SUB_UUID}.json`)]: JSON.stringify({ modelName: 'gemini-4-neon', rootConversationId: ROOT_UUID }),
+  };
+  const fromSessionFile = formatAgyTrailers({
+    env: { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'cli-1.5.28', ANTIGRAVITY_CONVERSATION_ID: SUB_UUID },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(subSessionFiles),
+    os: OS,
+  });
+  assert.equal(fromSessionFile.detected, true);
+  assert.equal(fromSessionFile.ok, true, JSON.stringify(fromSessionFile));
+  if (!fromSessionFile.detected || !fromSessionFile.ok) throw new Error('unreachable');
+  assert.equal(fromSessionFile.fields.role, 'subagent');
+  assert.equal(fromSessionFile.fields.agent, SUB_UUID);
+  assert.equal(fromSessionFile.fields.session, ROOT_UUID);
+  assert.deepEqual(fromSessionFile.fields.self, []);
+});
+
+test('REQ-HRN-103 env is ci when CI is set and local otherwise, overridable via VIEWSESH_AGENT_ENV under self', () => {
+  const files = sessionJson({ modelName: 'gemini-4-neon' });
+  const base = { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'cli-1.5.28', ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID };
+  const local = readAgyFields({ env: base, gitCommonDir: GIT_COMMON, readFile: filesReader(files), os: OS });
+  assert.equal(local?.env, 'local');
+  assert.deepEqual(local?.self, []);
+
+  const ci = readAgyFields({ env: { ...base, CI: 'true' }, gitCommonDir: GIT_COMMON, readFile: filesReader(files), os: OS });
+  assert.equal(ci?.env, 'ci');
+  assert.deepEqual(ci?.self, []);
+
+  const cloud = readAgyFields({ env: { ...base, CI: 'true', VIEWSESH_AGENT_ENV: 'cloud' }, gitCommonDir: GIT_COMMON, readFile: filesReader(files), os: OS });
+  assert.equal(cloud?.env, 'cloud');
+  assert.deepEqual(cloud?.self, ['env']);
+});
+
+test('REQ-HRN-103 modelName keeps full slug in model, sets effort on trailing -low/-medium/-high/-xhigh/-max, and omits "auto"', () => {
+  const base = { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'cli-1.5.28', ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID };
+  for (const effort of ['low', 'medium', 'high', 'xhigh', 'max']) {
+    const slug = `gemini-4-carbon-${effort}`;
+    const r = formatAgyTrailers({ env: base, gitCommonDir: GIT_COMMON, readFile: filesReader(sessionJson({ modelName: slug })), os: OS });
+    assert.equal(r.detected, true);
+    assert.equal(r.ok, true, `${slug}: ${JSON.stringify(r)}`);
+    if (!r.detected || !r.ok) throw new Error('unreachable');
+    assert.equal(r.fields.model, slug);
+    assert.equal(r.fields.effort, effort);
+    assert.equal(r.trailers[0], `Assisted-by: agy:${slug}`);
+    assert.match(r.trailers[2], new RegExp(`model=${slug}; effort=${effort};`));
+  }
+
+  const auto = readAgyFields({ env: base, gitCommonDir: GIT_COMMON, readFile: filesReader(sessionJson({ modelName: 'auto' })), os: OS });
+  assert.equal(auto?.model, undefined);
+  assert.equal(auto?.effort, undefined);
+
+  const autoWithSelf = readAgyFields({
+    env: { ...base, VIEWSESH_AGENT_MODEL: 'gemini-4-neon', VIEWSESH_AGENT_EFFORT: 'high', VIEWSESH_AGENT_MODE: 'auto' },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(sessionJson({ modelName: 'auto' })),
+    os: OS,
+  });
+  assert.equal(autoWithSelf?.model, 'gemini-4-neon');
+  assert.equal(autoWithSelf?.effort, 'high');
+  assert.equal(autoWithSelf?.mode, 'auto');
+  assert.deepEqual(autoWithSelf?.self, ['model', 'effort', 'mode']);
+});
+
+test('REQ-HRN-103 missing/unrecognized ANTIGRAVITY_LS_VERSION, missing ANTIGRAVITY_CONVERSATION_ID, or unreadable session file omits only unavailable keys and marks VIEWSESH_AGENT_* fallbacks under self', () => {
+  const missingAll = readAgyFields({
+    env: { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'unknown-9.0' },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader({}),
+    os: OS,
+  });
+  assert.ok(missingAll !== undefined);
+  assert.equal(missingAll.harness, undefined);
+  assert.equal(missingAll.model, undefined);
+  assert.equal(missingAll.session, undefined);
+  assert.deepEqual(missingAll.self, []);
+
+  const declared = formatAgyTrailers({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'unknown-9.0',
+      VIEWSESH_AGENT_HARNESS: 'agy/1.5.28',
+      VIEWSESH_AGENT_MODEL: 'gemini-4-neon',
+      VIEWSESH_AGENT_SESSION: ROOT_UUID,
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader({}),
+    os: OS,
+  });
+  assert.equal(declared.detected, true);
+  assert.equal(declared.ok, true, JSON.stringify(declared));
+  if (!declared.detected || !declared.ok) throw new Error('unreachable');
+  assert.equal(declared.fields.harness, 'agy/1.5.28');
+  assert.equal(declared.fields.model, 'gemini-4-neon');
+  assert.equal(declared.fields.session, ROOT_UUID);
+  assert.deepEqual(declared.fields.self, ['harness', 'model', 'session']);
+  assert.match(declared.trailers[2], /self=harness,model,session$/);
+
+  const corruptSession = readAgyFields({
+    env: { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'cli-1.5.28', ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader({ [path.join(GIT_COMMON, 'agent-attestation', `${ROOT_UUID}.json`)]: 'not-json' }),
+    os: OS,
+  });
+  assert.equal(corruptSession?.harness, 'agy/1.5.28');
+  assert.equal(corruptSession?.session, ROOT_UUID);
+  assert.equal(corruptSession?.model, undefined);
+});
+
+test('REQ-HRN-103 absent required fields (harness, model, Agent-Session) fail with actionable recovery steps', () => {
+  const missingAll = formatAgyTrailers({
+    env: { ANTIGRAVITY_AGENT: '1' },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader({}),
+    os: OS,
+  });
+  assert.equal(missingAll.detected, true);
+  assert.equal(missingAll.ok, false, JSON.stringify(missingAll));
+  if (!missingAll.detected || missingAll.ok) throw new Error('unreachable');
+  assert.deepEqual(missingAll.missing, ['harness', 'model', 'Agent-Session']);
+  assert.match(missingAll.error, /harness/);
+  assert.match(missingAll.error, /model/);
+  assert.match(missingAll.error, /Agent-Session/);
+  assert.match(missingAll.error, /VIEWSESH_AGENT_HARNESS/);
+  assert.match(missingAll.error, /VIEWSESH_AGENT_MODEL/);
+  assert.match(missingAll.error, /VIEWSESH_AGENT_SESSION/);
+  assert.match(missingAll.error, /SessionStart/);
+  assert.match(missingAll.error, /<conversationId>\.json/);
+
+  const missingModelOnly = formatAgyTrailers({
+    env: { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'cli-1.5.28', ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader({}),
+    os: OS,
+  });
+  assert.equal(missingModelOnly.detected, true);
+  assert.equal(missingModelOnly.ok, false);
+  if (!missingModelOnly.detected || missingModelOnly.ok) throw new Error('unreachable');
+  assert.deepEqual(missingModelOnly.missing, ['model']);
+  assert.match(missingModelOnly.error, /VIEWSESH_AGENT_MODEL/);
+});
+
+test('REQ-HRN-103 REQ-HRN-024 excludes ANTIGRAVITY_APP_DATA_DIR and internal paths/IDs and never leaks paths or emails in trailers', () => {
+  const secretPath = '/Users/fixture-user/.gemini/antigravity';
+  const exePath = '/Users/fixture-user/.antigravity/bin/agentapi';
+  const trajId = 'traj-internal-999';
+  const projId = 'proj-internal-888';
+  const r = formatAgyTrailers({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'hub-2.39.0',
+      ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+      ANTIGRAVITY_APP_DATA_DIR: secretPath,
+      ANTIGRAVITY_TRAJECTORY_ID: trajId,
+      ANTIGRAVITY_PROJECT_ID: projId,
+      ANTIGRAVITY_AGENTAPI_EXE: exePath,
+      VIEWSESH_AGENT_EFFORT: EXAMPLE_EMAIL,
+      VIEWSESH_AGENT_MODE: secretPath,
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(sessionJson({ modelName: 'gemini-4-neon' })),
+    os: OS,
+  });
+  assert.equal(r.detected, true);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  if (!r.detected || !r.ok) throw new Error('unreachable');
+  const joined = r.trailers.join('\n');
+  for (const forbidden of [secretPath, exePath, trajId, projId, EXAMPLE_EMAIL, 'fixture-user']) {
+    assert.ok(!joined.includes(forbidden), `trailer must not contain ${forbidden}: ${joined}`);
+  }
+
+  // Hostile path-like conversationId is rejected so no path traversal or path leak occurs.
+  const hostile = readAgyFields({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'cli-1.5.28',
+      ANTIGRAVITY_CONVERSATION_ID: '../../../etc/passwd',
+      VIEWSESH_AGENT_MODEL: 'C:\\Users\\fixture-user\\model',
+      VIEWSESH_AGENT_HARNESS: '/usr/local/bin/agy',
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: () => {
+      throw new Error('must not read hostile conversationId path');
+    },
+    os: OS,
+  });
+  assert.equal(hostile?.session, undefined);
+  assert.equal(hostile?.model, undefined);
+  assert.equal(hostile?.harness, 'agy/1.5.28');
+});
+
+test('REQ-HRN-103 accepts VIEWSESH_AGENT_ROLE when ANTIGRAVITY_CONVERSATION_ID is unset despite metadata and constrains role/env to RFC-0007 enums', () => {
+  const unsetConv = readAgyFields({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'cli-1.5.28',
+      ANTIGRAVITY_SOURCE_METADATA: JSON.stringify({ conversationId: SUB_UUID, rootConversationId: ROOT_UUID }),
+      VIEWSESH_AGENT_ROLE: 'subagent',
+      VIEWSESH_AGENT_AGENT: 'm-1',
+      VIEWSESH_AGENT_SESSION: ROOT_UUID,
+      VIEWSESH_AGENT_MODEL: 'gemini-4-neon',
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader({}),
+    os: OS,
+  });
+  assert.equal(unsetConv?.role, 'subagent');
+  assert.equal(unsetConv?.agent, 'm-1');
+  assert.deepEqual(unsetConv?.self, ['model', 'role', 'agent', 'session']);
+
+  const invalidEnums = readAgyFields({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'cli-1.5.28',
+      ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+      VIEWSESH_AGENT_ROLE: 'admin',
+      VIEWSESH_AGENT_ENV: 'prod',
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(sessionJson({ modelName: 'gemini-4-neon' })),
+    os: OS,
+  });
+  assert.equal(invalidEnums?.role, 'session');
+  assert.equal(invalidEnums?.env, 'local');
+  assert.deepEqual(invalidEnums?.self, []);
+});

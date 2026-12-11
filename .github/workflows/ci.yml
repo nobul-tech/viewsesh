@@ -5,10 +5,11 @@
 # (corpus guard and secret scan), test (`npm test` on the Ubuntu 24.04 and
 # 26.04 runners, D7141-085), trailers (on a push to `main` only: RFC-0007
 # `attest check-commit` on the pushed commit with the pushing account's
-# login as --author-login, REQ-HRN-101), workflow-lint (zizmor and
-# actionlint) and ci-ok, the check the `main` ruleset requires. RFC-0008's
-# check job and the trailers job's pull-request part (REQ-BLD-086) arrive
-# with the scaffolding that adds their npm scripts. Its floor, electron,
+# login as --author-login, REQ-HRN-102, REQ-BLD-111, REQ-BLD-112),
+# workflow-lint (zizmor and actionlint) and ci-ok, the check the `main`
+# ruleset requires. RFC-0008's check job and the trailers job's
+# pull-request part (REQ-BLD-112) arrive with the scaffolding that adds
+# their npm scripts. Its floor, electron,
 # capability, e2e, package and bootstrap jobs belong to platforms.yml
 # (RFC-0008, "CI workflows") and arrive there the same way.
 # Every Node job sets up Node through ./.github/actions/setup-node, which
@@ -124,17 +125,20 @@ jobs:
       - name: Tests
         run: npm test
 
-  # RFC-0007 REQ-HRN-101: each commit that reaches `main` passes
-  # `attest check-commit`. Pull requests merge by squash (D7141-103), and a
-  # squash merge is pushed by the merging account, so an attested commit
-  # not by the agent identity passes when GitHub resolves its author to
-  # the pushing account's login (--author-login, D7141-104). check-commit
-  # asks GitHub with `gh api`, signed in by the job's read-only token; no
-  # tracked file holds an address. gh is the pinned release that
+  # RFC-0007 REQ-HRN-102, RFC-0008 REQ-BLD-111 and 112: each commit that
+  # reaches `main` passes `attest check-commit` with Option B multi-paragraph
+  # trailer parsing. Pull requests merge by squash (D7141-103), and a squash
+  # merge is pushed by the merging account or a "merge_app": true GitHub App
+  # (D40ff-009), so an attested commit not by the agent identity passes when
+  # GitHub resolves its author to the pushing account's login (--author-login,
+  # D7141-104) or, for a merge_app login, to the merged pull request's author
+  # (requiring read-only pull-requests: read beside contents: read).
+  # check-commit asks GitHub with `gh api`, signed in by the job's read-only
+  # token; no tracked file holds an address. gh is the pinned release that
   # ci:fetch-tool puts first on PATH, in place of the runner image's copy
   # (D7141-113). The pull-request part, the commits a pull request adds
-  # (RFC-0008 REQ-BLD-086), arrives with the scaffolding; until then the
-  # job is skipped on pull requests.
+  # (RFC-0008 REQ-BLD-112), arrives with the scaffolding; until then the job
+  # is skipped on pull requests.
   trailers:
     name: trailers
     if: github.event_name == 'push'
@@ -142,6 +146,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      pull-requests: read # for attest check-commit merge_app PR-author lookup (RFC-0007 REQ-HRN-102)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

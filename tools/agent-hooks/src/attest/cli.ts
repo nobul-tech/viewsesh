@@ -1,4 +1,4 @@
-// `attest` command line (RFC-0007, "Squash merges"; RFC-0008 "Script
+// `attest` command line (RFC-0007 v1.4, "Squash merges"; RFC-0008 "Script
 // contract", `npm run attest`). squash.ts, check-commit.ts and trailers.ts
 // are pure; every I/O step goes through an `AttestIo` (shared contract
 // v1.2, item K): `runAttest` is the whole command, and the entry point at
@@ -16,10 +16,14 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { checkCommit, needsLogin } from './check-commit.ts';
+import { CHECK_COMMIT_RECOVERY, checkCommit, needsLogin, needsMergeAppPr } from './check-commit.ts';
 import { buildSquash, checkCommitCount, toPrView, type PrView } from './squash.ts';
 
 const SELF = 'attest';
+
+/** Actionable recovery guidance printed on exit 3 (RFC-0007 v1.4, "Failure recovery"; D40ff-008). */
+const INTERNAL_ERROR_RECOVERY =
+  'Recovery (RFC-0007, "Failure recovery"; D40ff-008): verify gh authentication, network reachability, revision existence or .github/bot-authors.json syntax, then re-run (or re-run the CI job if GitHub API rate-limited or errored transiently).';
 
 /** The identity of agents' own commits, the project's published address (D7141-065). */
 const DEFAULT_AGENT_EMAIL = 'info@nobul.tech';
@@ -37,10 +41,13 @@ squash-body   Builds the squash commit of pull request <pr> (RFC-0007,
               --author-email ... --match-head-commit ...
               It reads the pull request with gh pr view and checks with
               gh api that every commit was listed.
-check-commit  Checks one commit's author and trailers (REQ-HRN-101), as CI
-              does on each push to main. With --author-login it asks
-              GitHub (gh api) which login an attested commit's author
-              resolves to, when that author is not the agent identity.
+check-commit  Checks one commit's author and trailers (REQ-HRN-102), as CI
+              does on each push to main, collecting trailers from every
+              valid trailer-block paragraph after the subject. With
+              --author-login it asks GitHub (gh api) which login an
+              attested commit's author resolves to, and when --author-login
+              matches a "merge_app": true bot entry, falls back to the
+              merged pull request's author via paginated commits/<sha>/pulls.
 
 Options (each also as --name=value):
   --body-file <file>       where squash-body writes the message body
@@ -51,7 +58,8 @@ Options (each also as --name=value):
   --author-login <login>   check-commit: also pass an attested commit whose
                            author GitHub resolves to this login (gh api
                            repos/{owner}/{repo}/commits/<sha> --jq
-                           .author.login), the merging account's; no default
+                           .author.login), or to the merged PR author when
+                           this login is a "merge_app": true entry; no default
   --agent-email <address>  the identity of agents' own commits
                            (default ${DEFAULT_AGENT_EMAIL})
   --pr-json <file>         read the pull request from this file (the JSON of
@@ -89,6 +97,7 @@ class UsageError extends Error {}
 class InternalError extends Error {}
 
 type Parsed = { positional: string[]; options: Map<string, string> };
+type BotAllowList = { emails: string[]; mergeAppLogins: string[] };
 
 /** Splits arguments into positionals and `--name value` (or `--name=value`) options. */
 function parseArgs(args: string[], allowed: string[]): Parsed {
@@ -148,17 +157,112 @@ function readJson(io: AttestIo, file: string, what: string): unknown {
   }
 }
 
-/** The allow-listed bot addresses of `--bots`, or of the repository's `.github/bot-authors.json`. */
-function readBots(io: AttestIo, file: string | undefined): string[] {
+/** The allow-listed bot addresses and `"merge_app": true` logins of `--bots`, or `.github/bot-authors.json`. */
+function readBots(io: AttestIo, file: string | undefined): BotAllowList {
   const p = file ?? path.join(git(io, ['rev-parse', '--show-toplevel']).trim(), '.github', 'bot-authors.json');
   const json = readJson(io, p, 'bot allow-list');
   const bots = typeof json === 'object' && json !== null ? (json as { bots?: unknown }).bots : undefined;
   if (!Array.isArray(bots)) throw new InternalError(`bot allow-list ${p} has no "bots" list`);
-  return bots.map((b: unknown) => {
-    const email = typeof b === 'object' && b !== null ? (b as { author_email?: unknown }).author_email : undefined;
+  const emails: string[] = [];
+  const mergeAppLogins: string[] = [];
+  for (const b of bots) {
+    const obj = typeof b === 'object' && b !== null ? (b as Record<string, unknown>) : undefined;
+    const email = obj?.author_email;
     if (typeof email !== 'string' || email === '') throw new InternalError(`bot allow-list ${p} has a bot without "author_email"`);
-    return email;
-  });
+    emails.push(email);
+    const mergeApp = obj?.merge_app;
+    if (mergeApp !== undefined && typeof mergeApp !== 'boolean') {
+      throw new InternalError(`bot allow-list ${p} has a bot with non-boolean "merge_app"`);
+    }
+    if (mergeApp === true) {
+      const login = obj?.login;
+      if (typeof login !== 'string' || login === '') {
+        throw new InternalError(`bot allow-list ${p} has a "merge_app": true bot without "login"`);
+      }
+      mergeAppLogins.push(login);
+    }
+  }
+  return { emails, mergeAppLogins };
+}
+
+/**
+ * Parses one or more concatenated JSON arrays emitted by `gh api --paginate`
+ * (without `--slurp`, GitHub CLI concatenates one JSON array per page: `[...][...]`).
+ */
+function parsePaginatedJsonArrays(text: string, what: string): unknown[] {
+  const trimmed = text.trim();
+  if (trimmed === '') throw new InternalError(`${what} printed empty output`);
+  try {
+    const direct: unknown = JSON.parse(trimmed);
+    if (!Array.isArray(direct)) throw new InternalError(`${what} did not return a JSON array`);
+    return direct;
+  } catch (e) {
+    if (e instanceof InternalError) throw e;
+  }
+  const items: unknown[] = [];
+  let inString = false;
+  let escaped = false;
+  let depth = 0;
+  let start = -1;
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') {
+      if (depth === 0) throw new InternalError(`${what} is not paginated JSON arrays`);
+      inString = true;
+      continue;
+    }
+    if (ch === '[') {
+      if (depth === 0) start = i;
+      depth++;
+    } else if (ch === ']') {
+      depth--;
+      if (depth < 0) throw new InternalError(`${what} is not valid JSON`);
+      if (depth === 0 && start !== -1) {
+        let page: unknown;
+        try {
+          page = JSON.parse(trimmed.slice(start, i + 1));
+        } catch (e) {
+          throw new InternalError(`${what} is not valid JSON: ${(e as Error).message}`);
+        }
+        if (!Array.isArray(page)) throw new InternalError(`${what} did not return a JSON array`);
+        items.push(...page);
+        start = -1;
+      }
+    } else if (depth === 0 && !/\s/.test(ch)) {
+      throw new InternalError(`${what} is not paginated JSON arrays`);
+    }
+  }
+  if (depth !== 0 || inString) throw new InternalError(`${what} is truncated JSON`);
+  return items;
+}
+
+/**
+ * Queries paginated `commits/<sha>/pulls` for the merged pull request
+ * (`merged_at != null`) whose `merge_commit_sha` equals `sha`, returning its
+ * `user.login` (RFC-0007 REQ-HRN-102, D40ff-009).
+ */
+function findMergedPrAuthorLogin(io: AttestIo, sha: string): string | undefined {
+  const endpoint = `repos/{owner}/{repo}/commits/${sha}/pulls`;
+  const out = gh(io, ['api', '--paginate', endpoint]);
+  const pulls = parsePaginatedJsonArrays(out, `gh api --paginate ${endpoint}`);
+  const wantSha = sha.toLowerCase();
+  for (const entry of pulls) {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+      throw new InternalError(`gh api --paginate ${endpoint} returned a non-object pull request entry`);
+    }
+    const pr = entry as Record<string, unknown>;
+    if (typeof pr.merged_at !== 'string' || pr.merged_at === '') continue;
+    if (typeof pr.merge_commit_sha !== 'string' || pr.merge_commit_sha.toLowerCase() !== wantSha) continue;
+    const user = typeof pr.user === 'object' && pr.user !== null ? (pr.user as Record<string, unknown>) : undefined;
+    if (typeof user?.login === 'string' && user.login !== '') return user.login;
+  }
+  return undefined;
 }
 
 function onePositional(p: Parsed, what: string): string {
@@ -191,7 +295,7 @@ function squashBody(args: string[], io: AttestIo): number {
   const bodyFile = p.options.get('--body-file');
   if (bodyFile === undefined) throw new UsageError('squash-body needs --body-file <file>');
 
-  const bots = readBots(io, p.options.get('--bots'));
+  const { emails: bots } = readBots(io, p.options.get('--bots'));
   const prJson = p.options.get('--pr-json');
   let view: PrView;
   try {
@@ -234,7 +338,7 @@ function squashBody(args: string[], io: AttestIo): number {
 function checkCommitCmd(args: string[], io: AttestIo): number {
   const p = parseArgs(args, ['--author-login', '--agent-email', '--bots']);
   const rev = onePositional(p, '<rev>');
-  const bots = readBots(io, p.options.get('--bots'));
+  const { emails: bots, mergeAppLogins } = readBots(io, p.options.get('--bots'));
   // parseArgs already refused anything starting with '-'; --end-of-options
   // keeps git from reading the revision as an option all the same.
   const sha = git(io, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${rev}^{commit}`]).trim();
@@ -246,7 +350,12 @@ function checkCommitCmd(args: string[], io: AttestIo): number {
   const author = /^author [^\n]*<([^<>\n]*)> -?\d+ [+-]\d{4}$/m.exec(header);
   if (author === null) throw new InternalError(`commit ${sha} has no author line`);
 
-  const opts = { agentEmail: p.options.get('--agent-email') ?? DEFAULT_AGENT_EMAIL, bots, authorLogin: p.options.get('--author-login') };
+  const opts = {
+    agentEmail: p.options.get('--agent-email') ?? DEFAULT_AGENT_EMAIL,
+    bots,
+    authorLogin: p.options.get('--author-login'),
+    mergeAppLogins,
+  };
   const facts = { authorEmail: author[1], message };
   let resolvedLogin: string | undefined;
   if (needsLogin(facts, opts)) {
@@ -257,13 +366,20 @@ function checkCommitCmd(args: string[], io: AttestIo): number {
       throw new InternalError(`GitHub resolves the author of commit ${sha.slice(0, 12)} to no login`);
     }
   }
-  const r = checkCommit({ ...facts, resolvedLogin }, opts);
+  let mergedPrAuthorLogin: string | undefined;
+  if (needsMergeAppPr({ ...facts, resolvedLogin }, opts)) {
+    mergedPrAuthorLogin = findMergedPrAuthorLogin(io, sha);
+  }
+  const r = checkCommit({ ...facts, resolvedLogin, mergedPrAuthorLogin }, opts);
   if (!r.ok) {
     const n = r.findings.length;
     io.out(
-      [...r.findings.map((f) => `${sha.slice(0, 12)} ${f}`), `${SELF}: commit ${sha.slice(0, 12)} breaks ${n} rule${n === 1 ? '' : 's'} (REQ-HRN-101)`].join(
-        '\n',
-      ),
+      [
+        ...r.findings.map((f) => `${sha.slice(0, 12)} ${f}`),
+        `${SELF}: commit ${sha.slice(0, 12)} breaks ${n} rule${n === 1 ? '' : 's'} (REQ-HRN-102)`,
+        '',
+        CHECK_COMMIT_RECOVERY,
+      ].join('\n'),
     );
   }
   return r.ok ? 0 : 1;
@@ -285,7 +401,7 @@ export function runAttest(argv: string[], io: AttestIo): number {
       io.err(`${SELF}: ${e.message}\n\n${USAGE}`);
       return 2;
     }
-    io.err(`${SELF}: internal error: ${(e as Error).message}`);
+    io.err(`${SELF}: internal error: ${(e as Error).message}\n${INTERNAL_ERROR_RECOVERY}`);
     return 3;
   }
 }

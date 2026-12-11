@@ -364,7 +364,7 @@ test('REQ-HRN-100 a Signed-off-by address is the text inside < and >', () => {
   assert.equal(built(pr([commit(1, 'fix: a', PAT, ['Change.', line])])).authorEmail, PAT);
   const bySam = faulted(pr([agentCommit(1, 'feat: a'), commit(2, 'fix: b', SAM, ['Change.', line])]));
   assert.deepEqual(faultOids(bySam), [oid(2)]);
-  assert.ok(hasReason(bySam, oid(2), /REQ-BLD-054/), JSON.stringify(bySam));
+  assert.ok(hasReason(bySam, oid(2), /REQ-BLD-111/), JSON.stringify(bySam));
   const bare = faulted(pr([agentCommit(1, 'feat: a'), commit(3, 'fix: c', PAT, ['Change.', `Signed-off-by: ${PAT}`])]));
   assert.deepEqual(faultOids(bare), [oid(3)], 'a sign-off with no <address> names no address');
 });
@@ -424,10 +424,10 @@ test('REQ-HRN-100 an agent-identity commit without an attestation is at fault (R
   assert.ok(hasReason(faults, oid(2), /REQ-HRN-021/), JSON.stringify(faults));
 });
 
-test("REQ-HRN-100 a person's commit signed off under another address is at fault (RFC-0008 REQ-BLD-054)", () => {
+test("REQ-HRN-100 a person's commit signed off under another address is at fault (RFC-0008 REQ-BLD-111)", () => {
   const faults = faulted(pr([agentCommit(1, 'feat: a'), personCommit(2, 'fix: b', PAT, SAM)]));
   assert.deepEqual(faultOids(faults), [oid(2)]);
-  assert.ok(hasReason(faults, oid(2), /REQ-BLD-054/), JSON.stringify(faults));
+  assert.ok(hasReason(faults, oid(2), /REQ-BLD-111/), JSON.stringify(faults));
 });
 
 test("REQ-HRN-100 --agent-email sets the identity of agents' own commits for the per-commit faults", () => {

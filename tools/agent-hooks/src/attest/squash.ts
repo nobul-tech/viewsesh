@@ -80,7 +80,7 @@ function gitAuthor(c: PrCommit): string {
 
 /**
  * The faults of one commit against REQ-HRN-020, 021, 022 and RFC-0008
- * REQ-BLD-054 ("Squash merges": a commit is at fault when any would fail it).
+ * REQ-BLD-111 ("Squash merges": a commit is at fault when any would fail it).
  */
 function commitFaults(c: PrCommit, trailers: Trailer[], agent: string, bots: Set<string>): SquashFault[] {
   const facts = trailerFacts(trailers);
@@ -99,7 +99,7 @@ function commitFaults(c: PrCommit, trailers: Trailer[], agent: string, bots: Set
     fault('REQ-HRN-022: carries neither Agent-Attestation nor Signed-off-by and its author is not an allow-listed bot');
   }
   if (author !== agent && !bots.has(author) && !facts.signoffAddresses.includes(author)) {
-    fault('RFC-0008 REQ-BLD-054: its author is not the agent identity, an allow-listed bot or the address of one of its own Signed-off-by trailers');
+    fault('RFC-0008 REQ-BLD-111: its author is not the agent identity, an allow-listed bot or the address of one of its own Signed-off-by trailers');
   }
   return faults;
 }
