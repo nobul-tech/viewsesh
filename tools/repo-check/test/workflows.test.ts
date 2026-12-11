@@ -962,3 +962,47 @@ test('REQ-BLD-010 a Node job whose setup step uses ./.github/actions/setup-node-
   });
   assertFinding(check(t, files), REQ_010, CI, 'guard');
 });
+
+// REQ-BLD-095 failure/cancelled gating and REQ-SEC-152 full-SHA pinning (code review 77c7-2-coderev-pr47).
+
+const REQ_SEC_152 = 'REQ-SEC-152';
+
+test('REQ-BLD-095 a report-failure if without needs.test.result failure check fails, naming test and failure', (t) => {
+  const files = withJobs(PLATFORMS, (jobs) => {
+    jobs['report-failure'] = reportJob({
+      ifLine: reportIf([IF_NOT_CANCELLED, "needs.test.result == 'cancelled'", IF_MAIN, IF_REPOSITORY]),
+    });
+  });
+  assertFinding(check(t, files), REQ_095, PLATFORMS, 'report-failure', 'test', 'failure');
+});
+
+test('REQ-BLD-095 a report-failure if without needs.test.result cancelled check fails, naming test and cancelled', (t) => {
+  const files = withJobs(PLATFORMS, (jobs) => {
+    jobs['report-failure'] = reportJob({
+      ifLine: reportIf([IF_NOT_CANCELLED, "needs.test.result == 'failure'", IF_MAIN, IF_REPOSITORY]),
+    });
+  });
+  assertFinding(check(t, files), REQ_095, PLATFORMS, 'report-failure', 'test', 'cancelled');
+});
+
+for (const unpinned of ['actions/checkout@v7', 'actions/checkout@main', 'actions/checkout@3d3c42e5aac5']) {
+  test(`REQ-SEC-152 a workflow step using unpinned ${unpinned} fails, naming the job and the Action`, (t) => {
+    const files = withJobs(OTHER, (jobs) => {
+      jobs.artifacts = [...head('ubuntu-24.04'), ...steps(uses(unpinned))];
+    });
+    assertFinding(check(t, files), REQ_SEC_152, OTHER, 'artifacts', unpinned);
+  });
+}
+
+test('REQ-SEC-152 a composite action step using an unpinned remote Action fails, naming the Action', (t) => {
+  const composite = [
+    'name: Notify',
+    'description: Test stand-in.',
+    'runs:',
+    '  using: composite',
+    '  steps:',
+    '    - uses: actions/checkout@v7',
+    '',
+  ].join('\n');
+  assertFinding(check(t, { ...tree(), [NOTIFY]: composite }), REQ_SEC_152, NOTIFY, 'actions/checkout@v7');
+});
