@@ -35,22 +35,61 @@ export interface OracleRun {
   stderr: string;
 }
 
-/** Prints `<major>.<minor>.<micro>` of the running interpreter. */
-const PROBE = "import sys; print('%d.%d.%d' % sys.version_info[:3])";
+/** Runs one argv; returns its exit status and standard output, or the error that kept it from starting. */
+export type PythonRunner = (argv: string[]) => { status: number | null; stdout: string; error?: Error };
 
-/** The commands to try, in order, for the minor version `minor` (for example `3.15`). */
-function candidates(minor: string): string[][] {
-  const list = [[`python${minor}`], ['python3'], ['python']];
-  if (process.platform === 'win32') list.push(['py', `-${minor}`], ['py', '-3']);
+/** Prints `<major>.<minor>.<micro>` of the running interpreter. */
+export const PYTHON_PROBE = "import sys; print('.'.join(map(str, sys.version_info[:3])))";
+
+/** The commands to try, in order, for the minor version `minor` (for example `3.15`); without one, the commands that name no minor. */
+export function pythonCandidates(minor: string | undefined, platform: NodeJS.Platform = process.platform): string[][] {
+  const list: string[][] = [];
+  if (minor !== undefined) list.push([`python${minor}`]);
+  list.push(['python3'], ['python']);
+  if (platform === 'win32') {
+    if (minor !== undefined) list.push(['py', `-${minor}`]);
+    list.push(['py', '-3']);
+  }
   return list;
 }
 
+/** Spawns argv[0] with the rest as its arguments, with a time limit. */
+function spawnPython(argv: string[]): { status: number | null; stdout: string; error?: Error } {
+  const r = spawnSync(argv[0], argv.slice(1), { encoding: 'utf8', timeout: 30_000, stdio: ['ignore', 'pipe', 'pipe'] });
+  return { status: r.status, stdout: r.stdout ?? '', error: r.error };
+}
+
 /** The full version `command` reports in isolated mode, or undefined when it does not run. */
-function probe(command: string[]): string | undefined {
-  const r = spawnSync(command[0], [...command.slice(1), '-I', '-c', PROBE], { encoding: 'utf8', timeout: 30_000 });
+function probeCandidate(command: string[], run: PythonRunner): string | undefined {
+  const r = run([...command, '-I', '-c', PYTHON_PROBE]);
   if (r.error !== undefined || r.status !== 0) return undefined;
   const version = r.stdout.trim();
   return /^\d+\.\d+\.\d+$/.test(version) ? version : undefined;
+}
+
+/**
+ * Probes Python candidates in isolated mode: `match` is the first whose
+ * version has `minor` (or the first that runs when `minor` is undefined),
+ * `first` is the first that ran at all, and `tried` lists every candidate.
+ */
+export function probePython(
+  minor: string | undefined,
+  run: PythonRunner = spawnPython,
+  platform: NodeJS.Platform = process.platform,
+): { match?: Python; first?: Python; tried: string[] } {
+  let first: Python | undefined;
+  const tried: string[] = [];
+  for (const command of pythonCandidates(minor, platform)) {
+    const version = probeCandidate(command, run);
+    tried.push(`${command.join(' ')}${version === undefined ? '' : ` (${version})`}`);
+    if (version === undefined) continue;
+    const found: Python = { command, version };
+    if (minor === undefined || version === minor || version.startsWith(`${minor}.`)) {
+      return { match: found, first: first ?? found, tried };
+    }
+    first ??= found;
+  }
+  return { first, tried };
 }
 
 /** Finds a Python of the minor version that `versionFile` names. */
@@ -61,12 +100,8 @@ export function findPython(versionFile: string): Python {
     throw new Error(`.python-version (${versionFile}) does not name a Python release: ${JSON.stringify(release)}`);
   }
   const minor = `${m[1]}.${m[2]}`;
-  const tried: string[] = [];
-  for (const command of candidates(minor)) {
-    const version = probe(command);
-    tried.push(`${command.join(' ')}${version === undefined ? '' : ` (${version})`}`);
-    if (version !== undefined && (version === minor || version.startsWith(`${minor}.`))) return { command, version };
-  }
+  const { match, tried } = probePython(minor);
+  if (match !== undefined) return match;
   throw new Error(
     `no Python ${minor} found for the release ${release} that .python-version names (${versionFile}); ` +
       `tried ${tried.join(', ')}. Install Python ${release}.`,

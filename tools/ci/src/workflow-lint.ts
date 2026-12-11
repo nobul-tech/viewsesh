@@ -130,7 +130,7 @@ const spawnRunner: Runner = (argv, cwd) => {
 
 /** Lints the workflows the command line names and returns the exit code; `run` starts each command. */
 export function main(argv: string[], cwd: string = process.cwd(), env: NodeJS.ProcessEnv = process.env, run: Runner = spawnRunner): number {
-  let parsed;
+  let parsed: ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: false; strict: true }>>;
   try {
     parsed = parseArgs({ args: argv, options: OPTIONS, allowPositionals: false, strict: true });
   } catch (e) {

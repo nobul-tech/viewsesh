@@ -27,6 +27,9 @@ const SLOW = { timeout: 60_000 };
 /** The root tsconfig.base.json, by absolute POSIX-style path (TypeScript reads it on every OS). */
 const BASE = path.join(REPO_ROOT, 'tsconfig.base.json').split(path.sep).join('/');
 
+/** The repository's `@types` directory, so generated trees under os.tmpdir() resolve `"types": ["node"]`. */
+const TYPE_ROOTS = path.join(REPO_ROOT, 'node_modules', '@types').split(path.sep).join('/');
+
 /** A new empty directory under os.tmpdir(), removed when the test ends. */
 function tmpDir(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-ts-lint-'));
@@ -165,7 +168,13 @@ test('REQ-BLD-018 a generators config that turns erasableSyntaxOnly off fails an
 test('REQ-BLD-016 every workspace config and the fixture generators config of the repository extend the strict base', () => {
   const r = checkTsconfigs(REPO_ROOT);
   for (const req of ['REQ-BLD-016', 'REQ-BLD-017', 'REQ-BLD-018']) assertNoFinding(r, req);
-  assertChecked(r, ['tsconfig.base.json', 'tools/agent-hooks/tsconfig.json', 'tools/repo-check/tsconfig.json', 'fixtures/synthetic/generators/tsconfig.json']);
+  assertChecked(r, [
+    'tsconfig.base.json',
+    'tools/agent-hooks/tsconfig.json',
+    'tools/ci/tsconfig.json',
+    'tools/repo-check/tsconfig.json',
+    'fixtures/synthetic/generators/tsconfig.json',
+  ]);
 });
 
 // ---------------------------------------------------- REQ-BLD-017 and 018
@@ -177,7 +186,7 @@ function tsProject(t: TestContext, files: Tree): string {
   const dir = tmpDir(t);
   writeTree(dir, {
     'package.json': json({ name: 'ts-fixture', private: true, type: 'module' }),
-    'tsconfig.json': json({ extends: BASE, include: ['**/*.ts'] }),
+    'tsconfig.json': json({ extends: BASE, compilerOptions: { typeRoots: [TYPE_ROOTS] }, include: ['**/*.ts'] }),
     ...files,
   });
   return dir;
@@ -241,10 +250,11 @@ function typecheckScript(args: string[], cwd: string): ToolRun {
 
 // A repository for the entry point: two tools/ workspaces and the fixture
 // generators, each config extending the root base by a relative path, the
-// base a copy of the repository's real tsconfig.base.json. The code imports
-// nothing, so the check needs no @types/node.
+// base a copy of the repository's real tsconfig.base.json, with `typeRoots`
+// pointing at the repository's `@types` so `"types": ["node"]` resolves
+// inside os.tmpdir().
 function typecheckRepo(): Tree {
-  const config = (up: string): string => json({ extends: `${up}tsconfig.base.json`, include: ['**/*.ts'] });
+  const config = (up: string): string => json({ extends: `${up}tsconfig.base.json`, compilerOptions: { typeRoots: [TYPE_ROOTS] }, include: ['**/*.ts'] });
   return {
     'package.json': rootManifestJson(),
     'tsconfig.base.json': fs.readFileSync(path.join(REPO_ROOT, 'tsconfig.base.json'), 'utf8'),

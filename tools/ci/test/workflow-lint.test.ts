@@ -52,6 +52,7 @@ test('REQ-SEC-152 with no actionlint the plan holds no command and an error nami
   const repo = repoWith(t, ['workflows', 'actions']);
   const plan = planWorkflowLint({ repo, ci: false, zizmor: ZIZMOR });
   assert.ok(
+    // biome-ignore lint/complexity/useOptionalChain: the assertion keeps its explicit undefined check as written.
     plan.error !== undefined && plan.error.includes(FETCH_ACTIONLINT),
     `expected an error naming "${FETCH_ACTIONLINT}", got ${JSON.stringify(plan.error)}`,
   );

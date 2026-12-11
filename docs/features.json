@@ -267,7 +267,7 @@
       "id": "F-BLD-016",
       "title": "TypeScript, lint and format: strict base configuration, typecheck of Node-runnable syntax, lint, format check, a test per requirement-enforcing lint rule (RFC-0008)",
       "requirements": ["REQ-BLD-016", "REQ-BLD-017", "REQ-BLD-018", "REQ-BLD-019", "REQ-BLD-020", "REQ-BLD-021"],
-      "status": "failing",
+      "status": "passing",
       "tests": ["tools/repo-check/test/typecheck-lint-format.test.ts"]
     },
     {

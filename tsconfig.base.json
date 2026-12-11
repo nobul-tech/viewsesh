@@ -9,6 +9,6 @@
     "moduleResolution": "nodenext",
     "target": "esnext",
     "lib": ["esnext"],
-    "types": []
+    "types": ["node"]
   }
 }
