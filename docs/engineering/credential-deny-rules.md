@@ -10,7 +10,9 @@ accept. NOT the threat model (RFC-0004). NOT hooks
 ([RFC-0005](../../rfcs/0005-agent-harness.md)). **Audience**: The
 maintainer; contributors changing these files.
 
-v1.3 (2026-12-09, mission 7141-59-accepted-fixes): "Denying MCP tools"
+v1.4 (2026-12-10, mission 7141-83-accept): the leading-dot form is cited as
+RFC-0003 REQ-SEC-106, split from REQ-SEC-101 in RFC-0003 v1.6. v1.3
+(2026-12-09, mission 7141-59-accepted-fixes): "Denying MCP tools"
 records the syntax each harness accepts, from mission 7141-54's probe, and
 that no MCP rule is in the settings (D7141-102). v1.2 (mission 7141-48):
 leading-dot forms of the Gemini CLI token names and the `state.vscdb`
@@ -28,8 +30,8 @@ and [RFC-0003](../../rfcs/0003-ingest-adapters.md) REQ-SEC-101, including the
 copies of `state.vscdb` (`state.vscdb.backup`, `-wal`, `-shm`), `.env.*` and the
 Gemini CLI token files (`oauth_creds.json`, `mcp-oauth-tokens.json`,
 `a2a-oauth-tokens.json`). Each file name is also listed with a leading dot, the
-form REQ-SEC-101 also matches, unless its pattern already covers that form
-(`*.pem`) or starts with a dot (`.env`, `.env.*`); the path
+form RFC-0003 REQ-SEC-106 also matches, unless its pattern already covers that
+form (`*.pem`) or starts with a dot (`.env`, `.env.*`); the path
 `.gemini/config/config.json` is listed as it is. `.claude/settings.json` and
 `.cursor/cli.json` also deny the credential files and directories of OpenSSH,
 the AWS CLI, gcloud, the Azure CLI, Docker, npm, netrc, git's credential store,

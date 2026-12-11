@@ -256,7 +256,12 @@
       "title": "Toolchain: exact Node and npm pins, checksum-verified official Node in CI, engines fields, floor job, exact dependency versions, install-script allow-list (RFC-0008)",
       "requirements": ["REQ-BLD-008", "REQ-BLD-009", "REQ-BLD-010", "REQ-BLD-011", "REQ-BLD-012", "REQ-BLD-013", "REQ-BLD-014", "REQ-BLD-015"],
       "status": "failing",
-      "tests": ["tools/repo-check/test/toolchain.test.ts", "tools/repo-check/test/workflows.test.ts", "tools/repo-check/test/integration/allow-scripts.test.ts"]
+      "tests": [
+        "tools/repo-check/test/toolchain.test.ts",
+        "tools/repo-check/test/workflows.test.ts",
+        "tools/repo-check/test/integration/setup-node.test.ts",
+        "tools/repo-check/test/integration/allow-scripts.test.ts"
+      ]
     },
     {
       "id": "F-BLD-016",
@@ -414,15 +419,28 @@
       "id": "F-BLD-090",
       "title": "Secret-scan scripts: ci:secret-scan over a commit range, merge commits included, and tracked files; secret-scan over staged changes (RFC-0008)",
       "requirements": ["REQ-BLD-090", "REQ-BLD-092"],
-      "status": "failing",
-      "tests": ["tools/ci/test/integration/secret-scan.test.ts", "tools/repo-check/test/integration/secret-scan.test.ts"]
+      "status": "passing",
+      "tests": ["tools/ci/test/secret-scan.test.ts", "tools/ci/test/integration/secret-scan.test.ts"]
     },
     {
       "id": "F-BLD-091",
       "title": "Toolchain pins: ci:fetch-tool, pins that agree with tool-pins.json and the records, daily pin-bump pull requests (RFC-0008)",
       "requirements": ["REQ-BLD-091", "REQ-BLD-093", "REQ-BLD-094"],
       "status": "failing",
-      "tests": ["tools/ci/test/fetch-tool.test.ts", "tools/repo-check/test/tool-pins.test.ts", "tools/ci/test/pin-bump.test.ts"]
+      "tests": [
+        "tools/ci/test/fetch-tool.test.ts",
+        "tools/ci/test/archive.test.ts",
+        "tools/ci/test/pins.test.ts",
+        "tools/repo-check/test/pins.test.ts",
+        "tools/ci/test/pin-bump.test.ts"
+      ]
+    },
+    {
+      "id": "F-BLD-104",
+      "title": "CI version step: ci:versions prints and checks the Node, bundled SQLite and Python releases a job runs (RFC-0008)",
+      "requirements": ["REQ-BLD-104"],
+      "status": "passing",
+      "tests": ["tools/ci/test/versions.test.ts"]
     }
   ]
 }

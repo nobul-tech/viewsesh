@@ -4,6 +4,27 @@ How viewsesh acquires, preserves, verifies and presents AI-agent
 transcripts, written so an examiner or expert can describe and reproduce it.
 Not legal advice.
 
+v0.12 (2026-12-10, mission 7141-83-accept): the app asks the user to
+confirm a synced or unknown library location at every open until
+confirmed, and the CLI refuses it without that confirmation or
+`--allow-synced` (D7141-154; RFC-0013 v1.6). Doc review 745c-11: the
+confirmation hashes the real path, and the paragraph is split into
+sentences.
+v0.11 (2026-12-09, mission 7141-74-files-logging-rfc): "Files, logs and
+copies of a library", from
+[RFC-0013](../rfcs/0013-application-files-and-logging.md), "Changes other
+documents need": where viewsesh keeps its files, product logs as
+non-evidence with their caps and retention, the hand-over as the
+supported copy of a library and what its hash covers, and derived data
+kept out of backups. Like v0.10, it records RFC designs ahead of the
+code. Doc review fef5-14 added unknown file systems and the CLI's
+warning, that the path hashes are plain, and what stays in backups;
+conformance review fef5-11: the confirmation covers the sync folders
+viewsesh detects, not every one.
+v0.10 (2026-12-09, mission 2e00-15-amend-rfc2): search's derived values
+(the `search-*-v1` methods) and two known limitations of search, from
+[RFC-0012](../rfcs/0012-search.md), "Changes other documents need". They
+record RFC-0012's design ahead of the code, which does not exist yet.
 v0.9 (2026-12-09): citations follow the requirement splits of RFC-0001 v1.12
 and RFC-0002 v1.11, one obligation per ID (mission 7141-63-req-splits).
 v0.8 (2026-12-09): builds that change between acquisitions (RFC-0010),
@@ -102,6 +123,46 @@ acquisitions made by several builds:
 - A lab that must keep one version for a matter turns updates off
   (RFC-0010 REQ-UPD-003, 004).
 
+## Files, logs and copies of a library
+
+viewsesh keeps the default library, its settings, logs written while no
+library is open, and rebuildable caches where
+[RFC-0013](../rfcs/0013-application-files-and-logging.md) names them for
+each OS ("Locations"). A library the user places elsewhere is refused on
+a network file system. For one in a sync client's folder that viewsesh
+detects, or on a file system it does not recognise, the app asks the
+user to confirm it at every open until the user does, and records the
+confirmation as the SHA-256 of the location's checked path (RFC-0013
+REQ-SEC-534); declining opens no library there. The CLI refuses such a
+location unless the app has confirmed it or the command is given
+`--allow-synced`, and warns when it uses one (D7141-132, D7141-154;
+RFC-0013 REQ-SEC-515 to 517, 534 to 537). viewsesh does not yet detect
+every sync client's folders, and the first-run notice names those it
+misses (RFC-0013, "Location checks").
+
+- **Product logs are not evidence.** They record what viewsesh did as
+  typed events (counts, hashes, codes), with no record text and paths
+  only as plain SHA-256 hashes, which anyone who guesses a path can match
+  (D7141-134). Each log file and each log directory is capped, and files
+  older than 30 days are deleted, each deletion logged (D7141-129). The
+  custody log in `viewsesh.db` is the record of what happened to the
+  evidence; a product log helps diagnose a failure.
+- **Copying a library.** A backup or file copy taken while viewsesh runs
+  can hold `viewsesh.db` and its write-ahead log from different moments
+  and then may not open
+  ([SQLite, "How To Corrupt"](https://www.sqlite.org/howtocorrupt.html)).
+  The supported copy is a hand-over (`viewsesh handover`, RFC-0002
+  REQ-PRV-036), one file that SQLite's `VACUUM INTO` writes with the
+  library's logical content. Its SHA-256 covers that file, a logical
+  copy, not the bytes of the library's own files; the content roots and
+  custody entries it holds verify as they do in the library.
+- **Derived data stays out of backups.** The search index (`index/`) and
+  working copies (`work/`) are marked for backups and OS indexers to skip,
+  as far as each OS's tools allow, and viewsesh rebuilds them from
+  `viewsesh.db`. `viewsesh.db` and `logs/` stay in backups (D7141-133;
+  RFC-0013 REQ-SEC-523); RFC-0013, "Backups and indexers", lists what
+  each OS still backs up or indexes.
+
 ## Integrity manifest (D7141-011)
 
 - SHA-256 per record, per source file and per session.
@@ -184,6 +245,11 @@ differs (RFC-0001 REQ-EXP-025).
 | `usage-last-of-group` | The token usage of an API response split over several Claude Code records: the last record of its `message.id` group | RFC-0002 REQ-PRV-038 |
 | `id`, `sidecar-id`, `path-id`, `position` | Links between transcripts and between records: by an ID in the record, an ID in a sidecar, an ID in the occurrence path, or by position | RFC-0003 REQ-ING-014 |
 | `markdown-export-v1` | A session's Markdown file from its export data file | RFC-0009; "Markdown export" below |
+| `search-exact-v1`, `search-variants-v1`, `search-spelling-v1`, `search-near-spelling-v1` | Keyword results by tier: exact words, accent and word-form variants, a spelling correction, near spellings | RFC-0012 REQ-SRC-001 to 006, 121 to 130 |
+| `search-filter-v1` | Records kept by a filter or a `<field>:<value>` operator | RFC-0012 REQ-SRC-100 to 104, 136 to 140 |
+| `search-semantic-v1`, `search-more-like-this-v1` | Semantic results from the named generation's model, and from a record's own vector | RFC-0012 REQ-SRC-015, 020, 148, 155 to 157 |
+| `search-fusion-rrf-v1` | The order of a result list: exact matches first, then reciprocal rank fusion with k = 60 within each group | RFC-0012 REQ-SRC-030 |
+| `search-collapse-v1` | One result per record hash per session | RFC-0012 REQ-SRC-012 |
 
 Each other derived value, such as a count or a time range in the library
 view, gets its row here with its first test (RFC-0001 REQ-UI-008, 103).
@@ -241,6 +307,11 @@ list is fixed here rather than taken from one.
 - A screenshot's provenance band shows what the screen showed; it is not a
   check. Its values are verified against the store or an export with
   `viewsesh verify`, never read off the image.
+- A search that finds nothing shows no match by the methods it ran, not
+  that the text is absent; semantic search, an alpha, can miss relevant
+  records, and its results may differ between platforms (RFC-0012).
+- Keyword search folds case by Unicode 6.1, stems English only, and does
+  not split Chinese, Japanese or Thai runs into words (RFC-0012).
 
 ## Planned additions
 

@@ -717,7 +717,10 @@ describe('API request log and byte cases (bytes.ts)', () => {
     const buf = contentOf(spec('claude-code/json-numbers'), 'input/cc-json-numbers.jsonl');
     const text = buf.toString('utf8');
     for (const tok of ['1e400', '0.10', '-0', '9223372036854775809']) {
-      const re = new RegExp(`[:\\[,]${tok.replace(/[.]/g, '\\.')}[,\\]}]`);
+      // Every regular-expression metacharacter of the token is escaped
+      // (CodeQL js/incomplete-sanitization, mission 305f-15-ci).
+      const escaped = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`[:\\[,]${escaped}[,\\]}]`);
       assert.match(text, re, tok);
     }
     assert.match(text, /:"true"[,}]/);

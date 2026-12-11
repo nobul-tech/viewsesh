@@ -23,7 +23,12 @@
     "test:unit": "node --test \"tools/*/test/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\"",
     "typecheck": "node tools/repo-check/src/typescript.ts",
     "guard": "node tools/agent-hooks/src/corpus-guard.ts",
-    "attest": "node tools/agent-hooks/src/attest/cli.ts"
+    "attest": "node tools/agent-hooks/src/attest/cli.ts",
+    "ci:fetch-tool": "node tools/ci/src/fetch-tool.ts",
+    "ci:secret-scan": "node tools/ci/src/secret-scan.ts",
+    "secret-scan": "node tools/ci/src/secret-scan.ts --staged",
+    "ci:workflow-lint": "node tools/ci/src/workflow-lint.ts",
+    "ci:versions": "node tools/ci/src/versions.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",

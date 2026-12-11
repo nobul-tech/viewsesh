@@ -51,11 +51,11 @@ How the desktop app keeps itself current
 - **Turning it off.** The settings offer automatic (the default), notify
   only and off, each in force without a restart. Setting the environment
   variable `VIEWSESH_UPDATES=off`, or creating a file named `updates-off`
-  in the app's user-data directory, stops every check whatever the
-  setting says, and the settings name the switch in force. Leaving
-  automatic mode deletes a downloaded update that has not been installed.
-  Development builds never check, and test builds check only a test feed
-  they are given.
+  in viewsesh's config folder, stops every check whatever the setting
+  says, and the settings name the switch in force. Leaving automatic mode
+  deletes a downloaded update that has not been installed. Development
+  builds never check, and test builds check only a test feed they are
+  given.
 
 ## What it reads
 
@@ -79,8 +79,21 @@ How the desktop app keeps itself current
 
 viewsesh keeps what it ingests in one library folder on your machine. Its
 location is `VIEWSESH_HOME` when set, else the location you choose in
-settings, else `library/` under the app's user-data directory. The library
-holds, in a SQLite database and product logs:
+settings, else `library/` in viewsesh's data folder (where each kind of
+file lives on each OS: [RFC-0013](rfcs/0013-application-files-and-logging.md),
+"Locations"). viewsesh refuses a library on a network file system. For
+one in a sync client's folder that it detects, such as iCloud Drive on
+macOS or OneDrive on Windows, or on a disk whose type it does not
+recognise, the app asks you to confirm it at every open until you do,
+and keeps your confirmation as the SHA-256 of the location's path, not
+the path itself. Anyone who guesses the path can match that hash, as with
+the path hashes in logs (D7141-134). The CLI refuses such a location
+unless you confirmed it in the app or give the command `--allow-synced`
+(D7141-132, D7141-154). viewsesh does not yet detect every sync client's
+folders, and on Linux it detects none; the first-run notice names the
+sync clients it does not detect (RFC-0013, "Location checks").
+
+The library holds, in SQLite databases and product logs:
 
 - the bytes of the copied files (each distinct line once; other files
   whole) and the records parsed from them, with a full-text search index
@@ -92,15 +105,50 @@ holds, in a SQLite database and product logs:
   extended-attribute names with hashes of their values
 - a custody log of ingests, exports, checks and other library events, each
   naming the OS user and host
-- product logs, with no transcript content
+- product logs: typed events with no transcript content, naming each path
+  only by its plain SHA-256 hash, which anyone who guesses the path can
+  match (D7141-134). Each log file and each log folder is capped, and logs
+  older than 30 days are deleted, each deletion logged (D7141-129). While
+  no library is open, logs go to viewsesh's own state folder instead.
 
-The library is not encrypted (D7141-028). Its files are readable only by
-your OS user, but OS backups may copy them; on first run the app says so
-and offers another location.
+The library is not encrypted (D7141-028). On macOS and Linux its files are
+readable only by your OS user; on Windows they keep the access rules of
+the folder they are in (D7141-135). OS backups may copy `viewsesh.db` and
+the logs; viewsesh keeps the files it can rebuild (the search index and
+working copies) out of backups and OS search indexes where the OS allows
+(D7141-133). On macOS, Spotlight may index the names and sizes of
+viewsesh's files in Application Support, the default library's included,
+and extracts no text from them (RFC-0013, "Backups and indexers"). On
+first run the app says what your OS may still back up or index, and
+offers another location.
 
-Downloaded updates wait in an `updates` folder in the app's user-data
-directory, outside the library and readable only by your OS user, until
-they are installed or discarded.
+Search runs on your machine. Semantic search uses a model bundled with
+the app and sends nothing anywhere. Whether or not semantic search is on,
+viewsesh keeps vectors derived from transcript text in the
+`index/search.db` files of the library folder, unencrypted like the rest
+of the library; they may reveal some of that text. viewsesh keeps no
+history of your searches. Remove Search Index, in the settings, deletes
+those files, and the app then builds a new index from the library while
+it runs ([RFC-0012](rfcs/0012-search.md)).
+
+Downloaded updates wait in an `updates` folder in viewsesh's cache folder,
+outside the library, until they are installed or discarded. On macOS and
+Linux they are readable only by your OS user; on Windows they keep the
+access rules of the folder they are in, as the library's files do.
+
+## Crash data
+
+Release builds of viewsesh never start Electron's crash reporter, so they
+send no crash reports and are designed to write no memory dumps
+(D7141-130); a test on each OS is still to confirm that Electron's crash
+handler then writes none (RFC-0013, Unresolved question 7). A crash
+leaves a record in the product log where viewsesh can still write one
+and, when the process that writes the library, the app window or an
+export window exits unexpectedly, a `process-exit` entry in the custody
+log. Your OS's own crash reporting (macOS crash reports, Windows Error
+Reporting, Ubuntu's apport) stays as you set it; when viewsesh crashes,
+the OS may keep a copy of viewsesh's memory, which can hold transcript
+text.
 
 ## Secrets in transcripts
 
@@ -125,15 +173,32 @@ what you write with it:
   the export names, without blocking the export
   ([RFC-0009](rfcs/0009-session-exports.md)).
 - `viewsesh handover` writes the whole library to one file.
+- Help > Copy Diagnostics and `viewsesh diagnostics` give versions,
+  settings, library sizes and counts, and recent error codes for a bug
+  report, with no transcript text and the library's path only as a hash;
+  Help > Show Logs Folder shows the logs, which you can attach.
 
-Review either before you share it.
+Review each before you share it.
 
 ## Deleting your data
 
-v0.1 has no command that deletes stored data. To delete everything, quit
-viewsesh, delete the library folder, and delete the app's user-data
-directory, which holds its settings and any downloaded update. Exports and
-hand-over files are separate: delete them where you wrote them.
+v0.1 has no command that deletes stored data. Remove Search Index deletes
+only the derived search index files, which the app builds again from the
+library ("What it stores"). To delete everything, quit viewsesh, delete
+the library folder, and delete viewsesh's own folders (config, data,
+state and cache), which hold its settings, logs, caches and any
+downloaded update: on macOS `~/Library/Application Support/viewsesh` and
+`~/Library/Caches/viewsesh`, and the preferences file macOS writes for
+it, `~/Library/Preferences/tech.nobul.viewsesh.plist`; on Windows
+`%LOCALAPPDATA%\nobul\viewsesh`, and uninstalling viewsesh deletes its
+install folder, `%LOCALAPPDATA%\viewsesh`; on Linux `viewsesh` in
+`~/.config`, `~/.local/share`, `~/.local/state` and `~/.cache` (or the
+folders your `XDG_*` variables name). On Linux, the font, graphics and
+certificate libraries viewsesh uses also write to folders that other
+apps share: `fontconfig` and `mesa_shader_cache` in `~/.cache`, and
+`pki/nssdb` in `~/.local/share`; deleting them affects those apps too
+(RFC-0013, "Locations"). Exports and hand-over files are separate:
+delete them where you wrote them.
 
 ## Questions
 
