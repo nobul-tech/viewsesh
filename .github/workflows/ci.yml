@@ -2,24 +2,31 @@
 # Pull requests wait only on fast Linux jobs, with `npm run check` run
 # locally before the push; the macOS and Windows tests run in platforms.yml
 # after a merge to `main` and nightly (D7141-095). Jobs so far: guard
-# (corpus guard and gitleaks), test (npm test on the Ubuntu 24.04 and 26.04
-# runners, D7141-085), trailers (on a push to `main` only: RFC-0007
+# (corpus guard and secret scan), test (`npm test` on the Ubuntu 24.04 and
+# 26.04 runners, D7141-085), trailers (on a push to `main` only: RFC-0007
 # `attest check-commit` on the pushed commit with the pushing account's
-# login as --author-login, REQ-HRN-101), workflow-lint
-# (zizmor and actionlint) and ci-ok, the check the `main` ruleset
-# requires. RFC-0008's check job and the trailers job's pull-request part
-# (REQ-BLD-086) arrive with the scaffolding that adds their npm scripts. Its
-# floor, electron, capability, e2e, package and bootstrap jobs belong to
-# platforms.yml (RFC-0008, "CI workflows") and arrive there the same way;
-# the floor job's Node is 24.24.0, a security release under D7141-070 (age
-# met from 2027-01-08T08:56:39Z; docs/engineering/tool-evaluations/node.md).
-# Runners are named by version, never `-latest`. Every Action is pinned
-# by full commit SHA and each release binary by SHA-256, re-resolved with
-# `gh api` on 2026-12-09 (REQ-SEC-152). The three `actions/*` Actions are
-# approved by explicit exception for the advisories in the npm packages
-# they bundle (D7141-093); with the scaffolding, setup-node gives way to a
-# checksum-verified download of the official Node binaries. Untrusted
-# values reach `run:` only through `env:` (REQ-BLD-053).
+# login as --author-login, REQ-HRN-101), workflow-lint (zizmor and
+# actionlint) and ci-ok, the check the `main` ruleset requires. RFC-0008's
+# check job and the trailers job's pull-request part (REQ-BLD-086) arrive
+# with the scaffolding that adds their npm scripts. Its floor, electron,
+# capability, e2e, package and bootstrap jobs belong to platforms.yml
+# (RFC-0008, "CI workflows") and arrive there the same way.
+# Every Node job sets up Node through ./.github/actions/setup-node, which
+# downloads the official Node archive of the .node-version release and
+# checks its SHA-256 against .github/tool-pins.json, then installs the
+# packageManager npm (REQ-BLD-009, REQ-BLD-010; setup-node gave way to it,
+# D7141-093). The workflows call the action in the `./` form that RFC-0008
+# and the REQ-BLD-010 check name; zizmor's self-repository audit, which
+# suggests GitHub's `$/` form, is ignored on those lines until a change
+# moves the RFC, the check and the workflows together.
+# Release binaries of the approved tools (gitleaks, actionlint,
+# gh) come through `npm run ci:fetch-tool`, which checks each against the
+# SHA-256 tool-pins.json pins (REQ-BLD-091, D7141-113), and every checking
+# step runs a contract script (REQ-BLD-030). Runners are named by version,
+# never `-latest`. Every Action is pinned by full commit SHA (REQ-SEC-152);
+# checkout and setup-python are approved by explicit exception for the
+# advisories in the npm packages they bundle (D7141-093). Untrusted values
+# reach `run:` only through `env:` (REQ-BLD-053).
 name: ci
 
 on:
@@ -46,9 +53,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see the header
       - name: Corpus guard over every commit of the pull request
         if: github.event_name == 'pull_request'
         env:
@@ -66,43 +71,24 @@ jobs:
         run: npm run guard -- --range "$BEFORE_SHA..$AFTER_SHA"
       - name: Corpus guard over the tree
         run: npm run guard -- --tree
-      # gitleaks for REQ-SEC-154, approved by D7141-063: the official release
-      # archive, checked against the SHA-256 its evaluation record pins
-      # (docs/engineering/tool-evaluations/gitleaks.md). Findings are
-      # redacted (D7141-043). gitleaks reads commits with `git log -p`, which
-      # prints no patch for a merge commit unless asked: every history scan
-      # passes `--diff-merges=first-parent`, as the corpus guard does, and the
-      # tree is scanned too (RFC-0008, "Bring-up").
-      - name: Install gitleaks 8.30.1 (SHA-256 pinned)
-        env:
-          GITLEAKS_VERSION: "8.30.1"
-          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
-        run: |
-          curl -fsSLo "$RUNNER_TEMP/gitleaks.tar.gz" \
-            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check --strict
-          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
-      - name: Secret scan of every commit of the pull request
+      # gitleaks for REQ-SEC-154, approved by D7141-063, at the release and
+      # SHA-256 tool-pins.json pins. ci:secret-scan scans the commits with
+      # `--diff-merges=first-parent`, so a merge commit's own changes are
+      # read, then the tree of the last commit; findings are redacted
+      # (REQ-BLD-090, D7141-043).
+      - name: Fetch gitleaks (SHA-256 pinned)
+        run: npm run ci:fetch-tool -- gitleaks
+      - name: Secret scan of every commit of the pull request, and its tree
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: >-
-          "$RUNNER_TEMP/gitleaks" git --no-banner --redact
-          --config .gitleaks.toml
-          --log-opts="--full-history --diff-merges=first-parent ${BASE_SHA}..${HEAD_SHA}" .
-      - name: Secret scan of the history of the pushed commit
+        run: npm run ci:secret-scan -- "$BASE_SHA..$HEAD_SHA"
+      - name: Secret scan of the history of the pushed commit, and its tree
         if: github.event_name == 'push'
         env:
           AFTER_SHA: ${{ github.sha }}
-        run: >-
-          "$RUNNER_TEMP/gitleaks" git --no-banner --redact
-          --config .gitleaks.toml
-          --log-opts="--full-history --diff-merges=first-parent ${AFTER_SHA}" .
-      - name: Secret scan of the tree
-        run: >-
-          "$RUNNER_TEMP/gitleaks" dir --no-banner --redact
-          --config .gitleaks.toml .
+        run: npm run ci:secret-scan -- "$AFTER_SHA"
 
   test:
     name: test (${{ matrix.os }})
@@ -121,15 +107,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see the header
+      - name: Install dependencies
+        run: npm ci
       # The standard-library Python test oracles run from the TypeScript
       # tests, under the exact release .python-version names (REQ-BLD-078,
       # D7141-058); no Python package is installed.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: .python-version
+      # The secret-scan tests (REQ-BLD-090, 092) run the pinned gitleaks.
+      - name: Fetch gitleaks (SHA-256 pinned)
+        run: npm run ci:fetch-tool -- gitleaks
+      - name: Print and check the Node, SQLite and Python versions
+        run: npm run ci:versions
       - name: Tests
         run: npm test
 
@@ -139,9 +130,11 @@ jobs:
   # not by the agent identity passes when GitHub resolves its author to
   # the pushing account's login (--author-login, D7141-104). check-commit
   # asks GitHub with `gh api`, signed in by the job's read-only token; no
-  # tracked file holds an address. The pull-request part, the commits a
-  # pull request adds (RFC-0008 REQ-BLD-086), arrives with the
-  # scaffolding; until then the job is skipped on pull requests.
+  # tracked file holds an address. gh is the pinned release that
+  # ci:fetch-tool puts first on PATH, in place of the runner image's copy
+  # (D7141-113). The pull-request part, the commits a pull request adds
+  # (RFC-0008 REQ-BLD-086), arrives with the scaffolding; until then the
+  # job is skipped on pull requests.
   trailers:
     name: trailers
     if: github.event_name == 'push'
@@ -153,25 +146,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-      # gh for check-commit's `gh api` call: the official release archive,
-      # checked against the SHA-256 its evaluation record pins
-      # (docs/engineering/tool-evaluations/gh.md) and put first on PATH, in
-      # place of the runner image's copy, which moves with each weekly image.
-      - name: Install gh 2.106.0 (SHA-256 pinned)
-        env:
-          GH_CLI_VERSION: "2.106.0"
-          GH_CLI_SHA256: "a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033"
-        run: |
-          curl -fsSLo "$RUNNER_TEMP/gh.tar.gz" \
-            "https://github.com/cli/cli/releases/download/v${GH_CLI_VERSION}/gh_${GH_CLI_VERSION}_linux_amd64.tar.gz"
-          echo "${GH_CLI_SHA256}  $RUNNER_TEMP/gh.tar.gz" | sha256sum --check --strict
-          mkdir "$RUNNER_TEMP/gh-cli"
-          tar -xzf "$RUNNER_TEMP/gh.tar.gz" -C "$RUNNER_TEMP/gh-cli" --strip-components=2 "gh_${GH_CLI_VERSION}_linux_amd64/bin/gh"
-          "$RUNNER_TEMP/gh-cli/gh" --version
-          echo "$RUNNER_TEMP/gh-cli" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see the header
+      - name: Fetch gh (SHA-256 pinned)
+        run: npm run ci:fetch-tool -- gh
       - name: Check the pushed commit's author and trailers
         env:
           AFTER_SHA: ${{ github.sha }}
@@ -181,8 +158,10 @@ jobs:
 
   # zizmor (the REQ-SEC-152 gate) and actionlint (workflow correctness), both
   # approved by D7141-063; see their records in
-  # docs/engineering/tool-evaluations/. zizmor runs with the pedantic persona
-  # (mission 7141-40's Phase 2 run) and fails the job by its exit code.
+  # docs/engineering/tool-evaluations/. zizmor runs as its pinned Action
+  # with the pedantic persona (mission 7141-40's Phase 2 run) and fails the
+  # job by its exit code; ci:workflow-lint runs the pinned actionlint that
+  # ci:fetch-tool installs (RFC-0004 REQ-SEC-152).
   workflow-lint:
     name: workflow-lint
     runs-on: ubuntu-24.04
@@ -198,17 +177,11 @@ jobs:
           version: 1.32.0
           persona: pedantic
           advanced-security: false
-      - name: Install actionlint 1.7.12 (SHA-256 pinned)
-        env:
-          ACTIONLINT_VERSION: "1.7.12"
-          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
-        run: |
-          curl -fsSLo "$RUNNER_TEMP/actionlint.tar.gz" \
-            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
-          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check --strict
-          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see the header
+      - name: Fetch actionlint (SHA-256 pinned)
+        run: npm run ci:fetch-tool -- actionlint
       - name: actionlint
-        run: '"$RUNNER_TEMP/actionlint" -no-color'
+        run: npm run ci:workflow-lint
 
   # The required check: fails unless every other job passed or was skipped
   # by its own event condition (REQ-BLD-051).

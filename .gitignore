@@ -53,6 +53,8 @@ playwright-report/
 blob-report/
 
 # Dependencies and build output
+# Pinned tool binaries that npm run ci:fetch-tool installs (RFC-0008 REQ-BLD-091)
+.tools/
 node_modules/
 dist/
 out/

@@ -5,11 +5,14 @@ open-source projects, papers and organizations worth reading on building
 software with coding agents, each with what it is good for and when it was
 last read. **Scope**: Sources about keeping agents on a project's rules,
 context and instruction files, hooks, skills and subagents, review, test
-integrity and evaluating agent harnesses. NOT findings or recommendations
-(research notes in [docs/research/](../research/README.md), such as
-[7141-71](../research/7141-71-agent-harness.md)). NOT tool approvals
-([tool evaluations](tool-evaluations/README.md)). **Audience**: Maintainers,
+integrity and evaluating agent harnesses. Findings and recommendations live
+in [docs/research/](../research/README.md) (such as
+[7141-71](../research/7141-71-agent-harness.md)), and tool approvals in
+[tool evaluations](tool-evaluations/README.md). **Audience**: Maintainers,
 contributors and coding agents who change viewsesh's agent harness.
+
+v1.1 (2026-12-10), mission 40ff-1-agy-mech: add Google Antigravity organization
+and documentation rows (Read: 2026-12-10).
 
 v1.0 (2026-12-09), mission 7141-71-agent-harness: first version, from
 sources its delegates read on that date; 34 rows re-checked by verifier
@@ -41,6 +44,7 @@ and moved links updated.
 |--------------|-------|----------|------|
 | Anthropic | [Claude Code docs](https://code.claude.com/docs/llms.txt), [engineering](https://www.anthropic.com/engineering), [claude.dev blog](https://claude.dev/blog/) | Claude Code mechanisms; evals; context engineering; harness design | 2026-12-09 |
 | Cursor | [docs](https://docs.grok.com/build/agents-window/rules), [blog](https://cursor.com/blog/agent-best-practices), [changelog](https://grok.com/product/build/changelog) | Rules, hooks, subagents, Bugbot; agent CLI changes | 2026-12-09 |
+| Google Antigravity | [docs index](https://antigravity.google/llms.txt), [changelog](https://antigravity.google/docs/changelog.md) | Antigravity App and `agy` CLI rules, skills, hooks, subagents, permissions, headless mode | 2026-12-10 |
 | Cognition | [Devin docs](https://docs.devin.ai/onboard-devin/agents-md), [blog](https://cognition.com/blog/multi-agents-working) | Agent review, multi-agent lessons, agent end-to-end testing | 2026-12-09 |
 | OpenAI | [Codex docs](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [developer blog](https://developers.openai.com/blog/eval-skills) | `AGENTS.md`, review rules, skill evals, harness engineering | 2026-12-09 |
 | GitHub | [Copilot docs](https://docs.github.com/en/copilot/reference/custom-instructions-support), [blog](https://github.blog/ai-and-ml/github-copilot/how-to-write-a-great-agents-md-lessons-from-over-2500-repositories/) | Instruction files across Copilot surfaces; cloud agent limits | 2026-12-09 |
@@ -63,6 +67,8 @@ and moved links updated.
 | [Rules (Agents Window)](https://docs.grok.com/build/agents-window/rules) | Cursor | `.mdc` frontmatter, team rules, precedence | 2026-12-09 |
 | [AGENTS.md in the agent CLI 2.x](https://docs.grok.com/build/features/project-rules) | Cursor | Rule discovery and `grok inspect` | 2026-12-09 |
 | [Dynamic context discovery](https://cursor.com/blog/dynamic-context-discovery) | Cursor | Static versus on-demand context | 2026-12-09 |
+| [Rules](https://antigravity.google/docs/rules.md) | Google Antigravity | `AGENTS.md`/`GEMINI.md` walk-up, `@[label](path)` includes, `.agents/rules/*.md` triggers and token budgets | 2026-12-10 |
+| [Customization discovery](https://antigravity.google/docs/customization-discovery.md) | Google Antigravity | `.agents/` layout, one-level scan depth, discovery manifests and scope precedence | 2026-12-10 |
 | [Custom instructions with AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md) | OpenAI | Codex discovery order and size budget | 2026-12-09 |
 | [Harness engineering](https://openai.com/index/harness-engineering/) | OpenAI | Repository as system of record; `AGENTS.md` as a map | 2026-12-09 |
 | [Rethinking skills and prompts for GPT-6 Astra](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra) | OpenAI | Re-auditing instructions at a model change | 2026-12-09 |
@@ -91,6 +97,11 @@ and moved links updated.
 | [Agent skills](https://docs.grok.com/build/agents-window/skills) | Cursor | Skill paths and compatibility directories | 2026-12-09 |
 | [Agents Window subagents](https://docs.grok.com/build/agents-window/subagents) | Cursor | What a subagent receives; the verifier pattern | 2026-12-09 |
 | [Cloud agent setup](https://docs.grok.com/build/agents-window/cloud-agent/setup) and [configuration in code](https://docs.grok.com/build/agents-window/cloud-agent/configuration-in-code) | Cursor | `.cursor/environment.json` and its resolution order | 2026-12-09 |
+| [Hooks](https://antigravity.google/docs/hooks.md) | Google Antigravity | `.agents/hooks.json` events, camelCase protojson I/O, tool matchers, `Stop` continuation | 2026-12-10 |
+| [Agent skills](https://antigravity.google/docs/skills.md) | Google Antigravity | `.agents/skills/` progressive disclosure, size caps and shared customization token budget | 2026-12-10 |
+| [Custom subagents](https://antigravity.google/docs/subagents.md) | Google Antigravity | `.agents/agents/*.md` frontmatter, tool allowlists, lifecycle states and nesting limit | 2026-12-10 |
+| [Agent permissions](https://antigravity.google/docs/permissions.md) | Google Antigravity | `action(target)` allow/ask/deny lists, precedence, regex token matching and presets | 2026-12-10 |
+| [Dynamic Workflows](https://antigravity.google/docs/dynamic-workflows.md) | Google Antigravity | Python workflow orchestration (`parallel()`, `pipeline()`, custom subagent `type_name`) | 2026-12-10 |
 | [Codex hooks](https://learn.chatgpt.com/docs/hooks) | OpenAI | Trust by hash; fail-open cases | 2026-12-09 |
 | [Codex rules](https://learn.chatgpt.com/docs/agent-configuration/rules) | OpenAI | Command rules with inline should-match examples | 2026-12-09 |
 | [Build skills (Codex)](https://learn.chatgpt.com/docs/build-skills) | OpenAI | `.agents/skills` discovery | 2026-12-09 |
@@ -150,6 +161,7 @@ and moved links updated.
 | [Testing agent skills with evals](https://developers.openai.com/blog/eval-skills) | OpenAI | Trace-based checks and negative cases | 2026-12-09 |
 | [Agent SDK evals](https://docs.grok.com/build/agents-window/agent-sdk/evals) and [hillclimbing](https://docs.grok.com/build/agents-window/agent-sdk/hillclimbing) | Cursor | Smoke and scheduled suites; one change per round | 2026-12-09 |
 | [Run Cursor's agent in your evals](https://docs.grok.com/build/agents-window/evals) | Cursor | Scripted runs of Cursor's agent loop | 2026-12-09 |
+| [Headless mode](https://antigravity.google/docs/cli/headless.md) | Google Antigravity | `agy -p` print mode, `stream-json` traces, `--json-schema` and headless permission behaviour | 2026-12-10 |
 | [Devin session insights](https://docs.devin.ai/product-guides/session-insights) | Cognition | Judging instructions from finished sessions | 2026-12-09 |
 | [Harness quality evaluation](https://www.thoughtworks.com/radar/techniques/harness-quality-evaluation) | Thoughtworks | Tests for guardrails, scheduled evals | 2026-12-09 |
 | [Node.js test runner snapshots](https://nodejs.org/docs/latest-v24.x/api/test.html) | Node.js | Golden files with no dependency | 2026-12-09 |

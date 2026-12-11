@@ -21,6 +21,14 @@ records mission 7141-40's 45.6.2 run. Then delegate c324-18-ff-electron:
 REQ-SEC-151 as RFC-0004 v1.6 words it, RFC-0001 v1.7's 45.6.2, the
 repository's `min-release-age` (RFC-0008 v1.1) in the install command, and
 the update process in Electron's role.
+v1.2 (2026-12-10), mission 305f-7-records-v2: "Fit with viewsesh" names
+the CLI's Node floor as 24.24.0, the release `.github/tool-pins.json`
+names (D7141-112), in place of 24.15, and says REQ-STO-005, not
+REQ-CLI-006, covers Electron's own Node (session commander's ruling).
+v1.3 (2026-12-10), independent doc review 305f-7-docrev3-eb: the "Node
+floor" bullet says `.github/tool-pins.json` arrives with pull request #47,
+cites RFC-0001 v1.18 (where REQ-CLI-006 holds under plain Node), and says
+packaged `--cli` mode runs on Electron's Node, below the floor.
 
 Status: approved by the commander on 2026-12-09 (D7141-069), at the version
 this record pins: 45.6.2, under D7141-070. Phase 2 test: run by mission
@@ -183,8 +191,14 @@ every platform D7141-059 supports (RFC-0008 v1.1, "Supported platforms").
 
 - D7141-046 chooses Electron; RFC-0001 v1.7 "Versions and patches" names
   45.6.2 (Node 24.23, Chromium 156; pinned under D7141-070), moving to 46
-  when it is stable. The bundled Node of every version above
-  meets the CLI floor of Node 24.15 (REQ-CLI-006).
+  when it is stable.
+- Node floor: REQ-CLI-006 sets the CLI's floor under plain Node, the
+  release `.github/tool-pins.json` names (pull request #47, open when
+  written): 24.24.0 (D7141-112; RFC-0001 v1.18, "Versions and patches").
+  In packaged `--cli` mode the CLI runs on Electron 45.6.2's own Node,
+  24.23.0, below that floor until an Electron release carries 24.24.0 or
+  later; REQ-STO-005 covers it, running the core under the bundled
+  Electron Node.
 - REQ-STO-005: see the table above.
 - REQ-SEC-015: `webUtils.getPathForFile(file)` exists (renderer and
   preload); for a `File` "constructed in JS and is not backed by a file on

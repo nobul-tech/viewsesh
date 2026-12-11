@@ -6,10 +6,10 @@ Index of viewsesh design proposals. Process:
 | RFC | Title | Status |
 |-----|-------|--------|
 | [0000](0000-rfc-process.md) | RFC-lite process | Accepted |
-| [0001](0001-architecture.md) | Architecture | Proposed |
-| [0002](0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Proposed |
-| [0003](0003-ingest-adapters.md) | Ingest adapters | Proposed |
-| [0004](0004-threat-model.md) | Threat model | Proposed |
+| [0001](0001-architecture.md) | Architecture | Accepted |
+| [0002](0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted |
+| [0003](0003-ingest-adapters.md) | Ingest adapters | Accepted |
+| [0004](0004-threat-model.md) | Threat model | Accepted |
 | [0005](0005-agent-harness.md) | Agent harness | Accepted |
 | [0006](0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed |
 | [0007](0007-agent-attestation.md) | Agent provenance attestation | Accepted |
@@ -18,7 +18,7 @@ Index of viewsesh design proposals. Process:
 | [0010](0010-updates.md) | Updates | Accepted |
 | [0011](0011-user-interface.md) | User interface | Proposed |
 | [0012](0012-search.md) | Search | Proposed |
-| [0013](0013-application-files-and-logging.md) | Application files and logging | Proposed |
+| [0013](0013-application-files-and-logging.md) | Application files and logging | Accepted |
 | [0014](0014-harness-evaluation.md) | Harness evaluation | Proposed |
 
 ## Requirement ID ranges
