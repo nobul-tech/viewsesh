@@ -17,6 +17,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseDocument } from 'yaml';
 import { checkWorkflows } from '../src/workflows.ts';
 import { REPO_ROOT, assertChecked, assertFinding, assertNoFinding, findingsOf, fixtureRepo, json } from './fixture-repo.ts';
 import type { TestContext } from 'node:test';
@@ -1016,4 +1019,13 @@ test('REQ-SEC-152 a composite action step using an unpinned remote Action fails,
 
 test('REQ-SEC-152 the repository workflows and composite actions pin every GitHub Action by full commit SHA', () => {
   assertPasses(checkWorkflows(REPO_ROOT), REQ_SEC_152, REAL);
+});
+
+test("REQ-BLD-112 ci.yml's trailers job holds read-only contents: read and pull-requests: read permissions", () => {
+  const raw = fs.readFileSync(path.join(REPO_ROOT, CI), 'utf8');
+  const doc = parseDocument(raw).toJS() as { jobs?: Record<string, { if?: unknown; permissions?: Record<string, unknown> }> };
+  const trailers = doc.jobs?.trailers;
+  assert.ok(trailers !== undefined, 'ci.yml defines a trailers job');
+  assert.equal(trailers.if, "github.event_name == 'push'");
+  assert.deepEqual(trailers.permissions, { contents: 'read', 'pull-requests': 'read' });
 });

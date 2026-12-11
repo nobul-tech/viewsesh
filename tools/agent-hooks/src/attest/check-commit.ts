@@ -15,6 +15,12 @@ export type CommitFacts = {
    * `needsLogin` is true.
    */
   resolvedLogin?: string;
+  /**
+   * The `user.login` of the merged pull request (`merged_at != null`) whose
+   * `merge_commit_sha` equals this commit, used when `--author-login` matches
+   * a `"merge_app": true` entry in `.github/bot-authors.json` (RFC-0007 REQ-HRN-102).
+   */
+  mergedPrAuthorLogin?: string;
 };
 
 export type CheckOptions = {
@@ -28,6 +34,11 @@ export type CheckOptions = {
    * rule and may carry `Signed-off-by`. No default.
    */
   authorLogin?: string;
+  /**
+   * Allow-listed GitHub logins of entries with `"merge_app": true` in
+   * `.github/bot-authors.json` (RFC-0007 REQ-HRN-102, RFC-0008 REQ-BLD-111).
+   */
+  mergeAppLogins?: string[];
 };
 
 /** `ok` is true when the commit passes; each finding names the rule it breaks. */

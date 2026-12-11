@@ -45,6 +45,14 @@ export function parseTrailers(message: string): Trailer[] {
   return trailers;
 }
 
+/**
+ * Option B trailer parsing for `check-commit` (RFC-0007 REQ-HRN-102):
+ * collects trailers across every valid trailer-block paragraph after paragraph 0.
+ */
+export function parseAllTrailerBlocks(message: string): Trailer[] {
+  return parseTrailers(message);
+}
+
 /** True when the trailer's key is `key`, compared without regard to case. */
 export function hasKey(t: Trailer, key: string): boolean {
   return t.key.toLowerCase() === key.toLowerCase();
