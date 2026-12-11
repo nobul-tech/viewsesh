@@ -36,7 +36,13 @@
       // return, which no JavaScript parser accepts as a module (RFC-0005).
       "!**/.claude/workflows",
       "!**/.scratch",
-      "!**/.viewsesh-dev"
+      "!**/.aitools",
+      "!**/harvesting",
+      "!**/corpus",
+      "!**/.corpus-out",
+      "!**/.viewsesh",
+      "!**/.viewsesh-dev",
+      "!**/.tools"
     ]
   },
   // Settings measured against the code before the first format: two-space
