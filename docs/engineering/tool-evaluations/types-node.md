@@ -18,6 +18,12 @@ v1.1 (2026-12-11), mission 40ff-9-pr25: records approval (D7141-144),
 pinning at 26.6.6 in pull request #25 (`tsconfig.base.json` `"types":
 ["node"]` and `npm run typecheck` wired into `npm run check`), and
 `tools/ci` joining the type-checked projects (four projects, 0 errors).
+v1.2 (2026-12-11), independent doc review 9860-1-docrev-types-node: updated
+"The version line" to note `.github/dependabot.yml` already exists without
+the `@types/node` major-update `ignore` entry and that all four projects in
+pull request #25 type-check cleanly; aligned "Alternatives" with the
+three-project Phase 2 baseline; matched the full section title in "Open
+questions"; wrapped S5's URL within 80 columns.
 
 Status: approved as an exact root dev dependency by the commander on
 2026-12-09 (D7141-144), pinned at 26.6.6 in pull request #25 (resolving
@@ -117,15 +123,15 @@ The pin follows `.node-version`'s major: 26.x while Node 26 is pinned, and
 a pull request that moves `.node-version` to a new major moves this pin to
 that major too. The declarations' minor (26.6) trails the runtime's
 (26.15.0): an API that Node added in 26.7 to 26.15 may have no declaration
-yet. The three projects of the Phase 2 test type-check with no
-declaration missing.
+yet. The three projects of the Phase 2 test, and all four projects in pull
+request #25 (`tools/ci` included), type-check with no declaration missing.
 
 Dependabot's daily version updates (RFC-0008 REQ-BLD-068) propose the
 newest release that meets the age, whatever its major, so once
 `@types/node` 27 exists it would propose 27 for a Node 26 runtime. An
 `ignore` entry for major updates of `@types/node` in
-`.github/dependabot.yml` keeps the pin on the runtime's line; the
-scaffolding writes that file.
+`.github/dependabot.yml` keeps the pin on the runtime's line (the file
+does not hold that entry yet).
 
 ### The 24.x floor of `packages/core` and `packages/cli`
 
@@ -375,8 +381,8 @@ run.
 
 ## Alternatives
 
-- **No Node types**: the check reports 707 errors over the three projects,
-  so REQ-BLD-017 cannot pass.
+- **No Node types**: the check reported 707 errors over the three projects
+  of the Phase 2 test, so REQ-BLD-017 cannot pass.
 - **`@types/node` 26.6.11**, the latest: meets the age from
   2026-12-26T00:49:59Z; Dependabot moves the pin then.
 - **The 24 line as the only copy**: the tools and the fixture generators
@@ -390,11 +396,11 @@ run.
 ## Open questions
 
 - RFI 305f-12-1: should `packages/core` and `packages/cli` type-check
-  against Node 24's declarations as well (section "The 24.x floor")?
-  Suggested answer: one 26.x copy now; the pull request that creates
-  those workspaces tries the second pin with a must-fail test (a 26-only
-  API in the core) and adopts it only if each workspace resolves its own
-  copy and the app's check still passes.
+  against Node 24's declarations as well (section "The 24.x floor of
+  `packages/core` and `packages/cli`")? Suggested answer: one 26.x copy
+  now; the pull request that creates those workspaces tries the second pin
+  with a must-fail test (a 26-only API in the core) and adopts it only if
+  each workspace resolves its own copy and the app's check still passes.
 
 ## Sources
 
@@ -420,7 +426,8 @@ Accessed 2026-12-09 (UTC). Registry and API queries are read-only.
   `...&affects=undici@8.9.0` (18), and
   `gh api repos/DefinitelyTyped/DefinitelyTyped/security-advisories`
   (none), 21:10Z
-- S5: <https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/README.md>,
+- S5:
+  <https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/README.md>,
   read with the chrome-devtools MCP, 21:10Z: the relationship to the
   `@types` packages, publishing time, versioning, `nonNpm`, the bar for
   changes to popular packages, and "This project is licensed under the MIT
