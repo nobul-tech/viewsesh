@@ -8,3 +8,9 @@ fixtures/synthetic/** -text
 *.png binary
 *.icns binary
 *.ico binary
+
+# Generated harness artifacts (RFC-0005 REQ-HRN-066)
+.agents/** linguist-generated=true
+.claude/agents/** linguist-generated=true
+.cursor/agents/** linguist-generated=true
+.cursor/rules/** linguist-generated=true

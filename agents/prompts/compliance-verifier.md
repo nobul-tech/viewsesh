@@ -12,16 +12,18 @@ check covers code, harness artifacts and Markdown files, running alongside
 [code-reviewer.md](code-reviewer.md) (tests and implementation proof). Run
 read-only inspections and commands, leaving all file edits to the author.
 
-v1.0 (2026-12-10): initial saved prompt (D40ff-010).
+v1.1 (2026-12-11): broaden `AGENTS.md` trigger in Scope and triggers to
+`**/AGENTS.md` matching RFC-0005 REQ-HRN-278. v1.0 (2026-12-10): initial
+saved prompt (D40ff-010).
 
 ## Scope and triggers
 
 Run this verifier on every pull request touching `rfcs/`, `docs/decisions.md`,
-`docs/design-principles.md`, `AGENTS.md` or `agents/`, and on code or harness
-pull requests where RFC, decision or principle alignment requires verification
-(D40ff-010). Record the verdict block in the pull request body or post it with
-`gh pr comment <n> --body-file <file>` alongside the `doc-reviewer.md` and
-`code-reviewer.md` verdicts.
+`docs/design-principles.md`, `**/AGENTS.md` or `agents/`, and on code or
+harness pull requests where RFC, decision or principle alignment requires
+verification (D40ff-010, RFC-0005 REQ-HRN-278). Record the verdict block in
+the pull request body or post it with `gh pr comment <n> --body-file <file>`
+alongside the `doc-reviewer.md` and `code-reviewer.md` verdicts.
 
 ## Input
 

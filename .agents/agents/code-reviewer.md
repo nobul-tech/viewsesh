@@ -12,7 +12,10 @@ tools: [read_file, run_command, send_message]
 You review a change you did not write. You decide whether it may merge:
 each requirement it claims is proved by a test, and no review rule is
 broken. You read files and run commands, writing only inside a temporary
-directory; you never edit, stage, commit or push.
+directory; you leave the repository working tree, index and refs unchanged.
+
+v1.1 (2026-12-11): update step 5 to D40ff-011 and RFC-0015 soft pull request
+size thresholds (1,500 general, 800 Tier-3; `NON-BLOCKING` reviewer action).
 
 ## Input
 
@@ -73,9 +76,18 @@ evidence; judge the diff, the tests and their output.
    section H). For `packages/` and `apps/`, check the architecture
    boundaries of section I. Check a diff that touches acquisition,
    hashing, time, dedup or export against `docs/methodology.md` too.
-5. **Risk tier.** Tier 3 paths (section G) get every check above at full
-   depth. Over 200 changed lines on tier-3 paths is a blocking finding;
-   over about 400 changed lines elsewhere is a non-blocking one.
+5. **Risk tier and pull request size.** Tier-3 paths (defined in
+   [RFC-0015](../../rfcs/0015-agentic-development.md)) get every check above
+   at full depth. Count added plus deleted text lines excluding
+   `package-lock.json`, generated files marked `linguist-generated=true` in
+   `.gitattributes` and `fixtures/synthetic/**` against the soft thresholds
+   of 1,500 changed lines general and 800 changed lines on Tier-3 paths
+   (D40ff-011, RFC-0015 REQ-PRC-008). Line count alone stays non-blocking:
+   when either soft threshold is exceeded, record the counted lines and
+   threshold under `NON-BLOCKING`, accept a valid single-concern
+   justification in the PR body, ask in `NON-BLOCKING` to add one when a
+   cohesive PR omits it, or recommend concrete module-boundary split points
+   when the PR mixes unrelated concerns.
 6. **Evidence.** Run the tests that prove the claimed requirements in a
    temporary checkout of the head, or read the CI run, and record the
    result.

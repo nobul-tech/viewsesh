@@ -3,6 +3,75 @@
 Where work stands: each entry lists done, next and blocked. Entry order
 and when to add one: [docs/AGENTS.md](AGENTS.md).
 
+## 2026-12-11: session 893905db (session commander 40ff)
+
+- **Done:**
+  - Phase 1 (session 7141 handoff and Antigravity research, 2026-12-10 to
+    2026-12-11): merged #53 (`60efe56`, 7141 wind-down progress log), #48
+    (`a31b6dd`, RFC-0008 v1.16 gate and scheduled eval jobs), #54
+    (`116bc1c`, empirical Antigravity harness research), #45 (`96f6185`,
+    RFC-0014 v1.2 scheduled evals and profile probes), #47 (`23d9bdb`, CI
+    pinned checksum-verified Node and tools, one-time size exception
+    D40ff-007), #51 (`2525ff3`, `codeql.yml` with generator findings
+    triaged), #56 (`765a3f6`, structural Biome 2.6.6 format pass), #55
+    (`5287e89`, D40ff-001 to 008, `design-principles.md` v1.35 and
+    `.guard-allow`), #57 (`729857b`, D40ff-009 to 011,
+    `design-principles.md` v1.36, `compliance-verifier.md` and
+    `rfc-writer.md` prompts) and #25 (`589619f`, strict TypeScript 7.0.2,
+    `@types/node` 26.6.6, Biome lint and format, test tiers and
+    Python-oracle runner).
+  - Phase 2 (RFC-0015 and Antigravity, attestation and merge RFC
+    amendments): merged #58 (`1225ab4`, Proposed RFC-0015 v1.0 and
+    `agentic-development.md` marked non-authoritative), #59 (`55cb4e4`,
+    RFC-0007 v1.4, RFC-0008 v1.19 and root `AGENTS.md` for Option B
+    multi-paragraph squash parsing, `merge.yml` and `agy`) and #60
+    (`a036251`, RFC-0005 v1.9, RFC-0004 v1.21, `credential-deny-rules.md`
+    v1.5 and RFC-0014 v1.3 for Antigravity, over-budget actions and
+    verifier/writer prompts).
+  - Phase 3 (test-first implementation and live verification): merged #61
+    (`8c572db`, Option B `attest check-commit`, `agy.ts` attestation
+    adapter and `ci.yml` `trailers` `pull-requests: read`), #63
+    (`e496cbe`, Antigravity `--via agy` hooks and `credential-guard`), #62
+    (`0e44b6d`, `tools/agent-sync`, `.agents/` artifacts and
+    `.claude/`/`.cursor/` `compliance-verifier.md`) and #64 (`d323eac`,
+    curated `.github/workflows/merge.yml`, `ci:merge` and repo-wide
+    `REQ-SEC-160`/`161` workflow checks).
+  - Live `agy` 1.5.28 end-to-end verification (6/6 passed):
+    `credential-guard` denied `Credentials.json`; `corpus-guard` denied
+    `leak.jsonl`; `always_on` `.agents/rules/design-principles.md` loaded
+    P1; `session-context` wrote `.git/agent-attestation/<id>.json`
+    (`conversationId`, `rootConversationId`, `model`); `check-on-stop` ran
+    `npm run check` without looping; `--agent compliance-verifier` loaded
+    strictly read-only.
+  - Always-loaded character counts verified under the 24,000-character
+    budget (REQ-HRN-275): Claude Code 22,111, Cursor 22,330 and
+    Antigravity 21,647.
+  - Session close-out bookkeeping and follow-ups (mission
+    `40ff-18-progress-followups`): added `F-HRN-012`, `F-HRN-013` and
+    `F-BLD-113` as `passing` in `docs/features.json`; aligned
+    `.github/PULL_REQUEST_TEMPLATE.md`, `agents/prompts/code-reviewer.md`,
+    `agents/prompts/compliance-verifier.md`, `rfcs/README.md`,
+    `docs/engineering/tool-evaluations/README.md` and `.gitattributes`
+    (`linguist-generated=true`), and synced generated harness files with
+    `npm run agents:sync`.
+- **Next:**
+  1. Configure the GitHub App credentials (`VIEWSESH_APP_ID`,
+     `VIEWSESH_APP_PRIVATE_KEY`) so `.github/workflows/merge.yml` (and
+     later `pins.yml` and `release.yml`, D7141-122) executes curated
+     squash merges instead of posting the inactive notice.
+  2. Build the remaining RFC-0005 and RFC-0008 scaffolding:
+     `agents/rules/`, `agents/profiles/`, `tools/md-lint` (`lint:md`,
+     `lint:dupes`, `lint:instructions`), PR-range `ci:trailers` (for
+     `F-BLD-054`), `ci:pr-metadata` / `ci:pr-size` (`agents/risk-tiers.json`)
+     and `packages/core` scaffolding.
+  3. Complete pending RFC acceptance and carry-over items from session
+     7141's queue (RFC-0011, RFC-0012, RFC-0014 and RFC-0015 acceptance;
+     macOS signing RFC amendments per D7141-156; dated dependency re-pins
+     per D7141-094).
+- **Blocked:** `merge.yml` live execution waits for the maintainer's
+  GitHub App setup (D7141-122); CPython 3.15.3 on macOS waits for a `uv`
+  release.
+
 ## 2026-12-10: session 64a39e81 (session commander 7141), wind-down
 
 - **Done:**

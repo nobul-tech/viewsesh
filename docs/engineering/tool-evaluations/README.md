@@ -9,15 +9,18 @@ verdict, use, date and status. NOT the evaluations themselves (each
 `reference/tool-evaluation-criteria.md`). **Audience**: The commander,
 contributors and agents adding a dependency.
 
-v1.19 (2026-12-10), independent doc review 305f-7-docrev3-ci: the Node.js
-row says which checks CI left out, as node.md's Status does; the Python row
-names each CI platform with its architecture; the CodeQL Action,
-Attestation Action, yaml, release-please, axe-core and `@types/node` rows
-cite their decision rows (D7141-115, 119, 121, 122, 136, 144); the yaml and
-`@types/node` rows say they are approved; v1.17 and v1.18 refilled. v1.18,
-mission 305f-7-records-v2: the Node.js and Python rows count the CI runs
-of 2026-12-09, Python's as Phase 2 evidence on Linux and Windows, Node's
-in part. v1.17, mission 305f-12-types-node: the `@types/node` row, in
+v1.20 (2026-12-11), mission 40ff-18-progress-followups: the CodeQL Action row
+records `codeql.yml` landing in pull request #51 (`2525ff3`) with the generator
+findings triaged, and the `@types/node` row records 26.6.6 landing in pull
+request #25 (`589619f`). v1.19 (2026-12-10), independent doc review
+305f-7-docrev3-ci: the Node.js row says which checks CI left out, as node.md's
+Status does; the Python row names each CI platform with its architecture; the
+CodeQL Action, Attestation Action, yaml, release-please, axe-core and
+`@types/node` rows cite their decision rows (D7141-115, 119, 121, 122, 136,
+144); the yaml and `@types/node` rows say they are approved; v1.17 and v1.18
+refilled. v1.18, mission 305f-7-records-v2: the Node.js and Python rows count
+the CI runs of 2026-12-09, Python's as Phase 2 evidence on Linux and Windows,
+Node's in part. v1.17, mission 305f-12-types-node: the `@types/node` row, in
 "Application stack" after TypeScript, which it serves; it awaits the commander
 (RFI 305f-10). v1.16, independent doc review 305f-7-docrev-index: the CodeQL
 Action row says `codeql.yml` is not yet written and RFI 305f-5 is the session
@@ -89,7 +92,7 @@ Phase 2 test has run and how it went.
 | [GitHub CLI (`gh`)](gh.md) | 2.106.0 (security release; age met from 2026-12-25T22:48:46Z) | recommend: the SHA-256-pinned release archive, not the runner image's copy | The `gh api` call of `attest check-commit` in the `trailers` job (REQ-HRN-101) | 2026-12-09 | approved at 2.106.0 (D7141-113), named because D7141-070 covers only approved packages and 2.103.3, the newest release old enough, has the seven advisories 2.106.0 fixes; pinned in `ci.yml`'s `trailers` job since pull request #9; Phase 2 passed 2026-12-09 on macOS arm64 (6126-2), not run on Windows or Linux; the pinned step passed in CI on `ubuntu-24.04` on pull request #9's merge (305f-7-docrev-a154) |
 | [Node.js](node.md) | 26.15.0 (security release, D7141-070; age met from 2027-01-08T08:56:45Z); floor 24.24.0 (security release, D7141-070, D7141-112; age met from 2027-01-08T08:56:39Z), in place of RFC-0008's 24.22.3, known-vulnerable since 24.24.0 shipped | pin 26.15.0 (no advisory known) and 24.24.0 as the floor; 26.13.1 and 24.22.3 are hard blocks (December CVEs) | `.node-version`, every CI Node job, the floor job (REQ-BLD-008 to 013, 088; REQ-CLI-006) | 2026-12-09 | approved (D7141-082); 26.15.0 pinned under D7141-070 (7141-64); the 24 line approved for the floor at 24.24.0 (D7141-112); Phase 2 passed 2026-12-09 for 26.15.0 on macOS arm64 (6126-1, signature not verified); on Linux and Windows x64 in part, in CI (runs 48380175616, 48380175236): version and tests, without the SHA-256, SQLite, OpenSSL and capability checks (pull request #47 adds the first two); not run on arm64 Linux or Windows or for the floor |
 | [Python](python.md) | 3.15.3 (security release, D7141-070; age met from 2027-01-07T15:34:24Z) | pin 3.15.3; its Windows builds' SQLite 3.53.4 stays under the explicit exception | Standard-library test oracles in CI (REQ-BLD-076 to 078; D7141-058) | 2026-12-09 | approved (D7141-082), with explicit exception for the advisories the record lists; 3.15.3 pinned under D7141-070 (7141-64); Phase 2 passed 2026-12-09 on macOS arm64 in Astral's build (6126-1), and in CI in GitHub's build on Linux x64, Windows x64 and macOS arm64 (runs 48380175616, 48380175236); not run on arm64 Linux or Windows |
-| [CodeQL Action](codeql-action.md) | v4.39.3 (SHA-pinned), default bundle 2.27.4 (`tools: linked`) | approve only by explicit exception (advisories in bundled npm packages); proprietary CodeQL bundle, free for open-source code | `codeql.yml`: CodeQL for `javascript-typescript` and `actions` (RFC-0008 "CI workflows") | 2026-12-09 | approved by explicit exception (D7141-119, RFI 7141-98); Phase 2 passed 2026-12-09 on `ubuntu-24.04` with no upload to code scanning (run 48383477310, 305f-1-records-ci); not run on macOS or Windows, where viewsesh does not run it; `codeql.yml`, not yet written, uploads to code scanning, and the run's three findings in `fixtures/synthetic/generators` are triaged before it is a required check (RFI 305f-5, the session commander's, review after) |
+| [CodeQL Action](codeql-action.md) | v4.39.3 (SHA-pinned), default bundle 2.27.4 (`tools: linked`) | approve only by explicit exception (advisories in bundled npm packages); proprietary CodeQL bundle, free for open-source code | `codeql.yml`: CodeQL for `javascript-typescript` and `actions` (RFC-0008 "CI workflows") | 2026-12-09 | approved by explicit exception (D7141-119, RFI 7141-98); Phase 2 passed 2026-12-09 on `ubuntu-24.04` with no upload to code scanning (run 48383477310, 305f-1-records-ci); not run on macOS or Windows, where viewsesh does not run it; `codeql.yml` landed in pull request #51 (`2525ff3`), uploading to code scanning with the three `fixtures/synthetic/generators` findings triaged (RFI 305f-5, the session commander's, review after) |
 | [yaml](yaml.md) | 2.9.1 | recommend with disclosure | YAML parser for the tools/repo-check workflow and Dependabot checks (RFC-0008 Test plan) | 2026-12-09 | approved (D7141-136), confirming the tentative approval of RFI 7141-100 (D7141-121); Phase 2 passed 2026-12-09 on macOS arm64 under Node 26.3.1 (305f-2-records-yaml), not run under Node 24, on Windows or Linux |
 
 ## Releases and exports
@@ -114,7 +117,7 @@ Records by mission 7141-31-stack-eval; axe-core's by 305f-5-axe-core;
 | [Electron Forge](electron-forge.md) | 8.0.1 (cli, plugin-vite, plugin-fuses, maker-zip) | recommend, if Phase 2 passes with the `tar` 8.0.2 override | Packaging and Vite wiring (RFC-0001) | 2026-12-09 | approved (D7141-069); test A missed three expectations (7141-40); fixed in record v1.1 (7141-42), not yet re-run; test B not run |
 | [electron-builder](electron-builder.md) | 26.18.1 | not recommended for v0.1 (the evaluated alternative) | Packaging alternative | 2026-12-09 | not adopted (D7141-069) |
 | [TypeScript](typescript.md) | 7.0.2 | recommend with disclosure | Type checking, `strict` | 2026-12-09 | approved (D7141-069); Phase 2 passed with 7.0.2 alone (7141-40); record fixes applied (7141-42) |
-| [@types/node](types-node.md) | 26.6.6 (26.6.7 from 2026-12-24T19:34:51Z) | recommend with disclosure | Node's types for `npm run typecheck` (REQ-BLD-017) | 2026-12-09 | approved as an exact root dev dependency (D7141-144); Phase 2 passed 2026-12-09 on macOS arm64 with TypeScript 7.0.2: 707 errors in the three projects of `feature/305f-typescript` before, 0 after (305f-12-types-node); not run on Windows or Linux |
+| [@types/node](types-node.md) | 26.6.6 (26.6.7 from 2026-12-24T19:34:51Z) | recommend with disclosure | Node's types for `npm run typecheck` (REQ-BLD-017) | 2026-12-09 | approved as an exact root dev dependency (D7141-144) and pinned at 26.6.6 in pull request #25 (`589619f`, wiring `npm run typecheck` into `npm run check`); Phase 2 passed 2026-12-09 on macOS arm64 with TypeScript 7.0.2 (0 errors across the three projects of `feature/305f-typescript`, 305f-12-types-node), and `npm run typecheck` passed on macOS arm64 on 2026-12-11 across all four projects (0 errors, 40ff-9-pr25); not run on Windows or Linux |
 | [React](react.md) | 19.3.1 (`@types/react`, `@types/react-dom` 19.3.0) | recommend | Renderer UI | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 (7141-40) |
 | [TanStack Virtual](tanstack-react-virtual.md) | 3.14.26 | recommend with disclosure (the 100k-row spike is the gate) | Virtualized session list (REQ-UI-009, 034, 050) | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 (7141-40); the 100k-row spike still gates it |
 | [Vite](vite.md) | 8.3.7, `@vitejs/plugin-react` 6.3.0 | recommend with disclosure | Bundler | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 (7141-40); whether `fsevents`' install script ran is unknown |
