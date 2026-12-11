@@ -53,7 +53,10 @@ interface RunContext {
 // Small recursive-descent evaluator for GitHub Actions boolean `if:` expressions
 // (||, &&, !, parentheses, ==, !=, single-quoted strings, cancelled(), dotted paths).
 function evalActionsIf(raw: string, ctx: RunContext): boolean {
-  const src = raw.trim().replace(/^\$\{\{\s*/, '').replace(/\s*\}\}$/, '');
+  const src = raw
+    .trim()
+    .replace(/^\$\{\{\s*/, '')
+    .replace(/\s*\}\}$/, '');
   const tokens: string[] = [];
   let i = 0;
   while (i < src.length) {

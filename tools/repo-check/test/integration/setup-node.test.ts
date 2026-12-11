@@ -303,7 +303,12 @@ test('REQ-BLD-010 a matching official-shaped archive installs: its bin directory
   assert.equal(r.code, 0, `expected the node step to pass; output:\n${r.output}`);
   assert.ok(r.seen.includes(`/v${release}/${file}`), `expected a request for /v${release}/${file}; saw ${JSON.stringify(r.seen)}`);
   const bin = path.join(ws.temp, 'viewsesh-node', `node-v${release}-${platform}`, 'bin');
-  assert.deepEqual(githubPathText(ws).split('\n').filter((l) => l !== ''), [bin]);
+  assert.deepEqual(
+    githubPathText(ws)
+      .split('\n')
+      .filter((l) => l !== ''),
+    [bin],
+  );
   assert.equal(fs.existsSync(path.join(ws.temp, 'viewsesh-node', file)), false, 'expected the archive removed');
 });
 

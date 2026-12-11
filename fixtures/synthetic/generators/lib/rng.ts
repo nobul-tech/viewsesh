@@ -52,7 +52,9 @@ export class Rng {
 
   /** n lower-case hex characters. */
   hex(n: number): string {
-    return this.bytes(Math.ceil(n / 2)).toString('hex').slice(0, n);
+    return this.bytes(Math.ceil(n / 2))
+      .toString('hex')
+      .slice(0, n);
   }
 
   /** An independent stream for a named part of a fixture: `<seed>/<label>`. */

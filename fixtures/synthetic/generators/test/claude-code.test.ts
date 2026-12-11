@@ -23,29 +23,53 @@ import { FIXTURE_ROOT } from '../lib/values.ts';
 
 const SYNTH = fileURLToPath(new URL('../../', import.meta.url));
 const REPO = path.resolve(SYNTH, '..', '..');
-const CATALOG = JSON.parse(
-  fs.readFileSync(path.join(REPO, 'docs', 'research', '7141-1-cc-format-field-catalog.json'), 'utf8'),
-) as { groups: Record<string, { paths: Record<string, unknown> }> };
+const CATALOG = JSON.parse(fs.readFileSync(path.join(REPO, 'docs', 'research', '7141-1-cc-format-field-catalog.json'), 'utf8')) as {
+  groups: Record<string, { paths: Record<string, unknown> }>;
+};
 const GROUPS = Object.keys(CATALOG.groups);
 
 /** The 30 Claude Code record types (7141-1 section 4), without the two non-Claude-Code shapes. */
 const CC_TYPES = GROUPS.filter((g) => !g.includes('/') && g !== '<missing>' && g !== 'turn_ended').sort();
-const subtypes = (t: string): string[] => GROUPS.filter((g) => g.startsWith(`${t}/`)).map((g) => g.slice(t.length + 1)).sort();
+const subtypes = (t: string): string[] =>
+  GROUPS.filter((g) => g.startsWith(`${t}/`))
+    .map((g) => g.slice(t.length + 1))
+    .sort();
 const ATTACHMENT_SUBTYPES = subtypes('attachment');
 const SYSTEM_SUBTYPES = subtypes('system');
 const PROGRESS_SUBTYPES = subtypes('progress');
 const TREE_TYPES = new Set(['user', 'assistant', 'attachment', 'system', 'progress']);
 /** The uuid-less types of cc-meta-records in 7141-1 section 9.1. */
 const META_9_1 = [
-  'ai-title', 'custom-title', 'agent-name', 'last-prompt', 'mode', 'permission-mode', 'session-owner',
-  'pr-link', 'cost-state', 'tools-used', 'queue-operation', 'atis-latch', 'file-history-snapshot',
+  'ai-title',
+  'custom-title',
+  'agent-name',
+  'last-prompt',
+  'mode',
+  'permission-mode',
+  'session-owner',
+  'pr-link',
+  'cost-state',
+  'tools-used',
+  'queue-operation',
+  'atis-latch',
+  'file-history-snapshot',
   'file-history-delta',
 ];
 /** Codex RolloutItem variants (7141-3 section 3) in snake case, as rollout lines name them. */
 const CODEX_TYPES = new Set([
-  'session_meta', 'dynamic_tools_updated', 'response_item', 'inter_agent_communication',
-  'inter_agent_communication_metadata', 'compacted', 'turn_context', 'token_usage_record', 'world_state',
-  'security_risk_score', 'retained_context', 'event_msg', 'realtime_item',
+  'session_meta',
+  'dynamic_tools_updated',
+  'response_item',
+  'inter_agent_communication',
+  'inter_agent_communication_metadata',
+  'compacted',
+  'turn_context',
+  'token_usage_record',
+  'world_state',
+  'security_risk_score',
+  'retained_context',
+  'event_msg',
+  'realtime_item',
 ]);
 const ANTIGRAVITY_KEYS = ['step_index', 'source', 'type', 'status', 'created_at'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -151,10 +175,13 @@ function strings(v: unknown, out: string[] = []): string[] {
 function catalogKeys(r: Rec, prefix = ''): Set<string> | null {
   const t = r.type as string;
   const sub =
-    t === 'attachment' && isRec(r.attachment) ? `attachment/${r.attachment.type as string}`
-    : t === 'system' ? `system/${r.subtype as string}`
-    : t === 'progress' && isRec(r.data) ? `progress/${r.data.type as string}`
-    : null;
+    t === 'attachment' && isRec(r.attachment)
+      ? `attachment/${r.attachment.type as string}`
+      : t === 'system'
+        ? `system/${r.subtype as string}`
+        : t === 'progress' && isRec(r.data)
+          ? `progress/${r.data.type as string}`
+          : null;
   const groups = [sub, t].filter((g): g is string => g !== null && g in CATALOG.groups);
   if (groups.length === 0) return null;
   const keys = new Set<string>();
@@ -243,7 +270,11 @@ describe('inventory (RFC-0003 test plan; 7141-1 section 9.1)', () => {
     for (const [key, want] of Object.entries(INVENTORY)) {
       const have = inputs(spec(key));
       for (const p of want) {
-        if (p.endsWith('/')) assert.ok(have.some((h) => h.startsWith(p)), `${key}: nothing under ${p}`);
+        if (p.endsWith('/'))
+          assert.ok(
+            have.some((h) => h.startsWith(p)),
+            `${key}: nothing under ${p}`,
+          );
         else assert.ok(have.includes(p), `${key}: no ${p} (has ${have.join(', ')})`);
       }
     }
@@ -270,7 +301,10 @@ describe('inventory (RFC-0003 test plan; 7141-1 section 9.1)', () => {
       const c = spec(key);
       for (const p of INVENTORY[key]) {
         assert.ok(!c.files.some((f) => f.path === p), `${key}: ${p} must not be committed`);
-        assert.ok((c.builtAtTest ?? []).some((b) => b.path === p), `${key}: ${p} is not built at test time`);
+        assert.ok(
+          (c.builtAtTest ?? []).some((b) => b.path === p),
+          `${key}: ${p} is not built at test time`,
+        );
       }
     }
   });
@@ -350,7 +384,11 @@ describe('every Claude Code fixture file', () => {
         if (top === null) continue; // an unknown type (cc-unknown-type) has no catalog group
         const where = `${key} ${p} ${r.type as string}`;
         for (const k of Object.keys(r)) assert.ok(top.has(k), `${where}: key ${k} is not in the catalog`);
-        const nested: [string, unknown][] = [['message', r.message], ['attachment', r.attachment], ['data', r.data]];
+        const nested: [string, unknown][] = [
+          ['message', r.message],
+          ['attachment', r.attachment],
+          ['data', r.data],
+        ];
         if (r.type === 'assistant' && isRec(r.message)) nested.push(['message.usage', r.message.usage]);
         for (const [prefix, v] of nested) {
           if (!isRec(v)) continue;
@@ -364,12 +402,17 @@ describe('every Claude Code fixture file', () => {
   it('REQ-ING-007: the cases hold every one of the 30 catalogued types', () => {
     const seen = new Set<string>();
     for (const { buf } of ccTranscripts()) for (const r of recs(buf)) seen.add(r.type as string);
-    assert.deepEqual(CC_TYPES.filter((t) => !seen.has(t)), []);
+    assert.deepEqual(
+      CC_TYPES.filter((t) => !seen.has(t)),
+      [],
+    );
   });
 
   it('REQ-DED-007: no uuid repeats within a file', () => {
     for (const { key, p, buf } of ccTranscripts()) {
-      const ids = recs(buf).map((r) => r.uuid).filter((u) => typeof u === 'string');
+      const ids = recs(buf)
+        .map((r) => r.uuid)
+        .filter((u) => typeof u === 'string');
       assert.equal(new Set(ids).size, ids.length, `${key} ${p}`);
     }
   });
@@ -392,7 +435,10 @@ describe('record cases (records.ts)', () => {
 
   it('REQ-ING-011, REQ-ING-014: cc-tool-roundtrip links a split response, its tool call and its result', () => {
     const rs = recs(contentOf(spec('claude-code/tool-roundtrip'), 'input/cc-tool-roundtrip.jsonl'));
-    assert.deepEqual(rs.map((r) => r.type), ['user', 'assistant', 'assistant', 'user', 'assistant']);
+    assert.deepEqual(
+      rs.map((r) => r.type),
+      ['user', 'assistant', 'assistant', 'user', 'assistant'],
+    );
     for (let i = 1; i < rs.length; i++) assert.equal(rs[i].parentUuid, rs[i - 1].uuid, `parent of record ${i}`);
     const [, think, call, result, reply] = rs;
     assert.equal(content0(think).type, 'thinking');
@@ -435,7 +481,10 @@ describe('record cases (records.ts)', () => {
 
   it('REQ-ING-007: cc-attachments holds each of the 42 attachment subtypes once', () => {
     const rs = recs(contentOf(spec('claude-code/attachments'), 'input/cc-attachments.jsonl'));
-    const subs = rs.filter((r) => r.type === 'attachment').map((r) => (r.attachment as Rec).type as string).sort();
+    const subs = rs
+      .filter((r) => r.type === 'attachment')
+      .map((r) => (r.attachment as Rec).type as string)
+      .sort();
     assert.deepEqual(subs, ATTACHMENT_SUBTYPES);
     // rendered[] exactly where the catalog shows it for the subtype (some subtypes are never rendered).
     for (const r of rs.filter((x) => x.type === 'attachment')) {
@@ -480,12 +529,27 @@ describe('record cases (records.ts)', () => {
   it('REQ-ING-008: cc-polymorphic keeps each field in each of its shapes', () => {
     const rs = recs(contentOf(spec('claude-code/polymorphic'), 'input/cc-polymorphic.jsonl'));
     const tur = rs.filter((r) => 'toolUseResult' in r).map((r) => r.toolUseResult);
-    assert.ok(tur.some((v) => typeof v === 'string'), 'toolUseResult string');
-    assert.ok(tur.some((v) => Array.isArray(v)), 'toolUseResult array');
-    assert.ok(tur.some((v) => isRec(v)), 'toolUseResult object');
+    assert.ok(
+      tur.some((v) => typeof v === 'string'),
+      'toolUseResult string',
+    );
+    assert.ok(
+      tur.some((v) => Array.isArray(v)),
+      'toolUseResult array',
+    );
+    assert.ok(
+      tur.some((v) => isRec(v)),
+      'toolUseResult object',
+    );
     const inputs2 = rs.filter((r) => r.type === 'assistant' && content0(r).type === 'tool_use').map((r) => content0(r).input as Rec);
-    assert.ok(inputs2.some((i) => i.run_in_background === true), 'run_in_background true');
-    assert.ok(inputs2.some((i) => i.run_in_background === 'true'), 'run_in_background "true"');
+    assert.ok(
+      inputs2.some((i) => i.run_in_background === true),
+      'run_in_background true',
+    );
+    assert.ok(
+      inputs2.some((i) => i.run_in_background === 'true'),
+      'run_in_background "true"',
+    );
     const seqs = rs.filter((r) => r.type === 'assistant').map((r) => (r.message as Rec).stop_sequence);
     assert.ok(seqs.includes(null) && seqs.includes(''), 'stop_sequence null and empty');
   });
@@ -496,7 +560,10 @@ describe('record cases (records.ts)', () => {
     assert.ok(u !== undefined);
     assert.ok(!CC_TYPES.includes('future-thing'));
     const known = new Set(GROUPS.flatMap((g) => Object.keys(CATALOG.groups[g].paths).map((p) => p.split(/[.[]/)[0])));
-    assert.ok(Object.keys(u).some((k) => !known.has(k)), 'no unknown field');
+    assert.ok(
+      Object.keys(u).some((k) => !known.has(k)),
+      'no unknown field',
+    );
   });
 
   it('REQ-UI-021: cc-ts-inversion has a progress record, then a user record with an earlier timestamp', () => {
@@ -507,9 +574,7 @@ describe('record cases (records.ts)', () => {
 
   it('REQ-ING-010, REQ-UI-021: cc-untimed-beside-timed has an untimed record between timed ones, the later one earlier', () => {
     const rs = recs(contentOf(spec('claude-code/untimed-beside-timed'), 'input/cc-untimed-beside-timed.jsonl'));
-    const i = rs.findIndex(
-      (r, n) => n > 0 && !('timestamp' in r) && 'timestamp' in rs[n - 1] && rs[n + 1] !== undefined && 'timestamp' in rs[n + 1],
-    );
+    const i = rs.findIndex((r, n) => n > 0 && !('timestamp' in r) && 'timestamp' in rs[n - 1] && rs[n + 1] !== undefined && 'timestamp' in rs[n + 1]);
     assert.ok(i > 0, 'no untimed record between two timed ones');
     assert.ok((rs[i + 1].timestamp as string) < (rs[i - 1].timestamp as string), 'the record after the untimed one is not earlier than the one before it');
   });
@@ -538,8 +603,14 @@ describe('API request log and byte cases (bytes.ts)', () => {
     const rs = recs(API_LOG());
     const blobs = rs.filter((r) => r.type === 'api-request-blob');
     assert.ok(blobs.length >= 2);
-    assert.ok(blobs.some((b) => typeof (b.message as Rec).content === 'string'), 'no string-content blob');
-    assert.ok(blobs.some((b) => Array.isArray((b.message as Rec).content)), 'no block-content blob');
+    assert.ok(
+      blobs.some((b) => typeof (b.message as Rec).content === 'string'),
+      'no string-content blob',
+    );
+    assert.ok(
+      blobs.some((b) => Array.isArray((b.message as Rec).content)),
+      'no block-content blob',
+    );
     for (const c of blobChecks(API_LOG())) assert.ok(c.ok, `blob on line ${c.line} does not verify`);
   });
 
@@ -560,14 +631,20 @@ describe('API request log and byte cases (bytes.ts)', () => {
         assert.equal(typeof r.keep, 'number');
         const tail = r.tail as string[];
         for (const h of tail) assert.match(h, HEX64_RE);
-        assert.ok(tail.some((h) => blobs.has(h)), 'no tail hash names a blob in the file');
+        assert.ok(
+          tail.some((h) => blobs.has(h)),
+          'no tail hash names a blob in the file',
+        );
         requests.add(r.id as string);
       }
     }
     assert.ok(bases >= 1, 'no api-request with base');
     const refs = rs.filter((r) => r.type === 'assistant' && 'requestRef' in r);
     assert.ok(refs.length >= 1 && refs.every((r) => requests.has(r.requestRef as string)), 'requestRef');
-    assert.ok(rs.some((r) => r.type === 'api-request-route'), 'no api-request-route');
+    assert.ok(
+      rs.some((r) => r.type === 'api-request-route'),
+      'no api-request-route',
+    );
   });
 
   it('REQ-ING-016, REQ-PRV-028: cc-api-log-tampered differs by one byte, in one blob, which then fails', () => {
@@ -580,7 +657,9 @@ describe('API request log and byte cases (bytes.ts)', () => {
     const checks = blobChecks(b);
     assert.deepEqual(checks.filter((c) => !c.ok).length, 1);
     const bad = checks.find((c) => !c.ok) as { line: number };
-    const lineStart = lines(b).slice(0, bad.line - 1).reduce((n, l) => n + l.length + 1, 0);
+    const lineStart = lines(b)
+      .slice(0, bad.line - 1)
+      .reduce((n, l) => n + l.length + 1, 0);
     assert.ok(diff[0] >= lineStart && diff[0] < lineStart + lines(b)[bad.line - 1].length, 'the changed byte is not in the failing blob');
   });
 
@@ -593,14 +672,23 @@ describe('API request log and byte cases (bytes.ts)', () => {
     const oracle = fileURLToPath(new URL('./oracles/cc_api_blob_hash.py', import.meta.url));
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-cc-oracle-'));
     try {
-      for (const [name, buf] of [['log.jsonl', API_LOG()], ['tampered.jsonl', API_TAMPERED()]] as const) {
+      for (const [name, buf] of [
+        ['log.jsonl', API_LOG()],
+        ['tampered.jsonl', API_TAMPERED()],
+      ] as const) {
         const f = path.join(dir, name);
         fs.writeFileSync(f, buf);
         const r = spawnSync(py[0], [...py.slice(1), oracle, f], { encoding: 'utf8' });
         assert.equal(r.status, 0, r.stderr);
         // One line per blob: "<line> ok" or "<line> mismatch".
-        const got = r.stdout.trim().split(/\r?\n/).map((l) => l.trim());
-        assert.deepEqual(got, blobChecks(buf).map((c) => `${c.line} ${c.ok ? 'ok' : 'mismatch'}`));
+        const got = r.stdout
+          .trim()
+          .split(/\r?\n/)
+          .map((l) => l.trim());
+        assert.deepEqual(
+          got,
+          blobChecks(buf).map((c) => `${c.line} ${c.ok ? 'ok' : 'mismatch'}`),
+        );
       }
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -674,16 +762,27 @@ describe('API request log and byte cases (bytes.ts)', () => {
       assert.match(text, re, tok);
     }
     assert.match(text, /:"true"[,}]/);
-    assert.ok(records(buf).every((r) => r !== undefined), 'every line parses');
+    assert.ok(
+      records(buf).every((r) => r !== undefined),
+      'every line parses',
+    );
   });
 
   it('REQ-PRV-013: cc-huge-line has a 3 MB base64 image and a 150 KB signature, each line under the parse limit', () => {
     const buf = contentOf(spec('claude-code/huge-line'), 'input/cc-huge-line.jsonl');
     for (const l of lines(buf)) assert.ok(l.length < PARSE_LIMIT, `a line of ${l.length} bytes`);
     const all = records(buf).flatMap((r) => strings(r));
-    assert.ok(all.some((s) => s.length >= 3_000_000 && /^[A-Za-z0-9+/]+=*$/.test(s)), 'no 3 MB base64 string');
-    const sigs = recs(buf).filter((r) => r.type === 'assistant' && content0(r).type === 'thinking').map((r) => content0(r).signature as string);
-    assert.ok(sigs.some((s) => s.length >= 150_000), 'no 150 KB signature');
+    assert.ok(
+      all.some((s) => s.length >= 3_000_000 && /^[A-Za-z0-9+/]+=*$/.test(s)),
+      'no 3 MB base64 string',
+    );
+    const sigs = recs(buf)
+      .filter((r) => r.type === 'assistant' && content0(r).type === 'thinking')
+      .map((r) => content0(r).signature as string);
+    assert.ok(
+      sigs.some((s) => s.length >= 150_000),
+      'no 150 KB signature',
+    );
   });
 
   it('REQ-SEC-055, REQ-PRV-014: cc-over-parse-limit has one valid line over 4 MiB and nothing damaged', () => {
@@ -691,7 +790,10 @@ describe('API request log and byte cases (bytes.ts)', () => {
     const ls = lines(buf);
     const big = ls.filter((l) => l.length > PARSE_LIMIT);
     assert.equal(big.length, 1);
-    assert.ok(ls.every((l) => isRec(parse(l))), 'every line, the big one included, is valid JSON');
+    assert.ok(
+      ls.every((l) => isRec(parse(l))),
+      'every line, the big one included, is valid JSON',
+    );
     assert.equal(buf[buf.length - 1], 0x0a);
   });
 });
@@ -736,18 +838,32 @@ describe('layout cases (layouts.ts)', () => {
     assert.equal(metaA.toolUseId, content0(call).id);
     const nested = [...fs2.keys()].filter((p) => p.startsWith(dir) && /^agent-a[0-9a-f]{16}\.meta\.json$/.test(p.slice(dir.length)));
     const metas = nested.map((p) => JSON.parse((fs2.get(p) as Buffer).toString('utf8')) as Rec);
-    assert.ok(metas.some((m) => m.parentAgentId === agentA), 'no nested agent whose parentAgentId is the first agent');
+    assert.ok(
+      metas.some((m) => m.parentAgentId === agentA),
+      'no nested agent whose parentAgentId is the first agent',
+    );
     const wf = [...fs2.keys()].filter((p) => p.startsWith(`${dir}workflows/wf_`));
-    assert.ok(wf.some((p) => /\/agent-a[0-9a-f]{16}\.jsonl$/.test(p)), 'no workflow agent');
-    assert.ok(wf.some((p) => /\/agent-a[0-9a-f]{16}\.meta\.json$/.test(p)), 'no workflow agent .meta.json');
+    assert.ok(
+      wf.some((p) => /\/agent-a[0-9a-f]{16}\.jsonl$/.test(p)),
+      'no workflow agent',
+    );
+    assert.ok(
+      wf.some((p) => /\/agent-a[0-9a-f]{16}\.meta\.json$/.test(p)),
+      'no workflow agent .meta.json',
+    );
     const journal = wf.find((p) => p.endsWith('/journal.jsonl'));
     assert.ok(journal !== undefined, 'no journal.jsonl');
     for (const r of recs(fs2.get(journal) as Buffer)) assert.ok(['launched', 'started', 'result'].includes(r.type as string));
     const sidecars = [...fs2.keys()].filter((p) => p.startsWith(`input/cc-subagent/${sid}/tool-results/`) && p.endsWith('.txt'));
     assert.equal(sidecars.length >= 1, true, 'no tool-results sidecar');
     const all = [...fs2.entries()].filter(([p]) => p.endsWith('.jsonl')).flatMap(([, b]) => recs(b));
-    const persisted = all.map((r) => (isRec(r.toolUseResult) ? r.toolUseResult.persistedOutputPath : undefined)).filter((x) => typeof x === 'string') as string[];
-    assert.ok(sidecars.some((s) => persisted.some((p) => p.endsWith(`/${sid}/tool-results/${s.split('/').pop() as string}`))), 'no persistedOutputPath names the sidecar');
+    const persisted = all
+      .map((r) => (isRec(r.toolUseResult) ? r.toolUseResult.persistedOutputPath : undefined))
+      .filter((x) => typeof x === 'string') as string[];
+    assert.ok(
+      sidecars.some((s) => persisted.some((p) => p.endsWith(`/${sid}/tool-results/${s.split('/').pop() as string}`))),
+      'no persistedOutputPath names the sidecar',
+    );
   });
 
   it('REQ-ING-012: cc-legacy-subagent-names has one agent under two names and another agent under a colliding name', () => {
@@ -773,7 +889,10 @@ describe('layout cases (layouts.ts)', () => {
     for (const n of names) assert.match(n.split('/').pop() as string, ARCHIVE_NAME);
     const bufs = names.map((n) => fs2.get(n) as Buffer);
     for (let i = 1; i < bufs.length; i++) {
-      assert.ok(bufs[i].length > bufs[i - 1].length && bufs[i].subarray(0, bufs[i - 1].length).equals(bufs[i - 1]), `${names[i - 1]} is not a prefix of ${names[i]}`);
+      assert.ok(
+        bufs[i].length > bufs[i - 1].length && bufs[i].subarray(0, bufs[i - 1].length).equals(bufs[i - 1]),
+        `${names[i - 1]} is not a prefix of ${names[i]}`,
+      );
       assert.equal(bufs[i - 1][bufs[i - 1].length - 1], 0x0a);
     }
     assert.equal(new Set(bufs.flatMap((b) => [...sessionIds(b).keys()])).size, 1);
@@ -790,7 +909,7 @@ describe('layout cases (layouts.ts)', () => {
     for (const b of bufs) assert.ok(recs(b).every((r) => r.isSidechain !== true));
   });
 
-  it('REQ-ING-014: cc-resumed links session A forward and session B back, and B copies A\'s uuids', () => {
+  it("REQ-ING-014: cc-resumed links session A forward and session B back, and B copies A's uuids", () => {
     const fs2 = filesUnder(spec('claude-code/resumed'), 'input/cc-resumed/');
     const files = [...fs2.values()].map(recs);
     assert.equal(files.length, 2);
@@ -801,10 +920,13 @@ describe('layout cases (layouts.ts)', () => {
     const sidB = b.find((r) => r.type === 'derived-from')?.sessionId as string;
     assert.equal(a.find((r) => r.type === 'continued-in')?.continuedInSessionId, sidB);
     const from = (b.find((r) => r.type === 'derived-from') as Rec).sessions as Rec[];
-    assert.deepEqual(from.map((s) => [s.id, s.type, s.via]), [[sidA, 'claude_code_session', 'resume']]);
+    assert.deepEqual(
+      from.map((s) => [s.id, s.type, s.via]),
+      [[sidA, 'claude_code_session', 'resume']],
+    );
     const uuidsA = new Set(a.map((r) => r.uuid).filter(Boolean));
     const copied = b.filter((r) => uuidsA.has(r.uuid));
-    assert.ok(copied.length >= 1, 'B copies none of A\'s uuids');
+    assert.ok(copied.length >= 1, "B copies none of A's uuids");
     for (const r of copied) assert.equal(r.sessionId, sidB);
   });
 
@@ -828,8 +950,14 @@ describe('layout cases (layouts.ts)', () => {
   it('REQ-ING-014: cc-dangling-parent has a parentUuid and a logicalParentUuid that resolve nowhere', () => {
     const rs = recs(contentOf(spec('claude-code/dangling-parent'), 'input/cc-dangling-parent.jsonl'));
     const ids = new Set(rs.map((r) => r.uuid));
-    assert.ok(rs.some((r) => typeof r.parentUuid === 'string' && !ids.has(r.parentUuid)), 'parentUuid');
-    assert.ok(rs.some((r) => typeof r.logicalParentUuid === 'string' && !ids.has(r.logicalParentUuid)), 'logicalParentUuid');
+    assert.ok(
+      rs.some((r) => typeof r.parentUuid === 'string' && !ids.has(r.parentUuid)),
+      'parentUuid',
+    );
+    assert.ok(
+      rs.some((r) => typeof r.logicalParentUuid === 'string' && !ids.has(r.logicalParentUuid)),
+      'logicalParentUuid',
+    );
   });
 });
 
@@ -850,7 +978,10 @@ describe('router cases (router.ts)', () => {
     assert.equal(route(buf), 'cursor-cli');
     const rs = recs(buf);
     assert.ok(rs.some((r) => r.type === 'turn_ended' && 'status' in r));
-    assert.ok(rs.every((r) => signature(Buffer.from(JSON.stringify(r))) !== 'claude-code'), 'a line satisfies the claude-code signature');
+    assert.ok(
+      rs.every((r) => signature(Buffer.from(JSON.stringify(r))) !== 'claude-code'),
+      'a line satisfies the claude-code signature',
+    );
   });
 
   it('REQ-ING-004: 64 unknown lines, then a Claude Code line: no adapter', () => {

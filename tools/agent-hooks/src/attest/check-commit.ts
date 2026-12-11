@@ -41,9 +41,7 @@ export type CheckResult = { ok: boolean; findings: string[] };
  */
 export function needsLogin(commit: { authorEmail: string; message: string }, opts: CheckOptions): boolean {
   return (
-    opts.authorLogin !== undefined &&
-    commit.authorEmail.toLowerCase() !== opts.agentEmail.toLowerCase() &&
-    trailerFacts(parseTrailers(commit.message)).attested
+    opts.authorLogin !== undefined && commit.authorEmail.toLowerCase() !== opts.agentEmail.toLowerCase() && trailerFacts(parseTrailers(commit.message)).attested
   );
 }
 
@@ -60,10 +58,7 @@ export function checkCommit(commit: CommitFacts, opts: CheckOptions): CheckResul
   const agent = opts.agentEmail.toLowerCase();
   const bots = new Set(opts.bots.map((b) => b.toLowerCase()));
   const facts = trailerFacts(parseTrailers(commit.message));
-  const byLogin =
-    opts.authorLogin !== undefined &&
-    commit.resolvedLogin !== undefined &&
-    commit.resolvedLogin.toLowerCase() === opts.authorLogin.toLowerCase();
+  const byLogin = opts.authorLogin !== undefined && commit.resolvedLogin !== undefined && commit.resolvedLogin.toLowerCase() === opts.authorLogin.toLowerCase();
   const findings: string[] = [];
   if (author === agent && !facts.attested) {
     findings.push('REQ-HRN-021: a commit by the agent identity has no Agent-Attestation');

@@ -101,8 +101,7 @@ const UTF8_BOM = '\xEF\xBB\xBF';
 const TRANSCRIPT_EXT = /\.(jsonl|ndjson|pb)(\.[^/]+)?$/i;
 const DB_EXT = /\.(db|sqlite|sqlite3|vscdb)([-.][^/]+)?$/i;
 /** Source, configuration and document extensions: a name ending in one is never G1 by extension. */
-const TEXT_SOURCE =
-  /\.(sql|json|textproto|txt|md|ts|mts|cts|tsx|js|mjs|cjs|jsx|yaml|yml|toml|html|css|csv|go|c|cc|cpp|h|hpp|py|rs|swift|java|kt|rb|php|cs)$/i;
+const TEXT_SOURCE = /\.(sql|json|textproto|txt|md|ts|mts|cts|tsx|js|mjs|cjs|jsx|yaml|yml|toml|html|css|csv|go|c|cc|cpp|h|hpp|py|rs|swift|java|kt|rb|php|cs)$/i;
 /** Directories and files that hold real data (7141-5 section 8.1; the dev library of RFC-0001 REQ-STO-003). */
 const REAL_DATA = /^(corpus|\.corpus-out)\/|(^|\/)\.viewsesh-dev\/|\.viewsesh(\/|$)/i;
 /** Leading bytes of gzip, zip (also empty or spanned), 7z, xz, zstd, bzip2, lz4 (also legacy) and zlib data, read as latin1. */
@@ -130,8 +129,18 @@ function isZlib(buf: Buffer): boolean {
 
 /** Envelope keys per harness (research notes 7141-1 to 7141-3; RFC-0003 "Content signatures"). */
 const CC_KEYS = [
-  'sessionId', 'parentUuid', 'uuid', 'cwd', 'gitBranch', 'isSidechain', 'userType',
-  'requestId', 'leafUuid', 'logicalParentUuid', 'toolUseResult', 'agentId',
+  'sessionId',
+  'parentUuid',
+  'uuid',
+  'cwd',
+  'gitBranch',
+  'isSidechain',
+  'userType',
+  'requestId',
+  'leafUuid',
+  'logicalParentUuid',
+  'toolUseResult',
+  'agentId',
 ];
 const CODEX_KEYS = ['timestamp', 'type', 'payload'];
 const AGY_KEYS = ['step_index', 'source', 'type', 'status', 'created_at'];
@@ -171,7 +180,8 @@ const RESERVED_TLDS = ['test', 'invalid', 'example', 'localhost'];
 
 const WORKFLOW_RE = /^\.github\/workflows\/[^/]+\.ya?ml$/;
 const CORPUS_TEST_RE = /(^|\/)corpus\/.*\.test\.[cm]?[jt]sx?$|\.corpus\.test\.[cm]?[jt]sx?$/;
-const SNAPSHOT_RE = /\b(toMatchSnapshot|toMatchInlineSnapshot|toMatchFileSnapshot|toThrowErrorMatchingSnapshot|toThrowErrorMatchingInlineSnapshot)\b|\.snapshot\(/;
+const SNAPSHOT_RE =
+  /\b(toMatchSnapshot|toMatchInlineSnapshot|toMatchFileSnapshot|toThrowErrorMatchingSnapshot|toThrowErrorMatchingInlineSnapshot)\b|\.snapshot\(/;
 const CORPUS_VAR = 'VIEWSESH_CORPUS';
 
 const USAGE = `Usage: ${SELF} <mode> [--counts]
@@ -360,9 +370,7 @@ export function parseDenylist(text: string): string[] {
 }
 
 function allowed(entries: AllowEntry[], rule: RuleId, file: string, value: string | null): boolean {
-  return entries.some(
-    (e) => e.rule === rule && e.glob.test(file) && (e.value === '*' || (value !== null && e.value === asciiLower(value))),
-  );
+  return entries.some((e) => e.rule === rule && e.glob.test(file) && (e.value === '*' || (value !== null && e.value === asciiLower(value))));
 }
 
 // ------------------------------------------------------------------ rules
@@ -472,7 +480,11 @@ function parseJson(text: string): unknown {
  */
 function bracketPairs(text: string): Map<number, number[]> {
   const pairs = new Map<number, number[]>();
-  for (const [skipStrings, lineStartsInString] of [[true, false], [true, true], [false, false]] as const) {
+  for (const [skipStrings, lineStartsInString] of [
+    [true, false],
+    [true, true],
+    [false, false],
+  ] as const) {
     const stack: number[] = [];
     let inString: boolean = lineStartsInString;
     for (let i = 0; i < text.length; i++) {
@@ -868,7 +880,10 @@ function gitOk(root: string, args: string[]): boolean {
 }
 
 function nulRecords(buf: Buffer): string[] {
-  return buf.toString('utf8').split('\0').filter((s) => s !== '');
+  return buf
+    .toString('utf8')
+    .split('\0')
+    .filter((s) => s !== '');
 }
 
 /** Reads many blobs through one `git cat-file --batch` call per BATCH_BYTES of content. */
@@ -907,7 +922,12 @@ function blobState(root: string, label: string | null, blobs: Map<string, { sha:
     label,
     paths: () => [...blobs.keys()],
     size: (p) => blobs.get(p)?.size ?? 0,
-    prefetch: (paths) => readBlobs(root, paths.flatMap((p) => blobs.get(p) ?? []), cache),
+    prefetch: (paths) =>
+      readBlobs(
+        root,
+        paths.flatMap((p) => blobs.get(p) ?? []),
+        cache,
+      ),
     read: (p) => {
       const b = blobs.get(p);
       if (b === undefined) return Buffer.alloc(0);
@@ -925,7 +945,9 @@ function setOnce<V>(map: Map<string, V>, p: string, v: V): void {
 
 /** A commit's blobs; with `paths`, only those paths plus the fixtures and .guard-allow, which every scan reads. */
 function treeState(root: string, rev: string, paths?: string[]): State {
-  const commit = git(root, ['rev-parse', '--verify', '--end-of-options', `${rev}^{commit}`]).toString('utf8').trim();
+  const commit = git(root, ['rev-parse', '--verify', '--end-of-options', `${rev}^{commit}`])
+    .toString('utf8')
+    .trim();
   // A name that is not UTF-8 decodes with U+FFFD and no longer works as a pathspec: list the whole tree then.
   const limited = paths !== undefined && paths.length <= 1000 && !paths.some((p) => p.includes('�'));
   const limit = limited ? ['--', ...paths, SYNTH, ALLOW_FILE] : [];
@@ -950,7 +972,9 @@ function indexState(root: string): State {
   const unique = [...new Set(shaOf.values())];
   const sizes = new Map<string, number>();
   if (unique.length > 0) {
-    for (const line of git(root, ['cat-file', '--batch-check'], unique.join('\n') + '\n').toString('utf8').split('\n')) {
+    for (const line of git(root, ['cat-file', '--batch-check'], unique.join('\n') + '\n')
+      .toString('utf8')
+      .split('\n')) {
       const [sha, , size] = line.split(' ');
       if (sha) sizes.set(sha, Number(size));
     }
@@ -962,7 +986,18 @@ function indexState(root: string): State {
 /** Paths a commit adds, changes or deletes against its first parent; deletions only trigger G2. */
 function changedIn(root: string, commit: string): { changed: string[]; deleted: Set<string> } {
   const fields = nulRecords(
-    git(root, ['diff-tree', '-r', '-z', '--root', '--no-commit-id', '--no-renames', '--diff-filter=ACMRTD', '--name-status', '--diff-merges=first-parent', commit]),
+    git(root, [
+      'diff-tree',
+      '-r',
+      '-z',
+      '--root',
+      '--no-commit-id',
+      '--no-renames',
+      '--diff-filter=ACMRTD',
+      '--name-status',
+      '--diff-merges=first-parent',
+      commit,
+    ]),
   );
   const changed: string[] = [];
   const deleted = new Set<string>();
@@ -1000,7 +1035,10 @@ function scanCommits(root: string, commits: string[], opts: Omit<ScanOptions, 'c
 
 /** Commits oldest first. `revs` are user-given revisions; `--end-of-options` keeps them from being read as options. */
 function revList(root: string, revs: string[], tail: string[] = []): string[] {
-  return git(root, ['rev-list', '--reverse', '--end-of-options', ...revs, ...tail]).toString('utf8').split('\n').filter((s) => s !== '');
+  return git(root, ['rev-list', '--reverse', '--end-of-options', ...revs, ...tail])
+    .toString('utf8')
+    .split('\n')
+    .filter((s) => s !== '');
 }
 
 // ------------------------------------------------------------------ CLI
@@ -1112,7 +1150,10 @@ function report(findings: Finding[], counts: boolean, reproduce: string, write: 
   const perRule = new Map<string, number>();
   for (const f of findings) perRule.set(f.rule, (perRule.get(f.rule) ?? 0) + 1);
   const files = new Set(findings.map((f) => f.file)).size;
-  const rules = [...perRule].sort().map(([r, n]) => `${r} ${n}`).join(', ');
+  const rules = [...perRule]
+    .sort()
+    .map(([r, n]) => `${r} ${n}`)
+    .join(', ');
   write(
     `corpus-guard: ${findings.length} findings in ${files} files (${rules}). ` +
       `Rules: research 7141-5 section 8.2, RFC-0005 REQ-HRN-017 and REQ-HRN-029 to 040. ` +
@@ -1193,7 +1234,13 @@ export function runHook(stdin: string, env: Record<string, string | undefined>):
   }
 }
 
-export function main(argv: string[], env: Record<string, string | undefined>, readStdin: () => string, write: (s: string) => void, writeErr: (s: string) => void): number {
+export function main(
+  argv: string[],
+  env: Record<string, string | undefined>,
+  readStdin: () => string,
+  write: (s: string) => void,
+  writeErr: (s: string) => void,
+): number {
   let args: Args;
   try {
     args = parseArgs(argv);
@@ -1241,7 +1288,10 @@ export function main(argv: string[], env: Record<string, string | undefined>, re
       reproduce += ` --range ${args.range}`;
     } else {
       const commits: string[] = [];
-      const remotes = git(root, ['remote']).toString('utf8').split('\n').filter((s) => s !== '');
+      const remotes = git(root, ['remote'])
+        .toString('utf8')
+        .split('\n')
+        .filter((s) => s !== '');
       const remotesArg = args.remote !== undefined && remotes.includes(args.remote) ? `--remotes=${args.remote}` : '--remotes';
       for (const line of readStdin().split('\n')) {
         if (line.trim() === '') continue;

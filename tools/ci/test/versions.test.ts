@@ -357,7 +357,10 @@ test('REQ-BLD-104 the CLI with no Python prints "python not found" naming the co
   const repo = repoWith(t, { nodeVersion: `${node}\n`, releases: { [node]: sqlite, [FLOOR]: FLOOR_SQLITE } });
   const r = runMain(t, ['--repo', repo], fakePython({}).run);
   assert.equal(r.status, 1, describeRun(r));
-  assert.ok(lines(r).some((line) => line.startsWith('python not found') && line.includes('python3.15')), describeRun(r));
+  assert.ok(
+    lines(r).some((line) => line.startsWith('python not found') && line.includes('python3.15')),
+    describeRun(r),
+  );
   assert.match(r.stderr, /python/i, describeRun(r));
   assert.equal(r.stderr.includes(`node ${node} differs`), false, describeRun(r));
 });
@@ -390,7 +393,16 @@ test('REQ-BLD-104 the job summary lists the expected versions beside the actual 
   const summary = path.join(tempDir(t, 'viewsesh-versions-summary-'), 'summary.md');
   runMain(t, ['--repo', repo], fakePython({ 'python3.15': '3.15.3' }).run, { GITHUB_STEP_SUMMARY: summary });
   const rows = fs.readFileSync(summary, 'utf8').split('\n');
-  assert.ok(rows.some((row) => row.includes('node') && row.includes(process.versions.node) && row.includes(CURRENT)), JSON.stringify(rows));
-  assert.ok(rows.some((row) => row.includes('sqlite') && row.includes(CURRENT_SQLITE)), JSON.stringify(rows));
-  assert.ok(rows.some((row) => row.includes('python') && row.includes('3.15.3 (python3.15)') && row.includes('3.15 ')), JSON.stringify(rows));
+  assert.ok(
+    rows.some((row) => row.includes('node') && row.includes(process.versions.node) && row.includes(CURRENT)),
+    JSON.stringify(rows),
+  );
+  assert.ok(
+    rows.some((row) => row.includes('sqlite') && row.includes(CURRENT_SQLITE)),
+    JSON.stringify(rows),
+  );
+  assert.ok(
+    rows.some((row) => row.includes('python') && row.includes('3.15.3 (python3.15)') && row.includes('3.15 ')),
+    JSON.stringify(rows),
+  );
 });

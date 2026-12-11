@@ -240,11 +240,11 @@ function trailersSteps(): Step[] {
     CHECKOUT,
     SETUP,
     run('Fetch gh', ['npm run ci:fetch-tool -- gh']),
-    run(
-      "Check the pushed commit's author and trailers",
-      ['npm run attest -- check-commit "$AFTER_SHA" --author-login "$ACTOR"'],
-      { AFTER_SHA: '${{ github.sha }}', ACTOR: '${{ github.actor }}', GH_TOKEN: '${{ github.token }}' },
-    ),
+    run("Check the pushed commit's author and trailers", ['npm run attest -- check-commit "$AFTER_SHA" --author-login "$ACTOR"'], {
+      AFTER_SHA: '${{ github.sha }}',
+      ACTOR: '${{ github.actor }}',
+      GH_TOKEN: '${{ github.token }}',
+    }),
   ];
 }
 
@@ -307,7 +307,7 @@ function reportJob(o: { needs?: string; ifLine?: string; perms?: string[] } = {}
         'Open or update the failure issue',
         [
           'body="The platforms workflow failed: ${RUN_URL}"',
-          "number=\"$(gh issue list --state open --json number,title --jq '.[0].number // empty')\"",
+          'number="$(gh issue list --state open --json number,title --jq \'.[0].number // empty\')"',
           'if [ -n "$number" ]; then',
           '  gh issue comment "$number" --body "$body"',
           'else',
@@ -787,7 +787,15 @@ test('REQ-BLD-095 permissions write-all on a job fails, naming the job and write
 });
 
 test('REQ-BLD-095 permissions write-all at workflow level fails, naming write-all', (t) => {
-  assertFinding(check(t, withJobs(OTHER, () => {}, ['permissions: write-all'])), REQ_095, OTHER, 'write-all');
+  assertFinding(
+    check(
+      t,
+      withJobs(OTHER, () => {}, ['permissions: write-all']),
+    ),
+    REQ_095,
+    OTHER,
+    'write-all',
+  );
 });
 
 test('REQ-BLD-095 issues: write on platforms.yml test job fails, naming the job', (t) => {
@@ -895,7 +903,7 @@ test('REQ-BLD-010 a Node job whose runs-on names no runner label fails, naming t
       ...READ,
       'strategy:',
       '  matrix:',
-      "    os: ${{ fromJSON('[\"ubuntu-24.04\"]') }}",
+      '    os: ${{ fromJSON(\'["ubuntu-24.04"]\') }}',
       ...steps(CHECKOUT, SETUP, run('Tests', ['npm test'])),
     ];
   });
@@ -995,15 +1003,9 @@ for (const unpinned of ['actions/checkout@v7', 'actions/checkout@main', 'actions
 }
 
 test('REQ-SEC-152 a composite action step using an unpinned remote Action fails, naming the Action', (t) => {
-  const composite = [
-    'name: Notify',
-    'description: Test stand-in.',
-    'runs:',
-    '  using: composite',
-    '  steps:',
-    '    - uses: actions/checkout@v7',
-    '',
-  ].join('\n');
+  const composite = ['name: Notify', 'description: Test stand-in.', 'runs:', '  using: composite', '  steps:', '    - uses: actions/checkout@v7', ''].join(
+    '\n',
+  );
   assertFinding(check(t, { ...tree(), [NOTIFY]: composite }), REQ_SEC_152, NOTIFY, 'actions/checkout@v7');
 });
 

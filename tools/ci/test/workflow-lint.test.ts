@@ -51,7 +51,10 @@ function assertZizmorArgv(argv: string[], repo: string, expected: string[]): voi
 test('REQ-SEC-152 with no actionlint the plan holds no command and an error naming the command that fetches it', (t) => {
   const repo = repoWith(t, ['workflows', 'actions']);
   const plan = planWorkflowLint({ repo, ci: false, zizmor: ZIZMOR });
-  assert.ok(plan.error !== undefined && plan.error.includes(FETCH_ACTIONLINT), `expected an error naming "${FETCH_ACTIONLINT}", got ${JSON.stringify(plan.error)}`);
+  assert.ok(
+    plan.error !== undefined && plan.error.includes(FETCH_ACTIONLINT),
+    `expected an error naming "${FETCH_ACTIONLINT}", got ${JSON.stringify(plan.error)}`,
+  );
   assert.deepEqual(plan.commands, []);
 });
 

@@ -304,14 +304,19 @@ export function conversationSql(rng: Rng, seed: string, cascadeId: string, steps
   if (opts.extra !== undefined) {
     out.push(`CREATE TABLE \`${opts.extra.name}\` (\`key\` text,\`value\` blob,PRIMARY KEY (\`key\`));`);
   }
-  out.push(
-    `INSERT INTO \`trajectory_meta\` VALUES (${sqlText(trajectoryId)}, ${sqlText(cascadeId)}, ${TRAJECTORY_TYPE}, ${CLI_SOURCE});`,
-  );
+  out.push(`INSERT INTO \`trajectory_meta\` VALUES (${sqlText(trajectoryId)}, ${sqlText(cascadeId)}, ${TRAJECTORY_TYPE}, ${CLI_SOURCE});`);
   if (opts.omitSteps !== true) {
     for (const s of steps) {
       const metadata = encode(metadataFields(seed, s));
       const errorDetails =
-        s.status === 'ERROR' ? sqlBlob(encode([{ no: 2, bytes: words(rng, 3) }, { no: 3, bytes: s.error ?? words(rng, 4) }])) : 'NULL';
+        s.status === 'ERROR'
+          ? sqlBlob(
+              encode([
+                { no: 2, bytes: words(rng, 3) },
+                { no: 3, bytes: s.error ?? words(rng, 4) },
+              ]),
+            )
+          : 'NULL';
       const values = [
         s.idx,
         STEP_TYPE[s.type],
@@ -333,7 +338,13 @@ export function conversationSql(rng: Rng, seed: string, cascadeId: string, steps
   steps
     .filter((s) => s.type === 'PLANNER_RESPONSE')
     .forEach((s, i) => {
-      const pair = (k: string, v: string): Field => ({ no: 20, message: [{ no: 1, bytes: k }, { no: 2, bytes: v }] });
+      const pair = (k: string, v: string): Field => ({
+        no: 20,
+        message: [
+          { no: 1, bytes: k },
+          { no: 2, bytes: v },
+        ],
+      });
       const data = encode([
         {
           no: 1,
