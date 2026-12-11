@@ -781,24 +781,54 @@ test('REQ-HRN-273 check-on-stop --via agy skips subagents and avoids infinite lo
     fullyIdle: true,
     continuationActive: false,
   });
-  const first = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'biome format failed on file.json' }) });
+  const first = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'Checked 109 files in 12ms.\nbiome format failed on file.json' }) });
   assert.equal(first.exitCode, 0);
   const firstParsed = JSON.parse(first.stdout) as Record<string, unknown>;
   assert.equal(firstParsed.decision, 'continue');
 
-  const second = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'biome format failed on file.json' }) });
+  const second = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'Checked 109 files in 47ms.\nbiome format failed on file.json' }) });
   assert.equal(second.exitCode, 0);
-  assert.equal(second.stdout, '', 'repeated identical failure must allow termination instead of looping');
+  assert.equal(second.stdout, '', 'repeated identical failure (even with different durations) must allow termination instead of looping');
 
-  // A subsequent passing check clears the recorded failure so a later distinct failure can block once again.
+  // A distinct failure without an intervening pass still blocks once.
+  const distinct = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'typecheck failed in tools/a/src/x.ts' }) });
+  assert.equal(distinct.exitCode, 0);
+  const distinctParsed = JSON.parse(distinct.stdout) as Record<string, unknown>;
+  assert.equal(distinctParsed.decision, 'continue');
+
+  // A subsequent passing check clears the recorded failure so a later repeat can block once again.
   const passed = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 0, output: 'ok' }) });
   assert.equal(passed.exitCode, 0);
   assert.equal(passed.stdout, '');
 
-  const laterFailure = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'biome format failed on file.json' }) });
+  const laterFailure = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'typecheck failed in tools/a/src/x.ts' }) });
   assert.equal(laterFailure.exitCode, 0);
   const laterParsed = JSON.parse(laterFailure.stdout) as Record<string, unknown>;
   assert.equal(laterParsed.decision, 'continue');
+});
+
+test('REQ-HRN-012 check-on-stop --via agy reports sanitized stderr error and fails open when stop-state persistence fails', (t) => {
+  const root = makeTempGitRepo(t, 'viewsesh-agy-stop-err-');
+  const commonDir = path.resolve(root, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: root, encoding: 'utf8' }).trim());
+  // Block agent-attestation with a regular file so mkdirSync/writeFileSync fails.
+  fs.writeFileSync(path.join(commonDir, 'agent-attestation'), 'obstructing-file\n');
+
+  const res = runCheckOnStop(
+    JSON.stringify({
+      hookEventName: 'Stop',
+      conversationId: 'top-err-1',
+      rootConversationId: 'top-err-1',
+      cwd: root,
+      fullyIdle: true,
+      continuationActive: false,
+    }),
+    {},
+    { runCheck: () => ({ exitCode: 1, output: 'biome format failed on file.json' }) },
+  );
+  assert.equal(res.exitCode, 0);
+  assert.equal(res.stdout, '', 'state persistence failure must fail open (allow stop) instead of looping');
+  assert.ok(res.stderr.includes('check-on-stop:'), `expected sanitized stderr report, got ${JSON.stringify(res.stderr)}`);
+  assert.ok(!res.stderr.includes(os.homedir()), 'stderr must not leak home directory path');
 });
 
 // ---------------------------------------------------------------- REQ-HRN-273 REQ-HRN-012 test-first
