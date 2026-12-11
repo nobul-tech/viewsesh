@@ -46,8 +46,12 @@ const SETUP_ACTION = '.github/actions/setup-node/action.yml';
 const SETUP_USES = './.github/actions/setup-node';
 const SETUP_NODE_ACTION = 'actions/setup-node@';
 const PLATFORMS = '.github/workflows/platforms.yml';
+const CODEQL = '.github/workflows/codeql.yml';
 const MERGE = '.github/workflows/merge.yml';
 const REPORT_JOB = 'report-failure';
+const MERGE_JOBS: ReadonlySet<string> = new Set(['authorize', 'report-block', 'merge']);
+const SECRET_REF = /\bsecrets\s*(?:\.|\[|\))/i;
+const PR_HEAD_REF = /\bgithub\.(?:event\.pull_request\.head|head_ref)\b/;
 
 /** Jobs whose `run` steps may run more than contract scripts (RFC-0008, "CI workflows"). */
 const EXEMPT_JOBS: ReadonlySet<string> = new Set(['ci-ok', 'pr-ok', 'report-failure', 'bootstrap']);
@@ -463,7 +467,32 @@ function needsList(value: unknown): string[] {
 }
 
 function hasSecretReference(value: unknown): boolean {
-  return JSON.stringify(value).includes('secrets.');
+  return SECRET_REF.test(JSON.stringify(value));
+}
+
+function workflowTriggers(workflow: Json): string[] {
+  const onVal = workflow.on;
+  if (typeof onVal === 'string') return [onVal];
+  if (Array.isArray(onVal)) return onVal.filter((v): v is string => typeof v === 'string');
+  if (isObject(onVal)) return Object.keys(onVal);
+  return [];
+}
+
+function firstWritePermission(permissions: unknown, allowSecurityEventsWrite: boolean): string | undefined {
+  if (permissions === 'write-all') return 'write-all';
+  if (!isObject(permissions)) return undefined;
+  for (const [scope, level] of Object.entries(permissions)) {
+    if (level !== 'write') continue;
+    if (allowSecurityEventsWrite && scope === 'security-events') continue;
+    return `${scope}: write`;
+  }
+  return undefined;
+}
+
+function normalizeExpr(raw: string | undefined): string {
+  const trimmed = (raw ?? '').trim();
+  const wrapped = /^\$\{\{([\s\S]*)\}\}$/.exec(trimmed);
+  return (wrapped === null ? trimmed : wrapped[1]).trim();
 }
 
 function hasRunLine(job: Job, expected: string): boolean {
@@ -479,6 +508,13 @@ function hasRunLine(job: Job, expected: string): boolean {
 function checkMergeWorkflow(run: Run, workflow: Parsed): void {
   const rel = workflow.rel;
   const onVal = workflow.value.on;
+  if (isObject(onVal)) {
+    for (const key of Object.keys(onVal)) {
+      if (key !== 'pull_request_target' && key !== 'issue_comment') {
+        report(run, REQ_113, rel, `${rel}: unexpected trigger ${key} under on:`);
+      }
+    }
+  }
   const prt = isObject(onVal) && isObject(onVal.pull_request_target) ? onVal.pull_request_target : undefined;
   const ic = isObject(onVal) && isObject(onVal.issue_comment) ? onVal.issue_comment : undefined;
   const prtTypes = Array.isArray(prt?.types) ? prt.types : [];
@@ -501,6 +537,9 @@ function checkMergeWorkflow(run: Run, workflow: Parsed): void {
 
   const jobs = jobsOf(workflow.value);
   for (const job of jobs) {
+    if (!MERGE_JOBS.has(job.id)) {
+      report(run, REQ_113, rel, `${where(rel, job)}: unexpected job ${job.id} in merge.yml`);
+    }
     const checkouts = job.steps.filter((s) => (str(s.uses) ?? '').startsWith('actions/checkout@'));
     if (checkouts.length === 0) {
       report(run, REQ_113, rel, `${where(rel, job)}: missing actions/checkout step pinned to ref: main`);
@@ -531,6 +570,10 @@ function checkMergeWorkflow(run: Run, workflow: Parsed): void {
       report(run, REQ_114, rel, `${where(rel, authorize)}: authorize job must not reference any secrets`);
       report(run, REQ_SEC_160, rel, `${where(rel, authorize)}: untrusted-trigger authorize job must run with no secrets`);
     }
+    const authWrite = firstWritePermission(authorize.value.permissions, false);
+    if (authWrite !== undefined) {
+      report(run, REQ_SEC_160, rel, `${where(rel, authorize)}: untrusted-trigger authorize job must be read-only (got ${authWrite})`);
+    }
     if (!exactPerms(authorize.value.permissions, { contents: 'read', 'pull-requests': 'read', checks: 'read', statuses: 'read' })) {
       report(run, REQ_114, rel, `${where(rel, authorize)}: permissions must be exactly contents: read, pull-requests: read, checks: read, statuses: read`);
     }
@@ -546,8 +589,8 @@ function checkMergeWorkflow(run: Run, workflow: Parsed): void {
     if (!needsList(reportBlock.value.needs).includes('authorize')) {
       report(run, REQ_114, rel, `${where(rel, reportBlock)}: needs must include authorize`);
     }
-    if (!(str(reportBlock.value.if) ?? '').includes("needs.authorize.outputs.cleanup == 'true'")) {
-      report(run, REQ_114, rel, `${where(rel, reportBlock)}: if must require needs.authorize.outputs.cleanup == 'true'`);
+    if (normalizeExpr(str(reportBlock.value.if)) !== "needs.authorize.outputs.cleanup == 'true'") {
+      report(run, REQ_114, rel, `${where(rel, reportBlock)}: if must be exactly needs.authorize.outputs.cleanup == 'true'`);
     }
     if (hasSecretReference(reportBlock.value)) {
       report(run, REQ_114, rel, `${where(rel, reportBlock)}: report-block job must not reference any secrets`);
@@ -568,8 +611,8 @@ function checkMergeWorkflow(run: Run, workflow: Parsed): void {
     if (!needsList(mergeJob.value.needs).includes('authorize')) {
       report(run, REQ_115, rel, `${where(rel, mergeJob)}: needs must include authorize`);
     }
-    if (!(str(mergeJob.value.if) ?? '').includes("needs.authorize.outputs.authorized == 'true'")) {
-      report(run, REQ_115, rel, `${where(rel, mergeJob)}: if must require needs.authorize.outputs.authorized == 'true'`);
+    if (normalizeExpr(str(mergeJob.value.if)) !== "needs.authorize.outputs.authorized == 'true'") {
+      report(run, REQ_115, rel, `${where(rel, mergeJob)}: if must be exactly needs.authorize.outputs.authorized == 'true'`);
     }
     if (!exactPerms(mergeJob.value.permissions, { contents: 'read', 'pull-requests': 'write' })) {
       report(run, REQ_115, rel, `${where(rel, mergeJob)}: permissions must be exactly contents: read and pull-requests: write`);
@@ -584,14 +627,41 @@ function checkMergeWorkflow(run: Run, workflow: Parsed): void {
 
 function checkWorkflow(run: Run, workflow: Parsed): boolean {
   const rel = workflow.rel;
+  const triggers = workflowTriggers(workflow.value);
+  const runsOnPr = triggers.includes('pull_request');
+  const runsOnPrTarget = triggers.includes('pull_request_target');
+
   checkPermissions(run, rel, `${rel}: workflow`, workflow.value.permissions, false);
+  if (runsOnPr) {
+    const topWrite = firstWritePermission(workflow.value.permissions, false);
+    if (topWrite !== undefined) {
+      report(run, REQ_SEC_160, rel, `${rel}: workflow running on pull_request must be read-only (got ${topWrite})`);
+    }
+  }
+
   let hasNodeJob = false;
   for (const job of jobsOf(workflow.value)) {
     checkPermissions(run, rel, where(rel, job), job.value.permissions, rel === PLATFORMS && job.id === REPORT_JOB);
+    if (runsOnPr && normalizeExpr(str(job.value.if)) !== "github.event_name == 'push'") {
+      const writePerm = firstWritePermission(job.value.permissions, rel === CODEQL && job.id === 'codeql');
+      if (writePerm !== undefined) {
+        report(run, REQ_SEC_160, rel, `${where(rel, job)}: pull_request job must hold read-only permissions (got ${writePerm})`);
+      }
+      if (hasSecretReference(job.value)) {
+        report(run, REQ_SEC_160, rel, `${where(rel, job)}: pull_request job must not reference secrets`);
+      }
+    }
     job.steps.forEach((step, index) => {
       checkWorkflowStep(run, rel, job, step, index);
       checkActionPin(run, rel, where(rel, job, step, index), step);
       checkExpression(run, rel, where(rel, job, step, index), step);
+      if (runsOnPrTarget && rel !== MERGE && (str(step.uses) ?? '').startsWith('actions/checkout@')) {
+        const withObj = isObject(step.with) ? step.with : undefined;
+        const refVal = str(withObj?.ref);
+        if (refVal !== undefined && PR_HEAD_REF.test(refVal)) {
+          report(run, REQ_SEC_161, rel, `${where(rel, job, step, index)}: pull_request_target must never check out pull request head (${refVal})`);
+        }
+      }
     });
     if (isNodeJob(job)) {
       hasNodeJob = true;

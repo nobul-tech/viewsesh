@@ -35,6 +35,9 @@ const SHA_RE = /^[0-9a-f]{40}([0-9a-f]{24})?$/i;
 const PR_RE = /^[1-9][0-9]*$/;
 const REPO_RE = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
 
+const INTERNAL_ERROR_RECOVERY =
+  'Recovery (D40ff-008): verify GH_TOKEN permissions, GitHub API health, and the event payload, remove any lingering ready-to-merge label if present, then re-trigger ready-to-merge or /merge (or merge via GitHub web COMMIT_MESSAGES or CLI attest squash-body).';
+
 const USAGE = `Usage: npm run ci:merge -- --authorize
        npm run ci:merge -- --report-block
        npm run ci:merge -- --execute
@@ -226,7 +229,7 @@ function removeReadyLabel(io: MergeIo, repo: string, prNumber: string): void {
   const r = io.runGh(['api', '--method', 'DELETE', `repos/${repo}/issues/${prNumber}/labels/${READY_LABEL}`]);
   if (r.status !== 0 && !isHttp404(r)) {
     const detail = r.stderr.trim().split('\n')[0] ?? `exit ${r.status}`;
-    io.err(`${SELF}: warning: could not remove ${READY_LABEL} from #${prNumber}: ${detail}`);
+    io.err(`${SELF}: warning: could not remove ${READY_LABEL} from #${prNumber}: ${detail} (remove ${READY_LABEL} manually if it remains on the PR)`);
   }
 }
 
@@ -549,7 +552,7 @@ function failExecute(io: MergeIo, repo: string, prNumber: string, headline: stri
   } catch (e) {
     io.err(`${SELF}: ${(e as Error).message}`);
   }
-  io.err(`${SELF}: ${headline}`);
+  io.err(`${SELF}: ${headline}\nRemediation: ${remediation}`);
   return 1;
 }
 
@@ -803,18 +806,23 @@ export async function runMerge(argv: string[], io: MergeIo): Promise<number> {
       io.err(`${SELF}: ${e.message}\n\n${USAGE}`);
       return 2;
     }
-    io.err(`${SELF}: internal error: ${(e as Error).message}`);
+    io.err(`${SELF}: internal error: ${(e as Error).message}\n${INTERNAL_ERROR_RECOVERY}`);
     return 3;
   }
 }
 
 /** Returns a child-process environment without GitHub App credentials. */
 export function childEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  return { ...env };
+  const clean: NodeJS.ProcessEnv = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (key === 'VIEWSESH_APP_ID' || key === 'VIEWSESH_APP_PRIVATE_KEY') continue;
+    clean[key] = value;
+  }
+  return clean;
 }
 
 function spawnRun(cmd: string, args: string[], cwd: string, input?: string): ProcResult {
-  const r = spawnSync(cmd, args, { cwd, input, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(cmd, args, { cwd, input, env: childEnv(process.env), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (r.error !== undefined) return { status: 127, stdout: '', stderr: `cannot run ${cmd}: ${r.error.message}` };
   if (r.status === null) return { status: 1, stdout: r.stdout ?? '', stderr: `${cmd} ended by signal ${r.signal ?? 'unknown'}` };
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
@@ -854,7 +862,7 @@ export function processIo(cwd: string = REPO_ROOT): MergeIo {
 }
 
 if (import.meta.main === undefined) {
-  process.stderr.write(`${SELF}: needs Node 24.2 or later (import.meta.main)\n`);
+  process.stderr.write(`${SELF}: needs Node 24.2 or later (import.meta.main); install the Node release in .node-version\n`);
   process.exitCode = 3;
 } else if (import.meta.main) {
   process.exitCode = await runMerge(process.argv.slice(2), processIo(process.cwd()));
