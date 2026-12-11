@@ -38,7 +38,10 @@
       "!**/.scratch",
       "!**/.aitools",
       "!**/harvesting",
-      "!**/corpus",
+      // Root /corpus/ holds local real data (.gitignore), while first-party
+      // corpus-tier tests live under **/test/corpus/ (REQ-BLD-031).
+      "!**/corpus/*",
+      "**/test/corpus/**",
       "!**/.corpus-out",
       "!**/.viewsesh",
       "!**/.viewsesh-dev",
