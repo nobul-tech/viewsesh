@@ -55,6 +55,6 @@ Reserved so that RFCs written in parallel never collide:
 | `REQ-DOC` | none yet: reserve with the first DOC requirement |
 | `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `299` | 0005 |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
-| `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation; `200` to `249` is 50/50 full, `150` to `169` carved from 0005's unused `150` to `199` range) |
+| `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation; carved from 0005's range; `200` to `249` full) |
 | `REQ-BLD-001` and up | 0008 (repository, build, CI and release; the area is declared there) |
 | `REQ-PRC-001` and up | 0015 (agentic development process; the area is declared there) |

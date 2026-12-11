@@ -2,7 +2,7 @@
 
 <!-- What changes and why. Keep real transcript content out of PR text. -->
 
-Depends on: none
+Depends on: <!-- none, or #N (merged|open|draft) (D40ff-003). -->
 Agent-Session: <!-- Full session ID matching commit trailers (D40ff-003). -->
 
 ## Requirements
@@ -18,8 +18,9 @@ BLOCKED: <test> contradicts <REQ id>, and stop. -->
 ## Test changes
 
 <!-- Each test file edited after its first passing commit, each assertion
-removed or weakened, each .only, .skip or todo added, and each new
-docs/features.json entry (REQ-BLD-048): what and why. Or "None". -->
+removed or weakened, each .only, .skip or todo added, and each
+docs/features.json feature removed or with changed requirement IDs or test
+paths (REQ-BLD-048): what and why. Or "None". -->
 
 ## Evidence
 
@@ -57,7 +58,7 @@ contributor's AI-assisted PR also links the issue a maintainer accepted. -->
       carry the RFC-0007 trailers and omit `Signed-off-by`.
 - [ ] The base is `main`, and changed lines (excluding `package-lock.json`,
       generated files and `fixtures/synthetic/**`) stay within the soft
-      thresholds of 1,500 general / 800 Tier-3 lines, or include a
+      thresholds of 1,500 general and 800 Tier-3 lines, or include a
       single-concern justification above (D40ff-011).
 - [ ] Each new dependency has a tool evaluation in this PR.
 - [ ] `npm run check` passes.
