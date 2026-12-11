@@ -14,6 +14,10 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.35 (2026-12-10): P4, P11, P12, P13, P14, P16, P18 and P19 cite D40ff-001
+to 008; single-area detail in P4, P13 and P14 points to governing RFCs and
+area rules (D40ff-005); v1.34 moved to history; doc review 4161-2.
+
 v1.34 (2026-12-10): P4, P13, P14 and P16 cite D7141-153 to 157; P12 cites
 D7141-158 to 162 (five RFCs accepted); doc review 745c-11.
 

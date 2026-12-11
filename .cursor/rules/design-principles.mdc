@@ -4,6 +4,7 @@ alwaysApply: true
 ---
 
 <!-- Generated from docs/design-principles.md (D7141-048, REQ-HRN-027); edit the source and run npm run agents:sync. -->
+
 # viewsesh design principles
 
 **Intent**: **Purpose**: Keep the principles behind every viewsesh design
@@ -15,9 +16,11 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.35 (2026-12-10): P4, P11, P12, P13, P14, P16, P18 and P19 cite D40ff-001
-to 008; single-area detail in P4, P13 and P14 points to governing RFCs and
-area rules (D40ff-005); v1.34 moved to history; doc review 4161-2.
+v1.36 (2026-12-10): P12 cites D40ff-010 (`compliance-verifier.md` and
+`rfc-writer.md` saved prompts; skills deferred), P14 cites D40ff-011 (RFC-0015
+soft PR size thresholds and `NON-BLOCKING` reviewer action) and P18 cites
+D40ff-009 (Option B multi-paragraph trailer parsing and curated `merge.yml`
+workflow); v1.35 moved to history; doc review 6dbb-2.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -112,10 +115,15 @@ A principle changes only through a new decision that supersedes its source.
   is Accepted: by the commander's word, delegated to the session commander
   for compliant RFCs after at most two design reviews), then a failing test,
   then code. Every requirement or decision defining a failure condition
-  specifies the action when it triggers (D7141-003, D7141-041, D7141-056,
-  D7141-071, D7141-076, D7141-078, D7141-086, D7141-097, D7141-098,
-  D7141-099, D7141-107, D7141-158, D7141-159, D7141-160, D7141-161,
-  D7141-162, D40ff-008; [RFC-0000](rfcs/0000-rfc-process.md)).
+  specifies the action when it triggers. Saved prompts guide compliant RFC
+  and governed Markdown writing
+  ([rfc-writer.md](agents/prompts/rfc-writer.md)) and verify code, harness
+  and Markdown compliance with RFCs, decisions, principles and failure actions
+  ([compliance-verifier.md](agents/prompts/compliance-verifier.md)), with
+  skills deferred (D7141-003, D7141-041, D7141-056, D7141-071, D7141-076,
+  D7141-078, D7141-086, D7141-097, D7141-098, D7141-099, D7141-107, D7141-158,
+  D7141-159, D7141-160, D7141-161, D7141-162, D40ff-008, D40ff-010;
+  [RFC-0000](rfcs/0000-rfc-process.md)).
 - **P13 Built like a top-tier open-source project**: MIT, open-source and
   free tools first, evaluated and approved (open advisories only by explicit
   exception), pinned exactly, 30+ days old unless fixing a published
@@ -132,8 +140,9 @@ A principle changes only through a new decision that supersedes its source.
   D7141-122, D7141-136, D7141-141, D7141-144, D7141-145, D7141-153,
   D7141-156, D40ff-005).
 - **P14 The tooling gets the product's discipline.** Binding engineering
-  practices and raised PR size limits move to RFC-0015 with actionable
-  failure conditions (PR #47 has a one-time exception);
+  practices and soft PR size thresholds (1,500 general and 800 tier-3 changed
+  lines excluding generated files and fixtures, with `NON-BLOCKING` reviewer
+  action; PR #47 has a one-time exception) move to RFC-0015;
   [agentic-development.md](docs/engineering/agentic-development.md) is
   non-authoritative reference. Hooks and scripts are TypeScript, test oracles
   standard-library Python, all tested on every OS (exceptions: bootstrap
@@ -148,7 +157,7 @@ A principle changes only through a new decision that supersedes its source.
   and `agents/rules/build.md` (D7141-015, D7141-020, D7141-035, D7141-052,
   D7141-058, D7141-064, D7141-083, D7141-089, D7141-095, D7141-102,
   D7141-124, D7141-137, D7141-139, D7141-142, D7141-143, D7141-152,
-  D7141-155, D40ff-001, D40ff-005, D40ff-006, D40ff-007).
+  D7141-155, D40ff-001, D40ff-005, D40ff-006, D40ff-007, D40ff-011).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,
@@ -177,15 +186,19 @@ A principle changes only through a new decision that supersedes its source.
   D7141-033, D7141-049, D7141-079, D7141-081).
 - **P18 Agents merge, review and attest.** Agents merge by squash only, when
   it makes sense, after an independent verdict and required CI. Each PR lands
-  on `main` as one commit carrying its attestations; GitHub web and app
-  merges pass post-merge attestation without `attest squash-body`. Squash
-  commits with any agent commit are authored under `jose@nobul.tech`; agent
-  commits keep `info@nobul.tech` and people sign off under their own address.
-  PR metadata and attestation record PR dependencies and the filing agent's
-  full session ID. Agents reach GitHub via the commander's authenticated
-  tools until they have their own token (D7141-016, D7141-017, D7141-031,
-  D7141-033, D7141-065, D7141-084, D7141-087, D7141-103, D7141-104,
-  D40ff-002, D40ff-003, D40ff-004;
+  on `main` as one commit carrying its attestations: `attest check-commit`
+  accepts valid trailers anywhere in a multi-paragraph `COMMIT_MESSAGES`
+  squash body, failing loudly with a recovery action on blank or title-only
+  bodies. A curated `merge.yml` workflow (`ready-to-merge` label or `/merge`
+  comment) runs `attest squash-body` and squash-merges via the GitHub App
+  token so web and mobile merges keep provenance and fire post-merge CI.
+  Squash commits with any agent commit are authored under `jose@nobul.tech`;
+  agent commits keep `info@nobul.tech` and people sign off under their own
+  address. PR metadata and attestation record PR dependencies and the filing
+  agent's full session ID. Agents reach GitHub via the commander's
+  authenticated tools until they have their own token (D7141-016, D7141-017,
+  D7141-031, D7141-033, D7141-065, D7141-084, D7141-087, D7141-103,
+  D7141-104, D40ff-002, D40ff-003, D40ff-004, D40ff-009;
   [RFC-0007](rfcs/0007-agent-attestation.md)).
 - **P19 Settled words stay settled.** Decisions are logged as
   `D<sid4>-<nnn>` with their source and stay uncontradicted, agent decisions
