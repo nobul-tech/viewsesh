@@ -106,6 +106,33 @@
       "tests": ["tools/agent-hooks/test/attest-agy.test.ts"]
     },
     {
+      "id": "F-HRN-012",
+      "title": "Antigravity --via agy hooks and credential-guard (RFC-0005, RFC-0004)",
+      "requirements": ["REQ-HRN-273", "REQ-HRN-274", "REQ-HRN-279", "REQ-SEC-164"],
+      "status": "passing",
+      "tests": ["tools/agent-hooks/test/agy-hooks.test.ts", "tools/agent-hooks/test/credential-guard.test.ts"]
+    },
+    {
+      "id": "F-HRN-013",
+      "title": "tools/agent-sync (npm run agents:sync) and Antigravity harness artifacts (RFC-0005)",
+      "requirements": [
+        "REQ-HRN-006",
+        "REQ-HRN-027",
+        "REQ-HRN-265",
+        "REQ-HRN-268",
+        "REQ-HRN-269",
+        "REQ-HRN-270",
+        "REQ-HRN-271",
+        "REQ-HRN-272",
+        "REQ-HRN-275",
+        "REQ-HRN-276",
+        "REQ-HRN-280",
+        "REQ-HRN-281"
+      ],
+      "status": "passing",
+      "tests": ["tools/agent-sync/test/sync.test.ts"]
+    },
+    {
       "id": "F-SEC-150",
       "title": "Threat-table check: every REQ-SEC requirement mapped to a threat",
       "requirements": ["REQ-SEC-150"],
@@ -453,6 +480,13 @@
       "requirements": ["REQ-BLD-104"],
       "status": "passing",
       "tests": ["tools/ci/test/versions.test.ts"]
+    },
+    {
+      "id": "F-BLD-113",
+      "title": "Curated web and mobile merge workflow (.github/workflows/merge.yml, npm run ci:merge) and repo-wide REQ-SEC-160/REQ-SEC-161 workflow checks (RFC-0008, RFC-0004)",
+      "requirements": ["REQ-BLD-113", "REQ-BLD-114", "REQ-BLD-115", "REQ-SEC-160", "REQ-SEC-161"],
+      "status": "passing",
+      "tests": ["tools/ci/test/merge.test.ts", "tools/repo-check/test/workflows.test.ts"]
     }
   ]
 }

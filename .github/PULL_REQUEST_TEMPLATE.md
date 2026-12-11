@@ -1,6 +1,9 @@
 ## Summary
 
-<!-- What changes and why. Never include real transcript content. -->
+<!-- What changes and why. Keep real transcript content out of PR text. -->
+
+Depends on: <!-- none, or #N (merged|open|draft) (D40ff-003). -->
+Agent-Session: <!-- Full session ID matching commit trailers (D40ff-003). -->
 
 ## Requirements
 
@@ -9,14 +12,15 @@
 ## Tests
 
 <!-- The commit with the failing test, then the commit that makes it pass.
-A test that contradicts its RFC is never edited: write
+When an existing test contradicts its RFC, leave it unchanged, write
 BLOCKED: <test> contradicts <REQ id>, and stop. -->
 
 ## Test changes
 
 <!-- Each test file edited after its first passing commit, each assertion
-removed or weakened, each .only, .skip or todo added: what and why. Or
-"None". -->
+removed or weakened, each .only, .skip or todo added, and each
+docs/features.json feature removed or with changed requirement IDs or test
+paths (REQ-BLD-048): what and why. Or "None". -->
 
 ## Evidence
 
@@ -30,9 +34,16 @@ old -> new. Or "None". -->
 
 ## Doc review
 
-<!-- One line per changed .md file: its path and the verdict of an
-independent review with agents/prompts/doc-reviewer.md (pass, fixed or
-needs-author). -->
+<!-- One line per changed non-generated .md file: its path and the verdict
+of an independent review with agents/prompts/doc-reviewer.md (pass, fixed
+or needs-author). -->
+
+## Compliance review
+
+<!-- Full verdict block from an independent compliance verification with
+agents/prompts/compliance-verifier.md (pass, fail or needs-author) for PRs
+touching rfcs/, docs/decisions.md, docs/design-principles.md, **/AGENTS.md,
+agents/ or applicable code and harness changes (D40ff-010). Or "N/A". -->
 
 ## AI assistance
 
@@ -41,12 +52,14 @@ contributor's AI-assisted PR also links the issue a maintainer accepted. -->
 
 ## Checklist
 
-- [ ] Nothing here holds real transcript content, paths, names or secrets;
-      screenshots show synthetic data only.
+- [ ] Synthetic data only: no real transcript content, personal paths,
+      names or secrets appear in this PR or its screenshots.
 - [ ] Commits by people are signed off (`git commit -s`); agent commits
-      carry the RFC-0007 trailers and no `Signed-off-by`.
-- [ ] The base is `main`, and the PR is under about 400 changed lines (200
-      on tier-3 paths).
+      carry the RFC-0007 trailers and omit `Signed-off-by`.
+- [ ] The base is `main`, and changed lines (excluding `package-lock.json`,
+      generated files and `fixtures/synthetic/**`) stay within the soft
+      thresholds of 1,500 general and 800 Tier-3 lines, or include a
+      single-concern justification above (D40ff-011).
 - [ ] Each new dependency has a tool evaluation in this PR.
 - [ ] `npm run check` passes.
 - [ ] `docs/features.json` and `docs/progress.md` are updated.
