@@ -21,6 +21,10 @@ import { buildSquash, checkCommitCount, toPrView, type PrView } from './squash.t
 
 const SELF = 'attest';
 
+/** Actionable recovery guidance printed on exit 3 (RFC-0007 v1.4, "Failure recovery"; D40ff-008). */
+const INTERNAL_ERROR_RECOVERY =
+  'Recovery (RFC-0007, "Failure recovery"; D40ff-008): verify gh authentication, network reachability, revision existence or .github/bot-authors.json syntax, then re-run (or re-run the CI job if GitHub API rate-limited or errored transiently).';
+
 /** The identity of agents' own commits, the project's published address (D7141-065). */
 const DEFAULT_AGENT_EMAIL = 'info@nobul.tech';
 
@@ -397,7 +401,7 @@ export function runAttest(argv: string[], io: AttestIo): number {
       io.err(`${SELF}: ${e.message}\n\n${USAGE}`);
       return 2;
     }
-    io.err(`${SELF}: internal error: ${(e as Error).message}`);
+    io.err(`${SELF}: internal error: ${(e as Error).message}\n${INTERNAL_ERROR_RECOVERY}`);
     return 3;
   }
 }

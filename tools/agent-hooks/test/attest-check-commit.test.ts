@@ -1,5 +1,6 @@
-// Tests for `attest check-commit` (RFC-0007 v1.3, "Squash merges";
-// REQ-HRN-101): the pure core, then the command line against throwaway git
+// Tests for `attest check-commit` (RFC-0007 v1.4, "Squash merges";
+// REQ-HRN-102, RFC-0008 REQ-BLD-111 and 112; legacy REQ-HRN-101 regressions
+// retained): the pure core, then the command line against throwaway git
 // repositories in the OS temp directory, as corpus-guard-git.test.ts does,
 // and a text check that ci.yml runs it on each push to `main`.
 //

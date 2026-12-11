@@ -80,7 +80,7 @@ function gitAuthor(c: PrCommit): string {
 
 /**
  * The faults of one commit against REQ-HRN-020, 021, 022 and RFC-0008
- * REQ-BLD-054 ("Squash merges": a commit is at fault when any would fail it).
+ * REQ-BLD-111 ("Squash merges": a commit is at fault when any would fail it).
  */
 function commitFaults(c: PrCommit, trailers: Trailer[], agent: string, bots: Set<string>): SquashFault[] {
   const facts = trailerFacts(trailers);

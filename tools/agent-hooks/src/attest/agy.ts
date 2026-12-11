@@ -50,6 +50,8 @@ const SAFE_HARNESS_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._+-]
 const SAFE_VERSION_RE = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/;
 const SAFE_TOKEN_RE = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/;
 const EFFORT_SUFFIX_RE = /^.+-(low|medium|high|xhigh|max)$/i;
+const ALLOWED_ROLES: ReadonlySet<string> = new Set(['session', 'subagent']);
+const ALLOWED_ENVS: ReadonlySet<string> = new Set(['local', 'cloud', 'ci']);
 
 /** Canonical order for keys listed in `self=...`. */
 const SELF_ORDER = ['harness', 'model', 'effort', 'mode', 'env', 'role', 'agent', 'session'] as const;
@@ -181,9 +183,9 @@ export function readAgyFields(opts: AgyAdapterOptions): AgyFields | undefined {
   let agent: string | undefined;
   let session: string | undefined;
 
-  if (metadata?.conversationId !== undefined && metadata.rootConversationId !== undefined) {
+  if (conversationId !== undefined && metadata?.conversationId !== undefined && metadata.rootConversationId !== undefined) {
     roleFromHarness = true;
-    if (conversationId !== undefined && metadata.conversationId !== metadata.rootConversationId) {
+    if (metadata.conversationId !== metadata.rootConversationId) {
       role = 'subagent';
       agent = conversationId;
       session = metadata.rootConversationId;
@@ -206,8 +208,8 @@ export function readAgyFields(opts: AgyAdapterOptions): AgyFields | undefined {
   }
 
   if (!roleFromHarness) {
-    const declaredRole = safeToken(env.VIEWSESH_AGENT_ROLE);
-    if (declaredRole !== undefined) {
+    const declaredRole = safeToken(env.VIEWSESH_AGENT_ROLE)?.toLowerCase();
+    if (declaredRole !== undefined && ALLOWED_ROLES.has(declaredRole)) {
       role = declaredRole;
       selfSet.add('role');
     }
@@ -264,8 +266,8 @@ export function readAgyFields(opts: AgyAdapterOptions): AgyFields | undefined {
   }
 
   let runEnv = isCiSet(env.CI) ? 'ci' : 'local';
-  const declaredEnv = safeToken(env.VIEWSESH_AGENT_ENV);
-  if (declaredEnv !== undefined) {
+  const declaredEnv = safeToken(env.VIEWSESH_AGENT_ENV)?.toLowerCase();
+  if (declaredEnv !== undefined && ALLOWED_ENVS.has(declaredEnv)) {
     runEnv = declaredEnv;
     selfSet.add('env');
   }
