@@ -1,7 +1,7 @@
 # RFCs
 
-Index of viewsesh design proposals. Process:
-[RFC-0000](0000-rfc-process.md). Template: [TEMPLATE.md](TEMPLATE.md).
+Index of viewsesh design proposals. Process: [RFC-0000](0000-rfc-process.md).
+Template: [TEMPLATE.md](TEMPLATE.md).
 
 | RFC | Title | Status |
 |-----|-------|--------|
@@ -20,6 +20,7 @@ Index of viewsesh design proposals. Process:
 | [0012](0012-search.md) | Search | Proposed |
 | [0013](0013-application-files-and-logging.md) | Application files and logging | Accepted |
 | [0014](0014-harness-evaluation.md) | Harness evaluation | Proposed |
+| [0015](0015-agentic-development.md) | Agentic development process | Proposed |
 
 ## Requirement ID ranges
 
@@ -45,9 +46,10 @@ Reserved so that RFCs written in parallel never collide:
 | `REQ-UPD-001` and up | 0010 (updates; the area is declared there) |
 | `REQ-SRC-001` and up | 0012 (search; the area is declared there) |
 | `REQ-PTH-001` and up, `REQ-LOG-001` and up | 0013 (application files and logging; the areas are declared there) |
-| `REQ-UI-001` to `199`, `REQ-CLI-001` to `099` | 0001 |
-| `REQ-CLI-100` to `149` | 0013 (command-line output) |
+| `REQ-UI-001` to `199` | 0001 |
 | `REQ-UI-200` to `299` | 0011 |
+| `REQ-CLI-001` to `099` | 0001 |
+| `REQ-CLI-100` to `149` | 0013 (command-line output) |
 | `REQ-PRV`, `REQ-DED` | 0002 |
 | `REQ-ING` | 0003 |
 | `REQ-DOC` | none yet: reserve with the first DOC requirement |
@@ -55,3 +57,4 @@ Reserved so that RFCs written in parallel never collide:
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
 | `REQ-HRN-200` to `249` | 0014 (harness evaluation; carved from 0005's range) |
 | `REQ-BLD-001` and up | 0008 (repository, build, CI and release; the area is declared there) |
+| `REQ-PRC-001` and up | 0015 (agentic development process; the area is declared there) |
