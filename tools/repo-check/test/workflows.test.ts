@@ -1006,3 +1006,7 @@ test('REQ-SEC-152 a composite action step using an unpinned remote Action fails,
   ].join('\n');
   assertFinding(check(t, { ...tree(), [NOTIFY]: composite }), REQ_SEC_152, NOTIFY, 'actions/checkout@v7');
 });
+
+test('REQ-SEC-152 the repository workflows and composite actions pin every GitHub Action by full commit SHA', () => {
+  assertPasses(checkWorkflows(REPO_ROOT), REQ_SEC_152, REAL);
+});

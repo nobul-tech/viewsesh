@@ -30,6 +30,7 @@ const REQ_010 = 'REQ-BLD-010';
 const REQ_030 = 'REQ-BLD-030';
 const REQ_053 = 'REQ-BLD-053';
 const REQ_095 = 'REQ-BLD-095';
+const REQ_SEC_152 = 'REQ-SEC-152';
 
 const PKG = 'package.json';
 const NODE_VERSION = '.node-version';
@@ -138,6 +139,9 @@ const TRAILING_COMMENT = /\s+#.*$/;
 
 /** The first `${{ ... }}` expression of a text. */
 const EXPRESSION = /\$\{\{[\s\S]*?\}\}/;
+
+/** A full 40-character lowercase hex commit SHA pin on a remote Action `uses` (REQ-SEC-152). */
+const FULL_SHA = /@[0-9a-f]{40}$/;
 
 /** Runner label patterns and the platform key of each (contract 3.2). */
 const RUNNER_PLATFORMS: readonly [RegExp, string][] = [
@@ -382,6 +386,15 @@ function checkWorkflowStep(run: Run, rel: string, job: Job, step: Json, index: n
   if (!EXEMPT_JOBS.has(job.id)) checkRunLines(run, rel, job, step, index, text);
 }
 
+/** REQ-SEC-152: every remote GitHub Action step is pinned by full 40-character commit SHA. */
+function checkActionPin(run: Run, rel: string, at: string, step: Json): void {
+  const uses = str(step.uses);
+  if (uses === undefined || uses.startsWith('./')) return;
+  if (!FULL_SHA.test(uses)) {
+    report(run, REQ_SEC_152, rel, `${at}: uses ${uses}; pin every GitHub Action by full 40-character commit SHA`);
+  }
+}
+
 /** REQ-BLD-053: a step's run holds no `${{` expression. */
 function checkExpression(run: Run, rel: string, at: string, step: Json): void {
   const text = str(step.run);
@@ -420,7 +433,12 @@ function checkReportFailure(run: Run, workflow: Parsed): void {
   const needsValue = job.value.needs;
   const needs = typeof needsValue === 'string' ? [needsValue] : Array.isArray(needsValue) ? needsValue : [];
   for (const other of jobs) {
-    if (other.id !== REPORT_JOB && !needs.includes(other.id)) report(run, REQ_095, rel, `${at}: needs lacks the job ${other.id}`);
+    if (other.id === REPORT_JOB) continue;
+    if (!needs.includes(other.id)) report(run, REQ_095, rel, `${at}: needs lacks the job ${other.id}`);
+    for (const status of ['failure', 'cancelled']) {
+      const clause = `needs.${other.id}.result == '${status}'`;
+      if (!condition.includes(clause)) report(run, REQ_095, rel, `${at}: if lacks ${clause}`);
+    }
   }
 }
 
@@ -434,6 +452,7 @@ function checkWorkflow(run: Run, workflow: Parsed): boolean {
     checkPermissions(run, rel, where(rel, job), job.value.permissions, rel === PLATFORMS && job.id === REPORT_JOB);
     job.steps.forEach((step, index) => {
       checkWorkflowStep(run, rel, job, step, index);
+      checkActionPin(run, rel, where(rel, job, step, index), step);
       checkExpression(run, rel, where(rel, job, step, index), step);
     });
     if (isNodeJob(job)) {
@@ -446,7 +465,9 @@ function checkWorkflow(run: Run, workflow: Parsed): boolean {
 
 function checkAction(run: Run, action: Parsed): void {
   stepsOf(action.value.runs).forEach((step, index) => {
-    checkExpression(run, action.rel, `${action.rel}: ${stepLabel(step, index)}`, step);
+    const at = `${action.rel}: ${stepLabel(step, index)}`;
+    checkActionPin(run, action.rel, at, step);
+    checkExpression(run, action.rel, at, step);
   });
 }
 
