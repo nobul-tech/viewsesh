@@ -1,0 +1,119 @@
+# Node setup for every Node job but `bootstrap` (RFC-0008 REQ-BLD-009 and
+# REQ-BLD-010; D7141-093; contract 305f-15-ci section 4). It takes the place
+# of actions/setup-node. The `node` step downloads the official archive of
+# the `.node-version` release for the runner's OS and architecture from
+# nodejs.org, checks its SHA-256 against .github/tool-pins.json, extracts it
+# and puts its bin directory first on PATH; the `npm` step installs the npm
+# release that package.json's `packageManager` names and checks
+# `npm --version`. Both steps run in bash: the runner's bash on Linux and
+# macOS (bash 3.2 there), Git Bash on Windows. A workflow calls this action
+# after actions/checkout, from the repository root.
+name: Set up the pinned Node and npm
+description: >-
+  Installs the official Node archive of the .node-version release, checked
+  against the SHA-256 that .github/tool-pins.json pins for the runner, then
+  the packageManager npm (RFC-0008 REQ-BLD-009, REQ-BLD-010; D7141-093).
+runs:
+  using: composite
+  steps:
+    - id: node
+      name: Install the pinned Node (SHA-256 checked)
+      shell: bash
+      env:
+        NODE_DIST_URL: https://nodejs.org/dist
+      # zizmor's github-env audit reports every write to GITHUB_PATH in an
+      # action, since an action cannot see its caller's triggers. The one
+      # entry written here is the bin directory this step extracted from the
+      # archive whose SHA-256 it checked; no value comes from an event.
+      run: | # zizmor: ignore[github-env] the PATH entry is the checked Node archive's bin directory
+        set -euo pipefail
+        fail() {
+          echo "::error::$1"
+          exit 1
+        }
+        case "${RUNNER_OS:-}-${RUNNER_ARCH:-}" in
+          Linux-X64) platform=linux-x64 ;;
+          Linux-ARM64) platform=linux-arm64 ;;
+          macOS-ARM64) platform=darwin-arm64 ;;
+          Windows-X64) platform=win32-x64 ;;
+          Windows-ARM64) platform=win32-arm64 ;;
+          *) fail "no official Node archive for RUNNER_OS ${RUNNER_OS:-} and RUNNER_ARCH ${RUNNER_ARCH:-}" ;;
+        esac
+        [ -f .node-version ] || fail ".node-version is missing; run this action from the repository root"
+        release="$(tr -d '[:space:]' < .node-version)"
+        case "$release" in
+          '' | *[!0-9.]*) fail ".node-version holds '$release', not a Node release number" ;;
+        esac
+        pins=.github/tool-pins.json
+        if ! file="$(jq -er --arg r "$release" --arg p "$platform" '.node.releases[$r].archives[$p].file' "$pins")"; then
+          fail "$pins pins no archive of Node $release for $platform"
+        fi
+        if ! want="$(jq -er --arg r "$release" --arg p "$platform" '.node.releases[$r].archives[$p].sha256' "$pins")"; then
+          fail "$pins pins no SHA-256 for the Node $release archive for $platform"
+        fi
+        case "$file" in
+          "node-v$release-"*.tar.xz | "node-v$release-"*.zip) ;;
+          *) fail "$pins names $file for Node $release on $platform, not an official archive name" ;;
+        esac
+        # Git Bash gives RUNNER_TEMP as a Windows path; bash works with its POSIX form.
+        temp="${RUNNER_TEMP:?RUNNER_TEMP is not set}"
+        if command -v cygpath > /dev/null; then
+          temp="$(cygpath -u "$temp")"
+        fi
+        dir="$temp/viewsesh-node"
+        mkdir -p "$dir"
+        url="$NODE_DIST_URL/v$release/$file"
+        curl -fsSL --retry 3 -o "$dir/$file" "$url" || fail "the download of $url failed"
+        if command -v sha256sum > /dev/null; then
+          sum="$(sha256sum "$dir/$file")"
+        else
+          sum="$(shasum -a 256 "$dir/$file")"
+        fi
+        got="${sum%% *}"
+        got="${got#\\}"
+        if [ "$got" != "$want" ]; then
+          rm -f "$dir/$file"
+          fail "$file has SHA-256 $got; $pins pins $want"
+        fi
+        case "$file" in
+          *.tar.xz)
+            tar -xJf "$dir/$file" -C "$dir"
+            bin="$dir/${file%.tar.xz}/bin"
+            ;;
+          *.zip)
+            7z x -y -bd "-o$(cygpath -w "$dir")" "$(cygpath -w "$dir/$file")" > /dev/null
+            bin="$dir/${file%.zip}"
+            ;;
+        esac
+        rm -f "$dir/$file"
+        version="$("$bin/node" --version)"
+        [ "$version" = "v$release" ] || fail "the extracted node prints $version, not v$release"
+        entry="$bin"
+        if command -v cygpath > /dev/null; then
+          entry="$(cygpath -w "$bin")"
+        fi
+        echo "$entry" >> "${GITHUB_PATH:?GITHUB_PATH is not set}"
+        echo "Node $release for $platform: SHA-256 $got checked; $entry added to PATH"
+    - id: npm
+      name: Install the packageManager npm
+      shell: bash
+      # zizmor's adhoc-packages audit reports any install outside a lockfile;
+      # this one installs the exact npm release that packageManager pins, as
+      # RFC-0008 "Toolchain" asks (REQ-BLD-009).
+      run: | # zizmor: ignore[adhoc-packages] the exact packageManager npm release
+        set -euo pipefail
+        manager="$(jq -er '.packageManager' package.json)"
+        case "$manager" in
+          npm@[0-9]*) version="${manager#npm@}" ;;
+          *)
+            echo "::error::package.json's packageManager is '$manager', not npm@<release>"
+            exit 1
+            ;;
+        esac
+        npm install --global "npm@$version"
+        got="$(npm --version)"
+        if [ "$got" != "$version" ]; then
+          echo "::error::npm --version prints $got, not $version, the packageManager release"
+          exit 1
+        fi
+        echo "npm $got, as packageManager names"
