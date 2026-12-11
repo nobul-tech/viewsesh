@@ -1,0 +1,125 @@
+# Curated web and mobile squash merge (RFC-0008 REQ-BLD-113 to 115, "Curated
+# web and mobile merge (`merge.yml`)"; RFC-0004 REQ-SEC-160, 161, T14, T24;
+# D40ff-008, D40ff-009, D7141-122).
+#
+# Adding the `ready-to-merge` label or posting `/merge` on a pull request runs
+# three isolated jobs:
+#   1. `authorize`: secret-free, read-only (`contents: read`, `pull-requests:
+#      read`, `checks: read`, `statuses: read`), checking out `ref: main` only
+#      (never PR head code, REQ-SEC-161). Verifies maintainer (`admin` or
+#      `maintain`) permission, open non-draft PR targeting `main`, and all live
+#      required checks on `head.sha`.
+#   2. `report-block`: secret-free (`contents: read`, `pull-requests: write`,
+#      never `issues: write`). Removes `ready-to-merge` and posts the refusal or
+#      remediation comment when `authorize` sets `cleanup=true`.
+#   3. `merge`: gated on `needs.authorize.outputs.authorized == 'true'`
+#      (`contents: read`, `pull-requests: write`, never `issues: write`). Runs
+#      `attest squash-body --author jose@nobul.tech`, verifies `head` SHA
+#      matches `authorize`, mints a short-lived GitHub App token via
+#      `node:crypto` RS256 JWT (`VIEWSESH_APP_ID`, `VIEWSESH_APP_PRIVATE_KEY`),
+#      removes `ready-to-merge`, and squash-merges via REST without overriding
+#      author email so post-merge `on: push` CI fires. Stays inactive until the
+#      maintainer configures the GitHub App credentials (D7141-122).
+name: merge
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] checks out ref: main only (REQ-SEC-161); authorize runs secret-free and read-only (REQ-SEC-160)
+    types: [labeled]
+  issue_comment: # zizmor: ignore[dangerous-triggers] checks out ref: main only (REQ-SEC-161); authorize runs secret-free and read-only (REQ-SEC-160)
+    types: [created]
+
+permissions: {}
+
+concurrency:
+  group: merge-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  authorize:
+    name: authorize
+    if: >-
+      (github.event_name == 'pull_request_target' && github.event.label.name == 'ready-to-merge') ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request != null)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # to inspect PR state, labels and branch targets (REQ-BLD-114)
+      checks: read # to verify live required check-runs on head.sha (REQ-BLD-114)
+      statuses: read # to verify live required commit statuses on head.sha (REQ-BLD-114)
+    outputs:
+      authorized: ${{ steps.authorize.outputs.authorized }}
+      cleanup: ${{ steps.authorize.outputs.cleanup }}
+      pr_number: ${{ steps.authorize.outputs.pr_number }}
+      head_sha: ${{ steps.authorize.outputs.head_sha }}
+      reason: ${{ steps.authorize.outputs.reason }}
+      remediation: ${{ steps.authorize.outputs.remediation }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - name: Fetch gh (SHA-256 pinned)
+        run: npm run ci:fetch-tool -- gh
+      - id: authorize
+        name: Authorize merge request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: npm run ci:merge -- --authorize
+
+  report-block:
+    name: report-block
+    needs: [authorize]
+    if: needs.authorize.outputs.cleanup == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # to remove ready-to-merge and post the refusal or remediation comment (REQ-BLD-114)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - name: Fetch gh (SHA-256 pinned)
+        run: npm run ci:fetch-tool -- gh
+      - name: Remove label and post remediation comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MERGE_PR_NUMBER: ${{ needs.authorize.outputs.pr_number }}
+          MERGE_REASON: ${{ needs.authorize.outputs.reason }}
+          MERGE_REMEDIATION: ${{ needs.authorize.outputs.remediation }}
+        run: npm run ci:merge -- --report-block
+
+  merge:
+    name: merge
+    needs: [authorize]
+    if: needs.authorize.outputs.authorized == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write # to remove ready-to-merge and post inactive or error comments (REQ-BLD-115)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - name: Fetch gh (SHA-256 pinned)
+        run: npm run ci:fetch-tool -- gh
+      - name: Build squash commit message and merge via GitHub App
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MERGE_PR_NUMBER: ${{ needs.authorize.outputs.pr_number }}
+          MERGE_HEAD_SHA: ${{ needs.authorize.outputs.head_sha }}
+          VIEWSESH_APP_ID: ${{ secrets.VIEWSESH_APP_ID }}
+          VIEWSESH_APP_PRIVATE_KEY: ${{ secrets.VIEWSESH_APP_PRIVATE_KEY }}
+        run: npm run ci:merge -- --execute
