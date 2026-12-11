@@ -1215,3 +1215,92 @@ test('REQ-BLD-113, REQ-BLD-114, REQ-BLD-115 the repository .github/workflows/mer
     assertNoFinding(r, req);
   }
 });
+
+test('REQ-SEC-160 a pull_request workflow job with a write permission or secret fails REQ-SEC-160, while codeql.yml security-events: write passes', (t) => {
+  const prWrite = withJobs(CI, (jobs) => {
+    jobs.guard = [...head('ubuntu-24.04', ['permissions:', '  contents: write']), ...steps(...guardSteps())];
+  });
+  prWrite[CI] = (prWrite[CI] as string).replace('on:\n  push:\n    branches: [main]', 'on:\n  pull_request:\n    branches: [main]');
+  assertFinding(check(t, prWrite), REQ_SEC_160, CI, 'guard', 'write');
+
+  for (const secretExpr of ['${{ secrets.API_KEY }}', "${{ secrets['API_KEY'] }}", '${{ toJSON(secrets) }}']) {
+    const prSecret = withJobs(CI, (jobs) => {
+      jobs.guard = [...head('ubuntu-24.04'), ...steps(...guardSteps(), run('Leak', ['npm run ci:versions'], { LEAK: secretExpr }))];
+    });
+    prSecret[CI] = (prSecret[CI] as string).replace('on:\n  push:\n    branches: [main]', 'on:\n  pull_request:\n    branches: [main]');
+    assertFinding(check(t, prSecret), REQ_SEC_160, CI, 'guard', 'secret');
+  }
+
+  const mergeAuthWrite = validMergeWorkflow().replace('      pull-requests: read', '      pull-requests: write');
+  assertFinding(check(t, treeWithMerge(mergeAuthWrite)), REQ_SEC_160, MERGE, 'authorize', 'write');
+
+  // codeql.yml's security-events: write on pull_request is explicitly allowed (D7141-119).
+  const codeqlYml = [
+    'name: codeql',
+    'on:',
+    '  pull_request:',
+    '    branches: [main]',
+    'permissions: {}',
+    'jobs:',
+    '  codeql:',
+    '    runs-on: ubuntu-24.04',
+    '    permissions:',
+    '      contents: read',
+    '      security-events: write',
+    '    steps:',
+    `      - uses: actions/checkout@${commit('checkout')} # v7.0.1`,
+    '        with:',
+    '          persist-credentials: false',
+    `      - uses: github/codeql-action/analyze@${commit('codeql')} # v4.39.3`,
+    '',
+  ].join('\n');
+  assertPasses(check(t, { ...tree(), '.github/workflows/codeql.yml': codeqlYml }), REQ_SEC_160, ['.github/workflows/codeql.yml']);
+  assertPasses(checkWorkflows(REPO_ROOT), REQ_SEC_160, REAL);
+});
+
+test('REQ-SEC-161 any pull_request_target workflow checking out PR head fails REQ-SEC-161', (t) => {
+  for (const badRef of ['${{ github.event.pull_request.head.sha }}', '${{ github.event.pull_request.head.ref }}', '${{ github.head_ref }}']) {
+    const prtWorkflow = [
+      'name: risky',
+      'on:',
+      '  pull_request_target:',
+      '    types: [opened]',
+      'permissions: {}',
+      'jobs:',
+      '  triage:',
+      '    runs-on: ubuntu-24.04',
+      '    permissions:',
+      '      contents: read',
+      '    steps:',
+      `      - uses: actions/checkout@${commit('checkout')} # v7.0.1`,
+      '        with:',
+      `          ref: ${badRef}`,
+      '          persist-credentials: false',
+      '',
+    ].join('\n');
+    assertFinding(check(t, { ...tree(), '.github/workflows/risky.yml': prtWorkflow }), REQ_SEC_161, '.github/workflows/risky.yml', 'triage');
+  }
+  assertPasses(checkWorkflows(REPO_ROOT), REQ_SEC_161, [MERGE]);
+});
+
+test('REQ-BLD-114 merge.yml rejects missing authorize if filter, extra triggers, extra jobs, and bypassed merge if condition', (t) => {
+  const noAuthIf = validMergeWorkflow().replace(
+    "    if: (github.event_name == 'pull_request_target' && github.event.label.name == 'ready-to-merge') || (github.event_name == 'issue_comment' && github.event.issue.pull_request != null)\n",
+    '',
+  );
+  assertFinding(check(t, treeWithMerge(noAuthIf)), REQ_114, MERGE, 'authorize', 'if');
+
+  const extraTrigger = validMergeWorkflow({
+    on: ['on:', '  pull_request_target:', '    types: [labeled]', '  issue_comment:', '    types: [created]', '  workflow_dispatch:'].join('\n'),
+  });
+  assertFinding(check(t, treeWithMerge(extraTrigger)), REQ_113, MERGE, 'workflow_dispatch');
+
+  const extraJob = `${validMergeWorkflow()}  rogue:\n    runs-on: ubuntu-24.04\n    permissions:\n      contents: read\n    steps:\n      - uses: actions/checkout@${commit('checkout')} # v7.0.1\n        with:\n          ref: main\n          persist-credentials: false\n      - uses: ./.github/actions/setup-node\n      - run: npm run ci:fetch-tool -- gh\n`;
+  assertFinding(check(t, treeWithMerge(extraJob)), REQ_113, MERGE, 'rogue');
+
+  const bypassMergeIf = validMergeWorkflow().replace(
+    "    if: needs.authorize.outputs.authorized == 'true'",
+    "    if: always() || needs.authorize.outputs.authorized == 'true'",
+  );
+  assertFinding(check(t, treeWithMerge(bypassMergeIf)), REQ_115, MERGE, 'merge', 'authorized');
+});

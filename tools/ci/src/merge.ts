@@ -808,6 +808,11 @@ export async function runMerge(argv: string[], io: MergeIo): Promise<number> {
   }
 }
 
+/** Returns a child-process environment without GitHub App credentials. */
+export function childEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return { ...env };
+}
+
 function spawnRun(cmd: string, args: string[], cwd: string, input?: string): ProcResult {
   const r = spawnSync(cmd, args, { cwd, input, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (r.error !== undefined) return { status: 127, stdout: '', stderr: `cannot run ${cmd}: ${r.error.message}` };

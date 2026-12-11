@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { TestContext } from 'node:test';
 import { test } from 'node:test';
-import { type HttpRequest, type HttpResponse, type MergeIo, mintAppJwt, type ProcResult, parsePaginatedJsonValues, runMerge } from '../src/merge.ts';
+import { childEnv, type HttpRequest, type HttpResponse, type MergeIo, mintAppJwt, type ProcResult, parsePaginatedJsonValues, runMerge } from '../src/merge.ts';
 import { tempDir } from './git-fixture.ts';
 
 const REPO = 'nobul-tech/viewsesh';
@@ -763,3 +763,50 @@ for (const status of [403, 405, 409, 422, 500]) {
     assert.match(h.comments[0].body, /remediation/i);
   });
 }
+
+test('REQ-BLD-114 --authorize exit-3 internal error prints D40ff-008 actionable recovery guidance on stderr', async (t) => {
+  const h = makeHarness(t, {
+    env: { GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_ACTOR: 'maintainer' },
+    event: { pull_request: { number: PR_NUM }, label: { name: 'ready-to-merge' } },
+    gh: () => ({ status: 1, stdout: '', stderr: 'HTTP 502 Bad Gateway' }),
+  });
+  assert.equal(await runMerge(['--authorize'], h.io), 3);
+  const errText = h.stderr.join('\n');
+  assert.match(errText, /recovery/i);
+  assert.match(errText, /ready-to-merge/);
+  assert.match(errText, /COMMIT_MESSAGES|attest squash-body/);
+});
+
+test('REQ-BLD-115 --execute prints Remediation to stderr even when posting the failure comment throws', async (t) => {
+  const h = makeHarness(t, {
+    env: {
+      MERGE_PR_NUMBER: String(PR_NUM),
+      MERGE_HEAD_SHA: HEAD_SHA,
+      VIEWSESH_APP_ID: '987654',
+      VIEWSESH_APP_PRIVATE_KEY: TEST_KEYPAIR.privateKey,
+    },
+    gh: (args) => {
+      if (args.includes('DELETE')) return { status: 0, stdout: '', stderr: '' };
+      if (args.includes('POST')) return { status: 1, stdout: '', stderr: 'HTTP 500 comment API failed' };
+      return { status: 0, stdout: '{}', stderr: '' };
+    },
+    attest: () => ({ status: 1, stdout: 'deadbeef1234 missing trailer', stderr: '' }),
+  });
+  assert.equal(await runMerge(['--execute'], h.io), 1);
+  const errText = h.stderr.join('\n');
+  assert.match(errText, /Remediation:/);
+  assert.match(errText, /RFC-0007|re-apply ready-to-merge/i);
+});
+
+test('REQ-BLD-115 childEnv strips VIEWSESH_APP_ID and VIEWSESH_APP_PRIVATE_KEY while keeping GH_TOKEN', () => {
+  const scrubbed = childEnv({
+    GH_TOKEN: 'ghs_workflow',
+    VIEWSESH_APP_ID: '987654',
+    VIEWSESH_APP_PRIVATE_KEY: 'secret-pem',
+    PATH: '/usr/bin',
+  });
+  assert.equal(scrubbed.GH_TOKEN, 'ghs_workflow');
+  assert.equal(scrubbed.PATH, '/usr/bin');
+  assert.equal(Object.hasOwn(scrubbed, 'VIEWSESH_APP_ID'), false);
+  assert.equal(Object.hasOwn(scrubbed, 'VIEWSESH_APP_PRIVATE_KEY'), false);
+});
