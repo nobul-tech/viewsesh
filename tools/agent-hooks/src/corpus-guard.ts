@@ -204,6 +204,8 @@ Modes (exactly one):
   --tree [--ref <rev>]   every file of a revision, default HEAD
   --hook                 agent hook: Claude Code or Cursor PreToolUse JSON
                          on stdin; blocks with exit 2 (REQ-HRN-007)
+  --via agy              Antigravity PreToolUse hook mode: exit 0 with
+                         {"decision":"deny","reason":"..."} (REQ-HRN-273, 274)
 
 Options:
   --counts               print one "<rule> <count> <file>" line per rule and

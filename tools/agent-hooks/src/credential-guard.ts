@@ -112,7 +112,8 @@ function checkNormalizedPath(norm: string, homeBases: string[]): string | null {
     if (hit !== null) return hit;
   }
 
-  const lower = trimmed.toLowerCase();
+  const collapsed = path.posix.normalize(trimmed).replace(/\/+$/, '');
+  const lower = collapsed.toLowerCase();
   for (const base of homeBases) {
     if (lower.startsWith(base + '/')) {
       const hit = matchHomeRelative(lower.slice(base.length + 1));
@@ -120,13 +121,12 @@ function checkNormalizedPath(norm: string, homeBases: string[]): string | null {
     }
   }
 
-  const osHome = OS_HOME_EXTRACT_RE.exec(trimmed);
+  const osHome = OS_HOME_EXTRACT_RE.exec(collapsed);
   if (osHome?.[1]) {
     const hit = matchHomeRelative(osHome[1]);
     if (hit !== null) return hit;
   }
 
-  const collapsed = path.posix.normalize(trimmed);
   for (const rule of SUFFIX_RULES) {
     if (rule.re.test(collapsed)) return rule.label;
   }

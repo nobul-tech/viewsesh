@@ -18,6 +18,8 @@ const SHELL_WRITE_PATTERNS: readonly { name: string; re: RegExp }[] = [
   { name: 'sed -i', re: /\bsed\s+[^\n|;&]*-i[^\n|;&]*\s+["']?([^\s"'|;&]+)/g },
   { name: 'perl -i', re: /\bperl\s+[^\n|;&]*-i[^\n|;&]*\s+["']?([^\s"'|;&]+)/g },
   { name: 'cp/mv/install', re: /\b(?:cp|mv|install)\s+[^\n|;&]*\s+["']?([^\s"'|;&]+)/g },
+  { name: 'patch', re: /\bpatch\s+[^\n|;&]*\s+["']?([^\s"'|;&]+)/g },
+  { name: 'git apply', re: /\bgit\s+apply\s+[^\n|;&]*\s+["']?([^\s"'|;&]+)/g },
   { name: 'git checkout/restore', re: /\bgit\s+(?:checkout|restore)\s+[^\n|;&]*\s+["']?([^\s"'|;&]+)/g },
 ];
 

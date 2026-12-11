@@ -25,11 +25,24 @@ function isSkippedByBiome(relPosix: string): boolean {
   return false;
 }
 
+const HOOK_REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
+
+function resolveBiomeConfig(repoRoot: string): { biomeBin: string; configPath: string | null } | null {
+  const localBin = path.join(repoRoot, 'node_modules', '@biomejs', 'biome', 'bin', 'biome');
+  const fallbackBin = path.join(HOOK_REPO_ROOT, 'node_modules', '@biomejs', 'biome', 'bin', 'biome');
+  const biomeBin = fs.existsSync(localBin) ? localBin : fs.existsSync(fallbackBin) ? fallbackBin : null;
+  if (biomeBin === null) return null;
+  const localCfg = path.join(repoRoot, 'biome.jsonc');
+  const fallbackCfg = path.join(HOOK_REPO_ROOT, 'biome.jsonc');
+  const configPath = fs.existsSync(localCfg) ? localCfg : fs.existsSync(fallbackCfg) ? fallbackCfg : null;
+  return { biomeBin, configPath };
+}
+
 function defaultRunBiome(repoRoot: string, filePath: string): string[] {
-  const biomeBin = path.join(repoRoot, 'node_modules', '@biomejs', 'biome', 'bin', 'biome');
-  if (!fs.existsSync(biomeBin)) return [];
-  const configPath = path.join(repoRoot, 'biome.jsonc');
-  const common = ['--colors=off', '--no-errors-on-unmatched', ...(fs.existsSync(configPath) ? [`--config-path=${configPath}`] : [])];
+  const resolved = resolveBiomeConfig(repoRoot);
+  if (resolved === null) return [];
+  const { biomeBin, configPath } = resolved;
+  const common = ['--colors=off', '--no-errors-on-unmatched', ...(configPath !== null ? [`--config-path=${configPath}`] : [])];
 
   spawnSync(process.execPath, [biomeBin, 'format', '--write', ...common, filePath], {
     cwd: repoRoot,
