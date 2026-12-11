@@ -356,3 +356,39 @@ test('REQ-HRN-103 REQ-HRN-024 excludes ANTIGRAVITY_APP_DATA_DIR and internal pat
   assert.equal(hostile?.model, undefined);
   assert.equal(hostile?.harness, 'agy/1.5.28');
 });
+
+test('REQ-HRN-103 accepts VIEWSESH_AGENT_ROLE when ANTIGRAVITY_CONVERSATION_ID is unset despite metadata and constrains role/env to RFC-0007 enums', () => {
+  const unsetConv = readAgyFields({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'cli-1.5.28',
+      ANTIGRAVITY_SOURCE_METADATA: JSON.stringify({ conversationId: SUB_UUID, rootConversationId: ROOT_UUID }),
+      VIEWSESH_AGENT_ROLE: 'subagent',
+      VIEWSESH_AGENT_AGENT: 'm-1',
+      VIEWSESH_AGENT_SESSION: ROOT_UUID,
+      VIEWSESH_AGENT_MODEL: 'gemini-4-neon',
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader({}),
+    os: OS,
+  });
+  assert.equal(unsetConv?.role, 'subagent');
+  assert.equal(unsetConv?.agent, 'm-1');
+  assert.deepEqual(unsetConv?.self, ['model', 'role', 'agent', 'session']);
+
+  const invalidEnums = readAgyFields({
+    env: {
+      ANTIGRAVITY_AGENT: '1',
+      ANTIGRAVITY_LS_VERSION: 'cli-1.5.28',
+      ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID,
+      VIEWSESH_AGENT_ROLE: 'admin',
+      VIEWSESH_AGENT_ENV: 'prod',
+    },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(sessionJson({ modelName: 'gemini-4-neon' })),
+    os: OS,
+  });
+  assert.equal(invalidEnums?.role, 'session');
+  assert.equal(invalidEnums?.env, 'local');
+  assert.deepEqual(invalidEnums?.self, []);
+});

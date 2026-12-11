@@ -772,3 +772,19 @@ test("REQ-BLD-112 REQ-HRN-102 ci.yml's trailers job holds read-only contents: re
   assert.match(trailers, /^\s+pull-requests:\s+read(?:\s+#.*)?\s*$/m, 'trailers holds pull-requests: read');
   assert.doesNotMatch(trailers, /:\s+write\b/, 'trailers holds no write permission');
 });
+
+test('REQ-HRN-102 REQ-BLD-111 check-commit exit 3 prints RFC-0007 internal-error recovery guidance on stderr (D40ff-008)', () => {
+  const dir = repo();
+  const sha = commitAs(dir, MERGER, COMMIT_MESSAGES_AGENT_ONLY_EARLY);
+  const botsJson = mergeAppBotsJson();
+  const failPullsGh = (args: string[]): ProcResult => {
+    if (JSON.stringify(args) === JSON.stringify(loginArgs(sha))) return { status: 0, stdout: `${PR_AUTHOR_LOGIN}\n`, stderr: '' };
+    return { status: 1, stdout: '', stderr: 'gh: api error' };
+  };
+  const r = customBotsIo(dir, botsJson, failPullsGh);
+  assert.equal(runAttest(['check-commit', sha, '--bots', FAKE_BOTS, '--author-login', MERGE_APP_LOGIN], r.io), 3);
+  assert.match(r.stderr(), /Recovery \(RFC-0007/);
+  assert.match(r.stderr(), /gh authentication/);
+  assert.match(r.stderr(), /\.github\/bot-authors\.json/);
+  assert.match(r.stderr(), /re-run/i);
+});
