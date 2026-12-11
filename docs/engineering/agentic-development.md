@@ -1,15 +1,33 @@
 # Agentic development at viewsesh
 
-**Intent**: **Purpose**: Define how viewsesh is built by coding agents
-supervised by humans: the techniques we use and what enforces each one, so
-that any agent (Claude Code, Cursor, Codex, cloud or local) or contributor
-produces verified, traceable work. **Scope**: Engineering practice for this
-repository: specification, context, harness, testing, feedback loops,
-environments, parallelism, review, security, provenance, release. Product
-design lives in RFCs (`rfcs/`), project decisions in `docs/decisions.md`,
-and tool selection detail in research (`docs/research/`).
-**Audience**: Maintainers, contributors and coding agents working in this
-repository.
+**Intent**: **Purpose**: Provide non-authoritative reference material
+(suggestions, rationale and background only) on how viewsesh is built by
+coding agents supervised by humans; binding engineering process
+requirements live in [RFC-0015](../../rfcs/0015-agentic-development.md)
+(Proposed, D40ff-006), with harness, attestation, CI and evaluation
+mechanics in [RFC-0005](../../rfcs/0005-agent-harness.md),
+[RFC-0007](../../rfcs/0007-agent-attestation.md),
+[RFC-0008](../../rfcs/0008-repository-build-release.md) and
+[RFC-0014](../../rfcs/0014-harness-evaluation.md). **Scope**: Background
+practice catalog and suggestions for this repository (specification,
+context, harness, testing, feedback loops, environments, parallelism,
+review, security, provenance, release). Binding requirements live in the
+RFCs (`rfcs/`), settled decisions in `docs/decisions.md`, and tool
+selection detail in research (`docs/research/`). **Audience**: Maintainers,
+contributors and coding agents reading background context on this
+repository's practices.
+
+v1.18 (2026-12-11, mission 40ff-13-rfc15-process): marked this document
+non-authoritative reference material (suggestions and background only),
+pointing binding engineering process requirements to
+[RFC-0015](../../rfcs/0015-agentic-development.md) (D40ff-006); updated
+section G's PR size row to point to RFC-0015's raised soft thresholds
+(1,500 general / 800 tier-3, D40ff-007, D40ff-011) and cited RFC-0015 in
+its risk-tiers row; updated section I's "Threat model" status from plan
+(Proposed) to adopt (Accepted, D7141-161). Doc review 6c4f-4-docrev-agentic:
+merged the redundant post-Intent notice into the Intent paragraph, tightened
+section G's "PR size" row (exclusions and enforcers), and refilled the
+catalog status legend. Earlier version entries stay as written.
 
 v1.17 (2026-12-10, mission ba50-2-rfc14-actions of 7141-81): section K
 follows RFC-0014 v1.2, where every harness evaluation runs on a schedule
@@ -120,9 +138,8 @@ D7141-029 to D7141-033.
 Status: **adopt** = in place from the v0.1 scaffolding; **plan** =
 scheduled, with the RFC or milestone that delivers it; **eval** = the named
 tool awaits tool evaluation or the commander's Phase 2 approval of it;
-**dropped** = left out, by the decision cited.
-Every named tool, in any status, is a candidate until it passes tool
-evaluation.
+**dropped** = left out, by the decision cited. Every named tool, in any
+status, is a candidate until it passes tool evaluation.
 
 ### A. Specification: RFC-lite plus testable requirements
 
@@ -234,8 +251,8 @@ Test integrity rules for agents:
 |----------|-----------|-------------|--------|
 | Worktree per agent | Each agent works only in its own git worktree and branch; the main checkout stays as the maintainer left it | agent guide | adopt |
 | File ownership | Each file is edited by at most one parallel task at a time; shared interfaces get one contract text in both tasks | task planning | adopt |
-| Risk tiers | Tier 3: hashing, manifest, dedup, parsers, Electron security, leak guards. Tier 2: the rest of the product and the docs site. Tier 1: typos and grouped dependency updates with green CI. Review depth follows the tier | path list in `agents/risk-tiers.json` (RFC-0008 REQ-BLD-070); code reviewer | adopt |
-| Small PRs | Under about 400 changed lines, 200 on tier-3 paths; base is `main` | PR template, review | adopt |
+| Risk tiers | Tier 3: hashing, manifest, dedup, parsers, Electron security, leak guards. Tier 2: the rest of the product and the docs site. Tier 1: typos and grouped dependency updates with green CI. Review depth follows the tier | path list in `agents/risk-tiers.json` ([RFC-0015](../../rfcs/0015-agentic-development.md) REQ-PRC-006; RFC-0008 REQ-BLD-070); code reviewer | adopt |
+| PR size | Soft thresholds of 1,500 changed lines overall and 800 on tier-3 paths, excluding `package-lock.json`, generated files and synthetic fixtures, with non-failing CI notices and `NON-BLOCKING` review guidance ([RFC-0015](../../rfcs/0015-agentic-development.md) REQ-PRC-007, 008; D40ff-007, D40ff-011); base is `main` (REQ-PRC-004) | `npm run ci:pr-size` and `pr-base` in `pr.yml`; PR template; code reviewer | adopt |
 | Agent-ready issues | Issues state the requirement IDs, acceptance criteria and the files in scope | issue template | adopt |
 
 ### H. Review
@@ -255,7 +272,7 @@ Test integrity rules for agents:
 
 | Practice | What we do | Enforced by | Status |
 |----------|-----------|-------------|--------|
-| Threat model | An RFC models transcripts as hostile input to the product: script injection into the renderer (and from there to the host), size and decompression bombs, path traversal, query injection in search, terminal escapes, invisible or bidirectional Unicode (Trojan Source), which the viewer makes visible. It also models the agents that build viewsesh: transcripts can carry prompt injection, and an agent session holds private data, reaches the network and can push to a public repository. Each threat gets a `REQ-SEC-*` requirement and a failing test before its defence | [RFC-0004](../../rfcs/0004-threat-model.md) | plan (RFC-0004, Proposed) |
+| Threat model | An RFC models transcripts as hostile input to the product: script injection into the renderer (and from there to the host), size and decompression bombs, path traversal, query injection in search, terminal escapes, invisible or bidirectional Unicode (Trojan Source), which the viewer makes visible. It also models the agents that build viewsesh: transcripts can carry prompt injection, and an agent session holds private data, reaches the network and can push to a public repository. Each threat gets a `REQ-SEC-*` requirement and a failing test before its defence | [RFC-0004](../../rfcs/0004-threat-model.md) | adopt (RFC-0004, Accepted, D7141-161) |
 | Corpus handling | Agents read real corpus records under the terms of [D7141-029](../decisions.md); corpus-tier output is aggregate and content-free | corpus guard; corpus-tier output format; review | adopt |
 | Credential deny rules | Checked-in agent settings deny reads of SSH keys, cloud credentials and `.env` files (D7141-064; [what they deny and miss](credential-deny-rules.md)) | `.claude/settings.json` `permissions.deny`; `.cursor/cli.json`; `.cursorignore` | adopt |
 | Agent sandbox | Development agents, unattended and background runs included, run unsandboxed, with open network egress, for now. A sandbox would be considered only as one that serves every harness and environment alike | none | dropped ([D7141-052](../decisions.md)) |
