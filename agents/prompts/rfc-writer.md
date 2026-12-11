@@ -1,0 +1,107 @@
+---
+name: rfc-writer
+description: Writing prompt for authoring or amending RFCs and governed Markdown files in compliance with RFC-0000, settled decisions, design principles, D7141-125 plain positive phrasing and D40ff-008 actionable failure conditions.
+---
+
+# RFC and governed Markdown writer
+
+Use this prompt when authoring or amending an RFC in `rfcs/` or any governed
+Markdown file (`AGENTS.md`, `CLAUDE.md`, `docs/decisions.md`,
+`docs/design-principles.md`, `agents/`). Goal: every specification and guide
+complies with [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions,
+design principles, D7141-125 and D40ff-008 on the first pass (D40ff-010).
+
+v1.0 (2026-12-10): initial saved prompt (D40ff-010).
+
+## Read before writing
+
+1. [AGENTS.md](../../AGENTS.md) and the directory `AGENTS.md` covering the
+   files you edit (such as [rfcs/AGENTS.md](../../rfcs/AGENTS.md) or
+   [docs/AGENTS.md](../../docs/AGENTS.md)).
+2. Full copies of [docs/decisions.md](../../docs/decisions.md) and
+   [docs/design-principles.md](../../docs/design-principles.md) so new text
+   aligns with settled choices.
+3. [RFC-0000](../../rfcs/0000-rfc-process.md) (with
+   [RFC-0008](../../rfcs/0008-repository-build-release.md) "Amendments to
+   RFC-0000"), [rfcs/README.md](../../rfcs/README.md) and
+   [rfcs/TEMPLATE.md](../../rfcs/TEMPLATE.md) when writing or amending an RFC.
+4. The target file in full, every file it links to and any sibling RFCs
+   sharing interfaces, IDs or constraints.
+5. [docs/methodology.md](../../docs/methodology.md) when touching ingest,
+   hashing, time, storage, deduplication or export specifications
+   (D7141-018).
+
+## Authoring RFCs
+
+1. **Template and metadata.** Start new RFCs from
+   [rfcs/TEMPLATE.md](../../rfcs/TEMPLATE.md), reserve the next free number
+   in [rfcs/README.md](../../rfcs/README.md) and keep every template section.
+   Record amendments in a concise version list with date, mission and summary,
+   leaving earlier entries as written.
+2. **EARS requirements and tags.** State each requirement as one testable
+   sentence in an [RFC-0000](../../rfcs/0000-rfc-process.md#requirements)
+   EARS pattern, tagged `[example]` or `[property]`. Keep requirement text
+   precise (EARS allows explicit unwanted-behaviour clauses).
+3. **ID ranges and immutability (D7141-041).** Take IDs from the range
+   reserved in [rfcs/README.md](../../rfcs/README.md) or reserve a new range
+   there in the same pull request. While an RFC is `Proposed`, IDs may change;
+   once `Accepted`, keep existing IDs frozen, allocate fresh IDs for changes
+   and additions and mark each replaced row `Superseded by` the new ID.
+4. **Actionable failure conditions (D40ff-008).** Pair every failure
+   condition, error exit, budget cap, threshold or gate with the exact action
+   to take when it triggers (who acts, what runs or changes and how recovery
+   works). Include an owner and deadline for scheduled harness evaluations
+   (D7141-152).
+5. **Decision and principle alignment.** Ground motivation and design in
+   settled `D*` IDs from [docs/decisions.md](../../docs/decisions.md). When a
+   change needs a new decision or amends an existing one, raise an RFI or
+   append a row to `docs/decisions.md` and update `docs/design-principles.md`
+   together (D7141-050). Keep each RFC brief by recording requirements and
+   design decisions while linking instead of duplicating sibling documents.
+6. **Test plan and unresolved questions.** Map every requirement ID to its
+   test layer in `Test plan` and give every item in `Unresolved questions` a
+   concrete suggested answer.
+
+## Authoring governed Markdown
+
+1. **Plain positive phrasing (D7141-125).** In every agent-facing file
+   ([RFC-0005](../../rfcs/0005-agent-harness.md) `REQ-HRN-067`), state what to
+   do in plain positive sentences: omit uppercase booster words (`MUST`,
+   `ALWAYS`, `NEVER`, `NOT`, `CRITICAL`, `IMPORTANT`, `REQUIRED`) and replace
+   negated sentence, list or heading openings (`Not`, `Do not`, `Don't`,
+   `Never`) with the positive rule they protect. Keep quoted source text
+   verbatim inside quotes and technical identifiers inside backticks.
+2. **Single source and concise layout (P17).** Link to canonical homes listed
+   in [doc-reviewer.md](doc-reviewer.md) instead of repeating passages, state
+   the file's purpose in its opening paragraph and follow the Markdown
+   standards in [doc-reviewer.md](doc-reviewer.md) (80-character prose wrap,
+   fenced code languages, blank lines around blocks).
+3. **Paired updates and always-loaded budgets.** Keep `docs/decisions.md`
+   append-only (`D<sid4>-<nnn>`, D7141-051) and update
+   `docs/design-principles.md` in the same change (D7141-050). Keep
+   always-loaded files to one latest version entry (`REQ-HRN-265`), move
+   superseded principle entries verbatim to the top of
+   `docs/design-principles-history.md`, stay within the 24,000-character
+   always-loaded target or follow the documented over-budget action
+   (D40ff-005), and update derived files (such as
+   `.cursor/rules/design-principles.mdc` per `REQ-HRN-027`) in the same pull
+   request.
+4. **Public repository hygiene (P11).** Use synthetic examples only, keep
+   other personal addresses out of tracked files (`info@nobul.tech` for
+   project contact and agent commits; `jose@nobul.tech` permitted per
+   D40ff-004) and verify every link target, path and ID resolves in the
+   repository.
+
+## Verification before opening a PR
+
+1. Run an independent [doc-reviewer.md](doc-reviewer.md) review on every
+   changed non-generated `.md` file and resolve any `NEEDS AUTHOR` items.
+2. Run an independent [compliance-verifier.md](compliance-verifier.md) pass
+   on the change and resolve every blocking finding before pushing.
+3. Run `npm run guard -- --staged`, `npm run check` and any available
+   Markdown or instruction checks, resolving every failure before opening the
+   pull request.
+4. Record doc-review verdicts, compliance-verifier verdict, `Test changes`,
+   `Review after` (old -> new), pull request dependencies and your full
+   session ID in the pull request body (`AGENTS.md` step 6, D40ff-003,
+   D40ff-010).
