@@ -745,6 +745,62 @@ test('REQ-HRN-273 check-on-stop --via agy emits continue with first 40 failing l
   assert.ok(!failed.stderr.includes(PLANTED_EMAIL));
 });
 
+test('REQ-HRN-273 check-on-stop --via agy skips subagents and avoids infinite loops on repeated identical failures', (t) => {
+  const root = makeTempGitRepo(t, 'viewsesh-agy-stop-loop-');
+
+  // Subagent Stop (conversationId !== rootConversationId) must allow without running npm run check.
+  let subagentCheckCalled = false;
+  const subStop = runCheckOnStop(
+    JSON.stringify({
+      hookEventName: 'Stop',
+      conversationId: 'sub-conv-1',
+      rootConversationId: 'root-conv-1',
+      cwd: root,
+      fullyIdle: true,
+      continuationActive: false,
+    }),
+    {},
+    {
+      runCheck: () => {
+        subagentCheckCalled = true;
+        return { exitCode: 1, output: 'FAIL' };
+      },
+    },
+  );
+  assert.equal(subStop.exitCode, 0);
+  assert.equal(subStop.stdout, '');
+  assert.equal(subagentCheckCalled, false);
+
+  // Top-level Stop with repeated identical failure when continuationActive stays false (App 2.0):
+  // first failure blocks once; second identical failure allows termination instead of looping forever.
+  const payload = JSON.stringify({
+    hookEventName: 'Stop',
+    conversationId: 'top-loop-1',
+    rootConversationId: 'top-loop-1',
+    cwd: root,
+    fullyIdle: true,
+    continuationActive: false,
+  });
+  const first = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'biome format failed on file.json' }) });
+  assert.equal(first.exitCode, 0);
+  const firstParsed = JSON.parse(first.stdout) as Record<string, unknown>;
+  assert.equal(firstParsed.decision, 'continue');
+
+  const second = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'biome format failed on file.json' }) });
+  assert.equal(second.exitCode, 0);
+  assert.equal(second.stdout, '', 'repeated identical failure must allow termination instead of looping');
+
+  // A subsequent passing check clears the recorded failure so a later distinct failure can block once again.
+  const passed = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 0, output: 'ok' }) });
+  assert.equal(passed.exitCode, 0);
+  assert.equal(passed.stdout, '');
+
+  const laterFailure = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'biome format failed on file.json' }) });
+  assert.equal(laterFailure.exitCode, 0);
+  const laterParsed = JSON.parse(laterFailure.stdout) as Record<string, unknown>;
+  assert.equal(laterParsed.decision, 'continue');
+});
+
 // ---------------------------------------------------------------- REQ-HRN-273 REQ-HRN-012 test-first
 
 test('REQ-HRN-273 REQ-HRN-012 test-first --via agy defaults to observe when gate-modes.json is absent, allows in observe, denies in enforce, and fails open on error', (t) => {
