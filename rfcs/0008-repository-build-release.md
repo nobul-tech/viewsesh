@@ -2284,12 +2284,11 @@ secrets (D7141-153, D7141-156; REQ-BLD-118, 119, 122 to 126).
   pinned `macosTeamId`, `Identifier=tech.nobul.viewsesh`, `runtime`,
   `Timestamp`, `stapler validate`, `spctl --assess` and Stage 1's
   attested `Resources/app.asar` SHA-256 and build-identity match
-  (REQ-BLD-121),
-  runs the macOS packaging test (checking `signedBuild` against
-  `.github/release-config.json` and fuses), smoke suite (REQ-BLD-062,
-  RFC-0012 REQ-SRC-118) and RFC-0010 network run on that verified
-  artifact, updates and verifies release notes (REQ-BLD-066, 085,
-  RFC-0010 REQ-UPD-018), verifies REQ-UPD-017, REQ-SEC-315 and
+  (REQ-BLD-121), runs the macOS packaging test (checking `signedBuild`
+  against `.github/release-config.json` and fuses), smoke suite
+  (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run on that
+  verified artifact, updates and verifies release notes (REQ-BLD-066,
+  085, RFC-0010 REQ-UPD-018), verifies REQ-UPD-017, REQ-SEC-315 and
   REQ-BLD-084, attaches GitHub artifact attestations for the verified
   signed macOS asset(s) only (documenting the local signing boundary),
   and enters `publish` in the `release` environment (`contents: write`,
@@ -2301,7 +2300,7 @@ secrets (D7141-153, D7141-156; REQ-BLD-118, 119, 122 to 126).
 | --- | --- | --- |
 | `CI` set, non-macOS host, missing tool, missing Ed25519 key or non-draft tag (REQ-BLD-126) | `release:sign` exits non-zero during preflight before touching any draft asset and names the missing prerequisite | Run `npm run release:sign -- <tag>` locally on macOS with the required Ed25519 key path(s) after Stage 1 creates the draft release |
 | Missing Developer ID identity, missing `viewsesh-notary` profile or locked keychain (REQ-BLD-126) | `release:sign` exits non-zero during preflight and prints the setup or unlock step | Unlock the login keychain (`security unlock-keychain`), confirm identity or `viewsesh-notary` profile setup, and rerun `npm run release:sign -- <tag>` |
-| Draft download SHA-256 mismatch against `SHA256SUMS` (REQ-BLD-118) | `release:sign` aborts without signing or uploading and names the mismatched file | Inspect the Stage 1 draft release assets, rerun Stage 1 if corrupted, then rerun `npm run release:sign -- <tag>` |
+| Draft download SHA-256 or manifest entry mismatch against `SHA256SUMS` (REQ-BLD-118) | `release:sign` aborts without signing or uploading and names the mismatched file | Inspect the Stage 1 draft release assets, rerun Stage 1 if corrupted, then rerun `npm run release:sign -- <tag>` |
 | `codesign` fails (REQ-BLD-124) | `release:sign` exits non-zero without notarizing or uploading and prints the failing target and `codesign` output | Fix entitlements, keychain access ("Always Allow") or nested binary layout and rerun `npm run release:sign -- <tag>` |
 | `notarytool` returns `Invalid`, `Rejected` or times out (REQ-BLD-125) | `release:sign` exits non-zero without stapling or uploading and prints the submission ID | Inspect `xcrun notarytool log <id> --keychain-profile viewsesh-notary`, fix every reported issue and rerun `npm run release:sign -- <tag>` |
 | `stapler staple`, `stapler validate`, `codesign --verify`, `codesign --display` or `spctl --assess` fails (REQ-BLD-121, 125) | `release:sign` (or Stage 2 on `xcode-27`) exits non-zero before upload or `publish` and prints the failing check and output | Re-verify network access to Apple's ticketing service, `macosTeamId` and signature/entitlements locally, then rerun `npm run release:sign -- <tag>` |
