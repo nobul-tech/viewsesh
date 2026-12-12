@@ -1535,14 +1535,14 @@ REQ-BLD-073 and D7141-102), [RFC-0010](0010-updates.md) v1.8,
 [credential deny rules](../docs/engineering/credential-deny-rules.md) v1.6,
 `.claude/settings.json`, `.cursor/cli.json`, the REQ-HRN-282 and
 REQ-BLD-116 check (`tools/repo-check/src/harness-permissions.ts` and its
-test), and `docs/features.json` (`F-HRN-014`, `passing`).
+test), and `docs/features.json` (`F-HRN-014` `passing`, `F-HRN-015` `failing`
+for REQ-HRN-283 and 284).
 
 Still needed for v1.10, in implementation:
 
 - `tools/agent-sync/`: enforce REQ-HRN-283 (cross-harness reviewer profile
-  body check) and REQ-HRN-284 (required saved prompts check).
-- `docs/features.json`: features for REQ-HRN-283 and 284, `failing` until
-  their tests pass.
+  body check) and REQ-HRN-284 (required saved prompts check), moving
+  `F-HRN-015` to `passing` once its tests pass.
 
 ## Alternatives
 

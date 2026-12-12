@@ -887,10 +887,10 @@ On 2026-12-12, after principles v1.37 recorded D717a-001 to 007 and
 `npm run agents:sync` regenerated `.agents/rules/design-principles.md`,
 these were 22,795 characters for Claude Code, 23,011 for Cursor and 22,328
 for Antigravity, counted with Python's `len()` (root `CLAUDE.md` 684,
-`AGENTS.md` 8,432, `docs/design-principles.md` 13,595,
-`.cursor/rules/design-principles.mdc` 13,814,
-`.agents/rules/design-principles.md` 13,815), leaving 1,289, 1,070 and
-1,753 characters under REQ-HRN-204's 24,000-character soft budget. Earlier
+`AGENTS.md` 8,432, `docs/design-principles.md` 13,679,
+`.cursor/rules/design-principles.mdc` 13,895,
+`.agents/rules/design-principles.md` 13,896), leaving 1,205, 989 and
+1,672 characters under REQ-HRN-204's 24,000-character soft budget. Earlier
 snapshots (Claude Code and Cursor): 22,131 and 22,350 at `729857b`
 (principles v1.36; Antigravity estimated ~21,607 before generation);
 21,246 and 21,470 at `5287e89` (principles v1.35); 23,753 and 23,985 at
