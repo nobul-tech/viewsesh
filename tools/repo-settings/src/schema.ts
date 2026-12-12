@@ -55,40 +55,67 @@ function loadRuleset(root: string, rel: string, name: string, target: 'branch' |
   return { name, target, enforcement: 'active', conditions: { ref_name: { include: ref.include, exclude: ref.exclude } }, bypass_actors: actors, rules };
 }
 
+function checkExactRules(
+  rules: readonly RulesetRule[],
+  expected: readonly string[],
+  label: string,
+  add: (item: string, msg: string) => void,
+): Map<string, RulesetRule> {
+  const byType = new Map<string, RulesetRule>();
+  const expSet = new Set(expected);
+  for (const r of rules) {
+    if (byType.has(r.type)) add('rules', `duplicate rule "${r.type}" on ${label}`);
+    else byType.set(r.type, r);
+    if (!expSet.has(r.type)) add('rules', `unexpected extra rule "${r.type}" on ${label}`);
+  }
+  for (const r of expected) if (!byType.has(r)) add('rules', `${label} missing rule "${r}"`);
+  return byType;
+}
+
 function validateMain(root: string, findings: Finding[]): RulesetConfig | null {
   const rel = '.github/rulesets/main.json';
   const add = (item: string, message: string) => findings.push({ req: 'REQ-BLD-056', item: `${rel}:${item}`, message, action: fixFor(rel) });
   const cfg = loadRuleset(root, rel, 'main', 'branch', ['~DEFAULT_BRANCH'], findings);
   if (cfg === null) return null;
   if (cfg.bypass_actors.length !== 0) add('bypass_actors', 'main ruleset must have no bypass actors');
-  const byType = new Map(cfg.rules.map((r) => [r.type, r]));
-  for (const r of ['deletion', 'non_fast_forward', 'required_linear_history', 'pull_request', 'required_status_checks'])
-    if (!byType.has(r)) add('rules', `main ruleset missing rule "${r}"`);
-  const pr = byType.get('pull_request')?.parameters;
-  if (pr !== undefined) {
-    checkFields(add, 'pull_request.', pr, {
-      required_approving_review_count: 0,
-      dismiss_stale_reviews_on_push: false,
-      require_code_owner_review: false,
-      require_last_push_approval: false,
-      required_review_thread_resolution: true,
-    });
-    if (!sameStrs(pr.allowed_merge_methods, ['squash'])) add('pull_request.allowed_merge_methods', 'allowed_merge_methods must be ["squash"]');
-  }
-  const sc = byType.get('required_status_checks')?.parameters;
-  if (sc !== undefined) {
-    checkFields(add, 'required_status_checks.', sc, { strict_required_status_checks_policy: false, do_not_enforce_on_create: false });
-    const seen = new Map<string, number>();
-    for (const e of Array.isArray(sc.required_status_checks) ? sc.required_status_checks : []) {
-      if (!isObj(e) || typeof e.context !== 'string' || typeof e.integration_id !== 'number') add('required_status_checks', 'invalid status check entry');
-      else {
-        seen.set(e.context, e.integration_id);
-        if (!REQUIRED_CHECKS.includes(e.context)) add('required_status_checks', `unexpected status check "${e.context}" (platforms.yml does not gate PRs)`);
-      }
+  const byType = checkExactRules(
+    cfg.rules,
+    ['deletion', 'non_fast_forward', 'required_linear_history', 'pull_request', 'required_status_checks'],
+    'main ruleset',
+    add,
+  );
+  const prRule = byType.get('pull_request');
+  if (prRule !== undefined) {
+    if (prRule.parameters === undefined) add('pull_request.parameters', 'pull_request rule must include parameters');
+    else {
+      checkFields(add, 'pull_request.', prRule.parameters, {
+        required_approving_review_count: 0,
+        dismiss_stale_reviews_on_push: false,
+        require_code_owner_review: false,
+        require_last_push_approval: false,
+        required_review_thread_resolution: true,
+      });
+      if (!sameStrs(prRule.parameters.allowed_merge_methods, ['squash'])) add('pull_request.allowed_merge_methods', 'allowed_merge_methods must be ["squash"]');
     }
-    for (const ctx of REQUIRED_CHECKS) {
-      if (!seen.has(ctx)) add('required_status_checks', `missing required status check "${ctx}"`);
-      else if (seen.get(ctx) !== 15368) add('required_status_checks', `status check "${ctx}" must use integration_id 15368`);
+  }
+  const scRule = byType.get('required_status_checks');
+  if (scRule !== undefined) {
+    if (scRule.parameters === undefined) add('required_status_checks.parameters', 'required_status_checks rule must include parameters');
+    else {
+      const sc = scRule.parameters;
+      checkFields(add, 'required_status_checks.', sc, { strict_required_status_checks_policy: false, do_not_enforce_on_create: false });
+      const seen = new Map<string, number>();
+      for (const e of Array.isArray(sc.required_status_checks) ? sc.required_status_checks : []) {
+        if (!isObj(e) || typeof e.context !== 'string' || typeof e.integration_id !== 'number') add('required_status_checks', 'invalid status check entry');
+        else {
+          seen.set(e.context, e.integration_id);
+          if (!REQUIRED_CHECKS.includes(e.context)) add('required_status_checks', `unexpected status check "${e.context}" (platforms.yml does not gate PRs)`);
+        }
+      }
+      for (const ctx of REQUIRED_CHECKS) {
+        if (!seen.has(ctx)) add('required_status_checks', `missing required status check "${ctx}"`);
+        else if (seen.get(ctx) !== 15368) add('required_status_checks', `status check "${ctx}" must use integration_id 15368`);
+      }
     }
   }
   return cfg;
@@ -100,8 +127,7 @@ function validateTags(root: string, findings: Finding[]): RulesetConfig | null {
   const cfg = loadRuleset(root, rel, 'v* tags', 'tag', ['refs/tags/v*'], findings);
   if (cfg === null) return null;
   if (cfg.bypass_actors.length === 0) add('bypass_actors', 'v* tags ruleset must list the release identity bypass actor');
-  const types = new Set(cfg.rules.map((r) => r.type));
-  for (const r of ['creation', 'update', 'deletion']) if (!types.has(r)) add('rules', `v* tags ruleset missing rule "${r}"`);
+  checkExactRules(cfg.rules, ['creation', 'update', 'deletion'], 'v* tags ruleset', add);
   return cfg;
 }
 

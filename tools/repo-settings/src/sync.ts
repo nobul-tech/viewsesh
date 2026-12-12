@@ -25,7 +25,9 @@ const SEC_ENDPOINTS = [
 
 function nameIdMap(body: unknown[]): Map<string, number> {
   const m = new Map<string, number>();
-  for (const e of body) if (isObj(e) && typeof e.name === 'string' && typeof e.id === 'number') m.set(e.name, e.id);
+  for (const e of body)
+    if (isObj(e) && typeof e.name === 'string' && typeof e.id === 'number' && (e.source_type === undefined || e.source_type === 'Repository'))
+      m.set(e.name, e.id);
   return m;
 }
 
@@ -85,7 +87,7 @@ export function checkRepoSettings(options: RunOptions): RepoSettingsResult {
   const findings: Finding[] = [];
   const val = validateCommittedConfig(options.root);
   findings.push(...val.findings, ...checkHarnessReleaseDenies(options.root));
-  if (val.settings === null) return mkRes(1, findings, []);
+  if (!val.ok || val.settings === null) return mkRes(1, findings, []);
 
   const { repo, client } = options;
   const s = val.settings;
@@ -103,7 +105,7 @@ export function checkRepoSettings(options: RunOptions): RepoSettingsResult {
   };
 
   try {
-    const rsList = get(`${pfx}/rulesets`, 'REQ-BLD-116', 'rulesets', Array.isArray);
+    const rsList = get(`${pfx}/rulesets?includes_parents=false`, 'REQ-BLD-116', 'rulesets', Array.isArray);
     if (rsList !== null) {
       const byName = nameIdMap(rsList);
       for (const exp of val.rulesets) {
@@ -169,15 +171,19 @@ export function checkRepoSettings(options: RunOptions): RepoSettingsResult {
         continue;
       }
       eq('REQ-BLD-116', `environment:${env.name}:prevent_self_review`, env.prevent_self_review, Boolean(revRule.prevent_self_review));
-      const liveRevs = Array.isArray(revRule.reviewers) ? revRule.reviewers.filter(isObj) : [];
-      for (const reqRev of env.required_reviewers) {
-        const ok = liveRevs.some((e) => {
-          const r = isObj(e.reviewer) ? e.reviewer : {};
-          const h = typeof r.login === 'string' ? r.login : typeof r.slug === 'string' ? r.slug : '';
-          return e.type === reqRev.type && h.toLowerCase() === reqRev.login.toLowerCase();
-        });
-        if (!ok) push('REQ-BLD-116', `environment:${env.name}:reviewers`, `environment "${env.name}" missing required reviewer ${reqRev.type}:${reqRev.login}`);
-      }
+      const liveRevs = (Array.isArray(revRule.reviewers) ? revRule.reviewers.filter(isObj) : []).map((e) => {
+        const r = isObj(e.reviewer) ? e.reviewer : {};
+        const h = typeof r.login === 'string' ? r.login : typeof r.slug === 'string' ? r.slug : '';
+        return { type: String(e.type ?? ''), handle: h, key: `${String(e.type ?? '')}:${h.toLowerCase()}` };
+      });
+      const liveKeys = new Set(liveRevs.map((r) => r.key));
+      const expKeys = new Set(env.required_reviewers.map((r) => `${r.type}:${r.login.toLowerCase()}`));
+      for (const reqRev of env.required_reviewers)
+        if (!liveKeys.has(`${reqRev.type}:${reqRev.login.toLowerCase()}`))
+          push('REQ-BLD-116', `environment:${env.name}:reviewers`, `environment "${env.name}" missing required reviewer ${reqRev.type}:${reqRev.login}`);
+      for (const lr of liveRevs)
+        if (!expKeys.has(lr.key))
+          push('REQ-BLD-116', `environment:${env.name}:reviewers`, `environment "${env.name}" has unexpected live reviewer ${lr.type}:${lr.handle}`);
     }
   } catch (err) {
     findings.push({
@@ -211,7 +217,7 @@ export function applyRepoSettings(options: RunOptions): RepoSettingsResult {
   };
 
   try {
-    const rsRes = client.request('GET', `${pfx}/rulesets`);
+    const rsRes = client.request('GET', `${pfx}/rulesets?includes_parents=false`);
     if (!isOk(rsRes) || !Array.isArray(rsRes.body)) return fail('REQ-BLD-057', `GET ${pfx}/rulesets`, `HTTP ${rsRes.status}: ${apiMsg(rsRes.body)}`);
     const existingRs = nameIdMap(rsRes.body);
     for (const rs of val.rulesets) {

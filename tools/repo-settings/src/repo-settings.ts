@@ -73,7 +73,9 @@ if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLTo
   try {
     process.exitCode = runCli(process.argv.slice(2));
   } catch (e) {
-    process.stderr.write(`repo:settings: internal error: ${e instanceof Error ? e.message : String(e)}\n`);
+    process.stderr.write(
+      `repo:settings: internal error: ${e instanceof Error ? e.message : String(e)}\n  Action: Verify repository layout and gh auth status, then re-run.\n`,
+    );
     process.exitCode = 3;
   }
 }

@@ -55,7 +55,8 @@ export function parseGitRemoteRepo(remoteUrl: string): string | null {
   }
   const at = t.indexOf('@');
   const colon = at > 0 ? t.indexOf(':', at + 1) : -1;
-  if (at > 0 && colon > at + 1 && t.slice(at + 1, colon).toLowerCase() === 'github.com') return normalizeSlug(t.slice(colon + 1));
+  if (at > 0 && colon > at + 1 && SLUG_SEG_RE.test(t.slice(0, at)) && t.slice(at + 1, colon).toLowerCase() === 'github.com')
+    return normalizeSlug(t.slice(colon + 1));
   return null;
 }
 
