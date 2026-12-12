@@ -8,7 +8,9 @@
     "REQ-ING-010",
     "REQ-ING-012",
     "REQ-ING-015",
-    "REQ-ING-017"
+    "REQ-ING-017",
+    "REQ-ING-030",
+    "REQ-ING-034"
   ],
   "purpose": "An agent CLI 1.x chat as the 2026-11 build writes it: ms times on the prompt, steps and tool call, git branch and recent message ids in the root, meta.json and prompt_history.json beside store.db.",
   "inputs": [

@@ -201,7 +201,7 @@ export function dynamicTool(rng: Rng): Payload {
 }
 
 /** A `message` response item: input text for user, developer and system, output text for the assistant. */
-export function message(role: 'user' | 'assistant' | 'developer' | 'system', text: string, phase?: string): Payload {
+export function message(role: string, text: string, phase?: string): Payload {
   const p: Payload = { type: 'message', role, content: [{ type: role === 'assistant' ? 'output_text' : 'input_text', text }] };
   if (phase !== undefined) p.phase = phase;
   return p;

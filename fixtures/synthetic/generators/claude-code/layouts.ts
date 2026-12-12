@@ -249,7 +249,7 @@ function subagentCase(): CaseSpec {
     harness: 'claude-code',
     name: 'subagent',
     generator: GENERATOR,
-    requirements: ['REQ-ING-013', 'REQ-ING-014', 'REQ-ING-015', 'REQ-ING-007'],
+    requirements: ['REQ-ING-013', 'REQ-ING-014', 'REQ-ING-015', 'REQ-ING-034', 'REQ-ING-007'],
     purpose:
       'A live project directory with a main transcript, a subagent, a nested subagent, a workflow subagent with its journal, their .meta.json sidecars and a persisted tool output, so discovery, identity and every subagent link can be tested.',
     expected:
@@ -359,7 +359,7 @@ function grownCopiesCase(): CaseSpec {
     harness: 'claude-code',
     name: 'grown-copies',
     generator: GENERATOR,
-    requirements: ['REQ-DED-002', 'REQ-DED-003', 'REQ-DED-004', 'REQ-DED-007'],
+    requirements: ['REQ-DED-002', 'REQ-DED-003', 'REQ-DED-004', 'REQ-DED-007', 'REQ-DED-011'],
     purpose:
       'Three archive copies of one main session taken on three days, each a line prefix of the next, as the archive keeps a session that grew after it was first archived.',
     expected:
@@ -402,7 +402,7 @@ function divergentCopiesCase(): CaseSpec {
     harness: 'claude-code',
     name: 'divergent-copies',
     generator: GENERATOR,
-    requirements: ['REQ-DED-003', 'REQ-DED-004', 'REQ-DED-007'],
+    requirements: ['REQ-DED-003', 'REQ-DED-004', 'REQ-DED-007', 'REQ-DED-011'],
     purpose: 'Two archive copies of one main session whose first 3 lines are equal and whose line 4 differs, so neither extends the other.',
     expected:
       `One transcript, claude-code:${a.sessionId}:main, with two versions recorded as divergent, the smaller version key first, first differing byte offset ${offset} (inside line 4); ` +
@@ -441,7 +441,7 @@ function resumedCase(): CaseSpec {
     harness: 'claude-code',
     name: 'resumed',
     generator: GENERATOR,
-    requirements: ['REQ-ING-014', 'REQ-DED-005', 'REQ-DED-007', 'REQ-ING-007'],
+    requirements: ['REQ-ING-014', 'REQ-DED-005', 'REQ-DED-007', 'REQ-DED-012', 'REQ-ING-007'],
     purpose:
       "Session A with a continued-in record naming session B, and session B with a derived-from record naming A and copies of A's records under B's sessionId, so resume links and copied uuids can be tested.",
     expected:
@@ -479,7 +479,7 @@ function mixedSessionCase(): CaseSpec {
     harness: 'claude-code',
     name: 'mixed-session',
     generator: GENERATOR,
-    requirements: ['REQ-ING-013', 'REQ-ING-012'],
+    requirements: ['REQ-ING-013', 'REQ-ING-012', 'REQ-ING-032'],
     purpose:
       'A subagent file whose tree records name two sessionIds, one more often (7141-1 E8), so identity takes the dominant one and each record keeps its own.',
     expected: `One transcript, claude-code:${m.first}:${m.agentId}: ${m.first} is named by 4 records and ${m.second} by 2; every record keeps its own sessionId, and the file is flagged as naming more than one sessionId.`,
@@ -497,7 +497,7 @@ function mixedSessionTieCase(): CaseSpec {
     harness: 'claude-code',
     name: 'mixed-session-tie',
     generator: GENERATOR,
-    requirements: ['REQ-ING-013'],
+    requirements: ['REQ-ING-013', 'REQ-ING-032'],
     purpose: 'A subagent file whose tree records name two sessionIds equally often, so the tie rule (the smaller in byte order) decides identity.',
     expected: `One transcript, claude-code:${smaller}:${m.agentId}: both sessionIds are named by 2 records, and ${smaller} is smaller in byte order than ${larger}; every record keeps its own sessionId, and the file is flagged as naming more than one sessionId.`,
     notes: [
@@ -549,7 +549,7 @@ function danglingParentCase(): CaseSpec {
     harness: 'claude-code',
     name: 'dangling-parent',
     generator: GENERATOR,
-    requirements: ['REQ-ING-014', 'REQ-ING-007'],
+    requirements: ['REQ-ING-014', 'REQ-ING-033', 'REQ-ING-007'],
     purpose:
       'A main file with a parentUuid and a compact_boundary logicalParentUuid that resolve to no record of the file, so unresolved links are reported and never fail the ingest.',
     expected:

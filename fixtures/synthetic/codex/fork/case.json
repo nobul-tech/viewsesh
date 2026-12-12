@@ -6,7 +6,8 @@
   "requirements": [
     "REQ-ING-014",
     "REQ-ING-012",
-    "REQ-ING-018"
+    "REQ-ING-018",
+    "REQ-ING-033"
   ],
   "purpose": "Thread lineage: a paginated fork with forked_from_id and history_base, a spawned child thread with parent_thread_id, and a fork whose parent is not in the input.",
   "inputs": [

@@ -4,7 +4,8 @@
   "synthetic": true,
   "generator": "fixtures/synthetic/generators/cursor-cli.ts",
   "requirements": [
-    "REQ-ING-009"
+    "REQ-ING-009",
+    "REQ-ING-029"
   ],
   "purpose": "Protobuf shapes a schemaless decoder must not guess at: unnamed fields, a named string and an unnamed field that both parse as messages, and a truncated field.",
   "inputs": [

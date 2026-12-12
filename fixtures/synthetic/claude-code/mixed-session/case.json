@@ -5,7 +5,8 @@
   "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
   "requirements": [
     "REQ-ING-013",
-    "REQ-ING-012"
+    "REQ-ING-012",
+    "REQ-ING-032"
   ],
   "purpose": "A subagent file whose tree records name two sessionIds, one more often (7141-1 E8), so identity takes the dominant one and each record keeps its own.",
   "inputs": [

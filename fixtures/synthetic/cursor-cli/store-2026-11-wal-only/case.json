@@ -5,7 +5,9 @@
   "generator": "fixtures/synthetic/generators/cursor-cli.ts",
   "requirements": [
     "REQ-ING-017",
-    "REQ-PRV-006"
+    "REQ-PRV-002",
+    "REQ-PRV-006",
+    "REQ-PRV-050"
   ],
   "purpose": "The 2026-11 chat with all of its content in an un-checkpointed WAL: store.db alone is one page with no table (research 7141-2 section 1 item 12 and section 7 step 5).",
   "inputs": [

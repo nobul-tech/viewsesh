@@ -5,6 +5,7 @@
   "generator": "fixtures/synthetic/generators/claude-code/records.ts",
   "requirements": [
     "REQ-ING-007",
+    "REQ-ING-027",
     "REQ-PRV-016"
   ],
   "purpose": "A record of a type no catalog lists (future-thing) with fields no catalog group names, between ordinary records of a Claude Code file (7141-1 section 9.1, cc-unknown-type; E18).",

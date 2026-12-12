@@ -5,7 +5,8 @@
   "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
   "requirements": [
     "REQ-PRV-013",
-    "REQ-PRV-014"
+    "REQ-PRV-014",
+    "REQ-PRV-059"
   ],
   "purpose": "Research 7141-1 E2: valid lines, a fragment from { cut inside a 3-byte UTF-8 character, mid-value fragments around a complete valid record, then valid lines.",
   "inputs": [

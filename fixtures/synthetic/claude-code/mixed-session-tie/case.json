@@ -4,7 +4,8 @@
   "synthetic": true,
   "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
   "requirements": [
-    "REQ-ING-013"
+    "REQ-ING-013",
+    "REQ-ING-032"
   ],
   "purpose": "A subagent file whose tree records name two sessionIds equally often, so the tie rule (the smaller in byte order) decides identity.",
   "inputs": [

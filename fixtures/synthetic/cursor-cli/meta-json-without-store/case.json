@@ -5,7 +5,7 @@
   "generator": "fixtures/synthetic/generators/cursor-cli.ts",
   "requirements": [
     "REQ-ING-003",
-    "REQ-PRV-011"
+    "REQ-PRV-054"
   ],
   "purpose": "A chat directory the 2026-11 build created with meta.json only: hasConversation false and no store.db (7141-2 section 2).",
   "inputs": [
@@ -18,7 +18,7 @@
   ],
   "expected": {
     "status": "pending-adapter",
-    "records": "No claim: meta.json is a sidecar only beside a store.db, so the entry is recorded from its directory entry only (REQ-PRV-011); no record, no identity.",
+    "records": "No claim: meta.json is a sidecar only beside a store.db, so the entry is recorded from its directory entry only (REQ-PRV-054); no record, no identity.",
     "manifest": "pending-adapter"
   }
 }

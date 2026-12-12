@@ -4,7 +4,10 @@
   "synthetic": true,
   "generator": "fixtures/synthetic/generators/cursor-cli.ts",
   "requirements": [
-    "REQ-ING-006"
+    "REQ-ING-006",
+    "REQ-ING-025",
+    "REQ-ING-026",
+    "REQ-ING-027"
   ],
   "purpose": "A store.db with two tables the adapter does not know, one of them WITHOUT ROWID.",
   "inputs": [

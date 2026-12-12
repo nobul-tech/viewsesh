@@ -6,8 +6,13 @@
   "requirements": [
     "REQ-ING-006",
     "REQ-ING-007",
+    "REQ-ING-009",
     "REQ-ING-010",
-    "REQ-ING-012"
+    "REQ-ING-012",
+    "REQ-ING-025",
+    "REQ-ING-026",
+    "REQ-ING-029",
+    "REQ-ING-030"
   ],
   "purpose": "A CLI conversations/<cascade_id>.db set of two turns with a failed tool step (GENERIC, status ERROR, error_details), a transient API error (ERROR_MESSAGE, source SYSTEM) and a resumed turn (USER_INPUT then SYSTEM_MESSAGE), as research 7141-17 section 8.6 lists.",
   "inputs": [

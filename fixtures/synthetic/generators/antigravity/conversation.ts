@@ -71,6 +71,10 @@ export interface Step {
   error?: string;
   toolCalls?: ToolCall[];
   usage?: Usage;
+  /** Non-standard metadata field 3 enum number for unknown-role fixtures (REQ-ING-007). */
+  sourceCodeOverride?: number;
+  /** Non-standard plain-transcript `source` name for unknown-role fixtures (REQ-ING-007). */
+  sourceNameOverride?: string;
 }
 
 export type Tool = 'write_file' | 'run_command' | 'read_file' | 'edit_file';
@@ -180,7 +184,7 @@ export function secondsIso(seconds: number): string {
 export function transcriptLine(s: Step, typed: boolean): Record<string, unknown> {
   const line: Record<string, unknown> = {
     step_index: s.idx,
-    source: sourceOf(s.type),
+    source: s.sourceNameOverride ?? sourceOf(s.type),
     type: s.type,
     status: s.status,
     created_at: secondsIso(s.seconds),
@@ -214,7 +218,7 @@ function timestamp(seconds: number, nanos: number): Field[] {
 function metadataFields(seed: string, s: Step): Field[] {
   const fields: Field[] = [
     { no: 1, message: timestamp(s.seconds, s.nanos) },
-    { no: 3, varint: SOURCE[sourceOf(s.type)] },
+    { no: 3, varint: s.sourceCodeOverride ?? SOURCE[sourceOf(s.type)] },
   ];
   if (s.usage !== undefined) {
     fields.push({
@@ -281,6 +285,8 @@ export interface SetOptions {
   /** Leave out the required `steps` table and its indexes (REQ-ING-005). */
   omitSteps?: boolean;
   extra?: ExtraTable;
+  /** Override `trajectory_meta` rows (empty, blank cascade_id, or multiple rows; REQ-ING-024). */
+  trajectoryMetaRows?: { trajectoryId: string; cascadeId: string }[];
 }
 
 /**
@@ -304,7 +310,10 @@ export function conversationSql(rng: Rng, seed: string, cascadeId: string, steps
   if (opts.extra !== undefined) {
     out.push(`CREATE TABLE \`${opts.extra.name}\` (\`key\` text,\`value\` blob,PRIMARY KEY (\`key\`));`);
   }
-  out.push(`INSERT INTO \`trajectory_meta\` VALUES (${sqlText(trajectoryId)}, ${sqlText(cascadeId)}, ${TRAJECTORY_TYPE}, ${CLI_SOURCE});`);
+  const metaRows = opts.trajectoryMetaRows ?? [{ trajectoryId, cascadeId }];
+  for (const m of metaRows) {
+    out.push(`INSERT INTO \`trajectory_meta\` VALUES (${sqlText(m.trajectoryId)}, ${sqlText(m.cascadeId)}, ${TRAJECTORY_TYPE}, ${CLI_SOURCE});`);
+  }
   if (opts.omitSteps !== true) {
     for (const s of steps) {
       const metadata = encode(metadataFields(seed, s));

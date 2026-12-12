@@ -5,7 +5,8 @@
   "generator": "fixtures/synthetic/generators/cursor-cli.ts",
   "requirements": [
     "REQ-ING-007",
-    "REQ-ING-009"
+    "REQ-ING-009",
+    "REQ-ING-029"
   ],
   "purpose": "Forward compatibility: fields no field map names, in the root (9001, 9002), a UserMessage (9003), a JSON message (fixtureUnknownKey), meta row 0 (fixtureUnknownMetaKey), and a blob of no known type.",
   "inputs": [

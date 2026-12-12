@@ -5,6 +5,7 @@
   "generator": "fixtures/synthetic/generators/claude-code/router.ts",
   "requirements": [
     "REQ-ING-004",
+    "REQ-ING-023",
     "REQ-DED-008"
   ],
   "purpose": "64 lines that satisfy no content signature, then a Claude Code line as line 65: past the 64-line window, so no line decides the file.",

@@ -5,7 +5,11 @@
   "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
   "requirements": [
     "REQ-SEC-055",
-    "REQ-PRV-014"
+    "REQ-SEC-077",
+    "REQ-PRV-014",
+    "REQ-PRV-060",
+    "REQ-PRV-074",
+    "REQ-PRV-092"
   ],
   "purpose": "One valid JSON line over the 4 MiB parse limit (a long tool result) among valid lines; the file is not damaged.",
   "inputs": [],
@@ -22,7 +26,7 @@
   ],
   "expected": {
     "status": "pending-adapter",
-    "records": "Four records, one per line: user, assistant tool_use, line 3 of kind unparsed with a parse-limit observation (REQ-SEC-055) keeping its locator, bytes and record hash, then assistant text; the file not marked damaged (REQ-PRV-014).",
+    "records": "Four records, one per line: user, assistant tool_use, line 3 of kind unparsed with a parse-limit observation (REQ-SEC-055, REQ-SEC-077, REQ-PRV-074, REQ-PRV-092) keeping its locator, bytes and record hash, then assistant text; the file not marked damaged (REQ-PRV-060).",
     "manifest": "pending-adapter"
   }
 }
