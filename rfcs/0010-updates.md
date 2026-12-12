@@ -9,6 +9,17 @@
 
 Versions:
 
+- v1.8 (2026-12-12, mission 104d-2-rfc8-rfc10 of orchestrator
+  717a-2-decisions-allow-rules; by pull request, D7141-056), status and
+  cross-reference update, no requirement ID or obligation changed:
+  "Verification beyond TLS" updates v1.5's citation from superseded
+  RFC-0008 REQ-BLD-073 (and D7141-102) to RFC-0008 REQ-BLD-116
+  (D717a-002: server-side rulesets, protected `release` environment and
+  least-privilege identity/token RBAC, while agents act with the
+  maintainer's GitHub rights until moving to a scoped agent token per
+  D7141-084); "Signing keys" cites both RFC-0004 REQ-SEC-155 and
+  REQ-SEC-164 for harness parity across every supported harness
+  (D717a-003).
 - v1.7 (2026-12-09, mission 7141-74-files-logging-rfc), by pull request
   (D7141-056), from [RFC-0013](0013-application-files-and-logging.md)'s
   "Changes other documents need": update files move from the user-data
@@ -403,20 +414,23 @@ hashes are checked after TLS.
 ### Verification beyond TLS
 
 TLS proves only that the bytes came from GitHub. With unsigned builds
-(D7141-012) no OS signature check guards an update on Windows. The `release`
-environment does not protect a key held as its secret: its required reviewer is
-the maintainer, pull requests need no approval (D7141-062), and a stolen
-maintainer token can approve a deployment through the API (RFC-0008
-REQ-BLD-073 would deny that only to agents, and its deny rules are not yet
-in place, D7141-102). Agents reach GitHub through the maintainer's own
-authenticated `gh` CLI or GitHub connector until they have a token of their own
-(D7141-084), so they act with his GitHub rights. The private key therefore stays
-on the maintainer's machine (REQ-SEC-311): the workflow builds the draft release
-and its manifest, the maintainer checks and signs the manifest locally and
-uploads the signature file, and the publishing job verifies it before publishing
-(REQ-UPD-017). A stolen token, or an agent acting with the maintainer's GitHub
-rights, can publish a release, but cannot sign a manifest that an installed
-build accepts.
+(D7141-012) no OS signature check guards an update on Windows. The
+`release` environment does not protect a key held as its secret: its
+required reviewer is the maintainer, pull requests need no approval
+(D7141-062), and a stolen maintainer token can approve a deployment
+through the API. RFC-0008 REQ-BLD-116 (superseding REQ-BLD-073 per
+D717a-002) enforces release controls server-side through rulesets, the
+protected `release` environment and least-privilege identity/token RBAC
+rather than harness deny rules; until agents move to a scoped token of
+their own (D7141-084), they reach GitHub through the maintainer's
+authenticated `gh` CLI, connector or MCP server and act with his GitHub
+rights. The private key therefore stays on the maintainer's machine
+(REQ-SEC-311): the workflow builds the draft release and its manifest,
+the maintainer checks and signs the manifest locally and uploads the
+signature file, and the publishing job verifies it before publishing
+(REQ-UPD-017). A stolen token, or an agent acting with the maintainer's
+GitHub rights, can publish a release, but cannot sign a manifest that an
+installed build accepts.
 
 - Order: size bounds, signatures, parse, repository and tag, version,
   entry, then each file's size and SHA-256 (REQ-SEC-304 to 306). Nothing
@@ -447,9 +461,10 @@ the signature file with his authenticated `gh` CLI.
 
 One key (D7141-090): the maintainer generates it on his own machine and
 keeps the private key there, with no offline second key, in a PKCS#8 PEM
-file named `*.pem` outside every repository. The agent settings deny that
-name to agents' file tools (RFC-0004 REQ-SEC-155), but not to every shell
-command or script, the residual risk of RFC-0004 T16
+file named `*.pem` outside every repository. The agent settings and hooks
+across supported harnesses deny that name to agents' file tools (RFC-0004
+REQ-SEC-155 and REQ-SEC-164; D717a-003), but not to every shell command
+or script, the residual risk of RFC-0004 T16
 ([credential deny rules](../docs/engineering/credential-deny-rules.md),
 "What it does not stop"). Agents never create, read or hold it
 (D7141-064; Microsoft: "Don't let an AI agent create, export, or commit

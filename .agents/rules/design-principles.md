@@ -16,11 +16,12 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.36 (2026-12-10): P12 cites D40ff-010 (`compliance-verifier.md` and
-`rfc-writer.md` saved prompts; skills deferred), P14 cites D40ff-011 (RFC-0015
-soft PR size thresholds and `NON-BLOCKING` reviewer action) and P18 cites
-D40ff-009 (Option B multi-paragraph trailer parsing and curated `merge.yml`
-workflow); v1.35 moved to history; doc review 6dbb-2.
+v1.37 (2026-12-12): P12 cites D717a-005 and D717a-006 (versioned backlog items;
+repo skills in v0.0 or v0.1), P14 cites D717a-001, D717a-002, D717a-004 and
+D717a-007 (single `main`-scoped OIDC rule, explicit allow rules with
+server-side/RBAC enforcement, agent-run `repo:settings` and macOS `launchd`
+install), and P16 and P17 apply D717a-003 (Antigravity first-class harness
+parity); v1.36 moved to history.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -115,15 +116,17 @@ A principle changes only through a new decision that supersedes its source.
   is Accepted: by the commander's word, delegated to the session commander
   for compliant RFCs after at most two design reviews), then a failing test,
   then code. Every requirement or decision defining a failure condition
-  specifies the action when it triggers. Saved prompts guide compliant RFC
-  and governed Markdown writing
+  specifies the action when it triggers, and every planned or backlog item
+  carries an explicit target version. Saved prompts guide compliant RFC and
+  governed Markdown writing
   ([rfc-writer.md](agents/prompts/rfc-writer.md)) and verify code, harness
   and Markdown compliance with RFCs, decisions, principles and failure actions
-  ([compliance-verifier.md](agents/prompts/compliance-verifier.md)), with
-  skills deferred (D7141-003, D7141-041, D7141-056, D7141-071, D7141-076,
-  D7141-078, D7141-086, D7141-097, D7141-098, D7141-099, D7141-107, D7141-158,
-  D7141-159, D7141-160, D7141-161, D7141-162, D40ff-008, D40ff-010;
-  [RFC-0000](rfcs/0000-rfc-process.md)).
+  ([compliance-verifier.md](agents/prompts/compliance-verifier.md)),
+  joined by high-leverage repo skills under `agents/skills/` in v0.0 or v0.1
+  (D7141-003, D7141-041, D7141-056, D7141-071, D7141-076, D7141-078,
+  D7141-086, D7141-097, D7141-098, D7141-099, D7141-107, D7141-158,
+  D7141-159, D7141-160, D7141-161, D7141-162, D40ff-008, D40ff-010,
+  D717a-005, D717a-006; [RFC-0000](rfcs/0000-rfc-process.md)).
 - **P13 Built like a top-tier open-source project**: MIT, open-source and
   free tools first, evaluated and approved (open advisories only by explicit
   exception), pinned exactly, 30+ days old unless fixing a published
@@ -148,16 +151,21 @@ A principle changes only through a new decision that supersedes its source.
   standard-library Python, all tested on every OS (exceptions: bootstrap
   twins, tool-required JS, one-line launchers); PRs wait on fast Linux checks
   and local `npm run check`, while macOS and Windows run post-merge or
-  nightly. Agents run unsandboxed for now, deny credential reads and keep the
-  agent CLI allow list empty; CI uses GitHub OIDC for Anthropic, keeping keys
-  and harness tokens out of CI secrets. Every harness artifact is evaluated
-  on a schedule with actionable outcomes, owner and deadline; eval, gate,
-  cost and oracle details live in
-  [RFC-0014](rfcs/0014-harness-evaluation.md), `agents/rules/harness.md`
-  and `agents/rules/build.md` (D7141-015, D7141-020, D7141-035, D7141-052,
-  D7141-058, D7141-064, D7141-083, D7141-089, D7141-095, D7141-102,
-  D7141-124, D7141-137, D7141-139, D7141-142, D7141-143, D7141-152,
-  D7141-155, D40ff-001, D40ff-005, D40ff-006, D40ff-007, D40ff-011).
+  nightly. Agents run unsandboxed for now, run `npm run repo:settings` and
+  install the generated macOS `launchd` plist for scheduled evals; harness
+  settings deny credential reads and explicitly allow release, repo-admin and
+  PR create/merge actions where required, enforcing restrictions server-side
+  and via token/identity RBAC; CI keeps the single `main`-scoped Anthropic
+  OIDC rule (session-driven reviews) and keeps keys and harness tokens out of
+  CI secrets. Every harness artifact is evaluated on a schedule with
+  actionable outcomes, owner and deadline; eval, gate, cost and oracle
+  details live in [RFC-0014](rfcs/0014-harness-evaluation.md),
+  `agents/rules/harness.md` and `agents/rules/build.md` (D7141-015,
+  D7141-020, D7141-035, D7141-052, D7141-058, D7141-064, D7141-083,
+  D7141-089, D7141-095, D7141-102, D7141-124, D7141-137, D7141-139,
+  D7141-142, D7141-143, D7141-152, D7141-155, D40ff-001, D40ff-005,
+  D40ff-006, D40ff-007, D40ff-011, D717a-001, D717a-002, D717a-004,
+  D717a-007).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,
@@ -174,16 +182,18 @@ A principle changes only through a new decision that supersedes its source.
   `agents/rules/` while every principle and citation stays here. Work is
   delegated, delegates read task RFCs (or role profiles once on `main`),
   worktrees last until session end, and the progress log updates every prompt
-  turn. Harness artifacts target Claude Code, Cursor and Antigravity (App and
-  `agy` CLI), adding others when a maintainer uses them (D7141-019,
+  turn. Harness artifacts, RFCs and docs treat Claude Code, Cursor and
+  Antigravity (App and `agy` CLI) as equal first-class harnesses (or name a
+  generic harness), adding others when a maintainer uses them (D7141-019,
   D7141-048, D7141-073, D7141-074, D7141-092, D7141-140, D7141-151,
-  D7141-157, D40ff-001, D40ff-005; [RFC-0005](rfcs/0005-agent-harness.md)).
+  D7141-157, D40ff-001, D40ff-005, D717a-003;
+  [RFC-0005](rfcs/0005-agent-harness.md)).
 - **P17 Markdown is readable, concise and links instead of copying**;
   cosmetic fixes are made, never deferred, and an independent reviewer
-  checks every file, in Claude Code and Cursor alike, a generated file
-  through its source; dated research, tool records and generated files are
-  exempt from the duplicate-sentence check (D7141-021, D7141-023,
-  D7141-033, D7141-049, D7141-079, D7141-081).
+  checks every file across all supported harnesses, a generated file through
+  its source; dated research, tool records and generated files are exempt
+  from the duplicate-sentence check (D7141-021, D7141-023, D7141-033,
+  D7141-049, D7141-079, D7141-081, D717a-003).
 - **P18 Agents merge, review and attest.** Agents merge by squash only, when
   it makes sense, after an independent verdict and required CI. Each PR lands
   on `main` as one commit carrying its attestations: `attest check-commit`

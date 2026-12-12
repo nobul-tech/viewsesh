@@ -15,12 +15,33 @@
   by mission 7141-76-oidc-docs; v1.15 by mission 7141-83-accept; v1.16
   by mission ba50-8-rfc8-gates of orchestrator 7141-81-context-evals;
   v1.17 by mission 305f-15-ci; v1.18 by mission 40ff-7-pr51; v1.19 by
-  mission 40ff-11-rfc7-8-merge
+  mission 40ff-11-rfc7-8-merge; v1.20 by mission 104d-2-rfc8-rfc10 of
+  orchestrator 717a-2-decisions-allow-rules
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.20 (2026-12-12, mission 104d-2-rfc8-rfc10 of orchestrator
+  717a-2-decisions-allow-rules; by pull request, D7141-056): session 717a
+  decisions D717a-001 through D717a-005. REQ-BLD-073 is superseded by
+  REQ-BLD-116 (only REQ-BLD-116 allocated; D717a-002 supersedes D7141-102):
+  deployment approvals, the `release` environment, rulesets, repository
+  settings, release publication and npm publication are enforced
+  server-side through committed rulesets (REQ-BLD-056), the `release`
+  protected environment (REQ-BLD-064) and least-privilege identity/token
+  RBAC (D7141-084), with non-zero check exits and explicit remediation
+  actions (D40ff-008); checked-in harness allow rules live in
+  [RFC-0005](0005-agent-harness.md) REQ-HRN-282 instead of release-action
+  deny entries. "CI workflows" and "Unresolved questions" close the
+  second-OIDC-rule and CI-review-action pending notes: CI keeps only the
+  single `main`-scoped Anthropic OIDC federation rule and pull request
+  reviews stay session-driven (D717a-001, settling D7141-017 and narrowing
+  D7141-142). "Rulesets" and "Bring-up" step 5 authorize agents or the
+  maintainer to run `npm run repo:settings` (D717a-004). Motivation,
+  "Branches and merging", "Changes other documents need", "Security and
+  privacy" and Test plan follow, applying D717a-003 harness-parity naming
+  and noting D717a-005 target-version scheduling.
 - v1.19 (2026-12-11, mission 40ff-11-rfc7-8-merge; by pull request, D7141-056):
   Option B `trailers` push check and curated `.github/workflows/merge.yml`
   web/mobile merge workflow (D40ff-002, D40ff-004, D40ff-008, D40ff-009).
@@ -630,32 +651,44 @@ trailer checking on `COMMIT_MESSAGES` plus a curated
 comment, using the GitHub App token of D7141-122) while continuing to fail
 loudly on blank or title-only squash bodies such as PR #52 `7a412a4`
 (D40ff-009), and requiring every failure condition to specify the action to
-take when triggered (D40ff-008).
+take when triggered (D40ff-008). In session 717a (turns 8, 9 and 11), he
+kept CI on the single `main`-scoped Anthropic OIDC federation rule with
+pull request reviews staying session-driven (D717a-001), replaced
+checked-in release-action deny rules with server-side enforcement,
+least-privilege identity/token RBAC and explicit per-harness allow rules
+where needed (D717a-002, superseding D7141-102), required first-class
+Antigravity parity with generic harness naming across RFCs (D717a-003),
+authorized agents to run `npm run repo:settings` (D717a-004), and required
+an explicit target version on every planned item (D717a-005).
 
 Decisions this builds on ([decision log](../docs/decisions.md)): D7141-001
 (the repository), D7141-002 (MIT), D7141-004 (three OSes), D7141-009 (free
 and open-source tools), D7141-010 (public, guarded before the first push),
 D7141-012 (unsigned builds, CI ready for signing), D7141-016 (agents merge
-after CI and a review), D7141-017 (reviews run from agent sessions until a
-CI review action is added), D7141-020 and D7141-035 (tooling is
-product-grade TypeScript run by Node), D7141-022 and D7141-031 (the project
-identity and attested agent commits), D7141-040 (the CLI ships inside the
-app), D7141-041 (IDs frozen at acceptance), D7141-045 (organized as a
-top-tier open-source project), D7141-046 (Electron), D7141-056 (the
+after CI and a review), D7141-017 (reviews run from agent sessions; settled
+by D717a-001 without a CI review action), D7141-020 and D7141-035 (tooling
+is product-grade TypeScript run by Node), D7141-022 and D7141-031 (the
+project identity and attested agent commits), D7141-040 (the CLI ships
+inside the app), D7141-041 (IDs frozen at acceptance), D7141-045 (organized
+as a top-tier open-source project), D7141-046 (Electron), D7141-056 (the
 commander accepts an RFC by his word), D7141-057 to D7141-066 (turn 45),
 D7141-069 to D7141-071 (turn 46), D7141-075 to D7141-077 (the decision
-audit), D7141-080 (the age rule covers runtimes and Actions),
-D7141-082 to D7141-087 and D7141-090 (turn 48; D7141-090:
-macOS builds can be Developer ID signed and notarized), D7141-093 to
-D7141-095 (turn 49), D7141-101 (turn 52: "Windows 11" means its two
-newest feature updates), D7141-102 (turn 53: REQ-BLD-073's deny rules
-wait for the commander), D7141-103 (RFI 7141-82: pull requests merge by
-squash only), D7141-104 (RFIs 7141-83 and 89: squash commits are
-authored by the merging account), D40ff-002 (GitHub web and app merges pass
+audit), D7141-080 (the age rule covers runtimes and Actions), D7141-082 to
+D7141-087 and D7141-090 (turn 48; D7141-090: macOS builds can be Developer
+ID signed and notarized), D7141-093 to D7141-095 (turn 49), D7141-101
+(turn 52: "Windows 11" means its two newest feature updates), D7141-102
+(superseded by D717a-002), D7141-103 (RFI 7141-82: pull requests merge by
+squash only), D7141-104 (RFIs 7141-83 and 89: squash commits are authored
+by the merging account), D40ff-002 (GitHub web and app merges pass
 post-merge attestation), D40ff-004 (`jose@nobul.tech` is the merging and
 commander email and may be logged), D40ff-008 (every failure condition
-specifies the action to take when triggered) and D40ff-009 (Option B
-multi-paragraph trailer checking plus curated `merge.yml` workflow).
+specifies the action to take when triggered), D40ff-009 (Option B
+multi-paragraph trailer checking plus curated `merge.yml` workflow),
+D717a-001 (single `main`-scoped OIDC rule, session-driven reviews),
+D717a-002 (server-side enforcement, least-privilege RBAC and explicit
+harness allow rules), D717a-003 (first-class Antigravity parity and generic
+harness naming), D717a-004 (agents may run `npm run repo:settings`) and
+D717a-005 (explicit target version on every planned item).
 
 Evidence: research [7141-5](../docs/research/7141-5-oss-devops-plan.md)
 sections 3, 5, 9 and 10;
@@ -843,7 +876,8 @@ which run earlier, make test-first work the easy path for an agent
 | REQ-BLD-062 | The release workflow shall publish a release only after each artifact passed RFC-0001's packaging test and smoke suite (REQ-CLI-008), and RFC-0010's network run, on the smoke runner that Design, "Release artifacts" names for it. [example] |
 | REQ-BLD-063 | If Design, "Release artifacts" names no smoke runner for an artifact, then the release notes shall mark that artifact "not smoke-tested". [example] |
 | REQ-BLD-064 | The release workflow's publishing job shall run in a `release` environment whose required reviewer is the maintainer. [example] |
-| REQ-BLD-073 | The checked-in Claude Code and Cursor settings shall deny agent commands and tool calls that approve pending deployments, change the `release` environment, the rulesets or the repository settings, or publish a release or an npm package, in each call form that Test plan lists (`gh api` REST and GraphQL; `gh release`; `gh repo edit`; `gh secret` and `gh variable` with `--env release`; `npm publish`; `curl`; and each such tool of the GitHub MCP server agents use, under the server name `github` that Design, "Branches and merging" fixes, where the harness can deny it). [example] |
+| REQ-BLD-073 | Superseded by REQ-BLD-116 (v1.20). The checked-in Claude Code and Cursor settings shall deny agent commands and tool calls that approve pending deployments, change the `release` environment, the rulesets or the repository settings, or publish a release or an npm package, in each call form that Test plan lists (`gh api` REST and GraphQL; `gh release`; `gh repo edit`; `gh secret` and `gh variable` with `--env release`; `npm publish`; `curl`; and each such tool of the GitHub MCP server agents use, under the server name `github` that Design, "Branches and merging" fixes, where the harness can deny it). [example] |
+| REQ-BLD-116 | The repository shall enforce restrictive controls over deployment approvals, the `release` environment, repository rulesets, repository settings, release publication and npm publication server-side through the committed GitHub rulesets (`.github/rulesets/`, REQ-BLD-056), the `release` protected environment (REQ-BLD-064) and least-privilege identity/token RBAC (D7141-084, D717a-002) rather than checked-in harness deny rules; if a repository check or `npm run repo:settings -- --check` detects missing or drifted server-side rulesets, missing or drifted `release`-environment rules or a checked-in release-action deny entry, then it shall exit non-zero, name each missing, drifted or conflicting item and direct the operator or agent to apply `.github/rulesets/` and `.github/settings.json` with `npm run repo:settings` or update the environment, token or harness settings before publishing (D717a-002, D717a-004, D40ff-008). [example] |
 | REQ-BLD-065 | Where signing secrets are configured, the release workflow shall sign the macOS and Windows artifacts, and notarize and staple the macOS ones (D7141-012, D7141-090). [example] |
 | REQ-BLD-096 | Each macOS build shall embed a signed-build constant that is true only in an artifact the release workflow builds to sign with Developer ID and notarize (RFC-0010, "Install routes"), and false in every other build; if signing, notarizing or stapling such an artifact fails, then the release workflow shall fail before publishing (D7141-090). [example] |
 | REQ-BLD-103 | If a release tagged `models-*` (RFC-0012, "Model supply") is not a prerelease, or holds an asset that the model manifest does not list, then the workflow that publishes it shall fail before publishing. [example] |
@@ -1487,21 +1521,19 @@ Every OS stays tested, only not before a merge.
 | `release.yml`: push to `main` | Release pull request; on its merge: tag, draft release, then `harness-review` (`npm run harness:status -- --release <tag>`, RFC-0014 REQ-HRN-208; `contents: read` and `issues: write` only), which no release job needs, beside `package`, then the smoke suite and RFC-0010's network run per artifact (REQ-BLD-062), checksums, SBOMs and attestations (REQ-SEC-153) and the update manifest, whose `key` field names the key the build embeds (RFC-0010, "Feed"); it waits for the signature file the maintainer makes on his machine and uploads (RFC-0010 REQ-SEC-311), runs RFC-0010 REQ-UPD-017 and REQ-SEC-315's key-change check, then `publish` in the `release` environment, which sets `make_latest` explicitly | per artifact |
 
 `pr.yml` holds the jobs that read the pull request body, so editing the
-body re-runs only them. Later, each after its tool evaluation or spike:
-RFC-0001's OS-level network test (REQ-SEC-010), dependency review with a
-licence allowlist (7141-5 section 9.1), OpenSSF Scorecard, the docs site,
-coverage thresholds and the mutation jobs (REQ-BLD-099 to 102); and the CI
-review action (D7141-017), signed in through GitHub OIDC federation in
-place of an Anthropic API key among the repository secrets (D7141-142).
-The federation rule is limited to `main`, whose jobs present GitHub's
-immutable subject,
+body re-runs only them. Planned in their target versions (D717a-005), each
+after its tool evaluation or spike: RFC-0001's OS-level network test
+(REQ-SEC-010, v0.1), dependency review with a licence allowlist (7141-5
+section 9.1, v0.1), OpenSSF Scorecard (v0.1), coverage thresholds (v0.1),
+the mutation jobs (REQ-BLD-099 to 102, v0.1) and the docs site (v0.2). CI
+keeps only the single `main`-scoped Anthropic OIDC federation rule, whose
+jobs present GitHub's immutable subject,
 `repo:nobul-tech@<owner ID>/viewsesh@<repository ID>:ref:refs/heads/main`,
-which the commander saved as the rule's subject on 2026-12-10, untested
-on `main` until the first `harness-eval.yml` run
-([RFC-0014](0014-harness-evaluation.md), "Where the tiers run"); a
-`pull_request` run presents `...:pull_request` instead, so the review
-action's trigger and the rule it needs are still to be designed
-(Unresolved questions). RFC-0001's performance run (REQ-UI-009, 032, 105,
+saved by the commander on 2026-12-10 and untested on `main` until the first
+`harness-eval.yml` run ([RFC-0014](0014-harness-evaluation.md), "Where the
+tiers run"); pull request reviews stay session-driven, with no CI review
+action and no second federation rule (D717a-001, settling D7141-017 and
+narrowing D7141-142). RFC-0001's performance run (REQ-UI-009, 032, 105,
 114) is no CI job: it runs on the reference machine, the commander's Mac
 (D7141-149), and GitHub's runners run the same tests for function only.
 The maintainer applies for the OpenSSF Best Practices badge before v0.1,
@@ -1730,8 +1762,9 @@ each commit's trailer block and passes Option B in `trailers`'s push run
 blank or title-only merge (such as an accidental GitHub mobile app merge)
 fails loudly with recovery steps (D40ff-008) and
 `.github/workflows/merge.yml` provides the curated one-tap web and mobile
-merge path (REQ-BLD-113 to 115). Applying the settings stays the
-maintainer's (REQ-BLD-057, "Bring-up" step 5).
+merge path (REQ-BLD-113 to 115). Agents or the maintainer may run
+`npm run repo:settings` to apply the committed rulesets and settings
+(REQ-BLD-057, REQ-BLD-116, "Bring-up" step 5; D717a-004).
 
 ### Bring-up
 
@@ -1760,9 +1793,10 @@ pending. Order:
    `guard` job runs `ci:secret-scan` on every pull request, and lefthook's
    pre-commit hook runs `secret-scan` over the staged changes once
    lefthook lands (REQ-SEC-154, D7141-063).
-5. The maintainer runs `npm run repo:settings`, which applies the
-   rulesets and `.github/settings.json` (REQ-BLD-057). From then on
-   every change reaches `main` by pull request.
+5. An agent or the maintainer runs `npm run repo:settings`, which applies
+   the committed rulesets and `.github/settings.json` (REQ-BLD-057,
+   REQ-BLD-116; D717a-004). From then on every change reaches `main` by
+   pull request.
 
 ### Branches and merging
 
@@ -1805,42 +1839,37 @@ pending. Order:
   connector or MCP server uses: the one place D7141-084 keeps.
 - A release is published only with the maintainer's approval
   (REQ-BLD-064) and, from RFC-0010 on, his signature on the update
-  manifest: publishing is outward-facing, unlike a merge. Agents act with
-  the maintainer's GitHub rights, so REQ-BLD-073 has the agent settings
-  deny them the approval, environment, ruleset, settings and publishing
-  calls, and the maintainer approves in GitHub's web interface. The deny
-  rules are not yet in place: they wait for the commander (D7141-102).
-  Even once in place, they leave a residual risk ("Security and
-  privacy").
-- Claude Code and the agent CLI 1.x can each deny an MCP tool by name, so
-  REQ-BLD-073 reaches the GitHub MCP server's tools as well as commands.
-  Agents configure that server under the name `github` in every harness,
-  so REQ-BLD-073's rules, once in place, name `mcp__github__<tool>` in
-  Claude Code and `Mcp(github:<tool>)` in the agent CLI; a GitHub
-  connector, whose tool names the harness generates, stays outside them
-  ("Security and privacy"). Mission 7141-54-followups probed such rules
-  on 2026-12-09 with a throwaway stdio server named `github` that offered
-  `get_me` and `merge_pull_request` and logged each call, each probe run
-  twice, with the deny rule and without it:
-  - Claude Code 2.1.339 (`claude -p`, the deny rule passed with
-    `--settings`, both tools allowed with `--allowedTools`):
-    `mcp__github__merge_pull_request` in `permissions.deny` removed the
-    tool from the session while `get_me` ran; without the rule both ran.
-    A deny rule wins over an allow rule.
-  - The agent CLI 1.x 2026.12.09-ee3ce49
+  manifest: publishing is outward-facing, unlike a merge. Server-side
+  GitHub rulesets (`.github/rulesets/`, REQ-BLD-056), the `release`
+  protected environment (REQ-BLD-064) and least-privilege
+  identity/token RBAC (D7141-084) enforce release and repository-admin
+  controls instead of checked-in harness deny rules (REQ-BLD-116,
+  superseding REQ-BLD-073 and D7141-102; D717a-002). Across every
+  supported harness (Claude Code, Cursor, Antigravity and any harness
+  added later, D717a-003), checked-in `permissions.allow` settings for
+  release actions, `npm run repo:settings`, `gh pr create` and
+  `gh pr merge` are owned by [RFC-0005](0005-agent-harness.md)
+  REQ-HRN-282, while agents keep configuring the GitHub MCP server as
+  `github` across harnesses. Residual risk while agents share the
+  maintainer's GitHub sign-in (D7141-084) lives in "Security and
+  privacy" and [RFC-0004](0004-threat-model.md) T13 and T16.
+- Historical MCP deny probe (2026-12-09, before D717a-002 superseded
+  REQ-BLD-073): mission 7141-54-followups probed MCP deny rules with a
+  throwaway stdio server named `github` offering `get_me` and
+  `merge_pull_request`, run twice with and without the deny rule:
+  - Claude Code 2.1.339 (`claude -p`, `--settings`, both tools in
+    `--allowedTools`): `mcp__github__merge_pull_request` in
+    `permissions.deny` removed the tool while `get_me` ran; deny won
+    over allow.
+  - Cursor agent CLI 1.x 2026.12.09-ee3ce49
     (`agent -p --trust --force --approve-mcps`):
     `Mcp(github:merge_pull_request)` in `.cursor/cli.json` refused the
-    call ("Permission denied: MCP tool execution blocked:
-    github-merge_pull_request - Blocked by permissions configuration")
-    while `get_me` ran; without it both ran. The agent CLI loaded the
-    probe's `.cursor/mcp.json` only once the probe directory was a git
-    repository of its own, not as a `--workspace` inside another one.
+    call while `get_me` ran; `.cursor/mcp.json` loaded only when the
+    probe directory was its own git repository.
 
-  Not probed: the Cursor editor, the agent CLI 2.x (its documentation
-  names an `MCPTool` filter for deny rules), the real GitHub MCP server
-  and connector and their tool names, and rules that match a tool on any
-  server by a glob. A rule names the server as each harness configures
-  it, so the same server under another name escapes the rule.
+  Left unprobed in that 2026-12-09 check: the Cursor editor, Cursor agent
+  CLI 2.x, Antigravity (added by D40ff-001), the live GitHub MCP server
+  or connector, and server-glob rules.
 
 ### Curated web and mobile merge (`merge.yml`)
 
@@ -2180,6 +2209,17 @@ and [AGENTS.md](../AGENTS.md) (`.agents/`, reference note for
 `agentic-development.md`, `compliance-verifier.md`, `Depends on:` and full
 session ID, web/app merge paths, `jose@nobul.tech`).
 
+Made by mission 104d-2-rfc8-rfc10 (with orchestrator
+717a-2-decisions-allow-rules) in v1.20 (D717a-001 to D717a-005):
+[RFC-0010](0010-updates.md) v1.8 ("Verification beyond TLS" cites
+REQ-BLD-116 in place of superseded REQ-BLD-073; "Signing keys" cites
+RFC-0004 REQ-SEC-155 and 164), alongside the paired session 717a updates
+to [docs/decisions.md](../docs/decisions.md),
+[docs/design-principles.md](../docs/design-principles.md),
+[RFC-0005](0005-agent-harness.md) (REQ-HRN-282),
+[RFC-0004](0004-threat-model.md) and
+[RFC-0014](0014-harness-evaluation.md).
+
 Still needed, each in its own change with the review that document
 requires:
 
@@ -2230,8 +2270,8 @@ requires:
   schedule (Unresolved questions); v1.2 (pull request #45) already names
   `harness:status`'s `--issues` and `--release <tag>` modes
   (REQ-HRN-208, 249).
-- Follow-ups that need a requirement, for a later version of this RFC
-  (none is added here, the RFC being Accepted):
+- Follow-ups that need a requirement, targeted for v0.1 in a later
+  amendment of this RFC (none is added here, the RFC being Accepted):
   - F1, `report-failure`'s issue body. REQ-BLD-095 asks only that it name
     the run, its event and the commit, and its test checks only those, so
     the action, owner and due date this version adds are design text.
@@ -2253,11 +2293,15 @@ requires:
 - The mutation tool's evaluation record, then `npm run mutation`, the
   `mutation` and `mutation-full` jobs, and the "Surviving mutants" section
   of the pull request template (REQ-BLD-099 to 102).
-- `.claude/settings.json` and `.cursor/cli.json`: REQ-BLD-073's deny
-  rules, for the commands and, by name, for the tools of the GitHub MCP
-  server agents use ("Branches and merging"); neither file holds them
-  yet, and they wait for the commander's word: until he decides
-  otherwise, REQ-BLD-073 stays unmet (D7141-102).
+- Harness permission settings and `tools/repo-check` / `repo:settings`
+  enforcement (v0.0/v0.1, D717a-002, D717a-004, D717a-005): checked-in
+  per-harness `permissions.allow` settings per
+  [RFC-0005](0005-agent-harness.md) REQ-HRN-282 (with zero release-action
+  deny entries across supported harnesses, D717a-003), plus the
+  REQ-BLD-116 check in `tools/repo-check` and
+  `npm run repo:settings -- --check` verifying server-side rulesets,
+  `release`-environment rules and absence of conflicting release-action
+  deny entries.
 - `ci.yml` and `platforms.yml`: their other jobs (`check`, the
   platform-matrix jobs, `e2e`, `package`, `bootstrap` and `file-tree`)
   arrive with the scripts they run, the `floor` job setting up its floor
@@ -2280,8 +2324,9 @@ requires:
 - Commit trailers, the squash commit's message and author, and the
   post-merge check: [RFC-0007](0007-agent-attestation.md).
 - The updater: [RFC-0010](0010-updates.md) (D7141-061).
-- Governance files (`GOVERNANCE.md`, `SUPPORT.md`, `CITATION.cff`), the
-  docs site, Scorecard and coverage: later changes.
+- Governance files (`GOVERNANCE.md`, `SUPPORT.md`, `CITATION.cff`),
+  Scorecard and coverage (v0.1), and the docs site (v0.2): separate
+  changes (D717a-005).
 
 ## Alternatives
 
@@ -2407,30 +2452,31 @@ requires:
   packages but not the binaries inside Electron (RFC-0004 T13). The npm
   package carries a provenance attestation (REQ-BLD-083).
 - The maintainer approves each release (REQ-BLD-064) and signs its update
-  manifest on his own machine (RFC-0010 REQ-SEC-311); `repo:settings` needs
-  an administrator's token and never runs in CI. Residual risk: agents act
+  manifest on his own machine (RFC-0010 REQ-SEC-311); `repo:settings`
+  needs an administrator's token, may be run locally by agents or the
+  maintainer (D717a-004), and never runs in CI. Restrictive controls over
+  release and repository administration live server-side in rulesets, the
+  `release` protected environment and least-privilege identity/token RBAC
+  (REQ-BLD-056, 064, 116; D717a-002), while checked-in harness allow
+  rules live in [RFC-0005](0005-agent-harness.md) REQ-HRN-282 across
+  every supported harness (D717a-003). Residual risk: while agents act
   with the maintainer's GitHub rights (D7141-084) and merge with 0
-  approvals (D7141-062), and REQ-BLD-073's deny rules are not yet in
-  place: they wait for the commander (D7141-102), so no agent setting
-  stops an agent's approval, environment, ruleset, settings or publishing
-  call. Once in place, the rules, which match command forms and tool
-  names, slow an agent but do not stop one that merges a change to
-  `release.yml` or the environment, or that uses a call form the rules
-  miss, such as a tool of a GitHub connector or of a GitHub MCP server
-  configured under a name other than `github` ("Branches and merging").
-  The manifest signature is the check a stolen token cannot pass
-  (RFC-0004 T13, T16). A token of the agents' own without
-  administration, environment or deployment-approval rights would make
-  REQ-BLD-064 hold by permission ("Branches and merging").
+  approvals (D7141-062), an agent or a stolen maintainer token holds
+  administrator, environment and deployment-approval rights until agents
+  move to a dedicated least-privilege token without those permissions
+  ("Branches and merging"). The offline manifest signature remains the
+  check a stolen token cannot pass ([RFC-0004](0004-threat-model.md) T13,
+  T16).
 - The security requirements here (REQ-BLD-010, 015, 025, 033, 035, 053,
-  055, 056, 062, 064 to 066, 068, 073, 077, 083, 087 to 096 and 111 to
-  115; superseded 054 and 086 are replaced by 111 and 112) are outside
-  RFC-0004 REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs;
+  055, 056, 062, 064 to 066, 068, 077, 083, 087 to 096 and 111 to 116;
+  superseded 054, 073 and 086 are replaced by 111, 116 and 112) are
+  outside RFC-0004 REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs;
   RFC-0004's threat table maps the earlier ones through 096 (T2, T3, T12
   to T16, T21, T24: 087 to 093 since v1.8, 010, 094 and 096 since v1.11,
-  068 and 095 since v1.12, and 025, 062 and 065 since v1.14), and
-  replacing 054 and 086 with 111 to 115 in T14 and T24 is tracked under
-  "Changes other documents need".
+  068 and 095 since v1.12, and 025, 062 and 065 since v1.14), maps 116 in
+  T13 and T16 in this session's paired RFC-0004 update, and replacing 054
+  and 086 with 111 to 115 in T14 and T24 is tracked under "Changes other
+  documents need".
 
 ## Test plan
 
@@ -2488,7 +2534,7 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit over the packager configuration and workflow check of `release.yml`: the signed-build constant is true only in the macOS build that the release workflow signs with Developer ID and notarizes; a dev or test build and an unsigned release build embed false; an injected notarization or stapling failure fails the release before `publish`; the packaging test reads the constant back from each artifact | REQ-BLD-096 |
 | Unit over generated release events and a generated model manifest: a `models-*` release that is not a prerelease, and one with an asset the manifest does not list, each fail the workflow before publishing; a prerelease whose assets are exactly the manifest's files publishes | REQ-BLD-103 |
 | The first release's hosted run, recorded in the validation report: every artifact exists per OS and architecture, publishing waited for the smoke jobs and the maintainer's approval | REQ-BLD-061, 062, 064 |
-| The settings files hold the deny rules; scripted agent calls in Claude Code and Cursor are each denied: approving a pending deployment through `gh api` REST, through the GraphQL `approveDeployments` mutation and through `curl`; changing the `release` environment, a ruleset and a repository setting, the last through `gh repo edit` too; setting or deleting a secret or variable of the `release` environment through `gh secret` and `gh variable` with `--env release`; `gh release create`, `gh release edit` and `npm publish`; where the harness can deny MCP tools, each such tool of a GitHub MCP server configured as `github` is denied | REQ-BLD-073 |
+| Unit over generated repositories and recorded GitHub API responses for `tools/repo-check` and `npm run repo:settings -- --check`: committed `.github/rulesets/*.json`, `release` protected-environment rules and absence of release-action deny entries in checked-in harness settings pass; a missing or drifted server-side ruleset, a missing or drifted `release`-environment reviewer rule, or a checked-in release-action deny entry in any harness settings file (Claude Code, Cursor or any other supported harness) makes the check exit non-zero, name each missing, drifted or conflicting item and print the remediation action (`npm run repo:settings` or updating the environment, token or harness settings before publishing) | REQ-BLD-116 |
 | Unit: a README platform table that omits a "Supported platforms" row, uses another status word, or marks CI-tested a row the CI matrix does not run each fail; a manual-run row is not compared | REQ-BLD-067 |
 | Workflow check of `release.yml`: npm publishing happens only in `publish`, with provenance and the release's version | REQ-BLD-083 |
 | Unit: a generated asset list with one misnamed asset fails the name check before `publish`, naming it; the update-feed names, a `-setup.exe` and `-full.nupkg` pair and the four SBOM names (`desktop` and `cli`, `cdx` and `spdx`) pass, and `viewsesh-<version>-sbom.json` fails | REQ-BLD-084 |
@@ -2555,6 +2601,12 @@ v1.17 closes one more. The commander's D7141-122 settled "Which release
 tool?": the release-please CLI, not its Action, run by `ci:release`
 ("Versions and changelog", "Script contract").
 
+v1.20 closes one more. The commander's D717a-001 settled "How does the CI
+review action (D7141-017) get Anthropic access?": CI keeps only the single
+`main`-scoped Anthropic OIDC federation rule, and pull request reviews
+stay session-driven with no CI review action and no second federation rule
+("CI workflows"; narrowing D7141-142).
+
 - Which installers ship in v0.1? Suggested answer: follow 7141-31's RFI
   8097-2-3: `.zip` on every OS now; `.dmg`, the Windows installer and
   `.deb` after their makers pass the Forge record's test B with their
@@ -2608,21 +2660,12 @@ tool?": the release-please CLI, not its Action, run by `ci:release`
   11.0.8 or later, `qs` 6.17.1) first, and asks for an exception only if
   they break it.
 - Should mutation testing reach the other tier-3 paths (`apps/desktop`
-  main and preload, `tools/agent-hooks`)? Suggested answer: yes, in a
-  later version, once the `packages/core` gate has a baseline; the
+  main and preload, `tools/agent-hooks`)? Suggested answer: yes, in v0.2
+  (D717a-005), once the `packages/core` gate has a baseline; the
   desktop code runs under Vitest like the core, while `tools/` runs
   `node:test`, which StrykerJS reaches only through its
   [tap runner](https://stryker-mutator.io/docs/stryker-js/tap-runner/),
   one test file at a time.
-- How does the CI review action (D7141-017) get Anthropic access, now
-  that it signs in through OIDC federation (D7141-142) and the rule is
-  limited to `main`? A `pull_request` run's subject ends in
-  `:pull_request`, which that rule refuses. Suggested answer: a second
-  federation rule for a `pull_request_target` job in a GitHub
-  environment that only `main` may use; the job reads the pull request's
-  diff through the API, checks out none of its code (REQ-SEC-161), and
-  holds `id-token: write`, `contents: read` and `pull-requests: write`
-  only. The commander saves that rule; RFC-0004's T26 covers both jobs.
 - What notices a `gates.yml` schedule that GitHub stopped? GitHub
   disables a public repository's scheduled workflows after 60 days with
   no repository activity (RFC-0014, "Schedules"), and then no gate
