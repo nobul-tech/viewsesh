@@ -8,6 +8,13 @@
 
 Versions:
 
+- v1.11 (2026-12-12, mission 717a-10-rules-profiles-skills), by pull request
+  (D7141-056); zero changes to frozen `REQ-HRN-*` requirement rows (D7141-041):
+  - Raises the `rfc-writer` context profile budget in Design, "Context
+    profiles" and Alternatives from 320,000 to 400,000 characters based on
+    `cad5437` measurements (`docs/decisions.md` 80,545,
+    `rfcs/0008-repository-build-release.md` 264,023 and
+    `rfcs/0012-search.md` 235,226).
 - v1.10 (2026-12-12, mission 717a-2-decisions-allow-rules, delegate
   104d-3-rfc5-rfc4-rfc14), by pull request (D7141-056); earlier accepted
   requirements stay frozen (D7141-041), and new IDs start at REQ-HRN-282:
@@ -739,7 +746,7 @@ What each role needs, and so what it reads:
 |---------|---------------|-----------------|-----------------------|--------------|--------------------|-------:|-------------|--------|-------------|
 | `session-commander` | root guides, principles | `session-context`: failing features, latest progress entry, profiles | each file's area rule and guide; `rfcs.md` when it edits an RFC | `docs/decisions.md`, `docs/engineering/rfc-summary.md`, `docs/engineering/agentic-development.md`, RFC-0000, `rfcs/README.md` | RFCs by section and ID, `docs/progress.md` history, research, `docs/features.json` | 180,000 | session at the root; `session-context`; the root `AGENTS.md` names the profile once D7141-151 ends | `sessionStart`; in a cloud agent, which has none, the root `AGENTS.md` | `SessionStart` (`conversationId === rootConversationId`) and `AGENTS.md` + `always_on` principles |
 | `mission-commander` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | as it reads files | `{brief}`, `docs/decisions.md`, `rfc-summary.md`, RFC-0000, `rfcs/README.md`, `{named}` RFCs | other RFCs by section and ID, research, `docs/progress.md` | 300,000 | Agent-tool delegate: the delegation prompt; `subagent-context` | subagent: its parent's prompt alone | `invoke_subagent`: parent prompt + inherited `AGENTS.md`/`always_on` + `SessionStart` `subagent-context` (REQ-HRN-279) |
-| `rfc-writer` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | `rfcs.md` and `rfcs/AGENTS.md` | `{rfc}`, RFC-0000, `rfcs/TEMPLATE.md`, `rfcs/README.md`, `docs/decisions.md`, `rfc-summary.md`, `{brief}`, the sections it changes in other RFCs | the RFCs its RFC links and is linked by; research its RFC cites | 320,000 per RFC | the prompt; `rfcs.md` by `paths` | the prompt; `rfcs.mdc` by `globs` where it reaches a subagent (RFC-0014 open probe) | the prompt (`agents/prompts/rfc-writer.md`); `.agents/rules/rfcs.md` (`trigger: model_decision`) |
+| `rfc-writer` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | `rfcs.md` and `rfcs/AGENTS.md` | `{rfc}`, RFC-0000, `rfcs/TEMPLATE.md`, `rfcs/README.md`, `docs/decisions.md`, `rfc-summary.md`, `{brief}`, the sections it changes in other RFCs | the RFCs its RFC links and is linked by; research its RFC cites | 400,000 per RFC | the prompt; `rfcs.md` by `paths` | the prompt; `rfcs.mdc` by `globs` where it reaches a subagent (RFC-0014 open probe) | the prompt (`agents/prompts/rfc-writer.md`); `.agents/rules/rfcs.md` (`trigger: model_decision`) |
 | `code-agent` | root guides, principles | `session-context` or `subagent-context` | its area's rule and directory guide | `{area}`, `{brief}`, its execution plan | `docs/decisions.md` by the IDs its rule names, `docs/features.json`, other RFCs by ID | 240,000 per area | the area rule by `paths`; the prompt | the `.mdc` rule by `globs`; a subagent's prompt | `.agents/rules/<area>.md` (`trigger: model_decision`); the prompt |
 | `code-reviewer` | root guides, principles | `subagent-context` (with its profile path in Claude Code; fixed paths in Antigravity) | the rules of the paths the diff touches, from the base commit | `{diff}`, `REVIEW.md`, `agents/hard-rules.json`, the claimed requirements and their Design sections, agentic development sections D, G, H and I, `docs/methodology.md` for acquisition, hashing, time, dedup or export | decisions the requirements cite, by ID | 120,000 | generated subagent: prompt, then profile (REQ-HRN-283) | generated subagent: prompt, then profile (REQ-HRN-283) | generated `.agents/agents/code-reviewer.md` (`tools` read-only) with profile (REQ-HRN-271, 283) |
 | `doc-reviewer` | root guides, principles | `subagent-context` (with its profile path in Claude Code; fixed paths in Antigravity) | its file's directory guide | `{file}` | the sections it links; canonical homes, by key terms | 200,000 | generated subagent: prompt, then profile (REQ-HRN-283) | generated subagent: prompt, then profile (REQ-HRN-283) | generated `.agents/agents/doc-reviewer.md` (`tools` with `edit_file`) with profile (REQ-HRN-271, 283) |
@@ -756,7 +763,7 @@ about 140,100, each still under its budget:
 |---------|---------|------:|-------:|------|
 | `session-commander` | decisions 56,265; summary cap 40,000; agentic development 37,024; RFC-0000 2,495; index 2,855 | 138,639 | 180,000 | 41,361, for the decision log's growth |
 | `mission-commander` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; index 2,855 | 101,615 | 300,000 | 198,385: the largest RFC (RFC-0012, 168,730) and a 29,655-character brief |
-| `rfc-writer` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; template 1,189; index 2,855; its RFC, at most RFC-0012's 168,730 | 271,534 | 320,000 | 48,466, for its brief and the sections it changes |
+| `rfc-writer` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; template 1,189; index 2,855; its RFC, at most RFC-0012's 168,730 | 271,534 | 400,000 | 128,466 at `ce3e010` (8,673 at `cad5437` for RFC-0008 under the 40,000 summary cap), for its brief and the sections it changes |
 | `code-agent` | its area's specification, largest for search: RFC-0012 168,730 and research 7141-61 37,106 | 205,836 | 240,000 | 34,164, for its plan and brief |
 | `code-reviewer` | agentic development D, G, H and I 13,651; methodology 17,877; `REVIEW.md` and `hard-rules.json`, estimated at 11,000 until generated | 42,528 | 120,000 | 77,472: a 400-line diff (about 40,000) and the claimed requirements' sections |
 | `doc-reviewer` | the file under review, at most RFC-0012's 168,730 | 168,730 | 200,000 | 31,270, for linked sections |
@@ -768,8 +775,11 @@ build 159,996; harness 141,717 before v1.7 (RFC-0005, 0007, 0014);
 exports 87,318 (RFC-0009, RFC-0006, RFC-0001 "Exports", the
 methodology); files and logging 86,255; store 27,505 (three RFC-0002
 sections and the methodology). D7141-074's set was 1,132,719: progress
-42,909, decisions 56,265, principles 17,715 and the RFCs 1,015,830. The
-largest budget, 320,000, is under a third of it.
+42,909, decisions 56,265, principles 17,715 and the RFCs 1,015,830. At
+`cad5437` (2026-12-12, v1.11), `docs/decisions.md` reached 80,545
+characters, `rfcs/0008-repository-build-release.md` 264,023 and
+`rfcs/0012-search.md` 235,226, raising `rfc-writer`'s budget from 320,000
+to 400,000; the largest budget, 400,000, is about 35% of D7141-074's set.
 
 **Profile files.** `agents/profiles/<profile>.md` holds a profile
 (REQ-HRN-250): frontmatter `profile`, `description`, `read-full` and
@@ -1576,7 +1586,7 @@ Still needed for v1.10, in implementation:
   a Cursor or Antigravity subagent too.
 - Every RFC for every delegate (D7141-074): kept for session 7141 only
   (D7141-151); about 1,130,000 characters, about 65% of a 1M-token
-  window by the commander's count (Motivation), against at most 320,000
+  window by the commander's count (Motivation), against at most 400,000
   under a profile.
 - Hand-written RFC summaries: rejected; they drift from their RFCs, where
   a generated summary is checked on every pull request.

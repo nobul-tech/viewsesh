@@ -5,7 +5,8 @@ model: inherit
 tools: [read_file, run_command, send_message]
 ---
 
-<!-- Generated from agents/prompts/compliance-verifier.md (REQ-HRN-271); edit the source and run npm run agents:sync. -->
+<!-- Generated from agents/prompts/compliance-verifier.md (REQ-HRN-271);
+     edit the source and run npm run agents:sync. -->
 
 # Compliance verifier
 
