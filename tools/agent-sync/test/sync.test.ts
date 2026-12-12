@@ -1062,6 +1062,13 @@ test('REQ-HRN-050 REQ-HRN-051 REQ-HRN-052 validates hard-rules.json against AGEN
   const updated = readRel(dir, 'docs/engineering/rule-checks.md');
   assert.ok(/\b13\b/.test(updated) && /\b0\b/.test(updated), 'updates counts from traceability.md');
 
+  const sectionTrace =
+    '# Requirement Traceability\n\n## Tested requirements\n\n| Requirement | RFC | Tests |\n| --- | --- | --- |\n| REQ-HRN-001 | 0001 | `sync.test.ts` |\n\n## Untested Accepted-RFC requirements\n\n| Requirement | RFC |\n| --- | --- |\n| REQ-ING-001 | 0001 |\n';
+  fs.writeFileSync(path.join(dir, 'docs/traceability.md'), sectionTrace, 'utf8');
+  assert.equal(runSync(dir, { check: false }).ok, true);
+  const fromSections = readRel(dir, 'docs/engineering/rule-checks.md');
+  assert.ok(/\b12\b/.test(fromSections) && /\b1\b/.test(fromSections), 'parses ## Tested requirements table from tools/trace');
+
   assert.equal(fs.existsSync(path.join(dir, 'REVIEW.md')), true, 'generates root REVIEW.md');
   const review = readRel(dir, 'REVIEW.md');
   assert.ok(review.includes('<!-- Generated from'), 'REVIEW.md has generated header');
