@@ -15,8 +15,14 @@ export function buildManifest(cases: CaseSpec[]): string {
   for (const spec of cases) {
     const key = `${spec.harness}/${spec.name}`;
     for (const [p, bytes] of renderCase(spec)) {
+      // The SHA-256 of a committed fixture file's bytes, for MANIFEST.json's
+      // integrity list (README rule 2); synthetic credential-shaped files
+      // are hashed as files, and no password is stored or checked. CodeQL
+      // js/insufficient-password-hash here is triaged as a false positive
+      // (mission 305f-15-ci, RFI 305f-5).
       files.push({
         path: `${PREFIX}${p}`,
+        // codeql[js/insufficient-password-hash]
         sha256: createHash('sha256').update(bytes).digest('hex'),
         bytes: bytes.length,
         generator: spec.generator,

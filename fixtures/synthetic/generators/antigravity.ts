@@ -69,8 +69,7 @@ function missingRequiredTable(): CaseSpec {
     name: 'missing-required-table',
     generator: GENERATOR,
     requirements: ['REQ-ING-005', 'REQ-ING-006'],
-    purpose:
-      'Two CLI sets: one without the required steps table (REQ-ING-005), and one complete set with an eighth table that no adapter knows (REQ-ING-006).',
+    purpose: 'Two CLI sets: one without the required steps table (REQ-ING-005), and one complete set with an eighth table that no adapter knows (REQ-ING-006).',
     expected:
       `Set ${lackingId}: no record; stored with a no-identity observation. ` +
       `Set ${extraId}: identity antigravity:${extraId}; records as in conversation-db, plus one sqlite-row record per row of ${EXTRA_TABLE} (kind viewsesh-fixture-extra, role harness, no timestamp), in table-name byte order.`,
@@ -79,7 +78,10 @@ function missingRequiredTable(): CaseSpec {
       `The set without steps keeps trajectory_meta and the five other tables; its gen_metadata and executor_metadata rows still describe a short turn. The extra table ${EXTRA_TABLE} (key text, value blob) is synthetic; no real store has it.`,
     ],
     files: [
-      { path: `input/conversations/${lackingId}.db.sql`, content: conversationSql(rng.fork('sql-lacking'), seed, lackingId, lackingSteps, { omitSteps: true }) },
+      {
+        path: `input/conversations/${lackingId}.db.sql`,
+        content: conversationSql(rng.fork('sql-lacking'), seed, lackingId, lackingSteps, { omitSteps: true }),
+      },
       {
         path: `input/conversations/${extraId}.db.sql`,
         content: conversationSql(rng.fork('sql-extra'), seed, extraId, extraSteps, { extra: { name: EXTRA_TABLE, rows: extraRows } }),
@@ -131,7 +133,17 @@ function overviewTxt(): CaseSpec {
   const rng = new Rng(seed);
   const cascadeId = fixtureUuid(seed, 'cascade');
   // Full App step sequence; overview.txt keeps only USER_INPUT and PLANNER_RESPONSE (7141-3 section 2.2).
-  const types = ['USER_INPUT', 'PLANNER_RESPONSE', 'RUN_COMMAND', 'PLANNER_RESPONSE', 'VIEW_FILE', 'PLANNER_RESPONSE', 'USER_INPUT', 'LIST_DIRECTORY', 'PLANNER_RESPONSE'];
+  const types = [
+    'USER_INPUT',
+    'PLANNER_RESPONSE',
+    'RUN_COMMAND',
+    'PLANNER_RESPONSE',
+    'VIEW_FILE',
+    'PLANNER_RESPONSE',
+    'USER_INPUT',
+    'LIST_DIRECTORY',
+    'PLANNER_RESPONSE',
+  ];
   let seconds = Math.floor(EPOCH_MS / 1000) + rng.range(3600, 7200);
   const lines: Record<string, unknown>[] = [];
   types.forEach((type, idx) => {
@@ -149,7 +161,9 @@ function overviewTxt(): CaseSpec {
     else if (next === 'RUN_COMMAND') {
       line.tool_calls = [{ name: 'run_command', args: { CommandLine: `echo ${words(rng, 2)}`, toolAction: words(rng, 2), toolSummary: words(rng, 3) } }];
     } else if (next === 'VIEW_FILE') {
-      line.tool_calls = [{ name: 'view_file', args: { AbsolutePath: fixturePath('project', `${words(rng, 1)}.txt`), toolAction: words(rng, 2), toolSummary: words(rng, 3) } }];
+      line.tool_calls = [
+        { name: 'view_file', args: { AbsolutePath: fixturePath('project', `${words(rng, 1)}.txt`), toolAction: words(rng, 2), toolSummary: words(rng, 3) } },
+      ];
     } else if (next === 'LIST_DIRECTORY') {
       line.thinking = sentence(rng);
       line.tool_calls = [{ name: 'list_dir', args: { DirectoryPath: fixturePath('project'), toolAction: words(rng, 2), toolSummary: words(rng, 3) } }];

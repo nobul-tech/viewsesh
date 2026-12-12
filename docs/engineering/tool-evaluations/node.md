@@ -55,6 +55,16 @@ the Status, "Use in viewsesh", "Age rule", the disclosure and
 section).
 v1.9 (2026-12-09), mission 305f-12-types-node: the CI runs of 26.15.0
 on all four runners, after the Status (approved by the session commander).
+v1.10 (2026-12-10), mission 305f-7-records-v2: those CI runs count as
+partial Phase 2 evidence on Linux and Windows (the session commander,
+2026-12-10): the tests ran under 26.15.0, while CI checked neither the
+archive's SHA-256 nor SQLite; the Status, "Platforms", its gaps and
+"Phase 2 test" say so.
+v1.11 (2026-12-10): independent doc review 305f-7-docrev3-np (the CI
+claims checked against both runs and pull request #47's branch; "CI runs"
+says #47's setup action takes the archive from nodejs.org; "Recommended
+method" names #47's `ci:versions`; "Phase 2 test" scopes the local
+result's "Not run" and says "Pass in part" for CI).
 
 Status: Node 26 approved at the Phase 2 gate (D7141-082, the commander,
 2026-12-09: "49-1) approved."), first at 26.13.1 with an explicit
@@ -64,13 +74,22 @@ floor: the Node 24 line is approved for it, at 24.24.0 under
 D7141-070 (D7141-112, the commander, 2026-12-09: "94) yes", RFI
 7141-94), in place of the 24.22.3 that RFC-0008 v1.4 pins (RFI 7141-49-2,
 decided by the session commander). Phase 2 test: 26.15.0 passed on macOS
-arm64 on 2026-12-09, its signature not verified; not run on Windows or
-Linux, or for any floor release (section "Phase 2 test").
+arm64 on 2026-12-09, its signature not verified. On Linux x64 and
+Windows x64 it passed in part, in CI (the runs below): the version and
+the tests, without the SHA-256, SQLite, OpenSSL and capability checks.
+Not run on Linux or Windows arm64, or for any floor release (section
+"Phase 2 test").
 
 CI runs: the repository's tests passed under 26.15.0, as
 `actions/setup-node` installs it, on `ubuntu-24.04` and `ubuntu-26.04`
 (ci run 48380175616) and on `xcode-27` and `windows-2025` (platforms run
 48380175236), for `main` at e3c01b5 on 2026-12-09: 362 of 362 on each.
+`setup-node` took the binary from `actions/node-versions` and printed
+`node: v26.15.0`; CI checked neither the archive's SHA-256 nor the
+SQLite version. Both checks arrive with pull request #47: its setup
+action downloads the official archive from nodejs.org and checks it
+against the SHA-256 `.github/tool-pins.json` records, and `ci:versions`
+prints SQLite and compares it with the pins.
 
 ## Verdict
 
@@ -303,11 +322,13 @@ workflows").
 
 | OS | Binaries (both pins) | CI runners | Phase 2 test |
 |----|---------------------|------------|--------------|
-| macOS | `darwin-arm64` (and `x64`) | `xcode-27`, macOS 27.0.1 arm64 | 26.15.0 passed on this Mac (macOS 27.0.1, arm64), 2026-12-09, signature not verified; no floor release run |
-| Windows | `win-x64`, `win-arm64` | `windows-2025` (x64); `windows-11-arm` (arm64) | Not run |
-| Linux | `linux-x64`, `linux-arm64`; Ubuntu 24.04 (glibc 2.39) is above the 2.28 floor; 26.04's glibc was not checked | `ubuntu-26.04`, `ubuntu-24.04` (x64); `ubuntu-26.04-arm`, `ubuntu-24.04-arm` (arm64) | Not run |
+| macOS | `darwin-arm64` (and `x64`) | `xcode-27`, macOS 27.0.1 arm64 | 26.15.0 passed on this Mac (macOS 27.0.1, arm64), 2026-12-09, signature not verified; the tests passed in CI on `xcode-27` (platforms run 48380175236); no floor release run |
+| Windows | `win-x64`, `win-arm64` | `windows-2025` (x64); `windows-11-arm` (arm64) | In part, in CI, 2026-12-09: version and tests passed on `windows-2025` x64 (platforms run 48380175236); SHA-256 and SQLite not checked (they arrive with pull request #47); arm64 not run |
+| Linux | `linux-x64`, `linux-arm64`; Ubuntu 24.04 (glibc 2.39) is above the 2.28 floor; 26.04's glibc was not checked | `ubuntu-26.04`, `ubuntu-24.04` (x64); `ubuntu-26.04-arm`, `ubuntu-24.04-arm` (arm64) | In part, in CI, 2026-12-09: version and tests passed on `ubuntu-24.04` and `ubuntu-26.04` x64 (ci run 48380175616); SHA-256 and SQLite not checked (they arrive with pull request #47); arm64 not run |
 
-Gaps: no run on Windows or Linux, and none of a floor release; whether
+Gaps: on Linux and Windows, only CI's runs on x64, without the SHA-256,
+SQLite, OpenSSL and capability checks (pull request #47 adds the first
+two); no arm64 run, and none of a floor release; whether
 `libatomic1` is present on a stock Ubuntu 26.04 or 24.04 install, and on
 GitHub's runner images, is unknown; the Ubuntu 24.04 glibc version above
 is the release's published version, not checked here. Ubuntu 22.04, in
@@ -323,7 +344,8 @@ this record's first version, left the platforms with D7141-085.
   after `npm ci` (REQ-BLD-013, 093). Add one step after each setup that
   prints `node --version` and `process.versions.sqlite` and fails unless
   the version equals `.node-version` (or the floor pin), so each run
-  records the SQLite that content roots name (REQ-PRV-022).
+  records the SQLite that content roots name (REQ-PRV-022); pull request
+  #47 adds it to the `test` jobs as `npm run ci:versions`.
 - **Workstations**: the official archive or installer from nodejs.org,
   checked against `SHASUMS256.txt.asc` as the Node README describes. Not
   Homebrew: its Node links Homebrew's SQLite and OpenSSL, so tests that
@@ -411,13 +433,21 @@ Result, mission 6126-1-node-python on macOS 27.0.1 arm64,
   3.15.3 first on `PATH` the result was the same
   ([python.md](python.md), "Phase 2 test").
 
-Pass on macOS arm64. Not run: the signature check, a floor release,
-Windows, Linux. Nothing was installed on the machine; the download stays
-in the mission's untracked scratch directory. Earlier, mission 7141-49
-ran the command forms under this Mac's Homebrew Node 26.3.1 over
+Pass on macOS arm64. Not run in this test: the signature check, a floor
+release, Windows, Linux (CI's runs, below, cover the last two in part).
+Nothing was installed on the machine; the download stays in the mission's
+untracked scratch directory. Earlier, mission 7141-49 ran the command
+forms under this Mac's Homebrew Node 26.3.1 over
 `chore/7141-45-repo-sync` at d81c47c (capability line
 `{"v":"3.53.2","j":"blob"}`; 277 of 277 tests passed), with no pin
 installed.
+
+Result in CI, 2026-12-09 ("CI runs", after the Status): `setup-node`
+printed `node: v26.15.0` and `npm test` passed, 362 of 362, on
+`ubuntu-24.04`, `ubuntu-26.04` (ci run 48380175616), `windows-2025` and
+`xcode-27` (platforms run 48380175236). Two Pass conditions held: the
+version and the tests. The SHA-256, SQLite, OpenSSL and capability checks
+did not run. Pass in part on Linux x64 and Windows x64.
 
 ## Alternatives
 

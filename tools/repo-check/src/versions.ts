@@ -22,7 +22,11 @@ export function checkVersions(root: string): CheckResult {
     if (own === undefined) {
       findings.push({ req, path: ws.manifestPath, message: `${ws.dir} has no version; it must be the root version ${String(version)}` });
     } else if (own !== version) {
-      findings.push({ req, path: ws.manifestPath, message: `${ws.dir}: version ${JSON.stringify(own)} differs from the root version ${JSON.stringify(version)}` });
+      findings.push({
+        req,
+        path: ws.manifestPath,
+        message: `${ws.dir}: version ${JSON.stringify(own)} differs from the root version ${JSON.stringify(version)}`,
+      });
     }
   }
   return { findings, checked: ['package.json', ...workspaces.map((w) => w.manifestPath)] };

@@ -37,6 +37,16 @@ v1.6 (2026-12-09): independent doc review 6126-5 (wording in the Intent,
 "Alternatives"; no fact changed).
 v1.7 (2026-12-09), mission 305f-12-types-node: the CI runs of 3.15.3 on
 all four runners, after the Status (approved by the session commander).
+v1.8 (2026-12-10), mission 305f-7-records-v2: those CI runs count as
+Phase 2 evidence for GitHub's build on Linux and Windows (the session
+commander, 2026-12-10); the Status, "Platforms", its gaps and "Phase 2
+test" say so.
+v1.9 (2026-12-10): independent doc review 305f-7-docrev3-np (the CI
+claims checked against both runs and pull request #47's branch;
+"Platforms" and its gaps say GitHub's Windows build is python.org's
+package; "Phase 2 test" drops "the first CI run" for the result, scopes
+the local result's "Not run", and says the CI version is `setup-python`'s
+report until #47's `ci:versions`).
 
 Status: Python 3.15 approved at the Phase 2 gate (D7141-082, the
 commander, 2026-12-09: "49-1) approved."), first at 3.15.2 with an
@@ -46,7 +56,9 @@ D7141-082 provides, since `actions/python-versions` lists it
 (2026-12-09T00:44:26Z). D7141-082's exception still covers the one
 advisory group 3.15.3 leaves, the SQLite 3.53.4 of its Windows builds.
 Phase 2 test: 3.15.3 passed on macOS arm64 on 2026-12-09, in Astral's
-build; not run on Windows or Linux (section "Phase 2 test").
+build, and in CI the same day, in GitHub's build, on Linux x64, Windows
+x64 and macOS arm64 (the runs below); not run on Linux or Windows arm64
+(section "Phase 2 test").
 
 CI runs: the repository's tests, REQ-ING-016's oracle test included,
 passed under 3.15.3, as `actions/setup-python` installs it, on
@@ -233,15 +245,17 @@ version, dropped.
 
 | OS | Builds of 3.15.3 | CI runner | Phase 2 test |
 |----|------------------|-----------|--------------|
-| macOS | python.org `.pkg` (macOS 10.15 and later); `python-versions` darwin arm64 and x64; `python-build-standalone` (uv) | `xcode-27` (macOS 27.0.1, arm64) | Passed on this Mac (macOS 27.0.1, arm64), 2026-12-09, in `python-build-standalone`'s build |
-| Windows | python.org installer and embeddable package, x64 and ARM64; `python-versions` win32 x64 and arm64; `python-build-standalone` | `windows-2025` (x64) | Not run |
-| Linux | no python.org binary; `python-versions` Ubuntu 26.04 and 24.04, x64 and arm64; `python-build-standalone` | `ubuntu-24.04` and `ubuntu-26.04` (x64) | Not run |
+| macOS | python.org `.pkg` (macOS 10.15 and later); `python-versions` darwin arm64 and x64; `python-build-standalone` (uv) | `xcode-27` (macOS 27.0.1, arm64) | Passed on this Mac (macOS 27.0.1, arm64), 2026-12-09, in `python-build-standalone`'s build; passed in CI, GitHub's build, on `xcode-27` (platforms run 48380175236) |
+| Windows | python.org installer and embeddable package, x64 and ARM64; `python-versions` win32 x64 and arm64; `python-build-standalone` | `windows-2025` (x64) | Passed in CI, 2026-12-09, GitHub's build (python.org's package), on `windows-2025` x64 (platforms run 48380175236); arm64 not run |
+| Linux | no python.org binary; `python-versions` Ubuntu 26.04 and 24.04, x64 and arm64; `python-build-standalone` | `ubuntu-24.04` and `ubuntu-26.04` (x64) | Passed in CI, 2026-12-09, GitHub's build, on `ubuntu-24.04` and `ubuntu-26.04` x64 (ci run 48380175616); arm64 not run |
 
-Gaps: no run on Windows or Linux, and none of python.org's or GitHub's
-build. The three builds (python.org, GitHub's, Astral's) are of one
-source release but are different binaries; an oracle's result is
-expected not to depend on which, since it hashes and parses JSON with
-the standard library, but only Astral's was tested.
+Gaps: no run on Linux or Windows arm64, and none of python.org's macOS
+build (GitHub's Windows build is python.org's package, section "Install
+methods"; Linux has no python.org binary). The three builds (python.org,
+GitHub's, Astral's) are of one source release but, outside Windows,
+different binaries; an oracle's result is expected not to depend on
+which, since it hashes and parses JSON with the standard library, and
+Astral's and GitHub's both passed.
 
 ## Recommended method
 
@@ -295,8 +309,7 @@ npm test
 ```
 
 uv installs Astral's build, not python.org's or GitHub's (section
-"Install methods"); the first CI run tests GitHub's build on all three
-OSes.
+"Install methods"); CI tests GitHub's build ("Result in CI", below).
 
 Result, mission 6126-1-node-python on macOS 27.0.1 arm64,
 2026-12-09T18:23Z (S9):
@@ -313,13 +326,24 @@ Result, mission 6126-1-node-python on macOS 27.0.1 arm64,
   interpreter first on `PATH` and Node 26.15.0: 362 tests, 362 passed,
   0 failed, 0 skipped, REQ-ING-016's oracle test included.
 
-Pass on macOS arm64, for Astral's build. Not run: python.org's and
-GitHub's builds, Windows, Linux. Nothing was installed on the machine;
+Pass on macOS arm64, for Astral's build. Not run in this test:
+python.org's and GitHub's builds, Windows, Linux (CI's runs, below, cover
+GitHub's build on all three OSes). Nothing was installed on the machine;
 the archive stays in the mission's untracked scratch directory. Earlier,
 mission 7141-49 ran the command forms under this Mac's Homebrew Python
 3.14.6 over `chore/7141-45-repo-sync` at d81c47c (277 of 277 tests
 passed), with no pin installed; the oracle test does not yet check the
 minor version (RFC-0008, "Changes other documents need").
+
+Result in CI, 2026-12-09, GitHub's build as `actions/setup-python`
+installs it ("CI runs", after the Status): `setup-python` printed
+"Successfully set up CPython (3.15.3)" and `npm test` passed, 362 of 362
+with REQ-ING-016's oracle test, on `ubuntu-24.04` and `ubuntu-26.04`
+(ci run 48380175616), `windows-2025` and `xcode-27` (platforms run
+48380175236). Pass on Linux x64, Windows x64 and macOS arm64 for
+GitHub's build. The version is `setup-python`'s report: no step printed
+the interpreter's own version, which arrives with pull request #47's
+`ci:versions`.
 
 ## Alternatives
 

@@ -9,6 +9,13 @@
 
 Versions:
 
+- v1.9 (2026-12-10, mission 7141-83-accept), by pull request (D7141-056);
+  no requirement changed. The E2E row for a large export samples and
+  reports main-process lag, and holds it to RFC-0001 REQ-STO-002 only in
+  the performance run on the reference machine (RFC-0001 v1.18, session
+  commander ruling 745c-2, D7141-149). "Relation to other RFCs" and
+  "Message content" cite RFC-0001's new REQ-UI-119, the code block's edge
+  marker split from REQ-UI-097.
 - v1.8 (2026-12-09, mission 7141-76-oidc-docs), by pull request
   (D7141-056): new REQ-SEC-265 supersedes REQ-SEC-257 (D7141-041). Since
   RFC-0002 split its permissions requirement, REQ-SEC-061 covers macOS
@@ -251,7 +258,7 @@ IDs REQ-SEC-250 to 299 ([ranges](README.md#requirement-id-ranges)).
   export reuses its HTML export (REQ-EXP-005 to 009 and 017), footer
   fields (REQ-EXP-003), custody entry (REQ-EXP-021) and JSON escapes
   (REQ-EXP-006, REQ-CLI-023), and the content renderer and code-block
-  layout of D7141-072 (REQ-UI-007, 057 to 061 and 091 to 101). Since its
+  layout of D7141-072 (REQ-UI-007, 057 to 061, 091 to 101 and 119). Since its
   v1.8, RFC-0001 allows what session exports add: the sidecar sits in
   `data/` and carries the set's chain (REQ-EXP-023), and the CLI writes
   HTML and Markdown to a folder outside the library (REQ-CLI-001,
@@ -434,7 +441,7 @@ implementation in `packages/core` parses a record's message content into a
 tree of the renderer's allow-listed elements and lays out tool calls and
 command output. The app and the HTML viewer draw that tree as DOM; the
 Markdown writer serializes it. RFC-0001 specifies the renderer and its
-allow-list ("Content rendering", REQ-UI-007, 057 to 061 and 091 to 101);
+allow-list ("Content rendering", REQ-UI-007, 057 to 061, 091 to 101 and 119);
 this RFC fixes what the Markdown writer emits from it (REQ-SEC-264). Each
 row below maps an element of that allow-list or of the renderer's
 tool-call and command layout:
@@ -637,7 +644,7 @@ attacks `verify` (REQ-SEC-263).
 | The same export from the app (E2E, with the session view in raw form) and from the CLI under Node and in packaged `--cli` mode, with an injected clock and build identity, on three OSes: every session, data and index file is byte-identical, and the custody entries differ only in `runtime` and the hashes that follow from it; a non-UTC zone gives the same bytes under one tzdata and ICU | REQ-EXP-216, 220 |
 | CLI tests on three OSes: usage, unknown and ambiguous selectors and version keys, a repeated selector and a missing `--out` exit 2 and write nothing; each selector form selects its session, a session content root from before a reparse included, which then exports under its current root and stem; `--shown-version` exports the named version; success prints the JSON lines; an unopenable library exits 3, a library that needs `--migrate` 5 and one that needs a newer viewsesh 6, a writer lock held by another process at the start, and one held from before the commit until the wait expires, each 4; an export that fails because the log's head moved (REQ-SEC-259) and an injected failure after the export starts each 1 | REQ-EXP-208, 221, 222 |
 | Verify over tampered exports: one byte changed in a Markdown file gives its offset; a changed data file, a changed index value, a removed session with its index row, a sidecar whose chain skips an entry, and an unknown method, renderer version or tzdata are each reported | REQ-EXP-223, 224 |
-| E2E: progress events per session and record; cancel mid-export leaves nothing; main-process lag sampled during a 100,000-record export stays within REQ-STO-002 | REQ-EXP-225, REQ-SEC-258 |
+| E2E: progress events per session and record; cancel mid-export leaves nothing; main-process lag sampled during a 100,000-record export and reported, held to RFC-0001 REQ-STO-002 only in the performance run on the reference machine (D7141-149) | REQ-EXP-225, REQ-SEC-258 |
 | Property over generated sessions whose native IDs, titles, field values and source paths hold `/`, `\`, `..`, `:`, reserved Windows names, NUL and non-ASCII text: every name matches the pattern and no two differ only in case | REQ-SEC-250 |
 | Python's `zipfile` (standard library) as oracle over generated exports: `testzip()` returns None, every entry is a regular file under the export folder with mode 0600, extraction into an empty folder creates nothing outside it; Zip64 with injected thresholds | REQ-SEC-251, 260 |
 | Hostile Markdown fixtures in content and in every other transcript value: backtick runs of every length to 1,000, values that begin or end with backticks or spaces, empty and all-space values, fence lines of backticks and tildes, `#` and setext headings, `---`, `<script>`, `<img src>`, links, images, autolinks, bare URLs, reference definitions, HTML comments, entities, pipes in tables, emphasis characters, `>`, LF, leading tabs in code, bare domains, e-mail and IP addresses, and fences tagged `mermaid`, `geojson`, `topojson`, `stl`, `math`, `plantuml`, `dot` and `kroki`: the whole file, front matter included, parsed as plain CommonMark, as GFM and by markdown-it with linkify-it in its fuzzy modes, holds no HTML, link or image node, no heading above level 3 from content and no fence tagged with a language off the list; every value outside the quotes is code text equal to its source; code lines keep their indentation | REQ-SEC-252, 253, 264 |

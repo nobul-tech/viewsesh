@@ -9,19 +9,7 @@ import type { CaseSpec } from '../lib/case.ts';
 import { jsonl, RawLine } from '../lib/jsonl.ts';
 import type { Rng } from '../lib/rng.ts';
 import { sentence, words } from '../lib/values.ts';
-import {
-  base64,
-  blobHash,
-  CcSession,
-  GENERATOR_DIR,
-  MODEL,
-  PARSE_LIMIT,
-  textBlock,
-  thinkingBlock,
-  toolResultBlock,
-  toolUseBlock,
-  type Rec,
-} from './common.ts';
+import { base64, blobHash, CcSession, GENERATOR_DIR, MODEL, PARSE_LIMIT, textBlock, thinkingBlock, toolResultBlock, toolUseBlock, type Rec } from './common.ts';
 
 const GENERATOR = `${GENERATOR_DIR}/bytes.ts`;
 /** U+2019 RIGHT SINGLE QUOTATION MARK: three UTF-8 bytes, e2 80 99. */
@@ -443,10 +431,7 @@ export const cases: CaseSpec[] = [
     requirements: ['REQ-ING-016', 'REQ-PRV-028'],
     purpose: 'The cc-api-log bytes with one ASCII letter changed inside one blob text, so that blob alone fails its hash check.',
     expected: `The records of cc-api-log, with the blob on line ${apiLog.tamperLine} reported as a hash mismatch and every other blob verified; the file still parses line by line and is not damaged.`,
-    notes: [
-      MARKER_NOTE,
-      'Derived in code from the cc-api-log bytes: same length, exactly one byte differs, the line stays valid JSON and UTF-8.',
-    ],
+    notes: [MARKER_NOTE, 'Derived in code from the cc-api-log bytes: same length, exactly one byte differs, the line stays valid JSON and UTF-8.'],
     files: [{ path: 'input/cc-api-log-tampered.jsonl', content: tamper(apiLog) }],
   }),
   ccCase({
@@ -502,8 +487,7 @@ export const cases: CaseSpec[] = [
   ccCase({
     name: 'json-numbers',
     requirements: ['REQ-ING-008'],
-    purpose:
-      'JSON numbers a JavaScript parser would change (1e400, 0.10, -0, 2^63 + 1) and the string "true" where a boolean is usual, all kept as written.',
+    purpose: 'JSON numbers a JavaScript parser would change (1e400, 0.10, -0, 2^63 + 1) and the string "true" where a boolean is usual, all kept as written.',
     expected:
       'Four records (user, assistant tool_use, user tool_result, assistant); the tool input keeps timeout 0.10 and run_in_background "true", and toolUseResult keeps durationMs 1e400, persistedOutputSize -0 and totalTokens 9223372036854775809 exactly as their source bytes, never coerced on ingest.',
     notes: [
@@ -515,15 +499,21 @@ export const cases: CaseSpec[] = [
   ccCase({
     name: 'huge-line',
     requirements: ['REQ-PRV-013'],
-    purpose: 'Research 7141-1 E5: a user record with a 3,000,000-character base64 image and an assistant thinking record with a 150,000-character signature, each line under the 4 MiB parse limit.',
+    purpose:
+      'Research 7141-1 E5: a user record with a 3,000,000-character base64 image and an assistant thinking record with a 150,000-character signature, each line under the 4 MiB parse limit.',
     expected:
       'Three records (user with text and image blocks, assistant thinking with an empty text and its signature, assistant text sharing its message.id and requestId); every field kept whole; nothing over the parse limit.',
-    notes: [MARKER_NOTE, 'The image data and signature are seeded random bytes in base64, not a real image or signature.', 'Built at test time (README rule 5; G6): about 3.2 MB.'],
+    notes: [
+      MARKER_NOTE,
+      'The image data and signature are seeded random bytes in base64, not a real image or signature.',
+      'Built at test time (README rule 5; G6): about 3.2 MB.',
+    ],
     files: [],
     builtAtTest: [
       {
         path: 'input/cc-huge-line.jsonl',
-        description: 'A user record with a 3,000,000-character base64 image and an assistant record with a 150,000-character thinking signature, from the seed claude-code/huge-line.',
+        description:
+          'A user record with a 3,000,000-character base64 image and an assistant record with a 150,000-character thinking signature, from the seed claude-code/huge-line.',
         build: hugeLine,
       },
     ],

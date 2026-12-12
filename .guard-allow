@@ -6,6 +6,7 @@
 # take exceptions. A change here is reviewed like code.
 
 G5 ** info@nobul.tech -- the project's public address and git identity (D7141-022)
+G5 ** jose@nobul.tech -- commander work address used for viewsesh merges and logs (D40ff-004)
 G5 ** noreply@anthropic.com -- the vendor's no-reply address in agent commit trailers (RFC-0007, D7141-031)
 G5 docs/research/7141-1-cc-format-claude-code-format.md test -- the fake fixture home directory the note proposes; names no person
 G5 docs/engineering/tool-evaluations/lefthook.md lefthook@evilmartians.com -- the lefthook vendor's published security contact, cited by its tool evaluation

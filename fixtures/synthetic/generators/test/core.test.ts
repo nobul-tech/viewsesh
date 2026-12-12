@@ -128,7 +128,13 @@ describe('protobuf wire format', () => {
     assert.equal(encode([{ no: 1, varint: 150 }]).toString('hex'), '089601');
     assert.equal(encode([{ no: 2, bytes: 'testing' }]).toString('hex'), '120774657374696e67');
     assert.equal(encode([{ no: 3, message: [{ no: 1, varint: 150 }] }]).toString('hex'), '1a03089601');
-    assert.equal(encode([{ no: 4, fixed64: 1n }, { no: 5, fixed32: 1 }]).toString('hex'), '2101000000000000002d01000000');
+    assert.equal(
+      encode([
+        { no: 4, fixed64: 1n },
+        { no: 5, fixed32: 1 },
+      ]).toString('hex'),
+      '2101000000000000002d01000000',
+    );
     assert.equal(encode([{ no: 6, sint: -1 }]).toString('hex'), '3001');
   });
 
@@ -261,11 +267,14 @@ describe('test-time building (README rule 5)', () => {
     const out = tmp();
     try {
       fs.mkdirSync(path.join(caseDir, 'input', 'd'), { recursive: true });
-      fs.writeFileSync(path.join(caseDir, 'input', 'd', 'store.db.sql'), 'CREATE TABLE t (k TEXT);\nINSERT INTO t VALUES (\'a\');\n');
+      fs.writeFileSync(path.join(caseDir, 'input', 'd', 'store.db.sql'), "CREATE TABLE t (k TEXT);\nINSERT INTO t VALUES ('a');\n");
       fs.writeFileSync(path.join(caseDir, 'input', 'd', 'meta.json'), '{}\n');
       const built = materializeCase(caseDir, out);
       assert.deepEqual(built, ['d/meta.json', 'd/store.db']);
-      const head = fs.readFileSync(path.join(out, 'd', 'store.db')).subarray(0, 16).toString('latin1');
+      const head = fs
+        .readFileSync(path.join(out, 'd', 'store.db'))
+        .subarray(0, 16)
+        .toString('latin1');
       assert.equal(head, 'SQLite format 3\0');
       assert.equal(fs.existsSync(path.join(out, 'd', 'store.db.sql')), false);
     } finally {

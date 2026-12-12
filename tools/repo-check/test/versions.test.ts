@@ -6,16 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkVersions } from '../src/versions.ts';
-import {
-  REPO_ROOT,
-  WORKSPACE_GLOBS,
-  assertChecked,
-  assertFinding,
-  assertNoFinding,
-  fixtureRepo,
-  json,
-  manifest,
-} from './fixture-repo.ts';
+import { REPO_ROOT, WORKSPACE_GLOBS, assertChecked, assertFinding, assertNoFinding, fixtureRepo, json, manifest } from './fixture-repo.ts';
 import type { Tree } from './fixture-repo.ts';
 
 const MANIFESTS = ['package.json', 'packages/core/package.json', 'tools/a/package.json', 'tools/b/package.json'];

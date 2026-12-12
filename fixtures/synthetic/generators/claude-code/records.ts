@@ -10,17 +10,7 @@ import type { CaseSpec } from '../lib/case.ts';
 import { jsonl } from '../lib/jsonl.ts';
 import type { Rng } from '../lib/rng.ts';
 import { EMAIL, epochMs, fixturePath, isoAt, sentence, words } from '../lib/values.ts';
-import {
-  CcSession,
-  GENERATOR_DIR,
-  MODEL,
-  base64,
-  textBlock,
-  thinkingBlock,
-  toolResultBlock,
-  toolUseBlock,
-  type Rec,
-} from './common.ts';
+import { CcSession, GENERATOR_DIR, MODEL, base64, textBlock, thinkingBlock, toolResultBlock, toolUseBlock, type Rec } from './common.ts';
 
 const GENERATOR = `${GENERATOR_DIR}/records.ts`;
 
@@ -120,7 +110,8 @@ function minMain(): CaseSpec {
   return caseOf({
     name: 'min-main',
     requirements: ['REQ-ING-007', 'REQ-PRV-013'],
-    purpose: 'The smallest main transcript: one typed prompt and one assistant text reply, each with the full current-era envelope (7141-1 section 9.1, cc-min-main).',
+    purpose:
+      'The smallest main transcript: one typed prompt and one assistant text reply, each with the full current-era envelope (7141-1 section 9.1, cc-min-main).',
     expected:
       'Two records: kind `user`, role `user`, natural key its `uuid`, a root (`parentUuid` null); then kind `assistant`, role `assistant`, linked to the first by `parentUuid`, with `message.usage` and `requestId`. Identity `claude-code:<sessionId>:main`; harness version 2.1.339; primary timestamps from each `timestamp`.',
     records: [u, a],
@@ -157,7 +148,8 @@ function toolRoundtrip(): CaseSpec {
   return caseOf({
     name: 'tool-roundtrip',
     requirements: ['REQ-ING-011', 'REQ-ING-014'],
-    purpose: 'One tool round trip: a prompt, a response split over a thinking record and a tool_use record (one message.id and requestId), the tool_result with toolUseResult, sourceToolAssistantUUID and permissionDecision, and a final text reply (7141-1 section 9.1, cc-tool-roundtrip).',
+    purpose:
+      'One tool round trip: a prompt, a response split over a thinking record and a tool_use record (one message.id and requestId), the tool_result with toolUseResult, sourceToolAssistantUUID and permissionDecision, and a final text reply (7141-1 section 9.1, cc-tool-roundtrip).',
     expected:
       'Five records in file order, each its own record (no merge): `user` (role `user`), two `assistant` records of one API message (grouped by `message.id` for usage, counted once), a `user` record of role `tool` (every block a tool_result), and an `assistant` text reply. Links: each `parentUuid` to the record before it (`id`); the tool_result to its tool_use by `tool_use_id` and by `sourceToolAssistantUUID` (`id`). The thinking block is empty with its signature kept.',
     records: [u, think, call, result, done],
@@ -183,12 +175,20 @@ function splitUsage(): CaseSpec {
     stopReason: 'tool_use',
   });
   const text = words(t, 12);
-  const result = toolResult(s, third, { content: text, toolUseResult: { type: 'text', file: { filePath: fixturePath('projects', 'demo', ...TRACKED.split('/')), content: text, numLines: 1, startLine: 1, totalLines: 1 } }, promptId });
+  const result = toolResult(s, third, {
+    content: text,
+    toolUseResult: {
+      type: 'text',
+      file: { filePath: fixturePath('projects', 'demo', ...TRACKED.split('/')), content: text, numLines: 1, startLine: 1, totalLines: 1 },
+    },
+    promptId,
+  });
   const done = reply(s, uuidOf(result), textBlock(sentence(t, 6, 16)), 'end_turn');
   return caseOf({
     name: 'split-usage',
     requirements: ['REQ-PRV-038', 'REQ-ING-011'],
-    purpose: 'One API response split over three assistant records (thinking, text, tool_use) with one message.id and requestId, usage identical on the first two and output_tokens grown on the third (7141-1 section 9.1, cc-split-usage; E10).',
+    purpose:
+      'One API response split over three assistant records (thinking, text, tool_use) with one message.id and requestId, usage identical on the first two and output_tokens grown on the third (7141-1 section 9.1, cc-split-usage; E10).',
     expected:
       'Six records, none merged or dropped. The three split `assistant` records keep their own `uuid` and `usage`; the API message key (`requestId`, `message.id`) groups them, and the session usage counts that message once, from the record whose `output_tokens` grew (REQ-PRV-038), never as the sum of three. The Read tool_result is role `tool`; the last reply is its own message.',
     records: [u, first, second, third, result, done],
@@ -219,7 +219,11 @@ function metaRecords(): CaseSpec {
   const u = s.user({ parentUuid: null, content: promptText, promptId });
   const a = s.assistant({
     parentUuid: uuidOf(u),
-    block: toolUseBlock(s.toolUseId(), 'Edit', { file_path: fixturePath('projects', 'demo', ...TRACKED.split('/')), old_string: words(t, 3), new_string: words(t, 3) }),
+    block: toolUseBlock(s.toolUseId(), 'Edit', {
+      file_path: fixturePath('projects', 'demo', ...TRACKED.split('/')),
+      old_string: words(t, 3),
+      new_string: words(t, 3),
+    }),
     msgId: s.msgId(),
     requestId: s.requestId(),
     usage: usageOf(s),
@@ -279,28 +283,62 @@ function metaRecords(): CaseSpec {
     v: 1,
     sessionId: sid,
     accountUuid: s.id('account'),
-    artifacts: { [artifact]: { savedAt: epochMs(s.clockMs), stampHighWater: null, everBaselined: true, everHadThreads: false, turnTimestamps: [], threads: [] } },
+    artifacts: {
+      [artifact]: { savedAt: epochMs(s.clockMs), stampHighWater: null, everBaselined: true, everHadThreads: false, turnTimestamps: [], threads: [] },
+    },
   };
-  const monitor = { type: 'artifact-comment-monitor', v: 1, sessionId: sid, artifacts: { [artifact]: { state: 'idle', writtenAtMs: epochMs(s.clockMs), title: sentence(t, 2, 4) } } };
+  const monitor = {
+    type: 'artifact-comment-monitor',
+    v: 1,
+    sessionId: sid,
+    artifacts: { [artifact]: { state: 'idle', writtenAtMs: epochMs(s.clockMs), title: sentence(t, 2, 4) } },
+  };
   const flow = { type: 'data-flow-records', v: 1, sessionId: sid, records: [{ response_id: (a.message as Rec).id, listed: [(a.message as Rec).id] }] };
   const incomplete = { type: 'data-flow-incomplete', v: 1, sessionId: sid, codes: [1] };
   if (uuidOf(u) !== userUuid) throw new Error('meta-records: the prompt uuid moved');
   return caseOf({
     name: 'meta-records',
     requirements: ['REQ-ING-007', 'REQ-ING-012'],
-    purpose: 'The uuid-less record types of 7141-1 section 9.1 (cc-meta-records) around a prompt and a tool call, plus the rare types no other case holds: frame-link, artifact-autoreact-ledger, artifact-comment-monitor, data-flow-records and data-flow-incomplete.',
+    purpose:
+      'The uuid-less record types of 7141-1 section 9.1 (cc-meta-records) around a prompt and a tool call, plus the rare types no other case holds: frame-link, artifact-autoreact-ledger, artifact-comment-monitor, data-flow-records and data-flow-incomplete.',
     expected:
       'Twenty-two records in file order. The two tree records are role `user` and `assistant` with natural key `uuid`; every metadata record is kind its `type`, role `harness`, natural key null (keyed by ordinal and line hash), primary timestamp its `timestamp` where it has one (queue-operation, file-history-delta, pr-link, frame-link) and none otherwise. Identity `claude-code:<sessionId>:main` from the tree records; `last-prompt.leafUuid` resolves to the tool call; the file-history records name the prompt by `messageId`.',
     notes: [
       'session-owner, credential and ledger account values are fixture UUIDs; the pr-link URL is under example.com; cost figures are invented.',
       'Dynamic keys (trackedFileBackups, modelUsage, artifacts) hold one entry each.',
     ],
-    records: [enqueue, dequeue, permission, mode, owner, latch, snapshot, u, a, delta, title, custom, agentName, last, pr, cost, tools, frame, ledger, monitor, flow, incomplete],
+    records: [
+      enqueue,
+      dequeue,
+      permission,
+      mode,
+      owner,
+      latch,
+      snapshot,
+      u,
+      a,
+      delta,
+      title,
+      custom,
+      agentName,
+      last,
+      pr,
+      cost,
+      tools,
+      frame,
+      ledger,
+      monitor,
+      flow,
+      incomplete,
+    ],
   });
 }
 
 /** The payload of each of the 42 attachment subtypes, its render keys, in subtype order. */
-function attachmentPayloads(s: CcSession, t: Rng): { payload: Rec; rendered?: boolean; role?: 'system' | 'user'; inHumanTurn?: boolean; besideToolResult?: boolean }[] {
+function attachmentPayloads(
+  s: CcSession,
+  t: Rng,
+): { payload: Rec; rendered?: boolean; role?: 'system' | 'user'; inHumanTurn?: boolean; besideToolResult?: boolean }[] {
   const project = (...p: string[]): string => fixturePath('projects', 'demo', ...p);
   const file = project(...TRACKED.split('/'));
   const hook = (event: string): Rec => ({ hookName: event, toolUseID: s.toolUseId(), hookEvent: event });
@@ -327,7 +365,16 @@ function attachmentPayloads(s: CcSession, t: Rng): { payload: Rec; rendered?: bo
     { payload: { type: 'date', date: '2000-01-01' }, rendered: true },
     { payload: { type: 'date_change', newDate: '2000-01-02' } },
     {
-      payload: { type: 'deferred_tools_delta', addedNames: ['WebSearch'], addedLines: ['WebSearch'], removedNames: [], wireHiddenNames: [], readdedNames: [], surfacedNames: [], surfacedDefinitions: [] },
+      payload: {
+        type: 'deferred_tools_delta',
+        addedNames: ['WebSearch'],
+        addedLines: ['WebSearch'],
+        removedNames: [],
+        wireHiddenNames: [],
+        readdedNames: [],
+        surfacedNames: [],
+        surfacedDefinitions: [],
+      },
       rendered: true,
     },
     {
@@ -355,28 +402,63 @@ function attachmentPayloads(s: CcSession, t: Rng): { payload: Rec; rendered?: bo
       },
       rendered: true,
     },
-    { payload: { type: 'file', filename: file, content: { type: 'text', file: { filePath: file, content: text, numLines: 1, startLine: 1, totalLines: 1 } }, displayPath: TRACKED }, rendered: true },
+    {
+      payload: {
+        type: 'file',
+        filename: file,
+        content: { type: 'text', file: { filePath: file, content: text, numLines: 1, startLine: 1, totalLines: 1 } },
+        displayPath: TRACKED,
+      },
+      rendered: true,
+    },
     { payload: { type: 'hook_additional_context', content: [sentence(t)], ...hook('UserPromptSubmit') }, rendered: true },
     {
-      payload: { type: 'hook_non_blocking_error', ...hook('PostToolUse'), stderr: sentence(t), stdout: '', exitCode: 1, command: 'fixture-hook --check', durationMs: s.rng.range(5, 900) },
+      payload: {
+        type: 'hook_non_blocking_error',
+        ...hook('PostToolUse'),
+        stderr: sentence(t),
+        stdout: '',
+        exitCode: 1,
+        command: 'fixture-hook --check',
+        durationMs: s.rng.range(5, 900),
+      },
     },
     {
-      payload: { type: 'hook_success', ...hook('SessionStart'), content: '', stdout: '', stderr: '', exitCode: 0, command: 'fixture-hook --start', durationMs: s.rng.range(5, 900) },
+      payload: {
+        type: 'hook_success',
+        ...hook('SessionStart'),
+        content: '',
+        stdout: '',
+        stderr: '',
+        exitCode: 0,
+        command: 'fixture-hook --start',
+        durationMs: s.rng.range(5, 900),
+      },
       rendered: true,
     },
     { payload: { type: 'hook_system_message', content: sentence(t), ...hook('Stop') } },
     { payload: { type: 'instructions', files: [{ path: project('CLAUDE.md'), type: 'Project', content: sentence(t) }] }, rendered: true, role: 'user' },
     { payload: { type: 'invoked_skills', skills: [{ name: SKILL, path: SKILL, content: sentence(t) }] }, rendered: true },
     { payload: { type: 'mcp_instructions_delta', addedNames: ['fixture-server'], addedBlocks: [sentence(t)], removedNames: [] }, rendered: true },
-    { payload: { type: 'model', identity: { modelId: MODEL, marketingName: 'Fixture Model', knowledgeCutoff: 'January 2000' }, text: sentence(t) }, rendered: true },
     {
-      payload: { type: 'nested_memory', path: project('src', 'CLAUDE.md'), content: { path: project('src', 'CLAUDE.md'), type: 'Project', content: sentence(t), contentDiffersFromDisk: false }, displayPath: 'src/CLAUDE.md' },
+      payload: { type: 'model', identity: { modelId: MODEL, marketingName: 'Fixture Model', knowledgeCutoff: 'January 2000' }, text: sentence(t) },
+      rendered: true,
+    },
+    {
+      payload: {
+        type: 'nested_memory',
+        path: project('src', 'CLAUDE.md'),
+        content: { path: project('src', 'CLAUDE.md'), type: 'Project', content: sentence(t), contentDiffersFromDisk: false },
+        displayPath: 'src/CLAUDE.md',
+      },
       rendered: true,
     },
     { payload: { type: 'plan_file_reference', planFilePath: plan, planContent: sentence(t) }, rendered: true },
     { payload: { type: 'plan_mode', reminderType: 'full', isSubAgent: false, planFilePath: plan, planExists: false }, rendered: true },
     { payload: { type: 'plan_mode_exit', planFilePath: plan, planExists: true }, rendered: true },
-    { payload: { type: 'prompt_snapshot', systemPrompt: [sentence(t), sentence(t)], reminderFold: true, echoWireToolInputs: true, contextRendering: 'inline' } },
+    {
+      payload: { type: 'prompt_snapshot', systemPrompt: [sentence(t), sentence(t)], reminderFold: true, echoWireToolInputs: true, contextRendering: 'inline' },
+    },
     {
       payload: {
         type: 'queued_command',
@@ -408,13 +490,18 @@ function attachmentPayloads(s: CcSession, t: Rng): { payload: Rec; rendered?: bo
     { payload: { type: 'session_context', context: { userEmail: EMAIL, gitStatus: sentence(t) } }, rendered: true, role: 'user' },
     { payload: { type: 'session_cron_carry', tasks: [] } },
     { payload: { type: 'silent_turn_reminder', text: sentence(t) }, rendered: true },
-    { payload: { type: 'skill_listing', content: `- ${SKILL}: ${sentence(t)}`, skillCount: 1, isInitial: true, names: [SKILL], digests: [s.rng.hex(16)] }, rendered: true },
+    {
+      payload: { type: 'skill_listing', content: `- ${SKILL}: ${sentence(t)}`, skillCount: 1, isInitial: true, names: [SKILL], digests: [s.rng.hex(16)] },
+      rendered: true,
+    },
     { payload: { type: 'skill_mention', skillName: SKILL }, rendered: true },
     { payload: { type: 'structured_output', data: { summary: sentence(t), ok: true }, toolUseID: s.toolUseId() } },
     {
       payload: {
         type: 'task_reminder',
-        content: [{ id: '1', subject: sentence(t, 2, 4), description: sentence(t), activeForm: sentence(t, 2, 4), status: 'pending', blocks: [], blockedBy: [] }],
+        content: [
+          { id: '1', subject: sentence(t, 2, 4), description: sentence(t), activeForm: sentence(t, 2, 4), status: 'pending', blocks: [], blockedBy: [] },
+        ],
         itemCount: 1,
       },
       rendered: true,
@@ -473,7 +560,8 @@ function attachments(): CaseSpec {
   return caseOf({
     name: 'attachments',
     requirements: ['REQ-ING-007'],
-    purpose: 'One attachment record of each of the 42 attachment subtypes of the research catalog, each payload with the catalog keys of its subtype group, between a prompt and a reply (7141-1 section 9.1, cc-attachments).',
+    purpose:
+      'One attachment record of each of the 42 attachment subtypes of the research catalog, each payload with the catalog keys of its subtype group, between a prompt and a reply (7141-1 section 9.1, cc-attachments).',
     expected:
       'Forty-four records: the prompt (role `user`), 42 `attachment` records (kind `attachment`, role `harness`, natural key `uuid`, each a child of the record before it), and the reply (role `assistant`). The `rendered[].content` text, `renderedRole`, `renderedInHumanTurn` and `renderedBesideToolResult` are kept as written; payload paths the field map does not interpret are listed as uninterpreted.',
     notes: [
@@ -505,8 +593,18 @@ function systemSubtypes(): CaseSpec {
     },
     post: { toolUseID: s.id('stop-hook-1') },
   });
-  const duration = s.system({ parentUuid: uuidOf(hookSummary), subtype: 'turn_duration', fields: { durationMs: s.rng.range(1000, 90000), messageCount: 2 }, post: { isMeta: false } });
-  const local = s.system({ parentUuid: uuidOf(duration), subtype: 'local_command', fields: { content: sentence(t, 2, 5), level: 'info' }, post: { isMeta: false } });
+  const duration = s.system({
+    parentUuid: uuidOf(hookSummary),
+    subtype: 'turn_duration',
+    fields: { durationMs: s.rng.range(1000, 90000), messageCount: 2 },
+    post: { isMeta: false },
+  });
+  const local = s.system({
+    parentUuid: uuidOf(duration),
+    subtype: 'local_command',
+    fields: { content: sentence(t, 2, 5), level: 'info' },
+    post: { isMeta: false },
+  });
   const info = s.system({ parentUuid: uuidOf(local), subtype: 'informational', fields: { content: sentence(t), isMeta: false }, post: { level: 'notice' } });
   const apiError = s.system({
     parentUuid: uuidOf(info),
@@ -549,7 +647,8 @@ function systemSubtypes(): CaseSpec {
   return caseOf({
     name: 'system-subtypes',
     requirements: ['REQ-ING-007'],
-    purpose: 'One system record of each of the 9 system subtypes of the research catalog with its subtype fields, after a prompt and a reply; the compact_boundary is a root whose logicalParentUuid resolves to an earlier record (7141-1 section 9.1, cc-system-subtypes; section 5.5).',
+    purpose:
+      'One system record of each of the 9 system subtypes of the research catalog with its subtype fields, after a prompt and a reply; the compact_boundary is a root whose logicalParentUuid resolves to an earlier record (7141-1 section 9.1, cc-system-subtypes; section 5.5).',
     expected:
       'Twelve records. Each `system` record is kind `system`, role `harness`, natural key `uuid`, primary timestamp its `timestamp`. The compact_boundary has no parent (a second root) and a `logicalParentUuid` link to the scheduled_task_fire record (`id`); the refusal names the prompt by `refusedUserMessageUuid`. The api_error `retryInMs` keeps its source text 512.5.',
     notes: [
@@ -567,7 +666,14 @@ function progressEra(): CaseSpec {
   const u = s.user({ parentUuid: null, content: sentence(t) });
   out.push(u);
   const hookId = s.toolUseId();
-  out.push(s.progress({ parentUuid: uuidOf(u), data: { type: 'hook_progress', hookEvent: 'SessionStart', hookName: 'SessionStart', command: 'fixture-hook --start' }, toolUseID: hookId, parentToolUseID: hookId }));
+  out.push(
+    s.progress({
+      parentUuid: uuidOf(u),
+      data: { type: 'hook_progress', hookEvent: 'SessionStart', hookName: 'SessionStart', command: 'fixture-hook --start' },
+      toolUseID: hookId,
+      parentToolUseID: hookId,
+    }),
+  );
 
   // Bash, with its streamed output.
   const bashId = s.toolUseId();
@@ -576,7 +682,15 @@ function progressEra(): CaseSpec {
   out.push(
     s.progress({
       parentUuid: uuidOf(bash),
-      data: { type: 'bash_progress', output: TRACKED, fullOutput: TRACKED, elapsedTimeSeconds: 2, totalLines: 1, totalBytes: TRACKED.length, taskId: s.rng.hex(9) },
+      data: {
+        type: 'bash_progress',
+        output: TRACKED,
+        fullOutput: TRACKED,
+        elapsedTimeSeconds: 2,
+        totalLines: 1,
+        totalBytes: TRACKED.length,
+        taskId: s.rng.hex(9),
+      },
       toolUseID: 'bash-progress-0',
       parentToolUseID: bashId,
     }),
@@ -588,7 +702,12 @@ function progressEra(): CaseSpec {
   const agentCallId = s.toolUseId();
   const agentHex = s.agentHex();
   const agentPrompt = sentence(t);
-  const agent = reply(s, uuidOf(bashDone), toolUseBlock(agentCallId, 'Agent', { description: sentence(t, 2, 4), prompt: agentPrompt, subagent_type: 'general-purpose' }), 'tool_use');
+  const agent = reply(
+    s,
+    uuidOf(bashDone),
+    toolUseBlock(agentCallId, 'Agent', { description: sentence(t, 2, 4), prompt: agentPrompt, subagent_type: 'general-purpose' }),
+    'tool_use',
+  );
   out.push(agent);
   const nestedUser = { type: 'user', message: { role: 'user', content: agentPrompt }, uuid: s.id('agent-record-1'), timestamp: s.now() };
   const nestedAssistant = {
@@ -609,12 +728,34 @@ function progressEra(): CaseSpec {
   };
   const agentMsgId = `agent_msg_01${s.msgId().slice(6)}`;
   for (const nested of [nestedUser, nestedAssistant]) {
-    out.push(s.progress({ parentUuid: uuidOf(agent), data: { message: nested, type: 'agent_progress', prompt: agentPrompt, agentId: agentHex }, toolUseID: agentMsgId, parentToolUseID: agentCallId }));
+    out.push(
+      s.progress({
+        parentUuid: uuidOf(agent),
+        data: { message: nested, type: 'agent_progress', prompt: agentPrompt, agentId: agentHex },
+        toolUseID: agentMsgId,
+        parentToolUseID: agentCallId,
+      }),
+    );
   }
-  out.push(s.progress({ parentUuid: uuidOf(agent), data: { type: 'waiting_for_task', taskDescription: sentence(t, 2, 4), taskType: 'local_agent' }, toolUseID: 'task-wait-0', parentToolUseID: agentCallId }));
+  out.push(
+    s.progress({
+      parentUuid: uuidOf(agent),
+      data: { type: 'waiting_for_task', taskDescription: sentence(t, 2, 4), taskType: 'local_agent' },
+      toolUseID: 'task-wait-0',
+      parentToolUseID: agentCallId,
+    }),
+  );
   const agentDone = toolResult(s, agent, {
     content: [textBlock(sentence(t))],
-    toolUseResult: { status: 'completed', prompt: agentPrompt, agentId: agentHex, content: [textBlock(sentence(t))], totalDurationMs: 4200, totalTokens: 1800, totalToolUseCount: 0 },
+    toolUseResult: {
+      status: 'completed',
+      prompt: agentPrompt,
+      agentId: agentHex,
+      content: [textBlock(sentence(t))],
+      totalDurationMs: 4200,
+      totalTokens: 1800,
+      totalToolUseCount: 0,
+    },
   });
   out.push(agentDone);
 
@@ -622,8 +763,22 @@ function progressEra(): CaseSpec {
   const mcpId = s.toolUseId();
   const mcp = reply(s, uuidOf(agentDone), toolUseBlock(mcpId, 'mcp__fixture-server__lookup', { query: words(t, 3) }), 'tool_use');
   out.push(mcp);
-  out.push(s.progress({ parentUuid: uuidOf(mcp), data: { type: 'mcp_progress', status: 'started', serverName: 'fixture-server', toolName: 'lookup' }, toolUseID: mcpId, parentToolUseID: mcpId }));
-  out.push(s.progress({ parentUuid: uuidOf(mcp), data: { type: 'mcp_progress', status: 'completed', serverName: 'fixture-server', toolName: 'lookup', elapsedTimeMs: 840 }, toolUseID: mcpId, parentToolUseID: mcpId }));
+  out.push(
+    s.progress({
+      parentUuid: uuidOf(mcp),
+      data: { type: 'mcp_progress', status: 'started', serverName: 'fixture-server', toolName: 'lookup' },
+      toolUseID: mcpId,
+      parentToolUseID: mcpId,
+    }),
+  );
+  out.push(
+    s.progress({
+      parentUuid: uuidOf(mcp),
+      data: { type: 'mcp_progress', status: 'completed', serverName: 'fixture-server', toolName: 'lookup', elapsedTimeMs: 840 },
+      toolUseID: mcpId,
+      parentToolUseID: mcpId,
+    }),
+  );
   const mcpText = words(t, 8);
   const mcpDone = toolResult(s, mcp, { content: [textBlock(mcpText)], toolUseResult: [textBlock(mcpText)] });
   out.push(mcpDone);
@@ -634,7 +789,14 @@ function progressEra(): CaseSpec {
   const search = reply(s, uuidOf(mcpDone), toolUseBlock(searchId, 'WebSearch', { query }), 'tool_use');
   out.push(search);
   out.push(s.progress({ parentUuid: uuidOf(search), data: { type: 'query_update', query }, toolUseID: 'search-progress-1', parentToolUseID: searchId }));
-  out.push(s.progress({ parentUuid: uuidOf(search), data: { type: 'search_results_received', resultCount: 3, query }, toolUseID: searchId, parentToolUseID: searchId }));
+  out.push(
+    s.progress({
+      parentUuid: uuidOf(search),
+      data: { type: 'search_results_received', resultCount: 3, query },
+      toolUseID: searchId,
+      parentToolUseID: searchId,
+    }),
+  );
   const searchDone = toolResult(s, search, { content: sentence(t), toolUseResult: { query, results: [], durationSeconds: 1.25 } });
   out.push(searchDone);
 
@@ -642,7 +804,8 @@ function progressEra(): CaseSpec {
   return caseOf({
     name: 'progress-era',
     requirements: ['REQ-ING-007', 'REQ-ING-018'],
-    purpose: 'A 2.1.5x file (envelope first, no record-level telemetry, no attachments) with the 7 progress subtypes; agent_progress nests a user and an assistant record of the subagent (7141-1 section 9.1, cc-progress-era; section 5.6).',
+    purpose:
+      'A 2.1.5x file (envelope first, no record-level telemetry, no attachments) with the 7 progress subtypes; agent_progress nests a user and an assistant record of the subagent (7141-1 section 9.1, cc-progress-era; section 5.6).',
     expected:
       'Every record has harness version 2.1.56. `progress` records are kind `progress`, role `harness`, natural key `uuid`, children of the tool call they report on; their `toolUseID` and `parentToolUseID` link to the tool_use block. The records nested in agent_progress `data.message` stay inside their progress record (no records of their own); the Agent tool_result `toolUseResult.agentId` names the subagent (`id`). Tool results are role `tool`.',
     notes: [
@@ -679,7 +842,8 @@ function compaction(): CaseSpec {
   return caseOf({
     name: 'compaction',
     requirements: ['REQ-ING-014'],
-    purpose: 'A compaction: two turns, a compact_boundary root whose logicalParentUuid is the last record before it, the isCompactSummary user record, then another turn (7141-1 section 9.1, cc-compaction; E11).',
+    purpose:
+      'A compaction: two turns, a compact_boundary root whose logicalParentUuid is the last record before it, the isCompactSummary user record, then another turn (7141-1 section 9.1, cc-compaction; E11).',
     expected:
       'Eight records in file order. The boundary is a `system` record with no parent and a derived `logicalParentUuid` link (`id`) to the reply before it; the summary is a `user` record marked `isCompactSummary` and `isVisibleInTranscriptOnly`, child of the boundary; the turn after it continues the tree. One identity, `claude-code:<sessionId>:main`.',
     records: [u1, a1, u2, a2, boundary, summary, u3, a3],
@@ -704,7 +868,8 @@ function polymorphic(): CaseSpec {
   return caseOf({
     name: 'polymorphic',
     requirements: ['REQ-ING-008'],
-    purpose: 'Polymorphic fields in each of their shapes: toolUseResult as a string, an array and an object; tool_result content as a string and an array; run_in_background as true and "true"; stop_sequence as null and as an empty string; message.content as a string and an array (7141-1 section 9.1, cc-polymorphic; E9).',
+    purpose:
+      'Polymorphic fields in each of their shapes: toolUseResult as a string, an array and an object; tool_result content as a string and an array; run_in_background as true and "true"; stop_sequence as null and as an empty string; message.content as a string and an array (7141-1 section 9.1, cc-polymorphic; E9).',
     expected:
       'Eight records whose values keep their source types: no string is coerced to a boolean (`run_in_background` "true" stays a string), a string `toolUseResult` stays a string, an array stays an array; `stop_sequence` null and empty string stay distinct. Roles: prompt `user`, tool calls and replies `assistant`, results `tool`.',
     records: [u, callA, resA, callB, resB, callC, resC, done],
@@ -715,12 +880,19 @@ function unknownType(): CaseSpec {
   const s = new CcSession({ seed: 'claude-code/unknown-type' });
   const t = s.rng.fork('text');
   const u = s.user({ parentUuid: null, content: sentence(t), promptId: s.id('prompt-1') });
-  const future = { type: 'future-thing', futureField: sentence(t, 3, 6), horizon: { depth: 2, labels: ['alpha', 'beta'] }, sessionId: s.sessionId, timestamp: s.now() };
+  const future = {
+    type: 'future-thing',
+    futureField: sentence(t, 3, 6),
+    horizon: { depth: 2, labels: ['alpha', 'beta'] },
+    sessionId: s.sessionId,
+    timestamp: s.now(),
+  };
   const a = reply(s, uuidOf(u), textBlock(sentence(t, 6, 16)), 'end_turn');
   return caseOf({
     name: 'unknown-type',
     requirements: ['REQ-ING-007', 'REQ-PRV-016'],
-    purpose: 'A record of a type no catalog lists (future-thing) with fields no catalog group names, between ordinary records of a Claude Code file (7141-1 section 9.1, cc-unknown-type; E18).',
+    purpose:
+      'A record of a type no catalog lists (future-thing) with fields no catalog group names, between ordinary records of a Claude Code file (7141-1 section 9.1, cc-unknown-type; E18).',
     expected:
       'Three records. The first line routes the file to claude-code. The `future-thing` record is kind `unknown`, role `none`, natural key null, with every path of its value (`futureField`, `horizon.depth`, `horizon.labels[]`, `sessionId`, `timestamp`, `type`) listed as uninterpreted (REQ-PRV-016) and its bytes kept so it round-trips; the other two records map as usual.',
     notes: ['The future-thing record holds only sessionId among the envelope keys, so it is not a record shape for the guard and carries no cwd.'],
@@ -737,7 +909,15 @@ function tsInversion(): CaseSpec {
   const progressMs = s.clockMs + 2000;
   const progress = s.progress({
     parentUuid: uuidOf(bash),
-    data: { type: 'bash_progress', output: TRACKED, fullOutput: TRACKED, elapsedTimeSeconds: 2, totalLines: 1, totalBytes: TRACKED.length, taskId: s.rng.hex(9) },
+    data: {
+      type: 'bash_progress',
+      output: TRACKED,
+      fullOutput: TRACKED,
+      elapsedTimeSeconds: 2,
+      totalLines: 1,
+      totalBytes: TRACKED.length,
+      taskId: s.rng.hex(9),
+    },
     toolUseID: 'bash-progress-0',
     parentToolUseID: bashId,
     timestamp: isoAt(progressMs),
@@ -747,7 +927,8 @@ function tsInversion(): CaseSpec {
   return caseOf({
     name: 'ts-inversion',
     requirements: ['REQ-UI-021'],
-    purpose: 'File order that differs from timestamp order: a progress record followed by the user tool_result whose timestamp is 1.5 s earlier (7141-1 section 9.1, cc-ts-inversion; E15, the most common inversion).',
+    purpose:
+      'File order that differs from timestamp order: a progress record followed by the user tool_result whose timestamp is 1.5 s earlier (7141-1 section 9.1, cc-ts-inversion; E15, the most common inversion).',
     expected:
       'Five records in file order, never reordered; each primary timestamp is taken from its own record (REQ-ING-010), so the tool_result is earlier than the progress record before it and the inversion is flagged, not corrected. Harness version 2.1.56.',
     records: [u, bash, progress, result, done],
@@ -765,7 +946,8 @@ function untimedBesideTimed(): CaseSpec {
   return caseOf({
     name: 'untimed-beside-timed',
     requirements: ['REQ-ING-010', 'REQ-UI-021'],
-    purpose: 'An untimed permission-mode record between a timed prompt and a timed attachment that is 2 s earlier than the prompt (the user to attachment inversion of 7141-1 E15).',
+    purpose:
+      'An untimed permission-mode record between a timed prompt and a timed attachment that is 2 s earlier than the prompt (the user to attachment inversion of 7141-1 E15).',
     expected:
       'Four records in file order. The permission-mode record has no primary timestamp and takes none from its neighbours (REQ-ING-010); the attachment keeps its own earlier timestamp and the inversion against the prompt is flagged, not reordered (REQ-UI-021).',
     records: [u, permission, date, a],

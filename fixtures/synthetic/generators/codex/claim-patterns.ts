@@ -190,7 +190,11 @@ export function claimPatternsCase(): CaseSpec {
   for (const e of rows()) {
     const at = `input/${e.path}`;
     if (BUILT_AT_TEST_RE.test(e.path)) {
-      builtAtTest.push({ path: at, description: 'a few synthetic bytes under a name the guard rejects (claim rules never open files)', build: () => contentOf(e.path) });
+      builtAtTest.push({
+        path: at,
+        description: 'a few synthetic bytes under a name the guard rejects (claim rules never open files)',
+        build: () => contentOf(e.path),
+      });
     } else {
       files.push({ path: at, content: contentOf(e.path) });
     }

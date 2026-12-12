@@ -4,7 +4,8 @@ Rules for each path in `docs/`, on top of the root [AGENTS.md](../AGENTS.md).
 
 | Path | Rule |
 |------|------|
-| `design-principles.md` | Principles only, each citing its sources. After any change, run `npm run agents:sync` to regenerate its Cursor rule (D7141-048). Check `decisions.md` in the same change (D7141-050). |
+| `design-principles.md` | Principles only, each citing its sources. Keep only its latest version entry and its link to `design-principles-history.md` (REQ-HRN-265). After any change, run `npm run agents:sync` to regenerate its Cursor rule (D7141-048). Check `decisions.md` in the same change (D7141-050). |
+| `design-principles-history.md` | The principles' earlier version entries, newest first. When the principles get a new version, move the previous entry to the top here, as written (REQ-HRN-265). |
 | `decisions.md` | Append only; IDs are `D<sid4>-<nnn>` (D7141-051). Supersede a decision with a new row, and keep every past row's meaning as recorded. Check `design-principles.md` in the same change (D7141-050). |
 | `methodology.md` | Forensic method (D7141-018). Change it in the same PR as the code it describes. |
 | `engineering/` | How the project is built. |

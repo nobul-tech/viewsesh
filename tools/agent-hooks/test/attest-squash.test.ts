@@ -145,17 +145,9 @@ test("REQ-HRN-023 one agent's commits give the commit list, a blank line, then o
 
 test('REQ-HRN-023 attestations from several harnesses are all carried, in first-seen order', () => {
   const r = built(
-    pr([
-      agentCommit(1, 'feat: a', CLAUDE),
-      agentCommit(2, 'feat: b', CURSOR),
-      agentCommit(3, 'feat: c', CODEX),
-      agentCommit(4, 'feat: d', CLAUDE),
-    ]),
+    pr([agentCommit(1, 'feat: a', CLAUDE), agentCommit(2, 'feat: b', CURSOR), agentCommit(3, 'feat: c', CODEX), agentCommit(4, 'feat: d', CLAUDE)]),
   );
-  assert.equal(
-    r.body.trimEnd(),
-    body('- feat: a', '- feat: b', '- feat: c', '- feat: d', '', ...CLAUDE, ...CURSOR, ...CODEX),
-  );
+  assert.equal(r.body.trimEnd(), body('- feat: a', '- feat: b', '- feat: c', '- feat: d', '', ...CLAUDE, ...CURSOR, ...CODEX));
 });
 
 test('REQ-HRN-023 a trailer line equal to one already written is dropped', () => {
@@ -237,7 +229,11 @@ test('REQ-HRN-023 property: over generated pull requests the body is the commit 
       const trailers: string[] = [];
       for (let k = Math.floor(next() * 5); k > 0; k--) trailers.push(pick(next() < 0.7 && isAgent ? agentPool : otherPool));
       if (isAgent) {
-        trailers.filter((t) => /^agent-attestation:/i.test(t)).forEach((t) => trailers.splice(trailers.indexOf(t), 1));
+        trailers
+          .filter((t) => /^agent-attestation:/i.test(t))
+          .forEach((t) => {
+            trailers.splice(trailers.indexOf(t), 1);
+          });
         trailers.splice(Math.floor(next() * (trailers.length + 1)), 0, pick([CLAUDE[2], CURSOR[2], CODEX[2]]));
       } else {
         trailers.push(`Signed-off-by: Fixture Person <${PAT}>`);
@@ -275,7 +271,10 @@ test('REQ-HRN-023 duplicate trailer lines are compared after trailing whitespace
   const c2 = commit(2, 'feat: b', AGENT, ['Description.', CLAUDE.join('\n')], VENDOR);
   c2.messageBody = c2.messageBody.replace(/\n/g, '\r\n');
   const r = built(pr([c1, c2]));
-  const lines = r.body.trimEnd().split('\n').map((l) => l.replace(/\s+$/, ''));
+  const lines = r.body
+    .trimEnd()
+    .split('\n')
+    .map((l) => l.replace(/\s+$/, ''));
   assert.deepEqual(lines, ['- feat: a', '- feat: b', '', ...CLAUDE]);
 });
 
@@ -287,10 +286,7 @@ test('REQ-HRN-023 a subject GitHub cut with an ellipsis is rebuilt from messageH
   const head = 'feat: a synthetic subject that runs long enough for GitHub to cut it at sev';
   const tail = 'enty characters';
   const cut = commit(1, `${head}${ELLIPSIS}`, AGENT, [`${ELLIPSIS}${tail}`, 'Synthetic description.', CLAUDE.join('\n')], VENDOR);
-  const bare = commit(2, `fix: a second synthetic subject cut with no description at all, at sev${ELLIPSIS}`, AGENT, [
-    `${ELLIPSIS}enty`,
-    CURSOR.join('\n'),
-  ]);
+  const bare = commit(2, `fix: a second synthetic subject cut with no description at all, at sev${ELLIPSIS}`, AGENT, [`${ELLIPSIS}enty`, CURSOR.join('\n')]);
   const kept = commit(3, `docs: a headline that ends with an ellipsis of its own${ELLIPSIS}`, AGENT, ['Not a continuation.', CODEX.join('\n')]);
   const r = built(pr([cut, bare, kept]));
   assert.equal(
@@ -368,14 +364,15 @@ test('REQ-HRN-100 a Signed-off-by address is the text inside < and >', () => {
   assert.equal(built(pr([commit(1, 'fix: a', PAT, ['Change.', line])])).authorEmail, PAT);
   const bySam = faulted(pr([agentCommit(1, 'feat: a'), commit(2, 'fix: b', SAM, ['Change.', line])]));
   assert.deepEqual(faultOids(bySam), [oid(2)]);
-  assert.ok(hasReason(bySam, oid(2), /REQ-BLD-054/), JSON.stringify(bySam));
+  assert.ok(hasReason(bySam, oid(2), /REQ-BLD-111/), JSON.stringify(bySam));
   const bare = faulted(pr([agentCommit(1, 'feat: a'), commit(3, 'fix: c', PAT, ['Change.', `Signed-off-by: ${PAT}`])]));
   assert.deepEqual(faultOids(bare), [oid(3)], 'a sign-off with no <address> names no address');
 });
 
-test("REQ-HRN-100 squash-body checks that gh listed every commit of the pull request", () => {
+test('REQ-HRN-100 squash-body checks that gh listed every commit of the pull request', () => {
   const mismatch = checkCommitCount(250, 300);
   assert.equal(typeof mismatch, 'string', 'a mismatch is reported');
+  // biome-ignore lint/complexity/useOptionalChain: the assertion keeps its explicit undefined check as written.
   assert.ok(mismatch !== undefined && mismatch.includes('250') && mismatch.includes('300'), String(mismatch));
   assert.equal(checkCommitCount(3, 3), undefined);
 });
@@ -427,10 +424,10 @@ test('REQ-HRN-100 an agent-identity commit without an attestation is at fault (R
   assert.ok(hasReason(faults, oid(2), /REQ-HRN-021/), JSON.stringify(faults));
 });
 
-test("REQ-HRN-100 a person's commit signed off under another address is at fault (RFC-0008 REQ-BLD-054)", () => {
+test("REQ-HRN-100 a person's commit signed off under another address is at fault (RFC-0008 REQ-BLD-111)", () => {
   const faults = faulted(pr([agentCommit(1, 'feat: a'), personCommit(2, 'fix: b', PAT, SAM)]));
   assert.deepEqual(faultOids(faults), [oid(2)]);
-  assert.ok(hasReason(faults, oid(2), /REQ-BLD-054/), JSON.stringify(faults));
+  assert.ok(hasReason(faults, oid(2), /REQ-BLD-111/), JSON.stringify(faults));
 });
 
 test("REQ-HRN-100 --agent-email sets the identity of agents' own commits for the per-commit faults", () => {
@@ -480,7 +477,10 @@ function files(view: PrView | string) {
 }
 
 function lineOf(stdout: string, key: string): string | undefined {
-  return stdout.split(/\r?\n/).find((l) => l.startsWith(`${key}: `))?.slice(key.length + 2);
+  return stdout
+    .split(/\r?\n/)
+    .find((l) => l.startsWith(`${key}: `))
+    ?.slice(key.length + 2);
 }
 
 test('REQ-HRN-100 squash-body writes the body file and prints subject, author-email and head', () => {
@@ -740,8 +740,14 @@ test('REQ-HRN-100 runAttest squash-body reads the pull request with gh pr view a
   const f = fakeIo(fakeGh(JSON.stringify(view), '2\n'), { [FAKE_BOTS]: BOTS_JSON });
   const status = runAttest(GH_ARGS, f.io);
   assert.equal(status, 0, f.err());
-  assert.ok(f.ghCalls.some((c) => JSON.stringify(c) === JSON.stringify(VIEW_ARGS)), JSON.stringify(f.ghCalls));
-  assert.ok(f.ghCalls.some((c) => JSON.stringify(c) === JSON.stringify(COUNT_ARGS)), JSON.stringify(f.ghCalls));
+  assert.ok(
+    f.ghCalls.some((c) => JSON.stringify(c) === JSON.stringify(VIEW_ARGS)),
+    JSON.stringify(f.ghCalls),
+  );
+  assert.ok(
+    f.ghCalls.some((c) => JSON.stringify(c) === JSON.stringify(COUNT_ARGS)),
+    JSON.stringify(f.ghCalls),
+  );
   assert.equal(f.written.get(FAKE_BODY)?.trimEnd(), built(view).body.trimEnd());
   assert.equal(lineOf(f.out().join('\n'), 'subject'), 'feat: add squash merges (#42)');
   assert.equal(lineOf(f.out().join('\n'), 'author-email'), MERGER);
@@ -763,10 +769,7 @@ test('REQ-HRN-100 runAttest squash-body exits 3 when gh fails', () => {
   const viewFails = fakeIo(failing, { [FAKE_BOTS]: BOTS_JSON });
   assert.equal(runAttest(GH_ARGS, viewFails.io), 3, viewFails.err());
   assert.ok(viewFails.ghCalls.length > 0, 'gh was run');
-  const countFails = fakeIo(
-    (args) => (args[0] === 'api' ? failing() : fakeGh(view, '1\n')(args)),
-    { [FAKE_BOTS]: BOTS_JSON },
-  );
+  const countFails = fakeIo((args) => (args[0] === 'api' ? failing() : fakeGh(view, '1\n')(args)), { [FAKE_BOTS]: BOTS_JSON });
   assert.equal(runAttest(GH_ARGS, countFails.io), 3, countFails.err());
   assert.equal(viewFails.written.size + countFails.written.size, 0, 'no body file');
 });

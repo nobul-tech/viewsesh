@@ -4,9 +4,15 @@ How viewsesh acquires, preserves, verifies and presents AI-agent
 transcripts, written so an examiner or expert can describe and reproduce it.
 Not legal advice.
 
-v0.12 (2026-12-10, mission 7141-78-results-arch): the
-`search-fusion-rrf-v1` row cites RFC-0012 v1.18's fusion-strategy
+v0.13 (2026-12-12, missions 7141-78-results-arch and 717a-3-results-rfc):
+the `search-fusion-rrf-v1` row cites RFC-0012 v1.18's fusion-strategy
 requirements beside REQ-SRC-030; its meaning is unchanged.
+v0.12 (2026-12-10, mission 7141-83-accept): the app asks the user to
+confirm a synced or unknown library location at every open until
+confirmed, and the CLI refuses it without that confirmation or
+`--allow-synced` (D7141-154; RFC-0013 v1.6). Doc review 745c-11: the
+confirmation hashes the real path, and the paragraph is split into
+sentences.
 v0.11 (2026-12-09, mission 7141-74-files-logging-rfc): "Files, logs and
 copies of a library", from
 [RFC-0013](../rfcs/0013-application-files-and-logging.md), "Changes other
@@ -126,9 +132,14 @@ viewsesh keeps the default library, its settings, logs written while no
 library is open, and rebuildable caches where
 [RFC-0013](../rfcs/0013-application-files-and-logging.md) names them for
 each OS ("Locations"). A library the user places elsewhere is refused on
-a network file system; in a sync client's folder that viewsesh detects,
-or on a file system it does not recognise, the app asks the user to
-confirm it and the CLI warns (D7141-132). viewsesh does not yet detect
+a network file system. For one in a sync client's folder that viewsesh
+detects, or on a file system it does not recognise, the app asks the
+user to confirm it at every open until the user does, and records the
+confirmation as the SHA-256 of the location's checked path (RFC-0013
+REQ-SEC-534); declining opens no library there. The CLI refuses such a
+location unless the app has confirmed it or the command is given
+`--allow-synced`, and warns when it uses one (D7141-132, D7141-154;
+RFC-0013 REQ-SEC-515 to 517, 534 to 537). viewsesh does not yet detect
 every sync client's folders, and the first-run notice names those it
 misses (RFC-0013, "Location checks").
 
@@ -240,7 +251,7 @@ differs (RFC-0001 REQ-EXP-025).
 | `search-exact-v1`, `search-variants-v1`, `search-spelling-v1`, `search-near-spelling-v1` | Keyword results by tier: exact words, accent and word-form variants, a spelling correction, near spellings | RFC-0012 REQ-SRC-001 to 006, 121 to 130 |
 | `search-filter-v1` | Records kept by a filter or a `<field>:<value>` operator | RFC-0012 REQ-SRC-100 to 104, 136 to 140 |
 | `search-semantic-v1`, `search-more-like-this-v1` | Semantic results from the named generation's model, and from a record's own vector | RFC-0012 REQ-SRC-015, 020, 148, 155 to 157 |
-| `search-fusion-rrf-v1` | The order of a result list: exact matches first, then reciprocal rank fusion with k = 60 within each group | RFC-0012 REQ-SRC-030, 327, 330 to 332 |
+| `search-fusion-rrf-v1` | The order of a result list: exact matches first, then reciprocal rank fusion with k = 60 within each group | RFC-0012 REQ-SRC-030, 327 to 332 |
 | `search-collapse-v1` | One result per record hash per session | RFC-0012 REQ-SRC-012 |
 
 Each other derived value, such as a count or a time range in the library

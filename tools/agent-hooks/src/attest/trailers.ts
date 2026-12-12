@@ -1,8 +1,9 @@
-// Git trailer parsing for the attest tool (RFC-0007, "Squash merges").
+// Git trailer parsing for the attest tool (RFC-0007 v1.4, "Squash merges").
 //
-// Every trailer test of `squash-body` and `check-commit` reads trailers the
-// same way: from the last paragraph of the message only, as git reads them,
-// with the key matched without regard to case. Pure: no I/O.
+// `parseTrailers` reads trailers from the last paragraph of a commit message
+// only, as git reads them (used by `squash-body`). `parseAllTrailerBlocks`
+// implements Option B for `check-commit` (REQ-HRN-102): collecting trailers
+// across every valid trailer-block paragraph after paragraph 0. Pure: no I/O.
 
 /** One trailer line: its key and value as written, and the whole line. */
 export type Trailer = { key: string; value: string; line: string };
@@ -14,15 +15,8 @@ export type Trailer = { key: string; value: string; line: string };
  */
 const TRAILER_LINE = /^([A-Za-z0-9][A-Za-z0-9-]*): (.*)$/;
 
-/**
- * The trailers of a commit message, read from its last paragraph only, as
- * git reads them; the subject line never holds trailers. A paragraph is a
- * run of lines between blank (or whitespace-only) lines; the last one is a
- * trailer block only when the message has more than one paragraph and every
- * line of it is a trailer line. Lines may end in CRLF. `value` is trimmed;
- * `line` is the line as written, without its line ending.
- */
-export function parseTrailers(message: string): Trailer[] {
+/** Splits a commit message into non-empty paragraphs separated by blank or whitespace-only lines. */
+function splitParagraphs(message: string): string[][] {
   const paragraphs: string[][] = [];
   let current: string[] = [];
   for (const raw of message.split('\n')) {
@@ -35,12 +29,52 @@ export function parseTrailers(message: string): Trailer[] {
     }
   }
   if (current.length > 0) paragraphs.push(current);
+  return paragraphs;
+}
+
+/** Parses one paragraph as a trailer block; returns undefined if any line is not a trailer line. */
+function parseParagraphTrailers(lines: string[]): Trailer[] | undefined {
+  const trailers: Trailer[] = [];
+  for (const line of lines) {
+    const m = TRAILER_LINE.exec(line);
+    if (m === null) return undefined;
+    trailers.push({ key: m[1], value: m[2].trim(), line });
+  }
+  return trailers;
+}
+
+/** True when the message has at least one non-blank paragraph after the subject paragraph. */
+export function hasBodyParagraphs(message: string): boolean {
+  return splitParagraphs(message).length >= 2;
+}
+
+/**
+ * The trailers of a commit message, read from its last paragraph only, as
+ * git reads them; the subject line never holds trailers. A paragraph is a
+ * run of lines between blank (or whitespace-only) lines; the last one is a
+ * trailer block only when the message has more than one paragraph and every
+ * line of it is a trailer line. Lines may end in CRLF. `value` is trimmed;
+ * `line` is the line as written, without its line ending.
+ */
+export function parseTrailers(message: string): Trailer[] {
+  const paragraphs = splitParagraphs(message);
+  if (paragraphs.length < 2) return [];
+  return parseParagraphTrailers(paragraphs[paragraphs.length - 1]) ?? [];
+}
+
+/**
+ * Option B trailer parsing for `check-commit` (RFC-0007 REQ-HRN-102):
+ * collects trailers across every valid trailer-block paragraph after
+ * paragraph 0 (the subject paragraph never holds trailers, and any
+ * paragraph containing a non-trailer line is skipped).
+ */
+export function parseAllTrailerBlocks(message: string): Trailer[] {
+  const paragraphs = splitParagraphs(message);
   if (paragraphs.length < 2) return [];
   const trailers: Trailer[] = [];
-  for (const line of paragraphs[paragraphs.length - 1]) {
-    const m = TRAILER_LINE.exec(line);
-    if (m === null) return [];
-    trailers.push({ key: m[1], value: m[2].trim(), line });
+  for (let i = 1; i < paragraphs.length; i++) {
+    const block = parseParagraphTrailers(paragraphs[i]);
+    if (block !== undefined) trailers.push(...block);
   }
   return trailers;
 }

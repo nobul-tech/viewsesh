@@ -13,6 +13,8 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { agyAllow, agyDeny, agyInternalErrorDeny, hasViaAgy, normalizeAgyInput } from './agy-hook.ts';
+
 export type RuleId = 'G1' | 'G2' | 'G3' | 'G4' | 'G5' | 'G6' | 'G7' | 'G8' | 'G9' | 'ALLOW';
 
 export interface Finding {
@@ -101,16 +103,19 @@ const UTF8_BOM = '\xEF\xBB\xBF';
 const TRANSCRIPT_EXT = /\.(jsonl|ndjson|pb)(\.[^/]+)?$/i;
 const DB_EXT = /\.(db|sqlite|sqlite3|vscdb)([-.][^/]+)?$/i;
 /** Source, configuration and document extensions: a name ending in one is never G1 by extension. */
-const TEXT_SOURCE =
-  /\.(sql|json|textproto|txt|md|ts|mts|cts|tsx|js|mjs|cjs|jsx|yaml|yml|toml|html|css|csv|go|c|cc|cpp|h|hpp|py|rs|swift|java|kt|rb|php|cs)$/i;
+const TEXT_SOURCE = /\.(sql|json|textproto|txt|md|ts|mts|cts|tsx|js|mjs|cjs|jsx|yaml|yml|toml|html|css|csv|go|c|cc|cpp|h|hpp|py|rs|swift|java|kt|rb|php|cs)$/i;
 /** Directories and files that hold real data (7141-5 section 8.1; the dev library of RFC-0001 REQ-STO-003). */
 const REAL_DATA = /^(corpus|\.corpus-out)\/|(^|\/)\.viewsesh-dev\/|\.viewsesh(\/|$)/i;
 /** Leading bytes of gzip, zip (also empty or spanned), 7z, xz, zstd, bzip2, lz4 (also legacy) and zlib data, read as latin1. */
 const ARCHIVE_MAGIC =
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: the magic numbers of binary formats are control bytes.
   /^(?:\x1f\x8b|PK\x03\x04|PK\x05\x06|PK\x07\x08|7z\xbc\xaf\x27\x1c|\xfd7zXZ\x00|\x28\xb5\x2f\xfd|BZh[1-9]1AY&SY|\x04\x22\x4d\x18|\x02\x21\x4c\x18)/;
 /** zlib headers 78 01, 78 9c and 78 da: their second byte never follows an "x" in text. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: a zlib header's second byte can be a control byte.
 const ZLIB_MAGIC = /^x[\x01\x9c\xda]/;
 /** zlib 78 5e is "x^" in text: it counts only with a non-whitespace control byte in the first 16 bytes. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern looks for control bytes.
+// biome-ignore lint/correctness/noEmptyCharacterClassInRegex: [^] matches any byte, line breaks included.
 const ZLIB_TEXTLIKE_MAGIC = /^x\x5e[^]{0,14}[\x00-\x08\x0e-\x1f]/;
 
 /** Whether the first bytes are valid UTF-8, allowing a character cut at the end. */
@@ -130,8 +135,18 @@ function isZlib(buf: Buffer): boolean {
 
 /** Envelope keys per harness (research notes 7141-1 to 7141-3; RFC-0003 "Content signatures"). */
 const CC_KEYS = [
-  'sessionId', 'parentUuid', 'uuid', 'cwd', 'gitBranch', 'isSidechain', 'userType',
-  'requestId', 'leafUuid', 'logicalParentUuid', 'toolUseResult', 'agentId',
+  'sessionId',
+  'parentUuid',
+  'uuid',
+  'cwd',
+  'gitBranch',
+  'isSidechain',
+  'userType',
+  'requestId',
+  'leafUuid',
+  'logicalParentUuid',
+  'toolUseResult',
+  'agentId',
 ];
 const CODEX_KEYS = ['timestamp', 'type', 'payload'];
 const AGY_KEYS = ['step_index', 'source', 'type', 'status', 'created_at'];
@@ -150,9 +165,9 @@ const NAME = String.raw`([^\s/\\"'<>\x60(),;:*?|]+)`;
  * mount (/mnt/c, /cygdrive/c) or the macOS data volume (/System/Volumes/Data).
  */
 const UNIX_HOME_RE = new RegExp(
-  String.raw`(?<![A-Za-z0-9._~-])(?:${SEP}(?:mnt|cygdrive))?(?:${SEP}[A-Za-z])?` +
+  `(?<![A-Za-z0-9._~-])(?:${SEP}(?:mnt|cygdrive))?(?:${SEP}[A-Za-z])?` +
     String.raw`(?:${SEP}System${SEP}Volumes${SEP}Data|${SEP}Volumes${SEP}[^/\\\s"']+)?` +
-    String.raw`${SEP}(?:Users|home|var${SEP}home)${SEP}${NAME}`,
+    `${SEP}(?:Users|home|var${SEP}home)${SEP}${NAME}`,
   'gi',
 );
 /** WSL paths and URIs: //wsl.localhost/<distro>/home/<name>, //wsl$/..., file://wsl.localhost/... */
@@ -171,7 +186,8 @@ const RESERVED_TLDS = ['test', 'invalid', 'example', 'localhost'];
 
 const WORKFLOW_RE = /^\.github\/workflows\/[^/]+\.ya?ml$/;
 const CORPUS_TEST_RE = /(^|\/)corpus\/.*\.test\.[cm]?[jt]sx?$|\.corpus\.test\.[cm]?[jt]sx?$/;
-const SNAPSHOT_RE = /\b(toMatchSnapshot|toMatchInlineSnapshot|toMatchFileSnapshot|toThrowErrorMatchingSnapshot|toThrowErrorMatchingInlineSnapshot)\b|\.snapshot\(/;
+const SNAPSHOT_RE =
+  /\b(toMatchSnapshot|toMatchInlineSnapshot|toMatchFileSnapshot|toThrowErrorMatchingSnapshot|toThrowErrorMatchingInlineSnapshot)\b|\.snapshot\(/;
 const CORPUS_VAR = 'VIEWSESH_CORPUS';
 
 const USAGE = `Usage: ${SELF} <mode> [--counts]
@@ -188,6 +204,8 @@ Modes (exactly one):
   --tree [--ref <rev>]   every file of a revision, default HEAD
   --hook                 agent hook: Claude Code or Cursor PreToolUse JSON
                          on stdin; blocks with exit 2 (REQ-HRN-007)
+  --via agy              Antigravity PreToolUse hook mode: exit 0 with
+                         {"decision":"deny","reason":"..."} (REQ-HRN-273, 274)
 
 Options:
   --counts               print one "<rule> <count> <file>" line per rule and
@@ -360,9 +378,7 @@ export function parseDenylist(text: string): string[] {
 }
 
 function allowed(entries: AllowEntry[], rule: RuleId, file: string, value: string | null): boolean {
-  return entries.some(
-    (e) => e.rule === rule && e.glob.test(file) && (e.value === '*' || (value !== null && e.value === asciiLower(value))),
-  );
+  return entries.some((e) => e.rule === rule && e.glob.test(file) && (e.value === '*' || (value !== null && e.value === asciiLower(value))));
 }
 
 // ------------------------------------------------------------------ rules
@@ -472,7 +488,11 @@ function parseJson(text: string): unknown {
  */
 function bracketPairs(text: string): Map<number, number[]> {
   const pairs = new Map<number, number[]>();
-  for (const [skipStrings, lineStartsInString] of [[true, false], [true, true], [false, false]] as const) {
+  for (const [skipStrings, lineStartsInString] of [
+    [true, false],
+    [true, true],
+    [false, false],
+  ] as const) {
     const stack: number[] = [];
     let inString: boolean = lineStartsInString;
     for (let i = 0; i < text.length; i++) {
@@ -868,7 +888,10 @@ function gitOk(root: string, args: string[]): boolean {
 }
 
 function nulRecords(buf: Buffer): string[] {
-  return buf.toString('utf8').split('\0').filter((s) => s !== '');
+  return buf
+    .toString('utf8')
+    .split('\0')
+    .filter((s) => s !== '');
 }
 
 /** Reads many blobs through one `git cat-file --batch` call per BATCH_BYTES of content. */
@@ -907,7 +930,12 @@ function blobState(root: string, label: string | null, blobs: Map<string, { sha:
     label,
     paths: () => [...blobs.keys()],
     size: (p) => blobs.get(p)?.size ?? 0,
-    prefetch: (paths) => readBlobs(root, paths.flatMap((p) => blobs.get(p) ?? []), cache),
+    prefetch: (paths) =>
+      readBlobs(
+        root,
+        paths.flatMap((p) => blobs.get(p) ?? []),
+        cache,
+      ),
     read: (p) => {
       const b = blobs.get(p);
       if (b === undefined) return Buffer.alloc(0);
@@ -925,7 +953,9 @@ function setOnce<V>(map: Map<string, V>, p: string, v: V): void {
 
 /** A commit's blobs; with `paths`, only those paths plus the fixtures and .guard-allow, which every scan reads. */
 function treeState(root: string, rev: string, paths?: string[]): State {
-  const commit = git(root, ['rev-parse', '--verify', '--end-of-options', `${rev}^{commit}`]).toString('utf8').trim();
+  const commit = git(root, ['rev-parse', '--verify', '--end-of-options', `${rev}^{commit}`])
+    .toString('utf8')
+    .trim();
   // A name that is not UTF-8 decodes with U+FFFD and no longer works as a pathspec: list the whole tree then.
   const limited = paths !== undefined && paths.length <= 1000 && !paths.some((p) => p.includes('�'));
   const limit = limited ? ['--', ...paths, SYNTH, ALLOW_FILE] : [];
@@ -950,7 +980,9 @@ function indexState(root: string): State {
   const unique = [...new Set(shaOf.values())];
   const sizes = new Map<string, number>();
   if (unique.length > 0) {
-    for (const line of git(root, ['cat-file', '--batch-check'], unique.join('\n') + '\n').toString('utf8').split('\n')) {
+    for (const line of git(root, ['cat-file', '--batch-check'], unique.join('\n') + '\n')
+      .toString('utf8')
+      .split('\n')) {
       const [sha, , size] = line.split(' ');
       if (sha) sizes.set(sha, Number(size));
     }
@@ -962,7 +994,18 @@ function indexState(root: string): State {
 /** Paths a commit adds, changes or deletes against its first parent; deletions only trigger G2. */
 function changedIn(root: string, commit: string): { changed: string[]; deleted: Set<string> } {
   const fields = nulRecords(
-    git(root, ['diff-tree', '-r', '-z', '--root', '--no-commit-id', '--no-renames', '--diff-filter=ACMRTD', '--name-status', '--diff-merges=first-parent', commit]),
+    git(root, [
+      'diff-tree',
+      '-r',
+      '-z',
+      '--root',
+      '--no-commit-id',
+      '--no-renames',
+      '--diff-filter=ACMRTD',
+      '--name-status',
+      '--diff-merges=first-parent',
+      commit,
+    ]),
   );
   const changed: string[] = [];
   const deleted = new Set<string>();
@@ -1000,17 +1043,26 @@ function scanCommits(root: string, commits: string[], opts: Omit<ScanOptions, 'c
 
 /** Commits oldest first. `revs` are user-given revisions; `--end-of-options` keeps them from being read as options. */
 function revList(root: string, revs: string[], tail: string[] = []): string[] {
-  return git(root, ['rev-list', '--reverse', '--end-of-options', ...revs, ...tail]).toString('utf8').split('\n').filter((s) => s !== '');
+  return git(root, ['rev-list', '--reverse', '--end-of-options', ...revs, ...tail])
+    .toString('utf8')
+    .split('\n')
+    .filter((s) => s !== '');
 }
 
 // ------------------------------------------------------------------ CLI
 
 interface Args {
   mode: 'staged' | 'pre-push' | 'range' | 'tree' | 'hook' | 'help';
+  via?: 'agy' | 'claude' | 'cursor';
   range?: string;
   ref?: string;
   remote?: string;
   counts: boolean;
+}
+
+function parseViaValue(v: string | undefined): 'agy' | 'claude' | 'cursor' {
+  if (v === 'agy' || v === 'claude' || v === 'cursor') return v;
+  throw new UsageError('--via needs agy, claude or cursor');
 }
 
 function parseArgs(argv: string[]): Args {
@@ -1022,6 +1074,10 @@ function parseArgs(argv: string[]): Args {
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
+    if (arg.startsWith('--via=')) {
+      a.via = parseViaValue(arg.slice('--via='.length));
+      continue;
+    }
     switch (arg) {
       case '--help':
       case '-h':
@@ -1034,6 +1090,9 @@ function parseArgs(argv: string[]): Args {
         break;
       case '--hook':
         setMode('hook');
+        break;
+      case '--via':
+        a.via = parseViaValue(argv[++i]);
         break;
       case '--counts':
         a.counts = true;
@@ -1065,7 +1124,9 @@ function parseArgs(argv: string[]): Args {
         throw new UsageError(`unknown argument: ${arg}`);
     }
   }
+  if (mode === undefined && a.via === 'agy') mode = 'hook';
   if (mode === undefined) throw new UsageError('give a mode');
+  if (a.via !== undefined && mode !== 'hook') throw new UsageError('--via goes with --hook');
   if (a.ref !== undefined && mode !== 'tree') throw new UsageError('--ref goes with --tree');
   return { ...a, mode } as Args;
 }
@@ -1112,7 +1173,10 @@ function report(findings: Finding[], counts: boolean, reproduce: string, write: 
   const perRule = new Map<string, number>();
   for (const f of findings) perRule.set(f.rule, (perRule.get(f.rule) ?? 0) + 1);
   const files = new Set(findings.map((f) => f.file)).size;
-  const rules = [...perRule].sort().map(([r, n]) => `${r} ${n}`).join(', ');
+  const rules = [...perRule]
+    .sort()
+    .map(([r, n]) => `${r} ${n}`)
+    .join(', ');
   write(
     `corpus-guard: ${findings.length} findings in ${files} files (${rules}). ` +
       `Rules: research 7141-5 section 8.2, RFC-0005 REQ-HRN-017 and REQ-HRN-029 to 040. ` +
@@ -1193,11 +1257,77 @@ export function runHook(stdin: string, env: Record<string, string | undefined>):
   }
 }
 
-export function main(argv: string[], env: Record<string, string | undefined>, readStdin: () => string, write: (s: string) => void, writeErr: (s: string) => void): number {
+/**
+ * Antigravity hook mode (`--via agy`, REQ-HRN-273, REQ-HRN-274): blocks a
+ * `write_file` or `edit_file` call with exit 0 and `{"decision":"deny","reason":"..."}`,
+ * catching any internal error at top level so workspace hooks fail closed.
+ */
+export function runAgyHook(stdin: string, env: Record<string, string | undefined>): HookResult {
+  try {
+    const input = normalizeAgyInput(stdin);
+    if (input.toolCall === null || input.filePath === '') {
+      throw new Error('hook input has no toolCall Path');
+    }
+    const t = input.toolArgs;
+    const parts: string[] = [];
+    const wholeFile = (typeof t.Content === 'string' && t.Append !== true) || typeof t.content === 'string' || typeof t.contents === 'string';
+    for (const k of ['Content', 'Replacement', 'content', 'new_string', 'contents']) {
+      if (typeof t[k] === 'string') parts.push(t[k] as string);
+    }
+    for (const listKey of ['Edits', 'edits']) {
+      const edits = t[listKey];
+      if (!Array.isArray(edits)) continue;
+      for (const e of edits) {
+        if (e === null || typeof e !== 'object') continue;
+        const item = e as { Replacement?: unknown; new_string?: unknown };
+        if (typeof item.Replacement === 'string') parts.push(item.Replacement);
+        if (typeof item.new_string === 'string') parts.push(item.new_string);
+      }
+    }
+    const base = input.cwd !== '' ? input.cwd : (env.CLAUDE_PROJECT_DIR ?? process.cwd());
+    const root = findRoot(base);
+    const rel = path.relative(root, path.resolve(base, input.filePath));
+    if (rel === '' || rel.startsWith('..') || path.isAbsolute(rel)) return agyAllow();
+    const p = rel.split(path.sep).join('/');
+    const buf = Buffer.from(parts.join('\n'), 'utf8');
+
+    const out: Finding[] = [];
+    const ctx: FileCtx = { file: p, display: p, commit: null, allow: [], out, note: '' };
+    const g1 = g1Path(p);
+    if (g1 !== null) add(ctx, 'G1', 0, null, null, g1);
+    shapeRules(ctx, splitLines(buf));
+    if (wholeFile && p.startsWith(SYNTH) && /\.jsonl$/i.test(p) && buf.length > 0 && !VALUE_MARKER_RE.test(buf.toString('latin1')) && out.length === 0) {
+      add(ctx, 'G3', 1, 0, null, 'transcript fixture without the synthetic marker in its designated field');
+    }
+    if (out.length === 0) return agyAllow();
+    const first = out[0];
+    const where = first.line > 0 ? `${p}:${first.line}` : p;
+    return agyDeny(
+      `corpus-guard blocked the write to ${where}: ${first.rule} ${first.reason} (REQ-HRN-007, REQ-HRN-274; ${out.length} findings). ` +
+        'Transcripts live only in fixtures/synthetic/, synthetic and marked (D7141-010).',
+    );
+  } catch (e) {
+    return agyInternalErrorDeny('corpus-guard', e);
+  }
+}
+
+export function main(
+  argv: string[],
+  env: Record<string, string | undefined>,
+  readStdin: () => string,
+  write: (s: string) => void,
+  writeErr: (s: string) => void,
+): number {
   let args: Args;
   try {
     args = parseArgs(argv);
   } catch (e) {
+    if (hasViaAgy(argv)) {
+      const r = agyInternalErrorDeny('corpus-guard', e);
+      write(r.stdout);
+      writeErr(r.stderr);
+      return r.exitCode;
+    }
     if (e instanceof UsageError) {
       writeErr(`corpus-guard: ${e.message}\n\n${USAGE}`);
       return 2;
@@ -1207,6 +1337,17 @@ export function main(argv: string[], env: Record<string, string | undefined>, re
   if (args.mode === 'help') {
     write(USAGE);
     return 0;
+  }
+  if (args.mode === 'hook' && args.via === 'agy') {
+    let r: HookResult;
+    try {
+      r = runAgyHook(readStdin(), env);
+    } catch (e) {
+      r = agyInternalErrorDeny('corpus-guard', e);
+    }
+    write(r.stdout);
+    writeErr(r.stderr);
+    return r.exitCode;
   }
   if (args.mode === 'hook') {
     let stdin: string;
@@ -1241,7 +1382,10 @@ export function main(argv: string[], env: Record<string, string | undefined>, re
       reproduce += ` --range ${args.range}`;
     } else {
       const commits: string[] = [];
-      const remotes = git(root, ['remote']).toString('utf8').split('\n').filter((s) => s !== '');
+      const remotes = git(root, ['remote'])
+        .toString('utf8')
+        .split('\n')
+        .filter((s) => s !== '');
       const remotesArg = args.remote !== undefined && remotes.includes(args.remote) ? `--remotes=${args.remote}` : '--remotes';
       for (const line of readStdin().split('\n')) {
         if (line.trim() === '') continue;
@@ -1274,7 +1418,11 @@ export function main(argv: string[], env: Record<string, string | undefined>, re
 if (import.meta.main === undefined) {
   // A Node that strips types but predates import.meta.main would otherwise exit 0 unchecked.
   const message = 'corpus-guard: needs Node 24.2 or later (import.meta.main); fails closed (REQ-HRN-012)';
-  if (process.argv.includes('--hook')) {
+  if (hasViaAgy(process.argv.slice(2))) {
+    const r = agyInternalErrorDeny('corpus-guard', new Error('Node 24.2 or later is needed (import.meta.main missing)'));
+    process.stdout.write(r.stdout);
+    process.exitCode = 0;
+  } else if (process.argv.includes('--hook')) {
     // Agent hooks block only on exit 2 (Claude Code) or a deny (Cursor).
     const r = blockResult(message);
     process.stdout.write(r.stdout);

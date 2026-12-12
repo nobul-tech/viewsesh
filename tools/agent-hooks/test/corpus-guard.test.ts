@@ -12,15 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { deflateSync } from 'node:zlib';
 
-import {
-  memoryState,
-  parseAllow,
-  parseDenylist,
-  runHook,
-  scanState,
-  type Finding,
-  type ScanOptions,
-} from '../src/corpus-guard.ts';
+import { memoryState, parseAllow, parseDenylist, runHook, scanState, type Finding, type ScanOptions } from '../src/corpus-guard.ts';
 
 const AT = '@';
 const SLASH = '/';
@@ -97,8 +89,19 @@ function manifestFor(files: Record<string, string | Buffer>): string {
 
 test('REQ-HRN-029 G1 rejects transcript and database extensions outside fixtures/synthetic/', () => {
   const exts = [
-    '.jsonl', '.ndjson', '.db', '.db-wal', '.db-shm', '.db-journal', '.sqlite', '.sqlite-wal',
-    '.sqlite3', '.vscdb', '.vscdb-wal', '.pb', '.jsonl.zst',
+    '.jsonl',
+    '.ndjson',
+    '.db',
+    '.db-wal',
+    '.db-shm',
+    '.db-journal',
+    '.sqlite',
+    '.sqlite-wal',
+    '.sqlite3',
+    '.vscdb',
+    '.vscdb-wal',
+    '.pb',
+    '.jsonl.zst',
   ];
   for (const ext of exts) {
     assert.ok(rules({ [`docs/session${ext}`]: 'x\n' }).includes('G1'), `docs/session${ext} must fail G1`);
@@ -365,7 +368,10 @@ test('REQ-HRN-032 REQ-HRN-033 UTF-16 followed by other bytes, or a stray BOM, hi
 test('REQ-HRN-035 REQ-HRN-039 a non-ASCII denylist term in a path is found and hidden', () => {
   const term = 'mattér-42';
   const findings = scan({ [`docs/${term}/a.md`]: 'x\n' }, { denylist: parseDenylist(term) });
-  assert.ok(findings.some((f) => f.rule === 'G7'), 'G7 on the path');
+  assert.ok(
+    findings.some((f) => f.rule === 'G7'),
+    'G7 on the path',
+  );
   for (const f of findings) assert.ok(!f.file.includes(term), 'path hidden');
 });
 
@@ -379,7 +385,11 @@ test('REQ-HRN-029 REQ-HRN-034 more names, real-data forms and compression header
   const zlib = Buffer.from([0x78, 0x9c, 1, 2, 3]);
   const lz4 = Buffer.from([0x04, 0x22, 0x4d, 0x18, 1]);
   const emptyZip = Buffer.from([0x50, 0x4b, 0x05, 0x06, 0]);
-  for (const [name, b] of [['zlib', zlib], ['lz4', lz4], ['empty zip', emptyZip]] as const) {
+  for (const [name, b] of [
+    ['zlib', zlib],
+    ['lz4', lz4],
+    ['empty zip', emptyZip],
+  ] as const) {
     assert.ok(rules({ 'docs/x.bin': b }).includes('G6'), name);
   }
   assert.deepEqual(rules({ 'docs/names.md': 'BZhang wrote this.\n' }), [], 'BZh followed by text is not bzip2');
@@ -464,7 +474,14 @@ test('REQ-HRN-034 text that starts with x^ is not zlib', () => {
 test('REQ-HRN-034 every real zlib stream is G6, at every compression level', () => {
   // Streams of 1 to 20 records, as a compressed transcript would hold (code review 1ff1-10, N1).
   const rec = (i: number): string =>
-    JSON.stringify(ccRecord({ cwd: `/srv/app${i}`, sessionId: `s-${i * 7919}`, uuid: `u-${i}`, message: { role: 'user', content: `request ${i} about ${'abcdefghij'.slice(i % 10)}` } }));
+    JSON.stringify(
+      ccRecord({
+        cwd: `/srv/app${i}`,
+        sessionId: `s-${i * 7919}`,
+        uuid: `u-${i}`,
+        message: { role: 'user', content: `request ${i} about ${'abcdefghij'.slice(i % 10)}` },
+      }),
+    );
   for (let i = 0; i < 400; i++) {
     const lines = Array.from({ length: 1 + (i % 20) }, (_, k) => rec(i * 31 + k)).join('\n') + '\n';
     for (const level of [1, 2, 6, 9]) {
@@ -567,7 +584,10 @@ test('REQ-HRN-039 findings carry file, line, rule, hash prefix and offset, never
 test('REQ-HRN-039 a path holding a denylist term is hidden in every finding, G2 included', () => {
   const denylist = ['matter-42'];
   const findings = scan({ 'fixtures/synthetic/matter-42/a.jsonl': ccLine({ cwd: MARKER_CWD }) + '\n' }, { denylist });
-  assert.ok(findings.some((f) => f.rule === 'G2'), 'unlisted fixture');
+  assert.ok(
+    findings.some((f) => f.rule === 'G2'),
+    'unlisted fixture',
+  );
   for (const f of findings) assert.ok(!f.file.includes('matter-42'), `${f.rule} shows the path`);
 });
 
@@ -707,7 +727,13 @@ test('REQ-HRN-007 property: no generated transcript is written outside fixtures/
       kind === 'claude-edit'
         ? { hook_event_name: 'PreToolUse', cwd: root, tool_name: 'Edit', tool_input: { file_path: path.join(root, rel), old_string: 'a', new_string: body } }
         : kind === 'cursor-write'
-          ? { hook_event_name: 'preToolUse', cursor_version: '3', cwd: root, tool_name: 'Write', tool_input: { file_path: path.join(root, rel), content: body } }
+          ? {
+              hook_event_name: 'preToolUse',
+              cursor_version: '3',
+              cwd: root,
+              tool_name: 'Write',
+              tool_input: { file_path: path.join(root, rel), content: body },
+            }
           : { hook_event_name: 'PreToolUse', cwd: root, tool_name: 'Write', tool_input: { file_path: path.join(root, rel), content: body } };
     const r = runHook(JSON.stringify(input), {});
     assert.equal(r.exitCode, 2, `case ${i}: ${kind} ${wrap} ${rel} was allowed`);

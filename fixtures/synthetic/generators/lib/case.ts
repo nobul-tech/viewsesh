@@ -40,11 +40,7 @@ const NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
 
 function checkPath(p: string, where: string): void {
   const parts = p.split('/');
-  const bad =
-    p.includes('\\') ||
-    parts[0] !== 'input' ||
-    parts.length < 2 ||
-    parts.some((s) => s === '' || s === '.' || s === '..');
+  const bad = p.includes('\\') || parts[0] !== 'input' || parts.length < 2 || parts.some((s) => s === '' || s === '.' || s === '..');
   if (bad) throw new Error(`${where}: path ${JSON.stringify(p)} must be a relative /-separated path under input/`);
 }
 

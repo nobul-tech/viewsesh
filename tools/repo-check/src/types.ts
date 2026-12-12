@@ -17,3 +17,11 @@ export interface CheckResult {
   /** What the check inspected: repository-relative POSIX paths. */
   checked: string[];
 }
+
+/** What one run of a repository tool (type checker, linter, formatter) gave. */
+export interface ToolRun {
+  /** The tool's exit code; 0 when it found nothing. */
+  code: number;
+  /** Its standard output and standard error, joined. */
+  output: string;
+}

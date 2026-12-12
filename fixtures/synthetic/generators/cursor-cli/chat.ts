@@ -342,7 +342,10 @@ export class Chat {
     this.#userMessageIds.push(messageId);
     this.prompts.push(prompt);
     const text = this.is2x ? prompt : `<timestamp>${timestampTag(epochMs(submit), this.o.offsetHours)}</timestamp>\n<user_query>${prompt}</user_query>`;
-    const userJson = this.store.json({ role: 'user', content: [{ type: 'text', text }, ...imageParts], providerOptions: { cursor: { requestId } } }, label('user message'));
+    const userJson = this.store.json(
+      { role: 'user', content: [{ type: 'text', text }, ...imageParts], providerOptions: { cursor: { requestId } } },
+      label('user message'),
+    );
     turnMessages.push(userJson);
     this.transcript.push({ role: 'user', message: { content: [{ type: 'text', text: prompt }], [MARKER_KEY]: MARKER } });
 
@@ -384,7 +387,12 @@ export class Chat {
           role: 'assistant',
           id: nextId(),
           content: [
-            { type: 'reasoning', text: thought, signature: tr.fork('signature').bytes(24).toString('base64'), providerOptions: { cursor: { modelName: THINKING_MODEL } } },
+            {
+              type: 'reasoning',
+              text: thought,
+              signature: tr.fork('signature').bytes(24).toString('base64'),
+              providerOptions: { cursor: { modelName: THINKING_MODEL } },
+            },
             { type: 'tool-call', toolCallId: callId, toolName: spec.name, args: spec.args },
           ],
           ...providerId(),
@@ -402,7 +410,10 @@ export class Chat {
       );
       turnMessages.push(asst, result);
       toolResults.push(result);
-      this.transcript.push({ role: 'assistant', message: { content: [{ type: 'tool_use', name: spec.name, id: callId, input: spec.transcriptInput }], [MARKER_KEY]: MARKER } });
+      this.transcript.push({
+        role: 'assistant',
+        message: { content: [{ type: 'tool_use', name: spec.name, id: callId, input: spec.transcriptInput }], [MARKER_KEY]: MARKER },
+      });
       writeTurn(`after the ${spec.name} step`);
     });
 
@@ -436,12 +447,27 @@ export class Chat {
     if (t.todo === true) {
       const tr = r.fork('todo');
       const created = epochMs(thinkEnd);
-      this.#todos.push(this.store.proto([pb.str(1, `todo-${tr.hex(8)}`), pb.str(2, sentence(tr, 2, 4)), pb.int(3, 3), pb.int(4, created), pb.int(5, epochMs(textEnd))], label('TodoItem, COMPLETED')));
+      this.#todos.push(
+        this.store.proto(
+          [pb.str(1, `todo-${tr.hex(8)}`), pb.str(2, sentence(tr, 2, 4)), pb.int(3, 3), pb.int(4, created), pb.int(5, epochMs(textEnd))],
+          label('TodoItem, COMPLETED'),
+        ),
+      );
     }
     writeTurn('final');
     this.#messages.push(...turnMessages);
     this.#turnRefs.push(turnBlob);
-    const rec: TurnRecord = { requestId, messageId, prompt, promptBlob, messages: turnMessages, toolResults, turn: turnBlob, submitMs: submit, endMs: this.#ms };
+    const rec: TurnRecord = {
+      requestId,
+      messageId,
+      prompt,
+      promptBlob,
+      messages: turnMessages,
+      toolResults,
+      turn: turnBlob,
+      submitMs: submit,
+      endMs: this.#ms,
+    };
     this.turns.push(rec);
     this.snapshot(label('state snapshot'));
     return rec;
@@ -456,12 +482,23 @@ export class Chat {
     const dropped = this.turns[0].messages;
     const r = this.rng.fork('compaction');
     const text = sentence(r, 8, 14);
-    const summaryMessage = this.store.json({ role: 'user', content: `<conversation_summary>\n${text}\n</conversation_summary>` }, 'summary message (compaction)');
+    const summaryMessage = this.store.json(
+      { role: 'user', content: `<conversation_summary>\n${text}\n</conversation_summary>` },
+      'summary message (compaction)',
+    );
     this.#summary = this.store.proto([pb.str(1, text)], 'ConversationSummary (compaction)');
     this.#archives.push(
-      this.store.proto([...dropped.map((id) => pb.ref(1, id)), pb.str(2, text), pb.int(3, 2), pb.ref(4, summaryMessage)], 'ConversationSummaryArchive (compaction)'),
+      this.store.proto(
+        [...dropped.map((id) => pb.ref(1, id)), pb.str(2, text), pb.int(3, 2), pb.ref(4, summaryMessage)],
+        'ConversationSummaryArchive (compaction)',
+      ),
     );
-    this.#messages = [this.system, this.context, summaryMessage, ...this.#messages.filter((id) => id !== this.system && id !== this.context && !dropped.includes(id))];
+    this.#messages = [
+      this.system,
+      this.context,
+      summaryMessage,
+      ...this.#messages.filter((id) => id !== this.system && id !== this.context && !dropped.includes(id)),
+    ];
     this.#selfSummaryCount += 1;
     this.#tick(5_000);
     this.snapshot('state snapshot after compaction');
@@ -483,6 +520,13 @@ export class Chat {
 
   /** Agent CLI 1.x `meta.json` of the 2026-11 build (7141-2 section 2). */
   metaJson1x(): Record<string, unknown> {
-    return { schemaVersion: 1, createdAtMs: epochMs(this.createdMs), updatedAtMs: epochMs(this.#ms), hasConversation: true, title: this.title, cwd: this.o.cwd };
+    return {
+      schemaVersion: 1,
+      createdAtMs: epochMs(this.createdMs),
+      updatedAtMs: epochMs(this.#ms),
+      hasConversation: true,
+      title: this.title,
+      cwd: this.o.cwd,
+    };
   }
 }
