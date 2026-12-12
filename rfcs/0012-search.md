@@ -16,7 +16,10 @@ Versions:
   3 (D717a-005), and accepts this RFC under D7141-071 (D717a-009, review
   after) after round-1 (`f899-5-design-r1`) and round-2
   (`72a9-1-design-r2`, D7141-086 cap) design reviews; all requirements
-  are now frozen (D7141-041).
+  are now frozen (D7141-041). Doc review 39bc-1-docrev-rfcs-a: removes two
+  REQ-HRN-014 duplicate quotes in Motivation (linking D7141-105 and
+  D7141-148) and updates Sources for recorded D717a-005, D717a-009 and
+  RFC-0008 v1.21.
 - v1.18 (2026-12-12, missions 7141-78-results-arch and
   717a-3-results-rfc): the architecture that lets v0.2 redesign how
   keyword and semantic results are combined and shown without reworking
@@ -495,21 +498,20 @@ of [RFC-0000](0000-rfc-process.md#requirements).
 
 ## Motivation
 
-The commander asked (2026-12-09): "The cli/app need to support BERT
-semantic search and google type keyword search.  it needs to be forgiving
-of spelling errors and return results for similar words/meaning or
-adjacent items." (D7141-105). After research 7141-61 he answered its
-questions, "87) i want semantic search on v0.1.  it can be an alpha
-version of semantic search.  there should be a toggle to enable/disable
-semantic search." and "91) yes 92) i want semantic search day 1, runtime i
-defer to you based on that 93) yes" (D7141-108 to 111), and set the scale
-and the never-hang rule as a decision (D7141-114). Later he ordered that
-the setting gate queries only, with embedding and the index always
-maintained (D7141-123). He then answered RFI 7141-114 with "114)
-pause/resume/reindex should all be supported actions on embeddings.  what
-about sqlite3 fts?" (D7141-126) and asked how indexing uses threads and
-behaves when sessions arrive or leave mid-run. Each of his questions has
-its answer here:
+On 2026-12-09 the commander asked for local open-source BERT semantic
+search and forgiving Google-style keyword search returning similar
+words, meanings and adjacent items ([D7141-105](../docs/decisions.md)).
+After research 7141-61 he answered its questions, "87) i want semantic
+search on v0.1.  it can be an alpha version of semantic search.  there
+should be a toggle to enable/disable semantic search." and "91) yes 92) i
+want semantic search day 1, runtime i defer to you based on that 93) yes"
+(D7141-108 to 111), and set the scale and the never-hang rule as a
+decision (D7141-114). Later he ordered that the setting gate queries only,
+with embedding and the index always maintained (D7141-123). He then
+answered RFI 7141-114 with "114) pause/resume/reindex should all be
+supported actions on embeddings.  what about sqlite3 fts?" (D7141-126) and
+asked how indexing uses threads and behaves when sessions arrive or leave
+mid-run. Each of his questions has its answer here:
 
 | The commander's words | Answered by |
 |-----------------------|-------------|
@@ -520,7 +522,7 @@ its answer here:
 | "a toggle to enable/disable semantic search" | REQ-SRC-021, 158 to 160, 162; D7141-147 (on by default, alpha) |
 | "semantic search backend services available for queries always.  the toggle ... is for queries only" | REQ-SRC-021, 116, 158 to 160, 162, 203, 204, 246, 249, 250; D7141-123; Design, "Indexing" |
 | "how are results aggregated from semantic and keyword search?" | REQ-SRC-030 to 033, 175 to 177; Design, "Fusion" |
-| "have we defined how semantic and text search results will be aggregated and presented to users? ... v.1 should plan for this with proper architecture/modularity/scaffolding." | REQ-SRC-327 to 354, 356; D7141-148; Design, "Fusion"; Unresolved question 10; RFC-0011 REQ-UI-240 to 242 |
+| "... how semantic and text search results will be aggregated and presented ... v.1 should plan for this with proper architecture/modularity/scaffolding." | REQ-SRC-327 to 354, 356; D7141-148; Design, "Fusion"; Unresolved question 10; RFC-0011 REQ-UI-240 to 242 |
 | "forgiving and show in context for sure" | REQ-SRC-004 to 006, 010 to 019, 106, 107, 127 to 130, 141 to 154 |
 | "how does the model handle incremental ingests of sessions?" | REQ-SRC-044 to 049, 201 to 210; Design, "Indexing" |
 | "how does it support deletions?" | REQ-SRC-070 to 074, 225 to 228; Design, "Deletion in v0.2" |
@@ -2601,11 +2603,13 @@ entry.
 - Research [7141-78][r78] v1.3 (mission 7141-78-results-arch, 2026-12-09,
   verified by f899-2-verify).
 - D7141-148 (modular v0.1 result architecture; deep aggregation and
-  presentation work in v0.2) and D40ff-008 (actionable failure conditions
-  in every decision and requirement) in
-  [docs/decisions.md](../docs/decisions.md), and the session 717a
-  commander decision on explicit target versions (2026-12-12, to be
-  recorded as D717a-005 by mission 717a-2).
+  presentation work in v0.2), D40ff-008 (actionable failure conditions in
+  every decision and requirement), D717a-005 (explicit target versions on
+  every planned item) and D717a-009 (acceptance of this RFC) in
+  [docs/decisions.md](../docs/decisions.md).
+- [RFC-0008](0008-repository-build-release.md) v1.21 (REQ-BLD-124, 125
+  and 127, local macOS signing, notarization and Stage 2 smoke,
+  D7141-153, D7141-156).
 
 [s1]: ../docs/research/7141-67-s1-wasm-runtime.md
 [s2]: ../docs/research/7141-67-s2-throughput.md

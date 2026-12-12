@@ -3,14 +3,13 @@
 **Intent**: **Purpose**: Record the `/tool-eval` evaluation of a YAML
 parser for the `tools/repo-check` checks that read the workflows and the
 Dependabot file (RFC-0008, "Test plan"), and answer the commander's
-questions on it (RFI 7141-100), so the commander can confirm or reverse
-his tentative approval and the pull request that adds it can cite this
-record (REQ-SEC-151). **Scope**: The npm package `yaml` (eemeli/yaml),
-the compared `js-yaml` and `@std/yaml`, and the options without a parser
-package, a parser written in the repository included. NOT integration
-code (the checks themselves). NOT the YAML that release-please reads
-([release-please.md](release-please.md)). **Audience**: The commander,
-and the agents who build `tools/repo-check`.
+questions on it (RFI 7141-100; approved in D7141-136), so pull requests
+that add or move the pin can cite this record (REQ-SEC-151). **Scope**:
+The npm package `yaml` (eemeli/yaml), the compared `js-yaml` and
+`@std/yaml`, and the options without a parser package, a parser written in
+the repository included. NOT integration code (the checks themselves). NOT
+the YAML that release-please reads ([release-please.md](release-please.md)).
+**Audience**: The commander, and the agents who build `tools/repo-check`.
 
 v1.0 (2026-12-09), mission 305f-2-records-yaml (delegate of
 7141-70-scaffolding).
@@ -35,10 +34,13 @@ compared"; `@stoplight/yaml`'s fork named; S17 and one bullet rewrapped.
 Then the author, on the review's two findings: the first answer gives
 the median issue reply, not "most issues within a day", and "Maintenance"
 names the three issues of October and November 2026 with no reply.
-
 v1.5 (2026-12-12), mission 717a-17-accept-rfcs: updates Status to record the
 confirmed approval (D7141-136, confirming tentative approval D7141-121 /
 RFI 7141-100).
+v1.6 (2026-12-12): independent doc review 39bc-5-docrev-toolevals (Intent
+and "Use in viewsesh" reflect D7141-136 and D7141-122; "Platforms" notes
+pull request #47's pin and tests in `tools/repo-check`; version block
+joined).
 
 Status: approved (D7141-136, confirming tentative approval D7141-121 /
 RFI 7141-100). Phase 2 test: run on macOS arm64 under Node 26.3.1 on
@@ -198,9 +200,10 @@ the repository would be the larger risk ([Alternatives](#alternatives)).
 - [AGENTS.md](../../../AGENTS.md#hard-rules) allows no new dependency
   without a tool evaluation, and the commander approves each tool at its
   Phase 2 gate ([records index](README.md)); this record asked for that
-  approval, given tentatively (RFI 7141-100).
-- release-please, if adopted, depends on `yaml` `^2.2.2`, which resolves
-  to the same 2.9.1 ([release-please.md](release-please.md)).
+  approval, given tentatively (D7141-121, RFI 7141-100) and confirmed in
+  D7141-136.
+- release-please (chosen in D7141-122) depends on `yaml` `^2.2.2`, which
+  resolves to the same 2.9.1 ([release-please.md](release-please.md)).
 
 ## Requirements
 
@@ -323,8 +326,10 @@ installs the same files on every platform; the Node that RFC-0008 pins
 | Windows 11 | x64, arm64 | the same npm package | not run | planned: the `check` job of `platforms.yml` on `windows-2025` (Windows Server 2025, x64), not Windows 11; none on arm64 |
 | Linux (Ubuntu 26.04, 24.04) | x64, arm64 | the same npm package | not run | planned: the `check` job of `ci.yml` on `ubuntu-24.04` (x64), before each merge (REQ-BLD-036, D7141-095); none on arm64 |
 
-- No workflow runs the checks yet: `tools/repo-check` comes with the
-  scaffolding.
+- Pull request #47 (`23d9bdb`) pinned `yaml` 2.9.1 in
+  `tools/repo-check/package.json` and runs its workflow and pin tests under
+  `npm test` in `ci.yml` and `platforms.yml`; the `check` job still arrives
+  with the scaffolding.
 - Under Node 24 the test was not run: running another mission's Node
   24.22.3 binary was refused by this session's permission check.
 - Unknown: whether the results match on Windows and Linux and under Node

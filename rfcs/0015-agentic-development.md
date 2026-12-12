@@ -20,7 +20,10 @@ Versions:
   versions instead of unversioned deferral); accepts this RFC under
   D7141-071 (D717a-011, review after) after design review
   `6c4f-1-designrev-rfc15` (round 1); all requirements are now frozen
-  (D7141-041).
+  (D7141-041). Doc review 39bc-2-docrev-rfcs-b: updated "Amendments to
+  RFC-0000", "Changes other documents need" and "Unresolved questions" for
+  v1.1 acceptance, merged PR #58/#59/#60/#65/#79 changes and REQ-PRC-026's
+  move from `ci:pr-metadata` to `ci:doc-review` (no requirement changed).
 - v1.0 (2026-12-11, mission 40ff-13-rfc15-process): first version,
   formalizing binding agentic engineering practices with testable EARS
   requirements under the new `PRC` area (D40ff-003, D40ff-006, D40ff-007,
@@ -194,9 +197,9 @@ Terms used below:
 ### Amendments to RFC-0000
 
 [RFC-0000](0000-rfc-process.md) is Accepted (D7141-076), so by its own
-rule it changes through a new RFC. When this RFC is accepted, `PRC`
-(agentic development process) joins RFC-0000's requirement areas, with
-`REQ-PRC-001` and up reserved in [rfcs/README.md](README.md).
+rule it changes through a new RFC. With this RFC accepted (D717a-011),
+`PRC` (agentic development process) joins RFC-0000's requirement areas,
+with `REQ-PRC-001` and up reserved in [rfcs/README.md](README.md).
 
 ### Boundaries with other RFCs
 
@@ -505,50 +508,55 @@ from behavioural PRs remains reference guidance in
 
 ### Changes other documents need
 
-Made in this pull request:
+Made with v1.1 (mission `717a-17-accept-rfcs`, in the same pull request):
 
-- [rfcs/README.md](README.md): register RFC-0015 (Proposed) and reserve
-  `REQ-PRC-001` and up.
-- [agentic-development.md](../docs/engineering/agentic-development.md)
-  (v1.18): mark non-authoritative reference material pointing to RFC-0015
-  (D40ff-006), update section G's size row to RFC-0015's raised thresholds
-  (D40ff-007, D40ff-011) and fix RFC-0004's status to Accepted
-  (D7141-161).
-
-Already merged on `main` (session 40ff):
-
-- `docs/decisions.md` (D40ff-009 to 011), `docs/design-principles.md`
-  (v1.36) and new prompts `agents/prompts/compliance-verifier.md` and
-  `agents/prompts/rfc-writer.md` (mission `40ff-10-decisions-2`, PR #57).
-
-Coordinated in parallel session 40ff pull requests:
-
-- Root `AGENTS.md`, [RFC-0007](0007-agent-attestation.md) and
-  [RFC-0008](0008-repository-build-release.md) for D40ff-002 to 004,
-  D40ff-006, D40ff-009 and D40ff-010 (mission `40ff-11-rfc7-8-merge`).
-- [RFC-0005](0005-agent-harness.md), [RFC-0004](0004-threat-model.md) and
-  [RFC-0014](0014-harness-evaluation.md) for Antigravity, over-budget
-  actions and `compliance-verifier.md` / `rfc-writer.md` wiring (mission
-  `40ff-12-rfc5-4-14-agy`).
-
-Still needed once this RFC is accepted (scaffolding and follow-up pull
-requests):
-
-- `.github/PULL_REQUEST_TEMPLATE.md`: add `Depends on:`, `Agent-Session:`,
-  `Compliance review`, and 1,500/800 size guidelines (REQ-PRC-005).
-- `agents/risk-tiers.json`: create the committed risk-tier manifest
-  (REQ-PRC-006).
-- `agents/prompts/code-reviewer.md`: update "Read first" step 4 to point
-  to RFC-0015 instead of `agentic-development.md`, and update step 5 from
-  400/200 blocking to RFC-0015's 1,500/800 `NON-BLOCKING` rule
-  (REQ-PRC-008) plus flaky-test quarantine `.skip` handling (REQ-PRC-024).
+- [rfcs/README.md](README.md): mark RFC-0015 Accepted.
+- `docs/decisions.md` (D717a-011) and `docs/design-principles.md` (v1.38).
 - `agents/prompts/doc-reviewer.md`: update "Single source" so engineering
   process points to `rfcs/0015-agentic-development.md` (binding) beside
   `docs/engineering/agentic-development.md` (reference).
-- [RFC-0005](0005-agent-harness.md): list `rfcs/0015-agentic-development.md`
-  in `agents/rules/harness.md` (`rfcs` frontmatter, REQ-HRN-069) and
-  update "Context profiles" (`session-commander` and `code-reviewer`) to
-  read RFC-0015 in place of non-authoritative `agentic-development.md`.
+- `agents/rules/harness.md`: list
+  `rfcs/0015-agentic-development.md#Requirements` in `rfcs` frontmatter
+  (REQ-HRN-069).
+- [agentic-development.md](../docs/engineering/agentic-development.md)
+  (v1.19): update Intent for Accepted RFC-0015 (D717a-011).
+- `docs/traceability.md` and `docs/engineering/rfc-summary.md`
+  (regenerated).
+
+Already merged on `main`:
+
+- `docs/decisions.md` (D40ff-009 to 011), `docs/design-principles.md`
+  (v1.36) and prompts `agents/prompts/compliance-verifier.md` and
+  `agents/prompts/rfc-writer.md` (mission `40ff-10-decisions-2`, PR #57).
+- [rfcs/README.md](README.md) (`REQ-PRC-001` and up) and
+  [agentic-development.md](../docs/engineering/agentic-development.md)
+  v1.18 (marking non-authoritative reference, raised thresholds and
+  Accepted RFC-0004; mission `40ff-13-rfc15-process`, PR #58, `1225ab4`).
+- Root `AGENTS.md`, [RFC-0007](0007-agent-attestation.md) v1.4 and
+  [RFC-0008](0008-repository-build-release.md) v1.19 (mission
+  `40ff-11-rfc7-8-merge`, PR #59, `55cb4e4`), plus
+  [RFC-0005](0005-agent-harness.md) v1.9,
+  [RFC-0004](0004-threat-model.md) v1.21 and
+  [RFC-0014](0014-harness-evaluation.md) v1.3 (mission
+  `40ff-12-rfc5-4-14-agy`, PR #60, `a036251`).
+- `.github/PULL_REQUEST_TEMPLATE.md` (`Depends on:`, `Agent-Session:`,
+  `Compliance review`, 1,500/800 thresholds; REQ-PRC-005) and
+  `agents/prompts/code-reviewer.md` v1.1 (step 4 RFC-0015 link and step 5
+  1,500/800 `NON-BLOCKING` rule; REQ-PRC-008) (mission `40ff-18`, PR #65,
+  `96d35d3`).
+- `tools/md-lint/src/pr-review-check.ts` (`ci:doc-review`, REQ-PRC-026)
+  and initial `tools/ci/src/pr-metadata.ts` and `tools/ci/src/pr-size.ts`
+  (mission `717a-13`, PR #79, `dd593fa`).
+
+Still needed in follow-up pull requests:
+
+- `agents/risk-tiers.json`: create the committed risk-tier manifest
+  (REQ-PRC-006).
+- `agents/prompts/code-reviewer.md`: add flaky-test quarantine `.skip`
+  handling (REQ-PRC-024).
+- `agents/profiles/` and [RFC-0005](0005-agent-harness.md): update
+  `session-commander` and `code-reviewer` context profiles to read
+  RFC-0015 in place of non-authoritative `agentic-development.md`.
 - [RFC-0008](0008-repository-build-release.md): add `PRC` to "Amendments
   to RFC-0000" ("Areas"); add `ci:pr-metadata` and `ci:pr-size` to
   "Script contract", the `pr-base`, `pr-metadata` and `pr-size` jobs to
@@ -561,15 +569,17 @@ requests):
   non-determinism evidence (REQ-PRC-024).
 - [RFC-0014](0014-harness-evaluation.md): register RFC-0015's
   model-judged requirements under "Model-judged requirements"
-  (REQ-HRN-236) and add `agents/risk-tiers.json` and
-  `rfcs/0015-agentic-development.md` to "Harness artifacts".
+  (REQ-HRN-236).
 - [rfcs/TEMPLATE.md](TEMPLATE.md): review its line 46 link to
   `agentic-development.md` once test-strategy references stabilize.
-- `tools/ci` and `tools/repo-check`: implement `ci:pr-metadata`
-  (REQ-PRC-001 to 004, 026), `ci:pr-size` (REQ-PRC-007), risk-tiers check
-  (REQ-PRC-006) and template check (REQ-PRC-005), wired into `pr.yml`.
+- `tools/ci` and `tools/repo-check`: align `tools/ci/src/pr-metadata.ts`
+  with v1.1's reconciled REQ-PRC-001 and REQ-PRC-002 grammar (RFC-0007
+  REQ-HRN-104), wire `ci:pr-metadata` (REQ-PRC-001 to 004), `ci:pr-size`
+  (REQ-PRC-007) and `ci:doc-review` (REQ-PRC-026) into `package.json` and
+  `pr.yml`, and add `tools/repo-check` checks for `agents/risk-tiers.json`
+  (REQ-PRC-006) and `.github/PULL_REQUEST_TEMPLATE.md` (REQ-PRC-005).
 - `docs/features.json`: add `F-PRC-*` feature entries for `REQ-PRC-001` to
-  `027` once Accepted.
+  `027`.
 
 ## Alternatives
 
@@ -664,21 +674,22 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 
 ## Unresolved questions
 
-- Should `ci:pr-metadata` (REQ-PRC-001 to 003, 026) and RFC-0005's
-  REQ-HRN-016 doc-review check share one script under `tools/ci`?
-  Suggested answer: yes; one consolidated script in `tools/ci` (gated by
-  `pr-ok` in `pr.yml`) reuses the PR-body parser and RFC-0008 REQ-BLD-055's
-  bot allow-list helper.
+- Should `ci:pr-metadata` (REQ-PRC-001 to 004) and `ci:doc-review`
+  (RFC-0005 REQ-HRN-016, REQ-HRN-278 and REQ-PRC-026, in
+  `tools/md-lint/src/pr-review-check.ts`) share a common PR-body parser
+  and RFC-0008 REQ-BLD-055 bot allow-list helper? Suggested answer: keep
+  `ci:doc-review` in `tools/md-lint` and `ci:pr-metadata` in `tools/ci`,
+  sharing a small parser and allow-list helper if duplication grows.
 - Should REQ-PRC-002 accept a top-level session ID in `Agent-Session:`
   when commits carry child delegate session IDs? Suggested answer: keep
   matching at least one commit's `Agent-Session` trailer (since viewsesh
   delegates commit under the top-level session ID), and revisit only if
   child session IDs enter commit trailers later.
-- When should `.github/PULL_REQUEST_TEMPLATE.md` (REQ-PRC-005),
-  `agents/risk-tiers.json` (REQ-PRC-006) and `code-reviewer.md` step 5
-  (REQ-PRC-008) be updated? Suggested answer: land all three in the first
-  follow-up PR after RFC-0015 is Accepted, together with their
-  `tools/repo-check` tests.
+- When should `agents/risk-tiers.json` (REQ-PRC-006) and the
+  `tools/repo-check` tests for REQ-PRC-005 and REQ-PRC-006 land (now that
+  `.github/PULL_REQUEST_TEMPLATE.md` and `code-reviewer.md` step 5 are on
+  `main`)? Suggested answer: land `agents/risk-tiers.json` and both
+  `tools/repo-check` tests together in the next follow-up PR.
 - Should REQ-PRC-026's CI `Compliance review` check expand beyond
   governance and harness paths to all product code PRs? Suggested answer:
   enforce REQ-PRC-026 in CI on the governance and harness paths now, and

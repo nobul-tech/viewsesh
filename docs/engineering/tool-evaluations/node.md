@@ -65,10 +65,14 @@ claims checked against both runs and pull request #47's branch; "CI runs"
 says #47's setup action takes the archive from nodejs.org; "Recommended
 method" names #47's `ci:versions`; "Phase 2 test" scopes the local
 result's "Not run" and says "Pass in part" for CI).
-
 v1.12 (2026-12-12), mission 717a-17-accept-rfcs: updates tense in "CI
 runs" and "Platforms" to note that pull request #47 (`23d9bdb`) merged
 the SHA-256 archive check and `ci:versions` SQLite check.
+v1.13 (2026-12-12): independent doc review 39bc-5-docrev-toolevals ("Use
+in viewsesh", "Install methods" and "Recommended method" updated for pull
+request #47 landing `./.github/actions/setup-node`, `.github/tool-pins.json`
+and `ci:versions`, and for RFC-0008 and RFC-0001 naming 24.24.0; version
+block joined).
 
 Status: Node 26 approved at the Phase 2 gate (D7141-082, the commander,
 2026-12-09: "49-1) approved."), first at 26.13.1 with an explicit
@@ -124,23 +128,24 @@ Pin 26.15.0, and 24.24.0 as the floor (D7141-112).
 | Pin | Where | Jobs | Requirements |
 |-----|-------|------|--------------|
 | 26.15.0 | `.node-version` (26.13.1 from mission 7141-45 until this record's v1.5) | every CI job that runs Node: `guard`, `test` and `trailers` today; `check`, `electron` (setup only), `capability`, `e2e`, `package` and the first half of `floor` later | REQ-BLD-008, 009, 010, 012; RFC-0001 REQ-STO-005; RFC-0002 REQ-PRV-022 |
-| 24.24.0, approved (D7141-112); 24.22.3 in RFC-0008 v1.4 until a later pull request | the floor job's Node, kept in `.github/tool-pins.json` (RFC-0008, "Toolchain pins"), which REQ-BLD-011 and 013 and RFC-0001 REQ-CLI-006 name instead of a number | `floor`: the tests of `packages/core` and `packages/cli` after `npm ci` under 26.15.0 | REQ-BLD-011, 013; RFC-0001 REQ-CLI-006 |
+| 24.24.0, approved (D7141-112); replaced RFC-0008 v1.4's 24.22.3 | the floor job's Node, kept in `.github/tool-pins.json` (RFC-0008, "Toolchain pins"), which REQ-BLD-011 and 013 and RFC-0001 REQ-CLI-006 name instead of a number | `floor`: the tests of `packages/core` and `packages/cli` after `npm ci` under 26.15.0 | REQ-BLD-011, 013; RFC-0001 REQ-CLI-006 |
 
 RFC-0008 explains both pins ("Toolchain"): the release is exact because
 the SQLite that `node:sqlite` bundles changes between Node releases and
 content roots record it (RFC-0002 REQ-PRV-022), and the core and CLI keep
 a 24.x floor, 24.22.3 at RFC-0008 v1.4 and 24.24.0 since D7141-112.
 RFC-0008 ("Toolchain", "Toolchain pins") and RFC-0001 ("Versions and
-patches", on REQ-CLI-006's floor) still name 24.22.3 and change in a
-later pull request. Research 7141-4 had chosen 24.15.0, the release in which
-`node:sqlite` became a release candidate (its section 7, item 3); this
-record's first version found it affected by advisories. On
-`docs/7141-64-pins-records` at 4be661f, `ci.yml` and `platforms.yml` read
-`.node-version` through `actions/setup-node`'s `node-version-file`, so
-the move to 26.15.0 changes no workflow; there is no `floor` job and no
-`tool-pins.json` yet (the scaffolding adds them). `ci.yml`'s header
-comment named 24.22.3 at 4be661f and names 24.24.0 since pull request #9
-on the same branch (S12). D7141-009: Node.js is MIT.
+patches", on REQ-CLI-006's floor) now name 24.24.0. Research 7141-4 had
+chosen 24.15.0, the release in which `node:sqlite` became a release
+candidate (its section 7, item 3); this record's first version found it
+affected by advisories. On `docs/7141-64-pins-records` at 4be661f,
+`ci.yml` and `platforms.yml` read `.node-version` through
+`actions/setup-node`'s `node-version-file`, and `ci.yml`'s header comment
+named 24.22.3 at 4be661f and 24.24.0 in pull request #9 on the same branch
+(S12). Pull request #47 (`23d9bdb`) later replaced `actions/setup-node`
+with `./.github/actions/setup-node` and added `.github/tool-pins.json`;
+the `floor` job still arrives with the scaffolding. D7141-009: Node.js is
+MIT.
 
 ## Facts
 
@@ -294,8 +299,8 @@ Yellow flags: none of the criteria's.
 
 | Method | Official | macOS | Windows | Linux | GitHub-hosted CI | Notes |
 |--------|----------|-------|---------|-------|------------------|-------|
-| Release archive or installer from nodejs.org, checked against the signed `SHASUMS256.txt.asc` | Yes (README, "Verifying binaries") | `.tar.xz`, `.pkg` | `.zip`, `.msi` | `.tar.xz` | Chosen, from the scaffolding on: CI's Node setup step downloads the official archive and checks its SHA-256 against `tool-pins.json` (RFC-0008 v1.4 REQ-BLD-010, D7141-093) | The binaries evaluated here (S4, S6) |
-| `actions/setup-node` with `node-version-file: .node-version` | GitHub's Action; its archives come from `actions/node-versions` | n/a | n/a | n/a | Used until the scaffolding, approved by exception (D7141-093) | Re-packs the official archives (below); its record: [github-actions.md](github-actions.md) |
+| Release archive or installer from nodejs.org, checked against the signed `SHASUMS256.txt.asc` | Yes (README, "Verifying binaries") | `.tar.xz`, `.pkg` | `.zip`, `.msi` | `.tar.xz` | Chosen (landed in pull request #47, `23d9bdb`): CI's `./.github/actions/setup-node` downloads the official archive and checks its SHA-256 against `.github/tool-pins.json` (RFC-0008 REQ-BLD-010, D7141-093) | The binaries evaluated here (S4, S6) |
+| `actions/setup-node` with `node-version-file: .node-version` | GitHub's Action; its archives come from `actions/node-versions` | n/a | n/a | n/a | Used until pull request #47 (`23d9bdb`), approved by exception (D7141-093) | Re-packs the official archives (below); its record: [github-actions.md](github-actions.md) |
 | Homebrew (`brew install node`) | No (built from source by Homebrew) | Yes | n/a | Yes | n/a | 26.14.0 on 2026-12-09 at 04:30Z; links Homebrew's SQLite and `openssl@4`, so `node:sqlite` is not the SQLite Node bundles (S11, S13) |
 | Version managers (nvm, fnm, Volta) | No | Yes | Some | Yes | n/a | Not evaluated |
 
@@ -340,16 +345,16 @@ this record's first version, left the platforms with D7141-085.
 
 ## Recommended method
 
-- **CI**: as RFC-0008 v1.4 has it, the official archive of the
-  `.node-version` release, checked against its SHA-256 in
-  `tool-pins.json`, in every Node job from the scaffolding on, with
-  `actions/setup-node` at its pinned commit until then (REQ-BLD-010,
-  D7141-093), and the floor job switching to the `tool-pins.json` floor
-  after `npm ci` (REQ-BLD-013, 093). Add one step after each setup that
-  prints `node --version` and `process.versions.sqlite` and fails unless
-  the version equals `.node-version` (or the floor pin), so each run
-  records the SQLite that content roots name (REQ-PRV-022); pull request
-  #47 adds it to the `test` jobs as `npm run ci:versions`.
+- **CI**: as RFC-0008 has it, the official archive of the `.node-version`
+  release, checked against its SHA-256 in `.github/tool-pins.json`, in
+  every Node job (landed in pull request #47, `23d9bdb`, replacing
+  `actions/setup-node`, REQ-BLD-010, D7141-093), with the `floor` job
+  switching to the `tool-pins.json` floor after `npm ci` once that job
+  arrives (REQ-BLD-013, 093). One step after each setup prints
+  `node --version` and `process.versions.sqlite` and fails unless the
+  version equals `.node-version` (or the floor pin), so each run records
+  the SQLite that content roots name (REQ-PRV-022); pull request #47
+  (`23d9bdb`) added it to the `test` jobs as `npm run ci:versions`.
 - **Workstations**: the official archive or installer from nodejs.org,
   checked against `SHASUMS256.txt.asc` as the Node README describes. Not
   Homebrew: its Node links Homebrew's SQLite and OpenSSL, so tests that
@@ -361,14 +366,12 @@ this record's first version, left the platforms with D7141-085.
     (S2) and the vendor's post (S5); it meets the age by itself from
     2027-01-08T08:56:45Z;
   - floor: 24.24.0 under D7141-070, the 24 line being approved for the
-    floor (D7141-112; RFI 7141-94, answered), written into
-    `tool-pins.json` when the scaffolding adds the file (RFC-0008
+    floor (D7141-112; RFI 7141-94, answered), recorded in
+    `.github/tool-pins.json` (pull request #47, `23d9bdb`; RFC-0008
     REQ-BLD-094). Not 24.22.3, though it meets the age from
     2026-12-11T16:44:08Z: the 16 CVEs 24.24.0 fixes affect it. RFC-0008
-    ("Toolchain", "Toolchain pins") and RFC-0001 ("Versions and
-    patches") still name 24.22.3 "at this version" and change in a later
-    pull request; `ci.yml`'s header comment names 24.24.0 since pull
-    request #9;
+    ("Toolchain", "Toolchain pins") and RFC-0001 ("Versions and patches")
+    now name 24.24.0;
   - each later 26.x and 24.x security release moves the same way, by an
     automated pull request once `pins.yml` runs and by an agent until
     then (D7141-094).

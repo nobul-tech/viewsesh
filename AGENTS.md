@@ -43,8 +43,8 @@ These steps are the definition of done.
    [doc-reviewer.md](agents/prompts/doc-reviewer.md) per changed `.md` file
    and [compliance-verifier.md](agents/prompts/compliance-verifier.md) on PRs
    touching `rfcs/`, `docs/decisions.md`, `docs/design-principles.md`,
-   `AGENTS.md`, `CLAUDE.md`, `agents/`, `.claude/`, `.cursor/`, `.agents/`
-   or applicable code and harness changes (D40ff-010).
+   `**/AGENTS.md`, `**/CLAUDE.md`, `agents/`, `.claude/`, `.cursor/`,
+   `.agents/` or applicable code and harness changes (D40ff-010, RFC-0015).
 7. After pushing, watch PR checks and fix failures before reporting done.
    Get an independent review. Merge when it makes sense, once required checks
    pass and the reviewer posts a verdict (D7141-016, D7141-087), by squash
@@ -134,10 +134,10 @@ Commands and the Layout directories arrive with the scaffolding;
 - Branch prefixes: `feature/`, `fix/`, `docs/`. Make your changes in a git
   worktree, so the main checkout keeps its branch and tracked files as they are.
 - Agents reach GitHub through the commander's authenticated `gh` CLI or
-  the GitHub connector or MCP server for now, with one place to switch to
-  an agent token later (D7141-084). Agents configure that MCP server as
-  `github` in every harness, so deny rules can name its tools
-  ([RFC-0008](rfcs/0008-repository-build-release.md), "Branches and merging").
+  the GitHub connector or MCP server (configured as `github` across
+  harnesses) for now, with one place to switch to an agent token later
+  (D7141-084, D717a-002; [RFC-0008](rfcs/0008-repository-build-release.md),
+  "Branches and merging").
 - Toolchain and dependency pins stay exact. An automated pull request moves
   each to the newest release once it is 30 days old, or at once for a security
   release under D7141-070; agents merge it after its checks (D7141-094).

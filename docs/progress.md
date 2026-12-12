@@ -11,8 +11,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       `.github/bot-authors.json`.
     - #70 (`cdb359e`, 717a-4): `tools/md-lint` (`lint:md`, `lint:dupes`,
       `lint:instructions`, `ci:doc-review`).
-    - #71 (`3f1e784`, 717a-2): `D717a-001` to `007`, RFC-0004/0005/0008/0010/0014
-      amendments and checked-in harness `permissions.allow` rules.
+    - #71 (`3f1e784`, 717a-2): `D717a-001` to `007`,
+      RFC-0004/0005/0008/0010/0014 amendments and checked-in harness
+      `permissions.allow` rules.
     - #72 (`b8fb38b`, 717a-3): RFC-0012 v1.18 search results architecture and
       RFC-0011 v1.7 updates.
     - #73 (`d1af071`, 717a-7): cross-platform `scripts/bootstrap.sh` and
@@ -33,7 +34,7 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     - #80 (`17d9b72`, 717a-12): `red-first`, `test-integrity` and
       `features-diff` PR gates (`REQ-BLD-043` to `048`).
     - #81 (`3949fae`, 717a-10): 15 area rules, 7 context profiles, v0.0
-      skills (`verify`, `tdd`) and extended `tools/agent-sync`.
+      skills (`verify`, `tdd`, `pr-ship`) and extended `tools/agent-sync`.
   - Mission 717a-17-accept-rfcs: reconciled cross-RFC citations (RFC-0005
     v1.12 range intro, RFC-0012 v1.19 `REQ-BLD-124`/`125`/`127`, RFC-0015
     v1.1 alignment with RFC-0007 `REQ-HRN-104`, RFC-0005 `REQ-HRN-278` and
@@ -41,18 +42,20 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     `agents/prompts/doc-reviewer.md` (0 findings across 32 files), cleaned up
     `AGENTS.md`, `CONTRIBUTING.md`, `docs/engineering/agentic-development.md`
     (v1.19) and stale tool-evaluation status lines, accepted RFC-0011, 0012,
-    0014 and 0015 under `D7141-071` (`D717a-008` to `011`, `design-principles.md`
-    v1.38), added `rfcs/0015-agentic-development.md#Requirements` to
+    0014 and 0015 under `D7141-071` (`D717a-008` to `011`,
+    `design-principles.md` v1.38), added
+    `rfcs/0015-agentic-development.md#Requirements` to
     `agents/rules/harness.md` (`REQ-HRN-069`), replaced superseded IDs and
     promoted `F-HRN-002`, `F-HRN-015`, `F-BLD-037` and `F-BLD-071` in
-    `docs/features.json` (14 passing, 66 failing), and refreshed `agents:sync`
-    and `trace`.
+    `docs/features.json` (14 passing, 66 failing), and refreshed
+    `agents:sync` and `trace`.
 - **Next:**
   1. Complete Wave 3 parallel missions (`717a-14-repo-settings`,
      `717a-15-repo-checks-extra`, `717a-16-hooks-context-format-stop`) and
-     wire `package.json` `check` (`lint:instructions`) plus `.github/workflows/pr.yml`
-     (`ci:red-first`, `ci:test-integrity`, `ci:features-diff`, `ci:pr-metadata`,
-     `ci:pr-size`, `ci:doc-review`) and unified `pr-metadata.ts` grammar.
+     wire `package.json` `check` (`lint:instructions`) plus
+     `.github/workflows/pr.yml` (`ci:red-first`, `ci:test-integrity`,
+     `ci:features-diff`, `ci:pr-metadata`, `ci:pr-size`, `ci:doc-review`)
+     and unified `pr-metadata.ts` grammar.
   2. Add `docs/features.json` entries for newly Accepted RFC-0011, 0012,
      0014 and 0015 and build `harness:scheduled` (`D717a-007`).
 - **Blocked:** 30-day age-gated dependency RFC amendments await commander

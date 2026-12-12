@@ -1,13 +1,12 @@
 # release-please tool evaluation
 
 **Intent**: **Purpose**: Record the `/tool-eval` evaluation of
-release-please, RFC-0008's candidate release tool ("Versions and
-changelog"), so the commander can settle "Which release tool?"
-(Unresolved questions) and decide at the Phase 2 gate, and so the pull
-request that adds it can cite this record (REQ-SEC-151). **Scope**: The
-npm package `release-please` (the CLI) and the GitHub Action
-`googleapis/release-please-action`. NOT `release.yml` or its
-configuration files. NOT the GitHub App the release tool runs as. NOT
+release-please, RFC-0008's chosen release tool ("Versions and changelog",
+D7141-122), so the commander can decide at the Phase 2 gate once the Phase
+2 test runs, and so the pull request that adds it can cite this record
+(REQ-SEC-151). **Scope**: The npm package `release-please` (the CLI) and
+the GitHub Action `googleapis/release-please-action`. NOT `release.yml` or
+its configuration files. NOT the GitHub App the release tool runs as. NOT
 RFC text. **Audience**: The commander, and the agents who build
 `release.yml`.
 
@@ -29,9 +28,12 @@ names the suggestion the commander answered as the session commander's,
 drops the sentence that repeated it, and says the Phase 2 gate follows
 the test; "Use in viewsesh" notes the choice against RFC-0008's open
 question.
-
 v1.4 (2026-12-12), mission 717a-17-accept-rfcs: updates Status to cite
 recorded decision D7141-122.
+v1.5 (2026-12-12): independent doc review 39bc-5-docrev-toolevals (Intent,
+"Use in viewsesh" and "Recommended method" reflect D7141-122 and RFC-0008
+v1.17 adding `ci:release` and closing "Which release tool?"; version block
+joined).
 
 Status: the chosen release tool (D7141-122, RFI 7141-101; the commander,
 2026-12-09: "101) yes", to the session commander's suggestion "the
@@ -71,12 +73,11 @@ code viewsesh's configuration does not reach.
   `0.x` until the first stable release, tagged `v<version>`; a release
   pull request bumps every workspace's version and writes the
   `CHANGELOG.md` section from Conventional Commits (REQ-BLD-059, 060).
-  The candidate is release-please with draft releases and forced tag
-  creation, pending this evaluation.
-- RFC-0008 Unresolved questions, "Which release tool?": release-please,
-  evaluated before the first release, with a GitHub App token the
-  maintainer creates; no `release.yml` until then. The commander chose
-  the CLI (RFI 7141-101, Status).
+  RFC-0008 names the release-please CLI with draft releases and forced tag
+  creation, run by `ci:release` (D7141-122).
+- RFC-0008 Unresolved questions, "Which release tool?": closed in v1.17 by
+  D7141-122 (RFI 7141-101, Status); `release.yml` still waits for the
+  GitHub App token the maintainer creates.
 - RFC-0008 "Bot pull requests" and "Rulesets": the release tool's pull
   requests run CI only when opened with the App's token; its commit
   identity joins `.github/bot-authors.json`; only the identity
@@ -208,11 +209,9 @@ an organization with 22 releases in 2026.
 
 What the integration needs, each outside this record:
 
-- A script in RFC-0008's "Script contract" for the release step,
-  `ci:release` (RFI 7141-101): today "CI workflows" exempts "the pinned
-  Actions of CodeQL, attestation and the release tool", and no contract
-  script runs the release tool. The RFC-0008 change is its own pull
-  request.
+- The `ci:release` script (D7141-122, RFI 7141-101), which RFC-0008 v1.17
+  added to "Script contract" and "CI workflows"; its implementation lands
+  with `release.yml`.
 - The App's installation token in `release.yml`: minted either by
   another Action (for example `actions/create-github-app-token`, which
   needs its own evaluation) or by a contract script that signs the App's

@@ -27,13 +27,14 @@ The path of one Markdown file. If no path was given, stop and report
 
 ## Check and fix in place
 
-1. **Standards.** Run `npm run lint:md -- <file>` and fix every finding. If
-   the script does not exist yet, apply the rules by hand: one H1, no
-   skipped heading levels, fenced code blocks with a language, blank lines
-   around headings, lists and code, no trailing spaces, `-` list markers,
-   tables with a header row, lines of at most 80 characters outside tables,
-   code blocks and front matter, except a line with no whitespace past
-   column 80, such as a long URL (MD013, `rfcs/0005-agent-harness.md`).
+1. **Standards.** Run `npm run lint:md -- <file>` (plus
+   `npm run lint:instructions` for agent-facing files per D7141-125) and
+   fix every finding: one H1, sequential heading levels, fenced code blocks
+   with a language, blank lines around headings, lists and code, no
+   trailing spaces, `-` list markers, tables with a header row, and lines
+   of at most 80 characters outside tables, code blocks and front matter,
+   except a line with no whitespace past column 80, such as a long URL
+   (MD013, `rfcs/0005-agent-harness.md`).
 
 2. **Single source.** Replace content that already lives elsewhere with a
    link to its canonical home:

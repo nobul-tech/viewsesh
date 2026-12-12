@@ -10,9 +10,9 @@ rows, in [design-principles.md](design-principles.md) (D7141-050).
 **Audience**: Maintainers, contributors and coding agents.
 
 v1.46 (2026-12-12): D717a-008 to 011 (RFC-0011, 0012, 0014 and 0015 accepted
-under D7141-071, review after). v1.45 (2026-12-12): D717a-001 (keep single
-`main`-scoped Anthropic OIDC federation rule; reviews stay session-driven),
-D717a-002 (explicitly allow
+under D7141-071, review after); this paragraph refilled (doc review 39bc-3,
+cosmetic). v1.45 (2026-12-12): D717a-001 (keep single `main`-scoped Anthropic
+OIDC federation rule; reviews stay session-driven), D717a-002 (explicitly allow
 release, repo-admin and PR create/merge actions across harnesses where settings
 require allow entries; server-side and RBAC enforcement), D717a-003 (Antigravity
 first-class harness parity across RFCs and docs), D717a-004 (agents run

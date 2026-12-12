@@ -135,13 +135,13 @@ areas they leave open: the supply chain, and the agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.12 | Size: 149636 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.12 | Size: 149930 chars |
 Open questions: 11
 
 Requirements: REQ-HRN-001 to 017, 025 to 069, 250 to 284
 
-Links out: 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014 | Linked by:
-0004, 0007, 0008, 0014, 0015
+Links out: 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014, 0015 | Linked
+by: 0004, 0007, 0008, 0014, 0015
 
 Repo-level and directory-level guides, path-scoped rules, hooks and saved doc,
 code and compliance reviewers keep every coding agent (Claude Code, Cursor,
@@ -340,7 +340,7 @@ desktop software through W3C's WCAG2ICT note.
 
 ## RFC-0012: Search
 
-Status: Accepted (2026-12-12, D717a-009) | Version: v1.19 | Size: 235821 chars |
+Status: Accepted (2026-12-12, D717a-009) | Version: v1.19 | Size: 236096 chars |
 Open questions: 10
 
 Requirements: REQ-SEC-450 to 473; REQ-SRC-001 to 033, 040 to 053, 060 to 066,
@@ -408,7 +408,7 @@ uniform.
 
 ## RFC-0014: Harness evaluation
 
-Status: Accepted (2026-12-12, D717a-010) | Version: v1.5 | Size: 123919 chars |
+Status: Accepted (2026-12-12, D717a-010) | Version: v1.5 | Size: 124441 chars |
 Open questions: 8
 
 Requirements: REQ-HRN-200 to 249
@@ -447,12 +447,12 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.1 | Size: 61313 chars |
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.1 | Size: 62118 chars |
 Open questions: 4
 
 Requirements: REQ-PRC-001 to 027
 
-Links out: 0000, 0004, 0005, 0007, 0008, 0014 | Linked by: none
+Links out: 0000, 0004, 0005, 0007, 0008, 0014 | Linked by: 0005
 
 This RFC formalizes viewsesh's binding agentic engineering workflow as testable
 EARS requirements under the new `PRC` requirement area (amending
@@ -469,12 +469,13 @@ and session handoff, while linking to
 [RFC-0014](../../rfcs/0014-harness-evaluation.md) for harness, attestation, CI
 and evaluation mechanics.
 
-- Should `ci:pr-metadata` (REQ-PRC-001 to 003, 026) and RFC-0005's REQ-HRN-016
-  doc-review check share one script under `tools/ci`?
+- Should `ci:pr-metadata` (REQ-PRC-001 to 004) and `ci:doc-review` (RFC-0005
+  REQ-HRN-016, REQ-HRN-278 and REQ-PRC-026, in
+  `tools/md-lint/src/pr-review-check.ts...
 - Should REQ-PRC-002 accept a top-level session ID in `Agent-Session:` when
   commits carry child delegate session IDs?
-- When should `.github/PULL_REQUEST_TEMPLATE.md` (REQ-PRC-005),
-  `agents/risk-tiers.json` (REQ-PRC-006) and `code-reviewer.md` step 5
-  (REQ-PRC-008) be updated?
+- When should `agents/risk-tiers.json` (REQ-PRC-006) and the `tools/repo-check`
+  tests for REQ-PRC-005 and REQ-PRC-006 land (now that
+  `.github/PULL_REQUEST_TEMP...
 - Should REQ-PRC-026's CI `Compliance review` check expand beyond governance and
   harness paths to all product code PRs?
