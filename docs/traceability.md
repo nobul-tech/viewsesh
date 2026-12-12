@@ -13,18 +13,18 @@ Generated from `rfcs/` and repository test files.
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 3 | 235 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 14 | 184 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 29 | 19 |
-| [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 4 | 10 |
+| [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 6 | 8 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 92 | 65 | 27 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 57 | 59 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 59 | 57 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 0 | 42 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 0 | 35 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Proposed | 47 | 0 | 47 |
 | [0012](../rfcs/0012-search.md) | Search | Proposed | 346 | 0 | 346 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 0 | 130 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Proposed | 50 | 0 | 50 |
-| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Proposed | 27 | 7 | 20 |
+| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Proposed | 27 | 9 | 18 |
 
 ## Tested requirements
 
@@ -71,6 +71,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-057 | 0008 | `tools/repo-settings/test/repo-settings.test.ts` |
 | REQ-BLD-058 | 0008 | `tools/repo-settings/test/repo-settings.test.ts` |
 | REQ-BLD-059 | 0008 | `tools/repo-check/test/versions.test.ts` |
+| REQ-BLD-067 | 0008 | `tools/repo-check/test/readme-platforms.test.ts` |
+| REQ-BLD-070 | 0008 | `tools/repo-check/test/codeowners.test.ts` |
 | REQ-BLD-071 | 0008 | `tools/repo-check/test/integration/bootstrap.test.ts` |
 | REQ-BLD-072 | 0008 | `tools/repo-check/test/integration/bootstrap.test.ts` |
 | REQ-BLD-074 | 0008 | `tools/repo-check/test/workspaces.test.ts` |
@@ -191,6 +193,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-002 | 0015 | `tools/ci/test/pr-metadata.test.ts` |
 | REQ-PRC-003 | 0015 | `tools/ci/test/pr-metadata.test.ts` |
 | REQ-PRC-004 | 0015 | `tools/ci/test/pr-metadata.test.ts` |
+| REQ-PRC-005 | 0015 | `tools/repo-check/test/codeowners.test.ts` |
+| REQ-PRC-006 | 0015 | `tools/repo-check/test/codeowners.test.ts` |
 | REQ-PRC-007 | 0015 | `tools/ci/test/pr-size.test.ts` |
 | REQ-PRC-008 | 0015 | `tools/ci/test/pr-size.test.ts` |
 | REQ-PRC-026 | 0015 | `tools/md-lint/test/pr-review-check.test.ts` |
@@ -211,7 +215,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-102 | 0003 | `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
 | REQ-SEC-106 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts` |
 | REQ-SEC-107 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts` |
+| REQ-SEC-150 | 0004 | `tools/repo-check/test/threat-table.test.ts` |
 | REQ-SEC-152 | 0004 | `tools/ci/test/workflow-lint.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-SEC-159 | 0004 | `tools/repo-check/test/threat-table.test.ts` |
 | REQ-SEC-160 | 0004 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-SEC-161 | 0004 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-SEC-164 | 0004 | `tools/agent-hooks/test/credential-guard.test.ts` |
@@ -243,10 +249,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-063 | 0008 |
 | REQ-BLD-064 | 0008 |
 | REQ-BLD-066 | 0008 |
-| REQ-BLD-067 | 0008 |
 | REQ-BLD-068 | 0008 |
 | REQ-BLD-069 | 0008 |
-| REQ-BLD-070 | 0008 |
 | REQ-BLD-075 | 0008 |
 | REQ-BLD-076 | 0008 |
 | REQ-BLD-077 | 0008 |
@@ -688,14 +692,12 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-105 | 0003 |
 | REQ-SEC-108 | 0003 |
 | REQ-SEC-109 | 0003 |
-| REQ-SEC-150 | 0004 |
 | REQ-SEC-151 | 0004 |
 | REQ-SEC-153 | 0004 |
 | REQ-SEC-154 | 0004 |
 | REQ-SEC-155 | 0004 |
 | REQ-SEC-156 | 0004 |
 | REQ-SEC-158 | 0004 |
-| REQ-SEC-159 | 0004 |
 | REQ-SEC-163 | 0004 |
 | REQ-SEC-165 | 0004 |
 | REQ-SEC-250 | 0009 |
