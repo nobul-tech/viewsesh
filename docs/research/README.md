@@ -9,6 +9,11 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 [docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
 agents reading this repository.
 
+v1.22 (2026-12-12): row for 717a-5 (mission 717a-5-age-gated-dep-research,
+verified by 2435-4-fact-verifier, doc-reviewed by 2435-5-doc-reviewer-note and
+2435-8-doc-reviewer-note); doc review 2435-9-doc-reviewer-readme added
+delegates 2435-1 to 2435-3 and matched the 717a-5 row's ID and punctuation
+style to the rest of the table.
 v1.21 (2026-12-12): the 7141-78 row is cited by RFC-0011 v1.7 and RFC-0012
 v1.18 (missions 7141-78-results-arch and 717a-3-results-rfc); doc review
 72a9-6-docrev-rindex added 7141-78's v1.3 `Since` markers and
@@ -18,8 +23,8 @@ and refilled this paragraph. v1.20 (2026-12-10): row for 40ff-1 (mission
 40ff-1-agy-mech); doc review e995-2-docrev-readme added e995-1-docrev-mech
 among those who touched the notes and refilled this paragraph. v1.19
 (2026-12-10): the 7141-67 S2, S3, S4, S5 and S8 rows and the 7141-79 row are
-cited by RFC-0012 v1.17 (missions 8070-14-rfc12-pr and 8070-17-pr42-mac, PR
-#42); doc review 8070-14-7-doc-readme added the pull request to the 7141-67
+cited by RFC-0012 v1.17 (missions 8070-14-rfc12-pr and 8070-17-pr42-mac,
+PR #42); doc review 8070-14-7-doc-readme added the pull request to the 7141-67
 rows, as in the 7141-65 rows, and 8070-17-pr42-mac gave the 7141-79 row its
 Cited by; missions 8070-16-pr42-fix and 8070-17-pr42-mac numbered this entry
 after main's. v1.18: row for 7141-79 (mission 7141-79-mac-perf), and
@@ -83,15 +88,17 @@ mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
   reviewers 4647-7 to 4647-12 the 7141-65 notes, evidence reviewers 44f6-1,
   0cbb-1, ade7-1, ea19-1, becc-1, 9c43-1 and da58-1 the 7141-67 notes,
   f899-2-verify the 7141-78 note, 8070-15-1-evidence the 7141-65 export memory
-  note's v1.3, and ddbc-5-review the 7141-79 note. 7141-16 made format-only doc
-  reviews, as 4647-13 to 4647-18 did of the 7141-65 notes; 44f6-2, 0cbb-2,
-  ade7-2, ea19-2, becc-2, 9c43-2 and da58-2 doc-reviewed the 7141-67 notes,
-  f899-3-docrev-note the 7141-78 note, 8070-15-3-docrev-note the 7141-65 export
-  memory note's v1.3, ddbc-5-review the 7141-79 note, and e995-1-docrev-mech the
-  40ff-1 note. 7141-18 added the first markers; later ones came with the
-  decisions they cite, or from leak check 7141-27, missions 7141-46, 7141-64,
-  7141-72, 7141-73, 7141-75-spike-amendments and 7141-78-results-arch, and
-  reviewers 4647-7, 4647-8 and f899-2-verify.
+  note's v1.3, ddbc-5-review the 7141-79 note, and 2435-4-fact-verifier the
+  717a-5 note. 7141-16 made format-only doc reviews, as 4647-13 to 4647-18 did
+  of the 7141-65 notes; 44f6-2, 0cbb-2, ade7-2, ea19-2, becc-2, 9c43-2 and
+  da58-2 doc-reviewed the 7141-67 notes, f899-3-docrev-note the 7141-78 note,
+  8070-15-3-docrev-note the 7141-65 export memory note's v1.3, ddbc-5-review
+  the 7141-79 note, e995-1-docrev-mech the 40ff-1 note, and
+  2435-5-doc-reviewer-note and 2435-8-doc-reviewer-note the 717a-5 note.
+  7141-18 added the first markers; later ones came with the decisions they
+  cite, or from leak check 7141-27, missions 7141-46, 7141-64, 7141-72,
+  7141-73, 7141-75-spike-amendments and 7141-78-results-arch, and reviewers
+  4647-7, 4647-8 and f899-2-verify.
 
 ## Index
 
@@ -99,7 +106,7 @@ Verification counts are confirmed / refuted / unverifiable. "Downgraded"
 counts the "adopt now" verdicts the verifier lowered.
 
 | Note | Mission | Date | What it is | Verification | Corrections in the text | Cited by |
-|------|---------|------|------------|--------------|-------------------------|----------|
+| ---- | ------- | ---- | ---------- | ------------ | ----------------------- | -------- |
 | [7141-1](7141-1-cc-format-claude-code-format.md) | 7141-1-cc-format | 2026-12-08 | Claude Code JSONL transcripts in the seed corpus: record types, field paths, provenance fields, duplication, parser edge cases | 7141-6-verify-1: 17 / 4 / 7 | Errata for V4 (blob hash rule), V7, V8 and V21; `Since` for D7141-010, 013, 014 and 027 and for 7141-41-fixtures' workflow journal keys | [RFC-0002][rfc2], [RFC-0003][rfc3] |
 | [7141-1 field catalog](7141-1-cc-format-field-catalog.json) | 7141-1-cc-format | 2026-12-08 | Machine-readable companion of 7141-1: every fixed-schema field path with presence, value types and formats | in 7141-1's section (V19 and its privacy check) | none | [RFC-0003][rfc3] |
 | [7141-2](7141-2-cursor-db-cursor-agent-store.md) | 7141-2-cursor-db | 2026-12-08 | Cursor agent CLI 1.x chat store (`store.db`): SQLite schema, blob encoding, record graph, per-message metadata, fixture builder | 7141-6-verify-2: 19 / 4 / 2 | Errata for claims 20 to 23 | [RFC-0002][rfc2], [RFC-0003][rfc3] |
@@ -137,6 +144,7 @@ counts the "adopt now" verdicts the verifier lowered.
 | [7141-79](7141-79-mac-perf.md) | 7141-79-mac-perf (delegates ddbc-1 to ddbc-4) | 2026-12-10 | blink-8M beside granite-97m on the commander's Mac: embedding speed at 1 to 8 threads and workers, load time, first-build projections, quality on S4's labelled set and six real sessions (counts and scores only), a blink-first index that granite replaces; the Mac reference numbers for the semantic and keyword legs at 84,000 to 5,000,000 vectors and records, and RFC-0001's rendering targets at 120 Hz; answers RFI 7141-126 with a proposal | ddbc-5-review: 81 / 14 / 7, 13 refuted claims corrected in v1.1 and one rebutted in its Verification section | none | [RFC-0012][rfc12] v1.17 (PR #42); numbers sent to the missions amending [RFC-0001][rfc1] |
 | [7141-80](7141-80-cursor-context.md) | 7141-80-cursor-context | 2026-12-09 | First live probe of what the Cursor agent CLI holds in context here: guides and rules loaded at start and on reading a file in each directory, the effect of `.cursor/cli.json` and `.cursorignore`, and the always-loaded size against RFC-0014's budget | no independent verifier; figures read from the probe outputs and counted on the files | none | [RFC-0014][rfc14] |
 | [40ff-1](40ff-1-agy-mech-mechanisms.md) | 40ff-1-agy-mech | 2026-12-10 | How Antigravity (App 2.0 and `agy` CLI 1.5.28) loads rules, includes and skills, runs hooks, defines subagents, enforces permissions and deny rules, exposes attestation signals and runs headless `-p` evaluations, from its docs and local probes | no independent verifier; every live claim checked against the fetched doc pages and probes 1 to 6; doc-reviewed | none | [RFC-0004][rfc4] v1.21, [RFC-0005][rfc5] v1.9, [RFC-0007][rfc7] v1.4, [RFC-0014][rfc14] v1.3; planned for [RFC-0008][rfc8] |
+| [717a-5](717a-5-age-gated-dep-updates.md) | 717a-5-age-gated-dep-research (delegates 2435-1 to 2435-3) | 2026-12-12 | Automating and enforcing 30-day age-gated dependency, runtime, CLI binary and GitHub Actions pin updates (REQ-SEC-151, D7141-070, D7141-080, D7141-094 and D7141-117): repository and RFC audit, live Dependabot, npm 12, Renovate, advisory API and upstream feed verification, target architecture and version-targeted RFC amendment proposals | 2435-4-fact-verifier: 50 / 4 / 1, the refuted claims corrected in v1.1 | none | none yet; planned for [RFC-0001][rfc1], [RFC-0004][rfc4], [RFC-0005][rfc5], [RFC-0007][rfc7], [RFC-0008][rfc8], [RFC-0012][rfc12], [RFC-0014][rfc14] and [RFC-0015][rfc15] |
 
 [decisions]: ../decisions.md
 [rfcs]: ../../rfcs/README.md
@@ -155,3 +163,4 @@ counts the "adopt now" verdicts the verifier lowered.
 [rfc12]: ../../rfcs/0012-search.md
 [rfc13]: ../../rfcs/0013-application-files-and-logging.md
 [rfc14]: ../../rfcs/0014-harness-evaluation.md
+[rfc15]: ../../rfcs/0015-agentic-development.md
