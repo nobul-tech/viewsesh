@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 21 |
-| Requirement still untested | 57 |
+| Requirement with passing test | 22 |
+| Requirement still untested | 56 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -83,7 +83,7 @@
 | `updates` | `UPD-2` | `REQ-SEC-304` | untested | Verify an Ed25519 signature over every update manifest against the build's embedded public key before parsing. |
 | `updates` | `UPD-3` | `REQ-SEC-306` | untested | Accept a downloaded update artifact only when its byte size and SHA-256 match the signed manifest entry. |
 | `updates` | `UPD-4` | `REQ-SEC-155` | untested | Keep update manifest and macOS signing keys on the maintainer's machine, outside agent access and CI secrets. |
-| `app-security` | `SEC-1` | `REQ-SEC-150` | untested | Map every active REQ-SEC requirement across all RFCs to a threat in the RFC-0004 threat table. |
+| `app-security` | `SEC-1` | `REQ-SEC-150` | passing | Map every active REQ-SEC requirement across all RFCs to a threat in the RFC-0004 threat table. |
 | `app-security` | `SEC-2` | `REQ-SEC-001` | untested | Launch every Electron window with context isolation and sandbox enabled, Node integration off, and navigation blocked. |
 | `app-security` | `SEC-3` | `REQ-SEC-002` | untested | Validate every IPC sender origin, allow-listed channel, and payload schema, passing file paths only as single-use tokens outside drop resolution. |
 | `app-security` | `SEC-4` | `review` | review | Review every main-process and preload change as a tier-3 security boundary against RFC-0004 threats. |
