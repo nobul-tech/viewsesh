@@ -32,9 +32,71 @@ const OPTIONS = {
 } as const;
 
 const TEST_FILE_RE = /\.test\.[cm]?[jt]sx?$/i;
-const REQ_TEST_RE = /\b(?:test|it)(?:\.(?:only|skip|todo))?\s*\(\s*(?:'(REQ-[A-Z]+-\d+[^'\r\n]*)'|"(REQ-[A-Z]+-\d+[^"\r\n]*)"|`(REQ-[A-Z]+-\d+[^`$\r\n]*)`)/g;
+const CALL_RE = /\b(?:test|it)(?:\.(?:only|skip|todo))?\s*\(/g;
 const PLACEHOLDER_RE = /^(?:none|n\/a|na|tbd|todo|-+)$/i;
 const PUNCT = ' \t`\'"()[]:;,./—–-';
+
+const REGEX_KW = new Set(['return', 'throw', 'case', 'in', 'of', 'typeof', 'void', 'delete', 'await', 'yield', 'else']);
+
+function maskNonCode(src: string): string {
+  const out: string[] = [];
+  const tmpl: number[] = [];
+  let [prev, ident, i] = ['', '', 0];
+  const blank = (n: number): void => {
+    for (let k = 0; k < n && i < src.length; k += 1, i += 1) out.push(src[i] === '\n' ? '\n' : ' ');
+  };
+  const scanTmpl = (): void => {
+    while (i < src.length && src[i] !== '`') {
+      if (src[i] === '\\') blank(2);
+      else if (src[i] === '$' && src[i + 1] === '{') {
+        out.push('$', '{');
+        i += 2;
+        tmpl.push(0);
+        prev = '{';
+        return;
+      } else blank(1);
+    }
+    if (i < src.length) out.push(src[i++]);
+    prev = '`';
+  };
+  while (i < src.length) {
+    const [ch, nx] = [src[i], src[i + 1] ?? ''];
+    if (ch === '/' && nx === '/') while (i < src.length && src[i] !== '\n') blank(1);
+    else if (ch === '/' && nx === '*') {
+      blank(2);
+      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) blank(1);
+      blank(2);
+    } else if (ch === "'" || ch === '"') {
+      out.push(src[i++]);
+      while (i < src.length && src[i] !== ch) blank(src[i] === '\\' ? 2 : 1);
+      if (i < src.length) out.push(src[i++]);
+      [prev, ident] = [ch, ''];
+    } else if (ch === '`') {
+      out.push(src[i++]);
+      ident = '';
+      scanTmpl();
+    } else if (ch === '/' && (prev === '' || '([=,;:!&|?{}~^+-*%<>'.includes(prev) || REGEX_KW.has(ident))) {
+      out.push(src[i++]);
+      for (let cls = false; i < src.length && (cls || src[i] !== '/') && src[i] !== '\n'; ) {
+        cls = src[i] === '\\' ? cls : src[i] === '[' ? true : src[i] === ']' ? false : cls;
+        blank(src[i] === '\\' ? 2 : 1);
+      }
+      if (i < src.length && src[i] === '/') out.push(src[i++]);
+      [prev, ident] = ['/', ''];
+    } else if (tmpl.length > 0 && ch === '}' && tmpl[tmpl.length - 1] === 0) {
+      tmpl.pop();
+      out.push(src[i++]);
+      scanTmpl();
+    } else {
+      if (tmpl.length > 0 && (ch === '{' || ch === '}')) tmpl[tmpl.length - 1] += ch === '{' ? 1 : -1;
+      out.push(ch);
+      if (/[A-Za-z0-9_$]/.test(ch)) ident = /[A-Za-z0-9_$]/.test(src[i - 1] ?? '') ? ident + ch : ch;
+      else if (!/\s/.test(ch)) [prev, ident] = [ch, ''];
+      i += 1;
+    }
+  }
+  return out.join('');
+}
 
 function git(repo: string, args: string[], env: NodeJS.ProcessEnv, allowFail = false): string {
   const r = spawnSync('git', ['-C', repo, ...args], { env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -85,12 +147,23 @@ function checkExemption(section: string[], item: AddedTest): Exemption {
 }
 
 function extractReqTests(source: string): Array<{ id: string; name: string }> {
+  const clean = maskNonCode(source);
   const found = new Map<string, string>();
-  for (const m of source.matchAll(REQ_TEST_RE)) {
-    const name = m[1] ?? m[2] ?? m[3];
-    if (name === undefined || found.has(name) || source.slice(source.lastIndexOf('\n', m.index) + 1, m.index).includes('//')) continue;
+  for (const m of clean.matchAll(CALL_RE)) {
+    const start = m.index ?? 0;
+    if (start > 0 && clean[start - 1] === '.') continue;
+    let pos = start + m[0].length;
+    while (pos < source.length && /\s/.test(source[pos])) pos += 1;
+    const q = source[pos];
+    if (q !== "'" && q !== '"' && q !== '`') continue;
+    let end = pos + 1;
+    while (end < source.length && source[end] !== q && source[end] !== '\n') end += source[end] === '\\' ? 2 : 1;
+    if (end >= source.length || source[end] !== q) continue;
+    const raw = source.slice(pos + 1, end);
+    if (q === '`' && raw.includes('${')) continue;
+    const name = raw.replace(/\\(.)/g, '$1');
     const id = /^REQ-[A-Z]+-\d+/.exec(name)?.[0];
-    if (id !== undefined) found.set(name, id);
+    if (id !== undefined && !found.has(name)) found.set(name, id);
   }
   return [...found].map(([name, id]) => ({ id, name }));
 }
