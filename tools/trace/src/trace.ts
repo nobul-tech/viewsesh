@@ -33,19 +33,18 @@ const USAGE =
 
 const toPosix = (rel: string): string => rel.replaceAll('\\', '/');
 const isDir = (p: string): boolean => fs.existsSync(p) && fs.statSync(p).isDirectory();
-const countNl = (s: string): number => (s.match(/\n/g) ?? []).length;
-const splitRow = (line: string): string[] => {
-  const inner = line.trim().replace(/^\|/, '').replace(/\|$/, '');
-  return inner.split(/(?<!\\)\|/).map((c) => c.replaceAll('\\|', '|').trim());
-};
+const splitRow = (line: string): string[] =>
+  line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split(/(?<!\\)\|/)
+    .map((c) => c.replaceAll('\\|', '|').trim());
 
 function compareReqId(a: string, b: string): number {
   const ma = VALID_REQ_ID.exec(a);
   const mb = VALID_REQ_ID.exec(b);
-  if (ma && mb) {
-    if (ma[1] !== mb[1]) return ma[1] < mb[1] ? -1 : 1;
-    if (ma[2] !== mb[2]) return Number(ma[2]) - Number(mb[2]);
-  }
+  if (ma && mb && (ma[1] !== mb[1] || ma[2] !== mb[2])) return ma[1] !== mb[1] ? (ma[1] < mb[1] ? -1 : 1) : Number(ma[2]) - Number(mb[2]);
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
@@ -54,74 +53,88 @@ function lexSource(source: string): Token[] {
   const tplBraces: number[] = [];
   let i = 0;
   let line = 1;
-  const at = (re: RegExp): string | null => {
-    re.lastIndex = i;
-    return re.exec(source)?.[0] ?? null;
-  };
   const canRegex = (): boolean => {
     const prev = tokens[tokens.length - 1];
     return prev === undefined || (prev.kind === 'punct' ? REGEX_PUNCT.has(prev.value) : prev.kind === 'ident' && REGEX_KW.has(prev.value));
   };
-  const skipRe = /[ \t\r\n]+|\/\/[^\n]*|\/\*[\s\S]*?\*\//y;
-  const rxRe = /\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-zA-Z]*/y;
-  const strRe = /'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"/y;
-  const tplRe = /(?:\\[\s\S]|[^`$\\]|\$(?!\{))*/y;
-  const idRe = /[A-Za-z_$][A-Za-z0-9_$]*/y;
-  const numRe = /[0-9][0-9a-zA-Z_.]*/y;
-
-  const readTpl = (isStart: boolean): void => {
+  const readLit = (stop: "'" | '"' | '`', isStart: boolean): void => {
     const startLine = line;
-    const chunk = at(tplRe) ?? '';
-    line += countNl(chunk);
-    i += chunk.length;
-    const val = chunk.replace(/\\([\s\S])/g, '$1');
-    if (source[i] === '`') {
-      i += 1;
-      tokens.push({ kind: isStart ? 'string' : 'other', value: val, line: startLine });
-    } else if (source.slice(i, i + 2) === '${') {
-      if (isStart) tokens.push({ kind: 'string', value: val, line: startLine });
-      i += 2;
-      tplBraces.push(0);
-      tokens.push({ kind: 'punct', value: '${', line });
+    let val = '';
+    while (i < source.length) {
+      const ch = source[i];
+      if (ch === stop) {
+        i += 1;
+        tokens.push({ kind: isStart ? 'string' : 'other', value: val, line: startLine });
+        return;
+      }
+      if (stop === '`' && ch === '$' && source[i + 1] === '{') {
+        if (isStart) tokens.push({ kind: 'string', value: val, line: startLine });
+        i += 2;
+        tplBraces.push(0);
+        tokens.push({ kind: 'punct', value: '${', line });
+        return;
+      }
+      const next = ch === '\\' ? (source[i + 1] ?? '') : ch;
+      if (next === '\n') line += 1;
+      i += ch === '\\' ? (next === '' ? 1 : 2) : 1;
+      val += next;
     }
+    if (stop !== '`') tokens.push({ kind: 'string', value: val, line: startLine });
+  };
+  const tryRegex = (): boolean => {
+    let j = i + 1;
+    let inClass = false;
+    while (j < source.length && source[j] !== '\n') {
+      const c = source[j];
+      if (c === '\\') {
+        if (source[j + 1] === '\n') return false;
+        j += 2;
+      } else if (c === '[' && !inClass) [inClass, j] = [true, j + 1];
+      else if (c === ']' && inClass) [inClass, j] = [false, j + 1];
+      else if (c === '/' && !inClass && j > i + 1) {
+        j += 1;
+        while (j < source.length && /[a-zA-Z]/.test(source[j])) j += 1;
+        tokens.push({ kind: 'other', value: '/', line });
+        i = j;
+        return true;
+      } else j += 1;
+    }
+    return false;
   };
   while (i < source.length) {
     const ch = source[i];
-    const skip = at(skipRe);
-    if (skip) {
-      line += countNl(skip);
-      i += skip.length;
-      continue;
-    }
-    const rx = ch === '/' && canRegex() ? at(rxRe) : null;
-    if (rx !== null) {
-      tokens.push({ kind: 'other', value: '/', line });
-      i += rx.length;
-      continue;
-    }
-    const str = ch === "'" || ch === '"' ? at(strRe) : null;
-    if (str !== null) {
-      tokens.push({ kind: 'string', value: str.slice(1, -1).replace(/\\([\s\S])/g, '$1'), line });
-      line += countNl(str);
-      i += str.length;
-      continue;
-    }
-    if (ch === '`') {
+    if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') {
+      if (ch === '\n') line += 1;
       i += 1;
-      readTpl(true);
+    } else if (ch === '/' && source[i + 1] === '/') {
+      const end = source.indexOf('\n', i + 2);
+      i = end === -1 ? source.length : end;
+    } else if (ch === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2);
+      const stop = end === -1 ? source.length : end + 2;
+      line += source.slice(i, stop).split('\n').length - 1;
+      i = stop;
+    } else if (ch === '/' && canRegex() && tryRegex()) continue;
+    else if (ch === "'" || ch === '"' || ch === '`') {
+      i += 1;
+      readLit(ch, true);
     } else if (ch === '}' && tplBraces[tplBraces.length - 1] === 0) {
       tplBraces.pop();
       i += 1;
-      readTpl(false);
+      readLit('`', false);
     } else if (ch === '{' || ch === '}') {
       if (tplBraces.length > 0) tplBraces[tplBraces.length - 1] += ch === '{' ? 1 : -1;
       tokens.push({ kind: 'punct', value: ch, line });
       i += 1;
+    } else if (/[A-Za-z0-9_$]/.test(ch)) {
+      const isId = !/[0-9]/.test(ch);
+      const pat = isId ? /[A-Za-z0-9_$]/ : /[0-9a-zA-Z_.]/;
+      const start = i;
+      while (i < source.length && pat.test(source[i])) i += 1;
+      tokens.push({ kind: isId ? 'ident' : 'other', value: source.slice(start, i), line });
     } else {
-      const id = at(idRe);
-      const num = id === null ? at(numRe) : null;
-      const val = id ?? num ?? (TWO_PUNCT.has(source.slice(i, i + 2)) ? source.slice(i, i + 2) : ch);
-      tokens.push({ kind: id !== null ? 'ident' : num !== null ? 'other' : 'punct', value: val, line });
+      const val = TWO_PUNCT.has(source.slice(i, i + 2)) ? source.slice(i, i + 2) : ch;
+      tokens.push({ kind: 'punct', value: val, line });
       i += val.length;
     }
   }
@@ -218,10 +231,8 @@ function parseRfcs(root: string): RfcDoc[] {
     const num = name.slice(0, 4);
     const file = `rfcs/${name}`;
     const lines = fs.readFileSync(path.join(rfcsDir, name), 'utf8').split(/\r?\n/);
-    let title = `RFC-${num}`;
-    let status: RfcStatus = 'Proposed';
-    let gotTitle = false;
-    let gotStatus = false;
+    let title = '';
+    let status: RfcStatus | null = null;
     let fence: [string, number] | null = null;
     const reqs: ReqDef[] = [];
     for (let i = 0; i < lines.length; i += 1) {
@@ -235,27 +246,23 @@ function parseRfcs(root: string): RfcDoc[] {
         fence = [fm[1][0], fm[1].length];
         continue;
       }
-      if (!gotTitle && /^#\s+/.test(line)) {
-        title = line.replace(/^#\s+(?:RFC-\d{4}:\s*)?/i, '').trim();
-        gotTitle = true;
-      } else if (!gotStatus) {
+      if (title === '' && /^#\s+/.test(line)) title = line.replace(/^#\s+(?:RFC-\d{4}:\s*)?/i, '').trim();
+      else if (status === null) {
         const sm = /^-\s+Status:\s*(Proposed|Accepted|Implemented|Rejected|Superseded)\b/i.exec(line.trim());
-        if (sm) {
-          status = (sm[1][0].toUpperCase() + sm[1].slice(1).toLowerCase()) as RfcStatus;
-          gotStatus = true;
-        }
+        if (sm) status = (sm[1][0].toUpperCase() + sm[1].slice(1).toLowerCase()) as RfcStatus;
       }
       const hdr = line.trim().startsWith('|') ? splitRow(line) : [];
       if (hdr.length >= 2 && hdr[0].toLowerCase() === 'id' && /^requirement\b/i.test(hdr[1]) && /^\|\s*:?-{3,}/.test((lines[i + 1] ?? '').trim())) {
         for (i += 2; i < lines.length && lines[i].trim().startsWith('|'); i += 1) {
           const cells = splitRow(lines[i]);
           const id = (cells[0] ?? '').replace(/^`|`$/g, '').trim();
-          if (VALID_REQ_ID.test(id)) reqs.push({ id, rfcNum: num, file, line: i + 1, superseded: /^Superseded by\b/i.test(cells[1] ?? ''), status });
+          if (VALID_REQ_ID.test(id))
+            reqs.push({ id, rfcNum: num, file, line: i + 1, superseded: /^Superseded by\b/i.test(cells[1] ?? ''), status: status ?? 'Proposed' });
         }
         i -= 1;
       }
     }
-    return { num, file, title, status, reqs };
+    return { num, file, title: title || `RFC-${num}`, status: status ?? 'Proposed', reqs };
   });
 }
 
@@ -296,17 +303,20 @@ function renderMarkdown(rfcs: readonly RfcDoc[], testsByReq: ReadonlyMap<string,
     return [`[${r.num}](../${r.file})`, r.title.replaceAll('|', '\\|'), r.status, String(active.length), String(tested), String(active.length - tested)];
   });
   const seen = new Set<string>();
-  const allReqs = rfcs
-    .flatMap((d) => d.reqs)
-    .filter((r) => !r.superseded)
-    .sort((a, b) => compareReqId(a.id, b.id));
+  const allReqs = rfcs.flatMap((d) => d.reqs.filter((r) => !r.superseded)).sort((a, b) => compareReqId(a.id, b.id));
   const testedRows: string[][] = [];
   for (const r of allReqs) {
     const files = testsByReq.get(r.id);
     if (files && !seen.has(r.id)) {
       seen.add(r.id);
-      const list = [...files].sort().map((f) => `\`${f}\``);
-      testedRows.push([r.id, r.rfcNum, list.join(', ')]);
+      testedRows.push([
+        r.id,
+        r.rfcNum,
+        [...files]
+          .sort()
+          .map((f) => `\`${f}\``)
+          .join(', '),
+      ]);
     }
   }
   const untestedRows = untestedAccepted.map((r) => [r.id, r.rfcNum]);
@@ -335,11 +345,7 @@ export function runTrace(options: TraceOptions): TraceResult {
       findings.push({ code, message, action });
     };
     const defsById = new Map<string, ReqDef[]>();
-    for (const req of rfcs.flatMap((r) => r.reqs)) {
-      const list = defsById.get(req.id) ?? [];
-      list.push(req);
-      defsById.set(req.id, list);
-    }
+    for (const req of rfcs.flatMap((r) => r.reqs)) defsById.set(req.id, [...(defsById.get(req.id) ?? []), req]);
     for (const [id, defs] of [...defsById.entries()].sort((a, b) => compareReqId(a[0], b[0]))) {
       if (defs.length > 1) {
         const locs = defs.map((d) => `${d.file}:${d.line}`).join(', ');
@@ -363,9 +369,7 @@ export function runTrace(options: TraceOptions): TraceResult {
         if (!defsById.has(m.id)) {
           add('REQ-BLD-037', `Unknown requirement ID ${m.id} in test ${m.file}:${m.line}.`, `Fix the ID in ${m.file}:${m.line} or define ${m.id} in an RFC.`);
         } else {
-          const set = testsByReq.get(m.id) ?? new Set<string>();
-          set.add(m.file);
-          testsByReq.set(m.id, set);
+          testsByReq.set(m.id, (testsByReq.get(m.id) ?? new Set<string>()).add(m.file));
         }
       }
     }
@@ -390,8 +394,7 @@ export function runTrace(options: TraceOptions): TraceResult {
     }
     const untestedDefs = rfcs
       .filter((r) => r.status === 'Accepted')
-      .flatMap((r) => r.reqs)
-      .filter((r) => !r.superseded && !testsByReq.has(r.id))
+      .flatMap((r) => r.reqs.filter((q) => !q.superseded && !testsByReq.has(q.id)))
       .sort((a, b) => compareReqId(a.id, b.id));
     const untestedAccepted = untestedDefs.map((r) => r.id);
     const markdown = renderMarkdown(rfcs, testsByReq, untestedDefs);
