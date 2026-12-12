@@ -3,7 +3,8 @@ description: viewsesh design principles, generated from docs/design-principles.m
 alwaysApply: true
 ---
 
-<!-- Generated from docs/design-principles.md (D7141-048, REQ-HRN-027); edit the source and run npm run agents:sync. -->
+<!-- Generated from docs/design-principles.md (D7141-048, REQ-HRN-027);
+     edit the source and run npm run agents:sync. -->
 
 # viewsesh design principles
 

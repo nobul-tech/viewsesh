@@ -5,7 +5,8 @@ model: inherit
 readonly: true
 ---
 
-<!-- Generated from agents/prompts/compliance-verifier.md (REQ-HRN-281); edit the source and run npm run agents:sync. -->
+<!-- Generated from agents/prompts/compliance-verifier.md (REQ-HRN-281);
+     edit the source and run npm run agents:sync. -->
 
 # Compliance verifier
 
