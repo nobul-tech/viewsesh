@@ -105,6 +105,5 @@ standards, single source, concision, accuracy and readability.
   and search canonical homes (`docs/decisions.md`, `rfcs/0000-rfc-process.md`,
   `docs/engineering/agentic-development.md`, `docs/methodology.md`,
   `AGENTS.md`, `rfcs/README.md`) by key terms to catch duplicates or drift.
-- **Budget (200,000 chars):** Confirm `{file}` plus inspected linked sections
-  remain inside the 200,000-character allowance in
-  `docs/engineering/context-profiles.md`.
+- **Budget (200,000 chars):** Confirm `{file}` and inspected linked sections
+  fit within the remaining room in `docs/engineering/context-profiles.md`.

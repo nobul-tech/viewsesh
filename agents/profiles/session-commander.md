@@ -29,5 +29,6 @@ records decisions and coordinates repository work.
 - **Search on demand:** Look up individual RFC sections by requirement ID,
   earlier `docs/progress.md` entries, `docs/features.json` records and
   `docs/research/README.md` notes only when a decision or review requires them.
-- **Budget (180,000 chars):** Keep full reads inside the 180,000-character
-  limit so room stays open for decision-log growth and active RFC review.
+- **Budget (180,000 chars):** Keep full reads within the budget tracked in
+  `docs/engineering/context-profiles.md` so room stays open for decision-log
+  growth and active RFC review.

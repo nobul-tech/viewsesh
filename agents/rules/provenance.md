@@ -24,7 +24,7 @@ invariants:
     rule: "Keep raw crypto hash API imports confined to the provenance hash module."
     check: unenforced
   - id: PRV-5
-    rule: "Describe provenance and verification output strictly by bytes since ingest, leaving admissibility and forensic soundness to judges (REQ-PRV-027, D7141-038)."
+    rule: "Describe provenance and verification output strictly by bytes since ingest, leaving admissibility and forensic soundness to those who judge them (REQ-PRV-027, D7141-038)."
     check: review
 ---
 

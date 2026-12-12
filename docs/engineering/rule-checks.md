@@ -37,9 +37,9 @@
 | `ingest` | `ING-5` | `REQ-DED-009` | untested | Preserve undecodable claimed files such as encrypted .pb inputs byte for byte (REQ-DED-009, D7141-025). |
 | `ingest` | `ING-6` | `REQ-PRV-057` | untested | Report secret-like strings on ingest without blocking or delaying commit (REQ-PRV-057, D7141-043). |
 | `store` | `STO-1` | `REQ-STO-011` | untested | Store each distinct line once by hash and rebuild every stored file byte for byte (REQ-STO-010, REQ-STO-011). |
-| `store` | `STO-2` | `REQ-DED-005` | untested | Keep both records and record a same-id observation when two records share a natural key with differing bytes (REQ-DED-005). |
+| `store` | `STO-2` | `REQ-DED-005` | untested | Keep both records and record a same-id observation when two records share a natural key with differing bytes (REQ-DED-005, REQ-DED-012). |
 | `store` | `STO-3` | `REQ-STO-016` | untested | Keep stored source bytes, records, and custody entries append-only in v0.1 (REQ-STO-016). |
-| `store` | `STO-4` | `REQ-STO-024` | untested | Commit library writes only while holding the writer lock while keeping reads lock-free (REQ-STO-020, REQ-STO-024). |
+| `store` | `STO-4` | `REQ-STO-024` | untested | Commit library writes only while holding the writer lock, keeping reads lock-free (REQ-STO-020, REQ-STO-024). |
 | `store` | `STO-5` | `REQ-STO-029` | untested | Open viewsesh.db and lock files exclusively through the Store module over SQLite connections (REQ-STO-029, REQ-STO-049). |
 | `store` | `STO-6` | `REQ-EXP-024` | untested | Keep rendered HTML out of the library database so views render from stored lines (REQ-EXP-024, D7141-008, D7141-047). |
 | `store` | `STO-7` | `review` | review | Design v0.1 tables and indexes so v0.2 content deletion works without breaking stored evidence (D7141-114). |
@@ -47,8 +47,8 @@
 | `provenance` | `PRV-2` | `REQ-PRV-008` | untested | Roll back any file whose rebuilt bytes hash differently from the bytes as read (REQ-PRV-008). |
 | `provenance` | `PRV-3` | `REQ-PRV-029` | untested | Chain every custody entry to the previous entry hash and match committed test vectors (REQ-PRV-021, REQ-PRV-029). |
 | `provenance` | `PRV-4` | `unenforced` | unenforced | Keep raw crypto hash API imports confined to the provenance hash module. |
-| `provenance` | `PRV-5` | `review` | review | Describe provenance and verification output strictly by bytes since ingest, leaving admissibility and forensic soundness to judges (REQ-PRV-027, D7141-038). |
-| `search` | `SRC-1` | `REQ-SEC-464` | untested | Run search and indexing completely offline using only manifest-verified bundled models and WASM runtime (REQ-SEC-009, REQ-SEC-450, REQ-SEC-464). |
+| `provenance` | `PRV-5` | `review` | review | Describe provenance and verification output strictly by bytes since ingest, leaving admissibility and forensic soundness to those who judge them (REQ-PRV-027, D7141-038). |
+| `search` | `SRC-1` | `REQ-SEC-464` | untested | Run search and indexing offline using only manifest-verified bundled models and WASM runtime (REQ-SEC-009, REQ-SEC-450, REQ-SEC-464). |
 | `search` | `SRC-2` | `REQ-SRC-084` | untested | Keep search queries read-only against the library and search index and stop at the 2 s bound (REQ-SRC-084, REQ-SRC-258). |
 | `search` | `SRC-3` | `REQ-SEC-456` | untested | Keep query text, snippets, record text, and vectors out of product logs and settings, logging only leg counts and durations (REQ-SEC-456, REQ-SEC-472). |
 | `search` | `SRC-4` | `REQ-SEC-457` | untested | Pass query-mapper output to FTS5 exclusively as one bound MATCH parameter and filter values as bound parameters (REQ-SEC-457, REQ-SEC-473). |
@@ -60,7 +60,7 @@
 | `files-logging` | `LOG-4` | `REQ-STO-003` | untested | Keep dev and test builds isolated in viewsesh-dev directories instead of default release app-data paths (REQ-STO-003, REQ-PTH-006). |
 | `files-logging` | `LOG-5` | `REQ-SEC-512` | untested | Refuse libraries on network file systems and require confirmation for synced or unknown locations (REQ-SEC-512, REQ-SEC-515, D7141-132, D7141-154). |
 | `files-logging` | `LOG-6` | `REQ-SEC-509` | untested | Keep Electron crashReporter unstarted in release builds and keep temporary files out of the OS temp directory (REQ-SEC-505, REQ-SEC-509, D7141-130). |
-| `files-logging` | `LOG-7` | `REQ-LOG-024` | untested | Cap each log file at 16 MiB, prune logs older than 30 days or past 128 MiB, and log each deletion as log.pruned (REQ-LOG-020, REQ-LOG-022, REQ-LOG-024, D7141-129). |
+| `files-logging` | `LOG-7` | `REQ-LOG-024` | untested | Cap each log file at 16 MiB, prune logs older than 30 days or past 128 MiB, and log each deletion as log.pruned (REQ-LOG-020, REQ-LOG-022, REQ-LOG-023, REQ-LOG-024, D7141-129). |
 | `exports` | `EXP-1` | `REQ-EXP-014` | untested | Render HTML and PDF exports exclusively through the session view allow-listed content renderer from record bytes (REQ-EXP-008, REQ-EXP-014, D7141-072). |
 | `exports` | `EXP-2` | `REQ-EXP-021` | untested | Record every export in one custody entry listing every file hash and page count while keeping rendered output out of the library (REQ-EXP-021, REQ-EXP-211). |
 | `exports` | `EXP-3` | `REQ-EXP-220` | untested | Produce byte-identical session, data, and index files across app and CLI for identical inputs and custody head (REQ-EXP-220). |
@@ -73,7 +73,7 @@
 | `ui` | `UI-4` | `REQ-UI-107` | untested | Update the provenance band in the same renderer commit as visible scroll changes and show an updating marker when out of sync (REQ-UI-106, REQ-UI-107). |
 | `ui` | `UI-5` | `REQ-PTH-015` | untested | Keep renderer state out of web storage, IndexedDB, Cache API, and cookies (REQ-PTH-015). |
 | `ui` | `UI-6` | `REQ-UI-104` | untested | Word every integrity indicator strictly about bytes since ingest without admissibility or forensic-soundness terms (REQ-UI-029, REQ-UI-104, D7141-038). |
-| `cli` | `CLI-1` | `REQ-CLI-021` | untested | Return documented exit codes in the precedence order 0, 2, 3, 6, 5, 4, 7, 1 for every CLI command (REQ-CLI-004, REQ-CLI-014, REQ-CLI-021). |
+| `cli` | `CLI-1` | `REQ-CLI-021` | untested | Return documented exit codes in the precedence order 0, 2, 3, 6, 5, 4, then 1 or 7 for every CLI command (REQ-CLI-004, REQ-CLI-014, REQ-CLI-021). |
 | `cli` | `CLI-2` | `REQ-CLI-023` | untested | Escape control, invisible, and bidirectional characters as REQ-UI-026 markers on terminals and JSON Unicode escapes in JSON output (REQ-CLI-005, REQ-CLI-023). |
 | `cli` | `CLI-3` | `REQ-CLI-100` | untested | Write command results exclusively to stdout and messages, progress, warnings, and errors exclusively to stderr (REQ-CLI-100, REQ-CLI-101). |
 | `cli` | `CLI-4` | `REQ-CLI-006` | untested | Keep plain-Node CLI execution compatible with the floor Node release pinned in .github/tool-pins.json (REQ-CLI-006, D7141-112). |

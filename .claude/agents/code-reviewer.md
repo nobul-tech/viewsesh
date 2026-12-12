@@ -150,4 +150,4 @@ request or commit range before merge.
   tiers in `rfcs/0015-agentic-development.md`, and sibling RFC references via
   `rfcs/README.md` and `docs/engineering/rfc-summary.md`.
 - **Budget (120,000 chars):** Keep `{diff}` and claimed requirement sections
-  within the 120,000-character budget in `docs/engineering/context-profiles.md`.
+  within the remaining room in `docs/engineering/context-profiles.md`.

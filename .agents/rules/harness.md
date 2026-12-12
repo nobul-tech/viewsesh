@@ -19,8 +19,9 @@ tools. Check principles `P14`, `P16` to `P21` and decisions `D40ff-001`, `005`,
 - `HRN-2` (`REQ-HRN-044`): Strip raw payloads, emails, and home paths from hook
   logs and `REQ-HRN-024` attestations across all three harnesses.
 - `HRN-3` (`REQ-HRN-274`): Fail closed on internal errors in `corpus-guard`
-  (`REQ-HRN-012`) and Antigravity `credential-guard` via top-level JSON deny.
+  (`REQ-HRN-012`) and Antigravity `credential-guard`, printing an exit-0 JSON
+  deny under `--via agy`.
 - `HRN-4` (`REQ-HRN-282`): Preserve credential-read denies (`REQ-SEC-155`,
-  `164`) and uniform allow rules across Claude Code, Cursor, and Antigravity.
+  `164`) and uniform allow intent across Claude Code, Cursor, and Antigravity.
 - `HRN-5` (`REQ-HRN-067`): Run `npm run lint:instructions` and keep
   always-loaded context within the 24,000-character budget (`REQ-HRN-275`).

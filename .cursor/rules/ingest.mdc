@@ -13,7 +13,7 @@ alwaysApply: false
 
 Read `docs/methodology.md` before changing acquisition or adapter code
 (D7141-018). Governing specs live in `rfcs/0003-ingest-adapters.md`
-(`REQ-ING-001` to `REQ-ING-036`, `REQ-SEC-100` to `REQ-SEC-109`) and
+(`REQ-ING-001` to `REQ-ING-038`, `REQ-SEC-100` to `REQ-SEC-109`) and
 `rfcs/0002-data-model-provenance-dedup.md` ("Acquisition", "Adapter
 upgrades", "Hostile input").
 

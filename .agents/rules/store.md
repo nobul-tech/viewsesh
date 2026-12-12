@@ -23,7 +23,7 @@ and versions", "Library, writers and schema") and
 - Keep `viewsesh.db` append-only in v0.1 (`STO-3`, P9) while structuring
   tables and indexes to support v0.2 deletion (`STO-7`, D7141-114).
 - Acquire the writer lock for every database mutation and leave read
-  operations completely lock-free (`STO-4`).
+  operations lock-free (`STO-4`).
 - Route every `viewsesh.db` and lock-file access through the `Store`
   module (`STO-5`) and keep rendered HTML out of the store (`STO-6`,
   D7141-047).

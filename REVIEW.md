@@ -33,8 +33,8 @@ Paths: `packages/core/src/provenance/**`, `packages/core/src/hash/**`
 - `PRV-4` (`unenforced`): Keep raw crypto hash API imports confined to the
   provenance hash module.
 - `PRV-5` (`review`): Describe provenance and verification output strictly by
-  bytes since ingest, leaving admissibility and forensic soundness to judges
-  (REQ-PRV-027, D7141-038).
+  bytes since ingest, leaving admissibility and forensic soundness to those who
+  judge them (REQ-PRV-027, D7141-038).
 
 ## search
 

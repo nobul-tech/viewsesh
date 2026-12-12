@@ -11,9 +11,10 @@ Versions:
 - v1.11 (2026-12-12, mission 717a-10-rules-profiles-skills), by pull request
   (D7141-056); zero changes to frozen `REQ-HRN-*` requirement rows (D7141-041):
   - Raises the `rfc-writer` context profile budget in Design, "Context
-    profiles" from 320,000 to 400,000 characters based on `40d4c9d`
-    measurements (`docs/decisions.md` 80,545, `rfcs/0012-search.md` 235,226
-    and `rfcs/0008-repository-build-release.md` 222,601).
+    profiles" and Alternatives from 320,000 to 400,000 characters based on
+    `cad5437` measurements (`docs/decisions.md` 80,545,
+    `rfcs/0008-repository-build-release.md` 264,023 and
+    `rfcs/0012-search.md` 235,226).
 - v1.10 (2026-12-12, mission 717a-2-decisions-allow-rules, delegate
   104d-3-rfc5-rfc4-rfc14), by pull request (D7141-056); earlier accepted
   requirements stay frozen (D7141-041), and new IDs start at REQ-HRN-282:
@@ -762,7 +763,7 @@ about 140,100, each still under its budget:
 |---------|---------|------:|-------:|------|
 | `session-commander` | decisions 56,265; summary cap 40,000; agentic development 37,024; RFC-0000 2,495; index 2,855 | 138,639 | 180,000 | 41,361, for the decision log's growth |
 | `mission-commander` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; index 2,855 | 101,615 | 300,000 | 198,385: the largest RFC (RFC-0012, 168,730) and a 29,655-character brief |
-| `rfc-writer` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; template 1,189; index 2,855; its RFC, at most RFC-0012's 168,730 | 271,534 | 400,000 | 128,466 at `ce3e010` (37,470 at `40d4c9d` under the 40,000 summary cap), for its brief and the sections it changes |
+| `rfc-writer` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; template 1,189; index 2,855; its RFC, at most RFC-0012's 168,730 | 271,534 | 400,000 | 128,466 at `ce3e010` (8,673 at `cad5437` for RFC-0008 under the 40,000 summary cap), for its brief and the sections it changes |
 | `code-agent` | its area's specification, largest for search: RFC-0012 168,730 and research 7141-61 37,106 | 205,836 | 240,000 | 34,164, for its plan and brief |
 | `code-reviewer` | agentic development D, G, H and I 13,651; methodology 17,877; `REVIEW.md` and `hard-rules.json`, estimated at 11,000 until generated | 42,528 | 120,000 | 77,472: a 400-line diff (about 40,000) and the claimed requirements' sections |
 | `doc-reviewer` | the file under review, at most RFC-0012's 168,730 | 168,730 | 200,000 | 31,270, for linked sections |
@@ -775,10 +776,10 @@ exports 87,318 (RFC-0009, RFC-0006, RFC-0001 "Exports", the
 methodology); files and logging 86,255; store 27,505 (three RFC-0002
 sections and the methodology). D7141-074's set was 1,132,719: progress
 42,909, decisions 56,265, principles 17,715 and the RFCs 1,015,830. At
-`40d4c9d` (2026-12-12, v1.11), `docs/decisions.md` reached 80,545 characters,
-`rfcs/0012-search.md` 235,226 and `rfcs/0008-repository-build-release.md`
-222,601, raising `rfc-writer`'s budget from 320,000 to 400,000; the largest
-budget, 400,000, is about 35% of D7141-074's set.
+`cad5437` (2026-12-12, v1.11), `docs/decisions.md` reached 80,545
+characters, `rfcs/0008-repository-build-release.md` 264,023 and
+`rfcs/0012-search.md` 235,226, raising `rfc-writer`'s budget from 320,000
+to 400,000; the largest budget, 400,000, is about 35% of D7141-074's set.
 
 **Profile files.** `agents/profiles/<profile>.md` holds a profile
 (REQ-HRN-250): frontmatter `profile`, `description`, `read-full` and

@@ -9,7 +9,7 @@ paths:
 
 # Search and indexing
 
-Governing spec: `rfcs/0012-search.md` (`REQ-SRC-001` to `REQ-SRC-260`,
+Governing spec: `rfcs/0012-search.md` (`REQ-SRC-001` to `REQ-SRC-356`,
 `REQ-SEC-450` to `REQ-SEC-473`). Search design background lives in
 `docs/research/7141-61-search-research.md` (consult on demand to stay
 within context budgets).

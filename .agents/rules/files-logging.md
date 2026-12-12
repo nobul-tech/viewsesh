@@ -9,7 +9,7 @@ description: "Application file paths, OS exclusions, and structured product logg
 # Application files and logging
 
 Governing specs: `rfcs/0013-application-files-and-logging.md` (`REQ-PTH-001`
-to `REQ-PTH-037`, `REQ-LOG-001` to `REQ-LOG-039`, `REQ-SEC-500` to
+to `REQ-PTH-037`, `REQ-LOG-001` to `REQ-LOG-041`, `REQ-SEC-500` to
 `REQ-SEC-537`) and `rfcs/0001-architecture.md` ("Security").
 
 ## Core orders

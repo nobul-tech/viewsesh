@@ -25,5 +25,5 @@ tool behaviour or writing dated notes under `docs/research/`.
   `docs/engineering/rfc-summary.md` and `rfcs/README.md` by ID or keyword; read
   external web pages through a real browser rather than search summaries.
 - **Budget (150,000 chars):** Size `{brief}` and `{named}` notes against the
-  150,000-character cap in `docs/engineering/context-profiles.md`, shifting
-  extra background notes to search on demand.
+  remaining room in `docs/engineering/context-profiles.md`, shifting extra
+  background notes to search on demand.

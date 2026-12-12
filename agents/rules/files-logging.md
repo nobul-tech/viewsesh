@@ -30,14 +30,14 @@ invariants:
     rule: "Keep Electron crashReporter unstarted in release builds and keep temporary files out of the OS temp directory (REQ-SEC-505, REQ-SEC-509, D7141-130)."
     check: REQ-SEC-509
   - id: LOG-7
-    rule: "Cap each log file at 16 MiB, prune logs older than 30 days or past 128 MiB, and log each deletion as log.pruned (REQ-LOG-020, REQ-LOG-022, REQ-LOG-024, D7141-129)."
+    rule: "Cap each log file at 16 MiB, prune logs older than 30 days or past 128 MiB, and log each deletion as log.pruned (REQ-LOG-020, REQ-LOG-022, REQ-LOG-023, REQ-LOG-024, D7141-129)."
     check: REQ-LOG-024
 ---
 
 # Application files and logging
 
 Governing specs: `rfcs/0013-application-files-and-logging.md` (`REQ-PTH-001`
-to `REQ-PTH-037`, `REQ-LOG-001` to `REQ-LOG-039`, `REQ-SEC-500` to
+to `REQ-PTH-037`, `REQ-LOG-001` to `REQ-LOG-041`, `REQ-SEC-500` to
 `REQ-SEC-537`) and `rfcs/0001-architecture.md` ("Security").
 
 ## Core orders

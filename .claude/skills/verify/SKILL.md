@@ -30,6 +30,7 @@ evidence for pull request reporting
 
 ## Completion criteria
 
-- Every command above exits 0 and appears in your verification evidence.
+- Every applicable command above exits 0 and appears in your verification
+  evidence.
 - Every observe-mode or bypass `test-first` entry for the branch is accounted
   for with its reason in the pull request body.

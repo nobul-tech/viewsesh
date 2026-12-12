@@ -35,7 +35,7 @@ invariants:
 Governing specs: `rfcs/0001-architecture.md` ("Session view", "Content
 rendering (D7141-072)", `REQ-UI-001` to `REQ-UI-121`) and
 `rfcs/0011-user-interface.md` (`REQ-UI-200` to `REQ-UI-242`,
-`REQ-SEC-350` to `REQ-SEC-352`).
+`REQ-SEC-350` to `REQ-SEC-353`).
 
 ## Core orders
 
@@ -48,8 +48,8 @@ rendering (D7141-072)", `REQ-UI-001` to `REQ-UI-121`) and
 - Keep the toggleable provenance band synchronized with every painted
   frame commit across light, dark, and export tokens (`UI-4`, D7141-032,
   D7141-044).
-- Meet WCAG 2.2 AA with full keyboard reachability, 2 px high-contrast
-  focus rings, and zero automated accessibility violations across themes
-  (`UI-3`, D7141-060, P1).
+- Meet WCAG 2.2 AA with full keyboard reachability, at least 2 CSS px
+  high-contrast focus indicators, and zero automated accessibility
+  violations across themes (`UI-3`, `REQ-UI-220`, D7141-060, P1).
 - Keep browser storage APIs unused in the renderer (`UI-5`) and describe
   integrity strictly in terms of bytes since ingest (`UI-6`, D7141-038).

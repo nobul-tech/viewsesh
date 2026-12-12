@@ -32,4 +32,6 @@ contexts so tests verify the specification rather than an implementation plan
 ## Completion criteria
 
 - Commit 1 adds a failing test named with `REQ-<AREA>-<NNN>` and commit 2 makes
-  it pass cleanly under `npm run check`.
+  it pass cleanly under `npm run check` and `npm test`.
+- Any `.test-first-bypass` entry used during the change is recorded with its
+  reason in the pull request "Test changes" section.

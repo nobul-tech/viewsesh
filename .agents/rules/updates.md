@@ -14,13 +14,13 @@ before editing update code or the release workflow. Check decisions
 
 - `UPD-1` (`REQ-SEC-300`): Route every network check through the isolated
   update process on HTTPS port 443 to `github.com` and
-  `release-assets.githubusercontent.com`, keeping `REQ-SEC-003`, `009`, and
-  `010` intact.
+  `release-assets.githubusercontent.com` (`REQ-SEC-301`), keeping
+  `REQ-SEC-003`, `009`, and `010` intact.
 - `UPD-2` (`REQ-SEC-304`): Verify Ed25519 manifest signatures against the
   single build-embedded key before parsing, rejecting mismatched tags or
   downgrades (`REQ-SEC-305`, `REQ-SEC-312`).
 - `UPD-3` (`REQ-SEC-306`): Confirm downloaded byte length and SHA-256 against
   the signed manifest entry before staging or applying any installer.
-- `UPD-4` (`REQ-SEC-155`): Sign manifests and macOS binaries offline on the
-  maintainer's machine so signing credentials stay out of CI secrets and agent
-  contexts.
+- `UPD-4` (`REQ-SEC-155`): Sign manifests (`REQ-SEC-311`) and macOS binaries
+  offline on the maintainer's machine so signing credentials stay out of CI
+  secrets and agent contexts (`REQ-SEC-164`).

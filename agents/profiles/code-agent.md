@@ -27,6 +27,6 @@ product or tooling area.
   in `docs/decisions.md`, feature status in `docs/features.json` and cross-area
   requirement IDs through `rfcs/README.md` and
   `docs/engineering/rfc-summary.md`.
-- **Budget (240,000 chars):** Confirm `{area}` plus `{brief}` and execution
-  plan stay within the 240,000-character per-area limit in
-  `docs/engineering/context-profiles.md`.
+- **Budget (240,000 chars):** Confirm `{brief}` and any active execution plan
+  fit within the per-area room in `docs/engineering/context-profiles.md`,
+  moving extra references to search on demand.

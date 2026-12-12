@@ -11,8 +11,8 @@ description: "Markdown style, deduplication, plain-positive prose, and doc-revie
 Follow `.markdownlint-cli2.jsonc`, `P17`, and `P21` whenever creating or
 editing a Markdown file.
 
-- Wrap prose at 80 characters (tables and fenced code blocks are exempt), keep
-  a single H1 heading outside `**/CLAUDE.md`, and end every file with one
+- Wrap prose at 80 characters (tables and fenced code blocks are exempt), start
+  with a single H1 heading outside `**/CLAUDE.md`, and end every file with one
   newline (`REQ-HRN-013`).
 - Keep canonical text in one document and link to it elsewhere so
   `npm run lint:dupes` finds zero repeated 12-word sentences across non-exempt

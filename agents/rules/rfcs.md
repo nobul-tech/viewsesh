@@ -51,10 +51,12 @@ Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
 - `RFC-2` (`REQ-BLD-039`) and `RFC-3` (`REQ-BLD-038`): Pick unique IDs within
   the range reserved for that RFC in `rfcs/README.md`.
 - `RFC-4` (`REQ-HRN-259`): Preserve `# RFC-<NNNN>: <title>`, `- Status:`, and
-  the `## Summary` lead paragraph so `rfc-summary.md` stays within budget.
-- `RFC-5` (`review`): Append one version entry naming the mission and changes,
+  the `## Summary` lead paragraph so `rfc-summary.md` generates within its
+  caps (`REQ-HRN-260`).
+- `RFC-5` (`review`): Add one version entry naming the mission and changes,
   leaving older version entries intact.
 - `RFC-6` (`review`): Keep precise EARS clauses in requirement tables and write
-  surrounding prose in plain, positive language with explicit failure actions.
+  surrounding prose in plain, positive language with explicit failure actions
+  (`D40ff-008`).
 - `RFC-7` (`unenforced`): Complete design review in at most two rounds before
   acceptance or escalation.

@@ -16,13 +16,13 @@ invariants:
     rule: "Store each distinct line once by hash and rebuild every stored file byte for byte (REQ-STO-010, REQ-STO-011)."
     check: REQ-STO-011
   - id: STO-2
-    rule: "Keep both records and record a same-id observation when two records share a natural key with differing bytes (REQ-DED-005)."
+    rule: "Keep both records and record a same-id observation when two records share a natural key with differing bytes (REQ-DED-005, REQ-DED-012)."
     check: REQ-DED-005
   - id: STO-3
     rule: "Keep stored source bytes, records, and custody entries append-only in v0.1 (REQ-STO-016)."
     check: REQ-STO-016
   - id: STO-4
-    rule: "Commit library writes only while holding the writer lock while keeping reads lock-free (REQ-STO-020, REQ-STO-024)."
+    rule: "Commit library writes only while holding the writer lock, keeping reads lock-free (REQ-STO-020, REQ-STO-024)."
     check: REQ-STO-024
   - id: STO-5
     rule: "Open viewsesh.db and lock files exclusively through the Store module over SQLite connections (REQ-STO-029, REQ-STO-049)."
@@ -52,7 +52,7 @@ and versions", "Library, writers and schema") and
 - Keep `viewsesh.db` append-only in v0.1 (`STO-3`, P9) while structuring
   tables and indexes to support v0.2 deletion (`STO-7`, D7141-114).
 - Acquire the writer lock for every database mutation and leave read
-  operations completely lock-free (`STO-4`).
+  operations lock-free (`STO-4`).
 - Route every `viewsesh.db` and lock-file access through the `Store`
   module (`STO-5`) and keep rendered HTML out of the store (`STO-6`,
   D7141-047).

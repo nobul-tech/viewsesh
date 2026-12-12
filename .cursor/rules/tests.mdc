@@ -16,7 +16,7 @@ Read `fixtures/AGENTS.md`, `rfcs/0005-agent-harness.md#Corpus guard`, and
 fixtures or tests. Check `D7141-003`, `010`, `014`, `058`, and `088` (`P8`,
 `P12`, `P14`, `P15`).
 
-- `TST-1` (`REQ-HRN-030`): Build every committed file under
+- `TST-1` (`REQ-HRN-030`): Build every committed fixture data file under
   `fixtures/synthetic/` from its deterministic generator and regenerate
   `MANIFEST.json` before running `npm run guard -- --staged`.
 - `TST-2` (`REQ-HRN-031`): Keep real transcripts in local corpus storage only;

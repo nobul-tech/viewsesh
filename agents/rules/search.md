@@ -10,7 +10,7 @@ principles: [P1, P3, P4, P8, P9]
 read-first: []
 invariants:
   - id: SRC-1
-    rule: "Run search and indexing completely offline using only manifest-verified bundled models and WASM runtime (REQ-SEC-009, REQ-SEC-450, REQ-SEC-464)."
+    rule: "Run search and indexing offline using only manifest-verified bundled models and WASM runtime (REQ-SEC-009, REQ-SEC-450, REQ-SEC-464)."
     check: REQ-SEC-464
   - id: SRC-2
     rule: "Keep search queries read-only against the library and search index and stop at the 2 s bound (REQ-SRC-084, REQ-SRC-258)."
@@ -31,7 +31,7 @@ invariants:
 
 # Search and indexing
 
-Governing spec: `rfcs/0012-search.md` (`REQ-SRC-001` to `REQ-SRC-260`,
+Governing spec: `rfcs/0012-search.md` (`REQ-SRC-001` to `REQ-SRC-356`,
 `REQ-SEC-450` to `REQ-SEC-473`). Search design background lives in
 `docs/research/7141-61-search-research.md` (consult on demand to stay
 within context budgets).
