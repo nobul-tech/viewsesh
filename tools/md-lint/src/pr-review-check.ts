@@ -1,3 +1,392 @@
-export function checkPrDocReviews(_input: Record<string, unknown>): never {
-  throw new Error('not implemented');
+// PR-body doc-review check: REQ-HRN-016 (RFC-0005; D7141-081; RFC-0008
+// REQ-BLD-055). Fails when a pull request changes a non-exempt Markdown file
+// that lacks a passing doc-review verdict in the pull request body.
+
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isGeneratedMarkdownPath, toPosix } from './generated.ts';
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
+const DEFAULT_BOT_AUTHORS = '.github/bot-authors.json';
+const RELEASE_ROLES: ReadonlySet<string> = new Set(['release', 'release-tool', 'release-please']);
+
+export type DocVerdict = 'pass' | 'fixed' | 'needs-author';
+
+export type PrDocReviewInput = {
+  changedFiles: readonly string[];
+  prBody: string;
+  prAuthorLogin?: string;
+  botAuthorsPath?: string;
+  root?: string;
+};
+
+export type PrDocReviewFinding = {
+  file: string;
+  reason: string;
+  action: string;
+};
+
+export type PrDocReviewResult = {
+  ok: boolean;
+  checkedFiles: string[];
+  exemptFiles: string[];
+  verdicts: Map<string, DocVerdict>;
+  findings: PrDocReviewFinding[];
+};
+
+type BotAuthorEntry = {
+  role?: unknown;
+  login?: unknown;
+  merge_app?: unknown;
+};
+
+/** Removes HTML comments so unfilled template instructions do not count as verdicts. */
+function stripHtmlComments(body: string): string {
+  return body.replace(/<!--[\s\S]*?-->/g, '');
+}
+
+/** Normalizes a path string taken from a PR body (stripping backticks, quotes, and leading `./`). */
+function cleanBodyPath(raw: string): string {
+  const trimmed = raw.trim().replace(/^['"`]+|['"`]+$/g, '');
+  return toPosix(trimmed);
+}
+
+/** Extracts doc-review verdicts per file from a PR body (full verdict blocks and one-line/table rows under ## Doc review). */
+export function parseDocReviewVerdicts(prBody: string): Map<string, DocVerdict> {
+  const verdicts = new Map<string, DocVerdict>();
+  const cleaned = stripHtmlComments(prBody).replace(/\r\n/g, '\n');
+  const lines = cleaned.split('\n');
+
+  // Pass 1: one-line and Markdown table entries strictly inside a Doc review heading section.
+  const headingRe = /^(#{1,6})\s+(.*)$/;
+  const docReviewHeadingRe = /^doc\s+reviews?$/i;
+  const listEntryRe = /^\s*(?:[-*+]|\d+[.)])?\s*`?([A-Za-z0-9_./-]+\.md)`?\s*(?:[:—–-]|->|\()\s*(?:VERDICT:\s*)?`?(pass|fixed|needs-author)`?\b/i;
+  const tableEntryRe = /^\s*\|\s*`?([A-Za-z0-9_./-]+\.md)`?\s*\|\s*(?:VERDICT:\s*)?`?(pass|fixed|needs-author)`?\s*(?:\||$)/i;
+
+  let docReviewLevel = 0;
+  for (const line of lines) {
+    const hMatch = headingRe.exec(line.trim());
+    if (hMatch !== null) {
+      const level = (hMatch[1] ?? '#').length;
+      const title = (hMatch[2] ?? '').trim();
+      if (docReviewHeadingRe.test(title)) {
+        docReviewLevel = level;
+      } else if (docReviewLevel > 0 && level <= docReviewLevel) {
+        docReviewLevel = 0;
+      }
+      continue;
+    }
+    if (docReviewLevel === 0) continue;
+    if (/^\s*(?:VERDICT|FILE):/i.test(line)) continue;
+    const match = tableEntryRe.exec(line) ?? listEntryRe.exec(line);
+    if (match !== null) {
+      const mdPath = cleanBodyPath(match[1] ?? '');
+      const verdict = (match[2] ?? '').toLowerCase() as DocVerdict;
+      verdicts.set(mdPath, verdict);
+    }
+  }
+
+  // Pass 2: structured doc-reviewer.md blocks (`VERDICT: ...` paired with `FILE: ...` within a block).
+  let pendingVerdict: { verdict: DocVerdict; line: number } | undefined;
+  let pendingFile: { file: string; line: number } | undefined;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = (lines[i] ?? '').trim();
+    if (line === '' || line.startsWith('```') || line.startsWith('~~~')) {
+      pendingVerdict = undefined;
+      pendingFile = undefined;
+      continue;
+    }
+
+    const vMatch = /^VERDICT:\s*(pass|fixed|needs-author)\b/i.exec(line);
+    if (vMatch !== null) {
+      const verdict = (vMatch[1] ?? '').toLowerCase() as DocVerdict;
+      if (pendingFile !== undefined && i - pendingFile.line <= 6) {
+        verdicts.set(pendingFile.file, verdict);
+        pendingFile = undefined;
+        pendingVerdict = undefined;
+      } else {
+        pendingVerdict = { verdict, line: i };
+      }
+      continue;
+    }
+
+    const fMatch = /^FILE:\s*(.+)$/i.exec(line);
+    if (fMatch !== null) {
+      const file = cleanBodyPath(fMatch[1] ?? '');
+      if (pendingVerdict !== undefined && i - pendingVerdict.line <= 6) {
+        verdicts.set(file, pendingVerdict.verdict);
+        pendingVerdict = undefined;
+        pendingFile = undefined;
+      } else {
+        pendingFile = { file, line: i };
+      }
+    }
+  }
+
+  return verdicts;
+}
+
+/** True when `prAuthorLogin` matches a release-tool bot in `.github/bot-authors.json` (REQ-BLD-055). */
+export function isReleaseToolAuthor(root: string, prAuthorLogin: string | undefined, botAuthorsPath?: string): boolean {
+  if (prAuthorLogin === undefined || prAuthorLogin.trim() === '') return false;
+  const login = prAuthorLogin.trim().toLowerCase();
+  const absPath = botAuthorsPath !== undefined ? path.resolve(botAuthorsPath) : path.join(root, ...DEFAULT_BOT_AUTHORS.split('/'));
+  if (!fs.existsSync(absPath)) return false;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fs.readFileSync(absPath, 'utf8'));
+  } catch (err) {
+    throw new Error(`invalid JSON in ${absPath}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (typeof parsed !== 'object' || parsed === null || !Array.isArray((parsed as { bots?: unknown }).bots)) {
+    throw new Error(`malformed bot allow-list in ${absPath}: expected a JSON object with a "bots" array`);
+  }
+  const bots = (parsed as { bots: unknown[] }).bots as BotAuthorEntry[];
+
+  for (const bot of bots) {
+    if (typeof bot !== 'object' || bot === null) continue;
+    const botLogin = typeof bot.login === 'string' ? bot.login.trim().toLowerCase() : '';
+    if (botLogin !== login) continue;
+    const role = typeof bot.role === 'string' ? bot.role.trim().toLowerCase() : '';
+    if (role === 'dependabot') return false;
+    if (RELEASE_ROLES.has(role) || bot.merge_app === true) return true;
+  }
+  return false;
+}
+
+/** Verifies every changed non-exempt Markdown file has a passing doc-review verdict in `prBody` (REQ-HRN-016). */
+export function checkPrDocReviews(input: PrDocReviewInput): PrDocReviewResult {
+  const root = input.root ?? REPO_ROOT;
+  const releaseToolPr = isReleaseToolAuthor(root, input.prAuthorLogin, input.botAuthorsPath);
+  const verdicts = parseDocReviewVerdicts(input.prBody);
+
+  const mdFiles = [...new Set(input.changedFiles.map(toPosix).filter((f) => f.toLowerCase().endsWith('.md')))].sort();
+  const checkedFiles: string[] = [];
+  const exemptFiles: string[] = [];
+  const findings: PrDocReviewFinding[] = [];
+
+  for (const file of mdFiles) {
+    if (isGeneratedMarkdownPath(file)) {
+      exemptFiles.push(file);
+      continue;
+    }
+    if (file === 'CHANGELOG.md' && releaseToolPr) {
+      exemptFiles.push(file);
+      continue;
+    }
+    checkedFiles.push(file);
+    const verdict = verdicts.get(file);
+    if (verdict === undefined) {
+      findings.push({
+        file,
+        reason: `${file} changed in this pull request without a doc-review verdict in the PR body`,
+        action: `Run agents/prompts/doc-reviewer.md independently on ${file} and record its verdict (pass or fixed) in the PR body under ## Doc review.`,
+      });
+    } else if (verdict === 'needs-author') {
+      findings.push({
+        file,
+        reason: `${file} has doc-review verdict "needs-author"`,
+        action: `Resolve the doc reviewer's open questions for ${file}, re-run agents/prompts/doc-reviewer.md, and update the PR body with a pass or fixed verdict.`,
+      });
+    }
+  }
+
+  return {
+    ok: findings.length === 0,
+    checkedFiles,
+    exemptFiles,
+    verdicts,
+    findings,
+  };
+}
+
+/** Formats PR doc-review check output with actionable D40ff-008 guidance. */
+export function formatPrDocReviewReport(result: PrDocReviewResult): string {
+  if (result.ok) {
+    return `ci:doc-review: clean (${result.checkedFiles.length} checked, ${result.exemptFiles.length} exempt)\n`;
+  }
+  const lines = result.findings.map((f) => `REQ-HRN-016 ${f.file}: ${f.reason}. Action: ${f.action}`);
+  return `${lines.join('\n')}\n`;
+}
+
+function changedFilesFromGitRange(root: string, range: string): string[] {
+  const r = spawnSync('git', ['-C', root, 'diff', '--name-only', '--diff-filter=ACMR', range], {
+    encoding: 'utf8',
+    maxBuffer: 1 << 24,
+  });
+  if (r.status !== 0) {
+    throw new Error(`git diff failed for range ${range}: ${(r.stderr ?? '').trim()}`);
+  }
+  return (r.stdout ?? '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l !== '');
+}
+
+const USAGE = `Usage: node tools/md-lint/src/pr-review-check.ts [options]
+
+Verifies that every changed non-exempt Markdown file has a passing doc-review
+verdict in the pull request body (RFC-0005 REQ-HRN-016, D7141-081, RFC-0008
+REQ-BLD-055).
+
+Options:
+  --root <dir>          Repository root (defaults to this repository).
+  --event <file>        GitHub Actions pull_request event JSON (reads PR body
+                        and pull_request.user.login, never GITHUB_ACTOR).
+  --body-file <file>    File containing the pull request body text.
+  --author <login>      Pull request author login (overrides event JSON).
+  --files <a,b,...>     Comma-separated list of changed file paths.
+  --file <path>         One changed file path (repeatable).
+  --range <base..head>  Read changed files from git diff --diff-filter=ACMR.
+  --bot-authors <file>  Path to bot-authors.json (default: .github/bot-authors.json).
+  --help, -h            Print this text.
+
+Exit codes: 0 clean, 1 missing or non-passing verdicts, 2 usage error, 3 internal error.
+`;
+
+type CliOptions = {
+  root: string;
+  eventPath?: string;
+  bodyFile?: string;
+  author?: string;
+  files: string[];
+  range?: string;
+  botAuthorsPath?: string;
+};
+
+function parseArgs(args: string[]): CliOptions | { help: true } | { error: string } {
+  const opts: CliOptions = { root: REPO_ROOT, files: [] };
+  const needValue = (val: string | undefined): string | undefined => (val === undefined || val === '' ? undefined : val);
+
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === '--help' || arg === '-h') return { help: true };
+    if (arg === '--root') {
+      const v = needValue(args[i + 1]);
+      if (v === undefined) return { error: '--root requires a directory path' };
+      opts.root = path.resolve(v);
+      i += 1;
+    } else if (arg === '--event') {
+      const v = needValue(args[i + 1]);
+      if (v === undefined) return { error: '--event requires a file path' };
+      opts.eventPath = path.resolve(v);
+      i += 1;
+    } else if (arg === '--body-file') {
+      const v = needValue(args[i + 1]);
+      if (v === undefined) return { error: '--body-file requires a file path' };
+      opts.bodyFile = path.resolve(v);
+      i += 1;
+    } else if (arg === '--author') {
+      const v = needValue(args[i + 1]);
+      if (v === undefined) return { error: '--author requires a login' };
+      opts.author = v;
+      i += 1;
+    } else if (arg === '--files') {
+      const v = needValue(args[i + 1]);
+      if (v === undefined) return { error: '--files requires a comma-separated list' };
+      opts.files.push(
+        ...v
+          .split(',')
+          .map((s) => s.trim())
+          .filter((s) => s !== ''),
+      );
+      i += 1;
+    } else if (arg === '--file') {
+      const v = needValue(args[i + 1]);
+      if (v === undefined) return { error: '--file requires a path' };
+      opts.files.push(v);
+      i += 1;
+    } else if (arg === '--range') {
+      const v = needValue(args[i + 1]);
+      if (v === undefined) return { error: '--range requires a git commit range' };
+      opts.range = v;
+      i += 1;
+    } else if (arg === '--bot-authors') {
+      const v = needValue(args[i + 1]);
+      if (v === undefined) return { error: '--bot-authors requires a file path' };
+      opts.botAuthorsPath = path.resolve(v);
+      i += 1;
+    } else {
+      return { error: `unknown argument: ${arg}` };
+    }
+  }
+  return opts;
+}
+
+function main(args: string[]): number {
+  const parsed = parseArgs(args);
+  if ('help' in parsed) {
+    process.stdout.write(USAGE);
+    return 0;
+  }
+  if ('error' in parsed) {
+    process.stderr.write(`${parsed.error}\n\n${USAGE}`);
+    return 2;
+  }
+
+  if (parsed.eventPath !== undefined && !fs.existsSync(parsed.eventPath)) {
+    process.stderr.write(`--event file does not exist: ${parsed.eventPath}\n\n${USAGE}`);
+    return 2;
+  }
+  if (parsed.bodyFile !== undefined && !fs.existsSync(parsed.bodyFile)) {
+    process.stderr.write(`--body-file does not exist: ${parsed.bodyFile}\n\n${USAGE}`);
+    return 2;
+  }
+  if (parsed.files.length === 0 && parsed.range === undefined) {
+    process.stderr.write(`missing changed files: pass --files, --file, or --range\n\n${USAGE}`);
+    return 2;
+  }
+
+  let prBody = '';
+  let prAuthorLogin = parsed.author;
+
+  const eventFile = parsed.eventPath ?? process.env.GITHUB_EVENT_PATH;
+  if (eventFile !== undefined && eventFile !== '' && fs.existsSync(eventFile)) {
+    const rawEvent = JSON.parse(fs.readFileSync(eventFile, 'utf8')) as {
+      pull_request?: { body?: unknown; user?: { login?: unknown } };
+    };
+    if (typeof rawEvent.pull_request?.body === 'string') {
+      prBody = rawEvent.pull_request.body;
+    }
+    if (prAuthorLogin === undefined && typeof rawEvent.pull_request?.user?.login === 'string') {
+      prAuthorLogin = rawEvent.pull_request.user.login;
+    }
+  }
+
+  if (parsed.bodyFile !== undefined) {
+    prBody = fs.readFileSync(parsed.bodyFile, 'utf8');
+  }
+
+  const changedFiles = [...parsed.files];
+  if (parsed.range !== undefined) {
+    changedFiles.push(...changedFilesFromGitRange(parsed.root, parsed.range));
+  }
+
+  const result = checkPrDocReviews({
+    root: parsed.root,
+    changedFiles,
+    prBody,
+    prAuthorLogin,
+    botAuthorsPath: parsed.botAuthorsPath,
+  });
+  const report = formatPrDocReviewReport(result);
+  if (result.ok) {
+    process.stdout.write(report);
+    return 0;
+  }
+  process.stderr.write(report);
+  return 1;
+}
+
+if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    process.exitCode = main(process.argv.slice(2));
+  } catch (err) {
+    process.stderr.write(`ci:doc-review: internal error: ${err instanceof Error ? err.message : String(err)}\n`);
+    process.exitCode = 3;
+  }
 }
