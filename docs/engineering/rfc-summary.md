@@ -34,7 +34,7 @@ with React and a virtualized list, formats message Markdown through an
 allow-list of elements, and shows provenance on every line and in an on-screen
 band for screenshots. Fetching updates from the project's GitHub Releases is the
 one network access the product makes (D7141-061): one update process does it
-([RFC-0010](0010-updates.md)), and the CLI never touches the network.
+([RFC-0010](../../rfcs/0010-updates.md)), and the CLI never touches the network.
 
 - Does `webUtils.getPathForFile` return a dropped directory's path?
 - Are 1 s and 500 ms right for the reference machine?
@@ -84,13 +84,14 @@ Requirements: REQ-ING-001 to 038; REQ-SEC-100 to 109
 Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0012
 
 An adapter turns one harness's files into the records of
-[RFC-0002](0002-data-model-provenance-dedup.md). viewsesh v0.1 ships four:
-Claude Code, the Cursor agent CLI (1.x and 2.x), Antigravity and Codex CLI. Path
-rules decide which files are claimed, without opening any; content decides which
-adapter parses a claimed file. Each adapter maps every line or SQLite row to
-exactly one record, derives transcript identity from content, publishes a field
-catalog, verifies the hashes its harness writes, and keeps what it cannot
-interpret. Adapters open no path, decrypt nothing and call no harness.
+[RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md). viewsesh v0.1 ships
+four: Claude Code, the Cursor agent CLI (1.x and 2.x), Antigravity and Codex
+CLI. Path rules decide which files are claimed, without opening any; content
+decides which adapter parses a claimed file. Each adapter maps every line or
+SQLite row to exactly one record, derives transcript identity from content,
+publishes a field catalog, verifies the hashes its harness writes, and keeps
+what it cannot interpret. Adapters open no path, decrypt nothing and call no
+harness.
 
 - Records for compressed Codex rollouts?
 - Two plain transcripts that begin with the same line share an anonymous
@@ -114,18 +115,21 @@ Links out: 0001, 0002, 0003, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012,
 
 One table names every threat to viewsesh, its users and the repository, and maps
 each to the requirements that defend against it or to the risk that remains. It
-cross-checks the security requirements of [RFC-0001](0001-architecture.md),
-[RFC-0002](0002-data-model-provenance-dedup.md),
-[RFC-0003](0003-ingest-adapters.md),
-[RFC-0006](0006-exports-and-bates-numbering.md),
-[RFC-0009](0009-session-exports.md), [RFC-0010](0010-updates.md),
-[RFC-0011](0011-user-interface.md), [RFC-0012](0012-search.md) and
-[RFC-0013](0013-application-files-and-logging.md), maps the repository
-requirements of [RFC-0005](0005-agent-harness.md),
-[RFC-0007](0007-agent-attestation.md),
-[RFC-0008](0008-repository-build-release.md) and
-[RFC-0014](0014-harness-evaluation.md), and adds requirements for two areas they
-leave open: the supply chain, and the agents that build viewsesh.
+cross-checks the security requirements of
+[RFC-0001](../../rfcs/0001-architecture.md),
+[RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md),
+[RFC-0003](../../rfcs/0003-ingest-adapters.md),
+[RFC-0006](../../rfcs/0006-exports-and-bates-numbering.md),
+[RFC-0009](../../rfcs/0009-session-exports.md),
+[RFC-0010](../../rfcs/0010-updates.md),
+[RFC-0011](../../rfcs/0011-user-interface.md),
+[RFC-0012](../../rfcs/0012-search.md) and
+[RFC-0013](../../rfcs/0013-application-files-and-logging.md), maps the
+repository requirements of [RFC-0005](../../rfcs/0005-agent-harness.md),
+[RFC-0007](../../rfcs/0007-agent-attestation.md),
+[RFC-0008](../../rfcs/0008-repository-build-release.md) and
+[RFC-0014](../../rfcs/0014-harness-evaluation.md), and adds requirements for two
+areas they leave open: the supply chain, and the agents that build viewsesh.
 
 - Should issue and PR comments be scanned for transcript content (T15)?
 
@@ -232,10 +236,10 @@ qualify (D7141-094). One desktop app builds every OS's artifacts. Releases carry
 one version for the whole repository, a build identity that names the commit,
 and an artifact set per supported OS and architecture, published only with the
 maintainer's approval. This RFC fixes the project's naming conventions and
-amends the accepted [RFC-0000](0000-rfc-process.md), which by its own rule
-changes only through a new RFC (Design, "Amendments to RFC-0000"): how an RFC is
-accepted, the requirement area `BLD` (repository, build, CI and release), and
-the traceability rule (REQ-BLD-041, 042).
+amends the accepted [RFC-0000](../../rfcs/0000-rfc-process.md), which by its own
+rule changes only through a new RFC (Design, "Amendments to RFC-0000"): how an
+RFC is accepted, the requirement area `BLD` (repository, build, CI and release),
+and the traceability rule (REQ-BLD-041, 042).
 
 - Which installers ship in v0.1?
 - How does the Linux `.zip` start with Chromium's sandbox on, since a zip cannot
@@ -262,9 +266,9 @@ File > Export writes one or many whole sessions as HTML, Markdown or JSON. One
 session becomes one folder; several become one folder inside one zip file.
 Inside, every session is one file, all in one directory, with each session's
 data and custody files in a `data/` subdirectory. Each session is its own export
-in the sense of [RFC-0002](0002-data-model-provenance-dedup.md), so a session
-file with its `data/` files verifies without the rest. HTML and Markdown show
-message content formatted by the app's own renderer (D7141-072); Markdown
+in the sense of [RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md), so a
+session file with its `data/` files verifies without the rest. HTML and Markdown
+show message content formatted by the app's own renderer (D7141-072); Markdown
 carries it as Markdown that cannot run, load or forge anything in the viewers
 this RFC's tests cover. The CLI writes the same session, data and index files as
 the app, byte for byte (REQ-EXP-220). File and entry names come only from fixed
@@ -315,12 +319,13 @@ Links out: 0001, 0002, 0004, 0008, 0009, 0010, 0012, 0013 | Linked by: 0004,
 0012, 0013
 
 The desktop app is one main window: a library pane that lists sessions, the
-session view with its provenance band ([RFC-0001](0001-architecture.md)), a
-detail panel for a record's provenance and raw bytes, a toolbar and a status
-bar. This RFC names the screens and how the user moves between them, the
-application menu on each OS, the keyboard model, the settings and where they are
-kept, light, dark and forced-colours theming, and how the app meets WCAG 2.2 AA
-(D7141-060), read for desktop software through W3C's WCAG2ICT note.
+session view with its provenance band
+([RFC-0001](../../rfcs/0001-architecture.md)), a detail panel for a record's
+provenance and raw bytes, a toolbar and a status bar. This RFC names the screens
+and how the user moves between them, the application menu on each OS, the
+keyboard model, the settings and where they are kept, light, dark and
+forced-colours theming, and how the app meets WCAG 2.2 AA (D7141-060), read for
+desktop software through W3C's WCAG2ICT note.
 
 - Which session-view role and keys?
 - Does `page.emulateMedia` reach an Electron window for forced colours and
@@ -408,21 +413,21 @@ Requirements: REQ-HRN-200 to 249
 Links out: 0004, 0005, 0007, 0008, 0010, 0012 | Linked by: 0004, 0005, 0008,
 0015
 
-The harness artifacts of [RFC-0005](0005-agent-harness.md) (guides, area rules,
-hooks, skills, saved prompts, permission rules) are tested in three tiers. A
-deterministic tier runs in `npm run check` on every pull request, offline:
-golden files, a must-fail proof per guard rule, permission-rule examples, skill
-lint and a size budget for the text every session loads. A live-loading tier
-runs real headless Claude Code, agent CLI and Antigravity (`agy -p`) sessions in
-a throwaway repository and checks which instructions and hooks loaded for which
-file. A behavioural tier runs scripted tasks several times per harness and
-model, grades them by code, and compares each changed rule with its previous
-version. The live and behavioural tiers run each harness's command-line tool in
-print mode on the maintainer's machine and subscriptions, with the most
-cost-efficient model that serves the case, after every change to a harness
-artifact and weekly (D7141-124, D40ff-001). Claude Code's also run in CI, signed
-in through GitHub OIDC workload identity federation, since CI holds no
-subscription token (D7141-142, D7141-143).
+The harness artifacts of [RFC-0005](../../rfcs/0005-agent-harness.md) (guides,
+area rules, hooks, skills, saved prompts, permission rules) are tested in three
+tiers. A deterministic tier runs in `npm run check` on every pull request,
+offline: golden files, a must-fail proof per guard rule, permission-rule
+examples, skill lint and a size budget for the text every session loads. A
+live-loading tier runs real headless Claude Code, agent CLI and Antigravity
+(`agy -p`) sessions in a throwaway repository and checks which instructions and
+hooks loaded for which file. A behavioural tier runs scripted tasks several
+times per harness and model, grades them by code, and compares each changed rule
+with its previous version. The live and behavioural tiers run each harness's
+command-line tool in print mode on the maintainer's machine and subscriptions,
+with the most cost-efficient model that serves the case, after every change to a
+harness artifact and weekly (D7141-124, D40ff-001). Claude Code's also run in
+CI, signed in through GitHub OIDC workload identity federation, since CI holds
+no subscription token (D7141-142, D7141-143).
 
 - Budget, cadence and credentials (RFI 05fc-2, asked as RFI 7141-112).
 - Anthropic's advice to "Avoid boosters (IMPORTANT, MUST, CRITICAL)"
@@ -447,17 +452,18 @@ Links out: 0000, 0004, 0005, 0007, 0008, 0014 | Linked by: none
 
 This RFC formalizes viewsesh's binding agentic engineering workflow as testable
 EARS requirements under the new `PRC` requirement area (amending
-[RFC-0000](0000-rfc-process.md)'s area list). It replaces the informal authority
-of [agentic development](../docs/engineering/agentic-development.md), which
+[RFC-0000](../../rfcs/0000-rfc-process.md)'s area list). It replaces the
+informal authority of [agentic development](agentic-development.md), which
 becomes non-authoritative reference material (D40ff-006). It covers pull request
 provenance and metadata, risk tiers with raised soft size thresholds,
 independent review and compliance verification gates, actionable failure
 conditions, oracle discipline, delegation, worktree isolation, progress logging
-and session handoff, while linking to [RFC-0005](0005-agent-harness.md),
-[RFC-0007](0007-agent-attestation.md),
-[RFC-0008](0008-repository-build-release.md) and
-[RFC-0014](0014-harness-evaluation.md) for harness, attestation, CI and
-evaluation mechanics.
+and session handoff, while linking to
+[RFC-0005](../../rfcs/0005-agent-harness.md),
+[RFC-0007](../../rfcs/0007-agent-attestation.md),
+[RFC-0008](../../rfcs/0008-repository-build-release.md) and
+[RFC-0014](../../rfcs/0014-harness-evaluation.md) for harness, attestation, CI
+and evaluation mechanics.
 
 - Should `ci:pr-metadata` (REQ-PRC-001 to 003, 026) and RFC-0005's REQ-HRN-016
   doc-review check share one script under `tools/ci`?

@@ -2,6 +2,7 @@
 // 043, 046..052, 058, 059, 066, 069, 250..254, 258..261, 265, 268..272, 275,
 // 276, 280, 281, 283, 284 (RFC-0005). Plain Node 26 built-ins only.
 
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -324,7 +325,7 @@ function yamlString(value: string): string {
 }
 
 /** Rewrites relative Markdown link targets outside code blocks and inline code spans. */
-function rewriteLinksRelativeToRoot(markdown: string, sourceDirPosix: string): string {
+function rewriteLinksRelativeToTarget(markdown: string, sourceDirPosix: string, targetDirPosix = ''): string {
   const normalized = markdown.replace(/\r\n/g, '\n');
   const lines = normalized.split('\n');
   const out: string[] = [];
@@ -346,12 +347,12 @@ function rewriteLinksRelativeToRoot(markdown: string, sourceDirPosix: string): s
       out.push(line);
       continue;
     }
-    out.push(rewriteLineLinksOutsideInlineCode(line, sourceDirPosix));
+    out.push(rewriteLineLinksOutsideInlineCode(line, sourceDirPosix, targetDirPosix));
   }
   return out.join('\n');
 }
 
-function rewriteLineLinksOutsideInlineCode(line: string, sourceDirPosix: string): string {
+function rewriteLineLinksOutsideInlineCode(line: string, sourceDirPosix: string, targetDirPosix: string): string {
   let result = '';
   let i = 0;
   while (i < line.length) {
@@ -370,14 +371,14 @@ function rewriteLineLinksOutsideInlineCode(line: string, sourceDirPosix: string)
     }
     const nextTick = line.indexOf('`', i);
     const segment = nextTick === -1 ? line.slice(i) : line.slice(i, nextTick);
-    result += rewriteSegmentLinks(segment, sourceDirPosix);
+    result += rewriteSegmentLinks(segment, sourceDirPosix, targetDirPosix);
     if (nextTick === -1) break;
     i = nextTick;
   }
   return result;
 }
 
-function rewriteSegmentLinks(segment: string, sourceDirPosix: string): string {
+function rewriteSegmentLinks(segment: string, sourceDirPosix: string, targetDirPosix: string): string {
   return segment.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (full, label: string, target: string) => {
     if (target.startsWith('#') || target.startsWith('/') || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target)) {
       return full;
@@ -386,7 +387,8 @@ function rewriteSegmentLinks(segment: string, sourceDirPosix: string): string {
     const filePart = suffixIdx === -1 ? target : target.slice(0, suffixIdx);
     const suffix = suffixIdx === -1 ? '' : target.slice(suffixIdx);
     if (filePart === '') return full;
-    const rewritten = path.posix.normalize(path.posix.join(sourceDirPosix, filePart));
+    const fromRoot = path.posix.normalize(path.posix.join(sourceDirPosix, filePart));
+    const rewritten = targetDirPosix === '' ? fromRoot : path.posix.relative(targetDirPosix, fromRoot) || '.';
     return `[${label}](${rewritten}${suffix})`;
   });
 }
@@ -678,6 +680,17 @@ function readRef(root: string, ref: string, expected: Map<string, Buffer>): stri
 }
 
 function listFilesUnderRoots(root: string, roots: readonly string[]): string[] {
+  const existingRoots = roots.filter((dir) => fs.existsSync(absPath(root, dir)));
+  if (existingRoots.length === 0) return [];
+  if (fs.existsSync(path.join(root, '.git'))) {
+    const raw = execFileSync('git', ['-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...existingRoots], {
+      encoding: 'utf8',
+    });
+    return raw
+      .split('\0')
+      .filter((rel) => rel !== '' && fs.existsSync(absPath(root, rel)))
+      .sort();
+  }
   const out: string[] = [];
   const walk = (rel: string): void => {
     for (const e of fs.readdirSync(absPath(root, rel), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -686,7 +699,7 @@ function listFilesUnderRoots(root: string, roots: readonly string[]): string[] {
       } else if (e.isFile() || e.isSymbolicLink()) out.push(`${rel}/${e.name}`);
     }
   };
-  for (const dir of roots) if (fs.existsSync(absPath(root, dir))) walk(dir);
+  for (const dir of existingRoots) walk(dir);
   return out;
 }
 
@@ -743,7 +756,9 @@ function generateRfcSummary(root: string, expected: Map<string, Buffer>, errors:
   for (const rfc of indexed) {
     const full = absPath(root, rfc.relPath);
     if (!fs.existsSync(full)) {
-      errors.push(`REQ-HRN-259 ${rfc.relPath}: indexed RFC file is missing. Restore it before syncing.`);
+      errors.push(
+        `REQ-HRN-259 ${rfc.relPath}: indexed RFC file is missing. Restore ${rfc.relPath} or remove its row from rfcs/README.md before running npm run agents:sync.`,
+      );
       continue;
     }
     const raw = fs.readFileSync(full, 'utf8');
@@ -766,9 +781,16 @@ function generateRfcSummary(root: string, expected: Map<string, Buffer>, errors:
       }
     }
     const summary = sumLines.join(' ').trim();
-    if (titleM === null || titleM[1].trim() === '') errors.push(`REQ-HRN-259 ${rfc.relPath}: missing required title (# RFC-${rfc.num}: <title>).`);
-    if (statusLine === undefined) errors.push(`REQ-HRN-259 ${rfc.relPath}: missing required status (- Status: ...).`);
-    if (summary === '') errors.push(`REQ-HRN-259 ${rfc.relPath}: missing required summary (## Summary first paragraph).`);
+    if (titleM === null || titleM[1].trim() === '')
+      errors.push(
+        `REQ-HRN-259 ${rfc.relPath}: missing required title (# RFC-${rfc.num}: <title>). Add a level-1 "# RFC-${rfc.num}: <title>" heading before running npm run agents:sync.`,
+      );
+    if (statusLine === undefined)
+      errors.push(`REQ-HRN-259 ${rfc.relPath}: missing required status (- Status: ...). Add a "- Status: <status>" line before running npm run agents:sync.`);
+    if (summary === '')
+      errors.push(
+        `REQ-HRN-259 ${rfc.relPath}: missing required summary (## Summary first paragraph). Add a "## Summary" section with a lead paragraph before running npm run agents:sync.`,
+      );
     if (titleM === null || titleM[1].trim() === '' || statusLine === undefined || summary === '') continue;
 
     let version = 'unversioned';
@@ -832,11 +854,11 @@ function generateRfcSummary(root: string, expected: Map<string, Buffer>, errors:
       '',
       wrapText(`Links out: ${outLinks} | Linked by: ${inLinks}`),
       '',
-      wrapText(p.summary),
+      wrapText(rewriteLinksRelativeToTarget(p.summary, 'rfcs', 'docs/engineering')),
       '',
     ];
     if (p.qs.length > 0) {
-      for (const q of p.qs) lines.push(wrapText(q, 80, '- ', '  '));
+      for (const q of p.qs) lines.push(wrapText(rewriteLinksRelativeToTarget(q, 'rfcs', 'docs/engineering'), 80, '- ', '  '));
       lines.push('');
     }
     return { num: p.rfc.num, text: lines.join('\n') };
@@ -854,29 +876,77 @@ function generateRfcSummary(root: string, expected: Map<string, Buffer>, errors:
         ? `entry exceeds ${RFC_ENTRY_MAX} chars (${over.map((e) => `RFC-${e.num}`).join(', ')})`
         : `file ${doc.length} chars exceeds ${RFC_FILE_MAX}`;
     errors.push(
-      `REQ-HRN-260 docs/engineering/rfc-summary.md: ${why}:\n${sizes}\nShorten the oversized Summary or open questions, or raise the cap in RFC-0005.`,
+      `REQ-HRN-260 docs/engineering/rfc-summary.md: ${why}:\n${sizes}\nShorten the oversized Summary or open questions, or raise the cap in RFC-0005 before running npm run agents:sync.`,
     );
   }
   expected.set('docs/engineering/rfc-summary.md', Buffer.from(doc, 'utf8'));
   return indexed;
 }
 
+function validateReqReferences(relSource: string, texts: readonly string[], validReq: Set<string>, errors: string[], reportedReqs: Set<string>): void {
+  const reportedRanges = new Set<string>();
+  const rangeRe = /`?\b(REQ-[A-Z]+)-(\d{3,})\b`?\s+(?:to|[-–—]|\.\.)\s+`?(?:(REQ-[A-Z]+)-)?(\d{3,})\b`?/g;
+  const singleRe = /\b(REQ-[A-Z]+-\d{3,})\b/g;
+
+  for (const raw of texts) {
+    const norm = raw.replace(/\s+/g, ' ');
+    for (const m of norm.matchAll(rangeRe)) {
+      const area = m[1];
+      const startStr = m[2];
+      const endArea = m[3] ?? area;
+      const endStr = m[4];
+      const startId = `${area}-${startStr}`;
+      const endId = `${endArea}-${endStr}`;
+      const startNum = Number.parseInt(startStr, 10);
+      const endNum = Number.parseInt(endStr, 10);
+      if (endArea !== area || startNum > endNum || !validReq.has(startId) || !validReq.has(endId)) {
+        const rangeKey = `${startId}..${endId}`;
+        if (!reportedRanges.has(rangeKey)) {
+          reportedRanges.add(rangeKey);
+          errors.push(
+            `REQ-HRN-048 ${relSource}: unresolved requirement range ${startId} to ${endId}. Fix the range endpoints to match an RFC requirement table before running npm run agents:sync.`,
+          );
+        }
+        if (!validReq.has(startId)) reportedReqs.add(startId);
+        if (!validReq.has(endId)) reportedReqs.add(endId);
+      }
+    }
+    for (const m of norm.matchAll(singleRe)) {
+      const id = m[1];
+      if (!validReq.has(id) && !reportedReqs.has(id)) {
+        reportedReqs.add(id);
+        errors.push(
+          `REQ-HRN-048 ${relSource}: unresolved requirement ${id}. Update the requirement ID to match an RFC requirement table before running npm run agents:sync.`,
+        );
+      }
+    }
+  }
+}
+
 function validateAndGenerateFullMode(root: string, parsedRules: Map<string, ParsedRule>, expected: Map<string, Buffer>, errors: string[]): void {
   const hardRules: HardRule[] = [];
   try {
     const parsed: unknown = JSON.parse(fs.readFileSync(absPath(root, 'agents/hard-rules.json'), 'utf8'));
-    if (!Array.isArray(parsed)) errors.push('REQ-HRN-051 agents/hard-rules.json: expected a JSON array.');
+    if (!Array.isArray(parsed))
+      errors.push(
+        'REQ-HRN-051 agents/hard-rules.json: expected a JSON array. Replace the root value with a JSON array of hard-rule objects before running npm run agents:sync.',
+      );
     else {
       for (const item of parsed as Record<string, unknown>[]) {
         const id = typeof item.id === 'string' ? item.id.trim() : '';
         const sentence = typeof item.sentence === 'string' ? item.sentence.trim() : '';
         const check = typeof item.check === 'string' ? item.check.trim() : '';
-        if (id === '' || sentence === '' || !isValidCheck(check)) errors.push(`REQ-HRN-051 agents/hard-rules.json: invalid entry "${id || '(missing)'}".`);
+        if (id === '' || sentence === '' || !isValidCheck(check))
+          errors.push(
+            `REQ-HRN-051 agents/hard-rules.json: invalid entry "${id || '(missing)'}". Set non-empty id, sentence, and valid check (REQ-*, review, or unenforced) before running npm run agents:sync.`,
+          );
         else hardRules.push({ id, sentence, check });
       }
     }
   } catch (err) {
-    errors.push(`REQ-HRN-051 agents/hard-rules.json: invalid JSON (${err instanceof Error ? err.message : String(err)}).`);
+    errors.push(
+      `REQ-HRN-051 agents/hard-rules.json: invalid JSON (${err instanceof Error ? err.message : String(err)}). Fix the JSON syntax in agents/hard-rules.json before running npm run agents:sync.`,
+    );
   }
 
   const hrSec = fs.existsSync(absPath(root, 'AGENTS.md'))
@@ -885,20 +955,32 @@ function validateAndGenerateFullMode(root: string, parsedRules: Map<string, Pars
   const bullets = hrSec === undefined ? [] : extractBullets(hrSec).map(firstSentence);
   const bulletSet = new Set(bullets);
   const hrSentSet = new Set(hardRules.map((h) => h.sentence));
-  for (const b of bullets) if (!hrSentSet.has(b)) errors.push(`REQ-HRN-051 AGENTS.md: hard-rule bullet missing from agents/hard-rules.json: "${b}".`);
-  for (const h of hardRules) if (!bulletSet.has(h.sentence)) errors.push(`REQ-HRN-051 agents/hard-rules.json: orphan entry ${h.id} ("${h.sentence}").`);
+  for (const b of bullets)
+    if (!hrSentSet.has(b))
+      errors.push(
+        `REQ-HRN-051 AGENTS.md: hard-rule bullet missing from agents/hard-rules.json: "${b}". Add a matching entry to agents/hard-rules.json before running npm run agents:sync.`,
+      );
+  for (const h of hardRules)
+    if (!bulletSet.has(h.sentence))
+      errors.push(
+        `REQ-HRN-051 agents/hard-rules.json: orphan entry ${h.id} ("${h.sentence}"). Update or remove the entry in agents/hard-rules.json to match AGENTS.md before running npm run agents:sync.`,
+      );
 
   const areaRules: ParsedRule[] = [];
   const validInvs = new Map<string, InvariantEntry[]>();
   for (const area of AREA_RULES) {
     const rule = parsedRules.get(area);
     if (rule === undefined) {
-      errors.push(`${area === 'rfcs' ? 'REQ-HRN-046 REQ-HRN-261' : 'REQ-HRN-046'} agents/rules/${area}.md: required area rule is missing.`);
+      errors.push(
+        `${area === 'rfcs' ? 'REQ-HRN-046 REQ-HRN-261' : 'REQ-HRN-046'} agents/rules/${area}.md: required area rule is missing. Create agents/rules/${area}.md with the required frontmatter before running npm run agents:sync.`,
+      );
       continue;
     }
     areaRules.push(rule);
     if (area === 'rfcs' && (rule.paths.length !== 1 || rule.paths[0] !== 'rfcs/**')) {
-      errors.push('REQ-HRN-261 agents/rules/rfcs.md: paths must be ["rfcs/**"].');
+      errors.push(
+        'REQ-HRN-261 agents/rules/rfcs.md: paths must be ["rfcs/**"]. Set paths to ["rfcs/**"] in agents/rules/rfcs.md before running npm run agents:sync.',
+      );
     }
     const missing = [
       typeof rule.fields.description !== 'string' || rule.fields.description.trim() === '' ? 'description' : '',
@@ -908,22 +990,34 @@ function validateAndGenerateFullMode(root: string, parsedRules: Map<string, Pars
       !Array.isArray(rule.fields['read-first']) ? 'read-first' : '',
       rule.invariants.length === 0 ? 'invariants' : '',
     ].filter(Boolean);
-    if (missing.length > 0) errors.push(`REQ-HRN-046 ${rule.relSource}: missing frontmatter field(s): ${missing.join(', ')}.`);
+    if (missing.length > 0)
+      errors.push(
+        `REQ-HRN-046 ${rule.relSource}: missing frontmatter field(s): ${missing.join(', ')}. Add the missing frontmatter field(s) to ${rule.relSource} before running npm run agents:sync.`,
+      );
     const list: InvariantEntry[] = [];
     for (const inv of rule.invariants) {
       const id = (inv.id ?? '').trim();
       const text = (inv.rule ?? '').trim();
       const check = (inv.check ?? '').trim();
-      if (id === '' || text === '' || !isValidCheck(check)) errors.push(`REQ-HRN-046 ${rule.relSource}: invalid invariant "${id || '(missing)'}".`);
+      if (id === '' || text === '' || !isValidCheck(check))
+        errors.push(
+          `REQ-HRN-046 ${rule.relSource}: invalid invariant "${id || '(missing)'}". Set non-empty id, rule, and valid check (REQ-*, review, or unenforced) in ${rule.relSource} before running npm run agents:sync.`,
+        );
       else list.push({ id, rule: text, check });
     }
     validInvs.set(area, list);
-    if (rule.body.length > AREA_BODY_MAX_CHARS) errors.push(`REQ-HRN-049 ${rule.relSource}: body is ${rule.body.length} chars (limit ${AREA_BODY_MAX_CHARS}).`);
+    if (rule.body.length > AREA_BODY_MAX_CHARS)
+      errors.push(
+        `REQ-HRN-049 ${rule.relSource}: body is ${rule.body.length} chars (limit ${AREA_BODY_MAX_CHARS}). Trim the rule body or move detail into its governing RFC before running npm run agents:sync.`,
+      );
   }
 
   const areaMatchers = areaRules.flatMap((r) => r.paths.map(globToRegExp));
   const uncovered = listFilesUnderRoots(root, ['packages', 'apps', 'tools']).filter((rel) => !areaMatchers.some((re) => re.test(rel)));
-  if (uncovered.length > 0) errors.push(`REQ-HRN-047: file(s) match no area rule paths: ${uncovered.join(', ')}.`);
+  if (uncovered.length > 0)
+    errors.push(
+      `REQ-HRN-047: file(s) match no area rule paths: ${uncovered.join(', ')}. Add matching path patterns to an area rule under agents/rules/ before running npm run agents:sync.`,
+    );
 
   const coveredRfcs = new Set(areaRules.flatMap((r) => r.rfcs.map((ref) => ref.split('#')[0])));
   const rfcsDir = absPath(root, 'rfcs');
@@ -932,7 +1026,9 @@ function validateAndGenerateFullMode(root: string, parsedRules: Map<string, Pars
       if (!e.isFile() || !/^\d{4}-.+\.md$/.test(e.name) || e.name.startsWith('0000-')) continue;
       const rel = `rfcs/${e.name}`;
       if (/^- Status:\s*(?:Accepted|Implemented)\b/m.test(fs.readFileSync(absPath(root, rel), 'utf8')) && !coveredRfcs.has(rel)) {
-        errors.push(`REQ-HRN-069 ${rel}: Accepted/Implemented RFC is named in rfcs of no area rule.`);
+        errors.push(
+          `REQ-HRN-069 ${rel}: Accepted/Implemented RFC is named in rfcs of no area rule. Add ${rel} to the rfcs list of its governing area rule under agents/rules/ before running npm run agents:sync.`,
+        );
       }
     }
   }
@@ -1009,7 +1105,7 @@ function validateAndGenerateFullMode(root: string, parsedRules: Map<string, Pars
     ...mdTable(['Area', 'ID', 'Check', 'Status', 'Rule'], ['l', 'l', 'l', 'l', 'l'], invRows),
     '',
   ].join('\n');
-  expected.set('docs/engineering/rule-checks.md', Buffer.from(rcDoc, 'utf8'));
+  expected.set('docs/engineering/rule-checks.md', Buffer.from(rewriteLinksRelativeToTarget(rcDoc, '', 'docs/engineering'), 'utf8'));
 
   const validDec = new Set(
     fs.existsSync(absPath(root, 'docs/decisions.md'))
@@ -1031,20 +1127,46 @@ function validateAndGenerateFullMode(root: string, parsedRules: Map<string, Pars
   }
   const seenIds = new Map<string, string>();
   for (const h of hardRules) {
-    if (seenIds.has(h.id)) errors.push(`REQ-HRN-048 agents/hard-rules.json: duplicate ID ${h.id}.`);
+    if (seenIds.has(h.id))
+      errors.push(`REQ-HRN-048 agents/hard-rules.json: duplicate ID ${h.id}. Assign a unique ID in agents/hard-rules.json before running npm run agents:sync.`);
     else seenIds.set(h.id, 'agents/hard-rules.json');
+    if (h.check !== 'review' && h.check !== 'unenforced' && !validReq.has(h.check))
+      errors.push(
+        `REQ-HRN-048 agents/hard-rules.json: unresolved requirement ${h.check}. Update the requirement ID to match an RFC requirement table before running npm run agents:sync.`,
+      );
   }
   for (const r of areaRules) {
-    for (const d of r.decisions) if (!validDec.has(d)) errors.push(`REQ-HRN-048 ${r.relSource}: unresolved decision ${d}.`);
-    for (const p of r.principles) if (!validPri.has(p)) errors.push(`REQ-HRN-048 ${r.relSource}: unresolved principle ${p}.`);
+    for (const d of r.decisions)
+      if (!validDec.has(d))
+        errors.push(
+          `REQ-HRN-048 ${r.relSource}: unresolved decision ${d}. Update the decision ID to match docs/decisions.md before running npm run agents:sync.`,
+        );
+    for (const p of r.principles)
+      if (!validPri.has(p))
+        errors.push(
+          `REQ-HRN-048 ${r.relSource}: unresolved principle ${p}. Update the principle ID to match docs/design-principles.md before running npm run agents:sync.`,
+        );
     for (const ref of [...r.rfcs, ...r.readFirst])
-      if (readRef(root, ref, expected) === undefined) errors.push(`REQ-HRN-048 ${r.relSource}: unresolved reference ${ref}.`);
-    for (const inv of validInvs.get(r.name) ?? []) {
-      if (seenIds.has(inv.id)) errors.push(`REQ-HRN-048 ${r.relSource}: duplicate invariant ID ${inv.id} (also in ${seenIds.get(inv.id)}).`);
+      if (readRef(root, ref, expected) === undefined)
+        errors.push(
+          `REQ-HRN-048 ${r.relSource}: unresolved reference ${ref}. Update the path or heading fragment to an existing file and section before running npm run agents:sync.`,
+        );
+    const reportedReqs = new Set<string>();
+    const ruleInvs = validInvs.get(r.name) ?? [];
+    for (const inv of ruleInvs) {
+      if (seenIds.has(inv.id))
+        errors.push(
+          `REQ-HRN-048 ${r.relSource}: duplicate invariant ID ${inv.id} (also in ${seenIds.get(inv.id)}). Assign a unique invariant ID in ${r.relSource} before running npm run agents:sync.`,
+        );
       else seenIds.set(inv.id, r.relSource);
-      if (inv.check !== 'review' && inv.check !== 'unenforced' && !validReq.has(inv.check))
-        errors.push(`REQ-HRN-048 ${r.relSource}: unresolved requirement ${inv.check}.`);
+      if (inv.check !== 'review' && inv.check !== 'unenforced' && !validReq.has(inv.check)) {
+        reportedReqs.add(inv.check);
+        errors.push(
+          `REQ-HRN-048 ${r.relSource}: unresolved requirement ${inv.check}. Update the requirement ID to match an RFC requirement table before running npm run agents:sync.`,
+        );
+      }
     }
+    validateReqReferences(r.relSource, [stripFrontmatterAndCodeBlocks(r.body), ...ruleInvs.map((inv) => inv.rule)], validReq, errors, reportedReqs);
   }
 }
 
@@ -1067,31 +1189,47 @@ function validateAndGenerateProfiles(
     const base = e.name.slice(0, -3);
     const parsed = parseFrontmatter(fs.readFileSync(absPath(root, rel), 'utf8'));
     if (!parsed.valid) {
-      errors.push(`REQ-HRN-250 ${rel}: ${parsed.reason}.`);
+      errors.push(`REQ-HRN-250 ${rel}: ${parsed.reason}. Restore valid YAML frontmatter in ${rel} before running npm run agents:sync.`);
       continue;
     }
     const pName = typeof parsed.fields.profile === 'string' ? parsed.fields.profile.trim() : '';
-    if (pName !== base) errors.push(`REQ-HRN-250 ${rel}: profile "${pName}" does not match filename "${base}".`);
+    if (pName !== base)
+      errors.push(
+        `REQ-HRN-250 ${rel}: profile "${pName}" does not match filename "${base}". Set frontmatter profile to "${base}" or rename ${rel} before running npm run agents:sync.`,
+      );
     const desc = typeof parsed.fields.description === 'string' ? parsed.fields.description.trim() : '';
     const readFull = Array.isArray(parsed.fields['read-full']) ? parsed.fields['read-full'].map((s) => s.trim()).filter(Boolean) : undefined;
     const search = Array.isArray(parsed.fields.search) ? parsed.fields.search.map((s) => s.trim()).filter(Boolean) : undefined;
     const bRaw = typeof parsed.fields.budget === 'string' ? parsed.fields.budget.trim() : '';
     const budget = /^\d+$/.test(bRaw) ? Number.parseInt(bRaw, 10) : 0;
     if (desc === '' || readFull === undefined || search === undefined || budget <= 0) {
-      errors.push(`REQ-HRN-250 ${rel}: invalid frontmatter fields.`);
+      errors.push(
+        `REQ-HRN-250 ${rel}: invalid frontmatter fields. Set non-empty description, read-full list, search list, and positive integer budget in ${rel} before running npm run agents:sync.`,
+      );
       continue;
     }
     const body = parsed.body.endsWith('\n') ? parsed.body : `${parsed.body}\n`;
-    if (body.length > PROFILE_BODY_MAX_CHARS) errors.push(`REQ-HRN-252 ${rel}: body is ${body.length} chars (limit ${PROFILE_BODY_MAX_CHARS}).`);
+    if (body.length > PROFILE_BODY_MAX_CHARS)
+      errors.push(
+        `REQ-HRN-252 ${rel}: body is ${body.length} chars (limit ${PROFILE_BODY_MAX_CHARS}). Trim the profile body or move detail into its governing RFC before running npm run agents:sync.`,
+      );
     for (const ref of [...readFull, ...search]) {
       if (ref.startsWith('{') || ref.endsWith('}')) {
-        if (!PROFILE_PLACEHOLDERS.has(ref)) errors.push(`REQ-HRN-251 ${rel}: unknown placeholder ${ref}.`);
-      } else if (readRef(root, ref, expected) === undefined) errors.push(`REQ-HRN-251 ${rel}: unresolved entry ${ref}.`);
+        if (!PROFILE_PLACEHOLDERS.has(ref))
+          errors.push(
+            `REQ-HRN-251 ${rel}: unknown placeholder ${ref}. Replace ${ref} with a supported placeholder (${[...PROFILE_PLACEHOLDERS].join(', ')}) or a file reference before running npm run agents:sync.`,
+          );
+      } else if (readRef(root, ref, expected) === undefined)
+        errors.push(`REQ-HRN-251 ${rel}: unresolved entry ${ref}. Update ${ref} to an existing file and heading fragment before running npm run agents:sync.`);
     }
     profiles.set(base, { name: base, relSource: rel, description: desc, readFull, search, budget, body });
   }
   if (!fullMode) return;
-  for (const n of REQUIRED_PROFILES) if (!profiles.has(n)) errors.push(`REQ-HRN-250 agents/profiles/${n}.md: required profile "${n}" is missing.`);
+  for (const n of REQUIRED_PROFILES)
+    if (!profiles.has(n))
+      errors.push(
+        `REQ-HRN-250 agents/profiles/${n}.md: required profile "${n}" is missing. Create agents/profiles/${n}.md with the required frontmatter before running npm run agents:sync.`,
+      );
 
   const measure = (refs: string[]): { files: CountedFile[]; total: number } => {
     const whole = new Set(refs.filter((r) => !r.includes('#') && !r.startsWith('{')));
@@ -1123,7 +1261,9 @@ function validateAndGenerateProfiles(
         : [];
   const checkBudget = (label: string, m: { files: CountedFile[]; total: number }, budget: number): void => {
     if (m.total > budget)
-      errors.push(`REQ-HRN-254 ${label}: read-in-full ${m.total} exceeds budget ${budget}:\n${m.files.map((f) => `  - ${f.path}: ${f.chars}`).join('\n')}`);
+      errors.push(
+        `REQ-HRN-254 ${label}: read-in-full ${m.total} exceeds budget ${budget}:\n${m.files.map((f) => `  - ${f.path}: ${f.chars}`).join('\n')}\nMove files from read-full to search, section-scope an RFC reference, or raise the budget in rfcs/0005-agent-harness.md and the profile with its reason before running npm run agents:sync.`,
+      );
   };
 
   const summaryRows: string[][] = [];
@@ -1240,7 +1380,7 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
     errors.push('REQ-HRN-268 docs/design-principles.md: source file is missing. Restore docs/design-principles.md before running npm run agents:sync.');
   } else {
     const sourcePrinciples = fs.readFileSync(principlesFull, 'utf8');
-    const rewrittenBody = rewriteLinksRelativeToRoot(sourcePrinciples, 'docs');
+    const rewrittenBody = rewriteLinksRelativeToTarget(sourcePrinciples, 'docs');
     const agyPrinciples =
       '---\n' +
       'trigger: always_on\n' +
@@ -1386,15 +1526,27 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
       } else {
         const parsed = parseFrontmatter(fs.readFileSync(skillMdFull, 'utf8'));
         if (!parsed.valid) {
-          errors.push(`REQ-HRN-058 ${skillMdRel}: ${parsed.reason}. Restore valid YAML frontmatter before syncing.`);
+          errors.push(`REQ-HRN-058 ${skillMdRel}: ${parsed.reason}. Restore valid YAML frontmatter before running npm run agents:sync.`);
         } else {
           const nameVal = typeof parsed.fields.name === 'string' ? parsed.fields.name.trim() : '';
           const descVal = typeof parsed.fields.description === 'string' ? parsed.fields.description.trim() : '';
           if (nameVal !== dirEntry.name) {
-            errors.push(`REQ-HRN-058 ${skillMdRel}: frontmatter name "${nameVal}" does not match directory "${dirEntry.name}".`);
+            errors.push(
+              `REQ-HRN-058 ${skillMdRel}: frontmatter name "${nameVal}" does not match directory "${dirEntry.name}". Set frontmatter name to "${dirEntry.name}" or rename the skill directory before running npm run agents:sync.`,
+            );
           }
           if (descVal === '') {
-            errors.push(`REQ-HRN-058 ${skillMdRel}: frontmatter description is missing or empty.`);
+            errors.push(
+              `REQ-HRN-058 ${skillMdRel}: frontmatter description is missing or empty. Add a non-empty description to ${skillMdRel} before running npm run agents:sync.`,
+            );
+          }
+          if (fullMode) {
+            const tvVal = typeof parsed.fields['target-version'] === 'string' ? parsed.fields['target-version'].trim() : '';
+            if (tvVal !== 'v0.0' && tvVal !== 'v0.1') {
+              errors.push(
+                `REQ-HRN-284 ${skillMdRel}: frontmatter target-version "${tvVal || '(missing)'}" must be v0.0 or v0.1. Set target-version to v0.0 or v0.1 in ${skillMdRel} before running npm run agents:sync.`,
+              );
+            }
           }
         }
       }
