@@ -6,32 +6,57 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
 ## 2026-12-12: session 27fe3bd6 (session commander 717a)
 
 - **Done:**
-  - Merged #69 (`579ad92`, mission 717a-1-bot-authors): added
-    `viewsesh-bot[bot]` (`"merge_app": true`) to `.github/bot-authors.json`
-    with unit tests; post-merge `ci` passed on `main`.
-  - Mission 717a-2-decisions-allow-rules: recorded commander decisions
-    D717a-001 to 007 in `docs/decisions.md` (v1.45), updated
-    `docs/design-principles.md` (v1.37, moving v1.36 to history) and ran
-    `npm run agents:sync` under the 24,000-character always-loaded budget;
-    amended RFC-0004 (v1.22), RFC-0005 (v1.10: REQ-HRN-282 to 284), RFC-0008
-    (v1.20: REQ-BLD-116 superseding REQ-BLD-073, leaving REQ-BLD-117+ free for
-    7141-84), RFC-0010 (v1.8) and RFC-0014 (v1.4); added `permissions.allow`
-    rules in `.claude/settings.json` and `.cursor/cli.json` test-first
-    (`tools/repo-check/src/harness-permissions.ts` and
-    `tools/repo-check/test/harness-permissions.test.ts`; Antigravity
-    turbo-mode parity per D717a-002 and D717a-003); updated
-    `docs/engineering/credential-deny-rules.md` (v1.6) and `docs/features.json`
-    (F-HRN-014 passing, F-BLD-073 updated to REQ-BLD-116, harness-parity titles
-    per D717a-003).
+  - Wave 1 and Wave 2 merged on `main` (PRs #69 to #81):
+    - #69 (`579ad92`, 717a-1): `viewsesh-bot[bot]` `merge_app` entry in
+      `.github/bot-authors.json`.
+    - #70 (`cdb359e`, 717a-4): `tools/md-lint` (`lint:md`, `lint:dupes`,
+      `lint:instructions`, `ci:doc-review`).
+    - #71 (`3f1e784`, 717a-2): `D717a-001` to `007`, RFC-0004/0005/0008/0010/0014
+      amendments and checked-in harness `permissions.allow` rules.
+    - #72 (`b8fb38b`, 717a-3): RFC-0012 v1.18 search results architecture and
+      RFC-0011 v1.7 updates.
+    - #73 (`d1af071`, 717a-7): cross-platform `scripts/bootstrap.sh` and
+      `scripts/bootstrap.ps1` twins.
+    - #74 (`c144fd0`, 717a-6): Wave 2A tooling polish (`attest` schema, `agy`
+      model key, workflow hardening, `agent-sync` parity).
+    - #75 (`40d4c9d`, 717a-5): 30-day age-gated dependency update research
+      (RFC amendments held behind RFIs `717a-7` to `10`).
+    - #76 (`cf26df8`, 717a-9): indexed Accepted RFCs in `docs/features.json`
+      and updated synthetic fixtures.
+    - #77 (`cad5437`, 717a-8): local macOS signing, notarization and stapling
+      in RFC-0008 v1.21 (`REQ-BLD-117` to `127`), RFC-0010 v1.9 and RFC-0004
+      v1.23 (`REQ-SEC-165`).
+    - #78 (`8ae7489`, 717a-11): `@viewsesh/trace` (`npm run trace`) and
+      `@viewsesh/features` (`npm run features:check`).
+    - #79 (`dd593fa`, 717a-13): `ci:pr-metadata`, `ci:pr-size`, compliance
+      PR-body gate and `attest squash-body` trailer validation.
+    - #80 (`17d9b72`, 717a-12): `red-first`, `test-integrity` and
+      `features-diff` PR gates (`REQ-BLD-043` to `048`).
+    - #81 (`3949fae`, 717a-10): 15 area rules, 7 context profiles, v0.0
+      skills (`verify`, `tdd`) and extended `tools/agent-sync`.
+  - Mission 717a-17-accept-rfcs: reconciled cross-RFC citations (RFC-0005
+    v1.12 range intro, RFC-0012 v1.19 `REQ-BLD-124`/`125`/`127`, RFC-0015
+    v1.1 alignment with RFC-0007 `REQ-HRN-104`, RFC-0005 `REQ-HRN-278` and
+    `D717a-005`/`006`), cleared the last 2 `lint:instructions` findings in
+    `agents/prompts/doc-reviewer.md` (0 findings across 32 files), cleaned up
+    `AGENTS.md`, `CONTRIBUTING.md`, `docs/engineering/agentic-development.md`
+    (v1.19) and stale tool-evaluation status lines, accepted RFC-0011, 0012,
+    0014 and 0015 under `D7141-071` (`D717a-008` to `011`, `design-principles.md`
+    v1.38), added `rfcs/0015-agentic-development.md#Requirements` to
+    `agents/rules/harness.md` (`REQ-HRN-069`), replaced superseded IDs and
+    promoted `F-HRN-002`, `F-HRN-015`, `F-BLD-037` and `F-BLD-071` in
+    `docs/features.json` (14 passing, 66 failing), and refreshed `agents:sync`
+    and `trace`.
 - **Next:**
-  1. Complete parallel Wave 1 missions: 717a-3-results-rfc (RFC-0011 and 0012)
-     and 717a-4-md-lint (`tools/md-lint`), plus mission 7141-84 (macOS signing
-     starting at REQ-BLD-117).
-  2. Build Wave 3 scaffolding (`tools/repo-settings` per D717a-004,
-     `harness:scheduled` LaunchAgent install per D717a-007 and versioned
-     `agents/skills/` per D717a-005 and D717a-006).
-- **Blocked:** None for Wave 1; GitHub App `viewsesh-bot[bot]` is active on
-  `main` for `merge.yml`.
+  1. Complete Wave 3 parallel missions (`717a-14-repo-settings`,
+     `717a-15-repo-checks-extra`, `717a-16-hooks-context-format-stop`) and
+     wire `package.json` `check` (`lint:instructions`) plus `.github/workflows/pr.yml`
+     (`ci:red-first`, `ci:test-integrity`, `ci:features-diff`, `ci:pr-metadata`,
+     `ci:pr-size`, `ci:doc-review`) and unified `pr-metadata.ts` grammar.
+  2. Add `docs/features.json` entries for newly Accepted RFC-0011, 0012,
+     0014 and 0015 and build `harness:scheduled` (`D717a-007`).
+- **Blocked:** 30-day age-gated dependency RFC amendments await commander
+  rulings on RFIs `717a-7` to `10`.
 
 ## 2026-12-11: session 893905db (session commander 40ff)
 

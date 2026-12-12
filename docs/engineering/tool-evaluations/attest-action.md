@@ -27,14 +27,17 @@ RFC-0008 bullet and the disclosure's hard block record the approval; the
 D7141-070 bullet and the re-pin step agree; the workflow header and the
 run's times described as the log shows them; "Platforms" rewrapped).
 
+v1.5 (2026-12-12), mission 717a-17-accept-rfcs: updates Status to cite
+recorded decisions D7141-119 and D7141-120.
+
 Status: approved by explicit exception for the advisories in the npm
-packages the Action locks (RFI 7141-98; the commander, 2026-12-09: "98)
-approved"; section "Advisories"). Phase 2 test: passed on 2026-12-09
-(RFI 7141-99; the commander: "99) approved, we can do more if needed"):
-run 48400269212 of the spike workflow on `ubuntu-24.04` attested one
-generated file, wrote public transparency-log entry 4316975267, and
-`gh` 2.106.0 verified it there and again on macOS arm64 (section "Phase
-2 test"). The session commander records the decision rows later.
+packages the Action locks (D7141-119, RFI 7141-98; the commander,
+2026-12-09: "98) approved"; section "Advisories"). Phase 2 test: passed on
+2026-12-09 (D7141-120, RFI 7141-99; the commander: "99) approved, we can
+do more if needed"): run 48400269212 of the spike workflow on
+`ubuntu-24.04` attested one generated file, wrote public transparency-log
+entry 4316975267, and `gh` 2.106.0 verified it there and again on macOS
+arm64 (section "Phase 2 test").
 
 ## Verdict
 

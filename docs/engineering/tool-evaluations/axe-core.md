@@ -17,13 +17,15 @@ v1.0 (2026-12-09), mission 305f-5-axe-core (delegate of
 305f-5-docrev-record (wording, wrapping, the RFC-0011 link, part A's
 expected `RESULT` line).
 
-Status: approved (RFI 7141-96). The commander's answer of 2026-12-09,
-"96) yes", approves axe-core as a test-only dependency for RFC-0011's
-automated accessibility check once this record and its Phase 2 test
-exist; the session commander records the decision row. Phase 2 test: run
-on macOS arm64 on 2026-12-09, passed (section "Phase 2 result"); not run
-on Windows or Linux. axe-core enters a `package.json` only with the first
-test that uses it.
+v1.2 (2026-12-12), mission 717a-17-accept-rfcs: updates Status to cite
+recorded decision D7141-115.
+
+Status: approved (D7141-115, RFI 7141-96). The commander's answer of
+2026-12-09, "96) yes", approves axe-core as a test-only dependency for
+RFC-0011's automated accessibility check once this record and its Phase 2
+test exist. Phase 2 test: run on macOS arm64 on 2026-12-09, passed
+(section "Phase 2 result"); not run on Windows or Linux. axe-core enters a
+`package.json` only with the first test that uses it.
 
 ## Summary
 

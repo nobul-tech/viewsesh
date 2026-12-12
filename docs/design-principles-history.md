@@ -14,6 +14,13 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.37 (2026-12-12): P12 cites D717a-005 and D717a-006 (versioned backlog items;
+repo skills in v0.0 or v0.1), P14 cites D717a-001, D717a-002, D717a-004 and
+D717a-007 (single `main`-scoped OIDC rule, explicit allow rules with
+server-side/RBAC enforcement, agent-run `repo:settings` and macOS `launchd`
+install), and P16 and P17 cite D717a-003 (Antigravity first-class harness
+parity); v1.36 moved to history; doc review 104d-5.
+
 v1.36 (2026-12-10): P12 cites D40ff-010 (`compliance-verifier.md` and
 `rfc-writer.md` saved prompts; skills deferred), P14 cites D40ff-011 (RFC-0015
 soft PR size thresholds and `NON-BLOCKING` reviewer action) and P18 cites

@@ -135,7 +135,7 @@ areas they leave open: the supply chain, and the agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.11 | Size: 149282 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.12 | Size: 149636 chars |
 Open questions: 11
 
 Requirements: REQ-HRN-001 to 017, 025 to 069, 250 to 284
@@ -311,7 +311,8 @@ storage.
 
 ## RFC-0011: User interface
 
-Status: Proposed | Version: v1.7 | Size: 66674 chars | Open questions: 7
+Status: Accepted (2026-12-12, D717a-008) | Version: v1.8 | Size: 66949 chars |
+Open questions: 7
 
 Requirements: REQ-SEC-350 to 353; REQ-UI-200 to 242
 
@@ -339,7 +340,8 @@ desktop software through W3C's WCAG2ICT note.
 
 ## RFC-0012: Search
 
-Status: Proposed | Version: v1.18 | Size: 235226 chars | Open questions: 10
+Status: Accepted (2026-12-12, D717a-009) | Version: v1.19 | Size: 235821 chars |
+Open questions: 10
 
 Requirements: REQ-SEC-450 to 473; REQ-SRC-001 to 033, 040 to 053, 060 to 066,
 070 to 074, 080 to 084, 090 to 095, 100 to 107, 110 to 160, 162 to 255, 258 to
@@ -406,7 +408,8 @@ uniform.
 
 ## RFC-0014: Harness evaluation
 
-Status: Proposed | Version: v1.4 | Size: 123644 chars | Open questions: 8
+Status: Accepted (2026-12-12, D717a-010) | Version: v1.5 | Size: 123919 chars |
+Open questions: 8
 
 Requirements: REQ-HRN-200 to 249
 
@@ -444,7 +447,8 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Proposed | Version: v1.0 | Size: 59117 chars | Open questions: 4
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.1 | Size: 61313 chars |
+Open questions: 4
 
 Requirements: REQ-PRC-001 to 027
 

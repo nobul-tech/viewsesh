@@ -1,6 +1,6 @@
 # RFC-0014: Harness evaluation
 
-- Status: Proposed
+- Status: Accepted (2026-12-12, D717a-010)
 - Created: 2026-12-09
 - Authors: mission 7141-73-harness-rfcs for session commander 7141 (Claude
   Code), for the maintainer
@@ -9,6 +9,10 @@
 
 Versions:
 
+- v1.5 (2026-12-12, mission 717a-17-accept-rfcs): accepted under
+  D7141-071 (D717a-010, review after) after round-1 and round-2 (`ba50-4`,
+  D7141-086 cap) and v1.3 (`2b3f-1-desrev-agy`) design reviews; all
+  requirements are now frozen (D7141-041).
 - v1.4 (2026-12-12, mission 717a-2-decisions-allow-rules, delegate
   104d-3-rfc5-rfc4-rfc14): updates Proposed REQ-HRN-202, "Must-fail proofs"
   and Test plan so deterministic permission-example checks cover both

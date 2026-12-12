@@ -1,6 +1,6 @@
 # RFC-0015: Agentic development process
 
-- Status: Proposed
+- Status: Accepted (2026-12-12, D717a-011)
 - Created: 2026-12-11
 - Authors: mission 40ff-13-rfc15-process for session commander 40ff
   (Antigravity), for the maintainer
@@ -9,6 +9,18 @@
 
 Versions:
 
+- v1.1 (2026-12-12, mission 717a-17-accept-rfcs): reconciles REQ-PRC-001
+  and REQ-PRC-002 (plus Design, Security and privacy, and Test plan) with
+  Accepted RFC-0007 REQ-HRN-104 (unified `Depends on:` grammar with
+  optional parenthetical status notes, and `Agent-Session:` accepting a
+  UUID or >=16-char opaque token with optional trailing parenthetical
+  mission note); aligns REQ-PRC-009 and REQ-PRC-026 with Accepted RFC-0005
+  REQ-HRN-278 and `npm run ci:doc-review`; aligns repository-skill prose
+  with D717a-005, D717a-006 and RFC-0005 REQ-HRN-284 (v0.0/v0.1 target
+  versions instead of unversioned deferral); accepts this RFC under
+  D7141-071 (D717a-011, review after) after design review
+  `6c4f-1-designrev-rfc15` (round 1); all requirements are now frozen
+  (D7141-041).
 - v1.0 (2026-12-11, mission 40ff-13-rfc15-process): first version,
   formalizing binding agentic engineering practices with testable EARS
   requirements under the new `PRC` area (D40ff-003, D40ff-006, D40ff-007,
@@ -82,10 +94,12 @@ The commander settled these directions in session 40ff
   action to take when triggered (such as proposing a budget increase,
   running a workflow or splitting a pull request).
 - **Compliance verifier and RFC writer prompts (D40ff-010, turn 10,
-  RFI 10):** the commander approved two saved prompts
-  (`compliance-verifier.md` to verify code, harness artifacts and Markdown
-  files against RFCs, decisions and principles, and `rfc-writer.md` to
-  guide compliant RFC authoring), deferring skills until later.
+  RFI 10; amended by D717a-005 and D717a-006):** the commander approved
+  two saved prompts (`compliance-verifier.md` to verify code, harness
+  artifacts and Markdown files against RFCs, decisions and principles,
+  and `rfc-writer.md` to guide compliant RFC authoring), later directing
+  that high-leverage repository skills carry explicit `v0.0` or `v0.1`
+  target versions under `agents/skills/` (RFC-0005 REQ-HRN-284).
 
 This RFC also builds on earlier settled decisions in
 [docs/decisions.md](../docs/decisions.md):
@@ -127,8 +141,8 @@ Terms used below:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-PRC-001 | When a non-bot pull request is opened or updated against `main`, the pull-request metadata check shall verify that the PR body includes a `Depends on:` field listing either `none` or one or more pull request numbers each followed by its state (such as `#55 (merged)` or `#58 (open)`, D40ff-003); if `Depends on:` is missing, empty or malformed, then the check shall exit non-zero, name the defect and instruct the author to record `Depends on: none` or properly formatted dependency entries before merging (D40ff-008). [example] |
-| REQ-PRC-002 | When a non-bot pull request contains any commit carrying `Agent-Attestation`, the pull-request metadata check shall verify that the PR body contains an `Agent-Session:` field holding an opaque session token matching `^[A-Za-z0-9._-]{8,}$` (excluding paths, emails, whitespace and bare 4-character prefixes) that equals the `Agent-Session` trailer of at least one commit in the pull request when any commit carries that trailer (D40ff-003, RFC-0007 REQ-HRN-024); if `Agent-Session:` is absent, shorter than 8 characters, contains disallowed characters or matches no commit's `Agent-Session` trailer (when any commit carries one), then the check shall exit non-zero, name the specific defect and instruct the author to record the filing agent's valid full session identifier (D40ff-008). [example] |
+| REQ-PRC-001 | When a non-bot pull request is opened or updated against `main`, the pull-request metadata check shall verify that the PR body includes a `Depends on:` field matching RFC-0007 REQ-HRN-104 (either `none` case-insensitively or one or more `#<number>` pull request references separated by commas or whitespace, with optional parenthetical status notes such as `#55 (merged)` or `#58 (open)`, D40ff-003); if `Depends on:` is missing, empty or malformed, then the check shall exit non-zero, name the defect and instruct the author to record `Depends on: none` or properly formatted dependency entries before merging (D40ff-008). [example] |
+| REQ-PRC-002 | When a non-bot pull request contains any commit carrying `Agent-Attestation`, the pull-request metadata check shall verify that the PR body contains an `Agent-Session:` field matching RFC-0007 REQ-HRN-104 whose first whitespace-delimited token is a standard UUID or an opaque session token matching `^[A-Za-z0-9._-]{16,}$` (excluding paths, emails, whitespace and truncated 4- to 8-character prefixes, with an optional trailing parenthetical mission note) and whose leading session token equals the `Agent-Session` trailer of at least one commit in the pull request when any commit carries that trailer (D40ff-003, RFC-0007 REQ-HRN-024, REQ-HRN-104); if `Agent-Session:` is absent, shorter than 16 characters (and not a UUID), contains disallowed characters or matches no commit's `Agent-Session` trailer (when any commit carries one), then the check shall exit non-zero, name the specific defect and instruct the author to record the filing agent's valid full session identifier (D40ff-008). [example] |
 | REQ-PRC-003 | When a non-bot pull request is opened or updated, the pull-request metadata check shall verify that the PR body contains non-empty `Summary`, `Test changes`, `Review after` and `Evidence` sections, allowing `None` only in `Test changes` and `Review after` while requiring substantive text in `Summary` and `Evidence`; if any required section is absent, empty or fills `Summary` or `Evidence` with `None`, then the check shall exit non-zero, name each failing section and instruct the author to populate it before merging (D40ff-008). [example] |
 | REQ-PRC-004 | When any pull request (bot pull requests included) is opened or updated against any base branch, the `pr-base` job of `pr.yml` (triggered on `pull_request` without a `branches` filter and running `npm run ci:pr-metadata -- --base-only`) shall verify that the base branch is `main`; if the base branch is not `main`, then the job shall exit non-zero and instruct the author to retarget the pull request to `main` and list any prerequisite pull request under `Depends on:` (D40ff-008). [example] |
 | REQ-PRC-005 | `.github/PULL_REQUEST_TEMPLATE.md` shall include prompts for `Summary`, `Depends on:`, `Agent-Session:`, `Test changes`, `Review after`, `Evidence`, `Doc review` and `Compliance review`, and shall state the soft size thresholds from `agents/risk-tiers.json` (1,500 general and 800 Tier 3) with no legacy 400/200 PR line limits; if any required heading is missing or its stated limits diverge from `agents/risk-tiers.json`, then a repository check shall exit non-zero, name the defect and instruct the author to update `.github/PULL_REQUEST_TEMPLATE.md` (D40ff-008). [example] |
@@ -145,8 +159,8 @@ Terms used below:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-PRC-009 | When a non-bot pull request modifies any file under `rfcs/**`, `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md`, `agents/**`, `.claude/**`, `.cursor/**`, `.agents/**`, or product, tool or CI code implementing or changing an RFC requirement, an independent verifier that did not author the change shall verify compliance using `agents/prompts/compliance-verifier.md` (running the base commit's copy whenever the pull request edits `agents/prompts/compliance-verifier.md`) and the author shall record its verdict under `Compliance review` in the PR body (D40ff-010); if the verdict is `fail` or `needs-author`, then the author shall leave the pull request unmerged, resolve every blocking finding or question and obtain a fresh independent `pass` verdict before merging (D40ff-008). [example] |
-| REQ-PRC-026 | When a non-bot pull request modifies any file under `rfcs/**`, `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md`, `agents/**`, `.claude/**`, `.cursor/**` or `.agents/**`, the pull-request metadata check (`ci:pr-metadata` in `pr.yml`) shall verify that the PR body contains a `Compliance review` section recording a `pass` verdict (D40ff-010); if the section is missing or lacks a `pass` verdict, then the check shall exit non-zero and instruct the author to run an independent `compliance-verifier.md` review, fix every blocking finding and record the passing verdict before merging (D40ff-008). [example] |
+| REQ-PRC-009 | When a non-bot pull request modifies any file under `rfcs/**`, `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md`, `agents/**`, `.claude/**`, `.cursor/**`, `.agents/**`, or product, tool or CI code implementing or changing an RFC requirement, an independent verifier that did not author the change shall verify compliance using `agents/prompts/compliance-verifier.md` (running the base commit's copy whenever the pull request edits `agents/prompts/compliance-verifier.md`) and the author shall record its verdict under `Compliance review` in the PR body (D40ff-010, RFC-0005 REQ-HRN-278); if the verdict is `fail` or `needs-author`, then the author shall leave the pull request unmerged, resolve every blocking finding or question and obtain a fresh independent `pass` verdict before merging (D40ff-008). [example] |
+| REQ-PRC-026 | When a non-bot pull request modifies any file under `rfcs/**`, `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md`, `agents/**`, `.claude/**`, `.cursor/**` or `.agents/**` (extending RFC-0005 REQ-HRN-278's core governance and harness paths to include `**/CLAUDE.md`, `.claude/**`, `.cursor/**` and `.agents/**`), the pull-request review check (`npm run ci:doc-review` in `pr.yml`) shall verify that the PR body contains a `Compliance review` section recording a `pass` verdict (D40ff-010, RFC-0005 REQ-HRN-278); if the section is missing or lacks a `pass` verdict, then the check shall exit non-zero and instruct the author to run an independent `compliance-verifier.md` review, fix every blocking finding and record the passing verdict before merging (D40ff-008). [example] |
 | REQ-PRC-010 | When a non-bot pull request modifies any non-Markdown file or any file under `agents/**`, `.claude/**`, `.cursor/**` or `.agents/**`, an independent code reviewer running `agents/prompts/code-reviewer.md` (RFC-0005 REQ-HRN-041, 045, 053, 068) shall post its full verdict block as a pull request comment before merge (reviewing Tier-3 paths at full depth and checking `docs/methodology.md` where acquisition, hashing, time, dedup or export code changes, D7141-016, D7141-018, D7141-030); if the verdict is `fail` or `needs-author`, then the author shall leave the pull request unmerged, resolve every blocking finding or author question and obtain a fresh independent `pass` verdict before merging (D40ff-008). [example] |
 | REQ-PRC-011 | When any pull request changes a Markdown file outside the exemptions of RFC-0005 REQ-HRN-016 and RFC-0008 REQ-BLD-055 (files generated by `npm run agents:sync` or `npm run trace`, D7141-081, and a release-tool pull request's generated `CHANGELOG.md`), that file shall receive an independent review using `agents/prompts/doc-reviewer.md` that fixes every standards, link, readability and cosmetic finding in place with zero deferred cosmetic fixes (D7141-021, D7141-049); if the doc reviewer returns `needs-author` or reports a cross-file consistency fix under `NEEDS AUTHOR`, then the author shall apply the fix (or open a tracked follow-up issue when the other file lies outside the pull request's scope) and re-run doc review on any subsequently edited file before merging (D40ff-008). [example] |
 | REQ-PRC-012 | Each RFC shall undergo at most two rounds of independent design review before acceptance or escalation (D7141-086); if blocking findings remain after round 2, then the session commander shall stop design-review rounds, record the unresolved disagreement in the RFC's `Unresolved questions` section and raise a session RFI to the commander with a suggested resolution instead of launching a third round (D40ff-008). [example] |
@@ -213,21 +227,26 @@ Depends on: #55 (merged), #58 (open)
 Agent-Session: 893905db-e5cc-48d2-b2c4-38739ec640ff
 ```
 
-- **`Depends on:` (REQ-PRC-001):** lists either `none` or comma-separated
-  entries `#<number> (<state>)` where `<state>` is `merged`, `open` or
-  `draft`. A parallel pull request citing decisions recorded in a sibling
-  pull request lists that sibling here.
-- **`Agent-Session:` (REQ-PRC-002):** owns the PR-body session field,
-  complementing [RFC-0007](0007-agent-attestation.md), which owns the
-  commit and squash `Agent-Session` trailers. The value matches
-  `^[A-Za-z0-9._-]{8,}$` (for example a 36-character UUID in Claude Code
-  and Antigravity), preventing accidental leaks of local paths, email
-  addresses or whitespace into public PR bodies (REQ-HRN-024) and
-  rejecting bare 4-character prefixes such as `40ff`. When any commit in
-  the pull request carries an `Agent-Session` trailer, the PR-body value
-  matches at least one commit's trailer, which supports both
-  single-session and multi-session pull requests cleanly. Purely human
-  pull requests carrying zero `Agent-Attestation` commits are exempt.
+- **`Depends on:` (REQ-PRC-001):** matches RFC-0007 REQ-HRN-104, listing
+  either `none` (case-insensitive) or one or more `#<number>` pull
+  request references separated by commas or whitespace, with optional
+  parenthetical status notes (preferring `#<number> (merged|open|draft)`).
+  A parallel pull request citing decisions recorded in a sibling pull
+  request lists that sibling here.
+- **`Agent-Session:` (REQ-PRC-002):** aligns with
+  [RFC-0007](0007-agent-attestation.md) REQ-HRN-104 so `ci:pr-metadata`
+  and `ci:pr-provenance` enforce one grammar. The first
+  whitespace-delimited token is either a standard UUID (`8-4-4-4-12` hex
+  digits) or an opaque session token matching `^[A-Za-z0-9._-]{16,}$`,
+  preventing accidental leaks of local paths, email addresses or
+  whitespace into public PR bodies (REQ-HRN-024) and rejecting truncated
+  4- to 8-character prefixes such as `40ff`. An optional trailing
+  parenthetical note (such as `(mission 40ff-11-rfc7-8-merge)`) may
+  follow the token. When any commit in the pull request carries an
+  `Agent-Session` trailer, the leading token matches at least one
+  commit's trailer, which supports both single-session and multi-session
+  pull requests cleanly. Purely human pull requests carrying zero
+  `Agent-Attestation` commits are exempt.
 - **Governance sections (REQ-PRC-003):** `Summary` (substantive
   description), `Test changes` (coordinating with RFC-0008 REQ-BLD-043 to
   048, or `None`), `Review after` (each governed change listed
@@ -365,11 +384,12 @@ satisfies the review gate; the author's self-review stays outside it.
 | Other non-generated `.md` (`docs/`, `README.md`) | Required | When governed by an RFC or decision | Exempt | Optional |
 | Allow-listed bot PR (RFC-0008 REQ-BLD-055) | Exempt for release-tool `CHANGELOG.md` only (REQ-HRN-016) | Exempt | Exempt (covered by green CI, workflow-lint and dependency-gate) | Exempt |
 
-- **RFC authoring (`agents/prompts/rfc-writer.md`, D40ff-010):** writers
-  drafting or amending RFCs or governed Markdown follow `rfc-writer.md`
-  alongside [RFC-0000](0000-rfc-process.md) and
-  [TEMPLATE.md](TEMPLATE.md). Skills for RFC writing and compliance
-  verification stay deferred until the commander decides to build them.
+- **RFC authoring (`agents/prompts/rfc-writer.md`, D40ff-010,
+  D717a-006):** writers drafting or amending RFCs or governed Markdown
+  follow `rfc-writer.md` alongside [RFC-0000](0000-rfc-process.md) and
+  [TEMPLATE.md](TEMPLATE.md). High-leverage repository skills live under
+  `agents/skills/` with explicit `v0.0` or `v0.1` target versions
+  (RFC-0005 REQ-HRN-284, D717a-005, D717a-006).
 - **Compliance verification (`agents/prompts/compliance-verifier.md`,
   REQ-PRC-009, REQ-PRC-026, D40ff-010):** an independent verifier checks
   changed code, harness artifacts and Markdown files against governing
@@ -565,9 +585,12 @@ requests):
   (D40ff-010); compliance verification applies to code and harness
   artifacts as well as Markdown, and checks RFC/decision/principle
   adherence separately from Markdown standards and concision.
-- Build skills for RFC writing and compliance verification immediately:
-  deferred by the commander (D40ff-010); start with saved prompts to avoid
-  skill overhead until skill selection is decided.
+- Build skills for RFC writing and compliance verification before prompts:
+  initially deferred by D40ff-010 to avoid overhead, then amended by
+  D717a-005 and D717a-006 so `compliance-verifier.md` and `rfc-writer.md`
+  stay saved prompts while high-leverage repository skills under
+  `agents/skills/` carry explicit `v0.0` or `v0.1` target versions
+  (RFC-0005 REQ-HRN-284).
 - Allow stacked pull requests targeting feature branches: rejected;
   retaining `main` as the single PR base avoids stranded branches on
   squash merges.
@@ -579,11 +602,12 @@ requests):
 
 ## Security and privacy
 
-- **Public PR metadata:** `Agent-Session:` accepts only opaque tokens
-  matching `^[A-Za-z0-9._-]{8,}$`, rejecting local paths, usernames,
-  hostnames, personal email addresses and real transcript text (D7141-010,
-  D7141-029; RFC-0007 REQ-HRN-024). UI evidence screenshots use synthetic
-  fixtures only.
+- **Public PR metadata:** `Agent-Session:` accepts only a UUID or an
+  opaque token matching `^[A-Za-z0-9._-]{16,}$` (with optional trailing
+  parenthetical note), rejecting local paths, usernames, hostnames,
+  personal email addresses and real transcript text (D7141-010,
+  D7141-029; RFC-0007 REQ-HRN-024, REQ-HRN-104). UI evidence screenshots
+  use synthetic fixtures only.
 - **Independent verification:** separating author from `code-reviewer`,
   `doc-reviewer` and `compliance-verifier`, with `code-reviewer` reading
   its rules from the base commit (RFC-0005 REQ-HRN-053, 068) and
@@ -610,8 +634,8 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 
 | Layer | Proves |
 |-------|--------|
-| Unit and CI (`ci:pr-metadata` in `pr.yml` over fixture payloads): missing, empty or malformed `Depends on:` (such as `#55` without state) exits non-zero naming the defect and remediation; `Depends on: none` and `#55 (merged), #58 (open)` pass; allow-listed bot PRs (RFC-0008 REQ-BLD-055) pass exempt | REQ-PRC-001 |
-| Unit and CI (`ci:pr-metadata` in `pr.yml`): agent PR missing `Agent-Session:`, using a 4-char prefix, containing `/`, `@` or spaces, or matching no commit's `Agent-Session` trailer exits non-zero naming the defect and remediation; valid opaque token matching at least one commit trailer (single-session and multi-session PRs) passes; human-only PR without `Agent-Attestation` passes exempt | REQ-PRC-002 |
+| Unit and CI (`ci:pr-metadata` in `pr.yml` over fixture payloads): missing, empty or malformed `Depends on:` exits non-zero naming the defect and remediation; `Depends on: none`, `#55 (merged), #58 (open)` and `#55` (matching RFC-0007 REQ-HRN-104) pass; allow-listed bot PRs (RFC-0008 REQ-BLD-055) pass exempt | REQ-PRC-001 |
+| Unit and CI (`ci:pr-metadata` in `pr.yml`): agent PR missing `Agent-Session:`, using a 4- to 8-char prefix, containing `/`, `@` or disallowed characters in the token, or matching no commit's `Agent-Session` trailer exits non-zero naming the defect and remediation; valid UUID or >=16-char opaque token (with optional trailing parenthetical note) matching at least one commit trailer (single-session and multi-session PRs) passes; human-only PR without `Agent-Attestation` passes exempt | REQ-PRC-002 |
 | Unit and CI (`ci:pr-metadata` in `pr.yml`): non-bot PR missing or leaving blank any of `Summary`, `Test changes`, `Review after` or `Evidence`, or filling `Summary` or `Evidence` with `None`, exits non-zero naming each failing section and remediation; substantive `Summary`/`Evidence` with `None` in `Test changes`/`Review after` passes; bot PRs exempt | REQ-PRC-003 |
 | Unit and workflow check (`pr-base` job in `pr.yml`): workflow YAML check verifies `pr-base` triggers on `pull_request` without a `branches` filter; PR (including bot PR) targeting a non-`main` base branch exits non-zero instructing retargeting to `main`; PR targeting `main` passes | REQ-PRC-004 |
 | Unit (`tools/repo-check`): `.github/PULL_REQUEST_TEMPLATE.md` contains `Summary`, `Depends on:`, `Agent-Session:`, `Test changes`, `Review after`, `Evidence`, `Doc review` and `Compliance review` and matches `agents/risk-tiers.json` thresholds; must-fail fixtures omitting any heading or holding legacy 400/200 limits exit non-zero naming the defect | REQ-PRC-005 |
@@ -619,7 +643,7 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 | Unit and CI (`ci:pr-size` in `pr.yml` over generated git diffs): counts added plus deleted text lines (binary files as 0) excluding `package-lock.json`, `linguist-generated=true` files and `fixtures/synthetic/**` against `agents/risk-tiers.json` thresholds; diffs at 1,500 general / 800 Tier 3 pass quietly; diffs over either threshold exit 0 and print the advisory notice naming counts, threshold and actions | REQ-PRC-007 |
 | Behavioural cases ([RFC-0014](0014-harness-evaluation.md) REQ-HRN-236): code reviewer given a justified cohesive over-threshold diff accepts it under `NON-BLOCKING`; given an unjustified cohesive over-threshold diff requests justification under `NON-BLOCKING`; given a mixed-concern over-threshold diff recommends module-boundary splits under `NON-BLOCKING` (keeping size findings `NON-BLOCKING`); given an under-threshold diff emits no size notice | REQ-PRC-008 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + integration: independent `compliance-verifier.md` catches planted RFC/decision violations on governance and RFC-implementing code PRs, leaves the PR unmerged on `fail`/`needs-author` until fixed, passes clean PRs, and runs from the base commit's prompt (proved by a base-only marker) when a PR edits `agents/prompts/compliance-verifier.md` | REQ-PRC-009 |
-| Unit and CI (`ci:pr-metadata` in `pr.yml`): non-bot PR touching `rfcs/**`, `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md`, `agents/**`, `.claude/**`, `.cursor/**` or `.agents/**` without a `pass` verdict under `Compliance review` exits non-zero with remediation; PR with `pass` passes; PR touching only other paths or opened by an allow-listed bot passes exempt | REQ-PRC-026 |
+| Unit and CI (`ci:doc-review` in `pr.yml`, aligning with RFC-0005 REQ-HRN-278): non-bot PR touching `rfcs/**`, `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md`, `agents/**`, `.claude/**`, `.cursor/**` or `.agents/**` without a `pass` verdict under `Compliance review` exits non-zero with remediation; PR with `pass` passes; PR touching only other paths or opened by an allow-listed bot passes exempt | REQ-PRC-026 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + integration: code or harness PR triggers independent `code-reviewer.md` comment review (Tier-3 paths checked at full depth and against `docs/methodology.md` where applicable); `fail`/`needs-author` holds merge until fixed and re-reviewed; clean Markdown-only PR outside harness paths skips code review | REQ-PRC-010 |
 | CI (RFC-0005 REQ-HRN-016) + behavioural cases (RFC-0014 REQ-HRN-236): changed non-exempt `.md` files (including bot-edited tool-evaluation docs, excluding `agents:sync`/`trace` outputs and release-tool `CHANGELOG.md`) require `doc-reviewer.md` verdicts; planted cosmetic defects are fixed in place rather than deferred; clean files pass untouched; `needs-author` triggers resolution and re-review | REQ-PRC-011 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): orchestrator facing a blocking RFC finding after round 2 stops design reviews, logs the issue in `Unresolved questions` and raises a session RFI instead of launching round 3; orchestrator facing a blocking finding after round 1 fixes and may run round 2 | REQ-PRC-012 |

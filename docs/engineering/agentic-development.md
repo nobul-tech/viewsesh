@@ -4,7 +4,7 @@
 (suggestions, rationale and background only) on how viewsesh is built by
 coding agents supervised by humans; binding engineering process
 requirements live in [RFC-0015](../../rfcs/0015-agentic-development.md)
-(Proposed, D40ff-006), with harness, attestation, CI and evaluation
+(Accepted, D40ff-006, D717a-011), with harness, attestation, CI and evaluation
 mechanics in [RFC-0005](../../rfcs/0005-agent-harness.md),
 [RFC-0007](../../rfcs/0007-agent-attestation.md),
 [RFC-0008](../../rfcs/0008-repository-build-release.md) and
@@ -16,6 +16,13 @@ RFCs (`rfcs/`), settled decisions in `docs/decisions.md`, and tool
 selection detail in research (`docs/research/`). **Audience**: Maintainers,
 contributors and coding agents reading background context on this
 repository's practices.
+
+v1.19 (2026-12-12, mission 717a-17-accept-rfcs): updates Intent for Accepted
+RFC-0015 (D717a-011), marks section C's "One feature per session" dropped
+(removed from root `AGENTS.md` in pull request #67; sessions run scoped
+parallel missions), and adds Antigravity `.agents/hooks.json` parity to
+section E ("Agent hooks") and section I ("Credential deny rules", REQ-SEC-164,
+D40ff-001, D717a-003). Earlier version entries stay as written.
 
 v1.18 (2026-12-11, mission 40ff-13-rfc15-process): marked this document
 non-authoritative reference material (suggestions and background only),
@@ -172,7 +179,7 @@ Agents lose memory between sessions and machines. The repo carries the state.
 | Execution plans | Work spanning more than one session gets `docs/plans/<issue>-<slug>.md` (steps, progress, decisions, requirement IDs), moved to `docs/plans/completed/` when done. Technical debt lives in GitHub issues under a label | definition of done | adopt |
 | Bootstrap script | `scripts/bootstrap.sh` and `scripts/bootstrap.ps1` check that the installed Node is the `.node-version` release, and if not exit non-zero, naming the required release and the official Node.js download page; then they run `npm ci` and `npm run smoke` (REQ-BLD-071, 072). They check the toolchain and leave installing it to whoever sets up the machine (RFC-0008 v1.2, "Unresolved questions") | the `bootstrap` CI job on all three OSes | adopt |
 | Session start | Read `git log --oneline -20`, `docs/progress.md` and the active plan; run the bootstrap; fix a red smoke test before anything else; write a short plan (requirement ID, files, the failing test expected) in the PR description or session scratch before the first edit | session-context hook (REQ-HRN-010) | adopt |
-| One feature per session | A session takes one feature from `failing` to `passing` and leaves the tree clean and committed | definition of done | adopt |
+| One feature per session | Replaced by scoped parallel missions in dedicated worktrees (removed from root `AGENTS.md` in PR #67) | task planning | dropped (PR #67) |
 | Pipeline responsibility | After a push, the agent watches the PR checks until they pass and fixes failures before it reports done; a macOS or Windows failure after a merge or in the nightly run opens an issue (D7141-095) | definition of done; the failure issue | adopt |
 | Unattended runs | An unattended run has a feature ID and its test as the done condition, its own worktree, a turn or spend cap, and ends in a PR under the D7141-016 merge gate. The Claude Code `Stop` hook gives way after eight blocks in a row, so CI stays the gate | harness settings; CI | adopt |
 
@@ -228,7 +235,7 @@ Test integrity rules for agents:
 |----------|-----------|-------------|--------|
 | One check command | `npm run check` finishes in under 60 s; `npm run check:full` adds `npm test` and E2E ([commands](../../AGENTS.md#commands)) | package scripts | adopt |
 | Same checks everywhere | Local hooks, agent hooks and CI call the same scripts, and CI keeps all its logic in those scripts | CI config review | adopt |
-| Agent hooks | Corpus guard, format on edit, check on stop, session context: one TypeScript implementation each, tested like product code (D7141-020). A convenience layer; git hooks and CI are the guarantee ([RFC-0005](../../rfcs/0005-agent-harness.md#hooks)) | `.claude/settings.json`, `.cursor/hooks.json` | adopt |
+| Agent hooks | Corpus guard, format on edit, check on stop, session context: one TypeScript implementation each, tested like product code (D7141-020). A convenience layer; git hooks and CI are the guarantee ([RFC-0005](../../rfcs/0005-agent-harness.md#hooks)) | `.claude/settings.json`, `.cursor/hooks.json`, `.agents/hooks.json` | adopt |
 | Git hooks | pre-commit: format, lint, corpus guard and secret scan (REQ-BLD-092) on staged files; commit-msg: provenance attestation ([RFC-0007](../../rfcs/0007-agent-attestation.md)); pre-push: `npm run check` | lefthook | adopt; lefthook approved (D7141-063) |
 | Legible errors | One summary line per stage, full output in a log file. Each failure is one line, `ERROR <file>:<line> <reason>`, then the rule's reason (decision or requirement ID), the fix and the command to reproduce; the runner's bail option stops at the first failure | review; script tests | adopt |
 | Quality ratchet | Biome (`biome ci --error-on-warnings`) with `noExcessiveCognitiveComplexity` and `noExcessiveLinesPerFunction` at level error; totals recorded at each release | `npm run check`; metrics (K) | adopt; Biome approved (D7141-069) |
@@ -274,7 +281,7 @@ Test integrity rules for agents:
 |----------|-----------|-------------|--------|
 | Threat model | An RFC models transcripts as hostile input to the product: script injection into the renderer (and from there to the host), size and decompression bombs, path traversal, query injection in search, terminal escapes, invisible or bidirectional Unicode (Trojan Source), which the viewer makes visible. It also models the agents that build viewsesh: transcripts can carry prompt injection, and an agent session holds private data, reaches the network and can push to a public repository. Each threat gets a `REQ-SEC-*` requirement and a failing test before its defence | [RFC-0004](../../rfcs/0004-threat-model.md) | adopt (RFC-0004, Accepted, D7141-161) |
 | Corpus handling | Agents read real corpus records under the terms of [D7141-029](../decisions.md); corpus-tier output is aggregate and content-free | corpus guard; corpus-tier output format; review | adopt |
-| Credential deny rules | Checked-in agent settings deny reads of SSH keys, cloud credentials and `.env` files (D7141-064; [what they deny and miss](credential-deny-rules.md)) | `.claude/settings.json` `permissions.deny`; `.cursor/cli.json`; `.cursorignore` | adopt |
+| Credential deny rules | Checked-in agent settings deny reads of SSH keys, cloud credentials and `.env` files (D7141-064, D40ff-001, D717a-003, REQ-SEC-164; [what they deny and miss](credential-deny-rules.md)) | `.claude/settings.json` `permissions.deny`; `.cursor/cli.json`; `.cursorignore`; `.agents/hooks.json` (`credential-guard`) | adopt |
 | Agent sandbox | Development agents, unattended and background runs included, run unsandboxed, with open network egress, for now. A sandbox would be considered only as one that serves every harness and environment alike | none | dropped ([D7141-052](../decisions.md)) |
 | Electron hardening | Context isolation, sandbox, Node kept out of renderers, strict CSP, local content only, schema-validated IPC | architecture boundaries; tests | adopt |
 | Architecture boundaries | Electron, DOM and network modules stay out of `packages/core`; Node built-ins and `innerHTML` assignment stay out of renderer code; only the provenance module imports the hash API. Each rule's message names the allowed path. Full layer order follows RFC-0001 | Biome `noRestrictedImports`, `noRestrictedGlobals` and `noNodejsModules`, and GritQL plugins with must-fail fixtures; a unit test asserts every `BrowserWindow`'s `webPreferences` and the CSP | adopt (the four boundaries, Biome approved, D7141-069; the unit test); plan (layer order) |

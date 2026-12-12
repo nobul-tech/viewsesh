@@ -36,10 +36,14 @@ Then the author, on the review's two findings: the first answer gives
 the median issue reply, not "most issues within a day", and "Maintenance"
 names the three issues of October and November 2026 with no reply.
 
-Status: tentatively approved (RFI 7141-100): agents may build on it while
-the commander weighs the answers below. Phase 2 test: run on macOS arm64
-under Node 26.3.1 on 2026-12-09, passed; not run under Node 24, on
-Windows or on Linux (section "Phase 2 test command").
+v1.5 (2026-12-12), mission 717a-17-accept-rfcs: updates Status to record the
+confirmed approval (D7141-136, confirming tentative approval D7141-121 /
+RFI 7141-100).
+
+Status: approved (D7141-136, confirming tentative approval D7141-121 /
+RFI 7141-100). Phase 2 test: run on macOS arm64 under Node 26.3.1 on
+2026-12-09, passed; not run under Node 24, on Windows or on Linux (section
+"Phase 2 test command").
 
 ## The commander's questions (RFI 7141-100)
 

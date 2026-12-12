@@ -13,7 +13,7 @@
       "id": "F-HRN-002",
       "title": "Rule and prompt generator for Claude Code, Cursor and Antigravity",
       "requirements": ["REQ-HRN-005", "REQ-HRN-006", "REQ-HRN-015", "REQ-HRN-027", "REQ-HRN-043"],
-      "status": "failing",
+      "status": "passing",
       "tests": ["tools/agent-sync/test/sync.test.ts"]
     },
     {
@@ -145,8 +145,8 @@
       "id": "F-HRN-015",
       "title": "Cross-harness reviewer profile bodies, required saved prompts and versioned repository skills (RFC-0005 REQ-HRN-283, REQ-HRN-284)",
       "requirements": ["REQ-HRN-283", "REQ-HRN-284"],
-      "status": "failing",
-      "note": "Allocated in RFC-0005 v1.10 (superseding REQ-HRN-257 and REQ-HRN-277 per D717a-003, D717a-005 and D717a-006); stays failing until tools/agent-sync enforces profile-body checks across all three harnesses and required saved prompts checks.",
+      "status": "passing",
+      "note": "Implemented in tools/agent-sync (PR #81, 3949fae): enforces embedded profile bodies across Claude Code, Cursor and Antigravity reviewer subagents, required saved prompts, and explicit v0.0/v0.1 target versions on repository skills.",
       "tests": ["tools/agent-sync/test/sync.test.ts"]
     },
     {
@@ -154,7 +154,7 @@
       "title": "Plain, positive agent instruction check (npm run lint:instructions; RFC-0005 REQ-HRN-067)",
       "requirements": ["REQ-HRN-067"],
       "status": "failing",
-      "note": "tools/md-lint/test/instructions.test.ts passes on main (40d4c9d); stays failing until agents/prompts/doc-reviewer.md findings are remediated and npm run check runs npm run lint:instructions.",
+      "note": "tools/md-lint/test/instructions.test.ts passes and npm run lint:instructions exits 0 with 0 findings across all 32 checked files after remediating agents/prompts/doc-reviewer.md; stays failing until package.json check wires npm run lint:instructions.",
       "tests": ["tools/md-lint/test/instructions.test.ts"]
     },
     {
@@ -181,7 +181,7 @@
     {
       "id": "F-SEC-153",
       "title": "Release checksums, artifact attestations, SBOM and CI tag-built artifacts",
-      "requirements": ["REQ-SEC-153", "REQ-SEC-162"],
+      "requirements": ["REQ-SEC-153", "REQ-SEC-165"],
       "status": "failing",
       "tests": ["tools/repo-check/test/release-workflow.test.ts"]
     },
@@ -378,7 +378,7 @@
       "id": "F-BLD-037",
       "title": "`npm run trace`: requirement and test IDs, duplicate and out-of-range IDs, the generated docs/traceability.md, untested and superseded requirements (RFC-0008)",
       "requirements": ["REQ-BLD-037", "REQ-BLD-038", "REQ-BLD-039", "REQ-BLD-040", "REQ-BLD-041", "REQ-BLD-042"],
-      "status": "failing",
+      "status": "passing",
       "tests": ["tools/trace/test/trace.test.ts"]
     },
     {
@@ -386,6 +386,7 @@
       "title": "Test-first gates: red-first, test-integrity, features-diff and features:check (RFC-0008)",
       "requirements": ["REQ-BLD-043", "REQ-BLD-044", "REQ-BLD-045", "REQ-BLD-046", "REQ-BLD-047", "REQ-BLD-048", "REQ-BLD-049"],
       "status": "failing",
+      "note": "All four listed test suites pass on main (8ae7489, 17d9b72) and npm run features:check runs in npm run check; stays failing until package.json and .github/workflows/pr.yml wire ci:red-first, ci:test-integrity and ci:features-diff.",
       "tests": [
         "tools/ci/test/red-first.test.ts",
         "tools/ci/test/test-integrity.test.ts",
@@ -434,10 +435,27 @@
     },
     {
       "id": "F-BLD-061",
-      "title": "Release workflow: artifacts per OS and architecture, smoke and network gate, release environment, signing and notarization, signed-build constant, npm publish with provenance, asset names (RFC-0008)",
-      "requirements": ["REQ-BLD-061", "REQ-BLD-062", "REQ-BLD-064", "REQ-BLD-065", "REQ-BLD-083", "REQ-BLD-084", "REQ-BLD-096"],
+      "title": "Release workflow: artifacts per OS and architecture, smoke and network gate, release environment, local macOS signing and notarization, signed-build constant, npm publish with provenance, asset names (RFC-0008)",
+      "requirements": [
+        "REQ-BLD-061",
+        "REQ-BLD-062",
+        "REQ-BLD-064",
+        "REQ-BLD-083",
+        "REQ-BLD-084",
+        "REQ-BLD-117",
+        "REQ-BLD-118",
+        "REQ-BLD-119",
+        "REQ-BLD-120",
+        "REQ-BLD-121",
+        "REQ-BLD-122",
+        "REQ-BLD-123",
+        "REQ-BLD-124",
+        "REQ-BLD-125",
+        "REQ-BLD-126",
+        "REQ-BLD-127"
+      ],
       "status": "failing",
-      "note": "REQ-BLD-061, 062 and 064 are also proven by the first release's hosted run, recorded in the validation report (RFC-0008, Test plan).",
+      "note": "REQ-BLD-065 and REQ-BLD-096 replaced by RFC-0008 v1.21 REQ-BLD-117 to 127. REQ-BLD-061, 062 and 064 are also proven by the first release's hosted run, recorded in the validation report (RFC-0008, Test plan).",
       "tests": [
         "tools/repo-check/test/release-workflow.test.ts",
         "tools/repo-check/test/release-assets.test.ts",
@@ -456,7 +474,8 @@
       "id": "F-BLD-071",
       "title": "Bootstrap scripts: Node release check, then npm ci and the smoke test (RFC-0008)",
       "requirements": ["REQ-BLD-071", "REQ-BLD-072"],
-      "status": "failing",
+      "status": "passing",
+      "note": "scripts/bootstrap.sh and scripts/bootstrap.ps1 landed in PR #73 (d1af071) with passing cross-platform integration tests; platforms.yml bootstrap job wiring tracks under F-BLD-050.",
       "tests": ["tools/repo-check/test/integration/bootstrap.test.ts", "tools/repo-check/test/workflows.test.ts"]
     },
     {

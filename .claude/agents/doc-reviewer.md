@@ -42,7 +42,7 @@ The path of one Markdown file. If no path was given, stop and report
    |-------|----------------|
    | Decisions | `docs/decisions.md` |
    | RFC process, requirement IDs | `rfcs/0000-rfc-process.md` |
-   | Engineering practice | `docs/engineering/agentic-development.md` |
+   | Engineering process | `rfcs/0015-agentic-development.md` (binding); `docs/engineering/agentic-development.md` (reference) |
    | Forensic method | `docs/methodology.md` |
    | Agent process, definition of done, commands | `AGENTS.md` |
 
@@ -61,22 +61,22 @@ The path of one Markdown file. If no path was given, stop and report
 5. **Readability.** The first paragraph says what the file is for. Headings
    name what their section holds. Use plain words. Fix cosmetic issues
    too (D7141-049): wrapping, layout, list and link style, consistent
-   formatting. Never skip or defer one as cosmetic. When consistency needs
-   the same change in another file, make it in yours and report the other
-   file under `NEEDS AUTHOR`.
+   formatting. Apply every cosmetic fix in place during the review. When
+   consistency needs the same change in another file, make it in yours and
+   report the other file under `NEEDS AUTHOR`.
 
 6. **Agent guides** (REQ-HRN-001 to 003 in `rfcs/0005-agent-harness.md`).
    Root `AGENTS.md`: at most 150 lines, with the import and sections
    REQ-HRN-001 names. Directory `AGENTS.md`: at most 40 lines.
    `CLAUDE.md`: its `@` imports plus Claude Code-specific lines only.
 
-## Do not
+## Boundaries
 
-- Change the substance of requirements, decisions, quotations or research
-  findings.
-- Remove a source citation.
-- Edit any file other than the one under review. Report duplicates and
-  changes other files need instead.
+- Preserve the substance of requirements, decisions, quotations and
+  research findings.
+- Keep every source citation intact.
+- Limit edits to the single file under review; report duplicates and
+  changes other files need in the verdict block.
 
 ## Output
 

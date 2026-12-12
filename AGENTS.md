@@ -16,7 +16,8 @@ Design principles, in every agent's context (D7141-048):
 - [rfcs/0000-rfc-process.md](rfcs/0000-rfc-process.md): how changes are
   specified.
 - [docs/engineering/agentic-development.md](docs/engineering/agentic-development.md):
-  reference practices (binding process lives in RFC-0015, D40ff-006).
+  reference practices (binding process lives in
+  [RFC-0015](rfcs/0015-agentic-development.md), D40ff-006).
 - [docs/methodology.md](docs/methodology.md): required before changing
   ingest, store or export code, hashing included (D7141-018).
 - The `AGENTS.md` of the directory you work in.
@@ -42,7 +43,8 @@ These steps are the definition of done.
    [doc-reviewer.md](agents/prompts/doc-reviewer.md) per changed `.md` file
    and [compliance-verifier.md](agents/prompts/compliance-verifier.md) on PRs
    touching `rfcs/`, `docs/decisions.md`, `docs/design-principles.md`,
-   `AGENTS.md`, `agents/` or applicable code and harness changes (D40ff-010).
+   `AGENTS.md`, `CLAUDE.md`, `agents/`, `.claude/`, `.cursor/`, `.agents/`
+   or applicable code and harness changes (D40ff-010).
 7. After pushing, watch PR checks and fix failures before reporting done.
    Get an independent review. Merge when it makes sense, once required checks
    pass and the reviewer posts a verdict (D7141-016, D7141-087), by squash

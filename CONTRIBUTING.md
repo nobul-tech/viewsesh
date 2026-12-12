@@ -38,7 +38,7 @@ or logs. Use synthetic data made by the
 Follow [AGENTS.md, "Process for every task"](AGENTS.md#process-for-every-task),
 which also says which CI checks a pull request waits on. Keep pull
 requests small: the
-[size limit](docs/engineering/agentic-development.md#g-parallel-agents-and-risk)
+[soft size threshold](rfcs/0015-agentic-development.md#risk-tiers-and-pull-request-size)
 depends on the risk tier of the paths changed. The
 [pull request template](.github/PULL_REQUEST_TEMPLATE.md) lists what the
 description holds.

@@ -8,6 +8,12 @@
 
 Versions:
 
+- v1.12 (2026-12-12, mission 717a-17-accept-rfcs), by pull request
+  (D7141-056); zero changes to frozen `REQ-HRN-*` requirement rows
+  (D7141-041):
+  - Aligns the Requirements intro range prose with `rfcs/README.md` to
+    note that `REQ-HRN-150` to `169` (as well as `200` to `249`) belong
+    to [RFC-0014](0014-harness-evaluation.md).
 - v1.11 (2026-12-12, mission 717a-10-rules-profiles-skills), by pull request
   (D7141-056); zero changes to frozen `REQ-HRN-*` requirement rows (D7141-041):
   - Raises the `rfc-writer` context profile budget in Design, "Context
@@ -286,7 +292,7 @@ and 26,876 after principles v1.32.
 ## Requirements
 
 REQ-HRN-018 to 024 and 100 to 149 belong to
-[RFC-0007](0007-agent-attestation.md), and 200 to 249 to
+[RFC-0007](0007-agent-attestation.md), and 150 to 169 and 200 to 249 to
 [RFC-0014](0014-harness-evaluation.md).
 
 | ID | Requirement (EARS) |

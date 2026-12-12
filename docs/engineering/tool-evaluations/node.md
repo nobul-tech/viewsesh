@@ -66,6 +66,10 @@ says #47's setup action takes the archive from nodejs.org; "Recommended
 method" names #47's `ci:versions`; "Phase 2 test" scopes the local
 result's "Not run" and says "Pass in part" for CI).
 
+v1.12 (2026-12-12), mission 717a-17-accept-rfcs: updates tense in "CI
+runs" and "Platforms" to note that pull request #47 (`23d9bdb`) merged
+the SHA-256 archive check and `ci:versions` SQLite check.
+
 Status: Node 26 approved at the Phase 2 gate (D7141-082, the commander,
 2026-12-09: "49-1) approved."), first at 26.13.1 with an explicit
 exception for that release's advisories; 26.15.0, a security release of
@@ -86,8 +90,8 @@ CI runs: the repository's tests passed under 26.15.0, as
 48380175236), for `main` at e3c01b5 on 2026-12-09: 362 of 362 on each.
 `setup-node` took the binary from `actions/node-versions` and printed
 `node: v26.15.0`; CI checked neither the archive's SHA-256 nor the
-SQLite version. Both checks arrive with pull request #47: its setup
-action downloads the official archive from nodejs.org and checks it
+SQLite version. Both checks landed in pull request #47 (`23d9bdb`): its
+setup action downloads the official archive from nodejs.org and checks it
 against the SHA-256 `.github/tool-pins.json` records, and `ci:versions`
 prints SQLite and compares it with the pins.
 
@@ -323,11 +327,11 @@ workflows").
 | OS | Binaries (both pins) | CI runners | Phase 2 test |
 |----|---------------------|------------|--------------|
 | macOS | `darwin-arm64` (and `x64`) | `xcode-27`, macOS 27.0.1 arm64 | 26.15.0 passed on this Mac (macOS 27.0.1, arm64), 2026-12-09, signature not verified; the tests passed in CI on `xcode-27` (platforms run 48380175236); no floor release run |
-| Windows | `win-x64`, `win-arm64` | `windows-2025` (x64); `windows-11-arm` (arm64) | In part, in CI, 2026-12-09: version and tests passed on `windows-2025` x64 (platforms run 48380175236); SHA-256 and SQLite not checked (they arrive with pull request #47); arm64 not run |
-| Linux | `linux-x64`, `linux-arm64`; Ubuntu 24.04 (glibc 2.39) is above the 2.28 floor; 26.04's glibc was not checked | `ubuntu-26.04`, `ubuntu-24.04` (x64); `ubuntu-26.04-arm`, `ubuntu-24.04-arm` (arm64) | In part, in CI, 2026-12-09: version and tests passed on `ubuntu-24.04` and `ubuntu-26.04` x64 (ci run 48380175616); SHA-256 and SQLite not checked (they arrive with pull request #47); arm64 not run |
+| Windows | `win-x64`, `win-arm64` | `windows-2025` (x64); `windows-11-arm` (arm64) | In part, in CI, 2026-12-09: version and tests passed on `windows-2025` x64 (platforms run 48380175236); SHA-256 and SQLite not checked then (added in pull request #47); arm64 not run |
+| Linux | `linux-x64`, `linux-arm64`; Ubuntu 24.04 (glibc 2.39) is above the 2.28 floor; 26.04's glibc was not checked | `ubuntu-26.04`, `ubuntu-24.04` (x64); `ubuntu-26.04-arm`, `ubuntu-24.04-arm` (arm64) | In part, in CI, 2026-12-09: version and tests passed on `ubuntu-24.04` and `ubuntu-26.04` x64 (ci run 48380175616); SHA-256 and SQLite not checked then (added in pull request #47); arm64 not run |
 
 Gaps: on Linux and Windows, only CI's runs on x64, without the SHA-256,
-SQLite, OpenSSL and capability checks (pull request #47 adds the first
+SQLite, OpenSSL and capability checks (pull request #47 added the first
 two); no arm64 run, and none of a floor release; whether
 `libatomic1` is present on a stock Ubuntu 26.04 or 24.04 install, and on
 GitHub's runner images, is unknown; the Ubuntu 24.04 glibc version above

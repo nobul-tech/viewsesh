@@ -30,16 +30,18 @@ drops the sentence that repeated it, and says the Phase 2 gate follows
 the test; "Use in viewsesh" notes the choice against RFC-0008's open
 question.
 
-Status: the chosen release tool (RFI 7141-101; the commander,
+v1.4 (2026-12-12), mission 717a-17-accept-rfcs: updates Status to cite
+recorded decision D7141-122.
+
+Status: the chosen release tool (D7141-122, RFI 7141-101; the commander,
 2026-12-09: "101) yes", to the session commander's suggestion "the
 release-please CLI, pinned as a dev dependency and run by a contract
-script (`ci:release`) with a GitHub App token you create"); the session
-commander records the decision row later. The CLI's integration pull
-request lands on or after 2026-12-17T21:28:38Z. Phase 2 test: held
-until the maintainer creates that App token (RFC-0008 Unresolved
-questions), and the commander's approval at the Phase 2 gate follows
-it; the install and audits that need no token ran on macOS arm64 on
-2026-12-09 (section "Phase 2 test command").
+script (`ci:release`) with a GitHub App token you create"). The CLI's
+integration pull request lands on or after 2026-12-17T21:28:38Z. Phase 2
+test: held until the maintainer creates that App token (RFC-0008
+Unresolved questions), and the commander's approval at the Phase 2 gate
+follows it; the install and audits that need no token ran on macOS arm64
+on 2026-12-09 (section "Phase 2 test command").
 
 ## Verdict
 
