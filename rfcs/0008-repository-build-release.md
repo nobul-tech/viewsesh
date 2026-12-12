@@ -60,10 +60,16 @@ Versions:
   verify, `app.asar` check, Stage 2 permissions, RFC-0004 REQ-SEC-165), B2
   (preflight Ed25519 key checks and prepare-and-sign-before-upload), B3
   (committed `.github/release-config.json` `macosSigned`/`macosTeamId`), B4
-  (`codesign --force`, `ditto -x -k`, JSON `status === "Accepted"` +
-  `--timeout`, consistent `.dmg` flow, pinned `TeamIdentifier` + bundle ID
-  + `Timestamp`), B5 (split into single-obligation REQ-BLD-117 to 127), B6
-  (RFC-0004 T16), and N1 to N6.
+  (`codesign --force`, `ditto -x -k`, JSON `status === "Accepted"` and
+  `--timeout`, consistent `.dmg` flow, pinned `TeamIdentifier`, bundle ID
+  and `Timestamp`), B5 (split into single-obligation REQ-BLD-117 to 127),
+  B6 (RFC-0004 T16), and N1 to N6. Doc review 7edc-2-docrev-rfc8, no
+  requirement changed: fixed line 65's `MD004` `+` wrap and line 562's
+  81-char wrap, updated `MD060` dividers on the six tables added or
+  modified in v1.21, replaced pre-squash `5e35c74` with root commit
+  `d505f5d`, added `"Motivation"` to RFC-0010 v1.9's summary, moved pull
+  request #25's landed fixture-generator items out of "Still needed", and
+  standardized prose requirement IDs and `Resources/app.asar` phrasing.
 - v1.20 (2026-12-12, mission 104d-2-rfc8-rfc10 of orchestrator
   717a-2-decisions-allow-rules; by pull request, D7141-056): session 717a
   decisions D717a-001 to D717a-005. REQ-BLD-073 is superseded by
@@ -559,10 +565,10 @@ Versions:
   `publish`. Doc review 6868-10 of those proposals, wording only: "Build
   identity" cites D7141-064 for the credentials, as RFC-0010 does, and
   REQ-BLD-096's test row names the release workflow, not a job. Then
-  mission 7141-53's CI on `main` (root commit `d505f5d`): "three OSes" holds both
-  Ubuntu runners, and `ci.yml`'s `test` runs on `ubuntu-24.04` and
-  `ubuntu-26.04`; `platforms.yml` runs on `xcode-27`, `windows-2025` and
-  the arm64 runners after a push, nightly at 03:17 UTC and on demand;
+  mission 7141-53's CI on `main` (root commit `d505f5d`): "three OSes"
+  holds both Ubuntu runners, and `ci.yml`'s `test` runs on `ubuntu-24.04`
+  and `ubuntu-26.04`; `platforms.yml` runs on `xcode-27`, `windows-2025`
+  and the arm64 runners after a push, nightly at 03:17 UTC and on demand;
   its `report-failure` job, not an aggregate job, opens or comments on
   one issue (REQ-BLD-051 restored to `ci-ok` and `pr-ok`; REQ-BLD-095
   and REQ-BLD-030's exempt steps follow); Dependabot security updates
@@ -929,7 +935,7 @@ which run earlier, make test-first work the easy path for an agent
 ### Versions and releases
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-BLD-059 | If a workspace's `version` differs from the root `package.json` version, the repository's one Semantic Versioning 2.0.0 version, then a check shall fail. [example] |
 | REQ-BLD-060 | Each release shall add a `CHANGELOG.md` section, generated from the Conventional Commits subjects on `main`, that lists every `feat` and `fix` change since the previous release. [example] |
 | REQ-BLD-061 | Each release shall publish the artifacts of Design, "Release artifacts", for every OS and architecture listed there. [example] |
@@ -1049,7 +1055,7 @@ packages, and one desktop app builds every OS (D7141-057). Names are
 lowercase, like the project's; files and directories use kebab case.
 
 | What | Name | Notes |
-|------|------|-------|
+| --- | --- | --- |
 | Repository | `nobul-tech/viewsesh` | D7141-001 |
 | Root package | `@viewsesh/repo`, private | Holds the workspaces and the script contract |
 | Core | `packages/core`, `@viewsesh/core` | Private; never published |
@@ -1468,7 +1474,7 @@ table specifies them. Each script names a behaviour, not a tool, so a
 runner or linter can change without changing the contract.
 
 | Script | Steps |
-|--------|-------|
+| --- | --- |
 | `check` | `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (RFC-0004 REQ-SEC-150, 159), the corpus guard over the tree; aim: under 60 s |
 | `check:full` | `check`, then `test` and `test:e2e` |
 | `test` | Unit, integration and conformance tiers, Python oracles included (REQ-BLD-032, 078) |
@@ -1578,7 +1584,7 @@ out or never gets a runner as cancelled, which `failure()` misses, so
 Every OS stays tested, only not before a merge.
 
 | Workflow and events | Job | Runners |
-|---------------------|-----|---------|
+| --- | --- | --- |
 | `ci.yml`: pull request to `main`, push to `main` | `guard` (the corpus guard, RFC-0005 REQ-HRN-017; `ci:fetch-tool gitleaks`, then `ci:secret-scan` over the pull request's or the push's commits, REQ-BLD-090) | Linux |
 | | `check` (`ci:check`; its checkout fetches full history, `fetch-depth: 0`, so `agents:sync -- --check` can test with `git merge-base --is-ancestor` that each gate's `since` is on `main`, RFC-0005 REQ-HRN-262) | Linux |
 | | `test` (integration and conformance tiers, Python oracles included; `ci:fetch-tool gitleaks` first, for REQ-BLD-090's and 092's tests, then `ci:versions`, REQ-BLD-104) | `ubuntu-24.04` and `ubuntu-26.04` |
@@ -1603,7 +1609,7 @@ Every OS stays tested, only not before a merge.
 | `gates.yml`: weekly (Monday 06:17 UTC), manual; its job runs only for `main` of `nobul-tech/viewsesh` | `gate-review` (`npm run gates:review -- --issues`, RFC-0005 REQ-HRN-263, 264; checkout with full history and `persist-credentials: false`; `contents: read`, `actions: read` and `issues: write` only) | Linux |
 | `harness-eval.yml`, once RFC-0014 is accepted: push to `main` that changes a harness artifact (RFC-0014, "Harness artifacts"), weekly (Monday 05:17 UTC), manual; its jobs run only for `main` of `nobul-tech/viewsesh`, in no environment | `harness-eval`, once Claude Code has its tool-evaluation record and pin (Claude Code's `harness:live`, then `harness:eval`, with `--compare` against the cached last run after a push that changes a harness artifact; signed in through GitHub OIDC federation under the immutable subject saved 2026-12-10, threat RFC-0004 T26, with no Anthropic or harness secret, D7141-142, D7141-143; `contents: read` and `id-token: write` only, its checkout with `persist-credentials: false`; figures and costs in its job summary, and its results, figures only, uploaded as an artifact; [RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235, 237) | Linux |
 | | `harness-status`, which lands with `harness:scheduled`, before `harness-eval` (`npm run harness:status -- --issues`, after `harness-eval` under `!cancelled()`; runs no harness; `contents: read` and `issues: write` only; RFC-0014 REQ-HRN-238, 241, 242, 249) | Linux |
-| `release.yml`: push to `main` (Stage 1) and `workflow_dispatch` on `--ref <tag>` with `<tag>` (Stage 2) | **Stage 1** (`push` to `main`): release pull request; on its merge, tag and draft release, then `harness-review` (`npm run harness:status -- --release <tag>`, RFC-0014 REQ-HRN-208; `contents: read` and `issues: write` only, needed by no release job), beside `package` per OS and architecture (Windows signed if Windows signing secrets are configured, REQ-BLD-117; macOS arm64 packaged unsigned as `.zip` with `signedBuild` read from `.github/release-config.json` at `<tag>`, REQ-BLD-120, and no Apple signing secrets or steps, REQ-BLD-119); smoke suites and RFC-0010 network runs for Windows and Linux (plus macOS when `macosSigned: false`, REQ-BLD-062); **only after** those smoke jobs pass, Stage 1 emits `actions/attest` SLSA build-provenance attestations (REQ-SEC-153) for all Stage 1 artifacts and uploads them with SBOMs, Stage 1's macOS `Resources/app.asar` SHA-256 build record, initial `SHA256SUMS` and initial `viewsesh-update.json` (with `key`, RFC-0010 "Feed") to the draft release. **Local step** (maintainer on Mac): when `macosSigned: true`, `npm run release:sign -- <tag>` runs preflight (including Ed25519 key checks), signs, notarizes, staples, verifies, updates `SHA256SUMS` and `viewsesh-update.json`, signs and verifies `viewsesh-update.json.sig` locally before uploading, uploads to the draft release, and dispatches Stage 2 with `--ref <tag>` ("macOS signing", REQ-BLD-118, 122 to 126; D7141-153, D7141-156); when `macosSigned: false`, the maintainer signs and uploads `viewsesh-update.json.sig` locally (RFC-0010 REQ-SEC-311) and dispatches Stage 2 with `--ref <tag>`. **Stage 2** (`workflow_dispatch` pinned to `--ref <tag>`, `persist-credentials: false`, `inputs.tag` validated via `env:` per REQ-BLD-053; draft-reading jobs hold `contents: write` or the scoped release App token because GitHub hides drafts from `contents: read`): fails closed if `github.ref !== refs/tags/<tag>` or `<tag>` is not an unpublished draft; verifies every non-macOS draft asset with `gh attestation verify` against Stage 1's attestation (never re-attesting non-macOS assets); on `xcode-27`, when `.github/release-config.json` at `<tag>` sets `macosSigned: true`, verifies Developer ID signature, pinned `macosTeamId`, bundle ID, hardened runtime, `Timestamp`, `xcrun stapler validate`, `spctl --assess` and Stage 1 `Resources/app.asar` + build-identity match (REQ-BLD-121), then runs the macOS packaging test (`signedBuild` match), smoke suite (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run on the verified macOS artifact (REQ-BLD-127); updates and verifies release notes (REQ-BLD-066, 085, RFC-0010 REQ-UPD-018), verifies RFC-0010 REQ-UPD-017, REQ-SEC-315 and REQ-BLD-084, attaches GitHub artifact attestations for the verified signed macOS asset(s) only (`id-token: write`, `attestations: write`, REQ-SEC-153), then `publish` in the `release` environment (`contents: write`, `id-token: write`, REQ-BLD-064) publishes the release with explicit `make_latest` and publishes `viewsesh` to npm with provenance (REQ-BLD-083) | per artifact |
+| `release.yml`: push to `main` (Stage 1) and `workflow_dispatch` on `--ref <tag>` with `<tag>` (Stage 2) | **Stage 1** (`push` to `main`): release pull request; on its merge, tag and draft release, then `harness-review` (`npm run harness:status -- --release <tag>`, RFC-0014 REQ-HRN-208; `contents: read` and `issues: write` only, needed by no release job), beside `package` per OS and architecture (Windows signed if Windows signing secrets are configured, REQ-BLD-117; macOS arm64 packaged unsigned as `.zip` with `signedBuild` read from `.github/release-config.json` at `<tag>`, REQ-BLD-120, and no Apple signing secrets or steps, REQ-BLD-119); smoke suites and RFC-0010 network runs for Windows and Linux (plus macOS when `macosSigned: false`, REQ-BLD-062); **only after** those smoke jobs pass, Stage 1 emits `actions/attest` SLSA build-provenance attestations (REQ-SEC-153) for all Stage 1 artifacts and uploads them with SBOMs, Stage 1's macOS `Resources/app.asar` SHA-256 build record, initial `SHA256SUMS` and initial `viewsesh-update.json` (with `key`, RFC-0010 "Feed") to the draft release. **Local step** (maintainer on Mac): when `macosSigned: true`, `npm run release:sign -- <tag>` runs preflight (including Ed25519 key checks), signs, notarizes, staples, verifies, updates `SHA256SUMS` and `viewsesh-update.json`, signs and verifies `viewsesh-update.json.sig` locally before uploading, uploads to the draft release, and dispatches Stage 2 with `--ref <tag>` ("macOS signing", REQ-BLD-118, 122 to 126; D7141-153, D7141-156); when `macosSigned: false`, the maintainer signs and uploads `viewsesh-update.json.sig` locally (RFC-0010 REQ-SEC-311) and dispatches Stage 2 with `--ref <tag>`. **Stage 2** (`workflow_dispatch` pinned to `--ref <tag>`, `persist-credentials: false`, `inputs.tag` validated via `env:` per REQ-BLD-053; draft-reading jobs hold `contents: write` or the scoped release App token because GitHub hides drafts from `contents: read`): fails closed if `github.ref !== refs/tags/<tag>` or `<tag>` is not an unpublished draft; verifies every non-macOS draft asset with `gh attestation verify` against Stage 1's attestation (never re-attesting non-macOS assets); on `xcode-27`, when `.github/release-config.json` at `<tag>` sets `macosSigned: true`, verifies Developer ID signature, pinned `macosTeamId`, bundle ID, hardened runtime, `Timestamp`, `xcrun stapler validate`, `spctl --assess` and Stage 1 `Resources/app.asar` SHA-256 and build-identity match (REQ-BLD-121), then runs the macOS packaging test (`signedBuild` match), smoke suite (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run on the verified macOS artifact (REQ-BLD-127); updates and verifies release notes (REQ-BLD-066, 085, RFC-0010 REQ-UPD-018), verifies RFC-0010 REQ-UPD-017, REQ-SEC-315 and REQ-BLD-084, attaches GitHub artifact attestations for the verified signed macOS asset(s) only (`id-token: write`, `attestations: write`, REQ-SEC-153), then `publish` in the `release` environment (`contents: write`, `id-token: write`, REQ-BLD-064) publishes the release with explicit `make_latest` and publishes `viewsesh` to npm with provenance (REQ-BLD-083) | per artifact |
 
 `pr.yml` holds the jobs that read the pull request body, so editing the
 body re-runs only them. Planned in their target versions (D717a-005), each
@@ -2245,7 +2251,7 @@ secrets (D7141-153, D7141-156; REQ-BLD-118, 119, 122 to 126).
   RFC-0004 REQ-SEC-153, 165).** Stage 1 builds all binaries, bundles and
   non-macOS artifacts from the release tag in CI (RFC-0004 REQ-SEC-165),
   runs Windows and Linux smoke/network suites, and only after those pass
-  emits Stage 1 `actions/attest` SLSA attestations (`REQ-SEC-153`) and
+  emits Stage 1 `actions/attest` SLSA attestations (REQ-SEC-153) and
   uploads the draft assets plus a Stage 1 build record holding the
   unsigned macOS bundle's `Resources/app.asar` SHA-256 and build
   identity. Stage 2 runs via `workflow_dispatch` pinned to `--ref <tag>`
@@ -2253,15 +2259,15 @@ secrets (D7141-153, D7141-156; REQ-BLD-118, 119, 122 to 126).
   REST API hides draft releases from tokens with only `contents: read`,
   Stage 2's draft-reading jobs hold `contents: write` (or use the scoped
   release App token) with `persist-credentials: false` and strict `env:`
-  validation (`REQ-BLD-053`). Stage 2 verifies every non-macOS draft
+  validation (REQ-BLD-053). Stage 2 verifies every non-macOS draft
   asset with `gh attestation verify` against Stage 1's immutable
   attestation (never re-attesting non-macOS assets), verifies on
   `xcode-27` (which has network access for `stapler validate`,
   `stapler(1)`) that each signed macOS artifact passes `codesign`,
   pinned `macosTeamId`, `Identifier=tech.nobul.viewsesh`, `runtime`,
   `Timestamp`, `stapler validate`, `spctl --assess` and Stage 1
-  `Resources/app.asar` + build-identity match (REQ-BLD-121), runs the
-  macOS packaging test (checking `signedBuild` against
+  `Resources/app.asar` SHA-256 and build-identity match (REQ-BLD-121),
+  runs the macOS packaging test (checking `signedBuild` against
   `.github/release-config.json` and fuses), smoke suite (REQ-BLD-062,
   RFC-0012 REQ-SRC-118) and RFC-0010 network run on that verified
   artifact, updates and verifies release notes (REQ-BLD-066, 085,
@@ -2274,7 +2280,7 @@ secrets (D7141-153, D7141-156; REQ-BLD-118, 119, 122 to 126).
   the draft release unpublished:
 
 | Failure condition | Action taken by `release:sign` or `release.yml` | Required maintainer remediation |
-|-------------------|-------------------------------------------------|---------------------------------|
+| --- | --- | --- |
 | `CI` set, non-macOS host, missing tool, missing Ed25519 key or non-draft tag (REQ-BLD-126) | `release:sign` exits non-zero during preflight before touching any draft asset and names the missing prerequisite | Run `npm run release:sign -- <tag>` locally on macOS with the required Ed25519 key path(s) after Stage 1 creates the draft release |
 | Missing Developer ID identity, missing `viewsesh-notary` profile or locked keychain (REQ-BLD-126) | `release:sign` exits non-zero during preflight and prints the setup or unlock step | Unlock the login keychain (`security unlock-keychain`), confirm identity or `viewsesh-notary` profile setup, and rerun `npm run release:sign -- <tag>` |
 | Draft download SHA-256 mismatch against `SHA256SUMS` (REQ-BLD-118) | `release:sign` aborts without signing or uploading and names the mismatched file | Inspect the Stage 1 draft release assets, rerun Stage 1 if corrupted, then rerun `npm run release:sign -- <tag>` |
@@ -2379,8 +2385,8 @@ neither trailer) and `PRIVACY.md` (the update check, RFC-0010).
 
 Made since by the session commander: RFC-0004 v1.8 maps REQ-BLD-087,
 088, 091 and 093 (T13), REQ-BLD-089 (T2 and T13) and REQ-BLD-090 and 092
-(T15); mission 7141-49 wrote the Node and Python records (merged at
-5e35c74).
+(T15); mission 7141-49 wrote the Node and Python records (on `main`
+since root commit `d505f5d`).
 
 Made by mission 7141-53 (on `main` since root commit `d505f5d`), from
 7141-45's branch:
@@ -2482,24 +2488,32 @@ closing the v1.16 and v1.19 threat-table mapping follow-ups),
 `tools/repo-check/test/harness-permissions.test.ts` (REQ-HRN-282 and
 REQ-BLD-116's checked-in harness-settings check).
 
+Made in pull request #25 (`589619f`):
+`fixtures/synthetic/generators/tsconfig.json` extending
+`tsconfig.base.json` (REQ-BLD-016) and the Python-oracle test moved from
+`test/claude-code.test.ts` to
+`fixtures/synthetic/generators/test/integration/oracle.test.ts`
+(REQ-BLD-078).
+
 Made by mission 717a-8-macos-signing in v1.21 (D7141-153, D7141-156):
-[RFC-0010](0010-updates.md) v1.9 ("Install routes", "Verification beyond
-TLS", "Signing keys", "Versions", "Alternatives" and "Changes other
-documents need" updated for local macOS signing via `npm run release:sign`
-and D717a-005 target versions) and [RFC-0004](0004-threat-model.md) v1.23
-(REQ-SEC-165 superseding REQ-SEC-162; T13, T16 and T21 updated to map
-REQ-BLD-117 to 127 in place of superseded REQ-BLD-065 and 096 and restate
-residual risks for local Mac signing).
+[RFC-0010](0010-updates.md) v1.9 ("Motivation", "Install routes",
+"Verification beyond TLS", "Signing keys", "Versions", "Alternatives" and
+"Changes other documents need" updated for local macOS signing via
+`npm run release:sign` and D717a-005 target versions) and
+[RFC-0004](0004-threat-model.md) v1.23 (REQ-SEC-165 superseding
+REQ-SEC-162; T13, T16 and T21 updated to map REQ-BLD-117 to 127 in place
+of superseded REQ-BLD-065 and 096 and restate residual risks for local
+Mac signing).
 
 Still needed, each in its own change with the review that document
 requires:
 
-- [RFC-0012](0012-search.md) (v0.1, D717a-005): update `REQ-SRC-118`,
-  `173`, `174` and its Test plan row from superseded `REQ-BLD-065` to
-  `REQ-BLD-118`, `121`, `124`, `125` and `127`.
+- [RFC-0012](0012-search.md) (v0.1, D717a-005): update REQ-SRC-118, 173
+  and 174 and its Test plan row from superseded REQ-BLD-065 to
+  REQ-BLD-118, 121, 124, 125 and 127.
 - `docs/features.json` (`F-BLD-061`, v0.1, D717a-005): replace superseded
-  `REQ-BLD-065` and `REQ-BLD-096` with `REQ-BLD-117` to `127` when
-  `release.yml` and `npm run release:sign` are implemented.
+  REQ-BLD-065 and 096 with REQ-BLD-117 to 127 when `release.yml` and
+  `npm run release:sign` are implemented.
 - Release signing and two-stage workflow scaffolding (v0.1, D717a-005):
   `.github/release-config.json`, `tools/ci/src/release-sign.ts`
   (`npm run release:sign`, REQ-BLD-118, 122 to 126), two-stage
@@ -2569,11 +2583,6 @@ requires:
   arrive with the scripts they run, the `floor` job setting up its floor
   release with the same SHA-256 check (REQ-BLD-013); `pins.yml` arrives
   with the release tool's App (D7141-094, D7141-095).
-- The fixture generators: a TypeScript configuration that extends
-  `tsconfig.base.json` (REQ-BLD-016); the Python-oracle test in
-  `test/claude-code.test.ts`, a unit test that skips when no Python is
-  found, moves to `test/integration/` and fails naming the
-  `.python-version` release instead ("Toolchain", "Python").
 
 ### Not in this RFC
 
@@ -2737,7 +2746,7 @@ requires:
   ("Branches and merging"), though a stolen GitHub token alone can
   neither sign an update manifest nor produce a Developer ID signed macOS
   artifact. Conversely, the maintainer's Mac holds both the Apple
-  keychain credentials (`Developer ID`, `viewsesh-notary`) and the
+  keychain credentials (Developer ID and `viewsesh-notary`) and the
   Ed25519 manifest key, so compromise of that machine (or an unsandboxed
   local process reaching those credentials when the keychain is unlocked)
   is the signing boundary ([RFC-0004](0004-threat-model.md) T13, T16,
@@ -2760,7 +2769,7 @@ directory; none uses the network. The workflow and Dependabot checks
 parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 
 | Layer | Proves |
-|-------|--------|
+| --- | --- |
 | Unit over generated repositories: workspace globs; a tracked `yarn.lock` and a workspace lockfile each fail; a forbidden edge and a cycle each fail with the edge named; a non-private workspace fails; a file added to `scripts/` fails | REQ-BLD-001 to 005 |
 | CI: `npm ci` on a clean runner installs every workspace | REQ-BLD-001 |
 | `check` job on Windows: every fixture's SHA-256 equals its manifest value; a text file checked out there has no CR byte | REQ-BLD-006, 007 |
@@ -2811,8 +2820,8 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit over `release:sign` notarization, stapling, re-archiving and local verify (faked `ditto`, `xcrun`, `codesign`, `spctl`, `diskutil`): submits via `xcrun notarytool submit --keychain-profile viewsesh-notary --wait --output-format json --timeout 30m` parsing JSON `status === "Accepted"`, staples `.app` and re-archives `.zip` with `ditto -c -k --keepParent` (and builds/signs/notarizes/staples `.dmg` when enabled), verifies `codesign --verify --deep --strict`, `codesign --display --verbose=2` (Developer ID Application, pinned `macosTeamId`, `tech.nobul.viewsesh`, `runtime`, `Timestamp`), `stapler validate` and `spctl --assess --type execute` (plus `.dmg` checks when present); injected `status: "Invalid"` (even with exit 0), timeout, `stapler` or `spctl` failure exits non-zero before upload, printing submission ID and `notarytool log` remediation | REQ-BLD-125 |
 | Workflow check over `.github/workflows/*.yml` and `.github/actions/**`: every workflow and composite action passes with no Apple signing secret or signing/notarization/stapling step; a generated workflow or action referencing an Apple secret or running non-ad-hoc `codesign` signing, `xcrun notarytool`, `xcrun stapler staple`, `security import`, `security create-keychain`, `security unlock-keychain`, `osxSign` or `osxNotarize` fails naming file, line and remediation (`npm run release:sign -- <tag>`) | REQ-BLD-119 |
 | Unit over the packager configuration and packaging test: `signedBuild` is true only in a `release.yml` build when `.github/release-config.json` sets `"macosSigned": true`; dev, test and `"macosSigned": false` release builds embed false; a mismatched constant exits non-zero naming artifact and observed value before publishing | REQ-BLD-120 |
-| Workflow check of `release.yml` Stage 2 and unit with faked macOS verification runners on `xcode-27`: reads `.github/release-config.json` at `refs/tags/<tag>` (never from the draft artifact); when `macosSigned: true`, verifies `codesign --verify --deep --strict`, `codesign --display --verbose=2` (Developer ID Application, pinned `macosTeamId`, `tech.nobul.viewsesh`, `runtime`, `Timestamp`, rejecting ad hoc or wrong Team ID), `xcrun stapler validate`, `spctl --assess --type execute` (and `.dmg` checks when present), and Stage 1 `Resources/app.asar` SHA-256 + build-identity match; injected ad hoc signature, wrong Team ID, missing staple, Gatekeeper denial, `app.asar` mismatch or missing artifact fails Stage 2 before `publish` naming check, artifact and remediation | REQ-BLD-121 |
-| Unit over `release:sign` metadata update, local signing and upload (faked `gh`, synthetic Ed25519 keys): updates only macOS `size` and `sha256` in `SHA256SUMS` and `viewsesh-update.json` (non-macOS entries byte-for-byte unchanged), signs with all required `REQ-SEC-312` keys and verifies `.sig` locally **before** any `gh release upload --clobber`; injected non-macOS mismatch or `.sig` failure exits non-zero with zero uploads; injected mid-upload error preserves the local output directory and prints `--upload-from <dir>` recovery, which succeeds on retry | REQ-BLD-122 |
+| Workflow check of `release.yml` Stage 2 and unit with faked macOS verification runners on `xcode-27`: reads `.github/release-config.json` at `refs/tags/<tag>` (never from the draft artifact); when `macosSigned: true`, verifies `codesign --verify --deep --strict`, `codesign --display --verbose=2` (Developer ID Application, pinned `macosTeamId`, `tech.nobul.viewsesh`, `runtime`, `Timestamp`, rejecting ad hoc or wrong Team ID), `xcrun stapler validate`, `spctl --assess --type execute` (and `.dmg` checks when present), and Stage 1 `Resources/app.asar` SHA-256 and build-identity match; injected ad hoc signature, wrong Team ID, missing staple, Gatekeeper denial, `app.asar` mismatch or missing artifact fails Stage 2 before `publish` naming check, artifact and remediation | REQ-BLD-121 |
+| Unit over `release:sign` metadata update, local signing and upload (faked `gh`, synthetic Ed25519 keys): updates only macOS `size` and `sha256` in `SHA256SUMS` and `viewsesh-update.json` (non-macOS entries byte-for-byte unchanged), signs with all required RFC-0010 REQ-SEC-312 keys and verifies `.sig` locally **before** any `gh release upload --clobber`; injected non-macOS mismatch or `.sig` failure exits non-zero with zero uploads; injected mid-upload error preserves the local output directory and prints `--upload-from <dir>` recovery, which succeeds on retry | REQ-BLD-122 |
 | Unit over `release:sign` credential isolation (faked commands, synthetic keys only, never touching login keychain): verifies only identity name and `--keychain-profile viewsesh-notary` reach Apple tools, no secret-reading `security` command (`find-generic-password -w`, `export`, `dump-keychain -d`) runs, and stdout/stderr/logs/uploads contain zero Ed25519 private-key bytes | REQ-BLD-123 |
 | Unit over `release:sign` local preflight (faked probes, never touching login keychain): invocation with `CI=true`, non-`darwin` platform, non-draft tag, missing tool, locked keychain, missing identity/profile (using only `security show-keychain-info`, `security find-identity -v -p codesigning`, `notarytool history`) or missing/unreadable Ed25519 key exits non-zero before downloading or modifying any draft asset and prints the exact missing prerequisite or setup step | REQ-BLD-126 |
 | Workflow check of `release.yml` Stage 2 and unit over Stage 2 gate script: fails closed when `github.ref !== refs/tags/<tag>`, `inputs.tag` is malformed or non-draft, or any non-macOS draft asset fails `gh attestation verify` against Stage 1's attestation; verifies Stage 2 never re-attests non-macOS assets, passes `inputs.tag` via `env:` only, checks `signedBuild` against `.github/release-config.json`, runs macOS smoke (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run, updates/verifies release notes (REQ-BLD-066, 085, RFC-0010 REQ-UPD-018), and verifies REQ-UPD-017, REQ-SEC-315 and REQ-BLD-084 before `publish` | REQ-BLD-127 |
