@@ -6,9 +6,13 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import { formatAgyTrailers, isAntigravityEnv, readAgyFields, sessionFilePath } from '../src/attest/agy.ts';
+import { runSessionContext } from '../src/session-context.ts';
 
 const ROOT_UUID = '00000000-0000-4000-8000-000000000010';
 const SUB_UUID = '00000000-0000-4000-8000-000000000020';
@@ -391,4 +395,79 @@ test('REQ-HRN-103 accepts VIEWSESH_AGENT_ROLE when ANTIGRAVITY_CONVERSATION_ID i
   assert.equal(invalidEnums?.role, 'session');
   assert.equal(invalidEnums?.env, 'local');
   assert.deepEqual(invalidEnums?.self, []);
+});
+
+test('REQ-HRN-103 readSessionFile accepts both "model" (written by session-context) and "modelName", including effort suffix, "auto" omission, and session-context handoff', (t) => {
+  const base = { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'cli-1.5.28', ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID };
+
+  // Session file written with `"model"` key (matching session-context.ts).
+  const fromModelKey = formatAgyTrailers({
+    env: base,
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(sessionJson({ conversationId: ROOT_UUID, rootConversationId: ROOT_UUID, model: 'gemini-4-carbon-high' })),
+    os: OS,
+  });
+  assert.equal(fromModelKey.detected, true);
+  assert.equal(fromModelKey.ok, true, JSON.stringify(fromModelKey));
+  if (!fromModelKey.detected || !fromModelKey.ok) throw new Error('unreachable');
+  assert.equal(fromModelKey.fields.model, 'gemini-4-carbon-high');
+  assert.equal(fromModelKey.fields.effort, 'high');
+  assert.deepEqual(fromModelKey.fields.self, []);
+  assert.equal(fromModelKey.trailers[0], 'Assisted-by: agy:gemini-4-carbon-high');
+  assert.match(fromModelKey.trailers[2], /model=gemini-4-carbon-high; effort=high;/);
+
+  // `"model": "auto"` omits model and effort, falling back to VIEWSESH_AGENT_MODEL under self.
+  const autoModel = readAgyFields({
+    env: { ...base, VIEWSESH_AGENT_MODEL: 'gemini-4-neon' },
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(sessionJson({ conversationId: ROOT_UUID, model: 'auto' })),
+    os: OS,
+  });
+  assert.equal(autoModel?.model, 'gemini-4-neon');
+  assert.equal(autoModel?.effort, undefined);
+  assert.deepEqual(autoModel?.self, ['model']);
+
+  // Empty/whitespace `"modelName"` falls back to `"model"`.
+  const fallbackModel = readAgyFields({
+    env: base,
+    gitCommonDir: GIT_COMMON,
+    readFile: filesReader(sessionJson({ modelName: '   ', model: 'gemini-4-neon-medium' })),
+    os: OS,
+  });
+  assert.equal(fallbackModel?.model, 'gemini-4-neon-medium');
+  assert.equal(fallbackModel?.effort, 'medium');
+  assert.deepEqual(fallbackModel?.self, []);
+
+  // End-to-end compatibility: runSessionContext writes the session file and formatAgyTrailers reads it.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-session-handoff-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  const init = spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(init.status, 0, init.stderr);
+
+  const hookRes = runSessionContext(
+    JSON.stringify({
+      hookEventName: 'SessionStart',
+      conversationId: ROOT_UUID,
+      rootConversationId: ROOT_UUID,
+      modelName: 'gemini-4-neon-high',
+      cwd: dir,
+    }),
+  );
+  assert.equal(hookRes.exitCode, 0, hookRes.stderr);
+
+  const commonDir = spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: dir, encoding: 'utf8' });
+  assert.equal(commonDir.status, 0, commonDir.stderr);
+  const resolvedCommonDir = path.resolve(dir, commonDir.stdout.trim());
+
+  const roundTrip = formatAgyTrailers({
+    env: { ANTIGRAVITY_AGENT: '1', ANTIGRAVITY_LS_VERSION: 'hub-2.40.0', ANTIGRAVITY_CONVERSATION_ID: ROOT_UUID },
+    gitCommonDir: resolvedCommonDir,
+    os: OS,
+  });
+  assert.equal(roundTrip.detected, true);
+  assert.equal(roundTrip.ok, true, JSON.stringify(roundTrip));
+  if (!roundTrip.detected || !roundTrip.ok) throw new Error('unreachable');
+  assert.equal(roundTrip.fields.model, 'gemini-4-neon-high');
+  assert.equal(roundTrip.fields.effort, 'high');
+  assert.deepEqual(roundTrip.fields.self, []);
 });

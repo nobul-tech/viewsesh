@@ -112,3 +112,63 @@ export function trailerFacts(trailers: Trailer[]): TrailerFacts {
     signoffAddresses: signoffs.map((t) => signoffAddress(t.value)).filter((a): a is string => a !== undefined),
   };
 }
+
+const ATTEST_PAIR_RE = /^([A-Za-z][A-Za-z0-9_-]*)=([^\s]+)$/;
+// Version suffix `/<version>` is optional to keep historical origin/main commits
+// (e.g., 60ada6c with `harness=claude-code`) valid under check-commit.
+const ATTEST_HARNESS_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\/[A-Za-z0-9][A-Za-z0-9._+-]*)?$/;
+const ATTEST_MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:+-]*$/;
+const ATTEST_OS_RE = /^[A-Za-z0-9]+-[A-Za-z0-9_]+$/;
+const ATTEST_ENVS: ReadonlySet<string> = new Set(['local', 'cloud', 'ci']);
+const ATTEST_ROLES: ReadonlySet<string> = new Set(['session', 'subagent']);
+const ASSISTED_BY_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*:[A-Za-z0-9][A-Za-z0-9._:+-]*(?:\s+[A-Za-z0-9][A-Za-z0-9._+-]*)*$/;
+
+/**
+ * Validates one `Agent-Attestation` trailer value against RFC-0007 REQ-HRN-018:
+ * `;`-separated `key=value` pairs with all six required keys (`v=1`, `harness`,
+ * `model`, `env`, `os`, and `role`). Unknown extension keys are ignored.
+ * Returns an error reason, or undefined when valid.
+ */
+export function validateAgentAttestation(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (trimmed === '') return 'empty value';
+  const pairs = new Map<string, string>();
+  for (const raw of trimmed.split(';')) {
+    const seg = raw.trim();
+    if (seg === '') return 'empty key=value segment';
+    const match = ATTEST_PAIR_RE.exec(seg);
+    if (match === null) return `invalid key=value pair ${JSON.stringify(seg)}`;
+    const [, key, val] = match;
+    if (pairs.has(key)) return `duplicate key ${JSON.stringify(key)}`;
+    pairs.set(key, val);
+  }
+  const version = pairs.get('v');
+  if (version !== '1') return version === undefined ? 'missing required key v=1' : `unsupported schema version v=${version} (expected v=1)`;
+  const harness = pairs.get('harness');
+  if (harness === undefined || !ATTEST_HARNESS_RE.test(harness)) return 'missing or invalid required key harness=<name[/version]>';
+  const model = pairs.get('model');
+  if (model === undefined || !ATTEST_MODEL_RE.test(model)) return 'missing or invalid required key model=<id>';
+  const env = pairs.get('env');
+  if (env === undefined || !ATTEST_ENVS.has(env)) {
+    return env === undefined ? 'missing required key env=<local|cloud|ci>' : `invalid env=${env} (expected local, cloud, or ci)`;
+  }
+  const os = pairs.get('os');
+  if (os === undefined || !ATTEST_OS_RE.test(os)) return 'missing or invalid required key os=<platform>-<arch>';
+  const role = pairs.get('role');
+  if (role === undefined || !ATTEST_ROLES.has(role)) {
+    return role === undefined ? 'missing required key role=<session|subagent>' : `invalid role=${role} (expected session or subagent)`;
+  }
+  return undefined;
+}
+
+/**
+ * Validates one `Assisted-by` trailer value against RFC-0007 REQ-HRN-018:
+ * `<harness>:<model>` (with optional space-separated tool tokens). Returns an
+ * error reason, or undefined when valid.
+ */
+export function validateAssistedBy(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (trimmed === '') return 'empty value';
+  if (!ASSISTED_BY_RE.test(trimmed)) return `expected "<harness>:<model>" (got ${JSON.stringify(trimmed)})`;
+  return undefined;
+}
