@@ -135,17 +135,27 @@ test('REQ-HRN-016 fails when a changed Markdown file has verdict needs-author', 
   assert.match(result.findings[0]!.reason, /needs-author/);
 });
 
-test('REQ-HRN-016 ignores unfilled HTML comments and incidental prose mentioning a path and the word pass', () => {
-  const prBody = ['## Summary', '', 'Updated `docs/prose.md` so all unit tests pass.', '', '## Doc review', '', '<!-- docs/secret.md: pass -->', ''].join('\n');
+test('REQ-HRN-016 ignores unfilled HTML comments, nested comment markers, and incidental prose mentioning a path and the word pass', () => {
+  const prBody = [
+    '## Summary',
+    '',
+    'Updated `docs/prose.md` so all unit tests pass.',
+    '',
+    '## Doc review',
+    '',
+    '<!-- docs/secret.md: pass -->',
+    '<!<!-- x -->-- docs/nested.md: pass -->',
+    '',
+  ].join('\n');
   const result = checkPrDocReviews({
-    changedFiles: ['docs/secret.md', 'docs/prose.md'],
+    changedFiles: ['docs/secret.md', 'docs/nested.md', 'docs/prose.md'],
     prBody,
     prAuthorLogin: 'nobul-jose',
   });
   assert.equal(result.ok, false);
   assert.deepEqual(
     result.findings.map((f) => f.file),
-    ['docs/prose.md', 'docs/secret.md'],
+    ['docs/nested.md', 'docs/prose.md', 'docs/secret.md'],
   );
 });
 

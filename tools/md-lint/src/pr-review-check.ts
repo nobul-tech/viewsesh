@@ -42,9 +42,16 @@ type BotAuthorEntry = {
   merge_app?: unknown;
 };
 
-/** Removes HTML comments so unfilled template instructions do not count as verdicts. */
+/** Removes HTML comments iteratively so nested or crafted markers cannot bypass stripping. */
 function stripHtmlComments(body: string): string {
-  return body.replace(/<!--[\s\S]*?-->/g, '');
+  let out = body;
+  for (;;) {
+    const open = out.indexOf('<!--');
+    if (open === -1) return out;
+    const close = out.indexOf('-->', open + 4);
+    if (close === -1) return out.slice(0, open);
+    out = `${out.slice(0, open)}${out.slice(close + 3)}`;
+  }
 }
 
 /** Normalizes a path string taken from a PR body (stripping backticks, quotes, and leading `./`). */
