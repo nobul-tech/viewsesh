@@ -1,0 +1,11 @@
+{
+  "name": "@viewsesh/features",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Verifies that passing features in docs/features.json have existing, passing tests (RFC-0008 REQ-BLD-049)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  }
+}
