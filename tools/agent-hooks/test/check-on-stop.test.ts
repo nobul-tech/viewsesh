@@ -76,7 +76,12 @@ test('REQ-HRN-009 REQ-HRN-026 REQ-HRN-044 check-on-stop Cursor stop returns foll
 
   const calls: string[] = [];
   const rLoop = runCheckOnStop(J({ ...base, conversation_id: 'cur-2', loop_count: 3 }), {}, { runCheck: (r) => ({ exitCode: calls.push(r), output: 'FAIL' }) });
-  assert.deepEqual([rLoop.exitCode, rLoop.stdout, calls.length], [0, '', 0]);
+  const rAbort = runCheckOnStop(
+    J({ ...base, conversation_id: 'cur-3', status: 'aborted', loop_count: 0 }),
+    {},
+    { runCheck: (r) => ({ exitCode: calls.push(r), output: 'FAIL' }) },
+  );
+  assert.deepEqual([rLoop.exitCode, rLoop.stdout, rAbort.stdout, calls.length], [0, '', '', 0]);
 });
 
 test('REQ-HRN-025 check-on-stop --via claude steps aside on cursor_version and blocks when absent', (t) => {
@@ -101,6 +106,12 @@ test('REQ-HRN-011 REQ-HRN-012 REQ-HRN-044 check-on-stop normalizes agent CLI 2.x
   const pCli = parseJson(rCli.stdout);
   assert.equal(pCli.decision, 'block');
   assert.ok(String(pCli.reason).includes('typecheck failed'));
+  const rSkip2 = runCheckOnStop(
+    J({ hookEventName: 'stop', sessionId: 'cli2-2', workspaceRoot: root, stopHookActive: true }),
+    {},
+    { runCheck: () => ({ exitCode: 1, output: 'FAIL' }) },
+  );
+  assert.deepEqual([rSkip2.exitCode, rSkip2.stdout], [0, '']);
 
   const failCheck = () => {
     throw new Error(`spawn failed in ${PLANTED_MAC_HOME} for ${PLANTED_EMAIL}`);

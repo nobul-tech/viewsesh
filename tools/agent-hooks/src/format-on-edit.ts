@@ -130,7 +130,7 @@ export function runFormatOnEdit(stdin: string, env: Record<string, string | unde
     const repoRoot = findRepoRoot(base);
     const absPath = path.resolve(base, filePath);
     const rel = path.relative(repoRoot, absPath);
-    const insideRepo = rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+    const insideRepo = rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
     const relPosix = insideRepo ? rel.split(path.sep).join('/') : '';
 
     const notes: string[] = [];

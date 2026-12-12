@@ -86,6 +86,10 @@ test('REQ-HRN-256 REQ-HRN-026 REQ-HRN-044 session-context Cursor sessionStart em
   assert.deepEqual([noProf.exitCode, noProf.stderr], [0, '']);
   assert.ok(noProf.stdout.trim().startsWith('{'));
   assert.ok(String((JSON.parse(noProf.stdout) as { additional_context?: unknown }).additional_context ?? '').includes('F-CUR-001'));
+
+  const cli2 = runMain([], { hookEventName: 'session_start', sessionId: 'cli2-sc-1', workspaceRoot: root });
+  assert.deepEqual([cli2.exitCode, cli2.stderr], [0, '']);
+  assert.ok(cli2.stdout.includes('F-CUR-001') && fs.existsSync(path.join(commonDir, 'agent-attestation', 'cli2-sc-1.json')));
 });
 
 test('REQ-HRN-025 session-context --via claude steps aside on cursor_version input with empty stdout and stderr', (t) => {
