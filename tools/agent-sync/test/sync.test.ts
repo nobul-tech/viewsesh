@@ -1,6 +1,6 @@
-// Tests for tools/agent-sync (RFC-0005 v1.9): REQ-HRN-006, 027, 265, 268..272,
-// 275, 276, 280, 281. Each fixture repository is created under os.tmpdir() and
-// removed after its test.
+// Tests for tools/agent-sync (RFC-0005): REQ-HRN-005, 006, 015, 027, 041,
+// 265, 268..272, 275, 276, 280, 281. Each fixture repository is created under
+// os.tmpdir() and removed after its test.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -780,6 +780,111 @@ ${body}`;
 });
 
 // Real repository integration check via CLI
+
+test('REQ-HRN-005 REQ-HRN-015 REQ-HRN-041 REQ-HRN-006 generates .claude/agents/{doc-reviewer,code-reviewer}.md and .cursor/agents/{doc-reviewer,code-reviewer}.md with matching frontmatter and profiles', (t) => {
+  const dir = createFixtureRepo(
+    t,
+    baseTree({
+      'agents/profiles/doc-reviewer.md': `---
+profile: doc-reviewer
+description: Doc reviewer context profile.
+read-full:
+  - "{file}"
+search: []
+budget: 200000
+---
+
+## Context profile: doc-reviewer
+
+Read the target file in full and search linked sections.
+`,
+      'agents/profiles/code-reviewer.md': `---
+profile: code-reviewer
+description: Code reviewer context profile.
+read-full:
+  - "{diff}"
+search: []
+budget: 120000
+---
+
+## Context profile: code-reviewer
+
+Read REVIEW.md from the base commit.
+`,
+    }),
+  );
+
+  const r = runSync(dir, { check: false });
+  assert.equal(r.ok, true, `expected sync to succeed; errors: ${r.errors.join('\n')}`);
+
+  for (const rel of [
+    '.claude/agents/doc-reviewer.md',
+    '.claude/agents/code-reviewer.md',
+    '.cursor/agents/doc-reviewer.md',
+    '.cursor/agents/code-reviewer.md',
+  ]) {
+    assert.equal(fs.existsSync(path.join(dir, rel)), true, `expected ${rel} to be generated`);
+  }
+
+  const claudeDoc = readRel(dir, '.claude/agents/doc-reviewer.md');
+  assert.match(claudeDoc, /^---\nname: doc-reviewer\ndescription: .+\nmodel: inherit\n---\n/);
+  assert.ok(!claudeDoc.includes('disallowedTools:'), 'Claude doc-reviewer edits in place and has no disallowedTools');
+  assert.ok(claudeDoc.includes('<!-- Generated from agents/prompts/doc-reviewer.md'), 'Claude doc-reviewer has generated header');
+  assert.ok(claudeDoc.includes('Review one Markdown file and return a verdict.'), 'Claude doc-reviewer keeps prompt body');
+  assert.ok(claudeDoc.includes('## Context profile: doc-reviewer'), 'Claude doc-reviewer appends profile body');
+
+  const claudeCode = readRel(dir, '.claude/agents/code-reviewer.md');
+  assert.match(claudeCode, /^---\nname: code-reviewer\ndescription: .+\nmodel: inherit\ndisallowedTools: \[Edit, Write, NotebookEdit\]\n---\n/);
+  assert.ok(claudeCode.includes('<!-- Generated from agents/prompts/code-reviewer.md'), 'Claude code-reviewer has generated header');
+  assert.ok(claudeCode.includes('Review the diff and tests without editing files.'), 'Claude code-reviewer keeps prompt body');
+  assert.ok(claudeCode.includes('## Context profile: code-reviewer'), 'Claude code-reviewer appends profile body');
+
+  const cursorDoc = readRel(dir, '.cursor/agents/doc-reviewer.md');
+  assert.match(cursorDoc, /^---\nname: doc-reviewer\ndescription: .+\nmodel: inherit\nreadonly: false\n---\n/);
+  assert.ok(cursorDoc.includes('<!-- Generated from agents/prompts/doc-reviewer.md'), 'Cursor doc-reviewer has generated header');
+  assert.ok(cursorDoc.includes('Review one Markdown file and return a verdict.'), 'Cursor doc-reviewer keeps prompt body');
+  assert.ok(cursorDoc.includes('## Context profile: doc-reviewer'), 'Cursor doc-reviewer appends profile body');
+
+  const cursorCode = readRel(dir, '.cursor/agents/code-reviewer.md');
+  assert.match(cursorCode, /^---\nname: code-reviewer\ndescription: .+\nmodel: inherit\nreadonly: true\n---\n/);
+  assert.ok(cursorCode.includes('<!-- Generated from agents/prompts/code-reviewer.md'), 'Cursor code-reviewer has generated header');
+  assert.ok(cursorCode.includes('Review the diff and tests without editing files.'), 'Cursor code-reviewer keeps prompt body');
+  assert.ok(cursorCode.includes('## Context profile: code-reviewer'), 'Cursor code-reviewer appends profile body');
+
+  assert.equal(runSync(dir, { check: true }).ok, true, '--check passes when all 4 reviewer subagents are synced');
+
+  // Drift in .claude/agents/code-reviewer.md fails --check.
+  fs.writeFileSync(path.join(dir, '.claude/agents/code-reviewer.md'), '# drifted\n', 'utf8');
+  const drifted = runSync(dir, { check: true });
+  assert.equal(drifted.ok, false, '--check fails on drifted .claude/agents/code-reviewer.md');
+  assert.ok(drifted.errors.join('\n').includes('.claude/agents/code-reviewer.md'));
+
+  // Missing .cursor/agents/doc-reviewer.md fails --check.
+  fs.rmSync(path.join(dir, '.cursor/agents/doc-reviewer.md'));
+  const missing = runSync(dir, { check: true });
+  assert.equal(missing.ok, false, '--check fails on missing .cursor/agents/doc-reviewer.md');
+  assert.ok(missing.errors.join('\n').includes('.cursor/agents/doc-reviewer.md'));
+});
+
+test('REQ-HRN-005 REQ-HRN-015 REQ-HRN-041 REQ-HRN-006 real repository holds generated doc-reviewer and code-reviewer subagents for Claude Code and Cursor', () => {
+  for (const rel of [
+    '.claude/agents/doc-reviewer.md',
+    '.claude/agents/code-reviewer.md',
+    '.cursor/agents/doc-reviewer.md',
+    '.cursor/agents/code-reviewer.md',
+  ]) {
+    assert.equal(fs.existsSync(path.join(REPO_ROOT, rel)), true, `expected ${rel} to exist in repository`);
+  }
+});
+
+test('REQ-HRN-006 REQ-HRN-268 root package.json check script runs npm run agents:sync -- --check', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
+  const checkScript = pkg.scripts?.check ?? '';
+  assert.ok(
+    checkScript.includes('npm run agents:sync -- --check'),
+    `expected root package.json scripts.check to run "npm run agents:sync -- --check"; got: ${checkScript}`,
+  );
+});
 
 test('REQ-HRN-006 CLI --check passes on the real repository with synced harness artifacts', () => {
   const cli = runCli(['--check', '--root', REPO_ROOT]);

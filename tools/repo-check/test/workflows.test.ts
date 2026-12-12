@@ -1304,3 +1304,138 @@ test('REQ-BLD-114 merge.yml rejects missing authorize if filter, extra triggers,
   );
   assertFinding(check(t, treeWithMerge(bypassMergeIf)), REQ_115, MERGE, 'merge', 'authorized');
 });
+
+// REQ-SEC-160 top-level workflow.env secret interpolation and REQ-SEC-161 refs/pull/... checkout forms.
+
+test('REQ-SEC-160 top-level workflow.env secret interpolation on untrusted triggers fails REQ-SEC-160 with remediation while non-secret env passes', (t) => {
+  for (const secretExpr of ['${{ secrets.API_KEY }}', "${{ secrets['API_KEY'] }}", '${{ toJSON(secrets) }}']) {
+    const prTopEnv = withJobs(CI, () => {}, ['permissions: {}', 'env:', `  LEAK: ${secretExpr}`]);
+    prTopEnv[CI] = (prTopEnv[CI] as string).replace('on:\n  push:\n    branches: [main]', 'on:\n  pull_request:\n    branches: [main]');
+    assertFinding(check(t, prTopEnv), REQ_SEC_160, CI, 'env', 'secret', 'remove secret references');
+  }
+
+  for (const trigger of ['pull_request_target', 'issue_comment']) {
+    const untrustedTopEnv = [
+      'name: untrusted-top-env',
+      'on:',
+      `  ${trigger}:`,
+      '    types: [created]',
+      'permissions: {}',
+      'env:',
+      '  LEAK: ${{ secrets.VIEWSESH_APP_PRIVATE_KEY }}',
+      'jobs:',
+      '  triage:',
+      '    runs-on: ubuntu-24.04',
+      '    permissions:',
+      '      contents: read',
+      '    steps:',
+      `      - uses: actions/checkout@${commit('checkout')} # v7.0.1`,
+      '        with:',
+      '          ref: main',
+      '          persist-credentials: false',
+      '',
+    ].join('\n');
+    assertFinding(
+      check(t, { ...tree(), '.github/workflows/untrusted.yml': untrustedTopEnv }),
+      REQ_SEC_160,
+      '.github/workflows/untrusted.yml',
+      'env',
+      'secret',
+      'remove secret references',
+    );
+  }
+
+  // Non-secret top-level env on pull_request passes REQ-SEC-160.
+  const benignTopEnv = withJobs(CI, () => {}, ['permissions: {}', 'env:', '  NODE_ENV: test']);
+  benignTopEnv[CI] = (benignTopEnv[CI] as string).replace('on:\n  push:\n    branches: [main]', 'on:\n  pull_request:\n    branches: [main]');
+  assertPasses(check(t, benignTopEnv), REQ_SEC_160, [CI]);
+});
+
+test('REQ-SEC-161 pull_request_target checkout with refs/pull/..., shorthand pull/<n>/..., or PR head repository fails REQ-SEC-161 with remediation while ref: main passes', (t) => {
+  for (const badRef of [
+    'refs/pull/${{ github.event.pull_request.number }}/merge',
+    'refs/pull/${{ github.event.pull_request.number }}/head',
+    'refs/pull/${{ github.event.number }}/head',
+    'refs/pull/42/merge',
+    'pull/42/head',
+    'pull/${{ github.event.pull_request.number }}/merge',
+  ]) {
+    const prtWorkflow = [
+      'name: risky-refs-pull',
+      'on:',
+      '  pull_request_target:',
+      '    types: [opened]',
+      'permissions: {}',
+      'jobs:',
+      '  triage:',
+      '    runs-on: ubuntu-24.04',
+      '    permissions:',
+      '      contents: read',
+      '    steps:',
+      `      - uses: actions/checkout@${commit('checkout')} # v7.0.1`,
+      '        with:',
+      `          ref: ${badRef}`,
+      '          persist-credentials: false',
+      '',
+    ].join('\n');
+    assertFinding(
+      check(t, { ...tree(), '.github/workflows/risky-pull-ref.yml': prtWorkflow }),
+      REQ_SEC_161,
+      '.github/workflows/risky-pull-ref.yml',
+      'triage',
+      'ref: main',
+    );
+  }
+
+  const prtForkRepo = [
+    'name: risky-fork-repo',
+    'on:',
+    '  pull_request_target:',
+    '    types: [opened]',
+    'permissions: {}',
+    'jobs:',
+    '  triage:',
+    '    runs-on: ubuntu-24.04',
+    '    permissions:',
+    '      contents: read',
+    '    steps:',
+    `      - uses: actions/checkout@${commit('checkout')} # v7.0.1`,
+    '        with:',
+    '          repository: ${{ github.event.pull_request.head.repo.full_name }}',
+    '          persist-credentials: false',
+    '',
+  ].join('\n');
+  assertFinding(
+    check(t, { ...tree(), '.github/workflows/risky-fork-repo.yml': prtForkRepo }),
+    REQ_SEC_161,
+    '.github/workflows/risky-fork-repo.yml',
+    'triage',
+    'repository override',
+  );
+
+  const mergeForkRepo = validMergeWorkflow().replace(
+    '          ref: main\n          persist-credentials: false',
+    '          ref: main\n          repository: ${{ github.event.pull_request.head.repo.full_name }}\n          persist-credentials: false',
+  );
+  assertFinding(check(t, treeWithMerge(mergeForkRepo)), REQ_SEC_161, MERGE, 'repository override');
+
+  const safePrt = [
+    'name: safe-prt',
+    'on:',
+    '  pull_request_target:',
+    '    types: [opened]',
+    'permissions: {}',
+    'jobs:',
+    '  triage:',
+    '    runs-on: ubuntu-24.04',
+    '    permissions:',
+    '      contents: read',
+    '    steps:',
+    `      - uses: actions/checkout@${commit('checkout')} # v7.0.1`,
+    '        with:',
+    '          ref: refs/heads/main',
+    '          persist-credentials: false',
+    '',
+  ].join('\n');
+  assertPasses(check(t, { ...tree(), '.github/workflows/safe-prt.yml': safePrt }), REQ_SEC_161, ['.github/workflows/safe-prt.yml']);
+});

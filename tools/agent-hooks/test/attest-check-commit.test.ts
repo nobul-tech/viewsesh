@@ -850,3 +850,116 @@ test('REQ-HRN-102 REQ-BLD-055 REQ-BLD-111 repository .github/bot-authors.json de
   const releaseBotRun = check(dir, [releaseBotSha, '--bots', liveBotsPath]);
   assert.equal(releaseBotRun.status, 0, `viewsesh-bot[bot] commit stays exempt under REQ-BLD-055: ${releaseBotRun.out}`);
 });
+
+// ---- REQ-HRN-018 trailer schema validation (Agent-Attestation & Assisted-by) ----
+
+test('REQ-HRN-018 checkCommit validates Agent-Attestation required key-value schema (v=1, harness, model, env, os, role)', () => {
+  const minimalValid = message(
+    'feat: minimal valid attestation',
+    'Description.',
+    [
+      'Assisted-by: agy:gemini-4-neon',
+      'Agent-Session: 00000000-0000-4000-8000-000000000001',
+      'Agent-Attestation: v=1; harness=agy/1.5.28; model=gemini-4-neon; env=local; os=darwin-arm64; role=session',
+    ].join('\n'),
+  );
+  passes(AGENT, minimalValid);
+
+  const legacyHarnessAndExtension = message(
+    'feat: legacy harness without version plus extension key',
+    'Description.',
+    [
+      'Assisted-by: claude-code:claude-opus-5-5',
+      'Agent-Session: 00000000-0000-4000-8000-000000000001',
+      'Agent-Attestation: v=1; harness=claude-code; model=claude-opus-5-5; env=local; os=darwin-arm64; role=session; x-custom=ok',
+    ].join('\n'),
+  );
+  passes(AGENT, legacyHarnessAndExtension);
+
+  const malformedCases: [string, string][] = [
+    ['empty value', 'Agent-Attestation: '],
+    ['non key-value text', 'Agent-Attestation: bogus'],
+    ['missing v', 'Agent-Attestation: harness=agy/1.5.28; model=gemini-4-neon; env=local; os=darwin-arm64; role=session'],
+    ['wrong schema version', 'Agent-Attestation: v=2; harness=agy/1.5.28; model=gemini-4-neon; env=local; os=darwin-arm64; role=session'],
+    ['missing harness', 'Agent-Attestation: v=1; model=gemini-4-neon; env=local; os=darwin-arm64; role=session'],
+    ['empty harness', 'Agent-Attestation: v=1; harness=; model=gemini-4-neon; env=local; os=darwin-arm64; role=session'],
+    ['trailing slash harness', 'Agent-Attestation: v=1; harness=agy/; model=gemini-4-neon; env=local; os=darwin-arm64; role=session'],
+    ['missing model', 'Agent-Attestation: v=1; harness=agy/1.5.28; env=local; os=darwin-arm64; role=session'],
+    ['empty model', 'Agent-Attestation: v=1; harness=agy/1.5.28; model=; env=local; os=darwin-arm64; role=session'],
+    ['missing env', 'Agent-Attestation: v=1; harness=agy/1.5.28; model=gemini-4-neon; os=darwin-arm64; role=session'],
+    ['invalid env enum', 'Agent-Attestation: v=1; harness=agy/1.5.28; model=gemini-4-neon; env=prod; os=darwin-arm64; role=session'],
+    ['missing os', 'Agent-Attestation: v=1; harness=agy/1.5.28; model=gemini-4-neon; env=local; role=session'],
+    ['malformed os without arch', 'Agent-Attestation: v=1; harness=agy/1.5.28; model=gemini-4-neon; env=local; os=darwin; role=session'],
+    ['missing role', 'Agent-Attestation: v=1; harness=agy/1.5.28; model=gemini-4-neon; env=local; os=darwin-arm64'],
+    ['invalid role enum', 'Agent-Attestation: v=1; harness=agy/1.5.28; model=gemini-4-neon; env=local; os=darwin-arm64; role=admin'],
+    ['duplicate key', 'Agent-Attestation: v=1; v=1; harness=agy/1.5.28; model=gemini-4-neon; env=local; os=darwin-arm64; role=session'],
+    ['trailing semicolon', 'Agent-Attestation: v=1; harness=agy/1.5.28; model=gemini-4-neon; env=local; os=darwin-arm64; role=session;'],
+  ];
+
+  for (const [label, trailer] of malformedCases) {
+    const msg = message(`feat: bad attestation (${label})`, 'Description.', trailer);
+    fails(AGENT, msg, /REQ-HRN-018.*env=<local\|cloud\|ci>.*role=<session\|subagent>/);
+  }
+
+  // A squash commit carrying one valid attestation and one malformed attestation still fails REQ-HRN-018.
+  const mixed = message('feat: mixed squash (#71)', '- one\n- two', `${ATTESTED}\nAgent-Attestation: v=1; harness=agy/1.5.28`);
+  fails(AGENT, mixed, /REQ-HRN-018/);
+});
+
+test('REQ-HRN-018 checkCommit validates Assisted-by <harness>:<model> format', () => {
+  const validWithTool = message(
+    'feat: valid assisted-by with tool token',
+    'Description.',
+    [
+      'Assisted-by: claude-code:example-model-a tool1',
+      'Agent-Session: 00000000-0000-4000-8000-000000000001',
+      'Agent-Attestation: v=1; harness=claude-code/2.1.0; model=example-model-a; env=local; os=darwin-arm64; role=session',
+    ].join('\n'),
+  );
+  passes(AGENT, validWithTool);
+
+  const malformedAssistedBy = [
+    'Assisted-by: ',
+    'Assisted-by: claude-code',
+    'Assisted-by: :example-model-a',
+    'Assisted-by: claude-code:',
+    'Assisted-by: claude-code / example-model-a',
+    'Assisted-by: claude-code:bad/model',
+  ];
+
+  for (const line of malformedAssistedBy) {
+    const msg = message(
+      'feat: malformed assisted-by',
+      'Description.',
+      [
+        line,
+        'Agent-Session: 00000000-0000-4000-8000-000000000001',
+        'Agent-Attestation: v=1; harness=claude-code/2.1.0; model=example-model-a; env=local; os=darwin-arm64; role=session',
+      ].join('\n'),
+    );
+    fails(AGENT, msg, /REQ-HRN-018/);
+  }
+});
+
+test('REQ-HRN-018 check-commit CLI fails loudly with RFC-0007 recovery guidance on malformed Agent-Attestation or Assisted-by trailers (D40ff-008)', () => {
+  const dir = repo();
+  const bots = botsFile();
+  const badAttestMsg = message('feat: bad attestation', 'Description.', 'Agent-Attestation: v=2; harness=agy/1.5.28');
+  const badAssistedMsg = message(
+    'feat: bad assisted-by',
+    'Description.',
+    ['Assisted-by: missing-colon-model', 'Agent-Attestation: v=1; harness=agy/1.5.28; model=gemini-4-neon; env=local; os=darwin-arm64; role=session'].join(
+      '\n',
+    ),
+  );
+
+  for (const msg of [badAttestMsg, badAssistedMsg]) {
+    const sha = commitAs(dir, AGENT, msg);
+    const r = check(dir, [sha, '--bots', bots]);
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /REQ-HRN-018/);
+    assert.match(r.out, /Recovery \(RFC-0007/);
+    assert.match(r.out, /gh pr view <pr> --json commits,mergeCommit,author/);
+    assert.match(r.out, /docs\/progress\.md/);
+  }
+});
