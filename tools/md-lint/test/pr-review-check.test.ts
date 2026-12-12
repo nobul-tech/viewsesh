@@ -7,7 +7,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { checkPrDocReviews } from '../src/pr-review-check.ts';
+import {
+  checkPrComplianceReview,
+  checkPrDocReviews,
+  checkPrReviews,
+  formatPrReviewsReport,
+  isComplianceTriggerPath,
+  parseComplianceVerdicts,
+} from '../src/pr-review-check.ts';
 
 const PR_CHECK_CLI = path.resolve(import.meta.dirname, '..', 'src', 'pr-review-check.ts');
 
@@ -284,4 +291,138 @@ test('REQ-HRN-016 fails loudly on malformed .github/bot-authors.json', (t) => {
       }),
     /invalid JSON/i,
   );
+});
+
+const VALID_COMPLIANCE_BLOCK = [
+  '## Compliance review',
+  '',
+  '```text',
+  'VERDICT: pass',
+  'TARGET: PR #70 (rfcs/0015-agentic-development.md)',
+  'AUTHORITIES: 6 of 6',
+  'BLOCKING: none',
+  'NON-BLOCKING: none',
+  'EVIDENCE: read RFC-0015 and ran npm run check',
+  '```',
+].join('\n');
+
+test('REQ-HRN-278 REQ-PRC-026 classifies compliance trigger paths across governance and harness globs', () => {
+  const triggers = [
+    'rfcs/0005-agent-harness.md',
+    './rfcs/0015-agentic-development.md',
+    'docs/decisions.md',
+    'docs\\design-principles.md',
+    'AGENTS.md',
+    'packages/core/AGENTS.md',
+    'CLAUDE.md',
+    'tools/ci/CLAUDE.md',
+    'agents/prompts/compliance-verifier.md',
+    'agents/risk-tiers.json',
+    '.claude/settings.json',
+    '.cursor/cli.json',
+    '.agents/hooks.json',
+  ];
+  for (const p of triggers) assert.equal(isComplianceTriggerPath(p), true, `expected trigger: ${p}`);
+
+  const nonTriggers = ['README.md', 'CHANGELOG.md', 'docs/progress.md', 'docs/guide.md', 'tools/ci/src/pr-metadata.ts', 'my-agents/a.md', 'docs/myAGENTS.md'];
+  for (const p of nonTriggers) assert.equal(isComplianceTriggerPath(p), false, `expected non-trigger: ${p}`);
+});
+
+test('REQ-HRN-278 REQ-PRC-026 parses compliance-verifier blocks and rejects comments, templates, and doc/code-reviewer substitutes', () => {
+  const valid = parseComplianceVerdicts(VALID_COMPLIANCE_BLOCK);
+  assert.equal(valid.length, 1);
+  assert.equal(valid[0]!.verdict, 'pass');
+  assert.equal(valid[0]!.authorities, '6 of 6');
+
+  const spoofed = [
+    '<!-- VERDICT: pass\nTARGET: PR #1\nAUTHORITIES: 1 of 1 -->',
+    '<!<!-- x -->-- VERDICT: pass\nTARGET: PR #2\nAUTHORITIES: 1 of 1 -->',
+    '```text\nVERDICT: pass | fail | needs-author\nTARGET: <PR>\nAUTHORITIES: <n>\n```',
+    '```text\nVERDICT: pass\nFILE: AGENTS.md\nLINES: 10 -> 10\n```',
+    '```text\nVERDICT: pass\nCHANGE: PR #1\nTESTS: pass\n```',
+    '```text\nVERDICT: pass\nFILE: AGENTS.md\nTARGET: PR #1\nAUTHORITIES: 1 of 1\n```',
+  ].join('\n\n');
+  assert.deepEqual(parseComplianceVerdicts(spoofed), []);
+
+  const nonPassing = parseComplianceVerdicts(
+    '```text\nVERDICT: fail\nTARGET: PR #1\nAUTHORITIES: 2 of 3\n```\n\n```text\nVERDICT: needs-author\nTARGET: PR #1\nAUTHORITIES: 2 of 3\n```',
+  );
+  assert.deepEqual(
+    nonPassing.map((v) => v.verdict),
+    ['fail', 'needs-author'],
+  );
+});
+
+test('REQ-HRN-278 REQ-PRC-026 enforces passing compliance verdict on triggered paths and fails on missing or non-passing verdicts', () => {
+  const skipped = checkPrComplianceReview({ changedFiles: ['README.md', 'tools/ci/src/foo.ts'], prBody: '', prAuthorLogin: 'nobul-jose' });
+  assert.equal(skipped.ok, true);
+  assert.equal(skipped.required, false);
+
+  const missing = checkPrComplianceReview({ changedFiles: ['packages/core/AGENTS.md', 'rfcs/0015-agentic-development.md'], prBody: '' });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.required, true);
+  assert.deepEqual(missing.triggerFiles, ['packages/core/AGENTS.md', 'rfcs/0015-agentic-development.md']);
+  assert.match(missing.findings[0]!.reason, /rfcs\/0015-agentic-development\.md/);
+  assert.match(missing.findings[0]!.action, /compliance-verifier\.md/);
+
+  const mixedBody = `${VALID_COMPLIANCE_BLOCK}\n\n\`\`\`text\nVERDICT: fail\nTARGET: PR #70\nAUTHORITIES: 5 of 6\n\`\`\``;
+  const mixed = checkPrComplianceReview({ changedFiles: ['docs/decisions.md'], prBody: mixedBody, prAuthorLogin: 'nobul-jose' });
+  assert.equal(mixed.ok, false);
+  assert.match(mixed.findings[0]!.reason, /fail/);
+
+  const docOnly = '## Doc review\n\n- `docs/decisions.md`: pass\n';
+  const combinedFail = checkPrReviews({ changedFiles: ['docs/decisions.md'], prBody: docOnly, prAuthorLogin: 'nobul-jose' });
+  assert.equal(combinedFail.ok, false);
+  assert.match(formatPrReviewsReport(combinedFail), /REQ-HRN-278.*docs\/decisions\.md.*compliance-verifier\.md/);
+
+  const combinedPass = checkPrReviews({ changedFiles: ['docs/decisions.md'], prBody: `${docOnly}\n${VALID_COMPLIANCE_BLOCK}`, prAuthorLogin: 'nobul-jose' });
+  assert.equal(combinedPass.ok, true);
+  assert.match(formatPrReviewsReport(combinedPass), /clean/i);
+});
+
+test('REQ-PRC-026 exempts allow-listed bots from compliance review and fails loudly on malformed bot-authors.json', (t) => {
+  const dir = makeTempTree(t, { '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE });
+  for (const login of ['dependabot[bot]', 'viewsesh-release[bot]']) {
+    const res = checkPrComplianceReview({ root: dir, changedFiles: ['.claude/settings.json', 'agents/risk-tiers.json'], prBody: '', prAuthorLogin: login });
+    assert.equal(res.ok, true, login);
+    assert.equal(res.exemptBot, true, login);
+    assert.equal(res.required, false, login);
+  }
+  const human = checkPrComplianceReview({ root: dir, changedFiles: ['.claude/settings.json'], prBody: '', prAuthorLogin: 'nobul-jose' });
+  assert.equal(human.ok, false);
+  assert.equal(human.exemptBot, false);
+
+  const badDir = makeTempTree(t, { '.github/bot-authors.json': '{ bad' });
+  const badInput = { root: badDir, changedFiles: ['.claude/settings.json'], prBody: '', prAuthorLogin: 'dependabot[bot]' };
+  assert.throws(() => checkPrComplianceReview(badInput), /invalid JSON/i);
+});
+
+test('REQ-HRN-278 REQ-PRC-026 CLI runs doc and compliance checks by default, supports mode flags, and honors PR author over GITHUB_ACTOR', (t) => {
+  const dir = makeTempTree(t, {
+    '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
+    'doc-only.md': '## Doc review\n\n- `rfcs/0015-agentic-development.md`: pass\n',
+    'both-pass.md': `## Doc review\n\n- \`rfcs/0015-agentic-development.md\`: pass\n\n${VALID_COMPLIANCE_BLOCK}\n`,
+    'comp-only.md': `${VALID_COMPLIANCE_BLOCK}\n`,
+    'bot-event.json': JSON.stringify({ pull_request: { user: { login: 'dependabot[bot]' }, body: 'Bump deps.' } }),
+    'human-event.json': JSON.stringify({ pull_request: { user: { login: 'nobul-jose' }, body: 'Update settings.' } }),
+  });
+  const runCli = (args: string[], env = process.env) => spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, ...args], { encoding: 'utf8', env });
+
+  const missingComp = runCli(['--body-file', path.join(dir, 'doc-only.md'), '--files', 'rfcs/0015-agentic-development.md']);
+  assert.equal(missingComp.status, 1);
+  assert.match(missingComp.stderr, /rfcs\/0015-agentic-development\.md/);
+  assert.match(missingComp.stderr, /compliance-verifier\.md/);
+
+  assert.equal(runCli(['--body-file', path.join(dir, 'both-pass.md'), '--files', 'rfcs/0015-agentic-development.md']).status, 0);
+  assert.equal(runCli(['--body-file', path.join(dir, 'doc-only.md'), '--files', '.claude/settings.json']).status, 1);
+  assert.equal(runCli(['--doc-only', '--body-file', path.join(dir, 'doc-only.md'), '--files', '.claude/settings.json']).status, 0);
+  assert.equal(runCli(['--compliance-only', '--body-file', path.join(dir, 'comp-only.md'), '--files', 'rfcs/0015-agentic-development.md']).status, 0);
+  assert.equal(runCli(['--doc-only', '--compliance-only', '--files', 'README.md']).status, 2);
+
+  assert.equal(runCli(['--event', path.join(dir, 'bot-event.json'), '--files', '.claude/settings.json']).status, 0);
+  const actorSpoof = runCli(['--event', path.join(dir, 'human-event.json'), '--files', '.claude/settings.json'], {
+    ...process.env,
+    GITHUB_ACTOR: 'dependabot[bot]',
+  });
+  assert.equal(actorSpoof.status, 1);
 });
