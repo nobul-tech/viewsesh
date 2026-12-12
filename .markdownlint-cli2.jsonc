@@ -1,0 +1,45 @@
+// Markdown lint configuration (RFC-0005 REQ-HRN-013, D7141-021, D7141-049,
+// D7141-063; docs/engineering/tool-evaluations/markdownlint-cli2.md).
+{
+  "config": {
+    "default": true,
+    // MD013 skips tables, fenced code blocks and lines with no whitespace
+    // past column 80 (strict: false is the default; explicit here).
+    "MD013": {
+      "line_length": 80,
+      "tables": false,
+      "code_blocks": false,
+      "strict": false,
+      "stern": false
+    },
+    // Allow repeated headings under different parent sections.
+    "MD024": {
+      "siblings_only": true
+    }
+  },
+  "overrides": [
+    {
+      // CLAUDE.md starts with an @AGENTS.md import rather than an H1.
+      "filter": ["**/CLAUDE.md"],
+      "config": {
+        "MD041": false
+      },
+      "combine": "merge"
+    }
+  ],
+  "ignores": [
+    "**/node_modules/**",
+    "**/.git/**",
+    "**/.scratch/**",
+    "**/.aitools/**",
+    "**/harvesting/**",
+    "**/corpus/**",
+    "**/.corpus-out/**",
+    "**/.viewsesh/**",
+    "**/.viewsesh-dev/**",
+    "**/.tools/**",
+    // Synthetic fixture data stays byte for byte (REQ-BLD-006, REQ-HRN-030);
+    // fixtures/synthetic/README.md at the top level remains checked.
+    "fixtures/synthetic/*/**"
+  ]
+}

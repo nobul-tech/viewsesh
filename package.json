@@ -22,6 +22,10 @@
     "test": "node --test \"tools/*/test/*.test.ts\" \"tools/*/test/integration/*.test.ts\" \"tools/*/test/conformance/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\" \"fixtures/synthetic/generators/test/integration/*.test.ts\" \"fixtures/synthetic/generators/test/conformance/*.test.ts\"",
     "test:unit": "node --test \"tools/*/test/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\"",
     "typecheck": "node tools/repo-check/src/typescript.ts",
+    "lint:md": "node tools/md-lint/src/lint-md.ts",
+    "lint:dupes": "node tools/md-lint/src/dupes.ts",
+    "lint:instructions": "node tools/md-lint/src/instructions.ts",
+    "ci:doc-review": "node tools/md-lint/src/pr-review-check.ts",
     "guard": "node tools/agent-hooks/src/corpus-guard.ts",
     "agents:sync": "node tools/agent-sync/src/sync.ts",
     "attest": "node tools/agent-hooks/src/attest/cli.ts",
@@ -35,6 +39,10 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.6",
     "@types/node": "26.6.6",
+    "markdownlint-cli2": "0.24.0",
     "typescript": "7.0.2"
+  },
+  "overrides": {
+    "re2js": "2.8.7"
   }
 }
