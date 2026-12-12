@@ -1053,7 +1053,14 @@ function validateAndGenerateFullMode(root: string, parsedRules: Map<string, Pars
 
   const traceMap = new Map<string, string>();
   if (fs.existsSync(absPath(root, 'docs/traceability.md'))) {
-    for (const m of fs.readFileSync(absPath(root, 'docs/traceability.md'), 'utf8').matchAll(/^\|\s*(REQ-[A-Z]+-\d{3,})\s*\|[^|]*\|\s*([^|\s]+)\s*\|/gm)) {
+    const traceRaw = fs.readFileSync(absPath(root, 'docs/traceability.md'), 'utf8');
+    const testedSec = extractHeadingSection(traceRaw, 'Tested requirements');
+    if (testedSec !== undefined) {
+      for (const m of testedSec.matchAll(/^\|\s*(REQ-[A-Z]+-\d{3,})\s*\|/gm)) {
+        traceMap.set(m[1], 'passing');
+      }
+    }
+    for (const m of traceRaw.matchAll(/^\|\s*(REQ-[A-Z]+-\d{3,})\s*\|[^|]*\|\s*(passing|untested)\s*\|/gim)) {
       traceMap.set(m[1], m[2].toLowerCase());
     }
   }
