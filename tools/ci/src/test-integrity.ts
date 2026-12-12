@@ -1,0 +1,283 @@
+// `npm run ci:test-integrity`: RFC-0008 REQ-BLD-045 (passing test edits/removals),
+// REQ-BLD-046 (assertion-count drops), REQ-BLD-047 (added .only/.skip/todo).
+// Exit codes: 0 clean/help, 1 violations, 2 usage error, 3 git/internal error.
+
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+
+const USAGE =
+  'Usage: npm run ci:test-integrity -- --base <ref> [--head <ref>] [--repo <dir>] [--pr-body-file <path>] [--event-file <path>] [-h|--help]\n' +
+  'Exit codes: 0 clean/help, 1 violations, 2 usage error, 3 git/internal error.\n';
+
+const TEST_FILE_RE = /(?:^|\/)[^/]+\.(?:test|spec)\.[cm]?[jt]sx?$/i;
+const ASSERT_RE = /\b(?:assert(?:\.[A-Za-z_$][\w$]*)?|expect)\s*\(/g;
+const SKIP_RE =
+  /\b(?:test|it|describe|suite)\s*\.\s*(?:only|skip|todo)\s*\(|\b(?:t|ctx|context)\s*\.\s*(?:skip|todo)\s*\(|\b(?:only|skip|todo)\s*:\s*(?:true|['"`])/g;
+const REGEX_KW = new Set(['return', 'throw', 'case', 'in', 'of', 'typeof', 'void', 'delete', 'await', 'yield', 'else']);
+
+const cleanEnv = (): Record<string, string | undefined> =>
+  Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_') && k !== 'NODE_TEST_CONTEXT'));
+
+function git(cwd: string, args: string[], mustPass = true): { status: number | null; stdout: string } {
+  const r = spawnSync('git', args, { cwd, env: cleanEnv(), encoding: 'utf8' });
+  if (mustPass && (r.error !== undefined || r.status !== 0)) throw new Error(`git ${args.join(' ')} failed: ${r.error?.message ?? (r.stderr ?? '').trim()}`);
+  return { status: r.status, stdout: r.stdout ?? '' };
+}
+
+const gitLines = (cwd: string, args: string[]): string[] => git(cwd, args).stdout.split(/\r?\n/).filter(Boolean);
+
+function extractTestChanges(body: string): string {
+  let clean = body;
+  for (let s = clean.indexOf('<!--'); s !== -1; s = clean.indexOf('<!--')) {
+    const e = clean.indexOf('-->', s + 4);
+    clean = e === -1 ? clean.slice(0, s) : clean.slice(0, s) + clean.slice(e + 3);
+  }
+  let level = -1;
+  const kept: string[] = [];
+  for (const line of clean.replace(/\r\n/g, '\n').split('\n')) {
+    const trimmed = line.trim();
+    const h = /^(#{1,6})\s+(\S.*)$/.exec(trimmed);
+    if (level >= 0) {
+      if (h !== null && (level === 0 || h[1].length <= level)) break;
+      kept.push(line);
+    } else if (h !== null && h[2].split('#')[0].trim().toLowerCase() === 'test changes') level = h[1].length;
+    else {
+      const m = /^(?:\*\*test changes\*\*|test changes)\s*:\s*(.*)$/i.exec(trimmed);
+      if (m === null) continue;
+      level = 0;
+      if (m[1].trim().length > 0) kept.push(m[1]);
+    }
+  }
+  let text = kept.join('\n').trim();
+  if (text.startsWith('-') || text.startsWith('*')) text = text.slice(1).trim();
+  if (text.endsWith('.')) text = text.slice(0, -1).trim();
+  return /^(?:none|n\/a|no test changes?)$/i.test(text) ? '' : kept.join('\n').trim();
+}
+
+/** Blanks comments, regexes and string/template text to spaces while keeping 1-to-1 indices and quotes. */
+function stripNonCode(src: string): string {
+  const out: string[] = [];
+  const tmpl: number[] = [];
+  let [prev, ident, i] = ['', '', 0];
+  const skip = (n: number): void => {
+    for (let k = 0; k < n && i < src.length; k += 1, i += 1) out.push(src[i] === '\n' ? '\n' : ' ');
+  };
+  const scanTmpl = (): void => {
+    while (i < src.length && src[i] !== '`') {
+      if (src[i] === '\\') skip(2);
+      else if (src[i] === '$' && src[i + 1] === '{') {
+        out.push('$', '{');
+        i += 2;
+        tmpl.push(0);
+        prev = '{';
+        return;
+      } else skip(1);
+    }
+    if (i < src.length) out.push(src[i++]);
+    prev = '`';
+  };
+  while (i < src.length) {
+    const ch = src[i];
+    const nx = src[i + 1] ?? '';
+    if (ch === '/' && nx === '/') while (i < src.length && src[i] !== '\n') skip(1);
+    else if (ch === '/' && nx === '*') {
+      skip(2);
+      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) skip(1);
+      skip(2);
+    } else if (ch === "'" || ch === '"') {
+      out.push(src[i++]);
+      while (i < src.length && src[i] !== ch) skip(src[i] === '\\' ? 2 : 1);
+      if (i < src.length) out.push(src[i++]);
+      [prev, ident] = [ch, ''];
+    } else if (ch === '`') {
+      out.push(src[i++]);
+      ident = '';
+      scanTmpl();
+    } else if (ch === '/' && (prev === '' || '([=,;:!&|?{}~^+-*%<>'.includes(prev) || REGEX_KW.has(ident))) {
+      out.push(src[i++]);
+      for (let cls = false; i < src.length && (cls || src[i] !== '/') && src[i] !== '\n'; ) {
+        cls = src[i] === '\\' ? cls : src[i] === '[' ? true : src[i] === ']' ? false : cls;
+        skip(src[i] === '\\' ? 2 : 1);
+      }
+      if (i < src.length && src[i] === '/') out.push(src[i++]);
+      [prev, ident] = ['/', ''];
+    } else if (tmpl.length > 0 && ch === '}' && tmpl[tmpl.length - 1] === 0) {
+      tmpl.pop();
+      out.push(src[i++]);
+      scanTmpl();
+    } else {
+      if (tmpl.length > 0 && (ch === '{' || ch === '}')) tmpl[tmpl.length - 1] += ch === '{' ? 1 : -1;
+      out.push(ch);
+      if (/[A-Za-z0-9_$]/.test(ch)) ident = /[A-Za-z0-9_$]/.test(src[i - 1] ?? '') ? ident + ch : ch;
+      else if (!/\s/.test(ch)) [prev, ident] = [ch, ''];
+      i += 1;
+    }
+  }
+  return out.join('');
+}
+
+function extractTestBlocks(src: string, clean: string): Map<string, string> {
+  const blocks = new Map<string, string>();
+  for (const m of clean.matchAll(/\b(?:test|it)(?:\s*\.\s*(?:only|skip|todo))?\s*\(/g)) {
+    const start = m.index ?? 0;
+    if (start > 0 && clean[start - 1] === '.') continue;
+    let pos = start + m[0].length;
+    while (pos < src.length && /\s/.test(src[pos])) pos += 1;
+    const q = src[pos];
+    if (q !== "'" && q !== '"' && q !== '`') continue;
+    let litEnd = pos + 1;
+    while (litEnd < src.length && src[litEnd] !== q) litEnd += src[litEnd] === '\\' ? 2 : 1;
+    const rawLit = litEnd < src.length ? src.slice(pos, litEnd + 1) : '';
+    if (rawLit.length < 2 || (q === '`' && rawLit.includes('${'))) continue;
+    let depth = 1;
+    let end = start + m[0].length;
+    for (; end < clean.length && depth > 0; end += 1) depth += clean[end] === '(' ? 1 : clean[end] === ')' ? -1 : 0;
+    if (depth === 0) blocks.set(rawLit.slice(1, -1).replace(/\\(.)/g, '$1'), src.slice(start, end).replace(/\r\n/g, '\n'));
+  }
+  return blocks;
+}
+
+function runIntegrity(repo: string, base: string, headRef: string, declared: string): string[] {
+  const baseSha = git(repo, ['rev-parse', '--verify', `${base}^{commit}`]).stdout.trim();
+  const headSha = git(repo, ['rev-parse', '--verify', `${headRef}^{commit}`]).stdout.trim();
+  const commits = gitLines(repo, ['rev-list', '--reverse', '--first-parent', `${baseSha}..${headSha}`]);
+  if (commits.length === 0) return [];
+  const timeline = [baseSha, ...commits];
+  const touched = new Set<string>();
+  for (const raw of gitLines(repo, ['log', '--format=', '--name-only', '--first-parent', `${baseSha}..${headSha}`])) {
+    const rel = raw.trim().replace(/\\/g, '/');
+    if (TEST_FILE_RE.test(rel)) touched.add(rel);
+  }
+  if (touched.size === 0) return [];
+
+  let wtDir: string | undefined;
+  let wtRev: string | undefined;
+  let nmLinked = false;
+  const tapCache = new Map<string, Set<string>>();
+  const passingAt = (rev: string, rel: string): Set<string> => {
+    const hit = tapCache.get(`${rev}:${rel}`);
+    if (hit !== undefined) return hit;
+    if (wtDir === undefined) {
+      wtDir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-ti-wt-'));
+      git(repo, ['worktree', 'add', '--detach', '--force', wtDir, rev]);
+      const [srcNm, dstNm] = [path.join(repo, 'node_modules'), path.join(wtDir, 'node_modules')];
+      if (fs.existsSync(srcNm) && !fs.existsSync(dstNm)) {
+        fs.symlinkSync(srcNm, dstNm, 'junction');
+        nmLinked = true;
+      }
+    } else if (wtRev !== rev) git(wtDir, ['checkout', '--detach', '--force', rev]);
+    wtRev = rev;
+    const args = ['--test', '--test-reporter=tap', path.join(wtDir, ...rel.split('/'))];
+    const r = spawnSync(process.execPath, args, { cwd: wtDir, env: cleanEnv(), encoding: 'utf8' });
+    const passed = new Set<string>();
+    for (const line of (r.stdout ?? '').split(/\r?\n/)) {
+      const m = /^\s*ok \d+ - (.+)$/.exec(line);
+      if (m !== null && !/(?:^|\s)#\s*(?:SKIP|TODO)\b/i.test(m[1])) passed.add(m[1].trim());
+    }
+    tapCache.set(`${rev}:${rel}`, passed);
+    return passed;
+  };
+
+  const violations: string[] = [];
+  const seen = new Set<string>();
+  const add = (req: string, file: string, msg: string, testName?: string): void => {
+    const ok = declared.length > 0 && (declared.includes(file) || (testName !== undefined && testName.length > 0 && declared.includes(testName)));
+    const key = `${req}:${file}:${testName ?? ''}`;
+    if (!seen.has(key) && !ok) {
+      seen.add(key);
+      violations.push(`ci:test-integrity: ${req} ${file}: ${msg}`);
+    }
+  };
+
+  try {
+    for (const rel of [...touched].sort()) {
+      const snaps = timeline.map((rev) => {
+        const r = git(repo, ['show', `${rev}:${rel}`], false);
+        if (r.status !== 0) return null;
+        const clean = stripNonCode(r.stdout);
+        return { rev, blocks: extractTestBlocks(r.stdout, clean), asserts: [...clean.matchAll(ASSERT_RE)].length, skips: [...clean.matchAll(SKIP_RE)] };
+      });
+      const [baseSnap, headSnap] = [snaps[0], snaps[snaps.length - 1]];
+      if (headSnap !== null && headSnap.skips.length > (baseSnap?.skips.length ?? 0))
+        add('REQ-BLD-047', rel, `added skip/only/todo (${headSnap.skips.map((m) => m[0].replace(/\s+/g, '')).join(', ')})`);
+      if (baseSnap !== null && headSnap !== null && headSnap.asserts < baseSnap.asserts)
+        add('REQ-BLD-046', rel, `assertion count dropped from ${baseSnap.asserts} at base (${baseSha.slice(0, 7)}) to ${headSnap.asserts}`);
+      for (let i = 0; i < snaps.length - 1; i += 1) {
+        const snap = snaps[i];
+        if (snap === null) continue;
+        const changed = [...snap.blocks.entries()].filter(([n, b]) => headSnap === null || headSnap.blocks.get(n) !== b).map(([n]) => n);
+        const drop = headSnap !== null && headSnap.asserts < snap.asserts;
+        if (changed.length === 0 && !drop) continue;
+        const passed = passingAt(snap.rev, rel);
+        for (const name of changed) {
+          if (!passed.has(name)) continue;
+          const act = headSnap === null || !headSnap.blocks.has(name) ? 'removed' : 'modified';
+          add('REQ-BLD-045', rel, `passing test "${name}" (passed at ${snap.rev.slice(0, 7)}) was ${act}`, name);
+        }
+        if (drop && passed.size > 0)
+          add('REQ-BLD-046', rel, `assertion count dropped from ${snap.asserts} (passed at ${snap.rev.slice(0, 7)}) to ${headSnap.asserts}`);
+      }
+    }
+  } finally {
+    if (wtDir !== undefined) {
+      if (nmLinked) fs.rmSync(path.join(wtDir, 'node_modules'), { force: true });
+      git(repo, ['worktree', 'remove', '--force', wtDir], false);
+      fs.rmSync(wtDir, { recursive: true, force: true, maxRetries: 5 });
+    }
+  }
+  return violations;
+}
+
+const OPTIONS = {
+  base: { type: 'string' },
+  head: { type: 'string' },
+  repo: { type: 'string' },
+  'pr-body-file': { type: 'string' },
+  'event-file': { type: 'string' },
+  help: { type: 'boolean', short: 'h' },
+} as const;
+
+export function main(argv: string[], cwd: string = process.cwd()): number {
+  const err2 = (msg: string): number => {
+    process.stderr.write(`ci:test-integrity: ${msg}\n\n${USAGE}`);
+    return 2;
+  };
+  let values: ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: false; strict: true }>>['values'];
+  let prBody = '';
+  try {
+    values = parseArgs({ args: argv, options: OPTIONS, allowPositionals: false, strict: true }).values;
+    if (values.help === true) {
+      process.stdout.write(USAGE);
+      return 0;
+    }
+    if (values['pr-body-file'] !== undefined && values['event-file'] !== undefined) {
+      return err2('--pr-body-file and --event-file are mutually exclusive');
+    }
+    if (values['pr-body-file'] !== undefined) prBody = fs.readFileSync(path.resolve(cwd, values['pr-body-file']), 'utf8');
+    else if (values['event-file'] !== undefined) {
+      const ev = JSON.parse(fs.readFileSync(path.resolve(cwd, values['event-file']), 'utf8')) as { pull_request?: { body?: unknown } };
+      if (typeof ev.pull_request?.body === 'string') prBody = ev.pull_request.body;
+    }
+  } catch (e) {
+    return err2((e as Error).message);
+  }
+  const base = values.base?.trim() ?? '';
+  const repo = path.resolve(cwd, values.repo ?? '.');
+  if (base.length === 0) return err2('--base <ref> is required');
+  if (!fs.existsSync(repo) || !fs.statSync(repo).isDirectory()) return err2(`--repo ${repo} is not a directory`);
+  try {
+    const violations = runIntegrity(repo, base, values.head ?? 'HEAD', extractTestChanges(prBody));
+    if (violations.length === 0) return 0;
+    const fix = 'Remediation: revert the change, or list each intentional change and reason under "## Test changes" in the PR body.';
+    process.stderr.write(`${violations.join('\n')}\n${fix}\n`);
+    return 1;
+  } catch (e) {
+    process.stderr.write(`ci:test-integrity: ${(e as Error).message}\n`);
+    return 3;
+  }
+}
+
+if (import.meta.main) process.exitCode = main(process.argv.slice(2));
