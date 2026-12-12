@@ -127,6 +127,19 @@ function readLogLines(file: string): string[] {
     .filter((l) => l !== '');
 }
 
+/** Returns true when `output` contains the exact official Node.js download URL (parsed via `URL`). */
+function hasOfficialDownloadUrl(output: string): boolean {
+  const candidates = output.match(/https:\/\/[^\s)]+/g) ?? [];
+  return candidates.some((raw) => {
+    try {
+      const parsed = new URL(raw.replace(/[.,;:]+$/, ''));
+      return parsed.protocol === 'https:' && parsed.hostname === 'nodejs.org' && parsed.pathname === '/en/download';
+    } catch {
+      return false;
+    }
+  });
+}
+
 /** Creates a throwaway workspace holding copies of the bootstrap scripts and stubbed tools. */
 function createWorkspace(t: TestContext, nodeVersionContent: string | undefined, stubs: StubOptions): FixtureWorkspace {
   assert.ok(fs.existsSync(BOOTSTRAP_SH), `expected ${BOOTSTRAP_SH} to exist`);
@@ -299,7 +312,7 @@ test('REQ-BLD-071 with a wrong Node release on PATH, bootstrap scripts exit non-
     assert.ok(r.output.includes('.node-version'), `${kind} should name .node-version; output:\n${r.output}`);
     assert.ok(r.output.includes('26.15.0'), `${kind} should name required release 26.15.0; output:\n${r.output}`);
     assert.ok(r.output.includes('24.10.0'), `${kind} should name observed release 24.10.0; output:\n${r.output}`);
-    assert.ok(r.output.includes(NODE_DOWNLOAD_URL), `${kind} should name official download page ${NODE_DOWNLOAD_URL}; output:\n${r.output}`);
+    assert.ok(hasOfficialDownloadUrl(r.output), `${kind} should name official download page ${NODE_DOWNLOAD_URL}; output:\n${r.output}`);
     assert.match(r.output, /Action:/, `${kind} should include actionable remediation (D40ff-008); output:\n${r.output}`);
     assert.deepEqual(readLogLines(ws.callsFile), [], `${kind} must not run npm when Node version mismatches`);
   }
@@ -312,7 +325,7 @@ test('REQ-BLD-071 when node is missing from PATH, bootstrap scripts exit non-zer
     assert.notEqual(r.code, 0, `${kind} should exit non-zero when node is missing; output:\n${r.output}`);
     assert.ok(r.output.includes('.node-version'), `${kind} should name .node-version; output:\n${r.output}`);
     assert.ok(r.output.includes('26.15.0'), `${kind} should name required release 26.15.0; output:\n${r.output}`);
-    assert.ok(r.output.includes(NODE_DOWNLOAD_URL), `${kind} should name official download page ${NODE_DOWNLOAD_URL}; output:\n${r.output}`);
+    assert.ok(hasOfficialDownloadUrl(r.output), `${kind} should name official download page ${NODE_DOWNLOAD_URL}; output:\n${r.output}`);
     assert.match(r.output, /Action:/, `${kind} should include actionable remediation (D40ff-008); output:\n${r.output}`);
   }
 });
@@ -349,7 +362,7 @@ test('REQ-BLD-071 when node --version exits non-zero, bootstrap scripts exit non
     assert.notEqual(r.code, 0, `${kind} should exit non-zero when node --version fails; output:\n${r.output}`);
     assert.ok(r.output.includes('.node-version'), `${kind} should name .node-version; output:\n${r.output}`);
     assert.ok(r.output.includes('26.15.0'), `${kind} should name required release 26.15.0; output:\n${r.output}`);
-    assert.ok(r.output.includes(NODE_DOWNLOAD_URL), `${kind} should name official download page ${NODE_DOWNLOAD_URL}; output:\n${r.output}`);
+    assert.ok(hasOfficialDownloadUrl(r.output), `${kind} should name official download page ${NODE_DOWNLOAD_URL}; output:\n${r.output}`);
     assert.match(r.output, /Action:/, `${kind} should include actionable remediation; output:\n${r.output}`);
     assert.deepEqual(readLogLines(ws.callsFile), [], `${kind} must not run npm when node --version fails`);
   }
@@ -408,7 +421,7 @@ test('REQ-BLD-072 when npm is missing from PATH with matching Node, bootstrap sc
     const r = runBootstrap(kind, ws, { isolatedPath: true });
     assert.notEqual(r.code, 0, `${kind} should exit non-zero when npm is missing; output:\n${r.output}`);
     assert.ok(r.output.includes('npm'), `${kind} should name npm in its failure message; output:\n${r.output}`);
-    assert.ok(r.output.includes(NODE_DOWNLOAD_URL), `${kind} should name download page ${NODE_DOWNLOAD_URL}; output:\n${r.output}`);
+    assert.ok(hasOfficialDownloadUrl(r.output), `${kind} should name download page ${NODE_DOWNLOAD_URL}; output:\n${r.output}`);
     assert.match(r.output, /Action:/, `${kind} should include remediation; output:\n${r.output}`);
   }
 });
