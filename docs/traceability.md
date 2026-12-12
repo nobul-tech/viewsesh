@@ -14,10 +14,10 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 14 | 184 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 29 | 19 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 6 | 8 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 92 | 42 | 50 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 92 | 65 | 27 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 50 | 66 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 56 | 60 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 0 | 42 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 0 | 35 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Proposed | 47 | 0 | 47 |
@@ -57,6 +57,12 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-040 | 0008 | `tools/trace/test/trace.test.ts` |
 | REQ-BLD-041 | 0008 | `tools/trace/test/trace.test.ts` |
 | REQ-BLD-042 | 0008 | `tools/trace/test/trace.test.ts` |
+| REQ-BLD-043 | 0008 | `tools/ci/test/red-first.test.ts` |
+| REQ-BLD-044 | 0008 | `tools/ci/test/red-first.test.ts` |
+| REQ-BLD-045 | 0008 | `tools/ci/test/test-integrity.test.ts` |
+| REQ-BLD-046 | 0008 | `tools/ci/test/test-integrity.test.ts` |
+| REQ-BLD-047 | 0008 | `tools/ci/test/test-integrity.test.ts` |
+| REQ-BLD-048 | 0008 | `tools/ci/test/features-diff.test.ts` |
 | REQ-BLD-049 | 0008 | `tools/features/test/features-check.test.ts` |
 | REQ-BLD-052 | 0008 | `tools/ci/test/pr-metadata.test.ts` |
 | REQ-BLD-053 | 0008 | `tools/repo-check/test/workflows.test.ts` |
@@ -113,11 +119,32 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-039 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts` |
 | REQ-HRN-040 | 0005 | `tools/agent-hooks/test/corpus-guard-git.test.ts` |
 | REQ-HRN-041 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-043 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-046 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-047 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-048 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-049 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-050 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-051 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-052 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-058 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-059 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-066 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-067 | 0005 | `tools/md-lint/test/instructions.test.ts` |
+| REQ-HRN-069 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-100 | 0007 | `tools/agent-hooks/test/attest-squash.test.ts` |
 | REQ-HRN-102 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts` |
 | REQ-HRN-103 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
 | REQ-HRN-104 | 0007 | `tools/ci/test/pr-metadata.test.ts` |
+| REQ-HRN-250 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-251 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-252 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-253 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-254 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-258 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-259 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-260 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-261 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-265 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-268 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-269 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -133,6 +160,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-280 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-281 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-282 | 0005 | `tools/repo-check/test/harness-permissions.test.ts` |
+| REQ-HRN-283 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-284 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-ING-003 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
 | REQ-ING-004 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
 | REQ-ING-005 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
@@ -209,12 +238,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-033 | 0008 |
 | REQ-BLD-034 | 0008 |
 | REQ-BLD-035 | 0008 |
-| REQ-BLD-043 | 0008 |
-| REQ-BLD-044 | 0008 |
-| REQ-BLD-045 | 0008 |
-| REQ-BLD-046 | 0008 |
-| REQ-BLD-047 | 0008 |
-| REQ-BLD-048 | 0008 |
 | REQ-BLD-050 | 0008 |
 | REQ-BLD-051 | 0008 |
 | REQ-BLD-056 | 0008 |
@@ -373,48 +396,25 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-022 | 0007 |
 | REQ-HRN-025 | 0005 |
 | REQ-HRN-026 | 0005 |
-| REQ-HRN-043 | 0005 |
 | REQ-HRN-044 | 0005 |
 | REQ-HRN-045 | 0005 |
-| REQ-HRN-046 | 0005 |
-| REQ-HRN-047 | 0005 |
-| REQ-HRN-048 | 0005 |
-| REQ-HRN-049 | 0005 |
-| REQ-HRN-050 | 0005 |
-| REQ-HRN-051 | 0005 |
-| REQ-HRN-052 | 0005 |
 | REQ-HRN-053 | 0005 |
 | REQ-HRN-056 | 0005 |
 | REQ-HRN-057 | 0005 |
-| REQ-HRN-058 | 0005 |
-| REQ-HRN-059 | 0005 |
 | REQ-HRN-060 | 0005 |
 | REQ-HRN-061 | 0005 |
 | REQ-HRN-062 | 0005 |
 | REQ-HRN-063 | 0005 |
 | REQ-HRN-064 | 0005 |
 | REQ-HRN-065 | 0005 |
-| REQ-HRN-066 | 0005 |
 | REQ-HRN-068 | 0005 |
-| REQ-HRN-069 | 0005 |
-| REQ-HRN-250 | 0005 |
-| REQ-HRN-251 | 0005 |
-| REQ-HRN-252 | 0005 |
-| REQ-HRN-253 | 0005 |
-| REQ-HRN-254 | 0005 |
 | REQ-HRN-255 | 0005 |
 | REQ-HRN-256 | 0005 |
-| REQ-HRN-258 | 0005 |
-| REQ-HRN-259 | 0005 |
-| REQ-HRN-260 | 0005 |
-| REQ-HRN-261 | 0005 |
 | REQ-HRN-262 | 0005 |
 | REQ-HRN-263 | 0005 |
 | REQ-HRN-264 | 0005 |
 | REQ-HRN-266 | 0005 |
 | REQ-HRN-267 | 0005 |
-| REQ-HRN-283 | 0005 |
-| REQ-HRN-284 | 0005 |
 | REQ-ING-001 | 0003 |
 | REQ-ING-002 | 0003 |
 | REQ-ING-021 | 0003 |

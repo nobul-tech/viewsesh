@@ -1,0 +1,30 @@
+---
+trigger: model_decision
+description: "RFC authoring, requirement ID ranges, versioning, and review rules. (paths: rfcs/**)"
+---
+
+<!-- Generated from agents/rules/rfcs.md (REQ-HRN-269);
+     edit the source and run npm run agents:sync. -->
+
+# RFC writing
+
+Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
+`docs/engineering/rfc-summary.md`, `docs/decisions.md`, and
+`agents/prompts/rfc-writer.md` before drafting or amending an RFC. Check
+`D7141-003`, `041`, `056`, `071`, `086`, `125`, and `151` (`P12`, `P17`, `P19`,
+`P20`).
+
+- `RFC-1` (`review`): Allocate a fresh ID for any changed Accepted requirement
+  and mark the prior row `Superseded by <new-id>`.
+- `RFC-2` (`REQ-BLD-039`) and `RFC-3` (`REQ-BLD-038`): Pick unique IDs within
+  the range reserved for that RFC in `rfcs/README.md`.
+- `RFC-4` (`REQ-HRN-259`): Preserve `# RFC-<NNNN>: <title>`, `- Status:`, and
+  the `## Summary` lead paragraph so `rfc-summary.md` generates within its
+  caps (`REQ-HRN-260`).
+- `RFC-5` (`review`): Add one version entry naming the mission and changes,
+  leaving older version entries intact.
+- `RFC-6` (`review`): Keep precise EARS clauses in requirement tables and write
+  surrounding prose in plain, positive language with explicit failure actions
+  (`D40ff-008`).
+- `RFC-7` (`unenforced`): Complete design review in at most two rounds before
+  acceptance or escalation.
