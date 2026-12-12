@@ -1,6 +1,16 @@
 {
   "permissions": {
-    "allow": [],
+    "allow": [
+      "Shell(gh pr create)",
+      "Shell(gh pr merge)",
+      "Shell(gh release)",
+      "Shell(gh api)",
+      "Shell(gh repo edit)",
+      "Shell(gh secret)",
+      "Shell(gh variable)",
+      "Shell(npm publish)",
+      "Shell(npm run repo:settings)"
+    ],
     "deny": [
       "Read(**/state.vscdb)",
       "Read(**/.state.vscdb)",

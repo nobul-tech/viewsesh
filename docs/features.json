@@ -11,7 +11,7 @@
     },
     {
       "id": "F-HRN-002",
-      "title": "Rule and prompt generator for Claude Code and Cursor",
+      "title": "Rule and prompt generator for Claude Code, Cursor and Antigravity",
       "requirements": ["REQ-HRN-005", "REQ-HRN-006", "REQ-HRN-015", "REQ-HRN-027", "REQ-HRN-043"],
       "status": "failing",
       "tests": ["tools/agent-sync/test/sync.test.ts"]
@@ -71,7 +71,7 @@
     },
     {
       "id": "F-HRN-008",
-      "title": "Saved code reviewer, generated as Claude Code and Cursor subagents",
+      "title": "Saved code reviewer, generated as Claude Code, Cursor and Antigravity subagents",
       "requirements": ["REQ-HRN-041", "REQ-HRN-045"],
       "status": "failing",
       "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-hooks/test/integration/code-reviewer.test.ts"]
@@ -133,6 +133,22 @@
       "tests": ["tools/agent-sync/test/sync.test.ts"]
     },
     {
+      "id": "F-HRN-014",
+      "title": "Checked-in harness permissions.allow rules and uniform cross-harness allow intent (RFC-0005 REQ-HRN-282)",
+      "requirements": ["REQ-HRN-282"],
+      "status": "passing",
+      "note": "Verifies .claude/settings.json and .cursor/cli.json required permissions.allow entries, preserved Read(...) credential denies and zero release-action denies; Antigravity follows the same allow intent under turbo mode without a checked-in permissions.allow file (D717a-002, D717a-003, D717a-004).",
+      "tests": ["tools/repo-check/test/harness-permissions.test.ts"]
+    },
+    {
+      "id": "F-HRN-015",
+      "title": "Cross-harness reviewer profile bodies, required saved prompts and versioned repository skills (RFC-0005 REQ-HRN-283, REQ-HRN-284)",
+      "requirements": ["REQ-HRN-283", "REQ-HRN-284"],
+      "status": "failing",
+      "note": "Allocated in RFC-0005 v1.10 (superseding REQ-HRN-257 and REQ-HRN-277 per D717a-003, D717a-005 and D717a-006); stays failing until tools/agent-sync enforces profile-body checks across all three harnesses and required saved prompts checks.",
+      "tests": ["tools/agent-sync/test/sync.test.ts"]
+    },
+    {
       "id": "F-SEC-150",
       "title": "Threat-table check: every REQ-SEC requirement mapped to a threat",
       "requirements": ["REQ-SEC-150"],
@@ -169,7 +185,7 @@
     },
     {
       "id": "F-SEC-155",
-      "title": "Credential deny rules in the checked-in Claude Code and Cursor settings",
+      "title": "Credential deny rules in the checked-in harness settings (Claude Code, Cursor and Antigravity; see F-HRN-012 for REQ-SEC-164)",
       "requirements": ["REQ-SEC-155"],
       "status": "failing",
       "tests": ["tools/repo-check/test/deny-rules.test.ts"]
@@ -422,11 +438,11 @@
     },
     {
       "id": "F-BLD-073",
-      "title": "Release-action deny rules in the checked-in Claude Code and Cursor settings (RFC-0008)",
-      "requirements": ["REQ-BLD-073"],
+      "title": "Server-side release and repository-admin controls and absence of harness release-action deny rules across all supported harnesses (RFC-0008)",
+      "requirements": ["REQ-BLD-116"],
       "status": "failing",
-      "note": "Deferred by D7141-102: \"The agent settings do not get RFC-0008 REQ-BLD-073's release-action deny rules for now; the requirement stays, unmet, until the commander decides otherwise\".",
-      "tests": ["tools/repo-check/test/deny-rules.test.ts", "tools/agent-hooks/test/integration/release-deny.test.ts"]
+      "note": "Supersedes REQ-BLD-073 and D7141-102 per D717a-002 and D717a-004: checked-in harness settings carry zero release-action denies (verified by tools/repo-check/test/harness-permissions.test.ts); stays failing until tools/repo-settings ships server-side ruleset and release-environment checks.",
+      "tests": ["tools/repo-check/test/harness-permissions.test.ts", "tools/repo-settings/test/repo-settings.test.ts"]
     },
     {
       "id": "F-BLD-075",

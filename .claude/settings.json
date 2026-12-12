@@ -1,5 +1,17 @@
 {
   "permissions": {
+    "allow": [
+      "Bash(gh pr create:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh release:*)",
+      "Bash(gh api:*)",
+      "Bash(gh repo edit:*)",
+      "Bash(gh secret:*)",
+      "Bash(gh variable:*)",
+      "Bash(npm publish:*)",
+      "Bash(npm run repo:settings:*)",
+      "mcp__github__*"
+    ],
     "deny": [
       "Read(//**/state.vscdb)",
       "Read(//**/.state.vscdb)",

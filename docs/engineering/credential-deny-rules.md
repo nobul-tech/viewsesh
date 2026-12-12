@@ -1,31 +1,41 @@
 # Credential deny rules
 
 **Intent**: **Purpose**: Say which agent settings and hooks stop coding
-agents from reading credential files, what they miss, what action to take
-on hook failure, and how the maintainer bypasses them for one session.
-**Scope**: `.claude/settings.json`, `.cursor/cli.json`, `.cursorignore`
-and `.agents/hooks.json` (`PreToolUse` `credential-guard` hook) as they
-implement [RFC-0004](../../rfcs/0004-threat-model.md) REQ-SEC-155 and
-REQ-SEC-164, [D7141-064](../decisions.md), D40ff-001 and D40ff-008, and
-the MCP tool deny syntax each harness accepts. The threat model lives in
-RFC-0004; other agent hooks live in
-[RFC-0005](../../rfcs/0005-agent-harness.md). **Audience**: The
-maintainer; contributors changing these files.
+agents from reading credential files, how checked-in harness settings carry
+explicit allow rules alongside them, what they miss, what action to take on
+hook failure, and how the maintainer bypasses credential denies for one
+session. **Scope**: `.claude/settings.json`, `.cursor/cli.json`,
+`.cursorignore` and `.agents/hooks.json` (`PreToolUse` `credential-guard`
+hook) as they implement [RFC-0004](../../rfcs/0004-threat-model.md)
+REQ-SEC-155 and REQ-SEC-164,
+[RFC-0005](../../rfcs/0005-agent-harness.md) REQ-HRN-282,
+[RFC-0008](../../rfcs/0008-repository-build-release.md) REQ-BLD-116,
+[D7141-064](../decisions.md), D40ff-001, D40ff-008, D717a-002, D717a-003
+and D717a-004, and the MCP tool rule syntax each harness accepts. The
+threat model lives in RFC-0004; other agent hooks and the canonical
+allow-rule table live in RFC-0005. **Audience**: The maintainer;
+contributors changing these files.
 
-v1.5 (2026-12-11, mission 40ff-12-rfc5-4-14-agy): adds Antigravity (App
-2.0 and `agy` CLI 1.5.28) coverage via `.agents/hooks.json` `PreToolUse`
+v1.6 (2026-12-12, mission 717a-2-decisions-allow-rules): documents explicit
+`permissions.allow` rules in `.claude/settings.json` and `.cursor/cli.json`
+(amending D7141-089 per D717a-002 and RFC-0005 REQ-HRN-282), Antigravity
+turbo-mode parity without a checked-in `permissions.allow` file (D717a-002,
+D717a-003), and supersession of RFC-0008 REQ-BLD-073 / D7141-102 by
+server-side controls and token RBAC (REQ-BLD-116, D717a-004). v1.5
+(2026-12-11, mission 40ff-12-rfc5-4-14-agy): adds Antigravity (App 2.0 and
+`agy` CLI 1.5.28) coverage via `.agents/hooks.json` `PreToolUse`
 (`read_file`, `run_command`, `call_mcp_tool|mcp_.*`; RFC-0004 REQ-SEC-164,
 D40ff-001), documents why native `.agents/settings.json` and user-level
-`permissions.deny` do not cover checked-in glob rules, states the
-workspace hook fail-open residual risk with defensive `try/catch`
-mitigation and required operator action (D40ff-008), and adds Antigravity
-MCP deny, bypass and probe-verification records from
+`permissions.deny` do not cover checked-in glob rules, states the workspace
+hook fail-open residual risk with defensive `try/catch` mitigation and
+required operator action (D40ff-008), and adds Antigravity MCP deny, bypass
+and probe-verification records from
 [research 40ff-1](../research/40ff-1-agy-mech-mechanisms.md). v1.4
 (2026-12-10, mission 7141-83-accept): the leading-dot form is cited as
 RFC-0003 REQ-SEC-106, split from REQ-SEC-101 in RFC-0003 v1.6. v1.3
-(2026-12-09, mission 7141-59-accepted-fixes): "Denying MCP tools"
-records the syntax each harness accepts, from mission 7141-54's probe, and
-that no MCP rule is in the settings (D7141-102). v1.2 (mission 7141-48):
+(2026-12-09, mission 7141-59-accepted-fixes): "Denying MCP tools" records
+the syntax each harness accepts, from mission 7141-54's probe, and that no
+MCP rule is in the settings (D7141-102). v1.2 (mission 7141-48):
 leading-dot forms of the Gemini CLI token names and the `state.vscdb`
 copies added, as the product's credential list matches them too. v1.1:
 review fixes; `state.vscdb` copies, Gemini CLI tokens, gh, Cargo and Modal
@@ -36,25 +46,26 @@ Code 2.1.339 and the agent CLI 1.x 2026.12.08-8b6fa6d and
 ## What is denied
 
 Each file lists the same names: the credential list of
-[RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md) ("Credential list")
-and [RFC-0003](../../rfcs/0003-ingest-adapters.md) REQ-SEC-101, including the
-copies of `state.vscdb` (`state.vscdb.backup`, `-wal`, `-shm`), `.env.*` and the
-Gemini CLI token files (`oauth_creds.json`, `mcp-oauth-tokens.json`,
-`a2a-oauth-tokens.json`). Each file name is also listed with a leading dot, the
-form RFC-0003 REQ-SEC-106 also matches, unless its pattern already covers that
-form (`*.pem`) or starts with a dot (`.env`, `.env.*`); the path
+[RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md#credential-list)
+("Credential list") and [RFC-0003](../../rfcs/0003-ingest-adapters.md)
+REQ-SEC-101, including the copies of `state.vscdb` (`state.vscdb.backup`,
+`-wal`, `-shm`), `.env.*` and the Gemini CLI token files
+(`oauth_creds.json`, `mcp-oauth-tokens.json`, `a2a-oauth-tokens.json`).
+Each file name is also listed with a leading dot, the form RFC-0003
+REQ-SEC-106 also matches, unless its pattern already covers that form
+(`*.pem`) or starts with a dot (`.env`, `.env.*`); the path
 `.gemini/config/config.json` is listed as it is. `.claude/settings.json`,
-`.cursor/cli.json` and, once generated by `npm run agents:sync`,
-`.agents/hooks.json` (`credential-guard`) also deny the credential files
-and directories of OpenSSH, the AWS CLI, gcloud, the Azure CLI, Docker,
-npm, netrc, git's credential store, the GitHub CLI, Cargo and Modal.
+`.cursor/cli.json` and `.agents/hooks.json` (`credential-guard`, generated
+by `npm run agents:sync`) also deny the credential files and directories of
+OpenSSH, the AWS CLI, gcloud, the Azure CLI, Docker, npm, netrc, git's
+credential store, the GitHub CLI, Cargo and Modal.
 
 | File | Read by | Covers |
 |------|---------|--------|
 | `.claude/settings.json` | Claude Code started at the repository root | Every listed name anywhere on disk (`//**/<name>`), and the home-directory paths (`~/...`) |
 | `.cursor/cli.json` | The agent CLI 1.x (`agent`) | The same names and home-directory paths |
 | `.cursorignore` | The Cursor editor and the agent CLI 1.x | The listed names inside the workspace only |
-| `.agents/hooks.json` (`"viewsesh-credential-guard"`, `credential-guard --via agy`; planned, generated by `npm run agents:sync` per RFC-0005 REQ-HRN-272) | Antigravity App 2.0 and `agy` CLI (walking up to `.git` root, even from a subdirectory) | Every listed name and home-directory credential path case-insensitively on `read_file`, `run_command` (simple command lines) and `call_mcp_tool\|mcp_.*` (recursively scanning string values in `toolCall.args` and nested `Arguments`), returning exit 0 with `{"decision":"deny","reason":"..."}` (RFC-0004 REQ-SEC-164) |
+| `.agents/hooks.json` (`"viewsesh-credential-guard"`, `credential-guard --via agy`, generated by `npm run agents:sync` per RFC-0005 REQ-HRN-272) | Antigravity App 2.0 and `agy` CLI (walking up to `.git` root, even from a subdirectory) | Every listed name and home-directory credential path case-insensitively on `read_file`, `run_command` (simple command lines) and `call_mcp_tool\|mcp_.*` (recursively scanning string values in `toolCall.args` and nested `Arguments`), returning exit 0 with `{"decision":"deny","reason":"..."}` (RFC-0004 REQ-SEC-164) |
 
 Antigravity has no checked-in permissions file: `.agents/settings.json` is
 ignored, and user-level `permissions.deny` (in
@@ -64,23 +75,16 @@ is case-sensitive on macOS, requires canonical paths across symlinks
 (`/private/tmp` vs `/tmp`), and omits `run_command`
 ([research 40ff-1](../research/40ff-1-agy-mech-mechanisms.md), section 5).
 Because `agy` 1.5.14+ in default `auto` mode auto-allows reading files
-outside the workspace unless denied, the planned `.agents/hooks.json`
-`PreToolUse` guard is the primary repository control once generated. As a
-layered defense, the maintainer can also add user-level `permissions.deny`
-rules (or CLI `--settings` JSON) for home credential directories
-(`read_file(<home>/.ssh)`, `read_file(<home>/.aws)`,
-`read_file(<home>/.config/gcloud)`) and MCP tools (`mcp(github/<tool>)`),
-which native permissions enforce fail-closed even in `always-proceed`
-mode.
+outside the workspace unless denied, `.agents/hooks.json` `PreToolUse`
+`credential-guard` is the primary repository control. As a layered defense,
+the maintainer can also add user-level `permissions.deny` rules (or CLI
+`--settings` JSON) for home credential directories (`read_file(<home>/.ssh)`,
+`read_file(<home>/.aws)`, `read_file(<home>/.config/gcloud)`) and MCP tools
+(`mcp(github/<tool>)`), which native permissions enforce fail-closed even
+in `always-proceed` mode.
 
 `state.vscdb` also holds Cursor IDE chats, which agents may read
 (D7141-029). The credential list wins: it stays denied.
-
-The agent CLI requires an `allow` list in `.cursor/cli.json`, and that
-list replaces the user's own (`~/.cursor/cli-config.json`) in this
-repository. It is empty (D7141-089), so the agent CLI asks before commands
-the user had allowed elsewhere (mission ac69-1: the agent CLI 1.x bundle,
-and probes with and without `--disable-project-configs`).
 
 Sources for the home-directory paths: [ssh(1)](https://man.openbsd.org/ssh.1),
 [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html),
@@ -96,6 +100,37 @@ Sources for the home-directory paths: [ssh(1)](https://man.openbsd.org/ssh.1),
 (`pkg/config/config.go`); for the Gemini CLI token names, its source
 (`packages/core/src/config/storage.ts`); for the `state.vscdb` copies,
 VS Code's (`src/vs/base/parts/storage/node/storage.ts`).
+
+## Explicit allow rules (REQ-HRN-282, REQ-BLD-116)
+
+All supported harnesses share one allow intent (D717a-002, D717a-003,
+D717a-004): PR creation and merge, releases, repository administration
+(including `npm run repo:settings`) and package publishing are allowed
+without harness-side release-action deny rules, while restrictions live
+server-side in GitHub rulesets, protected environments and least-privilege
+token RBAC (RFC-0008 REQ-BLD-116, superseding REQ-BLD-073 and D7141-102).
+The canonical per-harness allow table lives in
+[RFC-0005](../../rfcs/0005-agent-harness.md#harness-permissions-and-allow-rules)
+("Harness permissions and allow rules", REQ-HRN-282).
+
+- **Claude Code (`.claude/settings.json`):** carries the documented
+  `Bash(...)` command entries and `mcp__github__*` alongside its
+  credential-read `permissions.deny` rules.
+- **Cursor agent CLI 1.x (`.cursor/cli.json`):** the agent CLI requires an
+  `allow` list in `.cursor/cli.json`, and that list replaces the user's own
+  (`~/.cursor/cli-config.json`) in this repository (mission ac69-1).
+  D717a-002 amends D7141-089 so `.cursor/cli.json` carries the matching
+  `Shell(...)` entries from RFC-0005; MCP glob wildcards remain unprobed in
+  agent CLI 1.x and stay omitted.
+- **Antigravity (App 2.0 and `agy` CLI):** follows the same allow intent
+  under turbo mode (`always-proceed` / `auto`) and needs no checked-in
+  `permissions.allow` file; credential reads stay blocked by
+  `.agents/hooks.json` `credential-guard --via agy` (RFC-0004 REQ-SEC-164).
+- **Check:** `tools/repo-check/src/harness-permissions.ts`
+  (`tools/repo-check/test/harness-permissions.test.ts`) verifies every
+  required `permissions.allow` entry, preserved `Read(...)` credential
+  denies and zero release-action denies in `.claude/settings.json` and
+  `.cursor/cli.json`.
 
 ## What it does not stop
 
@@ -150,7 +185,7 @@ Claude Code, the agent CLI 1.x and Antigravity can each deny an MCP tool
 by name. Mission 7141-54 probed Claude Code and the agent CLI 1.x on
 2026-12-09 and mission 40ff-1 probed Antigravity on 2026-12-10, each with
 a throwaway stdio server named `github`
-([RFC-0008](../../rfcs/0008-repository-build-release.md),
+([RFC-0008](../../rfcs/0008-repository-build-release.md#branches-and-merging),
 "Branches and merging"):
 
 | Harness | Rule | Where |
@@ -166,15 +201,17 @@ a throwaway stdio server named `github`
   the real GitHub MCP server and connector with their tool names, and glob
   rules over every server; in Antigravity, eager `mcp_<server>_<tool>`
   calls were not probed locally (probe 5a tested `call_mcp_tool`).
-- No MCP tool-name deny rule is in the settings. The only planned ones are
-  RFC-0008 REQ-BLD-073's release-action rules, which wait for the commander
-  (D7141-102). In Antigravity, `.agents/hooks.json` `credential-guard`
-  (once generated) scans string values in `call_mcp_tool|mcp_.*`
-  `toolCall.args` / `Arguments` for credential filenames and home paths
-  (RFC-0004 REQ-SEC-164), distinct from tool-name denies.
+- No MCP tool-name deny rule is in the settings. RFC-0008 REQ-BLD-073 and
+  D7141-102 are superseded by REQ-BLD-116 and D717a-002 (see
+  [Explicit allow rules](#explicit-allow-rules-req-hrn-282-req-bld-116);
+  `.claude/settings.json` allows `mcp__github__*`, REQ-HRN-282). In
+  Antigravity, `.agents/hooks.json` `credential-guard` scans string values
+  in `call_mcp_tool|mcp_.*` `toolCall.args` / `Arguments` for credential
+  filenames and home paths (RFC-0004 REQ-SEC-164), distinct from tool-name
+  denies.
 - Neither a tool-name deny rule nor argument-path scanning stops an allowed
   MCP tool from reading a credential file internally without receiving its
-  path in arguments ("What it does not stop").
+  path in arguments ([What it does not stop](#what-it-does-not-stop)).
 
 ## Bypass for one session (maintainer only)
 
@@ -187,7 +224,7 @@ script or hook in the repository applies them.
 | Claude Code | `claude --setting-sources user,local` | Skips `.claude/settings.json`, so its hooks are skipped too |
 | Agent CLI 1.x | `agent --disable-project-configs` | Skips `.cursor/cli.json`; `.cursorignore` still applies. The flag is hidden from `--help` and may change |
 | Cursor editor | Edit `.cursorignore` yourself, and restore it after | Lifts the workspace rules for the editor and the agent CLI 1.x until restored |
-| Antigravity (`agy` CLI / App 2.0) | Set `"enabled": false` on the `"viewsesh-credential-guard"` block in `.agents/hooks.json` yourself and restore it after (once generated; leaves `"viewsesh-harness"` hooks active), or lift your own user-level `permissions.deny` rule in `~/.gemini/antigravity-cli/settings.json` or App Settings | Lifts only the credential-read guard or user-level deny rules until restored |
+| Antigravity (`agy` CLI / App 2.0) | Set `"enabled": false` on the `"viewsesh-credential-guard"` block in `.agents/hooks.json` yourself and restore it after (leaves `"viewsesh-harness"` hooks active), or lift your own user-level `permissions.deny` rule in `~/.gemini/antigravity-cli/settings.json` or App Settings | Lifts only the credential-read guard or user-level deny rules until restored |
 
 Sources: [CLI reference](https://code.claude.com/docs/en/cli-reference)
 (`--setting-sources`); the agent CLI 1.x bundle, which defines

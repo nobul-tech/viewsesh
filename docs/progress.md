@@ -3,6 +3,36 @@
 Where work stands: each entry lists done, next and blocked. Entry order
 and when to add one: [docs/AGENTS.md](AGENTS.md).
 
+## 2026-12-12: session 27fe3bd6 (session commander 717a)
+
+- **Done:**
+  - Merged #69 (`579ad92`, mission 717a-1-bot-authors): added
+    `viewsesh-bot[bot]` (`"merge_app": true`) to `.github/bot-authors.json`
+    with unit tests; post-merge `ci` passed on `main`.
+  - Mission 717a-2-decisions-allow-rules: recorded commander decisions
+    D717a-001 to 007 in `docs/decisions.md` (v1.45), updated
+    `docs/design-principles.md` (v1.37, moving v1.36 to history) and ran
+    `npm run agents:sync` under the 24,000-character always-loaded budget;
+    amended RFC-0004 (v1.22), RFC-0005 (v1.10: REQ-HRN-282 to 284), RFC-0008
+    (v1.20: REQ-BLD-116 superseding REQ-BLD-073, leaving REQ-BLD-117+ free for
+    7141-84), RFC-0010 (v1.8) and RFC-0014 (v1.4); added `permissions.allow`
+    rules in `.claude/settings.json` and `.cursor/cli.json` test-first
+    (`tools/repo-check/src/harness-permissions.ts` and
+    `tools/repo-check/test/harness-permissions.test.ts`; Antigravity
+    turbo-mode parity per D717a-002 and D717a-003); updated
+    `docs/engineering/credential-deny-rules.md` (v1.6) and `docs/features.json`
+    (F-HRN-014 passing, F-BLD-073 updated to REQ-BLD-116, harness-parity titles
+    per D717a-003).
+- **Next:**
+  1. Complete parallel Wave 1 missions: 717a-3-results-rfc (RFC-0011 and 0012)
+     and 717a-4-md-lint (`tools/md-lint`), plus mission 7141-84 (macOS signing
+     starting at REQ-BLD-117).
+  2. Build Wave 3 scaffolding (`tools/repo-settings` per D717a-004,
+     `harness:scheduled` LaunchAgent install per D717a-007 and versioned
+     `agents/skills/` per D717a-005 and D717a-006).
+- **Blocked:** None for Wave 1; GitHub App `viewsesh-bot[bot]` is active on
+  `main` for `merge.yml`.
+
 ## 2026-12-11: session 893905db (session commander 40ff)
 
 - **Done:**
