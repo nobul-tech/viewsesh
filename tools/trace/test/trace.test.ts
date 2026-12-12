@@ -433,3 +433,37 @@ test('REQ-BLD-037 REQ-BLD-040 CLI supports --help, --root, --check, and exits 2 
   const checkRun = spawnSync(process.execPath, [TRACE_CLI, '--root', root, '--check'], { encoding: 'utf8' });
   assert.strictEqual(checkRun.status, 0, checkRun.stderr);
 });
+
+test('REQ-BLD-037 extracts valid and unknown IDs from interpolated template-literal test names', (t) => {
+  const src = ['test(`REQ-TST-001 ${n} ok`, () => {});', 'it(`REQ-ZZZ-999 ${m} bad`, () => {});'].join('\n');
+  assert.deepStrictEqual(
+    scanTestFile(src, 'tools/sample/test/tpl.test.ts').map((m) => m.id),
+    ['REQ-TST-001', 'REQ-ZZZ-999'],
+  );
+  const root = makeRepo(t, {
+    rfcs: { '0001-sample.md': makeRfc('0001', 'Sample', 'Accepted', [['REQ-TST-001', 'Works.']]) },
+    files: { 'tools/sample/package.json': '{"name":"@test/sample","private":true}\n', 'tools/sample/test/tpl.test.ts': `${src}\n` },
+  });
+  const res = runTrace({ root, write: false });
+  assert.strictEqual(res.exitCode, 1);
+  assert.ok(res.findings.some((f) => f.code === 'REQ-BLD-037' && f.message.includes('REQ-ZZZ-999')));
+});
+
+test('REQ-BLD-042 excludes tested superseded requirements from docs/traceability.md without failing REQ-BLD-037', (t) => {
+  const root = makeRepo(t, {
+    rfcs: {
+      '0001-sample.md': makeRfc('0001', 'Sample', 'Accepted', [
+        ['REQ-TST-001', 'Active.'],
+        ['REQ-TST-002', 'Superseded by REQ-TST-001.'],
+      ]),
+    },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "test('REQ-TST-001 active', () => {});\ntest('REQ-TST-002 legacy', () => {});\n",
+    },
+  });
+  const res = runTrace({ root, write: false });
+  assert.strictEqual(res.exitCode, 0, res.stderr);
+  assert.ok(res.markdown.includes('| REQ-TST-001 | 0001 |'));
+  assert.ok(!res.markdown.includes('REQ-TST-002'), 'superseded requirement with a legacy test must not appear in docs/traceability.md');
+});
