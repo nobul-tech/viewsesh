@@ -20,8 +20,8 @@ v1.37 (2026-12-12): P12 cites D717a-005 and D717a-006 (versioned backlog items;
 repo skills in v0.0 or v0.1), P14 cites D717a-001, D717a-002, D717a-004 and
 D717a-007 (single `main`-scoped OIDC rule, explicit allow rules with
 server-side/RBAC enforcement, agent-run `repo:settings` and macOS `launchd`
-install), and P16 and P17 apply D717a-003 (Antigravity first-class harness
-parity); v1.36 moved to history.
+install), and P16 and P17 cite D717a-003 (Antigravity first-class harness
+parity); v1.36 moved to history; doc review 104d-5.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -145,27 +145,27 @@ A principle changes only through a new decision that supersedes its source.
 - **P14 The tooling gets the product's discipline.** Binding engineering
   practices and soft PR size thresholds (1,500 general and 800 tier-3 changed
   lines excluding generated files and fixtures, with `NON-BLOCKING` reviewer
-  action; PR #47 has a one-time exception) move to RFC-0015;
+  action; PR #47 has a one-time exception) move to
+  [RFC-0015](rfcs/0015-agentic-development.md);
   [agentic-development.md](docs/engineering/agentic-development.md) is
   non-authoritative reference. Hooks and scripts are TypeScript, test oracles
   standard-library Python, all tested on every OS (exceptions: bootstrap
   twins, tool-required JS, one-line launchers); PRs wait on fast Linux checks
   and local `npm run check`, while macOS and Windows run post-merge or
-  nightly. Agents run unsandboxed for now, run `npm run repo:settings` and
-  install the generated macOS `launchd` plist for scheduled evals; harness
-  settings deny credential reads and explicitly allow release, repo-admin and
-  PR create/merge actions where required, enforcing restrictions server-side
-  and via token/identity RBAC; CI keeps the single `main`-scoped Anthropic
-  OIDC rule (session-driven reviews) and keeps keys and harness tokens out of
-  CI secrets. Every harness artifact is evaluated on a schedule with
-  actionable outcomes, owner and deadline; eval, gate, cost and oracle
-  details live in [RFC-0014](rfcs/0014-harness-evaluation.md),
-  `agents/rules/harness.md` and `agents/rules/build.md` (D7141-015,
-  D7141-020, D7141-035, D7141-052, D7141-058, D7141-064, D7141-083,
-  D7141-089, D7141-095, D7141-102, D7141-124, D7141-137, D7141-139,
-  D7141-142, D7141-143, D7141-152, D7141-155, D40ff-001, D40ff-005,
-  D40ff-006, D40ff-007, D40ff-011, D717a-001, D717a-002, D717a-004,
-  D717a-007).
+  nightly. Agents run unsandboxed for now; they may run `npm run repo:settings`
+  and install and load the generated macOS `launchd` plist for scheduled evals.
+  Harness settings deny credential reads and explicitly allow release,
+  repo-admin and PR create/merge actions where required, while restrictions
+  are enforced server-side and via token/identity RBAC. CI keeps the single
+  `main`-scoped Anthropic OIDC rule (session-driven reviews) and keeps keys
+  and harness tokens out of CI secrets. Every harness artifact is evaluated on
+  a schedule with actionable outcomes, owner and deadline; eval, gate, cost
+  and oracle details live in [RFC-0014](rfcs/0014-harness-evaluation.md),
+  `agents/rules/harness.md` and `agents/rules/build.md` (D7141-015, D7141-020,
+  D7141-035, D7141-052, D7141-058, D7141-064, D7141-083, D7141-089, D7141-095,
+  D7141-102, D7141-124, D7141-137, D7141-139, D7141-142, D7141-143, D7141-152,
+  D7141-155, D40ff-001, D40ff-005, D40ff-006, D40ff-007, D40ff-011, D717a-001,
+  D717a-002, D717a-004, D717a-007).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,

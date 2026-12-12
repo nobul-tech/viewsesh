@@ -141,6 +141,14 @@
       "tests": ["tools/repo-check/test/harness-permissions.test.ts"]
     },
     {
+      "id": "F-HRN-015",
+      "title": "Cross-harness reviewer profile bodies, required saved prompts and versioned repository skills (RFC-0005 REQ-HRN-283, REQ-HRN-284)",
+      "requirements": ["REQ-HRN-283", "REQ-HRN-284"],
+      "status": "failing",
+      "note": "Allocated in RFC-0005 v1.10 (superseding REQ-HRN-257 and REQ-HRN-277 per D717a-003, D717a-005 and D717a-006); stays failing until tools/agent-sync enforces profile-body checks across all three harnesses and required saved prompts checks.",
+      "tests": ["tools/agent-sync/test/sync.test.ts"]
+    },
+    {
       "id": "F-SEC-150",
       "title": "Threat-table check: every REQ-SEC requirement mapped to a threat",
       "requirements": ["REQ-SEC-150"],

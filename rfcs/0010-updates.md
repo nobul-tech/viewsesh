@@ -19,7 +19,12 @@ Versions:
   maintainer's GitHub rights until moving to a scoped agent token per
   D7141-084); "Signing keys" cites both RFC-0004 REQ-SEC-155 and
   REQ-SEC-164 for harness parity across every supported harness
-  (D717a-003).
+  (D717a-003). Doc review 104d-12-docrev-rfc10 (accuracy and links, no
+  requirement changed): "Signing needs and costs" and "Linux in v0.2"
+  cite D7141-100 in place of the closed Unresolved questions pointer;
+  "What GitHub sees" and "Changes other documents need" link `PRIVACY.md`
+  and `README.md`, and "Changes other documents need" replaces the
+  pre-squash commit `5f6ef0a` with root commit `d505f5d`.
 - v1.7 (2026-12-09, mission 7141-74-files-logging-rfc), by pull request
   (D7141-056), from [RFC-0013](0013-application-files-and-logging.md)'s
   "Changes other documents need": update files move from the user-data
@@ -514,8 +519,8 @@ that a copy of viewsesh is checking. A download also reveals the new
 version, platform, architecture and install route, through the asset
 name. The running version, the library, paths, the locale and usage are
 never sent (REQ-SEC-302). How long GitHub keeps request logs is governed
-by its privacy statement (not read for this RFC). `PRIVACY.md` and the
-first-run notice say this (REQ-UPD-005).
+by its privacy statement (not read for this RFC). [PRIVACY.md](../PRIVACY.md)
+and the first-run notice say this (REQ-UPD-005).
 
 ### Offline and failures
 
@@ -553,7 +558,7 @@ Prices as published on 2026-12-09 (S10, S15 to S17).
 |----|------------------------------|------|---------|------------|
 | macOS | Developer ID signature and notarization | 99 USD per membership year | Apple Developer Program: the commander is enrolled (D7141-090) | for builds before the first signed one: notify route only; users open each new version by hand with "Open Anyway" |
 | Windows | nothing for Squirrel itself; a signature for SmartScreen and Smart App Control reputation | SignPath Foundation: free for open-source projects; Azure Artifact Signing: 9.99 USD a month (Basic); OV certificate about 150 to 300 USD a year | SignPath: application after the first release, certificate issued to SignPath Foundation, manual approval per release; Artifact Signing: Azure subscription, identity validation in 1 to 30 business days, individuals in the US or Canada only | each unsigned version starts with no SmartScreen reputation, and Smart App Control can block it |
-| Linux | the signed apt repository (v0.2, D7141-090) | free on GitHub within its limits (S18); a GPG key (Unresolved questions) | none beyond GitHub | notify route only |
+| Linux | the signed apt repository (v0.2, D7141-090) | free on GitHub within its limits (S18); a GPG key (D7141-100) | none beyond GitHub | notify route only |
 
 Windows signing is decided after v0.1 (D7141-062); until then Windows
 builds stay unsigned (D7141-012) and update automatically only if the
@@ -593,7 +598,7 @@ v0.2 spike settles which. Updates then arrive with the user's system
 updates, as Slack's and Spotify's do (S12), but not unattended: Ubuntu's
 unattended-upgrades ignores third-party repositories unless the user adds
 them (S23). v0.2's own change to this RFC specifies the repository and its
-signing key (Unresolved questions).
+signing key (D7141-100).
 
 ### Changes other documents need
 
@@ -619,9 +624,10 @@ Made by 2026-12-09, each at its source:
   build-time constant of "Install routes".
 - The [methodology](../docs/methodology.md) v0.8: a tool version can
   change between acquisitions.
-- `PRIVACY.md` and `README.md` (missions 7141-45 and 7141-53, on `main`
-  since 5f6ef0a): the update check, what GitHub sees and how to turn it
-  off, and that macOS can update itself from the first signed build.
+- [PRIVACY.md](../PRIVACY.md) and [README.md](../README.md) (missions
+  7141-45 and 7141-53, on `main` since root commit `d505f5d`): the update
+  check, what GitHub sees and how to turn it off, and that macOS can
+  update itself from the first signed build.
 
 Nothing is left to land.
 

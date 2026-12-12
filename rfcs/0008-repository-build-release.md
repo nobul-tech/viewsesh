@@ -24,24 +24,30 @@ Versions:
 
 - v1.20 (2026-12-12, mission 104d-2-rfc8-rfc10 of orchestrator
   717a-2-decisions-allow-rules; by pull request, D7141-056): session 717a
-  decisions D717a-001 through D717a-005. REQ-BLD-073 is superseded by
-  REQ-BLD-116 (only REQ-BLD-116 allocated; D717a-002 supersedes D7141-102):
-  deployment approvals, the `release` environment, rulesets, repository
-  settings, release publication and npm publication are enforced
-  server-side through committed rulesets (REQ-BLD-056), the `release`
-  protected environment (REQ-BLD-064) and least-privilege identity/token
-  RBAC (D7141-084), with non-zero check exits and explicit remediation
-  actions (D40ff-008); checked-in harness allow rules live in
-  [RFC-0005](0005-agent-harness.md) REQ-HRN-282 instead of release-action
-  deny entries. "CI workflows" and "Unresolved questions" close the
-  second-OIDC-rule and CI-review-action pending notes: CI keeps only the
-  single `main`-scoped Anthropic OIDC federation rule and pull request
-  reviews stay session-driven (D717a-001, settling D7141-017 and narrowing
-  D7141-142). "Rulesets" and "Bring-up" step 5 authorize agents or the
-  maintainer to run `npm run repo:settings` (D717a-004). Motivation,
+  decisions D717a-001 to D717a-005. REQ-BLD-073 is superseded by
+  REQ-BLD-116 (D717a-002 supersedes D7141-102): deployment approvals, the
+  `release` environment, rulesets, repository settings, release publication
+  and npm publication are enforced server-side through committed rulesets
+  (REQ-BLD-056), the `release` protected environment (REQ-BLD-064) and
+  least-privilege identity/token RBAC (D7141-084), with non-zero check
+  exits and explicit remediation actions (D40ff-008); checked-in harness
+  allow rules live in [RFC-0005](0005-agent-harness.md) REQ-HRN-282 instead
+  of release-action deny entries. "CI workflows" and "Unresolved questions"
+  close the second-OIDC-rule and CI-review-action pending notes: CI keeps
+  only the single `main`-scoped Anthropic OIDC federation rule and pull
+  request reviews stay session-driven (D717a-001, settling D7141-017 and
+  narrowing D7141-142). "Rulesets" and "Bring-up" step 5 authorize agents
+  or the maintainer to run `npm run repo:settings` (D717a-004). Motivation,
   "Branches and merging", "Changes other documents need", "Security and
   privacy" and Test plan follow, applying D717a-003 harness-parity naming
-  and noting D717a-005 target-version scheduling.
+  and noting D717a-005 target-version scheduling. Doc review
+  104d-11-docrev-rfc8, no requirement changed: aligned the
+  `harness:scheduled` Script contract row with D717a-007 (maintainer or
+  agent LaunchAgent install); updated "Bot pull requests" for PR #69's
+  `viewsesh-bot[bot]` entry; updated "Changes other documents need" and
+  "Security and privacy" for RFC-0004 v1.22's T13/T14/T16/T24/T26 mappings
+  and the already-shipped v1.19/v1.20 artifacts; added Antigravity to the
+  REQ-BLD-116 Test plan row (D717a-003); and tightened this entry.
 - v1.19 (2026-12-11, mission 40ff-11-rfc7-8-merge; by pull request, D7141-056):
   Option B `trailers` push check and curated `.github/workflows/merge.yml`
   web/mobile merge workflow (D40ff-002, D40ff-004, D40ff-008, D40ff-009).
@@ -1395,7 +1401,7 @@ runner or linter can change without changing the contract.
 | `lint:md`, `lint:instructions`, `agents:sync`, `verify` | RFC-0005 (`lint:instructions` REQ-HRN-067, `verify` REQ-HRN-060) |
 | `mutation` | REQ-BLD-099, once its tool is approved; `-- --all` mutates every `src/` file of `packages/core` for the nightly run (REQ-BLD-102) |
 | `harness:live`, `harness:eval` | [RFC-0014](0014-harness-evaluation.md)'s live-loading and behavioural tiers, once RFC-0014 is accepted |
-| `harness:scheduled` | RFC-0014's local scheduled run, on the maintainer's Mac and outside CI, started each day by the LaunchAgent he installs (REQ-HRN-238, 239, 241 to 243); `-- --print-launchd [--at <HH:MM>]` prints that LaunchAgent on any OS (REQ-HRN-240); once RFC-0014 is accepted |
+| `harness:scheduled` | RFC-0014's local scheduled run, on the maintainer's Mac and outside CI, started each day by the LaunchAgent installed by the maintainer or an agent (D717a-007; REQ-HRN-238, 239, 241 to 243); `-- --print-launchd [--at <HH:MM>]` prints that LaunchAgent on any OS (REQ-HRN-240); once RFC-0014 is accepted |
 | `harness:status` | Writes RFC-0014's `status.json` from the status, outcome, gate and REQ-BLD-095 issues, on any OS where `gh` is signed in (REQ-HRN-243); `-- --issues`, in `harness-eval.yml`'s `harness-status` job, writes the outcome issues from the `harness-eval` job's artifact, rewrites that job's comment on `Harness evaluation status`, runs the overdue check on the weekly run and opens `Harness review due: <UTC date>` when it is due (REQ-HRN-238, 241, 242, 249); `-- --release <tag>`, in `release.yml`'s `harness-review` job, opens that issue for the release, or comments on the open one (REQ-HRN-208; "CI workflows"); once RFC-0014 is accepted |
 | `gates:review` | RFC-0005 REQ-HRN-263: each observe-mode gate's count and threshold; `-- --issues`, in `gates.yml`'s `gate-review` job, opens or comments on `Gate decision due: <gate>` (REQ-HRN-264) |
 | `guard` | Corpus guard (RFC-0005 REQ-HRN-007, 017) |
@@ -1685,8 +1691,9 @@ The owner's default, the session commander's reading (review after):
 | Test-first gates (REQ-BLD-043 to 049) | apply | apply |
 
 `.github/bot-authors.json` lists each bot's commit author identity:
-Dependabot's, and the release tool's GitHub App's once the maintainer
-creates that App (D7141-122). The release tool's GitHub App entry also sets
+Dependabot's (`dependabot[bot]`) and the release tool's GitHub App's
+(`viewsesh-bot[bot]`, added in pull request #69; D7141-122). The release
+tool's GitHub App entry also sets
 `"merge_app": true` so RFC-0007 REQ-HRN-102's post-merge PR-author check
 applies only to that App (never `dependabot[bot]`) when
 `.github/workflows/merge.yml` merges with its token (D40ff-009). The release
@@ -2214,35 +2221,35 @@ Made by mission 104d-2-rfc8-rfc10 (with orchestrator
 [RFC-0010](0010-updates.md) v1.8 ("Verification beyond TLS" cites
 REQ-BLD-116 in place of superseded REQ-BLD-073; "Signing keys" cites
 RFC-0004 REQ-SEC-155 and 164), alongside the paired session 717a updates
-to [docs/decisions.md](../docs/decisions.md),
-[docs/design-principles.md](../docs/design-principles.md),
-[RFC-0005](0005-agent-harness.md) (REQ-HRN-282),
-[RFC-0004](0004-threat-model.md) and
-[RFC-0014](0014-harness-evaluation.md).
+in the same pull request to [docs/decisions.md](../docs/decisions.md),
+[docs/design-principles.md](../docs/design-principles.md) v1.37,
+[RFC-0005](0005-agent-harness.md) v1.10 (REQ-HRN-282 to 284),
+[RFC-0004](0004-threat-model.md) v1.22 (T13, T14, T16, T24 and T26,
+closing the v1.16 and v1.19 threat-table mapping follow-ups),
+[RFC-0014](0014-harness-evaluation.md) v1.4,
+`docs/engineering/credential-deny-rules.md` v1.6, `.claude/settings.json`,
+`.cursor/cli.json`, `docs/features.json` (`F-BLD-073`),
+`tools/repo-check/src/harness-permissions.ts` and
+`tools/repo-check/test/harness-permissions.test.ts` (REQ-HRN-282 and
+REQ-BLD-116's checked-in harness-settings check).
 
 Still needed, each in its own change with the review that document
 requires:
 
-- [RFC-0004](0004-threat-model.md): T14 maps REQ-BLD-113 to 115
-  (`.github/workflows/merge.yml` `pull_request_target` / `issue_comment`
-  `main`-only checkout, secret-free `authorize` gate before `merge`,
-  `zizmor --persona pedantic` `dangerous-triggers` residual risk, and
-  head-SHA pinning) and reconciles REQ-SEC-160 for maintainer-gated
-  `main`-checkout merge jobs on fork PRs; T24 maps REQ-BLD-111 and 112 and
-  RFC-0007 REQ-HRN-102 to 104 (in place of superseded REQ-BLD-054, 086 and
-  REQ-HRN-101).
-- Phase 3 implementation for v1.19 and RFC-0007 v1.4: Option B
-  multi-paragraph parsing, `"merge_app": true` PR-author fallback and failure
-  recovery in `tools/agent-hooks/src/attest/`, `pull-requests: read` on
-  `ci.yml`'s `trailers` job, the Antigravity adapter
-  `tools/agent-hooks/src/attest/agy.ts`, `npm run ci:pr-provenance` and
-  `pr.yml`'s `pr-provenance` job, `.github/PULL_REQUEST_TEMPLATE.md`
-  (`Depends on:` and `Agent-Session:` prompts), `npm run ci:merge` in
-  `tools/ci`, adding `ci:merge` and `ci:pr-provenance` to `CONTRACT_SCRIPTS`
-  in `tools/repo-check/src/workflows.ts`, `.github/workflows/merge.yml`
-  (inactive until the maintainer creates the GitHub App of D7141-122; live
-  probe of `/collaborators/{actor}/permission` under `GITHUB_TOKEN`), and
-  the `ready-to-merge` label in `.github/settings.json`.
+- [RFC-0004](0004-threat-model.md) (v0.1, D717a-005): reconcile REQ-SEC-160
+  for maintainer-gated `main`-checkout merge jobs on fork pull requests
+  (T13, T14, T16, T24 and T26 already map REQ-BLD-111 to 116, RFC-0007
+  REQ-HRN-102 to 104, the four issue-writing jobs and the `mutation` and
+  `harness-eval` artifact/cache residual risks as of v1.22).
+- Remaining Phase 3 items for v1.19 and RFC-0007 v1.4 (Option B `attest`,
+  `ci.yml`'s `trailers` `pull-requests: read`, `agy.ts`,
+  `.github/PULL_REQUEST_TEMPLATE.md`, `ci:merge`, `merge.yml` and
+  `viewsesh-bot[bot]` in `.github/bot-authors.json` are on `main`):
+  `npm run ci:pr-provenance`, adding `ci:pr-provenance` to
+  `CONTRACT_SCRIPTS` in `tools/repo-check/src/workflows.ts`, `pr.yml`'s
+  `pr-provenance` job, live probe of `/collaborators/{actor}/permission`
+  under `GITHUB_TOKEN`, and the `ready-to-merge` label in
+  `.github/settings.json`.
 - With the scaffolding (mission 7141-70): `gates.yml` and
   `gates:review` (RFC-0005 REQ-HRN-263, 264); the `check` job's checkout
   with `fetch-depth: 0` in `ci.yml` and `platforms.yml` (REQ-HRN-262);
@@ -2255,17 +2262,6 @@ requires:
   `actions/upload-artifact` and `actions/download-artifact` (D7141-080),
   which the `package` job's artifacts also use.
 - `release.yml`'s `harness-review` job, with the release workflow.
-- [RFC-0004](0004-threat-model.md): T14 maps the issue-writing jobs of
-  "CI workflows" (`gate-review`, `harness-status` and `harness-review`)
-  beside `report-failure`, as RFC-0005 and RFC-0014 ask for the first
-  two; T14 or T26 names the residual risk that the agent under test in
-  `harness-eval` can change the artifact and cache behind
-  `harness-status`'s issues, though not the issues ("Security and
-  privacy"), and the risk that a pull request's own code produces its
-  `mutation` artifact, so it could misstate its mutants or run time for
-  `gate-review`: a misstatement toward `enforce` only makes the gate
-  stricter, and the owner reads the evidence before deciding ("Mutation
-  gate decision").
 - [RFC-0014](0014-harness-evaluation.md): the check of `gates.yml`'s
   schedule (Unresolved questions); v1.2 (pull request #45) already names
   `harness:status`'s `--issues` and `--release <tag>` modes
@@ -2293,15 +2289,12 @@ requires:
 - The mutation tool's evaluation record, then `npm run mutation`, the
   `mutation` and `mutation-full` jobs, and the "Surviving mutants" section
   of the pull request template (REQ-BLD-099 to 102).
-- Harness permission settings and `tools/repo-check` / `repo:settings`
-  enforcement (v0.0/v0.1, D717a-002, D717a-004, D717a-005): checked-in
+- `tools/repo-settings` enforcement (v0.0/v0.1, D717a-002, D717a-004,
+  D717a-005): `npm run repo:settings -- --check` verifying server-side
+  rulesets and `release`-environment rules per REQ-BLD-116 (checked-in
   per-harness `permissions.allow` settings per
-  [RFC-0005](0005-agent-harness.md) REQ-HRN-282 (with zero release-action
-  deny entries across supported harnesses, D717a-003), plus the
-  REQ-BLD-116 check in `tools/repo-check` and
-  `npm run repo:settings -- --check` verifying server-side rulesets,
-  `release`-environment rules and absence of conflicting release-action
-  deny entries.
+  [RFC-0005](0005-agent-harness.md) REQ-HRN-282 and `tools/repo-check`'s
+  zero-release-deny check landed with v1.20).
 - `ci.yml` and `platforms.yml`: their other jobs (`check`, the
   platform-matrix jobs, `e2e`, `package`, `bootstrap` and `file-tree`)
   arrive with the scripts they run, the `floor` job setting up its floor
@@ -2392,8 +2385,7 @@ requires:
   `harness-eval` uploads, and `harness-eval` compares against the cache
   it restores, both made in the job that runs that unsandboxed agent
   (D7141-052), so the agent could change the figures behind an issue,
-  though not the issue itself (RFC-0004 T14 and T26, "Changes other
-  documents need").
+  though not the issue itself (RFC-0004 T14 and T26).
 - Install scripts run only for listed packages (REQ-BLD-015), new versions
   wait out REQ-SEC-151's age rule locally (`.npmrc`) and in Dependabot
   (REQ-BLD-068), and no Python package is installed at all (REQ-BLD-077).
@@ -2439,8 +2431,7 @@ requires:
   until the maintainer creates the App (REQ-BLD-113 to 115; D7141-122,
   D40ff-009). Residual risk: a compromised maintainer account or GitHub App
   private key can trigger merges through `merge.yml`, the same trust
-  boundary as direct merge rights (RFC-0004 T14, "Changes other documents
-  need").
+  boundary as direct merge rights (RFC-0004 T14).
 - The build identity holds no host name, user name or path, because it is
   shown in screenshots and written into exports and the custody log
   (REQ-BLD-025).
@@ -2468,15 +2459,13 @@ requires:
   check a stolen token cannot pass ([RFC-0004](0004-threat-model.md) T13,
   T16).
 - The security requirements here (REQ-BLD-010, 015, 025, 033, 035, 053,
-  055, 056, 062, 064 to 066, 068, 077, 083, 087 to 096 and 111 to 116;
-  superseded 054, 073 and 086 are replaced by 111, 116 and 112) are
+  055, 056, 062, 064 to 066, 068, 077, 083, 087 to 096, 103 and 111 to
+  116; superseded 054, 073 and 086 are replaced by 111, 116 and 112) are
   outside RFC-0004 REQ-SEC-150's cross-check, which covers `REQ-SEC` IDs;
-  RFC-0004's threat table maps the earlier ones through 096 (T2, T3, T12
-  to T16, T21, T24: 087 to 093 since v1.8, 010, 094 and 096 since v1.11,
-  068 and 095 since v1.12, and 025, 062 and 065 since v1.14), maps 116 in
-  T13 and T16 in this session's paired RFC-0004 update, and replacing 054
-  and 086 with 111 to 115 in T14 and T24 is tracked under "Changes other
-  documents need".
+  RFC-0004's threat table maps them all across T2, T3, T12 to T16, T21
+  and T24 (087 to 093 since v1.8, 010, 094 and 096 since v1.11, 068 and
+  095 since v1.12, 025, 062 and 065 since v1.14, 103 in T13, and 111 to
+  116 in T13, T14, T16 and T24 since v1.22).
 
 ## Test plan
 
@@ -2534,7 +2523,7 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit over the packager configuration and workflow check of `release.yml`: the signed-build constant is true only in the macOS build that the release workflow signs with Developer ID and notarizes; a dev or test build and an unsigned release build embed false; an injected notarization or stapling failure fails the release before `publish`; the packaging test reads the constant back from each artifact | REQ-BLD-096 |
 | Unit over generated release events and a generated model manifest: a `models-*` release that is not a prerelease, and one with an asset the manifest does not list, each fail the workflow before publishing; a prerelease whose assets are exactly the manifest's files publishes | REQ-BLD-103 |
 | The first release's hosted run, recorded in the validation report: every artifact exists per OS and architecture, publishing waited for the smoke jobs and the maintainer's approval | REQ-BLD-061, 062, 064 |
-| Unit over generated repositories and recorded GitHub API responses for `tools/repo-check` and `npm run repo:settings -- --check`: committed `.github/rulesets/*.json`, `release` protected-environment rules and absence of release-action deny entries in checked-in harness settings pass; a missing or drifted server-side ruleset, a missing or drifted `release`-environment reviewer rule, or a checked-in release-action deny entry in any harness settings file (Claude Code, Cursor or any other supported harness) makes the check exit non-zero, name each missing, drifted or conflicting item and print the remediation action (`npm run repo:settings` or updating the environment, token or harness settings before publishing) | REQ-BLD-116 |
+| Unit over generated repositories and recorded GitHub API responses for `tools/repo-check` and `npm run repo:settings -- --check`: committed `.github/rulesets/*.json`, `release` protected-environment rules and absence of release-action deny entries in checked-in harness settings pass; a missing or drifted server-side ruleset, a missing or drifted `release`-environment reviewer rule, or a checked-in release-action deny entry in any supported harness settings file (Claude Code, Cursor, Antigravity or any harness added later) makes the check exit non-zero, name each missing, drifted or conflicting item and print the remediation action (`npm run repo:settings` or updating the environment, token or harness settings before publishing) | REQ-BLD-116 |
 | Unit: a README platform table that omits a "Supported platforms" row, uses another status word, or marks CI-tested a row the CI matrix does not run each fail; a manual-run row is not compared | REQ-BLD-067 |
 | Workflow check of `release.yml`: npm publishing happens only in `publish`, with provenance and the release's version | REQ-BLD-083 |
 | Unit: a generated asset list with one misnamed asset fails the name check before `publish`, naming it; the update-feed names, a `-setup.exe` and `-full.nupkg` pair and the four SBOM names (`desktop` and `cli`, `cdx` and `spdx`) pass, and `viewsesh-<version>-sbom.json` fails | REQ-BLD-084 |
