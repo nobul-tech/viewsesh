@@ -466,3 +466,92 @@ test('REQ-BLD-057, REQ-BLD-058: runCli handles --help, --check, --dry-run, --rep
   assert.match(b.err(), /--bogus/);
   assert.match(b.err(), /--help/);
 });
+
+test('REQ-BLD-056: validateCommittedConfig rejects omitted rule parameters, duplicate rules and unexpected extra rules', () => {
+  const cases: Array<[string, string, RegExp, (d: Record<string, unknown>) => void]> = [
+    [
+      'omitted pull_request parameters',
+      '.github/rulesets/main.json',
+      /pull_request|parameters/i,
+      (d) => {
+        d.rules = (d.rules as Array<Record<string, unknown>>).map((r) => (r.type === 'pull_request' ? { type: 'pull_request' } : r));
+      },
+    ],
+    [
+      'omitted required_status_checks parameters',
+      '.github/rulesets/main.json',
+      /required_status_checks|parameters/i,
+      (d) => {
+        d.rules = (d.rules as Array<Record<string, unknown>>).map((r) => (r.type === 'required_status_checks' ? { type: 'required_status_checks' } : r));
+      },
+    ],
+    [
+      'duplicate rule on main',
+      '.github/rulesets/main.json',
+      /duplicate/i,
+      (d) => {
+        (d.rules as Array<Record<string, unknown>>).push({ type: 'deletion' });
+      },
+    ],
+    [
+      'unexpected extra rule on main',
+      '.github/rulesets/main.json',
+      /unexpected|extra/i,
+      (d) => {
+        (d.rules as Array<Record<string, unknown>>).push({ type: 'required_signatures' });
+      },
+    ],
+    [
+      'unexpected extra rule on v* tags',
+      '.github/rulesets/tags.json',
+      /unexpected|extra/i,
+      (d) => {
+        (d.rules as Array<Record<string, unknown>>).push({ type: 'non_fast_forward' });
+      },
+    ],
+  ];
+  for (const [label, rel, pat, mutate] of cases) {
+    withTempRepo((root) => {
+      mutateJson(path.join(root, ...rel.split('/')), mutate);
+      const res = validateCommittedConfig(root);
+      assert.equal(res.ok, false, `expected validation failure for ${label}`);
+      assert.ok(
+        res.findings.some((f) => pat.test(`${f.item} ${f.message}`) && f.action.trim().length > 0),
+        `expected actionable finding for ${label}`,
+      );
+    });
+  }
+});
+
+test('REQ-BLD-058, REQ-BLD-116: checkRepoSettings rejects unexpected extra live reviewers on protected release environment', () => {
+  const state = createMatchingState();
+  state.releaseEnv = {
+    name: 'release',
+    protection_rules: [
+      {
+        type: 'required_reviewers',
+        prevent_self_review: false,
+        reviewers: [
+          { type: 'User', reviewer: { id: 211140517, login: 'nobul-jose' } },
+          { type: 'User', reviewer: { id: 999999, login: 'unexpected-approver' } },
+        ],
+      },
+    ],
+  };
+  const res = checkRepoSettings({ root: REPO_ROOT, repo: REPO, client: createFixtureClient(REPO, state).client, check: true });
+  assert.equal(res.ok, false);
+  assert.equal(res.exitCode, 1);
+  assert.ok(res.findings.some((f) => f.req === 'REQ-BLD-116' && /unexpected-approver/i.test(`${f.item} ${f.message}`) && f.action.trim().length > 0));
+});
+
+test('REQ-BLD-058: checkRepoSettings returns exit 1 validation finding on malformed security_and_analysis without crashing', () => {
+  withTempRepo((root) => {
+    mutateJson(path.join(root, '.github', 'settings.json'), (d) => {
+      delete (d.repository as Record<string, unknown>).security_and_analysis;
+    });
+    const res = checkRepoSettings({ root, repo: REPO, client: createFixtureClient(REPO, createMatchingState()).client, check: true });
+    assert.equal(res.ok, false);
+    assert.equal(res.exitCode, 1);
+    assert.ok(res.findings.some((f) => f.req === 'REQ-BLD-056' && /security_and_analysis/i.test(`${f.item} ${f.message}`)));
+  });
+});
