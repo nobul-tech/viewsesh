@@ -136,7 +136,14 @@ test('REQ-PRC-002 REQ-HRN-104 accepts valid opaque Agent-Session matching a comm
 
 test('REQ-PRC-002 REQ-HRN-104 rejects missing, short, disallowed, or unmatched Agent-Session tokens with remediation', (t) => {
   const { dir, range } = repoWithRange(t, [{ file: 'a.txt', message: agentCommitMsg('feat: work', SESSION_A) }]);
-  const badValues = [null, '40ff', '/Users/fixture-user/session-1234', 'user@example.com', `${SESSION_A} (extra prose)`, '99999999-0000-0000-0000-000000000000'];
+  const badValues = [
+    null,
+    '40ff',
+    '/Users/fixture-user/session-1234',
+    'user@example.com',
+    `${SESSION_A} (extra prose)`,
+    '99999999-0000-0000-0000-000000000000',
+  ];
   for (const val of badValues) {
     const body = val === null ? VALID_BODY.replace(`Agent-Session: ${SESSION_A}\n`, '') : VALID_BODY.replace(SESSION_A, val);
     const bodyFile = writeTmp(t, 'bad-sess.md', body);

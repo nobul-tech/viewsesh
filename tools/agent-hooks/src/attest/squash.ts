@@ -2,7 +2,7 @@
 // and author (RFC-0007, "Squash merges"; REQ-HRN-023, REQ-HRN-100).
 // Pure: no I/O; cli.ts reads `gh` and writes the files.
 
-import { hasKey, parseTrailers, trailerFacts, type Trailer } from './trailers.ts';
+import { hasKey, parseTrailers, trailerFacts, validateAgentAttestation, validateAssistedBy, type Trailer } from './trailers.ts';
 
 /** One commit author as `gh pr view --json commits` lists it. */
 export type PrAuthor = { email: string; name: string; login?: string };
@@ -79,7 +79,7 @@ function gitAuthor(c: PrCommit): string {
 }
 
 /**
- * The faults of one commit against REQ-HRN-020, 021, 022 and RFC-0008
+ * The faults of one commit against REQ-HRN-018, 020, 021, 022 and RFC-0008
  * REQ-BLD-111 ("Squash merges": a commit is at fault when any would fail it).
  */
 function commitFaults(c: PrCommit, trailers: Trailer[], agent: string, bots: Set<string>): SquashFault[] {
@@ -100,6 +100,21 @@ function commitFaults(c: PrCommit, trailers: Trailer[], agent: string, bots: Set
   }
   if (author !== agent && !bots.has(author) && !facts.signoffAddresses.includes(author)) {
     fault('RFC-0008 REQ-BLD-111: its author is not the agent identity, an allow-listed bot or the address of one of its own Signed-off-by trailers');
+  }
+  for (const trailer of trailers) {
+    if (hasKey(trailer, 'Agent-Attestation')) {
+      const err = validateAgentAttestation(trailer.value);
+      if (err !== undefined) {
+        fault(
+          `REQ-HRN-018: malformed Agent-Attestation trailer (${err}); expected "; "-separated key=value pairs with v=1, harness=<name[/version]>, model=<id>, env=<local|cloud|ci>, os=<platform>-<arch>, and role=<session|subagent>`,
+        );
+      }
+    } else if (hasKey(trailer, 'Assisted-by')) {
+      const err = validateAssistedBy(trailer.value);
+      if (err !== undefined) {
+        fault(`REQ-HRN-018: malformed Assisted-by trailer (${err}); expected "<harness>:<model>"`);
+      }
+    }
   }
   return faults;
 }
