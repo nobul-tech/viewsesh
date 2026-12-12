@@ -216,6 +216,31 @@ describe('the committed tree (README rules 1 and 2; REQ-BLD-006)', () => {
     assert.deepEqual(long, []);
   });
 
+  it('REQ-HRN-030: every requirement ID named by a synthetic case is active and not superseded in rfcs/', () => {
+    const active = new Set<string>();
+    const superseded = new Set<string>();
+    const rfcDir = path.join(REPO, 'rfcs');
+    for (const entry of fs.readdirSync(rfcDir)) {
+      if (!entry.endsWith('.md') || entry === 'README.md') continue;
+      for (const line of fs.readFileSync(path.join(rfcDir, entry), 'utf8').split('\n')) {
+        const m = /^\|\s*`?(REQ-[A-Z]+-\d+)`?\s*\|\s*(.*?)\s*\|/.exec(line);
+        if (m === null) continue;
+        if (/^Superseded\b/i.test(m[2])) superseded.add(m[1]);
+        else active.add(m[1]);
+      }
+    }
+    const bad: string[] = [];
+    for (const [p, b] of collect().files) {
+      if (!p.endsWith('/case.json')) continue;
+      const meta = JSON.parse(b.toString('utf8')) as { case: string; requirements: string[] };
+      for (const r of meta.requirements) {
+        if (superseded.has(r)) bad.push(`${meta.case}: superseded ${r}`);
+        else if (!active.has(r)) bad.push(`${meta.case}: unknown ${r}`);
+      }
+    }
+    assert.deepEqual(bad, []);
+  });
+
   it('writeTree then checkTree round-trips in an empty directory', () => {
     const dir = tmp();
     try {

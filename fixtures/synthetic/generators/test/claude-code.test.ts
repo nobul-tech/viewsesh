@@ -973,3 +973,33 @@ describe('router cases (router.ts)', () => {
     assert.equal(route(buf), 'claude-code');
   });
 });
+
+describe('split requirement IDs (7141-83-accept-id-map, RFC-0003 v1.6)', () => {
+  it('REQ-ING-022 to 034, REQ-PRV-059 to 092, REQ-DED-011 to 012, REQ-UI-113: claude-code and router cases cite their split requirement IDs', () => {
+    const need: Record<string, string[]> = {
+      'claude-code/polymorphic': ['REQ-ING-028'],
+      'claude-code/unknown-type': ['REQ-ING-027'],
+      'claude-code/untimed-beside-timed': ['REQ-UI-113'],
+      'claude-code/broken-record': ['REQ-PRV-059'],
+      'claude-code/truncated-tail': ['REQ-PRV-059'],
+      'claude-code/empty-middle-line': ['REQ-PRV-059'],
+      'claude-code/json-numbers': ['REQ-ING-028'],
+      'claude-code/over-parse-limit': ['REQ-PRV-060', 'REQ-PRV-074', 'REQ-PRV-092', 'REQ-SEC-077'],
+      'claude-code/subagent': ['REQ-ING-034'],
+      'claude-code/grown-copies': ['REQ-DED-011'],
+      'claude-code/divergent-copies': ['REQ-DED-011'],
+      'claude-code/resumed': ['REQ-DED-012'],
+      'claude-code/mixed-session': ['REQ-ING-032'],
+      'claude-code/mixed-session-tie': ['REQ-ING-032'],
+      'claude-code/dangling-parent': ['REQ-ING-033'],
+      'router/other-harness-role-message': ['REQ-ING-031'],
+      'router/unknown-63-then-claude-code': ['REQ-ING-027'],
+      'router/unknown-then-claude-code': ['REQ-ING-023'],
+      'router/first-line-over-parse-limit': ['REQ-ING-022', 'REQ-PRV-060', 'REQ-PRV-074', 'REQ-PRV-092', 'REQ-SEC-077'],
+    };
+    for (const [key, reqs] of Object.entries(need)) {
+      const have = spec(key).requirements;
+      for (const r of reqs) assert.ok(have.includes(r), `${key} cites ${r}`);
+    }
+  });
+});
