@@ -24,17 +24,12 @@ const REGEX_KW = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof',
 const REGEX_PUNCT = new Set(['(', '[', '{', ',', ';', ':', '?', '!', '=', '+', '-', '*', '/', '%', '&', '|', '^', '~', '<', '>', '=>']);
 const TWO_PUNCT = new Set(['?.', '=>', '++', '--']);
 const VALID_REQ_ID = /^REQ-([A-Z]+)-(\d+)$/;
-const USAGE = `Usage: node tools/trace/src/trace.ts [--root <dir>] [--check] [--help]
-
-Validates RFC requirement IDs against repository tests and generates docs/traceability.md.
-
-Options:
-  --root <dir>  Repository root directory (defaults to this repository).
-  --check       Verify docs/traceability.md matches generated output without writing.
-  --help, -h    Print this usage text.
-
-Exit codes: 0 clean, 1 validation or drift findings, 2 usage error, 3 internal error.
-`;
+const USAGE =
+  'Usage: node tools/trace/src/trace.ts [--root <dir>] [--check] [--help]\n' +
+  '  --root <dir>  Repository root directory (defaults to this repository).\n' +
+  '  --check       Verify docs/traceability.md matches generated output without writing.\n' +
+  '  --help, -h    Print this usage text.\n' +
+  'Exit codes: 0 clean, 1 findings, 2 usage error, 3 internal error.\n';
 
 const toPosix = (rel: string): string => rel.replaceAll('\\', '/');
 const isDir = (p: string): boolean => fs.existsSync(p) && fs.statSync(p).isDirectory();
@@ -67,9 +62,7 @@ function lexSource(source: string): Token[] {
     const prev = tokens[tokens.length - 1];
     return prev === undefined || (prev.kind === 'punct' ? REGEX_PUNCT.has(prev.value) : prev.kind === 'ident' && REGEX_KW.has(prev.value));
   };
-  const wsRe = /[ \t\r\n]+/y;
-  const lcRe = /\/\/[^\n]*/y;
-  const bcRe = /\/\*[\s\S]*?\*\//y;
+  const skipRe = /[ \t\r\n]+|\/\/[^\n]*|\/\*[\s\S]*?\*\//y;
   const rxRe = /\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/[a-zA-Z]*/y;
   const strRe = /'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"/y;
   const tplRe = /(?:\\[\s\S]|[^`$\\]|\$(?!\{))*/y;
@@ -81,19 +74,20 @@ function lexSource(source: string): Token[] {
     const chunk = at(tplRe) ?? '';
     line += countNl(chunk);
     i += chunk.length;
+    const val = chunk.replace(/\\([\s\S])/g, '$1');
     if (source[i] === '`') {
       i += 1;
-      tokens.push({ kind: isStart ? 'string' : 'other', value: chunk.replace(/\\([\s\S])/g, '$1'), line: startLine });
+      tokens.push({ kind: isStart ? 'string' : 'other', value: val, line: startLine });
     } else if (source.slice(i, i + 2) === '${') {
+      if (isStart) tokens.push({ kind: 'string', value: val, line: startLine });
       i += 2;
       tplBraces.push(0);
       tokens.push({ kind: 'punct', value: '${', line });
     }
   };
-
   while (i < source.length) {
     const ch = source[i];
-    const skip = at(wsRe) ?? (ch === '/' ? (at(lcRe) ?? at(bcRe)) : null);
+    const skip = at(skipRe);
     if (skip) {
       line += countNl(skip);
       i += skip.length;
@@ -115,7 +109,7 @@ function lexSource(source: string): Token[] {
     if (ch === '`') {
       i += 1;
       readTpl(true);
-    } else if (ch === '}' && tplBraces.length > 0 && tplBraces[tplBraces.length - 1] === 0) {
+    } else if (ch === '}' && tplBraces[tplBraces.length - 1] === 0) {
       tplBraces.pop();
       i += 1;
       readTpl(false);
@@ -216,53 +210,53 @@ function parseRanges(readmeText: string): Map<string, RangeRule[]> {
 
 function parseRfcs(root: string): RfcDoc[] {
   const rfcsDir = path.join(root, 'rfcs');
-  return fs
+  const names = fs
     .readdirSync(rfcsDir)
     .filter((n) => /^\d{4}-.*\.md$/.test(n))
-    .sort()
-    .map((name) => {
-      const num = name.slice(0, 4);
-      const file = `rfcs/${name}`;
-      const lines = fs.readFileSync(path.join(rfcsDir, name), 'utf8').split(/\r?\n/);
-      let title = `RFC-${num}`;
-      let status: RfcStatus = 'Proposed';
-      let gotTitle = false;
-      let gotStatus = false;
-      let fence: [string, number] | null = null;
-      const reqs: ReqDef[] = [];
-      for (let i = 0; i < lines.length; i += 1) {
-        const line = lines[i];
-        const fm = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
-        if (fence !== null) {
-          if (fm && fm[1][0] === fence[0] && fm[1].length >= fence[1] && /^\s{0,3}(?:`{3,}|~{3,})\s*$/.test(line)) fence = null;
-          continue;
-        }
-        if (fm) {
-          fence = [fm[1][0], fm[1].length];
-          continue;
-        }
-        if (!gotTitle && /^#\s+/.test(line)) {
-          title = line.replace(/^#\s+(?:RFC-\d{4}:\s*)?/i, '').trim();
-          gotTitle = true;
-        } else if (!gotStatus) {
-          const sm = /^-\s+Status:\s*(Proposed|Accepted|Implemented|Rejected|Superseded)\b/i.exec(line.trim());
-          if (sm) {
-            status = (sm[1][0].toUpperCase() + sm[1].slice(1).toLowerCase()) as RfcStatus;
-            gotStatus = true;
-          }
-        }
-        const hdr = line.trim().startsWith('|') ? splitRow(line) : [];
-        if (hdr.length >= 2 && hdr[0].toLowerCase() === 'id' && /^requirement\b/i.test(hdr[1]) && /^\|\s*:?-{3,}/.test((lines[i + 1] ?? '').trim())) {
-          for (i += 2; i < lines.length && lines[i].trim().startsWith('|'); i += 1) {
-            const cells = splitRow(lines[i]);
-            const id = (cells[0] ?? '').replace(/^`|`$/g, '').trim();
-            if (VALID_REQ_ID.test(id)) reqs.push({ id, rfcNum: num, file, line: i + 1, superseded: /^Superseded by\b/i.test(cells[1] ?? ''), status });
-          }
-          i -= 1;
+    .sort();
+  return names.map((name) => {
+    const num = name.slice(0, 4);
+    const file = `rfcs/${name}`;
+    const lines = fs.readFileSync(path.join(rfcsDir, name), 'utf8').split(/\r?\n/);
+    let title = `RFC-${num}`;
+    let status: RfcStatus = 'Proposed';
+    let gotTitle = false;
+    let gotStatus = false;
+    let fence: [string, number] | null = null;
+    const reqs: ReqDef[] = [];
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      const fm = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+      if (fence !== null) {
+        if (fm && fm[1][0] === fence[0] && fm[1].length >= fence[1] && /^\s{0,3}(?:`{3,}|~{3,})\s*$/.test(line)) fence = null;
+        continue;
+      }
+      if (fm) {
+        fence = [fm[1][0], fm[1].length];
+        continue;
+      }
+      if (!gotTitle && /^#\s+/.test(line)) {
+        title = line.replace(/^#\s+(?:RFC-\d{4}:\s*)?/i, '').trim();
+        gotTitle = true;
+      } else if (!gotStatus) {
+        const sm = /^-\s+Status:\s*(Proposed|Accepted|Implemented|Rejected|Superseded)\b/i.exec(line.trim());
+        if (sm) {
+          status = (sm[1][0].toUpperCase() + sm[1].slice(1).toLowerCase()) as RfcStatus;
+          gotStatus = true;
         }
       }
-      return { num, file, title, status, reqs };
-    });
+      const hdr = line.trim().startsWith('|') ? splitRow(line) : [];
+      if (hdr.length >= 2 && hdr[0].toLowerCase() === 'id' && /^requirement\b/i.test(hdr[1]) && /^\|\s*:?-{3,}/.test((lines[i + 1] ?? '').trim())) {
+        for (i += 2; i < lines.length && lines[i].trim().startsWith('|'); i += 1) {
+          const cells = splitRow(lines[i]);
+          const id = (cells[0] ?? '').replace(/^`|`$/g, '').trim();
+          if (VALID_REQ_ID.test(id)) reqs.push({ id, rfcNum: num, file, line: i + 1, superseded: /^Superseded by\b/i.test(cells[1] ?? ''), status });
+        }
+        i -= 1;
+      }
+    }
+    return { num, file, title, status, reqs };
+  });
 }
 
 function discoverTestFiles(root: string): string[] {
@@ -302,20 +296,17 @@ function renderMarkdown(rfcs: readonly RfcDoc[], testsByReq: ReadonlyMap<string,
     return [`[${r.num}](../${r.file})`, r.title.replaceAll('|', '\\|'), r.status, String(active.length), String(tested), String(active.length - tested)];
   });
   const seen = new Set<string>();
-  const allReqs = rfcs.flatMap((d) => d.reqs).sort((a, b) => compareReqId(a.id, b.id));
+  const allReqs = rfcs
+    .flatMap((d) => d.reqs)
+    .filter((r) => !r.superseded)
+    .sort((a, b) => compareReqId(a.id, b.id));
   const testedRows: string[][] = [];
   for (const r of allReqs) {
     const files = testsByReq.get(r.id);
     if (files && !seen.has(r.id)) {
       seen.add(r.id);
-      testedRows.push([
-        r.id,
-        r.rfcNum,
-        [...files]
-          .sort()
-          .map((f) => `\`${f}\``)
-          .join(', '),
-      ]);
+      const list = [...files].sort().map((f) => `\`${f}\``);
+      testedRows.push([r.id, r.rfcNum, list.join(', ')]);
     }
   }
   const untestedRows = untestedAccepted.map((r) => [r.id, r.rfcNum]);
@@ -415,16 +406,17 @@ export function runTrace(options: TraceOptions): TraceResult {
       fs.mkdirSync(path.dirname(tracePath), { recursive: true });
       fs.writeFileSync(tracePath, markdown, 'utf8');
     }
-    const active = rfcs.reduce((n, r) => n + r.reqs.filter((q) => !q.superseded).length, 0);
-    const tested = rfcs.reduce((n, r) => n + r.reqs.filter((q) => !q.superseded && testsByReq.has(q.id)).length, 0);
-    const outLines = [`trace: ${rfcs.length} RFCs, ${active} active requirements (${tested} tested, ${untestedAccepted.length} untested in Accepted RFCs).`];
+    const activeReqs = rfcs.flatMap((r) => r.reqs.filter((q) => !q.superseded));
+    const tested = activeReqs.filter((q) => testsByReq.has(q.id)).length;
+    const outLines = [
+      `trace: ${rfcs.length} RFCs, ${activeReqs.length} active requirements (${tested} tested, ${untestedAccepted.length} untested in Accepted RFCs).`,
+    ];
     if (untestedAccepted.length > 0) outLines.push(`Untested Accepted-RFC requirements (${untestedAccepted.length}): ${untestedAccepted.join(', ')}`);
-    const stdout = outLines.join('\n') + '\n';
+    const stdout = `${outLines.join('\n')}\n`;
     const stderr = findings.map((f) => `trace: ${f.code}: ${f.message}\n  Action: ${f.action}\n`).join('');
     return { exitCode: findings.length === 0 ? 0 : 1, findings, untestedAccepted, markdown, stdout, stderr };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    const stderr = `trace: internal error: ${msg}\n  Action: Verify repository layout and file readability under ${root}.\n`;
+    const stderr = `trace: internal error: ${err instanceof Error ? err.message : String(err)}\n  Action: Verify repository layout and file readability under ${root}.\n`;
     return { exitCode: 3, findings: [], untestedAccepted: [], markdown: '', stdout: '', stderr };
   }
 }
@@ -434,6 +426,10 @@ export function runCli(argv: readonly string[], io?: CliIo): number {
   const err = io?.stderr ?? ((text: string) => process.stderr.write(text));
   let root = REPO_ROOT;
   let check = false;
+  const fail = (msg: string): number => {
+    err(msg);
+    return 2;
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') {
@@ -443,16 +439,10 @@ export function runCli(argv: readonly string[], io?: CliIo): number {
     if (arg === '--check') check = true;
     else if (arg === '--root') {
       const next = argv[i + 1];
-      if (!next || next.startsWith('-')) {
-        err('trace: --root requires a directory path.\n  Action: Pass `--root <dir>` or run `--help` for usage.\n');
-        return 2;
-      }
+      if (!next || next.startsWith('-')) return fail('trace: --root requires a directory path.\n  Action: Pass `--root <dir>` or run `--help` for usage.\n');
       root = path.resolve(next);
       i += 1;
-    } else {
-      err(`trace: unknown argument ${arg}.\n  Action: Remove ${arg} or run \`node tools/trace/src/trace.ts --help\` for supported options.\n`);
-      return 2;
-    }
+    } else return fail(`trace: unknown argument ${arg}.\n  Action: Remove ${arg} or run \`node tools/trace/src/trace.ts --help\` for supported options.\n`);
   }
   const res = runTrace({ root, check });
   if (res.stdout !== '') out(res.stdout);

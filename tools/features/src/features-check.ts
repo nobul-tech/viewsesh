@@ -26,16 +26,11 @@ export type MainOptions = { cwd?: string; runTestFile?: TestFileRunner; streams?
 
 const FEATURES_REL = 'docs/features.json';
 const MAX_OUTPUT_CHARS = 256 * 1024;
-const USAGE = `Usage: node tools/features/src/features-check.ts [--root <dir>] [--help]
-
-Verifies every passing feature in docs/features.json has existing, passing tests (RFC-0008 REQ-BLD-049).
-
-Options:
-  --root <dir>  Repository root containing docs/features.json (default: cwd)
-  --help, -h    Print this help text
-
-Exit codes: 0 clean, 1 findings, 2 usage error, 3 internal error.
-`;
+const USAGE =
+  'Usage: node tools/features/src/features-check.ts [--root <dir>] [--help]\n' +
+  '  --root <dir>  Repository root containing docs/features.json (default: cwd)\n' +
+  '  --help, -h    Print this help text\n' +
+  'Exit codes: 0 clean, 1 findings, 2 usage error, 3 internal error.\n';
 const CLI_OPTIONS = { root: { type: 'string' }, help: { type: 'boolean', short: 'h' } } as const;
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -62,7 +57,6 @@ function statKind(target: string, kind: 'file' | 'dir'): boolean {
     throw err;
   }
 }
-
 export function runNodeTestFile(absPath: string, root: string): Promise<TestRunResult> {
   return new Promise((resolve, reject) => {
     const start = performance.now();
@@ -73,10 +67,10 @@ export function runNodeTestFile(absPath: string, root: string): Promise<TestRunR
     const append = (chunk: string): void => {
       if (output.length < MAX_OUTPUT_CHARS) output += chunk.slice(0, MAX_OUTPUT_CHARS - output.length);
     };
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    child.stdout.on('data', append);
-    child.stderr.on('data', append);
+    for (const s of [child.stdout, child.stderr]) {
+      s.setEncoding('utf8');
+      s.on('data', append);
+    }
     child.on('error', reject);
     child.on('close', (code) => resolve({ code: code ?? 1, output, durationMs: Math.round(performance.now() - start) }));
   });
@@ -87,9 +81,8 @@ function loadFeaturesArray(resolvedRoot: string): { features: unknown[] } | { er
   try {
     rawText = fs.readFileSync(path.join(resolvedRoot, 'docs', 'features.json'), 'utf8');
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
-      return { error: `${FEATURES_REL} is missing. Action: restore or create ${FEATURES_REL} with a valid features array.` };
-    }
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT')
+      return { error: `${FEATURES_REL} is missing. Action: restore ${FEATURES_REL} with a features array.` };
     throw err;
   }
   let parsed: unknown;
@@ -98,26 +91,18 @@ function loadFeaturesArray(resolvedRoot: string): { features: unknown[] } | { er
   } catch (err) {
     return { error: `${FEATURES_REL} is not valid JSON (${errMsg(err)}). Action: fix JSON syntax in ${FEATURES_REL}.` };
   }
-  if (!isPlainObject(parsed) || !Array.isArray(parsed.features)) {
-    return { error: `${FEATURES_REL} must be a JSON object with a "features" array. Action: restore the "features" array in ${FEATURES_REL}.` };
-  }
+  if (!isPlainObject(parsed) || !Array.isArray(parsed.features))
+    return { error: `${FEATURES_REL} must have a "features" array. Action: restore it in ${FEATURES_REL}.` };
   return { features: parsed.features };
 }
-
 export async function checkFeatures(root: string, options?: CheckFeaturesOptions): Promise<CheckFeaturesResult> {
   const start = performance.now();
   const resolvedRoot = path.resolve(root);
   const loaded = loadFeaturesArray(resolvedRoot);
   if ('error' in loaded) {
-    return {
-      findings: [makeFinding(FEATURES_REL, loaded.error)],
-      passingFeatures: 0,
-      skippedFailingFeatures: 0,
-      executedTests: [],
-      durationMs: Math.round(performance.now() - start),
-    };
+    const durationMs = Math.round(performance.now() - start);
+    return { findings: [makeFinding(FEATURES_REL, loaded.error)], passingFeatures: 0, skippedFailingFeatures: 0, executedTests: [], durationMs };
   }
-
   const findings: FeatureFinding[] = [];
   const add = (relPath: string, message: string, featureId?: string): void => {
     findings.push(makeFinding(relPath, message, featureId));
@@ -126,7 +111,6 @@ export async function checkFeatures(root: string, options?: CheckFeaturesOptions
   const uniqueTests = new Map<string, { absPath: string; featureIds: string[] }>();
   let passingFeatures = 0;
   let skippedFailingFeatures = 0;
-
   for (let i = 0; i < loaded.features.length; i++) {
     const entry = loaded.features[i];
     if (!isPlainObject(entry) || typeof entry.id !== 'string' || entry.id.trim().length === 0) {
@@ -139,7 +123,6 @@ export async function checkFeatures(root: string, options?: CheckFeaturesOptions
       continue;
     }
     seenIds.add(id);
-
     let schemaOk = true;
     const failSchema = (cond: boolean, msg: string): void => {
       if (cond) {
@@ -147,18 +130,12 @@ export async function checkFeatures(root: string, options?: CheckFeaturesOptions
         add(FEATURES_REL, msg, id);
       }
     };
-    failSchema(
-      entry.status !== 'passing' && entry.status !== 'failing',
-      `feature ${id} has unknown status ${JSON.stringify(entry.status)}. Action: set "passing" or "failing" in ${FEATURES_REL}.`,
-    );
-    failSchema(
-      !Array.isArray(entry.requirements) || !entry.requirements.every((r) => typeof r === 'string' && r.trim().length > 0),
-      `feature ${id} must have a string array "requirements". Action: fix requirements for ${id} in ${FEATURES_REL}.`,
-    );
-    failSchema(
-      !Array.isArray(entry.tests) || !entry.tests.every((t) => typeof t === 'string'),
-      `feature ${id} must have a string array "tests". Action: fix tests for ${id} in ${FEATURES_REL}.`,
-    );
+    const badStatus = entry.status !== 'passing' && entry.status !== 'failing';
+    failSchema(badStatus, `feature ${id} has unknown status ${JSON.stringify(entry.status)}. Action: set "passing" or "failing" in ${FEATURES_REL}.`);
+    const badReqs = !Array.isArray(entry.requirements) || !entry.requirements.every((r) => typeof r === 'string' && r.trim().length > 0);
+    failSchema(badReqs, `feature ${id} must have a string array "requirements". Action: fix requirements for ${id} in ${FEATURES_REL}.`);
+    const badTests = !Array.isArray(entry.tests) || !entry.tests.every((t) => typeof t === 'string');
+    failSchema(badTests, `feature ${id} must have a string array "tests". Action: fix tests for ${id} in ${FEATURES_REL}.`);
     if (!schemaOk) continue;
 
     if (entry.status === 'failing') {

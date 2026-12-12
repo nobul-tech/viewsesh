@@ -435,7 +435,7 @@ test('REQ-BLD-037 REQ-BLD-040 CLI supports --help, --root, --check, and exits 2 
 });
 
 test('REQ-BLD-037 extracts valid and unknown IDs from interpolated template-literal test names', (t) => {
-  const src = ['test(`REQ-TST-001 ${n} ok`, () => {});', 'it(`REQ-ZZZ-999 ${m} bad`, () => {});'].join('\n');
+  const src = [`test(\`REQ-TST-001 ${'$'}{n} ok\`, () => {});`, `it(\`REQ-ZZZ-999 ${'$'}{m} bad\`, () => {});`].join('\n');
   assert.deepStrictEqual(
     scanTestFile(src, 'tools/sample/test/tpl.test.ts').map((m) => m.id),
     ['REQ-TST-001', 'REQ-ZZZ-999'],

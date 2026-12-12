@@ -99,7 +99,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-028 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts` |
 | REQ-HRN-029 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts` |
 | REQ-HRN-030 | 0005 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/core.test.ts`, `tools/agent-hooks/test/corpus-guard-git.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts` |
-| REQ-HRN-031 | 0005 | `fixtures/synthetic/generators/test/core.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts` |
+| REQ-HRN-031 | 0005 | `fixtures/synthetic/generators/test/core.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts` |
 | REQ-HRN-032 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts` |
 | REQ-HRN-033 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts` |
 | REQ-HRN-034 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts` |
@@ -112,7 +112,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-041 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-067 | 0005 | `tools/md-lint/test/instructions.test.ts` |
 | REQ-HRN-100 | 0007 | `tools/agent-hooks/test/attest-squash.test.ts` |
-| REQ-HRN-101 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts` |
 | REQ-HRN-102 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts` |
 | REQ-HRN-103 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
 | REQ-HRN-265 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -130,7 +129,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-281 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-282 | 0005 | `tools/repo-check/test/harness-permissions.test.ts` |
 | REQ-ING-003 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
-| REQ-ING-004 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts` |
+| REQ-ING-004 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
 | REQ-ING-005 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
 | REQ-ING-006 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
 | REQ-ING-007 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
