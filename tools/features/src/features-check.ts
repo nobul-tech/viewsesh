@@ -141,18 +141,24 @@ export async function checkFeatures(root: string, options?: CheckFeaturesOptions
     seenIds.add(id);
 
     let schemaOk = true;
-    if (entry.status !== 'passing' && entry.status !== 'failing') {
-      schemaOk = false;
-      add(FEATURES_REL, `feature ${id} has unknown status ${JSON.stringify(entry.status)}. Action: set "passing" or "failing" in ${FEATURES_REL}.`, id);
-    }
-    if (!Array.isArray(entry.requirements) || !entry.requirements.every((r) => typeof r === 'string' && r.trim().length > 0)) {
-      schemaOk = false;
-      add(FEATURES_REL, `feature ${id} must have a string array "requirements". Action: fix requirements for ${id} in ${FEATURES_REL}.`, id);
-    }
-    if (!Array.isArray(entry.tests) || !entry.tests.every((t) => typeof t === 'string')) {
-      schemaOk = false;
-      add(FEATURES_REL, `feature ${id} must have a string array "tests". Action: fix tests for ${id} in ${FEATURES_REL}.`, id);
-    }
+    const failSchema = (cond: boolean, msg: string): void => {
+      if (cond) {
+        schemaOk = false;
+        add(FEATURES_REL, msg, id);
+      }
+    };
+    failSchema(
+      entry.status !== 'passing' && entry.status !== 'failing',
+      `feature ${id} has unknown status ${JSON.stringify(entry.status)}. Action: set "passing" or "failing" in ${FEATURES_REL}.`,
+    );
+    failSchema(
+      !Array.isArray(entry.requirements) || !entry.requirements.every((r) => typeof r === 'string' && r.trim().length > 0),
+      `feature ${id} must have a string array "requirements". Action: fix requirements for ${id} in ${FEATURES_REL}.`,
+    );
+    failSchema(
+      !Array.isArray(entry.tests) || !entry.tests.every((t) => typeof t === 'string'),
+      `feature ${id} must have a string array "tests". Action: fix tests for ${id} in ${FEATURES_REL}.`,
+    );
     if (!schemaOk) continue;
 
     if (entry.status === 'failing') {
@@ -204,22 +210,13 @@ export async function checkFeatures(root: string, options?: CheckFeaturesOptions
   for (const [relPosix, entry] of testEntries) {
     const run = results.get(relPosix);
     if (run !== undefined && run.code !== 0) {
-      for (const featureId of entry.featureIds) {
-        add(
-          relPosix,
-          `passing feature ${featureId} test ${relPosix} failed (exit ${run.code}). Action: fix ${relPosix} or set ${featureId} to "failing".`,
-          featureId,
-        );
+      for (const fid of entry.featureIds) {
+        add(relPosix, `passing feature ${fid} test ${relPosix} failed (exit ${run.code}). Action: fix ${relPosix} or set ${fid} to "failing".`, fid);
       }
     }
   }
-  return {
-    findings,
-    passingFeatures,
-    skippedFailingFeatures,
-    executedTests: testEntries.map(([rel]) => rel),
-    durationMs: Math.round(performance.now() - start),
-  };
+  const executedTests = testEntries.map(([rel]) => rel);
+  return { findings, passingFeatures, skippedFailingFeatures, executedTests, durationMs: Math.round(performance.now() - start) };
 }
 
 export async function main(argv: string[], options?: MainOptions): Promise<number> {
@@ -248,16 +245,13 @@ export async function main(argv: string[], options?: MainOptions): Promise<numbe
     stderr(`features:check: internal error: ${errMsg(err)}. Action: check permissions and runtime, then re-run npm run features:check.\n`);
     return 3;
   }
+  const summary = `${result.executedTests.length} test file(s) run in ${result.durationMs} ms`;
   if (result.findings.length > 0) {
     for (const f of result.findings) stderr(`${f.req}${f.featureId !== undefined ? ` ${f.featureId}` : ''} ${f.path}: ${f.message}\n`);
-    stderr(
-      `features:check: ${result.findings.length} finding(s) across ${result.passingFeatures} passing feature(s) (${result.executedTests.length} test file(s) run in ${result.durationMs} ms)\n`,
-    );
+    stderr(`features:check: ${result.findings.length} finding(s) across ${result.passingFeatures} passing feature(s) (${summary})\n`);
     return 1;
   }
-  stdout(
-    `features:check: ok (${result.passingFeatures} passing feature(s), ${result.skippedFailingFeatures} failing skipped, ${result.executedTests.length} test file(s) run in ${result.durationMs} ms)\n`,
-  );
+  stdout(`features:check: ok (${result.passingFeatures} passing feature(s), ${result.skippedFailingFeatures} failing skipped, ${summary})\n`);
   return 0;
 }
 

@@ -39,21 +39,17 @@ Exit codes: 0 clean, 1 validation or drift findings, 2 usage error, 3 internal e
 const toPosix = (rel: string): string => rel.replaceAll('\\', '/');
 const isDir = (p: string): boolean => fs.existsSync(p) && fs.statSync(p).isDirectory();
 const countNl = (s: string): number => (s.match(/\n/g) ?? []).length;
-const splitRow = (line: string): string[] =>
-  line
-    .trim()
-    .replace(/^\|/, '')
-    .replace(/\|$/, '')
-    .split(/(?<!\\)\|/)
-    .map((c) => c.replaceAll('\\|', '|').trim());
+const splitRow = (line: string): string[] => {
+  const inner = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+  return inner.split(/(?<!\\)\|/).map((c) => c.replaceAll('\\|', '|').trim());
+};
 
 function compareReqId(a: string, b: string): number {
   const ma = VALID_REQ_ID.exec(a);
   const mb = VALID_REQ_ID.exec(b);
   if (ma && mb) {
     if (ma[1] !== mb[1]) return ma[1] < mb[1] ? -1 : 1;
-    const diff = Number(ma[2]) - Number(mb[2]);
-    if (diff !== 0) return diff;
+    if (ma[2] !== mb[2]) return Number(ma[2]) - Number(mb[2]);
   }
   return a < b ? -1 : a > b ? 1 : 0;
 }
@@ -193,10 +189,9 @@ function parseRanges(readmeText: string): Map<string, RangeRule[]> {
       if (!rfcMatch) continue;
       const list = ranges.get(rfcMatch[1]) ?? [];
       let area = '';
-      for (const p of cells[0]
-        .replaceAll('`', '')
-        .split(',')
-        .map((s) => s.trim())) {
+      const rawParts = cells[0].replaceAll('`', '').split(',');
+      for (const rawPart of rawParts) {
+        const p = rawPart.trim();
         const mRange = /^REQ-([A-Z]+)-(\d+)\s+to\s+(?:REQ-[A-Z]+-)?(\d+)$/i.exec(p);
         const mCont = /^(\d+)\s+to\s+(\d+)$/i.exec(p);
         const mUp = /^REQ-([A-Z]+)-(\d+)\s+and\s+up$/i.exec(p);
@@ -205,12 +200,12 @@ function parseRanges(readmeText: string): Map<string, RangeRule[]> {
           area = mRange[1].toUpperCase();
           list.push({ area, min: Number(mRange[2]), max: Number(mRange[3]), raw: p });
         } else if (mCont && area !== '') list.push({ area, min: Number(mCont[1]), max: Number(mCont[2]), raw: `${area} ${p}` });
-        else if (mUp) {
-          area = mUp[1].toUpperCase();
-          list.push({ area, min: Number(mUp[2]), max: Number.POSITIVE_INFINITY, raw: p });
-        } else if (mArea) {
-          area = mArea[1].toUpperCase();
-          list.push({ area, min: 0, max: Number.POSITIVE_INFINITY, raw: p });
+        else {
+          const mOpen = mUp ?? mArea;
+          if (mOpen !== null) {
+            area = mOpen[1].toUpperCase();
+            list.push({ area, min: mUp ? Number(mUp[2]) : 0, max: Number.POSITIVE_INFINITY, raw: p });
+          }
         }
       }
       ranges.set(rfcMatch[1], list);
@@ -296,11 +291,8 @@ function discoverTestFiles(root: string): string[] {
 }
 
 function mdTable(heading: string, cols: readonly string[], rows: readonly string[][]): string[] {
-  const out = ['', `## ${heading}`, ''];
-  if (rows.length === 0) return [...out, 'None.'];
-  out.push(`| ${cols.join(' | ')} |`, `| ${cols.map(() => '---').join(' | ')} |`);
-  for (const r of rows) out.push(`| ${r.join(' | ')} |`);
-  return out;
+  if (rows.length === 0) return ['', `## ${heading}`, '', 'None.'];
+  return ['', `## ${heading}`, '', `| ${cols.join(' | ')} |`, `| ${cols.map(() => '---').join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`)];
 }
 
 function renderMarkdown(rfcs: readonly RfcDoc[], testsByReq: ReadonlyMap<string, Set<string>>, untestedAccepted: readonly ReqDef[]): string {
@@ -310,27 +302,34 @@ function renderMarkdown(rfcs: readonly RfcDoc[], testsByReq: ReadonlyMap<string,
     return [`[${r.num}](../${r.file})`, r.title.replaceAll('|', '\\|'), r.status, String(active.length), String(tested), String(active.length - tested)];
   });
   const seen = new Set<string>();
+  const allReqs = rfcs.flatMap((d) => d.reqs).sort((a, b) => compareReqId(a.id, b.id));
   const testedRows: string[][] = [];
-  for (const r of rfcs.flatMap((d) => d.reqs).sort((a, b) => compareReqId(a.id, b.id))) {
-    if (testsByReq.has(r.id) && !seen.has(r.id)) {
+  for (const r of allReqs) {
+    const files = testsByReq.get(r.id);
+    if (files && !seen.has(r.id)) {
       seen.add(r.id);
-      const files = [...(testsByReq.get(r.id) ?? [])].sort().map((f) => `\`${f}\``);
-      testedRows.push([r.id, r.rfcNum, files.join(', ')]);
+      testedRows.push([
+        r.id,
+        r.rfcNum,
+        [...files]
+          .sort()
+          .map((f) => `\`${f}\``)
+          .join(', '),
+      ]);
     }
   }
   const untestedRows = untestedAccepted.map((r) => [r.id, r.rfcNum]);
-  return (
-    [
-      GENERATED_HEADER,
-      '',
-      '# Requirement Traceability',
-      '',
-      'Generated from `rfcs/` and repository test files.',
-      ...mdTable('Summary by RFC', ['RFC', 'Title', 'Status', 'Active', 'Tested', 'Untested'], summaryRows),
-      ...mdTable('Tested requirements', ['Requirement', 'RFC', 'Tests'], testedRows),
-      ...mdTable('Untested Accepted-RFC requirements', ['Requirement', 'RFC'], untestedRows),
-    ].join('\n') + '\n'
-  );
+  const lines = [
+    GENERATED_HEADER,
+    '',
+    '# Requirement Traceability',
+    '',
+    'Generated from `rfcs/` and repository test files.',
+    ...mdTable('Summary by RFC', ['RFC', 'Title', 'Status', 'Active', 'Tested', 'Untested'], summaryRows),
+    ...mdTable('Tested requirements', ['Requirement', 'RFC', 'Tests'], testedRows),
+    ...mdTable('Untested Accepted-RFC requirements', ['Requirement', 'RFC'], untestedRows),
+  ];
+  return `${lines.join('\n')}\n`;
 }
 
 export function runTrace(options: TraceOptions): TraceResult {
@@ -351,12 +350,10 @@ export function runTrace(options: TraceOptions): TraceResult {
       defsById.set(req.id, list);
     }
     for (const [id, defs] of [...defsById.entries()].sort((a, b) => compareReqId(a[0], b[0]))) {
-      if (defs.length > 1)
-        add(
-          'REQ-BLD-038',
-          `Duplicate requirement ID ${id} defined at ${defs.map((d) => `${d.file}:${d.line}`).join(', ')}.`,
-          `Remove or renumber duplicate ${id}.`,
-        );
+      if (defs.length > 1) {
+        const locs = defs.map((d) => `${d.file}:${d.line}`).join(', ');
+        add('REQ-BLD-038', `Duplicate requirement ID ${id} defined at ${locs}.`, `Remove or renumber duplicate ${id}.`);
+      }
     }
     for (const rfc of rfcs) {
       const allowed = ranges.get(rfc.num) ?? [];
@@ -364,11 +361,8 @@ export function runTrace(options: TraceOptions): TraceResult {
       for (const req of rfc.reqs) {
         const m = VALID_REQ_ID.exec(req.id);
         if (!m || !allowed.some((r) => r.area === m[1] && Number(m[2]) >= r.min && Number(m[2]) <= r.max)) {
-          add(
-            'REQ-BLD-039',
-            `${req.id} in RFC-${rfc.num} (${req.file}:${req.line}) is outside reserved ranges (${desc}).`,
-            `Renumber ${req.id} into a reserved range for RFC-${rfc.num} or update rfcs/README.md.`,
-          );
+          const msg = `${req.id} in RFC-${rfc.num} (${req.file}:${req.line}) is outside reserved ranges (${desc}).`;
+          add('REQ-BLD-039', msg, `Renumber ${req.id} into a reserved range for RFC-${rfc.num} or update rfcs/README.md.`);
         }
       }
     }
@@ -386,12 +380,10 @@ export function runTrace(options: TraceOptions): TraceResult {
     }
     for (const rfc of rfcs.filter((r) => r.status === 'Implemented')) {
       for (const req of rfc.reqs) {
-        if (!req.superseded && !testsByReq.has(req.id))
-          add(
-            'REQ-BLD-041',
-            `Untested requirement ${req.id} in Implemented RFC-${rfc.num} (${req.file}:${req.line}).`,
-            `Add a test named with ${req.id} or update RFC-${rfc.num} status.`,
-          );
+        if (!req.superseded && !testsByReq.has(req.id)) {
+          const msg = `Untested requirement ${req.id} in Implemented RFC-${rfc.num} (${req.file}:${req.line}).`;
+          add('REQ-BLD-041', msg, `Add a test named with ${req.id} or update RFC-${rfc.num} status.`);
+        }
       }
     }
     const featuresPath = path.join(root, 'docs', 'features.json');
@@ -451,7 +443,7 @@ export function runCli(argv: readonly string[], io?: CliIo): number {
     if (arg === '--check') check = true;
     else if (arg === '--root') {
       const next = argv[i + 1];
-      if (next === undefined || next === '' || next.startsWith('-')) {
+      if (!next || next.startsWith('-')) {
         err('trace: --root requires a directory path.\n  Action: Pass `--root <dir>` or run `--help` for usage.\n');
         return 2;
       }
@@ -468,6 +460,4 @@ export function runCli(argv: readonly string[], io?: CliIo): number {
   return res.exitCode;
 }
 
-if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exitCode = runCli(process.argv.slice(2));
-}
+if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = runCli(process.argv.slice(2));

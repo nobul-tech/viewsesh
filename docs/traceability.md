@@ -17,7 +17,7 @@ Generated from `rfcs/` and repository test files.
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 92 | 41 | 51 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 6 | 5 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 107 | 47 | 60 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 47 | 69 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 0 | 42 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 0 | 35 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Proposed | 47 | 0 | 47 |
@@ -211,7 +211,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-062 | 0008 |
 | REQ-BLD-063 | 0008 |
 | REQ-BLD-064 | 0008 |
-| REQ-BLD-065 | 0008 |
 | REQ-BLD-066 | 0008 |
 | REQ-BLD-067 | 0008 |
 | REQ-BLD-068 | 0008 |
@@ -231,7 +230,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-088 | 0008 |
 | REQ-BLD-089 | 0008 |
 | REQ-BLD-094 | 0008 |
-| REQ-BLD-096 | 0008 |
 | REQ-BLD-097 | 0008 |
 | REQ-BLD-098 | 0008 |
 | REQ-BLD-099 | 0008 |
@@ -240,6 +238,17 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-102 | 0008 |
 | REQ-BLD-103 | 0008 |
 | REQ-BLD-110 | 0008 |
+| REQ-BLD-117 | 0008 |
+| REQ-BLD-118 | 0008 |
+| REQ-BLD-119 | 0008 |
+| REQ-BLD-120 | 0008 |
+| REQ-BLD-121 | 0008 |
+| REQ-BLD-122 | 0008 |
+| REQ-BLD-123 | 0008 |
+| REQ-BLD-124 | 0008 |
+| REQ-BLD-125 | 0008 |
+| REQ-BLD-126 | 0008 |
+| REQ-BLD-127 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-003 | 0001 |
 | REQ-CLI-004 | 0001 |
@@ -681,8 +690,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-156 | 0004 |
 | REQ-SEC-158 | 0004 |
 | REQ-SEC-159 | 0004 |
-| REQ-SEC-162 | 0004 |
 | REQ-SEC-163 | 0004 |
+| REQ-SEC-165 | 0004 |
 | REQ-SEC-250 | 0009 |
 | REQ-SEC-251 | 0009 |
 | REQ-SEC-252 | 0009 |
