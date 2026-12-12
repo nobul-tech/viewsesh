@@ -1,0 +1,188 @@
+// Tests for tools/repo-check harness permissions checks:
+// - RFC-0005 REQ-HRN-282: checked-in permissions.allow entries in
+//   .claude/settings.json and .cursor/cli.json, preserved credential-read
+//   denies (RFC-0004 REQ-SEC-155) and zero release-action deny entries.
+// - RFC-0008 REQ-BLD-116: absence of checked-in release-action deny entries
+//   in harness settings, with actionable remediation pointing to server-side
+//   rulesets (npm run repo:settings), protected environments and token RBAC.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { TestContext } from 'node:test';
+import {
+  CLAUDE_REQUIRED_ALLOW,
+  CLAUDE_SETTINGS,
+  CURSOR_REQUIRED_ALLOW,
+  CURSOR_SETTINGS,
+  checkHarnessPermissions,
+  checkNoReleaseActionDenies,
+  isReleaseActionDeny,
+} from '../src/harness-permissions.ts';
+import { REPO_ROOT, assertChecked, assertFinding, assertNoFinding, fixtureRepo, json } from './fixture-repo.ts';
+import type { Tree } from './fixture-repo.ts';
+
+const REQ_ALLOW = 'REQ-HRN-282';
+const REQ_SERVER_SIDE = 'REQ-BLD-116';
+
+const SAMPLE_CLAUDE_DENY = ['Read(//**/.env)', 'Read(~/.config/gh/hosts.yml)', 'Read(~/.npmrc)'];
+const SAMPLE_CURSOR_DENY = ['Read(**/.env)', 'Read(~/.config/gh/hosts.yml)', 'Read(~/.npmrc)'];
+
+function validTree(): Tree {
+  return {
+    [CLAUDE_SETTINGS]: json({
+      permissions: {
+        allow: [...CLAUDE_REQUIRED_ALLOW],
+        deny: [...SAMPLE_CLAUDE_DENY],
+      },
+    }),
+    [CURSOR_SETTINGS]: json({
+      permissions: {
+        allow: [...CURSOR_REQUIRED_ALLOW],
+        deny: [...SAMPLE_CURSOR_DENY],
+      },
+    }),
+  };
+}
+
+function repo(t: TestContext, overrides: Tree = {}): string {
+  return fixtureRepo(t, { ...validTree(), ...overrides });
+}
+
+// REQ-HRN-282 unit tests over generated fixture repositories.
+
+test('REQ-HRN-282 valid Claude Code and Cursor permission files pass and both files are checked', (t) => {
+  const r = checkHarnessPermissions(repo(t));
+  assert.deepEqual(r.findings, []);
+  assertChecked(r, [CLAUDE_SETTINGS, CURSOR_SETTINGS]);
+});
+
+test('REQ-HRN-282 missing a required Claude Code permissions.allow entry fails, naming file, rule and fix', (t) => {
+  const withoutMerge = CLAUDE_REQUIRED_ALLOW.filter((rule) => rule !== 'Bash(gh pr merge:*)');
+  const root = repo(t, {
+    [CLAUDE_SETTINGS]: json({ permissions: { allow: withoutMerge, deny: SAMPLE_CLAUDE_DENY } }),
+  });
+  assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CLAUDE_SETTINGS, 'Bash(gh pr merge:*)', 'restore');
+});
+
+test('REQ-HRN-282 missing mcp__github__* in .claude/settings.json fails, naming file, rule and fix', (t) => {
+  const withoutMcp = CLAUDE_REQUIRED_ALLOW.filter((rule) => rule !== 'mcp__github__*');
+  const root = repo(t, {
+    [CLAUDE_SETTINGS]: json({ permissions: { allow: withoutMcp, deny: SAMPLE_CLAUDE_DENY } }),
+  });
+  assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CLAUDE_SETTINGS, 'mcp__github__*', 'restore');
+});
+
+test('REQ-HRN-282 missing a required Cursor permissions.allow entry fails, naming file, rule and fix', (t) => {
+  const withoutRepoSettings = CURSOR_REQUIRED_ALLOW.filter((rule) => rule !== 'Shell(npm run repo:settings)');
+  const root = repo(t, {
+    [CURSOR_SETTINGS]: json({ permissions: { allow: withoutRepoSettings, deny: SAMPLE_CURSOR_DENY } }),
+  });
+  assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CURSOR_SETTINGS, 'Shell(npm run repo:settings)', 'restore');
+});
+
+test('REQ-HRN-282 empty permissions.allow in .cursor/cli.json fails for every required rule', (t) => {
+  const root = repo(t, {
+    [CURSOR_SETTINGS]: json({ permissions: { allow: [], deny: SAMPLE_CURSOR_DENY } }),
+  });
+  const r = checkHarnessPermissions(root);
+  assert.equal(r.findings.length, CURSOR_REQUIRED_ALLOW.length);
+  assertFinding(r, REQ_ALLOW, CURSOR_SETTINGS, 'Shell(gh pr create)', 'restore');
+});
+
+test('REQ-HRN-282 missing permissions.allow array fails, naming the file and remediation', (t) => {
+  const root = repo(t, {
+    [CLAUDE_SETTINGS]: json({ permissions: { deny: SAMPLE_CLAUDE_DENY } }),
+  });
+  assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CLAUDE_SETTINGS, 'permissions.allow', 'restore');
+});
+
+test('REQ-HRN-282 removing all Read(...) credential denies fails, naming the file and REQ-SEC-155', (t) => {
+  const root = repo(t, {
+    [CLAUDE_SETTINGS]: json({ permissions: { allow: [...CLAUDE_REQUIRED_ALLOW], deny: [] } }),
+  });
+  assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CLAUDE_SETTINGS, 'REQ-SEC-155', 'restore');
+});
+
+test('REQ-HRN-282 adding a release-action deny rule in .claude/settings.json fails, naming file, rule and fix', (t) => {
+  const root = repo(t, {
+    [CLAUDE_SETTINGS]: json({
+      permissions: {
+        allow: [...CLAUDE_REQUIRED_ALLOW],
+        deny: [...SAMPLE_CLAUDE_DENY, 'Bash(gh release:*)'],
+      },
+    }),
+  });
+  assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CLAUDE_SETTINGS, 'Bash(gh release:*)', 'remove release-action denies');
+});
+
+test('REQ-HRN-282 adding a GitHub MCP deny rule in .cursor/cli.json fails, naming file, rule and fix', (t) => {
+  const root = repo(t, {
+    [CURSOR_SETTINGS]: json({
+      permissions: {
+        allow: [...CURSOR_REQUIRED_ALLOW],
+        deny: [...SAMPLE_CURSOR_DENY, 'Mcp(github:merge_pull_request)'],
+      },
+    }),
+  });
+  assertFinding(checkHarnessPermissions(root), REQ_ALLOW, CURSOR_SETTINGS, 'Mcp(github:merge_pull_request)', 'remove release-action denies');
+});
+
+test('REQ-HRN-282 missing or invalid JSON settings files fail and name the file', (t) => {
+  const files = validTree();
+  delete files[CLAUDE_SETTINGS];
+  files[CURSOR_SETTINGS] = '{ invalid json\n';
+  const r = checkHarnessPermissions(fixtureRepo(t, files));
+  assertFinding(r, REQ_ALLOW, CLAUDE_SETTINGS, 'missing');
+  assertFinding(r, REQ_ALLOW, CURSOR_SETTINGS, 'not a JSON object');
+});
+
+// REQ-BLD-116 unit tests over generated fixture repositories.
+
+test('REQ-BLD-116 credential-read denies for gh hosts.yml and .npmrc do not trip the release-action deny check', () => {
+  assert.equal(isReleaseActionDeny('Read(~/.config/gh/hosts.yml)'), false);
+  assert.equal(isReleaseActionDeny('Read(~/.npmrc)'), false);
+  assert.equal(isReleaseActionDeny('Bash(gh release:*)'), true);
+  assert.equal(isReleaseActionDeny('Shell(npm publish)'), true);
+  assert.equal(isReleaseActionDeny('mcp__github__create_release'), true);
+  assert.equal(isReleaseActionDeny('Mcp(github:create_release)'), true);
+});
+
+test('REQ-BLD-116 clean harness settings with zero release-action denies pass', (t) => {
+  const r = checkNoReleaseActionDenies(repo(t));
+  assertNoFinding(r, REQ_SERVER_SIDE);
+  assertChecked(r, [CLAUDE_SETTINGS, CURSOR_SETTINGS]);
+});
+
+test('REQ-BLD-116 a checked-in release-action deny rule fails, naming file, rule and npm run repo:settings remediation', (t) => {
+  const root = repo(t, {
+    [CLAUDE_SETTINGS]: json({
+      permissions: {
+        allow: [...CLAUDE_REQUIRED_ALLOW],
+        deny: [...SAMPLE_CLAUDE_DENY, 'Bash(npm publish:*)'],
+      },
+    }),
+    [CURSOR_SETTINGS]: json({
+      permissions: {
+        allow: [...CURSOR_REQUIRED_ALLOW],
+        deny: [...SAMPLE_CURSOR_DENY, 'Shell(gh secret)'],
+      },
+    }),
+  });
+  const r = checkNoReleaseActionDenies(root);
+  assertFinding(r, REQ_SERVER_SIDE, CLAUDE_SETTINGS, 'Bash(npm publish:*)', 'npm run repo:settings');
+  assertFinding(r, REQ_SERVER_SIDE, CURSOR_SETTINGS, 'Shell(gh secret)', 'npm run repo:settings');
+});
+
+// Real repository tests.
+
+test('REQ-HRN-282 the repository .claude/settings.json and .cursor/cli.json include every documented permissions.allow entry and zero release-action denies', () => {
+  const r = checkHarnessPermissions(REPO_ROOT);
+  assertNoFinding(r, REQ_ALLOW);
+  assertChecked(r, [CLAUDE_SETTINGS, CURSOR_SETTINGS]);
+});
+
+test('REQ-BLD-116 the repository checked-in harness settings contain zero release-action deny rules', () => {
+  const r = checkNoReleaseActionDenies(REPO_ROOT);
+  assertNoFinding(r, REQ_SERVER_SIDE);
+  assertChecked(r, [CLAUDE_SETTINGS, CURSOR_SETTINGS]);
+});
