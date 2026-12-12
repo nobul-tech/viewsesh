@@ -1,0 +1,34 @@
+---
+paths:
+  - "package.json"
+  - "biome.jsonc"
+  - "tsconfig.base.json"
+  - "scripts/**"
+  - ".github/**"
+  - "tools/ci/**"
+  - "tools/repo-check/**"
+  - "tools/trace/**"
+  - "tools/features/**"
+---
+
+<!-- Generated from agents/rules/build.md (REQ-HRN-005);
+     edit the source and run npm run agents:sync. -->
+
+# Build, release, and CI
+
+Read `rfcs/0008-repository-build-release.md` (`REQ-BLD-001` to `116`) before
+editing root configuration, workflows, or repository tools. Check principles
+`P13`, `P14`, and `P18` plus decisions `D7141-058`, `070`, `094`, `095`, `103`,
+`D40ff-002`, `009`, `D717a-002`, and `D717a-004`.
+
+- `BLD-1` (`REQ-SEC-151`): Pin dependencies, tool binaries, and Actions by
+  exact version or full commit SHA (`REQ-SEC-152`, `REQ-BLD-087`, `088`), with
+  a tool-evaluation record on every dependency PR.
+- `BLD-2` (`REQ-BLD-076`): Keep scripts in TypeScript executed by Node, using
+  `.sh`/`.ps1` twins strictly for bootstrap (`D7141-035`, `D7141-083`).
+- `BLD-3` (`REQ-HRN-102`): Land every PR as one attested squash commit via
+  `attest squash-body`, web `COMMIT_MESSAGES`, or `.github/workflows/merge.yml`.
+- `BLD-4` (`REQ-BLD-116`): Keep repository rulesets, protected `release`
+  environments, and token RBAC authoritative via `npm run repo:settings`.
+- `BLD-5` (`REQ-BLD-030`): Run CI checks through `package.json` scripts so
+  local `npm run check` matches Linux PR jobs and post-merge platform runs.

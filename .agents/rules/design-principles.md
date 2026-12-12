@@ -3,7 +3,8 @@ trigger: always_on
 description: viewsesh design principles, generated from docs/design-principles.md
 ---
 
-<!-- Generated from docs/design-principles.md (D7141-048, REQ-HRN-268); edit the source and run npm run agents:sync. -->
+<!-- Generated from docs/design-principles.md (D7141-048, REQ-HRN-268);
+     edit the source and run npm run agents:sync. -->
 
 # viewsesh design principles
 

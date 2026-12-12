@@ -1,0 +1,28 @@
+---
+trigger: model_decision
+description: "Synthetic fixtures, corpus-guard markers, TDD gates, and test oracles. (paths: fixtures/**, **/test/**)"
+---
+
+<!-- Generated from agents/rules/tests.md (REQ-HRN-269);
+     edit the source and run npm run agents:sync. -->
+
+# Fixtures and tests
+
+Read `fixtures/AGENTS.md`, `rfcs/0005-agent-harness.md#Corpus guard`, and
+`rfcs/0008-repository-build-release.md#Test-first gates` before editing
+fixtures or tests. Check `D7141-003`, `010`, `014`, `058`, and `088` (`P8`,
+`P12`, `P14`, `P15`).
+
+- `TST-1` (`REQ-HRN-030`): Build every committed file under
+  `fixtures/synthetic/` from its deterministic generator and regenerate
+  `MANIFEST.json` before running `npm run guard -- --staged`.
+- `TST-2` (`REQ-HRN-031`): Keep real transcripts in local corpus storage only;
+  every committed transcript record carries its designated synthetic marker.
+- `TST-3` (`REQ-BLD-043`): Commit a failing requirement-named test first so CI
+  `red-first` confirms an assertion failure before implementation lands.
+- `TST-4` (`REQ-BLD-045`): Keep passing tests and assertion counts intact
+  (`REQ-BLD-046`, `047`), using the platform-skip helper (`REQ-BLD-080`) for
+  OS-specific skips.
+- `TST-5` (`REQ-BLD-077`): Write independent oracles in stdlib-only Python 3
+  invoked with `-I` (`REQ-BLD-078`) and assert against requirement obligations
+  rather than production helpers (`REQ-BLD-098`).
