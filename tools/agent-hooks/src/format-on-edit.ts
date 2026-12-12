@@ -7,7 +7,30 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { type AgyHookResult, agyAllow, agyPostOverwrite, findRepoRoot, normalizeAgyInput, sanitizeErrorMessage } from './agy-hook.ts';
+import { type AgyHookResult, agyAllow, agyPostOverwrite, findRepoRoot, parseJsonObject, sanitizeErrorMessage } from './agy-hook.ts';
+
+type Harness = 'agy' | 'claude' | 'cursor';
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const rec = (v: unknown): Record<string, unknown> => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+function parseVia(argv: string[]): Harness | null {
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const v = a?.startsWith('--via=') ? a.slice(6) : a === '--via' ? argv[i + 1] : undefined;
+    if (v === 'agy' || v === 'claude' || v === 'cursor') return v;
+  }
+  return null;
+}
+
+function detectHarness(via: Harness | null, raw: Record<string, unknown>): Harness {
+  if (via !== null) return via;
+  if ('cursor_version' in raw || Array.isArray(raw.workspace_roots) || raw.hook_event_name === 'postToolUse' || raw.hook_event_name === 'afterFileEdit') {
+    return 'cursor';
+  }
+  if ('conversationId' in raw || 'rootConversationId' in raw || 'toolCall' in raw) return 'agy';
+  return 'claude';
+}
 
 export interface FormatOnEditDeps {
   runBiome?: (repoRoot: string, filePath: string) => string[];
@@ -65,10 +88,18 @@ function defaultRunBiome(repoRoot: string, filePath: string): string[] {
 }
 
 function defaultRunMarkdownLint(repoRoot: string, filePath: string): string[] {
-  const bin = path.join(repoRoot, 'node_modules', 'markdownlint-cli2', 'markdownlint-cli2-bin.mjs');
-  if (!fs.existsSync(bin)) return [];
-  const r = spawnSync(process.execPath, [bin, filePath], {
-    cwd: repoRoot,
+  const localBin = path.join(repoRoot, 'node_modules', 'markdownlint-cli2', 'markdownlint-cli2-bin.mjs');
+  const fallbackBin = path.join(HOOK_REPO_ROOT, 'node_modules', 'markdownlint-cli2', 'markdownlint-cli2-bin.mjs');
+  const bin = fs.existsSync(localBin) ? localBin : fs.existsSync(fallbackBin) ? fallbackBin : null;
+  if (bin === null) return [];
+  const localCfg = path.join(repoRoot, '.markdownlint-cli2.jsonc');
+  const fallbackCfg = path.join(HOOK_REPO_ROOT, '.markdownlint-cli2.jsonc');
+  const configPath = fs.existsSync(localCfg) ? localCfg : fs.existsSync(fallbackCfg) ? fallbackCfg : null;
+  const rel = path.relative(repoRoot, filePath);
+  const outside = rel === '' || rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel);
+  const target = outside ? `:${path.basename(filePath)}` : `:${rel.replaceAll('\\', '/')}`;
+  const r = spawnSync(process.execPath, [bin, ...(configPath !== null ? ['--config', configPath] : []), target], {
+    cwd: outside ? path.dirname(filePath) : repoRoot,
     encoding: 'utf8',
     timeout: 15_000,
   });
@@ -81,14 +112,23 @@ function defaultRunMarkdownLint(repoRoot: string, filePath: string): string[] {
     .slice(0, MAX_DIAGNOSTIC_LINES);
 }
 
-export function runFormatOnEdit(stdin: string, _env: Record<string, string | undefined> = {}, deps: FormatOnEditDeps = {}): AgyHookResult {
+export function runFormatOnEdit(stdin: string, env: Record<string, string | undefined> = {}, deps: FormatOnEditDeps = {}, argv: string[] = []): AgyHookResult {
   try {
-    const input = normalizeAgyInput(stdin);
-    if (input.filePath === '') return agyAllow();
+    const raw = parseJsonObject(stdin);
+    const via = parseVia(argv);
+    if (via === 'claude' && 'cursor_version' in raw) return agyAllow();
+    const harness = detectHarness(via, raw);
+    const args = rec(rec(raw.toolCall).args);
+    const ti = rec(raw.tool_input);
+    const ti2 = rec(raw.toolInput);
+    const filePath =
+      str(args.Path) || str(args.path) || str(args.file_path) || str(ti.file_path) || str(ti.path) || str(ti2.file_path) || str(ti2.path) || str(raw.file_path);
+    if (filePath === '') return agyAllow();
 
-    const base = input.cwd !== '' ? input.cwd : process.cwd();
+    const roots = Array.isArray(raw.workspace_roots) ? raw.workspace_roots : [];
+    const base = str(raw.cwd) || str(roots[0]) || str(raw.workspaceRoot) || str(env.CLAUDE_PROJECT_DIR) || str(env.CURSOR_PROJECT_DIR) || process.cwd();
     const repoRoot = findRepoRoot(base);
-    const absPath = path.resolve(base, input.filePath);
+    const absPath = path.resolve(base, filePath);
     const rel = path.relative(repoRoot, absPath);
     const insideRepo = rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
     const relPosix = insideRepo ? rel.split(path.sep).join('/') : '';
@@ -120,21 +160,25 @@ export function runFormatOnEdit(stdin: string, _env: Record<string, string | und
       );
     }
 
-    return notes.length === 0 ? agyAllow() : agyPostOverwrite(input.result, notes.join('\n\n'));
+    if (notes.length === 0) return agyAllow();
+    const joined = notes.join('\n\n');
+    if (harness === 'agy') return agyPostOverwrite(str(raw.result), joined);
+    if (harness === 'cursor') return { exitCode: 0, stdout: `${JSON.stringify({ additional_context: joined })}\n`, stderr: '' };
+    return { exitCode: 0, stdout: `${JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: joined } })}\n`, stderr: '' };
   } catch (e) {
     return { exitCode: 0, stdout: '', stderr: `format-on-edit: ${sanitizeErrorMessage(e)}\n` };
   }
 }
 
 export function main(
-  _argv: string[],
+  argv: string[],
   env: Record<string, string | undefined>,
   readStdin: () => string,
   write: (s: string) => void,
   writeErr: (s: string) => void,
 ): number {
   try {
-    const res = runFormatOnEdit(readStdin(), env);
+    const res = runFormatOnEdit(readStdin(), env, {}, argv);
     write(res.stdout);
     writeErr(res.stderr);
     return res.exitCode;
