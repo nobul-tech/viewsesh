@@ -9,6 +9,20 @@
 
 Versions:
 
+- v1.9 (2026-12-12, mission 717a-8-macos-signing; by pull request,
+  D7141-056), no requirement ID or obligation changed: Motivation adds
+  D7141-153 and D7141-156; "Install routes", "Verification beyond TLS" and
+  "Signing keys" align with RFC-0008 v1.21 (`npm run release:sign -- <tag>`
+  signs, notarizes and staples macOS artifacts on the commander's Mac
+  alongside the update manifest using his `viewsesh-notary` keychain
+  profile, keeping Apple credentials out of GitHub secrets, while
+  `release.yml` Stage 2 verifies signature, notarization and staple before
+  publishing; REQ-BLD-118 to 123 superseding REQ-BLD-065 and 096), removing
+  the stale `release`-secret certificate risk and noting the maintainer's
+  Mac signing boundary (RFC-0004 T13, T21); "Versions" and "Alternatives"
+  assign explicit target version `v0.2` to previously unversioned "Later"
+  and "deferred" items (D717a-005); "Changes other documents need" records
+  RFC-0008 v1.21 and RFC-0004 v1.23.
 - v1.8 (2026-12-12, mission 104d-2-rfc8-rfc10 of orchestrator
   717a-2-decisions-allow-rules; by pull request, D7141-056), status and
   cross-reference update, no requirement ID or obligation changed:
@@ -163,10 +177,14 @@ connector/mcp", made "easy to move to an agent token later" (D7141-084).
 
 Other decisions this builds on: D7141-012 (unsigned builds; CI ready for
 signing), D7141-038 (claims discipline), D7141-062 (the SignPath question
-waits until after v0.1), D7141-064 (agents read no credentials) and
-D7141-069 (Electron Forge is the packager; electron-builder is not
-adopted). The facts below were read from official documentation on
-2026-12-09 ("Sources").
+waits until after v0.1), D7141-064 (agents read no credentials), D7141-069
+(Electron Forge is the packager; electron-builder is not adopted),
+D7141-153 (notarization team API key kept in the commander's login
+keychain as `viewsesh-notary`), D7141-156 (macOS signing, notarization,
+stapling and manifest signing run in one local command on the commander's
+Mac with no Apple secrets in GitHub) and D717a-005 (explicit target
+versions on planned items). The facts below were read from official
+documentation on 2026-12-09 ("Sources").
 
 Why the check ships in v0.1: a release without an updater can only be
 replaced by hand, so every user of such a build must find the next release
@@ -269,16 +287,18 @@ services (below) are not hosting, and the v0.2 apt repository stays on GitHub
 | Build | v0.1 | Automatic when |
 |-------|------|----------------|
 | Windows, Squirrel.Windows installer (x64, arm64) | automatic, unsigned, if the Smart App Control and local-feed spikes pass; notify otherwise | in v0.1 if the spikes pass, else once builds are signed |
-| macOS `.dmg` or `.zip` install (arm64) | automatic if v0.1 is Developer ID signed and notarized; notify otherwise | from the first Developer ID signed and notarized build (D7141-090, RFC-0008 REQ-BLD-065); Squirrel.Mac then applies the verified zip |
+| macOS `.dmg` or `.zip` install (arm64) | automatic if v0.1 is Developer ID signed and notarized; notify otherwise | from the first Developer ID signed and notarized build (D7141-090, D7141-156, RFC-0008 REQ-BLD-118, 120, 121); Squirrel.Mac then applies the verified zip |
 | Linux `.deb` | notify | never by the app; v0.2 delivers through the signed apt repository and the system's package manager ("Linux in v0.2") |
 | Any `.zip` run in place (Windows, Linux) | notify | never: a portable copy is the user's to replace |
 
 The app learns its route from how it was installed: Squirrel's install layout on
 Windows, and the package manager's record on Linux (the REQ-UPD-007 unit tests
 over install layouts check each). On macOS it reads a build-time constant that
-the release workflow sets only for an artifact it signed with Developer ID and
-notarized; the ad hoc signature every unsigned Apple silicon build gets
-(RFC-0008, "Builds") does not count. If the Squirrel.Mac spike finds a location
+`release.yml` Stage 1 sets only for a release artifact built for local
+Developer ID signing, notarization and stapling by `npm run release:sign` and
+verified by Stage 2 before publishing (RFC-0008 REQ-BLD-120, 121; D7141-156);
+the ad hoc signature every unsigned Apple silicon build gets (RFC-0008,
+"Builds") does not count. If the Squirrel.Mac spike finds a location
 it cannot update from (a mounted `.dmg`, a translocated path), the macOS route
 also checks the app's location at run time.
 
@@ -300,15 +320,21 @@ also checks the app's location at run time.
   clicks "Open Anyway" in Privacy & Security (S11); whether that exception
   survives an app that replaced its own bundle is not documented, so an
   unsigned build does not try. The commander is enrolled in the Apple
-  Developer Program (D7141-090), so RFC-0008's signing step (REQ-BLD-065)
-  can sign and notarize release builds once he has entered its
-  credentials; agents never create, read or hold them (D7141-064). The
-  first build it signs starts the automatic route: v0.1 if the step lands
-  before that release, else v0.2. A certificate held as a `release` secret
-  is open to the stolen token of "Verification beyond TLS": a build it
-  signs still installs as an update only with the manifest signature, but
-  one published as an asset opens without a Gatekeeper warning for a user
-  who installs it by hand (RFC-0004 T13).
+  Developer Program (D7141-090) and keeps his Developer ID identity and
+  App Store Connect team API key (`viewsesh-notary`) in his login
+  keychain (D7141-153), so one local command on his Mac
+  (`npm run release:sign -- <tag>`, RFC-0008 REQ-BLD-118, 122, 123)
+  signs, notarizes, staples and verifies macOS release builds alongside
+  the update manifest, keeping every Apple credential out of GitHub
+  secrets (RFC-0008 REQ-BLD-119; D7141-156); agents never create, read or
+  hold them (D7141-064). Stage 2 of `release.yml` verifies the signature,
+  notarization and staple on `xcode-27` before publishing (REQ-BLD-121).
+  The first signed build starts the automatic route: v0.1 if local
+  signing lands before that release, else v0.2. Because no Apple signing
+  credential lives in GitHub, a stolen GitHub token can no longer publish
+  a Developer ID signed macOS artifact; the signing boundary is the
+  maintainer's Mac, which holds both the Apple credentials and the
+  update-manifest key (RFC-0004 T13, T21).
 - **Linux.** Electron has no built-in updater on Linux and recommends the
   distribution's package manager (S7); Slack and Spotify ship Linux
   updates through apt or rpm repositories and snaps, not self-update
@@ -429,13 +455,19 @@ protected `release` environment and least-privilege identity/token RBAC
 rather than harness deny rules; until agents move to a scoped token of
 their own (D7141-084), they reach GitHub through the maintainer's
 authenticated `gh` CLI, connector or MCP server and act with his GitHub
-rights. The private key therefore stays on the maintainer's machine
-(REQ-SEC-311): the workflow builds the draft release and its manifest,
-the maintainer checks and signs the manifest locally and uploads the
-signature file, and the publishing job verifies it before publishing
-(REQ-UPD-017). A stolen token, or an agent acting with the maintainer's
-GitHub rights, can publish a release, but cannot sign a manifest that an
-installed build accepts.
+rights. Both the manifest private key (REQ-SEC-311) and the macOS
+Developer ID and `viewsesh-notary` credentials (D7141-153, D7141-156,
+RFC-0008 REQ-BLD-119) therefore stay on the maintainer's Mac: Stage 1 of
+`release.yml` builds the unsigned draft release and its initial manifest,
+the maintainer runs `npm run release:sign -- <tag>` locally to sign,
+notarize, staple and upload the macOS artifact(s), update `SHA256SUMS`
+and `viewsesh-update.json`, and sign and upload `viewsesh-update.json.sig`
+(RFC-0008 REQ-BLD-118, 122, 123), and Stage 2 verifies the macOS
+signature, notarization, staple and manifest signatures before publishing
+(RFC-0008 REQ-BLD-121, REQ-UPD-017). A stolen GitHub token, or an agent
+acting with the maintainer's GitHub rights, can publish a release, but
+can neither sign a manifest that an installed build accepts nor produce a
+Developer ID signed macOS artifact.
 
 - Order: size bounds, signatures, parse, repository and tag, version,
   entry, then each file's size and SHA-256 (REQ-SEC-304 to 306). Nothing
@@ -461,8 +493,11 @@ work in Node 26.3.1 (probes, 2026-12-09: a 64-byte signature verifies and
 a changed message fails; a private key exported as PKCS#8 PEM and read
 back signs the same way). A `tools/` script signs a manifest. It makes no
 network call and needs no GitHub credential, so moving agents to a token
-of their own later (D7141-084) leaves it unchanged; the maintainer uploads
-the signature file with his authenticated `gh` CLI.
+of their own later (D7141-084) leaves it unchanged; `npm run release:sign
+-- <tag>` invokes this local signing step after signing macOS artifacts
+and uploads `viewsesh-update.json.sig` with the maintainer's
+authenticated `gh` CLI (RFC-0008 REQ-BLD-122; D7141-156), while the
+manifest-signing script also remains runnable standalone.
 
 One key (D7141-090): the maintainer generates it on his own machine and
 keeps the private key there, with no offline second key, in a PKCS#8 PEM
@@ -582,8 +617,8 @@ follows Microsoft (S9, S15, S19).
 | Linux (`.deb`) | notify | the signed apt repository, through the system's updater |
 | Portable `.zip` | notify | notify |
 
-Later, each by its own change to this RFC: delta packages, in-app
-attestation checks, staged rollouts and a beta channel.
+Planned for v0.2 (D717a-005), each by its own change to this RFC: delta
+packages, in-app attestation checks, staged rollouts and a beta channel.
 
 ### Linux in v0.2
 
@@ -613,7 +648,9 @@ Made by 2026-12-09, each at its source:
   boundary 4, T3 and the threats T21 to T23; v1.9: T21 and T23 follow
   this RFC's v1.3, and T21 maps REQ-SEC-315; v1.10, after D7141-090:
   T13's residual risk names Developer ID signed artifacts published with
-  a stolen token; v1.18: T21 maps REQ-SEC-316.
+  a stolen token; v1.18: T21 maps REQ-SEC-316; v1.23 (with v1.9): T13 and
+  T21 map RFC-0008 REQ-BLD-117 to 123 and restate residual risks for
+  local Mac signing (D7141-153, D7141-156).
 - [RFC-0008](0008-repository-build-release.md) v1.1: "Release artifacts",
   the release workflow (`make_latest`, the maintainer's signature file,
   REQ-UPD-017) and the release smoke's network run (REQ-BLD-062). Its
@@ -621,7 +658,11 @@ Made by 2026-12-09, each at its source:
   platforms", CI runners and "Release artifacts" (Ubuntu 26.04 and 24.04,
   no 22.04); macOS signing under REQ-BLD-065 with the commander's
   credentials, with notarization and stapling; and REQ-BLD-096, the
-  build-time constant of "Install routes".
+  build-time constant of "Install routes". Its v1.21 (mission
+  717a-8-macos-signing, with v1.9): REQ-BLD-117 to 123 supersede
+  REQ-BLD-065 and 096 for local macOS signing, notarization, stapling and
+  manifest signing via `npm run release:sign -- <tag>` and Stage 2 CI
+  verification (D7141-153, D7141-156).
 - The [methodology](../docs/methodology.md) v0.8: a tool version can
   change between acquisitions.
 - [PRIVACY.md](../PRIVACY.md) and [README.md](../README.md) (missions
@@ -654,9 +695,9 @@ Nothing is left to land.
 - A current key and an offline next key (v1.2): dropped by D7141-090; one
   key on the maintainer's machine, and the 12-month rule of REQ-SEC-312
   for a planned rotation.
-- In-app verification of GitHub artifact attestations: deferred; it needs
-  a Sigstore verifier and trusted-root updates, and GitHub documents only
-  `gh` (S14).
+- In-app verification of GitHub artifact attestations: planned for v0.2
+  (D717a-005); it needs a Sigstore verifier and trusted-root updates, and
+  GitHub documents only `gh` (S14).
 - Self-replacing an unsigned macOS app: rejected; Gatekeeper "tracks the
   provenance of files written by downloaded software" (S11), and whether
   the "Open Anyway" exception survives is undocumented.
