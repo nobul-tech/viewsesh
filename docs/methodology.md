@@ -175,10 +175,11 @@ misses (RFC-0013, "Location checks").
   REQ-EXP-003; RFC-0009 REQ-EXP-215).
 - `viewsesh verify <export or store>` recomputes every hash and reports each
   mismatch. In v0.1 it checks a PDF or HTML export's data, not its rendered
-  pages, which RFC-0006 will check; it re-renders a Markdown export
-  ("Markdown export" below). It re-derives records only with the adapter
-  versions its build carries; it checks older parses by their hashes and
-  roots and reports them as not re-derived (RFC-0002 REQ-PRV-035, 081).
+  pages, which [RFC-0006](../rfcs/0006-exports-and-bates-numbering.md) will
+  check; it re-renders a Markdown export ("Markdown export" below). It
+  re-derives records only with the adapter versions its build carries; it
+  checks older parses by their hashes and roots and reports them as not
+  re-derived (RFC-0002 REQ-PRV-035, 081).
 
 ## Rendering and its transformations
 
@@ -246,9 +247,9 @@ differs (RFC-0001 REQ-EXP-025).
 | Method ID | What it derives | Where specified |
 |-----------|-----------------|-----------------|
 | `usage-last-of-group` | The token usage of an API response split over several Claude Code records: the last record of its `message.id` group | RFC-0002 REQ-PRV-038 |
-| `id`, `sidecar-id`, `path-id`, `position` | Links between transcripts and between records: by an ID in the record, an ID in a sidecar, an ID in the occurrence path, or by position | RFC-0003 REQ-ING-014 |
+| `id`, `sidecar-id`, `path-id`, `position` | Links between transcripts and between records: by an ID in the record, an ID in a sidecar, an ID in the occurrence path, or by position | [RFC-0003](../rfcs/0003-ingest-adapters.md) REQ-ING-014 |
 | `markdown-export-v1` | A session's Markdown file from its export data file | RFC-0009; "Markdown export" below |
-| `search-exact-v1`, `search-variants-v1`, `search-spelling-v1`, `search-near-spelling-v1` | Keyword results by tier: exact words, accent and word-form variants, a spelling correction, near spellings | RFC-0012 REQ-SRC-001 to 006, 121 to 130 |
+| `search-exact-v1`, `search-variants-v1`, `search-spelling-v1`, `search-near-spelling-v1` | Keyword results by tier: exact words, accent and word-form variants, a spelling correction, near spellings | [RFC-0012](../rfcs/0012-search.md) REQ-SRC-001 to 006, 121 to 130 |
 | `search-filter-v1` | Records kept by a filter or a `<field>:<value>` operator | RFC-0012 REQ-SRC-100 to 104, 136 to 140 |
 | `search-semantic-v1`, `search-more-like-this-v1` | Semantic results from the named generation's model, and from a record's own vector | RFC-0012 REQ-SRC-015, 020, 148, 155 to 157 |
 | `search-fusion-rrf-v1` | The order of a result list: exact matches first, then reciprocal rank fusion with k = 60 within each group | RFC-0012 REQ-SRC-030, 327 to 332 |

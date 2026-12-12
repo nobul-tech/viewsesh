@@ -13,10 +13,10 @@ Versions:
   717a-3-results-rfc): the architecture that lets v0.2 redesign how
   keyword and semantic results are combined and shown without reworking
   the search legs or the store (D7141-148), from [research 7141-78][r78],
-  plus #42 follow-ups, D40ff-008 actionable failure actions and explicit
-  target versions (session 717a commander decision, to be recorded as
-  D717a-005 by mission 717a-2). v0.1's order is unchanged: REQ-SRC-030
-  stands, now as the one fusion strategy.
+  plus #42 follow-ups, D40ff-008 failure actions and explicit target
+  versions (session 717a commander decision, to be recorded as D717a-005
+  by mission 717a-2). v0.1's order is unchanged: REQ-SRC-030 stands, now
+  as the one fusion strategy.
   - New: REQ-SRC-327, the leg contract (collapse and within-leg dedup
     before places from 1, method IDs, evidence, higher-is-better scores in
     memory only); 328 to 336 and 356, fusion strategies (for the relevance
@@ -27,11 +27,11 @@ Versions:
     and a re-ranking stage that is the identity in v0.1); 337 to 343, the
     result model (typed and versioned, with `order` in `relevance`,
     `newest-first` or `most-recently-added`, `totalResults` and window
-    bounds, every field its consumers show including `REQ-UI-020` time
-    fields and record row hash, statements as typed values, no score, the
-    one input of the app's results view and of the CLI's plain and
-    `--json` output, and a new model matched by IPC request ID when late
-    semantic results arrive); 344 to 354, the relevance harness (a
+    bounds, every field its consumers show including RFC-0001 REQ-UI-020
+    time fields and record row hash, statements as typed values, no
+    score, the one input of the app's results view and of the CLI's plain
+    and `--json` output, and a new model matched by IPC request ID when
+    late semantic results arrive); 344 to 354, the relevance harness (a
     synthetic graded set with `grade >= 1` relevant, the legs run once and
     every strategy over the same lists in memory, defined figures with a
     SplitMix64 paired randomization test, a standard-library Python oracle,
@@ -64,7 +64,9 @@ Versions:
     `search-fusion-rrf-v1` row cites REQ-SRC-030 and 327 to 332 in v0.13)
     and Sources follow. Design reviews f899-5-design-r1 (round 1) and
     72a9-1-design-r2 (round 2, D7141-086 cap: B1 to B6, M1 to M9, N1 to
-    N4) applied.
+    N4) applied. Doc review 72a9-3-docrev-rfc12: realigned Fusion
+    pipeline diagram, consistent spelling and citation style, refilled
+    ragged paragraph and updated Sources.
 - v1.17 (2026-12-10, mission 8070-14-rfc12-pr for orchestrator
   7141-75-spike-amendments): spikes S2 to S5, S8 and the scale
   projection of mission 7141-67, from its proposals checked against its
@@ -91,7 +93,7 @@ Versions:
     1,000, ties by text SHA-256 and window (S4's depths and S3's fetch
     times; the rounding, the cap and the tie rule are design choices); 156
     "the dot product of int8 vectors" -> the float32 query against the
-    dequantised int8 vector, never an integer dot product of codes (S4); 197
+    dequantized int8 vector, never an integer dot product of codes (S4); 197
     "The main process shall start the index process at the lowest OS
     priority" -> the index process sets its own lowest priority before it
     loads a model or starts an index worker (S8); 301 "at least 1 and at
@@ -656,7 +658,7 @@ Terms:
 |----|--------------------|
 | REQ-SRC-020 | Where the setting `search.semantic` is on, viewsesh shall run the semantic leg for each search, embedding the query with the bundled model. [example] |
 | REQ-SRC-155 | Where the setting `search.semantic` is on, the semantic leg shall take the k vectors of the answering generation nearest to the query by Hamming distance between binary codes, ties by text SHA-256 and then window, where k is 400 × (N / 20,000)^(2/3) for the generation's N vectors, rounded up, at least 400 and at most 1,000. [example] |
-| REQ-SRC-156 | Where the setting `search.semantic` is on, the semantic leg shall rescore the candidates of REQ-SRC-155 by the dot product of the float32 query with each candidate's dequantised int8 vector, never by an integer dot product of int8 codes. [example] |
+| REQ-SRC-156 | Where the setting `search.semantic` is on, the semantic leg shall rescore the candidates of REQ-SRC-155 by the dot product of the float32 query with each candidate's dequantized int8 vector, never by an integer dot product of int8 codes. [example] |
 | REQ-SRC-323 | Each semantic result's method label shall say that the result is approximate, found among binary candidates rescored with int8 vectors (REQ-SRC-155, 156). [example] |
 | REQ-SRC-324 | Each generation shall quantize its int8 vectors with per-dimension ranges fixed for its model at build time, each dimension's minimum and maximum over at least 1,000 synthetic calibration texts, clamping values outside them. [example] |
 | REQ-SRC-321 | When a query has at least one upper-case letter and no lower-case letter, the semantic leg shall embed it lower-cased. [example] |
@@ -1238,16 +1240,16 @@ the mapper gave 0 errors.
   8); it re-reads newer blocks when `data_version` on `index/search.db`
   changes.
 - **Scoring.** The float32 query is scored against each candidate's
-  dequantised int8 row (REQ-SRC-156), computed as
+  dequantized int8 row (REQ-SRC-156), computed as
   `sum_d (q_d * step_d) * code_d`, which keeps the ranking of the
-  dequantised row. In S4, granite-97m's int8 rows scored so kept 0.97 to
+  dequantized row. In S4, granite-97m's int8 rows scored so kept 0.97 to
   0.98 of the exact top 10 with no nDCG@10 loss it could measure, while
   an integer dot product of int8 query and row codes kept 0.20 to 0.37 of
   it and lost 42% to 57% of nDCG@10 over both models (S4 sections 1, 4
   and 5). The int8 ranges are each dimension's minimum and maximum over
   a calibration set of at least 1,000 synthetic texts, fixed per model at
   build time, kept in the model manifest and part of the generation key,
-  so an incremental ingest never requantises a stored row; values
+  so an incremental ingest never requantizes a stored row; values
   outside are clamped (REQ-SRC-324; S4 clamped 0.16% of the 97m corpus
   values).
 - **Queries.** Both granite models are cased, and neither forgave typos
@@ -1287,11 +1289,16 @@ tiers'.
 The pipeline, in the search process and in `search` alike:
 
 ```text
-keyword leg -> collapse/dedup -+                                        +-> app: presentation
-                               +-> groups -> strategy -> re-rank -> window -> result model     component (RFC-0011)
-semantic leg -> collapse/dedup -+  (T0      (method ID,  (identity  (offset,  (typed,         +-> CLI: plain lines,
-                                   first)   pure, per    in v0.1)   limit)    versioned,           --json
-                                            group)                            no score)
+keyword leg  -> collapse/dedup -+
+                                +-> groups -> strategy -> re-rank -> window
+semantic leg -> collapse/dedup -+   (T0       (method ID, (identity  (offset,
+                                    first)    pure, per   in v0.1)   limit)
+                                              group)                    |
+  +---------------------------------------------------------------------+
+  v
+result model (typed, versioned, no score)
+  +-> app: presentation component (RFC-0011)
+  +-> CLI: plain lines, --json
 ```
 
 Each leg collapses identical record hashes per session (`search-collapse-v1`,
@@ -1352,7 +1359,7 @@ mapping to `+1` and LSB 1 mapping to `-1`, initialized from a fixed 64-bit
 seed that the harness records. Over 10,000 trials, the two-sided p-value is
 `count / 10000`, where `count` is the number of trials whose absolute mean
 nDCG@10 difference is at least the observed absolute mean difference, so
-both implementations agree within `1e-9` (REQ-SRC-349; D7141-058).
+both implementations agree within 1e-9 (REQ-SRC-349; D7141-058).
 
 ### Show in context
 
@@ -2079,7 +2086,7 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | Property over generated extends chains: one result per record hash per session, at the version REQ-UI-052 opens, with the right count of other versions | REQ-SRC-012, 144, 145 |
 | E2E: opening a result focuses its record in its version with the band matching; Next and Previous Result; Context shows k records before and after in source order for k 1 and 10; More Like This runs without embedding (spy) and labels its results; scope and order, ties by row hash | REQ-SRC-013 to 016, 146 to 149 |
 | DOM tests: "no match by" names each method run and the coverage; result counts, methods and coverage arrive as status messages (accessibility-tree probe); every search control by keyboard alone; labels present as text with colours removed; completions as a combobox with a listbox, operated by keys with focus in the field; after ranking in and after More Like This, focus on the first new result, and Back restoring the list and its focus | REQ-SRC-017 to 019, 106, 107, 150 to 154 |
-| Integration with an injected deterministic test embedder, and with the real model in the nightly job: candidates, rescoring, floor and the 200 limit as specified, k equal to REQ-SRC-155's formula at 1,000, 20,000, 50,000 and 1,900,000 vectors with ties by text SHA-256 and window, rescoring equal to the float query against the dequantised rows and no integer dot product of codes (spy); with the setting off, no query runs the semantic leg (spy) and no semantic label, More Like This control or coverage shows, while the index process embeds and maintains the index as with it on and the search process keeps its model loaded (spy); a change takes effect at the next query without a restart; with the setting on and with it off, the model loads at process start (spy) | REQ-SRC-020, 021, 116, 155 to 160, 162 |
+| Integration with an injected deterministic test embedder, and with the real model in the nightly job: candidates, rescoring, floor and the 200 limit as specified, k equal to REQ-SRC-155's formula at 1,000, 20,000, 50,000 and 1,900,000 vectors with ties by text SHA-256 and window, rescoring equal to the float query against the dequantized rows and no integer dot product of codes (spy); with the setting off, no query runs the semantic leg (spy) and no semantic label, More Like This control or coverage shows, while the index process embeds and maintains the index as with it on and the search process keeps its model loaded (spy); a change takes effect at the next query without a restart; with the setting on and with it off, the model loads at process start (spy) | REQ-SRC-020, 021, 116, 155 to 160, 162 |
 | Unit with an injected test embedder: an all-capitals query is embedded lower-cased and a mixed-case one as typed (spy); a query that REQ-SRC-005 corrects is embedded as corrected; every semantic result's label says it is approximate; int8 codes use the manifest's ranges with a value outside them clamped, and an ingest after a first build leaves every stored int8 row's bytes unchanged; the build's range step, given the injected embedder's vectors for a calibration set, writes each dimension's minimum and maximum and refuses a set of fewer than 1,000 texts | REQ-SRC-321 to 324 |
 | DOM tests: every semantic element carries "semantic (alpha)" | REQ-SRC-022 |
 | Property over generated records: only record text is embedded; tool and harness text and base64 never reach the tokenizer (spy); texts of 512 and 513 tokens give 1 and 3 inputs; a 20,000-token text gives 64 windows and "partly embedded"; identical texts in two records are embedded once | REQ-SRC-023 to 025, 163 to 166 |
@@ -2088,7 +2095,7 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | E2E: Settings shows the index size; Remove Search Index asks, the `index/search.db` files are gone, deleted only after the index process stopped and the search process closed them (spy), and a new index builds | REQ-SRC-029, 171, 172, 315 |
 | Property over generated keyword and semantic lists: order equals a reference implementation of the two groups, ranks counted within each group and the fusion formula, ties by row hash; repeated runs give an identical completed list; no score appears in the DOM, the JSON output or the search index | REQ-SRC-030, 031, 033, 175 |
 | Property over generated legs' lists and options: each leg collapses identical record hashes per session and deduplicates to one entry per canonical record (highest tier in keyword leg) before places from 1, cap and fusion, with higher-is-better in-memory scores; every registered strategy runs per group, returns a total order, the same list on repeated calls and in a fresh process, reads no file, database, setting, clock or random source (spy and a sandboxed call), and keeps every T0 record above every other; `search-fusion-rrf-v1` equals the reference implementation of REQ-SRC-030 with ranks from 1 within each group; `newest-first`, filters alone and REQ-SRC-083's `most-recently-added` list call no strategy (spy); the re-ranking stage returns its input and moves no record between groups; a registry test fails when a strategy's output changes under its old method ID (golden lists per ID), replaced strategies stay in the harness registry, and the app and `search` use only the strategy the build names | REQ-SRC-327 to 336, 356 |
-| Schema test: every result model the app and `search --json` produce over the fixture library validates against the model's JSON Schema for its version and holds `order` (`relevance`, `newest-first` or `most-recently-added`), `totalResults`, window bounds (`offset`, `limit`), every field (including record row hash, `REQ-UI-020` time fields, and `group` present only for `relevance`) and statement kind of REQ-SRC-337 and 338 that the case calls for (`194`, `260`, `262` included); no field named or holding a BM25, similarity or fusion score, and no IPC request ID in `--json`; a schema change that removes or renames a field fails unless the version rises; a renderer and CLI bundle check finds no import of a leg or search-index module; with a semantic leg delayed by a test hook the first model says the leg is pending, the completed list arrives as a second model with the same IPC request ID, and a stale late model with a mismatched request ID is discarded; with sentinel strings in records and queries, no sentinel from a result model reaches a product log, also when a model fails validation or its send fails | REQ-SRC-337 to 343, REQ-SEC-456, 472 |
+| Schema test: every result model the app and `search --json` produce over the fixture library validates against the model's JSON Schema for its version and holds `order` (`relevance`, `newest-first` or `most-recently-added`), `totalResults`, window bounds (`offset`, `limit`), every field (including record row hash, RFC-0001 REQ-UI-020 time fields, and `group` present only for `relevance`) and statement kind of REQ-SRC-337 and 338 that the case calls for (194, 260, 262 included); no field named or holding a BM25, similarity or fusion score, and no IPC request ID in `--json`; a schema change that removes or renames a field fails unless the version rises; a renderer and CLI bundle check finds no import of a leg or search-index module; with a semantic leg delayed by a test hook the first model says the leg is pending, the completed list arrives as a second model with the same IPC request ID, and a stale late model with a mismatched request ID is discarded; with sentinel strings in records and queries, no sentinel from a result model reaches a product log, also when a model fails validation or its send fails | REQ-SRC-337 to 343, REQ-SEC-456, 472 |
 | Harness test in the pull request checks with the injected test embedder, and with the bundled model nightly: the legs run once per query (spy) and every strategy receives the same lists; the TypeScript figures (`grade >= 1` relevant) and SplitMix64 p-values equal the Python oracle's within 1e-9 over the relevance set and over generated qrels and runs (ties, empty runs, queries with no relevant record, runs shorter than 100), and a seeded > 1e-9 delta exits non-zero naming strategy, metric and both values; a seeded strategy that lifts a semantic result above a T0 result, and one that varies between runs, exit non-zero printing the offending strategy, query ID and record pair or differing place; each report names strategy, generation, set version, build and seed; a corpus-tier run writes nothing under the repository, exits non-zero without writing when the output path is omitted or resolves (including via symlink) inside the repository, and prints no query text | REQ-SRC-344 to 354 |
 | E2E with a semantic leg delayed by a test hook and keyword legs of 100 and 400 ms: results show by the earlier deadline, a status message offers the fused list, and shown rows do not move until it is used | REQ-SRC-032, 176, 177 |
 | E2E: search 100 times during the ingest of a generated 1 GB tree, during a reparse, during a migration, during a keyword-index merge and during a Rebuild Keyword Index: every first page within REQ-UI-032's 500 ms on the reference machine, results only from committed sets; a spy shows the search process's own read-only connections, neither `viewsesh.lock` nor `index/search.lock` opened, and no file written outside its own `work/<id>/` under RFC-0013's cache role (its `owner.lock` and SQLite's temporary files), no other process's stale `work/<id>/` deleted (RFC-0013 REQ-PTH-017), its log records relayed to the main process (RFC-0013 REQ-LOG-011), and the core utility process answering no search; the search process starts with the app and its priority reads as normal on each OS | REQ-SRC-110 to 112, 178 to 183 |
@@ -2293,12 +2300,11 @@ RFC-0011 v1.3, `rfcs/README.md`, the methodology). D7141-105 to 114 are
 on `main`, D7141-116 and 117 since pull request 11, and D7141-118, 123,
 125, 126, 129, 131 and 133 since pull request 26. v1.17 set the RFC-0011
 texts below to the default of D7141-147, on `main` since pull request 36;
-"RFC-0011, v1.17's items" lists what RFC-0011 needed (now made in v1.6
-and v1.7).
-The texts keep the IDs they had: since pull request 50, RFC-0002's 2 s
-bound of REQ-SEC-060 is REQ-SEC-096 (and 097 for the incomplete report),
-REQ-STO-029's `SearchIndex` clause is REQ-STO-102, and RFC-0001 REQ-UI-046
-cites REQ-SEC-096 and 097.
+"RFC-0011, v1.17's items" lists what RFC-0011 needed (now made in v1.6 and
+v1.7). The texts keep the IDs they had: since pull request 50, RFC-0002's
+2 s bound of REQ-SEC-060 is REQ-SEC-096 (and 097 for the incomplete
+report), REQ-STO-029's `SearchIndex` clause is REQ-STO-102, and RFC-0001
+REQ-UI-046 cites REQ-SEC-096 and 097.
 
 **[rfcs/README.md](README.md)** (made in this RFC's own pull request,
 11, once 7141-62's had merged):
@@ -2528,11 +2534,10 @@ entry.
 - Spike S1 of mission 7141-67, [research 7141-67 S1][s1] v1.2, sections 1
   to 9: runtime, permission model, macOS hardened runtime, load and embed
   timings, embedding hashes.
-- [docs/decisions.md](../docs/decisions.md): D7141-105 to 114, 116 and
-  117, and the decisions named in Motivation; D7141-118 (an MCP server
-  over stdio in its own v0.2 RFC; RFI 7141-102) and D7141-123 (the
-  setting gates queries only) as relayed by session commander 7141, not
-  yet recorded there.
+- [docs/decisions.md](../docs/decisions.md): D7141-105 to 114, 116 to
+  118, 123, and the decisions named in Motivation (D7141-118: an MCP
+  server over stdio in its own v0.2 RFC, RFI 7141-102; D7141-123: the
+  setting gates queries only).
 - The commander's prompts of 2026-12-09, quoted in Motivation, from
   session 64a39e81's transcript.
 - Design reviews 2e00-2 (round 1) and 2e00-3 (round 2) of pull request
@@ -2584,12 +2589,14 @@ entry.
   [RFC-0013](0013-application-files-and-logging.md) as accepted by pull
   request 50 (D7141-159, 162): REQ-SEC-096 and 097, REQ-STO-102,
   REQ-PTH-017 and 036.
-- Research [7141-78][r78], `docs/research/7141-78-results-arch.md`
-  (mission 7141-78-results-arch, 2026-12-09, verified by f899-2-verify).
-- D40ff-008 (actionable failure conditions in every decision and
-  requirement) in [docs/decisions.md](../docs/decisions.md), and the
-  session 717a commander decision on explicit target versions (2026-12-12,
-  to be recorded as D717a-005 by mission 717a-2).
+- Research [7141-78][r78] v1.3 (mission 7141-78-results-arch, 2026-12-09,
+  verified by f899-2-verify).
+- D7141-148 (modular v0.1 result architecture; deep aggregation and
+  presentation work in v0.2) and D40ff-008 (actionable failure conditions
+  in every decision and requirement) in
+  [docs/decisions.md](../docs/decisions.md), and the session 717a
+  commander decision on explicit target versions (2026-12-12, to be
+  recorded as D717a-005 by mission 717a-2).
 
 [s1]: ../docs/research/7141-67-s1-wasm-runtime.md
 [s2]: ../docs/research/7141-67-s2-throughput.md
