@@ -9,25 +9,31 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 [docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
 agents reading this repository.
 
-v1.20 (2026-12-10): row for 40ff-1 (mission 40ff-1-agy-mech); doc review
-e995-2-docrev-readme added e995-1-docrev-mech among those who touched the notes
-and refilled this paragraph. v1.19 (2026-12-10): the 7141-67 S2, S3, S4, S5 and
-S8 rows and the 7141-79 row are cited by RFC-0012 v1.17 (missions
-8070-14-rfc12-pr and 8070-17-pr42-mac, PR #42); doc review 8070-14-7-doc-readme
-added the pull request to the 7141-67 rows, as in the 7141-65 rows, and
-8070-17-pr42-mac gave the 7141-79 row its Cited by; missions 8070-16-pr42-fix
-and 8070-17-pr42-mac numbered this entry after main's. v1.18: row for 7141-79
-(mission 7141-79-mac-perf), and ddbc-5-review among those who touched the notes.
-v1.17: the 7141-65 export memory row names the note's v1.3, job 148598447763's
-result, its evidence check and its markers (mission 7141-75-spike-amendments,
-delegate 8070-15-export-v13), and 8070-15-1-evidence and 8070-15-3-docrev-note
-join those who touched the notes; doc review 8070-15-2-docrev-index added
-7141-75-spike-amendments among those who added markers and refilled this
-paragraph. v1.16 (2026-12-09): row for 7141-78 (mission 7141-78-results-arch,
-written by its delegate f899-1-research, verified by f899-2-verify); doc review
-f899-4-docrev-index numbered this entry after main's v1.15, added f899-2-verify
-and f899-3-docrev-note among those who touched the notes, made the row's Cited
-by cell say that no RFC cites the note yet, and refilled this paragraph. v1.15
+v1.21 (2026-12-12): the 7141-78 row is cited by RFC-0011 v1.7 and RFC-0012
+v1.18 (missions 7141-78-results-arch and 717a-3-results-rfc); doc review
+72a9-6-docrev-rindex added 7141-78's v1.3 `Since` markers and
+7141-78-results-arch among those who added markers, updated the 40ff-1 row's
+Cited by for RFC-0004 v1.21, RFC-0005 v1.9, RFC-0007 v1.4 and RFC-0014 v1.3,
+and refilled this paragraph. v1.20 (2026-12-10): row for 40ff-1 (mission
+40ff-1-agy-mech); doc review e995-2-docrev-readme added e995-1-docrev-mech
+among those who touched the notes and refilled this paragraph. v1.19
+(2026-12-10): the 7141-67 S2, S3, S4, S5 and S8 rows and the 7141-79 row are
+cited by RFC-0012 v1.17 (missions 8070-14-rfc12-pr and 8070-17-pr42-mac, PR
+#42); doc review 8070-14-7-doc-readme added the pull request to the 7141-67
+rows, as in the 7141-65 rows, and 8070-17-pr42-mac gave the 7141-79 row its
+Cited by; missions 8070-16-pr42-fix and 8070-17-pr42-mac numbered this entry
+after main's. v1.18: row for 7141-79 (mission 7141-79-mac-perf), and
+ddbc-5-review among those who touched the notes. v1.17: the 7141-65 export
+memory row names the note's v1.3, job 148598447763's result, its evidence check
+and its markers (mission 7141-75-spike-amendments, delegate 8070-15-export-v13),
+and 8070-15-1-evidence and 8070-15-3-docrev-note join those who touched the
+notes; doc review 8070-15-2-docrev-index added 7141-75-spike-amendments among
+those who added markers and refilled this paragraph. v1.16 (2026-12-09): row
+for 7141-78 (mission 7141-78-results-arch, written by its delegate
+f899-1-research, verified by f899-2-verify); doc review f899-4-docrev-index
+numbered this entry after main's v1.15, added f899-2-verify and
+f899-3-docrev-note among those who touched the notes, made the row's Cited by
+cell say that no RFC cites the note yet, and refilled this paragraph. v1.15
 (2026-12-09): row for 7141-80's Cursor context probe (mission
 7141-80-cursor-context). v1.14 (2026-12-10): rows for the seven 7141-67 search
 spike notes; doc review 43b2-8-docrev added their evidence and doc reviewers
@@ -84,8 +90,8 @@ mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
   memory note's v1.3, ddbc-5-review the 7141-79 note, and e995-1-docrev-mech the
   40ff-1 note. 7141-18 added the first markers; later ones came with the
   decisions they cite, or from leak check 7141-27, missions 7141-46, 7141-64,
-  7141-72, 7141-73 and 7141-75-spike-amendments, and reviewers 4647-7, 4647-8
-  and f899-2-verify.
+  7141-72, 7141-73, 7141-75-spike-amendments and 7141-78-results-arch, and
+  reviewers 4647-7, 4647-8 and f899-2-verify.
 
 ## Index
 
@@ -127,10 +133,10 @@ counts the "adopt now" verdicts the verifier lowered.
 | [7141-69](7141-69-paths-logging.md) | 7141-69-paths-logging | 2026-12-09 | Where viewsesh keeps its files and how it logs on macOS, Windows and Linux: each OS's guidance; what Electron, Chromium, Node and SQLite write; OS indexers, backups, cloud sync and antivirus; logging practice; how one design stays uniform; and the RFC changes and questions that follow | ccea-6-verify: 68 / 0 / 0, on the findings of delegates ccea-1 to ccea-5 that the note is built from, not on the note itself | `Since` for RFC-0012's `index/` directory (amendment A6) | [RFC-0013][rfc13] |
 | [7141-71](7141-71-agent-harness.md) | 7141-71-agent-harness | 2026-12-09 | Keeping coding agents on decisions, principles and requirements per product area; testing and evaluating harness artifacts; enforcing TDD; proposed RFC-0005, RFC-0008 and harness-evaluation RFC changes | 05fc-7-verify: 93 / 7 / 3, the refuted and unsourced claims corrected in v1.1 | none | [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0014][rfc14]; [agentic development][agentic] v1.15 |
 | [7141-74](7141-74-runner-spikes.md) | fef5-1-runner-spikes and fef5-10-mapped-drive for 7141-74-files-logging-rfc | 2026-12-09 | Eight spikes on GitHub-hosted runners for RFC-0013: flushes under Node's permission model, where `node:sqlite` puts its temporary files, Windows ACLs, attributes, temporary directories and Windows Search, Time Machine and Spotlight, Linux file systems, the files Electron 45.6.2 writes under the proposed layout, and how Windows and Linux network shares look to the location checks | no independent verifier; the authors checked each value against the job logs of runs 48409986532 and 48423372802, and 7141-74 re-read S3 (b), S4 and S7 in them | none | [RFC-0013][rfc13] |
-| [7141-78](7141-78-results-arch.md) | 7141-78-results-arch (f899-1-research) | 2026-12-09 | Aggregating and presenting keyword and semantic search results: fusion methods and engine defaults, local re-rankers, presentation patterns, offline evaluation and evidence-work constraints; whether RFC-0012's two-group fusion suits evidence work, what v0.1's architecture needs for v0.2's redesign (D7141-148), and a v0.2 plan | f899-2-verify: 80 / 12 / 5, the refuted claims corrected in v1.1 | Errata for F7, F8, F19, F21, P10, X2, R1, R2, R11, R13, R18 and R20 | none yet; amendments to [RFC-0011][rfc11] and [RFC-0012][rfc12] planned by mission 7141-78-results-arch |
+| [7141-78](7141-78-results-arch.md) | 7141-78-results-arch (f899-1-research) | 2026-12-09 | Aggregating and presenting keyword and semantic search results: fusion methods and engine defaults, local re-rankers, presentation patterns, offline evaluation and evidence-work constraints; whether RFC-0012's two-group fusion suits evidence work, what v0.1's architecture needs for v0.2's redesign (D7141-148), and a v0.2 plan | f899-2-verify: 80 / 12 / 5, the refuted claims corrected in v1.1 | Errata for F7, F8, F19, F21, P10, X2, R1, R2, R11, R13, R18 and R20; `Since` for PR #32 putting spike S4 on `main` (sections 3.6 and 5, Sources) | [RFC-0011][rfc11] v1.7, [RFC-0012][rfc12] v1.18 |
 | [7141-79](7141-79-mac-perf.md) | 7141-79-mac-perf (delegates ddbc-1 to ddbc-4) | 2026-12-10 | blink-8M beside granite-97m on the commander's Mac: embedding speed at 1 to 8 threads and workers, load time, first-build projections, quality on S4's labelled set and six real sessions (counts and scores only), a blink-first index that granite replaces; the Mac reference numbers for the semantic and keyword legs at 84,000 to 5,000,000 vectors and records, and RFC-0001's rendering targets at 120 Hz; answers RFI 7141-126 with a proposal | ddbc-5-review: 81 / 14 / 7, 13 refuted claims corrected in v1.1 and one rebutted in its Verification section | none | [RFC-0012][rfc12] v1.17 (PR #42); numbers sent to the missions amending [RFC-0001][rfc1] |
 | [7141-80](7141-80-cursor-context.md) | 7141-80-cursor-context | 2026-12-09 | First live probe of what the Cursor agent CLI holds in context here: guides and rules loaded at start and on reading a file in each directory, the effect of `.cursor/cli.json` and `.cursorignore`, and the always-loaded size against RFC-0014's budget | no independent verifier; figures read from the probe outputs and counted on the files | none | [RFC-0014][rfc14] |
-| [40ff-1](40ff-1-agy-mech-mechanisms.md) | 40ff-1-agy-mech | 2026-12-10 | How Antigravity (App 2.0 and `agy` CLI 1.5.28) loads rules, includes and skills, runs hooks, defines subagents, enforces permissions and deny rules, exposes attestation signals and runs headless `-p` evaluations, from its docs and local probes | no independent verifier; every live claim checked against the fetched doc pages and probes 1 to 6; doc-reviewed | none | none yet; planned for [RFC-0004][rfc4], [RFC-0005][rfc5], [RFC-0007][rfc7], [RFC-0008][rfc8] and [RFC-0014][rfc14] |
+| [40ff-1](40ff-1-agy-mech-mechanisms.md) | 40ff-1-agy-mech | 2026-12-10 | How Antigravity (App 2.0 and `agy` CLI 1.5.28) loads rules, includes and skills, runs hooks, defines subagents, enforces permissions and deny rules, exposes attestation signals and runs headless `-p` evaluations, from its docs and local probes | no independent verifier; every live claim checked against the fetched doc pages and probes 1 to 6; doc-reviewed | none | [RFC-0004][rfc4] v1.21, [RFC-0005][rfc5] v1.9, [RFC-0007][rfc7] v1.4, [RFC-0014][rfc14] v1.3; planned for [RFC-0008][rfc8] |
 
 [decisions]: ../decisions.md
 [rfcs]: ../../rfcs/README.md
