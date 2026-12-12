@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 18 |
-| Requirement still untested | 60 |
+| Requirement with passing test | 20 |
+| Requirement still untested | 58 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -99,8 +99,8 @@
 | `harness` | `HRN-5` | `REQ-HRN-067` | passing | Write every agent-facing instruction in plain, positive prose without uppercase booster words or negated openings. |
 | `tests` | `TST-1` | `REQ-HRN-030` | passing | Generate every committed fixture from fixtures/synthetic/generators/ and keep MANIFEST.json SHA-256 entries current. |
 | `tests` | `TST-2` | `REQ-HRN-031` | passing | Embed the designated synthetic marker inside every committed transcript record under fixtures/synthetic/. |
-| `tests` | `TST-3` | `REQ-BLD-043` | untested | Name every requirement test with its REQ-* ID and commit the failing test before writing production code. |
-| `tests` | `TST-4` | `REQ-BLD-045` | untested | Preserve existing passing tests and assertion counts, documenting any required test edit under Test changes in the PR body. |
+| `tests` | `TST-3` | `REQ-BLD-043` | passing | Name every requirement test with its REQ-* ID and commit the failing test before writing production code. |
+| `tests` | `TST-4` | `REQ-BLD-045` | passing | Preserve existing passing tests and assertion counts, documenting any required test edit under Test changes in the PR body. |
 | `tests` | `TST-5` | `REQ-BLD-077` | untested | Restrict Python test oracles to Python 3 standard-library modules and local test/oracles/ helpers run in isolated mode. |
 | `rfcs` | `RFC-1` | `review` | review | Assign a new requirement ID when revising a requirement in an Accepted RFC, starting the superseded row with Superseded by and the new ID (D7141-041). |
 | `rfcs` | `RFC-2` | `REQ-BLD-039` | passing | Allocate each new requirement ID inside the range reserved for its RFC in rfcs/README.md. |
