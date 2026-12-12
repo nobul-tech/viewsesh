@@ -1024,16 +1024,25 @@ test('REQ-HRN-048 REQ-HRN-049 rejects unresolved references, duplicate invariant
     ['D9999-999', { paths: p, decisions: ['D9999-999'] }, 'unresolved decision'],
     ['P99', { paths: p, principles: ['P99'] }, 'unresolved principle'],
     ['REQ-ING-999', { paths: p, invariants: [{ id: 'INV-INGEST', rule: 'R.', check: 'REQ-ING-999' }] }, 'unresolved req'],
+    ['REQ-ING-998', { paths: p, body: '# Ingest\n\nFollow `REQ-ING-998`.\n' }, 'unresolved body req'],
+    ['REQ-ING-999', { paths: p, body: '# Ingest\n\nFollow `REQ-ING-001` to `999`.\n' }, 'unresolved body req range'],
+    [
+      'REQ-ING-997',
+      { paths: p, invariants: [{ id: 'INV-INGEST', rule: 'Hold `REQ-ING-001` to `REQ-ING-997`.', check: 'REQ-ING-001' }] },
+      'unresolved invariant range',
+    ],
     ['docs/missing.md', { paths: p, readFirst: ['docs/missing.md'] }, 'missing read-first file'],
     ['HR-1', { paths: p, invariants: [{ id: 'HR-1', rule: 'Dup.', check: 'REQ-ING-001' }] }, 'duplicate invariant ID'],
   ];
   for (const [needle, opts, label] of cases) {
     failTree(t, fullModeTree({ 'agents/rules/ingest.md': makeAreaRule('ingest', opts) }), label, ['REQ-HRN-048', 'agents/rules/ingest.md', needle]);
   }
+  const validRange = makeAreaRule('ingest', { paths: p, body: '# Ingest\n\nFollow `REQ-ING-001` to `002` and `REQ-ING-001` to `REQ-ING-002`.\n' });
+  assert.equal(syncTree(t, fullModeTree({ 'agents/rules/ingest.md': validRange })).ok, true, 'valid body requirement ranges pass');
   const r4000 = makeAreaRule('ingest', { paths: p, body: padToLength('# Ingest\n\n', 4000) });
   assert.equal(syncTree(t, fullModeTree({ 'agents/rules/ingest.md': r4000 })).ok, true, '4000-char area rule body passes');
   const r4001 = makeAreaRule('ingest', { paths: p, body: padToLength('# Ingest\n\n', 4001) });
-  failTree(t, fullModeTree({ 'agents/rules/ingest.md': r4001 }), '4001-char area rule body', ['REQ-HRN-049', 'agents/rules/ingest.md']);
+  failTree(t, fullModeTree({ 'agents/rules/ingest.md': r4001 }), '4001-char area rule body', ['REQ-HRN-049', 'agents/rules/ingest.md', /trim|move/i]);
 });
 
 test('REQ-HRN-050 REQ-HRN-051 REQ-HRN-052 validates hard-rules.json against AGENTS.md and generates rule-checks.md and REVIEW.md', (t) => {
@@ -1065,10 +1074,30 @@ test('REQ-HRN-050 REQ-HRN-051 REQ-HRN-052 validates hard-rules.json against AGEN
   failTree(t, fullModeTree({ 'agents/hard-rules.json': orphanJson }), 'orphan hard-rules entry', ['REQ-HRN-051', /HR-99|Orphan rule/]);
 });
 
-test('REQ-HRN-058 REQ-HRN-059 REQ-HRN-284 validates skill frontmatter, required skills verify and tdd, and required saved prompts', (t) => {
-  const verifyMd = '---\nname: verify\ndescription: Run repo verification checks.\n---\n\n# Verify\n';
-  const tddMd = '---\nname: tdd\ndescription: Red-green requirement workflow.\n---\n\n# TDD\n';
-  assert.equal(syncTree(t, fullModeTree({ 'agents/skills/verify/SKILL.md': verifyMd, 'agents/skills/tdd/SKILL.md': tddMd })).ok, true, 'valid skills pass');
+test('REQ-HRN-058 REQ-HRN-059 REQ-HRN-284 validates skill frontmatter, target-version, required skills verify and tdd, and required saved prompts', (t) => {
+  const verifyMd = '---\nname: verify\ntarget-version: v0.0\ndescription: Run repo verification checks.\n---\n\n# Verify\n';
+  const tddMd = '---\nname: tdd\ntarget-version: v0.0\ndescription: Red-green requirement workflow.\n---\n\n# TDD\n';
+  const v01Md = '---\nname: extra\ntarget-version: v0.1\ndescription: Scheduled v0.1 skill.\n---\n\n# Extra\n';
+  assert.equal(
+    syncTree(t, fullModeTree({ 'agents/skills/verify/SKILL.md': verifyMd, 'agents/skills/tdd/SKILL.md': tddMd, 'agents/skills/extra/SKILL.md': v01Md })).ok,
+    true,
+    'valid v0.0 and v0.1 skills pass',
+  );
+
+  const noTv = '---\nname: extra\ndescription: Missing target-version.\n---\n\n# Extra\n';
+  failTree(
+    t,
+    fullModeTree({ 'agents/skills/verify/SKILL.md': verifyMd, 'agents/skills/tdd/SKILL.md': tddMd, 'agents/skills/extra/SKILL.md': noTv }),
+    'missing skill target-version',
+    ['REQ-HRN-284', 'agents/skills/extra/SKILL.md', /v0\.0.*v0\.1/],
+  );
+  const badTv = '---\nname: extra\ntarget-version: deferred\ndescription: Unversioned deferred bucket.\n---\n\n# Extra\n';
+  failTree(
+    t,
+    fullModeTree({ 'agents/skills/verify/SKILL.md': verifyMd, 'agents/skills/tdd/SKILL.md': tddMd, 'agents/skills/extra/SKILL.md': badTv }),
+    'unversioned deferred skill target-version',
+    ['REQ-HRN-284', 'agents/skills/extra/SKILL.md', 'deferred'],
+  );
 
   const badName = '---\nname: wrong\ndescription: Desc.\n---\n\n# Extra\n';
   failTree(t, baseTree({ 'agents/skills/extra/SKILL.md': badName }), 'mismatched skill name', ['REQ-HRN-058', 'agents/skills/extra/SKILL.md']);
@@ -1127,12 +1156,12 @@ test('REQ-HRN-250 REQ-HRN-251 REQ-HRN-252 REQ-HRN-253 REQ-HRN-254 validates the 
   const p2000 = makeProfile('researcher', ['{brief}'], [], 100000, padToLength('## Researcher\n\n', 2000));
   assert.equal(syncTree(t, fullProfilesTree({ 'agents/profiles/researcher.md': p2000 })).ok, true, '2000-char body passes');
   const p2001 = makeProfile('researcher', ['{brief}'], [], 100000, padToLength('## Researcher\n\n', 2001));
-  failTree(t, fullProfilesTree({ 'agents/profiles/researcher.md': p2001 }), '2001-char body', ['REQ-HRN-252', 'researcher.md']);
+  failTree(t, fullProfilesTree({ 'agents/profiles/researcher.md': p2001 }), '2001-char body', ['REQ-HRN-252', 'researcher.md', /trim|move/i]);
 
   const decLen = FIXTURE_DECISIONS.length;
   const scTree = (b: number) => fullProfilesTree({ 'agents/profiles/session-commander.md': makeProfile('session-commander', ['docs/decisions.md'], [], b) });
   assert.equal(syncTree(t, scTree(decLen)).ok, true, 'exact profile budget passes');
-  failTree(t, scTree(decLen - 1), 'over profile budget', ['REQ-HRN-254', 'docs/decisions.md', String(decLen)]);
+  failTree(t, scTree(decLen - 1), 'over profile budget', ['REQ-HRN-254', 'docs/decisions.md', String(decLen), /move|scope|raise/i]);
 
   const rfcLen = FIXTURE_RFC_0001.length;
   const rwTree = (b: number) => fullProfilesTree({ 'agents/profiles/rfc-writer.md': makeProfile('rfc-writer', ['{rfc}'], [], b) });
