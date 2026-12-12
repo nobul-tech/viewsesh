@@ -5,7 +5,8 @@
   "generator": "fixtures/synthetic/generators/cursor-cli.ts",
   "requirements": [
     "REQ-ING-004",
-    "REQ-ING-012"
+    "REQ-ING-012",
+    "REQ-ING-031"
   ],
   "purpose": "A plain agent CLI transcript alone, with no store beside it.",
   "inputs": [

@@ -5,7 +5,9 @@
   "generator": "fixtures/synthetic/generators/codex.ts",
   "requirements": [
     "REQ-ING-020",
-    "REQ-ING-018"
+    "REQ-ING-036",
+    "REQ-ING-018",
+    "REQ-DED-009"
   ],
   "purpose": "A cold rollout compressed in place to .jsonl.zst: claimed by codex as a preserved file and never decompressed.",
   "inputs": [],
@@ -23,7 +25,7 @@
   ],
   "expected": {
     "status": "pending-adapter",
-    "records": "No record and no transcript identity: the file is stored byte for byte as a preserved file (REQ-DED-009, REQ-ING-020); its SHA-256 is that of the compressed bytes.",
+    "records": "Stored byte for byte as a preserved file with identity preserved:<file hash>, one byte-range record covering the whole file and a preserved observation (REQ-DED-009, REQ-ING-020); never decompressed (REQ-ING-036), and its SHA-256 is that of the compressed bytes.",
     "manifest": "pending-adapter"
   }
 }

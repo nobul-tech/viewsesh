@@ -36,7 +36,7 @@ function conversationDb(): CaseSpec {
     harness: HARNESS,
     name: 'conversation-db',
     generator: GENERATOR,
-    requirements: ['REQ-ING-006', 'REQ-ING-007', 'REQ-ING-010', 'REQ-ING-012'],
+    requirements: ['REQ-ING-006', 'REQ-ING-007', 'REQ-ING-009', 'REQ-ING-010', 'REQ-ING-012', 'REQ-ING-025', 'REQ-ING-026', 'REQ-ING-029', 'REQ-ING-030'],
     purpose:
       'A CLI conversations/<cascade_id>.db set of two turns with a failed tool step (GENERIC, status ERROR, error_details), a transient API error (ERROR_MESSAGE, source SYSTEM) and a resumed turn (USER_INPUT then SYSTEM_MESSAGE), as research 7141-17 section 8.6 lists.',
     expected:
@@ -58,8 +58,14 @@ function missingRequiredTable(): CaseSpec {
   const rng = new Rng(seed);
   const lackingId = fixtureUuid(seed, 'cascade-without-steps');
   const extraId = fixtureUuid(seed, 'cascade-with-extra-table');
+  const emptyMetaId = fixtureUuid(seed, 'cascade-without-meta-row');
+  const blankCascadeId = fixtureUuid(seed, 'cascade-with-empty-id');
+  const duplicateMetaId = fixtureUuid(seed, 'cascade-with-two-meta-rows');
   const lackingSteps = makeSteps(rng.fork('steps-lacking'), SHORT_SCRIPT, rng.range(3600, 7200) * 1000);
   const extraSteps = makeSteps(rng.fork('steps-extra'), SHORT_SCRIPT, rng.range(3600, 7200) * 1000);
+  const emptyMetaSteps = makeSteps(rng.fork('steps-empty-meta'), SHORT_SCRIPT, rng.range(3600, 7200) * 1000);
+  const blankSteps = makeSteps(rng.fork('steps-blank-id'), SHORT_SCRIPT, rng.range(3600, 7200) * 1000);
+  const dupSteps = makeSteps(rng.fork('steps-dup-meta'), SHORT_SCRIPT, rng.range(3600, 7200) * 1000);
   const extraRows = [0, 1].map((i) => ({
     key: `${words(rng, 1)}-${i}`,
     value: encode([{ no: 1, bytes: words(rng, 3) }]),
@@ -68,14 +74,18 @@ function missingRequiredTable(): CaseSpec {
     harness: HARNESS,
     name: 'missing-required-table',
     generator: GENERATOR,
-    requirements: ['REQ-ING-005', 'REQ-ING-006'],
-    purpose: 'Two CLI sets: one without the required steps table (REQ-ING-005), and one complete set with an eighth table that no adapter knows (REQ-ING-006).',
+    requirements: ['REQ-ING-005', 'REQ-ING-006', 'REQ-ING-024', 'REQ-ING-025', 'REQ-ING-026'],
+    purpose:
+      'Five CLI sets: one without the required steps table (REQ-ING-005), three with missing, empty or duplicate trajectory_meta identity rows (REQ-ING-024), ' +
+      'and one complete set with an eighth table that no adapter knows (REQ-ING-006, 025, 026).',
     expected:
-      `Set ${lackingId}: no record; stored with a no-identity observation. ` +
+      `Sets ${lackingId} (no steps table), ${emptyMetaId} (no trajectory_meta row), ${blankCascadeId} (empty cascade_id) and ${duplicateMetaId} (two trajectory_meta rows): ` +
+      'no record; stored with a no-identity observation (REQ-ING-024, REQ-DED-008). ' +
       `Set ${extraId}: identity antigravity:${extraId}; records as in conversation-db, plus one sqlite-row record per row of ${EXTRA_TABLE} (kind viewsesh-fixture-extra, role harness, no timestamp), in table-name byte order.`,
     notes: [
       ...SQL_NOTES,
-      `The set without steps keeps trajectory_meta and the five other tables; its gen_metadata and executor_metadata rows still describe a short turn. The extra table ${EXTRA_TABLE} (key text, value blob) is synthetic; no real store has it.`,
+      `The set without steps keeps trajectory_meta and the five other tables; its gen_metadata and executor_metadata rows still describe a short turn. ` +
+        `The three bad-identity sets keep all seven tables with 0, 1 (empty cascade_id) and 2 trajectory_meta rows. The extra table ${EXTRA_TABLE} (key text, value blob) is synthetic; no real store has it.`,
     ],
     files: [
       {
@@ -85,6 +95,25 @@ function missingRequiredTable(): CaseSpec {
       {
         path: `input/conversations/${extraId}.db.sql`,
         content: conversationSql(rng.fork('sql-extra'), seed, extraId, extraSteps, { extra: { name: EXTRA_TABLE, rows: extraRows } }),
+      },
+      {
+        path: `input/conversations/${emptyMetaId}.db.sql`,
+        content: conversationSql(rng.fork('sql-empty-meta'), `${seed}/empty-meta`, emptyMetaId, emptyMetaSteps, { trajectoryMetaRows: [] }),
+      },
+      {
+        path: `input/conversations/${blankCascadeId}.db.sql`,
+        content: conversationSql(rng.fork('sql-blank-id'), `${seed}/blank-id`, blankCascadeId, blankSteps, {
+          trajectoryMetaRows: [{ trajectoryId: fixtureUuid(`${seed}/blank-id`, 'trajectory'), cascadeId: '' }],
+        }),
+      },
+      {
+        path: `input/conversations/${duplicateMetaId}.db.sql`,
+        content: conversationSql(rng.fork('sql-dup-meta'), `${seed}/dup-meta`, duplicateMetaId, dupSteps, {
+          trajectoryMetaRows: [
+            { trajectoryId: fixtureUuid(`${seed}/dup-meta`, 'trajectory-1'), cascadeId: duplicateMetaId },
+            { trajectoryId: fixtureUuid(`${seed}/dup-meta`, 'trajectory-2'), cascadeId: duplicateMetaId },
+          ],
+        }),
       },
     ],
   };
@@ -104,7 +133,7 @@ function plainTranscripts(): CaseSpec {
     harness: HARNESS,
     name: 'plain-transcripts',
     generator: GENERATOR,
-    requirements: ['REQ-ING-004', 'REQ-ING-006', 'REQ-ING-008', 'REQ-ING-012'],
+    requirements: ['REQ-ING-004', 'REQ-ING-006', 'REQ-ING-008', 'REQ-ING-012', 'REQ-ING-028', 'REQ-ING-031', 'REQ-ING-033'],
     purpose:
       'The CLI plain transcripts of one conversation: transcript.jsonl (tool arguments as strings) and transcript_full.jsonl (arguments with their JSON types), sharing line 1, and their byte-identical chunk copies (7141-17 sections 5 and 6.3).',
     expected:
@@ -178,7 +207,7 @@ function overviewTxt(): CaseSpec {
     harness: HARNESS,
     name: 'overview-txt',
     generator: GENERATOR,
-    requirements: ['REQ-ING-004', 'REQ-ING-012'],
+    requirements: ['REQ-ING-004', 'REQ-ING-012', 'REQ-ING-031'],
     purpose:
       'An App-store overview.txt (7141-3 section 2.2): JSON Lines in the transcript schema holding only the USER_INPUT and PLANNER_RESPONSE steps, so step_index has gaps.',
     expected:
@@ -206,11 +235,11 @@ function pbPreserved(): CaseSpec {
     harness: HARNESS,
     name: 'pb-preserved',
     generator: GENERATOR,
-    requirements: ['REQ-ING-019', 'REQ-DED-009'],
+    requirements: ['REQ-ING-019', 'REQ-ING-035', 'REQ-DED-009'],
     purpose:
       'Legacy App conversations/<id>.pb and implicit/<id>.pb files as random bytes: the adapter claims and preserves them, holds no key and decrypts nothing (D7141-025).',
     expected:
-      'Both files claimed by antigravity as preserved files: stored byte for byte with their hashes, no record, no transcript identity, and no decryption attempt.',
+      'Both files claimed by antigravity as preserved files: stored byte for byte with identity preserved:<file hash>, one byte-range record covering the whole file and a preserved observation (REQ-DED-009), with no key read and no decryption attempted (REQ-ING-035).',
     notes: [
       'Both .pb files are random bytes from Rng, built at test time and never committed (README rule 5; a .pb name is G1 in the corpus guard). No encryption is reproduced: they are not AES-256-GCM output of any plaintext, so no key could open them.',
       'Marker: none; the files are random bytes with no record shape and are never committed.',
@@ -273,7 +302,7 @@ function sidecars(): CaseSpec {
     harness: HARNESS,
     name: 'sidecars',
     generator: GENERATOR,
-    requirements: ['REQ-ING-003', 'REQ-ING-008', 'REQ-ING-015'],
+    requirements: ['REQ-ING-003', 'REQ-ING-008', 'REQ-ING-015', 'REQ-ING-034'],
     purpose:
       'One file for each antigravity sidecar pattern of RFC-0003 "Claim rules": messages, step outputs, task logs, artifacts with resolved versions and metadata, and an annotation.',
     expected:
@@ -309,4 +338,33 @@ function sidecars(): CaseSpec {
   };
 }
 
-export const cases: CaseSpec[] = [conversationDb(), missingRequiredTable(), plainTranscripts(), overviewTxt(), pbPreserved(), sidecars()];
+function unknownRole(): CaseSpec {
+  const seed = `${HARNESS}/unknown-role`;
+  const rng = new Rng(seed);
+  const cascadeId = fixtureUuid(seed, 'cascade');
+  const steps = makeSteps(rng.fork('steps'), SHORT_SCRIPT, rng.range(3600, 7200) * 1000);
+  // Put an unknown source value on a non-GENERIC step (index 1 is PLANNER_RESPONSE) so role falls back to `none`.
+  steps[1] = { ...steps[1], sourceCodeOverride: 99, sourceNameOverride: 'CUSTOM_ROLE' };
+  const logs = `input/brain/${cascadeId}/.system_generated/logs`;
+  return {
+    harness: HARNESS,
+    name: 'unknown-role',
+    generator: GENERATOR,
+    requirements: ['REQ-ING-007', 'REQ-ING-012', 'REQ-ING-031'],
+    purpose:
+      'A CLI conversation set and plain transcript where a non-GENERIC step carries an unknown source role outside the six canonical roles (RFC-0003 test plan, REQ-ING-007).',
+    expected:
+      `In conversations/${cascadeId}.db, step 1 (PLANNER_RESPONSE, metadata field 3 = 99) gets role none and keeps its bytes; ` +
+      'in transcript.jsonl, line 2 (source "CUSTOM_ROLE") gets role none and keeps the source value in its record bytes; all other steps map as usual.',
+    notes: [
+      ...SQL_NOTES,
+      `Plain transcript marker: top-level key ${MARKER_KEY} = ${MARKER} on every line. Source code 99 and name CUSTOM_ROLE are synthetic unknown-role values.`,
+    ],
+    files: [
+      { path: `input/conversations/${cascadeId}.db.sql`, content: conversationSql(rng.fork('sql'), seed, cascadeId, steps) },
+      { path: `${logs}/transcript.jsonl`, content: jsonl(steps.map((s) => transcriptLine(s, true))) },
+    ],
+  };
+}
+
+export const cases: CaseSpec[] = [conversationDb(), missingRequiredTable(), plainTranscripts(), overviewTxt(), pbPreserved(), sidecars(), unknownRole()];

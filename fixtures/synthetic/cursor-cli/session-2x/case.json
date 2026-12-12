@@ -11,7 +11,12 @@
     "REQ-ING-012",
     "REQ-ING-014",
     "REQ-ING-015",
-    "REQ-ING-017"
+    "REQ-ING-017",
+    "REQ-ING-025",
+    "REQ-ING-026",
+    "REQ-ING-030",
+    "REQ-ING-031",
+    "REQ-ING-034"
   ],
   "purpose": "An agent CLI 2.x session: session.sqlite with ItemTable and cursorDiskKV, one turn with a shell call that succeeded and a read that failed, every instant in ms and in microseconds, meta.json and usage.json sidecars, and its plain transcript.",
   "inputs": [

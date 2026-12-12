@@ -5,6 +5,7 @@
   "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
   "requirements": [
     "REQ-ING-014",
+    "REQ-ING-033",
     "REQ-ING-007"
   ],
   "purpose": "A main file with a parentUuid and a compact_boundary logicalParentUuid that resolve to no record of the file, so unresolved links are reported and never fail the ingest.",

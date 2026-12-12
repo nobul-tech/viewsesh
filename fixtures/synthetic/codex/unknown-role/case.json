@@ -1,0 +1,27 @@
+{
+  "harness": "codex",
+  "case": "unknown-role",
+  "synthetic": true,
+  "generator": "fixtures/synthetic/generators/codex.ts",
+  "requirements": [
+    "REQ-ING-007",
+    "REQ-ING-012",
+    "REQ-ING-018"
+  ],
+  "purpose": "A Codex rollout containing message response items whose payload.role values (\"developer\", \"observer\") are outside the six canonical roles (RFC-0003 test plan, REQ-ING-007).",
+  "inputs": [
+    "input/sessions/2000/01/04/rollout-2000-01-04T00-00-00-e31f9428-8223-530c-a286-39a9ab3f641d.jsonl"
+  ],
+  "builtAtTest": [],
+  "notes": [
+    "Synthetic marker (G3): session_meta and turn_context lines carry it as payload.cwd under /synthetic/viewsesh-fixture/; every other line carries a top-level \"viewsesh_fixture\" key, which Codex does not write and an adapter lists as uninterpreted.",
+    "Shapes from openai/codex at 4355728bf549baeb399a9918fab58c5c27cb1f9e (codex-rs/history/src/lib.rs and rollout_payload.rs, codex-rs/protocol/src/protocol.rs and models.rs, codex-rs/rollout/src/recorder.rs and rollout_file_name.rs); field names as facts, no source text (D7141-053).",
+    "Thread, session and turn IDs are name-based UUIDs (version 5) from the fixture namespace where Codex writes version 7; the date directory and file name use UTC where Codex uses local time.",
+    "Source role \"observer\" is a synthetic value outside the six; \"developer\" is a Codex source role outside the six."
+  ],
+  "expected": {
+    "status": "pending-adapter",
+    "records": "Identity codex:e31f9428-8223-530c-a286-39a9ab3f641d. One record per line (6): the developer and observer message response items each get role none while keeping their payload.role values in their record bytes; the user and assistant messages keep roles user and assistant.",
+    "manifest": "pending-adapter"
+  }
+}

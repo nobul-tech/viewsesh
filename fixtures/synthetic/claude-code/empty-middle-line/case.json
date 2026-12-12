@@ -4,7 +4,8 @@
   "synthetic": true,
   "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
   "requirements": [
-    "REQ-PRV-014"
+    "REQ-PRV-014",
+    "REQ-PRV-059"
   ],
   "purpose": "An empty line between valid records, with a final LF.",
   "inputs": [

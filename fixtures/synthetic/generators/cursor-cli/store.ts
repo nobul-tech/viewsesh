@@ -124,6 +124,8 @@ export interface Sql1xOptions {
   generator: string;
   /** The meta row 0 value as JSON; null leaves the meta table out (REQ-ING-005). */
   meta: Record<string, unknown> | null;
+  /** Keep the meta table DDL but omit meta row 0 (missing identity row, REQ-ING-024). */
+  omitMetaRow?: boolean;
   /** Extra SQL statements (REQ-ING-006). */
   extra?: string[];
 }
@@ -132,14 +134,14 @@ export interface Sql1xOptions {
 export function store1xSql(store: BlobStore, o: Sql1xOptions): string {
   const lines = header('Agent CLI 1.x store.db (Cursor): blobs and meta.', o.generator);
   lines.push('CREATE TABLE blobs (id TEXT PRIMARY KEY, data BLOB);');
-  if (o.meta !== null) lines.push('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);');
+  if (o.meta !== null || o.omitMetaRow === true) lines.push('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);');
   lines.push(...(o.extra ?? []));
   lines.push('BEGIN;');
   for (const r of store.rows) {
     lines.push(`-- rowid ${r.rowid}: ${r.kind}, ${r.label}`);
     lines.push(`INSERT INTO blobs (rowid, id, data) VALUES (${r.rowid}, ${sqlText(r.id)}, ${sqlValue(r)});`);
   }
-  if (o.meta !== null) {
+  if (o.meta !== null && o.omitMetaRow !== true) {
     lines.push('-- meta row 0: the chat header, JSON encoded as UTF-8 then as lower-case hex');
     lines.push(`INSERT INTO meta (key, value) VALUES ('0', ${sqlText(Buffer.from(JSON.stringify(o.meta), 'utf8').toString('hex'))});`);
   }
@@ -147,18 +149,25 @@ export function store1xSql(store: BlobStore, o: Sql1xOptions): string {
   return `${lines.join('\n')}\n`;
 }
 
+export interface Sql2xOptions {
+  /** Omit the required `cursorDiskKV` table and its rows (REQ-ING-005, REQ-ING-024). */
+  omitCursorDiskKV?: boolean;
+}
+
 /** An agent CLI 2.x `session.sqlite` as SQL: `ItemTable` rows as JSON text and `cursorDiskKV` blob rows. */
-export function session2xSql(store: BlobStore, items: [string, unknown][], generator: string): string {
+export function session2xSql(store: BlobStore, items: [string, unknown][], generator: string, opts: Sql2xOptions = {}): string {
   const lines = header('Agent CLI 2.x session.sqlite (Cursor): ItemTable and cursorDiskKV.', generator);
   lines.push('CREATE TABLE ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB);');
-  lines.push('CREATE TABLE cursorDiskKV (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB);');
+  if (opts.omitCursorDiskKV !== true) lines.push('CREATE TABLE cursorDiskKV (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB);');
   lines.push('BEGIN;');
   for (const [key, value] of items) {
     lines.push(`INSERT INTO ItemTable (key, value) VALUES (${sqlText(key)}, ${sqlText(JSON.stringify(value))});`);
   }
-  for (const r of store.rows) {
-    lines.push(`-- rowid ${r.rowid}: ${r.kind}, ${r.label}`);
-    lines.push(`INSERT INTO cursorDiskKV (rowid, key, value) VALUES (${r.rowid}, ${sqlText(`agentKv:blob:${r.id}`)}, ${sqlValue(r)});`);
+  if (opts.omitCursorDiskKV !== true) {
+    for (const r of store.rows) {
+      lines.push(`-- rowid ${r.rowid}: ${r.kind}, ${r.label}`);
+      lines.push(`INSERT INTO cursorDiskKV (rowid, key, value) VALUES (${r.rowid}, ${sqlText(`agentKv:blob:${r.id}`)}, ${sqlValue(r)});`);
+    }
   }
   lines.push('COMMIT;');
   return `${lines.join('\n')}\n`;

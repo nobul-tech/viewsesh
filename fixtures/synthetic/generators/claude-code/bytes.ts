@@ -436,7 +436,7 @@ export const cases: CaseSpec[] = [
   }),
   ccCase({
     name: 'broken-record',
-    requirements: ['REQ-PRV-013', 'REQ-PRV-014'],
+    requirements: ['REQ-PRV-013', 'REQ-PRV-014', 'REQ-PRV-059'],
     purpose:
       'Research 7141-1 E2: valid lines, a fragment from { cut inside a 3-byte UTF-8 character, mid-value fragments around a complete valid record, then valid lines.',
     expected:
@@ -450,7 +450,7 @@ export const cases: CaseSpec[] = [
   }),
   ccCase({
     name: 'truncated-tail',
-    requirements: ['REQ-PRV-014'],
+    requirements: ['REQ-PRV-014', 'REQ-PRV-059'],
     purpose: 'Research 7141-1 E3: the last line is cut mid-JSON and has no final newline, as in a file being written.',
     expected:
       'Four records, one per line: user, assistant, user, then line 4 of kind unparsed keeping its place and line hash; the file marked damaged (REQ-PRV-014) and, having no final newline, treated as possibly still being written (research 7141-1 E3).',
@@ -468,7 +468,7 @@ export const cases: CaseSpec[] = [
   }),
   ccCase({
     name: 'empty-middle-line',
-    requirements: ['REQ-PRV-014'],
+    requirements: ['REQ-PRV-014', 'REQ-PRV-059'],
     purpose: 'An empty line between valid records, with a final LF.',
     expected:
       'Five records, one per line: user and assistant on lines 1, 2, 4 and 5, and line 3 (empty) of kind unparsed keeping its place and line hash; the file marked damaged (REQ-PRV-014: an empty line does not parse).',
@@ -486,7 +486,7 @@ export const cases: CaseSpec[] = [
   }),
   ccCase({
     name: 'json-numbers',
-    requirements: ['REQ-ING-008'],
+    requirements: ['REQ-ING-008', 'REQ-ING-028'],
     purpose: 'JSON numbers a JavaScript parser would change (1e400, 0.10, -0, 2^63 + 1) and the string "true" where a boolean is usual, all kept as written.',
     expected:
       'Four records (user, assistant tool_use, user tool_result, assistant); the tool input keeps timeout 0.10 and run_in_background "true", and toolUseResult keeps durationMs 1e400, persistedOutputSize -0 and totalTokens 9223372036854775809 exactly as their source bytes, never coerced on ingest.',
@@ -520,10 +520,10 @@ export const cases: CaseSpec[] = [
   }),
   ccCase({
     name: 'over-parse-limit',
-    requirements: ['REQ-SEC-055', 'REQ-PRV-014'],
+    requirements: ['REQ-SEC-055', 'REQ-SEC-077', 'REQ-PRV-014', 'REQ-PRV-060', 'REQ-PRV-074', 'REQ-PRV-092'],
     purpose: 'One valid JSON line over the 4 MiB parse limit (a long tool result) among valid lines; the file is not damaged.',
     expected:
-      'Four records, one per line: user, assistant tool_use, line 3 of kind unparsed with a parse-limit observation (REQ-SEC-055) keeping its locator, bytes and record hash, then assistant text; the file not marked damaged (REQ-PRV-014).',
+      'Four records, one per line: user, assistant tool_use, line 3 of kind unparsed with a parse-limit observation (REQ-SEC-055, REQ-SEC-077, REQ-PRV-074, REQ-PRV-092) keeping its locator, bytes and record hash, then assistant text; the file not marked damaged (REQ-PRV-060).',
     notes: [MARKER_NOTE, 'Line 3 is valid JSON: only its size keeps it from being parsed.', 'Built at test time (README rule 5; G6): about 8.6 MB.'],
     files: [],
     builtAtTest: [

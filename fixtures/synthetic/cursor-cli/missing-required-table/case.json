@@ -4,20 +4,27 @@
   "synthetic": true,
   "generator": "fixtures/synthetic/generators/cursor-cli.ts",
   "requirements": [
-    "REQ-ING-005"
+    "REQ-ING-005",
+    "REQ-ING-024"
   ],
-  "purpose": "A claimed store.db without its required meta table.",
+  "purpose": "Six claimed agent CLI SQLite sets (1.x store.db and 2.x session.sqlite): each lacks a required table or has a missing or empty identity row.",
   "inputs": [
-    "input/chats/c60b182a73578a17952aa207c7afc11d/414b1623-1037-529d-9692-0edd764d4f0a/store.db.sql"
+    "input/agent-host/sessions/0a37f6a7-23b4-5039-8c36-9a20d8c7a3ee/session.sqlite.sql",
+    "input/agent-host/sessions/7d2004bb-3d31-5b9e-89d7-b96fc03e1807/session.sqlite.sql",
+    "input/agent-host/sessions/bc0c962e-76ee-53aa-8f95-ee01d4995b04/session.sqlite.sql",
+    "input/chats/c60b182a73578a17952aa207c7afc11d/414b1623-1037-529d-9692-0edd764d4f0a/store.db.sql",
+    "input/chats/c60b182a73578a17952aa207c7afc11d/5cdcbead-ac52-5b29-9298-8c86ed0beb95/store.db.sql",
+    "input/chats/c60b182a73578a17952aa207c7afc11d/661a6a7d-b865-583e-b3dd-56f88c277435/store.db.sql"
   ],
   "builtAtTest": [],
   "notes": [
     "Marker: the SQL source header names viewsesh-synthetic-fixture, and every path the set holds (root field 9 workspace URI, read and file-state paths, meta.json cwd or workspacePaths) is under /synthetic/viewsesh-fixture/. The SQL holds no record shape the corpus guard reads (no {role, message} object), so no row needs a marker of its own.",
-    "Structure: research 7141-2 sections 3 and 4 and the section 7 builder recipe, ported to TypeScript; protobuf field numbers from the CLI descriptors, named as facts (D7141-053). The SQL source becomes store.db only at test time (lib/build.ts materializeCase)."
+    "Structure: research 7141-2 sections 3 and 4 and the section 7 builder recipe, ported to TypeScript; protobuf field numbers from the CLI descriptors, named as facts (D7141-053). The SQL source becomes store.db only at test time (lib/build.ts materializeCase).",
+    "Covers both 1.x store.db and 2.x session.sqlite missing required tables and missing or empty identity rows."
   ],
   "expected": {
     "status": "pending-adapter",
-    "records": "No record from the set; it is stored with a no-identity observation (REQ-ING-005).",
+    "records": "No record from any of the six sets: 1.x without meta table, 1.x with empty meta table, 1.x with empty agentId in meta row 0, 2.x without cursorDiskKV table, 2.x without agentHost:sessionManifest row, and 2.x with empty sessionId in the manifest; each is stored with a no-identity observation (REQ-ING-005, REQ-ING-024, REQ-DED-008).",
     "manifest": "pending-adapter"
   }
 }

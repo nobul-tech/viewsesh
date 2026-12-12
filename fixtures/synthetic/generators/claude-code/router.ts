@@ -134,7 +134,7 @@ function otherHarnessCase(): CaseSpec {
     harness: 'router',
     name: 'other-harness-role-message',
     generator: GENERATOR,
-    requirements: ['REQ-ING-004'],
+    requirements: ['REQ-ING-004', 'REQ-ING-031'],
     purpose:
       'A JSON Lines file of the agent CLI plain transcript shape found in a Claude Code folder (7141-1 E6): role and message lines and turn_ended lines, none of which satisfies the claude-code signature.',
     expected: `Routing: cursor-cli (line 1 has exactly role and message); never claude-code. Records (cursor-cli plain transcript): ${lines.length} records, kind message with role user or assistant for the role lines; the turn_ended lines are records the cursor-cli adapter keeps (kind and role per its catalog, unknown if not catalogued); identity cursor-cli:anon:<line hash of line 1>.`,
@@ -157,7 +157,7 @@ function unknownThenCcCase(name: string, unknown: number): CaseSpec {
     harness: 'router',
     name,
     generator: GENERATOR,
-    requirements: routed ? ['REQ-ING-004'] : ['REQ-ING-004', 'REQ-DED-008'],
+    requirements: routed ? ['REQ-ING-004', 'REQ-ING-027'] : ['REQ-ING-004', 'REQ-ING-023', 'REQ-DED-008'],
     purpose: routed
       ? `${unknown} lines that satisfy no content signature, then a Claude Code line as line ${unknown + 1}: the last line of the 64-line window decides the file.`
       : `${unknown} lines that satisfy no content signature, then a Claude Code line as line ${unknown + 1}: past the 64-line window, so no line decides the file.`,
@@ -185,7 +185,7 @@ function overParseLimitCase(): CaseSpec {
     harness: 'router',
     name: 'first-line-over-parse-limit',
     generator: GENERATOR,
-    requirements: ['REQ-ING-004', 'REQ-SEC-055'],
+    requirements: ['REQ-ING-004', 'REQ-ING-022', 'REQ-SEC-055', 'REQ-SEC-077', 'REQ-PRV-060', 'REQ-PRV-074', 'REQ-PRV-092'],
     purpose:
       'Line 1 is a valid Codex session_meta line over the 4 MiB parse limit and line 2 a Claude Code line: a router that skips the over-limit line routes to claude-code, one that parses it would route to codex.',
     expected:

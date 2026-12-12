@@ -5,7 +5,8 @@
   "generator": "fixtures/synthetic/generators/antigravity.ts",
   "requirements": [
     "REQ-ING-004",
-    "REQ-ING-012"
+    "REQ-ING-012",
+    "REQ-ING-031"
   ],
   "purpose": "An App-store overview.txt (7141-3 section 2.2): JSON Lines in the transcript schema holding only the USER_INPUT and PLANNER_RESPONSE steps, so step_index has gaps.",
   "inputs": [
