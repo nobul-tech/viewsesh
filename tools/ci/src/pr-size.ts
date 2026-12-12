@@ -58,7 +58,7 @@ const matchSegment = (pat: string, seg: string): boolean =>
 export function matchGlob(pattern: string, filePath: string, basenameFallback = false): boolean {
   const pat = toPosix(pattern);
   const file = toPosix(filePath);
-  if (basenameFallback && !pat.includes('/')) return matchSegment(pat, path.posix.basename(file));
+  if (basenameFallback && !pattern.startsWith('/') && !pat.includes('/')) return matchSegment(pat, path.posix.basename(file));
   return matchWildcard(pat.split('/').filter(Boolean), file.split('/').filter(Boolean), (p) => p === '**', matchSegment);
 }
 

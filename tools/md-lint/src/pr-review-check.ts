@@ -187,9 +187,13 @@ export function isComplianceTriggerPath(relPath: string): boolean {
   return base === 'AGENTS.md' || base === 'CLAUDE.md' || COMPLIANCE_TRIGGER_EXACT.has(p) || COMPLIANCE_TRIGGER_PREFIXES.some((pre) => p.startsWith(pre));
 }
 
-/** Extracts `compliance-verifier.md` verdict blocks (`VERDICT:` with `TARGET:` and `AUTHORITIES:`, excluding HTML comments and `FILE:`/`CHANGE:` blocks). */
+/** Extracts `compliance-verifier.md` verdict blocks inside a `Compliance review` heading section (`REQ-HRN-278`, `REQ-PRC-026`). */
 export function parseComplianceVerdicts(prBody: string): ComplianceVerdictBlock[] {
   const results: ComplianceVerdictBlock[] = [];
+  const headingRe = /^(#{1,6})\s+(.*)$/;
+  const complianceHeadingRe = /^compliance\s+reviews?$/i;
+  let sectionLevel = 0;
+  let inFence = false;
   let blk: { verdict?: ComplianceVerdict; target?: string; authorities?: string; foreign: boolean } = { foreign: false };
   const flush = (): void => {
     if (!blk.foreign && blk.verdict !== undefined && blk.target !== undefined && blk.authorities !== undefined) {
@@ -200,7 +204,24 @@ export function parseComplianceVerdicts(prBody: string): ComplianceVerdictBlock[
 
   for (const raw of stripHtmlComments(prBody).replace(/\r\n/g, '\n').split('\n')) {
     const line = raw.trim();
-    if (line === '' || line.startsWith('```') || line.startsWith('~~~')) {
+    if (line.startsWith('```') || line.startsWith('~~~')) {
+      flush();
+      inFence = !inFence;
+      continue;
+    }
+    if (!inFence) {
+      const hMatch = headingRe.exec(line);
+      if (hMatch !== null) {
+        flush();
+        const level = (hMatch[1] ?? '#').length;
+        const title = (hMatch[2] ?? '').trim();
+        if (complianceHeadingRe.test(title)) sectionLevel = level;
+        else if (sectionLevel > 0 && level <= sectionLevel) sectionLevel = 0;
+        continue;
+      }
+    }
+    if (sectionLevel === 0) continue;
+    if (line === '') {
       flush();
       continue;
     }
@@ -430,7 +451,7 @@ function parseArgs(args: string[]): CliOptions | { help: true } | { error: strin
       i += 1;
     } else if (arg === '--range') {
       const v = needValue(args[i + 1]);
-      if (v === undefined) return { error: '--range requires a git commit range' };
+      if (v === undefined || v.startsWith('-')) return { error: '--range requires a git commit range not starting with "-"' };
       opts.range = v;
       i += 1;
     } else if (arg === '--bot-authors') {

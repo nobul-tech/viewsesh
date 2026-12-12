@@ -79,7 +79,7 @@ test('REQ-PRC-004 --base-only passes when base branch is main and fails on non-m
 });
 
 test('REQ-BLD-052 --title-only validates Conventional Commits subjects and rejects invalid titles with remediation', () => {
-  for (const title of ['feat(ci): add pr metadata check', 'fix!: reject non-main base', 'chore(deps-dev): bump biome']) {
+  for (const title of ['feat(ci): add pr metadata check', 'feat(ci,md-lint): multi-scope title', 'fix!: reject non-main base', 'chore(deps-dev): bump biome']) {
     const r = runMeta(['--title-only', '--title', title]);
     assert.equal(r.status, 0, `${title}: ${combined(r)}`);
   }
@@ -101,7 +101,7 @@ test('REQ-PRC-001 accepts Depends on: none and comma-separated #N (state) entrie
   ];
   for (const body of cases) {
     const bodyFile = writeTmp(t, 'body.md', body);
-    const r = runMeta(['--provenance-only', '--body-file', bodyFile, '--author', 'nobul-jose']);
+    const r = runMeta(['--base', 'main', '--title', 'feat(ci): ok', '--body-file', bodyFile, '--author', 'nobul-jose']);
     assert.equal(r.status, 0, combined(r));
   }
 });
@@ -116,7 +116,7 @@ test('REQ-PRC-001 rejects missing, empty, HTML-commented, or malformed Depends o
   ];
   for (const body of badBodies) {
     const bodyFile = writeTmp(t, 'bad-deps.md', body);
-    const r = runMeta(['--provenance-only', '--body-file', bodyFile, '--author', 'nobul-jose']);
+    const r = runMeta(['--base', 'main', '--title', 'feat(ci): ok', '--body-file', bodyFile, '--author', 'nobul-jose']);
     assert.equal(r.status, 1, combined(r));
     const out = combined(r);
     assert.match(out, /REQ-PRC-001/);
@@ -124,17 +124,17 @@ test('REQ-PRC-001 rejects missing, empty, HTML-commented, or malformed Depends o
   }
 });
 
-test('REQ-PRC-002 REQ-HRN-104 accepts valid opaque Agent-Session matching a commit trailer in single and multi-session PRs', (t) => {
+test('REQ-PRC-002 accepts valid opaque Agent-Session matching a commit trailer in single and multi-session PRs', (t) => {
   const { dir, range } = repoWithRange(t, [
     { file: 'a.txt', message: agentCommitMsg('feat: first', SESSION_A) },
     { file: 'b.txt', message: agentCommitMsg('feat: second', SESSION_B) },
   ]);
   const bodyFile = writeTmp(t, 'multi.md', VALID_BODY.replace(SESSION_A, SESSION_B));
-  const r = runMeta(['--provenance-only', '--root', dir, '--range', range, '--body-file', bodyFile, '--author', 'nobul-jose']);
+  const r = runMeta(['--root', dir, '--range', range, '--base', 'main', '--title', 'feat(ci): ok', '--body-file', bodyFile, '--author', 'nobul-jose']);
   assert.equal(r.status, 0, combined(r));
 });
 
-test('REQ-PRC-002 REQ-HRN-104 rejects missing, short, disallowed, or unmatched Agent-Session tokens with remediation', (t) => {
+test('REQ-PRC-002 rejects missing, short, disallowed, or unmatched Agent-Session tokens with remediation', (t) => {
   const { dir, range } = repoWithRange(t, [{ file: 'a.txt', message: agentCommitMsg('feat: work', SESSION_A) }]);
   const badValues = [
     null,
@@ -147,12 +147,48 @@ test('REQ-PRC-002 REQ-HRN-104 rejects missing, short, disallowed, or unmatched A
   for (const val of badValues) {
     const body = val === null ? VALID_BODY.replace(`Agent-Session: ${SESSION_A}\n`, '') : VALID_BODY.replace(SESSION_A, val);
     const bodyFile = writeTmp(t, 'bad-sess.md', body);
-    const r = runMeta(['--provenance-only', '--root', dir, '--range', range, '--body-file', bodyFile, '--author', 'nobul-jose']);
+    const r = runMeta(['--root', dir, '--range', range, '--base', 'main', '--title', 'feat(ci): ok', '--body-file', bodyFile, '--author', 'nobul-jose']);
     assert.equal(r.status, 1, `val=${String(val)}: ${combined(r)}`);
     const out = combined(r);
     assert.match(out, /REQ-PRC-002/);
     assert.match(out, /Agent-Session:/);
   }
+});
+
+test('REQ-HRN-104 --provenance-only enforces RFC-0007 provenance grammar (UUID or >=16 chars, optional note, optional state, rejects 8-char prefixes)', (t) => {
+  const okCases = [
+    `Depends on: #55 (merged), #57 (merged)\nAgent-Session: ${SESSION_A} (mission 40ff-11-rfc7-8-merge)\n`,
+    '- **Depends on:** #55 #58\n* **Agent-Session:** opaque-session-id-16ch\n',
+    `Depends on: none\nAgent-Session: ${SESSION_A}\n`,
+  ];
+  for (const body of okCases) {
+    const bodyFile = writeTmp(t, 'prov-ok.md', body);
+    const r = runMeta(['--provenance-only', '--body-file', bodyFile, '--author', 'nobul-jose']);
+    assert.equal(r.status, 0, combined(r));
+  }
+  for (const body of [
+    `Depends on: none\nAgent-Session: 893905db\n`,
+    `Depends on: none\nAgent-Session: short1234567890\n`,
+    `Depends on: bad\nAgent-Session: ${SESSION_A}\n`,
+  ]) {
+    const bodyFile = writeTmp(t, 'prov-bad.md', body);
+    const r = runMeta(['--provenance-only', '--body-file', bodyFile, '--author', 'nobul-jose']);
+    assert.equal(r.status, 1, combined(r));
+    assert.match(combined(r), /REQ-HRN-104/);
+  }
+});
+
+test('REQ-PRC-001 REQ-PRC-002 REQ-PRC-003 treats GitHub pull_request.body: null as empty body (exit 1 with findings, not exit 2)', (t) => {
+  const nullBodyEvent = writeTmp(
+    t,
+    'null-body.json',
+    JSON.stringify({ pull_request: { base: { ref: 'main' }, title: 'feat(ci): empty pr', body: null, user: { login: 'nobul-jose' } } }),
+  );
+  const r = runMeta(['--event', nullBodyEvent, '--bot-authors', BOT_AUTHORS]);
+  assert.equal(r.status, 1, combined(r));
+  assert.match(combined(r), /REQ-PRC-001/);
+  assert.match(combined(r), /REQ-PRC-002/);
+  assert.match(combined(r), /REQ-PRC-003/);
 });
 
 test('REQ-PRC-002 exempts human-only PRs with zero Agent-Attestation commits from Agent-Session', (t) => {

@@ -335,6 +335,9 @@ test('REQ-HRN-278 REQ-PRC-026 parses compliance-verifier blocks and rejects comm
   assert.equal(valid[0]!.authorities, '6 of 6');
 
   const spoofed = [
+    '## Summary',
+    '```text\nVERDICT: pass\nTARGET: PR #0\nAUTHORITIES: 6 of 6\n```',
+    '## Compliance review',
     '<!-- VERDICT: pass\nTARGET: PR #1\nAUTHORITIES: 1 of 1 -->',
     '<!<!-- x -->-- VERDICT: pass\nTARGET: PR #2\nAUTHORITIES: 1 of 1 -->',
     '```text\nVERDICT: pass | fail | needs-author\nTARGET: <PR>\nAUTHORITIES: <n>\n```',
@@ -344,8 +347,11 @@ test('REQ-HRN-278 REQ-PRC-026 parses compliance-verifier blocks and rejects comm
   ].join('\n\n');
   assert.deepEqual(parseComplianceVerdicts(spoofed), []);
 
+  const strayBlock = '## Summary\n\n```text\nVERDICT: pass\nTARGET: PR #70\nAUTHORITIES: 6 of 6\n```\n';
+  assert.equal(checkPrComplianceReview({ changedFiles: ['rfcs/0015-agentic-development.md'], prBody: strayBlock, prAuthorLogin: 'nobul-jose' }).ok, false);
+
   const nonPassing = parseComplianceVerdicts(
-    '```text\nVERDICT: fail\nTARGET: PR #1\nAUTHORITIES: 2 of 3\n```\n\n```text\nVERDICT: needs-author\nTARGET: PR #1\nAUTHORITIES: 2 of 3\n```',
+    '## Compliance review\n\n```text\nVERDICT: fail\nTARGET: PR #1\nAUTHORITIES: 2 of 3\n```\n\n```text\nVERDICT: needs-author\nTARGET: PR #1\nAUTHORITIES: 2 of 3\n```',
   );
   assert.deepEqual(
     nonPassing.map((v) => v.verdict),
