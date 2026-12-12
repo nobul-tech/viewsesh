@@ -1,18 +1,25 @@
 # Credential deny rules
 
 **Intent**: **Purpose**: Say which agent settings and hooks stop coding
-agents from reading credential files, what they miss, what action to take
-on hook failure, and how the maintainer bypasses them for one session.
-**Scope**: `.claude/settings.json`, `.cursor/cli.json`, `.cursorignore`
-and `.agents/hooks.json` (`PreToolUse` `credential-guard` hook) as they
-implement [RFC-0004](../../rfcs/0004-threat-model.md) REQ-SEC-155 and
-REQ-SEC-164, [D7141-064](../decisions.md), D40ff-001 and D40ff-008, and
-the MCP tool deny syntax each harness accepts. The threat model lives in
-RFC-0004; other agent hooks live in
-[RFC-0005](../../rfcs/0005-agent-harness.md). **Audience**: The
-maintainer; contributors changing these files.
+agents from reading credential files, which explicit allow entries checked-in
+harness settings carry, what they miss, what action to take on hook failure,
+and how the maintainer bypasses credential denies for one session. **Scope**:
+`.claude/settings.json`, `.cursor/cli.json`, `.cursorignore` and
+`.agents/hooks.json` (`PreToolUse` `credential-guard` hook) as they implement
+[RFC-0004](../../rfcs/0004-threat-model.md) REQ-SEC-155 and REQ-SEC-164,
+[RFC-0005](../../rfcs/0005-agent-harness.md) REQ-HRN-282,
+[RFC-0008](../../rfcs/0008-repository-build-release.md) REQ-BLD-116,
+[D7141-064](../decisions.md), D40ff-001, D40ff-008, D717a-002, D717a-003 and
+D717a-004, and the MCP tool rule syntax each harness accepts. The threat
+model lives in RFC-0004; other agent hooks and allow-rule tables live in
+RFC-0005. **Audience**: The maintainer; contributors changing these files.
 
-v1.5 (2026-12-11, mission 40ff-12-rfc5-4-14-agy): adds Antigravity (App
+v1.6 (2026-12-12, mission 717a-2-decisions-allow-rules): documents explicit
+`permissions.allow` rules in `.claude/settings.json` and `.cursor/cli.json`
+(amending D7141-089 per D717a-002 and RFC-0005 REQ-HRN-282), Antigravity
+turbo-mode parity without a checked-in `permissions.allow` file (D717a-002,
+D717a-003), and supersession of RFC-0008 REQ-BLD-073 / D7141-102 by server-side
+controls and token RBAC (REQ-BLD-116, D717a-004). v1.5 (2026-12-11, mission 40ff-12-rfc5-4-14-agy): adds Antigravity (App
 2.0 and `agy` CLI 1.5.28) coverage via `.agents/hooks.json` `PreToolUse`
 (`read_file`, `run_command`, `call_mcp_tool|mcp_.*`; RFC-0004 REQ-SEC-164,
 D40ff-001), documents why native `.agents/settings.json` and user-level
@@ -76,11 +83,38 @@ mode.
 `state.vscdb` also holds Cursor IDE chats, which agents may read
 (D7141-029). The credential list wins: it stays denied.
 
-The agent CLI requires an `allow` list in `.cursor/cli.json`, and that
-list replaces the user's own (`~/.cursor/cli-config.json`) in this
-repository. It is empty (D7141-089), so the agent CLI asks before commands
-the user had allowed elsewhere (mission ac69-1: the agent CLI 1.x bundle,
-and probes with and without `--disable-project-configs`).
+## Explicit allow rules (REQ-HRN-282, REQ-BLD-116)
+
+All supported harnesses share one allow intent (D717a-002, D717a-003,
+D717a-004; [RFC-0005](../../rfcs/0005-agent-harness.md) REQ-HRN-282): PR
+creation and merge, releases, repository administration (including
+`npm run repo:settings`) and package publishing are allowed without
+harness-side release-action deny rules, while restrictions are enforced
+server-side through GitHub rulesets, protected environments and
+least-privilege token RBAC (RFC-0008 REQ-BLD-116, superseding REQ-BLD-073
+and D7141-102).
+
+- **Claude Code (`.claude/settings.json`):** `permissions.allow` carries
+  `Bash(gh pr create:*)`, `Bash(gh pr merge:*)`, `Bash(gh release:*)`,
+  `Bash(gh api:*)`, `Bash(gh repo edit:*)`, `Bash(gh secret:*)`,
+  `Bash(gh variable:*)`, `Bash(npm publish:*)`,
+  `Bash(npm run repo:settings:*)` and `mcp__github__*`.
+- **Cursor agent CLI 1.x (`.cursor/cli.json`):** the agent CLI requires an
+  `allow` list in `.cursor/cli.json`, and that list replaces the user's own
+  (`~/.cursor/cli-config.json`) in this repository (mission ac69-1).
+  D717a-002 amends D7141-089 so `.cursor/cli.json` carries `Shell(...)` allow
+  entries matching Claude Code (`gh pr create`, `gh pr merge`, `gh release`,
+  `gh api`, `gh repo edit`, `gh secret`, `gh variable`, `npm publish`,
+  `npm run repo:settings`). MCP glob wildcards remain unprobed in agent CLI
+  1.x and stay omitted.
+- **Antigravity (App 2.0 and `agy` CLI):** follows the same allow intent
+  under turbo mode (`always-proceed` / `auto`) and needs no checked-in
+  `permissions.allow` file; credential reads stay blocked by
+  `.agents/hooks.json` `credential-guard --via agy` (RFC-0004 REQ-SEC-164).
+- **Check:** `tools/repo-check/test/harness-permissions.test.ts` verifies
+  every required `permissions.allow` entry, preserved `Read(...)` credential
+  denies and zero release-action denies in `.claude/settings.json` and
+  `.cursor/cli.json`.
 
 Sources for the home-directory paths: [ssh(1)](https://man.openbsd.org/ssh.1),
 [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html),
@@ -166,12 +200,15 @@ a throwaway stdio server named `github`
   the real GitHub MCP server and connector with their tool names, and glob
   rules over every server; in Antigravity, eager `mcp_<server>_<tool>`
   calls were not probed locally (probe 5a tested `call_mcp_tool`).
-- No MCP tool-name deny rule is in the settings. The only planned ones are
-  RFC-0008 REQ-BLD-073's release-action rules, which wait for the commander
-  (D7141-102). In Antigravity, `.agents/hooks.json` `credential-guard`
-  (once generated) scans string values in `call_mcp_tool|mcp_.*`
-  `toolCall.args` / `Arguments` for credential filenames and home paths
-  (RFC-0004 REQ-SEC-164), distinct from tool-name denies.
+- No MCP tool-name deny rule is in the settings. RFC-0008 REQ-BLD-073 and
+  D7141-102 are superseded by REQ-BLD-116 and D717a-002: release and
+  repository-administration restrictions live server-side and in token RBAC,
+  `.claude/settings.json` explicitly allows `mcp__github__*` (REQ-HRN-282),
+  and MCP glob wildcards remain unprobed in agent CLI 1.x. In Antigravity,
+  `.agents/hooks.json` `credential-guard` (once generated) scans string
+  values in `call_mcp_tool|mcp_.*` `toolCall.args` / `Arguments` for
+  credential filenames and home paths (RFC-0004 REQ-SEC-164), distinct from
+  tool-name denies.
 - Neither a tool-name deny rule nor argument-path scanning stops an allowed
   MCP tool from reading a credential file internally without receiving its
   path in arguments ("What it does not stop").
