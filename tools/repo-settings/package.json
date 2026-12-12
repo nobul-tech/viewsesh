@@ -1,0 +1,11 @@
+{
+  "name": "@viewsesh/repo-settings",
+  "version": "0.0.0",
+  "private": true,
+  "description": "GitHub repository settings, rulesets and protected environment sync and drift check (RFC-0008)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  }
+}

@@ -36,7 +36,8 @@
     "secret-scan": "node tools/ci/src/secret-scan.ts --staged",
     "ci:workflow-lint": "node tools/ci/src/workflow-lint.ts",
     "ci:versions": "node tools/ci/src/versions.ts",
-    "ci:merge": "node tools/ci/src/merge.ts"
+    "ci:merge": "node tools/ci/src/merge.ts",
+    "repo:settings": "node tools/repo-settings/src/repo-settings.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",

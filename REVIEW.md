@@ -84,8 +84,8 @@ Paths: `apps/desktop/src/main/**`, `apps/desktop/src/preload/**`
 ## build
 
 Paths: `package.json`, `biome.jsonc`, `tsconfig.base.json`, `scripts/**`,
-`.github/**`, `tools/ci/**`, `tools/repo-check/**`, `tools/trace/**`,
-`tools/features/**`
+`.github/**`, `tools/ci/**`, `tools/repo-check/**`, `tools/repo-settings/**`,
+`tools/trace/**`, `tools/features/**`
 
 - None.
 
