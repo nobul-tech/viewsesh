@@ -1,0 +1,277 @@
+// Tests for PR-body doc-review check (RFC-0005 REQ-HRN-016, D7141-081,
+// RFC-0008 REQ-BLD-055).
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { checkPrDocReviews } from '../src/pr-review-check.ts';
+
+const PR_CHECK_CLI = path.resolve(import.meta.dirname, '..', 'src', 'pr-review-check.ts');
+
+function makeTempTree(t: test.TestContext, files: Record<string, string>): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-pr-doc-review-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  for (const [rel, content] of Object.entries(files)) {
+    const abs = path.join(dir, ...rel.split('/'));
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, content, 'utf8');
+  }
+  return dir;
+}
+
+const BOT_AUTHORS_WITH_RELEASE = JSON.stringify(
+  {
+    version: 1,
+    bots: [
+      {
+        role: 'dependabot',
+        login: 'dependabot[bot]',
+        author_name: 'dependabot[bot]',
+        author_email: '49699333+dependabot[bot]@users.noreply.github.com',
+      },
+      {
+        role: 'release-tool',
+        login: 'viewsesh-release[bot]',
+        author_name: 'viewsesh-release[bot]',
+        author_email: 'viewsesh-release[bot]@users.noreply.github.com',
+        merge_app: true,
+      },
+    ],
+  },
+  null,
+  2,
+);
+
+test('REQ-HRN-016 passes when no Markdown files changed', () => {
+  const result = checkPrDocReviews({
+    changedFiles: ['tools/md-lint/src/dupes.ts', 'package.json'],
+    prBody: '## Summary\n\nCode only change.\n',
+    prAuthorLogin: 'nobul-jose',
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.findings, []);
+  assert.deepEqual(result.checkedFiles, []);
+});
+
+test('REQ-HRN-016 passes when changed Markdown files have full doc-reviewer.md pass or fixed verdict blocks', () => {
+  const prBody = [
+    '## Doc reviews',
+    '',
+    '```text',
+    'VERDICT: pass',
+    'FILE: AGENTS.md',
+    'LINES: 141 -> 141',
+    'CHANGES: none',
+    'DUPLICATES ELSEWHERE: none',
+    'NEEDS AUTHOR: none',
+    '```',
+    '',
+    '```text',
+    'VERDICT: fixed',
+    'FILE: docs/guide.md',
+    'LINES: 40 -> 38',
+    'CHANGES: wrapped two lines',
+    'DUPLICATES ELSEWHERE: none',
+    'NEEDS AUTHOR: none',
+    '```',
+  ].join('\n');
+
+  const result = checkPrDocReviews({
+    changedFiles: ['AGENTS.md', 'docs/guide.md'],
+    prBody,
+    prAuthorLogin: 'nobul-jose',
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.findings, []);
+  assert.equal(result.verdicts.get('AGENTS.md'), 'pass');
+  assert.equal(result.verdicts.get('docs/guide.md'), 'fixed');
+});
+
+test('REQ-HRN-016 passes when changed Markdown files have one-line or table verdicts under ## Doc review', () => {
+  const prBody = ['## Doc review', '', '- `docs/a.md`: pass', '- docs/b.md — fixed', '| `docs/c.md` | pass |'].join('\n');
+
+  const result = checkPrDocReviews({
+    changedFiles: ['docs/a.md', 'docs/b.md', 'docs/c.md'],
+    prBody,
+    prAuthorLogin: 'nobul-jose',
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.findings, []);
+});
+
+test('REQ-HRN-016 fails naming unlisted changed Markdown file and remediation action', () => {
+  const prBody = [
+    '## Doc review',
+    '',
+    '<!-- One line per changed non-generated .md file: its path and the verdict (pass, fixed or needs-author). -->',
+    '',
+    '- `docs/reviewed.md`: pass',
+  ].join('\n');
+
+  const result = checkPrDocReviews({
+    changedFiles: ['docs/reviewed.md', 'docs/unreviewed.md'],
+    prBody,
+    prAuthorLogin: 'nobul-jose',
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.findings[0]!.file, 'docs/unreviewed.md');
+  assert.match(result.findings[0]!.action, /doc-reviewer\.md/);
+});
+
+test('REQ-HRN-016 fails when a changed Markdown file has verdict needs-author', () => {
+  const prBody = ['## Doc review', '', '```text', 'VERDICT: needs-author', 'FILE: docs/open.md', '```'].join('\n');
+  const result = checkPrDocReviews({
+    changedFiles: ['docs/open.md'],
+    prBody,
+    prAuthorLogin: 'nobul-jose',
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.findings[0]!.file, 'docs/open.md');
+  assert.match(result.findings[0]!.reason, /needs-author/);
+});
+
+test('REQ-HRN-016 ignores unfilled HTML comments and incidental prose mentioning a path and the word pass', () => {
+  const prBody = ['## Summary', '', 'Updated `docs/prose.md` so all unit tests pass.', '', '## Doc review', '', '<!-- docs/secret.md: pass -->', ''].join('\n');
+  const result = checkPrDocReviews({
+    changedFiles: ['docs/secret.md', 'docs/prose.md'],
+    prBody,
+    prAuthorLogin: 'nobul-jose',
+  });
+  assert.equal(result.ok, false);
+  assert.deepEqual(
+    result.findings.map((f) => f.file),
+    ['docs/prose.md', 'docs/secret.md'],
+  );
+});
+
+test('REQ-HRN-016 exempts generated files (.claude/agents/*.md, .cursor/agents/*.md, .agents/**, REVIEW.md, docs/traceability.md) (D7141-081)', () => {
+  const result = checkPrDocReviews({
+    changedFiles: [
+      '.claude/agents/doc-reviewer.md',
+      '.claude/rules/harness.md',
+      '.cursor/agents/code-reviewer.md',
+      '.agents/agents/compliance-verifier.md',
+      '.agents/rules/design-principles.md',
+      '.agents/skills/verify/SKILL.md',
+      'REVIEW.md',
+      'docs/engineering/rule-checks.md',
+      'docs/engineering/context-profiles.md',
+      'docs/engineering/rfc-summary.md',
+      'docs/traceability.md',
+    ],
+    prBody: '## Doc review\n\nNone.\n',
+    prAuthorLogin: 'nobul-jose',
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.findings, []);
+  assert.equal(result.exemptFiles.length, 11);
+});
+
+test('REQ-HRN-016 exempts CHANGELOG.md for release-tool PRs but fails on CHANGELOG.md in human or dependabot PRs and on other .md files in release-tool PRs (REQ-BLD-055)', (t) => {
+  const dir = makeTempTree(t, {
+    '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
+  });
+
+  const releasePass = checkPrDocReviews({
+    root: dir,
+    changedFiles: ['CHANGELOG.md'],
+    prBody: 'chore(main): release 0.1.0\n',
+    prAuthorLogin: 'viewsesh-release[bot]',
+  });
+  assert.equal(releasePass.ok, true);
+  assert.deepEqual(releasePass.exemptFiles, ['CHANGELOG.md']);
+
+  const humanFail = checkPrDocReviews({
+    root: dir,
+    changedFiles: ['CHANGELOG.md'],
+    prBody: 'Manual changelog edit.\n',
+    prAuthorLogin: 'nobul-jose',
+  });
+  assert.equal(humanFail.ok, false);
+  assert.equal(humanFail.findings[0]!.file, 'CHANGELOG.md');
+
+  const dependabotFail = checkPrDocReviews({
+    root: dir,
+    changedFiles: ['CHANGELOG.md'],
+    prBody: 'Bump deps.\n',
+    prAuthorLogin: 'dependabot[bot]',
+  });
+  assert.equal(dependabotFail.ok, false);
+  assert.equal(dependabotFail.findings[0]!.file, 'CHANGELOG.md');
+
+  const releaseExtraMdFail = checkPrDocReviews({
+    root: dir,
+    changedFiles: ['CHANGELOG.md', 'README.md'],
+    prBody: 'chore(main): release 0.1.0\n',
+    prAuthorLogin: 'viewsesh-release[bot]',
+  });
+  assert.equal(releaseExtraMdFail.ok, false);
+  assert.equal(releaseExtraMdFail.findings.length, 1);
+  assert.equal(releaseExtraMdFail.findings[0]!.file, 'README.md');
+});
+
+test('REQ-HRN-016 CLI reads PR author from event JSON (not workflow actor), exits 0 when clean, 1 on missing verdict, 0 on --help', (t) => {
+  const helpRun = spawnSync(process.execPath, [PR_CHECK_CLI, '--help'], { encoding: 'utf8' });
+  assert.equal(helpRun.status, 0, helpRun.stderr);
+  assert.match(helpRun.stdout, /Usage:/i);
+
+  const dir = makeTempTree(t, {
+    '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
+    'release-event.json': JSON.stringify({
+      pull_request: {
+        user: { login: 'viewsesh-release[bot]' },
+        body: 'Automated release PR.',
+      },
+    }),
+    'human-event.json': JSON.stringify({
+      pull_request: {
+        user: { login: 'nobul-jose' },
+        body: 'Human PR re-run by bot actor.',
+      },
+    }),
+  });
+
+  const releaseRun = spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, '--event', path.join(dir, 'release-event.json'), '--files', 'CHANGELOG.md'], {
+    encoding: 'utf8',
+  });
+  assert.equal(releaseRun.status, 0, `${releaseRun.stdout}\n${releaseRun.stderr}`);
+
+  // Even if GITHUB_ACTOR is the release bot, PR author login governs (REQ-BLD-055).
+  const humanRun = spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, '--event', path.join(dir, 'human-event.json'), '--files', 'CHANGELOG.md'], {
+    encoding: 'utf8',
+    env: { ...process.env, GITHUB_ACTOR: 'viewsesh-release[bot]' },
+  });
+  assert.equal(humanRun.status, 1, `expected exit 1, got ${humanRun.status}\n${humanRun.stdout}\n${humanRun.stderr}`);
+  assert.match(`${humanRun.stdout}${humanRun.stderr}`, /CHANGELOG\.md/);
+
+  // Explicit missing --event file exits 2 (usage error).
+  const missingEventRun = spawnSync(process.execPath, [PR_CHECK_CLI, '--event', path.join(dir, 'missing.json'), '--files', 'README.md'], {
+    encoding: 'utf8',
+  });
+  assert.equal(missingEventRun.status, 2, `expected exit 2, got ${missingEventRun.status}`);
+
+  // Omitting all changed-file flags exits 2 (usage error).
+  const noFilesRun = spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir], { encoding: 'utf8' });
+  assert.equal(noFilesRun.status, 2, `expected exit 2, got ${noFilesRun.status}`);
+});
+
+test('REQ-HRN-016 fails loudly on malformed .github/bot-authors.json', (t) => {
+  const dir = makeTempTree(t, {
+    '.github/bot-authors.json': '{ invalid json',
+  });
+  assert.throws(
+    () =>
+      checkPrDocReviews({
+        root: dir,
+        changedFiles: ['CHANGELOG.md'],
+        prBody: '',
+        prAuthorLogin: 'viewsesh-release[bot]',
+      }),
+    /invalid JSON/i,
+  );
+});
