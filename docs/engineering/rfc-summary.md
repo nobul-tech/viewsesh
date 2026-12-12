@@ -104,10 +104,10 @@ interpret. Adapters open no path, decrypt nothing and call no harness.
 
 ## RFC-0004: Threat model
 
-Status: Accepted (2026-12-10, D7141-161) | Version: v1.22 | Size: 47997 chars |
+Status: Accepted (2026-12-10, D7141-161) | Version: v1.23 | Size: 54182 chars |
 Open questions: 1
 
-Requirements: REQ-SEC-150 to 156, 158 to 164
+Requirements: REQ-SEC-150 to 156, 158 to 165
 
 Links out: 0001, 0002, 0003, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012,
 0013, 0014 | Linked by: 0005, 0008, 0010, 0011, 0012, 0013, 0014, 0015
@@ -212,10 +212,10 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.20 | Size: 222601 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.21 | Size: 264023 chars |
 Open questions: 11
 
-Requirements: REQ-BLD-001 to 104, 110 to 116
+Requirements: REQ-BLD-001 to 104, 110 to 127
 
 Links out: 0000, 0001, 0004, 0005, 0007, 0010, 0012, 0013, 0014 | Linked by:
 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015
@@ -284,7 +284,7 @@ and custody fields it can hold.
 
 ## RFC-0010: Updates
 
-Status: Accepted (2026-12-09, D7141-097) | Version: v1.8 | Size: 58623 chars |
+Status: Accepted (2026-12-09, D7141-097) | Version: v1.9 | Size: 63029 chars |
 Open questions: 3
 
 Requirements: REQ-SEC-300 to 316; REQ-UPD-001 to 019

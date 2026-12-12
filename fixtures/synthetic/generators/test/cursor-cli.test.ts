@@ -49,10 +49,11 @@ const NAMES = [
   'plain-transcript',
   'protobuf-shapes',
   'meta-encryption-key',
+  'unknown-role',
 ];
 
-/** Cases with an agent CLI 1.x store.db. */
-const STORES_1X = NAMES.filter((n) => !['session-2x', 'meta-json-without-store', 'plain-transcript'].includes(n));
+/** Cases with a single agent CLI 1.x store.db. */
+const STORES_1X = NAMES.filter((n) => !['session-2x', 'meta-json-without-store', 'plain-transcript', 'missing-required-table'].includes(n));
 
 // ---------------------------------------------------------------- protobuf wire format (test oracle)
 
@@ -380,14 +381,11 @@ describe('agent CLI 1.x store.db sets (research 7141-2 sections 3 and 4)', () =>
       assert.equal(s.journalMode, 'wal');
       const blobs = 'CREATE TABLE blobs (id TEXT PRIMARY KEY, data BLOB)';
       const meta = 'CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)';
-      if (name === 'missing-required-table') assert.deepEqual(s.ddl, [blobs]);
-      else if (name === 'extra-table') {
+      if (name === 'extra-table') {
         assert.deepEqual(s.tables, ['blobs', 'fixture_extra', 'fixture_extra_norowid', 'meta']);
         assert.match(s.ddl[2], /WITHOUT ROWID$/);
       } else assert.deepEqual(s.ddl, [blobs, meta]);
     });
-
-    if (name === 'missing-required-table') continue;
 
     it(`REQ-ING-012: ${name}: meta row 0 names the directory's agentId and a root, and the workspace hash is md5(cwd)`, () => {
       const s = open1x(name);
@@ -862,5 +860,94 @@ describe('plain transcripts (research 7141-2 section 2; 7141-20 section 6.3)', (
     const files = listFiles(build('plain-transcript'));
     assert.equal(files.length, 1);
     assert.ok(files[0].startsWith('projects/'));
+  });
+});
+
+describe('missing-required-table, unknown-role and split requirement IDs (RFC-0003 v1.6)', () => {
+  it('REQ-ING-005, REQ-ING-024: missing-required-table covers 1.x and 2.x missing required tables and missing or empty identity rows', () => {
+    const root = build('missing-required-table');
+    const files = listFiles(root);
+    const dbs1x = files.filter((p) => p.endsWith('/store.db'));
+    const dbs2x = files.filter((p) => p.endsWith('/session.sqlite'));
+    assert.equal(dbs1x.length, 3, 'three 1.x store.db sets');
+    assert.equal(dbs2x.length, 3, 'three 2.x session.sqlite sets');
+    const states1x = dbs1x.map((rel) => {
+      const db = new DatabaseSync(path.join(root, ...rel.split('/')));
+      try {
+        const { tables } = readTables(db);
+        if (!tables.includes('meta')) return 'no-meta-table';
+        const rows = db.prepare('SELECT key, value FROM meta').all() as { key: string; value: string }[];
+        if (rows.length === 0) return 'no-meta-row';
+        const meta = JSON.parse(Buffer.from(rows[0].value, 'hex').toString('utf8')) as Record<string, unknown>;
+        return meta.agentId === '' ? 'empty-agent-id' : 'valid';
+      } finally {
+        db.close();
+      }
+    });
+    assert.deepEqual(states1x.sort(), ['empty-agent-id', 'no-meta-row', 'no-meta-table']);
+    const states2x = dbs2x.map((rel) => {
+      const db = new DatabaseSync(path.join(root, ...rel.split('/')));
+      try {
+        const { tables } = readTables(db);
+        if (!tables.includes('cursorDiskKV')) return 'no-kv-table';
+        const rows = db.prepare("SELECT value FROM ItemTable WHERE key = 'agentHost:sessionManifest'").all() as { value: string }[];
+        if (rows.length === 0) return 'no-manifest-row';
+        const manifest = JSON.parse(rows[0].value) as Record<string, unknown>;
+        return manifest.sessionId === '' ? 'empty-session-id' : 'valid';
+      } finally {
+        db.close();
+      }
+    });
+    assert.deepEqual(states2x.sort(), ['empty-session-id', 'no-kv-table', 'no-manifest-row']);
+  });
+
+  it('REQ-ING-007: unknown-role has source roles outside the six in both a 1.x store message and a plain transcript', () => {
+    const six = new Set(['user', 'assistant', 'tool', 'system', 'harness', 'none']);
+    const s = open1x('unknown-role');
+    const msgs = messages(s, rootOf(s));
+    assert.ok(
+      msgs.some((m) => typeof m.role === 'string' && !six.has(m.role)),
+      '1.x store holds a JSON message with a role outside the six',
+    );
+    const root = build('unknown-role');
+    const jsonls = listFiles(root).filter((p) => p.endsWith('.jsonl'));
+    assert.equal(jsonls.length, 1, 'unknown-role holds a plain transcript');
+    const text = fs.readFileSync(path.join(root, ...jsonls[0].split('/')), 'utf8');
+    const parsed = text
+      .slice(0, -1)
+      .split('\n')
+      .map((l) => JSON.parse(l) as { role: string; message: Record<string, unknown> });
+    for (const o of parsed) {
+      assert.deepEqual(Object.keys(o), ['role', 'message']);
+      assert.equal(o.message[MARKER_KEY], MARKER);
+    }
+    assert.ok(
+      parsed.some((o) => !six.has(o.role)),
+      'plain transcript holds a role outside the six',
+    );
+  });
+
+  it('REQ-ING-024 to 034, REQ-SEC-109, REQ-PRV-054: cursor-cli cases cite their split requirement IDs', () => {
+    const need: Record<string, string[]> = {
+      'store-2026-05': ['REQ-ING-025', 'REQ-ING-026', 'REQ-ING-030'],
+      'store-2026-11': ['REQ-ING-030', 'REQ-ING-034'],
+      'store-2026-11-wal-only': ['REQ-PRV-002', 'REQ-PRV-050'],
+      'session-2x': ['REQ-ING-025', 'REQ-ING-026', 'REQ-ING-030', 'REQ-ING-031', 'REQ-ING-034'],
+      'meta-json-without-store': ['REQ-PRV-054'],
+      'missing-blob': ['REQ-ING-033'],
+      'unknown-fields': ['REQ-ING-029'],
+      'missing-required-table': ['REQ-ING-005', 'REQ-ING-024'],
+      'extra-table': ['REQ-ING-025', 'REQ-ING-026', 'REQ-ING-027'],
+      'protobuf-shapes': ['REQ-ING-029'],
+      'meta-encryption-key': ['REQ-SEC-109'],
+      'plain-transcript-beside-store': ['REQ-ING-031'],
+      'plain-transcript': ['REQ-ING-031'],
+      'unknown-role': ['REQ-ING-007'],
+    };
+    for (const [name, reqs] of Object.entries(need)) {
+      const have = spec(name).requirements;
+      for (const r of reqs) assert.ok(have.includes(r), `cursor-cli/${name} cites ${r}`);
+    }
+    assert.ok(!spec('meta-json-without-store').requirements.includes('REQ-PRV-011'));
   });
 });

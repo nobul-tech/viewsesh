@@ -13,7 +13,7 @@ import type { BuiltAtTest, CaseSpec, FixtureFile } from './lib/case.ts';
 import { jsonl } from './lib/jsonl.ts';
 import { encode, sqlBlob, sqlText } from './lib/protobuf.ts';
 import { Rng } from './lib/rng.ts';
-import { epochMs, fixturePath, fixtureUuid, LOREM, words } from './lib/values.ts';
+import { epochMs, fixturePath, fixtureUuid, LOREM, MARKER, MARKER_KEY, sentence, words } from './lib/values.ts';
 import { Chat, MODEL, type ChatOptions, type Format } from './cursor-cli/chat.ts';
 import { md5Hex, pathSlug, pb, session2xSql, store1xSql } from './cursor-cli/store.ts';
 import { rfc3339Micros } from './cursor-cli/time.ts';
@@ -51,12 +51,20 @@ function transcriptPath(prefix: string, cwd: string, id: string): string {
 
 const compact = (v: unknown): string => JSON.stringify(v);
 
-function storeFiles(chat: Chat, opts: { meta?: Record<string, unknown> | null; sidecars?: boolean; extra?: string[] } = {}): FixtureFile[] {
+function storeFiles(
+  chat: Chat,
+  opts: { meta?: Record<string, unknown> | null; omitMetaRow?: boolean; sidecars?: boolean; extra?: string[] } = {},
+): FixtureFile[] {
   const dir = chatDir(chat);
   const files: FixtureFile[] = [
     {
       path: `${dir}/store.db.sql`,
-      content: store1xSql(chat.store, { generator: GENERATOR, meta: opts.meta === undefined ? chat.meta1x() : opts.meta, extra: opts.extra }),
+      content: store1xSql(chat.store, {
+        generator: GENERATOR,
+        meta: opts.meta === undefined ? chat.meta1x() : opts.meta,
+        omitMetaRow: opts.omitMetaRow,
+        extra: opts.extra,
+      }),
     },
   ];
   if (opts.sidecars === true) {
@@ -87,7 +95,7 @@ function store202605(): CaseSpec {
   chat.turn({ tools: ['shell-ok'], todo: true, snapshotFile: true });
   return spec(
     name,
-    ['REQ-ING-006', 'REQ-ING-007', 'REQ-ING-010', 'REQ-ING-011', 'REQ-ING-012', 'REQ-ING-014', 'REQ-ING-017'],
+    ['REQ-ING-006', 'REQ-ING-007', 'REQ-ING-010', 'REQ-ING-011', 'REQ-ING-012', 'REQ-ING-014', 'REQ-ING-017', 'REQ-ING-025', 'REQ-ING-026', 'REQ-ING-030'],
     'An agent CLI 1.x chat as the 2026-05 build writes it: one turn with thinking, a shell call, assistant text and a todo, a file snapshot and read path, no meta.json.',
     'One sqlite-kv record per blobs row and per meta row, in table-name then rowid order (rowid 4, after the first snapshot, is a gap): ' +
       'kinds message (JSON: system, context user, user, assistant, tool, assistant), state (3 snapshots), user-message, turn (4 rewrites, the highest rowid final), ' +
@@ -110,7 +118,7 @@ function store202611(): CaseSpec {
   const chat = store202611Chat(name);
   return spec(
     name,
-    ['REQ-ING-007', 'REQ-ING-010', 'REQ-ING-012', 'REQ-ING-015', 'REQ-ING-017'],
+    ['REQ-ING-007', 'REQ-ING-010', 'REQ-ING-012', 'REQ-ING-015', 'REQ-ING-017', 'REQ-ING-030', 'REQ-ING-034'],
     'An agent CLI 1.x chat as the 2026-11 build writes it: ms times on the prompt, steps and tool call, git branch and recent message ids in the root, meta.json and prompt_history.json beside store.db.',
     'Records as in store-2026-05, with primary timestamps: UserMessage field 25 (ms), thinking and assistant-text started_at_ms, ToolCall field 59 (ms). ' +
       'The user message also holds a <timestamp> tag at UTC-5 (local date the previous day), time source tag and zone source written, naming the same minute. ' +
@@ -148,7 +156,7 @@ function storeWalOnly(): CaseSpec {
   const piece = (f: string, description: string): BuiltAtTest => ({ path: `${dir}/${f}`, description, build: () => walSet().get(f) as Buffer });
   return spec(
     name,
-    ['REQ-ING-017', 'REQ-PRV-006'],
+    ['REQ-ING-017', 'REQ-PRV-002', 'REQ-PRV-006', 'REQ-PRV-050'],
     'The 2026-11 chat with all of its content in an un-checkpointed WAL: store.db alone is one page with no table (research 7141-2 section 1 item 12 and section 7 step 5).',
     'With the -wal and -shm members in the working copy, the same records as store-2026-11 (own agentId); from store.db alone, no table, so no record. ' +
       'The set is claimed as one source set (store.db with its -wal and -shm).',
@@ -240,7 +248,21 @@ function session2x(): CaseSpec {
   const dir = `input/agent-host/sessions/${sid}`;
   return spec(
     name,
-    ['REQ-ING-005', 'REQ-ING-006', 'REQ-ING-007', 'REQ-ING-010', 'REQ-ING-012', 'REQ-ING-014', 'REQ-ING-015', 'REQ-ING-017'],
+    [
+      'REQ-ING-005',
+      'REQ-ING-006',
+      'REQ-ING-007',
+      'REQ-ING-010',
+      'REQ-ING-012',
+      'REQ-ING-014',
+      'REQ-ING-015',
+      'REQ-ING-017',
+      'REQ-ING-025',
+      'REQ-ING-026',
+      'REQ-ING-030',
+      'REQ-ING-031',
+      'REQ-ING-034',
+    ],
     'An agent CLI 2.x session: session.sqlite with ItemTable and cursorDiskKV, one turn with a shell call that succeeded and a read that failed, every instant in ms and in microseconds, meta.json and usage.json sidecars, and its plain transcript.',
     'One sqlite-kv record per ItemTable row (kind item; agentHost:sessionManifest gives the primary timestamp createdAtMs) and per cursorDiskKV row ' +
       '(kinds message, state, user-message, turn, step), in table-name byte order (ItemTable before cursorDiskKV), then rowid. Identity cursor-cli:<sessionId> from the manifest. ' +
@@ -356,9 +378,9 @@ function metaJsonWithoutStore(): CaseSpec {
   const meta = { schemaVersion: 1, createdAtMs: epochMs(chat.createdMs), updatedAtMs: epochMs(chat.createdMs), hasConversation: false, cwd: chat.o.cwd };
   return spec(
     name,
-    ['REQ-ING-003', 'REQ-PRV-011'],
+    ['REQ-ING-003', 'REQ-PRV-054'],
     'A chat directory the 2026-11 build created with meta.json only: hasConversation false and no store.db (7141-2 section 2).',
-    'No claim: meta.json is a sidecar only beside a store.db, so the entry is recorded from its directory entry only (REQ-PRV-011); no record, no identity.',
+    'No claim: meta.json is a sidecar only beside a store.db, so the entry is recorded from its directory entry only (REQ-PRV-054); no record, no identity.',
     [
       'Marker: meta.json cwd is under /synthetic/viewsesh-fixture/; meta.json is not a record shape the corpus guard reads.',
       'meta.json without a title, as the corpus chat without a conversation had (title is optional, 7141-2 section 2).',
@@ -395,7 +417,7 @@ function missingBlob(): CaseSpec {
   chat.store.drop(t.toolResults[0]);
   return spec(
     name,
-    ['REQ-ING-014'],
+    ['REQ-ING-014', 'REQ-ING-033'],
     'A missing blob: the latest root names a tool result message whose row is gone (the "missing blobs" failure 7141-2 section 7 cites).',
     'The reference resolves to nothing: a derived value reports it, the ingest does not fail, and every other row is a record.',
     [MARKER_STORE, SOURCE_1X],
@@ -416,7 +438,7 @@ function unknownFields(): CaseSpec {
   });
   return spec(
     name,
-    ['REQ-ING-007', 'REQ-ING-009'],
+    ['REQ-ING-007', 'REQ-ING-009', 'REQ-ING-029'],
     'Forward compatibility: fields no field map names, in the root (9001, 9002), a UserMessage (9003), a JSON message (fixtureUnknownKey), meta row 0 (fixtureUnknownMetaKey), and a blob of no known type.',
     'Records as usual; each unknown protobuf field listed as uninterpreted by offset and length, each unknown JSON path listed as uninterpreted, and the blob of no known type gets kind raw with role harness.',
     [MARKER_STORE, SOURCE_1X],
@@ -428,15 +450,59 @@ function unknownFields(): CaseSpec {
 
 function missingRequiredTable(): CaseSpec {
   const name = 'missing-required-table';
-  const chat = new Chat(chatOptions(name, '2026-05', 0));
-  chat.turn();
+  const c1NoMeta = new Chat(chatOptions(name, '2026-05', 0));
+  c1NoMeta.turn();
+  const c1NoRow = new Chat(chatOptions(`${name}/1x-no-meta-row`, '2026-05', 0));
+  c1NoRow.turn();
+  const c1EmptyId = new Chat(chatOptions(`${name}/1x-empty-agent-id`, '2026-05', 0));
+  c1EmptyId.turn();
+
+  const c2NoKv = new Chat(chatOptions(`${name}/2x-no-kv`, '2x', 0));
+  c2NoKv.turn();
+  const c2NoManifest = new Chat(chatOptions(`${name}/2x-no-manifest`, '2x', 0));
+  c2NoManifest.turn();
+  const c2EmptyId = new Chat(chatOptions(`${name}/2x-empty-session-id`, '2x', 0));
+  c2EmptyId.turn();
+
+  const manifestOf = (c: Chat, sessionId: string): [string, unknown][] => [
+    [
+      'agentHost:sessionManifest',
+      {
+        sessionId,
+        origin: 'host-native',
+        createdAtMs: epochMs(c.createdMs),
+        migratedBlobCount: 0,
+        manifestVersion: 1,
+        latestRootBlobIdHex: c.root,
+      },
+    ],
+  ];
+
   return spec(
     name,
-    ['REQ-ING-005'],
-    'A claimed store.db without its required meta table.',
-    'No record from the set; it is stored with a no-identity observation (REQ-ING-005).',
-    [MARKER_STORE, SOURCE_1X],
-    storeFiles(chat, { meta: null }),
+    ['REQ-ING-005', 'REQ-ING-024'],
+    'Six claimed agent CLI SQLite sets (1.x store.db and 2.x session.sqlite): each lacks a required table or has a missing or empty identity row.',
+    'No record from any of the six sets: 1.x without meta table, 1.x with empty meta table, 1.x with empty agentId in meta row 0, ' +
+      '2.x without cursorDiskKV table, 2.x without agentHost:sessionManifest row, and 2.x with empty sessionId in the manifest; ' +
+      'each is stored with a no-identity observation (REQ-ING-005, REQ-ING-024, REQ-DED-008).',
+    [MARKER_STORE, SOURCE_1X, 'Covers both 1.x store.db and 2.x session.sqlite missing required tables and missing or empty identity rows.'],
+    [
+      ...storeFiles(c1NoMeta, { meta: null }),
+      ...storeFiles(c1NoRow, { meta: null, omitMetaRow: true }),
+      ...storeFiles(c1EmptyId, { meta: c1EmptyId.meta1x({ agentId: '' }) }),
+      {
+        path: `input/agent-host/sessions/${c2NoKv.id}/session.sqlite.sql`,
+        content: session2xSql(c2NoKv.store, manifestOf(c2NoKv, c2NoKv.id), GENERATOR, { omitCursorDiskKV: true }),
+      },
+      {
+        path: `input/agent-host/sessions/${c2NoManifest.id}/session.sqlite.sql`,
+        content: session2xSql(c2NoManifest.store, [['agentHost:fileCheckpointsFromFirstTurn', { v: 1 }]], GENERATOR),
+      },
+      {
+        path: `input/agent-host/sessions/${c2EmptyId.id}/session.sqlite.sql`,
+        content: session2xSql(c2EmptyId.store, manifestOf(c2EmptyId, ''), GENERATOR),
+      },
+    ],
   );
 }
 
@@ -453,7 +519,7 @@ function extraTable(): CaseSpec {
   ];
   return spec(
     name,
-    ['REQ-ING-006'],
+    ['REQ-ING-006', 'REQ-ING-025', 'REQ-ING-026', 'REQ-ING-027'],
     'A store.db with two tables the adapter does not know, one of them WITHOUT ROWID.',
     'One sqlite-row record per row of fixture_extra (rowid order) and of fixture_extra_norowid (primary-key order: amet, labore, tempor, not insertion order), ' +
       'with kind unknown and role none, beside the usual blobs and meta records; tables in byte order: blobs, fixture_extra, fixture_extra_norowid, meta.',
@@ -479,7 +545,7 @@ function protobufShapes(): CaseSpec {
   });
   return spec(
     name,
-    ['REQ-ING-009'],
+    ['REQ-ING-009', 'REQ-ING-029'],
     'Protobuf shapes a schemaless decoder must not guess at: unnamed fields, a named string and an unnamed field that both parse as messages, and a truncated field.',
     'UserMessage.text (field 1, a string in the field map) parses as a message but is decoded as a string; UserMessage field 1099 (unnamed) parses as a message but is listed as uninterpreted by offset and length, ' +
       'as is ThinkingMessage field 77; the assistant-text step blob ends inside its last field and keeps its bytes with the truncation reported.',
@@ -500,7 +566,7 @@ function metaEncryptionKey(): CaseSpec {
   const key = 'deadbeef'.repeat(8);
   return spec(
     name,
-    ['REQ-SEC-102'],
+    ['REQ-SEC-102', 'REQ-SEC-109'],
     'A 2026-11 meta row 0 with blobEncryptionKey (7141-2 section 3.1), whose value must be counted under its field ID and never printed.',
     'The meta record holds the key field; the secret report counts one key field for store.db under its catalog field ID, without the value.',
     [
@@ -521,7 +587,7 @@ function plainTranscriptBesideStore(): CaseSpec {
   chat.turn();
   return spec(
     name,
-    ['REQ-ING-004', 'REQ-ING-012', 'REQ-ING-014'],
+    ['REQ-ING-004', 'REQ-ING-012', 'REQ-ING-014', 'REQ-ING-031'],
     'A plain transcript agent-transcripts/<id>/<id>.jsonl whose <id> is the agentId of a store.db in the same root.',
     'The transcript routes to cursor-cli (lines with exactly role and message), one message record per line with role from the line and no timestamp, identity cursor-cli:anon:<line hash of line 1>; ' +
       'a path-id link from it to the store transcript cursor-cli:<agentId>. The store gives its own records as in store-2026-05.',
@@ -542,11 +608,28 @@ function plainTranscript(): CaseSpec {
   chat.turn();
   return spec(
     name,
-    ['REQ-ING-004', 'REQ-ING-012'],
+    ['REQ-ING-004', 'REQ-ING-012', 'REQ-ING-031'],
     'A plain agent CLI transcript alone, with no store beside it.',
     'One message record per line (roles user and assistant, no timestamps), identity cursor-cli:anon:<line hash of line 1>, no link.',
     [MARKER_TRANSCRIPT, 'Lines from the same chat builder as the stores; no store.db is written.'],
     [{ path: transcriptPath('input/', chat.o.cwd, chat.id), content: jsonl(chat.transcript) }],
+  );
+}
+
+function unknownRole(): CaseSpec {
+  const name = 'unknown-role';
+  const chat = new Chat(chatOptions(name, '2026-05', 0));
+  const r = new Rng(`${HARNESS}/${name}`).fork('unknown-role');
+  chat.turn({ finalExtra: { role: 'observer' } });
+  const lines = [...chat.transcript, { role: 'developer', message: { content: [{ type: 'text', text: sentence(r) }], [MARKER_KEY]: MARKER } }];
+  return spec(
+    name,
+    ['REQ-ING-007', 'REQ-ING-012', 'REQ-ING-031'],
+    'Source roles outside the six canonical roles in both a 1.x store.db JSON message ("observer") and a plain transcript line ("developer"; RFC-0003 test plan, REQ-ING-007).',
+    'In store.db, the JSON message with role "observer" gets role none and keeps "observer" in its record bytes; ' +
+      'in the plain transcript, the line with role "developer" gets role none and keeps "developer" in its record bytes; standard user and assistant messages map as usual.',
+    [MARKER_STORE, MARKER_TRANSCRIPT, SOURCE_1X],
+    [...storeFiles(chat), { path: transcriptPath('input/', chat.o.cwd, chat.id), content: jsonl(lines) }],
   );
 }
 
@@ -570,4 +653,5 @@ export const cases: CaseSpec[] = [
   metaEncryptionKey(),
   plainTranscriptBesideStore(),
   plainTranscript(),
+  unknownRole(),
 ];

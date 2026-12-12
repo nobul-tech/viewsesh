@@ -4,7 +4,8 @@
   "synthetic": true,
   "generator": "fixtures/synthetic/generators/claude-code/records.ts",
   "requirements": [
-    "REQ-ING-008"
+    "REQ-ING-008",
+    "REQ-ING-028"
   ],
   "purpose": "Polymorphic fields in each of their shapes: toolUseResult as a string, an array and an object; tool_result content as a string and an array; run_in_background as true and \"true\"; stop_sequence as null and as an empty string; message.content as a string and an array (7141-1 section 9.1, cc-polymorphic; E9).",
   "inputs": [

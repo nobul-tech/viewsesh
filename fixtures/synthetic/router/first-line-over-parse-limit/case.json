@@ -5,7 +5,12 @@
   "generator": "fixtures/synthetic/generators/claude-code/router.ts",
   "requirements": [
     "REQ-ING-004",
-    "REQ-SEC-055"
+    "REQ-ING-022",
+    "REQ-SEC-055",
+    "REQ-SEC-077",
+    "REQ-PRV-060",
+    "REQ-PRV-074",
+    "REQ-PRV-092"
   ],
   "purpose": "Line 1 is a valid Codex session_meta line over the 4 MiB parse limit and line 2 a Claude Code line: a router that skips the over-limit line routes to claude-code, one that parses it would route to codex.",
   "inputs": [],

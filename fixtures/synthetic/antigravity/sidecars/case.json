@@ -6,7 +6,8 @@
   "requirements": [
     "REQ-ING-003",
     "REQ-ING-008",
-    "REQ-ING-015"
+    "REQ-ING-015",
+    "REQ-ING-034"
   ],
   "purpose": "One file for each antigravity sidecar pattern of RFC-0003 \"Claim rules\": messages, step outputs, task logs, artifacts with resolved versions and metadata, and an annotation.",
   "inputs": [

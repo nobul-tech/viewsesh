@@ -10,7 +10,10 @@
     "REQ-ING-011",
     "REQ-ING-012",
     "REQ-ING-014",
-    "REQ-ING-017"
+    "REQ-ING-017",
+    "REQ-ING-025",
+    "REQ-ING-026",
+    "REQ-ING-030"
   ],
   "purpose": "An agent CLI 1.x chat as the 2026-05 build writes it: one turn with thinking, a shell call, assistant text and a todo, a file snapshot and read path, no meta.json.",
   "inputs": [

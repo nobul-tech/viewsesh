@@ -5,11 +5,17 @@
   "generator": "fixtures/synthetic/generators/antigravity.ts",
   "requirements": [
     "REQ-ING-005",
-    "REQ-ING-006"
+    "REQ-ING-006",
+    "REQ-ING-024",
+    "REQ-ING-025",
+    "REQ-ING-026"
   ],
-  "purpose": "Two CLI sets: one without the required steps table (REQ-ING-005), and one complete set with an eighth table that no adapter knows (REQ-ING-006).",
+  "purpose": "Five CLI sets: one without the required steps table (REQ-ING-005), three with missing, empty or duplicate trajectory_meta identity rows (REQ-ING-024), and one complete set with an eighth table that no adapter knows (REQ-ING-006, 025, 026).",
   "inputs": [
+    "input/conversations/4e16a334-64f9-58fb-ab31-23f9bc520d08.db.sql",
+    "input/conversations/4e220979-c316-5a54-83a8-2b6ad69fcc42.db.sql",
     "input/conversations/8061e3b9-50a9-5f9e-884d-78ab105512f1.db.sql",
+    "input/conversations/c9cfa91c-3732-552f-b701-18ffbfdde652.db.sql",
     "input/conversations/d122ecdc-cde9-5938-857e-8370063a69ce.db.sql"
   ],
   "builtAtTest": [],
@@ -19,11 +25,11 @@
     "Protobuf blobs are written by lib/protobuf.ts from the field numbers of 7141-17 section 6.2: metadata 1.{1,2} created_at seconds and nanoseconds, 3 source, 9 usage (2 input, 3 output, 5 cache-read, 7 response id, 9 thinking tokens) on PLANNER_RESPONSE, 12 an execution id; step_payload 1 type, 4 status, 5 the metadata byte for byte.",
     "Inferred or left out: the per-type payloads (step_payload fields 19, 20 and 140) hold one string at inner field 1 as a stand-in, because their inner layout is unknown; metadata fields 6, 7, 8, 20, 26, 32 and 35, the usage constants 9.1 and 9.6, the large executor configuration and the trajectory_metadata_blob strings are unknown in meaning and left out or reduced to one lorem string.",
     "Marker: the SQL source holds no JSON record, so the guard needs none; its header comment names viewsesh-synthetic-fixture. Model ids are synthetic (viewsesh-fixture-model), not the model the research sessions used.",
-    "The set without steps keeps trajectory_meta and the five other tables; its gen_metadata and executor_metadata rows still describe a short turn. The extra table viewsesh_fixture_extra (key text, value blob) is synthetic; no real store has it."
+    "The set without steps keeps trajectory_meta and the five other tables; its gen_metadata and executor_metadata rows still describe a short turn. The three bad-identity sets keep all seven tables with 0, 1 (empty cascade_id) and 2 trajectory_meta rows. The extra table viewsesh_fixture_extra (key text, value blob) is synthetic; no real store has it."
   ],
   "expected": {
     "status": "pending-adapter",
-    "records": "Set d122ecdc-cde9-5938-857e-8370063a69ce: no record; stored with a no-identity observation. Set 8061e3b9-50a9-5f9e-884d-78ab105512f1: identity antigravity:8061e3b9-50a9-5f9e-884d-78ab105512f1; records as in conversation-db, plus one sqlite-row record per row of viewsesh_fixture_extra (kind viewsesh-fixture-extra, role harness, no timestamp), in table-name byte order.",
+    "records": "Sets d122ecdc-cde9-5938-857e-8370063a69ce (no steps table), 4e16a334-64f9-58fb-ab31-23f9bc520d08 (no trajectory_meta row), 4e220979-c316-5a54-83a8-2b6ad69fcc42 (empty cascade_id) and c9cfa91c-3732-552f-b701-18ffbfdde652 (two trajectory_meta rows): no record; stored with a no-identity observation (REQ-ING-024, REQ-DED-008). Set 8061e3b9-50a9-5f9e-884d-78ab105512f1: identity antigravity:8061e3b9-50a9-5f9e-884d-78ab105512f1; records as in conversation-db, plus one sqlite-row record per row of viewsesh_fixture_extra (kind viewsesh-fixture-extra, role harness, no timestamp), in table-name byte order.",
     "manifest": "pending-adapter"
   }
 }

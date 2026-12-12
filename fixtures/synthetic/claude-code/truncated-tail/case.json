@@ -4,7 +4,8 @@
   "synthetic": true,
   "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
   "requirements": [
-    "REQ-PRV-014"
+    "REQ-PRV-014",
+    "REQ-PRV-059"
   ],
   "purpose": "Research 7141-1 E3: the last line is cut mid-JSON and has no final newline, as in a file being written.",
   "inputs": [

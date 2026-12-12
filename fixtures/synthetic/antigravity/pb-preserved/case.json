@@ -5,6 +5,7 @@
   "generator": "fixtures/synthetic/generators/antigravity.ts",
   "requirements": [
     "REQ-ING-019",
+    "REQ-ING-035",
     "REQ-DED-009"
   ],
   "purpose": "Legacy App conversations/<id>.pb and implicit/<id>.pb files as random bytes: the adapter claims and preserves them, holds no key and decrypts nothing (D7141-025).",
@@ -26,7 +27,7 @@
   ],
   "expected": {
     "status": "pending-adapter",
-    "records": "Both files claimed by antigravity as preserved files: stored byte for byte with their hashes, no record, no transcript identity, and no decryption attempt.",
+    "records": "Both files claimed by antigravity as preserved files: stored byte for byte with identity preserved:<file hash>, one byte-range record covering the whole file and a preserved observation (REQ-DED-009), with no key read and no decryption attempted (REQ-ING-035).",
     "manifest": "pending-adapter"
   }
 }

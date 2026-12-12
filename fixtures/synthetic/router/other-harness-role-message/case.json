@@ -4,7 +4,8 @@
   "synthetic": true,
   "generator": "fixtures/synthetic/generators/claude-code/router.ts",
   "requirements": [
-    "REQ-ING-004"
+    "REQ-ING-004",
+    "REQ-ING-031"
   ],
   "purpose": "A JSON Lines file of the agent CLI plain transcript shape found in a Claude Code folder (7141-1 E6): role and message lines and turn_ended lines, none of which satisfies the claude-code signature.",
   "inputs": [

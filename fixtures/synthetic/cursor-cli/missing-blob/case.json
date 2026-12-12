@@ -4,7 +4,8 @@
   "synthetic": true,
   "generator": "fixtures/synthetic/generators/cursor-cli.ts",
   "requirements": [
-    "REQ-ING-014"
+    "REQ-ING-014",
+    "REQ-ING-033"
   ],
   "purpose": "A missing blob: the latest root names a tool result message whose row is gone (the \"missing blobs\" failure 7141-2 section 7 cites).",
   "inputs": [

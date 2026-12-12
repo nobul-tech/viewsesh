@@ -141,7 +141,7 @@ function rolloutCase(): CaseSpec {
       `Identity codex:${thread}; session native ID ${thread} (payload.session_id). One record per line (${r.lines.length}), ` +
       'kind = the line type in kebab case (session-meta, dynamic-tools-updated, turn-context, event-msg, response-item, ' +
       'security-risk-score, inter-agent-communication, inter-agent-communication-metadata, token-usage-record, world-state, ' +
-      'retained-context, realtime-item); role = payload.role for message response items (developer, system, user, assistant), ' +
+      'retained-context, realtime-item); role = payload.role for message response items within the six (system, user, assistant) and none for developer (outside the six, value kept in record bytes), ' +
       'tool for the function_call_output, harness for the others; natural key payload.id on session-meta, else null; primary ' +
       `timestamp = timestamp; harness version ${CLI_VERSION} from session-meta payload.cli_version. Link: the ` +
       'function_call_output names its call by call_id (method id). The top-level viewsesh_fixture key is uninterpreted.',
@@ -298,7 +298,7 @@ function forkCase(): CaseSpec {
     harness: 'codex',
     name: 'fork',
     generator: GENERATOR,
-    requirements: ['REQ-ING-014', 'REQ-ING-012', 'REQ-ING-018'],
+    requirements: ['REQ-ING-014', 'REQ-ING-012', 'REQ-ING-018', 'REQ-ING-033'],
     purpose:
       'Thread lineage: a paginated fork with forked_from_id and history_base, a spawned child thread with parent_thread_id, ' +
       'and a fork whose parent is not in the input.',
@@ -349,11 +349,11 @@ function zstPreservedCase(): CaseSpec {
     harness: 'codex',
     name: 'zst-preserved',
     generator: GENERATOR,
-    requirements: ['REQ-ING-020', 'REQ-ING-018'],
+    requirements: ['REQ-ING-020', 'REQ-ING-036', 'REQ-ING-018', 'REQ-DED-009'],
     purpose: 'A cold rollout compressed in place to .jsonl.zst: claimed by codex as a preserved file and never decompressed.',
     expected:
-      'No record and no transcript identity: the file is stored byte for byte as a preserved file (REQ-DED-009, REQ-ING-020); ' +
-      'its SHA-256 is that of the compressed bytes.',
+      'Stored byte for byte as a preserved file with identity preserved:<file hash>, one byte-range record covering the whole file and a preserved observation (REQ-DED-009, REQ-ING-020); ' +
+      'never decompressed (REQ-ING-036), and its SHA-256 is that of the compressed bytes.',
     notes: [
       MARKER_NOTE,
       SOURCE_NOTE,
@@ -372,9 +372,42 @@ function zstPreservedCase(): CaseSpec {
   };
 }
 
-/** Every case this module owns: the four codex cases and router/claim-patterns. */
+function unknownRoleCase(): CaseSpec {
+  const seed = 'codex/unknown-role';
+  const rng = new Rng(seed);
+  const thread = fixtureUuid(seed, 'thread');
+  const turn = fixtureUuid(seed, 'turn-1');
+  const start = 3 * DAY_MS;
+  const r = new Rollout(start);
+  r.add('session_meta', sessionMeta({ sessionId: thread, id: thread, ms: start }));
+  r.add('turn_context', turnContext(turn));
+  r.item(message('developer', sentence(rng)));
+  r.item(message('user', sentence(rng)));
+  r.item(message('observer', sentence(rng)));
+  r.item(message('assistant', sentence(rng), 'final_answer'));
+  return {
+    harness: 'codex',
+    name: 'unknown-role',
+    generator: GENERATOR,
+    requirements: ['REQ-ING-007', 'REQ-ING-012', 'REQ-ING-018'],
+    purpose:
+      'A Codex rollout containing message response items whose payload.role values ("developer", "observer") are outside the six canonical roles (RFC-0003 test plan, REQ-ING-007).',
+    expected:
+      `Identity codex:${thread}. One record per line (${r.lines.length}): the developer and observer message response items each get role none while keeping their payload.role values in their record bytes; ` +
+      'the user and assistant messages keep roles user and assistant.',
+    notes: [
+      MARKER_NOTE,
+      SOURCE_NOTE,
+      VALUES_NOTE,
+      'Source role "observer" is a synthetic value outside the six; "developer" is a Codex source role outside the six.',
+    ],
+    files: [{ path: `input/${rolloutPath(start, thread)}`, content: r.bytes() }],
+  };
+}
+
+/** Every case this module owns: the five codex cases and router/claim-patterns. */
 export function buildCases(): CaseSpec[] {
-  return [rolloutCase(), compactionCase(), forkCase(), zstPreservedCase(), claimPatternsCase()];
+  return [rolloutCase(), compactionCase(), forkCase(), unknownRoleCase(), zstPreservedCase(), claimPatternsCase()];
 }
 
 export const cases: CaseSpec[] = buildCases();

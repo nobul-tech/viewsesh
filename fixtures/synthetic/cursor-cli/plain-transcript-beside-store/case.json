@@ -6,7 +6,8 @@
   "requirements": [
     "REQ-ING-004",
     "REQ-ING-012",
-    "REQ-ING-014"
+    "REQ-ING-014",
+    "REQ-ING-031"
   ],
   "purpose": "A plain transcript agent-transcripts/<id>/<id>.jsonl whose <id> is the agentId of a store.db in the same root.",
   "inputs": [

@@ -7,7 +7,8 @@
     "REQ-DED-002",
     "REQ-DED-003",
     "REQ-DED-004",
-    "REQ-DED-007"
+    "REQ-DED-007",
+    "REQ-DED-011"
   ],
   "purpose": "Three archive copies of one main session taken on three days, each a line prefix of the next, as the archive keeps a session that grew after it was first archived.",
   "inputs": [

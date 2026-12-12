@@ -4,7 +4,8 @@
   "synthetic": true,
   "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
   "requirements": [
-    "REQ-ING-008"
+    "REQ-ING-008",
+    "REQ-ING-028"
   ],
   "purpose": "JSON numbers a JavaScript parser would change (1e400, 0.10, -0, 2^63 + 1) and the string \"true\" where a boolean is usual, all kept as written.",
   "inputs": [

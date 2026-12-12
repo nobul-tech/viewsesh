@@ -6,7 +6,8 @@
   "requirements": [
     "REQ-DED-003",
     "REQ-DED-004",
-    "REQ-DED-007"
+    "REQ-DED-007",
+    "REQ-DED-011"
   ],
   "purpose": "Two archive copies of one main session whose first 3 lines are equal and whose line 4 differs, so neither extends the other.",
   "inputs": [

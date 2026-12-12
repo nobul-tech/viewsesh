@@ -11,7 +11,9 @@ paths:
   - "tools/trace/**"
   - "tools/features/**"
 rfcs:
-  - "rfcs/0008-repository-build-release.md"
+  - "rfcs/0008-repository-build-release.md#Requirements"
+  - "rfcs/0008-repository-build-release.md#Design"
+  - "rfcs/0008-repository-build-release.md#Security and privacy"
 decisions: ["D7141-035", "D7141-057", "D7141-058", "D7141-063", "D7141-070", "D7141-083", "D7141-093", "D7141-094", "D7141-095", "D7141-103", "D7141-104", "D7141-112", "D7141-113", "D40ff-002", "D40ff-004", "D40ff-009", "D717a-002", "D717a-004"]
 principles: ["P13", "P14", "P18"]
 read-first: []
