@@ -50,8 +50,17 @@ const CODEQL = '.github/workflows/codeql.yml';
 const MERGE = '.github/workflows/merge.yml';
 const REPORT_JOB = 'report-failure';
 const MERGE_JOBS: ReadonlySet<string> = new Set(['authorize', 'report-block', 'merge']);
+const UNTRUSTED_TRIGGERS: ReadonlySet<string> = new Set([
+  'pull_request',
+  'pull_request_target',
+  'issue_comment',
+  'issues',
+  'pull_request_review',
+  'pull_request_review_comment',
+]);
 const SECRET_REF = /\bsecrets\s*(?:\.|\[|\))/i;
 const PR_HEAD_REF = /\bgithub\.(?:event\.pull_request\.head|head_ref)\b/;
+const PR_PULL_REF = /\b(?:refs\/)?pull\/(?:\d+|\$\{\{[^}]+\}\})\/(?:head|merge)\b|\brefs\/pull\//i;
 
 /** Jobs whose `run` steps may run more than contract scripts (RFC-0008, "CI workflows"). */
 const EXEMPT_JOBS: ReadonlySet<string> = new Set(['ci-ok', 'pr-ok', 'report-failure', 'bootstrap']);
@@ -549,6 +558,15 @@ function checkMergeWorkflow(run: Run, workflow: Parsed): void {
       if (withObj?.ref !== 'main') {
         report(run, REQ_SEC_161, rel, `${where(rel, job)}: actions/checkout must pin ref: main (never PR head)`);
       }
+      const repoVal = str(withObj?.repository);
+      if (repoVal !== undefined && PR_HEAD_REF.test(repoVal)) {
+        report(
+          run,
+          REQ_SEC_161,
+          rel,
+          `${where(rel, job)}: actions/checkout must not check out pull request head repository (${repoVal}); remove the pull-request-head repository override and check out the base repository at ref: main`,
+        );
+      }
       if (withObj?.['persist-credentials'] !== false) {
         report(run, REQ_113, rel, `${where(rel, job)}: actions/checkout must set persist-credentials: false`);
       }
@@ -630,6 +648,7 @@ function checkWorkflow(run: Run, workflow: Parsed): boolean {
   const triggers = workflowTriggers(workflow.value);
   const runsOnPr = triggers.includes('pull_request');
   const runsOnPrTarget = triggers.includes('pull_request_target');
+  const untrustedTrigger = triggers.find((t) => UNTRUSTED_TRIGGERS.has(t));
 
   checkPermissions(run, rel, `${rel}: workflow`, workflow.value.permissions, false);
   if (runsOnPr) {
@@ -637,6 +656,14 @@ function checkWorkflow(run: Run, workflow: Parsed): boolean {
     if (topWrite !== undefined) {
       report(run, REQ_SEC_160, rel, `${rel}: workflow running on pull_request must be read-only (got ${topWrite})`);
     }
+  }
+  if (untrustedTrigger !== undefined && workflow.value.env !== undefined && hasSecretReference(workflow.value.env)) {
+    report(
+      run,
+      REQ_SEC_160,
+      rel,
+      `${rel}: workflow running on untrusted trigger ${untrustedTrigger} must not reference secrets in top-level env; remove secret references from top-level env and pass secrets only inside an explicitly authorized job`,
+    );
   }
 
   let hasNodeJob = false;
@@ -658,8 +685,22 @@ function checkWorkflow(run: Run, workflow: Parsed): boolean {
       if (runsOnPrTarget && rel !== MERGE && (str(step.uses) ?? '').startsWith('actions/checkout@')) {
         const withObj = isObject(step.with) ? step.with : undefined;
         const refVal = str(withObj?.ref);
-        if (refVal !== undefined && PR_HEAD_REF.test(refVal)) {
-          report(run, REQ_SEC_161, rel, `${where(rel, job, step, index)}: pull_request_target must never check out pull request head (${refVal})`);
+        if (refVal !== undefined && (PR_HEAD_REF.test(refVal) || PR_PULL_REF.test(refVal))) {
+          report(
+            run,
+            REQ_SEC_161,
+            rel,
+            `${where(rel, job, step, index)}: pull_request_target must never check out pull request head or refs/pull (${refVal}); pin actions/checkout to ref: main or switch the workflow to a read-only pull_request trigger with no secrets`,
+          );
+        }
+        const repoVal = str(withObj?.repository);
+        if (repoVal !== undefined && PR_HEAD_REF.test(repoVal)) {
+          report(
+            run,
+            REQ_SEC_161,
+            rel,
+            `${where(rel, job, step, index)}: pull_request_target must never check out pull request head repository (${repoVal}); remove the pull-request-head repository override and check out the base repository at ref: main`,
+          );
         }
       }
     });

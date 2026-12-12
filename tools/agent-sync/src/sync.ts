@@ -1,5 +1,5 @@
-// Harness artifact generator and checker: REQ-HRN-006, 027, 265, 268..272,
-// 275, 276, 280, 281 (RFC-0005 v1.9). Plain Node 26 built-ins only.
+// Harness artifact generator and checker: REQ-HRN-005, 006, 015, 027, 041,
+// 265, 268..272, 275, 276, 280, 281 (RFC-0005). Plain Node 26 built-ins only.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,30 +52,38 @@ type FrontmatterValue = string | boolean | string[];
 
 type ParsedFrontmatter = { valid: true; fields: Record<string, FrontmatterValue>; body: string } | { valid: false; reason: string };
 
-type AgySubagentSpec = {
+type SubagentSpec = {
   name: string;
   sourcePrompt: string;
   tools: readonly string[];
+  readonly: boolean;
+  claudeCursorReq: string;
   profilePath?: string;
 };
 
-const AGY_SUBAGENTS: readonly AgySubagentSpec[] = [
+const SUBAGENTS: readonly SubagentSpec[] = [
   {
     name: 'doc-reviewer',
     sourcePrompt: 'agents/prompts/doc-reviewer.md',
     tools: ['read_file', 'edit_file', 'run_command', 'send_message'],
+    readonly: false,
+    claudeCursorReq: 'REQ-HRN-005, REQ-HRN-015',
     profilePath: 'agents/profiles/doc-reviewer.md',
   },
   {
     name: 'code-reviewer',
     sourcePrompt: 'agents/prompts/code-reviewer.md',
     tools: ['read_file', 'run_command', 'send_message'],
+    readonly: true,
+    claudeCursorReq: 'REQ-HRN-005, REQ-HRN-041',
     profilePath: 'agents/profiles/code-reviewer.md',
   },
   {
     name: 'compliance-verifier',
     sourcePrompt: 'agents/prompts/compliance-verifier.md',
     tools: ['read_file', 'run_command', 'send_message'],
+    readonly: true,
+    claudeCursorReq: 'REQ-HRN-281',
   },
 ];
 
@@ -542,8 +550,8 @@ function buildExpectedArtifacts(root: string, errors: string[]): Map<string, Buf
     }
   }
 
-  // 4. Subagents from agents/prompts/ (REQ-HRN-271, REQ-HRN-281)
-  for (const spec of AGY_SUBAGENTS) {
+  // 4. Subagents from agents/prompts/ (REQ-HRN-005, 015, 041, 271, 281)
+  for (const spec of SUBAGENTS) {
     const promptFull = absPath(root, spec.sourcePrompt);
     if (!fs.existsSync(promptFull)) {
       errors.push(`REQ-HRN-271 ${spec.sourcePrompt}: source prompt is missing. Restore ${spec.sourcePrompt} before running npm run agents:sync.`);
@@ -577,29 +585,28 @@ function buildExpectedArtifacts(root: string, errors: string[]): Map<string, Buf
       body;
     expected.set(`.agents/agents/${spec.name}.md`, Buffer.from(agyAgent, 'utf8'));
 
-    if (spec.name === 'compliance-verifier') {
-      const claudeAgent =
-        '---\n' +
-        'name: compliance-verifier\n' +
-        `description: ${yamlString(desc)}\n` +
-        'model: inherit\n' +
-        'disallowedTools: [Edit, Write, NotebookEdit]\n' +
-        '---\n\n' +
-        `<!-- Generated from ${spec.sourcePrompt} (REQ-HRN-281); edit the source and run npm run agents:sync. -->\n\n` +
-        body;
-      expected.set('.claude/agents/compliance-verifier.md', Buffer.from(claudeAgent, 'utf8'));
+    const claudeDisallowed = spec.readonly ? 'disallowedTools: [Edit, Write, NotebookEdit]\n' : '';
+    const claudeAgent =
+      '---\n' +
+      `name: ${spec.name}\n` +
+      `description: ${yamlString(desc)}\n` +
+      'model: inherit\n' +
+      claudeDisallowed +
+      '---\n\n' +
+      `<!-- Generated from ${spec.sourcePrompt} (${spec.claudeCursorReq}); edit the source and run npm run agents:sync. -->\n\n` +
+      body;
+    expected.set(`.claude/agents/${spec.name}.md`, Buffer.from(claudeAgent, 'utf8'));
 
-      const cursorAgent =
-        '---\n' +
-        'name: compliance-verifier\n' +
-        `description: ${yamlString(desc)}\n` +
-        'model: inherit\n' +
-        'readonly: true\n' +
-        '---\n\n' +
-        `<!-- Generated from ${spec.sourcePrompt} (REQ-HRN-281); edit the source and run npm run agents:sync. -->\n\n` +
-        body;
-      expected.set('.cursor/agents/compliance-verifier.md', Buffer.from(cursorAgent, 'utf8'));
-    }
+    const cursorAgent =
+      '---\n' +
+      `name: ${spec.name}\n` +
+      `description: ${yamlString(desc)}\n` +
+      'model: inherit\n' +
+      `readonly: ${spec.readonly ? 'true' : 'false'}\n` +
+      '---\n\n' +
+      `<!-- Generated from ${spec.sourcePrompt} (${spec.claudeCursorReq}); edit the source and run npm run agents:sync. -->\n\n` +
+      body;
+    expected.set(`.cursor/agents/${spec.name}.md`, Buffer.from(cursorAgent, 'utf8'));
   }
 
   // 5. Antigravity hooks.json (REQ-HRN-272)

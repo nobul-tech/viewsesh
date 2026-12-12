@@ -110,7 +110,7 @@ function parseSourceMetadata(raw: string | undefined): { conversationId?: string
   return { conversationId, rootConversationId };
 }
 
-/** Reads `<git-common-dir>/agent-attestation/<conversationId>.json` safely; returns undefined on any error. */
+/** Reads `<git-common-dir>/agent-attestation/<conversationId>.json` safely; accepts both `"model"` (written by `session-context`) and `"modelName"`. */
 function readSessionFile(gitCommonDir: string | undefined, conversationId: string | undefined, readFile: (filePath: string) => string): AgySessionData {
   if (gitCommonDir === undefined || gitCommonDir === '' || conversationId === undefined) return {};
   let raw: string;
@@ -127,8 +127,10 @@ function readSessionFile(gitCommonDir: string | undefined, conversationId: strin
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
   const obj = parsed as Record<string, unknown>;
+  const rawModelName = typeof obj.modelName === 'string' && obj.modelName.trim() !== '' ? obj.modelName.trim() : undefined;
+  const rawModel = typeof obj.model === 'string' && obj.model.trim() !== '' ? obj.model.trim() : undefined;
   return {
-    modelName: typeof obj.modelName === 'string' ? obj.modelName.trim() : undefined,
+    modelName: rawModelName ?? rawModel,
     rootConversationId: safeToken(obj.rootConversationId),
     conversationId: safeToken(obj.conversationId),
   };

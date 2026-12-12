@@ -4,7 +4,7 @@
 // Pure: no I/O; cli.ts reads the commit with git and, when `needsLogin` or
 // `needsMergeAppPr` says so, queries GitHub with gh.
 
-import { hasBodyParagraphs, parseAllTrailerBlocks, trailerFacts } from './trailers.ts';
+import { hasBodyParagraphs, hasKey, parseAllTrailerBlocks, trailerFacts, validateAgentAttestation, validateAssistedBy } from './trailers.ts';
 
 export type CommitFacts = {
   authorEmail: string;
@@ -102,7 +102,8 @@ export function checkCommit(commit: CommitFacts, opts: CheckOptions): CheckResul
   const author = commit.authorEmail.toLowerCase();
   const agent = opts.agentEmail.toLowerCase();
   const bots = new Set(opts.bots.map((b) => b.toLowerCase()));
-  const facts = trailerFacts(parseAllTrailerBlocks(commit.message));
+  const trailers = parseAllTrailerBlocks(commit.message);
+  const facts = trailerFacts(trailers);
   const byLogin = opts.authorLogin !== undefined && commit.resolvedLogin !== undefined && commit.resolvedLogin.toLowerCase() === opts.authorLogin.toLowerCase();
   const byMergeAppPr =
     isMergeAppLogin(opts) &&
@@ -128,6 +129,21 @@ export function checkCommit(commit: CommitFacts, opts: CheckOptions): CheckResul
         ? "REQ-HRN-022, RFC-0008 REQ-BLD-111: no Agent-Attestation, the author is not an allow-listed bot, and no Signed-off-by names the author's address"
         : "REQ-HRN-022, RFC-0008 REQ-BLD-111: blank or title-only commit body with no Agent-Attestation, the author is not an allow-listed bot, and no Signed-off-by names the author's address",
     );
+  }
+  for (const trailer of trailers) {
+    if (hasKey(trailer, 'Agent-Attestation')) {
+      const err = validateAgentAttestation(trailer.value);
+      if (err !== undefined) {
+        findings.push(
+          `REQ-HRN-018: malformed Agent-Attestation trailer (${err}); expected "; "-separated key=value pairs with v=1, harness=<name[/version]>, model=<id>, env=<local|cloud|ci>, os=<platform>-<arch>, and role=<session|subagent>`,
+        );
+      }
+    } else if (hasKey(trailer, 'Assisted-by')) {
+      const err = validateAssistedBy(trailer.value);
+      if (err !== undefined) {
+        findings.push(`REQ-HRN-018: malformed Assisted-by trailer (${err}); expected "<harness>:<model>"`);
+      }
+    }
   }
   return { ok: findings.length === 0, findings };
 }
