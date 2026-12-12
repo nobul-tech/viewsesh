@@ -1,0 +1,11 @@
+{
+  "name": "@viewsesh/trace",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Requirement traceability check and generator (RFC-0000, RFC-0008)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  }
+}

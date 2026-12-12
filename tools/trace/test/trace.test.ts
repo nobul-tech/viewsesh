@@ -1,0 +1,469 @@
+// Tests for @viewsesh/trace (RFC-0000, RFC-0008 REQ-BLD-037 to 042, D40ff-008).
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test, { type TestContext } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { runTrace, scanTestFile } from '../src/trace.ts';
+
+const TRACE_CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'trace.ts');
+
+const DEFAULT_README = [
+  '# RFCs',
+  '',
+  '## Requirement ID ranges',
+  '',
+  '| Range | RFC |',
+  '|-------|-----|',
+  '| `REQ-TST-001` and up | 0001 |',
+  '| `REQ-IMP-001` and up | 0002 |',
+  '| `REQ-PRO-001` and up | 0003 |',
+  '',
+].join('\n');
+
+type FixtureSpec = {
+  readme?: string;
+  rfcs?: Record<string, string>;
+  files?: Record<string, string>;
+  features?: unknown;
+  workspaces?: string[];
+};
+
+function makeRepo(t: TestContext, spec: FixtureSpec): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-trace-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const writeRel = (rel: string, content: string): void => {
+    const abs = path.join(root, ...rel.split('/'));
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, content, 'utf8');
+  };
+
+  writeRel('package.json', JSON.stringify({ name: '@test/repo', private: true, workspaces: spec.workspaces ?? ['tools/*', 'packages/*'] }, null, 2) + '\n');
+  writeRel('rfcs/README.md', spec.readme ?? DEFAULT_README);
+  for (const [name, content] of Object.entries(spec.rfcs ?? {})) {
+    writeRel(`rfcs/${name}`, content);
+  }
+  if (spec.features !== undefined) {
+    writeRel('docs/features.json', JSON.stringify(spec.features, null, 2) + '\n');
+  }
+  for (const [rel, content] of Object.entries(spec.files ?? {})) {
+    writeRel(rel, content);
+  }
+  return root;
+}
+
+function makeRfc(num: string, title: string, status: string, rows: ReadonlyArray<[string, string]>): string {
+  const lines = [`# RFC-${num}: ${title}`, '', `- Status: ${status}`, '', '| ID | Requirement (EARS) |', '|----|--------------------|'];
+  for (const [id, req] of rows) {
+    lines.push(`| ${id} | ${req} |`);
+  }
+  lines.push('');
+  return lines.join('\n');
+}
+
+test('REQ-BLD-037 fails on a test name citing an unknown or malformed requirement ID, naming ID, file, line, and Action', (t) => {
+  const root = makeRepo(t, {
+    rfcs: { '0001-sample.md': makeRfc('0001', 'Sample', 'Accepted', [['REQ-TST-001', 'The tool shall work.']]) },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': [
+        "import test from 'node:test';",
+        "test('REQ-TST-001 valid test', () => {});",
+        "test('REQ-ZZZ-999 unknown id', () => {});",
+        "test('REQ-BAD malformed id', () => {});",
+        '',
+      ].join('\n'),
+    },
+  });
+
+  const res = runTrace({ root, write: false });
+  assert.strictEqual(res.exitCode, 1);
+  const unknown = res.findings.find((f) => f.code === 'REQ-BLD-037' && f.message.includes('REQ-ZZZ-999'));
+  assert.ok(unknown, `expected REQ-BLD-037 finding for REQ-ZZZ-999, got ${JSON.stringify(res.findings)}`);
+  assert.match(unknown.message, /tools\/sample\/test\/a\.test\.ts/);
+  assert.match(unknown.message, /:3\b|line 3\b/);
+  assert.ok(unknown.action.length > 0);
+  const malformed = res.findings.find((f) => f.code === 'REQ-BLD-037' && f.message.includes('REQ-BAD'));
+  assert.ok(malformed, `expected REQ-BLD-037 finding for REQ-BAD, got ${JSON.stringify(res.findings)}`);
+  assert.match(malformed.message, /:4\b|line 4\b/);
+  assert.match(res.stderr, /Action:/);
+});
+
+test('REQ-BLD-037 counts a requirement whose only test is in fixtures/synthetic/generators/test as tested', (t) => {
+  const root = makeRepo(t, {
+    rfcs: { '0001-sample.md': makeRfc('0001', 'Sample', 'Implemented', [['REQ-TST-001', 'The generator shall run.']]) },
+    files: {
+      'fixtures/synthetic/generators/test/gen.test.ts': "test('REQ-TST-001 generator coverage', () => {});\n",
+    },
+  });
+
+  const res = runTrace({ root, write: false });
+  assert.strictEqual(res.exitCode, 0, res.stderr);
+  assert.strictEqual(res.findings.length, 0);
+  assert.match(res.markdown, /REQ-TST-001/);
+  assert.match(res.markdown, /fixtures\/synthetic\/generators\/test\/gen\.test\.ts/);
+});
+
+test('REQ-BLD-037 static lexer ignores comments, strings, templates, regexes, member calls, and non-leading mentions while extracting multi-ID titles', () => {
+  const src = [
+    "// test('REQ-ZZZ-001 in line comment')",
+    "/* it('REQ-ZZZ-002 in block comment') */",
+    'const s1 = "test(\'REQ-ZZZ-003 in double quotes\')";',
+    'const s2 = \'it("REQ-ZZZ-004 in single quotes")\';',
+    "const s3 = `describe('REQ-ZZZ-005 in template')`;",
+    "const re = /test\\('REQ-ZZZ-006'\\)/;",
+    "re.test('REQ-ZZZ-007 member call');",
+    "maybe?.test('REQ-ZZZ-008 optional member call');",
+    "test('non-leading (REQ-ZZZ-009) ignored', () => {});",
+    "test('REQ-TST-001, REQ-TST-002 comma separated (REQ-ZZZ-010)', () => {});",
+    'it("REQ-TST-003 REQ-TST-004 space separated", () => {});',
+    'describe(`REQ-TST-005/REQ-TST-006 and REQ-TST-007 slash and word`, () => {});',
+    '',
+  ].join('\n');
+
+  const file = 'tools/x/test/sample.test.ts';
+  const matches = scanTestFile(src, file);
+  assert.deepStrictEqual(matches, [
+    { id: 'REQ-TST-001', file, line: 10 },
+    { id: 'REQ-TST-002', file, line: 10 },
+    { id: 'REQ-TST-003', file, line: 11 },
+    { id: 'REQ-TST-004', file, line: 11 },
+    { id: 'REQ-TST-005', file, line: 12 },
+    { id: 'REQ-TST-006', file, line: 12 },
+    { id: 'REQ-TST-007', file, line: 12 },
+  ]);
+});
+
+test('REQ-BLD-038 fails when a requirement ID is defined in more than one requirement table, naming ID, locations, and Action', (t) => {
+  const dupRfc = [
+    '# RFC-0001: Dup',
+    '',
+    '- Status: Accepted',
+    '',
+    '| ID | Requirement (EARS) |',
+    '|----|--------------------|',
+    '| REQ-TST-001 | First definition. |',
+    '',
+    '## Second section',
+    '',
+    '| ID | Requirement (EARS) |',
+    '|----|--------------------|',
+    '| REQ-TST-001 | Duplicate definition. |',
+    '',
+  ].join('\n');
+
+  const root = makeRepo(t, {
+    rfcs: { '0001-dup.md': dupRfc },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "test('REQ-TST-001 tested', () => {});\n",
+    },
+  });
+
+  const res = runTrace({ root, write: false });
+  assert.strictEqual(res.exitCode, 1);
+  const dup = res.findings.find((f) => f.code === 'REQ-BLD-038');
+  assert.ok(dup, `expected REQ-BLD-038 finding, got ${JSON.stringify(res.findings)}`);
+  assert.match(dup.message, /REQ-TST-001/);
+  assert.match(dup.message, /rfcs\/0001-dup\.md:7/);
+  assert.match(dup.message, /rfcs\/0001-dup\.md:13/);
+  assert.match(res.stderr, /Action:/);
+});
+
+test('REQ-BLD-039 fails on IDs outside rfcs/README.md reserved ranges and supports all four range forms, skipping code fences and non-requirement tables', (t) => {
+  const readme = [
+    '# RFCs',
+    '',
+    '## Requirement ID ranges',
+    '',
+    '| Range | RFC |',
+    '|-------|-----|',
+    '| `REQ-SEC-001` to `049`, `400` to `449` | 0001 (app) |',
+    '| `REQ-BLD-001` and up | 0002 (build) |',
+    '| `REQ-PRV`, `REQ-DED` | 0003 |',
+    '| `REQ-PTH-001` and up, `REQ-LOG-001` and up | 0004 |',
+    '',
+  ].join('\n');
+
+  const rfc1 = [
+    makeRfc('0001', 'App', 'Accepted', [
+      ['REQ-SEC-010', 'Valid first range.'],
+      ['REQ-SEC-420', 'Valid continuation range.'],
+      ['REQ-SEC-050', 'Out of range for 0001.'],
+    ]),
+    '```markdown',
+    '| ID | Requirement (EARS) |',
+    '|----|--------------------|',
+    '| REQ-SEC-999 | Inside fenced code block; ignored. |',
+    '```',
+    '',
+    '| ID | Threat | STRIDE |',
+    '|----|--------|--------|',
+    '| T-001 | Non-requirement table; ignored. | Tampering |',
+    '',
+  ].join('\n');
+
+  const root = makeRepo(t, {
+    readme,
+    rfcs: {
+      '0001-app.md': rfc1,
+      '0002-build.md': makeRfc('0002', 'Build', 'Accepted', [['REQ-BLD-120', 'Open-ended range.']]),
+      '0003-data.md': makeRfc('0003', 'Data', 'Accepted', [
+        ['REQ-PRV-001', 'Whole-area PRV.'],
+        ['REQ-DED-002', 'Whole-area DED.'],
+      ]),
+      '0004-files.md': makeRfc('0004', 'Files', 'Accepted', [
+        ['REQ-PTH-001', 'Multi-area PTH.'],
+        ['REQ-LOG-001', 'Multi-area LOG.'],
+      ]),
+    },
+  });
+
+  const res = runTrace({ root, write: false });
+  assert.strictEqual(res.exitCode, 1);
+  const rangeFindings = res.findings.filter((f) => f.code === 'REQ-BLD-039');
+  assert.strictEqual(rangeFindings.length, 1, JSON.stringify(res.findings));
+  assert.match(rangeFindings[0].message, /REQ-SEC-050/);
+  assert.match(rangeFindings[0].message, /0001/);
+  assert.match(res.stderr, /Action:/);
+});
+
+test('REQ-BLD-040 generates deterministic LF-only docs/traceability.md and --check fails when missing or stale', (t) => {
+  const root = makeRepo(t, {
+    rfcs: {
+      '0001-sample.md': makeRfc('0001', 'Sample', 'Accepted', [
+        ['REQ-TST-010', 'Tenth requirement.'],
+        ['REQ-TST-002', 'Second requirement.'],
+        ['REQ-TST-001', 'First requirement.'],
+        ['REQ-TST-003', 'Untested requirement.'],
+      ]),
+    },
+    files: {
+      'tools/b/package.json': '{"name":"@test/b","private":true}\n',
+      'tools/b/test/b.test.ts': "test('REQ-TST-001 b', () => {});\ntest('REQ-TST-010 b', () => {});\n",
+      'tools/a/package.json': '{"name":"@test/a","private":true}\n',
+      'tools/a/test/a.test.ts': "test('REQ-TST-001 a1', () => {});\ntest('REQ-TST-001 a2', () => {});\ntest('REQ-TST-002 a', () => {});\n",
+    },
+  });
+
+  const missing = runTrace({ root, check: true });
+  assert.strictEqual(missing.exitCode, 1);
+  assert.ok(missing.findings.some((f) => f.code === 'REQ-BLD-040' && f.message.includes('docs/traceability.md')));
+  assert.match(missing.stderr, /Action:.*npm run trace/);
+
+  const first = runTrace({ root });
+  assert.strictEqual(first.exitCode, 0, first.stderr);
+  const tracePath = path.join(root, 'docs', 'traceability.md');
+  const content = fs.readFileSync(tracePath, 'utf8');
+  assert.ok(content.startsWith('<!-- Generated by npm run trace'));
+  assert.ok(content.includes('Do not edit by hand; run npm run trace. -->'));
+  assert.ok(content.includes('# Requirement Traceability'));
+  assert.ok(!content.includes('\r'), 'generated markdown must be LF-only');
+  assert.ok(content.endsWith('\n') && !content.endsWith('\n\n'), 'single trailing LF');
+
+  for (const line of content.split('\n')) {
+    if (!line.startsWith('|')) {
+      assert.ok(line.length <= 80, `non-table line exceeds 80 chars (${line.length}): ${line}`);
+    }
+  }
+
+  const idx1 = content.indexOf('| REQ-TST-001 |');
+  const idx2 = content.indexOf('| REQ-TST-002 |');
+  const idx10 = content.indexOf('| REQ-TST-010 |');
+  assert.ok(idx1 > 0 && idx1 < idx2 && idx2 < idx10, 'tested requirements sorted numerically');
+  const req1Row = content.split('\n').find((l) => l.startsWith('| REQ-TST-001 |')) ?? '';
+  assert.strictEqual(req1Row.match(/tools\/a\/test\/a\.test\.ts/g)?.length, 1, 'deduplicates test paths');
+  assert.ok(req1Row.indexOf('tools/a/test/a.test.ts') < req1Row.indexOf('tools/b/test/b.test.ts'), 'sorts test paths');
+
+  const second = runTrace({ root });
+  assert.strictEqual(second.exitCode, 0);
+  assert.strictEqual(fs.readFileSync(tracePath, 'utf8'), content);
+
+  const cleanCheck = runTrace({ root, check: true });
+  assert.strictEqual(cleanCheck.exitCode, 0, cleanCheck.stderr);
+
+  fs.writeFileSync(tracePath, content + '\nstale\n', 'utf8');
+  const staleCheck = runTrace({ root, check: true });
+  assert.strictEqual(staleCheck.exitCode, 1);
+  assert.ok(staleCheck.findings.some((f) => f.code === 'REQ-BLD-040' && f.message.includes('docs/traceability.md')));
+  assert.match(staleCheck.stderr, /Action:.*npm run trace/);
+});
+
+test('REQ-BLD-041 fails on an untested non-superseded requirement of an Implemented RFC', (t) => {
+  const root = makeRepo(t, {
+    rfcs: {
+      '0002-impl.md': makeRfc('0002', 'Impl', 'Implemented', [
+        ['REQ-IMP-001', 'Tested req.'],
+        ['REQ-IMP-002', 'Untested req.'],
+      ]),
+    },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "test('REQ-IMP-001 ok', () => {});\n",
+    },
+  });
+
+  const res = runTrace({ root, write: false });
+  assert.strictEqual(res.exitCode, 1);
+  const finding = res.findings.find((f) => f.code === 'REQ-BLD-041' && f.message.includes('REQ-IMP-002'));
+  assert.ok(finding, `expected REQ-BLD-041 for REQ-IMP-002, got ${JSON.stringify(res.findings)}`);
+  assert.match(finding.message, /0002/);
+  assert.match(res.stderr, /Action:/);
+});
+
+test('REQ-BLD-041 fails on an untested non-superseded requirement of a passing feature in docs/features.json', (t) => {
+  const root = makeRepo(t, {
+    rfcs: {
+      '0001-sample.md': makeRfc('0001', 'Sample', 'Accepted', [
+        ['REQ-TST-001', 'Tested req.'],
+        ['REQ-TST-002', 'Untested passing feature req.'],
+        ['REQ-TST-003', 'Untested failing feature req.'],
+      ]),
+    },
+    features: {
+      version: 1,
+      features: [
+        { id: 'F-TST-001', title: 'Passing', requirements: ['REQ-TST-001', 'REQ-TST-002'], status: 'passing', tests: [] },
+        { id: 'F-TST-002', title: 'Failing', requirements: ['REQ-TST-003'], status: 'failing', tests: [] },
+      ],
+    },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "test('REQ-TST-001 ok', () => {});\n",
+    },
+  });
+
+  const res = runTrace({ root, write: false });
+  assert.strictEqual(res.exitCode, 1);
+  const finding = res.findings.find((f) => f.code === 'REQ-BLD-041' && f.message.includes('REQ-TST-002'));
+  assert.ok(finding, `expected REQ-BLD-041 for REQ-TST-002, got ${JSON.stringify(res.findings)}`);
+  assert.match(finding.message, /F-TST-001/);
+  assert.ok(!res.findings.some((f) => f.message.includes('REQ-TST-003')), 'failing feature must not fail REQ-BLD-041');
+  assert.match(res.stderr, /Action:/);
+});
+
+test('REQ-BLD-042 passes on untested requirements of an Accepted RFC and lists them in docs/traceability.md and stdout without listing Proposed RFCs', (t) => {
+  const root = makeRepo(t, {
+    rfcs: {
+      '0001-acc.md': makeRfc('0001', 'Accepted RFC', 'Accepted (2026-12-10, D7141-158)', [
+        ['REQ-TST-001', 'Tested.'],
+        ['REQ-TST-002', 'Untested accepted.'],
+      ]),
+      '0003-prop.md': makeRfc('0003', 'Proposed RFC', 'Proposed', [['REQ-PRO-001', 'Untested proposed.']]),
+    },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "test('REQ-TST-001 ok', () => {});\n",
+    },
+  });
+
+  const res = runTrace({ root, write: false });
+  assert.strictEqual(res.exitCode, 0, res.stderr);
+  assert.strictEqual(res.findings.length, 0);
+  assert.deepStrictEqual(res.untestedAccepted, ['REQ-TST-002']);
+  assert.match(res.markdown, /REQ-TST-002/);
+  assert.match(res.stdout, /REQ-TST-002/);
+  assert.ok(!res.untestedAccepted.includes('REQ-PRO-001'));
+});
+
+test('REQ-BLD-041 REQ-BLD-042 superseded requirements with no test pass and are not listed in Accepted RFCs, Implemented RFCs, or passing features', (t) => {
+  const root = makeRepo(t, {
+    rfcs: {
+      '0001-acc.md': makeRfc('0001', 'Accepted', 'Accepted', [
+        ['REQ-TST-001', 'Active tested.'],
+        ['REQ-TST-002', 'Superseded by REQ-TST-001. Old requirement.'],
+      ]),
+      '0002-impl.md': makeRfc('0002', 'Implemented', 'Implemented', [
+        ['REQ-IMP-001', 'Active tested.'],
+        ['REQ-IMP-002', 'Superseded by REQ-IMP-001 (v1.2). Old requirement.'],
+      ]),
+    },
+    features: {
+      version: 1,
+      features: [{ id: 'F-TST-001', title: 'Passing', requirements: ['REQ-TST-001', 'REQ-TST-002'], status: 'passing', tests: [] }],
+    },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "test('REQ-TST-001 ok', () => {});\ntest('REQ-IMP-001 ok', () => {});\n",
+    },
+  });
+
+  const res = runTrace({ root, write: false });
+  assert.strictEqual(res.exitCode, 0, res.stderr);
+  assert.strictEqual(res.findings.length, 0);
+  assert.deepStrictEqual(res.untestedAccepted, []);
+  assert.ok(!res.markdown.includes('REQ-TST-002'), 'superseded Accepted req must not be listed');
+  assert.ok(!res.markdown.includes('REQ-IMP-002'), 'superseded Implemented req must not be listed');
+  assert.ok(!res.stdout.includes('REQ-TST-002'));
+  assert.ok(!res.stdout.includes('REQ-IMP-002'));
+});
+
+test('REQ-BLD-037 REQ-BLD-040 CLI supports --help, --root, --check, and exits 2 with remediation on usage errors', (t) => {
+  const help = spawnSync(process.execPath, [TRACE_CLI, '--help'], { encoding: 'utf8' });
+  assert.strictEqual(help.status, 0);
+  assert.match(help.stdout, /--root/);
+  assert.match(help.stdout, /--check/);
+  assert.match(help.stdout, /--help/);
+
+  const badFlag = spawnSync(process.execPath, [TRACE_CLI, '--bogus'], { encoding: 'utf8' });
+  assert.strictEqual(badFlag.status, 2);
+  assert.match(badFlag.stderr, /--bogus/);
+  assert.match(badFlag.stderr, /Action:/);
+
+  const missingRoot = spawnSync(process.execPath, [TRACE_CLI, '--root'], { encoding: 'utf8' });
+  assert.strictEqual(missingRoot.status, 2);
+  assert.match(missingRoot.stderr, /--root/);
+  assert.match(missingRoot.stderr, /Action:/);
+
+  const root = makeRepo(t, {
+    rfcs: { '0001-sample.md': makeRfc('0001', 'Sample', 'Accepted', [['REQ-TST-001', 'Works.']]) },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "test('REQ-TST-001 ok', () => {});\n",
+    },
+  });
+  const writeRun = spawnSync(process.execPath, [TRACE_CLI, '--root', root], { encoding: 'utf8' });
+  assert.strictEqual(writeRun.status, 0, writeRun.stderr);
+  assert.ok(fs.existsSync(path.join(root, 'docs', 'traceability.md')));
+
+  const checkRun = spawnSync(process.execPath, [TRACE_CLI, '--root', root, '--check'], { encoding: 'utf8' });
+  assert.strictEqual(checkRun.status, 0, checkRun.stderr);
+});
+
+test('REQ-BLD-037 extracts valid and unknown IDs from interpolated template-literal test names', (t) => {
+  const src = [`test(\`REQ-TST-001 ${'$'}{n} ok\`, () => {});`, `it(\`REQ-ZZZ-999 ${'$'}{m} bad\`, () => {});`].join('\n');
+  assert.deepStrictEqual(
+    scanTestFile(src, 'tools/sample/test/tpl.test.ts').map((m) => m.id),
+    ['REQ-TST-001', 'REQ-ZZZ-999'],
+  );
+  const root = makeRepo(t, {
+    rfcs: { '0001-sample.md': makeRfc('0001', 'Sample', 'Accepted', [['REQ-TST-001', 'Works.']]) },
+    files: { 'tools/sample/package.json': '{"name":"@test/sample","private":true}\n', 'tools/sample/test/tpl.test.ts': `${src}\n` },
+  });
+  const res = runTrace({ root, write: false });
+  assert.strictEqual(res.exitCode, 1);
+  assert.ok(res.findings.some((f) => f.code === 'REQ-BLD-037' && f.message.includes('REQ-ZZZ-999')));
+});
+
+test('REQ-BLD-042 excludes tested superseded requirements from docs/traceability.md without failing REQ-BLD-037', (t) => {
+  const root = makeRepo(t, {
+    rfcs: {
+      '0001-sample.md': makeRfc('0001', 'Sample', 'Accepted', [
+        ['REQ-TST-001', 'Active.'],
+        ['REQ-TST-002', 'Superseded by REQ-TST-001.'],
+      ]),
+    },
+    files: {
+      'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+      'tools/sample/test/a.test.ts': "test('REQ-TST-001 active', () => {});\ntest('REQ-TST-002 legacy', () => {});\n",
+    },
+  });
+  const res = runTrace({ root, write: false });
+  assert.strictEqual(res.exitCode, 0, res.stderr);
+  assert.ok(res.markdown.includes('| REQ-TST-001 | 0001 |'));
+  assert.ok(!res.markdown.includes('REQ-TST-002'), 'superseded requirement with a legacy test must not appear in docs/traceability.md');
+});
