@@ -186,3 +186,51 @@ test('REQ-BLD-116 the repository checked-in harness settings contain zero releas
   assertNoFinding(r, REQ_SERVER_SIDE);
   assertChecked(r, [CLAUDE_SETTINGS, CURSOR_SETTINGS]);
 });
+
+// Defensive schema-error tests covering both checkHarnessPermissions (REQ-HRN-282)
+// and checkNoReleaseActionDenies (REQ-BLD-116).
+
+test('REQ-HRN-282 REQ-BLD-116 invalid JSON in harness settings fails both checks with actionable findings', (t) => {
+  const root = repo(t, { [CLAUDE_SETTINGS]: '{ invalid json\n', [CURSOR_SETTINGS]: '{ also invalid\n' });
+  const allowResult = checkHarnessPermissions(root);
+  assertFinding(allowResult, REQ_ALLOW, CLAUDE_SETTINGS, 'not a JSON object', 'restore');
+  assertFinding(allowResult, REQ_ALLOW, CURSOR_SETTINGS, 'not a JSON object', 'restore');
+  const denyResult = checkNoReleaseActionDenies(root);
+  assertFinding(denyResult, REQ_SERVER_SIDE, CLAUDE_SETTINGS, 'not a JSON object', 'npm run repo:settings');
+  assertFinding(denyResult, REQ_SERVER_SIDE, CURSOR_SETTINGS, 'not a JSON object', 'npm run repo:settings');
+});
+
+test('REQ-HRN-282 REQ-BLD-116 non-object JSON root in harness settings fails both checks', (t) => {
+  const root = repo(t, { [CLAUDE_SETTINGS]: json([]), [CURSOR_SETTINGS]: json('not-an-object') });
+  const allowResult = checkHarnessPermissions(root);
+  assertFinding(allowResult, REQ_ALLOW, CLAUDE_SETTINGS, 'not a JSON object', 'restore');
+  assertFinding(allowResult, REQ_ALLOW, CURSOR_SETTINGS, 'not a JSON object', 'restore');
+  const denyResult = checkNoReleaseActionDenies(root);
+  assertFinding(denyResult, REQ_SERVER_SIDE, CLAUDE_SETTINGS, 'not a JSON object', 'npm run repo:settings');
+  assertFinding(denyResult, REQ_SERVER_SIDE, CURSOR_SETTINGS, 'not a JSON object', 'npm run repo:settings');
+});
+
+test('REQ-HRN-282 REQ-BLD-116 non-object permissions field in harness settings fails both checks', (t) => {
+  const root = repo(t, { [CLAUDE_SETTINGS]: json({ permissions: [] }), [CURSOR_SETTINGS]: json({ permissions: 'allow-all' }) });
+  const allowResult = checkHarnessPermissions(root);
+  assertFinding(allowResult, REQ_ALLOW, CLAUDE_SETTINGS, 'permissions is not a JSON object', 'restore');
+  assertFinding(allowResult, REQ_ALLOW, CURSOR_SETTINGS, 'permissions is not a JSON object', 'restore');
+  const denyResult = checkNoReleaseActionDenies(root);
+  assertFinding(denyResult, REQ_SERVER_SIDE, CLAUDE_SETTINGS, 'permissions is not a JSON object', 'npm run repo:settings');
+  assertFinding(denyResult, REQ_SERVER_SIDE, CURSOR_SETTINGS, 'permissions is not a JSON object', 'npm run repo:settings');
+});
+
+test('REQ-HRN-282 REQ-BLD-116 non-array or non-string permissions.allow and permissions.deny fail both checks', (t) => {
+  const root = repo(t, {
+    [CLAUDE_SETTINGS]: json({ permissions: { allow: 'Bash(gh pr create:*)', deny: { rule: 'Read(//**/.env)' } } }),
+    [CURSOR_SETTINGS]: json({ permissions: { allow: [...CURSOR_REQUIRED_ALLOW, 42], deny: ['Read(**/.env)', 7] } }),
+  });
+  const allowResult = checkHarnessPermissions(root);
+  assertFinding(allowResult, REQ_ALLOW, CLAUDE_SETTINGS, 'permissions.allow must be an array of strings', 'restore');
+  assertFinding(allowResult, REQ_ALLOW, CLAUDE_SETTINGS, 'permissions.deny must be an array of strings', 'REQ-SEC-155');
+  assertFinding(allowResult, REQ_ALLOW, CURSOR_SETTINGS, 'permissions.allow must be an array of strings', 'restore');
+  assertFinding(allowResult, REQ_ALLOW, CURSOR_SETTINGS, 'permissions.deny must be an array of strings', 'REQ-SEC-155');
+  const denyResult = checkNoReleaseActionDenies(root);
+  assertFinding(denyResult, REQ_SERVER_SIDE, CLAUDE_SETTINGS, 'permissions.deny must be an array of strings', 'npm run repo:settings');
+  assertFinding(denyResult, REQ_SERVER_SIDE, CURSOR_SETTINGS, 'permissions.deny must be an array of strings', 'npm run repo:settings');
+});

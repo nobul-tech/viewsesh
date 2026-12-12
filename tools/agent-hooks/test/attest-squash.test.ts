@@ -802,3 +802,56 @@ test('REQ-HRN-100 runAttest squash-body with --pr-json reads the file through it
   assert.match(help.out().join('\n'), /squash-body/);
   assert.equal(runAttest(['squash-body'], help.io), 2);
 });
+
+// ---- REQ-HRN-018 trailer schema validation in buildSquash and squash-body CLI ----
+
+test('REQ-HRN-018 REQ-HRN-100 buildSquash rejects malformed Agent-Attestation trailers with commit OID and REQ-HRN-018 reason', () => {
+  const malformed = [
+    'Agent-Attestation: ',
+    'Agent-Attestation: bogus',
+    'Agent-Attestation: v=2; harness=agy/1.5.28; model=gemini-4-neon; env=local; os=darwin-arm64; role=session',
+    'Agent-Attestation: v=1; harness=agy/1.5.28; model=gemini-4-neon; env=prod; os=darwin-arm64; role=session',
+    'Agent-Attestation: v=1; harness=agy/1.5.28',
+  ];
+  for (const bad of malformed) {
+    const faults = faulted(pr([agentCommit(1, 'feat: a'), agentCommit(2, 'feat: bad-attest', [CLAUDE[0], bad])]));
+    assert.deepEqual(faultOids(faults), [oid(2)]);
+    assert.ok(hasReason(faults, oid(2), /REQ-HRN-018.*malformed Agent-Attestation.*env=<local\|cloud\|ci>.*role=<session\|subagent>/), JSON.stringify(faults));
+  }
+  const mixed = agentCommit(3, 'feat: mixed-attest', [...CLAUDE, 'Agent-Attestation: v=1; harness=agy/1.5.28']);
+  const mixedFaults = faulted(pr([agentCommit(1, 'feat: a'), mixed]));
+  assert.deepEqual(faultOids(mixedFaults), [oid(3)]);
+  assert.ok(hasReason(mixedFaults, oid(3), /REQ-HRN-018/), JSON.stringify(mixedFaults));
+});
+
+test('REQ-HRN-018 REQ-HRN-100 buildSquash validates Assisted-by, passing valid tool-token trailers and rejecting malformed values', () => {
+  const validTrailers = [
+    'Assisted-by: claude-code:example-model-a tool1',
+    'Agent-Session: 00000000-0000-4000-8000-000000000001',
+    'Agent-Attestation: v=1; harness=claude-code; model=example-model-a; env=local; os=darwin-arm64; role=session; x-custom=ok',
+  ];
+  const ok = built(pr([agentCommit(1, 'feat: valid', validTrailers)]));
+  assert.ok(ok.body.includes(validTrailers[0]), ok.body);
+  assert.ok(ok.body.includes(validTrailers[2]), ok.body);
+
+  for (const bad of ['Assisted-by: ', 'Assisted-by: claude-code', 'Assisted-by: claude-code:', 'Assisted-by: claude-code:bad/model']) {
+    const faults = faulted(pr([agentCommit(1, 'feat: a'), agentCommit(2, 'feat: bad-assisted', [bad, CLAUDE[2]])]));
+    assert.deepEqual(faultOids(faults), [oid(2)]);
+    assert.ok(hasReason(faults, oid(2), /REQ-HRN-018.*malformed Assisted-by.*expected "<harness>:<model>"/), JSON.stringify(faults));
+  }
+});
+
+test('REQ-HRN-018 REQ-HRN-100 squash-body CLI exits 1 with commit OID and REQ-HRN-018 reason and writes no body file on malformed trailers', () => {
+  const cases: [PrCommit, number][] = [
+    [agentCommit(2, 'feat: bad-attest', ['Agent-Attestation: v=2; harness=agy/1.5.28']), 2],
+    [agentCommit(3, 'feat: bad-assisted', ['Assisted-by: missing-colon', CLAUDE[2]]), 3],
+  ];
+  for (const [badCommit, n] of cases) {
+    const f = files(pr([agentCommit(1, 'feat: a'), badCommit]));
+    const r = cli(squashArgs(f, '--author', MERGER));
+    assert.equal(r.status, 1, r.out);
+    assert.ok(r.out.includes(oid(n).slice(0, 12)), r.out);
+    assert.match(r.out, /REQ-HRN-018/);
+    assert.ok(!fs.existsSync(f.bodyFile), 'no body file on malformed trailers');
+  }
+});

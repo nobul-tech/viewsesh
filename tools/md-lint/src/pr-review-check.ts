@@ -1,6 +1,5 @@
-// PR-body doc-review check: REQ-HRN-016 (RFC-0005; D7141-081; RFC-0008
-// REQ-BLD-055). Fails when a pull request changes a non-exempt Markdown file
-// that lacks a passing doc-review verdict in the pull request body.
+// PR-body doc-review and compliance-review check: RFC-0005 REQ-HRN-016,
+// REQ-HRN-278; RFC-0015 REQ-PRC-026; RFC-0008 REQ-BLD-055; D7141-081, D40ff-010.
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -11,8 +10,24 @@ import { isGeneratedMarkdownPath, toPosix } from './generated.ts';
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const DEFAULT_BOT_AUTHORS = '.github/bot-authors.json';
 const RELEASE_ROLES: ReadonlySet<string> = new Set(['release', 'release-tool', 'release-please']);
+const COMPLIANCE_TRIGGER_PREFIXES: readonly string[] = ['rfcs/', 'agents/', '.claude/', '.cursor/', '.agents/'];
+const COMPLIANCE_TRIGGER_EXACT: ReadonlySet<string> = new Set(['docs/decisions.md', 'docs/design-principles.md']);
 
 export type DocVerdict = 'pass' | 'fixed' | 'needs-author';
+export type ComplianceVerdict = 'pass' | 'fail' | 'needs-author';
+export type PrReviewMode = 'all' | 'doc-only' | 'compliance-only';
+
+export type ComplianceVerdictBlock = { verdict: ComplianceVerdict; target: string; authorities: string };
+export type PrComplianceReviewFinding = { triggerFiles: string[]; reason: string; action: string };
+export type PrComplianceReviewResult = {
+  ok: boolean;
+  required: boolean;
+  exemptBot: boolean;
+  triggerFiles: string[];
+  verdicts: ComplianceVerdictBlock[];
+  findings: PrComplianceReviewFinding[];
+};
+export type PrReviewsResult = { ok: boolean; mode: PrReviewMode; doc?: PrDocReviewResult; compliance?: PrComplianceReviewResult };
 
 export type PrDocReviewInput = {
   changedFiles: readonly string[];
@@ -136,13 +151,12 @@ export function parseDocReviewVerdicts(prBody: string): Map<string, DocVerdict> 
   return verdicts;
 }
 
-/** True when `prAuthorLogin` matches a release-tool bot in `.github/bot-authors.json` (REQ-BLD-055). */
-export function isReleaseToolAuthor(root: string, prAuthorLogin: string | undefined, botAuthorsPath?: string): boolean {
-  if (prAuthorLogin === undefined || prAuthorLogin.trim() === '') return false;
+/** Returns the matching `.github/bot-authors.json` entry for `prAuthorLogin`, or `undefined` (REQ-BLD-055). */
+function findBotAuthor(root: string, prAuthorLogin: string | undefined, botAuthorsPath?: string): BotAuthorEntry | undefined {
+  if (prAuthorLogin === undefined || prAuthorLogin.trim() === '') return undefined;
   const login = prAuthorLogin.trim().toLowerCase();
   const absPath = botAuthorsPath !== undefined ? path.resolve(botAuthorsPath) : path.join(root, ...DEFAULT_BOT_AUTHORS.split('/'));
-  if (!fs.existsSync(absPath)) return false;
-
+  if (!fs.existsSync(absPath)) return undefined;
   let parsed: unknown;
   try {
     parsed = JSON.parse(fs.readFileSync(absPath, 'utf8'));
@@ -152,17 +166,109 @@ export function isReleaseToolAuthor(root: string, prAuthorLogin: string | undefi
   if (typeof parsed !== 'object' || parsed === null || !Array.isArray((parsed as { bots?: unknown }).bots)) {
     throw new Error(`malformed bot allow-list in ${absPath}: expected a JSON object with a "bots" array`);
   }
-  const bots = (parsed as { bots: unknown[] }).bots as BotAuthorEntry[];
-
-  for (const bot of bots) {
-    if (typeof bot !== 'object' || bot === null) continue;
-    const botLogin = typeof bot.login === 'string' ? bot.login.trim().toLowerCase() : '';
-    if (botLogin !== login) continue;
-    const role = typeof bot.role === 'string' ? bot.role.trim().toLowerCase() : '';
-    if (role === 'dependabot') return false;
-    if (RELEASE_ROLES.has(role) || bot.merge_app === true) return true;
+  for (const bot of (parsed as { bots: unknown[] }).bots as BotAuthorEntry[]) {
+    if (typeof bot === 'object' && bot !== null && typeof bot.login === 'string' && bot.login.trim().toLowerCase() === login) return bot;
   }
-  return false;
+  return undefined;
+}
+
+/** True when `prAuthorLogin` matches a release-tool bot in `.github/bot-authors.json` (REQ-BLD-055). */
+export function isReleaseToolAuthor(root: string, prAuthorLogin: string | undefined, botAuthorsPath?: string): boolean {
+  const bot = findBotAuthor(root, prAuthorLogin, botAuthorsPath);
+  if (bot === undefined) return false;
+  const role = typeof bot.role === 'string' ? bot.role.trim().toLowerCase() : '';
+  return role !== 'dependabot' && (RELEASE_ROLES.has(role) || bot.merge_app === true);
+}
+
+/** True when `relPath` triggers mandatory `compliance-verifier.md` review (REQ-HRN-278, REQ-PRC-026). */
+export function isComplianceTriggerPath(relPath: string): boolean {
+  const p = toPosix(relPath);
+  const base = path.posix.basename(p);
+  return base === 'AGENTS.md' || base === 'CLAUDE.md' || COMPLIANCE_TRIGGER_EXACT.has(p) || COMPLIANCE_TRIGGER_PREFIXES.some((pre) => p.startsWith(pre));
+}
+
+/** Extracts `compliance-verifier.md` verdict blocks inside a `Compliance review` heading section (`REQ-HRN-278`, `REQ-PRC-026`). */
+export function parseComplianceVerdicts(prBody: string): ComplianceVerdictBlock[] {
+  const results: ComplianceVerdictBlock[] = [];
+  const headingRe = /^(#{1,6})\s+(.*)$/;
+  const complianceHeadingRe = /^compliance\s+reviews?$/i;
+  let sectionLevel = 0;
+  let inFence = false;
+  let blk: { verdict?: ComplianceVerdict; target?: string; authorities?: string; foreign: boolean } = { foreign: false };
+  const flush = (): void => {
+    if (!blk.foreign && blk.verdict !== undefined && blk.target !== undefined && blk.authorities !== undefined) {
+      results.push({ verdict: blk.verdict, target: blk.target, authorities: blk.authorities });
+    }
+    blk = { foreign: false };
+  };
+
+  for (const raw of stripHtmlComments(prBody).replace(/\r\n/g, '\n').split('\n')) {
+    const line = raw.trim();
+    if (line.startsWith('```') || line.startsWith('~~~')) {
+      flush();
+      inFence = !inFence;
+      continue;
+    }
+    if (!inFence) {
+      const hMatch = headingRe.exec(line);
+      if (hMatch !== null) {
+        flush();
+        const level = (hMatch[1] ?? '#').length;
+        const title = (hMatch[2] ?? '').trim();
+        if (complianceHeadingRe.test(title)) sectionLevel = level;
+        else if (sectionLevel > 0 && level <= sectionLevel) sectionLevel = 0;
+        continue;
+      }
+    }
+    if (sectionLevel === 0) continue;
+    if (line === '') {
+      flush();
+      continue;
+    }
+    const vMatch = /^VERDICT:\s*(pass|fail|needs-author)\s*$/i.exec(line);
+    if (vMatch !== null) {
+      if (blk.verdict !== undefined) flush();
+      blk.verdict = (vMatch[1] ?? '').toLowerCase() as ComplianceVerdict;
+      continue;
+    }
+    if (/^(?:VERDICT|FILE|CHANGE):/i.test(line)) {
+      blk.foreign = true;
+      continue;
+    }
+    const tMatch = /^TARGET:\s*(\S.*)$/i.exec(line);
+    if (tMatch !== null) blk.target = (tMatch[1] ?? '').trim();
+    const aMatch = /^AUTHORITIES:\s*(\S.*)$/i.exec(line);
+    if (aMatch !== null) blk.authorities = (aMatch[1] ?? '').trim();
+  }
+  flush();
+  return results;
+}
+
+/** Verifies compliance-gated PRs carry a passing `compliance-verifier.md` verdict block and zero failing verdicts (REQ-HRN-278, REQ-PRC-026). */
+export function checkPrComplianceReview(input: PrDocReviewInput): PrComplianceReviewResult {
+  const exemptBot = findBotAuthor(input.root ?? REPO_ROOT, input.prAuthorLogin, input.botAuthorsPath) !== undefined;
+  const triggerFiles = [...new Set(input.changedFiles.map(toPosix).filter(isComplianceTriggerPath))].sort();
+  const verdicts = parseComplianceVerdicts(input.prBody);
+  if (triggerFiles.length === 0 || exemptBot) return { ok: true, required: false, exemptBot, triggerFiles, verdicts, findings: [] };
+
+  const findings: PrComplianceReviewFinding[] = [];
+  const nonPassing = verdicts.filter((v) => v.verdict !== 'pass');
+  if (nonPassing.length > 0) {
+    findings.push({
+      triggerFiles,
+      reason: `PR touches compliance-gated path(s) (${triggerFiles.join(', ')}) with non-passing compliance verdict(s): ${nonPassing.map((v) => v.verdict).join(', ')}`,
+      action:
+        'Resolve blocking findings or questions, re-run agents/prompts/compliance-verifier.md independently, and replace failing verdicts under ## Compliance review with VERDICT: pass.',
+    });
+  } else if (!verdicts.some((v) => v.verdict === 'pass')) {
+    findings.push({
+      triggerFiles,
+      reason: `PR touches compliance-gated path(s) (${triggerFiles.join(', ')}) without a passing compliance-verifier verdict block in the PR body`,
+      action:
+        'Run agents/prompts/compliance-verifier.md independently, resolve any blocking findings, and record its VERDICT: pass block (TARGET: and AUTHORITIES:) under ## Compliance review.',
+    });
+  }
+  return { ok: findings.length === 0, required: true, exemptBot: false, triggerFiles, verdicts, findings };
 }
 
 /** Verifies every changed non-exempt Markdown file has a passing doc-review verdict in `prBody` (REQ-HRN-016). */
@@ -220,6 +326,37 @@ export function formatPrDocReviewReport(result: PrDocReviewResult): string {
   return `${lines.join('\n')}\n`;
 }
 
+/** Runs PR doc-review (`REQ-HRN-016`) and compliance-review (`REQ-HRN-278`, `REQ-PRC-026`) checks per mode. */
+export function checkPrReviews(input: PrDocReviewInput & { mode?: PrReviewMode }): PrReviewsResult {
+  const mode = input.mode ?? 'all';
+  const doc = mode === 'compliance-only' ? undefined : checkPrDocReviews(input);
+  const compliance = mode === 'doc-only' ? undefined : checkPrComplianceReview(input);
+  return {
+    ok: (doc?.ok ?? true) && (compliance?.ok ?? true),
+    mode,
+    ...(doc !== undefined ? { doc } : {}),
+    ...(compliance !== undefined ? { compliance } : {}),
+  };
+}
+
+/** Formats combined PR doc-review and compliance-review output with actionable D40ff-008 guidance. */
+export function formatPrReviewsReport(result: PrReviewsResult): string {
+  if (result.ok) {
+    if (result.doc !== undefined && result.compliance === undefined) return formatPrDocReviewReport(result.doc);
+    const compLabel = result.compliance?.exemptBot ? 'exempt (bot)' : result.compliance?.required ? 'pass' : 'not required';
+    if (result.doc === undefined) return `ci:compliance-review: clean (${result.compliance?.triggerFiles.length ?? 0} trigger path(s), ${compLabel})\n`;
+    return `ci:doc-review: clean (${result.doc.checkedFiles.length} checked, ${result.doc.exemptFiles.length} exempt; compliance: ${compLabel})\n`;
+  }
+  const lines: string[] = [];
+  if (result.doc !== undefined && !result.doc.ok) {
+    lines.push(...result.doc.findings.map((f) => `REQ-HRN-016 ${f.file}: ${f.reason}. Action: ${f.action}`));
+  }
+  if (result.compliance !== undefined && !result.compliance.ok) {
+    lines.push(...result.compliance.findings.map((f) => `REQ-HRN-278/REQ-PRC-026 [${f.triggerFiles.join(', ')}]: ${f.reason}. Action: ${f.action}`));
+  }
+  return `${lines.join('\n')}\n`;
+}
+
 function changedFilesFromGitRange(root: string, range: string): string[] {
   const r = spawnSync('git', ['-C', root, 'diff', '--name-only', '--diff-filter=ACMR', range], {
     encoding: 'utf8',
@@ -236,9 +373,9 @@ function changedFilesFromGitRange(root: string, range: string): string[] {
 
 const USAGE = `Usage: node tools/md-lint/src/pr-review-check.ts [options]
 
-Verifies that every changed non-exempt Markdown file has a passing doc-review
-verdict in the pull request body (RFC-0005 REQ-HRN-016, D7141-081, RFC-0008
-REQ-BLD-055).
+Verifies PR-body doc-review verdicts (RFC-0005 REQ-HRN-016, D7141-081, RFC-0008
+REQ-BLD-055) and compliance-verifier verdicts on governance and harness paths
+(RFC-0005 REQ-HRN-278, RFC-0015 REQ-PRC-026, D40ff-010).
 
 Options:
   --root <dir>          Repository root (defaults to this repository).
@@ -250,6 +387,8 @@ Options:
   --file <path>         One changed file path (repeatable).
   --range <base..head>  Read changed files from git diff --diff-filter=ACMR.
   --bot-authors <file>  Path to bot-authors.json (default: .github/bot-authors.json).
+  --doc-only            Run doc-review check (REQ-HRN-016) only.
+  --compliance-only     Run compliance-review check (REQ-HRN-278/REQ-PRC-026) only.
   --help, -h            Print this text.
 
 Exit codes: 0 clean, 1 missing or non-passing verdicts, 2 usage error, 3 internal error.
@@ -263,11 +402,14 @@ type CliOptions = {
   files: string[];
   range?: string;
   botAuthorsPath?: string;
+  mode: PrReviewMode;
 };
 
 function parseArgs(args: string[]): CliOptions | { help: true } | { error: string } {
-  const opts: CliOptions = { root: REPO_ROOT, files: [] };
+  const opts: CliOptions = { root: REPO_ROOT, files: [], mode: 'all' };
   const needValue = (val: string | undefined): string | undefined => (val === undefined || val === '' ? undefined : val);
+  let docOnly = false;
+  let complianceOnly = false;
 
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
@@ -309,7 +451,7 @@ function parseArgs(args: string[]): CliOptions | { help: true } | { error: strin
       i += 1;
     } else if (arg === '--range') {
       const v = needValue(args[i + 1]);
-      if (v === undefined) return { error: '--range requires a git commit range' };
+      if (v === undefined || v.startsWith('-')) return { error: '--range requires a git commit range not starting with "-"' };
       opts.range = v;
       i += 1;
     } else if (arg === '--bot-authors') {
@@ -317,10 +459,16 @@ function parseArgs(args: string[]): CliOptions | { help: true } | { error: strin
       if (v === undefined) return { error: '--bot-authors requires a file path' };
       opts.botAuthorsPath = path.resolve(v);
       i += 1;
+    } else if (arg === '--doc-only') {
+      docOnly = true;
+    } else if (arg === '--compliance-only') {
+      complianceOnly = true;
     } else {
       return { error: `unknown argument: ${arg}` };
     }
   }
+  if (docOnly && complianceOnly) return { error: '--doc-only and --compliance-only are mutually exclusive' };
+  opts.mode = docOnly ? 'doc-only' : complianceOnly ? 'compliance-only' : 'all';
   return opts;
 }
 
@@ -373,14 +521,15 @@ function main(args: string[]): number {
     changedFiles.push(...changedFilesFromGitRange(parsed.root, parsed.range));
   }
 
-  const result = checkPrDocReviews({
+  const result = checkPrReviews({
     root: parsed.root,
     changedFiles,
     prBody,
     prAuthorLogin,
     botAuthorsPath: parsed.botAuthorsPath,
+    mode: parsed.mode,
   });
-  const report = formatPrDocReviewReport(result);
+  const report = formatPrReviewsReport(result);
   if (result.ok) {
     process.stdout.write(report);
     return 0;
