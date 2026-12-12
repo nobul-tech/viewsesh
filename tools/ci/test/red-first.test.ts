@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { TestContext } from 'node:test';
 import { test } from 'node:test';
-import { cleanEnv, commitFiles, fixtureRepo, head, newBranch, REPO_ROOT, tempDir } from './git-fixture.ts';
+import { checkout, cleanEnv, commitFiles, fixtureRepo, head, newBranch, REPO_ROOT, tempDir } from './git-fixture.ts';
 
 const CLI = path.join(REPO_ROOT, 'tools', 'ci', 'src', 'red-first.ts');
 const PKG = '{ "type": "module" }\n';
@@ -172,4 +172,40 @@ test('REQ-BLD-043 CLI --help lists all flags and exits 0; missing --base or unkn
 
   const unknown = runCli(['--base', 'HEAD', '--bogus']);
   assert.equal(unknown.status, 2, show(unknown));
+});
+
+test('REQ-BLD-043 ignores decoys in comments/strings/regexes, handles division before test(), uses merge-base, and prints exit-3 remediation', (t) => {
+  const repo = fixtureRepo(t, { 'package.json': PKG, 'tools/demo/src/demo.ts': 'export const a = 4;\n' });
+  const branchBase = head(repo);
+  newBranch(repo, 'feature/decoy-div');
+  const decoyCode = [
+    "import assert from 'node:assert/strict';",
+    "import { test } from 'node:test';",
+    "// test('REQ-TST-090 comment', () => {});",
+    'const s = "test(\'REQ-TST-091 str\', () => {})";',
+    'const r = /\'test("REQ-TST-092 re")/;',
+    "const x = 4 / 2; test('REQ-TST-093 after div', () => { assert.ok(s.length + r.source.length + x > 0); }); const y = 6 / 2; void y;",
+    '',
+  ].join('\n');
+  const divTip = commitFiles(repo, { 'tools/demo/test/decoy.test.ts': decoyCode }, 'test: decoy + passing test after division');
+  const divFail = runCli(['--repo', repo, '--base', branchBase, '--head', divTip]);
+  assert.equal(divFail.status, 1, show(divFail));
+  assert.ok(divFail.stderr.includes('REQ-TST-093'), show(divFail));
+  for (const id of ['REQ-TST-090', 'REQ-TST-091', 'REQ-TST-092']) assert.ok(!divFail.stderr.includes(id), `decoy ${id} matched; ${show(divFail)}`);
+
+  const cleanRepo = fixtureRepo(t, {
+    'package.json': PKG,
+    'tools/demo/src/demo.ts': 'export const answer = () => 42;\n',
+    'tools/demo/test/a.test.ts': demoTest('REQ-TST-095'),
+  });
+  newBranch(cleanRepo, 'feature/readme');
+  const readmeTip = commitFiles(cleanRepo, { 'README.md': 'hi\n' }, 'docs: touch readme');
+  checkout(cleanRepo, 'main');
+  const newerMain = commitFiles(cleanRepo, { 'tools/demo/test/a.test.ts': demoTest('REQ-TST-096') }, 'test: rename on main');
+  const mbPass = runCli(['--repo', cleanRepo, '--base', newerMain, '--head', readmeTip]);
+  assert.equal(mbPass.status, 0, show(mbPass));
+
+  const badRef = runCli(['--repo', cleanRepo, '--base', 'nonexistent-ref-xyz', '--head', readmeTip]);
+  assert.equal(badRef.status, 3, show(badRef));
+  assert.match(badRef.stderr, /Remediation/i, show(badRef));
 });

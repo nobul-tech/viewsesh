@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { TestContext } from 'node:test';
 import { test } from 'node:test';
-import { cleanEnv, commitAll, commitFiles, fixtureRepo, head, newBranch, REPO_ROOT, removeFiles, tempDir } from './git-fixture.ts';
+import { checkout, cleanEnv, commitAll, commitFiles, fixtureRepo, head, newBranch, REPO_ROOT, removeFiles, tempDir } from './git-fixture.ts';
 
 const CLI = path.join(REPO_ROOT, 'tools', 'ci', 'src', 'features-diff.ts');
 
@@ -151,4 +151,18 @@ test('REQ-BLD-048 malformed features.json or bad ref exits 3', (t) => {
   const tip = commitFiles(repo, { 'docs/features.json': '{not-json' }, 'break json');
   assert.equal(runCli(['--repo', repo, '--base', base, '--head', tip]).status, 3);
   assert.equal(runCli(['--repo', repo, '--base', 'nonexistent-ref-xyz', '--head', tip]).status, 3);
+});
+
+test('REQ-BLD-048 uses merge-base when main adds features after branch-off and prints exit-3 remediation', (t) => {
+  const repo = fixtureRepo(t, { 'docs/features.json': doc([F1]) });
+  newBranch(repo, 'feature/unrelated');
+  const tip = commitFiles(repo, { 'README.md': 'hello\n' }, 'docs: update readme');
+  checkout(repo, 'main');
+  const advancedMain = commitFiles(repo, { 'docs/features.json': doc([F1, F2]) }, 'chore: add F2 on main');
+
+  const ok = runCli(['--repo', repo, '--base', advancedMain, '--head', tip]);
+  assert.equal(ok.status, 0, out(ok));
+  const badRef = runCli(['--repo', repo, '--base', 'nonexistent-ref-xyz', '--head', tip]);
+  assert.equal(badRef.status, 3, out(badRef));
+  assert.match(badRef.stderr, /Remediation/i, out(badRef));
 });

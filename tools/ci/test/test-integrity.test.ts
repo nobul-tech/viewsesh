@@ -213,3 +213,61 @@ test('REQ-BLD-045 CLI --help exits 0 and missing --base exits 2', () => {
   assert.equal(bad.status, 2, `expected missing --base exit 2, got ${bad.status}: ${bad.stderr}`);
   assert.match(bad.stderr, /--base/);
 });
+
+test('REQ-BLD-046 REQ-BLD-047 division does not mask assertions or skips, and skip-swap still fails', (t) => {
+  const hdr = "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\n";
+  const baseDiv = `${hdr}test('REQ-DEMO-030 d', () => { const a = 4; assert.equal(a, 4); assert.equal(a, 4); });\n`;
+  const repo = fixtureRepo(t, {
+    'package.json': PKG,
+    'test/div.test.ts': baseDiv,
+    'test/swap.test.ts': `${hdr}test.skip('REQ-DEMO-031 a', () => { assert.ok(1); });\ntest('REQ-DEMO-032 b', () => { assert.ok(1); });\n`,
+  });
+  const base = head(repo);
+
+  newBranch(repo, 'feature/div-ok');
+  const withDiv = `${hdr}test('REQ-DEMO-030 d', () => { const a = 4; assert.equal(a / 2, 2); assert.equal(a / 2, 2); });\n`;
+  commitFiles(repo, { 'test/div.test.ts': withDiv }, 'test: add division');
+  const divDecl = writeTempFile(t, 'div.md', '## Test changes\n- test/div.test.ts: added division.\n');
+  const divRes = runGate(['--repo', repo, '--base', base, '--pr-body-file', divDecl]);
+  assert.equal(divRes.status, 0, `division must not drop count: ${divRes.stderr}`);
+  const divNoDecl = runGate(['--repo', repo, '--base', base]);
+  assert.ok(!divNoDecl.stderr.includes('REQ-BLD-046'), `division falsely triggered REQ-BLD-046: ${divNoDecl.stderr}`);
+
+  checkout(repo, 'main');
+  newBranch(repo, 'feature/div-skip');
+  commitFiles(
+    repo,
+    { 'test/new.test.ts': `${hdr}const x = 4 / 2; test.skip('REQ-DEMO-033 s', () => { assert.ok(x > 0); }); const y = 6 / 2; void y;\n` },
+    'test: skip after div',
+  );
+  assertViolation(runGate(['--repo', repo, '--base', base]), 'REQ-BLD-047', /test\/new\.test\.ts/);
+
+  checkout(repo, 'main');
+  newBranch(repo, 'feature/skip-swap');
+  commitFiles(
+    repo,
+    { 'test/swap.test.ts': `${hdr}test('REQ-DEMO-031 a', () => { assert.ok(1); });\ntest.skip('REQ-DEMO-032 b', () => { assert.ok(1); });\n` },
+    'test: swap skips',
+  );
+  assertViolation(runGate(['--repo', repo, '--base', base]), 'REQ-BLD-047', /test\/swap\.test\.ts/);
+});
+
+test('REQ-BLD-045 REQ-BLD-046 uses merge-base when main advances and prints exit-3 remediation on bad ref', (t) => {
+  const hdr = "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\n";
+  const baseFile = `${hdr}test('REQ-DEMO-040 a', () => { assert.ok(1); });\n`;
+  const repo = fixtureRepo(t, { 'package.json': PKG, 'test/a.test.ts': baseFile });
+  newBranch(repo, 'feature/pr');
+  const prTip = commitFiles(repo, { 'test/a.test.ts': `${baseFile}test('REQ-DEMO-041 pr', () => { assert.ok(1); });\n` }, 'test: add pr test');
+  checkout(repo, 'main');
+  const newMain = commitFiles(
+    repo,
+    { 'test/a.test.ts': `${baseFile}test('REQ-DEMO-042 main', () => { assert.ok(1); assert.ok(2); });\n` },
+    'test: advance main',
+  );
+
+  const ok = runGate(['--repo', repo, '--base', newMain, '--head', prTip]);
+  assert.equal(ok.status, 0, `expected merge-base pass: ${ok.stdout} ${ok.stderr}`);
+  const badRef = runGate(['--repo', repo, '--base', 'nonexistent-ref-xyz', '--head', prTip]);
+  assert.equal(badRef.status, 3, `expected exit 3: ${badRef.stderr}`);
+  assert.match(badRef.stderr, /Remediation/i, badRef.stderr);
+});
