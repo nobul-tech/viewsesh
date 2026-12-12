@@ -8,7 +8,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 const FEATURES_PATH = 'docs/features.json';
-const USAGE = `Usage: npm run ci:features-diff -- --base <ref> [options]
+const USAGE = `Usage: node tools/ci/src/features-diff.ts --base <ref> [options]
 Checks docs/features.json between --base and --head (RFC-0008 REQ-BLD-048).
   --base <ref>           Base git ref (required)
   --head <ref>           Head git ref (default: HEAD)
@@ -161,8 +161,12 @@ export function main(argv: string[], cwd: string = process.cwd()): number {
   }
   const repoDir = path.resolve(cwd, repo);
   if (!fs.existsSync(repoDir) || !fs.statSync(repoDir).isDirectory()) return usageError(`repository "${repoDir}" is not a directory`);
-  const baseMap = readFeaturesAt(repoDir, resolveCommit(repoDir, baseRef));
-  const headMap = readFeaturesAt(repoDir, resolveCommit(repoDir, head));
+  const baseCommit = resolveCommit(repoDir, baseRef);
+  const headCommit = resolveCommit(repoDir, head);
+  const mbRes = runGit(repoDir, ['merge-base', baseCommit, headCommit]);
+  if (mbRes.status !== 0) throw new Error(`git merge-base ${baseRef} ${head} failed: ${mbRes.stderr.trim()}`);
+  const baseMap = readFeaturesAt(repoDir, mbRes.stdout.trim());
+  const headMap = readFeaturesAt(repoDir, headCommit);
   if (baseMap === null) return 0;
   const section = extractTestChangesSection(readPrBody(cwd, bodyFile, eventFile));
   const fileDeleted = headMap === null;
@@ -188,7 +192,9 @@ if (import.meta.main) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (e) {
-    process.stderr.write(`ci:features-diff: ${(e as Error).message}\n`);
+    process.stderr.write(
+      `ci:features-diff: ${(e as Error).message}\nRemediation: verify git refs (--base/--head), repository state, and docs/features.json JSON schema, then re-run.\n`,
+    );
     process.exitCode = 3;
   }
 }

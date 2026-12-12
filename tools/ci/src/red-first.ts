@@ -90,8 +90,10 @@ function maskNonCode(src: string): string {
     } else {
       if (tmpl.length > 0 && (ch === '{' || ch === '}')) tmpl[tmpl.length - 1] += ch === '{' ? 1 : -1;
       out.push(ch);
-      if (/[A-Za-z0-9_$]/.test(ch)) ident = /[A-Za-z0-9_$]/.test(src[i - 1] ?? '') ? ident + ch : ch;
-      else if (!/\s/.test(ch)) [prev, ident] = [ch, ''];
+      if (/[A-Za-z0-9_$]/.test(ch)) {
+        ident = /[A-Za-z0-9_$]/.test(src[i - 1] ?? '') ? ident + ch : ch;
+        prev = ch;
+      } else if (!/\s/.test(ch)) [prev, ident] = [ch, ''];
       i += 1;
     }
   }
@@ -289,9 +291,10 @@ export function main(argv: string[], cwd: string = process.cwd(), env: NodeJS.Pr
   const childEnv = Object.fromEntries(Object.entries(env).filter(([k]) => !k.startsWith('GIT_') && k !== 'NODE_TEST_CONTEXT'));
   const baseSha = git(repo, ['rev-parse', '--verify', `${v.base}^{commit}`], childEnv).trim();
   const headSha = git(repo, ['rev-parse', '--verify', `${v.head ?? 'HEAD'}^{commit}`], childEnv).trim();
-  const revOut = git(repo, ['rev-list', '--reverse', `${baseSha}..${headSha}`], childEnv);
+  const mergeBase = git(repo, ['merge-base', baseSha, headSha], childEnv).trim();
+  const revOut = git(repo, ['rev-list', '--reverse', '--first-parent', `${mergeBase}..${headSha}`], childEnv);
   const commits = revOut.split(/\r?\n/).filter(Boolean);
-  const added = commits.length === 0 ? [] : findAddedTests(repo, baseSha, headSha, commits, childEnv);
+  const added = commits.length === 0 ? [] : findAddedTests(repo, mergeBase, headSha, commits, childEnv);
   const byCommit = new Map<string, Set<string>>();
   for (const { file, firstCommit } of added) {
     byCommit.set(firstCommit, (byCommit.get(firstCommit) ?? new Set<string>()).add(file));
@@ -310,8 +313,8 @@ export function main(argv: string[], cwd: string = process.cwd(), env: NodeJS.Pr
   const md =
     '<!-- viewsesh-red-first -->\n## Red-first check (REQ-BLD-043, REQ-BLD-044)\n\n' +
     (rows.length === 0
-      ? `No new requirement tests added in \`${baseSha}..${headSha}\`.\n`
-      : `| Test | File | Red commit | Green commit | Status |\n|------|------|------------|--------------|--------|\n${rows.map((r) => `| ${r.test.name} | \`${r.test.file}\` | \`${r.red}\` | \`${r.green}\` | ${r.status} |`).join('\n')}\n`);
+      ? `No new requirement tests added in \`${mergeBase}..${headSha}\`.\n`
+      : `| Test | File | Red commit | Green commit | Status |\n|------|------|------------|--------------|--------|\n${rows.map((r) => `| ${r.test.name.replaceAll('|', '\\|')} | \`${r.test.file}\` | \`${r.red}\` | \`${r.green}\` | ${r.status} |`).join('\n')}\n`);
   if (v['summary-file'] !== undefined) writeOut(path.resolve(cwd, v['summary-file']), md, false);
   else if (env.GITHUB_STEP_SUMMARY) writeOut(env.GITHUB_STEP_SUMMARY, md, true);
   if (v['comment-file'] !== undefined) writeOut(path.resolve(cwd, v['comment-file']), md, false);
@@ -319,7 +322,7 @@ export function main(argv: string[], cwd: string = process.cwd(), env: NodeJS.Pr
     process.stdout.write(`red-first: ${r.status.toUpperCase()} ${r.test.name} (red=${r.red}, green=${r.green})\n`);
     if (r.violation !== undefined) process.stderr.write(`red-first: ${r.violation}\n`);
   }
-  if (rows.length === 0) process.stdout.write(`red-first: no new requirement tests in ${baseSha}..${headSha}\n`);
+  if (rows.length === 0) process.stdout.write(`red-first: no new requirement tests in ${mergeBase}..${headSha}\n`);
   return rows.some((r) => r.violation !== undefined) ? 1 : 0;
 }
 
@@ -327,7 +330,9 @@ if (import.meta.main) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (e) {
-    process.stderr.write(`red-first: ${(e as Error).message}\n`);
+    process.stderr.write(
+      `red-first: ${(e as Error).message}\nRemediation: verify git refs (--base/--head), repository state, and file permissions, then re-run.\n`,
+    );
     process.exitCode = 3;
   }
 }

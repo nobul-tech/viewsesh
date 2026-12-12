@@ -9,7 +9,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 const USAGE =
-  'Usage: npm run ci:test-integrity -- --base <ref> [--head <ref>] [--repo <dir>] [--pr-body-file <path>] [--event-file <path>] [-h|--help]\n' +
+  'Usage: node tools/ci/src/test-integrity.ts --base <ref> [--head <ref>] [--repo <dir>] [--pr-body-file <path>] [--event-file <path>] [-h|--help]\n' +
   'Exit codes: 0 clean/help, 1 violations, 2 usage error, 3 git/internal error.\n';
 
 const TEST_FILE_RE = /(?:^|\/)[^/]+\.(?:test|spec)\.[cm]?[jt]sx?$/i;
@@ -111,8 +111,10 @@ function stripNonCode(src: string): string {
     } else {
       if (tmpl.length > 0 && (ch === '{' || ch === '}')) tmpl[tmpl.length - 1] += ch === '{' ? 1 : -1;
       out.push(ch);
-      if (/[A-Za-z0-9_$]/.test(ch)) ident = /[A-Za-z0-9_$]/.test(src[i - 1] ?? '') ? ident + ch : ch;
-      else if (!/\s/.test(ch)) [prev, ident] = [ch, ''];
+      if (/[A-Za-z0-9_$]/.test(ch)) {
+        ident = /[A-Za-z0-9_$]/.test(src[i - 1] ?? '') ? ident + ch : ch;
+        prev = ch;
+      } else if (!/\s/.test(ch)) [prev, ident] = [ch, ''];
       i += 1;
     }
   }
@@ -143,11 +145,12 @@ function extractTestBlocks(src: string, clean: string): Map<string, string> {
 function runIntegrity(repo: string, base: string, headRef: string, declared: string): string[] {
   const baseSha = git(repo, ['rev-parse', '--verify', `${base}^{commit}`]).stdout.trim();
   const headSha = git(repo, ['rev-parse', '--verify', `${headRef}^{commit}`]).stdout.trim();
-  const commits = gitLines(repo, ['rev-list', '--reverse', '--first-parent', `${baseSha}..${headSha}`]);
+  const mergeBase = git(repo, ['merge-base', baseSha, headSha]).stdout.trim();
+  const commits = gitLines(repo, ['rev-list', '--reverse', '--first-parent', `${mergeBase}..${headSha}`]);
   if (commits.length === 0) return [];
-  const timeline = [baseSha, ...commits];
+  const timeline = [mergeBase, ...commits];
   const touched = new Set<string>();
-  for (const raw of gitLines(repo, ['log', '--format=', '--name-only', '--first-parent', `${baseSha}..${headSha}`])) {
+  for (const raw of gitLines(repo, ['log', '--format=', '--name-only', '--first-parent', `${mergeBase}..${headSha}`])) {
     const rel = raw.trim().replace(/\\/g, '/');
     if (TEST_FILE_RE.test(rel)) touched.add(rel);
   }
@@ -201,10 +204,21 @@ function runIntegrity(repo: string, base: string, headRef: string, declared: str
         return { rev, blocks: extractTestBlocks(r.stdout, clean), asserts: [...clean.matchAll(ASSERT_RE)].length, skips: [...clean.matchAll(SKIP_RE)] };
       });
       const [baseSnap, headSnap] = [snaps[0], snaps[snaps.length - 1]];
-      if (headSnap !== null && headSnap.skips.length > (baseSnap?.skips.length ?? 0))
-        add('REQ-BLD-047', rel, `added skip/only/todo (${headSnap.skips.map((m) => m[0].replace(/\s+/g, '')).join(', ')})`);
+      if (headSnap !== null) {
+        let blockSkipAdded = false;
+        for (const [name, body] of headSnap.blocks) {
+          const headSkips = [...stripNonCode(body).matchAll(SKIP_RE)];
+          const baseSkips = [...stripNonCode(baseSnap?.blocks.get(name) ?? '').matchAll(SKIP_RE)];
+          if (headSkips.length > baseSkips.length) {
+            blockSkipAdded = true;
+            add('REQ-BLD-047', rel, `added skip/only/todo in "${name}" (${headSkips.map((m) => m[0].replace(/\s+/g, '')).join(', ')})`, name);
+          }
+        }
+        if (!blockSkipAdded && headSnap.skips.length > (baseSnap?.skips.length ?? 0))
+          add('REQ-BLD-047', rel, `added skip/only/todo (${headSnap.skips.map((m) => m[0].replace(/\s+/g, '')).join(', ')})`);
+      }
       if (baseSnap !== null && headSnap !== null && headSnap.asserts < baseSnap.asserts)
-        add('REQ-BLD-046', rel, `assertion count dropped from ${baseSnap.asserts} at base (${baseSha.slice(0, 7)}) to ${headSnap.asserts}`);
+        add('REQ-BLD-046', rel, `assertion count dropped from ${baseSnap.asserts} at base (${mergeBase.slice(0, 7)}) to ${headSnap.asserts}`);
       for (let i = 0; i < snaps.length - 1; i += 1) {
         const snap = snaps[i];
         if (snap === null) continue;
@@ -223,7 +237,8 @@ function runIntegrity(repo: string, base: string, headRef: string, declared: str
     }
   } finally {
     if (wtDir !== undefined) {
-      if (nmLinked) fs.rmSync(path.join(wtDir, 'node_modules'), { force: true });
+      const dstNm = path.join(wtDir, 'node_modules');
+      if (nmLinked && fs.lstatSync(dstNm, { throwIfNoEntry: false })?.isSymbolicLink()) fs.unlinkSync(dstNm);
       git(repo, ['worktree', 'remove', '--force', wtDir], false);
       fs.rmSync(wtDir, { recursive: true, force: true, maxRetries: 5 });
     }
@@ -275,7 +290,7 @@ export function main(argv: string[], cwd: string = process.cwd()): number {
     process.stderr.write(`${violations.join('\n')}\n${fix}\n`);
     return 1;
   } catch (e) {
-    process.stderr.write(`ci:test-integrity: ${(e as Error).message}\n`);
+    process.stderr.write(`ci:test-integrity: ${(e as Error).message}\nRemediation: verify git refs (--base/--head) and repository state, then re-run.\n`);
     return 3;
   }
 }
