@@ -202,7 +202,7 @@ const SIDECAR_PATTERNS = [
 // ---- tests ----
 
 describe('antigravity cases', () => {
-  it('REQ-ING-012, REQ-ING-019: the module lists the six RFC-0003 cases, each made by this generator', () => {
+  it('REQ-ING-012, REQ-ING-019: the module lists the seven RFC-0003 cases, each made by this generator', () => {
     assert.deepEqual(cases.map((c) => c.name).sort(), [
       'conversation-db',
       'missing-required-table',
@@ -210,6 +210,7 @@ describe('antigravity cases', () => {
       'pb-preserved',
       'plain-transcripts',
       'sidecars',
+      'unknown-role',
     ]);
     for (const c of cases) {
       assert.equal(c.harness, 'antigravity');
@@ -416,7 +417,7 @@ describe('conversation-db (7141-17 sections 6.1, 6.2 and 8.6)', () => {
 describe('missing-required-table (RFC-0003 test plan: SQLite sets)', () => {
   function sets(): { name: string; db: DatabaseSync; tables: string[] }[] {
     const { root, made } = built('missing-required-table');
-    assert.equal(made.length, 2, 'two sets');
+    assert.equal(made.length, 5, 'five sets');
     return made.map((rel) => {
       assert.match(rel, /^conversations\/[0-9a-f-]+\.db$/);
       const db = openDb(at(root, rel));
@@ -425,7 +426,7 @@ describe('missing-required-table (RFC-0003 test plan: SQLite sets)', () => {
     });
   }
 
-  it('REQ-ING-005: one set lacks the required steps table and keeps trajectory_meta', () => {
+  it('REQ-ING-005, REQ-ING-024: one set lacks the required steps table and keeps trajectory_meta', () => {
     const all = sets();
     try {
       const lacking = all.filter((s) => !s.tables.includes('steps'));
@@ -437,16 +438,30 @@ describe('missing-required-table (RFC-0003 test plan: SQLite sets)', () => {
     }
   });
 
-  it('REQ-ING-006: the other set has all seven tables and one table no adapter knows, with rows', () => {
+  it('REQ-ING-006, REQ-ING-025, REQ-ING-026: one set has all seven tables and one table no adapter knows, with rows', () => {
     const all = sets();
     try {
-      const full = all.filter((s) => s.tables.includes('steps'));
-      assert.equal(full.length, 1);
-      const extra = full[0].tables.filter((t) => !(t in TABLES));
+      const withExtra = all.filter((s) => s.tables.some((t) => !(t in TABLES)));
+      assert.equal(withExtra.length, 1);
+      const extra = withExtra[0].tables.filter((t) => !(t in TABLES));
       assert.equal(extra.length, 1);
-      for (const t of Object.keys(TABLES)) assert.ok(full[0].tables.includes(t), t);
-      assert.ok(rows(full[0].db, `SELECT * FROM ${extra[0]}`).length > 0);
-      assert.ok(rows(full[0].db, 'SELECT * FROM steps').length > 0);
+      for (const t of Object.keys(TABLES)) assert.ok(withExtra[0].tables.includes(t), t);
+      assert.ok(rows(withExtra[0].db, `SELECT * FROM ${extra[0]}`).length > 0);
+      assert.ok(rows(withExtra[0].db, 'SELECT * FROM steps').length > 0);
+    } finally {
+      for (const s of all) s.db.close();
+    }
+  });
+
+  it('REQ-ING-024: three sets have all seven tables with missing, empty and duplicate trajectory_meta identity rows', () => {
+    const all = sets();
+    try {
+      const badMeta = all.filter((s) => s.tables.includes('steps') && s.tables.every((t) => t in TABLES));
+      assert.equal(badMeta.length, 3);
+      const metaSets = badMeta.map((s) => rows(s.db, 'SELECT cascade_id FROM trajectory_meta'));
+      assert.equal(metaSets.filter((r) => r.length === 0).length, 1, 'one set with missing trajectory_meta row');
+      assert.equal(metaSets.filter((r) => r.length === 1 && r[0].cascade_id === '').length, 1, 'one set with empty cascade_id in trajectory_meta');
+      assert.equal(metaSets.filter((r) => r.length === 2).length, 1, 'one set with two trajectory_meta rows');
     } finally {
       for (const s of all) s.db.close();
     }
@@ -661,5 +676,52 @@ describe('sidecars (RFC-0003 claim rules)', () => {
     const m = JSON.parse(fs.readFileSync(at(root, meta[0]), 'utf8')) as Row;
     assert.deepEqual(Object.keys(m), ['artifactType', 'summary', 'updatedAt', 'requestFeedback']);
     assert.match(String(m.artifactType), /^ARTIFACT_TYPE_[A-Z_]+$/);
+  });
+});
+
+describe('unknown-role and split requirement IDs (RFC-0003 v1.6)', () => {
+  it('REQ-ING-007: unknown-role has a plain transcript and a conversation db with non-GENERIC sources outside the known roles', () => {
+    const c = spec('unknown-role');
+    assert.ok(c.requirements.includes('REQ-ING-007'));
+    const { root, made } = built('unknown-role');
+    const jsonlRel = made.find((p) => p.endsWith('/transcript.jsonl'));
+    const dbRel = made.find((p) => /^conversations\/[0-9a-f-]+\.db$/.test(p));
+    assert.ok(jsonlRel !== undefined, 'has transcript.jsonl');
+    assert.ok(dbRel !== undefined, 'has conversations/<id>.db');
+    const { parsed } = jsonLines(at(root, jsonlRel));
+    for (const l of parsed) {
+      for (const k of SIGNATURE) assert.ok(k in l, k);
+      assert.equal(l[MARKER_KEY], MARKER);
+    }
+    const unknownLines = parsed.filter((l) => l.type !== 'GENERIC' && !['MODEL', 'USER_EXPLICIT', 'SYSTEM'].includes(String(l.source)));
+    assert.ok(unknownLines.length >= 1, 'plain transcript holds an unknown source value');
+    const db = openDb(at(root, dbRel));
+    try {
+      const stepRows = rows(db, 'SELECT * FROM steps ORDER BY idx');
+      const unknownRows = stepRows.filter(
+        (r) => r.step_type !== STEP.GENERIC && ![SOURCE.MODEL, SOURCE.USER_EXPLICIT, SOURCE.SYSTEM].includes(intOf(wire(blob(r.metadata)), 3)),
+      );
+      assert.ok(unknownRows.length >= 1, 'conversation db holds a non-GENERIC step with an unknown metadata source');
+    } finally {
+      db.close();
+    }
+  });
+
+  it('REQ-ING-024 to 035: Antigravity cases cite their RFC-0003 v1.6 split requirement IDs', () => {
+    const need: Record<string, string[]> = {
+      'conversation-db': ['REQ-ING-009', 'REQ-ING-025', 'REQ-ING-026', 'REQ-ING-029', 'REQ-ING-030'],
+      'missing-required-table': ['REQ-ING-024', 'REQ-ING-025', 'REQ-ING-026'],
+      'plain-transcripts': ['REQ-ING-028', 'REQ-ING-031', 'REQ-ING-033'],
+      'overview-txt': ['REQ-ING-031'],
+      'pb-preserved': ['REQ-ING-035', 'REQ-DED-009'],
+      sidecars: ['REQ-ING-034'],
+      'unknown-role': ['REQ-ING-007'],
+    };
+    for (const [name, reqs] of Object.entries(need)) {
+      const have = spec(name).requirements;
+      for (const r of reqs) assert.ok(have.includes(r), `antigravity/${name} cites ${r}`);
+    }
+    assert.match(spec('pb-preserved').expected, /preserved:<file hash>/);
+    assert.match(spec('pb-preserved').expected, /byte-range/);
   });
 });

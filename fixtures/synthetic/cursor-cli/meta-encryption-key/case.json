@@ -4,7 +4,8 @@
   "synthetic": true,
   "generator": "fixtures/synthetic/generators/cursor-cli.ts",
   "requirements": [
-    "REQ-SEC-102"
+    "REQ-SEC-102",
+    "REQ-SEC-109"
   ],
   "purpose": "A 2026-11 meta row 0 with blobEncryptionKey (7141-2 section 3.1), whose value must be counted under its field ID and never printed.",
   "inputs": [

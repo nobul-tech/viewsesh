@@ -7,6 +7,7 @@
     "REQ-ING-014",
     "REQ-DED-005",
     "REQ-DED-007",
+    "REQ-DED-012",
     "REQ-ING-007"
   ],
   "purpose": "Session A with a continued-in record naming session B, and session B with a derived-from record naming A and copies of A's records under B's sessionId, so resume links and copied uuids can be tested.",

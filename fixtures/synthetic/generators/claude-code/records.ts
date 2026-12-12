@@ -867,7 +867,7 @@ function polymorphic(): CaseSpec {
   const done = reply(s, uuidOf(resC), textBlock(sentence(t, 6, 16)), 'end_turn', { stopSequence: '' });
   return caseOf({
     name: 'polymorphic',
-    requirements: ['REQ-ING-008'],
+    requirements: ['REQ-ING-008', 'REQ-ING-028'],
     purpose:
       'Polymorphic fields in each of their shapes: toolUseResult as a string, an array and an object; tool_result content as a string and an array; run_in_background as true and "true"; stop_sequence as null and as an empty string; message.content as a string and an array (7141-1 section 9.1, cc-polymorphic; E9).',
     expected:
@@ -890,7 +890,7 @@ function unknownType(): CaseSpec {
   const a = reply(s, uuidOf(u), textBlock(sentence(t, 6, 16)), 'end_turn');
   return caseOf({
     name: 'unknown-type',
-    requirements: ['REQ-ING-007', 'REQ-PRV-016'],
+    requirements: ['REQ-ING-007', 'REQ-ING-027', 'REQ-PRV-016'],
     purpose:
       'A record of a type no catalog lists (future-thing) with fields no catalog group names, between ordinary records of a Claude Code file (7141-1 section 9.1, cc-unknown-type; E18).',
     expected:
@@ -945,7 +945,7 @@ function untimedBesideTimed(): CaseSpec {
   const a = reply(s, uuidOf(date), textBlock(sentence(t, 6, 16)), 'end_turn');
   return caseOf({
     name: 'untimed-beside-timed',
-    requirements: ['REQ-ING-010', 'REQ-UI-021'],
+    requirements: ['REQ-ING-010', 'REQ-UI-021', 'REQ-UI-113'],
     purpose:
       'An untimed permission-mode record between a timed prompt and a timed attachment that is 2 s earlier than the prompt (the user to attachment inversion of 7141-1 E15).',
     expected:

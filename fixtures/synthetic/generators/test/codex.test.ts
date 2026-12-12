@@ -39,7 +39,7 @@ const VARIANTS = [
   'realtime_item',
 ];
 
-const CODEX_CASES = ['compaction', 'fork', 'rollout', 'zst-preserved'];
+const CODEX_CASES = ['compaction', 'fork', 'rollout', 'unknown-role', 'zst-preserved'];
 const ROLLOUT_RE =
   /^input\/sessions\/(\d{4})\/(\d{2})\/(\d{2})\/rollout-(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})-(\d{2})-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl(\.zst)?$/;
 const TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
@@ -103,7 +103,7 @@ function codexCases(): CaseSpec[] {
 }
 
 describe('codex rollout cases (RFC-0003 test plan, Codex row)', () => {
-  it('REQ-ING-018: the codex cases are rollout, compaction, fork and zst-preserved', () => {
+  it('REQ-ING-018: the codex cases are compaction, fork, rollout, unknown-role and zst-preserved', () => {
     const names = allCases()
       .filter((c) => c.harness === 'codex')
       .map((c) => c.name)
@@ -300,6 +300,32 @@ describe('codex rollout cases (RFC-0003 test plan, Codex row)', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('REQ-ING-007: unknown-role holds message response items with source roles outside the six', () => {
+    const six = new Set(['user', 'assistant', 'tool', 'system', 'harness', 'none']);
+    const c = getCase('codex', 'unknown-role');
+    assert.ok(c.requirements.includes('REQ-ING-007'));
+    const msgs = rollouts(c)
+      .flatMap((f) => f.lines)
+      .filter((r) => r.type === 'response_item')
+      .map(payloadOf)
+      .filter((p) => p.type === 'message');
+    const roles = new Set(msgs.map((p) => String(p.role)));
+    assert.ok(roles.has('user') && roles.has('assistant'), 'includes standard roles');
+    assert.ok(
+      [...roles].some((r) => !six.has(r)),
+      'includes at least one source role outside the six',
+    );
+  });
+
+  it('REQ-ING-033, REQ-ING-036, REQ-DED-009: codex cases cite their split requirement IDs', () => {
+    assert.ok(getCase('codex', 'fork').requirements.includes('REQ-ING-033'));
+    const zst = getCase('codex', 'zst-preserved');
+    assert.ok(zst.requirements.includes('REQ-ING-036'));
+    assert.ok(zst.requirements.includes('REQ-DED-009'));
+    assert.match(zst.expected, /preserved:<file hash>/);
+    assert.match(zst.expected, /byte-range/);
   });
 
   it('REQ-BLD-006: building the cases twice gives the same bytes', () => {
@@ -546,6 +572,20 @@ describe('router/claim-patterns (RFC-0003 test plan, claim-rule row)', () => {
     for (const p of built) assert.ok(g1.test(p), `${p} needs to be built at test time`);
     for (const f of spec.files.filter((x) => x.path.endsWith('.jsonl'))) {
       assert.ok(textOf(f.content).includes(`"${MARKER}"`), `${f.path} carries the marker`);
+    }
+  });
+
+  it('REQ-ING-003, REQ-SEC-106, REQ-SEC-107, REQ-PRV-054: conversations/store.db follows table order and .env.x.jsonl stays excluded under credential-list precedence', () => {
+    const { spec, paths } = claimCase();
+    const all = new Set(paths);
+    const storeInConv = paths.filter((p) => p.endsWith('/conversations/store.db'));
+    assert.equal(storeInConv.length, 1, 'conversations/store.db is in the tree');
+    assert.deepEqual(claimOf(storeInConv[0], all), { outcome: 'source set (cursor-cli)', rule: '**/store.db' });
+    const envJsonl = paths.filter((p) => p.endsWith('/.env.x.jsonl'));
+    assert.equal(envJsonl.length, 1, '.env.x.jsonl is in the tree');
+    assert.deepEqual(claimOf(envJsonl[0], all), { outcome: 'excluded (credential list)', rule: '.env.*' });
+    for (const r of ['REQ-SEC-106', 'REQ-SEC-107', 'REQ-PRV-054']) {
+      assert.ok(spec.requirements.includes(r), `router/claim-patterns cites ${r}`);
     }
   });
 

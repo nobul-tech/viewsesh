@@ -5,7 +5,8 @@
   "generator": "fixtures/synthetic/generators/claude-code/records.ts",
   "requirements": [
     "REQ-ING-010",
-    "REQ-UI-021"
+    "REQ-UI-021",
+    "REQ-UI-113"
   ],
   "purpose": "An untimed permission-mode record between a timed prompt and a timed attachment that is 2 s earlier than the prompt (the user to attachment inversion of 7141-1 E15).",
   "inputs": [

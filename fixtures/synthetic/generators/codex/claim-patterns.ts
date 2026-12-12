@@ -81,6 +81,7 @@ function rows(): ClaimExpectation[] {
     row(`${sub}/.credentials.json`, EXCLUDED, 'credentials.json'),
     row(`${cc}/.env`, EXCLUDED, '.env'),
     row(`${cc}/.env.local`, EXCLUDED, '.env.*'),
+    row(`${cc}/.env.x.jsonl`, EXCLUDED, '.env.*'),
     row('.claude/.credentials.json', EXCLUDED, 'credentials.json'),
     row('.claude/settings.json', UNCLAIMED, 'none'),
 
@@ -124,6 +125,7 @@ function rows(): ClaimExpectation[] {
     row(`${ag}/conversations/${cascade}.db`, sourceSet('antigravity'), '**/conversations/*.db'),
     row(`${ag}/conversations/${cascade}.db-wal`, sourceSet('antigravity'), '**/conversations/*.db'),
     row(`${ag}/conversations/${cascade}.db-shm`, sourceSet('antigravity'), '**/conversations/*.db'),
+    row(`${ag}/conversations/store.db`, sourceSet('cursor-cli'), '**/store.db'),
     row(`${ag}/conversations_precompact/${cascade}.db`, sourceSet('antigravity'), '**/conversations_precompact/*.db'),
     row(`${ag}/conversations_precompact/${cascade}.db-wal`, sourceSet('antigravity'), '**/conversations_precompact/*.db'),
     row(`${ag}/conversations_precompact/${cascade}.db-shm`, sourceSet('antigravity'), '**/conversations_precompact/*.db'),
@@ -206,14 +208,15 @@ export function claimPatternsCase(): CaseSpec {
     harness: 'router',
     name: 'claim-patterns',
     generator: GENERATOR,
-    requirements: ['REQ-ING-003', 'REQ-ING-015', 'REQ-SEC-101', 'REQ-PRV-011'],
+    requirements: ['REQ-ING-003', 'REQ-ING-015', 'REQ-SEC-101', 'REQ-SEC-106', 'REQ-SEC-107', 'REQ-PRV-011', 'REQ-PRV-054'],
     purpose:
-      'Every claim pattern of RFC-0003 "Claim rules" and every credential-list name, with near misses and credential names ' +
-      'inside claimed directories, so ingest decides each claim from the path alone (a spy shows no entry opened first).',
+      'Every claim pattern of RFC-0003 "Claim rules" and every credential-list name, with near misses (including conversations/store.db where two source-set rows match), ' +
+      'credential names inside claimed directories (including .env.x.jsonl, which also matches **/*.jsonl), so ingest decides each claim from the path alone (a spy shows no entry opened first).',
     expected:
-      'Claim outcome per path relative to input/ (RFC-0003 "Claim rules"; RFC-0002 "Credential list"; REQ-SEC-101). ' +
-      'The credential list wins over every row; a sidecar or preserved-file row wins over the router row. ' +
-      'Excluded and unclaimed entries are recorded from their directory entry only, never opened or hashed (REQ-PRV-011).\n' +
+      'Claim outcome per path relative to input/ (RFC-0003 "Claim rules"; RFC-0002 "Credential list"; REQ-SEC-101, 106, 107). ' +
+      'The credential list wins over every row (even on opt-in, .env.x.jsonl is stored as bytes with no records and a no-identity observation, REQ-SEC-107); ' +
+      'when two source-set rows match (conversations/store.db), the first row in table order (**/store.db, cursor-cli) claims it; a sidecar or preserved-file row wins over the router row. ' +
+      'Excluded and unclaimed entries are recorded from their directory entry only, never opened or hashed (REQ-PRV-011, REQ-PRV-054).\n' +
       table,
     notes: [
       `Synthetic marker (G3): every .json and .jsonl entry is one JSON object holding "${MARKER_KEY}": "${MARKER}"; other entries are one text line starting with the marker.`,

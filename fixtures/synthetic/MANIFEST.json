@@ -4,8 +4,8 @@
   "files": [
     {
       "path": "fixtures/synthetic/antigravity/conversation-db/case.json",
-      "sha256": "b3b6510ee65e0bdf1d41920436fbcde14b80d2f1a79b2245aacca1a52e1ef7d5",
-      "bytes": 2904,
+      "sha256": "41975b70cc610ae968bd863533534849cbe09ee2b7f110b3146a7923560c377a",
+      "bytes": 2999,
       "generator": "fixtures/synthetic/generators/antigravity.ts",
       "case": "antigravity/conversation-db",
       "synthetic": true
@@ -20,16 +20,40 @@
     },
     {
       "path": "fixtures/synthetic/antigravity/missing-required-table/case.json",
-      "sha256": "fe500aa8729cbaa4d1db67357dacb0a13e4f21623a776d62506d3ab3ed10b19c",
-      "bytes": 2671,
+      "sha256": "5752a769d9962ac24b31526b90801099b1073534a0a432cdb065a0d63aae018c",
+      "bytes": 3376,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/missing-required-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/missing-required-table/input/conversations/4e16a334-64f9-58fb-ab31-23f9bc520d08.db.sql",
+      "sha256": "f1fdd48e8a86aa14069b6d50d80b58e92c69094e59b0f51bf639b4016b205ce8",
+      "bytes": 4663,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/missing-required-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/missing-required-table/input/conversations/4e220979-c316-5a54-83a8-2b6ad69fcc42.db.sql",
+      "sha256": "ae77c5e45ec0319df9aa1cd66e1f18df138854b98d090e654f0e15dcb2474fc6",
+      "bytes": 4799,
       "generator": "fixtures/synthetic/generators/antigravity.ts",
       "case": "antigravity/missing-required-table",
       "synthetic": true
     },
     {
       "path": "fixtures/synthetic/antigravity/missing-required-table/input/conversations/8061e3b9-50a9-5f9e-884d-78ab105512f1.db.sql",
-      "sha256": "50d483b86df7f4b69b33f574c47769a774c1cfb00a40c102e87354d6223e3c9a",
-      "bytes": 5107,
+      "sha256": "d379ba194ed76c3dfd97fe14aa0c93f33e7f8230702747daed7deffdde29f319",
+      "bytes": 5093,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/missing-required-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/missing-required-table/input/conversations/c9cfa91c-3732-552f-b701-18ffbfdde652.db.sql",
+      "sha256": "da9cc8a480c78f2bb3362773269108ce4ecd543b79c593b8ab7caa14fc86f722",
+      "bytes": 4945,
       "generator": "fixtures/synthetic/generators/antigravity.ts",
       "case": "antigravity/missing-required-table",
       "synthetic": true
@@ -44,8 +68,8 @@
     },
     {
       "path": "fixtures/synthetic/antigravity/overview-txt/case.json",
-      "sha256": "095f6b6c2774ee3b89666b7367ccb3ceb428fffba5b7ee67b3fbede7cfcb5cec",
-      "bytes": 1511,
+      "sha256": "89fe63bd2eeaa7c52afddf5c245495e15583dddede70e98032d51c1078052bca",
+      "bytes": 1530,
       "generator": "fixtures/synthetic/generators/antigravity.ts",
       "case": "antigravity/overview-txt",
       "synthetic": true
@@ -60,16 +84,16 @@
     },
     {
       "path": "fixtures/synthetic/antigravity/pb-preserved/case.json",
-      "sha256": "538fddc12ac16e2cfab8c36ca976b40e9904dc3253f69c27b5e1e665db22d0cb",
-      "bytes": 1615,
+      "sha256": "081306e95d2ff6a350f7f5df9b7cc95b7f0eec0db210780a55c75da49a60c83e",
+      "bytes": 1739,
       "generator": "fixtures/synthetic/generators/antigravity.ts",
       "case": "antigravity/pb-preserved",
       "synthetic": true
     },
     {
       "path": "fixtures/synthetic/antigravity/plain-transcripts/case.json",
-      "sha256": "dc3338f5aad319c5371018de956c5186f40fc92967e1ef558b845e6cc14c42f7",
-      "bytes": 2666,
+      "sha256": "314736c1275892d8eb6c08656e18dd8661b16676cca2c24c9ad0647d0cd8ac9c",
+      "bytes": 2723,
       "generator": "fixtures/synthetic/generators/antigravity.ts",
       "case": "antigravity/plain-transcripts",
       "synthetic": true
@@ -108,8 +132,8 @@
     },
     {
       "path": "fixtures/synthetic/antigravity/sidecars/case.json",
-      "sha256": "15b569167a580bec64c3318085b8ed4e1f1e1126053350f5cc01e89105054a2d",
-      "bytes": 2616,
+      "sha256": "bc69a1ad029606c493c5cb5ae2fe4cf0d2e4a2d9fd805c9c04baf60bca66bf7d",
+      "bytes": 2635,
       "generator": "fixtures/synthetic/generators/antigravity.ts",
       "case": "antigravity/sidecars",
       "synthetic": true
@@ -211,6 +235,30 @@
       "synthetic": true
     },
     {
+      "path": "fixtures/synthetic/antigravity/unknown-role/case.json",
+      "sha256": "4c98bd23985074031c54fb4fb9edc94397304add1a9fa2b59d15146004defcab",
+      "bytes": 2575,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/unknown-role",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/unknown-role/input/brain/cf8d5dbc-1257-5fb7-8e0a-5ba9a4dea273/.system_generated/logs/transcript.jsonl",
+      "sha256": "b278150d902d36d335080ea3b3addb7cf28e1eca28e65c043a7e813a0fca0fe1",
+      "bytes": 1258,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/unknown-role",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/antigravity/unknown-role/input/conversations/cf8d5dbc-1257-5fb7-8e0a-5ba9a4dea273.db.sql",
+      "sha256": "aaa6b293bb134c44dc41052b8257b8331793fdf5318ba661ee6e14ee1d60d371",
+      "bytes": 4923,
+      "generator": "fixtures/synthetic/generators/antigravity.ts",
+      "case": "antigravity/unknown-role",
+      "synthetic": true
+    },
+    {
       "path": "fixtures/synthetic/claude-code/api-log-tampered/case.json",
       "sha256": "fdb6b6be35ec13fa0cb5f7dffbde4a3925da5de56d931b8e936f47429010f514",
       "bytes": 1032,
@@ -260,8 +308,8 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/broken-record/case.json",
-      "sha256": "44b6cb2e51947bac3478e206a30f303036024edfc73ac6172f74322bf22437e4",
-      "bytes": 1507,
+      "sha256": "18bb2138a05efac98f9e56d0fc85b5eb60f770fc4570abe390f034cc824f52cd",
+      "bytes": 1526,
       "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
       "case": "claude-code/broken-record",
       "synthetic": true
@@ -308,8 +356,8 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/dangling-parent/case.json",
-      "sha256": "2e2f538434d1efb3d9c20f40ead31ddaea8ec57dd552b6c45c4e91d69b485070",
-      "bytes": 1352,
+      "sha256": "e28d7de14c28947d65dd6905f3aa02ab88b5d2b62f56f0bdfa675acf08d2ad97",
+      "bytes": 1371,
       "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
       "case": "claude-code/dangling-parent",
       "synthetic": true
@@ -324,8 +372,8 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/divergent-copies/case.json",
-      "sha256": "00e2b26bfbf9ca9f1f3fae489fd52bf906a241605886e06495b8400c7faf3881",
-      "bytes": 1303,
+      "sha256": "a27c52ea629986884c1c70263356fd05d2e92e15a8589d254905d03e96fc34b0",
+      "bytes": 1322,
       "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
       "case": "claude-code/divergent-copies",
       "synthetic": true
@@ -348,8 +396,8 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/empty-middle-line/case.json",
-      "sha256": "74a82c137b4133789cdceafa4f4830d9a13b84a608921c4040e2186f11961b8e",
-      "bytes": 873,
+      "sha256": "5b97c03601c640de7862af85d36164f37bf2aa34f0ab2aaf856a6f733051252c",
+      "bytes": 892,
       "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
       "case": "claude-code/empty-middle-line",
       "synthetic": true
@@ -380,8 +428,8 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/grown-copies/case.json",
-      "sha256": "2b93f049d87444efe33f26fb1e7ce5e9345d269c1e30c5c0da4cb5d7d1461b5e",
-      "bytes": 1461,
+      "sha256": "c1b7d6434705645bac8173ecb1050490cbe621ea67e58148838fb67a8a487215",
+      "bytes": 1480,
       "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
       "case": "claude-code/grown-copies",
       "synthetic": true
@@ -420,8 +468,8 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/json-numbers/case.json",
-      "sha256": "8cbbb36a62942a7fe4336798071a6d3945bd3a728acc4a3267bb01938daeeabf",
-      "bytes": 1210,
+      "sha256": "2a55015ade827f82be34315f23ebae55fa05c5760b3ed6366c95abcd4c2192ba",
+      "bytes": 1229,
       "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
       "case": "claude-code/json-numbers",
       "synthetic": true
@@ -516,8 +564,8 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/mixed-session-tie/case.json",
-      "sha256": "c3b62355bf30a48195e0cb3406b662cfe6470023852a2328fe838b9652ed3420",
-      "bytes": 1204,
+      "sha256": "0d8fdabd1f9f3c34bd4e1b7689b88124417d4c0e75aa1545b4cd0db1d4eec0cf",
+      "bytes": 1223,
       "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
       "case": "claude-code/mixed-session-tie",
       "synthetic": true
@@ -532,8 +580,8 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/mixed-session/case.json",
-      "sha256": "1528a0d2ebe14bf87b05ea80ca35f293008bb239e5c7b4d6a3f17ce94f6db212",
-      "bytes": 1169,
+      "sha256": "e1a30a7adb1f53a1245fa26e84a423aa72a9f7ea2efe9318e3ed1c9091fc6ad0",
+      "bytes": 1188,
       "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
       "case": "claude-code/mixed-session",
       "synthetic": true
@@ -548,16 +596,16 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/over-parse-limit/case.json",
-      "sha256": "66206757fa32780e75abf9912fbf507af122ff40f8dfbbb83f4404597ee9c127",
-      "bytes": 1283,
+      "sha256": "8e2790ee31f120f28bf5d4ac0ee0199ba5bf8c0ac564c7155ae1eaa678cefb85",
+      "bytes": 1398,
       "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
       "case": "claude-code/over-parse-limit",
       "synthetic": true
     },
     {
       "path": "fixtures/synthetic/claude-code/polymorphic/case.json",
-      "sha256": "7709d8a26920461d2bbc942aebc6f975342b5d25907c2b8e8e8b8336b28cd82f",
-      "bytes": 1634,
+      "sha256": "bd8b680a6b5f2fa22fa2a0868cf397e989fa13f05a6593aa6d4e41f3d6ec49e1",
+      "bytes": 1653,
       "generator": "fixtures/synthetic/generators/claude-code/records.ts",
       "case": "claude-code/polymorphic",
       "synthetic": true
@@ -588,8 +636,8 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/resumed/case.json",
-      "sha256": "23eb0a7f295eb69e94cc7263fc45b82f54276dbef06aee12f272a63fa1306ec9",
-      "bytes": 1812,
+      "sha256": "ffcb5e04e7354c303a11094c05df8c20d82f4fe829eaaaea7b9fcbd7b87bd562",
+      "bytes": 1831,
       "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
       "case": "claude-code/resumed",
       "synthetic": true
@@ -628,8 +676,8 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/subagent/case.json",
-      "sha256": "92ca444dc610ea384b770fa0e46ed55741b70ac7fb97b34958969d2158998542",
-      "bytes": 3960,
+      "sha256": "6281815e36f5c12b5f959998516b42f74a98dcd39a16d6cdcf2202723517b799",
+      "bytes": 3979,
       "generator": "fixtures/synthetic/generators/claude-code/layouts.ts",
       "case": "claude-code/subagent",
       "synthetic": true
@@ -740,8 +788,8 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/truncated-tail/case.json",
-      "sha256": "1ea128edff9eaaf70bb251f36471d316db9c84f5f368c7c0c8422d9d5f5cd216",
-      "bytes": 1073,
+      "sha256": "3b629433109ab0c69274f56a04d78b26669b774600bda1f2a95068a6d6d116f7",
+      "bytes": 1092,
       "generator": "fixtures/synthetic/generators/claude-code/bytes.ts",
       "case": "claude-code/truncated-tail",
       "synthetic": true
@@ -772,8 +820,8 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/unknown-type/case.json",
-      "sha256": "7e37d7ba20136e9fa9137280cfa7218424d33bd42c4cdd872f016ab4b4ffe5ca",
-      "bytes": 1702,
+      "sha256": "870caf66b806dcfb45fffd0a06cc2c7adace230d3b628e49b273172c3eb85161",
+      "bytes": 1721,
       "generator": "fixtures/synthetic/generators/claude-code/records.ts",
       "case": "claude-code/unknown-type",
       "synthetic": true
@@ -788,8 +836,8 @@
     },
     {
       "path": "fixtures/synthetic/claude-code/untimed-beside-timed/case.json",
-      "sha256": "b4528a7f09c8205bb399b24e8444d17908dc074c70a1ea32a38af19f4501eb00",
-      "bytes": 1454,
+      "sha256": "dc76c1ea94a7edebf7a00d283259bebd3ed3e37dc183ca1b6d2df38de47feccb",
+      "bytes": 1472,
       "generator": "fixtures/synthetic/generators/claude-code/records.ts",
       "case": "claude-code/untimed-beside-timed",
       "synthetic": true
@@ -820,8 +868,8 @@
     },
     {
       "path": "fixtures/synthetic/codex/fork/case.json",
-      "sha256": "94eda02c6b73133212e626d994751adc9d20a495172f06b08e45ad0d4ef44f72",
-      "bytes": 2688,
+      "sha256": "eccdf2a8a93600b6aa1b63810ccc55928f33a607a4fbe563e4e86fc42da061b4",
+      "bytes": 2707,
       "generator": "fixtures/synthetic/generators/codex.ts",
       "case": "codex/fork",
       "synthetic": true
@@ -860,8 +908,8 @@
     },
     {
       "path": "fixtures/synthetic/codex/rollout/case.json",
-      "sha256": "2bb51ae485588a524ab12551dd6d6e6bb4dba4f16e043b4495eda6ed6c033a48",
-      "bytes": 2715,
+      "sha256": "91b27541000a9231c2b01d876fbd15b755c9bbb548261f917324100b781532b1",
+      "bytes": 2788,
       "generator": "fixtures/synthetic/generators/codex.ts",
       "case": "codex/rollout",
       "synthetic": true
@@ -875,9 +923,25 @@
       "synthetic": true
     },
     {
+      "path": "fixtures/synthetic/codex/unknown-role/case.json",
+      "sha256": "4c9f83cef881daf7505ed047161988fd0e9340366879798e40a952bd7eb81354",
+      "bytes": 1805,
+      "generator": "fixtures/synthetic/generators/codex.ts",
+      "case": "codex/unknown-role",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/codex/unknown-role/input/sessions/2000/01/04/rollout-2000-01-04T00-00-00-e31f9428-8223-530c-a286-39a9ab3f641d.jsonl",
+      "sha256": "5756c9594f06b9e1a2a7d7ea7cc701b2ba26bf49128576c9a4dafad5d80196ba",
+      "bytes": 1784,
+      "generator": "fixtures/synthetic/generators/codex.ts",
+      "case": "codex/unknown-role",
+      "synthetic": true
+    },
+    {
       "path": "fixtures/synthetic/codex/zst-preserved/case.json",
-      "sha256": "008659f54be53641aa8f2cef905f47634b40a280fd4695e083588e73ed745ad3",
-      "bytes": 1855,
+      "sha256": "5877b083a171d3711a495f5b5cf02403c68d63e5d3400444d16f72c66d5bc344",
+      "bytes": 1992,
       "generator": "fixtures/synthetic/generators/codex.ts",
       "case": "codex/zst-preserved",
       "synthetic": true
@@ -948,8 +1012,8 @@
     },
     {
       "path": "fixtures/synthetic/cursor-cli/extra-table/case.json",
-      "sha256": "e9eecd9203bb38dd3f3e272b4471185a972a1b510cdf11b256dd08995e398e1a",
-      "bytes": 1530,
+      "sha256": "df94596b9d22973c3a88a52c7733b2e1a0e82f22945258d3f98a62d1fc329b8f",
+      "bytes": 1587,
       "generator": "fixtures/synthetic/generators/cursor-cli.ts",
       "case": "cursor-cli/extra-table",
       "synthetic": true
@@ -980,8 +1044,8 @@
     },
     {
       "path": "fixtures/synthetic/cursor-cli/meta-encryption-key/case.json",
-      "sha256": "07cb26eb4fe6099e06b70ffec77d2a63977e6b5661715f6d061123c1207c85f3",
-      "bytes": 1773,
+      "sha256": "48f897c5ae3719f30bf028c62cb387e9e57f55dbf5b179a1ae5e2deb878f86a5",
+      "bytes": 1792,
       "generator": "fixtures/synthetic/generators/cursor-cli.ts",
       "case": "cursor-cli/meta-encryption-key",
       "synthetic": true
@@ -1012,7 +1076,7 @@
     },
     {
       "path": "fixtures/synthetic/cursor-cli/meta-json-without-store/case.json",
-      "sha256": "5c9a858637cecaf3c2c90e2bdeb6bfec9830bf2e76b59f90799d24093744b028",
+      "sha256": "0d0d7c79e8f60aa97771b6325b2b987d5535440316c14f186540679097e47ae1",
       "bytes": 1005,
       "generator": "fixtures/synthetic/generators/cursor-cli.ts",
       "case": "cursor-cli/meta-json-without-store",
@@ -1028,8 +1092,8 @@
     },
     {
       "path": "fixtures/synthetic/cursor-cli/missing-blob/case.json",
-      "sha256": "1f9f0e7a95f5bb8cbfcba325fea6af5b7c90d4a5fb837133db4f438763bf8153",
-      "bytes": 1331,
+      "sha256": "dde5c98f0c00513a788bf2e345a105967efe09bbe80f94d70ce8dd0e7a637970",
+      "bytes": 1350,
       "generator": "fixtures/synthetic/generators/cursor-cli.ts",
       "case": "cursor-cli/missing-blob",
       "synthetic": true
@@ -1044,8 +1108,32 @@
     },
     {
       "path": "fixtures/synthetic/cursor-cli/missing-required-table/case.json",
-      "sha256": "533162edbed951e2561aa72d3148c38ab278a4e6baf59095b3aa366a778cb311",
-      "bytes": 1220,
+      "sha256": "0b465fc3ec32656e94ddd7149ac6e9b440505a9023d113b40da2d0aeba168d67",
+      "bytes": 2164,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/missing-required-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/missing-required-table/input/agent-host/sessions/0a37f6a7-23b4-5039-8c36-9a20d8c7a3ee/session.sqlite.sql",
+      "sha256": "320eae4a7fae1b9c6879f374551575eaf3f830f0eac5b941555c22b7d8af4961",
+      "bytes": 853,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/missing-required-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/missing-required-table/input/agent-host/sessions/7d2004bb-3d31-5b9e-89d7-b96fc03e1807/session.sqlite.sql",
+      "sha256": "46e31e41de8ec003fbd344d577ee1cbc2c634f247331a1cf90c3e461faba3dec",
+      "bytes": 7787,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/missing-required-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/missing-required-table/input/agent-host/sessions/bc0c962e-76ee-53aa-8f95-ee01d4995b04/session.sqlite.sql",
+      "sha256": "6f51d504a7f9bd7425ebe595c31f8a2b147b04ad1ee358552d8a9c1cc5fe5ed0",
+      "bytes": 7493,
       "generator": "fixtures/synthetic/generators/cursor-cli.ts",
       "case": "cursor-cli/missing-required-table",
       "synthetic": true
@@ -1059,9 +1147,25 @@
       "synthetic": true
     },
     {
+      "path": "fixtures/synthetic/cursor-cli/missing-required-table/input/chats/c60b182a73578a17952aa207c7afc11d/5cdcbead-ac52-5b29-9298-8c86ed0beb95/store.db.sql",
+      "sha256": "10e8680d32a61375c0e3b45078f91f90448d39fcaff4df0de5c4f3419ee50e00",
+      "bytes": 7125,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/missing-required-table",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/missing-required-table/input/chats/c60b182a73578a17952aa207c7afc11d/661a6a7d-b865-583e-b3dd-56f88c277435/store.db.sql",
+      "sha256": "759086fa82e1e7483ce5ea347a3eec6067ab500ad10f02fdb59776dbfbcc8d85",
+      "bytes": 6480,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/missing-required-table",
+      "synthetic": true
+    },
+    {
       "path": "fixtures/synthetic/cursor-cli/plain-transcript-beside-store/case.json",
-      "sha256": "42c60456901fb0eea02f2af7013559a5a09f889ceb7ba723ea2eb601cf4f71da",
-      "bytes": 2044,
+      "sha256": "589bd551ca563932e5431bf364f6b570581fff0541637456904b89d0a3ff5bbc",
+      "bytes": 2063,
       "generator": "fixtures/synthetic/generators/cursor-cli.ts",
       "case": "cursor-cli/plain-transcript-beside-store",
       "synthetic": true
@@ -1084,8 +1188,8 @@
     },
     {
       "path": "fixtures/synthetic/cursor-cli/plain-transcript/case.json",
-      "sha256": "ee8b0f3cd5f7569b3ba043419018b5c6e984ebd85cc5bf108273c54331822a7b",
-      "bytes": 977,
+      "sha256": "70dd10682564dfce38ad183af289cd854348bbb954650314d076101d35e4a795",
+      "bytes": 996,
       "generator": "fixtures/synthetic/generators/cursor-cli.ts",
       "case": "cursor-cli/plain-transcript",
       "synthetic": true
@@ -1100,8 +1204,8 @@
     },
     {
       "path": "fixtures/synthetic/cursor-cli/protobuf-shapes/case.json",
-      "sha256": "9147762e0d1053823cbb6eaa19014df8ff3e9a1e6a362657d58aaf88dade5001",
-      "bytes": 1727,
+      "sha256": "543f40d295d0b0d8e1412e8977332bfc7cd13181e62da37e41c87fcf046ff6d6",
+      "bytes": 1746,
       "generator": "fixtures/synthetic/generators/cursor-cli.ts",
       "case": "cursor-cli/protobuf-shapes",
       "synthetic": true
@@ -1132,8 +1236,8 @@
     },
     {
       "path": "fixtures/synthetic/cursor-cli/session-2x/case.json",
-      "sha256": "f67c5eaf6cfb4396a32fa850b70829b0cb085f6bf82a79f010ee6c3b5a6498be",
-      "bytes": 3099,
+      "sha256": "c45408fd953a413589419494e94e8a01d1430c5563ef5fef7fd4e6ba273c9616",
+      "bytes": 3194,
       "generator": "fixtures/synthetic/generators/cursor-cli.ts",
       "case": "cursor-cli/session-2x",
       "synthetic": true
@@ -1172,8 +1276,8 @@
     },
     {
       "path": "fixtures/synthetic/cursor-cli/store-2026-05/case.json",
-      "sha256": "b04fa2fd1f9e5a2cc2659c662ae3e154f3fae65fa2b7c2aeabf2e290d6831ce8",
-      "bytes": 2420,
+      "sha256": "4525ca3233da15676aa968d6b9ee67d6c8bcfda2211bd478cc89b12ab64c9d3c",
+      "bytes": 2477,
       "generator": "fixtures/synthetic/generators/cursor-cli.ts",
       "case": "cursor-cli/store-2026-05",
       "synthetic": true
@@ -1188,8 +1292,8 @@
     },
     {
       "path": "fixtures/synthetic/cursor-cli/store-2026-11-wal-only/case.json",
-      "sha256": "ace26822d82520be786bad07c5ea944e74bda3097d30c99b1fe286dc633f690f",
-      "bytes": 2600,
+      "sha256": "13029e34914e47ac8d8baa86e126797da98bbac0af14409e6523db1db6dbd937",
+      "bytes": 2638,
       "generator": "fixtures/synthetic/generators/cursor-cli.ts",
       "case": "cursor-cli/store-2026-11-wal-only",
       "synthetic": true
@@ -1212,8 +1316,8 @@
     },
     {
       "path": "fixtures/synthetic/cursor-cli/store-2026-11/case.json",
-      "sha256": "61c0466424cb9256dc340d3d9ecf56d1a4ca3f4225c9ec57859b1c4697b944cd",
-      "bytes": 2360,
+      "sha256": "368b6c2cab7d5e686806e29251f9e4e3a26d152973692d6f9e768d8fed3c9a51",
+      "bytes": 2398,
       "generator": "fixtures/synthetic/generators/cursor-cli.ts",
       "case": "cursor-cli/store-2026-11",
       "synthetic": true
@@ -1244,8 +1348,8 @@
     },
     {
       "path": "fixtures/synthetic/cursor-cli/unknown-fields/case.json",
-      "sha256": "26ba020b06d800453ef58cc0badedd9338e1908092358c2dc1d3eb34ebe334de",
-      "bytes": 1498,
+      "sha256": "94c6bece3c6c357ca238d2501699341bd3f8d553ad584d7fc6e16462f35e8f38",
+      "bytes": 1517,
       "generator": "fixtures/synthetic/generators/cursor-cli.ts",
       "case": "cursor-cli/unknown-fields",
       "synthetic": true
@@ -1259,9 +1363,33 @@
       "synthetic": true
     },
     {
+      "path": "fixtures/synthetic/cursor-cli/unknown-role/case.json",
+      "sha256": "ec92c3f00e1eab74e23a410c90dec89509055ec200778887f51185231ee9aade",
+      "bytes": 1894,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/unknown-role",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/unknown-role/input/chats/c60b182a73578a17952aa207c7afc11d/a0de94de-8268-540d-b428-dcdd323371b9/store.db.sql",
+      "sha256": "c16a16ad254d0d466e8b2f9f9edf59f1e034262edb730cfab05077739cab99eb",
+      "bytes": 7084,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/unknown-role",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/cursor-cli/unknown-role/input/projects/synthetic-viewsesh-fixture-project/agent-transcripts/a0de94de-8268-540d-b428-dcdd323371b9/a0de94de-8268-540d-b428-dcdd323371b9.jsonl",
+      "sha256": "718198a5e5b7ac61f06c61223858f4db5e5073bde29c8c804bc48b4193a0dfcc",
+      "bytes": 559,
+      "generator": "fixtures/synthetic/generators/cursor-cli.ts",
+      "case": "cursor-cli/unknown-role",
+      "synthetic": true
+    },
+    {
       "path": "fixtures/synthetic/router/claim-patterns/case.json",
-      "sha256": "2e524d76d2f1aecd8e26eb1d6e1a22d7186112e2c753fd81e1c5e7804cf37f69",
-      "bytes": 25287,
+      "sha256": "e1ea7a5bcf28a506f81e609da731deb377f556a8460472f1cea7650852d36c61",
+      "bytes": 26165,
       "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
       "case": "router/claim-patterns",
       "synthetic": true
@@ -1286,6 +1414,14 @@
       "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/.env.local",
       "sha256": "fe8e0f0ab8667202fa16eedd63e7d9ffce2badbdeddde3d4dc72db6bab8d06f5",
       "bytes": 104,
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "synthetic": true
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.claude/projects/-synthetic-viewsesh-fixture/.env.x.jsonl",
+      "sha256": "83f147bda1b4d69cb0e1a1af621be9487d534df93cae7aec151b003a396adeb9",
+      "bytes": 126,
       "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
       "case": "router/claim-patterns",
       "synthetic": true
@@ -1764,8 +1900,8 @@
     },
     {
       "path": "fixtures/synthetic/router/first-line-over-parse-limit/case.json",
-      "sha256": "ea1dac23a115cc3d1b0a153896b21557c77e0d624d009e89d9c75f281b0f9b20",
-      "bytes": 1295,
+      "sha256": "529fe864dc55578504c9dc9119896d0b94f56b2490cae0f342863cf2f91e178b",
+      "bytes": 1390,
       "generator": "fixtures/synthetic/generators/claude-code/router.ts",
       "case": "router/first-line-over-parse-limit",
       "synthetic": true
@@ -1812,8 +1948,8 @@
     },
     {
       "path": "fixtures/synthetic/router/other-harness-role-message/case.json",
-      "sha256": "c78723157969ef6db49f32abdf1561141b34af85054ac7beb3818a8e24f14d50",
-      "bytes": 1322,
+      "sha256": "a6ffdecd93384f0a9ce826ac5e5aa8f11b3cc8b520e2ed39b7f02e754274c11f",
+      "bytes": 1341,
       "generator": "fixtures/synthetic/generators/claude-code/router.ts",
       "case": "router/other-harness-role-message",
       "synthetic": true
@@ -1828,8 +1964,8 @@
     },
     {
       "path": "fixtures/synthetic/router/unknown-63-then-claude-code/case.json",
-      "sha256": "98221c7bf5d6e6e7c169f1c9512b2501b92448e217c40b3fa2aca1fff01ee2ae",
-      "bytes": 1108,
+      "sha256": "44894f51ee6d5bec2ba375a972780ff049d71c57bdb2409efbf65abc00e5b3e9",
+      "bytes": 1127,
       "generator": "fixtures/synthetic/generators/claude-code/router.ts",
       "case": "router/unknown-63-then-claude-code",
       "synthetic": true
@@ -1844,8 +1980,8 @@
     },
     {
       "path": "fixtures/synthetic/router/unknown-then-claude-code/case.json",
-      "sha256": "8d8ce864073b802e91afde0864cce8d0294ef0a87a972f17c3f2d21c14db34cc",
-      "bytes": 1037,
+      "sha256": "19a483792483aeb835d5dc954f67ce9372c85a7009cc9bb5017c64d9fd1ffd29",
+      "bytes": 1056,
       "generator": "fixtures/synthetic/generators/claude-code/router.ts",
       "case": "router/unknown-then-claude-code",
       "synthetic": true
@@ -1988,6 +2124,12 @@
     },
     {
       "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/conversations/nested/80bdbaae-587f-5d35-aeb2-9171450e86b9.db",
+      "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
+      "case": "router/claim-patterns",
+      "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
+    },
+    {
+      "path": "fixtures/synthetic/router/claim-patterns/input/.gemini/antigravity/conversations/store.db",
       "generator": "fixtures/synthetic/generators/codex/claim-patterns.ts",
       "case": "router/claim-patterns",
       "description": "a few synthetic bytes under a name the guard rejects (claim rules never open files)"
