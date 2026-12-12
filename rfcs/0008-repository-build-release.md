@@ -31,25 +31,39 @@ Versions:
   notarization and stapling on the commander's Mac by one command alongside
   update-manifest signing, with no Apple credential in GitHub secrets).
   REQ-BLD-065 is superseded by REQ-BLD-117 (Windows signing where secrets
-  are configured, with failure action per D40ff-008) and REQ-BLD-118
-  (`npm run release:sign -- <tag>` local macOS sign, notarize, staple,
-  re-archive, verify and upload). REQ-BLD-096 is superseded by REQ-BLD-120
-  (signed-build constant embedded true only in macOS release artifacts
-  built for local signing) and REQ-BLD-121 (`release.yml` Stage 2
-  verification of Developer ID signature, hardened runtime, notarization,
-  staple and signed-artifact smoke on `xcode-27` before `publish`). New
-  REQ-BLD-119 forbids Apple signing or notarization secrets and steps in
-  workflows; REQ-BLD-122 updates `SHA256SUMS` and `viewsesh-update.json`
-  and signs the manifest locally in the same `release:sign` command;
-  REQ-BLD-123 keeps `release:sign` off CI and non-macOS hosts and passes
-  only identity and keychain-profile names to Apple's tools (D7141-064).
-  Adds Design, "macOS signing" (verified against Apple's notarization docs
-  and macOS 27.0 `codesign(1)`, `notarytool(1)`, `stapler(1)` and
-  `spctl(8)` man pages), updates Motivation, "Build identity", "Script
-  contract", "CI workflows" (two-stage `release.yml`), "Branches and
-  merging", "Changes other documents need" (with D717a-005 target
-  versions), "Alternatives", "Security and privacy" and Test plan, and
-  replaces two pre-squash `5f6ef0a` citations with root commit `d505f5d`.
+  are configured, with failure action per D40ff-008) and REQ-BLD-118, 124
+  and 125 (`npm run release:sign -- <tag>` draft fetch/verify, inside-out
+  `codesign --force`, notarization/stapling/re-archiving and local verify).
+  REQ-BLD-096 is superseded by REQ-BLD-120 (signed-build constant bound to
+  committed `.github/release-config.json`), REQ-BLD-121 (`release.yml`
+  Stage 2 cryptographic/Gatekeeper and Stage 1 `app.asar` verification on
+  `xcode-27`) and REQ-BLD-127 (Stage 2 `--ref <tag>` enforcement, Stage 1
+  non-macOS `gh attestation verify` gate, signed macOS smoke/network run
+  and release-notes/manifest checks before `publish`). New REQ-BLD-119
+  forbids Apple signing/notarization secrets or commands across
+  `.github/workflows/` and `.github/actions/`; REQ-BLD-122 updates macOS
+  `size` and `sha256` entries, verifies non-macOS entries unchanged, signs
+  and verifies `viewsesh-update.json` locally before any draft upload, and
+  supports mid-upload recovery; REQ-BLD-123 enforces credential isolation;
+  REQ-BLD-126 runs local preflight guards (including Ed25519 key checks and
+  non-secret keychain probes) before touching draft assets. Adds Design,
+  "macOS signing" (verified against Apple's notarization docs and macOS
+  27.0 `codesign(1)`, `notarytool(1)`, `stapler(1)`, `spctl(8)`, `ditto(1)`
+  and `hdiutil(1)` man pages), updates Motivation, "Naming conventions",
+  "Build identity", "Script contract", "CI workflows" (two-stage
+  `release.yml` with Stage 2 permissions), "Branches and merging", "Changes
+  other documents need" (D717a-005 target versions), "Not in this RFC"
+  (RFC-0004 REQ-SEC-165), "Alternatives", "Security and privacy" and Test
+  plan, and replaces two pre-squash `5f6ef0a` citations with root commit
+  `d505f5d`. Design review 7edc-1-desrev-macos-signing (round 1, accept
+  after fixes) applied: B1 (Stage 2 `--ref <tag>`, Stage 1 attestation
+  verify, `app.asar` check, Stage 2 permissions, RFC-0004 REQ-SEC-165), B2
+  (preflight Ed25519 key checks and prepare-and-sign-before-upload), B3
+  (committed `.github/release-config.json` `macosSigned`/`macosTeamId`), B4
+  (`codesign --force`, `ditto -x -k`, JSON `status === "Accepted"` +
+  `--timeout`, consistent `.dmg` flow, pinned `TeamIdentifier` + bundle ID
+  + `Timestamp`), B5 (split into single-obligation REQ-BLD-117 to 127), B6
+  (RFC-0004 T16), and N1 to N6.
 - v1.20 (2026-12-12, mission 104d-2-rfc8-rfc10 of orchestrator
   717a-2-decisions-allow-rules; by pull request, D7141-056): session 717a
   decisions D717a-001 to D717a-005. REQ-BLD-073 is superseded by
@@ -741,8 +755,8 @@ sections 3, 5, 9 and 10;
 missions 7141-29 and 7141-31; the platform facts that mission be58-1 read
 on 2026-12-09 (Design, "Supported platforms"); Apple's "Customizing the
 notarization workflow" documentation (read 2026-12-10) and macOS 27.0
-`codesign(1)`, `notarytool(1)`, `stapler(1)` and `spctl(8)` manual pages
-(Design, "macOS signing").
+`codesign(1)`, `notarytool(1)`, `stapler(1)`, `spctl(8)`, `ditto(1)` and
+`hdiutil(1)` manual pages (Design, "macOS signing").
 
 ## Requirements
 
@@ -924,15 +938,19 @@ which run earlier, make test-first work the easy path for an agent
 | REQ-BLD-064 | The release workflow's publishing job shall run in a `release` environment whose required reviewer is the maintainer. [example] |
 | REQ-BLD-073 | Superseded by REQ-BLD-116 (v1.20). The checked-in Claude Code and Cursor settings shall deny agent commands and tool calls that approve pending deployments, change the `release` environment, the rulesets or the repository settings, or publish a release or an npm package, in each call form that Test plan lists (`gh api` REST and GraphQL; `gh release`; `gh repo edit`; `gh secret` and `gh variable` with `--env release`; `npm publish`; `curl`; and each such tool of the GitHub MCP server agents use, under the server name `github` that Design, "Branches and merging" fixes, where the harness can deny it). [example] |
 | REQ-BLD-116 | The repository shall enforce restrictive controls over deployment approvals, the `release` environment, repository rulesets, repository settings, release publication and npm publication server-side through the committed GitHub rulesets (`.github/rulesets/`, REQ-BLD-056), the `release` protected environment (REQ-BLD-064) and least-privilege identity/token RBAC (D7141-084, D717a-002) rather than checked-in harness deny rules; if a repository check or `npm run repo:settings -- --check` detects missing or drifted server-side rulesets, missing or drifted `release`-environment rules or a checked-in release-action deny entry, then it shall exit non-zero, name each missing, drifted or conflicting item and direct the operator or agent to apply `.github/rulesets/` and `.github/settings.json` with `npm run repo:settings` or update the environment, token or harness settings before publishing (D717a-002, D717a-004, D40ff-008). [example] |
-| REQ-BLD-065 | Superseded by REQ-BLD-117 and REQ-BLD-118 (v1.21). Where signing secrets are configured, the release workflow shall sign the macOS and Windows artifacts, and notarize and staple the macOS ones (D7141-012, D7141-090). [example] |
+| REQ-BLD-065 | Superseded by REQ-BLD-117, 118, 124 and 125 (v1.21). Where signing secrets are configured, the release workflow shall sign the macOS and Windows artifacts, and notarize and staple the macOS ones (D7141-012, D7141-090). [example] |
 | REQ-BLD-117 | Where Windows signing secrets are configured (D7141-012, D7141-062), the release workflow shall sign the Windows release artifacts; if Windows signing fails, then the release workflow shall fail before publishing, name the failing artifact and signing error, and direct the maintainer to fix the signing configuration or rerun the release workflow (D40ff-008). [example] |
-| REQ-BLD-118 | When invoked with a release tag (`npm run release:sign -- <tag>`), the local release-signing script on macOS shall download the draft release's macOS arm64 artifact(s), verify each SHA-256 against the draft's `SHA256SUMS`, sign `viewsesh.app` inside-out with Developer ID, hardened runtime (`--options runtime`), secure timestamp (`--timestamp`) and the entitlements of Design, "Build identity", submit a zip archive to Apple's notary service via `xcrun notarytool submit --keychain-profile viewsesh-notary --wait` (D7141-153), staple the ticket with `xcrun stapler staple` to `viewsesh.app` (and any `.dmg` built from it), re-archive the stapled bundle into the release `.zip` with `ditto -c -k --keepParent`, verify locally (`codesign --verify --deep --strict`, `codesign --display --verbose=2`, `xcrun stapler validate`, `spctl --assess --type execute`) and upload the signed macOS artifact(s) to the draft release; if any step fails, then it shall exit non-zero without publishing, print the failing step, tool output and submission ID (when notarization ran), and direct the maintainer to run `xcrun notarytool log <id> --keychain-profile viewsesh-notary` or fix the local prerequisite and rerun `npm run release:sign -- <tag>` (D7141-156, D40ff-008). [example] |
-| REQ-BLD-119 | No workflow under `.github/workflows/` shall reference a macOS Developer ID certificate, signing private key or notarization credential secret, or invoke Apple Developer ID signing (`codesign` signing outside ad hoc unsigned builds), `xcrun notarytool`, `xcrun stapler staple` or `security import`; if a repository check detects any such secret reference or command, then it shall exit non-zero, name the workflow file and offending line, and direct the author to remove the secret or step and sign macOS releases locally via `npm run release:sign -- <tag>` (D7141-153, D7141-156, D40ff-008). [example] |
-| REQ-BLD-096 | Superseded by REQ-BLD-120 and REQ-BLD-121 (v1.21). Each macOS build shall embed a signed-build constant that is true only in an artifact the release workflow builds to sign with Developer ID and notarize (RFC-0010, "Install routes"), and false in every other build; if signing, notarizing or stapling such an artifact fails, then the release workflow shall fail before publishing (D7141-090). [example] |
-| REQ-BLD-120 | Each macOS build shall embed a signed-build constant that is true only in a release artifact built by `release.yml` for local Developer ID signing, notarization and stapling by `npm run release:sign` (RFC-0010, "Install routes"), and false in every dev, test and unsigned release build; if the packaging check reads a mismatched constant from an artifact, then it shall exit non-zero, name the artifact and observed value, and fail the release before publishing so the build configuration can be fixed before retrying (D7141-090, D7141-156, D40ff-008). [example] |
-| REQ-BLD-121 | Before `publish` runs for any release whose macOS artifact embeds the signed-build constant as true (REQ-BLD-120), `release.yml` shall verify on its macOS smoke runner (`xcode-27`) that the uploaded macOS artifact passes `codesign --verify --deep --strict`, `codesign --display --verbose=2` (confirming Developer ID Application authority and hardened runtime, not an ad hoc signature), `xcrun stapler validate` and `spctl --assess --type execute`, and that the verified signed artifact passes the packaging test, smoke suite (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run; if any verification or smoke check fails or no signed macOS artifact is present, then `release.yml` shall fail before `publish`, name the failing check and artifact, and direct the maintainer to fix the issue locally and rerun `npm run release:sign -- <tag>` before re-running Stage 2 verification (D7141-156, D40ff-008). [example] |
-| REQ-BLD-122 | After uploading the verified signed macOS artifact(s) to the draft release, `npm run release:sign -- <tag>` shall update only the affected macOS entries in `SHA256SUMS` and `viewsesh-update.json` (verifying that every non-macOS entry stays unchanged), sign the updated `viewsesh-update.json` locally with every Ed25519 key required by RFC-0010 REQ-SEC-311 and REQ-SEC-312, and upload `SHA256SUMS`, `viewsesh-update.json` and `viewsesh-update.json.sig` to the draft release; if a non-macOS checksum differs, a required manifest key is missing or an upload fails, then it shall exit non-zero without uploading partial metadata, name the failing file or key ID, and direct the maintainer to restore the draft assets or supply the key and rerun `npm run release:sign -- <tag>` (D7141-156, D40ff-008). [example] |
-| REQ-BLD-123 | `npm run release:sign` shall pass only the Developer ID signing identity name and the keychain profile name (`viewsesh-notary`, D7141-153) to Apple's tools, shall read no Apple private key, certificate export or keychain secret itself, and shall log, copy or upload no signing credential or Ed25519 private key; if invoked under `CI`, on a non-macOS host, or when the required signing identity, keychain profile or unlocked keychain is unavailable, then it shall exit non-zero before modifying any draft asset and print the exact missing prerequisite or one-time keychain setup step of Design, "macOS signing" (D7141-064, D7141-153, D7141-156, D40ff-008). [example] |
+| REQ-BLD-118 | When invoked with a release tag (`npm run release:sign -- <tag>`), the local release-signing script (`tools/ci`) shall download the draft release's `SHA256SUMS`, `viewsesh-update.json` and unsigned macOS arm64 `.zip` into an owner-only temporary directory and verify each file's SHA-256 against the draft's `SHA256SUMS`; if any download fails or a SHA-256 mismatches, then it shall exit non-zero before signing or uploading, name the failing file and direct the maintainer to inspect or rerun `release.yml` Stage 1 before rerunning `npm run release:sign -- <tag>` (D7141-156, D40ff-008). [example] |
+| REQ-BLD-124 | `npm run release:sign` shall extract `viewsesh.app` with `/usr/bin/ditto -x -k` and sign every nested binary, framework, library and helper inside-out with `codesign --force --options runtime --timestamp`, the Developer ID identity and the hardened-runtime entitlements of Design, "Build identity", signing `viewsesh.app` last (never `codesign --deep`); if any `codesign` invocation fails, then it shall exit non-zero without notarizing or uploading, print the failing target and tool output, and direct the maintainer to fix entitlements, keychain access or bundle layout and rerun `npm run release:sign -- <tag>` (D7141-156, D40ff-008). [example] |
+| REQ-BLD-125 | After REQ-BLD-124 signs `viewsesh.app`, `npm run release:sign` shall archive it with `/usr/bin/ditto -c -k --keepParent`, submit it via `xcrun notarytool submit --keychain-profile viewsesh-notary --wait --output-format json --timeout 30m` requiring JSON `status === "Accepted"` (D7141-153), run `xcrun stapler staple` on `viewsesh.app`, re-archive the stapled bundle into the release `.zip` with `/usr/bin/ditto -c -k --keepParent` (and where a `.dmg` ships, build a UDIF `.dmg` from the stapled `viewsesh.app`, sign it with `codesign --force --timestamp`, notarize it with `status === "Accepted"` and staple it), and verify locally with `codesign --verify --deep --strict`, `codesign --display --verbose=2` (confirming Developer ID Application authority, pinned `TeamIdentifier`, `Identifier=tech.nobul.viewsesh`, `runtime` and `Timestamp`), `xcrun stapler validate` and `spctl --assess --type execute` (plus `.dmg` `codesign --verify --strict`, `xcrun stapler validate`, `spctl --assess --type open` and mounted-`.app` check when present); if notarization, stapling, re-archiving or verification fails, then it shall exit non-zero without uploading, print the failing step, tool output and submission ID (when notarization ran), and direct the maintainer to run `xcrun notarytool log <id> --keychain-profile viewsesh-notary` or fix the local failure and rerun `npm run release:sign -- <tag>` (D7141-156, D40ff-008). [example] |
+| REQ-BLD-119 | No workflow under `.github/workflows/` or composite action under `.github/actions/` shall reference a macOS Developer ID certificate, signing private key or notarization credential secret, or invoke Apple Developer ID signing (`codesign` signing outside ad hoc unsigned builds), `xcrun notarytool`, `xcrun stapler staple`, `security import`, `security create-keychain`, `security unlock-keychain`, `osxSign` or `osxNotarize`; if a repository check detects any such secret reference or command, then it shall exit non-zero, name the file and offending line, and direct the author to remove it and sign macOS releases locally via `npm run release:sign -- <tag>` (D7141-153, D7141-156, D40ff-008). [example] |
+| REQ-BLD-096 | Superseded by REQ-BLD-120, 121 and 127 (v1.21). Each macOS build shall embed a signed-build constant that is true only in an artifact the release workflow builds to sign with Developer ID and notarize (RFC-0010, "Install routes"), and false in every other build; if signing, notarizing or stapling such an artifact fails, then the release workflow shall fail before publishing (D7141-090). [example] |
+| REQ-BLD-120 | Each macOS build shall embed a signed-build constant (`signedBuild`) that is true only in a `release.yml` build where the committed `.github/release-config.json` at the release tag sets `"macosSigned": true` for local signing by `npm run release:sign` (RFC-0010, "Install routes"), and false in every dev, test and `"macosSigned": false` release build; if the packaging check reads a constant differing from the build's expected value, then it shall exit non-zero, name the artifact and observed value, and fail before publishing so the build configuration can be fixed before retrying (D7141-090, D7141-156, D40ff-008). [example] |
+| REQ-BLD-121 | When `.github/release-config.json` at `refs/tags/<tag>` sets `"macosSigned": true`, `release.yml` Stage 2 shall verify on its macOS smoke runner (`xcode-27`), before `publish`, that each uploaded macOS artifact passes `codesign --verify --deep --strict` (on `.app`, or `--strict` on `.dmg`), `codesign --display --verbose=2` (confirming Developer ID Application authority, the pinned `macosTeamId` of `.github/release-config.json`, `Identifier=tech.nobul.viewsesh`, `runtime` on `.app` and `Timestamp`, rejecting ad hoc signatures), `xcrun stapler validate`, `spctl --assess --type execute` (and for `.dmg`, `spctl --assess --type open` plus mounted-`.app` checks), and that the signed bundle's `Resources/app.asar` SHA-256 and build identity match Stage 1's CI build record; if any check fails or a required signed macOS artifact is missing, then Stage 2 shall fail before `publish`, name the failing check and artifact, and direct the maintainer to fix the issue locally and rerun `npm run release:sign -- <tag>` before re-running Stage 2 (D7141-156, D40ff-008). [example] |
+| REQ-BLD-122 | After REQ-BLD-125's local verification passes and before running any draft-release upload, `npm run release:sign -- <tag>` shall update only the affected macOS `size` and `sha256` entries in `SHA256SUMS` and `viewsesh-update.json` (asserting that every non-macOS entry remains byte-for-byte unchanged), sign `viewsesh-update.json` locally with every Ed25519 key required by RFC-0010 REQ-SEC-311 and REQ-SEC-312, verify `viewsesh-update.json.sig` locally against `apps/desktop/src/main/update-keys.json`, and only then upload the signed macOS artifact(s), `SHA256SUMS`, `viewsesh-update.json` and `viewsesh-update.json.sig` to the draft release; if metadata validation or local signing fails, then it shall exit non-zero without uploading anything, and if a network upload fails mid-batch, then it shall preserve the verified local output directory, exit non-zero naming the failing upload and direct the maintainer to retry with `--upload-from <dir>` or rerun Stage 1 (D7141-156, D40ff-008). [example] |
+| REQ-BLD-123 | `npm run release:sign` shall pass only the Developer ID signing identity name and `--keychain-profile viewsesh-notary` (D7141-153) to Apple's tools, shall run no secret-reading `security` command (`find-generic-password -w`, `export`, `dump-keychain -d`), shall read no Apple private key, certificate export or keychain secret itself, and shall log, copy or upload no signing credential or Ed25519 private key; if a test or guard detects any forbidden keychain invocation or credential byte in output, logs or uploads, then it shall fail naming the offending command or output stream so the defect is removed before release use (D7141-064, D7141-153, D7141-156, D40ff-008). [example] |
+| REQ-BLD-126 | Before downloading or modifying any draft asset or contacting Apple's notary service, `npm run release:sign -- <tag>` shall run local preflight checks refusing if `CI` is set, `process.platform` is not `darwin`, `<tag>` is not an unpublished draft release, any required tool (`codesign`, `xcrun`, `ditto`, `spctl`, `gh`) is absent, the login keychain is locked or lacks the Developer ID identity or `viewsesh-notary` profile (checked only with non-secret probes of Design, "macOS signing"), or any Ed25519 private key file required by RFC-0010 REQ-SEC-312 is missing or unreadable; if any preflight check fails, then it shall exit non-zero before touching the draft release and print the exact missing prerequisite or setup step (D7141-064, D7141-153, D7141-156, D40ff-008). [example] |
+| REQ-BLD-127 | `release.yml` Stage 2 (`workflow_dispatch` with `<tag>`) shall require `github.ref` to equal `refs/tags/<tag>` (validating `inputs.tag` as a SemVer release tag via `env:`, REQ-BLD-053, and confirming `<tag>` is an unpublished draft release), verify every non-macOS draft asset with `gh attestation verify` against Stage 1's build-provenance attestation for `nobul-tech/viewsesh` at `refs/tags/<tag>` (never re-attesting non-macOS assets), run the macOS packaging test (confirming `signedBuild` matches `.github/release-config.json` at `<tag>`), smoke suite (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run on the verified macOS artifact, update and verify release notes (REQ-BLD-066, 085, RFC-0010 REQ-UPD-018), and verify RFC-0010 REQ-UPD-017, REQ-SEC-315 and REQ-BLD-084 before `publish` runs; if any gate fails, then Stage 2 shall fail before `publish`, name the failing gate and asset, and direct the maintainer to re-dispatch with `--ref <tag>`, rerun `npm run release:sign -- <tag>` or rerun Stage 1 (D7141-156, D40ff-008). [example] |
 | REQ-BLD-103 | If a release tagged `models-*` (RFC-0012, "Model supply") is not a prerelease, or holds an asset that the model manifest does not list, then the workflow that publishes it shall fail before publishing. [example] |
 | REQ-BLD-066 | If the release workflow publishes an artifact unsigned, then the release notes shall say so and link the steps to verify it against `SHA256SUMS` (RFC-0004 REQ-SEC-153). [example] |
 | REQ-BLD-067 | If the README's supported-platform table omits a row of Design, "Supported platforms", marks a row other than CI-tested, tested by a recorded manual run, or untested, or marks a row CI-tested that the CI matrix does not run, then a check shall fail. [example] |
@@ -1049,7 +1067,7 @@ lowercase, like the project's; files and directories use kebab case.
 | Squirrel package ID | `viewsesh`, set as the Squirrel maker's `name` (a scoped package name breaks the maker), so Squirrel installs to `%LOCALAPPDATA%\viewsesh`, where viewsesh's code writes no file | RFC-0013 REQ-PTH-013, "Locations" |
 | Dev and test library | `.viewsesh-dev/` | RFC-0001 REQ-STO-003; the same files |
 | Export outputs | `viewsesh-export-<stamp>[-<n>]`, a folder, or `<folder>.zip` for several sessions; inside it `<stem>.<ext>` per session, `index.<ext>` for several sessions, `data/<stem>.custody.json`, and for HTML and Markdown `data/<stem>.json`; a `.partial` suffix while written | RFC-0009 Design, "Layout", and REQ-EXP-204; the stamp keeps ISO 8601's uppercase `T` and `Z`, and RFC-0009 REQ-SEC-250 keeps two names of one export set from differing only in case |
-| Environment variables | `VIEWSESH_<NAME>` | `VIEWSESH_HOME`, `VIEWSESH_DATA_DIR`, `VIEWSESH_CORPUS`, `VIEWSESH_AGENT_*` |
+| Environment variables | `VIEWSESH_<NAME>` | `VIEWSESH_HOME`, `VIEWSESH_DATA_DIR`, `VIEWSESH_CORPUS`, `VIEWSESH_AGENT_*`, `VIEWSESH_MACOS_IDENTITY`, `VIEWSESH_NOTARY_PROFILE`, `VIEWSESH_MANIFEST_KEY_PATHS` |
 | OS-specific modules | `<name>.darwin.ts`, `<name>.win32.ts`, `<name>.linux.ts` | Node's `process.platform` values ("Repository model") |
 | Tests and oracles | `test/**/*.test.ts` or `.test.tsx`; `test/oracles/<name>.py` | REQ-BLD-031; "Languages" |
 | Branches | `feature/`, `fix/` or `docs/`, then a kebab-case slug; the `dependabot/` and release-tool branches the bots create | [AGENTS.md](../AGENTS.md#commits-and-pull-requests) |
@@ -1064,6 +1082,7 @@ lowercase, like the project's; files and directories use kebab case.
 | Rulesets | `.github/rulesets/main.json`, `.github/rulesets/tags.json` | "Rulesets" |
 | Bot allow-list | `.github/bot-authors.json` | REQ-BLD-055 |
 | Toolchain pins | `.github/tool-pins.json` | "Toolchain pins"; REQ-BLD-088, 091 |
+| Release configuration | `.github/release-config.json` | Committed release settings read at `refs/tags/<tag>` (`macosSigned`, `macosTeamId`; REQ-BLD-120, 121, 127; "macOS signing") |
 | Deployment environment | `release` | REQ-BLD-064 |
 | Labels | `rfc`, `structural`, `harness-eval`, `ready-to-merge` | "Rulesets"; `harness-eval` marks [RFC-0014](0014-harness-evaluation.md)'s evaluation issues (REQ-HRN-238); `ready-to-merge` triggers `.github/workflows/merge.yml` (REQ-BLD-113, D40ff-009) |
 | Issue titles | `platforms: macOS or Windows tests fail on main` (REQ-BLD-095); `Gate decision due: <gate>` (RFC-0005 REQ-HRN-264); `Harness evaluation status`, `Harness evaluation overdue: <harness>`, `Harness review due: <UTC date>` and the outcome titles of RFC-0014, "Actions" | Fixed (or prefix `Harness review due:` for the dated review issue, RFC-0014 REQ-HRN-208, 249), so each writer finds its open issue ("CI workflows") |
@@ -1408,33 +1427,39 @@ footers show (RFC-0001), the `tool_version` and `build_hash` of RFC-0002's
 The build hash names a commit; `SHA256SUMS` (REQ-SEC-153) identifies each
 artifact ([methodology](../docs/methodology.md#acquisition-record)).
 
-A macOS build also embeds the signed-build constant (REQ-BLD-120), from
-which the app learns whether it may take the automatic update route
-([RFC-0010](0010-updates.md#install-routes)). It sits beside the build
-identity, not in it, so two builds of one commit and flavour still embed
-the same identity (REQ-BLD-027) whether or not one was signed. `release.yml`
-Stage 1 sets it to true only in a macOS release artifact built for local
-Developer ID signing, notarization and stapling by `npm run release:sign`
-(keeping Electron's embedded ASAR integrity hash valid through signing,
-REQ-BLD-089), and Stage 2 verifies the Developer ID signature, notarization
-and staple before publishing (REQ-BLD-118, 121; D7141-064, D7141-090,
-D7141-156); the ad hoc signature of an unsigned Apple silicon build
-("Builds") sets it to false.
+A macOS build also embeds the signed-build constant (`signedBuild`,
+REQ-BLD-120), from which the app learns whether it may take the automatic
+update route ([RFC-0010](0010-updates.md#install-routes)). It sits beside
+the build identity, not in it, so two builds of one commit and flavour
+still embed the same identity (REQ-BLD-027) whether or not one was signed.
+`release.yml` Stage 1 reads `.github/release-config.json` at the release
+tag and sets `signedBuild` to true only when `"macosSigned": true` (keeping
+Electron's embedded ASAR integrity hash valid through local signing,
+REQ-BLD-089), and Stage 2 reads that same committed flag at
+`refs/tags/<tag>` — never trusting the uploaded artifact — to enforce
+Developer ID signature, notarization, staple and `app.asar` verification
+before publishing (REQ-BLD-120, 121, 127; D7141-064, D7141-090,
+D7141-156); dev, test and `"macosSigned": false` release builds (and ad hoc
+unsigned Apple silicon builds, "Builds") embed false.
 
 Under the hardened runtime, Electron's V8 needs
 `com.apple.security.cs.allow-jit` in every process that runs Node, or it
 does not start (spike S1 of mission 7141-67, section 4): `npm run
-release:sign` ("macOS signing") grants it inside-out to every helper and
-the app bundle as `@electron/osx-sign`'s defaults do (the app and plain
+release:sign` ("macOS signing", REQ-BLD-124) spawns `codesign --force
+--options runtime --timestamp` directly inside-out over every nested
+binary, framework, library and helper, then `viewsesh.app`, granting
+entitlements matching `@electron/osx-sign`'s defaults (the app and plain
 helper `allow-jit` with device entitlements; GPU and Renderer helpers
 `allow-jit`; the Plugin helper also `allow-unsigned-executable-memory` and
 `disable-library-validation`), never using `codesign --deep` (deprecated
-for signing as of macOS 13.0, `codesign(1)`). S1's ad-hoc signed copies
-also needed `disable-library-validation` on the app and helpers to launch;
-a Developer ID signature, which gives the app and framework one Team ID,
-was not tested. RFC-0012 REQ-SRC-118 makes the macOS release smoke in
-`release.yml` Stage 2 embed in the verified signed, notarized app
-(REQ-BLD-121).
+for signing as of macOS 13.0, `codesign(1)`). The first Developer ID
+signing spike checks whether unused device entitlements (`camera`,
+`audio-input`, `bluetooth`, `usb`) can be dropped cleanly. S1's ad-hoc
+signed copies also needed `disable-library-validation` on the app and
+helpers to launch; a Developer ID signature, which gives the app and
+framework one Team ID, was not tested. RFC-0012 REQ-SRC-118 makes the
+macOS release smoke in `release.yml` Stage 2 embed in the verified signed,
+notarized app (REQ-BLD-127).
 
 ### Script contract
 
@@ -1471,7 +1496,7 @@ runner or linter can change without changing the contract.
 | `ci:workflow-lint` | actionlint over `.github/workflows/`, and zizmor `--offline --persona pedantic` over `.github/workflows/` and `.github/actions/` where it is installed; under `CI` it skips zizmor, which runs as its pinned Action ("CI workflows") (RFC-0004 REQ-SEC-152, 160, 161) |
 | `ci:versions` | Prints the Node, bundled SQLite and Python releases the job runs, and checks them against `.node-version` (with `--floor`, the floor in `tool-pins.json`), the SQLite `tool-pins.json` records for that Node and `.python-version`'s minor version (REQ-BLD-104) |
 | `ci:release` | Runs the pinned release-please CLI with the release tool's GitHub App token: the release pull request, then a draft release with forced tag creation (D7141-122) |
-| `release:sign` | Local macOS signing, notarization, stapling, verification, `SHA256SUMS` and `viewsesh-update.json` update, Ed25519 manifest signing and draft upload (`npm run release:sign -- <tag>`); runs only on the maintainer's Mac, never in CI, passes only the Developer ID identity selector and `viewsesh-notary` profile name to Apple's tools, and optionally dispatches `release.yml` Stage 2 (REQ-BLD-118, 122, 123; "macOS signing"; D7141-153, D7141-156) |
+| `release:sign` | Local macOS signing, notarization, stapling, verification, `SHA256SUMS` and `viewsesh-update.json` update, Ed25519 manifest signing and draft upload (`tools/ci/src/release-sign.ts`, invoked as `npm run release:sign -- <tag>`); runs only on the maintainer's Mac, never in CI, passes only the Developer ID identity selector and `viewsesh-notary` profile name to Apple's tools, and optionally dispatches `release.yml` Stage 2 with `--ref <tag>` (REQ-BLD-118, 122 to 126; "macOS signing"; D7141-153, D7141-156) |
 | `ci:merge` | Runs `.github/workflows/merge.yml`'s curated squash-merge stages: `--authorize` (read-only actor, PR state and live `main` required-check verification), `--report-block` (label removal and remediation comment) and `--execute` (`attest squash-body`, `head` SHA match, GitHub App token and REST squash-merge; REQ-BLD-113 to 115, D40ff-009) |
 | `ci:red-first`, `ci:test-integrity`, `ci:features-diff`, `ci:pr-title`, `ci:pr-provenance`, `ci:trailers`, `ci:doc-review`, `ci:dependency-gate` | The pull-request jobs of "CI workflows"; `ci:pr-provenance` is RFC-0007 REQ-HRN-104 (`Depends on:` and full `Agent-Session:`), `ci:doc-review` is RFC-0005 REQ-HRN-016, `ci:dependency-gate` RFC-0004 REQ-SEC-151 and REQ-BLD-081, 087 and 088 |
 
@@ -1578,7 +1603,7 @@ Every OS stays tested, only not before a merge.
 | `gates.yml`: weekly (Monday 06:17 UTC), manual; its job runs only for `main` of `nobul-tech/viewsesh` | `gate-review` (`npm run gates:review -- --issues`, RFC-0005 REQ-HRN-263, 264; checkout with full history and `persist-credentials: false`; `contents: read`, `actions: read` and `issues: write` only) | Linux |
 | `harness-eval.yml`, once RFC-0014 is accepted: push to `main` that changes a harness artifact (RFC-0014, "Harness artifacts"), weekly (Monday 05:17 UTC), manual; its jobs run only for `main` of `nobul-tech/viewsesh`, in no environment | `harness-eval`, once Claude Code has its tool-evaluation record and pin (Claude Code's `harness:live`, then `harness:eval`, with `--compare` against the cached last run after a push that changes a harness artifact; signed in through GitHub OIDC federation under the immutable subject saved 2026-12-10, threat RFC-0004 T26, with no Anthropic or harness secret, D7141-142, D7141-143; `contents: read` and `id-token: write` only, its checkout with `persist-credentials: false`; figures and costs in its job summary, and its results, figures only, uploaded as an artifact; [RFC-0014](0014-harness-evaluation.md) REQ-HRN-233 to 235, 237) | Linux |
 | | `harness-status`, which lands with `harness:scheduled`, before `harness-eval` (`npm run harness:status -- --issues`, after `harness-eval` under `!cancelled()`; runs no harness; `contents: read` and `issues: write` only; RFC-0014 REQ-HRN-238, 241, 242, 249) | Linux |
-| `release.yml`: push to `main` (Stage 1) and `workflow_dispatch` with `<tag>` (Stage 2) | **Stage 1** (`push` to `main`): release pull request; on its merge, tag and draft release, then `harness-review` (`npm run harness:status -- --release <tag>`, RFC-0014 REQ-HRN-208; `contents: read` and `issues: write` only, needed by no release job), beside `package` per OS and architecture (Windows signed if Windows signing secrets are configured, REQ-BLD-117; macOS arm64 packaged unsigned with the signed-build constant set per REQ-BLD-120 and no Apple signing secrets or steps, REQ-BLD-119), Windows and Linux smoke suites and RFC-0010 network runs (REQ-BLD-062), SBOMs, Stage 1 build-provenance attestations (REQ-SEC-153), initial `SHA256SUMS` and initial `viewsesh-update.json` (with `key`, RFC-0010 "Feed") uploaded to the draft release. **Local step** (maintainer on Mac): `npm run release:sign -- <tag>` signs, notarizes, staples, verifies and uploads macOS artifact(s), updates `SHA256SUMS` and `viewsesh-update.json`, signs and uploads `viewsesh-update.json.sig`, and triggers Stage 2 ("macOS signing", REQ-BLD-118, 122, 123; D7141-153, D7141-156). **Stage 2** (`workflow_dispatch`): on `xcode-27`, verifies the draft's signed macOS artifact (`codesign --verify --deep --strict`, `codesign --display --verbose=2`, `xcrun stapler validate`, `spctl --assess --type execute`, REQ-BLD-121) and runs the macOS packaging test, smoke suite (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run on that signed artifact; verifies RFC-0010 REQ-UPD-017, REQ-SEC-315's key-change check and REQ-BLD-084 asset names; attests the verified release assets (REQ-SEC-153); then `publish` in the `release` environment (REQ-BLD-064) publishes the release with explicit `make_latest` and publishes `viewsesh` to npm (REQ-BLD-083) | per artifact |
+| `release.yml`: push to `main` (Stage 1) and `workflow_dispatch` on `--ref <tag>` with `<tag>` (Stage 2) | **Stage 1** (`push` to `main`): release pull request; on its merge, tag and draft release, then `harness-review` (`npm run harness:status -- --release <tag>`, RFC-0014 REQ-HRN-208; `contents: read` and `issues: write` only, needed by no release job), beside `package` per OS and architecture (Windows signed if Windows signing secrets are configured, REQ-BLD-117; macOS arm64 packaged unsigned as `.zip` with `signedBuild` read from `.github/release-config.json` at `<tag>`, REQ-BLD-120, and no Apple signing secrets or steps, REQ-BLD-119); smoke suites and RFC-0010 network runs for Windows and Linux (plus macOS when `macosSigned: false`, REQ-BLD-062); **only after** those smoke jobs pass, Stage 1 emits `actions/attest` SLSA build-provenance attestations (REQ-SEC-153) for all Stage 1 artifacts and uploads them with SBOMs, Stage 1's macOS `Resources/app.asar` SHA-256 build record, initial `SHA256SUMS` and initial `viewsesh-update.json` (with `key`, RFC-0010 "Feed") to the draft release. **Local step** (maintainer on Mac): when `macosSigned: true`, `npm run release:sign -- <tag>` runs preflight (including Ed25519 key checks), signs, notarizes, staples, verifies, updates `SHA256SUMS` and `viewsesh-update.json`, signs and verifies `viewsesh-update.json.sig` locally before uploading, uploads to the draft release, and dispatches Stage 2 with `--ref <tag>` ("macOS signing", REQ-BLD-118, 122 to 126; D7141-153, D7141-156); when `macosSigned: false`, the maintainer signs and uploads `viewsesh-update.json.sig` locally (RFC-0010 REQ-SEC-311) and dispatches Stage 2 with `--ref <tag>`. **Stage 2** (`workflow_dispatch` pinned to `--ref <tag>`, `persist-credentials: false`, `inputs.tag` validated via `env:` per REQ-BLD-053; draft-reading jobs hold `contents: write` or the scoped release App token because GitHub hides drafts from `contents: read`): fails closed if `github.ref !== refs/tags/<tag>` or `<tag>` is not an unpublished draft; verifies every non-macOS draft asset with `gh attestation verify` against Stage 1's attestation (never re-attesting non-macOS assets); on `xcode-27`, when `.github/release-config.json` at `<tag>` sets `macosSigned: true`, verifies Developer ID signature, pinned `macosTeamId`, bundle ID, hardened runtime, `Timestamp`, `xcrun stapler validate`, `spctl --assess` and Stage 1 `Resources/app.asar` + build-identity match (REQ-BLD-121), then runs the macOS packaging test (`signedBuild` match), smoke suite (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run on the verified macOS artifact (REQ-BLD-127); updates and verifies release notes (REQ-BLD-066, 085, RFC-0010 REQ-UPD-018), verifies RFC-0010 REQ-UPD-017, REQ-SEC-315 and REQ-BLD-084, attaches GitHub artifact attestations for the verified signed macOS asset(s) only (`id-token: write`, `attestations: write`, REQ-SEC-153), then `publish` in the `release` environment (`contents: write`, `id-token: write`, REQ-BLD-064) publishes the release with explicit `make_latest` and publishes `viewsesh` to npm with provenance (REQ-BLD-083) | per artifact |
 
 `pr.yml` holds the jobs that read the pull request body, so editing the
 body re-runs only them. Planned in their target versions (D717a-005), each
@@ -1901,8 +1926,8 @@ pending. Order:
 - A release is published only with the maintainer's approval
   (REQ-BLD-064) and his local macOS signing, notarization, stapling and
   update-manifest signing (`npm run release:sign -- <tag>`, REQ-BLD-118,
-  122, RFC-0010 REQ-SEC-311; D7141-156): publishing is outward-facing,
-  unlike a merge. Server-side
+  122, 124, 125, RFC-0010 REQ-SEC-311; D7141-156): publishing is
+  outward-facing, unlike a merge. Server-side
   GitHub rulesets (`.github/rulesets/`, REQ-BLD-056), the `release`
   protected environment (REQ-BLD-064) and least-privilege
   identity/token RBAC (D7141-084) enforce release and repository-admin
@@ -2097,107 +2122,168 @@ elsewhere shows the new version with a link to its release page.
 
 macOS release artifacts are signed with Developer ID, notarized and
 stapled on the commander's Mac in the same local release step that signs
-the update manifest, by one command (`npm run release:sign -- <tag>`), so
-no Apple signing certificate, private key or notarization credential lives
-in GitHub secrets (D7141-153, D7141-156; REQ-BLD-118, 119, 122, 123).
+the update manifest, by one command (`npm run release:sign -- <tag>`,
+implemented in `tools/ci/src/release-sign.ts`), so no Apple signing
+certificate, private key or notarization credential lives in GitHub
+secrets (D7141-153, D7141-156; REQ-BLD-118, 119, 122 to 126).
 
-- **Credentials and access (D7141-064, D7141-153, REQ-BLD-123).** The
-  commander's Developer ID Application signing identity and App Store
-  Connect team API key (notarytool keychain profile `viewsesh-notary`)
-  stay in his login keychain on his Mac. `npm run release:sign` passes
-  only the signing identity name (configured via flag or environment
-  variable, never exported) and `--keychain-profile viewsesh-notary` to
-  Apple's tools; it never reads, exports or copies any Apple private key
-  or keychain item, and never logs, copies or uploads the Ed25519
-  manifest private key. Only the maintainer runs `release:sign` against
-  real credentials; agents never invoke it or run `codesign`,
-  `notarytool` or `security` against those credentials (D7141-064).
+- **Committed release config (`.github/release-config.json`, REQ-BLD-120,
+  121, 127).** Holds `"macosSigned"` (`false` until `release:sign` lands,
+  flipped to `true` by pull request once active) and `"macosTeamId"` (the
+  pinned 10-character Apple Developer Team ID). Both Stage 1 and Stage 2
+  read this file at `refs/tags/<tag>` — Stage 2 never reads `signedBuild`
+  from the untrusted draft artifact to decide whether Developer ID
+  verification is required. Changing `"macosTeamId"` later (noting
+  D7141-090's org-name remark) breaks Squirrel.Mac's Designated
+  Requirement continuity across installed macOS builds and requires a
+  one-time manual reinstall ([RFC-0010](0010-updates.md#install-routes)).
+- **Credentials, CLI interface and access (D7141-064, D7141-153,
+  REQ-BLD-123).** The commander's Developer ID Application signing
+  identity and App Store Connect team API key (notarytool keychain
+  profile `viewsesh-notary`) stay in his login keychain on his Mac.
+  `npm run release:sign -- <tag>` accepts `--identity <name>` (or
+  `VIEWSESH_MACOS_IDENTITY`), `--keychain-profile <name>` (default
+  `viewsesh-notary`, or `VIEWSESH_NOTARY_PROFILE`), repeatable
+  `--manifest-key <path>` (or colon-separated
+  `VIEWSESH_MANIFEST_KEY_PATHS` for RFC-0010 REQ-SEC-312 key rotation),
+  `--upload-from <dir>` (mid-upload recovery) and `--no-dispatch`.
+  Certificate and private-key material is never committed or exported;
+  `release:sign` passes only the identity name and `--keychain-profile`
+  name to Apple's tools, runs no secret-reading `security` command
+  (`find-generic-password -w`, `export`, `dump-keychain -d`), and never
+  logs, copies or uploads any signing credential or Ed25519 private key.
+  Only the maintainer runs `release:sign` against real credentials; agents
+  never invoke it or run `codesign`, `notarytool` or `security` against
+  those credentials (D7141-064).
 - **One-time commander setup.** On a Mac with a valid Developer ID
   Application identity (Apple Developer ID G2 intermediate installed) and
   the `viewsesh-notary` keychain profile, the first `codesign` invocation
   may display a macOS Keychain Access prompt. Clicking "Always Allow"
   once lets subsequent release runs sign without interactive prompts
   (residual risk of "Always Allow" with unsandboxed local processes is
-  recorded in [RFC-0004](0004-threat-model.md) T13 and T21; a maintainer
-  who prefers per-release prompts may click "Allow" instead or use a
-  separate keychain unlocked only for releases).
-- **Automated local pipeline (REQ-BLD-118, 122).** Verified against
-  Apple's "Customizing the notarization workflow" documentation (read
-  2026-12-10) and macOS 27.0 `codesign(1)`, `notarytool(1)`, `stapler(1)`
-  and `spctl(8)` manual pages:
-  1. **Preflight.** Refuse immediately if `CI` is set, `process.platform`
-     is not `darwin`, required macOS tools (`codesign`, `xcrun`, `ditto`,
-     `spctl`, `gh`) or signing prerequisites are missing, or `<tag>` is
-     not a draft release (REQ-BLD-123).
-  2. **Fetch and verify draft inputs.** Download `SHA256SUMS`,
-     `viewsesh-update.json` and the unsigned macOS arm64 `.zip` (and
-     `.dmg` once its maker ships) from the draft release into an
-     owner-only temporary directory, checking each file's SHA-256 against
-     the draft's `SHA256SUMS`.
-  3. **Sign inside-out.** Extract `viewsesh.app` and sign every nested
-     binary, framework, library and helper inside-out with Developer ID,
-     `--options runtime`, `--timestamp` and the hardened-runtime
-     entitlements of "Build identity", signing `viewsesh.app` last
-     (never `codesign --deep`, deprecated for signing as of macOS 13.0,
-     `codesign(1)`).
-  4. **Notarize.** Archive the signed bundle with
+  recorded in [RFC-0004](0004-threat-model.md) T13, T16 and T21; a
+  maintainer who prefers per-release prompts may click "Allow" instead or
+  use a separate keychain unlocked only for releases).
+- **Automated local pipeline (REQ-BLD-118, 122, 124 to 126).** Verified
+  against Apple's "Customizing the notarization workflow" documentation
+  (read 2026-12-10) and macOS 27.0 `codesign(1)`, `notarytool(1)`,
+  `stapler(1)`, `spctl(8)`, `ditto(1)` and `hdiutil(1)` manual pages:
+  1. **Preflight (REQ-BLD-126).** Before touching any draft asset or
+     contacting Apple's notary service, refuse if `CI` is set,
+     `process.platform !== 'darwin'`, `<tag>` is not an unpublished draft
+     release, required tools (`codesign`, `xcrun`, `ditto`, `spctl`, `gh`)
+     are missing, the login keychain is locked or lacks the identity or
+     `viewsesh-notary` profile (checked only via non-secret probes:
+     `security show-keychain-info`, `security find-identity -v -p
+     codesigning` and `xcrun notarytool history --keychain-profile
+     viewsesh-notary`), or any Ed25519 private key file required by
+     RFC-0010 REQ-SEC-312 is missing or unreadable.
+  2. **Fetch and verify draft inputs (REQ-BLD-118).** Download
+     `SHA256SUMS`, `viewsesh-update.json` and the unsigned macOS arm64
+     `.zip` from the draft release into an owner-only temporary directory
+     (`0700`), verifying each file's SHA-256 against the draft's
+     `SHA256SUMS`.
+  3. **Sign inside-out (REQ-BLD-124).** Extract `viewsesh.app` with
+     `/usr/bin/ditto -x -k` (preserving Electron framework symlinks and
+     avoiding quarantine xattrs). Spawn `codesign --force --options
+     runtime --timestamp` directly — adding no new npm dependency (if a
+     future Electron layout requires `@electron/osx-sign`, adopt it only
+     after its tool evaluation) — inside-out in order: nested libraries
+     (`Libraries/*.dylib`), `chrome_crashpad_handler`,
+     `Squirrel.framework/Versions/A/Resources/ShipIt`, embedded
+     frameworks, helper `.app` bundles with their "Build identity"
+     entitlements, the `bin/viewsesh` launcher if Mach-O, and
+     `viewsesh.app` last. Never use `codesign --deep` for signing
+     (deprecated as of macOS 13.0, `codesign(1)`).
+  4. **Notarize (REQ-BLD-125).** Archive the signed bundle with
      `/usr/bin/ditto -c -k --keepParent viewsesh.app <submit.zip>` and
      submit via `xcrun notarytool submit <submit.zip> --keychain-profile
-     viewsesh-notary --wait --output-format json` (`notarytool(1)`).
-     Require `status: "Accepted"`.
-  5. **Staple and re-archive.** Run `xcrun stapler staple viewsesh.app`
-     (`stapler(1)`). Because ZIP archives cannot be stapled directly
-     (Apple, "Customizing the notarization workflow"), re-create the
-     release `.zip` from the stapled `viewsesh.app` with
+     viewsesh-notary --wait --output-format json --timeout 30m`
+     (`notarytool(1)`). Parse the JSON response and require
+     `status === "Accepted"` (do not rely on exit code alone).
+  5. **Staple and re-archive (REQ-BLD-125).** Run `xcrun stapler staple
+     viewsesh.app` (`stapler(1)`). Because ZIP archives cannot be stapled
+     directly (Apple, "Customizing the notarization workflow"), re-create
+     the release `.zip` from the stapled `viewsesh.app` with
      `/usr/bin/ditto -c -k --keepParent`. Once the `.dmg` maker ships,
-     build or repack the UDIF `.dmg` from the stapled `viewsesh.app`,
-     sign the `.dmg` with Developer ID and `--timestamp`, submit it to
-     `xcrun notarytool submit --keychain-profile viewsesh-notary --wait`
-     and run `xcrun stapler staple` on the `.dmg`.
-  6. **Verify locally.** Run `codesign --verify --deep --strict
-     --verbose=2 viewsesh.app`, `codesign --display --verbose=2
-     viewsesh.app` (confirming Developer ID Application authority and
-     `runtime` flag), `xcrun stapler validate viewsesh.app` (and the
-     `.dmg` when present) and `spctl --assess --type execute --verbose=2
-     viewsesh.app` (`codesign(1)`, `stapler(1)`, `spctl(8)`).
-  7. **Upload, sign manifest and dispatch Stage 2.** Upload the signed
-     macOS artifact(s) to the draft release (`gh release upload
-     --clobber`), update only the affected macOS entries in `SHA256SUMS`
-     and `viewsesh-update.json` (verifying non-macOS entries stay
-     byte-for-byte unchanged), sign `viewsesh-update.json` locally using
-     the Ed25519 key(s) required by RFC-0010 REQ-SEC-311 and REQ-SEC-312,
-     upload `SHA256SUMS`, `viewsesh-update.json` and
-     `viewsesh-update.json.sig`, and dispatch `release.yml` Stage 2 for
-     `<tag>` (unless `--no-dispatch` is passed).
-- **CI Stage 2 verification and provenance boundary (REQ-BLD-121,
-  REQ-SEC-153, REQ-SEC-162).** Stage 1 builds the unsigned macOS artifact
-  from the release tag in CI (REQ-SEC-162) with the signed-build constant
-  set true (REQ-BLD-120) and records its pre-signing SHA-256 and Stage 1
-  build-provenance attestation. After `release:sign` uploads the signed
-  artifact and signed manifest, Stage 2 runs on `xcode-27` (which has
-  network access for `stapler validate`, `stapler(1)`), verifies
-  `codesign --verify --deep --strict`, `codesign --display --verbose=2`
-  (Developer ID Application authority and hardened runtime, never ad hoc),
-  `xcrun stapler validate` and `spctl --assess --type execute`, then runs
-  the packaging test (checking `signedBuild` and fuses), smoke suite
-  (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run on that
-  verified signed artifact, verifies REQ-UPD-017, REQ-SEC-315 and
+     Stage 1 still hands off only the unsigned `.zip` when `macosSigned`
+     is true; `release:sign` creates the UDIF `.dmg` from the stapled
+     `viewsesh.app` (using `diskutil image` on macOS 27, as `hdiutil(1)`
+     deprecates `create`/`convert`), signs the `.dmg` with `codesign
+     --force --timestamp`, notarizes it via `xcrun notarytool submit
+     --keychain-profile viewsesh-notary --wait --output-format json
+     --timeout 30m` (`status === "Accepted"`), and runs `xcrun stapler
+     staple` on the `.dmg`.
+  6. **Verify locally (REQ-BLD-125).** Run `codesign --verify --deep
+     --strict --verbose=2 viewsesh.app`, `codesign --display --verbose=2
+     viewsesh.app` (confirming `Authority=Developer ID Application: ...`,
+     `TeamIdentifier=<macosTeamId>`, `Identifier=tech.nobul.viewsesh`,
+     `runtime` flag and `Timestamp=`), `xcrun stapler validate
+     viewsesh.app` and `spctl --assess --type execute --verbose=2
+     viewsesh.app` (`codesign(1)`, `stapler(1)`, `spctl(8)`). When a
+     `.dmg` is built, also run `codesign --verify --strict`, `xcrun
+     stapler validate`, `spctl --assess --type open --verbose=2` on the
+     `.dmg`, and mount it to run the `.app` checks inside.
+  7. **Prepare and sign metadata locally, then upload and dispatch Stage
+     2 (REQ-BLD-122).** Before any `gh release upload --clobber` call,
+     update only the affected macOS `size` and `sha256` entries in
+     `SHA256SUMS` and `viewsesh-update.json` (asserting non-macOS entries
+     remain byte-for-byte unchanged), sign `viewsesh-update.json` locally
+     with every Ed25519 key required by RFC-0010 REQ-SEC-311 and
+     REQ-SEC-312, and verify `viewsesh-update.json.sig` locally against
+     `apps/desktop/src/main/update-keys.json`. Only after every local
+     check passes, upload the signed macOS artifact(s), `SHA256SUMS`,
+     `viewsesh-update.json` and `viewsesh-update.json.sig` to the draft
+     release (`gh release upload --clobber`) and dispatch `release.yml`
+     Stage 2 with `gh workflow run release.yml --ref <tag> -f tag=<tag>`
+     (unless `--no-dispatch` is passed). If a network error interrupts
+     upload mid-batch, keep the verified local output directory on disk
+     so the maintainer can finish the upload with
+     `npm run release:sign -- <tag> --upload-from <dir>` (or rerun
+     Stage 1) without deadlocking on a partially overwritten draft.
+- **CI Stage 2 verification and provenance boundary (REQ-BLD-121, 127;
+  RFC-0004 REQ-SEC-153, 165).** Stage 1 builds all binaries, bundles and
+  non-macOS artifacts from the release tag in CI (RFC-0004 REQ-SEC-165),
+  runs Windows and Linux smoke/network suites, and only after those pass
+  emits Stage 1 `actions/attest` SLSA attestations (`REQ-SEC-153`) and
+  uploads the draft assets plus a Stage 1 build record holding the
+  unsigned macOS bundle's `Resources/app.asar` SHA-256 and build
+  identity. Stage 2 runs via `workflow_dispatch` pinned to `--ref <tag>`
+  (failing closed on ref mismatch or non-draft tag). Because GitHub's
+  REST API hides draft releases from tokens with only `contents: read`,
+  Stage 2's draft-reading jobs hold `contents: write` (or use the scoped
+  release App token) with `persist-credentials: false` and strict `env:`
+  validation (`REQ-BLD-053`). Stage 2 verifies every non-macOS draft
+  asset with `gh attestation verify` against Stage 1's immutable
+  attestation (never re-attesting non-macOS assets), verifies on
+  `xcode-27` (which has network access for `stapler validate`,
+  `stapler(1)`) that each signed macOS artifact passes `codesign`,
+  pinned `macosTeamId`, `Identifier=tech.nobul.viewsesh`, `runtime`,
+  `Timestamp`, `stapler validate`, `spctl --assess` and Stage 1
+  `Resources/app.asar` + build-identity match (REQ-BLD-121), runs the
+  macOS packaging test (checking `signedBuild` against
+  `.github/release-config.json` and fuses), smoke suite (REQ-BLD-062,
+  RFC-0012 REQ-SRC-118) and RFC-0010 network run on that verified
+  artifact, updates and verifies release notes (REQ-BLD-066, 085,
+  RFC-0010 REQ-UPD-018), verifies REQ-UPD-017, REQ-SEC-315 and
   REQ-BLD-084, attaches GitHub artifact attestations for the verified
-  release assets (REQ-SEC-153), and enters `publish` in the `release`
-  environment (REQ-BLD-064).
+  signed macOS asset(s) only (documenting the local signing boundary),
+  and enters `publish` in the `release` environment (`contents: write`,
+  `id-token: write`, REQ-BLD-064, 083).
 - **Failure actions (D40ff-008).** Every failure exits non-zero and leaves
   the draft release unpublished:
 
 | Failure condition | Action taken by `release:sign` or `release.yml` | Required maintainer remediation |
 |-------------------|-------------------------------------------------|---------------------------------|
-| `CI` set, non-macOS host, missing tool or non-draft tag | `release:sign` exits non-zero before touching any draft asset and names the missing prerequisite | Run `npm run release:sign -- <tag>` locally on macOS after Stage 1 creates the draft release |
-| Missing Developer ID identity, missing `viewsesh-notary` profile or locked keychain | `release:sign` exits non-zero before signing and prints the setup or unlock step | Unlock the login keychain (`security unlock-keychain`), confirm the identity or profile setup, and rerun `npm run release:sign -- <tag>` |
-| Draft download SHA-256 mismatch against `SHA256SUMS` | `release:sign` aborts without signing or uploading and names the mismatched file | Inspect the Stage 1 draft release assets, rerun Stage 1 if corrupted, then rerun `npm run release:sign -- <tag>` |
-| `codesign` fails | `release:sign` exits non-zero without uploading and prints the failing target and `codesign` output | Fix entitlements, keychain access ("Always Allow") or nested binary layout and rerun `npm run release:sign -- <tag>` |
-| `notarytool` returns `Invalid`, `Rejected` or times out | `release:sign` exits non-zero without stapling or uploading and prints the submission ID | Inspect `xcrun notarytool log <id> --keychain-profile viewsesh-notary`, fix every reported issue and rerun `npm run release:sign -- <tag>` |
-| `stapler staple`, `stapler validate`, `codesign --verify` or `spctl --assess` fails | `release:sign` (or Stage 2 on `xcode-27`) exits non-zero before upload or `publish` and prints the failing check and output | Re-verify network access to Apple's ticketing service and signature/entitlements locally, then rerun `npm run release:sign -- <tag>` |
-| Non-macOS entry mismatch or missing Ed25519 manifest key | `release:sign` aborts before uploading `SHA256SUMS` or manifest files and names the file or key ID | Restore draft assets or supply the required Ed25519 key path (RFC-0010 REQ-SEC-312) and rerun `npm run release:sign -- <tag>` |
-| Signed-build constant mismatch or missing signed macOS artifact in Stage 2 | `release.yml` Stage 2 fails before `publish` and names the artifact and check | Fix packaging configuration or run `npm run release:sign -- <tag>` and re-trigger Stage 2 |
+| `CI` set, non-macOS host, missing tool, missing Ed25519 key or non-draft tag (REQ-BLD-126) | `release:sign` exits non-zero during preflight before touching any draft asset and names the missing prerequisite | Run `npm run release:sign -- <tag>` locally on macOS with the required Ed25519 key path(s) after Stage 1 creates the draft release |
+| Missing Developer ID identity, missing `viewsesh-notary` profile or locked keychain (REQ-BLD-126) | `release:sign` exits non-zero during preflight and prints the setup or unlock step | Unlock the login keychain (`security unlock-keychain`), confirm identity or `viewsesh-notary` profile setup, and rerun `npm run release:sign -- <tag>` |
+| Draft download SHA-256 mismatch against `SHA256SUMS` (REQ-BLD-118) | `release:sign` aborts without signing or uploading and names the mismatched file | Inspect the Stage 1 draft release assets, rerun Stage 1 if corrupted, then rerun `npm run release:sign -- <tag>` |
+| `codesign` fails (REQ-BLD-124) | `release:sign` exits non-zero without notarizing or uploading and prints the failing target and `codesign` output | Fix entitlements, keychain access ("Always Allow") or nested binary layout and rerun `npm run release:sign -- <tag>` |
+| `notarytool` returns `Invalid`, `Rejected` or times out (REQ-BLD-125) | `release:sign` exits non-zero without stapling or uploading and prints the submission ID | Inspect `xcrun notarytool log <id> --keychain-profile viewsesh-notary`, fix every reported issue and rerun `npm run release:sign -- <tag>` |
+| `stapler staple`, `stapler validate`, `codesign --verify`, `codesign --display` or `spctl --assess` fails (REQ-BLD-121, 125) | `release:sign` (or Stage 2 on `xcode-27`) exits non-zero before upload or `publish` and prints the failing check and output | Re-verify network access to Apple's ticketing service, `macosTeamId` and signature/entitlements locally, then rerun `npm run release:sign -- <tag>` |
+| Non-macOS entry mismatch or local `.sig` verification fails (REQ-BLD-122) | `release:sign` aborts before running any draft upload and names the failing file or key ID | Restore draft assets or verify the Ed25519 key against `update-keys.json` and rerun `npm run release:sign -- <tag>` |
+| Network error interrupts upload mid-batch (REQ-BLD-122) | `release:sign` preserves the verified local output directory, exits non-zero and prints `--upload-from <dir>` | Retry with `npm run release:sign -- <tag> --upload-from <dir>` (or rerun Stage 1 to reset the draft) |
+| Stage 2 ref mismatch, Stage 1 attestation failure, `app.asar` mismatch, `signedBuild` mismatch or missing signed macOS artifact (REQ-BLD-120, 121, 127) | `release.yml` Stage 2 fails before `publish` and names the failing gate and asset | Re-dispatch with `--ref <tag>`, rerun `npm run release:sign -- <tag>`, or rerun Stage 1 if a draft asset was corrupted |
 
 ### Supported platforms
 
@@ -2401,19 +2487,24 @@ Made by mission 717a-8-macos-signing in v1.21 (D7141-153, D7141-156):
 TLS", "Signing keys", "Versions", "Alternatives" and "Changes other
 documents need" updated for local macOS signing via `npm run release:sign`
 and D717a-005 target versions) and [RFC-0004](0004-threat-model.md) v1.23
-(T13 and T21 updated to map REQ-BLD-117 to 123 in place of superseded
-REQ-BLD-065 and 096 and restate residual risks for local Mac signing).
+(REQ-SEC-165 superseding REQ-SEC-162; T13, T16 and T21 updated to map
+REQ-BLD-117 to 127 in place of superseded REQ-BLD-065 and 096 and restate
+residual risks for local Mac signing).
 
 Still needed, each in its own change with the review that document
 requires:
 
 - [RFC-0012](0012-search.md) (v0.1, D717a-005): update `REQ-SRC-118`,
   `173`, `174` and its Test plan row from superseded `REQ-BLD-065` to
-  `REQ-BLD-118` and `REQ-BLD-121`.
+  `REQ-BLD-118`, `121`, `124`, `125` and `127`.
 - `docs/features.json` (`F-BLD-061`, v0.1, D717a-005): replace superseded
-  `REQ-BLD-065` and `REQ-BLD-096` with `REQ-BLD-117` to `123` when
+  `REQ-BLD-065` and `REQ-BLD-096` with `REQ-BLD-117` to `127` when
   `release.yml` and `npm run release:sign` are implemented.
-
+- Release signing and two-stage workflow scaffolding (v0.1, D717a-005):
+  `.github/release-config.json`, `tools/ci/src/release-sign.ts`
+  (`npm run release:sign`, REQ-BLD-118, 122 to 126), two-stage
+  `.github/workflows/release.yml` (REQ-BLD-117, 120, 121, 127) and the
+  `tools/repo-check` workflow/action guard (REQ-BLD-119).
 - [RFC-0004](0004-threat-model.md) (v0.1, D717a-005): reconcile REQ-SEC-160
   for maintainer-gated `main`-checkout merge jobs on fork pull requests
   (T13, T14, T16, T24 and T26 already map REQ-BLD-111 to 116, RFC-0007
@@ -2487,7 +2578,7 @@ requires:
 ### Not in this RFC
 
 - Supply-chain requirements: [RFC-0004](0004-threat-model.md) REQ-SEC-151
-  to 154 and 160 to 162.
+  to 154, 160, 161 and 165.
 - Agent hooks, git hooks, Markdown lint and the agent-file generator:
   [RFC-0005](0005-agent-harness.md).
 - Tests and evaluations of the agent harness:
@@ -2629,7 +2720,7 @@ requires:
   package carries a provenance attestation (REQ-BLD-083).
 - The maintainer approves each release (REQ-BLD-064) and runs
   `npm run release:sign -- <tag>` on his Mac to sign, notarize and staple
-  macOS artifacts and sign the update manifest (REQ-BLD-118, 122, 123,
+  macOS artifacts and sign the update manifest (REQ-BLD-118, 122 to 126,
   RFC-0010 REQ-SEC-311; D7141-153, D7141-156), with no Apple signing
   credential in GitHub secrets (REQ-BLD-119); `repo:settings`
   needs an administrator's token, may be run locally by agents or the
@@ -2652,14 +2743,14 @@ requires:
   is the signing boundary ([RFC-0004](0004-threat-model.md) T13, T16,
   T21).
 - The security requirements here (REQ-BLD-010, 015, 025, 033, 035, 053,
-  055, 056, 062, 064, 066, 068, 077, 083, 087 to 095, 103 and 111 to 123;
-  superseded 054, 065, 073, 086 and 096 are replaced by 111, 117 and 118,
-  116, 112, and 120 and 121) are outside RFC-0004 REQ-SEC-150's
+  055, 056, 062, 064, 066, 068, 077, 083, 087 to 095, 103 and 111 to 127;
+  superseded 054, 065, 073, 086 and 096 are replaced by 111, 117/118/124/125,
+  116, 112, and 120/121/127) are outside RFC-0004 REQ-SEC-150's
   cross-check, which covers `REQ-SEC` IDs; RFC-0004's threat table maps
   them all across T2, T3, T12 to T16, T21 and T24 (087 to 093 since v1.8,
   010 and 094 since v1.11, 068 and 095 since v1.12, 025 and 062 since
   v1.14, 103 in T13, 111 to 116 in T13, T14, T16 and T24 since v1.22, and
-  117 to 123 in T13 and T21 since v1.23).
+  117 to 127 in T13, T16 and T21 since v1.23).
 
 ## Test plan
 
@@ -2713,13 +2804,18 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit over generated event files from `dependabot[bot]` and the release app, and commits by an allow-listed and an unlisted bot author: exactly the exemptions of the table apply, the unlisted author gets none, and a person's pull request re-run by a bot actor gets none | REQ-BLD-055 |
 | Unit over `.github/rulesets/*.json` against the "Rulesets" table; `repo:settings` against a recorded API response applies each item, and with one changed rule `--check` reports it and exits non-zero | REQ-BLD-056, 057, 058 |
 | Unit: a workspace version that differs from the root fails | REQ-BLD-059 |
-| Unit in a generated repository: the changelog section lists every `feat` and `fix` subject since the previous tag; workflow check of `release.yml`: one `package` and smoke job per row of "Release artifacts", on its smoke runner, with RFC-0010's network run; `publish` needs every smoke job (Stage 1 Windows/Linux and Stage 2 verified macOS), the maintainer's signature file, REQ-UPD-017 and REQ-SEC-315's key-change check, names the `release` environment and sets `make_latest`; the "not smoke-tested" and unsigned notes come from the matrix and the signing state | REQ-BLD-060 to 064, 066 |
+| Unit in a generated repository: the changelog section lists every `feat` and `fix` subject since the previous tag; workflow check of `release.yml`: Stage 1 runs one `package` and smoke job per Windows/Linux row (plus macOS when `macosSigned: false`) of "Release artifacts" on its smoke runner with RFC-0010's network run and uploads/attests draft assets only after smoke passes; Stage 2 runs on `--ref <tag>`, verifies Stage 1 attestations for non-macOS assets and verified macOS smoke before `publish`, checks the maintainer's signature file, REQ-UPD-017 and REQ-SEC-315's key-change check, names the `release` environment and sets `make_latest`; the "not smoke-tested" and unsigned notes come from the matrix and `.github/release-config.json` | REQ-BLD-060 to 064, 066 |
 | Workflow check of `release.yml` and unit with faked Windows signing: where Windows signing secrets are configured, `release.yml` signs Windows artifacts and fails before `publish` naming the failing artifact, error and remediation on signing failure | REQ-BLD-117 |
-| Unit over `release:sign` with faked `gh`, `codesign`, `xcrun`, `ditto` and `spctl` runners and synthetic throwaway bundles/Ed25519 keys (never touching the login keychain or real keys, D7141-064): downloads and verifies draft `SHA256SUMS`, signs nested binaries inside-out without `--deep` using `--options runtime`, `--timestamp` and "Build identity" entitlements, submits via `notarytool submit --keychain-profile viewsesh-notary --wait`, staples `.app` (and `.dmg` when present), re-archives with `ditto -c -k --keepParent`, runs local `codesign --verify --deep --strict`, `codesign --display --verbose=2`, `stapler validate` and `spctl --assess --type execute`, uploads signed macOS artifact(s), updates only macOS entries in `SHA256SUMS` and `viewsesh-update.json` (preserving non-macOS entries byte-for-byte), signs `viewsesh-update.json` with required Ed25519 key(s) and uploads `SHA256SUMS`, `viewsesh-update.json` and `viewsesh-update.json.sig`; injected failure in any step (checksum mismatch, `codesign`, `notarytool` Invalid/Rejected with submission ID, `stapler`, local verify, non-macOS mismatch, missing manifest key or upload) exits non-zero, leaves no partial upload and prints the failing step and remediation | REQ-BLD-118, 122 |
-| Workflow check over `.github/workflows/*.yml`: every workflow passes with no Apple signing secret or signing/notarization/stapling step; a generated workflow referencing an Apple signing/notarization secret or running non-ad-hoc `codesign` signing, `xcrun notarytool`, `xcrun stapler staple` or `security import` fails naming file, line and remediation (`npm run release:sign -- <tag>`) | REQ-BLD-119 |
-| Unit over the packager configuration and packaging test: the signed-build constant is true only in a macOS release artifact built by `release.yml` for local signing; dev, test and unsigned release builds embed false; a mismatched constant exits non-zero naming artifact and observed value before publishing | REQ-BLD-120 |
-| Workflow check of `release.yml` Stage 2 and unit with faked macOS verification runners on `xcode-27`: when the macOS artifact embeds `signedBuild = true`, Stage 2 verifies `codesign --verify --deep --strict`, `codesign --display --verbose=2` (Developer ID Application authority + `runtime`, rejecting ad hoc), `xcrun stapler validate` and `spctl --assess --type execute`, then runs the packaging test, smoke suite (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run before `publish`; injected ad hoc signature, missing staple, Gatekeeper denial, missing artifact or smoke failure fails Stage 2 before `publish` naming check, artifact and remediation (`npm run release:sign -- <tag>`) | REQ-BLD-121 |
-| Unit over `release:sign` credential and environment guards (using faked commands and synthetic keys only): confirms only identity name and `--keychain-profile viewsesh-notary` reach Apple tools, no Apple key export or keychain-read command runs, and stdout/stderr/logs/uploads never contain Ed25519 private-key bytes; invocation with `CI=true`, non-`darwin` platform, missing identity/profile or locked keychain exits non-zero before modifying draft assets and prints the missing prerequisite or one-time setup step | REQ-BLD-123 |
+| Unit over `release:sign` draft fetch and verification (faked `gh`): downloads `SHA256SUMS`, `viewsesh-update.json` and unsigned macOS `.zip` into an `0700` temp directory and checks each SHA-256; injected download error or SHA-256 mismatch exits non-zero before signing or uploading, naming the failing file and Stage 1 remediation | REQ-BLD-118 |
+| Unit over `release:sign` inside-out signing (faked `ditto` and `codesign`, synthetic bundle): extracts via `ditto -x -k`, invokes `codesign --force --options runtime --timestamp` with "Build identity" entitlements on nested binaries/frameworks/helpers before `viewsesh.app`, never passing `--deep` to signing; injected `codesign` error exits non-zero before notarizing or uploading, printing target, output and remediation | REQ-BLD-124 |
+| Unit over `release:sign` notarization, stapling, re-archiving and local verify (faked `ditto`, `xcrun`, `codesign`, `spctl`, `diskutil`): submits via `xcrun notarytool submit --keychain-profile viewsesh-notary --wait --output-format json --timeout 30m` parsing JSON `status === "Accepted"`, staples `.app` and re-archives `.zip` with `ditto -c -k --keepParent` (and builds/signs/notarizes/staples `.dmg` when enabled), verifies `codesign --verify --deep --strict`, `codesign --display --verbose=2` (Developer ID Application, pinned `macosTeamId`, `tech.nobul.viewsesh`, `runtime`, `Timestamp`), `stapler validate` and `spctl --assess --type execute` (plus `.dmg` checks when present); injected `status: "Invalid"` (even with exit 0), timeout, `stapler` or `spctl` failure exits non-zero before upload, printing submission ID and `notarytool log` remediation | REQ-BLD-125 |
+| Workflow check over `.github/workflows/*.yml` and `.github/actions/**`: every workflow and composite action passes with no Apple signing secret or signing/notarization/stapling step; a generated workflow or action referencing an Apple secret or running non-ad-hoc `codesign` signing, `xcrun notarytool`, `xcrun stapler staple`, `security import`, `security create-keychain`, `security unlock-keychain`, `osxSign` or `osxNotarize` fails naming file, line and remediation (`npm run release:sign -- <tag>`) | REQ-BLD-119 |
+| Unit over the packager configuration and packaging test: `signedBuild` is true only in a `release.yml` build when `.github/release-config.json` sets `"macosSigned": true`; dev, test and `"macosSigned": false` release builds embed false; a mismatched constant exits non-zero naming artifact and observed value before publishing | REQ-BLD-120 |
+| Workflow check of `release.yml` Stage 2 and unit with faked macOS verification runners on `xcode-27`: reads `.github/release-config.json` at `refs/tags/<tag>` (never from the draft artifact); when `macosSigned: true`, verifies `codesign --verify --deep --strict`, `codesign --display --verbose=2` (Developer ID Application, pinned `macosTeamId`, `tech.nobul.viewsesh`, `runtime`, `Timestamp`, rejecting ad hoc or wrong Team ID), `xcrun stapler validate`, `spctl --assess --type execute` (and `.dmg` checks when present), and Stage 1 `Resources/app.asar` SHA-256 + build-identity match; injected ad hoc signature, wrong Team ID, missing staple, Gatekeeper denial, `app.asar` mismatch or missing artifact fails Stage 2 before `publish` naming check, artifact and remediation | REQ-BLD-121 |
+| Unit over `release:sign` metadata update, local signing and upload (faked `gh`, synthetic Ed25519 keys): updates only macOS `size` and `sha256` in `SHA256SUMS` and `viewsesh-update.json` (non-macOS entries byte-for-byte unchanged), signs with all required `REQ-SEC-312` keys and verifies `.sig` locally **before** any `gh release upload --clobber`; injected non-macOS mismatch or `.sig` failure exits non-zero with zero uploads; injected mid-upload error preserves the local output directory and prints `--upload-from <dir>` recovery, which succeeds on retry | REQ-BLD-122 |
+| Unit over `release:sign` credential isolation (faked commands, synthetic keys only, never touching login keychain): verifies only identity name and `--keychain-profile viewsesh-notary` reach Apple tools, no secret-reading `security` command (`find-generic-password -w`, `export`, `dump-keychain -d`) runs, and stdout/stderr/logs/uploads contain zero Ed25519 private-key bytes | REQ-BLD-123 |
+| Unit over `release:sign` local preflight (faked probes, never touching login keychain): invocation with `CI=true`, non-`darwin` platform, non-draft tag, missing tool, locked keychain, missing identity/profile (using only `security show-keychain-info`, `security find-identity -v -p codesigning`, `notarytool history`) or missing/unreadable Ed25519 key exits non-zero before downloading or modifying any draft asset and prints the exact missing prerequisite or setup step | REQ-BLD-126 |
+| Workflow check of `release.yml` Stage 2 and unit over Stage 2 gate script: fails closed when `github.ref !== refs/tags/<tag>`, `inputs.tag` is malformed or non-draft, or any non-macOS draft asset fails `gh attestation verify` against Stage 1's attestation; verifies Stage 2 never re-attests non-macOS assets, passes `inputs.tag` via `env:` only, checks `signedBuild` against `.github/release-config.json`, runs macOS smoke (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run, updates/verifies release notes (REQ-BLD-066, 085, RFC-0010 REQ-UPD-018), and verifies REQ-UPD-017, REQ-SEC-315 and REQ-BLD-084 before `publish` | REQ-BLD-127 |
 | Unit over generated release events and a generated model manifest: a `models-*` release that is not a prerelease, and one with an asset the manifest does not list, each fail the workflow before publishing; a prerelease whose assets are exactly the manifest's files publishes | REQ-BLD-103 |
 | The first release's hosted run, recorded in the validation report: every artifact exists per OS and architecture, publishing waited for the smoke jobs and the maintainer's approval | REQ-BLD-061, 062, 064 |
 | Unit over generated repositories and recorded GitHub API responses for `tools/repo-check` and `npm run repo:settings -- --check`: committed `.github/rulesets/*.json`, `release` protected-environment rules and absence of release-action deny entries in checked-in harness settings pass; a missing or drifted server-side ruleset, a missing or drifted `release`-environment reviewer rule, or a checked-in release-action deny entry in any supported harness settings file (Claude Code, Cursor, Antigravity or any harness added later) makes the check exit non-zero, name each missing, drifted or conflicting item and print the remediation action (`npm run repo:settings` or updating the environment, token or harness settings before publishing) | REQ-BLD-116 |
