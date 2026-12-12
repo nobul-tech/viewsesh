@@ -1,12 +1,19 @@
 {
   "version": 1,
-  "note": "Bot allow-list (RFC-0008 REQ-BLD-055, Design \"Bot pull requests\"). Commits by these author identities, in pull requests opened by these logins, get exactly the exemptions of that table. The release tool's GitHub App joins when it is created.",
+  "note": "Bot allow-list (RFC-0008 REQ-BLD-055, Design \"Bot pull requests\"; RFC-0007 REQ-HRN-102). Commits by these author identities, in pull requests opened by these logins, get exactly the exemptions of that table. Entries with \"merge_app\": true authorize the curated merge.yml PR-author check (D7141-122, D40ff-009).",
   "bots": [
     {
       "role": "dependabot",
       "login": "dependabot[bot]",
       "author_name": "dependabot[bot]",
       "author_email": "49699333+dependabot[bot]@users.noreply.github.com"
+    },
+    {
+      "role": "release",
+      "login": "viewsesh-bot[bot]",
+      "author_name": "viewsesh-bot[bot]",
+      "author_email": "368325104+viewsesh-bot[bot]@users.noreply.github.com",
+      "merge_app": true
     }
   ]
 }

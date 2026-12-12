@@ -789,3 +789,64 @@ test('REQ-HRN-102 REQ-BLD-111 check-commit exit 3 prints RFC-0007 internal-error
   assert.match(r.stderr(), /\.github\/bot-authors\.json/);
   assert.match(r.stderr(), /re-run/i);
 });
+
+test('REQ-HRN-102 REQ-BLD-055 REQ-BLD-111 repository .github/bot-authors.json defines viewsesh-bot[bot] as the sole merge_app and passes check-commit', () => {
+  const liveBotsPath = path.join(ROOT, '.github', 'bot-authors.json');
+  const liveBotsRaw = fs.readFileSync(liveBotsPath, 'utf8');
+  const parsed = JSON.parse(liveBotsRaw) as {
+    version: unknown;
+    note: unknown;
+    bots: Array<Record<string, unknown>>;
+  };
+  assert.equal(parsed.version, 1);
+  assert.ok(Array.isArray(parsed.bots), 'bots is an array');
+
+  const releaseBot = parsed.bots.find((b) => b.login === 'viewsesh-bot[bot]');
+  assert.deepEqual(releaseBot, {
+    role: 'release',
+    login: 'viewsesh-bot[bot]',
+    author_name: 'viewsesh-bot[bot]',
+    author_email: '368325104+viewsesh-bot[bot]' + AT + 'users.noreply.github.com',
+    merge_app: true,
+  });
+
+  const mergeApps = parsed.bots.filter((b) => b.merge_app === true);
+  assert.deepEqual(
+    mergeApps.map((b) => b.login),
+    ['viewsesh-bot[bot]'],
+    'only viewsesh-bot[bot] carries merge_app: true (never dependabot[bot])',
+  );
+
+  assert.equal(typeof parsed.note, 'string');
+  assert.doesNotMatch(parsed.note as string, /joins when it is created/i, 'note reflects that the GitHub App entry is live');
+
+  const dir = repo();
+  const squashSha = commitAs(dir, MERGER, COMMIT_MESSAGES_AGENT_ONLY_EARLY);
+  const pullsArgs = ['api', '--paginate', `repos/{owner}/{repo}/commits/${squashSha}/pulls`];
+  const mergedPulls = JSON.stringify([{ number: 69, merged_at: '2026-12-12T00:00:00Z', merge_commit_sha: squashSha, user: { login: PR_AUTHOR_LOGIN } }]);
+  const liveGh = (args: string[]): ProcResult => {
+    if (JSON.stringify(args) === JSON.stringify(loginArgs(squashSha))) return { status: 0, stdout: `${PR_AUTHOR_LOGIN}\n`, stderr: '' };
+    if (JSON.stringify(args) === JSON.stringify(pullsArgs)) return { status: 0, stdout: mergedPulls, stderr: '' };
+    return { status: 1, stdout: '', stderr: `unexpected gh args: ${JSON.stringify(args)}` };
+  };
+
+  const appRun = customBotsIo(dir, liveBotsRaw, liveGh);
+  assert.equal(
+    runAttest(['check-commit', squashSha, '--bots', FAKE_BOTS, '--author-login', 'viewsesh-bot[bot]'], appRun.io),
+    0,
+    `${appRun.stdout()}\n${appRun.stderr()}`,
+  );
+  assert.deepEqual(appRun.ghCalls, [loginArgs(squashSha), pullsArgs]);
+
+  const depRun = customBotsIo(dir, liveBotsRaw, liveGh);
+  assert.equal(
+    runAttest(['check-commit', squashSha, '--bots', FAKE_BOTS, '--author-login', 'dependabot[bot]'], depRun.io),
+    1,
+    'dependabot[bot] must not use the merge_app PR-author fallback',
+  );
+  assert.deepEqual(depRun.ghCalls, [loginArgs(squashSha)]);
+
+  const releaseBotSha = commitAs(dir, '368325104+viewsesh-bot[bot]' + AT + 'users.noreply.github.com', 'chore(release): 0.1.0\n');
+  const releaseBotRun = check(dir, [releaseBotSha, '--bots', liveBotsPath]);
+  assert.equal(releaseBotRun.status, 0, `viewsesh-bot[bot] commit stays exempt under REQ-BLD-055: ${releaseBotRun.out}`);
+});
