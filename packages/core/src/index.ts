@@ -14,6 +14,8 @@ export {
   type SplitUsageTotal,
 } from './adapters/claude-code.ts';
 
+export { CODEX_ADAPTER_VERSION, CODEX_FIELD_CATALOG, codexAdapter, parseCodexJsonl } from './adapters/codex.ts';
+
 export {
   classifyPath,
   CODEX_ROLLOUT_TYPES,

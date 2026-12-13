@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { claudeCodeAdapter, parseJsonObjectBounded } from '../adapters/claude-code.ts';
+import { codexAdapter } from '../adapters/codex.ts';
 import { capSourceValue } from '../provenance/hash.ts';
 import type * as S from '../store/index.ts';
 
@@ -281,7 +282,7 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     new Map<string, Map<string, Uint8Array>>(),
     new Map<string, Map<string, [string, string, number]>>(),
   ];
-  const [adapters, toolIds, agentIds] = [options.adapters ?? [claudeCodeAdapter], new Set<string>(), new Set<string>()];
+  const [adapters, toolIds, agentIds] = [options.adapters ?? [claudeCodeAdapter, codexAdapter], new Set<string>(), new Set<string>()];
   const [metaSc, toolSc] = [[] as { relPath: string; sha256: string; bytes: Uint8Array }[], [] as { relPath: string; sha256: string }[]];
   const [outRefs, patVer, lim] = [[] as { from: string; outPath: string }[], { v: '1.0.0' }, options.limits ?? DEFAULT_PARSE_LIMITS];
   const noId = (e: WalkedEntry, o: string, r: string, f: S.StoreSourceFileResult, d: DMap, ad: SN, av: SN = null): IngestOccurrence => {
@@ -305,17 +306,18 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     }
     if (c.kind === 'preserved-file') {
       const [stored, ad] = [store.storeSourceFile({ bytes, format: 'preserved', lineBased: false }), c.adapter ?? 'preserved'];
+      const av = adapters.find((a) => a.name === ad)?.version ?? '0.1.0';
       files.push(stored);
       const sess = store.upsertSession(ad, 'preserved');
       const ver = store.ensureTranscriptAndVersion({ sessionId: sess.id, identity: `preserved:${stored.sha256}`, fileId: stored.fileId });
-      if (!store.getRecordsByVersion(ver.id).some((r) => r.adapter === ad && r.adapterVersion === '0.1.0')) {
+      if (!store.getRecordsByVersion(ver.id).some((r) => r.adapter === ad && r.adapterVersion === av)) {
         versions.push(ver);
         const p1 = { versionId: ver.id, locatorKind: 'byte-range' as const, locator: { start: '0', length: String(bytes.byteLength) } };
         const p2 = { recordSha256: stored.sha256, seq: 1, kind: 'preserved', role: 'none', tsPrecision: 'none' as const, tsZoneSource: 'none' as const };
-        records.push(store.insertRecord({ ...p1, ...p2, tsSource: 'none', adapter: ad, adapterVersion: '0.1.0' }));
+        records.push(store.insertRecord({ ...p1, ...p2, tsSource: 'none', adapter: ad, adapterVersion: av }));
       }
       observations.push({ kind: 'preserved', detail: { adapter: ad }, fileSha256: stored.sha256 });
-      return mkOcc(e, 'stored', c.rule, null, stored, ad, '0.1.0');
+      return mkOcc(e, 'stored', c.rule, null, stored, ad, av);
     }
     const stored = store.storeSourceFile({ bytes, format: 'jsonl', lineBased: true });
     files.push(stored);
@@ -362,6 +364,7 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
       links.push({ kind: 'subagent-session', method: 'id', from: id, to, resolved: trBytes.has(to) });
     }
   }
+  for (let i = 0; i < links.length; i += 1) if (!links[i].resolved && trBytes.has(links[i].to)) links[i] = { ...links[i], resolved: true };
   for (const sc of metaSc) {
     if (sc.bytes.byteLength > lim.parseBytes) continue;
     const pm = tryOr(() => parseJsonObjectBounded(UTF8_FATAL.decode(sc.bytes), 0, lim), null);
