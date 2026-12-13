@@ -61,7 +61,7 @@ const DEPENDABOT = '.github/dependabot.yml';
 const REQUIRED_NPM_GROUPS: readonly string[] = ['dev-tooling', 'app-runtime', 'test-stack', 'search-runtime'];
 const ZIZMOR_ACTION_PKG = 'zizmorcore/zizmor-action';
 const DEPENDABOT_REMEDIATION =
-  'update .github/dependabot.yml to match RFC-0008 REQ-BLD-129 (version: 2, npm and github-actions daily, cooldown.default-days: 30 without exclude, version-update:semver-major ignored, four npm groups, zizmorcore/zizmor-action excluded)';
+  'update .github/dependabot.yml to match RFC-0008 REQ-BLD-129:\nversion: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /\n    schedule: { interval: daily }\n    cooldown: { default-days: 30 }\n    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]\n    groups: { dev-tooling: ..., app-runtime: ..., test-stack: ..., search-runtime: ... }\n  - package-ecosystem: github-actions\n    directory: /\n    schedule: { interval: daily }\n    cooldown: { default-days: 30 }\n    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }, { dependency-name: zizmorcore/zizmor-action }]\n    groups: { github-actions: { patterns: ["*"], exclude-patterns: ["zizmorcore/zizmor-action"] } }';
 const REPORT_JOB = 'report-failure';
 const MERGE_JOBS: ReadonlySet<string> = new Set(['authorize', 'report-block', 'merge']);
 const UNTRUSTED_TRIGGERS: ReadonlySet<string> = new Set([
@@ -878,70 +878,64 @@ function checkOkGate(run: Run, workflow: Parsed, okJobId: string): void {
 /** REQ-BLD-133 for `.github/workflows/pins.yml` (D717a-015). */
 function checkPinsWorkflow(run: Run, workflow: Parsed): void {
   const rel = workflow.rel;
+  const fail = (msg: string) => report(run, REQ_133, rel, msg);
   const triggers = workflowTriggers(workflow.value);
-  for (const key of triggers) {
-    if (key !== 'schedule' && key !== 'workflow_dispatch') report(run, REQ_133, rel, `${rel}: unexpected trigger ${key} under on:`);
-  }
-  if (!triggers.includes('schedule')) report(run, REQ_133, rel, `${rel}: on: must include a daily schedule trigger`);
-  if (!triggers.includes('workflow_dispatch')) report(run, REQ_133, rel, `${rel}: on: must include workflow_dispatch`);
-  if (!exactPerms(workflow.value.permissions, {})) report(run, REQ_133, rel, `${rel}: top-level permissions must be empty ({})`);
+  for (const key of triggers)
+    if (key !== 'schedule' && key !== 'workflow_dispatch') fail(`${rel}: unexpected trigger ${key} under on:; remove ${key} from on:`);
+  if (!triggers.includes('schedule')) fail(`${rel}: on: lacks daily schedule; add schedule cron under on:`);
+  if (!triggers.includes('workflow_dispatch')) fail(`${rel}: on: lacks workflow_dispatch; add workflow_dispatch under on:`);
+  if (!exactPerms(workflow.value.permissions, {})) fail(`${rel}: top-level permissions must be {}; set permissions: {}`);
   const conc = isObject(workflow.value.concurrency) ? workflow.value.concurrency : undefined;
-  if (typeof conc?.group !== 'string' || conc.group.trim() === '' || conc['cancel-in-progress'] !== false) {
-    report(run, REQ_133, rel, `${rel}: concurrency must set group and cancel-in-progress: false`);
-  }
+  if (typeof conc?.group !== 'string' || conc.group.trim() === '' || conc['cancel-in-progress'] !== false)
+    fail(`${rel}: concurrency must set group and cancel-in-progress: false; update concurrency block`);
   const jobs = jobsOf(workflow.value);
-  for (const job of jobs) if (job.id !== 'pin-bump') report(run, REQ_133, rel, `${where(rel, job)}: unexpected job ${job.id} in pins.yml`);
+  for (const job of jobs) if (job.id !== 'pin-bump') fail(`${where(rel, job)}: unexpected job ${job.id}; remove job ${job.id} from pins.yml`);
   const pinJob = jobs.find((j) => j.id === 'pin-bump');
-  if (pinJob === undefined) return void report(run, REQ_133, rel, `${rel}: missing pin-bump job`);
+  if (pinJob === undefined) return void fail(`${rel}: missing pin-bump job; add pin-bump job running npm run ci:pin-bump`);
+  const at = where(rel, pinJob);
   const ifExpr = normalizeExpr(str(pinJob.value.if));
-  if (!ifExpr.includes("github.ref == 'refs/heads/main'") || !ifExpr.includes("github.repository == 'nobul-tech/viewsesh'")) {
-    report(run, REQ_133, rel, `${where(rel, pinJob)}: if must gate to main on nobul-tech/viewsesh`);
-  }
-  if (!exactPerms(pinJob.value.permissions, { contents: 'read' })) report(run, REQ_133, rel, `${where(rel, pinJob)}: permissions must be contents: read`);
+  if (!ifExpr.includes("github.ref == 'refs/heads/main'") || !ifExpr.includes("github.repository == 'nobul-tech/viewsesh'"))
+    fail(`${at}: if must gate to main on nobul-tech/viewsesh; set job-level if condition`);
+  if (!exactPerms(pinJob.value.permissions, { contents: 'read' })) fail(`${at}: permissions must be contents: read; set permissions: { contents: read }`);
   const checkouts = pinJob.steps.filter((s) => (str(s.uses) ?? '').startsWith('actions/checkout@'));
-  if (checkouts.length === 0) report(run, REQ_133, rel, `${where(rel, pinJob)}: missing actions/checkout step pinned to ref: main`);
+  if (checkouts.length === 0) fail(`${at}: missing actions/checkout step; add actions/checkout with ref: main and persist-credentials: false`);
   for (const step of checkouts) {
-    const withObj = isObject(step.with) ? step.with : undefined;
-    if (withObj?.ref !== 'main') report(run, REQ_133, rel, `${where(rel, pinJob)}: actions/checkout must pin ref: main`);
-    if (withObj?.['persist-credentials'] !== false) report(run, REQ_133, rel, `${where(rel, pinJob)}: actions/checkout must set persist-credentials: false`);
+    const w = isObject(step.with) ? step.with : undefined;
+    if (w?.ref !== 'main') fail(`${at}: actions/checkout must pin ref: main; set with.ref: main`);
+    if (w?.['persist-credentials'] !== false) fail(`${at}: actions/checkout must set persist-credentials: false; set with.persist-credentials: false`);
   }
-  if (!hasRunLine(pinJob, 'npm run ci:pin-bump')) report(run, REQ_133, rel, `${where(rel, pinJob)}: must run npm run ci:pin-bump`);
+  if (!hasRunLine(pinJob, 'npm run ci:pin-bump')) fail(`${at}: missing npm run ci:pin-bump step; add a step running npm run ci:pin-bump`);
 }
 
 function checkDependabotEcosystem(run: Run, updates: Json[], eco: 'npm' | 'github-actions'): void {
+  const fail = (msg: string) => report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: ${msg}; ${DEPENDABOT_REMEDIATION}`);
   const entry = updates.find((u) => u['package-ecosystem'] === eco);
-  if (entry === undefined) return void report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: missing ${eco} ecosystem entry; ${DEPENDABOT_REMEDIATION}`);
+  if (entry === undefined) return void fail(`missing ${eco} ecosystem entry`);
   const sched = isObject(entry.schedule) ? entry.schedule : undefined;
   const cd = isObject(entry.cooldown) ? entry.cooldown : undefined;
   const ignores = Array.isArray(entry.ignore) ? entry.ignore.filter(isObject) : [];
-  if (sched?.interval !== 'daily') report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: ${eco} schedule.interval must be daily; ${DEPENDABOT_REMEDIATION}`);
-  if (cd?.['default-days'] !== 30) report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: ${eco} cooldown.default-days must be 30; ${DEPENDABOT_REMEDIATION}`);
-  if (cd !== undefined && Object.hasOwn(cd, 'exclude') && cd.exclude !== undefined) {
-    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: ${eco} cooldown must not set exclude; ${DEPENDABOT_REMEDIATION}`);
-  }
-  if (!ignores.some((ig) => Array.isArray(ig['update-types']) && ig['update-types'].includes('version-update:semver-major'))) {
-    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: ${eco} ignore must include version-update:semver-major; ${DEPENDABOT_REMEDIATION}`);
-  }
+  if (sched?.interval !== 'daily') fail(`${eco} schedule.interval must be daily`);
+  if (cd?.['default-days'] !== 30) fail(`${eco} cooldown.default-days must be 30`);
+  if (cd !== undefined && Object.hasOwn(cd, 'exclude') && cd.exclude !== undefined) fail(`${eco} cooldown must not set exclude`);
+  const hasMaj = ignores.some(
+    (ig) => ig['dependency-name'] === '*' && Array.isArray(ig['update-types']) && ig['update-types'].includes('version-update:semver-major'),
+  );
+  if (!hasMaj) fail(`${eco} ignore must set dependency-name: "*" with version-update:semver-major`);
   const groups = isObject(entry.groups) ? entry.groups : undefined;
   if (eco === 'npm') {
     for (const name of REQUIRED_NPM_GROUPS) {
       const grp = groups !== undefined && Object.hasOwn(groups, name) ? groups[name] : undefined;
-      if (!isObject(grp) || !Array.isArray(grp.patterns) || grp.patterns.length === 0) {
-        report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: npm groups must define ${name} with patterns; ${DEPENDABOT_REMEDIATION}`);
-      }
+      if (!isObject(grp) || !Array.isArray(grp.patterns) || grp.patterns.length === 0) fail(`npm groups must define ${name} with patterns`);
     }
     return;
   }
-  if (!ignores.some((ig) => ig['dependency-name'] === ZIZMOR_ACTION_PKG)) {
-    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: github-actions ignore must exclude ${ZIZMOR_ACTION_PKG}; ${DEPENDABOT_REMEDIATION}`);
-  }
+  if (!ignores.some((ig) => ig['dependency-name'] === ZIZMOR_ACTION_PKG)) fail(`github-actions ignore must exclude ${ZIZMOR_ACTION_PKG}`);
+  if (groups === undefined || Object.keys(groups).length === 0) fail('github-actions must define groups');
   for (const [gName, gVal] of Object.entries(groups ?? {})) {
     if (!isObject(gVal)) continue;
     const patterns = Array.isArray(gVal.patterns) ? gVal.patterns : [];
     const excludes = Array.isArray(gVal['exclude-patterns']) ? gVal['exclude-patterns'] : [];
-    if (patterns.includes('*') && !excludes.includes(ZIZMOR_ACTION_PKG)) {
-      report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: github-actions group ${gName} must exclude ${ZIZMOR_ACTION_PKG}; ${DEPENDABOT_REMEDIATION}`);
-    }
+    if (patterns.includes('*') && !excludes.includes(ZIZMOR_ACTION_PKG)) fail(`github-actions group ${gName} must exclude ${ZIZMOR_ACTION_PKG}`);
   }
 }
 
@@ -955,7 +949,8 @@ export function checkDependabot(root: string): CheckResult {
   }
   const doc = parseDocument(text);
   if (doc.errors.length > 0) {
-    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: YAML error ${doc.errors[0].code}: ${doc.errors[0].message.split('\n')[0]}`);
+    const err = `${doc.errors[0].code}: ${doc.errors[0].message.split('\n')[0]}`;
+    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: YAML error ${err}; fix YAML syntax and ${DEPENDABOT_REMEDIATION}`);
     return { findings: run.findings, checked: run.checked };
   }
   const value: unknown = doc.toJS();

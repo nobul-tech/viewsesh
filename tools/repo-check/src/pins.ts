@@ -5,8 +5,8 @@
 // file exists (live versions and SHA-256s stay single-source in tool-pins.json
 // so automated pin bumps edit zero .md files).
 //
-// Where each finding lives: a missing record, and a value a record lacks, at
-// the record's path; a malformed, missing or extra entry of the pins file at
+// Where each finding lives: a missing record at the record's path; a
+// malformed, missing or extra entry of the pins file at
 // .github/tool-pins.json; a workflow value, and a YAML error or warning, at
 // the workflow's path. A malformed pins entry is reported once and left out
 // of every comparison (a tool with any malformed part, and the whole `node`
