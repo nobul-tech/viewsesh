@@ -5,7 +5,7 @@ import { claudeCodeAdapter, parseJsonObjectBounded } from '../adapters/claude-co
 import { codexAdapter } from '../adapters/codex.ts';
 import { capSourceValue, hashCanonicalJson } from '../provenance/hash.ts';
 import type * as S from '../store/index.ts';
-import { parseForeignSqliteInWorkerSync, type SqliteSourceSetBytes, type SqliteWorkerSuccess } from './sqlite-worker.ts';
+import { parseForeignSqliteInWorkerSync, type SqliteSourceSetBytes, type SqliteWorkerOptions, type SqliteWorkerSuccess } from './sqlite-worker.ts';
 
 type Ro<T> = Readonly<T>;
 type SN = string | null;
@@ -60,7 +60,14 @@ export type AcquisitionFsOps = FS1 & FS2 & { readSync(fd: number, buf: Uint8Arra
 type IO1 = Ro<{ relPath: string; type: EntryType; outcome: string; rule: SN; reason: SN; fileSha256: SN; fileId: BN }>;
 export type IngestOccurrence = IO1 & Ro<{ adapter: SN; adapterVersion: SN; linkTarget: SN; linkCount: number }>;
 type Opt1 = Ro<{ adapters?: readonly IngestAdapter[]; context: S.CustodyRuntimeContext; credentialOptIn?: boolean; libraryDir?: string }>;
-export type IngestOptions = Opt1 & Ro<{ maxDepth?: number; entryCap?: number; limits?: ParseLimits; fsOps?: AcquisitionFsOps }>;
+export type IngestOptions = Opt1 &
+  Ro<{
+    maxDepth?: number;
+    entryCap?: number;
+    limits?: ParseLimits;
+    fsOps?: AcquisitionFsOps;
+    sqliteWorker?: SqliteWorkerOptions | ((relPath: string) => SqliteWorkerOptions | undefined);
+  }>;
 type IR1 = Ro<{ acquisitionStarted: S.CustodyEntryRow; acquisitionCompleted: S.CustodyEntryRow; occurrences: readonly IngestOccurrence[] }>;
 type IR2 = Ro<{ files: readonly S.StoreSourceFileResult[]; versions: readonly S.VersionRow[]; records: readonly S.RecordRow[] }>;
 type IR3 = Ro<{ observations: readonly (ParseObservation & Ro<{ fileSha256?: string }>)[]; relations: readonly VersionRelationSummary[] }>;

@@ -6,7 +6,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 type Ro<T> = Readonly<T>;
 export type SqliteColumnCell = Ro<{ name: string; t: 'int' | 'real' | 'text' | 'blob'; v: string }> | Ro<{ name: string; t: 'null'; v: null }>;
-export type SqliteTableRow = Ro<{ rowid: string; withoutRowid: boolean; cells: readonly SqliteColumnCell[]; parseLimitReason?: string }>;
+export type SqliteTableRow = Ro<{
+  rowid: string;
+  withoutRowid: boolean;
+  cells: readonly SqliteColumnCell[];
+  parseLimitReason?: string;
+  parseLimitColumn?: string;
+}>;
 export type SqliteTableDump = Ro<{ name: string; withoutRowid: boolean; columns: readonly string[]; rows: readonly SqliteTableRow[] }>;
 export type SqliteSourceSetBytes = Ro<{ db: Uint8Array; wal?: Uint8Array; shm?: Uint8Array; journal?: Uint8Array }>;
 export type SqliteWorkerOptions = Ro<{
