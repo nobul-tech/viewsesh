@@ -149,6 +149,9 @@ test('REQ-HRN-009 check-on-stop is required on Stop across all harnesses and nee
   assertFinding(r, 'REQ-HRN-009', CLAUDE_SETTINGS, 'check-on-stop.ts', 'restore');
   assertFinding(r, 'REQ-HRN-009', CURSOR_HOOKS, 'loop_limit', 'restore');
   assertFinding(r, 'REQ-HRN-009', AGY_HOOKS, 'check-on-stop.ts', 'agents:sync');
+  const cursorFrac = validCursor();
+  cursorFrac.hooks.stop[0].loop_limit = 0.5;
+  assertFinding(checkHarnessHooks(repo(t, { [CURSOR_HOOKS]: json(cursorFrac) })), 'REQ-HRN-009', CURSOR_HOOKS, 'loop_limit', 'restore');
 });
 
 test('REQ-HRN-010 session-context is required on SessionStart in Claude Code and Cursor', (t) => {
@@ -169,6 +172,9 @@ test('REQ-HRN-025 Claude Code hooks must pass --via claude and Cursor hooks must
   const r = checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(claude), [CURSOR_HOOKS]: json(cursor) }));
   assertFinding(r, 'REQ-HRN-025', CLAUDE_SETTINGS, '--via claude', 'restore');
   assertFinding(r, 'REQ-HRN-025', CURSOR_HOOKS, '--via claude', '--via cursor');
+  const cursorEq = validCursor();
+  cursorEq.hooks.sessionStart[0].command = 'node tools/agent-hooks/src/missing.ts --via=claude';
+  assertFinding(checkHarnessHooks(repo(t, { [CURSOR_HOOKS]: json(cursorEq) })), 'REQ-HRN-025', CURSOR_HOOKS, '--via claude', '--via cursor');
 });
 
 test('REQ-HRN-026 invalid JSON, wrong Cursor version, shell syntax, missing --via cursor, and missing scripts fail', (t) => {
