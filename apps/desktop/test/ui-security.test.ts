@@ -11,6 +11,7 @@ import { type IpcSecurityLogSink, validateSettingsChange, verifyIpcSender } from
 import * as wm from '../src/main/window-menu.ts';
 import { APP_ORIGIN, IPC_CHANNELS, type ZoomStep } from '../src/shared/ipc-contracts.ts';
 
+const HOST_PLATFORM: Platform = process.platform === 'win32' ? 'win32' : process.platform === 'darwin' ? 'darwin' : 'linux';
 const noop = (): void => {};
 const walkMenu = (items: readonly wm.MenuItemSpec[], visit: (item: wm.MenuItemSpec) => void): void => {
   for (const item of items) {
@@ -68,7 +69,7 @@ test('REQ-SEC-350 release application menu is set before first window, omits for
     }
     const order: string[] = [];
     await bootstrapMainProcess({
-      platform: 'linux',
+      platform: HOST_PLATFORM,
       homedir: tmp,
       env: {},
       argv: ['viewsesh'],
@@ -90,14 +91,13 @@ test('REQ-SEC-350 release application menu is set before first window, omits for
 
 test('REQ-SEC-353 Help > Show Logs Folder is the sole menu item calling shell.showItemInFolder with newest log file', () =>
   withTmp('viewsesh-sec353-', (tmp) => {
-    const plat: Platform = process.platform === 'win32' ? 'win32' : 'linux';
-    const logDir = resolveLogDirectory({ kind: 'state', stateDir: tmp }, plat);
+    const logDir = resolveLogDirectory({ kind: 'state', stateDir: tmp }, HOST_PLATFORM);
     fs.mkdirSync(logDir, { recursive: true });
     const newerSeq = 'viewsesh-2026-12-13-main-200-2.jsonl';
     for (const f of ['viewsesh-2026-12-10-main-100.jsonl', 'viewsesh-2026-12-13-main-200.jsonl', newerSeq, 'decoy.txt'])
       fs.writeFileSync(path.join(logDir, f), '\n');
     const { shell, calls } = makeShellSpy();
-    const menu = wm.buildApplicationMenuTemplate({ platform: plat, flavour: 'release', onCommand: noop, shell, getLogDirectory: () => logDir });
+    const menu = wm.buildApplicationMenuTemplate({ platform: HOST_PLATFORM, flavour: 'release', onCommand: noop, shell, getLogDirectory: () => logDir });
     const found: boolean[] = [];
     walkMenu(menu, (item) => {
       if (item.id === 'help.show-logs-folder') found.push(true);
