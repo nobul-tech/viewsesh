@@ -1169,23 +1169,21 @@ enforced by `lefthook` `pre-push` and CI (`ci.yml`), while `PostToolUse`
 
 `format-on-edit` also gives REQ-HRN-028's reminder after a write to
 `docs/decisions.md` or `docs/design-principles.md` (in Cursor as
-`additional_context`, in Antigravity appended through `overwriteResult`),
-and `session-context` also writes the session's harness-reported
-attestation values for the `commit-msg` hook
-([RFC-0007](0007-agent-attestation.md), "Filling the values"), lists
-the context profiles (REQ-HRN-256), surfaces overdue `pins.yml` runs
-across Claude Code, Cursor and Antigravity (RFC-0014 REQ-HRN-151, D717a-003)
-and runs a fast (`<10 ms`) dependency check (REQ-HRN-288, D717a-019): when
-root `package-lock.json` is present, it verifies `node_modules/` presence
-and compares root `package-lock.json` against
-`node_modules/.package-lock.json` (ignoring the root `""` entry and
-uninstalled `optional: true` platform packages in `package-lock.json`, which
-npm's hidden lockfile omits). When `node_modules/` or
-`node_modules/.package-lock.json` is missing, unreadable or stale,
-`session-context` emits one factual status line naming the condition and
-directing the agent to run `npm ci` (within REQ-HRN-010's 10,000-character
-cap and REQ-HRN-056's facts-only rule); when dependencies match or
-`package-lock.json` is absent, it emits no dependency line.
+`additional_context`, in Antigravity appended through `overwriteResult`).
+`session-context` writes the session's harness-reported attestation values
+for the `commit-msg` hook ([RFC-0007](0007-agent-attestation.md), "Filling
+the values"), lists the context profiles (REQ-HRN-256), surfaces overdue
+`pins.yml` runs across Claude Code, Cursor and Antigravity (RFC-0014
+REQ-HRN-151, D717a-003) and runs a fast (`<10 ms`) dependency check
+(REQ-HRN-288, D717a-019). When root `package-lock.json` is present, it
+verifies `node_modules/` presence and compares `package-lock.json` against
+`node_modules/.package-lock.json`, ignoring the root `""` entry and
+uninstalled `optional: true` platform packages that npm's hidden lockfile
+omits. When `node_modules/` or `node_modules/.package-lock.json` is missing,
+unreadable or stale, it emits one factual status line naming the condition
+and directing the agent to run `npm ci` (within REQ-HRN-010's
+10,000-character cap and REQ-HRN-056's facts-only rule); when dependencies
+match or `package-lock.json` is absent, it emits no dependency line.
 
 Cursor also runs the hooks wired in `.claude/settings.json`, with
 Cursor-shaped input, so the Claude Code wiring passes `--via claude` and
@@ -1622,14 +1620,18 @@ Still needed for v1.10, in implementation:
 
 Made alongside v1.14 (mission 717a-39-remove-stop-hook-and-stale-deps-check,
 in the same pull request): `docs/decisions.md` v1.48 (`D717a-018`,
-`D717a-019`), `docs/design-principles.md` v1.40 (`docs/design-principles-history.md`),
-`AGENTS.md`, `CLAUDE.md`, `agents/rules/harness.md`,
+`D717a-019`), `docs/design-principles.md` v1.40
+(`docs/design-principles-history.md`), `AGENTS.md`, `CLAUDE.md`,
+`agents/rules/harness.md`,
 [credential deny rules](../docs/engineering/credential-deny-rules.md) v1.7,
-removal of `tools/agent-hooks/{src,test}/check-on-stop.ts` and `Stop` hook
-wiring across `.claude/settings.json`, `.cursor/hooks.json` and generated
-`.agents/hooks.json`, `tools/repo-check/src/harness-hooks.ts`
-(`REQ-HRN-285` to `287`), `tools/agent-hooks/src/session-context.ts`
-(`REQ-HRN-288`), `docs/features.json` and `docs/progress.md`.
+removal of `tools/agent-hooks/src/check-on-stop.ts`,
+`tools/agent-hooks/test/check-on-stop.test.ts` and `Stop` hook wiring across
+`.claude/settings.json`, `.cursor/hooks.json` and generated
+`.agents/hooks.json` (`tools/agent-sync/src/sync.ts`),
+`tools/agent-hooks/src/agy-hook.ts`,
+`tools/repo-check/src/harness-hooks.ts` (`REQ-HRN-285` to `287`),
+`tools/agent-hooks/src/session-context.ts` (`REQ-HRN-288`),
+`docs/features.json` and `docs/progress.md`.
 
 ## Alternatives
 

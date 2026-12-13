@@ -64,7 +64,7 @@ OpenSSH, the AWS CLI, gcloud, the Azure CLI, Docker, npm, netrc, git's
 credential store, the GitHub CLI, Cargo and Modal.
 
 | File | Read by | Covers |
-|------|---------|--------|
+| ------ | --------- | -------- |
 | `.claude/settings.json` | Claude Code started at the repository root | Every listed name anywhere on disk (`//**/<name>`), and the home-directory paths (`~/...`) |
 | `.cursor/cli.json` | The agent CLI 1.x (`agent`) | The same names and home-directory paths |
 | `.cursorignore` | The Cursor editor and the agent CLI 1.x | The listed names inside the workspace only |
@@ -192,7 +192,7 @@ a throwaway stdio server named `github`
 "Branches and merging"):
 
 | Harness | Rule | Where |
-|---------|------|-------|
+| --------- | ------ | ------- |
 | Claude Code 2.1.339 | `mcp__<server>__<tool>`, such as `mcp__github__merge_pull_request` | `permissions.deny` in `.claude/settings.json` |
 | Agent CLI 1.x 2026.12.09-ee3ce49 | `Mcp(<server>:<tool>)`, such as `Mcp(github:merge_pull_request)` | `permissions.deny` in `.cursor/cli.json` |
 | Antigravity App 2.0 / `agy` 1.5.28 | `mcp(<server>/<tool>)`, such as `mcp(github/merge_pull_request)` (native, user/CLI only); or `PreToolUse` matcher `call_mcp_tool\|mcp_.*` inspecting `ServerName` and `ToolName` (checked-in hook) | user `permissions.deny` / `--settings`, or `.agents/hooks.json` (subject to workspace fail-open residual risk) |
@@ -223,7 +223,7 @@ own sessions (D7141-064). Agents never use these steps, and no setting,
 script or hook in the repository applies them.
 
 | Tool | Bypass | Effect |
-|------|--------|--------|
+| ------ | -------- | -------- |
 | Claude Code | `claude --setting-sources user,local` | Skips `.claude/settings.json`, so its hooks are skipped too |
 | Agent CLI 1.x | `agent --disable-project-configs` | Skips `.cursor/cli.json`; `.cursorignore` still applies. The flag is hidden from `--help` and may change |
 | Cursor editor | Edit `.cursorignore` yourself, and restore it after | Lifts the workspace rules for the editor and the agent CLI 1.x until restored |
