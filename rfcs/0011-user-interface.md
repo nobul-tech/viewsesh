@@ -1,6 +1,6 @@
 # RFC-0011: User interface
 
-- Status: Proposed
+- Status: Accepted (2026-12-12, D717a-008)
 - Created: 2026-12-09
 - Authors: mission 7141-66-ui-rfc for session commander 7141 (Claude
   Code), for the maintainer
@@ -9,6 +9,10 @@
 
 Versions:
 
+- v1.8 (2026-12-12, mission 717a-17-accept-rfcs): accepted under
+  D7141-071 (D717a-008, review after) after round-1 (`f899-5-design-r1`)
+  and round-2 (`72a9-1-design-r2`, D7141-086 cap) design reviews; all
+  requirements are now frozen (D7141-041).
 - v1.7 (2026-12-12, missions 7141-78-results-arch and
   717a-3-results-rfc): follows RFC-0012 v1.18, RFC-0012 v1.17 (pull
   request 42) and mission 7141-83's acceptance changes (pull request 50):
