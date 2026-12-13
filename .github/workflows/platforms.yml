@@ -62,6 +62,58 @@ jobs:
       - name: Tests
         run: npm test
 
+  bootstrap:
+    name: bootstrap (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [xcode-27, windows-2025, ubuntu-24.04, ubuntu-26.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify bootstrap.sh rejects mismatched Node (REQ-BLD-071)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          shim="${RUNNER_TEMP}/wrong-node"
+          mkdir -p "$shim"
+          printf '#!/usr/bin/env bash\necho v0.0.1\n' > "$shim/node"
+          chmod +x "$shim/node"
+          status=0
+          out="$(PATH="$shim:$PATH" bash scripts/bootstrap.sh 2>&1)" || status=$?
+          printf '%s\n' "$out"
+          test "$status" -ne 0
+          grep -Fq '.node-version' <<< "$out"
+          grep -Fq 'nodejs.org' <<< "$out"
+      - name: Verify bootstrap.ps1 rejects mismatched Node (REQ-BLD-071)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $shim = Join-Path $env:RUNNER_TEMP 'wrong-node'
+          New-Item -ItemType Directory -Force -Path $shim | Out-Null
+          Set-Content -LiteralPath (Join-Path $shim 'node.cmd') -Value "@echo v0.0.1`r`n" -Encoding ascii -NoNewline
+          $env:PATH = "$shim;$env:PATH"
+          $ErrorActionPreference = 'Continue'
+          $out = (& pwsh -NoProfile -File scripts/bootstrap.ps1 2>&1 | Out-String)
+          $status = $LASTEXITCODE
+          Write-Output $out
+          if ($null -eq $status -or $status -eq 0) { throw 'expected non-zero exit for mismatched Node version' }
+          if ($out -notmatch '\.node-version' -or $out -notmatch 'nodejs\.org') { throw 'missing .node-version or nodejs.org in error output' }
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see the header
+      - name: Run bootstrap.sh with pinned Node (REQ-BLD-072)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: bash scripts/bootstrap.sh
+      - name: Run bootstrap.ps1 with pinned Node (REQ-BLD-072)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/bootstrap.ps1
+
   # Opens one issue for a run on `main` of this repository whose test job
   # failed, timed out or never got a runner, or comments on the open one, so
   # a failure on macOS or Windows is not lost between merges (D7141-095).
@@ -76,8 +128,8 @@ jobs:
   # over the open-issue list, not GitHub's search index, which can lag.
   report-failure:
     name: report-failure
-    needs: [test]
-    if: ${{ !cancelled() && (needs.test.result == 'failure' || needs.test.result == 'cancelled') && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' }}
+    needs: [test, bootstrap]
+    if: ${{ !cancelled() && (needs.test.result == 'failure' || needs.test.result == 'cancelled' || needs.bootstrap.result == 'failure' || needs.bootstrap.result == 'cancelled') && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

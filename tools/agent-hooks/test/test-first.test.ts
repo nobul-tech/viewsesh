@@ -304,6 +304,8 @@ test('REQ-HRN-061 REQ-HRN-026 REQ-HRN-273 catches every shell write pattern acro
     'git apply fix.patch',
     `git checkout -- ${srcRel}`,
     `git restore ${srcRel}`,
+    `echo x > tools${BSL}demo${BSL}src${BSL}app.ts`,
+    `echo x 2>&1|tee ${srcRel}`,
   ];
   for (const cmd of writeCommands) {
     for (const [label, argv, viaAgy, stdin] of shellPayloads(root, cmd)) assertDenied(runMain(argv, stdin), viaAgy, srcRel, `${label}: ${cmd}`);
@@ -371,20 +373,29 @@ test('REQ-HRN-063 untracked .test-first-bypass allows matching writes with a rea
   writeRel(
     root,
     '.test-first-bypass',
-    '# comment\n\ntools/demo/src/no-sep.ts\ntools/demo/src/empty.ts --\ntools/demo/src/blank.ts --   \ntools/demo/src/refactored/*.ts -- pure rename\n',
+    '# comment\n\ntools/demo/src/no-sep.ts\ntools/demo/src/empty.ts --\ntools/demo/src/blank.ts --   \ntools/demo/src/refactored/*.ts -- pure rename\ntools/demo/src/**/app.ts -- nested refactor\n',
   );
 
   const okRel = 'tools/demo/src/refactored/util.ts';
   assertAllowed(runMain(['--via', 'claude'], claudeFile(root, 'Write', path.join(root, okRel))), 'bypassed claude write');
   assertAllowed(runMain(['--via', 'agy'], agyFile(root, 'edit_file', path.join(root, okRel))), 'bypassed agy edit');
-  for (const deniedRel of ['tools/demo/src/no-sep.ts', 'tools/demo/src/empty.ts', 'tools/demo/src/blank.ts', 'tools/demo/src/unmatched.ts']) {
+  assertAllowed(runMain(['--via', 'claude'], claudeFile(root, 'Write', path.join(root, 'tools/demo/src/app.ts'))), 'bypass **/ zero-seg');
+  assertAllowed(runMain(['--via', 'claude'], claudeFile(root, 'Write', path.join(root, 'tools/demo/src/sub/app.ts'))), 'bypass **/ nested');
+  for (const deniedRel of [
+    'tools/demo/src/no-sep.ts',
+    'tools/demo/src/empty.ts',
+    'tools/demo/src/blank.ts',
+    'tools/demo/src/unmatched.ts',
+    'tools/demo/src/evil-app.ts',
+  ]) {
     assertDenied(runMain(['--via', 'claude'], claudeFile(root, 'Write', path.join(root, deniedRel))), false, deniedRel, `bypass rejected ${deniedRel}`);
   }
 
   const log = readLog(root);
-  assert.equal(log.length, 6);
+  assert.equal(log.length, 9);
   for (const e of log.slice(0, 2)) assert.deepEqual([e.decision, e.bypassReason], ['bypass', 'pure rename']);
-  for (const e of log.slice(2)) assert.deepEqual([e.decision, e.bypassReason], ['deny', null]);
+  for (const e of log.slice(2, 4)) assert.deepEqual([e.decision, e.bypassReason], ['bypass', 'nested refactor']);
+  for (const e of log.slice(4)) assert.deepEqual([e.decision, e.bypassReason], ['deny', null]);
 });
 
 test('REQ-HRN-064 REQ-HRN-044 isolates logs per git worktree and never leaks planted sentinels in 81 generated cases', (t) => {

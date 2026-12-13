@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "thresholds": {
+    "general": 1500,
+    "tier3": 800
+  },
+  "precedence": ["tier3", "tier2", "tier1"],
+  "defaultTier": "tier2",
+  "tiers": {
+    "tier3": {
+      "description": "High-impact security, custody, parsing and CI paths",
+      "categories": {
+        "provenance-and-hashing": ["packages/core/src/provenance/**"],
+        "store-custody-and-export": ["packages/core/src/store/**", "packages/core/src/export/**"],
+        "dedup": ["packages/core/src/dedup/**"],
+        "ingest-and-parsers": ["packages/core/src/ingest/**", "packages/core/src/adapters/**"],
+        "electron-security": ["apps/desktop/src/main/**", "apps/desktop/src/preload/**"],
+        "leak-guards-and-hooks": ["tools/agent-hooks/**", "fixtures/**", ".guard-allow", ".gitignore", ".gitattributes"],
+        "credential-deny-and-harness-hooks": [".claude/settings.json", ".cursor/cli.json", ".cursor/hooks.json", ".cursorignore", ".agents/hooks.json"],
+        "ci-and-rulesets": [".github/**"]
+      }
+    },
+    "tier2": {
+      "description": "Remaining product code, repository tools and docs",
+      "paths": ["packages/**", "apps/**", "tools/**", "rfcs/**", "docs/**"]
+    },
+    "tier1": {
+      "description": "Typos and automated dependency updates with green CI",
+      "paths": []
+    }
+  }
+}

@@ -49,11 +49,12 @@ function matchGlob(pattern: string, target: string): boolean {
     if (i === m) return j === n;
     const k = i * (n + 1) + j;
     if (memo[k] !== 0) return memo[k] === 1;
-    const ok = g.startsWith('**/', i)
-      ? go(i + 3, j) || (j < n && ((target[j] === '/' && go(i + 3, j + 1)) || go(i, j + 1)))
-      : g[i] === '*'
-        ? go(i + (g[i + 1] === '*' ? 2 : 1), j) || (j < n && (g[i + 1] === '*' || target[j] !== '/') && go(i, j + 1))
-        : j < n && (g[i] === '?' ? target[j] !== '/' : g[i] === target[j]) && go(i + 1, j + 1);
+    const ok =
+      (i === 0 || g[i - 1] === '/') && g.startsWith('**/', i)
+        ? ((j === 0 || target[j - 1] === '/') && go(i + 3, j)) || (j < n && go(i, j + 1))
+        : g[i] === '*'
+          ? go(i + (g[i + 1] === '*' ? 2 : 1), j) || (j < n && (g[i + 1] === '*' || target[j] !== '/') && go(i, j + 1))
+          : j < n && (g[i] === '?' ? target[j] !== '/' : g[i] === target[j]) && go(i + 1, j + 1);
     memo[k] = ok ? 1 : -1;
     return ok;
   };
@@ -128,7 +129,15 @@ function appendLog(root: string, record: Record<string, unknown>): void {
 
 function firstSource(paths: readonly string[], base: string, root: string, pattern: string): ShellTarget | null {
   for (const raw of paths) {
-    const src = raw && raw !== '-' ? SOURCE_FILE_RE.exec(path.relative(root, path.resolve(base, raw)).split(path.sep).join('/')) : null;
+    const src =
+      raw && raw !== '-'
+        ? SOURCE_FILE_RE.exec(
+            path
+              .relative(root, path.resolve(base, raw.replaceAll('\\', '/')))
+              .split(path.sep)
+              .join('/'),
+          )
+        : null;
     if (src) return { relPath: src[0], workspace: src[1], pattern };
   }
   return null;
@@ -166,14 +175,14 @@ function parseShellSegments(cmd: string): Array<[string[], string[], string[]]> 
     } else if (quote === '' && (c === '>' || (c === '&' && cmd[i + 1] === '>') || (!hasTok && c >= '0' && c <= '9' && cmd[i + 1] === '>'))) {
       flush();
       i += c === '>' ? 1 : 2;
-      if (cmd[i] === '&' && cmd[i + 1] !== '>') while (i < cmd.length && !/\s/.test(cmd[i])) i += 1;
+      if (cmd[i] === '&' && cmd[i + 1] !== '>') while (i < cmd.length && !/[\s;|&<>]/.test(cmd[i])) i += 1;
       else [bucket, i] = [1, i + (cmd[i] === '>' || cmd[i] === '|' ? 1 : 0)];
     } else if (quote === '' && c === '<') {
       flush();
       i += cmd[i + 1] === '<' || cmd[i + 1] === '&' ? (cmd[i + 2] === '<' || cmd[i + 2] === '-' ? 3 : 2) : 1;
       if (cmd[i - 1] === '<' && cmd[i - 2] !== '<') bucket = 2;
     } else {
-      const esc = quote !== "'" && c === '\\' && i + 1 < cmd.length && (quote === '' || '"\\$`'.includes(cmd[i + 1]));
+      const esc = quote !== "'" && c === '\\' && i + 1 < cmd.length && (quote === '' ? /[\s"'\\|&;<>()$`#]/.test(cmd[i + 1]) : '"\\$`'.includes(cmd[i + 1]));
       [hasTok, cur, i] = [true, cur + cmd[esc ? i + 1 : i], i + (esc ? 2 : 1)];
     }
   }
@@ -229,7 +238,7 @@ function targetFromCommand(command: string, base: string, root: string): ShellTa
         const paths = isPatch ? [...pos] : fl.filter(([f]) => f === '--include').map(([, v]) => v);
         for (const f of [...redirIn, ...(isPatch ? fl.filter(([f]) => f === '-i' || f === '--input').map(([, v]) => v) : []), ...pos]) {
           for (const line of (f !== '' && f !== '-' ? (readUtf8(path.resolve(effBase, f)) ?? '') : '').split(/\r?\n/)) {
-            const p = line.startsWith('+++ ') ? line.slice(4).split('\t')[0].trim().replace(/^"|"$/g, '') : '';
+            const p = line.startsWith('+++ ') || line.startsWith('--- ') ? line.slice(4).split('\t')[0].trim().replace(/^"|"$/g, '') : '';
             if (p === '' || p === '/dev/null') continue;
             const pts = p.replaceAll('\\', '/').split('/');
             paths.push(strip !== null && pts.length > strip ? pts.slice(strip).join('/') : p);
@@ -262,13 +271,13 @@ export function runTestFirst(stdin: string, env: Record<string, string | undefin
   try {
     const raw = parseJsonObject(stdin);
     const via = parseVia(argv);
-    if (via === 'claude' && raw.cursor_version) return agyAllow();
+    if (via === 'claude' && 'cursor_version' in raw) return agyAllow();
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     const rec = (v: unknown): Record<string, unknown> => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
     const [tc, event] = [rec(raw.toolCall), str(raw.hook_event_name) || str(raw.hookEventName)];
     const [isAgy, ws0] = [via === 'agy' || (via === null && Object.keys(tc).length > 0), Array.isArray(raw.workspace_roots) ? str(raw.workspace_roots[0]) : ''];
     const [toolName, ta] = [isAgy ? str(tc.name) : str(raw.tool_name) || str(raw.toolName), isAgy ? rec(tc.args) : rec(raw.tool_input ?? raw.toolInput)];
-    const base = str(raw.cwd) || str(raw.workspaceRoot) || ws0 || env.CLAUDE_PROJECT_DIR || process.cwd();
+    const base = str(raw.cwd) || str(raw.workspaceRoot) || ws0 || env.CLAUDE_PROJECT_DIR || env.CURSOR_PROJECT_DIR || process.cwd();
     const root = findRepoRoot(base);
     const isShell = /^(?:Bash|Shell|run_terminal_command|run_command)$/.test(toolName) || event === 'beforeShellExecution';
     const isFile = /^(?:Write|Edit|MultiEdit|write_file|edit_file)$/.test(toolName);

@@ -16,6 +16,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1438,4 +1439,179 @@ test('REQ-SEC-161 pull_request_target checkout with refs/pull/..., shorthand pul
     '',
   ].join('\n');
   assertPasses(check(t, { ...tree(), '.github/workflows/safe-prt.yml': safePrt }), REQ_SEC_161, ['.github/workflows/safe-prt.yml']);
+});
+
+// PR workflow contract scripts, pr.yml, platforms.yml bootstrap, and root package.json wiring.
+
+test('REQ-BLD-030 ci:pr-metadata, ci:pr-provenance, and ci:pr-size are allowed contract scripts', (t) => {
+  const p = pkg() as { scripts: Record<string, string> };
+  p.scripts['ci:pr-metadata'] = 'node tools/ci/src/pr-metadata.ts';
+  p.scripts['ci:pr-provenance'] = 'node tools/ci/src/pr-provenance.ts';
+  p.scripts['ci:pr-size'] = 'node tools/ci/src/pr-size.ts';
+  const lines = [
+    'npm run ci:pr-metadata -- --base-only',
+    'npm run ci:pr-provenance -- --range "$BASE_SHA..$HEAD_SHA"',
+    'npm run ci:pr-size -- --range "$BASE_SHA...$HEAD_SHA"',
+  ];
+  const files = {
+    ...withJobs(OTHER, (jobs) => {
+      jobs.pr = [...head('ubuntu-24.04'), ...steps(CHECKOUT, SETUP, run('PR checks', lines, PR_SHAS))];
+    }),
+    [PKG]: json(p),
+  };
+  assertPasses(check(t, files), REQ_030, [OTHER, PKG]);
+});
+
+test('REQ-BLD-050 live .github/workflows/pr.yml triggers on unfiltered pull_request with edited and defines required PR jobs', () => {
+  const prRel = '.github/workflows/pr.yml';
+  const prPath = path.join(REPO_ROOT, prRel);
+  assert.equal(fs.existsSync(prPath), true, `${prRel} must exist in the repository`);
+  const parsed = parseDocument(fs.readFileSync(prPath, 'utf8'));
+  assert.deepEqual(parsed.errors, [], `${prRel} must parse cleanly`);
+  const doc = parsed.toJS() as {
+    on?: { pull_request?: { branches?: unknown; types?: unknown } };
+    jobs?: Record<string, { if?: unknown; needs?: unknown }>;
+  };
+  const pr = doc.on?.pull_request;
+  assert.ok(pr !== undefined && pr !== null && typeof pr === 'object', `${prRel} must trigger on pull_request`);
+  assert.equal(pr.branches, undefined, `${prRel} pull_request trigger must be unfiltered (no branches)`);
+  const types = Array.isArray(pr.types) ? pr.types : [];
+  for (const kind of ['opened', 'synchronize', 'reopened', 'edited']) assert.ok(types.includes(kind), `${prRel} pull_request.types must include ${kind}`);
+  const gateJobs = ['pr-base', 'pr-title', 'pr-provenance', 'pr-metadata', 'pr-size', 'red-first', 'test-integrity', 'features-diff', 'doc-review'];
+  const jobs = doc.jobs ?? {};
+  for (const id of [...gateJobs, 'pr-ok']) assert.ok(Object.hasOwn(jobs, id), `${prRel} must define job ${id}`);
+  const prOk = jobs['pr-ok'];
+  const ifExpr = typeof prOk.if === 'string' ? prOk.if.replace(/^\$\{\{\s*|\s*\}\}$/g, '').trim() : prOk.if;
+  assert.equal(ifExpr, 'always()', 'pr-ok must have if: always()');
+  const needs = Array.isArray(prOk.needs) ? prOk.needs : [];
+  for (const id of gateJobs) assert.ok(needs.includes(id), `pr-ok needs must include ${id}`);
+  const r = checkWorkflows(REPO_ROOT);
+  assert.deepEqual(r.findings, []);
+  assertChecked(r, [prRel]);
+});
+
+test('REQ-BLD-071 live .github/workflows/platforms.yml defines bootstrap job across three OSes and wires report-failure', () => {
+  const platformsPath = path.join(REPO_ROOT, PLATFORMS);
+  assert.equal(fs.existsSync(platformsPath), true, `${PLATFORMS} must exist in the repository`);
+  const parsed = parseDocument(fs.readFileSync(platformsPath, 'utf8'));
+  assert.deepEqual(parsed.errors, [], `${PLATFORMS} must parse cleanly`);
+  type StepDoc = { uses?: unknown; run?: unknown };
+  type JobDoc = { strategy?: { matrix?: { os?: unknown } }; steps?: StepDoc[]; needs?: unknown };
+  const doc = parsed.toJS() as { jobs?: Record<string, JobDoc> };
+  const bootstrap = doc.jobs?.bootstrap;
+  assert.ok(bootstrap !== undefined, `${PLATFORMS} must define a bootstrap job`);
+  const osList = Array.isArray(bootstrap.strategy?.matrix?.os) ? bootstrap.strategy.matrix.os : [];
+  for (const os of ['xcode-27', 'windows-2025', 'ubuntu-24.04', 'ubuntu-26.04']) assert.ok(osList.includes(os), `bootstrap matrix.os must include ${os}`);
+  const bootSteps = Array.isArray(bootstrap.steps) ? bootstrap.steps : [];
+  const setupIdx = bootSteps.findIndex((s) => s.uses === './.github/actions/setup-node');
+  assert.ok(setupIdx > 0, 'bootstrap must run ./.github/actions/setup-node after a wrong-Node check step');
+  const hasRun = (list: StepDoc[], needle: string) => list.some((s) => typeof s.run === 'string' && s.run.includes(needle));
+  assert.ok(hasRun(bootSteps.slice(0, setupIdx), 'scripts/bootstrap'), 'bootstrap must run wrong-Node scripts/bootstrap check before setup-node');
+  assert.ok(hasRun(bootSteps.slice(setupIdx + 1), 'scripts/bootstrap.sh'), 'bootstrap must run scripts/bootstrap.sh after setup-node');
+  assert.ok(hasRun(bootSteps.slice(setupIdx + 1), 'scripts/bootstrap.ps1'), 'bootstrap must run scripts/bootstrap.ps1 after setup-node');
+  const reportNeeds = doc.jobs?.['report-failure']?.needs;
+  const needs = typeof reportNeeds === 'string' ? [reportNeeds] : Array.isArray(reportNeeds) ? reportNeeds : [];
+  assert.ok(needs.includes('bootstrap'), 'report-failure.needs must include bootstrap');
+});
+
+test('REQ-BLD-072 root package.json wires smoke, PR gate, and repo-check scripts', () => {
+  const pkgPath = path.join(REPO_ROOT, PKG);
+  assert.equal(fs.existsSync(pkgPath), true, `${PKG} must exist in the repository`);
+  const parsed = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { scripts?: Record<string, unknown> };
+  const scripts = parsed.scripts ?? {};
+  const required = [
+    'smoke',
+    'ci:red-first',
+    'ci:test-integrity',
+    'ci:features-diff',
+    'ci:pr-title',
+    'ci:pr-provenance',
+    'ci:pr-metadata',
+    'ci:pr-size',
+    'check:threat-table',
+    'check:readme-platforms',
+    'check:codeowners',
+  ];
+  for (const name of required) assert.ok(typeof scripts[name] === 'string' && scripts[name].trim().length > 0, `scripts.${name} must be a non-empty string`);
+  const checkCmd = typeof scripts.check === 'string' ? scripts.check : '';
+  for (const name of ['check:threat-table', 'check:readme-platforms', 'check:codeowners'])
+    assert.ok(checkCmd.includes(name), `scripts.check must invoke ${name}`);
+});
+
+test('REQ-BLD-050 checkWorkflows rejects non-Linux runners in pr.yml and pull_request triggers in platforms.yml', (t) => {
+  const prYml = [
+    'name: pr',
+    'on:',
+    '  pull_request:',
+    '    types: [opened, synchronize, reopened, edited]',
+    'permissions: {}',
+    'jobs:',
+    '  pr-ok:',
+    '    if: always()',
+    '    runs-on: xcode-27',
+    '    permissions: {}',
+    '    steps:',
+    '      - run: echo ok',
+    '',
+  ].join('\n');
+  assertFinding(check(t, { ...tree(), '.github/workflows/pr.yml': prYml }), 'REQ-BLD-050', '.github/workflows/pr.yml', 'pr-ok', 'xcode-27');
+
+  const prPlatforms = (tree()[PLATFORMS] as string).replace(
+    'on:\n  push:\n    branches: [main]',
+    'on:\n  pull_request:\n    branches: [main]\n  push:\n    branches: [main]',
+  );
+  assertFinding(check(t, { ...tree(), [PLATFORMS]: prPlatforms }), 'REQ-BLD-050', PLATFORMS, 'pull_request');
+
+  assertPasses(checkWorkflows(REPO_ROOT), 'REQ-BLD-050', ['.github/workflows/pr.yml', PLATFORMS]);
+});
+
+test('REQ-BLD-051 checkWorkflows enforces ci-ok and pr-ok completeness and their shell steps fail on failure or cancelled', (t) => {
+  const missingNeed = withJobs(CI, (jobs) => {
+    jobs['ci-ok'] = ['if: always()', 'needs: [test, trailers, workflow-lint]', ...head('ubuntu-24.04', ['permissions: {}']), ...steps(CI_OK_STEP)];
+  });
+  assertFinding(check(t, missingNeed), 'REQ-BLD-051', CI, 'ci-ok', 'guard');
+
+  const prMissingAlways = [
+    'name: pr',
+    'on:',
+    '  pull_request:',
+    '    types: [opened, synchronize, reopened, edited]',
+    'permissions: {}',
+    'jobs:',
+    '  pr-base:',
+    '    runs-on: ubuntu-26.04',
+    '    permissions:',
+    '      contents: read',
+    '    steps:',
+    '      - run: npm test',
+    '  pr-ok:',
+    '    needs: [pr-base]',
+    '    runs-on: ubuntu-26.04',
+    '    permissions: {}',
+    '    steps:',
+    '      - run: echo ok',
+    '',
+  ].join('\n');
+  assertFinding(check(t, { ...tree(), '.github/workflows/pr.yml': prMissingAlways }), 'REQ-BLD-051', '.github/workflows/pr.yml', 'pr-ok', 'always()');
+
+  assertPasses(checkWorkflows(REPO_ROOT), 'REQ-BLD-051', [CI, '.github/workflows/pr.yml']);
+
+  const bashBin = process.platform === 'win32' ? path.join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Git', 'bin', 'bash.exe') : 'bash';
+  const shell = process.platform === 'win32' && !fs.existsSync(bashBin) ? 'bash' : bashBin;
+  for (const [rel, jobId] of [
+    [CI, 'ci-ok'],
+    ['.github/workflows/pr.yml', 'pr-ok'],
+  ] as const) {
+    const doc = parseDocument(fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8')).toJS() as {
+      jobs?: Record<string, { steps?: Array<{ run?: string }> }>;
+    };
+    const script = doc.jobs?.[jobId]?.steps?.[0]?.run ?? '';
+    assert.ok(script.length > 0, `${rel}:${jobId} must define a result-check step`);
+    const okRes = spawnSync(shell, ['-c', script], { env: { ...process.env, RESULTS: 'success skipped' }, encoding: 'utf8' });
+    assert.equal(okRes.status, 0, `${jobId} must pass on success/skipped`);
+    for (const bad of ['success failure', 'success cancelled']) {
+      const badRes = spawnSync(shell, ['-c', script], { env: { ...process.env, RESULTS: bad }, encoding: 'utf8' });
+      assert.notEqual(badRes.status, 0, `${jobId} must fail on "${bad}"`);
+    }
+  }
 });

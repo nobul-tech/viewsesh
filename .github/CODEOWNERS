@@ -1,0 +1,39 @@
+# Code owners for viewsesh (RFC-0008 REQ-BLD-069, REQ-BLD-070; RFC-0015 REQ-PRC-006).
+# Tier-3 paths mirror agents/risk-tiers.json.
+
+* @nobul-jose
+
+# provenance-and-hashing
+/packages/core/src/provenance/** @nobul-jose
+
+# store-custody-and-export
+/packages/core/src/store/** @nobul-jose
+/packages/core/src/export/** @nobul-jose
+
+# dedup
+/packages/core/src/dedup/** @nobul-jose
+
+# ingest-and-parsers
+/packages/core/src/ingest/** @nobul-jose
+/packages/core/src/adapters/** @nobul-jose
+
+# electron-security
+/apps/desktop/src/main/** @nobul-jose
+/apps/desktop/src/preload/** @nobul-jose
+
+# leak-guards-and-hooks
+/tools/agent-hooks/** @nobul-jose
+/fixtures/** @nobul-jose
+/.guard-allow @nobul-jose
+/.gitignore @nobul-jose
+/.gitattributes @nobul-jose
+
+# credential-deny-and-harness-hooks
+/.claude/settings.json @nobul-jose
+/.cursor/cli.json @nobul-jose
+/.cursor/hooks.json @nobul-jose
+/.cursorignore @nobul-jose
+/.agents/hooks.json @nobul-jose
+
+# ci-and-rulesets
+/.github/** @nobul-jose
