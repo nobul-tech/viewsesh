@@ -548,7 +548,7 @@ test('REQ-PRV-022, REQ-PRV-024, REQ-PRV-027, REQ-PRV-071, REQ-PRV-083, REQ-PRV-0
   });
 });
 
-test('REQ-STO-011, REQ-PRV-015, REQ-PRV-021, REQ-PRV-023: verifyLibrary undefinedBehaviour detects tampered blob bytes, tampered record row hash, broken custody chain, and tampered external manifest', () => {
+test('REQ-STO-011, REQ-PRV-015, REQ-PRV-021: verifyLibrary undefinedBehaviour detects tampered blob bytes, tampered record row hash, broken custody chain, and tampered external manifest', () => {
   withTempDir((dir) => {
     const verifyLibrary = requireFn<(store: Core.LibraryStore, options?: Record<string, unknown>) => VerifyLibraryResultLike>(Core, 'verifyLibrary');
     const exportLibraryManifest = requireFn<(store: Core.LibraryStore, outPath?: string) => ExternalManifestLike>(Core, 'exportLibraryManifest');
@@ -625,5 +625,155 @@ test('REQ-STO-011, REQ-PRV-015, REQ-PRV-021, REQ-PRV-023: verifyLibrary undefine
     } finally {
       s4.close();
     }
+  });
+});
+
+test('REQ-DED-002, REQ-DED-003, REQ-DED-004, REQ-DED-008, REQ-DED-010, REQ-DED-011, REQ-DED-012, REQ-PRV-022, REQ-PRV-034, REQ-PRV-056, REQ-PRV-071: post-condition verifies custodyRoot, unassignedFiles, pairwise 3-version same-id with >=64B naturalKey, SQLite set relations, occurrence v1 rowHash, and re-ingest custody/secret_counts', () => {
+  withTempDir((dir) => {
+    type ExtRes = VerifyLibraryResultLike & { custodyRoot?: string; unassignedFiles?: readonly string[] };
+    type ExtMan = ExternalManifestLike & { custodyRoot?: string; unassignedFiles?: readonly string[] };
+    const verifyLib = requireFn<(s: Core.LibraryStore, o?: Record<string, unknown>) => ExtRes>(Core, 'verifyLibrary');
+    const exportMan = requireFn<(s: Core.LibraryStore, p?: string) => ExtMan>(Core, 'exportLibraryManifest');
+
+    // 1. 3-version pairwise same-id order/batching independence + >=64B naturalKey + custodyRoot + unassignedFiles
+    const [longId, vDir] = ['u'.repeat(70), path.join(dir, 'v3')];
+    const p1 = writeFileRel(vDir, 'a.jsonl', syntheticCcLine('sess-3v', longId, 'body-one'));
+    const p2 = writeFileRel(vDir, 'b.jsonl', syntheticCcLine('sess-3v', longId, 'body-two'));
+    const p3 = writeFileRel(vDir, 'c.jsonl', syntheticCcLine('sess-3v', longId, 'body-three'));
+    const unk = writeFileRel(dir, 'unassigned.jsonl', '{"unknown":"viewsesh-synthetic-fixture"}\n');
+    const run3 = (name: string, fn: (s: Core.LibraryStore) => void) => {
+      const s = Core.LibraryStore.open(path.join(dir, name, 'viewsesh.db'));
+      try {
+        fn(s);
+        const [obs, vr] = [bindStoreApi(s).listObservations({ kind: 'same-id' }), verifyLib(s)];
+        return { obs, root: vr.contentRoot, custodyRoot: vr.custodyRoot, unassignedFiles: vr.unassignedFiles };
+      } finally {
+        s.close();
+      }
+    };
+    const rFwd = run3('s-fwd', (s) => {
+      for (const f of [p1, p2, p3, unk]) Core.ingestFile(s, f, { context: CTX });
+    });
+    const rRev = run3('s-rev', (s) => {
+      for (const f of [unk, p3, p2, p1]) Core.ingestFile(s, f, { context: CTX });
+    });
+    const rDir = run3('s-dir', (s) => {
+      Core.ingestDirectory(s, vDir, { context: CTX });
+      Core.ingestFile(s, unk, { context: CTX });
+    });
+    const sortedHashes = (r: { obs: ObservationRowLike[] }) => r.obs.map((o) => o.rowHash).sort();
+    assert.equal(rFwd.obs.length, 3);
+    assert.deepEqual(sortedHashes(rFwd), sortedHashes(rRev));
+    assert.deepEqual(sortedHashes(rFwd), sortedHashes(rDir));
+    assert.equal(rFwd.obs[0].detail.natural_key, Core.capSourceValue(longId));
+    assert.deepEqual([rFwd.root, rFwd.root], [rRev.root, rDir.root]);
+    assert.match(rFwd.custodyRoot ?? '', Core.SHA256_HEX_RE);
+    assert.deepEqual(rFwd.unassignedFiles, [Core.hashBytes(fs.readFileSync(unk))]);
+
+    // 2. Occurrence v1 rowHash (null absent fields + hex OS error) + REQ-PRV-056 secret_counts + REQ-DED-010 custody entries
+    const sMeta = Core.LibraryStore.open(path.join(dir, 'meta', 'viewsesh.db'));
+    try {
+      const [api, tok, secDir] = [bindStoreApi(sMeta), `${'Bea'}${'rer'} ${'2'.repeat(24)}`, path.join(dir, 'sec-dir')];
+      writeFileRel(secDir, 's.jsonl', syntheticCcLine('sess-sec', 'u-s1', `tok ${tok}`));
+      const ing1 = Core.ingestDirectory(sMeta, secDir, { context: CTX });
+      const cust1 = sMeta.verifyCustodyChain().count;
+      const done1 = JSON.parse(ing1.acquisitionCompleted.entryJson) as { outputs: { secret_counts: Record<string, { total: number }> } };
+      assert.equal(done1.outputs.secret_counts[ing1.files[0].sha256]?.total, 1);
+      assert.equal(ing1.acquisitionCompleted.entryJson.includes(tok), false);
+      const ing2 = Core.ingestDirectory(sMeta, secDir, { context: CTX });
+      assert.equal(sMeta.verifyCustodyChain().count, cust1 + 2);
+      assert.deepEqual((JSON.parse(ing2.acquisitionCompleted.entryJson) as { outputs: { secret_counts: unknown } }).outputs.secret_counts, {});
+      const [acq, osErr] = [api.listAcquisitions()[0], 'EACCES: permission denied \u00e9'];
+      const occIn = {
+        acquisitionId: acq.id,
+        path: 'bad.jsonl',
+        type: 'file',
+        linkCount: 1,
+        outcome: 'unreadable',
+        reason: osErr,
+        reasonIsOsError: true,
+        attempts: 0,
+      };
+      const occ = api.insertOccurrence({ ...occIn, placeholder: false });
+      const h1 = { v: 1, acquisition: acq.started, file: null, set: null, path: Core.toHex('bad.jsonl'), type: 'file', link_target: null, link_count: '1' };
+      const h2 = { fs_type: null, outcome: 'unreadable', reason: Core.toHex(osErr), size_start: null, size_end: null, hash_start: null, hash_copy: null };
+      const h3 = { hash_end: null, attempts: 0, flag: null, mtime: null, ctime: null, btime: null, atime: null, owner: null, mode: null, os_file_id: null };
+      const h4 = { os_volume_id: null, xattrs: null, placeholder: false, adapter: null, adapter_version: null };
+      assert.equal(occ.rowHash, Core.hashCanonicalJson({ ...h1, ...h2, ...h3, ...h4 }));
+      const man = exportMan(sMeta);
+      assert.match(man.custodyRoot ?? '', Core.SHA256_HEX_RE);
+      assert.equal(verifyLib(sMeta, { externalManifest: { ...man, custodyRoot: '0'.repeat(64) } }).ok, false);
+    } finally {
+      sMeta.close();
+    }
+
+    // 3. SQLite source_set extends/divergent relations, same-id, and parsed observations across ingest orders
+    const mkDb = (rel: string, rows: [number, string, string][]) => {
+      const fp = path.join(dir, ...rel.split('/'));
+      fs.mkdirSync(path.dirname(fp), { recursive: true });
+      const db = new DatabaseSync(fp);
+      db.exec('CREATE TABLE items (id INTEGER PRIMARY KEY, nk TEXT, body TEXT)');
+      for (const [id, nk, body] of rows) db.prepare('INSERT INTO items (id, nk, body) VALUES (?, ?, ?)').run(id, nk, body);
+      db.close();
+      return fp;
+    };
+    const [d1, d2, d3] = [
+      mkDb('sq1/store.db', [
+        [1, 'k1', 'alpha'],
+        [2, 'k2', 'beta'],
+      ]),
+      mkDb('sq2/store.db', [
+        [1, 'k1', 'alpha'],
+        [2, 'k2', 'beta'],
+        [3, 'k3', 'gamma'],
+      ]),
+      mkDb('sq3/store.db', [
+        [1, 'k1', 'alpha'],
+        [2, 'k2', 'BETA-ALT'],
+      ]),
+    ];
+    const b1 = { byteOffset: 0, kind: 'message', role: 'user' as const, tsRaw: null, tsUtc: null, tsPrecision: 'none' as const };
+    const b2 = { tsZoneSource: 'none' as const, tsSource: 'none' as const, harnessVersion: null, sessionId: 'sq-sess', agentId: null, isSidechain: false };
+    const b3 = { parentUuid: null, logicalParentUuid: null, messageId: null, requestId: null, requestRef: null, model: null, usage: null };
+    const b4 = { rawNumbers: {}, data: null, toolCalls: [], toolResults: [], uninterpreted: [], uninterpretedPaths: [], locatorKind: 'sqlite-row' as const };
+    const fakeSetAdapter: Core.IngestAdapter = {
+      ...Core.cursorCliAdapter,
+      parseSqliteDump: (dump) => {
+        const recs: Core.ParsedRecord[] = (dump.tables.find((t) => t.name === 'items')?.rows ?? []).map((row, idx) => {
+          const [id, nk, body] = [row.cells[0].v ?? '', row.cells[1].v ?? '', row.cells[2].v ?? ''];
+          const sha = Core.hashBytes(new TextEncoder().encode(`${id}:${nk}:${body}`));
+          const loc = { table: Core.toHex('items'), rowid: id };
+          return { ...b1, ...b2, ...b3, ...b4, lineNo: idx + 1, recordSha256: sha, naturalKey: nk, locator: loc };
+        });
+        const r1 = { adapter: 'cursor-cli', adapterVersion: '0.1.0', harness: 'cursor-cli', identity: 'cursor-cli:sq-sess', sessionNativeId: 'sq-sess' };
+        const r2 = {
+          mixedSessionIds: false,
+          damaged: false,
+          records: recs,
+          observations: [{ kind: 'duplicate-key' as const, detail: { offset: '0', length: '1' } }],
+        };
+        return { ...r1, ...r2, links: [], timestampInversions: [], secrets: { patternListVersion: '1.0.0', counts: {}, total: 0 } };
+      },
+    };
+    const runSets = (name: string, ordered: string[]) => {
+      const s = Core.LibraryStore.open(path.join(dir, name, 'viewsesh.db'));
+      try {
+        for (const fp of ordered) Core.ingestFile(s, fp, { context: CTX, adapters: [fakeSetAdapter] });
+        const api = bindStoreApi(s);
+        return { rels: api.listVersionRelations(), sameId: api.listObservations({ kind: 'same-id' }), dupObs: api.listObservations({ kind: 'duplicate-key' }) };
+      } finally {
+        s.close();
+      }
+    };
+    const [sqFwd, sqRev] = [runSets('sq-fwd', [d1, d2, d3]), runSets('sq-rev', [d3, d2, d1])];
+    const sig = (rows: VersionRelationRowLike[]) => rows.map((r) => [r.aKey, r.bKey, r.kind, r.firstDiff, r.rowHash]);
+    assert.equal(sqFwd.rels.length, 3);
+    assert.deepEqual(sig(sqFwd.rels), sig(sqRev.rels));
+    assert.equal(sqFwd.rels.filter((r) => r.kind === 'extends').length, 1);
+    assert.equal(
+      sqFwd.rels.filter((r) => r.kind === 'divergent').every((r) => r.firstDiff?.includes('"rowid":"2"') === true),
+      true,
+    );
+    assert.ok(sqFwd.sameId.length >= 1 && sqFwd.dupObs.length >= 1);
   });
 });
