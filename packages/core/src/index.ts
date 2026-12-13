@@ -1,4 +1,4 @@
-// Public API barrel for @viewsesh/core (Wave 5A: paths, provenance/hash, store).
+// Public API barrel for @viewsesh/core (paths, provenance/hash, store, logging).
 
 export {
   APP_DIR_NAME,

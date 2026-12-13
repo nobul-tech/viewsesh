@@ -1,6 +1,5 @@
 // RFC-0013 structured UTF-8 JSON Lines product logger (REQ-LOG-001..041, REQ-SEC-020, 048, 500..527).
 // Plain Node TypeScript, zero external dependencies, zero direct node:crypto imports (PRV-4).
-
 import fs from 'node:fs/promises';
 import { release as getOsRelease } from 'node:os';
 import path from 'node:path';
@@ -24,7 +23,7 @@ export type LogAttrType = 'count' | 'bytes' | 'ms' | 'bool' | 'enum' | 'version'
 export type LogAttrSource = 'measured' | 'hash' | 'fixed-list' | 'runtime-version';
 export const ALLOWED_ATTR_SOURCES: ReadonlySet<LogAttrSource> = new Set(['measured', 'hash', 'fixed-list', 'runtime-version']);
 export type LogLocatorKind = 'line' | 'sqlite-row' | 'sqlite-kv' | 'file' | 'json';
-export type LogAttrSpec = Readonly<{ type: LogAttrType; source?: LogAttrSource; optional?: boolean; values?: readonly string[] }>;
+export type LogAttrSpec = Readonly<{ type: LogAttrType; source: LogAttrSource; optional?: boolean; values?: readonly string[] }>;
 export type LogTarget = Readonly<{ kind: 'library'; libraryRoot: string }> | Readonly<{ kind: 'state'; stateDir: string }>;
 export type LogOsInfo = Readonly<{ platform: Platform; arch: 'arm64' | 'x64' | 'ia32' | 'arm'; release: string }>;
 export type LogLocator = Readonly<{ kind: LogLocatorKind; line?: number; byte_offset?: number; rowid?: number; key_sha256?: string }>;
@@ -86,8 +85,18 @@ export const ALL_PROCESS_KINDS: readonly ProcessKind[] = ALL;
 
 const ws = (s: string): readonly string[] => s.split(' ');
 const wordSet = (s: string): ReadonlySet<string> => new Set(ws(s));
-const a = (type: LogAttrType, optional = false): LogAttrSpec => (optional ? { type, optional: true } : { type });
-const en = (values: readonly string[], optional = false): LogAttrSpec => (optional ? { type: 'enum', values, optional: true } : { type: 'enum', values });
+const sourceOf = (t: LogAttrType): LogAttrSource =>
+  t === 'version' || t === 'os'
+    ? 'runtime-version'
+    : t === 'sha256' || t === 'id'
+      ? 'hash'
+      : t === 'enum' || t === 'bool' || t === 'error' || t === 'frames'
+        ? 'fixed-list'
+        : 'measured';
+const a = (type: LogAttrType, optional = false): LogAttrSpec =>
+  optional ? { type, source: sourceOf(type), optional: true } : { type, source: sourceOf(type) };
+const en = (values: readonly string[], optional = false): LogAttrSpec =>
+  optional ? { type: 'enum', source: 'fixed-list', values, optional: true } : { type: 'enum', source: 'fixed-list', values };
 const ev = <N extends string>(name: N, level: LogLevel, senders: readonly ProcessKind[], attrs: Record<string, LogAttrSpec>) =>
   ({ name, level, senders, attrs }) as const;
 const SIGS = ws('SIGHUP SIGINT SIGQUIT SIGILL SIGTRAP SIGABRT SIGBUS SIGFPE SIGKILL SIGSEGV SIGPIPE SIGTERM');
@@ -131,20 +140,13 @@ type ParsedRelay =
   | { ok: false; reason: RelayRejectReason };
 
 const UTF8 = new TextEncoder();
-const HEX32_RE = /^[0-9a-f]{32}$/;
-const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const [HEX32_RE, DATE_RE, OS_REL_RE, FRAME_REL_RE] = [/^[0-9a-f]{32}$/, /^(\d{4})-(\d{2})-(\d{2})$/, /^[0-9A-Za-z._-]{1,32}$/, /^[A-Za-z0-9._/-]+:\d+:\d+$/];
 const SEMVER_RE =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
-const OS_REL_RE = /^[0-9A-Za-z._-]{1,32}$/;
-const FRAME_REL_RE = /^[A-Za-z0-9._/-]+:\d+:\d+$/;
 const STACK_LINE_RE = /^\s*at\s+(?:.*?\()?(.*?):(\d+):(\d+)\)?\s*$/;
 const [MS_PER_DAY, MAX_COLLISION_ATTEMPTS, MAX_FRAMES] = [86_400_000, 10_000, 16];
-
-const PLATFORMS = wordSet('darwin win32 linux');
-const ARCHES = wordSet('arm64 x64 ia32 arm');
-const LOCATOR_KINDS = wordSet('line sqlite-row sqlite-kv file json');
-const ALL_PROC_SET: ReadonlySet<string> = new Set(ALL);
-const RELAY_KEYS = wordSet('v ts level sev proc pid run job event attrs');
+const [PLATFORMS, ARCHES, LOCATOR_KINDS] = [wordSet('darwin win32 linux'), wordSet('arm64 x64 ia32 arm'), wordSet('line sqlite-row sqlite-kv file json')];
+const [ALL_PROC_SET, RELAY_KEYS] = [new Set<string>(ALL), wordSet('v ts level sev proc pid run job event attrs')];
 const OBJ_KEYS: Readonly<Record<'os' | 'locator' | 'error', ReadonlySet<string>>> = {
   os: wordSet('platform arch release'),
   locator: wordSet('kind line byte_offset rowid key_sha256'),
@@ -180,7 +182,10 @@ function parseDateMs(s: string): number | null {
   const dt = new Date(Date.UTC(y, mo - 1, d));
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d ? dt.getTime() : null;
 }
-
+const DEFAULT_TIMER_OPS: LoggerTimerOps = {
+  setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
+  clearTimeout: (h) => globalThis.clearTimeout(h as ReturnType<typeof setTimeout>),
+};
 const DEFAULT_FS_OPS: LoggerFsOps = {
   mkdir: (dir, opts) => fs.mkdir(dir, opts),
   open: async (filePath, flags, mode) => {
@@ -188,7 +193,7 @@ const DEFAULT_FS_OPS: LoggerFsOps = {
     const write = async (data: Uint8Array): Promise<void> => {
       for (let off = 0; off < data.byteLength; ) {
         const { bytesWritten } = await h.write(data, off, data.byteLength - off);
-        if (bytesWritten <= 0) throw new Error('Short write (0 bytes written) while appending product log record');
+        if (bytesWritten <= 0) throw new Error('Short write (0 bytes) appending log record; check disk space and retry.');
         off += bytesWritten;
       }
     };
@@ -203,7 +208,6 @@ const unlinkIfPresent = (fsOps: LoggerFsOps, p: string): Promise<boolean> =>
     () => true,
     (err: unknown) => (errCode(err) === 'ENOENT' ? false : Promise.reject(err)),
   );
-
 const SCALAR_OK: Record<string, (v: unknown, s: LogAttrSpec) => boolean> = {
   count: isNonNeg,
   bytes: isNonNeg,
@@ -226,7 +230,6 @@ const ERR_CHECKS: readonly (readonly [string, (v: unknown) => boolean])[] = [
   ['syscall', (v) => isStrIn(v, ERROR_SYSCALLS)],
   ['errno', (v) => typeof v === 'number' && Number.isSafeInteger(v)],
 ];
-
 function validateSingleAttr(event: LogEventName, key: string, spec: LogAttrSpec, value: unknown): unknown {
   const fail = (d: string): Error => new Error(`Invalid attribute "${event}.${key}": ${d}; match RFC-0013 "${spec.type}" schema.`);
   const scalar = SCALAR_OK[spec.type];
@@ -260,21 +263,17 @@ function validateSingleAttr(event: LogEventName, key: string, spec: LogAttrSpec,
   return out;
 }
 
-/** Resolves the permitted `logs/` directory for an open library or `state` role (REQ-LOG-017, REQ-LOG-018, REQ-SEC-020).
- * @pre `target` names a non-empty absolute `libraryRoot` or `stateDir` for `platform` without NUL bytes.
- * @post Returns `<root>/logs` using platform path semantics without performing filesystem I/O.
- * @undefinedBehaviour Throws `Error` when the base path is empty, relative, or contains NUL bytes. */
+/** Resolves the permitted `logs/` directory for an open library or `state` role (REQ-LOG-017, REQ-LOG-018, REQ-SEC-020). @pre `target` names a non-empty absolute `libraryRoot` or `stateDir` without NUL bytes.
+ * @post Returns `<root>/logs` using platform path semantics without filesystem I/O. @undefinedBehaviour Throws `Error` when the base path is empty, relative, or contains NUL bytes. */
 export function resolveLogDirectory(target: LogTarget, platform: Platform = defPlatform()): string {
   const base = target.kind === 'library' ? target.libraryRoot : target.stateDir;
   const p = platform === 'win32' ? path.win32 : path.posix;
   if (typeof base !== 'string' || base.length === 0 || base.includes('\0') || !p.isAbsolute(base))
-    throw new Error(`resolveLogDirectory requires an absolute ${target.kind} base path without NUL bytes.`);
+    throw new Error(`Invalid ${target.kind} base path; pass an absolute path without NUL bytes.`);
   return p.join(base, 'logs');
 }
-/** Parses an RFC-0013 product log filename into date, writer process kind, PID, and collision sequence (REQ-LOG-025, REQ-LOG-041).
- * @pre `fileName` is a single basename string.
- * @post Returns parsed components iff `fileName` matches `viewsesh-<YYYY-MM-DD>-<main|utility|cli>-<pid>[-<n>].jsonl` with valid calendar date and `n >= 2`; else `null`.
- * @undefinedBehaviour None. */
+/** Parses an RFC-0013 product log filename into date, writer process kind, PID, and collision sequence (REQ-LOG-025, REQ-LOG-041). @pre `fileName` is a single basename string.
+ * @post Returns parsed components iff `fileName` matches `viewsesh-<YYYY-MM-DD>-<main|utility|cli>-<pid>[-<n>].jsonl` with valid calendar date and `n >= 2`; else `null`. @undefinedBehaviour None. */
 export function parseLogFileName(fileName: string): ParsedLogFileName | null {
   const m = LOG_FILE_NAME_PATTERN.exec(fileName);
   const date = m?.[1];
@@ -282,40 +281,32 @@ export function parseLogFileName(fileName: string): ParsedLogFileName | null {
   const [pid, seq] = [Number(m[3]), m[4] !== undefined ? Number(m[4]) : null];
   return isPos(pid) && (seq === null || (Number.isSafeInteger(seq) && seq >= 2)) ? { date, proc: m[2] as WriterProcessKind, pid, sequence: seq } : null;
 }
-/** Formats a canonical RFC-0013 product log filename (REQ-LOG-041, REQ-PTH-018).
- * @pre `date` is a valid `YYYY-MM-DD` UTC date, `proc` is a writer kind, `pid` is a positive safe integer, and optional `sequence >= 2`.
- * @post Returns `viewsesh-<date>-<proc>-<pid>[-<sequence>].jsonl` matching `ENTRY_NAME_PATTERN`.
- * @undefinedBehaviour Throws `RangeError` or `Error` when any input violates its pre-condition. */
+/** Formats a canonical RFC-0013 product log filename (REQ-LOG-041, REQ-PTH-018). @pre `date` is valid `YYYY-MM-DD`, `proc` is a writer kind, `pid` is a positive safe integer, and optional `sequence >= 2`.
+ * @post Returns `viewsesh-<date>-<proc>-<pid>[-<sequence>].jsonl` matching `ENTRY_NAME_PATTERN`. @undefinedBehaviour Throws `RangeError` or `Error` when any input violates its pre-condition. */
 export function formatLogFileName(date: string, proc: WriterProcessKind, pid: number, sequence?: number): string {
   if (parseDateMs(date) === null) throw new RangeError(`Invalid UTC date "${date}"; pass YYYY-MM-DD.`);
-  if (!WRITER_PROCESS_KINDS.has(proc)) throw new Error(`Invalid writer process kind "${proc}".`);
-  if (!isPos(pid)) throw new RangeError(`Invalid PID ${pid}.`);
-  if (sequence !== undefined && (!Number.isSafeInteger(sequence) || sequence < 2)) throw new RangeError(`Invalid sequence ${sequence}.`);
+  if (!WRITER_PROCESS_KINDS.has(proc)) throw new Error(`Invalid writer process kind "${proc}"; use main, utility, or cli.`);
+  if (!isPos(pid)) throw new RangeError(`Invalid PID ${pid}; pass a positive safe integer.`);
+  if (sequence !== undefined && (!Number.isSafeInteger(sequence) || sequence < 2)) throw new RangeError(`Invalid sequence ${sequence}; pass an integer >= 2.`);
   return `viewsesh-${date}-${proc}-${pid}${sequence === undefined ? '' : `-${sequence}`}.jsonl`;
 }
-/** Formats a `Date` as an RFC-0013 millisecond-precision UTC timestamp `YYYY-MM-DDTHH:MM:SS.mmmZ` (REQ-LOG-003).
- * @pre `date` is a valid `Date` with finite epoch milliseconds and UTC year in `0000..9999`.
- * @post Returns a 24-character UTC ISO-8601 string ending in `Z`.
- * @undefinedBehaviour Throws `RangeError` when `date` is invalid or outside four-digit UTC years. */
+/** Formats a `Date` as an RFC-0013 millisecond-precision UTC timestamp `YYYY-MM-DDTHH:MM:SS.mmmZ` (REQ-LOG-003). @pre `date` is a valid `Date` with finite epoch milliseconds and UTC year in `0000..9999`.
+ * @post Returns a 24-character UTC ISO-8601 string ending in `Z`. @undefinedBehaviour Throws `RangeError` when `date` is invalid or outside four-digit UTC years. */
 export function formatUtcTimestamp(date: Date): string {
-  if (!(date instanceof Date) || !Number.isFinite(date.getTime())) throw new RangeError('formatUtcTimestamp requires a finite Date instance.');
+  if (!(date instanceof Date) || !Number.isFinite(date.getTime())) throw new RangeError('Invalid Date instance; pass a finite Date.');
   const y = date.getUTCFullYear();
-  if (y < 0 || y > 9999) throw new RangeError(`UTC year ${y} is outside 0000..9999.`);
+  if (y < 0 || y > 9999) throw new RangeError(`UTC year ${y} is out of range; pass a year in 0000..9999.`);
   return date.toISOString();
 }
-/** Computes the pseudonymous lowercase SHA-256 hex digest of a filesystem path via `hashPath` (REQ-SEC-525, PRV-4, D7141-134).
- * @pre `input` is a path string or raw OS path bytes.
- * @post Returns a 64-character lowercase SHA-256 hex digest identical to `hashPath(input)` without mutating `input`.
- * @undefinedBehaviour None. */
+/** Computes the pseudonymous lowercase SHA-256 hex digest of a filesystem path via `hashPath` (REQ-SEC-525, PRV-4, D7141-134). @pre `input` is a path string or raw OS path bytes.
+ * @post Returns a 64-character lowercase SHA-256 hex digest identical to `hashPath(input)` without mutating `input`. @undefinedBehaviour None. */
 export function hashLogPath(input: string | Uint8Array): string {
   return hashPath(input);
 }
-/** Converts a raw record locator into a log-safe RFC-0013 locator carrying only kind, numeric coordinates, and SHA-256 of locator bytes (REQ-SEC-526, REQ-SEC-049).
- * @pre `input.kind` is an allowed `LogLocatorKind` and provided coordinates are non-negative safe integers.
- * @post Returns a `LogLocator` replacing raw `keyBytes` with `key_sha256` and omitting unhashed locator text.
- * @undefinedBehaviour Throws `RangeError` if `kind` is invalid or any coordinate is negative or non-integer. */
+/** Converts a raw record locator into a log-safe RFC-0013 locator carrying only kind, numeric coordinates, and SHA-256 of locator bytes (REQ-SEC-526, REQ-SEC-049). @pre `input.kind` is an allowed `LogLocatorKind` and provided coordinates are non-negative safe integers.
+ * @post Returns a `LogLocator` replacing raw `keyBytes` with `key_sha256` and omitting unhashed locator text. @undefinedBehaviour Throws `RangeError` if `kind` is invalid or any coordinate is negative or non-integer. */
 export function sanitizeLogLocator(input: RawLocatorInput): LogLocator {
-  if (!LOCATOR_KINDS.has(input.kind)) throw new RangeError(`Invalid locator kind "${input.kind}".`);
+  if (!LOCATOR_KINDS.has(input.kind)) throw new RangeError(`Invalid locator kind "${input.kind}"; use an allowed LogLocatorKind.`);
   const out: { kind: LogLocatorKind; line?: number; byte_offset?: number; rowid?: number; key_sha256?: string } = { kind: input.kind };
   for (const [k, dst] of [
     ['line', 'line'],
@@ -324,7 +315,7 @@ export function sanitizeLogLocator(input: RawLocatorInput): LogLocator {
   ] as const) {
     const val = input[k];
     if (val === undefined) continue;
-    if (!isNonNeg(val)) throw new RangeError(`Locator ${dst} must be a non-negative safe integer; received ${val}.`);
+    if (!isNonNeg(val)) throw new RangeError(`Invalid locator ${dst} ${val}; pass a non-negative safe integer.`);
     out[dst] = val;
   }
   if (input.keyBytes !== undefined) out.key_sha256 = hashBytes(typeof input.keyBytes === 'string' ? UTF8.encode(input.keyBytes) : input.keyBytes);
@@ -340,14 +331,13 @@ function relativizeFrameFile(rawFile: string, codeRoot: string | undefined): str
       return null;
     }
   }
+  if (!path.isAbsolute(candidate)) return null;
   const rel = path.relative(path.resolve(codeRoot), path.resolve(candidate));
   const posixRel = rel.replaceAll('\\', '/');
   return rel && !rel.startsWith('..') && !path.isAbsolute(rel) && /^[A-Za-z0-9._/-]+$/.test(posixRel) && !posixRel.split('/').includes('..') ? posixRel : null;
 }
-/** Sanitizes an unknown error into allow-listed RFC-0013 error metadata and relative stack frames with zero message or raw path text (REQ-SEC-527, REQ-SEC-048).
- * @pre `err` is any thrown value; optional `codeRoot` is the application code root directory.
- * @post Returns `{ error, frames? }` holding only allow-listed `class`, `code`, `syscall`, integer `errno`, and at most 16 relative or `<external>` frames.
- * @undefinedBehaviour None; unknown classes collapse to `'Error'` and messages/external paths are stripped. */
+/** Sanitizes an unknown error into allow-listed RFC-0013 error metadata and relative stack frames with zero message or raw path text (REQ-SEC-527, REQ-SEC-048). @pre `err` is any thrown value; optional `codeRoot` is the application code root directory.
+ * @post Returns `{ error, frames? }` holding only allow-listed `class`, `code`, `syscall`, integer `errno`, and at most 16 relative or `<external>` frames. @undefinedBehaviour None; unknown classes collapse to `'Error'` and messages/external paths are stripped. */
 export function sanitizeLogError(err: unknown, codeRoot?: string): SanitizedLogError {
   const obj = typeof err === 'object' && err !== null ? (err as Record<string, unknown>) : null;
   const rawName = typeof obj?.name === 'string' ? obj.name : typeof obj?.constructor?.name === 'string' ? obj.constructor.name : 'Error';
@@ -365,23 +355,23 @@ export function sanitizeLogError(err: unknown, codeRoot?: string): SanitizedLogE
   }
   return frames.length > 0 ? { error, frames } : { error };
 }
-/** Validates structured attributes against `LOG_EVENT_REGISTRY` (REQ-LOG-004, REQ-LOG-005, REQ-LOG-006, REQ-SEC-048, REQ-SEC-525).
- * @pre `event` is a registered `LogEventName` and `attrs` is a plain object matching `LOG_EVENT_REGISTRY[event].attrs`.
- * @post Returns a validated copy with declared keys only; rejects free text, raw paths, extra keys, and relayed `version` attributes.
- * @undefinedBehaviour Throws `Error` with remediation text on unknown events, unexpected keys, missing required fields, or invalid values. */
+/** Validates structured attributes against `LOG_EVENT_REGISTRY` (REQ-LOG-004, REQ-LOG-005, REQ-LOG-006, REQ-SEC-048, REQ-SEC-525). @pre `event` is a registered `LogEventName` and `attrs` is a plain object matching `LOG_EVENT_REGISTRY[event].attrs`.
+ * @post Returns a validated copy with declared keys only; rejects free text, raw paths, extra keys, and relayed `version` attributes. @undefinedBehaviour Throws `Error` with remediation text on unknown events, unexpected keys, missing required fields, or invalid values. */
 export function validateLogAttrs(event: LogEventName, attrs: unknown, options?: { readonly relayed?: boolean }): Readonly<Record<string, unknown>> {
-  if (typeof event !== 'string' || !Object.hasOwn(LOG_EVENT_REGISTRY, event)) throw new Error(`Unknown log event "${String(event)}".`);
+  if (typeof event !== 'string' || !Object.hasOwn(LOG_EVENT_REGISTRY, event))
+    throw new Error(`Unknown log event "${String(event)}"; register it in LOG_EVENT_REGISTRY first.`);
   const def = LOG_EVENT_REGISTRY[event];
   if (options?.relayed === true && Object.values(def.attrs).some((s) => s.type === 'version'))
-    throw new Error(`Relayed event "${event}" cannot carry version (REQ-LOG-006).`);
+    throw new Error(`Relayed event "${event}" cannot carry version (REQ-LOG-006); omit version attributes from relayed events.`);
   const src = attrs === undefined ? {} : attrs;
-  if (!isPlain(src)) throw new Error(`Invalid attrs for event "${event}": expected a plain object.`);
-  for (const key of Object.keys(src)) if (!Object.hasOwn(def.attrs, key)) throw new Error(`Unexpected attribute "${key}" on event "${event}" (REQ-LOG-005).`);
+  if (!isPlain(src)) throw new Error(`Invalid attrs for event "${event}"; pass a plain object matching the event schema.`);
+  for (const key of Object.keys(src))
+    if (!Object.hasOwn(def.attrs, key)) throw new Error(`Unexpected attribute "${key}" on event "${event}" (REQ-LOG-005); remove undeclared keys.`);
   const validated: Record<string, unknown> = {};
   for (const [key, spec] of Object.entries(def.attrs)) {
     const val = src[key];
     if (val === undefined) {
-      if (!spec.optional) throw new Error(`Missing required attribute "${event}.${key}" (type: ${spec.type}).`);
+      if (!spec.optional) throw new Error(`Missing required attribute "${event}.${key}" (type: ${spec.type}); supply a valid value.`);
       continue;
     }
     validated[key] = validateSingleAttr(event, key, spec, val);
@@ -392,7 +382,8 @@ function parseRelayPayload(channel: RelayChannel, rawRecord: unknown): ParsedRel
   let parsed: unknown = rawRecord;
   try {
     const serialized = typeof rawRecord === 'string' ? rawRecord : JSON.stringify(rawRecord);
-    if (typeof serialized !== 'string' || UTF8.encode(serialized).byteLength > MAX_RELAY_RECORD_BYTES) return { ok: false, reason: 'size-limit' };
+    if (typeof serialized !== 'string') return { ok: false, reason: 'schema' };
+    if (UTF8.encode(serialized).byteLength > MAX_RELAY_RECORD_BYTES) return { ok: false, reason: 'size-limit' };
     if (typeof rawRecord === 'string') parsed = JSON.parse(rawRecord);
   } catch {
     return { ok: false, reason: 'schema' };
@@ -412,31 +403,32 @@ function parseRelayPayload(channel: RelayChannel, rawRecord: unknown): ParsedRel
     return { ok: false, reason: 'schema' };
   }
 }
-
 function normalizeConfig(o: ProductLoggerOptions) {
-  if (!WRITER_PROCESS_KINDS.has(o.proc)) throw new Error(`Process kind "${String(o.proc)}" is not a permitted log writer (REQ-LOG-010).`);
+  if (!WRITER_PROCESS_KINDS.has(o.proc))
+    throw new Error(`Process kind "${String(o.proc)}" is not a permitted log writer (REQ-LOG-010); use main, utility, or cli.`);
   const platform = o.platform ?? defPlatform();
-  if (!PLATFORMS.has(platform)) throw new Error(`Unsupported platform "${String(platform)}".`);
+  if (!PLATFORMS.has(platform)) throw new Error(`Unsupported platform "${String(platform)}"; use darwin, win32, or linux.`);
   const dir = resolveLogDirectory(o.target, platform);
   const [pid, run] = [o.pid ?? process.pid, o.run ?? genRunId()];
-  if (!isPos(pid) || !HEX32_RE.test(run)) throw new RangeError('Invalid logger PID or 32-hex run ID.');
-  if (o.appVersion.length > 64 || !SEMVER_RE.test(o.appVersion)) throw new Error(`Invalid SemVer appVersion "${o.appVersion}".`);
+  if (!isPos(pid) || !HEX32_RE.test(run)) throw new RangeError('Invalid PID or run ID; pass a positive PID and 32 lowercase hex chars.');
+  if (o.appVersion.length > 64 || !SEMVER_RE.test(o.appVersion)) throw new Error(`Invalid SemVer appVersion "${o.appVersion}"; pass SemVer <= 64 chars.`);
   const buildDirty = o.buildHash.endsWith('-dirty');
   const buildHash = buildDirty ? o.buildHash.slice(0, -6) : o.buildHash;
-  if (!SHA256_HEX_RE.test(buildHash)) throw new Error('Invalid buildHash; expected 64 lowercase hex characters.');
+  if (!SHA256_HEX_RE.test(buildHash)) throw new Error('Invalid buildHash; pass 64 lowercase hex characters (optional -dirty).');
   const [arch, release] = [o.arch ?? defArch(), o.osRelease ?? cleanRel(getOsRelease())];
-  if (!ARCHES.has(arch) || !OS_REL_RE.test(release)) throw new Error('Invalid OS arch or release metadata.');
+  if (!ARCHES.has(arch) || !OS_REL_RE.test(release)) throw new Error('Invalid OS arch or release; pass supported arch and <= 32-char release.');
   const [maxFile, maxDir, retDays, graceMs] = [
     o.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES,
     o.maxDirBytes ?? DEFAULT_MAX_DIR_BYTES,
     o.retentionDays ?? DEFAULT_RETENTION_DAYS,
     o.activeGraceMs ?? DEFAULT_ACTIVE_GRACE_MS,
   ];
-  if (!isPos(maxFile) || !isPos(maxDir) || !isNonNeg(retDays) || !isNonNeg(graceMs)) throw new RangeError('Invalid cap or retention option.');
+  if (!isPos(maxFile) || !isPos(maxDir) || !isNonNeg(retDays) || !isNonNeg(graceMs))
+    throw new RangeError('Invalid cap or retention option; pass positive byte caps and non-negative retention values.');
   const id = { proc: o.proc, pid, run, ver: o.appVersion, buildHash, buildDirty };
   const env = { platform, osInfo: { platform, arch, release } as LogOsInfo };
   const lim = { maxFile, maxDir, retDays, graceMs };
-  const io = { now: o.now ?? (() => new Date()), fs: o.fsOps ?? DEFAULT_FS_OPS, sink: o.debugSink };
+  const io = { now: o.now ?? (() => new Date()), fs: o.fsOps ?? DEFAULT_FS_OPS, timers: o.timerOps ?? DEFAULT_TIMER_OPS, sink: o.debugSink };
   return { dir, cfg: { id, env, lim, io } };
 }
 type LoggerConfig = ReturnType<typeof normalizeConfig>['cfg'];
@@ -454,21 +446,18 @@ export class ProductLogger {
     capped: false,
     closed: false,
   };
-  #prunedDirs = new Map<string, string>();
+  #timer: LoggerTimerHandle | null = null;
   #throttles = new Map<string, ThrottleState>();
   #queue: Promise<unknown> = Promise.resolve();
 
-  /** Constructs a `ProductLogger` without opening a log file until `open()` or the first write (REQ-LOG-010, REQ-CLI-112).
-   * @pre `options.proc` is in `WRITER_PROCESS_KINDS`, `options.target` is a valid `LogTarget`, `options.appVersion` is SemVer 2.0.0 (`<= 64` chars), and `options.buildHash` is 64-hex SHA-256 (optional `-dirty`).
-   * @post Initializes in-memory writer state, caps, retention parameters, and injectable clock without writing files.
-   * @undefinedBehaviour Throws `Error` or `RangeError` for non-writer process kinds or invalid options. */
+  /** Constructs a `ProductLogger` without opening a log file until `open()` or the first write (REQ-LOG-010, REQ-CLI-112). @pre `options.proc` is in `WRITER_PROCESS_KINDS`, `options.target` is valid, `appVersion` is SemVer `<= 64` chars, and `buildHash` is 64-hex SHA-256.
+   * @post Initializes in-memory writer state, caps, retention parameters, and injectable clock without writing files. @undefinedBehaviour Throws `Error` or `RangeError` for non-writer process kinds or invalid options. */
   constructor(options: ProductLoggerOptions) {
     const { cfg, dir } = normalizeConfig(options);
     this.#cfg = cfg;
     this.#s.verbose = options.verbose === true;
     this.#s.dir = dir;
   }
-
   get currentFilePath(): string | null {
     return this.#s.filePath;
   }
@@ -481,23 +470,16 @@ export class ProductLogger {
   get runId(): string {
     return this.#cfg.id.run;
   }
-
-  /** Returns whether in-memory verbose (`debug`) logging is enabled (REQ-LOG-008).
-   * @pre None.
-   * @post Returns current in-memory verbose flag without reading disk.
-   * @undefinedBehaviour None. */
+  /** Returns whether in-memory verbose (`debug`) logging is enabled (REQ-LOG-008). @pre None.
+   * @post Returns current in-memory verbose flag without reading disk. @undefinedBehaviour None. */
   isVerbose(): boolean {
     return this.#s.verbose;
   }
-
-  /** Toggles in-memory verbose (`debug`) logging without writing any state file (REQ-LOG-008).
-   * @pre `enabled` is a boolean.
-   * @post Updates only the in-memory verbose flag.
-   * @undefinedBehaviour None. */
+  /** Toggles in-memory verbose (`debug`) logging without writing any state file (REQ-LOG-008). @pre `enabled` is a boolean.
+   * @post Updates only the in-memory verbose flag. @undefinedBehaviour None. */
   setVerbose(enabled: boolean): void {
     this.#s.verbose = Boolean(enabled);
   }
-
   #enqueue<T>(fn: () => Promise<T>): Promise<T> {
     const next = this.#queue.then(fn, fn);
     this.#queue = next.catch(() => undefined);
@@ -516,7 +498,7 @@ export class ProductLogger {
     return r as LogRecord;
   }
   async #append(record: LogRecord, flushFatal = false): Promise<void> {
-    if (!this.#s.handle) throw new Error('Internal logger error: attempted write with no open log file.');
+    if (!this.#s.handle) throw new Error('Attempted write with no open log file; call open() before appending.');
     const line = `${JSON.stringify(record)}\n`;
     const bytes = UTF8.encode(line);
     await this.#s.handle.write(bytes);
@@ -524,7 +506,24 @@ export class ProductLogger {
     this.#cfg.io.sink?.(line);
     if (flushFatal) await this.#s.handle.sync().catch((e: unknown) => (errCode(e) === 'ERR_ACCESS_DENIED' ? undefined : Promise.reject(e)));
   }
+  #clearTimer(): void {
+    if (this.#timer !== null) {
+      this.#cfg.io.timers.clearTimeout(this.#timer);
+      this.#timer = null;
+    }
+  }
+  #armMidnightTimer(todayDate: string, nowMs: number): void {
+    this.#clearTimer();
+    const dayMs = parseDateMs(todayDate);
+    if (dayMs === null) return;
+    const delay = Math.max(1, dayMs + MS_PER_DAY - nowMs);
+    this.#timer = this.#cfg.io.timers.setTimeout(() => {
+      void this.checkRollover();
+    }, delay);
+    this.#timer.unref?.();
+  }
   async #flushAndClose(nowDate: Date, movedToDir?: string): Promise<void> {
+    this.#clearTimer();
     await this.#flushThrottlesLocked(nowDate);
     if (movedToDir !== undefined && !this.#s.capped) await this.#append(this.#record('log.moved', { dir_sha256: hashPath(movedToDir) }, nowDate));
     const h = this.#s.handle;
@@ -535,13 +534,12 @@ export class ProductLogger {
     await this.#append(this.#record('log.capped', { reason, bytes }, nowDate));
     this.#s.capped = true;
   }
-
   async #pruneDirectory(dir: string, todayDate: string, nowMs: number, ownName: string): Promise<void> {
     const todayMs = parseDateMs(todayDate);
     if (todayMs === null) return;
     const { fs: fsOps } = this.#cfg.io;
     const { maxDir, retDays, graceMs } = this.#cfg.lim;
-    const names = await fsOps.readdir(dir).catch(() => [] as string[]);
+    const names = await fsOps.readdir(dir).catch((e: unknown) => (errCode(e) === 'ENOENT' ? ([] as string[]) : Promise.reject(e)));
     const kept: Array<{ name: string; parsed: ParsedLogFileName; size: number; mtimeMs: number }> = [];
     const pruned: Array<{ date: string; proc: WriterProcessKind; bytes: number; reason: 'age' | 'size' }> = [];
     for (const name of names) {
@@ -573,7 +571,6 @@ export class ProductLogger {
     for (const p of pruned) await this.#append(this.#record('log.pruned', p, nowDate));
     if (totalBytes > maxDir) await this.#capFile('dir-cap', totalBytes, nowDate);
   }
-
   async #openLocked(): Promise<string> {
     if (this.#s.closed) throw new Error('ProductLogger is closed; create a new logger instance before opening.');
     const nowDate = this.#cfg.io.now();
@@ -591,18 +588,15 @@ export class ProductLogger {
         if (errCode(err) !== 'EEXIST') throw err;
       }
     }
-    if (!handle) throw new Error(`Could not create exclusive log file after ${MAX_COLLISION_ATTEMPTS} attempts.`);
+    if (!handle) throw new Error(`Could not create exclusive log file after ${MAX_COLLISION_ATTEMPTS} attempts; clean stale log collisions.`);
     Object.assign(this.#s, { handle, filePath, fileDate: todayDate, fileBytes: 0, capped: false });
+    this.#armMidnightTimer(todayDate, nowDate.getTime());
     const { id, env } = this.#cfg;
     const openAttrs = { version: id.ver, build_hash: id.buildHash, ...(id.buildDirty ? { dirty: true } : {}), os: env.osInfo, proc: id.proc };
     await this.#append(this.#record('log.opened', openAttrs, nowDate));
-    if (this.#prunedDirs.get(this.#s.dir) !== todayDate) {
-      this.#prunedDirs.set(this.#s.dir, todayDate);
-      await this.#pruneDirectory(this.#s.dir, todayDate, nowDate.getTime(), this.#pathApi().basename(filePath));
-    }
+    await this.#pruneDirectory(this.#s.dir, todayDate, nowDate.getTime(), this.#pathApi().basename(filePath));
     return filePath;
   }
-
   async #writeValidatedLocked(event: LogEventName, attrs: Readonly<Record<string, unknown>>, m?: RecordMeta): Promise<LogWriteResult> {
     if (this.#s.closed) return { written: false, reason: 'closed' };
     const { level } = LOG_EVENT_REGISTRY[event];
@@ -623,7 +617,6 @@ export class ProductLogger {
     if (this.#s.fileBytes >= this.#cfg.lim.maxFile) await this.#capFile('file-cap', this.#s.fileBytes, nowDate);
     return { written: true, record };
   }
-
   async #flushThrottlesLocked(nowDate: Date, onlyBeforeSec?: number): Promise<void> {
     if (this.#s.closed || !this.#s.handle) return;
     for (const [key, st] of this.#throttles) {
@@ -631,40 +624,34 @@ export class ProductLogger {
       if (st.dropped > 0) {
         const dropped = st.dropped;
         st.dropped = 0;
-        if (!this.#s.capped) await this.#append(this.#record('log.relay-throttled', { sender_proc: st.proc, dropped }, nowDate));
+        if (!this.#s.capped) {
+          await this.#append(this.#record('log.relay-throttled', { sender_proc: st.proc, dropped }, nowDate));
+          if (this.#s.fileBytes >= this.#cfg.lim.maxFile) await this.#capFile('file-cap', this.#s.fileBytes, nowDate);
+        }
       }
       if (onlyBeforeSec !== undefined) this.#throttles.delete(key);
     }
   }
-
-  /** Opens the writer's exclusive log file in the active `logs/` directory, writes `log.opened`, prunes expired/over-cap logs, and enforces the directory cap (REQ-LOG-015..018, 022..025, 035, 037, 040, 041, REQ-SEC-500, 501).
-   * @pre Writer is not closed.
-   * @post Ensures `logs/` (`0o700`), exclusively creates `viewsesh-<date>-<proc>-<pid>[-<n>].jsonl` (`0o600`), writes `log.opened`, prunes eligible logs with `log.pruned`, and caps if still over dir cap.
-   * @undefinedBehaviour Rejects with `Error` if the logger is closed or filesystem creation fails. */
+  /** Opens the writer's exclusive log file in the active `logs/` directory, writes `log.opened`, arms the UTC-midnight timer, prunes expired/over-cap logs, and enforces the directory cap (REQ-LOG-015..018, 022..025, 034, 035, 037, 040, 041, REQ-SEC-500, 501). @pre Writer is not closed.
+   * @post Ensures `logs/` (`0o700`), exclusively creates `viewsesh-<date>-<proc>-<pid>[-<n>].jsonl` (`0o600`), writes `log.opened`, prunes with `log.pruned`, and caps if still over dir cap. @undefinedBehaviour Rejects with `Error` if closed or filesystem creation fails. */
   open(): Promise<string> {
     return this.#enqueue(() => this.#openLocked());
   }
-
-  /** Writes one schema-validated structured log record to the active log file (REQ-LOG-001..008, 020, 021, 028, 034, 038).
-   * @pre `event` is registered in `LOG_EVENT_REGISTRY`, `attrs` matches its schema, and optional `job` is 32 lowercase hex chars.
-   * @post Handles UTC date rollover, debug filtering, 16 MiB cap (`log.capped`), and `fatal` flushing (`REQ-LOG-028`), writing one BOM-free UTF-8 JSON line ending in `\n`.
-   * @undefinedBehaviour Rejects with `Error` on validation failures or non-`ERR_ACCESS_DENIED` fatal flush errors. */
+  /** Writes one schema-validated structured log record to the active log file (REQ-LOG-001..008, 020, 021, 028, 034, 038). @pre `event` is registered in `LOG_EVENT_REGISTRY`, `attrs` matches its schema, and optional `job` is 32 lowercase hex chars.
+   * @post Handles UTC date rollover, debug filtering, 16 MiB cap (`log.capped`), and `fatal` flushing (`REQ-LOG-028`), writing one BOM-free UTF-8 JSON line ending in `\n`. @undefinedBehaviour Rejects with `Error` on validation failures or non-`ERR_ACCESS_DENIED` fatal flush errors. */
   log(event: LogEventName, attrs?: Readonly<Record<string, unknown>>, options?: { readonly job?: string }): Promise<LogWriteResult> {
     return this.#enqueue(async () => {
       const validated = validateLogAttrs(event, attrs);
-      if (options?.job !== undefined && !HEX32_RE.test(options.job)) throw new RangeError('Invalid job ID; expected 32 lowercase hex characters.');
+      if (options?.job !== undefined && !HEX32_RE.test(options.job)) throw new RangeError('Invalid job ID; pass 32 lowercase hex characters.');
       const { proc, pid, run } = this.#cfg.id;
       return this.#writeValidatedLocked(event, validated, options?.job !== undefined ? { proc, pid, run, job: options.job } : undefined);
     });
   }
-
-  /** Validates, rate-limits, stamps, and writes a relayed record from a non-writer child process (REQ-LOG-012..014, 033, 039).
-   * @pre `channel.proc` is a valid `ProcessKind` and `channel.pid` is a positive safe integer.
-   * @post Stamps `proc`/`pid` from `channel`, keeps valid `run`, enforces 4 KiB cap, sender allow-list, schema validation, and 100/s rate limit, logging `log.relay-rejected` or `log.relay-throttled`.
-   * @undefinedBehaviour Rejects with `Error` if `channel` is malformed; malformed `rawRecord` payloads drop safely with `log.relay-rejected`. */
+  /** Validates, rate-limits, stamps, and writes a relayed record from a non-writer child process (REQ-LOG-012..014, 033, 039). @pre `channel.proc` is a valid `ProcessKind` and `channel.pid` is a positive safe integer.
+   * @post Stamps `proc`/`pid` from `channel`, keeps valid `run`, enforces 4 KiB cap, sender allow-list, schema validation, and 100/s rate limit, logging `log.relay-rejected` or `log.relay-throttled`. @undefinedBehaviour Rejects with `Error` if `channel` is malformed; malformed payloads drop safely with `log.relay-rejected`. */
   relay(channel: RelayChannel, rawRecord: unknown): Promise<LogWriteResult> {
     return this.#enqueue(async () => {
-      if (!ALL_PROC_SET.has(channel.proc) || !isPos(channel.pid)) throw new Error('Invalid relay channel.');
+      if (!ALL_PROC_SET.has(channel.proc) || !isPos(channel.pid)) throw new Error('Invalid relay channel; pass a valid ProcessKind and positive PID.');
       if (this.#s.closed) return { written: false, reason: 'closed' };
       await this.#openLocked();
       const nowDate = this.#cfg.io.now();
@@ -689,26 +676,21 @@ export class ProductLogger {
       return this.#writeValidatedLocked(res.event, res.attrs, { proc: channel.proc, pid: channel.pid, run: res.run, ...(res.job ? { job: res.job } : {}) });
     });
   }
-
-  /** Moves logging to a new library or state `logs/` target (REQ-LOG-017, REQ-LOG-018, REQ-LOG-019, REQ-SEC-020).
-   * @pre `target` is a valid `LogTarget` and the logger is not closed.
-   * @post Writes `log.moved` with `hashPath(newDir)` unless capped, closes the old file, switches to `<target>/logs`, and opens a new file starting with `log.opened`.
-   * @undefinedBehaviour Rejects with `Error` when `target` is invalid or the logger is closed. */
+  /** Moves logging to a new library or state `logs/` target (REQ-LOG-017, REQ-LOG-018, REQ-LOG-019, REQ-LOG-035, REQ-SEC-020). @pre `target` is a valid `LogTarget` and the logger is not closed.
+   * @post Writes `log.moved` with `hashPath(newDir)` unless capped, closes the old file, switches to `<target>/logs`, and opens a new file starting with `log.opened` and dir-cap check. @undefinedBehaviour Rejects with `Error` when `target` is invalid or the logger is closed. */
   setTarget(target: LogTarget): Promise<string> {
     return this.#enqueue(async () => {
       if (this.#s.closed) throw new Error('ProductLogger is closed; create a new logger instance before changing target.');
       const nextDir = resolveLogDirectory(target, this.#cfg.env.platform);
-      if (nextDir === this.#s.dir && this.#s.handle && this.#s.filePath) return this.#s.filePath;
+      const todayDate = formatUtcTimestamp(this.#cfg.io.now()).slice(0, 10);
+      if (nextDir === this.#s.dir && this.#s.handle && this.#s.filePath && this.#s.fileDate === todayDate) return this.#s.filePath;
       if (this.#s.handle) await this.#flushAndClose(this.#cfg.io.now(), nextDir);
       this.#s.dir = nextDir;
       return this.#openLocked();
     });
   }
-
-  /** Closes the active log file if the UTC calendar date has advanced (REQ-LOG-034).
-   * @pre None.
-   * @post Closes the active file without opening a new file when current UTC date differs from the open file's date; returns `true` iff closed.
-   * @undefinedBehaviour None. */
+  /** Closes the active log file if the UTC calendar date has advanced (REQ-LOG-034). @pre None.
+   * @post Closes the active file without opening a new file when current UTC date differs from the open file's date; returns `true` iff closed. @undefinedBehaviour None. */
   checkRollover(): Promise<boolean> {
     return this.#enqueue(async () => {
       if (this.#s.closed || !this.#s.handle || !this.#s.fileDate) return false;
@@ -718,19 +700,13 @@ export class ProductLogger {
       return true;
     });
   }
-
-  /** Flushes pending writes and emits any buffered `log.relay-throttled` summaries (REQ-LOG-039).
-   * @pre None.
-   * @post Ensures all queued writes and pending throttle summaries are written to the active file.
-   * @undefinedBehaviour None. */
+  /** Flushes pending writes and emits any buffered `log.relay-throttled` summaries (REQ-LOG-039). @pre None.
+   * @post Ensures all queued writes and pending throttle summaries are written to the active file. @undefinedBehaviour None. */
   flush(): Promise<void> {
     return this.#enqueue(() => this.#flushThrottlesLocked(this.#cfg.io.now()));
   }
-
-  /** Flushes pending throttle summaries and closes the active file handle (REQ-LOG-039).
-   * @pre None.
-   * @post Closes the open file handle idempotently and marks the logger closed so later writes return `{ written: false, reason: 'closed' }`.
-   * @undefinedBehaviour None. */
+  /** Flushes pending throttle summaries, clears the rollover timer, and closes the active file handle (REQ-LOG-034, REQ-LOG-039). @pre None.
+   * @post Closes the open file handle idempotently and marks the logger closed so later writes return `{ written: false, reason: 'closed' }`. @undefinedBehaviour None. */
   close(): Promise<void> {
     return this.#enqueue(async () => {
       if (this.#s.closed) return;
@@ -739,11 +715,8 @@ export class ProductLogger {
     });
   }
 }
-
-/** Creates a `ProductLogger` instance for a permitted writer process kind (REQ-LOG-010).
- * @pre `options` satisfies `ProductLogger` constructor pre-conditions.
- * @post Returns a new `ProductLogger` configured with `options`.
- * @undefinedBehaviour Propagates `ProductLogger` constructor validation errors. */
+/** Creates a `ProductLogger` instance for a permitted writer process kind (REQ-LOG-010). @pre `options` satisfies `ProductLogger` constructor pre-conditions.
+ * @post Returns a new `ProductLogger` configured with `options`. @undefinedBehaviour Propagates `ProductLogger` constructor validation errors. */
 export function createProductLogger(options: ProductLoggerOptions): ProductLogger {
   return new ProductLogger(options);
 }
