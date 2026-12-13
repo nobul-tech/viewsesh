@@ -1,0 +1,34 @@
+# Deterministic offline harness evaluation and status workflow (RFC-0014; Turn 13 commander decision: no Anthropic OIDC/API or billed calls in CI).
+name: harness-eval
+
+on:
+  push:
+    branches: [main]
+    paths: ['agents/**', '**/AGENTS.md', '**/CLAUDE.md', 'docs/design-principles.md', 'REVIEW.md', '.claude/**', '.cursor/**', '.cursorignore', '.agents/**', 'docs/engineering/context-profiles.md', 'docs/engineering/rfc-summary.md', 'docs/engineering/agentic-development.md', 'tools/agent-hooks/**', 'tools/agent-sync/**', 'tools/agent-gates/**', 'tools/md-lint/**', 'tools/harness-eval/**', '.github/workflows/harness-eval.yml']
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: harness-eval-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  harness-eval:
+    name: harness-eval
+    if: github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form
+      - name: Run deterministic harness evaluation
+        run: npm run harness:eval -- --json
+      - name: Print offline harness status report
+        run: npm run harness:status -- --offline

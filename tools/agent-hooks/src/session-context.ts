@@ -5,6 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { formatOfflineStatusReport } from '../../harness-eval/src/status.ts';
 
 import {
   type AgyHookResult,
@@ -135,6 +136,11 @@ function buildTopLevelContext(repoRoot: string): string {
   const profiles = readContextProfilesSummary(repoRoot);
   if (profiles.length > 0) {
     sections.push(`Context profiles (docs/engineering/context-profiles.md):\n${profiles.join('\n')}`);
+  }
+  const commonDir = gitCommonDir(repoRoot);
+  if (commonDir !== null) {
+    const status = formatOfflineStatusReport(path.join(commonDir, 'viewsesh', 'harness-eval', 'status.json')).trimEnd();
+    if (status !== '') sections.push(status);
   }
   const latest = readLatestProgressEntry(repoRoot);
   if (latest !== '') {

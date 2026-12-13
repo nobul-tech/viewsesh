@@ -121,3 +121,81 @@ test('REQ-HRN-279 REQ-HRN-012 REQ-HRN-044 session-context --via agy subagent inj
   assert.deepEqual([bad.exitCode, bad.stdout], [0, '']);
   assert.ok(bad.stderr.length > 0 && !bad.stderr.includes(EMAIL) && !bad.stderr.includes(HOME));
 });
+
+test('REQ-HRN-244 session-context prints offline harness status from status.json for absent, fresh, and stale snapshots within 10,000 chars', (t) => {
+  const root = setupRepo(t, 'sc-hstat-', { 'docs/features.json': '{"features":[]}' });
+  const commonDir = path.resolve(root, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: root, encoding: 'utf8' }).trim());
+  const statusPath = path.join(commonDir, 'viewsesh', 'harness-eval', 'status.json');
+  const dayMs = 86_400_000;
+
+  // 1. Absent status.json -> reports no status recorded and names refresh command
+  const absent = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'hs-absent', cwd: root });
+  assert.deepEqual([absent.exitCode, absent.stderr], [0, '']);
+  assert.ok(absent.stdout.length > 0 && absent.stdout.length < 10000);
+  assert.ok(absent.stdout.includes('no status recorded'), `expected absent status notice; got:\n${absent.stdout}`);
+  assert.ok(absent.stdout.includes('npm run harness:status'), `expected refresh command when absent; got:\n${absent.stdout}`);
+
+  // 2. Fresh status.json (2h old) -> open issues, OVERDUE past due date, >8d harnesses, age, no refresh command
+  const freshSnap = {
+    schemaVersion: 1,
+    updatedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+    harnesses: {
+      'claude-code': {
+        harness: 'claude-code',
+        lastRunDate: new Date(Date.now() - dayMs).toISOString(),
+        commit: 'aaaa111',
+        harnessVersion: '2.1.0',
+        model: 'haiku',
+        writer: 'harness-status',
+      },
+      cursor: {
+        harness: 'cursor',
+        lastRunDate: new Date(Date.now() - 10 * dayMs).toISOString(),
+        commit: 'aaaa111',
+        harnessVersion: '1.2.0',
+        model: 'auto',
+        writer: 'harness-scheduled',
+      },
+      antigravity: { harness: 'antigravity', lastRunDate: null, commit: null, harnessVersion: null, model: null, writer: null },
+    },
+    openIssues: [
+      {
+        number: 41,
+        title: 'Harness evaluation: regression (cursor, auto)',
+        outcome: 'regression',
+        owner: 'session commander',
+        dueDate: new Date(Date.now() - 2 * dayMs).toISOString().slice(0, 10),
+      },
+      {
+        number: 42,
+        title: 'Gate decision due: test-first',
+        outcome: 'gate-decision',
+        owner: 'session commander',
+        dueDate: new Date(Date.now() + 5 * dayMs).toISOString().slice(0, 10),
+      },
+    ],
+  };
+  fs.mkdirSync(path.dirname(statusPath), { recursive: true });
+  fs.writeFileSync(statusPath, `${JSON.stringify(freshSnap, null, 2)}\n`, 'utf8');
+
+  const fresh = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'hs-fresh', cwd: root });
+  assert.deepEqual([fresh.exitCode, fresh.stderr], [0, '']);
+  assert.ok(fresh.stdout.length > 0 && fresh.stdout.length < 10000);
+  assert.ok(fresh.stdout.includes('Harness status (age 2h):'), `expected fresh age; got:\n${fresh.stdout}`);
+  assert.ok(fresh.stdout.includes('#41 regression') && fresh.stdout.includes('OVERDUE'), `expected overdue issue #41; got:\n${fresh.stdout}`);
+  assert.ok(fresh.stdout.includes('#42 gate-decision'), `expected open issue #42; got:\n${fresh.stdout}`);
+  assert.ok(fresh.stdout.includes('cursor: overdue (>8d'), `expected cursor >8d notice; got:\n${fresh.stdout}`);
+  assert.ok(fresh.stdout.includes('antigravity: overdue (>8d'), `expected antigravity >8d notice; got:\n${fresh.stdout}`);
+  assert.equal(fresh.stdout.includes('claude-code: overdue'), false, 'fresh claude-code must not be marked overdue');
+  assert.equal(fresh.stdout.includes('npm run harness:status'), false, 'fresh status must omit refresh command');
+
+  // 3. Stale status.json (3d old) -> includes stale notice and npm run harness:status
+  const staleSnap = { ...freshSnap, updatedAt: new Date(Date.now() - 3 * dayMs).toISOString() };
+  fs.writeFileSync(statusPath, `${JSON.stringify(staleSnap, null, 2)}\n`, 'utf8');
+
+  const stale = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'hs-stale', cwd: root });
+  assert.deepEqual([stale.exitCode, stale.stderr], [0, '']);
+  assert.ok(stale.stdout.length > 0 && stale.stdout.length < 10000);
+  assert.ok(stale.stdout.includes('Harness status (age 3d):'), `expected stale age; got:\n${stale.stdout}`);
+  assert.ok(stale.stdout.includes('stale (>1d)') && stale.stdout.includes('npm run harness:status'), `expected stale refresh notice; got:\n${stale.stdout}`);
+});
