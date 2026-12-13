@@ -1,0 +1,18 @@
+{
+  "test-first": "observe",
+  "mutation": "observe",
+  "decisions": {
+    "test-first": {
+      "since": "9b0c4f1883c9560710064db7d96c6070770898d7c997bda2cffe83e713b2e557",
+      "decide-after": {
+        "feature-prs": 10
+      }
+    },
+    "mutation": {
+      "since": "9b0c4f1883c9560710064db7d96c6070770898d7c997bda2cffe83e713b2e557",
+      "decide-after": {
+        "nightly-runs": 14
+      }
+    }
+  }
+}
