@@ -19,6 +19,10 @@ repository's practices.
 
 v1.20 (2026-12-13, mission 65ce-4-budgets-and-decisions): the "Session
 start" row cites REQ-HRN-290, which supersedes REQ-HRN-010 (D65ce-011).
+Doc review 65ce-4-7d: the "Unattended runs", "Agent hooks" and "Git
+hooks" rows follow the `Stop` hook's removal (D717a-018), and the "Git
+hooks" and "Agent attestation" rows mark the `commit-msg` hook planned
+(RFC-0007 REQ-HRN-018). Earlier version entries stay as written.
 
 v1.19 (2026-12-12, mission 717a-17-accept-rfcs): updates Intent for Accepted
 RFC-0015 (D717a-011), marks section C's "One feature per session" dropped
@@ -184,7 +188,7 @@ Agents lose memory between sessions and machines. The repo carries the state.
 | Session start | Read `git log --oneline -20`, `docs/progress.md` and the active plan; run the bootstrap; fix a red smoke test before anything else; write a short plan (requirement ID, files, the failing test expected) in the PR description or session scratch before the first edit | session-context hook (REQ-HRN-290) | adopt |
 | One feature per session | Replaced by scoped parallel missions in dedicated worktrees (see G; removed from root `AGENTS.md` in PR #67) | none | dropped (PR #67) |
 | Pipeline responsibility | After a push, the agent watches the PR checks until they pass and fixes failures before it reports done; a macOS or Windows failure after a merge or in the nightly run opens an issue (D7141-095) | definition of done; the failure issue | adopt |
-| Unattended runs | An unattended run has a feature ID and its test as the done condition, its own worktree, a turn or spend cap, and ends in a PR under the D7141-016 merge gate. The Claude Code `Stop` hook gives way after eight blocks in a row, so CI stays the gate | harness settings; CI | adopt |
+| Unattended runs | An unattended run has a feature ID and its test as the done condition, its own worktree, a turn or spend cap, and ends in a PR under the D7141-016 merge gate. Turn-end `Stop` hooks run no checks (D717a-018), so `lefthook` `pre-push` and CI stay the gate | harness settings; `lefthook` `pre-push`; CI | adopt |
 
 ### D. Test strategy: tests are the oracle
 
@@ -238,8 +242,8 @@ Test integrity rules for agents:
 |----------|-----------|-------------|--------|
 | One check command | `npm run check` finishes in under 60 s; `npm run check:full` adds `npm test` and E2E ([commands](../../AGENTS.md#commands)) | package scripts | adopt |
 | Same checks everywhere | Local hooks, agent hooks and CI call the same scripts, and CI keeps all its logic in those scripts | CI config review | adopt |
-| Agent hooks | Corpus guard, format on edit, check on stop, session context: one TypeScript implementation each, tested like product code (D7141-020). A convenience layer; git hooks and CI are the guarantee ([RFC-0005](../../rfcs/0005-agent-harness.md#hooks)) | `.claude/settings.json`, `.cursor/hooks.json`, `.agents/hooks.json` | adopt |
-| Git hooks | pre-commit: format, lint, corpus guard and secret scan (REQ-BLD-092) on staged files; commit-msg: provenance attestation ([RFC-0007](../../rfcs/0007-agent-attestation.md)); pre-push: `npm run check` | lefthook | adopt; lefthook approved (D7141-063) |
+| Agent hooks | Corpus guard, format on edit and session context, which also flags stale dependencies (D717a-019); the check-on-stop hook is removed (D717a-018). One TypeScript implementation each, tested like product code (D7141-020). A convenience layer; git hooks and CI are the guarantee ([RFC-0005](../../rfcs/0005-agent-harness.md#hooks)) | `.claude/settings.json`, `.cursor/hooks.json`, `.agents/hooks.json` | adopt |
+| Git hooks | pre-commit: corpus guard and secret scan (REQ-BLD-092) on staged files; pre-push: `npm run check` (D717a-018); commit-msg: provenance attestation ([RFC-0007](../../rfcs/0007-agent-attestation.md) REQ-HRN-018) | lefthook | adopt (pre-commit, pre-push; lefthook approved, D7141-063); plan (commit-msg, v0.1) |
 | Legible errors | One summary line per stage, full output in a log file. Each failure is one line, `ERROR <file>:<line> <reason>`, then the rule's reason (decision or requirement ID), the fix and the command to reproduce; the runner's bail option stops at the first failure | review; script tests | adopt |
 | Quality ratchet | Biome (`biome ci --error-on-warnings`) with `noExcessiveCognitiveComplexity` and `noExcessiveLinesPerFunction` at level error; totals recorded at each release | `npm run check`; metrics (K) | adopt; Biome approved (D7141-069) |
 | Doc checks | `npm run lint:md` also fails on a broken relative link and an RFC missing from the index; `npm run trace` also fails on a test citing an unknown requirement ID (REQ-BLD-037) and flags a requirement whose text changed while its tests stayed the same | `npm run check` | adopt (links, index); plan (trace checks) |
@@ -296,7 +300,7 @@ Test integrity rules for agents:
 
 | Practice | What we do | Enforced by | Status |
 |----------|-----------|-------------|--------|
-| Agent attestation | Agent commits use the project identity (D7141-022) and carry a standard attestation of harness, model, settings such as effort when known, environment and OS, plus `Agent-Session` (D7141-031, D7141-033). Only people add `Signed-off-by`; agents' commits carry the attestation in its place. A squash commit of a pull request with any agent commit is by the address the commander chose for the merging account (D7141-104), in place of the project identity: its attestations record the agents, and it keeps the sign-offs of the people whose commits it squashed ([RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges), REQ-HRN-101) | `commit-msg` hook; [RFC-0007](../../rfcs/0007-agent-attestation.md) | adopt |
+| Agent attestation | Agent commits use the project identity (D7141-022) and carry a standard attestation of harness, model, settings such as effort when known, environment and OS, plus `Agent-Session` (D7141-031, D7141-033). Only people add `Signed-off-by`; agents' commits carry the attestation in its place. A squash commit of a pull request with any agent commit is by the address the commander chose for the merging account (D7141-104), in place of the project identity: its attestations record the agents, and it keeps the sign-offs of the people whose commits it squashed ([RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges), REQ-HRN-101) | trailers written by agents until the `commit-msg` hook exists ([RFC-0007](../../rfcs/0007-agent-attestation.md) REQ-HRN-018); the `trailers` CI job on `main` (REQ-HRN-101) | adopt (trailers); plan (`commit-msg` hook, v0.1) |
 | Conventional Commits | Commit messages and pull request titles follow Conventional Commits | the `pr-title` job for titles (RFC-0008 REQ-BLD-052); review for commits | adopt |
 | AI contribution policy | `CONTRIBUTING.md` asks outside contributors to disclose the tool and extent of AI help, keep a human responsible, and send AI-assisted PRs only against accepted issues | PR template; review | adopt |
 | Dogfooding | Maintainers view the project's own development sessions in viewsesh, privately | practice | plan (v0.1) |
