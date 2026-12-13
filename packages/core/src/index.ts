@@ -1,4 +1,4 @@
-// Public API barrel for @viewsesh/core (paths, provenance/hash, store, logging, ingest, adapters).
+// Public API barrel for @viewsesh/core (paths, provenance/hash, store, logging, ingest, adapters, export).
 
 export {
   CLAUDE_CODE_ADAPTER_VERSION,
@@ -153,6 +153,7 @@ export {
   type ZoneSource,
 } from './store/index.ts';
 
+export * from './export/index.ts';
 export * from './logging/index.ts';
 
 export * from './search/index.ts';

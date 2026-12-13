@@ -480,6 +480,29 @@ export class LibraryStore {
   }
 
   /**
+   * Appends one or more hash-chained custody entries in a single `BEGIN IMMEDIATE` transaction after verifying an optional expected head anchor (REQ-PRV-020, REQ-PRV-021, REQ-SEC-259).
+   *
+   * @pre Store is open; `entries` is non-empty; every entry's `inputs`/`outputs` satisfy `canonicalJson`.
+   * @post Verifies the live custody head matches `expectedHead` (if supplied) inside `BEGIN IMMEDIATE`, appends every entry in order chaining `prev_hash`, and commits atomically; rolls back all entries on any mismatch or error.
+   * @undefinedBehaviour Throws `Error` if `entries` is empty, `expectedHead` differs from the live custody head, or serialization fails, leaving `custody_log` unchanged.
+   */
+  appendCustodyBatch(entries: readonly AppendCustodyInput[], expectedHead?: { readonly seq: number; readonly entryHash: string }): CustodyEntryRow[] {
+    if (entries.length === 0) throw new RangeError('appendCustodyBatch requires at least one entry');
+    return this.#tx(() => {
+      if (expectedHead !== undefined) {
+        const head = this.#db.prepare('SELECT seq, entry_hash FROM custody_log ORDER BY seq DESC LIMIT 1').get() as
+          | { seq: number; entry_hash: string }
+          | undefined;
+        const [curSeq, curHash] = [head?.seq ?? 0, head?.entry_hash ?? hash.GENESIS_PREV_HASH];
+        if (curSeq !== expectedHead.seq || curHash !== expectedHead.entryHash) {
+          throw new Error(`Custody log head moved: expected ${expectedHead.seq}:${expectedHead.entryHash}, found ${curSeq}:${curHash}`);
+        }
+      }
+      return entries.map((e) => this.#insertCustodyRow(e));
+    });
+  }
+
+  /**
    * Verifies custody chain integrity from entry 1 through head and checks an optional historical or head anchor (REQ-PRV-021, REQ-PRV-084).
    *
    * @pre Store is open.
