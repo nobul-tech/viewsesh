@@ -408,7 +408,7 @@ uniform.
 
 ## RFC-0014: Harness evaluation
 
-Status: Accepted (2026-12-12, D717a-010) | Version: v1.7 | Size: 135027 chars |
+Status: Accepted (2026-12-12, D717a-010) | Version: v1.8 | Size: 138443 chars |
 Open questions: 8
 
 Requirements: REQ-HRN-150 to 152, 200 to 249
