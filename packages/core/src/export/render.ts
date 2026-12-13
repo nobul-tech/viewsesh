@@ -40,21 +40,24 @@ const expandTabs = (line: string, w: number): string => {
 function makeMarkerBuf() {
   const out: string[] = [];
   let [runs, rk, rn, rs, re]: [number, string, number, number | undefined, number | undefined] = [0, '', 0, undefined, undefined];
-  const flush = () => {
-    if (!rn) return { text: out.join(''), markedRuns: runs };
+  const flushRun = (): void => {
+    if (!rn) return;
     out.push(rn === 1 ? `[${rk}]` : re !== undefined ? `[${rk} x${rn} bytes ${rs}..${re}]` : `[${rk} x${rn}]`);
     [runs, rk, rn] = [runs + 1, '', 0];
-    return { text: out.join(''), markedRuns: runs };
   };
   const add = (k: string | null, v: string | number, e?: number): void => {
     if (k !== null && rn > 0 && rk === k) [rn, re] = [rn + 1, e];
     else {
-      flush();
+      flushRun();
       if (k === null) out.push(String(v));
       else [rk, rn, rs, re] = [k, 1, typeof v === 'number' ? v : undefined, e];
     }
   };
-  return { add, done: flush };
+  const done = (): { text: string; markedRuns: number } => {
+    flushRun();
+    return { text: out.join(''), markedRuns: runs };
+  };
+  return { add, done };
 }
 /** Tests whether a Unicode code point must be shown as a visible marker under RFC-0001 REQ-UI-026 (REQ-SEC-254).
  * @pre `cp` is an integer code point (`0 <= cp <= 0x10ffff`).

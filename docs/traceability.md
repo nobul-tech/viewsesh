@@ -517,7 +517,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-251 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-252 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-253 | 0009 | `packages/core/test/export.test.ts` |
-| REQ-SEC-254 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-254 | 0009 | `packages/core/test/export.test.ts`, `packages/core/test/render-perf.test.ts` |
 | REQ-SEC-255 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-256 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-258 | 0009 | `packages/cli/test/cli-logging.test.ts`, `packages/core/test/export.test.ts`, `packages/core/test/logging-events.test.ts` |
@@ -741,8 +741,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-023 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-024 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-025 | 0001 | `apps/desktop/test/session-view.test.ts` |
-| REQ-UI-026 | 0001 | `apps/desktop/test/session-view.test.ts`, `packages/cli/test/cli.test.ts` |
-| REQ-UI-027 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-026 | 0001 | `apps/desktop/test/session-view.test.ts`, `packages/cli/test/cli.test.ts`, `packages/core/test/render-perf.test.ts` |
+| REQ-UI-027 | 0001 | `apps/desktop/test/session-view.test.ts`, `packages/core/test/render-perf.test.ts` |
 | REQ-UI-028 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-029 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-034 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
@@ -758,7 +758,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-048 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
 | REQ-UI-049 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
 | REQ-UI-050 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
-| REQ-UI-051 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-051 | 0001 | `apps/desktop/test/session-view.test.ts`, `packages/core/test/render-perf.test.ts` |
 | REQ-UI-052 | 0001 | `apps/desktop/test/session-view.test.ts`, `packages/cli/test/cli-commands.test.ts` |
 | REQ-UI-053 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-057 | 0001 | `apps/desktop/test/session-view.test.ts` |
