@@ -131,24 +131,37 @@ export {
   type SplitLinesResult,
 } from './provenance/hash.ts';
 
+export * from './provenance/verify.ts';
+
 export {
   CURRENT_SCHEMA_VERSION,
   LibraryStore,
   VIEWSESH_APPLICATION_ID,
+  type AcquisitionRow,
   type AppendCustodyInput,
   type CustodyEntryRow,
   type CustodyRuntimeContext,
   type CustodyVerificationResult,
+  type InsertAcquisitionInput,
+  type InsertObservationInput,
+  type InsertOccurrenceInput,
   type InsertRecordInput,
+  type InsertVersionRelationInput,
   type LocatorKind,
+  type ObservationRow,
+  type OccurrenceRow,
   type OpenStoreOptions,
   type RecordRow,
+  type RecordWithSourceRow,
   type SchemaMigration,
   type SessionRow,
+  type SourceFileRow,
   type StoreSourceFileInput,
   type StoreSourceFileResult,
   type TimeSource,
   type TimestampPrecision,
+  type VersionDetailRow,
+  type VersionRelationRow,
   type VersionRow,
   type ZoneSource,
 } from './store/index.ts';

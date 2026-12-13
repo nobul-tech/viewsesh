@@ -11,7 +11,7 @@ Generated from `rfcs/` and repository test files.
 | --- | --- | --- | --- | --- | --- |
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 12 | 226 |
-| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 83 | 115 |
+| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 99 | 99 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 81 | 12 |
@@ -107,12 +107,17 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-134 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-135 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-136 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
-| REQ-DED-001 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
-| REQ-DED-003 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
-| REQ-DED-005 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-DED-001 | 0002 | `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-DED-002 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-DED-003 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-DED-004 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-DED-005 | 0002 | `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-DED-007 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts` |
-| REQ-DED-008 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
-| REQ-DED-009 | 0002 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts` |
+| REQ-DED-008 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-DED-009 | 0002 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-DED-010 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-DED-011 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-DED-012 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-EXP-005 | 0001 | `packages/core/test/export.test.ts` |
 | REQ-EXP-006 | 0001 | `packages/core/test/export.test.ts` |
 | REQ-EXP-007 | 0001 | `packages/core/test/export.test.ts` |
@@ -338,33 +343,39 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-006 | 0002 | `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PRV-007 | 0002 | `packages/core/test/hash.test.ts` |
 | REQ-PRV-008 | 0002 | `packages/core/test/store.test.ts` |
+| REQ-PRV-009 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-PRV-011 | 0002 | `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/router.test.ts` |
-| REQ-PRV-012 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-PRV-012 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-PRV-013 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts` |
 | REQ-PRV-014 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
-| REQ-PRV-015 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/store.test.ts` |
+| REQ-PRV-015 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
 | REQ-PRV-016 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts` |
 | REQ-PRV-017 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
 | REQ-PRV-019 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
-| REQ-PRV-021 | 0002 | `packages/core/test/hash.test.ts`, `packages/core/test/store.test.ts` |
-| REQ-PRV-027 | 0002 | `packages/core/test/export.test.ts` |
+| REQ-PRV-021 | 0002 | `packages/core/test/hash.test.ts`, `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
+| REQ-PRV-022 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-PRV-024 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-PRV-027 | 0002 | `packages/core/test/export.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-PRV-028 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PRV-031 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-PRV-033 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-PRV-034 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-PRV-038 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-PRV-050 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PRV-051 | 0002 | `packages/core/test/antigravity-adapter.test.ts` |
 | REQ-PRV-054 | 0002 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/router.test.ts` |
-| REQ-PRV-056 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
-| REQ-PRV-057 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-PRV-056 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-PRV-057 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-PRV-059 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PRV-060 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PRV-062 | 0002 | `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts` |
+| REQ-PRV-071 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-PRV-072 | 0002 | `packages/core/test/antigravity-adapter.test.ts` |
 | REQ-PRV-073 | 0002 | `packages/core/test/antigravity-adapter.test.ts` |
 | REQ-PRV-074 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PRV-076 | 0002 | `packages/core/test/antigravity-adapter.test.ts` |
-| REQ-PRV-084 | 0002 | `packages/core/test/store.test.ts` |
+| REQ-PRV-083 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-PRV-084 | 0002 | `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
 | REQ-PRV-092 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PTH-002 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-003 | 0013 | `packages/core/test/paths.test.ts` |
@@ -571,22 +582,27 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-356 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-STO-001 | 0001 | `packages/core/test/paths.test.ts` |
 | REQ-STO-003 | 0001 | `packages/core/test/paths.test.ts` |
-| REQ-STO-010 | 0002 | `packages/core/test/hash.test.ts`, `packages/core/test/store.test.ts` |
-| REQ-STO-011 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/hash.test.ts`, `packages/core/test/store.test.ts` |
+| REQ-STO-010 | 0002 | `packages/core/test/hash.test.ts`, `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
+| REQ-STO-011 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/hash.test.ts`, `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
 | REQ-STO-015 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-016 | 0002 | `packages/core/test/store.test.ts` |
+| REQ-STO-018 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-STO-020 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-STO-024 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-STO-025 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-026 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-027 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-029 | 0002 | `packages/core/test/search.test.ts` |
 | REQ-STO-032 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-034 | 0002 | `packages/core/test/store.test.ts` |
+| REQ-STO-035 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-STO-040 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-STO-042 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-044 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-046 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-047 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-054 | 0001 | `packages/core/test/paths.test.ts` |
-| REQ-STO-101 | 0002 | `packages/core/test/store.test.ts` |
+| REQ-STO-101 | 0002 | `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
 | REQ-UI-021 | 0001 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
 
 ## Untested Accepted-RFC requirements
@@ -673,12 +689,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-CLI-111 | 0013 |
 | REQ-CLI-112 | 0013 |
 | REQ-CLI-113 | 0013 |
-| REQ-DED-002 | 0002 |
-| REQ-DED-004 | 0002 |
 | REQ-DED-006 | 0002 |
-| REQ-DED-010 | 0002 |
-| REQ-DED-011 | 0002 |
-| REQ-DED-012 | 0002 |
 | REQ-EXP-001 | 0001 |
 | REQ-EXP-002 | 0001 |
 | REQ-EXP-003 | 0001 |
@@ -775,19 +786,15 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-003 | 0002 |
 | REQ-PRV-004 | 0002 |
 | REQ-PRV-005 | 0002 |
-| REQ-PRV-009 | 0002 |
 | REQ-PRV-010 | 0002 |
 | REQ-PRV-018 | 0002 |
 | REQ-PRV-020 | 0002 |
-| REQ-PRV-022 | 0002 |
 | REQ-PRV-023 | 0002 |
-| REQ-PRV-024 | 0002 |
 | REQ-PRV-025 | 0002 |
 | REQ-PRV-026 | 0002 |
 | REQ-PRV-029 | 0002 |
 | REQ-PRV-030 | 0002 |
 | REQ-PRV-032 | 0002 |
-| REQ-PRV-034 | 0002 |
 | REQ-PRV-035 | 0002 |
 | REQ-PRV-036 | 0002 |
 | REQ-PRV-037 | 0002 |
@@ -815,7 +822,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-068 | 0002 |
 | REQ-PRV-069 | 0002 |
 | REQ-PRV-070 | 0002 |
-| REQ-PRV-071 | 0002 |
 | REQ-PRV-075 | 0002 |
 | REQ-PRV-077 | 0002 |
 | REQ-PRV-078 | 0002 |
@@ -823,7 +829,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-080 | 0002 |
 | REQ-PRV-081 | 0002 |
 | REQ-PRV-082 | 0002 |
-| REQ-PRV-083 | 0002 |
 | REQ-PRV-085 | 0002 |
 | REQ-PRV-086 | 0002 |
 | REQ-PRV-087 | 0002 |
@@ -1221,23 +1226,18 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-013 | 0002 |
 | REQ-STO-014 | 0002 |
 | REQ-STO-017 | 0002 |
-| REQ-STO-018 | 0002 |
 | REQ-STO-019 | 0002 |
-| REQ-STO-020 | 0002 |
 | REQ-STO-021 | 0002 |
 | REQ-STO-022 | 0002 |
 | REQ-STO-023 | 0002 |
-| REQ-STO-024 | 0002 |
 | REQ-STO-028 | 0002 |
 | REQ-STO-030 | 0002 |
 | REQ-STO-031 | 0002 |
 | REQ-STO-033 | 0002 |
-| REQ-STO-035 | 0002 |
 | REQ-STO-036 | 0002 |
 | REQ-STO-037 | 0002 |
 | REQ-STO-038 | 0002 |
 | REQ-STO-039 | 0002 |
-| REQ-STO-040 | 0002 |
 | REQ-STO-041 | 0002 |
 | REQ-STO-043 | 0002 |
 | REQ-STO-045 | 0002 |
