@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "harnesses": {
+    "claude-code": {
+      "model": "haiku",
+      "reportsCostUsd": true,
+      "rationale": "Most cost-efficient Anthropic model on subscription and CI OIDC for live and behavioural checks (D7141-124)."
+    },
+    "cursor": {
+      "model": "auto",
+      "reportsCostUsd": true,
+      "rationale": "First-party usage-pool model for Cursor agent CLI 1.x evaluations (D7141-124)."
+    },
+    "antigravity": {
+      "model": "gemini-4-carbon-low",
+      "reportsCostUsd": false,
+      "rationale": "Fast cost-efficient model verified in research 40ff-1; agy 1.5.28 reports tokens without dollar cost (D40ff-001)."
+    }
+  }
+}

@@ -104,6 +104,7 @@ jobs:
           Write-Output $out
           if ($null -eq $status -or $status -eq 0) { throw 'expected non-zero exit for mismatched Node version' }
           if ($out -notmatch '\.node-version' -or $out -notmatch 'nodejs\.org') { throw 'missing .node-version or nodejs.org in error output' }
+          exit 0
       - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see the header
       - name: Run bootstrap.sh with pinned Node (REQ-BLD-072)
         if: runner.os != 'Windows'

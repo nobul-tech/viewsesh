@@ -1,0 +1,272 @@
+// Harness evaluation status, outcome issues, overdue & review checks (RFC-0014 REQ-HRN-208, 238, 241-244, 249).
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { type CliResult, DAY_MS, finishCli, gitRun, type HarnessId, parseCli, SUPPORTED_HARNESSES, tryJson } from './scheduled.ts';
+
+export const STATUS_ISSUE_TITLE = 'Harness evaluation status';
+export const HARNESS_EVAL_LABEL = 'harness-eval';
+
+type SNull = string | null;
+type NNull = number | null;
+type RevAct = 'opened' | 'commented' | 'skipped';
+type RunRef = { harness: HarnessId; harnessVersion: string; model: string; commit: string; runId: string };
+type R1 = { date: string; livePassed: number; liveFailed: number; trials: number; regressions: string[]; belowTarget: string[] };
+type R2 = { costUsdTotal: NNull; costUsdMean: NNull; totalTokensTotal: NNull; totalTokensMean: NNull; nodeVersionMismatch?: string };
+type OutcomeKind = keyof typeof SPECS;
+type Finding = RunRef & { kind: OutcomeKind; subjectId?: string; measured?: number; target?: number; baseRate?: number };
+export type HarnessRunSummary = RunRef & R1 & R2;
+export type RunArtifact = { schemaVersion: 1; writer: string; generatedAt: string; runs: HarnessRunSummary[]; findings: Finding[] };
+export type GitHubIssue = { number: number; title: string; body: string; state: 'open' | 'closed'; labels: string[]; createdAt: string };
+export type GitHubComment = { id: number; body: string; updatedAt: string };
+type MutC = (id: number, b: string) => GitHubComment;
+type CRead = { listIssues: (s: 'open' | 'all') => GitHubIssue[]; listComments: (n: number) => GitHubComment[] };
+type CWrite = { createIssue: (t: string, b: string, l: string[]) => GitHubIssue; createComment: MutC; updateComment: MutC };
+export type IssuesClient = CRead & CWrite;
+type RevOpts = { modelsChanged?: boolean; releaseTag?: string };
+type IssOpts = { modelsChanged?: boolean; runOverdue?: boolean; runReview?: boolean };
+type HarnessEntry = { harness: HarnessId; lastRunDate: SNull; commit: SNull; harnessVersion: SNull; model: SNull; writer: SNull };
+type IssueEntry = { number: number; title: string; outcome: string; owner: string; dueDate: SNull };
+export type StatusSnapshot = { schemaVersion: 1; updatedAt: string; harnesses: Record<HarnessId, HarnessEntry>; openIssues: IssueEntry[] };
+
+const [W_RE, V_RE, ID_RE] = [/^[a-z0-9][a-z0-9-]{0,31}$/, /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/, /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/];
+const [C_RE, D_RE] = [/^[0-9a-f]{7,64}$/, /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)?$/];
+const HARNESS_SET = new Set<string>(['claude-code', 'cursor', 'antigravity']);
+const SPECS = {
+  'probe-failed': 'Harness evaluation: probe failed ({h})|fix-forward PR; update delivery/RFC-0005 if release-caused|session commander|7|0',
+  'line-probe-2x': 'Harness evaluation: line probe found 2.x|restore 1.x link or RFI commander (D7141-140)|maintainer|7|0',
+  regression: 'Harness evaluation: regression ({h}, {m})|revert or fix forward; pin model in models.json if needed|session commander|7|0',
+  'worse-than-base': 'Harness evaluation: worse than base ({s}, {h})|revert or reword and compare (REQ-HRN-223)|session commander|7|1',
+  'rule-shows-nothing': 'Harness evaluation: rule shows nothing ({s})|harden case or remove rule in docs/decisions.md|session commander|next|1',
+  'below-target': 'Harness evaluation: below target ({s}, {h})|reword and compare (REQ-HRN-223); check on 2nd miss|session commander|14|1',
+  'model-judged-failing': 'Harness evaluation: model-judged requirement failing ({s})|mark failing and fix to pass^3=1|session commander|7|1',
+  'cost-spike': 'Harness evaluation: cost spike ({h}, {m})|name cause in status issue; change via PR|session commander; maintainer|next|0',
+  'open-probe-changed': 'Harness evaluation: open probe changed ({h})|update RFC-0005 "What reaches each agent" row|session commander|7|0',
+  'auth-or-runner-error': 'Harness evaluation: auth or runner error ({h})|fix REQ-HRN-226 auth or inspect AGY_ERROR|session commander / maintainer|1|0',
+} as const;
+const USAGE = 'Usage: harness:status [--issues [--artifact <file>] [--models-changed] | --release <tag> | --offline] [--root <dir>] [-h]\n';
+
+const isH = (v: unknown): v is HarnessId => typeof v === 'string' && HARNESS_SET.has(v);
+const okStr = (v: unknown, re: RegExp): SNull => (typeof v === 'string' && re.test(v) ? v : null);
+const okNum = (v: unknown): NNull => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
+const optNum = (v: unknown): NNull => (v === null ? null : okNum(v));
+const addDays = (now: Date, days: number): string => new Date(now.getTime() + days * DAY_MS).toISOString().slice(0, 10);
+const field = (body: string, label: string): SNull => new RegExp(`^(?:-\\s*\\*\\*)?${label}(?:\\*\\*)?:\\s*(.+)$`, 'im').exec(body)?.[1]?.trim() ?? null;
+const dueOf = (body: string): SNull => /^(\d{4}-\d{2}-\d{2})/.exec(field(body, 'Due(?:\\s+date)?') ?? '')?.[1] ?? null;
+const isFresh8d = (d: SNull, now: Date) => Boolean(d && Number.isFinite(Date.parse(d)) && now.getTime() - Date.parse(d) <= 8 * DAY_MS);
+const isRevTitle = (t: string): boolean => t.startsWith('Harness review due:');
+const isObj = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object');
+const okRef = (x: Record<string, unknown>): RunRef | null => {
+  const [ver, model, commit, runId] = [okStr(x.harnessVersion, V_RE), okStr(x.model, ID_RE), okStr(x.commit, C_RE), okStr(x.runId, ID_RE)];
+  return isH(x.harness) && ver && model && commit && runId ? { harness: x.harness, harnessVersion: ver, model, commit, runId } : null;
+};
+const openDateOf = (hit: GitHubIssue | undefined, now: Date): Date => (hit && Number.isFinite(Date.parse(hit.createdAt)) ? new Date(hit.createdAt) : now);
+function openOrComment(
+  c: IssuesClient,
+  pool: GitHubIssue[],
+  title: string,
+  mk: (d: Date) => string,
+  now: Date,
+  out: { opened: GitHubIssue[]; commented: number[] },
+) {
+  const hit = pool.find((i) => i.title === title) ?? out.opened.find((i) => i.title === title);
+  const body = mk(openDateOf(hit, now));
+  if (!hit) return void out.opened.push(c.createIssue(title, body, [HARNESS_EVAL_LABEL]));
+  c.createComment(hit.number, body);
+  out.commented.push(hit.number);
+}
+export function parseRunArtifact(raw: unknown): RunArtifact {
+  const obj = isObj(raw) ? raw : {};
+  const [writer, generatedAt] = [okStr(obj.writer, W_RE) ?? 'harness-status', okStr(obj.generatedAt, D_RE) ?? new Date(0).toISOString()];
+  const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => okStr(x, ID_RE) !== null) : []);
+  const runs = (Array.isArray(obj.runs) ? obj.runs : []).flatMap((item): HarnessRunSummary[] => {
+    if (!isObj(item)) return [];
+    const [ref, date, lp, lf, tr] = [okRef(item), okStr(item.date, D_RE), okNum(item.livePassed), okNum(item.liveFailed), okNum(item.trials)];
+    if (!ref || !date || lp === null || lf === null || tr === null) return [];
+    const [ct, cm, tt, tm] = [optNum(item.costUsdTotal), optNum(item.costUsdMean), optNum(item.totalTokensTotal), optNum(item.totalTokensMean)];
+    const mis = okStr(item.nodeVersionMismatch, V_RE);
+    const r1: R1 = { date, livePassed: lp, liveFailed: lf, trials: tr, regressions: ids(item.regressions), belowTarget: ids(item.belowTarget) };
+    const r2: R2 = { costUsdTotal: ct, costUsdMean: cm, totalTokensTotal: tt, totalTokensMean: tm, ...(mis ? { nodeVersionMismatch: mis } : {}) };
+    return [{ ...ref, ...r1, ...r2 }];
+  });
+  const findings = (Array.isArray(obj.findings) ? obj.findings : []).flatMap((item): Finding[] => {
+    if (!isObj(item) || typeof item.kind !== 'string' || !Object.hasOwn(SPECS, item.kind)) return [];
+    const [kind, ref, sub] = [item.kind as OutcomeKind, okRef(item), okStr(item.subjectId, ID_RE)];
+    if (!ref || (SPECS[kind].endsWith('|1') && !sub)) return [];
+    const out: Finding = { ...ref, kind, ...(sub ? { subjectId: sub } : {}) };
+    for (const k of ['measured', 'target', 'baseRate'] as const) if (okNum(item[k]) !== null) out[k] = item[k] as number;
+    return [out];
+  });
+  return { schemaVersion: 1, writer, generatedAt, runs, findings };
+}
+export function upsertStatusComment(client: IssuesClient, artifact: RunArtifact): { statusIssueNumber: number; commentId: number } {
+  const clean = parseRunArtifact(artifact);
+  const open = client.listIssues('open').find((i) => i.title === STATUS_ISSUE_TITLE);
+  const issue = open ?? client.createIssue(STATUS_ISSUE_TITLE, 'Automated status (REQ-HRN-241).', [HARNESS_EVAL_LABEL]);
+  const marker = `<!-- viewsesh-harness-status:writer=${clean.writer} -->`;
+  const lines = [marker, `Updated: ${clean.generatedAt}`];
+  for (const r of clean.runs) {
+    const [ct, cm, tt, tm] = [r.costUsdTotal, r.costUsdMean, r.totalTokensTotal ?? 0, (r.totalTokensMean ?? 0).toFixed(1)];
+    const usd = ct !== null && cm !== null ? `total=${ct.toFixed(4)} mean=${cm.toFixed(4)}` : `not reported; total_tokens: total=${tt} mean=${tm}`;
+    const reg = `regressions=${r.regressions.join(',') || 'none'} | below_target=${r.belowTarget.join(',') || 'none'}`;
+    const row = `- ${r.harness} | date=${r.date} | commit=${r.commit} | version=${r.harnessVersion} | model=${r.model} | live=${r.livePassed}/${r.livePassed + r.liveFailed}`;
+    lines.push(`${row} | ${reg} | cost_usd: ${usd} (${r.trials} trials)`);
+    if (r.nodeVersionMismatch) lines.push(`  Node mismatch (${r.nodeVersionMismatch}): reprint via \`npm run harness:scheduled -- --print-launchd\`.`);
+  }
+  const body = `${lines.join('\n')}\n`;
+  const hit = client.listComments(issue.number).find((c) => c.body.includes(marker));
+  return { statusIssueNumber: issue.number, commentId: (hit ? client.updateComment(hit.id, body) : client.createComment(issue.number, body)).id };
+}
+function parseHarnesses(client: IssuesClient): Record<HarnessId, HarnessEntry> {
+  const blank = (h: HarnessId): HarnessEntry => ({ harness: h, lastRunDate: null, commit: null, harnessVersion: null, model: null, writer: null });
+  const out = Object.fromEntries(SUPPORTED_HARNESSES.map((h) => [h, blank(h)])) as Record<HarnessId, HarnessEntry>;
+  const status = client.listIssues('open').find((i) => i.title === STATUS_ISSUE_TITLE);
+  if (!status) return out;
+  for (const c of client.listComments(status.number)) {
+    const writer = /<!--\s*viewsesh-harness-status:writer=([a-z0-9-]+)\s*-->/.exec(c.body)?.[1] ?? null;
+    for (const line of c.body.split(/\r?\n/)) {
+      const m = /^-\s*(claude-code|cursor|antigravity)\s*\|\s*(.+)$/.exec(line.trim());
+      if (!m) continue;
+      const pairs = m[2].split('|').map((p) => p.split('=').map((x) => x.trim()));
+      const kv = Object.fromEntries(pairs.filter((a) => a.length >= 2)) as Record<string, string>;
+      const [h, lastRunDate] = [m[1] as HarnessId, kv.date ?? null];
+      if (lastRunDate && (!out[h].lastRunDate || Date.parse(lastRunDate) >= Date.parse(out[h].lastRunDate)))
+        out[h] = { harness: h, lastRunDate, commit: kv.commit ?? null, harnessVersion: kv.version ?? null, model: kv.model ?? null, writer };
+    }
+  }
+  return out;
+}
+function collectTracked(open: GitHubIssue[]): IssueEntry[] {
+  return open.flatMap((i): IssueEntry[] => {
+    const isE = i.labels.includes(HARNESS_EVAL_LABEL) && i.title !== STATUS_ISSUE_TITLE;
+    const isG = i.title.startsWith('Gate decision due: ');
+    const isP = i.title === 'platforms: macOS or Windows tests fail on main' || i.labels.includes('platform-failure');
+    const isBld95 = isP || i.title.includes('REQ-BLD-095') || i.body.includes('REQ-BLD-095');
+    if (!isE && !isG && !isBld95) return [];
+    const dueDate = dueOf(i.body);
+    const outcome = field(i.body, 'Outcome') ?? (isG ? 'gate-decision' : isBld95 ? 'platform-failure' : 'harness-eval');
+    return [{ number: i.number, title: i.title, outcome, owner: field(i.body, 'Owner') ?? 'session commander', dueDate }];
+  });
+}
+export function checkOverdueHarnesses(client: IssuesClient, now: Date) {
+  const [harnesses, open] = [parseHarnesses(client), client.listIssues('open')];
+  const [opened, commented, skipped]: [GitHubIssue[], number[], HarnessId[]] = [[], [], []];
+  for (const h of SUPPORTED_HARNESSES) {
+    const last = harnesses[h].lastRunDate;
+    if (isFresh8d(last, now)) skipped.push(h);
+    else {
+      const owner = h === 'claude-code' ? 'session commander (CI)' : 'session commander or maintainer (the Mac, D717a-007)';
+      const mkBody = (at: Date) =>
+        `Outcome: overdue\nEvidence: harness=${h}, last_run=${last ?? 'none'}\nAction: run it, or fix schedule\nOwner: ${owner}\nDue date: ${addDays(at, 1)}\n`;
+      openOrComment(client, open, `Harness evaluation overdue: ${h}`, mkBody, now, { opened, commented });
+    }
+  }
+  return { opened, commented, skipped };
+}
+export function ensureHarnessReviewIssue(client: IssuesClient, now: Date, opts: RevOpts = {}): { action: RevAct; issueNumber: NNull } {
+  const all = client.listIssues('all');
+  const open = all.filter((i) => i.state === 'open');
+  const [openRev, status, today] = [open.find((i) => isRevTitle(i.title)), open.find((i) => i.title === STATUS_ISSUE_TITLE), now.toISOString().slice(0, 10)];
+  const tracked = collectTracked(open).filter((i) => !isRevTitle(i.title));
+  const fmt = (i: IssueEntry) => `- #${i.number} ${i.title} (due ${i.dueDate ?? 'none'}${i.dueDate && i.dueDate < today ? ' OVERDUE' : ''})`;
+  const rel = opts.releaseTag ? `Release: ${opts.releaseTag}\n` : '';
+  const body = `Status issue: ${status ? `#${status.number}` : STATUS_ISSUE_TITLE}\n${rel}Open outcome and gate issues:\n${(tracked.length ? tracked.map(fmt) : ['- none']).join('\n')}\nSteps (Harness review): read status, resolve open/overdue issues, check cost & coverage, close with record.\nOwner: session commander; the maintainer reads it\nDue date: ${addDays(now, 7)}\n`;
+  const openNew = () => ({ action: 'opened' as const, issueNumber: client.createIssue(`Harness review due: ${today}`, body, [HARNESS_EVAL_LABEL]).number });
+  if (opts.releaseTag !== undefined) {
+    if (!openRev) return openNew();
+    client.createComment(openRev.number, body);
+    return { action: 'commented', issueNumber: openRev.number };
+  }
+  if (openRev) return { action: 'skipped', issueNumber: openRev.number };
+  const dates = all.flatMap((i) => (isRevTitle(i.title) && Number.isFinite(Date.parse(i.createdAt)) ? [Date.parse(i.createdAt)] : []));
+  return !opts.modelsChanged && dates.length > 0 && now.getTime() - Math.max(...dates) < 28 * DAY_MS ? { action: 'skipped', issueNumber: null } : openNew();
+}
+export function runStatusIssues(client: IssuesClient, raw: unknown | null, now: Date, opts: IssOpts = {}) {
+  const art = raw === null ? null : parseRunArtifact(raw);
+  const statusIssueNumber = art && (art.runs.length || art.findings.length) ? upsertStatusComment(client, art).statusIssueNumber : 0;
+  const open = client.listIssues('open');
+  const openRev = open.find((i) => isRevTitle(i.title));
+  const reviewDue = (openRev && dueOf(openRev.body)) || addDays(now, 28);
+  const [opened, commented]: [GitHubIssue[], number[]] = [[], []];
+  for (const f of art?.findings ?? []) {
+    const [tpl, action, owner, dl] = SPECS[f.kind].split('|');
+    const title = tpl.replace(/\{([hms])\}/g, (_, k) => (k === 'h' ? f.harness : k === 'm' ? f.model : (f.subjectId ?? '')));
+    const ev = [`harness=${f.harness}`, `version=${f.harnessVersion}`, `model=${f.model}`, `commit=${f.commit}`, `run=${f.runId}`];
+    const opt: Record<string, string | number | undefined> = { subject: f.subjectId, measured: f.measured, target: f.target, base: f.baseRate };
+    for (const [k, v] of Object.entries(opt)) if (v !== undefined) ev.push(`${k}=${v}`);
+    const mkBody = (at: Date) =>
+      `Outcome: ${f.kind}\nEvidence: ${ev.join(', ')}\nAction: ${action}\nOwner: ${owner}\nDue date: ${dl === 'next' ? reviewDue : addDays(at, Number.parseInt(dl, 10))}\n`;
+    openOrComment(client, open, title, mkBody, now, { opened, commented });
+  }
+  const overdueOpened = opts.runOverdue === false ? [] : checkOverdueHarnesses(client, now).opened;
+  const reviewAction = opts.runReview === false ? ('skipped' as const) : ensureHarnessReviewIssue(client, now, { modelsChanged: opts.modelsChanged }).action;
+  return { statusIssueNumber, opened, commented, overdueOpened, reviewAction };
+}
+export function syncStatusSnapshot(client: IssuesClient, commonGitDir: string, now: Date): StatusSnapshot {
+  const [harnesses, openIssues] = [parseHarnesses(client), collectTracked(client.listIssues('open'))];
+  const snap: StatusSnapshot = { schemaVersion: 1, updatedAt: now.toISOString(), harnesses, openIssues };
+  const target = path.join(commonGitDir, 'viewsesh', 'harness-eval', 'status.json');
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, `${JSON.stringify(snap, null, 2)}\n`, 'utf8');
+  return snap;
+}
+export function formatOfflineStatusReport(statusPath: string, now: Date = new Date()): string {
+  const snap = tryJson<StatusSnapshot>(statusPath);
+  if (!snap) return 'Harness status: no status recorded. Run `npm run harness:status` to refresh.\n';
+  const [ageMs, today] = [Math.max(0, now.getTime() - Date.parse(snap.updatedAt)), now.toISOString().slice(0, 10)];
+  const age = Number.isFinite(ageMs) ? (ageMs < DAY_MS ? `${Math.floor(ageMs / 3_600_000)}h` : `${Math.floor(ageMs / DAY_MS)}d`) : 'unknown';
+  const lines = [`Harness status (age ${age}):`];
+  for (const i of snap.openIssues ?? [])
+    lines.push(`- #${i.number} ${i.outcome} | owner: ${i.owner} | due: ${i.dueDate ?? 'none'}${i.dueDate && i.dueDate < today ? ' OVERDUE' : ''}`);
+  for (const h of SUPPORTED_HARNESSES) {
+    const last = snap.harnesses?.[h]?.lastRunDate ?? null;
+    if (!isFresh8d(last, now)) lines.push(`- ${h}: overdue (>8d; last=${last ?? 'none'})`);
+  }
+  if (!Number.isFinite(ageMs) || ageMs > DAY_MS) lines.push('Status is stale (>1d). Run `npm run harness:status` to refresh.');
+  return `${lines.join('\n')}\n`;
+}
+function gh(args: string[], cwd: string): unknown {
+  const r = spawnSync('gh', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 24 });
+  if (r.error !== undefined || r.status !== 0) throw new Error(`gh ${args.join(' ')} failed: ${r.error?.message ?? (r.stderr ?? '').trim()}`);
+  return r.stdout.trim() ? JSON.parse(r.stdout) : null;
+}
+export function createGhClient(cwd: string): IssuesClient {
+  type RC = { id: number; body: string; updated_at: string };
+  type RI = { number: number; title: string; body: string; state: string; labels: Array<{ name: string }>; createdAt: string };
+  const toC = (c: RC): GitHubComment => ({ id: c.id, body: c.body, updatedAt: c.updated_at });
+  const api = (ep: string, m: string, f: string[]) => gh(['api', `repos/{owner}/{repo}/${ep}`, '-X', m, ...f.flatMap((x) => ['-f', x])], cwd);
+  const mapI = (i: RI): GitHubIssue => ({ ...i, state: i.state.toLowerCase() === 'open' ? 'open' : 'closed', labels: i.labels.map((l) => l.name) });
+  return {
+    listIssues: (s) => (gh(['issue', 'list', '--state', s, '--limit', '200', '--json', 'number,title,body,state,labels,createdAt'], cwd) as RI[]).map(mapI),
+    listComments: (n) =>
+      (((gh(['api', `repos/{owner}/{repo}/issues/${n}/comments`, '--paginate', '--slurp'], cwd) as Array<RC | RC[]>) ?? []).flat() as RC[]).map(toC),
+    createIssue: (title, body, labels) => {
+      const r = api('issues', 'POST', [`title=${title}`, `body=${body}`, ...labels.map((l) => `labels[]=${l}`)]) as { number: number; created_at: string };
+      return { number: r.number, title, body, state: 'open', labels, createdAt: r.created_at };
+    },
+    createComment: (n, body) => toC(api(`issues/${n}/comments`, 'POST', [`body=${body}`]) as RC),
+    updateComment: (id, body) => toC(api(`issues/comments/${id}`, 'PATCH', [`body=${body}`]) as RC),
+  };
+}
+export function runStatusCli(argv: string[], client?: IssuesClient, opts: { commonGitDir?: string; now?: Date } = {}): CliResult {
+  let stage = 2;
+  try {
+    const v = parseCli(argv, ['issues', 'models-changed', 'offline'], ['artifact', 'release', 'root']);
+    if (v.help === true) return { exitCode: 0, stdout: USAGE, stderr: '' };
+    stage = 1;
+    const s = (k: string) => (typeof v[k] === 'string' ? v[k] : undefined);
+    const root = path.resolve(s('root') ?? path.resolve(import.meta.dirname, '..', '..', '..'));
+    const gitDir = opts.commonGitDir ?? (gitRun(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']).out || path.join(root, '.git'));
+    const now = opts.now ?? new Date();
+    const st = path.join(gitDir, 'viewsesh', 'harness-eval', 'status.json');
+    if (v.offline === true) return { exitCode: 0, stdout: formatOfflineStatusReport(st, now), stderr: '' };
+    const [c, rel, art] = [client ?? createGhClient(root), s('release'), s('artifact')];
+    const raw = art ? JSON.parse(fs.readFileSync(path.resolve(art), 'utf8')) : null;
+    if (rel !== undefined) return { exitCode: 0, stdout: `${JSON.stringify(ensureHarnessReviewIssue(c, now, { releaseTag: rel }))}\n`, stderr: '' };
+    const out = v.issues === true ? runStatusIssues(c, raw, now, { modelsChanged: v['models-changed'] === true }) : syncStatusSnapshot(c, gitDir, now);
+    return { exitCode: 0, stdout: `${JSON.stringify(out)}\n`, stderr: '' };
+  } catch (e) {
+    return { exitCode: stage, stdout: '', stderr: `harness:status: ${(e as Error).message}\n${stage === 2 ? USAGE : ''}` };
+  }
+}
+if (import.meta.main) finishCli(runStatusCli(process.argv.slice(2)));
