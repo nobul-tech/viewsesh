@@ -125,3 +125,29 @@ test('REQ-UPD-006 REQ-UPD-011 REQ-UPD-012 REQ-UPD-013 About snapshot, quiet fail
   assert.deepEqual(outcomes, [{ status: 'failed', code: 'network-error' }]);
   s.stop();
 });
+
+test('REQ-SEC-043 REQ-SEC-300 worker exit or throw resolves as failed check without custody entries and passes only allowed worker fields', async (t) => {
+  const [sched, tmp] = [await load(), tmpDir(t, 'viewsesh-sched-exit-')];
+  const [outcomes, seenReqs, fake] = [[] as Array<Record<string, unknown>>, [] as UpdateWorkerRequest[], makeTimers()];
+  const logSink: Sched.UpdateLogSink = { logCheckOutcome: (o) => outcomes.push(o), logVersionChange: () => {} };
+  const crashCheck: SchedDeps['runCheck'] = async (req) => {
+    seenReqs.push(req);
+    throw new Error('worker crashed');
+  };
+  const s = sched.createUpdateScheduler(makeDeps(tmp, fake, crashCheck, { firstRunNoticeShown: true, logSink }));
+  s.start();
+  const res = await s.triggerCheck();
+  assert.deepEqual([res, outcomes], [{ status: 'failed', code: 'worker-exit' }, [{ status: 'failed', code: 'worker-exit' }]]);
+  assert.deepEqual(Object.keys(seenReqs[0]!).sort(), [
+    'arch',
+    'embeddedKey',
+    'flavour',
+    'highestVerifiedVersion',
+    'platform',
+    'route',
+    'runningVersion',
+    'updatesDir',
+  ]);
+  assert.equal(fs.existsSync(path.join(tmp, 'viewsesh.db')), false, 'update check must write no library/custody database');
+  s.stop();
+});

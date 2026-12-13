@@ -131,3 +131,55 @@ test('REQ-SEC-312 REQ-SEC-315 REQ-UPD-017 single embedded key, 12-month rotation
   const sameM = makeManifest(kOld.entry.id);
   assert.deepEqual(await rot(`${kOld.signLine(sameM)}\n`, { v: 1, keys: [kOld.entry] }, sameM), { ok: true, keyChanged: false, summaryNote: null });
 });
+
+test('REQ-SEC-315 REQ-UPD-017 rotation succeeds when previous release is >12 months old, validates manifest.key, and verifies asset size/SHA-256 against SHA256SUMS', async () => {
+  const ver = await load();
+  const [kOld, kNew] = [genKey('2024-01-01T00:00:00Z'), genKey('2026-01-01T00:00:00Z')];
+  const nowMs = Date.parse('2026-06-01T00:00:00Z');
+  const oldHist: Ver.ReleaseHistoryEntry[] = [{ tag: 'v0.1.0', publishedAt: '2025-01-01T00:00:00Z', keyId: kOld.entry.id }];
+  const record: Ver.UpdateKeyRecord = { v: 1, keys: [kOld.entry, kNew.entry] };
+  const m = makeManifest(kNew.entry.id);
+  const dualSig = enc(`${kOld.signLine(m)}\n${kNew.signLine(m)}\n`);
+  const oldRot = await ver.verifyReleaseSignaturesAndRotation({
+    manifestBytes: m,
+    signatureBytes: dualSig,
+    keyRecord: record,
+    previousReleaseKeyId: kOld.entry.id,
+    history: oldHist,
+    nowMs,
+  });
+  assert.ok(oldRot.ok && oldRot.keyChanged && Boolean(oldRot.summaryNote), 'dual-signed rotation >12m after prior release must pass');
+  const badKeyM = makeManifest(kOld.entry.id);
+  const badKeyRes = await ver.verifyReleaseSignaturesAndRotation({
+    manifestBytes: badKeyM,
+    signatureBytes: enc(`${kOld.signLine(badKeyM)}\n${kNew.signLine(badKeyM)}\n`),
+    keyRecord: record,
+    previousReleaseKeyId: kOld.entry.id,
+    history: oldHist,
+    nowMs,
+  });
+  assert.equal(badKeyRes.ok, false, 'manifest.key differing from newest active key must fail');
+  const fn = (ver as unknown as Record<string, unknown>).verifyReleaseAssets as
+    | ((i: { manifest: Ver.UpdateManifest; assets: ReadonlyMap<string, Uint8Array>; sha256SumsText: string }) => Promise<{ ok: boolean; code?: string }>)
+    | undefined;
+  assert.equal(typeof fn, 'function', 'verifyReleaseAssets must be exported for REQ-UPD-017');
+  const body = enc('release-asset-bytes');
+  const sha = await ver.sha256Hex(body);
+  const manifest: Ver.UpdateManifest = {
+    v: 1,
+    repository: REPO,
+    version: '0.2.0',
+    tag: 'v0.2.0',
+    build_hash: 'a'.repeat(64),
+    key: kNew.entry.id,
+    files: [{ ...fEntry(), size: String(body.length), sha256: sha }],
+  };
+  assert.deepEqual(await fn!({ manifest, assets: new Map([['v.nupkg', body]]), sha256SumsText: `${sha}  v.nupkg\n` }), { ok: true });
+  assert.equal((await fn!({ manifest, assets: new Map(), sha256SumsText: `${sha}  v.nupkg\n` })).code, 'missing-asset');
+  assert.equal((await fn!({ manifest, assets: new Map([['v.nupkg', body.subarray(0, 4)]]), sha256SumsText: `${sha}  v.nupkg\n` })).code, 'size-mismatch');
+  assert.equal(
+    (await fn!({ manifest, assets: new Map([['v.nupkg', enc('release-asset-bytez')]]), sha256SumsText: `${sha}  v.nupkg\n` })).code,
+    'hash-mismatch',
+  );
+  assert.equal((await fn!({ manifest, assets: new Map([['v.nupkg', body]]), sha256SumsText: `${'0'.repeat(64)}  v.nupkg\n` })).code, 'sha256sums-mismatch');
+});

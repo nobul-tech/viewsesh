@@ -140,3 +140,63 @@ test('REQ-UPD-019 REQ-SEC-316 safe updates dir, filename rules, symlink refusal,
   const removed = await net.cleanupStaleUpdates(updatesDir, new Set(['0.2.0']));
   assert.ok(removed.includes('0.1.0') && !fs.existsSync(path.join(updatesDir, '0.1.0')) && fs.existsSync(dest));
 });
+
+test('REQ-SEC-300 REQ-SEC-309 main process and verify.ts never transitively import updates/network.ts or node:https', () => {
+  const srcRoot = path.resolve(import.meta.dirname, '..', 'src');
+  const mainDir = path.join(srcRoot, 'main');
+  const files = [
+    ...fs
+      .readdirSync(mainDir)
+      .filter((f) => f.endsWith('.ts'))
+      .map((f) => path.join(mainDir, f)),
+    path.join(srcRoot, 'updates', 'verify.ts'),
+  ];
+  for (const f of files) {
+    const src = fs.readFileSync(f, 'utf8');
+    assert.equal(/from\s+['"][^'"]*network\.ts['"]/.test(src), false, `${path.basename(f)} must not import updates/network.ts`);
+    assert.equal(/['"](?:node:)?https?['"]/.test(src), false, `${path.basename(f)} must not import http/https`);
+  }
+});
+
+test('REQ-SEC-313 REQ-UPD-019 active streaming download exceeds idleTimeoutMs via onActivity, stalled request aborts signal, and 206 requires Content-Range', async (t) => {
+  const [net, tmp] = [await load(), tmpDir(t, 'viewsesh-upd-stream-')];
+  const url = `${RA}/stream.bin`;
+  const streamTx: Net.UpdateTransport = async (req) => {
+    for (let i = 0; i < 4; i += 1) {
+      await new Promise((r) => setTimeout(r, 20));
+      (req as { onActivity?: () => void }).onActivity?.();
+    }
+    return resp(200, new Uint8Array([1, 2, 3, 4]));
+  };
+  const okStream = await net.fetchWithAllowList({ url, maxBytes: 64, idleTimeoutMs: 45, transport: streamTx });
+  assert.equal(okStream.ok, true, 'active streaming download with chunks < idleTimeoutMs must succeed');
+  let aborted = false;
+  const stallTx: Net.UpdateTransport = (req) =>
+    new Promise((resolve) => {
+      (req as { signal?: AbortSignal }).signal?.addEventListener('abort', () => {
+        aborted = true;
+      });
+      setTimeout(() => resolve(resp(200)), 150).unref();
+    });
+  assert.deepEqual(await net.fetchWithAllowList({ url, maxBytes: 64, idleTimeoutMs: 25, transport: stallTx }), { ok: false, code: 'timeout' });
+  assert.equal(aborted, true, 'idle timeout must abort transport signal');
+  const full = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.equal(
+    (await net.downloadVerifiedToDir({ url, destDir: tmp, localName: 'r.bin', expectedSize: 8, transport: async () => resp(200, full.subarray(0, 3)) })).ok,
+    false,
+  );
+  const bad206 = await net.downloadVerifiedToDir({
+    url,
+    destDir: tmp,
+    localName: 'r.bin',
+    expectedSize: 8,
+    transport: async () => resp(206, full.subarray(3)),
+  });
+  assert.equal(bad206.ok, false, '206 without Content-Range must fail');
+  assert.equal(
+    (await net.downloadVerifiedToDir({ url, destDir: tmp, localName: 'r2.bin', expectedSize: 8, transport: async () => resp(200, full.subarray(0, 3)) })).ok,
+    false,
+  );
+  const restart200 = await net.downloadVerifiedToDir({ url, destDir: tmp, localName: 'r2.bin', expectedSize: 8, transport: async () => resp(200, full) });
+  assert.ok(restart200.ok && restart200.resumedFrom === 0 && restart200.bytesWritten === 8);
+});
