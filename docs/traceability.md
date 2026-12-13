@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 14 | 184 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 29 | 19 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 6 | 8 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 92 | 65 | 27 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 92 | 72 | 20 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 56 | 60 |
@@ -95,7 +95,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-007 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts` |
 | REQ-HRN-008 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts` |
 | REQ-HRN-010 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts` |
-| REQ-HRN-012 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/corpus-guard-git.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts` |
+| REQ-HRN-012 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/corpus-guard-git.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-013 | 0005 | `tools/md-lint/test/lint-md.test.ts` |
 | REQ-HRN-014 | 0005 | `tools/md-lint/test/dupes.test.ts` |
 | REQ-HRN-015 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -104,6 +104,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-018 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts`, `tools/agent-hooks/test/attest-squash.test.ts` |
 | REQ-HRN-023 | 0007 | `tools/agent-hooks/test/attest-squash.test.ts` |
 | REQ-HRN-024 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
+| REQ-HRN-025 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |
+| REQ-HRN-026 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-027 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-028 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts` |
 | REQ-HRN-029 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts` |
@@ -120,6 +122,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-040 | 0005 | `tools/agent-hooks/test/corpus-guard-git.test.ts` |
 | REQ-HRN-041 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-043 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-044 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-046 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-047 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-048 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -129,6 +132,10 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-052 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-058 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-059 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-061 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |
+| REQ-HRN-062 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |
+| REQ-HRN-063 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |
+| REQ-HRN-064 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-066 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-067 | 0005 | `tools/md-lint/test/instructions.test.ts` |
 | REQ-HRN-069 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -151,7 +158,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-270 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-271 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-272 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-273 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts` |
+| REQ-HRN-273 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-274 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts` |
 | REQ-HRN-275 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-276 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -394,18 +401,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-020 | 0007 |
 | REQ-HRN-021 | 0007 |
 | REQ-HRN-022 | 0007 |
-| REQ-HRN-025 | 0005 |
-| REQ-HRN-026 | 0005 |
-| REQ-HRN-044 | 0005 |
 | REQ-HRN-045 | 0005 |
 | REQ-HRN-053 | 0005 |
 | REQ-HRN-056 | 0005 |
 | REQ-HRN-057 | 0005 |
 | REQ-HRN-060 | 0005 |
-| REQ-HRN-061 | 0005 |
-| REQ-HRN-062 | 0005 |
-| REQ-HRN-063 | 0005 |
-| REQ-HRN-064 | 0005 |
 | REQ-HRN-065 | 0005 |
 | REQ-HRN-068 | 0005 |
 | REQ-HRN-255 | 0005 |

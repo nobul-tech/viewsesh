@@ -6,22 +6,12 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { type AgyHookResult, agyAllow, agyDeny, findRepoRoot, gitDir, normalizeAgyInput, sanitizeErrorMessage } from './agy-hook.ts';
+import { type AgyHookResult, agyAllow, agyDeny, findRepoRoot, gitDir, hasViaAgy, parseJsonObject, sanitizeErrorMessage } from './agy-hook.ts';
 
 type GateMode = 'observe' | 'enforce';
 
 const SOURCE_FILE_RE = /^((?:packages|apps|tools)\/[^/]+)\/src\/.+/;
-const REQ_TEST_RE = /\b(?:test|it)\s*\(\s*['"`]REQ-[A-Z]+-\d+/;
-const SHELL_WRITE_PATTERNS: readonly { name: string; re: RegExp }[] = [
-  { name: 'redirect', re: />>?\s*["']?([^\s"'|;&]+)/g },
-  { name: 'tee', re: /\btee(?:\s+-[a-zA-Z]+)*\s+["']?([^\s"'|;&]+)/g },
-  { name: 'sed -i', re: /\bsed\s+[^\n|;&]*-i[^\n|;&]*\s+["']?([^\s"'|;&]+)/g },
-  { name: 'perl -i', re: /\bperl\s+[^\n|;&]*-i[^\n|;&]*\s+["']?([^\s"'|;&]+)/g },
-  { name: 'cp/mv/install', re: /\b(?:cp|mv|install)\s+[^\n|;&]*\s+["']?([^\s"'|;&]+)/g },
-  { name: 'patch', re: /\bpatch\s+[^\n|;&]*\s+["']?([^\s"'|;&]+)/g },
-  { name: 'git apply', re: /\bgit\s+apply\s+[^\n|;&]*\s+["']?([^\s"'|;&]+)/g },
-  { name: 'git checkout/restore', re: /\bgit\s+(?:checkout|restore)\s+[^\n|;&]*\s+["']?([^\s"'|;&]+)/g },
-];
+type ShellTarget = { relPath: string; workspace: string; pattern: string };
 
 function gitOut(root: string, args: string[]): string | null {
   const r = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' });
@@ -51,33 +41,35 @@ function readGateMode(root: string, mergeBase: string | null): GateMode {
   return 'observe';
 }
 
-function globToRegex(glob: string): RegExp {
-  let re = '';
-  for (let i = 0; i < glob.length; ) {
-    if (glob.startsWith('**/', i)) {
-      re += '(?:.*/)?';
-      i += 3;
-    } else if (glob.startsWith('**', i)) {
-      re += '.*';
-      i += 2;
-    } else if (glob[i] === '*') {
-      re += '[^/]*';
-      i += 1;
-    } else if (glob[i] === '?') {
-      re += '[^/]';
-      i += 1;
-    } else {
-      re += glob[i].replace(/[.+^${}()|[\]\\]/g, '\\$&');
-      i += 1;
-    }
+function matchGlob(pattern: string, target: string): boolean {
+  const [g, m, n] = [pattern.replaceAll('\\', '/'), pattern.length, target.length];
+  const memo = new Int8Array((m + 1) * (n + 1));
+  const go = (i: number, j: number): boolean => {
+    if (i === m) return j === n;
+    const k = i * (n + 1) + j;
+    if (memo[k] !== 0) return memo[k] === 1;
+    const ok = g.startsWith('**/', i)
+      ? go(i + 3, j) || (j < n && ((target[j] === '/' && go(i + 3, j + 1)) || go(i, j + 1)))
+      : g[i] === '*'
+        ? go(i + (g[i + 1] === '*' ? 2 : 1), j) || (j < n && (g[i + 1] === '*' || target[j] !== '/') && go(i, j + 1))
+        : j < n && (g[i] === '?' ? target[j] !== '/' : g[i] === target[j]) && go(i + 1, j + 1);
+    memo[k] = ok ? 1 : -1;
+    return ok;
+  };
+  return go(0, 0);
+}
+
+function readUtf8(file: string): string | null {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return null;
   }
-  return new RegExp(`^${re}$`);
 }
 
 function readBypassReason(root: string, relPath: string): string | null {
-  const bypassFile = path.join(root, '.test-first-bypass');
-  if (!fs.existsSync(bypassFile)) return null;
-  const text = fs.readFileSync(bypassFile, 'utf8');
+  const text = readUtf8(path.join(root, '.test-first-bypass'));
+  if (text === null) return null;
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (line === '' || line.startsWith('#')) continue;
@@ -86,40 +78,43 @@ function readBypassReason(root: string, relPath: string): string | null {
     const glob = line.slice(0, idx).trim();
     const reason = line.slice(idx + 4).trim();
     if (glob === '' || reason === '') continue;
-    if (globToRegex(glob).test(relPath)) return reason;
+    if (matchGlob(glob, relPath)) return reason;
   }
   return null;
 }
 
-function workspaceHasReqTest(root: string, workspace: string, mergeBase: string | null): boolean {
-  const candidates = new Set<string>();
-  const prefix = `${workspace}/test/`;
-  const collectPaths = (output: string | null): void => {
-    if (output === null) return;
-    for (const line of output.split(/\r?\n/)) {
-      const p = line.trim();
-      if (p.startsWith(prefix) && /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(p)) candidates.add(p);
-    }
-  };
-
-  if (mergeBase !== null) {
-    collectPaths(gitOut(root, ['diff', '--name-only', `${mergeBase}..HEAD`, '--', prefix]));
-  }
-  collectPaths(gitOut(root, ['diff', '--cached', '--name-only', '--', prefix]));
-  collectPaths(gitOut(root, ['diff', '--name-only', '--', prefix]));
-  collectPaths(gitOut(root, ['ls-files', '--others', '--exclude-standard', '--', prefix]));
-
-  for (const rel of candidates) {
-    const full = path.join(root, ...rel.split('/'));
-    if (!fs.existsSync(full)) continue;
-    try {
-      const content = fs.readFileSync(full, 'utf8');
-      if (REQ_TEST_RE.test(content)) return true;
-    } catch {
-      // Unreadable candidate is ignored.
-    }
+function hasReqTestCall(s: string): boolean {
+  for (let i = 0, state = 0, prev = ''; i < s.length; ) {
+    const c = s[i];
+    if (/\s/.test(c)) i += 1;
+    else if (s.startsWith('//', i)) i = s.indexOf('\n', i + 2) + 1 || s.length;
+    else if (s.startsWith('/*', i)) i = s.indexOf('*/', i + 2) === -1 ? s.length : s.indexOf('*/', i + 2) + 2;
+    else if (c === "'" || c === '"' || c === '`') {
+      let v = '';
+      for (i += 1; i < s.length && s[i] !== c && (c === '`' || s[i] !== '\n') && !(c === '`' && s[i] === '$' && s[i + 1] === '{'); ) {
+        const esc = s[i] === '\\' && i + 1 < s.length;
+        [v, i] = [v + s[esc ? i + 1 : i], i + (esc ? 2 : 1)];
+      }
+      if (state === 2 && /^REQ-[A-Z]+-\d+(?=$|[^A-Za-z0-9_-])/.test(v.trimStart())) return true;
+      [state, prev, i] = [0, c, i + (c === '`' && s[i] === '$' ? 2 : 1)];
+    } else if (/[A-Za-z_$]/.test(c)) {
+      const start = i;
+      while (i < s.length && /[A-Za-z0-9_$]/.test(s[i])) i += 1;
+      [state, prev] = [prev !== '.' && /^(?:test|it|describe)$/.test(s.slice(start, i)) ? 1 : 0, s.slice(start, i)];
+    } else [state, prev, i] = [state === 1 && c === '(' ? 2 : 0, c, i + 1];
   }
   return false;
+}
+
+function workspaceHasReqTest(root: string, workspace: string, mergeBase: string | null): boolean {
+  const prefix = `${workspace}/test/`;
+  const isTest = (p: string): boolean => p.startsWith(prefix) && /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(p);
+  const list = (a: string[]): string[] => (gitOut(root, ['-c', 'core.quotepath=false', ...a, '--', prefix]) ?? '').split(/\r?\n/).filter(isTest);
+  const diff = (extra: string[]): string[] => list(['diff', '--name-only', '--diff-filter=AMCR', ...extra]);
+  if (mergeBase !== null && diff([`${mergeBase}..HEAD`]).some((r) => hasReqTestCall(gitOut(root, ['show', `HEAD:${r}`]) ?? ''))) return true;
+  if (diff(['--cached']).some((r) => hasReqTestCall(gitOut(root, ['show', `:${r}`]) ?? ''))) return true;
+  const disk = [...new Set([...diff([]), ...list(['ls-files', '--others', '--exclude-standard'])])];
+  return disk.some((rel) => hasReqTestCall(readUtf8(path.join(root, ...rel.split('/'))) ?? ''));
 }
 
 function appendLog(root: string, record: Record<string, unknown>): void {
@@ -130,45 +125,144 @@ function appendLog(root: string, record: Record<string, unknown>): void {
   fs.appendFileSync(logFile, JSON.stringify(record) + '\n', 'utf8');
 }
 
-function targetFromCommand(command: string, base: string, root: string): { relPath: string; workspace: string; pattern: string } | null {
-  for (const { name, re } of SHELL_WRITE_PATTERNS) {
-    re.lastIndex = 0;
-    for (const m of command.matchAll(re)) {
-      const raw = m[1];
-      if (!raw) continue;
-      const rel = path.relative(root, path.resolve(base, raw)).split(path.sep).join('/');
-      const src = SOURCE_FILE_RE.exec(rel);
-      if (src) return { relPath: rel, workspace: src[1], pattern: name };
-    }
+function firstSource(paths: readonly string[], base: string, root: string, pattern: string): ShellTarget | null {
+  for (const raw of paths) {
+    const src = raw && raw !== '-' ? SOURCE_FILE_RE.exec(path.relative(root, path.resolve(base, raw)).split(path.sep).join('/')) : null;
+    if (src) return { relPath: src[0], workspace: src[1], pattern };
   }
   return null;
 }
 
-export function runTestFirst(stdin: string, _env: Record<string, string | undefined> = {}): AgyHookResult {
-  try {
-    const input = normalizeAgyInput(stdin);
-    const base = input.cwd !== '' ? input.cwd : process.cwd();
-    const root = findRepoRoot(base);
+function parseFlags(args: readonly string[], valSpec = ''): [Array<[string, string]>, string[]] {
+  const [vals, fl, pos]: [string[], Array<[string, string]>, string[]] = [valSpec ? valSpec.split(' ') : [], [], []];
+  for (let i = 0, dd = false; i < args.length; i++) {
+    const a = args[i];
+    if (!dd && a === '--') dd = true;
+    else if (!dd && a.startsWith('-') && a !== '-') {
+      const eq = a.startsWith('--') ? a.indexOf('=') : -1;
+      fl.push(eq !== -1 ? [a.slice(0, eq), a.slice(eq + 1)] : vals.includes(a) ? [a, args[++i] ?? ''] : [a, '']);
+    } else pos.push(a);
+  }
+  return [fl, pos];
+}
 
-    let relPath = '';
-    let workspace = '';
-    let toolLabel = input.toolName;
-
-    if (input.toolName === 'run_command') {
-      const target = targetFromCommand(input.command, base, root);
-      if (target === null) return agyAllow();
-      relPath = target.relPath;
-      workspace = target.workspace;
-      toolLabel = target.pattern;
-    } else if (input.filePath !== '') {
-      const rel = path.relative(root, path.resolve(base, input.filePath)).split(path.sep).join('/');
-      const src = SOURCE_FILE_RE.exec(rel);
-      if (src === null) return agyAllow();
-      relPath = rel;
-      workspace = src[1];
+function parseShellSegments(cmd: string): Array<[string[], string[], string[]]> {
+  const segs: Array<[string[], string[], string[]]> = [[[], [], []]];
+  let [cur, hasTok, bucket, quote] = ['', false, 0, ''];
+  const flush = (end = false): void => {
+    if (hasTok) segs[segs.length - 1][bucket].push(cur);
+    if (hasTok || end) [cur, hasTok, bucket] = ['', false, 0];
+    if (end && segs[segs.length - 1].some((a) => a.length > 0)) segs.push([[], [], []]);
+  };
+  for (let i = 0; i < cmd.length; ) {
+    const c = cmd[i];
+    if (quote !== '' && c === quote) [quote, i] = ['', i + 1];
+    else if (quote === '' && (c === "'" || c === '"')) [hasTok, quote, i] = [true, c, i + 1];
+    else if (quote === '' && (/[ \t\r\n;|]/.test(c) || (c === '&' && cmd[i + 1] !== '>') || (c === '#' && !hasTok))) {
+      const sep = !/[ \t\r]/.test(c);
+      flush(sep);
+      i = c === '#' ? cmd.indexOf('\n', i) + 1 || cmd.length : i + (sep && /[|&]/.test(c) && (cmd[i + 1] === c || (c === '|' && cmd[i + 1] === '&')) ? 2 : 1);
+    } else if (quote === '' && (c === '>' || (c === '&' && cmd[i + 1] === '>') || (!hasTok && c >= '0' && c <= '9' && cmd[i + 1] === '>'))) {
+      flush();
+      i += c === '>' ? 1 : 2;
+      if (cmd[i] === '&' && cmd[i + 1] !== '>') while (i < cmd.length && !/\s/.test(cmd[i])) i += 1;
+      else [bucket, i] = [1, i + (cmd[i] === '>' || cmd[i] === '|' ? 1 : 0)];
+    } else if (quote === '' && c === '<') {
+      flush();
+      i += cmd[i + 1] === '<' || cmd[i + 1] === '&' ? (cmd[i + 2] === '<' || cmd[i + 2] === '-' ? 3 : 2) : 1;
+      if (cmd[i - 1] === '<' && cmd[i - 2] !== '<') bucket = 2;
     } else {
-      return agyAllow();
+      const esc = quote !== "'" && c === '\\' && i + 1 < cmd.length && (quote === '' || '"\\$`'.includes(cmd[i + 1]));
+      [hasTok, cur, i] = [true, cur + cmd[esc ? i + 1 : i], i + (esc ? 2 : 1)];
     }
+  }
+  flush(true);
+  return segs;
+}
+
+function targetFromCommand(command: string, base: string, root: string): ShellTarget | null {
+  for (const [args, redirOut, redirIn] of parseShellSegments(command)) {
+    let found = firstSource(redirOut, base, root, 'redirect');
+    if (found) return found;
+    const i0 = args.findIndex((a) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(a));
+    let effBase = base;
+    let [cmd, rest] = [i0 < 0 ? '' : path.basename(args[i0].replaceAll('\\', '/')).replace(/\.exe$/i, ''), i0 < 0 ? [] : args.slice(i0 + 1)];
+    if (cmd === 'git') {
+      let i = 0;
+      while (i < rest.length && rest[i].startsWith('-')) {
+        if (rest[i] === '-C') effBase = path.resolve(effBase, rest[i + 1] ?? '');
+        i += /^(?:-[Cc]|--(?:git-dir|work-tree|namespace))$/.test(rest[i]) ? 2 : 1;
+      }
+      [cmd, rest] = [`git ${rest[i] ?? ''}`, rest.slice(i + 1)];
+    }
+    if (cmd === 'tee') found = firstSource(parseFlags(rest)[1], effBase, root, 'tee');
+    else if (cmd === 'sed') {
+      const [fl, pos] = parseFlags(rest, '-e -f --expression --file');
+      if (fl.some(([f]) => /^--in-place$|^-(?![ef-])[^-]*i/.test(f))) found = firstSource(pos, effBase, root, 'sed -i');
+    } else if (cmd === 'perl') {
+      let [inP, hasE, i] = [false, false, 0];
+      while (i < rest.length && rest[i].startsWith('-') && rest[i] !== '-') {
+        const a = rest[i++];
+        if (a === '--') break;
+        const [ei, ii] = a.startsWith('--') ? [-1, -1] : [a.search(/[eE]/), a.indexOf('i')];
+        if (a === '-I' || a === '-M' || a === '-m') i += 1;
+        else if (ii !== -1 && (ei === -1 || ii < ei)) inP = true;
+        else if (ei !== -1) [hasE, i] = [true, i + (ei === a.length - 1 ? 1 : 0)];
+      }
+      if (inP) found = firstSource(rest.slice(hasE ? i : i + 1), effBase, root, 'perl -i');
+    } else if (cmd === 'cp' || cmd === 'mv' || cmd === 'install') {
+      const [fl, pos] = parseFlags(rest, cmd === 'install' ? '-t --target-directory -m -o -g -S -Z' : '-t --target-directory -S --suffix');
+      const tDir = fl.find(([f]) => f === '-t' || f === '--target-directory')?.[1] ?? '';
+      const [dst, srcs] = tDir !== '' ? [tDir, pos] : pos.length >= 2 ? [pos[pos.length - 1], pos.slice(0, -1)] : ['', []];
+      const out = dst !== '' ? [dst, ...srcs.map((s) => path.join(dst, path.basename(s)))] : [];
+      found = firstSource(cmd === 'mv' ? [...out, ...pos] : out, effBase, root, cmd);
+    } else if (cmd === 'patch' || cmd === 'git apply') {
+      const isPatch = cmd === 'patch';
+      const [fl, pos] = parseFlags(rest, isPatch ? '-i --input -d --directory -p --strip -o -r -B -Y -z -F -V' : '--include --directory -p');
+      if (!fl.some(([f]) => (isPatch ? f === '--dry-run' : /^--(?:check|stat|summary|numstat)$/.test(f)))) {
+        const dir = fl.find(([f]) => f === '-d' || f === '--directory')?.[1] ?? '';
+        const pf = fl.find(([f]) => f === '-p' || f === '--strip' || /^-p\d+$/.test(f));
+        const strip = pf ? Number(pf[1] || pf[0].slice(2)) || 0 : isPatch ? null : 1;
+        const paths = isPatch ? [...pos] : fl.filter(([f]) => f === '--include').map(([, v]) => v);
+        for (const f of [...redirIn, ...(isPatch ? fl.filter(([f]) => f === '-i' || f === '--input').map(([, v]) => v) : []), ...pos]) {
+          for (const line of (f !== '' && f !== '-' ? (readUtf8(path.resolve(effBase, f)) ?? '') : '').split(/\r?\n/)) {
+            const p = line.startsWith('+++ ') ? line.slice(4).split('\t')[0].trim().replace(/^"|"$/g, '') : '';
+            if (p === '' || p === '/dev/null') continue;
+            const pts = p.replaceAll('\\', '/').split('/');
+            paths.push(strip !== null && pts.length > strip ? pts.slice(strip).join('/') : p);
+            if (strip === null && (pts[0] === 'a' || pts[0] === 'b')) paths.push(pts.slice(1).join('/'));
+          }
+        }
+        found = firstSource(paths, dir === '' ? effBase : path.resolve(effBase, dir), root, cmd);
+      }
+    } else if (cmd === 'git checkout' || cmd === 'git restore') {
+      const [fl, pos] = parseFlags(rest, '-s --source --conflict -t --track --pathspec-from-file');
+      const hasF = (s: string, l: string): boolean => fl.some(([f]) => f === l || (!f.startsWith('--') && f.includes(s)));
+      const ok = cmd === 'git checkout' ? !fl.some(([f]) => f === '-b' || f === '-B' || f === '--orphan') : !hasF('S', '--staged') || hasF('W', '--worktree');
+      if (ok) found = firstSource(pos, effBase, root, cmd);
+    }
+    if (found) return found;
+  }
+  return null;
+}
+
+export function runTestFirst(stdin: string, env: Record<string, string | undefined> = {}, argv: string[] = []): AgyHookResult {
+  try {
+    const raw = parseJsonObject(stdin);
+    if (argv.some((a, i) => a === '--via=claude' || (a === '--via' && argv[i + 1] === 'claude')) && raw.cursor_version) return agyAllow();
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const rec = (v: unknown): Record<string, unknown> => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+    const [tc, event] = [rec(raw.toolCall), str(raw.hook_event_name) || str(raw.hookEventName)];
+    const [isAgy, ws0] = [hasViaAgy(argv) || Object.keys(tc).length > 0, Array.isArray(raw.workspace_roots) ? str(raw.workspace_roots[0]) : ''];
+    const [toolName, ta] = [isAgy ? str(tc.name) : str(raw.tool_name) || str(raw.toolName), isAgy ? rec(tc.args) : rec(raw.tool_input ?? raw.toolInput)];
+    const base = str(raw.cwd) || str(raw.workspaceRoot) || ws0 || env.CLAUDE_PROJECT_DIR || process.cwd();
+    const root = findRepoRoot(base);
+    const isShell = /^(?:Bash|Shell|run_terminal_command|run_command)$/.test(toolName) || event === 'beforeShellExecution';
+    const isFile = /^(?:Write|Edit|MultiEdit|write_file|edit_file)$/.test(toolName);
+    const rawArg = isShell ? str(ta.CommandLine) || str(ta.command) || str(raw.command) : str(ta.Path) || str(ta.path) || str(ta.file_path) || str(ta.filePath);
+    const target = isShell ? targetFromCommand(rawArg, base, root) : isFile ? firstSource([rawArg], base, root, toolName) : null;
+    if (target === null) return agyAllow();
+    const { relPath, workspace, pattern: toolLabel } = target;
 
     const mergeBase = mergeBaseWithOriginMain(root);
     if (workspaceHasReqTest(root, workspace, mergeBase)) return agyAllow();
@@ -202,10 +296,12 @@ export function runTestFirst(stdin: string, _env: Record<string, string | undefi
     });
 
     if (mode === 'enforce') {
-      return agyDeny(
+      const reason =
         `test-first blocked write to ${relPath}: add a requirement-named test (REQ-...) in ${workspace}/test/ first, ` +
-          'or add a reasoned entry in .test-first-bypass (<path-glob> -- <reason>) (REQ-HRN-061, REQ-HRN-273).',
-      );
+        'or add a reasoned entry in .test-first-bypass (<path-glob> -- <reason>) (REQ-HRN-061, REQ-HRN-273).';
+      return isAgy
+        ? agyDeny(reason)
+        : { exitCode: 2, stdout: JSON.stringify({ permission: 'deny', user_message: reason, agent_message: reason }) + '\n', stderr: `${reason}\n` };
     }
     return agyAllow();
   } catch (e) {
@@ -214,14 +310,14 @@ export function runTestFirst(stdin: string, _env: Record<string, string | undefi
 }
 
 export function main(
-  _argv: string[],
+  argv: string[],
   env: Record<string, string | undefined>,
   readStdin: () => string,
   write: (s: string) => void,
   writeErr: (s: string) => void,
 ): number {
   try {
-    const res = runTestFirst(readStdin(), env);
+    const res = runTestFirst(readStdin(), env, argv);
     write(res.stdout);
     writeErr(res.stderr);
     return res.exitCode;
