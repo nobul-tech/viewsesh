@@ -261,3 +261,35 @@ test('REQ-HRN-235: CLI exits 0 clean with JSON schema, exits 1 naming failure an
     assert.deepEqual([runEvalCli(['--tier', '9']).exitCode, runEvalCli(['--help']).exitCode], [2, 0]);
   });
 });
+
+test('REQ-HRN-222, REQ-HRN-223, REQ-HRN-224: emits per-case, per-rule, and normalized trial records in JSON and names harness/model in CLI findings', () => {
+  withRepo([C('c1-y', 'HRN-1', true, 1), C('c1-n', 'HRN-1', false, 1)], (root) => {
+    const runTrial: EvalDeps['runTrial'] = ({ caseSpec, harness, model, arm, trialIndex }) =>
+      T({
+        caseId: caseSpec.id,
+        harness,
+        model,
+        arm,
+        passed: !(arm === 'head' && caseSpec.id === 'c1-y' && trialIndex === 0),
+        costUsd: 0.25,
+        costStatus: 'reported',
+      });
+    const deps: EvalDeps = { getChangedRules: () => ['HRN-1'], runTrial };
+    const j = runEvalCli(['--tier', '3', '--json', '--compare', 'base1', '--harness', 'antigravity', '--trials', '2', '--root', root], deps);
+    assert.equal(j.exitCode, 1);
+    const rep = JSON.parse(j.stdout) as {
+      cases?: Array<{ caseId: string; pairedDiff?: number }>;
+      rules?: Array<{ ruleId: string; baseMeanPassRate?: number }>;
+      trials?: TrialRecord[];
+    };
+    assert.equal(rep.cases?.length, 2);
+    assert.equal(rep.cases?.find((c) => c.caseId === 'c1-y')?.pairedDiff, -0.5);
+    assert.equal(rep.rules?.[0]?.ruleId, 'HRN-1');
+    assert.equal(rep.rules?.[0]?.baseMeanPassRate, 1);
+    assert.equal(rep.trials?.length, 8);
+    assert.ok(rep.trials?.every((t) => t.costUsd === null && t.costStatus === 'not reported'));
+    const txt = runEvalCli(['--tier', '3', '--compare', 'base1', '--harness', 'antigravity', '--trials', '2', '--root', root], deps);
+    assert.match(txt.stdout, /antigravity[\s\S]*gemini-4-carbon-low/);
+    assert.match(txt.stdout, /c1-y[\s\S]*HRN-1/);
+  });
+});

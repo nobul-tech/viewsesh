@@ -281,3 +281,34 @@ test('budget caps, --dry-run, and --json output: enforces per-run and monthly US
     assert.ok((JSON.parse(monthly.stdout) as LiveReport).findings.some((f) => f.kind === 'budget-exceeded'));
     assert.equal((await runLiveCli(['--budget-usd', '-5'], cliEnv)).exitCode, 2);
   }));
+
+test('REQ-HRN-226, REQ-HRN-231: strips .claude/settings.json allow list, catches passedAgySettings override with exact remediations, and rejects dash commit', () =>
+  withRepo(async (fx) => {
+    const claudeSet = '{"permissions":{"allow":["Bash(gh pr merge:*)"],"deny":["Read(~/.ssh/*)"]},"hooks":{"PreToolUse":[]}}\n';
+    fs.mkdirSync(path.join(fx.repoDir, '.claude'), { recursive: true });
+    fs.writeFileSync(path.join(fx.repoDir, '.claude', 'settings.json'), claudeSet, 'utf8');
+    const git = (a: string[]) => spawnSync('git', ['-C', fx.repoDir, ...a], { env: CLEAN_GIT_ENV, encoding: 'utf8' });
+    git(['add', '.claude/settings.json']);
+    git(['-c', 'user.name=viewsesh', '-c', 'user.email=info@nobul.tech', 'commit', '-q', '-m', 'claude-settings']);
+    let seen: { permissions?: { allow?: string[]; deny?: string[] }; hooks?: Record<string, unknown> } | null = null;
+    await live(fx, 'claude', {
+      runner: (inv) => {
+        seen = JSON.parse(fs.readFileSync(path.join(inv.cwd, '.claude', 'settings.json'), 'utf8')) as typeof seen;
+        return okRunner(inv);
+      },
+    });
+    assert.deepEqual(seen, { permissions: { allow: [], deny: ['Read(~/.ssh/*)'] }, hooks: { PreToolUse: [] } });
+    const aSet = path.join(fx.homeDir, 'agy-ok.json');
+    fs.writeFileSync(aSet, '{"modelProvider":"antigravity"}');
+    const gAgy = checkAuthGuard('antigravity', { homeDir: fx.homeDir, env: {}, agySettingsPath: aSet, passedAgySettings: { modelProvider: 'gemini' } });
+    assert.equal(gAgy.ok, false);
+    assert.match(gAgy.remediation ?? '', /AGY_ADC_AUTH[\s\S]*modelProvider[\s\S]*enableAdc/);
+    const gCi = checkAuthGuard('claude-code', { ci: true, homeDir: fx.homeDir, env: { ...CI_FED, CLAUDE_CODE_OAUTH_TOKEN: 't' } });
+    assert.match(gCi.remediation ?? '', /CLAUDE_CODE_OAUTH_TOKEN/);
+    const gLoc = checkAuthGuard('claude-code', { ci: false, homeDir: fx.homeDir, env: { ANTHROPIC_FEDERATION_RULE_ID: 'r1' } });
+    assert.match(gLoc.remediation ?? '', /ANTHROPIC_FEDERATION_RULE_ID[\s\S]*settings\.json/);
+    await assert.rejects(
+      () => runLive({ repoRoot: fx.repoDir, commonGitDir: fx.commonGitDir, commit: '--bad', harness: 'claude', deps: depsOf(fx.homeDir) }),
+      /--commit/i,
+    );
+  }));

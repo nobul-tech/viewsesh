@@ -339,3 +339,60 @@ test('REQ-HRN-241: parseTierMetrics and buildPublishArtifact record real harness
   );
   assert.equal(parsed.findings.length, 2);
 });
+
+test('REQ-HRN-238, REQ-HRN-241: publishes metrics/findings on exit-1 tier findings, runs eval after live findings, and tolerates malformed JSON', () => {
+  assert.doesNotThrow(() => parseTierMetrics('cursor', '{bad', '{bad', true));
+  const tmp = mkTmp('viewsesh-failpub-');
+  const git = (a: string[]) =>
+    assert.equal(
+      spawnSync('git', ['-C', tmp, ...a], { env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))), encoding: 'utf8' })
+        .status,
+      0,
+    );
+  try {
+    const liveOut = JSON.stringify({
+      harnesses: [{ harness: 'cursor', passed: 2, failed: 1, costUsdTotal: 0.03, costUsdMean: 0.01, totalTokensTotal: 300, totalTokensMean: 100 }],
+      findings: [{ kind: 'probe-failed', harness: 'cursor', harnessVersion: '1.0', model: 'auto', commit: 'c1', runId: 'l1' }],
+    });
+    const evalOut = JSON.stringify({
+      summary: { trials: 3, regressions: ['case-1'], belowTarget: [], costUsdTotal: 0.05, costUsdMean: 0.02, totalTokensTotal: 900, totalTokensMean: 300 },
+      findings: [{ kind: 'regression', harness: 'cursor', harnessVersion: '1.0', model: 'auto', commit: 'c1', runId: 'e1', subjectId: 'case-1' }],
+    });
+    fs.writeFileSync(path.join(tmp, 'live.mjs'), `console.log(${JSON.stringify(liveOut)});process.exit(1);\n`);
+    fs.writeFileSync(path.join(tmp, 'eval.mjs'), `console.log(${JSON.stringify(evalOut)});process.exit(1);\n`);
+    fs.writeFileSync(
+      path.join(tmp, 'package.json'),
+      JSON.stringify({ name: 't', scripts: { 'harness:live': 'node live.mjs', 'harness:eval': 'node eval.mjs' } }),
+    );
+    for (const a of [
+      ['init', '-q'],
+      ['add', '-A'],
+      ['-c', 'user.name=v', '-c', 'user.email=info@nobul.tech', 'commit', '-q', '-m', 'init'],
+    ])
+      git(a);
+    const sha = spawnSync('git', ['-C', tmp, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
+    const published: Array<{ ran: TierRunSpec[]; metrics: unknown }> = [];
+    const res = runScheduled({
+      repoRoot: tmp,
+      commonGitDir: path.join(tmp, '.git'),
+      deps: {
+        now: () => new Date('2026-12-13T10:17:00Z'),
+        fetchOrigin: () => ({ ok: true }),
+        getOriginMainCommit: () => sha,
+        getOriginNodeVersion: () => process.versions.node,
+        getCiClaudeLastRunDate: () => '2026-12-12T05:17:00Z',
+        getLastLocalRun: (h) => (h === 'cursor' ? null : { commit: sha, harnessVersion: '1.0', date: '2026-12-12T10:00:00Z' }),
+        getChangedFiles: () => [],
+        getInstalledVersion: () => '1.0',
+        syncStatus: () => {},
+        publishResults: (ran, _m, metrics) => published.push({ ran, metrics }),
+      },
+    });
+    assert.equal(res.exitCode, 1);
+    assert.equal(published.length, 1);
+    const cm = (published[0].metrics as Record<string, { liveFailed: number; trials: number; findings: unknown[] }>).cursor;
+    assert.deepEqual([cm?.liveFailed, cm?.trials, cm?.findings.length], [1, 3, 2]);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
