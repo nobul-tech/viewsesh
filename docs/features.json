@@ -279,7 +279,8 @@
       "id": "F-SEC-151",
       "title": "Dependency gate: registry, lockfile, evaluation record, 30-day age",
       "requirements": ["REQ-SEC-166"],
-      "status": "failing",
+      "status": "passing",
+      "note": "Wired in .github/workflows/pr.yml (dependency-gate job, PR #107, 655ddbf; updated in PR #116, 9f495f6); tools/ci/test/dependency-gate.test.ts passes.",
       "tests": ["tools/ci/test/dependency-gate.test.ts"]
     },
     {
@@ -390,15 +391,17 @@
         "REQ-EXP-211",
         "REQ-EXP-226"
       ],
-      "status": "failing",
-      "tests": ["packages/core/test/integration/export-set.test.ts"]
+      "status": "passing",
+      "note": "Implemented in packages/core (PR #113, d8f3305); all 10 RFC-0009 export-set and custody requirements pass in packages/core/test/export.test.ts.",
+      "tests": ["packages/core/test/export.test.ts"]
     },
     {
       "id": "F-EXP-212",
       "title": "Export formats: Markdown, HTML and JSON session files (RFC-0009)",
       "requirements": ["REQ-EXP-212", "REQ-EXP-213", "REQ-EXP-214", "REQ-EXP-215", "REQ-EXP-216", "REQ-EXP-217", "REQ-EXP-218", "REQ-EXP-219"],
-      "status": "failing",
-      "tests": ["packages/core/test/conformance/export-formats.test.ts"]
+      "status": "passing",
+      "note": "Implemented in packages/core (PR #113, d8f3305); all 8 RFC-0009 Markdown, HTML and JSON format requirements pass in packages/core/test/export.test.ts.",
+      "tests": ["packages/core/test/export.test.ts"]
     },
     {
       "id": "F-EXP-220",
@@ -582,8 +585,9 @@
       "id": "F-BLD-068",
       "title": "Maintenance: daily grouped Dependabot updates with the age cooldown, an owner for every path, tier-3 lines in CODEOWNERS (RFC-0008)",
       "requirements": ["REQ-BLD-129", "REQ-BLD-069", "REQ-BLD-070"],
-      "status": "failing",
-      "tests": ["tools/repo-check/test/dependabot.test.ts", "tools/repo-check/test/codeowners.test.ts"]
+      "status": "passing",
+      "note": "Daily grouped .github/dependabot.yml (REQ-BLD-129, PR #111, dfc2235) and .github/CODEOWNERS (REQ-BLD-069, 070, PR #86, 9b0c4f1) are verified against the live repository by both listed suites.",
+      "tests": ["tools/repo-check/test/workflows.test.ts", "tools/repo-check/test/codeowners.test.ts"]
     },
     {
       "id": "F-BLD-071",
@@ -624,7 +628,8 @@
       "id": "F-BLD-081",
       "title": "Dependency gate: the record's Platforms section, the age of added and changed lockfile entries, toolchain pin changes (RFC-0008)",
       "requirements": ["REQ-BLD-081", "REQ-BLD-130", "REQ-BLD-131"],
-      "status": "failing",
+      "status": "passing",
+      "note": "Implemented in tools/ci/src/dependency-gate.ts and wired in .github/workflows/pr.yml (PR #107, 655ddbf; PR #116, 9f495f6); all three requirements pass in tools/ci/test/dependency-gate.test.ts.",
       "tests": ["tools/ci/test/dependency-gate.test.ts"]
     },
     {
@@ -638,13 +643,16 @@
       "id": "F-BLD-091",
       "title": "Toolchain pins: ci:fetch-tool, pins that agree with tool-pins.json and the records, daily pin-bump pull requests (RFC-0008)",
       "requirements": ["REQ-BLD-091", "REQ-BLD-132", "REQ-BLD-133"],
-      "status": "failing",
+      "status": "passing",
+      "note": "ci:fetch-tool (REQ-BLD-091), single-source .github/tool-pins.json and check:pins (REQ-BLD-132, PR #107, 655ddbf), and daily ci:pin-bump with pins.yml (REQ-BLD-133, PR #111, dfc2235) pass across all seven listed suites.",
       "tests": [
         "tools/ci/test/fetch-tool.test.ts",
         "tools/ci/test/archive.test.ts",
         "tools/ci/test/pins.test.ts",
         "tools/repo-check/test/pins.test.ts",
-        "tools/ci/test/pin-bump.test.ts"
+        "tools/repo-check/test/tool-pins.test.ts",
+        "tools/ci/test/pin-bump.test.ts",
+        "tools/repo-check/test/workflows.test.ts"
       ]
     },
     {
@@ -1263,8 +1271,14 @@
         "REQ-ING-030",
         "REQ-ING-011"
       ],
-      "status": "failing",
-      "tests": ["packages/core/test/conformance/record-mapping.test.ts"]
+      "status": "passing",
+      "note": "All four v0.1 ingest adapters landed (PR #102, #106, #108, #110); all 12 RFC-0003 record-mapping, locator, timestamp and polymorphic requirements pass across the four adapter suites.",
+      "tests": [
+        "packages/core/test/claude-code-adapter.test.ts",
+        "packages/core/test/codex-adapter.test.ts",
+        "packages/core/test/antigravity-adapter.test.ts",
+        "packages/core/test/cursor-cli-adapter.test.ts"
+      ]
     },
     {
       "id": "F-ING-012",
@@ -1286,8 +1300,15 @@
         "REQ-ING-020",
         "REQ-ING-036"
       ],
-      "status": "failing",
-      "tests": ["packages/core/test/conformance/adapters.test.ts"]
+      "status": "passing",
+      "note": "All four v0.1 adapters and router landed (PR #102, #106, #108, #110); all 15 RFC-0003 identity, link, sidecar and harness-native hash requirements pass across the five listed suites.",
+      "tests": [
+        "packages/core/test/router.test.ts",
+        "packages/core/test/claude-code-adapter.test.ts",
+        "packages/core/test/codex-adapter.test.ts",
+        "packages/core/test/antigravity-adapter.test.ts",
+        "packages/core/test/cursor-cli-adapter.test.ts"
+      ]
     },
     {
       "id": "F-SEC-100",
@@ -1304,8 +1325,15 @@
         "REQ-SEC-108",
         "REQ-SEC-109"
       ],
-      "status": "failing",
-      "tests": ["packages/core/test/ingest-security.test.ts"]
+      "status": "passing",
+      "note": "Credential-list precedence, leading-dot exclusion, key detection and hostile payload guards landed with the router and v0.1 adapters (PR #102, #106, #108, #110); all 10 requirements pass across the five listed suites.",
+      "tests": [
+        "packages/core/test/router.test.ts",
+        "packages/core/test/claude-code-adapter.test.ts",
+        "packages/core/test/codex-adapter.test.ts",
+        "packages/core/test/antigravity-adapter.test.ts",
+        "packages/core/test/cursor-cli-adapter.test.ts"
+      ]
     },
     {
       "id": "F-PTH-001",
@@ -1420,8 +1448,9 @@
         "REQ-CLI-110",
         "REQ-CLI-111"
       ],
-      "status": "failing",
-      "tests": ["packages/cli/test/cli-output.test.ts"]
+      "status": "passing",
+      "note": "Implemented in @viewsesh/cli (PR #117, 7c499cc); all 14 RFC-0013 CLI stream, formatting, verbosity, --allow-synced and diagnostics requirements pass in packages/cli/test/cli.test.ts.",
+      "tests": ["packages/cli/test/cli.test.ts"]
     },
     {
       "id": "F-SEC-500",
@@ -2037,7 +2066,8 @@
         "REQ-HRN-208",
         "REQ-HRN-151"
       ],
-      "status": "failing",
+      "status": "passing",
+      "note": "harness:scheduled, harness:status, launchd plist generation, pins.yml overdue monitoring and offline session-context reporting (PR #91, #93, #111) pass across all three listed suites.",
       "tests": ["tools/harness-eval/test/scheduled.test.ts", "tools/harness-eval/test/status.test.ts", "tools/agent-hooks/test/session-context.test.ts"]
     },
     {
