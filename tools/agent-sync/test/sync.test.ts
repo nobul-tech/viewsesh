@@ -1340,7 +1340,7 @@ test('REQ-HRN-262 validates agents/gate-modes.json via validateGateModes in sync
 test('REQ-HRN-262 allows historical since SHA beyond shallow clone boundary while still validating gate-modes schema', (t) => {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
   const git = (cwd: string, args: string[]) => {
-    const r = spawnSync('git', ['-C', cwd, ...args], { env, encoding: 'utf8' });
+    const r = spawnSync('git', ['-C', cwd, '-c', 'core.autocrlf=false', ...args], { env, encoding: 'utf8' });
     assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
     return (r.stdout ?? '').trim();
   };
@@ -1360,10 +1360,11 @@ test('REQ-HRN-262 allows historical since SHA beyond shallow clone boundary whil
   git(src, ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.com', 'commit', '-q', '-m', 'c2']);
   const shallow = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-shallow-sync-'));
   t.after(() => fs.rmSync(shallow, { recursive: true, force: true, maxRetries: 5 }));
-  const cl = spawnSync('git', ['clone', '--depth', '1', pathToFileURL(src).href, shallow], { env, encoding: 'utf8' });
+  const cl = spawnSync('git', ['clone', '-c', 'core.autocrlf=false', '--depth', '1', pathToFileURL(src).href, shallow], { env, encoding: 'utf8' });
   assert.equal(cl.status, 0, cl.stderr);
   assert.equal(git(shallow, ['rev-parse', '--is-shallow-repository']), 'true');
-  assert.equal(runSync(shallow, { check: true }).ok, true);
+  const shallowCheck = runSync(shallow, { check: true });
+  assert.equal(shallowCheck.ok, true, shallowCheck.errors.join('\n'));
   fs.writeFileSync(
     path.join(shallow, 'agents/gate-modes.json'),
     JSON.stringify({ 'test-first': 'observe', mutation: 'enforce', decisions: { 'test-first': { since: c1, 'decide-after': { 'bad-trigger': 1 } } } }),

@@ -191,7 +191,7 @@ test('REQ-PTH-020, REQ-SEC-501: writeFileAtomic post-condition writes sibling te
   const events: string[] = [];
   let modeSeen = 0;
   let tmpPathSeen = '';
-  const target = '/tmp/dir/settings.json';
+  const target = path.join(path.sep, 'tmp', 'dir', 'settings.json');
   const fsOps: AtomicWriteFsOps = {
     mkdir: async () => {
       events.push('mkdir');
@@ -223,8 +223,27 @@ test('REQ-PTH-020, REQ-SEC-501: writeFileAtomic post-condition writes sibling te
   };
   await writeFileAtomic(target, '{"v":1}', { fsOps });
   assert.deepEqual(events, ['mkdir', 'open', 'write', 'sync', 'close', 'rename']);
-  assert.equal(path.dirname(tmpPathSeen), '/tmp/dir');
+  assert.equal(path.dirname(tmpPathSeen), path.dirname(target));
   assert.equal(modeSeen, 0o600);
+
+  const captureTmp = async (targetPath: string, platform: 'linux' | 'win32'): Promise<string> => {
+    let seen = '';
+    await writeFileAtomic(targetPath, '{"v":1}', {
+      platform,
+      fsOps: {
+        mkdir: async () => undefined,
+        open: async (p) => {
+          seen = p;
+          return { writeFile: async () => undefined, sync: async () => undefined, close: async () => undefined };
+        },
+        rename: async () => undefined,
+        unlink: async () => undefined,
+      },
+    });
+    return seen;
+  };
+  assert.equal(path.posix.dirname(await captureTmp('/tmp/dir/settings.json', 'linux')), '/tmp/dir');
+  assert.equal(path.win32.dirname(await captureTmp('C:\\tmp\\dir\\settings.json', 'win32')), 'C:\\tmp\\dir');
 
   await withTempDir(async (dir) => {
     const file = path.join(dir, 'settings.json');
