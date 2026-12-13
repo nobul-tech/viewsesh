@@ -1,7 +1,12 @@
 ---
-description: Repository toolchain, CI workflows, dependency pins, and release rules.
+description: Repository toolchain, package configs, CI workflows, dependency pins, and release rules.
 paths:
   - "package.json"
+  - "packages/*/package.json"
+  - "packages/*/tsconfig.json"
+  - "packages/*/AGENTS.md"
+  - "packages/*/CLAUDE.md"
+  - "packages/core/src/index.ts"
   - "biome.jsonc"
   - "tsconfig.base.json"
   - "scripts/**"
@@ -39,9 +44,9 @@ invariants:
 # Build, release, and CI
 
 Read `rfcs/0008-repository-build-release.md` (`REQ-BLD-001` to `104`, `110` to
-`127`) before editing root configuration, workflows, or repository tools. Check
-principles `P13`, `P14`, and `P18` plus decisions `D7141-058`, `070`, `094`,
-`095`, `103`, `D40ff-002`, `009`, `D717a-002`, and `D717a-004`.
+`127`) before editing root or package configuration, workflows, or repository
+tools. Check principles `P13`, `P14`, and `P18` plus decisions `D7141-058`,
+`070`, `094`, `095`, `103`, `D40ff-002`, `009`, `D717a-002`, and `D717a-004`.
 
 - `BLD-1` (`REQ-SEC-151`): Pin dependencies, tool binaries, and Actions by
   exact version or full commit SHA (`REQ-SEC-152`, `REQ-BLD-087`, `088`), with

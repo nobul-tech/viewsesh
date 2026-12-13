@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 22 |
-| Requirement still untested | 56 |
+| Requirement with passing test | 27 |
+| Requirement still untested | 51 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -36,15 +36,15 @@
 | `ingest` | `ING-4` | `REQ-SEC-063` | untested | Open source files without following symlinks and without blocking where the OS permits (REQ-SEC-063). |
 | `ingest` | `ING-5` | `REQ-DED-009` | passing | Preserve undecodable claimed files such as encrypted .pb inputs byte for byte (REQ-DED-009, D7141-025). |
 | `ingest` | `ING-6` | `REQ-PRV-057` | untested | Report secret-like strings on ingest without blocking or delaying commit (REQ-PRV-057, D7141-043). |
-| `store` | `STO-1` | `REQ-STO-011` | untested | Store each distinct line once by hash and rebuild every stored file byte for byte (REQ-STO-010, REQ-STO-011). |
+| `store` | `STO-1` | `REQ-STO-011` | passing | Store each distinct line once by hash and rebuild every stored file byte for byte (REQ-STO-010, REQ-STO-011). |
 | `store` | `STO-2` | `REQ-DED-005` | untested | Keep both records and record a same-id observation when two records share a natural key with differing bytes (REQ-DED-005, REQ-DED-012). |
-| `store` | `STO-3` | `REQ-STO-016` | untested | Keep stored source bytes, records, and custody entries append-only in v0.1 (REQ-STO-016). |
+| `store` | `STO-3` | `REQ-STO-016` | passing | Keep stored source bytes, records, and custody entries append-only in v0.1 (REQ-STO-016). |
 | `store` | `STO-4` | `REQ-STO-024` | untested | Commit library writes only while holding the writer lock, keeping reads lock-free (REQ-STO-020, REQ-STO-024). |
 | `store` | `STO-5` | `REQ-STO-029` | untested | Open viewsesh.db and lock files exclusively through the Store module over SQLite connections (REQ-STO-029, REQ-STO-049). |
 | `store` | `STO-6` | `REQ-EXP-024` | untested | Keep rendered HTML out of the library database so views render from stored lines (REQ-EXP-024, D7141-008, D7141-047). |
 | `store` | `STO-7` | `review` | review | Design v0.1 tables and indexes so v0.2 content deletion works without breaking stored evidence (D7141-114). |
-| `provenance` | `PRV-1` | `REQ-PRV-007` | untested | Compute each file SHA-256 over the original bytes as read before splitting lines (REQ-PRV-007). |
-| `provenance` | `PRV-2` | `REQ-PRV-008` | untested | Roll back any file whose rebuilt bytes hash differently from the bytes as read (REQ-PRV-008). |
+| `provenance` | `PRV-1` | `REQ-PRV-007` | passing | Compute each file SHA-256 over the original bytes as read before splitting lines (REQ-PRV-007). |
+| `provenance` | `PRV-2` | `REQ-PRV-008` | passing | Roll back any file whose rebuilt bytes hash differently from the bytes as read (REQ-PRV-008). |
 | `provenance` | `PRV-3` | `REQ-PRV-029` | untested | Chain every custody entry to the previous entry hash and match committed test vectors (REQ-PRV-021, REQ-PRV-029). |
 | `provenance` | `PRV-4` | `unenforced` | unenforced | Keep raw crypto hash API imports confined to the provenance hash module. |
 | `provenance` | `PRV-5` | `review` | review | Describe provenance and verification output strictly by bytes since ingest, leaving admissibility and forensic soundness to those who judge them (REQ-PRV-027, D7141-038). |
@@ -57,7 +57,7 @@
 | `files-logging` | `LOG-1` | `REQ-SEC-020` | untested | Write product logs only inside the open library logs/ directory or the state role logs/ when no library is open, using owner-only Unix modes (REQ-SEC-020, REQ-SEC-500, REQ-SEC-501). |
 | `files-logging` | `LOG-2` | `REQ-SEC-048` | untested | Keep record content out of product logs and represent file paths exclusively as plain SHA-256 hashes of OS bytes (REQ-SEC-048, REQ-SEC-525, D7141-134). |
 | `files-logging` | `LOG-3` | `REQ-LOG-030` | untested | Route first-party logging through the core logger and restrict direct console or stdio writes to the logger and CLI output modules (REQ-LOG-030, REQ-PTH-030). |
-| `files-logging` | `LOG-4` | `REQ-STO-003` | untested | Keep dev and test builds isolated in viewsesh-dev directories instead of default release app-data paths (REQ-STO-003, REQ-PTH-006). |
+| `files-logging` | `LOG-4` | `REQ-STO-003` | passing | Keep dev and test builds isolated in viewsesh-dev directories instead of default release app-data paths (REQ-STO-003, REQ-PTH-006). |
 | `files-logging` | `LOG-5` | `REQ-SEC-512` | untested | Refuse libraries on network file systems and require confirmation for synced or unknown locations (REQ-SEC-512, REQ-SEC-515, D7141-132, D7141-154). |
 | `files-logging` | `LOG-6` | `REQ-SEC-509` | untested | Keep Electron crashReporter unstarted in release builds and keep temporary files out of the OS temp directory (REQ-SEC-505, REQ-SEC-509, D7141-130). |
 | `files-logging` | `LOG-7` | `REQ-LOG-024` | untested | Cap each log file at 16 MiB, prune logs older than 30 days or past 128 MiB, and log each deletion as log.pruned (REQ-LOG-020, REQ-LOG-022, REQ-LOG-023, REQ-LOG-024, D7141-129). |
