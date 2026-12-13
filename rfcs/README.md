@@ -24,9 +24,9 @@ Template: [TEMPLATE.md](TEMPLATE.md).
 
 ## Requirement ID ranges
 
-Reserved so that RFCs and missions written in parallel never collide; a
-row naming a mission or holder sets its range aside inside its RFC's
-wider row:
+Reserved so that RFCs and missions written in parallel never collide; a row
+that repeats part of a wider row for the same RFC sets that part aside for
+the mission it names, or marks it unassigned:
 
 | Range | RFC |
 | ----- | --- |
