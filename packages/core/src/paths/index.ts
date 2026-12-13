@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { hashBytes } from '../provenance/hash.ts';
 
+export const PRODUCT_NAME = '';
+export const APP_ID = '';
 export const APP_DIR_NAME = 'viewsesh';
 export const DEV_DIR_NAME = 'viewsesh-dev';
 export const WINDOWS_COMPANY_DIR = 'nobul';
