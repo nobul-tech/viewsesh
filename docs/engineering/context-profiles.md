@@ -9,7 +9,7 @@
 | `mission-commander` | 111149 | 300000 | 188851 | {brief}, {named} |
 | `rfc-writer` | 376361 (max RFC) | 400000 | 23639 | {rfc}, {brief} |
 | `code-agent` | 236096 (max area) | 240000 | 3904 | {area}, {brief} |
-| `code-reviewer` | 38259 | 120000 | 81741 | {diff} |
+| `code-reviewer` | 38285 | 120000 | 81715 | {diff} |
 | `doc-reviewer` | 0 | 200000 | 200000 | {file} |
 | `researcher` | 25623 | 150000 | 124377 | {brief}, {named} |
 
@@ -131,7 +131,7 @@ against base-commit rules.
 
 | Read-in-full file | Chars |
 | --- | ---: |
-| `REVIEW.md` | 3048 |
+| `REVIEW.md` | 3074 |
 | `agents/hard-rules.json` | 2207 |
 | `docs/engineering/agentic-development.md#D. Test strategy: tests are the oracle` | 6072 |
 | `docs/engineering/agentic-development.md#G. Parallel agents and risk` | 1381 |
@@ -139,7 +139,7 @@ against base-commit rules.
 | `docs/engineering/agentic-development.md#I. Security: the product and the agents that build it` | 3294 |
 | `docs/methodology.md` | 18889 |
 
-Read-in-full total: 38259 chars | Budget: 120000 chars | Room: 81741 chars
+Read-in-full total: 38285 chars | Budget: 120000 chars | Room: 81715 chars
 
 ## doc-reviewer
 

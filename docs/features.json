@@ -161,7 +161,8 @@
       "id": "F-SEC-150",
       "title": "Threat-table check: every REQ-SEC requirement mapped to a threat",
       "requirements": ["REQ-SEC-150", "REQ-SEC-159"],
-      "status": "failing",
+      "status": "passing",
+      "note": "tools/repo-check/test/threat-table.test.ts landed in PR #82 (6ff004e) verifying all active REQ-SEC-* mappings in RFC-0004.",
       "tests": ["tools/repo-check/test/threat-table.test.ts"]
     },
     {
@@ -430,7 +431,7 @@
         "tools/repo-check/test/integration/changelog.test.ts",
         "tools/repo-check/test/release-workflow.test.ts",
         "tools/repo-check/test/release-notes.test.ts",
-        "tools/repo-check/test/platform-table.test.ts"
+        "tools/repo-check/test/readme-platforms.test.ts"
       ]
     },
     {
@@ -482,8 +483,8 @@
       "id": "F-BLD-073",
       "title": "Server-side release and repository-admin controls and absence of harness release-action deny rules across all supported harnesses (RFC-0008)",
       "requirements": ["REQ-BLD-116"],
-      "status": "failing",
-      "note": "Supersedes REQ-BLD-073 and D7141-102 per D717a-002 and D717a-004: checked-in harness settings carry zero release-action denies (verified by tools/repo-check/test/harness-permissions.test.ts); stays failing until tools/repo-settings ships server-side ruleset and release-environment checks.",
+      "status": "passing",
+      "note": "Supersedes REQ-BLD-073 and D7141-102 per D717a-002 and D717a-004: checked-in harness settings carry zero release-action denies (harness-permissions.test.ts) and @viewsesh/repo-settings verifies server-side ruleset and protected release-environment controls (PR #83, 815f0a8).",
       "tests": ["tools/repo-check/test/harness-permissions.test.ts", "tools/repo-settings/test/repo-settings.test.ts"]
     },
     {

@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: "Repository toolchain, CI workflows, dependency pins, and release rules. (paths: package.json, biome.jsonc, tsconfig.base.json, scripts/**, .github/**, tools/ci/**, tools/repo-check/**, tools/trace/**, tools/features/**)"
+description: "Repository toolchain, CI workflows, dependency pins, and release rules. (paths: package.json, biome.jsonc, tsconfig.base.json, scripts/**, .github/**, tools/ci/**, tools/repo-check/**, tools/repo-settings/**, tools/trace/**, tools/features/**)"
 ---
 
 <!-- Generated from agents/rules/build.md (REQ-HRN-269);

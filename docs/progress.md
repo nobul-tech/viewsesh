@@ -6,7 +6,7 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
 ## 2026-12-12: session 27fe3bd6 (session commander 717a)
 
 - **Done:**
-  - Wave 1 and Wave 2 merged on `main` (PRs #69 to #81):
+  - Wave 1, Wave 2 and Wave 3 merged on `main` (PRs #69 to #83):
     - #69 (`579ad92`, 717a-1): `viewsesh-bot[bot]` `merge_app` entry in
       `.github/bot-authors.json`.
     - #70 (`cdb359e`, 717a-4): `tools/md-lint` (`lint:md`, `lint:dupes`,
@@ -35,6 +35,12 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       `features-diff` PR gates (`REQ-BLD-043` to `048`).
     - #81 (`3949fae`, 717a-10): 15 area rules, 7 context profiles, v0.0
       skills (`verify`, `tdd`, `pr-ship`) and extended `tools/agent-sync`.
+    - #82 (`6ff004e`, 717a-15): `tools/repo-check` threat-table, README
+      platform-table and CODEOWNERS checks (`REQ-SEC-150`, `159`,
+      `REQ-BLD-067`, `070`, `REQ-PRC-005`, `006`).
+    - #83 (`815f0a8`, 717a-14): committed `.github/rulesets/`,
+      `.github/settings.json` and `@viewsesh/repo-settings` (`REQ-BLD-056`
+      to `058`, `116`).
   - Mission 717a-17-accept-rfcs: reconciled cross-RFC citations (RFC-0005
     v1.12 range intro, RFC-0012 v1.19 `REQ-BLD-124`/`125`/`127`, RFC-0015
     v1.1 alignment with RFC-0007 `REQ-HRN-104`, RFC-0005 `REQ-HRN-278` and
@@ -46,16 +52,15 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     `design-principles.md` v1.38), added
     `rfcs/0015-agentic-development.md#Requirements` to
     `agents/rules/harness.md` (`REQ-HRN-069`), replaced superseded IDs and
-    promoted `F-HRN-002`, `F-HRN-015`, `F-BLD-037` and `F-BLD-071` in
-    `docs/features.json` (14 passing, 66 failing), and refreshed
-    `agents:sync` and `trace`.
+    promoted `F-HRN-002`, `F-HRN-015`, `F-SEC-150`, `F-BLD-037`,
+    `F-BLD-071` and `F-BLD-073` in `docs/features.json` (16 passing, 64
+    failing; updated `F-BLD-059` test path to `readme-platforms.test.ts`),
+    and refreshed `agents:sync` and `trace`.
 - **Next:**
-  1. Complete Wave 3 parallel missions (`717a-14-repo-settings`,
-     `717a-15-repo-checks-extra`, `717a-16-hooks-context-format-stop`) and
-     wire `package.json` `check` (`lint:instructions`) plus
-     `.github/workflows/pr.yml` (`ci:red-first`, `ci:test-integrity`,
-     `ci:features-diff`, `ci:pr-metadata`, `ci:pr-size`, `ci:doc-review`)
-     and unified `pr-metadata.ts` grammar.
+  1. Complete remaining Wave 3 missions (`717a-16-hooks-context-format-stop`,
+     `717a-18-test-first-hook`, `717a-19-pr-workflow-wiring`) and align
+     `tools/ci/src/pr-metadata.ts` and `pr-metadata.test.ts` with Accepted
+     RFC-0015 v1.1 `REQ-PRC-001` and `002`.
   2. Add `docs/features.json` entries for newly Accepted RFC-0011, 0012,
      0014 and 0015 and build `harness:scheduled` (`D717a-007`).
 - **Blocked:** 30-day age-gated dependency RFC amendments await commander

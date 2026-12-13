@@ -8,6 +8,7 @@ paths:
   - ".github/**"
   - "tools/ci/**"
   - "tools/repo-check/**"
+  - "tools/repo-settings/**"
   - "tools/trace/**"
   - "tools/features/**"
 rfcs:
