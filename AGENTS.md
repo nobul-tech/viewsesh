@@ -63,7 +63,7 @@ Work that spans sessions keeps its plan in `docs/plans/<issue>-<slug>.md`.
 | Command | Does |
 | --------- | ------ |
 | `scripts/bootstrap.sh` / `scripts/bootstrap.ps1` | Check the toolchain (Node per `.node-version`), install dependencies (`npm ci`), run the smoke test |
-| `npm run check` | Format, lint, typecheck, unit tests, guards (under 60 s); the stop hook runs it |
+| `npm run check` | Format, lint, typecheck, unit tests, guards (under 60 s); `lefthook` `pre-push` and CI run it |
 | `npm run check:full` | `check`, then `npm test` and the end-to-end tests |
 | `npm test` | The unit, integration and conformance tiers only (end-to-end tests run in `check:full`, corpus tests in `test:corpus`); today `node --test` over `tools/` and the fixture generators |
 | `npm run attest -- squash-body <pr> --body-file <file> --author <a>` / `check-commit <sha> --author-login <login>` | Build a squash message (`--author jose@nobul.tech`, D7141-104, D40ff-004); check a commit on `main` ([RFC-0007](rfcs/0007-agent-attestation.md)) |

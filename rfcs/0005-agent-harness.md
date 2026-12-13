@@ -8,6 +8,26 @@
 
 Versions:
 
+- v1.14 (2026-12-13, mission 717a-39-remove-stop-hook-and-stale-deps-check),
+  by pull request (D7141-056); earlier accepted requirements stay frozen
+  (D7141-041), and new IDs start at REQ-HRN-285:
+  - Supersedes REQ-HRN-009 with REQ-HRN-285, removing the `check-on-stop`
+    turn-end `Stop` hook across Claude Code, Cursor and Antigravity
+    (D717a-018, D40ff-008): full `npm run check` remains enforced by
+    `lefthook` `pre-push` and CI (`ci.yml`), while `PostToolUse`
+    `format-on-edit`, `PreToolUse` `corpus-guard` and `lefthook` `pre-commit`
+    remain active.
+  - Supersedes REQ-HRN-272 with REQ-HRN-286 (generating `.agents/hooks.json`
+    with two top-level blocks and zero `Stop` hooks) and supersedes
+    REQ-HRN-273 with REQ-HRN-287 (`--via agy` normalization and protojson
+    emitters without `Stop` continuation fields) (D717a-018, D40ff-008).
+  - Allocates REQ-HRN-288 for a fast (`<10 ms`) `SessionStart` dependency
+    check in `session-context` comparing `package-lock.json` against
+    `node_modules/.package-lock.json` and checking `node_modules/` presence,
+    emitting one factual status line directing `npm ci` when missing,
+    unreadable or stale (D717a-019, D40ff-008).
+  - Updates Motivation, What reaches each agent, Hooks, Changes other
+    documents need, Alternatives and Test plan.
 - v1.13 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions), by
   pull request (D7141-056); zero changes to frozen `REQ-HRN-*` requirement rows
   (D7141-041):
@@ -263,6 +283,13 @@ The RFC also follows:
   RBAC enforce restrictions (RFC-0008 REQ-BLD-116, superseding REQ-BLD-073
   and D7141-102), and Antigravity holds parity wherever supported harnesses
   are named.
+- D717a-018 and D717a-019: turn-end `Stop` hooks run neither `npm run check`
+  nor unit tests (removed across Claude Code, Cursor and Antigravity while
+  `lefthook` `pre-push`, CI, `format-on-edit`, `corpus-guard` and
+  `pre-commit` stay active), and `session-context` runs a fast (`<10 ms`)
+  `SessionStart` check comparing `package-lock.json` against
+  `node_modules/.package-lock.json` to flag missing or stale `node_modules/`
+  with an `npm ci` status line.
 
 v1.6 answers the commander's questions of 2026-12-09: "as/when we start
 building with agents, how do we ensure that their work adhers to our
@@ -319,7 +346,7 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-006 | If a generated file differs from what its source generates, or a file in a generated directory (Design, "Layout") has no source, then `npm run agents:sync -- --check` shall exit non-zero and name the file. [example] |
 | REQ-HRN-007 | If an agent writes a transcript-shaped file outside `fixtures/synthetic/`, then the corpus-guard hook shall block the write and state the reason. [property] |
 | REQ-HRN-008 | When an agent edits a file, the format hook shall format it, and lint it if it is Markdown. [example] |
-| REQ-HRN-009 | If `npm run check` fails when an agent ends its turn, then the stop hook shall return the first 40 failing lines: in Claude Code as a block, in Cursor as a follow-up message (Cursor cannot block a stop). [example] |
+| REQ-HRN-009 | Superseded by REQ-HRN-285 (v1.14). If `npm run check` fails when an agent ends its turn, then the stop hook shall return the first 40 failing lines: in Claude Code as a block, in Cursor as a follow-up message (Cursor cannot block a stop). [example] |
 | REQ-HRN-010 | When an agent session starts, the context hook shall print the failing features from `docs/features.json` and the latest `docs/progress.md` entry, in under 10,000 characters and without repeating instruction files. [example] |
 | REQ-HRN-011 | Each hook shall accept its tool's stdin JSON and behave the same on macOS, Windows and Linux. [example] |
 | REQ-HRN-012 | If the corpus guard fails internally, then it shall block (fail closed); if any other hook fails internally, then it shall report the error and allow (fail open). [example] |
@@ -395,8 +422,8 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-269 | `npm run agents:sync` shall generate each rule of `agents/rules/` into `.agents/rules/<name>.md` with YAML frontmatter `trigger: model_decision` and a `description` naming the rule's `paths` (since `trigger: glob` did not inject in `agy` 1.5.28) (D40ff-001). [example] |
 | REQ-HRN-270 | `npm run agents:sync` shall generate each skill directory `agents/skills/<name>/` into `.agents/skills/<name>/` so Antigravity discovers project skills alongside `.claude/skills/` (D40ff-001). [example] |
 | REQ-HRN-271 | `npm run agents:sync` shall generate `.agents/agents/doc-reviewer.md`, `.agents/agents/code-reviewer.md` and `.agents/agents/compliance-verifier.md` from `agents/prompts/`, each with YAML frontmatter (`name`, `description`, `model: inherit` and the explicit `tools` allowlist of Design, "Antigravity subagents"), followed by its matching profile body where one exists (D40ff-001, D40ff-010). [example] |
-| REQ-HRN-272 | `npm run agents:sync` shall generate `.agents/hooks.json` with two named top-level blocks, `"viewsesh-credential-guard"` (`PreToolUse` `credential-guard`) and `"viewsesh-harness"` (`SessionStart`, `PreToolUse` `corpus-guard` and `test-first`, `PostToolUse` `format-on-edit`, `Stop` `check-on-stop`), each invoking `node ../tools/agent-hooks/src/<hook>.ts --via agy` relative to `.agents/` (Antigravity's hook working directory) with bare commands and no POSIX shell syntax so they run under both `sh -c` and `cmd /c` (D40ff-001). [example] |
-| REQ-HRN-273 | When invoked with `--via agy`, each hook shall normalize Antigravity's camelCase stdin payload (`hookEventName`, `toolCall`, `conversationId`, `rootConversationId`, `cwd`, `modelName`, `fullyIdle`, `continuationActive`, `result`) into the shared hook shape and emit only documented Antigravity protojson keys: `PreToolUse` denials as exit 0 with `{"decision":"deny","reason":"..."}`, `SessionStart` via `injectSteps`, `PostToolUse` findings via `overwriteResult` (preserving the original `result`), and `Stop` blocks as `{"decision":"continue","reason":"..."}` only when `fullyIdle` is true and `continuationActive` is false (D40ff-001). [example] |
+| REQ-HRN-272 | Superseded by REQ-HRN-286 (v1.14). `npm run agents:sync` shall generate `.agents/hooks.json` with two named top-level blocks, `"viewsesh-credential-guard"` (`PreToolUse` `credential-guard`) and `"viewsesh-harness"` (`SessionStart`, `PreToolUse` `corpus-guard` and `test-first`, `PostToolUse` `format-on-edit`, `Stop` `check-on-stop`), each invoking `node ../tools/agent-hooks/src/<hook>.ts --via agy` relative to `.agents/` (Antigravity's hook working directory) with bare commands and no POSIX shell syntax so they run under both `sh -c` and `cmd /c` (D40ff-001). [example] |
+| REQ-HRN-273 | Superseded by REQ-HRN-287 (v1.14). When invoked with `--via agy`, each hook shall normalize Antigravity's camelCase stdin payload (`hookEventName`, `toolCall`, `conversationId`, `rootConversationId`, `cwd`, `modelName`, `fullyIdle`, `continuationActive`, `result`) into the shared hook shape and emit only documented Antigravity protojson keys: `PreToolUse` denials as exit 0 with `{"decision":"deny","reason":"..."}`, `SessionStart` via `injectSteps`, `PostToolUse` findings via `overwriteResult` (preserving the original `result`), and `Stop` blocks as `{"decision":"continue","reason":"..."}` only when `fullyIdle` is true and `continuationActive` is false (D40ff-001). [example] |
 | REQ-HRN-274 | When invoked with `--via agy` on `PreToolUse`, `corpus-guard` (for `write_file\|edit_file`) and `credential-guard` (for `read_file\|run_command\|call_mcp_tool\|mcp_.*`, enforcing RFC-0004 REQ-SEC-164; explicitly exempting `credential-guard --via agy` from REQ-HRN-012's fail-open clause for other hooks) shall wrap execution in a top-level error handler that prints exit-0 `{"decision":"deny","reason":"..."}` naming the internal error (without raw input, emails or home paths per REQ-HRN-039 and 044) and directing the operator to inspect the hook and run `npm run check` before continuing, because Antigravity workspace hooks fail open on non-zero exit codes (D40ff-001, D40ff-008). [example] |
 | REQ-HRN-275 | If the always-loaded context set of Claude Code, Cursor or Antigravity (Design, "Always-loaded text") exceeds the 24,000-character soft budget, then `npm run agents:sync -- --check` shall exit non-zero, print each counted file with its character count, and state the three allowed remediation actions (move single-area detail to `agents/rules/`, trim prose without removing any principle statement or decision citation, or record a justified budget-increase decision or RFI and update the budget in this RFC and RFC-0014), never silently dropping principles (D40ff-005, D40ff-008). [example] |
 | REQ-HRN-276 | If any generated file under `.agents/rules/` exceeds 24,000 bytes (Antigravity's per-file silent truncation limit), then `npm run agents:sync -- --check` shall exit non-zero, print the file and its byte count, and direct the author to move detail into an area rule or RFC so Antigravity never truncates the rule silently (D40ff-001, D40ff-008). [example] |
@@ -408,6 +435,10 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-282 | Checked-in harness permission files (`.claude/settings.json` for Claude Code and `.cursor/cli.json` for Cursor, amending D7141-089) shall include the explicit `permissions.allow` entries of Design, "Harness permissions and allow rules" (PR creation and merge, release, repository-administration including `npm run repo:settings`, and package-publishing commands, plus `mcp__github__*` in Claude Code) and no release-action deny rules, while preserving credential-read denies (RFC-0004 REQ-SEC-155, REQ-SEC-164) and relying on server-side protections and token RBAC (RFC-0008 REQ-BLD-116), with Antigravity following the same allow intent without a checked-in `permissions.allow` file under turbo mode; if a required allow entry is missing or a release-action deny entry is present in `.claude/settings.json` or `.cursor/cli.json`, then a repository check shall exit non-zero, name the file and each missing or conflicting rule, and direct the author to restore the documented `permissions.allow` entries and remove release-action denies before merge (D717a-002, D717a-003, D717a-004, D40ff-008). [example] |
 | REQ-HRN-283 | `npm run agents:sync` shall generate `code-reviewer` and `doc-reviewer` subagents with the body of the matching profile after their saved prompt across all supported harnesses (`.claude/agents/`, `.cursor/agents/` and, alongside REQ-HRN-271, `.agents/agents/`); if any generated reviewer subagent omits its profile body, then `npm run agents:sync -- --check` shall exit non-zero, name the file and direct the author to run `npm run agents:sync` before committing (D717a-003, D40ff-008). [example] |
 | REQ-HRN-284 | `agents/prompts/` shall hold `compliance-verifier.md` and `rfc-writer.md` as saved prompts, and `agents/skills/` shall schedule high-leverage repository skills with explicit `v0.0` or `v0.1` target versions and no unversioned deferred bucket (amending D40ff-010); if either required saved prompt is missing from `agents/prompts/`, then `npm run agents:sync -- --check` shall exit non-zero, name the missing file and direct the author to restore it before syncing (D717a-005, D717a-006, D40ff-008). [example] |
+| REQ-HRN-285 | Checked-in harness hook configurations (`.claude/settings.json`, `.cursor/hooks.json` and `.agents/hooks.json`) shall wire no `Stop` or `stop` `check-on-stop` hook and run neither `npm run check` nor unit tests on turn-end `Stop` hooks (full `npm run check` stays enforced by `lefthook` `pre-push` and CI, while `PostToolUse` `format-on-edit`, `PreToolUse` `corpus-guard` and `lefthook` `pre-commit` stay active); if any checked-in hook file configures a `Stop` or `stop` hook invoking `check-on-stop.ts` or running `npm run check`, then the repository hook check shall exit non-zero, name the file and offending entry, and direct the author to remove the `Stop` entry (or run `npm run agents:sync` for `.agents/hooks.json`) before merge (D717a-018, D40ff-008). [example] |
+| REQ-HRN-286 | `npm run agents:sync` shall generate `.agents/hooks.json` with two named top-level blocks, `"viewsesh-credential-guard"` (`PreToolUse` `credential-guard`) and `"viewsesh-harness"` (`SessionStart` `session-context`, `PreToolUse` `corpus-guard` and `test-first`, `PostToolUse` `format-on-edit`) and zero `Stop` hooks, each invoking `node ../tools/agent-hooks/src/<hook>.ts --via agy` relative to `.agents/` (Antigravity's hook working directory) with bare commands and no POSIX shell syntax so they run under both `sh -c` and `cmd /c`; if `.agents/hooks.json` is missing, lacks either block, contains a `Stop` hook, or uses shell syntax or unresolvable script paths, then `npm run agents:sync -- --check` or the repository hook check shall exit non-zero, name the file and defect, and direct the author to run `npm run agents:sync` before merge (D40ff-001, D717a-018, D40ff-008). [example] |
+| REQ-HRN-287 | When invoked with `--via agy`, each hook shall normalize Antigravity's camelCase stdin payload (`hookEventName`, `toolCall`, `conversationId`, `rootConversationId`, `cwd`, `modelName`, `result`) into the shared hook shape and emit only documented Antigravity protojson keys: `PreToolUse` denials as exit 0 with `{"decision":"deny","reason":"..."}`, `SessionStart` via `injectSteps`, and `PostToolUse` findings via `overwriteResult` (preserving the original `result`); if an Antigravity hook command in `.agents/hooks.json` omits `--via agy`, then the repository hook check shall exit non-zero, name the offending hook entry, and direct the author to run `npm run agents:sync` before merge (D40ff-001, D717a-018, D40ff-008). [example] |
+| REQ-HRN-288 | When a top-level agent session starts in a repository containing `package-lock.json`, `session-context` shall verify `node_modules/` presence and compare `package-lock.json` against `node_modules/.package-lock.json` in under 10 ms (ignoring the root `""` entry and uninstalled optional platform entries in `package-lock.json`); if `node_modules/` or `node_modules/.package-lock.json` is missing, unreadable or stale relative to `package-lock.json`, then `session-context` shall emit one factual status line naming the condition and directing the agent to run `npm ci` (staying within REQ-HRN-010's 10,000-character cap and REQ-HRN-056's facts-only rule, and emitting no dependency status line when dependencies match or `package-lock.json` is absent; on an unexpected I/O error the hook reports a sanitized stderr message and fails open per REQ-HRN-012 and REQ-HRN-044) (D717a-019, D40ff-008). [example] |
 
 ## Design
 
@@ -680,11 +711,11 @@ it would fail ("Changes other documents need").
 | Claude Code Agent-tool subagent | the session's `CLAUDE.md` hierarchy | as the session, once it reads files | settings hooks run inside it; `subagent-context` (REQ-HRN-255) | it gets neither the parent's conversation nor its invoked skills, so the delegation prompt restates what it must follow |
 | Claude Code Explore, Plan and `web-fetch` | none: they skip `CLAUDE.md` | none | settings hooks; `subagent-context` is their one pointer | they have no Edit or Write tool, and their shell writes meet the hooks |
 | Claude Code on the web | as a session | as a session | project hooks, without the user's `~/.claude/settings.json` | the maintainer's user-level guards are absent; git hooks and CI stay the guarantee (REQ-HRN-017) |
-| Cursor editor and agent CLI 1.x | `AGENTS.md` and `CLAUDE.md`; the principles through their always-apply rule (REQ-HRN-027) | nested `AGENTS.md` and the `.mdc` area rule when a file they cover is in context | `.cursor/hooks.json`, and the `.claude/settings.json` hooks, which step aside (REQ-HRN-025); `stop` never fires headless | CI is the check gate for headless runs |
+| Cursor editor and agent CLI 1.x | `AGENTS.md` and `CLAUDE.md`; the principles through their always-apply rule (REQ-HRN-027) | nested `AGENTS.md` and the `.mdc` area rule when a file they cover is in context | `.cursor/hooks.json`, and the `.claude/settings.json` hooks, which step aside (REQ-HRN-025) | `lefthook` `pre-push` and CI enforce `npm run check` (REQ-HRN-285) |
 | Cursor subagent | a clean context and its parent's prompt; always-apply rules reached a subagent in one probe (7141-14, probe 3) | unverified ([RFC-0014](0014-harness-evaluation.md) open probe) | project hooks; `subagentStart` cannot add context | the saved prompts and the parent's prompt carry the rules |
 | Cursor cloud agent | repository rules | as the editor | `.cursor/hooks.json`, but no `sessionStart` and no user hooks | `AGENTS.md` links what `session-context` prints (REQ-HRN-057) |
-| Antigravity session (App 2.0, `agy` CLI) | `AGENTS.md` and `.agents/rules/design-principles.md` (`trigger: always_on`, REQ-HRN-268); ignores `CLAUDE.md` | `.agents/rules/<area>.md` (`trigger: model_decision` with `paths` in `description`, REQ-HRN-269); skips subfolder `AGENTS.md` below workspace root unless started there | `.agents/hooks.json` (`cwd` is `.agents/`; runs even from a subdirectory); `SessionStart`, `PreToolUse`, `PostToolUse`, `Stop` (fires headless too) | `PreToolUse` workspace hooks fail open on non-zero exit or timeout, so `corpus-guard` and `credential-guard` catch internal errors to return exit-0 JSON deny (REQ-HRN-274), and git hooks plus CI stay the guarantee (REQ-HRN-017) |
-| Antigravity subagent (`.agents/agents/`, `invoke_subagent`) | inherits workspace `AGENTS.md` and `trigger: always_on` rules with a clean conversation history | `.agents/rules/<area>.md` (`trigger: model_decision`); parent prompt carries area context | workspace `SessionStart` (`conversationId !== rootConversationId` triggers `subagent-context`, REQ-HRN-279), `PreToolUse` and `Stop` | generated `.agents/agents/` subagents carry explicit `tools` allowlists and their profile body (REQ-HRN-271) |
+| Antigravity session (App 2.0, `agy` CLI) | `AGENTS.md` and `.agents/rules/design-principles.md` (`trigger: always_on`, REQ-HRN-268); ignores `CLAUDE.md` | `.agents/rules/<area>.md` (`trigger: model_decision` with `paths` in `description`, REQ-HRN-269); skips subfolder `AGENTS.md` below workspace root unless started there | `.agents/hooks.json` (`cwd` is `.agents/`; runs even from a subdirectory); `SessionStart`, `PreToolUse`, `PostToolUse` (zero `Stop` hooks, REQ-HRN-285, 286) | `PreToolUse` workspace hooks fail open on non-zero exit or timeout, so `corpus-guard` and `credential-guard` catch internal errors to return exit-0 JSON deny (REQ-HRN-274), and git hooks plus CI stay the guarantee (REQ-HRN-017) |
+| Antigravity subagent (`.agents/agents/`, `invoke_subagent`) | inherits workspace `AGENTS.md` and `trigger: always_on` rules with a clean conversation history | `.agents/rules/<area>.md` (`trigger: model_decision`); parent prompt carries area context | workspace `SessionStart` (`conversationId !== rootConversationId` triggers `subagent-context`, REQ-HRN-279) and `PreToolUse` | generated `.agents/agents/` subagents carry explicit `tools` allowlists and their profile body (REQ-HRN-271) |
 
 Sources: research
 [7141-13](../docs/research/7141-13-claude-mech-mechanisms.md),
@@ -1119,17 +1150,22 @@ justify them ("Mistake to rule").
 One implementation per hook, run as `node tools/agent-hooks/src/<hook>.ts`
 (or `node ../tools/agent-hooks/src/<hook>.ts --via agy` from
 `.agents/hooks.json`), wired in `.claude/settings.json`,
-`.cursor/hooks.json` and generated `.agents/hooks.json` (REQ-HRN-272).
+`.cursor/hooks.json` and generated `.agents/hooks.json` (REQ-HRN-285, 286).
 
 | Hook | Claude Code event | Cursor event | Antigravity event (`.agents/hooks.json`) | On internal error |
 |------|-------------------|--------------|------------------------------------------|-------------------|
 | `corpus-guard` | `PreToolUse` (Write, Edit), `onFailure: "block"` | `preToolUse`, matcher `Write`, `failClosed: true`; `tool_input.content` holds the whole new file | `PreToolUse` (`write_file\|edit_file`), exit-0 `{"decision":"deny","reason":"..."}` | block (top-level `try/catch` exit-0 JSON deny under `--via agy`, REQ-HRN-274) |
 | `credential-guard` | native `permissions.deny` (`.claude/settings.json`) | native `permissions.deny` (`.cursor/cli.json`, `.cursorignore`) | `PreToolUse` (`read_file\|run_command\|call_mcp_tool\|mcp_.*`), exit-0 `{"decision":"deny","reason":"..."}` (RFC-0004 REQ-SEC-164) | block via top-level `try/catch` exit-0 JSON deny (REQ-HRN-274) |
 | `format-on-edit` | `PostToolUse` (Write, Edit) | `postToolUse`, matcher `Write`, lint findings as `additional_context` | `PostToolUse` (`write_file\|edit_file`), appends findings via `overwriteResult` preserving original `result` | allow |
-| `check-on-stop` | `Stop`, block with reason | `stop`, `followup_message`, `loop_limit: 3` | `Stop`, `{"decision":"continue","reason":"..."}` only when `fullyIdle === true && continuationActive === false` | allow |
 | `session-context` | `SessionStart` | `sessionStart`, `additional_context` | `SessionStart` (`conversationId === rootConversationId`), `injectSteps` (`systemMessage`) | allow |
 | `subagent-context` | `SubagentStart`, `additionalContext` | none: `subagentStart` cannot add context | `SessionStart` (`conversationId !== rootConversationId`, REQ-HRN-279), `injectSteps` (`systemMessage`) | allow |
 | `test-first` | `PreToolUse` (Write, Edit, Bash) | `preToolUse`, matcher `Write`; `beforeShellExecution` | `PreToolUse` (`write_file\|edit_file\|run_command`), exit-0 `{"decision":"deny"}` in `enforce` mode | allow |
+
+Turn-end `Stop` hooks run neither `npm run check` nor unit tests across any
+supported harness (D717a-018, REQ-HRN-285). Full `npm run check` stays
+enforced by `lefthook` `pre-push` and CI (`ci.yml`), while `PostToolUse`
+`format-on-edit`, `PreToolUse` `corpus-guard` and `lefthook` `pre-commit`
+(`corpus-guard` and `secret-scan`) handle per-edit and per-commit safety.
 
 `format-on-edit` also gives REQ-HRN-028's reminder after a write to
 `docs/decisions.md` or `docs/design-principles.md` (in Cursor as
@@ -1137,13 +1173,23 @@ One implementation per hook, run as `node tools/agent-hooks/src/<hook>.ts`
 and `session-context` also writes the session's harness-reported
 attestation values for the `commit-msg` hook
 ([RFC-0007](0007-agent-attestation.md), "Filling the values"), lists
-the context profiles (REQ-HRN-256) and surfaces overdue `pins.yml` runs
-across Claude Code, Cursor and Antigravity (RFC-0014 REQ-HRN-151, D717a-003).
+the context profiles (REQ-HRN-256), surfaces overdue `pins.yml` runs
+across Claude Code, Cursor and Antigravity (RFC-0014 REQ-HRN-151, D717a-003)
+and runs a fast (`<10 ms`) dependency check (REQ-HRN-288, D717a-019): when
+root `package-lock.json` is present, it verifies `node_modules/` presence
+and compares root `package-lock.json` against
+`node_modules/.package-lock.json` (ignoring the root `""` entry and
+uninstalled `optional: true` platform packages in `package-lock.json`, which
+npm's hidden lockfile omits). When `node_modules/` or
+`node_modules/.package-lock.json` is missing, unreadable or stale,
+`session-context` emits one factual status line naming the condition and
+directing the agent to run `npm ci` (within REQ-HRN-010's 10,000-character
+cap and REQ-HRN-056's facts-only rule); when dependencies match or
+`package-lock.json` is absent, it emits no dependency line.
 
 Cursor also runs the hooks wired in `.claude/settings.json`, with
 Cursor-shaped input, so the Claude Code wiring passes `--via claude` and
-the hook steps aside in Cursor (REQ-HRN-025). In headless runs of the
-agent CLI 1.x, `stop` never fires, so CI stays the check gate.
+the hook steps aside in Cursor (REQ-HRN-025).
 
 Antigravity hook mechanics
 ([mission 40ff-1](../docs/research/40ff-1-agy-mech-mechanisms.md),
@@ -1154,10 +1200,10 @@ section 3):
   `hooks.json`), even when `agy` starts in a subdirectory. Every command in
   `.agents/hooks.json` is bare
   `node ../tools/agent-hooks/src/<hook>.ts --via agy` with no POSIX shell
-  syntax (REQ-HRN-272). `.agents/hooks.json`
+  syntax (REQ-HRN-286). `.agents/hooks.json`
   separates `"viewsesh-credential-guard"` (`PreToolUse` `credential-guard`)
   from `"viewsesh-harness"` (`SessionStart`, `corpus-guard`, `test-first`,
-  `format-on-edit`, `check-on-stop`) so the maintainer can bypass
+  `format-on-edit`, with zero `Stop` hooks) so the maintainer can bypass
   credential-read denies via `"enabled": false` without disabling the other
   hooks ([credential deny rules](../docs/engineering/credential-deny-rules.md)).
 - `PreToolUse` blocks only on exit 0 with valid protojson
@@ -1173,14 +1219,10 @@ section 3):
   [credential deny rules](../docs/engineering/credential-deny-rules.md).
 - `SessionStart` fires once per conversation and once per subagent,
   carrying `conversationId`, `rootConversationId` and `modelName`:
-  `session-context --via agy` runs the top-level summary when
-  `conversationId === rootConversationId` and dispatches the
-  `subagent-context` block when `conversationId !== rootConversationId`
-  (REQ-HRN-279).
-- `Stop` fires in headless `agy -p` runs and also when a parent pauses for
-  async subagents (probe 3c), so `check-on-stop --via agy` emits
-  `{"decision":"continue","reason":"..."}` only when `fullyIdle` is true
-  and `continuationActive` is false (REQ-HRN-273).
+  `session-context --via agy` runs the top-level summary (including the
+  REQ-HRN-288 dependency check) when `conversationId === rootConversationId`
+  and dispatches the `subagent-context` block when
+  `conversationId !== rootConversationId` (REQ-HRN-279, 287).
 
 Agent hooks are a convenience layer, not the guarantee
 ([mission 7141-13](../docs/research/7141-13-claude-mech-mechanisms.md),
@@ -1193,8 +1235,9 @@ section 6):
   and misses the root `@` imports: `@AGENTS.md` (probes D, E) and
   `@docs/design-principles.md` (session commander probe, 2026-12-08).
   `CLAUDE.md` tells agents to start at the repository root.
-- `PostToolUse` does not fire for files written through Bash, so
-  `check-on-stop` checks the whole working tree, not only edited files.
+- `PostToolUse` does not fire for files written through Bash, so `lefthook`
+  `pre-push` and CI run `npm run check` over the whole working tree
+  (D717a-018).
 
 The guarantee against committed transcripts (D7141-010) is REQ-HRN-017:
 git hooks (lefthook) run `corpus-guard` and markdownlint on staged files,
@@ -1577,6 +1620,17 @@ Still needed for v1.10, in implementation:
   body check) and REQ-HRN-284 (required saved prompts check), moving
   `F-HRN-015` to `passing` once its tests pass.
 
+Made alongside v1.14 (mission 717a-39-remove-stop-hook-and-stale-deps-check,
+in the same pull request): `docs/decisions.md` v1.48 (`D717a-018`,
+`D717a-019`), `docs/design-principles.md` v1.40 (`docs/design-principles-history.md`),
+`AGENTS.md`, `CLAUDE.md`, `agents/rules/harness.md`,
+[credential deny rules](../docs/engineering/credential-deny-rules.md) v1.7,
+removal of `tools/agent-hooks/{src,test}/check-on-stop.ts` and `Stop` hook
+wiring across `.claude/settings.json`, `.cursor/hooks.json` and generated
+`.agents/hooks.json`, `tools/repo-check/src/harness-hooks.ts`
+(`REQ-HRN-285` to `287`), `tools/agent-hooks/src/session-context.ts`
+(`REQ-HRN-288`), `docs/features.json` and `docs/progress.md`.
+
 ## Alternatives
 
 - Symlinked guides: rejected; unreliable on Windows checkouts.
@@ -1643,6 +1697,17 @@ Still needed for v1.10, in implementation:
   writes escape it (research 7141-71, section 2.5).
 - Cursor's Bugbot as the rules reviewer: not evaluated for now (RFI
   05fc-6); `REVIEW.md` and the code reviewer reuse its mechanisms.
+- Running `npm run check` or unit tests on turn-end `Stop` hooks: retired
+  (D717a-018, REQ-HRN-285); running full checks on every turn end adds
+  latency and spurious blocks on multi-step or mid-edit turns, while
+  `lefthook` `pre-push` and CI already enforce `npm run check` and
+  `format-on-edit`, `corpus-guard` and `pre-commit` guard edits and commits.
+- Raw byte equality between `package-lock.json` and
+  `node_modules/.package-lock.json`: rejected; npm's hidden lockfile omits
+  the root `""` entry and uninstalled platform-specific optional packages, so
+  byte equality would false-positive immediately after `npm ci`. Structural
+  comparison over `lockfileVersion` and installed/non-optional `packages`
+  entries finishes in ~1 ms with zero false positives (REQ-HRN-288).
 
 ## Security and privacy
 
@@ -1685,7 +1750,7 @@ fulfils is proved by its behavioural cases.
 | Integration: an `InstructionsLoaded` hook logs which guide loaded for which file; a headless session reads one file per directory and the log is asserted | REQ-HRN-002, 003 |
 | Unit: generator golden files and `--check` drift detection, a hand-added file with no source in `.claude/agents/` included; both reviewers' subagents included; a rule whose path pattern holds a brace expansion fails and is named | REQ-HRN-005, 006, 015, 027, 041, 043 |
 | Integration: the code reviewer, run headless over a throwaway repository and a commit range with one passing and one missing requirement test, and a third requirement whose test workspace is absent, leaves the working tree, index and refs unchanged and ends with a `fail` verdict block naming the missing test and reporting the third requirement `followed` | REQ-HRN-045 |
-| Unit: each hook fed recorded input from Claude Code, Cursor and the agent CLI 2.x (emails and paths replaced), asserted on exit code and output; a write to `docs/decisions.md` and one to `docs/design-principles.md` each get the reminder | REQ-HRN-007 to 010, 012, 025, 026, 028 |
+| Unit: each hook fed recorded input from Claude Code, Cursor and the agent CLI 2.x (emails and paths replaced), asserted on exit code and output; a write to `docs/decisions.md` and one to `docs/design-principles.md` each get the reminder | REQ-HRN-007, 008, 010, 012, 025, 026, 028 |
 | Property-based: the corpus guard never allows a generated transcript outside `fixtures/synthetic/`; no hook's log holds a sentinel email or home-directory path planted in generated input | REQ-HRN-007, 032, 044 |
 | CI matrix (macOS, Windows, Linux): all of the above | REQ-HRN-011 |
 | CI: markdownlint, `lint:dupes`, PR-body review check; a generated release-tool pull request whose only unlisted Markdown file is `CHANGELOG.md` passes, and the same file in a person's pull request fails; a generated subagent that repeats its saved prompt passes `lint:dupes`; a pull request whose only unlisted Markdown files are generated `.claude/agents/*.md` and `docs/traceability.md` passes | REQ-HRN-013, 014, 016 |
@@ -1709,8 +1774,10 @@ fulfils is proved by its behavioural cases.
 | Integration over throwaway repositories, with a recorded GitHub API: `feat:` first-parent commits after `since` count and `fix:` and `docs:` ones do not; only completed `mutation-full` runs on `main` count; a gate in `enforce` is skipped; at the threshold, `--issues` opens one issue with the count, the commits or runs, the action, the owner and a due date seven days on, and comments while it is open; below the threshold it opens and comments on none; without `--issues` it only prints | REQ-HRN-263, 264 |
 | Unit over generated trees: a principles file with two version entries fails, as does one with a single entry and no link to the history file; an `AGENTS.md` or `CLAUDE.md` with two version paragraphs fails, and one with none or one passes; the files of "Always-loaded text" pass | REQ-HRN-265 |
 | Live probes of [RFC-0014](0014-harness-evaluation.md): each profile reaches its kind of agent in Claude Code, Cursor and Antigravity | the Claude Code, Cursor and Antigravity columns of "Context profiles", by RFC-0014's requirements |
-| Unit over generated `agents/` trees: `.agents/rules/design-principles.md` generates with `trigger: always_on`, rewritten root-relative links and body matching `docs/design-principles.md` while leaving `AGENTS.md` unchanged; each rule of `agents/rules/` generates `.agents/rules/<name>.md` with `trigger: model_decision` and its `paths` in `description`, and a source rule missing frontmatter or `paths` fails naming the rule and remediation step; each skill under `agents/skills/` copies to `.agents/skills/<name>/`; `.agents/agents/{doc-reviewer,code-reviewer,compliance-verifier}.md` generate with `model: inherit`, the exact `tools` allowlists of "Antigravity subagents" and matching profile bodies; `.agents/hooks.json` matches its snapshot with separate `"viewsesh-credential-guard"` and `"viewsesh-harness"` blocks, `../tools/agent-hooks/src/<hook>.ts --via agy` paths and no POSIX shell syntax | REQ-HRN-268 to 272, 280 |
-| Unit over hooks fed recorded Antigravity camelCase stdin payloads (`--via agy`): `PreToolUse` denials emit exit 0 with `{"decision":"deny","reason":"..."}` and only documented protojson keys; `corpus-guard` and `credential-guard` deny planted transcript and credential fixtures case-insensitively and, on an injected internal exception, still exit 0 with `{"decision":"deny","reason":"..."}` naming the error (with no raw input, email or home path) and remediation step; `SessionStart` dispatches top-level `session-context` when `conversationId === rootConversationId` and injects the fixed paths and area-rule notice (under 2,000 characters, facts only, no `agent_type` lookup) via `injectSteps` when `conversationId !== rootConversationId`; `PostToolUse` appends lint findings via `overwriteResult` preserving `result`; `Stop` returns `{"decision":"continue"}` only when `fullyIdle` is true and `continuationActive` is false | REQ-HRN-273, 274, 279 |
+| Unit over generated `agents/` trees: `.agents/rules/design-principles.md` generates with `trigger: always_on`, rewritten root-relative links and body matching `docs/design-principles.md` while leaving `AGENTS.md` unchanged; each rule of `agents/rules/` generates `.agents/rules/<name>.md` with `trigger: model_decision` and its `paths` in `description`, and a source rule missing frontmatter or `paths` fails naming the rule and remediation step; each skill under `agents/skills/` copies to `.agents/skills/<name>/`; `.agents/agents/{doc-reviewer,code-reviewer,compliance-verifier}.md` generate with `model: inherit`, the exact `tools` allowlists of "Antigravity subagents" and matching profile bodies; `.agents/hooks.json` matches its snapshot with separate `"viewsesh-credential-guard"` and `"viewsesh-harness"` blocks, zero `Stop` hooks, `../tools/agent-hooks/src/<hook>.ts --via agy` paths and no POSIX shell syntax | REQ-HRN-268 to 271, 280, 286 |
+| Unit over hooks fed recorded Antigravity camelCase stdin payloads (`--via agy`): `PreToolUse` denials emit exit 0 with `{"decision":"deny","reason":"..."}` and only documented protojson keys; `corpus-guard` and `credential-guard` deny planted transcript and credential fixtures case-insensitively and, on an injected internal exception, still exit 0 with `{"decision":"deny","reason":"..."}` naming the error (with no raw input, email or home path) and remediation step; `SessionStart` dispatches top-level `session-context` when `conversationId === rootConversationId` and injects the fixed paths and area-rule notice (under 2,000 characters, facts only, no `agent_type` lookup) via `injectSteps` when `conversationId !== rootConversationId`; `PostToolUse` appends lint findings via `overwriteResult` preserving `result`; no `Stop` continuation fields or emitters remain | REQ-HRN-274, 279, 287 |
+| Unit over `.claude/settings.json`, `.cursor/hooks.json` and `.agents/hooks.json`: configuring a `Stop` or `stop` hook invoking `check-on-stop.ts` or running `npm run check` fails `checkHarnessHooks` naming the file, entry and removal/sync action; repository hook files pass with zero `Stop` hooks | REQ-HRN-285, 286, 287 |
+| Unit over `session-context` dependency check across Claude Code, Cursor and Antigravity: missing `node_modules/`, missing or unreadable `node_modules/.package-lock.json`, and mismatched or extraneous lockfile entries each emit one factual status line directing `npm ci` within 10,000 characters and with no booster words; matching lockfiles (including root `""` and uninstalled optional platform entries) and repositories without `package-lock.json` emit no dependency line; check completes in under 10 ms | REQ-HRN-288 |
 | Unit over generated always-loaded file sets for Claude Code, Cursor and Antigravity: sets at 24,000 characters pass; a set at 24,001 characters fails, prints each counted file and size, and prints the three allowed remediation actions (D40ff-005, D40ff-008); a generated `.agents/rules/*.md` file of 24,001 bytes fails naming the file, byte count and remediation step while 24,000 bytes passes | REQ-HRN-275, 276 |
 | Unit over generated prompts, subagents and PR-body checks: `agents/prompts/compliance-verifier.md` and `agents/prompts/rfc-writer.md` exist and removing either fails `agents:sync -- --check` naming the missing file and restoration step; scheduled repository skills under `agents/skills/` carry explicit `v0.0` or `v0.1` target versions; `compliance-verifier` generates read-only subagents in `.claude/agents/` (`disallowedTools: [Edit, Write, NotebookEdit]`), `.cursor/agents/` and `.agents/agents/`; a PR touching `rfcs/`, `docs/decisions.md`, `docs/design-principles.md`, any `**/AGENTS.md` or `agents/` without a `compliance-verifier.md` block, or with `VERDICT: fail` or `VERDICT: needs-author`, fails CI, printing the triggering paths and remediation instructions, and passes with `VERDICT: pass` | REQ-HRN-278, 281, 284 |
 | Unit over `.claude/settings.json` and `.cursor/cli.json`: every documented `permissions.allow` entry of "Harness permissions and allow rules" is present (including `mcp__github__*` in Claude Code and `npm run repo:settings` in both), credential-read denies stay intact (RFC-0004 REQ-SEC-155) and zero release-action deny rules exist; removing a required allow entry or adding a release-action deny exits non-zero, naming the file, each missing or conflicting rule and the restoration step | REQ-HRN-282 |
