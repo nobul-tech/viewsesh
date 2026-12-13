@@ -2,8 +2,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { hashBytes } from '../provenance/hash.ts';
 
-export const PRODUCT_NAME = '';
-export const APP_ID = '';
+/** Canonical product display name shared across core, CLI, desktop, and packager (REQ-BLD-075, REQ-STO-055). @pre None. @post Always `'viewsesh'`. @undefinedBehaviour None. */
+export const PRODUCT_NAME = 'viewsesh';
+/** Canonical reverse-DNS application identifier shared across core, CLI, desktop, and packager (REQ-BLD-075, REQ-STO-055). @pre None. @post Always `'tech.nobul.viewsesh'`. @undefinedBehaviour None. */
+export const APP_ID = 'tech.nobul.viewsesh';
 export const APP_DIR_NAME = 'viewsesh';
 export const DEV_DIR_NAME = 'viewsesh-dev';
 export const WINDOWS_COMPANY_DIR = 'nobul';

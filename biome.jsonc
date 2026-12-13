@@ -45,7 +45,8 @@
       "!**/.corpus-out",
       "!**/.viewsesh",
       "!**/.viewsesh-dev",
-      "!**/.tools"
+      "!**/.tools",
+      "!**/.vite"
     ]
   },
   // Settings measured against the code before the first format: two-space

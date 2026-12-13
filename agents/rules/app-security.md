@@ -1,8 +1,10 @@
 ---
-description: Electron main-process, preload, IPC boundary, and threat-model rules.
+description: Electron main-process, preload, utility-process, IPC boundary, and threat-model rules.
 paths:
   - "apps/desktop/src/main/**"
   - "apps/desktop/src/preload/**"
+  - "apps/desktop/src/shared/**"
+  - "apps/desktop/src/utility/**"
 rfcs:
   - "rfcs/0004-threat-model.md"
 decisions: ["D7141-010", "D7141-029", "D7141-052", "D7141-064", "D7141-072", "D40ff-001"]
@@ -27,9 +29,9 @@ invariants:
 
 Read `rfcs/0004-threat-model.md` (`REQ-SEC-150` to `156`, `158` to `166`) and
 the governing `REQ-SEC` rows in `rfcs/0001-architecture.md` (`REQ-SEC-001` to
-`049`, `400` to `401`) before changing main-process or preload code. Check
-`D7141-010`, `D7141-029`, `D7141-052`, `D7141-064`, `D7141-072`, and
-`D40ff-001` (`P10`, `P11`, `P14`).
+`049`, `400` to `401`) before changing main-process, preload, shared IPC, or
+utility-process code. Check `D7141-010`, `D7141-029`, `D7141-052`, `D7141-064`,
+`D7141-072`, and `D40ff-001` (`P10`, `P11`, `P14`).
 
 - `SEC-1` (`REQ-SEC-150`): Update the RFC-0004 threat table whenever adding or
   revising any `REQ-SEC` requirement so threat coverage stays complete.

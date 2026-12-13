@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 58 |
-| Requirement still untested | 20 |
+| Requirement with passing test | 60 |
+| Requirement still untested | 18 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -84,8 +84,8 @@
 | `updates` | `UPD-3` | `REQ-SEC-306` | untested | Accept a downloaded update artifact only when its byte size and SHA-256 match the signed manifest entry. |
 | `updates` | `UPD-4` | `REQ-SEC-155` | untested | Keep update manifest and macOS signing keys on the maintainer's machine, outside agent access and CI secrets. |
 | `app-security` | `SEC-1` | `REQ-SEC-150` | passing | Map every active REQ-SEC requirement across all RFCs to a threat in the RFC-0004 threat table. |
-| `app-security` | `SEC-2` | `REQ-SEC-001` | untested | Launch every Electron window with context isolation and sandbox enabled, Node integration off, and navigation blocked. |
-| `app-security` | `SEC-3` | `REQ-SEC-002` | untested | Validate every IPC sender origin, allow-listed channel, and payload schema, passing file paths only as single-use tokens outside drop resolution. |
+| `app-security` | `SEC-2` | `REQ-SEC-001` | passing | Launch every Electron window with context isolation and sandbox enabled, Node integration off, and navigation blocked. |
+| `app-security` | `SEC-3` | `REQ-SEC-002` | passing | Validate every IPC sender origin, allow-listed channel, and payload schema, passing file paths only as single-use tokens outside drop resolution. |
 | `app-security` | `SEC-4` | `review` | review | Review every main-process and preload change as a tier-3 security boundary against RFC-0004 threats. |
 | `build` | `BLD-1` | `REQ-SEC-166` | passing | Keep every package, toolchain, and GitHub Action pin exact and at least 30 days old unless citing a security advisory. |
 | `build` | `BLD-2` | `REQ-BLD-076` | untested | Write repository and product code in TypeScript run by Node, restricting other languages to RFC-0008 exceptions. |

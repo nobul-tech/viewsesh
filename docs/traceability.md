@@ -10,17 +10,17 @@ Generated from `rfcs/` and repository test files.
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
-| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 40 | 198 |
+| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 70 | 168 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 81 | 12 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 77 | 39 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 78 | 38 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 0 | 35 |
-| [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 0 | 47 |
+| [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 6 | 41 |
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 136 | 210 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 72 | 58 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 30 | 22 |
@@ -84,6 +84,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-071 | 0008 | `tools/repo-check/test/integration/bootstrap.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-072 | 0008 | `tools/repo-check/test/integration/bootstrap.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-074 | 0008 | `tools/repo-check/test/workspaces.test.ts` |
+| REQ-BLD-075 | 0008 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-BLD-078 | 0008 | `fixtures/synthetic/generators/test/integration/oracle.test.ts` |
 | REQ-BLD-081 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-084 | 0008 | `tools/ci/test/release.test.ts` |
@@ -433,9 +434,33 @@ Generated from `rfcs/` and repository test files.
 | REQ-PTH-021 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-022 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-023 | 0013 | `packages/core/test/paths.test.ts` |
+| REQ-SEC-001 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-002 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-003 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-004 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-005 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-006 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-007 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-008 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-009 | 0001 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
 | REQ-SEC-011 | 0001 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
-| REQ-SEC-020 | 0001 | `packages/core/test/logging.test.ts` |
+| REQ-SEC-012 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-015 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-017 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-019 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-020 | 0001 | `apps/desktop/test/renderer-security.test.ts`, `packages/core/test/logging.test.ts` |
+| REQ-SEC-022 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-023 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-024 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-025 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-026 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-027 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-028 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-029 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-030 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-031 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-032 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-033 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-048 | 0001 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-050 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-SEC-051 | 0002 | `packages/core/test/router.test.ts` |
@@ -498,6 +523,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-261 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-SEC-264 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-265 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-350 | 0011 | `apps/desktop/test/ui-security.test.ts` |
+| REQ-SEC-351 | 0011 | `apps/desktop/test/ui-security.test.ts` |
+| REQ-SEC-352 | 0011 | `apps/desktop/test/ui-security.test.ts` |
+| REQ-SEC-353 | 0011 | `apps/desktop/test/ui-security.test.ts` |
+| REQ-SEC-401 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-450 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-452 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-453 | 0012 | `packages/core/test/search.test.ts` |
@@ -646,9 +676,13 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-338 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SRC-339 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SRC-356 | 0012 | `packages/core/test/search.test.ts` |
-| REQ-STO-001 | 0001 | `packages/core/test/paths.test.ts` |
-| REQ-STO-003 | 0001 | `packages/core/test/paths.test.ts` |
-| REQ-STO-004 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-STO-001 | 0001 | `apps/desktop/test/renderer-security.test.ts`, `packages/core/test/paths.test.ts` |
+| REQ-STO-003 | 0001 | `apps/desktop/test/renderer-security.test.ts`, `packages/core/test/paths.test.ts` |
+| REQ-STO-004 | 0001 | `apps/desktop/test/renderer-security.test.ts`, `packages/cli/test/cli.test.ts` |
+| REQ-STO-006 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-STO-007 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-STO-008 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-STO-009 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-STO-010 | 0002 | `packages/core/test/hash.test.ts`, `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
 | REQ-STO-011 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/hash.test.ts`, `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
 | REQ-STO-015 | 0002 | `packages/core/test/store.test.ts` |
@@ -671,12 +705,15 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-046 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-047 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-053 | 0001 | `packages/cli/test/cli.test.ts` |
-| REQ-STO-054 | 0001 | `packages/core/test/paths.test.ts` |
-| REQ-STO-055 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-STO-054 | 0001 | `apps/desktop/test/renderer-security.test.ts`, `packages/core/test/paths.test.ts` |
+| REQ-STO-055 | 0001 | `apps/desktop/test/renderer-security.test.ts`, `packages/cli/test/cli.test.ts` |
+| REQ-STO-056 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-STO-101 | 0002 | `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
 | REQ-UI-021 | 0001 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
 | REQ-UI-026 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-UI-052 | 0001 | `packages/cli/test/cli-commands.test.ts` |
+| REQ-UI-228 | 0011 | `apps/desktop/test/ui-security.test.ts` |
+| REQ-UI-232 | 0011 | `apps/desktop/test/ui-security.test.ts` |
 
 ## Untested Accepted-RFC requirements
 
@@ -696,7 +733,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-061 | 0008 |
 | REQ-BLD-062 | 0008 |
 | REQ-BLD-063 | 0008 |
-| REQ-BLD-075 | 0008 |
 | REQ-BLD-076 | 0008 |
 | REQ-BLD-077 | 0008 |
 | REQ-BLD-079 | 0008 |
@@ -892,36 +928,12 @@ Generated from `rfcs/` and repository test files.
 | REQ-PTH-035 | 0013 |
 | REQ-PTH-036 | 0013 |
 | REQ-PTH-037 | 0013 |
-| REQ-SEC-001 | 0001 |
-| REQ-SEC-002 | 0001 |
-| REQ-SEC-003 | 0001 |
-| REQ-SEC-004 | 0001 |
-| REQ-SEC-005 | 0001 |
-| REQ-SEC-006 | 0001 |
-| REQ-SEC-007 | 0001 |
-| REQ-SEC-008 | 0001 |
 | REQ-SEC-010 | 0001 |
-| REQ-SEC-012 | 0001 |
 | REQ-SEC-013 | 0001 |
 | REQ-SEC-014 | 0001 |
-| REQ-SEC-015 | 0001 |
 | REQ-SEC-016 | 0001 |
-| REQ-SEC-017 | 0001 |
 | REQ-SEC-018 | 0001 |
-| REQ-SEC-019 | 0001 |
 | REQ-SEC-021 | 0001 |
-| REQ-SEC-022 | 0001 |
-| REQ-SEC-023 | 0001 |
-| REQ-SEC-024 | 0001 |
-| REQ-SEC-025 | 0001 |
-| REQ-SEC-026 | 0001 |
-| REQ-SEC-027 | 0001 |
-| REQ-SEC-028 | 0001 |
-| REQ-SEC-029 | 0001 |
-| REQ-SEC-030 | 0001 |
-| REQ-SEC-031 | 0001 |
-| REQ-SEC-032 | 0001 |
-| REQ-SEC-033 | 0001 |
 | REQ-SEC-034 | 0001 |
 | REQ-SEC-035 | 0001 |
 | REQ-SEC-036 | 0001 |
@@ -980,12 +992,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-314 | 0010 |
 | REQ-SEC-315 | 0010 |
 | REQ-SEC-316 | 0010 |
-| REQ-SEC-350 | 0011 |
-| REQ-SEC-351 | 0011 |
-| REQ-SEC-352 | 0011 |
-| REQ-SEC-353 | 0011 |
 | REQ-SEC-400 | 0001 |
-| REQ-SEC-401 | 0001 |
 | REQ-SEC-451 | 0012 |
 | REQ-SEC-459 | 0012 |
 | REQ-SEC-460 | 0012 |
@@ -1224,10 +1231,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-355 | 0012 |
 | REQ-STO-002 | 0001 |
 | REQ-STO-005 | 0001 |
-| REQ-STO-006 | 0001 |
-| REQ-STO-007 | 0001 |
-| REQ-STO-008 | 0001 |
-| REQ-STO-009 | 0001 |
 | REQ-STO-012 | 0002 |
 | REQ-STO-013 | 0002 |
 | REQ-STO-014 | 0002 |
@@ -1250,7 +1253,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-050 | 0001 |
 | REQ-STO-051 | 0001 |
 | REQ-STO-052 | 0001 |
-| REQ-STO-056 | 0001 |
 | REQ-STO-057 | 0001 |
 | REQ-STO-100 | 0002 |
 | REQ-STO-102 | 0002 |
@@ -1398,11 +1400,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-225 | 0011 |
 | REQ-UI-226 | 0011 |
 | REQ-UI-227 | 0011 |
-| REQ-UI-228 | 0011 |
 | REQ-UI-229 | 0011 |
 | REQ-UI-230 | 0011 |
 | REQ-UI-231 | 0011 |
-| REQ-UI-232 | 0011 |
 | REQ-UI-233 | 0011 |
 | REQ-UI-234 | 0011 |
 | REQ-UI-235 | 0011 |

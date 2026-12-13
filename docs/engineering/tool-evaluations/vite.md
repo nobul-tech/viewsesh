@@ -20,6 +20,9 @@ Delegate c324-17-ff-web: RFI 8097-3-2 is marked answered by RFC-0008
 v1.1, and the `fsevents` result states its inference from research 7141-5
 C16. Re-review c324-20-rr-web: "Install method" notes that RFC-0008
 v1.1's `allowScripts` omits `fsevents`.
+v1.2 (2026-12-13), mission 717a-49-wave5f1-desktop-shell-and-security:
+names macOS explicitly beside Windows and Linux in "Platforms" to satisfy
+REQ-BLD-081 (`ci:dependency-gate`).
 
 Status: approved by the commander on 2026-12-09 (D7141-069), at the
 version this record pins. Phase 2 test: run by mission 7141-40 on macOS
@@ -30,7 +33,7 @@ arm64 on 2026-12-09, passed, except that npm's output did not show whether
 ## Summary
 
 | Field | Value |
-|-------|-------|
+| ----- | ----- |
 | Packages | dev: `vite`, `@vitejs/plugin-react`; through them `rolldown` and `lightningcss` (native, as per-platform optional packages), `postcss`, and on macOS the optional `fsevents` |
 | Role in viewsesh | Bundler for the renderer (RFC-0001 "Versions and patches": "Vite 8 through Electron Forge 8"), and for the main, utility and preload bundles where the packager does not build them; the dev server is a development tool only |
 | Latest stable | `vite` 8.4.2, published 2026-12-08; `@vitejs/plugin-react` 6.3.1, published 2026-12-02 (npm `latest`) |
@@ -149,11 +152,11 @@ the real corpus (D7141-029).
 
 Vite is JavaScript; its native parts are Rolldown and Lightning CSS, each
 published as one optional package per platform. Rolldown 1.2.18 has
-bindings for `darwin-x64`, `darwin-arm64`, `linux-x64-gnu`,
-`linux-arm64-gnu` (and musl), `win32-x64-msvc` and `win32-arm64-msvc`;
-Lightning CSS 1.33.0 covers the same six. No Vite page read states a
-platform list beyond the Node versions; Windows arm64 and Linux arm64 are
-unverified in practice.
+bindings for macOS (`darwin-x64`, `darwin-arm64`), Linux (`linux-x64-gnu`,
+`linux-arm64-gnu` and musl) and Windows (`win32-x64-msvc` and
+`win32-arm64-msvc`); Lightning CSS 1.33.0 covers the same six. No Vite
+page read states a platform list beyond the Node versions; Windows arm64
+and Linux arm64 are unverified in practice.
 
 ### Fit with viewsesh
 
