@@ -1,0 +1,456 @@
+// Tests for the PreToolUse test-first hook across Claude Code, Cursor, agent CLI 2.x,
+// and Antigravity (RFC-0005 REQ-HRN-061 to 064, 025, 026, 044, 012, 273).
+//
+// corpus-guard scans this file too, so non-example emails and home-directory paths
+// are assembled at run time and never appear literally.
+
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { main as testFirstMain } from '../src/test-first.ts';
+
+const [AT, SLASH, BSL] = ['@', '/', '\\'];
+const PLANTED_EMAIL = 'alice.smith' + AT + 'corp-mail.io';
+const PLANTED_MAC_HOME = SLASH + 'Users' + SLASH + 'alice';
+const PLANTED_WIN_HOME = 'C:' + BSL + 'Users' + BSL + 'bob';
+const LOG_KEYS = ['branch', 'bypassReason', 'decision', 'mode', 'path', 'time', 'tool'];
+const j = JSON.stringify;
+const modeJson = (m: string): string => j({ 'test-first': m });
+function cli2Meta(cwd: string, tp = `${PLANTED_MAC_HOME}/c.jsonl`): Record<string, unknown> {
+  return { hookEventName: 'pre_tool_use', hook_event_name: 'PreToolUse', sessionId: 'cli2-1', cwd, workspaceRoot: cwd, transcriptPath: tp };
+}
+function agyMeta(cwd: string, tp = `${PLANTED_MAC_HOME}/a.jsonl`): Record<string, unknown> {
+  return { hookEventName: 'PreToolUse', conversationId: 'agy-1', rootConversationId: 'agy-1', cwd, transcriptPath: tp };
+}
+
+type HookResult = { exitCode: number; stdout: string; stderr: string };
+type LogEntry = { time: string; branch: string; path: string; tool: string; mode: string; decision: string; bypassReason: string | null };
+type CaseSpec = [label: string, argv: string[], viaAgy: boolean, rel: string, stdin: string];
+
+function git(dir: string, args: string[]): string {
+  return execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+}
+
+function writeRel(root: string, rel: string, content: string): string {
+  const full = path.join(root, ...rel.split('/'));
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, content, 'utf8');
+  return full;
+}
+
+function makeRepo(
+  t: { after: (fn: () => void) => void },
+  opts: { gateModes?: string | null; setOriginMain?: boolean; branch?: string; files?: Record<string, string> } = {},
+): string {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-tf-')));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  git(dir, ['init', '-b', 'main']);
+  git(dir, ['config', 'user.email', 'viewsesh-test@example.com']);
+  git(dir, ['config', 'user.name', 'viewsesh-test']);
+  writeRel(dir, 'README.md', '# fixture\n');
+  if (opts.gateModes !== undefined && opts.gateModes !== null) writeRel(dir, 'agents/gate-modes.json', opts.gateModes);
+  for (const [rel, body] of Object.entries(opts.files ?? {})) writeRel(dir, rel, body);
+  git(dir, ['add', '-A']);
+  git(dir, ['commit', '-m', 'chore: base']);
+  if (opts.setOriginMain !== false) git(dir, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  if (opts.branch) git(dir, ['checkout', '-b', opts.branch]);
+  return dir;
+}
+
+function runMain(argv: string[], stdinOrThrow: string | (() => string), env: Record<string, string | undefined> = {}): HookResult {
+  const out: string[] = [];
+  const err: string[] = [];
+  const reader = typeof stdinOrThrow === 'function' ? stdinOrThrow : () => stdinOrThrow;
+  const exitCode = testFirstMain(
+    argv,
+    env,
+    reader,
+    (s) => out.push(s),
+    (s) => err.push(s),
+  );
+  return { exitCode, stdout: out.join(''), stderr: err.join('') };
+}
+
+function logFilePath(dir: string): string {
+  return path.join(path.resolve(dir, git(dir, ['rev-parse', '--git-dir']).trim()), 'viewsesh', 'test-first.jsonl');
+}
+
+function readLog(dir: string): LogEntry[] {
+  const p = logFilePath(dir);
+  if (!fs.existsSync(p)) return [];
+  const raw = fs.readFileSync(p, 'utf8').trim();
+  if (raw === '') return [];
+  return raw.split('\n').map((line) => {
+    const obj = JSON.parse(line) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(obj).sort(), LOG_KEYS, `unexpected log keys: ${line}`);
+    assert.match(String(obj.time), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
+    return obj as unknown as LogEntry;
+  });
+}
+
+function assertAllowed(res: HookResult, label: string): void {
+  assert.equal(res.exitCode, 0, `${label}: expected exit 0 (stderr=${res.stderr})`);
+  assert.equal(res.stdout, '', `${label}: expected empty stdout`);
+  assert.equal(res.stderr, '', `${label}: expected empty stderr`);
+}
+
+function assertDenied(res: HookResult, viaAgy: boolean, expectedPath: string, label: string): void {
+  if (viaAgy) {
+    assert.equal(res.exitCode, 0, `${label}: agy deny must exit 0`);
+    assert.equal(res.stderr, '', `${label}: agy deny must have empty stderr`);
+    const parsed = JSON.parse(res.stdout) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(parsed).sort(), ['decision', 'reason'], `${label}: exact protojson keys`);
+    assert.equal(parsed.decision, 'deny', `${label}: decision=deny`);
+    assert.ok(String(parsed.reason).includes(expectedPath), `${label}: reason must name ${expectedPath}`);
+    assert.match(String(parsed.reason), /\.test-first-bypass/, `${label}: reason must include bypass syntax`);
+    return;
+  }
+  assert.equal(res.exitCode, 2, `${label}: non-agy deny must exit 2`);
+  const parsed = JSON.parse(res.stdout) as Record<string, unknown>;
+  assert.equal(parsed.permission, 'deny', `${label}: permission=deny`);
+  assert.ok(typeof parsed.user_message === 'string' && parsed.user_message.includes(expectedPath), `${label}: user_message`);
+  assert.ok(typeof parsed.agent_message === 'string' && parsed.agent_message.includes('.test-first-bypass'), `${label}: agent_message`);
+  assert.ok(res.stderr.includes(expectedPath) && res.stderr.includes('.test-first-bypass'), `${label}: stderr reason`);
+}
+
+function claudeFile(cwd: string, tool: 'Write' | 'Edit' | 'MultiEdit', filePath: string, content = 'export const x = 1;\n'): string {
+  const ti =
+    tool === 'Write'
+      ? { file_path: filePath, content }
+      : tool === 'Edit'
+        ? { file_path: filePath, old_string: 'a', new_string: content }
+        : { file_path: filePath, edits: [{ old_string: 'a', new_string: content }] };
+  return j({ hook_event_name: 'PreToolUse', session_id: 'cc-1', cwd, tool_name: tool, tool_input: ti });
+}
+
+function cursorWrite(cwd: string, filePath: string, content = 'export const x = 1;\n', email = PLANTED_EMAIL, tp = `${PLANTED_MAC_HOME}/t.jsonl`): string {
+  const meta = { hook_event_name: 'preToolUse', cursor_version: '3.0.0', user_email: email, transcript_path: tp, workspace_roots: [cwd], cwd };
+  return j({ ...meta, tool_name: 'Write', tool_input: { file_path: filePath, content } });
+}
+
+function cli2File(cwd: string, toolName: 'write_file' | 'edit_file' | 'Write', filePath: string, content = 'export const x = 1;\n', tp?: string): string {
+  const toolInput =
+    toolName === 'write_file'
+      ? { path: filePath, contents: content }
+      : toolName === 'edit_file'
+        ? { path: filePath, old_string: 'a', new_string: content }
+        : { file_path: filePath, content };
+  return j({ ...cli2Meta(cwd, tp), toolName, toolInput });
+}
+
+function agyFile(cwd: string, name: 'write_file' | 'edit_file', filePath: string, content = 'export const x = 1;\n', tp?: string): string {
+  const args = name === 'write_file' ? { Path: filePath, Content: content } : { Path: filePath, Target: 'a', Replacement: content };
+  return j({ ...agyMeta(cwd, tp), toolCall: { id: 'tc-1', name, args } });
+}
+
+function shellPayloads(cwd: string, command: string, email = PLANTED_EMAIL): Array<[string, string[], boolean, string]> {
+  const cc = j({ hook_event_name: 'PreToolUse', session_id: 'cc-1', cwd, tool_name: 'Bash', tool_input: { command } });
+  const cur = j({ hook_event_name: 'beforeShellExecution', cursor_version: '3.0.0', user_email: email, workspace_roots: [cwd], cwd, command });
+  const cli2 = j({ ...cli2Meta(cwd), toolName: 'run_terminal_command', toolInput: { command } });
+  const agy = j({ ...agyMeta(cwd), toolCall: { id: 'tc-1', name: 'run_command', args: { CommandLine: command } } });
+  return [
+    ['claude Bash', ['--via', 'claude'], false, cc],
+    ['cursor beforeShellExecution', [], false, cur],
+    ['cli2 run_terminal_command', [], false, cli2],
+    ['agy run_command', ['--via', 'agy'], true, agy],
+  ];
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = a;
+    x = Math.imul(x ^ (x >>> 15), x | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+test('REQ-HRN-061 REQ-HRN-026 REQ-HRN-273 logs source writes in observe and denies them in enforce across Claude Code, Cursor, agent CLI 2.x, and Antigravity', (t) => {
+  const buildCases = (root: string): CaseSpec[] => {
+    const p = (rel: string): string => path.join(root, ...rel.split('/'));
+    return [
+      ['claude Write', ['--via', 'claude'], false, 'packages/core/src/a.ts', claudeFile(root, 'Write', p('packages/core/src/a.ts'))],
+      ['claude Edit', ['--via', 'claude'], false, 'apps/desktop/src/b.ts', claudeFile(root, 'Edit', p('apps/desktop/src/b.ts'))],
+      ['claude MultiEdit', [], false, 'tools/demo/src/c.ts', claudeFile(root, 'MultiEdit', p('tools/demo/src/c.ts'))],
+      ['cursor Write', [], false, 'packages/core/src/d.ts', cursorWrite(root, p('packages/core/src/d.ts'))],
+      ['cli2 write_file', [], false, 'apps/desktop/src/e.ts', cli2File(root, 'write_file', p('apps/desktop/src/e.ts'))],
+      ['cli2 edit_file', [], false, 'tools/demo/src/f.ts', cli2File(root, 'edit_file', p('tools/demo/src/f.ts'))],
+      ['cli2 Write', [], false, 'packages/core/src/g.ts', cli2File(root, 'Write', p('packages/core/src/g.ts'))],
+      ['agy write_file', ['--via', 'agy'], true, 'apps/desktop/src/h.ts', agyFile(root, 'write_file', p('apps/desktop/src/h.ts'))],
+      ['agy edit_file', ['--via=agy'], true, 'tools/demo/src/i.ts', agyFile(root, 'edit_file', p('tools/demo/src/i.ts'))],
+    ];
+  };
+
+  const obsRoot = makeRepo(t, { gateModes: modeJson('observe'), branch: 'feature/obs' });
+  const obsCases = buildCases(obsRoot);
+  for (const [label, argv, , , stdin] of obsCases) assertAllowed(runMain(argv, stdin), `observe ${label}`);
+  const obsLog = readLog(obsRoot);
+  assert.equal(obsLog.length, obsCases.length);
+  obsCases.forEach(([, , , rel], i) => {
+    assert.deepEqual(
+      [obsLog[i].mode, obsLog[i].decision, obsLog[i].branch, obsLog[i].path, obsLog[i].bypassReason],
+      ['observe', 'allow', 'feature/obs', rel, null],
+    );
+    assert.ok(obsLog[i].tool.length > 0);
+  });
+
+  const enfRoot = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/enf' });
+  const enfCases = buildCases(enfRoot);
+  for (const [label, argv, viaAgy, rel, stdin] of enfCases) assertDenied(runMain(argv, stdin), viaAgy, rel, `enforce ${label}`);
+  const enfLog = readLog(enfRoot);
+  assert.equal(enfLog.length, enfCases.length);
+  enfCases.forEach(([, , , rel], i) => {
+    assert.deepEqual(
+      [enfLog[i].mode, enfLog[i].decision, enfLog[i].branch, enfLog[i].path, enfLog[i].bypassReason],
+      ['enforce', 'deny', 'feature/enf', rel, null],
+    );
+  });
+});
+
+test('REQ-HRN-061 REQ-HRN-025 skips non-source files and exits silently when --via claude receives cursor_version', (t) => {
+  const root = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/skip' });
+  const nonSource = [
+    path.join(root, 'docs/a.md'),
+    path.join(root, 'tools/demo/test/a.test.ts'),
+    path.join(root, 'packages/core/README.md'),
+    path.join(os.tmpdir(), 'outside-repo-file.ts'),
+  ];
+  for (const p of nonSource) {
+    assertAllowed(runMain(['--via', 'claude'], claudeFile(root, 'Write', p)), `claude non-source ${p}`);
+    assertAllowed(runMain(['--via', 'agy'], agyFile(root, 'write_file', p)), `agy non-source ${p}`);
+  }
+
+  const srcRel = 'tools/demo/src/app.ts';
+  const curPayload = cursorWrite(root, path.join(root, srcRel));
+  const curShell = j({ hook_event_name: 'beforeShellExecution', cursor_version: '3.0.0', cwd: root, command: `echo x > ${srcRel}` });
+  assertAllowed(runMain(['--via', 'claude'], curPayload), '--via claude skips cursor_version');
+  assertAllowed(runMain(['--via=claude'], curPayload), '--via=claude skips cursor_version');
+  assertAllowed(runMain(['--via', 'claude'], curShell), '--via claude skips cursor_version shell');
+  assert.equal(readLog(root).length, 0, 'skipped calls must write no log');
+  assertDenied(runMain([], curPayload), false, srcRel, 'direct Cursor payload enforces');
+});
+
+test('REQ-HRN-061 requirement test in commit, index, or working tree unlocks only its workspace while comments and non-REQ tests do not', (t) => {
+  const gate = modeJson('enforce');
+  const baseFiles = {
+    'tools/demo/test/base.test.ts': "test('REQ-HRN-061 pre-existing on main', () => {});\n",
+    'tools/demo/test/tracked.test.ts': "test('plain baseline', () => {});\n",
+  };
+  const srcRel = 'tools/demo/src/app.ts';
+
+  const negRoot = makeRepo(t, { gateModes: gate, branch: 'feature/neg', files: baseFiles });
+  assertDenied(runMain(['--via', 'claude'], claudeFile(negRoot, 'Write', path.join(negRoot, srcRel))), false, srcRel, 'untouched base test');
+  writeRel(negRoot, 'tools/demo/test/non-req.test.ts', "test('adds two numbers', () => {});\n");
+  assertDenied(runMain(['--via', 'claude'], claudeFile(negRoot, 'Write', path.join(negRoot, srcRel))), false, srcRel, 'non-REQ test');
+  writeRel(negRoot, 'tools/demo/test/commented.test.ts', "// test('REQ-HRN-061 line', () => {});\n/* it('REQ-HRN-061 block', () => {}); */\n");
+  assertDenied(runMain(['--via', 'agy'], agyFile(negRoot, 'write_file', path.join(negRoot, srcRel))), true, srcRel, 'commented REQ test');
+  writeRel(negRoot, 'packages/core/test/other.test.ts', "test('REQ-HRN-061 other ws', () => {});\n");
+  assertDenied(runMain(['--via', 'claude'], claudeFile(negRoot, 'Write', path.join(negRoot, srcRel))), false, srcRel, 'other workspace REQ test');
+
+  const stage = (r: string, rel: string, body: string, commit = false): void => {
+    writeRel(r, rel, body);
+    git(r, ['add', rel]);
+    if (commit) git(r, ['commit', '-m', 'test: add REQ-HRN-061']);
+  };
+  const posScenarios: Array<[string, (r: string) => void]> = [
+    ['untracked test()', (r) => writeRel(r, 'tools/demo/test/new.test.ts', "test('REQ-HRN-061 untracked', () => {});\n")],
+    ['unstaged it()', (r) => writeRel(r, 'tools/demo/test/tracked.test.ts', "test('plain', () => {});\nit('REQ-HRN-061 unstaged', () => {});\n")],
+    ['staged describe()', (r) => stage(r, 'tools/demo/test/staged.test.ts', "describe('REQ-HRN-061 staged', () => {});\n")],
+    ['committed mergeBase..HEAD', (r) => stage(r, 'tools/demo/test/committed.test.ts', "test('REQ-HRN-061 committed', () => {});\n", true)],
+  ];
+  for (const [name, setup] of posScenarios) {
+    const r = makeRepo(t, { gateModes: gate, branch: 'feature/pos', files: baseFiles });
+    setup(r);
+    assertAllowed(runMain(['--via', 'claude'], claudeFile(r, 'Write', path.join(r, srcRel))), `claude ${name}`);
+    assertAllowed(runMain(['--via', 'agy'], agyFile(r, 'write_file', path.join(r, srcRel))), `agy ${name}`);
+    assert.equal(readLog(r).length, 0, `${name}: unlocked write must not log`);
+  }
+});
+
+test('REQ-HRN-061 REQ-HRN-026 REQ-HRN-273 catches every shell write pattern across harnesses and allows read-only commands', (t) => {
+  const srcRel = 'tools/demo/src/app.ts';
+  const root = makeRepo(t, {
+    gateModes: modeJson('enforce'),
+    branch: 'feature/shell',
+    files: {
+      [srcRel]: 'export const a = 1;\n',
+      'fix.patch': `--- a/${srcRel}\n+++ b/${srcRel}\n@@ -1 +1 @@\n-export const a = 1;\n+export const a = 2;\n`,
+      'docs.patch': '--- a/docs/note.md\n+++ b/docs/note.md\n@@ -1 +1 @@\n-old\n+new\n',
+    },
+  });
+
+  const writeCommands = [
+    `echo x > ${srcRel}`,
+    `echo x >> ${srcRel}`,
+    `echo x | tee ${srcRel}`,
+    `echo x | tee -a /tmp/out.txt ${srcRel}`,
+    `sed -i 's/1/2/' ${srcRel}`,
+    `sed -i.bak 's/1/2/' ${srcRel}`,
+    `perl -i -pe 's/1/2/' ${srcRel}`,
+    `perl -pi -e 's/1/2/' ${srcRel}`,
+    `cp README.md ${srcRel}`,
+    `mv README.md ${srcRel}`,
+    `install -m 644 README.md ${srcRel}`,
+    `patch ${srcRel} fix.patch`,
+    'patch -p1 -i fix.patch',
+    `git apply --include=${srcRel} fix.patch`,
+    'git apply fix.patch',
+    `git checkout -- ${srcRel}`,
+    `git restore ${srcRel}`,
+  ];
+  for (const cmd of writeCommands) {
+    for (const [label, argv, viaAgy, stdin] of shellPayloads(root, cmd)) assertDenied(runMain(argv, stdin), viaAgy, srcRel, `${label}: ${cmd}`);
+  }
+  assert.equal(readLog(root).length, writeCommands.length * 4);
+
+  const readOnlyCommands = [
+    `cat ${srcRel}`,
+    `grep export ${srcRel}`,
+    `sed -n '1,5p' ${srcRel}`,
+    `sed 's/-i/x/' ${srcRel}`,
+    `perl -ne 'print' ${srcRel}`,
+    `cp ${srcRel} /tmp/viewsesh-ro-out.ts`,
+    'git status',
+    `git diff ${srcRel}`,
+    'git checkout main',
+    'git checkout -b feature/other',
+    'git apply --check fix.patch',
+    'git apply docs.patch',
+    `echo "x > ${srcRel}"`,
+  ];
+  const countBefore = readLog(root).length;
+  for (const cmd of readOnlyCommands) {
+    for (const [label, argv, , stdin] of shellPayloads(root, cmd)) assertAllowed(runMain(argv, stdin), `${label} read-only: ${cmd}`);
+  }
+  assert.equal(readLog(root).length, countBefore, 'read-only commands must not log');
+});
+
+test('REQ-HRN-062 defaults to observe on missing or invalid merge-base gate-modes.json and ignores branch edits in either direction', (t) => {
+  const srcRel = 'tools/demo/src/app.ts';
+  const defaultCases: Array<[string, Parameters<typeof makeRepo>[1]]> = [
+    ['missing origin/main', { gateModes: modeJson('enforce'), setOriginMain: false, branch: 'feature/no-origin' }],
+    ['missing gate-modes.json', { gateModes: null, branch: 'feature/no-file' }],
+    ['invalid JSON', { gateModes: '{ broken json', branch: 'feature/bad-json' }],
+    ['missing test-first key', { gateModes: j({ mutation: 'enforce' }), branch: 'feature/no-key' }],
+  ];
+  for (const [label, opts] of defaultCases) {
+    const r = makeRepo(t, opts);
+    assertAllowed(runMain(['--via', 'claude'], claudeFile(r, 'Write', path.join(r, srcRel))), label);
+    const entries = readLog(r);
+    assert.equal(entries.length, 1, label);
+    assert.deepEqual([entries[0].mode, entries[0].decision], ['observe', 'allow'], label);
+  }
+
+  const enfRoot = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/downgrade' });
+  writeRel(enfRoot, 'agents/gate-modes.json', modeJson('observe'));
+  assertDenied(runMain(['--via', 'claude'], claudeFile(enfRoot, 'Write', path.join(enfRoot, srcRel))), false, srcRel, 'unstaged downgrade');
+  git(enfRoot, ['add', 'agents/gate-modes.json']);
+  assertDenied(runMain(['--via', 'agy'], agyFile(enfRoot, 'write_file', path.join(enfRoot, srcRel))), true, srcRel, 'staged downgrade');
+  git(enfRoot, ['commit', '-m', 'chore: try downgrade']);
+  assertDenied(runMain(['--via', 'claude'], claudeFile(enfRoot, 'Write', path.join(enfRoot, srcRel))), false, srcRel, 'committed downgrade');
+
+  const obsRoot = makeRepo(t, { gateModes: modeJson('observe'), branch: 'feature/upgrade' });
+  writeRel(obsRoot, 'agents/gate-modes.json', modeJson('enforce'));
+  assertAllowed(runMain(['--via', 'claude'], claudeFile(obsRoot, 'Write', path.join(obsRoot, srcRel))), 'unstaged upgrade');
+  git(obsRoot, ['add', 'agents/gate-modes.json']);
+  assertAllowed(runMain(['--via', 'agy'], agyFile(obsRoot, 'write_file', path.join(obsRoot, srcRel))), 'staged upgrade');
+  git(obsRoot, ['commit', '-m', 'chore: try upgrade']);
+  assertAllowed(runMain(['--via', 'claude'], claudeFile(obsRoot, 'Write', path.join(obsRoot, srcRel))), 'committed upgrade');
+  assert.ok(readLog(obsRoot).every((e) => e.mode === 'observe' && e.decision === 'allow'));
+});
+
+test('REQ-HRN-063 untracked .test-first-bypass allows matching writes with a reason and rejects entries without a reason', (t) => {
+  const root = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/bypass' });
+  writeRel(
+    root,
+    '.test-first-bypass',
+    '# comment\n\ntools/demo/src/no-sep.ts\ntools/demo/src/empty.ts --\ntools/demo/src/blank.ts --   \ntools/demo/src/refactored/*.ts -- pure rename\n',
+  );
+
+  const okRel = 'tools/demo/src/refactored/util.ts';
+  assertAllowed(runMain(['--via', 'claude'], claudeFile(root, 'Write', path.join(root, okRel))), 'bypassed claude write');
+  assertAllowed(runMain(['--via', 'agy'], agyFile(root, 'edit_file', path.join(root, okRel))), 'bypassed agy edit');
+  for (const deniedRel of ['tools/demo/src/no-sep.ts', 'tools/demo/src/empty.ts', 'tools/demo/src/blank.ts', 'tools/demo/src/unmatched.ts']) {
+    assertDenied(runMain(['--via', 'claude'], claudeFile(root, 'Write', path.join(root, deniedRel))), false, deniedRel, `bypass rejected ${deniedRel}`);
+  }
+
+  const log = readLog(root);
+  assert.equal(log.length, 6);
+  for (const e of log.slice(0, 2)) assert.deepEqual([e.decision, e.bypassReason], ['bypass', 'pure rename']);
+  for (const e of log.slice(2)) assert.deepEqual([e.decision, e.bypassReason], ['deny', null]);
+});
+
+test('REQ-HRN-064 REQ-HRN-044 isolates logs per git worktree and never leaks planted sentinels in 81 generated cases', (t) => {
+  const mainRoot = makeRepo(t, { gateModes: modeJson('observe'), branch: 'feature/main-side' });
+  const wtParent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-tf-wt-')));
+  t.after(() => fs.rmSync(wtParent, { recursive: true, force: true }));
+  const wtRoot = path.join(wtParent, 'wt');
+  git(mainRoot, ['worktree', 'add', '-b', 'feature/wt-side', wtRoot]);
+
+  assertAllowed(runMain(['--via', 'agy'], agyFile(wtRoot, 'write_file', path.join(wtRoot, 'tools/demo/src/wt.ts'))), 'worktree write');
+  assert.equal(readLog(mainRoot).length, 0, 'worktree write must not log in main git dir');
+  const wtLog = readLog(wtRoot);
+  assert.equal(wtLog.length, 1);
+  assert.deepEqual([wtLog[0].branch, wtLog[0].path], ['feature/wt-side', 'tools/demo/src/wt.ts']);
+
+  const rand = mulberry32(20261212);
+  const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)];
+  const word = (): string => Math.floor(rand() * 2 ** 32).toString(36);
+  const workspaces = ['packages/core', 'apps/desktop', 'tools/demo'] as const;
+  const sentinels: string[] = [];
+
+  for (let i = 0; i < 81; i++) {
+    const rel = `${pick(workspaces)}/src/f${i}.ts`;
+    const full = path.join(mainRoot, ...rel.split('/'));
+    const bodyTok = `sentinel-body-${i}-${word()}`;
+    const emailTok = `u${i}${word()}` + AT + 'corp-mail.io';
+    const macTok = SLASH + 'Users' + SLASH + `mac${i}${word()}`;
+    const winTok = 'C:' + BSL + 'Users' + BSL + `win${i}${word()}`;
+    sentinels.push(bodyTok, emailTok, macTok, winTok);
+
+    const content = `// ${bodyTok} ${emailTok} ${macTok} ${winTok}\nexport const v = ${i};\n`;
+    const cmd = `echo "${bodyTok} ${emailTok} ${macTok} ${winTok}" > ${rel}`;
+    const kind = i % 9;
+    let res: HookResult;
+    if (kind === 0) res = runMain(['--via', 'claude'], claudeFile(mainRoot, 'Write', full, content));
+    else if (kind === 1) res = runMain(['--via', 'claude'], claudeFile(mainRoot, 'Edit', full, content));
+    else if (kind === 2) res = runMain([], cursorWrite(mainRoot, full, content, emailTok, `${macTok}/t.jsonl`));
+    else if (kind === 3) res = runMain([], cli2File(mainRoot, 'write_file', full, content, `${winTok}${BSL}t.jsonl`));
+    else if (kind === 4) res = runMain(['--via', 'agy'], agyFile(mainRoot, 'write_file', full, content, `${macTok}/a.jsonl`));
+    else {
+      const [, argv, , stdin] = shellPayloads(mainRoot, cmd, emailTok)[kind - 5];
+      res = runMain(argv, stdin);
+    }
+    assertAllowed(res, `property case ${i}`);
+  }
+
+  assert.equal(readLog(mainRoot).length, 81);
+  const rawLog = fs.readFileSync(logFilePath(mainRoot), 'utf8');
+  for (const s of sentinels) assert.ok(!rawLog.includes(s), `planted sentinel leaked into log: ${s}`);
+});
+
+test('REQ-HRN-012 REQ-HRN-044 fails open on malformed stdin and read errors with sanitized stderr', () => {
+  const badInputs: Array<string | (() => string)> = [
+    `{ "email": "${PLANTED_EMAIL}", "mac": "${PLANTED_MAC_HOME}/x", "win": "${PLANTED_WIN_HOME}${BSL}y", bad`,
+    '',
+    '[]',
+    () => {
+      throw new Error(`stdin boom ${PLANTED_EMAIL} ${PLANTED_MAC_HOME}/f ${PLANTED_WIN_HOME}${BSL}g`);
+    },
+  ];
+  for (const argv of [['--via', 'agy'], ['--via', 'claude'], []]) {
+    for (const bad of badInputs) {
+      const res = runMain(argv, bad);
+      assert.equal(res.exitCode, 0, `fail-open exit 0 for argv=${j(argv)}`);
+      assert.equal(res.stdout, '', `fail-open empty stdout for argv=${j(argv)}`);
+      assert.ok(res.stderr.length > 0, `fail-open stderr error report for argv=${j(argv)}`);
+      for (const s of [PLANTED_EMAIL, PLANTED_MAC_HOME, PLANTED_WIN_HOME]) assert.ok(!res.stderr.includes(s), `stderr leaked ${s}`);
+    }
+  }
+});
