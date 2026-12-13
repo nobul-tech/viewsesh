@@ -17,8 +17,16 @@ const noop = (): void => undefined;
 const esc = (s: string): string => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const CTX = { libraryOpen: false, sessionOpen: false, recordActive: false, searchResultOpen: false, indexingPaused: false, semanticAvailable: false };
 const shell = { openExternal: noop, openPath: () => '', showItemInFolder: noop };
-const menuOf = (platform: P) =>
-  wm.buildApplicationMenuTemplate({ platform, flavour: 'release', onCommand: noop, shell, getLogDirectory: () => 'logs', listDir: () => [] });
+const menuOf = (platform: P, extra: Record<string, unknown> = {}) =>
+  wm.buildApplicationMenuTemplate({
+    platform,
+    flavour: 'release',
+    onCommand: noop,
+    shell,
+    getLogDirectory: () => 'logs',
+    listDir: () => [],
+    ...extra,
+  } as wm.BuildMenuOptions);
 const flat = (items: readonly wm.MenuItemSpec[]): wm.MenuItemSpec[] => items.flatMap((i) => [i, ...flat(i.submenu ?? [])]);
 const ids = (items?: readonly wm.MenuItemSpec[]): string[] => (items ?? []).flatMap((i) => (i.id ? [i.id] : []));
 const prefixed = (prefix: string, names: string): string[] => names.split(' ').map((x) => `${prefix}.${x}`);
@@ -112,6 +120,21 @@ test('REQ-UI-212 one command table holds each entry with its label, keys per OS 
   );
   const enabled = [row.filter((v) => v.id !== 'view.raw-text').map((v) => v.enabled), all.map((v) => v.enabled)];
   assert.deepEqual(enabled, [Array(3).fill(false), Array(4).fill(true)], 'disabled, never hidden');
+});
+
+test('REQ-UI-212 application menu items show disabled while their command is unavailable in the given context, never hidden', async () => {
+  await load<typeof Shared>(SHARED);
+  const gated = ['edit.find-next', 'edit.find-prev', 'edit.go-to-record', 'edit.copy-record-ref', 'file.resume-indexing', 'file.reindex'];
+  const all = { libraryOpen: true, sessionOpen: true, recordActive: true, searchResultOpen: true, indexingPaused: true, semanticAvailable: true };
+  for (const p of PLATFORMS) {
+    const enabled = (extra?: Record<string, unknown>): unknown[] =>
+      [...gated, 'file.add-folder'].map((id) => (flat(menuOf(p, extra)).find((i) => i.id === id) as { enabled?: unknown } | undefined)?.enabled);
+    assert.deepEqual(enabled(), [...gated.map(() => false), true], `${p}: nothing open by default`);
+    assert.deepEqual(enabled({ context: CTX }), [...gated.map(() => false), true], `${p}: nothing open`);
+    assert.deepEqual(enabled({ context: all }), [...gated.map(() => true), true], `${p}: everything open`);
+    const pause = flat(menuOf(p, { context: all })).find((i) => i.id === 'file.pause-indexing') as { enabled?: unknown } | undefined;
+    assert.equal(pause?.enabled, false, `${p}: Pause Indexing shows disabled while indexing is paused`);
+  }
 });
 
 test('REQ-UI-212 the Keyboard Shortcuts view lists every table entry that has keys on the OS, its keys in words', async () => {
@@ -230,8 +253,9 @@ test('REQ-UI-239 Go to Record finds an exact locator or a record hash prefix, li
   const dialog = (query: string): string =>
     renderToStaticMarkup(createElement(sc.GoToRecordDialog, { records: RECORDS, query, onQueryChange: noop, onGo: noop, onClose: noop }));
   const many = dialog('ab');
-  for (const want of ['<dialog', 'open=""', 'aria-modal="true"', '<label', '<input', '>Go<', '>Close<', 'line 1, offset 0', 'line 2, offset 40'])
+  for (const want of ['<dialog', 'aria-modal="true"', '<label', '<input', '>Go<', '>Close<', 'line 1, offset 0', 'line 2, offset 40'])
     assert.ok(many.includes(want), want);
+  assert.equal(/<dialog[^>]*\sopen\b/.test(many), false, 'the dialog opens with showModal, not the open attribute (REQ-UI-216)');
   assert.deepEqual([many.includes('line 3, offset 90'), many.split('<button').length - 1], [false, 4], 'two match buttons, Go and Close');
   assert.ok(dialog('ef').includes('No record matches'));
 });

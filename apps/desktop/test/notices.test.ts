@@ -48,7 +48,7 @@ const NOTICE_WORDS: Readonly<Record<string, readonly RegExp[]>> = {
   updates: [/GitHub/, /IP address/i, /Updates/, /\bOff\b/],
 };
 
-test('REQ-UI-111 REQ-UI-112 bundled documents are the two app:// stand-ins, shown in an in-app region with Back and no link, navigation or frame', async () => {
+test('REQ-UI-112 bundled documents are the two app:// stand-ins, shown in an in-app region with Back and no link, navigation or frame', async () => {
   const d = await load<typeof Docs>('../src/renderer/bundled-docs.ts');
   assert.deepEqual(Object.keys(d.BUNDLED_DOCUMENTS).sort(), ['methodology', 'preserving-agent-sessions']);
   for (const id of ['methodology', 'preserving-agent-sessions'] as const) {
@@ -164,4 +164,14 @@ test('REQ-UI-202 the first-run view comes before any other view and shows every 
   assert.equal(typeof m.App, 'function');
   const app = renderToStaticMarkup(createElement(m.App, { platform: 'darwin', firstRun: true, sessions: [] }));
   assert.ok(app.includes('data-notice="retention"') && !app.includes('role="toolbar"') && !app.includes('<main'), 'first run shows only the notices');
+});
+
+test('REQ-UI-202 Help > Notices shows the first-run notices again as a view inside the main region, with a Back button', async () => {
+  const s = await load<typeof Strings>('../src/renderer/strings.ts');
+  const m = await load<typeof Main>('../src/renderer/main.ts');
+  assert.equal(typeof m.App, 'function');
+  const app = renderToStaticMarkup(createElement(m.App, { platform: 'linux', firstRun: false, sessions: [], overlay: 'notices' as never }));
+  const main = app.slice(Math.max(0, app.search(/<main/)), app.lastIndexOf('</main>'));
+  for (const n of s.FIRST_RUN_NOTICES) assert.ok(main.includes(`data-notice="${n.id}"`), `notice ${n.id} shown in <main>`);
+  assert.ok(main.includes('>Back</button>') && app.includes('role="toolbar"'), 'a view with Back inside the main window');
 });

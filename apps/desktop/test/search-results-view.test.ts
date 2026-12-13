@@ -113,6 +113,17 @@ test('REQ-UI-241 REQ-SRC-010 REQ-SRC-153 the default presentation shows one list
   assert.deepEqual([html.includes('<img'), html.includes('\u0007')], [false, false]);
 });
 
+test('REQ-UI-241 each result shows its place in the list as text, "7." for place 7, in both orders', async () => {
+  const sr = await load<typeof Sr>(SR);
+  const placed = [result(1, 'exact'), result(2, 'exact'), result(3, 'other')].map((r, i) => ({ ...r, place: 7 + i }));
+  for (const order of ['relevance', 'newest-first']) {
+    const { tree } = show(sr, { model: model({ order, results: placed }) });
+    const options = els(tree).filter((e) => e.props.role === 'option');
+    const places = options.map((o) => /(?:^|\s)(\d+\.)(?:\s|$)/.exec(textOf(o))?.[1]);
+    assert.deepEqual(places, ['7.', '8.', '9.'], `${order}: each result's place`);
+  }
+});
+
 test('REQ-UI-242 in relevance order each group that holds results gets a labelled group and heading, exact before other', async () => {
   const sr = await load<typeof Sr>(SR);
   const { html } = show(sr, { model: model() });
@@ -134,7 +145,7 @@ test('REQ-SRC-343 a late result model applies only when its request ID matches t
   assert.deepEqual([sr.selectApplicableLateModel(active as never, late as never), ...others], [late, null, null, null]);
 });
 
-test('REQ-SRC-031 REQ-SRC-018 REQ-SRC-017 no score shows, the count and methods are a status message, and an empty list says no match by its methods', async () => {
+test('REQ-SRC-018 REQ-SRC-017 no score shows, the count and methods are a status message, and an empty list says no match by its methods', async () => {
   const sr = await load<typeof Sr>(SR);
   const scored = model({ results: model().results.map((r) => ({ ...r, score: 0.987654, bm25: 12.5, similarity: 0.4321 })) });
   const { tree, html } = show(sr, { model: scored });

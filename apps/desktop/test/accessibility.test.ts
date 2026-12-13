@@ -1,7 +1,7 @@
 // RED tests for Wave 5F-4 keyboard reach, region focus order, title-free views and accessibility wording (F-UI-215; RFC-0011 REQ-UI-215, 216, 224, 237).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createElement, type FunctionComponent } from 'react';
+import { createElement, type FunctionComponent, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type * as Docs from '../src/renderer/bundled-docs.ts';
 import type * as Cmd from '../src/renderer/commands.ts';
@@ -32,6 +32,28 @@ const ABOUT = {
 const PHRASE = 'designed and tested against WCAG 2.2 AA';
 const wordingOk = (t: string): boolean => !/conform|complian/i.test(t) && (!/accessib|wcag/i.test(t) || t.includes(PHRASE));
 const leaves = (v: unknown): string[] => (typeof v === 'string' ? [v] : typeof v === 'object' && v !== null ? Object.values(v).flatMap(leaves) : []);
+type El = ReactElement<{ children?: unknown; onCancel?: (e: unknown) => void }>;
+const isEl = (n: unknown): n is El => typeof n === 'object' && n !== null && 'props' in n;
+/** Calls nested function components so the host elements they return can be inspected. */
+const expand = (n: unknown): unknown =>
+  Array.isArray(n)
+    ? n.map(expand)
+    : !isEl(n)
+      ? n
+      : typeof n.type === 'function'
+        ? expand((n.type as (p: unknown) => unknown)(n.props))
+        : { ...n, props: { ...n.props, children: expand(n.props.children) } };
+const els = (n: unknown): El[] => (Array.isArray(n) ? n.flatMap(els) : isEl(n) ? [n, ...els(n.props.children)] : []);
+/** Renders `C(props)` inside a wrapper so hooks run, returning the expanded element tree and the markup. */
+function run(C: unknown, props: Record<string, unknown>): { tree: unknown; html: string } {
+  let tree: unknown;
+  const Wrapper = (): ReactElement => {
+    const out = (C as (p: unknown) => ReactElement)(props);
+    tree = expand(out);
+    return out;
+  };
+  return { html: renderToStaticMarkup(createElement(Wrapper)), tree };
+}
 
 test('REQ-UI-215 every command has a menu or row place on each OS, the table validates, and the toolbar holds only native buttons', async () => {
   const sh = await load<typeof Shared>('../src/shared/commands.ts');
@@ -72,6 +94,55 @@ test('REQ-UI-216 F6 and Shift+F6 cycle the shown regions in RFC-0011 order, skip
     const keys = (id: string): unknown => cmd.COMMAND_TABLE.find((e) => e.id === id)?.keys[p];
     assert.deepEqual([keys('key.next-region'), keys('key.prev-region'), keys('key.back')], [['F6'], ['Shift+F6'], ['Escape']], p);
   }
+});
+
+test('REQ-UI-216 dialogs open modal, not by the open attribute, and their cancel (Escape) is prevented and closes only the dialog', async () => {
+  const sc = await load<typeof Screens>('../src/renderer/screens.ts');
+  const calls: string[] = [];
+  const on = (name: string) => () => void calls.push(name);
+  const goTo = run(sc.GoToRecordDialog, { records: [], query: '', onQueryChange: noop, onGo: on('go'), onClose: on('close') });
+  const settings = run(sc.SettingsView, {
+    ...{ settings: sc.DEFAULT_RENDERER_SETTINGS, reset: [], confirming: 'appearance', onChange: on('change'), onRestoreSection: on('restore') },
+    ...{ onConfirmRestore: on('confirm'), onCancelRestore: on('cancel'), onBack: on('back') },
+  });
+  const prevented: number[] = [];
+  for (const [name, v] of [
+    ['Go to Record', goTo],
+    ['Restore Defaults confirmation', settings],
+  ] as const) {
+    assert.equal(/<dialog[^>]*\sopen\b/.test(v.html), false, `${name} opens with showModal, not the open attribute`);
+    const dialog = els(v.tree).find((e) => e.type === 'dialog');
+    assert.equal(typeof dialog?.props.onCancel, 'function', `${name} handles the dialog's cancel event`);
+    let n = 0;
+    dialog?.props.onCancel?.({ type: 'cancel', preventDefault: () => void n++, stopPropagation: noop });
+    prevented.push(n);
+  }
+  assert.deepEqual(
+    [prevented, calls],
+    [
+      [1, 1],
+      ['close', 'cancel'],
+    ],
+    'Escape closes only the dialog and cancelling the confirmation clears it',
+  );
+});
+
+test('REQ-UI-216 the app closes an overlay view on Escape only when no dialog or handler has taken the key', async () => {
+  const m = await load<typeof Main>('../src/renderer/main.ts');
+  const guard = (m as unknown as Record<string, unknown>).isOverlayEscape as ((e: unknown) => boolean) | undefined;
+  assert.equal(typeof guard, 'function', 'main.ts exports isOverlayEscape, the guard its keydown handler uses');
+  const [outside, inDialog] = [{ closest: () => null }, { closest: (s: string) => (s.includes('dialog') ? {} : null) }];
+  const cases: [Record<string, unknown>, boolean][] = [
+    [{ key: 'Escape', defaultPrevented: false, target: outside }, true],
+    [{ key: 'Escape', defaultPrevented: false, target: null }, true],
+    [{ key: 'Escape', defaultPrevented: true, target: outside }, false],
+    [{ key: 'Escape', defaultPrevented: false, target: inDialog }, false],
+    [{ key: 'Enter', defaultPrevented: false, target: outside }, false],
+  ];
+  assert.deepEqual(
+    cases.map(([e]) => guard?.(e)),
+    cases.map(([, want]) => want),
+  );
 });
 
 test('REQ-UI-224 no rendered view puts information in a title attribute', async () => {

@@ -43,6 +43,16 @@ function run<P>(C: (p: P) => ReactElement, props: P): { tree: unknown; html: str
   };
   return { html: renderToStaticMarkup(createElement(Wrapper)), tree };
 }
+/** Renders `C(props(pass))` inside a wrapper so hooks run; a state update from a handler `step` calls re-runs the render as the next pass (React render-phase updates). */
+function passes(C: (p: never) => ReactElement, props: (pass: number) => unknown, step: (pass: number, tree: unknown) => void): string {
+  let pass = 0;
+  const Wrapper = (): ReactElement => {
+    const out = C(props(pass) as never);
+    step(pass++, expand(out));
+    return out;
+  };
+  return renderToStaticMarkup(createElement(Wrapper));
+}
 const session = (id: string, harness: string, contentRootPrefix: string, latestParsedInstant: string | null) => ({
   id,
   harness,
@@ -148,6 +158,24 @@ test('REQ-UI-204 REQ-UI-211 the detail panel lists labels and inert lang="" valu
   assert.equal(closed, 1);
 });
 
+test('REQ-UI-204 the detail panel closes with Close and opens again for each new detail the app is given', async () => {
+  const m = await load<typeof Main>(MAIN);
+  assert.equal(typeof m.App, 'function');
+  const [a, b] = ['Record A', 'Record B'].map((title) => ({ title, entries: [{ label: 'Locator', value: `${title} locator` }] }));
+  /** Pass 0 shows `a` and presses Close; pass 1 gives the app `next`. */
+  const shown = (next: unknown): boolean[] => {
+    const out: boolean[] = [];
+    const props = (pass: number) => ({ platform: 'linux', firstRun: false, sessions: SESSIONS, detail: pass === 0 ? a : next });
+    passes(m.App, props, (pass, tree) => {
+      out.push(/Record [AB] locator/.test(textOf(tree)));
+      if (pass === 0) press(tree, 'Close');
+    });
+    return out;
+  };
+  assert.deepEqual(shown(a), [true, false], 'Close closes the panel');
+  assert.deepEqual(shown(b), [true, true], 'a new detail opens the panel again');
+});
+
 test('REQ-UI-205 the View menu has one command each for the library pane, detail panel and status bar, and hidden panes leave the window', async () => {
   const [cmd, sc] = [await load<typeof Cmd>(CMD), await load<typeof Screens>(SCR)];
   const views = { 'view.library-pane': 'Library Pane', 'view.detail-panel': 'Detail Panel', 'view.status-bar': 'Status Bar' };
@@ -189,6 +217,22 @@ test('REQ-UI-206 Settings, About, Keyboard Shortcuts and documents open inside t
     assert.match(main, /\shidden=""[^>]*>[\s\S]*No sessions yet/, `${overlay} keeps the session content mounted and hidden`);
   }
   assert.equal((await appHtml({ sessions: [] })).includes('hidden=""'), false);
+});
+
+test('REQ-UI-206 overlayForCommand opens Notices, Settings, About, Keyboard Shortcuts, the documents and Go to Record as views, and leaves other commands to onCommand', async () => {
+  const m = await load<typeof Main>(MAIN);
+  const toOverlay = (m as unknown as Record<string, unknown>).overlayForCommand as ((id: string) => unknown) | undefined;
+  assert.equal(typeof toOverlay, 'function', 'main.ts exports overlayForCommand');
+  const views = {
+    ...{ 'help.notices': 'notices', 'app.settings': 'settings', 'help.about': 'about', 'help.shortcuts': 'shortcuts' },
+    ...{ 'help.methodology': 'doc:methodology', 'help.preserving': 'doc:preserving-agent-sessions', 'edit.go-to-record': 'go-to-record' },
+  };
+  const others = ['file.add-folder', 'edit.find', 'view.zoom-in', 'help.copy-diagnostics', 'help.show-logs-folder', 'app.quit', 'no.such-command'];
+  const ids = [...Object.keys(views), ...others];
+  assert.deepEqual(
+    ids.map((id) => toOverlay?.(id)),
+    [...Object.values(views), ...others.map(() => null)],
+  );
 });
 
 test('REQ-UI-208 the status bar shows the library and its variable, cancellable jobs, re-parse, update, indexing control and location warning', async () => {
