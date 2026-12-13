@@ -43,12 +43,12 @@ function run<P>(C: (p: P) => ReactElement, props: P): { tree: unknown; html: str
   };
   return { html: renderToStaticMarkup(createElement(Wrapper)), tree };
 }
-/** Renders `C(props(pass))` inside a wrapper so hooks run; a state update from a handler `step` calls re-runs the render as the next pass (React render-phase updates). */
-function passes(C: (p: never) => ReactElement, props: (pass: number) => unknown, step: (pass: number, tree: unknown) => void): string {
+/** Renders `C(props(pass))` inside a wrapper so hooks run; a state update from a handler `step` calls re-runs the render as the next pass (React render-phase updates). `shallow` hands `step` the unexpanded tree, so passes that swap nested components keep one hook count. */
+function passes(C: (p: never) => ReactElement, props: (pass: number) => unknown, step: (pass: number, tree: unknown) => void, shallow = false): string {
   let pass = 0;
   const Wrapper = (): ReactElement => {
     const out = C(props(pass) as never);
-    step(pass++, expand(out));
+    step(pass++, shallow ? out : expand(out));
     return out;
   };
   return renderToStaticMarkup(createElement(Wrapper));
@@ -287,6 +287,62 @@ test('REQ-UI-206 overlayForCommand opens Notices, Settings, About, Keyboard Shor
     ids.map((id) => toOverlay?.(id)),
     [...Object.values(views), ...others.map(() => null)],
   );
+});
+
+type Ref<F> = { current?: F };
+type Handlers = ReactElement<Record<string, ((...a: unknown[]) => void) | undefined>>;
+/** The App's own (unexpanded) tree: the bundled document and first-run (notices) views it shows, and their handlers. */
+const appViews = async () => {
+  const [d, sc] = [await load<typeof Docs>('../src/renderer/bundled-docs.ts'), await load<typeof Screens>(SCR)];
+  const find = (tree: unknown, type: unknown): Handlers | undefined => els(tree).find((e) => e.type === type) as Handlers | undefined;
+  return {
+    shown: (tree: unknown): string => (find(tree, d.BundledDocumentView) ? 'doc' : find(tree, sc.FirstRunView) ? 'notices' : 'none'),
+    openDoc: (tree: unknown): void => find(tree, sc.FirstRunView)?.props.onOpenDoc?.('preserving-agent-sessions'),
+    /** The document's Back when a document shows, else the Back button in the App's own markup. */
+    back: (tree: unknown): void => {
+      const doc = find(tree, d.BundledDocumentView);
+      if (doc) doc.props.onBack?.();
+      else press(tree, 'Back');
+    },
+  };
+};
+/** A keydown no handler prevented, outside any dialog: what `isOverlayEscape` accepts. */
+const ESCAPE = { key: 'Escape', defaultPrevented: false, target: null, shiftKey: false, preventDefault: noop };
+
+test('REQ-UI-206 Back or Escape on a document opened from Help > Notices returns to Notices, and on Notices to no view', async () => {
+  const [m, v] = [await load<typeof Main>(MAIN), await appViews()];
+  assert.equal(typeof m.App, 'function');
+  /** Opens Notices through `commandRef`, its document through the Notices view, then closes twice; Escape goes to the handler on `keyRef`. */
+  const walk = (close: 'Back' | 'Escape'): string[] => {
+    const [cmd, key, seen] = [{} as Ref<(id: string) => void>, {} as Ref<(e: unknown) => void>, [] as string[]];
+    const props = () => ({ platform: 'linux', firstRun: false, sessions: SESSIONS, commandRef: cmd, keyRef: key });
+    const step = (pass: number, tree: unknown): void => {
+      const at = v.shown(tree);
+      seen.push(at);
+      if (pass === 0) cmd.current?.('help.notices');
+      else if (pass === 1) v.openDoc(tree);
+      else if (at !== 'none' && close === 'Back') v.back(tree);
+      else if (at !== 'none') key.current?.(ESCAPE);
+    };
+    passes(m.App, props, step, true);
+    return seen;
+  };
+  const path = ['none', 'notices', 'doc', 'notices', 'none'];
+  assert.deepEqual([walk('Back'), walk('Escape')], [path, path]);
+});
+
+test('REQ-UI-206 during first run Escape closes a bundled document opened from the first-run view', async () => {
+  const [m, v] = [await load<typeof Main>(MAIN), await appViews()];
+  assert.equal(typeof m.App, 'function');
+  const [key, seen] = [{} as Ref<(e: unknown) => void>, [] as string[]];
+  const props = () => ({ platform: 'linux', firstRun: true, sessions: [], keyRef: key });
+  const step = (pass: number, tree: unknown): void => {
+    seen.push(v.shown(tree));
+    if (pass === 0) v.openDoc(tree);
+    if (pass === 1) key.current?.(ESCAPE);
+  };
+  passes(m.App, props, step, true);
+  assert.deepEqual(seen, ['notices', 'doc', 'notices']);
 });
 
 test('REQ-UI-208 the status bar shows the library and its variable, cancellable jobs, re-parse, update, indexing control and location warning', async () => {
