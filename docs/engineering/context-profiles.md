@@ -144,14 +144,14 @@ Read-in-full total: 38285 chars | Budget: 120000 chars | Room: 81715 chars
 ## doc-reviewer
 
 Context profile for independent review of one Markdown file for standards,
-single source and concision.
+single source, concision, accuracy and readability.
 
 - Always loaded: root guides and design principles.
 - Added by hook: `session-context` or `subagent-context`.
 - Added by area rule: area rule and directory guide for touched files.
 - Search on demand: `docs/decisions.md`, `rfcs/0000-rfc-process.md`,
-  `docs/engineering/agentic-development.md`, `docs/methodology.md`, `AGENTS.md`,
-  `rfcs/README.md`.
+  `rfcs/0015-agentic-development.md`, `docs/engineering/agentic-development.md`,
+  `docs/methodology.md`, `AGENTS.md`, `rfcs/README.md`.
 
 Read-in-full total: 0 chars | Budget: 200000 chars | Room: 200000 chars
 

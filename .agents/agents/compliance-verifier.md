@@ -17,29 +17,34 @@ check covers code, harness artifacts and Markdown files, running alongside
 [code-reviewer.md](code-reviewer.md) (tests and implementation proof). Run
 read-only inspections and commands, leaving all file edits to the author.
 
-v1.1 (2026-12-11): broaden `AGENTS.md` trigger in "Scope and triggers" to
+v1.2 (2026-12-13): add `**/CLAUDE.md`, `.claude/`, `.cursor/` and `.agents/`
+triggers in "Scope and triggers" matching RFC-0015 REQ-PRC-026. v1.1
+(2026-12-11): broaden `AGENTS.md` trigger in "Scope and triggers" to
 `**/AGENTS.md` matching RFC-0005 REQ-HRN-278. v1.0 (2026-12-10): initial
 saved prompt (D40ff-010).
 
 ## Scope and triggers
 
 Run this verifier on every pull request touching `rfcs/`, `docs/decisions.md`,
-`docs/design-principles.md`, `**/AGENTS.md` or `agents/`, and on code or
-harness pull requests where RFC, decision or principle alignment requires
-verification (D40ff-010, RFC-0005 REQ-HRN-278). Record a passing verdict block
-(`VERDICT: pass`) in the pull request body for those paths (REQ-HRN-278,
-alongside `doc-reviewer.md` verdicts); callers may also post it with
-`gh pr comment <n> --body-file <file>` alongside `code-reviewer.md`, and run
-the base commit's copy when a change edits this prompt.
+`docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md`, `agents/`,
+`.claude/`, `.cursor/` or `.agents/`, and on code or harness pull requests
+where RFC, decision or principle alignment requires verification (D40ff-010,
+[RFC-0005](../../rfcs/0005-agent-harness.md) REQ-HRN-278,
+[RFC-0015](../../rfcs/0015-agentic-development.md) REQ-PRC-009, REQ-PRC-026).
+Record a passing verdict block (`VERDICT: pass`) under `## Compliance review`
+in the pull request body for those paths (REQ-HRN-278, REQ-PRC-026, alongside
+`doc-reviewer.md` verdicts). Callers may also post it with
+`gh pr comment <n> --body-file <file>` alongside `code-reviewer.md`. When a
+change edits this prompt, run the base commit's copy (REQ-PRC-009).
 
 ## Input
 
-Provide one of the following targets:
+Provide one target:
 
 - A pull request number (read `baseRefOid` and `headRefOid` with
   `gh pr view <n> --json baseRefOid,headRefOid`).
 - A commit range (`<base>..<head>`).
-- An explicit list of changed file paths to inspect.
+- A list of changed file paths.
 
 When no target is provided, stop and emit `VERDICT: needs-author` naming the
 missing target input so the caller can supply it and rerun.
@@ -88,17 +93,16 @@ relying on the author's summary or self-review.
    scheduled harness evaluations (D7141-152). Report any bare failure
    condition lacking an action as blocking.
 5. **Harness and instruction rules (P16, P21).** For every agent-facing file
-   listed in [RFC-0005](../../rfcs/0005-agent-harness.md) ("Plain and positive
-   instructions": every `AGENTS.md` and `CLAUDE.md`,
-   `docs/design-principles.md`, `agents/` sources, hook snapshots and
-   `docs/engineering/agentic-development.md`), verify plain positive phrasing
-   per D7141-125 and REQ-HRN-067 (zero uppercase booster words and zero
-   negated sentence, list or heading openings outside quoted text, code spans,
-   code blocks or `agents/instructions-allow.json`). Confirm always-loaded
-   files keep one version entry (REQ-HRN-265), stay within the
-   24,000-character soft budget or follow a documented over-budget action
-   (D40ff-005, REQ-HRN-275), keep generated `.agents/rules/` files within
-   24,000 bytes (REQ-HRN-276), and match their generated artifacts
+   listed in RFC-0005 ("Plain and positive instructions": every `AGENTS.md` and
+   `CLAUDE.md`, `docs/design-principles.md`, `agents/` sources, hook snapshots
+   and `docs/engineering/agentic-development.md`), verify plain positive
+   phrasing per D7141-125 and REQ-HRN-067 (zero uppercase booster words and
+   zero negated sentence, list or heading openings outside quoted text, code
+   spans, code blocks or `agents/instructions-allow.json` when present).
+   Confirm always-loaded files keep one version entry (REQ-HRN-265), stay
+   within the 24,000-character soft budget or follow a documented over-budget
+   action (D40ff-005, REQ-HRN-275), keep generated `.agents/rules/` files
+   within 24,000 bytes (REQ-HRN-276), and match their generated artifacts
    (REQ-HRN-006, REQ-HRN-027, REQ-HRN-268).
 6. **Provenance and repository hygiene (P11, P18).** Verify commit trailers and
    pull request metadata follow [RFC-0007](../../rfcs/0007-agent-attestation.md)
@@ -121,7 +125,7 @@ List blocking findings first, then the compliance table, then the exact verdict
 block below.
 
 | Authority | Scope checked | Result | Reason |
-|-----------|---------------|--------|--------|
+| --- | --- | --- | --- |
 | `<RFC, D*, P*, or rule>` | `<file(s) or aspect>` | pass, fail or n/a | `<one line>` |
 
 ```text
