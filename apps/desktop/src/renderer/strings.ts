@@ -42,6 +42,7 @@ export const STRINGS = deepFreeze({
     openPreserving: 'Preserving Agent Sessions',
     go: 'Go',
   },
+  firstRun: { heading: 'Before you start' },
   empty: { heading: 'No sessions yet', dropHint: 'Choose Add Folder… or drop a folder on this window to add its sessions.' },
   library: { selected: (n: number): string => `${n} selected` },
   status: {
@@ -52,6 +53,7 @@ export const STRINGS = deepFreeze({
     syncedWarning: 'This library is in a synced folder: a sync client can damage it.',
     unknownWarning: 'This library is in a location of unknown kind: it may be synced or on a network.',
     libraryFrom: (variable: string): string => `Location set by ${variable}`,
+    hashMismatch: (n: number): string => `${n} records no longer match the hash stored at ingest`,
   },
   search: {
     exact: 'Exact matches',
@@ -60,8 +62,10 @@ export const STRINGS = deepFreeze({
     noMatch: (methods: string): string => `no match by ${methods}`,
     count: (n: number, methods: string): string => `${n} results by ${methods}`,
     noSession: 'none',
+    results: 'Search results',
   },
   settings: {
+    title: 'Settings',
     library: 'Library',
     appearance: 'Appearance',
     layout: 'Layout',
@@ -85,6 +89,7 @@ export const STRINGS = deepFreeze({
     'search.indexWorkers': 'Index workers',
     alpha: 'alpha',
     reset: (label: string): string => `${label} was reset to its default`,
+    confirmRestore: (section: string): string => `Restore the default ${section} settings?`,
   },
   about: {
     version: 'Version',

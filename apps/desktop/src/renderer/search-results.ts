@@ -95,7 +95,7 @@ export function DefaultSearchResultsPresentation(props: SearchResultsPresentatio
     previous ? el('button', { type: 'button', onClick: () => onBack?.() }, STRINGS.actions.back) : null,
     el('p', { role: 'status' }, model.totalResults > 0 ? STRINGS.search.count(model.totalResults, methods) : STRINGS.search.noMatch(methods)),
     completed ? el('button', { type: 'button', onClick: () => onShowCompleted?.() }, STRINGS.search.lateReady) : null,
-    el('ul', { role: 'listbox', className: 'vs-search-list' }, ...items),
+    el('ul', { role: 'listbox', 'aria-label': STRINGS.search.results, className: 'vs-search-list' }, ...items),
   );
 }
 
