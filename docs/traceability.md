@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 14 | 184 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 29 | 19 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 6 | 8 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 92 | 65 | 27 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 92 | 73 | 19 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 59 | 57 |
@@ -96,9 +96,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-005 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-006 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-007 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts` |
-| REQ-HRN-008 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts` |
-| REQ-HRN-010 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts` |
-| REQ-HRN-012 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/corpus-guard-git.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts` |
+| REQ-HRN-008 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts` |
+| REQ-HRN-009 | 0005 | `tools/agent-hooks/test/check-on-stop.test.ts` |
+| REQ-HRN-010 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts` |
+| REQ-HRN-011 | 0005 | `tools/agent-hooks/test/check-on-stop.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts` |
+| REQ-HRN-012 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/check-on-stop.test.ts`, `tools/agent-hooks/test/corpus-guard-git.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
 | REQ-HRN-013 | 0005 | `tools/md-lint/test/lint-md.test.ts` |
 | REQ-HRN-014 | 0005 | `tools/md-lint/test/dupes.test.ts` |
 | REQ-HRN-015 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -107,8 +109,10 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-018 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts`, `tools/agent-hooks/test/attest-squash.test.ts` |
 | REQ-HRN-023 | 0007 | `tools/agent-hooks/test/attest-squash.test.ts` |
 | REQ-HRN-024 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
+| REQ-HRN-025 | 0005 | `tools/agent-hooks/test/check-on-stop.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
+| REQ-HRN-026 | 0005 | `tools/agent-hooks/test/check-on-stop.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-027 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-028 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts` |
+| REQ-HRN-028 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts` |
 | REQ-HRN-029 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts` |
 | REQ-HRN-030 | 0005 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/core.test.ts`, `tools/agent-hooks/test/corpus-guard-git.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts` |
 | REQ-HRN-031 | 0005 | `fixtures/synthetic/generators/test/core.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts` |
@@ -123,6 +127,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-040 | 0005 | `tools/agent-hooks/test/corpus-guard-git.test.ts` |
 | REQ-HRN-041 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-043 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-044 | 0005 | `tools/agent-hooks/test/check-on-stop.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
 | REQ-HRN-046 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-047 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-048 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -130,6 +135,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-050 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-051 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-052 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-056 | 0005 | `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
 | REQ-HRN-058 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-059 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-066 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -144,6 +150,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-252 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-253 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-254 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-255 | 0005 | `tools/agent-hooks/test/subagent-context.test.ts` |
+| REQ-HRN-256 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-258 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-259 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-260 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -159,7 +167,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-275 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-276 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-278 | 0005 | `tools/md-lint/test/pr-review-check.test.ts` |
-| REQ-HRN-279 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts` |
+| REQ-HRN-279 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-280 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-281 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-282 | 0005 | `tools/repo-check/test/harness-permissions.test.ts` |
@@ -388,18 +396,12 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
 | REQ-HRN-004 | 0005 |
-| REQ-HRN-009 | 0005 |
-| REQ-HRN-011 | 0005 |
 | REQ-HRN-019 | 0007 |
 | REQ-HRN-020 | 0007 |
 | REQ-HRN-021 | 0007 |
 | REQ-HRN-022 | 0007 |
-| REQ-HRN-025 | 0005 |
-| REQ-HRN-026 | 0005 |
-| REQ-HRN-044 | 0005 |
 | REQ-HRN-045 | 0005 |
 | REQ-HRN-053 | 0005 |
-| REQ-HRN-056 | 0005 |
 | REQ-HRN-057 | 0005 |
 | REQ-HRN-060 | 0005 |
 | REQ-HRN-061 | 0005 |
@@ -458,8 +460,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-247 | 0014 |
 | REQ-HRN-248 | 0014 |
 | REQ-HRN-249 | 0014 |
-| REQ-HRN-255 | 0005 |
-| REQ-HRN-256 | 0005 |
 | REQ-HRN-262 | 0005 |
 | REQ-HRN-263 | 0005 |
 | REQ-HRN-264 | 0005 |

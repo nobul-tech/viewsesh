@@ -6,7 +6,7 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
 ## 2026-12-12: session 27fe3bd6 (session commander 717a)
 
 - **Done:**
-  - Wave 1, Wave 2 and Wave 3 merged on `main` (PRs #69 to #83):
+  - Wave 1, Wave 2 and Wave 3 merged on `main` (PRs #69 to #84):
     - #69 (`579ad92`, 717a-1): `viewsesh-bot[bot]` `merge_app` entry in
       `.github/bot-authors.json`.
     - #70 (`cdb359e`, 717a-4): `tools/md-lint` (`lint:md`, `lint:dupes`,
@@ -41,6 +41,10 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     - #83 (`815f0a8`, 717a-14): committed `.github/rulesets/`,
       `.github/settings.json` and `@viewsesh/repo-settings` (`REQ-BLD-056`
       to `058`, `116`).
+    - #84 (`74486f9`, 717a-16): `tools/agent-hooks` `subagent-context` and
+      cross-harness `session-context`, `format-on-edit` and `check-on-stop`
+      hooks (`REQ-HRN-008` to `012`, `025`, `026`, `028`, `044`, `056`,
+      `255`).
   - Mission 717a-17-accept-rfcs: reconciled cross-RFC citations (RFC-0005
     v1.12 range intro, RFC-0012 v1.19 `REQ-BLD-124`/`125`/`127`, RFC-0015
     v1.1 alignment with RFC-0007 `REQ-HRN-104`, RFC-0005 `REQ-HRN-278` and
@@ -57,10 +61,10 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     failing; updated `F-BLD-059` test path to `readme-platforms.test.ts`),
     and refreshed `agents:sync` and `trace`.
 - **Next:**
-  1. Complete remaining Wave 3 missions (`717a-16-hooks-context-format-stop`,
-     `717a-18-test-first-hook`, `717a-19-pr-workflow-wiring`) and align
-     `tools/ci/src/pr-metadata.ts` and `pr-metadata.test.ts` with Accepted
-     RFC-0015 v1.1 `REQ-PRC-001` and `002`.
+  1. Complete remaining Wave 3 missions (`717a-18-test-first-hook`,
+     `717a-19-pr-workflow-wiring`) and align `tools/ci/src/pr-metadata.ts`
+     and `pr-metadata.test.ts` with Accepted RFC-0015 v1.1 `REQ-PRC-001`
+     and `002`.
   2. Add `docs/features.json` entries for newly Accepted RFC-0011, 0012,
      0014 and 0015 and build `harness:scheduled` (`D717a-007`).
 - **Blocked:** 30-day age-gated dependency RFC amendments await commander

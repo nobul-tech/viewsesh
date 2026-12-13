@@ -12,26 +12,15 @@ import {
   agySessionInject,
   findRepoRoot,
   gitCommonDir,
-  isSubagent,
-  normalizeAgyInput,
+  parseJsonObject,
   safeSessionFilePath,
   sanitizeErrorMessage,
 } from './agy-hook.ts';
+import { buildSubagentContext, parseVia } from './subagent-context.ts';
 
 const MAX_TOP_LEVEL_CHARS = 9800;
 const SAFE_MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const SAFE_ROOT_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
-
-const SUBAGENT_CONTEXT_BLOCK = [
-  'Repository context paths:',
-  '- Design principles: docs/design-principles.md',
-  '- Decision log: docs/decisions.md',
-  '- RFC index: rfcs/README.md',
-  '- RFC summary: docs/engineering/rfc-summary.md',
-  '- Review rules: REVIEW.md',
-  '- Area rules: agents/rules/ (each path area rule holds that area RFCs, decisions and invariants)',
-  '- Context profiles: agents/profiles/ (index and budgets: docs/engineering/context-profiles.md)',
-].join('\n');
 
 function writeAttestationFile(baseDir: string, conversationId: string, rootConversationId: string, modelName: string): void {
   if (conversationId === '') return;
@@ -73,7 +62,7 @@ function readFailingFeatures(repoRoot: string): string[] {
       const id = typeof f.id === 'string' ? f.id : '';
       const title = typeof f.title === 'string' ? f.title : '';
       const reqs = Array.isArray(f.requirements) ? f.requirements.filter((r): r is string => typeof r === 'string') : [];
-      const reqText = reqs.length > 0 ? ` [${reqs.join(', ')}]` : '';
+      const reqText = reqs.length === 0 ? '' : reqs.length <= 3 ? ` [${reqs.join(', ')}]` : ` (${reqs.length} reqs)`;
       lines.push(`- ${id}: ${title}${reqText}`);
     }
     return lines;
@@ -109,18 +98,30 @@ function readContextProfilesSummary(repoRoot: string): string[] {
   try {
     const lines = fs.readFileSync(profilesPath, 'utf8').replace(/\r\n/g, '\n').split('\n');
     const out: string[] = [];
+    const seen = new Set<string>();
+    let [pathCol, totalCol] = [-1, -1];
     for (const line of lines) {
-      if (!line.startsWith('|')) continue;
+      if (!line.startsWith('|')) {
+        totalCol = -1;
+        continue;
+      }
       const cells = line
         .split('|')
         .slice(1, -1)
         .map((c) => c.trim());
-      if (cells.length < 3) continue;
+      if (cells[0]?.toLowerCase() === 'profile') {
+        pathCol = cells.findIndex((c) => c.toLowerCase() === 'path');
+        totalCol = cells.findIndex((c) => c.toLowerCase().includes('read-in-full'));
+        continue;
+      }
+      if (totalCol < 0 || cells.length <= totalCol) continue;
       const idMatch = /^`([a-z0-9-]+)`$/.exec(cells[0]);
-      if (!idMatch) continue;
+      if (!idMatch || seen.has(idMatch[1])) continue;
       const profileId = idMatch[1];
-      const profilePath = cells[1].replace(/^`|`$/g, '');
-      const total = cells[2];
+      seen.add(profileId);
+      const rawPath = pathCol >= 0 && pathCol < cells.length ? cells[pathCol] : `agents/profiles/${profileId}.md`;
+      const profilePath = rawPath.replace(/^\[([^\]]+)\]\([^)]*\)$/, '$1').replace(/^`|`$/g, '');
+      const total = cells[totalCol];
       out.push(`- ${profileId}: ${profilePath} (${total} chars)`);
     }
     return out;
@@ -131,10 +132,6 @@ function readContextProfilesSummary(repoRoot: string): string[] {
 
 function buildTopLevelContext(repoRoot: string): string {
   const sections: string[] = [];
-  const failing = readFailingFeatures(repoRoot);
-  if (failing.length > 0) {
-    sections.push(`Failing features (docs/features.json, ${failing.length}):\n${failing.join('\n')}`);
-  }
   const profiles = readContextProfilesSummary(repoRoot);
   if (profiles.length > 0) {
     sections.push(`Context profiles (docs/engineering/context-profiles.md):\n${profiles.join('\n')}`);
@@ -143,6 +140,10 @@ function buildTopLevelContext(repoRoot: string): string {
   if (latest !== '') {
     sections.push(`Latest progress entry (docs/progress.md):\n${latest}`);
   }
+  const failing = readFailingFeatures(repoRoot);
+  if (failing.length > 0) {
+    sections.push(`Failing features (docs/features.json, ${failing.length}):\n${failing.join('\n')}`);
+  }
   let combined = sections.join('\n\n');
   if (combined.length > MAX_TOP_LEVEL_CHARS) {
     combined = combined.slice(0, MAX_TOP_LEVEL_CHARS - 16) + '\n...(truncated)';
@@ -150,33 +151,51 @@ function buildTopLevelContext(repoRoot: string): string {
   return combined;
 }
 
-export function runSessionContext(stdin: string, _env: Record<string, string | undefined> = {}): AgyHookResult {
-  try {
-    const input = normalizeAgyInput(stdin);
-    const baseDir = input.cwd !== '' ? input.cwd : process.cwd();
-    writeAttestationFile(baseDir, input.sessionId, input.rootSessionId, input.model);
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-    if (isSubagent(input)) {
-      return agySessionInject(SUBAGENT_CONTEXT_BLOCK);
+function detectHarness(via: string, raw: Record<string, unknown>): 'agy' | 'cursor' | 'claude' {
+  if (via === 'agy' || via === 'cursor' || via === 'claude') return via;
+  if ('cursor_version' in raw || 'workspace_roots' in raw || raw.hook_event_name === 'sessionStart') return 'cursor';
+  return 'conversationId' in raw || 'rootConversationId' in raw ? 'agy' : 'claude';
+}
+
+export function runSessionContext(stdin: string, env: Record<string, string | undefined> = {}, argv: string[] = []): AgyHookResult {
+  try {
+    const via = parseVia(argv);
+    const raw = parseJsonObject(stdin);
+    if (via === 'claude' && 'cursor_version' in raw) return agyAllow();
+    const harness = detectHarness(via, raw);
+    const roots = Array.isArray(raw.workspace_roots) ? raw.workspace_roots : [];
+    const baseDir = str(raw.cwd) || str(roots[0]) || str(raw.workspaceRoot) || str(env.CLAUDE_PROJECT_DIR) || str(env.CURSOR_PROJECT_DIR) || process.cwd();
+    const sessionId = str(raw.conversationId) || str(raw.session_id) || str(raw.conversation_id) || str(raw.sessionId);
+    const rootSessionId = str(raw.rootConversationId);
+    const model = str(raw.modelName) || str(raw.model) || str(raw.model_id);
+    writeAttestationFile(baseDir, sessionId, rootSessionId, model);
+
+    if (harness === 'agy' && sessionId !== '' && rootSessionId !== '' && sessionId !== rootSessionId) {
+      return agySessionInject(buildSubagentContext());
     }
 
     const repoRoot = findRepoRoot(baseDir);
     const message = buildTopLevelContext(repoRoot);
-    return message === '' ? agyAllow() : agySessionInject(message);
+    if (message === '') return agyAllow();
+    if (harness === 'agy') return agySessionInject(message);
+    if (harness === 'cursor') return { exitCode: 0, stdout: JSON.stringify({ additional_context: message }) + '\n', stderr: '' };
+    return { exitCode: 0, stdout: message + '\n', stderr: '' };
   } catch (e) {
     return { exitCode: 0, stdout: '', stderr: `session-context: ${sanitizeErrorMessage(e)}\n` };
   }
 }
 
 export function main(
-  _argv: string[],
+  argv: string[],
   env: Record<string, string | undefined>,
   readStdin: () => string,
   write: (s: string) => void,
   writeErr: (s: string) => void,
 ): number {
   try {
-    const res = runSessionContext(readStdin(), env);
+    const res = runSessionContext(readStdin(), env, argv);
     write(res.stdout);
     writeErr(res.stderr);
     return res.exitCode;
