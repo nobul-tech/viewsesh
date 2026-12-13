@@ -4,6 +4,11 @@ How viewsesh acquires, preserves, verifies and presents AI-agent
 transcripts, written so an examiner or expert can describe and reproduce it.
 Not legal advice.
 
+v0.14 (2026-12-13, mission 717a-35-core-session-exports): adds the
+`min-max-parsed-ts` row to "Derived values and their methods" (RFC-0009
+REQ-EXP-209, 219) with its first export test. Doc review 0f91-5-doc-review:
+fixes table separator spacing (MD060), links RFC-0009 at first body use,
+and cites REQ-EXP-219 beside REQ-EXP-209.
 v0.13 (2026-12-12, missions 7141-78-results-arch and 717a-3-results-rfc):
 the `search-fusion-rrf-v1` row cites RFC-0012 v1.18's fusion-strategy
 requirements beside REQ-SRC-030; its meaning is unchanged.
@@ -172,7 +177,7 @@ misses (RFC-0013, "Location checks").
 - A manifest in JSON beside every export (RFC-0001 REQ-EXP-004). Every PDF
   page, and the static footer or front matter of every HTML and Markdown
   export, prints its content roots and custody anchor (RFC-0001
-  REQ-EXP-003; RFC-0009 REQ-EXP-215).
+  REQ-EXP-003; [RFC-0009](../rfcs/0009-session-exports.md) REQ-EXP-215).
 - `viewsesh verify <export or store>` recomputes every hash and reports each
   mismatch. In v0.1 it checks a PDF or HTML export's data, not its rendered
   pages, which [RFC-0006](../rfcs/0006-exports-and-bates-numbering.md) will
@@ -245,10 +250,11 @@ differs (RFC-0001 REQ-EXP-025).
 ## Derived values and their methods
 
 | Method ID | What it derives | Where specified |
-|-----------|-----------------|-----------------|
+| --------- | --------------- | --------------- |
 | `usage-last-of-group` | The token usage of an API response split over several Claude Code records: the last record of its `message.id` group | RFC-0002 REQ-PRV-038 |
 | `id`, `sidecar-id`, `path-id`, `position` | Links between transcripts and between records: by an ID in the record, an ID in a sidecar, an ID in the occurrence path, or by position | [RFC-0003](../rfcs/0003-ingest-adapters.md) REQ-ING-014 |
 | `markdown-export-v1` | A session's Markdown file from its export data file | RFC-0009; "Markdown export" below |
+| `min-max-parsed-ts` | A session's time range in a multi-session export index: earliest and latest parsed record timestamps (`ts_utc`) | RFC-0009 REQ-EXP-209, 219 |
 | `search-exact-v1`, `search-variants-v1`, `search-spelling-v1`, `search-near-spelling-v1` | Keyword results by tier: exact words, accent and word-form variants, a spelling correction, near spellings | [RFC-0012](../rfcs/0012-search.md) REQ-SRC-001 to 006, 121 to 130 |
 | `search-filter-v1` | Records kept by a filter or a `<field>:<value>` operator | RFC-0012 REQ-SRC-100 to 104, 136 to 140 |
 | `search-semantic-v1`, `search-more-like-this-v1` | Semantic results from the named generation's model, and from a record's own vector | RFC-0012 REQ-SRC-015, 020, 148, 155 to 157 |
@@ -320,7 +326,7 @@ list is fixed here rather than taken from one.
 ## Planned additions
 
 | Topic | Where |
-|-------|-------|
+| ----- | ----- |
 | Data model, dedup rules and their proofs | RFC-0002 |
 | Time zones and clock sources | RFC-0002 |
 | Bates numbering, export formats and the `page-text-v1` method | RFC-0006 |

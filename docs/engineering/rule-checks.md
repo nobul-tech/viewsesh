@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 38 |
-| Requirement still untested | 40 |
+| Requirement with passing test | 43 |
+| Requirement still untested | 35 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -62,11 +62,11 @@
 | `files-logging` | `LOG-6` | `REQ-SEC-509` | untested | Keep Electron crashReporter unstarted in release builds and keep temporary files out of the OS temp directory (REQ-SEC-505, REQ-SEC-509, D7141-130). |
 | `files-logging` | `LOG-7` | `REQ-LOG-024` | passing | Cap each log file at 16 MiB, prune logs older than 30 days or past 128 MiB, and log each deletion as log.pruned (REQ-LOG-020, REQ-LOG-022, REQ-LOG-023, REQ-LOG-024, D7141-129). |
 | `exports` | `EXP-1` | `REQ-EXP-014` | untested | Render HTML and PDF exports exclusively through the session view allow-listed content renderer from record bytes (REQ-EXP-008, REQ-EXP-014, D7141-072). |
-| `exports` | `EXP-2` | `REQ-EXP-021` | untested | Record every export in one custody entry listing every file hash and page count while keeping rendered output out of the library (REQ-EXP-021, REQ-EXP-211). |
-| `exports` | `EXP-3` | `REQ-EXP-220` | untested | Produce byte-identical session, data, and index files across app and CLI for identical inputs and custody head (REQ-EXP-220). |
-| `exports` | `EXP-4` | `REQ-SEC-255` | untested | Escape every transcript-derived value for its HTML, Markdown, or JSON context and enforce the export CSP (REQ-EXP-006, REQ-EXP-007, REQ-SEC-252, REQ-SEC-255). |
-| `exports` | `EXP-5` | `REQ-SEC-258` | untested | Write exports to .partial names inside the user-chosen destination and rename only after custody commits while streaming under 512 MiB (REQ-SEC-258, REQ-SEC-260, REQ-SEC-265). |
-| `exports` | `EXP-6` | `REQ-SEC-250` | untested | Build export folder, file, and zip entry names exclusively from fixed layout names and sanitized stems (REQ-SEC-250, REQ-SEC-251). |
+| `exports` | `EXP-2` | `REQ-EXP-021` | passing | Record every export in one custody entry listing every file hash and page count while keeping rendered output out of the library (REQ-EXP-021, REQ-EXP-211). |
+| `exports` | `EXP-3` | `REQ-EXP-220` | passing | Produce byte-identical session, data, and index files across app and CLI for identical inputs and custody head (REQ-EXP-220). |
+| `exports` | `EXP-4` | `REQ-SEC-255` | passing | Escape every transcript-derived value for its HTML, Markdown, or JSON context and enforce the export CSP (REQ-EXP-006, REQ-EXP-007, REQ-SEC-252, REQ-SEC-255). |
+| `exports` | `EXP-5` | `REQ-SEC-258` | passing | Write exports to .partial names inside the user-chosen destination and rename only after custody commits while streaming under 512 MiB (REQ-SEC-258, REQ-SEC-260, REQ-SEC-265). |
+| `exports` | `EXP-6` | `REQ-SEC-250` | passing | Build export folder, file, and zip entry names exclusively from fixed layout names and sanitized stems (REQ-SEC-250, REQ-SEC-251). |
 | `ui` | `UI-1` | `REQ-SEC-011` | passing | Build every transcript element through the allow-listed renderer, keeping dangerouslySetInnerHTML, innerHTML, and raw HTML parsing out of renderer code (REQ-SEC-011, D7141-072). |
 | `ui` | `UI-2` | `REQ-UI-024` | untested | Render every record from stored record bytes with control, bidi, and invalid-UTF-8 markers plus a raw-text toggle (REQ-UI-024, REQ-UI-026, REQ-UI-027, REQ-UI-060). |
 | `ui` | `UI-3` | `REQ-UI-236` | untested | Meet WCAG 2.2 AA in light, dark, and forced-colours themes with zero automated accessibility violations and full keyboard operation (REQ-UI-215, REQ-UI-235, REQ-UI-236, D7141-060). |

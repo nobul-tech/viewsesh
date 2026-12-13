@@ -9,7 +9,7 @@
 | `mission-commander` | 122609 | 300000 | 177391 | {brief}, {named} |
 | `rfc-writer` | 396006 (max RFC) | 400000 | 3994 | {rfc}, {brief} |
 | `code-agent` | 237225 (max area) | 240000 | 2775 | {area}, {brief} |
-| `code-reviewer` | 38457 | 120000 | 81543 | {diff} |
+| `code-reviewer` | 38988 | 120000 | 81012 | {diff} |
 | `doc-reviewer` | 0 | 200000 | 200000 | {file} |
 | `researcher` | 25623 | 150000 | 124377 | {brief}, {named} |
 
@@ -103,12 +103,12 @@ area.
 
 | Area | Counted files | Total | Budget | Room |
 | --- | --- | ---: | ---: | ---: |
-| `ingest` | `rfcs/0003-ingest-adapters.md` (38172), `rfcs/0002-data-model-provenance-dedup.md#Acquisition` (5091), `rfcs/0002-data-model-provenance-dedup.md#Adapter upgrades` (2887), `rfcs/0002-data-model-provenance-dedup.md#Hostile input` (8865), `docs/methodology.md` (18889) | 73904 | 240000 | 166096 |
-| `store` | `rfcs/0002-data-model-provenance-dedup.md#Storage and records` (4468), `rfcs/0002-data-model-provenance-dedup.md#Dedup and versions` (1857), `rfcs/0002-data-model-provenance-dedup.md#Library, writers and schema` (4940), `rfcs/0001-architecture.md#Ingest and library` (8423), `docs/methodology.md` (18889) | 38577 | 240000 | 201423 |
-| `provenance` | `rfcs/0002-data-model-provenance-dedup.md#Integrity and custody` (7320), `rfcs/0002-data-model-provenance-dedup.md#Hash definitions` (2748), `rfcs/0001-architecture.md#Provenance band` (1759), `docs/methodology.md` (18889) | 30716 | 240000 | 209284 |
+| `ingest` | `rfcs/0003-ingest-adapters.md` (38172), `rfcs/0002-data-model-provenance-dedup.md#Acquisition` (5091), `rfcs/0002-data-model-provenance-dedup.md#Adapter upgrades` (2887), `rfcs/0002-data-model-provenance-dedup.md#Hostile input` (8865), `docs/methodology.md` (19420) | 74435 | 240000 | 165565 |
+| `store` | `rfcs/0002-data-model-provenance-dedup.md#Storage and records` (4468), `rfcs/0002-data-model-provenance-dedup.md#Dedup and versions` (1857), `rfcs/0002-data-model-provenance-dedup.md#Library, writers and schema` (4940), `rfcs/0001-architecture.md#Ingest and library` (8423), `docs/methodology.md` (19420) | 39108 | 240000 | 200892 |
+| `provenance` | `rfcs/0002-data-model-provenance-dedup.md#Integrity and custody` (7320), `rfcs/0002-data-model-provenance-dedup.md#Hash definitions` (2748), `rfcs/0001-architecture.md#Provenance band` (1759), `docs/methodology.md` (19420) | 31247 | 240000 | 208753 |
 | `search` | `rfcs/0012-search.md` (237225) | 237225 | 240000 | 2775 |
 | `files-logging` | `rfcs/0013-application-files-and-logging.md` (98322), `rfcs/0001-architecture.md#Security` (10381) | 108703 | 240000 | 131297 |
-| `exports` | `rfcs/0009-session-exports.md` (58060), `rfcs/0006-exports-and-bates-numbering.md` (12343), `rfcs/0001-architecture.md#Exports` (2367), `docs/methodology.md` (18889) | 91659 | 240000 | 148341 |
+| `exports` | `rfcs/0009-session-exports.md` (58060), `rfcs/0006-exports-and-bates-numbering.md` (12343), `rfcs/0001-architecture.md#Exports` (2367), `docs/methodology.md` (19420) | 92190 | 240000 | 147810 |
 | `ui` | `rfcs/0001-architecture.md#Session view` (11784), `rfcs/0001-architecture.md#Content rendering (D7141-072)` (5438), `rfcs/0011-user-interface.md` (66949) | 84171 | 240000 | 155829 |
 | `cli` | `rfcs/0001-architecture.md#Command line` (4188), `rfcs/0013-application-files-and-logging.md#Requirements` (24097) | 28285 | 240000 | 211715 |
 | `updates` | `rfcs/0010-updates.md` (63029) | 63029 | 240000 | 176971 |
@@ -137,9 +137,9 @@ against base-commit rules.
 | `docs/engineering/agentic-development.md#G. Parallel agents and risk` | 1381 |
 | `docs/engineering/agentic-development.md#H. Review` | 3368 |
 | `docs/engineering/agentic-development.md#I. Security: the product and the agents that build it` | 3294 |
-| `docs/methodology.md` | 18889 |
+| `docs/methodology.md` | 19420 |
 
-Read-in-full total: 38457 chars | Budget: 120000 chars | Room: 81543 chars
+Read-in-full total: 38988 chars | Budget: 120000 chars | Room: 81012 chars
 
 ## doc-reviewer
 

@@ -10,15 +10,15 @@ Generated from `rfcs/` and repository test files.
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
-| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 8 | 230 |
-| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 81 | 117 |
+| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 12 | 226 |
+| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 82 | 116 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 81 | 12 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 77 | 39 |
-| [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 0 | 42 |
+| [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 31 | 11 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 0 | 35 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 0 | 47 |
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 0 | 346 |
@@ -113,6 +113,29 @@ Generated from `rfcs/` and repository test files.
 | REQ-DED-007 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts` |
 | REQ-DED-008 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-DED-009 | 0002 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts` |
+| REQ-EXP-005 | 0001 | `packages/core/test/export.test.ts` |
+| REQ-EXP-006 | 0001 | `packages/core/test/export.test.ts` |
+| REQ-EXP-007 | 0001 | `packages/core/test/export.test.ts` |
+| REQ-EXP-021 | 0001 | `packages/core/test/export.test.ts` |
+| REQ-EXP-203 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-204 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-205 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-206 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-207 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-208 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-209 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-210 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-211 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-212 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-213 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-214 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-215 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-216 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-217 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-218 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-219 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-220 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-EXP-226 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-HRN-005 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-006 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-007 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
@@ -324,6 +347,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-017 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
 | REQ-PRV-019 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PRV-021 | 0002 | `packages/core/test/hash.test.ts`, `packages/core/test/store.test.ts` |
+| REQ-PRV-027 | 0002 | `packages/core/test/export.test.ts` |
 | REQ-PRV-028 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PRV-031 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-PRV-033 | 0002 | `packages/core/test/router.test.ts` |
@@ -405,6 +429,18 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-161 | 0004 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-SEC-164 | 0004 | `tools/agent-hooks/test/credential-guard.test.ts` |
 | REQ-SEC-166 | 0004 | `tools/ci/test/dependency-gate.test.ts` |
+| REQ-SEC-250 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-251 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-252 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-253 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-254 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-255 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-256 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-258 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-259 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-260 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-264 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-265 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-500 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-501 | 0013 | `packages/core/test/logging.test.ts`, `packages/core/test/paths.test.ts` |
 | REQ-SEC-525 | 0013 | `packages/core/test/logging.test.ts` |
@@ -523,9 +559,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-002 | 0001 |
 | REQ-EXP-003 | 0001 |
 | REQ-EXP-004 | 0001 |
-| REQ-EXP-005 | 0001 |
-| REQ-EXP-006 | 0001 |
-| REQ-EXP-007 | 0001 |
 | REQ-EXP-008 | 0001 |
 | REQ-EXP-009 | 0001 |
 | REQ-EXP-011 | 0001 |
@@ -538,7 +571,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-018 | 0001 |
 | REQ-EXP-019 | 0001 |
 | REQ-EXP-020 | 0001 |
-| REQ-EXP-021 | 0001 |
 | REQ-EXP-022 | 0001 |
 | REQ-EXP-023 | 0001 |
 | REQ-EXP-024 | 0001 |
@@ -546,30 +578,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-200 | 0009 |
 | REQ-EXP-201 | 0009 |
 | REQ-EXP-202 | 0009 |
-| REQ-EXP-203 | 0009 |
-| REQ-EXP-204 | 0009 |
-| REQ-EXP-205 | 0009 |
-| REQ-EXP-206 | 0009 |
-| REQ-EXP-207 | 0009 |
-| REQ-EXP-208 | 0009 |
-| REQ-EXP-209 | 0009 |
-| REQ-EXP-210 | 0009 |
-| REQ-EXP-211 | 0009 |
-| REQ-EXP-212 | 0009 |
-| REQ-EXP-213 | 0009 |
-| REQ-EXP-214 | 0009 |
-| REQ-EXP-215 | 0009 |
-| REQ-EXP-216 | 0009 |
-| REQ-EXP-217 | 0009 |
-| REQ-EXP-218 | 0009 |
-| REQ-EXP-219 | 0009 |
-| REQ-EXP-220 | 0009 |
 | REQ-EXP-221 | 0009 |
 | REQ-EXP-222 | 0009 |
 | REQ-EXP-223 | 0009 |
 | REQ-EXP-224 | 0009 |
 | REQ-EXP-225 | 0009 |
-| REQ-EXP-226 | 0009 |
 | REQ-HRN-001 | 0005 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
@@ -647,7 +660,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-024 | 0002 |
 | REQ-PRV-025 | 0002 |
 | REQ-PRV-026 | 0002 |
-| REQ-PRV-027 | 0002 |
 | REQ-PRV-029 | 0002 |
 | REQ-PRV-030 | 0002 |
 | REQ-PRV-032 | 0002 |
@@ -793,21 +805,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-158 | 0004 |
 | REQ-SEC-163 | 0004 |
 | REQ-SEC-165 | 0004 |
-| REQ-SEC-250 | 0009 |
-| REQ-SEC-251 | 0009 |
-| REQ-SEC-252 | 0009 |
-| REQ-SEC-253 | 0009 |
-| REQ-SEC-254 | 0009 |
-| REQ-SEC-255 | 0009 |
-| REQ-SEC-256 | 0009 |
-| REQ-SEC-258 | 0009 |
-| REQ-SEC-259 | 0009 |
-| REQ-SEC-260 | 0009 |
 | REQ-SEC-261 | 0009 |
 | REQ-SEC-262 | 0009 |
 | REQ-SEC-263 | 0009 |
-| REQ-SEC-264 | 0009 |
-| REQ-SEC-265 | 0009 |
 | REQ-SEC-300 | 0010 |
 | REQ-SEC-301 | 0010 |
 | REQ-SEC-302 | 0010 |
