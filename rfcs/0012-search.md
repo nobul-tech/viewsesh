@@ -1,6 +1,6 @@
 # RFC-0012: Search
 
-- Status: Proposed
+- Status: Accepted (2026-12-12, D717a-009)
 - Created: 2026-12-09
 - Authors: mission 2e00-1-rfc12-write for orchestrator 7141-68-search-rfc
   and session commander 7141 (Claude Code), for the maintainer
@@ -9,6 +9,17 @@
 
 Versions:
 
+- v1.19 (2026-12-12, mission 717a-17-accept-rfcs): reconciles superseded
+  RFC-0008 REQ-BLD-065 citations in REQ-SRC-118, 173, 174 and the Test
+  plan to RFC-0008 v1.21 REQ-BLD-124, 125 and 127 (D7141-153, D7141-156),
+  adds explicit `v0.1` target-version notes to Unresolved questions 2 and
+  3 (D717a-005), and accepts this RFC under D7141-071 (D717a-009, review
+  after) after round-1 (`f899-5-design-r1`) and round-2
+  (`72a9-1-design-r2`, D7141-086 cap) design reviews; all requirements
+  are now frozen (D7141-041). Doc review 39bc-1-docrev-rfcs-a: removes two
+  REQ-HRN-014 duplicate quotes in Motivation (linking D7141-105 and
+  D7141-148) and updates Sources for recorded D717a-005, D717a-009 and
+  RFC-0008 v1.21.
 - v1.18 (2026-12-12, missions 7141-78-results-arch and
   717a-3-results-rfc): the architecture that lets v0.2 redesign how
   keyword and semantic results are combined and shown without reworking
@@ -487,21 +498,20 @@ of [RFC-0000](0000-rfc-process.md#requirements).
 
 ## Motivation
 
-The commander asked (2026-12-09): "The cli/app need to support BERT
-semantic search and google type keyword search.  it needs to be forgiving
-of spelling errors and return results for similar words/meaning or
-adjacent items." (D7141-105). After research 7141-61 he answered its
-questions, "87) i want semantic search on v0.1.  it can be an alpha
-version of semantic search.  there should be a toggle to enable/disable
-semantic search." and "91) yes 92) i want semantic search day 1, runtime i
-defer to you based on that 93) yes" (D7141-108 to 111), and set the scale
-and the never-hang rule as a decision (D7141-114). Later he ordered that
-the setting gate queries only, with embedding and the index always
-maintained (D7141-123). He then answered RFI 7141-114 with "114)
-pause/resume/reindex should all be supported actions on embeddings.  what
-about sqlite3 fts?" (D7141-126) and asked how indexing uses threads and
-behaves when sessions arrive or leave mid-run. Each of his questions has
-its answer here:
+On 2026-12-09 the commander asked for local open-source BERT semantic
+search and forgiving Google-style keyword search returning similar
+words, meanings and adjacent items ([D7141-105](../docs/decisions.md)).
+After research 7141-61 he answered its questions, "87) i want semantic
+search on v0.1.  it can be an alpha version of semantic search.  there
+should be a toggle to enable/disable semantic search." and "91) yes 92) i
+want semantic search day 1, runtime i defer to you based on that 93) yes"
+(D7141-108 to 111), and set the scale and the never-hang rule as a
+decision (D7141-114). Later he ordered that the setting gate queries only,
+with embedding and the index always maintained (D7141-123). He then
+answered RFI 7141-114 with "114) pause/resume/reindex should all be
+supported actions on embeddings.  what about sqlite3 fts?" (D7141-126) and
+asked how indexing uses threads and behaves when sessions arrive or leave
+mid-run. Each of his questions has its answer here:
 
 | The commander's words | Answered by |
 |-----------------------|-------------|
@@ -512,7 +522,7 @@ its answer here:
 | "a toggle to enable/disable semantic search" | REQ-SRC-021, 158 to 160, 162; D7141-147 (on by default, alpha) |
 | "semantic search backend services available for queries always.  the toggle ... is for queries only" | REQ-SRC-021, 116, 158 to 160, 162, 203, 204, 246, 249, 250; D7141-123; Design, "Indexing" |
 | "how are results aggregated from semantic and keyword search?" | REQ-SRC-030 to 033, 175 to 177; Design, "Fusion" |
-| "have we defined how semantic and text search results will be aggregated and presented to users? ... v.1 should plan for this with proper architecture/modularity/scaffolding." | REQ-SRC-327 to 354, 356; D7141-148; Design, "Fusion"; Unresolved question 10; RFC-0011 REQ-UI-240 to 242 |
+| "... how semantic and text search results will be aggregated and presented ... v.1 should plan for this with proper architecture/modularity/scaffolding." | REQ-SRC-327 to 354, 356; D7141-148; Design, "Fusion"; Unresolved question 10; RFC-0011 REQ-UI-240 to 242 |
 | "forgiving and show in context for sure" | REQ-SRC-004 to 006, 010 to 019, 106, 107, 127 to 130, 141 to 154 |
 | "how does the model handle incremental ingests of sessions?" | REQ-SRC-044 to 049, 201 to 210; Design, "Indexing" |
 | "how does it support deletions?" | REQ-SRC-070 to 074, 225 to 228; Design, "Deletion in v0.2" |
@@ -688,9 +698,9 @@ Terms:
 | REQ-SRC-171 | The Settings view shall offer Remove Search Index, which after confirmation deletes the `index/search.db` files. [example] |
 | REQ-SRC-172 | When Remove Search Index (REQ-SRC-171) has deleted the `index/search.db` files, the app shall build a new search index while it runs. [example] |
 | REQ-SRC-116 | The search process shall load the model when it starts, whatever `search.semantic` says, not at the first search. [example] |
-| REQ-SRC-118 | The macOS release smoke (RFC-0008 REQ-BLD-062), on the artifact REQ-BLD-065 signs and notarizes, shall embed the committed synthetic set with each bundled model in the app's utility process. [example] |
-| REQ-SRC-173 | If any embedding of REQ-SRC-118 differs from its golden SHA-256, then the macOS release smoke (RFC-0008 REQ-BLD-062, on the artifact REQ-BLD-065 signs and notarizes) shall exit non-zero, print the differing model and text IDs, and block publishing the artifact until the discrepancy is resolved. [example] |
-| REQ-SRC-174 | The macOS release smoke (RFC-0008 REQ-BLD-062), on the artifact REQ-BLD-065 signs and notarizes, shall run one semantic search. [example] |
+| REQ-SRC-118 | The macOS release smoke (RFC-0008 REQ-BLD-062), on the artifact REQ-BLD-124 and 125 sign and notarize, shall embed the committed synthetic set with each bundled model in the app's utility process. [example] |
+| REQ-SRC-173 | If any embedding of REQ-SRC-118 differs from its golden SHA-256, then the macOS release smoke (RFC-0008 REQ-BLD-062, on the artifact REQ-BLD-124 and 125 sign and notarize) shall exit non-zero, print the differing model and text IDs, and block publishing the artifact until the discrepancy is resolved. [example] |
+| REQ-SRC-174 | The macOS release smoke (RFC-0008 REQ-BLD-062), on the artifact REQ-BLD-124 and 125 sign and notarize, shall run one semantic search. [example] |
 
 ### Ranking
 
@@ -2129,7 +2139,7 @@ macOS and Windows rows run after a merge or nightly (D7141-095).
 | Performance run on the reference machine, the commander's Mac (D7141-149), never a CI runner, with 1,900,000 generated vectors and the index process embedding with its largest number of index workers: the semantic leg's p95 over warm queries is within 150 ms, and REQ-STO-002's lag and REQ-UI-032's first page hold; a local run on a generated 50 GB library before each release checks every bound of this RFC | REQ-SRC-080 to 082, 229 |
 | Integration with a generated library where one word is in every record: the 50 most recently added show first, labelled; ranking proceeds in chunks, stops at an injected 2 s bound saying it is incomplete, and Continue Ranking takes a further bounded step; the stop names the unfinished leg; a `word*` prefix whose terms each have fewer documents than REQ-SRC-083's threshold while their counts sum above it shows the 50 most recently added first | REQ-SRC-083, 084, 230 to 234, 355 |
 | CLI tests with an injected model load of 3 s and of 11 s: at 3 s the semantic leg still gets its full 2 s after the load and standard error states the load time; at 11 s the search returns its keyword results and says the semantic leg was unavailable and why | REQ-SRC-117, 235 to 237 |
-| Release smoke on the signed, notarized macOS artifact (RFC-0008 REQ-BLD-062, 065): the app's utility process embeds the committed synthetic set with each bundled model, every SHA-256 equals its golden value, one semantic search returns results, and a seeded SHA-256 mismatch exits non-zero printing the differing model and text IDs | REQ-SRC-118, 173, 174 |
+| Release smoke on the signed, notarized macOS artifact (RFC-0008 REQ-BLD-062, 124, 125, 127): the app's utility process embeds the committed synthetic set with each bundled model, every SHA-256 equals its golden value, one semantic search returns results, and a seeded SHA-256 mismatch exits non-zero printing the differing model and text IDs | REQ-SRC-118, 173, 174 |
 | CLI tests on three OSes under Node, the floor Node and packaged `--cli` mode: every flag and operator, `--help` naming the model sources, plain and JSON lines output with markers, the settings default, both legs awaited, coverage stated, nothing written (file hashes unchanged), exit codes 0, 2, 3 and 4; `index` with the lock held exits 4, changes nothing and waits with `--wait`, updates the helpers and embeds with `search.semantic` on and with it off, and with no checked model updates the helpers and exits 3; the npm CLI with no model, a bad `--model-dir` and a good one; a failed index check gives T0 and filters with the reason | REQ-SRC-090 to 095, 238 to 255, 258 to 260 |
 | CLI tests on three OSes under Node, the floor Node and packaged `--cli` mode: `index --pause` and `--resume` turn `search.indexingPaused` on and off in `settings.json`, by a new file renamed over the old one, keeping unknown keys, and load no model; `index --reindex` with a checked model starts a generation of the build's key and embeds it; with `index --reindex`, a session ingested meanwhile is embedded for the answering generation first; `index --rebuild-keyword-index` rebuilds the keyword index, exits 4 while another process holds the writer lock, and loads no model; `index --pause`, `--resume` and `--rebuild-keyword-index` succeed while another process holds `index/search.lock`; a pause written while `index` embeds stops it within one batch; while paused `index` embeds nothing and says so on standard error; two of the four flags together exit 2 | REQ-SRC-238, 247, 277 to 285, 316 |
 | Unit with a local test server: the fetch script takes only listed files from the pinned commit or the mirror, and on a changed byte or an unlisted file exits non-zero printing the file path and expected versus actual SHA-256, removes any partial file, and aborts packaging | REQ-SEC-451, 459 to 461 |
@@ -2168,11 +2178,12 @@ queries use the semantic leg; indexing runs whatever the setting says
 1. **Pause on battery?** Suggested answer: v0.2 if users ask (spike S2 is
    done; v0.1 uses the lowest priority, the batch bound and Pause, which
    lasts until Resume, D7141-126).
-2. **The 30-day age rule for model weights.** Suggested answer: apply
-   RFC-0004 REQ-SEC-151 to the pinned commit's date (research 7141-61
-   section 11); the tool-evaluation record reads the date of `536a9f24`.
-3. **The mirror's form.** Suggested answer: one immutable prerelease per
-   model commit, never latest, tagged
+2. **The 30-day age rule for model weights.** Suggested answer: in v0.1,
+   apply RFC-0004 REQ-SEC-151 to the pinned commit's date (research
+   7141-61 section 11); the tool-evaluation record reads the date of
+   `536a9f24`.
+3. **The mirror's form.** Suggested answer: in v0.1, one immutable
+   prerelease per model commit, never latest, tagged
    `models-<model slug>-<first 12 hex of the commit>`; RFC-0008 names it
    ("Naming conventions") and checks it (REQ-BLD-103).
 4. **Chinese, Japanese and Thai word search.** Suggested answer: a v0.2
@@ -2592,11 +2603,13 @@ entry.
 - Research [7141-78][r78] v1.3 (mission 7141-78-results-arch, 2026-12-09,
   verified by f899-2-verify).
 - D7141-148 (modular v0.1 result architecture; deep aggregation and
-  presentation work in v0.2) and D40ff-008 (actionable failure conditions
-  in every decision and requirement) in
-  [docs/decisions.md](../docs/decisions.md), and the session 717a
-  commander decision on explicit target versions (2026-12-12, to be
-  recorded as D717a-005 by mission 717a-2).
+  presentation work in v0.2), D40ff-008 (actionable failure conditions in
+  every decision and requirement), D717a-005 (explicit target versions on
+  every planned item) and D717a-009 (acceptance of this RFC) in
+  [docs/decisions.md](../docs/decisions.md).
+- [RFC-0008](0008-repository-build-release.md) v1.21 (REQ-BLD-124, 125
+  and 127, local macOS signing, notarization and Stage 2 smoke,
+  D7141-153, D7141-156).
 
 [s1]: ../docs/research/7141-67-s1-wasm-runtime.md
 [s2]: ../docs/research/7141-67-s2-throughput.md

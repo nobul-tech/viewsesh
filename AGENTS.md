@@ -16,7 +16,8 @@ Design principles, in every agent's context (D7141-048):
 - [rfcs/0000-rfc-process.md](rfcs/0000-rfc-process.md): how changes are
   specified.
 - [docs/engineering/agentic-development.md](docs/engineering/agentic-development.md):
-  reference practices (binding process lives in RFC-0015, D40ff-006).
+  reference practices (binding process lives in
+  [RFC-0015](rfcs/0015-agentic-development.md), D40ff-006).
 - [docs/methodology.md](docs/methodology.md): required before changing
   ingest, store or export code, hashing included (D7141-018).
 - The `AGENTS.md` of the directory you work in.
@@ -42,7 +43,8 @@ These steps are the definition of done.
    [doc-reviewer.md](agents/prompts/doc-reviewer.md) per changed `.md` file
    and [compliance-verifier.md](agents/prompts/compliance-verifier.md) on PRs
    touching `rfcs/`, `docs/decisions.md`, `docs/design-principles.md`,
-   `AGENTS.md`, `agents/` or applicable code and harness changes (D40ff-010).
+   `**/AGENTS.md`, `**/CLAUDE.md`, `agents/`, `.claude/`, `.cursor/`,
+   `.agents/` or applicable code and harness changes (D40ff-010, RFC-0015).
 7. After pushing, watch PR checks and fix failures before reporting done.
    Get an independent review. Merge when it makes sense, once required checks
    pass and the reviewer posts a verdict (D7141-016, D7141-087), by squash
@@ -132,10 +134,10 @@ Commands and the Layout directories arrive with the scaffolding;
 - Branch prefixes: `feature/`, `fix/`, `docs/`. Make your changes in a git
   worktree, so the main checkout keeps its branch and tracked files as they are.
 - Agents reach GitHub through the commander's authenticated `gh` CLI or
-  the GitHub connector or MCP server for now, with one place to switch to
-  an agent token later (D7141-084). Agents configure that MCP server as
-  `github` in every harness, so deny rules can name its tools
-  ([RFC-0008](rfcs/0008-repository-build-release.md), "Branches and merging").
+  the GitHub connector or MCP server (configured as `github` across
+  harnesses) for now, with one place to switch to an agent token later
+  (D7141-084, D717a-002; [RFC-0008](rfcs/0008-repository-build-release.md),
+  "Branches and merging").
 - Toolchain and dependency pins stay exact. An automated pull request moves
   each to the newest release once it is 30 days old, or at once for a security
   release under D7141-070; agents merge it after its checks (D7141-094).

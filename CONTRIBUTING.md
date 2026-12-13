@@ -38,7 +38,7 @@ or logs. Use synthetic data made by the
 Follow [AGENTS.md, "Process for every task"](AGENTS.md#process-for-every-task),
 which also says which CI checks a pull request waits on. Keep pull
 requests small: the
-[size limit](docs/engineering/agentic-development.md#g-parallel-agents-and-risk)
+[soft size threshold](rfcs/0015-agentic-development.md#risk-tiers-and-pull-request-size)
 depends on the risk tier of the paths changed. The
 [pull request template](.github/PULL_REQUEST_TEMPLATE.md) lists what the
 description holds.
@@ -76,14 +76,14 @@ record.
   reject a commit that carries both a sign-off and an attestation, one
   that carries neither unless a listed bot wrote it, and one whose author
   address is not `info@nobul.tech`, a listed bot's or the address of its
-  own `Signed-off-by` (REQ-HRN-020 to 022, REQ-BLD-054, 055 and 086).
+  own `Signed-off-by` (REQ-HRN-020 to 022, REQ-BLD-055, 111 and 112).
 - **A pull request lands on `main` as one squash commit.** If you wrote
   every commit in it and signed them off, the squash commit keeps you as
   its author, with your `Signed-off-by`. If an agent wrote any of them, the
-  squash commit is authored by the merging maintainer account under the
-  address the maintainer chose; it carries the agents' attestations and keeps
-  each person's sign-off. A pull request whose commits are by several
-  people, none of them an agent, cannot merge
+  squash commit is authored by the merging maintainer account (or the pull
+  request author when merged by `merge.yml`); it carries the agents'
+  attestations and keeps each person's sign-off. A pull request whose
+  commits are by several people, none of them an agent, cannot merge
   ([RFC-0007, "Squash merges"](rfcs/0007-agent-attestation.md#squash-merges)).
 - To update your branch, run `git fetch`, then
   `git merge --signoff origin/main`. Do not use GitHub's "Update branch"
