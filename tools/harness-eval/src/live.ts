@@ -5,7 +5,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { CliResult, HarnessId as H } from './scheduled.ts';
-import { DEFAULT_MODELS_PATH, finishCli, gitRun, loadModelsConfig, parseCli, resolveModel, SUPPORTED_HARNESSES, tryJson } from './scheduled.ts';
+import {
+  DEFAULT_MODELS_PATH,
+  finishCli,
+  gitRun,
+  loadModelsConfig,
+  parseCli,
+  parseHarnessVersion,
+  resolveModel,
+  SUPPORTED_HARNESSES,
+  tryJson,
+} from './scheduled.ts';
 
 type S = string;
 type N = number | null;
@@ -33,7 +43,7 @@ const CI_FED = 'ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID ANTHROPIC
 const HARNESS: Record<H, [S, S[]]> = { 'claude-code': ['claude', ['Read']], cursor: ['agent', []], antigravity: ['agy', ['read_file']] };
 const [P_ACT, B_ACT] = ['fix-forward PR; update delivery/RFC-0005 (or track via outcome issue)', 'Raise --budget-usd/--monthly-budget-usd or wait.'];
 const [str, hex] = [(v: unknown): v is S => typeof v === 'string' && v.trim().length > 0, (n = 4) => randomBytes(n).toString('hex').toUpperCase()];
-const verOf = (h: H) => (spawnSync(HARNESS[h][0], ['--version'], { encoding: 'utf8' }).stdout ?? '').trim().split(/\r?\n/)[0] || 'unknown';
+const verOf = (h: H) => parseHarnessVersion(spawnSync(HARNESS[h][0], ['--version'], { encoding: 'utf8' }).stdout ?? '') ?? 'unknown';
 export function normalizeHarnessFilter(value?: S): H[] {
   const k = (value ?? 'all').trim().toLowerCase();
   const m: Record<S, H> = { claude: 'claude-code', 'claude-code': 'claude-code', cursor: 'cursor', agy: 'antigravity', antigravity: 'antigravity' };

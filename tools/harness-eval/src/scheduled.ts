@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import type { HarnessRunSummary, IssuesClient, RunArtifact, StatusSnapshot } from './status.ts';
-import { checkOverdueHarnesses, createGhClient, runStatusIssues, syncStatusSnapshot } from './status.ts';
+import { checkOverdueHarnesses, createGhClient, formatRejected, runStatusIssues, syncStatusSnapshot } from './status.ts';
 
 export const SUPPORTED_HARNESSES = ['claude-code', 'cursor', 'antigravity'] as const;
 export type HarnessId = (typeof SUPPORTED_HARNESSES)[number];
@@ -28,7 +28,7 @@ type HF<T> = (h: HarnessId) => T;
 type D1 = { now?: () => Date; isPidAlive?: (p: number) => boolean; fetchOrigin?: (r: string) => Ok; syncStatus?: () => void };
 type D2 = { getOriginMainCommit?: (r: string) => string; getOriginNodeVersion?: (r: string) => SNull; getCiClaudeLastRunDate?: () => SNull };
 type D3 = { getLastLocalRun?: HF<LastRun | null>; getChangedFiles?: (r: string, a: string, b: string) => string[]; getInstalledVersion?: HF<SNull> };
-type D4 = { runTiers?: (s: TierRunSpec) => Ok & { metrics?: TierMetrics }; publishResults?: (ran: TierRunSpec[], mis: SNull, metrics?: MM) => void };
+type D4 = { runTiers?: (s: TierRunSpec) => Ok & { metrics?: TierMetrics }; publishResults?: (ran: TierRunSpec[], mis: SNull, metrics?: MM) => unknown };
 export type ScheduledDeps = D1 & D2 & D3 & D4;
 type SchedOpts = { repoRoot: string; commonGitDir: string; modelsPath?: string; modelOverride?: string; dryRun?: boolean; deps?: ScheduledDeps };
 
@@ -164,9 +164,13 @@ function acquireLock(lockPath: string, now: Date, checkAlive: (pid: number) => b
   return setInterval(() => void beat(), 3_600_000).unref();
 }
 const HARNESS_BIN: Record<HarnessId, string> = { 'claude-code': 'claude', cursor: 'agent', antigravity: 'agy' };
+// The version token of `--version` output's first line ("2.1.346 (Claude Code)" -> "2.1.346"), the form the
+// status writer accepts (REQ-HRN-239, 241; incident 65ce-10: raw lines made it drop claude-code and cursor runs).
+const VERSION_TOKEN_RE = /\d+(?:\.\d+)+(?:-[0-9A-Za-z.]+)?(?:\+[0-9A-Za-z.]+)?/;
+export const parseHarnessVersion = (raw: string): SNull => VERSION_TOKEN_RE.exec(raw.trim().split(/\r?\n/)[0] ?? '')?.[0].slice(0, 64) ?? null;
 function defaultInstalledVersion(h: HarnessId): SNull {
   const r = spawnSync(HARNESS_BIN[h], ['--version'], { encoding: 'utf8', timeout: 10_000 });
-  return r.error === undefined && r.status === 0 ? (r.stdout ?? '').trim().split(/\r?\n/)[0] || null : null;
+  return r.error === undefined && r.status === 0 ? parseHarnessVersion(r.stdout ?? '') : null;
 }
 const optN = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
 const sumN = (a: number | null, b: number | null): number | null => (a === null && b === null ? null : Number(((a ?? 0) + (b ?? 0)).toFixed(10)));
@@ -291,8 +295,9 @@ function createDefaultDeps(repoRoot: string, commonGitDir: string, now: Date, cf
       for (const r of artifact.runs) prev[r.harness] = { commit: r.commit, harnessVersion: r.harnessVersion, date: iso };
       fs.mkdirSync(evalDir, { recursive: true });
       fs.writeFileSync(localFile, `${JSON.stringify(prev, null, 2)}\n`, 'utf8');
-      runStatusIssues(client(), artifact, now, { runOverdue: false, runReview: false });
+      const { rejected } = runStatusIssues(client(), artifact, now, { runOverdue: false, runReview: false });
       syncStatusSnapshot(client(), commonGitDir, now);
+      return rejected.map(formatRejected);
     },
   };
 }
@@ -336,7 +341,10 @@ export function runScheduled(opts: SchedOpts) {
     for (const h of targets) {
       const lastRun = (d.getLastLocalRun ?? def.getLastLocalRun)(h);
       const changedFiles = lastRun ? diff(opts.repoRoot, lastRun.commit, commit) : [];
-      const dec = evaluateHarnessDue({ lastRun, changedFiles, installedVersion: (d.getInstalledVersion ?? def.getInstalledVersion)(h), now });
+      const installedVersion = (d.getInstalledVersion ?? def.getInstalledVersion)(h);
+      if (installedVersion === null)
+        logs.push(`Installed version of ${h} unreadable from '${HARNESS_BIN[h]} --version'; check the binary on PATH and rerun npm run harness:scheduled.`);
+      const dec = evaluateHarnessDue({ lastRun, changedFiles, installedVersion, now });
       decisions[h] = dec;
       if (!dec.due) skipped.push(h);
       else if (!opts.dryRun) {
@@ -350,7 +358,13 @@ export function runScheduled(opts: SchedOpts) {
         }
       }
     }
-    if (!opts.dryRun && ran.length > 0 && (exitCode === 0 || Object.keys(metrics).length > 0)) (d.publishResults ?? def.publishResults)(ran, mismatch, metrics);
+    if (!opts.dryRun && ran.length > 0 && (exitCode === 0 || Object.keys(metrics).length > 0)) {
+      const notes = (d.publishResults ?? def.publishResults)(ran, mismatch, metrics);
+      const rejectedLines = Array.isArray(notes) ? notes.filter((n): n is string => typeof n === 'string') : [];
+      logs.push(...rejectedLines);
+      // Rejected results end the run as a failed check, so `launchctl list` shows it (D40ff-008).
+      if (rejectedLines.length > 0) exitCode = 1;
+    }
     return ret(exitCode, false, false, mismatch);
   } finally {
     if (lock !== null) clearInterval(lock);
