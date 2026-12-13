@@ -58,9 +58,10 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     (`REQ-UI-056`, `D65ce-004`).
   - [#143](https://github.com/nobul-tech/viewsesh/pull/143) (65ce-8; squash
     SHA once merged): recorded `D65ce-014` and `015` (RFIs 65ce-6-1 and 6-2:
-    strategy B, with the three directional marks added) and `D65ce-016` (RFI
-    65ce-4-6: this entry's format, stated in [docs/AGENTS.md](AGENTS.md)) in
-    decisions v1.52 and principles v1.44.
+    strategy B, with the three directional marks added), `D65ce-016` (RFI
+    65ce-4-6: this entry's format, stated in [docs/AGENTS.md](AGENTS.md)) and
+    `D65ce-017` (RFI 65ce-3-1: REQ-UI-236 gates v0.1) in decisions v1.52 and
+    principles v1.44.
 - **Next** (handoff 717a section 3, whose items 8 and 9 are done above):
   1. Wave 5F-5a (`v0.1`), now that Wave 5F-4 (#142) has merged: first
      the folder ingest path for drops and File > Add Folder… with the Ingest
@@ -116,6 +117,9 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
       its requirements, and what skill, rule, hook or RFC should cover
       creating and merging PRs for any agent in any harness; its PR is
       listed under Done once merged.
+  17. v0.1 release gate (`v0.1`, `D65ce-017`): REQ-UI-236's automated
+      accessibility check lands and passes before any v0.1 release, and the
+      v0.1 release checklist names it.
 - **Blocked:** none.
 
 ## 2026-12-12 to 2026-12-13: session 27fe3bd6 (session commander 717a)

@@ -17,10 +17,11 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.44 (2026-12-13): P14 cites D65ce-014 and 015 (no hidden bidirectional,
-directional-mark or zero-width code points outside the generated fixtures)
-and P16 D65ce-016 (each progress entry lists its PRs with a short overview);
-v1.43 moved to history.
+v1.44 (2026-12-13): P8 cites D65ce-017 (the automated accessibility check
+gates v0.1), P14 D65ce-014 and 015 (no hidden bidirectional, directional-mark
+or zero-width code points outside the generated fixtures) and P16 D65ce-016
+(each progress entry lists its PRs with a short overview); v1.43 moved to
+history.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -85,8 +86,10 @@ A principle changes only through a new decision that supersedes its source.
   `[property]` requirement leaves it failing. The product's performance is
   judged on the commander's Mac, where its targets are set and checked, while
   CI runs the functional tests on every platform and replaces fixed delays
-  with event waits when they flake (D7141-030, D7141-038, D7141-149,
-  D65ce-004, D65ce-005, D65ce-010; methodology principle 5).
+  with event waits when they flake. v0.1 ships only once the automated
+  accessibility check the accessibility statement describes passes
+  (D7141-030, D7141-038, D7141-149, D65ce-004, D65ce-005, D65ce-010,
+  D65ce-017; methodology principle 5).
 - **P9 Report, delete nothing before v0.2.** Secrets are flagged without
   blocking, and redaction is a logged v0.2 overlay. Nothing stored is deleted in
   v0.1; v0.2 supports deleting content, and the indexes are designed for it from
