@@ -85,9 +85,9 @@ Paths: `apps/desktop/src/main/**`, `apps/desktop/src/preload/**`
 
 Paths: `package.json`, `packages/*/package.json`, `packages/*/tsconfig.json`,
 `packages/*/AGENTS.md`, `packages/*/CLAUDE.md`, `packages/core/src/index.ts`,
-`biome.jsonc`, `tsconfig.base.json`, `scripts/**`, `.github/**`, `tools/ci/**`,
-`tools/repo-check/**`, `tools/repo-settings/**`, `tools/trace/**`,
-`tools/features/**`
+`biome.jsonc`, `lefthook.yml`, `tsconfig.base.json`, `scripts/**`, `.github/**`,
+`tools/build-info/**`, `tools/ci/**`, `tools/repo-check/**`,
+`tools/repo-settings/**`, `tools/trace/**`, `tools/features/**`
 
 - None.
 

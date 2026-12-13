@@ -1,0 +1,124 @@
+# Release pipeline (RFC-0008 REQ-BLD-059, 064, 066, 084, 085, 119;
+# RFC-0004 REQ-SEC-153; D7141-119, D7141-156).
+#
+# Runs on SemVer release tags (`v*.*.*`) and maintainer-dispatched Stage 2 runs
+# (`workflow_dispatch` pinned to `--ref <tag>`). Every checking step invokes a
+# contract script (`REQ-BLD-030`), values reach `run:` only through `env:`
+# (`REQ-BLD-053`), Node comes from `./.github/actions/setup-node` (`REQ-BLD-010`),
+# remote Actions are pinned by full 40-char SHA (`REQ-SEC-152`), and macOS
+# signing/notarization stays strictly local on the maintainer's Mac via
+# `npm run release:sign -- <tag>` (`D7141-156`, `REQ-BLD-119`).
+name: release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "SemVer release tag (vX.Y.Z); dispatch with --ref <tag>"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - name: Install dependencies
+        run: npm ci
+      - name: Print and check pinned runtime versions
+        run: npm run ci:versions
+      - name: Validate release tag, ref, and workspace versions
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          RELEASE_REF: ${{ github.ref }}
+        run: npm run ci:release -- validate-tag --tag "$RELEASE_TAG" --ref "$RELEASE_REF"
+      - name: Generate deterministic release build identity
+        run: npm run build-info -- --flavour release --format json --out .scratch/release/build-info.json
+      - name: Render release notes
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: npm run ci:release -- release-notes --tag "$RELEASE_TAG" --config .github/release-config.json --out .scratch/release/release-notes.md
+
+  attest:
+    name: attest
+    needs: [prepare]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # OIDC token required by Sigstore for SLSA provenance (REQ-SEC-153)
+      attestations: write # store build provenance via GitHub attestations API (REQ-SEC-153)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate CycloneDX SBOM (REQ-SEC-153)
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: npm run ci:release -- sbom --format cyclonedx --tag "$RELEASE_TAG" --artifact cli --package-lock-only --dir .scratch/release
+      - name: Generate SPDX SBOM (REQ-SEC-153)
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: npm run ci:release -- sbom --format spdx --tag "$RELEASE_TAG" --artifact cli --package-lock-only --dir .scratch/release
+      - name: Check release asset names (REQ-BLD-084)
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: npm run ci:release -- check-assets --tag "$RELEASE_TAG" --dir .scratch/release
+      - name: Generate SHA256SUMS (REQ-SEC-153)
+        run: npm run ci:release -- checksums --dir .scratch/release --out .scratch/release/SHA256SUMS
+      - name: Verify SHA256SUMS (REQ-SEC-153)
+        run: npm run ci:release -- verify-checksums --dir .scratch/release --file .scratch/release/SHA256SUMS
+      - name: Attest release artifacts (SLSA provenance, D7141-119)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: .scratch/release/SHA256SUMS
+
+  publish:
+    name: publish
+    needs: [prepare, attest]
+    if: always() && needs.prepare.result == 'success' && (needs.attest.result == 'success' || needs.attest.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write # publish GitHub Release only inside protected release environment (REQ-BLD-064)
+      id-token: write # npm provenance attestation when CLI package publishes (REQ-BLD-083)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - name: Install dependencies
+        run: npm ci
+      - name: Fetch pinned gh (D7141-113)
+        run: npm run ci:fetch-tool -- gh
+      - name: Re-verify release tag and ref before publish
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          RELEASE_REF: ${{ github.ref }}
+        run: npm run ci:release -- validate-tag --tag "$RELEASE_TAG" --ref "$RELEASE_REF"
+      - name: Render release notes for publication
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: npm run ci:release -- release-notes --tag "$RELEASE_TAG" --config .github/release-config.json --out .scratch/release/release-notes.md

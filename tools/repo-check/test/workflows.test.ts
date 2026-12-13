@@ -1615,3 +1615,73 @@ test('REQ-BLD-051 checkWorkflows enforces ci-ok and pr-ok completeness and their
     }
   }
 });
+
+// REQ-BLD-119 (no Apple signing secrets/commands in workflows/actions) and REQ-BLD-030 (build-info).
+
+const REQ_119 = 'REQ-BLD-119';
+
+test('REQ-BLD-119 workflow or composite action with Apple signing secrets or forbidden commands fails while ad-hoc codesign and repo pass', (t) => {
+  for (const secretName of ['APPLE_CERT', 'DEVELOPER_ID', 'NOTARY_KEY', 'MACOS_SIGN_KEY']) {
+    const wfFiles = withJobs(OTHER, (jobs) => {
+      jobs['pr-ok'] = [...head('ubuntu-24.04', ['permissions: {}']), ...steps(run('Sign', ['echo ok'], { CERT: `\${{ secrets.${secretName} }}` }))];
+    });
+    assertFinding(check(t, wfFiles), REQ_119, OTHER, OTHER, 'line ', 'npm run release:sign -- <tag>');
+  }
+
+  const actionWithSecret = notifyYml('echo "$MESSAGE"').replace('MESSAGE: ${{ inputs.message }}', 'MESSAGE: ${{ secrets.APPLE_CERT }}');
+  assertFinding(check(t, { ...tree(), [NOTIFY]: actionWithSecret }), REQ_119, NOTIFY, NOTIFY, 'line ', 'npm run release:sign -- <tag>');
+
+  const forbiddenCommands = [
+    'xcrun notarytool submit Viewsesh.zip',
+    'xcrun stapler staple Viewsesh.app',
+    'security import cert.p12 -k build.keychain',
+    'security create-keychain -p pass build.keychain',
+    'security unlock-keychain -p pass build.keychain',
+    'echo "osxSign: true"',
+    'echo "osxNotarize: true"',
+    'codesign --force --sign "Developer ID Application: Example" Viewsesh.app',
+  ];
+  for (const cmd of forbiddenCommands) {
+    const wfFiles = withJobs(OTHER, (jobs) => {
+      jobs['pr-ok'] = [...head('ubuntu-24.04', ['permissions: {}']), ...steps(run('Forbidden', [cmd]))];
+    });
+    assertFinding(check(t, wfFiles), REQ_119, OTHER, OTHER, 'line ', 'npm run release:sign -- <tag>');
+  }
+
+  assertFinding(
+    check(t, { ...tree(), [NOTIFY]: notifyYml('xcrun notarytool submit Viewsesh.zip') }),
+    REQ_119,
+    NOTIFY,
+    NOTIFY,
+    'line ',
+    'npm run release:sign -- <tag>',
+  );
+
+  const adHocAndVerify = withJobs(OTHER, (jobs) => {
+    jobs['pr-ok'] = [
+      ...head('ubuntu-24.04', ['permissions: {}']),
+      ...steps(
+        run('Ad-hoc and verify', [
+          'codesign --force --deep --sign - Viewsesh.app',
+          'codesign --verify --deep --strict Viewsesh.app',
+          'xcrun stapler validate Viewsesh.app',
+        ]),
+      ),
+    ];
+  });
+  assertPasses(check(t, adHocAndVerify), REQ_119, [OTHER]);
+
+  assertPasses(checkWorkflows(REPO_ROOT), REQ_119, REAL);
+});
+
+test('REQ-BLD-030 build-info is an allowed contract script', (t) => {
+  const p = pkg() as { scripts: Record<string, string> };
+  p.scripts['build-info'] = 'node tools/build-info/src/cli.ts';
+  const files = {
+    ...withJobs(OTHER, (jobs) => {
+      jobs.build = [...head('ubuntu-24.04'), ...steps(CHECKOUT, SETUP, run('Build info', ['npm run build-info']))];
+    }),
+    [PKG]: json(p),
+  };
+  assertPasses(check(t, files), REQ_030, [OTHER, PKG]);
+});
