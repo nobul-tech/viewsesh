@@ -1,4 +1,4 @@
-// Harness evaluation status, outcome issues, overdue & review checks (RFC-0014 REQ-HRN-208, 238, 241-244, 249).
+// Harness evaluation status, outcome issues, overdue & review checks (RFC-0014 REQ-HRN-151, 208, 238, 241-244, 249).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -62,6 +62,12 @@ const okStr = (v: unknown, re: RegExp): SNull => (typeof v === 'string' && re.te
 const okNum = (v: unknown): NNull => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
 const optNum = (v: unknown): NNull => (v === null ? null : okNum(v));
 const addDays = (now: Date, days: number): string => new Date(now.getTime() + days * DAY_MS).toISOString().slice(0, 10);
+const PINS_OVERDUE_MS = 48 * 3_600_000;
+const isPinsOverdue = (p: PinsWorkflowStatus | undefined, now: Date): boolean => {
+  if (!p?.lastSuccessAt || !Number.isFinite(Date.parse(p.lastSuccessAt))) return true;
+  if (p.workflowState?.startsWith('disabled')) return true;
+  return now.getTime() - Date.parse(p.lastSuccessAt) > PINS_OVERDUE_MS;
+};
 const field = (body: string, label: string): SNull => new RegExp(`^(?:-\\s*\\*\\*)?${label}(?:\\*\\*)?:\\s*(.+)$`, 'im').exec(body)?.[1]?.trim() ?? null;
 const dueOf = (body: string): SNull => /^(\d{4}-\d{2}-\d{2})/.exec(field(body, 'Due(?:\\s+date)?') ?? '')?.[1] ?? null;
 const isFresh8d = (d: SNull, now: Date) => Boolean(d && Number.isFinite(Date.parse(d)) && now.getTime() - Date.parse(d) <= 8 * DAY_MS);
@@ -215,7 +221,8 @@ export function runStatusIssues(client: IssuesClient, raw: unknown | null, now: 
 }
 export function syncStatusSnapshot(client: IssuesClient, commonGitDir: string, now: Date): StatusSnapshot {
   const [harnesses, openIssues] = [parseHarnesses(client), collectTracked(client.listIssues('open'))];
-  const snap: StatusSnapshot = { schemaVersion: 1, updatedAt: now.toISOString(), harnesses, openIssues };
+  const pinsWorkflow = client.getPinsWorkflowStatus ? client.getPinsWorkflowStatus() : undefined;
+  const snap: StatusSnapshot = { schemaVersion: 1, updatedAt: now.toISOString(), harnesses, openIssues, ...(pinsWorkflow ? { pinsWorkflow } : {}) };
   const target = path.join(commonGitDir, 'viewsesh', 'harness-eval', 'status.json');
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, `${JSON.stringify(snap, null, 2)}\n`, 'utf8');
@@ -232,6 +239,13 @@ export function formatOfflineStatusReport(statusPath: string, now: Date = new Da
   for (const h of SUPPORTED_HARNESSES) {
     const last = snap.harnesses?.[h]?.lastRunDate ?? null;
     if (!isFresh8d(last, now)) lines.push(`- ${h}: overdue (>8d; last=${last ?? 'none'})`);
+  }
+  if (isPinsOverdue(snap.pinsWorkflow, now)) {
+    const last = snap.pinsWorkflow?.lastSuccessAt ?? 'none';
+    const state = snap.pinsWorkflow?.workflowState ?? 'unknown';
+    lines.push(
+      `- pins.yml: overdue (>48h; last=${last}, state=${state}) | owner: session commander | due: ${addDays(now, 7)} (7d) | run \`gh workflow enable pins.yml\` and \`gh workflow run pins.yml\``,
+    );
   }
   if (!Number.isFinite(ageMs) || ageMs > DAY_MS) lines.push('Status is stale (>1d). Run `npm run harness:status` to refresh.');
   return `${lines.join('\n')}\n`;
@@ -257,6 +271,20 @@ export function createGhClient(cwd: string): IssuesClient {
     },
     createComment: (n, body) => toC(api(`issues/${n}/comments`, 'POST', [`body=${body}`]) as RC),
     updateComment: (id, body) => toC(api(`issues/comments/${id}`, 'PATCH', [`body=${body}`]) as RC),
+    getPinsWorkflowStatus: () => {
+      const safe = <T>(ep: string): T | null => {
+        try {
+          return gh(['api', `repos/{owner}/{repo}/${ep}`], cwd) as T | null;
+        } catch {
+          return null;
+        }
+      };
+      const wf = safe<{ state?: unknown }>('actions/workflows/pins.yml');
+      const first = safe<{ workflow_runs?: Array<{ updated_at?: unknown; created_at?: unknown }> }>('actions/workflows/pins.yml/runs?status=success&per_page=1')
+        ?.workflow_runs?.[0];
+      const ts = typeof first?.updated_at === 'string' ? first.updated_at : typeof first?.created_at === 'string' ? first.created_at : null;
+      return { lastSuccessAt: ts, workflowState: typeof wf?.state === 'string' ? wf.state : null };
+    },
   };
 }
 export function runStatusCli(argv: string[], client?: IssuesClient, opts: { commonGitDir?: string; now?: Date } = {}): CliResult {

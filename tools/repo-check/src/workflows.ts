@@ -32,6 +32,8 @@ const REQ_050 = 'REQ-BLD-050';
 const REQ_051 = 'REQ-BLD-051';
 const REQ_053 = 'REQ-BLD-053';
 const REQ_095 = 'REQ-BLD-095';
+const REQ_129 = 'REQ-BLD-129';
+const REQ_133 = 'REQ-BLD-133';
 const REQ_134 = 'REQ-BLD-134';
 const REQ_135 = 'REQ-BLD-135';
 const REQ_136 = 'REQ-BLD-136';
@@ -54,6 +56,12 @@ const PLATFORMS = '.github/workflows/platforms.yml';
 const LINUX_RUNNER = /^ubuntu-\d+\.\d+(?:-arm)?$/;
 const CODEQL = '.github/workflows/codeql.yml';
 const MERGE = '.github/workflows/merge.yml';
+const PINS_WF = '.github/workflows/pins.yml';
+const DEPENDABOT = '.github/dependabot.yml';
+const REQUIRED_NPM_GROUPS: readonly string[] = ['dev-tooling', 'app-runtime', 'test-stack', 'search-runtime'];
+const ZIZMOR_ACTION_PKG = 'zizmorcore/zizmor-action';
+const DEPENDABOT_REMEDIATION =
+  'update .github/dependabot.yml to match RFC-0008 REQ-BLD-129 (version: 2, npm and github-actions daily, cooldown.default-days: 30 without exclude, version-update:semver-major ignored, four npm groups, zizmorcore/zizmor-action excluded)';
 const REPORT_JOB = 'report-failure';
 const MERGE_JOBS: ReadonlySet<string> = new Set(['authorize', 'report-block', 'merge']);
 const UNTRUSTED_TRIGGERS: ReadonlySet<string> = new Set([
@@ -493,6 +501,9 @@ function checkPermissions(run: Run, rel: string, at: string, permissions: unknow
   } else if (isObject(permissions) && permissions.issues === 'write' && !allowIssues) {
     report(run, REQ_095, rel, `${at}: permissions hold issues: write; only platforms.yml's ${REPORT_JOB} job may`);
   }
+  if (isObject(permissions) && permissions.workflows === 'write' && rel !== PINS_WF) {
+    report(run, REQ_133, rel, `${at}: permissions request workflows: write; only ${PINS_WF} may request workflows: write (D717a-015); remove workflows: write`);
+  }
 }
 
 function checkReportFailure(run: Run, workflow: Parsed): void {
@@ -742,6 +753,17 @@ function checkWorkflow(run: Run, workflow: Parsed): boolean {
       checkWorkflowStep(run, rel, job, step, index);
       checkActionPin(run, rel, where(rel, job, step, index), step);
       checkExpression(run, rel, where(rel, job, step, index), step);
+      if (rel !== PINS_WF && isObject(step.with)) {
+        const wfScope = step.with['permission-workflows'] ?? step.with.workflows;
+        if (wfScope === 'write') {
+          report(
+            run,
+            REQ_133,
+            rel,
+            `${where(rel, job, step, index)}: step requests workflows: write; only ${PINS_WF} may request workflows: write (D717a-015); remove workflows: write`,
+          );
+        }
+      }
       if (runsOnPrTarget && rel !== MERGE && (str(step.uses) ?? '').startsWith('actions/checkout@')) {
         const withObj = isObject(step.with) ? step.with : undefined;
         const refVal = str(withObj?.ref);
@@ -853,9 +875,98 @@ function checkOkGate(run: Run, workflow: Parsed, okJobId: string): void {
   }
 }
 
-/** Checks `.github/dependabot.yml` against REQ-BLD-129 (RED stub). */
-export function checkDependabot(_root: string): CheckResult {
-  return { findings: [], checked: [] };
+/** REQ-BLD-133 for `.github/workflows/pins.yml` (D717a-015). */
+function checkPinsWorkflow(run: Run, workflow: Parsed): void {
+  const rel = workflow.rel;
+  const triggers = workflowTriggers(workflow.value);
+  for (const key of triggers) {
+    if (key !== 'schedule' && key !== 'workflow_dispatch') report(run, REQ_133, rel, `${rel}: unexpected trigger ${key} under on:`);
+  }
+  if (!triggers.includes('schedule')) report(run, REQ_133, rel, `${rel}: on: must include a daily schedule trigger`);
+  if (!triggers.includes('workflow_dispatch')) report(run, REQ_133, rel, `${rel}: on: must include workflow_dispatch`);
+  if (!exactPerms(workflow.value.permissions, {})) report(run, REQ_133, rel, `${rel}: top-level permissions must be empty ({})`);
+  const conc = isObject(workflow.value.concurrency) ? workflow.value.concurrency : undefined;
+  if (typeof conc?.group !== 'string' || conc.group.trim() === '' || conc['cancel-in-progress'] !== false) {
+    report(run, REQ_133, rel, `${rel}: concurrency must set group and cancel-in-progress: false`);
+  }
+  const jobs = jobsOf(workflow.value);
+  for (const job of jobs) if (job.id !== 'pin-bump') report(run, REQ_133, rel, `${where(rel, job)}: unexpected job ${job.id} in pins.yml`);
+  const pinJob = jobs.find((j) => j.id === 'pin-bump');
+  if (pinJob === undefined) return void report(run, REQ_133, rel, `${rel}: missing pin-bump job`);
+  const ifExpr = normalizeExpr(str(pinJob.value.if));
+  if (!ifExpr.includes("github.ref == 'refs/heads/main'") || !ifExpr.includes("github.repository == 'nobul-tech/viewsesh'")) {
+    report(run, REQ_133, rel, `${where(rel, pinJob)}: if must gate to main on nobul-tech/viewsesh`);
+  }
+  if (!exactPerms(pinJob.value.permissions, { contents: 'read' })) report(run, REQ_133, rel, `${where(rel, pinJob)}: permissions must be contents: read`);
+  const checkouts = pinJob.steps.filter((s) => (str(s.uses) ?? '').startsWith('actions/checkout@'));
+  if (checkouts.length === 0) report(run, REQ_133, rel, `${where(rel, pinJob)}: missing actions/checkout step pinned to ref: main`);
+  for (const step of checkouts) {
+    const withObj = isObject(step.with) ? step.with : undefined;
+    if (withObj?.ref !== 'main') report(run, REQ_133, rel, `${where(rel, pinJob)}: actions/checkout must pin ref: main`);
+    if (withObj?.['persist-credentials'] !== false) report(run, REQ_133, rel, `${where(rel, pinJob)}: actions/checkout must set persist-credentials: false`);
+  }
+  if (!hasRunLine(pinJob, 'npm run ci:pin-bump')) report(run, REQ_133, rel, `${where(rel, pinJob)}: must run npm run ci:pin-bump`);
+}
+
+function checkDependabotEcosystem(run: Run, updates: Json[], eco: 'npm' | 'github-actions'): void {
+  const entry = updates.find((u) => u['package-ecosystem'] === eco);
+  if (entry === undefined) return void report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: missing ${eco} ecosystem entry; ${DEPENDABOT_REMEDIATION}`);
+  const sched = isObject(entry.schedule) ? entry.schedule : undefined;
+  const cd = isObject(entry.cooldown) ? entry.cooldown : undefined;
+  const ignores = Array.isArray(entry.ignore) ? entry.ignore.filter(isObject) : [];
+  if (sched?.interval !== 'daily') report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: ${eco} schedule.interval must be daily; ${DEPENDABOT_REMEDIATION}`);
+  if (cd?.['default-days'] !== 30) report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: ${eco} cooldown.default-days must be 30; ${DEPENDABOT_REMEDIATION}`);
+  if (cd !== undefined && Object.hasOwn(cd, 'exclude') && cd.exclude !== undefined) {
+    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: ${eco} cooldown must not set exclude; ${DEPENDABOT_REMEDIATION}`);
+  }
+  if (!ignores.some((ig) => Array.isArray(ig['update-types']) && ig['update-types'].includes('version-update:semver-major'))) {
+    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: ${eco} ignore must include version-update:semver-major; ${DEPENDABOT_REMEDIATION}`);
+  }
+  const groups = isObject(entry.groups) ? entry.groups : undefined;
+  if (eco === 'npm') {
+    for (const name of REQUIRED_NPM_GROUPS) {
+      const grp = groups !== undefined && Object.hasOwn(groups, name) ? groups[name] : undefined;
+      if (!isObject(grp) || !Array.isArray(grp.patterns) || grp.patterns.length === 0) {
+        report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: npm groups must define ${name} with patterns; ${DEPENDABOT_REMEDIATION}`);
+      }
+    }
+    return;
+  }
+  if (!ignores.some((ig) => ig['dependency-name'] === ZIZMOR_ACTION_PKG)) {
+    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: github-actions ignore must exclude ${ZIZMOR_ACTION_PKG}; ${DEPENDABOT_REMEDIATION}`);
+  }
+  for (const [gName, gVal] of Object.entries(groups ?? {})) {
+    if (!isObject(gVal)) continue;
+    const patterns = Array.isArray(gVal.patterns) ? gVal.patterns : [];
+    const excludes = Array.isArray(gVal['exclude-patterns']) ? gVal['exclude-patterns'] : [];
+    if (patterns.includes('*') && !excludes.includes(ZIZMOR_ACTION_PKG)) {
+      report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: github-actions group ${gName} must exclude ${ZIZMOR_ACTION_PKG}; ${DEPENDABOT_REMEDIATION}`);
+    }
+  }
+}
+
+/** Checks `.github/dependabot.yml` against REQ-BLD-129. */
+export function checkDependabot(root: string): CheckResult {
+  const run: Run = { root, findings: [], checked: [], scripts: new Set(), release: undefined, archives: new Set() };
+  const text = readText(run, DEPENDABOT);
+  if (text === undefined) {
+    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT} is missing; ${DEPENDABOT_REMEDIATION}`);
+    return { findings: run.findings, checked: run.checked };
+  }
+  const doc = parseDocument(text);
+  if (doc.errors.length > 0) {
+    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: YAML error ${doc.errors[0].code}: ${doc.errors[0].message.split('\n')[0]}`);
+    return { findings: run.findings, checked: run.checked };
+  }
+  const value: unknown = doc.toJS();
+  if (!isObject(value) || value.version !== 2 || !Array.isArray(value.updates)) {
+    report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: expected version: 2 and updates list; ${DEPENDABOT_REMEDIATION}`);
+    return { findings: run.findings, checked: run.checked };
+  }
+  const updates = value.updates.filter(isObject);
+  checkDependabotEcosystem(run, updates, 'npm');
+  checkDependabotEcosystem(run, updates, 'github-actions');
+  return { findings: run.findings, checked: run.checked };
 }
 
 /** Checks the workflows and composite actions of the repository at `root`. */
@@ -886,6 +997,7 @@ export function checkWorkflows(root: string): CheckResult {
     if (rel === PR) checkOkGate(run, workflow, 'pr-ok');
     if (rel === PLATFORMS) checkReportFailure(run, workflow);
     if (rel === MERGE) checkMergeWorkflow(run, workflow);
+    if (rel === PINS_WF) checkPinsWorkflow(run, workflow);
   }
   if (!workflowRels.includes(PLATFORMS)) report(run, REQ_095, PLATFORMS, `${PLATFORMS} is missing; its ${REPORT_JOB} job opens the failure issue`);
   if (hasNodeJob) checkSetupAction(run, actions, actionRels);
