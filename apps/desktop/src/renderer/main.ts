@@ -3,7 +3,16 @@ import { createElement as el, type ReactElement, useEffect, useRef, useState } f
 import { createRoot } from 'react-dom/client';
 import type { PreloadBridgeApi } from '../shared/ipc-contracts.ts';
 import { type BundledDocId, BundledDocumentView } from './bundled-docs.ts';
-import { buildToolbarCommands, KeyboardShortcutsView, nextRegionFocus, type PlatformKey, REGION_F6_ORDER, type RegionId } from './commands.ts';
+import {
+  buildToolbarCommands,
+  formatRecordReference,
+  KeyboardShortcutsView,
+  nextRegionFocus,
+  type PlatformKey,
+  REGION_F6_ORDER,
+  type RecordRefSource,
+  type RegionId,
+} from './commands.ts';
 import * as sc from './screens.ts';
 import { SessionView, type SessionViewProps } from './session-view.ts';
 import { STRINGS, UI_LANG } from './strings.ts';
@@ -12,9 +21,18 @@ export type ActiveOverlay = 'none' | 'notices' | 'settings' | 'about' | 'shortcu
 export type AppProps = Readonly<{ platform: PlatformKey; firstRun: boolean; sessions: readonly sc.LibrarySessionSummary[]; settings?: sc.RendererSettings }> &
   Readonly<{ overlay?: ActiveOverlay; status?: Partial<sc.StatusBarProps>; session?: SessionViewProps; about?: Omit<sc.AboutProps, 'onBack'> }> &
   Readonly<{ detail?: Readonly<{ title: string; entries: readonly sc.DetailEntry[] }>; onCommand?: (id: string) => void }> &
-  Readonly<{ onOpenSession?: (id: string) => void; onChooseLocation?: () => void }>;
+  Readonly<{ onOpenSession?: (id: string) => void; onChooseLocation?: () => void; onGoToRecord?: (record: SessionViewProps['records'][number]) => void }> &
+  Readonly<{ activeRecord?: RecordRefSource; writeClipboard?: (text: string) => void; commandRef?: { current?: (id: string) => void } }>;
 
 const noop = (): void => undefined;
+/** The async clipboard API when the page has one (REQ-UI-238). */
+const clipboardWrite = (text: string): void =>
+  void (globalThis as { navigator?: { clipboard?: { writeText(t: string): Promise<void> } } }).navigator?.clipboard?.writeText(text);
+const PANE_COMMANDS: Readonly<Record<string, readonly ['panes.library' | 'panes.detail' | 'panes.statusBar', RegionId]>> = {
+  'view.library-pane': ['panes.library', 'library'],
+  'view.detail-panel': ['panes.detail', 'detail'],
+  'view.status-bar': ['panes.statusBar', 'status'],
+};
 const docOf = (o: ActiveOverlay): BundledDocId | null => (o.startsWith('doc:') ? (o.slice(4) as BundledDocId) : null);
 const COMMAND_OVERLAYS: Readonly<Record<string, ActiveOverlay>> = {
   ...{ 'help.notices': 'notices', 'app.settings': 'settings', 'help.about': 'about', 'help.shortcuts': 'shortcuts' },
@@ -36,15 +54,26 @@ export function isOverlayEscape(e: Readonly<{ key: string; defaultPrevented: boo
 export function App(props: AppProps): ReactElement {
   const command = (id: string): void => {
     const view = overlayForCommand(id);
+    const pane = Object.hasOwn(PANE_COMMANDS, id) ? PANE_COMMANDS[id] : undefined;
     if (view) setOverlay(view);
-    else props.onCommand?.(id);
+    else if (pane) {
+      // REQ-UI-205, 233: a View command toggles its pane; in the narrow layout a pane it shows replaces the session view.
+      const [key, region] = pane;
+      const on = !settings[key];
+      setSettings((cur) => sc.resolveSettingsWithFallback({ ...cur, [key]: on }).settings);
+      if (region !== 'status') setNarrowPane((cur) => (on ? region : cur === region ? null : cur));
+    } else if (id === 'edit.copy-record-ref') {
+      if (props.activeRecord) (props.writeClipboard ?? clipboardWrite)(formatRecordReference(props.activeRecord));
+    } else props.onCommand?.(id);
   };
   const onBridgeCommand = useRef(command);
   onBridgeCommand.current = command;
+  if (props.commandRef) props.commandRef.current = command;
   const [continued, setContinued] = useState(false);
   const [overlay, setOverlay] = useState<ActiveOverlay>(props.overlay ?? 'none');
   const [initial] = useState(() => sc.resolveSettingsWithFallback(props.settings ?? {}));
   const [settings, setSettings] = useState(initial.settings);
+  const [narrowPane, setNarrowPane] = useState<RegionId | null>(null);
   const [confirming, setConfirming] = useState<sc.SettingsSection | null>(null);
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
   const [query, setQuery] = useState('');
@@ -82,6 +111,24 @@ export function App(props: AppProps): ReactElement {
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, [detailShown]);
+  // REQ-UI-206: Back or Escape returns focus to the element that had it before a view opened; focus moves inside an open view are not recorded.
+  const viewOpen = overlay !== 'none';
+  const focusBefore = useRef<{ open: boolean; target: EventTarget | null }>({ open: false, target: null });
+  focusBefore.current.open = viewOpen;
+  useEffect(() => {
+    const on = (e: FocusEvent): void => {
+      if (!focusBefore.current.open) focusBefore.current.target = e.target;
+    };
+    document.addEventListener('focusin', on);
+    return () => document.removeEventListener('focusin', on);
+  }, []);
+  useEffect(() => {
+    const back = focusBefore.current.target;
+    if (!viewOpen) return;
+    return () => {
+      if (back instanceof HTMLElement && back.isConnected) back.focus();
+    };
+  }, [viewOpen]);
 
   const close = (): void => setOverlay('none');
   const doc = docOf(overlay);
@@ -134,7 +181,12 @@ export function App(props: AppProps): ReactElement {
     : props.sessions.length === 0
       ? el(sc.EmptyLibraryView, { onAddFolder: () => command('file.add-folder') })
       : null;
-  const ctx = { libraryOpen: props.sessions.length > 0, sessionOpen: props.session !== undefined, recordActive: false, searchResultOpen: false };
+  const ctx = {
+    libraryOpen: props.sessions.length > 0,
+    sessionOpen: props.session !== undefined,
+    recordActive: props.activeRecord !== undefined,
+    searchResultOpen: false,
+  };
   const toolbar = buildToolbarCommands({ ...ctx, indexingPaused: settings['search.indexingPaused'], semanticAvailable: false });
   const status: sc.StatusBarProps = {
     ...{ libraryName: '', jobs: [], onCancelJob: noop, reparseCount: 0, onReparse: () => command('file.reparse'), onRestart: noop },
@@ -146,8 +198,9 @@ export function App(props: AppProps): ReactElement {
     opener(ids);
   };
   const region = (r: RegionId, label: string) => ({ 'aria-label': label, 'data-region': r, tabIndex: -1 });
-  // REQ-UI-233: in the narrow layout an open session shows alone.
-  const narrowHidden = props.session ? 'vs-pane-narrow-hidden' : undefined;
+  // REQ-UI-233: in the narrow layout an open session (or a view over it) shows alone, unless a View command showed a pane in its place.
+  const alone = view === null && narrowPane !== null && show[narrowPane] === true ? narrowPane : null;
+  const narrowHidden = (r: RegionId | null) => (props.session && alone !== r ? 'vs-pane-narrow-hidden' : undefined);
   const rg = STRINGS.regions;
   return el(
     'div',
@@ -160,21 +213,35 @@ export function App(props: AppProps): ReactElement {
     show.library
       ? el(
           'nav',
-          { ...region('library', rg.library), className: narrowHidden },
+          { ...region('library', rg.library), className: narrowHidden('library') },
           el(sc.LibraryPane, { sessions: props.sessions, selectedIds, onSelectionChange: select }),
         )
       : null,
-    el('main', region('session', rg.session), view, el('div', { hidden: view !== null, className: 'vs-session-content' }, content)),
+    el(
+      'main',
+      { ...region('session', rg.session), className: narrowHidden(null) },
+      view,
+      el('div', { hidden: view !== null, className: 'vs-session-content' }, content),
+    ),
     show.detail && props.detail
       ? el(
           'aside',
-          { ...region('detail', rg.detail), className: narrowHidden },
+          { ...region('detail', rg.detail), className: narrowHidden('detail') },
           el(sc.DetailPanel, { ...props.detail, onClose: () => setClosedDetail(props.detail) }),
         )
       : null,
     show.status ? el('footer', region('status', rg.status), el(sc.StatusBar, status)) : null,
     overlay === 'go-to-record'
-      ? el(sc.GoToRecordDialog, { records: props.session?.records ?? [], query, onQueryChange: setQuery, onGo: close, onClose: close })
+      ? el(sc.GoToRecordDialog, {
+          records: props.session?.records ?? [],
+          query,
+          onQueryChange: setQuery,
+          onClose: close,
+          onGo: (r) => {
+            props.onGoToRecord?.(r as SessionViewProps['records'][number]);
+            close();
+          },
+        })
       : null,
   );
 }

@@ -17,7 +17,7 @@ export type SearchResultView = Readonly<{
   nativeSessionId: string | null;
   kind: string;
   role: string;
-  time: Readonly<{ raw: string | null; parsedInstant: string | null }>;
+  time: Readonly<{ raw: string | null; parsedInstant: string | null; precision?: string | null; timeSource?: string | null; zoneSource?: string | null }>;
   group?: 'exact' | 'other';
   place: number;
   labels: readonly string[];
@@ -70,6 +70,10 @@ function resultItem(r: SearchResultView): ReactElement {
       el('span', { key: 'k', className: 'vs-result-kind' }, r.kind),
       el('span', { key: 'r', className: 'vs-result-role' }, r.role),
       el('span', { key: 't', className: 'vs-result-time', lang: '' }, marked(r.time.raw ?? '')),
+      // REQ-SRC-010, 338: the time's precision, time source and zone source beside the raw time.
+      ...[r.time.precision, r.time.timeSource, r.time.zoneSource].flatMap((v, i) =>
+        v ? [el('span', { key: `t${i}`, className: 'vs-result-time-field' }, v)] : [],
+      ),
       ...r.labels.map((id) => el('span', { key: `m:${id}`, className: 'vs-method-label' }, id)),
       el('span', { key: 'x', className: 'vs-snippet' }, truncatedStart ? '…' : null, el('span', { lang: '' }, marked(text)), truncatedEnd ? '…' : null),
     ]),
