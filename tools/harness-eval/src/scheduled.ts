@@ -4,7 +4,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { checkOverdueHarnesses, createGhClient, type StatusSnapshot, syncStatusSnapshot, upsertStatusComment } from './status.ts';
+import {
+  checkOverdueHarnesses,
+  createGhClient,
+  type IssuesClient,
+  type RunArtifact,
+  type StatusSnapshot,
+  syncStatusSnapshot,
+  upsertStatusComment,
+} from './status.ts';
 
 export const SUPPORTED_HARNESSES = ['claude-code', 'cursor', 'antigravity'] as const;
 export type HarnessId = (typeof SUPPORTED_HARNESSES)[number];
@@ -18,13 +26,29 @@ type EnvPaths = { repoRoot: string; commonGitDir: string; nodePath: string; npmC
 export type ModelsConfig = { schemaVersion: 1; harnesses: Record<HarnessId, { model: string; reportsCostUsd: boolean; rationale: string }> };
 export type DueDecision = { due: boolean; reasons: Array<'no-prior-run' | 'artifact-changed' | 'version-changed' | 'age-7d'>; compareBase: SNull };
 export type TierRunSpec = { harness: HarnessId; model: string; commit: string; compareBase: SNull };
+export type TierMetrics = {
+  livePassed: number;
+  liveFailed: number;
+  trials: number;
+  regressions: string[];
+  belowTarget: string[];
+  costUsdTotal: number | null;
+  costUsdMean: number | null;
+  totalTokensTotal: number | null;
+  totalTokensMean: number | null;
+  findings: RunArtifact['findings'];
+};
+export type TierRunResult = { ok: boolean; error?: string; metrics?: TierMetrics };
 export type CliResult = { exitCode: number; stdout: string; stderr: string };
 type Ok = { ok: boolean; error?: string };
 type HF<T> = (h: HarnessId) => T;
 type D1 = { now?: () => Date; isPidAlive?: (p: number) => boolean; fetchOrigin?: (r: string) => Ok; syncStatus?: () => void };
 type D2 = { getOriginMainCommit?: (r: string) => string; getOriginNodeVersion?: (r: string) => SNull; getCiClaudeLastRunDate?: () => SNull };
 type D3 = { getLastLocalRun?: HF<LastRun | null>; getChangedFiles?: (r: string, a: string, b: string) => string[]; getInstalledVersion?: HF<SNull> };
-type D4 = { runTiers?: (s: TierRunSpec) => Ok; publishResults?: (ran: TierRunSpec[], nodeVersionMismatch: SNull) => void };
+type D4 = {
+  runTiers?: (s: TierRunSpec) => TierRunResult;
+  publishResults?: (ran: TierRunSpec[], nodeVersionMismatch: SNull, metricsByHarness?: Partial<Record<HarnessId, TierMetrics>>) => void;
+};
 export type ScheduledDeps = D1 & D2 & D3 & D4;
 type SchedOpts = { repoRoot: string; commonGitDir: string; modelsPath?: string; modelOverride?: string; dryRun?: boolean; deps?: ScheduledDeps };
 
@@ -161,7 +185,74 @@ function defaultInstalledVersion(h: HarnessId): SNull {
   const r = spawnSync(HARNESS_BIN[h], ['--version'], { encoding: 'utf8', timeout: 10_000 });
   return r.error === undefined && r.status === 0 ? (r.stdout ?? '').trim().split(/\r?\n/)[0] || null : null;
 }
-function runDefaultTiers(repoRoot: string, spec: TierRunSpec): Ok {
+export function resolveNpmCliPath(
+  _nodePath: string = process.execPath,
+  _platform: NodeJS.Platform = process.platform,
+  _env: NodeJS.ProcessEnv = process.env,
+): string {
+  return '';
+}
+export function buildTierCommand(
+  cmd: 'harness:live' | 'harness:eval',
+  spec: TierRunSpec,
+  opts: { nodePath?: string; npmCliPath?: string; platform?: NodeJS.Platform; env?: NodeJS.ProcessEnv } = {},
+): { command: string; args: string[] } {
+  const platform = opts.platform ?? process.platform;
+  const base = ['--harness', spec.harness, '--model', spec.model];
+  const extra = cmd === 'harness:eval' && spec.compareBase ? [...base, '--compare', spec.compareBase] : base;
+  return { command: platform === 'win32' ? 'npm.cmd' : 'npm', args: ['run', cmd, '--', ...extra] };
+}
+export function parseTierMetrics(_harness: HarnessId, _liveStdout: string, _evalStdout: string, reportsCostUsd = true): TierMetrics {
+  return {
+    livePassed: 0,
+    liveFailed: 0,
+    trials: 0,
+    regressions: [],
+    belowTarget: [],
+    costUsdTotal: reportsCostUsd ? 0 : null,
+    costUsdMean: reportsCostUsd ? 0 : null,
+    totalTokensTotal: 0,
+    totalTokensMean: 0,
+    findings: [],
+  };
+}
+export function syncDefaultStatus(
+  client: IssuesClient,
+  commonGitDir: string,
+  now: Date,
+  ops: { checkOverdue?: typeof checkOverdueHarnesses; syncSnapshot?: typeof syncStatusSnapshot } = {},
+): StatusSnapshot {
+  const snap = (ops.syncSnapshot ?? syncStatusSnapshot)(client, commonGitDir, now);
+  (ops.checkOverdue ?? checkOverdueHarnesses)(client, now);
+  return snap;
+}
+export function buildPublishArtifact(opts: {
+  ran: TierRunSpec[];
+  metricsByHarness: Partial<Record<HarnessId, TierMetrics>>;
+  cfg: ModelsConfig;
+  iso: string;
+  runId: string;
+  nodeVersionMismatch: SNull;
+  getVersion: (h: HarnessId) => string;
+}): RunArtifact {
+  const z = {
+    date: opts.iso,
+    livePassed: 0,
+    liveFailed: 0,
+    trials: 0,
+    regressions: [] as string[],
+    belowTarget: [] as string[],
+    totalTokensTotal: 0,
+    totalTokensMean: 0,
+  };
+  const runs = opts.ran.map((s) => {
+    const [ver, usd] = [opts.getVersion(s.harness) || 'unknown', opts.cfg.harnesses[s.harness].reportsCostUsd ? 0 : null];
+    const base = { ...z, harness: s.harness, harnessVersion: ver, model: s.model, commit: s.commit, runId: opts.runId, costUsdTotal: usd, costUsdMean: usd };
+    return opts.nodeVersionMismatch ? { ...base, nodeVersionMismatch: opts.nodeVersionMismatch } : base;
+  });
+  return { schemaVersion: 1, writer: 'harness-scheduled', generatedAt: opts.iso, runs, findings: [] };
+}
+function runDefaultTiers(repoRoot: string, spec: TierRunSpec): TierRunResult {
   const wt = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-eval-run-'));
   let added = false;
   try {

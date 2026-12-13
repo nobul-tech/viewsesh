@@ -1247,3 +1247,91 @@ test('REQ-HRN-283 embeds demoted profile bodies in all reviewer subagents and fa
     fs.writeFileSync(path.join(dir, rel), original, 'utf8');
   }
 });
+
+test('REQ-HRN-262 validates agents/gate-modes.json via validateGateModes in sync and --check when present', (t) => {
+  const cleanGitEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+  const git = (cwd: string, args: string[]): string => {
+    const r = spawnSync('git', ['-C', cwd, ...args], { env: cleanGitEnv, encoding: 'utf8' });
+    assert.equal(r.status, 0, `git ${args.join(' ')} failed: ${r.stderr}`);
+    return (r.stdout ?? '').trim();
+  };
+  const makeGitFixture = (gateModesContent: string): { dir: string; mainSha: string; sideSha: string } => {
+    const dir = createFixtureRepo(t, baseTree());
+    git(dir, ['init', '-b', 'main']);
+    git(dir, ['config', 'user.name', 'Fixture User']);
+    git(dir, ['config', 'user.email', 'fixture@example.com']);
+    git(dir, ['add', '.']);
+    git(dir, ['commit', '-m', 'chore: initial fixture']);
+    const mainSha = git(dir, ['rev-parse', 'HEAD']);
+    git(dir, ['checkout', '-b', 'side']);
+    fs.writeFileSync(path.join(dir, 'side.txt'), 'side branch commit\n', 'utf8');
+    git(dir, ['add', 'side.txt']);
+    git(dir, ['commit', '-m', 'chore: non-ancestor commit']);
+    const sideSha = git(dir, ['rev-parse', 'HEAD']);
+    git(dir, ['checkout', 'main']);
+    fs.writeFileSync(path.join(dir, 'agents/gate-modes.json'), gateModesContent.replaceAll('__MAIN__', mainSha).replaceAll('__SIDE__', sideSha), 'utf8');
+    return { dir, mainSha, sideSha };
+  };
+
+  const validJson = JSON.stringify(
+    {
+      'test-first': 'observe',
+      mutation: 'observe',
+      decisions: {
+        'test-first': { since: '__MAIN__', 'decide-after': { 'feature-prs': 10 } },
+        mutation: { since: '__MAIN__', 'decide-after': { 'nightly-runs': 14 } },
+      },
+    },
+    null,
+    2,
+  );
+  const valid = makeGitFixture(validJson);
+  assert.equal(runSync(valid.dir, { check: false }).ok, true, 'valid agents/gate-modes.json passes sync');
+  assert.equal(runSync(valid.dir, { check: true }).ok, true, 'valid agents/gate-modes.json passes --check');
+
+  const invalidCases: readonly [string, string, readonly string[]][] = [
+    [
+      'missing decisions.test-first',
+      JSON.stringify({
+        'test-first': 'observe',
+        mutation: 'enforce',
+        decisions: {},
+      }),
+      ['REQ-HRN-262', 'test-first'],
+    ],
+    [
+      'non-ancestor since',
+      JSON.stringify({
+        'test-first': 'enforce',
+        mutation: 'observe',
+        decisions: { mutation: { since: '__SIDE__', 'decide-after': { 'nightly-runs': 14 } } },
+      }),
+      ['REQ-HRN-262', 'mutation'],
+    ],
+    [
+      'invalid trigger',
+      JSON.stringify({
+        'test-first': 'observe',
+        mutation: 'enforce',
+        decisions: { 'test-first': { since: '__MAIN__', 'decide-after': { 'weekly-runs': 5 } } },
+      }),
+      ['REQ-HRN-262', 'test-first'],
+    ],
+    [
+      'non-positive count',
+      JSON.stringify({
+        'test-first': 'enforce',
+        mutation: 'observe',
+        decisions: { mutation: { since: '__MAIN__', 'decide-after': { 'nightly-runs': 0 } } },
+      }),
+      ['REQ-HRN-262', 'mutation'],
+    ],
+    ['invalid JSON', '{ invalid json', ['REQ-HRN-262', 'agents/gate-modes.json']],
+  ];
+
+  for (const [label, content, needles] of invalidCases) {
+    const { dir } = makeGitFixture(content);
+    assertFail(runSync(dir, { check: false }), `sync ${label}`, needles);
+    assertFail(runSync(dir, { check: true }), `--check ${label}`, needles);
+  }
+});
