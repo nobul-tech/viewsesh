@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 64 |
-| Requirement still untested | 14 |
+| Requirement with passing test | 67 |
+| Requirement still untested | 11 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -79,9 +79,9 @@
 | `cli` | `CLI-4` | `REQ-CLI-006` | passing | Keep plain-Node CLI execution compatible with the floor Node release pinned in .github/tool-pins.json (REQ-CLI-006, D7141-112). |
 | `cli` | `CLI-5` | `REQ-CLI-024` | passing | Refuse --raw when stdout is a terminal by exiting 2 with zero output (REQ-CLI-024, REQ-CLI-025). |
 | `cli` | `CLI-6` | `REQ-STO-004` | passing | Compute identical platform directory roles as the desktop app without Electron imports (REQ-STO-004, REQ-PTH-007). |
-| `updates` | `UPD-1` | `REQ-SEC-300` | untested | Isolate all network access inside the update process with zero library handles and HTTPS port 443 to GitHub release hosts only. |
-| `updates` | `UPD-2` | `REQ-SEC-304` | untested | Verify an Ed25519 signature over every update manifest against the build's embedded public key before parsing. |
-| `updates` | `UPD-3` | `REQ-SEC-306` | untested | Accept a downloaded update artifact only when its byte size and SHA-256 match the signed manifest entry. |
+| `updates` | `UPD-1` | `REQ-SEC-300` | passing | Isolate all network access inside the update process with zero library handles and HTTPS port 443 to GitHub release hosts only. |
+| `updates` | `UPD-2` | `REQ-SEC-304` | passing | Verify an Ed25519 signature over every update manifest against the build's embedded public key before parsing. |
+| `updates` | `UPD-3` | `REQ-SEC-306` | passing | Accept a downloaded update artifact only when its byte size and SHA-256 match the signed manifest entry. |
 | `updates` | `UPD-4` | `REQ-SEC-155` | untested | Keep update manifest and macOS signing keys on the maintainer's machine, outside agent access and CI secrets. |
 | `app-security` | `SEC-1` | `REQ-SEC-150` | passing | Map every active REQ-SEC requirement across all RFCs to a threat in the RFC-0004 threat table. |
 | `app-security` | `SEC-2` | `REQ-SEC-001` | passing | Launch every Electron window with context isolation and sandbox enabled, Node integration off, and navigation blocked. |

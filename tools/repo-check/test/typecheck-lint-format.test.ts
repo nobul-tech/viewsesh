@@ -569,3 +569,34 @@ test('REQ-SEC-100, REQ-BLD-021 adapter code referencing the global process, fetc
     { file: `${adapter}/adapter-uses-worker.ts`, source: "export const start = (): unknown => new Worker('worker.js');\n", rule },
   ]);
 });
+
+test('REQ-SEC-309, REQ-BLD-021 HTTP client and Electron autoUpdater imports fail lint outside updates/network.ts and main/update-install.ts', SLOW, (t) => {
+  const httpsSrc = "import https from 'node:https';\nexport const used = https;\n";
+  const httpSrc = "import http from 'node:http';\nexport const used = http;\n";
+  const autoSrc = "import { autoUpdater } from 'electron';\nexport const used = autoUpdater;\n";
+  const rule = 'noRestrictedImports';
+  assertEveryCaseFails(t, 'REQ-SEC-309', [
+    { file: 'apps/desktop/src/updates/verify-imports-https.ts', source: httpsSrc, rule },
+    { file: 'apps/desktop/src/updates/verify-imports-autoupdater.ts', source: autoSrc, rule },
+    { file: 'apps/desktop/src/utility/worker-imports-https.ts', source: httpsSrc, rule },
+    { file: 'apps/desktop/src/utility/worker-imports-autoupdater.ts', source: autoSrc, rule },
+    { file: 'apps/desktop/src/main/scheduler-imports-https.ts', source: httpsSrc, rule },
+    { file: 'apps/desktop/src/main/scheduler-imports-autoupdater.ts', source: autoSrc, rule },
+    { file: 'apps/desktop/src/preload/bridge-imports-https.ts', source: httpsSrc, rule },
+    { file: 'packages/cli/src/cli-imports-autoupdater.ts', source: autoSrc, rule },
+    { file: 'apps/desktop/src/updates/network.ts', source: autoSrc, rule },
+    { file: 'apps/desktop/src/main/update-install.ts', source: httpSrc, rule },
+    { file: 'apps/desktop/src/main/update-install.ts', source: httpsSrc, rule },
+  ]);
+});
+
+test('REQ-SEC-309, REQ-BLD-021 updates/network.ts allows node:https and main/update-install.ts allows Electron autoUpdater', SLOW, (t) => {
+  assertPasses(
+    lintFiles(lintTree(t, { 'apps/desktop/src/updates/network.ts': "import https from 'node:https';\nexport const agent = https.globalAgent;\n" })),
+    'updates/network.ts importing node:https',
+  );
+  assertPasses(
+    lintFiles(lintTree(t, { 'apps/desktop/src/main/update-install.ts': "import { autoUpdater } from 'electron';\nexport const updater = autoUpdater;\n" })),
+    'main/update-install.ts importing Electron autoUpdater',
+  );
+});
