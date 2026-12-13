@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as wm from '../src/main/window-menu.ts';
 import type * as Cmd from '../src/renderer/commands.ts';
+import type * as Main from '../src/renderer/main.ts';
 import type * as Screens from '../src/renderer/screens.ts';
 import type * as Shared from '../src/shared/commands.ts';
 
@@ -235,6 +236,23 @@ test('REQ-UI-238 Copy Record Reference gives five labelled plain-text lines from
     keys,
     PLATFORMS.map((p) => [sh.normalizeAccelerator('CommandOrControl+Shift+C', p)]),
   );
+});
+
+test('REQ-UI-238 the app writes the active record reference to the clipboard once on Copy Record Reference, and nothing without an active record', async () => {
+  const main = await load<typeof Main>('../src/renderer/main.ts');
+  assert.equal(typeof main.App, 'function');
+  const [hash, root] = ['ab'.repeat(32), 'cd'.repeat(32)];
+  const rec = { harness: 'claude-code', transcriptIdentity: 'transcript-0001', locator: 'line 3, offset 120', recordHash: hash, sessionContentRoot: root };
+  const lines = ['Harness: claude-code', 'Transcript: transcript-0001', 'Locator: line 3, offset 120', `Record hash: ${hash}`, `Session content root: ${root}`];
+  /** Renders the app, then sends the command through `commandRef`, the handler its menus, row menu and preload bridge call. */
+  const copied = (activeRecord?: typeof rec): string[][] => {
+    const [ref, written] = [{} as { current?: (id: string) => void }, [] as string[]];
+    const props = { platform: 'linux', firstRun: false, sessions: [], activeRecord, commandRef: ref, writeClipboard: (t: string) => void written.push(t) };
+    renderToStaticMarkup(createElement(main.App as never, props as never));
+    ref.current?.('edit.copy-record-ref');
+    return written.map((t) => t.trimEnd().split(/\r?\n/));
+  };
+  assert.deepEqual([copied(rec), copied()], [[lines], []]);
 });
 
 test('REQ-UI-239 Go to Record finds an exact locator or a record hash prefix, lists several matches and says when none matches', async () => {

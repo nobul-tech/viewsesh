@@ -191,6 +191,60 @@ test('REQ-UI-205 the View menu has one command each for the library pane, detail
   assert.deepEqual(await shown({ 'panes.library': false, 'panes.statusBar': false }), [false, true, false]);
 });
 
+test('REQ-UI-205 REQ-UI-233 View > Library Pane, Detail Panel and Status Bar hide and show their regions in the app, and in the narrow layout a pane shown replaces the session view', async () => {
+  const m = await load<typeof Main>(MAIN);
+  assert.equal(typeof m.App, 'function');
+  const detail = { title: 'Record A', entries: [{ label: 'Locator', value: 'line 1' }] };
+  /** nav, main, aside, footer: '-' gone, 'n' hidden in the narrow layout, 'S' shown. */
+  const look = (tree: unknown): string =>
+    ['nav', 'main', 'aside', 'footer']
+      .map((tag) => els(tree).find((e) => e.type === tag) as ReactElement<{ className?: string }> | undefined)
+      .map((e) => (e === undefined ? '-' : /\bvs-pane-narrow-hidden\b/.test(e.props.className ?? '') ? 'n' : 'S'))
+      .join('');
+  /** Sends `id` twice, one pass apart, through `commandRef`: the app's command handler, the one its toolbar and the preload bridge call. */
+  const twice = (id: string): string[] => {
+    const [ref, seen] = [{} as { current?: (id: string) => void }, [] as string[]];
+    const session = { transcripts: [], records: [], versions: [] };
+    passes(
+      m.App,
+      () => ({ platform: 'linux', firstRun: false, sessions: SESSIONS, session, detail, commandRef: ref }),
+      (pass, tree) => {
+        seen.push(look(tree));
+        if (pass < 2) ref.current?.(id);
+      },
+    );
+    return seen;
+  };
+  assert.deepEqual(twice('view.library-pane'), ['nSnS', '-SnS', 'SnnS'], 'Library Pane: gone, then shown alone');
+  assert.deepEqual(twice('view.detail-panel'), ['nSnS', 'nS-S', 'nnSS'], 'Detail Panel: gone, then shown alone');
+  assert.deepEqual(twice('view.status-bar'), ['nSnS', 'nSn-', 'nSnS'], 'Status Bar: gone, then back');
+});
+
+test('REQ-UI-239 Go to Record hands the one matching record to onGoToRecord and closes', async () => {
+  const m = await load<typeof Main>(MAIN);
+  assert.equal(typeof m.App, 'function');
+  const timestamp = { tsRaw: null, tsUtc: null, precision: null, timeSource: null, zoneSource: null };
+  const records = ['ab12', 'ab34'].map((h, i) => ({ locator: `line ${i + 1}, offset ${i * 40}`, recordHash: h.padEnd(64, '0'), timestamp }));
+  const [went, open] = [[] as unknown[], [] as boolean[]];
+  const session = { transcripts: [], records, versions: [] };
+  const props = () => ({
+    platform: 'linux',
+    firstRun: false,
+    sessions: SESSIONS,
+    session,
+    overlay: 'go-to-record',
+    onGoToRecord: (r: unknown) => void went.push(r),
+  });
+  passes(m.App, props, (pass, tree) => {
+    const dialog = els(tree).find((e) => e.type === 'dialog');
+    open.push(dialog !== undefined);
+    const input = els(dialog).find((e) => e.type === 'input') as ReactElement<{ onChange?: (e: unknown) => void }> | undefined;
+    if (pass === 0) input?.props.onChange?.({ currentTarget: { value: 'line 2, offset 40' } });
+    if (pass === 1) press(dialog, 'Go');
+  });
+  assert.deepEqual([went, open], [[records[1]], [true, true, false]]);
+});
+
 test('REQ-UI-206 Settings, About, Keyboard Shortcuts and documents open inside the main region over the kept session content, each with Back', async () => {
   const [cmd, sc] = [await load<typeof Cmd>(CMD), await load<typeof Screens>(SCR)];
   const d = await load<typeof Docs>('../src/renderer/bundled-docs.ts');

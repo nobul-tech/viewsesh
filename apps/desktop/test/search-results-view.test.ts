@@ -124,6 +124,19 @@ test('REQ-UI-241 each result shows its place in the list as text, "7." for place
   }
 });
 
+test('REQ-SRC-010 each result shows its time with its precision, time source and zone source beside the raw time', async () => {
+  const sr = await load<typeof Sr>(SR);
+  const fields = { precision: 'ns', timeSource: 'unix-epoch-field', zoneSource: 'written' };
+  const shown = (time: Record<string, unknown>): string => {
+    const r = result(1);
+    const { tree } = show(sr, { model: model({ order: 'newest-first', totalResults: 1, results: [{ ...r, time: { ...r.time, ...time } }] }) });
+    return textOf(els(tree).find((e) => e.props.role === 'option'));
+  };
+  const [bare, full] = [shown({ precision: null, timeSource: null, zoneSource: null }), shown(fields)];
+  for (const v of Object.values(fields)) assert.deepEqual([bare.includes(v), full.includes(v)], [false, true], v);
+  assert.ok(full.includes('2026-12-01T10:00:00Z'), 'the raw time stays');
+});
+
 test('REQ-UI-242 in relevance order each group that holds results gets a labelled group and heading, exact before other', async () => {
   const sr = await load<typeof Sr>(SR);
   const { html } = show(sr, { model: model() });
