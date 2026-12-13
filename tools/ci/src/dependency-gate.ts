@@ -214,6 +214,34 @@ function publisherVerified(prevMeta: Json | undefined, curMeta: Json | undefined
   return false;
 }
 
+function findSameMajorBaselineMeta(packData: Json, ver: string, nowMs: number): Json | undefined {
+  const curMaj = parseSemver(ver)?.[0];
+  const vers = isObj(packData.versions) ? packData.versions : undefined;
+  const times = isObj(packData.time) ? packData.time : undefined;
+  if (curMaj === undefined || !vers || !times) return undefined;
+  let bestVer: string | undefined;
+  let bestMs = -Infinity;
+  let bestMeta: Json | undefined;
+  for (const [cand, meta] of Object.entries(vers)) {
+    if (cand === ver || !isObj(meta)) continue;
+    const pv = parseSemver(cand);
+    if (!pv || pv[0] !== curMaj) continue;
+    const tMs = parseDateMs(str(own(times, cand)));
+    if (tMs === undefined || nowMs < tMs + AGE_MS) continue;
+    const cmp = bestVer !== undefined ? compareSemver(cand, bestVer) : undefined;
+    const better =
+      bestVer === undefined ||
+      tMs > bestMs ||
+      (tMs === bestMs && cmp !== undefined && (cmp > 0 || (cmp === 0 && !cand.includes('-') && bestVer.includes('-'))));
+    if (better) {
+      bestVer = cand;
+      bestMs = tMs;
+      bestMeta = meta;
+    }
+  }
+  return bestMeta;
+}
+
 function parseGithubRepo(packument: Json): string | undefined {
   const raw = isObj(packument.repository) ? str(packument.repository.url) : str(packument.repository);
   const idx = raw ? raw.indexOf('github.com') : -1;
@@ -378,7 +406,14 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
         const cmpPrev = prev !== undefined ? compareSemver(ver, prev) : undefined;
         const sameMaj = prev === undefined || (parseSemver(ver)?.[0] === parseSemver(prev)?.[0] && cmpPrev !== undefined && cmpPrev > 0);
         const vers = isObj(packData.versions) ? packData.versions : {};
-        const prevMeta = prev && isObj(own(vers, prev)) ? (own(vers, prev) as Json) : undefined;
+        const prevMeta =
+          prev !== undefined
+            ? isObj(own(vers, prev))
+              ? (own(vers, prev) as Json)
+              : undefined
+            : alreadyApp
+              ? findSameMajorBaselineMeta(packData, ver, nowMs)
+              : undefined;
         const curMeta = isObj(own(vers, ver)) ? (own(vers, ver) as Json) : undefined;
         const pubOk = publisherVerified(prevMeta, curMeta);
         const advOk = alreadyApp && sameMaj && pubOk ? await hasNpmAdv(name, ver, prev, packData, prBody, deps, ghToken) : false;
