@@ -131,15 +131,7 @@ export {
   type SplitLinesResult,
 } from './provenance/hash.ts';
 
-export {
-  exportLibraryManifest,
-  VERIFICATION_SCOPE_STATEMENT,
-  verifyLibrary,
-  type ExternalManifest,
-  type VerifyLibraryOptions,
-  type VerifyLibraryResult,
-  type VerifyMismatch,
-} from './provenance/verify.ts';
+export * from './provenance/verify.ts';
 
 export {
   CURRENT_SCHEMA_VERSION,

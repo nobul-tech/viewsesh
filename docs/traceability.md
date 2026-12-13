@@ -11,7 +11,7 @@ Generated from `rfcs/` and repository test files.
 | --- | --- | --- | --- | --- | --- |
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 12 | 226 |
-| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 100 | 98 |
+| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 99 | 99 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 81 | 12 |
@@ -354,7 +354,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-019 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PRV-021 | 0002 | `packages/core/test/hash.test.ts`, `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
 | REQ-PRV-022 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
-| REQ-PRV-023 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-PRV-024 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-PRV-027 | 0002 | `packages/core/test/export.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-PRV-028 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
@@ -790,6 +789,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-010 | 0002 |
 | REQ-PRV-018 | 0002 |
 | REQ-PRV-020 | 0002 |
+| REQ-PRV-023 | 0002 |
 | REQ-PRV-025 | 0002 |
 | REQ-PRV-026 | 0002 |
 | REQ-PRV-029 | 0002 |

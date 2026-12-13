@@ -45,93 +45,37 @@ type DecVal = bigint | number | string | null;
 type EntryKind = 'file' | 'dir' | 'symlink' | 'other';
 type RelKind = 'extends' | 'divergent';
 
-export type StoreSourceFileResult = Ro<{
-  fileId: bigint;
-  sha256: string;
-  deduplicated: boolean;
-  lineCount: number;
-  newLineHashes: readonly string[];
-  newLineCount: number;
-  deduplicatedLineCount: number;
-}>;
+type SSF1 = Ro<{ fileId: bigint; sha256: string; deduplicated: boolean; lineCount: number }>;
+export type StoreSourceFileResult = SSF1 & Ro<{ newLineHashes: readonly string[]; newLineCount: number; deduplicatedLineCount: number }>;
 export type SourceFileRow = Ro<{ id: bigint; sha256: string; size: number; format: string; lineBased: boolean; lineCount: number; bom: boolean }>;
 export type VersionDetailRow = VersionRow & Ro<{ fileSha256: SN; setHash: SN; transcriptIdentity: string }>;
 type AcqReq = Ro<{ started: string; startedUtc: string; method: string; root: string; toolVersion: string; buildHash: string; runtime: string }>;
-type AcqOpt = Ro<{
-  os?: string;
-  osVersion?: string;
-  zone?: string;
-  custodian?: string;
-  credentialOptIn?: boolean;
-  sqlite?: string;
-  zlib?: string;
-  icu?: string;
-  tzdata?: string;
-}>;
-export type InsertAcquisitionInput = AcqReq & AcqOpt & Ro<{ host: string | Uint8Array; osUser: string | Uint8Array }>;
-type AcqFull = Ro<{
-  id: bigint;
-  rowHash: string;
-  host: string;
-  os: string;
-  osVersion: string;
-  osUser: string;
-  zone: string;
-  custodian: string;
-  credentialOptIn: boolean;
-}>;
-export type AcquisitionRow = AcqReq & AcqFull & Ro<{ sqlite: string; zlib: string; icu: string; tzdata: string }>;
+type AcqOpt1 = Ro<{ os?: string; osVersion?: string; zone?: string; custodian?: string; credentialOptIn?: boolean }>;
+type AcqOpt2 = Ro<{ sqlite?: string; zlib?: string; icu?: string; tzdata?: string }>;
+export type InsertAcquisitionInput = AcqReq & AcqOpt1 & AcqOpt2 & Ro<{ host: string | Uint8Array; osUser: string | Uint8Array }>;
+type AcqF1 = Ro<{ id: bigint; rowHash: string; host: string; os: string; osVersion: string; osUser: string; zone: string; custodian: string }>;
+export type AcquisitionRow = AcqReq & AcqF1 & Ro<{ credentialOptIn: boolean; sqlite: string; zlib: string; icu: string; tzdata: string }>;
 type OccBase = Ro<{ acquisitionId: bigint; path: string; type: EntryKind; outcome: string }>;
-type OccIn1 = Ro<{ fileId?: BN; setId?: BN; linkTarget?: SN; linkCount?: number | bigint; fsType?: SN; reason?: SN; sizeStart?: DecVal; sizeEnd?: DecVal }>;
-type OccIn2 = Ro<{
-  hashStart?: SN;
-  hashCopy?: SN;
-  hashEnd?: SN;
-  attempts?: number;
-  flag?: 'live' | 'grew' | 'shrank' | null;
-  mtime?: DecVal;
-  ctime?: DecVal;
-  btime?: DecVal;
-  atime?: DecVal;
-}>;
-type OccIn3 = Ro<{
-  owner?: SN;
-  mode?: DecVal;
-  osFileId?: DecVal;
-  osVolumeId?: DecVal;
-  xattrs?: readonly (readonly [string, string])[] | null;
-  placeholder?: boolean;
-  adapter?: SN;
-  adapterVersion?: SN;
-}>;
-export type InsertOccurrenceInput = OccBase & OccIn1 & OccIn2 & OccIn3;
-type OccOut1 = Ro<{
-  id: bigint;
-  fileId: BN;
-  setId: BN;
-  rowHash: string;
-  linkTarget: SN;
-  linkCount: string;
-  fsType: SN;
-  reason: SN;
-  sizeStart: SN;
-  sizeEnd: SN;
-}>;
-type OccOut2 = Ro<{ hashStart: SN; hashCopy: SN; hashEnd: SN; attempts: number; flag: SN; mtime: SN; ctime: SN; btime: SN; atime: SN }>;
-type OccOut3 = Ro<{ owner: SN; mode: SN; osFileId: SN; osVolumeId: SN; xattrs: SN; placeholder: boolean; adapter: SN; adapterVersion: SN }>;
-export type OccurrenceRow = OccBase & OccOut1 & OccOut2 & OccOut3;
+type OccI1 = Ro<{ fileId?: BN; setId?: BN; linkTarget?: SN; linkCount?: number | bigint; fsType?: SN; reason?: SN; reasonIsOsError?: boolean }>;
+type OccI2 = Ro<{ sizeStart?: DecVal; sizeEnd?: DecVal; hashStart?: SN; hashCopy?: SN; hashEnd?: SN; attempts?: number }>;
+type OccI3 = Ro<{ flag?: 'live' | 'grew' | 'shrank' | null; mtime?: DecVal; ctime?: DecVal; btime?: DecVal; atime?: DecVal; owner?: SN }>;
+type OccI4 = Ro<{ mode?: DecVal; osFileId?: DecVal; osVolumeId?: DecVal; xattrs?: readonly (readonly [string, string])[] | null }>;
+export type InsertOccurrenceInput = OccBase & OccI1 & OccI2 & OccI3 & OccI4 & Ro<{ placeholder?: boolean; adapter?: SN; adapterVersion?: SN }>;
+type OccO1 = Ro<{ id: bigint; fileId: BN; setId: BN; rowHash: string; linkTarget: SN; linkCount: string; fsType: SN; reason: SN }>;
+type OccO2 = Ro<{ sizeStart: SN; sizeEnd: SN; hashStart: SN; hashCopy: SN; hashEnd: SN; attempts: number; flag: SN; mtime: SN; ctime: SN }>;
+type OccO3 = Ro<{ btime: SN; atime: SN; owner: SN; mode: SN; osFileId: SN; osVolumeId: SN; xattrs: SN; placeholder: boolean; adapter: SN }>;
+export type OccurrenceRow = OccBase & OccO1 & OccO2 & OccO3 & Ro<{ adapterVersion: SN }>;
 export type InsertVersionRelationInput = Ro<{ transcriptIdentity?: string; aVersionId: bigint; bVersionId: bigint; kind: RelKind; firstDiff?: SN }>;
 export type VersionRelationRow = Ro<{ id: bigint; rowHash: string; a: bigint; b: bigint; aKey: string; bKey: string; kind: RelKind; firstDiff: SN }>;
 export type InsertObservationInput = Ro<{ kind: string; recordIds?: readonly bigint[]; fileIds?: readonly bigint[]; detail: Ro<Record<string, unknown>> }>;
-export type ObservationRow = Ro<{
-  id: bigint;
-  rowHash: string;
-  kind: string;
-  recordIds: readonly bigint[];
-  fileIds: readonly bigint[];
-  detail: Ro<Record<string, unknown>>;
-}>;
+type ObsA = Ro<{ id: bigint; rowHash: string; kind: string; recordIds: readonly bigint[]; fileIds: readonly bigint[] }>;
+export type ObservationRow = ObsA & Ro<{ detail: Ro<Record<string, unknown>> }>;
 export type RecordWithSourceRow = RecordRow & Ro<{ fileSha256: SN; setHash: SN }>;
+type MSV1 = Ro<{ sessionId: bigint; transcriptId: bigint; identity: string; versionId: bigint; fileId: BN; fileSha256: SN }>;
+export type ManifestSessionVersion = MSV1 & Ro<{ fileSize: number | null; setId: BN; setHash: SN }>;
+type SetMem = Ro<{ setId: bigint; fileId: bigint; role: string; sha256: string; size: number }>;
+type MD1 = Ro<{ sessionVersions: readonly ManifestSessionVersion[]; setMembers: readonly SetMem[]; unassignedFiles: readonly string[] }>;
+export type ManifestData = MD1 & Ro<{ acquisitionHashes: readonly string[]; occurrenceHashes: readonly string[] }>;
 
 export interface SessionRow {
   readonly id: bigint;
@@ -233,14 +177,9 @@ const OCC_INS =
   'INSERT INTO occurrence (acquisition_id,file_id,set_id,row_hash,path,type,link_target,link_count,fs_type,outcome,reason,size_start,size_end,hash_start,hash_copy,hash_end,attempts,flag,mtime,ctime,btime,atime,owner,mode,os_file_id,os_volume_id,xattrs,placeholder,adapter,adapter_version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
 const OBS_COLS = 'id,row_hash AS rowHash,kind,record_ids AS recordIds,file_ids AS fileIds,detail';
 type RawObsRow = { id: bigint; rowHash: string; kind: string; recordIds: string; fileIds: string; detail: string };
-const parseObs = (r: RawObsRow): ObservationRow => ({
-  id: r.id,
-  rowHash: r.rowHash,
-  kind: r.kind,
-  recordIds: (JSON.parse(r.recordIds) as string[]).map(BigInt),
-  fileIds: (JSON.parse(r.fileIds) as string[]).map(BigInt),
-  detail: JSON.parse(r.detail) as Ro<Record<string, unknown>>,
-});
+const parseIds = (j: string): bigint[] => (JSON.parse(j) as string[]).map(BigInt);
+const parseObs = (r: RawObsRow): ObservationRow => ({ ...r, recordIds: parseIds(r.recordIds), fileIds: parseIds(r.fileIds), detail: JSON.parse(r.detail) });
+const colStrs = (db: DatabaseSync, sql: string): string[] => (db.prepare(sql).all() as Record<string, string>[]).map((r) => Object.values(r)[0]);
 const ACQ_COLS =
   'id,started,row_hash AS rowHash,started_utc AS startedUtc,method,host,os,os_version AS osVersion,os_user AS osUser,root,zone,custodian,credential_opt_in AS credentialOptIn,tool_version AS toolVersion,build_hash AS buildHash,runtime,sqlite,zlib,icu,tzdata';
 const OCC_COLS =
@@ -276,13 +215,12 @@ export class LibraryStore {
     return stmt;
   }
 
-  /**
-   * Acquires the SQLite `viewsesh.lock` writer lock (`BEGIN EXCLUSIVE`, busy timeout 0) for the span of `fn`, supporting re-entrant nesting within the same holder (REQ-STO-020, REQ-STO-029, REQ-STO-035, REQ-STO-049).
-   *
-   * @pre Store is open.
-   * @post Holds the exclusive writer lock across `fn` and releases it cleanly when the outermost lock scope exits, leaving read operations on other connections lock-free.
-   * @undefinedBehaviour Throws `Error` immediately if another holder holds the writer lock; propagates errors thrown by `fn` after releasing the lock.
-   */
+  #all<T extends object>(sql: string, ...p: SQLInputValue[]): T[] {
+    return (this.#big(sql).all(...p) as T[]).map(plain);
+  }
+
+  /** Acquires `viewsesh.lock` (`BEGIN EXCLUSIVE`, busy timeout 0) for `fn`, supporting re-entrant nesting (REQ-STO-020, REQ-STO-029, REQ-STO-035, REQ-STO-049).
+   * @pre Store is open. @post Holds exclusive writer lock across `fn` and releases on exit while readers stay lock-free. @undefinedBehaviour Throws `Error` immediately on lock contention or propagates `fn` errors after release. */
   withWriteLock<T>(fn: () => T): T {
     if (this.#lockPath === null) return fn();
     if (this.#lockDepth > 0) {
@@ -750,54 +688,38 @@ export class LibraryStore {
   }
 
   /** Inserts an RFC-0002 v1 `acquisition` row under the writer lock with its canonical `row_hash` (REQ-PRV-009, REQ-STO-020, REQ-STO-101).
-   * @pre Store is open; `input.started` uniquely names the `ingest-started` custody anchor `<seq>:<entryHash>`.
-   * @post Appends one immutable `acquisition` row with computed RFC-0002 v1 `rowHash` and returns the plain `AcquisitionRow`.
-   * @undefinedBehaviour Throws on duplicate `started`, lock contention, or closed database. */
+   * @pre Store is open; `input.started` uniquely names the custody anchor. @post Appends one immutable `acquisition` row and returns `AcquisitionRow`. @undefinedBehaviour Throws on duplicate `started`, busy lock, or closed DB. */
   insertAcquisition(input: InsertAcquisitionInput): AcquisitionRow {
     const [osName, osVersion, zone, custodian] = [input.os ?? process.platform, input.osVersion ?? '', input.zone ?? 'UTC', input.custodian ?? 'unspecified'];
-    const [credentialOptIn, sqlite, zlib, icu, tzdata] = [
-      Boolean(input.credentialOptIn),
-      input.sqlite ?? '',
-      input.zlib ?? '',
-      input.icu ?? '',
-      input.tzdata ?? '',
-    ];
+    const [cred, sqlite, zlib, icu, tzdata] = [Boolean(input.credentialOptIn), input.sqlite ?? '', input.zlib ?? '', input.icu ?? '', input.tzdata ?? ''];
     const f1 = { v: 1, started: input.started, started_utc: input.startedUtc, method: input.method, host: hash.toHex(input.host), os: hash.toHex(osName) };
     const f2 = { os_version: hash.toHex(osVersion), os_user: hash.toHex(input.osUser), root: hash.toHex(input.root), zone, custodian: hash.toHex(custodian) };
-    const f3 = { credential_opt_in: credentialOptIn, tool_version: input.toolVersion, build_hash: input.buildHash, runtime: input.runtime };
+    const f3 = { credential_opt_in: cred, tool_version: input.toolVersion, build_hash: input.buildHash, runtime: input.runtime };
     const [rowHash, host, osUser] = [hash.hashCanonicalJson({ ...f1, ...f2, ...f3, sqlite, zlib, icu, tzdata }), asStr(input.host), asStr(input.osUser)];
+    const r1 = { started: input.started, rowHash, startedUtc: input.startedUtc, method: input.method, host, os: osName, osVersion, osUser };
+    const r2 = { root: input.root, zone, custodian, credentialOptIn: cred, toolVersion: input.toolVersion, buildHash: input.buildHash, runtime: input.runtime };
     return this.#tx(() => {
-      const p1: SQLInputValue[] = [input.started, rowHash, input.startedUtc, input.method, host, osName, osVersion, osUser, input.root, zone, custodian];
-      const p2: SQLInputValue[] = [credentialOptIn ? 1 : 0, input.toolVersion, input.buildHash, input.runtime, sqlite, zlib, icu, tzdata];
-      const id = BigInt(this.#big(ACQ_INS).run(...p1, ...p2).lastInsertRowid);
-      const r1 = { id, started: input.started, rowHash, startedUtc: input.startedUtc, method: input.method, host, os: osName, osVersion, osUser };
-      const r2 = { root: input.root, zone, custodian, credentialOptIn, toolVersion: input.toolVersion, buildHash: input.buildHash, runtime: input.runtime };
-      return { ...r1, ...r2, sqlite, zlib, icu, tzdata };
+      const p1: SQLInputValue[] = [r1.started, rowHash, r1.startedUtc, r1.method, host, osName, osVersion, osUser, r2.root, zone, custodian];
+      const p2: SQLInputValue[] = [cred ? 1 : 0, r2.toolVersion, r2.buildHash, r2.runtime, sqlite, zlib, icu, tzdata];
+      return { id: BigInt(this.#big(ACQ_INS).run(...p1, ...p2).lastInsertRowid), ...r1, ...r2, sqlite, zlib, icu, tzdata };
     });
   }
 
   /** Lists all persisted `acquisition` rows in ascending `id` order without taking the writer lock (REQ-STO-024, REQ-PRV-009).
-   * @pre Store is open.
-   * @post Returns plain `AcquisitionRow[]` with `bigint` IDs and boolean `credentialOptIn`.
-   * @undefinedBehaviour Throws if called after `close()`. */
+   * @pre Store is open. @post Returns plain `AcquisitionRow[]` with `bigint` IDs and boolean `credentialOptIn`. @undefinedBehaviour Throws if closed. */
   listAcquisitions(): AcquisitionRow[] {
-    const rows = this.#big(`SELECT ${ACQ_COLS} FROM acquisition ORDER BY id ASC`).all() as Record<string, unknown>[];
-    return rows.map((r) => plain({ ...(r as unknown as AcquisitionRow), credentialOptIn: r.credentialOptIn !== 0n }));
+    const map = (r: Record<string, unknown>) => ({ ...(r as unknown as AcquisitionRow), credentialOptIn: r.credentialOptIn !== 0n });
+    return this.#all<Record<string, unknown>>(`SELECT ${ACQ_COLS} FROM acquisition ORDER BY id ASC`).map(map);
   }
-
   /** Inserts an RFC-0002 v1 `occurrence` row under the writer lock with its canonical `row_hash` (REQ-PRV-010, REQ-PRV-034, REQ-DED-010, REQ-STO-020, REQ-STO-101).
-   * @pre Store is open; `input.acquisitionId` exists in `acquisition`; any non-null `fileId` or `setId` exists.
-   * @post Appends one immutable `occurrence` row bound to `acquisitionId` and returns the plain `OccurrenceRow`.
-   * @undefinedBehaviour Throws on unknown `acquisitionId`, foreign-key violation, lock contention, or closed database. */
+   * @pre Store is open; `acquisitionId` and any non-null `fileId`/`setId` exist. @post Appends one immutable `occurrence` row and returns `OccurrenceRow`. @undefinedBehaviour Throws on unknown IDs, FK error, busy lock, or closed DB. */
   insertOccurrence(input: InsertOccurrenceInput): OccurrenceRow {
     return this.#tx(() => {
       const acq = this.#big('SELECT started FROM acquisition WHERE id = ?').get(input.acquisitionId) as { started: string } | undefined;
       if (!acq) throw new Error(`acquisition not found: ${input.acquisitionId}`);
       const [fileId, setId] = [input.fileId ?? null, input.setId ?? null];
-      const fRow =
-        fileId !== null ? (this.#db.prepare('SELECT sha256 FROM source_file WHERE id = ?').get(fileId) as { sha256: string } | undefined) : undefined;
-      const sRow =
-        setId !== null ? (this.#db.prepare('SELECT set_hash FROM source_set WHERE id = ?').get(setId) as { set_hash: string } | undefined) : undefined;
+      const fRow = fileId !== null ? (this.#db.prepare('SELECT sha256 FROM source_file WHERE id = ?').get(fileId) as { sha256: string } | undefined) : null;
+      const sRow = setId !== null ? (this.#db.prepare('SELECT set_hash FROM source_set WHERE id = ?').get(setId) as { set_hash: string } | undefined) : null;
       const [linkTarget, linkCount, fsType, reason] = [input.linkTarget ?? null, String(input.linkCount ?? 0), input.fsType ?? null, input.reason ?? null];
       const [sizeStart, sizeEnd, attempts, flag] = [optDec(input.sizeStart), optDec(input.sizeEnd), input.attempts ?? 1, input.flag ?? null];
       const [hashStart, hashCopy, hashEnd] = [input.hashStart ?? null, input.hashCopy ?? null, input.hashEnd ?? null];
@@ -805,147 +727,140 @@ export class LibraryStore {
       const [owner, mode, osFileId, osVolumeId] = [input.owner ?? null, optDec(input.mode), optDec(input.osFileId), optDec(input.osVolumeId)];
       const sortedX = input.xattrs ? [...input.xattrs].map(([k, v]) => [hash.toHex(k), v] as const).sort((a, b) => cmpLex(a[0], b[0])) : null;
       const [xattrs, placeholder] = [sortedX ? hash.canonicalJson(sortedX) : null, Boolean(input.placeholder)];
-      const [adapter, adapterVersion] = [input.adapter ?? null, input.adapterVersion ?? null];
+      const [adapter, av, ltHex] = [input.adapter ?? null, input.adapterVersion ?? null, linkTarget !== null ? hash.toHex(linkTarget) : null];
+      const hReas = reason !== null && (input.reasonIsOsError === true || !/^[\x20-\x7e]*$/.test(reason)) ? hash.toHex(reason) : reason;
       const h1 = { v: 1, acquisition: acq.started, file: fRow?.sha256 ?? null, set: sRow?.set_hash ?? null, path: hash.toHex(input.path), type: input.type };
-      const h2 = { link_target: linkTarget !== null ? hash.toHex(linkTarget) : null, link_count: linkCount, fs_type: fsType, outcome: input.outcome, reason };
+      const h2 = { link_target: ltHex, link_count: linkCount, fs_type: fsType, outcome: input.outcome, reason: hReas };
       const h3 = { size_start: sizeStart, size_end: sizeEnd, hash_start: hashStart, hash_copy: hashCopy, hash_end: hashEnd, attempts, flag };
       const h4 = { mtime, ctime, btime, atime, owner, mode, os_file_id: osFileId, os_volume_id: osVolumeId, xattrs: sortedX, placeholder };
-      const rowHash = hash.hashCanonicalJson({ ...h1, ...h2, ...h3, ...h4, adapter, adapter_version: adapterVersion });
+      const rowHash = hash.hashCanonicalJson({ ...h1, ...h2, ...h3, ...h4, adapter, adapter_version: av });
       const p1: SQLInputValue[] = [input.acquisitionId, fileId, setId, rowHash, input.path, input.type, linkTarget, linkCount, fsType, input.outcome, reason];
       const p2: SQLInputValue[] = [sizeStart, sizeEnd, hashStart, hashCopy, hashEnd, attempts, flag, mtime, ctime, btime, atime];
-      const p3: SQLInputValue[] = [owner, mode, osFileId, osVolumeId, xattrs, placeholder ? 1 : 0, adapter, adapterVersion];
+      const p3: SQLInputValue[] = [owner, mode, osFileId, osVolumeId, xattrs, placeholder ? 1 : 0, adapter, av];
       const id = BigInt(this.#big(OCC_INS).run(...p1, ...p2, ...p3).lastInsertRowid);
       const r1 = { id, acquisitionId: input.acquisitionId, fileId, setId, rowHash, path: input.path, type: input.type, linkTarget, linkCount, fsType };
       const r2 = { outcome: input.outcome, reason, sizeStart, sizeEnd, hashStart, hashCopy, hashEnd, attempts, flag, mtime, ctime, btime, atime };
-      return { ...r1, ...r2, owner, mode, osFileId, osVolumeId, xattrs, placeholder, adapter, adapterVersion };
+      return { ...r1, ...r2, owner, mode, osFileId, osVolumeId, xattrs, placeholder, adapter, adapterVersion: av };
     });
   }
 
   /** Lists persisted `occurrence` rows optionally filtered by `acquisitionId`, `fileId`, or `setId` without taking the writer lock (REQ-STO-024, REQ-PRV-010, REQ-DED-010).
-   * @pre Store is open.
-   * @post Returns matching plain `OccurrenceRow[]` ordered by `id ASC`.
-   * @undefinedBehaviour Throws if called after `close()`. */
+   * @pre Store is open. @post Returns matching plain `OccurrenceRow[]` ordered by `id ASC`. @undefinedBehaviour Throws if closed. */
   listOccurrences(filter?: { readonly acquisitionId?: bigint; readonly fileId?: bigint; readonly setId?: bigint }): OccurrenceRow[] {
-    const [conds, params]: [string[], SQLInputValue[]] = [[], []];
-    if (filter?.acquisitionId !== undefined) [conds.push('acquisition_id = ?'), params.push(filter.acquisitionId)];
-    if (filter?.fileId !== undefined) [conds.push('file_id = ?'), params.push(filter.fileId)];
-    if (filter?.setId !== undefined) [conds.push('set_id = ?'), params.push(filter.setId)];
-    const where = conds.length > 0 ? ` WHERE ${conds.join(' AND ')}` : '';
-    const rows = this.#big(`SELECT ${OCC_COLS} FROM occurrence${where} ORDER BY id ASC`).all(...params) as Record<string, unknown>[];
-    return rows.map((r) => plain({ ...(r as unknown as OccurrenceRow), attempts: Number(r.attempts as bigint), placeholder: r.placeholder !== 0n }));
+    const f = filter ?? {};
+    const cols: [string, bigint | undefined][] = [
+      ['acquisition_id', f.acquisitionId],
+      ['file_id', f.fileId],
+      ['set_id', f.setId],
+    ];
+    const pairs = cols.filter((x): x is [string, bigint] => x[1] !== undefined);
+    const where = pairs.length > 0 ? ` WHERE ${pairs.map((x) => `${x[0]} = ?`).join(' AND ')}` : '';
+    const sql = `SELECT ${OCC_COLS} FROM occurrence${where} ORDER BY id ASC`;
+    const b = (r: Record<string, unknown>) => ({ attempts: Number(r.attempts as bigint), placeholder: r.placeholder !== 0n });
+    return this.#all<Record<string, unknown>>(sql, ...pairs.map((x) => x[1])).map((r) => ({ ...(r as unknown as OccurrenceRow), ...b(r) }));
   }
-
-  /** Returns all stored versions of a transcript (by `transcriptId` or `identity`) ordered deterministically by content hash without taking the writer lock (REQ-STO-018, REQ-STO-024).
-   * @pre Store is open.
-   * @post Returns plain `VersionDetailRow[]` with `fileSha256`, `setHash`, and `transcriptIdentity`.
-   * @undefinedBehaviour Throws if called after `close()`. */
+  /** Returns all stored versions of a transcript (by `transcriptId` or `identity`) ordered by content hash without taking the writer lock (REQ-STO-018, REQ-STO-024).
+   * @pre Store is open. @post Returns plain `VersionDetailRow[]` with `fileSha256`, `setHash`, and `transcriptIdentity`. @undefinedBehaviour Throws if closed. */
   getVersionsByTranscript(transcriptIdOrIdentity: bigint | string): VersionDetailRow[] {
     const col = typeof transcriptIdOrIdentity === 'bigint' ? 'v.transcript_id = ?' : 't.identity = ?';
     const sql = `SELECT v.id,v.transcript_id AS transcriptId,v.file_id AS fileId,v.set_id AS setId,sf.sha256 AS fileSha256,ss.set_hash AS setHash,t.identity AS transcriptIdentity FROM version v JOIN transcript t ON t.id = v.transcript_id LEFT JOIN source_file sf ON sf.id = v.file_id LEFT JOIN source_set ss ON ss.id = v.set_id WHERE ${col} ORDER BY COALESCE(sf.sha256, ss.set_hash) ASC, v.id ASC`;
-    return (this.#big(sql).all(transcriptIdOrIdentity) as Record<string, unknown>[]).map((r) => plain(r as unknown as VersionDetailRow));
+    return this.#all<VersionDetailRow>(sql, transcriptIdOrIdentity);
   }
-
-  /** Persists an order-independent RFC-0002 v1 `version_relation` row (`extends` or `divergent`) under the writer lock, returning any existing matching relation without duplicating it (REQ-DED-002..004, REQ-DED-011, REQ-STO-020, REQ-STO-101).
-   * @pre Store is open; `aVersionId` and `bVersionId` reference distinct versions of the same transcript.
-   * @post Normalizes `divergent` pairs so the smaller content key is `a`, computes RFC-0002 v1 `rowHash`, and inserts once idempotently.
-   * @undefinedBehaviour Throws if either version does not exist, lock is busy, or store is closed. */
+  /** Persists an order-independent RFC-0002 v1 `version_relation` row under the writer lock idempotently (REQ-DED-002..004, REQ-DED-011, REQ-STO-020, REQ-STO-101).
+   * @pre Store is open; both version IDs exist. @post Normalizes `divergent` pairs (`a < b`), computes v1 `rowHash`, and inserts once. @undefinedBehaviour Throws on missing version, busy lock, or closed DB. */
   insertVersionRelation(input: InsertVersionRelationInput): VersionRelationRow {
     return this.#tx(() => {
+      type VInfo = { id: bigint; identity: string; fileSha: SN; setHash: SN };
+      type VR = { id: bigint; rowHash: string; a: bigint; b: bigint; kind: RelKind; firstDiff: SN };
       const q =
         'SELECT v.id,t.identity,sf.sha256 AS fileSha,ss.set_hash AS setHash FROM version v JOIN transcript t ON t.id = v.transcript_id LEFT JOIN source_file sf ON sf.id = v.file_id LEFT JOIN source_set ss ON ss.id = v.set_id WHERE v.id = ?';
-      type VInfo = { id: bigint; identity: string; fileSha: SN; setHash: SN };
       const [rA, rB] = [this.#big(q).get(input.aVersionId) as VInfo | undefined, this.#big(q).get(input.bVersionId) as VInfo | undefined];
       if (!rA || !rB) throw new Error(`version not found for relation: ${input.aVersionId}, ${input.bVersionId}`);
-      const kStr = (v: VInfo): string => (v.fileSha ?? v.setHash) as string;
+      const kStr = (v: VInfo) => (v.fileSha ?? v.setHash) as string;
       const kObj = (v: VInfo) => (v.fileSha !== null ? { file: v.fileSha } : { set: v.setHash as string });
       const [va, vb] = input.kind === 'divergent' && kStr(rB) < kStr(rA) ? [rB, rA] : [rA, rB];
       const [aKey, bKey, firstDiff] = [kStr(va), kStr(vb), input.firstDiff ?? null];
       const form = { v: 1, transcript: input.transcriptIdentity ?? va.identity, a: kObj(va), b: kObj(vb), kind: input.kind, first_diff: firstDiff };
       const rowHash = hash.hashCanonicalJson(form);
-      const existing = this.#big('SELECT id,row_hash AS rowHash,a,b,kind,first_diff AS firstDiff FROM version_relation WHERE row_hash = ?').get(rowHash) as
-        | { id: bigint; rowHash: string; a: bigint; b: bigint; kind: RelKind; firstDiff: SN }
-        | undefined;
+      const selSql = 'SELECT id,row_hash AS rowHash,a,b,kind,first_diff AS firstDiff FROM version_relation WHERE row_hash = ?';
+      const existing = this.#big(selSql).get(rowHash) as VR | undefined;
       if (existing) return plain({ ...existing, aKey, bKey });
-      const insSql = 'INSERT INTO version_relation (row_hash,a,b,kind,first_diff) VALUES (?,?,?,?,?)';
-      const id = BigInt(this.#big(insSql).run(rowHash, va.id, vb.id, input.kind, firstDiff).lastInsertRowid);
+      const ins = this.#big('INSERT INTO version_relation (row_hash,a,b,kind,first_diff) VALUES (?,?,?,?,?)');
+      const id = BigInt(ins.run(rowHash, va.id, vb.id, input.kind, firstDiff).lastInsertRowid);
       return { id, rowHash, a: va.id, b: vb.id, aKey, bKey, kind: input.kind, firstDiff };
     });
   }
 
-  /** Lists persisted `version_relation` rows (optionally scoped to one `transcriptId`) without taking the writer lock (REQ-DED-004, REQ-DED-011, REQ-STO-024).
-   * @pre Store is open.
-   * @post Returns plain `VersionRelationRow[]` with resolved content keys `aKey`/`bKey` ordered deterministically.
-   * @undefinedBehaviour Throws if called after `close()`. */
+  /** Lists persisted `version_relation` rows (optionally for one `transcriptId`) without taking the writer lock (REQ-DED-004, REQ-DED-011, REQ-STO-024).
+   * @pre Store is open. @post Returns plain `VersionRelationRow[]` ordered by `(aKey, bKey, id)`. @undefinedBehaviour Throws if closed. */
   listVersionRelations(transcriptId?: bigint): VersionRelationRow[] {
     const where = transcriptId !== undefined ? ' WHERE va.transcript_id = ?' : '';
     const sql = `SELECT vr.id,vr.row_hash AS rowHash,vr.a,vr.b,COALESCE(sfa.sha256,ssa.set_hash) AS aKey,COALESCE(sfb.sha256,ssb.set_hash) AS bKey,vr.kind,vr.first_diff AS firstDiff FROM version_relation vr JOIN version va ON va.id = vr.a JOIN version vb ON vb.id = vr.b LEFT JOIN source_file sfa ON sfa.id = va.file_id LEFT JOIN source_set ssa ON ssa.id = va.set_id LEFT JOIN source_file sfb ON sfb.id = vb.file_id LEFT JOIN source_set ssb ON ssb.id = vb.set_id${where} ORDER BY aKey ASC, bKey ASC, vr.id ASC`;
-    const rows = (transcriptId !== undefined ? this.#big(sql).all(transcriptId) : this.#big(sql).all()) as Record<string, unknown>[];
-    return rows.map((r) => plain(r as unknown as VersionRelationRow));
+    return transcriptId !== undefined ? this.#all<VersionRelationRow>(sql, transcriptId) : this.#all<VersionRelationRow>(sql);
   }
 
-  /** Persists an order-independent RFC-0002 v1 `observation` row under the writer lock, deduplicating by canonical `row_hash` (REQ-DED-008, REQ-DED-009, REQ-DED-012, REQ-STO-020, REQ-STO-101).
-   * @pre Store is open; any `recordIds` or `fileIds` exist in `record` or `source_file`; `detail` satisfies `canonicalJson`.
-   * @post Computes RFC-0002 v1 `rowHash` over sorted record row hashes and file hashes and inserts once idempotently.
-   * @undefinedBehaviour Throws if a referenced ID is missing, `detail` fails canonical JSON, lock is busy, or store is closed. */
+  /** Persists an order-independent RFC-0002 v1 `observation` row under the writer lock idempotently (REQ-DED-008, REQ-DED-009, REQ-DED-012, REQ-STO-020, REQ-STO-101).
+   * @pre Store is open; referenced IDs exist; `detail` is valid canonical JSON. @post Deduplicates by v1 `rowHash` over sorted record/file hashes. @undefinedBehaviour Throws on missing ID, bad `detail`, busy lock, or closed DB. */
   insertObservation(input: InsertObservationInput): ObservationRow {
     return this.#tx(() => {
       const cmpBig = (a: bigint, b: bigint) => (a < b ? -1 : a > b ? 1 : 0);
       const [recIds, fileIds] = [[...new Set(input.recordIds ?? [])].sort(cmpBig), [...new Set(input.fileIds ?? [])].sort(cmpBig)];
-      const lookup = (sql: string, ids: bigint[], col: string, label: string) =>
-        ids
-          .map((id) => {
-            const row = this.#db.prepare(sql).get(id) as Record<string, string> | undefined;
-            if (!row) throw new Error(`${label} not found for observation: ${id}`);
-            return row[col];
-          })
-          .sort(cmpLex);
-      const recHashes = lookup('SELECT row_hash FROM record WHERE id = ?', recIds, 'row_hash', 'record');
-      const fileHashes = lookup('SELECT sha256 FROM source_file WHERE id = ?', fileIds, 'sha256', 'source_file');
+      const getVal = (sql: string, id: bigint, label: string) => {
+        const row = this.#db.prepare(sql).get(id) as Record<string, string> | undefined;
+        if (!row) throw new Error(`${label} not found for observation: ${id}`);
+        return Object.values(row)[0];
+      };
+      const recHashes = recIds.map((id) => getVal('SELECT row_hash FROM record WHERE id = ?', id, 'record')).sort(cmpLex);
+      const fileHashes = fileIds.map((id) => getVal('SELECT sha256 FROM source_file WHERE id = ?', id, 'source_file')).sort(cmpLex);
       const rowHash = hash.hashCanonicalJson({ v: 1, kind: input.kind, records: recHashes, files: fileHashes, detail: input.detail });
       const existing = this.#big(`SELECT ${OBS_COLS} FROM observation WHERE row_hash = ?`).get(rowHash) as RawObsRow | undefined;
       if (existing) return parseObs(existing);
       const [recJson, fileJson, detJson] = [hash.canonicalJson(recIds.map(String)), hash.canonicalJson(fileIds.map(String)), hash.canonicalJson(input.detail)];
-      const id = BigInt(
-        this.#big('INSERT INTO observation (row_hash,kind,record_ids,file_ids,detail) VALUES (?,?,?,?,?)').run(rowHash, input.kind, recJson, fileJson, detJson)
-          .lastInsertRowid,
-      );
+      const ins = this.#big('INSERT INTO observation (row_hash,kind,record_ids,file_ids,detail) VALUES (?,?,?,?,?)');
+      const id = BigInt(ins.run(rowHash, input.kind, recJson, fileJson, detJson).lastInsertRowid);
       return { id, rowHash, kind: input.kind, recordIds: recIds, fileIds, detail: { ...input.detail } };
     });
   }
 
   /** Lists persisted `observation` rows optionally filtered by `kind` or `fileId` without taking the writer lock (REQ-DED-008, REQ-DED-009, REQ-DED-012, REQ-STO-024).
-   * @pre Store is open.
-   * @post Returns matching plain `ObservationRow[]` ordered by `id ASC`.
-   * @undefinedBehaviour Throws if called after `close()`. */
+   * @pre Store is open. @post Returns matching plain `ObservationRow[]` ordered by `id ASC`. @undefinedBehaviour Throws if closed. */
   listObservations(filter?: { readonly kind?: string; readonly fileId?: bigint }): ObservationRow[] {
-    const sql =
-      filter?.kind !== undefined ? `SELECT ${OBS_COLS} FROM observation WHERE kind = ? ORDER BY id ASC` : `SELECT ${OBS_COLS} FROM observation ORDER BY id ASC`;
-    const parsed = ((filter?.kind !== undefined ? this.#big(sql).all(filter.kind) : this.#big(sql).all()) as RawObsRow[]).map(parseObs);
-    return filter?.fileId !== undefined ? parsed.filter((o) => o.fileIds.includes(filter.fileId as bigint)) : parsed;
+    const sql = `SELECT ${OBS_COLS} FROM observation${filter?.kind !== undefined ? ' WHERE kind = ?' : ''} ORDER BY id ASC`;
+    const rows = (filter?.kind !== undefined ? this.#all<RawObsRow>(sql, filter.kind) : this.#all<RawObsRow>(sql)).map(parseObs);
+    return filter?.fileId !== undefined ? rows.filter((o) => o.fileIds.includes(filter.fileId as bigint)) : rows;
   }
-
   /** Lists all stored `source_file` metadata rows without taking the writer lock for offline verification (REQ-STO-011, REQ-STO-024).
-   * @pre Store is open.
-   * @post Returns plain `SourceFileRow[]` ordered by `id ASC`.
-   * @undefinedBehaviour Throws if called after `close()`. */
+   * @pre Store is open. @post Returns plain `SourceFileRow[]` ordered by `id ASC`. @undefinedBehaviour Throws if closed. */
   listSourceFiles(): SourceFileRow[] {
     const sql = 'SELECT id,sha256,size,format,line_based AS lineBased,line_count AS lineCount,bom FROM source_file ORDER BY id ASC';
-    const map = (r: Record<string, unknown>): SourceFileRow => {
-      const a = { id: r.id as bigint, sha256: r.sha256 as string, size: Number(r.size as bigint), format: r.format as string };
-      return { ...a, lineBased: r.lineBased !== 0n, lineCount: Number(r.lineCount as bigint), bom: r.bom !== 0n };
-    };
-    return (this.#big(sql).all() as Record<string, unknown>[]).map(map);
+    const b = (r: Record<string, unknown>) => ({
+      size: Number(r.size as bigint),
+      lineBased: r.lineBased !== 0n,
+      lineCount: Number(r.lineCount as bigint),
+      bom: r.bom !== 0n,
+    });
+    return this.#all<Record<string, unknown>>(sql).map((r) => ({ ...(r as unknown as SourceFileRow), ...b(r) }));
   }
-
-  /** Lists all stored `record` rows joined with their source file/set hashes without taking the writer lock for offline verification (REQ-PRV-015, REQ-STO-024).
-   * @pre Store is open.
-   * @post Returns plain `RecordWithSourceRow[]` ordered by `id ASC`.
-   * @undefinedBehaviour Throws if called after `close()`. */
+  /** Lists all stored `record` rows joined with their source file/set hashes without taking the writer lock (REQ-PRV-015, REQ-STO-024).
+   * @pre Store is open. @post Returns plain `RecordWithSourceRow[]` ordered by `id ASC`. @undefinedBehaviour Throws if closed. */
   listAllRecords(): RecordWithSourceRow[] {
-    const cols = RECORD_COLS.split(',')
-      .map((c) => `r.${c}`)
-      .join(',');
-    const sql = `SELECT ${cols},sf.sha256 AS fileSha256,ss.set_hash AS setHash FROM record r JOIN version v ON v.id = r.version_id LEFT JOIN source_file sf ON sf.id = v.file_id LEFT JOIN source_set ss ON ss.id = v.set_id ORDER BY r.id ASC`;
-    return (this.#big(sql).all() as Record<string, unknown>[]).map((r) => plain({ ...(r as unknown as RecordWithSourceRow), seq: Number(r.seq as bigint) }));
+    const sql = `SELECT ${RECORD_COLS.replace(/(^|,)/g, '$1r.')},sf.sha256 AS fileSha256,ss.set_hash AS setHash FROM record r JOIN version v ON v.id = r.version_id LEFT JOIN source_file sf ON sf.id = v.file_id LEFT JOIN source_set ss ON ss.id = v.set_id ORDER BY r.id ASC`;
+    return this.#all<Record<string, unknown>>(sql).map((r) => ({ ...(r as unknown as RecordWithSourceRow), seq: Number(r.seq as bigint) }));
+  }
+  /** Reads lock-free session versions, source-set members, unassigned files, and custody hashes for RFC-0002 manifests (REQ-PRV-022, REQ-DED-008, REQ-STO-024).
+   * @pre Store is open. @post Returns sorted plain `ManifestData` without modifying the DB or taking the writer lock. @undefinedBehaviour Throws if closed. */
+  listManifestData(): ManifestData {
+    const svSql =
+      'SELECT t.session_id AS sessionId,t.id AS transcriptId,t.identity,v.id AS versionId,v.file_id AS fileId,sf.sha256 AS fileSha256,sf.size AS fileSize,v.set_id AS setId,ss.set_hash AS setHash FROM version v JOIN transcript t ON t.id = v.transcript_id LEFT JOIN source_file sf ON sf.id = v.file_id LEFT JOIN source_set ss ON ss.id = v.set_id ORDER BY t.session_id ASC,t.identity ASC,COALESCE(sf.sha256,ss.set_hash) ASC';
+    const smSql =
+      'SELECT sm.set_id AS setId,sm.file_id AS fileId,sm.role,sf.sha256,sf.size FROM source_set_member sm JOIN source_file sf ON sf.id = sm.file_id ORDER BY sm.set_id ASC,sm.role ASC';
+    const uaSql =
+      'SELECT sha256 FROM source_file WHERE id NOT IN (SELECT file_id FROM version WHERE file_id IS NOT NULL) AND id NOT IN (SELECT sm.file_id FROM source_set_member sm JOIN version v ON v.set_id = sm.set_id) ORDER BY sha256 ASC';
+    const [toN, num] = [(v: unknown) => (v === null ? null : Number(v as bigint)), (v: unknown) => Number(v as bigint)];
+    const sessionVersions = this.#all<Record<string, unknown>>(svSql).map((r) => ({ ...(r as unknown as ManifestSessionVersion), fileSize: toN(r.fileSize) }));
+    const setMembers = this.#all<Record<string, unknown>>(smSql).map((r) => ({ ...(r as unknown as ManifestData['setMembers'][number]), size: num(r.size) }));
+    const [unassignedFiles, acquisitionHashes] = [colStrs(this.#db, uaSql), colStrs(this.#db, 'SELECT row_hash FROM acquisition ORDER BY row_hash ASC')];
+    const occurrenceHashes = colStrs(this.#db, 'SELECT row_hash FROM occurrence ORDER BY row_hash ASC');
+    return { sessionVersions, setMembers, unassignedFiles, acquisitionHashes, occurrenceHashes };
   }
 }

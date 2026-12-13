@@ -5,7 +5,7 @@ import { antigravityAdapter } from '../adapters/antigravity.ts';
 import { claudeCodeAdapter, parseJsonObjectBounded, scanSecrets } from '../adapters/claude-code.ts';
 import { codexAdapter } from '../adapters/codex.ts';
 import { cursorCliAdapter } from '../adapters/cursor-cli.ts';
-import { capSourceValue, hashBytes, hashCanonicalJson, splitLines } from '../provenance/hash.ts';
+import { capSourceValue, hashBytes, hashCanonicalJson, SHA256_HEX_RE, splitLines } from '../provenance/hash.ts';
 import type * as S from '../store/index.ts';
 import { parseForeignSqliteInWorkerSync, type SqliteSourceSetBytes, type SqliteWorkerOptions, type SqliteWorkerSuccess } from './sqlite-worker.ts';
 
@@ -31,7 +31,7 @@ export type SecretScanReport = Ro<{ patternListVersion: string; counts: RecN; to
 export type RouteJsonlResult = Ro<{ adapter: SN; matchedLine: NN; linesTested: number }>;
 export type SafeReadResult = Ro<{ ok: boolean; bytes?: Uint8Array; reason?: string }>;
 export type WalkOptions = Ro<{ libraryDir?: string; maxDepth?: number; fsOps?: AcquisitionFsOps }>;
-export type VersionRelationSummary = Ro<{ transcriptIdentity: string; a: string; b: string; kind: 'extends' | 'divergent'; firstDiff: NN }>;
+export type VersionRelationSummary = Ro<{ transcriptIdentity: string; a: string; b: string; kind: 'extends' | 'divergent'; firstDiff: NN | string }>;
 export type IngestFileSecretSummary = Ro<{ relPath: string; fileSha256: string; patternListVersion: string; counts: RecN; total: number }>;
 type PR1 = Ro<{ lineNo: number; byteOffset: number; recordSha256: string; kind: string; role: 'user' | 'assistant' | 'tool' | 'system' | 'harness' | 'none' }>;
 type PR2 = Ro<{ naturalKey: SN; tsRaw: SN; tsUtc: SN; tsPrecision: S.TimestampPrecision; tsZoneSource: S.ZoneSource; tsSource: S.TimeSource }>;
@@ -106,6 +106,7 @@ const DEFAULT_FS: AcquisitionFsOps = { ...fsA, ...fsB, readSync: fs.readSync };
 const normSegs = (p: string): string[] => p.split(/[\\/]/).filter((x) => x !== '' && x !== '.');
 const isDbMember = (b: string): boolean => b.endsWith('.db') || b.endsWith('.db-wal') || b.endsWith('.db-shm') || b.endsWith('.db-journal');
 const capStr = (v: SN): SN => (v !== null && Buffer.byteLength(v, 'utf8') >= 64 ? capSourceValue(v) : v);
+const capNk = (v: string): string => (Buffer.byteLength(v, 'utf8') === 64 && SHA256_HEX_RE.test(v) ? v : capSourceValue(v));
 const hexStr = (s: string): string => Buffer.from(s, 'utf8').toString('hex');
 const dec = (kind: ClaimKind, adapter: SN, rule: string, outcome: string): ClaimDecision => ({ kind, adapter, rule, outcome });
 const hasKeys = (o: RecU, ...ks: string[]): boolean => ks.every((k) => Object.hasOwn(o, k));
@@ -149,7 +150,7 @@ export function classifyPath(relPath: string, absPath: string, siblings?: Readon
   const sc = (ad: string, r: string): ClaimDecision => mk('sidecar', ad, r);
   const tc = (r: string): ClaimDecision => dec('transcript-candidate', null, r, 'transcript candidate (JSON Lines router)');
   if (base === 'journal.jsonl' && p2 === 'workflows' && p3 === 'subagents') return sc(cc, '**/subagents/workflows/*/journal.jsonl');
-  if (base.endsWith('.meta.json') && s.slice(0, -1).includes('subagents')) return sc(cc, '**/subagents/**/*.meta.json');
+  if (base.endsWith('.meta.json') && segs.slice(0, -1).includes('subagents')) return sc(cc, '**/subagents/**/*.meta.json');
   if (base.endsWith('.txt') && p1 === 'tool-results') return sc(cc, '**/tool-results/*.txt');
   if ((base === 'meta.json' || base === 'prompt_history.json') && siblings?.has('store.db')) return sc(cu, `${base} beside a store.db`);
   if ((base === 'meta.json' || base === 'usage.json') && siblings?.has('session.sqlite')) return sc(cu, `${base} beside a session.sqlite`);
@@ -282,6 +283,14 @@ function compareVersions(transcriptIdentity: string, s1: string, b1: Uint8Array,
   const [a, b] = b1.byteLength < b2.byteLength ? [s1, s2] : [s2, s1];
   return { transcriptIdentity, a, b, kind: 'extends', firstDiff: null };
 }
+type RecMap = ReadonlyMap<string, string>;
+function compareSetVersions(transcriptIdentity: string, s1: string, m1: RecMap, s2: string, m2: RecMap): VersionRelationSummary {
+  const isSub = (a: RecMap, b: RecMap) => a.size < b.size && [...a].every(([k, v]) => b.get(k) === v);
+  if (isSub(m1, m2)) return { transcriptIdentity, a: s1, b: s2, kind: 'extends', firstDiff: null };
+  if (isSub(m2, m1)) return { transcriptIdentity, a: s2, b: s1, kind: 'extends', firstDiff: null };
+  const diff = [...new Set([...m1.keys(), ...m2.keys()])].sort(cmpByte).find((k) => m1.get(k) !== m2.get(k)) ?? null;
+  return { transcriptIdentity, a: s1 < s2 ? s1 : s2, b: s1 < s2 ? s2 : s1, kind: 'divergent', firstDiff: diff };
+}
 function insertParsed(store: S.LibraryStore, versionId: bigint, parsed: ParsedTranscriptResult, r: ParsedRecord): S.RecordRow {
   const m1 = { sessionId: capStr(r.sessionId), agentId: capStr(r.agentId), isSidechain: r.isSidechain, parentUuid: capStr(r.parentUuid) };
   const m2 = { logicalParentUuid: capStr(r.logicalParentUuid), messageId: capStr(r.messageId), requestId: capStr(r.requestId), model: capStr(r.model) };
@@ -303,14 +312,11 @@ function sourceSetRole(relPath: string): { base: string; role: 'db' | 'wal' | 's
 function scanNewLineSecrets(bytes: Uint8Array, stored: S.StoreSourceFileResult, full: SecretScanReport, maxBytes: number): SecretScanReport | null {
   if (stored.deduplicated || stored.newLineCount === 0) return null;
   if (stored.newLineCount === stored.lineCount) return full.total > 0 ? full : null;
-  const pending = new Set(stored.newLineHashes);
-  const counts: Record<string, number> = {};
+  const [pending, counts] = [new Set(stored.newLineHashes), {} as Record<string, number>];
   let total = 0;
   for (const l of splitLines(bytes).lines) {
-    if (!pending.delete(l.sha256) || l.bytes.byteLength > maxBytes) continue;
-    const text = tryOr<SN>(() => UTF8_FATAL.decode(l.bytes), null);
-    if (text === null) continue;
-    for (const [k, n] of Object.entries(scanSecrets(text).counts)) [counts[k], total] = [(counts[k] ?? 0) + n, total + n];
+    const text = pending.delete(l.sha256) && l.bytes.byteLength <= maxBytes ? tryOr<SN>(() => UTF8_FATAL.decode(l.bytes), null) : null;
+    if (text !== null) for (const [k, n] of Object.entries(scanSecrets(text).counts)) [counts[k], total] = [(counts[k] ?? 0) + n, total + n];
   }
   return total > 0 ? { patternListVersion: full.patternListVersion, counts, total } : null;
 }
@@ -324,21 +330,11 @@ function runIngestEntries(
   absRoot: string,
 ): IngestResult {
   const startedUtc = tryOr(() => JSON.parse(started.entryJson) as { utc?: string }, {}).utc ?? new Date().toISOString();
-  const a1 = { started: `${started.seq}:${started.entryHash}`, startedUtc, method, host: options.context.host, os: process.platform, osVersion: os.release() };
-  const a2 = { osUser: options.context.osUser, root: absRoot, zone: tryOr(() => Intl.DateTimeFormat().resolvedOptions().timeZone, 'UTC') || 'UTC' };
-  const a3 = {
-    custodian: 'unspecified',
-    credentialOptIn: Boolean(options.credentialOptIn),
-    toolVersion: options.context.toolVersion,
-    buildHash: options.context.buildHash,
-  };
-  const a4 = {
-    runtime: options.context.runtime,
-    sqlite: process.versions.sqlite ?? '',
-    zlib: process.versions.zlib ?? '',
-    icu: process.versions.icu ?? '',
-    tzdata: process.versions.tz ?? '',
-  };
+  const [v, cx] = [process.versions, options.context];
+  const a1 = { started: `${started.seq}:${started.entryHash}`, startedUtc, method, host: cx.host, os: process.platform, osVersion: os.release() };
+  const a2 = { osUser: cx.osUser, root: absRoot, zone: tryOr(() => Intl.DateTimeFormat().resolvedOptions().timeZone, 'UTC') || 'UTC' };
+  const a3 = { custodian: 'unspecified', credentialOptIn: Boolean(options.credentialOptIn), toolVersion: cx.toolVersion, buildHash: cx.buildHash };
+  const a4 = { runtime: cx.runtime, sqlite: v.sqlite ?? '', zlib: v.zlib ?? '', icu: v.icu ?? '', tzdata: v.tz ?? '' };
   const acq = store.insertAcquisition({ ...a1, ...a2, ...a3, ...a4 });
   const [files, versions, records, links] = [[] as S.StoreSourceFileResult[], [] as S.VersionRow[], [] as S.RecordRow[], [] as DerivedLink[]];
   const [secretReport, observations] = [[] as IngestFileSecretSummary[], [] as (ParseObservation & Ro<{ fileSha256?: string }>)[]];
@@ -347,7 +343,7 @@ function runIngestEntries(
     new Map<string, Map<string, Uint8Array>>(),
     new Map<string, Map<string, [string, string, number]>>(),
   ];
-  const [fileIdBySha, setIdByOcc, touchedTr] = [new Map<string, bigint>(), new Map<number, bigint>(), new Set<string>()];
+  const [setIdByOcc, touchedTr] = [new Map<number, bigint>(), new Set<string>()];
   const [adapters, toolIds, agentIds, knownIds] = [
     options.adapters ?? [claudeCodeAdapter, codexAdapter, antigravityAdapter, cursorCliAdapter],
     new Set<string>(),
@@ -366,8 +362,11 @@ function runIngestEntries(
   const [outRefs, patVer, lim] = [[] as { from: string; outPath: string }[], { v: '1.0.0' }, options.limits ?? DEFAULT_PARSE_LIMITS];
   const persistObs = (kind: string, detail: Ro<Record<string, unknown>>, fileIds: readonly bigint[] = [], recordIds: readonly bigint[] = []) =>
     store.insertObservation({ kind, detail, fileIds, recordIds });
+  const persistParsedObs = (obsList: readonly ParseObservation[], fileId: bigint, bySeq: ReadonlyMap<number, bigint>) => {
+    for (const obs of obsList)
+      persistObs(obs.kind, obs.detail, [fileId], obs.lineNo !== undefined && bySeq.has(obs.lineNo) ? [bySeq.get(obs.lineNo) as bigint] : []);
+  };
   const noId = (e: WalkedEntry, o: string, r: string, f: S.StoreSourceFileResult, d: DMap, ad: SN, av: SN = null): IngestOccurrence => {
-    fileIdBySha.set(f.sha256, f.fileId);
     observations.push({ kind: 'no-identity', detail: d, fileSha256: f.sha256 });
     persistObs('no-identity', {}, [f.fileId]);
     return mkOcc(e, o, r, null, f, ad, av);
@@ -419,7 +418,6 @@ function runIngestEntries(
     }
     const stored = store.storeSourceFile({ bytes, format: 'jsonl', lineBased: true });
     files.push(stored);
-    fileIdBySha.set(stored.sha256, stored.fileId);
     const routed = routeJsonlBytes(bytes, { limits: lim, adapters });
     const adapter = routed.adapter ? adapters.find((a) => a.name === routed.adapter) : undefined;
     if (!adapter) return noId(e, 'stored', c.rule, stored, { reason: routed.adapter ? 'no-adapter' : 'unmatched' }, routed.adapter);
@@ -459,10 +457,7 @@ function runIngestEntries(
         recBySeq.set(ins.seq, ins.id);
       }
     }
-    for (const obs of parsed.observations) {
-      const recId = obs.lineNo !== undefined ? recBySeq.get(obs.lineNo) : undefined;
-      persistObs(obs.kind, obs.detail, [stored.fileId], recId !== undefined ? [recId] : []);
-    }
+    persistParsedObs(parsed.observations, stored.fileId, recBySeq);
     return mkOcc(e, 'stored', c.rule, null, stored, parsed.adapter, parsed.adapterVersion);
   });
   for (const [, setInfo] of sqlSets) {
@@ -513,6 +508,7 @@ function runIngestEntries(
     if (storedPairs.some((x) => !x.stored.deduplicated) && parsed.secrets.total > 0)
       secretReport.push({ relPath: dbMember.entry.relPath, fileSha256: dbStored.sha256, ...parsed.secrets });
     if (parsed.identity === null) {
+      for (const obs of parsed.observations) persistObs(obs.kind, obs.detail, [dbStored.fileId]);
       if (!parsed.observations.some((o) => o.kind === 'no-identity')) {
         observations.push({ kind: 'no-identity', detail: { adapter: parsed.adapter }, fileSha256: dbStored.sha256 });
         persistObs('no-identity', {}, [dbStored.fileId]);
@@ -520,67 +516,72 @@ function runIngestEntries(
       continue;
     }
     knownIds.add(parsed.identity);
+    touchedTr.add(parsed.identity);
     if (parsed.adapter === 'cursor-cli') idByDir.set(path.posix.dirname(dbMember.entry.relPath), parsed.identity);
     const sess = store.upsertSession(parsed.harness, parsed.sessionNativeId ?? parsed.identity);
     const ver = store.ensureTranscriptAndVersion({ sessionId: sess.id, identity: parsed.identity, setId });
-    if (!store.getRecordsByVersion(ver.id).some((r) => r.adapter === parsed.adapter && r.adapterVersion === parsed.adapterVersion)) {
+    const existingSetRecs = store.getRecordsByVersion(ver.id);
+    const setRecBySeq = new Map<number, bigint>(existingSetRecs.map((r) => [r.seq, r.id]));
+    if (!existingSetRecs.some((r) => r.adapter === parsed.adapter && r.adapterVersion === parsed.adapterVersion)) {
       versions.push(ver);
-      for (const r of parsed.records) records.push(insertParsed(store, ver.id, parsed, r));
+      for (const r of parsed.records) {
+        const ins = insertParsed(store, ver.id, parsed, r);
+        records.push(ins);
+        setRecBySeq.set(ins.seq, ins.id);
+      }
     }
+    persistParsedObs(parsed.observations, dbStored.fileId, setRecBySeq);
   }
   for (let i = 0; i < entries.length; i += 1) {
     const [e, o] = [entries[i], occurrences[i]];
     const o1 = { acquisitionId: acq.id, fileId: o.fileId, setId: setIdByOcc.get(i) ?? null, path: o.relPath, type: o.type, linkTarget: o.linkTarget };
-    const o2 = { linkCount: o.linkCount, outcome: o.outcome, reason: o.reason ?? o.rule, sizeStart: e.size, sizeEnd: e.size, hashStart: o.fileSha256 };
-    const o3 = {
-      hashCopy: o.fileSha256,
-      hashEnd: o.fileSha256,
-      attempts: o.fileId !== null ? 1 : 0,
-      mtime: e.mtimeNs,
-      owner: e.uid !== null ? String(e.uid) : null,
-    };
-    const o4 = { mode: e.mode, osFileId: e.ino, osVolumeId: e.dev, placeholder: false, adapter: o.adapter, adapterVersion: o.adapterVersion };
-    store.insertOccurrence({ ...o1, ...o2, ...o3, ...o4 });
+    const isOsErr = o.outcome === 'unreadable' || (e.type === 'dir' && e.skipReason !== null);
+    const o2 = { linkCount: o.linkCount, outcome: o.outcome, reason: o.reason ?? o.rule, reasonIsOsError: isOsErr, sizeStart: e.size, sizeEnd: e.size };
+    const o3 = { hashStart: o.fileSha256, hashCopy: o.fileSha256, hashEnd: o.fileSha256, attempts: o.fileId !== null ? 1 : 0, mtime: e.mtimeNs };
+    const o4 = { owner: e.uid !== null ? String(e.uid) : null, mode: e.mode, osFileId: e.ino, osVolumeId: e.dev, placeholder: false };
+    store.insertOccurrence({ ...o1, ...o2, ...o3, ...o4, adapter: o.adapter, adapterVersion: o.adapterVersion });
   }
   const relations: VersionRelationSummary[] = [];
+  const forPairs = <T>(a: readonly T[], fn: (x: T, y: T) => void) => {
+    for (let i = 0; i < a.length; i += 1) for (let j = i + 1; j < a.length; j += 1) fn(a[i], a[j]);
+  };
+  const saveRel = (id: string, vi: S.VersionDetailRow, vj: S.VersionDetailRow, si: string, rel: VersionRelationSummary) => {
+    relations.push(rel);
+    const [aVersionId, bVersionId] = rel.a === si ? [vi.id, vj.id] : [vj.id, vi.id];
+    const firstDiff = rel.firstDiff !== null ? String(rel.firstDiff) : null;
+    store.insertVersionRelation({ transcriptIdentity: id, aVersionId, bVersionId, kind: rel.kind, firstDiff });
+  };
   for (const id of [...touchedTr].sort(cmpByte)) {
-    const allVers = store.getVersionsByTranscript(id).filter((v) => v.fileId !== null && v.fileSha256 !== null);
-    const cached = trBytes.get(id);
-    const bytesBySha = new Map<string, Uint8Array>();
-    for (const v of allVers) {
-      const sha = v.fileSha256 as string;
-      bytesBySha.set(sha, cached?.get(sha) ?? store.rebuildSourceFile(v.fileId as bigint));
-    }
-    for (let i = 0; i < allVers.length; i += 1) {
-      for (let j = i + 1; j < allVers.length; j += 1) {
-        const [[vi, vj], [si, sj]] = [
-          [allVers[i], allVers[j]],
-          [allVers[i].fileSha256 as string, allVers[j].fileSha256 as string],
-        ];
-        const rel = compareVersions(id, si, bytesBySha.get(si) as Uint8Array, sj, bytesBySha.get(sj) as Uint8Array);
-        relations.push(rel);
-        const [aVersionId, bVersionId] = rel.a === si ? [vi.id, vj.id] : [vj.id, vi.id];
-        const firstDiff = rel.firstDiff !== null ? String(rel.firstDiff) : null;
-        store.insertVersionRelation({ transcriptIdentity: id, aVersionId, bVersionId, kind: rel.kind, firstDiff });
-      }
-    }
-    const byNk = new Map<string, { recId: bigint; fileId: bigint; sha: string }[]>();
+    const allVers = store.getVersionsByTranscript(id);
+    const [fileVers, setVers] = [
+      allVers.filter((v) => v.fileId !== null && v.fileSha256 !== null),
+      allVers.filter((v) => v.setId !== null && v.setHash !== null),
+    ];
+    const [cached, bytesBySha] = [trBytes.get(id), new Map<string, Uint8Array>()];
+    for (const v of fileVers) bytesBySha.set(v.fileSha256 as string, cached?.get(v.fileSha256 as string) ?? store.rebuildSourceFile(v.fileId as bigint));
+    forPairs(fileVers, (vi, vj) => {
+      const [si, sj] = [vi.fileSha256 as string, vj.fileSha256 as string];
+      saveRel(id, vi, vj, si, compareVersions(id, si, bytesBySha.get(si) as Uint8Array, sj, bytesBySha.get(sj) as Uint8Array));
+    });
+    const setRecMaps = new Map(setVers.map((v) => [v.id, new Map(store.getRecordsByVersion(v.id).map((r) => [r.locator, r.recordSha256 ?? r.rowHash]))]));
+    forPairs(setVers, (vi, vj) => {
+      const [si, sj] = [vi.setHash as string, vj.setHash as string];
+      saveRel(id, vi, vj, si, compareSetVersions(id, si, setRecMaps.get(vi.id) as RecMap, sj, setRecMaps.get(vj.id) as RecMap));
+    });
+    const byNk = new Map<string, { recId: bigint; fileId: bigint | null; sha: string }[]>();
     for (const v of allVers) {
       for (const r of store.getRecordsByVersion(v.id)) {
         if (r.naturalKey === null || r.recordSha256 === null) continue;
-        const list = byNk.get(r.naturalKey) ?? [];
-        list.push({ recId: r.id, fileId: v.fileId as bigint, sha: r.recordSha256 });
-        byNk.set(r.naturalKey, list);
+        byNk.set(r.naturalKey, [...(byNk.get(r.naturalKey) ?? []), { recId: r.id, fileId: v.fileId, sha: r.recordSha256 }]);
       }
     }
     for (const [nk, list] of byNk) {
-      if (new Set(list.map((x) => x.sha)).size > 1)
-        persistObs(
-          'same-id',
-          { natural_key: capSourceValue(nk) },
-          list.map((x) => x.fileId),
-          list.map((x) => x.recId),
-        );
+      const detail = { natural_key: capNk(nk) };
+      forPairs(list, (x, y) => {
+        if (x.sha === y.sha) return;
+        const fids = [x.fileId, y.fileId].filter((z): z is bigint => z !== null);
+        persistObs('same-id', detail, fids, [x.recId, y.recId]);
+      });
     }
     const p = id.split(':');
     if (p[0] === 'claude-code' && p.length === 3 && p[2] !== 'main') {
@@ -620,10 +621,10 @@ function runIngestEntries(
   return { ...r1, acquisitionId: acq.id, observations, relations, links, secretReport, entryCapExceeded: false };
 }
 
-/** Ingests a directory into `LibraryStore` with entry-cap enforcement, custody logging, read-only acquisition, routing, parsing, preserved files, and secret reporting (RFC-0002 REQ-PRV-001..057, REQ-DED-001, REQ-DED-005, REQ-SEC-050..081; RFC-0003 REQ-ING-002..023, REQ-SEC-101..107).
- * @pre `store` is an open `LibraryStore`; `rootDir` names the chosen acquisition root; `options.context` supplies custody runtime metadata.
- * @post Commits `ingest-started` before reading any entry, counts entries before reading any file (failing with `ingest-failed` and storing nothing when `entryCap` is exceeded), leaves the source tree untouched, stores claimed files and preserved files, continues past per-file failures, and commits the outcome custody entry.
- * @undefinedBehaviour Records unreadable, TOCTOU-swapped, or unparseable files in `occurrences` without aborting remaining files; throws only if `store` itself cannot commit custody entries. */
+/** Ingests a directory into `LibraryStore` under the writer lock with entry-cap enforcement, custody logging, read-only acquisition, routing, parsing, preserved files, and secret reporting (RFC-0002 REQ-STO-020, REQ-PRV-001..057, REQ-DED-001..012, REQ-SEC-050..081; RFC-0003 REQ-ING-002..023, REQ-SEC-101..107).
+ * @pre `store` is an open `LibraryStore` with no other active writer lock; `rootDir` names the chosen acquisition root; `options.context` supplies custody runtime metadata.
+ * @post Acquires the writer lock for the acquisition, commits `ingest-started` before reading any entry, counts entries before reading any file (failing with `ingest-failed` and storing nothing when `entryCap` is exceeded), leaves the source tree untouched, persists acquisitions, occurrences, files, versions, relations, observations, and commits the outcome custody entry.
+ * @undefinedBehaviour Throws immediately if another writer holds the library lock (`REQ-STO-020`); records unreadable, TOCTOU-swapped, or unparseable files in `occurrences` without aborting remaining files. */
 export function ingestDirectory(store: S.LibraryStore, rootDir: string, options: IngestOptions): IngestResult {
   return store.withWriteLock(() => {
     const [absRoot, cap] = [path.resolve(rootDir), options.entryCap ?? 1_000_000];
@@ -638,10 +639,10 @@ export function ingestDirectory(store: S.LibraryStore, rootDir: string, options:
   });
 }
 
-/** Ingests a single file into `LibraryStore` using the same library-dir exclusion, claim, routing, safe-read, preservation, and custody pipeline as `ingestDirectory` (RFC-0002 REQ-PRV-001, REQ-PRV-011, REQ-PRV-031, REQ-PRV-033, REQ-SEC-053; RFC-0003 REQ-ING-003, REQ-ING-004, REQ-ING-023).
- * @pre `store` is an open `LibraryStore`; `filePath` names the target file; `options.context` supplies custody runtime metadata.
- * @post Commits `ingest-started` and outcome custody entries, skips files inside `options.libraryDir` without opening them, classifies and safely reads `filePath` without modifying it, stores bytes and parsed records or `no-identity`/`preserved` observations as applicable, and returns `IngestResult`.
- * @undefinedBehaviour Records excluded, library-dir, unclaimed, unreadable, or TOCTOU-swapped files in `occurrences` without mutating the source file. */
+/** Ingests a single file into `LibraryStore` under the writer lock using the same library-dir exclusion, claim, routing, safe-read, preservation, and custody pipeline as `ingestDirectory` (RFC-0002 REQ-STO-020, REQ-PRV-001, REQ-PRV-011, REQ-PRV-031, REQ-PRV-033, REQ-SEC-053; RFC-0003 REQ-ING-003, REQ-ING-004, REQ-ING-023).
+ * @pre `store` is an open `LibraryStore` with no other active writer lock; `filePath` names the target file; `options.context` supplies custody runtime metadata.
+ * @post Acquires the writer lock, commits `ingest-started` and outcome custody entries, skips files inside `options.libraryDir` without opening them, persists acquisitions, occurrences, files, versions, relations, and observations without modifying `filePath`, and returns `IngestResult`.
+ * @undefinedBehaviour Throws immediately if another writer holds the library lock (`REQ-STO-020`); records excluded, library-dir, unclaimed, unreadable, or TOCTOU-swapped files in `occurrences` without mutating the source file. */
 export function ingestFile(store: S.LibraryStore, filePath: string, options: IngestOptions): IngestResult {
   return store.withWriteLock(() => {
     const [absPath, ops] = [path.resolve(filePath), options.fsOps ?? DEFAULT_FS];
