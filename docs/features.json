@@ -332,7 +332,7 @@
       "title": "Update checks: schedule, modes, off switches, first-run notice and About view (RFC-0010)",
       "requirements": ["REQ-UPD-001", "REQ-UPD-002", "REQ-UPD-003", "REQ-UPD-004", "REQ-UPD-005", "REQ-UPD-006", "REQ-UPD-015"],
       "status": "failing",
-      "note": "PR #131 (6b11c80) landed update-scheduler.test.ts and update-network.test.ts unit coverage; stays failing until Settings, First-run and About UI screens (Wave 5F-4) and apps/desktop/test/e2e/update-off-switch.test.ts (Wave 5F-5b) land.",
+      "note": "PR #131 (6b11c80) landed update-scheduler.test.ts and update-network.test.ts unit coverage; stays failing until Settings, First-run and About UI screens (Wave 5F-4) and apps/desktop/test/e2e/update-off-switch.test.ts (Wave 5F-5b) land (v0.1).",
       "tests": ["apps/desktop/test/update-scheduler.test.ts", "apps/desktop/test/e2e/update-off-switch.test.ts"]
     },
     {
@@ -340,7 +340,7 @@
       "title": "Install routes: automatic restart, notify route, waiting for writing jobs, failures and resumed downloads (RFC-0010)",
       "requirements": ["REQ-UPD-007", "REQ-UPD-008", "REQ-UPD-009", "REQ-UPD-010", "REQ-UPD-011", "REQ-UPD-012", "REQ-UPD-013", "REQ-UPD-019"],
       "status": "failing",
-      "note": "PR #131 (6b11c80) landed update-install.test.ts, signed-build.test.ts, update-scheduler.test.ts and update-network.test.ts unit coverage; stays failing until desktop update controls and apps/desktop/test/e2e/update.test.ts (Wave 5F-4/5F-5b) land.",
+      "note": "PR #131 (6b11c80) landed update-install.test.ts, signed-build.test.ts, update-scheduler.test.ts and update-network.test.ts unit coverage; stays failing until desktop update controls and apps/desktop/test/e2e/update.test.ts (Wave 5F-4/5F-5b) land (v0.1).",
       "tests": ["apps/desktop/test/update-install.test.ts", "apps/desktop/test/e2e/update.test.ts"]
     },
     {
@@ -348,7 +348,7 @@
       "title": "The CLI never checks for, downloads or installs updates (RFC-0010)",
       "requirements": ["REQ-UPD-014"],
       "status": "failing",
-      "note": "PR #131 (6b11c80) added a scheduler CLI-mode guard unit assertion; stays failing until packages/cli/test/integration/no-update.test.ts and packaged --cli mode (Wave 5F-5/5F-6) land.",
+      "note": "PR #131 (6b11c80) added a scheduler CLI-mode guard unit assertion; stays failing until packages/cli/test/integration/no-update.test.ts and packaged --cli mode (Wave 5F-5/5F-6) land (v0.1).",
       "tests": ["packages/cli/test/integration/no-update.test.ts"]
     },
     {
@@ -356,7 +356,7 @@
       "title": "Release feed: manifest, signature file, one embedded key, key changes and release notes (RFC-0010)",
       "requirements": ["REQ-UPD-016", "REQ-UPD-017", "REQ-UPD-018", "REQ-SEC-311", "REQ-SEC-312", "REQ-SEC-315"],
       "status": "failing",
-      "note": "PR #131 (6b11c80) landed update-verify.test.ts and signed-build.test.ts covering 4 of 6 requirements; stays failing until REQ-UPD-016, REQ-UPD-018 and release-workflow feed tests (Wave 5F-6) land.",
+      "note": "PR #131 (6b11c80) landed update-verify.test.ts and signed-build.test.ts covering 4 of 6 requirements; stays failing until REQ-UPD-016, REQ-UPD-018 and release-workflow feed tests (Wave 5F-6) land (v0.1).",
       "tests": ["tools/repo-check/test/update-feed.test.ts", "tools/repo-check/test/release-workflow.test.ts"]
     },
     {
@@ -364,7 +364,7 @@
       "title": "Update process network confinement: one process, two hosts, fixed headers, timeouts, no DNS-over-HTTPS (RFC-0010)",
       "requirements": ["REQ-SEC-300", "REQ-SEC-301", "REQ-SEC-302", "REQ-SEC-303", "REQ-SEC-309", "REQ-SEC-310", "REQ-SEC-313", "REQ-SEC-314"],
       "status": "failing",
-      "note": "PR #131 (6b11c80) landed update-network.test.ts and REQ-SEC-309 Biome lint rules in typecheck-lint-format.test.ts; stays failing until live Electron utilityProcess and configureHostResolver wiring, packaging REQ-SEC-303 and OS-level network accounting E2E (Wave 5F-5b/5F-6) land.",
+      "note": "PR #131 (6b11c80) landed update-network.test.ts and REQ-SEC-309 Biome lint rules in typecheck-lint-format.test.ts; stays failing until live Electron utilityProcess and configureHostResolver wiring, packaging REQ-SEC-303 and OS-level network accounting E2E (Wave 5F-5b/5F-6) land (v0.1).",
       "tests": ["apps/desktop/test/update-network.test.ts"]
     },
     {
@@ -372,7 +372,7 @@
       "title": "Update verification: signed manifest, versions, file hashes, owner-only update directory, local install only (RFC-0010)",
       "requirements": ["REQ-SEC-304", "REQ-SEC-305", "REQ-SEC-306", "REQ-SEC-316", "REQ-SEC-308"],
       "status": "failing",
-      "note": "PR #131 (6b11c80) landed update-verify.test.ts (REQ-SEC-304..306), update-network.test.ts (REQ-SEC-316) and update-install.test.ts (REQ-SEC-308); stays failing until cleanupStaleUpdates is wired into main-process startup (REQ-SEC-316) and local-installer E2E (REQ-SEC-308, Wave 5F-5b) lands.",
+      "note": "PR #131 (6b11c80) landed update-verify.test.ts (REQ-SEC-304..306), update-network.test.ts (REQ-SEC-316) and update-install.test.ts (REQ-SEC-308); stays failing until cleanupStaleUpdates is wired into main-process startup (REQ-SEC-316) and local-installer E2E (REQ-SEC-308, Wave 5F-5b) lands (v0.1).",
       "tests": ["apps/desktop/test/update-verify.test.ts"]
     },
     {
@@ -824,7 +824,7 @@
         "REQ-UI-033"
       ],
       "status": "failing",
-      "note": "PR #133 (5e8f179) landed renderer core unit tests in apps/desktop/test/session-view.test.ts (55 of 67 requirements traced); stays failing until browser token/geometry/performance tests and apps/desktop/test/e2e/session-view.test.ts (Wave 5F-4/5F-5) land.",
+      "note": "PR #133 (5e8f179) landed renderer core unit tests in apps/desktop/test/session-view.test.ts (55 of 67 requirements traced); stays failing until browser token/geometry/performance tests and apps/desktop/test/e2e/session-view.test.ts (Wave 5F-4/5F-5) land (v0.1).",
       "tests": ["apps/desktop/test/session-view.test.ts", "apps/desktop/test/e2e/session-view.test.ts"]
     },
     {
@@ -851,7 +851,7 @@
         "REQ-UI-038"
       ],
       "status": "failing",
-      "note": "PR #133 (5e8f179) landed apps/desktop/test/provenance-band.test.ts (16 of 18 requirements traced); stays failing until REQ-UI-005, REQ-UI-109 and apps/desktop/test/e2e/provenance-band.test.ts (Wave 5F-4/5F-5) land.",
+      "note": "PR #133 (5e8f179) landed apps/desktop/test/provenance-band.test.ts (16 of 18 requirements traced); stays failing until REQ-UI-005, REQ-UI-109 and apps/desktop/test/e2e/provenance-band.test.ts (Wave 5F-4/5F-5) land (v0.1).",
       "tests": ["apps/desktop/test/provenance-band.test.ts", "apps/desktop/test/e2e/provenance-band.test.ts"]
     },
     {
@@ -1427,7 +1427,7 @@
         "REQ-LOG-036"
       ],
       "status": "failing",
-      "note": "PR #100 (80d06d1) and PR #132 (6c545b8) landed logging.test.ts, logging-events.test.ts and cli-logging.test.ts (34 of 41 requirements traced); stays failing until the remaining 7 requirements and packages/core/test/integration/log-files.test.ts land.",
+      "note": "PR #100 (80d06d1) and PR #132 (6c545b8) landed logging.test.ts, logging-events.test.ts and cli-logging.test.ts, which with packages/cli/test/cli.test.ts trace 34 of 41 requirements; stays failing until the remaining 7 requirements and packages/core/test/integration/log-files.test.ts land (v0.1).",
       "tests": ["packages/core/test/logging.test.ts", "packages/core/test/integration/log-files.test.ts"]
     },
     {
