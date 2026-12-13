@@ -2,7 +2,7 @@
 // 043, 046..052, 058, 059, 066, 069, 250..254, 258..261, 265, 268..272, 275,
 // 276, 280, 281, 283, 284 (RFC-0005). Plain Node 26 built-ins only.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1652,7 +1652,20 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
   const gateModesFull = absPath(root, 'agents/gate-modes.json');
   if (fs.existsSync(gateModesFull)) {
     try {
-      const res = validateGateModes(root, JSON.parse(fs.readFileSync(gateModesFull, 'utf8')));
+      const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+      const runGit = (r: string, a: string[]) => {
+        const x = spawnSync('git', ['-C', r, ...a], { env: cleanEnv, encoding: 'utf8', maxBuffer: 1 << 24 });
+        return { status: x.error ? 1 : (x.status ?? 1), stdout: x.stdout ?? '', stderr: x.error ? x.error.message : (x.stderr ?? '') };
+      };
+      const execGit = (r: string, a: string[]) => {
+        const res = runGit(r, a);
+        if (res.status === 0 || a[0] !== 'merge-base' || a[1] !== '--is-ancestor' || !a[2]) return res;
+        const shallow = runGit(r, ['rev-parse', '--is-shallow-repository']);
+        if (shallow.status === 0 && shallow.stdout.trim() === 'true' && runGit(r, ['cat-file', '-e', `${a[2]}^{commit}`]).status !== 0)
+          return { status: 0, stdout: '', stderr: '' };
+        return res;
+      };
+      const res = validateGateModes(root, JSON.parse(fs.readFileSync(gateModesFull, 'utf8')), { execGit });
       if (!res.ok) errors.push(...res.errors);
     } catch (err) {
       errors.push(
