@@ -66,7 +66,7 @@ test('REQ-HRN-240: --print-launchd prints valid read-only plist with RFC-0014 ke
       new RegExp(`<key>Label</key>\\s*<string>${LAUNCHD_LABEL}</string>`),
       /<key>ProgramArguments<\/key>\s*<array>\s*<string>\/opt\/node\/bin\/node<\/string>\s*<string>\/opt\/node\/lib\/node_modules\/npm\/bin\/npm-cli\.js<\/string>\s*<string>run<\/string>\s*<string>harness:scheduled<\/string>\s*<\/array>/,
       /<key>WorkingDirectory<\/key>/,
-      /<key>EnvironmentVariables<\/key>[\s\S]*<key>PATH<\/key>\s*<string>\/opt\/node\/bin:\/usr\/bin:\/opt\/homebrew\/bin:\/Users\/fixture-user\/\.local\/bin<\/string>/,
+      /<key>EnvironmentVariables<\/key>[\s\S]*<key>PATH<\/key>\s*<string>\/opt\/node\/bin:\/usr\/bin:\/opt\/homebrew\/bin:\/Users\/fixture-user\/\.local\/bin:\/bin:\/usr\/sbin:\/sbin<\/string>/,
       /<key>StartCalendarInterval<\/key>\s*<dict>\s*<key>Hour<\/key>\s*<integer>10<\/integer>\s*<key>Minute<\/key>\s*<integer>17<\/integer>\s*<\/dict>/,
       /<key>StandardOutPath<\/key>\s*<string>[^<]+\/viewsesh\/harness-eval\/scheduled\.log<\/string>/,
       /<key>StandardErrorPath<\/key>\s*<string>[^<]+\/viewsesh\/harness-eval\/scheduled\.log<\/string>/,

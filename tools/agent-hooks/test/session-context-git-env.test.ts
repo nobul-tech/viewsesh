@@ -43,7 +43,12 @@ test('REQ-HRN-244 session-context tests run under a git hook environment write n
   fs.rmSync(path.join(leaked, 'viewsesh'), { recursive: true, force: true });
   assert.deepEqual(listTree(gitDir), before);
 
-  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', SESSION_CONTEXT_TESTS], { cwd: sentinel, env: childEnv, encoding: 'utf8', timeout: 120_000 });
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', SESSION_CONTEXT_TESTS], {
+    cwd: sentinel,
+    env: childEnv,
+    encoding: 'utf8',
+    timeout: 120_000,
+  });
   assert.equal(r.status, 0, `session-context tests failed under the hook environment:\n${r.stdout}\n${r.stderr}`);
   const added = listTree(gitDir).filter((p) => !before.includes(p));
   assert.deepEqual(added, [], `session-context tests wrote into the hook repository common git directory: ${added.join(', ')}`);

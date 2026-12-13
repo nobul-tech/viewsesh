@@ -262,7 +262,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-241 | 0014 | `tools/harness-eval/test/scheduled.test.ts`, `tools/harness-eval/test/status.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-242 | 0014 | `tools/harness-eval/test/scheduled.test.ts`, `tools/harness-eval/test/status.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-243 | 0014 | `tools/harness-eval/test/status.test.ts` |
-| REQ-HRN-244 | 0014 | `tools/agent-hooks/test/session-context.test.ts` |
+| REQ-HRN-244 | 0014 | `tools/agent-hooks/test/session-context-git-env.test.ts`, `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-247 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-248 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-249 | 0014 | `tools/harness-eval/test/status.test.ts`, `tools/repo-check/test/workflows.test.ts` |
