@@ -19,7 +19,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     down.
   - #134 (`d994285`, 65ce-1 / 717a-58): removed the quadratic
     `out.join('')` from `makeMarkerBuf` in the core export renderer, with
-    `render-perf.test.ts`.
+    `render-perf.test.ts`. Its compliance review led to issue #135 (`v0.1`):
+    its two Antigravity subagent commits carry an `agent` equal to their
+    `Agent-Session`, which RFC-0007 `REQ-HRN-103` does not allow.
   - Mission 65ce-2 (717a-57): recorded `D65ce-001` to `006`
     (`docs/decisions.md` v1.49, `docs/design-principles.md` v1.41) and
     returned `F-ING-006` to `failing` (`D65ce-005`), leaving 43 passing and
