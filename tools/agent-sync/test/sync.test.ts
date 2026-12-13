@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { runSync } from '../src/sync.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -1334,4 +1335,39 @@ test('REQ-HRN-262 validates agents/gate-modes.json via validateGateModes in sync
     assertFail(runSync(dir, { check: false }), `sync ${label}`, needles);
     assertFail(runSync(dir, { check: true }), `--check ${label}`, needles);
   }
+});
+
+test('REQ-HRN-262 allows historical since SHA beyond shallow clone boundary while still validating gate-modes schema', (t) => {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+  const git = (cwd: string, args: string[]) => {
+    const r = spawnSync('git', ['-C', cwd, ...args], { env, encoding: 'utf8' });
+    assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+    return (r.stdout ?? '').trim();
+  };
+  const src = createFixtureRepo(t, baseTree());
+  git(src, ['init', '-b', 'main']);
+  git(src, ['add', '.']);
+  git(src, ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.com', 'commit', '-q', '-m', 'c1']);
+  const c1 = git(src, ['rev-parse', 'HEAD']);
+  const validGate = JSON.stringify({
+    'test-first': 'observe',
+    mutation: 'enforce',
+    decisions: { 'test-first': { since: c1, 'decide-after': { 'feature-prs': 10 } } },
+  });
+  fs.writeFileSync(path.join(src, 'agents/gate-modes.json'), validGate, 'utf8');
+  assert.equal(runSync(src, { check: false }).ok, true);
+  git(src, ['add', '.']);
+  git(src, ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.com', 'commit', '-q', '-m', 'c2']);
+  const shallow = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-shallow-sync-'));
+  t.after(() => fs.rmSync(shallow, { recursive: true, force: true, maxRetries: 5 }));
+  const cl = spawnSync('git', ['clone', '--depth', '1', pathToFileURL(src).href, shallow], { env, encoding: 'utf8' });
+  assert.equal(cl.status, 0, cl.stderr);
+  assert.equal(git(shallow, ['rev-parse', '--is-shallow-repository']), 'true');
+  assert.equal(runSync(shallow, { check: true }).ok, true);
+  fs.writeFileSync(
+    path.join(shallow, 'agents/gate-modes.json'),
+    JSON.stringify({ 'test-first': 'observe', mutation: 'enforce', decisions: { 'test-first': { since: c1, 'decide-after': { 'bad-trigger': 1 } } } }),
+    'utf8',
+  );
+  assertFail(runSync(shallow, { check: true }), 'shallow bad trigger', ['REQ-HRN-262', 'test-first']);
 });
