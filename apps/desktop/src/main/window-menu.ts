@@ -121,7 +121,7 @@ export function buildApplicationMenuTemplate(options: BuildMenuOptions): readonl
   const cmd = (id: string, label: string, acc?: string): MenuItemSpec => ({ id, label, ...(acc ? { accelerator: acc } : {}), click: () => onCommand(id) });
   const roles = (names: string): MenuItemSpec[] => names.split(' ').map((role) => ({ role }));
   const top = (label: string, submenu: readonly MenuItemSpec[], role?: string): MenuItemSpec => ({
-    label: isMac ? label.replace('&', '') : label,
+    label: isMac ? label.replaceAll('&', '') : label,
     ...(role ? { role } : {}),
     submenu,
   });
