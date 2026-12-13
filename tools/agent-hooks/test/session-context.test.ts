@@ -8,6 +8,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { cleanGitEnv } from '../src/agy-hook.ts';
+import * as sessionContext from '../src/session-context.ts';
 import { main } from '../src/session-context.ts';
 
 const EMAIL = 'alice.smith' + '@' + 'corp-mail.io';
@@ -199,4 +200,90 @@ test('REQ-HRN-244 session-context prints offline harness status from status.json
   assert.ok(stale.stdout.length > 0 && stale.stdout.length < 10000);
   assert.ok(stale.stdout.includes('Harness status (age 3d):'), `expected stale age; got:\n${stale.stdout}`);
   assert.ok(stale.stdout.includes('stale (>1d)') && stale.stdout.includes('npm run harness:status'), `expected stale refresh notice; got:\n${stale.stdout}`);
+});
+
+test('REQ-HRN-288 session-context checks node_modules presence and lockfile staleness in under 10 ms and emits factual npm ci status line when missing or stale', (t) => {
+  const mkLock = (pkgs: Record<string, Record<string, unknown>>, lockfileVersion = 3): string =>
+    JSON.stringify({ name: '@viewsesh/test', version: '0.0.0', lockfileVersion, requires: true, packages: pkgs }, null, 2) + '\n';
+  const rootPkgs: Record<string, Record<string, unknown>> = {
+    '': { name: '@viewsesh/test', version: '0.0.0' },
+    'node_modules/pkg-a': { version: '1.0.0', resolved: 'https://registry.npmjs.org/pkg-a/-/pkg-a-1.0.0.tgz', integrity: 'sha512-aaa' },
+    'node_modules/pkg-opt': { version: '2.0.0', optional: true, os: ['win32'], cpu: ['x64'], integrity: 'sha512-opt' },
+    'tools/demo': { name: '@viewsesh/demo', version: '0.0.0' },
+  };
+  const hiddenPkgs: Record<string, Record<string, unknown>> = {
+    'node_modules/pkg-a': { version: '1.0.0', resolved: 'https://registry.npmjs.org/pkg-a/-/pkg-a-1.0.0.tgz', integrity: 'sha512-aaa' },
+    'tools/demo': { name: '@viewsesh/demo', version: '0.0.0' },
+  };
+
+  // 1. Missing node_modules/ with package-lock.json present -> factual npm ci status line across harnesses.
+  const root = setupRepo(t, 'sc-deps-', { 'package-lock.json': mkLock(rootPkgs) });
+  const ccMissing = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'd1', cwd: root });
+  assert.deepEqual([ccMissing.exitCode, ccMissing.stderr], [0, '']);
+  assert.ok(ccMissing.stdout.includes('npm ci') && ccMissing.stdout.includes('node_modules'), `expected missing node_modules line; got:\n${ccMissing.stdout}`);
+  assert.ok(ccMissing.stdout.length < 10000);
+  assert.doesNotMatch(ccMissing.stdout, BOOSTER_RE);
+  const curMissing = runMain(['--via', 'cursor'], {
+    hook_event_name: 'sessionStart',
+    cursor_version: '0.50.0',
+    conversation_id: 'd2',
+    workspace_roots: [root],
+  });
+  assert.ok(String((JSON.parse(curMissing.stdout) as { additional_context: string }).additional_context).includes('npm ci'));
+  const agyMissing = runMain(['--via', 'agy'], { hookEventName: 'SessionStart', conversationId: 'd3', rootConversationId: 'd3', cwd: root });
+  assert.ok(String((JSON.parse(agyMissing.stdout) as { injectSteps: Array<{ systemMessage: string }> }).injectSteps[0].systemMessage).includes('npm ci'));
+
+  // 2. Empty node_modules/ (missing .package-lock.json) -> npm ci status line.
+  fs.mkdirSync(path.join(root, 'node_modules'), { recursive: true });
+  const noHidden = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'd4', cwd: root });
+  assert.ok(noHidden.stdout.includes('npm ci') && noHidden.stdout.includes('.package-lock.json'));
+
+  // 3. Malformed node_modules/.package-lock.json -> npm ci status line.
+  const hiddenPath = path.join(root, 'node_modules', '.package-lock.json');
+  fs.writeFileSync(hiddenPath, '{ invalid json\n');
+  const badHidden = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'd5', cwd: root });
+  assert.ok(badHidden.stdout.includes('npm ci'));
+
+  // 4. Stale node_modules/.package-lock.json (version/integrity mismatch or extraneous package) -> npm ci status line.
+  fs.writeFileSync(
+    hiddenPath,
+    mkLock({
+      ...hiddenPkgs,
+      'node_modules/pkg-a': { version: '0.9.0', resolved: 'https://registry.npmjs.org/pkg-a/-/pkg-a-0.9.0.tgz', integrity: 'sha512-old' },
+    }),
+  );
+  assert.ok(runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'd6', cwd: root }).stdout.includes('npm ci'));
+  fs.writeFileSync(hiddenPath, mkLock({ ...hiddenPkgs, 'node_modules/extra': { version: '1.0.0', integrity: 'sha512-ext' } }));
+  assert.ok(runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'd7', cwd: root }).stdout.includes('npm ci'));
+
+  // 5. Matching lockfiles (ignoring root "" and uninstalled optional: true entries) -> no npm ci line.
+  fs.writeFileSync(hiddenPath, mkLock(hiddenPkgs));
+  const matched = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'd8', cwd: root });
+  assert.deepEqual([matched.exitCode, matched.stderr], [0, '']);
+  assert.equal(matched.stdout.includes('npm ci'), false, `matching lockfile must emit no npm ci warning; got:\n${matched.stdout}`);
+
+  // 6. Repo without package-lock.json -> no npm ci line.
+  const noLockRoot = setupRepo(t, 'sc-nolock-', { 'docs/features.json': '{"features":[]}' });
+  assert.equal(runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'd9', cwd: noLockRoot }).stdout.includes('npm ci'), false);
+
+  // 7. Fast (<10 ms) checkDepsStatus helper on a realistic 160-package lockfile.
+  const checkDeps = (sessionContext as Record<string, unknown>).checkDepsStatus as ((dir: string) => string | null) | undefined;
+  assert.equal(typeof checkDeps, 'function', 'expected exported checkDepsStatus helper');
+  const bigRootPkgs: Record<string, Record<string, unknown>> = { '': { name: 'big', version: '0.0.0' } };
+  const bigHiddenPkgs: Record<string, Record<string, unknown>> = {};
+  for (let i = 0; i < 160; i++) {
+    const entry = { version: `1.0.${i}`, resolved: `https://registry.npmjs.org/p${i}/-/p${i}-1.0.${i}.tgz`, integrity: `sha512-hash${i}` };
+    bigRootPkgs[`node_modules/p${i}`] = entry;
+    bigHiddenPkgs[`node_modules/p${i}`] = entry;
+  }
+  const bigRoot = setupRepo(t, 'sc-big-', { 'package-lock.json': mkLock(bigRootPkgs), 'node_modules/.package-lock.json': mkLock(bigHiddenPkgs) });
+  checkDeps(bigRoot); // warm
+  const times: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    const t0 = performance.now();
+    assert.equal(checkDeps(bigRoot), null);
+    times.push(performance.now() - t0);
+  }
+  times.sort((a, b) => a - b);
+  assert.ok(times[2] < 10, `expected median checkDepsStatus < 10 ms on 160-package lockfile, got ${times[2].toFixed(3)} ms`);
 });

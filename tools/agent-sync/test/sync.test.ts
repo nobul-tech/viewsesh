@@ -380,9 +380,9 @@ test('REQ-HRN-281 generates read-only compliance-verifier subagents in .claude/a
   assert.ok(cursor.includes('Verify compliance with RFCs, settled decisions and design principles.'), 'Cursor compliance-verifier keeps prompt body');
 });
 
-// REQ-HRN-272: .agents/hooks.json
+// REQ-HRN-286: .agents/hooks.json (supersedes REQ-HRN-272)
 
-test('REQ-HRN-272 generates .agents/hooks.json with two named blocks, bare commands, and exact hook structure', (t) => {
+test('REQ-HRN-286 generates .agents/hooks.json with two named blocks, zero Stop hooks, bare commands, and exact hook structure', (t) => {
   const dir = createFixtureRepo(t, baseTree());
   const r = runSync(dir, { check: false });
   assert.equal(r.ok, true, `expected sync to succeed; errors: ${r.errors.join('\n')}`);
@@ -448,17 +448,12 @@ test('REQ-HRN-272 generates .agents/hooks.json with two named blocks, bare comma
           ],
         },
       ],
-      Stop: [
-        {
-          type: 'command',
-          command: 'node ../tools/agent-hooks/src/check-on-stop.ts --via agy',
-          timeout: 60,
-        },
-      ],
     },
   });
 
-  // Every command is bare with no POSIX shell syntax.
+  // Every command is bare with no POSIX shell syntax and zero Stop hooks.
+  const harnessBlock = parsed['viewsesh-harness'] as Record<string, unknown>;
+  assert.equal(Object.hasOwn(harnessBlock, 'Stop'), false, 'viewsesh-harness must contain zero Stop hooks');
   const commands: string[] = [];
   const collectCommands = (value: unknown): void => {
     if (Array.isArray(value)) {
@@ -471,7 +466,7 @@ test('REQ-HRN-272 generates .agents/hooks.json with two named blocks, bare comma
     }
   };
   collectCommands(parsed);
-  assert.equal(commands.length, 6);
+  assert.equal(commands.length, 5);
   for (const cmd of commands) {
     assert.match(cmd, /^node \.\.\/tools\/agent-hooks\/src\/[a-z-]+\.ts --via agy$/);
     assert.doesNotMatch(cmd, /[;&|$`'"\\<>()]/, `command must hold no POSIX shell syntax: ${cmd}`);

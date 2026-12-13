@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import * as agyHook from '../src/agy-hook.ts';
 import { cleanGitEnv, hasViaAgy, normalizeAgyInput } from '../src/agy-hook.ts';
 import { runCheckOnStop } from '../src/check-on-stop.ts';
 import { main as corpusGuardMain } from '../src/corpus-guard.ts';
@@ -89,13 +90,14 @@ function runMainCapture(
   return { exitCode, stdout, stderr };
 }
 
-// ---------------------------------------------------------------- REQ-HRN-273 normalization
+// ---------------------------------------------------------------- REQ-HRN-287 normalization
 
-test('REQ-HRN-273 normalizeAgyInput normalizes recorded Antigravity camelCase payloads into the shared hook shape', () => {
+test('REQ-HRN-287 normalizeAgyInput normalizes recorded Antigravity camelCase payloads into the shared hook shape without Stop helpers', () => {
   assert.equal(hasViaAgy(['--via', 'agy']), true);
   assert.equal(hasViaAgy(['--via=agy']), true);
   assert.equal(hasViaAgy(['--hook', '--via', 'agy']), true);
   assert.equal(hasViaAgy(['--via', 'claude']), false);
+  assert.equal('agyStopContinue' in agyHook, false, 'agy-hook must export no Stop continuation helper (D717a-018)');
 
   const preTool = normalizeAgyInput(
     JSON.stringify({
@@ -119,6 +121,8 @@ test('REQ-HRN-273 normalizeAgyInput normalizes recorded Antigravity camelCase pa
   assert.equal(preTool.model, 'gemini-4-carbon-low');
   assert.equal(preTool.toolName, 'write_file');
   assert.equal(preTool.filePath, '/synthetic/repo/notes/out.md');
+  assert.equal('fullyIdle' in preTool, false, 'NormalizedAgyHookInput must omit Stop field fullyIdle');
+  assert.equal('continuationActive' in preTool, false, 'NormalizedAgyHookInput must omit Stop field continuationActive');
 
   const postTool = normalizeAgyInput(
     JSON.stringify({
@@ -133,20 +137,6 @@ test('REQ-HRN-273 normalizeAgyInput normalizes recorded Antigravity camelCase pa
   assert.equal(postTool.event, 'PostToolUse');
   assert.equal(postTool.result, 'Edited file successfully');
   assert.equal(postTool.filePath, '/synthetic/repo/docs/decisions.md');
-
-  const stop = normalizeAgyInput(
-    JSON.stringify({
-      hookEventName: 'Stop',
-      conversationId: 'conv-root-1',
-      rootConversationId: 'conv-root-1',
-      cwd: '/synthetic/repo',
-      fullyIdle: true,
-      continuationActive: false,
-    }),
-  );
-  assert.equal(stop.event, 'Stop');
-  assert.equal(stop.fullyIdle, true);
-  assert.equal(stop.continuationActive, false);
 
   const cmd = normalizeAgyInput(
     JSON.stringify({
