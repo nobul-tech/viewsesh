@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import { gitCommonDir, gitDir } from '../src/agy-hook.ts';
 import { main as testFirstMain } from '../src/test-first.ts';
 
 const [AT, SLASH, BSL] = ['@', '/', '\\'];
@@ -486,4 +487,34 @@ test('REQ-HRN-061 recognizes Claude Code PowerShell tool writes in observe and e
 
   assertAllowed(runMain(['--via', 'claude'], psPayload(enfRoot, `cat ${srcRel}`)), 'enforce PowerShell read-only');
   assert.equal(readLog(enfRoot).length, 1, 'read-only PowerShell command must not log');
+});
+
+test('REQ-HRN-061 REQ-HRN-273 ignores inherited GIT_* env vars including mixed-case Windows keys', (t) => {
+  const outer = makeRepo(t, { gateModes: modeJson('observe'), branch: 'feature/outer' });
+  const root = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/inner' });
+  const saved = {
+    GIT_DIR: process.env.GIT_DIR,
+    GIT_WORK_TREE: process.env.GIT_WORK_TREE,
+    Git_Index_File: process.env.Git_Index_File,
+    GIT_PREFIX: process.env.GIT_PREFIX,
+  };
+  process.env.GIT_DIR = path.join(outer, '.git');
+  process.env.GIT_WORK_TREE = outer;
+  process.env.Git_Index_File = path.join(outer, '.git', 'index');
+  process.env.GIT_PREFIX = '';
+  try {
+    assert.equal(gitDir(root), path.resolve(root, '.git'));
+    assert.equal(gitCommonDir(root), path.resolve(root, '.git'));
+    assertDenied(
+      runMain(['--via', 'claude'], claudeFile(root, 'Write', path.join(root, 'tools/demo/src/app.ts'))),
+      false,
+      'tools/demo/src/app.ts',
+      'enforce under GIT_*',
+    );
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
 });
