@@ -41,8 +41,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     `rfc-writer` 400,000 to 600,000, `code-agent` 240,000 to 360,000 and
     `session-commander` 180,000 to 270,000.
   - #141 (mission 65ce-4 follow-up): `D65ce-013` (placeholder files count
-    toward a budget being hit) raises `doc-reviewer` 200,000 to 300,000 and
-    `mission-commander` 300,000 to 450,000 (RFC-0005 v1.16), and
+    toward a budget being hit) raises `doc-reviewer` 200,000 to 300,000,
+    `mission-commander` 300,000 to 450,000, `researcher` 150,000 to 225,000
+    and `code-reviewer` 120,000 to 180,000 (RFC-0005 v1.16), and
     `session-context` prints failing features before the progress entry, so
     a cut at its 14,700-character point drops progress text
     (`REQ-HRN-290`).

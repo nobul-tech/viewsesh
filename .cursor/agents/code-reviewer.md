@@ -149,5 +149,5 @@ request or commit range before merge.
 - **Search on demand:** Look up cited `D*` IDs in `docs/decisions.md`, risk
   tiers in `rfcs/0015-agentic-development.md`, and sibling RFC references via
   `rfcs/README.md` and `docs/engineering/rfc-summary.md`.
-- **Budget (120,000 chars):** Keep `{diff}` and claimed requirement sections
+- **Budget (180,000 chars):** Keep `{diff}` and claimed requirement sections
   within the remaining room in `docs/engineering/context-profiles.md`.
