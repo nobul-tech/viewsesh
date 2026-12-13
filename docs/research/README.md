@@ -9,6 +9,7 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 [docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
 agents reading this repository.
 
+v1.23 (2026-12-13): row for 65ce-6 (mission 65ce-6-research-hidden-chars).
 v1.22 (2026-12-12): row for 717a-5 (mission 717a-5-age-gated-dep-research,
 verified by 2435-4-fact-verifier, doc-reviewed by 2435-5-doc-reviewer-note and
 2435-8-doc-reviewer-note); doc review 2435-9-doc-reviewer-readme added
@@ -145,6 +146,7 @@ counts the "adopt now" verdicts the verifier lowered.
 | [7141-80](7141-80-cursor-context.md) | 7141-80-cursor-context | 2026-12-09 | First live probe of what the Cursor agent CLI holds in context here: guides and rules loaded at start and on reading a file in each directory, the effect of `.cursor/cli.json` and `.cursorignore`, and the always-loaded size against RFC-0014's budget | no independent verifier; figures read from the probe outputs and counted on the files | none | [RFC-0014][rfc14] |
 | [40ff-1](40ff-1-agy-mech-mechanisms.md) | 40ff-1-agy-mech | 2026-12-10 | How Antigravity (App 2.0 and `agy` CLI 1.5.28) loads rules, includes and skills, runs hooks, defines subagents, enforces permissions and deny rules, exposes attestation signals and runs headless `-p` evaluations, from its docs and local probes | no independent verifier; every live claim checked against the fetched doc pages and probes 1 to 6; doc-reviewed | none | [RFC-0004][rfc4] v1.21, [RFC-0005][rfc5] v1.9, [RFC-0007][rfc7] v1.4, [RFC-0014][rfc14] v1.3; planned for [RFC-0008][rfc8] |
 | [717a-5](717a-5-age-gated-dep-updates.md) | 717a-5-age-gated-dep-research (delegates 2435-1 to 2435-3) | 2026-12-12 | Automating and enforcing 30-day age-gated dependency, runtime, CLI binary and GitHub Actions pin updates (REQ-SEC-151, D7141-070, D7141-080, D7141-094 and D7141-117): repository and RFC audit, live Dependabot, npm 12, Renovate, advisory API and upstream feed verification, target architecture and version-targeted RFC amendment proposals | 2435-4-fact-verifier: 50 / 4 / 1, the refuted claims corrected in v1.1 | none | none yet; planned for [RFC-0001][rfc1], [RFC-0004][rfc4], [RFC-0005][rfc5], [RFC-0007][rfc7], [RFC-0008][rfc8], [RFC-0012][rfc12], [RFC-0014][rfc14] and [RFC-0015][rfc15] |
+| [65ce-6](65ce-6-hidden-characters.md) | 65ce-6-research-hidden-chars | 2026-12-13 | One standard for hidden bidirectional and zero-width code points in tracked files (RFI 65ce-1-2, D65ce-012): what the repository holds at `e3a9fdb` (one literal, the generated UTF-8 BOM fixture), external practice (Trojan Source, Unicode UAX #9, UTR #36, UTS #39 and UTS #55, GitHub, Rust, GCC, Biome), the Claude Code Write and Edit tools' decoding of typed escapes, seven strategies and a recommendation (RFIs 65ce-6-1 and 65ce-6-2) | no independent verifier; the author re-ran each repository scan and the tool probe | none | none yet; for the RFC-0008 amendment RFI 65ce-1-2 proposed ([RFC-0008][rfc8], [RFC-0004][rfc4], [RFC-0005][rfc5]) |
 
 [decisions]: ../decisions.md
 [rfcs]: ../../rfcs/README.md
