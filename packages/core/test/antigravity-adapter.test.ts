@@ -162,19 +162,11 @@ test('REQ-SEC-059, REQ-SEC-060, REQ-SEC-061, REQ-SEC-084, REQ-SEC-085, REQ-SEC-0
     assert.equal((await fs.stat(srcDbPath)).mtimeMs, statBefore.mtimeMs);
 
     // REQ-SEC-059: read-only, ATTACH limit=0, query_only, trusted_schema=OFF, mmap_size=0, cell_size_check=ON
+    assert.deepEqual(asyncRes.hardening, { queryOnly: true, trustedSchema: false, mmapSize: 0, cellSizeCheck: true });
     const attachBlocked = parseForeignSqliteInWorkerSync({ db: dbBytes }, { workRoot, probeSql: "ATTACH DATABASE ':memory:' AS x" });
     assert.equal(attachBlocked.ok, false);
     const writeBlocked = parseForeignSqliteInWorkerSync({ db: dbBytes }, { workRoot, probeSql: 'CREATE TABLE evil (x INT)' });
     assert.equal(writeBlocked.ok, false);
-    const pragmaProbe = parseForeignSqliteInWorkerSync(
-      { db: dbBytes },
-      {
-        workRoot,
-        probeSql:
-          'SELECT CASE WHEN (SELECT query_only FROM pragma_query_only) = 1 AND (SELECT trusted_schema FROM pragma_trusted_schema) = 0 AND (SELECT mmap_size FROM pragma_mmap_size) = 0 THEN 1 ELSE (SELECT 1/0) END',
-      },
-    );
-    assert.equal(pragmaProbe.ok, true);
 
     // REQ-SEC-059 + REQ-PRV-006: WAL sidecar (-wal + -shm) opened strictly read-only
     const walDbPath = path.join(dir, 'wal.db');

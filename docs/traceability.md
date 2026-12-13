@@ -11,7 +11,7 @@ Generated from `rfcs/` and repository test files.
 | --- | --- | --- | --- | --- | --- |
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 8 | 230 |
-| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 78 | 120 |
+| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 80 | 118 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 46 | 2 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 92 | 80 | 12 |
@@ -259,7 +259,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-ING-031 | 0003 | `packages/core/test/antigravity-adapter.test.ts` |
 | REQ-ING-032 | 0003 | `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-ING-033 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts` |
-| REQ-ING-034 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-034 | 0003 | `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-ING-035 | 0003 | `packages/core/test/antigravity-adapter.test.ts` |
 | REQ-ING-036 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/codex-adapter.test.ts` |
 | REQ-ING-037 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts` |
@@ -334,6 +334,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-072 | 0002 | `packages/core/test/antigravity-adapter.test.ts` |
 | REQ-PRV-073 | 0002 | `packages/core/test/antigravity-adapter.test.ts` |
 | REQ-PRV-074 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts` |
+| REQ-PRV-076 | 0002 | `packages/core/test/antigravity-adapter.test.ts` |
 | REQ-PRV-084 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-PRV-092 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts` |
 | REQ-PTH-002 | 0013 | `packages/core/test/paths.test.ts` |
@@ -360,6 +361,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-058 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts` |
 | REQ-SEC-059 | 0002 | `packages/core/test/antigravity-adapter.test.ts` |
 | REQ-SEC-060 | 0002 | `packages/core/test/antigravity-adapter.test.ts` |
+| REQ-SEC-061 | 0002 | `packages/core/test/antigravity-adapter.test.ts` |
 | REQ-SEC-063 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-SEC-065 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-SEC-069 | 0002 | `packages/core/test/router.test.ts` |
@@ -677,7 +679,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-070 | 0002 |
 | REQ-PRV-071 | 0002 |
 | REQ-PRV-075 | 0002 |
-| REQ-PRV-076 | 0002 |
 | REQ-PRV-077 | 0002 |
 | REQ-PRV-078 | 0002 |
 | REQ-PRV-079 | 0002 |
@@ -767,7 +768,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-049 | 0001 |
 | REQ-SEC-054 | 0002 |
 | REQ-SEC-056 | 0002 |
-| REQ-SEC-061 | 0002 |
 | REQ-SEC-062 | 0002 |
 | REQ-SEC-064 | 0002 |
 | REQ-SEC-066 | 0002 |

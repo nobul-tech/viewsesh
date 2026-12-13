@@ -3,7 +3,7 @@ import path from 'node:path';
 import { antigravityAdapter } from '../adapters/antigravity.ts';
 import { claudeCodeAdapter, parseJsonObjectBounded } from '../adapters/claude-code.ts';
 import { codexAdapter } from '../adapters/codex.ts';
-import { capSourceValue, hashCanonicalJson } from '../provenance/hash.ts';
+import { capSourceValue, hashBytes, hashCanonicalJson } from '../provenance/hash.ts';
 import type * as S from '../store/index.ts';
 import { parseForeignSqliteInWorkerSync, type SqliteSourceSetBytes, type SqliteWorkerOptions, type SqliteWorkerSuccess } from './sqlite-worker.ts';
 
@@ -60,14 +60,8 @@ export type AcquisitionFsOps = FS1 & FS2 & { readSync(fd: number, buf: Uint8Arra
 type IO1 = Ro<{ relPath: string; type: EntryType; outcome: string; rule: SN; reason: SN; fileSha256: SN; fileId: BN }>;
 export type IngestOccurrence = IO1 & Ro<{ adapter: SN; adapterVersion: SN; linkTarget: SN; linkCount: number }>;
 type Opt1 = Ro<{ adapters?: readonly IngestAdapter[]; context: S.CustodyRuntimeContext; credentialOptIn?: boolean; libraryDir?: string }>;
-export type IngestOptions = Opt1 &
-  Ro<{
-    maxDepth?: number;
-    entryCap?: number;
-    limits?: ParseLimits;
-    fsOps?: AcquisitionFsOps;
-    sqliteWorker?: SqliteWorkerOptions | ((relPath: string) => SqliteWorkerOptions | undefined);
-  }>;
+type Opt2 = { maxDepth?: number; entryCap?: number; limits?: ParseLimits; fsOps?: AcquisitionFsOps };
+export type IngestOptions = Opt1 & Ro<Opt2 & { sqliteWorker?: SqliteWorkerOptions | ((relPath: string) => SqliteWorkerOptions | undefined) }>;
 type IR1 = Ro<{ acquisitionStarted: S.CustodyEntryRow; acquisitionCompleted: S.CustodyEntryRow; occurrences: readonly IngestOccurrence[] }>;
 type IR2 = Ro<{ files: readonly S.StoreSourceFileResult[]; versions: readonly S.VersionRow[]; records: readonly S.RecordRow[] }>;
 type IR3 = Ro<{ observations: readonly (ParseObservation & Ro<{ fileSha256?: string }>)[]; relations: readonly VersionRelationSummary[] }>;
@@ -315,16 +309,15 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     new Set<string>(),
   ];
   const [metaSc, toolSc] = [[] as { relPath: string; sha256: string; bytes: Uint8Array }[], [] as { relPath: string; sha256: string }[]];
-  const sqlSets = new Map<
-    string,
-    { adapter: SN; rule: string; members: Map<'db' | 'wal' | 'shm' | 'journal', { relPath: string; stored: S.StoreSourceFileResult }> }
-  >();
+  type SqlMem = { occIdx: number; entry: WalkedEntry; rule: string; bytes: Uint8Array };
+  const sqlSets = new Map<string, { adapter: SN; members: Map<'db' | 'wal' | 'shm' | 'journal', SqlMem> }>();
+  const watchdogSets: string[] = [];
   const [outRefs, patVer, lim] = [[] as { from: string; outPath: string }[], { v: '1.0.0' }, options.limits ?? DEFAULT_PARSE_LIMITS];
   const noId = (e: WalkedEntry, o: string, r: string, f: S.StoreSourceFileResult, d: DMap, ad: SN, av: SN = null): IngestOccurrence => {
     observations.push({ kind: 'no-identity', detail: d, fileSha256: f.sha256 });
     return mkOcc(e, o, r, null, f, ad, av);
   };
-  const occurrences = entries.map((e): IngestOccurrence => {
+  const occurrences = entries.map((e, occIdx): IngestOccurrence => {
     if (e.type !== 'file' || e.skipReason)
       return mkOcc(e, e.type === 'dir' ? (e.skipReason ? 'skipped' : 'directory') : (e.skipReason ?? 'skipped'), null, e.skipReason);
     const c = e.claim ?? classifyPath(e.relPath, e.absPath);
@@ -333,14 +326,17 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     const { ok, bytes, reason } = readFileSafely(e.absPath, { dev: e.dev ?? 0n, ino: e.ino ?? 0n, size: e.size ?? 0n }, options.fsOps);
     if (!ok || !bytes) return mkOcc(e, 'unreadable', c.rule, reason ?? 'read failed');
     if (c.kind === 'source-set') {
-      const stored = store.storeSourceFile({ bytes, format: 'sqlite', lineBased: false });
-      files.push(stored);
-      const { base, role } = sourceSetRole(e.relPath);
-      const bucket = sqlSets.get(base) ?? { adapter: c.adapter, rule: c.rule, members: new Map() };
-      bucket.members.set(role, { relPath: e.relPath, stored });
-      sqlSets.set(base, bucket);
       const ad = adapters.find((a) => a.name === c.adapter && a.parseSqliteDump);
-      return ad ? mkOcc(e, 'stored', c.rule, null, stored, ad.name, ad.version) : noId(e, 'stored', c.rule, stored, { kind: c.kind }, c.adapter);
+      if (!ad) {
+        const stored = store.storeSourceFile({ bytes, format: 'sqlite', lineBased: false });
+        files.push(stored);
+        return noId(e, 'stored', c.rule, stored, { kind: c.kind }, c.adapter);
+      }
+      const { base, role } = sourceSetRole(e.relPath);
+      const bucket = sqlSets.get(base) ?? { adapter: c.adapter, members: new Map() };
+      bucket.members.set(role, { occIdx, entry: e, rule: c.rule, bytes });
+      sqlSets.set(base, bucket);
+      return mkOcc(e, 'stored', c.rule, null, undefined, ad.name, ad.version);
     }
     if (c.kind === 'excluded-credential' || c.kind === 'sidecar') {
       const stored = store.storeSourceFile({ bytes, format: c.kind === 'sidecar' ? 'sidecar' : 'raw', lineBased: false });
@@ -401,42 +397,58 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
   });
   for (const [, setInfo] of sqlSets) {
     const adapter = adapters.find((a) => a.name === setInfo.adapter && a.parseSqliteDump);
-    const dbMember = setInfo.members.get('db');
-    if (!adapter?.parseSqliteDump || !dbMember) continue;
+    if (!adapter?.parseSqliteDump) continue;
     const memberPairs = [...setInfo.members.entries()].sort((a, b) => cmpByte(a[0], b[0]));
-    const setHash = hashCanonicalJson(memberPairs.map(([role, m]) => [role, m.stored.sha256]));
-    const setId = store.ensureSourceSet(
-      setHash,
-      memberPairs.map(([role, m]) => ({ role, fileId: m.stored.fileId })),
-    );
-    const rebuilt: { db: Uint8Array; wal?: Uint8Array; shm?: Uint8Array; journal?: Uint8Array } = { db: store.rebuildSourceFile(dbMember.stored.fileId) };
-    for (const r of ['wal', 'shm', 'journal'] as const) {
-      const m = setInfo.members.get(r);
-      if (m) rebuilt[r] = store.rebuildSourceFile(m.stored.fileId);
-    }
-    const workerRes = parseForeignSqliteInWorkerSync(rebuilt as SqliteSourceSetBytes, { maxCellBytes: lim.parseBytes });
-    if (!workerRes.ok) {
-      observations.push({ kind: 'no-identity', detail: { kind: 'source-set', reason: workerRes.reason }, fileSha256: dbMember.stored.sha256 });
+    const dbMember = setInfo.members.get('db');
+    if (!dbMember) {
+      for (const [, m] of memberPairs) {
+        const stored = store.storeSourceFile({ bytes: m.bytes, format: 'sqlite', lineBased: false });
+        files.push(stored);
+        occurrences[m.occIdx] = noId(m.entry, 'stored', m.rule, stored, { kind: 'source-set', reason: 'missing-db-member' }, adapter.name, adapter.version);
+      }
       continue;
     }
+    const setHash = hashCanonicalJson(memberPairs.map(([role, m]) => [role, hashBytes(m.bytes)]));
+    const rawSet: { db: Uint8Array; wal?: Uint8Array; shm?: Uint8Array; journal?: Uint8Array } = { db: dbMember.bytes };
+    for (const r of ['wal', 'shm', 'journal'] as const) rawSet[r] = setInfo.members.get(r)?.bytes;
+    const extraW = typeof options.sqliteWorker === 'function' ? options.sqliteWorker(dbMember.entry.relPath) : options.sqliteWorker;
+    const wRoot = options.libraryDir ? { workRoot: path.join(options.libraryDir, 'work') } : {};
+    const workerRes = parseForeignSqliteInWorkerSync(rawSet as SqliteSourceSetBytes, { maxCellBytes: lim.parseBytes, ...wRoot, ...extraW });
+    if (!workerRes.ok && workerRes.reason === 'watchdog') {
+      watchdogSets.push(setHash);
+      for (const [, m] of memberPairs) occurrences[m.occIdx] = mkOcc(m.entry, 'skipped', m.rule, 'watchdog', undefined, adapter.name, adapter.version);
+      continue;
+    }
+    const storedPairs = memberPairs.map(([role, m]) => {
+      const stored = store.storeSourceFile({ bytes: m.bytes, format: 'sqlite', lineBased: false });
+      files.push(stored);
+      return { role, m, stored };
+    });
+    const setMembers = storedPairs.map((x) => ({ role: x.role, fileId: x.stored.fileId }));
+    const [setId, dbStored] = [store.ensureSourceSet(setHash, setMembers), storedPairs.find((x) => x.role === 'db')?.stored];
+    if (!dbStored) continue;
+    if (!workerRes.ok) {
+      const outcome = workerRes.reason === 'row-budget' || workerRes.reason === 'output-limit' ? `not parsed: ${workerRes.reason}` : 'stored';
+      for (const x of storedPairs) occurrences[x.m.occIdx] = mkOcc(x.m.entry, outcome, x.m.rule, null, x.stored, adapter.name, adapter.version);
+      observations.push({ kind: 'no-identity', detail: { kind: 'source-set', reason: workerRes.reason }, fileSha256: dbStored.sha256 });
+      continue;
+    }
+    for (const x of storedPairs) occurrences[x.m.occIdx] = mkOcc(x.m.entry, 'stored', x.m.rule, null, x.stored, adapter.name, adapter.version);
     const parsed = adapter.parseSqliteDump(workerRes, lim);
     patVer.v = parsed.secrets.patternListVersion;
-    for (const obs of parsed.observations) observations.push({ ...obs, fileSha256: dbMember.stored.sha256 });
+    for (const obs of parsed.observations) observations.push({ ...obs, fileSha256: dbStored.sha256 });
     links.push(...parsed.links);
-    if (!dbMember.stored.deduplicated && parsed.secrets.total > 0) {
-      secretReport.push({ relPath: dbMember.relPath, fileSha256: dbMember.stored.sha256, ...parsed.secrets });
-    }
+    if (storedPairs.some((x) => !x.stored.deduplicated) && parsed.secrets.total > 0)
+      secretReport.push({ relPath: dbMember.entry.relPath, fileSha256: dbStored.sha256, ...parsed.secrets });
     if (parsed.identity === null) {
-      if (!parsed.observations.some((o) => o.kind === 'no-identity')) {
-        observations.push({ kind: 'no-identity', detail: { adapter: parsed.adapter }, fileSha256: dbMember.stored.sha256 });
-      }
+      if (!parsed.observations.some((o) => o.kind === 'no-identity'))
+        observations.push({ kind: 'no-identity', detail: { adapter: parsed.adapter }, fileSha256: dbStored.sha256 });
       continue;
     }
     knownIds.add(parsed.identity);
     const sess = store.upsertSession(parsed.harness, parsed.sessionNativeId ?? parsed.identity);
     const ver = store.ensureTranscriptAndVersion({ sessionId: sess.id, identity: parsed.identity, setId });
-    const done = store.getRecordsByVersion(ver.id).some((r) => r.adapter === parsed.adapter && r.adapterVersion === parsed.adapterVersion);
-    if (!done) {
+    if (!store.getRecordsByVersion(ver.id).some((r) => r.adapter === parsed.adapter && r.adapterVersion === parsed.adapterVersion)) {
       versions.push(ver);
       for (const r of parsed.records) records.push(insertParsed(store, ver.id, parsed, r));
     }
@@ -467,7 +479,13 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
       if (r.outPath === sc.relPath || r.outPath.endsWith(`/${sc.relPath}`))
         links.push({ kind: 'persisted-output', method: 'path-id', from: r.from, to: sc.relPath, resolved: true, sidecarSha256: sc.sha256 });
   const secretCounts = Object.fromEntries(secretReport.map((s) => [s.fileSha256, { total: s.total, counts: s.counts }]));
-  const outMeta = { files: files.map((f) => f.sha256), versions: versions.map((v) => String(v.fileId ?? v.setId ?? '')), occurrences: occurrences.length };
+  const wdOut = watchdogSets.length > 0 ? { watchdog: watchdogSets } : {};
+  const outMeta = {
+    files: files.map((f) => f.sha256),
+    versions: versions.map((v) => String(v.fileId ?? v.setId ?? '')),
+    occurrences: occurrences.length,
+    ...wdOut,
+  };
   const inMeta = { started: `${started.seq}:${started.entryHash}`, credential_opt_in: Boolean(options.credentialOptIn) };
   const completed = logCust(store, 'ingest-completed', options, inMeta, { ...outMeta, pattern_list_version: patVer.v, secret_counts: secretCounts });
   const r1: IR1 & IR2 = { acquisitionStarted: started, acquisitionCompleted: completed, occurrences, files, versions, records };
