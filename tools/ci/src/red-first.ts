@@ -1,6 +1,6 @@
 // `npm run ci:red-first`: checks that every added requirement-named test fails
 // by AssertionError at its first PR commit and passes at HEAD, or is listed
-// under "Test changes" with a reason (RFC-0008 REQ-BLD-043, 044; D40ff-008).
+// under "Test changes" with a reason (RFC-0008 REQ-BLD-043, REQ-BLD-128; D40ff-008, D717a-016).
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,6 +19,15 @@ type Outcome = 'pass' | 'assertion-fail' | 'other-fail' | 'skipped' | 'missing';
 type Exemption = 'none' | 'missing-reason' | 'with-reason';
 type AddedTest = { id: string; name: string; file: string; firstCommit: string };
 type Row = { test: AddedTest; red: string; green: string; status: 'pass' | 'exempt' | 'fail'; violation?: string };
+type PrEvent = {
+  repository?: { full_name?: unknown };
+  pull_request?: {
+    number?: unknown;
+    body?: unknown;
+    head?: { repo?: { full_name?: unknown; fork?: unknown } | null };
+    base?: { repo?: { full_name?: unknown } | null };
+  };
+};
 
 const OPTIONS = {
   base: { type: 'string' },
@@ -122,12 +131,21 @@ function stripHtmlComments(text: string): string {
 
 function testChangesLines(body: string): string[] {
   const out: string[] = [];
-  let active = false;
+  let sectionLevel = 0;
   for (const raw of stripHtmlComments(body).split(/\r?\n/)) {
     const line = raw.trim();
-    if (/^#{1,6}\s+test changes:?$/i.test(line)) active = true;
-    else if (active && /^#{1,6}\s+/.test(line)) break;
-    else if (active && line.length > 0) out.push(line);
+    const hm = /^(#{1,6})\s+(.*)$/.exec(line);
+    if (hm !== null) {
+      const level = (hm[1] ?? '#').length;
+      const title = (hm[2] ?? '').trim();
+      if (/^test changes:?$/i.test(title)) {
+        sectionLevel = level;
+        continue;
+      }
+      if (sectionLevel > 0 && level <= sectionLevel) break;
+      continue;
+    }
+    if (sectionLevel > 0 && line.length > 0) out.push(line);
   }
   return out;
 }
@@ -255,12 +273,57 @@ function writeOut(file: string, text: string, append: boolean): void {
   (append ? fs.appendFileSync : fs.writeFileSync)(file, text, 'utf8');
 }
 
+async function postPrCommentIfWritable(ev: PrEvent | undefined, md: string, env: NodeJS.ProcessEnv): Promise<void> {
+  const token = (env.GH_TOKEN ?? env.GITHUB_TOKEN ?? '').trim();
+  if (token === '' || ev?.pull_request === undefined) return;
+  const prNumber = typeof ev.pull_request.number === 'number' ? ev.pull_request.number : undefined;
+  const repoFullName =
+    typeof ev.repository?.full_name === 'string' && ev.repository.full_name.trim() !== ''
+      ? ev.repository.full_name.trim()
+      : (env.GITHUB_REPOSITORY ?? '').trim();
+  if (prNumber === undefined || repoFullName === '') return;
+
+  const headRepo = ev.pull_request.head?.repo;
+  const headFull = typeof headRepo?.full_name === 'string' ? headRepo.full_name.trim() : '';
+  const baseFull = typeof ev.pull_request.base?.repo?.full_name === 'string' ? ev.pull_request.base.repo.full_name.trim() : repoFullName;
+  const isFork = headRepo === null || headRepo === undefined || headRepo.fork === true || headFull === '' || headFull !== baseFull;
+  if (isFork) {
+    process.stdout.write('red-first: omitting PR comment for fork pull request (REQ-SEC-160)\n');
+    return;
+  }
+
+  const apiBase = (env.GITHUB_API_URL ?? 'https://api.github.com').trim().replace(/\/+$/, '');
+  const url = `${apiBase}/repos/${repoFullName}/issues/${prNumber}/comments`;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${token}`,
+        accept: 'application/vnd.github+json',
+        'content-type': 'application/json',
+        'user-agent': 'viewsesh-red-first',
+        'x-github-api-version': '2022-11-28',
+      },
+      body: JSON.stringify({ body: md }),
+    });
+    if (!res.ok) {
+      process.stderr.write(
+        `red-first: warning: failed to post PR comment (API status ${res.status}); job summary preserved (REQ-BLD-128). Action: check pull-requests: write permission or GitHub API status.\n`,
+      );
+    }
+  } catch (e) {
+    process.stderr.write(
+      `red-first: warning: failed to post PR comment (API status network error: ${(e as Error).message}); job summary preserved (REQ-BLD-128). Action: check network or GitHub API availability.\n`,
+    );
+  }
+}
+
 function usageErr(msg: string): number {
   process.stderr.write(`red-first: ${msg}\n\n${USAGE}`);
   return 2;
 }
 
-export function main(argv: string[], cwd: string = process.cwd(), env: NodeJS.ProcessEnv = process.env): number {
+export async function main(argv: string[], cwd: string = process.cwd(), env: NodeJS.ProcessEnv = process.env): Promise<number> {
   const opts = { args: argv, options: OPTIONS, allowPositionals: false, strict: true } as const;
   let v: ReturnType<typeof parseArgs<typeof opts>>['values'];
   try {
@@ -279,10 +342,14 @@ export function main(argv: string[], cwd: string = process.cwd(), env: NodeJS.Pr
     return usageErr('--pr-body-file and --event-file are mutually exclusive');
   }
   let body = '';
+  let ev: PrEvent | undefined;
   try {
     if (v['pr-body-file'] !== undefined) body = fs.readFileSync(path.resolve(cwd, v['pr-body-file']), 'utf8');
     else if (v['event-file'] !== undefined) {
-      const ev = JSON.parse(fs.readFileSync(path.resolve(cwd, v['event-file']), 'utf8')) as { pull_request?: { body?: unknown } };
+      ev = JSON.parse(fs.readFileSync(path.resolve(cwd, v['event-file']), 'utf8')) as PrEvent;
+      body = typeof ev.pull_request?.body === 'string' ? ev.pull_request.body : '';
+    } else if (env.GITHUB_EVENT_PATH && fs.existsSync(env.GITHUB_EVENT_PATH)) {
+      ev = JSON.parse(fs.readFileSync(env.GITHUB_EVENT_PATH, 'utf8')) as PrEvent;
       body = typeof ev.pull_request?.body === 'string' ? ev.pull_request.body : '';
     }
   } catch (e) {
@@ -311,13 +378,14 @@ export function main(argv: string[], cwd: string = process.cwd(), env: NodeJS.Pr
   const getOutcome = (sha: string, item: AddedTest) => outcomes.get(sha)?.get(item.file)?.get(item.name) ?? 'missing';
   const rows = added.map((item) => evaluateRow(item, getOutcome(item.firstCommit, item), getOutcome(headSha, item), headSha, checkExemption(section, item)));
   const md =
-    '<!-- viewsesh-red-first -->\n## Red-first check (REQ-BLD-043, REQ-BLD-044)\n\n' +
+    '<!-- viewsesh-red-first -->\n## Red-first check (REQ-BLD-043, REQ-BLD-128)\n\n' +
     (rows.length === 0
       ? `No new requirement tests added in \`${mergeBase}..${headSha}\`.\n`
       : `| Test | File | Red commit | Green commit | Status |\n|------|------|------------|--------------|--------|\n${rows.map((r) => `| ${r.test.name.replaceAll('|', '\\|')} | \`${r.test.file}\` | \`${r.red}\` | \`${r.green}\` | ${r.status} |`).join('\n')}\n`);
   if (v['summary-file'] !== undefined) writeOut(path.resolve(cwd, v['summary-file']), md, false);
   else if (env.GITHUB_STEP_SUMMARY) writeOut(env.GITHUB_STEP_SUMMARY, md, true);
   if (v['comment-file'] !== undefined) writeOut(path.resolve(cwd, v['comment-file']), md, false);
+  await postPrCommentIfWritable(ev, md, env);
   for (const r of rows) {
     process.stdout.write(`red-first: ${r.status.toUpperCase()} ${r.test.name} (red=${r.red}, green=${r.green})\n`);
     if (r.violation !== undefined) process.stderr.write(`red-first: ${r.violation}\n`);
@@ -327,12 +395,14 @@ export function main(argv: string[], cwd: string = process.cwd(), env: NodeJS.Pr
 }
 
 if (import.meta.main) {
-  try {
-    process.exitCode = main(process.argv.slice(2));
-  } catch (e) {
-    process.stderr.write(
-      `red-first: ${(e as Error).message}\nRemediation: verify git refs (--base/--head), repository state, and file permissions, then re-run.\n`,
-    );
-    process.exitCode = 3;
-  }
+  main(process.argv.slice(2))
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((e: unknown) => {
+      process.stderr.write(
+        `red-first: ${(e as Error).message}\nRemediation: verify git refs (--base/--head), repository state, and file permissions, then re-run the job.\n`,
+      );
+      process.exitCode = 3;
+    });
 }

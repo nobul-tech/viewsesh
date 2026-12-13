@@ -1,4 +1,4 @@
-// `attest` command line (RFC-0007 v1.4, "Squash merges"; RFC-0008 "Script
+// `attest` command line (RFC-0007 v1.5, "Squash merges"; RFC-0008 "Script
 // contract", `npm run attest`). squash.ts, check-commit.ts and trailers.ts
 // are pure; every I/O step goes through an `AttestIo` (shared contract
 // v1.2, item K): `runAttest` is the whole command, and the entry point at
@@ -21,9 +21,13 @@ import { buildSquash, checkCommitCount, toPrView, type PrView } from './squash.t
 
 const SELF = 'attest';
 
-/** Actionable recovery guidance printed on exit 3 (RFC-0007 v1.4, "Failure recovery"; D40ff-008). */
+/** Actionable recovery guidance printed on exit 3 (RFC-0007 v1.5, "Failure recovery"; D40ff-008). */
 const INTERNAL_ERROR_RECOVERY =
   'Recovery (RFC-0007, "Failure recovery"; D40ff-008): verify gh authentication, network reachability, revision existence or .github/bot-authors.json syntax, then re-run (or re-run the CI job if GitHub API rate-limited or errored transiently).';
+
+/** Actionable recovery guidance printed on `squash-body` exit 1 (RFC-0007 v1.5, "Failure recovery"; D40ff-008). */
+const SQUASH_BODY_RECOVERY =
+  'Recovery (RFC-0007, "Failure recovery"; D40ff-008): fix or amend the named offending commits on the pull request branch so every commit satisfies REQ-HRN-020 to 022, RFC-0008 REQ-BLD-111 and an author rule of "Squash merges", push, and re-run `attest squash-body` before merging.';
 
 /** The identity of agents' own commits, the project's published address (D7141-065). */
 const DEFAULT_AGENT_EMAIL = 'info@nobul.tech';
@@ -313,15 +317,15 @@ function squashBody(args: string[], io: AttestIo): number {
   });
   if (!r.ok) {
     if (r.needsAuthor === true) {
-      throw new UsageError(
-        `pull request #${pr} has an agent commit: pass --author <address>, the address the commander chose for the merging account (D7141-104)`,
-      );
+      throw new UsageError(`pull request #${pr} has an agent commit: pass --author jose@nobul.tech (D7141-104, D40ff-004, D40ff-008) and re-run`);
     }
     const n = new Set(r.faults.map((f) => f.oid)).size;
     io.out(
       [
         ...r.faults.map((f) => `${f.oid.slice(0, 12)} ${f.reason}`),
-        `${SELF}: ${n} commit${n === 1 ? '' : 's'} at fault in pull request #${pr}; no body file written (REQ-HRN-100)`,
+        `${SELF}: ${n} commit${n === 1 ? '' : 's'} at fault in pull request #${pr}; no body file written (REQ-HRN-105)`,
+        '',
+        SQUASH_BODY_RECOVERY,
       ].join('\n'),
     );
     return 1;

@@ -1,6 +1,6 @@
-// `npm run ci:merge`: curated web and mobile squash-merge stages for
-// `.github/workflows/merge.yml` (RFC-0008 REQ-BLD-113 to 115; D40ff-008,
-// D40ff-009, D7141-122).
+// `npm run ci:merge`: curated web and mobile `/merge` squash-merge stages for
+// `.github/workflows/merge.yml` (RFC-0008 REQ-BLD-134 to 136; D40ff-008,
+// D40ff-009, D7141-122, D717a-012, D717a-015).
 //
 // CLI:
 //   node tools/ci/src/merge.ts --authorize
@@ -12,8 +12,7 @@
 //   0: clean merge, no-op filter, silent unauthorized /merge, unconfigured App,
 //      or expected pre-merge refusal routed to report-block
 //   1: merge execution error (attest fault, head SHA drift, App-token error,
-//      or non-2xx merge API response) after removing ready-to-merge and
-//      posting a remediation comment
+//      or non-2xx merge API response) after posting a remediation comment
 //   2: CLI usage or required-input error
 //   3: unexpected internal error (unreadable event, malformed GitHub API JSON)
 
@@ -26,7 +25,6 @@ import { parseArgs } from 'node:util';
 import { REPO_ROOT } from './pins.ts';
 
 const SELF = 'ci:merge';
-const READY_LABEL = 'ready-to-merge';
 const SQUASH_AUTHOR = 'jose@nobul.tech';
 const DEFAULT_API_BASE = 'https://api.github.com';
 const API_VERSION = '2022-11-28';
@@ -36,21 +34,20 @@ const PR_RE = /^[1-9][0-9]*$/;
 const REPO_RE = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
 
 const INTERNAL_ERROR_RECOVERY =
-  'Recovery (D40ff-008): verify GH_TOKEN permissions, GitHub API health, and the event payload, remove any lingering ready-to-merge label if present, then re-trigger ready-to-merge or /merge (or merge via GitHub web COMMIT_MESSAGES or CLI attest squash-body).';
+  'Recovery (D40ff-008): verify GH_TOKEN permissions, GitHub API health, and the event payload, then re-comment /merge (or merge via GitHub web COMMIT_MESSAGES or CLI attest squash-body).';
 
 const USAGE = `Usage: npm run ci:merge -- --authorize
        npm run ci:merge -- --report-block
        npm run ci:merge -- --execute
        npm run ci:merge -- --help
 
-Stages for .github/workflows/merge.yml (RFC-0008 REQ-BLD-113 to 115):
+Stages for .github/workflows/merge.yml (RFC-0008 REQ-BLD-134 to 136):
   --authorize     Read-only, secret-free actor, PR state and live main
-                  required-check verification.
-  --report-block  Remove ready-to-merge when present and post the refusal or
-                  remediation comment.
+                  required-check verification for /merge comments.
+  --report-block  Post the refusal or remediation comment.
   --execute       Run attest squash-body, verify head SHA, mint a short-lived
-                  GitHub App installation token via node:crypto RS256 JWT,
-                  remove ready-to-merge, and squash-merge via REST.
+                  viewsesh-bot GitHub App installation token via node:crypto
+                  RS256 JWT, and squash-merge via REST.
   --help          Print this help.
 `;
 
@@ -225,14 +222,6 @@ function isHttp403(r: ProcResult): boolean {
   return /\b403\b/.test(r.stderr) || /\b403\b/.test(r.stdout);
 }
 
-function removeReadyLabel(io: MergeIo, repo: string, prNumber: string): void {
-  const r = io.runGh(['api', '--method', 'DELETE', `repos/${repo}/issues/${prNumber}/labels/${READY_LABEL}`]);
-  if (r.status !== 0 && !isHttp404(r)) {
-    const detail = r.stderr.trim().split('\n')[0] ?? `exit ${r.status}`;
-    io.err(`${SELF}: warning: could not remove ${READY_LABEL} from #${prNumber}: ${detail} (remove ${READY_LABEL} manually if it remains on the PR)`);
-  }
-}
-
 function postComment(io: MergeIo, repo: string, prNumber: string, body: string): void {
   const payload = JSON.stringify({ body });
   const r = io.runGh(['api', '--method', 'POST', `repos/${repo}/issues/${prNumber}/comments`, '--input', '-'], payload);
@@ -339,26 +328,16 @@ function authorizeStage(io: MergeIo): number {
   }
   if (!isObject(rawEvent)) throw new InternalError('event payload is not a JSON object');
 
-  let prNumRaw: unknown;
-  let hasReadyLabel = false;
-
-  if (eventName === 'pull_request_target') {
-    const label = isObject(rawEvent.label) ? rawEvent.label : undefined;
-    if (label?.name !== READY_LABEL) return 0;
-    const pr = isObject(rawEvent.pull_request) ? rawEvent.pull_request : undefined;
-    prNumRaw = pr?.number;
-    hasReadyLabel = true;
-  } else if (eventName === 'issue_comment') {
-    const issue = isObject(rawEvent.issue) ? rawEvent.issue : undefined;
-    if (!isObject(issue?.pull_request)) return 0;
-    const comment = isObject(rawEvent.comment) ? rawEvent.comment : undefined;
-    const body = typeof comment?.body === 'string' ? comment.body : '';
-    if (body.trim() !== '/merge') return 0;
-    prNumRaw = issue.number;
-    hasReadyLabel = Array.isArray(issue.labels) && issue.labels.some((l) => isObject(l) && l.name === READY_LABEL);
-  } else {
+  if (eventName !== 'issue_comment') {
     throw new UsageError(`unsupported GITHUB_EVENT_NAME: ${JSON.stringify(eventName)}`);
   }
+
+  const issue = isObject(rawEvent.issue) ? rawEvent.issue : undefined;
+  if (!isObject(issue?.pull_request)) return 0;
+  const comment = isObject(rawEvent.comment) ? rawEvent.comment : undefined;
+  const body = typeof comment?.body === 'string' ? comment.body : '';
+  if (body.trim() !== '/merge') return 0;
+  const prNumRaw = issue.number;
 
   const prNumber = typeof prNumRaw === 'number' && Number.isInteger(prNumRaw) && prNumRaw > 0 ? String(prNumRaw) : '';
   if (!PR_RE.test(prNumber)) throw new InternalError(`event payload has no valid pull request number: ${JSON.stringify(prNumRaw)}`);
@@ -370,7 +349,6 @@ function authorizeStage(io: MergeIo): number {
   // Verify actor holds admin or maintain permission on the repository.
   const permResult = io.runGh(['api', `repos/${repo}/collaborators/${encodeURIComponent(actor)}/permission`]);
   let authorizedActor = false;
-  let permNote = `Actor "${actor}" does not hold admin or maintain permission on ${repo}.`;
   if (permResult.status === 0) {
     let parsedPerm: unknown;
     try {
@@ -383,10 +361,7 @@ function authorizeStage(io: MergeIo): number {
       const role = parsedPerm.role_name;
       authorizedActor = p === 'admin' || p === 'maintain' || role === 'admin' || role === 'maintain';
     }
-  } else if (isHttp403(permResult)) {
-    authorizedActor = false;
-    permNote = `Could not verify repository permission for actor "${actor}" (HTTP 403); failing closed.`;
-  } else if (isHttp404(permResult)) {
+  } else if (isHttp403(permResult) || isHttp404(permResult)) {
     authorizedActor = false;
   } else {
     const detail = permResult.stderr.trim().split('\n')[0] ?? `exit ${permResult.status}`;
@@ -394,11 +369,8 @@ function authorizeStage(io: MergeIo): number {
   }
 
   if (!authorizedActor) {
-    if (eventName === 'issue_comment' && !hasReadyLabel) {
-      writeGitHubOutputs(io, { authorized: 'false', cleanup: 'false' });
-      return 0;
-    }
-    return blockOutput(io, prNumber, permNote, 'Only a repository maintainer (admin or maintain) may apply ready-to-merge or trigger /merge.');
+    writeGitHubOutputs(io, { authorized: 'false', cleanup: 'false' });
+    return 0;
   }
 
   // Verify pull request state: open, non-draft, targeting main.
@@ -410,16 +382,11 @@ function authorizeStage(io: MergeIo): number {
       io,
       prNumber,
       `Pull request #${prNumber} is ${state}, not open.`,
-      'Reopen the pull request or target an open pull request, then re-apply ready-to-merge or comment /merge.',
+      'Reopen the pull request or target an open pull request, then re-comment /merge.',
     );
   }
   if (prData.draft === true) {
-    return blockOutput(
-      io,
-      prNumber,
-      `Pull request #${prNumber} is a draft.`,
-      'Mark the pull request ready for review, then re-apply ready-to-merge or comment /merge.',
-    );
+    return blockOutput(io, prNumber, `Pull request #${prNumber} is a draft.`, 'Mark the pull request ready for review, then re-comment /merge.');
   }
   const base = isObject(prData.base) ? prData.base : undefined;
   const baseRef = typeof base?.ref === 'string' ? base.ref : '';
@@ -428,7 +395,7 @@ function authorizeStage(io: MergeIo): number {
       io,
       prNumber,
       `Pull request #${prNumber} targets "${baseRef}", not "main".`,
-      'Retarget the pull request base branch to main, then re-apply ready-to-merge or comment /merge.',
+      'Retarget the pull request base branch to main, then re-comment /merge.',
     );
   }
   const head = isObject(prData.head) ? prData.head : undefined;
@@ -447,7 +414,7 @@ function authorizeStage(io: MergeIo): number {
       io,
       prNumber,
       `No required_status_checks rule is active on main (GET /repos/${repo}/rules/branches/main returned none); failing closed.`,
-      'Verify the main branch ruleset requires status checks (ci-ok, pr-ok, CodeQL), then re-apply ready-to-merge or comment /merge.',
+      'Verify the main branch ruleset requires status checks (ci-ok, pr-ok, CodeQL), then re-comment /merge.',
     );
   }
 
@@ -487,7 +454,7 @@ function authorizeStage(io: MergeIo): number {
       io,
       prNumber,
       `Required checks not green on ${headSha.slice(0, 12)}: ${notGreen.join(', ')}.`,
-      `Wait for required checks to pass or fix failing checks on ${headSha.slice(0, 12)}, then re-apply ready-to-merge or comment /merge.`,
+      `Wait for required checks to pass or fix failing checks on ${headSha.slice(0, 12)}, then re-comment /merge.`,
     );
   }
 
@@ -504,9 +471,8 @@ function reportBlockStage(io: MergeIo): number {
   const repo = requireRepo(io);
   const prNumber = requirePrNumber(io);
   const reason = (io.env.MERGE_REASON ?? 'Merge preconditions were not met.').trim();
-  const remediation = (io.env.MERGE_REMEDIATION ?? 'Resolve the failing condition, then re-apply ready-to-merge or comment /merge.').trim();
+  const remediation = (io.env.MERGE_REMEDIATION ?? 'Resolve the failing condition, then re-comment /merge.').trim();
 
-  removeReadyLabel(io, repo, prNumber);
   postComment(io, repo, prNumber, [`Curated merge blocked for #${prNumber}.`, '', `Reason: ${reason}`, `Remediation: ${remediation}`].join('\n'));
   return 0;
 }
@@ -545,7 +511,6 @@ function parseErrorMessage(bodyText: string): string {
 }
 
 function failExecute(io: MergeIo, repo: string, prNumber: string, headline: string, detail: string, remediation: string): number {
-  removeReadyLabel(io, repo, prNumber);
   const body = [`Curated merge failed for #${prNumber}: ${headline}`, '', detail, '', `Remediation: ${remediation}`].join('\n');
   try {
     postComment(io, repo, prNumber, body);
@@ -621,7 +586,6 @@ async function executeStage(io: MergeIo): Promise<number> {
   const appId = (io.env.VIEWSESH_APP_ID ?? '').trim();
   const appPrivateKey = (io.env.VIEWSESH_APP_PRIVATE_KEY ?? '').trim();
   if (appId === '' || appPrivateKey === '') {
-    removeReadyLabel(io, repo, prNumber);
     postComment(
       io,
       repo,
@@ -632,7 +596,7 @@ async function executeStage(io: MergeIo): Promise<number> {
         'Remediation: merge via GitHub web (`COMMIT_MESSAGES` squash merge) or CLI `attest squash-body` (`npm run attest -- squash-body` + `gh pr merge --squash`), or configure the GitHub App credentials.',
       ].join('\n'),
     );
-    io.out(`${SELF}: GitHub App credentials unset; cleaned up ${READY_LABEL} and posted inactive comment for #${prNumber}`);
+    io.out(`${SELF}: GitHub App credentials unset; posted inactive comment for #${prNumber}`);
     return 0;
   }
 
@@ -648,7 +612,7 @@ async function executeStage(io: MergeIo): Promise<number> {
         prNumber,
         `attest squash-body exited ${attestRes.status}`,
         detail,
-        'Fix or amend offending commits on the pull request branch so every commit passes RFC-0007 trailer rules, then re-apply ready-to-merge or comment /merge.',
+        'Fix or amend offending commits on the pull request branch so every commit passes RFC-0007 trailer rules, then re-comment /merge.',
       );
     }
 
@@ -660,7 +624,7 @@ async function executeStage(io: MergeIo): Promise<number> {
         prNumber,
         'attest squash-body produced incomplete metadata',
         attestRes.stdout.trim() || 'missing subject or head output',
-        'Inspect attest squash-body output, fix any issue on the pull request branch, then re-trigger.',
+        'Inspect attest squash-body output, fix any issue on the pull request branch, then re-comment /merge.',
       );
     }
 
@@ -671,7 +635,7 @@ async function executeStage(io: MergeIo): Promise<number> {
         prNumber,
         'pull request head SHA changed between authorization and merge',
         `Authorized head SHA: ${expectedHead}\nattest squash-body head SHA: ${meta.head}`,
-        `Wait for required checks to pass on ${meta.head.slice(0, 12)}, then re-apply ready-to-merge or comment /merge.`,
+        `Wait for required checks to pass on ${meta.head.slice(0, 12)}, then re-comment /merge.`,
       );
     }
 
@@ -685,7 +649,7 @@ async function executeStage(io: MergeIo): Promise<number> {
         prNumber,
         'could not read squash body file written by attest squash-body',
         (e as Error).message,
-        'Re-trigger ready-to-merge or /merge, or merge via CLI attest squash-body.',
+        'Re-comment /merge, or merge via CLI attest squash-body.',
       );
     }
 
@@ -699,15 +663,13 @@ async function executeStage(io: MergeIo): Promise<number> {
         prNumber,
         'GitHub App installation token minting failed',
         (e as Error).message,
-        'Check GitHub App secrets (VIEWSESH_APP_ID, VIEWSESH_APP_PRIVATE_KEY), installation status, or transient GitHub API health, then re-trigger.',
+        'Check GitHub App secrets (VIEWSESH_APP_ID, VIEWSESH_APP_PRIVATE_KEY), installation status, or transient GitHub API health, then re-comment /merge.',
       );
     }
 
     if (io.env.GITHUB_ACTIONS === 'true') {
       io.out(`::add-mask::${installationToken}`);
     }
-
-    removeReadyLabel(io, repo, prNumber);
 
     const apiBase = apiBaseOf(io);
     let mergeRes: HttpResponse;
@@ -736,7 +698,7 @@ async function executeStage(io: MergeIo): Promise<number> {
         prNumber,
         'GitHub REST merge request failed',
         (e as Error).message,
-        'Check transient GitHub API health and pull request mergeability, then re-trigger.',
+        'Check transient GitHub API health and pull request mergeability, then re-comment /merge.',
       );
     }
 
@@ -748,7 +710,7 @@ async function executeStage(io: MergeIo): Promise<number> {
         prNumber,
         `GitHub REST merge API returned HTTP ${mergeRes.status}`,
         `HTTP ${mergeRes.status}: ${msg}`,
-        'Resolve merge conflicts, unresolved review threads, ruleset blocks, or head-SHA drift, then re-apply ready-to-merge or comment /merge.',
+        'Resolve merge conflicts, unresolved review threads, ruleset blocks, or head-SHA drift, then re-comment /merge.',
       );
     }
 

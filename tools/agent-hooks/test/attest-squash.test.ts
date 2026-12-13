@@ -856,3 +856,75 @@ test('REQ-HRN-018 REQ-HRN-100 squash-body CLI exits 1 with commit OID and REQ-HR
     assert.ok(!fs.existsSync(f.bodyFile), 'no body file on malformed trailers');
   }
 });
+
+// ---- REQ-HRN-105: bot + one person Signed-off-by author rule and Failure recovery ----
+
+test("REQ-HRN-105 allow-listed bot commits plus one person's Signed-off-by commits select that person's address, ignore --author, and keep carried trailers", () => {
+  const view = pr([
+    botCommit(1, 'chore(deps): bump a'),
+    personCommit(2, 'fix: lockfile adjustment', PAT),
+    botCommit(3, 'chore(deps): bump b'),
+    personCommit(4, 'fix: follow-up', PAT),
+  ]);
+  const expectedBody = body(
+    '- chore(deps): bump a',
+    '- fix: lockfile adjustment',
+    '- chore(deps): bump b',
+    '- fix: follow-up',
+    '',
+    `Signed-off-by: Fixture Person <${PAT}>`,
+  );
+  const withAuthor = built(view, OPTS);
+  assert.equal(withAuthor.authorEmail, PAT);
+  assert.equal(withAuthor.body.trimEnd(), expectedBody);
+  const withoutAuthor = built(view, NO_AUTHOR);
+  assert.equal(withoutAuthor.authorEmail, PAT);
+  assert.equal(withoutAuthor.body, withAuthor.body);
+
+  const secondBot = 'release-bot' + AT + 'example.com';
+  const multiBotView = pr([
+    botCommit(1, 'chore(deps): bump a'),
+    commit(5, 'chore: second bot', secondBot, ['Automated update.']),
+    personCommit(2, 'fix: pat', PAT),
+  ]);
+  const multiBot = built(multiBotView, { agentEmail: AGENT, bots: [BOT, secondBot], author: MERGER });
+  assert.equal(multiBot.authorEmail, PAT);
+
+  const f1 = files(view);
+  const r1 = cli(squashArgs(f1, '--author', MERGER));
+  assert.equal(r1.status, 0, r1.out);
+  assert.equal(lineOf(r1.stdout, 'author-email'), PAT);
+  assert.equal(fs.readFileSync(f1.bodyFile, 'utf8').trimEnd(), expectedBody);
+
+  const f2 = files(view);
+  const r2 = cli(squashArgs(f2));
+  assert.equal(r2.status, 0, r2.out);
+  assert.equal(lineOf(r2.stdout, 'author-email'), PAT);
+  assert.equal(fs.readFileSync(f2.bodyFile, 'utf8').trimEnd(), expectedBody);
+});
+
+test('REQ-HRN-105 allow-listed bot plus two different human authors exits 1 citing REQ-HRN-105, short SHAs, no body file, and Failure recovery guidance', () => {
+  const view = pr([botCommit(1, 'chore(deps): bump a'), personCommit(2, 'fix: pat fix', PAT), personCommit(3, 'fix: sam fix', SAM)]);
+  const faults = faulted(view, OPTS);
+  assert.deepEqual(faultOids(faults), [oid(1), oid(2), oid(3)].sort());
+  for (const n of [1, 2, 3]) assert.ok(hasReason(faults, oid(n), /REQ-HRN-105/), JSON.stringify(faults));
+
+  const f = files(view);
+  const r = cli(squashArgs(f));
+  assert.equal(r.status, 1, r.out);
+  assert.ok(!fs.existsSync(f.bodyFile), 'no body file on exit 1');
+  for (const n of [1, 2, 3]) assert.ok(r.stdout.includes(oid(n).slice(0, 12)), r.stdout);
+  assert.match(r.stdout, /REQ-HRN-105/, r.stdout);
+  assert.match(r.stdout, /fix|amend/i, r.stdout);
+  assert.match(r.stdout, /recovery|remediation/i, r.stdout);
+  assert.match(r.stdout, /re-?run/i, r.stdout);
+});
+
+test('REQ-HRN-105 squash-body exits 2 and instructs passing --author jose@nobul.tech when an agent pull request omits --author', () => {
+  const f = files(pr([agentCommit(1, 'feat: a')]));
+  const r = cli(squashArgs(f));
+  assert.equal(r.status, 2, r.out);
+  assert.equal(r.stdout, '', 'usage error goes to stderr');
+  assert.ok(r.out.includes('--author jose@nobul.tech'), `expected --author jose@nobul.tech in output: ${r.out}`);
+  assert.ok(!fs.existsSync(f.bodyFile), 'no body file without --author');
+});

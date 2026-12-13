@@ -27,7 +27,7 @@
     {
       "id": "F-HRN-004",
       "title": "Format, stop-check and session-context hooks",
-      "requirements": ["REQ-HRN-008", "REQ-HRN-009", "REQ-HRN-010", "REQ-HRN-011", "REQ-HRN-012", "REQ-HRN-025", "REQ-HRN-026", "REQ-HRN-028", "REQ-HRN-044"],
+      "requirements": ["REQ-HRN-008", "REQ-HRN-009", "REQ-HRN-010", "REQ-HRN-025", "REQ-HRN-026", "REQ-HRN-028", "REQ-HRN-044"],
       "status": "passing",
       "tests": [
         "tools/agent-hooks/test/format-on-edit.test.ts",
@@ -50,8 +50,6 @@
       "requirements": [
         "REQ-HRN-017",
         "REQ-HRN-029",
-        "REQ-HRN-030",
-        "REQ-HRN-031",
         "REQ-HRN-032",
         "REQ-HRN-033",
         "REQ-HRN-034",
@@ -62,8 +60,9 @@
         "REQ-HRN-039",
         "REQ-HRN-040"
       ],
-      "status": "failing",
-      "tests": ["tools/agent-hooks/test/corpus-guard-git.test.ts", "tools/agent-hooks/test/corpus-guard.test.ts"]
+      "status": "passing",
+      "note": "Wired in lefthook.yml pre-commit (PR #98, 40ca9d7) and the CI guard job; all three listed suites pass.",
+      "tests": ["tools/agent-hooks/test/corpus-guard-git.test.ts", "tools/agent-hooks/test/corpus-guard.test.ts", "tools/repo-check/test/lefthook.test.ts"]
     },
     {
       "id": "F-HRN-007",
@@ -96,9 +95,9 @@
     {
       "id": "F-HRN-010",
       "title": "attest squash-body and check-commit: Option B multi-paragraph squash parsing, merge_app PR-author fallback, recovery guidance and post-merge check",
-      "requirements": ["REQ-HRN-023", "REQ-HRN-100", "REQ-HRN-102"],
+      "requirements": ["REQ-HRN-023", "REQ-HRN-102", "REQ-HRN-105"],
       "status": "passing",
-      "note": "Updated for RFC-0007 v1.4 REQ-HRN-102 (Option B multi-paragraph parsing, loud blank/title-only failure with recovery guidance, and merge_app PR-author fallback; superseding REQ-HRN-101). Verified on local macOS and PR Linux CI; macOS and Windows run post-merge via platforms.yml (D7141-095).",
+      "note": "Updated for RFC-0007 v1.5 REQ-HRN-105 (superseding REQ-HRN-100: bot + one person Signed-off-by author rule and D40ff-008 recovery) and v1.4 REQ-HRN-102 (Option B multi-paragraph parsing, loud blank/title-only failure with recovery guidance, and merge_app PR-author fallback). Verified on local macOS and PR Linux CI; macOS and Windows run post-merge via platforms.yml (D7141-095).",
       "tests": ["tools/agent-hooks/test/attest-squash.test.ts", "tools/agent-hooks/test/attest-check-commit.test.ts"]
     },
     {
@@ -119,8 +118,6 @@
       "id": "F-HRN-013",
       "title": "tools/agent-sync (npm run agents:sync) and Antigravity harness artifacts (RFC-0005)",
       "requirements": [
-        "REQ-HRN-006",
-        "REQ-HRN-027",
         "REQ-HRN-265",
         "REQ-HRN-268",
         "REQ-HRN-269",
@@ -258,9 +255,9 @@
       "id": "F-HRN-262",
       "title": "Gate decisions configuration agents/gate-modes.json and npm run gates:review (RFC-0005)",
       "requirements": ["REQ-HRN-262", "REQ-HRN-263", "REQ-HRN-264"],
-      "status": "failing",
-      "note": "Targeted for v0.0 (RFC-0005); awaits agents/gate-modes.json, its agents:sync validation (REQ-HRN-262) and tools/agent-gates (REQ-HRN-263, REQ-HRN-264).",
-      "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-gates/test/gates-review.test.ts"]
+      "status": "passing",
+      "note": "agents/gate-modes.json, its agents:sync validation (REQ-HRN-262) and tools/agent-gates (npm run gates:review; REQ-HRN-263, REQ-HRN-264) landed in PR #91 (0ca257d); both listed suites pass.",
+      "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-gates/test/review.test.ts"]
     },
     {
       "id": "F-HRN-278",
@@ -281,7 +278,7 @@
     {
       "id": "F-SEC-151",
       "title": "Dependency gate: registry, lockfile, evaluation record, 30-day age",
-      "requirements": ["REQ-SEC-151"],
+      "requirements": ["REQ-SEC-166"],
       "status": "failing",
       "tests": ["tools/ci/test/dependency-gate.test.ts"]
     },
@@ -304,8 +301,9 @@
       "id": "F-SEC-154",
       "title": "Secret scan in the pre-commit hook and CI, with a synthetic-token allow-list",
       "requirements": ["REQ-SEC-154"],
-      "status": "failing",
-      "tests": ["tools/repo-check/test/secret-scan.test.ts"]
+      "status": "passing",
+      "note": "Configured with .gitleaks.toml, wired in lefthook.yml pre-commit (PR #98, 40ca9d7) and the CI guard job; all three listed suites pass.",
+      "tests": ["tools/ci/test/secret-scan.test.ts", "tools/ci/test/integration/secret-scan.test.ts", "tools/repo-check/test/lefthook.test.ts"]
     },
     {
       "id": "F-SEC-155",
@@ -500,9 +498,9 @@
     {
       "id": "F-BLD-043",
       "title": "Test-first gates: red-first, test-integrity, features-diff and features:check (RFC-0008)",
-      "requirements": ["REQ-BLD-043", "REQ-BLD-044", "REQ-BLD-045", "REQ-BLD-046", "REQ-BLD-047", "REQ-BLD-048", "REQ-BLD-049"],
-      "status": "failing",
-      "note": "All four listed test suites pass and package.json + .github/workflows/pr.yml wire ci:red-first, ci:test-integrity, ci:features-diff and features:check; stays failing because REQ-BLD-044 requires posting red/green commits in a pull request comment while pr.yml red-first holds read-only permissions per REQ-SEC-160.",
+      "requirements": ["REQ-BLD-043", "REQ-BLD-128", "REQ-BLD-045", "REQ-BLD-046", "REQ-BLD-047", "REQ-BLD-048", "REQ-BLD-049"],
+      "status": "passing",
+      "note": "REQ-BLD-128 (RFC-0008 v1.22, D717a-016) supersedes REQ-BLD-044 and unblocks read-only pr.yml red-first (REQ-SEC-160); package.json and .github/workflows/pr.yml wire ci:red-first, ci:test-integrity, ci:features-diff and features:check, and all four listed test suites pass.",
       "tests": [
         "tools/ci/test/red-first.test.ts",
         "tools/ci/test/test-integrity.test.ts",
@@ -583,7 +581,7 @@
     {
       "id": "F-BLD-068",
       "title": "Maintenance: daily grouped Dependabot updates with the age cooldown, an owner for every path, tier-3 lines in CODEOWNERS (RFC-0008)",
-      "requirements": ["REQ-BLD-068", "REQ-BLD-069", "REQ-BLD-070"],
+      "requirements": ["REQ-BLD-129", "REQ-BLD-069", "REQ-BLD-070"],
       "status": "failing",
       "tests": ["tools/repo-check/test/dependabot.test.ts", "tools/repo-check/test/codeowners.test.ts"]
     },
@@ -625,7 +623,7 @@
     {
       "id": "F-BLD-081",
       "title": "Dependency gate: the record's Platforms section, the age of added and changed lockfile entries, toolchain pin changes (RFC-0008)",
-      "requirements": ["REQ-BLD-081", "REQ-BLD-087", "REQ-BLD-088"],
+      "requirements": ["REQ-BLD-081", "REQ-BLD-130", "REQ-BLD-131"],
       "status": "failing",
       "tests": ["tools/ci/test/dependency-gate.test.ts"]
     },
@@ -639,7 +637,7 @@
     {
       "id": "F-BLD-091",
       "title": "Toolchain pins: ci:fetch-tool, pins that agree with tool-pins.json and the records, daily pin-bump pull requests (RFC-0008)",
-      "requirements": ["REQ-BLD-091", "REQ-BLD-093", "REQ-BLD-094"],
+      "requirements": ["REQ-BLD-091", "REQ-BLD-132", "REQ-BLD-133"],
       "status": "failing",
       "tests": [
         "tools/ci/test/fetch-tool.test.ts",
@@ -683,8 +681,9 @@
     {
       "id": "F-BLD-113",
       "title": "Curated web and mobile merge workflow (.github/workflows/merge.yml, npm run ci:merge) and repo-wide REQ-SEC-160/REQ-SEC-161 workflow checks (RFC-0008, RFC-0004)",
-      "requirements": ["REQ-BLD-113", "REQ-BLD-114", "REQ-BLD-115", "REQ-SEC-160", "REQ-SEC-161"],
+      "requirements": ["REQ-BLD-134", "REQ-BLD-135", "REQ-BLD-136", "REQ-SEC-160", "REQ-SEC-161"],
       "status": "passing",
+      "note": "Updated for RFC-0008 v1.22 REQ-BLD-134 to 136 (/merge-only trigger per D717a-012 and workflows: write scope per D717a-015, superseding REQ-BLD-113 to 115); both listed suites pass.",
       "tests": ["tools/ci/test/merge.test.ts", "tools/repo-check/test/workflows.test.ts"]
     },
     {
@@ -2012,7 +2011,8 @@
         "REQ-HRN-236",
         "REQ-HRN-237",
         "REQ-HRN-247",
-        "REQ-HRN-248"
+        "REQ-HRN-248",
+        "REQ-HRN-150"
       ],
       "status": "failing",
       "tests": [
@@ -2024,7 +2024,18 @@
     {
       "id": "F-HRN-238",
       "title": "Harness evaluation schedules, status issue, overdue alerts, launchd and session-context reporting (RFC-0014)",
-      "requirements": ["REQ-HRN-238", "REQ-HRN-239", "REQ-HRN-240", "REQ-HRN-241", "REQ-HRN-242", "REQ-HRN-243", "REQ-HRN-244", "REQ-HRN-249", "REQ-HRN-208"],
+      "requirements": [
+        "REQ-HRN-238",
+        "REQ-HRN-239",
+        "REQ-HRN-240",
+        "REQ-HRN-241",
+        "REQ-HRN-242",
+        "REQ-HRN-243",
+        "REQ-HRN-244",
+        "REQ-HRN-249",
+        "REQ-HRN-208",
+        "REQ-HRN-151"
+      ],
       "status": "failing",
       "tests": ["tools/harness-eval/test/scheduled.test.ts", "tools/harness-eval/test/status.test.ts", "tools/agent-hooks/test/session-context.test.ts"]
     },

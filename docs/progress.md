@@ -6,7 +6,7 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
 ## 2026-12-12 to 2026-12-13: session 27fe3bd6 (session commander 717a)
 
 - **Done:**
-  - Wave 1, Wave 2 and Wave 3 merged on `main` (PRs #69 to #90):
+  - Wave 1 to Wave 5A merged on `main` (PRs #69 to #98):
     - #69 (`579ad92`, 717a-1): `viewsesh-bot[bot]` `merge_app` entry in
       `.github/bot-authors.json`.
     - #70 (`cdb359e`, 717a-4): `tools/md-lint` (`lint:md`, `lint:dupes`,
@@ -60,30 +60,47 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       Code, Cursor, agent CLI 2.x and Antigravity (`REQ-HRN-061` to `064`).
     - #90 (`4df6080`, 717a-20): wired Claude Code and Cursor hooks and
       validated cross-harness hook parity (`harness-hooks.test.ts`).
+    - #91 (`0ca257d`, 717a-22): `agents/gate-modes.json`, `tools/agent-gates`
+      (`gates:review`), `harness:scheduled`, `harness:status` and Windows
+      bootstrap exit fix.
+    - #92 (`7c48d20`, 717a-23): Wave 3 polish (`.gitignore`
+      `.test-first-bypass`, `codeowners.ts`, `corpus-guard.ts`,
+      `test-first.ts`), 100% feature coverage (1,394/1,394 active
+      requirements) and `docs/traceability.md` refresh.
+    - #93 (`f899bc4`, 717a-24): `harness-eval` live and behavioural runners,
+      runtime wiring and deterministic `harness-eval.yml`.
+    - #94 (`94fe7df`, 717a-25): Wave 5A `@viewsesh/core` foundation (paths,
+      hash, SQLite store).
+    - #96 (`bc2ef53`, 717a-26): `D717a-012` to `017`, `design-principles.md`
+      v1.39 and unified RFC amendments (RFC-0004, 0007, 0008 and 0014: 13 new
+      active requirements, 11 superseded; RFC-0001, 0005, 0012 and 0015
+      alignments).
+    - #97 (`d1960b8`, 717a-29): Windows path dialect and git `autocrlf` test
+      fixes (Issue #95).
+    - #98 (`40ca9d7`, 717a-27): `tools/build-info`, `lefthook@2.2.1`,
+      `ci:release` and `release.yml`.
   - Applied live `npm run repo:settings` against `nobul-tech/viewsesh` with
     zero drift (`D717a-004`), activating the `main` and `v* tags` rulesets
     (`ci-ok`, `pr-ok` and CodeQL required on `main`) and protected `release`
     environment controls.
-  - Mission 717a-23-wave3-polish-and-100pct-features: ignored
-    `.test-first-bypass` in `.gitignore` (RFC-0005 `REQ-HRN-063`), stripped
-    `GIT_*` env vars in `codeowners.ts` `listTrackedPaths`, added camelCase
-    `edits[].newString` and `--via claude|cursor|agy` `USAGE` in
-    `corpus-guard.ts` and recognized `PowerShell` in `test-first.ts`. Indexed
-    the final 46 active requirements across RFC-0005, 0007 and 0008 for 100%
-    Accepted-RFC coverage (1,394/1,394, 116 features: 31 passing, 85 failing;
-    `F-BLD-043` held pending `REQ-BLD-044` vs `REQ-SEC-160` alignment) and
-    refreshed `docs/traceability.md`.
+  - Mission 717a-30-merge-only-and-features-sync: `/merge`-only `merge.yml`,
+    `ci:merge`, `repo-settings` and `pr-ship` (`D717a-012`, `REQ-BLD-134` to
+    `136`), `REQ-BLD-128` (`red-first.ts`), `REQ-HRN-105`
+    (`attest squash-body`), `REQ-SEC-166` citation sync
+    (`agents/hard-rules.json`, `agents/rules/app-security.md`, RFC-0009
+    v1.10) and `docs/features.json` 100% sync (1,396/1,396 active
+    Accepted-RFC requirements; 116 features: 35 passing, 81 failing).
 - **Next:**
-  1. Complete mission 717a-22-harness-scheduled-and-gates
-     (`agents/gate-modes.json`, `tools/agent-gates`, `tools/harness-eval`
-     scheduled evals, `D717a-007`).
-  2. Reconcile `REQ-BLD-044` PR-comment wording with `REQ-SEC-160` read-only
-     `pull_request` permissions so `F-BLD-043` can promote cleanly, and clear
-     existing `lint:md` / `lint:dupes` findings for `F-HRN-005`.
-  3. Finish remaining scaffolding (`lefthook`, `npm run verify`,
-     `dependency-gate`, PR-range `trailers`) and begin `packages/core`.
-- **Blocked:** 30-day age-gated dependency RFC amendments await commander
-  rulings on RFIs `717a-7` to `10`.
+  1. Complete `packages/core` Wave 5B ingest adapters and structured logging
+     (`717a-28`, `717a-31`).
+  2. Implement `ci:dependency-gate` and `ci:pin-bump` (`REQ-SEC-166`,
+     `REQ-BLD-129` to `133`), `npm run verify` (`F-HRN-060`) and PR-range
+     `trailers` (`F-BLD-054`).
+  3. Clear repository-wide `lint:md` and `lint:dupes` findings for
+     `F-HRN-005` and apply live `npm run repo:settings` post-merge to sync
+     repository labels.
+- **Blocked:** None (RFIs `717a-7` to `10` settled as `D717a-012` to `017` in
+  PR #96).
 
 ## 2026-12-11: session 893905db (session commander 40ff)
 
