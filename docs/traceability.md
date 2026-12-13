@@ -17,7 +17,7 @@ Generated from `rfcs/` and repository test files.
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 92 | 65 | 27 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 59 | 57 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 60 | 56 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 0 | 42 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 0 | 35 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Proposed | 47 | 0 | 47 |
@@ -64,6 +64,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-047 | 0008 | `tools/ci/test/test-integrity.test.ts` |
 | REQ-BLD-048 | 0008 | `tools/ci/test/features-diff.test.ts` |
 | REQ-BLD-049 | 0008 | `tools/features/test/features-check.test.ts` |
+| REQ-BLD-050 | 0008 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-052 | 0008 | `tools/ci/test/pr-metadata.test.ts` |
 | REQ-BLD-053 | 0008 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-055 | 0008 | `tools/agent-hooks/test/attest-check-commit.test.ts`, `tools/ci/test/pr-metadata.test.ts` |
@@ -73,8 +74,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-059 | 0008 | `tools/repo-check/test/versions.test.ts` |
 | REQ-BLD-067 | 0008 | `tools/repo-check/test/readme-platforms.test.ts` |
 | REQ-BLD-070 | 0008 | `tools/repo-check/test/codeowners.test.ts` |
-| REQ-BLD-071 | 0008 | `tools/repo-check/test/integration/bootstrap.test.ts` |
-| REQ-BLD-072 | 0008 | `tools/repo-check/test/integration/bootstrap.test.ts` |
+| REQ-BLD-071 | 0008 | `tools/repo-check/test/integration/bootstrap.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-BLD-072 | 0008 | `tools/repo-check/test/integration/bootstrap.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-074 | 0008 | `tools/repo-check/test/workspaces.test.ts` |
 | REQ-BLD-078 | 0008 | `fixtures/synthetic/generators/test/integration/oracle.test.ts` |
 | REQ-BLD-090 | 0008 | `tools/ci/test/integration/secret-scan.test.ts`, `tools/ci/test/secret-scan.test.ts` |
@@ -241,7 +242,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-033 | 0008 |
 | REQ-BLD-034 | 0008 |
 | REQ-BLD-035 | 0008 |
-| REQ-BLD-050 | 0008 |
 | REQ-BLD-051 | 0008 |
 | REQ-BLD-060 | 0008 |
 | REQ-BLD-061 | 0008 |
