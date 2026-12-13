@@ -27,7 +27,7 @@ function countJoins<T>(fn: () => T): { result: T; joins: number; ms: number } {
 function buildBytesFixture(prefixLen: number, invalidCount: number, bidiCount: number, suffixLen: number): { bytes: Uint8Array; expected: string } {
   const prefix = UTF8.encode('a'.repeat(prefixLen));
   const invalid = new Uint8Array(invalidCount).fill(0xff);
-  const bidi = UTF8.encode('‮'.repeat(bidiCount));
+  const bidi = UTF8.encode('\u202e'.repeat(bidiCount));
   const suffix = UTF8.encode('b'.repeat(suffixLen));
   const bytes = new Uint8Array(prefix.byteLength + invalid.byteLength + bidi.byteLength + suffix.byteLength);
   bytes.set(prefix, 0);
@@ -43,7 +43,7 @@ function buildBytesFixture(prefixLen: number, invalidCount: number, bidiCount: n
 }
 
 function buildStringFixture(prefixLen: number, bidiCount: number, suffixLen: number): { text: string; expected: string } {
-  const text = 'x'.repeat(prefixLen) + '‮'.repeat(bidiCount) + '\u0000' + 'y'.repeat(suffixLen);
+  const text = 'x'.repeat(prefixLen) + '\u202e'.repeat(bidiCount) + '\u0000' + 'y'.repeat(suffixLen);
   const bidiEnd = prefixLen + bidiCount * 3;
   const expected = 'x'.repeat(prefixLen) + `[U+202E x${bidiCount} bytes ${prefixLen}..${bidiEnd}][U+0000]` + 'y'.repeat(suffixLen);
   return { text, expected };
@@ -56,7 +56,7 @@ test('REQ-SEC-254, REQ-UI-026, REQ-UI-027, REQ-UI-051: renderBytesWithMarkers jo
   assert.ok(p.joins <= 1, `renderBytesWithMarkers 24 KiB made ${p.joins} output joins (expected at most 1, linear time)`);
   assert.equal(p.result.validUtf8, false);
   assert.equal(p.result.markedRuns, 2);
-  assert.equal(p.result.text.includes('�'), false);
+  assert.equal(p.result.text.includes('\ufffd'), false);
   assert.equal(p.result.text, probe.expected);
   t.diagnostic(`renderBytesWithMarkers 24 KiB: ${p.ms.toFixed(1)} ms (reported only; performance is judged on the reference machine, D7141-149)`);
 
@@ -71,7 +71,7 @@ test('REQ-SEC-254, REQ-UI-026, REQ-UI-027, REQ-UI-051: renderBytesWithMarkers jo
 
   // 1 MiB valid UTF-8 with normal text and collapsed REQ-UI-026 runs.
   const largePrefix = 'm'.repeat(1024 * 1024 - 256);
-  const largeStr = largePrefix + '​'.repeat(64) + '‮'.repeat(16) + 'n'.repeat(16);
+  const largeStr = largePrefix + '\u200b'.repeat(64) + '\u202e'.repeat(16) + 'n'.repeat(16);
   const largeBytes = UTF8.encode(largeStr);
   const zwspStart = largePrefix.length;
   const zwspEnd = zwspStart + 64 * 3;
@@ -95,7 +95,7 @@ test('REQ-SEC-254, REQ-UI-026, REQ-UI-027, REQ-UI-051: renderStringWithMarkers j
 
   // 256 KiB with a collapsed marked run and an unpaired surrogate (REQ-UI-027).
   const medPrefixLen = 256 * 1024 - 128;
-  const medInput = 'p'.repeat(medPrefixLen) + '​'.repeat(64) + '\ud800' + 'q'.repeat(63);
+  const medInput = 'p'.repeat(medPrefixLen) + '\u200b'.repeat(64) + '\ud800' + 'q'.repeat(63);
   const medExpected = 'p'.repeat(medPrefixLen) + `[U+200B x64 bytes ${medPrefixLen}..${medPrefixLen + 64 * 3}][U+D800]` + 'q'.repeat(63);
   const m = countJoins(() => core.renderStringWithMarkers(medInput));
   assert.ok(m.joins <= 1, `renderStringWithMarkers 256 KiB made ${m.joins} output joins (expected at most 1, linear time)`);
