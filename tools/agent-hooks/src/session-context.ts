@@ -208,13 +208,14 @@ function buildTopLevelContext(repoRoot: string): string {
     const status = formatOfflineStatusReport(path.join(commonDir, 'viewsesh', 'harness-eval', 'status.json')).trimEnd();
     if (status !== '') sections.push(status);
   }
-  const latest = readLatestProgressEntry(repoRoot);
-  if (latest !== '') {
-    sections.push(`Latest progress entry (docs/progress.md):\n${latest}`);
-  }
+  // Failing features print before the progress entry, so a cut drops progress text (REQ-HRN-290).
   const failing = readFailingFeatures(repoRoot);
   if (failing.length > 0) {
     sections.push(`Failing features (docs/features.json, ${failing.length}):\n${failing.join('\n')}`);
+  }
+  const latest = readLatestProgressEntry(repoRoot);
+  if (latest !== '') {
+    sections.push(`Latest progress entry (docs/progress.md):\n${latest}`);
   }
   let combined = sections.join('\n\n');
   if (combined.length > MAX_TOP_LEVEL_CHARS) {
