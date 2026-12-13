@@ -33,7 +33,13 @@ type Ro<T> = Readonly<T>;
 type Io1 = Ro<{ stdout: (text: string) => void; stdoutBytes?: (bytes: Uint8Array) => void; stderr: (text: string) => void }>;
 type Io2 = Ro<{ stdoutIsTTY: boolean; stderrIsTTY: boolean; env: Ro<Record<string, string | undefined>>; cwd: string; homedir: string }>;
 type Io3 = Ro<{ platform: core.Platform; flavour?: core.BuildFlavour; version?: string; buildHash?: string }>;
-export type CliIo = Io1 & Io2 & Io3 & Ro<{ locationDeps?: LocationCheckDeps; loggerFsOps?: core.LoggerFsOps; targetSchemaVersion?: number; now?: () => Date }>;
+export type CliIo = Io1 &
+  Io2 &
+  Io3 &
+  Ro<{ locationDeps?: LocationCheckDeps; loggerFsOps?: core.LoggerFsOps; exportFsOps?: core.ExportFsOps; targetSchemaVersion?: number; now?: () => Date }>;
+type ExportLogStage = 'init' | 'mkdir' | 'session' | 'index-and-zip' | 'commit' | 'rename';
+const normalizeExportStage = (raw: string): ExportLogStage =>
+  raw.startsWith('session-') ? 'session' : raw === 'init' || raw === 'mkdir' || raw === 'index-and-zip' || raw === 'commit' || raw === 'rename' ? raw : 'init';
 type Command = 'ingest' | 'list' | 'show' | 'export' | 'search' | 'verify' | 'diagnostics';
 type BoolKey = 'quiet' | 'debug' | 'noColor' | 'json' | 'raw' | 'allowSynced' | 'migrate' | 'help' | 'fullRecords' | 'newest' | 'nearSpellings' | 'report';
 type ParseE1 = Ro<{ format: core.ExportFormat; sessions: readonly string[]; shownVersions: readonly string[]; outDir?: string; zone: string; limit: number }>;
@@ -258,6 +264,10 @@ export async function runCli(argv: readonly string[], overrides?: Partial<CliIo>
   const logA = { proc: 'cli' as const, target: { kind: 'state' as const, stateDir: paths.state }, appVersion: io.version, buildHash: io.buildHash };
   const sink = parsed.debug ? (l: string) => io.stderr(l) : undefined;
   const logger = core.createProductLogger({ ...logA, platform: io.platform, verbose: parsed.debug, now: io.now, fsOps: io.loggerFsOps, debugSink: sink });
+  const pendingLogs: Promise<unknown>[] = [];
+  const queueLog = (p: Promise<unknown>): void => {
+    pendingLogs.push(p.catch(() => undefined));
+  };
   const runState: { code: ExitCode } = { code: EXIT_CODE.FAILURE };
   const done = (code: ExitCode, msg?: string): ExitCode => {
     if (msg) writeErr(msg);
@@ -361,12 +371,48 @@ export async function runCli(argv: readonly string[], overrides?: Partial<CliIo>
         waitSeconds: parsed.waitSeconds,
         json: parsed.json,
       };
-      return done(await runExportCommand({ ...e1, ...e2, context: buildContext(io.version, io.buildHash), now: io.now, stdout: io.stdout, writeErr }));
+      const onFailureLog: core.ExportOptions['onFailureLog'] = (e) => {
+        const firstHash = e.partialPathHashes[0];
+        const attrs = {
+          stage: normalizeExportStage(e.stage),
+          error: core.sanitizeLogError({ code: e.errorCode }).error,
+          undeleted_count: e.partialPathHashes.length,
+          ...(typeof firstHash === 'string' && core.SHA256_HEX_RE.test(firstHash) ? { partial_sha256: firstHash } : {}),
+        };
+        queueLog(logger.log('export.failed', attrs));
+      };
+      const fsOpt = io.exportFsOps ? { fsOps: io.exportFsOps } : {};
+      return done(
+        await runExportCommand({
+          ...e1,
+          ...e2,
+          ...fsOpt,
+          context: buildContext(io.version, io.buildHash),
+          now: io.now,
+          stdout: io.stdout,
+          writeErr,
+          onFailureLog,
+        }),
+      );
     }
     if (parsed.command === 'search') {
       const s1 = { libraryDir, query: parsed.positionals[0] ?? '', sessionSelector: parsed.sessions[0], limit: parsed.limit, newest: parsed.newest };
       const s2 = { nearSpellings: parsed.nearSpellings, contextLines: parsed.contextLines, semanticFlag: parsed.semanticFlag, modelDir: parsed.modelDir };
-      return done(await runSearchCommand({ ...s1, ...s2, quiet: parsed.quiet, json: parsed.json, settings: settingsRes, stdout: io.stdout, writeErr }));
+      const onSearchLog = (e: core.SearchLogEntry): void => {
+        const attrs = {
+          keyword_count: Math.max(0, Math.trunc(e.keywordCount)),
+          semantic_count: Math.max(0, Math.trunc(e.semanticCount)),
+          total_results: Math.max(0, Math.trunc(e.totalResults)),
+          keyword_ms: Math.max(0, Math.round(e.keywordMs)),
+          semantic_ms: Math.max(0, Math.round(e.semanticMs)),
+          total_ms: Math.max(0, Math.round(e.totalMs)),
+          incomplete: Boolean(e.incomplete),
+        };
+        queueLog(logger.log('search.completed', attrs));
+      };
+      return done(
+        await runSearchCommand({ ...s1, ...s2, quiet: parsed.quiet, json: parsed.json, settings: settingsRes, stdout: io.stdout, writeErr, onSearchLog }),
+      );
     }
     if (parsed.command === 'verify') {
       const v1 = { libraryDir, cwd: io.cwd, expectRoot: parsed.expectRoot, expectLogHead: parsed.expectLogHead, manifestPath: parsed.manifestPath };
@@ -391,6 +437,7 @@ export async function runCli(argv: readonly string[], overrides?: Partial<CliIo>
       ? done(EXIT_CODE.LOCK_TIMEOUT, lockMsg())
       : done(EXIT_CODE.FAILURE, err instanceof Error && err.message ? err.message : 'Unexpected CLI failure');
   } finally {
+    await Promise.allSettled(pendingLogs);
     const logPath = logger.currentFilePath;
     await logger.close().catch(() => undefined);
     if (runState.code !== EXIT_CODE.OK && runState.code !== EXIT_CODE.USAGE && logPath) writeErr(`Log: ${logPath}`);

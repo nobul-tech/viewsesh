@@ -106,6 +106,8 @@ const FATAL_KINDS = ws('uncaught-exception unhandled-rejection fatal-error');
 const LOC_ALL = ws('local synced network unknown');
 const LOC_BAD = ws('network synced unknown');
 const IPC_REJ = ws('invalid-path reused-token wrong-window missing-token');
+const EXPORT_STAGES = ws('init mkdir session index-and-zip commit rename');
+const INDEX_SET_ASIDE_REASONS = ws('application-id schema-version unexpected-objects schema-mismatch corrupt');
 
 export const LOG_EVENT_REGISTRY = Object.freeze({
   'log.opened': ev('log.opened', 'info', W, { version: a('version'), build_hash: a('sha256'), dirty: a('bool', true), os: a('os'), proc: en(W) }),
@@ -129,6 +131,27 @@ export const LOG_EVENT_REGISTRY = Object.freeze({
     error: a('error', true),
   }),
   'ipc.path-rejected': ev('ipc.path-rejected', 'warn', ['main'], { path_sha256: a('sha256'), reason: en(IPC_REJ) }),
+  'export.failed': ev('export.failed', 'error', ['utility', 'export', 'cli'], {
+    stage: en(EXPORT_STAGES),
+    error: a('error', true),
+    undeleted_count: a('count'),
+    partial_sha256: a('sha256', true),
+  }),
+  'search.completed': ev('search.completed', 'info', ['search', 'cli'], {
+    keyword_count: a('count'),
+    semantic_count: a('count'),
+    total_results: a('count'),
+    keyword_ms: a('ms'),
+    semantic_ms: a('ms'),
+    total_ms: a('ms'),
+    incomplete: a('bool'),
+  }),
+  'index.set-aside': ev('index.set-aside', 'warn', ['index', 'cli'], {
+    index_sha256: a('sha256'),
+    refused_sha256: a('sha256'),
+    reason: en(INDEX_SET_ASIDE_REASONS),
+    bytes: a('bytes'),
+  }),
 });
 export type LogEventName = keyof typeof LOG_EVENT_REGISTRY;
 export type LogEventDefinition = (typeof LOG_EVENT_REGISTRY)[LogEventName];

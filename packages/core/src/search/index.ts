@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
-import { CACHEDIR_TAG_SIGNATURE } from '../paths/index.ts';
+import { CACHEDIR_TAG_SIGNATURE, hashPath } from '../paths/index.ts';
 import { hashBytes } from '../provenance/hash.ts';
 import { LibraryStore } from '../store/index.ts';
 import * as q from './query.ts';
@@ -37,6 +37,8 @@ type ModABC = ModA & ModB & ModC;
 export type SearchResultModel = ModABC & Ro<{ filters: q.SearchFilters; statements: readonly SearchStatement[]; results: readonly SearchResultItem[] }>;
 type LogA = Ro<{ keywordCount: number; semanticCount: number; totalResults: number; keywordMs: number }>;
 export type SearchLogEntry = LogA & Ro<{ semanticMs: number; totalMs: number; incomplete: boolean }>;
+export type SearchIndexSetAsideReason = 'application-id' | 'schema-version' | 'unexpected-objects' | 'schema-mismatch' | 'corrupt';
+export type SearchIndexSetAsideLogEntry = Ro<{ indexPathSha256: string; refusedPathSha256: string; reason: SearchIndexSetAsideReason; bytes: number }>;
 type GenA = Ro<{ id: bigint; keyHash: string; modelRepo: string; modelCommit: string; state: GenState; mark: bigint; deletionMark: bigint }>;
 export type GenerationInfo = GenA & Ro<{ files: string; runtimeEpoch: number; floor: number; dims: number }>;
 type RecA = Ro<{ id: bigint; versionId: bigint; locatorKind: string; locator: string; recordSha256: SN; kind: string; role: string }>;
@@ -131,15 +133,31 @@ function readLibraryCustody(lib: LibraryStore) {
   const maxRecordId = (lib.queryReadOnly('SELECT COALESCE(MAX(id), 0) AS m FROM record', [], true)[0] as { m: bigint }).m;
   return { firstHash: f?.entry_hash ?? '', headSeq: h?.seq ?? 0, headHash: h?.entry_hash ?? '', maxRecordId };
 }
-function probeAndSetAside(libraryRoot: string, paths: SearchIndexPaths, onRefused?: (reason: string) => void): void {
-  if (!fs.existsSync(paths.dbPath) || fs.statSync(paths.dbPath).size === 0) return;
+function classifySetAsideReason(msg: string): SearchIndexSetAsideReason {
+  if (msg.includes('unexpected application_id')) return 'application-id';
+  if (msg.includes('unexpected user_version')) return 'schema-version';
+  if (msg.includes('unexpected triggers or views')) return 'unexpected-objects';
+  if (msg.includes('schema object count mismatch') || msg.includes('DDL mismatch')) return 'schema-mismatch';
+  return 'corrupt';
+}
+function probeAndSetAside(
+  libraryRoot: string,
+  paths: SearchIndexPaths,
+  onRefused?: (reason: string) => void,
+  onSetAsideLog?: (entry: SearchIndexSetAsideLogEntry) => void,
+): void {
+  if (!fs.existsSync(paths.dbPath)) return;
+  const bytes = fs.statSync(paths.dbPath).size;
+  if (bytes === 0) return;
   try {
     SearchIndex.open(libraryRoot, { readOnly: true }).close();
   } catch (e) {
     fs.rmSync(paths.refusedPath, { force: true });
     fs.renameSync(paths.dbPath, paths.refusedPath);
     for (const s of ['-wal', '-shm']) fs.rmSync(`${paths.dbPath}${s}`, { force: true });
-    onRefused?.(e instanceof Error ? e.message : String(e));
+    const msg = e instanceof Error ? e.message : String(e);
+    onSetAsideLog?.({ indexPathSha256: hashPath(paths.dbPath), refusedPathSha256: hashPath(paths.refusedPath), reason: classifySetAsideReason(msg), bytes });
+    onRefused?.(msg);
   }
 }
 
@@ -153,7 +171,10 @@ export class SearchIndex {
     [this.#db, this.#lockDb, this.#readOnly] = [db, lockDb, readOnly];
   }
   /** Opens `<libraryRoot>/index/search.db` with defensive mode on and `trusted_schema = OFF`, acquiring `index/search.lock` exclusively for writes and setting aside refused files (REQ-SRC-200, REQ-SEC-455, 467..471). @pre `libraryRoot` directory. @post Opens/initializes DB cleanly. @undefinedBehaviour Throws if lock held or read-only DB invalid. */
-  static open(libraryRoot: string, options?: Ro<{ readOnly?: boolean; onRefused?: (reason: string) => void }>): SearchIndex {
+  static open(
+    libraryRoot: string,
+    options?: Ro<{ readOnly?: boolean; onRefused?: (reason: string) => void; onSetAsideLog?: (entry: SearchIndexSetAsideLogEntry) => void }>,
+  ): SearchIndex {
     const paths = resolveSearchIndexPaths(libraryRoot);
     if (options?.readOnly === true) {
       const db = openSafeDb(paths.dbPath, true, (d) => {
@@ -168,7 +189,7 @@ export class SearchIndex {
     let lockDb: DatabaseSync | null = null;
     try {
       lockDb = openSafeDb(paths.lockPath, false, (d) => d.exec('PRAGMA busy_timeout = 0; PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE;'));
-      probeAndSetAside(libraryRoot, paths, options?.onRefused);
+      probeAndSetAside(libraryRoot, paths, options?.onRefused, options?.onSetAsideLog);
       const db = openSafeDb(paths.dbPath, false, (d) => {
         d.exec('PRAGMA trusted_schema = OFF; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
         const initSql = `BEGIN IMMEDIATE; PRAGMA application_id = ${SEARCH_INDEX_APPLICATION_ID}; ${SCHEMA_V1} PRAGMA user_version = ${SEARCH_INDEX_SCHEMA_VERSION}; COMMIT;`;
