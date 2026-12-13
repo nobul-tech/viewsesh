@@ -135,7 +135,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-CLI-101 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-102 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-103 | 0013 | `packages/cli/test/cli.test.ts` |
-| REQ-CLI-104 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-104 | 0013 | `packages/cli/test/cli-logging.test.ts`, `packages/cli/test/cli.test.ts` |
 | REQ-CLI-105 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-106 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-107 | 0013 | `packages/cli/test/cli.test.ts` |
@@ -340,14 +340,14 @@ Generated from `rfcs/` and repository test files.
 | REQ-LOG-001 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-002 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-003 | 0013 | `packages/core/test/logging.test.ts` |
-| REQ-LOG-004 | 0013 | `packages/core/test/logging.test.ts` |
-| REQ-LOG-005 | 0013 | `packages/core/test/logging.test.ts` |
-| REQ-LOG-006 | 0013 | `packages/core/test/logging.test.ts` |
+| REQ-LOG-004 | 0013 | `packages/cli/test/cli-logging.test.ts`, `packages/core/test/logging-events.test.ts`, `packages/core/test/logging.test.ts` |
+| REQ-LOG-005 | 0013 | `packages/cli/test/cli-logging.test.ts`, `packages/core/test/logging-events.test.ts`, `packages/core/test/logging.test.ts` |
+| REQ-LOG-006 | 0013 | `packages/cli/test/cli-logging.test.ts`, `packages/core/test/logging-events.test.ts`, `packages/core/test/logging.test.ts` |
 | REQ-LOG-007 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-008 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-010 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-012 | 0013 | `packages/core/test/logging.test.ts` |
-| REQ-LOG-013 | 0013 | `packages/core/test/logging.test.ts` |
+| REQ-LOG-013 | 0013 | `packages/core/test/logging-events.test.ts`, `packages/core/test/logging.test.ts` |
 | REQ-LOG-014 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-015 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-016 | 0013 | `packages/core/test/logging.test.ts` |
@@ -519,7 +519,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-254 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-255 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-256 | 0009 | `packages/core/test/export.test.ts` |
-| REQ-SEC-258 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-258 | 0009 | `packages/cli/test/cli-logging.test.ts`, `packages/core/test/export.test.ts`, `packages/core/test/logging-events.test.ts` |
 | REQ-SEC-259 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-260 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-261 | 0009 | `packages/cli/test/cli-commands.test.ts` |
@@ -551,7 +551,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-453 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-454 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-455 | 0012 | `packages/core/test/search.test.ts` |
-| REQ-SEC-456 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-456 | 0012 | `packages/cli/test/cli-logging.test.ts`, `packages/core/test/logging-events.test.ts`, `packages/core/test/search.test.ts` |
 | REQ-SEC-457 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-458 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-464 | 0012 | `packages/core/test/search.test.ts` |
@@ -559,9 +559,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-467 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-468 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-469 | 0012 | `packages/core/test/search.test.ts` |
-| REQ-SEC-470 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-470 | 0012 | `packages/core/test/logging-events.test.ts`, `packages/core/test/search.test.ts` |
 | REQ-SEC-471 | 0012 | `packages/core/test/search.test.ts` |
-| REQ-SEC-472 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-472 | 0012 | `packages/cli/test/cli-logging.test.ts`, `packages/core/test/logging-events.test.ts`, `packages/core/test/search.test.ts` |
 | REQ-SEC-473 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-500 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-501 | 0013 | `packages/core/test/logging.test.ts`, `packages/core/test/paths.test.ts` |
@@ -569,9 +569,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-513 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-SEC-514 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-SEC-517 | 0013 | `packages/cli/test/cli.test.ts` |
-| REQ-SEC-525 | 0013 | `packages/core/test/logging.test.ts` |
+| REQ-SEC-525 | 0013 | `packages/cli/test/cli-logging.test.ts`, `packages/core/test/logging-events.test.ts`, `packages/core/test/logging.test.ts` |
 | REQ-SEC-526 | 0013 | `packages/core/test/logging.test.ts` |
-| REQ-SEC-527 | 0013 | `packages/core/test/logging.test.ts` |
+| REQ-SEC-527 | 0013 | `packages/cli/test/cli-logging.test.ts`, `packages/core/test/logging-events.test.ts`, `packages/core/test/logging.test.ts` |
 | REQ-SEC-531 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-SEC-535 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-SEC-536 | 0013 | `packages/cli/test/cli.test.ts` |
