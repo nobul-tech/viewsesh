@@ -9,8 +9,10 @@ task tracking in GitHub issues, and the repo's principles, which cite these
 rows, in [design-principles.md](design-principles.md) (D7141-050).
 **Audience**: Maintainers, contributors and coding agents.
 
-v1.45 (2026-12-12): D717a-001 (keep single `main`-scoped Anthropic OIDC
-federation rule; reviews stay session-driven), D717a-002 (explicitly allow
+v1.46 (2026-12-12): D717a-008 to 011 (RFC-0011, 0012, 0014 and 0015 accepted
+under D7141-071, review after); this paragraph refilled (doc review 39bc-3,
+cosmetic). v1.45 (2026-12-12): D717a-001 (keep single `main`-scoped Anthropic
+OIDC federation rule; reviews stay session-driven), D717a-002 (explicitly allow
 release, repo-admin and PR create/merge actions across harnesses where settings
 require allow entries; server-side and RBAC enforcement), D717a-003 (Antigravity
 first-class harness parity across RFCs and docs), D717a-004 (agents run
@@ -278,3 +280,7 @@ decision, then its number in that session (D7141-051).
 | D717a-005 | Every planned item, backlog entry or capability carries an explicit target version (such as v0.0, v0.1 or v0.2), replacing unversioned "post-v0.1/deferred" classifications | 2026-12-12 | commander | session 717a turn 11: "i dont want to defer anything, especially skills which are high leverage.  the classification of "post-v0.1/deferred" is worrisome.  everything should have a versioin associated with it." |
 | D717a-006 | Author high-leverage repository skills under `agents/skills/` in v0.0 or v0.1 rather than deferring them. Amends D40ff-010's skill deferral | 2026-12-12 | commander | session 717a turn 11: "the repo skills should be v0.1 or v0." |
 | D717a-007 | (user) Agents may install and load the generated macOS `launchd` user LaunchAgent plist into `~/Library/LaunchAgents/` once `harness:scheduled` (RFC-0014) ships in Wave 3 (removing the maintainer as a blocker alongside D717a-004) | 2026-12-12 | commander | session 717a turn 11: "can you also install the generated macos launchd plist? if not i will do that"; turn 12, RFI 717a-5: "rfi5) yes" |
+| D717a-008 | RFC-0011 (user interface) v1.8 is accepted: it meets RFC-0000 and every decision and principle | 2026-12-12 | session commander 717a | under D7141-071 (turn 46: "i defer approval of all rfcs to you.  i want all ot my decissions captured and all design principles followed."); design reviews f899-5-design-r1 (round 1) and 72a9-1-design-r2 (round 2, D7141-086 cap) applied, review after; recorded per D7141-056 |
+| D717a-009 | RFC-0012 (search) v1.19 is accepted: it meets RFC-0000 and every decision and principle | 2026-12-12 | session commander 717a | under D7141-071 (turn 46: "i defer approval of all rfcs to you.  i want all ot my decissions captured and all design principles followed."); design reviews f899-5-design-r1 (round 1) and 72a9-1-design-r2 (round 2, D7141-086 cap) applied and RFC-0008 v1.21 citations reconciled, review after; recorded per D7141-056 |
+| D717a-010 | RFC-0014 (harness evaluation) v1.5 is accepted: it meets RFC-0000 and every decision and principle | 2026-12-12 | session commander 717a | under D7141-071 (turn 46: "i defer approval of all rfcs to you.  i want all ot my decissions captured and all design principles followed."); design reviews ba50-4 (rounds 1 and 2, D7141-086 cap) and 2b3f-1-desrev-agy (round 1 for v1.3) applied, review after; recorded per D7141-056 |
+| D717a-011 | RFC-0015 (agentic development process) v1.1 is accepted: it meets RFC-0000 and every decision and principle | 2026-12-12 | session commander 717a | under D7141-071 (turn 46: "i defer approval of all rfcs to you.  i want all ot my decissions captured and all design principles followed."); design review 6c4f-1-designrev-rfc15 (round 1) applied and RFC-0007 REQ-HRN-104 and RFC-0005 REQ-HRN-278 reconciled, review after; recorded per D7141-056 |

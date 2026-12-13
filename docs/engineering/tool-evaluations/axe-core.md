@@ -15,15 +15,18 @@ the dependency's PR reviewers.
 v1.0 (2026-12-09), mission 305f-5-axe-core (delegate of
 7141-70-scaffolding). v1.1 (2026-12-09): independent doc review
 305f-5-docrev-record (wording, wrapping, the RFC-0011 link, part A's
-expected `RESULT` line).
+expected `RESULT` line). v1.2 (2026-12-12), mission 717a-17-accept-rfcs:
+updates Status to cite recorded decision D7141-115. v1.3 (2026-12-12):
+independent doc review 39bc-5-docrev-toolevals ("Fit with viewsesh" and
+"Open questions" reflect RFC-0011 v1.8 acceptance under D717a-008 and v1.7
+resolutions; version block joined).
 
-Status: approved (RFI 7141-96). The commander's answer of 2026-12-09,
-"96) yes", approves axe-core as a test-only dependency for RFC-0011's
-automated accessibility check once this record and its Phase 2 test
-exist; the session commander records the decision row. Phase 2 test: run
-on macOS arm64 on 2026-12-09, passed (section "Phase 2 result"); not run
-on Windows or Linux. axe-core enters a `package.json` only with the first
-test that uses it.
+Status: approved (D7141-115, RFI 7141-96). The commander's answer of
+2026-12-09, "96) yes", approves axe-core as a test-only dependency for
+RFC-0011's automated accessibility check once this record and its Phase 2
+test exist. Phase 2 test: run on macOS arm64 on 2026-12-09, passed
+(section "Phase 2 result"); not run on Windows or Linux. axe-core enters a
+`package.json` only with the first test that uses it.
 
 ## Summary
 
@@ -137,10 +140,10 @@ D7141-095 puts macOS and Windows after the merge).
 
 ### Fit with viewsesh
 
-RFC-0011 (Proposed; its IDs may still change, D7141-041), Design,
-"Testing accessibility", plans axe-core injected into each view through
-Playwright's `_electron` API with `page.evaluate(axe.source)` and run with
-the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`.
+RFC-0011 (Accepted, D717a-008; Proposed at the time of this evaluation),
+Design, "Testing accessibility", plans axe-core injected into each view
+through Playwright's `_electron` API with `page.evaluate(axe.source)` and
+run with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`.
 REQ-UI-236 asks the check to run "every rule its checker maps to a WCAG
 2.0, 2.1 or 2.2 level A or AA criterion, rules its checker turns off by
 default included", and to fail on any violation and on any undecided
@@ -270,10 +273,11 @@ outside this record's mission.
   adds that the check enables every rule `axe.getRules(tags)` reports as
   off, and asserts `target-size` ran.
 - RFC-0011 Unresolved questions, "How is axe-core approved?" and "Does
-  `page.emulateMedia` reach an Electron window": this record answers both
-  for macOS arm64, and Design's "axe-core is not yet approved" no longer
-  holds. Suggested answer: the RFC cites this record and RFI 7141-96 (or
-  its decision row), and keeps the Windows forced-colours manual pass.
+  `page.emulateMedia` reach an Electron window": this record answered both
+  for macOS arm64. RFC-0011 v1.7 (accepted as v1.8, D717a-008) updated
+  Design to cite D7141-115 and this record, closed the approval question,
+  and narrowed `page.emulateMedia` to Windows and Linux (keeping the
+  Windows forced-colours manual pass).
 
 ## Phase 2 test
 

@@ -1,5 +1,5 @@
 ---
-description: Agent harness rules, hooks, subagents, attestation, and evaluation rules.
+description: Agent harness rules, hooks, subagents, attestation, and evaluations.
 paths:
   - "agents/**"
   - ".claude/**"
@@ -12,8 +12,9 @@ paths:
   - "tools/harness-eval/**"
 rfcs:
   - "rfcs/0005-agent-harness.md"
-  - "rfcs/0007-agent-attestation.md"
+  - "rfcs/0007-agent-attestation.md#Requirements"
   - "rfcs/0014-harness-evaluation.md#Requirements"
+  - "rfcs/0015-agentic-development.md#Requirements"
 decisions: ["D7141-016", "D7141-019", "D7141-020", "D7141-021", "D7141-023", "D7141-048", "D7141-050", "D7141-064", "D7141-065", "D7141-125", "D7141-138", "D7141-151", "D7141-152", "D40ff-001", "D40ff-003", "D40ff-005", "D40ff-008", "D40ff-010", "D717a-002", "D717a-003", "D717a-005", "D717a-006"]
 principles: ["P14", "P16", "P17", "P18", "P19", "P20", "P21"]
 read-first: []
@@ -37,10 +38,12 @@ invariants:
 
 # Agent harness
 
-Read `rfcs/0005-agent-harness.md`, `rfcs/0007-agent-attestation.md`, and
-`rfcs/0014-harness-evaluation.md#Requirements` before editing harness sources or
-tools. Check principles `P14`, `P16` to `P21` and decisions `D40ff-001`, `005`,
-`008`, `010`, `D717a-002`, `003`, `005`, and `006`.
+Read `rfcs/0005-agent-harness.md`,
+`rfcs/0007-agent-attestation.md#Requirements`,
+`rfcs/0014-harness-evaluation.md#Requirements`, and
+`rfcs/0015-agentic-development.md#Requirements` before editing harness sources
+or tools. Check principles `P14`, `P16` to `P21` and decisions `D40ff-001`,
+`005`, `008`, `010`, `D717a-002`, `003`, `005`, and `006`.
 
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in
   `agents/` and sync `.claude/`, `.cursor/`, and `.agents/` with
