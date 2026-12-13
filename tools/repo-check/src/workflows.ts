@@ -28,6 +28,8 @@ import type { CheckResult, Finding } from './types.ts';
 const REQ_009 = 'REQ-BLD-009';
 const REQ_010 = 'REQ-BLD-010';
 const REQ_030 = 'REQ-BLD-030';
+const REQ_050 = 'REQ-BLD-050';
+const REQ_051 = 'REQ-BLD-051';
 const REQ_053 = 'REQ-BLD-053';
 const REQ_095 = 'REQ-BLD-095';
 const REQ_113 = 'REQ-BLD-113';
@@ -45,7 +47,10 @@ const ACTIONS = '.github/actions';
 const SETUP_ACTION = '.github/actions/setup-node/action.yml';
 const SETUP_USES = './.github/actions/setup-node';
 const SETUP_NODE_ACTION = 'actions/setup-node@';
+const CI = '.github/workflows/ci.yml';
+const PR = '.github/workflows/pr.yml';
 const PLATFORMS = '.github/workflows/platforms.yml';
+const LINUX_RUNNER = /^ubuntu-\d+\.\d+(?:-arm)?$/;
 const CODEQL = '.github/workflows/codeql.yml';
 const MERGE = '.github/workflows/merge.yml';
 const REPORT_JOB = 'report-failure';
@@ -754,6 +759,48 @@ function pinnedArchives(pins: Json | undefined, release: string | undefined): Se
   return new Set(isObject(archives) ? Object.keys(archives) : []);
 }
 
+/** REQ-BLD-050: pr.yml runs only on versioned Linux runners; platforms.yml never triggers on pull_request. */
+function checkWorkflowEventsAndRunners(run: Run, workflow: Parsed): void {
+  const rel = workflow.rel;
+  if (rel === PLATFORMS && workflowTriggers(workflow.value).includes('pull_request')) {
+    report(run, REQ_050, rel, `${rel}: platforms.yml must not trigger on pull_request (D7141-095); remove pull_request from on:`);
+  }
+  if (rel === PR) {
+    for (const job of jobsOf(workflow.value)) {
+      const runners = runnersOf(job);
+      if (runners.length === 0) {
+        report(run, REQ_050, rel, `${where(rel, job)}: pr.yml job must declare a versioned Linux runner (e.g. ubuntu-26.04)`);
+      }
+      for (const label of runners) {
+        if (!LINUX_RUNNER.test(label)) {
+          report(run, REQ_050, rel, `${where(rel, job)}: runner ${label} is not a versioned Linux runner; use ubuntu-26.04 or ubuntu-24.04`);
+        }
+      }
+    }
+  }
+}
+
+/** REQ-BLD-051: ci-ok and pr-ok run under if: always() and need every other job of their workflow. */
+function checkOkGate(run: Run, workflow: Parsed, okJobId: string): void {
+  const rel = workflow.rel;
+  const jobs = jobsOf(workflow.value);
+  const okJob = jobs.find((j) => j.id === okJobId);
+  if (okJob === undefined) {
+    report(run, REQ_051, rel, `${rel}: missing aggregating gate job ${okJobId}; add ${okJobId} with if: always() and needs for every other job`);
+    return;
+  }
+  if (normalizeExpr(str(okJob.value.if)) !== 'always()') {
+    report(run, REQ_051, rel, `${where(rel, okJob)}: if must be always(); set if: always() so failed or skipped jobs are evaluated`);
+  }
+  const needs = needsList(okJob.value.needs);
+  for (const other of jobs) {
+    if (other.id === okJobId) continue;
+    if (!needs.includes(other.id)) {
+      report(run, REQ_051, rel, `${where(rel, okJob)}: needs lacks job ${other.id}; add ${other.id} to ${okJobId}.needs`);
+    }
+  }
+}
+
 /** Checks the workflows and composite actions of the repository at `root`. */
 export function checkWorkflows(root: string): CheckResult {
   const run: Run = { root, findings: [], checked: [], scripts: new Set(), release: undefined, archives: new Set() };
@@ -777,6 +824,9 @@ export function checkWorkflows(root: string): CheckResult {
     const workflow = readYaml(run, rel);
     if (workflow === undefined) continue;
     if (checkWorkflow(run, workflow)) hasNodeJob = true;
+    checkWorkflowEventsAndRunners(run, workflow);
+    if (rel === CI) checkOkGate(run, workflow, 'ci-ok');
+    if (rel === PR) checkOkGate(run, workflow, 'pr-ok');
     if (rel === PLATFORMS) checkReportFailure(run, workflow);
     if (rel === MERGE) checkMergeWorkflow(run, workflow);
   }

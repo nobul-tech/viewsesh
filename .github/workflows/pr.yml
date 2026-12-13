@@ -1,7 +1,8 @@
-# Pull request gates (RFC-0008 REQ-BLD-050..055; RFC-0015 REQ-PRC-001..008, 026;
+# Pull request gates (RFC-0008 REQ-BLD-050..053, 055; RFC-0015 REQ-PRC-001..008, 026;
 # RFC-0007 REQ-HRN-104; RFC-0005 REQ-HRN-016, 278; RFC-0004 REQ-SEC-152, 160).
-# Fork-safe and read-only (zero secrets); unfiltered on pull_request so pr-base
-# rejects PRs targeting branches other than main.
+# Fork-safe and read-only (zero secrets; red-first writes to GITHUB_STEP_SUMMARY);
+# unfiltered on pull_request so pr-base rejects PRs targeting branches other than
+# main. dependency-gate arrives with tools/ci/src/dependency-gate.ts.
 name: pr
 
 on:
