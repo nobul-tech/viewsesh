@@ -1,60 +1,69 @@
 # Progress log
 
-Where work stands: each entry lists done, next and blocked. Entry order
-and when to add one: [docs/AGENTS.md](AGENTS.md).
+Where work stands: each entry lists done, next and blocked. Entry order,
+format and when to add one: [docs/AGENTS.md](AGENTS.md).
 
 ## 2026-12-13: session 00401494 (session commander 65ce)
 
 - **Done:**
-  - Picked up session 717a's handoff in Claude Code.
-  - RFI 65ce-1 answered and recorded as `D65ce-006`. v0.1 note: the CLI
-    already ingests one file (`viewsesh ingest <file>`), and the v0.2
-    single-file RFC work specifies it.
-  - Filed cross-repo issue nobul-tech/aitools#251: the delegation read list
-    requires a full read of the five superpowers skills, passed down
-    recursively.
-  - Launched missions 65ce-1 (717a-58), 65ce-2 (717a-57) and 65ce-3
-    (717a-56) in parallel under the 65ce delegation contract, which has
-    every delegate read the five superpowers skills and pass the contract
-    down.
-  - #134 (`d994285`, 65ce-1 / 717a-58): removed the quadratic
-    `out.join('')` from `makeMarkerBuf` in the core export renderer, with
-    `render-perf.test.ts`. Its compliance review led to issue #135 (`v0.1`):
-    its two Antigravity subagent commits carry an `agent` equal to their
+  - Picked up session 717a's handoff in Claude Code and launched missions
+    65ce-1 (717a-58), 65ce-2 (717a-57) and 65ce-3 (717a-56) in parallel
+    under the 65ce delegation contract, which has every delegate read the
+    five superpowers skills and pass the contract down.
+  - RFI 65ce-1 answered as `D65ce-006`: the CLI already ingests one file
+    (`viewsesh ingest <file>`) in v0.1, and the v0.2 single-file RFC work
+    specifies it.
+  - Filed
+    [nobul-tech/aitools#251](https://github.com/nobul-tech/aitools/issues/251):
+    the delegation read list requires a full read of the five superpowers
+    skills, passed down recursively.
+  - [#134](https://github.com/nobul-tech/viewsesh/pull/134) (`d994285`,
+    65ce-1 / 717a-58): removed the quadratic `out.join('')` from
+    `makeMarkerBuf` in the core export renderer, with `render-perf.test.ts`.
+    Its compliance review led to
+    [#135](https://github.com/nobul-tech/viewsesh/issues/135) (`v0.1`): its two
+    Antigravity subagent commits carry an `agent` equal to their
     `Agent-Session`, which RFC-0007 `REQ-HRN-103` does not allow.
-  - Mission 65ce-2 (717a-57): recorded `D65ce-001` to `006`
-    (`docs/decisions.md` v1.49, `docs/design-principles.md` v1.41) and
-    returned `F-ING-006` to `failing` (`D65ce-005`), leaving 43 passing and
-    73 failing of 116 features.
-  - #138 (`8ab7c6e`, mission 65ce-5): the REQ-UPD-009 test awaits the
-    install itself in place of its two fixed 25 ms delays (`D65ce-010`),
-    closing issue #137.
-  - #139 (`2c0b978`, mission 65ce-6): research note
-    `docs/research/65ce-6-hidden-characters.md` on hidden bidirectional and
-    zero-width code points (`D65ce-012`).
-  - #140 (`525377b`, mission 65ce-4): recorded `D65ce-007` to `012`
-    (`docs/decisions.md` v1.50, `docs/design-principles.md` v1.42) and
-    raised by 50% every context budget whose use was within 10% of its cap
-    (`D65ce-011`): always-loaded text 24,000 to 36,000 characters (RFC-0005
-    `REQ-HRN-289`, RFC-0014 `REQ-HRN-152`), `session-context` output
-    10,000 to 15,000 characters (`REQ-HRN-290` to `292`), and the profiles
-    `rfc-writer` 400,000 to 600,000, `code-agent` 240,000 to 360,000 and
-    `session-commander` 180,000 to 270,000.
-  - #141 (mission 65ce-4 follow-up): `D65ce-013` (placeholder files count
-    toward a budget being hit) raises `doc-reviewer` 200,000 to 300,000,
-    `mission-commander` 300,000 to 450,000, `researcher` 150,000 to 225,000
-    and `code-reviewer` 120,000 to 180,000 (RFC-0005 v1.16), and
-    `session-context` prints failing features before the progress entry, so
-    a cut at its 14,700-character point drops progress text
-    (`REQ-HRN-290`).
-  - Mission 65ce-3 (717a-56), Wave 5F-4: added the typed command table
-    (`apps/desktop/src/shared/commands.ts`) that the application menu is
-    built from, the string table, design tokens, stand-in bundled documents,
-    the screens, the score-free search results view and the `App` root,
-    each with unit tests. No feature changes status: `F-UI-010` stays
-    failing until the real documents ship (`REQ-UI-056`, `D65ce-004`).
+  - [#136](https://github.com/nobul-tech/viewsesh/pull/136) (`e3a9fdb`,
+    65ce-2 / 717a-57): consolidated `features.json` and this log through
+    #134, recorded `D65ce-001` to `006` (decisions v1.49, principles v1.41)
+    and returned `F-ING-006` to `failing` (`D65ce-005`), leaving 43 passing
+    and 73 failing of 116 features.
+  - [#138](https://github.com/nobul-tech/viewsesh/pull/138) (`8ab7c6e`,
+    65ce-5): the REQ-UPD-009 test awaits the install itself in place of its
+    two fixed 25 ms delays (`D65ce-010`), closing
+    [#137](https://github.com/nobul-tech/viewsesh/issues/137).
+  - [#139](https://github.com/nobul-tech/viewsesh/pull/139) (`2c0b978`,
+    65ce-6): [research note 65ce-6](research/65ce-6-hidden-characters.md)
+    compares seven strategies for hidden bidirectional and zero-width code
+    points (`D65ce-012`) and recommends strategy B.
+  - [#140](https://github.com/nobul-tech/viewsesh/pull/140) (`525377b`,
+    65ce-4): recorded `D65ce-007` to `012` (decisions v1.50, principles
+    v1.42) and raised by 50% every context budget whose use was within 10%
+    of its cap (`D65ce-011`): always-loaded text to 36,000 characters,
+    `session-context` output to 15,000 and the `rfc-writer`, `code-agent`
+    and `session-commander` profiles.
+  - [#141](https://github.com/nobul-tech/viewsesh/pull/141) (`0b9b69d`,
+    65ce-4 follow-up): `D65ce-013` counts placeholder files toward a budget
+    being hit and raises `doc-reviewer`, `mission-commander`, `researcher` and
+    `code-reviewer` by 50% (RFC-0005 v1.16). `session-context` prints failing
+    features before the progress entry, so a cut at its 14,700-character
+    point drops progress text (`REQ-HRN-290`).
+  - [#142](https://github.com/nobul-tech/viewsesh/pull/142) (`260b584`,
+    65ce-3 / 717a-56): Wave 5F-4 added the typed command table the
+    application menu is built from, the string table, design tokens,
+    stand-in bundled documents, the screens, the score-free search results
+    view and the `App` root, each with unit tests. No feature changes
+    status: `F-UI-010` stays failing until the real documents ship
+    (`REQ-UI-056`, `D65ce-004`).
+  - [#143](https://github.com/nobul-tech/viewsesh/pull/143) (65ce-8; squash
+    SHA once merged): recorded `D65ce-014` and `015` (RFIs 65ce-6-1 and 6-2:
+    strategy B, with the three directional marks added), `D65ce-016` (RFI
+    65ce-4-6: this entry's format, stated in [docs/AGENTS.md](AGENTS.md)) and
+    `D65ce-017` (RFI 65ce-3-1: REQ-UI-236 gates v0.1) in decisions v1.52 and
+    principles v1.44.
 - **Next** (handoff 717a section 3, whose items 8 and 9 are done above):
-  1. Wave 5F-5a (`v0.1`), once Wave 5F-4 (mission 65ce-3) merges: first
+  1. Wave 5F-5a (`v0.1`), now that Wave 5F-4 (#142) has merged: first
      the folder ingest path for drops and File > Add Folder… with the Ingest
      dialog (`F-UI-001`, `D65ce-001`); then the utility, search and index
      workers and their main-process hosts, the E2E runner, the real
@@ -78,10 +87,10 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
      property-based tests for `REQ-ING-006`, `008`, `011`, `013`, `026` and
      `028`, which unlock `F-ING-006` and `F-ING-012`.
   8. Worktree cleanup (`v0.0`, `D65ce-003`): remove the worktrees of merged
-     missions once missions 65ce-1, 65ce-2 and 65ce-3 have merged, and each
-     later one after its pull request merges. Separately (`v0.0`), write an
-     RFC-0015 requirement superseding `REQ-PRC-018` (worktrees kept until
-     session end).
+     missions, now that missions 65ce-1, 65ce-2 and 65ce-3 have merged, and
+     each later one after its pull request merges. Separately (`v0.0`),
+     write an RFC-0015 requirement superseding `REQ-PRC-018` (worktrees kept
+     until session end).
   9. RFC work for v0.2 (`D65ce-001`, `002`, `006`): single-file import in
      RFC-0001, 0011 and 0003, and Cursor Agents and IDE sessions in RFC-0003
      or a new RFC, each requirement targeted `v0.2`.
@@ -96,17 +105,21 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       RFC, then one engineering RFC each for Claude Code, Cursor and
       Antigravity, then the `agents/harnesses/<harness>.json` sources, the
       generated `harness-matrix.md` and the requirement-level coverage check,
-      test-first, after Wave 5F-4 merges.
+      test-first, now that Wave 5F-4 has merged.
   13. Codex (`v0.2`, `D65ce-009`): its tool evaluation, then its engineering
       RFC.
-  14. Hidden code points (`v0.1`, `D65ce-012`): the commander chooses among
-      the strategies of research note 65ce-6 (RFIs 65ce-6-1 and 6-2).
+  14. Hidden code points (`v0.1`, `D65ce-014`, `015`): the corpus-guard rule
+      in all five modes, written test-first as an RFC-0008 requirement
+      mapped in RFC-0004 T8 and specified in RFC-0005 "Corpus guard".
   15. RFC-0007 `commit-msg` hook (`v0.1`, `REQ-HRN-018`): fill the
       attestation trailers that agents write by hand today (mission 65ce-5).
-  16. Short progress entries (`v0.0`): a guideline for `docs/AGENTS.md`'s
-      `progress.md` row so a session's entry stays within what
-      `session-context` prints whole; it needs a decision first, because
-      D7141-073 sets only when entries update.
+  16. PR process (`v0.0`, mission 65ce-7): why PR #140's description missed
+      its requirements, and what skill, rule, hook or RFC should cover
+      creating and merging PRs for any agent in any harness; its PR is
+      listed under Done once merged.
+  17. v0.1 release gate (`v0.1`, `D65ce-017`): REQ-UI-236's automated
+      accessibility check lands and passes before any v0.1 release; the v0.1
+      release checklist, which no file holds yet, is created and names it.
 - **Blocked:** none.
 
 ## 2026-12-12 to 2026-12-13: session 27fe3bd6 (session commander 717a)

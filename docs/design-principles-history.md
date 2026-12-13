@@ -14,6 +14,9 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.43 (2026-12-13): P16 cites D65ce-013 (placeholder files count toward a
+budget being hit); v1.42 moved to history.
+
 v1.42 (2026-12-13): P8 cites D65ce-010 (event waits for flaky delays), P14
 D65ce-012 (one standard for hidden code points) and P16 D65ce-007, 008, 009
 and 011 (an engineering RFC per harness, a generated harness matrix, Codex in
