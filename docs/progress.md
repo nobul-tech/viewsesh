@@ -26,6 +26,20 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     (`docs/decisions.md` v1.49, `docs/design-principles.md` v1.41) and
     returned `F-ING-006` to `failing` (`D65ce-005`), leaving 43 passing and
     73 failing of 116 features.
+  - #138 (`8ab7c6e`, mission 65ce-5): the REQ-UPD-009 test awaits the
+    install itself in place of its two fixed 25 ms delays (`D65ce-010`),
+    closing issue #137.
+  - #139 (`2c0b978`, mission 65ce-6): research note
+    `docs/research/65ce-6-hidden-characters.md` on hidden bidirectional and
+    zero-width code points (`D65ce-012`).
+  - #140 (mission 65ce-4): recorded `D65ce-007` to `012`
+    (`docs/decisions.md` v1.50, `docs/design-principles.md` v1.42) and
+    raised by 50% every context budget whose use was within 10% of its cap
+    (`D65ce-011`): always-loaded text 24,000 to 36,000 characters (RFC-0005
+    `REQ-HRN-289`, RFC-0014 `REQ-HRN-152`), `session-context` output
+    10,000 to 15,000 characters (`REQ-HRN-290` to `292`), and the profiles
+    `rfc-writer` 400,000 to 600,000, `code-agent` 240,000 to 360,000 and
+    `session-commander` 180,000 to 270,000.
 - **Next** (handoff 717a section 3, whose items 8 and 9 are done above):
   1. Wave 5F-5a (`v0.1`), once Wave 5F-4 (mission 65ce-3) merges: first
      the folder ingest path for drops and File > Add Folder… with the Ingest
@@ -65,13 +79,17 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   11. RFC-0014 harness status (`v0.0`, handoff 717a section 1): scheduled
       Claude Code, Cursor and Antigravity evaluations and the harness
       review, which close issues `#127` to `#130`.
-  12. rfc-writer read budget (`v0.0`, `REQ-HRN-254`): 179 characters under
-      400,000 with RFC-0008 after `D65ce-006`; section-scope RFC-0008 in
-      `agents/profiles/rfc-writer.md`, or raise the budget in RFC-0005 with
-      its reason, before the next decision row.
-  13. Always-loaded budget (`v0.0`, `REQ-HRN-275`): Cursor at 23,961 of
-      24,000 characters; move single-area detail to `agents/rules/` or trim
-      prose before the next principles change.
+  12. Harness RFCs (`v0.1`, `D65ce-007`, `008`): a template-and-boundary
+      RFC, then one engineering RFC each for Claude Code, Cursor and
+      Antigravity, then the `agents/harnesses/<harness>.json` sources, the
+      generated `harness-matrix.md` and the requirement-level coverage check,
+      test-first, after Wave 5F-4 merges.
+  13. Codex (`v0.2`, `D65ce-009`): its tool evaluation, then its engineering
+      RFC.
+  14. Hidden code points (`v0.1`, `D65ce-012`): the commander chooses among
+      the strategies of research note 65ce-6 (RFIs 65ce-6-1 and 6-2).
+  15. RFC-0007 `commit-msg` hook (`v0.1`, `REQ-HRN-018`): fill the
+      attestation trailers that agents write by hand today (mission 65ce-5).
 - **Blocked:** none.
 
 ## 2026-12-12 to 2026-12-13: session 27fe3bd6 (session commander 717a)

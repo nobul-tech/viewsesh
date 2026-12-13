@@ -9,6 +9,26 @@
 
 Versions:
 
+- v1.7 (2026-12-13, mission 65ce-4-budgets-and-decisions; by pull request,
+  D7141-056): supersedes REQ-HRN-204 with REQ-HRN-152, which raises the
+  deterministic tier's always-loaded budget for Claude Code, Cursor and
+  Antigravity from 24,000 to 36,000 characters under D65ce-011 (review
+  after), in step with RFC-0005 v1.15's REQ-HRN-289, which supersedes
+  REQ-HRN-275. Updates Motivation (D65ce-011), Requirements (headroom `153`
+  to `169`; the citations of REQ-HRN-010 and 256, read as REQ-HRN-290 and
+  291), "Actions" (the "Always-loaded text over budget" row cites
+  REQ-HRN-152 and RFC-0005 REQ-HRN-289), "Must-fail proofs" (RFC-0005
+  v1.15's 289 in place of 275), Design "Always-loaded text" (the `e3a9fdb`
+  counts, the 36,000-character budget and D65ce-011's cost trade-off,
+  earlier counts kept as history), "Live probes" and "Changes other
+  documents need" (RFC-0005 REQ-HRN-291's profile list and REQ-HRN-290's
+  15,000 characters of `session-context` output, superseding REQ-HRN-256
+  and REQ-HRN-010's 10,000; v1.7's own changes listed, v1.6 moved to
+  pull request #96 on `main`, and the `docs/features.json` item for
+  REQ-HRN-150 and 151 dropped, as both are on `main`), and the Test plan
+  (REQ-HRN-152: 36,000 characters pass, 36,001 fail). Antigravity's
+  24,000-byte per-file truncation (RFC-0005 REQ-HRN-276) stays, since the
+  harness imposes it.
 - v1.6 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions; by
   pull request, D7141-056): allocates REQ-HRN-150 (Plan B contingency: setting
   repository variable `HARNESS_EVAL_CI_ENABLED=false` skips `harness-eval`
@@ -370,15 +390,24 @@ Decisions this follows ([decision log](../docs/decisions.md)):
   monitors `pins.yml` for >48h gaps (REQ-HRN-151), and
   `HARNESS_EVAL_CI_ENABLED=false` provides the Plan B local `launchd`
   contingency for CI OIDC runs (REQ-HRN-150).
+- D65ce-011 (review after; target v0.0): every context-size budget within
+  10% of its cap at `e3a9fdb` rises by 50%, among them the always-loaded
+  budget, 24,000 to 36,000 characters (REQ-HRN-152, RFC-0005 REQ-HRN-289),
+  and `session-context`'s output, 10,000 to 15,000 characters (RFC-0005
+  REQ-HRN-290); limits a harness imposes stay.
 
 ## Requirements
 
 IDs are `REQ-HRN-150` to `169` and `200` to `249` (`200` to `249` full;
-`152` to `169` remaining headroom), carved from RFC-0005's range
+`153` to `169` remaining headroom), carved from RFC-0005's range
 ([reserved ranges](README.md#requirement-id-ranges)). "The deterministic
 tier" is the tests of the `tools/harness-eval` workspace and the
 generator's and hooks' tests that `npm run check` runs. "Harness
 artifacts" are the files listed in Design, "Harness artifacts".
+Since RFC-0005 v1.15, REQ-HRN-217's and 244's citation of RFC-0005
+REQ-HRN-010 reads as REQ-HRN-290, and REQ-HRN-245's of REQ-HRN-256 as
+REQ-HRN-291, which specify the same hook and block within 15,000
+characters; no requirement's meaning changes.
 
 ### Deterministic tier
 
@@ -388,7 +417,8 @@ artifacts" are the files listed in Design, "Harness artifacts".
 | REQ-HRN-201 | Each rule by which a hook or guard blocks, denies or reports (Design, "Must-fail proofs") shall have a test that feeds an input breaking that rule alone and passes only if the finding names that rule's ID. [example] |
 | REQ-HRN-202 | Each credential deny rule in `.claude/settings.json`, `.cursor/cli.json` (RFC-0004 REQ-SEC-155) and `.agents/hooks.json` (`credential-guard --via agy`, RFC-0004 REQ-SEC-164) shall have at least one denied and one allowed call in `agents/deny-examples.json`, and each checked-in `permissions.allow` rule in `.claude/settings.json` and `.cursor/cli.json` (RFC-0005 REQ-HRN-282; Antigravity follows the same allow intent under turbo mode without a checked-in allow file) shall have at least one allowed call in `agents/deny-examples.json`, checked by a test using each harness's documented pattern syntax or by running `credential-guard --via agy` over recorded `PreToolUse` payloads matching `.agents/hooks.json`; on failure, the test shall name the failing rule and example and direct the author to fix the rule or example before merge (D40ff-001, D40ff-008, D717a-002, D717a-003). [example] |
 | REQ-HRN-203 | If an `agents/skills/<name>/SKILL.md` lacks `name` or `description`, or its `name` differs from `<name>`, or it breaks a limit of the Agent Skills specification (Design, "Skill lint"), then the deterministic tier shall fail and name the skill. [example] |
-| REQ-HRN-204 | If the always-loaded text of Claude Code, Cursor or Antigravity (Design, "Always-loaded text"; RFC-0005 REQ-HRN-275) exceeds 24,000 characters, then the deterministic tier shall fail, print the size of each file it counted, and state the three allowed over-budget actions (move single-area detail to `agents/rules/`, trim prose without removing any principle statement or decision citation, or record a justified budget-increase decision or RFI and raise the budget in RFC-0005 and this RFC) (D40ff-005, D40ff-008). [example] |
+| REQ-HRN-204 | Superseded by REQ-HRN-152 (v1.7). If the always-loaded text of Claude Code, Cursor or Antigravity (Design, "Always-loaded text"; RFC-0005 REQ-HRN-275) exceeds 24,000 characters, then the deterministic tier shall fail, print the size of each file it counted, and state the three allowed over-budget actions (move single-area detail to `agents/rules/`, trim prose without removing any principle statement or decision citation, or record a justified budget-increase decision or RFI and raise the budget in RFC-0005 and this RFC) (D40ff-005, D40ff-008). [example] |
+| REQ-HRN-152 | If the always-loaded text of Claude Code, Cursor or Antigravity (Design, "Always-loaded text"; RFC-0005 REQ-HRN-289) exceeds 36,000 characters, then the deterministic tier shall fail, print the size of each file it counted, and state the three allowed over-budget actions (move single-area detail to `agents/rules/`, trim prose without removing any principle statement or decision citation, or record a justified budget-increase decision or RFI and raise the budget in RFC-0005 and this RFC) (D40ff-005, D40ff-008, D65ce-011). [example] |
 | REQ-HRN-205 | Each grader of the behavioural tier shall have a test that passes the grader on its committed reference trace and fails it on its committed planted violation. [example] |
 | REQ-HRN-206 | The deterministic tier shall run offline, using only the repository, Node's built-in modules and stubs in place of every harness and model. [example] |
 
@@ -786,7 +816,7 @@ Owners:
 | Outcome | Found by | Action | Owner | Deadline |
 |---------|----------|--------|-------|----------|
 | Deterministic tier fails (golden file, must-fail proof, permission example, skill lint, grader test) | `npm run check` | fix in the same pull request | PR author | before merge |
-| Always-loaded text over budget | REQ-HRN-204, RFC-0005 REQ-HRN-275 | move single-area detail to `agents/rules/`, trim prose without removing any principle statement or decision citation, or record a justified budget-increase decision or RFI and raise the budget in RFC-0005 and this RFC (never silently drop principles; D40ff-005, D40ff-008) | PR author | before merge |
+| Always-loaded text over budget | REQ-HRN-152, RFC-0005 REQ-HRN-289 | move single-area detail to `agents/rules/`, trim prose without removing any principle statement or decision citation, or record a justified budget-increase decision or RFI and raise the budget in RFC-0005 and this RFC (never silently drop principles; D40ff-005, D40ff-008) | PR author | before merge |
 | Antigravity `.agents/rules/*.md` file over 24,000 bytes | RFC-0005 REQ-HRN-276 | move detail to an area rule or RFC so Antigravity never silently truncates the file (D40ff-001, D40ff-008) | PR author | before merge |
 | Harness auth guard trips or `agy -p` exits 3 (`AGY_ERROR`) | REQ-HRN-226, `harness:live`, `harness:eval` | unset the conflicting environment variable or remove `modelProvider: "gemini"` / `enableAdc: true` before re-running (for REQ-HRN-226), or inspect `AGY_ERROR` / timeout and retry (D40ff-001, D40ff-008) | session commander / maintainer | 1 day |
 | Profile over its budget | RFC-0005's profile check (REQ-HRN-254) | move files from read-in-full to search-on-demand, or raise the budget in RFC-0005 with its reason | PR author | before merge |
@@ -888,10 +918,10 @@ pull-request checks (RFC-0005 REQ-HRN-016 and 278, RFC-0008 REQ-BLD-043 to
 048), the instruction lint (RFC-0005 REQ-HRN-067), the repository
 permission checks (RFC-0005 REQ-HRN-282, RFC-0008 REQ-BLD-116) and each
 rule of `agents:sync`'s own checks (RFC-0005 REQ-HRN-006, 043, 047 to 049,
-051, 066, 069, v1.7's 251, 252, 254, 259, 260, 262, 265, v1.9's 275, 276
-and 280, and v1.10's 283 and 284). Inputs are generated into a temporary
-directory by the test that uses them, as RFC-0008 asks of must-fail
-fixtures.
+051, 066, 069, v1.7's 251, 252, 254, 259, 260, 262, 265, v1.9's 276 and
+280, v1.10's 283 and 284, and v1.15's 289, which supersedes 275). Inputs
+are generated into a temporary directory by the test that uses them, as
+RFC-0008 asks of must-fail fixtures.
 
 Permission rules (both credential denies under RFC-0004 REQ-SEC-155 and
 checked-in `permissions.allow` entries under RFC-0005 REQ-HRN-282,
@@ -929,13 +959,26 @@ frontmatter is over 64 KB
 
 The canonical definition of each harness's always-loaded file set and
 over-budget remediation policy lives in [RFC-0005](0005-agent-harness.md)
-("Always-loaded text", REQ-HRN-275; D40ff-005, D40ff-008):
+("Always-loaded text", REQ-HRN-289, which supersedes REQ-HRN-275;
+D40ff-005, D40ff-008, D65ce-011):
 
 | Harness | Files counted |
 |---------|---------------|
 | Claude Code | root `CLAUDE.md`, `AGENTS.md`, `docs/design-principles.md` (its imports) |
 | Cursor | root `AGENTS.md` and `CLAUDE.md` (applied whatever their frontmatter), and every `.cursor/rules/*.mdc` with `alwaysApply: true` |
 | Antigravity | root `AGENTS.md` and every `.agents/rules/*.md` with `trigger: always_on` (Antigravity ignores `CLAUDE.md`, research 40ff-1) |
+
+At `e3a9fdb` (2026-12-13), `npm run agents:sync -- --check` counted
+23,740 characters for Claude Code, 23,961 for Cursor and 23,403 for
+Antigravity (root `CLAUDE.md` 559, `AGENTS.md` 8,527,
+`docs/design-principles.md` 14,654, `.cursor/rules/design-principles.mdc`
+14,875, `.agents/rules/design-principles.md` 14,876, matching Python's
+`len()`), 260, 39 and 597 characters under REQ-HRN-204's 24,000. D65ce-011
+raised the budget by half to 36,000 characters (REQ-HRN-152), which leaves
+12,260, 12,039 and 12,597 characters of room at that commit. With
+principles v1.42 (this pull request) the totals are 24,152, 24,373 and
+23,815 characters, 11,848, 11,627 and 12,185 under 36,000; the first two
+would have failed REQ-HRN-204's 24,000.
 
 On 2026-12-12, after principles v1.37 recorded D717a-001 to 007 and
 `npm run agents:sync` regenerated `.agents/rules/design-principles.md`,
@@ -952,12 +995,20 @@ snapshots (Claude Code and Cursor): 22,131 and 22,350 at `729857b`
 v1.7); 26,876 and 27,118 at `ce3e010` before version history moved to
 `docs/design-principles-history.md` (RFC-0005 REQ-HRN-265).
 
-The 24,000-character soft budget rests on cost: context files raise
-inference cost "by over 20% on average" (Gloaguen et al.,
+The soft budget rests on cost: context files raise inference cost "by
+over 20% on average" (Gloaguen et al.,
 [arXiv 2602.11988](https://arxiv.org/abs/2602.11988)), while McMillan
-found file size had no detectable effect on adherence. A change that
-crosses the budget follows the "Always-loaded text over budget" row of
-"Actions" (RFC-0005 REQ-HRN-275, D40ff-005, D40ff-008).
+found file size had no detectable effect on adherence. D65ce-011 accepts
+that cost for up to 12,000 more always-loaded characters per session,
+raising the budget from 24,000 to 36,000 characters once all three
+harnesses stood within 10% of it. A change that crosses the
+36,000-character budget follows the "Always-loaded text over budget" row
+of "Actions" (REQ-HRN-152, RFC-0005 REQ-HRN-289, D40ff-005, D40ff-008).
+
+Antigravity's 24,000-byte per-file limit stays, as the harness imposes it
+(RFC-0005 REQ-HRN-276, "Always-loaded text"); a file over it takes the
+"Antigravity `.agents/rules/*.md` file over 24,000 bytes" row of
+"Actions", whatever the always-loaded total.
 
 ### Live probes
 
@@ -1030,7 +1081,8 @@ resolution it probes. Each probe starts its agent on the channel RFC-0005,
   the always-loaded and area-rule layers; for the hook layer, the
   probe's log of each hook's output, which holds `subagent-context`'s
   profile paths, and a reviewer's own profile path (RFC-0005
-  REQ-HRN-255), or `session-context`'s profile list (REQ-HRN-256); and
+  REQ-HRN-255), or `session-context`'s profile list (REQ-HRN-291, which
+  supersedes REQ-HRN-256); and
   the stream-json trace's Read calls for the read-in-full layer, the
   sizes of those files summed against the budget. No source yet says
   that `InstructionsLoaded` input inside a subagent carries its
@@ -1113,7 +1165,7 @@ Open probes (REQ-HRN-215), each a question the docs leave open:
   reviewer profile probes reach RFC-0005's Cursor subagent channel?
 - Does a headless agent CLI 1.x session receive the `session-context`
   output of Cursor's `sessionStart` hook, the hook layer of the
-  `session-commander` profile (RFC-0005 REQ-HRN-256)?
+  `session-commander` profile (RFC-0005 REQ-HRN-291)?
 - How many characters do the user's own Cursor rules (`~/.cursor/rules/`)
   add to an agent CLI session's always-loaded text? (7141-80 did not
   measure them; the probe reads their sizes and writes nothing in the
@@ -1223,16 +1275,23 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
 
 ### Changes other documents need
 
-Made with v1.6 (mission 717a-26-unified-rfc-amendments-and-decisions, in the
-same pull request): `docs/decisions.md` (D717a-013, D717a-017),
-`docs/design-principles.md` (v1.39),
-[RFC-0008](0008-repository-build-release.md) v1.22,
-[RFC-0005](0005-agent-harness.md) v1.13,
-[RFC-0004](0004-threat-model.md) v1.24, `docs/traceability.md` and
-`docs/engineering/rfc-summary.md`.
+Made with v1.7 (mission 65ce-4-budgets-and-decisions, in the same pull
+request): `docs/decisions.md` (D65ce-011), `docs/design-principles.md`
+(v1.42), [RFC-0005](0005-agent-harness.md) v1.15 (REQ-HRN-289 to 292),
+the deterministic tier's budget constant and its tests
+(`tools/harness-eval/src/eval.ts`, `tools/harness-eval/test/eval.test.ts`),
+`docs/features.json` (REQ-HRN-152) and the generated
+`docs/traceability.md` and `docs/engineering/rfc-summary.md`.
 
 Already on `main`:
 
+- Made with v1.6 (pull request #96, `bc2ef53`, mission
+  717a-26-unified-rfc-amendments-and-decisions): `docs/decisions.md`
+  (D717a-013, D717a-017), `docs/design-principles.md` (v1.39),
+  [RFC-0008](0008-repository-build-release.md) v1.22,
+  [RFC-0005](0005-agent-harness.md) v1.13,
+  [RFC-0004](0004-threat-model.md) v1.24, `docs/traceability.md` and
+  `docs/engineering/rfc-summary.md`.
 - Made with v1.5 (pull request #85, `cc5f919`, mission 717a-17-accept-rfcs):
   [rfcs/README.md](README.md) (mark RFC-0014 Accepted), `docs/decisions.md`
   (D717a-010), `docs/design-principles.md` (v1.38), `docs/traceability.md`
@@ -1287,7 +1346,7 @@ Still to make, each by its own pull request:
   make, by a later RFC-0005 pull request or mission 7141-70, which own
   those files:
   - `session-context` prints REQ-HRN-244's report beside REQ-HRN-217's
-    notice and REQ-HRN-256's profile list, within REQ-HRN-010's 10,000
+    notice and REQ-HRN-291's profile list, within REQ-HRN-290's 15,000
     characters.
   - The `session-commander` profile's body and the root `AGENTS.md`
     "Process for every task" gain one plain, positive line: at session
@@ -1298,8 +1357,6 @@ Still to make, each by its own pull request:
     `npm run harness:status` when `session-context` names it.
   - "Moving to profiles" step 2 names the Cursor subagent path as
     unprobed until the open probe on headless subagents is answered.
-- `docs/features.json`: add REQ-HRN-150 and 151 (REQ-HRN-200 to 249 are
-  already on `main` in `F-HRN-200`, `210`, `220` and `238`).
 
 ## Alternatives
 
@@ -1403,7 +1460,7 @@ Still to make, each by its own pull request:
 | Unit: the list of guard rules is read from the guards' own rule tables, and a rule with no must-fail test fails the suite, as does a proof whose input fails only another rule | REQ-HRN-201 |
 | Unit: every credential deny rule lacking a denied or an allowed example fails, and every checked-in `permissions.allow` rule in `.claude/settings.json` and `.cursor/cli.json` (RFC-0005 REQ-HRN-282; Antigravity requires no checked-in allow file under turbo mode) lacking an allowed example fails; each example is matched as its harness documents (or by running `credential-guard --via agy` over recorded `PreToolUse` payloads matching `.agents/hooks.json`); a planted example that fails its rule exits non-zero, naming the rule, example and fix (D40ff-008, D717a-002, D717a-003) | REQ-HRN-202 |
 | Unit over generated skill trees: a missing `name` or `description`, a `name` unlike its directory and an over-long `description` each fail, named | REQ-HRN-203 |
-| Unit over generated guide sets: 24,000 characters pass and 24,001 fail for Claude Code, Cursor and Antigravity, printing each file's size and the three allowed over-budget remediation actions (D40ff-005, D40ff-008) | REQ-HRN-204 |
+| Unit over generated guide sets: 36,000 characters pass and 36,001 fail for Claude Code, Cursor and Antigravity, printing each file's size and the three allowed over-budget remediation actions (D40ff-005, D40ff-008, D65ce-011) | REQ-HRN-152 |
 | Unit: a grader without its reference and planted traces fails the suite; each grader passes its reference and fails its violation | REQ-HRN-205 |
 | Unit: the deterministic tier runs with a network-refusing stub and a fake harness that fails when started, and reaches neither | REQ-HRN-206 |
 | Integration with a fake `claude` and a fake `agent` that replay recorded event logs: the temporary repository holds exactly the commit's tracked files, outside the working tree; one probe per area rule and guide; a missing event, a run with no events and three sessions with the wrong area's canary each fail, named, and one right session of three passes; under the 2.x line no area probe runs; a subagent type with no `subagent-context` log fails; open probes report and leave the result unchanged; the record, under the common git directory, holds versions, model, date, commit and results | REQ-HRN-210 to 216 |

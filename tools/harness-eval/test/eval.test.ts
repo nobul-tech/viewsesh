@@ -98,26 +98,28 @@ test('REQ-HRN-203: lintSkills rejects missing fields, dir mismatch, over-long de
   });
 });
 
-test('REQ-HRN-204: checkAlwaysLoadedBudget passes at 24,000 and fails at 24,001 across all 3 harnesses with file sizes and 3 actions', () => {
+test('REQ-HRN-152: checkAlwaysLoadedBudget passes at 36,000 and fails at 36,001 across all 3 harnesses with file sizes and 3 actions', () => {
   withRepo(null, (root) => {
+    // AGENTS.md carries 15,000 characters so the Antigravity rule file stays under
+    // RFC-0005 REQ-HRN-276's 24,000-byte per-file cap at both sizes.
     const exact = (n: number) => {
       const [cHdr, aHdr] = ['---\nalwaysApply: true\n---\n', '---\ntrigger: always_on\n---\n'];
       write(root, 'CLAUDE.md', 'c'.repeat(1000));
-      write(root, 'AGENTS.md', 'a'.repeat(3000));
-      write(root, 'docs/design-principles.md', 'p'.repeat(n - 4000));
-      write(root, '.cursor/rules/design-principles.mdc', `${cHdr}${'u'.repeat(n - 4000 - cHdr.length)}`);
-      write(root, '.agents/rules/design-principles.md', `${aHdr}${'g'.repeat(n - 3000 - aHdr.length)}`);
+      write(root, 'AGENTS.md', 'a'.repeat(15_000));
+      write(root, 'docs/design-principles.md', 'p'.repeat(n - 16_000));
+      write(root, '.cursor/rules/design-principles.mdc', `${cHdr}${'u'.repeat(n - 16_000 - cHdr.length)}`);
+      write(root, '.agents/rules/design-principles.md', `${aHdr}${'g'.repeat(n - 15_000 - aHdr.length)}`);
     };
-    exact(24_001);
+    exact(36_001);
     const over = checkAlwaysLoadedBudget(root);
-    assert.deepEqual([over.ok, over.checks.filter((c) => !c.ok && c.req === 'REQ-HRN-204').length], [false, 3]);
+    assert.deepEqual([over.ok, over.checks.filter((c) => !c.ok && c.req === 'REQ-HRN-152').length], [false, 3]);
     for (const c of over.checks) {
-      assert.match(c.message, /AGENTS\.md.*3000/);
+      assert.match(c.message, /AGENTS\.md.*15000/);
       assert.match(c.action ?? '', /agents\/rules\/[\s\S]*trim prose[\s\S]*RFC-0005[\s\S]*RFC-0014/i);
     }
-    exact(24_000);
+    exact(36_000);
     const ok = checkAlwaysLoadedBudget(root);
-    assert.deepEqual([ok.ok, ok.budgets['claude-code'].total, ok.budgets.cursor.total, ok.budgets.antigravity.total], [true, 24_000, 24_000, 24_000]);
+    assert.deepEqual([ok.ok, ok.budgets['claude-code'].total, ok.budgets.cursor.total, ok.budgets.antigravity.total], [true, 36_000, 36_000, 36_000]);
   });
 });
 

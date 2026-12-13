@@ -173,14 +173,14 @@ test('REQ-HRN-285 Stop check-on-stop hooks are forbidden across Claude Code, Cur
   assertFinding(checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(claudeNpmCheck) })), 'REQ-HRN-285', CLAUDE_SETTINGS, 'Stop', 'remove');
 });
 
-test('REQ-HRN-010 session-context is required on SessionStart in Claude Code and Cursor', (t) => {
+test('REQ-HRN-290 session-context is required on SessionStart in Claude Code and Cursor', (t) => {
   const claude = validClaude();
   claude.hooks.SessionStart = [];
   const cursor = validCursor();
   cursor.hooks.sessionStart = [];
   const r = checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(claude), [CURSOR_HOOKS]: json(cursor) }));
-  assertFinding(r, 'REQ-HRN-010', CLAUDE_SETTINGS, 'session-context.ts', 'restore');
-  assertFinding(r, 'REQ-HRN-010', CURSOR_HOOKS, 'session-context.ts', 'restore');
+  assertFinding(r, 'REQ-HRN-290', CLAUDE_SETTINGS, 'session-context.ts', 'restore');
+  assertFinding(r, 'REQ-HRN-290', CURSOR_HOOKS, 'session-context.ts', 'restore');
 });
 
 test('REQ-HRN-025 Claude Code hooks must pass --via claude and Cursor hooks must not pass --via claude', (t) => {
@@ -288,7 +288,7 @@ test('REQ-HRN-279 Antigravity requires session-context on SessionStart in viewse
   assertFinding(r, 'REQ-HRN-279', AGY_HOOKS, 'session-context.ts', 'agents:sync');
 });
 
-test('REQ-HRN-007 REQ-HRN-008 REQ-HRN-010 REQ-HRN-025 REQ-HRN-026 REQ-HRN-255 REQ-HRN-274 REQ-HRN-279 REQ-HRN-285 REQ-HRN-286 REQ-HRN-287 repository hook wiring passes checkHarnessHooks with zero Stop hooks', () => {
+test('REQ-HRN-007 REQ-HRN-008 REQ-HRN-290 REQ-HRN-025 REQ-HRN-026 REQ-HRN-255 REQ-HRN-274 REQ-HRN-279 REQ-HRN-285 REQ-HRN-286 REQ-HRN-287 repository hook wiring passes checkHarnessHooks with zero Stop hooks', () => {
   const claudeDoc = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, CLAUDE_SETTINGS), 'utf8')) as { hooks: Record<string, unknown> };
   const cursorDoc = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, CURSOR_HOOKS), 'utf8')) as { hooks: Record<string, unknown> };
   const agyDoc = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, AGY_HOOKS), 'utf8')) as Record<string, Record<string, unknown>>;

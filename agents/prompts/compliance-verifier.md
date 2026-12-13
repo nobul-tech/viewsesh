@@ -12,6 +12,8 @@ check covers code, harness artifacts and Markdown files, running alongside
 [code-reviewer.md](code-reviewer.md) (tests and implementation proof). Run
 read-only inspections and commands, leaving all file edits to the author.
 
+v1.3 (2026-12-13): check always-loaded files against RFC-0005 REQ-HRN-289's
+36,000-character soft budget (D65ce-011) in step 5 of "Verify, in this order".
 v1.2 (2026-12-13): add `**/CLAUDE.md`, `.claude/`, `.cursor/` and `.agents/`
 triggers in "Scope and triggers" matching RFC-0015 REQ-PRC-026. v1.1
 (2026-12-11): broaden `AGENTS.md` trigger in "Scope and triggers" to
@@ -95,8 +97,8 @@ relying on the author's summary or self-review.
    zero negated sentence, list or heading openings outside quoted text, code
    spans, code blocks or `agents/instructions-allow.json` when present).
    Confirm always-loaded files keep one version entry (REQ-HRN-265), stay
-   within the 24,000-character soft budget or follow a documented over-budget
-   action (D40ff-005, REQ-HRN-275), keep generated `.agents/rules/` files
+   within the 36,000-character soft budget or follow a documented over-budget
+   action (D40ff-005, REQ-HRN-289), keep generated `.agents/rules/` files
    within 24,000 bytes (REQ-HRN-276), and match their generated artifacts
    (REQ-HRN-006, REQ-HRN-027, REQ-HRN-268).
 6. **Provenance and repository hygiene (P11, P18).** Verify commit trailers and

@@ -11,6 +11,8 @@ Markdown file (`AGENTS.md`, `CLAUDE.md`, `docs/decisions.md`,
 complies with [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions,
 design principles, D7141-125 and D40ff-008 on the first pass (D40ff-010).
 
+v1.1 (2026-12-13): always-loaded target raised to 36,000 characters
+(`REQ-HRN-289`, D65ce-011).
 v1.0 (2026-12-10): initial saved prompt (D40ff-010).
 
 ## Read before writing
@@ -81,9 +83,9 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    `docs/design-principles.md` in the same change (D7141-050). Keep
    always-loaded files to one latest version entry (`REQ-HRN-265`), move
    superseded principle entries verbatim to the top of
-   `docs/design-principles-history.md`, stay within the 24,000-character
-   always-loaded target or follow the documented over-budget action
-   (D40ff-005), and update derived files (such as
+   `docs/design-principles-history.md`, stay within the 36,000-character
+   always-loaded target (`REQ-HRN-289`) or follow the documented over-budget
+   action (D40ff-005), and update derived files (such as
    `.cursor/rules/design-principles.mdc` per `REQ-HRN-027`) in the same pull
    request.
 4. **Public repository hygiene (P11).** Use synthetic examples only, keep

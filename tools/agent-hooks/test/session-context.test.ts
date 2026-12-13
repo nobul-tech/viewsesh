@@ -1,4 +1,4 @@
-// Tests for session-context hook (RFC-0005 REQ-HRN-010, 012, 025, 026, 044, 056, 256, 279).
+// Tests for session-context hook (RFC-0005 REQ-HRN-012, 025, 026, 044, 056, 279, 290, 291, 292).
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -38,25 +38,39 @@ function runMain(argv: string[], input: string | Record<string, unknown>): { exi
   return { exitCode: main(argv, {}, read, wOut, wErr), stdout: out.join(''), stderr: err.join('') };
 }
 
-test('REQ-HRN-010 REQ-HRN-056 session-context --via claude prints plain stdout with failing features, latest progress, truncation and facts only', (t) => {
+test('REQ-HRN-290 REQ-HRN-056 session-context --via claude prints plain stdout with failing features, latest progress, truncation and facts only', (t) => {
   const features = '{"features":[{"id":"F-PASS-001","title":"Pass","status":"passing"},{"id":"F-FAIL-001","title":"Ctx","status":"failing"}]}';
   const progress = '# Progress\n\n## 2026-12-12: latest\n\n- Done: a.\n\n## 2026-12-11: older\n\n- Done: b.\n';
   const root = setupRepo(t, 'sc-cc-', { 'AGENTS.md': '# Guide\nAGENTS_SENTINEL\n', 'docs/features.json': features, 'docs/progress.md': progress });
   const r = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'cc-1', cwd: root });
   assert.deepEqual([r.exitCode, r.stderr], [0, '']);
   const s = r.stdout;
-  assert.ok(s.length > 0 && s.length < 10000 && !s.trim().startsWith('{') && !s.includes('injectSteps'), 'expected plain stdout');
+  assert.ok(s.length > 0 && s.length < 15000 && !s.trim().startsWith('{') && !s.includes('injectSteps'), 'expected plain stdout');
   assert.ok(s.includes('F-FAIL-001') && !s.includes('F-PASS-001') && !s.includes('AGENTS_SENTINEL'));
   assert.ok(s.includes('2026-12-12: latest') && !s.includes('2026-12-11: older'));
   assert.doesNotMatch(s, BOOSTER_RE);
 
-  fs.writeFileSync(path.join(root, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-12: huge\n\n${'x'.repeat(12000)}\n`);
-  const huge = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'cc-2', cwd: root });
+  // A 12,000-character progress entry fits under the 15,000-character cap: printed whole, with no truncation marker.
+  const body12k = 'x'.repeat(12000);
+  fs.writeFileSync(path.join(root, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-12: huge\n\n${body12k}\n`);
+  const whole = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'cc-2', cwd: root });
+  assert.deepEqual([whole.exitCode, whole.stderr], [0, '']);
+  assert.ok(!whole.stdout.trim().startsWith('{') && whole.stdout.length < 15000, `expected plain stdout under 15000 chars, got ${whole.stdout.length}`);
+  assert.equal(whole.stdout.includes('truncated'), false, `12,000-character entry must print without a truncation marker (length ${whole.stdout.length})`);
+  assert.ok(whole.stdout.includes(body12k) && whole.stdout.includes('F-FAIL-001'), 'prints the whole 12,000-character entry and the failing features');
+  const cur = { hook_event_name: 'sessionStart', cursor_version: '0.50.0', conversation_id: 'cc-cur-12k', workspace_roots: [root] };
+  const curCtx = String((JSON.parse(runMain([], cur).stdout) as { additional_context?: unknown }).additional_context ?? '');
+  assert.ok(curCtx.length < 15000 && curCtx.includes(body12k) && !curCtx.includes('truncated'), 'Cursor prints the whole 12,000-character entry');
+
+  // A progress entry that would reach 15,000 characters is cut to fit and ends with the truncation marker.
+  fs.writeFileSync(path.join(root, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-12: huge\n\n${'x'.repeat(20000)}\n`);
+  const huge = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'cc-3', cwd: root });
   assert.equal(huge.exitCode, 0);
-  assert.ok(!huge.stdout.trim().startsWith('{') && huge.stdout.length < 10000 && huge.stdout.includes('truncated'));
+  assert.ok(!huge.stdout.trim().startsWith('{') && huge.stdout.length < 15000, `expected cut output under 15000 chars, got ${huge.stdout.length}`);
+  assert.match(huge.stdout.trimEnd(), /truncated\)?$/, 'cut output ends with the truncation marker');
 });
 
-test('REQ-HRN-256 REQ-HRN-026 REQ-HRN-044 session-context Cursor sessionStart emits additional_context with deduplicated profiles and no email leak', (t) => {
+test('REQ-HRN-291 REQ-HRN-026 REQ-HRN-044 session-context Cursor sessionStart emits additional_context with deduplicated profiles and no email leak', (t) => {
   const profilesMd = `# Context profiles\n| Profile | Path | Read-in-full | Budget | Room |\n|---|---|---:|---:|---:|\n| \`code-agent\` | [agents/profiles/code-agent.md](../../agents/profiles/code-agent.md) | 12,345 | 240,000 | 227,655 |\n| \`doc-reviewer\` | \`agents/profiles/doc-reviewer.md\` | 9,876 | 200,000 | 190,124 |\n## Breakdown\n| Profile | File | Chars |\n| \`code-agent\` | \`rfcs/0005-agent-harness.md\` | 99,999 |\n`;
   const root = setupRepo(t, 'sc-cur-', {
     'docs/features.json': '{"features":[{"id":"F-CUR-001","title":"Cursor","status":"failing"}]}',
@@ -69,7 +83,7 @@ test('REQ-HRN-256 REQ-HRN-026 REQ-HRN-044 session-context Cursor sessionStart em
   const out = JSON.parse(res.stdout) as Record<string, unknown>;
   assert.deepEqual(Object.keys(out), ['additional_context']);
   const ctx = String(out.additional_context);
-  assert.ok(ctx.length > 0 && ctx.length < 10000 && !ctx.includes('99,999'), 'expected deduplicated profiles under 10,000 chars');
+  assert.ok(ctx.length > 0 && ctx.length < 15000 && !ctx.includes('99,999'), 'expected deduplicated profiles under 15,000 chars');
   assert.ok(ctx.includes('code-agent') && ctx.includes('agents/profiles/code-agent.md') && ctx.includes('12,345'));
   assert.ok(ctx.includes('doc-reviewer') && ctx.includes('agents/profiles/doc-reviewer.md') && ctx.includes('9,876'));
   assert.ok(!res.stdout.includes(EMAIL) && !res.stderr.includes(EMAIL));
@@ -202,7 +216,7 @@ test('REQ-HRN-244 session-context prints offline harness status from status.json
   assert.ok(stale.stdout.includes('stale (>1d)') && stale.stdout.includes('npm run harness:status'), `expected stale refresh notice; got:\n${stale.stdout}`);
 });
 
-test('REQ-HRN-288 session-context checks node_modules presence and lockfile staleness in under 10 ms and emits factual npm ci status line when missing or stale', (t) => {
+test('REQ-HRN-292 session-context checks node_modules presence and lockfile staleness in under 10 ms and emits factual npm ci status line when missing or stale', (t) => {
   const mkLock = (pkgs: Record<string, Record<string, unknown>>, lockfileVersion = 3): string =>
     JSON.stringify({ name: '@viewsesh/test', version: '0.0.0', lockfileVersion, requires: true, packages: pkgs }, null, 2) + '\n';
   const rootPkgs: Record<string, Record<string, unknown>> = {
@@ -221,7 +235,7 @@ test('REQ-HRN-288 session-context checks node_modules presence and lockfile stal
   const ccMissing = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'd1', cwd: root });
   assert.deepEqual([ccMissing.exitCode, ccMissing.stderr], [0, '']);
   assert.ok(ccMissing.stdout.includes('npm ci') && ccMissing.stdout.includes('node_modules'), `expected missing node_modules line; got:\n${ccMissing.stdout}`);
-  assert.ok(ccMissing.stdout.length < 10000);
+  assert.ok(ccMissing.stdout.length < 15000);
   assert.doesNotMatch(ccMissing.stdout, BOOSTER_RE);
   const curMissing = runMain(['--via', 'cursor'], {
     hook_event_name: 'sessionStart',

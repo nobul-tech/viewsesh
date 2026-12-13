@@ -418,7 +418,7 @@ test('REQ-HRN-279 session-context --via agy injects REQ-HRN-255 fixed paths unde
   assert.doesNotMatch(msg, /\b(MUST|ALWAYS|NEVER|NOT|CRITICAL|IMPORTANT|REQUIRED)\b/);
 });
 
-test('REQ-HRN-287 REQ-HRN-010 session-context --via agy injects failing features and latest progress entry under 10,000 chars for top-level sessions and fails open on error', (t) => {
+test('REQ-HRN-287 REQ-HRN-290 session-context --via agy injects failing features and latest progress entry under 15,000 chars for top-level sessions and fails open on error', (t) => {
   const root = makeTempGitRepo(t, 'viewsesh-agy-top-');
   fs.mkdirSync(path.join(root, 'docs', 'engineering'), { recursive: true });
   fs.writeFileSync(
@@ -452,30 +452,35 @@ test('REQ-HRN-287 REQ-HRN-010 session-context --via agy injects failing features
   const out = JSON.parse(res.stdout) as { injectSteps: Array<Record<string, unknown>> };
   assert.deepEqual(Object.keys(out), ['injectSteps']);
   const msg = String(out.injectSteps[0].systemMessage);
-  assert.ok(msg.length > 0 && msg.length < 10000, `expected < 10000 chars, got ${msg.length}`);
+  assert.ok(msg.length > 0 && msg.length < 15000, `expected < 15000 chars, got ${msg.length}`);
   assert.ok(msg.includes('F-FAIL-001'));
   assert.ok(!msg.includes('F-PASS-001'));
   assert.ok(msg.includes('2026-12-11: latest entry'));
   assert.ok(!msg.includes('2026-12-10: older entry'));
   assert.ok(msg.includes('code-agent'));
 
-  // Over-10,000-character progress entry is truncated cleanly below 10,000 characters.
+  // A 12,000-character progress entry fits under the 15,000-character cap: injected whole, with no truncation marker.
   const hugeRoot = makeTempGitRepo(t, 'viewsesh-agy-top-huge-');
   fs.mkdirSync(path.join(hugeRoot, 'docs'), { recursive: true });
-  fs.writeFileSync(path.join(hugeRoot, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-11: huge entry\n\n${'x'.repeat(12000)}\n`);
-  const hugeRes = runSessionContext(
-    JSON.stringify({
-      hookEventName: 'SessionStart',
-      conversationId: 'root-huge-1',
-      rootConversationId: 'root-huge-1',
-      cwd: hugeRoot,
-    }),
-  );
+  const body12k = 'x'.repeat(12000);
+  fs.writeFileSync(path.join(hugeRoot, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-11: huge entry\n\n${body12k}\n`);
+  const topLevel = (id: string): string => JSON.stringify({ hookEventName: 'SessionStart', conversationId: id, rootConversationId: id, cwd: hugeRoot });
+  const agyMsg = (res: { stdout: string }): string =>
+    String((JSON.parse(res.stdout) as { injectSteps: Array<Record<string, unknown>> }).injectSteps[0].systemMessage);
+  const wholeRes = runSessionContext(topLevel('root-12k-1'));
+  assert.equal(wholeRes.exitCode, 0);
+  const wholeMsg = agyMsg(wholeRes);
+  assert.ok(wholeMsg.length < 15000, `expected output < 15000 chars, got ${wholeMsg.length}`);
+  assert.equal(wholeMsg.includes('truncated'), false, `12,000-character entry must be injected without a truncation marker (length ${wholeMsg.length})`);
+  assert.ok(wholeMsg.includes(body12k), 'injects the whole 12,000-character entry');
+
+  // A progress entry that would reach 15,000 characters is cut below 15,000 and ends with the truncation marker.
+  fs.writeFileSync(path.join(hugeRoot, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-11: huge entry\n\n${'x'.repeat(20000)}\n`);
+  const hugeRes = runSessionContext(topLevel('root-huge-1'));
   assert.equal(hugeRes.exitCode, 0);
-  const hugeOut = JSON.parse(hugeRes.stdout) as { injectSteps: Array<Record<string, unknown>> };
-  const hugeMsg = String(hugeOut.injectSteps[0].systemMessage);
-  assert.ok(hugeMsg.length < 10000, `expected truncated output < 10000 chars, got ${hugeMsg.length}`);
-  assert.ok(hugeMsg.includes('truncated'));
+  const hugeMsg = agyMsg(hugeRes);
+  assert.ok(hugeMsg.length < 15000, `expected truncated output < 15000 chars, got ${hugeMsg.length}`);
+  assert.match(hugeMsg.trimEnd(), /truncated\)?$/, 'cut output ends with the truncation marker');
 
   // Fail open on malformed stdin without leaking email or home path.
   const bad = runSessionContext(`{ bad ${PLANTED_EMAIL} ${PLANTED_MAC_HOME}`);

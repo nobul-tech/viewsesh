@@ -1,5 +1,5 @@
-// SessionStart context and attestation hook (RFC-0005 REQ-HRN-010, 012, 044,
-// 056, 255, 256, 279, 287, 288; RFC-0007 REQ-HRN-103, 024).
+// SessionStart context and attestation hook (RFC-0005 REQ-HRN-012, 044, 056,
+// 255, 279, 287, 290..292; RFC-0007 REQ-HRN-103, 024).
 //
 // Run with Node 26: node tools/agent-hooks/src/session-context.ts --via agy
 
@@ -19,7 +19,8 @@ import {
 } from './agy-hook.ts';
 import { buildSubagentContext, parseVia } from './subagent-context.ts';
 
-const MAX_TOP_LEVEL_CHARS = 9800;
+// Under REQ-HRN-290's 15,000 characters, truncation marker and harness wrapping included.
+const MAX_TOP_LEVEL_CHARS = 14_700;
 const SAFE_MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const SAFE_ROOT_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
@@ -170,7 +171,7 @@ function lockPackagesMatch(rootPkgs: Record<string, unknown>, hiddenPkgs: Record
   return true;
 }
 
-/** Checks node_modules presence and package-lock.json freshness (<10 ms; REQ-HRN-288). */
+/** Checks node_modules presence and package-lock.json freshness (<10 ms; REQ-HRN-292). */
 export function checkDepsStatus(repoRoot: string): string | null {
   const rootLockPath = path.join(repoRoot, 'package-lock.json');
   if (!fs.existsSync(rootLockPath)) return null;

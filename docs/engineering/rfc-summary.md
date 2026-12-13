@@ -135,10 +135,10 @@ areas they leave open: the supply chain, and the agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.14 | Size: 159138 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.15 | Size: 168333 chars |
 Open questions: 11
 
-Requirements: REQ-HRN-001 to 017, 025 to 069, 250 to 288
+Requirements: REQ-HRN-001 to 017, 025 to 069, 250 to 292
 
 Links out: 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014, 0015 | Linked
 by: 0004, 0007, 0008, 0014, 0015
@@ -157,7 +157,7 @@ themselves. Each gate that starts in observe mode has a decision trigger that
 opens an issue with its action, owner and due date.
 
 - When does the `test-first` hook move to `enforce`?
-- What makes room next when always-loaded text approaches 24,000 characters?
+- What makes room next when always-loaded text approaches 36,000 characters?
 - When does Antigravity's `trigger: glob` replace `trigger: model_decision` for
   `.agents/rules/<area>.md`?
 - Are the profile budgets right?
@@ -408,10 +408,10 @@ uniform.
 
 ## RFC-0014: Harness evaluation
 
-Status: Accepted (2026-12-12, D717a-010) | Version: v1.6 | Size: 130819 chars |
+Status: Accepted (2026-12-12, D717a-010) | Version: v1.7 | Size: 135027 chars |
 Open questions: 8
 
-Requirements: REQ-HRN-150 to 151, 200 to 249
+Requirements: REQ-HRN-150 to 152, 200 to 249
 
 Links out: 0004, 0005, 0007, 0008, 0010, 0012 | Linked by: 0004, 0005, 0008,
 0015

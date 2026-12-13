@@ -3,7 +3,7 @@
 **Intent**: **Purpose**: Keep the record of how
 [design-principles.md](design-principles.md) changed, version by version,
 so that file holds only its latest entry and its always-loaded text stays
-within budget (RFC-0005 REQ-HRN-265, RFC-0014 REQ-HRN-204). **Scope**: The
+within budget (RFC-0005 REQ-HRN-265, RFC-0014 REQ-HRN-152). **Scope**: The
 principles' earlier version entries, newest first, each as it was written;
 the latest entry and the principles stay in
 [design-principles.md](design-principles.md), and the decisions they cite
@@ -13,6 +13,12 @@ tracing when and why a principle changed.
 Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
+
+v1.41 (2026-12-13): P1 cites D65ce-001 and 002 (single-file import in v0.2;
+Cursor's agent CLI in v0.1, its applications in v0.2), P5 D65ce-006 (CLI
+single-file ingest in v0.1), P8 D65ce-004 and 005 (stand-ins and
+`[property]` requirements leave a feature failing) and P16 D65ce-003
+(worktrees removed once their work is done); v1.40 moved to history.
 
 v1.40 (2026-12-13): P14 cites D717a-018 and D717a-019 (remove `check-on-stop`
 turn-end hook; fast `SessionStart` stale-deps check); v1.39 moved to history;
