@@ -606,28 +606,35 @@ No history link here.
   assert.ok(rTwoC.errors.join('\n').includes('CLAUDE.md'), 'names CLAUDE.md');
 });
 
-// REQ-HRN-275: always-loaded 24,000-character soft budget across all three harnesses
+// REQ-HRN-289: always-loaded 36,000-character soft budget across all three harnesses
+// (supersedes REQ-HRN-275's 24,000; D65ce-011). The principles fixture is 18,000
+// characters so every generated .agents/rules/*.md file stays under REQ-HRN-276's
+// 24,000-byte cap and only the always-loaded budget decides each result.
 
 function padToLength(prefix: string, targetLen: number): string {
   assert.ok(targetLen >= prefix.length + 1, `target ${targetLen} too small for prefix ${prefix.length}`);
   return `${prefix}${'a'.repeat(targetLen - prefix.length - 1)}\n`;
 }
 
-test('REQ-HRN-275 --check passes at exactly 24000 characters and fails at 24001 for Claude Code, Cursor, and Antigravity with counted files and all three remediation actions', (t) => {
+test('REQ-HRN-289 --check passes at exactly 36000 characters and fails at 36001 for Claude Code, Cursor, and Antigravity with counted files and all three remediation actions', (t) => {
   const principlesText = padToLength(
     '# Principles\n\nv1.0 (2026-12-10): ok.\n\nEarlier entries: [design-principles-history.md](design-principles-history.md).\n\n',
-    10000,
+    18000,
   );
   // Measure exact generated lengths for Cursor and Antigravity design-principles files
   const probeDir = createFixtureRepo(t, baseTree({ 'docs/design-principles.md': principlesText }));
   assert.equal(runSync(probeDir, { check: false }).ok, true);
   const cursorPrinciplesLen = readRel(probeDir, '.cursor/rules/design-principles.mdc').length;
   const agyPrinciplesLen = readRel(probeDir, '.agents/rules/design-principles.md').length;
+  assert.ok(
+    Buffer.byteLength(readRel(probeDir, '.agents/rules/design-principles.md'), 'utf8') < 24000,
+    'generated .agents/rules/design-principles.md stays under the REQ-HRN-276 24,000-byte cap',
+  );
 
-  // 1. Exact 24,000 for Cursor (the largest set when CLAUDE.md > 0), with Claude and Antigravity <= 24,000
+  // 1. Exact 36,000 for Cursor (the largest set when CLAUDE.md > 0), with Claude and Antigravity <= 36,000
   {
     const claudeText = padToLength('@AGENTS.md\n', 1000);
-    const agentsLen = 24000 - claudeText.length - cursorPrinciplesLen;
+    const agentsLen = 36000 - claudeText.length - cursorPrinciplesLen;
     const agentsText = padToLength('# Guide\n\n', agentsLen);
 
     const dir = createFixtureRepo(
@@ -639,17 +646,17 @@ test('REQ-HRN-275 --check passes at exactly 24000 characters and fails at 24001 
       }),
     );
     assert.equal(runSync(dir, { check: false }).ok, true);
-    const ok24k = runSync(dir, { check: true });
-    assert.equal(ok24k.ok, true, `24000 chars must pass; errors: ${ok24k.errors.join('\n')}`);
-    assert.equal(ok24k.alwaysLoaded.cursor.total, 24000);
+    const ok36k = runSync(dir, { check: true });
+    assert.equal(ok36k.ok, true, `36000 chars must pass; errors: ${ok36k.errors.join('\n')}`);
+    assert.equal(ok36k.alwaysLoaded.cursor.total, 36000);
 
-    // Push Cursor to 24,001
+    // Push Cursor to 36,001
     fs.writeFileSync(path.join(dir, 'AGENTS.md'), padToLength('# Guide\n\n', agentsLen + 1), 'utf8');
     const overCursor = runSync(dir, { check: true });
-    assert.equal(overCursor.ok, false, '24001 chars for Cursor must fail');
+    assert.equal(overCursor.ok, false, '36001 chars for Cursor must fail');
     const msg = overCursor.errors.join('\n');
-    assert.ok(msg.includes('REQ-HRN-275'), `cites REQ-HRN-275; got: ${msg}`);
-    assert.ok(msg.includes('24001'), `prints total 24001; got: ${msg}`);
+    assert.ok(msg.includes('REQ-HRN-289'), `cites REQ-HRN-289; got: ${msg}`);
+    assert.ok(msg.includes('36001'), `prints total 36001; got: ${msg}`);
     assert.ok(msg.includes('AGENTS.md'), 'lists AGENTS.md');
     assert.ok(msg.includes('CLAUDE.md'), 'lists CLAUDE.md');
     assert.ok(msg.includes('.cursor/rules/design-principles.mdc'), 'lists .cursor/rules/design-principles.mdc');
@@ -658,10 +665,10 @@ test('REQ-HRN-275 --check passes at exactly 24000 characters and fails at 24001 
     assert.match(msg, /RFC-0005.*RFC-0014|budget/i, 'states remediation action 3 (justified budget increase in RFC-0005 and RFC-0014)');
   }
 
-  // 2. Claude Code exact 24,000 vs 24,001
+  // 2. Claude Code exact 36,000 vs 36,001
   {
     const claudeText = padToLength('@AGENTS.md\n', 1000);
-    const agentsExact = 24000 - claudeText.length - principlesText.length;
+    const agentsExact = 36000 - claudeText.length - principlesText.length;
     const dir = createFixtureRepo(
       t,
       baseTree({
@@ -672,26 +679,27 @@ test('REQ-HRN-275 --check passes at exactly 24000 characters and fails at 24001 
     );
     assert.equal(runSync(dir, { check: false }).ok, true);
     const atLimit = runSync(dir, { check: true });
-    assert.equal(atLimit.alwaysLoaded.claude.total, 24000, 'Claude Code total is exactly 24000');
+    assert.equal(atLimit.alwaysLoaded.claude.total, 36000, 'Claude Code total is exactly 36000');
     assert.equal(
       atLimit.errors.some((e) => e.includes('Claude Code')),
       false,
-      'Claude Code at 24000 does not trigger REQ-HRN-275',
+      'Claude Code at 36000 does not trigger REQ-HRN-289',
     );
 
     fs.writeFileSync(path.join(dir, 'AGENTS.md'), padToLength('# Guide\n\n', agentsExact + 1), 'utf8');
     const overClaude = runSync(dir, { check: true });
-    assert.equal(overClaude.ok, false, '24001 chars for Claude Code must fail');
+    assert.equal(overClaude.ok, false, '36001 chars for Claude Code must fail');
     const msg = overClaude.errors.join('\n');
     assert.ok(/Claude Code/i.test(msg), `names Claude Code; got: ${msg}`);
+    assert.ok(msg.includes('REQ-HRN-289'), `cites REQ-HRN-289; got: ${msg}`);
     assert.ok(msg.includes('docs/design-principles.md'), 'lists docs/design-principles.md');
-    assert.ok(msg.includes('24001'), 'prints 24001');
+    assert.ok(msg.includes('36001'), 'prints 36001');
   }
 
-  // 3. Antigravity exact 24,000 vs 24,001
+  // 3. Antigravity exact 36,000 vs 36,001
   {
     const claudeText = '@AGENTS.md\n';
-    const agentsExact = 24000 - agyPrinciplesLen;
+    const agentsExact = 36000 - agyPrinciplesLen;
     const dir = createFixtureRepo(
       t,
       baseTree({
@@ -702,20 +710,21 @@ test('REQ-HRN-275 --check passes at exactly 24000 characters and fails at 24001 
     );
     assert.equal(runSync(dir, { check: false }).ok, true);
     const atLimit = runSync(dir, { check: true });
-    assert.equal(atLimit.alwaysLoaded.antigravity.total, 24000, 'Antigravity total is exactly 24000');
+    assert.equal(atLimit.alwaysLoaded.antigravity.total, 36000, 'Antigravity total is exactly 36000');
     assert.equal(
       atLimit.errors.some((e) => /Antigravity/.test(e)),
       false,
-      'Antigravity at 24000 does not trigger REQ-HRN-275',
+      'Antigravity at 36000 does not trigger REQ-HRN-289',
     );
 
     fs.writeFileSync(path.join(dir, 'AGENTS.md'), padToLength('# Guide\n\n', agentsExact + 1), 'utf8');
     const overAgy = runSync(dir, { check: true });
-    assert.equal(overAgy.ok, false, '24001 chars for Antigravity must fail');
+    assert.equal(overAgy.ok, false, '36001 chars for Antigravity must fail');
     const msg = overAgy.errors.join('\n');
     assert.ok(/antigravity/i.test(msg), `names Antigravity; got: ${msg}`);
+    assert.ok(msg.includes('REQ-HRN-289'), `cites REQ-HRN-289; got: ${msg}`);
     assert.ok(msg.includes('.agents/rules/design-principles.md'), 'lists .agents/rules/design-principles.md');
-    assert.ok(msg.includes('24001'), 'prints 24001');
+    assert.ok(msg.includes('36001'), 'prints 36001');
     assert.ok(msg.includes('agents/rules/'), 'includes remediation 1');
     assert.match(msg, /trim prose/i, 'includes remediation 2');
     assert.match(msg, /RFC-0005.*RFC-0014/i, 'includes remediation 3');
@@ -725,7 +734,7 @@ test('REQ-HRN-275 --check passes at exactly 24000 characters and fails at 24001 
 // REQ-HRN-276: 24,000-byte per-file cap on generated .agents/rules/*.md
 
 test('REQ-HRN-276 --check passes a generated .agents/rules/*.md at 24000 bytes and fails at 24001 bytes (including multi-byte UTF-8)', (t) => {
-  // Use a model_decision area rule so it does not trip the always-loaded 24,000-char budget
+  // Use a model_decision area rule so it does not trip the always-loaded 36,000-char budget (REQ-HRN-289)
   const makeRule = (body: string): string => `---
 description: Large area rule.
 paths:
