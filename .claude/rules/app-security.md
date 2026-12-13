@@ -9,7 +9,7 @@ paths:
 
 # App security
 
-Read `rfcs/0004-threat-model.md` (`REQ-SEC-150` to `156`, `158` to `165`) and
+Read `rfcs/0004-threat-model.md` (`REQ-SEC-150` to `156`, `158` to `166`) and
 the governing `REQ-SEC` rows in `rfcs/0001-architecture.md` (`REQ-SEC-001` to
 `049`, `400` to `401`) before changing main-process or preload code. Check
 `D7141-010`, `D7141-029`, `D7141-052`, `D7141-064`, `D7141-072`, and

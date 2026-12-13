@@ -16,8 +16,8 @@ Generated from `rfcs/` and repository test files.
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 8 | 6 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 92 | 80 | 12 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
-| [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 6 | 5 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 67 | 49 |
+| [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 71 | 45 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 0 | 42 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 0 | 35 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 0 | 47 |
@@ -97,6 +97,10 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-116 | 0008 | `tools/repo-check/test/harness-permissions.test.ts`, `tools/repo-settings/test/repo-settings.test.ts` |
 | REQ-BLD-119 | 0008 | `tools/ci/test/release.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-120 | 0008 | `tools/build-info/test/build-info.test.ts` |
+| REQ-BLD-128 | 0008 | `tools/ci/test/red-first.test.ts` |
+| REQ-BLD-134 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-BLD-135 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-BLD-136 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-DED-003 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
 | REQ-DED-007 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
 | REQ-DED-008 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
@@ -156,6 +160,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-102 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts` |
 | REQ-HRN-103 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
 | REQ-HRN-104 | 0007 | `tools/ci/test/pr-metadata.test.ts` |
+| REQ-HRN-105 | 0007 | `tools/agent-hooks/test/attest-squash.test.ts` |
 | REQ-HRN-203 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-204 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-206 | 0014 | `tools/harness-eval/test/eval.test.ts` |
@@ -393,15 +398,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-125 | 0008 |
 | REQ-BLD-126 | 0008 |
 | REQ-BLD-127 | 0008 |
-| REQ-BLD-128 | 0008 |
 | REQ-BLD-129 | 0008 |
 | REQ-BLD-130 | 0008 |
 | REQ-BLD-131 | 0008 |
 | REQ-BLD-132 | 0008 |
 | REQ-BLD-133 | 0008 |
-| REQ-BLD-134 | 0008 |
-| REQ-BLD-135 | 0008 |
-| REQ-BLD-136 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-003 | 0001 |
 | REQ-CLI-004 | 0001 |
@@ -516,7 +517,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-060 | 0005 |
 | REQ-HRN-065 | 0005 |
 | REQ-HRN-068 | 0005 |
-| REQ-HRN-105 | 0007 |
 | REQ-HRN-150 | 0014 |
 | REQ-HRN-151 | 0014 |
 | REQ-HRN-200 | 0014 |

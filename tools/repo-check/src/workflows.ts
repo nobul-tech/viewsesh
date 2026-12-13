@@ -32,9 +32,9 @@ const REQ_050 = 'REQ-BLD-050';
 const REQ_051 = 'REQ-BLD-051';
 const REQ_053 = 'REQ-BLD-053';
 const REQ_095 = 'REQ-BLD-095';
-const REQ_113 = 'REQ-BLD-113';
-const REQ_114 = 'REQ-BLD-114';
-const REQ_115 = 'REQ-BLD-115';
+const REQ_134 = 'REQ-BLD-134';
+const REQ_135 = 'REQ-BLD-135';
+const REQ_136 = 'REQ-BLD-136';
 const REQ_119 = 'REQ-BLD-119';
 const REQ_SEC_152 = 'REQ-SEC-152';
 const REQ_SEC_160 = 'REQ-SEC-160';
@@ -575,45 +575,38 @@ function hasRunLine(job: Job, expected: string): boolean {
   );
 }
 
-/** REQ-BLD-113 to 115, REQ-SEC-160 and REQ-SEC-161 for `.github/workflows/merge.yml`. */
+/** REQ-BLD-134 to 136, REQ-SEC-160 and REQ-SEC-161 for `.github/workflows/merge.yml`. */
 function checkMergeWorkflow(run: Run, workflow: Parsed): void {
   const rel = workflow.rel;
   const onVal = workflow.value.on;
-  if (isObject(onVal)) {
-    for (const key of Object.keys(onVal)) {
-      if (key !== 'pull_request_target' && key !== 'issue_comment') {
-        report(run, REQ_113, rel, `${rel}: unexpected trigger ${key} under on:`);
-      }
+  for (const key of workflowTriggers(workflow.value)) {
+    if (key !== 'issue_comment') {
+      report(run, REQ_134, rel, `${rel}: unexpected trigger ${key} under on: (merge.yml triggers on issue_comment only, D717a-012)`);
     }
   }
-  const prt = isObject(onVal) && isObject(onVal.pull_request_target) ? onVal.pull_request_target : undefined;
   const ic = isObject(onVal) && isObject(onVal.issue_comment) ? onVal.issue_comment : undefined;
-  const prtTypes = Array.isArray(prt?.types) ? prt.types : [];
   const icTypes = Array.isArray(ic?.types) ? ic.types : [];
-  if (prt === undefined || prtTypes.length !== 1 || prtTypes[0] !== 'labeled') {
-    report(run, REQ_113, rel, `${rel}: on.pull_request_target must trigger on types: [labeled]`);
-  }
   if (ic === undefined || icTypes.length !== 1 || icTypes[0] !== 'created') {
-    report(run, REQ_113, rel, `${rel}: on.issue_comment must trigger on types: [created]`);
+    report(run, REQ_134, rel, `${rel}: on.issue_comment must trigger on types: [created]`);
   }
   if (!exactPerms(workflow.value.permissions, {})) {
-    report(run, REQ_113, rel, `${rel}: top-level permissions must be empty ({})`);
+    report(run, REQ_134, rel, `${rel}: top-level permissions must be empty ({})`);
   }
   const concurrency = isObject(workflow.value.concurrency) ? workflow.value.concurrency : undefined;
-  // biome-ignore lint/suspicious/noTemplateCurlyInString: literal GitHub Actions concurrency group expression (REQ-BLD-113).
-  const wantGroup = 'merge-${{ github.event.pull_request.number || github.event.issue.number }}';
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: literal GitHub Actions concurrency group expression (REQ-BLD-134).
+  const wantGroup = 'merge-${{ github.event.issue.number }}';
   if (concurrency?.group !== wantGroup || concurrency['cancel-in-progress'] !== false) {
-    report(run, REQ_113, rel, `${rel}: concurrency must group by ${wantGroup} with cancel-in-progress: false`);
+    report(run, REQ_134, rel, `${rel}: concurrency must group by ${wantGroup} with cancel-in-progress: false`);
   }
 
   const jobs = jobsOf(workflow.value);
   for (const job of jobs) {
     if (!MERGE_JOBS.has(job.id)) {
-      report(run, REQ_113, rel, `${where(rel, job)}: unexpected job ${job.id} in merge.yml`);
+      report(run, REQ_134, rel, `${where(rel, job)}: unexpected job ${job.id} in merge.yml`);
     }
     const checkouts = job.steps.filter((s) => (str(s.uses) ?? '').startsWith('actions/checkout@'));
     if (checkouts.length === 0) {
-      report(run, REQ_113, rel, `${where(rel, job)}: missing actions/checkout step pinned to ref: main`);
+      report(run, REQ_134, rel, `${where(rel, job)}: missing actions/checkout step pinned to ref: main`);
     }
     for (const step of checkouts) {
       const withObj = isObject(step.with) ? step.with : undefined;
@@ -630,24 +623,29 @@ function checkMergeWorkflow(run: Run, workflow: Parsed): void {
         );
       }
       if (withObj?.['persist-credentials'] !== false) {
-        report(run, REQ_113, rel, `${where(rel, job)}: actions/checkout must set persist-credentials: false`);
+        report(run, REQ_134, rel, `${where(rel, job)}: actions/checkout must set persist-credentials: false`);
       }
     }
     if (!hasRunLine(job, 'npm run ci:fetch-tool -- gh')) {
-      report(run, REQ_113, rel, `${where(rel, job)}: must fetch pinned gh via npm run ci:fetch-tool -- gh`);
+      report(run, REQ_134, rel, `${where(rel, job)}: must fetch pinned gh via npm run ci:fetch-tool -- gh`);
     }
   }
 
   const authorize = jobs.find((j) => j.id === 'authorize');
   if (authorize === undefined) {
-    report(run, REQ_114, rel, `${rel}: missing authorize job`);
+    report(run, REQ_135, rel, `${rel}: missing authorize job`);
   } else {
-    const authIf = str(authorize.value.if) ?? '';
-    if (!authIf.includes('ready-to-merge') || !authIf.includes('pull_request')) {
-      report(run, REQ_114, rel, `${where(rel, authorize)}: job-level if must filter ready-to-merge labels and pull_request comments`);
+    const authIf = normalizeExpr(str(authorize.value.if));
+    if (authIf !== 'github.event.issue.pull_request != null') {
+      report(
+        run,
+        REQ_135,
+        rel,
+        `${where(rel, authorize)}: job-level if must be exactly github.event.issue.pull_request != null (no ready-to-merge or pull_request_target filter, D717a-012)`,
+      );
     }
     if (hasSecretReference(authorize.value)) {
-      report(run, REQ_114, rel, `${where(rel, authorize)}: authorize job must not reference any secrets`);
+      report(run, REQ_135, rel, `${where(rel, authorize)}: authorize job must not reference any secrets`);
       report(run, REQ_SEC_160, rel, `${where(rel, authorize)}: untrusted-trigger authorize job must run with no secrets`);
     }
     const authWrite = firstWritePermission(authorize.value.permissions, false);
@@ -655,50 +653,50 @@ function checkMergeWorkflow(run: Run, workflow: Parsed): void {
       report(run, REQ_SEC_160, rel, `${where(rel, authorize)}: untrusted-trigger authorize job must be read-only (got ${authWrite})`);
     }
     if (!exactPerms(authorize.value.permissions, { contents: 'read', 'pull-requests': 'read', checks: 'read', statuses: 'read' })) {
-      report(run, REQ_114, rel, `${where(rel, authorize)}: permissions must be exactly contents: read, pull-requests: read, checks: read, statuses: read`);
+      report(run, REQ_135, rel, `${where(rel, authorize)}: permissions must be exactly contents: read, pull-requests: read, checks: read, statuses: read`);
     }
     if (!hasRunLine(authorize, 'npm run ci:merge -- --authorize')) {
-      report(run, REQ_113, rel, `${where(rel, authorize)}: must run npm run ci:merge -- --authorize`);
+      report(run, REQ_134, rel, `${where(rel, authorize)}: must run npm run ci:merge -- --authorize`);
     }
   }
 
   const reportBlock = jobs.find((j) => j.id === 'report-block');
   if (reportBlock === undefined) {
-    report(run, REQ_114, rel, `${rel}: missing report-block job`);
+    report(run, REQ_135, rel, `${rel}: missing report-block job`);
   } else {
     if (!needsList(reportBlock.value.needs).includes('authorize')) {
-      report(run, REQ_114, rel, `${where(rel, reportBlock)}: needs must include authorize`);
+      report(run, REQ_135, rel, `${where(rel, reportBlock)}: needs must include authorize`);
     }
     if (normalizeExpr(str(reportBlock.value.if)) !== "needs.authorize.outputs.cleanup == 'true'") {
-      report(run, REQ_114, rel, `${where(rel, reportBlock)}: if must be exactly needs.authorize.outputs.cleanup == 'true'`);
+      report(run, REQ_135, rel, `${where(rel, reportBlock)}: if must be exactly needs.authorize.outputs.cleanup == 'true'`);
     }
     if (hasSecretReference(reportBlock.value)) {
-      report(run, REQ_114, rel, `${where(rel, reportBlock)}: report-block job must not reference any secrets`);
+      report(run, REQ_135, rel, `${where(rel, reportBlock)}: report-block job must not reference any secrets`);
       report(run, REQ_SEC_160, rel, `${where(rel, reportBlock)}: report-block job must run with no secrets`);
     }
     if (!exactPerms(reportBlock.value.permissions, { contents: 'read', 'pull-requests': 'write' })) {
-      report(run, REQ_114, rel, `${where(rel, reportBlock)}: permissions must be exactly contents: read and pull-requests: write`);
+      report(run, REQ_135, rel, `${where(rel, reportBlock)}: permissions must be exactly contents: read and pull-requests: write`);
     }
     if (!hasRunLine(reportBlock, 'npm run ci:merge -- --report-block')) {
-      report(run, REQ_113, rel, `${where(rel, reportBlock)}: must run npm run ci:merge -- --report-block`);
+      report(run, REQ_134, rel, `${where(rel, reportBlock)}: must run npm run ci:merge -- --report-block`);
     }
   }
 
   const mergeJob = jobs.find((j) => j.id === 'merge');
   if (mergeJob === undefined) {
-    report(run, REQ_115, rel, `${rel}: missing merge job`);
+    report(run, REQ_136, rel, `${rel}: missing merge job`);
   } else {
     if (!needsList(mergeJob.value.needs).includes('authorize')) {
-      report(run, REQ_115, rel, `${where(rel, mergeJob)}: needs must include authorize`);
+      report(run, REQ_136, rel, `${where(rel, mergeJob)}: needs must include authorize`);
     }
     if (normalizeExpr(str(mergeJob.value.if)) !== "needs.authorize.outputs.authorized == 'true'") {
-      report(run, REQ_115, rel, `${where(rel, mergeJob)}: if must be exactly needs.authorize.outputs.authorized == 'true'`);
+      report(run, REQ_136, rel, `${where(rel, mergeJob)}: if must be exactly needs.authorize.outputs.authorized == 'true'`);
     }
     if (!exactPerms(mergeJob.value.permissions, { contents: 'read', 'pull-requests': 'write' })) {
-      report(run, REQ_115, rel, `${where(rel, mergeJob)}: permissions must be exactly contents: read and pull-requests: write`);
+      report(run, REQ_136, rel, `${where(rel, mergeJob)}: permissions must be exactly contents: read and pull-requests: write`);
     }
     if (!hasRunLine(mergeJob, 'npm run ci:merge -- --execute')) {
-      report(run, REQ_115, rel, `${where(rel, mergeJob)}: must run npm run ci:merge -- --execute`);
+      report(run, REQ_136, rel, `${where(rel, mergeJob)}: must run npm run ci:merge -- --execute`);
     }
   }
 }

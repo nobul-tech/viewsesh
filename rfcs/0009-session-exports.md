@@ -9,6 +9,10 @@
 
 Versions:
 
+- v1.10 (2026-12-13, mission 717a-30-merge-only-and-features-sync), by pull
+  request (D7141-056); no requirement changed: updates the unresolved-question
+  citation from superseded REQ-SEC-151 to REQ-SEC-166 per RFC-0004 v1.24 and
+  fixes MD060 table-separator spacing (D7141-049).
 - v1.9 (2026-12-10, mission 7141-83-accept), by pull request (D7141-056);
   no requirement changed. The E2E row for a large export samples and
   reports main-process lag, and holds it to RFC-0001 REQ-STO-002 only in
@@ -183,7 +187,7 @@ Terms:
 IDs REQ-EXP-200 to 299 ([ranges](README.md#requirement-id-ranges)).
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-EXP-200 | When a user chooses File > Export, by menu or keyboard shortcut, with one or more sessions selected in the library view or a session open, the app shall open the export dialog for those sessions; while none is selected or open, the menu item shall be disabled. [example] |
 | REQ-EXP-201 | The library view shall let the user select several sessions with the pointer (Shift and the platform's toggle modifier) and with the keyboard (Shift with the arrow keys, and select all), and shall show how many are selected. [example] |
 | REQ-EXP-202 | The export dialog shall offer the formats HTML, Markdown and JSON, a destination folder chosen in the OS folder dialog, and for Markdown the option "include full records", off by default; every control shall be reachable and operable by keyboard. [example] |
@@ -193,7 +197,7 @@ IDs REQ-EXP-200 to 299 ([ranges](README.md#requirement-id-ranges)).
 ### What an export holds
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-EXP-205 | A session export shall hold every transcript of the session in the order of Design, "Transcript order", and for each its shown version with every record in source order, unparsed records included (RFC-0001 REQ-UI-002 and 075). [property] |
 | REQ-EXP-206 | Each session export shall be one RFC-0002 export, with its own export manifest whose anchor is the set anchor, and one `export` custody entry that names the SHA-256 of each of its files (RFC-0001 REQ-EXP-021). [example] |
 | REQ-EXP-207 | Each session export shall write a data file, `<stem>.json` in the form of Design, "JSON data file", holding the data of RFC-0002 REQ-PRV-030, and a custody sidecar `data/<stem>.custody.json`; for HTML and Markdown the data file is `data/<stem>.json`, and for JSON it is the session file itself. [example] |
@@ -206,7 +210,7 @@ IDs REQ-EXP-200 to 299 ([ranges](README.md#requirement-id-ranges)).
 ### Formats
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-EXP-212 | A Markdown session file shall be UTF-8 without a byte-order mark, with LF line endings, laid out as Design, "Markdown file": front matter, one H1 for the session, one H2 per transcript, one H3 per record in source order with its provenance list and content, then a closing H2 "About this export". [example] |
 | REQ-EXP-213 | For each record, the Markdown file shall show the content the content renderer shows for it, serialized by Design, "Message content" inside a block quote, followed by a REQ-UI-006 marker stating the bytes and lines of the record outside the byte ranges of the values the renderer read; for a record the renderer shows no content for, and for every record when "include full records" is on, it shall also show the record bytes rendered whole in a fenced block. [property] |
 | REQ-EXP-214 | Each record's provenance list in a Markdown file shall show its locator, record hash (64 hex), kind and role, time as of REQ-EXP-218, model, and the class marks and markers the session view shows for it (RFC-0001 REQ-UI-019 to 021, 040, 041, 053, 078, 081 to 084 and 113). [example] |
@@ -219,7 +223,7 @@ IDs REQ-EXP-200 to 299 ([ranges](README.md#requirement-id-ranges)).
 ### Determinism, command line and verification
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-EXP-220 | An export shall write byte-identical session, data and index files, whether the app or the CLI writes it, for the same library rows and custody head, sessions, shown versions, format, options, zone, export time, build identity, and tzdata and ICU versions; its custody entries shall be equal in every key except `runtime` and the hashes that depend on it. [property] |
 | REQ-EXP-221 | The CLI shall provide `viewsesh export --format html\|markdown\|json --session <selector> [--session <selector> ...] [--shown-version <identity>=<key prefix> ...] --out <folder> [--full-records] [--zone <IANA zone>]`, a selector being one of RFC-0002, "Adapter upgrades" (`<harness>:<native session ID>`, a lookup prefix of a current session content root, or a session content root that a reparse outcome entry records as before it), and write what REQ-EXP-203 to 219 and 226 require; if a selector or version key matches nothing or several, a selector is repeated, or `--out` is not an existing folder, then it shall exit 2 and write nothing. [example] |
 | REQ-EXP-222 | `viewsesh export` shall exit 0 once the export is written and print as JSON lines (REQ-CLI-003) the output path, each file's name and SHA-256, each custody entry's seq and entry hash, and for several sessions the zip's SHA-256; otherwise it shall exit as RFC-0001 REQ-CLI-004 and 014 to 021 order, among them 3 when the library cannot be opened, 5 or 6 when its schema version differs, 4 when the writer lock is busy, and 1 when the export fails after it starts. [example] |
@@ -232,7 +236,7 @@ IDs REQ-EXP-200 to 299 ([ranges](README.md#requirement-id-ranges)).
 IDs REQ-SEC-250 to 299 ([ranges](README.md#requirement-id-ranges)).
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-SEC-250 | Every folder, file and zip entry name an export writes shall be built only from the fixed names of Design, "Layout", stems, the stamp and the suffix of REQ-EXP-204, never from a stored path or a record value (RFC-0002 REQ-SEC-093); each path component shall match `^[A-Za-z0-9][A-Za-z0-9.-]{0,99}$`, and no two names in an export set shall differ only in case. [property] |
 | REQ-SEC-251 | Every zip entry shall be a regular file whose ASCII name has the export folder's final name as its first component and no empty, `.` or `..` component, no leading `/`, no `\` and no `:`; the zip shall hold no directory, link or device entry, no comment, and no extra field other than Zip64. [property] |
 | REQ-SEC-252 | Outside a record's block quote (REQ-SEC-264), a Markdown file shall show a value that is not viewsesh's own fixed text (record bytes, kinds, field paths, identities, native IDs, natural keys, times as written, models) only in a fenced code block whose backtick fence is at least 3 long and longer than any backtick run in the block, or in a code span in a heading or list item, padded with one U+0020 on each side, whose delimiter is longer than any backtick run in the value and in which U+000A shows as a marker; an empty or all-space value shall show as a marker; no such value shall go in a table. [property] |
@@ -447,7 +451,7 @@ row below maps an element of that allow-list or of the renderer's
 tool-call and command layout:
 
 | Tree element | Markdown written |
-|--------------|------------------|
+| -------------- | ------------------ |
 | Paragraph, emphasis, strong, strikethrough, hard break | viewsesh's own syntax around escaped text |
 | Bullet and ordered list, task item | a bullet list (`-`); an ordered item begins with its number and a task item with its box, as written and escaped (`3\.`, `\[x\]`), since viewers renumber ordered lists and draw task boxes |
 | Block quote, thematic break | viewsesh's own syntax |
@@ -631,7 +635,7 @@ attacks `verify` (REQ-SEC-263).
 ## Test plan
 
 | Layer | Proves |
-|-------|--------|
+| ------- | -------- |
 | E2E: the menu item is disabled with nothing selected; pointer and keyboard multi-selection show the count; every dialog control works by keyboard; the automated accessibility check of RFC-0011 REQ-UI-236 passes in light and dark themes | REQ-EXP-200 to 202 |
 | E2E and CLI over a synthetic library of three sessions: one session gives one folder and three give one zip holding one folder; a pre-existing folder name, zip name or `.partial` name gives `-2`; with names up to `-99` taken the export fails and writes nothing | REQ-EXP-203, 204 |
 | Property over generated sessions with subagents, several versions, unparsed lines, children spawned outside the shown version, siblings spawned by one record, transcripts with several parent links and cycles of parent links: a transcript with two parent links, only the later of which in identity order holds its spawning record, sits under that one; a session whose main transcript is absent has its subagents as roots; each transcript's shown version is exported whole, in source order and in "Transcript order"; stems and numbering follow the ordering rule | REQ-EXP-205, 208 |
@@ -665,7 +669,7 @@ attacks `verify` (REQ-SEC-263).
   prefers built-ins and in-repo helpers
   ([agentic development](../docs/engineering/agentic-development.md),
   section I). A zip library from npm would need a tool evaluation and
-  REQ-SEC-151's gate; choose one only if the writer grows past a few
+  REQ-SEC-166's gate; choose one only if the writer grows past a few
   hundred lines.
 - Export every version of a session, not only the shown ones? Suggested
   answer: not in v0.1; the data file lists the shown versions and each

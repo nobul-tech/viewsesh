@@ -1,5 +1,5 @@
 // `attest squash-body` core: a pull request's squash commit subject, body
-// and author (RFC-0007, "Squash merges"; REQ-HRN-023, REQ-HRN-100).
+// and author (RFC-0007, "Squash merges"; REQ-HRN-023, REQ-HRN-105).
 // Pure: no I/O; cli.ts reads `gh` and writes the files.
 
 import { hasKey, parseTrailers, trailerFacts, validateAgentAttestation, validateAssistedBy, type Trailer } from './trailers.ts';
@@ -124,9 +124,10 @@ function commitFaults(c: PrCommit, trailers: Trailer[], agent: string, bots: Set
  * Every commit is checked first; commits at fault come back as faults. With
  * none, a pull request with any agent commit (one carrying
  * `Agent-Attestation`) takes `opts.author` and, without it, asks for one
- * (`needsAuthor`); otherwise all commits must share one author address, a
- * person's signed off under it or an allow-listed bot's, or every commit is
- * at fault. The same input always gives the same output.
+ * (`needsAuthor`); otherwise all commits must share one author address (a
+ * person signed off under it, or one allow-listed bot), or be by allow-listed
+ * bot(s) plus one person signed off under their own address (D717a-013), or
+ * every commit is at fault. The same input always gives the same output.
  */
 export function buildSquash(pr: PrView, opts: SquashOptions): SquashResult {
   if (pr.commits.length === 0) {
@@ -148,13 +149,19 @@ export function buildSquash(pr: PrView, opts: SquashOptions): SquashResult {
     authorEmail = opts.author;
   } else {
     const authors = new Set(pr.commits.map((c) => gitAuthor(c).toLowerCase()));
-    if (authors.size !== 1) {
-      const reason = `REQ-HRN-100: the pull request's commits have ${authors.size} different authors and none carries Agent-Attestation, so no squash author rule applies`;
+    const people = pr.commits.filter((c) => !bots.has(gitAuthor(c).toLowerCase()));
+    const personAuthors = new Set(people.map((c) => gitAuthor(c).toLowerCase()));
+    if (authors.size === 1) {
+      // One person signed off under their own address, or one allow-listed bot:
+      // the per-commit checks above have already proved which.
+      authorEmail = gitAuthor(pr.commits[0]);
+    } else if (personAuthors.size === 1) {
+      // Allow-listed bot commit(s) plus one person's Signed-off-by commits (D717a-013).
+      authorEmail = gitAuthor(people[0]);
+    } else {
+      const reason = `REQ-HRN-105: the pull request's commits have ${authors.size} different authors and none carries Agent-Attestation, so no squash author rule applies`;
       return { ok: false, faults: pr.commits.map((c) => ({ oid: c.oid, reason })) };
     }
-    // One person signed off under their own address, or one allow-listed bot:
-    // the per-commit checks above have already proved which.
-    authorEmail = gitAuthor(pr.commits[0]);
   }
 
   const summary = parsed.map((p) => `- ${p.subject}`);

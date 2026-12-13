@@ -34,8 +34,8 @@ provenance and independent review verdicts
    `compliance-verifier.md` `VERDICT: pass` where required.
 4. **CI and squash merge:** Watch required Linux checks until green and post
    the independent code-review verdict comment. Squash-merge only (`D7141-103`)
-   via `.github/workflows/merge.yml` (`/merge` comment or `ready-to-merge`
-   label, `D40ff-009`), CLI `npm run attest -- squash-body` with
+   via `.github/workflows/merge.yml` (`/merge` comment, `D40ff-009`,
+   `D717a-012`), CLI `npm run attest -- squash-body` with
    `--author jose@nobul.tech` and `gh pr merge --squash --author-email`, or
    GitHub web `COMMIT_MESSAGES`.
 5. **Post-merge check:** Verify the squash commit on `main` with

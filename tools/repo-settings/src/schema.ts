@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { BypassActor, EnvironmentConfig, Finding, LabelConfig, RepoSettingsConfig, RulesetConfig, RulesetRule, ValidationResult } from './types.ts';
 
 const REQUIRED_CHECKS = ['ci-ok', 'pr-ok', 'codeql (javascript-typescript)', 'codeql (actions)'];
-const REQUIRED_LABELS = ['rfc', 'structural', 'harness-eval', 'ready-to-merge'];
+const REQUIRED_LABELS = ['rfc', 'structural', 'harness-eval'];
 const HEX_RE = /^[0-9a-fA-F]{6}$/;
 const DENY_CMD_RE = /^(?:Bash|Shell)\(\s*(?:gh\s+(?:pr|release|api|repo\s+edit|secret|variable)|npm\s+(?:publish|run\s+repo:settings)|curl)\b/i;
 const DENY_MCP_RE = /^(?:mcp__github__|Mcp\(\s*github:)/i;

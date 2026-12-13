@@ -27,8 +27,7 @@
   "labels": [
     { "name": "rfc", "color": "B60205", "description": "Changes an RFC (RFC-0000)" },
     { "name": "structural", "color": "1D76DB", "description": "Pure structural or mechanical formatting change" },
-    { "name": "harness-eval", "color": "5319E7", "description": "Scheduled agent harness evaluation (RFC-0014)" },
-    { "name": "ready-to-merge", "color": "0E8A16", "description": "Trigger curated squash merge via merge.yml (REQ-BLD-113)" }
+    { "name": "harness-eval", "color": "5319E7", "description": "Scheduled agent harness evaluation (RFC-0014)" }
   ],
   "environments": [
     {

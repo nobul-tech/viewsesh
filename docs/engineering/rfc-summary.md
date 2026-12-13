@@ -255,7 +255,7 @@ and the traceability rule (REQ-BLD-041, 042).
 
 ## RFC-0009: Session exports
 
-Status: Accepted (2026-12-09, D7141-099) | Version: v1.9 | Size: 57524 chars |
+Status: Accepted (2026-12-09, D7141-099) | Version: v1.10 | Size: 57835 chars |
 Open questions: 11
 
 Requirements: REQ-EXP-200 to 226; REQ-SEC-250 to 265

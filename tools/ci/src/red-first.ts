@@ -1,6 +1,6 @@
 // `npm run ci:red-first`: checks that every added requirement-named test fails
 // by AssertionError at its first PR commit and passes at HEAD, or is listed
-// under "Test changes" with a reason (RFC-0008 REQ-BLD-043, 044; D40ff-008).
+// under "Test changes" with a reason (RFC-0008 REQ-BLD-043, REQ-BLD-128; D40ff-008, D717a-016).
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -311,7 +311,7 @@ export function main(argv: string[], cwd: string = process.cwd(), env: NodeJS.Pr
   const getOutcome = (sha: string, item: AddedTest) => outcomes.get(sha)?.get(item.file)?.get(item.name) ?? 'missing';
   const rows = added.map((item) => evaluateRow(item, getOutcome(item.firstCommit, item), getOutcome(headSha, item), headSha, checkExemption(section, item)));
   const md =
-    '<!-- viewsesh-red-first -->\n## Red-first check (REQ-BLD-043, REQ-BLD-044)\n\n' +
+    '<!-- viewsesh-red-first -->\n## Red-first check (REQ-BLD-043, REQ-BLD-128)\n\n' +
     (rows.length === 0
       ? `No new requirement tests added in \`${mergeBase}..${headSha}\`.\n`
       : `| Test | File | Red commit | Green commit | Status |\n|------|------|------------|--------------|--------|\n${rows.map((r) => `| ${r.test.name.replaceAll('|', '\\|')} | \`${r.test.file}\` | \`${r.red}\` | \`${r.green}\` | ${r.status} |`).join('\n')}\n`);
@@ -331,7 +331,7 @@ if (import.meta.main) {
     process.exitCode = main(process.argv.slice(2));
   } catch (e) {
     process.stderr.write(
-      `red-first: ${(e as Error).message}\nRemediation: verify git refs (--base/--head), repository state, and file permissions, then re-run.\n`,
+      `red-first: ${(e as Error).message}\nRemediation: verify git refs (--base/--head), repository state, and file permissions, then re-run the job.\n`,
     );
     process.exitCode = 3;
   }

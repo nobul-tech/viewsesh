@@ -32,7 +32,7 @@
   {
     "id": "HR-7",
     "sentence": "Add a dependency only with a tool evaluation in its PR ([records](docs/engineering/tool-evaluations/README.md)).",
-    "check": "REQ-SEC-151"
+    "check": "REQ-SEC-166"
   },
   {
     "id": "HR-8",
