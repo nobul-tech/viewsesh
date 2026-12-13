@@ -10,7 +10,7 @@ Generated from `rfcs/` and repository test files.
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
-| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 12 | 226 |
+| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 37 | 201 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 99 | 99 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
@@ -22,7 +22,7 @@ Generated from `rfcs/` and repository test files.
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 0 | 35 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 0 | 47 |
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 123 | 223 |
-| [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 48 | 82 |
+| [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 72 | 58 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 30 | 22 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 27 | 10 | 17 |
 
@@ -107,6 +107,41 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-134 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-135 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-136 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-004 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-005 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-006 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-007 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-009 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-010 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-011 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-012 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-013 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-014 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-015 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-016 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-017 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-018 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-021 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-022 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-023 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-024 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-025 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-028 | 0001 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-100 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-101 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-102 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-103 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-104 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-105 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-106 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-107 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-108 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-109 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-110 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-111 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-112 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-CLI-113 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-DED-001 | 0002 | `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-DED-002 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-DED-003 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
@@ -320,9 +355,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-LOG-024 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-025 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-028 | 0013 | `packages/core/test/logging.test.ts` |
+| REQ-LOG-029 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-LOG-033 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-034 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-035 | 0013 | `packages/core/test/logging.test.ts` |
+| REQ-LOG-036 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-LOG-037 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-038 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-039 | 0013 | `packages/core/test/logging.test.ts` |
@@ -382,6 +419,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-PTH-004 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-005 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-006 | 0013 | `packages/core/test/paths.test.ts` |
+| REQ-PTH-007 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-PTH-018 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-019 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-020 | 0013 | `packages/core/test/paths.test.ts` |
@@ -471,9 +509,16 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-473 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-500 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-501 | 0013 | `packages/core/test/logging.test.ts`, `packages/core/test/paths.test.ts` |
+| REQ-SEC-512 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-SEC-513 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-SEC-514 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-SEC-517 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-SEC-525 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-526 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-527 | 0013 | `packages/core/test/logging.test.ts` |
+| REQ-SEC-531 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-SEC-535 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-SEC-536 | 0013 | `packages/cli/test/cli.test.ts` |
 | REQ-SRC-002 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SRC-003 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SRC-004 | 0012 | `packages/core/test/search.test.ts` |
@@ -582,6 +627,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-356 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-STO-001 | 0001 | `packages/core/test/paths.test.ts` |
 | REQ-STO-003 | 0001 | `packages/core/test/paths.test.ts` |
+| REQ-STO-004 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-STO-010 | 0002 | `packages/core/test/hash.test.ts`, `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
 | REQ-STO-011 | 0002 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/hash.test.ts`, `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
 | REQ-STO-015 | 0002 | `packages/core/test/store.test.ts` |
@@ -601,9 +647,12 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-044 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-046 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-047 | 0002 | `packages/core/test/store.test.ts` |
+| REQ-STO-053 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-STO-054 | 0001 | `packages/core/test/paths.test.ts` |
+| REQ-STO-055 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-STO-101 | 0002 | `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
 | REQ-UI-021 | 0001 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
+| REQ-UI-026 | 0001 | `packages/cli/test/cli.test.ts` |
 
 ## Untested Accepted-RFC requirements
 
@@ -649,46 +698,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-126 | 0008 |
 | REQ-BLD-127 | 0008 |
 | REQ-CLI-001 | 0001 |
-| REQ-CLI-003 | 0001 |
-| REQ-CLI-004 | 0001 |
-| REQ-CLI-005 | 0001 |
-| REQ-CLI-006 | 0001 |
-| REQ-CLI-007 | 0001 |
 | REQ-CLI-008 | 0001 |
-| REQ-CLI-009 | 0001 |
-| REQ-CLI-010 | 0001 |
-| REQ-CLI-011 | 0001 |
-| REQ-CLI-012 | 0001 |
-| REQ-CLI-013 | 0001 |
-| REQ-CLI-014 | 0001 |
-| REQ-CLI-015 | 0001 |
-| REQ-CLI-016 | 0001 |
-| REQ-CLI-017 | 0001 |
-| REQ-CLI-018 | 0001 |
 | REQ-CLI-019 | 0001 |
 | REQ-CLI-020 | 0001 |
-| REQ-CLI-021 | 0001 |
-| REQ-CLI-022 | 0001 |
-| REQ-CLI-023 | 0001 |
-| REQ-CLI-024 | 0001 |
-| REQ-CLI-025 | 0001 |
 | REQ-CLI-026 | 0001 |
 | REQ-CLI-027 | 0001 |
-| REQ-CLI-028 | 0001 |
-| REQ-CLI-100 | 0013 |
-| REQ-CLI-101 | 0013 |
-| REQ-CLI-102 | 0013 |
-| REQ-CLI-103 | 0013 |
-| REQ-CLI-104 | 0013 |
-| REQ-CLI-105 | 0013 |
-| REQ-CLI-106 | 0013 |
-| REQ-CLI-107 | 0013 |
-| REQ-CLI-108 | 0013 |
-| REQ-CLI-109 | 0013 |
-| REQ-CLI-110 | 0013 |
-| REQ-CLI-111 | 0013 |
-| REQ-CLI-112 | 0013 |
-| REQ-CLI-113 | 0013 |
 | REQ-DED-006 | 0002 |
 | REQ-EXP-001 | 0001 |
 | REQ-EXP-002 | 0001 |
@@ -761,11 +775,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-LOG-011 | 0013 |
 | REQ-LOG-026 | 0013 |
 | REQ-LOG-027 | 0013 |
-| REQ-LOG-029 | 0013 |
 | REQ-LOG-030 | 0013 |
 | REQ-LOG-031 | 0013 |
 | REQ-LOG-032 | 0013 |
-| REQ-LOG-036 | 0013 |
 | REQ-PRC-009 | 0015 |
 | REQ-PRC-010 | 0015 |
 | REQ-PRC-011 | 0015 |
@@ -839,7 +851,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-093 | 0002 |
 | REQ-PRV-094 | 0002 |
 | REQ-PTH-001 | 0013 |
-| REQ-PTH-007 | 0013 |
 | REQ-PTH-008 | 0013 |
 | REQ-PTH-009 | 0013 |
 | REQ-PTH-010 | 0013 |
@@ -976,12 +987,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-509 | 0013 |
 | REQ-SEC-510 | 0013 |
 | REQ-SEC-511 | 0013 |
-| REQ-SEC-512 | 0013 |
-| REQ-SEC-513 | 0013 |
-| REQ-SEC-514 | 0013 |
 | REQ-SEC-515 | 0013 |
 | REQ-SEC-516 | 0013 |
-| REQ-SEC-517 | 0013 |
 | REQ-SEC-518 | 0013 |
 | REQ-SEC-519 | 0013 |
 | REQ-SEC-520 | 0013 |
@@ -992,12 +999,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-528 | 0013 |
 | REQ-SEC-529 | 0013 |
 | REQ-SEC-530 | 0013 |
-| REQ-SEC-531 | 0013 |
 | REQ-SEC-532 | 0013 |
 | REQ-SEC-533 | 0013 |
 | REQ-SEC-534 | 0013 |
-| REQ-SEC-535 | 0013 |
-| REQ-SEC-536 | 0013 |
 | REQ-SEC-537 | 0013 |
 | REQ-SRC-001 | 0012 |
 | REQ-SRC-009 | 0012 |
@@ -1216,7 +1220,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-354 | 0012 |
 | REQ-SRC-355 | 0012 |
 | REQ-STO-002 | 0001 |
-| REQ-STO-004 | 0001 |
 | REQ-STO-005 | 0001 |
 | REQ-STO-006 | 0001 |
 | REQ-STO-007 | 0001 |
@@ -1246,8 +1249,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-050 | 0001 |
 | REQ-STO-051 | 0001 |
 | REQ-STO-052 | 0001 |
-| REQ-STO-053 | 0001 |
-| REQ-STO-055 | 0001 |
 | REQ-STO-056 | 0001 |
 | REQ-STO-057 | 0001 |
 | REQ-STO-100 | 0002 |
@@ -1274,7 +1275,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-023 | 0001 |
 | REQ-UI-024 | 0001 |
 | REQ-UI-025 | 0001 |
-| REQ-UI-026 | 0001 |
 | REQ-UI-027 | 0001 |
 | REQ-UI-028 | 0001 |
 | REQ-UI-029 | 0001 |

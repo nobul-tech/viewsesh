@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 51 |
-| Requirement still untested | 27 |
+| Requirement with passing test | 58 |
+| Requirement still untested | 20 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -58,7 +58,7 @@
 | `files-logging` | `LOG-2` | `REQ-SEC-048` | passing | Keep record content out of product logs and represent file paths exclusively as plain SHA-256 hashes of OS bytes (REQ-SEC-048, REQ-SEC-525, D7141-134). |
 | `files-logging` | `LOG-3` | `REQ-LOG-030` | untested | Route first-party logging through the core logger and restrict direct console or stdio writes to the logger and CLI output modules (REQ-LOG-030, REQ-PTH-030). |
 | `files-logging` | `LOG-4` | `REQ-STO-003` | passing | Keep dev and test builds isolated in viewsesh-dev directories instead of default release app-data paths (REQ-STO-003, REQ-PTH-006). |
-| `files-logging` | `LOG-5` | `REQ-SEC-512` | untested | Refuse libraries on network file systems and require confirmation for synced or unknown locations (REQ-SEC-512, REQ-SEC-515, D7141-132, D7141-154). |
+| `files-logging` | `LOG-5` | `REQ-SEC-512` | passing | Refuse libraries on network file systems and require confirmation for synced or unknown locations (REQ-SEC-512, REQ-SEC-515, D7141-132, D7141-154). |
 | `files-logging` | `LOG-6` | `REQ-SEC-509` | untested | Keep Electron crashReporter unstarted in release builds and keep temporary files out of the OS temp directory (REQ-SEC-505, REQ-SEC-509, D7141-130). |
 | `files-logging` | `LOG-7` | `REQ-LOG-024` | passing | Cap each log file at 16 MiB, prune logs older than 30 days or past 128 MiB, and log each deletion as log.pruned (REQ-LOG-020, REQ-LOG-022, REQ-LOG-023, REQ-LOG-024, D7141-129). |
 | `exports` | `EXP-1` | `REQ-EXP-014` | untested | Render HTML and PDF exports exclusively through the session view allow-listed content renderer from record bytes (REQ-EXP-008, REQ-EXP-014, D7141-072). |
@@ -73,12 +73,12 @@
 | `ui` | `UI-4` | `REQ-UI-107` | untested | Update the provenance band in the same renderer commit as visible scroll changes and show an updating marker when out of sync (REQ-UI-106, REQ-UI-107). |
 | `ui` | `UI-5` | `REQ-PTH-015` | untested | Keep renderer state out of web storage, IndexedDB, Cache API, and cookies (REQ-PTH-015). |
 | `ui` | `UI-6` | `REQ-UI-104` | untested | Word every integrity indicator strictly about bytes since ingest without admissibility or forensic-soundness terms (REQ-UI-029, REQ-UI-104, D7141-038). |
-| `cli` | `CLI-1` | `REQ-CLI-021` | untested | Return documented exit codes in the precedence order 0, 2, 3, 6, 5, 4, then 1 or 7 for every CLI command (REQ-CLI-004, REQ-CLI-014, REQ-CLI-021). |
-| `cli` | `CLI-2` | `REQ-CLI-023` | untested | Escape control, invisible, and bidirectional characters as REQ-UI-026 markers on terminals and JSON Unicode escapes in JSON output (REQ-CLI-005, REQ-CLI-023). |
-| `cli` | `CLI-3` | `REQ-CLI-100` | untested | Write command results exclusively to stdout and messages, progress, warnings, and errors exclusively to stderr (REQ-CLI-100, REQ-CLI-101). |
-| `cli` | `CLI-4` | `REQ-CLI-006` | untested | Keep plain-Node CLI execution compatible with the floor Node release pinned in .github/tool-pins.json (REQ-CLI-006, D7141-112). |
-| `cli` | `CLI-5` | `REQ-CLI-024` | untested | Refuse --raw when stdout is a terminal by exiting 2 with zero output (REQ-CLI-024, REQ-CLI-025). |
-| `cli` | `CLI-6` | `REQ-STO-004` | untested | Compute identical platform directory roles as the desktop app without Electron imports (REQ-STO-004, REQ-PTH-007). |
+| `cli` | `CLI-1` | `REQ-CLI-021` | passing | Return documented exit codes in the precedence order 0, 2, 3, 6, 5, 4, then 1 or 7 for every CLI command (REQ-CLI-004, REQ-CLI-014, REQ-CLI-021). |
+| `cli` | `CLI-2` | `REQ-CLI-023` | passing | Escape control, invisible, and bidirectional characters as REQ-UI-026 markers on terminals and JSON Unicode escapes in JSON output (REQ-CLI-005, REQ-CLI-023). |
+| `cli` | `CLI-3` | `REQ-CLI-100` | passing | Write command results exclusively to stdout and messages, progress, warnings, and errors exclusively to stderr (REQ-CLI-100, REQ-CLI-101). |
+| `cli` | `CLI-4` | `REQ-CLI-006` | passing | Keep plain-Node CLI execution compatible with the floor Node release pinned in .github/tool-pins.json (REQ-CLI-006, D7141-112). |
+| `cli` | `CLI-5` | `REQ-CLI-024` | passing | Refuse --raw when stdout is a terminal by exiting 2 with zero output (REQ-CLI-024, REQ-CLI-025). |
+| `cli` | `CLI-6` | `REQ-STO-004` | passing | Compute identical platform directory roles as the desktop app without Electron imports (REQ-STO-004, REQ-PTH-007). |
 | `updates` | `UPD-1` | `REQ-SEC-300` | untested | Isolate all network access inside the update process with zero library handles and HTTPS port 443 to GitHub release hosts only. |
 | `updates` | `UPD-2` | `REQ-SEC-304` | untested | Verify an Ed25519 signature over every update manifest against the build's embedded public key before parsing. |
 | `updates` | `UPD-3` | `REQ-SEC-306` | untested | Accept a downloaded update artifact only when its byte size and SHA-256 match the signed manifest entry. |

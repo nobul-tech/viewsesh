@@ -43,10 +43,10 @@ function makeHarness(dir: string, ov: Partial<cli.CliIo> = {}, opts?: { readonly
     locationDeps: LOCAL_DEPS,
     stdout: (t) => outParts.push(t),
     stderr: (t) => errParts.push(t),
-    env: { ...winEnv, ...(opts?.omitVshHome ? {} : { VIEWSESH_HOME: lib }), ...ov.env },
     cwd: dir,
     homedir: home,
     ...ov,
+    env: { ...winEnv, ...(opts?.omitVshHome ? {} : { VIEWSESH_HOME: lib }), ...ov.env },
   };
   const run = async (argv: readonly string[], extra?: Partial<cli.CliIo>) => {
     [outParts.length, errParts.length] = [0, 0];
@@ -483,4 +483,22 @@ test('REQ-CLI-006: package metadata, source imports, and bin.ts subprocess pre-c
   assert.deepEqual([ver.status, ver.stdout.trim().includes(cli.CLI_VERSION), ver.stderr], [E.OK, true, '']);
   const help = spawnSync(process.execPath, [binPath, '--help'], { cwd: ROOT, encoding: 'utf8' });
   assert.deepEqual([help.status, /usage/i.test(help.stdout), help.stderr], [E.OK, true, '']);
+});
+
+test('global --library flag pre-condition, post-condition, and undefinedBehaviour overrides library directory across commands', async () => {
+  await withTempDir(async (dir) => {
+    const h = makeHarness(dir);
+    const customLib = path.join(h.home, 'explicit-lib');
+    assert.equal((await h.run(['ingest', FIX_CC, '--library', customLib])).code, E.OK);
+    assert.equal(fs.existsSync(path.join(customLib, 'viewsesh.db')), true);
+    assert.equal(fs.existsSync(path.join(h.lib, 'viewsesh.db')), false);
+    const listed = await h.run(['list', `--library=${customLib}`, '--json']);
+    assert.equal(listed.code, E.OK);
+    const rows = jlines<{ id: string }>(listed.out);
+    assert.ok(rows.length >= 1);
+    assert.equal((await h.run(['show', rows[0]!.id, '--library', customLib])).code, E.OK);
+    const diag = await h.run(['diagnostics', '--library', customLib]);
+    assert.deepEqual([diag.code, (JSON.parse(diag.out) as cli.DiagnosticsReport).library.status], [E.OK, 'ok']);
+    assert.equal((await h.run(['list', '--library'])).code, E.USAGE);
+  });
 });
