@@ -13,7 +13,7 @@ search:
   - docs/research/README.md
   - docs/methodology.md
   - "{named}"
-budget: 400000
+budget: 600000
 ---
 
 # Context profile: rfc-writer
@@ -31,6 +31,6 @@ every requirement, ID range and decision stays aligned across specifications.
 - **Search on demand:** Inspect linked or linking RFCs via `{named}`,
   `docs/methodology.md` when touching ingest, storage, hashing or export rules,
   and cited notes in `docs/research/README.md`.
-- **Budget (400,000 chars):** Verify `{brief}` and amended sibling sections fit
+- **Budget (600,000 chars):** Verify `{brief}` and amended sibling sections fit
   within the per-RFC room in `docs/engineering/context-profiles.md`, moving
   extra references to search on demand.

@@ -34,4 +34,4 @@ or tools. Check principles `P14`, `P16` to `P21` and decisions `D40ff-001`,
 - `HRN-4` (`REQ-HRN-282`): Preserve credential-read denies (`REQ-SEC-155`,
   `164`) and uniform allow intent across Claude Code, Cursor, and Antigravity.
 - `HRN-5` (`REQ-HRN-067`): Run `npm run lint:instructions` and keep
-  always-loaded context within the 24,000-character budget (`REQ-HRN-275`).
+  always-loaded context within the 36,000-character budget (`REQ-HRN-289`).
