@@ -27,14 +27,14 @@
     {
       "id": "F-HRN-004",
       "title": "Format, session-context, stale-deps check and Stop-hook removal",
-      "requirements": ["REQ-HRN-008", "REQ-HRN-010", "REQ-HRN-025", "REQ-HRN-026", "REQ-HRN-028", "REQ-HRN-044", "REQ-HRN-285", "REQ-HRN-288"],
+      "requirements": ["REQ-HRN-008", "REQ-HRN-025", "REQ-HRN-026", "REQ-HRN-028", "REQ-HRN-044", "REQ-HRN-285", "REQ-HRN-290", "REQ-HRN-292"],
       "status": "passing",
       "tests": [
         "tools/agent-hooks/test/format-on-edit.test.ts",
         "tools/agent-hooks/test/session-context.test.ts",
         "tools/repo-check/test/harness-hooks.test.ts"
       ],
-      "note": "Removed check-on-stop Stop hook across Claude Code, Cursor and Antigravity (D717a-018, REQ-HRN-285) and added <10 ms SessionStart stale-deps check in session-context (D717a-019, REQ-HRN-288); all three suites pass."
+      "note": "Removed check-on-stop Stop hook across Claude Code, Cursor and Antigravity (D717a-018, REQ-HRN-285) and added <10 ms SessionStart stale-deps check in session-context (D717a-019, REQ-HRN-288); output cap raised to 15,000 characters (D65ce-011, REQ-HRN-290 and 292 supersede 010 and 288); all three suites pass."
     },
     {
       "id": "F-HRN-005",
@@ -124,10 +124,10 @@
         "REQ-HRN-270",
         "REQ-HRN-271",
         "REQ-HRN-286",
-        "REQ-HRN-275",
         "REQ-HRN-276",
         "REQ-HRN-280",
-        "REQ-HRN-281"
+        "REQ-HRN-281",
+        "REQ-HRN-289"
       ],
       "status": "passing",
       "tests": ["tools/agent-sync/test/sync.test.ts"]
@@ -234,7 +234,7 @@
     {
       "id": "F-HRN-255",
       "title": "Subagent context hook and session-context context-profile facts (RFC-0005)",
-      "requirements": ["REQ-HRN-056", "REQ-HRN-255", "REQ-HRN-256"],
+      "requirements": ["REQ-HRN-056", "REQ-HRN-255", "REQ-HRN-291"],
       "status": "passing",
       "note": "subagent-context and session-context hooks implement profile routing, facts-only output and size caps, wired across harnesses and verified by all three listed suites.",
       "tests": [
@@ -1993,7 +1993,7 @@
     {
       "id": "F-HRN-200",
       "title": "Harness evaluation deterministic tier: snapshots, must-fail proofs, deny/allow examples, skill lint, budget and grader tests (RFC-0014)",
-      "requirements": ["REQ-HRN-200", "REQ-HRN-201", "REQ-HRN-202", "REQ-HRN-203", "REQ-HRN-204", "REQ-HRN-205", "REQ-HRN-206"],
+      "requirements": ["REQ-HRN-152", "REQ-HRN-200", "REQ-HRN-201", "REQ-HRN-202", "REQ-HRN-203", "REQ-HRN-205", "REQ-HRN-206"],
       "status": "failing",
       "tests": ["tools/harness-eval/test/deterministic.test.ts"]
     },
