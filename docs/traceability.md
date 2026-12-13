@@ -839,11 +839,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-230 | 0011 | `apps/desktop/test/appearance-tokens.test.ts` |
 | REQ-UI-231 | 0011 | `apps/desktop/test/appearance-tokens.test.ts` |
 | REQ-UI-232 | 0011 | `apps/desktop/test/ui-security.test.ts` |
-| REQ-UI-233 | 0011 | `apps/desktop/test/appearance-tokens.test.ts` |
+| REQ-UI-233 | 0011 | `apps/desktop/test/appearance-tokens.test.ts`, `apps/desktop/test/window-screens.test.ts` |
 | REQ-UI-234 | 0011 | `apps/desktop/test/appearance-tokens.test.ts` |
 | REQ-UI-237 | 0011 | `apps/desktop/test/accessibility.test.ts` |
 | REQ-UI-238 | 0011 | `apps/desktop/test/commands-menus.test.ts` |
-| REQ-UI-239 | 0011 | `apps/desktop/test/commands-menus.test.ts` |
+| REQ-UI-239 | 0011 | `apps/desktop/test/commands-menus.test.ts`, `apps/desktop/test/window-screens.test.ts` |
 | REQ-UI-240 | 0011 | `apps/desktop/test/search-results-view.test.ts` |
 | REQ-UI-241 | 0011 | `apps/desktop/test/search-results-view.test.ts` |
 | REQ-UI-242 | 0011 | `apps/desktop/test/search-results-view.test.ts` |
