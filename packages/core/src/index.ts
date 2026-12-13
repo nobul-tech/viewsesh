@@ -1,4 +1,52 @@
-// Public API barrel for @viewsesh/core (Wave 5A: paths, provenance/hash, store).
+// Public API barrel for @viewsesh/core (Wave 5A: paths, provenance/hash, store; Wave 5B: ingest router, claude-code adapter).
+
+export {
+  CLAUDE_CODE_ADAPTER_VERSION,
+  CLAUDE_CODE_FIELD_CATALOG,
+  CLAUDE_CODE_TYPES,
+  claudeCodeAdapter,
+  computeSplitUsage,
+  parseClaudeCodeJsonl,
+  SECRET_PATTERN_LIST_VERSION,
+  scanSecrets,
+  verifyClaudeApiBlobHash,
+  type ApiBlobVerification,
+  type SplitUsageTotal,
+} from './adapters/claude-code.ts';
+
+export {
+  classifyPath,
+  CODEX_ROLLOUT_TYPES,
+  DEFAULT_PARSE_LIMITS,
+  ingestDirectory,
+  ingestFile,
+  JSONL_ROUTER_WINDOW,
+  readFileSafely,
+  routeJsonlBytes,
+  walkSourceTree,
+  type AcquisitionFsOps,
+  type ClaimDecision,
+  type ClaimKind,
+  type DerivedLink,
+  type FieldCatalogEntry,
+  type IngestAdapter,
+  type IngestFileSecretSummary,
+  type IngestOccurrence,
+  type IngestOptions,
+  type IngestResult,
+  type ParsedRecord,
+  type ParsedTranscriptResult,
+  type ParseLimits,
+  type ParseObservation,
+  type RenderRole,
+  type RouteJsonlResult,
+  type SafeReadResult,
+  type SearchRole,
+  type SecretScanReport,
+  type VersionRelationSummary,
+  type WalkedEntry,
+  type WalkOptions,
+} from './ingest/router.ts';
 
 export {
   APP_DIR_NAME,
