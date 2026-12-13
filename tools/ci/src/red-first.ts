@@ -188,6 +188,21 @@ function extractReqTests(source: string): Array<{ id: string; name: string }> {
   return [...found].map(([name, id]) => ({ id, name }));
 }
 
+function parseTapTitle(raw: string): { title: string; skipped: boolean } {
+  let out = '';
+  for (let i = 0; i < raw.length; i += 1) {
+    if (raw[i] === '\\' && i + 1 < raw.length && (raw[i + 1] === '#' || raw[i + 1] === '\\')) {
+      out += raw[i + 1];
+      i += 1;
+    } else if (raw[i] === '#' && /^#\s*(?:SKIP|TODO)\b/i.test(raw.slice(i))) {
+      return { title: out.trim(), skipped: true };
+    } else {
+      out += raw[i];
+    }
+  }
+  return { title: out.trim(), skipped: false };
+}
+
 function parseTap(output: string): Map<string, Outcome> {
   const results = new Map<string, Outcome>();
   const lines = output.split(/\r?\n/);
@@ -195,8 +210,7 @@ function parseTap(output: string): Map<string, Outcome> {
     const m = /^( *)(ok|not ok) \d+ - (.+)$/.exec(lines[i]);
     if (m === null) continue;
     const [, indent, kind, raw] = m;
-    const dirMatch = /#\s*(?:SKIP|TODO)\b/i.exec(raw);
-    const title = (dirMatch !== null ? raw.slice(0, dirMatch.index) : raw).trim();
+    const { title, skipped } = parseTapTitle(raw);
     let assertion = false;
     if (lines[i + 1] === `${indent}  ---`) {
       const pfx = `${indent}  `;
@@ -204,7 +218,7 @@ function parseTap(output: string): Map<string, Outcome> {
         if (lines[i] === `${pfx}code: 'ERR_ASSERTION'` || lines[i] === `${pfx}name: 'AssertionError'`) assertion = true;
       }
     }
-    results.set(title, dirMatch !== null ? 'skipped' : kind === 'ok' ? 'pass' : assertion ? 'assertion-fail' : 'other-fail');
+    results.set(title, skipped ? 'skipped' : kind === 'ok' ? 'pass' : assertion ? 'assertion-fail' : 'other-fail');
   }
   return results;
 }

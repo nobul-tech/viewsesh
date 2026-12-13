@@ -381,3 +381,54 @@ test('REQ-BLD-043 parses Test changes exemptions beneath nested level-3 subheadi
   const res = runCli(['--repo', repo, '--base', base, '--head', first, '--pr-body-file', nestedBody]);
   assert.equal(res.status, 0, show(res));
 });
+
+test('REQ-BLD-043 matches TAP-escaped hash and backslash characters in requirement test titles without false mismatch', (t) => {
+  const repo = fixtureRepo(t, {
+    'package.json': PKG,
+    'tools/demo/src/demo.ts': 'export function answer(): number { return 0; }\n',
+  });
+  const base = head(repo);
+  newBranch(repo, 'feature/tap-escape');
+  const testCode = [
+    "import assert from 'node:assert/strict';",
+    "import { test } from 'node:test';",
+    "import { answer } from '../src/demo.ts';",
+    "test('REQ-TST-140 handles #123 hash in title', () => {",
+    '  assert.equal(answer(), 42);',
+    '});',
+    "test('REQ-TST-141 handles # SKIP literal in title without directive split', () => {",
+    '  assert.equal(answer(), 42);',
+    '});',
+    "test('REQ-TST-142 handles literal \\\\ backslash and \\\\# combo', () => {",
+    '  assert.equal(answer(), 42);',
+    '});',
+    '',
+  ].join('\n');
+  const red = commitFiles(repo, { 'tools/demo/test/demo.test.ts': testCode }, 'test: add hash-titled failing tests');
+  const green = commitFiles(repo, { 'tools/demo/src/demo.ts': 'export function answer(): number { return 42; }\n' }, 'feat: make hash-titled tests pass');
+
+  const r = runCli(['--repo', repo, '--base', base, '--head', green]);
+  assert.equal(r.status, 0, show(r));
+  assert.ok(r.stdout.includes('REQ-TST-140 handles #123 hash in title'), show(r));
+  assert.ok(r.stdout.includes('REQ-TST-141 handles # SKIP literal in title without directive split'), show(r));
+  assert.ok(r.stdout.includes('REQ-TST-142 handles literal \\ backslash and \\# combo'), show(r));
+  assert.ok(r.stdout.includes(red) && r.stdout.includes(green), show(r));
+
+  // Verify real TAP # SKIP directive still registers as skipped after an escaped hash in the title.
+  const skipRepo = fixtureRepo(t, { 'package.json': PKG });
+  const skipBase = head(skipRepo);
+  newBranch(skipRepo, 'feature/tap-escape-skip');
+  const skipCode = [
+    "import assert from 'node:assert/strict';",
+    "import { test } from 'node:test';",
+    "test.skip('REQ-TST-143 skipped test with #123 hash in title', () => {",
+    '  assert.equal(1, 2);',
+    '});',
+    '',
+  ].join('\n');
+  const skipHead = commitFiles(skipRepo, { 'tools/demo/test/skip.test.ts': skipCode }, 'test: add skipped hash-titled test');
+  const rSkip = runCli(['--repo', skipRepo, '--base', skipBase, '--head', skipHead]);
+  assert.equal(rSkip.status, 1, show(rSkip));
+  assert.ok(rSkip.stderr.includes('REQ-TST-143 skipped test with #123 hash in title'), show(rSkip));
+  assert.match(rSkip.stderr, /outcome:\s*skipped/i, show(rSkip));
+});
