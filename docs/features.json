@@ -391,17 +391,15 @@
         "REQ-EXP-211",
         "REQ-EXP-226"
       ],
-      "status": "passing",
-      "note": "Implemented in packages/core (PR #113, d8f3305); all 10 RFC-0009 export-set and custody requirements pass in packages/core/test/export.test.ts.",
-      "tests": ["packages/core/test/export.test.ts"]
+      "status": "failing",
+      "tests": ["packages/core/test/integration/export-set.test.ts"]
     },
     {
       "id": "F-EXP-212",
       "title": "Export formats: Markdown, HTML and JSON session files (RFC-0009)",
       "requirements": ["REQ-EXP-212", "REQ-EXP-213", "REQ-EXP-214", "REQ-EXP-215", "REQ-EXP-216", "REQ-EXP-217", "REQ-EXP-218", "REQ-EXP-219"],
-      "status": "passing",
-      "note": "Implemented in packages/core (PR #113, d8f3305); all 8 RFC-0009 Markdown, HTML and JSON format requirements pass in packages/core/test/export.test.ts.",
-      "tests": ["packages/core/test/export.test.ts"]
+      "status": "failing",
+      "tests": ["packages/core/test/conformance/export-formats.test.ts"]
     },
     {
       "id": "F-EXP-220",
@@ -1300,15 +1298,8 @@
         "REQ-ING-020",
         "REQ-ING-036"
       ],
-      "status": "passing",
-      "note": "All four v0.1 adapters and router landed (PR #102, #106, #108, #110); all 15 RFC-0003 identity, link, sidecar and harness-native hash requirements pass across the five listed suites.",
-      "tests": [
-        "packages/core/test/router.test.ts",
-        "packages/core/test/claude-code-adapter.test.ts",
-        "packages/core/test/codex-adapter.test.ts",
-        "packages/core/test/antigravity-adapter.test.ts",
-        "packages/core/test/cursor-cli-adapter.test.ts"
-      ]
+      "status": "failing",
+      "tests": ["packages/core/test/conformance/adapters.test.ts"]
     },
     {
       "id": "F-SEC-100",
@@ -2066,8 +2057,7 @@
         "REQ-HRN-208",
         "REQ-HRN-151"
       ],
-      "status": "passing",
-      "note": "harness:scheduled, harness:status, launchd plist generation, pins.yml overdue monitoring and offline session-context reporting (PR #91, #93, #111) pass across all three listed suites.",
+      "status": "failing",
       "tests": ["tools/harness-eval/test/scheduled.test.ts", "tools/harness-eval/test/status.test.ts", "tools/agent-hooks/test/session-context.test.ts"]
     },
     {

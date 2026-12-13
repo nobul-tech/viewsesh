@@ -137,20 +137,23 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       Electron main-process security shell and hardened preload drop bridge,
       and promoted `F-SEC-350` to `passing` in `docs/features.json`.
   - Mission 717a-50-features-and-progress-consolidation: audited all 80
-    failing features in `docs/features.json` against live passing tests on
-    `main` (`cfd0762`) under `P8`, promoting 11 fully proved features
-    (`F-SEC-151`, `F-EXP-203`, `F-EXP-212`, `F-BLD-068`, `F-BLD-081`,
-    `F-BLD-091`, `F-ING-006`, `F-ING-012`, `F-SEC-100`, `F-CLI-100`,
-    `F-HRN-238`) to `passing` (47 passing, 69 failing; 116 total; 684 of
-    1,397 active Accepted-RFC requirements traced to tests).
+    failing features in `docs/features.json` against live passing tests,
+    entry points and CI workflows on `main` (`cfd0762`) under `P8`, promoting
+    7 fully proved features (`F-SEC-151`, `F-BLD-068`, `F-BLD-081`,
+    `F-BLD-091`, `F-ING-006`, `F-SEC-100`, `F-CLI-100`) to `passing` (43
+    passing, 73 failing; 116 total; 684 of 1,397 active Accepted-RFC
+    requirements traced to tests).
 - **Next:**
-  1. Complete remaining Wave 5F `apps/desktop` UI views, renderer, update
-     process and E2E suites (`@viewsesh/core`, `@viewsesh/cli` and Wave 5F-1
-     desktop security shell are built).
+  1. Complete remaining Wave 5F `apps/desktop` UI views, renderer, export UI
+     and Playwright HTML checks (`F-EXP-203`, `F-EXP-212`), update process
+     and E2E suites (`@viewsesh/core`, `@viewsesh/cli` and Wave 5F-1 desktop
+     security shell are built).
   2. Close remaining tooling and test-coverage gaps (`npm run verify` for
-     `F-HRN-060`, PR-range `trailers` for `F-BLD-054`, `gates.yml` and
-     `ci.yml` `check` job for `F-BLD-050`, and remaining partially tested
-     core and CLI requirements).
+     `F-HRN-060`, `harness-status` and `harness-review` workflow jobs for
+     `F-HRN-238`, `viewsesh verify` adapter blob checks for `F-ING-012`,
+     PR-range `trailers` for `F-BLD-054`, `gates.yml` and `ci.yml` `check`
+     job for `F-BLD-050`, and remaining partially tested core and CLI
+     requirements).
   3. Clear repository-wide `lint:dupes` (4 pre-existing sentences) and
      `lint:md` findings for `F-HRN-005`, and apply live
      `npm run repo:settings` post-merge to sync repository labels.
