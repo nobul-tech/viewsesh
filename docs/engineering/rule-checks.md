@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 27 |
-| Requirement still untested | 51 |
+| Requirement with passing test | 30 |
+| Requirement still untested | 48 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -54,13 +54,13 @@
 | `search` | `SRC-4` | `REQ-SEC-457` | untested | Pass query-mapper output to FTS5 exclusively as one bound MATCH parameter and filter values as bound parameters (REQ-SEC-457, REQ-SEC-473). |
 | `search` | `SRC-5` | `REQ-SEC-455` | untested | Open the derived search index with defensive mode on and trusted_schema off while excluding native inference addons in v0.1 (REQ-SEC-453, REQ-SEC-455). |
 | `search` | `SRC-6` | `REQ-SRC-111` | untested | Open viewsesh.db read-only from search and index processes without acquiring the writer lock (REQ-SRC-111, REQ-SRC-198). |
-| `files-logging` | `LOG-1` | `REQ-SEC-020` | untested | Write product logs only inside the open library logs/ directory or the state role logs/ when no library is open, using owner-only Unix modes (REQ-SEC-020, REQ-SEC-500, REQ-SEC-501). |
-| `files-logging` | `LOG-2` | `REQ-SEC-048` | untested | Keep record content out of product logs and represent file paths exclusively as plain SHA-256 hashes of OS bytes (REQ-SEC-048, REQ-SEC-525, D7141-134). |
+| `files-logging` | `LOG-1` | `REQ-SEC-020` | passing | Write product logs only inside the open library logs/ directory or the state role logs/ when no library is open, using owner-only Unix modes (REQ-SEC-020, REQ-SEC-500, REQ-SEC-501). |
+| `files-logging` | `LOG-2` | `REQ-SEC-048` | passing | Keep record content out of product logs and represent file paths exclusively as plain SHA-256 hashes of OS bytes (REQ-SEC-048, REQ-SEC-525, D7141-134). |
 | `files-logging` | `LOG-3` | `REQ-LOG-030` | untested | Route first-party logging through the core logger and restrict direct console or stdio writes to the logger and CLI output modules (REQ-LOG-030, REQ-PTH-030). |
 | `files-logging` | `LOG-4` | `REQ-STO-003` | passing | Keep dev and test builds isolated in viewsesh-dev directories instead of default release app-data paths (REQ-STO-003, REQ-PTH-006). |
 | `files-logging` | `LOG-5` | `REQ-SEC-512` | untested | Refuse libraries on network file systems and require confirmation for synced or unknown locations (REQ-SEC-512, REQ-SEC-515, D7141-132, D7141-154). |
 | `files-logging` | `LOG-6` | `REQ-SEC-509` | untested | Keep Electron crashReporter unstarted in release builds and keep temporary files out of the OS temp directory (REQ-SEC-505, REQ-SEC-509, D7141-130). |
-| `files-logging` | `LOG-7` | `REQ-LOG-024` | untested | Cap each log file at 16 MiB, prune logs older than 30 days or past 128 MiB, and log each deletion as log.pruned (REQ-LOG-020, REQ-LOG-022, REQ-LOG-023, REQ-LOG-024, D7141-129). |
+| `files-logging` | `LOG-7` | `REQ-LOG-024` | passing | Cap each log file at 16 MiB, prune logs older than 30 days or past 128 MiB, and log each deletion as log.pruned (REQ-LOG-020, REQ-LOG-022, REQ-LOG-023, REQ-LOG-024, D7141-129). |
 | `exports` | `EXP-1` | `REQ-EXP-014` | untested | Render HTML and PDF exports exclusively through the session view allow-listed content renderer from record bytes (REQ-EXP-008, REQ-EXP-014, D7141-072). |
 | `exports` | `EXP-2` | `REQ-EXP-021` | untested | Record every export in one custody entry listing every file hash and page count while keeping rendered output out of the library (REQ-EXP-021, REQ-EXP-211). |
 | `exports` | `EXP-3` | `REQ-EXP-220` | untested | Produce byte-identical session, data, and index files across app and CLI for identical inputs and custody head (REQ-EXP-220). |
