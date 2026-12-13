@@ -9,6 +9,10 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 [docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
 agents reading this repository.
 
+v1.23 (2026-12-13): row for 65ce-6 (mission 65ce-6-research-hidden-chars);
+doc review 10a3-2-docrev-index added 10a3-1-docrev-note among those who
+touched the notes, matched the row's Verification and Cited by cells to the
+other rows' and noted that mission 65ce-4 records D65ce-012.
 v1.22 (2026-12-12): row for 717a-5 (mission 717a-5-age-gated-dep-research,
 verified by 2435-4-fact-verifier, doc-reviewed by 2435-5-doc-reviewer-note and
 2435-8-doc-reviewer-note); doc review 2435-9-doc-reviewer-readme added
@@ -93,8 +97,9 @@ mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
   of the 7141-65 notes; 44f6-2, 0cbb-2, ade7-2, ea19-2, becc-2, 9c43-2 and
   da58-2 doc-reviewed the 7141-67 notes, f899-3-docrev-note the 7141-78 note,
   8070-15-3-docrev-note the 7141-65 export memory note's v1.3, ddbc-5-review
-  the 7141-79 note, e995-1-docrev-mech the 40ff-1 note, and
-  2435-5-doc-reviewer-note and 2435-8-doc-reviewer-note the 717a-5 note.
+  the 7141-79 note, e995-1-docrev-mech the 40ff-1 note, 2435-5-doc-reviewer-note
+  and 2435-8-doc-reviewer-note the 717a-5 note, and 10a3-1-docrev-note the
+  65ce-6 note.
   7141-18 added the first markers; later ones came with the decisions they
   cite, or from leak check 7141-27, missions 7141-46, 7141-64, 7141-72,
   7141-73, 7141-75-spike-amendments and 7141-78-results-arch, and reviewers
@@ -145,6 +150,7 @@ counts the "adopt now" verdicts the verifier lowered.
 | [7141-80](7141-80-cursor-context.md) | 7141-80-cursor-context | 2026-12-09 | First live probe of what the Cursor agent CLI holds in context here: guides and rules loaded at start and on reading a file in each directory, the effect of `.cursor/cli.json` and `.cursorignore`, and the always-loaded size against RFC-0014's budget | no independent verifier; figures read from the probe outputs and counted on the files | none | [RFC-0014][rfc14] |
 | [40ff-1](40ff-1-agy-mech-mechanisms.md) | 40ff-1-agy-mech | 2026-12-10 | How Antigravity (App 2.0 and `agy` CLI 1.5.28) loads rules, includes and skills, runs hooks, defines subagents, enforces permissions and deny rules, exposes attestation signals and runs headless `-p` evaluations, from its docs and local probes | no independent verifier; every live claim checked against the fetched doc pages and probes 1 to 6; doc-reviewed | none | [RFC-0004][rfc4] v1.21, [RFC-0005][rfc5] v1.9, [RFC-0007][rfc7] v1.4, [RFC-0014][rfc14] v1.3; planned for [RFC-0008][rfc8] |
 | [717a-5](717a-5-age-gated-dep-updates.md) | 717a-5-age-gated-dep-research (delegates 2435-1 to 2435-3) | 2026-12-12 | Automating and enforcing 30-day age-gated dependency, runtime, CLI binary and GitHub Actions pin updates (REQ-SEC-151, D7141-070, D7141-080, D7141-094 and D7141-117): repository and RFC audit, live Dependabot, npm 12, Renovate, advisory API and upstream feed verification, target architecture and version-targeted RFC amendment proposals | 2435-4-fact-verifier: 50 / 4 / 1, the refuted claims corrected in v1.1 | none | none yet; planned for [RFC-0001][rfc1], [RFC-0004][rfc4], [RFC-0005][rfc5], [RFC-0007][rfc7], [RFC-0008][rfc8], [RFC-0012][rfc12], [RFC-0014][rfc14] and [RFC-0015][rfc15] |
+| [65ce-6](65ce-6-hidden-characters.md) | 65ce-6-research-hidden-chars | 2026-12-13 | Strategies for one standard on hidden bidirectional and zero-width code points in tracked files (RFI 65ce-1-2; D65ce-012, recorded by mission 65ce-4): what the repository holds at `e3a9fdb` (one such code point, the UTF-8 BOM of a generated fixture), external practice (Trojan Source, UAX #9, UTR #36, UTS #39, UTS #55, GitHub, Rust, GCC and Biome), the Claude Code Write and Edit tools' decoding of typed escapes, seven strategies and a recommendation, strategy B (RFIs 65ce-6-1 and 65ce-6-2) | no independent verifier; the author re-ran each repository scan and the tool probe; doc-reviewed | none | none yet; planned for [RFC-0004][rfc4], [RFC-0005][rfc5] and [RFC-0008][rfc8], pending RFI 65ce-6-1 |
 
 [decisions]: ../decisions.md
 [rfcs]: ../../rfcs/README.md
