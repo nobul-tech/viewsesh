@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { runSessionContext } from '../../agent-hooks/src/session-context.ts';
 import type { HarnessId } from '../src/scheduled.ts';
 import {
   checkOverdueHarnesses,
@@ -272,4 +274,52 @@ test('REQ-HRN-208: --release <tag> opens Harness review due or comments on open 
   const r2 = ensureHarnessReviewIssue(client, NOW, { releaseTag: 'v0.1.1' });
   assert.deepEqual([r2.action, r2.issueNumber, issues.filter((i) => i.title.startsWith('Harness review due:')).length], ['commented', r1.issueNumber, 1]);
   assert.match((comments.get(r1.issueNumber!) ?? [])[0].body, /v0\.1\.1/);
+});
+
+test('REQ-HRN-151 records pins.yml last successful run in status.json and flags >48h overdue or absent uniformly across harnesses', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-pins-status-'));
+  const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+  try {
+    assert.equal(spawnSync('git', ['-C', tmp, '-c', 'core.autocrlf=false', 'init'], { env: cleanEnv }).status, 0);
+    const gitDir = path.join(tmp, '.git');
+    const statusPath = path.join(gitDir, 'viewsesh', 'harness-eval', 'status.json');
+
+    const { client: freshClient } = fakeClient([I(10, STATUS_ISSUE_TITLE, 'Status')]);
+    freshClient.getPinsWorkflowStatus = () => ({ lastSuccessAt: '2026-12-11T10:00:00Z', workflowState: 'active' });
+    const freshSnap = syncStatusSnapshot(freshClient, gitDir, NOW);
+    assert.deepEqual(freshSnap.pinsWorkflow, { lastSuccessAt: '2026-12-11T10:00:00Z', workflowState: 'active' });
+    assert.doesNotMatch(formatOfflineStatusReport(statusPath, NOW), /pins\.yml.*overdue/i);
+
+    const { client: staleClient } = fakeClient([I(10, STATUS_ISSUE_TITLE, 'Status')]);
+    staleClient.getPinsWorkflowStatus = () => ({ lastSuccessAt: '2026-12-11T09:59:59Z', workflowState: 'disabled_inactivity' });
+    const staleSnap = syncStatusSnapshot(staleClient, gitDir, NOW);
+    assert.deepEqual(staleSnap.pinsWorkflow, { lastSuccessAt: '2026-12-11T09:59:59Z', workflowState: 'disabled_inactivity' });
+    const overdueReport = formatOfflineStatusReport(statusPath, NOW);
+    assert.match(overdueReport, /pins\.yml.*overdue/i);
+    assert.match(overdueReport, /session commander/i);
+    assert.match(overdueReport, /2026-12-20|7d/);
+    assert.match(overdueReport, /gh workflow enable pins\.yml/);
+    assert.match(overdueReport, /gh workflow run pins\.yml/);
+
+    const { client: hookClient } = fakeClient([I(10, STATUS_ISSUE_TITLE, 'Status')]);
+    hookClient.getPinsWorkflowStatus = () => ({ lastSuccessAt: '2026-01-01T00:00:00Z', workflowState: 'disabled_inactivity' });
+    syncStatusSnapshot(hookClient, gitDir, NOW);
+    for (const via of ['claude', 'cursor', 'agy'] as const) {
+      const payload = JSON.stringify({ cwd: tmp, conversationId: `sess-${via}` });
+      const res = runSessionContext(payload, {}, ['--via', via]);
+      assert.equal(res.exitCode, 0);
+      assert.match(res.stdout, /pins\.yml.*overdue/i);
+      assert.match(res.stdout, /gh workflow enable pins\.yml/);
+      assert.match(res.stdout, /gh workflow run pins\.yml/);
+    }
+
+    const { client: absentClient } = fakeClient([I(10, STATUS_ISSUE_TITLE, 'Status')]);
+    absentClient.getPinsWorkflowStatus = () => ({ lastSuccessAt: null, workflowState: null });
+    syncStatusSnapshot(absentClient, gitDir, NOW);
+    const absentReport = formatOfflineStatusReport(statusPath, NOW);
+    assert.match(absentReport, /pins\.yml.*overdue/i);
+    assert.match(absentReport, /gh workflow enable pins\.yml/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });

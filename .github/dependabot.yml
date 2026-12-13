@@ -1,14 +1,6 @@
-# Dependabot version updates (RFC-0008 REQ-BLD-068; D7141-094): grouped
-# pull requests for the npm and GitHub Actions pins. The 30-day cooldown is
-# REQ-SEC-151's age, so a version update arrives on the first daily run
-# after its release is 30 days old; security updates, which the
-# repository's settings turn on (D7141-075), ignore the cooldown and arrive
-# at once (GitHub's Dependabot options reference, "cooldown"). Agents merge
-# them (D7141-087) after the dependency gate. Dependabot does not cover
-# `.node-version`, `.python-version`, zizmor-action's `version` input or
-# the gitleaks and actionlint release pins: their automated update arrives
-# with the scaffolding (`.github/tool-pins.json`, RFC-0008 "Toolchain
-# pins").
+# Dependabot version updates (RFC-0008 REQ-BLD-129; RFC-0004 REQ-SEC-166;
+# D7141-094, D717a-013): daily grouped updates, uniform 30-day cooldown (no
+# exclude), semver-major ignored, four npm groups, zizmor-action excluded.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -17,9 +9,18 @@ updates:
       interval: daily
     cooldown:
       default-days: 30
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
-      npm:
-        patterns: ["*"]
+      dev-tooling:
+        patterns: ["@biomejs/*", "typescript", "@types/*", "lefthook", "markdownlint-cli2", "re2js", "secretlint", "@secretlint/*", "release-please", "yaml"]
+      app-runtime:
+        patterns: ["electron", "@electron/*", "@electron-forge/*", "react", "react-dom", "@tanstack/*", "vite", "@vitejs/*", "pdfjs-dist", "tar"]
+      test-stack:
+        patterns: ["vitest", "@vitest/*", "playwright", "@playwright/*", "axe-core"]
+      search-runtime:
+        patterns: ["@huggingface/*", "onnxruntime-*", "sqlite-*"]
     commit-message:
       prefix: chore
       include: scope
@@ -30,9 +31,14 @@ updates:
       interval: daily
     cooldown:
       default-days: 30
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: zizmorcore/zizmor-action
     groups:
       github-actions:
         patterns: ["*"]
+        exclude-patterns: ["zizmorcore/zizmor-action"]
     commit-message:
       prefix: chore
       include: scope

@@ -17,13 +17,13 @@ Generated from `rfcs/` and repository test files.
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 81 | 12 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 75 | 41 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 77 | 39 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 0 | 42 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 0 | 35 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 0 | 47 |
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 0 | 346 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 48 | 82 |
-| [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 29 | 23 |
+| [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 30 | 22 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 27 | 10 | 17 |
 
 ## Tested requirements
@@ -99,9 +99,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-119 | 0008 | `tools/ci/test/release.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-120 | 0008 | `tools/build-info/test/build-info.test.ts` |
 | REQ-BLD-128 | 0008 | `tools/ci/test/red-first.test.ts` |
+| REQ-BLD-129 | 0008 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-130 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-131 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-132 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |
+| REQ-BLD-133 | 0008 | `tools/ci/test/pin-bump.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-134 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-135 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-136 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
@@ -166,6 +168,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-103 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
 | REQ-HRN-104 | 0007 | `tools/ci/test/pr-metadata.test.ts` |
 | REQ-HRN-105 | 0007 | `tools/agent-hooks/test/attest-squash.test.ts` |
+| REQ-HRN-151 | 0014 | `tools/harness-eval/test/status.test.ts` |
 | REQ-HRN-203 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-204 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-206 | 0014 | `tools/harness-eval/test/eval.test.ts` |
@@ -469,8 +472,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-125 | 0008 |
 | REQ-BLD-126 | 0008 |
 | REQ-BLD-127 | 0008 |
-| REQ-BLD-129 | 0008 |
-| REQ-BLD-133 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-003 | 0001 |
 | REQ-CLI-004 | 0001 |
@@ -584,7 +585,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-065 | 0005 |
 | REQ-HRN-068 | 0005 |
 | REQ-HRN-150 | 0014 |
-| REQ-HRN-151 | 0014 |
 | REQ-HRN-200 | 0014 |
 | REQ-HRN-201 | 0014 |
 | REQ-HRN-202 | 0014 |

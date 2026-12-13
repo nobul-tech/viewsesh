@@ -1,11 +1,12 @@
-// Pins check: REQ-BLD-093 (RFC-0008, "Toolchain pins"). The values a
-// workflow pins (a tool's version or SHA-256 in an `env` key, zizmor-action's
-// `version` input, the floor job's NODE_FLOOR_VERSION) equal the ones in
-// .github/tool-pins.json, and every version and SHA-256 there appears in the
-// tool-evaluation record its entry names.
+// Pins check: REQ-BLD-093 / REQ-BLD-132 (RFC-0008, "Toolchain pins", D717a-013).
+// The values a workflow pins (a tool's version or SHA-256 in an `env` key,
+// zizmor-action's `version` input, the floor job's NODE_FLOOR_VERSION) equal
+// the ones in .github/tool-pins.json, and each entry's tool-evaluation record
+// file exists (live versions and SHA-256s stay single-source in tool-pins.json
+// so automated pin bumps edit zero .md files).
 //
-// Where each finding lives: a missing record, and a value a record lacks, at
-// the record's path; a malformed, missing or extra entry of the pins file at
+// Where each finding lives: a missing record at the record's path; a
+// malformed, missing or extra entry of the pins file at
 // .github/tool-pins.json; a workflow value, and a YAML error or warning, at
 // the workflow's path. A malformed pins entry is reported once and left out
 // of every comparison (a tool with any malformed part, and the whole `node`
@@ -224,16 +225,15 @@ function readPins(run: Run): Pins | undefined {
   };
 }
 
-// Pins against records: each version and SHA-256 appears in its record, and
-// each entry has the pinned form.
+// Pins against records: each referenced record file exists, and each entry
+// has the pinned form (live versions and SHA-256s live only in tool-pins.json,
+// D717a-013).
 
 function checkTools(run: Run, tools: Map<string, ToolPin>): void {
   for (const [name, pin] of tools) {
-    const text = readRecord(run, pin.record, `tool ${name}`);
+    readRecord(run, pin.record, `tool ${name}`);
     if (pin.version.trim() === '') {
       report(run, PINS, `${PINS}: tool ${name} version is empty`);
-    } else if (text !== undefined && !text.includes(pin.version)) {
-      report(run, pin.record, `${pin.record}: tool ${name} version ${pin.version} is not in its record`);
     }
     for (const [platform, p] of pin.platforms) {
       const at = `${PINS}: tool ${name} ${platform}`;
@@ -258,7 +258,7 @@ function checkNode(run: Run, node: NodePins, nodeVersion: string | undefined): v
   }
   for (const [release, r] of node.releases) {
     if (!SQLITE.test(r.sqlite)) report(run, PINS, `${PINS}: node.releases.${release}.sqlite ${r.sqlite} is not M.m.p`);
-    const text = readRecord(run, r.record, `Node ${release}`);
+    readRecord(run, r.record, `Node ${release}`);
     for (const [platform, a] of r.archives) {
       const ending = NODE_ARCHIVES.get(platform);
       if (ending === undefined) {
@@ -269,20 +269,15 @@ function checkNode(run: Run, node: NodePins, nodeVersion: string | undefined): v
       if (!SHA256.test(a.sha256)) {
         report(run, PINS, `${PINS}: Node ${release} ${platform} archive sha256 ${a.sha256} is not 64 lowercase hex characters`);
       }
-      if (text !== undefined && !text.includes(a.sha256)) {
-        report(run, r.record, `${r.record}: Node ${release} ${platform} archive SHA-256 ${a.sha256} is not in its record`);
-      }
     }
   }
 }
 
 function checkActions(run: Run, actions: Map<string, ActionPin>): void {
   for (const [name, action] of actions) {
-    const text = readRecord(run, action.record, `Action ${name}`);
+    readRecord(run, action.record, `Action ${name}`);
     if (action.version.trim() === '') {
       report(run, PINS, `${PINS}: Action ${name} version is empty`);
-    } else if (text !== undefined && !text.includes(action.version)) {
-      report(run, action.record, `${action.record}: Action ${name} version ${action.version} is not in its record`);
     }
   }
 }

@@ -391,7 +391,7 @@ test('REQ-BLD-093 a workflow the parser warns about fails, naming the file and l
 // Pins and records: each pinned version and SHA-256 is the one its record
 // pins, and each entry has the pinned form.
 
-test('REQ-BLD-093 a tool SHA-256 that its record lacks fails, naming the tool, platform and value', (t) => {
+test('REQ-BLD-093 a tool SHA-256 absent from its markdown record passes under single-source tool-pins.json (D717a-013)', (t) => {
   const pins = validPins();
   const drift = sha('pins drift');
   pins.tools.gitleaks.platforms['linux-x64'].sha256 = drift;
@@ -401,10 +401,13 @@ test('REQ-BLD-093 a tool SHA-256 that its record lacks fails, naming the tool, p
   );
 });
 
-test('REQ-BLD-093 a tool version that its record lacks fails, naming the tool and value', (t) => {
+test('REQ-BLD-093 a tool version absent from its markdown record passes under single-source tool-pins.json (D717a-013)', (t) => {
   const pins = validPins();
   pins.tools.gitleaks = gitleaksPin('9.4.3');
-  assertFinding(check(t, { pins, recordPins: validPins() }), REQ, GITLEAKS_RECORD, 'gitleaks', '9.4.3');
+  assert.equal(
+    check(t, { pins, recordPins: validPins() }).findings.some((f) => f.path === GITLEAKS_RECORD),
+    false,
+  );
 });
 
 test('REQ-BLD-093 a tool record file that is missing fails, naming the tool and record', (t) => {
@@ -442,18 +445,24 @@ test('REQ-BLD-093 a tool SHA-256 of 63 hex characters fails, naming the tool, pl
   assertFinding(check(t, { pins }), REQ, PINS, 'gitleaks', 'linux-x64', short);
 });
 
-test('REQ-BLD-093 a Node archive SHA-256 that the Node record lacks fails, naming the release, platform and value', (t) => {
+test('REQ-BLD-093 a Node archive SHA-256 absent from the Node markdown record passes under single-source tool-pins.json (D717a-013)', (t) => {
   const pins = validPins();
   const drift = sha('node archive drift');
   pins.node.releases[RELEASE].archives['darwin-arm64'].sha256 = drift;
-  assertFinding(check(t, { pins, recordPins: validPins() }), REQ, NODE_RECORD, RELEASE, 'darwin-arm64', drift);
+  assert.equal(
+    check(t, { pins, recordPins: validPins() }).findings.some((f) => f.path === NODE_RECORD),
+    false,
+  );
 });
 
-test('REQ-BLD-093 a floor Node archive SHA-256 that the Node record lacks fails, naming the release, platform and value', (t) => {
+test('REQ-BLD-093 a floor Node archive SHA-256 absent from the Node markdown record passes under single-source tool-pins.json (D717a-013)', (t) => {
   const pins = validPins();
   const drift = sha('floor archive drift');
   pins.node.releases[FLOOR].archives['win32-arm64'].sha256 = drift;
-  assertFinding(check(t, { pins, recordPins: validPins() }), REQ, NODE_RECORD, FLOOR, 'win32-arm64', drift);
+  assert.equal(
+    check(t, { pins, recordPins: validPins() }).findings.some((f) => f.path === NODE_RECORD),
+    false,
+  );
 });
 
 test('REQ-BLD-093 a Node record file that is missing fails, naming the record', (t) => {
@@ -501,10 +510,13 @@ test('REQ-BLD-093 a Node release sqlite that is not M.m.p fails, naming the valu
   assertFinding(check(t, { pins }), REQ, PINS, 'v3.60.2');
 });
 
-test('REQ-BLD-093 an Action version that its record lacks fails, naming the Action and value', (t) => {
+test('REQ-BLD-093 an Action version absent from its markdown record passes under single-source tool-pins.json (D717a-013)', (t) => {
   const pins = validPins();
   pins.actions.zizmor.version = '1.41.0';
-  assertFinding(check(t, { pins, recordPins: validPins() }), REQ, ZIZMOR_RECORD, 'zizmor', '1.41.0');
+  assert.equal(
+    check(t, { pins, recordPins: validPins() }).findings.some((f) => f.path === ZIZMOR_RECORD),
+    false,
+  );
 });
 
 test('REQ-BLD-093 a missing .github/tool-pins.json fails and is named', (t) => {

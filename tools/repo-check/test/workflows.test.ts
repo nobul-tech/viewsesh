@@ -21,7 +21,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseDocument } from 'yaml';
-import { checkWorkflows } from '../src/workflows.ts';
+import { checkDependabot, checkWorkflows } from '../src/workflows.ts';
 import { REPO_ROOT, assertChecked, assertFinding, assertNoFinding, findingsOf, fixtureRepo, json } from './fixture-repo.ts';
 import type { TestContext } from 'node:test';
 import type { CheckResult } from '../src/types.ts';
@@ -1712,4 +1712,158 @@ test('REQ-BLD-030 build-info is an allowed contract script', (t) => {
     [PKG]: json(p),
   };
   assertPasses(check(t, files), REQ_030, [OTHER, PKG]);
+});
+
+// REQ-BLD-129 (Dependabot config) and REQ-BLD-133 (pins.yml + D717a-015 workflows: write exclusivity).
+
+const REQ_129 = 'REQ-BLD-129';
+const REQ_133 = 'REQ-BLD-133';
+const DEPENDABOT = '.github/dependabot.yml';
+const PINS_WF = '.github/workflows/pins.yml';
+
+function validDependabotYml(): string {
+  return [
+    'version: 2',
+    'updates:',
+    '  - package-ecosystem: npm',
+    '    directory: /',
+    '    schedule:',
+    '      interval: daily',
+    '    cooldown:',
+    '      default-days: 30',
+    '    ignore:',
+    '      - dependency-name: "*"',
+    '        update-types:',
+    '          - version-update:semver-major',
+    '    groups:',
+    '      dev-tooling:',
+    '        patterns: ["typescript"]',
+    '      app-runtime:',
+    '        patterns: ["electron"]',
+    '      test-stack:',
+    '        patterns: ["vitest"]',
+    '      search-runtime:',
+    '        patterns: ["onnxruntime-*"]',
+    '  - package-ecosystem: github-actions',
+    '    directory: /',
+    '    schedule:',
+    '      interval: daily',
+    '    cooldown:',
+    '      default-days: 30',
+    '    ignore:',
+    '      - dependency-name: "*"',
+    '        update-types:',
+    '          - version-update:semver-major',
+    '      - dependency-name: zizmorcore/zizmor-action',
+    '    groups:',
+    '      github-actions:',
+    '        patterns: ["*"]',
+    '        exclude-patterns: ["zizmorcore/zizmor-action"]',
+    '',
+  ].join('\n');
+}
+
+function validPinsWorkflow(): string {
+  return [
+    'name: pins',
+    'on:',
+    '  schedule:',
+    '    - cron: "23 6 * * *"',
+    '  workflow_dispatch:',
+    'permissions: {}',
+    'concurrency:',
+    '  group: pins-${{ github.ref }}',
+    '  cancel-in-progress: false',
+    'jobs:',
+    '  pin-bump:',
+    '    name: pin-bump',
+    "    if: github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'",
+    '    runs-on: ubuntu-24.04',
+    '    timeout-minutes: 15',
+    '    permissions:',
+    '      contents: read',
+    '    steps:',
+    `      - uses: actions/checkout@${commit('checkout')} # v7.0.1`,
+    '        with:',
+    '          ref: main',
+    '          persist-credentials: false',
+    '      - uses: ./.github/actions/setup-node',
+    '      - name: Install dependencies',
+    '        run: npm ci',
+    '      - name: Bump eligible toolchain pins',
+    '        env:',
+    '          GH_REPO: ${{ github.repository }}',
+    '          VIEWSESH_APP_ID: ${{ secrets.VIEWSESH_APP_ID }}',
+    '          VIEWSESH_APP_PRIVATE_KEY: ${{ secrets.VIEWSESH_APP_PRIVATE_KEY }}',
+    '        run: npm run ci:pin-bump',
+    '',
+  ].join('\n');
+}
+
+test('REQ-BLD-129 checkDependabot enforces daily schedule, 30-day cooldown, semver-major ignore, split npm groups, and zizmor-action exclusion', (t) => {
+  assertPasses(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: validDependabotYml() })), REQ_129, [DEPENDABOT]);
+  const badSchedule = validDependabotYml().replace('interval: daily', 'interval: weekly');
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: badSchedule })), REQ_129, DEPENDABOT, 'npm', 'daily');
+  const withExclude = validDependabotYml().replace('default-days: 30', 'default-days: 30\n      exclude: ["typescript"]');
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: withExclude })), REQ_129, DEPENDABOT, 'cooldown', 'exclude');
+  const noMajorIgnore = validDependabotYml().replace('version-update:semver-major', 'version-update:semver-patch');
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: noMajorIgnore })), REQ_129, DEPENDABOT, 'semver-major');
+  const missingGroup = validDependabotYml().replace('      search-runtime:\n        patterns: ["onnxruntime-*"]\n', '');
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: missingGroup })), REQ_129, DEPENDABOT, 'search-runtime');
+  const noZizmorExclude = validDependabotYml().replace('      - dependency-name: zizmorcore/zizmor-action\n', '');
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: noZizmorExclude })), REQ_129, DEPENDABOT, 'zizmorcore/zizmor-action');
+  assertPasses(checkDependabot(REPO_ROOT), REQ_129, [DEPENDABOT]);
+});
+
+test('REQ-BLD-133 checkWorkflows validates pins.yml contract and enforces D717a-015 workflows: write exclusivity', (t) => {
+  const p = pkg() as { scripts: Record<string, string> };
+  p.scripts['ci:pin-bump'] = 'node tools/ci/src/pin-bump.ts';
+  p.scripts['ci:merge'] = 'node tools/ci/src/merge.ts';
+  const baseTree: Tree = { ...tree(), [PKG]: json(p), [PINS_WF]: validPinsWorkflow(), [MERGE]: validMergeWorkflow() };
+  assertPasses(check(t, baseTree), REQ_133, [PINS_WF, MERGE]);
+
+  const prTrigger = validPinsWorkflow().replace('  workflow_dispatch:', '  pull_request:\n  workflow_dispatch:');
+  assertFinding(check(t, { ...baseTree, [PINS_WF]: prTrigger }), REQ_133, PINS_WF, 'pull_request');
+
+  const noPersist = validPinsWorkflow().replace('          persist-credentials: false\n', '');
+  assertFinding(check(t, { ...baseTree, [PINS_WF]: noPersist }), REQ_133, PINS_WF, 'persist-credentials');
+
+  const mergeWithWfWrite = validMergeWorkflow().replace('      pull-requests: write', '      pull-requests: write\n      workflows: write');
+  assertFinding(check(t, { ...baseTree, [MERGE]: mergeWithWfWrite }), REQ_133, MERGE, 'workflows');
+
+  const releaseWithWfWrite = [
+    'name: release',
+    'on:',
+    '  workflow_dispatch:',
+    'permissions: {}',
+    'jobs:',
+    '  publish:',
+    '    runs-on: ubuntu-24.04',
+    '    permissions:',
+    '      contents: write',
+    '      workflows: write',
+    '    steps:',
+    `      - uses: actions/checkout@${commit('checkout')} # v7.0.1`,
+    '        with:',
+    '          persist-credentials: false',
+    '',
+  ].join('\n');
+  assertFinding(check(t, { ...baseTree, '.github/workflows/release.yml': releaseWithWfWrite }), REQ_133, '.github/workflows/release.yml', 'workflows');
+
+  assert.equal(fs.existsSync(path.join(REPO_ROOT, PINS_WF)), true, `${PINS_WF} must exist in the repository`);
+  assertPasses(checkWorkflows(REPO_ROOT), REQ_133, [PINS_WF, MERGE, '.github/workflows/release.yml']);
+});
+
+test('REQ-BLD-129 checkDependabot prints required YAML snippet, requires wildcard semver-major ignore, and requires github-actions groups', (t) => {
+  const nonWildcard = validDependabotYml().replace('dependency-name: "*"', 'dependency-name: "typescript"');
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: nonWildcard })), REQ_129, DEPENDABOT, 'semver-major', 'package-ecosystem:');
+
+  const noActionsGroups = validDependabotYml().replace(
+    '    groups:\n      github-actions:\n        patterns: ["*"]\n        exclude-patterns: ["zizmorcore/zizmor-action"]\n',
+    '',
+  );
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: noActionsGroups })), REQ_129, DEPENDABOT, 'groups', 'default-days: 30');
+
+  const badYaml = checkDependabot(fixtureRepo(t, { [DEPENDABOT]: 'version: [\n' }));
+  assertFinding(badYaml, REQ_129, DEPENDABOT, 'YAML error', 'fix');
 });
