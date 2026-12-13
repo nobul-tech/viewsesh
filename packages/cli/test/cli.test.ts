@@ -502,3 +502,80 @@ test('global --library flag pre-condition, post-condition, and undefinedBehaviou
     assert.equal((await h.run(['list', '--library'])).code, E.USAGE);
   });
 });
+
+test('REQ-CLI-021, REQ-CLI-022, REQ-CLI-018, REQ-CLI-009, REQ-LOG-036, REQ-STO-021, REQ-STO-036, REQ-SEC-531: runCli precedence, zoom step schema, default wait lock refusal, raw binary fidelity, and CLI boundary guards pre-condition, post-condition, and undefinedBehaviour', async () => {
+  await withTempDir(async (dir) => {
+    const [newerLib, migLib, lockLib, binLib] = ['p-newer', 'p-mig', 'p-lock', 'p-bin'].map((n) => path.join(dir, 'home', n));
+    execDb(newerLib!, 'PRAGMA user_version = 99;', true);
+    const missing = path.join(dir, 'does-not-exist.jsonl');
+    const pNewer = cli.probeLibrary(newerLib!);
+    assert.equal(pNewer.status, 'refused');
+    assert.ok(pNewer.reason.includes('99') && pNewer.reason.includes(String(core.CURRENT_SCHEMA_VERSION)));
+    assert.equal((await makeHarness(dir, {}, { libDir: newerLib }).run(['ingest', missing])).code, E.UNREADABLE);
+
+    core.LibraryStore.open(path.join(migLib!, 'viewsesh.db')).close();
+    assert.equal((await makeHarness(dir, { targetSchemaVersion: 2 }, { libDir: migLib }).run(['ingest', missing])).code, E.UNREADABLE);
+
+    const lockDbPath = path.join(lockLib!, 'viewsesh.db');
+    core.LibraryStore.open(lockDbPath).close();
+    const beforeDb = fs.readFileSync(lockDbPath);
+    const lockConn = new DatabaseSync(path.join(lockLib!, 'viewsesh.lock'));
+    try {
+      lockConn.exec('BEGIN EXCLUSIVE;');
+      assert.equal((await makeHarness(dir, {}, { libDir: lockLib }).run(['ingest', missing])).code, E.UNREADABLE);
+      const locked = await makeHarness(dir, {}, { libDir: lockLib }).run(['ingest', FIX_CC]);
+      assert.equal(locked.code, E.LOCK_TIMEOUT);
+      assert.match(locked.err, /another viewsesh process is writing/i);
+      assert.match(locked.err, /--wait/);
+      assert.deepEqual(fs.readFileSync(lockDbPath), beforeDb);
+    } finally {
+      lockConn.exec('ROLLBACK;');
+      lockConn.close();
+    }
+
+    const sFile = path.join(dir, 'settings-zoom.json');
+    fs.writeFileSync(sFile, JSON.stringify({ v: 1, zoom: 73, band: { fields: [''] } }), 'utf8');
+    const badZoom = cli.readCliSettings(sFile);
+    assert.equal(badZoom.kind, 'ok');
+    assert.deepEqual(['zoom' in badZoom.validSettings, 'band' in badZoom.validSettings], [false, false]);
+    fs.writeFileSync(sFile, JSON.stringify({ v: 1, zoom: 125, band: { fields: ['model', 'ts_utc'] } }), 'utf8');
+    const okZoom = cli.readCliSettings(sFile);
+    assert.equal(okZoom.kind, 'ok');
+    assert.deepEqual([okZoom.validSettings.zoom, (okZoom.validSettings.band as { fields?: string[] })?.fields], [125, ['model', 'ts_utc']]);
+
+    const rawFile = path.join(dir, 'bin-raw.jsonl');
+    const hdr = Buffer.from(`${JSON.stringify({ ...SYNTH, uuid: 'u-bin', sessionId: 'sess-fixture-bin', message: { role: 'user', content: 'ok' } })}\n`);
+    const rawBytes = Buffer.concat([hdr, Buffer.from([0xff, 0xfe, 0x80, 0x0a])]);
+    fs.writeFileSync(rawFile, rawBytes);
+    const bStore = core.LibraryStore.open(path.join(binLib!, 'viewsesh.db'));
+    try {
+      core.ingestFile(bStore, rawFile, { context: CTX });
+    } finally {
+      bStore.close();
+    }
+    const binPath = path.join(ROOT, 'packages', 'cli', 'src', 'bin.ts');
+    const rawSub = spawnSync(process.execPath, [binPath, 'show', 'sess-fixture-bin', '--raw', '--library', binLib!], { encoding: null });
+    assert.equal(rawSub.status, E.OK);
+    assert.deepEqual(new Uint8Array(rawSub.stdout), new Uint8Array(rawBytes));
+
+    const winHome = 'C:\\Users\\fixture-user';
+    const outRes = await makeHarness(
+      dir,
+      { platform: 'win32', homedir: winHome, env: { USERPROFILE: winHome, VIEWSESH_HOME: binLib! }, locationDeps: { realpath: (p) => p } },
+      { libDir: binLib },
+    ).run(['list', '--quiet']);
+    assert.deepEqual([outRes.code, /user profile|ACL/i.test(outRes.err)], [E.OK, true]);
+
+    assert.equal(typeof (core as Record<string, unknown>).readPathInputs, 'function');
+    const srcFiles = findExt(path.join(ROOT, 'packages', 'cli', 'src'), '.ts');
+    for (const f of srcFiles) {
+      const txt = fs.readFileSync(f, 'utf8');
+      const base = path.basename(f);
+      assert.equal(txt.includes('new DatabaseSync(') && !txt.includes("new DatabaseSync(':memory:')"), false, `${base} opens non-memory sqlite`);
+      if (base !== 'output.ts') assert.doesNotMatch(txt, /process\.std(?:out|err)\.write|console\./);
+      assert.doesNotMatch(txt, /\b(?:homedir|tmpdir)\s*\(/);
+      if (base !== 'output.ts' && base !== 'location.ts') assert.doesNotMatch(txt, /\bprocess\.env\b/);
+    }
+    assert.doesNotMatch(fs.readFileSync(binPath, 'utf8'), /^\s*import\s+/m);
+  });
+});
