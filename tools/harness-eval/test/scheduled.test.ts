@@ -91,6 +91,32 @@ test('REQ-HRN-240: --print-launchd prints valid read-only plist with RFC-0014 ke
   }
 });
 
+test('REQ-HRN-240: --print-launchd PATH holds the discovered tool directories, then /usr/bin, /bin, /usr/sbin and /sbin for the shell npm spawns', () => {
+  const tmp = mkTmp('viewsesh-launchd-path-');
+  try {
+    const pathDirs = ['/opt/homebrew/Cellar/node/26.15.0/bin', '/opt/homebrew/bin', '/usr/bin', '/Users/fixture-user/.local/bin'];
+    const env = {
+      repoRoot: tmp,
+      commonGitDir: path.join(tmp, '.git'),
+      nodePath: '/opt/homebrew/Cellar/node/26.15.0/bin/node',
+      npmCliPath: '/opt/homebrew/lib/node_modules/npm/bin/npm-cli.js',
+      pathDirs,
+      uid: 501,
+    };
+    const r = runScheduledCli(['--print-launchd'], env);
+    assert.equal(r.exitCode, 0);
+    const m = /<key>PATH<\/key>\s*<string>([^<]*)<\/string>/.exec(r.stdout);
+    assert.ok(m !== null, 'expected a PATH entry in EnvironmentVariables');
+    const dirs = m[1].split(':');
+    for (const d of ['/usr/bin', '/bin', '/usr/sbin', '/sbin']) assert.ok(dirs.includes(d), `PATH lacks ${d}: ${m[1]}`);
+    assert.deepEqual(dirs.slice(0, pathDirs.length), pathDirs, 'discovered directories keep their order ahead of the system directories');
+    assert.equal(new Set(dirs).size, dirs.length, `PATH lists each directory once: ${m[1]}`);
+    assert.equal(fs.readdirSync(tmp).length, 0);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test('REQ-HRN-239: isHarnessArtifact and evaluateHarnessDue trigger on no-run, artifact change, version change, 7d age, and skip when fresh', () => {
   const yes =
     'agents/rules/harness.md AGENTS.md packages/core/CLAUDE.md docs/design-principles.md REVIEW.md .claude/settings.json .cursor/cli.json .cursorignore .agents/hooks.json docs/engineering/context-profiles.md docs/engineering/rfc-summary.md docs/engineering/agentic-development.md tools/agent-hooks/src/a.ts tools/agent-sync/src/a.ts tools/agent-gates/src/a.ts tools/md-lint/src/a.ts tools/harness-eval/models.json .github/workflows/harness-eval.yml';
