@@ -86,9 +86,9 @@ A principle changes only through a new decision that supersedes its source.
   `[property]` requirement leaves it failing. The product's performance is
   judged on the commander's Mac, where its targets are set and checked, while
   CI runs the functional tests on every platform and replaces fixed delays
-  with event waits when they flake. v0.1 ships only once the automated
-  accessibility check the accessibility statement describes passes
-  (D7141-030, D7141-038, D7141-149, D65ce-004, D65ce-005, D65ce-010,
+  with event waits when they flake. The automated accessibility check
+  described in the accessibility statement lands and passes before any v0.1
+  release (D7141-030, D7141-038, D7141-149, D65ce-004, D65ce-005, D65ce-010,
   D65ce-017; methodology principle 5).
 - **P9 Report, delete nothing before v0.2.** Secrets are flagged without
   blocking, and redaction is a logged v0.2 overlay. Nothing stored is deleted in

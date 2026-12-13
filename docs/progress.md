@@ -118,8 +118,8 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
       creating and merging PRs for any agent in any harness; its PR is
       listed under Done once merged.
   17. v0.1 release gate (`v0.1`, `D65ce-017`): REQ-UI-236's automated
-      accessibility check lands and passes before any v0.1 release, and the
-      v0.1 release checklist names it.
+      accessibility check lands and passes before any v0.1 release; the v0.1
+      release checklist, which no file holds yet, is created and names it.
 - **Blocked:** none.
 
 ## 2026-12-12 to 2026-12-13: session 27fe3bd6 (session commander 717a)
