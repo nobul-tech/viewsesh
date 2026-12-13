@@ -13,11 +13,41 @@ import {
   agyStopContinue,
   findRepoRoot,
   gitCommonDir,
-  isSubagent,
-  normalizeAgyInput,
+  parseJsonObject,
   safeSessionFilePath,
   sanitizeErrorMessage,
 } from './agy-hook.ts';
+
+type Harness = 'agy' | 'claude' | 'cursor';
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+function parseVia(argv: string[]): Harness | null {
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const v = a?.startsWith('--via=') ? a.slice(6) : a === '--via' ? argv[i + 1] : undefined;
+    if (v === 'agy' || v === 'claude' || v === 'cursor') return v;
+  }
+  return null;
+}
+
+function detectHarness(via: Harness | null, raw: Record<string, unknown>): Harness {
+  if (via !== null) return via;
+  if ('cursor_version' in raw || Array.isArray(raw.workspace_roots) || raw.hook_event_name === 'stop') return 'cursor';
+  if ('conversationId' in raw || 'rootConversationId' in raw || 'fullyIdle' in raw || 'continuationActive' in raw) return 'agy';
+  return 'claude';
+}
+
+function shouldSkipStop(harness: Harness, raw: Record<string, unknown>, sessionId: string): boolean {
+  if (harness === 'agy') {
+    const rootId = str(raw.rootConversationId);
+    return raw.fullyIdle !== true || raw.continuationActive === true || (sessionId !== '' && rootId !== '' && sessionId !== rootId);
+  }
+  if (harness === 'cursor') {
+    return (typeof raw.loop_count === 'number' && raw.loop_count >= 3) || raw.status === 'aborted' || raw.status === 'error';
+  }
+  return raw.stop_hook_active === true || raw.stopHookActive === true || str(raw.agent_id) !== '';
+}
 
 export interface CheckOnStopDeps {
   runCheck?: (repoRoot: string) => { exitCode: number; output: string };
@@ -84,16 +114,21 @@ function defaultRunCheck(repoRoot: string): { exitCode: number; output: string }
   };
 }
 
-export function runCheckOnStop(stdin: string, _env: Record<string, string | undefined> = {}, deps: CheckOnStopDeps = {}): AgyHookResult {
+export function runCheckOnStop(stdin: string, env: Record<string, string | undefined> = {}, deps: CheckOnStopDeps = {}, argv: string[] = []): AgyHookResult {
   try {
-    const input = normalizeAgyInput(stdin);
-    if (!input.fullyIdle || input.continuationActive || isSubagent(input)) {
+    const raw = parseJsonObject(stdin);
+    const via = parseVia(argv);
+    if (via === 'claude' && 'cursor_version' in raw) return agyAllow();
+    const harness = detectHarness(via, raw);
+    const sessionId = str(raw.conversationId) || str(raw.session_id) || str(raw.conversation_id) || str(raw.sessionId);
+    if (shouldSkipStop(harness, raw, sessionId)) {
       return agyAllow();
     }
 
-    const base = input.cwd !== '' ? input.cwd : process.cwd();
+    const roots = Array.isArray(raw.workspace_roots) ? raw.workspace_roots : [];
+    const base = str(raw.cwd) || str(roots[0]) || str(raw.workspaceRoot) || str(env.CLAUDE_PROJECT_DIR) || str(env.CURSOR_PROJECT_DIR) || process.cwd();
     const repoRoot = findRepoRoot(base);
-    const statePath = stopStateFilePath(repoRoot, input.sessionId);
+    const statePath = stopStateFilePath(repoRoot, sessionId);
     const runCheck = deps.runCheck ?? defaultRunCheck;
     const result = runCheck(repoRoot);
     if (result.exitCode === 0) {
@@ -114,21 +149,24 @@ export function runCheckOnStop(stdin: string, _env: Record<string, string | unde
       return agyAllow();
     }
     writeLastFailureHash(statePath, failureHash);
-    return agyStopContinue(`npm run check failed (first ${lines.length} lines; REQ-HRN-009):\n${summary}`);
+    const reason = `npm run check failed (first ${lines.length} lines; REQ-HRN-009):\n${summary}`;
+    if (harness === 'agy') return agyStopContinue(reason);
+    if (harness === 'cursor') return { exitCode: 0, stdout: `${JSON.stringify({ followup_message: reason })}\n`, stderr: '' };
+    return { exitCode: 0, stdout: `${JSON.stringify({ decision: 'block', reason })}\n`, stderr: '' };
   } catch (e) {
     return { exitCode: 0, stdout: '', stderr: `check-on-stop: ${sanitizeErrorMessage(e)}\n` };
   }
 }
 
 export function main(
-  _argv: string[],
+  argv: string[],
   env: Record<string, string | undefined>,
   readStdin: () => string,
   write: (s: string) => void,
   writeErr: (s: string) => void,
 ): number {
   try {
-    const res = runCheckOnStop(readStdin(), env);
+    const res = runCheckOnStop(readStdin(), env, {}, argv);
     write(res.stdout);
     writeErr(res.stderr);
     return res.exitCode;
