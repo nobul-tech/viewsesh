@@ -32,9 +32,9 @@ const errMsg = (e: unknown): string => (e instanceof Error ? e.message : String(
 const runTs = (r: WorkflowRunRecord): string => r.created_at ?? r.updated_at ?? '';
 const parseMs = (s?: string | null): number => (s ? Date.parse(s) : Number.NaN);
 const fmtLog = (l: LocalLogSummary, sep: string): string => `total${sep}${l.total},allow${sep}${l.allow},bypass${sep}${l.bypass},deny${sep}${l.deny}`;
-const emit = (fn: (s: string) => void, msg: string, code: number): number => {
+const emit = <T>(fn: (s: string) => void, msg: string, ret: T): T => {
   fn(msg);
-  return code;
+  return ret;
 };
 function runCmd(bin: string, args: string[], cwd?: string, env?: NodeJS.ProcessEnv): GitExecResult {
   const r = spawnSync(bin, args, { cwd, env, encoding: 'utf8', maxBuffer: 1 << 24 });
@@ -97,9 +97,13 @@ export function summarizeTestFirstLog(root: string, opts?: { execGit?: ReviewDep
   }
   return s;
 }
-function defaultListMutationRuns(root: string, sinceIso: string | null, strict: boolean): WorkflowRunRecord[] {
+function defaultListMutationRuns(root: string, sinceIso: string | null, strict: boolean, errOut: (s: string) => void): WorkflowRunRecord[] {
   const r = runCmd('gh', ['api', 'repos/{owner}/{repo}/actions/workflows/platforms.yml/runs?branch=main&status=completed&per_page=100'], root);
-  if (r.status !== 0 && (!strict || /404|Not Found/i.test(r.stderr))) return [];
+  if (r.status !== 0 && /404|Not Found/i.test(r.stderr)) return [];
+  if (r.status !== 0 && !strict) {
+    const msg = `gates:review: warning: could not query platforms.yml runs via gh (${r.stderr.trim() || `exit ${r.status}`}); run gh auth status.\n`;
+    return emit(errOut, msg, []);
+  }
   if (r.status !== 0) throw new Error(`gh api platforms.yml runs failed: ${r.stderr.trim()}`);
   const [sinceMs, out] = [parseMs(sinceIso), [] as WorkflowRunRecord[]];
   for (const run of (JSON.parse(r.stdout) as { workflow_runs?: WorkflowRunRecord[] }).workflow_runs ?? []) {
@@ -107,7 +111,8 @@ function defaultListMutationRuns(root: string, sinceIso: string | null, strict: 
     const jr = runCmd('gh', ['api', `repos/{owner}/{repo}/actions/runs/${run.id}/jobs?per_page=100`], root);
     if (jr.status === 0)
       for (const j of (JSON.parse(jr.stdout) as { jobs?: WorkflowRunRecord[] }).jobs ?? [])
-        if (j.name === 'mutation-full') out.push({ ...j, id: run.id, head_branch: run.head_branch, head_sha: run.head_sha });
+        if (j.name === 'mutation-full')
+          out.push({ ...j, id: run.id, head_branch: run.head_branch, head_sha: run.head_sha, created_at: j.created_at ?? run.created_at });
   }
   return out;
 }
@@ -125,7 +130,8 @@ export function reviewGates(opts: { root: string; issues?: boolean; mainRef?: st
     return fail([`REQ-HRN-262 agents/gate-modes.json: unreadable or invalid JSON (${errMsg(e)}). Restore agents/gate-modes.json.`]);
   }
   const mainRef = resolveMainRef(opts.root, opts.mainRef, execGit);
-  const listRuns = deps.listMutationRuns ?? ((r: string, s: string | null) => defaultListMutationRuns(r, s, opts.issues === true));
+  const errOut = deps.stderr ?? ((s: string) => process.stderr.write(s));
+  const listRuns = deps.listMutationRuns ?? ((r: string, s: string | null) => defaultListMutationRuns(r, s, opts.issues === true, errOut));
   const [now, evaluations, val] = [deps.now ?? (() => new Date()), [] as GateEvaluation[], validateGateModes(opts.root, raw, { execGit, mainRef })];
   if (!val.ok || !val.parsed) return fail(val.errors);
   for (const gate of GATES) {
@@ -151,7 +157,7 @@ export function reviewGates(opts: { root: string; issues?: boolean; mainRef?: st
     const ev: GateEvaluation = { ...cfg, gate, mode: 'observe', count: items.length, due: items.length >= cfg.threshold, items, localLog, issueAction: 'none' };
     if (opts.issues === true && ev.due) {
       const title = `Gate decision due: ${gate}`;
-      const lArgs = ['issue', 'list', '--state', 'open', '--search', title, '--json', 'number,title,state,createdAt', '--limit', '50'];
+      const lArgs = ['issue', 'list', '--state', 'open', '--json', 'number,title,state,createdAt', '--limit', '200'];
       const open = (deps.listOpenIssues ?? ((r: string) => JSON.parse(ghOrThrow(r, lArgs, 'list')) as GitHubIssue[]))(opts.root, title);
       const existing = open.find((i) => i.title === title && (!i.state || i.state.toUpperCase() === 'OPEN'));
       if (existing) {
@@ -179,8 +185,10 @@ export function main(argv: string[], deps: ReviewDeps = {}): number {
     return emit(err, `gates:review: ${errMsg(e)}\n\n${USAGE}`, 2);
   }
   if (values.help === true) return emit(out, USAGE, 0);
+  const mainRefArg = typeof values['main-ref'] === 'string' ? values['main-ref'] : undefined;
+  if (mainRefArg?.startsWith('-')) return emit(err, `gates:review: --main-ref must not start with "-"\n\n${USAGE}`, 2);
   const root = typeof values.root === 'string' && values.root !== '' ? path.resolve(values.root) : REPO_ROOT;
-  const res = reviewGates({ root, issues: values.issues === true, mainRef: typeof values['main-ref'] === 'string' ? values['main-ref'] : undefined }, deps);
+  const res = reviewGates({ root, issues: values.issues === true, mainRef: mainRefArg }, deps);
   if (!res.ok) return emit(err, `${res.errors.join('\n')}\n`, 1);
   if (values.json === true) return emit(out, `${JSON.stringify(res.evaluations, null, 2)}\n`, 0);
   for (const ev of res.evaluations)

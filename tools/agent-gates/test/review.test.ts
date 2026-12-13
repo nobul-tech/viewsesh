@@ -71,7 +71,7 @@ function makeHarness(extra: Partial<ReviewDeps> = {}) {
   return { deps, opened, commented, state };
 }
 
-test('REQ-HRN-262 valid observe config and enforce gate without decision fields pass', () => {
+test('validateGateModes: valid observe config and enforce gate without decision fields pass', () => {
   withTempRepo((dir, since) => {
     const valid = validateGateModes(dir, {
       'test-first': 'observe',
@@ -90,7 +90,7 @@ test('REQ-HRN-262 valid observe config and enforce gate without decision fields 
   });
 });
 
-test('REQ-HRN-262 invalid mode, missing fields, unknown trigger, bad counts, and non-ancestor since fail with gate name and remediation', () => {
+test('validateGateModes: invalid mode, missing fields, unknown trigger, bad counts, and non-ancestor since fail with gate name and remediation', () => {
   withTempRepo((dir, since) => {
     runGit(dir, ['checkout', '-b', 'side']);
     const sideSha = addCommit(dir, 'feat: side commit', 1);

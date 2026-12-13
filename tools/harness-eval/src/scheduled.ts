@@ -1,8 +1,10 @@
 // Harness evaluation scheduler and launchd generator (RFC-0014 REQ-HRN-232, 239, 240).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { checkOverdueHarnesses, createGhClient, type StatusSnapshot, syncStatusSnapshot, upsertStatusComment } from './status.ts';
 
 export const SUPPORTED_HARNESSES = ['claude-code', 'cursor', 'antigravity'] as const;
 export type HarnessId = (typeof SUPPORTED_HARNESSES)[number];
@@ -27,14 +29,22 @@ export type ScheduledDeps = D1 & D2 & D3 & D4;
 type SchedOpts = { repoRoot: string; commonGitDir: string; modelsPath?: string; modelOverride?: string; dryRun?: boolean; deps?: ScheduledDeps };
 
 const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const EXACT_ART = new Set('docs/design-principles.md REVIEW.md .cursorignore docs/engineering/context-profiles.md'.split(' '));
-for (const p of 'docs/engineering/rfc-summary.md docs/engineering/agentic-development.md .github/workflows/harness-eval.yml'.split(' ')) EXACT_ART.add(p);
+const EXACT_ART = new Set([
+  'docs/design-principles.md',
+  'REVIEW.md',
+  '.cursorignore',
+  'docs/engineering/context-profiles.md',
+  'docs/engineering/rfc-summary.md',
+  'docs/engineering/agentic-development.md',
+  '.github/workflows/harness-eval.yml',
+]);
 const PFX_ART = 'agents/ .claude/ .cursor/ .agents/ tools/agent-hooks/ tools/agent-sync/ tools/agent-gates/ tools/md-lint/ tools/harness-eval/'.split(' ');
 const USAGE = 'Usage: harness:scheduled [--print-launchd [--at HH:MM]] [--dry-run] [--model <id>] [--models <path>] [--root <dir>] [-h]\n';
 const xml = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
 
+const CLEAN_GIT_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
 export const gitRun = (repoRoot: string, args: string[]) => {
-  const r = spawnSync('git', ['-C', repoRoot, ...args], { encoding: 'utf8' });
+  const r = spawnSync('git', ['-C', repoRoot, ...args], { env: CLEAN_GIT_ENV, encoding: 'utf8' });
   return { ok: r.error === undefined && r.status === 0, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() || r.error?.message || '' };
 };
 export const tryJson = <T>(p: string): T | null => {
@@ -135,18 +145,96 @@ function acquireLock(lockPath: string, now: Date, checkAlive: (pid: number) => b
   fs.mkdirSync(path.dirname(lockPath), { recursive: true });
   const startedAt = now.toISOString();
   const payload = (u: string) => `${JSON.stringify({ pid: process.pid, startedAt, updatedAt: u })}\n`;
-  fs.writeFileSync(lockPath, payload(startedAt), 'utf8');
+  if (fs.existsSync(lockPath)) fs.rmSync(lockPath, { force: true });
+  try {
+    fs.writeFileSync(lockPath, payload(startedAt), { encoding: 'utf8', flag: 'wx' });
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+    logs.push('scheduled.lock acquired concurrently; exiting.');
+    return 'held';
+  }
   const beat = () => fs.promises.writeFile(lockPath, payload(new Date().toISOString()), 'utf8').catch((e: unknown) => logs.push(String(e)));
   return setInterval(() => void beat(), 3_600_000).unref();
+}
+const HARNESS_BIN: Record<HarnessId, string> = { 'claude-code': 'claude', cursor: 'agent', antigravity: 'agy' };
+function defaultInstalledVersion(h: HarnessId): SNull {
+  const r = spawnSync(HARNESS_BIN[h], ['--version'], { encoding: 'utf8', timeout: 10_000 });
+  return r.error === undefined && r.status === 0 ? (r.stdout ?? '').trim().split(/\r?\n/)[0] || null : null;
+}
+function runDefaultTiers(repoRoot: string, spec: TierRunSpec): Ok {
+  const wt = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-eval-run-'));
+  let added = false;
+  try {
+    const a = gitRun(repoRoot, ['worktree', 'add', '--detach', wt, spec.commit]);
+    if (!a.ok) return { ok: false, error: `Failed to checkout ${spec.commit}: ${a.err}. Verify origin/main and retry.` };
+    added = true;
+    const pkg = tryJson<{ scripts?: Record<string, string> }>(path.join(wt, 'package.json'));
+    if (!pkg?.scripts?.['harness:live'] || !pkg?.scripts?.['harness:eval'])
+      return { ok: false, error: 'origin/main lacks harness:live and harness:eval scripts. Land the live/behavioural tier PR or run with --dry-run.' };
+    const base = ['--harness', spec.harness, '--model', spec.model];
+    const evalExtra = spec.compareBase ? [...base, '--compare', spec.compareBase] : base;
+    for (const [cmd, extra] of [['harness:live', base] as const, ['harness:eval', evalExtra] as const]) {
+      const r = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', cmd, '--', ...extra], { cwd: wt, encoding: 'utf8' });
+      if (r.error !== undefined || r.status !== 0)
+        return { ok: false, error: `${cmd} failed for ${spec.harness}: ${(r.stderr ?? '').trim() || r.error?.message || `exit ${r.status}`}` };
+    }
+    return { ok: true };
+  } finally {
+    if (added) gitRun(repoRoot, ['worktree', 'remove', '--force', wt]);
+    fs.rmSync(wt, { recursive: true, force: true });
+  }
+}
+function createDefaultDeps(repoRoot: string, commonGitDir: string, now: Date, cfg: ModelsConfig) {
+  const [evalDir, iso] = [path.join(commonGitDir, 'viewsesh', 'harness-eval'), now.toISOString()];
+  const [statusFile, localFile] = [path.join(evalDir, 'status.json'), path.join(evalDir, 'last-local-runs.json')];
+  let ghClient: ReturnType<typeof createGhClient> | null = null;
+  const [client, snapH] = [() => (ghClient ??= createGhClient(repoRoot)), (h: HarnessId) => tryJson<StatusSnapshot>(statusFile)?.harnesses?.[h]];
+  return {
+    syncStatus: () => {
+      syncStatusSnapshot(client(), commonGitDir, now);
+      checkOverdueHarnesses(client(), now);
+    },
+    getCiClaudeLastRunDate: () => (snapH('claude-code')?.writer === 'harness-status' ? (snapH('claude-code')?.lastRunDate ?? null) : null),
+    getLastLocalRun: (h: HarnessId): LastRun | null => {
+      const hit = tryJson<Partial<Record<HarnessId, LastRun>>>(localFile)?.[h];
+      const e = snapH(h);
+      if (hit) return hit;
+      return e?.writer === 'harness-scheduled' && e.commit && e.harnessVersion && e.lastRunDate
+        ? { commit: e.commit, harnessVersion: e.harnessVersion, date: e.lastRunDate }
+        : null;
+    },
+    getInstalledVersion: defaultInstalledVersion,
+    runTiers: (spec: TierRunSpec) => runDefaultTiers(repoRoot, spec),
+    publishResults: (ran: TierRunSpec[], mis: SNull) => {
+      const prev = tryJson<Partial<Record<HarnessId, LastRun>>>(localFile) ?? {};
+      const runId = `local-${iso.replace(/\D/g, '').slice(0, 14)}`;
+      const z = { date: iso, livePassed: 0, liveFailed: 0, trials: 0, regressions: [], belowTarget: [], totalTokensTotal: 0, totalTokensMean: 0 };
+      const runs = ran.map((s) => {
+        const [ver, usd] = [defaultInstalledVersion(s.harness) ?? 'unknown', cfg.harnesses[s.harness].reportsCostUsd ? 0 : null];
+        prev[s.harness] = { commit: s.commit, harnessVersion: ver, date: iso };
+        const base = { ...z, harness: s.harness, harnessVersion: ver, model: s.model, commit: s.commit, runId, costUsdTotal: usd, costUsdMean: usd };
+        return mis ? { ...base, nodeVersionMismatch: mis } : base;
+      });
+      fs.mkdirSync(evalDir, { recursive: true });
+      fs.writeFileSync(localFile, `${JSON.stringify(prev, null, 2)}\n`, 'utf8');
+      upsertStatusComment(client(), { schemaVersion: 1, writer: 'harness-scheduled', generatedAt: iso, runs, findings: [] });
+      syncStatusSnapshot(client(), commonGitDir, now);
+    },
+  };
 }
 export function runScheduled(opts: SchedOpts) {
   const [cfg, d] = [loadModelsConfig(opts.modelsPath ?? DEFAULT_MODELS_PATH), opts.deps ?? {}];
   const now = (d.now ?? (() => new Date()))();
-  const [logs, ran, skipped]: [string[], TierRunSpec[], HarnessId[]] = [[], [], []];
+  const [def, logs, ran, skipped] = [createDefaultDeps(opts.repoRoot, opts.commonGitDir, now, cfg), [] as string[], [] as TierRunSpec[], [] as HarnessId[]];
   const decisions: Partial<Record<HarnessId, DueDecision>> = {};
-  const ret = (exitCode: number, locked: boolean, fetchFailed: boolean, nodeVersionMismatch: SNull) => {
-    return { exitCode, locked, fetchFailed, nodeVersionMismatch, decisions, ran, skipped, logs };
-  };
+  const base = { exitCode: 0, locked: false, fetchFailed: false, nodeVersionMismatch: null as SNull, decisions, ran, skipped, logs };
+  const ret = (exitCode: number, locked: boolean, fetchFailed: boolean, nodeVersionMismatch: SNull) => ({
+    ...base,
+    exitCode,
+    locked,
+    fetchFailed,
+    nodeVersionMismatch,
+  });
   const lockPath = path.join(opts.commonGitDir, 'viewsesh', 'harness-eval', 'scheduled.lock');
   const lock = opts.dryRun ? null : acquireLock(lockPath, now, d.isPidAlive ?? pidAlive, logs);
   if (lock === 'held') return ret(0, true, false, null);
@@ -160,22 +248,25 @@ export function runScheduled(opts: SchedOpts) {
     const rawNode = d.getOriginNodeVersion ? d.getOriginNodeVersion(opts.repoRoot) : gitRun(opts.repoRoot, ['show', 'origin/main:.node-version']).out || null;
     const mismatch = rawNode && rawNode.replace(/^v/, '') !== process.versions.node ? rawNode.replace(/^v/, '') : null;
     if (mismatch) logs.push(`Node mismatch (${process.versions.node} vs ${mismatch}); reprint via npm run harness:scheduled -- --print-launchd.`);
-    if (!opts.dryRun) d.syncStatus?.();
-    const ci = d.getCiClaudeLastRunDate?.() ?? null;
+    if (!opts.dryRun) (d.syncStatus ?? def.syncStatus)();
+    const ci = (d.getCiClaudeLastRunDate ?? def.getCiClaudeLastRunDate)();
     const freshCi = ci !== null && Number.isFinite(Date.parse(ci)) && now.getTime() - Date.parse(ci) <= 8 * DAY_MS;
     const targets: HarnessId[] = freshCi ? ['cursor', 'antigravity'] : ['cursor', 'antigravity', 'claude-code'];
-    const splitLines = (s: string) => s.split(/\r?\n/).filter(Boolean);
-    const diff = d.getChangedFiles ?? ((r, a, b) => splitLines(gitRun(r, ['diff', '--name-only', `${a}..${b}`]).out));
+    const gitDiff = (r: string, a: string, b: string) =>
+      gitRun(r, ['diff', '--name-only', `${a}..${b}`])
+        .out.split(/\r?\n/)
+        .filter(Boolean);
+    const diff = d.getChangedFiles ?? gitDiff;
     let exitCode = 0;
     for (const h of targets) {
-      const lastRun = d.getLastLocalRun?.(h) ?? null;
-      const [changedFiles, installedVersion] = [lastRun ? diff(opts.repoRoot, lastRun.commit, commit) : [], d.getInstalledVersion?.(h) ?? null];
-      const dec = evaluateHarnessDue({ lastRun, changedFiles, installedVersion, now });
+      const lastRun = (d.getLastLocalRun ?? def.getLastLocalRun)(h);
+      const changedFiles = lastRun ? diff(opts.repoRoot, lastRun.commit, commit) : [];
+      const dec = evaluateHarnessDue({ lastRun, changedFiles, installedVersion: (d.getInstalledVersion ?? def.getInstalledVersion)(h), now });
       decisions[h] = dec;
       if (!dec.due) skipped.push(h);
       else if (!opts.dryRun) {
         const spec: TierRunSpec = { harness: h, model: resolveModel(cfg, h, opts.modelOverride).model, commit, compareBase: dec.compareBase };
-        const res = d.runTiers ? d.runTiers(spec) : { ok: true };
+        const res = (d.runTiers ?? def.runTiers)(spec);
         ran.push(spec);
         if (!res.ok) {
           exitCode = 1;
@@ -183,7 +274,7 @@ export function runScheduled(opts: SchedOpts) {
         }
       }
     }
-    if (!opts.dryRun && ran.length > 0) d.publishResults?.(ran, mismatch);
+    if (!opts.dryRun && ran.length > 0 && exitCode === 0) (d.publishResults ?? def.publishResults)(ran, mismatch);
     return ret(exitCode, false, false, mismatch);
   } finally {
     if (lock !== null) clearInterval(lock);
@@ -200,15 +291,14 @@ export function runScheduledCli(argv: string[], env: Partial<EnvPaths> & { uid?:
     if (v['print-launchd'] === true) {
       const [{ hour, minute }, nodePath] = [parseAtTime(s('at') ?? '10:17'), env.nodePath ?? process.execPath];
       const npmRel = process.platform === 'win32' ? 'node_modules/npm/bin/npm-cli.js' : '../lib/node_modules/npm/bin/npm-cli.js';
-      const envNpm = process.env.npm_execpath;
-      const npmCliPath = env.npmCliPath ?? (envNpm && path.isAbsolute(envNpm) ? envNpm : path.resolve(path.dirname(nodePath), npmRel));
-      const uid = env.uid ?? (typeof process.getuid === 'function' ? process.getuid() : 501);
-      const pathDirs = env.pathDirs ?? discoverPathDirs(nodePath);
+      const envNpm = process.env.npm_execpath && path.isAbsolute(process.env.npm_execpath) ? process.env.npm_execpath : null;
+      const npmCliPath = env.npmCliPath ?? envNpm ?? path.resolve(path.dirname(nodePath), npmRel);
+      const [uid, pathDirs] = [env.uid ?? (typeof process.getuid === 'function' ? process.getuid() : 501), env.pathDirs ?? discoverPathDirs(nodePath)];
       return { exitCode: 0, stdout: renderLaunchd({ repoRoot, commonGitDir, nodePath, npmCliPath, pathDirs, uid, hour, minute }).output, stderr: '' };
     }
     const r = runScheduled({ repoRoot, commonGitDir, modelsPath: s('models'), modelOverride: s('model'), dryRun: v['dry-run'] === true, deps: env.deps });
-    const out = `${JSON.stringify({ ran: r.ran, skipped: r.skipped, locked: r.locked, decisions: r.decisions })}\n`;
-    return { exitCode: r.exitCode, stdout: out, stderr: r.logs.length ? `${r.logs.join('\n')}\n` : '' };
+    const stdout = `${JSON.stringify({ ran: r.ran, skipped: r.skipped, locked: r.locked, decisions: r.decisions })}\n`;
+    return { exitCode: r.exitCode, stdout, stderr: r.logs.length ? `${r.logs.join('\n')}\n` : '' };
   } catch (e) {
     return { exitCode: 2, stdout: '', stderr: `harness:scheduled: ${(e as Error).message}\n${USAGE}` };
   }

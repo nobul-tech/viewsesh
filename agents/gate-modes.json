@@ -3,13 +3,13 @@
   "mutation": "observe",
   "decisions": {
     "test-first": {
-      "since": "9b0c4f1883c9560710064db7d96c6070770898d7c997bda2cffe83e713b2e557",
+      "since": "4df60806032630d376fa4e581807c557dbfdfa0b7dabc5d0b2df618d2b43434a",
       "decide-after": {
         "feature-prs": 10
       }
     },
     "mutation": {
-      "since": "9b0c4f1883c9560710064db7d96c6070770898d7c997bda2cffe83e713b2e557",
+      "since": "4df60806032630d376fa4e581807c557dbfdfa0b7dabc5d0b2df618d2b43434a",
       "decide-after": {
         "nightly-runs": 14
       }

@@ -19,7 +19,7 @@ import {
 
 const mkTmp = (p: string): string => fs.mkdtempSync(path.join(os.tmpdir(), p));
 
-test('REQ-HRN-232: loads models.json for all harnesses, applies --model override, and rejects invalid config', () => {
+test('models.json loader: loads models.json for all harnesses, applies --model override, and rejects invalid config', () => {
   const cfg = loadModelsConfig(DEFAULT_MODELS_PATH);
   assert.equal(cfg.schemaVersion, 1);
   assert.deepEqual([cfg.harnesses['claude-code'].model, cfg.harnesses.cursor.model, cfg.harnesses.antigravity.model], ['haiku', 'auto', 'gemini-4-carbon-low']);
@@ -150,6 +150,13 @@ test('REQ-HRN-239: runScheduled handles --dry-run, live/stale scheduled.lock, CI
     ran.length = 0;
     const failed = runScheduled({ repoRoot: tmp, commonGitDir, deps: { ...deps, fetchOrigin: () => ({ ok: false, error: 'offline' }) } });
     assert.deepEqual([failed.exitCode, failed.fetchFailed, ran.length], [1, true, 0]);
+    const noTiers = runScheduled({
+      repoRoot: tmp,
+      commonGitDir,
+      deps: { ...deps, runTiers: undefined, publishResults: () => {} },
+    });
+    assert.equal(noTiers.exitCode, 1);
+    assert.match(noTiers.logs.join('\n'), /Failed to checkout|harness:live|Tier run failed/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

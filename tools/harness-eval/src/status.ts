@@ -31,7 +31,7 @@ export type StatusSnapshot = { schemaVersion: 1; updatedAt: string; harnesses: R
 
 const [W_RE, V_RE, ID_RE] = [/^[a-z0-9][a-z0-9-]{0,31}$/, /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/, /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/];
 const [C_RE, D_RE] = [/^[0-9a-f]{7,64}$/, /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)?$/];
-const HARNESS_SET = new Set<string>(SUPPORTED_HARNESSES);
+const HARNESS_SET = new Set<string>(['claude-code', 'cursor', 'antigravity']);
 const SPECS = {
   'probe-failed': 'Harness evaluation: probe failed ({h})|fix-forward PR; update delivery/RFC-0005 if release-caused|session commander|7|0',
   'line-probe-2x': 'Harness evaluation: line probe found 2.x|restore 1.x link or RFI commander (D7141-140)|maintainer|7|0',
@@ -60,11 +60,20 @@ const okRef = (x: Record<string, unknown>): RunRef | null => {
   const [ver, model, commit, runId] = [okStr(x.harnessVersion, V_RE), okStr(x.model, ID_RE), okStr(x.commit, C_RE), okStr(x.runId, ID_RE)];
   return isH(x.harness) && ver && model && commit && runId ? { harness: x.harness, harnessVersion: ver, model, commit, runId } : null;
 };
-function openOrComment(c: IssuesClient, pool: GitHubIssue[], title: string, body: string, opened: GitHubIssue[], commented: number[]): void {
-  const hit = pool.find((i) => i.title === title) ?? opened.find((i) => i.title === title);
-  if (!hit) return void opened.push(c.createIssue(title, body, [HARNESS_EVAL_LABEL]));
+const openDateOf = (hit: GitHubIssue | undefined, now: Date): Date => (hit && Number.isFinite(Date.parse(hit.createdAt)) ? new Date(hit.createdAt) : now);
+function openOrComment(
+  c: IssuesClient,
+  pool: GitHubIssue[],
+  title: string,
+  mk: (d: Date) => string,
+  now: Date,
+  out: { opened: GitHubIssue[]; commented: number[] },
+) {
+  const hit = pool.find((i) => i.title === title) ?? out.opened.find((i) => i.title === title);
+  const body = mk(openDateOf(hit, now));
+  if (!hit) return void out.opened.push(c.createIssue(title, body, [HARNESS_EVAL_LABEL]));
   c.createComment(hit.number, body);
-  commented.push(hit.number);
+  out.commented.push(hit.number);
 }
 export function parseRunArtifact(raw: unknown): RunArtifact {
   const obj = isObj(raw) ? raw : {};
@@ -81,7 +90,7 @@ export function parseRunArtifact(raw: unknown): RunArtifact {
     return [{ ...ref, ...r1, ...r2 }];
   });
   const findings = (Array.isArray(obj.findings) ? obj.findings : []).flatMap((item): Finding[] => {
-    if (!isObj(item) || typeof item.kind !== 'string' || !(item.kind in SPECS)) return [];
+    if (!isObj(item) || typeof item.kind !== 'string' || !Object.hasOwn(SPECS, item.kind)) return [];
     const [kind, ref, sub] = [item.kind as OutcomeKind, okRef(item), okStr(item.subjectId, ID_RE)];
     if (!ref || (SPECS[kind].endsWith('|1') && !sub)) return [];
     const out: Finding = { ...ref, kind, ...(sub ? { subjectId: sub } : {}) };
@@ -131,14 +140,11 @@ function collectTracked(open: GitHubIssue[]): IssueEntry[] {
   return open.flatMap((i): IssueEntry[] => {
     const isE = i.labels.includes(HARNESS_EVAL_LABEL) && i.title !== STATUS_ISSUE_TITLE;
     const isG = i.title.startsWith('Gate decision due: ');
-    const isP =
-      i.title === 'platforms: macOS or Windows tests fail on main' ||
-      i.labels.includes('platform-failure') ||
-      i.title.includes('REQ-BLD-095') ||
-      i.body.includes('REQ-BLD-095');
-    if (!isE && !isG && !isP) return [];
+    const isP = i.title === 'platforms: macOS or Windows tests fail on main' || i.labels.includes('platform-failure');
+    const isBld95 = isP || i.title.includes('REQ-BLD-095') || i.body.includes('REQ-BLD-095');
+    if (!isE && !isG && !isBld95) return [];
     const dueDate = dueOf(i.body);
-    const outcome = field(i.body, 'Outcome') ?? (isG ? 'gate-decision' : isP ? 'platform-failure' : 'harness-eval');
+    const outcome = field(i.body, 'Outcome') ?? (isG ? 'gate-decision' : isBld95 ? 'platform-failure' : 'harness-eval');
     return [{ number: i.number, title: i.title, outcome, owner: field(i.body, 'Owner') ?? 'session commander', dueDate }];
   });
 }
@@ -150,8 +156,9 @@ export function checkOverdueHarnesses(client: IssuesClient, now: Date) {
     if (isFresh8d(last, now)) skipped.push(h);
     else {
       const owner = h === 'claude-code' ? 'session commander (CI)' : 'session commander or maintainer (the Mac, D717a-007)';
-      const body = `Outcome: overdue\nEvidence: harness=${h}, last_run=${last ?? 'none'}\nAction: run it, or fix schedule\nOwner: ${owner}\nDue date: ${addDays(now, 1)}\n`;
-      openOrComment(client, open, `Harness evaluation overdue: ${h}`, body, opened, commented);
+      const mkBody = (at: Date) =>
+        `Outcome: overdue\nEvidence: harness=${h}, last_run=${last ?? 'none'}\nAction: run it, or fix schedule\nOwner: ${owner}\nDue date: ${addDays(at, 1)}\n`;
+      openOrComment(client, open, `Harness evaluation overdue: ${h}`, mkBody, now, { opened, commented });
     }
   }
   return { opened, commented, skipped };
@@ -184,14 +191,12 @@ export function runStatusIssues(client: IssuesClient, raw: unknown | null, now: 
   for (const f of art?.findings ?? []) {
     const [tpl, action, owner, dl] = SPECS[f.kind].split('|');
     const title = tpl.replace(/\{([hms])\}/g, (_, k) => (k === 'h' ? f.harness : k === 'm' ? f.model : (f.subjectId ?? '')));
-    const due = dl === 'next' ? reviewDue : addDays(now, Number.parseInt(dl, 10));
     const ev = [`harness=${f.harness}`, `version=${f.harnessVersion}`, `model=${f.model}`, `commit=${f.commit}`, `run=${f.runId}`];
-    if (f.subjectId !== undefined) ev.push(`subject=${f.subjectId}`);
-    if (f.measured !== undefined) ev.push(`measured=${f.measured}`);
-    if (f.target !== undefined) ev.push(`target=${f.target}`);
-    if (f.baseRate !== undefined) ev.push(`base=${f.baseRate}`);
-    const body = `Outcome: ${f.kind}\nEvidence: ${ev.join(', ')}\nAction: ${action}\nOwner: ${owner}\nDue date: ${due}\n`;
-    openOrComment(client, open, title, body, opened, commented);
+    const opt: Record<string, string | number | undefined> = { subject: f.subjectId, measured: f.measured, target: f.target, base: f.baseRate };
+    for (const [k, v] of Object.entries(opt)) if (v !== undefined) ev.push(`${k}=${v}`);
+    const mkBody = (at: Date) =>
+      `Outcome: ${f.kind}\nEvidence: ${ev.join(', ')}\nAction: ${action}\nOwner: ${owner}\nDue date: ${dl === 'next' ? reviewDue : addDays(at, Number.parseInt(dl, 10))}\n`;
+    openOrComment(client, open, title, mkBody, now, { opened, commented });
   }
   const overdueOpened = opts.runOverdue === false ? [] : checkOverdueHarnesses(client, now).opened;
   const reviewAction = opts.runReview === false ? ('skipped' as const) : ensureHarnessReviewIssue(client, now, { modelsChanged: opts.modelsChanged }).action;
@@ -208,9 +213,8 @@ export function syncStatusSnapshot(client: IssuesClient, commonGitDir: string, n
 export function formatOfflineStatusReport(statusPath: string, now: Date = new Date()): string {
   const snap = tryJson<StatusSnapshot>(statusPath);
   if (!snap) return 'Harness status: no status recorded. Run `npm run harness:status` to refresh.\n';
-  const ageMs = Math.max(0, now.getTime() - Date.parse(snap.updatedAt));
+  const [ageMs, today] = [Math.max(0, now.getTime() - Date.parse(snap.updatedAt)), now.toISOString().slice(0, 10)];
   const age = Number.isFinite(ageMs) ? (ageMs < DAY_MS ? `${Math.floor(ageMs / 3_600_000)}h` : `${Math.floor(ageMs / DAY_MS)}d`) : 'unknown';
-  const today = now.toISOString().slice(0, 10);
   const lines = [`Harness status (age ${age}):`];
   for (const i of snap.openIssues ?? [])
     lines.push(`- #${i.number} ${i.outcome} | owner: ${i.owner} | due: ${i.dueDate ?? 'none'}${i.dueDate && i.dueDate < today ? ' OVERDUE' : ''}`);
@@ -226,7 +230,7 @@ function gh(args: string[], cwd: string): unknown {
   if (r.error !== undefined || r.status !== 0) throw new Error(`gh ${args.join(' ')} failed: ${r.error?.message ?? (r.stderr ?? '').trim()}`);
   return r.stdout.trim() ? JSON.parse(r.stdout) : null;
 }
-function createGhClient(cwd: string): IssuesClient {
+export function createGhClient(cwd: string): IssuesClient {
   type RC = { id: number; body: string; updated_at: string };
   type RI = { number: number; title: string; body: string; state: string; labels: Array<{ name: string }>; createdAt: string };
   const toC = (c: RC): GitHubComment => ({ id: c.id, body: c.body, updatedAt: c.updated_at });
@@ -234,7 +238,8 @@ function createGhClient(cwd: string): IssuesClient {
   const mapI = (i: RI): GitHubIssue => ({ ...i, state: i.state.toLowerCase() === 'open' ? 'open' : 'closed', labels: i.labels.map((l) => l.name) });
   return {
     listIssues: (s) => (gh(['issue', 'list', '--state', s, '--limit', '200', '--json', 'number,title,body,state,labels,createdAt'], cwd) as RI[]).map(mapI),
-    listComments: (n) => ((gh(['api', `repos/{owner}/{repo}/issues/${n}/comments`, '--paginate'], cwd) as RC[]) ?? []).map(toC),
+    listComments: (n) =>
+      (((gh(['api', `repos/{owner}/{repo}/issues/${n}/comments`, '--paginate', '--slurp'], cwd) as Array<RC | RC[]>) ?? []).flat() as RC[]).map(toC),
     createIssue: (title, body, labels) => {
       const r = api('issues', 'POST', [`title=${title}`, `body=${body}`, ...labels.map((l) => `labels[]=${l}`)]) as { number: number; created_at: string };
       return { number: r.number, title, body, state: 'open', labels, createdAt: r.created_at };

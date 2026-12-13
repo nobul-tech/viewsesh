@@ -101,6 +101,8 @@ test('REQ-HRN-238: --issues validates artifact schema, strips sentinel free text
       F('auth-or-runner-error', 'antigravity', 'gemini-4-carbon-low'),
       F('cost-spike', 'antigravity', 'gemini-4-carbon-low'),
       F('below-target', 'claude-code', 'haiku', { subjectId: sentinels[2] }),
+      F('toString', 'claude-code', 'haiku'),
+      F('constructor', 'antigravity', 'gemini-4-carbon-low'),
     ],
   };
   const r1 = runStatusIssues(client, raw, NOW, { runOverdue: false, runReview: false });
@@ -206,7 +208,7 @@ test('REQ-HRN-243: writes status.json with per-harness last runs and open harnes
   }
 });
 
-test('REQ-HRN-244: formatOfflineStatusReport reads status.json offline, marks OVERDUE, flags >8d harnesses, and prints recovery command', () => {
+test('offline status formatter: formatOfflineStatusReport reads status.json offline, marks OVERDUE, flags >8d harnesses, and prints recovery command', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-offline-'));
   const statusPath = path.join(tmp, 'status.json');
   const e = (harness: HarnessId, lastRunDate: string) => ({ harness, lastRunDate, commit: 'aaaa111', harnessVersion: '1.0', model: 'm', writer: 'w' });
