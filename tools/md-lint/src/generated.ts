@@ -40,7 +40,7 @@ const GENERATED_EXACT: ReadonlySet<string> = new Set([
 ]);
 
 /** Agent-facing source directories checked by lint:instructions (RFC-0005 REQ-HRN-067). */
-const AGENT_SOURCE_PREFIXES: readonly string[] = ['agents/rules/', 'agents/prompts/', 'agents/skills/'];
+const AGENT_SOURCE_PREFIXES: readonly string[] = ['agents/rules/', 'agents/prompts/', 'agents/skills/', 'agents/profiles/'];
 
 /** Exact agent-facing documentation files checked by lint:instructions (RFC-0005 REQ-HRN-067). */
 const AGENT_EXACT_FILES: ReadonlySet<string> = new Set(['docs/design-principles.md', 'docs/engineering/agentic-development.md']);

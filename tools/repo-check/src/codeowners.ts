@@ -2,6 +2,7 @@
 // .github/CODEOWNERS (RFC-0008 REQ-BLD-070) and .github/PULL_REQUEST_TEMPLATE.md
 // (RFC-0015 REQ-PRC-005).
 
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -210,9 +211,60 @@ export function checkPrTemplate(root: string): CheckResult {
   return { findings, checked };
 }
 
-/** Runs risk-tiers, CODEOWNERS and PR-template governance checks and merges their results. */
+function listTrackedPaths(root: string): string[] {
+  const git = spawnSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8' });
+  if (git.status === 0) return (git.stdout ?? '').split('\0').filter(Boolean);
+  const out: string[] = [];
+  const walk = (dir: string, prefix: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === '.git' || entry.name === 'node_modules') continue;
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(path.join(dir, entry.name), rel);
+      else if (entry.isFile()) out.push(rel);
+    }
+  };
+  walk(root, '');
+  return out.sort();
+}
+
+function matchesOwnerPattern(pattern: string, file: string): boolean {
+  if (pattern === '*') return true;
+  if (pattern.endsWith('/**')) {
+    const dir = pattern.slice(0, -3);
+    return file.startsWith(`${dir}/`);
+  }
+  return pattern === file;
+}
+
+/** Checks every tracked repository path has an owner in .github/CODEOWNERS (RFC-0008 REQ-BLD-069). */
+export function checkTrackedOwners(root: string): CheckResult {
+  const checked = [CODEOWNERS];
+  const text = readText(root, CODEOWNERS);
+  if (text === undefined) return { findings: [], checked };
+  const owned: string[] = [];
+  for (const raw of text.split('\n')) {
+    const tokens = splitTokens(raw.endsWith('\r') ? raw.slice(0, -1) : raw);
+    if (tokens.length === 0) continue;
+    const [pattern, ...rest] = tokens;
+    if (rest.some(isOwnerToken)) owned.push(normalizePattern(pattern));
+  }
+  if (owned.includes('*')) return { findings: [], checked };
+  const findings: Finding[] = [];
+  for (const rel of listTrackedPaths(root)) {
+    if (!owned.some((p) => matchesOwnerPattern(p, rel))) {
+      findings.push({
+        req: 'REQ-BLD-069',
+        path: CODEOWNERS,
+        message: `tracked path ${rel} has no owner in ${CODEOWNERS}; add an owner line or "* @<owner>"`,
+      });
+    }
+  }
+  return { findings, checked };
+}
+
+/** Runs risk-tiers, CODEOWNERS, tracked-owners and PR-template governance checks and merges their results. */
 export function checkGovernanceFiles(root: string): CheckResult {
-  const results = [checkRiskTiers(root), checkCodeowners(root), checkPrTemplate(root)];
+  const results = [checkRiskTiers(root), checkCodeowners(root), checkTrackedOwners(root), checkPrTemplate(root)];
   return { findings: results.flatMap((r) => r.findings), checked: [...new Set(results.flatMap((r) => r.checked))] };
 }
 

@@ -15,7 +15,8 @@
     "tools/*"
   ],
   "scripts": {
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run guard -- --tree && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners",
+    "smoke": "npm run typecheck && npm run test:unit",
     "lint": "node tools/repo-check/src/lint-format.ts lint",
     "format": "biome format --write",
     "format:check": "biome format --max-diagnostics=none",
@@ -30,6 +31,9 @@
     "agents:sync": "node tools/agent-sync/src/sync.ts",
     "trace": "node tools/trace/src/trace.ts",
     "features:check": "node tools/features/src/features-check.ts",
+    "check:threat-table": "node tools/repo-check/src/threat-table.ts",
+    "check:readme-platforms": "node tools/repo-check/src/readme-platforms.ts",
+    "check:codeowners": "node tools/repo-check/src/codeowners.ts",
     "attest": "node tools/agent-hooks/src/attest/cli.ts",
     "ci:fetch-tool": "node tools/ci/src/fetch-tool.ts",
     "ci:secret-scan": "node tools/ci/src/secret-scan.ts",
@@ -37,6 +41,13 @@
     "ci:workflow-lint": "node tools/ci/src/workflow-lint.ts",
     "ci:versions": "node tools/ci/src/versions.ts",
     "ci:merge": "node tools/ci/src/merge.ts",
+    "ci:red-first": "node tools/ci/src/red-first.ts",
+    "ci:test-integrity": "node tools/ci/src/test-integrity.ts",
+    "ci:features-diff": "node tools/ci/src/features-diff.ts",
+    "ci:pr-title": "node tools/ci/src/pr-metadata.ts --title-only",
+    "ci:pr-provenance": "node tools/ci/src/pr-metadata.ts --provenance-only",
+    "ci:pr-metadata": "node tools/ci/src/pr-metadata.ts",
+    "ci:pr-size": "node tools/ci/src/pr-size.ts",
     "repo:settings": "node tools/repo-settings/src/repo-settings.ts"
   },
   "devDependencies": {

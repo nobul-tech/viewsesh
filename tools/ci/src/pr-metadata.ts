@@ -9,11 +9,9 @@ import { parseArgs } from 'node:util';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const TITLE_RE = /^(feat|fix|docs|test|chore|build|ci|perf|refactor|revert|style)(\([A-Za-z0-9][A-Za-z0-9._/,-]*\))?!?: \S.*$/;
-const SESSION_RE = /^[A-Za-z0-9._-]{8,}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PROVENANCE_ID_RE = /^[A-Za-z0-9._-]{16,}$/;
-const DEPENDS_ITEM_RE = /^#[1-9]\d*\s*\((merged|open|draft)\)$/i;
-const PROVENANCE_DEPENDS_RE = /^#[1-9]\d*(?:\s*\([^)\r\n]+\))?(?:(?:\s*,\s*|\s+)#[1-9]\d*(?:\s*\([^)\r\n]+\))?)*$/;
+const SESSION_TOKEN_CHARS_RE = /^[A-Za-z0-9._-]+$/;
+const OPAQUE_SESSION_RE = /^[A-Za-z0-9._-]{16,}$/;
 const TRAILER_RE = /^[A-Za-z0-9][A-Za-z0-9-]*:\s+\S/;
 const HEADING_RE = /^(#{1,6})\s+(.+?)\s*#*$/;
 const DEPENDS_LINE_RE = /^(?:\*\*)?Depends\s+on(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/i;
@@ -121,59 +119,102 @@ function parseBody(body: string): { depends: string[]; sessions: string[]; secti
   return { depends, sessions, sections };
 }
 
-function checkProvenanceRules(body: string, prov: { hasAgentAttestation: boolean; commitSessions: Set<string> }, findings: Finding[]): void {
-  const add = (defect: string): void =>
-    void findings.push({ req: 'REQ-HRN-104', defect, action: 'Edit the pull request body to add or fix the Depends on: and full Agent-Session: lines.' });
-  const { depends, sessions } = parseBody(body);
-  if (depends.length === 0) add('missing Depends on: line');
+const isSpace = (ch: string | undefined): boolean => ch === ' ' || ch === '\t';
+const isDigit = (ch: string | undefined): boolean => ch !== undefined && ch >= '0' && ch <= '9';
+const isNonZeroDigit = (ch: string | undefined): boolean => ch !== undefined && ch >= '1' && ch <= '9';
+
+/** Validates a `Depends on:` value in O(n) linear time (RFC-0015 REQ-PRC-001, RFC-0007 REQ-HRN-104). */
+function isValidDependsValue(val: string): boolean {
+  if (/^none$/i.test(val)) return true;
+  const n = val.length;
+  let i = 0;
+  let count = 0;
+  while (i < n) {
+    if (count > 0) {
+      const sepStart = i;
+      while (i < n && isSpace(val[i])) i += 1;
+      if (i < n && val[i] === ',') {
+        i += 1;
+        while (i < n && isSpace(val[i])) i += 1;
+      } else if (i === sepStart) {
+        return false;
+      }
+      if (i >= n) return false;
+    }
+    if (val[i] !== '#') return false;
+    i += 1;
+    if (!isNonZeroDigit(val[i])) return false;
+    while (i < n && isDigit(val[i])) i += 1;
+    let j = i;
+    while (j < n && isSpace(val[j])) j += 1;
+    if (j < n && val[j] === '(') {
+      const close = val.indexOf(')', j + 1);
+      if (close === -1) return false;
+      const note = val.slice(j + 1, close);
+      if (note.includes('(') || note.includes('\r') || note.includes('\n') || note.trim().length === 0) return false;
+      i = close + 1;
+    }
+    count += 1;
+  }
+  return count > 0;
+}
+
+function isValidParentheticalNote(text: string): boolean {
+  if (!text.startsWith('(') || !text.endsWith(')')) return false;
+  const inner = text.slice(1, -1);
+  if (inner.includes('(') || inner.includes(')') || inner.includes('\r') || inner.includes('\n')) return false;
+  return inner.trim().length > 0;
+}
+
+/** Validates an `Agent-Session:` value in O(n) linear time (RFC-0015 REQ-PRC-002, RFC-0007 REQ-HRN-104). */
+function sessionDefect(val: string, commitSessions: Set<string>): string | undefined {
+  if (!val) return 'empty Agent-Session: field';
+  let sep = 0;
+  while (sep < val.length && !/\s/.test(val[sep] ?? '')) sep += 1;
+  const tok = val.slice(0, sep);
+  const rest = val.slice(sep).trim();
+  if (!SESSION_TOKEN_CHARS_RE.test(tok)) return `Agent-Session: "${val}" contains disallowed characters`;
+  if (!UUID_RE.test(tok) && !OPAQUE_SESSION_RE.test(tok)) return `Agent-Session: "${tok}" is shorter than 16 characters`;
+  if (rest.length > 0 && !isValidParentheticalNote(rest)) {
+    return `Agent-Session: "${val}" has invalid trailing text (only an optional non-empty parenthetical note is allowed)`;
+  }
+  if (commitSessions.size > 0 && !commitSessions.has(tok)) return `Agent-Session: "${tok}" matches no commit Agent-Session trailer`;
+  return undefined;
+}
+
+function checkProvenanceFields(
+  depends: string[],
+  sessions: string[],
+  prov: { hasAgentAttestation: boolean; commitSessions: Set<string> },
+  provenanceOnly: boolean,
+  findings: Finding[],
+): void {
+  const depReq = provenanceOnly ? 'REQ-HRN-104' : 'REQ-PRC-001';
+  const depAct = provenanceOnly
+    ? 'Edit the pull request body to add or fix the Depends on: and full Agent-Session: lines.'
+    : 'Record "Depends on: none" or properly formatted "#<number>" dependency entries (with optional parenthetical status notes such as "#55 (merged)") before merging.';
+  if (depends.length === 0) findings.push({ req: depReq, defect: 'missing Depends on: field', action: depAct });
   for (const val of depends) {
-    if (!val) add('empty Depends on: line');
-    else if (!/^none$/i.test(val) && !PROVENANCE_DEPENDS_RE.test(val)) add(`malformed Depends on: value "${val}"`);
+    if (!val) findings.push({ req: depReq, defect: 'empty Depends on: field', action: depAct });
+    else if (!isValidDependsValue(val)) findings.push({ req: depReq, defect: `malformed Depends on: value "${val}"`, action: depAct });
   }
   if (!prov.hasAgentAttestation) return;
-  if (sessions.length === 0) add('missing Agent-Session: line');
+  const sessReq = provenanceOnly ? 'REQ-HRN-104' : 'REQ-PRC-002';
+  const sessAct = provenanceOnly
+    ? 'Edit the pull request body to add or fix the Depends on: and full Agent-Session: lines.'
+    : 'Record "Agent-Session: <full-session-id>" (standard UUID or ^[A-Za-z0-9._-]{16,}$ matching a commit Agent-Session trailer, with optional trailing parenthetical note) in the PR body.';
+  if (sessions.length === 0) findings.push({ req: sessReq, defect: 'missing Agent-Session: field', action: sessAct });
   for (const val of sessions) {
-    if (!val) {
-      add('empty Agent-Session: line');
-      continue;
-    }
-    const m = /^(\S+)(?:\s+(\([^)\r\n]+\)))?$/.exec(val);
-    const tok = m?.[1];
-    if (tok === undefined || (!UUID_RE.test(tok) && !PROVENANCE_ID_RE.test(tok))) {
-      add(`Agent-Session: "${val}" must start with a UUID or >=16-char opaque session ID (with optional parenthetical note)`);
-    } else if (prov.commitSessions.size > 0 && !prov.commitSessions.has(tok)) {
-      add(`Agent-Session: "${tok}" matches no commit Agent-Session trailer`);
-    }
+    const defect = sessionDefect(val, prov.commitSessions);
+    if (defect !== undefined) findings.push({ req: sessReq, defect, action: sessAct });
   }
 }
 
 function checkBodyRules(body: string, prov: { hasAgentAttestation: boolean; commitSessions: Set<string> }, provenanceOnly: boolean, findings: Finding[]): void {
-  if (provenanceOnly) {
-    checkProvenanceRules(body, prov, findings);
-    return;
-  }
-  const add = (req: string, defect: string, action: string): void => void findings.push({ req, defect, action });
   const { depends, sessions, sections } = parseBody(body);
-  const depAct = 'Record "Depends on: none" or comma-separated "#<number> (merged|open|draft)" entries before merging.';
-  if (depends.length === 0) add('REQ-PRC-001', 'missing Depends on: field', depAct);
-  for (const val of depends) {
-    if (!val) add('REQ-PRC-001', 'empty Depends on: field', depAct);
-    else if (!/^none$/i.test(val) && val.split(',').some((p) => !DEPENDS_ITEM_RE.test(p.trim()))) {
-      add('REQ-PRC-001', `malformed Depends on: value "${val}"`, depAct);
-    }
-  }
-  if (prov.hasAgentAttestation) {
-    const sessAct = 'Record "Agent-Session: <full-session-id>" (^[A-Za-z0-9._-]{8,}$ matching a commit trailer) in the PR body.';
-    if (sessions.length === 0) add('REQ-PRC-002', 'missing Agent-Session: field', sessAct);
-    for (const val of sessions) {
-      if (!val) add('REQ-PRC-002', 'empty Agent-Session: field', sessAct);
-      else if (val.length < 8) add('REQ-PRC-002', `Agent-Session: "${val}" is shorter than 8 characters`, sessAct);
-      else if (!SESSION_RE.test(val)) add('REQ-PRC-002', `Agent-Session: "${val}" has disallowed characters or prose`, sessAct);
-      else if (prov.commitSessions.size > 0 && !prov.commitSessions.has(val)) {
-        add('REQ-PRC-002', `Agent-Session: "${val}" matches no commit Agent-Session trailer`, sessAct);
-      }
-    }
-  }
+  checkProvenanceFields(depends, sessions, prov, provenanceOnly, findings);
+  if (provenanceOnly) return;
+  const add = (req: string, defect: string, action: string): void => void findings.push({ req, defect, action });
   const specs: [string, string, boolean][] = [
     ['summary', 'Summary', false],
     ['test changes', 'Test changes', true],
