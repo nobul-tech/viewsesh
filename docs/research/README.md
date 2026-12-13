@@ -10,7 +10,11 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 agents reading this repository.
 
 v1.25 (2026-12-13): row for 65ce-9 (mission 65ce-9-maintenance-and-worktrees,
-delegates 65ce-9-a to 65ce-9-e).
+delegates 65ce-9-a to 65ce-9-e); doc review 65ce-9-g-docrev-index added
+65ce-9-f-docrev-note among those who touched the notes, counted the row's
+fifteen regular maintenance items apart from its proposals M1 to M12, added
+the doc review to its Verification cell and refilled the paragraph on who
+touched the notes.
 v1.24 (2026-12-13): row for 65ce-7 (mission 65ce-7-investigate-pr-process,
 delegates 65ce-7-1 to 65ce-7-3); doc review 65ce-7-5-docrev-index added
 65ce-7-4-docrev-note among those who touched the notes, tightened the row's
@@ -107,11 +111,11 @@ mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
   8070-15-3-docrev-note the 7141-65 export memory note's v1.3, ddbc-5-review
   the 7141-79 note, e995-1-docrev-mech the 40ff-1 note, 2435-5-doc-reviewer-note
   and 2435-8-doc-reviewer-note the 717a-5 note, 10a3-1-docrev-note the 65ce-6
-  note, and 65ce-7-4-docrev-note the 65ce-7 note.
-  7141-18 added the first markers; later ones came with the decisions they
-  cite, or from leak check 7141-27, missions 7141-46, 7141-64, 7141-72,
-  7141-73, 7141-75-spike-amendments and 7141-78-results-arch, and reviewers
-  4647-7, 4647-8 and f899-2-verify.
+  note, 65ce-7-4-docrev-note the 65ce-7 note, and 65ce-9-f-docrev-note the
+  65ce-9 note. 7141-18 added the first markers; later ones came with the
+  decisions they cite, or from leak check 7141-27, missions 7141-46, 7141-64,
+  7141-72, 7141-73, 7141-75-spike-amendments and 7141-78-results-arch, and
+  reviewers 4647-7, 4647-8 and f899-2-verify.
 
 ## Index
 
@@ -160,7 +164,7 @@ counts the "adopt now" verdicts the verifier lowered.
 | [717a-5](717a-5-age-gated-dep-updates.md) | 717a-5-age-gated-dep-research (delegates 2435-1 to 2435-3) | 2026-12-12 | Automating and enforcing 30-day age-gated dependency, runtime, CLI binary and GitHub Actions pin updates (REQ-SEC-151, D7141-070, D7141-080, D7141-094 and D7141-117): repository and RFC audit, live Dependabot, npm 12, Renovate, advisory API and upstream feed verification, target architecture and version-targeted RFC amendment proposals | 2435-4-fact-verifier: 50 / 4 / 1, the refuted claims corrected in v1.1 | none | none yet; planned for [RFC-0001][rfc1], [RFC-0004][rfc4], [RFC-0005][rfc5], [RFC-0007][rfc7], [RFC-0008][rfc8], [RFC-0012][rfc12], [RFC-0014][rfc14] and [RFC-0015][rfc15] |
 | [65ce-6](65ce-6-hidden-characters.md) | 65ce-6-research-hidden-chars | 2026-12-13 | Strategies for one standard on hidden bidirectional and zero-width code points in tracked files (RFI 65ce-1-2; D65ce-012, recorded by mission 65ce-4): what the repository holds at `e3a9fdb` (one such code point, the UTF-8 BOM of a generated fixture), external practice (Trojan Source, UAX #9, UTR #36, UTS #39, UTS #55, GitHub, Rust, GCC and Biome), the Claude Code Write and Edit tools' decoding of typed escapes, seven strategies and a recommendation, strategy B (RFIs 65ce-6-1 and 65ce-6-2) | no independent verifier; the author re-ran each repository scan and the tool probe; doc-reviewed | none | none yet; planned for [RFC-0004][rfc4], [RFC-0005][rfc5] and [RFC-0008][rfc8], pending RFI 65ce-6-1 |
 | [65ce-7](65ce-7-pr-process.md) | 65ce-7-investigate-pr-process (delegates 65ce-7-1 to 65ce-7-3) | 2026-12-13 | Why the descriptions of PRs #139, #140 and #141 failed `pr.yml` (PR #140's timeline, five whys, Swiss cheese layers, comparison with #134, #136 and #138); what governs creating and merging PRs in the repository, the user scope, aitools and the 717a practice, with their contradictions, duplicates and gaps; whether an RFC states the contract (no); options with barrier analysis and a recommended design for every harness (RFIs 65ce-7-1 to 65ce-7-7) | no independent verifier; 65ce-7-2's local check runs confirm the parser findings marked verified, and the author spot-checked the parser rule and three PRs against the code and GitHub; doc-reviewed | none | none yet; planned for [RFC-0005][rfc5], [RFC-0007][rfc7], [RFC-0008][rfc8] and [RFC-0015][rfc15], pending RFIs 65ce-7-1 to 65ce-7-6 |
-| [65ce-9](65ce-9-maintenance.md) | 65ce-9-maintenance-and-worktrees (delegates 65ce-9-a to 65ce-9-e) | 2026-12-13 | The six mission worktrees left on 2026-12-13, all removed (two merged, one superseded, three spent spikes), and why four sessions kept them (timeline, five whys, Swiss cheese layers); the superpowers skills `using-git-worktrees` and `finishing-a-development-branch` against the repository's rules, with a git probe; what the RFCs and scheduled automations say about worktree, branch and PR maintenance; whether a maintenance agent type is needed (yes, a thin one); a design and a regular maintenance list (M1 to M12, RFIs 65ce-9-1 to 65ce-9-7) and four defects found on the way (F1 to F4) | no independent verifier; the author re-checked each worktree's verdict against git and GitHub before removing it and spot-checked the delegates' claims | none | none yet; planned for [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0014][rfc14] and [RFC-0015][rfc15], pending RFIs 65ce-9-1 to 65ce-9-7 |
+| [65ce-9](65ce-9-maintenance.md) | 65ce-9-maintenance-and-worktrees (delegates 65ce-9-a to 65ce-9-e) | 2026-12-13 | The six mission worktrees left on 2026-12-13, all removed (two merged, one superseded, three spent spikes), and why four sessions kept them (timeline, five whys, Swiss cheese layers); the superpowers skills `using-git-worktrees` and `finishing-a-development-branch` against the repository's rules, with a git probe; what the RFCs and scheduled automations say about worktree, branch and PR maintenance; whether a maintenance agent type is needed (yes, a thin one); a design (M1 to M12), fifteen regular maintenance items, RFIs 65ce-9-1 to 65ce-9-7 and four defects found on the way (F1 to F4) | no independent verifier; the author re-checked each worktree's verdict against git and GitHub before removing it and spot-checked the delegates' claims; doc-reviewed | none | none yet; planned for [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0014][rfc14] and [RFC-0015][rfc15], pending RFIs 65ce-9-1 to 65ce-9-7 |
 
 [decisions]: ../decisions.md
 [rfcs]: ../../rfcs/README.md

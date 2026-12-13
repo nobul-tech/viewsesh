@@ -14,6 +14,10 @@ skill or agent type belongs to the missions that follow the commander's
 choice. **Audience**: The commander, who decides what to build, and the
 missions that build it.
 
+v1.1 (2026-12-13): doc review 65ce-9-f-docrev-note corrected the source of
+F1's `PATH` list (RFC-0014's "Local scheduled run" table, line 782) and M8's
+amendment target, the `.gitignore:7` entry (`.scratch/`) and the wording of
+the stale RFC text.
 v1.0 (2026-12-13), mission 65ce-9-maintenance-and-worktrees, delegated by
 Session Commander 65ce, from the findings of its delegates
 65ce-9-a-rca-history (transcripts, git and GitHub history),
@@ -205,7 +209,7 @@ tier 4, RFI 1d6c-5), and where a decision quotes the commander, tier 1.
 | Detect isolation | `$(...)` probes; do not nest worktrees | REQ-PRC-018 collision clause; standing order against `$(...)` | Agree on intent; rewrite with `git -C <path> rev-parse` |
 | Consent | Ask unless a preference is declared | `AGENTS.md` "Make your changes in a git worktree" | Agree: declared, so no question |
 | Native tool first | `EnterWorktree` or similar before `git worktree add` | `/delegate` Shipping and RFC-0015 Design: `git worktree add -b <branch> .scratch/worktrees/<name> origin/main` | Conflict; repository wins. Claude Code's native tools use `.claude/worktrees/` (branches `worktree-agent-<id>`), Cursor `~/.cursor/worktrees/`, Antigravity none: three places a sweep would have to know |
-| Directory | Declared preference, else `.worktrees/` | `.scratch/worktrees/` (the only one of these ignored, `.gitignore:7`) | Agree on the fallback order |
+| Directory | Declared preference, else `.worktrees/` | `.scratch/worktrees/`, the only one of these ignored (through `.scratch/`, `.gitignore:7`) | Agree on the fallback order |
 | Not ignored | Add to `.gitignore` and commit | PRs only; never commit on the main checkout | Conflict; repository wins |
 | Create | `git worktree add "$path" -b "$BRANCH_NAME"` from local HEAD | Off freshly fetched `origin/main`, prefixes `feature/`, `fix/`, `docs/` | Conflict; repository wins |
 | Sandbox fallback | Work in the current directory | Stop and report (REQ-PRC-018 failure action, `WRITE_BLOCKED`) | Conflict; repository wins |
@@ -301,8 +305,10 @@ found them, and three are time-sensitive.
   `tech.nobul.viewsesh.harness-scheduled` with last exit status 254, and
   its log reads `spawn sh ENOENT` (2026-12-13T18:17Z): the generated
   plist's `PATH` has no `/bin`. No local harness tier has run, and issues
-  #127 to #129 fall due on 2026-12-14. RFC-0014 REQ-HRN-240 lists the
-  directories `PATH` holds and omits `/bin`.
+  #127 to #129 fall due on 2026-12-14. RFC-0014's "Local scheduled run"
+  table (line 782), whose keys REQ-HRN-240 prints, gives `PATH` only the
+  directories of `node`, `git`, `gh`, `agent`, `claude` and `agy`, so it
+  omits `/bin`.
 - **F2, `gates.yml` is missing.** Gate decisions never come due, and the
   `test-first` decision (D7141-139) is overdue with no issue open.
 - **F3, test-fixture data in the real harness status file** (incident).
@@ -317,10 +323,10 @@ found them, and three are time-sensitive.
   no `Harness evaluation status` issue (REQ-HRN-241); `allow_update_branch`
   and the live ruleset key `require_extra_approval_for_unattributed_changes`
   sit outside what `repo:settings --check` compares; RFC-0008 "Bring-up"
-  still calls steps 4 and 5 pending; stale "still to make" text in
-  RFC-0011 (lines 780 to 781), RFC-0012 (lines 2542 to 2546) and RFC-0013
-  (lines 1242 to 1250); `docs/plans/rfc-v1.6-minor-findings.md` waits on
-  an issue "once the repository is pushed".
+  still calls steps 4 and 5 pending; stale "still to make" and follow-up
+  text in RFC-0011 (lines 780 to 781), RFC-0012 (lines 2542 to 2546) and
+  RFC-0013 (lines 1242 to 1250); `docs/plans/rfc-v1.6-minor-findings.md`
+  waits on an issue "once the repository is pushed".
 
 ### 6.4 Backlog at 2026-12-13T21:58Z
 
@@ -382,7 +388,7 @@ how it reaches each harness, and its failure action (D40ff-008).
 | M5 | The local daily run: `harness:scheduled` also runs `maint:worktrees -- --dry-run --json` and `repo:settings -- --check`, writing M2's result for M3 | v0.0 report; `--apply` on the schedule from v0.1 after a clean month (RFI 65ce-9-5) | `tools/harness-eval` scheduler, the generated plist | RFC-0014 REQ-HRN-239, 240 | The commander's Mac; results reach every harness through M3 | A failed run is in its log and REQ-HRN-242's overdue issue; settings drift prints the apply command |
 | M6 | `maintainer` skill: the procedure of M1, the adopted superpowers steps (section 5), the M4 issue's checklist, the judgment cases of section 7, and the monthly doc-hygiene pass (stale follow-up text, done plans to `docs/plans/completed/`, research notes "planned for" RFCs) | v0.0 (D717a-006) | `agents/skills/maintainer/SKILL.md`, synced | RFC-0005 Skills | `.claude/skills/` (Claude Code, Cursor), `.agents/skills/` (Antigravity) | RFC-0014 evaluates the skill; a skipped step shows in M3 and M4 |
 | M7 | `maintainer` context profile and generated subagent (section 7), launched by the session commander when the M4 issue opens or M3 reports work | v0.1 | `agents/profiles/maintainer.md`, `agents/prompts/maintainer.md`, `tools/agent-sync/src/sync.ts`, matrix rows | RFC-0005 (profiles, subagents), D65ce-007, D65ce-008 | Generated for all three harnesses | `agents:sync -- --check` fails an empty matrix cell; a profile over budget fails sync (REQ-HRN-254) |
-| M8 | Fix F1: add `/bin` (and `/usr/sbin`, `/sbin`) to the plist `PATH`, reload it, and amend REQ-HRN-240's list | v0.0, now | the plist generator under `tools/harness-eval`, RFC-0014 | RFC-0014 | The commander's Mac | REQ-HRN-242's overdue issue; the run's exit code in M4's schedule-health check |
+| M8 | Fix F1: add `/bin` (and `/usr/sbin`, `/sbin`) to the plist `PATH`, reload it, and amend the `PATH` row of RFC-0014's "Local scheduled run" (REQ-HRN-240) | v0.0, now | the plist generator under `tools/harness-eval`, RFC-0014 | RFC-0014 | The commander's Mac | REQ-HRN-242's overdue issue; the run's exit code in M4's schedule-health check |
 | M9 | Investigate F3 with `/investigate`; regenerate `status.json` with `npm run harness:status`; a test that fails when a test writes outside its temporary repository | v0.0, now | `tools/agent-hooks/test/`, `tools/harness-eval` | RFC-0014, RFC-0005 | All, through `session-context` | The new test fails naming the path written |
 | M10 | Build `ci.yml`'s specified `check` job (F4), and fix the smaller defects of section 6.3: `platforms.yml` issue bodies, one overdue comment per week, the status issue, settings keys outside `--check`, stale RFC and plan text | v0.0 for `check` and the issue bodies; v0.1 for the rest | `.github/workflows/`, `tools/ci`, `tools/repo-settings`, RFC text by `rfc-writer` missions | RFC-0008, RFC-0014 | CI; any harness | Each as its RFC specifies; the `check` job is a required check through `ci-ok` |
 | M11 | Every dated trigger recorded in a decision, RFC, comment or plan (for example lefthook 2.2.4 on 2026-12-26, axe-core 4.14.1 from 2026-12-16) also becomes an issue with a `Due:` line when it is recorded, so M4 sees it | v0.0 | RFC-0015 requirement; `AGENTS.md` one line or the `maintainer` skill | RFC-0015 | All | M4 lists issues past their `Due:` date |
