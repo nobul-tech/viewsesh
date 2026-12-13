@@ -8,6 +8,28 @@
 
 Versions:
 
+- v1.15 (2026-12-13, mission 65ce-4-budgets-and-decisions), by pull request
+  (D7141-056); earlier accepted requirements stay frozen (D7141-041), and
+  new IDs start at REQ-HRN-289. Each context-size budget within 10% of its
+  cap at `e3a9fdb` rises by 50% (D65ce-011, D40ff-008):
+  - Supersedes REQ-HRN-275 with REQ-HRN-289, raising the always-loaded soft
+    budget of Claude Code, Cursor and Antigravity from 24,000 to 36,000
+    characters.
+  - Supersedes REQ-HRN-010 with REQ-HRN-290, raising the `session-context`
+    output cap from 10,000 to 15,000 characters and cutting longer text to
+    fit with a truncation marker; supersedes REQ-HRN-256 with REQ-HRN-291
+    and REQ-HRN-288 with REQ-HRN-292, which keep their text within
+    REQ-HRN-290's 15,000 characters.
+  - Raises the `session-commander`, `rfc-writer` and `code-agent` profile
+    budgets from 180,000, 400,000 and 240,000 to 270,000, 600,000 and
+    360,000 characters ("Context profiles").
+  - Keeps the limits a harness imposes: Antigravity's 24,000-byte per-file
+    rule truncation (REQ-HRN-276, unchanged), its 20,000-token aggregate
+    rules budget and Claude Code's per-call Read output limit.
+  - Updates Motivation, Context profiles, Always-loaded text (the `e3a9fdb`
+    measurement, the cost trade-off and REQ-HRN-276 under the new budget),
+    Hooks, Changes other documents need, Alternatives, Test plan and
+    Unresolved questions.
 - v1.14 (2026-12-13, mission 717a-39-remove-stop-hook-and-stale-deps-check),
   by pull request (D7141-056); earlier accepted requirements stay frozen
   (D7141-041), and new IDs start at REQ-HRN-285:
@@ -290,6 +312,11 @@ The RFC also follows:
   `SessionStart` check comparing `package-lock.json` against
   `node_modules/.package-lock.json` to flag missing or stale `node_modules/`
   with an `npm ci` status line.
+- D65ce-011: each context-size budget within 10% of its cap at `e3a9fdb`
+  rises by 50%: always-loaded text to 36,000 characters, `session-context`
+  output to 15,000, and the `session-commander`, `rfc-writer` and
+  `code-agent` profiles to 270,000, 600,000 and 360,000; limits a harness
+  imposes stay as they are.
 
 v1.6 answers the commander's questions of 2026-12-09: "as/when we start
 building with agents, how do we ensure that their work adhers to our
@@ -347,7 +374,7 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-007 | If an agent writes a transcript-shaped file outside `fixtures/synthetic/`, then the corpus-guard hook shall block the write and state the reason. [property] |
 | REQ-HRN-008 | When an agent edits a file, the format hook shall format it, and lint it if it is Markdown. [example] |
 | REQ-HRN-009 | Superseded by REQ-HRN-285 (v1.14). If `npm run check` fails when an agent ends its turn, then the stop hook shall return the first 40 failing lines: in Claude Code as a block, in Cursor as a follow-up message (Cursor cannot block a stop). [example] |
-| REQ-HRN-010 | When an agent session starts, the context hook shall print the failing features from `docs/features.json` and the latest `docs/progress.md` entry, in under 10,000 characters and without repeating instruction files. [example] |
+| REQ-HRN-010 | Superseded by REQ-HRN-290 (v1.15). When an agent session starts, the context hook shall print the failing features from `docs/features.json` and the latest `docs/progress.md` entry, in under 10,000 characters and without repeating instruction files. [example] |
 | REQ-HRN-011 | Each hook shall accept its tool's stdin JSON and behave the same on macOS, Windows and Linux. [example] |
 | REQ-HRN-012 | If the corpus guard fails internally, then it shall block (fail closed); if any other hook fails internally, then it shall report the error and allow (fail open). [example] |
 | REQ-HRN-013 | Every Markdown file shall pass markdownlint with the repository configuration, and `npm run lint:md -- <file>` shall check one file. [example] |
@@ -406,7 +433,7 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-253 | `npm run agents:sync` shall generate `docs/engineering/context-profiles.md`, listing for each profile the files of each layer of Design, "Context profiles", with each file's size in characters and the read-in-full total, resolving `code-agent` once per area rule and `rfc-writer` once per RFC, and stating the room each total leaves under its budget. [example] |
 | REQ-HRN-254 | If the read-in-full total of a profile, or of one of its resolutions, exceeds its `budget`, then `npm run agents:sync` shall fail and print each file it counted with its size. [example] |
 | REQ-HRN-255 | When a Claude Code subagent starts, the `subagent-context` hook shall add to its context, in under 2,000 characters, the paths of the design principles, the decision log, the RFC index, `docs/engineering/rfc-summary.md`, `REVIEW.md`, `agents/rules/`, `agents/profiles/` and `docs/engineering/context-profiles.md`; that the area rule of each path holds that area's RFCs, decisions and invariants; and, when the subagent's type is a profile ID, that profile's path. [example] |
-| REQ-HRN-256 | When an agent session starts, the `session-context` hook shall also print each profile's ID, path and read-in-full total, as `docs/engineering/context-profiles.md` gives them, within REQ-HRN-010's 10,000 characters. [example] |
+| REQ-HRN-256 | Superseded by REQ-HRN-291 (v1.15). When an agent session starts, the `session-context` hook shall also print each profile's ID, path and read-in-full total, as `docs/engineering/context-profiles.md` gives them, within REQ-HRN-010's 10,000 characters. [example] |
 | REQ-HRN-257 | Superseded by REQ-HRN-283 (v1.10). `npm run agents:sync` shall generate the Claude Code and Cursor `code-reviewer` and `doc-reviewer` subagents with the body of the profile of the same ID after their saved prompt. [example] |
 | REQ-HRN-258 | `npm run agents:sync` shall generate `docs/engineering/rfc-summary.md` with one entry per RFC of the RFC index, in number order, holding the fields of Design, "RFC summary". [example] |
 | REQ-HRN-259 | If an RFC lacks a part that Design, "RFC summary" requires for its entry, then `npm run agents:sync` shall fail and name the RFC and the part. [example] |
@@ -425,7 +452,7 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-272 | Superseded by REQ-HRN-286 (v1.14). `npm run agents:sync` shall generate `.agents/hooks.json` with two named top-level blocks, `"viewsesh-credential-guard"` (`PreToolUse` `credential-guard`) and `"viewsesh-harness"` (`SessionStart`, `PreToolUse` `corpus-guard` and `test-first`, `PostToolUse` `format-on-edit`, `Stop` `check-on-stop`), each invoking `node ../tools/agent-hooks/src/<hook>.ts --via agy` relative to `.agents/` (Antigravity's hook working directory) with bare commands and no POSIX shell syntax so they run under both `sh -c` and `cmd /c` (D40ff-001). [example] |
 | REQ-HRN-273 | Superseded by REQ-HRN-287 (v1.14). When invoked with `--via agy`, each hook shall normalize Antigravity's camelCase stdin payload (`hookEventName`, `toolCall`, `conversationId`, `rootConversationId`, `cwd`, `modelName`, `fullyIdle`, `continuationActive`, `result`) into the shared hook shape and emit only documented Antigravity protojson keys: `PreToolUse` denials as exit 0 with `{"decision":"deny","reason":"..."}`, `SessionStart` via `injectSteps`, `PostToolUse` findings via `overwriteResult` (preserving the original `result`), and `Stop` blocks as `{"decision":"continue","reason":"..."}` only when `fullyIdle` is true and `continuationActive` is false (D40ff-001). [example] |
 | REQ-HRN-274 | When invoked with `--via agy` on `PreToolUse`, `corpus-guard` (for `write_file\|edit_file`) and `credential-guard` (for `read_file\|run_command\|call_mcp_tool\|mcp_.*`, enforcing RFC-0004 REQ-SEC-164; explicitly exempting `credential-guard --via agy` from REQ-HRN-012's fail-open clause for other hooks) shall wrap execution in a top-level error handler that prints exit-0 `{"decision":"deny","reason":"..."}` naming the internal error (without raw input, emails or home paths per REQ-HRN-039 and 044) and directing the operator to inspect the hook and run `npm run check` before continuing, because Antigravity workspace hooks fail open on non-zero exit codes (D40ff-001, D40ff-008). [example] |
-| REQ-HRN-275 | If the always-loaded context set of Claude Code, Cursor or Antigravity (Design, "Always-loaded text") exceeds the 24,000-character soft budget, then `npm run agents:sync -- --check` shall exit non-zero, print each counted file with its character count, and state the three allowed remediation actions (move single-area detail to `agents/rules/`, trim prose without removing any principle statement or decision citation, or record a justified budget-increase decision or RFI and update the budget in this RFC and RFC-0014), never silently dropping principles (D40ff-005, D40ff-008). [example] |
+| REQ-HRN-275 | Superseded by REQ-HRN-289 (v1.15). If the always-loaded context set of Claude Code, Cursor or Antigravity (Design, "Always-loaded text") exceeds the 24,000-character soft budget, then `npm run agents:sync -- --check` shall exit non-zero, print each counted file with its character count, and state the three allowed remediation actions (move single-area detail to `agents/rules/`, trim prose without removing any principle statement or decision citation, or record a justified budget-increase decision or RFI and update the budget in this RFC and RFC-0014), never silently dropping principles (D40ff-005, D40ff-008). [example] |
 | REQ-HRN-276 | If any generated file under `.agents/rules/` exceeds 24,000 bytes (Antigravity's per-file silent truncation limit), then `npm run agents:sync -- --check` shall exit non-zero, print the file and its byte count, and direct the author to move detail into an area rule or RFC so Antigravity never truncates the rule silently (D40ff-001, D40ff-008). [example] |
 | REQ-HRN-277 | Superseded by REQ-HRN-284 (v1.10). `agents/prompts/` shall hold `compliance-verifier.md` and `rfc-writer.md` as saved prompts (deferring new skills until later, D40ff-010). [example] |
 | REQ-HRN-278 | If a pull request changes a file under `rfcs/`, `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md` or `agents/`, then CI shall fail unless the pull request body records a `compliance-verifier.md` verdict block (Design, "Compliance verifier and RFC writer prompts") with `VERDICT: pass`, printing the triggering paths and directing the author to resolve blocking findings, run an independent check with `agents/prompts/compliance-verifier.md` and record a passing verdict block in the pull request body (D40ff-010, D40ff-008). [example] |
@@ -438,7 +465,11 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-285 | Checked-in harness hook configurations (`.claude/settings.json`, `.cursor/hooks.json` and `.agents/hooks.json`) shall wire no `Stop` or `stop` `check-on-stop` hook and run neither `npm run check` nor unit tests on turn-end `Stop` hooks (full `npm run check` stays enforced by `lefthook` `pre-push` and CI, while `PostToolUse` `format-on-edit`, `PreToolUse` `corpus-guard` and `lefthook` `pre-commit` stay active); if any checked-in hook file configures a `Stop` or `stop` hook invoking `check-on-stop.ts` or running `npm run check`, then the repository hook check shall exit non-zero, name the file and offending entry, and direct the author to remove the `Stop` entry (or run `npm run agents:sync` for `.agents/hooks.json`) before merge (D717a-018, D40ff-008). [example] |
 | REQ-HRN-286 | `npm run agents:sync` shall generate `.agents/hooks.json` with two named top-level blocks, `"viewsesh-credential-guard"` (`PreToolUse` `credential-guard`) and `"viewsesh-harness"` (`SessionStart` `session-context`, `PreToolUse` `corpus-guard` and `test-first`, `PostToolUse` `format-on-edit`) and zero `Stop` hooks, each invoking `node ../tools/agent-hooks/src/<hook>.ts --via agy` relative to `.agents/` (Antigravity's hook working directory) with bare commands and no POSIX shell syntax so they run under both `sh -c` and `cmd /c`; if `.agents/hooks.json` is missing, lacks either block, contains a `Stop` hook, or uses shell syntax or unresolvable script paths, then `npm run agents:sync -- --check` or the repository hook check shall exit non-zero, name the file and defect, and direct the author to run `npm run agents:sync` before merge (D40ff-001, D717a-018, D40ff-008). [example] |
 | REQ-HRN-287 | When invoked with `--via agy`, each hook shall normalize Antigravity's camelCase stdin payload (`hookEventName`, `toolCall`, `conversationId`, `rootConversationId`, `cwd`, `modelName`, `result`) into the shared hook shape and emit only documented Antigravity protojson keys: `PreToolUse` denials as exit 0 with `{"decision":"deny","reason":"..."}`, `SessionStart` via `injectSteps`, and `PostToolUse` findings via `overwriteResult` (preserving the original `result`); if an Antigravity hook command in `.agents/hooks.json` omits `--via agy`, then the repository hook check shall exit non-zero, name the offending hook entry, and direct the author to run `npm run agents:sync` before merge (D40ff-001, D717a-018, D40ff-008). [example] |
-| REQ-HRN-288 | When a top-level agent session starts in a repository containing `package-lock.json`, `session-context` shall verify `node_modules/` presence and compare `package-lock.json` against `node_modules/.package-lock.json` in under 10 ms (ignoring the root `""` entry and uninstalled optional platform entries in `package-lock.json`); if `node_modules/` or `node_modules/.package-lock.json` is missing, unreadable or stale relative to `package-lock.json`, then `session-context` shall emit one factual status line naming the condition and directing the agent to run `npm ci` (staying within REQ-HRN-010's 10,000-character cap and REQ-HRN-056's facts-only rule, and emitting no dependency status line when dependencies match or `package-lock.json` is absent; on an unexpected I/O error the hook reports a sanitized stderr message and fails open per REQ-HRN-012 and REQ-HRN-044) (D717a-019, D40ff-008). [example] |
+| REQ-HRN-288 | Superseded by REQ-HRN-292 (v1.15). When a top-level agent session starts in a repository containing `package-lock.json`, `session-context` shall verify `node_modules/` presence and compare `package-lock.json` against `node_modules/.package-lock.json` in under 10 ms (ignoring the root `""` entry and uninstalled optional platform entries in `package-lock.json`); if `node_modules/` or `node_modules/.package-lock.json` is missing, unreadable or stale relative to `package-lock.json`, then `session-context` shall emit one factual status line naming the condition and directing the agent to run `npm ci` (staying within REQ-HRN-010's 10,000-character cap and REQ-HRN-056's facts-only rule, and emitting no dependency status line when dependencies match or `package-lock.json` is absent; on an unexpected I/O error the hook reports a sanitized stderr message and fails open per REQ-HRN-012 and REQ-HRN-044) (D717a-019, D40ff-008). [example] |
+| REQ-HRN-289 | If the always-loaded context set of Claude Code, Cursor or Antigravity (Design, "Always-loaded text") exceeds the 36,000-character soft budget, then `npm run agents:sync -- --check` shall exit non-zero, print each counted file with its character count, and state the three allowed remediation actions (move single-area detail to `agents/rules/`, trim prose without removing any principle statement or decision citation, or record a justified budget-increase decision or RFI and update the budget in this RFC and RFC-0014), never silently dropping principles (D40ff-005, D40ff-008, D65ce-011). [example] |
+| REQ-HRN-290 | When an agent session starts, the context hook shall print the failing features from `docs/features.json` and the latest `docs/progress.md` entry, in under 15,000 characters and without repeating instruction files; if that text would reach 15,000 characters, then the hook shall cut it to fit and end it with a truncation marker (D65ce-011, D40ff-008). [example] |
+| REQ-HRN-291 | When an agent session starts, the `session-context` hook shall also print each profile's ID, path and read-in-full total, as `docs/engineering/context-profiles.md` gives them, within REQ-HRN-290's 15,000 characters (D65ce-011). [example] |
+| REQ-HRN-292 | When a top-level agent session starts in a repository containing `package-lock.json`, `session-context` shall verify `node_modules/` presence and compare `package-lock.json` against `node_modules/.package-lock.json` in under 10 ms (ignoring the root `""` entry and uninstalled optional platform entries in `package-lock.json`); if `node_modules/` or `node_modules/.package-lock.json` is missing, unreadable or stale relative to `package-lock.json`, then `session-context` shall emit one factual status line naming the condition and directing the agent to run `npm ci` (staying within REQ-HRN-290's 15,000-character cap and REQ-HRN-056's facts-only rule, and emitting no dependency status line when dependencies match or `package-lock.json` is absent; on an unexpected I/O error the hook reports a sanitized stderr message and fails open per REQ-HRN-012 and REQ-HRN-044) (D717a-019, D65ce-011, D40ff-008). [example] |
 
 ## Design
 
@@ -753,7 +784,7 @@ Each profile has five layers:
 1. **Always loaded**: the root guides and the principles ("Always-loaded
    text"), which every session and Agent-tool subagent gets.
 2. **Added by a hook**: `session-context` at a session's start
-   (REQ-HRN-010, 256) and `subagent-context` at a Claude Code or
+   (REQ-HRN-290, 291) and `subagent-context` at a Claude Code or
    Antigravity subagent's start (REQ-HRN-255, 279).
 3. **Added by an area rule**: the area rule and directory guide of each
    file the agent reads ("Area rules";
@@ -795,10 +826,10 @@ What each role needs, and so what it reads:
 
 | Profile | Always loaded | Added by a hook | Added by an area rule | Read in full | Searched on demand | Budget | Claude Code | Cursor | Antigravity |
 |---------|---------------|-----------------|-----------------------|--------------|--------------------|-------:|-------------|--------|-------------|
-| `session-commander` | root guides, principles | `session-context`: failing features, latest progress entry, profiles | each file's area rule and guide; `rfcs.md` when it edits an RFC | `docs/decisions.md`, `docs/engineering/rfc-summary.md`, `docs/engineering/agentic-development.md`, RFC-0000, `rfcs/README.md` | RFCs by section and ID, `docs/progress.md` history, research, `docs/features.json` | 180,000 | session at the root; `session-context`; the root `AGENTS.md` names the profile once D7141-151 ends | `sessionStart`; in a cloud agent, which has none, the root `AGENTS.md` | `SessionStart` (`conversationId === rootConversationId`) and `AGENTS.md` + `always_on` principles |
+| `session-commander` | root guides, principles | `session-context`: failing features, latest progress entry, profiles | each file's area rule and guide; `rfcs.md` when it edits an RFC | `docs/decisions.md`, `docs/engineering/rfc-summary.md`, `docs/engineering/agentic-development.md`, RFC-0000, `rfcs/README.md` | RFCs by section and ID, `docs/progress.md` history, research, `docs/features.json` | 270,000 | session at the root; `session-context`; the root `AGENTS.md` names the profile once D7141-151 ends | `sessionStart`; in a cloud agent, which has none, the root `AGENTS.md` | `SessionStart` (`conversationId === rootConversationId`) and `AGENTS.md` + `always_on` principles |
 | `mission-commander` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | as it reads files | `{brief}`, `docs/decisions.md`, `rfc-summary.md`, RFC-0000, `rfcs/README.md`, `{named}` RFCs | other RFCs by section and ID, research, `docs/progress.md` | 300,000 | Agent-tool delegate: the delegation prompt; `subagent-context` | subagent: its parent's prompt alone | `invoke_subagent`: parent prompt + inherited `AGENTS.md`/`always_on` + `SessionStart` `subagent-context` (REQ-HRN-279) |
-| `rfc-writer` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | `rfcs.md` and `rfcs/AGENTS.md` | `{rfc}`, RFC-0000, `rfcs/TEMPLATE.md`, `rfcs/README.md`, `docs/decisions.md`, `rfc-summary.md`, `{brief}`, the sections it changes in other RFCs | the RFCs its RFC links and is linked by; research its RFC cites | 400,000 per RFC | the prompt; `rfcs.md` by `paths` | the prompt; `rfcs.mdc` by `globs` where it reaches a subagent (RFC-0014 open probe) | the prompt (`agents/prompts/rfc-writer.md`); `.agents/rules/rfcs.md` (`trigger: model_decision`) |
-| `code-agent` | root guides, principles | `session-context` or `subagent-context` | its area's rule and directory guide | `{area}`, `{brief}`, its execution plan | `docs/decisions.md` by the IDs its rule names, `docs/features.json`, other RFCs by ID | 240,000 per area | the area rule by `paths`; the prompt | the `.mdc` rule by `globs`; a subagent's prompt | `.agents/rules/<area>.md` (`trigger: model_decision`); the prompt |
+| `rfc-writer` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | `rfcs.md` and `rfcs/AGENTS.md` | `{rfc}`, RFC-0000, `rfcs/TEMPLATE.md`, `rfcs/README.md`, `docs/decisions.md`, `rfc-summary.md`, `{brief}`, the sections it changes in other RFCs | the RFCs its RFC links and is linked by; research its RFC cites | 600,000 per RFC | the prompt; `rfcs.md` by `paths` | the prompt; `rfcs.mdc` by `globs` where it reaches a subagent (RFC-0014 open probe) | the prompt (`agents/prompts/rfc-writer.md`); `.agents/rules/rfcs.md` (`trigger: model_decision`) |
+| `code-agent` | root guides, principles | `session-context` or `subagent-context` | its area's rule and directory guide | `{area}`, `{brief}`, its execution plan | `docs/decisions.md` by the IDs its rule names, `docs/features.json`, other RFCs by ID | 360,000 per area | the area rule by `paths`; the prompt | the `.mdc` rule by `globs`; a subagent's prompt | `.agents/rules/<area>.md` (`trigger: model_decision`); the prompt |
 | `code-reviewer` | root guides, principles | `subagent-context` (with its profile path in Claude Code; fixed paths in Antigravity) | the rules of the paths the diff touches, from the base commit | `{diff}`, `REVIEW.md`, `agents/hard-rules.json`, the claimed requirements and their Design sections, agentic development sections D, G, H and I, `docs/methodology.md` for acquisition, hashing, time, dedup or export | decisions the requirements cite, by ID | 120,000 | generated subagent: prompt, then profile (REQ-HRN-283) | generated subagent: prompt, then profile (REQ-HRN-283) | generated `.agents/agents/code-reviewer.md` (`tools` read-only) with profile (REQ-HRN-271, 283) |
 | `doc-reviewer` | root guides, principles | `subagent-context` (with its profile path in Claude Code; fixed paths in Antigravity) | its file's directory guide | `{file}` | the sections it links; canonical homes, by key terms | 200,000 | generated subagent: prompt, then profile (REQ-HRN-283) | generated subagent: prompt, then profile (REQ-HRN-283) | generated `.agents/agents/doc-reviewer.md` (`tools` with `edit_file`) with profile (REQ-HRN-271, 283) |
 | `researcher` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | as it reads files | `{brief}`, `docs/research/README.md`, `{named}` notes and sections | other notes, RFCs and decisions by ID; web pages through a browser | 150,000 | the prompt | the prompt | the prompt + `SessionStart` `subagent-context` (REQ-HRN-279) |
@@ -808,14 +839,15 @@ The budgets, in characters, come from the files' sizes at `ce3e010`
 resolved and leaving room for what the delegating agent adds. With v1.7,
 RFC-0005 is about 107,000 and the decision log about 57,800, so the
 harness resolution is about 180,000 and the `session-commander` total
-about 140,100, each still under its budget:
+about 140,100, each still under its budget. The Budget column gives each
+budget as v1.15 sets it (D65ce-011), and Room is counted against it:
 
 | Profile | Counted | Total | Budget | Room |
 |---------|---------|------:|-------:|------|
-| `session-commander` | decisions 56,265; summary cap 40,000; agentic development 37,024; RFC-0000 2,495; index 2,855 | 138,639 | 180,000 | 41,361, for the decision log's growth |
+| `session-commander` | decisions 56,265; summary cap 40,000; agentic development 37,024; RFC-0000 2,495; index 2,855 | 138,639 | 270,000 | 131,361 at `ce3e010` (102,441 at `e3a9fdb`), for the decision log's growth |
 | `mission-commander` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; index 2,855 | 101,615 | 300,000 | 198,385: the largest RFC (RFC-0012, 168,730) and a 29,655-character brief |
-| `rfc-writer` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; template 1,189; index 2,855; its RFC, at most RFC-0012's 168,730 | 271,534 | 400,000 | 128,466 at `ce3e010` (8,673 at `cad5437` for RFC-0008 under the 40,000 summary cap), for its brief and the sections it changes |
-| `code-agent` | its area's specification, largest for search: RFC-0012 168,730 and research 7141-61 37,106 | 205,836 | 240,000 | 34,164, for its plan and brief |
+| `rfc-writer` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; template 1,189; index 2,855; its RFC, at most RFC-0012's 168,730 | 271,534 | 600,000 | 328,466 at `ce3e010` (200,179 at `e3a9fdb` for RFC-0008), for its brief and the sections it changes |
+| `code-agent` | its area's specification, largest for search: RFC-0012 168,730 and research 7141-61 37,106 | 205,836 | 360,000 | 154,164 at `ce3e010` (122,775 at `e3a9fdb` for `search`), for its plan and brief |
 | `code-reviewer` | agentic development D, G, H and I 13,651; methodology 17,877; `REVIEW.md` and `hard-rules.json`, estimated at 11,000 until generated | 42,528 | 120,000 | 77,472: a 400-line diff (about 40,000) and the claimed requirements' sections |
 | `doc-reviewer` | the file under review, at most RFC-0012's 168,730 | 168,730 | 200,000 | 31,270, for linked sections |
 | `researcher` | research index 19,928 | 19,928 | 150,000 | 130,072: research 7141-71 and 7141-61 together are 119,095 |
@@ -830,7 +862,15 @@ sections and the methodology). D7141-074's set was 1,132,719: progress
 `cad5437` (2026-12-12, v1.11), `docs/decisions.md` reached 80,545
 characters, `rfcs/0008-repository-build-release.md` 264,023 and
 `rfcs/0012-search.md` 235,226, raising `rfc-writer`'s budget from 320,000
-to 400,000; the largest budget, 400,000, is about 35% of D7141-074's set.
+to 400,000.
+
+At `e3a9fdb` (2026-12-13), `docs/engineering/context-profiles.md` gave
+three totals within 10% of their budgets: `session-commander` 167,559 of
+180,000, `rfc-writer` 399,821 of 400,000 (RFC-0008) and `code-agent`
+237,225 of 240,000 (`search`). D65ce-011 raises each by 50%, to 270,000,
+600,000 and 360,000, and keeps the other four budgets, whose totals were
+under 43% of theirs (`mission-commander` 126,424 of 300,000). The largest
+budget, 600,000, is about 53% of D7141-074's set.
 
 **Profile files.** `agents/profiles/<profile>.md` holds a profile
 (REQ-HRN-250): frontmatter `profile`, `description`, `read-full` and
@@ -878,7 +918,7 @@ brief's search list; the delegation prompt states the sum and the room.
   body (REQ-HRN-271) and delegated subagents receive their profile in the
   delegation prompt.
 - `session-context` lists the profiles at a session's start
-  (REQ-HRN-256), in Claude Code, Cursor (`sessionStart`) and Antigravity
+  (REQ-HRN-291), in Claude Code, Cursor (`sessionStart`) and Antigravity
   (`SessionStart` when `conversationId === rootConversationId`).
 - Profiles stay out of skills, which an agent may never invoke ("Skills").
 
@@ -904,7 +944,7 @@ quoting Yang et al., Stripe and Anthropic).
    profile in place of every RFC.
 
 The session commander takes its own profile from `session-context`'s
-list (REQ-HRN-256) until D7141-151 ends, and from the root `AGENTS.md`
+list (REQ-HRN-291) until D7141-151 ends, and from the root `AGENTS.md`
 after; a top-level session that changes code in one area takes
 `code-agent`.
 
@@ -949,8 +989,9 @@ summary kept by hand would be.
 
 This section is the canonical specification of what loads into every
 agent's context at session start and what to do when it crosses the
-24,000-character soft budget (D40ff-005, D40ff-008;
-[RFC-0014](0014-harness-evaluation.md) REQ-HRN-204).
+36,000-character soft budget (D40ff-005, D40ff-008, D65ce-011;
+[RFC-0014](0014-harness-evaluation.md) REQ-HRN-152). The budget was 24,000
+characters until v1.15 (REQ-HRN-275; RFC-0014 REQ-HRN-204).
 
 **Required always-loaded set per harness:**
 
@@ -968,24 +1009,32 @@ implementation detail belongs in its governing area rule under
 `agents/rules/`, leaving every principle statement and every `D*` citation
 intact in `docs/design-principles.md` (D40ff-005, D7141-048, P20).
 
-At `729857b` (2026-12-11, after principles v1.36 recorded D40ff-009 to 011
-on top of v1.35's D40ff-005 slimming):
+Measured sizes, newest first. The `729857b` figures are history, kept as
+measured against the 24,000-character budget of the time.
 
-| File | Characters |
-|------|-----------:|
-| `CLAUDE.md` | 684 |
-| `AGENTS.md` | 8,477 |
-| `docs/design-principles.md` | 12,970 |
-| `.cursor/rules/design-principles.mdc` | 13,189 |
-| `.agents/rules/design-principles.md` (estimated until generated) | ~13,130 |
-| Claude Code total | 22,131 (1,869 under 24,000) |
-| Cursor total | 22,350 (1,650 under 24,000) |
-| Antigravity total (estimated) | ~21,607 (~2,393 under 24,000) |
+| File | `e3a9fdb` (2026-12-13, principles v1.41) | `729857b` (2026-12-11, principles v1.36) |
+| --- | ---: | ---: |
+| `CLAUDE.md` | 559 | 684 |
+| `AGENTS.md` | 8,527 | 8,477 |
+| `docs/design-principles.md` | 14,654 | 12,970 |
+| `.cursor/rules/design-principles.mdc` | 14,875 | 13,189 |
+| `.agents/rules/design-principles.md` | 14,876 (14,876 bytes) | ~13,130 (estimated until generated) |
+| Claude Code total | 23,740 (260 under 24,000; 12,260 under 36,000) | 22,131 (1,869 under 24,000) |
+| Cursor total | 23,961 (39 under 24,000; 12,039 under 36,000) | 22,350 (1,650 under 24,000) |
+| Antigravity total | 23,403 (597 under 24,000; 12,597 under 36,000) | ~21,607 (~2,393 under 24,000, estimated) |
+
+At `e3a9fdb` every harness stood within 10% of the 24,000-character
+budget, and D65ce-011 raised it by 50%, to 36,000 characters. The cost
+trade-off is accepted: context files raise inference cost "by over 20% on
+average" (Gloaguen et al.,
+[arXiv 2602.11988](https://arxiv.org/abs/2602.11988); "Area rules"), and
+the 36,000-character budget accepts up to 12,000 more always-loaded
+characters in every session.
 
 **Over-budget policy and required actions (D40ff-005, D40ff-008).** The
-24,000-character limit is a soft budget checked by
-`npm run agents:sync -- --check` (REQ-HRN-275) and the deterministic tier
-(RFC-0014 REQ-HRN-204). When a change pushes any harness over 24,000
+36,000-character limit is a soft budget checked by
+`npm run agents:sync -- --check` (REQ-HRN-289) and the deterministic tier
+(RFC-0014 REQ-HRN-152). When a change pushes any harness over 36,000
 characters, the check prints every counted file and its size, and the pull
 request author takes one of three allowed actions before merge:
 
@@ -998,7 +1047,7 @@ request author takes one of three allowed actions before merge:
    be acceptable when justified, D40ff-005), record a decision in
    `docs/decisions.md` (or raise an RFI for the commander) explaining the
    increase and raise the budget in this RFC and RFC-0014 in the same pull
-   request.
+   request. D65ce-011 took this action in v1.15, raising 24,000 to 36,000.
 
 Principles and their decision citations are never dropped silently to pass
 the check.
@@ -1012,6 +1061,16 @@ section 2). If any generated `.agents/rules/*.md` file exceeds 24,000
 bytes, `agents:sync -- --check` fails, names the file and its byte count,
 and directs the author to move detail into an area rule or RFC so silent
 truncation never occurs.
+
+REQ-HRN-276 stays in force under the 36,000-character budget, because
+Antigravity imposes it: `npm run agents:sync -- --check` fails any
+generated `.agents/rules/*.md` file over 24,000 bytes whatever the
+always-loaded total, so `.agents/rules/design-principles.md` (14,876 bytes
+at `e3a9fdb`) stays under Antigravity's per-file truncation limit. A
+principles file that would pass 24,000 bytes takes REQ-HRN-276's remedy:
+its single-area detail moves to an area rule or RFC. D65ce-011 also leaves
+two other harness limits as they are: Antigravity's 20,000-token aggregate
+rules budget and Claude Code's per-call Read output limit.
 
 ### Gate decisions
 
@@ -1172,17 +1231,19 @@ enforced by `lefthook` `pre-push` and CI (`ci.yml`), while `PostToolUse`
 `additional_context`, in Antigravity appended through `overwriteResult`).
 `session-context` writes the session's harness-reported attestation values
 for the `commit-msg` hook ([RFC-0007](0007-agent-attestation.md), "Filling
-the values"), lists the context profiles (REQ-HRN-256), surfaces overdue
+the values"), lists the context profiles (REQ-HRN-291), surfaces overdue
 `pins.yml` runs across Claude Code, Cursor and Antigravity (RFC-0014
 REQ-HRN-151, D717a-003) and runs a fast (`<10 ms`) dependency check
-(REQ-HRN-288, D717a-019). When root `package-lock.json` is present, it
-verifies `node_modules/` presence and compares `package-lock.json` against
+(REQ-HRN-292, D717a-019). Its whole top-level output stays under 15,000
+characters (REQ-HRN-290, D65ce-011): text that would reach the cap is cut
+to fit and ends with a truncation marker. When root `package-lock.json` is
+present, it verifies `node_modules/` presence and compares `package-lock.json` against
 `node_modules/.package-lock.json`, ignoring the root `""` entry and
 uninstalled `optional: true` platform packages that npm's hidden lockfile
 omits. When `node_modules/` or `node_modules/.package-lock.json` is missing,
 unreadable or stale, it emits one factual status line naming the condition
-and directing the agent to run `npm ci` (within REQ-HRN-010's
-10,000-character cap and REQ-HRN-056's facts-only rule); when dependencies
+and directing the agent to run `npm ci` (within REQ-HRN-290's
+15,000-character cap and REQ-HRN-056's facts-only rule); when dependencies
 match or `package-lock.json` is absent, it emits no dependency line.
 
 Cursor also runs the hooks wired in `.claude/settings.json`, with
@@ -1218,7 +1279,7 @@ section 3):
 - `SessionStart` fires once per conversation and once per subagent,
   carrying `conversationId`, `rootConversationId` and `modelName`:
   `session-context --via agy` runs the top-level summary (including the
-  REQ-HRN-288 dependency check) when `conversationId === rootConversationId`
+  REQ-HRN-292 dependency check) when `conversationId === rootConversationId`
   and dispatches the `subagent-context` block when
   `conversationId !== rootConversationId` (REQ-HRN-279, 287).
 
@@ -1633,6 +1694,30 @@ removal of `tools/agent-hooks/src/check-on-stop.ts`,
 `tools/agent-hooks/src/session-context.ts` (`REQ-HRN-288`),
 `docs/features.json` and `docs/progress.md`.
 
+Needed alongside v1.15 (mission 65ce-4-budgets-and-decisions, in the same
+pull request; D65ce-011):
+
+- `docs/decisions.md` records D65ce-011, and `docs/design-principles.md`
+  cites it (D7141-050).
+- [RFC-0014](0014-harness-evaluation.md): REQ-HRN-152 supersedes
+  REQ-HRN-204, raising its always-loaded budget from 24,000 to 36,000
+  characters to match REQ-HRN-289.
+- `agents/profiles/session-commander.md`, `rfc-writer.md` and
+  `code-agent.md`: `budget` 270,000, 600,000 and 360,000, and any budget
+  their bodies state (such as `rfc-writer.md`'s 400,000); regenerated
+  `docs/engineering/context-profiles.md` and
+  `docs/engineering/rfc-summary.md`.
+- `tools/agent-sync/`: the always-loaded check at 36,000 characters
+  (REQ-HRN-289), keeping the 24,000-byte Antigravity rule cap
+  (REQ-HRN-276).
+- `tools/agent-hooks/src/session-context.ts`: the 15,000-character cap with
+  its truncation marker (REQ-HRN-290 to 292).
+- `agents/rules/harness.md` (`HRN-5`) and `agents/prompts/rfc-writer.md`:
+  the 36,000-character budget and REQ-HRN-289 in place of 24,000 and
+  REQ-HRN-275.
+- `docs/features.json`: features for REQ-HRN-289 to 292, `failing` until
+  their tests pass.
+
 ## Alternatives
 
 - Symlinked guides: rejected; unreliable on Windows checkouts.
@@ -1665,8 +1750,8 @@ removal of `tools/agent-hooks/src/check-on-stop.ts`,
   a Cursor or Antigravity subagent too.
 - Every RFC for every delegate (D7141-074): kept for session 7141 only
   (D7141-151); about 1,130,000 characters, about 65% of a 1M-token
-  window by the commander's count (Motivation), against at most 400,000
-  under a profile.
+  window by the commander's count (Motivation), against at most 600,000
+  under a profile (D65ce-011).
 - Hand-written RFC summaries: rejected; they drift from their RFCs, where
   a generated summary is checked on every pull request.
 - The principles' citation lists moved to `decisions.md` (research
@@ -1677,9 +1762,10 @@ removal of `tools/agent-hooks/src/check-on-stop.ts`,
   Moving the version history, with v1.33's two new clauses, brought it
   down by 3,603.
 - Raising the always-loaded budget immediately: replaced by the three-step
-  over-budget policy (D40ff-005, D40ff-008, REQ-HRN-275): move single-area
+  over-budget policy (D40ff-005, D40ff-008, REQ-HRN-289): move single-area
   detail to `agents/rules/` or trim prose first, and raise the budget by
-  justified decision or RFI when genuinely needed.
+  justified decision or RFI when genuinely needed. D65ce-011 is that
+  decision for v1.15's 36,000.
 - Using `@[label](path)` in root `AGENTS.md` for Antigravity principles:
   rejected; bare `@docs/design-principles.md` is Claude Code's syntax, so
   generating `.agents/rules/design-principles.md` (`trigger: always_on`,
@@ -1709,7 +1795,7 @@ removal of `tools/agent-hooks/src/check-on-stop.ts`,
   the root `""` entry and uninstalled platform-specific optional packages, so
   byte equality would false-positive immediately after `npm ci`. Structural
   comparison over `lockfileVersion` and installed/non-optional `packages`
-  entries finishes in ~1 ms with zero false positives (REQ-HRN-288).
+  entries finishes in ~1 ms with zero false positives (REQ-HRN-292).
 
 ## Security and privacy
 
@@ -1752,7 +1838,8 @@ fulfils is proved by its behavioural cases.
 | Integration: an `InstructionsLoaded` hook logs which guide loaded for which file; a headless session reads one file per directory and the log is asserted | REQ-HRN-002, 003 |
 | Unit: generator golden files and `--check` drift detection, a hand-added file with no source in `.claude/agents/` included; both reviewers' subagents included; a rule whose path pattern holds a brace expansion fails and is named | REQ-HRN-005, 006, 015, 027, 041, 043 |
 | Integration: the code reviewer, run headless over a throwaway repository and a commit range with one passing and one missing requirement test, and a third requirement whose test workspace is absent, leaves the working tree, index and refs unchanged and ends with a `fail` verdict block naming the missing test and reporting the third requirement `followed` | REQ-HRN-045 |
-| Unit: each hook fed recorded input from Claude Code, Cursor and the agent CLI 2.x (emails and paths replaced), asserted on exit code and output; a write to `docs/decisions.md` and one to `docs/design-principles.md` each get the reminder | REQ-HRN-007, 008, 010, 012, 025, 026, 028 |
+| Unit: each hook fed recorded input from Claude Code, Cursor and the agent CLI 2.x (emails and paths replaced), asserted on exit code and output; a write to `docs/decisions.md` and one to `docs/design-principles.md` each get the reminder | REQ-HRN-007, 008, 012, 025, 026, 028 |
+| Unit: `session-context` fed recorded Claude Code, Cursor and Antigravity input prints the failing features and the latest progress entry under 15,000 characters with no instruction file repeated; with a progress entry long enough to reach 15,000 characters, its output is cut to fit and ends with the truncation marker | REQ-HRN-290 |
 | Property-based: the corpus guard never allows a generated transcript outside `fixtures/synthetic/`; no hook's log holds a sentinel email or home-directory path planted in generated input | REQ-HRN-007, 032, 044 |
 | CI matrix (macOS, Windows, Linux): all of the above | REQ-HRN-011 |
 | CI: markdownlint, `lint:dupes`, PR-body review check; a generated release-tool pull request whose only unlisted Markdown file is `CHANGELOG.md` passes, and the same file in a person's pull request fails; a generated subagent that repeats its saved prompt passes `lint:dupes`; a pull request whose only unlisted Markdown files are generated `.claude/agents/*.md` and `docs/traceability.md` passes | REQ-HRN-013, 014, 016 |
@@ -1769,7 +1856,7 @@ fulfils is proved by its behavioural cases.
 | Integration over throwaway repositories: `npm run verify` runs `check`, then exactly the tests of the requirement IDs that the branch's added or changed tests carry; a failing one exits non-zero and is named; it prints the branch's observe-mode and bypass log entries and no other branch's | REQ-HRN-060, 065 |
 | Unit over throwaway repositories, with recorded Claude Code, Cursor and agent CLI 2.x input: a Write or Edit to a source file with no requirement test is logged in `observe` and denied in `enforce`; a requirement test in a branch commit, in the index or in the working tree allows it; a test in another workspace does not; each shell pattern writing to a source file is seen, and a read-only command is not; a bypass entry with a reason allows and logs it, and one without a reason allows nothing; a missing or unreadable `agents/gate-modes.json` at the merge base gives `observe`, and a branch's own edit to it leaves the mode as the merge base has it; log lines hold exactly the listed fields; property over generated content and commands with planted sentinels: no sentinel reaches the log | REQ-HRN-061 to 064 |
 | Unit over generated `agents/` trees: the seven profiles of "Context profiles" exist with every field, and a `profile` unlike its file name fails; a missing file, a missing heading and an unknown placeholder each fail, named with the profile; a 2,001-character body fails and a 2,000-character one passes; `context-profiles.md` matches its snapshot, with one `code-agent` resolution per area rule, one `rfc-writer` resolution per RFC, each file's size and each room; a profile or resolution one character over its budget fails, printing each file and size, and one at its budget passes | REQ-HRN-250 to 254 |
-| Unit: `session-context` with a generated `context-profiles.md` prints each profile's ID, path and total, and its whole output stays under 10,000 characters | REQ-HRN-256 |
+| Unit: `session-context` with a generated `context-profiles.md` prints each profile's ID, path and total, and its whole output stays under 15,000 characters | REQ-HRN-291 |
 | Unit: the generated `code-reviewer` and `doc-reviewer` subagents across all supported harnesses (`.claude/agents/`, `.cursor/agents/` and, alongside REQ-HRN-271, `.agents/agents/`) hold the saved prompt, then the profile body, matching their snapshots; omitting a profile body fails `agents:sync -- --check`, naming the file and directing `npm run agents:sync` | REQ-HRN-283 |
 | Unit over generated RFC trees: `rfc-summary.md` matches its snapshot, entries in number order with every field, ranges joined, the first eight question sentences cut at 160 characters and the count of all, links both ways; an RFC lacking its title line, status line or Summary fails, named with the part; one with no versions or questions shows "unversioned" and none; a 3,501-character entry and a 40,001-character file each fail, with each entry's size, and entries at the caps pass | REQ-HRN-258 to 260 |
 | Unit: a `gate-modes.json` whose gate lacks `since` or `decide-after`, names an unknown trigger, a zero count, or a commit not on `main` fails, named; the file of "Gate decisions" passes, and a gate in `enforce` mode without `since` or `decide-after` passes | REQ-HRN-262 |
@@ -1779,8 +1866,8 @@ fulfils is proved by its behavioural cases.
 | Unit over generated `agents/` trees: `.agents/rules/design-principles.md` generates with `trigger: always_on`, rewritten root-relative links and body matching `docs/design-principles.md` while leaving `AGENTS.md` unchanged; each rule of `agents/rules/` generates `.agents/rules/<name>.md` with `trigger: model_decision` and its `paths` in `description`, and a source rule missing frontmatter or `paths` fails naming the rule and remediation step; each skill under `agents/skills/` copies to `.agents/skills/<name>/`; `.agents/agents/{doc-reviewer,code-reviewer,compliance-verifier}.md` generate with `model: inherit`, the exact `tools` allowlists of "Antigravity subagents" and matching profile bodies; `.agents/hooks.json` matches its snapshot with separate `"viewsesh-credential-guard"` and `"viewsesh-harness"` blocks, zero `Stop` hooks, `../tools/agent-hooks/src/<hook>.ts --via agy` paths and no POSIX shell syntax | REQ-HRN-268 to 271, 280, 286 |
 | Unit over hooks fed recorded Antigravity camelCase stdin payloads (`--via agy`): `PreToolUse` denials emit exit 0 with `{"decision":"deny","reason":"..."}` and only documented protojson keys; `corpus-guard` and `credential-guard` deny planted transcript and credential fixtures case-insensitively and, on an injected internal exception, still exit 0 with `{"decision":"deny","reason":"..."}` naming the error (with no raw input, email or home path) and remediation step; `SessionStart` dispatches top-level `session-context` when `conversationId === rootConversationId` and injects the fixed paths and area-rule notice (under 2,000 characters, facts only, no `agent_type` lookup) via `injectSteps` when `conversationId !== rootConversationId`; `PostToolUse` appends lint findings via `overwriteResult` preserving `result`; no `Stop` continuation fields or emitters remain | REQ-HRN-274, 279, 287 |
 | Unit over `.claude/settings.json`, `.cursor/hooks.json` and `.agents/hooks.json`: configuring a `Stop` or `stop` hook invoking `check-on-stop.ts` or running `npm run check` fails `checkHarnessHooks` naming the file, entry and removal/sync action; repository hook files pass with zero `Stop` hooks | REQ-HRN-285, 286, 287 |
-| Unit over `session-context` dependency check across Claude Code, Cursor and Antigravity: missing `node_modules/`, missing or unreadable `node_modules/.package-lock.json`, and mismatched or extraneous lockfile entries each emit one factual status line directing `npm ci` within 10,000 characters and with no booster words; matching lockfiles (including root `""` and uninstalled optional platform entries) and repositories without `package-lock.json` emit no dependency line; check completes in under 10 ms | REQ-HRN-288 |
-| Unit over generated always-loaded file sets for Claude Code, Cursor and Antigravity: sets at 24,000 characters pass; a set at 24,001 characters fails, prints each counted file and size, and prints the three allowed remediation actions (D40ff-005, D40ff-008); a generated `.agents/rules/*.md` file of 24,001 bytes fails naming the file, byte count and remediation step while 24,000 bytes passes | REQ-HRN-275, 276 |
+| Unit over `session-context` dependency check across Claude Code, Cursor and Antigravity: missing `node_modules/`, missing or unreadable `node_modules/.package-lock.json`, and mismatched or extraneous lockfile entries each emit one factual status line directing `npm ci` within 15,000 characters and with no booster words; matching lockfiles (including root `""` and uninstalled optional platform entries) and repositories without `package-lock.json` emit no dependency line; check completes in under 10 ms | REQ-HRN-292 |
+| Unit over generated always-loaded file sets for Claude Code, Cursor and Antigravity: sets at 36,000 characters pass; a set at 36,001 characters fails, prints each counted file and size, and prints the three allowed remediation actions (D40ff-005, D40ff-008, D65ce-011); a generated `.agents/rules/*.md` file of 24,001 bytes fails naming the file, byte count and remediation step while 24,000 bytes passes, whatever the always-loaded total | REQ-HRN-289, 276 |
 | Unit over generated prompts, subagents and PR-body checks: `agents/prompts/compliance-verifier.md` and `agents/prompts/rfc-writer.md` exist and removing either fails `agents:sync -- --check` naming the missing file and restoration step; scheduled repository skills under `agents/skills/` carry explicit `v0.0` or `v0.1` target versions; `compliance-verifier` generates read-only subagents in `.claude/agents/` (`disallowedTools: [Edit, Write, NotebookEdit]`), `.cursor/agents/` and `.agents/agents/`; a PR touching `rfcs/`, `docs/decisions.md`, `docs/design-principles.md`, any `**/AGENTS.md` or `agents/` without a `compliance-verifier.md` block, or with `VERDICT: fail` or `VERDICT: needs-author`, fails CI, printing the triggering paths and remediation instructions, and passes with `VERDICT: pass` | REQ-HRN-278, 281, 284 |
 | Unit over `.claude/settings.json` and `.cursor/cli.json`: every documented `permissions.allow` entry of "Harness permissions and allow rules" is present (including `mcp__github__*` in Claude Code and `npm run repo:settings` in both), credential-read denies stay intact (RFC-0004 REQ-SEC-155) and zero release-action deny rules exist; removing a required allow entry or adding a release-action deny exits non-zero, naming the file, each missing or conflicting rule and the restoration step | REQ-HRN-282 |
 
@@ -1790,14 +1877,16 @@ fulfils is proved by its behavioural cases.
   ("Gate decisions", REQ-HRN-262 to 264): `gates:review` makes the
   decision due after ten feature pull requests (D7141-139), with its
   action, owner and due date; `red-first` stays the guarantee either way.
-- What makes room next when always-loaded text approaches 24,000
+- What makes room next when always-loaded text approaches 36,000
   characters? Answered by the commander (D40ff-005, D40ff-008;
-  "Always-loaded text", REQ-HRN-275): move single-area implementation
+  "Always-loaded text", REQ-HRN-289): move single-area implementation
   detail into governing area rules under `agents/rules/` (applied in
   principles v1.35 and held in v1.36 at 22,131 characters in Claude Code,
   22,350 in Cursor and ~21,607 in Antigravity at `729857b`), trim prose
   without removing any principle statement or decision citation, or record a
-  justified budget-increase decision or RFI when genuinely needed.
+  justified budget-increase decision or RFI when genuinely needed. The third
+  action raised 24,000 to 36,000 in v1.15 (D65ce-011), when the three
+  harnesses stood at 23,740, 23,961 and 23,403 characters at `e3a9fdb`.
 - When does Antigravity's `trigger: glob` replace `trigger: model_decision`
   for `.agents/rules/<area>.md`? Suggested answer: keep
   `trigger: model_decision` (REQ-HRN-269) while `agy` fails to inject
@@ -1807,6 +1896,8 @@ fulfils is proved by its behavioural cases.
 - Are the profile budgets right? Suggested answer: keep them until the
   first generated `context-profiles.md` and RFC-0014's profile probes,
   then revisit them at the first harness review with their figures.
+  D65ce-011 raised the three within 10% of their caps at `e3a9fdb`
+  (`session-commander`, `rfc-writer`, `code-agent`) by 50% in v1.15.
 - When does role-based reading replace D7141-074's every-RFC reading?
   Settled (mission 7141-81's coordinator, review after): as "Moving to
   profiles" says, once the profiles generate within budget and their

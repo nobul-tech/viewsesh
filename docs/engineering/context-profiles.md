@@ -78,7 +78,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0002-data-model-provenance-dedup.md` | 241469 | 400000 | 158531 |
 | `rfcs/0003-ingest-adapters.md` | 165785 | 400000 | 234215 |
 | `rfcs/0004-threat-model.md` | 185154 | 400000 | 214846 |
-| `rfcs/0005-agent-harness.md` | 286751 | 400000 | 113249 |
+| `rfcs/0005-agent-harness.md` | 294950 | 400000 | 105050 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 139956 | 400000 | 260044 |
 | `rfcs/0007-agent-attestation.md` | 179754 | 400000 | 220246 |
 | `rfcs/0008-repository-build-release.md` | 399821 | 400000 | 179 |
@@ -87,7 +87,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0011-user-interface.md` | 194562 | 400000 | 205438 |
 | `rfcs/0012-search.md` | 364838 | 400000 | 35162 |
 | `rfcs/0013-application-files-and-logging.md` | 225935 | 400000 | 174065 |
-| `rfcs/0014-harness-evaluation.md` | 258432 | 400000 | 141568 |
+| `rfcs/0014-harness-evaluation.md` | 262243 | 400000 | 137757 |
 | `rfcs/0015-agentic-development.md` | 189879 | 400000 | 210121 |
 
 ## code-agent
@@ -114,7 +114,7 @@ area.
 | `updates` | `rfcs/0010-updates.md` (63029) | 63029 | 240000 | 176971 |
 | `app-security` | `rfcs/0004-threat-model.md` (57541) | 57541 | 240000 | 182459 |
 | `build` | `rfcs/0008-repository-build-release.md#Requirements` (53117), `rfcs/0008-repository-build-release.md#Design` (120175), `rfcs/0008-repository-build-release.md#Security and privacy` (7497) | 180789 | 240000 | 59211 |
-| `harness` | `rfcs/0005-agent-harness.md` (159138), `rfcs/0007-agent-attestation.md#Requirements` (6779), `rfcs/0014-harness-evaluation.md#Requirements` (24399), `rfcs/0015-agentic-development.md#Requirements` (18572) | 208888 | 240000 | 31112 |
+| `harness` | `rfcs/0005-agent-harness.md` (167337), `rfcs/0007-agent-attestation.md#Requirements` (6779), `rfcs/0014-harness-evaluation.md#Requirements` (24988), `rfcs/0015-agentic-development.md#Requirements` (18572) | 217676 | 240000 | 22324 |
 | `tests` | `rfcs/0005-agent-harness.md#Corpus guard` (5691), `rfcs/0008-repository-build-release.md#Test-first gates` (6016), `fixtures/AGENTS.md` (1758) | 13465 | 240000 | 226535 |
 | `rfcs` | `rfcs/0000-rfc-process.md` (2495), `rfcs/0008-repository-build-release.md#Amendments to RFC-0000` (1664), `rfcs/0005-agent-harness.md#RFC summary` (1873), `rfcs/TEMPLATE.md` (1189), `rfcs/README.md` (3075), `docs/engineering/rfc-summary.md` (22911), `docs/decisions.md` (97943) | 131150 | 240000 | 108850 |
 
