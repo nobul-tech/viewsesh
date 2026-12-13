@@ -1,6 +1,6 @@
 // Harness artifact generator and checker: REQ-HRN-005, 006, 015, 027, 041,
-// 043, 046..052, 058, 059, 066, 069, 250..254, 258..261, 265, 268..272, 275,
-// 276, 280, 281, 283, 284 (RFC-0005). Plain Node 26 built-ins only.
+// 043, 046..052, 058, 059, 066, 069, 250..254, 258..261, 265, 268..272, 276,
+// 280, 281, 283, 284, 289 (RFC-0005). Plain Node 26 built-ins only.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { validateGateModes } from '../../agent-gates/src/review.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 
-const ALWAYS_LOADED_SOFT_BUDGET = 24_000;
+const ALWAYS_LOADED_SOFT_BUDGET = 36_000;
 const AGY_RULE_MAX_BYTES = 24_000;
 const AREA_BODY_MAX_CHARS = 4_000;
 const PROFILE_BODY_MAX_CHARS = 2_000;
@@ -1821,7 +1821,7 @@ function checkAlwaysLoadedBudgets(stats: AlwaysLoadedStats, errors: string[]): v
     if (budget.total > ALWAYS_LOADED_SOFT_BUDGET) {
       const fileLines = budget.files.map((f) => `  - ${f.path}: ${f.chars} characters`).join('\n');
       errors.push(
-        `REQ-HRN-275 ${label}: always-loaded context is ${budget.total} characters (soft budget ${ALWAYS_LOADED_SOFT_BUDGET}):\n` +
+        `REQ-HRN-289 ${label}: always-loaded context is ${budget.total} characters (soft budget ${ALWAYS_LOADED_SOFT_BUDGET}):\n` +
           `${fileLines}\n` +
           'Remediation (choose one before merging, keeping every principle statement and decision citation intact):\n' +
           '  1. Move single-area detail into its governing area rule under agents/rules/.\n' +

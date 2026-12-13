@@ -1,5 +1,5 @@
-// Cross-harness hook wiring checks (RFC-0005 REQ-HRN-007, 008, 010, 025, 026,
-// 061, 255, 274, 279, 285..287; D717a-003, D717a-018, D40ff-008). Validates:
+// Cross-harness hook wiring checks (RFC-0005 REQ-HRN-007, 008, 025, 026, 061,
+// 255, 274, 279, 285..287, 290; D717a-003, D717a-018, D40ff-008). Validates:
 // - .claude/settings.json (Claude Code hook wiring, --via claude)
 // - .cursor/hooks.json (Cursor hook wiring, version: 1, --via cursor)
 // - .agents/hooks.json (Antigravity generated hook blocks, --via agy)
@@ -48,7 +48,7 @@ interface BindingSpec {
 }
 
 const CLAUDE_BINDINGS: readonly BindingSpec[] = [
-  { req: 'REQ-HRN-010', event: 'SessionStart', script: 'session-context.ts' },
+  { req: 'REQ-HRN-290', event: 'SessionStart', script: 'session-context.ts' },
   { req: 'REQ-HRN-255', event: 'SubagentStart', script: 'subagent-context.ts' },
   { req: 'REQ-HRN-007', event: 'PreToolUse', script: 'corpus-guard.ts', matcher: ['Write', 'Edit'], requireHook: true, requireOnFailureBlock: true },
   { req: 'REQ-HRN-061', event: 'PreToolUse', script: 'test-first.ts', matcher: ['Write', 'Edit', 'Bash'] },
@@ -56,7 +56,7 @@ const CLAUDE_BINDINGS: readonly BindingSpec[] = [
 ];
 
 const CURSOR_BINDINGS: readonly BindingSpec[] = [
-  { req: 'REQ-HRN-010', event: 'sessionStart', script: 'session-context.ts' },
+  { req: 'REQ-HRN-290', event: 'sessionStart', script: 'session-context.ts' },
   { req: 'REQ-HRN-007', event: 'preToolUse', script: 'corpus-guard.ts', matcher: ['Write'], requireHook: true, requireFailClosed: true },
   { req: 'REQ-HRN-061', event: 'preToolUse', script: 'test-first.ts', matcher: ['Write'] },
   { req: 'REQ-HRN-061', event: 'beforeShellExecution', script: 'test-first.ts' },

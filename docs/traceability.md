@@ -185,7 +185,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-006 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-007 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-008 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
-| REQ-HRN-010 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-011 | 0005 | `tools/agent-hooks/test/format-on-edit.test.ts` |
 | REQ-HRN-012 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/corpus-guard-git.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-013 | 0005 | `tools/md-lint/test/lint-md.test.ts` |
@@ -238,8 +237,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-105 | 0007 | `tools/agent-hooks/test/attest-squash.test.ts` |
 | REQ-HRN-150 | 0014 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-151 | 0014 | `tools/harness-eval/test/status.test.ts` |
+| REQ-HRN-152 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-203 | 0014 | `tools/harness-eval/test/eval.test.ts` |
-| REQ-HRN-204 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-206 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-208 | 0014 | `tools/harness-eval/test/status.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-210 | 0014 | `tools/harness-eval/test/live.test.ts` |
@@ -273,7 +272,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-253 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-254 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-255 | 0005 | `tools/agent-hooks/test/subagent-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
-| REQ-HRN-256 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-258 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-259 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-260 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -287,7 +285,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-270 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-271 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-274 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/credential-guard.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
-| REQ-HRN-275 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-276 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-278 | 0005 | `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-HRN-279 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
@@ -299,7 +296,10 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-285 | 0005 | `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-286 | 0005 | `tools/agent-sync/test/sync.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-287 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
-| REQ-HRN-288 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
+| REQ-HRN-289 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-290 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
+| REQ-HRN-291 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
+| REQ-HRN-292 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-ING-001 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-002 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/router.test.ts` |
 | REQ-ING-003 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/router.test.ts` |

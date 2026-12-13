@@ -68,7 +68,7 @@ export function lintSkills(root: string): { ok: boolean; checks: CR[] } {
   });
   return { ok: checks.every((c) => c.ok), checks };
 }
-export function checkAlwaysLoadedBudget(root: string, budget = 24_000) {
+export function checkAlwaysLoadedBudget(root: string, budget = 36_000) {
   const rd = (r: string) => readIf(path.join(root, r));
   const fOf = (r: string) => (rd(r) === null ? [] : [{ path: r, chars: (rd(r) ?? '').length }]);
   const cnt = (rels: string[], files = rels.flatMap(fOf)) => ({ total: sum(files, (f) => f.chars), files });
@@ -80,7 +80,7 @@ export function checkAlwaysLoadedBudget(root: string, budget = 24_000) {
   };
   const checks = SUPPORTED_HARNESSES.map((h) => {
     const [b, ok, ls] = [budgets[h], budgets[h].total <= budget, budgets[h].files.map((f) => `${f.path}: ${f.chars}`).join(', ')];
-    return chk(`budget:${h}`, ok, 'REQ-HRN-204', `${h} ${b.total}/${budget} (${ls})`, ok ? undefined : BUDGET_ACT);
+    return chk(`budget:${h}`, ok, 'REQ-HRN-152', `${h} ${b.total}/${budget} (${ls})`, ok ? undefined : BUDGET_ACT);
   });
   return { ok: checks.every((c) => c.ok), budgets, checks };
 }
