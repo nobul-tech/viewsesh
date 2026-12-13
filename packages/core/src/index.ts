@@ -14,7 +14,31 @@ export {
   type SplitUsageTotal,
 } from './adapters/claude-code.ts';
 
+export {
+  ANTIGRAVITY_ADAPTER_VERSION,
+  ANTIGRAVITY_FIELD_CATALOG,
+  antigravityAdapter,
+  parseAntigravityArtifact,
+  type AntigravityArtifactInput,
+  type AntigravitySqliteDumpInput,
+} from './adapters/antigravity.ts';
+
 export { CODEX_ADAPTER_VERSION, CODEX_FIELD_CATALOG, codexAdapter, parseCodexJsonl } from './adapters/codex.ts';
+
+export {
+  DEFAULT_SQLITE_WORKER_LIMITS,
+  parseForeignSqliteInWorker,
+  parseForeignSqliteInWorkerSync,
+  type SqliteColumnCell,
+  type SqliteSourceSetBytes,
+  type SqliteTableDump,
+  type SqliteTableRow,
+  type SqliteWorkerFailure,
+  type SqliteWorkerFailureReason,
+  type SqliteWorkerOptions,
+  type SqliteWorkerResult,
+  type SqliteWorkerSuccess,
+} from './ingest/sqlite-worker.ts';
 
 export {
   classifyPath,
