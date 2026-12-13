@@ -170,7 +170,13 @@ const sumN = (a: number | null, b: number | null): number | null => (a === null 
 export function resolveNpmCliPath(nodePath = process.execPath, platform: NodeJS.Platform = process.platform, env: NodeJS.ProcessEnv = process.env): string {
   const p = platform === 'win32' ? path.win32 : path.posix;
   const e = env.npm_execpath && p.isAbsolute(env.npm_execpath) && !/\.(?:cmd|bat)$/i.test(env.npm_execpath) ? env.npm_execpath : null;
-  return e ?? p.resolve(p.dirname(nodePath), platform === 'win32' ? 'node_modules/npm/bin/npm-cli.js' : '../lib/node_modules/npm/bin/npm-cli.js');
+  if (e) return e;
+  const base = p.dirname(nodePath);
+  const cands =
+    platform === 'win32'
+      ? [p.resolve(base, 'node_modules/npm/bin/npm-cli.js')]
+      : [p.resolve(base, '../lib/node_modules/npm/bin/npm-cli.js'), p.resolve(base, '../libexec/lib/node_modules/npm/bin/npm-cli.js')];
+  return (platform === process.platform ? cands.find((c) => fs.existsSync(c)) : undefined) ?? cands[0];
 }
 type CmdO = { nodePath?: string; npmCliPath?: string; platform?: NodeJS.Platform; env?: NodeJS.ProcessEnv };
 export function buildTierCommand(cmd: 'harness:live' | 'harness:eval', s: TierRunSpec, o: CmdO = {}): { command: string; args: string[] } {
@@ -179,7 +185,13 @@ export function buildTierCommand(cmd: 'harness:live' | 'harness:eval', s: TierRu
   return { command: o.nodePath ?? process.execPath, args: cmd === 'harness:eval' && s.compareBase ? [...args, '--compare', s.compareBase] : args };
 }
 export function parseTierMetrics(harness: HarnessId, liveOut: string, evalOut: string, rep = true): TierMetrics {
-  const p = (s: string) => (s.includes('{') ? (JSON.parse(s.slice(s.indexOf('{'))) as Record<string, unknown>) : {});
+  const p = (s: string): Record<string, unknown> => {
+    try {
+      return s.includes('{') ? (JSON.parse(s.slice(s.indexOf('{'))) as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  };
   const [live, ev, arr] = [p(liveOut), p(evalOut), (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])];
   const [hs, sum] = [Array.isArray(live.harnesses) ? (live.harnesses as Record<string, unknown>[]) : [], (ev.summary ?? {}) as Record<string, unknown>];
   const lh = hs.find((x) => x?.harness === harness) ?? (hs.length === 1 ? hs[0] : {});
@@ -217,15 +229,34 @@ function runDefaultTiers(repoRoot: string, spec: TierRunSpec, reportsCostUsd = t
     const pkg = tryJson<{ scripts?: Record<string, string> }>(path.join(wt, 'package.json'));
     if (!pkg?.scripts?.['harness:live'] || !pkg?.scripts?.['harness:eval'])
       return { ok: false, error: 'origin/main lacks harness:live and harness:eval scripts. Land the live/behavioural tier PR or run with --dry-run.' };
-    const outs: Record<string, string> = {};
+    const [outs, errs] = [{} as Record<string, string>, [] as string[]];
+    const hasJson = (s: string) => {
+      try {
+        return s.includes('{') && typeof JSON.parse(s.slice(s.indexOf('{'))) === 'object';
+      } catch {
+        return false;
+      }
+    };
     for (const cmd of ['harness:live', 'harness:eval'] as const) {
       const { command, args } = buildTierCommand(cmd, spec);
       const r = spawnSync(command, args, { cwd: wt, encoding: 'utf8' });
-      if (r.error !== undefined || r.status !== 0)
-        return { ok: false, error: `${cmd} failed for ${spec.harness}: ${(r.stderr ?? '').trim() || r.error?.message || `exit ${r.status}`}` };
-      outs[cmd] = r.stdout ?? '';
+      const out = r.stdout ?? '';
+      if (r.error === undefined && (r.status === 0 || (r.status === 1 && hasJson(out)))) {
+        outs[cmd] = out;
+        if (r.status === 1) errs.push(`${cmd} reported findings for ${spec.harness}`);
+      } else {
+        const metrics = Object.keys(outs).length
+          ? parseTierMetrics(spec.harness, outs['harness:live'] ?? '', outs['harness:eval'] ?? '', reportsCostUsd)
+          : undefined;
+        return {
+          ok: false,
+          error: `${cmd} failed for ${spec.harness}: ${(r.stderr ?? '').trim() || r.error?.message || `exit ${r.status}`}`,
+          ...(metrics ? { metrics } : {}),
+        };
+      }
     }
-    return { ok: true, metrics: parseTierMetrics(spec.harness, outs['harness:live'], outs['harness:eval'], reportsCostUsd) };
+    const metrics = parseTierMetrics(spec.harness, outs['harness:live'] ?? '', outs['harness:eval'] ?? '', reportsCostUsd);
+    return { ok: errs.length === 0, ...(errs.length ? { error: errs.join('; ') } : {}), metrics };
   } finally {
     if (added) gitRun(repoRoot, ['worktree', 'remove', '--force', wt]);
     fs.rmSync(wt, { recursive: true, force: true });
@@ -316,7 +347,7 @@ export function runScheduled(opts: SchedOpts) {
         }
       }
     }
-    if (!opts.dryRun && ran.length > 0 && exitCode === 0) (d.publishResults ?? def.publishResults)(ran, mismatch, metrics);
+    if (!opts.dryRun && ran.length > 0 && (exitCode === 0 || Object.keys(metrics).length > 0)) (d.publishResults ?? def.publishResults)(ran, mismatch, metrics);
     return ret(exitCode, false, false, mismatch);
   } finally {
     if (lock !== null) clearInterval(lock);
@@ -332,9 +363,7 @@ export function runScheduledCli(argv: string[], env: Partial<EnvPaths> & { uid?:
     const commonGitDir = env.commonGitDir ?? (gitRun(repoRoot, ['rev-parse', '--path-format=absolute', '--git-common-dir']).out || path.join(repoRoot, '.git'));
     if (v['print-launchd'] === true) {
       const [{ hour, minute }, nodePath] = [parseAtTime(s('at') ?? '10:17'), env.nodePath ?? process.execPath];
-      const npmRel = process.platform === 'win32' ? 'node_modules/npm/bin/npm-cli.js' : '../lib/node_modules/npm/bin/npm-cli.js';
-      const envNpm = process.env.npm_execpath && path.isAbsolute(process.env.npm_execpath) ? process.env.npm_execpath : null;
-      const npmCliPath = env.npmCliPath ?? envNpm ?? path.resolve(path.dirname(nodePath), npmRel);
+      const npmCliPath = env.npmCliPath ?? resolveNpmCliPath(nodePath);
       const [uid, pathDirs] = [env.uid ?? (typeof process.getuid === 'function' ? process.getuid() : 501), env.pathDirs ?? discoverPathDirs(nodePath)];
       return { exitCode: 0, stdout: renderLaunchd({ repoRoot, commonGitDir, nodePath, npmCliPath, pathDirs, uid, hour, minute }).output, stderr: '' };
     }

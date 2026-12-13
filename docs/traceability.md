@@ -171,7 +171,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-232 | 0014 | `tools/harness-eval/test/live.test.ts` |
 | REQ-HRN-235 | 0014 | `tools/harness-eval/test/eval.test.ts`, `tools/harness-eval/test/live.test.ts` |
 | REQ-HRN-237 | 0014 | `tools/harness-eval/test/live.test.ts` |
-| REQ-HRN-238 | 0014 | `tools/harness-eval/test/status.test.ts` |
+| REQ-HRN-238 | 0014 | `tools/harness-eval/test/scheduled.test.ts`, `tools/harness-eval/test/status.test.ts` |
 | REQ-HRN-239 | 0014 | `tools/harness-eval/test/scheduled.test.ts` |
 | REQ-HRN-240 | 0014 | `tools/harness-eval/test/scheduled.test.ts` |
 | REQ-HRN-241 | 0014 | `tools/harness-eval/test/scheduled.test.ts`, `tools/harness-eval/test/status.test.ts` |

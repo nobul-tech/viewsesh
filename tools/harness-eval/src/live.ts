@@ -52,12 +52,25 @@ export function checkAuthGuard(h: H, o: LiveDeps & { bare?: boolean; repoRoot?: 
     const bad = o.bare ? '--bare' : (BAD_C.find(has) ?? (str(cSet?.apiKeyHelper || rSet?.apiKeyHelper) ? 'apiKeyHelper' : ''));
     const oidc = (x: Rec | null) => /oidc_federation/.test(JSON.stringify([x?.authMode, x?.auth_mode, (x?.profiles as Rec)?.[String(x?.activeProfile)]]));
     if (bad) return f(`${bad} is set`, `Remove/unset ${bad}.`);
-    if (ci && (has('CLAUDE_CODE_OAUTH_TOKEN') || miss.length)) return f(miss.length ? `Missing OIDC: ${miss.join(', ')}` : 'OAUTH_TOKEN set', 'Use CI OIDC.');
-    if (!ci && (has(CI_FED[0]) || oidc(cSet) || oidc(jp(o.claudeConfigPath, '.claude', 'config.json')))) return f('Local OIDC set', 'Unset OIDC.');
+    if (ci && (has('CLAUDE_CODE_OAUTH_TOKEN') || miss.length))
+      return f(
+        miss.length ? `Missing OIDC: ${miss.join(', ')}` : 'CLAUDE_CODE_OAUTH_TOKEN is set in CI',
+        miss.length ? `Set ${miss.join(', ')} for CI OIDC.` : 'Unset CLAUDE_CODE_OAUTH_TOKEN and use CI OIDC.',
+      );
+    if (!ci && (has(CI_FED[0]) || oidc(cSet) || oidc(jp(o.claudeConfigPath, '.claude', 'config.json'))))
+      return f(
+        'Local OIDC federation is set',
+        'Unset ANTHROPIC_FEDERATION_RULE_ID and remove oidc_federation from ~/.claude/settings.json and ~/.claude/config.json.',
+      );
   } else if (h === 'antigravity') {
     const [aSet, aCfg] = [jp(o.agySettingsPath, '.gemini', 'antigravity-cli', 'settings.json'), jp(o.agyConfigPath, '.gemini', 'config', 'config.json')];
     const bad = has('AGY_ADC_AUTH') ? 'AGY_ADC_AUTH' : (aCfg?.userSettings as Rec | undefined)?.enableAdc === true ? 'enableAdc' : '';
-    if (bad || (aSet?.modelProvider ?? o.passedAgySettings?.modelProvider) === 'gemini') return f(`${bad || 'modelProvider'} set`, 'Use sub auth.');
+    const agyBad = bad || (aSet?.modelProvider === 'gemini' || o.passedAgySettings?.modelProvider === 'gemini' ? 'modelProvider=gemini' : '');
+    if (agyBad)
+      return f(
+        `${agyBad} is set`,
+        'Unset AGY_ADC_AUTH, remove modelProvider="gemini" from ~/.gemini/antigravity-cli/settings.json or --settings, and set enableAdc=false in ~/.gemini/config/config.json.',
+      );
   }
   return { ok: true, signInKind };
 }
@@ -89,8 +102,11 @@ function buildTempRepo(repoRoot: S, commit: S): S {
     throw new Error(`git temp repo failed: ${(r.stderr ?? '').trim() || r.error?.message}`);
   }
   gitRun(tmp, ['init', '-q']);
-  const [cli, p] = [path.join(tmp, '.cursor', 'cli.json'), tryJson<{ permissions?: Rec }>(path.join(tmp, '.cursor', 'cli.json'))];
-  if (p?.permissions) fs.writeFileSync(cli, `${JSON.stringify({ ...p, permissions: { ...p.permissions, allow: [] } })}\n`, 'utf8');
+  for (const rel of ['.cursor/cli.json', '.claude/settings.json']) {
+    const fp = path.join(tmp, ...rel.split('/'));
+    const cfg = tryJson<{ permissions?: Rec }>(fp);
+    if (cfg?.permissions) fs.writeFileSync(fp, `${JSON.stringify({ ...cfg, permissions: { ...cfg.permissions, allow: [] } })}\n`, 'utf8');
+  }
   return tmp;
 }
 async function withOidc<T>(on: boolean, env: Env, d: LiveDeps, fn: (f?: S) => T | Promise<T>): Promise<T> {
@@ -102,13 +118,17 @@ async function withOidc<T>(on: boolean, env: Env, d: LiveDeps, fn: (f?: S) => T 
     const r = !d.fetchOidcToken && url && t ? await fetch(url, { headers: { Authorization: `bearer ${t}` } }) : null;
     const tok = d.fetchOidcToken ? await d.fetchOidcToken('https://api.anthropic.com') : r?.ok ? ((await r.json()) as { value?: unknown }).value : null;
     if (!str(tok)) throw new Error(`OIDC failed (${r ? r.status : 'missing env'}).`);
-    if (open) fs.writeFileSync(file, `${tok}\n`, { mode: 0o600 });
+    if (open) {
+      fs.writeFileSync(`${file}.tmp`, `${tok}\n`, { mode: 0o600 });
+      fs.renameSync(`${file}.tmp`, file);
+    }
   };
   await wr();
   const timer = setInterval(() => void wr().catch(() => {}), d.oidcRefreshMs ?? 120_000).unref();
   return Promise.resolve(fn(file)).finally(() => {
     open = false;
     clearInterval(timer);
+    fs.rmSync(`${file}.tmp`, { force: true });
     fs.rmSync(file, { force: true });
   });
 }
@@ -120,6 +140,7 @@ function mkRep(h: H, v: S, m: S, r: boolean, p: LiveProbeResult[], u: number, t:
 export async function runLive(opts: RunO): Promise<{ exitCode: number; report: LiveReport; stderr: S }> {
   const [cfg, d, env] = [loadModelsConfig(opts.modelsPath ?? DEFAULT_MODELS_PATH), opts.deps ?? {}, opts.deps?.env ?? process.env];
   const [targets, stamp, ci] = [normalizeHarnessFilter(opts.harness), (d.now ?? (() => new Date()))().toISOString(), d.ci ?? env.GITHUB_ACTIONS === 'true'];
+  if (opts.commit?.startsWith('-')) throw new Error(`Invalid --commit "${opts.commit}".`);
   const commit = gitRun(opts.repoRoot, ['rev-parse', '--verify', `${opts.commit ?? 'HEAD'}^{commit}`]).out || opts.commit || 'HEAD';
   const [signInKind, runId]: [SI, S] = [ci ? 'oidc-federation' : 'subscription', `live-${stamp.replace(/\D/g, '').slice(0, 14)}`];
   const [rBud, mBud, recPath] = [opts.budgetUsd ?? null, opts.monthlyBudgetUsd ?? null, path.join(opts.commonGitDir, 'viewsesh/harness-eval/live-runs.json')];
