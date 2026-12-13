@@ -3,6 +3,57 @@
 Where work stands: each entry lists done, next and blocked. Entry order
 and when to add one: [docs/AGENTS.md](AGENTS.md).
 
+## 2026-12-13: session 00401494 (session commander 65ce)
+
+- **Done:**
+  - Picked up session 717a's handoff in Claude Code.
+  - RFI 65ce-1 answered and recorded as `D65ce-006`. v0.1 note: the CLI
+    already ingests one file (`viewsesh ingest <file>`), and the v0.2
+    single-file RFC work specifies it.
+  - Filed aitools issue nobul-tech/aitools#251 (cross-repo): the delegation
+    read list's full read of the five superpowers skills.
+  - Launched missions 65ce-1 (717a-58), 65ce-2 (717a-57) and 65ce-3
+    (717a-56) in parallel under the 65ce delegation contract, which has
+    every delegate read the five superpowers skills and pass the contract
+    down.
+  - Mission 65ce-2 (717a-57): recorded `D65ce-001` to `006`
+    (`docs/decisions.md` v1.49, `docs/design-principles.md` v1.41) and
+    returned `F-ING-006` to `failing` (`D65ce-005`), leaving 43 passing and
+    73 failing of 116 features.
+- **Next** (handoff 717a section 3, whose items 8 and 9 are done above):
+  1. Wave 5F-5a (`v0.1`), once Wave 5F-4 (mission 65ce-3) merges: first
+     the folder ingest path for drops and File > Add Folder… with the Ingest
+     dialog (`F-UI-001`, `D65ce-001`); then the utility, search and index
+     workers and their main-process hosts, the E2E runner, the real
+     `utilityProcess.fork` and `autoUpdater` wiring with
+     `cleanupStaleUpdates` (`F-SEC-300`, `F-SEC-304`), the 5F-1 protocol
+     and settings fixes, the dialogs moved out of 5F-4, and the real bundled
+     documents with build-time rendering (`D65ce-004`).
+  2. Wave 5F-5b (`v0.1`): the ten Playwright, axe-core and pdfjs E2E suites
+     behind most `F-UI-*`, `F-EXP-*` and `F-SRC-*` features.
+  3. Wave 5F-6 (`v0.1`): Electron Forge `8.0.1`, nine `@electron/fuses` and
+     `forge.config.ts`, started no earlier than `2027-01-07` (`D717a-014`).
+  4. `lefthook` `2.2.1` to `2.2.4` (`v0.1`), no earlier than `2026-12-26`,
+     with its `allowScripts` entry in root `package.json`.
+  5. Before the v0.1 release: the maintainer's offline release signing key
+     replaces the placeholder Ed25519 update key in a `Signed-off-by` commit
+     (`REQ-SEC-311`).
+  6. Markdown cleanup (`v0.0`): the four `lint:dupes` findings and the
+     `MD060` table findings, which unlock `F-HRN-005`.
+  7. Ingest conformance (`v0.1`): the RFC-0003 conformance runner and
+     property-based tests for `REQ-ING-006`, `008`, `011`, `013`, `026` and
+     `028`, which unlock `F-ING-006` and `F-ING-012`.
+  8. Worktree cleanup (`v0.0`, `D65ce-003`): remove merged missions'
+     worktrees now and each in-flight one after its pull request merges.
+  9. RFC work for v0.2 (`D65ce-001`, `002`, `006`): single-file import in
+     RFC-0001, 0011 and 0003, and Cursor Agents and IDE sessions in RFC-0003
+     or a new RFC, each requirement targeted `v0.2`.
+  10. Review follow-ups (`v0.1`): per-node `syntax` ranges in
+      `parseContentAst`, transcript-derived labels in `session-view.ts`, the
+      `workflows.ts` permission message and `harness-eval.yml`'s
+      `models.json` change detection.
+- **Blocked:** none.
+
 ## 2026-12-12 to 2026-12-13: session 27fe3bd6 (session commander 717a)
 
 - **Done:**
@@ -136,29 +187,65 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       and `apps/*/test/` test globs into root `package.json`, implemented the
       Electron main-process security shell and hardened preload drop bridge,
       and promoted `F-SEC-350` to `passing` in `docs/features.json`.
-  - Mission 717a-50-features-and-progress-consolidation: audited all 80
-    failing features in `docs/features.json` against live passing tests,
-    entry points and CI workflows on `main` (`cfd0762`) under `P8`, promoting
-    7 fully proved features (`F-SEC-151`, `F-BLD-068`, `F-BLD-081`,
-    `F-BLD-091`, `F-ING-006`, `F-SEC-100`, `F-CLI-100`) to `passing` (43
-    passing, 73 failing; 116 total; 684 of 1,397 active Accepted-RFC
-    requirements traced to tests).
+  - Mission 717a-50-features-and-progress-consolidation (PR #124, `7ebe96d`):
+    audited all 80 failing features in `docs/features.json` against live
+    passing tests, entry points and CI workflows on `main` (`cfd0762`) under
+    `P8`, promoting 7 fully proved features (`F-SEC-151`, `F-BLD-068`,
+    `F-BLD-081`, `F-BLD-091`, `F-ING-006`, `F-SEC-100`, `F-CLI-100`) to
+    `passing` (43 passing, 73 failing; 116 total; 684 of 1,397 active
+    Accepted-RFC requirements traced to tests).
+  - Wave 5F-2, Wave 5F-3 and follow-up closures merged on `main` (PRs #123,
+    #125, #126, #131 to #133; 54 PRs merged through `5e8f179`):
+    - #123 (`cf59e24`, 717a-49 follow-up): used host platform and OS paths in
+      desktop security tests (`Fixes #122`).
+    - #125 (`b78ec80`, 717a-54): wired harness-native blob hash verification
+      (`REQ-ING-016`, `017`, `REQ-PRV-028`) into `verifyLibrary` and
+      `viewsesh verify`.
+    - #126 (`bff7279`, 717a-53): wired `harness-status` in `harness-eval.yml`
+      (`D717a-017` Plan B) and non-blocking `harness-review` in `release.yml`,
+      promoting `F-HRN-238` to `passing` (44 passing, 72 failing); live
+      `harness-status` opened RFC-0014 issues `#127` to `#130` (overdue Claude
+      Code, Cursor and Antigravity evaluations plus harness review due
+      `2026-12-13`).
+    - #131 (`6b11c80`, 717a-51): implemented Wave 5F-2 RFC-0010 isolated
+      update worker, verifier, scheduler, installer, placeholder key record
+      and `REQ-SEC-309` Biome lint rules (23 desktop update unit tests and 2
+      `repo-check` lint-fixture tests).
+    - #132 (`6c545b8`, 717a-55): registered `export.failed`,
+      `search.completed` and `index.set-aside` log events in `@viewsesh/core`
+      and wired CLI `ProductLogger` callbacks.
+    - #133 (`5e8f179`, 717a-52): implemented Wave 5F-3 desktop renderer core
+      (`render-value`, `content-ast`, `content-renderer`, `session-view`,
+      `provenance-band`) with 16 unit tests.
+  - Mission 717a-57-features-and-progress-consolidation-2 (shipped in
+    session 65ce, entry above): audited the 72 failing features in
+    `docs/features.json` on `5e8f179` under `P8` and promoted none (44
+    passing, 72 failing; 116 total), recording factual notes on `F-ING-012`,
+    the RFC-0010 update features, the renderer and logging.
 - **Next:**
-  1. Complete remaining Wave 5F `apps/desktop` UI views, renderer, export UI
-     and Playwright HTML checks (`F-EXP-203`, `F-EXP-212`), update process
-     and E2E suites (`@viewsesh/core`, `@viewsesh/cli` and Wave 5F-1 desktop
-     security shell are built).
-  2. Close remaining tooling and test-coverage gaps (`npm run verify` for
-     `F-HRN-060`, `harness-status` and `harness-review` workflow jobs for
-     `F-HRN-238`, `viewsesh verify` adapter blob checks for `F-ING-012`,
-     PR-range `trailers` for `F-BLD-054`, `gates.yml` and `ci.yml` `check`
-     job for `F-BLD-050`, and remaining partially tested core and CLI
-     requirements).
-  3. Clear repository-wide `lint:dupes` (4 pre-existing sentences) and
-     `lint:md` findings for `F-HRN-005`, and apply live
-     `npm run repo:settings` post-merge to sync repository labels.
-- **Blocked:** None (RFIs `717a-7` to `10` settled as `D717a-012` to `017` in
-  PR #96).
+  1. Complete Wave 5F-4 desktop UI screens, accessibility and theme tokens
+     (`v0.1`, in flight under `717a-56-wave5f4-desktop-ui-screens-a11y`),
+     followed by Wave 5F-5a and 5F-5b (`v0.1`) live Electron IPC,
+     `utilityProcess` and `configureHostResolver` wiring, startup
+     `cleanupStaleUpdates` (`REQ-SEC-316`), export dialog, Playwright HTML
+     checks (`F-EXP-203`, `F-EXP-212`) and E2E suites (`F-UI-*`, `F-UPD-*`,
+     `F-SEC-300`, `F-SEC-304`, `F-SEC-001`).
+  2. Schedule-gated `v0.1` milestones (`D7141-094`, `D717a-005`): upgrade
+     `lefthook@2.2.4` on or after `2026-12-26` (`v0.1`), and execute Wave
+     5F-6 desktop packaging with Electron Forge `8.0.1` and 9
+     `@electron/fuses` on or after `2027-01-07` (`v0.1`).
+  3. Work through live RFC-0014 `harness-status` issues `#127` to `#130`
+     (`v0.0`): run scheduled local Claude Code, Cursor and Antigravity
+     evaluations and complete the `2026-12-13` harness review.
+  4. Close remaining tooling and coverage gaps: `npm run verify` (`F-HRN-060`,
+     `v0.0`), PR-range `trailers` (`F-BLD-054`, `v0.0`), `gates.yml` and
+     `ci.yml` `check` job (`F-BLD-050`, `v0.0`), repository-wide `lint:dupes`
+     (4 pre-existing sentences) and `lint:md` findings (`F-HRN-005`, `v0.0`),
+     and remaining partially tested core, logging (`F-LOG-001`) and CLI
+     requirements (`v0.1`).
+- **Blocked:** Schedule-gated (`v0.1`): `lefthook@2.2.4` awaits `2026-12-26`,
+  and Wave 5F-6 Electron Forge `8.0.1` plus 9 `@electron/fuses` packaging
+  awaits `2027-01-07` (`D7141-094`, `D717a-005`).
 
 ## 2026-12-11: session 893905db (session commander 40ff)
 
