@@ -408,3 +408,99 @@ test('REQ-BLD-131 rejects unmapped Action pin, missing Node timestamp, and young
   );
   assert.equal(rMaj.exitCode, 1);
 });
+
+test('REQ-BLD-130 verifies first-install young approved package publisher against newest 30-day same-major baseline and fails closed otherwise', async (t) => {
+  const pins = JSON.parse(baseFiles()['.github/tool-pins.json']) as { approvedPackages: Record<string, string> };
+  pins.approvedPackages.electron = REC('electron');
+  const setup = makeGitRepo(t, {
+    '.github/tool-pins.json': JSON.stringify(pins),
+    [REC('electron')]: '# Electron\n\n## Platforms\n\nTested on macOS, Windows, and Linux.\n',
+  });
+  const base = setup.head;
+  const write = (rel: string, body: string): void => {
+    const abs = path.join(setup.repo, ...rel.split('/'));
+    fs.writeFileSync(abs, body, 'utf8');
+  };
+  write('package.json', JSON.stringify({ name: '@viewsesh/repo', packageManager: 'npm@12.2.2', devDependencies: { yaml: '2.9.0', electron: '45.6.2' } }));
+  write('package-lock.json', lockJson({ yaml: '2.9.0', electron: '45.6.2' }, { yaml: '2.9.0', 'helper-dep': '1.0.0', electron: '45.6.2' }));
+  git(setup.repo, ['add', '.']);
+  git(setup.repo, ['commit', '-m', 'chore: add electron 45.6.2']);
+  const ctx: RepoCtx = { repo: setup.repo, base, head: git(setup.repo, ['rev-parse', 'HEAD']) };
+  const prBody = 'Security fix for electron 45.6.2 per D7141-070 https://github.com/electron/electron/releases/tag/v45.6.2';
+  const emptyAdv: Routes = {
+    [`${GH}/advisories?ecosystem=npm&affects=electron`]: { body: [] },
+    'https://api.osv.dev/v1/query': { body: {} },
+  };
+  const timeline = {
+    '44.9.0': '2026-09-01T00:00:00Z',
+    '45.5.0': '2026-10-01T00:00:00Z',
+    '45.6.0': '2026-11-01T00:00:00Z',
+    '45.6.1': '2026-12-01T00:00:00Z',
+    '45.6.2': YOUNG_ISO,
+  };
+
+  // (a) First-install <30d approved package without SLSA provenance passes when maintainer matches newest >=30d same-major baseline (45.6.0).
+  const rMatch = await run(
+    ctx,
+    {
+      ...emptyAdv,
+      [`${NPM}/electron`]: pack('electron', timeline, {
+        '44.9.0': m('legacy-bot'),
+        '45.5.0': m('former-bot'),
+        '45.6.0': m('electron-bot'),
+        '45.6.1': m('young-bot'),
+        '45.6.2': m('electron-bot'),
+      }),
+    },
+    prBody,
+  );
+  assert.equal(rMatch.exitCode, 0, rMatch.violations.join('\n'));
+
+  // (b) Non-overlapping maintainer against newest >=30d same-major baseline fails closed (both stranger and rotated-out older >=30d maintainer).
+  const rStranger = await run(
+    ctx,
+    {
+      ...emptyAdv,
+      [`${NPM}/electron`]: pack('electron', timeline, {
+        '45.5.0': m('former-bot'),
+        '45.6.0': m('electron-bot'),
+        '45.6.1': m('stranger'),
+        '45.6.2': m('stranger'),
+      }),
+    },
+    prBody,
+  );
+  assert.equal(rStranger.exitCode, 1);
+  assert.ok(rStranger.violations.some((v) => v.includes('electron') && /publisher unverified/i.test(v)));
+
+  const rRotated = await run(
+    ctx,
+    {
+      ...emptyAdv,
+      [`${NPM}/electron`]: pack('electron', timeline, {
+        '45.5.0': m('former-bot'),
+        '45.6.0': m('electron-bot'),
+        '45.6.2': m('former-bot'),
+      }),
+    },
+    prBody,
+  );
+  assert.equal(rRotated.exitCode, 1);
+  assert.ok(rRotated.violations.some((v) => v.includes('electron') && /publisher unverified/i.test(v)));
+
+  // (c) No >=30d version on the same major line fails closed even if an older major (>=30d) and a <30d same-major version match maintainers.
+  const rNoBaseline = await run(
+    ctx,
+    {
+      ...emptyAdv,
+      [`${NPM}/electron`]: pack(
+        'electron',
+        { '44.9.0': OLD_ISO, '45.6.1': '2026-12-01T00:00:00Z', '45.6.2': YOUNG_ISO },
+        { '44.9.0': m('electron-bot'), '45.6.1': m('electron-bot'), '45.6.2': m('electron-bot') },
+      ),
+    },
+    prBody,
+  );
+  assert.equal(rNoBaseline.exitCode, 1);
+  assert.ok(rNoBaseline.violations.some((v) => v.includes('electron') && /publisher unverified/i.test(v)));
+});
