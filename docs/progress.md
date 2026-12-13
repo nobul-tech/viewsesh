@@ -32,7 +32,7 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - #139 (`2c0b978`, mission 65ce-6): research note
     `docs/research/65ce-6-hidden-characters.md` on hidden bidirectional and
     zero-width code points (`D65ce-012`).
-  - #140 (mission 65ce-4): recorded `D65ce-007` to `012`
+  - #140 (`525377b`, mission 65ce-4): recorded `D65ce-007` to `012`
     (`docs/decisions.md` v1.50, `docs/design-principles.md` v1.42) and
     raised by 50% every context budget whose use was within 10% of its cap
     (`D65ce-011`): always-loaded text 24,000 to 36,000 characters (RFC-0005
@@ -40,6 +40,13 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     10,000 to 15,000 characters (`REQ-HRN-290` to `292`), and the profiles
     `rfc-writer` 400,000 to 600,000, `code-agent` 240,000 to 360,000 and
     `session-commander` 180,000 to 270,000.
+  - #141 (mission 65ce-4 follow-up): `D65ce-013` (placeholder files count
+    toward a budget being hit) raises `doc-reviewer` 200,000 to 300,000,
+    `mission-commander` 300,000 to 450,000, `researcher` 150,000 to 225,000
+    and `code-reviewer` 120,000 to 180,000 (RFC-0005 v1.16), and
+    `session-context` prints failing features before the progress entry, so
+    a cut at its 14,700-character point drops progress text
+    (`REQ-HRN-290`).
 - **Next** (handoff 717a section 3, whose items 8 and 9 are done above):
   1. Wave 5F-5a (`v0.1`), once Wave 5F-4 (mission 65ce-3) merges: first
      the folder ingest path for drops and File > Add Folder… with the Ingest
@@ -90,6 +97,10 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       the strategies of research note 65ce-6 (RFIs 65ce-6-1 and 6-2).
   15. RFC-0007 `commit-msg` hook (`v0.1`, `REQ-HRN-018`): fill the
       attestation trailers that agents write by hand today (mission 65ce-5).
+  16. Short progress entries (`v0.0`): a guideline for `docs/AGENTS.md`'s
+      `progress.md` row so a session's entry stays within what
+      `session-context` prints whole; it needs a decision first, because
+      D7141-073 sets only when entries update.
 - **Blocked:** none.
 
 ## 2026-12-12 to 2026-12-13: session 27fe3bd6 (session commander 717a)

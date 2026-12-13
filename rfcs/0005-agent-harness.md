@@ -8,6 +8,19 @@
 
 Versions:
 
+- v1.16 (2026-12-13, mission 65ce-4-budgets-and-decisions), by pull request
+  (D7141-056); no requirement row changes (D7141-041):
+  - Raises the `mission-commander`, `doc-reviewer`, `researcher` and
+    `code-reviewer` profile budgets from 300,000, 200,000, 150,000 and
+    120,000 to 450,000, 300,000, 225,000 and 180,000 characters under
+    D65ce-013, which counts placeholder files toward "being hit" and
+    amends D65ce-011 for these four ("Context profiles": the profile
+    table, the budget-derivation table and the paragraph after it).
+  - Orders `session-context`'s top-level output so the failing features
+    print before the latest progress entry, and a cut at REQ-HRN-290's cap
+    drops progress text while the failing features stay whole (Hooks, Test
+    plan; Session Commander ruling on RFI 65ce-4-2).
+  - Adds the v1.16 list to "Changes other documents need".
 - v1.15 (2026-12-13, mission 65ce-4-budgets-and-decisions), by pull request
   (D7141-056); earlier accepted requirements stay frozen (D7141-041), and
   new IDs start at REQ-HRN-289. Each context-size budget within 10% of its
@@ -317,6 +330,9 @@ The RFC also follows:
   output to 15,000, and the `session-commander`, `rfc-writer` and
   `code-agent` profiles to 270,000, 600,000 and 360,000; limits a harness
   imposes stay as they are.
+- D65ce-013: files a profile's placeholders resolve to count toward
+  "being hit"; `doc-reviewer` rises to 300,000, `mission-commander` to
+  450,000, `researcher` to 225,000 and `code-reviewer` to 180,000.
 
 v1.6 answers the commander's questions of 2026-12-09: "as/when we start
 building with agents, how do we ensure that their work adhers to our
@@ -827,12 +843,12 @@ What each role needs, and so what it reads:
 | Profile | Always loaded | Added by a hook | Added by an area rule | Read in full | Searched on demand | Budget | Claude Code | Cursor | Antigravity |
 |---------|---------------|-----------------|-----------------------|--------------|--------------------|-------:|-------------|--------|-------------|
 | `session-commander` | root guides, principles | `session-context`: failing features, latest progress entry, profiles | each file's area rule and guide; `rfcs.md` when it edits an RFC | `docs/decisions.md`, `docs/engineering/rfc-summary.md`, `docs/engineering/agentic-development.md`, RFC-0000, `rfcs/README.md` | RFCs by section and ID, `docs/progress.md` history, research, `docs/features.json` | 270,000 | session at the root; `session-context`; the root `AGENTS.md` names the profile once D7141-151 ends | `sessionStart`; in a cloud agent, which has none, the root `AGENTS.md` | `SessionStart` (`conversationId === rootConversationId`) and `AGENTS.md` + `always_on` principles |
-| `mission-commander` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | as it reads files | `{brief}`, `docs/decisions.md`, `rfc-summary.md`, RFC-0000, `rfcs/README.md`, `{named}` RFCs | other RFCs by section and ID, research, `docs/progress.md` | 300,000 | Agent-tool delegate: the delegation prompt; `subagent-context` | subagent: its parent's prompt alone | `invoke_subagent`: parent prompt + inherited `AGENTS.md`/`always_on` + `SessionStart` `subagent-context` (REQ-HRN-279) |
+| `mission-commander` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | as it reads files | `{brief}`, `docs/decisions.md`, `rfc-summary.md`, RFC-0000, `rfcs/README.md`, `{named}` RFCs | other RFCs by section and ID, research, `docs/progress.md` | 450,000 | Agent-tool delegate: the delegation prompt; `subagent-context` | subagent: its parent's prompt alone | `invoke_subagent`: parent prompt + inherited `AGENTS.md`/`always_on` + `SessionStart` `subagent-context` (REQ-HRN-279) |
 | `rfc-writer` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | `rfcs.md` and `rfcs/AGENTS.md` | `{rfc}`, RFC-0000, `rfcs/TEMPLATE.md`, `rfcs/README.md`, `docs/decisions.md`, `rfc-summary.md`, `{brief}`, the sections it changes in other RFCs | the RFCs its RFC links and is linked by; research its RFC cites | 600,000 per RFC | the prompt; `rfcs.md` by `paths` | the prompt; `rfcs.mdc` by `globs` where it reaches a subagent (RFC-0014 open probe) | the prompt (`agents/prompts/rfc-writer.md`); `.agents/rules/rfcs.md` (`trigger: model_decision`) |
 | `code-agent` | root guides, principles | `session-context` or `subagent-context` | its area's rule and directory guide | `{area}`, `{brief}`, its execution plan | `docs/decisions.md` by the IDs its rule names, `docs/features.json`, other RFCs by ID | 360,000 per area | the area rule by `paths`; the prompt | the `.mdc` rule by `globs`; a subagent's prompt | `.agents/rules/<area>.md` (`trigger: model_decision`); the prompt |
-| `code-reviewer` | root guides, principles | `subagent-context` (with its profile path in Claude Code; fixed paths in Antigravity) | the rules of the paths the diff touches, from the base commit | `{diff}`, `REVIEW.md`, `agents/hard-rules.json`, the claimed requirements and their Design sections, agentic development sections D, G, H and I, `docs/methodology.md` for acquisition, hashing, time, dedup or export | decisions the requirements cite, by ID | 120,000 | generated subagent: prompt, then profile (REQ-HRN-283) | generated subagent: prompt, then profile (REQ-HRN-283) | generated `.agents/agents/code-reviewer.md` (`tools` read-only) with profile (REQ-HRN-271, 283) |
-| `doc-reviewer` | root guides, principles | `subagent-context` (with its profile path in Claude Code; fixed paths in Antigravity) | its file's directory guide | `{file}` | the sections it links; canonical homes, by key terms | 200,000 | generated subagent: prompt, then profile (REQ-HRN-283) | generated subagent: prompt, then profile (REQ-HRN-283) | generated `.agents/agents/doc-reviewer.md` (`tools` with `edit_file`) with profile (REQ-HRN-271, 283) |
-| `researcher` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | as it reads files | `{brief}`, `docs/research/README.md`, `{named}` notes and sections | other notes, RFCs and decisions by ID; web pages through a browser | 150,000 | the prompt | the prompt | the prompt + `SessionStart` `subagent-context` (REQ-HRN-279) |
+| `code-reviewer` | root guides, principles | `subagent-context` (with its profile path in Claude Code; fixed paths in Antigravity) | the rules of the paths the diff touches, from the base commit | `{diff}`, `REVIEW.md`, `agents/hard-rules.json`, the claimed requirements and their Design sections, agentic development sections D, G, H and I, `docs/methodology.md` for acquisition, hashing, time, dedup or export | decisions the requirements cite, by ID | 180,000 | generated subagent: prompt, then profile (REQ-HRN-283) | generated subagent: prompt, then profile (REQ-HRN-283) | generated `.agents/agents/code-reviewer.md` (`tools` read-only) with profile (REQ-HRN-271, 283) |
+| `doc-reviewer` | root guides, principles | `subagent-context` (with its profile path in Claude Code; fixed paths in Antigravity) | its file's directory guide | `{file}` | the sections it links; canonical homes, by key terms | 300,000 | generated subagent: prompt, then profile (REQ-HRN-283) | generated subagent: prompt, then profile (REQ-HRN-283) | generated `.agents/agents/doc-reviewer.md` (`tools` with `edit_file`) with profile (REQ-HRN-271, 283) |
+| `researcher` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | as it reads files | `{brief}`, `docs/research/README.md`, `{named}` notes and sections | other notes, RFCs and decisions by ID; web pages through a browser | 225,000 | the prompt | the prompt | the prompt + `SessionStart` `subagent-context` (REQ-HRN-279) |
 
 The budgets, in characters, come from the files' sizes at `ce3e010`
 (2026-12-10), before v1.7's own growth, counting what is fixed or
@@ -840,17 +856,18 @@ resolved and leaving room for what the delegating agent adds. With v1.7,
 RFC-0005 is about 107,000 and the decision log about 57,800, so the
 harness resolution is about 180,000 and the `session-commander` total
 about 140,100, each still under its budget. The Budget column gives each
-budget as v1.15 sets it (D65ce-011), and Room is counted against it:
+budget as v1.16 sets it (D65ce-011, D65ce-013), and Room is counted
+against it:
 
 | Profile | Counted | Total | Budget | Room |
 |---------|---------|------:|-------:|------|
 | `session-commander` | decisions 56,265; summary cap 40,000; agentic development 37,024; RFC-0000 2,495; index 2,855 | 138,639 | 270,000 | 131,361 at `ce3e010` (102,441 at `e3a9fdb`), for the decision log's growth |
-| `mission-commander` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; index 2,855 | 101,615 | 300,000 | 198,385 at `ce3e010` for the largest RFC (RFC-0012, 168,730) and a 29,655-character brief; at `e3a9fdb` RFC-0008 alone (272,208) passes the 173,576 left |
+| `mission-commander` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; index 2,855 | 101,615 | 450,000 | 348,385 at `ce3e010` for the largest RFC (RFC-0012, 168,730) and its brief; 51,368 at `e3a9fdb` with RFC-0008 (272,208) named |
 | `rfc-writer` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; template 1,189; index 2,855; its RFC, at most RFC-0012's 168,730 | 271,534 | 600,000 | 328,466 at `ce3e010` (200,179 at `e3a9fdb` for RFC-0008), for its brief and the sections it changes |
 | `code-agent` | its area's specification, largest for search: RFC-0012 168,730 and research 7141-61 37,106 | 205,836 | 360,000 | 154,164 at `ce3e010` (122,775 at `e3a9fdb` for `search`), for its plan and brief |
-| `code-reviewer` | agentic development D, G, H and I 13,651; methodology 17,877; `REVIEW.md` and `hard-rules.json`, estimated at 11,000 until generated | 42,528 | 120,000 | 77,472: a 400-line diff (about 40,000) and the claimed requirements' sections |
-| `doc-reviewer` | the file under review, at most RFC-0012's 168,730 | 168,730 | 200,000 | 31,270 at `ce3e010` (RFC-0008, 272,208 at `e3a9fdb`, is 72,208 over), for linked sections |
-| `researcher` | research index 19,928 | 19,928 | 150,000 | 130,072: research 7141-71 and 7141-61 together are 119,095 |
+| `code-reviewer` | agentic development D, G, H and I 13,651; methodology 17,877; `REVIEW.md` and `hard-rules.json`, estimated at 11,000 until generated | 42,528 | 180,000 | 137,472 at `ce3e010`: a 400-line diff (about 40,000) and the claimed requirements' sections; at `525377b` the review of PR #140 (39,270 plus a 181,797-character diff with context) reached 221,067 |
+| `doc-reviewer` | the file under review, at most RFC-0012's 168,730 | 168,730 | 300,000 | 131,270 at `ce3e010` (27,792 at `e3a9fdb` for RFC-0008, 272,208), for linked sections |
+| `researcher` | research index 19,928 | 19,928 | 225,000 | 205,072 at `ce3e010`: research 7141-71 and 7141-61 together are 119,095; 80,268 at `e3a9fdb` with both named (119,109) |
 
 The other area resolutions are smaller, each counted as the whole RFCs
 its rule's row names (an upper bound until the rules name sections):
@@ -868,14 +885,19 @@ At `e3a9fdb` (2026-12-13), `docs/engineering/context-profiles.md` gave
 three totals within 10% of their budgets: `session-commander` 167,559 of
 180,000, `rfc-writer` 399,821 of 400,000 (RFC-0008) and `code-agent`
 237,225 of 240,000 (`search`). D65ce-011 raises each by 50%, to 270,000,
-600,000 and 360,000, and keeps the other four budgets. Their generated
-totals leave out the placeholders the delegating agent fills:
-`mission-commander` 126,424 of 300,000 before its `{named}` RFCs, and
-`doc-reviewer` 0 of 200,000 before its `{file}`. Counted as the table
-above counts them, a review of RFC-0008 (272,208 characters at `e3a9fdb`)
-passes `doc-reviewer`'s 200,000, and `mission-commander` naming RFC-0008
-reaches 398,632 of 300,000. The largest budget, 600,000, is about 53% of
-D7141-074's set.
+600,000 and 360,000. The generated totals leave out the placeholder files
+the delegating agent fills, and D65ce-013 counts them toward "being hit":
+counted as the table above counts them, a review of RFC-0008 (272,208
+characters at `e3a9fdb`) passed `doc-reviewer`'s 200,000, and
+`mission-commander` (126,424 before its `{named}` RFCs) naming RFC-0008
+reached 398,632 of 300,000, and `researcher` (25,623 before its `{named}`
+notes) naming research 7141-71 and 7141-61 reached 144,732 of 150,000. At
+`525377b`, `code-reviewer` (39,270 before its `{diff}`) reviewing PR #140,
+whose diff with context is 181,797 characters, reached 221,067 of 120,000.
+D65ce-013 raises those four by 50%, to 300,000, 450,000, 225,000 and
+180,000, so every profile's budget has risen under D65ce-011 or D65ce-013.
+A review of a diff as large as PR #140's still passes 180,000 by 41,067.
+The largest budget, 600,000, is about 53% of D7141-074's set.
 
 **Profile files.** `agents/profiles/<profile>.md` holds a profile
 (REQ-HRN-250): frontmatter `profile`, `description`, `read-full` and
@@ -1239,7 +1261,11 @@ the values"), lists the context profiles (REQ-HRN-291), surfaces overdue
 REQ-HRN-151, D717a-003) and runs a fast (`<10 ms`) dependency check
 (REQ-HRN-292, D717a-019). Its whole top-level output stays under 15,000
 characters (REQ-HRN-290, D65ce-011): text that would reach the cap is cut
-to fit and ends with a truncation marker. At `e3a9fdb` the output reached
+to fit and ends with a truncation marker. It prints the failing features
+before the latest progress entry, so while the sections up to the failing
+features fit under the cap, a cut falls in the progress entry and the
+failing features agents act on stay whole (v1.16; the Session Commander's
+ruling on RFI 65ce-4-2). At `e3a9fdb` the output reached
 its 9,800-character cut point under the 10,000 cap; with v1.15 it reaches
 its new 14,700-character cut point (measured by mission
 65ce-4-budgets-and-decisions with `tools/agent-hooks/src/session-context.ts`
@@ -1737,6 +1763,21 @@ pull request; D65ce-011):
 - `docs/features.json`: features for REQ-HRN-289 to 292, `failing` until
   their tests pass.
 
+Made alongside v1.16 (mission 65ce-4-budgets-and-decisions, in the same
+pull request; D65ce-013):
+
+- `docs/decisions.md` records D65ce-013, and `docs/design-principles.md`
+  P16 cites it (D7141-050), its v1.42 entry moved to
+  `docs/design-principles-history.md`.
+- `agents/profiles/mission-commander.md`, `doc-reviewer.md`,
+  `researcher.md` and `code-reviewer.md`: `budget` 450,000, 300,000,
+  225,000 and 180,000; regenerated `docs/engineering/context-profiles.md`,
+  `docs/engineering/rfc-summary.md` and the generated `doc-reviewer` and
+  `code-reviewer` subagents.
+- `tools/agent-hooks/src/session-context.ts` and its tests: the failing
+  features print before the latest progress entry (REQ-HRN-290).
+- `docs/progress.md`: the follow-up's entry.
+
 ## Alternatives
 
 - Symlinked guides: rejected; unreliable on Windows checkouts.
@@ -1858,7 +1899,7 @@ fulfils is proved by its behavioural cases.
 | Unit: generator golden files and `--check` drift detection, a hand-added file with no source in `.claude/agents/` included; both reviewers' subagents included; a rule whose path pattern holds a brace expansion fails and is named | REQ-HRN-005, 006, 015, 027, 041, 043 |
 | Integration: the code reviewer, run headless over a throwaway repository and a commit range with one passing and one missing requirement test, and a third requirement whose test workspace is absent, leaves the working tree, index and refs unchanged and ends with a `fail` verdict block naming the missing test and reporting the third requirement `followed` | REQ-HRN-045 |
 | Unit: each hook fed recorded input from Claude Code, Cursor and the agent CLI 2.x (emails and paths replaced), asserted on exit code and output; a write to `docs/decisions.md` and one to `docs/design-principles.md` each get the reminder | REQ-HRN-007, 008, 012, 025, 026, 028 |
-| Unit: `session-context` fed recorded Claude Code, Cursor and Antigravity input prints the failing features and the latest progress entry under 15,000 characters with no instruction file repeated; with a progress entry long enough to reach 15,000 characters, its output is cut to fit and ends with the truncation marker | REQ-HRN-290 |
+| Unit: `session-context` fed recorded Claude Code, Cursor and Antigravity input prints the failing features and the latest progress entry under 15,000 characters with no instruction file repeated; with a progress entry long enough to reach 15,000 characters, its output is cut to fit and ends with the truncation marker; the failing features print before the latest progress entry, so with that long entry every failing feature line stays whole and the cut falls in the progress entry | REQ-HRN-290 |
 | Property-based: the corpus guard never allows a generated transcript outside `fixtures/synthetic/`; no hook's log holds a sentinel email or home-directory path planted in generated input | REQ-HRN-007, 032, 044 |
 | CI matrix (macOS, Windows, Linux): all of the above | REQ-HRN-011 |
 | CI: markdownlint, `lint:dupes`, PR-body review check; a generated release-tool pull request whose only unlisted Markdown file is `CHANGELOG.md` passes, and the same file in a person's pull request fails; a generated subagent that repeats its saved prompt passes `lint:dupes`; a pull request whose only unlisted Markdown files are generated `.claude/agents/*.md` and `docs/traceability.md` passes | REQ-HRN-013, 014, 016 |

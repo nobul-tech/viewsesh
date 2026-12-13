@@ -11,7 +11,7 @@ search:
   - docs/methodology.md
   - AGENTS.md
   - rfcs/README.md
-budget: 200000
+budget: 300000
 ---
 
 # Context profile: doc-reviewer
@@ -27,5 +27,5 @@ standards, single source, concision, accuracy and readability.
   `rfcs/0015-agentic-development.md`, `docs/engineering/agentic-development.md`,
   `docs/methodology.md`, `AGENTS.md`, `rfcs/README.md`) by key terms to catch
   duplicates or drift.
-- **Budget (200,000 chars):** Confirm `{file}` and inspected linked sections
+- **Budget (300,000 chars):** Confirm `{file}` and inspected linked sections
   fit within the remaining room in `docs/engineering/context-profiles.md`.

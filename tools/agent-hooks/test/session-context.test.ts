@@ -70,6 +70,49 @@ test('REQ-HRN-290 REQ-HRN-056 session-context --via claude prints plain stdout w
   assert.match(huge.stdout.trimEnd(), /truncated\)?$/, 'cut output ends with the truncation marker');
 });
 
+test('REQ-HRN-290 session-context prints failing features before the latest progress entry so a cut falls in the progress text (Claude Code, Cursor)', (t) => {
+  const failing = Array.from({ length: 40 }, (_, i) => {
+    const n = String(i + 1).padStart(3, '0');
+    return { id: `F-ORD-${n}`, title: `Ordered feature ${n}`, status: 'failing' };
+  });
+  const features = JSON.stringify({ features: [{ id: 'F-ORD-PASS', title: 'Passing', status: 'passing' }, ...failing] });
+  const progress = '# Progress\n\n## 2026-12-13: latest\n\n- Done: ordered.\n';
+  const root = setupRepo(t, 'sc-order-', { 'docs/features.json': features, 'docs/progress.md': progress });
+  const outputs = (sid: string): Array<[string, string]> => {
+    const cc = runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: sid, cwd: root });
+    assert.deepEqual([cc.exitCode, cc.stderr], [0, '']);
+    const cur = runMain([], { hook_event_name: 'sessionStart', cursor_version: '0.50.0', conversation_id: `${sid}-cur`, workspace_roots: [root] });
+    assert.deepEqual([cur.exitCode, cur.stderr], [0, '']);
+    return [
+      ['Claude Code', cc.stdout],
+      ['Cursor', String((JSON.parse(cur.stdout) as { additional_context?: unknown }).additional_context ?? '')],
+    ];
+  };
+
+  // Short progress entry: both sections print, failing features first.
+  for (const [harness, out] of outputs('ord-1')) {
+    const feat = out.indexOf('Failing features (');
+    const prog = out.indexOf('Latest progress entry (');
+    assert.ok(feat >= 0 && prog >= 0, `${harness}: expected both sections; got:\n${out}`);
+    assert.ok(feat < prog, `${harness}: failing features (at ${feat}) must print before the latest progress entry (at ${prog})`);
+  }
+
+  // A progress entry that pushes the output past the cut: every failing feature line stays whole,
+  // and the cut and its truncation marker fall in the progress text.
+  fs.writeFileSync(path.join(root, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-13: huge\n\n${'x'.repeat(20000)}\n`);
+  for (const [harness, out] of outputs('ord-2')) {
+    assert.ok(out.length < 15000, `${harness}: expected output under 15000 chars, got ${out.length}`);
+    for (const f of failing) {
+      assert.ok(out.includes(f.id) && out.includes(f.title), `${harness}: failing feature ${f.id} missing after the cut`);
+    }
+    assert.equal(out.includes('F-ORD-PASS'), false, `${harness}: passing feature printed`);
+    const lines = out.trimEnd().split('\n');
+    assert.match(lines[lines.length - 1], /truncated/, `${harness}: output ends with the truncation marker`);
+    assert.match(lines[lines.length - 2], /^x+$/, `${harness}: the cut falls in the progress text`);
+    assert.ok(out.indexOf('Failing features (') < out.indexOf('Latest progress entry ('), `${harness}: failing features print before the progress entry`);
+  }
+});
+
 test('REQ-HRN-291 REQ-HRN-026 REQ-HRN-044 session-context Cursor sessionStart emits additional_context with deduplicated profiles and no email leak', (t) => {
   const profilesMd = `# Context profiles\n| Profile | Path | Read-in-full | Budget | Room |\n|---|---|---:|---:|---:|\n| \`code-agent\` | [agents/profiles/code-agent.md](../../agents/profiles/code-agent.md) | 12,345 | 240,000 | 227,655 |\n| \`doc-reviewer\` | \`agents/profiles/doc-reviewer.md\` | 9,876 | 200,000 | 190,124 |\n## Breakdown\n| Profile | File | Chars |\n| \`code-agent\` | \`rfcs/0005-agent-harness.md\` | 99,999 |\n`;
   const root = setupRepo(t, 'sc-cur-', {

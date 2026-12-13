@@ -491,6 +491,43 @@ test('REQ-HRN-287 REQ-HRN-290 session-context --via agy injects failing features
   assert.ok(!bad.stderr.includes(PLANTED_MAC_HOME));
 });
 
+test('REQ-HRN-290 session-context --via agy injects failing features before the latest progress entry so a cut falls in the progress text', (t) => {
+  const root = makeTempGitRepo(t, 'viewsesh-agy-order-');
+  fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
+  const failing = Array.from({ length: 40 }, (_, i) => {
+    const n = String(i + 1).padStart(3, '0');
+    return { id: `F-ORD-${n}`, title: `Ordered feature ${n}`, status: 'failing' };
+  });
+  fs.writeFileSync(
+    path.join(root, 'docs', 'features.json'),
+    JSON.stringify({ features: [{ id: 'F-ORD-PASS', title: 'Passing', status: 'passing' }, ...failing] }),
+  );
+  fs.writeFileSync(path.join(root, 'docs', 'progress.md'), '# Progress\n\n## 2026-12-13: latest\n\n- Done: ordered.\n');
+  const inject = (id: string): string => {
+    const res = runSessionContext(JSON.stringify({ hookEventName: 'SessionStart', conversationId: id, rootConversationId: id, cwd: root }));
+    assert.equal(res.exitCode, 0);
+    return String((JSON.parse(res.stdout) as { injectSteps: Array<Record<string, unknown>> }).injectSteps[0].systemMessage);
+  };
+
+  // Short progress entry: both sections print, failing features first.
+  const msg = inject('root-order-1');
+  const feat = msg.indexOf('Failing features (');
+  const prog = msg.indexOf('Latest progress entry (');
+  assert.ok(feat >= 0 && prog >= 0, `expected both sections; got:\n${msg}`);
+  assert.ok(feat < prog, `failing features (at ${feat}) must print before the latest progress entry (at ${prog})`);
+
+  // A progress entry that pushes the output past the cut: every failing feature line stays whole,
+  // and the cut and its truncation marker fall in the progress text.
+  fs.writeFileSync(path.join(root, 'docs', 'progress.md'), `# Progress\n\n## 2026-12-13: huge\n\n${'x'.repeat(20000)}\n`);
+  const huge = inject('root-order-2');
+  assert.ok(huge.length < 15000, `expected output under 15000 chars, got ${huge.length}`);
+  for (const f of failing) assert.ok(huge.includes(f.id) && huge.includes(f.title), `failing feature ${f.id} missing after the cut`);
+  assert.equal(huge.includes('F-ORD-PASS'), false, 'passing feature printed');
+  const lines = huge.trimEnd().split('\n');
+  assert.match(lines[lines.length - 1], /truncated/, 'output ends with the truncation marker');
+  assert.match(lines[lines.length - 2], /^x+$/, 'the cut falls in the progress text');
+});
+
 // ---------------------------------------------------------------- REQ-HRN-287 REQ-HRN-008 REQ-HRN-028 format-on-edit
 
 test('REQ-HRN-287 REQ-HRN-008 REQ-HRN-028 format-on-edit --via agy appends diagnostics and decisions/principles reminder via overwriteResult preserving result', (t) => {
