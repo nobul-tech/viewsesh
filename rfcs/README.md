@@ -16,11 +16,11 @@ Template: [TEMPLATE.md](TEMPLATE.md).
 | [0008](0008-repository-build-release.md) | Repository, build and release | Accepted |
 | [0009](0009-session-exports.md) | Session exports | Accepted |
 | [0010](0010-updates.md) | Updates | Accepted |
-| [0011](0011-user-interface.md) | User interface | Proposed |
-| [0012](0012-search.md) | Search | Proposed |
+| [0011](0011-user-interface.md) | User interface | Accepted |
+| [0012](0012-search.md) | Search | Accepted |
 | [0013](0013-application-files-and-logging.md) | Application files and logging | Accepted |
-| [0014](0014-harness-evaluation.md) | Harness evaluation | Proposed |
-| [0015](0015-agentic-development.md) | Agentic development process | Proposed |
+| [0014](0014-harness-evaluation.md) | Harness evaluation | Accepted |
+| [0015](0015-agentic-development.md) | Agentic development process | Accepted |
 
 ## Requirement ID ranges
 

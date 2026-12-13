@@ -1,9 +1,9 @@
 # GitHub attestation Action tool evaluation: `actions/attest`
 
 **Intent**: **Purpose**: Record the `/tool-eval` evaluation of GitHub's
-artifact attestation Action, at the version and commit SHA a pull request
-should pin, so the commander can approve it at the Phase 2 gate before
-`release.yml` exists and that pull request can cite it (REQ-SEC-151,
+artifact attestation Action, approved at the Phase 2 gate by explicit
+exception (D7141-119), at the version and commit SHA a pull request should
+pin, so the pull request that adds `release.yml` can cite it (REQ-SEC-151,
 REQ-SEC-153, D7141-080; RFI 9deb-3-1). **Scope**: `actions/attest` v4.2.2
 and its wrapper `actions/attest-build-provenance`: facts, the age rule,
 advisories, token permissions, the pin, the public transparency-log write
@@ -26,26 +26,32 @@ v1.4 (2026-12-09): independent doc review 305f-7-docrev-attest (the
 RFC-0008 bullet and the disclosure's hard block record the approval; the
 D7141-070 bullet and the re-pin step agree; the workflow header and the
 run's times described as the log shows them; "Platforms" rewrapped).
+v1.5 (2026-12-12), mission 717a-17-accept-rfcs: updates Status to cite
+recorded decisions D7141-119 and D7141-120.
+v1.6 (2026-12-12): independent doc review 39bc-5-docrev-toolevals (Intent
+updated for D7141-119; Verdict, "Use in viewsesh", "Advisories",
+disclosure, "Recommended method" and "Phase 2 test" cite D7141-119 and
+D7141-120 alongside RFIs 7141-98 and 7141-99; version block joined).
 
 Status: approved by explicit exception for the advisories in the npm
-packages the Action locks (RFI 7141-98; the commander, 2026-12-09: "98)
-approved"; section "Advisories"). Phase 2 test: passed on 2026-12-09
-(RFI 7141-99; the commander: "99) approved, we can do more if needed"):
-run 48400269212 of the spike workflow on `ubuntu-24.04` attested one
-generated file, wrote public transparency-log entry 4316975267, and
-`gh` 2.106.0 verified it there and again on macOS arm64 (section "Phase
-2 test"). The session commander records the decision rows later.
+packages the Action locks (D7141-119, RFI 7141-98; the commander,
+2026-12-09: "98) approved"; section "Advisories"). Phase 2 test: passed on
+2026-12-09 (D7141-120, RFI 7141-99; the commander: "99) approved, we can
+do more if needed"): run 48400269212 of the spike workflow on
+`ubuntu-24.04` attested one generated file, wrote public transparency-log
+entry 4316975267, and `gh` 2.106.0 verified it there and again on macOS
+arm64 (section "Phase 2 test").
 
 ## Verdict
 
-Approved by explicit exception (RFI 7141-98), and the Phase 2 test
-passed (RFI 7141-99). `actions/attest` is GitHub's own Action (the
-verified `actions` organization, MIT), the documented way to produce the
-"GitHub artifact attestation (SLSA provenance)" REQ-SEC-153 names, and it
-also attests SBOMs. No advisory names the Action. But its lockfile holds
-52 published advisories in 9 npm packages it ships, one critical
-(`cross-spawn`, Windows only) and 27 high (section "Advisories"), and no
-later release fixes them. Pin v4.2.2 by SHA; prefer it to
+Approved by explicit exception (D7141-119, RFI 7141-98), and the Phase 2
+test passed (D7141-120, RFI 7141-99). `actions/attest` is GitHub's own
+Action (the verified `actions` organization, MIT), the documented way to
+produce the "GitHub artifact attestation (SLSA provenance)" REQ-SEC-153
+names, and it also attests SBOMs. No advisory names the Action. But its
+lockfile holds 52 published advisories in 9 npm packages it ships, one
+critical (`cross-spawn`, Windows only) and 27 high (section "Advisories"),
+and no later release fixes them. Pin v4.2.2 by SHA; prefer it to
 `actions/attest-build-provenance`, which its own README now calls a
 wrapper (section "Alternatives").
 
@@ -60,7 +66,7 @@ wrapper (section "Alternatives").
   users of unsigned artifacts to `SHA256SUMS` and the attestations.
 - RFC-0008 "Still needed": the attestation Action of `release.yml` needs
   this record and the commander's approval first (D7141-080, P13); he
-  gave it by explicit exception (RFI 7141-98).
+  gave it by explicit exception (D7141-119, RFI 7141-98).
 - Research 7141-5 chose `actions/attest-build-provenance` v4.2.2 "for
   every release asset" and the SBOM (sections 3 and 4.2); this record
   chooses `actions/attest` at the same version instead, as the wrapper's
@@ -136,9 +142,9 @@ checked.
   GitHub and Sigstore hosts; `@sigstore/core`'s concerns checking a DSSE
   envelope's payload type, which viewsesh's verification does with `gh`
   instead.
-- The Action is now approved (RFI 7141-98), so D7141-070 allows a v4
-  patch or minor release whose notes or an advisory name a fix for these
-  advisories before it is 30 days old, but none exists.
+- The Action is now approved (D7141-119, RFI 7141-98), so D7141-070 allows
+  a v4 patch or minor release whose notes or an advisory name a fix for
+  these advisories before it is 30 days old, but none exists.
 
 ## Hard blocks and yellow flags
 
@@ -155,7 +161,7 @@ Yellow flags, in the criteria's disclosure format:
 > - Hard block: 52 published advisories, 1 critical and 27 high, in the
 >   npm packages it locks; approval needed the commander's explicit
 >   exception, as D7141-093 gave checkout and the setup Actions, and he
->   gave it (RFI 7141-98; S9)
+>   gave it (D7141-119, RFI 7141-98; S9)
 > - Yellow flag: low adoption, 198 stars (under 500); its wrapper has
 >   1,071 (S5)
 > - Yellow flag: one maintainer writes most human commits (`bdehamer` 104
@@ -163,7 +169,7 @@ Yellow flags, in the criteria's disclosure format:
 > - Note: on this public repository every run writes the attestation to
 >   Sigstore's public, immutable transparency log (S12); that is the
 >   purpose for releases, and the reason the Phase 2 test waited for the
->   commander, who allowed it (RFI 7141-99)
+>   commander, who allowed it (D7141-120, RFI 7141-99)
 > - Note: it needs `id-token: write` and `attestations: write`, so it
 >   belongs only in the release job, never in a job a fork can trigger
 >   (REQ-SEC-152)
@@ -236,7 +242,7 @@ steps:
 
   A dry run that attests also writes to the public log; the commander's
   approval of the Phase 2 entry allows more ("99) approved, we can do
-  more if needed", RFI 7141-99).
+  more if needed", D7141-120, RFI 7141-99).
 - Re-pin when a release that fixes the advisories is 30 days old, or
   sooner under D7141-070 (section "Advisories"); Dependabot's
   `github-actions` updates open that pull request (D7141-094). None
@@ -252,10 +258,11 @@ committed as `.github/workflows/spike-305f-1-attest.yml` on branch
 request.
 
 The run writes a public transparency-log entry, so it waited for the
-commander's approval (given: RFI 7141-99). The entry holds the generated
-file's SHA-256 and the signing certificate, which names the repository,
-workflow, branch, commit and run (S12; the certificate fields of S13's
-run). All of these are public already, but the entry cannot be removed.
+commander's approval (given: D7141-120, RFI 7141-99). The entry holds the
+generated file's SHA-256 and the signing certificate, which names the
+repository, workflow, branch, commit and run (S12; the certificate fields
+of S13's run). All of these are public already, but the entry cannot be
+removed.
 
 No route without a public write exists for this repository: private
 repositories use GitHub's own Sigstore instance with no transparency log

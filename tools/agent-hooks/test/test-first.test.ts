@@ -154,8 +154,8 @@ function shellPayloads(cwd: string, command: string, email = PLANTED_EMAIL): Arr
   const agy = j({ ...agyMeta(cwd), toolCall: { id: 'tc-1', name: 'run_command', args: { CommandLine: command } } });
   return [
     ['claude Bash', ['--via', 'claude'], false, cc],
-    ['cursor beforeShellExecution', [], false, cur],
-    ['cli2 run_terminal_command', [], false, cli2],
+    ['cursor beforeShellExecution', ['--via', 'cursor'], false, cur],
+    ['cli2 run_terminal_command', ['--via=cursor'], false, cli2],
     ['agy run_command', ['--via', 'agy'], true, agy],
   ];
 }
@@ -178,7 +178,7 @@ test('REQ-HRN-061 REQ-HRN-026 REQ-HRN-273 logs source writes in observe and deni
       ['claude Write', ['--via', 'claude'], false, 'packages/core/src/a.ts', claudeFile(root, 'Write', p('packages/core/src/a.ts'))],
       ['claude Edit', ['--via', 'claude'], false, 'apps/desktop/src/b.ts', claudeFile(root, 'Edit', p('apps/desktop/src/b.ts'))],
       ['claude MultiEdit', [], false, 'tools/demo/src/c.ts', claudeFile(root, 'MultiEdit', p('tools/demo/src/c.ts'))],
-      ['cursor Write', [], false, 'packages/core/src/d.ts', cursorWrite(root, p('packages/core/src/d.ts'))],
+      ['cursor Write', ['--via', 'cursor'], false, 'packages/core/src/d.ts', cursorWrite(root, p('packages/core/src/d.ts'))],
       ['cli2 write_file', [], false, 'apps/desktop/src/e.ts', cli2File(root, 'write_file', p('apps/desktop/src/e.ts'))],
       ['cli2 edit_file', [], false, 'tools/demo/src/f.ts', cli2File(root, 'edit_file', p('tools/demo/src/f.ts'))],
       ['cli2 Write', [], false, 'packages/core/src/g.ts', cli2File(root, 'Write', p('packages/core/src/g.ts'))],
@@ -234,6 +234,7 @@ test('REQ-HRN-061 REQ-HRN-025 skips non-source files and exits silently when --v
   assertAllowed(runMain(['--via', 'claude'], curShell), '--via claude skips cursor_version shell');
   assert.equal(readLog(root).length, 0, 'skipped calls must write no log');
   assertDenied(runMain([], curPayload), false, srcRel, 'direct Cursor payload enforces');
+  assertDenied(runMain(['--via=cursor'], curPayload), false, srcRel, '--via=cursor enforces');
 });
 
 test('REQ-HRN-061 requirement test in commit, index, or working tree unlocks only its workspace while comments and non-REQ tests do not', (t) => {
@@ -444,7 +445,7 @@ test('REQ-HRN-012 REQ-HRN-044 fails open on malformed stdin and read errors with
       throw new Error(`stdin boom ${PLANTED_EMAIL} ${PLANTED_MAC_HOME}/f ${PLANTED_WIN_HOME}${BSL}g`);
     },
   ];
-  for (const argv of [['--via', 'agy'], ['--via', 'claude'], []]) {
+  for (const argv of [['--via', 'agy'], ['--via', 'claude'], ['--via', 'cursor'], []]) {
     for (const bad of badInputs) {
       const res = runMain(argv, bad);
       assert.equal(res.exitCode, 0, `fail-open exit 0 for argv=${j(argv)}`);

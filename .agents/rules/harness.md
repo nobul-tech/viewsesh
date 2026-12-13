@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: "Agent harness rules, hooks, subagents, attestation, and evaluation rules. (paths: agents/**, .claude/**, .cursor/**, .agents/**, tools/agent-hooks/**, tools/agent-sync/**, tools/agent-gates/**, tools/md-lint/**, tools/harness-eval/**)"
+description: "Agent harness rules, hooks, subagents, attestation, and evaluations. (paths: agents/**, .claude/**, .cursor/**, .agents/**, tools/agent-hooks/**, tools/agent-sync/**, tools/agent-gates/**, tools/md-lint/**, tools/harness-eval/**)"
 ---
 
 <!-- Generated from agents/rules/harness.md (REQ-HRN-269);
@@ -8,10 +8,12 @@ description: "Agent harness rules, hooks, subagents, attestation, and evaluation
 
 # Agent harness
 
-Read `rfcs/0005-agent-harness.md`, `rfcs/0007-agent-attestation.md`, and
-`rfcs/0014-harness-evaluation.md#Requirements` before editing harness sources or
-tools. Check principles `P14`, `P16` to `P21` and decisions `D40ff-001`, `005`,
-`008`, `010`, `D717a-002`, `003`, `005`, and `006`.
+Read `rfcs/0005-agent-harness.md`,
+`rfcs/0007-agent-attestation.md#Requirements`,
+`rfcs/0014-harness-evaluation.md#Requirements`, and
+`rfcs/0015-agentic-development.md#Requirements` before editing harness sources
+or tools. Check principles `P14`, `P16` to `P21` and decisions `D40ff-001`,
+`005`, `008`, `010`, `D717a-002`, `003`, `005`, and `006`.
 
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in
   `agents/` and sync `.claude/`, `.cursor/`, and `.agents/` with

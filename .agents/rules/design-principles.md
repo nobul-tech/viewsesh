@@ -17,12 +17,8 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.37 (2026-12-12): P12 cites D717a-005 and D717a-006 (versioned backlog items;
-repo skills in v0.0 or v0.1), P14 cites D717a-001, D717a-002, D717a-004 and
-D717a-007 (single `main`-scoped OIDC rule, explicit allow rules with
-server-side/RBAC enforcement, agent-run `repo:settings` and macOS `launchd`
-install), and P16 and P17 cite D717a-003 (Antigravity first-class harness
-parity); v1.36 moved to history; doc review 104d-5.
+v1.38 (2026-12-12): P12 cites D717a-008 to 011 (RFC-0011, 0012, 0014 and 0015
+accepted under D7141-071); v1.37 moved to history.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -127,7 +123,8 @@ A principle changes only through a new decision that supersedes its source.
   (D7141-003, D7141-041, D7141-056, D7141-071, D7141-076, D7141-078,
   D7141-086, D7141-097, D7141-098, D7141-099, D7141-107, D7141-158,
   D7141-159, D7141-160, D7141-161, D7141-162, D40ff-008, D40ff-010,
-  D717a-005, D717a-006; [RFC-0000](rfcs/0000-rfc-process.md)).
+  D717a-005, D717a-006, D717a-008, D717a-009, D717a-010, D717a-011;
+  [RFC-0000](rfcs/0000-rfc-process.md)).
 - **P13 Built like a top-tier open-source project**: MIT, open-source and
   free tools first, evaluated and approved (open advisories only by explicit
   exception), pinned exactly, 30+ days old unless fixing a published

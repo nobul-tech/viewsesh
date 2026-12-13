@@ -1,14 +1,15 @@
-// PreToolUse test-first gate hook (RFC-0005 REQ-HRN-012, 044, 061 to 064, 273).
+// PreToolUse test-first gate hook (RFC-0005 REQ-HRN-012, 025, 026, 044, 061 to 064, 273).
 //
-// Run with Node 26: node tools/agent-hooks/src/test-first.ts --via agy
+// Run with Node 26: node tools/agent-hooks/src/test-first.ts --via claude|cursor|agy
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { type AgyHookResult, agyAllow, agyDeny, findRepoRoot, gitDir, hasViaAgy, parseJsonObject, sanitizeErrorMessage } from './agy-hook.ts';
+import { type AgyHookResult, agyAllow, agyDeny, findRepoRoot, gitDir, parseJsonObject, sanitizeErrorMessage } from './agy-hook.ts';
 
 type GateMode = 'observe' | 'enforce';
+type Harness = 'agy' | 'claude' | 'cursor';
 
 const SOURCE_FILE_RE = /^((?:packages|apps|tools)\/[^/]+)\/src\/.+/;
 type ShellTarget = { relPath: string; workspace: string; pattern: string };
@@ -206,8 +207,10 @@ function targetFromCommand(command: string, base: string, root: string): ShellTa
         if (a === '--') break;
         const [ei, ii] = a.startsWith('--') ? [-1, -1] : [a.search(/[eE]/), a.indexOf('i')];
         if (a === '-I' || a === '-M' || a === '-m') i += 1;
-        else if (ii !== -1 && (ei === -1 || ii < ei)) inP = true;
-        else if (ei !== -1) [hasE, i] = [true, i + (ei === a.length - 1 ? 1 : 0)];
+        else {
+          if (ii !== -1 && (ei === -1 || ii < ei)) inP = true;
+          if (ei !== -1) [hasE, i] = [true, i + (ei === a.length - 1 ? 1 : 0)];
+        }
       }
       if (inP) found = firstSource(rest.slice(hasE ? i : i + 1), effBase, root, 'perl -i');
     } else if (cmd === 'cp' || cmd === 'mv' || cmd === 'install') {
@@ -246,14 +249,24 @@ function targetFromCommand(command: string, base: string, root: string): ShellTa
   return null;
 }
 
+function parseVia(argv: string[]): Harness | null {
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const v = a?.startsWith('--via=') ? a.slice(6) : a === '--via' ? argv[i + 1] : undefined;
+    if (v === 'agy' || v === 'claude' || v === 'cursor') return v;
+  }
+  return null;
+}
+
 export function runTestFirst(stdin: string, env: Record<string, string | undefined> = {}, argv: string[] = []): AgyHookResult {
   try {
     const raw = parseJsonObject(stdin);
-    if (argv.some((a, i) => a === '--via=claude' || (a === '--via' && argv[i + 1] === 'claude')) && raw.cursor_version) return agyAllow();
+    const via = parseVia(argv);
+    if (via === 'claude' && raw.cursor_version) return agyAllow();
     const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     const rec = (v: unknown): Record<string, unknown> => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
     const [tc, event] = [rec(raw.toolCall), str(raw.hook_event_name) || str(raw.hookEventName)];
-    const [isAgy, ws0] = [hasViaAgy(argv) || Object.keys(tc).length > 0, Array.isArray(raw.workspace_roots) ? str(raw.workspace_roots[0]) : ''];
+    const [isAgy, ws0] = [via === 'agy' || (via === null && Object.keys(tc).length > 0), Array.isArray(raw.workspace_roots) ? str(raw.workspace_roots[0]) : ''];
     const [toolName, ta] = [isAgy ? str(tc.name) : str(raw.tool_name) || str(raw.toolName), isAgy ? rec(tc.args) : rec(raw.tool_input ?? raw.toolInput)];
     const base = str(raw.cwd) || str(raw.workspaceRoot) || ws0 || env.CLAUDE_PROJECT_DIR || process.cwd();
     const root = findRepoRoot(base);

@@ -1,6 +1,6 @@
 # RFC-0014: Harness evaluation
 
-- Status: Proposed
+- Status: Accepted (2026-12-12, D717a-010)
 - Created: 2026-12-09
 - Authors: mission 7141-73-harness-rfcs for session commander 7141 (Claude
   Code), for the maintainer
@@ -9,6 +9,14 @@
 
 Versions:
 
+- v1.5 (2026-12-12, mission 717a-17-accept-rfcs): accepted under
+  D7141-071 (D717a-010, review after) after round-1 and round-2 (`ba50-4`,
+  D7141-086 cap) and v1.3 (`2b3f-1-desrev-agy`) design reviews; all
+  requirements are now frozen (D7141-041). Doc review 39bc-2-docrev-rfcs-b:
+  replaced the duplicated RFI 7141-112 sentence with a link to
+  `docs/decisions.md` (`REQ-HRN-014`) and updated "Changes other documents
+  need" and "Unresolved questions" for v1.4 on `main` (PR #71) and v1.5
+  acceptance (no requirement changed).
 - v1.4 (2026-12-12, mission 717a-2-decisions-allow-rules, delegate
   104d-3-rfc5-rfc4-rfc14): updates Proposed REQ-HRN-202, "Must-fail proofs"
   and Test plan so deterministic permission-example checks cover both
@@ -273,10 +281,10 @@ Why the live and behavioural tiers are needed too:
 
 The commander's answers (2026-12-09):
 
-- RFI 7141-112: "112) budget is unlimited.  ideally we run evails with the
-  -p options of a harness cli so we can leverage subscriptions of multiple
-  harmesses for evals.  we will want to use more cost efficiemt models.
-  run evails onlh on change plus weekly as suggested." (D7141-124)
+- RFI 7141-112 ([D7141-124](../docs/decisions.md)): "112) budget is
+  unlimited." Evaluations run through each harness CLI's `-p` mode on the
+  maintainer's subscriptions, using more cost-efficient models, on change
+  and weekly.
 - RFI 7141-113: "113)agreed booster words need to be removed.  negations
   should also not be included (all of the NOT stuff doesnt help) these are
   decissions and design principles" (D7141-125; RFC-0005 REQ-HRN-067
@@ -1169,18 +1177,23 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
 
 ### Changes other documents need
 
-Made with v1.4 (mission 717a-2-decisions-allow-rules, in the same pull
-request): [RFC-0005](0005-agent-harness.md) v1.10 (REQ-HRN-282 to 284 and
-"Harness permissions and allow rules"), [RFC-0004](0004-threat-model.md)
-v1.22 (cross-harness parity note and T13, T14, T16, T24, T26 updates),
-[RFC-0008](0008-repository-build-release.md) v1.20 (REQ-BLD-116),
-[RFC-0010](0010-updates.md) v1.8,
-[credential deny rules](../docs/engineering/credential-deny-rules.md) v1.6,
-`docs/decisions.md` v1.45 (D717a-001 to 007) and `docs/design-principles.md`
-v1.37.
+Made with v1.5 (mission 717a-17-accept-rfcs, in the same pull request):
+[rfcs/README.md](README.md) (mark RFC-0014 Accepted), `docs/decisions.md`
+(D717a-010), `docs/design-principles.md` (v1.38), `docs/traceability.md`
+and `docs/engineering/rfc-summary.md`.
 
 Already on `main`:
 
+- Made with v1.4 (pull request #71, `3f1e784`, mission
+  717a-2-decisions-allow-rules): [RFC-0005](0005-agent-harness.md) v1.10
+  (REQ-HRN-282 to 284 and "Harness permissions and allow rules"),
+  [RFC-0004](0004-threat-model.md) v1.22 (cross-harness parity note and
+  T13, T14, T16, T24, T26 updates),
+  [RFC-0008](0008-repository-build-release.md) v1.20 (REQ-BLD-116),
+  [RFC-0010](0010-updates.md) v1.8,
+  [credential deny rules](../docs/engineering/credential-deny-rules.md)
+  v1.6, `docs/decisions.md` v1.45 (D717a-001 to 007) and
+  `docs/design-principles.md` v1.37.
 - Made with v1.3 (pull request #60, `a036251`, mission
   40ff-12-rfc5-4-14-agy): [RFC-0005](0005-agent-harness.md) v1.9
   (Antigravity harness generation, always-loaded context and over-budget
@@ -1232,8 +1245,8 @@ Still to make, each by its own pull request:
     `npm run harness:status` when `session-context` names it.
   - "Moving to profiles" step 2 names the Cursor subagent path as
     unprobed until the open probe on headless subagents is answered.
-- `docs/features.json`: features for REQ-HRN-200 to 249 once this RFC is
-  accepted (mission 7141-70).
+- `docs/features.json`: features for REQ-HRN-200 to 249 (follow-up after
+  v1.5 acceptance).
 
 ## Alternatives
 
@@ -1371,8 +1384,8 @@ Still to make, each by its own pull request:
 ## Unresolved questions
 
 - Budget, cadence and credentials (RFI 05fc-2, asked as RFI 7141-112).
-  Answered by the commander (D7141-124, quoted in Motivation); "Where the
-  tiers run" applies it.
+  Answered by the commander ([D7141-124](../docs/decisions.md), summarized
+  in Motivation); "Where the tiers run" applies it.
 - Anthropic's advice to "Avoid boosters (IMPORTANT, MUST, CRITICAL)"
   ([unhobbling](https://claude.dev/blog/unhobbling-agent-harnesses/))
   against the commander's rules (RFI 05fc-4, asked as RFI 7141-113).
