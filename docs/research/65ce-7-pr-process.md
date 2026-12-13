@@ -13,6 +13,9 @@ check, hook, skill, rule or RFC change belongs to the missions that follow
 the commander's choice. **Audience**: The commander, who decides what to
 build, and the missions that build it.
 
+v1.2 (2026-12-13): section 8 names mission 65ce-9's note as the home of
+worktree, branch and stale-PR maintenance (Session Commander 65ce's
+boundary; added by the author after the doc review).
 v1.1 (2026-12-13): doc review 65ce-7-4-docrev-note corrected three line
 citations, a time and the count of `pr.yml` jobs that `npm run check` skips,
 and reworded two phrases.
@@ -378,6 +381,11 @@ Each option is replayed against the three failures (barrier analysis).
 | F. CI reads comments | Let `doc-review` accept verdicts from PR comments | Passes | Passes body verdicts; still fails headings and feature IDs | Passes | CI | Rejected: comments are editable by anyone with access and are not in the squash body's provenance |
 
 ## 8. Recommended design
+
+Boundary: this design covers how PRs are authored, checked and merged.
+Worktree and branch lifecycle around PRs, stale PRs and scheduled checks
+belong to mission 65ce-9's note `docs/research/65ce-9-maintenance.md`, which
+is the home of any proposal that touches both.
 
 One contract, one checker, one gate, one procedure, reaching every harness.
 Each item names its target version (D717a-005), artifacts and governing RFC,
