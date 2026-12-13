@@ -113,7 +113,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-023 | 0007 | `tools/agent-hooks/test/attest-squash.test.ts` |
 | REQ-HRN-024 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
 | REQ-HRN-025 | 0005 | `tools/agent-hooks/test/check-on-stop.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
-| REQ-HRN-026 | 0005 | `tools/agent-hooks/test/check-on-stop.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
+| REQ-HRN-026 | 0005 | `tools/agent-hooks/test/check-on-stop.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-027 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-028 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts` |
 | REQ-HRN-029 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts` |

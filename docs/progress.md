@@ -3,10 +3,10 @@
 Where work stands: each entry lists done, next and blocked. Entry order
 and when to add one: [docs/AGENTS.md](AGENTS.md).
 
-## 2026-12-12: session 27fe3bd6 (session commander 717a)
+## 2026-12-12 to 2026-12-13: session 27fe3bd6 (session commander 717a)
 
 - **Done:**
-  - Wave 1, Wave 2 and Wave 3 merged on `main` (PRs #69 to #84):
+  - Wave 1, Wave 2 and Wave 3 merged on `main` (PRs #69 to #90):
     - #69 (`579ad92`, 717a-1): `viewsesh-bot[bot]` `merge_app` entry in
       `.github/bot-authors.json`.
     - #70 (`cdb359e`, 717a-4): `tools/md-lint` (`lint:md`, `lint:dupes`,
@@ -45,28 +45,43 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
       cross-harness `session-context`, `format-on-edit` and `check-on-stop`
       hooks (`REQ-HRN-008` to `012`, `025`, `026`, `028`, `044`, `056`,
       `255`).
-  - Mission 717a-17-accept-rfcs: reconciled cross-RFC citations (RFC-0005
-    v1.12 range intro, RFC-0012 v1.19 `REQ-BLD-124`/`125`/`127`, RFC-0015
-    v1.1 alignment with RFC-0007 `REQ-HRN-104`, RFC-0005 `REQ-HRN-278` and
-    `D717a-005`/`006`), cleared the last 2 `lint:instructions` findings in
-    `agents/prompts/doc-reviewer.md` (0 findings across 32 files), cleaned up
-    `AGENTS.md`, `CONTRIBUTING.md`, `docs/engineering/agentic-development.md`
-    (v1.19) and stale tool-evaluation status lines, accepted RFC-0011, 0012,
-    0014 and 0015 under `D7141-071` (`D717a-008` to `011`,
-    `design-principles.md` v1.38), added
-    `rfcs/0015-agentic-development.md#Requirements` to
-    `agents/rules/harness.md` (`REQ-HRN-069`), replaced superseded IDs and
-    promoted `F-HRN-002`, `F-HRN-015`, `F-SEC-150`, `F-BLD-037`,
-    `F-BLD-071` and `F-BLD-073` in `docs/features.json` (16 passing, 64
-    failing; updated `F-BLD-059` test path to `readme-platforms.test.ts`),
-    and refreshed `agents:sync` and `trace`.
+    - #85 (`cc5f919`, 717a-17): reconciled cross-RFC citations, cleared
+      `lint:instructions` findings, accepted RFC-0011, 0012, 0014 and 0015
+      under `D7141-071` (`D717a-008` to `011`, `design-principles.md` v1.38)
+      and promoted six passing features in `docs/features.json`.
+    - #86 (`9b0c4f1`, 717a-19): wired `.github/workflows/pr.yml` (`pr-ok`
+      gate), `platforms.yml` bootstrap job, `agents/risk-tiers.json`,
+      `.github/CODEOWNERS`, `check:codeowners` and `package.json` scripts.
+    - #88 (`7d7e525`, 717a-21): aligned `ci:pr-metadata` with RFC-0015 v1.1,
+      checked context profiles with `lint:instructions`, polished docs and
+      indexed RFC-0011, 0012, 0014 and 0015 in `docs/features.json`
+      (1,348/1,394 active requirements).
+    - #89 (`c263e09`, 717a-18): hardened `test-first` hook across Claude
+      Code, Cursor, agent CLI 2.x and Antigravity (`REQ-HRN-061` to `064`).
+    - #90 (`4df6080`, 717a-20): wired Claude Code and Cursor hooks and
+      validated cross-harness hook parity (`harness-hooks.test.ts`).
+  - Applied live `npm run repo:settings` against `nobul-tech/viewsesh` with
+    zero drift (`D717a-004`), activating the `main` and `v* tags` rulesets
+    (`ci-ok`, `pr-ok` and CodeQL required on `main`) and protected `release`
+    environment controls.
+  - Mission 717a-23-wave3-polish-and-100pct-features: ignored
+    `.test-first-bypass` in `.gitignore` (RFC-0005 `REQ-HRN-063`), stripped
+    `GIT_*` env vars in `codeowners.ts` `listTrackedPaths`, added camelCase
+    `edits[].newString` and `--via claude|cursor|agy` `USAGE` in
+    `corpus-guard.ts` and recognized `PowerShell` in `test-first.ts`. Indexed
+    the final 46 active requirements across RFC-0005, 0007 and 0008 for 100%
+    Accepted-RFC coverage (1,394/1,394, 116 features: 31 passing, 85 failing;
+    `F-BLD-043` held pending `REQ-BLD-044` vs `REQ-SEC-160` alignment) and
+    refreshed `docs/traceability.md`.
 - **Next:**
-  1. Complete remaining Wave 3 missions (`717a-18-test-first-hook`,
-     `717a-19-pr-workflow-wiring`) and align `tools/ci/src/pr-metadata.ts`
-     and `pr-metadata.test.ts` with Accepted RFC-0015 v1.1 `REQ-PRC-001`
-     and `002`.
-  2. Add `docs/features.json` entries for newly Accepted RFC-0011, 0012,
-     0014 and 0015 and build `harness:scheduled` (`D717a-007`).
+  1. Complete mission 717a-22-harness-scheduled-and-gates
+     (`agents/gate-modes.json`, `tools/agent-gates`, `tools/harness-eval`
+     scheduled evals, `D717a-007`).
+  2. Reconcile `REQ-BLD-044` PR-comment wording with `REQ-SEC-160` read-only
+     `pull_request` permissions so `F-BLD-043` can promote cleanly, and clear
+     existing `lint:md` / `lint:dupes` findings for `F-HRN-005`.
+  3. Finish remaining scaffolding (`lefthook`, `npm run verify`,
+     `dependency-gate`, PR-range `trailers`) and begin `packages/core`.
 - **Blocked:** 30-day age-gated dependency RFC amendments await commander
   rulings on RFIs `717a-7` to `10`.
 
