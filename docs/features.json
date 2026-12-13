@@ -2057,8 +2057,14 @@
         "REQ-HRN-208",
         "REQ-HRN-151"
       ],
-      "status": "failing",
-      "tests": ["tools/harness-eval/test/scheduled.test.ts", "tools/harness-eval/test/status.test.ts", "tools/agent-hooks/test/session-context.test.ts"]
+      "status": "passing",
+      "note": "Wired harness-status in .github/workflows/harness-eval.yml (REQ-HRN-238, 241, 242, 249, D717a-017 Plan B) and non-blocking harness-review in .github/workflows/release.yml (REQ-HRN-208) alongside harness:scheduled, harness:status, and session-context reporting; all four listed suites pass.",
+      "tests": [
+        "tools/harness-eval/test/scheduled.test.ts",
+        "tools/harness-eval/test/status.test.ts",
+        "tools/agent-hooks/test/session-context.test.ts",
+        "tools/repo-check/test/workflows.test.ts"
+      ]
     },
     {
       "id": "F-PRC-001",

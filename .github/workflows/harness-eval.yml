@@ -1,4 +1,8 @@
-# Deterministic offline harness evaluation and status workflow (RFC-0014; Turn 13 commander decision: no Anthropic OIDC/API or billed calls in CI).
+# Harness evaluation and status workflow (RFC-0014 REQ-HRN-150, 238, 241, 242, 249; D717a-017).
+# Plan B contingency (D717a-017, REQ-HRN-150): setting repository variable
+# HARNESS_EVAL_CI_ENABLED=false skips the harness-eval job while keeping
+# harness-status active; local macOS launchd (npm run harness:scheduled) covers
+# live and behavioural tiers on existing subscriptions.
 name: harness-eval
 
 on:
@@ -18,7 +22,7 @@ concurrency:
 jobs:
   harness-eval:
     name: harness-eval
-    if: github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'
+    if: github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' && vars.HARNESS_EVAL_CI_ENABLED != 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -30,5 +34,32 @@ jobs:
       - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form
       - name: Run deterministic harness evaluation
         run: npm run harness:eval -- --json
-      - name: Print offline harness status report
-        run: npm run harness:status -- --offline
+
+  harness-status:
+    name: harness-status
+    needs: [harness-eval]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # update Harness evaluation status, outcome, overdue, and review issues (REQ-HRN-238, 241, 242, 249)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form
+      - name: Fetch gh (SHA-256 pinned)
+        run: npm run ci:fetch-tool -- gh
+      - name: Update harness status and issues on models.json push (REQ-HRN-238, 241, 242, 249)
+        if: github.event_name == 'push' && (contains(toJSON(github.event.commits.*.modified), '"tools/harness-eval/models.json"') || contains(toJSON(github.event.commits.*.added), '"tools/harness-eval/models.json"'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: npm run harness:status -- --issues --models-changed
+      - name: Update harness status and issues (REQ-HRN-238, 241, 242, 249)
+        if: github.event_name != 'push' || (!contains(toJSON(github.event.commits.*.modified), '"tools/harness-eval/models.json"') && !contains(toJSON(github.event.commits.*.added), '"tools/harness-eval/models.json"'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: npm run harness:status -- --issues
