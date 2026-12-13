@@ -267,8 +267,9 @@ test('REQ-HRN-288 session-context checks node_modules presence and lockfile stal
   assert.equal(runMain(['--via', 'claude'], { hook_event_name: 'SessionStart', session_id: 'd9', cwd: noLockRoot }).stdout.includes('npm ci'), false);
 
   // 7. Fast (<10 ms) checkDepsStatus helper on a realistic 160-package lockfile.
-  const checkDeps = (sessionContext as Record<string, unknown>).checkDepsStatus as ((dir: string) => string | null) | undefined;
+  const checkDeps = (sessionContext as Record<string, unknown>).checkDepsStatus;
   assert.equal(typeof checkDeps, 'function', 'expected exported checkDepsStatus helper');
+  const checkDepsFn = checkDeps as (dir: string) => string | null;
   const bigRootPkgs: Record<string, Record<string, unknown>> = { '': { name: 'big', version: '0.0.0' } };
   const bigHiddenPkgs: Record<string, Record<string, unknown>> = {};
   for (let i = 0; i < 160; i++) {
@@ -277,11 +278,11 @@ test('REQ-HRN-288 session-context checks node_modules presence and lockfile stal
     bigHiddenPkgs[`node_modules/p${i}`] = entry;
   }
   const bigRoot = setupRepo(t, 'sc-big-', { 'package-lock.json': mkLock(bigRootPkgs), 'node_modules/.package-lock.json': mkLock(bigHiddenPkgs) });
-  checkDeps(bigRoot); // warm
+  checkDepsFn(bigRoot); // warm
   const times: number[] = [];
   for (let i = 0; i < 5; i++) {
     const t0 = performance.now();
-    assert.equal(checkDeps(bigRoot), null);
+    assert.equal(checkDepsFn(bigRoot), null);
     times.push(performance.now() - t0);
   }
   times.sort((a, b) => a - b);

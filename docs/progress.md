@@ -90,6 +90,14 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     (`agents/hard-rules.json`, `agents/rules/app-security.md`, RFC-0009
     v1.10) and `docs/features.json` 100% sync (1,396/1,396 active
     Accepted-RFC requirements; 116 features: 35 passing, 81 failing).
+  - Mission 717a-39-remove-stop-hook-and-stale-deps-check: recorded
+    `D717a-018` and `D717a-019` (`docs/decisions.md` v1.48,
+    `docs/design-principles.md` v1.40), amended RFC-0005 to v1.14
+    (`REQ-HRN-285` to `288` superseding `REQ-HRN-009`, `272`, `273`),
+    removed `check-on-stop` and turn-end `Stop` hook wiring across Claude
+    Code, Cursor and Antigravity, and added the `<10 ms` `SessionStart`
+    stale-`node_modules` check in `session-context` (`docs/features.json`
+    synced to 100% active coverage).
 - **Next:**
   1. Complete `packages/core` Wave 5B ingest adapters and structured logging
      (`717a-28`, `717a-31`).

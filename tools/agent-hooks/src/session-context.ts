@@ -1,5 +1,5 @@
 // SessionStart context and attestation hook (RFC-0005 REQ-HRN-010, 012, 044,
-// 056, 255, 256, 273, 279; RFC-0007 REQ-HRN-103, 024).
+// 056, 255, 256, 279, 287, 288; RFC-0007 REQ-HRN-103, 024).
 //
 // Run with Node 26: node tools/agent-hooks/src/session-context.ts --via agy
 
@@ -131,8 +131,73 @@ function readContextProfilesSummary(repoRoot: string): string[] {
   }
 }
 
+function isObjectRecord(v: unknown): v is Record<string, unknown> {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+function parseLockPackages(filePath: string): { lockfileVersion: unknown; packages: Record<string, unknown> } | null {
+  try {
+    const parsed: unknown = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    if (!isObjectRecord(parsed) || !isObjectRecord(parsed.packages)) return null;
+    return { lockfileVersion: parsed.lockfileVersion, packages: parsed.packages };
+  } catch {
+    return null;
+  }
+}
+
+function lockEntryMatches(rootEntry: unknown, hiddenEntry: unknown): boolean {
+  if (!isObjectRecord(rootEntry) || !isObjectRecord(hiddenEntry)) return rootEntry === hiddenEntry;
+  return (
+    rootEntry.version === hiddenEntry.version &&
+    rootEntry.integrity === hiddenEntry.integrity &&
+    rootEntry.resolved === hiddenEntry.resolved &&
+    rootEntry.link === hiddenEntry.link
+  );
+}
+
+function lockPackagesMatch(rootPkgs: Record<string, unknown>, hiddenPkgs: Record<string, unknown>): boolean {
+  for (const [key, rootEntry] of Object.entries(rootPkgs)) {
+    if (key === '') continue;
+    if (!Object.hasOwn(hiddenPkgs, key)) {
+      if (isObjectRecord(rootEntry) && rootEntry.optional === true) continue;
+      return false;
+    }
+    if (!lockEntryMatches(rootEntry, hiddenPkgs[key])) return false;
+  }
+  for (const key of Object.keys(hiddenPkgs)) {
+    if (!Object.hasOwn(rootPkgs, key)) return false;
+  }
+  return true;
+}
+
+/** Checks node_modules presence and package-lock.json freshness (<10 ms; REQ-HRN-288). */
+export function checkDepsStatus(repoRoot: string): string | null {
+  const rootLockPath = path.join(repoRoot, 'package-lock.json');
+  if (!fs.existsSync(rootLockPath)) return null;
+  const nodeModulesPath = path.join(repoRoot, 'node_modules');
+  let nmIsDir = false;
+  try {
+    nmIsDir = fs.statSync(nodeModulesPath).isDirectory();
+  } catch {
+    nmIsDir = false;
+  }
+  if (!nmIsDir) return 'Dependencies: node_modules/ missing (package-lock.json present); run npm ci.';
+  const hiddenLockPath = path.join(nodeModulesPath, '.package-lock.json');
+  if (!fs.existsSync(hiddenLockPath)) return 'Dependencies: node_modules/.package-lock.json missing; run npm ci.';
+  const rootLock = parseLockPackages(rootLockPath);
+  if (rootLock === null) return null;
+  const hiddenLock = parseLockPackages(hiddenLockPath);
+  if (hiddenLock === null) return 'Dependencies: node_modules/.package-lock.json unreadable; run npm ci.';
+  if (rootLock.lockfileVersion !== hiddenLock.lockfileVersion || !lockPackagesMatch(rootLock.packages, hiddenLock.packages)) {
+    return 'Dependencies: node_modules/ stale relative to package-lock.json; run npm ci.';
+  }
+  return null;
+}
+
 function buildTopLevelContext(repoRoot: string): string {
   const sections: string[] = [];
+  const depsStatus = checkDepsStatus(repoRoot);
+  if (depsStatus !== null) sections.push(depsStatus);
   const profiles = readContextProfilesSummary(repoRoot);
   if (profiles.length > 0) {
     sections.push(`Context profiles (docs/engineering/context-profiles.md):\n${profiles.join('\n')}`);

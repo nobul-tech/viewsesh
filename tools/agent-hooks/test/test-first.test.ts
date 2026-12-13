@@ -172,7 +172,7 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-test('REQ-HRN-061 REQ-HRN-026 REQ-HRN-273 logs source writes in observe and denies them in enforce across Claude Code, Cursor, agent CLI 2.x, and Antigravity', (t) => {
+test('REQ-HRN-061 REQ-HRN-026 REQ-HRN-287 logs source writes in observe and denies them in enforce across Claude Code, Cursor, agent CLI 2.x, and Antigravity', (t) => {
   const buildCases = (root: string): CaseSpec[] => {
     const p = (rel: string): string => path.join(root, ...rel.split('/'));
     return [
@@ -275,7 +275,7 @@ test('REQ-HRN-061 requirement test in commit, index, or working tree unlocks onl
   }
 });
 
-test('REQ-HRN-061 REQ-HRN-026 REQ-HRN-273 catches every shell write pattern across harnesses and allows read-only commands', (t) => {
+test('REQ-HRN-061 REQ-HRN-026 REQ-HRN-287 catches every shell write pattern across harnesses and allows read-only commands', (t) => {
   const srcRel = 'tools/demo/src/app.ts';
   const root = makeRepo(t, {
     gateModes: modeJson('enforce'),
@@ -489,7 +489,7 @@ test('REQ-HRN-061 recognizes Claude Code PowerShell tool writes in observe and e
   assert.equal(readLog(enfRoot).length, 1, 'read-only PowerShell command must not log');
 });
 
-test('REQ-HRN-061 REQ-HRN-273 ignores inherited GIT_* env vars including mixed-case Windows keys', (t) => {
+test('REQ-HRN-061 REQ-HRN-287 ignores inherited GIT_* env vars including mixed-case Windows keys', (t) => {
   const outer = makeRepo(t, { gateModes: modeJson('observe'), branch: 'feature/outer' });
   const root = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/inner' });
   const saved = {

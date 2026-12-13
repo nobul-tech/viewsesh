@@ -26,15 +26,15 @@
     },
     {
       "id": "F-HRN-004",
-      "title": "Format, stop-check and session-context hooks",
-      "requirements": ["REQ-HRN-008", "REQ-HRN-009", "REQ-HRN-010", "REQ-HRN-025", "REQ-HRN-026", "REQ-HRN-028", "REQ-HRN-044"],
+      "title": "Format, session-context, stale-deps check and Stop-hook removal",
+      "requirements": ["REQ-HRN-008", "REQ-HRN-010", "REQ-HRN-025", "REQ-HRN-026", "REQ-HRN-028", "REQ-HRN-044", "REQ-HRN-285", "REQ-HRN-288"],
       "status": "passing",
       "tests": [
         "tools/agent-hooks/test/format-on-edit.test.ts",
-        "tools/agent-hooks/test/check-on-stop.test.ts",
-        "tools/agent-hooks/test/session-context.test.ts"
+        "tools/agent-hooks/test/session-context.test.ts",
+        "tools/repo-check/test/harness-hooks.test.ts"
       ],
-      "note": "Implemented in PR #84 (74486f9) and wired across Claude Code, Cursor and Antigravity in PR #90 (4df6080); all three hook suites pass."
+      "note": "Removed check-on-stop Stop hook across Claude Code, Cursor and Antigravity (D717a-018, REQ-HRN-285) and added <10 ms SessionStart stale-deps check in session-context (D717a-019, REQ-HRN-288); all three suites pass."
     },
     {
       "id": "F-HRN-005",
@@ -110,7 +110,7 @@
     {
       "id": "F-HRN-012",
       "title": "Antigravity --via agy hooks and credential-guard (RFC-0005, RFC-0004)",
-      "requirements": ["REQ-HRN-273", "REQ-HRN-274", "REQ-HRN-279", "REQ-SEC-164"],
+      "requirements": ["REQ-HRN-287", "REQ-HRN-274", "REQ-HRN-279", "REQ-SEC-164"],
       "status": "passing",
       "tests": ["tools/agent-hooks/test/agy-hooks.test.ts", "tools/agent-hooks/test/credential-guard.test.ts"]
     },
@@ -123,7 +123,7 @@
         "REQ-HRN-269",
         "REQ-HRN-270",
         "REQ-HRN-271",
-        "REQ-HRN-272",
+        "REQ-HRN-286",
         "REQ-HRN-275",
         "REQ-HRN-276",
         "REQ-HRN-280",

@@ -208,7 +208,7 @@ Modes (exactly one):
                          harness mode for --hook: claude steps aside on Cursor
                          payloads (REQ-HRN-025), cursor enforces on Cursor and
                          agent CLI payloads, and agy emits Antigravity protojson
-                         with exit 0 (REQ-HRN-273, 274)
+                         with exit 0 (REQ-HRN-287, 274)
 
 Options:
   --counts               print one "<rule> <count> <file>" line per rule and
@@ -1272,7 +1272,7 @@ export function runHook(stdin: string, env: Record<string, string | undefined>, 
 }
 
 /**
- * Antigravity hook mode (`--via agy`, REQ-HRN-273, REQ-HRN-274): blocks a
+ * Antigravity hook mode (`--via agy`, REQ-HRN-287, REQ-HRN-274): blocks a
  * `write_file` or `edit_file` call with exit 0 and `{"decision":"deny","reason":"..."}`,
  * catching any internal error at top level so workspace hooks fail closed.
  */

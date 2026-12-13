@@ -119,17 +119,6 @@
           }
         ]
       }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node tools/agent-hooks/src/check-on-stop.ts --via claude",
-            "timeout": 60
-          }
-        ]
-      }
     ]
   }
 }

@@ -54,13 +54,6 @@
           }
         ]
       }
-    ],
-    "Stop": [
-      {
-        "type": "command",
-        "command": "node ../tools/agent-hooks/src/check-on-stop.ts --via agy",
-        "timeout": 60
-      }
     ]
   }
 }

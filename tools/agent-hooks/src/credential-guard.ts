@@ -1,5 +1,5 @@
 // Antigravity PreToolUse credential-read guard (RFC-0004 REQ-SEC-164;
-// RFC-0005 REQ-HRN-273, 274, 044; D7141-064, D40ff-001, D40ff-008).
+// RFC-0005 REQ-HRN-287, 274, 044; D7141-064, D40ff-001, D40ff-008).
 //
 // Run with Node 26: node tools/agent-hooks/src/credential-guard.ts --via agy
 

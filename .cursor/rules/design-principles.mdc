@@ -17,8 +17,8 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.39 (2026-12-13): P13 cites D717a-013 to 015, P14 cites D717a-016 and 017,
-and P18 cites D717a-012; v1.38 moved to history; doc review 4dfd-6.
+v1.40 (2026-12-13): P14 cites D717a-018 and D717a-019 (remove `check-on-stop`
+turn-end hook; fast `SessionStart` stale-deps check); v1.39 moved to history.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -152,8 +152,11 @@ A principle changes only through a new decision that supersedes its source.
   standard-library Python, all tested on every OS (exceptions: bootstrap
   twins, tool-required JS, one-line launchers); PRs wait on fast Linux checks
   and local `npm run check`, while macOS and Windows run post-merge or
-  nightly. Agents run unsandboxed for now; they may run `npm run repo:settings`
-  and install and load the generated macOS `launchd` plist for scheduled evals.
+  nightly; `lefthook` `pre-push` and CI enforce `npm run check` rather than
+  turn-end `Stop` hooks, and `session-context` flags missing or stale
+  `node_modules` at session start (`npm ci`). Agents run unsandboxed for now;
+  they may run `npm run repo:settings` and install and load the generated
+  macOS `launchd` plist for scheduled evals.
   Harness settings deny credential reads and explicitly allow release,
   repo-admin and PR create/merge actions where required, while restrictions
   are enforced server-side and via token/identity RBAC. PR workflows stay
@@ -167,7 +170,8 @@ A principle changes only through a new decision that supersedes its source.
   D7141-035, D7141-052, D7141-058, D7141-064, D7141-083, D7141-089, D7141-095,
   D7141-102, D7141-124, D7141-137, D7141-139, D7141-142, D7141-143, D7141-152,
   D7141-155, D40ff-001, D40ff-005, D40ff-006, D40ff-007, D40ff-011, D717a-001,
-  D717a-002, D717a-004, D717a-007, D717a-016, D717a-017).
+  D717a-002, D717a-004, D717a-007, D717a-016, D717a-017, D717a-018,
+  D717a-019).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,

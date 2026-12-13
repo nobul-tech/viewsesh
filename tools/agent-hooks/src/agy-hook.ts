@@ -1,5 +1,5 @@
 // Shared Antigravity (`--via agy`) hook payload normalization, protojson output
-// builders, and error sanitization (RFC-0005 REQ-HRN-273, 274, 039, 044).
+// builders, and error sanitization (RFC-0005 REQ-HRN-287, 274, 039, 044).
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -25,8 +25,6 @@ export interface NormalizedAgyHookInput {
   filePath: string;
   command: string;
   result: string;
-  fullyIdle: boolean;
-  continuationActive: boolean;
 }
 
 export interface AgyHookResult {
@@ -95,8 +93,6 @@ export function normalizeAgyInput(stdin: string): NormalizedAgyHookInput {
     filePath,
     command,
     result: asString(raw.result),
-    fullyIdle: raw.fullyIdle === true,
-    continuationActive: raw.continuationActive === true,
   };
 }
 
@@ -152,14 +148,6 @@ export function agyPostOverwrite(originalResult: string, addition: string): AgyH
   return {
     exitCode: 0,
     stdout: JSON.stringify({ overwriteResult: combined }) + '\n',
-    stderr: '',
-  };
-}
-
-export function agyStopContinue(reason: string): AgyHookResult {
-  return {
-    exitCode: 0,
-    stdout: JSON.stringify({ decision: 'continue', reason }) + '\n',
     stderr: '',
   };
 }
