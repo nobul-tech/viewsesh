@@ -11,6 +11,10 @@ amending the RFCs and recording the decision belong to the missions that
 follow the commander's choice. **Audience**: The commander, who chooses a
 strategy, and the mission that writes the requirement afterwards.
 
+v1.1 (2026-12-13), doc review 10a3-1-docrev-note: REQ-UI-026's wider set
+names its Cc controls, the `.guard-allow` format matches REQ-HRN-038, section
+7 notes that `--hook` runs G1, G3 and G4 today, and section 10.2 lists the
+RFC-0005 sources the body cites (no finding changed).
 v1.0 (2026-12-13), mission 65ce-6-research-hidden-chars, delegated by
 Session Commander 65ce. Repository base: `origin/main` at `e3a9fdb`. Every
 web page in section 4 was read in a real browser (`chrome-devtools-mcp`) on
@@ -74,9 +78,10 @@ about the transcript text viewsesh shows.
 
 The set leaves out the three implicit directional marks that UAX #9 lists
 with the explicit controls (LRM U+200E, RLM U+200F, ALM U+061C) and the
-wider set REQ-UI-026 marks in the viewer (every Cf code point, U+2028,
-U+2029, variation selectors, tag characters, Hangul fillers and spaces
-other than U+0020). RFI 65ce-6-2 takes up the three marks.
+wider set REQ-UI-026 marks in the viewer (Cc controls other than tab and
+line feed, every Cf code point, U+2028, U+2029, variation selectors, tag
+characters, Hangul fillers and spaces other than U+0020). RFI 65ce-6-2
+takes up the three marks.
 
 ## 3. What the repository holds at `e3a9fdb`
 
@@ -89,7 +94,7 @@ this mission's untracked scratch directory.
 | ------- | ------ |
 | Tracked files | 778, 283 of them under `fixtures/synthetic/` |
 | Files holding a literal code point of the set | 1: `cc-crlf-bom.jsonl`, one U+FEFF, at byte 0 (the Session Commander's script and the probe agree) |
-| Files holding a literal LRM, RLM, ALM or other code point of REQ-UI-026's wider set | 0 |
+| Files holding a literal LRM, RLM, ALM or other code point of REQ-UI-026's wider set, its Cc controls aside | 0 |
 | Files holding right-to-left letters (bidirectional class R or AL) | 0 |
 | Files holding emoji or ZWJ | 1: `apps/desktop/test/session-view.test.ts`, two U+1F600, no ZWJ |
 | Files that are not valid UTF-8 | 1: `cc-broken-record.jsonl`, invalid on purpose. The Session Commander's script skips such files; decoded with replacement characters, it holds no code point of the set. A check has to read such files too |
@@ -177,10 +182,9 @@ code points. Every rejecting strategy can sit in the corpus guard (modes
 only, in `npm run check`). Its failure action (D40ff-008) is the same: the
 check fails and names the file, line, byte offset and the code point's
 `U+XXXX` name, with no surrounding text (as REQ-HRN-039 keeps guard
-findings today); the author
-replaces the literal with an escape form from section 5, or moves the byte
-into a fixture generator; in `--hook` mode the agent's write is denied with
-that message and the agent writes it again.
+findings today); the author replaces the literal with an escape form from
+section 5, or moves the byte into a fixture generator; in `--hook` mode the
+agent's write is denied with that message and the agent writes it again.
 
 ### A. Blanket rejection
 
@@ -218,7 +222,7 @@ that message and the agent writes it again.
 
 - **Blocks:** every literal code point of the set except where an entry of an
   allow file covers it, in the format of `.guard-allow` (RFC-0005
-  REQ-HRN-038: `<rule> <path-glob> <value> -- <reason>`), for example one
+  REQ-HRN-038: `<rule> <path-glob> <value or *> -- <reason>`), for example one
   entry naming the BOM fixture, U+FEFF and REQ-PRV-013.
 - **Keeps:** the BOM fixture, with a reviewed reason beside it.
 - **Loses:** nothing today; each later fixture with a hidden byte needs an
@@ -296,7 +300,8 @@ Strategy B, in v0.1:
    denies an agent's write that holds such a code point (the decoding of
    section 5 is caught when it happens), `--staged` and `--pre-push` catch
    hand edits, `--range` catches one added and removed inside a pull
-   request, and `--tree` runs in `npm run check`.
+   request, and `--tree` runs in `npm run check`. `--hook` runs only G1, G3
+   and G4 today (RFC-0005 "Corpus guard"), so the rule joins that list.
 3. **Failure action (D40ff-008).** As in section 6: the finding names the
    file, line, byte offset and `U+XXXX` name; the author writes an escape form
    the tools keep (`\u{XXXX}` or `String.fromCodePoint(0xXXXX)` in
@@ -396,8 +401,9 @@ character UAX #9 lists).
 - [RFC-0004](../../rfcs/0004-threat-model.md), threat T8;
   [RFC-0001](../../rfcs/0001-architecture.md) REQ-UI-026 and REQ-CLI-005;
   [RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md) REQ-PRV-013
-- [RFC-0005](../../rfcs/0005-agent-harness.md), "Corpus guard",
-  REQ-HRN-030 and REQ-HRN-038; [`.guard-allow`](../../.guard-allow)
+- [RFC-0005](../../rfcs/0005-agent-harness.md), "Corpus guard" and
+  "Hooks", REQ-HRN-029, REQ-HRN-030, REQ-HRN-038 and REQ-HRN-039;
+  [`.guard-allow`](../../.guard-allow)
 - [RFC-0008](../../rfcs/0008-repository-build-release.md), REQ-BLD-006,
   REQ-BLD-007, REQ-BLD-019 and "Script contract";
   `tools/repo-check/src/line-endings.ts`; `biome.jsonc`; `.gitattributes`
