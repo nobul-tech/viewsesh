@@ -13,6 +13,9 @@ check, hook, skill, rule or RFC change belongs to the missions that follow
 the commander's choice. **Audience**: The commander, who decides what to
 build, and the missions that build it.
 
+v1.1 (2026-12-13): doc review 65ce-7-4-docrev-note corrected three line
+citations, a time and the count of `pr.yml` jobs that `npm run check` skips,
+and reworded two phrases.
 v1.0 (2026-12-13), mission 65ce-7-investigate-pr-process, delegated by
 Session Commander 65ce, from the findings of its delegates
 65ce-7-1-rootcause (failure evidence), 65ce-7-2-repo-inventory (repository
@@ -42,7 +45,7 @@ The commander's questions (session 65ce, 2026-12-13), answered in order:
   the procedure (section 8). Instructions alone fail this case: 65ce-6 read
   the checker's source and still opened with `Pending.` in its body.
 - **What do we have today?** Nine instruction surfaces, ten `pr.yml` jobs
-  read by five separate body parsers, a template agents bypass, and no hook
+  using five separate body parsers, a template agents bypass, and no hook
   on PR creation in any harness (section 4).
 - **What can we reconcile?** One heading grammar and parser, one contract
   that `AGENTS.md`, the template and `pr-ship` link to, the 717a
@@ -160,7 +163,7 @@ them carried it. No tracked file holds it: `agents/`, `AGENTS.md`,
 `docs/decisions.md`, `docs/progress.md` and the RFCs name no local body
 check.
 
-| Mission | Prompt names `pr.yml` checks locally | Body exemplar given | Outcome |
+| Mission | Prompt orders local `pr.yml` checks | Body exemplar given | Outcome |
 | --- | --- | --- | --- |
 | 65ce-1 | yes (`dogfood-pr.sh` before opening) | 717a-55 `pr-body.md` | first-time pass |
 | 65ce-2 | brief lists the local `ci:*` checks | 717a-55 `pr-body.md` | first-time pass |
@@ -209,7 +212,7 @@ into each brief.
 | Detection: hook | none on `gh pr create` in any harness | Absent |
 | Audit: local | `ci:*` scripts | Run 12 to 22 minutes after opening; not in `npm run check` or `lefthook` |
 | Audit: CI | `pr.yml` | Caught every failure, after opening only |
-| Monitoring | author watches checks (`AGENTS.md` step 7) | 65ce-4 did not watch; the SC reported #140 fifteen minutes later |
+| Monitoring | author watches checks (`AGENTS.md` step 7) | 65ce-4 did not watch; the SC reported #140 16 minutes later |
 
 Classification: #140 failed on knowledge, ordering and tooling; PRs #139
 and #141 on ordering and tooling, with the knowledge present.
@@ -221,8 +224,8 @@ and #141 on ordering and tooling, with the knowledge present.
 | Source | Path:lines | What it asks of the author | How it reaches each harness | Enforced? |
 | --- | --- | --- | --- | --- |
 | Agent guide, steps 4 to 7 | `AGENTS.md:35-57` | `npm run check`; features and progress; body items in prose; reviews; squash merge by CLI, web or `/merge` | Claude Code by `@AGENTS.md` in `CLAUDE.md`; Cursor and Antigravity natively | Partly, by CI |
-| Agent guide, "Commits and pull requests" | `AGENTS.md:121-146` | Conventional Commits, trailers, squash only, branch prefixes, worktree | as above | `pr-title`; `trailers` on push |
-| PR template | `.github/PULL_REQUEST_TEMPLATE.md:1-66` | The only place outside code with the exact headings | GitHub web form only; agents' `--body-file` bypasses it | Its heading list by `check:codeowners` |
+| Agent guide, "Commits and pull requests" | `AGENTS.md:121-144` | Conventional Commits, trailers, squash only, branch prefixes, worktree | as above | `pr-title`; `trailers` on push |
+| PR template | `.github/PULL_REQUEST_TEMPLATE.md:1-65` | The only place outside code with the exact headings | GitHub web form only; agents' `--body-file` bypasses it | Its heading list by `check:codeowners` |
 | `pr-ship` skill | `agents/skills/pr-ship/SKILL.md:1-49` | Pre-push checks, reviews, body items, CI and squash merge, `attest check-commit` | Generated to `.claude/skills/` (Claude Code; Cursor reads it there per RFC-0005, not probed live) and `.agents/skills/` (Antigravity) by `tools/agent-sync/src/sync.ts:1514-1561`; no `.cursor/skills/` | No; loads only if chosen |
 | `verify` skill | `agents/skills/verify/SKILL.md:1-36` | Copy test-first bypass entries into "Test changes" | as `pr-ship` | No |
 | Saved prompts | `agents/prompts/doc-reviewer.md:78-91`, `compliance-verifier.md:25-35, 128-135`, `code-reviewer.md:108, 119-124`, `rfc-writer.md:105-108` | Verdict formats; compliance block under `## Compliance review`; code review as a PR comment | Generated to `.claude/agents/`, `.cursor/agents/`, `.agents/agents/` | Formats consumed by `doc-review` |
@@ -297,7 +300,7 @@ Contradictions:
   bare words; `red-first` and `features-diff` accept a trailing colon;
   `test-integrity` also accepts an inline `Test changes: ...` line. So
   `## Test changes:` passes two jobs and fails `pr-metadata` (verified).
-- **"Review after" wording.** `AGENTS.md:41`, `pr-ship` step 3 and
+- **"Review after" wording.** `AGENTS.md:42`, `pr-ship` step 3 and
   `rfc-writer.md:107` write `"Review after" (old -> new)`, which an author
   turns into the rejected heading `## Review after (old -> new)`.
 - **Compliance trigger paths.** REQ-HRN-278 and the template list fewer
@@ -331,7 +334,7 @@ Gaps:
 - `pr-ship` is optional, and RFC-0005 itself cites a 56% skip rate for
   skills (`:1210`); `AGENTS.md` steps 6 and 7 do not name it.
 - `npm run check` is the stated local gate, but it runs none of the eight
-  body-reading `pr.yml` jobs.
+  `pr.yml` jobs that read the PR's body or title.
 - `pr-metadata`'s failure text names the missing heading without noting a
   near match, so authors fix by guesswork.
 - Merge preconditions with no check: the code review verdict comment
