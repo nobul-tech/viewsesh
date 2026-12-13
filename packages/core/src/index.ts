@@ -154,3 +154,5 @@ export {
 } from './store/index.ts';
 
 export * from './logging/index.ts';
+
+export * from './search/index.ts';
