@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 60 |
-| Requirement still untested | 18 |
+| Requirement with passing test | 64 |
+| Requirement still untested | 14 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -68,11 +68,11 @@
 | `exports` | `EXP-5` | `REQ-SEC-258` | passing | Write exports to .partial names inside the user-chosen destination and rename only after custody commits while streaming under 512 MiB (REQ-SEC-258, REQ-SEC-260, REQ-SEC-265). |
 | `exports` | `EXP-6` | `REQ-SEC-250` | passing | Build export folder, file, and zip entry names exclusively from fixed layout names and sanitized stems (REQ-SEC-250, REQ-SEC-251). |
 | `ui` | `UI-1` | `REQ-SEC-011` | passing | Build every transcript element through the allow-listed renderer, keeping dangerouslySetInnerHTML, innerHTML, and raw HTML parsing out of renderer code (REQ-SEC-011, D7141-072). |
-| `ui` | `UI-2` | `REQ-UI-024` | untested | Render every record from stored record bytes with control, bidi, and invalid-UTF-8 markers plus a raw-text toggle (REQ-UI-024, REQ-UI-026, REQ-UI-027, REQ-UI-060). |
+| `ui` | `UI-2` | `REQ-UI-024` | passing | Render every record from stored record bytes with control, bidi, and invalid-UTF-8 markers plus a raw-text toggle (REQ-UI-024, REQ-UI-026, REQ-UI-027, REQ-UI-060). |
 | `ui` | `UI-3` | `REQ-UI-236` | untested | Meet WCAG 2.2 AA in light, dark, and forced-colours themes with zero automated accessibility violations and full keyboard operation (REQ-UI-215, REQ-UI-235, REQ-UI-236, D7141-060). |
-| `ui` | `UI-4` | `REQ-UI-107` | untested | Update the provenance band in the same renderer commit as visible scroll changes and show an updating marker when out of sync (REQ-UI-106, REQ-UI-107). |
-| `ui` | `UI-5` | `REQ-PTH-015` | untested | Keep renderer state out of web storage, IndexedDB, Cache API, and cookies (REQ-PTH-015). |
-| `ui` | `UI-6` | `REQ-UI-104` | untested | Word every integrity indicator strictly about bytes since ingest without admissibility or forensic-soundness terms (REQ-UI-029, REQ-UI-104, D7141-038). |
+| `ui` | `UI-4` | `REQ-UI-107` | passing | Update the provenance band in the same renderer commit as visible scroll changes and show an updating marker when out of sync (REQ-UI-106, REQ-UI-107). |
+| `ui` | `UI-5` | `REQ-PTH-015` | passing | Keep renderer state out of web storage, IndexedDB, Cache API, and cookies (REQ-PTH-015). |
+| `ui` | `UI-6` | `REQ-UI-104` | passing | Word every integrity indicator strictly about bytes since ingest without admissibility or forensic-soundness terms (REQ-UI-029, REQ-UI-104, D7141-038). |
 | `cli` | `CLI-1` | `REQ-CLI-021` | passing | Return documented exit codes in the precedence order 0, 2, 3, 6, 5, 4, then 1 or 7 for every CLI command (REQ-CLI-004, REQ-CLI-014, REQ-CLI-021). |
 | `cli` | `CLI-2` | `REQ-CLI-023` | passing | Escape control, invisible, and bidirectional characters as REQ-UI-026 markers on terminals and JSON Unicode escapes in JSON output (REQ-CLI-005, REQ-CLI-023). |
 | `cli` | `CLI-3` | `REQ-CLI-100` | passing | Write command results exclusively to stdout and messages, progress, warnings, and errors exclusively to stderr (REQ-CLI-100, REQ-CLI-101). |
