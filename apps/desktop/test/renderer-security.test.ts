@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { APP_ID, hashPath, PRODUCT_NAME } from '@viewsesh/core/paths';
+import { resolveLogDirectory } from '@viewsesh/core/logging';
+import { APP_ID, hashPath, type Platform, PRODUCT_NAME, resolvePaths } from '@viewsesh/core/paths';
 import { bootstrapMainProcess, type MainBootstrapDeps, updateSettingsFile } from '../src/main/index.ts';
 import * as ipc from '../src/main/ipc-guard.ts';
 import * as sec from '../src/main/security.ts';
@@ -14,6 +15,7 @@ import * as C from '../src/shared/ipc-contracts.ts';
 
 const EXPECTED_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'";
+const HOST_PLATFORM: Platform = process.platform === 'win32' ? 'win32' : process.platform === 'darwin' ? 'darwin' : 'linux';
 const noop = (): void => {};
 const walkTs = (dir: string): string[] =>
   fs.existsSync(dir)
@@ -31,7 +33,7 @@ async function withTmp<T>(prefix: string, fn: (tmp: string) => Promise<T> | T): 
 }
 const boot = (tmp: string, overrides: Partial<MainBootstrapDeps> = {}) =>
   bootstrapMainProcess({
-    platform: 'linux',
+    platform: HOST_PLATFORM,
     homedir: tmp,
     env: {},
     argv: ['viewsesh'],
@@ -327,7 +329,7 @@ test('REQ-BLD-075 REQ-STO-001 REQ-STO-003 REQ-STO-004 REQ-STO-006 REQ-STO-007 RE
     assert.equal(sec.configureCrashReporter(crash, 'release'), false);
     const [ops, setPaths] = [[] as string[], new Map<string, string>()];
     const relRes = await boot(tmp, {
-      env: { VIEWSESH_DATA_DIR: '/tmp/must-be-ignored-in-release' },
+      env: { VIEWSESH_DATA_DIR: path.join(tmp, 'must-be-ignored-in-release') },
       mkdir: async (dir, o) => {
         ops.push(`mkdir:${dir}:${o.mode.toString(8)}`);
         await fs.promises.mkdir(dir, o);
@@ -342,19 +344,35 @@ test('REQ-BLD-075 REQ-STO-001 REQ-STO-003 REQ-STO-004 REQ-STO-006 REQ-STO-007 RE
       crashReporter: crash,
     });
     assert.ok(!relRes.exited && relRes.paths);
-    const [cfgDir, sessDir] = [relRes.paths.config, path.posix.join(relRes.paths.cache, 'chromium')];
+    const [cfgDir, sessDir] = [relRes.paths.config, path.join(relRes.paths.cache, 'chromium')];
     assert.deepEqual(
       [relRes.paths.defaultLibrary.includes('must-be-ignored'), setPaths.get('userData'), setPaths.get('sessionData'), relRes.logDirectory, crashHits],
-      [false, cfgDir, sessDir, path.posix.join(relRes.paths.state, 'logs'), []],
+      [false, cfgDir, sessDir, path.join(relRes.paths.state, 'logs'), []],
     );
     assert.deepEqual(ops.slice(0, 4), [`mkdir:${cfgDir}:700`, `mkdir:${sessDir}:700`, 'setPath:userData', 'setPath:sessionData']);
-    const settingsFile = path.join(cfgDir, 'settings.json');
+    const [settingsFile, chosenLib, envHome, testData] = [
+      path.join(cfgDir, 'settings.json'),
+      path.join(tmp, 'chosen-lib'),
+      path.join(tmp, 'env-home'),
+      path.join(tmp, 'test-data'),
+    ];
     fs.writeFileSync(settingsFile, JSON.stringify({ v: 1, futureKey: 'keep-me', appearance: 'system' }));
-    const updated = await updateSettingsFile(settingsFile, { appearance: 'dark', library: '/tmp/chosen-lib' });
+    const updated = await updateSettingsFile(settingsFile, { appearance: 'dark', library: chosenLib });
     const persisted = JSON.parse(fs.readFileSync(settingsFile, 'utf8')) as Record<string, unknown>;
     assert.deepEqual([updated.futureKey, updated.appearance, persisted.futureKey, persisted.appearance], ['keep-me', 'dark', 'keep-me', 'dark']);
-    assert.equal((await boot(tmp)).paths?.defaultLibrary, '/tmp/chosen-lib');
-    assert.equal((await boot(tmp, { env: { VIEWSESH_HOME: '/tmp/env-home' } })).paths?.defaultLibrary, '/tmp/env-home');
-    assert.equal((await boot(tmp, { flavour: 'dev', sourceRoot: tmp })).paths?.defaultLibrary, path.posix.join(tmp, '.viewsesh-dev'));
-    assert.equal((await boot(tmp, { flavour: 'test', sourceRoot: tmp, env: { VIEWSESH_DATA_DIR: '/tmp/test-data' } })).paths?.defaultLibrary, '/tmp/test-data');
+    assert.equal((await boot(tmp)).paths?.defaultLibrary, chosenLib);
+    assert.equal((await boot(tmp, { env: { VIEWSESH_HOME: envHome } })).paths?.defaultLibrary, envHome);
+    assert.equal((await boot(tmp, { flavour: 'dev', sourceRoot: tmp })).paths?.defaultLibrary, path.join(tmp, '.viewsesh-dev'));
+    assert.equal((await boot(tmp, { flavour: 'test', sourceRoot: tmp, env: { VIEWSESH_DATA_DIR: testData } })).paths?.defaultLibrary, testData);
+    const winRoot = 'C:\\Users\\fixture-user\\AppData\\Local\\nobul\\viewsesh';
+    const winPaths = resolvePaths({ platform: 'win32', homedir: 'C:\\Users\\fixture-user', env: {}, flavour: 'release' });
+    assert.deepEqual(
+      [
+        winPaths.config,
+        winPaths.defaultLibrary,
+        path.win32.join(winPaths.cache, 'chromium'),
+        resolveLogDirectory({ kind: 'state', stateDir: winPaths.state }, 'win32'),
+      ],
+      [winRoot, `${winRoot}\\library`, `${winRoot}\\cache\\chromium`, `${winRoot}\\logs`],
+    );
   }));
