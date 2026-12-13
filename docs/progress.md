@@ -56,7 +56,8 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     view and the `App` root, each with unit tests. No feature changes
     status: `F-UI-010` stays failing until the real documents ship
     (`REQ-UI-056`, `D65ce-004`).
-  - Mission 65ce-8: recorded `D65ce-014` and `015` (RFIs 65ce-6-1 and 6-2:
+  - [#143](https://github.com/nobul-tech/viewsesh/pull/143) (65ce-8; squash
+    SHA once merged): recorded `D65ce-014` and `015` (RFIs 65ce-6-1 and 6-2:
     strategy B, with the three directional marks added) and `D65ce-016` (RFI
     65ce-4-6: this entry's format, stated in [docs/AGENTS.md](AGENTS.md)) in
     decisions v1.52 and principles v1.44.
