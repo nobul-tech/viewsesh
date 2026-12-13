@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 // Executable entry point for the `viewsesh` CLI (RFC-0001 REQ-CLI-006, REQ-SEC-032; RFC-0013 REQ-SEC-530).
-
 if (process.platform !== 'win32') process.umask(0o077);
-
 let reportBlockedNetwork: (name: string) => void = () => undefined;
-
 for (const name of ['fetch', 'WebSocket', 'EventSource'] as const) {
   Object.defineProperty(globalThis, name, {
     configurable: true,
@@ -15,7 +12,6 @@ for (const name of ['fetch', 'WebSocket', 'EventSource'] as const) {
     },
   });
 }
-
 Promise.all([import('./output.ts'), import('./index.ts')])
   .then(([{ writeStderr }, { runCli }]) => {
     reportBlockedNetwork = (name: string) => writeStderr(`Blocked network API call: ${name} (REQ-SEC-032)\n`);

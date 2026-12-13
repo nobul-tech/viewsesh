@@ -51,19 +51,16 @@ const fileBytes = (p: string): number => tryOr(() => fs.statSync(p).size, 0);
 const sleepSync = (ms: number): void => {
   if (ms > 0) Atomics.wait(SLEEP_ARR, 0, 0, ms);
 };
-
 /** Checks whether an unknown thrown value (or its `cause` chain) represents a SQLite writer/reader lock contention failure (`SQLITE_BUSY` / `SQLITE_LOCKED` / `withWriteLock`).
  * @pre `err` is any thrown value. @post Returns `true` iff the error code, message, or nested `cause` indicates SQLite lock contention. @undefinedBehaviour None. */
 export function isSqliteLockError(err: unknown): boolean {
   for (let cur: unknown = err, depth = 0; cur !== undefined && cur !== null && depth < 6; depth += 1) {
     const code = typeof cur === 'object' && 'code' in cur ? String((cur as { code?: unknown }).code) : '';
-    const msg = cur instanceof Error ? cur.message : String(cur);
-    if (LOCK_RE.test(`${code} ${msg}`)) return true;
+    if (LOCK_RE.test(`${code} ${cur instanceof Error ? cur.message : String(cur)}`)) return true;
     cur = typeof cur === 'object' && 'cause' in cur ? (cur as { cause?: unknown }).cause : undefined;
   }
   return false;
 }
-
 function openReadOnlyWithWait(dbPath: string, waitSeconds: number): LibraryStore {
   const deadline = Date.now() + Math.max(0, Math.round(waitSeconds * 1000));
   for (;;) {
@@ -75,7 +72,6 @@ function openReadOnlyWithWait(dbPath: string, waitSeconds: number): LibraryStore
     }
   }
 }
-
 function dirBytes(root: string): number {
   if (!fs.existsSync(root)) return 0;
   let total = 0;
