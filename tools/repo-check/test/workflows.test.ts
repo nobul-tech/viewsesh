@@ -1853,3 +1853,17 @@ test('REQ-BLD-133 checkWorkflows validates pins.yml contract and enforces D717a-
   assert.equal(fs.existsSync(path.join(REPO_ROOT, PINS_WF)), true, `${PINS_WF} must exist in the repository`);
   assertPasses(checkWorkflows(REPO_ROOT), REQ_133, [PINS_WF, MERGE, '.github/workflows/release.yml']);
 });
+
+test('REQ-BLD-129 checkDependabot prints required YAML snippet, requires wildcard semver-major ignore, and requires github-actions groups', (t) => {
+  const nonWildcard = validDependabotYml().replace('dependency-name: "*"', 'dependency-name: "typescript"');
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: nonWildcard })), REQ_129, DEPENDABOT, 'semver-major', 'package-ecosystem:');
+
+  const noActionsGroups = validDependabotYml().replace(
+    '    groups:\n      github-actions:\n        patterns: ["*"]\n        exclude-patterns: ["zizmorcore/zizmor-action"]\n',
+    '',
+  );
+  assertFinding(checkDependabot(fixtureRepo(t, { [DEPENDABOT]: noActionsGroups })), REQ_129, DEPENDABOT, 'groups', 'default-days: 30');
+
+  const badYaml = checkDependabot(fixtureRepo(t, { [DEPENDABOT]: 'version: [\n' }));
+  assertFinding(badYaml, REQ_129, DEPENDABOT, 'YAML error', 'fix');
+});

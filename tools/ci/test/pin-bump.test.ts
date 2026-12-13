@@ -418,3 +418,37 @@ test('REQ-BLD-133 CLI main supports --help and --dry-run', async (t) => {
   assert.equal(code, 0);
   assert.match(out2.join(''), /26\.16\.0/);
 });
+
+test('REQ-BLD-133 fast-tracks npm security advisory, preserves Biome inline approvedLines, and fails closed on upstream or JSON errors', async (t) => {
+  const root = makeFixtureRepo(t);
+  const npmSecRoutes = baseRoutes({
+    'https://registry.npmjs.org/npm': { body: { time: { '12.2.2': '2026-10-01T00:00:00Z', '12.3.1': YOUNG } } },
+    'https://api.github.com/repos/npm/cli/security-advisories': {
+      body: [{ ghsa_id: 'GHSA-npm-1231', state: 'published', vulnerabilities: [{ first_patched_version: '12.3.1' }] }],
+    },
+  });
+  const secRes = await runPinBump(
+    { root, repo: 'nobul-tech/viewsesh', dryRun: true },
+    { fetch: makeFetch(npmSecRoutes), now: () => NOW, sleep: async () => {} },
+  );
+  const npmCh = secRes.changes.find((c) => c.pin === 'npm');
+  assert.equal(npmCh?.to, '12.3.1');
+  assert.equal(npmCh?.securityFix, true);
+  assert.equal(npmCh?.advisory, 'GHSA-npm-1231');
+  assert.match(npmCh!.files['.github/tool-pins.json'], /"approvedLines": \[26, 24\]/);
+
+  const outageRes = await runPinBump(
+    { root, repo: 'nobul-tech/viewsesh', dryRun: true },
+    { fetch: makeFetch(baseRoutes({ 'https://nodejs.org/dist/index.json': { status: 500, body: 'boom' } })), now: () => NOW, sleep: async () => {} },
+  );
+  assert.equal(outageRes.exitCode, 1);
+  assert.ok(outageRes.errors.some((e) => e.kind === 'upstream-error' && e.remediation.length > 0));
+
+  fs.writeFileSync(path.join(root, '.github', 'tool-pins.json'), '{ bad json\n', 'utf8');
+  const badJsonRes = await runPinBump(
+    { root, repo: 'nobul-tech/viewsesh', dryRun: true },
+    { fetch: makeFetch(baseRoutes()), now: () => NOW, sleep: async () => {} },
+  );
+  assert.equal(badJsonRes.exitCode, 2);
+  assert.ok(badJsonRes.errors.some((e) => e.kind === 'invalid-config' && e.remediation.length > 0));
+});
