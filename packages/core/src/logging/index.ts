@@ -421,7 +421,8 @@ function normalizeConfig(o: ProductLoggerOptions) {
     throw new Error(`Process kind "${String(o.proc)}" is not a permitted log writer (REQ-LOG-010); use main, utility, or cli.`);
   const platform = o.platform ?? defPlatform();
   if (!PLATFORMS.has(platform)) throw new Error(`Unsupported platform "${String(platform)}"; use darwin, win32, or linux.`);
-  const dir = resolveLogDirectory(o.target, platform);
+  const fsPlatform = o.fsOps ? platform : defPlatform();
+  const dir = resolveLogDirectory(o.target, fsPlatform);
   const [pid, run] = [o.pid ?? process.pid, o.run ?? genRunId()];
   if (!isPos(pid) || !HEX32_RE.test(run)) throw new RangeError('Invalid PID or run ID; pass a positive PID and 32 lowercase hex chars.');
   if (o.appVersion.length > 64 || !SEMVER_RE.test(o.appVersion)) throw new Error(`Invalid SemVer appVersion "${o.appVersion}"; pass SemVer <= 64 chars.`);
@@ -439,7 +440,7 @@ function normalizeConfig(o: ProductLoggerOptions) {
   if (!isPos(maxFile) || !isPos(maxDir) || !isNonNeg(retDays) || !isNonNeg(graceMs))
     throw new RangeError('Invalid cap or retention option; pass positive byte caps and non-negative retention values.');
   const id = { proc: o.proc, pid, run, ver: o.appVersion, buildHash, buildDirty };
-  const env = { platform, osInfo: { platform, arch, release } as LogOsInfo };
+  const env = { platform, fsPlatform, osInfo: { platform, arch, release } as LogOsInfo };
   const lim = { maxFile, maxDir, retDays, graceMs };
   const io = { now: o.now ?? (() => new Date()), fs: o.fsOps ?? DEFAULT_FS_OPS, timers: o.timerOps ?? DEFAULT_TIMER_OPS, sink: o.debugSink };
   return { dir, cfg: { id, env, lim, io } };
@@ -463,8 +464,8 @@ export class ProductLogger {
   #throttles = new Map<string, ThrottleState>();
   #queue: Promise<unknown> = Promise.resolve();
 
-  /** Constructs a `ProductLogger` without opening a log file until `open()` or the first write (REQ-LOG-010, REQ-CLI-112). @pre `options.proc` is in `WRITER_PROCESS_KINDS`, `options.target` is valid, `appVersion` is SemVer `<= 64` chars, and `buildHash` is 64-hex SHA-256.
-   * @post Initializes in-memory writer state, caps, retention parameters, and injectable clock without writing files. @undefinedBehaviour Throws `Error` or `RangeError` for non-writer process kinds or invalid options. */
+  /** Constructs a `ProductLogger` without opening a log file until `open()` or the first write (REQ-LOG-010, REQ-LOG-017, REQ-LOG-018, REQ-SEC-020, REQ-CLI-112). @pre `options.proc` is in `WRITER_PROCESS_KINDS`, `options.target` is a valid absolute path for the host OS when using default `fsOps` or for `options.platform` when custom `fsOps` is injected, `appVersion` is SemVer `<= 64` chars, and `buildHash` is 64-hex SHA-256.
+   * @post Initializes in-memory writer state, caps, retention parameters, and injectable clock without writing files, resolving and joining paths with host OS semantics for default `fsOps` and `options.platform` semantics for injected `fsOps` while recording `options.platform` in `log.opened` metadata. @undefinedBehaviour Throws `Error` or `RangeError` for non-writer process kinds or invalid options. */
   constructor(options: ProductLoggerOptions) {
     const { cfg, dir } = normalizeConfig(options);
     this.#cfg = cfg;
@@ -499,7 +500,7 @@ export class ProductLogger {
     return next;
   }
   #pathApi(): typeof path.posix {
-    return this.#cfg.env.platform === 'win32' ? path.win32 : path.posix;
+    return this.#cfg.env.fsPlatform === 'win32' ? path.win32 : path.posix;
   }
   #record(event: LogEventName, attrs: Readonly<Record<string, unknown>>, d: Date, m?: RecordMeta): LogRecord {
     const { level } = LOG_EVENT_REGISTRY[event];
@@ -689,12 +690,12 @@ export class ProductLogger {
       return this.#writeValidatedLocked(res.event, res.attrs, { proc: channel.proc, pid: channel.pid, run: res.run, ...(res.job ? { job: res.job } : {}) });
     });
   }
-  /** Moves logging to a new library or state `logs/` target (REQ-LOG-017, REQ-LOG-018, REQ-LOG-019, REQ-LOG-035, REQ-SEC-020). @pre `target` is a valid `LogTarget` and the logger is not closed.
-   * @post Writes `log.moved` with `hashPath(newDir)` unless capped, closes the old file, switches to `<target>/logs`, and opens a new file starting with `log.opened` and dir-cap check. @undefinedBehaviour Rejects with `Error` when `target` is invalid or the logger is closed. */
+  /** Moves logging to a new library or state `logs/` target (REQ-LOG-017, REQ-LOG-018, REQ-LOG-019, REQ-LOG-035, REQ-SEC-020). @pre `target` is a valid `LogTarget` for the host OS (default `fsOps`) or `options.platform` (injected `fsOps`), and the logger is not closed.
+   * @post Writes `log.moved` with `hashPath(newDir)` unless capped, closes the old file, switches to `<target>/logs` using host OS path semantics for default `fsOps` or `options.platform` for injected `fsOps`, and opens a new file starting with `log.opened` and dir-cap check. @undefinedBehaviour Rejects with `Error` when `target` is invalid or the logger is closed. */
   setTarget(target: LogTarget): Promise<string> {
     return this.#enqueue(async () => {
       if (this.#s.closed) throw new Error('ProductLogger is closed; create a new logger instance before changing target.');
-      const nextDir = resolveLogDirectory(target, this.#cfg.env.platform);
+      const nextDir = resolveLogDirectory(target, this.#cfg.env.fsPlatform);
       const todayDate = formatUtcTimestamp(this.#cfg.io.now()).slice(0, 10);
       if (nextDir === this.#s.dir && this.#s.handle && this.#s.filePath && this.#s.fileDate === todayDate) return this.#s.filePath;
       if (this.#s.handle) await this.#flushAndClose(this.#cfg.io.now(), nextDir);
