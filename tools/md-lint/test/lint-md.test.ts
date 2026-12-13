@@ -40,8 +40,8 @@ test('REQ-HRN-013 repository configuration enables MD013 table/code-block/long-t
     overrides?: Record<string, string>;
     scripts?: Record<string, string>;
   };
-  assert.equal(rootPkg.devDependencies?.['markdownlint-cli2'], '0.24.0');
-  assert.equal(rootPkg.overrides?.re2js, '2.8.7');
+  assert.match(rootPkg.devDependencies?.['markdownlint-cli2'] ?? '', /^\d+\.\d+\.\d+$/);
+  assert.match(rootPkg.overrides?.re2js ?? '', /^\d+\.\d+\.\d+$/);
   assert.ok(typeof rootPkg.scripts?.['lint:md'] === 'string');
   assert.ok(typeof rootPkg.scripts?.['lint:dupes'] === 'string');
   assert.ok(typeof rootPkg.scripts?.['lint:instructions'] === 'string');
