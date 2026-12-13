@@ -1,8 +1,8 @@
-# Pull request gates (RFC-0008 REQ-BLD-050..053, 055; RFC-0015 REQ-PRC-001..008, 026;
-# RFC-0007 REQ-HRN-104; RFC-0005 REQ-HRN-016, 278; RFC-0004 REQ-SEC-152, 160).
+# Pull request gates (RFC-0008 REQ-BLD-050..053, 055, 081, 130, 131; RFC-0015 REQ-PRC-001..008, 026;
+# RFC-0007 REQ-HRN-104; RFC-0005 REQ-HRN-016, 278; RFC-0004 REQ-SEC-152, 160, 166).
 # Fork-safe and read-only (zero secrets; red-first writes to GITHUB_STEP_SUMMARY);
 # unfiltered on pull_request so pr-base rejects PRs targeting branches other than
-# main. dependency-gate arrives with tools/ci/src/dependency-gate.ts.
+# main.
 name: pr
 
 on:
@@ -177,10 +177,33 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: npm run ci:doc-review -- --range "$BASE_SHA...$HEAD_SHA"
 
+  dependency-gate:
+    name: dependency-gate
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # read-only PR metadata and upstream GitHub advisories (REQ-BLD-130, REQ-BLD-131)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - name: Install dependencies
+        run: npm ci
+      - name: Check dependency and toolchain pin age gate
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EVENT_PATH: ${{ github.event_path }}
+          GH_TOKEN: ${{ github.token }}
+        run: npm run ci:dependency-gate -- --base "$BASE_SHA" --head "$HEAD_SHA" --event-file "$EVENT_PATH"
+
   pr-ok:
     name: pr-ok
     if: always()
-    needs: [pr-base, pr-title, pr-provenance, pr-metadata, pr-size, red-first, test-integrity, features-diff, doc-review]
+    needs: [pr-base, pr-title, pr-provenance, pr-metadata, pr-size, red-first, test-integrity, features-diff, doc-review, dependency-gate]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}

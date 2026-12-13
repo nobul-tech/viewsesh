@@ -240,9 +240,6 @@ function checkTools(run: Run, tools: Map<string, ToolPin>): void {
       if (!p.url.startsWith(GITHUB)) report(run, PINS, `${at}: url ${p.url} is not under ${GITHUB}`);
       if (!p.url.includes(pin.version)) report(run, PINS, `${at}: url ${p.url} does not hold version ${pin.version}`);
       if (!SHA256.test(p.sha256)) report(run, PINS, `${at}: sha256 ${p.sha256} is not 64 lowercase hex characters`);
-      if (text !== undefined && !text.includes(p.sha256)) {
-        report(run, pin.record, `${pin.record}: tool ${name} ${platform} SHA-256 ${p.sha256} is not in its record`);
-      }
     }
   }
 }

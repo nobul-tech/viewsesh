@@ -15,7 +15,7 @@
     "tools/*"
   ],
   "scripts": {
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners && npm run check:pins",
     "smoke": "npm run typecheck && npm run test:unit",
     "lint": "node tools/repo-check/src/lint-format.ts lint",
     "format": "biome format --write",
@@ -34,6 +34,7 @@
     "check:threat-table": "node tools/repo-check/src/threat-table.ts",
     "check:readme-platforms": "node tools/repo-check/src/readme-platforms.ts",
     "check:codeowners": "node tools/repo-check/src/codeowners.ts",
+    "check:pins": "node tools/repo-check/src/tool-pins.ts",
     "attest": "node tools/agent-hooks/src/attest/cli.ts",
     "ci:fetch-tool": "node tools/ci/src/fetch-tool.ts",
     "ci:secret-scan": "node tools/ci/src/secret-scan.ts",
@@ -50,6 +51,7 @@
     "ci:pr-provenance": "node tools/ci/src/pr-metadata.ts --provenance-only",
     "ci:pr-metadata": "node tools/ci/src/pr-metadata.ts",
     "ci:pr-size": "node tools/ci/src/pr-size.ts",
+    "ci:dependency-gate": "node tools/ci/src/dependency-gate.ts",
     "gates:review": "node tools/agent-gates/src/review.ts",
     "harness:eval": "node tools/harness-eval/src/eval.ts",
     "harness:live": "node tools/harness-eval/src/live.ts",

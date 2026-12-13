@@ -13,11 +13,11 @@ Generated from `rfcs/` and repository test files.
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 8 | 230 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 68 | 130 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 42 | 6 |
-| [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 8 | 6 |
+| [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 92 | 80 | 12 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 71 | 45 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 75 | 41 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 0 | 42 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 0 | 35 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 0 | 47 |
@@ -85,6 +85,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-072 | 0008 | `tools/repo-check/test/integration/bootstrap.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-074 | 0008 | `tools/repo-check/test/workspaces.test.ts` |
 | REQ-BLD-078 | 0008 | `fixtures/synthetic/generators/test/integration/oracle.test.ts` |
+| REQ-BLD-081 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-084 | 0008 | `tools/ci/test/release.test.ts` |
 | REQ-BLD-085 | 0008 | `tools/ci/test/release.test.ts` |
 | REQ-BLD-090 | 0008 | `tools/ci/test/integration/secret-scan.test.ts`, `tools/ci/test/secret-scan.test.ts` |
@@ -98,6 +99,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-119 | 0008 | `tools/ci/test/release.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-120 | 0008 | `tools/build-info/test/build-info.test.ts` |
 | REQ-BLD-128 | 0008 | `tools/ci/test/red-first.test.ts` |
+| REQ-BLD-130 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
+| REQ-BLD-131 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
+| REQ-BLD-132 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |
 | REQ-BLD-134 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-135 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-136 | 0008 | `tools/ci/test/merge.test.ts`, `tools/repo-check/test/workflows.test.ts` |
@@ -377,6 +381,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-160 | 0004 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-SEC-161 | 0004 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-SEC-164 | 0004 | `tools/agent-hooks/test/credential-guard.test.ts` |
+| REQ-SEC-166 | 0004 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-SEC-500 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-501 | 0013 | `packages/core/test/logging.test.ts`, `packages/core/test/paths.test.ts` |
 | REQ-SEC-525 | 0013 | `packages/core/test/logging.test.ts` |
@@ -424,7 +429,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-077 | 0008 |
 | REQ-BLD-079 | 0008 |
 | REQ-BLD-080 | 0008 |
-| REQ-BLD-081 | 0008 |
 | REQ-BLD-082 | 0008 |
 | REQ-BLD-083 | 0008 |
 | REQ-BLD-089 | 0008 |
@@ -446,9 +450,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-126 | 0008 |
 | REQ-BLD-127 | 0008 |
 | REQ-BLD-129 | 0008 |
-| REQ-BLD-130 | 0008 |
-| REQ-BLD-131 | 0008 |
-| REQ-BLD-132 | 0008 |
 | REQ-BLD-133 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-003 | 0001 |
@@ -791,7 +792,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-158 | 0004 |
 | REQ-SEC-163 | 0004 |
 | REQ-SEC-165 | 0004 |
-| REQ-SEC-166 | 0004 |
 | REQ-SEC-250 | 0009 |
 | REQ-SEC-251 | 0009 |
 | REQ-SEC-252 | 0009 |
