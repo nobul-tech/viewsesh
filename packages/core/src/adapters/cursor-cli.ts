@@ -71,6 +71,7 @@ const THINK_KNOWN = new Set([1, 2, 3, 4, 5, 1000, 1001]);
 const TOOL_META_KNOWN = new Set([54, 57, 59, 60, 1005, 1006]);
 const TODO_KNOWN = new Set([1, 2, 3, 4, 5, 6]);
 const AGENT_TR_RE = /(?:^|\/)agent-transcripts\/([^/]+)\//;
+const SUBAGENT_TR_RE = /(?:^|\/)subagents\/([^/]+)\.jsonl$/;
 const TAG_RE =
   /^(?:Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday),\s+([A-Z][a-z]+)\s+(\d{1,2}),\s+(\d{4}),\s+(\d{1,2}):(\d{2})\s+(AM|PM)\s+\(UTC([+-]\d{1,2})(?::(\d{2}))?\)$/;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -255,8 +256,17 @@ function parseJsonl(bytes: Uint8Array, lim: R.ParseLimits, relPath?: string): R.
     records.push(Object.assign(emptyRec(line.lineNo, line.byteOffset, line.sha256), patch));
   }
   const identity = split.lines.length > 0 ? `cursor-cli:anon:${split.lines[0].sha256}` : null;
-  const m = identity && relPath ? AGENT_TR_RE.exec(relPath.replace(/\\/g, '/')) : null;
-  const links: R.DerivedLink[] = identity && m?.[1] ? [{ kind: 'store', method: 'path-id', from: identity, to: `cursor-cli:${m[1]}`, resolved: false }] : [];
+  const links: R.DerivedLink[] = [];
+  if (identity && relPath) {
+    const norm = relPath.replace(/\\/g, '/');
+    const seen = new Set<string>();
+    for (const m of [AGENT_TR_RE.exec(norm), SUBAGENT_TR_RE.exec(norm)]) {
+      if (m?.[1] && !seen.has(m[1])) {
+        seen.add(m[1]);
+        links.push({ kind: 'store', method: 'path-id', from: identity, to: `cursor-cli:${m[1]}`, resolved: false });
+      }
+    }
+  }
   return mkRes({ identity, damaged, records, observations, links }, secretCounts, secretTotal);
 }
 
@@ -277,6 +287,7 @@ function parseSqliteDump(dump: CursorCliSqliteDumpInput, lim: R.ParseLimits): R.
   const idRows = hdrTbl.rows.filter((r) => decodeUtf8(cellBytes(cell(r.cells, 'key'))) === idKey);
   if (idRows.length !== 1) return noId(idRows.length === 0 ? 'missing-identity-row' : 'multiple-identity-rows');
   const rawIdBytes = cellBytes(cell(idRows[0].cells, 'value'));
+  if (idRows[0].parseLimitReason || rawIdBytes.byteLength > lim.parseBytes) return noId('parse-limit');
   const idJsonText = is1x
     ? (() => {
         const h = decodeUtf8(rawIdBytes)?.trim() ?? '';
@@ -352,6 +363,16 @@ function parseSqliteDump(dump: CursorCliSqliteDumpInput, lim: R.ParseLimits): R.
       if (!isKv) {
         const canon = row.cells.map((c) => ({ name: toHex(c.name), t: c.t, v: c.v }));
         const [recordSha256, locator] = [hashCanonicalJson(canon), { table: tableHex, rowid: row.rowid } as Readonly<Record<string, string | number>>];
+        const overCol = row.parseLimitReason ? (row.parseLimitColumn ?? '') : row.cells.find((c) => cellBytes(c).byteLength > lim.parseBytes)?.name;
+        if (overCol !== undefined) {
+          observations.push({
+            kind: 'parse-limit',
+            lineNo: seq,
+            detail: { reason: row.parseLimitReason ?? 'parseBytes', table: tbl.name, column: overCol, rowid: row.rowid },
+          });
+          records.push(Object.assign(emptyRec(seq, 0, recordSha256), { locatorKind: 'sqlite-row' as const, locator }));
+          continue;
+        }
         const [uninterp, uPaths]: [[string, string][], string[]] = [[], []];
         for (let i = 0, pos = 1; i < canon.length; i += 1) {
           const cj = canonicalJson(canon[i]);
@@ -458,10 +479,10 @@ function parseSqliteDump(dump: CursorCliSqliteDumpInput, lim: R.ParseLimits): R.
           let [model, ts]: [string | null, TsFields] = [str(cOpts?.modelName), NO_TS];
           const hl = isObj(cOpts?.highLevelToolCallResult) ? cOpts.highLevelToolCallResult : null;
           const parts = Array.isArray(obj.content) ? obj.content : [];
-          if (typeof obj.content === 'string') ts = parseTagTs(obj.content);
+          if (role === 'user' && typeof obj.content === 'string') ts = parseTagTs(obj.content);
           for (const p of parts) {
             if (!isObj(p)) continue;
-            if (p.type === 'text' && typeof p.text === 'string' && ts.tsUtc === null) ts = parseTagTs(p.text);
+            if (role === 'user' && p.type === 'text' && typeof p.text === 'string' && ts.tsUtc === null) ts = parseTagTs(p.text);
             if (p.type === 'reasoning' && isObj(p.providerOptions) && isObj(p.providerOptions.cursor)) model ??= str(p.providerOptions.cursor.modelName);
             if (p.type === 'tool-call' && typeof p.toolCallId === 'string' && typeof p.toolName === 'string')
               tCalls.push({ id: p.toolCallId, name: p.toolName });
@@ -514,7 +535,7 @@ function parseSqliteDump(dump: CursorCliSqliteDumpInput, lim: R.ParseLimits): R.
             role: 'harness' as const,
             uninterpreted: uninterp,
             uninterpretedPaths: uPaths,
-            data: { truncated: true },
+            data: Object.assign(Object.create(null) as Obj, { truncated: true }),
           }),
         );
         continue;
@@ -525,15 +546,28 @@ function parseSqliteDump(dump: CursorCliSqliteDumpInput, lim: R.ParseLimits): R.
         records.push(Object.assign(emptyRec(seq, 0, recordSha256), baseKv, { kind: 'raw', role: 'harness' as const }));
         continue;
       }
+      let nestedLimit = false;
+      const subWire = (b: Uint8Array): WireRes => {
+        const res = readWire(b, lim.jsonValues);
+        if (res.limitHit) nestedLimit = true;
+        return res;
+      };
       const has = (no: number, wt?: number) => w.fields.some((f) => f.no === no && (wt === undefined || f.wt === wt));
       const isState = has(22, 2) || (has(26, 0) && has(27, 2));
       const isUm = !isState && has(1, 2) && has(2, 2) && w.fields.some((f) => f.no === 10 && f.wt === 2 && f.bytes?.length === 32);
       const isTodo = !isState && !isUm && has(1, 2) && has(2, 2) && has(3, 0) && has(4, 0) && has(5, 0);
       const single = w.fields.length === 1 && w.fields[0].wt === 2 && w.fields[0].bytes ? w.fields[0] : null;
       const singleBytes = single?.bytes ?? null;
-      const inner1 = single && single.no === 1 && singleBytes ? readWire(singleBytes, lim.jsonValues) : null;
+      const innerSingle = single && singleBytes && (single.no === 1 || single.no === 2 || single.no === 3) ? subWire(singleBytes) : null;
+      if (nestedLimit) {
+        emitLimit('jsonValues', `${tbl.name}.${vCol}`);
+        continue;
+      }
       const isTurn = Boolean(
-        inner1?.valid && inner1.fields.some((f) => f.no === 1 && f.wt === 2 && f.bytes?.length === 32) && inner1.fields.some((f) => f.no === 3 && f.wt === 2),
+        single?.no === 1 &&
+          innerSingle?.valid &&
+          innerSingle.fields.some((f) => f.no === 1 && f.wt === 2 && f.bytes?.length === 32) &&
+          innerSingle.fields.some((f) => f.no === 3 && f.wt === 2),
       );
       const isStep =
         !isState &&
@@ -541,9 +575,8 @@ function parseSqliteDump(dump: CursorCliSqliteDumpInput, lim: R.ParseLimits): R.
         !isTodo &&
         !isTurn &&
         single !== null &&
-        singleBytes !== null &&
-        (single.no === 1 || single.no === 2 || single.no === 3) &&
-        ((bid !== null && stepRefs.has(bid)) || (!sumRefs.has(bid ?? '') && readWire(singleBytes, lim.jsonValues).valid));
+        innerSingle !== null &&
+        ((bid !== null && stepRefs.has(bid)) || (!sumRefs.has(bid ?? '') && innerSingle.valid));
       let [kind, ts, reqId, data]: [string, TsFields, string | null, Obj | null] = ['raw', NO_TS, null, null];
       if (isState) {
         kind = 'state';
@@ -552,11 +585,9 @@ function parseSqliteDump(dump: CursorCliSqliteDumpInput, lim: R.ParseLimits): R.
           else if (bid && (f.no === 1 || f.no === 3 || f.no === 6 || f.no === 7 || f.no === 8 || f.no === 11 || f.no === 13) && f.bytes?.length === 32)
             addRefLink(bid, bytesToHex(f.bytes));
           else if (bid && f.no === 15 && f.bytes) {
-            const entry = readWire(f.bytes, lim.jsonValues);
-            const valField = entry.fields.find((x) => x.no === 2 && x.wt === 2 && x.bytes);
+            const valField = subWire(f.bytes).fields.find((x) => x.no === 2 && x.wt === 2 && x.bytes);
             if (valField?.bytes)
-              for (const refF of readWire(valField.bytes, lim.jsonValues).fields)
-                if (refF.no === 1 && refF.bytes?.length === 32) addRefLink(bid, bytesToHex(refF.bytes));
+              for (const refF of subWire(valField.bytes).fields) if (refF.no === 1 && refF.bytes?.length === 32) addRefLink(bid, bytesToHex(refF.bytes));
           }
         }
       } else if (isUm) {
@@ -571,16 +602,16 @@ function parseSqliteDump(dump: CursorCliSqliteDumpInput, lim: R.ParseLimits): R.
           else if (f.no === 1003 && f.int !== null) us = f.int;
           else if (bid && (f.no === 10 || f.no === 18 || f.no === 19) && f.bytes?.length === 32) addRefLink(bid, bytesToHex(f.bytes));
           else if (bid && f.no === 3 && f.bytes && f.bytes.length > 0) {
-            for (const sf of readWire(f.bytes, lim.jsonValues).fields)
+            for (const sf of subWire(f.bytes).fields)
               if (sf.no === 1 && sf.bytes)
-                for (const im of readWire(sf.bytes, lim.jsonValues).fields) if (im.no === 1 && im.bytes?.length === 32) addRefLink(bid, bytesToHex(im.bytes));
+                for (const im of subWire(sf.bytes).fields) if (im.no === 1 && im.bytes?.length === 32) addRefLink(bid, bytesToHex(im.bytes));
           }
         }
         ts = us !== null ? formatEpochTs(us, 'µs') : ms !== null ? formatEpochTs(ms, 'ms') : NO_TS;
         data = Object.assign(Object.create(null) as Obj, { text: textVal });
-      } else if (isTurn && single && inner1) {
+      } else if (isTurn && single && innerSingle) {
         kind = 'turn';
-        for (const f of inner1.fields) {
+        for (const f of innerSingle.fields) {
           if (!TURN_KNOWN.has(f.no)) addU(single.valOff + f.off, f.len, `turn.${f.no}`);
           else if (bid && (f.no === 1 || f.no === 2) && f.bytes?.length === 32) addRefLink(bid, bytesToHex(f.bytes));
           else if (f.no === 3 && f.bytes) reqId = decodeUtf8(f.bytes);
@@ -588,27 +619,22 @@ function parseSqliteDump(dump: CursorCliSqliteDumpInput, lim: R.ParseLimits): R.
       } else if (isTodo) {
         kind = 'todo';
         for (const f of w.fields) if (!TODO_KNOWN.has(f.no)) addU(f.off, f.len, `todo.${f.no}`);
-      } else if (isStep && single && singleBytes) {
+      } else if (isStep && single && innerSingle) {
         kind = 'step';
-        const inner = single.no === 1 && inner1 ? inner1 : readWire(singleBytes, lim.jsonValues);
-        if (inner.limitHit) {
-          emitLimit('jsonValues', `${tbl.name}.${vCol}`);
-          continue;
-        }
-        if (inner.truncatedOff !== null) {
+        if (innerSingle.truncatedOff !== null) {
           damaged = true;
-          addU(single.valOff + inner.truncatedOff, valBytes.length - (single.valOff + inner.truncatedOff), 'step.truncated');
+          addU(single.valOff + innerSingle.truncatedOff, valBytes.length - (single.valOff + innerSingle.truncatedOff), 'step.truncated');
         }
         let [ms, us]: [bigint | null, bigint | null] = [null, null];
         if (single.no === 1) {
-          for (const f of inner.fields) {
+          for (const f of innerSingle.fields) {
             if (!ASST_KNOWN.has(f.no)) addU(single.valOff + f.off, f.len, `step.assistant_message.${f.no}`);
             else if (f.no === 1 && f.bytes) secretTotal += addSecrets(UTF8_LOOSE.decode(f.bytes), secretCounts);
             else if (f.no === 2 && f.int !== null) ms = f.int;
             else if (f.no === 1000 && f.int !== null) us = f.int;
           }
         } else if (single.no === 3) {
-          for (const f of inner.fields) {
+          for (const f of innerSingle.fields) {
             if (!THINK_KNOWN.has(f.no)) addU(single.valOff + f.off, f.len, `step.thinking_message.${f.no}`);
             else if (f.no === 1 && f.bytes) secretTotal += addSecrets(UTF8_LOOSE.decode(f.bytes), secretCounts);
             else if (f.no === 3 && f.int !== null) ms = f.int;
@@ -617,14 +643,14 @@ function parseSqliteDump(dump: CursorCliSqliteDumpInput, lim: R.ParseLimits): R.
         } else {
           if (bid) stepIsTool.add(bid);
           let callId: string | null = null;
-          for (const f of inner.fields) {
+          for (const f of innerSingle.fields) {
             if (f.no === 57 && f.bytes) callId = decodeUtf8(f.bytes);
             else if (f.no === 59 && f.int !== null) ms = f.int;
             else if (f.no === 1005 && f.int !== null) us = f.int;
             else if ((f.no === 1 || f.no === 8) && f.wt === 2 && f.bytes && callId === null) {
-              const argsF = readWire(f.bytes, lim.jsonValues).fields.find((x) => x.no === 1 && x.wt === 2 && x.bytes);
+              const argsF = subWire(f.bytes).fields.find((x) => x.no === 1 && x.wt === 2 && x.bytes);
               const idNo = f.no === 1 ? 4 : 2;
-              const idF = argsF?.bytes ? readWire(argsF.bytes, lim.jsonValues).fields.find((x) => x.no === idNo && x.wt === 2 && x.bytes) : undefined;
+              const idF = argsF?.bytes ? subWire(argsF.bytes).fields.find((x) => x.no === idNo && x.wt === 2 && x.bytes) : undefined;
               if (idF?.bytes) callId = decodeUtf8(idF.bytes);
             } else if (f.no > 53 && !TOOL_META_KNOWN.has(f.no)) addU(single.valOff + f.off, f.len, `step.tool_call.${f.no}`);
           }
@@ -635,6 +661,10 @@ function parseSqliteDump(dump: CursorCliSqliteDumpInput, lim: R.ParseLimits): R.
         for (const f of w.fields) if ((f.no === 1 || f.no === 4) && f.bytes?.length === 32) addRefLink(bid, bytesToHex(f.bytes));
       } else if (!sumRefs.has(bid ?? '')) {
         for (const f of w.fields) addU(f.off, f.len, `raw.${f.no}`);
+      }
+      if (nestedLimit) {
+        emitLimit('jsonValues', `${tbl.name}.${vCol}`);
+        continue;
       }
       const patch = { kind, role: 'harness' as const, ...ts, requestId: reqId, uninterpreted: uninterp, uninterpretedPaths: uPaths, data };
       records.push(Object.assign(emptyRec(seq, 0, recordSha256), baseKv, patch));

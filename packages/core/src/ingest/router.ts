@@ -453,7 +453,7 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
       continue;
     }
     knownIds.add(parsed.identity);
-    idByDir.set(path.posix.dirname(dbMember.entry.relPath), parsed.identity);
+    if (parsed.adapter === 'cursor-cli') idByDir.set(path.posix.dirname(dbMember.entry.relPath), parsed.identity);
     const sess = store.upsertSession(parsed.harness, parsed.sessionNativeId ?? parsed.identity);
     const ver = store.ensureTranscriptAndVersion({ sessionId: sess.id, identity: parsed.identity, setId });
     if (!store.getRecordsByVersion(ver.id).some((r) => r.adapter === parsed.adapter && r.adapterVersion === parsed.adapterVersion)) {
