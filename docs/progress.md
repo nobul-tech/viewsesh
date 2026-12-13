@@ -56,12 +56,27 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     view and the `App` root, each with unit tests. No feature changes
     status: `F-UI-010` stays failing until the real documents ship
     (`REQ-UI-056`, `D65ce-004`).
-  - [#143](https://github.com/nobul-tech/viewsesh/pull/143) (65ce-8; squash
-    SHA once merged): recorded `D65ce-014` and `015` (RFIs 65ce-6-1 and 6-2:
+  - [#143](https://github.com/nobul-tech/viewsesh/pull/143) (`63098e8`,
+    65ce-8): recorded `D65ce-014` and `015` (RFIs 65ce-6-1 and 6-2:
     strategy B, with the three directional marks added), `D65ce-016` (RFI
     65ce-4-6: this entry's format, stated in [docs/AGENTS.md](AGENTS.md)) and
     `D65ce-017` (RFI 65ce-3-1: REQ-UI-236 gates v0.1) in decisions v1.52 and
     principles v1.44.
+  - [#144](https://github.com/nobul-tech/viewsesh/pull/144) (`d5bfefb`,
+    65ce-7): [research note 65ce-7](research/65ce-7-pr-process.md) finds that
+    #139 to #141 failed `pr.yml` because each opened before its body held the
+    exact headings and review verdicts, and nothing had its author run the
+    body checks first. It proposes one PR contract, a shared parser,
+    `npm run pr:preflight` and a hook on `gh pr create` in every harness
+    (RFIs 65ce-7-1 to 7).
+  - [#145](https://github.com/nobul-tech/viewsesh/pull/145) (65ce-9; squash
+    SHA once merged): removed six leftover worktrees from earlier sessions
+    (two merged in #49 and #50, one superseded by #77, three spent spikes;
+    branches kept) and added
+    [research note 65ce-9](research/65ce-9-maintenance.md): why four sessions
+    passed them by, the superpowers worktree skills, and a maintenance design
+    with a thin `maintainer` agent type and fifteen regular maintenance items
+    (RFIs 65ce-9-1 to 7).
 - **Next** (handoff 717a section 3, whose items 8 and 9 are done above):
   1. Wave 5F-5a (`v0.1`), now that Wave 5F-4 (#142) has merged: first
      the folder ingest path for drops and File > Add Folder… with the Ingest
@@ -86,11 +101,11 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   7. Ingest conformance (`v0.1`): the RFC-0003 conformance runner and
      property-based tests for `REQ-ING-006`, `008`, `011`, `013`, `026` and
      `028`, which unlock `F-ING-006` and `F-ING-012`.
-  8. Worktree cleanup (`v0.0`, `D65ce-003`): remove the worktrees of merged
-     missions, now that missions 65ce-1, 65ce-2 and 65ce-3 have merged, and
-     each later one after its pull request merges. Separately (`v0.0`),
-     write an RFC-0015 requirement superseding `REQ-PRC-018` (worktrees kept
-     until session end).
+  8. Worktree cleanup (`v0.0`, `D65ce-003`): remove each remaining mission
+     worktree once its pull request merges. Separately (`v0.0`), write an
+     RFC-0015 requirement superseding `REQ-PRC-018` (worktrees kept until
+     session end), as RFI 65ce-9-2 proposes (M1 in
+     [research note 65ce-9](research/65ce-9-maintenance.md)).
   9. RFC work for v0.2 (`D65ce-001`, `002`, `006`): single-file import in
      RFC-0001, 0011 and 0003, and Cursor Agents and IDE sessions in RFC-0003
      or a new RFC, each requirement targeted `v0.2`.
@@ -113,11 +128,7 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
       mapped in RFC-0004 T8 and specified in RFC-0005 "Corpus guard".
   15. RFC-0007 `commit-msg` hook (`v0.1`, `REQ-HRN-018`): fill the
       attestation trailers that agents write by hand today (mission 65ce-5).
-  16. PR process (`v0.0`, mission 65ce-7): why PR #140's description missed
-      its requirements, and what skill, rule, hook or RFC should cover
-      creating and merging PRs for any agent in any harness; its PR is
-      listed under Done once merged.
-  17. v0.1 release gate (`v0.1`, `D65ce-017`): REQ-UI-236's automated
+  16. v0.1 release gate (`v0.1`, `D65ce-017`): REQ-UI-236's automated
       accessibility check lands and passes before any v0.1 release; the v0.1
       release checklist, which no file holds yet, is created and names it.
 - **Blocked:** none.
