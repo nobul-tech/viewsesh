@@ -10,7 +10,7 @@ Generated from `rfcs/` and repository test files.
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
-| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 147 | 91 |
+| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 146 | 92 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
@@ -595,7 +595,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-025 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SRC-026 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SRC-030 | 0012 | `packages/core/test/search.test.ts` |
-| REQ-SRC-031 | 0012 | `apps/desktop/test/search-results-view.test.ts`, `packages/core/test/search.test.ts` |
+| REQ-SRC-031 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SRC-033 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SRC-040 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SRC-043 | 0012 | `packages/core/test/search.test.ts` |
@@ -808,7 +808,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-108 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
 | REQ-UI-109 | 0001 | `apps/desktop/test/appearance-tokens.test.ts` |
 | REQ-UI-110 | 0001 | `apps/desktop/test/notices.test.ts` |
-| REQ-UI-111 | 0001 | `apps/desktop/test/notices.test.ts` |
 | REQ-UI-112 | 0001 | `apps/desktop/test/notices.test.ts` |
 | REQ-UI-113 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-119 | 0001 | `apps/desktop/test/session-view.test.ts` |
@@ -1416,6 +1415,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-090 | 0001 |
 | REQ-UI-098 | 0001 |
 | REQ-UI-105 | 0001 |
+| REQ-UI-111 | 0001 |
 | REQ-UI-114 | 0001 |
 | REQ-UI-115 | 0001 |
 | REQ-UI-116 | 0001 |
