@@ -95,7 +95,6 @@ function createMatchingState(): FixtureState {
       { name: 'rfc', color: 'B60205', description: 'Changes an RFC (RFC-0000)' },
       { name: 'structural', color: '1D76DB', description: 'Pure structural or mechanical formatting change' },
       { name: 'harness-eval', color: '5319E7', description: 'Scheduled agent harness evaluation (RFC-0014)' },
-      { name: 'ready-to-merge', color: '0E8A16', description: 'Trigger curated squash merge via merge.yml (REQ-BLD-113)' },
     ],
     releaseEnv: {
       name: 'release',
@@ -191,6 +190,35 @@ test('REQ-BLD-056: committed rulesets and settings.json pass schema validation',
     res.settings?.environments.some((e) => e.name === 'release'),
     true,
   );
+  assert.equal(
+    res.settings?.labels.some((l) => l.name === 'ready-to-merge'),
+    false,
+  );
+});
+
+test('REQ-BLD-056: validateCommittedConfig accepts rfc, structural and harness-eval without ready-to-merge and rejects missing harness-eval', () => {
+  withTempRepo((root) => {
+    mutateJson(path.join(root, '.github', 'settings.json'), (d) => {
+      d.labels = (d.labels as Array<{ name: string }>).filter((l) => l.name !== 'ready-to-merge');
+    });
+    const okRes = validateCommittedConfig(root);
+    assert.equal(okRes.ok, true, `expected validation pass without ready-to-merge: ${JSON.stringify(okRes.findings)}`);
+    assert.deepEqual(
+      okRes.settings?.labels.map((l) => l.name),
+      ['rfc', 'structural', 'harness-eval'],
+    );
+  });
+  withTempRepo((root) => {
+    mutateJson(path.join(root, '.github', 'settings.json'), (d) => {
+      d.labels = (d.labels as Array<{ name: string }>).filter((l) => l.name !== 'ready-to-merge' && l.name !== 'harness-eval');
+    });
+    const failRes = validateCommittedConfig(root);
+    assert.equal(failRes.ok, false, 'expected validation failure when harness-eval label is missing');
+    assert.ok(
+      failRes.findings.some((f) => /harness-eval/i.test(`${f.item} ${f.message}`) && f.action.trim().length > 0),
+      `expected actionable finding for missing harness-eval: ${JSON.stringify(failRes.findings)}`,
+    );
+  });
 });
 
 test('REQ-BLD-056: invalid or drifted committed configs fail with actionable findings', () => {
@@ -300,7 +328,7 @@ test('REQ-BLD-057: applyRepoSettings updates existing and creates missing rulese
       calls.some((c) => c.method === m && c.apiPath === p),
       `expected ${m} ${p}`,
     );
-  assert.equal(calls.filter((c) => c.method === 'POST' && c.apiPath === `repos/${REPO}/labels`).length, 3);
+  assert.equal(calls.filter((c) => c.method === 'POST' && c.apiPath === `repos/${REPO}/labels`).length, 2);
   const envPut = calls.find((c) => c.method === 'PUT' && c.apiPath === `repos/${REPO}/environments/release`);
   assert.ok(envPut !== undefined, 'expected PUT environments/release');
   assert.deepEqual((envPut.body as { reviewers?: unknown }).reviewers, [{ type: 'User', id: 211140517 }]);

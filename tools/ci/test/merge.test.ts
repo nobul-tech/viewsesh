@@ -1,8 +1,8 @@
-// Tests for `npm run ci:merge` (tools/ci/src/merge.ts): RFC-0008 v1.19
-// REQ-BLD-113, REQ-BLD-114 and REQ-BLD-115 (D40ff-008, D40ff-009, D7141-122).
-// Every I/O boundary (gh, attest, GitHub REST HTTP, filesystem, clock) runs
-// in-process through MergeIo, and RS256 GitHub App JWT signing uses a real
-// node:crypto ephemeral RSA keypair.
+// Tests for `npm run ci:merge` (tools/ci/src/merge.ts): RFC-0008 v1.22
+// REQ-BLD-134, REQ-BLD-135 and REQ-BLD-136 (D40ff-008, D40ff-009, D7141-122,
+// D717a-012, D717a-015). Every I/O boundary (gh, attest, GitHub REST HTTP,
+// filesystem, clock) runs in-process through MergeIo, and RS256 GitHub App
+// JWT signing uses a real node:crypto ephemeral RSA keypair.
 
 import assert from 'node:assert/strict';
 import { createVerify, generateKeyPairSync } from 'node:crypto';
@@ -111,7 +111,7 @@ function makeHarness(t: TestContext, opts: HarnessOptions = {}): FakeHarness {
     runGh(args, input) {
       ghCalls.push({ args, input });
       const endpoint = args.find((a) => a.startsWith('repos/'));
-      if (args.includes('DELETE') && endpoint?.endsWith('/labels/ready-to-merge')) {
+      if (args.includes('DELETE') && endpoint?.includes('/labels/')) {
         labelRemovals.push(endpoint);
       }
       if (args.includes('POST') && endpoint?.endsWith('/comments') && input !== undefined) {
@@ -254,18 +254,21 @@ function authorizeGhRouter(config: {
   };
 }
 
-// --- REQ-BLD-113: CLI, filtering, paginated JSON, and unconfigured GitHub App ---
+// --- REQ-BLD-134: CLI, /merge-only filtering, paginated JSON, and unconfigured GitHub App ---
 
-test('REQ-BLD-113 --help prints usage and exits 0; missing or unknown mode flags exit 2', async (t) => {
+test('REQ-BLD-134 --help prints usage without ready-to-merge and exits 0; missing or unknown mode flags exit 2', async (t) => {
   const help = makeHarness(t);
   assert.equal(await runMerge(['--help'], help.io), 0);
-  assert.match(help.stdout.join('\n'), /--authorize/);
-  assert.match(help.stdout.join('\n'), /--report-block/);
-  assert.match(help.stdout.join('\n'), /--execute/);
+  const helpText = help.stdout.join('\n');
+  assert.match(helpText, /--authorize/);
+  assert.match(helpText, /--report-block/);
+  assert.match(helpText, /--execute/);
+  assert.equal(helpText.includes('ready-to-merge'), false, '--help must not mention ready-to-merge');
 
   const missing = makeHarness(t);
   assert.equal(await runMerge([], missing.io), 2);
   assert.ok(missing.stderr.join('\n').length > 0);
+  assert.equal(missing.stderr.join('\n').includes('ready-to-merge'), false);
 
   const both = makeHarness(t);
   assert.equal(await runMerge(['--authorize', '--execute'], both.io), 2);
@@ -274,7 +277,7 @@ test('REQ-BLD-113 --help prints usage and exits 0; missing or unknown mode flags
   assert.equal(await runMerge(['--bogus'], unknown.io), 2);
 });
 
-test('REQ-BLD-113 parsePaginatedJsonValues parses concatenated arrays and concatenated objects cleanly', () => {
+test('REQ-BLD-134 parsePaginatedJsonValues parses concatenated arrays and concatenated objects cleanly', () => {
   assert.deepEqual(parsePaginatedJsonValues('[1,2][3,4]', 'rules'), [
     [1, 2],
     [3, 4],
@@ -286,7 +289,7 @@ test('REQ-BLD-113 parsePaginatedJsonValues parses concatenated arrays and concat
   assert.throws(() => parsePaginatedJsonValues('', 'empty'));
 });
 
-test('REQ-BLD-113 --authorize exits 0 silently with no API calls or comment when issue_comment body is not /merge', async (t) => {
+test('REQ-BLD-134 --authorize exits 0 silently with no API calls or comment when issue_comment body is not /merge', async (t) => {
   for (const body of ['looks good', '/merge please', '/merged', '   ', '']) {
     const h = makeHarness(t, {
       env: { GITHUB_EVENT_NAME: 'issue_comment', GITHUB_ACTOR: 'contributor' },
@@ -303,7 +306,7 @@ test('REQ-BLD-113 --authorize exits 0 silently with no API calls or comment when
   }
 });
 
-test('REQ-BLD-113 --authorize skips plain issues and non-ready-to-merge labels silently', async (t) => {
+test('REQ-BLD-134 --authorize skips plain issues silently and rejects pull_request_target with exit 2', async (t) => {
   const plainIssue = makeHarness(t, {
     env: { GITHUB_EVENT_NAME: 'issue_comment', GITHUB_ACTOR: 'maintainer' },
     event: { issue: { number: 99, labels: [] }, comment: { body: '/merge' } },
@@ -311,17 +314,23 @@ test('REQ-BLD-113 --authorize skips plain issues and non-ready-to-merge labels s
   assert.equal(await runMerge(['--authorize'], plainIssue.io), 0);
   assert.equal(plainIssue.ghCalls.length, 0);
   assert.notEqual(plainIssue.outputs.authorized, 'true');
+  assert.notEqual(plainIssue.outputs.cleanup, 'true');
 
-  const otherLabel = makeHarness(t, {
-    env: { GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_ACTOR: 'maintainer' },
-    event: { pull_request: { number: PR_NUM }, label: { name: 'documentation' } },
-  });
-  assert.equal(await runMerge(['--authorize'], otherLabel.io), 0);
-  assert.equal(otherLabel.ghCalls.length, 0);
-  assert.notEqual(otherLabel.outputs.authorized, 'true');
+  for (const labelName of ['ready-to-merge', 'documentation']) {
+    const prt = makeHarness(t, {
+      env: { GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_ACTOR: 'maintainer' },
+      event: { pull_request: { number: PR_NUM }, label: { name: labelName } },
+    });
+    assert.equal(await runMerge(['--authorize'], prt.io), 2, `pull_request_target (${labelName}) must exit 2`);
+    assert.equal(prt.ghCalls.length, 0, `pull_request_target (${labelName}) must make zero gh calls`);
+    assert.match(prt.stderr.join('\n'), /unsupported.*pull_request_target/i);
+    assert.equal(prt.stderr.join('\n').includes('ready-to-merge'), false);
+    assert.notEqual(prt.outputs.authorized, 'true');
+    assert.notEqual(prt.outputs.cleanup, 'true');
+  }
 });
 
-test('REQ-BLD-113 --execute with unset GitHub App credentials removes ready-to-merge, posts inactive comment naming web COMMIT_MESSAGES and CLI attest squash-body, and exits 0 without merging', async (t) => {
+test('REQ-BLD-134 --execute with unset GitHub App credentials makes zero label removals, posts inactive comment naming web COMMIT_MESSAGES and CLI attest squash-body without ready-to-merge, and exits 0 without merging', async (t) => {
   for (const creds of [
     {},
     { VIEWSESH_APP_ID: '12345', VIEWSESH_APP_PRIVATE_KEY: '' },
@@ -337,59 +346,48 @@ test('REQ-BLD-113 --execute with unset GitHub App credentials removes ready-to-m
     });
     const code = await runMerge(['--execute'], h.io);
     assert.equal(code, 0);
-    assert.equal(h.labelRemovals.length, 1);
+    assert.equal(h.labelRemovals.length, 0);
     assert.equal(h.comments.length, 1);
     assert.match(h.comments[0].body, /not yet configured|inactive/i);
     assert.match(h.comments[0].body, /COMMIT_MESSAGES/);
     assert.match(h.comments[0].body, /attest squash-body/);
+    assert.equal(h.comments[0].body.includes('ready-to-merge'), false);
+    assert.equal(h.stdout.join('\n').includes('ready-to-merge'), false);
+    assert.equal(h.stderr.join('\n').includes('ready-to-merge'), false);
     assert.equal(h.attestCalls.length, 0, 'attest must not run when App credentials are unset');
     assert.equal(h.httpCalls.length, 0, 'merge API must not be called when App credentials are unset');
   }
 });
 
-// --- REQ-BLD-114: authorization, PR state, live required checks, and report-block ---
+// --- REQ-BLD-135: authorization, PR state, live required checks, and report-block ---
 
-test('REQ-BLD-114 --authorize exits 0 silently with no comment and authorized=false when an unauthorized actor posts /merge without ready-to-merge label', async (t) => {
-  for (const permResult of [
+test('REQ-BLD-135 --authorize exits 0 silently with no comment and authorized=false when an unauthorized actor posts /merge even if labels are present', async (t) => {
+  const permResults = [
     { status: 0, stdout: JSON.stringify({ permission: 'write', role_name: 'write' }), stderr: '' },
     { status: 0, stdout: JSON.stringify({ permission: 'read', role_name: 'read' }), stderr: '' },
     { status: 0, stdout: JSON.stringify({ permission: 'none', role_name: 'none' }), stderr: '' },
     { status: 1, stdout: '', stderr: 'gh: Not Found (HTTP 404)' },
     { status: 1, stdout: '', stderr: 'gh: Forbidden (HTTP 403)' },
-  ]) {
-    const h = makeHarness(t, {
-      env: { GITHUB_EVENT_NAME: 'issue_comment', GITHUB_ACTOR: 'outsider' },
-      event: {
-        issue: { number: PR_NUM, pull_request: { url: 'https://api.github.com/pulls/64' }, labels: [] },
-        comment: { body: '  /merge  ' },
-      },
-      gh: authorizeGhRouter({ actor: 'outsider', permission: permResult }),
-    });
-    assert.equal(await runMerge(['--authorize'], h.io), 0);
-    assert.notEqual(h.outputs.authorized, 'true');
-    assert.notEqual(h.outputs.cleanup, 'true');
-    assert.equal(h.comments.length, 0);
+  ];
+  for (const labels of [[], [{ name: 'ready-to-merge' }]]) {
+    for (const permResult of permResults) {
+      const h = makeHarness(t, {
+        env: { GITHUB_EVENT_NAME: 'issue_comment', GITHUB_ACTOR: 'outsider' },
+        event: {
+          issue: { number: PR_NUM, pull_request: { url: 'https://api.github.com/pulls/64' }, labels },
+          comment: { body: '  /merge  ' },
+        },
+        gh: authorizeGhRouter({ actor: 'outsider', permission: permResult }),
+      });
+      assert.equal(await runMerge(['--authorize'], h.io), 0);
+      assert.notEqual(h.outputs.authorized, 'true');
+      assert.notEqual(h.outputs.cleanup, 'true');
+      assert.equal(h.comments.length, 0);
+    }
   }
 });
 
-test('REQ-BLD-114 --authorize sets cleanup=true with refusal reason and remediation when an unauthorized actor applies ready-to-merge', async (t) => {
-  const h = makeHarness(t, {
-    env: { GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_ACTOR: 'triage-user' },
-    event: { pull_request: { number: PR_NUM }, label: { name: 'ready-to-merge' } },
-    gh: authorizeGhRouter({
-      actor: 'triage-user',
-      permission: { status: 0, stdout: JSON.stringify({ permission: 'write', role_name: 'write' }), stderr: '' },
-    }),
-  });
-  assert.equal(await runMerge(['--authorize'], h.io), 0);
-  assert.equal(h.outputs.authorized, 'false');
-  assert.equal(h.outputs.cleanup, 'true');
-  assert.equal(h.outputs.pr_number, String(PR_NUM));
-  assert.match(h.outputs.reason, /triage-user/);
-  assert.match(h.outputs.remediation, /maintainer|admin|maintain/i);
-});
-
-test('REQ-BLD-114 --authorize sets cleanup=true with reason and remediation for draft PR, closed PR, and non-main base branch', async (t) => {
+test('REQ-BLD-135 --authorize sets cleanup=true with reason and /merge-only remediation for draft PR, closed PR, and non-main base branch', async (t) => {
   const cases: { name: string; pr: Record<string, unknown>; expectedReason: RegExp }[] = [
     { name: 'draft PR', pr: okPr({ draft: true }), expectedReason: /draft/i },
     { name: 'closed PR', pr: okPr({ state: 'closed' }), expectedReason: /closed/i },
@@ -397,8 +395,11 @@ test('REQ-BLD-114 --authorize sets cleanup=true with reason and remediation for 
   ];
   for (const c of cases) {
     const h = makeHarness(t, {
-      env: { GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_ACTOR: 'maintainer' },
-      event: { pull_request: { number: PR_NUM }, label: { name: 'ready-to-merge' } },
+      env: { GITHUB_EVENT_NAME: 'issue_comment', GITHUB_ACTOR: 'maintainer' },
+      event: {
+        issue: { number: PR_NUM, pull_request: { url: 'https://api.github.com/pulls/64' }, labels: [] },
+        comment: { body: '/merge' },
+      },
       gh: authorizeGhRouter({ pr: c.pr }),
     });
     assert.equal(await runMerge(['--authorize'], h.io), 0, c.name);
@@ -406,30 +407,35 @@ test('REQ-BLD-114 --authorize sets cleanup=true with reason and remediation for 
     assert.equal(h.outputs.cleanup, 'true', c.name);
     assert.equal(h.outputs.pr_number, String(PR_NUM), c.name);
     assert.match(h.outputs.reason, c.expectedReason, c.name);
-    assert.ok(h.outputs.remediation.length > 0, c.name);
+    assert.match(h.outputs.remediation, /\/merge/, c.name);
+    assert.equal(h.outputs.remediation.includes('ready-to-merge'), false, c.name);
   }
 });
 
-test('REQ-BLD-114 --authorize fails closed with cleanup=true when rules/branches/main returns no required_status_checks', async (t) => {
+test('REQ-BLD-135 --authorize fails closed with cleanup=true and /merge-only remediation when rules/branches/main returns no required_status_checks', async (t) => {
   for (const rules of [
     '[]',
     JSON.stringify([{ type: 'deletion' }]),
     JSON.stringify([{ type: 'required_status_checks', parameters: { required_status_checks: [] } }]),
   ]) {
     const h = makeHarness(t, {
-      env: { GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_ACTOR: 'maintainer' },
-      event: { pull_request: { number: PR_NUM }, label: { name: 'ready-to-merge' } },
+      env: { GITHUB_EVENT_NAME: 'issue_comment', GITHUB_ACTOR: 'maintainer' },
+      event: {
+        issue: { number: PR_NUM, pull_request: { url: 'https://api.github.com/pulls/64' }, labels: [] },
+        comment: { body: '/merge' },
+      },
       gh: authorizeGhRouter({ rules }),
     });
     assert.equal(await runMerge(['--authorize'], h.io), 0);
     assert.equal(h.outputs.authorized, 'false');
     assert.equal(h.outputs.cleanup, 'true');
     assert.match(h.outputs.reason, /required_status_checks|ruleset|main/i);
-    assert.ok(h.outputs.remediation.length > 0);
+    assert.match(h.outputs.remediation, /\/merge/);
+    assert.equal(h.outputs.remediation.includes('ready-to-merge'), false);
   }
 });
 
-test('REQ-BLD-114 --authorize sets cleanup=true naming non-green checks when any required check is missing, pending, or failed across check-runs and statuses', async (t) => {
+test('REQ-BLD-135 --authorize sets cleanup=true naming non-green checks and /merge-only remediation when any required check is missing, pending, or failed across check-runs and statuses', async (t) => {
   const cases: { name: string; checkRuns: string; status?: string; expectedContext: string }[] = [
     {
       name: 'missing check',
@@ -480,11 +486,12 @@ test('REQ-BLD-114 --authorize sets cleanup=true naming non-green checks when any
     assert.equal(h.outputs.authorized, 'false', c.name);
     assert.equal(h.outputs.cleanup, 'true', c.name);
     assert.ok(h.outputs.reason.includes(c.expectedContext), `${c.name}: reason=${h.outputs.reason}`);
-    assert.ok(h.outputs.remediation.length > 0, c.name);
+    assert.match(h.outputs.remediation, /\/merge/, c.name);
+    assert.equal(h.outputs.remediation.includes('ready-to-merge'), false, c.name);
   }
 });
 
-test('REQ-BLD-114 --authorize outputs authorized=true, pr_number, and head_sha for admin or maintain actor when all live required checks succeed across paginated check-runs and commit statuses', async (t) => {
+test('REQ-BLD-135 --authorize outputs authorized=true, pr_number, and head_sha for admin or maintain actor when all live required checks succeed across paginated check-runs and commit statuses', async (t) => {
   const actorPermissions = [
     { permission: 'admin', role_name: 'admin' },
     { permission: 'write', role_name: 'maintain' },
@@ -527,35 +534,45 @@ test('REQ-BLD-114 --authorize outputs authorized=true, pr_number, and head_sha f
   }
 });
 
-test('REQ-BLD-114 --report-block removes ready-to-merge (ignoring 404 when absent) and posts the refusal/remediation comment', async (t) => {
-  for (const deleteStatus of [
-    { status: 0, stdout: '', stderr: '' },
-    { status: 1, stdout: '', stderr: 'gh: Label does not exist (HTTP 404)' },
-  ]) {
-    const h = makeHarness(t, {
-      env: {
-        MERGE_PR_NUMBER: String(PR_NUM),
-        MERGE_REASON: 'Required checks not green: ci-ok (pending).',
-        MERGE_REMEDIATION: 'Wait for checks to pass, then re-trigger.',
-      },
-      gh: (args) => {
-        if (args.includes('DELETE')) return deleteStatus;
-        if (args.includes('POST')) return { status: 0, stdout: '{}', stderr: '' };
-        return { status: 1, stdout: '', stderr: `unexpected gh: ${args.join(' ')}` };
-      },
-    });
-    assert.equal(await runMerge(['--report-block'], h.io), 0);
-    assert.equal(h.labelRemovals.length, 1);
-    assert.equal(h.comments.length, 1);
-    assert.equal(h.comments[0].pr, String(PR_NUM));
-    assert.ok(h.comments[0].body.includes('Required checks not green: ci-ok (pending).'));
-    assert.ok(h.comments[0].body.includes('Wait for checks to pass, then re-trigger.'));
-  }
+test('REQ-BLD-135 --report-block posts the refusal/remediation comment with zero label removals and /merge-only default remediation', async (t) => {
+  const h = makeHarness(t, {
+    env: {
+      MERGE_PR_NUMBER: String(PR_NUM),
+      MERGE_REASON: 'Required checks not green: ci-ok (pending).',
+      MERGE_REMEDIATION: 'Wait for checks to pass, then re-comment /merge.',
+    },
+    gh: (args) => {
+      if (args.includes('DELETE')) return { status: 0, stdout: '', stderr: '' };
+      if (args.includes('POST')) return { status: 0, stdout: '{}', stderr: '' };
+      return { status: 1, stdout: '', stderr: `unexpected gh: ${args.join(' ')}` };
+    },
+  });
+  assert.equal(await runMerge(['--report-block'], h.io), 0);
+  assert.equal(h.labelRemovals.length, 0);
+  assert.equal(h.comments.length, 1);
+  assert.equal(h.comments[0].pr, String(PR_NUM));
+  assert.ok(h.comments[0].body.includes('Required checks not green: ci-ok (pending).'));
+  assert.ok(h.comments[0].body.includes('Wait for checks to pass, then re-comment /merge.'));
+  assert.equal(h.comments[0].body.includes('ready-to-merge'), false);
+
+  const hDefault = makeHarness(t, {
+    env: { MERGE_PR_NUMBER: String(PR_NUM) },
+    gh: (args) => {
+      if (args.includes('DELETE')) return { status: 0, stdout: '', stderr: '' };
+      if (args.includes('POST')) return { status: 0, stdout: '{}', stderr: '' };
+      return { status: 1, stdout: '', stderr: `unexpected gh: ${args.join(' ')}` };
+    },
+  });
+  assert.equal(await runMerge(['--report-block'], hDefault.io), 0);
+  assert.equal(hDefault.labelRemovals.length, 0);
+  assert.equal(hDefault.comments.length, 1);
+  assert.match(hDefault.comments[0].body, /\/merge/);
+  assert.equal(hDefault.comments[0].body.includes('ready-to-merge'), false);
 });
 
-// --- REQ-BLD-115: RS256 App JWT, attest squash-body, TOCTOU guard, REST squash-merge, and failure actions ---
+// --- REQ-BLD-136: RS256 App JWT, attest squash-body, TOCTOU guard, scoped viewsesh-bot token, REST squash-merge, and failure actions ---
 
-test('REQ-BLD-115 mintAppJwt signs a valid RS256 GitHub App JWT verifiable with the RSA public key', () => {
+test('REQ-BLD-136 mintAppJwt signs a valid RS256 GitHub App JWT verifiable with the RSA public key', () => {
   const now = 1_700_000_000;
   const jwt = mintAppJwt('987654', TEST_KEYPAIR.privateKey, now);
   const parts = jwt.split('.');
@@ -575,7 +592,7 @@ test('REQ-BLD-115 mintAppJwt signs a valid RS256 GitHub App JWT verifiable with 
   assert.equal(verifier.verify(TEST_KEYPAIR.publicKey, Buffer.from(parts[2], 'base64url')), true, 'RS256 signature must verify');
 });
 
-test('REQ-BLD-115 --execute runs attest squash-body with --author jose@nobul.tech, checks head SHA, mints App token, removes ready-to-merge, and squash-merges via REST without author_email', async (t) => {
+test('REQ-BLD-136 --execute runs attest squash-body with --author jose@nobul.tech, checks head SHA, mints viewsesh-bot token strictly scoped to contents and pull_requests write, makes zero label removals, and squash-merges via REST without author_email', async (t) => {
   const squashSubject = 'feat(ci): add merge workflow (#64)';
   const squashBody = '- test: add RED tests\n- feat: implement merge.yml\n\nAgent-Attestation: v=1; role=implementer\n';
   const appToken = 'ghs_test_installation_token_000001';
@@ -617,6 +634,7 @@ test('REQ-BLD-115 --execute runs attest squash-body with --author jose@nobul.tec
         const body = JSON.parse(req.body ?? '{}') as { repositories?: string[]; permissions?: Record<string, string> };
         assert.deepEqual(body.repositories, ['viewsesh']);
         assert.deepEqual(body.permissions, { contents: 'write', pull_requests: 'write' });
+        assert.equal(Object.hasOwn(body.permissions ?? {}, 'workflows'), false, 'merge token must never request workflows permission');
         return { status: 201, text: JSON.stringify({ token: appToken }) };
       }
       if (req.method === 'PUT' && req.url === `https://api.github.com/repos/${REPO}/pulls/${PR_NUM}/merge`) {
@@ -640,13 +658,15 @@ test('REQ-BLD-115 --execute runs attest squash-body with --author jose@nobul.tec
   assert.ok(h.attestCalls[0].includes(String(PR_NUM)));
   assert.ok(h.attestCalls[0].includes('--author'));
   assert.ok(h.attestCalls[0].includes('jose@nobul.tech'));
-  assert.equal(h.labelRemovals.length, 1);
+  assert.equal(h.labelRemovals.length, 0);
+  assert.equal(h.ghCalls.length, 0, 'happy-path execute must make zero gh calls');
   assert.equal(h.comments.length, 0);
+  assert.equal(h.stdout.join('\n').includes('ready-to-merge'), false);
   assert.equal(h.httpCalls.length, 3);
   assert.deepEqual(h.tempDirsRemoved, h.tempDirsCreated, 'temp directory cleaned up');
 });
 
-test('REQ-BLD-115 --execute on attest squash-body fault removes ready-to-merge, posts error + remediation comment, and exits non-zero without merging', async (t) => {
+test('REQ-BLD-136 --execute on attest squash-body fault makes zero label removals, posts error + /merge-only remediation comment, and exits non-zero without merging', async (t) => {
   const h = makeHarness(t, {
     env: {
       MERGE_PR_NUMBER: String(PR_NUM),
@@ -664,13 +684,16 @@ test('REQ-BLD-115 --execute on attest squash-body fault removes ready-to-merge, 
   const code = await runMerge(['--execute'], h.io);
   assert.notEqual(code, 0);
   assert.equal(h.httpCalls.length, 0, 'must not mint App token or merge on attest fault');
-  assert.equal(h.labelRemovals.length, 1);
+  assert.equal(h.labelRemovals.length, 0);
   assert.equal(h.comments.length, 1);
   assert.match(h.comments[0].body, /abcdef123456/);
   assert.match(h.comments[0].body, /remediation/i);
+  assert.match(h.comments[0].body, /\/merge/);
+  assert.equal(h.comments[0].body.includes('ready-to-merge'), false);
+  assert.equal(h.stderr.join('\n').includes('ready-to-merge'), false);
 });
 
-test('REQ-BLD-115 --execute on TOCTOU head SHA mismatch removes ready-to-merge, posts mismatch + remediation comment, and exits non-zero without merging', async (t) => {
+test('REQ-BLD-136 --execute on TOCTOU head SHA mismatch makes zero label removals, posts mismatch + /merge-only remediation comment, and exits non-zero without merging', async (t) => {
   const h = makeHarness(t, {
     env: {
       MERGE_PR_NUMBER: String(PR_NUM),
@@ -691,14 +714,17 @@ test('REQ-BLD-115 --execute on TOCTOU head SHA mismatch removes ready-to-merge, 
   const code = await runMerge(['--execute'], h.io);
   assert.notEqual(code, 0);
   assert.equal(h.httpCalls.length, 0, 'must not merge when head SHA drifted');
-  assert.equal(h.labelRemovals.length, 1);
+  assert.equal(h.labelRemovals.length, 0);
   assert.equal(h.comments.length, 1);
   assert.ok(h.comments[0].body.includes(HEAD_SHA) || h.comments[0].body.includes(HEAD_SHA.slice(0, 12)));
   assert.ok(h.comments[0].body.includes(OTHER_SHA) || h.comments[0].body.includes(OTHER_SHA.slice(0, 12)));
   assert.match(h.comments[0].body, /remediation/i);
+  assert.match(h.comments[0].body, /\/merge/);
+  assert.equal(h.comments[0].body.includes('ready-to-merge'), false);
+  assert.equal(h.stderr.join('\n').includes('ready-to-merge'), false);
 });
 
-test('REQ-BLD-115 --execute on GitHub App token minting error removes ready-to-merge, posts error + remediation comment without leaking key material, and exits non-zero without merging', async (t) => {
+test('REQ-BLD-136 --execute on GitHub App token minting error makes zero label removals, posts error + remediation comment without leaking key material or ready-to-merge, and exits non-zero without merging', async (t) => {
   const h = makeHarness(t, {
     env: {
       MERGE_PR_NUMBER: String(PR_NUM),
@@ -719,16 +745,18 @@ test('REQ-BLD-115 --execute on GitHub App token minting error removes ready-to-m
   });
   const code = await runMerge(['--execute'], h.io);
   assert.notEqual(code, 0);
-  assert.equal(h.labelRemovals.length, 1);
+  assert.equal(h.labelRemovals.length, 0);
   assert.equal(h.comments.length, 1);
   assert.match(h.comments[0].body, /401/);
   assert.match(h.comments[0].body, /remediation/i);
+  assert.equal(h.comments[0].body.includes('ready-to-merge'), false);
+  assert.equal(h.stderr.join('\n').includes('ready-to-merge'), false);
   assert.equal(h.comments[0].body.includes('PRIVATE KEY'), false, 'must never leak private key');
   assert.equal(h.stderr.join('\n').includes('PRIVATE KEY'), false, 'must never leak private key');
 });
 
 for (const status of [403, 405, 409, 422, 500]) {
-  test(`REQ-BLD-115 --execute on REST merge HTTP ${status} removes ready-to-merge, posts status/message + remediation comment, and exits non-zero`, async (t) => {
+  test(`REQ-BLD-136 --execute on REST merge HTTP ${status} makes zero label removals, posts status/message + /merge-only remediation comment, and exits non-zero`, async (t) => {
     const h = makeHarness(t, {
       env: {
         MERGE_PR_NUMBER: String(PR_NUM),
@@ -747,7 +775,12 @@ for (const status of [403, 405, 409, 422, 500]) {
       },
       http: (req) => {
         if (req.url.endsWith('/installation')) return { status: 200, text: JSON.stringify({ id: 424242 }) };
-        if (req.url.endsWith('/access_tokens')) return { status: 201, text: JSON.stringify({ token: 'ghs_tok' }) };
+        if (req.url.endsWith('/access_tokens')) {
+          const body = JSON.parse(req.body ?? '{}') as { permissions?: Record<string, string> };
+          assert.deepEqual(body.permissions, { contents: 'write', pull_requests: 'write' });
+          assert.equal(Object.hasOwn(body.permissions ?? {}, 'workflows'), false);
+          return { status: 201, text: JSON.stringify({ token: 'ghs_tok' }) };
+        }
         if (req.url.endsWith(`/pulls/${PR_NUM}/merge`)) {
           return { status, text: JSON.stringify({ message: `Simulated merge failure ${status}` }) };
         }
@@ -756,28 +789,35 @@ for (const status of [403, 405, 409, 422, 500]) {
     });
     const code = await runMerge(['--execute'], h.io);
     assert.notEqual(code, 0);
-    assert.ok(h.labelRemovals.length >= 1, 'ready-to-merge removal called');
+    assert.equal(h.labelRemovals.length, 0);
     assert.equal(h.comments.length, 1);
     assert.ok(h.comments[0].body.includes(String(status)));
     assert.ok(h.comments[0].body.includes(`Simulated merge failure ${status}`));
     assert.match(h.comments[0].body, /remediation/i);
+    assert.match(h.comments[0].body, /\/merge/);
+    assert.equal(h.comments[0].body.includes('ready-to-merge'), false);
+    assert.equal(h.stderr.join('\n').includes('ready-to-merge'), false);
   });
 }
 
-test('REQ-BLD-114 --authorize exit-3 internal error prints D40ff-008 actionable recovery guidance on stderr', async (t) => {
+test('REQ-BLD-135 --authorize exit-3 internal error prints D40ff-008 actionable /merge-only recovery guidance on stderr', async (t) => {
   const h = makeHarness(t, {
-    env: { GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_ACTOR: 'maintainer' },
-    event: { pull_request: { number: PR_NUM }, label: { name: 'ready-to-merge' } },
+    env: { GITHUB_EVENT_NAME: 'issue_comment', GITHUB_ACTOR: 'maintainer' },
+    event: {
+      issue: { number: PR_NUM, pull_request: { url: 'https://api.github.com/pulls/64' }, labels: [] },
+      comment: { body: '/merge' },
+    },
     gh: () => ({ status: 1, stdout: '', stderr: 'HTTP 502 Bad Gateway' }),
   });
   assert.equal(await runMerge(['--authorize'], h.io), 3);
   const errText = h.stderr.join('\n');
   assert.match(errText, /recovery/i);
-  assert.match(errText, /ready-to-merge/);
+  assert.match(errText, /\/merge/);
+  assert.equal(errText.includes('ready-to-merge'), false);
   assert.match(errText, /COMMIT_MESSAGES|attest squash-body/);
 });
 
-test('REQ-BLD-115 --execute prints Remediation to stderr even when posting the failure comment throws', async (t) => {
+test('REQ-BLD-136 --execute prints /merge-only Remediation to stderr with zero label removals even when posting the failure comment throws', async (t) => {
   const h = makeHarness(t, {
     env: {
       MERGE_PR_NUMBER: String(PR_NUM),
@@ -793,12 +833,14 @@ test('REQ-BLD-115 --execute prints Remediation to stderr even when posting the f
     attest: () => ({ status: 1, stdout: 'deadbeef1234 missing trailer', stderr: '' }),
   });
   assert.equal(await runMerge(['--execute'], h.io), 1);
+  assert.equal(h.labelRemovals.length, 0);
   const errText = h.stderr.join('\n');
   assert.match(errText, /Remediation:/);
-  assert.match(errText, /RFC-0007|re-apply ready-to-merge/i);
+  assert.match(errText, /RFC-0007|\/merge/i);
+  assert.equal(errText.includes('ready-to-merge'), false);
 });
 
-test('REQ-BLD-115 childEnv strips VIEWSESH_APP_ID and VIEWSESH_APP_PRIVATE_KEY while keeping GH_TOKEN', () => {
+test('REQ-BLD-136 childEnv strips VIEWSESH_APP_ID and VIEWSESH_APP_PRIVATE_KEY while keeping GH_TOKEN', () => {
   const scrubbed = childEnv({
     GH_TOKEN: 'ghs_workflow',
     VIEWSESH_APP_ID: '987654',

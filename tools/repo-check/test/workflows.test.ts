@@ -1031,28 +1031,27 @@ test("REQ-BLD-112 ci.yml's trailers job holds read-only contents: read and pull-
   assert.deepEqual(trailers.permissions, { contents: 'read', 'pull-requests': 'read' });
 });
 
-// REQ-BLD-113, REQ-BLD-114, REQ-BLD-115, REQ-SEC-160, REQ-SEC-161: curated merge workflow (.github/workflows/merge.yml).
+// REQ-BLD-134, REQ-BLD-135, REQ-BLD-136, REQ-SEC-160, REQ-SEC-161: curated /merge-only workflow (.github/workflows/merge.yml).
 
-const REQ_113 = 'REQ-BLD-113';
-const REQ_114 = 'REQ-BLD-114';
-const REQ_115 = 'REQ-BLD-115';
+const REQ_134 = 'REQ-BLD-134';
+const REQ_135 = 'REQ-BLD-135';
+const REQ_136 = 'REQ-BLD-136';
 const REQ_SEC_160 = 'REQ-SEC-160';
 const REQ_SEC_161 = 'REQ-SEC-161';
 const MERGE = '.github/workflows/merge.yml';
 
 function validMergeWorkflow(overrides: Partial<Record<'on' | 'permissions' | 'concurrency' | 'authorize' | 'reportBlock' | 'merge', string>> = {}): string {
   const checkoutSha = commit('checkout');
-  const onBlock = overrides.on ?? ['on:', '  pull_request_target:', '    types: [labeled]', '  issue_comment:', '    types: [created]'].join('\n');
+  const onBlock = overrides.on ?? ['on:', '  issue_comment:', '    types: [created]'].join('\n');
   const topPerms = overrides.permissions ?? 'permissions: {}';
   const concurrencyBlock =
-    overrides.concurrency ??
-    ['concurrency:', '  group: merge-${{ github.event.pull_request.number || github.event.issue.number }}', '  cancel-in-progress: false'].join('\n');
+    overrides.concurrency ?? ['concurrency:', '  group: merge-${{ github.event.issue.number }}', '  cancel-in-progress: false'].join('\n');
   const authorizeJob =
     overrides.authorize ??
     [
       '  authorize:',
       '    name: authorize',
-      "    if: (github.event_name == 'pull_request_target' && github.event.label.name == 'ready-to-merge') || (github.event_name == 'issue_comment' && github.event.issue.pull_request != null)",
+      '    if: github.event.issue.pull_request != null',
       '    runs-on: ubuntu-24.04',
       '    timeout-minutes: 5',
       '    permissions:',
@@ -1150,24 +1149,34 @@ function treeWithMerge(mergeYml: string = validMergeWorkflow()): Tree {
   return { ...tree(), [PKG]: json(p), [MERGE]: mergeYml };
 }
 
-test('REQ-BLD-113 valid generated merge.yml passes REQ-BLD-030, REQ-BLD-053, REQ-BLD-095, REQ-BLD-113..115 and REQ-SEC-160..161', (t) => {
+test('REQ-BLD-134 valid generated /merge-only merge.yml passes REQ-BLD-030, REQ-BLD-053, REQ-BLD-095, REQ-BLD-134..136 and REQ-SEC-160..161', (t) => {
   const r = check(t, treeWithMerge());
   assert.deepEqual(r.findings, []);
   assertChecked(r, [MERGE]);
 });
 
-test('REQ-BLD-113 merge.yml with wrong triggers, non-empty top-level permissions, or wrong concurrency fails', (t) => {
-  const badTriggers = validMergeWorkflow({ on: 'on:\n  pull_request_target:\n    types: [opened]' });
-  assertFinding(check(t, treeWithMerge(badTriggers)), REQ_113, MERGE, 'issue_comment');
+test('REQ-BLD-134 merge.yml rejects pull_request_target, missing issue_comment: [created], non-empty top-level permissions, or wrong concurrency', (t) => {
+  const withPrt = validMergeWorkflow({
+    on: ['on:', '  pull_request_target:', '    types: [labeled]', '  issue_comment:', '    types: [created]'].join('\n'),
+  });
+  assertFinding(check(t, treeWithMerge(withPrt)), REQ_134, MERGE, 'pull_request_target');
+
+  const badTriggers = validMergeWorkflow({ on: 'on:\n  issue_comment:\n    types: [edited]' });
+  assertFinding(check(t, treeWithMerge(badTriggers)), REQ_134, MERGE, 'issue_comment');
 
   const badTopPerms = validMergeWorkflow({ permissions: 'permissions:\n  contents: read' });
-  assertFinding(check(t, treeWithMerge(badTopPerms)), REQ_113, MERGE, 'permissions');
+  assertFinding(check(t, treeWithMerge(badTopPerms)), REQ_134, MERGE, 'permissions');
+
+  const legacyConcurrency = validMergeWorkflow({
+    concurrency: 'concurrency:\n  group: merge-${{ github.event.pull_request.number || github.event.issue.number }}\n  cancel-in-progress: false',
+  });
+  assertFinding(check(t, treeWithMerge(legacyConcurrency)), REQ_134, MERGE, 'concurrency');
 
   const badConcurrency = validMergeWorkflow({
     concurrency: 'concurrency:\n  group: merge-${{ github.ref }}\n  cancel-in-progress: true',
   });
   const cr = check(t, treeWithMerge(badConcurrency));
-  assertFinding(cr, REQ_113, MERGE, 'concurrency');
+  assertFinding(cr, REQ_134, MERGE, 'concurrency');
 });
 
 test('REQ-SEC-161 merge.yml checkout without ref: main or checking out PR head fails REQ-SEC-161', (t) => {
@@ -1175,44 +1184,60 @@ test('REQ-SEC-161 merge.yml checkout without ref: main or checking out PR head f
   assertFinding(check(t, treeWithMerge(checkoutPrHead)), REQ_SEC_161, MERGE, 'ref: main');
 
   const missingPersist = validMergeWorkflow().replace('          persist-credentials: false\n', '');
-  assertFinding(check(t, treeWithMerge(missingPersist)), REQ_113, MERGE, 'persist-credentials');
+  assertFinding(check(t, treeWithMerge(missingPersist)), REQ_134, MERGE, 'persist-credentials');
 });
 
-test('REQ-BLD-114 authorize with secrets, missing if filter, or extra permissions fails REQ-BLD-114 and REQ-SEC-160', (t) => {
+test('REQ-BLD-135 authorize with secrets, ready-to-merge in if, or extra permissions fails REQ-BLD-135 and REQ-SEC-160', (t) => {
   const withSecret = validMergeWorkflow().replace(
     '          GH_REPO: ${{ github.repository }}\n        run: npm run ci:merge -- --authorize',
     '          GH_REPO: ${{ github.repository }}\n          APP_KEY: ${{ secrets.VIEWSESH_APP_PRIVATE_KEY }}\n        run: npm run ci:merge -- --authorize',
   );
   const sr = check(t, treeWithMerge(withSecret));
-  assertFinding(sr, REQ_114, MERGE, 'authorize', 'secret');
+  assertFinding(sr, REQ_135, MERGE, 'authorize', 'secret');
   assertFinding(sr, REQ_SEC_160, MERGE, 'authorize', 'secret');
 
+  const legacyAuthIf = validMergeWorkflow().replace(
+    '    if: github.event.issue.pull_request != null',
+    "    if: (github.event_name == 'pull_request_target' && github.event.label.name == 'ready-to-merge') || (github.event_name == 'issue_comment' && github.event.issue.pull_request != null)",
+  );
+  assertFinding(check(t, treeWithMerge(legacyAuthIf)), REQ_135, MERGE, 'authorize', 'if');
+
   const extraWrite = validMergeWorkflow().replace('      pull-requests: read', '      pull-requests: write');
-  assertFinding(check(t, treeWithMerge(extraWrite)), REQ_114, MERGE, 'authorize', 'permissions');
+  assertFinding(check(t, treeWithMerge(extraWrite)), REQ_135, MERGE, 'authorize', 'permissions');
 
   const reportWithSecret = validMergeWorkflow().replace(
     '          MERGE_REMEDIATION: ${{ needs.authorize.outputs.remediation }}',
     '          MERGE_REMEDIATION: ${{ needs.authorize.outputs.remediation }}\n          APP_KEY: ${{ secrets.VIEWSESH_APP_PRIVATE_KEY }}',
   );
-  assertFinding(check(t, treeWithMerge(reportWithSecret)), REQ_114, MERGE, 'report-block', 'secret');
+  assertFinding(check(t, treeWithMerge(reportWithSecret)), REQ_135, MERGE, 'report-block', 'secret');
 });
 
-test('REQ-BLD-115 merge job without authorized == true gate or with wrong permissions fails REQ-BLD-115', (t) => {
+test('REQ-BLD-136 merge job without authorized == true gate or with wrong permissions fails REQ-BLD-136', (t) => {
   const ungated = validMergeWorkflow().replace("    if: needs.authorize.outputs.authorized == 'true'", '    if: always()');
-  assertFinding(check(t, treeWithMerge(ungated)), REQ_115, MERGE, 'merge', 'authorized');
+  assertFinding(check(t, treeWithMerge(ungated)), REQ_136, MERGE, 'merge', 'authorized');
 
   const withContentsWrite = validMergeWorkflow().replace(
     "  merge:\n    name: merge\n    needs: [authorize]\n    if: needs.authorize.outputs.authorized == 'true'\n    runs-on: ubuntu-24.04\n    timeout-minutes: 10\n    permissions:\n      contents: read",
     "  merge:\n    name: merge\n    needs: [authorize]\n    if: needs.authorize.outputs.authorized == 'true'\n    runs-on: ubuntu-24.04\n    timeout-minutes: 10\n    permissions:\n      contents: write",
   );
-  assertFinding(check(t, treeWithMerge(withContentsWrite)), REQ_115, MERGE, 'merge', 'permissions');
+  assertFinding(check(t, treeWithMerge(withContentsWrite)), REQ_136, MERGE, 'merge', 'permissions');
 });
 
-test('REQ-BLD-113, REQ-BLD-114, REQ-BLD-115 the repository .github/workflows/merge.yml exists and passes every workflow rule', () => {
-  assert.equal(fs.existsSync(path.join(REPO_ROOT, MERGE)), true, `${MERGE} must exist in the repository`);
+test('REQ-BLD-134, REQ-BLD-135, REQ-BLD-136 the repository .github/workflows/merge.yml exists, is /merge-only, and passes every workflow rule', () => {
+  const mergePath = path.join(REPO_ROOT, MERGE);
+  assert.equal(fs.existsSync(mergePath), true, `${MERGE} must exist in the repository`);
+  const doc = parseDocument(fs.readFileSync(mergePath, 'utf8')).toJS() as {
+    on?: Record<string, unknown>;
+    concurrency?: { group?: unknown; 'cancel-in-progress'?: unknown };
+    jobs?: Record<string, { if?: unknown }>;
+  };
+  assert.deepEqual(Object.keys(doc.on ?? {}), ['issue_comment']);
+  assert.equal(doc.concurrency?.group, 'merge-${{ github.event.issue.number }}');
+  assert.equal(doc.concurrency?.['cancel-in-progress'], false);
+  assert.equal(doc.jobs?.authorize?.if, 'github.event.issue.pull_request != null');
   const r = checkWorkflows(REPO_ROOT);
   assertChecked(r, [MERGE]);
-  for (const req of [REQ_009, REQ_010, REQ_030, REQ_053, REQ_095, REQ_113, REQ_114, REQ_115, REQ_SEC_152, REQ_SEC_160, REQ_SEC_161]) {
+  for (const req of [REQ_009, REQ_010, REQ_030, REQ_053, REQ_095, REQ_134, REQ_135, REQ_136, REQ_SEC_152, REQ_SEC_160, REQ_SEC_161]) {
     assertNoFinding(r, req);
   }
 });
@@ -1284,26 +1309,29 @@ test('REQ-SEC-161 any pull_request_target workflow checking out PR head fails RE
   assertPasses(checkWorkflows(REPO_ROOT), REQ_SEC_161, [MERGE]);
 });
 
-test('REQ-BLD-114 merge.yml rejects missing authorize if filter, extra triggers, extra jobs, and bypassed merge if condition', (t) => {
-  const noAuthIf = validMergeWorkflow().replace(
-    "    if: (github.event_name == 'pull_request_target' && github.event.label.name == 'ready-to-merge') || (github.event_name == 'issue_comment' && github.event.issue.pull_request != null)\n",
-    '',
+test('REQ-BLD-135 merge.yml rejects missing authorize if filter, ready-to-merge in authorize if, extra triggers, extra jobs, and bypassed merge if condition', (t) => {
+  const noAuthIf = validMergeWorkflow().replace('    if: github.event.issue.pull_request != null\n', '');
+  assertFinding(check(t, treeWithMerge(noAuthIf)), REQ_135, MERGE, 'authorize', 'if');
+
+  const readyLabelIf = validMergeWorkflow().replace(
+    '    if: github.event.issue.pull_request != null',
+    "    if: github.event.label.name == 'ready-to-merge' || github.event.issue.pull_request != null",
   );
-  assertFinding(check(t, treeWithMerge(noAuthIf)), REQ_114, MERGE, 'authorize', 'if');
+  assertFinding(check(t, treeWithMerge(readyLabelIf)), REQ_135, MERGE, 'authorize', 'if');
 
   const extraTrigger = validMergeWorkflow({
-    on: ['on:', '  pull_request_target:', '    types: [labeled]', '  issue_comment:', '    types: [created]', '  workflow_dispatch:'].join('\n'),
+    on: ['on:', '  issue_comment:', '    types: [created]', '  workflow_dispatch:'].join('\n'),
   });
-  assertFinding(check(t, treeWithMerge(extraTrigger)), REQ_113, MERGE, 'workflow_dispatch');
+  assertFinding(check(t, treeWithMerge(extraTrigger)), REQ_134, MERGE, 'workflow_dispatch');
 
   const extraJob = `${validMergeWorkflow()}  rogue:\n    runs-on: ubuntu-24.04\n    permissions:\n      contents: read\n    steps:\n      - uses: actions/checkout@${commit('checkout')} # v7.0.1\n        with:\n          ref: main\n          persist-credentials: false\n      - uses: ./.github/actions/setup-node\n      - run: npm run ci:fetch-tool -- gh\n`;
-  assertFinding(check(t, treeWithMerge(extraJob)), REQ_113, MERGE, 'rogue');
+  assertFinding(check(t, treeWithMerge(extraJob)), REQ_134, MERGE, 'rogue');
 
   const bypassMergeIf = validMergeWorkflow().replace(
     "    if: needs.authorize.outputs.authorized == 'true'",
     "    if: always() || needs.authorize.outputs.authorized == 'true'",
   );
-  assertFinding(check(t, treeWithMerge(bypassMergeIf)), REQ_115, MERGE, 'merge', 'authorized');
+  assertFinding(check(t, treeWithMerge(bypassMergeIf)), REQ_136, MERGE, 'merge', 'authorized');
 });
 
 // REQ-SEC-160 top-level workflow.env secret interpolation and REQ-SEC-161 refs/pull/... checkout forms.

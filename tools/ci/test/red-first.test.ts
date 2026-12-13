@@ -209,3 +209,38 @@ test('REQ-BLD-043 ignores decoys in comments/strings/regexes, handles division b
   assert.equal(badRef.status, 3, show(badRef));
   assert.match(badRef.stderr, /Remediation/i, show(badRef));
 });
+
+test('REQ-BLD-128 writes red and green commits to GITHUB_STEP_SUMMARY citing REQ-BLD-128, writes --comment-file only when passed, and exits 3 on summary I/O failure', (t) => {
+  const { repo, base, red, green } = makeRedGreenRepo(t, 'REQ-TST-128');
+  const dir = tempDir(t, 'viewsesh-red-first-128-');
+  const stepSummary = path.join(dir, 'step-summary.md');
+
+  const r1 = runCli(['--repo', repo, '--base', base, '--head', green], { ...cleanEnv(), GITHUB_STEP_SUMMARY: stepSummary });
+  assert.equal(r1.status, 0, show(r1));
+  const stepText = fs.readFileSync(stepSummary, 'utf8');
+  assert.ok(stepText.includes('REQ-BLD-128'), `expected REQ-BLD-128 in GITHUB_STEP_SUMMARY: ${stepText}`);
+  assert.ok(stepText.includes('REQ-TST-128') && stepText.includes(red) && stepText.includes(green), stepText);
+  assert.deepEqual(fs.readdirSync(dir), ['step-summary.md'], 'omits PR comment file when --comment-file is omitted');
+
+  const summaryFile = path.join(dir, 'summary.md');
+  const commentFile = path.join(dir, 'comment.md');
+  const r2 = runCli(['--repo', repo, '--base', base, '--head', green, '--summary-file', summaryFile, '--comment-file', commentFile]);
+  assert.equal(r2.status, 0, show(r2));
+  for (const file of [summaryFile, commentFile]) {
+    const text = fs.readFileSync(file, 'utf8');
+    assert.ok(text.includes('REQ-BLD-128'), `${file} missing REQ-BLD-128: ${text}`);
+    assert.ok(text.includes('REQ-TST-128') && text.includes(red) && text.includes(green), `${file}: ${text}`);
+  }
+
+  const badDir = path.join(dir, 'unwritable-dir');
+  fs.mkdirSync(badDir);
+  for (const ioFail of [
+    runCli(['--repo', repo, '--base', base, '--head', green], { ...cleanEnv(), GITHUB_STEP_SUMMARY: badDir }),
+    runCli(['--repo', repo, '--base', base, '--head', green, '--summary-file', badDir]),
+  ]) {
+    assert.equal(ioFail.status, 3, show(ioFail));
+    assert.match(ioFail.stderr, /EISDIR|EACCES|EPERM|illegal operation|directory/i, show(ioFail));
+    assert.match(ioFail.stderr, /Remediation/i, show(ioFail));
+    assert.match(ioFail.stderr, /re-?run/i, show(ioFail));
+  }
+});
