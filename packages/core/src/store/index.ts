@@ -149,9 +149,11 @@ const pragma = (db: DatabaseSync, name: string): unknown => Object.values(db.pre
  */
 export class LibraryStore {
   readonly #db: DatabaseSync;
+  readonly #readOnly: boolean;
 
-  private constructor(db: DatabaseSync) {
+  private constructor(db: DatabaseSync, readOnly = false) {
     this.#db = db;
+    this.#readOnly = readOnly;
   }
 
   #big(sql: string): StatementSync {
@@ -518,6 +520,29 @@ export class LibraryStore {
    */
   indexRecordFts(recordId: bigint, text: string, tool: string, harness: string): void {
     this.#big('INSERT INTO record_fts (rowid, text, tool, harness) VALUES (?, ?, ?, ?)').run(recordId, text, tool, harness);
+  }
+
+  /** Opens an existing `viewsesh.db` strictly read-only with defensive mode, `trusted_schema = OFF`, and `query_only = ON` without touching `viewsesh.lock` (REQ-STO-029, 049, REQ-SRC-043, 111, 198). @pre Existing viewsesh DB. @post Read-only `LibraryStore` validated against `VIEWSESH_APPLICATION_ID`. @undefinedBehaviour Throws on missing/foreign DB. */
+  static openReadOnly(dbPath: string, options?: { readonly ftsVocabTable?: 'v_terms' }): LibraryStore {
+    const db = new DatabaseSync(dbPath, { readOnly: true, defensive: true });
+    try {
+      enableDefensive(db);
+      db.exec('PRAGMA trusted_schema = OFF; PRAGMA mmap_size = 0;');
+      const appId = Number(pragma(db, 'application_id'));
+      if (appId !== VIEWSESH_APPLICATION_ID) throw new Error(`Refusing foreign SQLite database: application_id 0x${appId.toString(16)}`);
+      if (options?.ftsVocabTable === 'v_terms') db.exec('CREATE VIRTUAL TABLE temp.v_terms USING fts5vocab(main, record_fts, row);');
+      db.exec('PRAGMA query_only = ON;');
+      return new LibraryStore(db, true);
+    } catch (err) {
+      db.close();
+      throw err;
+    }
+  }
+  /** Executes a parameterized read-only SQL query against a `LibraryStore.openReadOnly` handle (REQ-STO-029, REQ-SRC-043). @pre Read-only handle. @post Plain-object rows. @undefinedBehaviour Throws on writable/closed handle or write SQL. */
+  queryReadOnly(sql: string, params: readonly SQLInputValue[] = [], readBigInts = false): Record<string, unknown>[] {
+    if (!this.#readOnly) throw new Error('queryReadOnly requires a handle opened with LibraryStore.openReadOnly.');
+    const stmt = readBigInts ? this.#big(sql) : this.#db.prepare(sql);
+    return (stmt.all(...params) as Record<string, unknown>[]).map((r) => ({ ...r }));
   }
 
   /**

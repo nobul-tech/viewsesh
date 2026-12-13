@@ -11,7 +11,7 @@ Generated from `rfcs/` and repository test files.
 | --- | --- | --- | --- | --- | --- |
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 8 | 230 |
-| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 81 | 117 |
+| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 82 | 116 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 81 | 12 |
@@ -21,7 +21,7 @@ Generated from `rfcs/` and repository test files.
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 0 | 42 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 0 | 35 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 0 | 47 |
-| [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 0 | 346 |
+| [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 123 | 223 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 48 | 82 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 30 | 22 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 27 | 10 | 17 |
@@ -405,11 +405,134 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-161 | 0004 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-SEC-164 | 0004 | `tools/agent-hooks/test/credential-guard.test.ts` |
 | REQ-SEC-166 | 0004 | `tools/ci/test/dependency-gate.test.ts` |
+| REQ-SEC-450 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-452 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-453 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-454 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-455 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-456 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-457 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-458 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-464 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-465 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-467 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-468 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-469 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-470 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-471 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-472 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SEC-473 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-SEC-500 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-501 | 0013 | `packages/core/test/logging.test.ts`, `packages/core/test/paths.test.ts` |
 | REQ-SEC-525 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-526 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-527 | 0013 | `packages/core/test/logging.test.ts` |
+| REQ-SRC-002 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-003 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-004 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-005 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-006 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-007 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-008 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-011 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-012 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-020 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-021 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-023 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-024 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-025 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-026 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-030 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-031 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-033 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-040 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-043 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-044 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-046 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-051 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-060 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-061 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-062 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-063 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-070 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-071 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-072 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-073 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-074 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-084 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-100 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-101 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-102 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-103 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-104 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-111 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-119 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-121 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-122 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-123 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-124 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-125 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-126 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-127 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-130 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-131 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-132 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-133 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-134 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-136 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-137 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-138 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-144 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-145 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-155 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-156 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-157 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-160 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-162 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-163 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-164 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-166 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-175 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-180 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-192 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-193 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-194 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-196 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-198 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-200 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-201 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-211 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-212 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-213 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-214 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-221 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-225 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-226 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-227 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-233 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-234 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-261 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-262 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-266 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-273 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-275 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-320 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-321 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-322 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-323 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-324 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-327 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-328 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-329 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-330 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-331 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-332 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-335 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-336 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-337 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-338 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-339 | 0012 | `packages/core/test/search.test.ts` |
+| REQ-SRC-356 | 0012 | `packages/core/test/search.test.ts` |
 | REQ-STO-001 | 0001 | `packages/core/test/paths.test.ts` |
 | REQ-STO-003 | 0001 | `packages/core/test/paths.test.ts` |
 | REQ-STO-010 | 0002 | `packages/core/test/hash.test.ts`, `packages/core/test/store.test.ts` |
@@ -419,6 +542,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-025 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-026 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-027 | 0002 | `packages/core/test/store.test.ts` |
+| REQ-STO-029 | 0002 | `packages/core/test/search.test.ts` |
 | REQ-STO-032 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-034 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-042 | 0002 | `packages/core/test/store.test.ts` |
@@ -830,30 +954,13 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-353 | 0011 |
 | REQ-SEC-400 | 0001 |
 | REQ-SEC-401 | 0001 |
-| REQ-SEC-450 | 0012 |
 | REQ-SEC-451 | 0012 |
-| REQ-SEC-452 | 0012 |
-| REQ-SEC-453 | 0012 |
-| REQ-SEC-454 | 0012 |
-| REQ-SEC-455 | 0012 |
-| REQ-SEC-456 | 0012 |
-| REQ-SEC-457 | 0012 |
-| REQ-SEC-458 | 0012 |
 | REQ-SEC-459 | 0012 |
 | REQ-SEC-460 | 0012 |
 | REQ-SEC-461 | 0012 |
 | REQ-SEC-462 | 0012 |
 | REQ-SEC-463 | 0012 |
-| REQ-SEC-464 | 0012 |
-| REQ-SEC-465 | 0012 |
 | REQ-SEC-466 | 0012 |
-| REQ-SEC-467 | 0012 |
-| REQ-SEC-468 | 0012 |
-| REQ-SEC-469 | 0012 |
-| REQ-SEC-470 | 0012 |
-| REQ-SEC-471 | 0012 |
-| REQ-SEC-472 | 0012 |
-| REQ-SEC-473 | 0012 |
 | REQ-SEC-502 | 0013 |
 | REQ-SEC-503 | 0013 |
 | REQ-SEC-504 | 0013 |
@@ -888,17 +995,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-536 | 0013 |
 | REQ-SEC-537 | 0013 |
 | REQ-SRC-001 | 0012 |
-| REQ-SRC-002 | 0012 |
-| REQ-SRC-003 | 0012 |
-| REQ-SRC-004 | 0012 |
-| REQ-SRC-005 | 0012 |
-| REQ-SRC-006 | 0012 |
-| REQ-SRC-007 | 0012 |
-| REQ-SRC-008 | 0012 |
 | REQ-SRC-009 | 0012 |
 | REQ-SRC-010 | 0012 |
-| REQ-SRC-011 | 0012 |
-| REQ-SRC-012 | 0012 |
 | REQ-SRC-013 | 0012 |
 | REQ-SRC-014 | 0012 |
 | REQ-SRC-015 | 0012 |
@@ -906,67 +1004,37 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-017 | 0012 |
 | REQ-SRC-018 | 0012 |
 | REQ-SRC-019 | 0012 |
-| REQ-SRC-020 | 0012 |
-| REQ-SRC-021 | 0012 |
 | REQ-SRC-022 | 0012 |
-| REQ-SRC-023 | 0012 |
-| REQ-SRC-024 | 0012 |
-| REQ-SRC-025 | 0012 |
-| REQ-SRC-026 | 0012 |
 | REQ-SRC-027 | 0012 |
 | REQ-SRC-028 | 0012 |
 | REQ-SRC-029 | 0012 |
-| REQ-SRC-030 | 0012 |
-| REQ-SRC-031 | 0012 |
 | REQ-SRC-032 | 0012 |
-| REQ-SRC-033 | 0012 |
-| REQ-SRC-040 | 0012 |
 | REQ-SRC-041 | 0012 |
 | REQ-SRC-042 | 0012 |
-| REQ-SRC-043 | 0012 |
-| REQ-SRC-044 | 0012 |
 | REQ-SRC-045 | 0012 |
-| REQ-SRC-046 | 0012 |
 | REQ-SRC-047 | 0012 |
 | REQ-SRC-048 | 0012 |
 | REQ-SRC-049 | 0012 |
 | REQ-SRC-050 | 0012 |
-| REQ-SRC-051 | 0012 |
 | REQ-SRC-052 | 0012 |
 | REQ-SRC-053 | 0012 |
-| REQ-SRC-060 | 0012 |
-| REQ-SRC-061 | 0012 |
-| REQ-SRC-062 | 0012 |
-| REQ-SRC-063 | 0012 |
 | REQ-SRC-064 | 0012 |
 | REQ-SRC-065 | 0012 |
 | REQ-SRC-066 | 0012 |
-| REQ-SRC-070 | 0012 |
-| REQ-SRC-071 | 0012 |
-| REQ-SRC-072 | 0012 |
-| REQ-SRC-073 | 0012 |
-| REQ-SRC-074 | 0012 |
 | REQ-SRC-080 | 0012 |
 | REQ-SRC-081 | 0012 |
 | REQ-SRC-082 | 0012 |
 | REQ-SRC-083 | 0012 |
-| REQ-SRC-084 | 0012 |
 | REQ-SRC-090 | 0012 |
 | REQ-SRC-091 | 0012 |
 | REQ-SRC-092 | 0012 |
 | REQ-SRC-093 | 0012 |
 | REQ-SRC-094 | 0012 |
 | REQ-SRC-095 | 0012 |
-| REQ-SRC-100 | 0012 |
-| REQ-SRC-101 | 0012 |
-| REQ-SRC-102 | 0012 |
-| REQ-SRC-103 | 0012 |
-| REQ-SRC-104 | 0012 |
 | REQ-SRC-105 | 0012 |
 | REQ-SRC-106 | 0012 |
 | REQ-SRC-107 | 0012 |
 | REQ-SRC-110 | 0012 |
-| REQ-SRC-111 | 0012 |
 | REQ-SRC-112 | 0012 |
 | REQ-SRC-113 | 0012 |
 | REQ-SRC-114 | 0012 |
@@ -974,33 +1042,15 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-116 | 0012 |
 | REQ-SRC-117 | 0012 |
 | REQ-SRC-118 | 0012 |
-| REQ-SRC-119 | 0012 |
 | REQ-SRC-120 | 0012 |
-| REQ-SRC-121 | 0012 |
-| REQ-SRC-122 | 0012 |
-| REQ-SRC-123 | 0012 |
-| REQ-SRC-124 | 0012 |
-| REQ-SRC-125 | 0012 |
-| REQ-SRC-126 | 0012 |
-| REQ-SRC-127 | 0012 |
 | REQ-SRC-128 | 0012 |
 | REQ-SRC-129 | 0012 |
-| REQ-SRC-130 | 0012 |
-| REQ-SRC-131 | 0012 |
-| REQ-SRC-132 | 0012 |
-| REQ-SRC-133 | 0012 |
-| REQ-SRC-134 | 0012 |
 | REQ-SRC-135 | 0012 |
-| REQ-SRC-136 | 0012 |
-| REQ-SRC-137 | 0012 |
-| REQ-SRC-138 | 0012 |
 | REQ-SRC-139 | 0012 |
 | REQ-SRC-140 | 0012 |
 | REQ-SRC-141 | 0012 |
 | REQ-SRC-142 | 0012 |
 | REQ-SRC-143 | 0012 |
-| REQ-SRC-144 | 0012 |
-| REQ-SRC-145 | 0012 |
 | REQ-SRC-146 | 0012 |
 | REQ-SRC-147 | 0012 |
 | REQ-SRC-148 | 0012 |
@@ -1010,17 +1060,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-152 | 0012 |
 | REQ-SRC-153 | 0012 |
 | REQ-SRC-154 | 0012 |
-| REQ-SRC-155 | 0012 |
-| REQ-SRC-156 | 0012 |
-| REQ-SRC-157 | 0012 |
 | REQ-SRC-158 | 0012 |
 | REQ-SRC-159 | 0012 |
-| REQ-SRC-160 | 0012 |
-| REQ-SRC-162 | 0012 |
-| REQ-SRC-163 | 0012 |
-| REQ-SRC-164 | 0012 |
 | REQ-SRC-165 | 0012 |
-| REQ-SRC-166 | 0012 |
 | REQ-SRC-167 | 0012 |
 | REQ-SRC-168 | 0012 |
 | REQ-SRC-169 | 0012 |
@@ -1029,12 +1071,10 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-172 | 0012 |
 | REQ-SRC-173 | 0012 |
 | REQ-SRC-174 | 0012 |
-| REQ-SRC-175 | 0012 |
 | REQ-SRC-176 | 0012 |
 | REQ-SRC-177 | 0012 |
 | REQ-SRC-178 | 0012 |
 | REQ-SRC-179 | 0012 |
-| REQ-SRC-180 | 0012 |
 | REQ-SRC-181 | 0012 |
 | REQ-SRC-182 | 0012 |
 | REQ-SRC-183 | 0012 |
@@ -1046,16 +1086,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-189 | 0012 |
 | REQ-SRC-190 | 0012 |
 | REQ-SRC-191 | 0012 |
-| REQ-SRC-192 | 0012 |
-| REQ-SRC-193 | 0012 |
-| REQ-SRC-194 | 0012 |
 | REQ-SRC-195 | 0012 |
-| REQ-SRC-196 | 0012 |
 | REQ-SRC-197 | 0012 |
-| REQ-SRC-198 | 0012 |
 | REQ-SRC-199 | 0012 |
-| REQ-SRC-200 | 0012 |
-| REQ-SRC-201 | 0012 |
 | REQ-SRC-202 | 0012 |
 | REQ-SRC-203 | 0012 |
 | REQ-SRC-204 | 0012 |
@@ -1065,30 +1098,20 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-208 | 0012 |
 | REQ-SRC-209 | 0012 |
 | REQ-SRC-210 | 0012 |
-| REQ-SRC-211 | 0012 |
-| REQ-SRC-212 | 0012 |
-| REQ-SRC-213 | 0012 |
-| REQ-SRC-214 | 0012 |
 | REQ-SRC-215 | 0012 |
 | REQ-SRC-216 | 0012 |
 | REQ-SRC-217 | 0012 |
 | REQ-SRC-218 | 0012 |
 | REQ-SRC-219 | 0012 |
 | REQ-SRC-220 | 0012 |
-| REQ-SRC-221 | 0012 |
 | REQ-SRC-222 | 0012 |
 | REQ-SRC-223 | 0012 |
 | REQ-SRC-224 | 0012 |
-| REQ-SRC-225 | 0012 |
-| REQ-SRC-226 | 0012 |
-| REQ-SRC-227 | 0012 |
 | REQ-SRC-228 | 0012 |
 | REQ-SRC-229 | 0012 |
 | REQ-SRC-230 | 0012 |
 | REQ-SRC-231 | 0012 |
 | REQ-SRC-232 | 0012 |
-| REQ-SRC-233 | 0012 |
-| REQ-SRC-234 | 0012 |
 | REQ-SRC-235 | 0012 |
 | REQ-SRC-236 | 0012 |
 | REQ-SRC-237 | 0012 |
@@ -1113,21 +1136,16 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-258 | 0012 |
 | REQ-SRC-259 | 0012 |
 | REQ-SRC-260 | 0012 |
-| REQ-SRC-261 | 0012 |
-| REQ-SRC-262 | 0012 |
 | REQ-SRC-263 | 0012 |
 | REQ-SRC-264 | 0012 |
 | REQ-SRC-265 | 0012 |
-| REQ-SRC-266 | 0012 |
 | REQ-SRC-267 | 0012 |
 | REQ-SRC-268 | 0012 |
 | REQ-SRC-269 | 0012 |
 | REQ-SRC-270 | 0012 |
 | REQ-SRC-271 | 0012 |
 | REQ-SRC-272 | 0012 |
-| REQ-SRC-273 | 0012 |
 | REQ-SRC-274 | 0012 |
-| REQ-SRC-275 | 0012 |
 | REQ-SRC-276 | 0012 |
 | REQ-SRC-277 | 0012 |
 | REQ-SRC-278 | 0012 |
@@ -1172,26 +1190,10 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-317 | 0012 |
 | REQ-SRC-318 | 0012 |
 | REQ-SRC-319 | 0012 |
-| REQ-SRC-320 | 0012 |
-| REQ-SRC-321 | 0012 |
-| REQ-SRC-322 | 0012 |
-| REQ-SRC-323 | 0012 |
-| REQ-SRC-324 | 0012 |
 | REQ-SRC-325 | 0012 |
 | REQ-SRC-326 | 0012 |
-| REQ-SRC-327 | 0012 |
-| REQ-SRC-328 | 0012 |
-| REQ-SRC-329 | 0012 |
-| REQ-SRC-330 | 0012 |
-| REQ-SRC-331 | 0012 |
-| REQ-SRC-332 | 0012 |
 | REQ-SRC-333 | 0012 |
 | REQ-SRC-334 | 0012 |
-| REQ-SRC-335 | 0012 |
-| REQ-SRC-336 | 0012 |
-| REQ-SRC-337 | 0012 |
-| REQ-SRC-338 | 0012 |
-| REQ-SRC-339 | 0012 |
 | REQ-SRC-340 | 0012 |
 | REQ-SRC-341 | 0012 |
 | REQ-SRC-342 | 0012 |
@@ -1208,7 +1210,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-SRC-353 | 0012 |
 | REQ-SRC-354 | 0012 |
 | REQ-SRC-355 | 0012 |
-| REQ-SRC-356 | 0012 |
 | REQ-STO-002 | 0001 |
 | REQ-STO-004 | 0001 |
 | REQ-STO-005 | 0001 |
@@ -1228,7 +1229,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-023 | 0002 |
 | REQ-STO-024 | 0002 |
 | REQ-STO-028 | 0002 |
-| REQ-STO-029 | 0002 |
 | REQ-STO-030 | 0002 |
 | REQ-STO-031 | 0002 |
 | REQ-STO-033 | 0002 |

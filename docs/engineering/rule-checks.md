@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 38 |
-| Requirement still untested | 40 |
+| Requirement with passing test | 45 |
+| Requirement still untested | 33 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -40,7 +40,7 @@
 | `store` | `STO-2` | `REQ-DED-005` | passing | Keep both records and record a same-id observation when two records share a natural key with differing bytes (REQ-DED-005, REQ-DED-012). |
 | `store` | `STO-3` | `REQ-STO-016` | passing | Keep stored source bytes, records, and custody entries append-only in v0.1 (REQ-STO-016). |
 | `store` | `STO-4` | `REQ-STO-024` | untested | Commit library writes only while holding the writer lock, keeping reads lock-free (REQ-STO-020, REQ-STO-024). |
-| `store` | `STO-5` | `REQ-STO-029` | untested | Open viewsesh.db and lock files exclusively through the Store module over SQLite connections (REQ-STO-029, REQ-STO-049). |
+| `store` | `STO-5` | `REQ-STO-029` | passing | Open viewsesh.db and lock files exclusively through the Store module over SQLite connections (REQ-STO-029, REQ-STO-049). |
 | `store` | `STO-6` | `REQ-EXP-024` | untested | Keep rendered HTML out of the library database so views render from stored lines (REQ-EXP-024, D7141-008, D7141-047). |
 | `store` | `STO-7` | `review` | review | Design v0.1 tables and indexes so v0.2 content deletion works without breaking stored evidence (D7141-114). |
 | `provenance` | `PRV-1` | `REQ-PRV-007` | passing | Compute each file SHA-256 over the original bytes as read before splitting lines (REQ-PRV-007). |
@@ -48,12 +48,12 @@
 | `provenance` | `PRV-3` | `REQ-PRV-029` | untested | Chain every custody entry to the previous entry hash and match committed test vectors (REQ-PRV-021, REQ-PRV-029). |
 | `provenance` | `PRV-4` | `unenforced` | unenforced | Keep raw crypto hash API imports confined to the provenance hash module. |
 | `provenance` | `PRV-5` | `review` | review | Describe provenance and verification output strictly by bytes since ingest, leaving admissibility and forensic soundness to those who judge them (REQ-PRV-027, D7141-038). |
-| `search` | `SRC-1` | `REQ-SEC-464` | untested | Run search and indexing offline using only manifest-verified bundled models and WASM runtime (REQ-SEC-009, REQ-SEC-450, REQ-SEC-464). |
-| `search` | `SRC-2` | `REQ-SRC-084` | untested | Keep search queries read-only against the library and search index and stop at the 2 s bound (REQ-SRC-084, REQ-SRC-258). |
-| `search` | `SRC-3` | `REQ-SEC-456` | untested | Keep query text, snippets, record text, and vectors out of product logs and settings, logging only leg counts and durations (REQ-SEC-456, REQ-SEC-472). |
-| `search` | `SRC-4` | `REQ-SEC-457` | untested | Pass query-mapper output to FTS5 exclusively as one bound MATCH parameter and filter values as bound parameters (REQ-SEC-457, REQ-SEC-473). |
-| `search` | `SRC-5` | `REQ-SEC-455` | untested | Open the derived search index with defensive mode on and trusted_schema off while excluding native inference addons in v0.1 (REQ-SEC-453, REQ-SEC-455). |
-| `search` | `SRC-6` | `REQ-SRC-111` | untested | Open viewsesh.db read-only from search and index processes without acquiring the writer lock (REQ-SRC-111, REQ-SRC-198). |
+| `search` | `SRC-1` | `REQ-SEC-464` | passing | Run search and indexing offline using only manifest-verified bundled models and WASM runtime (REQ-SEC-009, REQ-SEC-450, REQ-SEC-464). |
+| `search` | `SRC-2` | `REQ-SRC-084` | passing | Keep search queries read-only against the library and search index and stop at the 2 s bound (REQ-SRC-084, REQ-SRC-258). |
+| `search` | `SRC-3` | `REQ-SEC-456` | passing | Keep query text, snippets, record text, and vectors out of product logs and settings, logging only leg counts and durations (REQ-SEC-456, REQ-SEC-472). |
+| `search` | `SRC-4` | `REQ-SEC-457` | passing | Pass query-mapper output to FTS5 exclusively as one bound MATCH parameter and filter values as bound parameters (REQ-SEC-457, REQ-SEC-473). |
+| `search` | `SRC-5` | `REQ-SEC-455` | passing | Open the derived search index with defensive mode on and trusted_schema off while excluding native inference addons in v0.1 (REQ-SEC-453, REQ-SEC-455). |
+| `search` | `SRC-6` | `REQ-SRC-111` | passing | Open viewsesh.db read-only from search and index processes without acquiring the writer lock (REQ-SRC-111, REQ-SRC-198). |
 | `files-logging` | `LOG-1` | `REQ-SEC-020` | passing | Write product logs only inside the open library logs/ directory or the state role logs/ when no library is open, using owner-only Unix modes (REQ-SEC-020, REQ-SEC-500, REQ-SEC-501). |
 | `files-logging` | `LOG-2` | `REQ-SEC-048` | passing | Keep record content out of product logs and represent file paths exclusively as plain SHA-256 hashes of OS bytes (REQ-SEC-048, REQ-SEC-525, D7141-134). |
 | `files-logging` | `LOG-3` | `REQ-LOG-030` | untested | Route first-party logging through the core logger and restrict direct console or stdio writes to the logger and CLI output modules (REQ-LOG-030, REQ-PTH-030). |
