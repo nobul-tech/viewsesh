@@ -82,7 +82,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0006-exports-and-bates-numbering.md` | 132517 | 400000 | 267483 |
 | `rfcs/0007-agent-attestation.md` | 172315 | 400000 | 227685 |
 | `rfcs/0008-repository-build-release.md` | 392382 | 400000 | 7618 |
-| `rfcs/0009-session-exports.md` | 178009 | 400000 | 221991 |
+| `rfcs/0009-session-exports.md` | 178234 | 400000 | 221766 |
 | `rfcs/0010-updates.md` | 183203 | 400000 | 216797 |
 | `rfcs/0011-user-interface.md` | 187123 | 400000 | 212877 |
 | `rfcs/0012-search.md` | 357399 | 400000 | 42601 |
@@ -108,7 +108,7 @@ area.
 | `provenance` | `rfcs/0002-data-model-provenance-dedup.md#Integrity and custody` (7320), `rfcs/0002-data-model-provenance-dedup.md#Hash definitions` (2748), `rfcs/0001-architecture.md#Provenance band` (1759), `docs/methodology.md` (18889) | 30716 | 240000 | 209284 |
 | `search` | `rfcs/0012-search.md` (237225) | 237225 | 240000 | 2775 |
 | `files-logging` | `rfcs/0013-application-files-and-logging.md` (98322), `rfcs/0001-architecture.md#Security` (10381) | 108703 | 240000 | 131297 |
-| `exports` | `rfcs/0009-session-exports.md` (57835), `rfcs/0006-exports-and-bates-numbering.md` (12343), `rfcs/0001-architecture.md#Exports` (2367), `docs/methodology.md` (18889) | 91434 | 240000 | 148566 |
+| `exports` | `rfcs/0009-session-exports.md` (58060), `rfcs/0006-exports-and-bates-numbering.md` (12343), `rfcs/0001-architecture.md#Exports` (2367), `docs/methodology.md` (18889) | 91659 | 240000 | 148341 |
 | `ui` | `rfcs/0001-architecture.md#Session view` (11784), `rfcs/0001-architecture.md#Content rendering (D7141-072)` (5438), `rfcs/0011-user-interface.md` (66949) | 84171 | 240000 | 155829 |
 | `cli` | `rfcs/0001-architecture.md#Command line` (4188), `rfcs/0013-application-files-and-logging.md#Requirements` (24097) | 28285 | 240000 | 211715 |
 | `updates` | `rfcs/0010-updates.md` (63029) | 63029 | 240000 | 176971 |

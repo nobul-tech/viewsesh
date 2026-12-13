@@ -17,11 +17,12 @@ provenance and independent review verdicts
    `npm run lint:instructions` and `npm run guard -- --range origin/main..HEAD`
    so every commit in the branch passes before pushing.
 2. **Independent reviews:** Link and run each applicable saved prompt without
-   copying its checklist (P17):
+   copying its checklist (`P17`):
    [doc-reviewer.md](../../../agents/prompts/doc-reviewer.md) per changed
    non-generated `.md` file (`REQ-HRN-016`),
    [compliance-verifier.md](../../../agents/prompts/compliance-verifier.md) on
-   governance or harness paths (`REQ-HRN-278`), and
+   governance, harness or RFC-implementing code changes (`REQ-HRN-278`,
+   `REQ-PRC-009`), and
    [code-reviewer.md](../../../agents/prompts/code-reviewer.md) on code or
    `agents/` changes (`D7141-016`). Use base-commit copies when editing
    `code-reviewer.md`, `compliance-verifier.md` or
@@ -33,9 +34,9 @@ provenance and independent review verdicts
    "Review after" (`old -> new`), doc-review verdicts and
    `compliance-verifier.md` `VERDICT: pass` where required.
 4. **CI and squash merge:** Watch required Linux checks until green and post
-   the independent code-review verdict comment. Squash-merge only (`D7141-103`)
-   via `.github/workflows/merge.yml` (`/merge` comment, `D40ff-009`,
-   `D717a-012`), CLI `npm run attest -- squash-body` with
+   the independent code-review verdict comment when applicable. Squash-merge
+   only (`D7141-103`) via `.github/workflows/merge.yml` (`/merge` comment,
+   `D40ff-009`, `D717a-012`), CLI `npm run attest -- squash-body` with
    `--author jose@nobul.tech` and `gh pr merge --squash --author-email`, or
    GitHub web `COMMIT_MESSAGES`.
 5. **Post-merge check:** Verify the squash commit on `main` with

@@ -72,10 +72,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     - #94 (`94fe7df`, 717a-25): Wave 5A `@viewsesh/core` foundation (paths,
       hash, SQLite store).
     - #96 (`bc2ef53`, 717a-26): `D717a-012` to `017`, `design-principles.md`
-      v1.39 and unified RFC-0004, 0007, 0008 and 0014 amendments (13 new
-      active requirements).
-    - #97 (`d1960b8`): Windows path dialect and git `autocrlf` test fixes
-      (Issue #95).
+      v1.39 and unified RFC amendments (RFC-0004, 0007, 0008 and 0014: 13 new
+      active requirements, 11 superseded; RFC-0001, 0005, 0012 and 0015
+      alignments).
+    - #97 (`d1960b8`, 717a-29): Windows path dialect and git `autocrlf` test
+      fixes (Issue #95).
     - #98 (`40ca9d7`, 717a-27): `tools/build-info`, `lefthook@2.2.1`,
       `ci:release` and `release.yml`.
   - Applied live `npm run repo:settings` against `nobul-tech/viewsesh` with
@@ -83,18 +84,18 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     (`ci-ok`, `pr-ok` and CodeQL required on `main`) and protected `release`
     environment controls.
   - Mission 717a-30-merge-only-and-features-sync: `/merge`-only `merge.yml`,
-    `ci:merge` and `repo-settings` (`D717a-012`, `REQ-BLD-134` to `136`),
-    `REQ-BLD-128` (`red-first.ts`), `REQ-HRN-105` (`attest squash-body`),
-    `REQ-SEC-166` citation sync (`agents/hard-rules.json`,
-    `agents/rules/app-security.md`, RFC-0009 v1.10) and `docs/features.json`
-    100% sync (1,396/1,396 active requirements; 116 features: 35 passing, 81
-    failing).
+    `ci:merge`, `repo-settings` and `pr-ship` (`D717a-012`, `REQ-BLD-134` to
+    `136`), `REQ-BLD-128` (`red-first.ts`), `REQ-HRN-105`
+    (`attest squash-body`), `REQ-SEC-166` citation sync
+    (`agents/hard-rules.json`, `agents/rules/app-security.md`, RFC-0009
+    v1.10) and `docs/features.json` 100% sync (1,396/1,396 active
+    Accepted-RFC requirements; 116 features: 35 passing, 81 failing).
 - **Next:**
   1. Complete `packages/core` Wave 5B ingest adapters and structured logging
      (`717a-28`, `717a-31`).
-  2. Implement `ci:dependency-gate` and `ci:pin-bump` (`717a-32`,
-     `REQ-SEC-166`, `REQ-BLD-129` to `133`), `npm run verify` (`F-HRN-060`)
-     and PR-range `trailers` (`F-BLD-054`).
+  2. Implement `ci:dependency-gate` and `ci:pin-bump` (`REQ-SEC-166`,
+     `REQ-BLD-129` to `133`), `npm run verify` (`F-HRN-060`) and PR-range
+     `trailers` (`F-BLD-054`).
   3. Clear repository-wide `lint:md` and `lint:dupes` findings for
      `F-HRN-005` and apply live `npm run repo:settings` post-merge to sync
      repository labels.

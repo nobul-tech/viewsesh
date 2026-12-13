@@ -12,7 +12,11 @@ Versions:
 - v1.10 (2026-12-13, mission 717a-30-merge-only-and-features-sync), by pull
   request (D7141-056); no requirement changed: updates the unresolved-question
   citation from superseded REQ-SEC-151 to REQ-SEC-166 per RFC-0004 v1.24 and
-  fixes MD060 table-separator spacing (D7141-049).
+  fixes MD060 table-separator spacing (D7141-049). Doc review
+  57de-8-docrev-rfc-0009: replaces the duplicated turn-45 D7141-068 quote in
+  "Motivation" with a link to `docs/decisions.md` (REQ-HRN-014), names
+  RFC-0004 beside REQ-SEC-166 in "Unresolved questions", and reflows a
+  ragged line break in "Security and privacy".
 - v1.9 (2026-12-10, mission 7141-83-accept), by pull request (D7141-056);
   no requirement changed. The E2E row for a large export samples and
   reports main-process lag, and holds it to RFC-0001 REQ-STO-002 only in
@@ -128,14 +132,13 @@ and custody fields it can hold.
 
 ## Motivation
 
-The commander, turn 45 (2026-12-09), recorded as
-[D7141-068](../docs/decisions.md): "give users the ability to file ->
-export 1 or many sessions at once. if many sessions are selected then a
-zip file should be produced. i also want ability to export markdown and
-json formats". He showed another tool's Markdown export, with one directory
-per conversation, and rejected that layout: "it shouldnt be one directory
-per markdown, more like a single directory that stores all markdown files,
-single markdown file per session".
+In turn 45 (2026-12-09), the commander asked for File > Export of one or
+many sessions (as a zip when several are selected) in HTML, Markdown and
+JSON ([D7141-068](../docs/decisions.md), which holds his exact words). He
+showed another tool's Markdown export, with one directory per conversation,
+and rejected that layout: "it shouldnt be one directory per markdown, more
+like a single directory that stores all markdown files, single markdown
+file per session".
 
 That sample was measured for structure only; its content was not read. It
 holds 109 directories, one per conversation. Each directory holds one `.md`
@@ -615,11 +618,10 @@ D7141-013), and custody data naming hosts, OS users, roots, custodians and
 paths (RFC-0002, "Security and privacy"). The dialog counts the secrets in
 what will leave and says what the custody data names (REQ-SEC-261), and
 files are written owner-only on macOS and Linux where the file system
-allows, and under the destination's inherited ACL on Windows
-(REQ-SEC-265).
-Exports make no network request; the HTML loads nothing remote, and
-neither does the Markdown in the viewers the tests cover. `viewsesh verify`
-treats an export from another party as hostile (REQ-SEC-263).
+allows, and under the destination's inherited ACL on Windows (REQ-SEC-265).
+Exports make no network request; the HTML loads nothing remote, and neither
+does the Markdown in the viewers the tests cover. `viewsesh verify` treats
+an export from another party as hostile (REQ-SEC-263).
 
 Since its v1.6, RFC-0004 maps these threats, as REQ-SEC-150 requires of
 every RFC with a `REQ-SEC` range: a hostile name or zip entry writes
@@ -669,8 +671,8 @@ attacks `verify` (REQ-SEC-263).
   prefers built-ins and in-repo helpers
   ([agentic development](../docs/engineering/agentic-development.md),
   section I). A zip library from npm would need a tool evaluation and
-  REQ-SEC-166's gate; choose one only if the writer grows past a few
-  hundred lines.
+  RFC-0004 REQ-SEC-166's gate; choose one only if the writer grows past a
+  few hundred lines.
 - Export every version of a session, not only the shown ones? Suggested
   answer: not in v0.1; the data file lists the shown versions and each
   file names "version k of n", so the reader knows others exist. An "all

@@ -37,8 +37,8 @@ the governing `REQ-SEC` rows in `rfcs/0001-architecture.md` (`REQ-SEC-001` to
   CSP (`REQ-SEC-004`), and navigation blocking (`REQ-SEC-005`) active on every
   window.
 - `SEC-3` (`REQ-SEC-002`): Restrict raw path strings to the preload drop bridge
-  (`REQ-SEC-007`, `015`, `023` to `028`, `401`), enforcing schema checks and
-  size caps (`REQ-SEC-012`) on all other IPC channels.
+  (`REQ-SEC-007`, `015`, `023` to `028`, `401`), enforcing sender and schema
+  checks on every IPC channel and page size caps (`REQ-SEC-012`).
 - `SEC-4` (`review`): Treat `apps/desktop/src/main/` and
   `apps/desktop/src/preload/` as tier-3 paths and inspect credential-denial
   boundaries against `docs/engineering/credential-deny-rules.md`.
