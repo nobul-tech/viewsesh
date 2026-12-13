@@ -10,7 +10,7 @@ Generated from `rfcs/` and repository test files.
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
-| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 71 | 167 |
+| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 139 | 99 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
@@ -22,7 +22,7 @@ Generated from `rfcs/` and repository test files.
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 33 | 2 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 6 | 41 |
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 136 | 210 |
-| [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 72 | 58 |
+| [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 31 | 21 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 27 | 10 | 17 |
 
@@ -399,7 +399,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-022 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-PRV-024 | 0002 | `packages/cli/test/cli-commands.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-PRV-026 | 0002 | `packages/cli/test/cli-commands.test.ts` |
-| REQ-PRV-027 | 0002 | `packages/cli/test/cli-commands.test.ts`, `packages/core/test/export.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-PRV-027 | 0002 | `apps/desktop/test/provenance-band.test.ts`, `packages/cli/test/cli-commands.test.ts`, `packages/core/test/export.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-PRV-028 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/cli/test/cli-verify-blobs.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/verify-native-blobs.test.ts` |
 | REQ-PRV-031 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-PRV-033 | 0002 | `packages/core/test/router.test.ts` |
@@ -429,6 +429,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-PTH-005 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-006 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-007 | 0013 | `packages/cli/test/cli.test.ts` |
+| REQ-PTH-015 | 0013 | `apps/desktop/test/session-view.test.ts` |
 | REQ-PTH-018 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-019 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-020 | 0013 | `packages/core/test/paths.test.ts` |
@@ -444,7 +445,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-007 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-008 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-009 | 0001 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
-| REQ-SEC-011 | 0001 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
+| REQ-SEC-011 | 0001 | `apps/desktop/test/session-view.test.ts`, `tools/repo-check/test/typecheck-lint-format.test.ts` |
 | REQ-SEC-012 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-015 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-017 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
@@ -727,9 +728,77 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-055 | 0001 | `apps/desktop/test/renderer-security.test.ts`, `packages/cli/test/cli.test.ts` |
 | REQ-STO-056 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-STO-101 | 0002 | `packages/core/test/store-dedup-verify.test.ts`, `packages/core/test/store.test.ts` |
-| REQ-UI-021 | 0001 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
-| REQ-UI-026 | 0001 | `packages/cli/test/cli.test.ts` |
-| REQ-UI-052 | 0001 | `packages/cli/test/cli-commands.test.ts` |
+| REQ-UI-002 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-003 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-004 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-006 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-007 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-008 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-019 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-020 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-021 | 0001 | `apps/desktop/test/session-view.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts` |
+| REQ-UI-022 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-023 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-024 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-025 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-026 | 0001 | `apps/desktop/test/session-view.test.ts`, `packages/cli/test/cli.test.ts` |
+| REQ-UI-027 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-028 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-029 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-034 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-035 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-036 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-037 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-038 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-040 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-041 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-043 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-044 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-047 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-048 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-049 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-050 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-051 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-052 | 0001 | `apps/desktop/test/session-view.test.ts`, `packages/cli/test/cli-commands.test.ts` |
+| REQ-UI-053 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-057 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-058 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-059 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-060 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-061 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-075 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-076 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-077 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-078 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-079 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-080 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-081 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-082 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-083 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-084 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-085 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-086 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-087 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-088 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-091 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-092 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-093 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-094 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-095 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-096 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-097 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-099 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-100 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-101 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-102 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-103 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-104 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-106 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-107 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-108 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
+| REQ-UI-113 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-119 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-120 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
 | REQ-UI-228 | 0011 | `apps/desktop/test/ui-security.test.ts` |
 | REQ-UI-232 | 0011 | `apps/desktop/test/ui-security.test.ts` |
 | REQ-UPD-001 | 0010 | `apps/desktop/test/update-network.test.ts` |
@@ -945,7 +1014,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PTH-012 | 0013 |
 | REQ-PTH-013 | 0013 |
 | REQ-PTH-014 | 0013 |
-| REQ-PTH-015 | 0013 |
 | REQ-PTH-016 | 0013 |
 | REQ-PTH-017 | 0013 |
 | REQ-PTH-024 | 0013 |
@@ -1274,13 +1342,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-100 | 0002 |
 | REQ-STO-102 | 0002 |
 | REQ-UI-001 | 0001 |
-| REQ-UI-002 | 0001 |
-| REQ-UI-003 | 0001 |
-| REQ-UI-004 | 0001 |
 | REQ-UI-005 | 0001 |
-| REQ-UI-006 | 0001 |
-| REQ-UI-007 | 0001 |
-| REQ-UI-008 | 0001 |
 | REQ-UI-009 | 0001 |
 | REQ-UI-010 | 0001 |
 | REQ-UI-013 | 0001 |
@@ -1289,46 +1351,17 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-016 | 0001 |
 | REQ-UI-017 | 0001 |
 | REQ-UI-018 | 0001 |
-| REQ-UI-019 | 0001 |
-| REQ-UI-020 | 0001 |
-| REQ-UI-022 | 0001 |
-| REQ-UI-023 | 0001 |
-| REQ-UI-024 | 0001 |
-| REQ-UI-025 | 0001 |
-| REQ-UI-027 | 0001 |
-| REQ-UI-028 | 0001 |
-| REQ-UI-029 | 0001 |
 | REQ-UI-030 | 0001 |
 | REQ-UI-031 | 0001 |
 | REQ-UI-032 | 0001 |
 | REQ-UI-033 | 0001 |
-| REQ-UI-034 | 0001 |
-| REQ-UI-035 | 0001 |
-| REQ-UI-036 | 0001 |
-| REQ-UI-037 | 0001 |
-| REQ-UI-038 | 0001 |
 | REQ-UI-039 | 0001 |
-| REQ-UI-040 | 0001 |
-| REQ-UI-041 | 0001 |
 | REQ-UI-042 | 0001 |
-| REQ-UI-043 | 0001 |
-| REQ-UI-044 | 0001 |
 | REQ-UI-045 | 0001 |
 | REQ-UI-046 | 0001 |
-| REQ-UI-047 | 0001 |
-| REQ-UI-048 | 0001 |
-| REQ-UI-049 | 0001 |
-| REQ-UI-050 | 0001 |
-| REQ-UI-051 | 0001 |
-| REQ-UI-053 | 0001 |
 | REQ-UI-054 | 0001 |
 | REQ-UI-055 | 0001 |
 | REQ-UI-056 | 0001 |
-| REQ-UI-057 | 0001 |
-| REQ-UI-058 | 0001 |
-| REQ-UI-059 | 0001 |
-| REQ-UI-060 | 0001 |
-| REQ-UI-061 | 0001 |
 | REQ-UI-062 | 0001 |
 | REQ-UI-063 | 0001 |
 | REQ-UI-064 | 0001 |
@@ -1342,52 +1375,19 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-072 | 0001 |
 | REQ-UI-073 | 0001 |
 | REQ-UI-074 | 0001 |
-| REQ-UI-075 | 0001 |
-| REQ-UI-076 | 0001 |
-| REQ-UI-077 | 0001 |
-| REQ-UI-078 | 0001 |
-| REQ-UI-079 | 0001 |
-| REQ-UI-080 | 0001 |
-| REQ-UI-081 | 0001 |
-| REQ-UI-082 | 0001 |
-| REQ-UI-083 | 0001 |
-| REQ-UI-084 | 0001 |
-| REQ-UI-085 | 0001 |
-| REQ-UI-086 | 0001 |
-| REQ-UI-087 | 0001 |
-| REQ-UI-088 | 0001 |
 | REQ-UI-089 | 0001 |
 | REQ-UI-090 | 0001 |
-| REQ-UI-091 | 0001 |
-| REQ-UI-092 | 0001 |
-| REQ-UI-093 | 0001 |
-| REQ-UI-094 | 0001 |
-| REQ-UI-095 | 0001 |
-| REQ-UI-096 | 0001 |
-| REQ-UI-097 | 0001 |
 | REQ-UI-098 | 0001 |
-| REQ-UI-099 | 0001 |
-| REQ-UI-100 | 0001 |
-| REQ-UI-101 | 0001 |
-| REQ-UI-102 | 0001 |
-| REQ-UI-103 | 0001 |
-| REQ-UI-104 | 0001 |
 | REQ-UI-105 | 0001 |
-| REQ-UI-106 | 0001 |
-| REQ-UI-107 | 0001 |
-| REQ-UI-108 | 0001 |
 | REQ-UI-109 | 0001 |
 | REQ-UI-110 | 0001 |
 | REQ-UI-111 | 0001 |
 | REQ-UI-112 | 0001 |
-| REQ-UI-113 | 0001 |
 | REQ-UI-114 | 0001 |
 | REQ-UI-115 | 0001 |
 | REQ-UI-116 | 0001 |
 | REQ-UI-117 | 0001 |
 | REQ-UI-118 | 0001 |
-| REQ-UI-119 | 0001 |
-| REQ-UI-120 | 0001 |
 | REQ-UI-121 | 0001 |
 | REQ-UI-200 | 0011 |
 | REQ-UI-201 | 0011 |
