@@ -20,6 +20,18 @@ const tmpDir = (t: TestContext, p: string): string => {
   t.after(() => fs.rmSync(d, { recursive: true, force: true, maxRetries: 5 }));
   return d;
 };
+// True when `p` settles first, false after `ms`: a bound for the failure path only, so a passing run never waits on the timer.
+const settlesWithin = async (p: Promise<unknown>, ms: number): Promise<boolean> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const bound = new Promise<boolean>((r) => {
+    timer = setTimeout(r, ms, false);
+  });
+  try {
+    return await Promise.race([p.then(() => true), bound]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
 
 test('REQ-UPD-007 resolveInstallRoute selects automatic only for eligible signed macOS or spike-approved Windows Squirrel builds', async () => {
   const inst = await loadInstall();
@@ -154,10 +166,15 @@ test('REQ-UPD-009 REQ-UPD-008 REQ-SEC-308 drain callback auto-resumes deferred r
   assert.ok(dlRes.status === 'downloaded' && dlRes.files.length === 1 && dlRes.files[0]!.sha256 === pkgSha);
   const [calls, drainedCbs] = [[] as string[], [] as Array<() => void>];
   let [busy, mode] = [true, 'automatic' as UpdateMode];
+  // quitAndInstall is the resumed install's last step; setImmediate lets the install's promise settle before the test continues (D65ce-010).
+  let onQuitAndInstall: () => void = () => {};
   const autoUpdater: Inst.AutoUpdaterLike = {
     setFeedURL: () => void calls.push('setFeedURL'),
     checkForUpdates: () => void calls.push('checkForUpdates'),
-    quitAndInstall: () => void calls.push('quitAndInstall'),
+    quitAndInstall: () => {
+      calls.push('quitAndInstall');
+      setImmediate(onQuitAndInstall);
+    },
   };
   const installer = inst.createUpdateInstaller({
     route: 'squirrel-windows',
@@ -173,8 +190,12 @@ test('REQ-UPD-009 REQ-UPD-008 REQ-SEC-308 drain callback auto-resumes deferred r
   installer.stageUpdate({ version: '0.2.0', stagingDir: dlRes.stagingDir, files: dlRes.files });
   assert.equal((await installer.restartToInstall()).status, 'waiting-for-writing-job');
   busy = false;
+  // Wait for the drain-resumed install itself, not a fixed delay (D65ce-010, issue #137).
+  const resumedInstall = new Promise<void>((r) => {
+    onQuitAndInstall = r;
+  });
   for (const cb of drainedCbs.splice(0)) cb();
-  await new Promise((r) => setTimeout(r, 25));
+  assert.ok(await settlesWithin(resumedInstall, 10_000), 'drain callback must automatically resume deferred restart');
   assert.deepEqual(calls, ['setFeedURL', 'checkForUpdates', 'quitAndInstall'], 'drain callback must automatically resume deferred restart');
   calls.length = 0;
   assert.equal((await installer.installOnQuit()).status, 'installed');
@@ -185,6 +206,7 @@ test('REQ-UPD-009 REQ-UPD-008 REQ-SEC-308 drain callback auto-resumes deferred r
   installer.clearStagedUpdate();
   busy = false;
   for (const cb of drainedCbs.splice(0)) cb();
-  await new Promise((r) => setTimeout(r, 25));
+  // restartToInstall joins any install the drain started (one install in flight at a time), so this awaits it instead of a fixed delay.
+  assert.equal((await installer.restartToInstall()).status, 'refused');
   assert.deepEqual(calls, [], 'clearStagedUpdate must cancel pending deferred restart');
 });
