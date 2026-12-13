@@ -859,3 +859,113 @@ test('REQ-LOG-022, REQ-LOG-035: ProductLogger post-condition prunes >30-day logs
     }
   });
 });
+
+test('REQ-LOG-017, REQ-LOG-018, REQ-SEC-020: createProductLogger and ProductLogger.setTarget post-condition resolve and join host filesystem paths with host OS semantics even when metadata platform differs, while preserving platform path semantics for injected fsOps', async () => {
+  await withTempDir(async (root) => {
+    const libA = path.join(root, 'lib-a');
+    const stateB = path.join(root, 'state-b');
+    const expectedLibLogs = path.join(libA, 'logs');
+    const expectedStateLogs = path.join(stateB, 'logs');
+    const fixedNow = new Date('2026-12-13T18:00:00.000Z');
+    const crossPlatform: readonly { platform: 'darwin' | 'linux' | 'win32'; arch: 'arm64' | 'x64'; release: string }[] = [
+      { platform: 'win32', arch: 'x64', release: '10.0.26100' },
+      { platform: 'linux', arch: 'x64', release: '6.14.0' },
+      { platform: 'darwin', arch: 'arm64', release: '25.2.0' },
+    ];
+
+    for (const [i, meta] of crossPlatform.entries()) {
+      let logger: ReturnType<typeof createProductLogger> | undefined;
+      assert.doesNotThrow(() => {
+        logger = createProductLogger({
+          proc: 'utility',
+          target: { kind: 'library', libraryRoot: libA },
+          appVersion: '0.1.0',
+          buildHash: BUILD_HASH,
+          pid: 8100 + i,
+          run: RUN_ID,
+          platform: meta.platform,
+          arch: meta.arch,
+          osRelease: meta.release,
+          now: () => fixedNow,
+        });
+      });
+      if (logger === undefined) assert.fail('expected ProductLogger instance');
+      assert.equal(logger.currentDirectory, expectedLibLogs);
+      const firstFile = await logger.open();
+      try {
+        assert.equal(path.dirname(firstFile), expectedLibLogs);
+        const movedFile = await logger.setTarget({ kind: 'state', stateDir: stateB });
+        assert.equal(logger.currentDirectory, expectedStateLogs);
+        assert.equal(path.dirname(movedFile), expectedStateLogs);
+      } finally {
+        await logger.close();
+      }
+      const firstRecs = await readJsonlRecords(firstFile);
+      assert.equal(firstRecs[0]?.event, 'log.opened');
+      assert.deepEqual(firstRecs[0]?.attrs?.os, { platform: meta.platform, arch: meta.arch, release: meta.release });
+      assert.equal(firstRecs[firstRecs.length - 1]?.event, 'log.moved');
+      assert.equal(firstRecs[firstRecs.length - 1]?.attrs?.dir_sha256, hashPath(expectedStateLogs));
+    }
+  });
+
+  const makeSpyFs = (): { fsOps: LoggerFsOps; mkdirs: string[]; opened: string[] } => {
+    const mkdirs: string[] = [];
+    const opened: string[] = [];
+    return {
+      mkdirs,
+      opened,
+      fsOps: {
+        mkdir: async (dir) => {
+          mkdirs.push(dir);
+        },
+        open: async (filePath) => {
+          opened.push(filePath);
+          return { write: async () => undefined, sync: async () => undefined, close: async () => undefined };
+        },
+        readdir: async () => [],
+        stat: async () => ({ size: 0, mtimeMs: 0, isFile: () => true }),
+        unlink: async () => undefined,
+      },
+    };
+  };
+
+  const winSpy = makeSpyFs();
+  const winLogger = createProductLogger({
+    proc: 'cli',
+    target: { kind: 'library', libraryRoot: 'C:\\Users\\fixture-user\\lib' },
+    appVersion: '0.1.0',
+    buildHash: BUILD_HASH,
+    pid: 8201,
+    run: RUN_ID,
+    platform: 'win32',
+    now: () => new Date('2026-12-13T18:00:00.000Z'),
+    fsOps: winSpy.fsOps,
+  });
+  assert.equal(winLogger.currentDirectory, 'C:\\Users\\fixture-user\\lib\\logs');
+  const winPath = await winLogger.open();
+  const winMovedPath = await winLogger.setTarget({ kind: 'state', stateDir: 'C:\\Users\\fixture-user\\state' });
+  await winLogger.close();
+  assert.deepEqual(winSpy.mkdirs, ['C:\\Users\\fixture-user\\lib\\logs', 'C:\\Users\\fixture-user\\state\\logs']);
+  assert.equal(winPath, 'C:\\Users\\fixture-user\\lib\\logs\\viewsesh-2026-12-13-cli-8201.jsonl');
+  assert.equal(winMovedPath, 'C:\\Users\\fixture-user\\state\\logs\\viewsesh-2026-12-13-cli-8201.jsonl');
+
+  const posixSpy = makeSpyFs();
+  const posixLogger = createProductLogger({
+    proc: 'cli',
+    target: { kind: 'state', stateDir: '/home/fixture-user/.local/state/viewsesh' },
+    appVersion: '0.1.0',
+    buildHash: BUILD_HASH,
+    pid: 8202,
+    run: RUN_ID,
+    platform: 'linux',
+    now: () => new Date('2026-12-13T18:00:00.000Z'),
+    fsOps: posixSpy.fsOps,
+  });
+  assert.equal(posixLogger.currentDirectory, '/home/fixture-user/.local/state/viewsesh/logs');
+  const posixPath = await posixLogger.open();
+  const posixMovedPath = await posixLogger.setTarget({ kind: 'library', libraryRoot: '/home/fixture-user/lib' });
+  await posixLogger.close();
+  assert.deepEqual(posixSpy.mkdirs, ['/home/fixture-user/.local/state/viewsesh/logs', '/home/fixture-user/lib/logs']);
+  assert.equal(posixPath, '/home/fixture-user/.local/state/viewsesh/logs/viewsesh-2026-12-13-cli-8202.jsonl');
+  assert.equal(posixMovedPath, '/home/fixture-user/lib/logs/viewsesh-2026-12-13-cli-8202.jsonl');
+});
