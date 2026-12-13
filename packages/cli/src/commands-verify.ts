@@ -1,4 +1,4 @@
-// CLI `verify` subcommand delegating strictly to `@viewsesh/core` `verifyLibrary` and `exportLibraryManifest` (RFC-0002 REQ-PRV-024, 026, 027, 078, 083, 084, 088; RFC-0001 REQ-CLI-019..021; PRV-5, CLI-1..5).
+// CLI `verify` subcommand delegating strictly to `@viewsesh/core` `verifyLibrary` and `exportLibraryManifest` (RFC-0002 REQ-PRV-024, 026..028, 078, 083, 084, 088; RFC-0003 REQ-ING-016, 017; RFC-0001 REQ-CLI-019..021; PRV-5, CLI-1..5).
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -36,9 +36,9 @@ function hasIncompleteContentRoot(store: core.LibraryStore): boolean {
   return false;
 }
 
-/** Runs `viewsesh verify` read-only over `@viewsesh/core` `verifyLibrary` with optional external manifest export/verification, incomplete-root exit `7`, mismatch exit `1`, and verbatim `REQ-PRV-027` wording (REQ-PRV-024, REQ-PRV-026, REQ-PRV-027, REQ-PRV-078, REQ-PRV-083, REQ-PRV-084, REQ-PRV-088, REQ-CLI-019..021, PRV-5).
+/** Runs `viewsesh verify` read-only over `@viewsesh/core` `verifyLibrary` with optional external manifest export/verification, harness-native blob hash reporting, incomplete-root exit `7`, mismatch exit `1`, and verbatim `REQ-PRV-027` wording (REQ-PRV-024, REQ-PRV-026..028, REQ-PRV-078, REQ-PRV-083, REQ-PRV-084, REQ-PRV-088, REQ-ING-016, REQ-ING-017, REQ-CLI-019..021, PRV-5).
  * @pre `input.libraryDir` holds a probed v1 library.
- * @post Leaves `viewsesh.db` unmodified, optionally exports an external manifest via `core.exportLibraryManifest`, verifies files/records/custody/manifests via `core.verifyLibrary`, emits verbatim `VERIFICATION_SCOPE_STATEMENT`, and returns `0` (clean), `1` (mismatch), `2` (usage), `3` (unreadable manifest), or `7` (incomplete root on `--expect-root`).
+ * @post Leaves `viewsesh.db` unmodified, optionally exports an external manifest via `core.exportLibraryManifest`, verifies files/records/native blob hashes/custody/manifests via `core.verifyLibrary`, emits verbatim `VERIFICATION_SCOPE_STATEMENT`, and returns `0` (clean), `1` (mismatch), `2` (usage), `3` (unreadable manifest), or `7` (incomplete root on `--expect-root`).
  * @undefinedBehaviour Never throws on hash mismatches or corrupt blobs; records mismatches in output and returns `1`. */
 export async function runVerifyCommand(input: VerifyCommandInput): Promise<ExitCode> {
   if (input.expectRoot !== undefined && !core.SHA256_HEX_RE.test(input.expectRoot)) {
@@ -95,9 +95,21 @@ export async function runVerifyCommand(input: VerifyCommandInput): Promise<ExitC
       const a = { v: 1 as const, type: 'verify' as const, ok: res.ok, contentRoot: res.contentRoot, custodyRoot: res.custodyRoot };
       const b = { custodyAnchor: anchorStr, custodyAnchorSeq: res.custodyAnchor.seq, custodyAnchorHash: res.custodyAnchor.entryHash };
       const c = { checkedFiles: res.checkedFiles, checkedRecords: res.checkedRecords, checkedCustodyEntries: res.checkedCustodyEntries };
-      const d = { unassignedFiles: res.unassignedFiles, mismatches: res.mismatches, manifestWritten: absWriteManifest ?? null };
-      input.stdout(serializeSafeJsonLine({ ...a, ...b, ...c, ...d, summary: res.summary, statement: res.statement }));
+      const d = { nativeBlobCounts: res.nativeBlobCounts, nativeBlobChecks: res.nativeBlobChecks, unassignedFiles: res.unassignedFiles };
+      input.stdout(
+        serializeSafeJsonLine({
+          ...a,
+          ...b,
+          ...c,
+          ...d,
+          mismatches: res.mismatches,
+          manifestWritten: absWriteManifest ?? null,
+          summary: res.summary,
+          statement: res.statement,
+        }),
+      );
     } else {
+      const nb = res.nativeBlobCounts;
       const reportLines: string[] = [];
       if (input.report) {
         const host = os.hostname() || 'unknown';
@@ -117,6 +129,13 @@ export async function runVerifyCommand(input: VerifyCommandInput): Promise<ExitC
           }
           reportLines.push(`Source #${sf.id} (${sf.format}): algorithm=SHA-256 recorded=${sf.sha256} recomputed=${actual} Result: ${result}`);
         }
+        for (const chk of res.nativeBlobChecks) {
+          reportLines.push(
+            chk.status === 'not-applicable'
+              ? `Native hash [${chk.adapter}] (${chk.sourceId}): ${chk.hashKind} Result: not applicable`
+              : `Native hash [${chk.adapter}] ${chk.locator} (${chk.sourceId}): algorithm=SHA-256 recorded=${chk.expectedHash} recomputed=${chk.actualHash} Result: ${chk.status}`,
+          );
+        }
         reportLines.push('Record the content root and custody anchor outside the machine to detect later changes.');
       }
       const lines = [
@@ -124,6 +143,7 @@ export async function runVerifyCommand(input: VerifyCommandInput): Promise<ExitC
         `Content root: ${res.contentRoot}`,
         `Custody anchor: ${anchorStr}`,
         `Custody root: ${res.custodyRoot}`,
+        `Native hashes: ${nb.verified} verified, ${nb.failed} failed, ${nb.notApplicable} not applicable`,
         ...(absWriteManifest ? [`Manifest written: ${absWriteManifest}`] : []),
         ...reportLines,
         ...res.mismatches.map((m) => `Mismatch [${m.kind}] ${m.id}: ${m.detail}`),

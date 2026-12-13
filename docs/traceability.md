@@ -314,8 +314,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-ING-013 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-ING-014 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-015 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/router.test.ts` |
-| REQ-ING-016 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/integration/oracle.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
-| REQ-ING-017 | 0003 | `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-ING-016 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/integration/oracle.test.ts`, `packages/cli/test/cli-verify-blobs.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/verify-native-blobs.test.ts` |
+| REQ-ING-017 | 0003 | `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/cli/test/cli-verify-blobs.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/verify-native-blobs.test.ts` |
 | REQ-ING-018 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-019 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `packages/core/test/antigravity-adapter.test.ts` |
 | REQ-ING-020 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/codex-adapter.test.ts` |
@@ -378,7 +378,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-006 | 0015 | `tools/repo-check/test/codeowners.test.ts` |
 | REQ-PRC-007 | 0015 | `tools/ci/test/pr-size.test.ts` |
 | REQ-PRC-008 | 0015 | `tools/ci/test/pr-size.test.ts` |
-| REQ-PRC-016 | 0015 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-PRC-016 | 0015 | `packages/cli/test/cli-verify-blobs.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/verify-native-blobs.test.ts` |
 | REQ-PRC-026 | 0015 | `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-PRV-001 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-PRV-002 | 0002 | `packages/core/test/cursor-cli-adapter.test.ts` |
@@ -399,7 +399,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-024 | 0002 | `packages/cli/test/cli-commands.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-PRV-026 | 0002 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-PRV-027 | 0002 | `packages/cli/test/cli-commands.test.ts`, `packages/core/test/export.test.ts`, `packages/core/test/store-dedup-verify.test.ts` |
-| REQ-PRV-028 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-PRV-028 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/cli/test/cli-verify-blobs.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/verify-native-blobs.test.ts` |
 | REQ-PRV-031 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-PRV-033 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-PRV-034 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
