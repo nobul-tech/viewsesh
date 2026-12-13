@@ -17,6 +17,9 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     (717a-56) in parallel under the 65ce delegation contract, which has
     every delegate read the five superpowers skills and pass the contract
     down.
+  - #134 (`d994285`, 65ce-1 / 717a-58): removed the quadratic
+    `out.join('')` from `makeMarkerBuf` in the core export renderer, with
+    `render-perf.test.ts`.
   - Mission 65ce-2 (717a-57): recorded `D65ce-001` to `006`
     (`docs/decisions.md` v1.49, `docs/design-principles.md` v1.41) and
     returned `F-ING-006` to `failing` (`D65ce-005`), leaving 43 passing and
@@ -45,10 +48,11 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   7. Ingest conformance (`v0.1`): the RFC-0003 conformance runner and
      property-based tests for `REQ-ING-006`, `008`, `011`, `013`, `026` and
      `028`, which unlock `F-ING-006` and `F-ING-012`.
-  8. Worktree cleanup (`v0.0`, `D65ce-003`): first an RFC-0015 requirement
-     that supersedes `REQ-PRC-018` (worktrees kept until session end), then
-     remove merged missions' worktrees and each in-flight one after its pull
-     request merges.
+  8. Worktree cleanup (`v0.0`, `D65ce-003`): remove the worktrees of merged
+     missions once missions 65ce-1, 65ce-2 and 65ce-3 have merged, and each
+     later one after its pull request merges. Separately (`v0.0`), write an
+     RFC-0015 requirement superseding `REQ-PRC-018` (worktrees kept until
+     session end).
   9. RFC work for v0.2 (`D65ce-001`, `002`, `006`): single-file import in
      RFC-0001, 0011 and 0003, and Cursor Agents and IDE sessions in RFC-0003
      or a new RFC, each requirement targeted `v0.2`.
@@ -59,6 +63,13 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   11. RFC-0014 harness status (`v0.0`, handoff 717a section 1): scheduled
       Claude Code, Cursor and Antigravity evaluations and the harness
       review, which close issues `#127` to `#130`.
+  12. rfc-writer read budget (`v0.0`, `REQ-HRN-254`): about 170 characters
+      under 400,000 after `D65ce-006`; section-scope RFC-0008 in
+      `agents/profiles/rfc-writer.md`, or raise the budget in RFC-0005 with
+      its reason, before the next decision row.
+  13. Always-loaded budget (`v0.0`, `REQ-HRN-275`): Cursor at 23,961 of
+      24,000 characters; move single-area detail to `agents/rules/` or trim
+      prose before the next principles change.
 - **Blocked:** none.
 
 ## 2026-12-12 to 2026-12-13: session 27fe3bd6 (session commander 717a)
