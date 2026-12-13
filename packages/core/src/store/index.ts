@@ -478,6 +478,17 @@ export class LibraryStore {
   }
 
   /**
+   * Appends one or more hash-chained custody entries in a single transaction after verifying an optional expected head anchor (RED stub).
+   *
+   * @pre Store is open; `entries` is non-empty.
+   * @post Appends every entry atomically.
+   * @undefinedBehaviour Throws `RangeError` when `entries` is empty.
+   */
+  appendCustodyBatch(_entries: readonly AppendCustodyInput[], _expectedHead?: { readonly seq: number; readonly entryHash: string }): CustodyEntryRow[] {
+    return [];
+  }
+
+  /**
    * Verifies custody chain integrity from entry 1 through head and checks an optional historical or head anchor (REQ-PRV-021, REQ-PRV-084).
    *
    * @pre Store is open.
