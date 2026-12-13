@@ -87,7 +87,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0011-user-interface.md` | 208671 | 600000 | 391329 |
 | `rfcs/0012-search.md` | 378947 | 600000 | 221053 |
 | `rfcs/0013-application-files-and-logging.md` | 240044 | 600000 | 359956 |
-| `rfcs/0014-harness-evaluation.md` | 281166 | 600000 | 318834 |
+| `rfcs/0014-harness-evaluation.md` | 281211 | 600000 | 318789 |
 | `rfcs/0015-agentic-development.md` | 203988 | 600000 | 396012 |
 
 ## code-agent
