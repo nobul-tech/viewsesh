@@ -66,7 +66,7 @@ test('REQ-HRN-240: --print-launchd prints valid read-only plist with RFC-0014 ke
       new RegExp(`<key>Label</key>\\s*<string>${LAUNCHD_LABEL}</string>`),
       /<key>ProgramArguments<\/key>\s*<array>\s*<string>\/opt\/node\/bin\/node<\/string>\s*<string>\/opt\/node\/lib\/node_modules\/npm\/bin\/npm-cli\.js<\/string>\s*<string>run<\/string>\s*<string>harness:scheduled<\/string>\s*<\/array>/,
       /<key>WorkingDirectory<\/key>/,
-      /<key>EnvironmentVariables<\/key>[\s\S]*<key>PATH<\/key>\s*<string>\/opt\/node\/bin:\/usr\/bin:\/opt\/homebrew\/bin:\/Users\/fixture-user\/\.local\/bin<\/string>/,
+      /<key>EnvironmentVariables<\/key>[\s\S]*<key>PATH<\/key>\s*<string>\/opt\/node\/bin:\/usr\/bin:\/opt\/homebrew\/bin:\/Users\/fixture-user\/\.local\/bin:\/bin:\/usr\/sbin:\/sbin<\/string>/,
       /<key>StartCalendarInterval<\/key>\s*<dict>\s*<key>Hour<\/key>\s*<integer>10<\/integer>\s*<key>Minute<\/key>\s*<integer>17<\/integer>\s*<\/dict>/,
       /<key>StandardOutPath<\/key>\s*<string>[^<]+\/viewsesh\/harness-eval\/scheduled\.log<\/string>/,
       /<key>StandardErrorPath<\/key>\s*<string>[^<]+\/viewsesh\/harness-eval\/scheduled\.log<\/string>/,
@@ -86,6 +86,32 @@ test('REQ-HRN-240: --print-launchd prints valid read-only plist with RFC-0014 ke
     const bad = runScheduledCli(['--print-launchd', '--at', '25:99'], env);
     assert.equal(bad.exitCode, 2);
     assert.match(bad.stderr, /HH:MM/i);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('REQ-HRN-240: --print-launchd PATH holds the discovered tool directories, then /usr/bin, /bin, /usr/sbin and /sbin for the shell npm spawns', () => {
+  const tmp = mkTmp('viewsesh-launchd-path-');
+  try {
+    const pathDirs = ['/opt/homebrew/Cellar/node/26.15.0/bin', '/opt/homebrew/bin', '/usr/bin', '/Users/fixture-user/.local/bin'];
+    const env = {
+      repoRoot: tmp,
+      commonGitDir: path.join(tmp, '.git'),
+      nodePath: '/opt/homebrew/Cellar/node/26.15.0/bin/node',
+      npmCliPath: '/opt/homebrew/lib/node_modules/npm/bin/npm-cli.js',
+      pathDirs,
+      uid: 501,
+    };
+    const r = runScheduledCli(['--print-launchd'], env);
+    assert.equal(r.exitCode, 0);
+    const m = /<key>PATH<\/key>\s*<string>([^<]*)<\/string>/.exec(r.stdout);
+    assert.ok(m !== null, 'expected a PATH entry in EnvironmentVariables');
+    const dirs = m[1].split(':');
+    for (const d of ['/usr/bin', '/bin', '/usr/sbin', '/sbin']) assert.ok(dirs.includes(d), `PATH lacks ${d}: ${m[1]}`);
+    assert.deepEqual(dirs.slice(0, pathDirs.length), pathDirs, 'discovered directories keep their order ahead of the system directories');
+    assert.equal(new Set(dirs).size, dirs.length, `PATH lists each directory once: ${m[1]}`);
+    assert.equal(fs.readdirSync(tmp).length, 0);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

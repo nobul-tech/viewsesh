@@ -94,9 +94,12 @@ export function parseAtTime(at: string): { hour: number; minute: number } {
   if (hour > 23 || minute > 59) throw new Error(`Invalid --at "${at}". Use 24-hour HH:MM format (e.g. 10:17 or 06:05).`);
   return { hour, minute };
 }
+// npm runs package scripts through /bin/sh, and the tools it starts use core utilities, so the
+// LaunchAgent PATH ends with the macOS system directories (REQ-HRN-240; incident 65ce-10: spawn sh ENOENT).
+const SYSTEM_PATH_DIRS = ['/usr/bin', '/bin', '/usr/sbin', '/sbin'];
 export function renderLaunchd(o: EnvPaths & { uid: number; hour: number; minute: number }) {
   const log = `${o.commonGitDir.replace(/\\/g, '/').replace(/\/+$/, '')}/viewsesh/harness-eval/scheduled.log`;
-  const envPath = [...new Set(o.pathDirs.map((d) => d.trim()).filter(Boolean))].join(':');
+  const envPath = [...new Set([...o.pathDirs.map((d) => d.trim()).filter(Boolean), ...SYSTEM_PATH_DIRS])].join(':');
   const head = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">';
   const prog = `<array><string>${xml(o.nodePath)}</string><string>${xml(o.npmCliPath)}</string><string>run</string><string>harness:scheduled</string></array>`;
   const cal = `<dict><key>Hour</key><integer>${o.hour}</integer><key>Minute</key><integer>${o.minute}</integer></dict>`;
