@@ -1,4 +1,4 @@
-// Tests for @viewsesh/trace (RFC-0000, RFC-0008 REQ-BLD-037 to 042, D40ff-008).
+// Tests for @viewsesh/trace (RFC-0000, RFC-0008 REQ-BLD-037 to 042, 137, D40ff-008).
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { runTrace, scanTestFile } from '../src/trace.ts';
+import { runTrace, scanTestFile, type TestIdMatch } from '../src/trace.ts';
 
 const TRACE_CLI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'trace.ts');
 
@@ -126,7 +126,8 @@ test('REQ-BLD-037 static lexer ignores comments, strings, templates, regexes, me
   ].join('\n');
 
   const file = 'tools/x/test/sample.test.ts';
-  const matches = scanTestFile(src, file);
+  // Compares the location fields only; REQ-BLD-137's additive `kind` field is checked by its own test.
+  const matches = scanTestFile(src, file).map(({ id, file: f, line }) => ({ id, file: f, line }));
   assert.deepStrictEqual(matches, [
     { id: 'REQ-TST-001', file, line: 10 },
     { id: 'REQ-TST-002', file, line: 10 },
@@ -466,4 +467,84 @@ test('REQ-BLD-042 excludes tested superseded requirements from docs/traceability
   assert.strictEqual(res.exitCode, 0, res.stderr);
   assert.ok(res.markdown.includes('| REQ-TST-001 | 0001 |'));
   assert.ok(!res.markdown.includes('REQ-TST-002'), 'superseded requirement with a legacy test must not appear in docs/traceability.md');
+});
+
+// REQ-BLD-137 inputs: every combination of leading-ID count, separator between IDs (the ones `trace` reads)
+// and separator after them (spaces, commas, colons), with property and example tails.
+const PROOF_ID_SETS: ReadonlyArray<readonly string[]> = [['REQ-TST-001'], ['REQ-TST-001', 'REQ-TST-002'], ['REQ-TST-001', 'REQ-TST-002', 'REQ-TST-003']];
+const PROOF_ID_JOINERS = [' ', ', ', '/', ' and '];
+const PROOF_AFTER_IDS = [' ', ': ', ', ', ' : ', ',: '];
+const PROPERTY_TAIL = 'property: holds over generated inputs';
+const EXAMPLE_TAILS = [
+  'example over fixed cases',
+  'property without a colon',
+  'checks the property: later in the name',
+  'properties: plural is not the marker',
+  'propertyless: a longer word is not the marker',
+  'example case, property: mentioned later',
+];
+
+type ProofCase = { name: string; ids: readonly string[]; kind: 'property' | 'example' };
+
+function generateProofCases(): ProofCase[] {
+  const cases: ProofCase[] = [];
+  for (const ids of PROOF_ID_SETS) {
+    const joiners = ids.length === 1 ? [' '] : PROOF_ID_JOINERS;
+    for (const joiner of joiners) {
+      for (const after of PROOF_AFTER_IDS) {
+        const lead = ids.join(joiner) + after;
+        cases.push({ name: lead + PROPERTY_TAIL, ids, kind: 'property' });
+        for (const tail of EXAMPLE_TAILS) cases.push({ name: lead + tail, ids, kind: 'example' });
+      }
+    }
+  }
+  return cases;
+}
+
+test('REQ-BLD-137 scanTestFile gives kind property for a name whose text after its leading IDs and any spaces, commas or colons begins property:, example for every other name, and leaves docs/traceability.md unchanged', (t) => {
+  // docs/traceability.md is the same whether the tests are property or example tests.
+  const rows: ReadonlyArray<[string, string]> = [
+    ['REQ-TST-001', 'The tool shall work.'],
+    ['REQ-TST-002', 'The tool shall also work.'],
+    ['REQ-TST-003', 'The tool shall keep working.'],
+  ];
+  const repoWithNames = (names: readonly string[]): string =>
+    makeRepo(t, {
+      rfcs: { '0001-sample.md': makeRfc('0001', 'Sample', 'Accepted', rows) },
+      files: {
+        'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+        'tools/sample/test/a.test.ts': names.map((n) => `test('${n}', () => {});`).join('\n') + '\n',
+      },
+    });
+  const propertyRoot = repoWithNames(['REQ-TST-001 property: holds over generated inputs', 'REQ-TST-002, REQ-TST-003: property: holds over generated inputs']);
+  const exampleRoot = repoWithNames(['REQ-TST-001 example one', 'REQ-TST-002, REQ-TST-003: example two']);
+  const propertyRun = runTrace({ root: propertyRoot });
+  const exampleRun = runTrace({ root: exampleRoot });
+  assert.strictEqual(propertyRun.exitCode, 0, propertyRun.stderr);
+  assert.strictEqual(exampleRun.exitCode, 0, exampleRun.stderr);
+  assert.strictEqual(
+    fs.readFileSync(path.join(propertyRoot, 'docs', 'traceability.md'), 'utf8'),
+    fs.readFileSync(path.join(exampleRoot, 'docs', 'traceability.md'), 'utf8'),
+    'reading the proof kind must leave docs/traceability.md unchanged',
+  );
+
+  // scanTestFile reads the kind from each generated name, for test, it and describe and every quote style.
+  const cases = generateProofCases();
+  const callees = ['test', 'it', 'describe'];
+  const quotes = ["'", '"', '`'];
+  const src =
+    cases.map((c, i) => `${callees[i % callees.length]}(${quotes[i % quotes.length]}${c.name}${quotes[i % quotes.length]}, () => {});`).join('\n') + '\n';
+  const expected = cases.flatMap((c, i) => c.ids.map((id) => ({ id, line: i + 1, kind: c.kind })));
+  assert.ok(expected.some((e) => e.kind === 'property') && expected.some((e) => e.kind === 'example'));
+
+  const matches = scanTestFile(src, 'tools/sample/test/generated.test.ts');
+  assert.deepStrictEqual(
+    matches.map((m) => ({ id: m.id, line: m.line })),
+    expected.map((e) => ({ id: e.id, line: e.line })),
+    'every leading ID of every generated name is read',
+  );
+  assert.deepStrictEqual(
+    matches.map((m) => ({ id: m.id, line: m.line, kind: (m as TestIdMatch & { kind?: string }).kind })),
+    expected,
+  );
 });
