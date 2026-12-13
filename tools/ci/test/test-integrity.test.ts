@@ -271,3 +271,59 @@ test('REQ-BLD-045 REQ-BLD-046 uses merge-base when main advances and prints exit
   assert.equal(badRef.status, 3, `expected exit 3: ${badRef.stderr}`);
   assert.match(badRef.stderr, /Remediation/i, badRef.stderr);
 });
+
+test('REQ-BLD-045 detects undisclosed edits to passing tests with hash or backslash titles while honoring real SKIP and TODO directives', (t) => {
+  const hdr = "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { add } from '../src/calc.ts';\n";
+  const baseEscaped = [
+    hdr,
+    "test('REQ-DEMO-050 handles #123 hash in title', () => { assert.equal(add(1, 2), 3); });",
+    "test('REQ-DEMO-051 handles # SKIP literal in title', () => { assert.equal(add(1, 2), 3); });",
+    "test('REQ-DEMO-052 handles # TODO literal in title', () => { assert.equal(add(1, 2), 3); });",
+    "test('REQ-DEMO-053 handles literal \\\\ backslash and \\\\# combo', () => { assert.equal(add(1, 2), 3); });",
+    '',
+  ].join('\n');
+  const editedEscaped = baseEscaped.replaceAll('add(1, 2), 3', 'add(2, 2), 4');
+  const repo = fixtureRepo(t, { 'package.json': PKG, 'src/calc.ts': ADD_OK, 'test/escaped.test.ts': baseEscaped });
+  const base = head(repo);
+  newBranch(repo, 'feature/edit-escaped-titles');
+  commitFiles(repo, { 'test/escaped.test.ts': editedEscaped }, 'test: edit passing tests with hash and backslash titles');
+
+  const fail = runGate(['--repo', repo, '--base', base]);
+  assertViolation(fail, 'REQ-BLD-045', /REQ-DEMO-050 handles #123 hash in title/);
+  assert.ok(fail.stderr.includes('REQ-DEMO-051 handles # SKIP literal in title'), fail.stderr);
+  assert.ok(fail.stderr.includes('REQ-DEMO-052 handles # TODO literal in title'), fail.stderr);
+  assert.ok(fail.stderr.includes('REQ-DEMO-053 handles literal \\ backslash and \\# combo'), fail.stderr);
+
+  const declaredByName = writeTempFile(
+    t,
+    'escaped-declared.md',
+    [
+      '## Test changes',
+      '',
+      '- `REQ-DEMO-050 handles #123 hash in title`: updated input.',
+      '- `REQ-DEMO-051 handles # SKIP literal in title`: updated input.',
+      '- `REQ-DEMO-052 handles # TODO literal in title`: updated input.',
+      '- `REQ-DEMO-053 handles literal \\ backslash and \\# combo`: updated input.',
+      '',
+    ].join('\n'),
+  );
+  const okDeclared = runGate(['--repo', repo, '--base', base, '--pr-body-file', declaredByName]);
+  assert.equal(okDeclared.status, 0, `expected declared edits by unescaped title to pass: ${okDeclared.stdout} ${okDeclared.stderr}`);
+
+  // Real TAP # SKIP and # TODO directives (even after escaped # or \) must not be treated as passing tests.
+  const baseSkipped = [
+    "import assert from 'node:assert/strict';",
+    "import { test } from 'node:test';",
+    "test.skip('REQ-DEMO-054 skipped test with #123 hash', () => { assert.equal(1, 1); });",
+    "test.todo('REQ-DEMO-055 todo test with \\\\ backslash', () => { assert.equal(1, 1); });",
+    '',
+  ].join('\n');
+  const editedSkipped = baseSkipped.replaceAll('assert.equal(1, 1)', 'assert.equal(2, 2)');
+  const skipRepo = fixtureRepo(t, { 'package.json': PKG, 'test/skipped.test.ts': baseSkipped });
+  const skipBase = head(skipRepo);
+  newBranch(skipRepo, 'feature/edit-skipped-escaped');
+  commitFiles(skipRepo, { 'test/skipped.test.ts': editedSkipped }, 'test: edit already-skipped and todo tests');
+
+  const okSkipped = runGate(['--repo', skipRepo, '--base', skipBase]);
+  assert.equal(okSkipped.status, 0, `real SKIP/TODO directives must not count as passing tests: ${okSkipped.stdout} ${okSkipped.stderr}`);
+});

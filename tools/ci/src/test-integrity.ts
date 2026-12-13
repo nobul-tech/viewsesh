@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { parseTapTitle } from './red-first.ts';
 
 const USAGE =
   'Usage: node tools/ci/src/test-integrity.ts --base <ref> [--head <ref>] [--repo <dir>] [--pr-body-file <path>] [--event-file <path>] [-h|--help]\n' +
@@ -178,7 +179,9 @@ function runIntegrity(repo: string, base: string, headRef: string, declared: str
     const passed = new Set<string>();
     for (const line of (r.stdout ?? '').split(/\r?\n/)) {
       const m = /^\s*ok \d+ - (.+)$/.exec(line);
-      if (m !== null && !/(?:^|\s)#\s*(?:SKIP|TODO)\b/i.test(m[1])) passed.add(m[1].trim());
+      if (m === null) continue;
+      const { title, skipped } = parseTapTitle(m[1]);
+      if (!skipped) passed.add(title);
     }
     tapCache.set(`${rev}:${rel}`, passed);
     return passed;

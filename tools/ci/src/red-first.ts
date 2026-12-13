@@ -188,7 +188,7 @@ function extractReqTests(source: string): Array<{ id: string; name: string }> {
   return [...found].map(([name, id]) => ({ id, name }));
 }
 
-function parseTapTitle(raw: string): { title: string; skipped: boolean } {
+export function parseTapTitle(raw: string): { title: string; skipped: boolean } {
   let out = '';
   for (let i = 0; i < raw.length; i += 1) {
     if (raw[i] === '\\' && i + 1 < raw.length && (raw[i + 1] === '#' || raw[i + 1] === '\\')) {
