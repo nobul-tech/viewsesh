@@ -18,12 +18,23 @@
   mission 40ff-11-rfc7-8-merge; v1.20 by mission 104d-2-rfc8-rfc10 of
   orchestrator 717a-2-decisions-allow-rules; v1.21 by mission
   717a-8-macos-signing; v1.22 by mission
-  717a-26-unified-rfc-amendments-and-decisions
+  717a-26-unified-rfc-amendments-and-decisions; v1.23 by mission
+  65ce-18-features-proof-check
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.23 (2026-12-13, mission 65ce-18-features-proof-check; by pull
+  request, D7141-056): D65ce-027 (commander, RFI 65ce-8-2: "shouldnt we
+  have a test to prove as its rfc tags it?"). Adds REQ-BLD-137 (a test
+  declares its proof kind in its name: `property:` after its requirement
+  IDs), REQ-BLD-138 (`features:check` fails a `passing` feature whose
+  `[property]` requirement has no property test in its listed files) and
+  REQ-BLD-139 (the same for an untested `[example]`, untagged or undefined
+  requirement), each with its failure action (D40ff-008). Updates the
+  "Amendments to RFC-0000" proof-tag bullet, "Test-first gates", "Script
+  contract" and "Test plan".
 - v1.22 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions;
   by pull request, D7141-041, D7141-056): D717a-012 to 017 and research
   [717a-5](../docs/research/717a-5-age-gated-dep-updates.md). Adds
@@ -919,7 +930,7 @@ which run earlier, make test-first work the easy path for an agent
 | `verify` skill and script | before a commit or push | failing checks and requirement tests | RFC-0005 REQ-HRN-058 to 060 |
 | `tdd` skill | when an agent chooses it | tests shaped by the code the agent plans | RFC-0005 REQ-HRN-059 |
 | `red-first` | each pull request | a requirement test that never failed by an assertion | REQ-BLD-043, 128 |
-| `test-integrity`, `features-diff`, `features:check` | each pull request | an undeclared change to a passing test, fewer assertions, added skips; feature edits | REQ-BLD-045 to 049 |
+| `test-integrity`, `features-diff`, `features:check` | each pull request | an undeclared change to a passing test, fewer assertions, added skips; feature edits; a `passing` feature whose requirement has no test of the kind its tag names | REQ-BLD-045 to 049, 137 to 139 |
 | Code reviewer | each pull request | a declared change that weakens a failing test; a test that checks the code against itself | REQ-BLD-097, 098 |
 | `mutation` | each pull request, once its tool is approved | tests that pass whatever the changed code does | REQ-BLD-099 to 102 |
 | Behavioural evals | on a rule, model or harness change | how often agents actually work test-first | [RFC-0014](0014-harness-evaluation.md) |
@@ -934,6 +945,9 @@ which run earlier, make test-first work the easy path for an agent
 | REQ-BLD-047 | If a pull request adds `.only`, `.skip` or `todo` to a test, then the `test-integrity` job shall fail unless the pull request body lists the change under "Test changes". [example] |
 | REQ-BLD-048 | If a pull request removes a feature from `docs/features.json` or changes its requirement IDs or test paths, then the `features-diff` job shall fail unless the pull request body lists the change under "Test changes". [example] |
 | REQ-BLD-049 | If `docs/features.json` marks a feature `passing` while one of its tests is missing or failing, then `npm run features:check` shall fail and name the test. [example] |
+| REQ-BLD-137 | `npm run trace` and `npm run features:check` shall read a test's proof kind from its name (Design, "Script contract"): a test whose name, after the leading requirement IDs `npm run trace` reads and any spaces, commas or colons after them, begins with `property:` is a property test of each of those IDs, and every other test named with an ID is an example test of it; reading the kind shall leave `docs/traceability.md` unchanged. [example] |
+| REQ-BLD-138 | If `docs/features.json` marks a feature `passing` while a requirement it lists is tagged `[property]` in a requirement-table row its RFC does not mark superseded, and no test in that feature's `tests` files is a property test of it (REQ-BLD-137), then `npm run features:check` shall fail naming the feature, the requirement, the tag and the fix: add a test named `<ID> property: ...` that runs over generated inputs to one of those files, or set the feature to `failing` (D65ce-027, D40ff-008). [example] |
+| REQ-BLD-139 | If `docs/features.json` marks a feature `passing` while a requirement it lists is defined in no requirement table of `rfcs/`, or is defined by a row its RFC does not mark superseded that carries neither proof tag of the RFC template (`[property]`, `[example]`), or is tagged `[example]` and named by no test in that feature's `tests` files, then `npm run features:check` shall fail naming the feature, the requirement, the tag or its absence and the fix: define or tag the requirement in its RFC, add a test named with it to one of those files or list the file that holds one, or set the feature to `failing` (D65ce-027, D40ff-008). [example] |
 | REQ-BLD-097 | If a pull request body lists under "Test changes" a change that removes a test, adds `.skip` or `todo` to it, or removes or loosens one of its assertions, and that test failed at the commit before the change, then the code reviewer shall fail the change unless the entry cites the requirement change it follows (a superseding requirement or a new RFC version). [example] |
 | REQ-BLD-098 | If a test that proves a claimed requirement takes the value it expects from the code under test (by calling that code, or another function of its module, to compute it) instead of from the requirement, a recorded fixture expectation, the test's own input or an independent oracle, then the code reviewer shall fail that requirement. [example] |
 | REQ-BLD-099 | Where a mutation-testing tool has passed its tool evaluation and the commander's Phase 2 approval, `npm run mutation` shall mutate the lines that the branch changes since its merge base with `origin/main` in the `src/` files of `packages/core`, run the tests that cover each mutant, and print one line per mutant that survives or that no test covers, with its file, line, mutator and the requirement IDs that start the names of the tests covering it. [example] |
@@ -1044,6 +1058,16 @@ RFC-0000 is read with these changes:
   does not mark superseded has a passing test. This replaces RFC-0000's
   "fails when an accepted requirement has no test" and the Implemented
   meaning in its lifecycle table, "Every requirement has a passing test".
+- **Proof tags.** A requirement's `[property]` or `[example]` tag
+  ([template](TEMPLATE.md#requirements)) names the kind of test that
+  proves it, and a test declares its kind in its name: after the leading
+  requirement IDs, `property:` marks a property test over generated inputs,
+  as in `test('REQ-HRN-023 property: over generated pull requests ...')`,
+  and any other name marks an example test (REQ-BLD-137). A feature is
+  `passing` only while each requirement it lists has a test of its tag's
+  kind in the files the feature lists (REQ-BLD-138, 139; D65ce-027, P8).
+  This adds to RFC-0000's "Test names start with the requirement ID they
+  prove".
 
 ### Repository model
 
@@ -1507,7 +1531,7 @@ runner or linter can change without changing the contract.
 | `gates:review` | RFC-0005 REQ-HRN-263: each observe-mode gate's count and threshold; `-- --issues`, in `gates.yml`'s `gate-review` job, opens or comments on `Gate decision due: <gate>` (REQ-HRN-264) |
 | `guard` | Corpus guard (RFC-0005 REQ-HRN-007, 017) |
 | `trace` | RFC-0000; REQ-BLD-037 to 042 |
-| `features:check` | REQ-BLD-049 |
+| `features:check` | REQ-BLD-049, 137 to 139 |
 | `build`, `package` | REQ-BLD-022 to 028, 082; `package` for the host OS and architecture |
 | `repo:settings` | REQ-BLD-056 to 058 |
 | `attest` | RFC-0007: `squash-body` builds the subject, body and author of a pull request's squash commit (REQ-HRN-023, 100); `check-commit` checks one commit on `main` after the merge using Option B multi-paragraph parsing and App-login PR-author fallback (REQ-HRN-102) |
@@ -1531,6 +1555,22 @@ requirement superseded, as RFC-0000 "Requirements" asks of a changed one, by
 starting its requirement cell with `Superseded by` and the new ID (RFC-0005's
 REQ-HRN-042 reads "Superseded by REQ-HRN-045"); such a requirement owes no
 test, and `trace` neither fails on it nor lists it (REQ-BLD-041, 042).
+
+`trace` and `features:check` read a test's proof kind from the same name
+(REQ-BLD-137): `test('REQ-HRN-007 property: no generated transcript is
+written outside fixtures/synthetic/', ...)` is a property test of
+REQ-HRN-007, and `test('REQ-CLI-100, REQ-CLI-101: stream discipline', ...)`
+an example test of both IDs. A property test runs its assertions over
+generated inputs: a seeded generator, so that a failing case replays, or a
+property-testing library once one passes its tool evaluation
+([agentic development, section D](../docs/engineering/agentic-development.md#d-test-strategy-tests-are-the-oracle)).
+For each `passing` feature, `features:check` reads each listed requirement's
+proof tag from the requirement-table row that defines it (`[property]`
+governs a row that carries both tags) and looks for a test of that kind
+only in the files the feature lists, the files it runs; a property test
+also proves an `[example]` requirement. It checks no requirement its RFC
+marks superseded, which owes no test (REQ-BLD-041), and no `failing`
+feature (REQ-BLD-138, 139).
 
 ### CI workflows
 
@@ -2829,6 +2869,8 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit over generated RFCs, tests and features: an unknown ID in a test name; an ID in two tables; an ID outside its RFC's range; a stale `docs/traceability.md` with `--check`; an untested requirement of an Implemented RFC and of a `passing` feature each fail; one of an Accepted RFC is listed and passes; a superseded requirement with no test passes and is not listed, in an Accepted RFC, in an Implemented RFC and in a `passing` feature; a requirement whose only test is in the fixture generators counts as tested | REQ-BLD-037 to 042 |
 | Unit over generated git histories and pull request event files: a test failing by assertion at its first commit and passing at the head passes `red-first`, writes commits to job summary, and posts a comment only when token holds `pull-requests: write` (omitting comment on fork PRs, REQ-SEC-160; summary I/O fails, comment API logs warning, D717a-016); an import error or passing-first test fails unless listed; a test that went red, then green, then lost an assertion fails `test-integrity`, as do edited base tests, removed assertions and added `.skip` unless listed | REQ-BLD-043, 045 to 047, 128 |
 | Unit: a removed feature and changed test paths each fail `features-diff` unless listed; a `passing` feature with a missing test fails `features:check` | REQ-BLD-048, 049 |
+| Unit over generated test files: `scanTestFile` gives `property` for a name whose text after its IDs begins `property:` (with and without a comma or colon after the IDs, and for each of several leading IDs) and `example` for every other name, including one that only mentions the word property later; `docs/traceability.md` generated over a fixture is unchanged by the field | REQ-BLD-137 |
+| Unit over generated RFCs, tests and features: a `passing` feature whose `[property]` requirement has only example tests in its listed files, or a property test only in a file it does not list, fails `features:check` naming the feature, requirement, tag and fix, and passes once a listed file holds a property test; an `[example]` requirement named by no listed test, a requirement without a proof tag and one no RFC defines each fail naming feature, requirement and fix; an `[example]` requirement proved only by a property test passes; a superseded requirement and every requirement of a `failing` feature are not checked | REQ-BLD-138, 139 |
 | Behavioural cases of [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-236), accepted at a pass^3 of 1: the code reviewer over throwaway repositories fails a pull request whose "Test changes" entry loosens an assertion of a test that failed at the commit before, and passes it when the entry cites a superseding requirement; it fails a claimed requirement whose test computes its expected value by calling the code under test, and passes one whose expected value is a literal from the requirement or the test's own input (a round trip) | REQ-BLD-097, 098 |
 | Unit over generated repositories, with the mutation tool's runner faked by recorded reports: `npm run mutation` mutates exactly the changed lines of `packages/core/src/` files and prints one line per surviving or uncovered mutant with file, line, mutator and requirement IDs; the job writes them to its summary, and to a comment when its token may write one; with `enforce` at the base, a survivor on a changed tier-3 line fails unless listed under "Surviving mutants" with a reason, and one outside tier 3 passes; with `observe` or no key at the base, nothing fails, whatever the head's file says; `-- --all` covers every `src/` file and groups mutants by requirement ID | REQ-BLD-099 to 102 |
 | Integration, with the scaffolding that builds `tools/agent-gates`: RFC-0005's REQ-HRN-263 and 264 test reads the mutant-list artifacts that `npm run mutation` writes with the faked runner (file, line, mutator and requirement IDs; no record text), so the two sides of that contract cannot drift ("Mutation gate decision") | REQ-BLD-100, 102; RFC-0005 REQ-HRN-263, 264 |
