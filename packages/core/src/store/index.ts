@@ -1,5 +1,8 @@
-import { AssertionError } from 'node:assert';
-import type { SplitLinesResult } from '../provenance/hash.ts';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
+import type { LineEol, SplitLinesResult } from '../provenance/hash.ts';
+import * as hash from '../provenance/hash.ts';
 
 export const VIEWSESH_APPLICATION_ID = 0x76736573;
 export const CURRENT_SCHEMA_VERSION = 1;
@@ -55,46 +58,38 @@ export interface VersionRow {
   readonly setId: bigint | null;
 }
 
-export interface InsertRecordInput {
+interface RecordBase {
   readonly versionId: bigint;
   readonly locatorKind: LocatorKind;
-  readonly locator: Readonly<Record<string, string | number>>;
   readonly recordSha256: string | null;
   readonly seq: number;
   readonly kind: string;
   readonly role: string;
-  readonly naturalKey?: string | null;
-  readonly tsRaw?: string | null;
-  readonly tsUtc?: string | null;
   readonly tsPrecision: TimestampPrecision;
   readonly tsZoneSource: ZoneSource;
   readonly tsSource: TimeSource;
-  readonly harnessVersion?: string | null;
   readonly adapter: string;
   readonly adapterVersion: string;
+}
+
+export interface InsertRecordInput extends RecordBase {
+  readonly locator: Readonly<Record<string, string | number>>;
+  readonly naturalKey?: string | null;
+  readonly tsRaw?: string | null;
+  readonly tsUtc?: string | null;
+  readonly harnessVersion?: string | null;
   readonly uninterpreted?: readonly (readonly [string, string])[];
   readonly meta?: Readonly<Record<string, unknown>>;
 }
 
-export interface RecordRow {
+export interface RecordRow extends RecordBase {
   readonly id: bigint;
   readonly rowHash: string;
-  readonly versionId: bigint;
-  readonly locatorKind: LocatorKind;
   readonly locator: string;
-  readonly recordSha256: string | null;
-  readonly seq: number;
-  readonly kind: string;
-  readonly role: string;
   readonly naturalKey: string | null;
   readonly tsRaw: string | null;
   readonly tsUtc: string | null;
-  readonly tsPrecision: TimestampPrecision;
-  readonly tsZoneSource: ZoneSource;
-  readonly tsSource: TimeSource;
   readonly harnessVersion: string | null;
-  readonly adapter: string;
-  readonly adapterVersion: string;
   readonly uninterpreted: string;
   readonly meta: string;
 }
@@ -121,23 +116,139 @@ export interface CustodyVerificationResult {
   readonly error?: string;
 }
 
-function unimplemented(name: string): never {
-  throw new AssertionError({ message: `${name} is not implemented` });
-}
+const SCHEMA_V1_SQL = `CREATE TABLE blob (sha256 TEXT PRIMARY KEY, size INTEGER NOT NULL, codec TEXT NOT NULL CHECK (codec IN ('none','br')), data BLOB); CREATE TABLE blob_chunk (sha256 TEXT NOT NULL REFERENCES blob(sha256), n INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY (sha256, n)); CREATE TABLE source_file (id INTEGER PRIMARY KEY AUTOINCREMENT, sha256 TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, format TEXT NOT NULL, line_based INTEGER NOT NULL CHECK (line_based IN (0,1)), line_count INTEGER NOT NULL, bom INTEGER NOT NULL CHECK (bom IN (0,1)));
+CREATE TABLE source_set (id INTEGER PRIMARY KEY AUTOINCREMENT, set_hash TEXT NOT NULL UNIQUE CHECK (length(set_hash) = 64 AND set_hash NOT GLOB '*[^0-9a-f]*')); CREATE TABLE source_set_member (set_id INTEGER NOT NULL REFERENCES source_set(id), role TEXT NOT NULL CHECK (role IN ('db','wal','shm','journal')), file_id INTEGER NOT NULL REFERENCES source_file(id), PRIMARY KEY (set_id, role)); CREATE TABLE source_line (file_id INTEGER NOT NULL REFERENCES source_file(id), line_no INTEGER NOT NULL, byte_offset INTEGER NOT NULL, line_sha256 TEXT NOT NULL REFERENCES blob(sha256), eol TEXT NOT NULL CHECK (eol IN ('', char(10), char(13)||char(10))), PRIMARY KEY (file_id, line_no));
+CREATE TABLE acquisition (id INTEGER PRIMARY KEY AUTOINCREMENT, started TEXT NOT NULL UNIQUE, row_hash TEXT NOT NULL, started_utc TEXT NOT NULL, method TEXT NOT NULL, host TEXT NOT NULL, os TEXT NOT NULL, os_version TEXT NOT NULL, os_user TEXT NOT NULL, root TEXT NOT NULL, zone TEXT NOT NULL, custodian TEXT NOT NULL, credential_opt_in INTEGER NOT NULL CHECK (credential_opt_in IN (0,1)), tool_version TEXT NOT NULL, build_hash TEXT NOT NULL, runtime TEXT NOT NULL, sqlite TEXT NOT NULL, zlib TEXT NOT NULL, icu TEXT NOT NULL, tzdata TEXT NOT NULL); CREATE TABLE reparse (id INTEGER PRIMARY KEY AUTOINCREMENT, started TEXT NOT NULL UNIQUE, row_hash TEXT NOT NULL, started_utc TEXT NOT NULL, adapter TEXT NOT NULL, adapter_version TEXT NOT NULL, host TEXT NOT NULL, os TEXT NOT NULL, os_version TEXT NOT NULL, os_user TEXT NOT NULL, zone TEXT NOT NULL, tool_version TEXT NOT NULL, build_hash TEXT NOT NULL, runtime TEXT NOT NULL, sqlite TEXT NOT NULL, zlib TEXT NOT NULL, icu TEXT NOT NULL, tzdata TEXT NOT NULL);
+CREATE TABLE occurrence (id INTEGER PRIMARY KEY AUTOINCREMENT, acquisition_id INTEGER NOT NULL REFERENCES acquisition(id), file_id INTEGER REFERENCES source_file(id), set_id INTEGER REFERENCES source_set(id), row_hash TEXT NOT NULL, path TEXT NOT NULL, type TEXT NOT NULL CHECK (type IN ('file','dir','symlink','other')), link_target TEXT, link_count TEXT NOT NULL, fs_type TEXT, outcome TEXT NOT NULL, reason TEXT, size_start TEXT, size_end TEXT, hash_start TEXT, hash_copy TEXT, hash_end TEXT, attempts INTEGER NOT NULL, flag TEXT, mtime TEXT, ctime TEXT, btime TEXT, atime TEXT, owner TEXT, mode TEXT, os_file_id TEXT, os_volume_id TEXT, xattrs TEXT, placeholder INTEGER NOT NULL CHECK (placeholder IN (0,1)), adapter TEXT, adapter_version TEXT); CREATE TABLE session (id INTEGER PRIMARY KEY AUTOINCREMENT, harness TEXT NOT NULL CHECK (length(harness) > 0), native_id TEXT NOT NULL CHECK (length(native_id) > 0), UNIQUE (harness, native_id)); CREATE TABLE transcript (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER NOT NULL REFERENCES session(id), identity TEXT NOT NULL UNIQUE, parent_transcript_id INTEGER REFERENCES transcript(id));
+CREATE TABLE version (id INTEGER PRIMARY KEY AUTOINCREMENT, transcript_id INTEGER NOT NULL REFERENCES transcript(id), file_id INTEGER UNIQUE REFERENCES source_file(id), set_id INTEGER UNIQUE REFERENCES source_set(id), CHECK ((file_id IS NULL) <> (set_id IS NULL))); CREATE TABLE parse (id INTEGER PRIMARY KEY AUTOINCREMENT, version_id INTEGER NOT NULL REFERENCES version(id), adapter TEXT NOT NULL, adapter_version TEXT NOT NULL, run TEXT NOT NULL, limits TEXT NOT NULL, engine TEXT, damaged INTEGER NOT NULL CHECK (damaged IN (0,1)), UNIQUE (version_id, adapter, adapter_version)); CREATE TABLE version_relation (id INTEGER PRIMARY KEY AUTOINCREMENT, row_hash TEXT NOT NULL, a INTEGER NOT NULL REFERENCES version(id), b INTEGER NOT NULL REFERENCES version(id), kind TEXT NOT NULL CHECK (kind IN ('extends','divergent')), first_diff TEXT); CREATE TABLE record_acquisition (record_id INTEGER NOT NULL REFERENCES record(id), acquisition_id INTEGER NOT NULL REFERENCES acquisition(id), by TEXT NOT NULL, row_hash TEXT NOT NULL, PRIMARY KEY (record_id, by));
+CREATE TABLE record (id INTEGER PRIMARY KEY AUTOINCREMENT, row_hash TEXT NOT NULL, version_id INTEGER NOT NULL REFERENCES version(id), locator_kind TEXT NOT NULL CHECK (locator_kind IN ('line','sqlite-row','sqlite-kv','byte-range')), locator TEXT NOT NULL, record_sha256 TEXT, seq INTEGER NOT NULL, kind TEXT NOT NULL, role TEXT NOT NULL, natural_key TEXT, ts_raw TEXT, ts_utc TEXT, ts_precision TEXT NOT NULL, ts_zone_source TEXT NOT NULL, ts_source TEXT NOT NULL, harness_version TEXT, adapter TEXT NOT NULL, adapter_version TEXT NOT NULL, uninterpreted TEXT NOT NULL, meta TEXT NOT NULL, UNIQUE (version_id, locator, adapter, adapter_version)); CREATE TABLE observation (id INTEGER PRIMARY KEY AUTOINCREMENT, row_hash TEXT NOT NULL, kind TEXT NOT NULL, record_ids TEXT NOT NULL, file_ids TEXT NOT NULL, detail TEXT NOT NULL); CREATE VIRTUAL TABLE record_fts USING fts5(text, tool, harness, content='', contentless_delete=1, detail=full, tokenize='unicode61 remove_diacritics 0'); CREATE TABLE custody_log (seq INTEGER PRIMARY KEY, entry_json TEXT NOT NULL, entry_hash TEXT NOT NULL);`;
+
+const TRIGGERS_V1_SQL =
+  'blob blob_chunk source_file source_set source_set_member source_line acquisition reparse occurrence session transcript version parse version_relation record record_acquisition observation custody_log'
+    .split(' ')
+    .map(
+      (t) =>
+        `CREATE TRIGGER ${t}_no_update BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT,'append-only table'); END;` +
+        `CREATE TRIGGER ${t}_no_delete BEFORE DELETE ON ${t} BEGIN SELECT RAISE(ABORT,'append-only table'); END;`,
+    )
+    .join('');
+
+const UTF8 = new TextEncoder();
+const RECORD_COLS =
+  'id,row_hash AS rowHash,version_id AS versionId,locator_kind AS locatorKind,locator,record_sha256 AS recordSha256,seq,kind,role,natural_key AS naturalKey,ts_raw AS tsRaw,ts_utc AS tsUtc,ts_precision AS tsPrecision,ts_zone_source AS tsZoneSource,ts_source AS tsSource,harness_version AS harnessVersion,adapter,adapter_version AS adapterVersion,uninterpreted,meta';
+const RECORD_INSERT_SQL =
+  'INSERT INTO record (row_hash,version_id,locator_kind,locator,record_sha256,seq,kind,role,natural_key,ts_raw,ts_utc,ts_precision,ts_zone_source,ts_source,harness_version,adapter,adapter_version,uninterpreted,meta) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
+
+const enableDefensive = (db: DatabaseSync): void => {
+  (db as { enableDefensive?: (v: boolean) => void }).enableDefensive?.(true);
+};
+const pragma = (db: DatabaseSync, name: string): unknown => Object.values(db.prepare('PRAGMA ' + name).get() as Record<string, unknown>)[0];
 
 /**
  * SQLite-backed library store implementing the frozen RFC-0002 v1 schema, append-only triggers, line deduplication, and hash-chained custody log (REQ-STO-010..047, REQ-STO-101, REQ-PRV-008..084, REQ-SEC-065).
  */
 export class LibraryStore {
+  readonly #db: DatabaseSync;
+
+  private constructor(db: DatabaseSync) {
+    this.#db = db;
+  }
+
+  #big(sql: string): StatementSync {
+    const stmt = this.#db.prepare(sql);
+    stmt.setReadBigInts(true);
+    return stmt;
+  }
+
+  #tx<T>(fn: () => T): T {
+    this.#db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = fn();
+      this.#db.exec('COMMIT');
+      return result;
+    } catch (err) {
+      this.#db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  #insertCustodyRow(input: AppendCustodyInput): CustodyEntryRow {
+    const head = this.#db.prepare('SELECT seq, entry_hash FROM custody_log ORDER BY seq DESC LIMIT 1').get() as { seq: number; entry_hash: string } | undefined;
+    const seq = head ? head.seq + 1 : 1;
+    const utc = input.utc ?? new Date().toISOString();
+    const prevHash = head ? head.entry_hash : hash.GENESIS_PREV_HASH;
+    const built = hash.buildCustodyEntry({ seq, utc, event: input.event, ...input.context, inputs: input.inputs, outputs: input.outputs, prevHash });
+    this.#big('INSERT INTO custody_log (seq, entry_json, entry_hash) VALUES (?, ?, ?)').run(seq, built.entryJson, built.entryHash);
+    return { seq, ...built };
+  }
+
   /**
-   * Opens or initializes a `viewsesh.db` library database with defensive PRAGMAs, version checks, and optional confirmed migrations (REQ-STO-025..027, REQ-STO-034, REQ-STO-042..047, REQ-SEC-065, REQ-PRV-037).
+   * Opens or initializes a `viewsesh.db` library database with defensive PRAGMAs, version checks, and optional confirmed migrations (REQ-STO-025..027, REQ-STO-034, REQ-STO-042, REQ-STO-044, REQ-STO-046, REQ-STO-047, REQ-SEC-065, REQ-PTH-029, REQ-SEC-500).
    *
    * @pre `dbPath` points to a writable local path (new or existing viewsesh SQLite database); any `options.migrations` are strictly contiguous starting at `CURRENT_SCHEMA_VERSION + 1`.
    * @post Initializes the frozen RFC-0002 v1 schema (`application_id = 0x76736573`, `user_version = 1`, WAL, FK, `trusted_schema = OFF`, defensive mode), refuses foreign or future-version DBs untouched, and runs migrations only when `confirmMigration: true` (logging each as a `migration` custody entry).
    * @undefinedBehaviour Throws `Error` on foreign `application_id`, future `user_version` (stating a newer viewsesh is needed), unconfirmed older schema version, or non-contiguous migrations without modifying the existing database.
    */
-  static open(_dbPath: string, _options?: OpenStoreOptions): LibraryStore {
-    return unimplemented('LibraryStore.open');
+  static open(dbPath: string, options?: OpenStoreOptions): LibraryStore {
+    const migrations = options?.migrations ?? [];
+    let expected = CURRENT_SCHEMA_VERSION + 1;
+    for (const m of migrations) {
+      if (m.version !== expected) throw new Error(`Migrations must be contiguous: expected ${expected}, got ${m.version}`);
+      expected += 1;
+    }
+    const maxVersion = expected - 1;
+    if (fs.existsSync(dbPath) && fs.statSync(dbPath).size > 0) {
+      const probe = new DatabaseSync(dbPath, { readOnly: true, defensive: true });
+      try {
+        enableDefensive(probe);
+        probe.exec('PRAGMA trusted_schema = OFF; PRAGMA mmap_size = 0; PRAGMA cell_size_check = ON;');
+        const appId = Number(pragma(probe, 'application_id'));
+        if (appId !== VIEWSESH_APPLICATION_ID) throw new Error(`Refusing foreign SQLite database: application_id 0x${appId.toString(16)}`);
+        const cur = Number(pragma(probe, 'user_version'));
+        if (cur > maxVersion) throw new Error(`Library schema version ${cur} exceeds supported version ${maxVersion}; needs a newer viewsesh`);
+        if (cur < maxVersion && options?.confirmMigration !== true) {
+          throw new Error(`Library schema version ${cur} requires confirmation to migrate to ${maxVersion}`);
+        }
+        if (cur < maxVersion && !options?.migrationContext) {
+          throw new Error('migrationContext is required to confirm migrations');
+        }
+      } finally {
+        probe.close();
+      }
+    }
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true, mode: 0o700 });
+    const db = new DatabaseSync(dbPath, { defensive: true });
+    try {
+      enableDefensive(db);
+      db.exec('PRAGMA trusted_schema = OFF; PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
+      const store = new LibraryStore(db);
+      let ver = store.schemaVersion;
+      if (ver === 0) {
+        store.#tx(() => {
+          db.exec(`PRAGMA application_id = ${VIEWSESH_APPLICATION_ID};${SCHEMA_V1_SQL}${TRIGGERS_V1_SQL}PRAGMA user_version = ${CURRENT_SCHEMA_VERSION};`);
+        });
+        ver = CURRENT_SCHEMA_VERSION;
+      }
+      if (ver < maxVersion && options?.confirmMigration === true) {
+        const ctx = options.migrationContext;
+        if (!ctx) throw new Error('migrationContext is required to confirm migrations');
+        for (const m of migrations) {
+          if (m.version <= ver) continue;
+          const prev = ver;
+          store.#tx(() => {
+            m.up((sql) => db.exec(sql));
+            db.exec(`PRAGMA user_version = ${m.version};`);
+            const io = { from_version: prev, to_version: m.version };
+            store.#insertCustodyRow({ event: 'migration', context: ctx, inputs: io, outputs: io });
+          });
+          ver = m.version;
+        }
+      }
+      return store;
+    } catch (err) {
+      db.close();
+      throw err;
+    }
   }
 
   /**
@@ -148,7 +259,7 @@ export class LibraryStore {
    * @undefinedBehaviour Throws if called after `close()`.
    */
   get schemaVersion(): number {
-    return unimplemented('LibraryStore.schemaVersion');
+    return Number(pragma(this.#db, 'user_version'));
   }
 
   /**
@@ -158,23 +269,23 @@ export class LibraryStore {
    * @post Returns `{ trustedSchema, foreignKeys, journalMode }` directly from the live `DatabaseSync` connection.
    * @undefinedBehaviour Throws if called after `close()`.
    */
-  get connectionSecurity(): {
-    readonly trustedSchema: boolean;
-    readonly foreignKeys: boolean;
-    readonly journalMode: string;
-  } {
-    return unimplemented('LibraryStore.connectionSecurity');
+  get connectionSecurity(): { readonly trustedSchema: boolean; readonly foreignKeys: boolean; readonly journalMode: string } {
+    return {
+      trustedSchema: Number(pragma(this.#db, 'trusted_schema')) !== 0,
+      foreignKeys: Number(pragma(this.#db, 'foreign_keys')) !== 0,
+      journalMode: String(pragma(this.#db, 'journal_mode')).toLowerCase(),
+    };
   }
 
   /**
-   * Closes the underlying SQLite connection.
+   * Closes the underlying SQLite connection (REQ-STO-029).
    *
    * @pre Store is open.
    * @post Releases the SQLite connection cleanly.
    * @undefinedBehaviour Calling methods after `close()` throws a SQLite closed-database error.
    */
   close(): void {
-    unimplemented('LibraryStore.close');
+    this.#db.close();
   }
 
   /**
@@ -184,8 +295,29 @@ export class LibraryStore {
    * @post Deduplicates identical files and identical lines by SHA-256, verifies byte-for-byte rebuild inside the transaction, and commits atomically; if rebuilt bytes hash differently from `input.bytes`, rolls back all writes and throws.
    * @undefinedBehaviour Throws `Error` on rebuild hash mismatch leaving zero new rows in `blob`, `source_file`, or `source_line`.
    */
-  storeSourceFile(_input: StoreSourceFileInput): StoreSourceFileResult {
-    return unimplemented('LibraryStore.storeSourceFile');
+  storeSourceFile(input: StoreSourceFileInput): StoreSourceFileResult {
+    const sha256 = hash.hashBytes(input.bytes);
+    return this.#tx(() => {
+      const existing = this.#big('SELECT id, line_count FROM source_file WHERE sha256 = ?').get(sha256) as { id: bigint; line_count: bigint } | undefined;
+      if (existing) return { fileId: existing.id, sha256, deduplicated: true, lineCount: Number(existing.line_count) };
+      const split = input.lineBased ? (input.splitter ?? hash.splitLines)(input.bytes) : null;
+      const lineCount = split ? split.lines.length : 0;
+      const insBlob = this.#big("INSERT OR IGNORE INTO blob (sha256, size, codec, data) VALUES (?, ?, 'none', ?)");
+      const insFile = this.#big('INSERT INTO source_file (sha256, size, format, line_based, line_count, bom) VALUES (?, ?, ?, ?, ?, ?)');
+      const fileId = BigInt(insFile.run(sha256, input.bytes.byteLength, input.format, split ? 1 : 0, lineCount, split?.bom ? 1 : 0).lastInsertRowid);
+      if (split) {
+        const insLine = this.#big('INSERT INTO source_line (file_id, line_no, byte_offset, line_sha256, eol) VALUES (?, ?, ?, ?, ?)');
+        for (const l of split.lines) {
+          const lh = hash.hashBytes(l.bytes);
+          insBlob.run(lh, l.bytes.byteLength, l.bytes);
+          insLine.run(fileId, l.lineNo, l.byteOffset, lh, l.eol);
+        }
+      } else {
+        insBlob.run(sha256, input.bytes.byteLength, input.bytes);
+      }
+      if (hash.hashBytes(this.rebuildSourceFile(fileId)) !== sha256) throw new Error(`Source file rebuild hash mismatch for ${sha256}`);
+      return { fileId, sha256, deduplicated: false, lineCount };
+    });
   }
 
   /**
@@ -195,8 +327,21 @@ export class LibraryStore {
    * @post Returns a `Uint8Array` equal byte-for-byte to the stored source file.
    * @undefinedBehaviour Throws `Error` if `fileId` does not exist or its stored blob bytes are missing or corrupt.
    */
-  rebuildSourceFile(_fileId: bigint): Uint8Array {
-    return unimplemented('LibraryStore.rebuildSourceFile');
+  rebuildSourceFile(fileId: bigint): Uint8Array {
+    type FileMeta = { sha256: string; line_based: bigint; bom: bigint };
+    const file = this.#big('SELECT sha256, line_based, bom FROM source_file WHERE id = ?').get(fileId) as FileMeta | undefined;
+    if (!file) throw new Error(`source_file not found: ${fileId}`);
+    if (file.line_based === 0n) {
+      const row = this.#db.prepare('SELECT data FROM blob WHERE sha256 = ?').get(file.sha256) as { data: Uint8Array | null } | undefined;
+      if (!row?.data) throw new Error(`blob data missing for ${file.sha256}`);
+      return new Uint8Array(row.data);
+    }
+    const sql = 'SELECT b.data, sl.eol FROM source_line sl JOIN blob b ON b.sha256 = sl.line_sha256 WHERE sl.file_id = ? ORDER BY sl.line_no';
+    const rows = this.#db.prepare(sql).all(fileId) as { data: Uint8Array; eol: LineEol }[];
+    return hash.rebuildFromLines(
+      file.bom !== 0n,
+      rows.map((r) => ({ bytes: new Uint8Array(r.data), eol: r.eol })),
+    );
   }
 
   /**
@@ -207,7 +352,7 @@ export class LibraryStore {
    * @undefinedBehaviour Throws if called after `close()`.
    */
   countBlobs(): number {
-    return unimplemented('LibraryStore.countBlobs');
+    return Number((this.#db.prepare('SELECT COUNT(*) AS n FROM blob').get() as { n: number }).n);
   }
 
   /**
@@ -218,18 +363,24 @@ export class LibraryStore {
    * @undefinedBehaviour Throws if called after `close()`.
    */
   countSourceFiles(): number {
-    return unimplemented('LibraryStore.countSourceFiles');
+    return Number((this.#db.prepare('SELECT COUNT(*) AS n FROM source_file').get() as { n: number }).n);
   }
 
   /**
-   * Inserts or retrieves a session row keyed by `(harness, nativeId)` (RFC-0002 Storage).
+   * Inserts or retrieves a session row keyed by `(harness, nativeId)` (REQ-STO-016, RFC-0002 Storage).
    *
    * @pre Store is open; `harness` and `nativeId` are non-empty strings.
    * @post Returns the existing or newly inserted `SessionRow` with a `bigint` `id`.
    * @undefinedBehaviour Throws if called after `close()` or on empty identifiers.
    */
-  upsertSession(_harness: string, _nativeId: string): SessionRow {
-    return unimplemented('LibraryStore.upsertSession');
+  upsertSession(harness: string, nativeId: string): SessionRow {
+    return this.#tx(() => {
+      const sel = this.#big('SELECT id, harness, native_id AS nativeId FROM session WHERE harness = ? AND native_id = ?');
+      const row = sel.get(harness, nativeId) as SessionRow | undefined;
+      if (row) return row;
+      const id = BigInt(this.#big('INSERT INTO session (harness, native_id) VALUES (?, ?)').run(harness, nativeId).lastInsertRowid);
+      return { id, harness, nativeId };
+    });
   }
 
   /**
@@ -239,8 +390,18 @@ export class LibraryStore {
    * @post Returns the existing or newly created `VersionRow` bound to `fileId` or `setId`.
    * @undefinedBehaviour Throws `Error` if neither or both of `fileId` and `setId` are supplied, or on foreign-key violation.
    */
-  ensureTranscriptAndVersion(_input: { readonly sessionId: bigint; readonly identity: string; readonly fileId?: bigint; readonly setId?: bigint }): VersionRow {
-    return unimplemented('LibraryStore.ensureTranscriptAndVersion');
+  ensureTranscriptAndVersion(input: { readonly sessionId: bigint; readonly identity: string; readonly fileId?: bigint; readonly setId?: bigint }): VersionRow {
+    return this.#tx(() => {
+      const tr = this.#big('SELECT id FROM transcript WHERE identity = ?').get(input.identity) as { id: bigint } | undefined;
+      const insTr = () => BigInt(this.#big('INSERT INTO transcript (session_id, identity) VALUES (?, ?)').run(input.sessionId, input.identity).lastInsertRowid);
+      const transcriptId = tr ? tr.id : insTr();
+      const [f, s] = [input.fileId ?? null, input.setId ?? null];
+      const selVer = this.#big('SELECT id, transcript_id AS transcriptId, file_id AS fileId, set_id AS setId FROM version WHERE file_id IS ? AND set_id IS ?');
+      const ver = selVer.get(f, s) as VersionRow | undefined;
+      if (ver) return ver;
+      const id = BigInt(this.#big('INSERT INTO version (transcript_id, file_id, set_id) VALUES (?, ?, ?)').run(transcriptId, f, s).lastInsertRowid);
+      return { id, transcriptId, fileId: f, setId: s };
+    });
   }
 
   /**
@@ -250,19 +411,47 @@ export class LibraryStore {
    * @post Returns the existing or newly created `source_set.id` as a `bigint`.
    * @undefinedBehaviour Throws on invalid `setHash` or foreign-key violation.
    */
-  ensureSourceSet(_setHash: string, _members: readonly { readonly role: 'db' | 'wal' | 'shm' | 'journal'; readonly fileId: bigint }[]): bigint {
-    return unimplemented('LibraryStore.ensureSourceSet');
+  ensureSourceSet(setHash: string, members: readonly { readonly role: 'db' | 'wal' | 'shm' | 'journal'; readonly fileId: bigint }[]): bigint {
+    return this.#tx(() => {
+      const existing = this.#big('SELECT id FROM source_set WHERE set_hash = ?').get(setHash) as { id: bigint } | undefined;
+      if (existing) return existing.id;
+      const setId = BigInt(this.#big('INSERT INTO source_set (set_hash) VALUES (?)').run(setHash).lastInsertRowid);
+      const ins = this.#big('INSERT INTO source_set_member (set_id, role, file_id) VALUES (?, ?, ?)');
+      for (const m of members) ins.run(setId, m.role, m.fileId);
+      return setId;
+    });
   }
 
   /**
-   * Inserts a parsed record row with its frozen RFC-0002 v1 `row_hash` using `setReadBigInts(true)` (REQ-PRV-015, REQ-PRV-029, REQ-STO-014, REQ-STO-101).
+   * Inserts a parsed record row with its frozen RFC-0002 v1 `row_hash` using `setReadBigInts(true)` (REQ-PRV-015, REQ-STO-101).
    *
    * @pre Store is open; `input.versionId` exists in `version`; `(versionId, locator, adapter, adapterVersion)` is unique.
    * @post Persists the record in a transaction using `stmt.setReadBigInts(true)`, caps `naturalKey >= 64` bytes to SHA-256, computes RFC-0002 v1 `rowHash`, and returns the `RecordRow` with `bigint` `id`.
    * @undefinedBehaviour Throws on duplicate locator key, missing `versionId`, or invalid canonical JSON values.
    */
-  insertRecord(_input: InsertRecordInput): RecordRow {
-    return unimplemented('LibraryStore.insertRecord');
+  insertRecord(input: InsertRecordInput): RecordRow {
+    return this.#tx(() => {
+      const verSql =
+        'SELECT sf.sha256 AS file_sha, ss.set_hash AS set_hash FROM version v LEFT JOIN source_file sf ON sf.id = v.file_id LEFT JOIN source_set ss ON ss.id = v.set_id WHERE v.id = ?';
+      const ver = this.#db.prepare(verSql).get(input.versionId) as { file_sha: string | null; set_hash: string | null } | undefined;
+      if (!ver) throw new Error(`version not found: ${input.versionId}`);
+      const source = ver.file_sha !== null ? { file: ver.file_sha } : { set: ver.set_hash as string };
+      const rawKey = input.naturalKey ?? null;
+      const naturalKey = rawKey !== null && UTF8.encode(rawKey).byteLength >= 64 ? hash.capSourceValue(rawKey) : rawKey;
+      const [tsRaw, tsUtc, harnessVersion, uninterp] = [input.tsRaw ?? null, input.tsUtc ?? null, input.harnessVersion ?? null, input.uninterpreted ?? []];
+      const [locator, uninterpreted, meta] = [hash.canonicalJson(input.locator), hash.canonicalJson(uninterp), hash.canonicalJson(input.meta ?? {})];
+      const hex = (s: string | null): string | null => (s !== null ? hash.toHex(s) : null);
+      const f1 = { v: 1 as const, source, locator: input.locator, seq: input.seq, record: input.recordSha256, kind: input.kind, role: input.role };
+      const f2 = { natural_key: rawKey !== null ? hash.capSourceValue(rawKey) : null, ts_raw: hex(tsRaw), ts_utc: tsUtc };
+      const f3 = { ts_precision: input.tsPrecision, ts_zone_source: input.tsZoneSource, ts_source: input.tsSource, adapter: input.adapter };
+      const f4 = { harness_version: hex(harnessVersion), adapter_version: input.adapterVersion, uninterpreted: uninterp };
+      const rowHash = hash.hashRecordRow({ ...f1, ...f2, ...f3, ...f4 });
+      const p1: SQLInputValue[] = [rowHash, input.versionId, input.locatorKind, locator, input.recordSha256, input.seq, input.kind, input.role];
+      const p2: SQLInputValue[] = [naturalKey, tsRaw, tsUtc, input.tsPrecision, input.tsZoneSource, input.tsSource, harnessVersion];
+      const p3: SQLInputValue[] = [input.adapter, input.adapterVersion, uninterpreted, meta];
+      const id = BigInt(this.#big(RECORD_INSERT_SQL).run(...p1, ...p2, ...p3).lastInsertRowid);
+      return { ...input, id, rowHash, locator, naturalKey, tsRaw, tsUtc, harnessVersion, uninterpreted, meta };
+    });
   }
 
   /**
@@ -272,8 +461,9 @@ export class LibraryStore {
    * @post Returns ordered `RecordRow[]` with `bigint` IDs.
    * @undefinedBehaviour Throws if called after `close()`.
    */
-  getRecordsByVersion(_versionId: bigint): RecordRow[] {
-    return unimplemented('LibraryStore.getRecordsByVersion');
+  getRecordsByVersion(versionId: bigint): RecordRow[] {
+    const rows = this.#big(`SELECT ${RECORD_COLS} FROM record WHERE version_id = ? ORDER BY seq ASC, id ASC`).all(versionId) as Record<string, unknown>[];
+    return rows.map((r) => ({ ...(r as unknown as RecordRow), seq: Number(r.seq as bigint) }));
   }
 
   /**
@@ -283,8 +473,8 @@ export class LibraryStore {
    * @post Chains `prev_hash` from the current head (or 64-zero genesis for `seq = 1`), stores exact RFC-0002 JSON with `os_user`/`host`/`runtime`/`tool_version`/`build_hash`, and returns the stored `CustodyEntryRow`.
    * @undefinedBehaviour Throws if the database is read-only, closed, or `inputs`/`outputs` fail canonical serialization.
    */
-  appendCustodyEntry(_input: AppendCustodyInput): CustodyEntryRow {
-    return unimplemented('LibraryStore.appendCustodyEntry');
+  appendCustodyEntry(input: AppendCustodyInput): CustodyEntryRow {
+    return this.#tx(() => this.#insertCustodyRow(input));
   }
 
   /**
@@ -294,8 +484,29 @@ export class LibraryStore {
    * @post Returns `{ ok: true, count, headSeq, headHash }` iff every entry `1..N` has contiguous `seq`, valid `prev_hash`, matching `entry_hash`, and (when `anchor` is provided) entry `anchor.seq` exists in the verified chain with `entryHash === anchor.entryHash`.
    * @undefinedBehaviour Returns `{ ok: false, ..., error }` on any tamper, gap, reorder, or missing/mismatched anchor without mutating the database.
    */
-  verifyCustodyChain(_anchor?: { readonly seq: number; readonly entryHash: string }): CustodyVerificationResult {
-    return unimplemented('LibraryStore.verifyCustodyChain');
+  verifyCustodyChain(anchor?: { readonly seq: number; readonly entryHash: string }): CustodyVerificationResult {
+    type Row = { seq: number; entry_json: string; entry_hash: string };
+    const rows = this.#db.prepare('SELECT seq, entry_json, entry_hash FROM custody_log ORDER BY seq ASC').all() as Row[];
+    let [prevHash, headSeq, anchorMatched] = [hash.GENESIS_PREV_HASH, 0, anchor === undefined];
+    const fail = (error: string, s = headSeq, h = prevHash): CustodyVerificationResult => ({ ok: false, count: rows.length, headSeq: s, headHash: h, error });
+    for (let i = 0; i < rows.length; i += 1) {
+      const row = rows[i];
+      const expectedSeq = i + 1;
+      let parsed: { seq?: unknown; prev_hash?: unknown } | null = null;
+      try {
+        parsed = JSON.parse(row.entry_json) as { seq?: unknown; prev_hash?: unknown };
+      } catch {
+        parsed = null;
+      }
+      const bad = row.seq !== expectedSeq || hash.hashBytes(UTF8.encode(row.entry_json)) !== row.entry_hash;
+      if (bad || parsed?.seq !== expectedSeq || parsed?.prev_hash !== prevHash) return fail(`Custody integrity failure at seq ${row.seq}`);
+      if (anchor && row.seq === anchor.seq) {
+        if (row.entry_hash !== anchor.entryHash) return fail(`Anchor hash mismatch at seq ${anchor.seq}`, row.seq, row.entry_hash);
+        anchorMatched = true;
+      }
+      [headSeq, prevHash] = [row.seq, row.entry_hash];
+    }
+    return anchorMatched ? { ok: true, count: rows.length, headSeq, headHash: prevHash } : fail(`Anchor seq ${anchor?.seq} not found`);
   }
 
   /**
@@ -305,8 +516,8 @@ export class LibraryStore {
    * @post Inserts the `record_fts` row keyed by `recordId` without altering evidence tables.
    * @undefinedBehaviour Throws if called after `close()`.
    */
-  indexRecordFts(_recordId: bigint, _text: string, _tool: string, _harness: string): void {
-    unimplemented('LibraryStore.indexRecordFts');
+  indexRecordFts(recordId: bigint, text: string, tool: string, harness: string): void {
+    this.#big('INSERT INTO record_fts (rowid, text, tool, harness) VALUES (?, ?, ?, ?)').run(recordId, text, tool, harness);
   }
 
   /**
@@ -316,7 +527,7 @@ export class LibraryStore {
    * @post Deletes the matching `record_fts` row without altering append-only evidence tables.
    * @undefinedBehaviour Throws if called after `close()`.
    */
-  deleteRecordFts(_recordId: bigint): void {
-    unimplemented('LibraryStore.deleteRecordFts');
+  deleteRecordFts(recordId: bigint): void {
+    this.#big('DELETE FROM record_fts WHERE rowid = ?').run(recordId);
   }
 }

@@ -1,4 +1,5 @@
-import { AssertionError } from 'node:assert';
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 
 /**
  * Lowercase 64-character SHA-256 hex pattern (RFC-0002 Hash definitions).
@@ -64,19 +65,19 @@ export interface BuiltCustodyEntry {
   readonly entryHash: string;
 }
 
-function unimplemented(name: string): never {
-  throw new AssertionError({ message: `${name} is not implemented` });
+function toBytes(input: Uint8Array | string): Buffer {
+  return typeof input === 'string' ? Buffer.from(input, 'utf8') : Buffer.from(input.buffer, input.byteOffset, input.byteLength);
 }
 
 /**
- * Encodes UTF-8 text or raw bytes as lowercase hex (RFC-0002 Row forms v1).
+ * Encodes UTF-8 text or raw bytes as lowercase hex (REQ-PRV-015, RFC-0002 Row forms v1).
  *
  * @pre `input` is a `Uint8Array` or JavaScript string.
  * @post Returns lowercase hexadecimal characters encoding the raw bytes (UTF-8 for strings) without mutating `input`.
  * @undefinedBehaviour None; strings with lone surrogates follow UTF-8 replacement semantics unless passed as raw bytes.
  */
-export function toHex(_input: Uint8Array | string): string {
-  return unimplemented('toHex');
+export function toHex(input: Uint8Array | string): string {
+  return toBytes(input).toString('hex');
 }
 
 /**
@@ -86,8 +87,8 @@ export function toHex(_input: Uint8Array | string): string {
  * @post Returns a 64-character lowercase hex SHA-256 digest without mutating `data`.
  * @undefinedBehaviour None.
  */
-export function hashBytes(_data: Uint8Array): string {
-  return unimplemented('hashBytes');
+export function hashBytes(data: Uint8Array): string {
+  return createHash('sha256').update(data).digest('hex');
 }
 
 /**
@@ -97,8 +98,10 @@ export function hashBytes(_data: Uint8Array): string {
  * @post Returns a 64-character lowercase hex SHA-256 digest leaving the source file unchanged.
  * @undefinedBehaviour Rejects with the underlying Node filesystem error if `filePath` cannot be read.
  */
-export async function hashFileStream(_filePath: string): Promise<string> {
-  return unimplemented('hashFileStream');
+export async function hashFileStream(filePath: string): Promise<string> {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(filePath)) hash.update(chunk as Uint8Array);
+  return hash.digest('hex');
 }
 
 /**
@@ -108,8 +111,21 @@ export async function hashFileStream(_filePath: string): Promise<string> {
  * @post Returns deterministic compact JSON with UTF-16 code-unit sorted object keys matching Python `json.dumps(sort_keys=True, separators=(",", ":"))`.
  * @undefinedBehaviour Throws `RangeError` for non-safe-integer numbers (floats, `NaN`, `Infinity`, `|n| > 2^53`) and `TypeError` for `undefined`, `bigint`, functions, symbols, or unsupported values.
  */
-export function canonicalJson(_value: unknown): string {
-  return unimplemented('canonicalJson');
+export function canonicalJson(value: unknown): string {
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') return JSON.stringify(value);
+  if (typeof value === 'number') {
+    if (!Number.isSafeInteger(value)) throw new RangeError(`Unsafe canonical JSON number: ${value}`);
+    return String(value);
+  }
+  if (Array.isArray(value)) return '[' + Array.from(value, canonicalJson).join(',') + ']';
+  if (typeof value === 'object') {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) throw new TypeError(`Unsupported canonical JSON object: ${Object.prototype.toString.call(value)}`);
+    const record = value as Record<string, unknown>;
+    const keys = Object.keys(record).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    return '{' + keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(record[k])}`).join(',') + '}';
+  }
+  throw new TypeError(`Unsupported canonical JSON value: ${typeof value}`);
 }
 
 /**
@@ -119,19 +135,20 @@ export function canonicalJson(_value: unknown): string {
  * @post Returns the 64-character lowercase hex SHA-256 digest of the UTF-8 canonical JSON bytes.
  * @undefinedBehaviour Propagates `RangeError` or `TypeError` from `canonicalJson`.
  */
-export function hashCanonicalJson(_value: unknown): string {
-  return unimplemented('hashCanonicalJson');
+export function hashCanonicalJson(value: unknown): string {
+  return hashBytes(Buffer.from(canonicalJson(value), 'utf8'));
 }
 
 /**
- * Encodes a source value as hex when under 64 raw bytes or SHA-256 hex when 64 bytes or more (REQ-STO-014, REQ-STO-033).
+ * Encodes a source value as hex when under 64 raw bytes or SHA-256 hex when 64 bytes or more (REQ-PRV-015, RFC-0002 Storage).
  *
  * @pre `input` is a `Uint8Array` or string.
  * @post Returns lowercase hex of raw bytes if `byteLength < 64`, else 64-char SHA-256 hex digest of those bytes.
  * @undefinedBehaviour None.
  */
-export function capSourceValue(_input: Uint8Array | string): string {
-  return unimplemented('capSourceValue');
+export function capSourceValue(input: Uint8Array | string): string {
+  const bytes = toBytes(input);
+  return bytes.byteLength < 64 ? bytes.toString('hex') : hashBytes(bytes);
 }
 
 /**
@@ -141,8 +158,22 @@ export function capSourceValue(_input: Uint8Array | string): string {
  * @post Preserves leading UTF-8 BOM (`0xEF 0xBB 0xBF`) in `bom`, splits only on `\r\n` and `\n` (keeping lone `\r` inside line bytes), computes 1-based `lineNo`, 0-based `byteOffset`, and per-line SHA-256 without mutating `bytes`.
  * @undefinedBehaviour None.
  */
-export function splitLines(_bytes: Uint8Array): SplitLinesResult {
-  return unimplemented('splitLines');
+export function splitLines(bytes: Uint8Array): SplitLinesResult {
+  const bom = bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+  const lines: LineEntry[] = [];
+  let start = bom ? 3 : 0;
+  for (let i = start; i < bytes.length; i += 1) {
+    if (bytes[i] !== 0x0a) continue;
+    const isCrlf = i > start && bytes[i - 1] === 0x0d;
+    const lineBytes = bytes.slice(start, isCrlf ? i - 1 : i);
+    lines.push({ lineNo: lines.length + 1, byteOffset: start, bytes: lineBytes, sha256: hashBytes(lineBytes), eol: isCrlf ? '\r\n' : '\n' });
+    start = i + 1;
+  }
+  if (start < bytes.length) {
+    const lineBytes = bytes.slice(start);
+    lines.push({ lineNo: lines.length + 1, byteOffset: start, bytes: lineBytes, sha256: hashBytes(lineBytes), eol: '' });
+  }
+  return { bom, lines };
 }
 
 /**
@@ -152,8 +183,10 @@ export function splitLines(_bytes: Uint8Array): SplitLinesResult {
  * @post Returns a new `Uint8Array` equal byte-for-byte to the original input passed to `splitLines`.
  * @undefinedBehaviour None.
  */
-export function rebuildFromLines(_bom: boolean, _lines: readonly Pick<LineEntry, 'bytes' | 'eol'>[]): Uint8Array {
-  return unimplemented('rebuildFromLines');
+export function rebuildFromLines(bom: boolean, lines: readonly Pick<LineEntry, 'bytes' | 'eol'>[]): Uint8Array {
+  const parts: Uint8Array[] = bom ? [new Uint8Array([0xef, 0xbb, 0xbf])] : [];
+  for (const line of lines) parts.push(line.bytes, Buffer.from(line.eol, 'ascii'));
+  return new Uint8Array(Buffer.concat(parts));
 }
 
 /**
@@ -163,8 +196,9 @@ export function rebuildFromLines(_bom: boolean, _lines: readonly Pick<LineEntry,
  * @post Returns the 64-character lowercase hex SHA-256 digest of the canonical v1 `record` form.
  * @undefinedBehaviour Throws `RangeError` if `seq` is not a positive safe integer or `canonicalJson` rejects any field.
  */
-export function hashRecordRow(_form: RecordRowFormV1): string {
-  return unimplemented('hashRecordRow');
+export function hashRecordRow(form: RecordRowFormV1): string {
+  if (!Number.isSafeInteger(form.seq) || form.seq < 1) throw new RangeError(`Record seq must be a positive safe integer: ${form.seq}`);
+  return hashCanonicalJson(form);
 }
 
 /**
@@ -174,6 +208,22 @@ export function hashRecordRow(_form: RecordRowFormV1): string {
  * @post Returns `{ entryJson, entryHash }` containing `{ v: 1, seq, utc, event, os_user, host, runtime, tool_version, build_hash, inputs, outputs, prev_hash }` with `os_user` and `host` hex-encoded and `entryHash === hashBytes(utf8(entryJson))`.
  * @undefinedBehaviour Throws `RangeError` on invalid `seq` or `prevHash` and propagates `canonicalJson` errors.
  */
-export function buildCustodyEntry(_input: CustodyEntryInput): BuiltCustodyEntry {
-  return unimplemented('buildCustodyEntry');
+export function buildCustodyEntry(input: CustodyEntryInput): BuiltCustodyEntry {
+  if (!Number.isSafeInteger(input.seq) || input.seq < 1) throw new RangeError(`Custody entry seq must be a positive safe integer: ${input.seq}`);
+  if (!SHA256_HEX_RE.test(input.prevHash)) throw new RangeError(`Custody entry prevHash must be 64 lowercase hex chars: ${input.prevHash}`);
+  const entryJson = canonicalJson({
+    v: 1,
+    seq: input.seq,
+    utc: input.utc,
+    event: input.event,
+    os_user: toHex(input.osUser),
+    host: toHex(input.host),
+    runtime: input.runtime,
+    tool_version: input.toolVersion,
+    build_hash: input.buildHash,
+    inputs: input.inputs,
+    outputs: input.outputs,
+    prev_hash: input.prevHash,
+  });
+  return { entryJson, entryHash: hashBytes(Buffer.from(entryJson, 'utf8')) };
 }
