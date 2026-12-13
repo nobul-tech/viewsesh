@@ -91,7 +91,9 @@ const WHY = {
   trials: 'not a count',
   kind: 'not a known outcome kind',
   subjectId: 'missing or not an ID for an outcome that names a subject',
+  entry: 'not an object',
 } as const;
+const REJECT_ACTION = 'action=fix the producer of this field in a fix-forward PR | owner=session commander | due=7 days';
 type Why = keyof typeof WHY;
 const refFault = (x: Record<string, unknown>): Why | null =>
   !isH(x.harness)
@@ -117,7 +119,9 @@ const isRejected = (v: unknown): v is RejectedEntry =>
   typeof v.field === 'string' &&
   Object.hasOwn(WHY, v.field) &&
   v.reason === WHY[v.field as Why];
-export const formatRejected = (r: RejectedEntry): string => `Rejected ${r.kind}: ${r.harness} | field=${r.field} | reason=${r.reason}`;
+export const formatRejected = (r: RejectedEntry): string => `Rejected ${r.kind}: ${r.harness} | field=${r.field} | reason=${r.reason} | ${REJECT_ACTION}`;
+// A row this writer published earlier, re-emitted only when it holds nothing but row characters.
+const KEPT_ROW_RE = /^- (claude-code|cursor|antigravity) \| date=[0-9T:.Z-]+ \| [A-Za-z0-9._:,;=/()| +-]*$/;
 const openDateOf = (hit: GitHubIssue | undefined, now: Date): Date => (hit && Number.isFinite(Date.parse(hit.createdAt)) ? new Date(hit.createdAt) : now);
 function openOrComment(
   c: IssuesClient,
@@ -139,7 +143,10 @@ export function parseRunArtifact(raw: unknown): RunArtifact {
   const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => okStr(x, ID_RE) !== null) : []);
   const rejected: RejectedEntry[] = (Array.isArray(obj.rejected) ? obj.rejected : []).filter(isRejected);
   const runs = (Array.isArray(obj.runs) ? obj.runs : []).flatMap((item): HarnessRunSummary[] => {
-    if (!isObj(item)) return [];
+    if (!isObj(item)) {
+      rejected.push(reject('run', {}, 'entry'));
+      return [];
+    }
     const [ref, date, lp, lf, tr] = [okRef(item), okStr(item.date, D_RE), okNum(item.livePassed), okNum(item.liveFailed), okNum(item.trials)];
     const counts = [
       ['livePassed', lp],
@@ -156,7 +163,10 @@ export function parseRunArtifact(raw: unknown): RunArtifact {
     return [{ ...ref, ...r1, ...r2 }];
   });
   const findings = (Array.isArray(obj.findings) ? obj.findings : []).flatMap((item): Finding[] => {
-    if (!isObj(item)) return [];
+    if (!isObj(item)) {
+      rejected.push(reject('finding', {}, 'entry'));
+      return [];
+    }
     if (typeof item.kind !== 'string' || !Object.hasOwn(SPECS, item.kind)) {
       rejected.push(reject('finding', item, 'kind'));
       return [];
@@ -185,9 +195,15 @@ export function upsertStatusComment(client: IssuesClient, artifact: RunArtifact)
     lines.push(`${row} | ${reg} | cost_usd: ${usd} (${r.trials} trials)`);
     if (r.nodeVersionMismatch) lines.push(`  Node mismatch (${r.nodeVersionMismatch}): reprint via \`npm run harness:scheduled -- --print-launchd\`.`);
   }
+  const hit = client.listComments(issue.number).find((c) => c.body.includes(marker));
+  // Rows of harnesses this run did not publish stay, so a partial or rejected-only run raises no false overdue (REQ-HRN-242).
+  const published = new Set<string>(clean.runs.map((r) => r.harness));
+  for (const l of (hit?.body ?? '').split(/\r?\n/)) {
+    const m = KEPT_ROW_RE.exec(l);
+    if (m && !published.has(m[1])) lines.push(l);
+  }
   for (const x of clean.rejected ?? []) lines.push(formatRejected(x));
   const body = `${lines.join('\n')}\n`;
-  const hit = client.listComments(issue.number).find((c) => c.body.includes(marker));
   return { statusIssueNumber: issue.number, commentId: (hit ? client.updateComment(hit.id, body) : client.createComment(issue.number, body)).id };
 }
 function parseHarnesses(client: IssuesClient): Record<HarnessId, HarnessEntry> {

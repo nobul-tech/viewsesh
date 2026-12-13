@@ -341,7 +341,10 @@ export function runScheduled(opts: SchedOpts) {
     for (const h of targets) {
       const lastRun = (d.getLastLocalRun ?? def.getLastLocalRun)(h);
       const changedFiles = lastRun ? diff(opts.repoRoot, lastRun.commit, commit) : [];
-      const dec = evaluateHarnessDue({ lastRun, changedFiles, installedVersion: (d.getInstalledVersion ?? def.getInstalledVersion)(h), now });
+      const installedVersion = (d.getInstalledVersion ?? def.getInstalledVersion)(h);
+      if (installedVersion === null)
+        logs.push(`Installed version of ${h} unreadable from '${HARNESS_BIN[h]} --version'; check the binary on PATH and rerun npm run harness:scheduled.`);
+      const dec = evaluateHarnessDue({ lastRun, changedFiles, installedVersion, now });
       decisions[h] = dec;
       if (!dec.due) skipped.push(h);
       else if (!opts.dryRun) {
@@ -357,7 +360,10 @@ export function runScheduled(opts: SchedOpts) {
     }
     if (!opts.dryRun && ran.length > 0 && (exitCode === 0 || Object.keys(metrics).length > 0)) {
       const notes = (d.publishResults ?? def.publishResults)(ran, mismatch, metrics);
-      if (Array.isArray(notes)) logs.push(...notes.filter((n): n is string => typeof n === 'string'));
+      const rejectedLines = Array.isArray(notes) ? notes.filter((n): n is string => typeof n === 'string') : [];
+      logs.push(...rejectedLines);
+      // Rejected results end the run as a failed check, so `launchctl list` shows it (D40ff-008).
+      if (rejectedLines.length > 0) exitCode = 1;
     }
     return ret(exitCode, false, false, mismatch);
   } finally {
