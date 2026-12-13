@@ -149,9 +149,9 @@ A principle changes only through a new decision that supersedes its source.
   non-authoritative reference. Hooks and scripts are TypeScript, test oracles
   standard-library Python, all tested on every OS (exceptions: bootstrap
   twins, tool-required JS, one-line launchers), and tracked files follow one
-  standard for hidden bidirectional and zero-width code points that loses no
-  fidelity or value: none outside the generated fixtures, checked by the
-  corpus guard; PRs wait on fast Linux checks and local
+  standard for hidden bidirectional, directional-mark and zero-width code
+  points, losing no fidelity or value: from v0.1 the corpus guard rejects
+  them outside the generated fixtures; PRs wait on fast Linux checks and local
   `npm run check`, while macOS and Windows run post-merge or nightly.
   `lefthook` `pre-push` and CI enforce `npm run check` rather than
   turn-end `Stop` hooks, and `session-context` flags missing or stale

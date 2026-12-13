@@ -1,7 +1,7 @@
 # Progress log
 
-Where work stands: each entry lists done, next and blocked. Entry order
-and when to add one: [docs/AGENTS.md](AGENTS.md).
+Where work stands: each entry lists done, next and blocked. Entry order,
+format and when to add one: [docs/AGENTS.md](AGENTS.md).
 
 ## 2026-12-13: session 00401494 (session commander 65ce)
 
@@ -20,14 +20,15 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   - [#134](https://github.com/nobul-tech/viewsesh/pull/134) (`d994285`,
     65ce-1 / 717a-58): removed the quadratic `out.join('')` from
     `makeMarkerBuf` in the core export renderer, with `render-perf.test.ts`.
-    Its compliance review filed
-    [#135](https://github.com/nobul-tech/viewsesh/issues/135) (`v0.1`): two
+    Its compliance review led to
+    [#135](https://github.com/nobul-tech/viewsesh/issues/135) (`v0.1`): its two
     Antigravity subagent commits carry an `agent` equal to their
     `Agent-Session`, which RFC-0007 `REQ-HRN-103` does not allow.
   - [#136](https://github.com/nobul-tech/viewsesh/pull/136) (`e3a9fdb`,
-    65ce-2 / 717a-57): recorded `D65ce-001` to `006` (decisions v1.49,
-    principles v1.41) and returned `F-ING-006` to `failing` (`D65ce-005`),
-    leaving 43 passing and 73 failing of 116 features.
+    65ce-2 / 717a-57): consolidated `features.json` and this log through
+    #134, recorded `D65ce-001` to `006` (decisions v1.49, principles v1.41)
+    and returned `F-ING-006` to `failing` (`D65ce-005`), leaving 43 passing
+    and 73 failing of 116 features.
   - [#138](https://github.com/nobul-tech/viewsesh/pull/138) (`8ab7c6e`,
     65ce-5): the REQ-UPD-009 test awaits the install itself in place of its
     two fixed 25 ms delays (`D65ce-010`), closing
@@ -38,10 +39,10 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     points (`D65ce-012`) and recommends strategy B.
   - [#140](https://github.com/nobul-tech/viewsesh/pull/140) (`525377b`,
     65ce-4): recorded `D65ce-007` to `012` (decisions v1.50, principles
-    v1.42) and raised by 50% every context budget within 10% of its cap
-    (`D65ce-011`): always-loaded text to 36,000 characters, `session-context`
-    output to 15,000 and the `rfc-writer`, `code-agent` and
-    `session-commander` profiles.
+    v1.42) and raised by 50% every context budget whose use was within 10%
+    of its cap (`D65ce-011`): always-loaded text to 36,000 characters,
+    `session-context` output to 15,000 and the `rfc-writer`, `code-agent`
+    and `session-commander` profiles.
   - [#141](https://github.com/nobul-tech/viewsesh/pull/141) (`0b9b69d`,
     65ce-4 follow-up): `D65ce-013` counts placeholder files toward a budget
     being hit and raises `doc-reviewer`, `mission-commander`, `researcher` and
@@ -49,11 +50,12 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     features before the progress entry, so a cut at its 14,700-character
     point drops progress text (`REQ-HRN-290`).
   - [#142](https://github.com/nobul-tech/viewsesh/pull/142) (`260b584`,
-    65ce-3 / 717a-56): Wave 5F-4 added the typed command table that builds
-    the application menu, the string table, design tokens, stand-in bundled
-    documents, the screens, the score-free search results view and the `App`
-    root, each with unit tests. No feature changes status: `F-UI-010` stays
-    failing until the real documents ship (`REQ-UI-056`, `D65ce-004`).
+    65ce-3 / 717a-56): Wave 5F-4 added the typed command table the
+    application menu is built from, the string table, design tokens,
+    stand-in bundled documents, the screens, the score-free search results
+    view and the `App` root, each with unit tests. No feature changes
+    status: `F-UI-010` stays failing until the real documents ship
+    (`REQ-UI-056`, `D65ce-004`).
   - Mission 65ce-8: recorded `D65ce-014` and `015` (RFIs 65ce-6-1 and 6-2:
     strategy B, with the three directional marks added) and `D65ce-016` (RFI
     65ce-4-6: this entry's format, stated in [docs/AGENTS.md](AGENTS.md)) in
