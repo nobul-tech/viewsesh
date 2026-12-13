@@ -1,12 +1,64 @@
 {
+  "schemaVersion": 1,
   "actions": {
+    "codeql": {
+      "bundleVersion": "2.27.4",
+      "record": "docs/engineering/tool-evaluations/codeql-action.md",
+      "repo": "github/codeql-action",
+      "sha": "33d7b85da1a04171e211befe2c739303b9a4c066",
+      "tag": "v4.39.3",
+      "version": "4.39.3"
+    },
     "zizmor": {
       "record": "docs/engineering/tool-evaluations/zizmor.md",
+      "repo": "zizmorcore/zizmor-action",
+      "sha": "45d7276c9ca790aabd705e31ca99c6185c3e76dd",
+      "tag": "v0.8.1",
       "version": "1.32.0"
     }
   },
+  "approvedPackages": {
+    "@biomejs/biome": "docs/engineering/tool-evaluations/biome.md",
+    "@electron-forge/cli": "docs/engineering/tool-evaluations/electron-forge.md",
+    "@electron-forge/maker-zip": "docs/engineering/tool-evaluations/electron-forge.md",
+    "@electron-forge/plugin-fuses": "docs/engineering/tool-evaluations/electron-forge.md",
+    "@electron-forge/plugin-vite": "docs/engineering/tool-evaluations/electron-forge.md",
+    "@electron/fuses": "docs/engineering/tool-evaluations/electron-fuses.md",
+    "@secretlint/secretlint-rule-preset-recommend": "docs/engineering/tool-evaluations/secretlint.md",
+    "@tanstack/react-virtual": "docs/engineering/tool-evaluations/tanstack-react-virtual.md",
+    "@types/node": "docs/engineering/tool-evaluations/types-node.md",
+    "@types/react": "docs/engineering/tool-evaluations/react.md",
+    "@types/react-dom": "docs/engineering/tool-evaluations/react.md",
+    "@vitejs/plugin-react": "docs/engineering/tool-evaluations/vite.md",
+    "@vitest/coverage-v8": "docs/engineering/tool-evaluations/vitest.md",
+    "actions/attest": "docs/engineering/tool-evaluations/attest-action.md",
+    "actions/checkout": "docs/engineering/tool-evaluations/github-actions.md",
+    "actions/setup-node": "docs/engineering/tool-evaluations/github-actions.md",
+    "actions/setup-python": "docs/engineering/tool-evaluations/github-actions.md",
+    "axe-core": "docs/engineering/tool-evaluations/axe-core.md",
+    "electron": "docs/engineering/tool-evaluations/electron.md",
+    "github/codeql-action": "docs/engineering/tool-evaluations/codeql-action.md",
+    "lefthook": "docs/engineering/tool-evaluations/lefthook.md",
+    "markdownlint-cli2": "docs/engineering/tool-evaluations/markdownlint-cli2.md",
+    "pdfjs-dist": "docs/engineering/tool-evaluations/pdfjs-dist.md",
+    "playwright": "docs/engineering/tool-evaluations/playwright.md",
+    "re2js": "docs/engineering/tool-evaluations/markdownlint-cli2.md",
+    "react": "docs/engineering/tool-evaluations/react.md",
+    "react-dom": "docs/engineering/tool-evaluations/react.md",
+    "release-please": "docs/engineering/tool-evaluations/release-please.md",
+    "secretlint": "docs/engineering/tool-evaluations/secretlint.md",
+    "tar": "docs/engineering/tool-evaluations/electron-forge.md",
+    "typescript": "docs/engineering/tool-evaluations/typescript.md",
+    "vite": "docs/engineering/tool-evaluations/vite.md",
+    "vitest": "docs/engineering/tool-evaluations/vitest.md",
+    "yaml": "docs/engineering/tool-evaluations/yaml.md",
+    "zizmorcore/zizmor-action": "docs/engineering/tool-evaluations/zizmor.md"
+  },
   "node": {
+    "approvedLines": [26, 24],
+    "current": "26.15.0",
     "floor": "24.24.0",
+    "record": "docs/engineering/tool-evaluations/node.md",
     "releases": {
       "24.24.0": {
         "archives": {
@@ -62,68 +114,126 @@
       }
     }
   },
+  "npm": {
+    "approvedLine": 12,
+    "record": "docs/engineering/tool-evaluations/npm-sbom.md",
+    "version": "12.2.2"
+  },
+  "python": {
+    "approvedLine": "3.15",
+    "record": "docs/engineering/tool-evaluations/python.md",
+    "version": "3.15.3"
+  },
   "tools": {
     "actionlint": {
       "platforms": {
+        "darwin-arm64": {
+          "path": "actionlint",
+          "pathTemplate": "actionlint",
+          "sha256": "aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f",
+          "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_darwin_arm64.tar.gz"
+        },
+        "linux-arm64": {
+          "path": "actionlint",
+          "pathTemplate": "actionlint",
+          "sha256": "325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6",
+          "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_arm64.tar.gz"
+        },
         "linux-x64": {
           "path": "actionlint",
+          "pathTemplate": "actionlint",
           "sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8",
           "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz"
+        },
+        "win32-arm64": {
+          "path": "actionlint.exe",
+          "pathTemplate": "actionlint.exe",
+          "sha256": "cadcf7ea4efe3a68728893813643cebe1185e5b1d4be5b96245f65c9a4d5ea41",
+          "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_windows_arm64.zip"
+        },
+        "win32-x64": {
+          "path": "actionlint.exe",
+          "pathTemplate": "actionlint.exe",
+          "sha256": "6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9",
+          "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_windows_amd64.zip"
         }
       },
       "record": "docs/engineering/tool-evaluations/actionlint.md",
+      "repo": "rhysd/actionlint",
       "version": "1.7.12"
     },
     "gh": {
       "platforms": {
         "darwin-arm64": {
           "path": "gh_2.106.0_macOS_arm64/bin/gh",
+          "pathTemplate": "gh_{version}_macOS_arm64/bin/gh",
           "sha256": "22b2b723dfbc69b6022b1b08604ff51c0db5aa8b6774b4ced1a47b8413a995d6",
           "url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_macOS_arm64.zip"
         },
         "linux-arm64": {
           "path": "gh_2.106.0_linux_arm64/bin/gh",
+          "pathTemplate": "gh_{version}_linux_arm64/bin/gh",
           "sha256": "5e8a0c51e1a8345f36bd0b8bb88604b6a5388df16f3ab3e3b9b6d794fa223a67",
           "url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_arm64.tar.gz"
         },
         "linux-x64": {
           "path": "gh_2.106.0_linux_amd64/bin/gh",
+          "pathTemplate": "gh_{version}_linux_amd64/bin/gh",
           "sha256": "a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033",
           "url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_amd64.tar.gz"
         },
         "win32-arm64": {
           "path": "bin/gh.exe",
+          "pathTemplate": "bin/gh.exe",
           "sha256": "6099b15d88eb96b7955050e84bd002432f9572857402d7f342c87cfaeaa83082",
           "url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_windows_arm64.zip"
         },
         "win32-x64": {
           "path": "bin/gh.exe",
+          "pathTemplate": "bin/gh.exe",
           "sha256": "d406f442ca0baa3d3e9c695e9cded1aa48e67dad3294b8947e5ab84f980b4844",
           "url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_windows_amd64.zip"
         }
       },
       "record": "docs/engineering/tool-evaluations/gh.md",
+      "repo": "cli/cli",
       "version": "2.106.0"
     },
     "gitleaks": {
       "platforms": {
         "darwin-arm64": {
           "path": "gitleaks",
+          "pathTemplate": "gitleaks",
           "sha256": "b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5",
           "url": "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_darwin_arm64.tar.gz"
         },
+        "linux-arm64": {
+          "path": "gitleaks",
+          "pathTemplate": "gitleaks",
+          "sha256": "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080",
+          "url": "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_arm64.tar.gz"
+        },
         "linux-x64": {
           "path": "gitleaks",
+          "pathTemplate": "gitleaks",
           "sha256": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
           "url": "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
         },
+        "win32-arm64": {
+          "path": "gitleaks.exe",
+          "pathTemplate": "gitleaks.exe",
+          "sha256": "b95f5e4f5c425cedca7ee203d9afd29597e692c4924a12ed42f970537c72cc0f",
+          "url": "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_windows_arm64.zip"
+        },
         "win32-x64": {
           "path": "gitleaks.exe",
+          "pathTemplate": "gitleaks.exe",
           "sha256": "d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e",
           "url": "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_windows_x64.zip"
         }
       },
       "record": "docs/engineering/tool-evaluations/gitleaks.md",
+      "repo": "gitleaks/gitleaks",
       "version": "8.30.1"
     }
   }

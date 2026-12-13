@@ -1,0 +1,410 @@
+// Offline unit tests for `npm run ci:dependency-gate`
+// (RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081; RFC-0004 REQ-SEC-166; D717a-013, D717a-014, D40ff-008).
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { type GateDeps, runDependencyGate } from '../src/dependency-gate.ts';
+
+const [NOW, OLD_ISO, YOUNG_ISO] = [new Date('2026-12-13T12:00:00Z'), '2026-10-01T00:00:00Z', '2026-12-10T00:00:00Z'];
+const [SHA_OLD, SHA_NEW] = ['1'.repeat(40), '2'.repeat(40)];
+const [ZIZ_OLD, CQL_OLD, CQL_NEW] = ['45d7276c9ca790aabd705e31ca99c6185c3e76dd', '33d7b85da1a04171e211befe2c739303b9a4c066', '4'.repeat(40)];
+const [NPM, GH, RAW] = ['https://registry.npmjs.org', 'https://api.github.com', 'https://raw.githubusercontent.com'];
+const CLEAN_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+const REC = (n: string): string => `docs/engineering/tool-evaluations/${n}.md`;
+const lockJson = (directs: Record<string, string>, pkgs: Record<string, string>): string =>
+  JSON.stringify({
+    lockfileVersion: 3,
+    packages: { '': { devDependencies: directs }, ...Object.fromEntries(Object.entries(pkgs).map(([k, v]) => [`node_modules/${k}`, { version: v }])) },
+  });
+const pack = (name: string, time: Record<string, string>, versions: Record<string, unknown> = {}, repo?: string): MockRoute => ({
+  body: { name, time, versions, ...(repo ? { repository: repo } : {}) },
+});
+const ghsa = (name: string, patched: string, withdrawnAt: string | null = null): MockRoute => ({
+  body: [{ withdrawn_at: withdrawnAt, vulnerabilities: [{ package: { name }, first_patched_version: patched }] }],
+});
+const m = (name: string): { maintainers: Array<{ name: string }> } => ({ maintainers: [{ name }] });
+
+function git(dir: string, args: string[]): string {
+  const r = spawnSync('git', ['-C', dir, '-c', 'core.autocrlf=false', ...args], { env: CLEAN_ENV, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+  return r.stdout.trim();
+}
+
+function baseFiles(): Record<string, string> {
+  const recNames = ['yaml', 'node', 'python', 'npm-sbom', 'gh', 'zizmor', 'codeql-action', 'github-actions'];
+  return {
+    '.node-version': '26.15.0\n',
+    '.python-version': '3.15.3\n',
+    'package.json': JSON.stringify({ name: '@viewsesh/repo', packageManager: 'npm@12.2.2', devDependencies: { yaml: '2.9.0' } }),
+    'package-lock.json': lockJson({ yaml: '2.9.0' }, { yaml: '2.9.0', 'helper-dep': '1.0.0' }),
+    '.github/tool-pins.json': JSON.stringify({
+      schemaVersion: 1,
+      node: { current: '26.15.0', floor: '24.24.0', record: REC('node'), releases: {} },
+      python: { version: '3.15.3', approvedLine: '3.15', record: REC('python') },
+      npm: { version: '12.2.2', approvedLine: 12, record: REC('npm-sbom') },
+      actions: {
+        zizmor: { repo: 'zizmorcore/zizmor-action', sha: ZIZ_OLD, tag: 'v0.8.1', version: '1.32.0', record: REC('zizmor') },
+        codeql: { repo: 'github/codeql-action', sha: CQL_OLD, tag: 'v4.39.3', version: '4.39.3', bundleVersion: '2.27.4', record: REC('codeql-action') },
+      },
+      tools: { gh: { repo: 'cli/cli', version: '2.106.0', record: REC('gh'), platforms: {} } },
+      approvedPackages: {
+        yaml: REC('yaml'),
+        'actions/checkout': REC('github-actions'),
+        'zizmorcore/zizmor-action': REC('zizmor'),
+        'github/codeql-action': REC('codeql-action'),
+      },
+    }),
+    '.github/workflows/ci.yml': `name: ci\non: push\njobs:\n  lint:\n    steps:\n      - uses: actions/checkout@${SHA_OLD}\n      - name: zizmor\n        uses: zizmorcore/zizmor-action@${ZIZ_OLD}\n        with:\n          version: 1.32.0\n      - uses: github/codeql-action/init@${CQL_OLD}\n`,
+    ...Object.fromEntries(recNames.map((n) => [REC(n), '# Record\n\n## Platforms\n\nTested on macOS, Windows, and Linux.\n'])),
+  };
+}
+
+function makeGitRepo(t: test.TestContext, headUpdates: Record<string, string>): { repo: string; base: string; head: string } {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-dep-gate-'));
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true, maxRetries: 5 }));
+  const writeAll = (files: Record<string, string>): void => {
+    for (const [rel, body] of Object.entries(files)) {
+      const abs = path.join(repo, ...rel.split('/'));
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, body, 'utf8');
+    }
+  };
+  git(repo, ['init', '-b', 'main']);
+  git(repo, ['config', 'user.name', 'Test']);
+  git(repo, ['config', 'user.email', 'info@nobul.tech']);
+  writeAll(baseFiles());
+  git(repo, ['add', '.']);
+  git(repo, ['commit', '-m', 'chore: base']);
+  const base = git(repo, ['rev-parse', 'HEAD']);
+  writeAll(headUpdates);
+  git(repo, ['add', '.']);
+  git(repo, ['commit', '-m', 'chore: head']);
+  return { repo, base, head: git(repo, ['rev-parse', 'HEAD']) };
+}
+
+type MockRoute = { status?: number; body?: unknown; headers?: Record<string, string> };
+type Routes = Record<string, MockRoute | ((attempt: number) => MockRoute)>;
+type RepoCtx = { repo: string; base: string; head: string };
+
+function mockDeps(routes: Routes): { deps: GateDeps; calls: string[] } {
+  const calls: string[] = [];
+  const counts = new Map<string, number>();
+  const fetchImpl = (async (input: string | URL | Request): Promise<Response> => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    calls.push(url);
+    const n = counts.get(url) ?? 0;
+    counts.set(url, n + 1);
+    const h = routes[url];
+    const spec = typeof h === 'function' ? h(n) : (h ?? { status: 404, body: { error: 'not found' } });
+    return new Response(typeof spec.body === 'string' ? spec.body : JSON.stringify(spec.body ?? {}), {
+      status: spec.status ?? 200,
+      headers: { 'content-type': 'application/json', ...(spec.headers ?? {}) },
+    });
+  }) as typeof globalThis.fetch;
+  return { deps: { fetch: fetchImpl, now: () => NOW, sleep: async () => {} }, calls };
+}
+const run = (ctx: RepoCtx, routes: Routes, prBody?: string) => runDependencyGate({ ...ctx, prBody }, mockDeps(routes).deps);
+
+test('REQ-BLD-130 fast-paths PRs with zero lockfile or toolchain pin changes using zero network calls', async (t) => {
+  const { deps, calls } = mockDeps({});
+  const res = await runDependencyGate(makeGitRepo(t, { 'README.md': 'hello\n' }), deps);
+  assert.equal(res.exitCode, 0);
+  assert.deepEqual(calls, []);
+});
+
+test('REQ-BLD-130 and REQ-SEC-166 pass approved direct npm update that is at least 30 days old', async (t) => {
+  const ctx = makeGitRepo(t, {
+    'package.json': JSON.stringify({ name: '@viewsesh/repo', packageManager: 'npm@12.2.2', devDependencies: { yaml: '2.9.1' } }),
+    'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1', 'helper-dep': '1.0.0' }),
+  });
+  const res = await runDependencyGate(ctx, mockDeps({ [`${NPM}/yaml`]: pack('yaml', { '2.9.0': OLD_ISO, '2.9.1': OLD_ISO }) }).deps);
+  assert.equal(res.exitCode, 0);
+  assert.equal(res.checkedNpm, 1);
+});
+
+test('REQ-SEC-166 fails closed on unknown npm package or direct package missing from approvedPackages', async (t) => {
+  const ctx = makeGitRepo(t, {
+    'package.json': JSON.stringify({
+      name: '@viewsesh/repo',
+      packageManager: 'npm@12.2.2',
+      devDependencies: { yaml: '2.9.0', 'ghost-pkg': '1.0.0', 'unapproved-pkg': '1.0.0' },
+    }),
+    'package-lock.json': lockJson(
+      { yaml: '2.9.0', 'ghost-pkg': '1.0.0', 'unapproved-pkg': '1.0.0' },
+      { yaml: '2.9.0', 'ghost-pkg': '1.0.0', 'unapproved-pkg': '1.0.0' },
+    ),
+  });
+  const { deps } = mockDeps({ [`${NPM}/ghost-pkg`]: { status: 404 }, [`${NPM}/unapproved-pkg`]: pack('unapproved-pkg', { '1.0.0': OLD_ISO }) });
+  const res = await runDependencyGate(ctx, deps);
+  assert.equal(res.exitCode, 1);
+  assert.ok(res.violations.some((v) => v.includes('ghost-pkg')));
+  assert.ok(res.violations.some((v) => v.includes('unapproved-pkg') && v.includes('approvedPackages')));
+});
+
+test('REQ-BLD-081 fails when record omits an OS, lacks Platforms heading, or traverses outside tool-evaluations', async (t) => {
+  const { deps } = mockDeps({ [`${NPM}/yaml`]: pack('yaml', { '2.9.1': OLD_ISO }) });
+  const r1 = await runDependencyGate(
+    makeGitRepo(t, { [REC('yaml')]: '# y\n\n## Platforms\n\nmacOS and Linux.\n', 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1' }) }),
+    deps,
+  );
+  assert.equal(r1.exitCode, 1);
+  assert.ok(r1.violations.some((v) => v.includes('yaml') && /Platforms/i.test(v) && /Windows/i.test(v)));
+
+  const r2 = await runDependencyGate(
+    makeGitRepo(t, { [REC('yaml')]: '# y\n\nNo section.\n', 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1' }) }),
+    deps,
+  );
+  assert.equal(r2.exitCode, 1);
+  assert.ok(r2.violations.some((v) => v.includes('yaml') && /Platforms missing/i.test(v)));
+
+  const pins = JSON.parse(baseFiles()['.github/tool-pins.json']) as { approvedPackages: Record<string, string> };
+  pins.approvedPackages.yaml = '../README.md';
+  const r3 = await runDependencyGate(
+    makeGitRepo(t, { '.github/tool-pins.json': JSON.stringify(pins), 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1' }) }),
+    deps,
+  );
+  assert.equal(r3.exitCode, 1);
+  assert.ok(r3.violations.some((v) => v.includes('../README.md')));
+});
+
+test('REQ-SEC-166 rejects young npm update without advisory and rejects unapproved young transitive in v0.0', async (t) => {
+  const ctx = makeGitRepo(t, { 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1', 'helper-dep': '1.0.1' }) });
+  const { deps } = mockDeps({
+    [`${NPM}/yaml`]: pack('yaml', { '2.9.0': OLD_ISO, '2.9.1': YOUNG_ISO }, { '2.9.0': m('alice'), '2.9.1': m('alice') }),
+    [`${NPM}/helper-dep`]: pack('helper-dep', { '1.0.0': OLD_ISO, '1.0.1': YOUNG_ISO }),
+    [`${GH}/advisories?ecosystem=npm&affects=yaml`]: { body: [] },
+    'https://api.osv.dev/v1/query': { body: {} },
+  });
+  const res = await runDependencyGate(ctx, deps);
+  assert.equal(res.exitCode, 1);
+  assert.ok(res.violations.some((v) => v.includes('yaml') && v.includes('2027-01-09T00:00:00.000Z') && v.includes('--min-release-age-exclude=yaml')));
+  assert.ok(res.violations.some((v) => v.includes('helper-dep') && /transitive/i.test(v) && v.includes('D717a-014')));
+});
+
+test('REQ-SEC-166 allows young approved patch under D7141-070 via OIDC trustedPublisher and non-withdrawn GHSA', async (t) => {
+  const ctx = makeGitRepo(t, { 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1' }) });
+  const { deps } = mockDeps({
+    [`${NPM}/yaml`]: pack(
+      'yaml',
+      { '2.9.0': OLD_ISO, '2.9.1': YOUNG_ISO },
+      { '2.9.0': m('alice'), '2.9.1': { _npmUser: { trustedPublisher: { id: 'gh' } }, ...m('bob') } },
+    ),
+    [`${GH}/advisories?ecosystem=npm&affects=yaml`]: ghsa('yaml', '2.9.1'),
+  });
+  assert.equal((await runDependencyGate(ctx, deps)).exitCode, 0);
+});
+
+test('REQ-BLD-130 independently rejects withdrawn advisory, historical patched advisory, unverified publisher, and major bump', async (t) => {
+  const patchCtx = makeGitRepo(t, { 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1' }) });
+  const sameMaint = pack('yaml', { '2.9.0': OLD_ISO, '2.9.1': YOUNG_ISO }, { '2.9.0': m('alice'), '2.9.1': m('alice') }, 'https://github.com/eemeli/yaml');
+  const rWithdrawn = await run(patchCtx, {
+    [`${NPM}/yaml`]: sameMaint,
+    [`${GH}/advisories?ecosystem=npm&affects=yaml`]: ghsa('yaml', '2.9.1', '2026-12-11T00:00:00Z'),
+    [`${GH}/repos/eemeli/yaml/security-advisories`]: {
+      body: [{ withdrawn_at: null, state: 'published', vulnerabilities: [{ first_patched_version: '2.8.0' }] }],
+    },
+    'https://api.osv.dev/v1/query': { body: {} },
+  });
+  assert.equal(rWithdrawn.exitCode, 1);
+  assert.ok(rWithdrawn.violations.some((v) => v.includes('yaml') && /advisory/i.test(v)));
+
+  const rHist = await run(patchCtx, {
+    [`${NPM}/yaml`]: sameMaint,
+    [`${GH}/advisories?ecosystem=npm&affects=yaml`]: ghsa('yaml', '2.9.0'),
+    [`${GH}/repos/eemeli/yaml/security-advisories`]: { body: [] },
+    'https://api.osv.dev/v1/query': { body: {} },
+  });
+  assert.equal(rHist.exitCode, 1);
+  assert.ok(rHist.violations.some((v) => v.includes('yaml') && /advisory/i.test(v)));
+
+  const rPub = await run(patchCtx, {
+    [`${NPM}/yaml`]: pack('yaml', { '2.9.0': OLD_ISO, '2.9.1': YOUNG_ISO }, { '2.9.0': m('alice'), '2.9.1': m('stranger') }),
+  });
+  assert.equal(rPub.exitCode, 1);
+  assert.ok(rPub.violations.some((v) => v.includes('yaml') && /publisher/i.test(v)));
+
+  const majorCtx = makeGitRepo(t, { 'package-lock.json': lockJson({ yaml: '3.0.0' }, { yaml: '3.0.0' }) });
+  const rMaj = await run(majorCtx, { [`${NPM}/yaml`]: pack('yaml', { '2.9.0': OLD_ISO, '3.0.0': YOUNG_ISO }, { '2.9.0': m('alice'), '3.0.0': m('alice') }) });
+  assert.equal(rMaj.exitCode, 1);
+  assert.ok(rMaj.violations.some((v) => v.includes('yaml') && /major/i.test(v)));
+});
+
+test('REQ-SEC-166 rejects nested duplicate young transitive and missing or non-exact lockfile version', async (t) => {
+  const ctx = makeGitRepo(t, {
+    'package-lock.json': JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        '': { devDependencies: { yaml: '2.9.0' } },
+        'node_modules/yaml': { version: '2.9.0' },
+        'node_modules/a/node_modules/helper-dep': { version: '1.0.1' },
+        'node_modules/helper-dep': { version: '1.0.0' },
+        'node_modules/unpinned-dep': {},
+      },
+    }),
+  });
+  const res = await runDependencyGate(ctx, mockDeps({ [`${NPM}/helper-dep`]: pack('helper-dep', { '1.0.0': OLD_ISO, '1.0.1': YOUNG_ISO }) }).deps);
+  assert.equal(res.exitCode, 1);
+  assert.ok(res.violations.some((v) => v.includes('helper-dep@1.0.1') && v.includes('D717a-014')));
+  assert.ok(res.violations.some((v) => v.includes('unpinned-dep') && /non-exact/i.test(v)));
+});
+
+test('REQ-BLD-130 retries upstream API errors three times then exits 2 fail closed naming endpoint and HTTP status', async (t) => {
+  const ctx = makeGitRepo(t, { 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1' }) });
+  let attempts = 0;
+  const { deps } = mockDeps({
+    [`${NPM}/yaml`]: () => {
+      attempts += 1;
+      return { status: 503, body: { error: 'unavailable' } };
+    },
+  });
+  const res = await runDependencyGate(ctx, deps);
+  assert.equal(attempts, 4);
+  assert.equal(res.exitCode, 2);
+  assert.ok(res.violations.some((v) => v.includes(`${NPM}/yaml`) && v.includes('503')));
+});
+
+test('REQ-BLD-131 rejects untagged Action commit and passes peeled tagged Release at least 30 days old', async (t) => {
+  const ctx = makeGitRepo(t, { '.github/workflows/ci.yml': baseFiles()['.github/workflows/ci.yml'].replace(SHA_OLD, SHA_NEW) });
+  const r1 = await run(ctx, { [`${GH}/repos/actions/checkout/tags?per_page=100`]: { body: [{ name: 'v7.0.1', commit: { sha: SHA_OLD } }] } });
+  assert.equal(r1.exitCode, 1);
+  assert.ok(r1.violations.some((v) => v.includes('actions/checkout') && /untagged/i.test(v)));
+  const r2 = await run(ctx, {
+    [`${GH}/repos/actions/checkout/tags?per_page=100`]: { body: [{ name: 'v7.0.2', commit: { sha: SHA_NEW } }] },
+    [`${GH}/repos/actions/checkout/releases/tags/v7.0.2`]: { body: { published_at: OLD_ISO } },
+  });
+  assert.equal(r2.exitCode, 0);
+  assert.equal(r2.checkedPins, 1);
+});
+
+test('REQ-BLD-131 enforces codeql-action bundleVersion max age and zizmor-action support/locks compatibility plus max pypi age', async (t) => {
+  const cql = makeGitRepo(t, { '.github/workflows/ci.yml': baseFiles()['.github/workflows/ci.yml'].replace(CQL_OLD, CQL_NEW) });
+  const rCql = await run(cql, {
+    [`${GH}/repos/github/codeql-action/tags?per_page=100`]: { body: [{ name: 'v4.39.4', commit: { sha: CQL_NEW } }] },
+    [`${GH}/repos/github/codeql-action/releases/tags/v4.39.4`]: { body: { published_at: OLD_ISO } },
+    [`${RAW}/github/codeql-action/${CQL_NEW}/src/defaults.json`]: { body: { bundleVersion: '2.28.0' } },
+    [`${GH}/repos/github/codeql-action/releases/tags/codeql-bundle-v2.28.0`]: { body: { published_at: YOUNG_ISO } },
+    [`${GH}/repos/github/codeql-action/security-advisories`]: { body: [] },
+  });
+  assert.equal(rCql.exitCode, 1);
+  assert.ok(rCql.violations.some((v) => v.includes('github/codeql-action') && v.includes('2.28.0')));
+
+  const ziz = makeGitRepo(t, {
+    '.github/workflows/ci.yml': `name: ci\non: push\njobs:\n  lint:\n    steps:\n      - name: zizmor\n        uses: zizmorcore/zizmor-action@${ZIZ_OLD}\n        with:\n          version: 1.33.0\n`,
+  });
+  const zizBase: Routes = {
+    [`${GH}/repos/zizmorcore/zizmor-action/tags?per_page=100`]: { body: [{ name: 'v0.8.1', commit: { sha: ZIZ_OLD } }] },
+    [`${GH}/repos/zizmorcore/zizmor-action/releases/tags/v0.8.1`]: { body: { published_at: OLD_ISO } },
+  };
+  const rLock = await run(ziz, {
+    ...zizBase,
+    [`${GH}/repos/zizmorcore/zizmor-action/contents/support/locks?ref=${ZIZ_OLD}`]: { body: [{ name: 'zizmor-1.32.0.txt' }] },
+  });
+  assert.equal(rLock.exitCode, 1);
+  assert.ok(rLock.violations.some((v) => v.includes('zizmor') && /support\/locks/i.test(v)));
+
+  const rPypi = await run(ziz, {
+    ...zizBase,
+    [`${GH}/repos/zizmorcore/zizmor-action/contents/support/locks?ref=${ZIZ_OLD}`]: { body: [{ name: 'zizmor-1.33.0.txt' }] },
+    'https://pypi.org/pypi/zizmor/1.33.0/json': { body: { urls: [{ upload_time_iso_8601: YOUNG_ISO }] } },
+    [`${GH}/repos/zizmorcore/zizmor-action/security-advisories`]: { body: [] },
+  });
+  assert.equal(rPypi.exitCode, 1);
+  assert.ok(rPypi.violations.some((v) => v.includes('zizmor') && v.includes('1.33.0')));
+});
+
+test('REQ-BLD-131 enforces Node max(index.json 23:59:59Z, published_at), Python max(tagger, python.org), npm packument time, and CLI Release age', async (t) => {
+  const pins = JSON.parse(baseFiles()['.github/tool-pins.json']) as {
+    node: { current: string };
+    python: { version: string };
+    npm: { version: string };
+    tools: { gh: { version: string } };
+  };
+  [pins.node.current, pins.python.version, pins.npm.version, pins.tools.gh.version] = ['26.15.1', '3.15.4', '12.2.3', '2.106.1'];
+  const ctx = makeGitRepo(t, {
+    '.node-version': '26.15.1\n',
+    '.python-version': '3.15.4\n',
+    'package.json': JSON.stringify({ name: '@viewsesh/repo', packageManager: 'npm@12.2.3', devDependencies: { yaml: '2.9.0' } }),
+    '.github/tool-pins.json': JSON.stringify(pins),
+  });
+  const { deps } = mockDeps({
+    'https://nodejs.org/dist/index.json': { body: [{ version: 'v26.15.1', date: '2026-12-10', security: false }] },
+    [`${GH}/repos/nodejs/node/releases/tags/v26.15.1`]: { body: { published_at: OLD_ISO } },
+    [`${GH}/repos/nodejs/node/security-advisories`]: { body: [] },
+    [`${GH}/repos/python/cpython/git/ref/tags/v3.15.4`]: { body: { object: { type: 'tag', url: `${GH}/repos/python/cpython/git/tags/t1` } } },
+    [`${GH}/repos/python/cpython/git/tags/t1`]: { body: { tagger: { date: OLD_ISO } } },
+    'https://www.python.org/api/v2/downloads/release/?name=Python+3.15.4': { body: [{ name: 'Python 3.15.4', release_date: '2026-12-10T00:00:00Z' }] },
+    [`${NPM}/npm`]: pack('npm', { '12.2.2': OLD_ISO, '12.2.3': YOUNG_ISO }),
+    [`${GH}/advisories?ecosystem=npm&affects=npm`]: { body: [] },
+    'https://api.osv.dev/v1/query': { body: {} },
+    [`${GH}/repos/cli/cli/releases/tags/v2.106.1`]: { body: { published_at: YOUNG_ISO } },
+    [`${GH}/repos/cli/cli/security-advisories`]: { body: [] },
+  });
+  const res = await runDependencyGate(ctx, deps);
+  assert.equal(res.exitCode, 1);
+  assert.ok(res.violations.some((v) => v.includes('node') && v.includes('26.15.1') && v.includes('2026-12-10T23:59:59.000Z')));
+  assert.ok(res.violations.some((v) => v.includes('python') && v.includes('3.15.4')));
+  assert.ok(res.violations.some((v) => v.includes('npm') && v.includes('12.2.3')));
+  assert.ok(res.violations.some((v) => v.includes('gh') && v.includes('2.106.1')));
+});
+
+test('REQ-BLD-130 allows young approved patch via prior-version maintainers overlap and OSV or cited release notes', async (t) => {
+  const ctx = makeGitRepo(t, { 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1' }) });
+  const yPack = pack('yaml', { '2.9.0': OLD_ISO, '2.9.1': YOUNG_ISO }, { '2.9.0': m('alice'), '2.9.1': m('alice') });
+  const rOsv = await run(ctx, {
+    [`${NPM}/yaml`]: yPack,
+    [`${GH}/advisories?ecosystem=npm&affects=yaml`]: { body: [] },
+    'https://api.osv.dev/v1/query': { body: { vulns: [{ id: 'OSV-2026-1', affected: [{ ranges: [{ events: [{ fixed: '2.9.1' }] }] }] }] } },
+  });
+  assert.equal(rOsv.exitCode, 0);
+  const rNotes = await run(
+    ctx,
+    { [`${NPM}/yaml`]: yPack, [`${GH}/advisories?ecosystem=npm&affects=yaml`]: { body: [] }, 'https://api.osv.dev/v1/query': { body: {} } },
+    'Security fix for yaml 2.9.1 per release notes https://github.com/eemeli/yaml/releases/tag/v2.9.1 (CVE-2026-9999).',
+  );
+  assert.equal(rNotes.exitCode, 0);
+});
+
+test('REQ-BLD-131 rejects unmapped Action pin, missing Node timestamp, and young Action major bump while allowing young Node security release', async (t) => {
+  const rUnmap = await run(
+    makeGitRepo(t, { '.github/workflows/ci.yml': `${baseFiles()['.github/workflows/ci.yml']}      - uses: evil/action@${SHA_NEW}\n` }),
+    {},
+  );
+  assert.equal(rUnmap.exitCode, 1);
+  assert.ok(rUnmap.violations.some((v) => v.includes('evil/action') && v.includes('tool-pins.json')));
+
+  const nodeSec = makeGitRepo(t, { '.node-version': '26.15.1\n' });
+  const rSec = await run(
+    nodeSec,
+    {
+      'https://nodejs.org/dist/index.json': { body: [{ version: 'v26.15.1', date: '2026-12-10', security: true }] },
+      [`${GH}/repos/nodejs/node/releases/tags/v26.15.1`]: { body: { published_at: YOUNG_ISO } },
+    },
+    'Node 26.15.1 security release https://nodejs.org/en/blog/vulnerability/december-2026-security-releases',
+  );
+  assert.equal(rSec.exitCode, 0);
+
+  const rMiss = await run(nodeSec, { 'https://nodejs.org/dist/index.json': { body: [{ version: 'v26.15.1', date: '2026-10-01' }] } });
+  assert.equal(rMiss.exitCode, 1);
+
+  const actMaj = makeGitRepo(t, { '.github/workflows/ci.yml': baseFiles()['.github/workflows/ci.yml'].replace(SHA_OLD, SHA_NEW) });
+  const rMaj = await run(
+    actMaj,
+    {
+      [`${GH}/repos/actions/checkout/tags?per_page=100`]: {
+        body: [
+          { name: 'v8', commit: { sha: SHA_NEW } },
+          { name: 'v8.0.0', commit: { sha: SHA_NEW } },
+          { name: 'v7.0.1', commit: { sha: SHA_OLD } },
+        ],
+      },
+      [`${GH}/repos/actions/checkout/releases/tags/v8.0.0`]: { body: { published_at: YOUNG_ISO } },
+      [`${GH}/repos/actions/checkout/releases/tags/v7.0.1`]: { body: { published_at: OLD_ISO } },
+    },
+    'actions/checkout v8.0.0 security https://github.com/actions/checkout/releases/tag/v8.0.0',
+  );
+  assert.equal(rMaj.exitCode, 1);
+});
