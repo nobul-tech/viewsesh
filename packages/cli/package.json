@@ -1,0 +1,21 @@
+{
+  "name": "@viewsesh/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "viewsesh": "./src/bin.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=24.24.0"
+  },
+  "dependencies": {
+    "@viewsesh/core": "0.0.0"
+  }
+}
