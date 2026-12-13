@@ -7,6 +7,8 @@
 .scratch/
 .aitools/
 harvesting/
+# Local test-first hook bypasses (RFC-0005 REQ-HRN-063)
+.test-first-bypass
 
 # Real data and anything derived from it (D7141-010, D7141-014)
 /corpus/

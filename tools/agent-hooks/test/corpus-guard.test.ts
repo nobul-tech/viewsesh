@@ -805,3 +805,30 @@ test('REQ-HRN-039 hook messages never contain the blocked content', () => {
   assert.ok(!r.stderr.includes(secretish));
   assert.ok(!r.stdout.includes(secretish));
 });
+
+test('REQ-HRN-026 corpus-guard inspects camelCase edits[].newString and lists --via claude|cursor|agy in USAGE', () => {
+  const root = hookRoot();
+  const camelEdits = JSON.stringify({
+    hookEventName: 'PreToolUse',
+    workspaceRoot: root,
+    toolName: 'MultiEdit',
+    toolInput: { filePath: 'src/camel.ts', edits: [{ oldString: 'a', newString: ccLine() }] },
+  });
+  const res = runHook(camelEdits, {});
+  assert.equal(res.exitCode, 2, 'camelCase edits[].newString must block transcript-shaped content');
+  assert.equal(JSON.parse(res.stdout).permission, 'deny');
+  assert.match(res.stderr, /REQ-HRN-007/);
+
+  const helpOut: string[] = [];
+  const helpErr: string[] = [];
+  const code = main(
+    ['--help'],
+    {},
+    () => '',
+    (s) => void helpOut.push(s),
+    (s) => void helpErr.push(s),
+  );
+  assert.equal(code, 0);
+  assert.equal(helpErr.join(''), '');
+  assert.match(helpOut.join(''), /--via claude\|cursor\|agy/);
+});

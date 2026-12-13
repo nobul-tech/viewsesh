@@ -20,19 +20,21 @@
       "id": "F-HRN-003",
       "title": "Corpus guard hook",
       "requirements": ["REQ-HRN-007", "REQ-HRN-011", "REQ-HRN-012"],
-      "status": "failing",
-      "tests": ["tools/agent-hooks/test/corpus-guard.test.ts"]
+      "status": "passing",
+      "tests": ["tools/agent-hooks/test/corpus-guard.test.ts"],
+      "note": "Wired across Claude Code, Cursor and Antigravity (PR #90, 4df6080); all corpus-guard hook tests pass."
     },
     {
       "id": "F-HRN-004",
       "title": "Format, stop-check and session-context hooks",
       "requirements": ["REQ-HRN-008", "REQ-HRN-009", "REQ-HRN-010", "REQ-HRN-011", "REQ-HRN-012", "REQ-HRN-025", "REQ-HRN-026", "REQ-HRN-028", "REQ-HRN-044"],
-      "status": "failing",
+      "status": "passing",
       "tests": [
         "tools/agent-hooks/test/format-on-edit.test.ts",
         "tools/agent-hooks/test/check-on-stop.test.ts",
         "tools/agent-hooks/test/session-context.test.ts"
-      ]
+      ],
+      "note": "Implemented in PR #84 (74486f9) and wired across Claude Code, Cursor and Antigravity in PR #90 (4df6080); all three hook suites pass."
     },
     {
       "id": "F-HRN-005",
@@ -40,7 +42,7 @@
       "requirements": ["REQ-HRN-013", "REQ-HRN-014", "REQ-HRN-016"],
       "status": "failing",
       "tests": ["tools/md-lint/test/lint-md.test.ts", "tools/md-lint/test/dupes.test.ts", "tools/md-lint/test/pr-review-check.test.ts"],
-      "note": "All three listed unit test files pass on main (40d4c9d); stays failing until repository Markdown passes npm run lint:md and .github/workflows/ci.yml wires npm run ci:doc-review."
+      "note": "All three listed unit test files pass and .github/workflows/pr.yml wires npm run ci:doc-review (PR #86, 9b0c4f1); stays failing until repository Markdown passes npm run lint:md and lint:dupes."
     },
     {
       "id": "F-HRN-006",
@@ -153,9 +155,120 @@
       "id": "F-HRN-016",
       "title": "Plain, positive agent instruction check (npm run lint:instructions; RFC-0005 REQ-HRN-067)",
       "requirements": ["REQ-HRN-067"],
-      "status": "failing",
-      "note": "tools/md-lint/test/instructions.test.ts passes and npm run lint:instructions exits 0 with 0 findings across all 32 checked files after remediating agents/prompts/doc-reviewer.md; stays failing until package.json check wires npm run lint:instructions.",
+      "status": "passing",
+      "note": "tools/md-lint/test/instructions.test.ts passes, package.json check wires npm run lint:instructions (PR #86, 9b0c4f1), and live lint:instructions exits 0 across all checked agent-facing files.",
       "tests": ["tools/md-lint/test/instructions.test.ts"]
+    },
+    {
+      "id": "F-HRN-046",
+      "title": "Area rules, hard-rules.json, REVIEW.md, rule-checks.md and .gitattributes generation (RFC-0005)",
+      "requirements": [
+        "REQ-HRN-046",
+        "REQ-HRN-047",
+        "REQ-HRN-048",
+        "REQ-HRN-049",
+        "REQ-HRN-050",
+        "REQ-HRN-051",
+        "REQ-HRN-052",
+        "REQ-HRN-066",
+        "REQ-HRN-069",
+        "REQ-HRN-261"
+      ],
+      "status": "passing",
+      "note": "All 10 area-rule, hard-rule, REVIEW.md, rule-checks.md and .gitattributes requirements are implemented in tools/agent-sync and verified by tools/agent-sync/test/sync.test.ts and npm run agents:sync -- --check.",
+      "tests": ["tools/agent-sync/test/sync.test.ts"]
+    },
+    {
+      "id": "F-HRN-053",
+      "title": "Code reviewer base-commit rules, prompt, profile loading and rules-change reporting (RFC-0005)",
+      "requirements": ["REQ-HRN-053", "REQ-HRN-068", "REQ-HRN-266", "REQ-HRN-267"],
+      "status": "failing",
+      "note": "Targeted for v0.0 (RFC-0005, RFC-0014); requires behavioural and integration evaluation harness (tools/harness-eval).",
+      "tests": ["tools/harness-eval/test/integration/code-reviewer-base.test.ts"]
+    },
+    {
+      "id": "F-HRN-057",
+      "title": "Root AGENTS.md links every file printed by session-context (RFC-0005)",
+      "requirements": ["REQ-HRN-057"],
+      "status": "failing",
+      "note": "Targeted for v0.0 (RFC-0005); awaits tools/agent-sync/test/guides.test.ts and linking docs/engineering/context-profiles.md from root AGENTS.md.",
+      "tests": ["tools/agent-sync/test/guides.test.ts"]
+    },
+    {
+      "id": "F-HRN-058",
+      "title": "Repository skills generation and required verify and tdd skills (RFC-0005)",
+      "requirements": ["REQ-HRN-058", "REQ-HRN-059"],
+      "status": "passing",
+      "note": "agents/skills/{verify,tdd}/SKILL.md exist and tools/agent-sync generates .claude/skills/, .cursor/skills/ and .agents/skills/, verified by tools/agent-sync/test/sync.test.ts.",
+      "tests": ["tools/agent-sync/test/sync.test.ts"]
+    },
+    {
+      "id": "F-HRN-060",
+      "title": "Branch verification script npm run verify and test-first log reporting (RFC-0005)",
+      "requirements": ["REQ-HRN-060", "REQ-HRN-065"],
+      "status": "failing",
+      "note": "Targeted for v0.0 (RFC-0005); awaits npm run verify script and integration tests.",
+      "tests": ["tools/ci/test/verify.test.ts"]
+    },
+    {
+      "id": "F-HRN-061",
+      "title": "Test-first hook: observe and enforce modes, shell write detection, bypasses and sanitized logging (RFC-0005)",
+      "requirements": ["REQ-HRN-061", "REQ-HRN-062", "REQ-HRN-063", "REQ-HRN-064"],
+      "status": "passing",
+      "note": "test-first hook is wired in Claude Code, Cursor and Antigravity, defaults to observe when agents/gate-modes.json is absent at the merge base (REQ-HRN-062), and passes both listed suites.",
+      "tests": ["tools/agent-hooks/test/test-first.test.ts", "tools/repo-check/test/harness-hooks.test.ts"]
+    },
+    {
+      "id": "F-HRN-104",
+      "title": "Pull request provenance check: Depends on and full Agent-Session (RFC-0007)",
+      "requirements": ["REQ-HRN-104"],
+      "status": "passing",
+      "note": "npm run ci:pr-provenance is implemented in tools/ci/src/pr-metadata.ts, wired in .github/workflows/pr.yml (pr-provenance job), and verified by both listed suites.",
+      "tests": ["tools/ci/test/pr-metadata.test.ts", "tools/repo-check/test/workflows.test.ts"]
+    },
+    {
+      "id": "F-HRN-250",
+      "title": "Context profiles and generated docs/engineering/context-profiles.md (RFC-0005)",
+      "requirements": ["REQ-HRN-250", "REQ-HRN-251", "REQ-HRN-252", "REQ-HRN-253", "REQ-HRN-254"],
+      "status": "passing",
+      "note": "All 7 profiles under agents/profiles/ and generated docs/engineering/context-profiles.md pass budget and cross-reference checks in tools/agent-sync/test/sync.test.ts and npm run agents:sync -- --check.",
+      "tests": ["tools/agent-sync/test/sync.test.ts"]
+    },
+    {
+      "id": "F-HRN-255",
+      "title": "Subagent context hook and session-context context-profile facts (RFC-0005)",
+      "requirements": ["REQ-HRN-056", "REQ-HRN-255", "REQ-HRN-256"],
+      "status": "passing",
+      "note": "subagent-context and session-context hooks implement profile routing, facts-only output and size caps, wired across harnesses and verified by all three listed suites.",
+      "tests": [
+        "tools/agent-hooks/test/subagent-context.test.ts",
+        "tools/agent-hooks/test/session-context.test.ts",
+        "tools/repo-check/test/harness-hooks.test.ts"
+      ]
+    },
+    {
+      "id": "F-HRN-258",
+      "title": "Generated RFC summary index docs/engineering/rfc-summary.md (RFC-0005)",
+      "requirements": ["REQ-HRN-258", "REQ-HRN-259", "REQ-HRN-260"],
+      "status": "passing",
+      "note": "docs/engineering/rfc-summary.md generation, schema and size-cap checks pass in tools/agent-sync/test/sync.test.ts and npm run agents:sync -- --check.",
+      "tests": ["tools/agent-sync/test/sync.test.ts"]
+    },
+    {
+      "id": "F-HRN-262",
+      "title": "Gate decisions configuration agents/gate-modes.json and npm run gates:review (RFC-0005)",
+      "requirements": ["REQ-HRN-262", "REQ-HRN-263", "REQ-HRN-264"],
+      "status": "failing",
+      "note": "Targeted for v0.0 (RFC-0005); awaits agents/gate-modes.json, its agents:sync validation (REQ-HRN-262) and tools/agent-gates (REQ-HRN-263, REQ-HRN-264).",
+      "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-gates/test/gates-review.test.ts"]
+    },
+    {
+      "id": "F-HRN-278",
+      "title": "Compliance verifier PR-body CI gate for governed files (RFC-0005)",
+      "requirements": ["REQ-HRN-278"],
+      "status": "passing",
+      "note": "npm run ci:doc-review enforces compliance-verifier.md VERDICT: pass on PRs touching governed paths and is wired in .github/workflows/pr.yml (doc-review job), verified by both listed suites.",
+      "tests": ["tools/md-lint/test/pr-review-check.test.ts", "tools/repo-check/test/workflows.test.ts"]
     },
     {
       "id": "F-SEC-150",
@@ -176,8 +289,9 @@
       "id": "F-SEC-152",
       "title": "Workflow lint: Actions pinned by SHA, fork jobs read-only, no pull_request_target checkout",
       "requirements": ["REQ-SEC-152"],
-      "status": "failing",
-      "tests": ["tools/ci/test/workflow-lint.test.ts"]
+      "status": "passing",
+      "note": "ci.yml runs pinned zizmor and ci:workflow-lint; all Actions across .github/workflows/ and .github/actions/ are SHA-pinned and verified by both listed suites.",
+      "tests": ["tools/ci/test/workflow-lint.test.ts", "tools/repo-check/test/workflows.test.ts"]
     },
     {
       "id": "F-SEC-153",
@@ -322,7 +436,8 @@
       "id": "F-BLD-001",
       "title": "Workspaces: npm workspaces, one lockfile, package boundaries, private workspaces and their names, bootstrap-only scripts/, LF line endings (RFC-0008)",
       "requirements": ["REQ-BLD-001", "REQ-BLD-002", "REQ-BLD-003", "REQ-BLD-004", "REQ-BLD-005", "REQ-BLD-007", "REQ-BLD-074"],
-      "status": "failing",
+      "status": "passing",
+      "note": "Both workspace and line-ending checks test synthetic fixtures and the live repository, and pass in npm run check and npm test across Linux, macOS and Windows.",
       "tests": ["tools/repo-check/test/workspaces.test.ts", "tools/repo-check/test/line-endings.test.ts"]
     },
     {
@@ -387,7 +502,7 @@
       "title": "Test-first gates: red-first, test-integrity, features-diff and features:check (RFC-0008)",
       "requirements": ["REQ-BLD-043", "REQ-BLD-044", "REQ-BLD-045", "REQ-BLD-046", "REQ-BLD-047", "REQ-BLD-048", "REQ-BLD-049"],
       "status": "failing",
-      "note": "All four listed test suites pass on main (8ae7489, 17d9b72) and npm run features:check runs in npm run check; stays failing until package.json and .github/workflows/pr.yml wire ci:red-first, ci:test-integrity and ci:features-diff.",
+      "note": "All four listed test suites pass and package.json + .github/workflows/pr.yml wire ci:red-first, ci:test-integrity, ci:features-diff and features:check; stays failing because REQ-BLD-044 requires posting red/green commits in a pull request comment while pr.yml red-first holds read-only permissions per REQ-SEC-160.",
       "tests": [
         "tools/ci/test/red-first.test.ts",
         "tools/ci/test/test-integrity.test.ts",
@@ -418,8 +533,9 @@
       "id": "F-BLD-056",
       "title": "Rulesets and repository settings: committed rulesets, repo:settings and its --check (RFC-0008)",
       "requirements": ["REQ-BLD-056", "REQ-BLD-057", "REQ-BLD-058"],
-      "status": "failing",
-      "tests": ["tools/repo-check/test/rulesets.test.ts", "tools/repo-settings/test/repo-settings.test.ts"]
+      "status": "passing",
+      "note": ".github/rulesets/{main,tags}.json, .github/settings.json and @viewsesh/repo-settings landed in PR #83 (815f0a8) and were applied live with zero drift (D717a-004); all three requirements are verified by repo-settings.test.ts.",
+      "tests": ["tools/repo-settings/test/repo-settings.test.ts"]
     },
     {
       "id": "F-BLD-059",
@@ -476,7 +592,7 @@
       "title": "Bootstrap scripts: Node release check, then npm ci and the smoke test (RFC-0008)",
       "requirements": ["REQ-BLD-071", "REQ-BLD-072"],
       "status": "passing",
-      "note": "scripts/bootstrap.sh and scripts/bootstrap.ps1 landed in PR #73 (d1af071) with passing cross-platform integration tests; platforms.yml bootstrap job wiring tracks under F-BLD-050.",
+      "note": "scripts/bootstrap.sh and scripts/bootstrap.ps1 landed in PR #73 (d1af071) and platforms.yml wired the cross-platform bootstrap job in PR #86 (9b0c4f1).",
       "tests": ["tools/repo-check/test/integration/bootstrap.test.ts", "tools/repo-check/test/workflows.test.ts"]
     },
     {
@@ -532,6 +648,30 @@
         "tools/repo-check/test/pins.test.ts",
         "tools/ci/test/pin-bump.test.ts"
       ]
+    },
+    {
+      "id": "F-BLD-097",
+      "title": "Code reviewer test-integrity and oracle-independence behavioural checks (RFC-0008)",
+      "requirements": ["REQ-BLD-097", "REQ-BLD-098"],
+      "status": "failing",
+      "note": "Targeted for v0.0 (RFC-0008, RFC-0014); requires behavioural evaluation cases in tools/harness-eval.",
+      "tests": ["tools/harness-eval/test/integration/code-reviewer-tests.test.ts"]
+    },
+    {
+      "id": "F-BLD-099",
+      "title": "Mutation testing gate: npm run mutation, tier-3 survivor enforcement and nightly full run (RFC-0008)",
+      "requirements": ["REQ-BLD-099", "REQ-BLD-100", "REQ-BLD-101", "REQ-BLD-102"],
+      "status": "failing",
+      "note": "Targeted for v0.1 (RFC-0008); waits for mutation testing tool evaluation approval and packages/core.",
+      "tests": ["tools/ci/test/mutation.test.ts"]
+    },
+    {
+      "id": "F-BLD-103",
+      "title": "Model release workflow guard: prerelease enforcement and manifest asset verification (RFC-0008)",
+      "requirements": ["REQ-BLD-103"],
+      "status": "failing",
+      "note": "Targeted for v0.1 (RFC-0008, RFC-0012); awaits model release workflow and manifest asset check.",
+      "tests": ["tools/repo-check/test/model-release.test.ts"]
     },
     {
       "id": "F-BLD-104",
@@ -1892,8 +2032,9 @@
       "id": "F-PRC-001",
       "title": "Pull request provenance, metadata checks, base-branch enforcement and PR template (RFC-0015)",
       "requirements": ["REQ-PRC-001", "REQ-PRC-002", "REQ-PRC-003", "REQ-PRC-004", "REQ-PRC-005"],
-      "status": "failing",
-      "tests": ["tools/ci/test/pr-metadata.test.ts", "tools/repo-check/test/pr-template.test.ts", "tools/repo-check/test/workflows.test.ts"]
+      "status": "passing",
+      "note": "pr.yml wires pr-base, pr-provenance and pr-metadata (PR #86, #88), npm run check runs check:codeowners (PR template check), and all three listed suites pass.",
+      "tests": ["tools/ci/test/pr-metadata.test.ts", "tools/repo-check/test/codeowners.test.ts", "tools/repo-check/test/workflows.test.ts"]
     },
     {
       "id": "F-PRC-006",

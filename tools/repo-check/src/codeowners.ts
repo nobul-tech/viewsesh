@@ -212,7 +212,8 @@ export function checkPrTemplate(root: string): CheckResult {
 }
 
 function listTrackedPaths(root: string): string[] {
-  const git = spawnSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8' });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+  const git = spawnSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', env });
   if (git.status === 0) return (git.stdout ?? '').split('\0').filter(Boolean);
   const out: string[] = [];
   const walk = (dir: string, prefix: string): void => {
