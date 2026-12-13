@@ -16,7 +16,8 @@ type R2 = { costUsdTotal: NNull; costUsdMean: NNull; totalTokensTotal: NNull; to
 type OutcomeKind = keyof typeof SPECS;
 type Finding = RunRef & { kind: OutcomeKind; subjectId?: string; measured?: number; target?: number; baseRate?: number };
 export type HarnessRunSummary = RunRef & R1 & R2;
-export type RunArtifact = { schemaVersion: 1; writer: string; generatedAt: string; runs: HarnessRunSummary[]; findings: Finding[] };
+export type RejectedEntry = { kind: 'run' | 'finding'; harness: HarnessId | 'unknown'; field: string; reason: string };
+export type RunArtifact = { schemaVersion: 1; writer: string; generatedAt: string; runs: HarnessRunSummary[]; findings: Finding[]; rejected?: RejectedEntry[] };
 export type GitHubIssue = { number: number; title: string; body: string; state: 'open' | 'closed'; labels: string[]; createdAt: string };
 export type GitHubComment = { id: number; body: string; updatedAt: string };
 type MutC = (id: number, b: string) => GitHubComment;
@@ -77,6 +78,46 @@ const okRef = (x: Record<string, unknown>): RunRef | null => {
   const [ver, model, commit, runId] = [okStr(x.harnessVersion, V_RE), okStr(x.model, ID_RE), okStr(x.commit, C_RE), okStr(x.runId, ID_RE)];
   return isH(x.harness) && ver && model && commit && runId ? { harness: x.harness, harnessVersion: ver, model, commit, runId } : null;
 };
+// Each value the writer refuses is reported by field and a fixed reason, never echoed (REQ-HRN-241, D7141-029, D40ff-008).
+const WHY = {
+  harness: 'not a supported harness',
+  harnessVersion: 'not a version token (letters, digits, dot, underscore, plus, hyphen; at most 64)',
+  model: 'not an ID (letters, digits, dot, underscore, colon, hyphen; at most 128)',
+  commit: 'not a commit SHA (7 to 64 lowercase hex digits)',
+  runId: 'not an ID (letters, digits, dot, underscore, colon, hyphen; at most 128)',
+  date: 'not a UTC date or ISO timestamp',
+  livePassed: 'not a count',
+  liveFailed: 'not a count',
+  trials: 'not a count',
+  kind: 'not a known outcome kind',
+  subjectId: 'missing or not an ID for an outcome that names a subject',
+} as const;
+type Why = keyof typeof WHY;
+const refFault = (x: Record<string, unknown>): Why | null =>
+  !isH(x.harness)
+    ? 'harness'
+    : ((
+        [
+          ['harnessVersion', V_RE],
+          ['model', ID_RE],
+          ['commit', C_RE],
+          ['runId', ID_RE],
+        ] as const
+      ).find(([k, re]) => okStr(x[k], re) === null)?.[0] ?? null);
+const reject = (kind: RejectedEntry['kind'], x: Record<string, unknown>, field: Why): RejectedEntry => ({
+  kind,
+  harness: isH(x.harness) ? x.harness : 'unknown',
+  field,
+  reason: WHY[field],
+});
+const isRejected = (v: unknown): v is RejectedEntry =>
+  isObj(v) &&
+  (v.kind === 'run' || v.kind === 'finding') &&
+  (isH(v.harness) || v.harness === 'unknown') &&
+  typeof v.field === 'string' &&
+  Object.hasOwn(WHY, v.field) &&
+  v.reason === WHY[v.field as Why];
+export const formatRejected = (r: RejectedEntry): string => `Rejected ${r.kind}: ${r.harness} | field=${r.field} | reason=${r.reason}`;
 const openDateOf = (hit: GitHubIssue | undefined, now: Date): Date => (hit && Number.isFinite(Date.parse(hit.createdAt)) ? new Date(hit.createdAt) : now);
 function openOrComment(
   c: IssuesClient,
@@ -96,9 +137,17 @@ export function parseRunArtifact(raw: unknown): RunArtifact {
   const obj = isObj(raw) ? raw : {};
   const [writer, generatedAt] = [okStr(obj.writer, W_RE) ?? 'harness-status', okStr(obj.generatedAt, D_RE) ?? new Date(0).toISOString()];
   const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => okStr(x, ID_RE) !== null) : []);
+  const rejected: RejectedEntry[] = (Array.isArray(obj.rejected) ? obj.rejected : []).filter(isRejected);
   const runs = (Array.isArray(obj.runs) ? obj.runs : []).flatMap((item): HarnessRunSummary[] => {
     if (!isObj(item)) return [];
     const [ref, date, lp, lf, tr] = [okRef(item), okStr(item.date, D_RE), okNum(item.livePassed), okNum(item.liveFailed), okNum(item.trials)];
+    const counts = [
+      ['livePassed', lp],
+      ['liveFailed', lf],
+      ['trials', tr],
+    ] as const;
+    const fault: Why | null = refFault(item) ?? (date === null ? 'date' : (counts.find(([, n]) => n === null)?.[0] ?? null));
+    if (fault) rejected.push(reject('run', item, fault));
     if (!ref || !date || lp === null || lf === null || tr === null) return [];
     const [ct, cm, tt, tm] = [optNum(item.costUsdTotal), optNum(item.costUsdMean), optNum(item.totalTokensTotal), optNum(item.totalTokensMean)];
     const mis = okStr(item.nodeVersionMismatch, V_RE);
@@ -107,14 +156,20 @@ export function parseRunArtifact(raw: unknown): RunArtifact {
     return [{ ...ref, ...r1, ...r2 }];
   });
   const findings = (Array.isArray(obj.findings) ? obj.findings : []).flatMap((item): Finding[] => {
-    if (!isObj(item) || typeof item.kind !== 'string' || !Object.hasOwn(SPECS, item.kind)) return [];
+    if (!isObj(item)) return [];
+    if (typeof item.kind !== 'string' || !Object.hasOwn(SPECS, item.kind)) {
+      rejected.push(reject('finding', item, 'kind'));
+      return [];
+    }
     const [kind, ref, sub] = [item.kind as OutcomeKind, okRef(item), okStr(item.subjectId, ID_RE)];
+    const fault = refFault(item) ?? (SPECS[kind].endsWith('|1') && !sub ? 'subjectId' : null);
+    if (fault) rejected.push(reject('finding', item, fault));
     if (!ref || (SPECS[kind].endsWith('|1') && !sub)) return [];
     const out: Finding = { ...ref, kind, ...(sub ? { subjectId: sub } : {}) };
     for (const k of ['measured', 'target', 'baseRate'] as const) if (okNum(item[k]) !== null) out[k] = item[k] as number;
     return [out];
   });
-  return { schemaVersion: 1, writer, generatedAt, runs, findings };
+  return { schemaVersion: 1, writer, generatedAt, runs, findings, rejected };
 }
 export function upsertStatusComment(client: IssuesClient, artifact: RunArtifact): { statusIssueNumber: number; commentId: number } {
   const clean = parseRunArtifact(artifact);
@@ -130,6 +185,7 @@ export function upsertStatusComment(client: IssuesClient, artifact: RunArtifact)
     lines.push(`${row} | ${reg} | cost_usd: ${usd} (${r.trials} trials)`);
     if (r.nodeVersionMismatch) lines.push(`  Node mismatch (${r.nodeVersionMismatch}): reprint via \`npm run harness:scheduled -- --print-launchd\`.`);
   }
+  for (const x of clean.rejected ?? []) lines.push(formatRejected(x));
   const body = `${lines.join('\n')}\n`;
   const hit = client.listComments(issue.number).find((c) => c.body.includes(marker));
   return { statusIssueNumber: issue.number, commentId: (hit ? client.updateComment(hit.id, body) : client.createComment(issue.number, body)).id };
@@ -200,7 +256,8 @@ export function ensureHarnessReviewIssue(client: IssuesClient, now: Date, opts: 
 }
 export function runStatusIssues(client: IssuesClient, raw: unknown | null, now: Date, opts: IssOpts = {}) {
   const art = raw === null ? null : parseRunArtifact(raw);
-  const statusIssueNumber = art && (art.runs.length || art.findings.length) ? upsertStatusComment(client, art).statusIssueNumber : 0;
+  const rejected = art?.rejected ?? [];
+  const statusIssueNumber = art && (art.runs.length || art.findings.length || rejected.length) ? upsertStatusComment(client, art).statusIssueNumber : 0;
   const open = client.listIssues('open');
   const openRev = open.find((i) => isRevTitle(i.title));
   const reviewDue = (openRev && dueOf(openRev.body)) || addDays(now, 28);
@@ -217,7 +274,7 @@ export function runStatusIssues(client: IssuesClient, raw: unknown | null, now: 
   }
   const overdueOpened = opts.runOverdue === false ? [] : checkOverdueHarnesses(client, now).opened;
   const reviewAction = opts.runReview === false ? ('skipped' as const) : ensureHarnessReviewIssue(client, now, { modelsChanged: opts.modelsChanged }).action;
-  return { statusIssueNumber, opened, commented, overdueOpened, reviewAction };
+  return { statusIssueNumber, opened, commented, overdueOpened, reviewAction, rejected };
 }
 export function syncStatusSnapshot(client: IssuesClient, commonGitDir: string, now: Date): StatusSnapshot {
   const [harnesses, openIssues] = [parseHarnesses(client), collectTracked(client.listIssues('open'))];
