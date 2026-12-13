@@ -199,6 +199,70 @@ test('REQ-HRN-241: the status writer reports each run and finding it rejects, na
   assert.match((lone.comments.get(10) ?? []).map((c) => c.body).join('\n'), /^Rejected run: cursor \| field=harnessVersion/m);
 });
 
+test('REQ-HRN-242 REQ-HRN-241: a run that publishes some harnesses, or rejects every entry, keeps the writer earlier rows for the others, so no false overdue issue opens', () => {
+  const { client, comments, issues } = fakeClient([I(10, STATUS_ISSUE_TITLE, 'Status')]);
+  const art = (runs: unknown[], generatedAt: string) => ({ schemaVersion: 1 as const, writer: 'harness-scheduled', generatedAt, runs, findings: [] });
+  const day1 = [R('cursor', 'auto', 0.5, 10), R('antigravity', 'gemini-4-carbon-low', null, 20), R('claude-code', 'haiku', 0.1, 30)];
+  runStatusIssues(client, art(day1, '2026-12-13T05:17:00Z'), NOW, { runOverdue: false, runReview: false });
+  const body = () => (comments.get(10) ?? []).map((c) => c.body).join('\n');
+  const rows = (h: string) =>
+    body()
+      .split('\n')
+      .filter((l) => l.startsWith(`- ${h} |`));
+
+  // Every entry rejected: the earlier rows stay and the rejection is added.
+  const bad = { ...R('cursor', 'auto', 0, 0), harnessVersion: 'grok 2.0.15 (x)', date: '2026-12-13T06:00:00Z' };
+  runStatusIssues(client, art([bad], '2026-12-13T06:00:00Z'), NOW, { runOverdue: false, runReview: false });
+  for (const h of ['cursor', 'antigravity', 'claude-code']) assert.equal(rows(h).length, 1, `${h} row kept after a rejected-only run:\n${body()}`);
+  assert.match(body(), /^Rejected run: cursor \| field=harnessVersion/m);
+  const overdue = checkOverdueHarnesses(client, NOW);
+  assert.deepEqual(
+    [overdue.opened.length, issues.filter((i) => i.title.startsWith('Harness evaluation overdue')).length],
+    [0, 0],
+    'no overdue issue after a rejected-only run',
+  );
+
+  // One harness published: its row is replaced, the others are kept, each once.
+  const later = { ...R('antigravity', 'gemini-4-carbon-low', null, 40), date: '2026-12-13T07:00:00Z' };
+  runStatusIssues(client, art([later], '2026-12-13T07:00:00Z'), NOW, { runOverdue: false, runReview: false });
+  assert.deepEqual(
+    ['cursor', 'antigravity', 'claude-code'].map((h) => rows(h).length),
+    [1, 1, 1],
+  );
+  assert.match(rows('antigravity')[0], /date=2026-12-13T07:00:00Z/);
+  assert.match(rows('cursor')[0], /date=2026-12-13T05:17:00Z/);
+  assert.equal(body().includes('Rejected run'), false, 'a rejection is reported by the run that made it, then replaced');
+});
+
+test('REQ-HRN-241: each rejection line names its action, owner and due period, and an entry that is not an object is reported as field=entry', () => {
+  const { client, comments } = fakeClient([I(10, STATUS_ISSUE_TITLE, 'Status')]);
+  const art = {
+    schemaVersion: 1,
+    writer: 'harness-scheduled',
+    generatedAt: '2026-12-13T05:17:00Z',
+    runs: [{ ...R('cursor', 'auto', 0, 0), harnessVersion: 'grok 2.0.15 (x)' }, 'not-an-object'],
+    findings: [42],
+  };
+  const r = runStatusIssues(client, art, NOW, { runOverdue: false, runReview: false }) as ReturnType<typeof runStatusIssues> & {
+    rejected?: Array<{ kind: string; harness: string; field: string }>;
+  };
+  assert.deepEqual(
+    (r.rejected ?? []).map((x) => [x.kind, x.harness, x.field]),
+    [
+      ['run', 'cursor', 'harnessVersion'],
+      ['run', 'unknown', 'entry'],
+      ['finding', 'unknown', 'entry'],
+    ],
+  );
+  const lines = (comments.get(10) ?? [])
+    .map((c) => c.body)
+    .join('\n')
+    .split('\n')
+    .filter((l) => l.startsWith('Rejected '));
+  assert.equal(lines.length, 3);
+  for (const l of lines) assert.match(l, /\| action=\S.* \| owner=session commander \| due=7 days$/, l);
+});
+
 test('REQ-HRN-242: overdue check opens or comments when last run > 8 days old or absent and skips <= 8 days', () => {
   const body =
     '<!-- viewsesh-harness-status:writer=harness-status -->\n- claude-code | date=2026-12-05T10:00:00Z | commit=aaaa111 | version=2.1.340 | model=haiku\n- cursor | date=2026-12-04T09:00:00Z | commit=aaaa111 | version=1.2.3 | model=auto\n';

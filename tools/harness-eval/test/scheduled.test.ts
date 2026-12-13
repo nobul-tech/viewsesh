@@ -247,8 +247,33 @@ test('REQ-HRN-241: runScheduled logs each rejection the status writer reports wh
       publishResults: () => ['Rejected run: cursor | field=harnessVersion | reason=not a version token'],
     } as unknown as ScheduledDeps;
     const r = runScheduled({ repoRoot: tmp, commonGitDir: path.join(tmp, '.git'), deps });
-    assert.equal(r.exitCode, 0);
+    assert.equal(r.exitCode, 1, 'a run whose results the writer rejects ends as a failed check');
     assert.match(r.logs.join('\n'), /Rejected run: cursor \| field=harnessVersion/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('REQ-HRN-239: runScheduled logs an unreadable installed version with its remediation', () => {
+  const tmp = mkTmp('viewsesh-sched-ver-');
+  try {
+    const deps: ScheduledDeps = {
+      now: () => new Date('2026-12-13T10:17:00Z'),
+      fetchOrigin: () => ({ ok: true }),
+      getOriginMainCommit: () => 'bbbb222',
+      getOriginNodeVersion: () => process.versions.node,
+      getCiClaudeLastRunDate: () => '2026-12-12T05:17:00Z',
+      getLastLocalRun: () => ({ commit: 'bbbb222', harnessVersion: '1.0.0', date: '2026-12-12T10:00:00Z' }),
+      getChangedFiles: () => [],
+      getInstalledVersion: (h) => (h === 'cursor' ? null : '1.0.0'),
+      syncStatus: () => {},
+      runTiers: () => ({ ok: true }),
+      publishResults: () => {},
+    };
+    const r = runScheduled({ repoRoot: tmp, commonGitDir: path.join(tmp, '.git'), deps });
+    const log = r.logs.join('\n');
+    assert.match(log, /Installed version of cursor unreadable from 'agent --version'; check the binary on PATH and rerun npm run harness:scheduled\./);
+    assert.equal(log.includes('Installed version of antigravity'), false);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
