@@ -183,7 +183,7 @@
       "title": "Code reviewer base-commit rules, prompt, profile loading and rules-change reporting (RFC-0005)",
       "requirements": ["REQ-HRN-053", "REQ-HRN-068", "REQ-HRN-266", "REQ-HRN-267"],
       "status": "failing",
-      "note": "Requires RFC-0014 behavioural and integration evaluation harness (tools/harness-eval), which is not built yet.",
+      "note": "Targeted for v0.0 (RFC-0005, RFC-0014); requires behavioural and integration evaluation harness (tools/harness-eval).",
       "tests": ["tools/harness-eval/test/integration/code-reviewer-base.test.ts"]
     },
     {
@@ -191,7 +191,7 @@
       "title": "Root AGENTS.md links every file printed by session-context (RFC-0005)",
       "requirements": ["REQ-HRN-057"],
       "status": "failing",
-      "note": "Guide check tools/agent-sync/test/guides.test.ts is not built yet, and root AGENTS.md does not yet link docs/engineering/context-profiles.md.",
+      "note": "Targeted for v0.0 (RFC-0005); awaits tools/agent-sync/test/guides.test.ts and linking docs/engineering/context-profiles.md from root AGENTS.md.",
       "tests": ["tools/agent-sync/test/guides.test.ts"]
     },
     {
@@ -207,7 +207,7 @@
       "title": "Branch verification script npm run verify and test-first log reporting (RFC-0005)",
       "requirements": ["REQ-HRN-060", "REQ-HRN-065"],
       "status": "failing",
-      "note": "npm run verify script and its integration tests are not built yet.",
+      "note": "Targeted for v0.0 (RFC-0005); awaits npm run verify script and integration tests.",
       "tests": ["tools/ci/test/verify.test.ts"]
     },
     {
@@ -259,7 +259,7 @@
       "title": "Gate decisions configuration agents/gate-modes.json and npm run gates:review (RFC-0005)",
       "requirements": ["REQ-HRN-262", "REQ-HRN-263", "REQ-HRN-264"],
       "status": "failing",
-      "note": "agents/gate-modes.json, its agents:sync validation (REQ-HRN-262) and tools/agent-gates (REQ-HRN-263, REQ-HRN-264) are not built yet.",
+      "note": "Targeted for v0.0 (RFC-0005); awaits agents/gate-modes.json, its agents:sync validation (REQ-HRN-262) and tools/agent-gates (REQ-HRN-263, REQ-HRN-264).",
       "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-gates/test/gates-review.test.ts"]
     },
     {
@@ -654,7 +654,7 @@
       "title": "Code reviewer test-integrity and oracle-independence behavioural checks (RFC-0008)",
       "requirements": ["REQ-BLD-097", "REQ-BLD-098"],
       "status": "failing",
-      "note": "Requires RFC-0014 behavioural evaluation cases (tools/harness-eval), which is not built yet.",
+      "note": "Targeted for v0.0 (RFC-0008, RFC-0014); requires behavioural evaluation cases in tools/harness-eval.",
       "tests": ["tools/harness-eval/test/integration/code-reviewer-tests.test.ts"]
     },
     {
@@ -662,7 +662,7 @@
       "title": "Mutation testing gate: npm run mutation, tier-3 survivor enforcement and nightly full run (RFC-0008)",
       "requirements": ["REQ-BLD-099", "REQ-BLD-100", "REQ-BLD-101", "REQ-BLD-102"],
       "status": "failing",
-      "note": "Deferred until the mutation testing tool evaluation is approved and packages/core exists.",
+      "note": "Targeted for v0.1 (RFC-0008); waits for mutation testing tool evaluation approval and packages/core.",
       "tests": ["tools/ci/test/mutation.test.ts"]
     },
     {
@@ -670,7 +670,7 @@
       "title": "Model release workflow guard: prerelease enforcement and manifest asset verification (RFC-0008)",
       "requirements": ["REQ-BLD-103"],
       "status": "failing",
-      "note": "Model release workflow and manifest asset check are not built yet.",
+      "note": "Targeted for v0.1 (RFC-0008, RFC-0012); awaits model release workflow and manifest asset check.",
       "tests": ["tools/repo-check/test/model-release.test.ts"]
     },
     {
