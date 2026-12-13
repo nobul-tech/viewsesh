@@ -123,7 +123,8 @@ test('REQ-ING-001, REQ-ING-002, REQ-ING-018, REQ-ING-036, REQ-ING-037, REQ-ING-0
   const forbid =
     /from\s+['"](?:node:)?(?:fs|fs\/promises|process|child_process|worker_threads|cluster|net|tls|http|http2|https|dgram|dns|crypto|sqlite|zlib|electron)['"]/;
   assert.doesNotMatch(src, forbid);
-  assert.doesNotMatch(src, /\b(?:createDecipheriv|privateDecrypt|zstdDecompress|zstdDecompressSync)\b/);
+  assert.doesNotMatch(src, /\b(?:createDecipheriv|privateDecrypt|zstdDecompress|zstdDecompressSync|createRequire|WebSocket)\b/);
+  assert.doesNotMatch(src, /\b(?:import|fetch)\s*\(/);
 });
 
 test('REQ-ING-006, REQ-ING-007, REQ-ING-012, REQ-ING-014, REQ-ING-027, REQ-PRV-015, REQ-PRV-016, REQ-DED-007, REQ-DED-008: rollout and unknown-role fixtures, unknown rollout types, uninterpreted spans, and no-identity handling', async () => {
@@ -151,9 +152,13 @@ test('REQ-ING-006, REQ-ING-007, REQ-ING-012, REQ-ING-014, REQ-ING-027, REQ-PRV-0
     assert.ok(kinds.has(k), `missing kind ${k}`);
   }
   const meta = r.records[0];
+  const rawLines = Buffer.from(rolloutBytes).toString('utf8').split('\n');
+  const line0Bytes = UTF8.encode(rawLines[0]);
+  const line1Bytes = UTF8.encode(rawLines[1]);
+  assert.deepEqual([r.adapter, r.adapterVersion], ['codex', CODEX_ADAPTER_VERSION]);
   assert.deepEqual(
-    [meta.kind, meta.role, meta.naturalKey, meta.harnessVersion],
-    ['session-meta', 'harness', 'fcba7421-d0b5-5745-aaa7-50cb88705956', '0.0.1-fixture'],
+    [meta.lineNo, meta.byteOffset, meta.recordSha256, meta.kind, meta.role, meta.naturalKey, meta.harnessVersion],
+    [1, 0, hashBytes(line0Bytes), 'session-meta', 'harness', 'fcba7421-d0b5-5745-aaa7-50cb88705956', '0.0.1-fixture'],
   );
   assert.ok(r.records.slice(1).every((x) => x.naturalKey === null && x.harnessVersion === null));
   assert.deepEqual([r.records[4].kind, r.records[4].role], ['response-item', 'none']); // developer
@@ -170,16 +175,34 @@ test('REQ-ING-006, REQ-ING-007, REQ-ING-012, REQ-ING-014, REQ-ING-027, REQ-PRV-0
   assert.equal(r.records[12].toolResults[0]?.toolUseId, 'call_c0c7de2db3853d5023620b66');
   assert.ok(r.links.some((l) => l.kind === 'tool-result' && l.method === 'id' && l.to === 'call_c0c7de2db3853d5023620b66' && l.resolved === true));
   const markedLine = r.records[1];
+  assert.deepEqual([markedLine.lineNo, markedLine.byteOffset, markedLine.recordSha256], [2, line0Bytes.byteLength + 1, hashBytes(line1Bytes)]);
   const idx = markedLine.uninterpretedPaths.indexOf('viewsesh_fixture');
   assert.ok(idx >= 0, 'viewsesh_fixture top-level key must be uninterpreted');
   const [off, len] = markedLine.uninterpreted[idx].map(Number);
-  const rawLine2 = Buffer.from(rolloutBytes).toString('utf8').split('\n')[1];
   assert.equal(
-    Buffer.from(rawLine2, 'utf8')
+    Buffer.from(rawLines[1], 'utf8')
       .subarray(off, off + len)
       .toString('utf8'),
     '"viewsesh-synthetic-fixture"',
   );
+  await withTempDir(async (dir) => {
+    const rp = path.join(dir, 'rollout-2000-01-01T00-00-00-fcba7421-d0b5-5745-aaa7-50cb88705956.jsonl');
+    await fs.writeFile(rp, rolloutBytes);
+    await withStore(dir, 'prv015.db', (store) => {
+      const ing = ingestFile(store, rp, ING);
+      assert.equal(ing.records.length, 23);
+      const row0 = ing.records[0];
+      assert.deepEqual(
+        [row0.locatorKind, JSON.parse(row0.locator), row0.recordSha256, row0.harnessVersion, row0.adapter, row0.adapterVersion],
+        ['line', { line: 1, offset: 0 }, meta.recordSha256, '0.0.1-fixture', 'codex', CODEX_ADAPTER_VERSION],
+      );
+      const row1 = ing.records[1];
+      assert.deepEqual(
+        [row1.locatorKind, JSON.parse(row1.locator), row1.recordSha256, row1.harnessVersion, row1.adapter, row1.adapterVersion],
+        ['line', { line: 2, offset: line0Bytes.byteLength + 1 }, markedLine.recordSha256, null, 'codex', CODEX_ADAPTER_VERSION],
+      );
+    });
+  });
 
   const unkRole = parseCodexJsonl(await readSingleRollout('unknown-role'));
   assert.equal(unkRole.identity, 'codex:e31f9428-8223-530c-a286-39a9ab3f641d');
@@ -326,6 +349,11 @@ test('REQ-ING-008, REQ-ING-010, REQ-ING-028, REQ-PRV-019, REQ-PRV-062: lossless 
     mkLine('event_msg', { type: 'user_message', message: 'zoneless' }, '2000-01-01T00:00:10');
   const parsed = parseStr(raw);
   assert.equal(parsed.records.length, 4);
+  const timed = parsed.records[0];
+  assert.deepEqual(
+    [timed.tsRaw, timed.tsUtc, timed.tsPrecision, timed.tsZoneSource, timed.tsSource],
+    ['2000-01-01T00:00:05.000Z', '2000-01-01T00:00:05.000Z', 'ms', 'written', 'recorded'],
+  );
   const untimed = parsed.records[1];
   assert.deepEqual([untimed.tsRaw, untimed.tsUtc, untimed.tsPrecision, untimed.tsZoneSource, untimed.tsSource], [null, null, 'none', 'none', 'none']);
   const nums = Object.values(parsed.records[2].rawNumbers);
@@ -348,9 +376,15 @@ test('REQ-PRV-012, REQ-PRV-013, REQ-PRV-014, REQ-PRV-056, REQ-PRV-057, REQ-PRV-0
   const bad = parseStr(`${mkMeta('33333333-3333-5333-8333-333333333333')}\n{broken json\n${mkLine('event_msg', { type: 'context_compacted' })}`);
   assert.deepEqual([bad.records.length, bad.damaged, bad.records[1]?.kind, bad.records[2]?.kind], [4, true, 'unparsed', 'unparsed']);
 
-  const overLine = `${mkMeta('44444444-4444-5444-8444-444444444444')}${mkLine('event_msg', { type: 'user_message', message: 'x'.repeat(2048) })}${mkLine('event_msg', { type: 'context_compacted' })}`;
+  const overHead = mkMeta('44444444-4444-5444-8444-444444444444');
+  const overMid = mkLine('event_msg', { type: 'user_message', message: 'x'.repeat(2048) });
+  const overLine = `${overHead}${overMid}${mkLine('event_msg', { type: 'context_compacted' })}`;
   const limBytes = parseCodexJsonl(UTF8.encode(overLine), { parseBytes: 512, jsonValues: 1000, nesting: 64 });
   assert.deepEqual([limBytes.records.length, limBytes.damaged, limBytes.records[1]?.kind, limBytes.records[2]?.kind], [3, false, 'unparsed', 'event-msg']);
+  assert.deepEqual(
+    [limBytes.records[1]?.lineNo, limBytes.records[1]?.byteOffset, limBytes.records[1]?.recordSha256],
+    [2, UTF8.encode(overHead).byteLength, hashBytes(UTF8.encode(overMid.slice(0, -1)))],
+  );
   assert.ok(limBytes.observations.some((o) => o.kind === 'parse-limit' && o.lineNo === 2 && o.detail.reason === 'parseBytes'));
 
   const deep = parseStr(`${'{"a":'.repeat(300)}1${'}'.repeat(300)}\n`);
@@ -370,8 +404,13 @@ test('REQ-PRV-012, REQ-PRV-013, REQ-PRV-014, REQ-PRV-056, REQ-PRV-057, REQ-PRV-0
   );
   assert.equal(proto.records.length, 1);
   assert.deepEqual(
-    [Object.getPrototypeOf(proto.records[0].data), Object.hasOwn(proto.records[0].data ?? {}, '__proto__'), ({} as { polluted?: unknown }).polluted],
-    [null, true, undefined],
+    [
+      Object.getPrototypeOf(proto.records[0].data),
+      Object.hasOwn(proto.records[0].data ?? {}, '__proto__'),
+      Object.hasOwn(proto.records[0].data ?? {}, 'constructor'),
+      ({} as { polluted?: unknown }).polluted,
+    ],
+    [null, true, true, undefined],
   );
 
   const dupRaw = '{"timestamp":"2000-01-01T00:00:00.000Z","type":"event_msg","payload":{"cwd":"/synthetic/viewsesh-fixture/test","t":"é","k":1,"k":2}}\n';

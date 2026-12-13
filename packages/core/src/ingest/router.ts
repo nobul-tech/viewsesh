@@ -306,17 +306,18 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     }
     if (c.kind === 'preserved-file') {
       const [stored, ad] = [store.storeSourceFile({ bytes, format: 'preserved', lineBased: false }), c.adapter ?? 'preserved'];
+      const av = adapters.find((a) => a.name === ad)?.version ?? '0.1.0';
       files.push(stored);
       const sess = store.upsertSession(ad, 'preserved');
       const ver = store.ensureTranscriptAndVersion({ sessionId: sess.id, identity: `preserved:${stored.sha256}`, fileId: stored.fileId });
-      if (!store.getRecordsByVersion(ver.id).some((r) => r.adapter === ad && r.adapterVersion === '0.1.0')) {
+      if (!store.getRecordsByVersion(ver.id).some((r) => r.adapter === ad && r.adapterVersion === av)) {
         versions.push(ver);
         const p1 = { versionId: ver.id, locatorKind: 'byte-range' as const, locator: { start: '0', length: String(bytes.byteLength) } };
         const p2 = { recordSha256: stored.sha256, seq: 1, kind: 'preserved', role: 'none', tsPrecision: 'none' as const, tsZoneSource: 'none' as const };
-        records.push(store.insertRecord({ ...p1, ...p2, tsSource: 'none', adapter: ad, adapterVersion: '0.1.0' }));
+        records.push(store.insertRecord({ ...p1, ...p2, tsSource: 'none', adapter: ad, adapterVersion: av }));
       }
       observations.push({ kind: 'preserved', detail: { adapter: ad }, fileSha256: stored.sha256 });
-      return mkOcc(e, 'stored', c.rule, null, stored, ad, '0.1.0');
+      return mkOcc(e, 'stored', c.rule, null, stored, ad, av);
     }
     const stored = store.storeSourceFile({ bytes, format: 'jsonl', lineBased: true });
     files.push(stored);
