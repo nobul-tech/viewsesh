@@ -213,3 +213,41 @@ test('REQ-HRN-067 CLI exits 0 when clean, 1 on findings with file/line and remed
   const okRun = spawnSync(process.execPath, [INSTRUCTIONS_CLI, '--root', okDir], { encoding: 'utf8' });
   assert.equal(okRun.status, 0, okRun.stderr);
 });
+
+test('REQ-HRN-067 checks agents/profiles/*.md files for boosters and negated openings and includes clean profiles in checked', (t) => {
+  const dir = makeTempTree(t, {
+    'agents/profiles/doc-reviewer.md': [
+      '---',
+      'profile: doc-reviewer',
+      '---',
+      '',
+      '# Context profile: doc-reviewer',
+      '',
+      'You MUST read the file in full.',
+      'Never skip canonical homes.',
+      '',
+    ].join('\n'),
+    'agents/profiles/code-agent.md': [
+      '---',
+      'profile: code-agent',
+      '---',
+      '',
+      '# Context profile: code-agent',
+      '',
+      'Read the governing RFCs and area rules in full.',
+      '',
+    ].join('\n'),
+  });
+
+  const result = checkInstructions(dir);
+  assert.equal(result.ok, false);
+  assert.ok(result.checked.includes('agents/profiles/doc-reviewer.md'));
+  assert.ok(result.checked.includes('agents/profiles/code-agent.md'));
+  assert.deepEqual(
+    result.findings.map((f) => [f.file, f.line, f.kind, f.match]),
+    [
+      ['agents/profiles/doc-reviewer.md', 7, 'booster', 'MUST'],
+      ['agents/profiles/doc-reviewer.md', 8, 'negated-opening', 'Never'],
+    ],
+  );
+});

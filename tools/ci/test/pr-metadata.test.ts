@@ -111,8 +111,13 @@ test('REQ-PRC-001 rejects missing, empty, HTML-commented, or malformed Depends o
     VALID_BODY.replace('Depends on: none\n', ''),
     VALID_BODY.replace('Depends on: none', 'Depends on:   '),
     VALID_BODY.replace('Depends on: none', '<!-- Depends on: none -->'),
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55'),
-    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (closed)'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #0'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: bad'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55 ()'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (   )'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (unclosed'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55 extra'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: none, #55'),
   ];
   for (const body of badBodies) {
     const bodyFile = writeTmp(t, 'bad-deps.md', body);
@@ -136,14 +141,7 @@ test('REQ-PRC-002 accepts valid opaque Agent-Session matching a commit trailer i
 
 test('REQ-PRC-002 rejects missing, short, disallowed, or unmatched Agent-Session tokens with remediation', (t) => {
   const { dir, range } = repoWithRange(t, [{ file: 'a.txt', message: agentCommitMsg('feat: work', SESSION_A) }]);
-  const badValues = [
-    null,
-    '40ff',
-    '/Users/fixture-user/session-1234',
-    'user@example.com',
-    `${SESSION_A} (extra prose)`,
-    '99999999-0000-0000-0000-000000000000',
-  ];
+  const badValues = [null, '40ff', '/Users/fixture-user/session-1234', 'user@example.com', `${SESSION_A} extra prose`, '99999999-0000-0000-0000-000000000000'];
   for (const val of badValues) {
     const body = val === null ? VALID_BODY.replace(`Agent-Session: ${SESSION_A}\n`, '') : VALID_BODY.replace(SESSION_A, val);
     const bodyFile = writeTmp(t, 'bad-sess.md', body);
@@ -297,4 +295,165 @@ test('REQ-PRC-004 CLI supports --help (exit 0) and rejects invalid or conflictin
 
   const conflict = runMeta(['--base-only', '--title-only', '--base', 'main', '--title', 'feat: x']);
   assert.equal(conflict.status, 2, combined(conflict));
+});
+
+test('REQ-PRC-001 default mode accepts unified RFC-0007 REQ-HRN-104 Depends on: forms and rejects malformed values with v1.1 remediation', (t) => {
+  const okCases = [
+    VALID_BODY,
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged), #58 (open), #61 (draft)'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55 #58'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (merged) #58 (open)'),
+    VALID_BODY.replace('Depends on: none', '- **Depends on:** #55 (merged)'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (closed)'),
+  ];
+  for (const body of okCases) {
+    const bodyFile = writeTmp(t, 'v11-deps-ok.md', body);
+    const r = runMeta(['--base', 'main', '--title', 'feat(ci): ok', '--body-file', bodyFile, '--author', 'nobul-jose']);
+    assert.equal(r.status, 0, `${body}\n${combined(r)}`);
+  }
+
+  const badCases = [
+    VALID_BODY.replace('Depends on: none\n', ''),
+    VALID_BODY.replace('Depends on: none', 'Depends on:   '),
+    VALID_BODY.replace('Depends on: none', '<!-- Depends on: none -->'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #0'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: bad'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55 ()'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (   )'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55 (unclosed'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55 extra'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: none, #55'),
+    VALID_BODY.replace('Depends on: none', 'Depends on: #55,'),
+  ];
+  for (const body of badCases) {
+    const bodyFile = writeTmp(t, 'v11-deps-bad.md', body);
+    const r = runMeta(['--base', 'main', '--title', 'feat(ci): ok', '--body-file', bodyFile, '--author', 'nobul-jose']);
+    assert.equal(r.status, 1, combined(r));
+    const out = combined(r);
+    assert.match(out, /REQ-PRC-001/);
+    assert.match(out, /Depends on: none/);
+    assert.match(out, /Action:/);
+    assert.doesNotMatch(out, /comma-separated "#<number> \(merged\|open\|draft\)"/);
+  }
+});
+
+test('REQ-PRC-002 default mode accepts UUID and >=16-char opaque Agent-Session tokens with optional parenthetical mission notes in single and multi-session PRs', (t) => {
+  const opaqueId = 'opaque-session-id-16ch';
+  const single = repoWithRange(t, [{ file: 'a.txt', message: agentCommitMsg('feat: single', SESSION_A) }]);
+  const singleBody = writeTmp(t, 'v11-sess-single.md', VALID_BODY.replace(SESSION_A, `${SESSION_A} (mission 40ff-11-rfc7-8-merge)`));
+  const singleRes = runMeta([
+    '--root',
+    single.dir,
+    '--range',
+    single.range,
+    '--base',
+    'main',
+    '--title',
+    'feat(ci): ok',
+    '--body-file',
+    singleBody,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(singleRes.status, 0, combined(singleRes));
+
+  const opaque = repoWithRange(t, [{ file: 'o.txt', message: agentCommitMsg('feat: opaque', opaqueId) }]);
+  for (const line of [`Agent-Session: ${opaqueId}`, `* **Agent-Session:** ${opaqueId} (mission subagent-run)`]) {
+    const bodyFile = writeTmp(t, 'v11-sess-opaque.md', VALID_BODY.replace(`Agent-Session: ${SESSION_A}`, line));
+    const r = runMeta([
+      '--root',
+      opaque.dir,
+      '--range',
+      opaque.range,
+      '--base',
+      'main',
+      '--title',
+      'feat(ci): ok',
+      '--body-file',
+      bodyFile,
+      '--author',
+      'nobul-jose',
+    ]);
+    assert.equal(r.status, 0, `${line}: ${combined(r)}`);
+  }
+
+  const multi = repoWithRange(t, [
+    { file: 'a.txt', message: agentCommitMsg('feat: first', SESSION_A) },
+    { file: 'b.txt', message: agentCommitMsg('feat: second', SESSION_B) },
+  ]);
+  const multiBody = writeTmp(t, 'v11-sess-multi.md', VALID_BODY.replace(SESSION_A, `${SESSION_B} (mission 40ff-11-rfc7-8-merge)`));
+  const multiRes = runMeta([
+    '--root',
+    multi.dir,
+    '--range',
+    multi.range,
+    '--base',
+    'main',
+    '--title',
+    'feat(ci): ok',
+    '--body-file',
+    multiBody,
+    '--author',
+    'nobul-jose',
+  ]);
+  assert.equal(multiRes.status, 0, combined(multiRes));
+});
+
+test('REQ-PRC-002 default mode rejects truncated 4- to 15-char prefixes, empty, disallowed characters, unparenthesized prose, malformed notes, and unmatched tokens with specific defects', (t) => {
+  const { dir, range } = repoWithRange(t, [{ file: 'a.txt', message: agentCommitMsg('feat: work', SESSION_A) }]);
+  const cases: [string | null, RegExp, boolean][] = [
+    [null, /missing Agent-Session/i, true],
+    ['   ', /empty Agent-Session/i, true],
+    ['40ff', /shorter than 16 characters/i, true],
+    ['893905db', /shorter than 16 characters/i, false],
+    ['short1234567890', /shorter than 16 characters/i, false],
+    ['/Users/fixture-user/session-1234', /disallowed characters/i, true],
+    ['user@example.com', /disallowed characters/i, true],
+    [`${SESSION_A} extra prose`, /parenthetical|trailing/i, true],
+    [`${SESSION_A} ()`, /parenthetical|trailing/i, true],
+    [`${SESSION_A} (   )`, /parenthetical|trailing/i, true],
+    [`${SESSION_A} (unclosed`, /parenthetical|trailing/i, true],
+    [`${SESSION_A} (note) extra`, /parenthetical|trailing/i, true],
+    ['99999999-0000-0000-0000-000000000000', /matches no commit Agent-Session trailer/i, true],
+    ['99999999-0000-0000-0000-000000000000 (mission other)', /matches no commit Agent-Session trailer/i, true],
+  ];
+
+  for (const [val, defectRe, useRange] of cases) {
+    const body = val === null ? VALID_BODY.replace(`Agent-Session: ${SESSION_A}\n`, '') : VALID_BODY.replace(SESSION_A, val);
+    const bodyFile = writeTmp(t, 'v11-sess-bad.md', body);
+    const args = useRange
+      ? ['--root', dir, '--range', range, '--base', 'main', '--title', 'feat(ci): ok', '--body-file', bodyFile, '--author', 'nobul-jose']
+      : ['--base', 'main', '--title', 'feat(ci): ok', '--body-file', bodyFile, '--author', 'nobul-jose'];
+    const r = runMeta(args);
+    assert.equal(r.status, 1, `val=${String(val)}: ${combined(r)}`);
+    const out = combined(r);
+    assert.match(out, /REQ-PRC-002/, `val=${String(val)}: ${out}`);
+    assert.match(out, defectRe, `val=${String(val)}: ${out}`);
+    assert.match(out, /Action:/, `val=${String(val)}: ${out}`);
+    assert.match(out, /Agent-Session:/, `val=${String(val)}: ${out}`);
+  }
+});
+
+test('REQ-HRN-104 --provenance-only rejects empty or whitespace-only parenthetical notes, disallowed session characters, and unparenthesized prose', (t) => {
+  const badBodies = [
+    `Depends on: #55 (   )\nAgent-Session: ${SESSION_A}\n`,
+    `Depends on: #55 ()\nAgent-Session: ${SESSION_A}\n`,
+    `Depends on: #55 (unclosed\nAgent-Session: ${SESSION_A}\n`,
+    `Depends on: #0\nAgent-Session: ${SESSION_A}\n`,
+    `Depends on: none, #55\nAgent-Session: ${SESSION_A}\n`,
+    `Depends on: none\nAgent-Session: ${SESSION_A} (   )\n`,
+    `Depends on: none\nAgent-Session: ${SESSION_A} ()\n`,
+    `Depends on: none\nAgent-Session: ${SESSION_A} extra prose\n`,
+    `Depends on: none\nAgent-Session: user@example.com\n`,
+    `Depends on: none\nAgent-Session: /Users/fixture-user/session-1234\n`,
+  ];
+  for (const body of badBodies) {
+    const bodyFile = writeTmp(t, 'v11-prov-bad.md', body);
+    const r = runMeta(['--provenance-only', '--body-file', bodyFile, '--author', 'nobul-jose']);
+    assert.equal(r.status, 1, `${body}\n${combined(r)}`);
+    const out = combined(r);
+    assert.match(out, /REQ-HRN-104/);
+    assert.match(out, /Action:/);
+  }
 });
