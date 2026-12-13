@@ -22,7 +22,7 @@ const deepFreeze = <T>(value: T): T => {
   return value;
 };
 
-/** Every word the renderer shows, deep-frozen; `commands` is the command table's own label map (REQ-UI-211; ruling 65ce-3-R3). */
+/** Every word the renderer shows, deep-frozen; `commands` is the command table's own label map (RFC-0011 REQ-UI-211, 212). */
 export const STRINGS = deepFreeze({
   regions: { toolbar: 'Toolbar', library: 'Library', band: 'Provenance band', session: 'Session', detail: 'Details', status: 'Status bar' },
   commands: COMMAND_LABELS,

@@ -1,4 +1,4 @@
-// Stand-in summaries of the bundled documents, shown in an in-app region; the renderer's only HTML assignment (RFC-0001 REQ-UI-111, 112, REQ-SEC-011; ruling 6, decision 717a-D).
+// Stand-in summaries of the bundled documents, shown in an in-app region; the renderer's only HTML assignment (RFC-0001 REQ-UI-112, REQ-SEC-011; D65ce-004).
 import { createElement as el, type ReactElement, useEffect, useId, useRef } from 'react';
 import { STRINGS } from './strings.ts';
 
@@ -29,7 +29,7 @@ export const BUNDLED_DOCUMENTS: Readonly<Record<BundledDocId, BundledDocRecord>>
   ),
 });
 
-/** Looks up a bundled document (REQ-UI-111). @pre None. @post The registry record for `id`. @undefinedBehaviour Throws `Error` for any id outside the registry. */
+/** Looks up a bundled document (REQ-SEC-011). @pre None. @post The registry record for `id`. @undefinedBehaviour Throws `Error` for any id outside the registry. */
 export function getBundledDocument(id: string): BundledDocRecord {
   if (!Object.hasOwn(BUNDLED_DOCUMENTS, id))
     throw new Error('REQ-SEC-011: unknown bundled document id. Action: open methodology or preserving-agent-sessions.');
@@ -43,7 +43,7 @@ export function mountBundledDocHtml(container: { innerHTML: string }, id: string
   return record;
 }
 
-/** A bundled document in an in-app region with Back, never a link, window or navigation (REQ-UI-111, 112, 206). @pre `docId` names a registry entry. @post Renders the title, Back, the stand-in label and an empty body filled after mount. @undefinedBehaviour None. */
+/** A bundled document in an in-app region with Back, never a link, window or navigation (REQ-UI-112, 206). @pre `docId` names a registry entry. @post Renders the title, Back, the stand-in label and an empty body filled after mount. @undefinedBehaviour None. */
 export function BundledDocumentView(props: Readonly<{ docId: BundledDocId; onBack: () => void }>): ReactElement {
   const titleId = useId();
   const body = useRef<HTMLDivElement>(null);

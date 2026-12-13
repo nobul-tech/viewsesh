@@ -79,7 +79,7 @@ export const COMMAND_TABLE: readonly CommandEntry[] = Object.freeze([
   bind('key.expand', 'Expand Subtree', 'Right'),
   bind('key.enter-record', 'Enter Record', 'Return'),
 ]);
-/** The one label of each table entry, by id (REQ-UI-211, 212; ruling 65ce-3-R3). */
+/** The one label of each table entry, by id (RFC-0011 REQ-UI-211, 212). */
 export const COMMAND_LABELS: Readonly<Record<string, string>> = Object.freeze(Object.fromEntries(COMMAND_TABLE.map((e) => [e.id, e.label])));
 
 const ALIASES: Readonly<Record<string, string>> = { Cmd: 'Command', Ctrl: 'Control', Option: 'Alt', Meta: 'Super' };

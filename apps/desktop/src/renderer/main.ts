@@ -22,7 +22,8 @@ export type AppProps = Readonly<{ platform: PlatformKey; firstRun: boolean; sess
   Readonly<{ overlay?: ActiveOverlay; status?: Partial<sc.StatusBarProps>; session?: SessionViewProps; about?: Omit<sc.AboutProps, 'onBack'> }> &
   Readonly<{ detail?: Readonly<{ title: string; entries: readonly sc.DetailEntry[] }>; onCommand?: (id: string) => void }> &
   Readonly<{ onOpenSession?: (id: string) => void; onChooseLocation?: () => void; onGoToRecord?: (record: SessionViewProps['records'][number]) => void }> &
-  Readonly<{ activeRecord?: RecordRefSource; writeClipboard?: (text: string) => void; commandRef?: { current?: (id: string) => void } }>;
+  Readonly<{ activeRecord?: RecordRefSource; writeClipboard?: (text: string) => void; commandRef?: { current?: (id: string) => void } }> &
+  Readonly<{ keyRef?: { current?: (e: KeyboardEvent) => void } }>;
 
 const noop = (): void => undefined;
 /** The async clipboard API when the page has one (REQ-UI-238). */
@@ -55,7 +56,7 @@ export function App(props: AppProps): ReactElement {
   const command = (id: string): void => {
     const view = overlayForCommand(id);
     const pane = Object.hasOwn(PANE_COMMANDS, id) ? PANE_COMMANDS[id] : undefined;
-    if (view) setOverlay(view);
+    if (view) open(view, 'none');
     else if (pane) {
       // REQ-UI-205, 233: a View command toggles its pane; in the narrow layout a pane it shows replaces the session view.
       const [key, region] = pane;
@@ -71,6 +72,12 @@ export function App(props: AppProps): ReactElement {
   if (props.commandRef) props.commandRef.current = command;
   const [continued, setContinued] = useState(false);
   const [overlay, setOverlay] = useState<ActiveOverlay>(props.overlay ?? 'none');
+  // REQ-UI-206: Back or Escape returns to the view the open view was opened from (one level), else to no view.
+  const [from, setFrom] = useState<ActiveOverlay>('none');
+  const open = (view: ActiveOverlay, opener: ActiveOverlay): void => {
+    setFrom(opener);
+    setOverlay(view);
+  };
   const [initial] = useState(() => sc.resolveSettingsWithFallback(props.settings ?? {}));
   const [settings, setSettings] = useState(initial.settings);
   const [narrowPane, setNarrowPane] = useState<RegionId | null>(null);
@@ -87,7 +94,7 @@ export function App(props: AppProps): ReactElement {
   const root = useRef<HTMLDivElement>(null);
   const onKey = useRef<(e: KeyboardEvent) => void>(noop);
   useEffect(() => setOverlay(props.overlay ?? 'none'), [props.overlay]);
-  // Ruling 2: SessionView reports mismatches during render; they reach state here, after the commit.
+  // RFC-0001 REQ-UI-040, 078, 079: SessionView reports hash mismatches during render; they reach state here, after the commit.
   useEffect(() => {
     const n = pending.current.queued;
     if (n === 0) return;
@@ -130,22 +137,19 @@ export function App(props: AppProps): ReactElement {
     };
   }, [viewOpen]);
 
-  const close = (): void => setOverlay('none');
+  const close = (): void => open(from, 'none');
   const doc = docOf(overlay);
   const firstRun = (onContinue: () => void): ReactElement =>
-    el(sc.FirstRunView, { onContinue, onOpenDoc: (id) => setOverlay(`doc:${id}`), onChooseLocation: () => props.onChooseLocation?.() });
-  if (props.firstRun && !continued) {
-    const first = firstRun(() => setContinued(true));
-    return el('div', { className: 'vs-app', lang: UI_LANG }, doc ? el(BundledDocumentView, { docId: doc, onBack: close }) : first);
-  }
-
+    el(sc.FirstRunView, { onContinue, onOpenDoc: (id) => open(`doc:${id}`, overlay), onChooseLocation: () => props.onChooseLocation?.() });
+  const inFirstRun = props.firstRun && !continued;
   const show: Readonly<Partial<Record<RegionId, boolean>>> = {
     ...{ toolbar: true, library: settings['panes.library'], session: true },
     ...{ detail: detailShown, status: settings['panes.statusBar'] },
   };
+  // REQ-UI-206, 216: set before the first-run return, so Escape closes a document opened during first run; F6 waits for the regions.
   onKey.current = (e) => {
     if (overlay !== 'none' && isOverlayEscape(e)) close();
-    if (e.key !== 'F6') return;
+    if (e.key !== 'F6' || inFirstRun) return;
     e.preventDefault();
     const at = (document.activeElement?.closest('[data-region]')?.getAttribute('data-region') ?? null) as RegionId | null;
     const next = nextRegionFocus(
@@ -155,6 +159,11 @@ export function App(props: AppProps): ReactElement {
     );
     root.current?.querySelector<HTMLElement>(`[data-region="${next}"]`)?.focus();
   };
+  if (props.keyRef) props.keyRef.current = onKey.current;
+  if (inFirstRun) {
+    const first = firstRun(() => setContinued(true));
+    return el('div', { className: 'vs-app', lang: UI_LANG }, doc ? el(BundledDocumentView, { docId: doc, onBack: close }) : first);
+  }
   const onHashMismatch = (m: Readonly<{ rowHash: string }>): void => {
     if (pending.current.seen.has(m.rowHash)) return;
     pending.current.seen.add(m.rowHash);
