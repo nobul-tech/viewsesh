@@ -41,6 +41,8 @@ export const STRINGS = deepFreeze({
     chooseLocation: 'Choose Another Location…',
     openPreserving: 'Preserving Agent Sessions',
     go: 'Go',
+    changeLocation: 'Change Location…',
+    clearConfirmations: 'Clear Confirmations',
   },
   firstRun: { heading: 'Before you start' },
   empty: { heading: 'No sessions yet', dropHint: 'Choose Add Folder… or drop a folder on this window to add its sessions.' },
@@ -90,6 +92,9 @@ export const STRINGS = deepFreeze({
     alpha: 'alpha',
     reset: (label: string): string => `${label} was reset to its default`,
     confirmRestore: (section: string): string => `Restore the default ${section} settings?`,
+    libraryFolder: 'Library folder:',
+    confirmedCount: (n: number): string => `${n} confirmed location${n === 1 ? '' : 's'}`,
+    confirmClear: 'Clear the confirmed locations? viewsesh asks again before it opens a library in a synced or unknown location.',
   },
   about: {
     version: 'Version',

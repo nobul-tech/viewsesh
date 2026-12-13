@@ -1,13 +1,14 @@
 // The renderer root: window landmarks, the first-run gate, overlay views over the kept session content, F6 region focus, and the shell mount (RFC-0011 REQ-UI-200 to 206, 210, 211, 216; RFC-0001 REQ-UI-110; REQ-SEC-011, REQ-STO-006).
 import { createElement as el, type ReactElement, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import type { PreloadBridgeApi } from '../shared/ipc-contracts.ts';
 import { type BundledDocId, BundledDocumentView } from './bundled-docs.ts';
 import { buildToolbarCommands, KeyboardShortcutsView, nextRegionFocus, type PlatformKey, REGION_F6_ORDER, type RegionId } from './commands.ts';
 import * as sc from './screens.ts';
 import { SessionView, type SessionViewProps } from './session-view.ts';
 import { STRINGS, UI_LANG } from './strings.ts';
 
-export type ActiveOverlay = 'none' | 'settings' | 'about' | 'shortcuts' | 'go-to-record' | 'doc:methodology' | 'doc:preserving-agent-sessions';
+export type ActiveOverlay = 'none' | 'notices' | 'settings' | 'about' | 'shortcuts' | 'go-to-record' | 'doc:methodology' | 'doc:preserving-agent-sessions';
 export type AppProps = Readonly<{ platform: PlatformKey; firstRun: boolean; sessions: readonly sc.LibrarySessionSummary[]; settings?: sc.RendererSettings }> &
   Readonly<{ overlay?: ActiveOverlay; status?: Partial<sc.StatusBarProps>; session?: SessionViewProps; about?: Omit<sc.AboutProps, 'onBack'> }> &
   Readonly<{ detail?: Readonly<{ title: string; entries: readonly sc.DetailEntry[] }>; onCommand?: (id: string) => void }> &
@@ -15,10 +16,31 @@ export type AppProps = Readonly<{ platform: PlatformKey; firstRun: boolean; sess
 
 const noop = (): void => undefined;
 const docOf = (o: ActiveOverlay): BundledDocId | null => (o.startsWith('doc:') ? (o.slice(4) as BundledDocId) : null);
+const COMMAND_OVERLAYS: Readonly<Record<string, ActiveOverlay>> = {
+  ...{ 'help.notices': 'notices', 'app.settings': 'settings', 'help.about': 'about', 'help.shortcuts': 'shortcuts' },
+  ...{ 'help.methodology': 'doc:methodology', 'help.preserving': 'doc:preserving-agent-sessions', 'edit.go-to-record': 'go-to-record' },
+};
+
+/** The view a command opens inside the window (REQ-UI-202, 206). @pre None. @post The overlay for a view command; null for every other id, which goes to `onCommand`. @undefinedBehaviour None. */
+export function overlayForCommand(id: string): ActiveOverlay | null {
+  return Object.hasOwn(COMMAND_OVERLAYS, id) ? (COMMAND_OVERLAYS[id] ?? null) : null;
+}
+
+/** Whether a keydown closes the open overlay view (REQ-UI-206, 216). @pre None. @post True only for an Escape no handler prevented and no `dialog` holds. @undefinedBehaviour None. */
+export function isOverlayEscape(e: Readonly<{ key: string; defaultPrevented: boolean; target: EventTarget | null }>): boolean {
+  const target = e.target as Readonly<{ closest?: (selector: string) => unknown }> | null;
+  return e.key === 'Escape' && !e.defaultPrevented && !target?.closest?.('dialog');
+}
 
 /** The app root (REQ-UI-200 to 206, 210, 211, 216). @pre None. @post First run shows only the notices; otherwise toolbar, library, session, details and status landmarks, overlays inside `main` over hidden kept content. @undefinedBehaviour None. */
 export function App(props: AppProps): ReactElement {
-  const command = (id: string): void => props.onCommand?.(id);
+  const command = (id: string): void => {
+    const view = overlayForCommand(id);
+    if (view) setOverlay(view);
+    else props.onCommand?.(id);
+  };
+  const onBridgeCommand = useRef(command);
+  onBridgeCommand.current = command;
   const [continued, setContinued] = useState(false);
   const [overlay, setOverlay] = useState<ActiveOverlay>(props.overlay ?? 'none');
   const [initial] = useState(() => sc.resolveSettingsWithFallback(props.settings ?? {}));
@@ -26,7 +48,8 @@ export function App(props: AppProps): ReactElement {
   const [confirming, setConfirming] = useState<sc.SettingsSection | null>(null);
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
   const [query, setQuery] = useState('');
-  const [detailClosed, setDetailClosed] = useState(false);
+  const [closedDetail, setClosedDetail] = useState<AppProps['detail']>();
+  const detailShown = settings['panes.detail'] && props.detail !== undefined && props.detail !== closedDetail;
   const [mismatches, setMismatches] = useState(0);
   const pending = useRef({ seen: new Set<string>(), queued: 0 });
   const openSession = useRef(props.onOpenSession);
@@ -47,24 +70,34 @@ export function App(props: AppProps): ReactElement {
     document.addEventListener('keydown', on);
     return () => document.removeEventListener('keydown', on);
   }, []);
+  useEffect(() => {
+    const bridge = (globalThis as { viewsesh?: Pick<PreloadBridgeApi, 'onCommand'> }).viewsesh;
+    return bridge?.onCommand((id) => onBridgeCommand.current(id));
+  }, []);
+  // REQ-UI-204: on close the detail panel returns focus to the element that had it when the panel opened.
+  useEffect(() => {
+    if (!detailShown) return;
+    const opener = document.activeElement;
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [detailShown]);
 
   const close = (): void => setOverlay('none');
   const doc = docOf(overlay);
+  const firstRun = (onContinue: () => void): ReactElement =>
+    el(sc.FirstRunView, { onContinue, onOpenDoc: (id) => setOverlay(`doc:${id}`), onChooseLocation: () => props.onChooseLocation?.() });
   if (props.firstRun && !continued) {
-    const first = el(sc.FirstRunView, {
-      onContinue: () => setContinued(true),
-      onOpenDoc: (id) => setOverlay(`doc:${id}`),
-      onChooseLocation: () => props.onChooseLocation?.(),
-    });
+    const first = firstRun(() => setContinued(true));
     return el('div', { className: 'vs-app', lang: UI_LANG }, doc ? el(BundledDocumentView, { docId: doc, onBack: close }) : first);
   }
 
   const show: Readonly<Partial<Record<RegionId, boolean>>> = {
     ...{ toolbar: true, library: settings['panes.library'], session: true },
-    ...{ detail: settings['panes.detail'] && props.detail !== undefined && !detailClosed, status: settings['panes.statusBar'] },
+    ...{ detail: detailShown, status: settings['panes.statusBar'] },
   };
   onKey.current = (e) => {
-    if (e.key === 'Escape' && overlay !== 'none') close();
+    if (overlay !== 'none' && isOverlayEscape(e)) close();
     if (e.key !== 'F6') return;
     e.preventDefault();
     const at = (document.activeElement?.closest('[data-region]')?.getAttribute('data-region') ?? null) as RegionId | null;
@@ -82,6 +115,7 @@ export function App(props: AppProps): ReactElement {
   };
   const settingsView = el(sc.SettingsView, {
     ...{ settings, reset: initial.reset, confirming, onRestoreSection: setConfirming, onCancelRestore: () => setConfirming(null), onBack: close },
+    ...{ libraryName: props.status?.libraryName ?? '', onChangeLibrary: () => props.onChooseLocation?.() },
     onChange: (key, value) => setSettings((cur) => sc.resolveSettingsWithFallback({ ...cur, [key]: value }).settings),
     onConfirmRestore: () => {
       if (confirming) setSettings((cur) => sc.restoreSectionDefaults(cur, confirming));
@@ -89,6 +123,7 @@ export function App(props: AppProps): ReactElement {
     },
   });
   const views: Partial<Record<ActiveOverlay, ReactElement | null>> = {
+    notices: el('div', null, el('button', { type: 'button', onClick: close }, STRINGS.actions.back), firstRun(close)),
     settings: settingsView,
     about: props.about ? el(sc.AboutView, { ...props.about, onBack: close }) : null,
     shortcuts: el(KeyboardShortcutsView, { platform: props.platform, onBack: close }),
@@ -111,6 +146,8 @@ export function App(props: AppProps): ReactElement {
     opener(ids);
   };
   const region = (r: RegionId, label: string) => ({ 'aria-label': label, 'data-region': r, tabIndex: -1 });
+  // REQ-UI-233: in the narrow layout an open session shows alone.
+  const narrowHidden = props.session ? 'vs-pane-narrow-hidden' : undefined;
   const rg = STRINGS.regions;
   return el(
     'div',
@@ -120,10 +157,20 @@ export function App(props: AppProps): ReactElement {
       { role: 'toolbar', ...region('toolbar', rg.toolbar) },
       ...toolbar.map((c) => el('button', { type: 'button', key: c.id, disabled: !c.enabled, onClick: () => command(c.id) }, c.label)),
     ),
-    show.library ? el('nav', region('library', rg.library), el(sc.LibraryPane, { sessions: props.sessions, selectedIds, onSelectionChange: select })) : null,
+    show.library
+      ? el(
+          'nav',
+          { ...region('library', rg.library), className: narrowHidden },
+          el(sc.LibraryPane, { sessions: props.sessions, selectedIds, onSelectionChange: select }),
+        )
+      : null,
     el('main', region('session', rg.session), view, el('div', { hidden: view !== null, className: 'vs-session-content' }, content)),
     show.detail && props.detail
-      ? el('aside', region('detail', rg.detail), el(sc.DetailPanel, { ...props.detail, onClose: () => setDetailClosed(true) }))
+      ? el(
+          'aside',
+          { ...region('detail', rg.detail), className: narrowHidden },
+          el(sc.DetailPanel, { ...props.detail, onClose: () => setClosedDetail(props.detail) }),
+        )
       : null,
     show.status ? el('footer', region('status', rg.status), el(sc.StatusBar, status)) : null,
     overlay === 'go-to-record'

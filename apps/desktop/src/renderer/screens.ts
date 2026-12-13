@@ -1,5 +1,16 @@
 // First-run, empty library, library pane, detail panel, status bar, settings, About and Go to Record views (RFC-0011 REQ-UI-201 to 210, 225 to 227, 239; RFC-0001 REQ-UI-039, 067, 110; RFC-0010 REQ-UPD-006).
-import { type ChangeEvent, createElement as el, type KeyboardEvent, type ReactElement, type ReactNode, useId } from 'react';
+import {
+  type ChangeEvent,
+  createElement as el,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+  type SyntheticEvent,
+  useEffect,
+  useId,
+  useRef,
+} from 'react';
 import * as C from '../shared/ipc-contracts.ts';
 import type { BundledDocId } from './bundled-docs.ts';
 import { findMatchingRecords } from './commands.ts';
@@ -25,7 +36,7 @@ export type AboutProps = Readonly<{ version: string; buildHash: string; updateMo
   Readonly<{ buildDateIso: string; nowIso: string; onBack: () => void }>;
 export type SettingsViewProps = Readonly<{ settings: RendererSettings; reset: readonly string[]; confirming: SettingsSection | null }> &
   Readonly<{ onChange: (key: SettingKey, value: unknown) => void; onRestoreSection: (section: SettingsSection) => void }> &
-  Readonly<{ onConfirmRestore: () => void; onCancelRestore: () => void; onBack?: () => void }>;
+  Readonly<{ onConfirmRestore: () => void; onCancelRestore: () => void; onBack?: () => void; libraryName?: string; onChangeLibrary?: () => void }>;
 type RecordKey = Readonly<{ locator: string; recordHash: string }>;
 type LibraryPaneProps = Readonly<{ sessions: readonly LibrarySessionSummary[]; selectedIds: readonly string[] }> &
   Readonly<{ onSelectionChange: (ids: readonly string[]) => void }>;
@@ -34,6 +45,27 @@ const button = (label: string, onClick: () => void, key?: string): ReactElement 
 const ENCODER = new TextEncoder();
 /** Transcript-derived text with visible control, bidi and invalid-byte markers (REQ-UI-026, 027). @pre Any string. @post Marked text. @undefinedBehaviour None. */
 const marked = (s: string): string => decodeRecordBytes(ENCODER.encode(s)).text;
+/** Opens the dialog behind the returned ref with `showModal()` while `open`, and returns focus to its opener when it closes (REQ-UI-216). @pre None. @post A ref for a `dialog` rendered without the `open` attribute. @undefinedBehaviour None. */
+function useModal(open: boolean): RefObject<HTMLDialogElement | null> {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!open || !d || d.open || typeof d.showModal !== 'function') return;
+    const opener = document.activeElement;
+    d.showModal();
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [open]);
+  return ref;
+}
+/** Escape (the dialog's `cancel` event) closes only the dialog. */
+const onCancelOf =
+  (close: () => void) =>
+  (e: SyntheticEvent): void => {
+    e.preventDefault();
+    close();
+  };
 
 const instant = (s: LibrarySessionSummary): number => {
   const t = s.latestParsedInstant === null ? Number.NaN : Date.parse(s.latestParsedInstant);
@@ -290,32 +322,42 @@ function settingControl(key: SettingKey, value: unknown, onChange: SettingsViewP
   return el('input', { type: 'text', readOnly: true, value: Array.isArray(value) ? value.join(', ') : String(value) });
 }
 
-/** Settings in seven labelled sections, each with Restore Defaults behind a confirmation; no library-path control (REQ-UI-225 to 227). @pre Resolved settings. @post Fieldsets with labelled controls, reset reports and the confirmation dialog when `confirming` names a section. @undefinedBehaviour None. */
+/** Settings in seven labelled sections, each with Restore Defaults behind a confirmation; the library folder is read-only text with Change Location… (the folder dialog stays in the main process) and the confirmed locations a count with Clear Confirmations (REQ-UI-225 to 227). @pre Resolved settings. @post Fieldsets with labelled controls, reset reports and the modal confirmation dialog when `confirming` names a section. @undefinedBehaviour None. */
 export function SettingsView(p: SettingsViewProps): ReactElement {
   const [titleId, confirmId] = [useId(), useId()];
+  const [st, a] = [STRINGS.settings, STRINGS.actions];
+  const modal = useModal(p.confirming !== null);
+  const library = [
+    el('p', { key: 'folder' }, `${st.libraryFolder} `, p.libraryName ?? ''),
+    button(a.changeLocation, () => p.onChangeLibrary?.(), 'change'),
+    el('p', { key: 'count' }, st.confirmedCount(p.settings.confirmedLocations.length)),
+    button(a.clearConfirmations, () => p.onRestoreSection('library'), 'clear'),
+  ];
   const sections = (Object.keys(SETTINGS_SECTIONS) as SettingsSection[]).map((section) =>
     el(
       'fieldset',
       { key: section },
       el('legend', null, label(section)),
-      ...SETTINGS_SECTIONS[section].map((k) =>
-        el(
-          'label',
-          { key: k },
-          label(k),
-          k === 'search.semantic' ? el('span', { className: 'vs-alpha' }, ` ${STRINGS.settings.alpha}`) : null,
-          ' ',
-          settingControl(k, p.settings[k], p.onChange),
-        ),
-      ),
-      button(STRINGS.actions.restoreDefaults, () => p.onRestoreSection(section)),
+      ...(section === 'library'
+        ? library
+        : SETTINGS_SECTIONS[section].map((k) =>
+            el(
+              'label',
+              { key: k },
+              label(k),
+              k === 'search.semantic' ? el('span', { className: 'vs-alpha' }, ` ${st.alpha}`) : null,
+              ' ',
+              settingControl(k, p.settings[k], p.onChange),
+            ),
+          )),
+      button(a.restoreDefaults, () => p.onRestoreSection(section)),
     ),
   );
   const dialog = p.confirming
     ? el(
         'dialog',
-        { open: true, 'aria-modal': true, 'aria-labelledby': confirmId },
-        el('p', { id: confirmId }, STRINGS.settings.confirmRestore(label(p.confirming))),
+        { ref: modal, 'aria-modal': true, 'aria-labelledby': confirmId, onCancel: onCancelOf(p.onCancelRestore) },
+        el('p', { id: confirmId }, p.confirming === 'library' ? st.confirmClear : st.confirmRestore(label(p.confirming))),
         button(STRINGS.actions.confirm, p.onConfirmRestore),
         button(STRINGS.actions.cancel, p.onCancelRestore),
       )
@@ -362,6 +404,7 @@ export function GoToRecordDialog(
   p: Readonly<{ records: readonly RecordKey[]; query: string; onQueryChange: (q: string) => void; onGo: (r: RecordKey) => void; onClose: () => void }>,
 ): ReactElement {
   const [titleId, inputId] = [useId(), useId()];
+  const modal = useModal(true);
   const r = STRINGS.record;
   const found = p.query.trim() === '' ? null : findMatchingRecords(p.records, p.query);
   const single = found?.status === 'single' ? found.matches[0] : undefined;
@@ -371,7 +414,7 @@ export function GoToRecordDialog(
   const many = found?.status === 'multiple' ? found.matches : [];
   return el(
     'dialog',
-    { open: true, 'aria-modal': true, 'aria-labelledby': titleId, onKeyDown: (e: KeyboardEvent) => e.key === 'Escape' && p.onClose() },
+    { ref: modal, 'aria-modal': true, 'aria-labelledby': titleId, onCancel: onCancelOf(p.onClose) },
     el('h2', { id: titleId }, r.goTo),
     el('label', { htmlFor: inputId }, r.query),
     el('input', {
