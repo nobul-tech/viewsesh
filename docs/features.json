@@ -1542,7 +1542,8 @@
       "id": "F-SEC-350",
       "title": "User interface security: release menus, OS chrome isolation and settings IPC validation (RFC-0011)",
       "requirements": ["REQ-SEC-350", "REQ-SEC-353", "REQ-SEC-351", "REQ-SEC-352"],
-      "status": "failing",
+      "status": "passing",
+      "note": "Implemented in apps/desktop/src/main/{window-menu,ipc-guard,index}.ts (Wave 5F-1, 717a-49) and verified by apps/desktop/test/ui-security.test.ts.",
       "tests": ["apps/desktop/test/ui-security.test.ts"]
     },
     {

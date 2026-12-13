@@ -98,6 +98,15 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     wiring across Claude Code, Cursor and Antigravity, and added the
     `<10 ms` `SessionStart` dependency staleness check in `session-context`
     (`docs/features.json` synced to 100% active coverage, 1,397/1,397).
+  - Mission 717a-49-wave5f1-desktop-shell-and-security: scaffolded
+    `@viewsesh/desktop` (`apps/desktop/`), added pure `@viewsesh/core` subpath
+    exports and `PRODUCT_NAME`/`APP_ID` (`REQ-BLD-075`), wired
+    `fsevents@2.3.3: false` and `apps/*/test/` test globs into root
+    `package.json`, implemented the Electron main-process security shell and
+    hardened preload drop bridge (`REQ-SEC-001` to `008`, `012`, `015`, `017`,
+    `019`, `020`, `022` to `033`, `350` to `353`, `401`; `REQ-UI-228`, `232`;
+    `REQ-STO-001`, `003`, `004`, `006` to `009`, `054` to `056`) and promoted
+    `F-SEC-350` to passing in `docs/features.json`.
 - **Next:**
   1. Complete `packages/core` Wave 5B ingest adapters and structured logging
      (`717a-28`, `717a-31`).

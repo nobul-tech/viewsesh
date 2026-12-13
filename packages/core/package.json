@@ -4,7 +4,12 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./paths": "./src/paths/index.ts",
+    "./paths-inputs": "./src/paths/inputs.ts",
+    "./logging": "./src/logging/index.ts",
+    "./render": "./src/export/render.ts",
+    "./search-query": "./src/search/query.ts"
   },
   "files": [
     "src"

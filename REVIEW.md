@@ -76,7 +76,8 @@ Paths: `apps/desktop/src/updates/**`, `.github/workflows/release.yml`
 
 ## app-security
 
-Paths: `apps/desktop/src/main/**`, `apps/desktop/src/preload/**`
+Paths: `apps/desktop/src/main/**`, `apps/desktop/src/preload/**`,
+`apps/desktop/src/shared/**`, `apps/desktop/src/utility/**`
 
 - `SEC-4` (`review`): Review every main-process and preload change as a tier-3
   security boundary against RFC-0004 threats.
@@ -85,6 +86,8 @@ Paths: `apps/desktop/src/main/**`, `apps/desktop/src/preload/**`
 
 Paths: `package.json`, `packages/*/package.json`, `packages/*/tsconfig.json`,
 `packages/*/AGENTS.md`, `packages/*/CLAUDE.md`, `packages/core/src/index.ts`,
+`apps/*/package.json`, `apps/*/tsconfig.json`, `apps/*/AGENTS.md`,
+`apps/*/CLAUDE.md`, `apps/*/vite.*.config.mts`, `apps/desktop/index.html`,
 `biome.jsonc`, `lefthook.yml`, `tsconfig.base.json`, `scripts/**`, `.github/**`,
 `tools/build-info/**`, `tools/ci/**`, `tools/repo-check/**`,
 `tools/repo-settings/**`, `tools/trace/**`, `tools/features/**`

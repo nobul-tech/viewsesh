@@ -20,8 +20,8 @@
     "lint": "node tools/repo-check/src/lint-format.ts lint",
     "format": "biome format --write",
     "format:check": "biome format --max-diagnostics=none",
-    "test": "node --test \"packages/*/test/*.test.ts\" \"packages/*/test/integration/*.test.ts\" \"packages/*/test/conformance/*.test.ts\" \"tools/*/test/*.test.ts\" \"tools/*/test/integration/*.test.ts\" \"tools/*/test/conformance/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\" \"fixtures/synthetic/generators/test/integration/*.test.ts\" \"fixtures/synthetic/generators/test/conformance/*.test.ts\"",
-    "test:unit": "node --test \"packages/*/test/*.test.ts\" \"tools/*/test/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\"",
+    "test": "node --test \"packages/*/test/*.test.ts\" \"packages/*/test/integration/*.test.ts\" \"packages/*/test/conformance/*.test.ts\" \"apps/*/test/*.test.ts\" \"apps/*/test/integration/*.test.ts\" \"apps/*/test/conformance/*.test.ts\" \"tools/*/test/*.test.ts\" \"tools/*/test/integration/*.test.ts\" \"tools/*/test/conformance/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\" \"fixtures/synthetic/generators/test/integration/*.test.ts\" \"fixtures/synthetic/generators/test/conformance/*.test.ts\"",
+    "test:unit": "node --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\" \"tools/*/test/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\"",
     "typecheck": "node tools/repo-check/src/typescript.ts",
     "lint:md": "node tools/md-lint/src/lint-md.ts",
     "lint:dupes": "node tools/md-lint/src/dupes.ts",
@@ -71,6 +71,7 @@
     "re2js": "2.8.7"
   },
   "allowScripts": {
+    "fsevents@2.3.3": false,
     "lefthook@2.2.1": true
   }
 }
