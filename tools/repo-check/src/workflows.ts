@@ -50,8 +50,6 @@ const SETUP_NODE_ACTION = 'actions/setup-node@';
 const CI = '.github/workflows/ci.yml';
 const PR = '.github/workflows/pr.yml';
 const PLATFORMS = '.github/workflows/platforms.yml';
-const HARNESS_EVAL = '.github/workflows/harness-eval.yml';
-const HARNESS_STATUS_JOB = 'harness-status';
 const LINUX_RUNNER = /^ubuntu-\d+\.\d+(?:-arm)?$/;
 const CODEQL = '.github/workflows/codeql.yml';
 const MERGE = '.github/workflows/merge.yml';
@@ -681,8 +679,7 @@ function checkWorkflow(run: Run, workflow: Parsed): boolean {
 
   let hasNodeJob = false;
   for (const job of jobsOf(workflow.value)) {
-    const allowIssues = (rel === PLATFORMS && job.id === REPORT_JOB) || (rel === HARNESS_EVAL && job.id === HARNESS_STATUS_JOB);
-    checkPermissions(run, rel, where(rel, job), job.value.permissions, allowIssues);
+    checkPermissions(run, rel, where(rel, job), job.value.permissions, rel === PLATFORMS && job.id === REPORT_JOB);
     if (runsOnPr && normalizeExpr(str(job.value.if)) !== "github.event_name == 'push'") {
       const writePerm = firstWritePermission(job.value.permissions, rel === CODEQL && job.id === 'codeql');
       if (writePerm !== undefined) {

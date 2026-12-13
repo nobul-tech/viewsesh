@@ -145,8 +145,8 @@ export function runEval(opts: EO1 & { casesDir?: string; resultsFile?: string; d
   const [tList, iso] = [tier === undefined || tier === 'all' ? ([1, 2, 3] as const) : ([tier] as const), (deps.now ?? (() => new Date()))().toISOString()];
   const [tiers, findings, allTrials, rid] = [[] as EvalTierResult[], [] as EvalFinding[], [] as TrialRecord[], deps.runId ?? 'local'];
   const cfg = fs.existsSync(DEFAULT_MODELS_PATH) ? loadModelsConfig(DEFAULT_MODELS_PATH) : null;
-  const d1 = () => [...lintSkills(root).checks, ...checkAlwaysLoadedBudget(root).checks, ...validateCases(root, casesDir).checks];
-  if (tList.includes(1)) tiers.push(mkT(1, 'deterministic', d1()));
+  if (tList.includes(1))
+    tiers.push(mkT(1, 'deterministic', [...lintSkills(root).checks, ...checkAlwaysLoadedBudget(root).checks, ...validateCases(root, casesDir).checks]));
   const c2 = tList.includes(2) ? (deps.runTier2?.({ root, harnesses, model: optM }) ?? []) : null;
   if (c2) tiers.push(mkT(2, 'live', c2));
   for (const c of c2 ?? []) if (!c.ok) findings.push({ kind: 'probe-failed', req: c.req, subjectId: c.id, message: c.message, action: c.action ?? 'Fix PR.' });
@@ -202,11 +202,9 @@ export function runEvalCli(argv: string[], deps?: EvalDeps): CliResult {
     const root = path.resolve(s('root') ?? path.resolve(import.meta.dirname, '..', '..', '..'));
     const eo1: EO1 = { root, tier: rt === 'all' ? 'all' : (Number(rt) as 1 | 2 | 3), harnesses, model: mod, trials, compareBase: s('compare') };
     const { exitCode, report } = runEval({ ...eo1, casesDir: s('cases-dir'), resultsFile: s('results-file'), deps });
-    if (process.env.GITHUB_STEP_SUMMARY) {
-      const m = report.summary;
-      const lines = `### Harness evaluation figures\n- Passed: ${m.passed} | Failed: ${m.failed} | Trials: ${m.trials}\n- Cost USD: total=${m.costUsdTotal ?? 'n/a'} mean=${m.costUsdMean ?? 'n/a'}\n`;
-      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines, 'utf8');
-    }
+    const [m, sf] = [report.summary, process.env.GITHUB_STEP_SUMMARY];
+    const sumMd = `### Harness eval\n- Passed: ${m.passed} | Failed: ${m.failed} | Trials: ${m.trials} | Cost USD: ${m.costUsdTotal ?? 'n/a'} (mean ${m.costUsdMean ?? 'n/a'})\n`;
+    if (sf) fs.appendFileSync(sf, sumMd, 'utf8');
     if (v.json === true) return { exitCode, stdout: `${JSON.stringify(report, null, 2)}\n`, stderr: '' };
     const f1 = report.tiers.flatMap((t) => t.checks.filter((c) => !c.ok).map((c) => `FAIL [${c.req}] ${c.id}: ${c.message} | ${c.action ?? ''}`));
     const f2 = report.findings.map((f) => `FINDING [${f.req}] ${f.kind}: ${f.message} | Action: ${f.action}`);

@@ -1,17 +1,10 @@
-# Scheduled and main-push harness evaluation and status workflow (RFC-0014 REQ-HRN-233, 234, 241, 242, 249).
+# Deterministic offline harness evaluation and status workflow (RFC-0014; Turn 13 commander decision: no Anthropic OIDC/API or billed calls in CI).
 name: harness-eval
 
 on:
   push:
     branches: [main]
-    paths:
-      [
-        'agents/**', '**/AGENTS.md', '**/CLAUDE.md', 'docs/design-principles.md', 'REVIEW.md',
-        '.claude/**', '.cursor/**', '.cursorignore', '.agents/**',
-        'docs/engineering/context-profiles.md', 'docs/engineering/rfc-summary.md', 'docs/engineering/agentic-development.md',
-        'tools/agent-hooks/**', 'tools/agent-sync/**', 'tools/agent-gates/**', 'tools/md-lint/**', 'tools/harness-eval/**',
-        '.github/workflows/harness-eval.yml',
-      ]
+    paths: ['agents/**', '**/AGENTS.md', '**/CLAUDE.md', 'docs/design-principles.md', 'REVIEW.md', '.claude/**', '.cursor/**', '.cursorignore', '.agents/**', 'docs/engineering/context-profiles.md', 'docs/engineering/rfc-summary.md', 'docs/engineering/agentic-development.md', 'tools/agent-hooks/**', 'tools/agent-sync/**', 'tools/agent-gates/**', 'tools/md-lint/**', 'tools/harness-eval/**', '.github/workflows/harness-eval.yml']
   schedule:
     - cron: '17 5 * * 1'
   workflow_dispatch:
@@ -27,40 +20,15 @@ jobs:
     name: harness-eval
     if: github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read
-      id-token: write # GitHub OIDC workload identity federation for Anthropic (RFC-0014 REQ-HRN-234)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form
-      - name: Run harness evaluation and write figures to step summary
-        env:
-          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
-          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
-          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
-          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+      - name: Run deterministic harness evaluation
         run: npm run harness:eval -- --json
-
-  harness-status:
-    name: harness-status
-    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' }}
-    needs: [harness-eval]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      issues: write # open/update status, outcome, overdue, and review issues (RFC-0014 REQ-HRN-242)
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form
-      - name: Fetch gh (SHA-256 pinned)
-        run: npm run ci:fetch-tool -- gh
-      - name: Update harness status, overdue, and review issues
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: npm run harness:status -- --issues
+      - name: Print offline harness status report
+        run: npm run harness:status -- --offline

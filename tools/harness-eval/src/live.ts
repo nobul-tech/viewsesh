@@ -188,7 +188,7 @@ export async function runLive(opts: RunO): Promise<{ exitCode: number; report: L
     fs.mkdirSync(path.dirname(recPath), { recursive: true });
     fs.writeFileSync(recPath, `${JSON.stringify([...hist, ...recs], null, 2)}\n`, 'utf8');
   }
-  const m: RMeta = { schemaVersion: 1, generatedAt: stamp, commit, dryRun: Boolean(opts.dryRun), signInKind, budgetUsd: rBud, monthlyBudgetUsd: mBud };
+  const m = { schemaVersion: 1 as const, generatedAt: stamp, commit, dryRun: Boolean(opts.dryRun), signInKind, budgetUsd: rBud, monthlyBudgetUsd: mBud };
   const stderr = findings.length ? `${findings.map((f) => `${f.harness}: ${f.message}. Action: ${f.action}`).join('\n')}\n` : '';
   return { exitCode: findings.length ? 1 : 0, report: { ...m, spentUsd: spent, monthlySpentUsd: mSpent, harnesses, findings }, stderr };
 }
