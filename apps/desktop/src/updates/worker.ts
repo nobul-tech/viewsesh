@@ -3,18 +3,24 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { BuildFlavour, Platform } from '@viewsesh/core/paths';
 import {
-  buildNotifyReleaseUrl,
   downloadVerifiedToDir,
   fetchWithAllowList,
   IDLE_TIMEOUT_MS,
   MANIFEST_PHASE_TIMEOUT_MS,
-  MAX_MANIFEST_BYTES,
-  MAX_SIGNATURE_BYTES,
   resolveFeedConfig,
   resolveLatestTag,
   type UpdateTransport,
 } from './network.ts';
-import { compareSemver, type UpdateInstallRoute, type UpdateKeyEntry, verifyDownloadedFile, verifySignedManifest } from './verify.ts';
+import {
+  buildNotifyReleaseUrl,
+  compareSemver,
+  MAX_MANIFEST_BYTES,
+  MAX_SIGNATURE_BYTES,
+  type UpdateInstallRoute,
+  type UpdateKeyEntry,
+  verifyDownloadedFile,
+  verifySignedManifest,
+} from './verify.ts';
 
 type ReqA = Readonly<{ runningVersion: string; platform: Platform; arch: 'x64' | 'arm64'; route: UpdateInstallRoute; highestVerifiedVersion: string | null }>;
 export type UpdateWorkerRequest = ReqA & Readonly<{ updatesDir: string; flavour: BuildFlavour; embeddedKey: UpdateKeyEntry; testFeedUrl?: string }>;
@@ -61,8 +67,11 @@ export async function runUpdateCheck(req: UpdateWorkerRequest, deps?: WorkerDeps
     if (!ver.ok) return fail(ver.code);
     const [version, tag, verifiedKeyId] = [ver.manifest.version, ver.manifest.tag, ver.verifiedKeyId];
     if (req.route === 'notify') return { status: 'notify-available', version, tag, releaseUrl: buildNotifyReleaseUrl(version, feed.repository), verifiedKeyId };
+    const rootSt = await fs.lstat(req.updatesDir).catch(() => null);
+    if (rootSt?.isSymbolicLink()) return fail('symlink');
     const stagingDir = path.join(req.updatesDir, version);
     await fs.mkdir(stagingDir, { recursive: true, mode: 0o700 });
+    if (process.platform !== 'win32') await fs.chmod(stagingDir, 0o700);
     const files: DlFile[] = [];
     for (const f of ver.matchedFiles) {
       const [expectedSize, url] = [Number(f.size), `${dlBase}/${encodeURIComponent(f.asset)}`];

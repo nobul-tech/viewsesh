@@ -1,8 +1,8 @@
 // Main-process update installer: sole Electron autoUpdater importer, install routes, signedBuild check, writing-job deferral, local-only handoff (RFC-0010 REQ-UPD-007..010; REQ-SEC-308..310; RFC-0008 REQ-BLD-120).
+import path from 'node:path';
 import type { BuildFlavour, Platform } from '@viewsesh/core/paths';
 import type { UpdateMode } from '../shared/ipc-contracts.ts';
-import { buildNotifyReleaseUrl } from '../updates/network.ts';
-import { type UpdateInstallRoute, verifyDownloadedFile } from '../updates/verify.ts';
+import { buildNotifyReleaseUrl, type UpdateInstallRoute, verifyDownloadedFile } from '../updates/verify.ts';
 
 export type InstallLayout = 'squirrel-windows' | 'macos-bundle' | 'linux-deb' | 'portable-zip';
 export type AutoUpdaterLike = Readonly<{ setFeedURL(options: { url: string }): void; checkForUpdates(): void; quitAndInstall(): void }>;
@@ -23,6 +23,11 @@ type RouteInput = Readonly<{
 type InstallerDeps = Readonly<{ route: UpdateInstallRoute; getEffectiveMode: () => UpdateMode; hasActiveOrQueuedWritingJob: () => boolean }> &
   Readonly<{ onWritingJobsDrained?: (cb: () => void) => void; autoUpdater?: AutoUpdaterLike; openUrl?: (url: string) => void; repository?: string }>;
 
+function isLocalAbsolutePath(p: string): boolean {
+  const isWinDrive = /^[A-Za-z]:[\\/]/.test(p);
+  if (!isWinDrive && (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(p) || p.startsWith('//'))) return false;
+  return isWinDrive || path.posix.isAbsolute(p);
+}
 /** Resolves platform install route from OS, flavour, signedBuild constant, layout, and spike gates (REQ-UPD-007). @pre Route inputs. @post Install route. @undefinedBehaviour None. */
 export function resolveInstallRoute(i: RouteInput): UpdateInstallRoute {
   if (i.flavour === 'dev') return 'notify';
@@ -37,17 +42,19 @@ export function assertSignedBuildConstant(artifactName: string, expected: boolea
 const resolveAutoUpdater = async (injected?: AutoUpdaterLike): Promise<AutoUpdaterLike> => injected ?? (await import('electron')).autoUpdater;
 /** Creates the main-process installer coordinating writing-job deferral, re-verification, local-only autoUpdater handoff, and notify URL opening (REQ-UPD-008..010, REQ-SEC-308..310). @pre Installer deps. @post Installer facade. @undefinedBehaviour None. */
 export function createUpdateInstaller(deps: InstallerDeps) {
-  let [staged, waitingForDrain]: [StagedUpdate | null, boolean] = [null, false];
-  const applyInstall = async (isQuit: boolean): Promise<InstallActionResult> => {
+  let [staged, waitingForDrain, drainCancelled]: [StagedUpdate | null, boolean, boolean] = [null, false, false];
+  let inFlight: Promise<InstallActionResult> | null = null;
+  const runInstall = async (isQuit: boolean): Promise<InstallActionResult> => {
     if (deps.route === 'notify') return { status: 'refused', reason: 'notify-route' };
     if (deps.getEffectiveMode() !== 'automatic') return { status: 'refused', reason: 'mode-not-automatic' };
     if (!staged?.files.length) return { status: 'refused', reason: 'no-staged-update' };
-    if (/^https?:/i.test(staged.stagingDir)) return { status: 'refused', reason: 'network-feed-forbidden' };
+    if (!isLocalAbsolutePath(staged.stagingDir)) return { status: 'refused', reason: 'network-feed-forbidden' };
     if (deps.hasActiveOrQueuedWritingJob()) {
       if (!waitingForDrain && !isQuit && deps.onWritingJobsDrained) {
-        waitingForDrain = true;
+        [waitingForDrain, drainCancelled] = [true, false];
         deps.onWritingJobsDrained(() => {
           waitingForDrain = false;
+          if (!drainCancelled && staged && deps.getEffectiveMode() === 'automatic') void applyInstall(false);
         });
       }
       return { status: 'waiting-for-writing-job', message: 'Waiting for active writing jobs to finish before restarting to install the update.' };
@@ -62,12 +69,20 @@ export function createUpdateInstaller(deps: InstallerDeps) {
     updater.quitAndInstall();
     return { status: 'installed' };
   };
+  const applyInstall = (isQuit: boolean): Promise<InstallActionResult> => {
+    if (inFlight !== null) return inFlight;
+    const p = runInstall(isQuit).finally(() => {
+      if (inFlight === p) inFlight = null;
+    });
+    inFlight = p;
+    return p;
+  };
   return {
     stageUpdate(s: StagedUpdate): void {
-      staged = s;
+      [staged, drainCancelled] = [s, false];
     },
     clearStagedUpdate(): void {
-      [staged, waitingForDrain] = [null, false];
+      [staged, waitingForDrain, drainCancelled] = [null, false, true];
     },
     getPendingUpdate: (): StagedUpdate | null => staged,
     restartToInstall: (): Promise<InstallActionResult> => applyInstall(false),

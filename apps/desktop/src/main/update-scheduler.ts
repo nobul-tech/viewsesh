@@ -119,7 +119,7 @@ export function createUpdateScheduler(deps: D1 & D2 & D3 & D4 & D5 & Readonly<{ 
     try {
       res = await deps.runCheck(req);
     } catch {
-      res = { status: 'failed', code: 'network-error' };
+      res = { status: 'failed', code: 'worker-exit' };
     } finally {
       inFlight = false;
       scheduleNext(CHECK_INTERVAL_MS);

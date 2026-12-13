@@ -525,7 +525,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-261 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-SEC-264 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-265 | 0009 | `packages/core/test/export.test.ts` |
-| REQ-SEC-300 | 0010 | `apps/desktop/test/update-network.test.ts` |
+| REQ-SEC-300 | 0010 | `apps/desktop/test/update-network.test.ts`, `apps/desktop/test/update-scheduler.test.ts` |
 | REQ-SEC-301 | 0010 | `apps/desktop/test/update-network.test.ts` |
 | REQ-SEC-302 | 0010 | `apps/desktop/test/update-network.test.ts` |
 | REQ-SEC-303 | 0010 | `apps/desktop/test/update-network.test.ts` |
@@ -533,7 +533,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-305 | 0010 | `apps/desktop/test/update-verify.test.ts` |
 | REQ-SEC-306 | 0010 | `apps/desktop/test/update-verify.test.ts` |
 | REQ-SEC-308 | 0010 | `apps/desktop/test/update-install.test.ts` |
-| REQ-SEC-309 | 0010 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
+| REQ-SEC-309 | 0010 | `apps/desktop/test/update-network.test.ts`, `tools/repo-check/test/typecheck-lint-format.test.ts` |
 | REQ-SEC-310 | 0010 | `apps/desktop/test/update-install.test.ts`, `apps/desktop/test/update-network.test.ts` |
 | REQ-SEC-311 | 0010 | `apps/desktop/test/update-verify.test.ts` |
 | REQ-SEC-312 | 0010 | `apps/desktop/test/signed-build.test.ts`, `apps/desktop/test/update-verify.test.ts` |

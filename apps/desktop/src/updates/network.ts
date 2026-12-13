@@ -3,23 +3,25 @@ import fs from 'node:fs/promises';
 import https from 'node:https';
 import path from 'node:path';
 import { type BuildFlavour, hashPath, type Platform } from '@viewsesh/core/paths';
+import {
+  buildNotifyReleaseUrl,
+  isValidUpdateFileName,
+  MAX_MANIFEST_BYTES,
+  MAX_SIGNATURE_BYTES,
+  RELEASE_REPOSITORY,
+  SEMVER_RE,
+  UPDATE_FILENAME_RE,
+} from './verify.ts';
 
-export const RELEASE_REPOSITORY = 'nobul-tech/viewsesh';
+export { buildNotifyReleaseUrl, isValidUpdateFileName, MAX_MANIFEST_BYTES, MAX_SIGNATURE_BYTES, RELEASE_REPOSITORY, SEMVER_RE, UPDATE_FILENAME_RE };
 export const ALLOWED_UPDATE_HOSTS: ReadonlySet<string> = new Set(['github.com', 'release-assets.githubusercontent.com']);
-export const [MAX_REDIRECTS, IDLE_TIMEOUT_MS, MANIFEST_PHASE_TIMEOUT_MS] = [5, 30_000, 120_000];
-export const [MAX_MANIFEST_BYTES, MAX_SIGNATURE_BYTES, PARTIAL_MAX_AGE_MS] = [65_536, 4_096, 7 * 86_400_000];
-export const UPDATE_FILENAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+export const [MAX_REDIRECTS, IDLE_TIMEOUT_MS, MANIFEST_PHASE_TIMEOUT_MS, PARTIAL_MAX_AGE_MS] = [5, 30_000, 120_000, 7 * 86_400_000];
 export const UPDATE_HOST_RESOLVER_CONFIG = Object.freeze({ secureDnsMode: 'off' as const });
-export const SEMVER_RE =
-  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
-const [WIN_RES_RE, REPO_RE, REDIRECTS] = [
-  /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i,
-  /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,
-  new Set([301, 302, 303, 307, 308]),
-];
+const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 type HMap = Readonly<Record<string, string | undefined>>;
 type ReqBase = Readonly<{ url: string; method: 'GET'; headers: Readonly<Record<string, string>>; idleTimeoutMs: number; maxBytes: number }>;
-export type UpdateTransportRequest = ReqBase & Readonly<{ session?: undefined; partition?: undefined; dnsOverHttps: false }>;
+export type UpdateTransportRequest = ReqBase &
+  Readonly<{ session?: undefined; partition?: undefined; dnsOverHttps: false; signal?: AbortSignal; onActivity?: () => void }>;
 export type UpdateTransportResponse = Readonly<{ status: number; headers: HMap; body: Uint8Array }>;
 export type UpdateTransport = (req: UpdateTransportRequest) => Promise<UpdateTransportResponse>;
 type FetchErr = 'host-denied' | 'redirect-limit' | 'size-limit' | 'timeout' | 'http-status' | 'network-error';
@@ -77,13 +79,6 @@ export const buildUpdateRequestHeaders = (host: string, rangeStart?: number): Re
   rangeStart !== undefined
     ? { Host: host, 'User-Agent': 'viewsesh-updater', Accept: '*/*', Range: `bytes=${rangeStart}-` }
     : { Host: host, 'User-Agent': 'viewsesh-updater', Accept: '*/*' };
-/** Validates a single update basename against REQ-SEC-316 and Windows reserved names. @pre Name. @post Boolean. @undefinedBehaviour None. */
-export const isValidUpdateFileName = (name: string): boolean => UPDATE_FILENAME_RE.test(name) && !WIN_RES_RE.test(name);
-/** Builds the verified GitHub release tag URL for notify mode (REQ-SEC-310). @pre SemVer version. @post Release tag URL. @undefinedBehaviour Throws on invalid input. */
-export function buildNotifyReleaseUrl(verifiedVersion: string, repository: string = RELEASE_REPOSITORY): string {
-  if (!SEMVER_RE.test(verifiedVersion) || !REPO_RE.test(repository)) throw new Error('REQ-SEC-310: invalid verified version or repository.');
-  return `https://github.com/${repository}/releases/tag/v${verifiedVersion}`;
-}
 function defaultHttpsTransport(req: UpdateTransportRequest): Promise<UpdateTransportResponse> {
   return new Promise((resolve, reject) => {
     const cr = https.request(req.url, { method: 'GET', headers: { ...req.headers }, timeout: req.idleTimeoutMs }, (res) => {
@@ -91,18 +86,62 @@ function defaultHttpsTransport(req: UpdateTransportRequest): Promise<UpdateTrans
       let total = 0;
       for (const [k, v] of Object.entries(res.headers)) headers[k.toLowerCase()] = Array.isArray(v) ? v.join(', ') : v;
       res.on('data', (c: Buffer) => {
+        req.onActivity?.();
         total += c.byteLength;
         if (total > req.maxBytes) cr.destroy(new SizeLimitError());
         else chunks.push(c);
       });
-      res.on('end', () => resolve({ status: res.statusCode ?? 0, headers, body: new Uint8Array(Buffer.concat(chunks)) })).on('error', reject);
+      res.on('end', () => {
+        done();
+        resolve({ status: res.statusCode ?? 0, headers, body: new Uint8Array(Buffer.concat(chunks)) });
+      });
+      res.on('error', (e) => {
+        done();
+        reject(e);
+      });
     });
-    cr.on('timeout', () => cr.destroy(new TimeoutError()))
-      .on('error', reject)
+    const onAbort = () => cr.destroy(new TimeoutError());
+    const done = () => req.signal?.removeEventListener('abort', onAbort);
+    req.signal?.addEventListener('abort', onAbort, { once: true });
+    cr.on('timeout', onAbort)
+      .on('error', (e) => {
+        done();
+        reject(e);
+      })
       .end();
   });
 }
-/** Fetches a URL under allow-list, 5-hop redirect cap, size limit, and timeouts (REQ-SEC-301, 302, 313, 314). @pre Options. @post Result. @undefinedBehaviour None. */
+async function runWithIdleAndDeadline(
+  tx: UpdateTransport,
+  baseReq: Omit<UpdateTransportRequest, 'signal' | 'onActivity'>,
+  remainingMs?: number,
+): Promise<UpdateTransportResponse> {
+  const ac = new AbortController();
+  let [idleTimer, deadTimer]: [ReturnType<typeof setTimeout> | undefined, ReturnType<typeof setTimeout> | undefined] = [undefined, undefined];
+  try {
+    return await new Promise<UpdateTransportResponse>((resolve, reject) => {
+      const failTimeout = () => {
+        ac.abort();
+        reject(new TimeoutError());
+      };
+      const armIdle = () => {
+        if (idleTimer !== undefined) clearTimeout(idleTimer);
+        idleTimer = setTimeout(failTimeout, baseReq.idleTimeoutMs);
+        idleTimer.unref?.();
+      };
+      armIdle();
+      if (remainingMs !== undefined) {
+        deadTimer = setTimeout(failTimeout, Math.max(0, remainingMs));
+        deadTimer.unref?.();
+      }
+      tx({ ...baseReq, signal: ac.signal, onActivity: armIdle }).then(resolve, reject);
+    });
+  } finally {
+    if (idleTimer !== undefined) clearTimeout(idleTimer);
+    if (deadTimer !== undefined) clearTimeout(deadTimer);
+  }
+}
+/** Fetches a URL under allow-list, 5-hop redirect cap, size limit, and resettable idle/deadline timeouts (REQ-SEC-301, 302, 313, 314). @pre Options. @post Result. @undefinedBehaviour None. */
 export async function fetchWithAllowList(
   o: NetOpts & Readonly<{ url: string; maxBytes: number; rangeStart?: number; followRedirects?: boolean }>,
 ): Promise<FetchRes> {
@@ -114,30 +153,22 @@ export async function fetchWithAllowList(
     if (!v.ok) return { ok: false, code: 'host-denied', hostSha256: v.hostSha256 };
     if (expired()) return { ok: false, code: 'timeout' };
     const headers = buildUpdateRequestHeaders(v.host, o.rangeStart);
-    const req: UpdateTransportRequest = {
+    const baseReq = {
       url,
-      method: 'GET',
+      method: 'GET' as const,
       headers,
       idleTimeoutMs: idleMs,
       maxBytes: o.maxBytes,
       session: undefined,
       partition: undefined,
-      dnsOverHttps: false,
+      dnsOverHttps: false as const,
     };
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    const remMs = o.deadlineMs !== undefined ? Math.max(0, o.deadlineMs - (now() - startMs)) : undefined;
     let resp: UpdateTransportResponse;
     try {
-      resp = await Promise.race([
-        tx(req),
-        new Promise<never>((_r, rej) => {
-          timer = setTimeout(() => rej(new TimeoutError()), idleMs);
-          timer.unref?.();
-        }),
-      ]);
+      resp = await runWithIdleAndDeadline(tx, baseReq, remMs);
     } catch (e) {
       return { ok: false, code: e instanceof TimeoutError ? 'timeout' : e instanceof SizeLimitError ? 'size-limit' : 'network-error' };
-    } finally {
-      if (timer !== undefined) clearTimeout(timer);
     }
     if (expired()) return { ok: false, code: 'timeout' };
     if (resp.body.byteLength > o.maxBytes) return { ok: false, code: 'size-limit' };
@@ -214,7 +245,7 @@ export async function downloadVerifiedToDir(
   if (!res.ok) return { ok: false, code: res.code, ...(res.hostSha256 ? { hostSha256: res.hostSha256 } : {}) };
   const isAppend = resumedFrom > 0 && res.status === 206;
   const cr = isAppend ? hdr(res.headers, 'content-range') : undefined;
-  if (isAppend && cr !== undefined && !cr.startsWith(`bytes ${resumedFrom}-`)) return rmFail('network-error');
+  if (isAppend && !cr?.startsWith(`bytes ${resumedFrom}-`)) return rmFail('network-error');
   if (!isAppend) resumedFrom = 0;
   const totalWritten = resumedFrom + res.body.byteLength;
   if (totalWritten > o.expectedSize) return rmFail('size-limit');
