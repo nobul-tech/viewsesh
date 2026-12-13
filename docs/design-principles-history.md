@@ -14,6 +14,11 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.42 (2026-12-13): P8 cites D65ce-010 (event waits for flaky delays), P14
+D65ce-012 (one standard for hidden code points) and P16 D65ce-007, 008, 009
+and 011 (an engineering RFC per harness, a generated harness matrix, Codex in
+v0.2, the context budgets being hit raised by 50%); v1.41 moved to history.
+
 v1.41 (2026-12-13): P1 cites D65ce-001 and 002 (single-file import in v0.2;
 Cursor's agent CLI in v0.1, its applications in v0.2), P5 D65ce-006 (CLI
 single-file ingest in v0.1), P8 D65ce-004 and 005 (stand-ins and

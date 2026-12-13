@@ -12,7 +12,7 @@ search:
   - docs/progress.md
   - docs/features.json
   - docs/research/README.md
-budget: 300000
+budget: 450000
 ---
 
 # Context profile: mission-commander
@@ -28,6 +28,6 @@ that quote governing specifications for sub-delegates.
   `rfcs/README.md` and every RFC or reference in `{named}`.
 - **Search on demand:** Query sibling RFCs by requirement ID, `docs/progress.md`,
   `docs/features.json` and `docs/research/README.md` as questions arise.
-- **Budget (300,000 chars):** Sum `{brief}` and `{named}` sizes against the
+- **Budget (450,000 chars):** Sum `{brief}` and `{named}` sizes against the
   remaining room in `docs/engineering/context-profiles.md`, moving overflow
   files to the brief's search list before launch.

@@ -9,10 +9,8 @@ in [rfcs/](../rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.42 (2026-12-13): P8 cites D65ce-010 (event waits for flaky delays), P14
-D65ce-012 (one standard for hidden code points) and P16 D65ce-007, 008, 009
-and 011 (an engineering RFC per harness, a generated harness matrix, Codex in
-v0.2, the context budgets being hit raised by 50%); v1.41 moved to history.
+v1.43 (2026-12-13): P16 cites D65ce-013 (placeholder files count toward a
+budget being hit); v1.42 moved to history.
 
 Earlier entries: [design-principles-history.md](design-principles-history.md).
 
@@ -195,7 +193,7 @@ A principle changes only through a new decision that supersedes its source.
   engineering RFC, and a generated, checked matrix maps each artifact to each
   harness (D7141-019, D7141-048, D7141-073, D7141-074, D7141-092, D7141-140,
   D7141-151, D7141-157, D40ff-001, D40ff-005, D717a-003, D65ce-003,
-  D65ce-007, D65ce-008, D65ce-009, D65ce-011;
+  D65ce-007, D65ce-008, D65ce-009, D65ce-011, D65ce-013;
   [RFC-0005](../rfcs/0005-agent-harness.md)).
 - **P17 Markdown is readable, concise and links instead of copying**;
   cosmetic fixes are made, never deferred, and an independent reviewer
