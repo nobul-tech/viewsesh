@@ -437,10 +437,18 @@ test('REQ-EXP-216, REQ-EXP-005, REQ-EXP-006, REQ-EXP-007, REQ-SEC-256: allow-lis
   );
   const hostile = '# Title\n\n<script>alert(1)</script><img src="https://evil.example/x" onerror="alert(2)"> [click](javascript:alert(3)) & </script>\u2028';
   const safeHtml = core.renderContentToSafeHtml(hostile);
+  const safeParts = safeHtml.split('<').slice(1);
   assert.equal(
-    safeHtml.includes('<script') || safeHtml.includes('<img') || safeHtml.includes('<a ') || safeHtml.replace(/<\/?[a-z][a-z0-9]*>/gi, '').includes('<'),
-    false,
+    safeParts.every((s) => {
+      const gt = s.indexOf('>');
+      if (gt < 1) return false;
+      const raw = s.slice(0, gt);
+      const name = raw.startsWith('/') ? raw.slice(1) : raw;
+      return /^[a-z][a-z0-9]*$/i.test(name) && core.HTML_ALLOWLIST_TAGS.has(name.toLowerCase());
+    }),
+    true,
   );
+  assert.equal(safeHtml.includes('<script') || safeHtml.includes('<img') || safeHtml.includes('<a '), false);
   assert.ok(safeHtml.includes('<h4>Title</h4>') && safeHtml.includes('&lt;script&gt;') && core.escapeHtml('<a&"\'>').includes('&lt;a&amp;&quot;&#39;&gt;'));
   assert.ok(core.renderContentToSafeHtml(`${'> '.repeat(35)}deep`).includes('[nesting limit exceeded: &gt;32 levels]'));
   await withStoreDest(async (dir, dest, store) => {
