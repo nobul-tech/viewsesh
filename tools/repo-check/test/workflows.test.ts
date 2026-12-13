@@ -1867,3 +1867,177 @@ test('REQ-BLD-129 checkDependabot prints required YAML snippet, requires wildcar
   const badYaml = checkDependabot(fixtureRepo(t, { [DEPENDABOT]: 'version: [\n' }));
   assertFinding(badYaml, REQ_129, DEPENDABOT, 'YAML error', 'fix');
 });
+
+// RFC-0014 REQ-HRN-150, 208, 238, 241, 242, 249: harness-eval.yml harness-status job and release.yml harness-review job.
+
+const REQ_HRN_150 = 'REQ-HRN-150';
+const REQ_HRN_208 = 'REQ-HRN-208';
+const REQ_HRN_242 = 'REQ-HRN-242';
+const HARNESS_EVAL_WF = '.github/workflows/harness-eval.yml';
+const RELEASE_WF = '.github/workflows/release.yml';
+
+function validHarnessEvalWorkflow(overrides: Partial<Record<'evalIf' | 'evalPerms' | 'statusJob', string>> = {}): string {
+  const sha = commit('checkout');
+  const evalIf = overrides.evalIf ?? "github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' && vars.HARNESS_EVAL_CI_ENABLED != 'false'";
+  const evalPerms = overrides.evalPerms ?? '    permissions:\n      contents: read';
+  const statusJob =
+    overrides.statusJob ??
+    `  harness-status:\n    name: harness-status\n    needs: [harness-eval]\n    if: \${{ !cancelled() && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' }}\n    runs-on: ubuntu-24.04\n    timeout-minutes: 10\n    permissions:\n      contents: read\n      issues: write\n    steps:\n      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false\n      - uses: ./.github/actions/setup-node\n      - run: npm run ci:fetch-tool -- gh\n      - env:\n          GH_TOKEN: \${{ github.token }}\n          GH_REPO: \${{ github.repository }}\n        run: npm run harness:status -- --issues`;
+  return `name: harness-eval\non:\n  push:\n    branches: [main]\n    paths: ['agents/**', 'tools/harness-eval/**']\n  schedule:\n    - cron: '17 5 * * 1'\n  workflow_dispatch:\npermissions: {}\njobs:\n  harness-eval:\n    name: harness-eval\n    if: ${evalIf}\n    runs-on: ubuntu-24.04\n    timeout-minutes: 15\n${evalPerms}\n    steps:\n      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false\n      - uses: ./.github/actions/setup-node\n      - run: npm run harness:eval -- --json\n${statusJob ? `${statusJob}\n` : ''}`;
+}
+
+function validReleaseWorkflow(overrides: Partial<Record<'reviewJob' | 'publishNeeds' | 'preparePerms', string>> = {}): string {
+  const sha = commit('checkout');
+  const preparePerms = overrides.preparePerms ?? '    permissions:\n      contents: read';
+  const reviewJob =
+    overrides.reviewJob ??
+    `  harness-review:\n    name: harness-review\n    needs: [prepare]\n    if: github.event_name == 'push' && github.repository == 'nobul-tech/viewsesh'\n    runs-on: ubuntu-24.04\n    timeout-minutes: 10\n    permissions:\n      contents: read\n      issues: write\n    steps:\n      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false\n      - uses: ./.github/actions/setup-node\n      - run: npm run ci:fetch-tool -- gh\n      - env:\n          GH_TOKEN: \${{ github.token }}\n          GH_REPO: \${{ github.repository }}\n          RELEASE_TAG: \${{ github.ref_name }}\n        run: npm run harness:status -- --release "$RELEASE_TAG"`;
+  return `name: release\non:\n  push:\n    tags: ["v*.*.*"]\n  workflow_dispatch:\npermissions: {}\njobs:\n  prepare:\n    runs-on: ubuntu-24.04\n${preparePerms}\n    steps:\n      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false\n      - uses: ./.github/actions/setup-node\n      - run: npm run ci:versions\n${reviewJob ? `${reviewJob}\n` : ''}  publish:\n    needs: ${overrides.publishNeeds ?? '[prepare]'}\n    runs-on: ubuntu-24.04\n    permissions:\n      contents: write\n    steps:\n      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false\n      - uses: ./.github/actions/setup-node\n      - run: npm run ci:versions\n`;
+}
+
+function treeWithHarnessScripts(extra: Tree): Tree {
+  const p = pkg() as { scripts: Record<string, string> };
+  p.scripts['harness:eval'] = 'node tools/harness-eval/src/eval.ts';
+  p.scripts['harness:status'] = 'node tools/harness-eval/src/status.ts';
+  return { ...tree(), [PKG]: json(p), ...extra };
+}
+
+test('REQ-HRN-242 checkWorkflows validates harness-eval.yml harness-status job and blocks unauthorized issues: write or harness execution', (t) => {
+  const clean = check(t, treeWithHarnessScripts({ [HARNESS_EVAL_WF]: validHarnessEvalWorkflow() }));
+  assert.deepEqual(clean.findings, []);
+  assertChecked(clean, [HARNESS_EVAL_WF]);
+
+  const missingStatus = validHarnessEvalWorkflow({ statusJob: '' });
+  assertFinding(check(t, treeWithHarnessScripts({ [HARNESS_EVAL_WF]: missingStatus })), REQ_HRN_242, HARNESS_EVAL_WF, 'harness-status');
+
+  const evalWithIssues = validHarnessEvalWorkflow({ evalPerms: '    permissions:\n      contents: read\n      issues: write' });
+  assertFinding(check(t, treeWithHarnessScripts({ [HARNESS_EVAL_WF]: evalWithIssues })), REQ_095, HARNESS_EVAL_WF, 'harness-eval', 'issues');
+
+  const statusWithIdToken = validHarnessEvalWorkflow().replace('      issues: write', '      issues: write\n      id-token: write');
+  assertFinding(check(t, treeWithHarnessScripts({ [HARNESS_EVAL_WF]: statusWithIdToken })), REQ_HRN_242, HARNESS_EVAL_WF, 'harness-status', 'permissions');
+
+  const statusRunsHarness = validHarnessEvalWorkflow().replace(
+    '        run: npm run harness:status -- --issues',
+    '        run: npm run harness:eval -- --json',
+  );
+  assertFinding(check(t, treeWithHarnessScripts({ [HARNESS_EVAL_WF]: statusRunsHarness })), REQ_HRN_242, HARNESS_EVAL_WF, 'harness-status');
+});
+
+test('REQ-HRN-150 checkWorkflows requires HARNESS_EVAL_CI_ENABLED Plan B gate on harness-eval while keeping harness-status active', (t) => {
+  const noPlanB = validHarnessEvalWorkflow({ evalIf: "github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'" });
+  assertFinding(check(t, treeWithHarnessScripts({ [HARNESS_EVAL_WF]: noPlanB })), REQ_HRN_150, HARNESS_EVAL_WF, 'harness-eval', 'HARNESS_EVAL_CI_ENABLED');
+
+  const gatedStatus = validHarnessEvalWorkflow().replace(
+    "    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' }}",
+    "    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh' && vars.HARNESS_EVAL_CI_ENABLED != 'false' }}",
+  );
+  assertFinding(
+    check(t, treeWithHarnessScripts({ [HARNESS_EVAL_WF]: gatedStatus })),
+    REQ_HRN_150,
+    HARNESS_EVAL_WF,
+    'harness-status',
+    'HARNESS_EVAL_CI_ENABLED',
+  );
+});
+
+test('REQ-HRN-238, REQ-HRN-241, REQ-HRN-249 live .github/workflows/harness-eval.yml wires harness-status, models-changed trigger, and D717a-017 Plan B gate', () => {
+  const wfPath = path.join(REPO_ROOT, HARNESS_EVAL_WF);
+  assert.equal(fs.existsSync(wfPath), true, `${HARNESS_EVAL_WF} must exist`);
+  const raw = fs.readFileSync(wfPath, 'utf8');
+  assert.doesNotMatch(raw, /Turn 13/i, 'remove stale Turn-13 comment contradicting D717a-017');
+  const parsed = parseDocument(raw);
+  assert.deepEqual(parsed.errors, [], `${HARNESS_EVAL_WF} must parse cleanly`);
+  type StepDoc = { uses?: unknown; with?: Record<string, unknown>; if?: unknown; env?: Record<string, unknown>; run?: unknown };
+  type JobDoc = { if?: unknown; needs?: unknown; permissions?: Record<string, unknown>; steps?: StepDoc[] };
+  const doc = parsed.toJS() as { on?: Record<string, unknown>; permissions?: Record<string, unknown>; jobs?: Record<string, JobDoc> };
+  assert.deepEqual(doc.permissions, {});
+  assert.ok(Object.hasOwn(doc.on ?? {}, 'push') && Object.hasOwn(doc.on ?? {}, 'schedule') && Object.hasOwn(doc.on ?? {}, 'workflow_dispatch'));
+  assert.equal(Object.hasOwn(doc.on ?? {}, 'pull_request'), false);
+  assert.equal(Object.hasOwn(doc.on ?? {}, 'pull_request_target'), false);
+
+  const evalJob = doc.jobs?.['harness-eval'];
+  assert.ok(evalJob !== undefined, 'harness-eval job must exist');
+  assert.match(String(evalJob.if ?? ''), /vars\.HARNESS_EVAL_CI_ENABLED\s*!=\s*'false'/);
+  assert.deepEqual(evalJob.permissions, { contents: 'read' });
+
+  const statusJob = doc.jobs?.['harness-status'];
+  assert.ok(statusJob !== undefined, 'harness-status job must exist');
+  const statusNeeds = typeof statusJob.needs === 'string' ? [statusJob.needs] : Array.isArray(statusJob.needs) ? statusJob.needs : [];
+  assert.ok(statusNeeds.includes('harness-eval'), 'harness-status must need harness-eval');
+  const statusIf = String(statusJob.if ?? '');
+  assert.ok(
+    statusIf.includes('!cancelled()') &&
+      statusIf.includes("github.ref == 'refs/heads/main'") &&
+      statusIf.includes("github.repository == 'nobul-tech/viewsesh'"),
+  );
+  assert.equal(statusIf.includes('HARNESS_EVAL_CI_ENABLED'), false, 'harness-status must stay active under Plan B');
+  assert.deepEqual(statusJob.permissions, { contents: 'read', issues: 'write' });
+
+  const stepsList = statusJob.steps ?? [];
+  const checkoutStep = stepsList.find((s) => typeof s.uses === 'string' && s.uses.startsWith('actions/checkout@'));
+  assert.equal(checkoutStep?.with?.['persist-credentials'], false);
+  assert.ok(stepsList.some((s) => s.uses === './.github/actions/setup-node'));
+  assert.ok(stepsList.some((s) => typeof s.run === 'string' && s.run.includes('npm run ci:fetch-tool -- gh')));
+  const issuesStep = stepsList.find((s) => typeof s.run === 'string' && s.run.trim() === 'npm run harness:status -- --issues');
+  assert.ok(issuesStep !== undefined, 'harness-status must run npm run harness:status -- --issues');
+  assert.equal(issuesStep.env?.GH_TOKEN, '${{ github.token }}');
+  assert.equal(issuesStep.env?.GH_REPO, '${{ github.repository }}');
+  const modelsStep = stepsList.find((s) => typeof s.run === 'string' && s.run.trim() === 'npm run harness:status -- --issues --models-changed');
+  assert.ok(modelsStep !== undefined, 'harness-status must pass --models-changed when tools/harness-eval/models.json changes on push');
+  assert.match(String(modelsStep.if ?? ''), /tools\/harness-eval\/models\.json/);
+  assert.equal(
+    stepsList.some((s) => typeof s.run === 'string' && /\b(?:harness:live|harness:eval|claude|agent|agy)\b/.test(s.run)),
+    false,
+    'harness-status must run no harness',
+  );
+  assert.deepEqual(checkWorkflows(REPO_ROOT).findings, []);
+});
+
+test('REQ-HRN-208 checkWorkflows and live .github/workflows/release.yml enforce non-blocking least-privilege harness-review job', (t) => {
+  const clean = check(t, treeWithHarnessScripts({ [RELEASE_WF]: validReleaseWorkflow() }));
+  assert.deepEqual(clean.findings, []);
+  assertChecked(clean, [RELEASE_WF]);
+
+  const missingReview = validReleaseWorkflow({ reviewJob: '' });
+  assertFinding(check(t, treeWithHarnessScripts({ [RELEASE_WF]: missingReview })), REQ_HRN_208, RELEASE_WF, 'harness-review');
+
+  const blockingPublish = validReleaseWorkflow({ publishNeeds: '[prepare, harness-review]' });
+  assertFinding(check(t, treeWithHarnessScripts({ [RELEASE_WF]: blockingPublish })), REQ_HRN_208, RELEASE_WF, 'publish', 'harness-review');
+
+  const widePerms = validReleaseWorkflow().replace('      contents: read\n      issues: write', '      contents: write\n      issues: write');
+  assertFinding(check(t, treeWithHarnessScripts({ [RELEASE_WF]: widePerms })), REQ_HRN_208, RELEASE_WF, 'harness-review', 'permissions');
+
+  const prepareIssues = validReleaseWorkflow({ preparePerms: '    permissions:\n      contents: read\n      issues: write' });
+  assertFinding(check(t, treeWithHarnessScripts({ [RELEASE_WF]: prepareIssues })), REQ_095, RELEASE_WF, 'prepare', 'issues');
+
+  const releasePath = path.join(REPO_ROOT, RELEASE_WF);
+  assert.equal(fs.existsSync(releasePath), true, `${RELEASE_WF} must exist`);
+  const parsed = parseDocument(fs.readFileSync(releasePath, 'utf8'));
+  assert.deepEqual(parsed.errors, [], `${RELEASE_WF} must parse cleanly`);
+  type StepDoc = { uses?: unknown; with?: Record<string, unknown>; env?: Record<string, unknown>; run?: unknown };
+  type JobDoc = { if?: unknown; needs?: unknown; permissions?: Record<string, unknown>; steps?: StepDoc[] };
+  const doc = parsed.toJS() as { jobs?: Record<string, JobDoc> };
+  const review = doc.jobs?.['harness-review'];
+  assert.ok(review !== undefined, 'release.yml must define harness-review job');
+  const reviewNeeds = typeof review.needs === 'string' ? [review.needs] : Array.isArray(review.needs) ? review.needs : [];
+  assert.ok(reviewNeeds.includes('prepare'), 'harness-review must need prepare');
+  const reviewIf = String(review.if ?? '');
+  assert.ok(reviewIf.includes("github.event_name == 'push'") && reviewIf.includes("github.repository == 'nobul-tech/viewsesh'"));
+  assert.deepEqual(review.permissions, { contents: 'read', issues: 'write' });
+  const reviewSteps = review.steps ?? [];
+  const checkoutStep = reviewSteps.find((s) => typeof s.uses === 'string' && s.uses.startsWith('actions/checkout@'));
+  assert.equal(checkoutStep?.with?.['persist-credentials'], false);
+  assert.ok(reviewSteps.some((s) => s.uses === './.github/actions/setup-node'));
+  assert.ok(reviewSteps.some((s) => typeof s.run === 'string' && s.run.includes('npm run ci:fetch-tool -- gh')));
+  const statusStep = reviewSteps.find((s) => typeof s.run === 'string' && s.run.includes('npm run harness:status -- --release "$RELEASE_TAG"'));
+  assert.ok(statusStep !== undefined, 'harness-review must run npm run harness:status -- --release "$RELEASE_TAG"');
+  assert.equal(statusStep.env?.GH_TOKEN, '${{ github.token }}');
+  assert.equal(statusStep.env?.GH_REPO, '${{ github.repository }}');
+  assert.equal(typeof statusStep.env?.RELEASE_TAG, 'string');
+  for (const [id, job] of Object.entries(doc.jobs ?? {})) {
+    if (id === 'harness-review') continue;
+    const needs = typeof job.needs === 'string' ? [job.needs] : Array.isArray(job.needs) ? job.needs : [];
+    assert.equal(needs.includes('harness-review'), false, `release job ${id} must not depend on harness-review`);
+  }
+  assert.deepEqual(checkWorkflows(REPO_ROOT).findings, []);
+});
