@@ -21,6 +21,7 @@ import {
   syncDefaultStatus,
   type TierRunSpec,
 } from '../src/scheduled.ts';
+import * as sched from '../src/scheduled.ts';
 import { type GitHubComment, type GitHubIssue, type IssuesClient, parseRunArtifact } from '../src/status.ts';
 
 const mkTmp = (p: string): string => fs.mkdtempSync(path.join(os.tmpdir(), p));
@@ -189,6 +190,65 @@ test('REQ-HRN-239: runScheduled handles --dry-run, live/stale scheduled.lock, CI
     });
     assert.equal(noTiers.exitCode, 1);
     assert.match(noTiers.logs.join('\n'), /Failed to checkout|harness:live|Tier run failed/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('REQ-HRN-239: installed versions read from --version output reduce to the version token the status writer keeps', () => {
+  const parse = (sched as Record<string, unknown>).parseHarnessVersion as ((raw: string) => string | null) | undefined;
+  assert.equal(typeof parse, 'function', 'expected an exported parseHarnessVersion');
+  const p = parse as (raw: string) => string | null;
+  const raws = { 'claude-code': '2.1.346 (Claude Code)\n', cursor: 'grok 2.0.15 (f5c6f2a85b5a, public 1.0.106) [unified]', antigravity: '1.5.30\n' };
+  assert.deepEqual([p(raws['claude-code']), p(raws.cursor), p(raws.antigravity)], ['2.1.346', '2.0.15', '1.5.30']);
+  assert.equal(p('2025.10.28-0a91dc2'), '2025.10.28-0a91dc2');
+  assert.equal(p('v1.2.3-beta.1+build.5 (channel)'), '1.2.3-beta.1+build.5');
+  assert.deepEqual([p('no version here'), p('')], [null, null]);
+  const cfg = loadModelsConfig(DEFAULT_MODELS_PATH);
+  const ran: TierRunSpec[] = (['cursor', 'antigravity', 'claude-code'] as const).map((h) => ({
+    harness: h,
+    model: cfg.harnesses[h].model,
+    commit: 'df1eb39',
+    compareBase: null,
+  }));
+  const iso = '2026-12-13T22:30:31.975Z';
+  const art = buildPublishArtifact({
+    ran,
+    metricsByHarness: {},
+    cfg,
+    iso,
+    runId: 'local-20261213223031',
+    nodeVersionMismatch: null,
+    getVersion: (h) => p(raws[h]) ?? 'unknown',
+  });
+  assert.deepEqual(
+    parseRunArtifact(art).runs.map((r) => [r.harness, r.harnessVersion]),
+    [
+      ['cursor', '2.0.15'],
+      ['antigravity', '1.5.30'],
+      ['claude-code', '2.1.346'],
+    ],
+  );
+});
+
+test('REQ-HRN-241: runScheduled logs each rejection the status writer reports when it publishes results', () => {
+  const tmp = mkTmp('viewsesh-sched-rej-');
+  try {
+    const deps = {
+      now: () => new Date('2026-12-13T10:17:00Z'),
+      fetchOrigin: () => ({ ok: true }),
+      getOriginMainCommit: () => 'bbbb222',
+      getOriginNodeVersion: () => process.versions.node,
+      getCiClaudeLastRunDate: () => null,
+      getLastLocalRun: () => null,
+      getInstalledVersion: () => '1.0',
+      syncStatus: () => {},
+      runTiers: () => ({ ok: true }),
+      publishResults: () => ['Rejected run: cursor | field=harnessVersion | reason=not a version token'],
+    } as unknown as ScheduledDeps;
+    const r = runScheduled({ repoRoot: tmp, commonGitDir: path.join(tmp, '.git'), deps });
+    assert.equal(r.exitCode, 0);
+    assert.match(r.logs.join('\n'), /Rejected run: cursor \| field=harnessVersion/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
