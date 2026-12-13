@@ -57,7 +57,7 @@ test('REQ-SEC-304 REQ-SEC-311 manifest size/signature bounds and Ed25519 verific
   }
   assert.equal(parsed, 0, 'parseJson must never run before size bounds and Ed25519 signature pass');
   const ok = await ver.verifySignedManifest({ ...vArgs(k1.entry, bytes, sig), parseJson });
-  assert.ok(ok.ok && parsed === 1);
+  assert.deepEqual([ok.ok, parsed], [true, 1]);
 });
 
 test('REQ-SEC-305 rejects mismatched repo/tag, invalid/equal/older versions, high-water replays, missing auto route entry, and bad local_name', async () => {

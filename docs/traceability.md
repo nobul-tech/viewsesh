@@ -10,7 +10,7 @@ Generated from `rfcs/` and repository test files.
 | RFC | Title | Status | Active | Tested | Untested |
 | --- | --- | --- | --- | --- | --- |
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
-| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 70 | 168 |
+| [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 71 | 167 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
@@ -19,7 +19,7 @@ Generated from `rfcs/` and repository test files.
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 78 | 38 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
-| [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 0 | 35 |
+| [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 33 | 2 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 6 | 41 |
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 136 | 210 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 72 | 58 |
@@ -98,7 +98,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-112 | 0008 | `tools/agent-hooks/test/attest-check-commit.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-116 | 0008 | `tools/repo-check/test/harness-permissions.test.ts`, `tools/repo-settings/test/repo-settings.test.ts` |
 | REQ-BLD-119 | 0008 | `tools/ci/test/release.test.ts`, `tools/repo-check/test/workflows.test.ts` |
-| REQ-BLD-120 | 0008 | `tools/build-info/test/build-info.test.ts` |
+| REQ-BLD-120 | 0008 | `apps/desktop/test/signed-build.test.ts`, `tools/build-info/test/build-info.test.ts` |
 | REQ-BLD-128 | 0008 | `tools/ci/test/red-first.test.ts` |
 | REQ-BLD-129 | 0008 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-130 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
@@ -462,6 +462,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-031 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-032 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
 | REQ-SEC-033 | 0001 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-SEC-043 | 0001 | `apps/desktop/test/update-scheduler.test.ts` |
 | REQ-SEC-048 | 0001 | `packages/core/test/logging.test.ts` |
 | REQ-SEC-050 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-SEC-051 | 0002 | `packages/core/test/router.test.ts` |
@@ -524,6 +525,22 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-261 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-SEC-264 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-265 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-SEC-300 | 0010 | `apps/desktop/test/update-network.test.ts` |
+| REQ-SEC-301 | 0010 | `apps/desktop/test/update-network.test.ts` |
+| REQ-SEC-302 | 0010 | `apps/desktop/test/update-network.test.ts` |
+| REQ-SEC-303 | 0010 | `apps/desktop/test/update-network.test.ts` |
+| REQ-SEC-304 | 0010 | `apps/desktop/test/update-verify.test.ts` |
+| REQ-SEC-305 | 0010 | `apps/desktop/test/update-verify.test.ts` |
+| REQ-SEC-306 | 0010 | `apps/desktop/test/update-verify.test.ts` |
+| REQ-SEC-308 | 0010 | `apps/desktop/test/update-install.test.ts` |
+| REQ-SEC-309 | 0010 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
+| REQ-SEC-310 | 0010 | `apps/desktop/test/update-install.test.ts`, `apps/desktop/test/update-network.test.ts` |
+| REQ-SEC-311 | 0010 | `apps/desktop/test/update-verify.test.ts` |
+| REQ-SEC-312 | 0010 | `apps/desktop/test/signed-build.test.ts`, `apps/desktop/test/update-verify.test.ts` |
+| REQ-SEC-313 | 0010 | `apps/desktop/test/update-network.test.ts` |
+| REQ-SEC-314 | 0010 | `apps/desktop/test/update-network.test.ts` |
+| REQ-SEC-315 | 0010 | `apps/desktop/test/update-verify.test.ts` |
+| REQ-SEC-316 | 0010 | `apps/desktop/test/update-network.test.ts` |
 | REQ-SEC-350 | 0011 | `apps/desktop/test/ui-security.test.ts` |
 | REQ-SEC-351 | 0011 | `apps/desktop/test/ui-security.test.ts` |
 | REQ-SEC-352 | 0011 | `apps/desktop/test/ui-security.test.ts` |
@@ -715,6 +732,23 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-052 | 0001 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-UI-228 | 0011 | `apps/desktop/test/ui-security.test.ts` |
 | REQ-UI-232 | 0011 | `apps/desktop/test/ui-security.test.ts` |
+| REQ-UPD-001 | 0010 | `apps/desktop/test/update-network.test.ts` |
+| REQ-UPD-002 | 0010 | `apps/desktop/test/update-scheduler.test.ts` |
+| REQ-UPD-003 | 0010 | `apps/desktop/test/update-scheduler.test.ts` |
+| REQ-UPD-004 | 0010 | `apps/desktop/test/update-scheduler.test.ts` |
+| REQ-UPD-005 | 0010 | `apps/desktop/test/update-scheduler.test.ts` |
+| REQ-UPD-006 | 0010 | `apps/desktop/test/update-scheduler.test.ts` |
+| REQ-UPD-007 | 0010 | `apps/desktop/test/signed-build.test.ts`, `apps/desktop/test/update-install.test.ts` |
+| REQ-UPD-008 | 0010 | `apps/desktop/test/update-install.test.ts` |
+| REQ-UPD-009 | 0010 | `apps/desktop/test/update-install.test.ts` |
+| REQ-UPD-010 | 0010 | `apps/desktop/test/update-install.test.ts` |
+| REQ-UPD-011 | 0010 | `apps/desktop/test/update-scheduler.test.ts` |
+| REQ-UPD-012 | 0010 | `apps/desktop/test/update-scheduler.test.ts` |
+| REQ-UPD-013 | 0010 | `apps/desktop/test/update-scheduler.test.ts` |
+| REQ-UPD-014 | 0010 | `apps/desktop/test/update-scheduler.test.ts` |
+| REQ-UPD-015 | 0010 | `apps/desktop/test/update-scheduler.test.ts` |
+| REQ-UPD-017 | 0010 | `apps/desktop/test/update-verify.test.ts` |
+| REQ-UPD-019 | 0010 | `apps/desktop/test/update-network.test.ts` |
 
 ## Untested Accepted-RFC requirements
 
@@ -943,7 +977,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-040 | 0001 |
 | REQ-SEC-041 | 0001 |
 | REQ-SEC-042 | 0001 |
-| REQ-SEC-043 | 0001 |
 | REQ-SEC-044 | 0001 |
 | REQ-SEC-045 | 0001 |
 | REQ-SEC-046 | 0001 |
@@ -976,22 +1009,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-165 | 0004 |
 | REQ-SEC-262 | 0009 |
 | REQ-SEC-263 | 0009 |
-| REQ-SEC-300 | 0010 |
-| REQ-SEC-301 | 0010 |
-| REQ-SEC-302 | 0010 |
-| REQ-SEC-303 | 0010 |
-| REQ-SEC-304 | 0010 |
-| REQ-SEC-305 | 0010 |
-| REQ-SEC-306 | 0010 |
-| REQ-SEC-308 | 0010 |
-| REQ-SEC-309 | 0010 |
-| REQ-SEC-310 | 0010 |
-| REQ-SEC-311 | 0010 |
-| REQ-SEC-312 | 0010 |
-| REQ-SEC-313 | 0010 |
-| REQ-SEC-314 | 0010 |
-| REQ-SEC-315 | 0010 |
-| REQ-SEC-316 | 0010 |
 | REQ-SEC-400 | 0001 |
 | REQ-SEC-451 | 0012 |
 | REQ-SEC-459 | 0012 |
@@ -1413,22 +1430,5 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-240 | 0011 |
 | REQ-UI-241 | 0011 |
 | REQ-UI-242 | 0011 |
-| REQ-UPD-001 | 0010 |
-| REQ-UPD-002 | 0010 |
-| REQ-UPD-003 | 0010 |
-| REQ-UPD-004 | 0010 |
-| REQ-UPD-005 | 0010 |
-| REQ-UPD-006 | 0010 |
-| REQ-UPD-007 | 0010 |
-| REQ-UPD-008 | 0010 |
-| REQ-UPD-009 | 0010 |
-| REQ-UPD-010 | 0010 |
-| REQ-UPD-011 | 0010 |
-| REQ-UPD-012 | 0010 |
-| REQ-UPD-013 | 0010 |
-| REQ-UPD-014 | 0010 |
-| REQ-UPD-015 | 0010 |
 | REQ-UPD-016 | 0010 |
-| REQ-UPD-017 | 0010 |
 | REQ-UPD-018 | 0010 |
-| REQ-UPD-019 | 0010 |

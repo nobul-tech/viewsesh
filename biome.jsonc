@@ -109,10 +109,18 @@
       "linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }
     },
     {
-      // REQ-SEC-009 (RFC-0001): main-process, preload and CLI code reach no
-      // network. RFC-0010 REQ-SEC-309's two modules are negated here once
-      // they exist.
-      "includes": ["**/packages/cli/src/**", "**/apps/desktop/src/main/**", "**/apps/desktop/src/preload/**"],
+      // REQ-SEC-009 (RFC-0001) and REQ-SEC-309 (RFC-0010): main-process,
+      // preload, utility, updates and CLI code reach no network and never
+      // import autoUpdater; RFC-0010's two modules are handled below.
+      "includes": [
+        "**/packages/cli/src/**",
+        "**/apps/desktop/src/main/**",
+        "!**/apps/desktop/src/main/update-install.ts",
+        "**/apps/desktop/src/preload/**",
+        "**/apps/desktop/src/updates/**",
+        "!**/apps/desktop/src/updates/network.ts",
+        "**/apps/desktop/src/utility/**"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -153,6 +161,83 @@
                   "EventSource": "REQ-SEC-009: main-process, preload and CLI code make no network calls."
                 }
               }
+            }
+          }
+        }
+      }
+    },
+    {
+      // REQ-SEC-309 (RFC-0010): main/update-install.ts allows Electron autoUpdater only.
+      "includes": ["**/apps/desktop/src/main/update-install.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:http": "REQ-SEC-309",
+                  "http": "REQ-SEC-309",
+                  "node:https": "REQ-SEC-309",
+                  "https": "REQ-SEC-309",
+                  "node:http2": "REQ-SEC-309",
+                  "http2": "REQ-SEC-309",
+                  "node:net": "REQ-SEC-309",
+                  "net": "REQ-SEC-309",
+                  "node:tls": "REQ-SEC-309",
+                  "tls": "REQ-SEC-309",
+                  "node:dgram": "REQ-SEC-309",
+                  "dgram": "REQ-SEC-309",
+                  "node:dns": "REQ-SEC-309",
+                  "dns": "REQ-SEC-309",
+                  "node:dns/promises": "REQ-SEC-309",
+                  "dns/promises": "REQ-SEC-309",
+                  "undici": "REQ-SEC-309",
+                  "electron": { "importNames": ["net"], "message": "REQ-SEC-309: Electron net forbidden in update-install." }
+                }
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": { "deniedGlobals": { "fetch": "REQ-SEC-309", "WebSocket": "REQ-SEC-309", "EventSource": "REQ-SEC-309" } }
+            }
+          }
+        }
+      }
+    },
+    {
+      // REQ-SEC-309 (RFC-0010): updates/network.ts allows node:https only.
+      "includes": ["**/apps/desktop/src/updates/network.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:http": "REQ-SEC-309: node:https only.",
+                  "http": "REQ-SEC-309: node:https only.",
+                  "https": "REQ-SEC-309: node:https only.",
+                  "node:http2": "REQ-SEC-309: node:https only.",
+                  "http2": "REQ-SEC-309: node:https only.",
+                  "node:net": "REQ-SEC-309: node:https only.",
+                  "net": "REQ-SEC-309: node:https only.",
+                  "node:tls": "REQ-SEC-309: node:https only.",
+                  "tls": "REQ-SEC-309: node:https only.",
+                  "node:dgram": "REQ-SEC-309: node:https only.",
+                  "dgram": "REQ-SEC-309: node:https only.",
+                  "node:dns": "REQ-SEC-309: node:https only.",
+                  "dns": "REQ-SEC-309: node:https only.",
+                  "node:dns/promises": "REQ-SEC-309: node:https only.",
+                  "dns/promises": "REQ-SEC-309: node:https only.",
+                  "undici": "REQ-SEC-309: node:https only.",
+                  "electron": { "importNames": ["net", "autoUpdater"], "message": "REQ-SEC-309: Electron net/autoUpdater forbidden." }
+                }
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": { "deniedGlobals": { "fetch": "REQ-SEC-309", "WebSocket": "REQ-SEC-309", "EventSource": "REQ-SEC-309" } }
             }
           }
         }

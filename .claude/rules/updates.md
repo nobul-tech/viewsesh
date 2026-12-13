@@ -1,6 +1,8 @@
 ---
 paths:
   - "apps/desktop/src/updates/**"
+  - "apps/desktop/src/main/update-*.ts"
+  - "apps/desktop/src/main/update-keys.json"
   - ".github/workflows/release.yml"
 ---
 
