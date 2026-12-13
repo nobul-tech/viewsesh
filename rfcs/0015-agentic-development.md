@@ -9,6 +9,15 @@
 
 Versions:
 
+- v1.2 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
+  updates "Bot exemptions" to record that automated `pin-bump` runs touch only
+  JSON, version and workflow files under D717a-013, leaving REQ-PRC-011
+  unchanged (RFC-0008 REQ-BLD-133; zero requirement changes). Doc review
+  4dfd-15-docrev-rfc15: aligned "Bot exemptions" with `.github/bot-authors.json`
+  (`dependabot[bot]` and `viewsesh-bot[bot]`), aligned the REQ-PRC-011 Test
+  plan row with D717a-013 (zero bot `.md` edits by `pin-bump`), updated
+  "Changes other documents need" for merged PR #85/#86/#88 changes and closed
+  the resolved `agents/risk-tiers.json` question (no requirement changed).
 - v1.1 (2026-12-12, mission 717a-17-accept-rfcs): reconciles REQ-PRC-001
   and REQ-PRC-002 (plus Design, Security and privacy, and Test plan) with
   Accepted RFC-0007 REQ-HRN-104 (unified `Depends on:` grammar with
@@ -262,13 +271,17 @@ Agent-Session: 893905db-e5cc-48d2-b2c4-38739ec640ff
   `npm run ci:pr-metadata -- --base-only` on an unfiltered `pull_request`
   trigger so non-`main` pull requests fail loudly and print retargeting
   instructions.
-- **Bot exemptions:** allow-listed bots (Dependabot, release-please)
-  identified per RFC-0008 REQ-BLD-055 are exempt from REQ-PRC-001 to 003,
-  REQ-PRC-008 to 010, REQ-PRC-026 and the independent-review clauses of
-  REQ-PRC-013. REQ-PRC-004 applies to bots as well; REQ-PRC-007 runs as a
-  non-failing advisory; REQ-PRC-011 follows RFC-0005 REQ-HRN-016 and
-  RFC-0008 REQ-BLD-055 (exempting only `agents:sync`/`trace` outputs and
-  release-tool `CHANGELOG.md`).
+- **Bot exemptions:** allow-listed bots (`dependabot[bot]`, and
+  `viewsesh-bot[bot]` for release-please and `pin-bump`) identified per
+  RFC-0008 REQ-BLD-055 are exempt from REQ-PRC-001 to 003, REQ-PRC-008 to
+  010, REQ-PRC-026 and the independent-review clauses of REQ-PRC-013.
+  REQ-PRC-004 applies to bots as well; REQ-PRC-007 runs as a non-failing
+  advisory; REQ-PRC-011 follows RFC-0005 REQ-HRN-016 and RFC-0008
+  REQ-BLD-055 (exempting only `agents:sync`/`trace` outputs and
+  release-tool `CHANGELOG.md`). Under D717a-013, `pin-bump`
+  (`viewsesh-bot[bot]`, RFC-0008 REQ-BLD-133) edits JSON, version and
+  workflow files only, making zero `.md` edits and requiring no new
+  REQ-PRC-011 exemption.
 
 ### Risk tiers and pull request size
 
@@ -508,21 +521,6 @@ from behavioural PRs remains reference guidance in
 
 ### Changes other documents need
 
-Made with v1.1 (mission `717a-17-accept-rfcs`, in the same pull request):
-
-- [rfcs/README.md](README.md): mark RFC-0015 Accepted.
-- `docs/decisions.md` (D717a-011) and `docs/design-principles.md` (v1.38).
-- `agents/prompts/doc-reviewer.md`: update "Single source" so engineering
-  process points to `rfcs/0015-agentic-development.md` (binding) beside
-  `docs/engineering/agentic-development.md` (reference).
-- `agents/rules/harness.md`: list
-  `rfcs/0015-agentic-development.md#Requirements` in `rfcs` frontmatter
-  (REQ-HRN-069).
-- [agentic-development.md](../docs/engineering/agentic-development.md)
-  (v1.19): update Intent for Accepted RFC-0015 (D717a-011).
-- `docs/traceability.md` and `docs/engineering/rfc-summary.md`
-  (regenerated).
-
 Already merged on `main`:
 
 - `docs/decisions.md` (D40ff-009 to 011), `docs/design-principles.md`
@@ -547,11 +545,23 @@ Already merged on `main`:
 - `tools/md-lint/src/pr-review-check.ts` (`ci:doc-review`, REQ-PRC-026)
   and initial `tools/ci/src/pr-metadata.ts` and `tools/ci/src/pr-size.ts`
   (mission `717a-13`, PR #79, `dd593fa`).
+- v1.1 acceptance updates ([rfcs/README.md](README.md), `docs/decisions.md`
+  D717a-011, `docs/design-principles.md` v1.38,
+  `agents/prompts/doc-reviewer.md`, `agents/rules/harness.md`,
+  [agentic-development.md](../docs/engineering/agentic-development.md)
+  v1.19, `docs/traceability.md`, `docs/engineering/rfc-summary.md`; mission
+  `717a-17-accept-rfcs`, PR #85, `cc5f919`).
+- `agents/risk-tiers.json` (REQ-PRC-006), `tools/repo-check` checks for
+  REQ-PRC-005 and REQ-PRC-006, and `package.json`/`pr.yml` wiring for
+  `pr-base`, `ci:pr-metadata`, `ci:pr-size` and `ci:doc-review` (mission
+  `717a-19`, PR #86, `9b0c4f1`).
+- `tools/ci/src/pr-metadata.ts` alignment with v1.1's reconciled
+  REQ-PRC-001/002 grammar (RFC-0007 REQ-HRN-104) and `docs/features.json`
+  `F-PRC-*` entries for `REQ-PRC-001` to `027` (mission `717a-21`, PR #88,
+  `7d7e525`).
 
 Still needed in follow-up pull requests:
 
-- `agents/risk-tiers.json`: create the committed risk-tier manifest
-  (REQ-PRC-006).
 - `agents/prompts/code-reviewer.md`: add flaky-test quarantine `.skip`
   handling (REQ-PRC-024).
 - `agents/profiles/` and [RFC-0005](0005-agent-harness.md): update
@@ -572,14 +582,6 @@ Still needed in follow-up pull requests:
   (REQ-HRN-236).
 - [rfcs/TEMPLATE.md](TEMPLATE.md): review its line 46 link to
   `agentic-development.md` once test-strategy references stabilize.
-- `tools/ci` and `tools/repo-check`: align `tools/ci/src/pr-metadata.ts`
-  with v1.1's reconciled REQ-PRC-001 and REQ-PRC-002 grammar (RFC-0007
-  REQ-HRN-104), wire `ci:pr-metadata` (REQ-PRC-001 to 004), `ci:pr-size`
-  (REQ-PRC-007) and `ci:doc-review` (REQ-PRC-026) into `package.json` and
-  `pr.yml`, and add `tools/repo-check` checks for `agents/risk-tiers.json`
-  (REQ-PRC-006) and `.github/PULL_REQUEST_TEMPLATE.md` (REQ-PRC-005).
-- `docs/features.json`: add `F-PRC-*` feature entries for `REQ-PRC-001` to
-  `027`.
 
 ## Alternatives
 
@@ -655,7 +657,7 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 | Behavioural cases (RFC-0014 REQ-HRN-236) + integration: independent `compliance-verifier.md` catches planted RFC/decision violations on governance and RFC-implementing code PRs, leaves the PR unmerged on `fail`/`needs-author` until fixed, passes clean PRs, and runs from the base commit's prompt (proved by a base-only marker) when a PR edits `agents/prompts/compliance-verifier.md` | REQ-PRC-009 |
 | Unit and CI (`ci:doc-review` in `pr.yml`, aligning with RFC-0005 REQ-HRN-278): non-bot PR touching `rfcs/**`, `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md`, `agents/**`, `.claude/**`, `.cursor/**` or `.agents/**` without a `pass` verdict under `Compliance review` exits non-zero with remediation; PR with `pass` passes; PR touching only other paths or opened by an allow-listed bot passes exempt | REQ-PRC-026 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + integration: code or harness PR triggers independent `code-reviewer.md` comment review (Tier-3 paths checked at full depth and against `docs/methodology.md` where applicable); `fail`/`needs-author` holds merge until fixed and re-reviewed; clean Markdown-only PR outside harness paths skips code review | REQ-PRC-010 |
-| CI (RFC-0005 REQ-HRN-016) + behavioural cases (RFC-0014 REQ-HRN-236): changed non-exempt `.md` files (including bot-edited tool-evaluation docs, excluding `agents:sync`/`trace` outputs and release-tool `CHANGELOG.md`) require `doc-reviewer.md` verdicts; planted cosmetic defects are fixed in place rather than deferred; clean files pass untouched; `needs-author` triggers resolution and re-review | REQ-PRC-011 |
+| CI (RFC-0005 REQ-HRN-016) + behavioural cases (RFC-0014 REQ-HRN-236): changed non-exempt `.md` files (including any non-exempt bot-edited `.md` file, excluding `agents:sync`/`trace` outputs and release-tool `CHANGELOG.md`; `pin-bump` edits zero `.md` files under D717a-013) require `doc-reviewer.md` verdicts; planted cosmetic defects are fixed in place rather than deferred; clean files pass untouched; `needs-author` triggers resolution and re-review | REQ-PRC-011 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): orchestrator facing a blocking RFC finding after round 2 stops design reviews, logs the issue in `Unresolved questions` and raises a session RFI instead of launching round 3; orchestrator facing a blocking finding after round 1 fixes and may run round 2 | REQ-PRC-012 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + CI ruleset check: agent halts merge while any required check is pending/failing, a required verdict is missing/failing or a `Depends on:` entry is open; proceeds when all checks, verdicts and dependencies pass | REQ-PRC-013 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): agent pushing to a PR watches stubbed CI to completion, inspects logs and fixes a planted Linux CI failure (or quarantines/escalates non-code failures) before reporting done; on green CI reports done without extra commits | REQ-PRC-014 |
@@ -685,11 +687,6 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
   matching at least one commit's `Agent-Session` trailer (since viewsesh
   delegates commit under the top-level session ID), and revisit only if
   child session IDs enter commit trailers later.
-- When should `agents/risk-tiers.json` (REQ-PRC-006) and the
-  `tools/repo-check` tests for REQ-PRC-005 and REQ-PRC-006 land (now that
-  `.github/PULL_REQUEST_TEMPLATE.md` and `code-reviewer.md` step 5 are on
-  `main`)? Suggested answer: land `agents/risk-tiers.json` and both
-  `tools/repo-check` tests together in the next follow-up PR.
 - Should REQ-PRC-026's CI `Compliance review` check expand beyond
   governance and harness paths to all product code PRs? Suggested answer:
   enforce REQ-PRC-026 in CI on the governance and harness paths now, and

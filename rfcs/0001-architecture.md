@@ -9,6 +9,15 @@
 Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
 mission 7141-19):
 
+- v1.19 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
+  aligns "Versions and patches" and "Unresolved questions" with D7141-069,
+  D7141-070, D7141-094, D717a-013 and RFC-0008 REQ-BLD-129: Electron 45.x
+  patches and minors move at 30 days via Dependabot or at once for a security
+  release (Dependabot for advisories, an agent for release-notes fixes), while
+  a move to major line 46 needs a new Phase 2 tool evaluation and approval
+  (zero requirement changes). Doc review 4dfd-12-docrev-rfc1: clarified
+  agent-opened PRs for release-notes security fixes (RFC-0008 "Toolchain pins")
+  and refilled "Versions and patches".
 - v1.18 (2026-12-10, mission 7141-83-accept, writer 745c-6): the fixes of
   conformance review 745c-1 and the session commander's rulings (review
   after). Ruling 745c-1 (F1): Terms gains "Frame interval"; REQ-UI-105's
@@ -967,12 +976,15 @@ viewsesh refuses (REQ-STO-027, 046 to 048) gets no entry.
 
 ### Versions and patches
 
-Electron 45.6.2 (Node 24.23, Chromium 156; pinned under D7141-070), moved
-to 46 by the automated pin pull request once 46 is 30 days old
-(D7141-094), or at once for a security release (D7141-070); TypeScript 7
-(`strict`); React 19.3 with TanStack Virtual 3; Vite 8 through Electron
-Forge 8 (with its `tar` override); Vitest 5; Playwright 1.65; Biome 2.6;
-`@electron/fuses` 2. Each is approved at the version its
+Electron 45.6.2 (Node 24.23, Chromium 156; pinned under D7141-070), with
+45.x patches and minors moved at 30 days by Dependabot or at once for a
+security release (Dependabot for advisories, an agent for release-notes
+fixes; RFC-0008 REQ-BLD-129, "Toolchain pins", D7141-094, D7141-070), and
+major line 46 requiring a new Phase 2 tool evaluation and approval
+(D7141-069, D7141-070, D717a-013); TypeScript 7 (`strict`); React 19.3 with
+TanStack Virtual 3; Vite 8 through Electron Forge 8 (with its `tar`
+override); Vitest 5; Playwright 1.65; Biome 2.6; `@electron/fuses` 2.
+Each is approved at the version its
 [evaluation record](../docs/engineering/tool-evaluations/README.md) pins
 (D7141-069); electron-builder is not adopted. A security release follows
 each Electron security patch within 14 days. The CLI's Node floor under
@@ -1154,10 +1166,12 @@ second exits.
   targets are reachable; they do not judge them (D7141-149). The first run
   on the reference machine checks every target before it gates, and a
   target it changes after acceptance takes a new ID (D7141-041).
-- When does the app move to Electron 46? Suggested answer: start on 45.6.2;
-  the automated pin pull request moves it to 46 once that release is 30
-  days old (D7141-094), or at once for a security release (D7141-070), and
-  "Versions and patches" follows.
+- When does the app move to Electron 46? Suggested answer: stay on the
+  approved 45.x line (30-day Dependabot updates, or immediate security
+  releases via Dependabot or an agent per RFC-0008 REQ-BLD-129, "Toolchain
+  pins", D7141-094, D7141-070); moving to major line 46 needs a new Phase 2
+  tool evaluation and approval first (D7141-069, D7141-070, D717a-013), after
+  which "Versions and patches" updates.
 - Which Markdown parser does the content renderer use? Suggested answer: a
   CommonMark parser that emits a syntax tree with source positions, runs in
   linear time on hostile input, and passes tool evaluation; or a small

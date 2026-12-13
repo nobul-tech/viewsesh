@@ -14,6 +14,9 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.38 (2026-12-12): P12 cites D717a-008 to 011 (RFC-0011, 0012, 0014 and 0015
+accepted under D7141-071); v1.37 moved to history.
+
 v1.37 (2026-12-12): P12 cites D717a-005 and D717a-006 (versioned backlog items;
 repo skills in v0.0 or v0.1), P14 cites D717a-001, D717a-002, D717a-004 and
 D717a-007 (single `main`-scoped OIDC rule, explicit allow rules with

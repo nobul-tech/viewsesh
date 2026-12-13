@@ -8,6 +8,16 @@
 
 Versions:
 
+- v1.13 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions), by
+  pull request (D7141-056); zero changes to frozen `REQ-HRN-*` requirement rows
+  (D7141-041):
+  - Adds `agents/profiles/` to "Plain and positive instructions" alongside
+    `agents/rules/`, `agents/prompts/` and `agents/skills/` (717a-21).
+  - Syncs "Area rules", "Hooks", "Test-first hook" and "Doc reviewer" with
+    D717a-013 (`ci:pin-bump` edits zero `.md` files, so REQ-HRN-016 needs no
+    bot `.md` exemption), D717a-016 (`REQ-BLD-128` superseding `REQ-BLD-044`)
+    and RFC-0014 REQ-HRN-151 (`session-context` surfaces overdue `pins.yml`
+    runs across Claude Code, Cursor and Antigravity, D717a-003).
 - v1.12 (2026-12-12, mission 717a-17-accept-rfcs), by pull request
   (D7141-056); zero changes to frozen `REQ-HRN-*` requirement rows
   (D7141-041):
@@ -576,7 +586,7 @@ names, so an RFC that lands reaches the agents who work under it.
 | App security | `app-security.md` | `apps/desktop` main and preload | RFC-0004 and each RFC's `REQ-SEC` rows |
 | Build, release and CI | `build.md` | root configuration, `.github/`, `tools/` except the harness tools | RFC-0008 |
 | Agent harness | `harness.md` | `agents/`, `.claude/`, `.cursor/`, `.agents/`, `tools/agent-*`, `tools/md-lint`, `tools/harness-eval` | RFC-0005, RFC-0007, RFC-0014, [RFC-0015](0015-agentic-development.md) |
-| Fixtures and tests | `tests.md` | `fixtures/`, every `test/` directory | RFC-0005 REQ-HRN-029 to 040; RFC-0008 REQ-BLD-029 to 049, 076 to 081 |
+| Fixtures and tests | `tests.md` | `fixtures/`, every `test/` directory | RFC-0005 REQ-HRN-029 to 040; RFC-0008 REQ-BLD-029 to 043, 045 to 049, 076 to 081, 128 |
 | RFC writing | `rfcs.md` (REQ-HRN-261) | `rfcs/**`, which holds no code | RFC-0000; RFC-0008 "Amendments to RFC-0000"; this RFC, "RFC summary" |
 
 The `rfcs` rule serves RFC writers, who need the process, the ID ranges
@@ -638,11 +648,11 @@ same: "Avoid boosters (IMPORTANT, MUST, CRITICAL) and scripted reasoning."
   tell it how to work: every `AGENTS.md` and `CLAUDE.md`,
   `docs/design-principles.md`,
   `docs/engineering/agentic-development.md`, the sources in
-  `agents/rules/`, `agents/prompts/` and `agents/skills/`, and the
-  recorded outputs of every hook (their snapshots), intent statements
-  included. Specifications and records (the RFCs, the decision log, the
-  methodology, research notes) are outside the lint; new text there is
-  written the same way by review.
+  `agents/rules/`, `agents/profiles/`, `agents/prompts/` and
+  `agents/skills/`, and the recorded outputs of every hook (their
+  snapshots), intent statements included. Specifications and records (the
+  RFCs, the decision log, the methodology, research notes) are outside
+  the lint; new text there is written the same way by review.
 - **Booster words**: `MUST`, `ALWAYS`, `NEVER`, `NOT`, `CRITICAL`,
   `IMPORTANT` and `REQUIRED`, as whole words in capitals, anywhere in a
   sentence; the match is case-sensitive, so ordinary lowercase prose
@@ -1126,8 +1136,9 @@ One implementation per hook, run as `node tools/agent-hooks/src/<hook>.ts`
 `additional_context`, in Antigravity appended through `overwriteResult`),
 and `session-context` also writes the session's harness-reported
 attestation values for the `commit-msg` hook
-([RFC-0007](0007-agent-attestation.md), "Filling the values") and lists
-the context profiles (REQ-HRN-256).
+([RFC-0007](0007-agent-attestation.md), "Filling the values"), lists
+the context profiles (REQ-HRN-256) and surfaces overdue `pins.yml` runs
+across Claude Code, Cursor and Antigravity (RFC-0014 REQ-HRN-151, D717a-003).
 
 Cursor also runs the hooks wired in `.claude/settings.json`, with
 Cursor-shaped input, so the Claude Code wiring passes `--via claude` and
@@ -1209,7 +1220,7 @@ file 6 out of 10 times."; a stronger prompt plus a deterministic
 ([Imoto](https://dev.to/kenimo49/i-told-claude-code-to-do-tdd-it-wrote-the-test-after-the-code-6-out-of-10-times-31kd),
 n = 10, one practitioner). The `test-first` hook (REQ-HRN-061 to 065) is
 that check at write time. CI's `red-first` and `test-integrity` jobs stay
-the guarantee (RFC-0008 REQ-BLD-043 to 047).
+the guarantee (RFC-0008 REQ-BLD-043, 045 to 047, 128).
 
 - **Source file.** A file under the `src/` directory of a workspace in
   `packages/`, `apps/` or `tools/`. Its test is a test file of the same
@@ -1352,7 +1363,9 @@ It reviews a file it did not write, fixes it in place and returns a verdict
 have no counterpart to `.claude/workflows/doc-review.js`, so either reviews
 many files by launching parallel `doc-reviewer` subagents. Deterministic
 checks (REQ-HRN-013 and 014) run first; the reviewer judges what tools
-cannot: concision, single source, accuracy.
+cannot: concision, single source, accuracy. Under D717a-013, `ci:pin-bump`
+edits zero `.md` files, so REQ-HRN-016 needs no bot `.md` exemption
+(RFC-0008 REQ-BLD-133).
 
 ### Code reviewer
 

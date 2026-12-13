@@ -9,6 +9,16 @@
 
 Versions:
 
+- v1.20 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
+  updates Unresolved question 2 to cite RFC-0004 REQ-SEC-166 and record that
+  v0.1 `ci:dependency-gate` checks the 30-day Hugging Face commit age on
+  manual `models.json` pull requests while `ci:pin-bump` leaves `models.json`
+  untouched (D7141-117, D717a-013, RFC-0008 REQ-BLD-133; zero requirement
+  changes). Doc review 4dfd-14-docrev-rfc12: reconciles two superseded
+  RFC-0004 REQ-SEC-151 citations in Design ("Semantic leg", "Model supply")
+  to REQ-SEC-166, drops backticks on v0.1 and filler wording in Unresolved
+  question 2, and adds D717a-013, RFC-0004 v1.24 and RFC-0008 v1.22 to
+  Sources.
 - v1.19 (2026-12-12, mission 717a-17-accept-rfcs): reconciles superseded
   RFC-0008 REQ-BLD-065 citations in REQ-SRC-118, 173, 174 and the Test
   plan to RFC-0008 v1.21 REQ-BLD-124, 125 and 127 (D7141-153, D7141-156),
@@ -1216,7 +1226,7 @@ the mapper gave 0 errors.
   and 26.04 (x64 and arm64), `windows-2025` and `windows-11-arm`, and saw
   0 network sockets on macOS and Linux (measured). Its `.wasm` is 14.8 MB.
   Each package needs its tool evaluation and Phase 2 approval (D7141-069,
-  RFC-0004 REQ-SEC-151); `onnxruntime-web` declares two stale dependencies
+  RFC-0004 REQ-SEC-166); `onnxruntime-web` declares two stale dependencies
   it does not use, a yellow flag for its record (S1).
 - **Input and chunking.** Natural-language text is 2.8% of line bytes;
   tool output 24.8%, tool-call arguments 3.4%, base64 9.4%, harness
@@ -1905,7 +1915,7 @@ index is Unresolved question 7.
   a third party's conversion, not IBM's (research 7141-61 section 12);
   spike S6 read its tokenizer at commit
   `536a9f241cb3f02a9c5995a1e708c784bd274859`. The pin is a commit at least
-  30 days old (RFC-0004 REQ-SEC-151, by inference; Unresolved questions).
+  30 days old (RFC-0004 REQ-SEC-166, by inference; Unresolved question 2).
 - **Licence.** Apache-2.0, shipped in the third-party notices and shown in
   About (REQ-SRC-028).
 
@@ -2179,9 +2189,11 @@ queries use the semantic leg; indexing runs whatever the setting says
    done; v0.1 uses the lowest priority, the batch bound and Pause, which
    lasts until Resume, D7141-126).
 2. **The 30-day age rule for model weights.** Suggested answer: in v0.1,
-   apply RFC-0004 REQ-SEC-151 to the pinned commit's date (research
-   7141-61 section 11); the tool-evaluation record reads the date of
-   `536a9f24`.
+   apply RFC-0004 REQ-SEC-166 through `ci:dependency-gate` to enforce the
+   30-day Hugging Face commit age on manual `models.json` pull requests
+   (research 7141-61 section 11; the tool-evaluation record reads the date of
+   `536a9f24`), while `ci:pin-bump` leaves `models.json` untouched
+   (D7141-117, D717a-013, RFC-0008 REQ-BLD-133).
 3. **The mirror's form.** Suggested answer: in v0.1, one immutable
    prerelease per model commit, never latest, tagged
    `models-<model slug>-<first 12 hex of the commit>`; RFC-0008 names it
@@ -2610,6 +2622,10 @@ entry.
 - [RFC-0008](0008-repository-build-release.md) v1.21 (REQ-BLD-124, 125
   and 127, local macOS signing, notarization and Stage 2 smoke,
   D7141-153, D7141-156).
+- D717a-013 in [docs/decisions.md](../docs/decisions.md),
+  [RFC-0004](0004-threat-model.md) v1.24 (REQ-SEC-166 superseding
+  REQ-SEC-151) and [RFC-0008](0008-repository-build-release.md) v1.22
+  (REQ-BLD-133, `ci:pin-bump` leaving `models.json` untouched).
 
 [s1]: ../docs/research/7141-67-s1-wasm-runtime.md
 [s2]: ../docs/research/7141-67-s2-throughput.md

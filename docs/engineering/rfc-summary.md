@@ -17,7 +17,7 @@ that states testable requirements before any code is written.
 
 ## RFC-0001: Architecture
 
-Status: Accepted (2026-12-10, D7141-158) | Version: v1.18 | Size: 113569 chars |
+Status: Accepted (2026-12-10, D7141-158) | Version: v1.19 | Size: 114567 chars |
 Open questions: 6
 
 Requirements: REQ-CLI-001, 003 to 028; REQ-EXP-001 to 009, 011 to 025;
@@ -105,10 +105,10 @@ harness.
 
 ## RFC-0004: Threat model
 
-Status: Accepted (2026-12-10, D7141-161) | Version: v1.23 | Size: 54182 chars |
+Status: Accepted (2026-12-10, D7141-161) | Version: v1.24 | Size: 57541 chars |
 Open questions: 1
 
-Requirements: REQ-SEC-150 to 156, 158 to 165
+Requirements: REQ-SEC-150 to 156, 158 to 166
 
 Links out: 0001, 0002, 0003, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012,
 0013, 0014 | Linked by: 0005, 0008, 0010, 0011, 0012, 0013, 0014, 0015
@@ -135,7 +135,7 @@ areas they leave open: the supply chain, and the agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.12 | Size: 149930 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.13 | Size: 150902 chars |
 Open questions: 11
 
 Requirements: REQ-HRN-001 to 017, 025 to 069, 250 to 284
@@ -187,10 +187,10 @@ reports a page that was edited, dropped, repeated or reordered.
 
 ## RFC-0007: Agent provenance attestation
 
-Status: Accepted (2026-12-09, D7141-078) | Version: v1.4 | Size: 49159 chars |
+Status: Accepted (2026-12-09, D7141-078) | Version: v1.5 | Size: 52141 chars |
 Open questions: 4
 
-Requirements: REQ-HRN-018 to 024, 100 to 104
+Requirements: REQ-HRN-018 to 024, 100 to 105
 
 Links out: 0005, 0008 | Linked by: 0003, 0004, 0005, 0008, 0014, 0015
 
@@ -216,10 +216,10 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.21 | Size: 264023 chars |
-Open questions: 11
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.22 | Size: 272208 chars |
+Open questions: 10
 
-Requirements: REQ-BLD-001 to 104, 110 to 127
+Requirements: REQ-BLD-001 to 104, 110 to 136
 
 Links out: 0000, 0001, 0004, 0005, 0007, 0010, 0012, 0013, 0014 | Linked by:
 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015
@@ -247,11 +247,11 @@ and the traceability rule (REQ-BLD-041, 042).
 - Who owns the `CODEOWNERS` paths?
 - Should a required check prove the reviewer's verdict (D7141-016)?
 - Windows 11 on x64 has no standard GitHub runner.
-- May D7141-070's exception reach a transitive package, such as `glob` or
-  `minimatch` under Forge, which no decision approves by name?
 - How does the maintainer commit under his own address in a checkout whose local
   identity is `info@nobul.tech` (D7141-022, D7141-077)?
 - Which mutation tool, and with what exception?
+- Should mutation testing reach the other tier-3 paths (`apps/desktop` main and
+  preload, `tools/agent-hooks`)?
 
 ## RFC-0009: Session exports
 
@@ -340,7 +340,7 @@ desktop software through W3C's WCAG2ICT note.
 
 ## RFC-0012: Search
 
-Status: Accepted (2026-12-12, D717a-009) | Version: v1.19 | Size: 236096 chars |
+Status: Accepted (2026-12-12, D717a-009) | Version: v1.20 | Size: 237225 chars |
 Open questions: 10
 
 Requirements: REQ-SEC-450 to 473; REQ-SRC-001 to 033, 040 to 053, 060 to 066,
@@ -408,10 +408,10 @@ uniform.
 
 ## RFC-0014: Harness evaluation
 
-Status: Accepted (2026-12-12, D717a-010) | Version: v1.5 | Size: 124441 chars |
+Status: Accepted (2026-12-12, D717a-010) | Version: v1.6 | Size: 130819 chars |
 Open questions: 8
 
-Requirements: REQ-HRN-200 to 249
+Requirements: REQ-HRN-150 to 151, 200 to 249
 
 Links out: 0004, 0005, 0007, 0008, 0010, 0012 | Linked by: 0004, 0005, 0008,
 0015
@@ -447,8 +447,8 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.1 | Size: 62118 chars |
-Open questions: 4
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.2 | Size: 62266 chars |
+Open questions: 3
 
 Requirements: REQ-PRC-001 to 027
 
@@ -474,8 +474,5 @@ and evaluation mechanics.
   `tools/md-lint/src/pr-review-check.ts...
 - Should REQ-PRC-002 accept a top-level session ID in `Agent-Session:` when
   commits carry child delegate session IDs?
-- When should `agents/risk-tiers.json` (REQ-PRC-006) and the `tools/repo-check`
-  tests for REQ-PRC-005 and REQ-PRC-006 land (now that
-  `.github/PULL_REQUEST_TEMP...
 - Should REQ-PRC-026's CI `Compliance review` check expand beyond governance and
   harness paths to all product code PRs?

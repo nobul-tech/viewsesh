@@ -17,8 +17,8 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.38 (2026-12-12): P12 cites D717a-008 to 011 (RFC-0011, 0012, 0014 and 0015
-accepted under D7141-071); v1.37 moved to history.
+v1.39 (2026-12-13): P13 cites D717a-013 to 015, P14 cites D717a-016 and 017,
+and P18 cites D717a-012; v1.38 moved to history; doc review 4dfd-6.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -127,11 +127,13 @@ A principle changes only through a new decision that supersedes its source.
   [RFC-0000](rfcs/0000-rfc-process.md)).
 - **P13 Built like a top-tier open-source project**: MIT, open-source and
   free tools first, evaluated and approved (open advisories only by explicit
-  exception), pinned exactly, 30+ days old unless fixing a published
-  advisory, and updated by automated PRs. Windows and Linux builds are
-  unsigned for now; macOS releases are signed, notarized and stapled on the
-  commander's Mac, keeping credentials out of GitHub secrets. Tool approvals,
-  pin exceptions, release tooling and spikes live in
+  exception), pinned exactly (live pins and approvals in
+  `.github/tool-pins.json`), 30+ days old unless fixing a published advisory
+  (v0.0 requires explicit approval for unapproved `<30d` transitive fixes),
+  and updated by automated PRs via down-scoped `viewsesh-bot` tokens. Windows
+  and Linux builds are unsigned for now; macOS releases are signed, notarized
+  and stapled on the commander's Mac, keeping credentials out of GitHub
+  secrets. Tool approvals, pin exceptions, release tooling and spikes live in
   [RFC-0008](rfcs/0008-repository-build-release.md),
   [tool evaluations](docs/engineering/tool-evaluations/README.md) and
   `agents/rules/build.md` (D7141-002, D7141-009, D7141-012, D7141-045,
@@ -139,7 +141,7 @@ A principle changes only through a new decision that supersedes its source.
   D7141-082, D7141-090, D7141-093, D7141-094, D7141-110, D7141-112,
   D7141-113, D7141-115, D7141-117, D7141-119, D7141-120, D7141-121,
   D7141-122, D7141-136, D7141-141, D7141-144, D7141-145, D7141-153,
-  D7141-156, D40ff-005).
+  D7141-156, D40ff-005, D717a-013, D717a-014, D717a-015).
 - **P14 The tooling gets the product's discipline.** Binding engineering
   practices and soft PR size thresholds (1,500 general and 800 tier-3 changed
   lines excluding generated files and fixtures, with `NON-BLOCKING` reviewer
@@ -154,16 +156,18 @@ A principle changes only through a new decision that supersedes its source.
   and install and load the generated macOS `launchd` plist for scheduled evals.
   Harness settings deny credential reads and explicitly allow release,
   repo-admin and PR create/merge actions where required, while restrictions
-  are enforced server-side and via token/identity RBAC. CI keeps the single
-  `main`-scoped Anthropic OIDC rule (session-driven reviews) and keeps keys
-  and harness tokens out of CI secrets. Every harness artifact is evaluated on
+  are enforced server-side and via token/identity RBAC. PR workflows stay
+  read-only (`red-first` posts comments only with write access). CI trials
+  the single `main`-scoped Anthropic OIDC rule (session-driven reviews; Plan B
+  `HARNESS_EVAL_CI_ENABLED=false` uses local `launchd`) and keeps keys and
+  harness tokens out of CI secrets. Every harness artifact is evaluated on
   a schedule with actionable outcomes, owner and deadline; eval, gate, cost
   and oracle details live in [RFC-0014](rfcs/0014-harness-evaluation.md),
   `agents/rules/harness.md` and `agents/rules/build.md` (D7141-015, D7141-020,
   D7141-035, D7141-052, D7141-058, D7141-064, D7141-083, D7141-089, D7141-095,
   D7141-102, D7141-124, D7141-137, D7141-139, D7141-142, D7141-143, D7141-152,
   D7141-155, D40ff-001, D40ff-005, D40ff-006, D40ff-007, D40ff-011, D717a-001,
-  D717a-002, D717a-004, D717a-007).
+  D717a-002, D717a-004, D717a-007, D717a-016, D717a-017).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,
@@ -197,17 +201,16 @@ A principle changes only through a new decision that supersedes its source.
   on `main` as one commit carrying its attestations: `attest check-commit`
   accepts valid trailers anywhere in a multi-paragraph `COMMIT_MESSAGES`
   squash body, failing loudly with a recovery action on blank or title-only
-  bodies. A curated `merge.yml` workflow (`ready-to-merge` label or `/merge`
-  comment) runs `attest squash-body` and squash-merges via the GitHub App
-  token so web and mobile merges keep provenance and fire post-merge CI.
-  Squash commits with any agent commit are authored under `jose@nobul.tech`;
-  agent commits keep `info@nobul.tech` and people sign off under their own
-  address. PR metadata and attestation record PR dependencies and the filing
-  agent's full session ID. Agents reach GitHub via the commander's
-  authenticated tools until they have their own token (D7141-016, D7141-017,
-  D7141-031, D7141-033, D7141-065, D7141-084, D7141-087, D7141-103,
-  D7141-104, D40ff-002, D40ff-003, D40ff-004, D40ff-009;
-  [RFC-0007](rfcs/0007-agent-attestation.md)).
+  bodies. A curated `merge.yml` workflow (`/merge` comment) runs
+  `attest squash-body` and squash-merges via the GitHub App token so web and
+  mobile merges keep provenance and fire post-merge CI. Squash commits with
+  any agent commit are authored under `jose@nobul.tech`; agent commits keep
+  `info@nobul.tech` and people sign off under their own address. PR metadata
+  and attestation record PR dependencies and the filing agent's full session
+  ID. Agents reach GitHub via the commander's authenticated tools until they
+  have their own token (D7141-016, D7141-017, D7141-031, D7141-033, D7141-065,
+  D7141-084, D7141-087, D7141-103, D7141-104, D40ff-002, D40ff-003, D40ff-004,
+  D40ff-009, D717a-012; [RFC-0007](rfcs/0007-agent-attestation.md)).
 - **P19 Settled words stay settled.** Decisions are logged as
   `D<sid4>-<nnn>` with their source and stay uncontradicted, agent decisions
   are marked for review after, wider decisions are labelled `(user)` or
