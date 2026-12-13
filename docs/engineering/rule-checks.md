@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 37 |
-| Requirement still untested | 41 |
+| Requirement with passing test | 38 |
+| Requirement still untested | 40 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -32,7 +32,7 @@
 | --- | --- | --- | --- | --- |
 | `ingest` | `ING-1` | `REQ-PRV-001` | passing | Keep source trees untouched during acquisition so original files stay unchanged (REQ-PRV-001). |
 | `ingest` | `ING-2` | `REQ-ING-002` | passing | Produce byte-identical records for identical input bytes at one adapter version across platforms (REQ-ING-002). |
-| `ingest` | `ING-3` | `REQ-SEC-060` | untested | Run foreign SQLite checks and queries inside a parse process holding no library handle (REQ-SEC-060). |
+| `ingest` | `ING-3` | `REQ-SEC-060` | passing | Run foreign SQLite checks and queries inside a parse process holding no library handle (REQ-SEC-060). |
 | `ingest` | `ING-4` | `REQ-SEC-063` | passing | Open source files without following symlinks and without blocking where the OS permits (REQ-SEC-063). |
 | `ingest` | `ING-5` | `REQ-DED-009` | passing | Preserve undecodable claimed files such as encrypted .pb inputs byte for byte (REQ-DED-009, D7141-025). |
 | `ingest` | `ING-6` | `REQ-PRV-057` | passing | Report secret-like strings on ingest without blocking or delaying commit (REQ-PRV-057, D7141-043). |

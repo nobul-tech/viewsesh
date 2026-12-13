@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { antigravityAdapter } from '../adapters/antigravity.ts';
 import { claudeCodeAdapter, parseJsonObjectBounded } from '../adapters/claude-code.ts';
 import { codexAdapter } from '../adapters/codex.ts';
-import { capSourceValue } from '../provenance/hash.ts';
+import { capSourceValue, hashCanonicalJson } from '../provenance/hash.ts';
 import type * as S from '../store/index.ts';
+import { parseForeignSqliteInWorkerSync, type SqliteSourceSetBytes, type SqliteWorkerSuccess } from './sqlite-worker.ts';
 
 type Ro<T> = Readonly<T>;
 type SN = string | null;
@@ -34,14 +36,22 @@ type PR2 = Ro<{ naturalKey: SN; tsRaw: SN; tsUtc: SN; tsPrecision: S.TimestampPr
 type PR3 = Ro<{ harnessVersion: SN; sessionId: SN; agentId: SN; isSidechain: boolean; parentUuid: SN; logicalParentUuid: SN; messageId: SN }>;
 type PR4 = Ro<{ requestId: SN; requestRef: SN; model: SN; usage: RecU | null; rawNumbers: Ro<Record<string, string>>; data: RecU | null }>;
 type PR5 = Ro<{ toolCalls: readonly Ro<{ id: string; name: string }>[]; toolResults: readonly Ro<{ toolUseId: string; isError: boolean }>[] }>;
-type PR6 = Ro<{ uninterpreted: readonly (readonly [string, string])[]; uninterpretedPaths: readonly string[] }>;
+type PR6 = Ro<{
+  uninterpreted: readonly (readonly [string, string])[];
+  uninterpretedPaths: readonly string[];
+  locatorKind?: S.LocatorKind;
+  locator?: Ro<Record<string, string | number>>;
+}>;
 export type ParsedRecord = PR1 & PR2 & PR3 & PR4 & PR5 & PR6;
 type PT1 = Ro<{ adapter: string; adapterVersion: string; harness: string; identity: SN; sessionNativeId: SN; mixedSessionIds: boolean; damaged: boolean }>;
 type PT2 = Ro<{ records: readonly ParsedRecord[]; observations: readonly ParseObservation[]; links: readonly DerivedLink[] }>;
 export type ParsedTranscriptResult = PT1 & PT2 & Ro<{ timestampInversions: readonly number[]; secrets: SecretScanReport }>;
 type IA1 = Ro<{ name: string; version: string; harness: string; retention: string; claimRules: readonly string[]; credentialNames: readonly string[] }>;
-type IA2 = Ro<{ nativeHashes: readonly string[]; catalog: readonly FieldCatalogEntry[] }> & { matchJsonlLine?(obj: RecU): boolean };
-export type IngestAdapter = IA1 & IA2 & { parseBytes(bytes: Uint8Array, limits?: ParseLimits): ParsedTranscriptResult };
+type IA2 = Ro<{ nativeHashes: readonly string[]; catalog: readonly FieldCatalogEntry[] }> & {
+  matchJsonlLine?(obj: RecU): boolean;
+  parseSqliteDump?(dump: SqliteWorkerSuccess, limits?: ParseLimits): ParsedTranscriptResult;
+};
+export type IngestAdapter = IA1 & IA2 & { parseBytes(bytes: Uint8Array, limits?: ParseLimits, relPath?: string): ParsedTranscriptResult };
 type WE1 = Ro<{ relPath: string; absPath: string; type: EntryType; linkTarget: SN; linkCount: number; size: BN; mtimeNs: BN }>;
 export type WalkedEntry = WE1 & Ro<{ mode: NN; uid: NN; ino: BN; dev: BN; outsideRoot: boolean; skipReason: SN; claim: ClaimDecision | null }>;
 type FS1 = { readdirSync(p: string): string[]; readlinkSync(p: string): string; openSync(p: string, flags: number): number; closeSync(fd: number): void };
@@ -268,10 +278,19 @@ function compareVersions(transcriptIdentity: string, s1: string, b1: Uint8Array,
 function insertParsed(store: S.LibraryStore, versionId: bigint, parsed: ParsedTranscriptResult, r: ParsedRecord): S.RecordRow {
   const m1 = { sessionId: capStr(r.sessionId), agentId: capStr(r.agentId), isSidechain: r.isSidechain, parentUuid: capStr(r.parentUuid) };
   const m2 = { logicalParentUuid: capStr(r.logicalParentUuid), messageId: capStr(r.messageId), requestId: capStr(r.requestId), model: capStr(r.model) };
-  const p1 = { versionId, locatorKind: 'line' as const, locator: { line: r.lineNo, offset: r.byteOffset }, recordSha256: r.recordSha256, seq: r.lineNo };
+  const locatorKind = r.locatorKind ?? ('line' as const);
+  const locator = r.locator ?? { line: r.lineNo, offset: r.byteOffset };
+  const p1 = { versionId, locatorKind, locator, recordSha256: r.recordSha256, seq: r.lineNo };
   const p2 = { kind: r.kind, role: r.role, naturalKey: r.naturalKey, tsRaw: r.tsRaw, tsUtc: r.tsUtc, tsPrecision: r.tsPrecision, tsZoneSource: r.tsZoneSource };
   const p3 = { tsSource: r.tsSource, harnessVersion: r.harnessVersion, adapter: parsed.adapter, adapterVersion: parsed.adapterVersion };
   return store.insertRecord({ ...p1, ...p2, ...p3, uninterpreted: r.uninterpreted, meta: { ...m1, ...m2 } });
+}
+
+function sourceSetRole(relPath: string): { base: string; role: 'db' | 'wal' | 'shm' | 'journal' } {
+  for (const sfx of ['-wal', '-shm', '-journal'] as const) {
+    if (relPath.endsWith(sfx)) return { base: relPath.slice(0, -sfx.length), role: sfx.slice(1) as 'wal' | 'shm' | 'journal' };
+  }
+  return { base: relPath, role: 'db' };
 }
 
 function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[], started: S.CustodyEntryRow, options: IngestOptions): IngestResult {
@@ -282,8 +301,17 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     new Map<string, Map<string, Uint8Array>>(),
     new Map<string, Map<string, [string, string, number]>>(),
   ];
-  const [adapters, toolIds, agentIds] = [options.adapters ?? [claudeCodeAdapter, codexAdapter], new Set<string>(), new Set<string>()];
+  const [adapters, toolIds, agentIds, knownIds] = [
+    options.adapters ?? [claudeCodeAdapter, codexAdapter, antigravityAdapter],
+    new Set<string>(),
+    new Set<string>(),
+    new Set<string>(),
+  ];
   const [metaSc, toolSc] = [[] as { relPath: string; sha256: string; bytes: Uint8Array }[], [] as { relPath: string; sha256: string }[]];
+  const sqlSets = new Map<
+    string,
+    { adapter: SN; rule: string; members: Map<'db' | 'wal' | 'shm' | 'journal', { relPath: string; stored: S.StoreSourceFileResult }> }
+  >();
   const [outRefs, patVer, lim] = [[] as { from: string; outPath: string }[], { v: '1.0.0' }, options.limits ?? DEFAULT_PARSE_LIMITS];
   const noId = (e: WalkedEntry, o: string, r: string, f: S.StoreSourceFileResult, d: DMap, ad: SN, av: SN = null): IngestOccurrence => {
     observations.push({ kind: 'no-identity', detail: d, fileSha256: f.sha256 });
@@ -297,8 +325,18 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
       return mkOcc(e, c.outcome, c.rule, c.kind === 'excluded-credential' ? c.rule : null);
     const { ok, bytes, reason } = readFileSafely(e.absPath, { dev: e.dev ?? 0n, ino: e.ino ?? 0n, size: e.size ?? 0n }, options.fsOps);
     if (!ok || !bytes) return mkOcc(e, 'unreadable', c.rule, reason ?? 'read failed');
-    if (c.kind === 'excluded-credential' || c.kind === 'sidecar' || c.kind === 'source-set') {
-      const stored = store.storeSourceFile({ bytes, format: c.kind === 'sidecar' ? 'sidecar' : c.kind === 'source-set' ? 'sqlite' : 'raw', lineBased: false });
+    if (c.kind === 'source-set') {
+      const stored = store.storeSourceFile({ bytes, format: 'sqlite', lineBased: false });
+      files.push(stored);
+      const { base, role } = sourceSetRole(e.relPath);
+      const bucket = sqlSets.get(base) ?? { adapter: c.adapter, rule: c.rule, members: new Map() };
+      bucket.members.set(role, { relPath: e.relPath, stored });
+      sqlSets.set(base, bucket);
+      const ad = adapters.find((a) => a.name === c.adapter && a.parseSqliteDump);
+      return ad ? mkOcc(e, 'stored', c.rule, null, stored, ad.name, ad.version) : noId(e, 'stored', c.rule, stored, { kind: c.kind }, c.adapter);
+    }
+    if (c.kind === 'excluded-credential' || c.kind === 'sidecar') {
+      const stored = store.storeSourceFile({ bytes, format: c.kind === 'sidecar' ? 'sidecar' : 'raw', lineBased: false });
       files.push(stored);
       if (c.rule === '**/subagents/**/*.meta.json') metaSc.push({ relPath: e.relPath, sha256: stored.sha256, bytes });
       if (c.rule === '**/tool-results/*.txt') toolSc.push({ relPath: e.relPath, sha256: stored.sha256 });
@@ -324,12 +362,13 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     const routed = routeJsonlBytes(bytes, { limits: lim, adapters });
     const adapter = routed.adapter ? adapters.find((a) => a.name === routed.adapter) : undefined;
     if (!adapter) return noId(e, 'stored', c.rule, stored, { reason: routed.adapter ? 'no-adapter' : 'unmatched' }, routed.adapter);
-    const parsed = adapter.parseBytes(bytes, lim);
+    const parsed = adapter.parseBytes(bytes, lim, e.relPath);
     patVer.v = parsed.secrets.patternListVersion;
     for (const obs of parsed.observations) observations.push({ ...obs, fileSha256: stored.sha256 });
     links.push(...parsed.links);
     if (!stored.deduplicated && parsed.secrets.total > 0) secretReport.push({ relPath: e.relPath, fileSha256: stored.sha256, ...parsed.secrets });
     if (parsed.identity === null) return noId(e, 'stored', c.rule, stored, { adapter: parsed.adapter }, parsed.adapter, parsed.adapterVersion);
+    knownIds.add(parsed.identity);
     const sess = store.upsertSession(parsed.harness, parsed.sessionNativeId ?? parsed.identity);
     const ver = store.ensureTranscriptAndVersion({ sessionId: sess.id, identity: parsed.identity, fileId: stored.fileId });
     idByRel.set(e.relPath, parsed.identity);
@@ -353,6 +392,48 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     }
     return mkOcc(e, 'stored', c.rule, null, stored, parsed.adapter, parsed.adapterVersion);
   });
+  for (const [, setInfo] of sqlSets) {
+    const adapter = adapters.find((a) => a.name === setInfo.adapter && a.parseSqliteDump);
+    const dbMember = setInfo.members.get('db');
+    if (!adapter?.parseSqliteDump || !dbMember) continue;
+    const memberPairs = [...setInfo.members.entries()].sort((a, b) => cmpByte(a[0], b[0]));
+    const setHash = hashCanonicalJson(memberPairs.map(([role, m]) => [role, m.stored.sha256]));
+    const setId = store.ensureSourceSet(
+      setHash,
+      memberPairs.map(([role, m]) => ({ role, fileId: m.stored.fileId })),
+    );
+    const rebuilt: { db: Uint8Array; wal?: Uint8Array; shm?: Uint8Array; journal?: Uint8Array } = { db: store.rebuildSourceFile(dbMember.stored.fileId) };
+    for (const r of ['wal', 'shm', 'journal'] as const) {
+      const m = setInfo.members.get(r);
+      if (m) rebuilt[r] = store.rebuildSourceFile(m.stored.fileId);
+    }
+    const workerRes = parseForeignSqliteInWorkerSync(rebuilt as SqliteSourceSetBytes, { maxCellBytes: lim.parseBytes });
+    if (!workerRes.ok) {
+      observations.push({ kind: 'no-identity', detail: { kind: 'source-set', reason: workerRes.reason }, fileSha256: dbMember.stored.sha256 });
+      continue;
+    }
+    const parsed = adapter.parseSqliteDump(workerRes, lim);
+    patVer.v = parsed.secrets.patternListVersion;
+    for (const obs of parsed.observations) observations.push({ ...obs, fileSha256: dbMember.stored.sha256 });
+    links.push(...parsed.links);
+    if (!dbMember.stored.deduplicated && parsed.secrets.total > 0) {
+      secretReport.push({ relPath: dbMember.relPath, fileSha256: dbMember.stored.sha256, ...parsed.secrets });
+    }
+    if (parsed.identity === null) {
+      if (!parsed.observations.some((o) => o.kind === 'no-identity')) {
+        observations.push({ kind: 'no-identity', detail: { adapter: parsed.adapter }, fileSha256: dbMember.stored.sha256 });
+      }
+      continue;
+    }
+    knownIds.add(parsed.identity);
+    const sess = store.upsertSession(parsed.harness, parsed.sessionNativeId ?? parsed.identity);
+    const ver = store.ensureTranscriptAndVersion({ sessionId: sess.id, identity: parsed.identity, setId });
+    const done = store.getRecordsByVersion(ver.id).some((r) => r.adapter === parsed.adapter && r.adapterVersion === parsed.adapterVersion);
+    if (!done) {
+      versions.push(ver);
+      for (const r of parsed.records) records.push(insertParsed(store, ver.id, parsed, r));
+    }
+  }
   const relations: VersionRelationSummary[] = [];
   for (const [id, v] of trBytes) {
     const s = [...v.keys()].sort(cmpByte);
@@ -364,7 +445,7 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
       links.push({ kind: 'subagent-session', method: 'id', from: id, to, resolved: trBytes.has(to) });
     }
   }
-  for (let i = 0; i < links.length; i += 1) if (!links[i].resolved && trBytes.has(links[i].to)) links[i] = { ...links[i], resolved: true };
+  for (let i = 0; i < links.length; i += 1) if (!links[i].resolved && knownIds.has(links[i].to)) links[i] = { ...links[i], resolved: true };
   for (const sc of metaSc) {
     if (sc.bytes.byteLength > lim.parseBytes) continue;
     const pm = tryOr(() => parseJsonObjectBounded(UTF8_FATAL.decode(sc.bytes), 0, lim), null);
