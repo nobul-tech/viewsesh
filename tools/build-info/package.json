@@ -1,0 +1,11 @@
+{
+  "name": "@viewsesh/build-info",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Deterministic build-identity metadata generator for viewsesh builds (RFC-0008 REQ-BLD-024 to 028, REQ-BLD-120)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  }
+}
