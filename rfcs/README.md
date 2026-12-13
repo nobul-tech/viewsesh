@@ -24,7 +24,9 @@ Template: [TEMPLATE.md](TEMPLATE.md).
 
 ## Requirement ID ranges
 
-Reserved so that RFCs written in parallel never collide:
+Reserved so that RFCs and missions written in parallel never collide; a
+row naming a mission or holder sets its range aside inside its RFC's
+wider row:
 
 | Range | RFC |
 | ----- | --- |
@@ -44,7 +46,7 @@ Reserved so that RFCs written in parallel never collide:
 | `REQ-EXP-100` to `199` | 0006 |
 | `REQ-EXP-200` to `299` | 0009 (session exports) |
 | `REQ-UPD-001` and up | 0010 (updates; the area is declared there) |
-| `REQ-UPD-020` to `029` | 0010 (held for RFC-0021's release-channel amendments, mission 65ce-14) |
+| `REQ-UPD-020` to `029` | 0010 (release-channel amendments from RFC-0021, mission 65ce-14) |
 | `REQ-SRC-001` and up | 0012 (search; the area is declared there) |
 | `REQ-PTH-001` and up, `REQ-LOG-001` and up | 0013 (application files and logging; the areas are declared there) |
 | `REQ-UI-001` to `199` | 0001 |
@@ -55,7 +57,7 @@ Reserved so that RFCs written in parallel never collide:
 | `REQ-ING` | 0003 |
 | `REQ-DOC-001` to `049` | 0021 (sources: how they are stored, indexed and cited; mission 65ce-14) |
 | `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `299` | 0005 |
-| `REQ-HRN-070` to `079` | 0005 (held by session commander 65ce for a later mission) |
+| `REQ-HRN-070` to `079` | 0005 (unassigned; no 65ce mission owns it) |
 | `REQ-HRN-080` to `099` | 0005 (PR hooks and `pr-ship`, mission 65ce-12) |
 | `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, mission 65ce-13) |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
