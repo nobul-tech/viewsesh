@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 21 |
-| Requirement still untested | 57 |
+| Requirement with passing test | 22 |
+| Requirement still untested | 56 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -93,7 +93,7 @@
 | `build` | `BLD-4` | `REQ-BLD-116` | passing | Enforce release, branch, and environment restrictions through server-side rulesets and token RBAC rather than harness denies. |
 | `build` | `BLD-5` | `REQ-BLD-030` | passing | Invoke every CI repository check through an RFC-0008 npm script tested across macOS, Windows, and Linux. |
 | `harness` | `HRN-1` | `REQ-HRN-006` | passing | Edit generated Claude Code, Cursor, and Antigravity artifacts through agents/ and regenerate with npm run agents:sync. |
-| `harness` | `HRN-2` | `REQ-HRN-044` | untested | Keep raw hook input, email addresses, and home paths out of every hook log and attestation output. |
+| `harness` | `HRN-2` | `REQ-HRN-044` | passing | Keep raw hook input, email addresses, and home paths out of every hook log and attestation output. |
 | `harness` | `HRN-3` | `REQ-HRN-274` | passing | Fail closed on internal errors in corpus-guard and Antigravity credential-guard, returning exit-0 JSON deny under --via agy. |
 | `harness` | `HRN-4` | `REQ-HRN-282` | passing | Maintain first-class parity across Claude Code, Cursor, and Antigravity for rules, hooks, subagents, credential denies, and allow intent. |
 | `harness` | `HRN-5` | `REQ-HRN-067` | passing | Write every agent-facing instruction in plain, positive prose without uppercase booster words or negated openings. |
