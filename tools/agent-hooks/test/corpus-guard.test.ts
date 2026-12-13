@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { deflateSync } from 'node:zlib';
 
-import { memoryState, parseAllow, parseDenylist, runHook, scanState, type Finding, type ScanOptions } from '../src/corpus-guard.ts';
+import { main, memoryState, parseAllow, parseDenylist, runHook, scanState, type Finding, type ScanOptions } from '../src/corpus-guard.ts';
 
 const AT = '@';
 const SLASH = '/';
@@ -746,6 +746,55 @@ test('REQ-HRN-012 the hook fails closed on input it cannot read', () => {
     assert.equal(r.exitCode, 2, `input ${JSON.stringify(bad)}`);
     assert.equal(JSON.parse(r.stdout).permission, 'deny');
   }
+});
+
+test('REQ-HRN-025 corpus-guard --hook --via claude steps aside on cursor_version while --via cursor and agent CLI 2.x payloads still block', () => {
+  const root = hookRoot();
+  const invoke = (argv: string[], stdin: string) => {
+    const [out, err]: [string[], string[]] = [[], []];
+    const code = main(
+      argv,
+      {},
+      () => stdin,
+      (s) => void out.push(s),
+      (s) => void err.push(s),
+    );
+    return { code, stdout: out.join(''), stderr: err.join('') };
+  };
+  const cursorPayload = JSON.stringify({
+    hook_event_name: 'preToolUse',
+    cursor_version: '3.0.0',
+    workspace_roots: [root],
+    tool_name: 'Write',
+    tool_input: { file_path: 'docs/cursor-leak.md', content: ccLine() },
+  });
+  const claude = invoke(['--hook', '--via', 'claude'], cursorPayload);
+  assert.deepEqual(claude, { code: 0, stdout: '', stderr: '' });
+
+  const cursor = invoke(['--hook', '--via', 'cursor'], cursorPayload);
+  assert.equal(cursor.code, 2);
+  assert.equal(JSON.parse(cursor.stdout).permission, 'deny');
+  assert.match(cursor.stderr, /REQ-HRN-007/);
+
+  const envPayload = JSON.stringify({
+    hook_event_name: 'preToolUse',
+    cursor_version: '3.0.0',
+    tool_name: 'Write',
+    tool_input: { file_path: 'docs/env-leak.md', content: codexLine() },
+  });
+  const envRes = runHook(envPayload, { CURSOR_PROJECT_DIR: root });
+  assert.equal(envRes.exitCode, 2);
+  assert.match(envRes.stderr, /REQ-HRN-007/);
+
+  const cli2Payload = JSON.stringify({
+    hookEventName: 'PreToolUse',
+    workspaceRoot: root,
+    toolName: 'Write',
+    toolInput: { filePath: 'docs/cli2-leak.md', content: antigravityLine() },
+  });
+  const cli2Res = runHook(cli2Payload, {});
+  assert.equal(cli2Res.exitCode, 2);
+  assert.match(cli2Res.stderr, /REQ-HRN-007/);
 });
 
 test('REQ-HRN-039 hook messages never contain the blocked content', () => {
