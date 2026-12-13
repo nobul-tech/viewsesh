@@ -243,12 +243,15 @@ test('REQ-ING-011, REQ-ING-014, REQ-ING-033: compaction preserves all records wi
       native_id: string;
     }[];
     inspect.close();
-    assert.deepEqual(rows, [
-      { identity: 'codex:21347fac-e033-5aa9-be97-4d2f1c396740', native_id: '21347fac-e033-5aa9-be97-4d2f1c396740' },
-      { identity: 'codex:70ca7296-b416-5591-b673-7fc0af4a02ba', native_id: 'b8403da2-b3bc-5907-b639-793a5c8144ec' },
-      { identity: 'codex:b8403da2-b3bc-5907-b639-793a5c8144ec', native_id: 'b8403da2-b3bc-5907-b639-793a5c8144ec' },
-      { identity: 'codex:d28afdbb-35ca-570d-adff-44eeed5140c2', native_id: 'd28afdbb-35ca-570d-adff-44eeed5140c2' },
-    ]);
+    assert.deepEqual(
+      rows.map((x) => ({ identity: x.identity, native_id: x.native_id })),
+      [
+        { identity: 'codex:21347fac-e033-5aa9-be97-4d2f1c396740', native_id: '21347fac-e033-5aa9-be97-4d2f1c396740' },
+        { identity: 'codex:70ca7296-b416-5591-b673-7fc0af4a02ba', native_id: 'b8403da2-b3bc-5907-b639-793a5c8144ec' },
+        { identity: 'codex:b8403da2-b3bc-5907-b639-793a5c8144ec', native_id: 'b8403da2-b3bc-5907-b639-793a5c8144ec' },
+        { identity: 'codex:d28afdbb-35ca-570d-adff-44eeed5140c2', native_id: 'd28afdbb-35ca-570d-adff-44eeed5140c2' },
+      ],
+    );
   });
 });
 

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { claudeCodeAdapter, parseJsonObjectBounded } from '../adapters/claude-code.ts';
+import { codexAdapter } from '../adapters/codex.ts';
 import { capSourceValue } from '../provenance/hash.ts';
 import type * as S from '../store/index.ts';
 
@@ -281,7 +282,7 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     new Map<string, Map<string, Uint8Array>>(),
     new Map<string, Map<string, [string, string, number]>>(),
   ];
-  const [adapters, toolIds, agentIds] = [options.adapters ?? [claudeCodeAdapter], new Set<string>(), new Set<string>()];
+  const [adapters, toolIds, agentIds] = [options.adapters ?? [claudeCodeAdapter, codexAdapter], new Set<string>(), new Set<string>()];
   const [metaSc, toolSc] = [[] as { relPath: string; sha256: string; bytes: Uint8Array }[], [] as { relPath: string; sha256: string }[]];
   const [outRefs, patVer, lim] = [[] as { from: string; outPath: string }[], { v: '1.0.0' }, options.limits ?? DEFAULT_PARSE_LIMITS];
   const noId = (e: WalkedEntry, o: string, r: string, f: S.StoreSourceFileResult, d: DMap, ad: SN, av: SN = null): IngestOccurrence => {
@@ -362,6 +363,7 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
       links.push({ kind: 'subagent-session', method: 'id', from: id, to, resolved: trBytes.has(to) });
     }
   }
+  for (let i = 0; i < links.length; i += 1) if (!links[i].resolved && trBytes.has(links[i].to)) links[i] = { ...links[i], resolved: true };
   for (const sc of metaSc) {
     if (sc.bytes.byteLength > lim.parseBytes) continue;
     const pm = tryOr(() => parseJsonObjectBounded(UTF8_FATAL.decode(sc.bytes), 0, lim), null);
