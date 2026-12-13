@@ -9,8 +9,10 @@ in [rfcs/](../rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.43 (2026-12-13): P16 cites D65ce-013 (placeholder files count toward a
-budget being hit); v1.42 moved to history.
+v1.44 (2026-12-13): P14 cites D65ce-014 and 015 (no hidden bidirectional,
+directional-mark or zero-width code points outside the generated fixtures)
+and P16 D65ce-016 (each progress entry lists its PRs with a short overview);
+v1.43 moved to history.
 
 Earlier entries: [design-principles-history.md](design-principles-history.md).
 
@@ -148,7 +150,8 @@ A principle changes only through a new decision that supersedes its source.
   standard-library Python, all tested on every OS (exceptions: bootstrap
   twins, tool-required JS, one-line launchers), and tracked files follow one
   standard for hidden bidirectional and zero-width code points that loses no
-  fidelity or value; PRs wait on fast Linux checks and local
+  fidelity or value: none outside the generated fixtures, checked by the
+  corpus guard; PRs wait on fast Linux checks and local
   `npm run check`, while macOS and Windows run post-merge or nightly.
   `lefthook` `pre-push` and CI enforce `npm run check` rather than
   turn-end `Stop` hooks, and `session-context` flags missing or stale
@@ -168,7 +171,8 @@ A principle changes only through a new decision that supersedes its source.
   D7141-058, D7141-064, D7141-083, D7141-089, D7141-095, D7141-102, D7141-124,
   D7141-137, D7141-139, D7141-142, D7141-143, D7141-152, D7141-155, D40ff-001,
   D40ff-005, D40ff-006, D40ff-007, D40ff-011, D717a-001, D717a-002, D717a-004,
-  D717a-007, D717a-016, D717a-017, D717a-018, D717a-019, D65ce-012).
+  D717a-007, D717a-016, D717a-017, D717a-018, D717a-019, D65ce-012,
+  D65ce-014, D65ce-015).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,
@@ -185,15 +189,16 @@ A principle changes only through a new decision that supersedes its source.
   detail moves to `agents/rules/` while every principle and citation stays here.
   Work is delegated, delegates read task RFCs (or role profiles once on `main`),
   a worktree is removed once its work is done and left to its owner while in
-  progress, and the progress log updates every prompt turn. Harness
-  artifacts, RFCs and docs treat Claude Code, Cursor and Antigravity (App and
-  `agy` CLI) as equal first-class harnesses (or name a generic harness),
-  adding Codex in v0.2 and others when a maintainer uses them. Shared
+  progress, and the progress log updates every prompt turn, listing each PR
+  by linked number and squash SHA with a one- or two-sentence overview.
+  Harness artifacts, RFCs and docs treat Claude Code, Cursor and Antigravity
+  (App and `agy` CLI) as equal first-class harnesses (or name a generic
+  harness), adding Codex in v0.2 and others when a maintainer uses them. Shared
   requirements stay in RFC-0005, 0014 and 0015, each harness gets its own
   engineering RFC, and a generated, checked matrix maps each artifact to each
   harness (D7141-019, D7141-048, D7141-073, D7141-074, D7141-092, D7141-140,
   D7141-151, D7141-157, D40ff-001, D40ff-005, D717a-003, D65ce-003,
-  D65ce-007, D65ce-008, D65ce-009, D65ce-011, D65ce-013;
+  D65ce-007, D65ce-008, D65ce-009, D65ce-011, D65ce-013, D65ce-016;
   [RFC-0005](../rfcs/0005-agent-harness.md)).
 - **P17 Markdown is readable, concise and links instead of copying**;
   cosmetic fixes are made, never deferred, and an independent reviewer
