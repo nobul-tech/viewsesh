@@ -14,6 +14,10 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.40 (2026-12-13): P14 cites D717a-018 and D717a-019 (remove `check-on-stop`
+turn-end hook; fast `SessionStart` stale-deps check); v1.39 moved to history;
+doc review 8ebe-5.
+
 v1.39 (2026-12-13): P13 cites D717a-013 to 015, P14 cites D717a-016 and 017,
 and P18 cites D717a-012; v1.38 moved to history; doc review 4dfd-6.
 

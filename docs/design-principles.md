@@ -9,9 +9,11 @@ in [rfcs/](../rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.40 (2026-12-13): P14 cites D717a-018 and D717a-019 (remove `check-on-stop`
-turn-end hook; fast `SessionStart` stale-deps check); v1.39 moved to history;
-doc review 8ebe-5.
+v1.41 (2026-12-13): P1 cites D65ce-001 and 002 (single-file import in v0.2;
+Cursor's agent CLI in v0.1, its applications in v0.2), P5 D65ce-006 (CLI
+single-file ingest in v0.1), P8 D65ce-004 and 005 (stand-ins and
+`[property]` requirements leave a feature failing) and P16 D65ce-003
+(worktrees removed once their work is done); v1.40 moved to history.
 
 Earlier entries: [design-principles-history.md](design-principles-history.md).
 
@@ -20,15 +22,16 @@ A principle changes only through a new decision that supersedes its source.
 ## Product
 
 - **P1 A viewer anyone can screenshot.** A friendly desktop browser for AI
-  coding-agent transcripts from many harnesses, ingested by dropping a
-  folder, with a toggleable provenance band, WCAG 2.2 AA accessibility, and
-  HTML, Markdown and JSON export. Keyword search forgives misspellings and
-  shows matches in context; v0.1 ships local semantic search as an
-  on-by-default alpha whose backend always runs while a setting toggles query
-  use. Result fusion and presentation get deep design in v0.2 behind a
-  modular v0.1 architecture (D7141-001, D7141-005, D7141-032, D7141-044,
-  D7141-060, D7141-068, D7141-105, D7141-108, D7141-123, D7141-147,
-  D7141-148).
+  coding-agent transcripts from many harnesses (Cursor's agent CLI in v0.1,
+  its Agents and IDE applications in v0.2), ingested by dropping or choosing
+  a folder (a single file too from v0.2), with a toggleable provenance band,
+  WCAG 2.2 AA accessibility, and HTML, Markdown and JSON export. Keyword
+  search forgives misspellings and shows matches in context; v0.1 ships local
+  semantic search as an on-by-default alpha whose backend always runs while a
+  setting toggles query use. Result fusion and presentation get deep design
+  in v0.2 behind a modular v0.1 architecture (D7141-001, D7141-005,
+  D7141-032, D7141-044, D7141-060, D7141-068, D7141-105, D7141-108,
+  D7141-123, D7141-147, D7141-148, D65ce-001, D65ce-002).
 - **P2 Every line carries its provenance.** As much telemetry and metadata
   per line as the source holds, and every displayed record traces to its
   source (D7141-006;
@@ -58,10 +61,10 @@ A principle changes only through a new decision that supersedes its source.
   D7141-127, D7141-128, D7141-131, D7141-132, D7141-133, D7141-135,
   D7141-146, D7141-150, D7141-154, D40ff-005).
 - **P5 One core under an Electron app and a CLI, in one repository.** In v0.1
-  the CLI's `--json` output is the one programmatic interface; v0.2 adds a
-  read-only MCP server over stdio for agents, specified in its own RFC
-  (D7141-040, D7141-046, D7141-057, D7141-118;
-  [RFC-0001](../rfcs/0001-architecture.md)).
+  the CLI's `--json` output is the one programmatic interface, and the CLI
+  already ingests a single file; v0.2 adds a read-only MCP server over stdio
+  for agents, specified in its own RFC (D7141-040, D7141-046, D7141-057,
+  D7141-118, D65ce-006; [RFC-0001](../rfcs/0001-architecture.md)).
 
 ## Evidence
 
@@ -70,10 +73,12 @@ A principle changes only through a new decision that supersedes its source.
 - **P7 Integrity anyone can check offline**, against hashes kept outside the
   library (D7141-011; methodology principle 4).
 - **P8 Claim only what is tested**, and have an outside practitioner review
-  before legal use. The product's performance is judged on the commander's
-  Mac, where its targets are set and checked, while CI runs the functional
-  tests on every platform (D7141-030, D7141-038, D7141-149; methodology
-  principle 5).
+  before legal use. A feature passes only when each requirement it lists is
+  proved as its RFC tags it, so a stand-in or an example test of a
+  `[property]` requirement leaves it failing. The product's performance is
+  judged on the commander's Mac, where its targets are set and checked, while
+  CI runs the functional tests on every platform (D7141-030, D7141-038,
+  D7141-149, D65ce-004, D65ce-005; methodology principle 5).
 - **P9 Report, delete nothing before v0.2.** Secrets are flagged without
   blocking, and redaction is a logged v0.2 overlay. Nothing stored is deleted in
   v0.1; v0.2 supports deleting content, and the indexes are designed for it from
@@ -178,13 +183,14 @@ A principle changes only through a new decision that supersedes its source.
   only add to it, and these principles load in every session. RFCs define
   always-loaded context and over-budget actions; single-area detail moves to
   `agents/rules/` while every principle and citation stays here. Work is
-  delegated, delegates read task RFCs (or role profiles once on `main`),
-  worktrees last until session end, and the progress log updates every prompt
-  turn. Harness artifacts, RFCs and docs treat Claude Code, Cursor and
-  Antigravity (App and `agy` CLI) as equal first-class harnesses (or name a
-  generic harness), adding others when a maintainer uses them (D7141-019,
-  D7141-048, D7141-073, D7141-074, D7141-092, D7141-140, D7141-151,
-  D7141-157, D40ff-001, D40ff-005, D717a-003;
+  delegated, delegates read task RFCs (or role profiles once on `main`), a
+  worktree is removed once its work is done and left to its owner while in
+  progress, and the progress log updates every prompt turn. Harness
+  artifacts, RFCs and docs treat Claude Code, Cursor and Antigravity (App and
+  `agy` CLI) as equal first-class harnesses (or name a generic harness),
+  adding others when a maintainer uses them (D7141-019, D7141-048, D7141-073,
+  D7141-074, D7141-092, D7141-140, D7141-151, D7141-157, D40ff-001,
+  D40ff-005, D717a-003, D65ce-003;
   [RFC-0005](../rfcs/0005-agent-harness.md)).
 - **P17 Markdown is readable, concise and links instead of copying**;
   cosmetic fixes are made, never deferred, and an independent reviewer
