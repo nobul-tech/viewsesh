@@ -568,3 +568,136 @@ test('REQ-PRV-012, REQ-PRV-014, REQ-PRV-056, REQ-PRV-057, REQ-PRV-059, REQ-PRV-0
     });
   });
 });
+
+test('REQ-ING-007, REQ-ING-014, REQ-PRV-074, REQ-SEC-055, REQ-SEC-058, REQ-SEC-077, REQ-SEC-082: review hardening pre-condition/post-condition/undefinedBehaviour contracts for user-only tag timestamps, extra-table sqlite-row parse limits, nested protobuf field limits, identity-row size guard, null-prototype truncated steps, subagents path-id links, and constructor own-property preservation', async () => {
+  const metaJson = JSON.stringify({
+    agentId: 'hardening-agent-1',
+    latestRootBlobId: '0'.repeat(64),
+    name: 't',
+    mode: 'default',
+    isRunEverything: false,
+    createdAt: 1000,
+  });
+  const metaHex = toHex(metaJson);
+  const asstWithTag = JSON.stringify({
+    role: 'assistant',
+    content: [{ type: 'text', text: '<timestamp>Saturday, January 1, 2000, 12:01 AM (UTC+0)</timestamp> quoted' }],
+    viewsesh_fixture: 'viewsesh-synthetic-fixture',
+  });
+  // Outer field 1 (len-delimited) wrapping 12 varint fields (24 bytes = 0x18) -> nested jsonValues limit > 10
+  const nestedProto12Hex = '0a18080110021803200428053006380740084809500a580b600c';
+  const dump = {
+    tables: [
+      {
+        name: 'blobs',
+        withoutRowid: false,
+        columns: ['id', 'data'],
+        rows: [
+          {
+            rowid: '1',
+            withoutRowid: false,
+            cells: [
+              { name: 'id', t: 'text' as const, v: toHex('1'.repeat(64)) },
+              { name: 'data', t: 'blob' as const, v: toHex(asstWithTag) },
+            ],
+          },
+          {
+            rowid: '2',
+            withoutRowid: false,
+            cells: [
+              { name: 'id', t: 'text' as const, v: toHex('2'.repeat(64)) },
+              { name: 'data', t: 'blob' as const, v: nestedProto12Hex },
+            ],
+          },
+        ],
+      },
+      {
+        name: 'extra_unknown',
+        withoutRowid: false,
+        columns: ['k', 'v'],
+        rows: [
+          {
+            rowid: '1',
+            withoutRowid: false,
+            parseLimitReason: 'parseBytes',
+            parseLimitColumn: 'v',
+            cells: [
+              { name: 'k', t: 'text' as const, v: toHex('r1') },
+              { name: 'v', t: 'text' as const, v: toHex('short') },
+            ],
+          },
+          {
+            rowid: '2',
+            withoutRowid: false,
+            cells: [
+              { name: 'k', t: 'text' as const, v: toHex('r2') },
+              { name: 'v', t: 'text' as const, v: toHex('z'.repeat(600)) },
+            ],
+          },
+        ],
+      },
+      {
+        name: 'meta',
+        withoutRowid: false,
+        columns: ['key', 'value'],
+        rows: [
+          {
+            rowid: '1',
+            withoutRowid: false,
+            cells: [
+              { name: 'key', t: 'text' as const, v: toHex('0') },
+              { name: 'value', t: 'text' as const, v: toHex(metaHex) },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const res = parseCursorCliArtifact({ kind: 'sqlite', dump }, { parseBytes: 512, jsonValues: 10, nesting: 64 });
+  const asstRec = res.records[0];
+  assert.deepEqual([asstRec?.kind, asstRec?.role, asstRec?.tsRaw, asstRec?.tsSource], ['message', 'assistant', null, 'none']);
+  const nestedRec = res.records[1];
+  assert.deepEqual([nestedRec?.kind, nestedRec?.role], ['unparsed', 'none']);
+  assert.ok(res.observations.some((o) => o.kind === 'parse-limit' && o.detail.reason === 'jsonValues'));
+  const [ex1, ex2] = [res.records[2], res.records[3]];
+  assert.deepEqual(
+    [ex1?.kind, ex1?.role, ex1?.locatorKind, ex2?.kind, ex2?.role, ex2?.locatorKind],
+    ['unparsed', 'none', 'sqlite-row', 'unparsed', 'none', 'sqlite-row'],
+  );
+  assert.equal(res.observations.filter((o) => o.kind === 'parse-limit' && o.detail.table === 'extra_unknown').length, 2);
+
+  // Identity row exceeding parseBytes yields no-identity without decoding
+  const idLim = parseCursorCliArtifact({ kind: 'sqlite', dump }, { parseBytes: 32, jsonValues: 100, nesting: 64 });
+  assert.deepEqual([idLim.identity, idLim.records.length], [null, 0]);
+  assert.ok(idLim.observations.some((o) => o.kind === 'no-identity' && o.detail.reason === 'parse-limit'));
+
+  // REQ-SEC-058: truncated protobuf step data uses null prototype
+  await withTempDir(async (dir) => {
+    const { root, made } = await materialize(dir, 'protobuf-shapes');
+    const pbDump = parseForeignSqliteInWorkerSync({ db: new Uint8Array(await fs.readFile(path.join(root, ...made[0].split('/')))) });
+    assert.equal(pbDump.ok, true);
+    const pbParsed = parseCursorCliArtifact({ kind: 'sqlite', dump: pbDump });
+    const pbTrunc = pbParsed.records.find((r) => r.uninterpretedPaths.includes('step.truncated'));
+    assert.ok(pbTrunc?.data !== null && pbTrunc?.data !== undefined);
+    assert.equal(Object.getPrototypeOf(pbTrunc.data), null);
+  });
+
+  // REQ-ING-014: subagents/<subId>.jsonl path-id link (nested under agent-transcripts and standalone)
+  const subBytes = UTF8.encode(mkPlainLine('user', 'subagent turn'));
+  const nestedSub = parseCursorCliArtifact({
+    kind: 'jsonl',
+    bytes: subBytes,
+    relPath: 'projects/p/agent-transcripts/parent-111/subagents/sub-222.jsonl',
+  });
+  assert.ok(nestedSub.links.some((l) => l.method === 'path-id' && l.to === 'cursor-cli:parent-111'));
+  assert.ok(nestedSub.links.some((l) => l.method === 'path-id' && l.to === 'cursor-cli:sub-222'));
+  const loneSub = parseCursorCliArtifact({ kind: 'jsonl', bytes: subBytes, relPath: 'subagents/sub-333.jsonl' });
+  assert.ok(loneSub.links.some((l) => l.method === 'path-id' && l.to === 'cursor-cli:sub-333'));
+
+  // REQ-SEC-082: constructor preserved as own data property
+  const ctorLine = '{"role":"user","message":{"constructor":{"bad":1},"viewsesh_fixture":"viewsesh-synthetic-fixture"}}\n';
+  const ctorRes = parseCursorCliArtifact({ kind: 'jsonl', bytes: UTF8.encode(ctorLine) });
+  const cMsg = ctorRes.records[0]?.data?.message as Record<string, unknown> | undefined;
+  assert.equal(Object.hasOwn(cMsg ?? {}, 'constructor'), true);
+  assert.deepEqual(cMsg?.constructor, Object.assign(Object.create(null), { bad: 1 }));
+});
