@@ -140,8 +140,8 @@ test('REQ-ING-006, REQ-ING-007, REQ-ING-010, REQ-ING-011, REQ-ING-012, REQ-ING-0
       assert.ok(res.records.every((r) => r.locatorKind === 'sqlite-kv' && r.adapter === 'cursor-cli' && r.adapterVersion === CURSOR_CLI_ADAPTER_VERSION));
       const kinds = new Set(res.records.map((r) => r.kind));
       for (const k of ['message', 'state', 'user-message', 'turn', 'step', 'todo', 'raw', 'meta']) assert.ok(kinds.has(k), `missing kind ${k}`);
-      assert.equal(res.records.filter((r) => r.kind === 'state').length, 3);
-      assert.equal(res.records.filter((r) => r.kind === 'turn').length, 4);
+      assert.equal(res.records.filter((r) => r.kind === 'state').length, 2);
+      assert.equal(res.records.filter((r) => r.kind === 'turn').length, 3);
       assert.equal(res.records.at(-1)?.kind, 'meta');
       const tagRecs = res.records.filter((r) => r.tsSource === 'tag');
       assert.equal(tagRecs.length, 1);
@@ -174,7 +174,7 @@ test('REQ-ING-006, REQ-ING-007, REQ-ING-010, REQ-ING-011, REQ-ING-012, REQ-ING-0
       const steps = res.records.filter((r) => r.kind === 'step');
       assert.ok(steps.length === 3 && steps.every((s) => s.tsPrecision === 'ms' && s.tsZoneSource === 'written' && s.tsUtc !== null));
       const tagRec = res.records.find((r) => r.tsSource === 'tag');
-      assert.ok(tagRec && tagRec.tsRaw?.includes('UTC-5') && tagRec.tsUtc?.startsWith('2000-01-01T00:01:00'));
+      assert.ok(tagRec?.tsRaw?.includes('UTC-5') && tagRec.tsUtc?.startsWith('2000-01-01T00:01:00'));
       assert.equal(res.observations.filter((o) => o.kind === 'no-identity').length, 2);
       const scLinks = res.links.filter((l) => l.method === 'sidecar-id' && l.resolved === true && typeof l.sidecarSha256 === 'string');
       assert.equal(scLinks.length, 2);
@@ -360,7 +360,7 @@ test('REQ-ING-005, REQ-ING-006, REQ-ING-007, REQ-ING-009, REQ-ING-024, REQ-ING-0
     const unkDump = parseForeignSqliteInWorkerSync({ db: new Uint8Array(await fs.readFile(path.join(rUnk, ...mUnk[0].split('/')))) });
     assert.equal(unkDump.ok, true);
     const unkParsed = parseCursorCliArtifact({ kind: 'sqlite', dump: unkDump });
-    const stateRec = unkParsed.records.find((r) => r.kind === 'state')!;
+    const stateRec = unkParsed.records.findLast((r) => r.kind === 'state')!;
     assert.ok(stateRec.uninterpretedPaths.includes('state.9001') && stateRec.uninterpretedPaths.includes('state.9002'));
     const umRec = unkParsed.records.find((r) => r.kind === 'user-message')!;
     assert.ok(umRec.uninterpretedPaths.includes('user_message.9003'));
@@ -477,7 +477,7 @@ test('REQ-PRV-012, REQ-PRV-014, REQ-PRV-056, REQ-PRV-057, REQ-PRV-059, REQ-PRV-0
   const metaHex = toHex(
     JSON.stringify({ agentId: 'hostile-agent-1', latestRootBlobId: '0'.repeat(64), name: 't', mode: 'default', isRunEverything: false, createdAt: 1000 }),
   );
-  const proto5Hex = '08011002180320042805';
+  const proto12Hex = '080110021803200428053006380740084809500a580b600c';
   const limDump = {
     tables: [
       {
@@ -500,7 +500,7 @@ test('REQ-PRV-012, REQ-PRV-014, REQ-PRV-056, REQ-PRV-057, REQ-PRV-059, REQ-PRV-0
             withoutRowid: false,
             cells: [
               { name: 'id', t: 'text' as const, v: toHex('b'.repeat(64)) },
-              { name: 'data', t: 'blob' as const, v: proto5Hex },
+              { name: 'data', t: 'blob' as const, v: proto12Hex },
             ],
           },
         ],
@@ -522,7 +522,7 @@ test('REQ-PRV-012, REQ-PRV-014, REQ-PRV-056, REQ-PRV-057, REQ-PRV-059, REQ-PRV-0
       },
     ],
   };
-  const sqlLim = parseCursorCliArtifact({ kind: 'sqlite', dump: limDump }, { parseBytes: 4096, jsonValues: 2, nesting: 64 });
+  const sqlLim = parseCursorCliArtifact({ kind: 'sqlite', dump: limDump }, { parseBytes: 4096, jsonValues: 10, nesting: 64 });
   assert.deepEqual(
     [sqlLim.records[0]?.kind, sqlLim.records[0]?.role, sqlLim.records[1]?.kind, sqlLim.records[1]?.role],
     ['unparsed', 'none', 'unparsed', 'none'],

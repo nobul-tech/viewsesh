@@ -3,6 +3,7 @@ import path from 'node:path';
 import { antigravityAdapter } from '../adapters/antigravity.ts';
 import { claudeCodeAdapter, parseJsonObjectBounded } from '../adapters/claude-code.ts';
 import { codexAdapter } from '../adapters/codex.ts';
+import { cursorCliAdapter } from '../adapters/cursor-cli.ts';
 import { capSourceValue, hashBytes, hashCanonicalJson } from '../provenance/hash.ts';
 import type * as S from '../store/index.ts';
 import { parseForeignSqliteInWorkerSync, type SqliteSourceSetBytes, type SqliteWorkerOptions, type SqliteWorkerSuccess } from './sqlite-worker.ts';
@@ -303,12 +304,17 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     new Map<string, Map<string, [string, string, number]>>(),
   ];
   const [adapters, toolIds, agentIds, knownIds] = [
-    options.adapters ?? [claudeCodeAdapter, codexAdapter, antigravityAdapter],
+    options.adapters ?? [claudeCodeAdapter, codexAdapter, antigravityAdapter, cursorCliAdapter],
     new Set<string>(),
     new Set<string>(),
     new Set<string>(),
   ];
-  const [metaSc, toolSc] = [[] as { relPath: string; sha256: string; bytes: Uint8Array }[], [] as { relPath: string; sha256: string }[]];
+  const [metaSc, toolSc, cuSc, idByDir] = [
+    [] as { relPath: string; sha256: string; bytes: Uint8Array }[],
+    [] as { relPath: string; sha256: string }[],
+    [] as { relPath: string; dir: string; sha256: string }[],
+    new Map<string, string>(),
+  ];
   type SqlMem = { occIdx: number; entry: WalkedEntry; rule: string; bytes: Uint8Array };
   const sqlSets = new Map<string, { adapter: SN; members: Map<'db' | 'wal' | 'shm' | 'journal', SqlMem> }>();
   const watchdogSets: string[] = [];
@@ -343,6 +349,7 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
       files.push(stored);
       if (c.rule === '**/subagents/**/*.meta.json') metaSc.push({ relPath: e.relPath, sha256: stored.sha256, bytes });
       if (c.rule === '**/tool-results/*.txt') toolSc.push({ relPath: e.relPath, sha256: stored.sha256 });
+      if (c.kind === 'sidecar' && c.adapter === 'cursor-cli') cuSc.push({ relPath: e.relPath, dir: path.posix.dirname(e.relPath), sha256: stored.sha256 });
       return noId(e, c.kind === 'excluded-credential' ? 'stored (credential opt-in)' : 'stored', c.rule, stored, { kind: c.kind }, c.adapter);
     }
     if (c.kind === 'preserved-file') {
@@ -446,6 +453,7 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
       continue;
     }
     knownIds.add(parsed.identity);
+    idByDir.set(path.posix.dirname(dbMember.entry.relPath), parsed.identity);
     const sess = store.upsertSession(parsed.harness, parsed.sessionNativeId ?? parsed.identity);
     const ver = store.ensureTranscriptAndVersion({ sessionId: sess.id, identity: parsed.identity, setId });
     if (!store.getRecordsByVersion(ver.id).some((r) => r.adapter === parsed.adapter && r.adapterVersion === parsed.adapterVersion)) {
@@ -473,6 +481,10 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     const add = (kind: string, to: string, resolved: boolean) => links.push({ kind, method: 'sidecar-id', from, to, resolved, sidecarSha256: sc.sha256 });
     if (typeof m.toolUseId === 'string' && m.toolUseId) add('subagent-spawn', m.toolUseId, toolIds.has(m.toolUseId));
     if (typeof m.parentAgentId === 'string' && m.parentAgentId) add('subagent-parent', m.parentAgentId, agentIds.has(m.parentAgentId));
+  }
+  for (const sc of cuSc) {
+    const from = idByDir.get(sc.dir);
+    if (from) links.push({ kind: 'sidecar', method: 'sidecar-id', from, to: sc.relPath, resolved: true, sidecarSha256: sc.sha256 });
   }
   for (const r of outRefs)
     for (const sc of toolSc)
