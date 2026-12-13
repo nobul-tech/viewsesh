@@ -1,0 +1,204 @@
+/* viewsesh design tokens: light, dark and export colour sets, focus, target size, forced colours, reduced motion and narrow layout (RFC-0001 REQ-UI-005, 089, 109; RFC-0011 REQ-UI-220 to 234, Design "Theming"). */
+/* Components set class names only; every colour, size and font comes from these custom properties. */
+
+/* Contrast pairs, checked in every set by the WCAG 2.2 relative-luminance formula, unrounded: text 4.5:1, every other kind 3:1 (REQ-UI-229). */
+/* pair: text --vs-fg-primary on --vs-bg-app */
+/* pair: text --vs-fg-primary on --vs-bg-surface */
+/* pair: text --vs-fg-primary on --vs-content-bg */
+/* pair: text --vs-fg-muted on --vs-bg-app */
+/* pair: text --vs-fg-muted on --vs-bg-surface */
+/* pair: text --vs-fg-muted on --vs-content-bg */
+/* pair: text --vs-fg-accent on --vs-bg-app */
+/* pair: text --vs-fg-accent on --vs-bg-surface */
+/* pair: text --vs-fg-accent on --vs-content-bg */
+/* pair: text --vs-fg-danger on --vs-bg-app */
+/* pair: text --vs-fg-danger on --vs-bg-surface */
+/* pair: text --vs-fg-danger on --vs-content-bg */
+/* pair: text --vs-fg-chrome on --vs-chrome-bg */
+/* pair: text --vs-fg-chrome on --vs-gutter-bg */
+/* pair: text --vs-fg-mark on --vs-bg-mark */
+/* pair: text --vs-fg-selected on --vs-bg-selected */
+/* pair: boundary --vs-border-control on --vs-bg-surface */
+/* pair: boundary --vs-border-control on --vs-bg-app */
+/* pair: boundary --vs-border-chrome on --vs-chrome-bg */
+/* pair: boundary --vs-border-gutter on --vs-gutter-bg */
+/* pair: state --vs-bg-selected on --vs-bg-surface */
+/* pair: focus --vs-focus-color on --vs-bg-app */
+/* pair: focus --vs-focus-color on --vs-bg-surface */
+/* pair: focus --vs-focus-color on --vs-content-bg */
+/* pair: focus --vs-focus-color on --vs-chrome-bg */
+
+/* set: light */
+:root {
+  --vs-bg-app: #f5f5f5;
+  --vs-bg-surface: #ffffff;
+  --vs-content-bg: #ffffff;
+  --vs-chrome-bg: #ebebeb;
+  --vs-gutter-bg: #f0f0f0;
+  --vs-bg-mark: #fff3a0;
+  --vs-bg-selected: #0052a3;
+  --vs-fg-primary: #1a1a1a;
+  --vs-fg-muted: #595959;
+  --vs-fg-chrome: #1a1a1a;
+  --vs-fg-accent: #0052a3;
+  --vs-fg-danger: #b00020;
+  --vs-fg-mark: #1a1a1a;
+  --vs-fg-selected: #ffffff;
+  --vs-border-control: #767676;
+  --vs-border-chrome: #6e6e6e;
+  --vs-border-gutter: #727272;
+  --vs-border-content: #d0d0d0;
+  --vs-focus-color: #0052a3;
+  --vs-focus-width: 2px;
+  --vs-target-min: 24px;
+  --vs-transition-ms: 120ms;
+  --vs-font-ui: system-ui, sans-serif;
+  --vs-font-mono: ui-monospace, monospace;
+}
+
+/* set: dark */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --vs-bg-app: #1e1e1e;
+    --vs-bg-surface: #252525;
+    --vs-content-bg: #1a1a1a;
+    --vs-chrome-bg: #2d2d2d;
+    --vs-gutter-bg: #222222;
+    --vs-bg-mark: #5c4a00;
+    --vs-bg-selected: #7cb8ff;
+    --vs-fg-primary: #e8e8e8;
+    --vs-fg-muted: #b0b0b0;
+    --vs-fg-chrome: #e8e8e8;
+    --vs-fg-accent: #7cb8ff;
+    --vs-fg-danger: #ff8a80;
+    --vs-fg-mark: #ffffff;
+    --vs-fg-selected: #111111;
+    --vs-border-control: #8a8a8a;
+    --vs-border-chrome: #8e8e8e;
+    --vs-border-gutter: #8a8a8a;
+    --vs-border-content: #3a3a3a;
+    --vs-focus-color: #7cb8ff;
+  }
+}
+
+/* set: export */
+[data-theme="export"] {
+  --vs-bg-app: #ffffff;
+  --vs-bg-surface: #ffffff;
+  --vs-content-bg: #ffffff;
+  --vs-chrome-bg: #ececec;
+  --vs-gutter-bg: #f2f2f2;
+  --vs-bg-mark: #fff3a0;
+  --vs-bg-selected: #0052a3;
+  --vs-fg-primary: #000000;
+  --vs-fg-muted: #555555;
+  --vs-fg-chrome: #000000;
+  --vs-fg-accent: #0052a3;
+  --vs-fg-danger: #a0001c;
+  --vs-fg-mark: #000000;
+  --vs-fg-selected: #ffffff;
+  --vs-border-control: #767676;
+  --vs-border-chrome: #6e6e6e;
+  --vs-border-gutter: #727272;
+  --vs-border-content: #cccccc;
+  --vs-focus-color: #0052a3;
+}
+
+.vs-app {
+  background: var(--vs-bg-app);
+  color: var(--vs-fg-primary);
+  font-family: var(--vs-font-ui);
+}
+
+.vs-chrome-band,
+.vs-chrome-header,
+.vs-chrome-gutter {
+  background: var(--vs-chrome-bg);
+  color: var(--vs-fg-chrome);
+  border: 1px solid var(--vs-border-chrome);
+}
+
+.vs-content-column {
+  background: var(--vs-content-bg);
+  border: 1px solid var(--vs-border-content);
+}
+
+.vs-session-row {
+  height: auto;
+}
+
+.vs-code-block,
+.vs-inline-code {
+  font-family: var(--vs-font-mono);
+}
+
+.vs-code-block {
+  overflow-x: auto;
+}
+
+button,
+[role="option"],
+input,
+select {
+  min-width: var(--vs-target-min);
+  min-height: var(--vs-target-min);
+  transition: background-color var(--vs-transition-ms) ease;
+}
+
+:focus-visible {
+  outline: var(--vs-focus-width) solid var(--vs-focus-color);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  :root {
+    --vs-bg-app: Canvas;
+    --vs-bg-surface: Canvas;
+    --vs-content-bg: Canvas;
+    --vs-fg-primary: CanvasText;
+    --vs-fg-muted: GrayText;
+    --vs-fg-accent: ButtonText;
+    --vs-bg-selected: Highlight;
+    --vs-focus-color: Highlight;
+  }
+
+  .vs-band,
+  .vs-gutter {
+    border: 1px solid CanvasText;
+  }
+
+  :focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override every component rule (REQ-UI-231). */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override every component rule (REQ-UI-231). */
+    transition: none !important;
+  }
+}
+
+@media (max-width: 719px) {
+  .vs-pane-narrow-hidden {
+    display: none;
+  }
+
+  .vs-band {
+    max-height: 33.333vh;
+    overflow-y: auto;
+    flex-wrap: wrap;
+  }
+
+  .vs-app {
+    min-width: 320px;
+  }
+
+  .vs-session-row {
+    overflow-wrap: anywhere;
+  }
+}

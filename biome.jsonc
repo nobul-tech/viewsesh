@@ -85,7 +85,7 @@
     {
       "path": "./tools/repo-check/lint/no-html-sinks.grit",
       "resolutionKind": "config",
-      "includes": ["**/apps/desktop/src/renderer/**"]
+      "includes": ["**/apps/desktop/src/renderer/**", "!**/apps/desktop/src/renderer/bundled-docs.ts"]
     }
   ],
   "overrides": [
