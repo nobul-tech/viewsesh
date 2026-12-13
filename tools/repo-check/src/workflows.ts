@@ -38,6 +38,9 @@ const REQ_134 = 'REQ-BLD-134';
 const REQ_135 = 'REQ-BLD-135';
 const REQ_136 = 'REQ-BLD-136';
 const REQ_119 = 'REQ-BLD-119';
+const REQ_HRN_150 = 'REQ-HRN-150';
+const REQ_HRN_208 = 'REQ-HRN-208';
+const REQ_HRN_242 = 'REQ-HRN-242';
 const REQ_SEC_152 = 'REQ-SEC-152';
 const REQ_SEC_160 = 'REQ-SEC-160';
 const REQ_SEC_161 = 'REQ-SEC-161';
@@ -57,6 +60,9 @@ const LINUX_RUNNER = /^ubuntu-\d+\.\d+(?:-arm)?$/;
 const CODEQL = '.github/workflows/codeql.yml';
 const MERGE = '.github/workflows/merge.yml';
 const PINS_WF = '.github/workflows/pins.yml';
+const HARNESS_EVAL_WF = '.github/workflows/harness-eval.yml';
+const RELEASE_WF = '.github/workflows/release.yml';
+const HARNESS_EXEC_RE = /\b(?:harness:live|harness:eval|claude|agent|agy)\b/;
 const DEPENDABOT = '.github/dependabot.yml';
 const REQUIRED_NPM_GROUPS: readonly string[] = ['dev-tooling', 'app-runtime', 'test-stack', 'search-runtime'];
 const ZIZMOR_ACTION_PKG = 'zizmorcore/zizmor-action';
@@ -739,7 +745,11 @@ function checkWorkflow(run: Run, workflow: Parsed): boolean {
 
   let hasNodeJob = false;
   for (const job of jobsOf(workflow.value)) {
-    checkPermissions(run, rel, where(rel, job), job.value.permissions, rel === PLATFORMS && job.id === REPORT_JOB);
+    const allowIssues =
+      (rel === PLATFORMS && job.id === REPORT_JOB) ||
+      (rel === HARNESS_EVAL_WF && job.id === 'harness-status') ||
+      (rel === RELEASE_WF && job.id === 'harness-review');
+    checkPermissions(run, rel, where(rel, job), job.value.permissions, allowIssues);
     if (runsOnPr && normalizeExpr(str(job.value.if)) !== "github.event_name == 'push'") {
       const writePerm = firstWritePermission(job.value.permissions, rel === CODEQL && job.id === 'codeql');
       if (writePerm !== undefined) {
@@ -907,6 +917,92 @@ function checkPinsWorkflow(run: Run, workflow: Parsed): void {
   if (!hasRunLine(pinJob, 'npm run ci:pin-bump')) fail(`${at}: missing npm run ci:pin-bump step; add a step running npm run ci:pin-bump`);
 }
 
+/** RFC-0014 REQ-HRN-150 and REQ-HRN-242 for `.github/workflows/harness-eval.yml`. */
+function checkHarnessEvalWorkflow(run: Run, workflow: Parsed): void {
+  const rel = workflow.rel;
+  const jobs = jobsOf(workflow.value);
+  const evalJob = jobs.find((j) => j.id === 'harness-eval');
+  if (evalJob !== undefined) {
+    const evalIf = normalizeExpr(str(evalJob.value.if));
+    if (!/vars\.HARNESS_EVAL_CI_ENABLED\s*!=\s*'false'/.test(evalIf)) {
+      report(
+        run,
+        REQ_HRN_150,
+        rel,
+        `${where(rel, evalJob)}: if lacks HARNESS_EVAL_CI_ENABLED Plan B gate; add vars.HARNESS_EVAL_CI_ENABLED != 'false' (D717a-017)`,
+      );
+    }
+  }
+  const statusJob = jobs.find((j) => j.id === 'harness-status');
+  if (statusJob === undefined) {
+    report(
+      run,
+      REQ_HRN_242,
+      rel,
+      `${rel}: missing harness-status job; add harness-status with contents: read and issues: write running npm run harness:status -- --issues`,
+    );
+    return;
+  }
+  const at = where(rel, statusJob);
+  if (!needsList(statusJob.value.needs).includes('harness-eval')) {
+    report(run, REQ_HRN_242, rel, `${at}: needs lacks harness-eval; add needs: [harness-eval]`);
+  }
+  const statusIf = normalizeExpr(str(statusJob.value.if));
+  for (const part of REPORT_IF) {
+    if (!statusIf.includes(part)) report(run, REQ_HRN_242, rel, `${at}: if lacks ${part}; gate harness-status to !cancelled() on main of nobul-tech/viewsesh`);
+  }
+  if (statusIf.includes('HARNESS_EVAL_CI_ENABLED')) {
+    report(run, REQ_HRN_150, rel, `${at}: if must not gate on HARNESS_EVAL_CI_ENABLED; keep harness-status active under Plan B (D717a-017)`);
+  }
+  if (!exactPerms(statusJob.value.permissions, { contents: 'read', issues: 'write' })) {
+    report(run, REQ_HRN_242, rel, `${at}: permissions must be exactly contents: read and issues: write (no id-token)`);
+  }
+  if (!hasRunLine(statusJob, 'npm run harness:status -- --issues')) {
+    report(run, REQ_HRN_242, rel, `${at}: missing npm run harness:status -- --issues step; add it with GH_TOKEN via env:`);
+  }
+  if (statusJob.steps.some((s) => HARNESS_EXEC_RE.test(str(s.run) ?? ''))) {
+    report(run, REQ_HRN_242, rel, `${at}: harness-status must run no harness; remove harness execution steps`);
+  }
+}
+
+/** RFC-0014 REQ-HRN-208 for `.github/workflows/release.yml` `harness-review` job. */
+function checkReleaseWorkflow(run: Run, workflow: Parsed): void {
+  const rel = workflow.rel;
+  const jobs = jobsOf(workflow.value);
+  const reviewJob = jobs.find((j) => j.id === 'harness-review');
+  if (reviewJob === undefined) {
+    report(
+      run,
+      REQ_HRN_208,
+      rel,
+      `${rel}: missing harness-review job; add non-blocking harness-review running npm run harness:status -- --release "$RELEASE_TAG"`,
+    );
+    return;
+  }
+  const at = where(rel, reviewJob);
+  if (!exactPerms(reviewJob.value.permissions, { contents: 'read', issues: 'write' })) {
+    report(run, REQ_HRN_208, rel, `${at}: permissions must be exactly contents: read and issues: write`);
+  }
+  const runsReleaseStatus = reviewJob.steps.some((s) => (str(s.run) ?? '').includes('npm run harness:status -- --release '));
+  if (!runsReleaseStatus) {
+    report(run, REQ_HRN_208, rel, `${at}: missing npm run harness:status -- --release step; invoke harness:status -- --release "$RELEASE_TAG"`);
+  }
+  if (reviewJob.steps.some((s) => HARNESS_EXEC_RE.test(str(s.run) ?? ''))) {
+    report(run, REQ_HRN_208, rel, `${at}: harness-review must run no harness; remove harness execution steps`);
+  }
+  for (const other of jobs) {
+    if (other.id === 'harness-review') continue;
+    if (needsList(other.value.needs).includes('harness-review')) {
+      report(
+        run,
+        REQ_HRN_208,
+        rel,
+        `${where(rel, other)}: needs must not include harness-review; remove harness-review from needs so issue writes never block releases`,
+      );
+    }
+  }
+}
+
 function checkDependabotEcosystem(run: Run, updates: Json[], eco: 'npm' | 'github-actions'): void {
   const fail = (msg: string) => report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: ${msg}; ${DEPENDABOT_REMEDIATION}`);
   const entry = updates.find((u) => u['package-ecosystem'] === eco);
@@ -993,6 +1089,8 @@ export function checkWorkflows(root: string): CheckResult {
     if (rel === PLATFORMS) checkReportFailure(run, workflow);
     if (rel === MERGE) checkMergeWorkflow(run, workflow);
     if (rel === PINS_WF) checkPinsWorkflow(run, workflow);
+    if (rel === HARNESS_EVAL_WF) checkHarnessEvalWorkflow(run, workflow);
+    if (rel === RELEASE_WF) checkReleaseWorkflow(run, workflow);
   }
   if (!workflowRels.includes(PLATFORMS)) report(run, REQ_095, PLATFORMS, `${PLATFORMS} is missing; its ${REPORT_JOB} job opens the failure issue`);
   if (hasNodeJob) checkSetupAction(run, actions, actionRels);

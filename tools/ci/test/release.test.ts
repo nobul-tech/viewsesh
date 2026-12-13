@@ -266,7 +266,8 @@ test('REQ-BLD-064, REQ-BLD-119: live release.yml enforces release environment, S
   const usesList: string[] = [];
   for (const [id, job] of Object.entries(jobs)) {
     const perms = (job.permissions ?? {}) as Record<string, string>;
-    assert.notEqual(perms.issues, 'write', `job ${id} must not hold issues: write`);
+    if (id !== 'harness-review') assert.notEqual(perms.issues, 'write', `job ${id} must not hold issues: write`);
+    else assert.deepEqual(perms, { contents: 'read', issues: 'write' }, 'harness-review must hold contents: read and issues: write only (REQ-HRN-208)');
     if (id !== 'publish') assert.notEqual(perms.contents, 'write', `only publish may hold contents: write (found on ${id})`);
     const steps = (job.steps ?? []) as Array<Record<string, unknown>>;
     for (const step of steps) {

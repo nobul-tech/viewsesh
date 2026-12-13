@@ -94,6 +94,29 @@ jobs:
         with:
           subject-checksums: .scratch/release/SHA256SUMS
 
+  harness-review:
+    name: harness-review
+    needs: [prepare]
+    if: github.event_name == 'push' && github.repository == 'nobul-tech/viewsesh'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # open or comment on Harness review due issue for the release (RFC-0014 REQ-HRN-208)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - name: Fetch gh (SHA-256 pinned)
+        run: npm run ci:fetch-tool -- gh
+      - name: Open or update release harness review issue (REQ-HRN-208)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: npm run harness:status -- --release "$RELEASE_TAG"
+
   publish:
     name: publish
     needs: [prepare, attest]
