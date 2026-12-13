@@ -65,8 +65,8 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
   11. RFC-0014 harness status (`v0.0`, handoff 717a section 1): scheduled
       Claude Code, Cursor and Antigravity evaluations and the harness
       review, which close issues `#127` to `#130`.
-  12. rfc-writer read budget (`v0.0`, `REQ-HRN-254`): about 170 characters
-      under 400,000 after `D65ce-006`; section-scope RFC-0008 in
+  12. rfc-writer read budget (`v0.0`, `REQ-HRN-254`): 179 characters under
+      400,000 with RFC-0008 after `D65ce-006`; section-scope RFC-0008 in
       `agents/profiles/rfc-writer.md`, or raise the budget in RFC-0005 with
       its reason, before the next decision row.
   13. Always-loaded budget (`v0.0`, `REQ-HRN-275`): Cursor at 23,961 of
