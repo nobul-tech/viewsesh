@@ -3,8 +3,22 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
-import { type BuildFlavour, CURRENT_SCHEMA_VERSION, LibraryStore, type Platform, parseLogFileName, VIEWSESH_APPLICATION_ID } from '@viewsesh/core';
+import {
+  ANTIGRAVITY_FIELD_CATALOG,
+  type BuildFlavour,
+  CLAUDE_CODE_FIELD_CATALOG,
+  CODEX_FIELD_CATALOG,
+  CURRENT_SCHEMA_VERSION,
+  CURSOR_CLI_FIELD_CATALOG,
+  hashCanonicalJson,
+  LibraryStore,
+  type Platform,
+  parseLogFileName,
+  prepareFtsColumns,
+  type RecordRow,
+  SHA256_HEX_RE,
+  VIEWSESH_APPLICATION_ID,
+} from '@viewsesh/core';
 import type { LocationClass, SettingsReadResult } from './location.ts';
 
 type Ro<T> = Readonly<T>;
@@ -87,15 +101,7 @@ function dirBytes(root: string): number {
   return total;
 }
 
-const sqliteVersion = (): string | null =>
-  tryOr(() => {
-    const db = new DatabaseSync(':memory:');
-    try {
-      return (db.prepare('SELECT sqlite_version() AS v').get() as { v: string } | undefined)?.v ?? null;
-    } finally {
-      db.close();
-    }
-  }, null);
+const sqliteVersion = (): string | null => process.versions.sqlite ?? null;
 
 function readWarnings(logDir: string): readonly WarnItem[] {
   const out: WarnItem[] = [];
@@ -220,4 +226,191 @@ export function collectDiagnostics(input: DiagIn): DiagnosticsReport {
   const updates = { route: 'disabled' as const, updatesOffPresent: fs.existsSync(path.join(input.configDir, 'updates-off')), lastCheck: null };
   const settings = input.settings.kind === 'ok' ? { ...input.settings.validSettings } : {};
   return { v: 1, type: 'diagnostics', runtime: { ...rt1, ...rt2 }, settings, library, updates, recentWarnings: readWarnings(input.logDir) };
+}
+
+const cmpLex = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Extracts human-readable message text from stored JSONL or plain-text record bytes without mutating them (REQ-EXP-213, REQ-SRC-007).
+ * @pre `rawBytes` holds stored record bytes. @post Returns extracted message text for JSON transcript records or UTF-8 decoded raw text. @undefinedBehaviour Never throws on invalid UTF-8 or non-JSON lines. */
+export function extractRecordText(rawBytes: Uint8Array): string {
+  const raw = UTF8_DEC.decode(rawBytes).replace(/\r?\n$/, '');
+  const parsed = tryOr(() => JSON.parse(raw) as Record<string, unknown>, null);
+  if (!parsed || typeof parsed !== 'object') return raw;
+  const pickContent = (v: unknown): string | null => {
+    if (typeof v === 'string') return v;
+    if (!Array.isArray(v)) return null;
+    const parts = v
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        if (item && typeof item === 'object' && typeof (item as { text?: unknown }).text === 'string') return (item as { text: string }).text;
+        return null;
+      })
+      .filter((s): s is string => s !== null);
+    return parts.length > 0 ? parts.join('\n') : null;
+  };
+  const msg = parsed.message as Record<string, unknown> | undefined;
+  const payload = parsed.payload as Record<string, unknown> | undefined;
+  return pickContent(msg?.content) ?? pickContent(parsed.content) ?? pickContent(payload?.content) ?? (typeof parsed.text === 'string' ? parsed.text : raw);
+}
+
+/** Reads raw stored bytes (line + EOL or blob) for a record from a read-only `LibraryStore` handle (REQ-STO-011, REQ-STO-029).
+ * @pre `store` is opened via `LibraryStore.openReadOnly`. @post Returns `{ lineBytes, rawBytes }` without mutating `store`. @undefinedBehaviour Returns empty arrays if blob/line is absent. */
+export function readStoredRecordBytes(
+  store: LibraryStore,
+  rec: Ro<{ locatorKind: string; locator: string; seq: number; fileId: bigint | number | null; recordSha256: string | null }>,
+): Ro<{ lineBytes: Uint8Array; rawBytes: Uint8Array }> {
+  if (rec.locatorKind === 'line' && rec.fileId !== null) {
+    const locLine = tryOr(() => (JSON.parse(rec.locator) as { line?: unknown }).line, undefined);
+    const lr = store.queryReadOnly(LINE_SQL, [rec.fileId, typeof locLine === 'number' ? locLine : rec.seq])[0] as
+      | { data?: Uint8Array; eol?: string }
+      | undefined;
+    if (lr?.data) {
+      const lineBytes = new Uint8Array(lr.data);
+      return { lineBytes, rawBytes: new Uint8Array(Buffer.concat([lineBytes, UTF8_ENC.encode(lr.eol ?? '')])) };
+    }
+  } else if (rec.recordSha256 !== null) {
+    const br = store.queryReadOnly('SELECT data FROM blob WHERE sha256 = ?', [rec.recordSha256])[0] as { data?: Uint8Array | null } | undefined;
+    if (br?.data) {
+      const b = new Uint8Array(br.data);
+      return { lineBytes: b, rawBytes: b };
+    }
+  }
+  return { lineBytes: new Uint8Array(0), rawBytes: new Uint8Array(0) };
+}
+
+/** Indexes newly ingested records into `record_fts` on an open writable `LibraryStore` using `prepareFtsColumns` (REQ-SRC-007, REQ-SRC-131, REQ-STO-101).
+ * @pre `store` is open writable on `dbPath`; `records` are committed rows in `store`. @post Populates `record_fts` rows for each record without modifying evidence tables. @undefinedBehaviour Throws if `store` is closed or read-only. */
+export function indexRecordsIntoFts(dbPath: string, store: LibraryStore, records: readonly RecordRow[]): void {
+  if (records.length === 0) return;
+  const ro = LibraryStore.openReadOnly(dbPath);
+  try {
+    const verRows = ro.queryReadOnly(
+      'SELECT v.id AS versionId, v.file_id AS fileId, s.harness AS harness FROM version v JOIN transcript t ON t.id = v.transcript_id JOIN session s ON s.id = t.session_id',
+      [],
+      true,
+    );
+    const byVer = new Map<bigint, { fileId: bigint | null; harness: string }>();
+    for (const r of verRows) byVer.set(r.versionId as bigint, { fileId: (r.fileId as bigint | null) ?? null, harness: String(r.harness) });
+    for (const rec of records) {
+      const vInfo = byVer.get(rec.versionId);
+      const rq = { locatorKind: rec.locatorKind, locator: rec.locator, seq: rec.seq, fileId: vInfo?.fileId ?? null, recordSha256: rec.recordSha256 };
+      const { lineBytes } = readStoredRecordBytes(ro, rq);
+      const uOpt = rec.kind === 'unparsed' ? { unparsedBytes: lineBytes } : {};
+      const cols = prepareFtsColumns({ text: extractRecordText(lineBytes), tool: '', harness: vInfo?.harness ?? rec.adapter, ...uOpt });
+      store.indexRecordFts(rec.id, cols.text, cols.tool, cols.harness);
+    }
+  } finally {
+    ro.close();
+  }
+}
+
+/** Indexes manifest versions, set members, and single-session observations from an open `LibraryStore` (REQ-PRV-022, REQ-EXP-208).
+ * @pre `store` is open (read-only or writable). @post Returns indexed manifest data and per-session observation row hashes without mutating `store`. @undefinedBehaviour Throws if `store` is closed. */
+export function indexSessionManifest(store: LibraryStore) {
+  const [data, allRecs, allRels, allObs] = [store.listManifestData(), store.listAllRecords(), store.listVersionRelations(), store.listObservations()];
+  const [bySess, recsByVer, sessObs] = [new Map<bigint, (typeof data.sessionVersions)[number][]>(), new Map<bigint, string[]>(), new Map<bigint, string[]>()];
+  const [verToSess, fileToSess, recToSess] = [new Map<bigint, bigint>(), new Map<bigint, Set<bigint>>(), new Map<bigint, bigint>()];
+  const memBySet = new Map<bigint, (typeof data.setMembers)[number][]>();
+  for (const m of data.setMembers) memBySet.set(m.setId, [...(memBySet.get(m.setId) ?? []), m]);
+  for (const sv of data.sessionVersions) {
+    bySess.set(sv.sessionId, [...(bySess.get(sv.sessionId) ?? []), sv]);
+    verToSess.set(sv.versionId, sv.sessionId);
+    if (sv.fileId !== null) fileToSess.set(sv.fileId, (fileToSess.get(sv.fileId) ?? new Set()).add(sv.sessionId));
+    if (sv.setId !== null) for (const m of memBySet.get(sv.setId) ?? []) fileToSess.set(m.fileId, (fileToSess.get(m.fileId) ?? new Set()).add(sv.sessionId));
+  }
+  for (const r of allRecs) {
+    recsByVer.set(r.versionId, [...(recsByVer.get(r.versionId) ?? []), r.rowHash]);
+    const sid = verToSess.get(r.versionId);
+    if (sid !== undefined) recToSess.set(r.id, sid);
+  }
+  for (const o of allObs) {
+    const rSids = o.recordIds.map((rid) => recToSess.get(rid)).filter((s): s is bigint => s !== undefined);
+    const sids = new Set<bigint>([...rSids, ...o.fileIds.flatMap((fid) => [...(fileToSess.get(fid) ?? [])])]);
+    if (sids.size === 1) {
+      const sid = [...sids][0];
+      if (sid !== undefined) sessObs.set(sid, [...(sessObs.get(sid) ?? []), o.rowHash]);
+    }
+  }
+  return { data, allRels, memBySet, bySess, recsByVer, verToSess, sessObs };
+}
+
+/** Computes canonical RFC-0002 session content roots for every session in an open `LibraryStore` without mutating it (REQ-PRV-022, REQ-EXP-208, REQ-EXP-221).
+ * @pre `store` is open (read-only or writable). @post Returns a map from `session.id` (`bigint`) to its 64-hex `sessionContentRoot`. @undefinedBehaviour Throws if `store` is closed. */
+export function computeSessionContentRoots(store: LibraryStore): Map<bigint, string> {
+  const { allRels, memBySet, bySess, recsByVer, verToSess, sessObs } = indexSessionManifest(store);
+  const roots = new Map<bigint, string>();
+  for (const [sid, svs] of bySess) {
+    const [fMap, sMap, trMap] = [new Map<string, string>(), new Map<string, [string, string][]>(), new Map<string, typeof svs>()];
+    for (const sv of svs) {
+      trMap.set(sv.identity, [...(trMap.get(sv.identity) ?? []), sv]);
+      if (sv.fileSha256 !== null) fMap.set(sv.fileSha256, String(sv.fileSize ?? 0));
+      if (sv.setId !== null && sv.setHash !== null) {
+        const mems = memBySet.get(sv.setId) ?? [];
+        sMap.set(
+          sv.setHash,
+          mems.map((m) => [m.role, m.sha256]),
+        );
+        for (const m of mems) fMap.set(m.sha256, String(m.size));
+      }
+    }
+    const files = [...fMap.entries()].sort((a, b) => cmpLex(a[0], b[0])).map(([hash, size]) => ({ hash, size }));
+    const sets = [...sMap.entries()].sort((a, b) => cmpLex(a[0], b[0])).map(([hash, members]) => ({ hash, members }));
+    const transcripts = [...trMap.entries()]
+      .sort((a, b) => cmpLex(a[0], b[0]))
+      .map(([identity, vs]) => ({
+        identity,
+        versions: vs.map((v) => ({ key: v.fileSha256 ? { file: v.fileSha256 } : { set: v.setHash as string }, records: recsByVer.get(v.versionId) ?? [] })),
+      }));
+    const relations = allRels
+      .filter((r) => verToSess.get(r.a) === sid && verToSess.get(r.b) === sid)
+      .map((r) => r.rowHash)
+      .sort(cmpLex);
+    roots.set(sid, hashCanonicalJson({ files, sets, transcripts, relations, observations: (sessObs.get(sid) ?? []).sort(cmpLex) }));
+  }
+  return roots;
+}
+
+/** Union of catalogued adapter and record metadata fields accepted by RFC-0012 `REQ-SRC-101` `<field>:<value>` search operators (REQ-SRC-101, REQ-SRC-239). */
+export const CATALOGUED_SEARCH_FIELDS: ReadonlySet<string> = new Set([
+  ...['model', 'sessionId', 'agentId', 'parentUuid', 'logicalParentUuid', 'messageId', 'requestId'],
+  ...[...CLAUDE_CODE_FIELD_CATALOG, ...CODEX_FIELD_CATALOG, ...ANTIGRAVITY_FIELD_CATALOG, ...CURSOR_CLI_FIELD_CATALOG].map((e) => e.path),
+]);
+
+/** Reads pre-reparse session content roots recorded in `custody_log` reparse outcome entries (RFC-0002 Adapter upgrades, REQ-EXP-221).
+ * @pre `store` is opened via `LibraryStore.openReadOnly`. @post Returns map from lowercase 64-hex prior root to `<harness>:<nativeId>` session key. @undefinedBehaviour Ignores malformed JSON entries. */
+export function readPreReparseSessionRoots(store: LibraryStore): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const row of store.queryReadOnly('SELECT entry_json AS ej FROM custody_log ORDER BY seq ASC')) {
+    const parsed = tryOr(() => JSON.parse(String(row.ej)) as { event?: unknown; outputs?: Record<string, unknown> }, null);
+    if (!parsed || (parsed.event !== 'reparse-completed' && parsed.event !== 'reparse') || !parsed.outputs) continue;
+    const br = parsed.outputs.before_roots;
+    if (br && typeof br === 'object' && !Array.isArray(br)) {
+      for (const [sessKey, root] of Object.entries(br as Record<string, unknown>)) {
+        if (typeof root === 'string' && SHA256_HEX_RE.test(root)) out.set(root.toLowerCase(), sessKey);
+      }
+    }
+  }
+  return out;
+}
+
+/** Resolves a session selector by numeric `id`, `<harness>:<native_id>`, `<native_id>`, `>=6`-hex content-root prefix, or pre-reparse content root (REQ-CLI-014, REQ-EXP-221, REQ-SRC-090).
+ * @pre `sessions` and `roots` describe an open library. @post Returns `'ok'` with the unique session, `'not-found'`, or `'ambiguous'`. @undefinedBehaviour None. */
+export function resolveSessionSelector(
+  sessions: readonly ListedSession[],
+  roots: ReadonlyMap<bigint, string>,
+  selector: string,
+  preReparseRoots?: ReadonlyMap<string, string>,
+): Ro<{ kind: 'ok'; session: ListedSession }> | Ro<{ kind: 'not-found' }> | Ro<{ kind: 'ambiguous'; matches: readonly ListedSession[] }> {
+  const hexPfx = /^[0-9a-f]{6,64}$/i.test(selector) ? selector.toLowerCase() : null;
+  const preKey = hexPfx !== null && hexPfx.length === 64 ? preReparseRoots?.get(hexPfx) : undefined;
+  const matches = sessions.filter((s) => {
+    const fullKey = `${s.harness}:${s.nativeId}`;
+    if (s.id === selector || fullKey === selector || s.nativeId === selector || (preKey !== undefined && fullKey === preKey)) return true;
+    const root = roots.get(BigInt(s.id));
+    return hexPfx !== null && Boolean(root?.startsWith(hexPfx));
+  });
+  if (matches.length === 0) return { kind: 'not-found' };
+  if (matches.length > 1) return { kind: 'ambiguous', matches };
+  const session = matches[0];
+  return session ? { kind: 'ok', session } : { kind: 'not-found' };
 }
