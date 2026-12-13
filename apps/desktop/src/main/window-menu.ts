@@ -5,6 +5,7 @@ import path from 'node:path';
 import { parseLogFileName } from '@viewsesh/core/logging';
 import { type BuildFlavour, type Platform, PRODUCT_NAME } from '@viewsesh/core/paths';
 import { isMarkedCodePoint } from '@viewsesh/core/render';
+import { COMMAND_TABLE, type CommandContext, type CommandEntry, isCommandEnabled, type MenuPlace } from '../shared/commands.ts';
 import { APPEARANCE_VALUES, type AppearanceSetting, type WindowType, ZOOM_STEPS, type ZoomStep } from '../shared/ipc-contracts.ts';
 
 export const HARDENED_WEB_PREFERENCES = Object.freeze({
@@ -34,6 +35,7 @@ export type MenuItemSpec = Readonly<{
   type?: 'normal' | 'separator' | 'checkbox';
   accelerator?: string;
   checked?: boolean;
+  enabled?: boolean;
   click?: () => void;
   submenu?: readonly MenuItemSpec[];
 }>;
@@ -50,7 +52,17 @@ export type BuildMenuOptions = Readonly<{
   shell: ShellLike;
   getLogDirectory: () => string;
   listDir?: (dir: string) => readonly string[];
+  context?: CommandContext;
 }>;
+/** Nothing open, indexing not paused, semantic search unavailable: the menu's state before the renderer reports one (REQ-UI-212). */
+const NOTHING_OPEN: CommandContext = Object.freeze({
+  libraryOpen: false,
+  sessionOpen: false,
+  recordActive: false,
+  searchResultOpen: false,
+  indexingPaused: false,
+  semanticAvailable: false,
+});
 
 /** Builds BrowserWindow options with non-overridable hardened `webPreferences` (REQ-SEC-001, REQ-UI-213). @pre `preloadPath` string. @post Locks isolation/sandbox/no-Node/no-spellcheck and `autoHideMenuBar: false`. @undefinedBehaviour None. */
 export function createBrowserWindowOptions(preloadPath: string, _windowType: WindowType, overrides?: Readonly<Record<string, unknown>>) {
@@ -100,86 +112,46 @@ export function findNewestLogFile(logDir: string, listDir?: (dir: string) => rea
   }
 }
 
-const parseCmds = (spec: string, onCommand: (id: string) => void): MenuItemSpec[] =>
-  spec.split(';').map((entry) => {
-    const [id = '', label = '', acc] = entry.split('|');
-    return { id, label, ...(acc ? { accelerator: acc } : {}), click: () => onCommand(id) };
-  });
+const ROLE_COMMANDS: Readonly<Record<string, string>> = { 'file.close-window': 'close', 'app.quit': 'quit' };
 
-const FILE_SPEC =
-  'file.add-folder|Add Folder…|CommandOrControl+O;file.open-handover|Open Hand-over…;file.export|Export…|CommandOrControl+Shift+E;file.export-png|Export Visible Area as PNG;file.export-pdf|Export Range as PDF;file.verify-library|Verify Library;file.reparse|Re-parse Sessions…;file.pause-indexing|Pause Indexing;file.resume-indexing|Resume Indexing;file.reindex|Reindex;file.rebuild-keyword-index|Rebuild Keyword Index';
-const VIEW_SPEC =
-  'view.library-pane|Library Pane|CommandOrControl+Shift+L;view.detail-panel|Detail Panel|CommandOrControl+Shift+D;view.status-bar|Status Bar;view.provenance-band|Provenance Band|CommandOrControl+Shift+B;view.raw-text|Raw Text|CommandOrControl+Shift+T';
-const ZOOM_SPEC = 'view.zoom-in|Zoom In|CommandOrControl+=;view.zoom-out|Zoom Out|CommandOrControl+-;view.zoom-actual|Actual Size|CommandOrControl+0';
-const HELP_SPEC =
-  'help.shortcuts|Keyboard Shortcuts|CommandOrControl+/;help.methodology|Methodology;help.preserving|Preserving Agent Sessions;help.notices|Notices';
-
-/** Builds the RFC-0011 application menu omitting forbidden release roles and limiting `shell` solely to Help > Show Logs Folder (REQ-SEC-350, 353, REQ-UI-213). @pre Valid options. @post Complete OS menu template. @undefinedBehaviour None. */
+/** Builds the RFC-0011 application menu from `COMMAND_TABLE`, omitting forbidden release roles and limiting `shell` solely to Help > Show Logs Folder (REQ-SEC-350, 353, REQ-UI-212, 213). @pre Valid options. @post Complete OS menu template. @undefinedBehaviour None. */
 export function buildApplicationMenuTemplate(options: BuildMenuOptions): readonly MenuItemSpec[] {
-  const { platform, onCommand, shell, getLogDirectory, listDir } = options;
+  const { platform, onCommand, shell, getLogDirectory, listDir, context = NOTHING_OPEN } = options;
   const [isMac, sep]: [boolean, MenuItemSpec] = [platform === 'darwin', { type: 'separator' }];
-  const cmd = (id: string, label: string, acc?: string): MenuItemSpec => ({ id, label, ...(acc ? { accelerator: acc } : {}), click: () => onCommand(id) });
   const roles = (names: string): MenuItemSpec[] => names.split(' ').map((role) => ({ role }));
   const top = (label: string, submenu: readonly MenuItemSpec[], role?: string): MenuItemSpec => ({
     label: isMac ? label.replaceAll('&', '') : label,
     ...(role ? { role } : {}),
     submenu,
   });
-  const editSpec = `edit.copy-record-ref|Copy Record Reference|CommandOrControl+Shift+C;edit.find|Find|CommandOrControl+F;edit.find-next|Find Next|${isMac ? 'Command+G' : 'F3'};edit.find-prev|Find Previous|${isMac ? 'Shift+Command+G' : 'Shift+F3'};edit.go-to-record|Go to Record…|CommandOrControl+L`;
-  const appearanceSub = parseCmds('view.appearance.system|System;view.appearance.light|Light;view.appearance.dark|Dark', onCommand);
-  const showLogs: MenuItemSpec = {
-    id: 'help.show-logs-folder',
-    label: 'Show Logs Folder',
-    click: () => {
-      const newest = findNewestLogFile(getLogDirectory(), listDir);
-      if (newest) shell.showItemInFolder(newest);
-    },
+  const showLogs = (): void => {
+    const newest = findNewestLogFile(getLogDirectory(), listDir);
+    if (newest) shell.showItemInFolder(newest);
   };
-  const verbose: MenuItemSpec = {
-    id: 'help.verbose-logging',
-    label: 'Verbose Logging',
-    type: 'checkbox',
-    checked: false,
-    click: () => onCommand('help.verbose-logging'),
+  const item = (entry: CommandEntry): MenuItemSpec => {
+    const { id, label, keys } = entry;
+    const [role, acc] = [ROLE_COMMANDS[id], keys[platform][0]];
+    if (role) return { id, label, role };
+    if (id === 'help.show-logs-folder') return { id, label, click: showLogs };
+    if (id === 'help.verbose-logging') return { id, label, type: 'checkbox', checked: false, click: () => onCommand(id) };
+    return { id, label, ...(acc ? { accelerator: acc } : {}), enabled: isCommandEnabled(entry, context), click: () => onCommand(id) };
   };
-  const macApp: MenuItemSpec[] = isMac
-    ? [
-        {
-          label: PRODUCT_NAME,
-          submenu: [
-            cmd('help.about', `About ${PRODUCT_NAME}`),
-            cmd('app.settings', 'Settings…', 'Command+,'),
-            sep,
-            ...roles('hide hideOthers unhide'),
-            sep,
-            { role: 'quit' },
-          ],
-        },
-      ]
-    : [];
-  const fileTail: MenuItemSpec[] = isMac ? [] : [cmd('app.settings', 'Settings…', 'CommandOrControl+,'), { id: 'app.quit', label: 'Exit', role: 'quit' }];
+  const place = (p: MenuPlace): MenuItemSpec[] => COMMAND_TABLE.filter((e) => e.menu?.[platform] === p).map(item);
+  const [view, appMenu] = [place('view'), place('app').filter((i) => i.role !== 'quit')];
+  const zoomAt = view.findIndex((i) => i.id === 'view.zoom-in');
+  const macApp: MenuItemSpec[] = isMac ? [{ label: PRODUCT_NAME, submenu: [...appMenu, sep, ...roles('hide hideOthers unhide'), sep, { role: 'quit' }] }] : [];
   return [
     ...macApp,
-    top('&File', [...parseCmds(FILE_SPEC, onCommand), { id: 'file.close-window', label: 'Close Window', role: 'close' }, ...fileTail]),
-    top('&Edit', [...roles('undo redo'), sep, ...roles('cut copy paste selectAll'), sep, ...parseCmds(editSpec, onCommand)]),
+    top('&File', place('file')),
+    top('&Edit', [...roles('undo redo'), sep, ...roles('cut copy paste selectAll'), sep, ...place('edit')]),
     top('&View', [
-      ...parseCmds(VIEW_SPEC, onCommand),
-      { id: 'view.appearance', label: 'Appearance', submenu: appearanceSub },
-      ...parseCmds(ZOOM_SPEC, onCommand),
+      ...view.slice(0, zoomAt),
+      { id: 'view.appearance', label: 'Appearance', submenu: place('appearance') },
+      ...view.slice(zoomAt),
       { role: 'togglefullscreen' },
     ]),
     top('&Window', roles('minimize zoom'), 'windowMenu'),
-    top(
-      '&Help',
-      [
-        ...parseCmds(HELP_SPEC, onCommand),
-        showLogs,
-        cmd('help.copy-diagnostics', 'Copy Diagnostics'),
-        verbose,
-        ...(isMac ? [] : [cmd('help.about', `About ${PRODUCT_NAME}`)]),
-      ],
-      isMac ? 'help' : undefined,
-    ),
+    top('&Help', place('help'), isMac ? 'help' : undefined),
   ];
 }
 

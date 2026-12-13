@@ -47,6 +47,12 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     `session-context` prints failing features before the progress entry, so
     a cut at its 14,700-character point drops progress text
     (`REQ-HRN-290`).
+  - Mission 65ce-3 (717a-56), Wave 5F-4: added the typed command table
+    (`apps/desktop/src/shared/commands.ts`) that the application menu is
+    built from, the string table, design tokens, stand-in bundled documents,
+    the screens, the score-free search results view and the `App` root,
+    each with unit tests. No feature changes status: `F-UI-010` stays
+    failing until the real documents ship (`REQ-UI-056`, `D65ce-004`).
 - **Next** (handoff 717a section 3, whose items 8 and 9 are done above):
   1. Wave 5F-5a (`v0.1`), once Wave 5F-4 (mission 65ce-3) merges: first
      the folder ingest path for drops and File > Add Folder… with the Ingest

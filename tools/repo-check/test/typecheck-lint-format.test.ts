@@ -600,3 +600,12 @@ test('REQ-SEC-309, REQ-BLD-021 updates/network.ts allows node:https and main/upd
     'main/update-install.ts importing Electron autoUpdater',
   );
 });
+
+test('REQ-SEC-011, REQ-BLD-021 only renderer/bundled-docs.ts may assign innerHTML; other renderer files still fail lint', SLOW, (t) => {
+  const source = 'export function put(el: HTMLElement, s: string): void {\n  el.innerHTML = s;\n}\n';
+  assertPasses(lintFiles(lintTree(t, { [`${RENDERER}/bundled-docs.ts`]: source })), 'renderer/bundled-docs.ts assigning innerHTML');
+  assertEveryCaseFails(t, 'REQ-SEC-011', [
+    { file: `${RENDERER}/bundled-docs-extra.ts`, source },
+    { file: `${RENDERER}/docs/bundled-docs.ts`, source },
+  ]);
+});
