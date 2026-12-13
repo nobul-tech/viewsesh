@@ -1210,19 +1210,21 @@ function findRoot(start: string): string {
  * Cursor PreToolUse input; exit 2 blocks in both, and Cursor also reads the
  * `permission` JSON. Any error blocks (fails closed, REQ-HRN-012).
  */
-export function runHook(stdin: string, env: Record<string, string | undefined>): HookResult {
+export function runHook(stdin: string, env: Record<string, string | undefined>, via?: 'agy' | 'claude' | 'cursor'): HookResult {
   try {
     const input: unknown = JSON.parse(stdin);
-    if (input === null || typeof input !== 'object') throw new Error('hook input is not a JSON object');
-    const { tool_input: ti, cwd } = input as { tool_input?: unknown; cwd?: unknown };
-    if (ti === null || typeof ti !== 'object') throw new Error('hook input has no tool_input');
+    if (input === null || typeof input !== 'object' || Array.isArray(input)) throw new Error('hook input is not a JSON object');
+    const raw = input as Record<string, unknown>;
+    if (via === 'claude' && 'cursor_version' in raw) return { exitCode: 0, stdout: '', stderr: '' };
+    const ti = raw.tool_input ?? raw.toolInput;
+    if (ti === null || typeof ti !== 'object' || Array.isArray(ti)) throw new Error('hook input has no tool_input');
     const t = ti as Record<string, unknown>;
-    const filePath = t.file_path ?? t.path;
+    const filePath = t.file_path ?? t.filePath ?? t.path;
     if (typeof filePath !== 'string' || filePath === '') throw new Error('tool_input has no file_path');
     const parts: string[] = [];
     // A Write carries the whole new file; an Edit only fragments of it.
     const wholeFile = typeof t.content === 'string' || typeof t.contents === 'string';
-    for (const k of ['content', 'new_string', 'contents']) if (typeof t[k] === 'string') parts.push(t[k] as string);
+    for (const k of ['content', 'new_string', 'newString', 'contents']) if (typeof t[k] === 'string') parts.push(t[k] as string);
     if (Array.isArray(t.edits)) {
       for (const e of t.edits) {
         if (e !== null && typeof e === 'object' && typeof (e as { new_string?: unknown }).new_string === 'string') {
@@ -1230,7 +1232,15 @@ export function runHook(stdin: string, env: Record<string, string | undefined>):
         }
       }
     }
-    const base = typeof cwd === 'string' && cwd !== '' ? cwd : (env.CLAUDE_PROJECT_DIR ?? process.cwd());
+    const wsFirst = Array.isArray(raw.workspace_roots) && typeof raw.workspace_roots[0] === 'string' ? raw.workspace_roots[0] : '';
+    const nonEmpty = (v: unknown): string => (typeof v === 'string' && v !== '' ? v : '');
+    const base =
+      nonEmpty(raw.cwd) ||
+      nonEmpty(wsFirst) ||
+      nonEmpty(raw.workspaceRoot) ||
+      nonEmpty(env.CLAUDE_PROJECT_DIR) ||
+      nonEmpty(env.CURSOR_PROJECT_DIR) ||
+      process.cwd();
     const root = findRoot(base);
     const rel = path.relative(root, path.resolve(base, filePath));
     if (rel === '' || rel.startsWith('..') || path.isAbsolute(rel)) return { exitCode: 0, stdout: '', stderr: '' };
@@ -1356,7 +1366,7 @@ export function main(
     } catch {
       stdin = '';
     }
-    const r = runHook(stdin, env);
+    const r = runHook(stdin, env, args.via);
     write(r.stdout);
     writeErr(r.stderr);
     return r.exitCode;

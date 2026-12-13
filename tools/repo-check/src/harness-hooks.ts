@@ -151,8 +151,8 @@ function checkBindings(records: readonly HookRecord[], specs: readonly BindingSp
       if (spec.requireHook === true && !m.parsed.tokens.includes('--hook')) d.push('command must pass --hook');
       if (spec.requireOnFailureBlock === true && m.raw.onFailure !== 'block') d.push('handler must set onFailure: "block"');
       if (spec.requireFailClosed === true && m.raw.failClosed !== true) d.push('handler must set failClosed: true');
-      if (spec.requireLoopLimit === true && !(typeof m.raw.loop_limit === 'number' && Number.isFinite(m.raw.loop_limit) && m.raw.loop_limit > 0)) {
-        d.push('handler must set numeric loop_limit > 0');
+      if (spec.requireLoopLimit === true && !(typeof m.raw.loop_limit === 'number' && Number.isInteger(m.raw.loop_limit) && m.raw.loop_limit > 0)) {
+        d.push('handler must set positive integer loop_limit');
       }
       return d;
     });
@@ -231,7 +231,7 @@ function checkCursor(root: string, findings: Finding[]): void {
       const parsed = parseNodeCommand(entry.command, '', root);
       if (!parsed.ok) {
         add(findings, 'REQ-HRN-026', CURSOR_HOOKS, `hooks.${event}: ${parsed.error}`, FIX_CURSOR);
-        if (typeof entry.command === 'string' && entry.command.includes('--via claude')) {
+        if (typeof entry.command === 'string' && (entry.command.includes('--via claude') || entry.command.includes('--via=claude'))) {
           add(findings, 'REQ-HRN-025', CURSOR_HOOKS, `hooks.${event} must not pass --via claude`, 'replace --via claude with --via cursor');
         }
         continue;

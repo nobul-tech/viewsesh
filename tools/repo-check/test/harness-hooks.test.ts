@@ -195,9 +195,17 @@ test('REQ-HRN-026 invalid JSON, wrong Cursor version, shell syntax, missing --vi
   const badJson = checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: '{ bad\n', [CURSOR_HOOKS]: '{ bad\n' }));
   assertFinding(badJson, 'REQ-HRN-026', CLAUDE_SETTINGS, 'not a JSON object', 'restore');
   assertFinding(badJson, 'REQ-HRN-026', CURSOR_HOOKS, 'not a JSON object', 'restore');
+  const missingFiles = validTree();
+  delete missingFiles[CLAUDE_SETTINGS];
+  delete missingFiles[CURSOR_HOOKS];
+  delete missingFiles[AGY_HOOKS];
+  const missing = checkHarnessHooks(fixtureRepo(t, missingFiles));
+  assertFinding(missing, 'REQ-HRN-026', CLAUDE_SETTINGS, 'missing', 'restore');
+  assertFinding(missing, 'REQ-HRN-026', CURSOR_HOOKS, 'missing', 'restore');
+  assertFinding(missing, 'REQ-HRN-272', AGY_HOOKS, 'missing', 'agents:sync');
 });
 
-test('REQ-HRN-061 test-first wiring is required across Claude Code, Cursor Write and shell, and Antigravity', (t) => {
+test('REQ-HRN-026 test-first wiring is required across Claude Code, Cursor Write and shell, and Antigravity', (t) => {
   const claude = validClaude();
   claude.hooks.PreToolUse[1].matcher = 'Write|Edit';
   const cursor = validCursor();
@@ -261,7 +269,7 @@ test('REQ-HRN-279 Antigravity requires session-context on SessionStart in viewse
   assertFinding(r, 'REQ-HRN-279', AGY_HOOKS, 'session-context.ts', 'agents:sync');
 });
 
-test('REQ-HRN-007 REQ-HRN-008 REQ-HRN-009 REQ-HRN-010 REQ-HRN-025 REQ-HRN-026 REQ-HRN-061 REQ-HRN-255 REQ-HRN-272 REQ-HRN-273 REQ-HRN-274 REQ-HRN-279 repository hook wiring passes checkHarnessHooks', () => {
+test('REQ-HRN-007 REQ-HRN-008 REQ-HRN-009 REQ-HRN-010 REQ-HRN-025 REQ-HRN-026 REQ-HRN-255 REQ-HRN-272 REQ-HRN-273 REQ-HRN-274 REQ-HRN-279 repository hook wiring passes checkHarnessHooks', () => {
   const r = checkHarnessHooks(REPO_ROOT);
   assert.deepEqual(r.findings, []);
   assertChecked(r, [CLAUDE_SETTINGS, CURSOR_HOOKS, AGY_HOOKS]);
