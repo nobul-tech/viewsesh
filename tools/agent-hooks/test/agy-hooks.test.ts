@@ -1,5 +1,5 @@
-// Tests for Antigravity (`--via agy`) hooks (RFC-0005 REQ-HRN-273, 274, 279,
-// 008 to 010, 012, 028, 044, 056, 255, 256; RFC-0007 REQ-HRN-103, 024).
+// Tests for Antigravity (`--via agy`) hooks (RFC-0005 REQ-HRN-287, 274, 279,
+// 008, 010, 012, 028, 044, 056, 255, 256; RFC-0007 REQ-HRN-103, 024).
 //
 // corpus-guard scans this file too, so identities and harness record keys are
 // assembled at run time rather than written literally.
@@ -11,8 +11,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import * as agyHook from '../src/agy-hook.ts';
 import { cleanGitEnv, hasViaAgy, normalizeAgyInput } from '../src/agy-hook.ts';
-import { runCheckOnStop } from '../src/check-on-stop.ts';
 import { main as corpusGuardMain } from '../src/corpus-guard.ts';
 import { runFormatOnEdit } from '../src/format-on-edit.ts';
 import { runSessionContext } from '../src/session-context.ts';
@@ -89,13 +89,14 @@ function runMainCapture(
   return { exitCode, stdout, stderr };
 }
 
-// ---------------------------------------------------------------- REQ-HRN-273 normalization
+// ---------------------------------------------------------------- REQ-HRN-287 normalization
 
-test('REQ-HRN-273 normalizeAgyInput normalizes recorded Antigravity camelCase payloads into the shared hook shape', () => {
+test('REQ-HRN-287 normalizeAgyInput normalizes recorded Antigravity camelCase payloads into the shared hook shape without Stop helpers', () => {
   assert.equal(hasViaAgy(['--via', 'agy']), true);
   assert.equal(hasViaAgy(['--via=agy']), true);
   assert.equal(hasViaAgy(['--hook', '--via', 'agy']), true);
   assert.equal(hasViaAgy(['--via', 'claude']), false);
+  assert.equal('agyStopContinue' in agyHook, false, 'agy-hook must export no Stop continuation helper (D717a-018)');
 
   const preTool = normalizeAgyInput(
     JSON.stringify({
@@ -119,6 +120,8 @@ test('REQ-HRN-273 normalizeAgyInput normalizes recorded Antigravity camelCase pa
   assert.equal(preTool.model, 'gemini-4-carbon-low');
   assert.equal(preTool.toolName, 'write_file');
   assert.equal(preTool.filePath, '/synthetic/repo/notes/out.md');
+  assert.equal('fullyIdle' in preTool, false, 'NormalizedAgyHookInput must omit Stop field fullyIdle');
+  assert.equal('continuationActive' in preTool, false, 'NormalizedAgyHookInput must omit Stop field continuationActive');
 
   const postTool = normalizeAgyInput(
     JSON.stringify({
@@ -133,20 +136,6 @@ test('REQ-HRN-273 normalizeAgyInput normalizes recorded Antigravity camelCase pa
   assert.equal(postTool.event, 'PostToolUse');
   assert.equal(postTool.result, 'Edited file successfully');
   assert.equal(postTool.filePath, '/synthetic/repo/docs/decisions.md');
-
-  const stop = normalizeAgyInput(
-    JSON.stringify({
-      hookEventName: 'Stop',
-      conversationId: 'conv-root-1',
-      rootConversationId: 'conv-root-1',
-      cwd: '/synthetic/repo',
-      fullyIdle: true,
-      continuationActive: false,
-    }),
-  );
-  assert.equal(stop.event, 'Stop');
-  assert.equal(stop.fullyIdle, true);
-  assert.equal(stop.continuationActive, false);
 
   const cmd = normalizeAgyInput(
     JSON.stringify({
@@ -317,7 +306,7 @@ test('REQ-HRN-274 corpus-guard --via agy catches malformed stdin and injected in
 
 // ---------------------------------------------------------------- REQ-HRN-279 & REQ-HRN-103 session-context
 
-test('REQ-HRN-273 REQ-HRN-279 session-context --via agy writes sanitized attestation JSON to git-common-dir and omits auto or missing model', (t) => {
+test('REQ-HRN-287 REQ-HRN-279 session-context --via agy writes sanitized attestation JSON to git-common-dir and omits auto or missing model', (t) => {
   const root = makeTempGitRepo(t, 'viewsesh-agy-sc-');
   const wtParent = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-wt-'));
   t.after(() => fs.rmSync(wtParent, { recursive: true, force: true }));
@@ -389,7 +378,7 @@ test('REQ-HRN-279 session-context --via agy injects REQ-HRN-255 fixed paths unde
   fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
   fs.writeFileSync(
     path.join(root, 'docs', 'features.json'),
-    JSON.stringify({ features: [{ id: 'F-TEST-001', title: 'Top-level only feature', status: 'failing', requirements: ['REQ-HRN-273'] }] }),
+    JSON.stringify({ features: [{ id: 'F-TEST-001', title: 'Top-level only feature', status: 'failing', requirements: ['REQ-HRN-287'] }] }),
   );
   fs.writeFileSync(path.join(root, 'docs', 'progress.md'), '# Progress\n\n## 2026-12-11: top-level sentinel\n\n- **Done:** top-level marker.\n');
 
@@ -429,7 +418,7 @@ test('REQ-HRN-279 session-context --via agy injects REQ-HRN-255 fixed paths unde
   assert.doesNotMatch(msg, /\b(MUST|ALWAYS|NEVER|NOT|CRITICAL|IMPORTANT|REQUIRED)\b/);
 });
 
-test('REQ-HRN-273 REQ-HRN-010 session-context --via agy injects failing features and latest progress entry under 10,000 chars for top-level sessions and fails open on error', (t) => {
+test('REQ-HRN-287 REQ-HRN-010 session-context --via agy injects failing features and latest progress entry under 10,000 chars for top-level sessions and fails open on error', (t) => {
   const root = makeTempGitRepo(t, 'viewsesh-agy-top-');
   fs.mkdirSync(path.join(root, 'docs', 'engineering'), { recursive: true });
   fs.writeFileSync(
@@ -437,7 +426,7 @@ test('REQ-HRN-273 REQ-HRN-010 session-context --via agy injects failing features
     JSON.stringify({
       features: [
         { id: 'F-PASS-001', title: 'Already passing feature', status: 'passing', requirements: ['REQ-HRN-001'] },
-        { id: 'F-FAIL-001', title: 'Antigravity hook layer', status: 'failing', requirements: ['REQ-HRN-273', 'REQ-HRN-274'] },
+        { id: 'F-FAIL-001', title: 'Antigravity hook layer', status: 'failing', requirements: ['REQ-HRN-287', 'REQ-HRN-274'] },
       ],
     }),
   );
@@ -497,9 +486,9 @@ test('REQ-HRN-273 REQ-HRN-010 session-context --via agy injects failing features
   assert.ok(!bad.stderr.includes(PLANTED_MAC_HOME));
 });
 
-// ---------------------------------------------------------------- REQ-HRN-273 REQ-HRN-008 REQ-HRN-028 format-on-edit
+// ---------------------------------------------------------------- REQ-HRN-287 REQ-HRN-008 REQ-HRN-028 format-on-edit
 
-test('REQ-HRN-273 REQ-HRN-008 REQ-HRN-028 format-on-edit --via agy appends diagnostics and decisions/principles reminder via overwriteResult preserving result', (t) => {
+test('REQ-HRN-287 REQ-HRN-008 REQ-HRN-028 format-on-edit --via agy appends diagnostics and decisions/principles reminder via overwriteResult preserving result', (t) => {
   const root = makeTempGitRepo(t, 'viewsesh-agy-fmt-');
   fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
   const decisionsPath = path.join(root, 'docs', 'decisions.md');
@@ -636,208 +625,9 @@ test('REQ-HRN-273 REQ-HRN-008 REQ-HRN-028 format-on-edit --via agy appends diagn
   assert.ok(!rBad.stderr.includes(PLANTED_EMAIL));
 });
 
-// ---------------------------------------------------------------- REQ-HRN-273 check-on-stop
+// ---------------------------------------------------------------- REQ-HRN-287 REQ-HRN-012 test-first
 
-test('REQ-HRN-273 check-on-stop --via agy emits continue with first 40 failing lines only when fullyIdle is true and continuationActive is false', (t) => {
-  const root = makeTempGitRepo(t, 'viewsesh-agy-stop-');
-  const sixtyLines = Array.from({ length: 60 }, (_, i) => `FAIL line ${i + 1}`).join('\n');
-
-  // fullyIdle: true && continuationActive: false -> runs check and emits continue with first 40 lines.
-  const blocked = runCheckOnStop(
-    JSON.stringify({
-      hookEventName: 'Stop',
-      conversationId: 'c1',
-      rootConversationId: 'c1',
-      cwd: root,
-      fullyIdle: true,
-      continuationActive: false,
-    }),
-    {},
-    { runCheck: () => ({ exitCode: 1, output: sixtyLines }) },
-  );
-  assert.equal(blocked.exitCode, 0);
-  const parsed = JSON.parse(blocked.stdout) as Record<string, unknown>;
-  assert.deepEqual(Object.keys(parsed).sort(), ['decision', 'reason']);
-  assert.equal(parsed.decision, 'continue');
-  const reason = String(parsed.reason);
-  assert.ok(reason.includes('FAIL line 1'));
-  assert.ok(reason.includes('FAIL line 40'));
-  assert.ok(!reason.includes('FAIL line 41'), 'must cap at first 40 failing lines');
-
-  // fullyIdle: false -> allows stop without running check.
-  let called = false;
-  const notIdle = runCheckOnStop(
-    JSON.stringify({
-      hookEventName: 'Stop',
-      conversationId: 'c1',
-      rootConversationId: 'c1',
-      cwd: root,
-      fullyIdle: false,
-      continuationActive: false,
-    }),
-    {},
-    {
-      runCheck: () => {
-        called = true;
-        return { exitCode: 1, output: 'FAIL' };
-      },
-    },
-  );
-  assert.equal(notIdle.exitCode, 0);
-  assert.equal(notIdle.stdout, '');
-  assert.equal(called, false);
-
-  // continuationActive: true -> allows stop without running check.
-  const continuing = runCheckOnStop(
-    JSON.stringify({
-      hookEventName: 'Stop',
-      conversationId: 'c1',
-      rootConversationId: 'c1',
-      cwd: root,
-      fullyIdle: true,
-      continuationActive: true,
-    }),
-    {},
-    {
-      runCheck: () => {
-        called = true;
-        return { exitCode: 1, output: 'FAIL' };
-      },
-    },
-  );
-  assert.equal(continuing.exitCode, 0);
-  assert.equal(continuing.stdout, '');
-  assert.equal(called, false);
-
-  // Passing check -> allows stop.
-  const passing = runCheckOnStop(
-    JSON.stringify({
-      hookEventName: 'Stop',
-      conversationId: 'c1',
-      rootConversationId: 'c1',
-      cwd: root,
-      fullyIdle: true,
-      continuationActive: false,
-    }),
-    {},
-    { runCheck: () => ({ exitCode: 0, output: 'ok' }) },
-  );
-  assert.equal(passing.exitCode, 0);
-  assert.equal(passing.stdout, '');
-
-  // Fail open on internal error without leaking sensitive values.
-  const failed = runCheckOnStop(
-    JSON.stringify({
-      hookEventName: 'Stop',
-      conversationId: 'c1',
-      rootConversationId: 'c1',
-      cwd: root,
-      fullyIdle: true,
-      continuationActive: false,
-    }),
-    {},
-    {
-      runCheck: () => {
-        throw new Error(`spawn failed in ${PLANTED_MAC_HOME} for ${PLANTED_EMAIL}`);
-      },
-    },
-  );
-  assert.equal(failed.exitCode, 0);
-  assert.equal(failed.stdout, '');
-  assert.ok(failed.stderr.length > 0, 'fail-open error must be reported on stderr');
-  assert.ok(!failed.stderr.includes(PLANTED_MAC_HOME));
-  assert.ok(!failed.stderr.includes(PLANTED_EMAIL));
-});
-
-test('REQ-HRN-273 check-on-stop --via agy skips subagents and avoids infinite loops on repeated identical failures', (t) => {
-  const root = makeTempGitRepo(t, 'viewsesh-agy-stop-loop-');
-
-  // Subagent Stop (conversationId !== rootConversationId) must allow without running npm run check.
-  let subagentCheckCalled = false;
-  const subStop = runCheckOnStop(
-    JSON.stringify({
-      hookEventName: 'Stop',
-      conversationId: 'sub-conv-1',
-      rootConversationId: 'root-conv-1',
-      cwd: root,
-      fullyIdle: true,
-      continuationActive: false,
-    }),
-    {},
-    {
-      runCheck: () => {
-        subagentCheckCalled = true;
-        return { exitCode: 1, output: 'FAIL' };
-      },
-    },
-  );
-  assert.equal(subStop.exitCode, 0);
-  assert.equal(subStop.stdout, '');
-  assert.equal(subagentCheckCalled, false);
-
-  // Top-level Stop with repeated identical failure when continuationActive stays false (App 2.0):
-  // first failure blocks once; second identical failure allows termination instead of looping forever.
-  const payload = JSON.stringify({
-    hookEventName: 'Stop',
-    conversationId: 'top-loop-1',
-    rootConversationId: 'top-loop-1',
-    cwd: root,
-    fullyIdle: true,
-    continuationActive: false,
-  });
-  const first = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'Checked 109 files in 12ms.\nbiome format failed on file.json' }) });
-  assert.equal(first.exitCode, 0);
-  const firstParsed = JSON.parse(first.stdout) as Record<string, unknown>;
-  assert.equal(firstParsed.decision, 'continue');
-
-  const second = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'Checked 109 files in 47ms.\nbiome format failed on file.json' }) });
-  assert.equal(second.exitCode, 0);
-  assert.equal(second.stdout, '', 'repeated identical failure (even with different durations) must allow termination instead of looping');
-
-  // A distinct failure without an intervening pass still blocks once.
-  const distinct = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'typecheck failed in tools/a/src/x.ts' }) });
-  assert.equal(distinct.exitCode, 0);
-  const distinctParsed = JSON.parse(distinct.stdout) as Record<string, unknown>;
-  assert.equal(distinctParsed.decision, 'continue');
-
-  // A subsequent passing check clears the recorded failure so a later repeat can block once again.
-  const passed = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 0, output: 'ok' }) });
-  assert.equal(passed.exitCode, 0);
-  assert.equal(passed.stdout, '');
-
-  const laterFailure = runCheckOnStop(payload, {}, { runCheck: () => ({ exitCode: 1, output: 'typecheck failed in tools/a/src/x.ts' }) });
-  assert.equal(laterFailure.exitCode, 0);
-  const laterParsed = JSON.parse(laterFailure.stdout) as Record<string, unknown>;
-  assert.equal(laterParsed.decision, 'continue');
-});
-
-test('REQ-HRN-012 check-on-stop --via agy reports sanitized stderr error and fails open when stop-state persistence fails', (t) => {
-  const root = makeTempGitRepo(t, 'viewsesh-agy-stop-err-');
-  const commonDir = path.resolve(root, git(root, ['rev-parse', '--git-common-dir'], true).trim());
-  // Block agent-attestation with a regular file so mkdirSync/writeFileSync fails.
-  fs.writeFileSync(path.join(commonDir, 'agent-attestation'), 'obstructing-file\n');
-
-  const res = runCheckOnStop(
-    JSON.stringify({
-      hookEventName: 'Stop',
-      conversationId: 'top-err-1',
-      rootConversationId: 'top-err-1',
-      cwd: root,
-      fullyIdle: true,
-      continuationActive: false,
-    }),
-    {},
-    { runCheck: () => ({ exitCode: 1, output: 'biome format failed on file.json' }) },
-  );
-  assert.equal(res.exitCode, 0);
-  assert.equal(res.stdout, '', 'state persistence failure must fail open (allow stop) instead of looping');
-  assert.ok(res.stderr.includes('check-on-stop:'), `expected sanitized stderr report, got ${JSON.stringify(res.stderr)}`);
-  assert.ok(!res.stderr.includes(os.homedir()), 'stderr must not leak home directory path');
-});
-
-// ---------------------------------------------------------------- REQ-HRN-273 REQ-HRN-012 test-first
-
-test('REQ-HRN-273 REQ-HRN-012 test-first --via agy defaults to observe when gate-modes.json is absent, allows in observe, denies in enforce, and fails open on error', (t) => {
+test('REQ-HRN-287 REQ-HRN-012 test-first --via agy defaults to observe when gate-modes.json is absent, allows in observe, denies in enforce, and fails open on error', (t) => {
   const root = makeTempGitRepo(t, 'viewsesh-agy-tf-');
 
   // Absent agents/gate-modes.json -> observe mode -> allows write and writes log entry.
@@ -885,7 +675,7 @@ test('REQ-HRN-273 REQ-HRN-012 test-first --via agy defaults to observe when gate
 
   // Add an unstaged REQ-named test in tools/demo/test/ -> enforce now allows.
   fs.mkdirSync(path.join(root, 'tools', 'demo', 'test'), { recursive: true });
-  fs.writeFileSync(path.join(root, 'tools', 'demo', 'test', 'app.test.ts'), "test('REQ-HRN-273 works', () => {});\n");
+  fs.writeFileSync(path.join(root, 'tools', 'demo', 'test', 'app.test.ts'), "test('REQ-HRN-287 works', () => {});\n");
   const enforceAllow = runTestFirst(
     JSON.stringify({
       hookEventName: 'PreToolUse',

@@ -14,6 +14,9 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.39 (2026-12-13): P13 cites D717a-013 to 015, P14 cites D717a-016 and 017,
+and P18 cites D717a-012; v1.38 moved to history; doc review 4dfd-6.
+
 v1.38 (2026-12-12): P12 cites D717a-008 to 011 (RFC-0011, 0012, 0014 and 0015
 accepted under D7141-071); v1.37 moved to history.
 

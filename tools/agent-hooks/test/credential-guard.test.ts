@@ -1,5 +1,5 @@
 // Tests for Antigravity PreToolUse credential-guard (RFC-0004 REQ-SEC-164;
-// RFC-0005 REQ-HRN-273, 274, 044; D7141-064, D40ff-001, D40ff-008).
+// RFC-0005 REQ-HRN-287, 274, 044; D7141-064, D40ff-001, D40ff-008).
 //
 // corpus-guard scans this file too, so home paths and emails are assembled at
 // run time and never appear literally.

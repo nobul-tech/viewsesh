@@ -32,13 +32,6 @@
         "command": "node tools/agent-hooks/src/format-on-edit.ts --via cursor",
         "timeout": 30
       }
-    ],
-    "stop": [
-      {
-        "command": "node tools/agent-hooks/src/check-on-stop.ts --via cursor",
-        "loop_limit": 3,
-        "timeout": 60
-      }
     ]
   }
 }

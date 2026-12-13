@@ -452,13 +452,6 @@ function generateAgyHooksJson(): string {
           ],
         },
       ],
-      Stop: [
-        {
-          type: 'command',
-          command: 'node ../tools/agent-hooks/src/check-on-stop.ts --via agy',
-          timeout: 60,
-        },
-      ],
     },
   };
   return `${JSON.stringify(config, null, 2)}\n`;
@@ -1644,7 +1637,7 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
     expected.set(`.cursor/agents/${spec.name}.md`, Buffer.from(cursorAgent, 'utf8'));
   }
 
-  // 9. Antigravity hooks.json (REQ-HRN-272)
+  // 9. Antigravity hooks.json (REQ-HRN-286)
   expected.set('.agents/hooks.json', Buffer.from(generateAgyHooksJson(), 'utf8'));
 
   // 10. .gitattributes verification (REQ-HRN-066)

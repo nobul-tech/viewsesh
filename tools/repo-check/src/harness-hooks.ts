@@ -1,5 +1,5 @@
-// Cross-harness hook wiring checks (RFC-0005 REQ-HRN-007..010, 025, 026,
-// 061, 255, 272..274, 279; D717a-003, D40ff-008). Validates:
+// Cross-harness hook wiring checks (RFC-0005 REQ-HRN-007, 008, 010, 025, 026,
+// 061, 255, 274, 279, 285..287; D717a-003, D717a-018, D40ff-008). Validates:
 // - .claude/settings.json (Claude Code hook wiring, --via claude)
 // - .cursor/hooks.json (Cursor hook wiring, version: 1, --via cursor)
 // - .agents/hooks.json (Antigravity generated hook blocks, --via agy)
@@ -18,6 +18,9 @@ const SHELL_META_RE = /[&|;`$<>\\'"\r\n\t]/;
 const FIX_CLAUDE = `restore the RFC-0005 hook wiring in ${CLAUDE_SETTINGS} before merge`;
 const FIX_CURSOR = `restore the RFC-0005 hook wiring in ${CURSOR_HOOKS} before merge`;
 const FIX_AGY = `run npm run agents:sync to regenerate ${AGY_HOOKS}`;
+const FIX_STOP_CLAUDE = `remove Stop check-on-stop/npm run check entries from ${CLAUDE_SETTINGS} before merge`;
+const FIX_STOP_CURSOR = `remove stop check-on-stop/npm run check entries from ${CURSOR_HOOKS} before merge`;
+const STOP_FORBIDDEN_CMD_RE = /\bcheck-on-stop\.ts\b|\bnpm\s+run\s+check\b/;
 
 interface ParsedCmd {
   tokens: string[];
@@ -42,7 +45,6 @@ interface BindingSpec {
   requireHook?: boolean;
   requireOnFailureBlock?: boolean;
   requireFailClosed?: boolean;
-  requireLoopLimit?: boolean;
 }
 
 const CLAUDE_BINDINGS: readonly BindingSpec[] = [
@@ -51,7 +53,6 @@ const CLAUDE_BINDINGS: readonly BindingSpec[] = [
   { req: 'REQ-HRN-007', event: 'PreToolUse', script: 'corpus-guard.ts', matcher: ['Write', 'Edit'], requireHook: true, requireOnFailureBlock: true },
   { req: 'REQ-HRN-061', event: 'PreToolUse', script: 'test-first.ts', matcher: ['Write', 'Edit', 'Bash'] },
   { req: 'REQ-HRN-008', event: 'PostToolUse', script: 'format-on-edit.ts', matcher: ['Write', 'Edit'] },
-  { req: 'REQ-HRN-009', event: 'Stop', script: 'check-on-stop.ts' },
 ];
 
 const CURSOR_BINDINGS: readonly BindingSpec[] = [
@@ -60,7 +61,6 @@ const CURSOR_BINDINGS: readonly BindingSpec[] = [
   { req: 'REQ-HRN-061', event: 'preToolUse', script: 'test-first.ts', matcher: ['Write'] },
   { req: 'REQ-HRN-061', event: 'beforeShellExecution', script: 'test-first.ts' },
   { req: 'REQ-HRN-008', event: 'postToolUse', script: 'format-on-edit.ts', matcher: ['Write'] },
-  { req: 'REQ-HRN-009', event: 'stop', script: 'check-on-stop.ts', requireLoopLimit: true },
 ];
 
 const AGY_BINDINGS: readonly BindingSpec[] = [
@@ -75,7 +75,6 @@ const AGY_BINDINGS: readonly BindingSpec[] = [
   { req: 'REQ-HRN-274', block: 'viewsesh-harness', event: 'PreToolUse', script: 'corpus-guard.ts', matcher: ['write_file', 'edit_file'] },
   { req: 'REQ-HRN-061', block: 'viewsesh-harness', event: 'PreToolUse', script: 'test-first.ts', matcher: ['write_file', 'edit_file', 'run_command'] },
   { req: 'REQ-HRN-008', block: 'viewsesh-harness', event: 'PostToolUse', script: 'format-on-edit.ts', matcher: ['write_file', 'edit_file'] },
-  { req: 'REQ-HRN-009', block: 'viewsesh-harness', event: 'Stop', script: 'check-on-stop.ts' },
 ];
 
 function add(findings: Finding[], req: string, file: string, detail: string, fix: string): void {
@@ -151,9 +150,6 @@ function checkBindings(records: readonly HookRecord[], specs: readonly BindingSp
       if (spec.requireHook === true && !m.parsed.tokens.includes('--hook')) d.push('command must pass --hook');
       if (spec.requireOnFailureBlock === true && m.raw.onFailure !== 'block') d.push('handler must set onFailure: "block"');
       if (spec.requireFailClosed === true && m.raw.failClosed !== true) d.push('handler must set failClosed: true');
-      if (spec.requireLoopLimit === true && !(typeof m.raw.loop_limit === 'number' && Number.isInteger(m.raw.loop_limit) && m.raw.loop_limit > 0)) {
-        d.push('handler must set positive integer loop_limit');
-      }
       return d;
     });
     if (perMatch.some((d) => d.length === 0)) continue;
@@ -182,6 +178,10 @@ function checkClaude(root: string, findings: Finding[]): void {
       for (const h of rule.hooks) {
         if (!isObject(h) || h.type !== 'command') {
           add(findings, 'REQ-HRN-026', CLAUDE_SETTINGS, `hooks.${event} handler must have type "command"`, FIX_CLAUDE);
+          continue;
+        }
+        if (event === 'Stop' && typeof h.command === 'string' && STOP_FORBIDDEN_CMD_RE.test(h.command)) {
+          add(findings, 'REQ-HRN-285', CLAUDE_SETTINGS, `hooks.Stop forbids check-on-stop/npm run check (${h.command.slice(0, 80)})`, FIX_STOP_CLAUDE);
           continue;
         }
         const parsed = parseNodeCommand(h.command, '', root);
@@ -228,6 +228,10 @@ function checkCursor(root: string, findings: Finding[]): void {
         add(findings, 'REQ-HRN-026', CURSOR_HOOKS, `hooks.${event} entry must be an object`, FIX_CURSOR);
         continue;
       }
+      if (event === 'stop' && typeof entry.command === 'string' && STOP_FORBIDDEN_CMD_RE.test(entry.command)) {
+        add(findings, 'REQ-HRN-285', CURSOR_HOOKS, `hooks.stop forbids check-on-stop/npm run check (${entry.command.slice(0, 80)})`, FIX_STOP_CURSOR);
+        continue;
+      }
       const parsed = parseNodeCommand(entry.command, '', root);
       if (!parsed.ok) {
         add(findings, 'REQ-HRN-026', CURSOR_HOOKS, `hooks.${event}: ${parsed.error}`, FIX_CURSOR);
@@ -255,18 +259,22 @@ function checkCursor(root: string, findings: Finding[]): void {
 }
 
 function checkAgy(root: string, findings: Finding[]): void {
-  const doc = readJsonObj(root, AGY_HOOKS, 'REQ-HRN-272', FIX_AGY, findings);
+  const doc = readJsonObj(root, AGY_HOOKS, 'REQ-HRN-286', FIX_AGY, findings);
   if (doc === undefined) return;
   const records: HookRecord[] = [];
   for (const block of ['viewsesh-credential-guard', 'viewsesh-harness'] as const) {
     const blockObj = doc[block];
     if (!isObject(blockObj)) {
-      add(findings, 'REQ-HRN-272', AGY_HOOKS, `missing top-level block "${block}"`, FIX_AGY);
+      add(findings, 'REQ-HRN-286', AGY_HOOKS, `missing top-level block "${block}"`, FIX_AGY);
       continue;
     }
     for (const [event, list] of Object.entries(blockObj)) {
+      if (event === 'Stop') {
+        add(findings, 'REQ-HRN-285', AGY_HOOKS, `${block}.Stop is forbidden (zero Stop hooks per D717a-018)`, FIX_AGY);
+        continue;
+      }
       if (!Array.isArray(list)) {
-        add(findings, 'REQ-HRN-272', AGY_HOOKS, `${block}.${event} must be an array`, FIX_AGY);
+        add(findings, 'REQ-HRN-286', AGY_HOOKS, `${block}.${event} must be an array`, FIX_AGY);
         continue;
       }
       const grouped = event === 'PreToolUse' || event === 'PostToolUse';
@@ -275,24 +283,24 @@ function checkAgy(root: string, findings: Finding[]): void {
         if (!grouped) {
           items.push({ matcher: undefined, handler: entry });
         } else if (!isObject(entry) || !Array.isArray(entry.hooks)) {
-          add(findings, 'REQ-HRN-272', AGY_HOOKS, `${block}.${event} entry needs a hooks array`, FIX_AGY);
+          add(findings, 'REQ-HRN-286', AGY_HOOKS, `${block}.${event} entry needs a hooks array`, FIX_AGY);
         } else {
           for (const h of entry.hooks) items.push({ matcher: entry.matcher, handler: h });
         }
       }
       for (const { matcher, handler } of items) {
         if (!isObject(handler) || handler.type !== 'command') {
-          add(findings, 'REQ-HRN-272', AGY_HOOKS, `${block}.${event} handler must have type "command"`, FIX_AGY);
+          add(findings, 'REQ-HRN-286', AGY_HOOKS, `${block}.${event} handler must have type "command"`, FIX_AGY);
           continue;
         }
         const parsed = parseNodeCommand(handler.command, '.agents', root);
         if (!parsed.ok) {
-          add(findings, 'REQ-HRN-272', AGY_HOOKS, `${block}.${event}: ${parsed.error}`, FIX_AGY);
+          add(findings, 'REQ-HRN-286', AGY_HOOKS, `${block}.${event}: ${parsed.error}`, FIX_AGY);
           continue;
         }
         const vias = viaValues(parsed.cmd.tokens);
         if (vias.length !== 1 || vias[0] !== 'agy') {
-          add(findings, 'REQ-HRN-273', AGY_HOOKS, `${block}.${event} ${parsed.cmd.scriptName} must pass --via agy`, FIX_AGY);
+          add(findings, 'REQ-HRN-287', AGY_HOOKS, `${block}.${event} ${parsed.cmd.scriptName} must pass --via agy`, FIX_AGY);
         }
         records.push({ block, event, matcher, raw: handler, parsed: parsed.cmd });
       }

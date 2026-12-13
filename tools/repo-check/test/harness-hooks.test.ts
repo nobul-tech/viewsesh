@@ -1,7 +1,9 @@
 // Tests for tools/repo-check cross-harness hook wiring checks:
-// RFC-0005 REQ-HRN-007..010, 025, 026, 061, 255, 272..274, 279.
+// RFC-0005 REQ-HRN-007, 008, 010, 025, 026, 061, 255, 274, 279, 285..287.
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { AGY_HOOKS, CLAUDE_SETTINGS, CURSOR_HOOKS, checkHarnessHooks } from '../src/harness-hooks.ts';
@@ -15,7 +17,6 @@ const HOOK_SCRIPTS = [
   'tools/agent-hooks/src/credential-guard.ts',
   'tools/agent-hooks/src/test-first.ts',
   'tools/agent-hooks/src/format-on-edit.ts',
-  'tools/agent-hooks/src/check-on-stop.ts',
 ];
 
 function validClaude() {
@@ -35,7 +36,6 @@ function validClaude() {
         },
       ],
       PostToolUse: [{ matcher: 'Write|Edit', hooks: [{ type: 'command', command: 'node tools/agent-hooks/src/format-on-edit.ts --via claude', timeout: 30 }] }],
-      Stop: [{ hooks: [{ type: 'command', command: 'node tools/agent-hooks/src/check-on-stop.ts --via claude', timeout: 60 }] }],
     },
   };
 }
@@ -51,7 +51,6 @@ function validCursor() {
       ],
       beforeShellExecution: [{ command: 'node tools/agent-hooks/src/test-first.ts --via cursor', timeout: 15 }],
       postToolUse: [{ matcher: 'Write', command: 'node tools/agent-hooks/src/format-on-edit.ts --via cursor', timeout: 30 }],
-      stop: [{ command: 'node tools/agent-hooks/src/check-on-stop.ts --via cursor', loop_limit: 3, timeout: 60 }],
     },
   };
 }
@@ -78,7 +77,6 @@ function validAgy() {
       PostToolUse: [
         { matcher: 'write_file|edit_file', hooks: [{ type: 'command', command: 'node ../tools/agent-hooks/src/format-on-edit.ts --via agy', timeout: 30 }] },
       ],
-      Stop: [{ type: 'command', command: 'node ../tools/agent-hooks/src/check-on-stop.ts --via agy', timeout: 60 }],
     },
   };
 }
@@ -138,20 +136,41 @@ test('REQ-HRN-008 format-on-edit is required on PostToolUse across Claude Code, 
   assertFinding(r, 'REQ-HRN-008', AGY_HOOKS, 'write_file|edit_file', 'agents:sync');
 });
 
-test('REQ-HRN-009 check-on-stop is required on Stop across all harnesses and needs positive loop_limit in Cursor', (t) => {
-  const claude = validClaude();
-  claude.hooks.Stop = [];
-  const cursor = validCursor();
-  cursor.hooks.stop[0].loop_limit = 0;
-  const agy = validAgy();
-  agy['viewsesh-harness'].Stop = [];
+test('REQ-HRN-285 Stop check-on-stop hooks are forbidden across Claude Code, Cursor, and Antigravity', (t) => {
+  const claude = {
+    ...validClaude(),
+    hooks: {
+      ...validClaude().hooks,
+      Stop: [{ hooks: [{ type: 'command', command: 'node tools/agent-hooks/src/check-on-stop.ts --via claude', timeout: 60 }] }],
+    },
+  };
+  const cursor = {
+    ...validCursor(),
+    hooks: {
+      ...validCursor().hooks,
+      stop: [{ command: 'node tools/agent-hooks/src/check-on-stop.ts --via cursor', loop_limit: 3, timeout: 60 }],
+    },
+  };
+  const agy = {
+    ...validAgy(),
+    'viewsesh-harness': {
+      ...validAgy()['viewsesh-harness'],
+      Stop: [{ type: 'command', command: 'node ../tools/agent-hooks/src/check-on-stop.ts --via agy', timeout: 60 }],
+    },
+  };
   const r = checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(claude), [CURSOR_HOOKS]: json(cursor), [AGY_HOOKS]: json(agy) }));
-  assertFinding(r, 'REQ-HRN-009', CLAUDE_SETTINGS, 'check-on-stop.ts', 'restore');
-  assertFinding(r, 'REQ-HRN-009', CURSOR_HOOKS, 'loop_limit', 'restore');
-  assertFinding(r, 'REQ-HRN-009', AGY_HOOKS, 'check-on-stop.ts', 'agents:sync');
-  const cursorFrac = validCursor();
-  cursorFrac.hooks.stop[0].loop_limit = 0.5;
-  assertFinding(checkHarnessHooks(repo(t, { [CURSOR_HOOKS]: json(cursorFrac) })), 'REQ-HRN-009', CURSOR_HOOKS, 'loop_limit', 'restore');
+  assertFinding(r, 'REQ-HRN-285', CLAUDE_SETTINGS, 'Stop', 'remove');
+  assertFinding(r, 'REQ-HRN-285', CURSOR_HOOKS, 'stop', 'remove');
+  assertFinding(r, 'REQ-HRN-285', AGY_HOOKS, 'Stop', 'agents:sync');
+
+  const claudeNpmCheck = {
+    ...validClaude(),
+    hooks: {
+      ...validClaude().hooks,
+      Stop: [{ hooks: [{ type: 'command', command: 'npm run check', timeout: 60 }] }],
+    },
+  };
+  assertFinding(checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(claudeNpmCheck) })), 'REQ-HRN-285', CLAUDE_SETTINGS, 'Stop', 'remove');
 });
 
 test('REQ-HRN-010 session-context is required on SessionStart in Claude Code and Cursor', (t) => {
@@ -166,7 +185,7 @@ test('REQ-HRN-010 session-context is required on SessionStart in Claude Code and
 
 test('REQ-HRN-025 Claude Code hooks must pass --via claude and Cursor hooks must not pass --via claude', (t) => {
   const claude = validClaude();
-  claude.hooks.Stop[0].hooks[0].command = 'node tools/agent-hooks/src/check-on-stop.ts';
+  claude.hooks.SessionStart[0].hooks[0].command = 'node tools/agent-hooks/src/session-context.ts';
   const cursor = validCursor();
   cursor.hooks.sessionStart[0].command = 'node tools/agent-hooks/src/session-context.ts --via claude';
   const r = checkHarnessHooks(repo(t, { [CLAUDE_SETTINGS]: json(claude), [CURSOR_HOOKS]: json(cursor) }));
@@ -181,7 +200,7 @@ test('REQ-HRN-026 invalid JSON, wrong Cursor version, shell syntax, missing --vi
   const files = validTree();
   delete files['tools/agent-hooks/src/format-on-edit.ts'];
   const claude = validClaude();
-  claude.hooks.Stop[0].hooks[0].command = 'node tools/agent-hooks/src/check-on-stop.ts --via claude && true';
+  claude.hooks.SessionStart[0].hooks[0].command = 'node tools/agent-hooks/src/session-context.ts --via claude && true';
   const cursor = validCursor();
   cursor.version = 2;
   cursor.hooks.beforeShellExecution[0].command = 'node tools/agent-hooks/src/test-first.ts';
@@ -202,7 +221,7 @@ test('REQ-HRN-026 invalid JSON, wrong Cursor version, shell syntax, missing --vi
   const missing = checkHarnessHooks(fixtureRepo(t, missingFiles));
   assertFinding(missing, 'REQ-HRN-026', CLAUDE_SETTINGS, 'missing', 'restore');
   assertFinding(missing, 'REQ-HRN-026', CURSOR_HOOKS, 'missing', 'restore');
-  assertFinding(missing, 'REQ-HRN-272', AGY_HOOKS, 'missing', 'agents:sync');
+  assertFinding(missing, 'REQ-HRN-286', AGY_HOOKS, 'missing', 'agents:sync');
 });
 
 test('REQ-HRN-026 test-first wiring is required across Claude Code, Cursor Write and shell, and Antigravity', (t) => {
@@ -229,28 +248,28 @@ test('REQ-HRN-255 Claude Code requires SubagentStart subagent-context and Cursor
   assertFinding(r, 'REQ-HRN-255', CURSOR_HOOKS, 'subagentStart', 'remove');
 });
 
-test('REQ-HRN-272 Antigravity requires both top-level blocks, bare node commands, and resolvable scripts', (t) => {
+test('REQ-HRN-286 Antigravity requires both top-level blocks, zero Stop hooks, bare node commands, and resolvable scripts', (t) => {
   const missingBlocks = checkHarnessHooks(repo(t, { [AGY_HOOKS]: json({}) }));
-  assertFinding(missingBlocks, 'REQ-HRN-272', AGY_HOOKS, 'viewsesh-credential-guard', 'agents:sync');
-  assertFinding(missingBlocks, 'REQ-HRN-272', AGY_HOOKS, 'viewsesh-harness', 'agents:sync');
+  assertFinding(missingBlocks, 'REQ-HRN-286', AGY_HOOKS, 'viewsesh-credential-guard', 'agents:sync');
+  assertFinding(missingBlocks, 'REQ-HRN-286', AGY_HOOKS, 'viewsesh-harness', 'agents:sync');
 
   const files = validTree();
   delete files['tools/agent-hooks/src/credential-guard.ts'];
   const agy = validAgy();
-  agy['viewsesh-harness'].Stop[0].command = 'sh -c "node ../tools/agent-hooks/src/check-on-stop.ts --via agy"';
+  agy['viewsesh-harness'].PostToolUse[0].hooks[0].command = 'sh -c "node ../tools/agent-hooks/src/format-on-edit.ts --via agy"';
   agy['viewsesh-harness'].SessionStart[0].command = 'node tools/agent-hooks/src/session-context.ts --via agy';
   files[AGY_HOOKS] = json(agy);
   const r = checkHarnessHooks(fixtureRepo(t, files));
-  assertFinding(r, 'REQ-HRN-272', AGY_HOOKS, 'POSIX shell syntax', 'agents:sync');
-  assertFinding(r, 'REQ-HRN-272', AGY_HOOKS, '../tools/agent-hooks/src/', 'agents:sync');
-  assertFinding(r, 'REQ-HRN-272', AGY_HOOKS, 'credential-guard.ts', 'agents:sync');
+  assertFinding(r, 'REQ-HRN-286', AGY_HOOKS, 'POSIX shell syntax', 'agents:sync');
+  assertFinding(r, 'REQ-HRN-286', AGY_HOOKS, '../tools/agent-hooks/src/', 'agents:sync');
+  assertFinding(r, 'REQ-HRN-286', AGY_HOOKS, 'credential-guard.ts', 'agents:sync');
 });
 
-test('REQ-HRN-273 Antigravity hook commands must pass --via agy', (t) => {
+test('REQ-HRN-287 Antigravity hook commands must pass --via agy', (t) => {
   const agy = validAgy();
-  agy['viewsesh-harness'].Stop[0].command = 'node ../tools/agent-hooks/src/check-on-stop.ts';
+  agy['viewsesh-harness'].SessionStart[0].command = 'node ../tools/agent-hooks/src/session-context.ts';
   const r = checkHarnessHooks(repo(t, { [AGY_HOOKS]: json(agy) }));
-  assertFinding(r, 'REQ-HRN-273', AGY_HOOKS, '--via agy', 'agents:sync');
+  assertFinding(r, 'REQ-HRN-287', AGY_HOOKS, '--via agy', 'agents:sync');
 });
 
 test('REQ-HRN-274 Antigravity requires credential-guard and corpus-guard PreToolUse matchers in separate blocks', (t) => {
@@ -269,7 +288,13 @@ test('REQ-HRN-279 Antigravity requires session-context on SessionStart in viewse
   assertFinding(r, 'REQ-HRN-279', AGY_HOOKS, 'session-context.ts', 'agents:sync');
 });
 
-test('REQ-HRN-007 REQ-HRN-008 REQ-HRN-009 REQ-HRN-010 REQ-HRN-025 REQ-HRN-026 REQ-HRN-255 REQ-HRN-272 REQ-HRN-273 REQ-HRN-274 REQ-HRN-279 repository hook wiring passes checkHarnessHooks', () => {
+test('REQ-HRN-007 REQ-HRN-008 REQ-HRN-010 REQ-HRN-025 REQ-HRN-026 REQ-HRN-255 REQ-HRN-274 REQ-HRN-279 REQ-HRN-285 REQ-HRN-286 REQ-HRN-287 repository hook wiring passes checkHarnessHooks with zero Stop hooks', () => {
+  const claudeDoc = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, CLAUDE_SETTINGS), 'utf8')) as { hooks: Record<string, unknown> };
+  const cursorDoc = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, CURSOR_HOOKS), 'utf8')) as { hooks: Record<string, unknown> };
+  const agyDoc = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, AGY_HOOKS), 'utf8')) as Record<string, Record<string, unknown>>;
+  assert.equal(Object.hasOwn(claudeDoc.hooks, 'Stop'), false, 'Claude Code settings must omit Stop hooks');
+  assert.equal(Object.hasOwn(cursorDoc.hooks, 'stop'), false, 'Cursor hooks must omit stop hooks');
+  assert.equal(Object.hasOwn(agyDoc['viewsesh-harness'], 'Stop'), false, 'Antigravity hooks must omit Stop hooks');
   const r = checkHarnessHooks(REPO_ROOT);
   assert.deepEqual(r.findings, []);
   assertChecked(r, [CLAUDE_SETTINGS, CURSOR_HOOKS, AGY_HOOKS]);

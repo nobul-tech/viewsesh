@@ -320,7 +320,7 @@ export function runTestFirst(stdin: string, env: Record<string, string | undefin
     if (mode === 'enforce') {
       const reason =
         `test-first blocked write to ${relPath}: add a requirement-named test (REQ-...) in ${workspace}/test/ first, ` +
-        'or add a reasoned entry in .test-first-bypass (<path-glob> -- <reason>) (REQ-HRN-061, REQ-HRN-273).';
+        'or add a reasoned entry in .test-first-bypass (<path-glob> -- <reason>) (REQ-HRN-061, REQ-HRN-287).';
       return isAgy
         ? agyDeny(reason)
         : { exitCode: 2, stdout: JSON.stringify({ permission: 'deny', user_message: reason, agent_message: reason }) + '\n', stderr: `${reason}\n` };
