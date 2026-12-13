@@ -4,9 +4,10 @@
 // - RFC-0015 REQ-PRC-005: .github/PULL_REQUEST_TEMPLATE.md headings, prompts and thresholds.
 
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
-import { checkCodeowners, checkGovernanceFiles, checkPrTemplate, checkRiskTiers, runCli } from '../src/codeowners.ts';
+import { checkCodeowners, checkGovernanceFiles, checkPrTemplate, checkRiskTiers, checkTrackedOwners, runCli } from '../src/codeowners.ts';
 import type { CliIo } from '../src/codeowners.ts';
 import { REPO_ROOT, assertChecked, assertFinding, fixtureRepo, json } from './fixture-repo.ts';
 import type { Tree } from './fixture-repo.ts';
@@ -256,4 +257,31 @@ test('REQ-BLD-069 checkGovernanceFiles fails when a tracked path has no owner in
     checkGovernanceFiles(REPO_ROOT).findings.filter((f) => f.req === 'REQ-BLD-069'),
     [],
   );
+});
+
+test('REQ-BLD-069 REQ-BLD-070 checkTrackedOwners ignores inherited GIT_* env vars inside git hooks or nested repos', (t) => {
+  const withoutCatchAll = ALL_TIER3_GLOBS.map((g) => `${g} @nobul-jose`).join('\n') + '\n';
+  const target = repo(t, { [CODEOWNERS]: withoutCatchAll, 'README.md': '# viewsesh\n' });
+  const outer = fixtureRepo(t, { 'OTHER.md': '# outer\n' });
+  const saved = {
+    GIT_DIR: process.env.GIT_DIR,
+    GIT_WORK_TREE: process.env.GIT_WORK_TREE,
+    GIT_INDEX_FILE: process.env.GIT_INDEX_FILE,
+  };
+  process.env.GIT_DIR = path.join(outer, '.git');
+  process.env.GIT_WORK_TREE = outer;
+  process.env.GIT_INDEX_FILE = path.join(outer, '.git', 'index');
+  try {
+    const r = checkTrackedOwners(target);
+    assertFinding(r, 'REQ-BLD-069', CODEOWNERS, 'README.md');
+    assert.ok(
+      r.findings.every((f) => !f.message.includes('OTHER.md')),
+      `inherited GIT_* leaked outer repo paths: ${JSON.stringify(r.findings)}`,
+    );
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
 });

@@ -466,3 +466,24 @@ test('REQ-HRN-012 REQ-HRN-044 fails open on malformed stdin and read errors with
     }
   }
 });
+
+test('REQ-HRN-061 recognizes Claude Code PowerShell tool writes in observe and enforce and allows read-only PowerShell commands', (t) => {
+  const srcRel = 'tools/demo/src/app.ts';
+  const psPayload = (cwd: string, command: string): string =>
+    j({ hook_event_name: 'PreToolUse', session_id: 'cc-1', cwd, tool_name: 'PowerShell', tool_input: { command } });
+
+  const obsRoot = makeRepo(t, { gateModes: modeJson('observe'), branch: 'feature/ps-obs' });
+  assertAllowed(runMain(['--via', 'claude'], psPayload(obsRoot, `echo x > ${srcRel}`)), 'observe PowerShell write');
+  const obsLog = readLog(obsRoot);
+  assert.equal(obsLog.length, 1, 'observe PowerShell write must be logged');
+  assert.deepEqual([obsLog[0].mode, obsLog[0].decision, obsLog[0].path], ['observe', 'allow', srcRel]);
+
+  const enfRoot = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/ps-enf' });
+  assertDenied(runMain(['--via', 'claude'], psPayload(enfRoot, `echo x > ${srcRel}`)), false, srcRel, 'enforce PowerShell write');
+  const enfLog = readLog(enfRoot);
+  assert.equal(enfLog.length, 1);
+  assert.deepEqual([enfLog[0].mode, enfLog[0].decision, enfLog[0].path], ['enforce', 'deny', srcRel]);
+
+  assertAllowed(runMain(['--via', 'claude'], psPayload(enfRoot, `cat ${srcRel}`)), 'enforce PowerShell read-only');
+  assert.equal(readLog(enfRoot).length, 1, 'read-only PowerShell command must not log');
+});
