@@ -143,7 +143,6 @@ const UTF8 = new TextEncoder();
 const [HEX32_RE, DATE_RE, OS_REL_RE, FRAME_REL_RE] = [/^[0-9a-f]{32}$/, /^(\d{4})-(\d{2})-(\d{2})$/, /^[0-9A-Za-z._-]{1,32}$/, /^[A-Za-z0-9._/-]+:\d+:\d+$/];
 const SEMVER_RE =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
-const STACK_LINE_RE = /^\s*at\s+(?:.*?\()?(.*?):(\d+):(\d+)\)?\s*$/;
 const [MS_PER_DAY, MAX_COLLISION_ATTEMPTS, MAX_FRAMES] = [86_400_000, 10_000, 16];
 const [PLATFORMS, ARCHES, LOCATOR_KINDS] = [wordSet('darwin win32 linux'), wordSet('arm64 x64 ia32 arm'), wordSet('line sqlite-row sqlite-kv file json')];
 const [ALL_PROC_SET, RELAY_KEYS] = [new Set<string>(ALL), wordSet('v ts level sev proc pid run job event attrs')];
@@ -336,6 +335,20 @@ function relativizeFrameFile(rawFile: string, codeRoot: string | undefined): str
   const posixRel = rel.replaceAll('\\', '/');
   return rel && !rel.startsWith('..') && !path.isAbsolute(rel) && /^[A-Za-z0-9._/-]+$/.test(posixRel) && !posixRel.split('/').includes('..') ? posixRel : null;
 }
+function parseStackLine(raw: string): [string, string, string] | null {
+  const s = raw.trim();
+  if (!s.startsWith('at ')) return null;
+  let body = s.slice(3).trim();
+  const open = body.lastIndexOf('(');
+  if (open !== -1 && body.endsWith(')')) body = body.slice(open + 1, -1);
+  const c2 = body.lastIndexOf(':');
+  if (c2 <= 0) return null;
+  const col = body.slice(c2 + 1);
+  const c1 = body.lastIndexOf(':', c2 - 1);
+  if (c1 <= 0) return null;
+  const [file, line] = [body.slice(0, c1), body.slice(c1 + 1, c2)];
+  return file.length > 0 && /^\d+$/.test(line) && /^\d+$/.test(col) ? [file, line, col] : null;
+}
 /** Sanitizes an unknown error into allow-listed RFC-0013 error metadata and relative stack frames with zero message or raw path text (REQ-SEC-527, REQ-SEC-048). @pre `err` is any thrown value; optional `codeRoot` is the application code root directory.
  * @post Returns `{ error, frames? }` holding only allow-listed `class`, `code`, `syscall`, integer `errno`, and at most 16 relative or `<external>` frames. @undefinedBehaviour None; unknown classes collapse to `'Error'` and messages/external paths are stripped. */
 export function sanitizeLogError(err: unknown, codeRoot?: string): SanitizedLogError {
@@ -348,10 +361,10 @@ export function sanitizeLogError(err: unknown, codeRoot?: string): SanitizedLogE
   const frames: string[] = [];
   for (const line of (typeof obj?.stack === 'string' ? obj.stack : '').split(/\r?\n/)) {
     if (frames.length >= MAX_FRAMES) break;
-    const m = STACK_LINE_RE.exec(line);
-    if (!m?.[1]) continue;
-    const rel = relativizeFrameFile(m[1], codeRoot);
-    frames.push(rel !== null ? `${rel}:${m[2]}:${m[3]}` : '<external>');
+    const parsed = parseStackLine(line);
+    if (!parsed) continue;
+    const rel = relativizeFrameFile(parsed[0], codeRoot);
+    frames.push(rel !== null ? `${rel}:${parsed[1]}:${parsed[2]}` : '<external>');
   }
   return frames.length > 0 ? { error, frames } : { error };
 }
