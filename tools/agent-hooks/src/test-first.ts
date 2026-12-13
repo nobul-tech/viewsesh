@@ -279,7 +279,7 @@ export function runTestFirst(stdin: string, env: Record<string, string | undefin
     const [toolName, ta] = [isAgy ? str(tc.name) : str(raw.tool_name) || str(raw.toolName), isAgy ? rec(tc.args) : rec(raw.tool_input ?? raw.toolInput)];
     const base = str(raw.cwd) || str(raw.workspaceRoot) || ws0 || env.CLAUDE_PROJECT_DIR || env.CURSOR_PROJECT_DIR || process.cwd();
     const root = findRepoRoot(base);
-    const isShell = /^(?:Bash|Shell|run_terminal_command|run_command)$/.test(toolName) || event === 'beforeShellExecution';
+    const isShell = /^(?:Bash|PowerShell|Shell|run_terminal_command|run_command)$/.test(toolName) || event === 'beforeShellExecution';
     const isFile = /^(?:Write|Edit|MultiEdit|write_file|edit_file)$/.test(toolName);
     const rawArg = isShell ? str(ta.CommandLine) || str(ta.command) || str(raw.command) : str(ta.Path) || str(ta.path) || str(ta.file_path) || str(ta.filePath);
     const target = isShell ? targetFromCommand(rawArg, base, root) : isFile ? firstSource([rawArg], base, root, toolName) : null;

@@ -204,8 +204,11 @@ Modes (exactly one):
   --tree [--ref <rev>]   every file of a revision, default HEAD
   --hook                 agent hook: Claude Code or Cursor PreToolUse JSON
                          on stdin; blocks with exit 2 (REQ-HRN-007)
-  --via agy              Antigravity PreToolUse hook mode: exit 0 with
-                         {"decision":"deny","reason":"..."} (REQ-HRN-273, 274)
+  --via claude|cursor|agy
+                         harness mode for --hook: claude steps aside on Cursor
+                         payloads (REQ-HRN-025), cursor enforces on Cursor and
+                         agent CLI payloads, and agy emits Antigravity protojson
+                         with exit 0 (REQ-HRN-273, 274)
 
 Options:
   --counts               print one "<rule> <count> <file>" line per rule and
@@ -1227,9 +1230,10 @@ export function runHook(stdin: string, env: Record<string, string | undefined>, 
     for (const k of ['content', 'new_string', 'newString', 'contents']) if (typeof t[k] === 'string') parts.push(t[k] as string);
     if (Array.isArray(t.edits)) {
       for (const e of t.edits) {
-        if (e !== null && typeof e === 'object' && typeof (e as { new_string?: unknown }).new_string === 'string') {
-          parts.push((e as { new_string: string }).new_string);
-        }
+        if (e === null || typeof e !== 'object') continue;
+        const item = e as { new_string?: unknown; newString?: unknown };
+        if (typeof item.new_string === 'string') parts.push(item.new_string);
+        if (typeof item.newString === 'string') parts.push(item.newString);
       }
     }
     const wsFirst = Array.isArray(raw.workspace_roots) && typeof raw.workspace_roots[0] === 'string' ? raw.workspace_roots[0] : '';
@@ -1281,7 +1285,7 @@ export function runAgyHook(stdin: string, env: Record<string, string | undefined
     const t = input.toolArgs;
     const parts: string[] = [];
     const wholeFile = (typeof t.Content === 'string' && t.Append !== true) || typeof t.content === 'string' || typeof t.contents === 'string';
-    for (const k of ['Content', 'Replacement', 'content', 'new_string', 'contents']) {
+    for (const k of ['Content', 'Replacement', 'content', 'new_string', 'newString', 'contents']) {
       if (typeof t[k] === 'string') parts.push(t[k] as string);
     }
     for (const listKey of ['Edits', 'edits']) {
@@ -1289,9 +1293,10 @@ export function runAgyHook(stdin: string, env: Record<string, string | undefined
       if (!Array.isArray(edits)) continue;
       for (const e of edits) {
         if (e === null || typeof e !== 'object') continue;
-        const item = e as { Replacement?: unknown; new_string?: unknown };
+        const item = e as { Replacement?: unknown; new_string?: unknown; newString?: unknown };
         if (typeof item.Replacement === 'string') parts.push(item.Replacement);
         if (typeof item.new_string === 'string') parts.push(item.new_string);
+        if (typeof item.newString === 'string') parts.push(item.newString);
       }
     }
     const base = input.cwd !== '' ? input.cwd : (env.CLAUDE_PROJECT_DIR ?? process.cwd());
