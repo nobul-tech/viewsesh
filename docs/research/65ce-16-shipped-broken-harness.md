@@ -14,6 +14,11 @@ proposed requirements belongs to the missions that follow the commander's
 choice. **Audience**: The commander, who decides which proposals to adopt,
 and the missions that build them.
 
+v1.1 (2026-12-13): doc review 65ce-16-1-docrev-note checked fifteen cited
+facts against their PRs, commits, code, runs and transcripts, gave the macOS
+run after #91 its times (section 7), noted that `aaaa111` first appeared
+in #91's tests (section 9) and named the mission brief (sections 3 and 9).
+
 v1.0 (2026-12-13), mission 65ce-16-rca-shipped-broken-harness, delegated by
 Session Commander 65ce, using the `/investigate` method (timeline, five
 whys, Swiss cheese layers, barrier analysis). No independent verifier: the
@@ -103,11 +108,12 @@ to rca and suggest prevention".
 | 3 | The status writer dropped runs whose raw `--version` line failed `V_RE` | REQ-HRN-239 (record the installed version), REQ-HRN-241 (the writer reports every harness's run) | Due decisions and status rows with injected versions such as `'1.0'` and `'2.1.340'` | `claude --version` prints `2.1.346 (Claude Code)` and `agent --version` a line with spaces and brackets; the writer refused them with no message, so the 22:30Z run published antigravity only (#149) | #149 |
 | 4 | The live runner never parses stream-json | REQ-HRN-225 (run each harness in print mode and record the sign-in), REQ-HRN-216 and 224 (record cost and tokens), REQ-HRN-245 and 246 (profile probes) | A fake `okRunner` returns already-parsed `instructionsLoaded`, `subagentHookLogged`, `costUsd: 0.01` and `totalTokens: 250`; the REQ-HRN-225 test checks how the arguments are built | `defRunner` (`live.ts` lines 98 to 103) returns only the exit code, stdout and stderr, so every run reads $0 and 0 tokens and every Claude Code area-rule and subagent probe fails whatever the harness does | mission 65ce-20 (running) |
 
-On defect 4, the brief's "REQ-HRN-225, 245 and 246 are untested in `trace`"
-is partly right: `docs/traceability.md` lists REQ-HRN-245 and 246 as untested
-(lines 974 and 975), but lists REQ-HRN-225 as tested by `live.test.ts`
-(line 252), because one test names it. That test proves only the invocation
-clause, so `trace` counts a requirement as tested when one clause is.
+On defect 4, the mission brief's "REQ-HRN-225, 245 and 246 are untested in
+`trace`" is partly right: `docs/traceability.md` lists REQ-HRN-245 and 246
+as untested (lines 974 and 975), but lists REQ-HRN-225 as tested by
+`live.test.ts` (line 252), because one test names it. That test proves only
+the invocation clause, so `trace` counts a requirement as tested when one
+clause is.
 F-HRN-210 and F-HRN-220, which hold these requirements, are correctly
 `failing`; the scheduler that runs them, F-HRN-238, has been `passing` since
 pull request #126.
@@ -327,7 +333,7 @@ defect before it reached a run, or caught it at once?
 | --- | --- | --- | --- | --- |
 | E1 environment step | Yes: a self-test or kickstart before #91 merged shows `spawn sh ENOENT` | Partly: only if the evidence is a run under a real git hook | Yes, if the evidence includes the status comment | Yes: one `harness:live` run shows $0 and failing probes |
 | E2 `[environment]` tag | Yes: F-HRN-238 could not pass on text | No | Yes, with REQ-HRN-239 retagged | Yes: REQ-HRN-225 needs a real stream |
-| E3 self-test | Yes: macOS run after #91 (about 02:00Z) | No | No | No |
+| E3 self-test | Yes: the macOS run after #91 (01:46Z to 01:51Z, before the install) | No | No | No |
 | E4 smoke run and heartbeat | Yes: fails at install, 01:53Z; the heartbeat flags 18:17Z | No | No | No |
 | E5 default wiring | No | No | Yes: a contract test with real `--version` lines | Yes: the default runner against a recorded stream |
 | E6 isolation | No | Yes | No | No |
@@ -395,7 +401,7 @@ findings from an unparsed runner until mission 65ce-20 merges.
 
 The author re-checked, on 2026-12-13:
 
-- PR #91 introduced `harness:scheduled` (the brief's assumption): its
+- PR #91 introduced `harness:scheduled` (the mission brief's assumption): its
   branch is `feature/717a-22-harness-scheduled-and-gates` and its Review
   after lists `tools/harness-eval/src/scheduled.ts` as "absent -> v1".
   Verified.
@@ -413,7 +419,9 @@ The author re-checked, on 2026-12-13:
   (`okRunner`) and 115 to 128 (the REQ-HRN-225 test). Verified.
 - `docs/traceability.md` lines 252, 974 and 975; F-HRN-238 `failing` from
   `7d7e525` to `7ebe96d` and `passing` from `bff7279` (#126). Verified.
-- `git log -S aaaa111`: the fixture arrived in #93 (`f899bc4`). Verified.
+- `git log -S aaaa111`: the `session-context` fixture arrived in #93
+  (`f899bc4`); the same commit value first appeared in #91's `scheduled`
+  and `status` tests. Verified.
 - 65ce L7 (session-start report with the refresh command) and L5383 (the
   delegate's finding). Verified.
 - Not verified: whether Ubuntu runners provide `/usr/bin/sh` (section 5);
