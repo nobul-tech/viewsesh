@@ -121,7 +121,7 @@ export const STRINGS = deepFreeze({
 export const FIRST_RUN_NOTICES: readonly FirstRunNotice[] = deepFreeze([
   {
     id: 'retention',
-    text: 'Agent harnesses delete local sessions on their own. Claude Code deletes them after 30 days by default through its cleanupPeriodDays setting; sessions started or continued in Claude Desktop or Cowork are exempt by default. For Cursor agent CLI, Antigravity and Codex CLI the retention is unknown. The Preserving agent sessions document explains how to keep them.',
+    text: 'Some agent harnesses delete local sessions on their own. Claude Code deletes them after 30 days by default through its cleanupPeriodDays setting; sessions started or continued in Claude Desktop or Cowork are exempt by default. For Cursor agent CLI, Antigravity and Codex CLI the retention is unknown. The Preserving agent sessions document explains how to keep them.',
   },
   { id: 'unencrypted', text: 'The library is unencrypted and may be backed up by the operating system.' },
   {
@@ -140,7 +140,7 @@ export const FIRST_RUN_NOTICES: readonly FirstRunNotice[] = deepFreeze([
   },
   {
     id: 'updates',
-    text: 'viewsesh checks GitHub for updates. Each check shows GitHub your IP address, the time and that a copy of viewsesh is checking; a download also shows the new version, platform and architecture. To turn checks off, choose Settings > Updates > Off.',
+    text: 'viewsesh checks GitHub for updates. Each check shows GitHub your IP address, the time and that a copy of viewsesh is checking; a download also shows the new version, platform, architecture and install route. To turn checks off, choose Settings > Updates > Off.',
   },
 ]);
 

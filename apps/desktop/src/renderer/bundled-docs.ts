@@ -23,7 +23,7 @@ export const BUNDLED_DOCUMENTS: Readonly<Record<BundledDocId, BundledDocRecord>>
     'preserving-agent-sessions',
     STRINGS.docs.preserving,
     '<h1>Preserving agent sessions</h1><p><strong>Stand-in summary.</strong> The full document ships in a later version.</p>' +
-      '<p>Agent harnesses delete local transcripts on their own. Claude Code deletes them after 30 days by default through its <code>cleanupPeriodDays</code> setting.</p>' +
+      '<p>Some agent harnesses delete local transcripts on their own. Claude Code deletes them after 30 days by default through its <code>cleanupPeriodDays</code> setting.</p>' +
       '<h2>Keeping them</h2><ul><li>Change the harness retention setting yourself.</li><li>Add the sessions to a viewsesh library before the harness deletes them.</li></ul>' +
       '<p>viewsesh reads and changes no harness setting.</p>',
   ),

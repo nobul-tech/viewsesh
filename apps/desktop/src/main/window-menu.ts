@@ -5,7 +5,7 @@ import path from 'node:path';
 import { parseLogFileName } from '@viewsesh/core/logging';
 import { type BuildFlavour, type Platform, PRODUCT_NAME } from '@viewsesh/core/paths';
 import { isMarkedCodePoint } from '@viewsesh/core/render';
-import { COMMAND_TABLE, type CommandEntry, type MenuPlace } from '../shared/commands.ts';
+import { COMMAND_TABLE, type CommandContext, type CommandEntry, isCommandEnabled, type MenuPlace } from '../shared/commands.ts';
 import { APPEARANCE_VALUES, type AppearanceSetting, type WindowType, ZOOM_STEPS, type ZoomStep } from '../shared/ipc-contracts.ts';
 
 export const HARDENED_WEB_PREFERENCES = Object.freeze({
@@ -35,6 +35,7 @@ export type MenuItemSpec = Readonly<{
   type?: 'normal' | 'separator' | 'checkbox';
   accelerator?: string;
   checked?: boolean;
+  enabled?: boolean;
   click?: () => void;
   submenu?: readonly MenuItemSpec[];
 }>;
@@ -51,7 +52,17 @@ export type BuildMenuOptions = Readonly<{
   shell: ShellLike;
   getLogDirectory: () => string;
   listDir?: (dir: string) => readonly string[];
+  context?: CommandContext;
 }>;
+/** Nothing open, indexing not paused, semantic search unavailable: the menu's state before the renderer reports one (REQ-UI-212). */
+const NOTHING_OPEN: CommandContext = Object.freeze({
+  libraryOpen: false,
+  sessionOpen: false,
+  recordActive: false,
+  searchResultOpen: false,
+  indexingPaused: false,
+  semanticAvailable: false,
+});
 
 /** Builds BrowserWindow options with non-overridable hardened `webPreferences` (REQ-SEC-001, REQ-UI-213). @pre `preloadPath` string. @post Locks isolation/sandbox/no-Node/no-spellcheck and `autoHideMenuBar: false`. @undefinedBehaviour None. */
 export function createBrowserWindowOptions(preloadPath: string, _windowType: WindowType, overrides?: Readonly<Record<string, unknown>>) {
@@ -105,7 +116,7 @@ const ROLE_COMMANDS: Readonly<Record<string, string>> = { 'file.close-window': '
 
 /** Builds the RFC-0011 application menu from `COMMAND_TABLE`, omitting forbidden release roles and limiting `shell` solely to Help > Show Logs Folder (REQ-SEC-350, 353, REQ-UI-212, 213). @pre Valid options. @post Complete OS menu template. @undefinedBehaviour None. */
 export function buildApplicationMenuTemplate(options: BuildMenuOptions): readonly MenuItemSpec[] {
-  const { platform, onCommand, shell, getLogDirectory, listDir } = options;
+  const { platform, onCommand, shell, getLogDirectory, listDir, context = NOTHING_OPEN } = options;
   const [isMac, sep]: [boolean, MenuItemSpec] = [platform === 'darwin', { type: 'separator' }];
   const roles = (names: string): MenuItemSpec[] => names.split(' ').map((role) => ({ role }));
   const top = (label: string, submenu: readonly MenuItemSpec[], role?: string): MenuItemSpec => ({
@@ -117,12 +128,13 @@ export function buildApplicationMenuTemplate(options: BuildMenuOptions): readonl
     const newest = findNewestLogFile(getLogDirectory(), listDir);
     if (newest) shell.showItemInFolder(newest);
   };
-  const item = ({ id, label, keys }: CommandEntry): MenuItemSpec => {
+  const item = (entry: CommandEntry): MenuItemSpec => {
+    const { id, label, keys } = entry;
     const [role, acc] = [ROLE_COMMANDS[id], keys[platform][0]];
     if (role) return { id, label, role };
     if (id === 'help.show-logs-folder') return { id, label, click: showLogs };
     if (id === 'help.verbose-logging') return { id, label, type: 'checkbox', checked: false, click: () => onCommand(id) };
-    return { id, label, ...(acc ? { accelerator: acc } : {}), click: () => onCommand(id) };
+    return { id, label, ...(acc ? { accelerator: acc } : {}), enabled: isCommandEnabled(entry, context), click: () => onCommand(id) };
   };
   const place = (p: MenuPlace): MenuItemSpec[] => COMMAND_TABLE.filter((e) => e.menu?.[platform] === p).map(item);
   const [view, appMenu] = [place('view'), place('app').filter((i) => i.role !== 'quit')];

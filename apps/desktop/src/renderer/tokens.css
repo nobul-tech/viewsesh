@@ -162,8 +162,8 @@ select {
     --vs-focus-color: Highlight;
   }
 
-  .vs-band,
-  .vs-gutter {
+  .vs-chrome-band,
+  .vs-chrome-gutter {
     border: 1px solid CanvasText;
   }
 
@@ -188,7 +188,7 @@ select {
     display: none;
   }
 
-  .vs-band {
+  .vs-chrome-band {
     max-height: 33.333vh;
     overflow-y: auto;
     flex-wrap: wrap;

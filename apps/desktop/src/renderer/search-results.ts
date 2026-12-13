@@ -1,4 +1,4 @@
-// Search result view model and its one replaceable presentation component, with no ranking number in either (RFC-0011 REQ-UI-240 to 242; RFC-0012 REQ-SRC-010, 017, 018, 031, 153, 154, 337, 338, 339, 343).
+// Search result view model and its one replaceable presentation component, with no score in either (RFC-0011 REQ-UI-240 to 242; RFC-0012 REQ-SRC-010, 017, 018, 031, 153, 154, 337, 338, 339, 343).
 import type { SearchSnippet } from '@viewsesh/core/search-query';
 import { createElement as el, type ReactElement, type ReactNode } from 'react';
 import { decodeRecordBytes } from './render-value.ts';
@@ -54,13 +54,14 @@ export function selectApplicableLateModel(active: SearchResultModelView, incomin
   return incoming && incoming.requestId === active.requestId ? incoming : null;
 }
 
-/** One result as an option: REQ-SRC-010's fields, one text label per method and the snippet in a `lang=""` element (REQ-UI-241, REQ-SRC-153). @pre A result. @post A `role="option"` item holding no ranking number. @undefinedBehaviour None. */
+/** One result as an option: its place ("7."), REQ-SRC-010's fields, one text label per method and the snippet in a `lang=""` element (REQ-UI-241, REQ-SRC-153). @pre A result. @post A `role="option"` item holding no score. @undefinedBehaviour None. */
 function resultItem(r: SearchResultView): ReactElement {
   const { text, truncatedStart, truncatedEnd } = r.snippet;
   return el(
     'li',
     { key: `${r.place}:${r.recordRef.rowHash}`, role: 'option', 'aria-selected': false, className: 'vs-result' },
     ...spaced([
+      el('span', { key: 'p', className: 'vs-result-place' }, `${r.place}.`),
       el('span', { key: 'h', className: 'vs-result-harness' }, r.harness),
       r.nativeSessionId === null
         ? el('span', { key: 's', className: 'vs-result-session' }, STRINGS.search.noSession)
@@ -79,7 +80,7 @@ function resultItem(r: SearchResultView): ReactElement {
 const groupItem = (name: string, results: readonly SearchResultView[]): ReactElement =>
   el('li', { key: name, role: 'group', 'aria-label': name }, el('h3', null, name), el('ul', { role: 'presentation' }, results.map(resultItem)));
 
-/** v0.1's layout: status line, late-results and Back buttons, one list box in model order (REQ-UI-240 to 242, REQ-SRC-017, 018, 154). @pre A result model. @post Markup with no ranking number. @undefinedBehaviour None. */
+/** v0.1's layout: status line, late-results and Back buttons, one list box in model order (REQ-UI-240 to 242, REQ-SRC-017, 018, 154). @pre A result model. @post Markup with no score. @undefinedBehaviour None. */
 export function DefaultSearchResultsPresentation(props: SearchResultsPresentationProps): ReactElement {
   const { model, completed, previous, onShowCompleted, onBack } = props;
   const methods = ranMethods(model);
