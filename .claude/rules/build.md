@@ -7,9 +7,11 @@ paths:
   - "packages/*/CLAUDE.md"
   - "packages/core/src/index.ts"
   - "biome.jsonc"
+  - "lefthook.yml"
   - "tsconfig.base.json"
   - "scripts/**"
   - ".github/**"
+  - "tools/build-info/**"
   - "tools/ci/**"
   - "tools/repo-check/**"
   - "tools/repo-settings/**"
@@ -23,13 +25,15 @@ paths:
 # Build, release, and CI
 
 Read `rfcs/0008-repository-build-release.md` (`REQ-BLD-001` to `104`, `110` to
-`127`) before editing root or package configuration, workflows, or repository
+`136`) before editing root or package configuration, workflows, or repository
 tools. Check principles `P13`, `P14`, and `P18` plus decisions `D7141-058`,
-`070`, `094`, `095`, `103`, `D40ff-002`, `009`, `D717a-002`, and `D717a-004`.
+`070`, `094`, `095`, `103`, `156`, `D40ff-002`, `009`, `D717a-002`, `004`, and
+`012` to `016`.
 
-- `BLD-1` (`REQ-SEC-151`): Pin dependencies, tool binaries, and Actions by
-  exact version or full commit SHA (`REQ-SEC-152`, `REQ-BLD-087`, `088`), with
-  a tool-evaluation record on every dependency PR.
+- `BLD-1` (`REQ-SEC-166`): Pin dependencies, tool binaries, and Actions by
+  exact version or full commit SHA (`REQ-SEC-152`, `REQ-BLD-130`, `131`),
+  mapping every approved package and pin to its tool-evaluation record in
+  `.github/tool-pins.json` (`REQ-BLD-132`).
 - `BLD-2` (`REQ-BLD-076`): Keep scripts in TypeScript executed by Node, using
   `.sh`/`.ps1` twins strictly for bootstrap (`D7141-035`, `D7141-083`).
 - `BLD-3` (`REQ-HRN-102`): Land every PR as one attested squash commit via

@@ -87,7 +87,7 @@
 | `app-security` | `SEC-2` | `REQ-SEC-001` | untested | Launch every Electron window with context isolation and sandbox enabled, Node integration off, and navigation blocked. |
 | `app-security` | `SEC-3` | `REQ-SEC-002` | untested | Validate every IPC sender origin, allow-listed channel, and payload schema, passing file paths only as single-use tokens outside drop resolution. |
 | `app-security` | `SEC-4` | `review` | review | Review every main-process and preload change as a tier-3 security boundary against RFC-0004 threats. |
-| `build` | `BLD-1` | `REQ-SEC-151` | untested | Keep every package, toolchain, and GitHub Action pin exact and at least 30 days old unless citing a security advisory. |
+| `build` | `BLD-1` | `REQ-SEC-166` | untested | Keep every package, toolchain, and GitHub Action pin exact and at least 30 days old unless citing a security advisory. |
 | `build` | `BLD-2` | `REQ-BLD-076` | untested | Write repository and product code in TypeScript run by Node, restricting other languages to RFC-0008 exceptions. |
 | `build` | `BLD-3` | `REQ-HRN-102` | passing | Squash-merge every pull request with valid RFC-0007 attestation trailers verified by attest check-commit on main. |
 | `build` | `BLD-4` | `REQ-BLD-116` | passing | Enforce release, branch, and environment restrictions through server-side rulesets and token RBAC rather than harness denies. |

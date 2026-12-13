@@ -35,6 +35,7 @@ const REQ_095 = 'REQ-BLD-095';
 const REQ_113 = 'REQ-BLD-113';
 const REQ_114 = 'REQ-BLD-114';
 const REQ_115 = 'REQ-BLD-115';
+const REQ_119 = 'REQ-BLD-119';
 const REQ_SEC_152 = 'REQ-SEC-152';
 const REQ_SEC_160 = 'REQ-SEC-160';
 const REQ_SEC_161 = 'REQ-SEC-161';
@@ -111,6 +112,7 @@ const CONTRACT_SCRIPTS: ReadonlySet<string> = new Set([
   'trace',
   'features:check',
   'build',
+  'build-info',
   'package',
   'repo:settings',
   'attest',
@@ -173,6 +175,21 @@ const EXPRESSION = /\$\{\{[\s\S]*?\}\}/;
 
 /** A full 40-character lowercase hex commit SHA pin on a remote Action `uses` (REQ-SEC-152). */
 const FULL_SHA = /@[0-9a-f]{40}$/;
+
+const APPLE_SIGN_REMEDIATION = 'remove it and sign macOS releases locally via npm run release:sign -- <tag>';
+
+const APPLE_SECRET_RE =
+  /\bsecrets\s*(?:\.|\[['"])\s*(?:APPLE_(?:CERT|SIGN|ID|APP_SPECIFIC|API|TEAM|NOTAR|P12|KEY|PASSWORD)|DEVELOPER_ID|NOTAR(?:Y|IZ)|MACOS_(?:SIGN|CERT|KEY|P12|NOTAR)|CSC_(?:LINK|KEY_PASSWORD))[A-Z0-9_]*/i;
+
+const APPLE_FORBIDDEN_COMMANDS: readonly [RegExp, string][] = [
+  [/\bxcrun\s+notarytool\b/, 'command xcrun notarytool'],
+  [/\bxcrun\s+stapler\s+staple\b/, 'command xcrun stapler staple'],
+  [/\bsecurity\s+import\b/, 'command security import'],
+  [/\bsecurity\s+create-keychain\b/, 'command security create-keychain'],
+  [/\bsecurity\s+unlock-keychain\b/, 'command security unlock-keychain'],
+  [/\bosxSign\b/, 'option osxSign'],
+  [/\bosxNotarize\b/, 'option osxNotarize'],
+];
 
 /** Runner label patterns and the platform key of each (contract 3.2). */
 const RUNNER_PLATFORMS: readonly [RegExp, string][] = [
@@ -270,6 +287,39 @@ function actionFiles(root: string): string[] {
   return files;
 }
 
+function hasNonAdHocCodesign(line: string): boolean {
+  const match = /\bcodesign\b/.exec(line);
+  if (match === null) return false;
+  const tail = line.slice(match.index + match[0].length);
+  for (const sign of tail.matchAll(/(?:--sign(?:=|\s+)|-[A-Za-z]*s\s+)(?:"([^"]*)"|'([^']*)'|(\S+))/g)) {
+    const identity = sign[1] ?? sign[2] ?? sign[3] ?? '';
+    if (identity !== '-') return true;
+  }
+  return false;
+}
+
+/** REQ-BLD-119: no workflow or composite action holds Apple signing secrets or commands. */
+function checkAppleSigning(run: Run, rel: string, text: string): void {
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const trimmed = lines[i].trim();
+    if (trimmed === '' || trimmed.startsWith('#')) continue;
+    const lineNum = i + 1;
+    const secret = APPLE_SECRET_RE.exec(trimmed);
+    if (secret !== null) {
+      report(run, REQ_119, rel, `${rel}: line ${lineNum}: forbidden Apple signing secret reference ${secret[0]}; ${APPLE_SIGN_REMEDIATION}`);
+    }
+    for (const [pattern, label] of APPLE_FORBIDDEN_COMMANDS) {
+      if (pattern.test(trimmed)) {
+        report(run, REQ_119, rel, `${rel}: line ${lineNum}: forbidden Apple signing/notarization ${label}; ${APPLE_SIGN_REMEDIATION}`);
+      }
+    }
+    if (hasNonAdHocCodesign(trimmed)) {
+      report(run, REQ_119, rel, `${rel}: line ${lineNum}: forbidden non-ad-hoc codesign signing; ${APPLE_SIGN_REMEDIATION}`);
+    }
+  }
+}
+
 /** The parsed YAML file `rel`; undefined (after one REQ-BLD-030 finding) when it does not parse. */
 function readYaml(run: Run, rel: string): Parsed | undefined {
   const text = readText(run, rel) ?? '';
@@ -280,6 +330,7 @@ function readYaml(run: Run, rel: string): Parsed | undefined {
     report(run, REQ_030, rel, `${rel}: YAML error ${error.code}: ${error.message.split('\n')[0]}`);
     return undefined;
   }
+  checkAppleSigning(run, rel, text);
   const value: unknown = doc.toJS();
   return { rel, value: isObject(value) ? value : {} };
 }

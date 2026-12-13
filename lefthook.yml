@@ -1,0 +1,15 @@
+# Git hooks managed by lefthook@2.2.1 (D7141-063; REQ-HRN-017, REQ-SEC-154).
+# Configuration avoids stage_fixed and quoted {staged_files} per
+# docs/engineering/tool-evaluations/lefthook.md and invokes npm scripts directly.
+
+pre-commit:
+  jobs:
+    - name: corpus-guard
+      run: npm run guard -- --staged
+    - name: secret-scan
+      run: npm run secret-scan
+
+pre-push:
+  jobs:
+    - name: check
+      run: npm run check
