@@ -18,6 +18,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { cleanGitEnv } from '../src/agy-hook.ts';
 import { parseTrailers } from '../src/attest/trailers.ts';
 import { buildSquash, checkCommitCount, type PrCommit, type PrView, type SquashOptions } from '../src/attest/squash.ts';
 import { runAttest, type AttestIo, type ProcResult } from '../src/attest/cli.ts';
@@ -451,7 +452,7 @@ interface Run {
 }
 
 function cli(args: string[], cwd = os.tmpdir()): Run {
-  const r = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [CLI, ...args], { cwd, env: cleanGitEnv(), encoding: 'utf8' });
   return { status: r.status, stdout: r.stdout ?? '', out: (r.stdout ?? '') + (r.stderr ?? '') };
 }
 
@@ -667,7 +668,7 @@ test('REQ-HRN-100 squash-body exits 3 outside a git repository without --bots', 
   const r = spawnSync(process.execPath, [CLI, 'squash-body', '42', '--body-file', f.bodyFile, '--pr-json', f.prJson], {
     cwd: f.dir,
     encoding: 'utf8',
-    env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(f.dir) },
+    env: { ...cleanGitEnv(), GIT_CEILING_DIRECTORIES: path.dirname(f.dir) },
   });
   assert.equal(r.status, 3, (r.stdout ?? '') + (r.stderr ?? ''));
   assert.ok(!fs.existsSync(f.bodyFile));

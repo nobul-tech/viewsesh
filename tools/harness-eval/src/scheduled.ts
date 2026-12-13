@@ -46,7 +46,7 @@ const PFX_ART = 'agents/ .claude/ .cursor/ .agents/ tools/agent-hooks/ tools/age
 const USAGE = 'Usage: harness:scheduled [--print-launchd [--at HH:MM]] [--dry-run] [--model <id>] [--models <path>] [--root <dir>] [-h]\n';
 const xml = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
 
-const CLEAN_GIT_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+const CLEAN_GIT_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
 export const gitRun = (repoRoot: string, args: string[]) => {
   const r = spawnSync('git', ['-C', repoRoot, ...args], { env: CLEAN_GIT_ENV, encoding: 'utf8' });
   return { ok: r.error === undefined && r.status === 0, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() || r.error?.message || '' };

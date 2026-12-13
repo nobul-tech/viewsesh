@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import { cleanGitEnv } from '../src/agy-hook.ts';
 import { main } from '../src/session-context.ts';
 
 const EMAIL = 'alice.smith' + '@' + 'corp-mail.io';
@@ -18,7 +19,7 @@ const FIXED_PATHS =
 function setupRepo(t: { after: (fn: () => void) => void }, prefix: string, files: Record<string, string>): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  execFileSync('git', ['init', '-b', 'main'], { cwd: dir, stdio: 'ignore' });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: dir, env: cleanGitEnv(), stdio: 'ignore' });
   for (const [rel, body] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     fs.writeFileSync(path.join(dir, rel), body);
@@ -71,7 +72,7 @@ test('REQ-HRN-256 REQ-HRN-026 REQ-HRN-044 session-context Cursor sessionStart em
   assert.ok(ctx.includes('code-agent') && ctx.includes('agents/profiles/code-agent.md') && ctx.includes('12,345'));
   assert.ok(ctx.includes('doc-reviewer') && ctx.includes('agents/profiles/doc-reviewer.md') && ctx.includes('9,876'));
   assert.ok(!res.stdout.includes(EMAIL) && !res.stderr.includes(EMAIL));
-  const commonDir = path.resolve(root, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: root, encoding: 'utf8' }).trim());
+  const commonDir = path.resolve(root, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: root, env: cleanGitEnv(), encoding: 'utf8' }).trim());
   const attPath = path.join(commonDir, 'agent-attestation', 'cur-1.json');
   assert.ok(fs.existsSync(attPath) && !fs.readFileSync(attPath, 'utf8').includes(EMAIL));
 
@@ -124,7 +125,7 @@ test('REQ-HRN-279 REQ-HRN-012 REQ-HRN-044 session-context --via agy subagent inj
 
 test('REQ-HRN-244 session-context prints offline harness status from status.json for absent, fresh, and stale snapshots within 10,000 chars', (t) => {
   const root = setupRepo(t, 'sc-hstat-', { 'docs/features.json': '{"features":[]}' });
-  const commonDir = path.resolve(root, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: root, encoding: 'utf8' }).trim());
+  const commonDir = path.resolve(root, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: root, env: cleanGitEnv(), encoding: 'utf8' }).trim());
   const statusPath = path.join(commonDir, 'viewsesh', 'harness-eval', 'status.json');
   const dayMs = 86_400_000;
 

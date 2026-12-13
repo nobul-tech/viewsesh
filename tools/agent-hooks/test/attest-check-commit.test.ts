@@ -19,6 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { cleanGitEnv } from '../src/agy-hook.ts';
 import { checkCommit, type CheckOptions } from '../src/attest/check-commit.ts';
 import { runAttest, type AttestIo, type ProcResult } from '../src/attest/cli.ts';
 import { parseAllTrailerBlocks } from '../src/attest/trailers.ts';
@@ -185,6 +186,7 @@ after(() => {
 function git(cwd: string, args: string[], input?: string): string {
   const r = spawnSync('git', ['-c', 'user.name=Fixture Committer', '-c', 'user.email=committer@example.com', '-c', 'commit.gpgsign=false', ...args], {
     cwd,
+    env: cleanGitEnv(),
     encoding: 'utf8',
     input,
   });
@@ -211,7 +213,7 @@ function botsFile(): string {
 }
 
 function check(cwd: string, args: string[]): Run {
-  const r = spawnSync(process.execPath, [CLI, 'check-commit', ...args], { cwd, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [CLI, 'check-commit', ...args], { cwd, env: cleanGitEnv(), encoding: 'utf8' });
   return { status: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') };
 }
 
@@ -282,7 +284,7 @@ function loginArgs(sha: string): string[] {
 }
 
 function realGitRun(args: string[], cwd: string): ProcResult {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const r = spawnSync('git', args, { cwd, env: cleanGitEnv(), encoding: 'utf8' });
   return { status: r.status ?? 1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 
@@ -492,7 +494,7 @@ test("REQ-HRN-101 runAttest check-commit reads the commit through its io's git a
     },
   });
   const realGit = (args: string[], cwd: string): ProcResult => {
-    const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+    const r = spawnSync('git', args, { cwd, env: cleanGitEnv(), encoding: 'utf8' });
     return { status: r.status ?? 1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
   };
   assert.equal(runAttest(['check-commit', sha, '--bots', fakeBots], io(realGit)), 0, err.join('\n'));

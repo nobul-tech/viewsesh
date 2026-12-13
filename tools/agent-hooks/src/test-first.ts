@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { type AgyHookResult, agyAllow, agyDeny, findRepoRoot, gitDir, parseJsonObject, sanitizeErrorMessage } from './agy-hook.ts';
+import { type AgyHookResult, agyAllow, agyDeny, cleanGitEnv, findRepoRoot, gitDir, parseJsonObject, sanitizeErrorMessage } from './agy-hook.ts';
 
 type GateMode = 'observe' | 'enforce';
 type Harness = 'agy' | 'claude' | 'cursor';
@@ -15,7 +15,7 @@ const SOURCE_FILE_RE = /^((?:packages|apps|tools)\/[^/]+)\/src\/.+/;
 type ShellTarget = { relPath: string; workspace: string; pattern: string };
 
 function gitOut(root: string, args: string[]): string | null {
-  const r = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+  const r = spawnSync('git', ['-C', root, ...args], { env: cleanGitEnv(), encoding: 'utf8' });
   if (r.error || r.status !== 0) return null;
   return r.stdout;
 }

@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import { cleanGitEnv } from '../src/agy-hook.ts';
 import { main as stopMain, runCheckOnStop } from '../src/check-on-stop.ts';
 
 const J = JSON.stringify;
@@ -16,7 +17,7 @@ const PLANTED_MAC_HOME = '/' + 'Users' + '/' + 'alice';
 function makeRepo(t: { after: (fn: () => void) => void }, prefix: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  execFileSync('git', ['init', '-b', 'main'], { cwd: dir, stdio: 'ignore' });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: dir, env: cleanGitEnv(), stdio: 'ignore' });
   return dir;
 }
 
