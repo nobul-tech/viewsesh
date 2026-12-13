@@ -13,10 +13,10 @@ Versions:
   D7141-056): supersedes REQ-HRN-204 with REQ-HRN-152, which raises the
   deterministic tier's always-loaded budget for Claude Code, Cursor and
   Antigravity from 24,000 to 36,000 characters under D65ce-011 (review
-  after: every context-size budget within 10% of its cap at `e3a9fdb` rises
-  by 50%), in step with RFC-0005 v1.15's REQ-HRN-289, which supersedes
-  REQ-HRN-275. Updates Motivation (D65ce-011), Requirements headroom (`153`
-  to `169`), "Actions" (the "Always-loaded text over budget" row cites
+  after), in step with RFC-0005 v1.15's REQ-HRN-289, which supersedes
+  REQ-HRN-275. Updates Motivation (D65ce-011), Requirements (headroom `153`
+  to `169`; the citations of REQ-HRN-010 and 256, read as REQ-HRN-290 and
+  291), "Actions" (the "Always-loaded text over budget" row cites
   REQ-HRN-152 and RFC-0005 REQ-HRN-289), "Must-fail proofs" (RFC-0005
   v1.15's 289 in place of 275), Design "Always-loaded text" (the `e3a9fdb`
   counts, the 36,000-character budget and D65ce-011's cost trade-off,
@@ -404,6 +404,10 @@ IDs are `REQ-HRN-150` to `169` and `200` to `249` (`200` to `249` full;
 tier" is the tests of the `tools/harness-eval` workspace and the
 generator's and hooks' tests that `npm run check` runs. "Harness
 artifacts" are the files listed in Design, "Harness artifacts".
+Since RFC-0005 v1.15, REQ-HRN-217's and 244's citation of RFC-0005
+REQ-HRN-010 reads as REQ-HRN-290, and REQ-HRN-245's of REQ-HRN-256 as
+REQ-HRN-291, which specify the same hook and block within 15,000
+characters; no requirement's meaning changes.
 
 ### Deterministic tier
 
@@ -971,7 +975,10 @@ Antigravity (root `CLAUDE.md` 559, `AGENTS.md` 8,527,
 14,875, `.agents/rules/design-principles.md` 14,876, matching Python's
 `len()`), 260, 39 and 597 characters under REQ-HRN-204's 24,000. D65ce-011
 raised the budget by half to 36,000 characters (REQ-HRN-152), which leaves
-12,260, 12,039 and 12,597 characters of room at that commit.
+12,260, 12,039 and 12,597 characters of room at that commit. With
+principles v1.42 (this pull request) the totals are 24,152, 24,373 and
+23,815 characters, 11,848, 11,627 and 12,185 under 36,000; the first two
+would have failed REQ-HRN-204's 24,000.
 
 On 2026-12-12, after principles v1.37 recorded D717a-001 to 007 and
 `npm run agents:sync` regenerated `.agents/rules/design-principles.md`,
@@ -998,12 +1005,10 @@ harnesses stood within 10% of it. A change that crosses the
 36,000-character budget follows the "Always-loaded text over budget" row
 of "Actions" (REQ-HRN-152, RFC-0005 REQ-HRN-289, D40ff-005, D40ff-008).
 
-Antigravity's 24,000-byte per-file truncation is the harness's own limit
-and stays as it is: RFC-0005 REQ-HRN-276 still fails any generated
-`.agents/rules/*.md` over 24,000 bytes (`.agents/rules/design-principles.md`
-held 14,876 bytes at `e3a9fdb`), and a file that crosses it takes the
-"Antigravity `.agents/rules/*.md` file over 24,000 bytes" row of "Actions",
-whatever the always-loaded total.
+Antigravity's 24,000-byte per-file limit stays, as the harness imposes it
+(RFC-0005 REQ-HRN-276, "Always-loaded text"); a file over it takes the
+"Antigravity `.agents/rules/*.md` file over 24,000 bytes" row of
+"Actions", whatever the always-loaded total.
 
 ### Live probes
 
@@ -1271,10 +1276,12 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
 ### Changes other documents need
 
 Made with v1.7 (mission 65ce-4-budgets-and-decisions, in the same pull
-request): `docs/decisions.md` (D65ce-011), `docs/design-principles.md`,
-[RFC-0005](0005-agent-harness.md) v1.15 (REQ-HRN-289 to 292), the
-deterministic tier's budget constant and its tests, `docs/features.json`
-(REQ-HRN-152) and the generated `docs/engineering/rfc-summary.md`.
+request): `docs/decisions.md` (D65ce-011), `docs/design-principles.md`
+(v1.42), [RFC-0005](0005-agent-harness.md) v1.15 (REQ-HRN-289 to 292),
+the deterministic tier's budget constant and its tests
+(`tools/harness-eval/src/eval.ts`, `tools/harness-eval/test/eval.test.ts`),
+`docs/features.json` (REQ-HRN-152) and the generated
+`docs/traceability.md` and `docs/engineering/rfc-summary.md`.
 
 Already on `main`:
 

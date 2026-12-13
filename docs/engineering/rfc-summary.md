@@ -135,7 +135,7 @@ areas they leave open: the supply chain, and the agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.15 | Size: 167337 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.15 | Size: 168333 chars |
 Open questions: 11
 
 Requirements: REQ-HRN-001 to 017, 025 to 069, 250 to 292
@@ -408,7 +408,7 @@ uniform.
 
 ## RFC-0014: Harness evaluation
 
-Status: Accepted (2026-12-12, D717a-010) | Version: v1.7 | Size: 134630 chars |
+Status: Accepted (2026-12-12, D717a-010) | Version: v1.7 | Size: 135027 chars |
 Open questions: 8
 
 Requirements: REQ-HRN-150 to 152, 200 to 249

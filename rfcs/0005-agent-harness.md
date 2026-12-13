@@ -845,11 +845,11 @@ budget as v1.15 sets it (D65ce-011), and Room is counted against it:
 | Profile | Counted | Total | Budget | Room |
 |---------|---------|------:|-------:|------|
 | `session-commander` | decisions 56,265; summary cap 40,000; agentic development 37,024; RFC-0000 2,495; index 2,855 | 138,639 | 270,000 | 131,361 at `ce3e010` (102,441 at `e3a9fdb`), for the decision log's growth |
-| `mission-commander` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; index 2,855 | 101,615 | 300,000 | 198,385: the largest RFC (RFC-0012, 168,730) and a 29,655-character brief |
+| `mission-commander` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; index 2,855 | 101,615 | 300,000 | 198,385 at `ce3e010` for the largest RFC (RFC-0012, 168,730) and a 29,655-character brief; at `e3a9fdb` RFC-0008 alone (272,208) passes the 173,576 left |
 | `rfc-writer` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; template 1,189; index 2,855; its RFC, at most RFC-0012's 168,730 | 271,534 | 600,000 | 328,466 at `ce3e010` (200,179 at `e3a9fdb` for RFC-0008), for its brief and the sections it changes |
 | `code-agent` | its area's specification, largest for search: RFC-0012 168,730 and research 7141-61 37,106 | 205,836 | 360,000 | 154,164 at `ce3e010` (122,775 at `e3a9fdb` for `search`), for its plan and brief |
 | `code-reviewer` | agentic development D, G, H and I 13,651; methodology 17,877; `REVIEW.md` and `hard-rules.json`, estimated at 11,000 until generated | 42,528 | 120,000 | 77,472: a 400-line diff (about 40,000) and the claimed requirements' sections |
-| `doc-reviewer` | the file under review, at most RFC-0012's 168,730 | 168,730 | 200,000 | 31,270, for linked sections |
+| `doc-reviewer` | the file under review, at most RFC-0012's 168,730 | 168,730 | 200,000 | 31,270 at `ce3e010` (RFC-0008, 272,208 at `e3a9fdb`, is 72,208 over), for linked sections |
 | `researcher` | research index 19,928 | 19,928 | 150,000 | 130,072: research 7141-71 and 7141-61 together are 119,095 |
 
 The other area resolutions are smaller, each counted as the whole RFCs
@@ -868,9 +868,14 @@ At `e3a9fdb` (2026-12-13), `docs/engineering/context-profiles.md` gave
 three totals within 10% of their budgets: `session-commander` 167,559 of
 180,000, `rfc-writer` 399,821 of 400,000 (RFC-0008) and `code-agent`
 237,225 of 240,000 (`search`). D65ce-011 raises each by 50%, to 270,000,
-600,000 and 360,000, and keeps the other four budgets, whose totals were
-under 43% of theirs (`mission-commander` 126,424 of 300,000). The largest
-budget, 600,000, is about 53% of D7141-074's set.
+600,000 and 360,000, and keeps the other four budgets. Their generated
+totals leave out the placeholders the delegating agent fills:
+`mission-commander` 126,424 of 300,000 before its `{named}` RFCs, and
+`doc-reviewer` 0 of 200,000 before its `{file}`. Counted as the table
+above counts them, a review of RFC-0008 (272,208 characters at `e3a9fdb`)
+passes `doc-reviewer`'s 200,000, and `mission-commander` naming RFC-0008
+reaches 398,632 of 300,000. The largest budget, 600,000, is about 53% of
+D7141-074's set.
 
 **Profile files.** `agents/profiles/<profile>.md` holds a profile
 (REQ-HRN-250): frontmatter `profile`, `description`, `read-full` and
@@ -990,8 +995,7 @@ summary kept by hand would be.
 This section is the canonical specification of what loads into every
 agent's context at session start and what to do when it crosses the
 36,000-character soft budget (D40ff-005, D40ff-008, D65ce-011;
-[RFC-0014](0014-harness-evaluation.md) REQ-HRN-152). The budget was 24,000
-characters until v1.15 (REQ-HRN-275; RFC-0014 REQ-HRN-204).
+[RFC-0014](0014-harness-evaluation.md) REQ-HRN-152).
 
 **Required always-loaded set per harness:**
 
@@ -1047,7 +1051,8 @@ request author takes one of three allowed actions before merge:
    be acceptable when justified, D40ff-005), record a decision in
    `docs/decisions.md` (or raise an RFI for the commander) explaining the
    increase and raise the budget in this RFC and RFC-0014 in the same pull
-   request. D65ce-011 took this action in v1.15, raising 24,000 to 36,000.
+   request. D65ce-011 took this action in v1.15, raising 24,000
+   (REQ-HRN-275, RFC-0014 REQ-HRN-204) to 36,000.
 
 Principles and their decision citations are never dropped silently to pass
 the check.
@@ -1062,15 +1067,13 @@ bytes, `agents:sync -- --check` fails, names the file and its byte count,
 and directs the author to move detail into an area rule or RFC so silent
 truncation never occurs.
 
-REQ-HRN-276 stays in force under the 36,000-character budget, because
-Antigravity imposes it: `npm run agents:sync -- --check` fails any
-generated `.agents/rules/*.md` file over 24,000 bytes whatever the
-always-loaded total, so `.agents/rules/design-principles.md` (14,876 bytes
-at `e3a9fdb`) stays under Antigravity's per-file truncation limit. A
-principles file that would pass 24,000 bytes takes REQ-HRN-276's remedy:
-its single-area detail moves to an area rule or RFC. D65ce-011 also leaves
-two other harness limits as they are: Antigravity's 20,000-token aggregate
-rules budget and Claude Code's per-call Read output limit.
+REQ-HRN-276 stays in force under the 36,000-character budget, whatever the
+always-loaded total, because Antigravity imposes it
+(`.agents/rules/design-principles.md` was 14,876 bytes at `e3a9fdb`).
+D65ce-011 also leaves two other harness limits as they are: Antigravity's
+20,000-token aggregate rules budget and Claude Code's per-call Read output
+limit of about 25,000 tokens ([RFC-0014](0014-harness-evaluation.md),
+"Live probes").
 
 ### Gate decisions
 
@@ -1236,11 +1239,16 @@ the values"), lists the context profiles (REQ-HRN-291), surfaces overdue
 REQ-HRN-151, D717a-003) and runs a fast (`<10 ms`) dependency check
 (REQ-HRN-292, D717a-019). Its whole top-level output stays under 15,000
 characters (REQ-HRN-290, D65ce-011): text that would reach the cap is cut
-to fit and ends with a truncation marker. When root `package-lock.json` is
-present, it verifies `node_modules/` presence and compares `package-lock.json` against
-`node_modules/.package-lock.json`, ignoring the root `""` entry and
-uninstalled `optional: true` platform packages that npm's hidden lockfile
-omits. When `node_modules/` or `node_modules/.package-lock.json` is missing,
+to fit and ends with a truncation marker. At `e3a9fdb` the output reached
+its 9,800-character cut point under the 10,000 cap; with v1.15 it reaches
+its new 14,700-character cut point (measured by mission
+65ce-4-budgets-and-decisions with `tools/agent-hooks/src/session-context.ts`
+over this repository). When root `package-lock.json` is
+present, it verifies `node_modules/` presence and compares
+`package-lock.json` against `node_modules/.package-lock.json`, ignoring the
+root `""` entry and uninstalled `optional: true` platform packages that
+npm's hidden lockfile omits. When `node_modules/` or
+`node_modules/.package-lock.json` is missing,
 unreadable or stale, it emits one factual status line naming the condition
 and directing the agent to run `npm ci` (within REQ-HRN-290's
 15,000-character cap and REQ-HRN-056's facts-only rule); when dependencies
@@ -1694,7 +1702,7 @@ removal of `tools/agent-hooks/src/check-on-stop.ts`,
 `tools/agent-hooks/src/session-context.ts` (`REQ-HRN-288`),
 `docs/features.json` and `docs/progress.md`.
 
-Needed alongside v1.15 (mission 65ce-4-budgets-and-decisions, in the same
+Made alongside v1.15 (mission 65ce-4-budgets-and-decisions, in the same
 pull request; D65ce-011):
 
 - `docs/decisions.md` records D65ce-011, and `docs/design-principles.md`
@@ -1712,9 +1720,20 @@ pull request; D65ce-011):
   (REQ-HRN-276).
 - `tools/agent-hooks/src/session-context.ts`: the 15,000-character cap with
   its truncation marker (REQ-HRN-290 to 292).
+- `tools/harness-eval/src/eval.ts`: the deterministic tier's always-loaded
+  budget at 36,000 characters, tagged RFC-0014 REQ-HRN-152 in place of
+  REQ-HRN-204.
 - `agents/rules/harness.md` (`HRN-5`) and `agents/prompts/rfc-writer.md`:
   the 36,000-character budget and REQ-HRN-289 in place of 24,000 and
   REQ-HRN-275.
+- `agents/prompts/compliance-verifier.md`: the 36,000-character budget
+  and REQ-HRN-289 in place of 24,000 and REQ-HRN-275.
+- `tools/repo-check/src/harness-hooks.ts`: `session-context` bindings
+  tagged REQ-HRN-290 in place of REQ-HRN-010.
+- `docs/engineering/agentic-development.md`: REQ-HRN-290 in place of
+  REQ-HRN-010.
+- `docs/traceability.md`: regenerated for REQ-HRN-289 to 292 and RFC-0014
+  REQ-HRN-152.
 - `docs/features.json`: features for REQ-HRN-289 to 292, `failing` until
   their tests pass.
 
@@ -1885,8 +1904,8 @@ fulfils is proved by its behavioural cases.
   22,350 in Cursor and ~21,607 in Antigravity at `729857b`), trim prose
   without removing any principle statement or decision citation, or record a
   justified budget-increase decision or RFI when genuinely needed. The third
-  action raised 24,000 to 36,000 in v1.15 (D65ce-011), when the three
-  harnesses stood at 23,740, 23,961 and 23,403 characters at `e3a9fdb`.
+  action raised 24,000 to 36,000 in v1.15 (D65ce-011; figures in
+  "Always-loaded text").
 - When does Antigravity's `trigger: glob` replace `trigger: model_decision`
   for `.agents/rules/<area>.md`? Suggested answer: keep
   `trigger: model_decision` (REQ-HRN-269) while `agy` fails to inject

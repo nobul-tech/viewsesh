@@ -9,10 +9,10 @@ in [rfcs/](../rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.42 (2026-12-13): P8 cites D65ce-010 (event waits in tests), P14 D65ce-012
-(one standard for hidden code points) and P16 D65ce-007, 008, 009 and 011
-(an engineering RFC per harness, a generated harness matrix, Codex in v0.2,
-the context budgets being hit raised by 50%); v1.41 moved to history.
+v1.42 (2026-12-13): P8 cites D65ce-010 (event waits for flaky delays), P14
+D65ce-012 (one standard for hidden code points) and P16 D65ce-007, 008, 009
+and 011 (an engineering RFC per harness, a generated harness matrix, Codex in
+v0.2, the context budgets being hit raised by 50%); v1.41 moved to history.
 
 Earlier entries: [design-principles-history.md](design-principles-history.md).
 
@@ -76,9 +76,9 @@ A principle changes only through a new decision that supersedes its source.
   proved as its RFC tags it, so a stand-in or an example test of a
   `[property]` requirement leaves it failing. The product's performance is
   judged on the commander's Mac, where its targets are set and checked, while
-  CI runs the functional tests on every platform, waiting on events rather
-  than fixed delays (D7141-030, D7141-038, D7141-149, D65ce-004, D65ce-005,
-  D65ce-010; methodology principle 5).
+  CI runs the functional tests on every platform and replaces fixed delays
+  with event waits when they flake (D7141-030, D7141-038, D7141-149,
+  D65ce-004, D65ce-005, D65ce-010; methodology principle 5).
 - **P9 Report, delete nothing before v0.2.** Secrets are flagged without
   blocking, and redaction is a logged v0.2 overlay. Nothing stored is deleted in
   v0.1; v0.2 supports deleting content, and the indexes are designed for it from
@@ -149,10 +149,10 @@ A principle changes only through a new decision that supersedes its source.
   non-authoritative reference. Hooks and scripts are TypeScript, test oracles
   standard-library Python, all tested on every OS (exceptions: bootstrap
   twins, tool-required JS, one-line launchers), and tracked files follow one
-  standard for hidden bidirectional and zero-width code points, chosen where
-  it keeps fixture fidelity; PRs wait on fast Linux checks
-  and local `npm run check`, while macOS and Windows run post-merge or
-  nightly. `lefthook` `pre-push` and CI enforce `npm run check` rather than
+  standard for hidden bidirectional and zero-width code points that loses no
+  fidelity or value; PRs wait on fast Linux checks and local
+  `npm run check`, while macOS and Windows run post-merge or nightly.
+  `lefthook` `pre-push` and CI enforce `npm run check` rather than
   turn-end `Stop` hooks, and `session-context` flags missing or stale
   `node_modules` at session start (`npm ci`). Agents run unsandboxed for now;
   they may run `npm run repo:settings` and install and load the generated
@@ -183,11 +183,10 @@ A principle changes only through a new decision that supersedes its source.
 
 - **P16 One guide for every agent.** `AGENTS.md` is canonical, tool files
   only add to it, and these principles load in every session. RFCs define
-  always-loaded context, reading budgets and over-budget actions;
-  single-area detail moves to `agents/rules/` while every principle and
-  citation stays here. Work is
-  delegated, delegates read task RFCs (or role profiles once on `main`), a
-  worktree is removed once its work is done and left to its owner while in
+  always-loaded context, reading budgets and over-budget actions; single-area
+  detail moves to `agents/rules/` while every principle and citation stays here.
+  Work is delegated, delegates read task RFCs (or role profiles once on `main`),
+  a worktree is removed once its work is done and left to its owner while in
   progress, and the progress log updates every prompt turn. Harness
   artifacts, RFCs and docs treat Claude Code, Cursor and Antigravity (App and
   `agy` CLI) as equal first-class harnesses (or name a generic harness),

@@ -26,18 +26,20 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     (`docs/decisions.md` v1.49, `docs/design-principles.md` v1.41) and
     returned `F-ING-006` to `failing` (`D65ce-005`), leaving 43 passing and
     73 failing of 116 features.
-  - #138 (`8ab7c6e`, mission 65ce-5): the REQ-UPD-009 test waits on an event
-    in place of its fixed 25 ms delay (`D65ce-010`), closing issue #137.
+  - #138 (`8ab7c6e`, mission 65ce-5): the REQ-UPD-009 test awaits the
+    install itself in place of its two fixed 25 ms delays (`D65ce-010`),
+    closing issue #137.
   - #139 (`2c0b978`, mission 65ce-6): research note
     `docs/research/65ce-6-hidden-characters.md` on hidden bidirectional and
     zero-width code points (`D65ce-012`).
-  - Mission 65ce-4: recorded `D65ce-007` to `012` (`docs/decisions.md`
-    v1.50, `docs/design-principles.md` v1.42) and raised by 50% every
-    context budget within 10% of its cap (`D65ce-011`): always-loaded text
-    24,000 to 36,000 characters (RFC-0005 `REQ-HRN-289`, RFC-0014
-    `REQ-HRN-152`), `session-context` output 10,000 to 15,000
-    (`REQ-HRN-290` to `292`), and profiles `rfc-writer` 600,000, `code-agent`
-    360,000 and `session-commander` 270,000.
+  - #140 (mission 65ce-4): recorded `D65ce-007` to `012`
+    (`docs/decisions.md` v1.50, `docs/design-principles.md` v1.42) and
+    raised by 50% every context budget whose use was within 10% of its cap
+    (`D65ce-011`): always-loaded text 24,000 to 36,000 characters (RFC-0005
+    `REQ-HRN-289`, RFC-0014 `REQ-HRN-152`), `session-context` output
+    10,000 to 15,000 characters (`REQ-HRN-290` to `292`), and the profiles
+    `rfc-writer` 400,000 to 600,000, `code-agent` 240,000 to 360,000 and
+    `session-commander` 180,000 to 270,000.
 - **Next** (handoff 717a section 3, whose items 8 and 9 are done above):
   1. Wave 5F-5a (`v0.1`), once Wave 5F-4 (mission 65ce-3) merges: first
      the folder ingest path for drops and File > Add Folder… with the Ingest

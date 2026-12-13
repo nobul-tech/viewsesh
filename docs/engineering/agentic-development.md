@@ -17,6 +17,9 @@ selection detail in research (`docs/research/`). **Audience**: Maintainers,
 contributors and coding agents reading background context on this
 repository's practices.
 
+v1.20 (2026-12-13, mission 65ce-4-budgets-and-decisions): the "Session
+start" row cites REQ-HRN-290, which supersedes REQ-HRN-010 (D65ce-011).
+
 v1.19 (2026-12-12, mission 717a-17-accept-rfcs): updates Intent for Accepted
 RFC-0015 (D717a-011), marks section C's "One feature per session" dropped
 (removed from root `AGENTS.md` in pull request #67; sessions run scoped
@@ -178,7 +181,7 @@ Agents lose memory between sessions and machines. The repo carries the state.
 | Progress log | `docs/progress.md`: dated entries of what was done, what is next, what is blocked | definition of done | adopt |
 | Execution plans | Work spanning more than one session gets `docs/plans/<issue>-<slug>.md` (steps, progress, decisions, requirement IDs), moved to `docs/plans/completed/` when done. Technical debt lives in GitHub issues under a label | definition of done | adopt |
 | Bootstrap script | `scripts/bootstrap.sh` and `scripts/bootstrap.ps1` check that the installed Node is the `.node-version` release, and if not exit non-zero, naming the required release and the official Node.js download page; then they run `npm ci` and `npm run smoke` (REQ-BLD-071, 072). They check the toolchain and leave installing it to whoever sets up the machine (RFC-0008 v1.2, "Unresolved questions") | the `bootstrap` CI job on all three OSes | adopt |
-| Session start | Read `git log --oneline -20`, `docs/progress.md` and the active plan; run the bootstrap; fix a red smoke test before anything else; write a short plan (requirement ID, files, the failing test expected) in the PR description or session scratch before the first edit | session-context hook (REQ-HRN-010) | adopt |
+| Session start | Read `git log --oneline -20`, `docs/progress.md` and the active plan; run the bootstrap; fix a red smoke test before anything else; write a short plan (requirement ID, files, the failing test expected) in the PR description or session scratch before the first edit | session-context hook (REQ-HRN-290) | adopt |
 | One feature per session | Replaced by scoped parallel missions in dedicated worktrees (see G; removed from root `AGENTS.md` in PR #67) | none | dropped (PR #67) |
 | Pipeline responsibility | After a push, the agent watches the PR checks until they pass and fixes failures before it reports done; a macOS or Windows failure after a merge or in the nightly run opens an issue (D7141-095) | definition of done; the failure issue | adopt |
 | Unattended runs | An unattended run has a feature ID and its test as the done condition, its own worktree, a turn or spend cap, and ends in a PR under the D7141-016 merge gate. The Claude Code `Stop` hook gives way after eight blocks in a row, so CI stays the gate | harness settings; CI | adopt |
