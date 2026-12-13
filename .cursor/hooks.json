@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "node tools/agent-hooks/src/session-context.ts --via cursor",
+        "timeout": 15
+      }
+    ],
+    "preToolUse": [
+      {
+        "matcher": "Write",
+        "command": "node tools/agent-hooks/src/corpus-guard.ts --hook --via cursor",
+        "failClosed": true,
+        "timeout": 15
+      },
+      {
+        "matcher": "Write",
+        "command": "node tools/agent-hooks/src/test-first.ts --via cursor",
+        "timeout": 15
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "node tools/agent-hooks/src/test-first.ts --via cursor",
+        "timeout": 15
+      }
+    ],
+    "postToolUse": [
+      {
+        "matcher": "Write",
+        "command": "node tools/agent-hooks/src/format-on-edit.ts --via cursor",
+        "timeout": 30
+      }
+    ],
+    "stop": [
+      {
+        "command": "node tools/agent-hooks/src/check-on-stop.ts --via cursor",
+        "loop_limit": 3,
+        "timeout": 60
+      }
+    ]
+  }
+}
