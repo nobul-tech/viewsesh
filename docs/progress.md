@@ -83,39 +83,80 @@ and when to add one: [docs/AGENTS.md](AGENTS.md).
     zero drift (`D717a-004`), activating the `main` and `v* tags` rulesets
     (`ci-ok`, `pr-ok` and CodeQL required on `main`) and protected `release`
     environment controls.
-  - Mission 717a-30-merge-only-and-features-sync: `/merge`-only `merge.yml`,
-    `ci:merge`, `repo-settings` and `pr-ship` (`D717a-012`, `REQ-BLD-134` to
-    `136`), `REQ-BLD-128` (`red-first.ts`), `REQ-HRN-105`
-    (`attest squash-body`), `REQ-SEC-166` citation sync
-    (`agents/hard-rules.json`, `agents/rules/app-security.md`, RFC-0009
-    v1.10) and `docs/features.json` 100% sync (1,396/1,396 active
-    Accepted-RFC requirements; 116 features: 35 passing, 81 failing).
-  - Mission 717a-39-remove-stop-hook-and-stale-deps-check: recorded
-    `D717a-018` and `D717a-019` (`docs/decisions.md` v1.48,
-    `docs/design-principles.md` v1.40), amended RFC-0005 to v1.14
-    (`REQ-HRN-285` to `287` superseding `REQ-HRN-009`, `272` and `273`;
-    new `REQ-HRN-288`), removed `check-on-stop` and turn-end `Stop` hook
-    wiring across Claude Code, Cursor and Antigravity, and added the
-    `<10 ms` `SessionStart` dependency staleness check in `session-context`
-    (`docs/features.json` synced to 100% active coverage, 1,397/1,397).
-  - Mission 717a-49-wave5f1-desktop-shell-and-security: scaffolded
-    `@viewsesh/desktop` (`apps/desktop/`), added pure `@viewsesh/core` subpath
-    exports and `PRODUCT_NAME`/`APP_ID` (`REQ-BLD-075`), wired
-    `fsevents@2.3.3: false` and `apps/*/test/` test globs into root
-    `package.json`, implemented the Electron main-process security shell and
-    hardened preload drop bridge (`REQ-SEC-001` to `008`, `012`, `015`, `017`,
-    `019`, `020`, `022` to `033`, `350` to `353`, `401`; `REQ-UI-228`, `232`;
-    `REQ-STO-001`, `003`, `004`, `006` to `009`, `054` to `056`) and promoted
-    `F-SEC-350` to passing in `docs/features.json`.
+  - Wave 5B to Wave 5F-1 and tooling automation merged on `main` (PRs #99 to
+    #121):
+    - #99 (`11a1806`, 717a-32): stripped `/^GIT_/i` environment variables in
+      git helpers and temp-repo tests.
+    - #100 (`80d06d1`, 717a-31): RFC-0013 structured `ProductLogger` in
+      `@viewsesh/core`.
+    - #102 (`c11b8d8`, 717a-28): ingest router and Claude Code JSONL adapter.
+    - #104 (`8ec8b56`, 717a-30): `/merge`-only `merge.yml`, `ci:merge`,
+      `repo-settings` and `pr-ship` (`D717a-012`, `REQ-BLD-134` to `136`),
+      `REQ-BLD-128` (`red-first.ts`), `REQ-HRN-105` (`attest squash-body`),
+      `REQ-SEC-166` citation sync and `docs/features.json` 100% active
+      requirement sync.
+    - #105 (`e28f278`, 717a-33): host OS path semantics for default `fsOps`
+      in `ProductLogger` (Windows Issue #103 fix).
+    - #106 (`f5821b5`, 717a-34): Codex CLI ingest adapter.
+    - #107 (`655ddbf`, 717a-36): single-source `.github/tool-pins.json`,
+      `check:pins` and `ci:dependency-gate` (`REQ-SEC-166`, `REQ-BLD-081`,
+      `130` to `132`).
+    - #108 (`bde1fc6`, 717a-37): isolated foreign-SQLite parse worker and
+      Antigravity ingest adapter.
+    - #109 (`8533159`, 717a-39): `D717a-018` and `D717a-019`
+      (`docs/decisions.md` v1.48, `docs/design-principles.md` v1.40),
+      RFC-0005 v1.14 (`REQ-HRN-285` to `288`), removed `check-on-stop` `Stop`
+      hook across Claude Code, Cursor and Antigravity, and added `<10 ms`
+      `SessionStart` dependency staleness check in `session-context`.
+    - #110 (`3020909`, 717a-41): Cursor CLI ingest adapter (completing all
+      four v0.1 ingest adapters).
+    - #111 (`dfc2235`, 717a-40): automated `ci:pin-bump`, `pins.yml` and
+      daily grouped `.github/dependabot.yml` (`REQ-BLD-129`, `133`,
+      `REQ-HRN-151`).
+    - #113 (`d8f3305`, 717a-35): RFC-0009 session exports (Markdown, HTML,
+      JSON, deterministic zip and batch custody).
+    - #114 (`83794ed`, 717a-38): RFC-0012 offline keyword and semantic search
+      with derived index.
+    - #115 (`08955b1`, 717a-42): store persistence, deduplication wiring and
+      offline `verifyLibrary` (completing `@viewsesh/core`).
+    - #116 (`9f495f6`, 717a-45): first-install publisher baseline check in
+      `ci:dependency-gate` and TAP title unescaping.
+    - #117 (`7c499cc`, 717a-43): `@viewsesh/cli` foundation (`ingest`,
+      `list`, `show`, `diagnostics`, location checks and stream escaping).
+    - #118 (`1ca5fac`, 717a-48): `parseTapTitle` TAP unescaping fix in
+      `ci:test-integrity`.
+    - #119 (`325cba5`, 717a-47): bumped dev tooling (`@biomejs/biome` 2.6.7,
+      `markdownlint-cli2` 0.24.1) and isolated `lefthook`.
+    - #120 (`204698e`, 717a-46): `@viewsesh/cli` `export`, `search` and
+      `verify` subcommands and removal of direct `node:sqlite` imports
+      (completing all seven v0.1 CLI commands).
+    - #121 (`cfd0762`, 717a-49): scaffolded `@viewsesh/desktop`
+      (`apps/desktop/`), added pure `@viewsesh/core` subpath exports and
+      `PRODUCT_NAME`/`APP_ID` (`REQ-BLD-075`), wired `fsevents@2.3.3: false`
+      and `apps/*/test/` test globs into root `package.json`, implemented the
+      Electron main-process security shell and hardened preload drop bridge,
+      and promoted `F-SEC-350` to `passing` in `docs/features.json`.
+  - Mission 717a-50-features-and-progress-consolidation: audited all 80
+    failing features in `docs/features.json` against live passing tests,
+    entry points and CI workflows on `main` (`cfd0762`) under `P8`, promoting
+    7 fully proved features (`F-SEC-151`, `F-BLD-068`, `F-BLD-081`,
+    `F-BLD-091`, `F-ING-006`, `F-SEC-100`, `F-CLI-100`) to `passing` (43
+    passing, 73 failing; 116 total; 684 of 1,397 active Accepted-RFC
+    requirements traced to tests).
 - **Next:**
-  1. Complete `packages/core` Wave 5B ingest adapters and structured logging
-     (`717a-28`, `717a-31`).
-  2. Implement `ci:dependency-gate` and `ci:pin-bump` (`REQ-SEC-166`,
-     `REQ-BLD-129` to `133`), `npm run verify` (`F-HRN-060`) and PR-range
-     `trailers` (`F-BLD-054`).
-  3. Clear repository-wide `lint:md` and `lint:dupes` findings for
-     `F-HRN-005` and apply live `npm run repo:settings` post-merge to sync
-     repository labels.
+  1. Complete remaining Wave 5F `apps/desktop` UI views, renderer, export UI
+     and Playwright HTML checks (`F-EXP-203`, `F-EXP-212`), update process
+     and E2E suites (`@viewsesh/core`, `@viewsesh/cli` and Wave 5F-1 desktop
+     security shell are built).
+  2. Close remaining tooling and test-coverage gaps (`npm run verify` for
+     `F-HRN-060`, `harness-status` and `harness-review` workflow jobs for
+     `F-HRN-238`, `viewsesh verify` adapter blob checks for `F-ING-012`,
+     PR-range `trailers` for `F-BLD-054`, `gates.yml` and `ci.yml` `check`
+     job for `F-BLD-050`, and remaining partially tested core and CLI
+     requirements).
+  3. Clear repository-wide `lint:dupes` (4 pre-existing sentences) and
+     `lint:md` findings for `F-HRN-005`, and apply live
+     `npm run repo:settings` post-merge to sync repository labels.
 - **Blocked:** None (RFIs `717a-7` to `10` settled as `D717a-012` to `017` in
   PR #96).
 
