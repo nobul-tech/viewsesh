@@ -9,6 +9,13 @@
 
 Versions:
 
+- v1.3 (2026-12-13, mission 65ce-17-enforce-gates-now; by pull request,
+  D7141-056): new requirements REQ-PRC-080 to 083 under "Progress entry
+  format" and Design "Progress entry format check", with their Test plan
+  rows: a check in `npm run check` and CI fails a newest
+  `docs/progress.md` entry whose pull request bullets break the D65ce-016
+  format (linked number, squash SHA once merged, one- or two-sentence
+  overview), as D65ce-026 orders; no earlier requirement changed.
 - v1.2 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
   updates "Bot exemptions" to record that automated `pin-bump` runs touch only
   JSON, version and workflow files under D717a-013, leaving REQ-PRC-011
@@ -200,6 +207,15 @@ Terms used below:
 | REQ-PRC-027 | When a top-level session hands off to a new session, the departing session commander shall record a structured handoff containing the current `main` SHA, open pull requests with their dependencies, open RFIs, active worktrees and the full session ID (D7141-092, D40ff-003); if a resuming session receives a missing or incomplete handoff, then it shall reconstruct the missing state from `git`, `gh pr list`, `docs/progress.md` and the prior session transcript before starting new work (D40ff-008). [example] |
 | REQ-PRC-024 | If a test fails intermittently without a code change (flaky), then the discovering agent or maintainer shall open a tracking GitHub issue within one day recording non-determinism evidence (failing and passing runs on the same commit) and cite that open quarantine issue under `Test changes` when adding a temporary `.skip` (coordinating with the amended RFC-0008 REQ-BLD-097 rule), rather than retrying CI silently (D40ff-008). [example] |
 | REQ-PRC-025 | When agents repeat the same process mistake a second time, the author or session commander shall add one plain positive line (D7141-125) citing the earlier occurrences to the governing guide or area rule; if the mistake recurs a third time (or misses its adherence target a second time under RFC-0014 REQ-HRN-247), then the session commander shall promote it to a deterministic lint rule, structural test, hook or CI check, or add a targeted behavioural case under RFC-0014 REQ-HRN-220 with a recorded rationale when no deterministic check can detect it (D40ff-008). [example] |
+
+### Progress entry format
+
+| ID | Requirement (EARS) |
+| --- | --- |
+| REQ-PRC-080 | The progress-entry check (`npm run check:progress`, run by `npm run check`, and its repository test, run by `npm test` in CI) shall check the newest entry of `docs/progress.md`, the text from its first level-two heading to the next, and within it each top-level bullet of the `**Done:**` list whose text starts with a pull request reference (`#<n>`, `PR #<n>`, or a link to `https://github.com/nobul-tech/viewsesh/pull/<n>`), leaving older entries unchecked as history (D65ce-016, D65ce-026); if `docs/progress.md` is missing or holds no level-two entry, then the check shall exit non-zero, name the file and instruct the author to add the session's entry in the format `docs/AGENTS.md` states (D40ff-008). [example] |
+| REQ-PRC-081 | If a checked bullet does not start with its pull request's link written `[#<n>](https://github.com/nobul-tech/viewsesh/pull/<n>)` followed by a parenthetical that holds either a squash SHA of 7 to 40 lowercase hexadecimal digits in backticks or the words `squash SHA once merged`, then the progress-entry check shall exit non-zero, naming `docs/progress.md`, the bullet's line and the pull request, and print the expected form (D65ce-016, D40ff-008). [example] |
+| REQ-PRC-082 | If a checked bullet's overview (its text after the parenthetical, with inline code spans and link targets left out) holds more than two sentences, or the bullet holds a nested bullet, then the progress-entry check shall exit non-zero, naming the bullet's line, the pull request and the sentence count, and instruct the author to condense the overview to one or two sentences and link to the detail (D65ce-016, D40ff-008). [example] |
+| REQ-PRC-083 | When the first-parent history of `HEAD` holds a squash commit whose subject ends `(#<n>)` for a checked bullet's pull request, the progress-entry check shall require any SHA the bullet gives to be a prefix of that commit's SHA, and shall require a SHA in place of `squash SHA once merged` once that commit precedes the last first-parent commit that changed `docs/progress.md` (or the working copy of `docs/progress.md` differs from `HEAD`'s); if either fails, then the check shall exit non-zero, naming the bullet's line, the pull request and the first seven digits of the squash SHA to write (D65ce-016, D40ff-008). If the history cannot be read in full (no `git`, or a shallow clone), then the check shall run REQ-PRC-080 to 082 alone and print a notice naming the skipped requirement and the reason. [example] |
 
 ## Design
 
@@ -519,6 +535,42 @@ from behavioural PRs remains reference guidance in
   REQ-HRN-220 with rationale when non-deterministic, connecting with
   RFC-0014 REQ-HRN-247).
 
+### Progress entry format check
+
+D65ce-016 sets the format of a `docs/progress.md` entry: each pull request
+as its linked number and, once merged, its squash SHA, with a one- or
+two-sentence overview that links to detail instead of copying it.
+`docs/AGENTS.md` states it for authors. D65ce-026 enforces it with a check
+now, so REQ-PRC-080 to 083 make it mechanical:
+
+- **Scope (REQ-PRC-080):** only the newest entry is checked. A session
+  updates its own entry every prompt turn (REQ-PRC-021), so the entry under
+  edit is always the newest; older entries are history written before the
+  format or by sessions that have ended, and stay as written. A bullet that
+  only mentions a pull request in passing (for example a decision bullet
+  citing `#140`) starts with other text and stays unchecked.
+- **Form (REQ-PRC-081):** a checked bullet reads
+  ``[#<n>](https://github.com/nobul-tech/viewsesh/pull/<n>) (`<sha>`,
+  <mission>): <overview>``. The parenthetical may carry the mission name
+  around the SHA; `squash SHA once merged` stands in for the SHA while the
+  pull request is open.
+- **Overview (REQ-PRC-082):** a sentence ends at `.`, `!` or `?` followed
+  by whitespace or the end of the bullet; the abbreviations `e.g.`, `i.e.`,
+  `etc.` and `vs.` end none. Inline code and link targets are left out
+  before counting, so file names and URLs never count as sentence ends.
+- **Squash SHA (REQ-PRC-083):** the squash commit of pull request `<n>` is
+  the first-parent commit on `HEAD` whose subject ends `(#<n>)` (D7141-103).
+  A pull request listed in the same change that merges it keeps
+  `squash SHA once merged`: its squash commit is the last change to
+  `docs/progress.md`, so it precedes none. The next change to the file
+  fills in the SHA, as D65ce-016 asks. `npm run check` runs locally with
+  full history (and `lefthook` `pre-push` runs it); CI's `test` job checks
+  out one commit, so there the check prints the notice and enforces
+  REQ-PRC-080 to 082.
+- **Failure action (D40ff-008):** each finding names `docs/progress.md`,
+  the line, the pull request and the fix: the expected form, the sentence
+  count to cut, or the seven-digit SHA to write.
+
 ### Changes other documents need
 
 Already merged on `main`:
@@ -673,6 +725,10 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 | Behavioural cases (RFC-0014 REQ-HRN-236): departing session commander writes a handoff holding `main` SHA, open PRs with dependencies, open RFIs, active worktrees and full session ID; resuming session given a missing/incomplete handoff reconstructs state from `git`, stubbed `gh`, `docs/progress.md` and transcript before starting new work | REQ-PRC-027 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): agent encountering an intermittent test failure opens a stubbed quarantine issue with non-determinism evidence and cites it under `Test changes` rather than silently retrying; deterministic code failure is fixed directly without quarantine | REQ-PRC-024 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + RFC-0014 REQ-HRN-247: second occurrence of a process mistake in synthetic history adds one plain positive guide/rule line citing prior occurrences; third recurrence or second adherence miss promotes it to a deterministic check (or behavioural case with rationale); first occurrence fixes the immediate defect without rule churn | REQ-PRC-025 |
+| Unit (`tools/repo-check`, fixture `docs/progress.md` files): a missing file or one with no level-two entry fails naming the file; only the newest entry's `**Done:**` bullets that start with a pull request reference are checked, so a malformed bullet in an older entry or a passing mention of `#<n>` passes; the real repository's newest entry passes | REQ-PRC-080 |
+| Unit (`tools/repo-check`): a bullet starting `#<n>`, `PR #<n>`, a bare URL or a link without the parenthetical fails naming the line and pull request; a parenthetical with an uppercase or six-digit SHA fails; ``(`<sha>`, <mission>)`` and `(<mission>; squash SHA once merged)` pass | REQ-PRC-081 |
+| Unit (`tools/repo-check`): a three-sentence overview fails naming the line and the count; a nested bullet fails; two sentences pass, and so do periods inside inline code, link targets, `e.g.` and version numbers such as `v1.52` | REQ-PRC-082 |
+| Unit (`tools/repo-check`, generated git repositories): a wrong SHA fails naming the right seven digits; `squash SHA once merged` passes when the pull request's squash commit is the last change to `docs/progress.md` and fails once a later commit (or an uncommitted edit) changes the file; a shallow clone prints the notice and runs REQ-PRC-080 to 082 | REQ-PRC-083 |
 
 ## Unresolved questions
 
