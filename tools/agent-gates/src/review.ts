@@ -1,5 +1,8 @@
-// Observe-mode gate validation and review CLI (RFC-0005 REQ-HRN-262 to 264; D40ff-008, D7141-029).
-// Phase A typed stub for red-first TDD verification.
+// Observe-mode gate validation and decision review CLI (RFC-0005 REQ-HRN-262 to 264; D40ff-008, D7141-029).
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
 
 export type GateName = 'test-first' | 'mutation';
 export type GateMode = 'observe' | 'enforce';
@@ -10,64 +13,185 @@ export type ValidationResult = { ok: boolean; errors: string[]; parsed?: ParsedG
 export type CountedEvent = { id: string; label: string; date?: string };
 export type LocalLogSummary = { total: number; allow: number; bypass: number; deny: number };
 export type GitExecResult = { status: number; stdout: string; stderr: string };
-
-export type GateEvaluation = {
-  gate: GateName;
-  mode: GateMode;
-  since: string;
-  trigger: GateTrigger;
-  count: number;
-  threshold: number;
-  due: boolean;
-  items: CountedEvent[];
-  localLog?: LocalLogSummary;
-  issueAction?: 'opened' | 'commented' | 'none';
-  issueNumber?: number;
-};
-
-export type WorkflowRunRecord = {
-  id: number | string;
-  name?: string;
-  status?: string;
-  conclusion?: string | null;
-  head_branch?: string;
-  head_sha?: string;
-  created_at?: string;
-  updated_at?: string;
-};
-
 export type GitHubIssue = { number: number; title: string; state?: string; createdAt?: string };
+type RunStrKey = 'name' | 'status' | 'head_branch' | 'head_sha' | 'created_at' | 'updated_at';
+export type WorkflowRunRecord = { id: number | string; conclusion?: string | null } & Partial<Record<RunStrKey, string>>;
+type EvalMeta = { localLog?: LocalLogSummary; issueAction?: 'opened' | 'commented' | 'none'; issueNumber?: number };
+export type GateEvaluation = GateDecisionConfig & { gate: GateName; mode: GateMode; count: number; due: boolean; items: CountedEvent[] } & EvalMeta;
+type IoDeps = { now?: () => Date; execGit?: (root: string, args: string[]) => GitExecResult; stdout?: (s: string) => void; stderr?: (s: string) => void };
+type GhWriteDeps = { createIssue?: (r: string, t: string, b: string) => number; commentIssue?: (r: string, n: number, b: string) => void };
+type GhReadDeps = { listMutationRuns?: (r: string, s: string | null) => WorkflowRunRecord[]; listOpenIssues?: (r: string, t: string) => GitHubIssue[] };
+export type ReviewDeps = IoDeps & GhReadDeps & GhWriteDeps;
 
-export type ReviewDeps = {
-  now?: () => Date;
-  execGit?: (root: string, args: string[]) => GitExecResult;
-  listMutationRuns?: (root: string, sinceDateIso: string | null) => WorkflowRunRecord[];
-  listOpenIssues?: (root: string, title: string) => GitHubIssue[];
-  createIssue?: (root: string, title: string, body: string) => number;
-  commentIssue?: (root: string, issueNumber: number, body: string) => void;
-  stdout?: (text: string) => void;
-  stderr?: (text: string) => void;
+const [REPO_ROOT, GATES] = [path.resolve(import.meta.dirname, '..', '..', '..'), ['test-first', 'mutation'] as const];
+const [TRIGGERS, FEAT_RE, HEX_SHA_RE] = [new Set<string>(['feature-prs', 'nightly-runs']), /^feat(?:\([^)]+\))?!?:/, /^[0-9a-f]{7,64}$/i];
+const CLEAN_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+const USAGE = 'Usage: node tools/agent-gates/src/review.ts [--root <dir>] [--issues] [--main-ref <ref>] [--json] [--help]\n';
+const isRec = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+const errMsg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+const runTs = (r: WorkflowRunRecord): string => r.created_at ?? r.updated_at ?? '';
+const parseMs = (s?: string | null): number => (s ? Date.parse(s) : Number.NaN);
+const fmtLog = (l: LocalLogSummary, sep: string): string => `total${sep}${l.total},allow${sep}${l.allow},bypass${sep}${l.bypass},deny${sep}${l.deny}`;
+const emit = (fn: (s: string) => void, msg: string, code: number): number => {
+  fn(msg);
+  return code;
 };
-
-export function validateGateModes(_root: string, _rawConfig: unknown, _opts?: { execGit?: ReviewDeps['execGit']; mainRef?: string }): ValidationResult {
-  return { ok: false, errors: [] };
+function runCmd(bin: string, args: string[], cwd?: string, env?: NodeJS.ProcessEnv): GitExecResult {
+  const r = spawnSync(bin, args, { cwd, env, encoding: 'utf8', maxBuffer: 1 << 24 });
+  return { status: r.error ? 1 : (r.status ?? 1), stdout: r.stdout ?? '', stderr: r.error ? r.error.message : (r.stderr ?? '') };
 }
-
-export function summarizeTestFirstLog(_root: string, _opts?: { execGit?: ReviewDeps['execGit'] }): LocalLogSummary {
-  return { total: -1, allow: -1, bypass: -1, deny: -1 };
+const defaultExecGit = (root: string, args: string[]): GitExecResult => runCmd('git', ['-C', root, ...args], undefined, CLEAN_ENV);
+function ghOrThrow(root: string, args: string[], label: string): string {
+  const r = runCmd('gh', args, root);
+  if (r.status !== 0) throw new Error(`gh ${label} failed: ${r.stderr.trim()}`);
+  return r.stdout;
 }
-
-export function formatIssueBody(_evaluation: GateEvaluation, _openedDate: Date): string {
-  return '';
+function resolveMainRef(root: string, req: string | undefined, git: NonNullable<ReviewDeps['execGit']>): string {
+  if (req?.trim()) return req.trim();
+  const [o, m] = ['origin/main', 'main'].map((r) => git(root, ['rev-parse', '--verify', `${r}^{commit}`]).status === 0);
+  if (o && m) return git(root, ['merge-base', '--is-ancestor', 'main', 'origin/main']).status === 0 ? 'origin/main' : 'main';
+  return o ? 'origin/main' : m ? 'main' : 'HEAD';
 }
-
-export function reviewGates(
-  _opts: { root: string; issues?: boolean; mainRef?: string },
-  _deps?: ReviewDeps,
-): { ok: boolean; errors: string[]; evaluations: GateEvaluation[] } {
-  return { ok: false, errors: [], evaluations: [] };
+export function validateGateModes(root: string, rawConfig: unknown, opts?: { execGit?: ReviewDeps['execGit']; mainRef?: string }): ValidationResult {
+  if (!isRec(rawConfig)) return { ok: false, errors: ['REQ-HRN-262 agents/gate-modes.json: expected JSON object. Restore agents/gate-modes.json.'] };
+  const [execGit, errors] = [opts?.execGit ?? defaultExecGit, [] as string[]];
+  const [modes, decisions] = [{} as Record<GateName, GateMode>, {} as Partial<Record<GateName, GateDecisionConfig>>];
+  const [bad, mainRef] = [(m: string) => errors.push(`REQ-HRN-262 ${m}`), resolveMainRef(root, opts?.mainRef, execGit)];
+  for (const gate of GATES) {
+    const mode = rawConfig[gate];
+    if (mode !== 'observe' && mode !== 'enforce') bad(`${gate}: invalid mode ${JSON.stringify(mode)}. Set "observe" or "enforce" in agents/gate-modes.json.`);
+    else if (mode === 'enforce') modes[gate] = mode;
+    else {
+      modes[gate] = mode;
+      const entry = isRec(rawConfig.decisions) && isRec(rawConfig.decisions[gate]) ? rawConfig.decisions[gate] : undefined;
+      if (!entry) bad(`${gate}: missing decisions.${gate}. Add "since" and "decide-after" in agents/gate-modes.json.`);
+      else {
+        const since = typeof entry.since === 'string' ? entry.since.trim() : '';
+        const sinceOk = HEX_SHA_RE.test(since) && execGit(root, ['merge-base', '--is-ancestor', since, mainRef]).status === 0;
+        if (!sinceOk) bad(`${gate}: invalid or non-ancestor "since" on ${mainRef}. Update decisions.${gate}.since in agents/gate-modes.json.`);
+        const da = isRec(entry['decide-after']) ? Object.entries(entry['decide-after']) : [];
+        if (da.length !== 1) bad(`${gate}: missing or invalid "decide-after". Set one trigger in agents/gate-modes.json.`);
+        else if (!TRIGGERS.has(da[0][0])) bad(`${gate}: unknown trigger "${da[0][0]}". Use "feature-prs" or "nightly-runs" in agents/gate-modes.json.`);
+        else if (!Number.isInteger(da[0][1]) || (da[0][1] as number) <= 0) bad(`${gate}: invalid count ${String(da[0][1])}. Set a positive integer.`);
+        else if (sinceOk) decisions[gate] = { since, trigger: da[0][0] as GateTrigger, threshold: da[0][1] as number };
+      }
+    }
+  }
+  return errors.length === 0 ? { ok: true, errors, parsed: { modes, decisions } } : { ok: false, errors };
 }
-
-export function main(_argv: string[], _deps?: ReviewDeps): number {
-  return 99;
+export function summarizeTestFirstLog(root: string, opts?: { execGit?: ReviewDeps['execGit'] }): LocalLogSummary {
+  const s: LocalLogSummary = { total: 0, allow: 0, bypass: 0, deny: 0 };
+  const gd = (opts?.execGit ?? defaultExecGit)(root, ['rev-parse', '--git-dir']);
+  const logPath = gd.status === 0 && gd.stdout.trim() ? path.join(path.resolve(root, gd.stdout.trim()), 'viewsesh', 'test-first.jsonl') : '';
+  if (!logPath || !fs.existsSync(logPath)) return s;
+  for (const line of fs.readFileSync(logPath, 'utf8').split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const rec: unknown = JSON.parse(line);
+      if (!isRec(rec)) continue;
+      s.total += 1;
+      if (rec.decision === 'allow' || rec.decision === 'bypass' || rec.decision === 'deny') s[rec.decision] += 1;
+    } catch {
+      /* Ignore malformed lines without emitting raw content (REQ-HRN-044). */
+    }
+  }
+  return s;
 }
+function defaultListMutationRuns(root: string, sinceIso: string | null, strict: boolean): WorkflowRunRecord[] {
+  const r = runCmd('gh', ['api', 'repos/{owner}/{repo}/actions/workflows/platforms.yml/runs?branch=main&status=completed&per_page=100'], root);
+  if (r.status !== 0 && (!strict || /404|Not Found/i.test(r.stderr))) return [];
+  if (r.status !== 0) throw new Error(`gh api platforms.yml runs failed: ${r.stderr.trim()}`);
+  const [sinceMs, out] = [parseMs(sinceIso), [] as WorkflowRunRecord[]];
+  for (const run of (JSON.parse(r.stdout) as { workflow_runs?: WorkflowRunRecord[] }).workflow_runs ?? []) {
+    if (!Number.isNaN(sinceMs) && !(parseMs(runTs(run)) > sinceMs)) continue;
+    const jr = runCmd('gh', ['api', `repos/{owner}/{repo}/actions/runs/${run.id}/jobs?per_page=100`], root);
+    if (jr.status === 0)
+      for (const j of (JSON.parse(jr.stdout) as { jobs?: WorkflowRunRecord[] }).jobs ?? [])
+        if (j.name === 'mutation-full') out.push({ ...j, id: run.id, head_branch: run.head_branch, head_sha: run.head_sha });
+  }
+  return out;
+}
+export function formatIssueBody(ev: GateEvaluation, openedDate: Date): string {
+  const items = (ev.items.length ? ev.items.map((it) => `- \`${it.label}\`${it.date ? ` (${it.date})` : ''}`) : ['- none']).join('\n');
+  return `Gate \`${ev.gate}\` reached its observe-mode threshold (${ev.trigger}).\n\n- **Count**: ${ev.count} / ${ev.threshold}\n- **Since**: \`${ev.since.slice(0, 12)}\`\n- **Action**: Record decision in \`docs/decisions.md\` and update \`agents/gate-modes.json\` (\`enforce\`, new \`observe\` window, or RFI); close in that PR.\n- **Owner**: session commander\n- **Due**: ${new Date(openedDate.getTime() + 7 * 86_400_000).toISOString().slice(0, 10)}${ev.localLog ? `\n- **Local observe log counts**: ${fmtLog(ev.localLog, '=')}` : ''}\n\n### Counted events\n${items}\n`;
+}
+export function reviewGates(opts: { root: string; issues?: boolean; mainRef?: string }, deps: ReviewDeps = {}) {
+  const [execGit, cfgPath] = [deps.execGit ?? defaultExecGit, path.join(opts.root, 'agents', 'gate-modes.json')];
+  const fail = (errors: string[]) => ({ ok: false, errors, evaluations: [] as GateEvaluation[] });
+  let raw: unknown;
+  try {
+    raw = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  } catch (e) {
+    return fail([`REQ-HRN-262 agents/gate-modes.json: unreadable or invalid JSON (${errMsg(e)}). Restore agents/gate-modes.json.`]);
+  }
+  const mainRef = resolveMainRef(opts.root, opts.mainRef, execGit);
+  const listRuns = deps.listMutationRuns ?? ((r: string, s: string | null) => defaultListMutationRuns(r, s, opts.issues === true));
+  const [now, evaluations, val] = [deps.now ?? (() => new Date()), [] as GateEvaluation[], validateGateModes(opts.root, raw, { execGit, mainRef })];
+  if (!val.ok || !val.parsed) return fail(val.errors);
+  for (const gate of GATES) {
+    const cfg = val.parsed.modes[gate] === 'observe' ? val.parsed.decisions[gate] : undefined;
+    if (!cfg) continue;
+    const items: CountedEvent[] = [];
+    if (cfg.trigger === 'feature-prs') {
+      const lr = execGit(opts.root, ['log', '--first-parent', '--format=%H%x1f%cs%x1f%s', `${cfg.since}..${mainRef}`]);
+      if (lr.status !== 0) throw new Error(`git log failed for ${cfg.since}..${mainRef}: ${lr.stderr.trim()}`);
+      for (const [sha, date, ...rest] of lr.stdout.split(/\r?\n/).map((l) => l.split('\x1f')))
+        if (sha && FEAT_RE.test(rest.join('\x1f'))) items.push({ id: sha, label: sha.slice(0, 12), date });
+    } else {
+      const sinceIso = execGit(opts.root, ['show', '-s', '--format=%cI', cfg.since]).stdout.trim() || null;
+      const sinceMs = parseMs(sinceIso);
+      for (const r of listRuns(opts.root, sinceIso)) {
+        if (r.name !== 'mutation-full' || r.status !== 'completed' || r.head_branch !== 'main') continue;
+        if (r.conclusion === 'cancelled' || r.conclusion === 'skipped' || r.head_sha === cfg.since) continue;
+        if (Number.isNaN(sinceMs) || parseMs(runTs(r)) > sinceMs)
+          items.push({ id: String(r.id), label: `run #${r.id}`, date: runTs(r).slice(0, 10) || undefined });
+      }
+    }
+    const localLog = gate === 'test-first' ? summarizeTestFirstLog(opts.root, { execGit }) : undefined;
+    const ev: GateEvaluation = { ...cfg, gate, mode: 'observe', count: items.length, due: items.length >= cfg.threshold, items, localLog, issueAction: 'none' };
+    if (opts.issues === true && ev.due) {
+      const title = `Gate decision due: ${gate}`;
+      const lArgs = ['issue', 'list', '--state', 'open', '--search', title, '--json', 'number,title,state,createdAt', '--limit', '50'];
+      const open = (deps.listOpenIssues ?? ((r: string) => JSON.parse(ghOrThrow(r, lArgs, 'list')) as GitHubIssue[]))(opts.root, title);
+      const existing = open.find((i) => i.title === title && (!i.state || i.state.toUpperCase() === 'OPEN'));
+      if (existing) {
+        const add = deps.commentIssue ?? ((r, n, b) => void ghOrThrow(r, ['issue', 'comment', String(n), '--body', b], `comment #${n}`));
+        add(opts.root, existing.number, formatIssueBody(ev, !Number.isNaN(parseMs(existing.createdAt)) ? new Date(existing.createdAt as string) : now()));
+        [ev.issueAction, ev.issueNumber] = ['commented', existing.number];
+      } else {
+        const mk = (r: string, t: string, b: string) =>
+          Number(ghOrThrow(r, ['issue', 'create', '--title', t, '--body', b], 'create').match(/\d+\s*$/)?.[0] ?? 0);
+        [ev.issueNumber, ev.issueAction] = [(deps.createIssue ?? mk)(opts.root, title, formatIssueBody(ev, now())), 'opened'];
+      }
+    }
+    evaluations.push(ev);
+  }
+  return { ok: true, errors: [], evaluations };
+}
+export function main(argv: string[], deps: ReviewDeps = {}): number {
+  const [out, err] = [deps.stdout ?? ((s: string) => process.stdout.write(s)), deps.stderr ?? ((s: string) => process.stderr.write(s))];
+  const [str, bool] = [{ type: 'string' }, { type: 'boolean' }] as const;
+  const options = { root: str, issues: bool, 'main-ref': str, json: bool, help: { ...bool, short: 'h' } } as const;
+  let values: Record<string, string | boolean | undefined>;
+  try {
+    values = parseArgs({ args: argv, strict: true, allowPositionals: false, options }).values;
+  } catch (e) {
+    return emit(err, `gates:review: ${errMsg(e)}\n\n${USAGE}`, 2);
+  }
+  if (values.help === true) return emit(out, USAGE, 0);
+  const root = typeof values.root === 'string' && values.root !== '' ? path.resolve(values.root) : REPO_ROOT;
+  const res = reviewGates({ root, issues: values.issues === true, mainRef: typeof values['main-ref'] === 'string' ? values['main-ref'] : undefined }, deps);
+  if (!res.ok) return emit(err, `${res.errors.join('\n')}\n`, 1);
+  if (values.json === true) return emit(out, `${JSON.stringify(res.evaluations, null, 2)}\n`, 0);
+  for (const ev of res.evaluations)
+    out(
+      `gates:review: ${ev.gate} mode=${ev.mode} trigger=${ev.trigger} count=${ev.count}/${ev.threshold} due=${ev.due ? 'yes' : 'no'}${ev.localLog ? ` local_log=${fmtLog(ev.localLog, ':')}` : ''}${ev.issueAction && ev.issueAction !== 'none' ? ` issue=${ev.issueAction}#${ev.issueNumber ?? 0}` : ''}\n`,
+    );
+  return 0;
+}
+if (import.meta.main)
+  try {
+    process.exitCode = main(process.argv.slice(2));
+  } catch (e) {
+    process.exitCode = emit((s) => process.stderr.write(s), `gates:review: internal error: ${errMsg(e)}\n`, 3);
+  }
