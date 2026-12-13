@@ -21,8 +21,10 @@ export type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'fatal';
 export type WriterProcessKind = 'main' | 'utility' | 'cli';
 export type ProcessKind = WriterProcessKind | 'parse' | 'update' | 'search' | 'index' | 'renderer' | 'export';
 export type LogAttrType = 'count' | 'bytes' | 'ms' | 'bool' | 'enum' | 'version' | 'sha256' | 'id' | 'date' | 'locator' | 'error' | 'frames' | 'os';
+export type LogAttrSource = 'measured' | 'hash' | 'fixed-list' | 'runtime-version';
+export const ALLOWED_ATTR_SOURCES: ReadonlySet<LogAttrSource> = new Set(['measured', 'hash', 'fixed-list', 'runtime-version']);
 export type LogLocatorKind = 'line' | 'sqlite-row' | 'sqlite-kv' | 'file' | 'json';
-export type LogAttrSpec = Readonly<{ type: LogAttrType; optional?: boolean; values?: readonly string[] }>;
+export type LogAttrSpec = Readonly<{ type: LogAttrType; source?: LogAttrSource; optional?: boolean; values?: readonly string[] }>;
 export type LogTarget = Readonly<{ kind: 'library'; libraryRoot: string }> | Readonly<{ kind: 'state'; stateDir: string }>;
 export type LogOsInfo = Readonly<{ platform: Platform; arch: 'arm64' | 'x64' | 'ia32' | 'arm'; release: string }>;
 export type LogLocator = Readonly<{ kind: LogLocatorKind; line?: number; byte_offset?: number; rowid?: number; key_sha256?: string }>;
@@ -33,6 +35,8 @@ export type ParsedLogFileName = Readonly<{ date: string; proc: WriterProcessKind
 export type RelayChannel = Readonly<{ proc: ProcessKind; pid: number }>;
 export type LoggerFsHandle = { write(data: Uint8Array): Promise<unknown>; sync(): Promise<void>; close(): Promise<void> };
 export type LoggerFsStat = Readonly<{ size: number; mtimeMs: number; isFile(): boolean }>;
+export type LoggerTimerHandle = { unref?(): unknown };
+export type LoggerTimerOps = { setTimeout(fn: () => void, ms: number): LoggerTimerHandle; clearTimeout(handle: LoggerTimerHandle): void };
 export type LoggerFsOps = {
   mkdir(dir: string, options: { recursive: true; mode: number }): Promise<unknown>;
   open(filePath: string, flags: string, mode: number): Promise<LoggerFsHandle>;
@@ -70,6 +74,7 @@ export type ProductLoggerOptions = Readonly<{
   activeGraceMs?: number;
   now?: () => Date;
   fsOps?: LoggerFsOps;
+  timerOps?: LoggerTimerOps;
   debugSink?: (line: string) => void;
 }>;
 

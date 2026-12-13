@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import {
+  ALLOWED_ATTR_SOURCES,
   createProductLogger,
   DEFAULT_ACTIVE_GRACE_MS,
   DEFAULT_MAX_DIR_BYTES,
@@ -19,6 +20,7 @@ import {
   LOG_SEVERITY,
   type LogEventName,
   type LoggerFsOps,
+  type LoggerTimerOps,
   type LogRecord,
   MAX_RELAY_RECORD_BYTES,
   MAX_RELAY_RECORDS_PER_SECOND,
@@ -744,5 +746,116 @@ test('REQ-SEC-048, REQ-SEC-525, REQ-SEC-526, REQ-SEC-527: hashLogPath, sanitizeL
     assert.throws(() => validateLogAttrs('location.refused', { path_sha256: sentinelPath, location_class: 'network' }));
     assert.throws(() => validateLogAttrs('ingest.record-error', { file_sha256: hashLogPath(sentinelPath), locator: { kind: 'sqlite-kv', key: locatorEntry } }));
     assert.throws(() => validateLogAttrs('process.fatal', { kind: 'fatal-error', error: { class: 'Error', message: sentinelMsg } }));
+  });
+});
+
+test('REQ-LOG-006: LOG_EVENT_REGISTRY post-condition declares an allowed RFC-0013 source for every registered attribute', () => {
+  assert.deepEqual([...ALLOWED_ATTR_SOURCES].sort(), ['fixed-list', 'hash', 'measured', 'runtime-version']);
+  for (const [eventName, def] of Object.entries(LOG_EVENT_REGISTRY)) {
+    for (const [attrName, spec] of Object.entries(def.attrs)) {
+      assert.equal(spec.source !== undefined && ALLOWED_ATTR_SOURCES.has(spec.source), true, `${eventName}.${attrName} must declare an allowed source`);
+    }
+  }
+  assert.equal(LOG_EVENT_REGISTRY['log.opened'].attrs.version.source, 'runtime-version');
+  assert.equal(LOG_EVENT_REGISTRY['log.moved'].attrs.dir_sha256.source, 'hash');
+  assert.equal(LOG_EVENT_REGISTRY['log.capped'].attrs.bytes.source, 'measured');
+  assert.equal(LOG_EVENT_REGISTRY['log.capped'].attrs.reason.source, 'fixed-list');
+});
+
+test('REQ-LOG-034: ProductLogger post-condition schedules an unref UTC-midnight timer that closes idle files automatically', async () => {
+  await withTempDir(async (root) => {
+    let now = new Date('2026-12-13T23:59:59.500Z');
+    const timers: Array<{ delayMs: number; unrefed: boolean; cleared: boolean; fn: () => void }> = [];
+    const handles = new Map<object, (typeof timers)[number]>();
+    const timerOps: LoggerTimerOps = {
+      setTimeout(fn, ms) {
+        const entry = { delayMs: ms, unrefed: false, cleared: false, fn };
+        const h = {
+          unref() {
+            entry.unrefed = true;
+          },
+        };
+        timers.push(entry);
+        handles.set(h, entry);
+        return h;
+      },
+      clearTimeout(handle) {
+        const entry = handles.get(handle);
+        if (entry) entry.cleared = true;
+      },
+    };
+    const logger = createProductLogger({
+      proc: 'main',
+      target: { kind: 'library', libraryRoot: root },
+      appVersion: '0.1.0',
+      buildHash: BUILD_HASH,
+      pid: 7101,
+      run: RUN_ID,
+      now: () => now,
+      timerOps,
+    });
+    try {
+      const firstFile = await logger.open();
+      assert.equal(timers.length, 1);
+      assert.equal(timers[0].delayMs, 500);
+      assert.equal(timers[0].unrefed, true);
+      now = new Date('2026-12-14T00:00:00.000Z');
+      timers[0].fn();
+      await logger.flush();
+      assert.equal(logger.currentFilePath, null, 'idle file must close automatically at UTC midnight without polling checkRollover');
+      await logger.log('process.started', { proc: 'main' });
+      assert.notEqual(logger.currentFilePath, firstFile);
+      assert.match(path.basename(logger.currentFilePath ?? ''), /^viewsesh-2026-12-14-main-7101\.jsonl$/);
+      assert.equal(timers.length, 2);
+    } finally {
+      await logger.close();
+    }
+    assert.equal(
+      timers.every((t) => t.cleared),
+      true,
+    );
+  });
+});
+
+test('REQ-LOG-022, REQ-LOG-035: ProductLogger post-condition prunes >30-day logs on UTC date advance and caps same-day setTarget return to an over-cap directory', async () => {
+  await withTempDir(async (root) => {
+    const [dirA, dirB] = [path.join(root, 'lib-a'), path.join(root, 'lib-b')];
+    const logsA = path.join(dirA, 'logs');
+    await fs.mkdir(logsA, { recursive: true, mode: 0o700 });
+    await fs.writeFile(path.join(logsA, 'viewsesh-2026-11-13-cli-81.jsonl'), '{"old":1}\n', 'utf8');
+    let now = new Date('2026-12-13T23:59:50.000Z');
+    const logger = createProductLogger({
+      proc: 'main',
+      target: { kind: 'library', libraryRoot: dirA },
+      appVersion: '0.1.0',
+      buildHash: BUILD_HASH,
+      pid: 7102,
+      run: RUN_ID,
+      maxDirBytes: 1024,
+      now: () => now,
+    });
+    try {
+      await logger.open();
+      assert.equal((await fs.readdir(logsA)).includes('viewsesh-2026-11-13-cli-81.jsonl'), true, '30-day-old file stays on day 30');
+      now = new Date('2026-12-14T00:00:05.000Z');
+      await logger.log('process.started', { proc: 'main' });
+      assert.equal((await fs.readdir(logsA)).includes('viewsesh-2026-11-13-cli-81.jsonl'), false, '31-day-old file must be age-pruned on new UTC date');
+      const day2Recs = await readJsonlRecords(logger.currentFilePath ?? '');
+      assert.equal(
+        day2Recs.some((r) => r.event === 'log.pruned' && r.attrs?.date === '2026-11-13' && r.attrs?.reason === 'age'),
+        true,
+      );
+      await logger.setTarget({ kind: 'library', libraryRoot: dirB });
+      await fs.writeFile(path.join(logsA, 'viewsesh-2026-12-14-utility-82.jsonl'), 'x'.repeat(2048), 'utf8');
+      const reopenedA = await logger.setTarget({ kind: 'library', libraryRoot: dirA });
+      assert.equal(logger.isCapped, true, 'returning same-day to an over-cap directory must cap the newly opened file');
+      const reopenedRecs = await readJsonlRecords(reopenedA);
+      assert.equal(
+        reopenedRecs.some((r) => r.event === 'log.capped' && r.attrs?.reason === 'dir-cap'),
+        true,
+      );
+    } finally {
+      await logger.close();
+    }
   });
 });
