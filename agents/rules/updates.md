@@ -2,6 +2,8 @@
 description: Desktop auto-update process, signed manifests, and release feed rules.
 paths:
   - "apps/desktop/src/updates/**"
+  - "apps/desktop/src/main/update-*.ts"
+  - "apps/desktop/src/main/update-keys.json"
   - ".github/workflows/release.yml"
 rfcs:
   - "rfcs/0010-updates.md"

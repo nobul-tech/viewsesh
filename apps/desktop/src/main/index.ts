@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createProductLogger, type ProductLogger, resolveLogDirectory } from '@viewsesh/core/logging';
 import { type BuildFlavour, type Platform, type ResolvedPaths, resolvePaths, writeFileAtomic } from '@viewsesh/core/paths';
 import * as sec from './security.ts';
+import { createUpdateScheduler, type EffectiveUpdateMode } from './update-scheduler.ts';
 import { buildApplicationMenuTemplate, type MenuItemSpec, type ShellLike } from './window-menu.ts';
 
 export type MainBootstrapDeps = Readonly<{
@@ -29,6 +30,10 @@ export type MainBootstrapDeps = Readonly<{
   onNetworkBlocked?: (entry: sec.NetworkBlockLogEntry) => void;
   onNetworkGlobalBlocked?: (globalName: string) => void;
   mkdir?: (dir: string, options: { recursive: true; mode: number }) => Promise<unknown>;
+  updates?: Omit<
+    Parameters<typeof createUpdateScheduler>[0],
+    'runningVersion' | 'buildHash' | 'platform' | 'flavour' | 'userDataDir' | 'cacheDir' | 'env' | 'initialMode'
+  >;
 }>;
 export type MainBootstrapResult = Readonly<{
   exited: boolean;
@@ -42,6 +47,8 @@ export type MainBootstrapResult = Readonly<{
   shell?: ShellLike;
   blockedRequests?: readonly sec.NetworkBlockLogEntry[];
   blockedGlobals?: readonly string[];
+  updateScheduler?: ReturnType<typeof createUpdateScheduler>;
+  updateMode?: EffectiveUpdateMode;
 }>;
 
 async function readJsonObject(filePath: string): Promise<Record<string, unknown> | null> {
@@ -115,6 +122,21 @@ export async function bootstrapMainProcess(deps: MainBootstrapDeps): Promise<Mai
       getLogDirectory: () => logDirectory,
     }),
   );
+  const initialMode =
+    settingsObj?.updates === 'automatic' || settingsObj?.updates === 'notify' || settingsObj?.updates === 'off' ? settingsObj.updates : 'automatic';
+  const updateScheduler = deps.updates
+    ? createUpdateScheduler({
+        ...deps.updates,
+        runningVersion: deps.appVersion,
+        buildHash: deps.buildHash,
+        platform: deps.platform,
+        flavour: deps.flavour,
+        userDataDir: paths.config,
+        cacheDir: paths.cache,
+        env: deps.env,
+        initialMode,
+      })
+    : undefined;
   deps.createMainWindow();
   return {
     exited: false,
@@ -128,5 +150,6 @@ export async function bootstrapMainProcess(deps: MainBootstrapDeps): Promise<Mai
     shell: safeShell,
     blockedRequests,
     blockedGlobals,
+    ...(updateScheduler ? { updateScheduler, updateMode: updateScheduler.getEffectiveMode() } : {}),
   };
 }
