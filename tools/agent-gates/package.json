@@ -1,0 +1,11 @@
+{
+  "name": "@viewsesh/agent-gates",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Observe-mode gate validation and decision review CLI (RFC-0005 REQ-HRN-262 to 264)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  }
+}

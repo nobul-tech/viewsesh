@@ -1,0 +1,273 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import type { HarnessId } from '../src/scheduled.ts';
+import {
+  checkOverdueHarnesses,
+  ensureHarnessReviewIssue,
+  formatOfflineStatusReport,
+  type GitHubComment,
+  type GitHubIssue,
+  HARNESS_EVAL_LABEL,
+  type HarnessRunSummary,
+  type IssuesClient,
+  runStatusIssues,
+  STATUS_ISSUE_TITLE,
+  syncStatusSnapshot,
+  upsertStatusComment,
+} from '../src/status.ts';
+
+function fakeClient(initIssues: GitHubIssue[] = [], initComments: Record<number, GitHubComment[]> = {}) {
+  const issues = initIssues.map((i) => ({ ...i, labels: [...i.labels] }));
+  const comments = new Map<number, GitHubComment[]>(Object.entries(initComments).map(([k, v]) => [Number(k), v.map((c) => ({ ...c }))]));
+  let [ni, nc] = [Math.max(0, ...issues.map((i) => i.number)) + 1, Math.max(0, ...[...comments.values()].flat().map((c) => c.id)) + 1];
+  const client: IssuesClient = {
+    listIssues: (s) => issues.filter((i) => s === 'all' || i.state === 'open'),
+    listComments: (n) => [...(comments.get(n) ?? [])],
+    createIssue: (title, body, labels) => {
+      const issue: GitHubIssue = { number: ni++, title, body, state: 'open', labels: [...labels], createdAt: '2026-12-13T10:00:00Z' };
+      issues.push(issue);
+      return issue;
+    },
+    createComment: (n, body) => {
+      const c: GitHubComment = { id: nc++, body, updatedAt: '2026-12-13T10:00:00Z' };
+      comments.set(n, [...(comments.get(n) ?? []), c]);
+      return c;
+    },
+    updateComment: (id, body) => {
+      for (const list of comments.values()) {
+        const hit = list.find((c) => c.id === id);
+        if (hit) return Object.assign(hit, { body, updatedAt: '2026-12-13T10:05:00Z' });
+      }
+      throw new Error(`comment ${id} not found`);
+    },
+  };
+  return { client, issues, comments };
+}
+
+const I = (
+  number: number,
+  title: string,
+  body: string,
+  labels = [HARNESS_EVAL_LABEL],
+  state: 'open' | 'closed' = 'open',
+  createdAt = '2026-12-01T00:00:00Z',
+): GitHubIssue => ({ number, title, body, state, labels, createdAt });
+const C = (id: number, body: string): GitHubComment => ({ id, body, updatedAt: '2026-12-13T05:17:00Z' });
+const F = (kind: string, harness: HarnessId, model: string, x: Record<string, unknown> = {}) => ({
+  kind,
+  harness,
+  harnessVersion: '1.5.28',
+  model,
+  commit: 'abcdef1',
+  runId: 'run-1',
+  ...x,
+});
+const R = (harness: HarnessId, model: string, cost: number | null, tokens: number): HarnessRunSummary => ({
+  harness,
+  harnessVersion: '1.5.28',
+  model,
+  date: '2026-12-13T05:17:00Z',
+  commit: 'abcdef1',
+  runId: 'ci-1',
+  livePassed: 5,
+  liveFailed: 0,
+  trials: 3,
+  regressions: [],
+  belowTarget: [],
+  costUsdTotal: cost,
+  costUsdMean: cost === null ? null : cost / 3,
+  totalTokensTotal: tokens,
+  totalTokensMean: tokens / 3,
+});
+const NOW = new Date('2026-12-13T10:00:00Z');
+
+test('REQ-HRN-238: --issues validates artifact schema, strips sentinel free text, and opens/comments on outcome issues', () => {
+  const { client, issues, comments } = fakeClient();
+  const sentinels = ['SECRET-RECORD-999', '/Users/fixture-user/.ssh/id_rsa', 'leak@private.example'];
+  const raw = {
+    schemaVersion: 1,
+    writer: 'harness-status',
+    generatedAt: '2026-12-13T10:00:00Z',
+    extraSecret: sentinels[0],
+    runs: [],
+    findings: [
+      F('probe-failed', 'antigravity', 'gemini-4-carbon-low', { note: sentinels[1] }),
+      F('regression', 'claude-code', 'haiku', { subjectId: 'case-01' }),
+      F('rule-shows-nothing', 'cursor', 'auto', { subjectId: 'HRN-1' }),
+      F('below-target', 'cursor', 'auto', { subjectId: 'HRN-2', measured: 0.6, target: 1 }),
+      F('auth-or-runner-error', 'antigravity', 'gemini-4-carbon-low'),
+      F('cost-spike', 'antigravity', 'gemini-4-carbon-low'),
+      F('below-target', 'claude-code', 'haiku', { subjectId: sentinels[2] }),
+    ],
+  };
+  const r1 = runStatusIssues(client, raw, NOW, { runOverdue: false, runReview: false });
+  assert.deepEqual(
+    r1.opened.map((i) => i.title),
+    [
+      'Harness evaluation: probe failed (antigravity)',
+      'Harness evaluation: regression (claude-code, haiku)',
+      'Harness evaluation: rule shows nothing (HRN-1)',
+      'Harness evaluation: below target (HRN-2, cursor)',
+      'Harness evaluation: auth or runner error (antigravity)',
+      'Harness evaluation: cost spike (antigravity, gemini-4-carbon-low)',
+    ],
+  );
+  for (const issue of r1.opened) {
+    assert.ok(issue.labels.includes(HARNESS_EVAL_LABEL));
+    assert.match(issue.body, /Evidence:[\s\S]*Action:[\s\S]*Owner:[\s\S]*Due date: \d{4}-\d{2}-\d{2}/);
+  }
+  assert.match(r1.opened[0].body, /Due date: 2026-12-20/);
+  assert.match(r1.opened[2].body, /Due date: 2027-01-10/);
+  assert.match(r1.opened[3].body, /Due date: 2026-12-27/);
+  assert.match(r1.opened[4].body, /Due date: 2026-12-14/);
+  const all = issues.map((i) => `${i.title}\n${i.body}`).join('\n');
+  for (const s of sentinels) assert.equal(all.includes(s), false, s);
+  const r2 = runStatusIssues(client, raw, NOW, { runOverdue: false, runReview: false });
+  assert.deepEqual([r2.opened.length, r2.commented.length, (comments.get(r1.opened[0].number) ?? []).length], [0, 6, 1]);
+});
+
+test('REQ-HRN-241: status issue rewrites only its own writer comment and reports total/mean cost and tokens', () => {
+  const kept = '<!-- viewsesh-harness-status:writer=harness-scheduled -->\nlocal comment untouched';
+  const { client, comments } = fakeClient([I(10, STATUS_ISSUE_TITLE, 'Status')], { 10: [C(1, kept)] });
+  const art = {
+    schemaVersion: 1 as const,
+    writer: 'harness-status',
+    generatedAt: '2026-12-13T05:17:00Z',
+    runs: [R('claude-code', 'haiku', 0.12, 1500), R('antigravity', 'gemini-4-carbon-low', null, 9000)],
+    findings: [],
+  };
+  const c1 = upsertStatusComment(client, art);
+  const list1 = comments.get(10) ?? [];
+  assert.deepEqual([c1.statusIssueNumber, list1.length, list1[0]?.body], [10, 2, kept]);
+  assert.match(list1[1].body, /<!-- viewsesh-harness-status:writer=harness-status -->/);
+  assert.match(list1[1].body, /0\.1200.*0\.0400/);
+  assert.match(list1[1].body, /not reported.*9000.*3000/);
+  assert.equal(upsertStatusComment(client, art).commentId, c1.commentId);
+  assert.equal((comments.get(10) ?? []).length, 2);
+});
+
+test('REQ-HRN-242: overdue check opens or comments when last run > 8 days old or absent and skips <= 8 days', () => {
+  const body =
+    '<!-- viewsesh-harness-status:writer=harness-status -->\n- claude-code | date=2026-12-05T10:00:00Z | commit=aaaa111 | version=2.1.340 | model=haiku\n- cursor | date=2026-12-04T09:00:00Z | commit=aaaa111 | version=1.2.3 | model=auto\n';
+  const { client, comments } = fakeClient([I(10, STATUS_ISSUE_TITLE, 'Status')], { 10: [C(1, body)] });
+  const first = checkOverdueHarnesses(client, NOW);
+  assert.deepEqual(first.skipped, ['claude-code']);
+  assert.deepEqual(
+    first.opened.map((i) => i.title),
+    ['Harness evaluation overdue: cursor', 'Harness evaluation overdue: antigravity'],
+  );
+  assert.match(first.opened[0].body, /Due date: 2026-12-14/);
+  const second = checkOverdueHarnesses(client, NOW);
+  assert.deepEqual([second.opened.length, second.commented.length, (comments.get(first.opened[0].number) ?? []).length], [0, 2, 1]);
+});
+
+test('REQ-HRN-243: writes status.json with per-harness last runs and open harness-eval, gate, and REQ-BLD-095 issues', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-status-'));
+  try {
+    const { client } = fakeClient(
+      [
+        I(10, STATUS_ISSUE_TITLE, 'Status'),
+        I(11, 'Harness evaluation: probe failed (cursor)', 'Outcome: probe-failed\nOwner: session commander\nDue date: 2026-12-20'),
+        I(12, 'Gate decision due: test-first', 'Owner: session commander\nDue date: 2026-12-19', ['harness']),
+        I(13, 'Platform check failed on windows (REQ-BLD-095)', 'Owner: session commander\nDue date: 2026-12-18', ['platform-failure']),
+        I(14, 'Unrelated UI polish', 'Other', ['ui']),
+      ],
+      {
+        10: [
+          C(
+            1,
+            '<!-- viewsesh-harness-status:writer=harness-status -->\n- claude-code | date=2026-12-13T05:17:00Z | commit=aaaa111 | version=2.1.340 | model=haiku\n',
+          ),
+          C(
+            2,
+            '<!-- viewsesh-harness-status:writer=harness-scheduled -->\n- cursor | date=2026-12-12T10:17:00Z | commit=bbbb222 | version=1.2.3 | model=auto\n- antigravity | date=2026-12-12T10:17:00Z | commit=bbbb222 | version=1.5.28 | model=gemini-4-carbon-low\n',
+          ),
+        ],
+      },
+    );
+    const snap = syncStatusSnapshot(client, tmp, NOW);
+    const statusPath = path.join(tmp, 'viewsesh', 'harness-eval', 'status.json');
+    assert.ok(fs.existsSync(statusPath));
+    assert.deepEqual(JSON.parse(fs.readFileSync(statusPath, 'utf8')), snap);
+    assert.deepEqual(
+      [snap.harnesses['claude-code'].commit, snap.harnesses.cursor.model, snap.harnesses.antigravity.harnessVersion],
+      ['aaaa111', 'auto', '1.5.28'],
+    );
+    assert.deepEqual(
+      snap.openIssues.map((i) => i.number),
+      [11, 12, 13],
+    );
+    assert.equal(snap.openIssues[0].dueDate, '2026-12-20');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('REQ-HRN-244: formatOfflineStatusReport reads status.json offline, marks OVERDUE, flags >8d harnesses, and prints recovery command', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-offline-'));
+  const statusPath = path.join(tmp, 'status.json');
+  const e = (harness: HarnessId, lastRunDate: string) => ({ harness, lastRunDate, commit: 'aaaa111', harnessVersion: '1.0', model: 'm', writer: 'w' });
+  try {
+    assert.match(formatOfflineStatusReport(statusPath, NOW), /no status recorded[\s\S]*npm run harness:status/i);
+    const snap = {
+      schemaVersion: 1,
+      updatedAt: '2026-12-13T08:00:00Z',
+      harnesses: {
+        'claude-code': e('claude-code', '2026-12-12T05:00:00Z'),
+        cursor: e('cursor', '2026-12-04T05:00:00Z'),
+        antigravity: e('antigravity', '2026-12-12T10:00:00Z'),
+      },
+      openIssues: [
+        { number: 21, title: 'Harness evaluation: probe failed (cursor)', outcome: 'probe-failed', owner: 'session commander', dueDate: '2026-12-10' },
+        { number: 22, title: 'Gate decision due: test-first', outcome: 'gate-decision', owner: 'session commander', dueDate: '2026-12-20' },
+      ],
+    };
+    fs.writeFileSync(statusPath, JSON.stringify(snap));
+    const fresh = formatOfflineStatusReport(statusPath, NOW);
+    assert.match(fresh, /#21.*probe-failed.*session commander.*2026-12-10.*OVERDUE/);
+    assert.match(fresh, /#22.*gate-decision.*session commander.*2026-12-20/);
+    assert.doesNotMatch(fresh, /#22[^\n]*OVERDUE/);
+    assert.match(fresh, /cursor.*(?:overdue|stale|>8)/i);
+    assert.match(fresh, /2h|age/i);
+    assert.doesNotMatch(fresh, /npm run harness:status/);
+    fs.writeFileSync(statusPath, JSON.stringify({ ...snap, updatedAt: '2026-12-11T08:00:00Z' }));
+    assert.match(formatOfflineStatusReport(statusPath, NOW), /npm run harness:status/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('REQ-HRN-249: opens Harness review due after 28 days or --models-changed, skipping <28 days or when already open', () => {
+  const recent = fakeClient([
+    I(10, STATUS_ISSUE_TITLE, 'Status'),
+    I(20, 'Harness review due: 2026-11-16', 'Review', [HARNESS_EVAL_LABEL], 'closed', '2026-11-16T10:00:00Z'),
+  ]);
+  assert.equal(ensureHarnessReviewIssue(recent.client, NOW).action, 'skipped');
+  const due28 = fakeClient([
+    I(10, STATUS_ISSUE_TITLE, 'Status'),
+    I(11, 'Harness evaluation: probe failed (cursor)', 'Outcome: probe-failed\nOwner: session commander\nDue date: 2026-12-10'),
+    I(20, 'Harness review due: 2026-11-15', 'Review', [HARNESS_EVAL_LABEL], 'closed', '2026-11-15T10:00:00Z'),
+  ]);
+  const opened = ensureHarnessReviewIssue(due28.client, NOW);
+  assert.equal(opened.action, 'opened');
+  const rev = due28.issues.find((i) => i.number === opened.issueNumber)!;
+  assert.equal(rev.title, 'Harness review due: 2026-12-13');
+  assert.match(rev.body, /#10[\s\S]*#11.*2026-12-10.*OVERDUE/);
+  assert.equal(ensureHarnessReviewIssue(due28.client, NOW, { modelsChanged: true }).action, 'skipped');
+  assert.equal(ensureHarnessReviewIssue(recent.client, NOW, { modelsChanged: true }).action, 'opened');
+});
+
+test('REQ-HRN-208: --release <tag> opens Harness review due or comments on open review issue naming the tag', () => {
+  const { client, issues, comments } = fakeClient([I(10, STATUS_ISSUE_TITLE, 'Status')]);
+  const r1 = ensureHarnessReviewIssue(client, NOW, { releaseTag: 'v0.1.0' });
+  assert.equal(r1.action, 'opened');
+  const rev = issues.find((i) => i.number === r1.issueNumber)!;
+  assert.equal(rev.title, 'Harness review due: 2026-12-13');
+  assert.match(rev.body, /v0\.1\.0/);
+  const r2 = ensureHarnessReviewIssue(client, NOW, { releaseTag: 'v0.1.1' });
+  assert.deepEqual([r2.action, r2.issueNumber, issues.filter((i) => i.title.startsWith('Harness review due:')).length], ['commented', r1.issueNumber, 1]);
+  assert.match((comments.get(r1.issueNumber!) ?? [])[0].body, /v0\.1\.1/);
+});
