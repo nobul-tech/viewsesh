@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 50 |
-| Requirement still untested | 28 |
+| Requirement with passing test | 51 |
+| Requirement still untested | 27 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -39,7 +39,7 @@
 | `store` | `STO-1` | `REQ-STO-011` | passing | Store each distinct line once by hash and rebuild every stored file byte for byte (REQ-STO-010, REQ-STO-011). |
 | `store` | `STO-2` | `REQ-DED-005` | passing | Keep both records and record a same-id observation when two records share a natural key with differing bytes (REQ-DED-005, REQ-DED-012). |
 | `store` | `STO-3` | `REQ-STO-016` | passing | Keep stored source bytes, records, and custody entries append-only in v0.1 (REQ-STO-016). |
-| `store` | `STO-4` | `REQ-STO-024` | untested | Commit library writes only while holding the writer lock, keeping reads lock-free (REQ-STO-020, REQ-STO-024). |
+| `store` | `STO-4` | `REQ-STO-024` | passing | Commit library writes only while holding the writer lock, keeping reads lock-free (REQ-STO-020, REQ-STO-024). |
 | `store` | `STO-5` | `REQ-STO-029` | passing | Open viewsesh.db and lock files exclusively through the Store module over SQLite connections (REQ-STO-029, REQ-STO-049). |
 | `store` | `STO-6` | `REQ-EXP-024` | untested | Keep rendered HTML out of the library database so views render from stored lines (REQ-EXP-024, D7141-008, D7141-047). |
 | `store` | `STO-7` | `review` | review | Design v0.1 tables and indexes so v0.2 content deletion works without breaking stored evidence (D7141-114). |

@@ -1,10 +1,11 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { antigravityAdapter } from '../adapters/antigravity.ts';
-import { claudeCodeAdapter, parseJsonObjectBounded } from '../adapters/claude-code.ts';
+import { claudeCodeAdapter, parseJsonObjectBounded, scanSecrets } from '../adapters/claude-code.ts';
 import { codexAdapter } from '../adapters/codex.ts';
 import { cursorCliAdapter } from '../adapters/cursor-cli.ts';
-import { capSourceValue, hashBytes, hashCanonicalJson } from '../provenance/hash.ts';
+import { capSourceValue, hashBytes, hashCanonicalJson, splitLines } from '../provenance/hash.ts';
 import type * as S from '../store/index.ts';
 import { parseForeignSqliteInWorkerSync, type SqliteSourceSetBytes, type SqliteWorkerOptions, type SqliteWorkerSuccess } from './sqlite-worker.ts';
 
@@ -66,7 +67,10 @@ export type IngestOptions = Opt1 & Ro<Opt2 & { sqliteWorker?: SqliteWorkerOption
 type IR1 = Ro<{ acquisitionStarted: S.CustodyEntryRow; acquisitionCompleted: S.CustodyEntryRow; occurrences: readonly IngestOccurrence[] }>;
 type IR2 = Ro<{ files: readonly S.StoreSourceFileResult[]; versions: readonly S.VersionRow[]; records: readonly S.RecordRow[] }>;
 type IR3 = Ro<{ observations: readonly (ParseObservation & Ro<{ fileSha256?: string }>)[]; relations: readonly VersionRelationSummary[] }>;
-export type IngestResult = IR1 & IR2 & IR3 & Ro<{ links: readonly DerivedLink[]; secretReport: readonly IngestFileSecretSummary[]; entryCapExceeded: boolean }>;
+export type IngestResult = IR1 &
+  IR2 &
+  IR3 &
+  Ro<{ acquisitionId?: bigint; links: readonly DerivedLink[]; secretReport: readonly IngestFileSecretSummary[]; entryCapExceeded: boolean }>;
 
 const words = (s: string): Set<string> => new Set(s.split(' '));
 /** Default record-level hostile-input parse limits (RFC-0002 REQ-SEC-055, REQ-PRV-074; RFC-0003 REQ-ING-022).
@@ -135,8 +139,9 @@ function matchCredential(base: string, relSegs: string[], absSegs: string[]): SN
  * @undefinedBehaviour None; empty or unrecognized paths return an unclaimed decision. */
 export function classifyPath(relPath: string, absPath: string, siblings?: ReadonlySet<string>): ClaimDecision {
   const [s, absSegs] = [normSegs(relPath), normSegs(absPath)];
-  const [n, base] = [s.length, s[s.length - 1] ?? absSegs[absSegs.length - 1] ?? ''];
-  const [p1, p2, p3, p4, p5] = [s[n - 2], s[n - 3], s[n - 4], s[n - 5], s[n - 6]];
+  const segs = s.length >= 2 ? s : absSegs;
+  const [n, base] = [segs.length, segs[segs.length - 1] ?? ''];
+  const [p1, p2, p3, p4, p5] = [segs[n - 2], segs[n - 3], segs[n - 4], segs[n - 5], segs[n - 6]];
   const cred = matchCredential(base, s, absSegs);
   if (cred) return dec('excluded-credential', null, cred, 'excluded (credential list)');
   const [cc, cu, ag, sg] = ['claude-code', 'cursor-cli', 'antigravity', p2 === '.system_generated'];
@@ -295,7 +300,46 @@ function sourceSetRole(relPath: string): { base: string; role: 'db' | 'wal' | 's
   return { base: relPath, role: 'db' };
 }
 
-function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[], started: S.CustodyEntryRow, options: IngestOptions): IngestResult {
+function scanNewLineSecrets(bytes: Uint8Array, stored: S.StoreSourceFileResult, full: SecretScanReport, maxBytes: number): SecretScanReport | null {
+  if (stored.deduplicated || stored.newLineCount === 0) return null;
+  if (stored.newLineCount === stored.lineCount) return full.total > 0 ? full : null;
+  const pending = new Set(stored.newLineHashes);
+  const counts: Record<string, number> = {};
+  let total = 0;
+  for (const l of splitLines(bytes).lines) {
+    if (!pending.delete(l.sha256) || l.bytes.byteLength > maxBytes) continue;
+    const text = tryOr<SN>(() => UTF8_FATAL.decode(l.bytes), null);
+    if (text === null) continue;
+    for (const [k, n] of Object.entries(scanSecrets(text).counts)) [counts[k], total] = [(counts[k] ?? 0) + n, total + n];
+  }
+  return total > 0 ? { patternListVersion: full.patternListVersion, counts, total } : null;
+}
+
+function runIngestEntries(
+  store: S.LibraryStore,
+  entries: readonly WalkedEntry[],
+  started: S.CustodyEntryRow,
+  options: IngestOptions,
+  method: string,
+  absRoot: string,
+): IngestResult {
+  const startedUtc = tryOr(() => JSON.parse(started.entryJson) as { utc?: string }, {}).utc ?? new Date().toISOString();
+  const a1 = { started: `${started.seq}:${started.entryHash}`, startedUtc, method, host: options.context.host, os: process.platform, osVersion: os.release() };
+  const a2 = { osUser: options.context.osUser, root: absRoot, zone: tryOr(() => Intl.DateTimeFormat().resolvedOptions().timeZone, 'UTC') || 'UTC' };
+  const a3 = {
+    custodian: 'unspecified',
+    credentialOptIn: Boolean(options.credentialOptIn),
+    toolVersion: options.context.toolVersion,
+    buildHash: options.context.buildHash,
+  };
+  const a4 = {
+    runtime: options.context.runtime,
+    sqlite: process.versions.sqlite ?? '',
+    zlib: process.versions.zlib ?? '',
+    icu: process.versions.icu ?? '',
+    tzdata: process.versions.tz ?? '',
+  };
+  const acq = store.insertAcquisition({ ...a1, ...a2, ...a3, ...a4 });
   const [files, versions, records, links] = [[] as S.StoreSourceFileResult[], [] as S.VersionRow[], [] as S.RecordRow[], [] as DerivedLink[]];
   const [secretReport, observations] = [[] as IngestFileSecretSummary[], [] as (ParseObservation & Ro<{ fileSha256?: string }>)[]];
   const [idByRel, trBytes, trKeys] = [
@@ -303,6 +347,7 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     new Map<string, Map<string, Uint8Array>>(),
     new Map<string, Map<string, [string, string, number]>>(),
   ];
+  const [fileIdBySha, setIdByOcc, touchedTr] = [new Map<string, bigint>(), new Map<number, bigint>(), new Set<string>()];
   const [adapters, toolIds, agentIds, knownIds] = [
     options.adapters ?? [claudeCodeAdapter, codexAdapter, antigravityAdapter, cursorCliAdapter],
     new Set<string>(),
@@ -319,8 +364,12 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
   const sqlSets = new Map<string, { adapter: SN; members: Map<'db' | 'wal' | 'shm' | 'journal', SqlMem> }>();
   const watchdogSets: string[] = [];
   const [outRefs, patVer, lim] = [[] as { from: string; outPath: string }[], { v: '1.0.0' }, options.limits ?? DEFAULT_PARSE_LIMITS];
+  const persistObs = (kind: string, detail: Ro<Record<string, unknown>>, fileIds: readonly bigint[] = [], recordIds: readonly bigint[] = []) =>
+    store.insertObservation({ kind, detail, fileIds, recordIds });
   const noId = (e: WalkedEntry, o: string, r: string, f: S.StoreSourceFileResult, d: DMap, ad: SN, av: SN = null): IngestOccurrence => {
+    fileIdBySha.set(f.sha256, f.fileId);
     observations.push({ kind: 'no-identity', detail: d, fileSha256: f.sha256 });
+    persistObs('no-identity', {}, [f.fileId]);
     return mkOcc(e, o, r, null, f, ad, av);
   };
   const occurrences = entries.map((e, occIdx): IngestOccurrence => {
@@ -365,10 +414,12 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
         records.push(store.insertRecord({ ...p1, ...p2, tsSource: 'none', adapter: ad, adapterVersion: av }));
       }
       observations.push({ kind: 'preserved', detail: { adapter: ad }, fileSha256: stored.sha256 });
+      persistObs('preserved', {}, [stored.fileId]);
       return mkOcc(e, 'stored', c.rule, null, stored, ad, av);
     }
     const stored = store.storeSourceFile({ bytes, format: 'jsonl', lineBased: true });
     files.push(stored);
+    fileIdBySha.set(stored.sha256, stored.fileId);
     const routed = routeJsonlBytes(bytes, { limits: lim, adapters });
     const adapter = routed.adapter ? adapters.find((a) => a.name === routed.adapter) : undefined;
     if (!adapter) return noId(e, 'stored', c.rule, stored, { reason: routed.adapter ? 'no-adapter' : 'unmatched' }, routed.adapter);
@@ -376,16 +427,20 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     patVer.v = parsed.secrets.patternListVersion;
     for (const obs of parsed.observations) observations.push({ ...obs, fileSha256: stored.sha256 });
     links.push(...parsed.links);
-    if (!stored.deduplicated && parsed.secrets.total > 0) secretReport.push({ relPath: e.relPath, fileSha256: stored.sha256, ...parsed.secrets });
+    const newSec = scanNewLineSecrets(bytes, stored, parsed.secrets, lim.parseBytes);
+    if (newSec) secretReport.push({ relPath: e.relPath, fileSha256: stored.sha256, ...newSec });
     if (parsed.identity === null) return noId(e, 'stored', c.rule, stored, { adapter: parsed.adapter }, parsed.adapter, parsed.adapterVersion);
     knownIds.add(parsed.identity);
+    touchedTr.add(parsed.identity);
     const sess = store.upsertSession(parsed.harness, parsed.sessionNativeId ?? parsed.identity);
     const ver = store.ensureTranscriptAndVersion({ sessionId: sess.id, identity: parsed.identity, fileId: stored.fileId });
     idByRel.set(e.relPath, parsed.identity);
     getMap(trBytes, parsed.identity).set(stored.sha256, bytes);
     const kMap = getMap(trKeys, parsed.identity);
-    const done = store.getRecordsByVersion(ver.id).some((r) => r.adapter === parsed.adapter && r.adapterVersion === parsed.adapterVersion);
+    const existingRecs = store.getRecordsByVersion(ver.id);
+    const done = existingRecs.some((r) => r.adapter === parsed.adapter && r.adapterVersion === parsed.adapterVersion);
     if (!done) versions.push(ver);
+    const recBySeq = new Map<number, bigint>(existingRecs.map((r) => [r.seq, r.id]));
     for (const r of parsed.records) {
       if (r.agentId) agentIds.add(r.agentId);
       for (const tc of r.toolCalls) toolIds.add(tc.id);
@@ -398,7 +453,15 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
           observations.push({ kind: 'same-id', lineNo: r.lineNo, detail, fileSha256: stored.sha256 });
         } else if (prev === undefined) kMap.set(r.naturalKey, [r.recordSha256, stored.sha256, r.lineNo]);
       }
-      if (!done) records.push(insertParsed(store, ver.id, parsed, r));
+      if (!done) {
+        const ins = insertParsed(store, ver.id, parsed, r);
+        records.push(ins);
+        recBySeq.set(ins.seq, ins.id);
+      }
+    }
+    for (const obs of parsed.observations) {
+      const recId = obs.lineNo !== undefined ? recBySeq.get(obs.lineNo) : undefined;
+      persistObs(obs.kind, obs.detail, [stored.fileId], recId !== undefined ? [recId] : []);
     }
     return mkOcc(e, 'stored', c.rule, null, stored, parsed.adapter, parsed.adapterVersion);
   });
@@ -433,11 +496,13 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     });
     const setMembers = storedPairs.map((x) => ({ role: x.role, fileId: x.stored.fileId }));
     const [setId, dbStored] = [store.ensureSourceSet(setHash, setMembers), storedPairs.find((x) => x.role === 'db')?.stored];
+    for (const x of storedPairs) setIdByOcc.set(x.m.occIdx, setId);
     if (!dbStored) continue;
     if (!workerRes.ok) {
       const outcome = workerRes.reason === 'row-budget' || workerRes.reason === 'output-limit' ? `not parsed: ${workerRes.reason}` : 'stored';
       for (const x of storedPairs) occurrences[x.m.occIdx] = mkOcc(x.m.entry, outcome, x.m.rule, null, x.stored, adapter.name, adapter.version);
       observations.push({ kind: 'no-identity', detail: { kind: 'source-set', reason: workerRes.reason }, fileSha256: dbStored.sha256 });
+      persistObs('no-identity', {}, [dbStored.fileId]);
       continue;
     }
     for (const x of storedPairs) occurrences[x.m.occIdx] = mkOcc(x.m.entry, 'stored', x.m.rule, null, x.stored, adapter.name, adapter.version);
@@ -448,8 +513,10 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
     if (storedPairs.some((x) => !x.stored.deduplicated) && parsed.secrets.total > 0)
       secretReport.push({ relPath: dbMember.entry.relPath, fileSha256: dbStored.sha256, ...parsed.secrets });
     if (parsed.identity === null) {
-      if (!parsed.observations.some((o) => o.kind === 'no-identity'))
+      if (!parsed.observations.some((o) => o.kind === 'no-identity')) {
         observations.push({ kind: 'no-identity', detail: { adapter: parsed.adapter }, fileSha256: dbStored.sha256 });
+        persistObs('no-identity', {}, [dbStored.fileId]);
+      }
       continue;
     }
     knownIds.add(parsed.identity);
@@ -461,15 +528,64 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
       for (const r of parsed.records) records.push(insertParsed(store, ver.id, parsed, r));
     }
   }
+  for (let i = 0; i < entries.length; i += 1) {
+    const [e, o] = [entries[i], occurrences[i]];
+    const o1 = { acquisitionId: acq.id, fileId: o.fileId, setId: setIdByOcc.get(i) ?? null, path: o.relPath, type: o.type, linkTarget: o.linkTarget };
+    const o2 = { linkCount: o.linkCount, outcome: o.outcome, reason: o.reason ?? o.rule, sizeStart: e.size, sizeEnd: e.size, hashStart: o.fileSha256 };
+    const o3 = {
+      hashCopy: o.fileSha256,
+      hashEnd: o.fileSha256,
+      attempts: o.fileId !== null ? 1 : 0,
+      mtime: e.mtimeNs,
+      owner: e.uid !== null ? String(e.uid) : null,
+    };
+    const o4 = { mode: e.mode, osFileId: e.ino, osVolumeId: e.dev, placeholder: false, adapter: o.adapter, adapterVersion: o.adapterVersion };
+    store.insertOccurrence({ ...o1, ...o2, ...o3, ...o4 });
+  }
   const relations: VersionRelationSummary[] = [];
-  for (const [id, v] of trBytes) {
-    const s = [...v.keys()].sort(cmpByte);
-    for (let i = 0; i < s.length; i += 1)
-      for (let j = i + 1; j < s.length; j += 1) relations.push(compareVersions(id, s[i], v.get(s[i]) as Uint8Array, s[j], v.get(s[j]) as Uint8Array));
+  for (const id of [...touchedTr].sort(cmpByte)) {
+    const allVers = store.getVersionsByTranscript(id).filter((v) => v.fileId !== null && v.fileSha256 !== null);
+    const cached = trBytes.get(id);
+    const bytesBySha = new Map<string, Uint8Array>();
+    for (const v of allVers) {
+      const sha = v.fileSha256 as string;
+      bytesBySha.set(sha, cached?.get(sha) ?? store.rebuildSourceFile(v.fileId as bigint));
+    }
+    for (let i = 0; i < allVers.length; i += 1) {
+      for (let j = i + 1; j < allVers.length; j += 1) {
+        const [[vi, vj], [si, sj]] = [
+          [allVers[i], allVers[j]],
+          [allVers[i].fileSha256 as string, allVers[j].fileSha256 as string],
+        ];
+        const rel = compareVersions(id, si, bytesBySha.get(si) as Uint8Array, sj, bytesBySha.get(sj) as Uint8Array);
+        relations.push(rel);
+        const [aVersionId, bVersionId] = rel.a === si ? [vi.id, vj.id] : [vj.id, vi.id];
+        const firstDiff = rel.firstDiff !== null ? String(rel.firstDiff) : null;
+        store.insertVersionRelation({ transcriptIdentity: id, aVersionId, bVersionId, kind: rel.kind, firstDiff });
+      }
+    }
+    const byNk = new Map<string, { recId: bigint; fileId: bigint; sha: string }[]>();
+    for (const v of allVers) {
+      for (const r of store.getRecordsByVersion(v.id)) {
+        if (r.naturalKey === null || r.recordSha256 === null) continue;
+        const list = byNk.get(r.naturalKey) ?? [];
+        list.push({ recId: r.id, fileId: v.fileId as bigint, sha: r.recordSha256 });
+        byNk.set(r.naturalKey, list);
+      }
+    }
+    for (const [nk, list] of byNk) {
+      if (new Set(list.map((x) => x.sha)).size > 1)
+        persistObs(
+          'same-id',
+          { natural_key: capSourceValue(nk) },
+          list.map((x) => x.fileId),
+          list.map((x) => x.recId),
+        );
+    }
     const p = id.split(':');
     if (p[0] === 'claude-code' && p.length === 3 && p[2] !== 'main') {
       const to = `claude-code:${p[1]}:main`;
-      links.push({ kind: 'subagent-session', method: 'id', from: id, to, resolved: trBytes.has(to) });
+      links.push({ kind: 'subagent-session', method: 'id', from: id, to, resolved: store.getVersionsByTranscript(to).length > 0 });
     }
   }
   for (let i = 0; i < links.length; i += 1) if (!links[i].resolved && knownIds.has(links[i].to)) links[i] = { ...links[i], resolved: true };
@@ -501,7 +617,7 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
   const inMeta = { started: `${started.seq}:${started.entryHash}`, credential_opt_in: Boolean(options.credentialOptIn) };
   const completed = logCust(store, 'ingest-completed', options, inMeta, { ...outMeta, pattern_list_version: patVer.v, secret_counts: secretCounts });
   const r1: IR1 & IR2 = { acquisitionStarted: started, acquisitionCompleted: completed, occurrences, files, versions, records };
-  return { ...r1, observations, relations, links, secretReport, entryCapExceeded: false };
+  return { ...r1, acquisitionId: acq.id, observations, relations, links, secretReport, entryCapExceeded: false };
 }
 
 /** Ingests a directory into `LibraryStore` with entry-cap enforcement, custody logging, read-only acquisition, routing, parsing, preserved files, and secret reporting (RFC-0002 REQ-PRV-001..057, REQ-DED-001, REQ-DED-005, REQ-SEC-050..081; RFC-0003 REQ-ING-002..023, REQ-SEC-101..107).
@@ -509,15 +625,17 @@ function runIngestEntries(store: S.LibraryStore, entries: readonly WalkedEntry[]
  * @post Commits `ingest-started` before reading any entry, counts entries before reading any file (failing with `ingest-failed` and storing nothing when `entryCap` is exceeded), leaves the source tree untouched, stores claimed files and preserved files, continues past per-file failures, and commits the outcome custody entry.
  * @undefinedBehaviour Records unreadable, TOCTOU-swapped, or unparseable files in `occurrences` without aborting remaining files; throws only if `store` itself cannot commit custody entries. */
 export function ingestDirectory(store: S.LibraryStore, rootDir: string, options: IngestOptions): IngestResult {
-  const [absRoot, cap] = [path.resolve(rootDir), options.entryCap ?? 1_000_000];
-  const out0 = { method: 'directory', root: hexStr(absRoot), credential_opt_in: Boolean(options.credentialOptIn) };
-  const started = logCust(store, 'ingest-started', options, {}, out0);
-  const entries = walkSourceTree(absRoot, { libraryDir: options.libraryDir, maxDepth: options.maxDepth, fsOps: options.fsOps });
-  if (entries.length <= cap) return runIngestEntries(store, entries, started, options);
-  const out = { reason: 'entry-cap-exceeded', cap, count: entries.length };
-  const completed = logCust(store, 'ingest-failed', options, { started: `${started.seq}:${started.entryHash}` }, out);
-  const empty = { occurrences: [], files: [], versions: [], records: [], observations: [], relations: [], links: [], secretReport: [] };
-  return { acquisitionStarted: started, acquisitionCompleted: completed, ...empty, entryCapExceeded: true };
+  return store.withWriteLock(() => {
+    const [absRoot, cap] = [path.resolve(rootDir), options.entryCap ?? 1_000_000];
+    const out0 = { method: 'directory', root: hexStr(absRoot), credential_opt_in: Boolean(options.credentialOptIn) };
+    const started = logCust(store, 'ingest-started', options, {}, out0);
+    const entries = walkSourceTree(absRoot, { libraryDir: options.libraryDir, maxDepth: options.maxDepth, fsOps: options.fsOps });
+    if (entries.length <= cap) return runIngestEntries(store, entries, started, options, 'directory', absRoot);
+    const out = { reason: 'entry-cap-exceeded', cap, count: entries.length };
+    const completed = logCust(store, 'ingest-failed', options, { started: `${started.seq}:${started.entryHash}` }, out);
+    const empty = { occurrences: [], files: [], versions: [], records: [], observations: [], relations: [], links: [], secretReport: [] };
+    return { acquisitionStarted: started, acquisitionCompleted: completed, ...empty, entryCapExceeded: true };
+  });
 }
 
 /** Ingests a single file into `LibraryStore` using the same library-dir exclusion, claim, routing, safe-read, preservation, and custody pipeline as `ingestDirectory` (RFC-0002 REQ-PRV-001, REQ-PRV-011, REQ-PRV-031, REQ-PRV-033, REQ-SEC-053; RFC-0003 REQ-ING-003, REQ-ING-004, REQ-ING-023).
@@ -525,14 +643,23 @@ export function ingestDirectory(store: S.LibraryStore, rootDir: string, options:
  * @post Commits `ingest-started` and outcome custody entries, skips files inside `options.libraryDir` without opening them, classifies and safely reads `filePath` without modifying it, stores bytes and parsed records or `no-identity`/`preserved` observations as applicable, and returns `IngestResult`.
  * @undefinedBehaviour Records excluded, library-dir, unclaimed, unreadable, or TOCTOU-swapped files in `occurrences` without mutating the source file. */
 export function ingestFile(store: S.LibraryStore, filePath: string, options: IngestOptions): IngestResult {
-  const [absPath, ops] = [path.resolve(filePath), options.fsOps ?? DEFAULT_FS];
-  const out0 = { method: 'file', root: hexStr(absPath), credential_opt_in: Boolean(options.credentialOptIn) };
-  const started = logCust(store, 'ingest-started', options, {}, out0);
-  if (options.libraryDir && inRoot(absPath, path.resolve(options.libraryDir))) {
-    const sk = { relPath: path.basename(absPath), absPath, type: 'file' as const, linkTarget: null, linkCount: 0, size: null, mtimeNs: null };
-    const sk2 = { mode: null, uid: null, ino: null, dev: null, outsideRoot: false, skipReason: 'inside library directory', claim: null };
-    return runIngestEntries(store, [{ ...sk, ...sk2 }], started, options);
-  }
-  const siblings = tryOr(() => new Set(ops.readdirSync(path.dirname(absPath))), undefined);
-  return runIngestEntries(store, [buildWalkedEntry(path.basename(absPath), absPath, path.dirname(absPath), ops, siblings)], started, options);
+  return store.withWriteLock(() => {
+    const [absPath, ops] = [path.resolve(filePath), options.fsOps ?? DEFAULT_FS];
+    const out0 = { method: 'file', root: hexStr(absPath), credential_opt_in: Boolean(options.credentialOptIn) };
+    const started = logCust(store, 'ingest-started', options, {}, out0);
+    if (options.libraryDir && inRoot(absPath, path.resolve(options.libraryDir))) {
+      const sk = { relPath: path.basename(absPath), absPath, type: 'file' as const, linkTarget: null, linkCount: 0, size: null, mtimeNs: null };
+      const sk2 = { mode: null, uid: null, ino: null, dev: null, outsideRoot: false, skipReason: 'inside library directory', claim: null };
+      return runIngestEntries(store, [{ ...sk, ...sk2 }], started, options, 'file', absPath);
+    }
+    const siblings = tryOr(() => new Set(ops.readdirSync(path.dirname(absPath))), undefined);
+    return runIngestEntries(
+      store,
+      [buildWalkedEntry(path.basename(absPath), absPath, path.dirname(absPath), ops, siblings)],
+      started,
+      options,
+      'file',
+      absPath,
+    );
+  });
 }
