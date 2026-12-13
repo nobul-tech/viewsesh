@@ -231,3 +231,17 @@ test('REQ-BLD-070 REQ-PRC-005 REQ-PRC-006 checkGovernanceFiles and runCli aggreg
   assert.equal(runCli(['--unknown'], captureIo().io), 2);
   assert.equal(runCli(['--root'], captureIo().io), 2);
 });
+
+// Live repository governance checks (REQ-PRC-006, REQ-BLD-070).
+
+test('REQ-PRC-006 live agents/risk-tiers.json satisfies schema and thresholds', () => {
+  const r = checkRiskTiers(REPO_ROOT);
+  assert.deepEqual(r.findings, []);
+  assertChecked(r, [RISK_TIERS]);
+});
+
+test('REQ-BLD-070 live .github/CODEOWNERS covers every Tier-3 path in agents/risk-tiers.json', () => {
+  const r = checkCodeowners(REPO_ROOT);
+  assert.deepEqual(r.findings, []);
+  assertChecked(r, [RISK_TIERS, CODEOWNERS]);
+});
