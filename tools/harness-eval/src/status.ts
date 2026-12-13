@@ -20,14 +20,25 @@ export type RunArtifact = { schemaVersion: 1; writer: string; generatedAt: strin
 export type GitHubIssue = { number: number; title: string; body: string; state: 'open' | 'closed'; labels: string[]; createdAt: string };
 export type GitHubComment = { id: number; body: string; updatedAt: string };
 type MutC = (id: number, b: string) => GitHubComment;
-type CRead = { listIssues: (s: 'open' | 'all') => GitHubIssue[]; listComments: (n: number) => GitHubComment[] };
+export type PinsWorkflowStatus = { lastSuccessAt: SNull; workflowState: SNull };
+type CRead = {
+  listIssues: (s: 'open' | 'all') => GitHubIssue[];
+  listComments: (n: number) => GitHubComment[];
+  getPinsWorkflowStatus?: () => PinsWorkflowStatus;
+};
 type CWrite = { createIssue: (t: string, b: string, l: string[]) => GitHubIssue; createComment: MutC; updateComment: MutC };
 export type IssuesClient = CRead & CWrite;
 type RevOpts = { modelsChanged?: boolean; releaseTag?: string };
 type IssOpts = { modelsChanged?: boolean; runOverdue?: boolean; runReview?: boolean };
 type HarnessEntry = { harness: HarnessId; lastRunDate: SNull; commit: SNull; harnessVersion: SNull; model: SNull; writer: SNull };
 type IssueEntry = { number: number; title: string; outcome: string; owner: string; dueDate: SNull };
-export type StatusSnapshot = { schemaVersion: 1; updatedAt: string; harnesses: Record<HarnessId, HarnessEntry>; openIssues: IssueEntry[] };
+export type StatusSnapshot = {
+  schemaVersion: 1;
+  updatedAt: string;
+  harnesses: Record<HarnessId, HarnessEntry>;
+  openIssues: IssueEntry[];
+  pinsWorkflow?: PinsWorkflowStatus;
+};
 
 const [W_RE, V_RE, ID_RE] = [/^[a-z0-9][a-z0-9-]{0,31}$/, /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/, /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/];
 const [C_RE, D_RE] = [/^[0-9a-f]{7,64}$/, /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)?$/];

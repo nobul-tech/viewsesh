@@ -853,6 +853,11 @@ function checkOkGate(run: Run, workflow: Parsed, okJobId: string): void {
   }
 }
 
+/** Checks `.github/dependabot.yml` against REQ-BLD-129 (RED stub). */
+export function checkDependabot(_root: string): CheckResult {
+  return { findings: [], checked: [] };
+}
+
 /** Checks the workflows and composite actions of the repository at `root`. */
 export function checkWorkflows(root: string): CheckResult {
   const run: Run = { root, findings: [], checked: [], scripts: new Set(), release: undefined, archives: new Set() };
