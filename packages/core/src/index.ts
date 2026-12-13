@@ -26,6 +26,18 @@ export {
 export { CODEX_ADAPTER_VERSION, CODEX_FIELD_CATALOG, codexAdapter, parseCodexJsonl } from './adapters/codex.ts';
 
 export {
+  CURSOR_CLI_ADAPTER_VERSION,
+  CURSOR_CLI_FIELD_CATALOG,
+  cursorCliAdapter,
+  parseCursorCliArtifact,
+  verifyCursorBlobHash,
+  verifyCursorSqliteBlobs,
+  type CursorBlobVerification,
+  type CursorCliArtifactInput,
+  type CursorCliSqliteDumpInput,
+} from './adapters/cursor-cli.ts';
+
+export {
   DEFAULT_SQLITE_WORKER_LIMITS,
   parseForeignSqliteInWorker,
   parseForeignSqliteInWorkerSync,
