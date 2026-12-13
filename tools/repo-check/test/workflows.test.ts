@@ -16,6 +16,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1535,4 +1536,82 @@ test('REQ-BLD-072 root package.json wires smoke, PR gate, and repo-check scripts
   const checkCmd = typeof scripts.check === 'string' ? scripts.check : '';
   for (const name of ['check:threat-table', 'check:readme-platforms', 'check:codeowners'])
     assert.ok(checkCmd.includes(name), `scripts.check must invoke ${name}`);
+});
+
+test('REQ-BLD-050 checkWorkflows rejects non-Linux runners in pr.yml and pull_request triggers in platforms.yml', (t) => {
+  const prYml = [
+    'name: pr',
+    'on:',
+    '  pull_request:',
+    '    types: [opened, synchronize, reopened, edited]',
+    'permissions: {}',
+    'jobs:',
+    '  pr-ok:',
+    '    if: always()',
+    '    runs-on: xcode-27',
+    '    permissions: {}',
+    '    steps:',
+    '      - run: echo ok',
+    '',
+  ].join('\n');
+  assertFinding(check(t, { ...tree(), '.github/workflows/pr.yml': prYml }), 'REQ-BLD-050', '.github/workflows/pr.yml', 'pr-ok', 'xcode-27');
+
+  const prPlatforms = (tree()[PLATFORMS] as string).replace(
+    'on:\n  push:\n    branches: [main]',
+    'on:\n  pull_request:\n    branches: [main]\n  push:\n    branches: [main]',
+  );
+  assertFinding(check(t, { ...tree(), [PLATFORMS]: prPlatforms }), 'REQ-BLD-050', PLATFORMS, 'pull_request');
+
+  assertPasses(checkWorkflows(REPO_ROOT), 'REQ-BLD-050', ['.github/workflows/pr.yml', PLATFORMS]);
+});
+
+test('REQ-BLD-051 checkWorkflows enforces ci-ok and pr-ok completeness and their shell steps fail on failure or cancelled', (t) => {
+  const missingNeed = withJobs(CI, (jobs) => {
+    jobs['ci-ok'] = ['if: always()', 'needs: [test, trailers, workflow-lint]', ...head('ubuntu-24.04', ['permissions: {}']), ...steps(CI_OK_STEP)];
+  });
+  assertFinding(check(t, missingNeed), 'REQ-BLD-051', CI, 'ci-ok', 'guard');
+
+  const prMissingAlways = [
+    'name: pr',
+    'on:',
+    '  pull_request:',
+    '    types: [opened, synchronize, reopened, edited]',
+    'permissions: {}',
+    'jobs:',
+    '  pr-base:',
+    '    runs-on: ubuntu-26.04',
+    '    permissions:',
+    '      contents: read',
+    '    steps:',
+    '      - run: npm test',
+    '  pr-ok:',
+    '    needs: [pr-base]',
+    '    runs-on: ubuntu-26.04',
+    '    permissions: {}',
+    '    steps:',
+    '      - run: echo ok',
+    '',
+  ].join('\n');
+  assertFinding(check(t, { ...tree(), '.github/workflows/pr.yml': prMissingAlways }), 'REQ-BLD-051', '.github/workflows/pr.yml', 'pr-ok', 'always()');
+
+  assertPasses(checkWorkflows(REPO_ROOT), 'REQ-BLD-051', [CI, '.github/workflows/pr.yml']);
+
+  const bashBin = process.platform === 'win32' ? path.join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Git', 'bin', 'bash.exe') : 'bash';
+  const shell = process.platform === 'win32' && !fs.existsSync(bashBin) ? 'bash' : bashBin;
+  for (const [rel, jobId] of [
+    [CI, 'ci-ok'],
+    ['.github/workflows/pr.yml', 'pr-ok'],
+  ] as const) {
+    const doc = parseDocument(fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8')).toJS() as {
+      jobs?: Record<string, { steps?: Array<{ run?: string }> }>;
+    };
+    const script = doc.jobs?.[jobId]?.steps?.[0]?.run ?? '';
+    assert.ok(script.length > 0, `${rel}:${jobId} must define a result-check step`);
+    const okRes = spawnSync(shell, ['-c', script], { env: { ...process.env, RESULTS: 'success skipped' }, encoding: 'utf8' });
+    assert.equal(okRes.status, 0, `${jobId} must pass on success/skipped`);
+    for (const bad of ['success failure', 'success cancelled']) {
+      const badRes = spawnSync(shell, ['-c', script], { env: { ...process.env, RESULTS: bad }, encoding: 'utf8' });
+      assert.notEqual(badRes.status, 0, `${jobId} must fail on "${bad}"`);
+    }
+  }
 });

@@ -245,3 +245,15 @@ test('REQ-BLD-070 live .github/CODEOWNERS covers every Tier-3 path in agents/ris
   assert.deepEqual(r.findings, []);
   assertChecked(r, [RISK_TIERS, CODEOWNERS]);
 });
+
+test('REQ-BLD-069 checkGovernanceFiles fails when a tracked path has no owner in CODEOWNERS and passes when covered', (t) => {
+  const withoutCatchAll = ALL_TIER3_GLOBS.map((g) => `${g} @nobul-jose`).join('\n') + '\n';
+  const unowned = repo(t, { [CODEOWNERS]: withoutCatchAll, 'README.md': '# viewsesh\n' });
+  assertFinding(checkGovernanceFiles(unowned), 'REQ-BLD-069', CODEOWNERS, 'README.md');
+  const owned = repo(t, { 'README.md': '# viewsesh\n' });
+  assert.deepEqual(checkGovernanceFiles(owned).findings, []);
+  assert.deepEqual(
+    checkGovernanceFiles(REPO_ROOT).findings.filter((f) => f.req === 'REQ-BLD-069'),
+    [],
+  );
+});
