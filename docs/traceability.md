@@ -11,8 +11,8 @@ Generated from `rfcs/` and repository test files.
 | --- | --- | --- | --- | --- | --- |
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 6 | 232 |
-| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 34 | 164 |
-| [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 29 | 19 |
+| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 67 | 131 |
+| [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 40 | 8 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 8 | 6 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 92 | 80 | 12 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
@@ -97,8 +97,10 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-116 | 0008 | `tools/repo-check/test/harness-permissions.test.ts`, `tools/repo-settings/test/repo-settings.test.ts` |
 | REQ-BLD-119 | 0008 | `tools/ci/test/release.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-120 | 0008 | `tools/build-info/test/build-info.test.ts` |
+| REQ-DED-001 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-DED-003 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
-| REQ-DED-007 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
+| REQ-DED-005 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-DED-007 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-DED-008 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
 | REQ-DED-009 | 0002 | `fixtures/synthetic/generators/test/codex.test.ts` |
 | REQ-HRN-005 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -216,30 +218,39 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-282 | 0005 | `tools/repo-check/test/harness-permissions.test.ts` |
 | REQ-HRN-283 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-284 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-ING-003 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
-| REQ-ING-004 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
+| REQ-ING-001 | 0003 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-002 | 0003 | `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/router.test.ts` |
+| REQ-ING-003 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/router.test.ts` |
+| REQ-ING-004 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/router.test.ts` |
 | REQ-ING-005 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
-| REQ-ING-006 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
-| REQ-ING-007 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
-| REQ-ING-008 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
+| REQ-ING-006 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-007 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-008 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-ING-009 | 0003 | `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
-| REQ-ING-010 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
-| REQ-ING-011 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
-| REQ-ING-012 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
-| REQ-ING-013 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
-| REQ-ING-014 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
-| REQ-ING-015 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
-| REQ-ING-016 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/integration/oracle.test.ts` |
+| REQ-ING-010 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-011 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-012 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-013 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-014 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-015 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/router.test.ts` |
+| REQ-ING-016 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/integration/oracle.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-ING-017 | 0003 | `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
 | REQ-ING-018 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts` |
 | REQ-ING-019 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts` |
 | REQ-ING-020 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts` |
-| REQ-ING-022 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
+| REQ-ING-022 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/router.test.ts` |
+| REQ-ING-023 | 0003 | `packages/core/test/router.test.ts` |
 | REQ-ING-024 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
 | REQ-ING-025 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts` |
 | REQ-ING-026 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts` |
-| REQ-ING-033 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts` |
+| REQ-ING-027 | 0003 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-028 | 0003 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-032 | 0003 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-033 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-034 | 0003 | `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-ING-036 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts` |
+| REQ-ING-037 | 0003 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-038 | 0003 | `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-PRC-001 | 0015 | `tools/ci/test/pr-metadata.test.ts` |
 | REQ-PRC-002 | 0015 | `tools/ci/test/pr-metadata.test.ts` |
 | REQ-PRC-003 | 0015 | `tools/ci/test/pr-metadata.test.ts` |
@@ -249,20 +260,31 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-007 | 0015 | `tools/ci/test/pr-size.test.ts` |
 | REQ-PRC-008 | 0015 | `tools/ci/test/pr-size.test.ts` |
 | REQ-PRC-026 | 0015 | `tools/md-lint/test/pr-review-check.test.ts` |
+| REQ-PRV-001 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-PRV-006 | 0002 | `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
 | REQ-PRV-007 | 0002 | `packages/core/test/hash.test.ts` |
 | REQ-PRV-008 | 0002 | `packages/core/test/store.test.ts` |
-| REQ-PRV-011 | 0002 | `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
-| REQ-PRV-013 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
-| REQ-PRV-014 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
+| REQ-PRV-011 | 0002 | `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/router.test.ts` |
+| REQ-PRV-013 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-PRV-014 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-PRV-015 | 0002 | `packages/core/test/store.test.ts` |
-| REQ-PRV-016 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
+| REQ-PRV-016 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-PRV-017 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
+| REQ-PRV-019 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-PRV-021 | 0002 | `packages/core/test/hash.test.ts`, `packages/core/test/store.test.ts` |
-| REQ-PRV-028 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
-| REQ-PRV-038 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
-| REQ-PRV-054 | 0002 | `fixtures/synthetic/generators/test/codex.test.ts` |
+| REQ-PRV-028 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-PRV-031 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-PRV-033 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-PRV-038 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-PRV-054 | 0002 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/router.test.ts` |
+| REQ-PRV-056 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-PRV-057 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-PRV-059 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-PRV-060 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-PRV-062 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-PRV-074 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-PRV-084 | 0002 | `packages/core/test/store.test.ts` |
+| REQ-PRV-092 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-PTH-002 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-003 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-PTH-004 | 0013 | `packages/core/test/paths.test.ts` |
@@ -276,13 +298,35 @@ Generated from `rfcs/` and repository test files.
 | REQ-PTH-023 | 0013 | `packages/core/test/paths.test.ts` |
 | REQ-SEC-009 | 0001 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
 | REQ-SEC-011 | 0001 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
-| REQ-SEC-055 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts` |
+| REQ-SEC-050 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-051 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-052 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-053 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-055 | 0002 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-SEC-057 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-058 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-SEC-063 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-SEC-065 | 0002 | `packages/core/test/store.test.ts` |
-| REQ-SEC-100 | 0003 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
-| REQ-SEC-101 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts` |
-| REQ-SEC-102 | 0003 | `fixtures/synthetic/generators/test/cursor-cli.test.ts` |
-| REQ-SEC-106 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts` |
-| REQ-SEC-107 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts` |
+| REQ-SEC-069 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-070 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-071 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-072 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-073 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-076 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-077 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-SEC-078 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-079 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-080 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-081 | 0002 | `packages/core/test/router.test.ts` |
+| REQ-SEC-082 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-SEC-083 | 0002 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-SEC-100 | 0003 | `packages/core/test/claude-code-adapter.test.ts`, `tools/repo-check/test/typecheck-lint-format.test.ts` |
+| REQ-SEC-101 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/router.test.ts` |
+| REQ-SEC-102 | 0003 | `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-SEC-103 | 0003 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-SEC-106 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/router.test.ts` |
+| REQ-SEC-107 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/router.test.ts` |
+| REQ-SEC-108 | 0003 | `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-SEC-150 | 0004 | `tools/repo-check/test/threat-table.test.ts` |
 | REQ-SEC-152 | 0004 | `tools/ci/test/workflow-lint.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-SEC-153 | 0004 | `tools/ci/test/release.test.ts` |
@@ -405,10 +449,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-CLI-111 | 0013 |
 | REQ-CLI-112 | 0013 |
 | REQ-CLI-113 | 0013 |
-| REQ-DED-001 | 0002 |
 | REQ-DED-002 | 0002 |
 | REQ-DED-004 | 0002 |
-| REQ-DED-005 | 0002 |
 | REQ-DED-006 | 0002 |
 | REQ-DED-010 | 0002 |
 | REQ-DED-011 | 0002 |
@@ -504,20 +546,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-246 | 0014 |
 | REQ-HRN-266 | 0005 |
 | REQ-HRN-267 | 0005 |
-| REQ-ING-001 | 0003 |
-| REQ-ING-002 | 0003 |
 | REQ-ING-021 | 0003 |
-| REQ-ING-023 | 0003 |
-| REQ-ING-027 | 0003 |
-| REQ-ING-028 | 0003 |
 | REQ-ING-029 | 0003 |
 | REQ-ING-030 | 0003 |
 | REQ-ING-031 | 0003 |
-| REQ-ING-032 | 0003 |
-| REQ-ING-034 | 0003 |
 | REQ-ING-035 | 0003 |
-| REQ-ING-037 | 0003 |
-| REQ-ING-038 | 0003 |
 | REQ-LOG-001 | 0013 |
 | REQ-LOG-002 | 0013 |
 | REQ-LOG-003 | 0013 |
@@ -577,7 +610,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-024 | 0015 |
 | REQ-PRC-025 | 0015 |
 | REQ-PRC-027 | 0015 |
-| REQ-PRV-001 | 0002 |
 | REQ-PRV-002 | 0002 |
 | REQ-PRV-003 | 0002 |
 | REQ-PRV-004 | 0002 |
@@ -586,7 +618,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-010 | 0002 |
 | REQ-PRV-012 | 0002 |
 | REQ-PRV-018 | 0002 |
-| REQ-PRV-019 | 0002 |
 | REQ-PRV-020 | 0002 |
 | REQ-PRV-022 | 0002 |
 | REQ-PRV-023 | 0002 |
@@ -596,9 +627,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-027 | 0002 |
 | REQ-PRV-029 | 0002 |
 | REQ-PRV-030 | 0002 |
-| REQ-PRV-031 | 0002 |
 | REQ-PRV-032 | 0002 |
-| REQ-PRV-033 | 0002 |
 | REQ-PRV-034 | 0002 |
 | REQ-PRV-035 | 0002 |
 | REQ-PRV-036 | 0002 |
@@ -619,13 +648,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-052 | 0002 |
 | REQ-PRV-053 | 0002 |
 | REQ-PRV-055 | 0002 |
-| REQ-PRV-056 | 0002 |
-| REQ-PRV-057 | 0002 |
 | REQ-PRV-058 | 0002 |
-| REQ-PRV-059 | 0002 |
-| REQ-PRV-060 | 0002 |
 | REQ-PRV-061 | 0002 |
-| REQ-PRV-062 | 0002 |
 | REQ-PRV-063 | 0002 |
 | REQ-PRV-064 | 0002 |
 | REQ-PRV-065 | 0002 |
@@ -637,7 +661,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-071 | 0002 |
 | REQ-PRV-072 | 0002 |
 | REQ-PRV-073 | 0002 |
-| REQ-PRV-074 | 0002 |
 | REQ-PRV-075 | 0002 |
 | REQ-PRV-076 | 0002 |
 | REQ-PRV-077 | 0002 |
@@ -654,7 +677,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRV-089 | 0002 |
 | REQ-PRV-090 | 0002 |
 | REQ-PRV-091 | 0002 |
-| REQ-PRV-092 | 0002 |
 | REQ-PRV-093 | 0002 |
 | REQ-PRV-094 | 0002 |
 | REQ-PTH-001 | 0013 |
@@ -730,38 +752,18 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-047 | 0001 |
 | REQ-SEC-048 | 0001 |
 | REQ-SEC-049 | 0001 |
-| REQ-SEC-050 | 0002 |
-| REQ-SEC-051 | 0002 |
-| REQ-SEC-052 | 0002 |
-| REQ-SEC-053 | 0002 |
 | REQ-SEC-054 | 0002 |
 | REQ-SEC-056 | 0002 |
-| REQ-SEC-057 | 0002 |
-| REQ-SEC-058 | 0002 |
 | REQ-SEC-059 | 0002 |
 | REQ-SEC-060 | 0002 |
 | REQ-SEC-061 | 0002 |
 | REQ-SEC-062 | 0002 |
-| REQ-SEC-063 | 0002 |
 | REQ-SEC-064 | 0002 |
 | REQ-SEC-066 | 0002 |
 | REQ-SEC-067 | 0002 |
 | REQ-SEC-068 | 0002 |
-| REQ-SEC-069 | 0002 |
-| REQ-SEC-070 | 0002 |
-| REQ-SEC-071 | 0002 |
-| REQ-SEC-072 | 0002 |
-| REQ-SEC-073 | 0002 |
 | REQ-SEC-074 | 0002 |
 | REQ-SEC-075 | 0002 |
-| REQ-SEC-076 | 0002 |
-| REQ-SEC-077 | 0002 |
-| REQ-SEC-078 | 0002 |
-| REQ-SEC-079 | 0002 |
-| REQ-SEC-080 | 0002 |
-| REQ-SEC-081 | 0002 |
-| REQ-SEC-082 | 0002 |
-| REQ-SEC-083 | 0002 |
 | REQ-SEC-084 | 0002 |
 | REQ-SEC-085 | 0002 |
 | REQ-SEC-086 | 0002 |
@@ -777,10 +779,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-096 | 0002 |
 | REQ-SEC-097 | 0002 |
 | REQ-SEC-098 | 0002 |
-| REQ-SEC-103 | 0003 |
 | REQ-SEC-104 | 0003 |
 | REQ-SEC-105 | 0003 |
-| REQ-SEC-108 | 0003 |
 | REQ-SEC-109 | 0003 |
 | REQ-SEC-155 | 0004 |
 | REQ-SEC-156 | 0004 |
