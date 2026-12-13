@@ -9,6 +9,23 @@
 
 Versions:
 
+- v1.6 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions; by
+  pull request, D7141-056): allocates REQ-HRN-150 (Plan B contingency: setting
+  repository variable `HARNESS_EVAL_CI_ENABLED=false` skips `harness-eval`
+  OIDC runs while keeping `harness-status` active and shifting Claude Code
+  live/behavioural tiers to local Mac `launchd` `harness:scheduled`,
+  D717a-017) and REQ-HRN-151 (`pins.yml` 60-day schedule monitoring in
+  `status.json` and `session-context` >48h overdue alert with owner
+  `session commander`, 7-day deadline and recovery commands, D7141-152,
+  D717a-003, D40ff-008); updates "Schedules", "Unresolved questions" (fixing
+  Actions ownership to Dependabot RFC-0008 REQ-BLD-129 and gate REQ-BLD-131,
+  D717a-013), and Test plan (research
+  [717a-5](../docs/research/717a-5-age-gated-dep-updates.md)). Doc review
+  4dfd-11-docrev-rfc14 (no requirement changed): updates Requirements headroom
+  (`152` to `169`), adds `D717a-013`/`D717a-017` to Motivation and
+  `REQ-HRN-150`/`151` to "Actions", aligns the `pins.yml` schedule bullet and
+  `REQ-HRN-150` Test plan wording, and updates "Changes other documents need"
+  for v1.5 on `main`, v1.6 and `docs/features.json`.
 - v1.5 (2026-12-12, mission 717a-17-accept-rfcs): accepted under
   D7141-071 (D717a-010, review after) after round-1 and round-2 (`ba50-4`,
   D7141-086 cap) and v1.3 (`2b3f-1-desrev-agy`) design reviews; all
@@ -348,11 +365,16 @@ Decisions this follows ([decision log](../docs/decisions.md)):
   as totals and per-trial means per harness and model, with no switch to
   hide them (that last part is the session commander's reading of his
   answer, review after).
+- D717a-013 and D717a-017: Dependabot (`RFC-0008` REQ-BLD-129) and
+  `ci:dependency-gate` (REQ-BLD-131) own Action pins while `session-context`
+  monitors `pins.yml` for >48h gaps (REQ-HRN-151), and
+  `HARNESS_EVAL_CI_ENABLED=false` provides the Plan B local `launchd`
+  contingency for CI OIDC runs (REQ-HRN-150).
 
 ## Requirements
 
 IDs are `REQ-HRN-150` to `169` and `200` to `249` (`200` to `249` full;
-`150` to `169` reserved as headroom), carved from RFC-0005's range
+`152` to `169` remaining headroom), carved from RFC-0005's range
 ([reserved ranges](README.md#requirement-id-ranges)). "The deterministic
 tier" is the tests of the `tools/harness-eval` workspace and the
 generator's and hooks' tests that `npm run check` runs. "Harness
@@ -432,6 +454,8 @@ workflow's runs, which it reads from the `harness-eval` job's artifact.
 | REQ-HRN-244 | When an agent session starts, the `session-context` hook (RFC-0005 REQ-HRN-010) shall print, from `status.json` alone and with no network access, each open action's issue number, outcome, owner and due date, marked overdue once its due date has passed, each harness whose last run is more than 8 days old, and the file's age, or that this machine records no status, and, when the file is absent or more than a day old, the command `npm run harness:status`. [example] |
 | REQ-HRN-249 | When no issue titled `Harness review due: <date>` is open, and either 28 days have passed since the last one was opened or a push to `main` changed a model in `tools/harness-eval/models.json`, the `harness-status` job, through `npm run harness:status -- --issues`, shall open one titled with that UTC date, its body linking the status issue and listing each open outcome and gate issue with its due date, those past it marked, and the steps of agentic development's "Harness review". [example] |
 | REQ-HRN-208 | When the `harness-review` job of `release.yml` runs `npm run harness:status -- --release <tag>`, it shall open an issue titled `Harness review due: <UTC date>` naming the release, or comment on the open issue whose title starts `Harness review due:`, naming the release, its body as REQ-HRN-249 gives it. [example] |
+| REQ-HRN-150 | When repository variable `HARNESS_EVAL_CI_ENABLED` is set to `false` (Plan B contingency, D717a-017), `.github/workflows/harness-eval.yml` shall skip its `harness-eval` OIDC job (zero Anthropic OIDC token exchanges and zero CI API spend) while keeping `harness-status` active (offline deterministic checks continue in `ci.yml`), and `npm run harness:scheduled` on the maintainer's Mac (`launchd`, D717a-007) shall run Claude Code's live and behavioural tiers on existing subscriptions alongside Cursor and Antigravity without deploying a public-repo self-hosted runner; if CI API spend exceeds budget or the commander triggers fallback, then the session commander or maintainer shall set `HARNESS_EVAL_CI_ENABLED=false` (via `gh variable set HARNESS_EVAL_CI_ENABLED --body false`), confirm the LaunchAgent is loaded and record the switch in the status issue (D40ff-008, D717a-017). [example] |
+| REQ-HRN-151 | Each run of `npm run harness:status` and `npm run harness:scheduled` shall record the timestamp and workflow state of `.github/workflows/pins.yml`'s last successful run (RFC-0008 REQ-BLD-133) in `viewsesh/harness-eval/status.json`; if more than 48 hours have elapsed since that run (catching GitHub's 60-day public-repo schedule disablement) or no successful run is recorded, then `session-context` shall flag `pins.yml` overdue uniformly across Claude Code, Cursor and Antigravity (D717a-003), assigning owner `session commander` with a 7-day deadline (D7141-152) and printing `gh workflow enable pins.yml` and `gh workflow run pins.yml` (D40ff-008). [example] |
 
 ## Design
 
@@ -638,6 +662,25 @@ harnesses are Claude Code, the agent CLI 1.x and Antigravity (`agy` CLI)
   included, by `npm run harness:status` with no option, which fetches
   the issues and runs no tier; `session-context` names that command when
   the file is absent or more than a day old (REQ-HRN-243, 244).
+- **Plan B contingency (REQ-HRN-150, D717a-017).** CI trials the `main`-scoped
+  Anthropic OIDC setup (D7141-142, D717a-001) while monitoring actual
+  billing. Setting repository variable `HARNESS_EVAL_CI_ENABLED=false` disables
+  only the `harness-eval` OIDC job (zero OIDC exchanges and zero CI API spend)
+  while keeping `harness-status` active and deterministic checks in `ci.yml`;
+  `harness:scheduled` on the maintainer's Mac (`launchd`, D717a-007) then
+  covers Claude Code alongside Cursor and Antigravity on existing
+  subscriptions with zero public-repo self-hosted runner exposure. If CI spend
+  exceeds budget or the commander triggers fallback, set
+  `HARNESS_EVAL_CI_ENABLED=false`, verify the LaunchAgent is loaded and note
+  the switch in the status issue (D40ff-008).
+- **`pins.yml` schedule check (REQ-HRN-151).** `harness:status` and
+  `harness:scheduled` also record `.github/workflows/pins.yml`'s last
+  successful run (RFC-0008 REQ-BLD-133) in `status.json`; when more than 48
+  hours have elapsed (catching GitHub's 60-day schedule disablement) or none
+  is recorded, `session-context` alerts across Claude Code, Cursor and
+  Antigravity (D717a-003) with owner `session commander`, a 7-day deadline
+  (D7141-152) and `gh workflow enable pins.yml` / `gh workflow run pins.yml`
+  (D40ff-008).
 
 ### Local scheduled run
 
@@ -760,6 +803,8 @@ Owners:
 | An open probe's answer changes from the last recorded run's | REQ-HRN-215 | change RFC-0005's "What reaches each agent" row | session commander | 7 days |
 | The installed harness version has no live run | REQ-HRN-217 | run the live tier before the next harness-artifact merge; `harness:scheduled` runs it for the harnesses it runs | session commander | 1 day |
 | A scheduled run is overdue | REQ-HRN-242 | run it, or fix the schedule (the LaunchAgent, its Node path, the GitHub schedule) | session commander or maintainer (the Mac, D717a-007), session commander (CI) | 1 day |
+| CI API spend exceeds budget or commander invokes Plan B | REQ-HRN-150 (D717a-017) | set `HARNESS_EVAL_CI_ENABLED=false` (`gh variable set HARNESS_EVAL_CI_ENABLED --body false`), confirm LaunchAgent is loaded and record the switch in the status issue (D40ff-008) | session commander or maintainer | immediate |
+| `pins.yml` last successful run >48h old or absent | REQ-HRN-151, `session-context` | run `gh workflow enable pins.yml` and `gh workflow run pins.yml` (D40ff-008) | session commander | 7 days |
 | A gate's decision trigger is reached | RFC-0005's `gates:review` (REQ-HRN-263, 264) | in one pull request, record the decision in `docs/decisions.md`, review after, and set the gate's mode in `agents/gate-modes.json`: `enforce`, or `observe` with a new `since` and `decide-after` under `decisions.<gate>`; or ask the commander by RFI | session commander | 7 days |
 | Harness review due | REQ-HRN-208, 249 | run the harness review (agentic development, section K) and close the issue with its record | session commander; the maintainer reads it | 7 days |
 | An outcome issue passes its due date | `session-context`, the harness review | the harness review records why and sets a new date, or reverts the change behind it | session commander | the harness review |
@@ -784,10 +829,11 @@ Issue titles (REQ-HRN-238), each issue labelled `harness-eval`:
 The other outcomes open no issue of this RFC's: the deterministic ones
 stay in the pull request's checks, a failure after a merge keeps RFC-0008
 REQ-BLD-095's issue, which `status.json` copies (REQ-HRN-243), a gate's
-trigger opens RFC-0005's `Gate decision due: <gate>`, an installed
-version with no live run is `session-context`'s notice (REQ-HRN-217),
-and a past due date is marked by `session-context` and read by the
-harness review.
+trigger opens RFC-0005's `Gate decision due: <gate>`, Plan B switches are
+recorded in the status issue (REQ-HRN-150), an installed version with no
+live run or an overdue `pins.yml` schedule is `session-context`'s notice
+(REQ-HRN-217, 151), and a past due date is marked by `session-context`
+and read by the harness review.
 
 - **Due dates.** The issue's opening date plus the deadline; "next
   harness review" is the due date of the open `Harness review due` issue,
@@ -1177,13 +1223,20 @@ D7141-058). A framework needs its tool evaluation first (Alternatives).
 
 ### Changes other documents need
 
-Made with v1.5 (mission 717a-17-accept-rfcs, in the same pull request):
-[rfcs/README.md](README.md) (mark RFC-0014 Accepted), `docs/decisions.md`
-(D717a-010), `docs/design-principles.md` (v1.38), `docs/traceability.md`
-and `docs/engineering/rfc-summary.md`.
+Made with v1.6 (mission 717a-26-unified-rfc-amendments-and-decisions, in the
+same pull request): `docs/decisions.md` (D717a-013, D717a-017),
+`docs/design-principles.md` (v1.39),
+[RFC-0008](0008-repository-build-release.md) v1.22,
+[RFC-0005](0005-agent-harness.md) v1.13,
+[RFC-0004](0004-threat-model.md) v1.24, `docs/traceability.md` and
+`docs/engineering/rfc-summary.md`.
 
 Already on `main`:
 
+- Made with v1.5 (pull request #85, `cc5f919`, mission 717a-17-accept-rfcs):
+  [rfcs/README.md](README.md) (mark RFC-0014 Accepted), `docs/decisions.md`
+  (D717a-010), `docs/design-principles.md` (v1.38), `docs/traceability.md`
+  and `docs/engineering/rfc-summary.md`.
 - Made with v1.4 (pull request #71, `3f1e784`, mission
   717a-2-decisions-allow-rules): [RFC-0005](0005-agent-harness.md) v1.10
   (REQ-HRN-282 to 284 and "Harness permissions and allow rules"),
@@ -1245,8 +1298,8 @@ Still to make, each by its own pull request:
     `npm run harness:status` when `session-context` names it.
   - "Moving to profiles" step 2 names the Cursor subagent path as
     unprobed until the open probe on headless subagents is answered.
-- `docs/features.json`: features for REQ-HRN-200 to 249 (follow-up after
-  v1.5 acceptance).
+- `docs/features.json`: add REQ-HRN-150 and 151 (REQ-HRN-200 to 249 are
+  already on `main` in `F-HRN-200`, `210`, `220` and `238`).
 
 ## Alternatives
 
@@ -1379,6 +1432,8 @@ Still to make, each by its own pull request:
 | Unit with a recorded issues API and an injected clock: the `harness-status` job opens `Harness review due: <date>` when the last such issue was opened 28 days before or none exists, and after a push that changes a model in `models.json`; it opens none when one was opened 27 days before, and none while one is open; the body links the status issue and lists each open outcome and gate issue with its due date, those past it marked | REQ-HRN-249 |
 | Unit with a recorded issues API: `harness:status -- --release v0.1.0` with no `Harness review due` issue open opens one titled with the UTC date, naming `v0.1.0`, its body as REQ-HRN-249's; with one open, it comments on that issue, naming `v0.1.0`, and opens none | REQ-HRN-208 |
 | Unit over the case tree: each requirement of "Model-judged requirements" has a should-apply and a should-not case; behavioural run: each such case has a pass^3 of 1 on the `models.json` harness and model | REQ-HRN-236 |
+| Workflow check of `harness-eval.yml` + integration with fake `harness:scheduled`: `harness-eval` job is gated by `vars.HARNESS_EVAL_CI_ENABLED != 'false'` while `harness-status` still runs; when `HARNESS_EVAL_CI_ENABLED=false`, zero OIDC token exchanges occur and `harness:scheduled` runs Claude Code tiers locally alongside Cursor and Antigravity without a self-hosted runner | REQ-HRN-150 |
+| Unit on macOS, Windows and Linux with recorded `gh` output and injected clock: `harness:status` and `harness:scheduled` record `pins.yml`'s last successful run in `status.json`; when >48h elapsed or absent, `session-context` (`--via claude`, `--via cursor`, `--via agy`) flags `pins.yml` overdue naming owner `session commander`, 7-day deadline, `gh workflow enable pins.yml` and `gh workflow run pins.yml`, and stays quiet at <=48h | REQ-HRN-151 |
 | Manual, recorded in the release's validation report: one live run on each supported harness (Claude Code, Cursor, Antigravity) before the release | REQ-HRN-209, 211 to 215, 245, 246 |
 
 ## Unresolved questions
@@ -1407,8 +1462,9 @@ Still to make, each by its own pull request:
   added: Claude Code's tool-evaluation record and exact pin, plus
   tool-evaluation records and pins for the three Actions the workflow uses
   (`actions/cache`, `actions/upload-artifact` and
-  `actions/download-artifact`; D7141-080, matching RFC-0008 v1.16), moved
-  by the `pin-bump` job like any pin (RFC-0008 REQ-BLD-094). The other
+  `actions/download-artifact`; D7141-080, matching RFC-0008 v1.22), moved
+  by Dependabot (RFC-0008 REQ-BLD-129) and gated by `ci:dependency-gate`
+  (RFC-0008 REQ-BLD-131), rather than `pin-bump` (D717a-013). The other
   preconditions are met: RFC-0004 T26 holds the threat (RFC-0004 v1.19),
   and the federation rule, limited to `main` (D7141-142), has its subject
   in this repository's immutable format since 2026-12-10 (Design, "Where

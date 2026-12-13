@@ -51,8 +51,8 @@ These steps are the definition of done.
    only (D7141-103): via CLI (`npm run attest -- squash-body` with
    `--author jose@nobul.tech`, `gh pr merge --squash --author-email`, then
    `attest check-commit`; D7141-104, D40ff-004), via GitHub web
-   (`COMMIT_MESSAGES`) or via `.github/workflows/merge.yml`
-   (`ready-to-merge` label or `/merge` comment; D40ff-002, D40ff-009;
+   (`COMMIT_MESSAGES`) or via `.github/workflows/merge.yml` (`/merge` comment;
+   D40ff-002, D40ff-009, D717a-012;
    [RFC-0007, "Squash merges"](rfcs/0007-agent-attestation.md#squash-merges)).
    A failed macOS or Windows run on `main` opens an issue (D7141-095).
 
@@ -61,7 +61,7 @@ Work that spans sessions keeps its plan in `docs/plans/<issue>-<slug>.md`.
 ## Commands
 
 | Command | Does |
-|---------|------|
+| --------- | ------ |
 | `scripts/bootstrap.sh` / `scripts/bootstrap.ps1` | Check the toolchain (Node per `.node-version`), install dependencies (`npm ci`), run the smoke test |
 | `npm run check` | Format, lint, typecheck, unit tests, guards (under 60 s); the stop hook runs it |
 | `npm run check:full` | `check`, then `npm test` and the end-to-end tests |
@@ -78,14 +78,14 @@ Commands and the Layout directories arrive with the scaffolding;
 ## Layout
 
 | Path | Holds |
-|------|-------|
+| ------ | ------- |
 | `packages/core` | Parsers, store, dedup, provenance, export model; plain Node code (Electron imports stay in `apps/desktop`) |
 | `packages/cli` | Command-line interface over the core |
 | `apps/desktop` | Electron app: main, preload, React renderer |
 | `scripts/` | Bootstrap only (`.sh` and `.ps1` twins) |
 | `tools/` | Repository tools, one npm workspace each: agent hooks, rule generator, checks |
 | `fixtures/synthetic` | Synthetic test transcripts and their generators; the only place in the repository transcripts may live |
-| `agents/` | Source of agent rules and saved prompts |
+| `agents/` | Source of agent rules, saved prompts, profiles and skills |
 | `rfcs/`, `docs/` | Design and documentation |
 
 ## Hard rules
@@ -128,9 +128,10 @@ Commands and the Layout directories arrive with the scaffolding;
   read (until git hooks exist, write them yourself); declare the rest in
   `VIEWSESH_AGENT_*` variables.
 - Pull requests merge by squash only (D7141-103) via step 7's CLI, web
-  (`COMMIT_MESSAGES`) or `merge.yml` paths (D40ff-002, D40ff-009): agent PRs
-  land under `jose@nobul.tech` or the PR author (`merge.yml`), while
-  single-person or bot PRs keep that author (D7141-104, D40ff-004; RFC-0007).
+  (`COMMIT_MESSAGES`) or `merge.yml` (`/merge`) paths (D40ff-002, D40ff-009,
+  D717a-012): agent PRs land under `jose@nobul.tech` or the PR author
+  (`merge.yml`), while single-person or bot PRs keep that author (D7141-104,
+  D40ff-004; RFC-0007).
 - Branch prefixes: `feature/`, `fix/`, `docs/`. Make your changes in a git
   worktree, so the main checkout keeps its branch and tracked files as they are.
 - Agents reach GitHub through the commander's authenticated `gh` CLI or

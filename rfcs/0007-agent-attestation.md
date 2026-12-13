@@ -3,12 +3,26 @@
 - Status: Accepted (2026-12-09, D7141-078)
 - Created: 2026-12-08
 - Authors: session commander 7141 (Claude Code), for the maintainer; v1.4 by
-  mission 40ff-11-rfc7-8-merge
+  mission 40ff-11-rfc7-8-merge; v1.5 by mission
+  717a-26-unified-rfc-amendments-and-decisions
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.5 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions; by
+  pull request, D7141-056): REQ-HRN-100 is superseded by REQ-HRN-105 so
+  `attest squash-body` accepts an allow-listed bot pull request carrying human
+  `Signed-off-by` fix commits by one person (using that person's signed-off
+  address and carrying distinct trailers, with D40ff-008 remedies; D717a-013,
+  [717a-5](../docs/research/717a-5-age-gated-dep-updates.md)); updates
+  "Squash merges" item 3 to `/merge` comment only with `viewsesh-bot` scoped
+  to `contents: write` and `pull-requests: write` (removing `ready-to-merge`,
+  D717a-012, D717a-015, RFC-0008 REQ-BLD-134 to 136), author rules,
+  Motivation, Failure recovery and Test plan (hook-detection requirements
+  shift to REQ-HRN-106 on). Doc review 4dfd-10-docrev-rfc7, no requirement
+  changed: added v1.5 author entry, Motivation paragraph and D717a-015 note,
+  and aligned Design exit-1/exit-2 recovery wording with REQ-HRN-105.
 - v1.4 (2026-12-11, mission 40ff-11-rfc7-8-merge; by pull request, D7141-056):
   Option B multi-paragraph squash trailer checking, Antigravity adapter, pull
   request metadata provenance and `jose@nobul.tech` (D40ff-001 to 004,
@@ -137,6 +151,13 @@ Session 40ff added five further decisions:
 - Every failure condition specifies the action to take when it triggers
   (D40ff-008).
 
+Session 717a amended v1.4 for three follow-ups: `.github/workflows/merge.yml`
+uses `/merge` comments only and mints a `viewsesh-bot` token scoped strictly
+to `contents: write` and `pull-requests: write` (D717a-012, D717a-015), and
+`attest squash-body` accepts allow-listed bot pull requests carrying one
+person's `Signed-off-by` fix commits instead of exiting 1 (D717a-013;
+research [717a-5](../docs/research/717a-5-age-gated-dep-updates.md)).
+
 Prior art: the Linux kernel requires `Assisted-by: AGENT_NAME:MODEL_VERSION
 [TOOL1] [TOOL2]` and forbids agents from adding `Signed-off-by`
 ([coding-assistants](https://docs.kernel.org/7.1/process/coding-assistants.html));
@@ -161,7 +182,8 @@ pass, and REQ-BLD-055 identifies bot pull requests and their commits.
 | REQ-HRN-022 | If a commit has neither `Agent-Attestation` nor `Signed-off-by` and its author is not on the bot allow-list (RFC-0008 REQ-BLD-055), then CI shall fail: people certify the DCO under their own address. [example] |
 | REQ-HRN-023 | When an agent squash-merges a pull request, the merge commit message shall carry every distinct attestation of the PR's commits. [property] |
 | REQ-HRN-024 | The attestation shall contain no host name, user name, path or email address. [property] |
-| REQ-HRN-100 | When `attest squash-body` builds a squash commit's message, it shall set the author as "Squash merges" says; if a commit is at fault or no author rule there applies, then it shall exit 1, name each commit at fault and write no message; if a pull request with any agent commit is given no `--author`, then it shall exit 2. [example] |
+| REQ-HRN-100 | Superseded by REQ-HRN-105 (v1.5). When `attest squash-body` builds a squash commit's message, it shall set the author as "Squash merges" says; if a commit is at fault or no author rule there applies, then it shall exit 1, name each commit at fault and write no message; if a pull request with any agent commit is given no `--author`, then it shall exit 2. [example] |
+| REQ-HRN-105 | When `attest squash-body` builds a squash commit's message, it shall set the author by the rules of "Squash merges" (including a pull request whose commits are by allow-listed bot(s) plus one person's `Signed-off-by` commits, selecting that person's signed-off address while preserving every distinct carried trailer); if any commit is at fault or no author rule applies, then it shall exit 1, name each offending commit by short SHA and rule, write no body file and instruct the caller to fix or amend the offending commits per "Failure recovery"; if a pull request with any agent commit omits `--author`, then it shall exit 2 and instruct the caller to pass `--author jose@nobul.tech` (D7141-104, D40ff-004, D40ff-008, D717a-013). [example] |
 | REQ-HRN-101 | Superseded by REQ-HRN-102 (v1.4). When a commit reaches `main`, CI shall check it with `attest check-commit` and fail if its author and trailers break REQ-HRN-020 to 022 or RFC-0008 REQ-BLD-054, except that a commit carrying `Agent-Attestation` may be authored by the agent identity, or by an address GitHub resolves to the account that pushed it to `main` (`--author-login`, D7141-104), and such a commit may carry `Signed-off-by` beside its attestations. [example] |
 | REQ-HRN-102 | When a commit reaches `main`, CI shall check it with `attest check-commit`, reading trailers from every valid trailer-block paragraph after the subject paragraph (never from the subject line and never from a non-trailer paragraph), and shall fail loudly when its author and trailers break REQ-HRN-020 to 022 or RFC-0008 REQ-BLD-111 — including any blank or title-only body whose author is not an allow-listed bot (preserving REQ-HRN-022 and RFC-0008 REQ-BLD-055) — except that a commit carrying `Agent-Attestation` may carry `Signed-off-by` beside its attestations and may be authored by the agent identity, by an address GitHub resolves to the `--author-login` account (D7141-104, D40ff-004), or, when `--author-login` matches a `"merge_app": true` entry in `.github/bot-authors.json`, by an address GitHub resolves to the author of the merged pull request (`merged_at` non-null) whose `merge_commit_sha` equals the commit (D40ff-009, D7141-122); on failure, `attest check-commit` shall print the recovery action of Design, "Failure recovery" (D40ff-002, D40ff-008). [example] |
 | REQ-HRN-103 | When the Antigravity harness adapter (`tools/agent-hooks/src/attest/agy.ts`) runs with `ANTIGRAVITY_AGENT=1`, it shall read harness and version from `ANTIGRAVITY_LS_VERSION` (`cli-<ver>` as `agy/<ver>`, `hub-<ver>` as `antigravity-app/<ver>`), session and subagent provenance from non-empty `ANTIGRAVITY_CONVERSATION_ID` and `ANTIGRAVITY_SOURCE_METADATA` (`role=subagent`, `agent` set to `ANTIGRAVITY_CONVERSATION_ID` and `Agent-Session` set to `rootConversationId` when both are non-empty strings and differ; otherwise `role=session` and `Agent-Session` set to `ANTIGRAVITY_CONVERSATION_ID`), `env` (`ci` when `CI` is set, else `local`, overridable via `VIEWSESH_AGENT_ENV` under `self`), and `model` (retaining the full harness-reported slug, and also setting `effort` when the slug ends with `-low`, `-medium`, `-high`, `-xhigh` or `-max`) from `<git-common-dir>/agent-attestation/<conversationId>.json` written at `SessionStart`, excluding `ANTIGRAVITY_APP_DATA_DIR` and internal paths or IDs (REQ-HRN-024); if `ANTIGRAVITY_LS_VERSION` or `ANTIGRAVITY_CONVERSATION_ID` is missing or unrecognized or the session file is missing, unreadable or records `"auto"`, then it shall omit only the unavailable keys (accepting `VIEWSESH_AGENT_*` declarations under `self`, REQ-HRN-019), and if a required key (`harness`, `model`) or `Agent-Session` remains absent, then `commit-msg` shall fail naming the missing fields and instructing the agent to set the corresponding `VIEWSESH_AGENT_*` variables or start a fresh session so `SessionStart` writes `<conversationId>.json` (D40ff-001, D40ff-008). [example] |
@@ -279,18 +301,19 @@ they are. Three merge paths land a valid squash commit on `main`
    parsing in `check-commit` (REQ-HRN-102) accepts those commits directly
    without running `attest squash-body` first (D40ff-002, D40ff-009).
 3. **Curated web and mobile merge workflow (`.github/workflows/merge.yml`).**
-   Adding the `ready-to-merge` label or posting `/merge` triggers `merge.yml`
-   (RFC-0008 REQ-BLD-113 to 115, "Curated web and mobile merge (`merge.yml`)"),
-   which checks out `main` only (REQ-SEC-161), verifies maintainer permission
-   and green required checks, runs `attest squash-body` with
-   `--author jose@nobul.tech` to build a clean deduplicated commit message,
-   removes `ready-to-merge`, and squash-merges using the GitHub App token
-   (D7141-122) so post-merge `on: push` workflows still fire and GitHub
-   defaults the squash commit's author to the pull request author (D40ff-009).
+   Posting `/merge` as a pull request comment (`issue_comment`) triggers
+   `merge.yml` (D717a-012, RFC-0008 REQ-BLD-134 to 136, "Curated web and mobile
+   merge (`merge.yml`)"), which checks out `main` only (REQ-SEC-161), verifies
+   maintainer permission and green required checks, runs `attest squash-body`
+   with `--author jose@nobul.tech` to build a clean deduplicated commit
+   message, and squash-merges using a `viewsesh-bot` token scoped strictly to
+   `contents: write` and `pull-requests: write` (D7141-122, D717a-015) so
+   post-merge `on: push` workflows still fire and GitHub defaults the squash
+   commit's author to the pull request author (D40ff-009).
 
 `attest` lives in `tools/agent-hooks/src/attest/`, beside the harness
 adapters, and runs as `npm run attest` (RFC-0008, "Script contract"). An
-agent commit, here and in REQ-HRN-100, is a commit that carries
+agent commit, here and in REQ-HRN-105, is a commit that carries
 `Agent-Attestation`.
 
 1. `squash-body` reads the pull request with
@@ -359,7 +382,7 @@ without regard to case.
   on blank or title-only squash bodies (zero body paragraphs, such as an
   accidental GitHub mobile app merge like pull request #52 `7a412a4`).
 
-The author (REQ-HRN-100) comes from each commit's git author: the first
+The author (REQ-HRN-105) comes from each commit's git author: the first
 entry of the commit's `authors` list in `gh`'s output, since later
 entries are `Co-authored-by` names. The tool first checks every commit.
 A commit is at fault when REQ-HRN-020, 021 or 022 or RFC-0008
@@ -376,7 +399,10 @@ first rule that applies:
   (D7141-104, D40ff-004);
 - every commit is by one person (one author address), signed off under
   that address: that address;
-- every commit is by one allow-listed bot: that bot's address.
+- every commit is by one allow-listed bot: that bot's address;
+- at least one commit is by one person (one non-bot author address), signed
+  off under that address, and every other commit is by an allow-listed bot:
+  that person's address (D717a-013).
 
 `--author` has no default. It counts only in the first rule above;
 everywhere else, a person's or a bot's pull request included, it is
@@ -395,14 +421,17 @@ order:
    when it differs.
 3. The faults above, exit 1. A pull request that lists no commits is at
    fault too, reported under its head commit's short SHA.
-4. A pull request with any agent commit and no `--author`: exit 2, saying
-   so.
-5. The author rules. With several authors and no agent commit, no rule
-   applies: every commit is at fault for that reason, exit 1.
+4. A pull request with any agent commit and no `--author`: exit 2,
+   instructing the caller to pass `--author jose@nobul.tech` (D40ff-004,
+   D40ff-008).
+5. The author rules. When no rule above applies (for example two different
+   human authors with no agent commit), every commit is at fault for that
+   reason, exit 1.
 
 On exit 1 it prints one line per fault on stdout, the commit's short SHA
 (its first 12 characters) and the reason, naming the rule it breaks,
-then a summary line. It writes the body file only when it exits 0.
+a summary line and the recovery guidance of "Failure recovery" (D40ff-008).
+It writes the body file only when it exits 0.
 
 Addresses compare without regard to case. The address of a
 `Signed-off-by` value is the text inside its last `<` and `>`; a value
@@ -416,7 +445,7 @@ Both commands accept `--agent-email <address>` (default
 `info@nobul.tech`), the identity of agents' own commits: it is the agent
 identity in every rule here and in `check-commit`, where REQ-HRN-021 and
 RFC-0008 REQ-BLD-111 name `info@nobul.tech`. `attest squash-body` keeps
-`--author` with no default (REQ-HRN-100); callers pass `jose@nobul.tech`
+`--author` with no default (REQ-HRN-105); callers pass `jose@nobul.tech`
 (D40ff-004). Moving agents to a token of their own changes only the `gh`
 sign-in, the one place D7141-084 keeps, and the values passed as `--author`
 and `--author-login`.
@@ -487,8 +516,8 @@ internal errors go to stderr. Options take `--name value` or
 RFC-0008 sets the rest: the `trailers` job that runs `check-commit` on each
 push to `main` (with `--author-login`, read-only `contents: read` and
 `pull-requests: read` permissions and `GH_TOKEN` in its `env:`, "CI
-workflows"), the curated `.github/workflows/merge.yml` workflow (REQ-BLD-113
-to 115), and the `main` ruleset's one merge method ("Rulesets"). Which
+workflows"), the curated `.github/workflows/merge.yml` workflow (REQ-BLD-134
+to 136), and the `main` ruleset's one merge method ("Rulesets"). Which
 address GitHub accepts as `--author-email` is recorded in Unresolved
 questions.
 
@@ -514,10 +543,11 @@ commander's reading, review after):
      `attest squash-body`, or `.github/workflows/merge.yml` for future
      merges.
 - **`ci:trailers` on a pull request branch or `squash-body` exit 1 (commit
-  fault or multiple non-agent authors):** fix or amend the named offending
-  commits on the pull request branch so every commit satisfies REQ-HRN-020
-  to 022 and RFC-0008 REQ-BLD-111, push and re-run `ci:trailers` or
-  `squash-body` before merging.
+  fault or unsupported author combination):** fix or amend the named
+  offending commits on the pull request branch so every commit satisfies
+  REQ-HRN-020 to 022 and RFC-0008 REQ-BLD-111 (and matches an author rule
+  of "Squash merges"), push and re-run `ci:trailers` or `squash-body`
+  before merging.
 - **`squash-body` or `check-commit` exit 2 (usage error or missing
   `--author`):** correct the CLI arguments (pass `--author jose@nobul.tech`
   for pull requests with agent commits) and re-run.
@@ -616,7 +646,7 @@ commit's author by GitHub login, so CI needs no hardcoded personal address.
 | Property-based: generated value sets never yield an invented key, and never a path, host or email | REQ-HRN-019, 024 |
 | Unit and CI over generated pull-request ranges: each trailer combination; an agent-identity commit with and without the attestation; a person's commit signed off under their own address; an allow-listed bot's commit with neither trailer; a range that excludes an older failing commit | REQ-HRN-020 to 022 |
 | Unit: `squash-body` over recorded `gh pr view` output: the three stdout lines, `head` included; the subject and the commit list; a headline cut with `…` and a body starting with `…` rebuilt into the full subject, used by the commit list and by the trailer reading; trailers read from the last paragraph only, never from the subject line; a last paragraph holding a `Key:value` line with no space after the colon is no trailer block; several attestations from several harnesses, duplicates dropped, first-seen order kept; a line that differs only by trailing whitespace or a carriage return dropped as a duplicate; a key in another case carried as written; `Co-Authored-By` and `Signed-off-by` kept, other trailers and trailers outside the last paragraph not carried; with no such trailer, the first paragraph alone; two runs give identical output; property over generated pull requests: the commit list and every distinct carried trailer, no trailer line that is not in the commits | REQ-HRN-023 |
-| Unit and command line over recorded `gh pr view` output: `squash-body`'s author, taken from the first `authors` entry and never a co-author: the `--author` address for agents' commits and for an agent's and a person's commits; the person's address for one person's signed-off commits and the bot's for one allow-listed bot, `--author` ignored for both; a pull request with any agent commit and no `--author` exits 2 and writes no file, but commits at fault are reported first; exit 1, each commit at fault named by short SHA and no file written, for several people (every commit), a commit with neither trailer, both trailers, the agent identity without attestation, and a person's commit signed off under another address (only the commits at fault); addresses matched in another case, a `Signed-off-by` address taken from inside `<` and `>` and none from a sign-off without them, and the bot list read from the repository's `.github/bot-authors.json` by default; `--agent-email` sets the identity for the per-commit faults; the `gh` path, driven in-process with a fake `gh`: a commit count that differs from `gh api`'s exits 3, and so does `gh` failing; a pull request that lists no commits exits 1; usage errors exit 2: no `<pr>`, an extra or non-numeric `<pr>`, no `--body-file`, an option without its value, with an empty value or given twice, an unknown option or command, while `--name=value` is accepted; exit 3 for an unreadable or malformed pull request JSON, one of the wrong shape or for another number, an unreadable or malformed bot list, and a body file that cannot be written; `--help` exits 0; tests remove the temporary directories they create | REQ-HRN-100 |
+| Unit and command line over recorded `gh pr view` output: `squash-body`'s author, taken from the first `authors` entry and never a co-author: the `--author` address for agents' commits and for an agent's and a person's commits; the person's address for one person's signed-off commits and the bot's for one allow-listed bot, `--author` ignored for both; for allow-listed bot commit(s) plus one person's signed-off commits, that person's address with every distinct carried trailer preserved and `--author` ignored; a pull request with any agent commit and no `--author` exits 2 naming `--author jose@nobul.tech` and writes no file, but commits at fault are reported first; exit 1, each commit at fault named by short SHA and rule with recovery guidance and no file written, for several people (every commit), a commit with neither trailer, both trailers, the agent identity without attestation, and a person's commit signed off under another address (only the commits at fault); addresses matched in another case, a `Signed-off-by` address taken from inside `<` and `>` and none from a sign-off without them, and the bot list read from the repository's `.github/bot-authors.json` by default; `--agent-email` sets the identity for the per-commit faults; the `gh` path, driven in-process with a fake `gh`: a commit count that differs from `gh api`'s exits 3, and so does `gh` failing; a pull request that lists no commits exits 1; usage errors exit 2: no `<pr>`, an extra or non-numeric `<pr>`, no `--body-file`, an option without its value, with an empty value or given twice, an unknown option or command, while `--name=value` is accepted; exit 3 for an unreadable or malformed pull request JSON, one of the wrong shape or for another number, an unreadable or malformed bot list, and a body file that cannot be written; `--help` exits 0; tests remove the temporary directories they create | REQ-HRN-105 |
 | Unit and command line over generated git repositories, with a fake `gh`: each rule of `check-commit` passes and fails; trailers read from every valid trailer-block paragraph after paragraph 0 (multi-paragraph GitHub web `COMMIT_MESSAGES` squash bodies pass even when non-trailer prose or another commit follows an earlier trailer block; subject lines and non-trailer paragraphs never yield trailers; blank and title-only bodies fail loudly for non-bot commits while allow-listed bot commits stay exempt); on exit 1, stdout prints the findings, summary and recovery action steps ("Failure recovery"); a commit with `Agent-Attestation` by another address passes with `--author-login` when GitHub resolves its author to that login, or when `--author-login` matches a `"merge_app": true` entry in `.github/bot-authors.json` and paginated `commits/<sha>/pulls` returns a merged pull request (`merged_at != null`) whose `merge_commit_sha` equals `<sha>` and whose `user.login` matches the commit author, and fails without `--author-login`, with an unrelated login, with a non-`merge_app` bot like `dependabot[bot]`, or when no merged pull request matches `<sha>`; a `gh` failure or an empty login exits 3; an agent squash commit with `Signed-off-by` passes, by the agent identity, by `--author-login` or by the App-merged pull request's author; addresses matched in another case and a `Signed-off-by` address taken from inside `<` and `>`; `--agent-email` overrides the default; the named revision is checked, not `HEAD`; usage errors (no `<rev>`, an unknown option, an option without its value or with an empty one, `--author-login` included, a `<rev>` that starts with `-`, which never reaches `git`) exit 2, and an unknown revision or a run outside a git repository 3; workflow check: the `trailers` job runs `check-commit` on a push to `main` with `contents: read`, `pull-requests: read`, `--author-login "$ACTOR"` and `GH_TOKEN` from its `env:`, and `ci-ok` needs it | REQ-HRN-102 |
 | Unit: `tools/agent-hooks/src/attest/agy.ts` fed recorded `ANTIGRAVITY_*` env vars and `SessionStart` files: `cli-1.5.28` yields `agy/1.5.28`, `hub-2.39.0` yields `antigravity-app/2.39.0`; top-level session sets `role=session` and `Agent-Session=ANTIGRAVITY_CONVERSATION_ID`; subagent (`conversationId != rootConversationId`, both non-empty) sets `role=subagent`, `agent=ANTIGRAVITY_CONVERSATION_ID` and `Agent-Session=rootConversationId`; malformed or empty `ANTIGRAVITY_SOURCE_METADATA` falls back to `role=session`; `env` is `ci` when `CI` is set and `local` otherwise (overridable via `VIEWSESH_AGENT_ENV` under `self`); `modelName` with effort suffix keeps the full slug in `model` and sets `effort`, while `"auto"` is omitted; `ANTIGRAVITY_APP_DATA_DIR` and internal paths/IDs never appear in any trailer; missing/unrecognized `ANTIGRAVITY_LS_VERSION`, missing `ANTIGRAVITY_CONVERSATION_ID` or missing/unreadable session file omits only unavailable keys and marks `VIEWSESH_AGENT_*` fallbacks under `self`; absent required fields (`harness`, `model`, `Agent-Session`) fail `commit-msg` naming the missing fields and actionable recovery steps | REQ-HRN-103 |
 | Unit over generated pull request bodies for `ci:pr-provenance`: a body with `Depends on: #55 (merged), #57 (merged)` (or `Depends on: none`, with or without `- `, `* ` or `**` Markdown framing) and `Agent-Session: <full-uuid>` (or >=16-char opaque ID, with optional trailing parenthetical mission note) passes; a body omitting `Depends on:`, giving an empty or invalid `Depends on:`, omitting `Agent-Session:`, or supplying a 4- to 8-char truncated session ID fails and prints the instruction to edit the pull request body; allow-listed bot pull requests (REQ-BLD-055) pass without either line | REQ-HRN-104 |
@@ -640,7 +670,7 @@ commit's author by GitHub login, so CI needs no hardcoded personal address.
   nothing, so a person's commit stays a person's. If such a commit's
   author is the agent identity, the hook stops it and says to commit under
   one's own address, since CI would fail it (REQ-HRN-021). Both behaviours
-  become requirements in RFC-0007's reserved block, from REQ-HRN-105 on.
+  become requirements in RFC-0007's reserved block, from REQ-HRN-106 on.
 - Which address does GitHub accept as `gh pr merge --author-email`?
   Closed in v1.4: tested on 2026-12-09, GitHub refused the merging
   account's noreply address ("GraphQL: Invalid email address
