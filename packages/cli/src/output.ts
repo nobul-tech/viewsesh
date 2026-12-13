@@ -74,3 +74,18 @@ export function shouldUseColor(opts: {
 export function shouldShowProgress(opts: { readonly stderrIsTTY: boolean; readonly quiet: boolean }): boolean {
   return opts.stderrIsTTY && !opts.quiet;
 }
+/** Writes text or raw verbatim bytes to `process.stdout` inside the RFC-0013 CLI output module (REQ-LOG-030, REQ-CLI-022, CLI-3).
+ * @pre `chunk` is a UTF-8 string or raw `Uint8Array`. @post Writes `chunk` directly to `process.stdout` without UTF-8 re-encoding. @undefinedBehaviour None. */
+export function writeStdout(chunk: string | Uint8Array): void {
+  process.stdout.write(chunk);
+}
+/** Writes terminal-safe diagnostic/error text to `process.stderr` inside the RFC-0013 CLI output module (REQ-LOG-030, REQ-CLI-101, CLI-3).
+ * @pre `text` is already escaped for terminal display or structured JSONL. @post Writes `text` directly to `process.stderr`. @undefinedBehaviour None. */
+export function writeStderr(text: string): void {
+  process.stderr.write(text);
+}
+/** Reads default TTY stream flags for `process.stdout` and `process.stderr` (REQ-CLI-024, REQ-CLI-105, REQ-CLI-106).
+ * @pre Running in a Node process. @post Returns `{ stdoutIsTTY, stderrIsTTY }` as booleans. @undefinedBehaviour None. */
+export function defaultStdioFlags(): { readonly stdoutIsTTY: boolean; readonly stderrIsTTY: boolean } {
+  return { stdoutIsTTY: Boolean(process.stdout.isTTY), stderrIsTTY: Boolean(process.stderr.isTTY) };
+}

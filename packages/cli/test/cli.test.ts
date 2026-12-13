@@ -559,9 +559,22 @@ test('REQ-CLI-021, REQ-CLI-022, REQ-CLI-018, REQ-CLI-009, REQ-LOG-036, REQ-STO-0
     assert.deepEqual(new Uint8Array(rawSub.stdout), new Uint8Array(rawBytes));
 
     const winHome = 'C:\\Users\\fixture-user';
+    const noopLogFs: core.LoggerFsOps = {
+      mkdir: async () => undefined,
+      open: async () => ({ write: async () => undefined, sync: async () => undefined, close: async () => undefined }),
+      readdir: async () => [],
+      stat: async () => ({ size: 0, mtimeMs: 0, isFile: () => true }),
+      unlink: async () => undefined,
+    };
     const outRes = await makeHarness(
       dir,
-      { platform: 'win32', homedir: winHome, env: { USERPROFILE: winHome, VIEWSESH_HOME: binLib! }, locationDeps: { realpath: (p) => p } },
+      {
+        platform: 'win32',
+        homedir: winHome,
+        env: { USERPROFILE: winHome, VIEWSESH_HOME: binLib! },
+        locationDeps: { realpath: (p) => p },
+        loggerFsOps: noopLogFs,
+      },
       { libDir: binLib },
     ).run(['list', '--quiet']);
     assert.deepEqual([outRes.code, /user profile|ACL/i.test(outRes.err)], [E.OK, true]);

@@ -1,10 +1,10 @@
-// Read-only library probing, session/record listing, and safe RFC-0013 diagnostics collection (REQ-CLI-015..018, 110, 111; REQ-LOG-029, 036).
+// Read-only library probing, session/record listing, and safe RFC-0013 diagnostics collection via @viewsesh/core LibraryStore (REQ-CLI-015..018, 110, 111; REQ-LOG-029, 036; REQ-STO-029, 047).
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { type BuildFlavour, CURRENT_SCHEMA_VERSION, type Platform, parseLogFileName, VIEWSESH_APPLICATION_ID } from '@viewsesh/core';
+import { type BuildFlavour, CURRENT_SCHEMA_VERSION, LibraryStore, type Platform, parseLogFileName, VIEWSESH_APPLICATION_ID } from '@viewsesh/core';
 import type { LocationClass, SettingsReadResult } from './location.ts';
 
 type Ro<T> = Readonly<T>;
@@ -31,11 +31,14 @@ type DiagIn2 = Ro<{ settings: SettingsReadResult; libraryPathSha256: string; loc
 type DiagIn = DiagIn1 & DiagIn2 & Ro<{ locationRefusalReason: string | null; probe: LibraryProbeResult }>;
 
 const [UTF8_ENC, UTF8_DEC] = [new TextEncoder(), new TextDecoder('utf-8')];
+const SLEEP_ARR = new Int32Array(new SharedArrayBuffer(4));
 const SESSION_SQL =
   'SELECT CAST(s.id AS TEXT) AS id, s.harness AS harness, s.native_id AS nativeId, COUNT(DISTINCT t.id) AS transcriptCount, COUNT(DISTINCT v.id) AS versionCount, COUNT(r.id) AS recordCount, MIN(r.ts_utc) AS firstTs, MAX(r.ts_utc) AS lastTs FROM session s LEFT JOIN transcript t ON t.session_id = s.id LEFT JOIN version v ON v.transcript_id = t.id LEFT JOIN record r ON r.version_id = v.id GROUP BY s.id ORDER BY s.id ASC';
 const REC_SQL =
   'SELECT CAST(r.id AS TEXT) AS id, r.seq AS seq, r.kind AS kind, r.role AS role, r.locator_kind AS locatorKind, r.locator AS locator, r.record_sha256 AS recordSha256, r.ts_raw AS tsRaw, r.ts_utc AS tsUtc, r.adapter AS adapter, r.adapter_version AS adapterVersion, v.file_id AS fileId FROM record r JOIN version v ON v.id = r.version_id JOIN transcript t ON t.id = v.transcript_id WHERE t.session_id = ? ORDER BY r.seq ASC, r.id ASC';
 const LINE_SQL = 'SELECT b.data AS data, sl.eol AS eol FROM source_line sl JOIN blob b ON b.sha256 = sl.line_sha256 WHERE sl.file_id = ? AND sl.line_no = ?';
+const LOCK_RE = /SQLITE_BUSY|SQLITE_LOCKED|database is locked|database table is locked|writer lock is busy/i;
+const FOREIGN_APP_RE = /application_id\s+0x([0-9a-f]+)/i;
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const tryOr = <T>(fn: () => T, fb: T): T => {
   try {
@@ -44,22 +47,35 @@ const tryOr = <T>(fn: () => T, fb: T): T => {
     return fb;
   }
 };
-const pragmaNum = (db: DatabaseSync, name: string): number => Number(Object.values(db.prepare('PRAGMA ' + name).get() as Record<string, unknown>)[0]);
 const fileBytes = (p: string): number => tryOr(() => fs.statSync(p).size, 0);
-function openRoDb(dbPath: string, waitSeconds = 0): DatabaseSync {
-  const db = new DatabaseSync(dbPath, { readOnly: true, defensive: true });
-  (db as { enableDefensive?: (v: boolean) => void }).enableDefensive?.(true);
-  db.exec(
-    `PRAGMA trusted_schema = OFF; PRAGMA mmap_size = 0; PRAGMA cell_size_check = ON; PRAGMA busy_timeout = ${Math.max(0, Math.round(waitSeconds * 1000))};`,
-  );
-  return db;
-}
-/** Checks whether an unknown thrown value represents a SQLite writer/reader lock contention failure (`SQLITE_BUSY` / `SQLITE_LOCKED`).
- * @pre `err` is any thrown value. @post Returns `true` iff error code or message indicates SQLite lock contention. @undefinedBehaviour None. */
+const sleepSync = (ms: number): void => {
+  if (ms > 0) Atomics.wait(SLEEP_ARR, 0, 0, ms);
+};
+
+/** Checks whether an unknown thrown value (or its `cause` chain) represents a SQLite writer/reader lock contention failure (`SQLITE_BUSY` / `SQLITE_LOCKED` / `withWriteLock`).
+ * @pre `err` is any thrown value. @post Returns `true` iff the error code, message, or nested `cause` indicates SQLite lock contention. @undefinedBehaviour None. */
 export function isSqliteLockError(err: unknown): boolean {
-  const code = typeof err === 'object' && err !== null && 'code' in err ? String(err.code) : '';
-  return /SQLITE_BUSY|SQLITE_LOCKED|database is locked|database table is locked/i.test(`${code} ${err instanceof Error ? err.message : String(err)}`);
+  for (let cur: unknown = err, depth = 0; cur !== undefined && cur !== null && depth < 6; depth += 1) {
+    const code = typeof cur === 'object' && 'code' in cur ? String((cur as { code?: unknown }).code) : '';
+    const msg = cur instanceof Error ? cur.message : String(cur);
+    if (LOCK_RE.test(`${code} ${msg}`)) return true;
+    cur = typeof cur === 'object' && 'cause' in cur ? (cur as { cause?: unknown }).cause : undefined;
+  }
+  return false;
 }
+
+function openReadOnlyWithWait(dbPath: string, waitSeconds: number): LibraryStore {
+  const deadline = Date.now() + Math.max(0, Math.round(waitSeconds * 1000));
+  for (;;) {
+    try {
+      return LibraryStore.openReadOnly(dbPath);
+    } catch (err) {
+      if (!isSqliteLockError(err) || Date.now() >= deadline) throw err;
+      sleepSync(Math.min(25, Math.max(1, deadline - Date.now())));
+    }
+  }
+}
+
 function dirBytes(root: string): number {
   if (!fs.existsSync(root)) return 0;
   let total = 0;
@@ -74,6 +90,7 @@ function dirBytes(root: string): number {
   }
   return total;
 }
+
 const sqliteVersion = (): string | null =>
   tryOr(() => {
     const db = new DatabaseSync(':memory:');
@@ -83,6 +100,7 @@ const sqliteVersion = (): string | null =>
       db.close();
     }
   }, null);
+
 function readWarnings(logDir: string): readonly WarnItem[] {
   const out: WarnItem[] = [];
   const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
@@ -98,71 +116,85 @@ function readWarnings(logDir: string): readonly WarnItem[] {
   return out.slice(-50);
 }
 
-/** Probes an existing library directory read-only to check `application_id`, `user_version`, lock state, and counts (REQ-CLI-015..018, REQ-CLI-111).
+/** Probes an existing library directory read-only via `LibraryStore.openReadOnly` to check `application_id`, `user_version`, lock state, and counts (REQ-CLI-015..018, REQ-CLI-111, REQ-STO-029, REQ-STO-047).
  * @pre `libraryDir` is a candidate library directory path. @post Never creates or mutates `viewsesh.db`; returns `'missing'`, `'ok'`, or `'refused'` with exit code `3 | 4 | 5 | 6`. @undefinedBehaviour None; SQLite/fs errors map to `'refused'`. */
 export function probeLibrary(libraryDir: string, options?: Ro<{ migrate?: boolean; waitSeconds?: number; targetSchemaVersion?: number }>): LibraryProbeResult {
   const dbPath = path.join(libraryDir, 'viewsesh.db');
   if (!fs.existsSync(dbPath)) return { status: 'missing' };
-  const [dbBytes, target] = [fileBytes(dbPath), options?.targetSchemaVersion ?? CURRENT_SCHEMA_VERSION];
-  const ref = (exitCode: 3 | 4 | 5 | 6, reason: string, applicationId: number | null, userVersion: number | null): PRef => {
-    const a = { status: 'refused' as const, exitCode, reason };
-    return { ...a, applicationId, userVersion, dbBytes };
-  };
-  let db: DatabaseSync | null = null;
+  const [dbBytes, target, wait] = [fileBytes(dbPath), options?.targetSchemaVersion ?? CURRENT_SCHEMA_VERSION, options?.waitSeconds ?? 0];
+  const ref = (exitCode: 3 | 4 | 5 | 6, reason: string, applicationId: number | null, userVersion: number | null): PRef => ({
+    status: 'refused',
+    exitCode,
+    reason,
+    applicationId,
+    userVersion,
+    dbBytes,
+  });
+  let store: LibraryStore | null = null;
   try {
-    db = openRoDb(dbPath, options?.waitSeconds ?? 0);
-    const [appId, ver] = [pragmaNum(db, 'application_id'), pragmaNum(db, 'user_version')];
-    if (appId !== VIEWSESH_APPLICATION_ID) return ref(3, `Foreign SQLite database (application_id 0x${appId.toString(16)})`, appId, ver);
-    if (ver > target) return ref(6, `Library schema version ${ver} requires a newer viewsesh`, appId, ver);
-    if (ver > 0 && ver < target && options?.migrate !== true) return ref(5, `Library schema version ${ver} requires --migrate to upgrade`, appId, ver);
+    store = openReadOnlyWithWait(dbPath, wait);
+    const verRow = store.queryReadOnly('PRAGMA user_version')[0];
+    const ver = verRow ? Number(Object.values(verRow)[0]) : 0;
+    const appId = VIEWSESH_APPLICATION_ID;
+    if (ver > target) return ref(6, `Library schema version ${ver} exceeds build schema version ${target}; install a newer viewsesh`, appId, ver);
+    if (ver > 0 && ver < target && options?.migrate !== true) {
+      return ref(5, `Library schema version ${ver} is older than build schema version ${target}; pass --migrate to upgrade`, appId, ver);
+    }
     if (ver <= 0) return ref(3, 'Uninitialized library database', appId, ver);
-    const cnt = (d: DatabaseSync, t: string) => Number((d.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get() as { n: number }).n);
-    const p1 = { status: 'ok' as const, schemaVersion: ver, applicationId: appId, sessionCount: cnt(db, 'session'), recordCount: cnt(db, 'record') };
+    const cnt = (t: 'session' | 'record') => Number((store?.queryReadOnly(`SELECT COUNT(*) AS n FROM ${t}`)[0] as { n?: unknown } | undefined)?.n ?? 0);
+    const p1 = { status: 'ok' as const, schemaVersion: ver, applicationId: appId, sessionCount: cnt('session'), recordCount: cnt('record') };
     return { ...p1, dbBytes, indexBytes: dirBytes(path.join(libraryDir, 'index')), logsBytes: dirBytes(path.join(libraryDir, 'logs')) };
   } catch (err) {
-    return isSqliteLockError(err) ? ref(4, 'Library database is locked', null, null) : ref(3, 'Library database cannot be read', null, null);
+    if (isSqliteLockError(err)) {
+      return ref(4, `Another viewsesh process is writing to the library (lock timeout after ${wait}s); retry or pass --wait <seconds>`, null, null);
+    }
+    const msg = err instanceof Error ? err.message : String(err);
+    const foreignMatch = FOREIGN_APP_RE.exec(msg);
+    if (foreignMatch) return ref(3, msg, Number.parseInt(foreignMatch[1] ?? '0', 16), null);
+    return ref(3, 'Library database cannot be read', null, null);
   } finally {
-    db?.close();
+    store?.close();
   }
 }
 
-/** Lists all sessions stored in a verified library in deterministic order (REQ-CLI-001, REQ-CLI-003).
- * @pre `libraryDir` holds an openable v1 `viewsesh.db`. @post Opens `viewsesh.db` read-only with defensive PRAGMAs and returns sessions ordered by `id ASC`. @undefinedBehaviour Throws if `viewsesh.db` is unreadable or corrupt. */
+/** Lists all sessions stored in a verified library in deterministic order via `LibraryStore.openReadOnly` (REQ-CLI-001, REQ-CLI-003, REQ-STO-029).
+ * @pre `libraryDir` holds an openable v1 `viewsesh.db`. @post Opens `viewsesh.db` read-only through `LibraryStore` and returns sessions ordered by `id ASC`. @undefinedBehaviour Throws if `viewsesh.db` is unreadable or corrupt. */
 export function listLibrarySessions(libraryDir: string): ListedSession[] {
-  const db = openRoDb(path.join(libraryDir, 'viewsesh.db'));
+  const store = LibraryStore.openReadOnly(path.join(libraryDir, 'viewsesh.db'));
   try {
-    return (db.prepare(SESSION_SQL).all() as Record<string, unknown>[]).map((r) => {
+    return store.queryReadOnly(SESSION_SQL).map((r) => {
       const a = { id: String(r.id), harness: String(r.harness), nativeId: String(r.nativeId), transcriptCount: Number(r.transcriptCount) };
       const b = { versionCount: Number(r.versionCount), recordCount: Number(r.recordCount), firstTs: strOrNull(r.firstTs), lastTs: strOrNull(r.lastTs) };
       return { ...a, ...b };
     });
   } finally {
-    db.close();
+    store.close();
   }
 }
 
-/** Reads ordered records and stored source bytes for a single session selector (REQ-CLI-001, REQ-CLI-003, REQ-CLI-014, REQ-CLI-022).
+/** Reads ordered records and stored source bytes for a single session selector via `LibraryStore.openReadOnly` (REQ-CLI-001, REQ-CLI-003, REQ-CLI-014, REQ-CLI-022, REQ-STO-029).
  * @pre `libraryDir` holds an openable v1 `viewsesh.db`; `selector` matches numeric `id`, `native_id`, or `<harness>:<native_id>`. @post Returns `'ok'` with records ordered by `seq ASC, id ASC`, `'not-found'`, or `'ambiguous'`. @undefinedBehaviour Throws if `viewsesh.db` is unreadable or corrupt. */
 export function readSessionRecords(libraryDir: string, selector: string): ReadRecRes {
   const matches = listLibrarySessions(libraryDir).filter((s) => s.id === selector || `${s.harness}:${s.nativeId}` === selector || s.nativeId === selector);
   if (matches.length !== 1) return matches.length === 0 ? { kind: 'not-found' } : { kind: 'ambiguous', matches };
   const session = matches[0];
   if (!session) return { kind: 'not-found' };
-  const db = openRoDb(path.join(libraryDir, 'viewsesh.db'));
+  const store = LibraryStore.openReadOnly(path.join(libraryDir, 'viewsesh.db'));
   try {
-    const [lineStmt, blobStmt] = [db.prepare(LINE_SQL), db.prepare('SELECT data FROM blob WHERE sha256 = ?')];
-    const records: ShownRecord[] = (db.prepare(REC_SQL).all(Number(session.id)) as Record<string, unknown>[]).map((r) => {
+    const records: ShownRecord[] = store.queryReadOnly(REC_SQL, [Number(session.id)]).map((r) => {
       const [locator, locatorKind] = [String(r.locator), String(r.locatorKind)];
       let [lineBytes, rawBytes]: [Uint8Array, Uint8Array] = [new Uint8Array(0), new Uint8Array(0)];
       if (locatorKind === 'line' && typeof r.fileId === 'number') {
         const locLine = tryOr(() => (JSON.parse(locator) as { line?: unknown }).line, undefined);
-        const lr = lineStmt.get(r.fileId, typeof locLine === 'number' ? locLine : Number(r.seq)) as { data: Uint8Array; eol: string } | undefined;
+        const lr = store.queryReadOnly(LINE_SQL, [r.fileId, typeof locLine === 'number' ? locLine : Number(r.seq)])[0] as
+          | { data?: Uint8Array; eol?: string }
+          | undefined;
         if (lr?.data) {
           lineBytes = new Uint8Array(lr.data);
-          rawBytes = new Uint8Array(Buffer.concat([lineBytes, UTF8_ENC.encode(lr.eol)]));
+          rawBytes = new Uint8Array(Buffer.concat([lineBytes, UTF8_ENC.encode(lr.eol ?? '')]));
         }
       } else if (typeof r.recordSha256 === 'string') {
-        const br = blobStmt.get(r.recordSha256) as { data: Uint8Array | null } | undefined;
+        const br = store.queryReadOnly('SELECT data FROM blob WHERE sha256 = ?', [r.recordSha256])[0] as { data?: Uint8Array | null } | undefined;
         if (br?.data) lineBytes = rawBytes = new Uint8Array(br.data);
       }
       const a = { id: String(r.id), seq: Number(r.seq), kind: String(r.kind), role: String(r.role), locatorKind, locator };
@@ -171,7 +203,7 @@ export function readSessionRecords(libraryDir: string, selector: string): ReadRe
     });
     return { kind: 'ok', session, records };
   } finally {
-    db.close();
+    store.close();
   }
 }
 

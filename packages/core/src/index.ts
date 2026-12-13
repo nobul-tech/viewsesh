@@ -109,6 +109,7 @@ export {
   type SyncedPathMatch,
   type SyncedProvider,
 } from './paths/index.ts';
+export { readPathInputs, type PathEnvironmentInputs } from './paths/inputs.ts';
 
 export {
   buildCustodyEntry,

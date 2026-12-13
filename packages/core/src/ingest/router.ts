@@ -61,7 +61,7 @@ type FS2 = { lstatSync(p: string): fs.BigIntStats; fstatSync(fd: number): fs.Big
 export type AcquisitionFsOps = FS1 & FS2 & { readSync(fd: number, buf: Uint8Array, offset: number, length: number, position: NN): number };
 type IO1 = Ro<{ relPath: string; type: EntryType; outcome: string; rule: SN; reason: SN; fileSha256: SN; fileId: BN }>;
 export type IngestOccurrence = IO1 & Ro<{ adapter: SN; adapterVersion: SN; linkTarget: SN; linkCount: number }>;
-type Opt1 = Ro<{ adapters?: readonly IngestAdapter[]; context: S.CustodyRuntimeContext; credentialOptIn?: boolean; libraryDir?: string }>;
+type Opt1 = Ro<{ adapters?: readonly IngestAdapter[]; context: S.CustodyRuntimeContext; custodian?: string; credentialOptIn?: boolean; libraryDir?: string }>;
 type Opt2 = { maxDepth?: number; entryCap?: number; limits?: ParseLimits; fsOps?: AcquisitionFsOps };
 export type IngestOptions = Opt1 & Ro<Opt2 & { sqliteWorker?: SqliteWorkerOptions | ((relPath: string) => SqliteWorkerOptions | undefined) }>;
 type IR1 = Ro<{ acquisitionStarted: S.CustodyEntryRow; acquisitionCompleted: S.CustodyEntryRow; occurrences: readonly IngestOccurrence[] }>;
@@ -333,7 +333,12 @@ function runIngestEntries(
   const [v, cx] = [process.versions, options.context];
   const a1 = { started: `${started.seq}:${started.entryHash}`, startedUtc, method, host: cx.host, os: process.platform, osVersion: os.release() };
   const a2 = { osUser: cx.osUser, root: absRoot, zone: tryOr(() => Intl.DateTimeFormat().resolvedOptions().timeZone, 'UTC') || 'UTC' };
-  const a3 = { custodian: 'unspecified', credentialOptIn: Boolean(options.credentialOptIn), toolVersion: cx.toolVersion, buildHash: cx.buildHash };
+  const a3 = {
+    custodian: options.custodian ?? 'unspecified',
+    credentialOptIn: Boolean(options.credentialOptIn),
+    toolVersion: cx.toolVersion,
+    buildHash: cx.buildHash,
+  };
   const a4 = { runtime: cx.runtime, sqlite: v.sqlite ?? '', zlib: v.zlib ?? '', icu: v.icu ?? '', tzdata: v.tz ?? '' };
   const acq = store.insertAcquisition({ ...a1, ...a2, ...a3, ...a4 });
   const [files, versions, records, links] = [[] as S.StoreSourceFileResult[], [] as S.VersionRow[], [] as S.RecordRow[], [] as DerivedLink[]];

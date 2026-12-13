@@ -3,11 +3,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import * as core from '@viewsesh/core';
 import { collectDiagnostics, isSqliteLockError, listLibrarySessions, probeLibrary, readSessionRecords } from './library.ts';
 import { checkLibraryLocation, type LocationCheckDeps, readCliSettings, resolveCliPaths } from './location.ts';
-import { EXIT_CODE, type ExitCode, formatTerminalText, serializeSafeJsonLine } from './output.ts';
+import { defaultStdioFlags, EXIT_CODE, type ExitCode, formatTerminalText, resolveExitCode, serializeSafeJsonLine, writeStderr, writeStdout } from './output.ts';
 
 export * from './library.ts';
 export * from './location.ts';
@@ -17,17 +16,17 @@ export const CLI_VERSION = '0.0.0';
 export const JSONL_SCHEMA_VERSION = 1 as const;
 
 type Ro<T> = Readonly<T>;
-type Io1 = Ro<{ stdout: (text: string) => void; stderr: (text: string) => void; stdoutIsTTY: boolean; stderrIsTTY: boolean }>;
-type Io2 = Ro<{ env: Ro<Record<string, string | undefined>>; cwd: string; homedir: string; platform: core.Platform; flavour?: core.BuildFlavour }>;
-export type CliIo = Io1 & Io2 & Ro<{ version?: string; buildHash?: string; locationDeps?: LocationCheckDeps; targetSchemaVersion?: number; now?: () => Date }>;
+type Io1 = Ro<{ stdout: (text: string) => void; stdoutBytes?: (bytes: Uint8Array) => void; stderr: (text: string) => void }>;
+type Io2 = Ro<{ stdoutIsTTY: boolean; stderrIsTTY: boolean; env: Ro<Record<string, string | undefined>>; cwd: string; homedir: string }>;
+type Io3 = Ro<{ platform: core.Platform; flavour?: core.BuildFlavour; version?: string; buildHash?: string }>;
+export type CliIo = Io1 & Io2 & Io3 & Ro<{ locationDeps?: LocationCheckDeps; loggerFsOps?: core.LoggerFsOps; targetSchemaVersion?: number; now?: () => Date }>;
 type Command = 'ingest' | 'list' | 'show' | 'diagnostics';
 type BoolKey = 'quiet' | 'debug' | 'noColor' | 'json' | 'raw' | 'allowSynced' | 'migrate' | 'help';
 type ParseOk = Ro<{ kind: 'ok'; command: Command; positionals: readonly string[]; custodian?: string; library?: string; waitSeconds: number }> &
   Record<BoolKey, boolean>;
 type ParseResult = ParseOk | Ro<{ kind: 'help'; command?: Command }> | Ro<{ kind: 'version' }> | Ro<{ kind: 'error'; message: string }>;
-type AcqMeta1 = Ro<{ started: string; utc: string; method: 'file' | 'directory'; rootHex: string; custodian: string }>;
-type AcqMeta = AcqMeta1 & Ro<{ platform: core.Platform; ctx: core.CustodyRuntimeContext; wait: number }>;
 
+const SLEEP_ARR = new Int32Array(new SharedArrayBuffer(4));
 const COMMANDS = new Set<Command>(['ingest', 'list', 'show', 'diagnostics']);
 const BOOL_MAP = new Map<string, BoolKey>(
   '--help:help -h:help --quiet:quiet -q:quiet --debug:debug --no-color:noColor --json:json --raw:raw --allow-synced:allowSynced --migrate:migrate'
@@ -41,8 +40,7 @@ const USAGE: Record<Command | 'root', string> = {
   show: 'Usage: viewsesh show <selector> [--library <dir>] [--json | --raw] [--wait <seconds>] [--allow-synced] [--migrate]\n',
   diagnostics: 'Usage: viewsesh diagnostics [--library <dir>] [--json]\n',
 };
-const ACQ_SQL =
-  'INSERT INTO acquisition (started,row_hash,started_utc,method,host,os,os_version,os_user,root,zone,custodian,credential_opt_in,tool_version,build_hash,runtime,sqlite,zlib,icu,tzdata) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
+
 function parseArgs(argv: readonly string[]): ParseResult {
   const err = (message: string): ParseResult => ({ kind: 'error', message });
   if (argv.length === 0) return err('Missing command. Run with --help for usage.');
@@ -51,7 +49,7 @@ function parseArgs(argv: readonly string[]): ParseResult {
     undefined,
     undefined,
     undefined,
-    5,
+    0,
     false,
   ];
   const positionals: string[] = [];
@@ -89,37 +87,6 @@ function parseArgs(argv: readonly string[]): ParseResult {
   if ((command === 'list' || command === 'diagnostics') && positionals.length > 0) return err(`Unexpected argument for ${command}`);
   return { kind: 'ok', command, positionals, custodian, library, waitSeconds, ...f };
 }
-function probeWriteLock(dbPath: string, waitSeconds: number): boolean {
-  const db = new DatabaseSync(dbPath, { defensive: true });
-  try {
-    db.exec(`PRAGMA busy_timeout = ${Math.max(0, Math.round(waitSeconds * 1000))}; BEGIN IMMEDIATE; ROLLBACK;`);
-    return true;
-  } catch (err) {
-    if (isSqliteLockError(err)) return false;
-    throw err;
-  } finally {
-    db.close();
-  }
-}
-
-function recordAcquisition(dbPath: string, m: AcqMeta): void {
-  const db = new DatabaseSync(dbPath, { defensive: true });
-  try {
-    db.exec(`PRAGMA busy_timeout = ${Math.max(0, Math.round(m.wait * 1000))};`);
-    const sqlite = (db.prepare('SELECT sqlite_version() AS v').get() as { v: string } | undefined)?.v ?? 'unknown';
-    const [osVer, zlib, icu, tz] = [os.release(), process.versions.zlib ?? 'unknown', process.versions.icu ?? 'unknown', process.versions.tz ?? 'unknown'];
-    const host = typeof m.ctx.host === 'string' ? m.ctx.host : Buffer.from(m.ctx.host).toString('utf8');
-    const osUser = typeof m.ctx.osUser === 'string' ? m.ctx.osUser : Buffer.from(m.ctx.osUser).toString('utf8');
-    const r1 = { started: m.started, started_utc: m.utc, method: m.method, host, os: m.platform, os_version: osVer, os_user: osUser };
-    const r2 = { root: m.rootHex, zone: 'UTC', custodian: m.custodian, credential_opt_in: 0, tool_version: m.ctx.toolVersion, build_hash: m.ctx.buildHash };
-    const hash = core.hashCanonicalJson({ ...r1, ...r2, runtime: m.ctx.runtime, sqlite, zlib, icu, tzdata: tz });
-    const v1 = [m.started, hash, m.utc, m.method, host, m.platform, osVer, osUser, m.rootHex, 'UTC'];
-    const v2 = [m.custodian, 0, m.ctx.toolVersion, m.ctx.buildHash, m.ctx.runtime, sqlite, zlib, icu, tz];
-    db.prepare(ACQ_SQL).run(...v1, ...v2);
-  } finally {
-    db.close();
-  }
-}
 
 function buildContext(version: string, buildHash: string): core.CustodyRuntimeContext {
   let osUser = 'unknown';
@@ -131,15 +98,32 @@ function buildContext(version: string, buildHash: string): core.CustodyRuntimeCo
   return { osUser, host: os.hostname() || 'unknown', runtime: `node/${process.versions.node}`, toolVersion: version, buildHash };
 }
 
-/** Executes a `viewsesh` CLI invocation over `@viewsesh/core` with strict exit-code precedence, stream discipline, hostile-text escaping, and RFC-0013 location/logging guards (REQ-CLI-001..028, REQ-CLI-100..113, CLI-1..6).
- * @pre `argv` holds CLI arguments after executable/script; optional `overrides` overrides streams, TTY flags, env, paths, and probes. @post Parses args before opening any log, refuses `--raw` on TTY (`exit 2`, zero output), enforces location guards, writes results to stdout and diagnostics/errors to stderr, appends log path on non-0/non-2 exits, and returns `ExitCode`. @undefinedBehaviour Never throws uncaught exceptions; internal failures return `1`. */
+function runWithLockWait<T>(waitSeconds: number, fn: () => T): T {
+  const deadline = Date.now() + Math.max(0, Math.round(waitSeconds * 1000));
+  for (;;) {
+    try {
+      return fn();
+    } catch (err) {
+      if (!isSqliteLockError(err) || Date.now() >= deadline) throw err;
+      Atomics.wait(SLEEP_ARR, 0, 0, Math.min(25, Math.max(1, deadline - Date.now())));
+    }
+  }
+}
+
+/** Executes a `viewsesh` CLI invocation over `@viewsesh/core` with strict exit-code precedence, stream discipline, hostile-text escaping, and RFC-0013 location/logging guards (REQ-CLI-001..028, REQ-CLI-100..113, REQ-STO-021, REQ-STO-036, CLI-1..6).
+ * @pre `argv` holds CLI arguments after executable/script; optional `overrides` overrides streams, TTY flags, env, paths, and probes. @post Parses args before opening any log, refuses `--raw` on TTY (`exit 2`, zero output), enforces location guards and exit-code precedence via `resolveExitCode`, writes results to stdout and diagnostics/errors to stderr, appends log path on non-0/non-2 exits, and returns `ExitCode`. @undefinedBehaviour Never throws uncaught exceptions; internal failures return `1`. */
 export async function runCli(argv: readonly string[], overrides?: Partial<CliIo>): Promise<ExitCode> {
-  const hostPlat: core.Platform = process.platform === 'win32' ? 'win32' : process.platform === 'darwin' ? 'darwin' : 'linux';
-  const [outW, errW] = [(t: string) => void process.stdout.write(t), (t: string) => void process.stderr.write(t)];
-  const ioA = { stdout: outW, stderr: errW, stdoutIsTTY: Boolean(process.stdout.isTTY), stderrIsTTY: Boolean(process.stderr.isTTY) };
-  const ioB = { env: process.env as Ro<Record<string, string | undefined>>, cwd: process.cwd(), homedir: os.homedir(), platform: hostPlat };
+  const pathInputs = core.readPathInputs();
+  const tty = defaultStdioFlags();
+  const ioA = { stdout: (t: string) => writeStdout(t), stderr: writeStderr, stdoutIsTTY: tty.stdoutIsTTY, stderrIsTTY: tty.stderrIsTTY };
+  const ioB = { env: pathInputs.env, cwd: process.cwd(), homedir: pathInputs.homedir, platform: pathInputs.platform };
   const ioC = { flavour: 'release' as core.BuildFlavour, version: CLI_VERSION, buildHash: '0'.repeat(64), targetSchemaVersion: core.CURRENT_SCHEMA_VERSION };
   const io = { ...ioA, ...ioB, ...ioC, now: () => new Date(), ...overrides };
+  const emitRaw = (bytes: Uint8Array): void => {
+    if (io.stdoutBytes) io.stdoutBytes(bytes);
+    else if (overrides?.stdout) io.stdout(Buffer.from(bytes).toString('utf8'));
+    else writeStdout(bytes);
+  };
   const writeErr = (msg: string): void => io.stderr(`${formatTerminalText(msg)}\n`);
   const emit = (fn: (s: string) => void, msg: string, code: ExitCode): ExitCode => {
     fn(msg);
@@ -171,7 +155,7 @@ export async function runCli(argv: readonly string[], overrides?: Partial<CliIo>
 
   const logA = { proc: 'cli' as const, target: { kind: 'state' as const, stateDir: paths.state }, appVersion: io.version, buildHash: io.buildHash };
   const sink = parsed.debug ? (l: string) => io.stderr(l) : undefined;
-  const logger = core.createProductLogger({ ...logA, platform: io.platform, verbose: parsed.debug, now: io.now, debugSink: sink });
+  const logger = core.createProductLogger({ ...logA, platform: io.platform, verbose: parsed.debug, now: io.now, fsOps: io.loggerFsOps, debugSink: sink });
   const runState: { code: ExitCode } = { code: EXIT_CODE.FAILURE };
   const done = (code: ExitCode, msg?: string): ExitCode => {
     if (msg) writeErr(msg);
@@ -182,10 +166,14 @@ export async function runCli(argv: readonly string[], overrides?: Partial<CliIo>
     await logger.setTarget({ kind: 'library', libraryRoot: libraryDir });
     if (io.platform === 'win32') await logger.log('library.acl-unchecked', { path_sha256: loc.checkedPathSha256 });
   };
+  const lockMsg = (): string =>
+    `Another viewsesh process is writing to the library (lock timeout after ${parsed.waitSeconds}s); retry or pass --wait <seconds>`;
   try {
     await logger.open();
     await logger.log('location.checked', { path_sha256: loc.checkedPathSha256, location_class: loc.locationClass });
-    const usingSettingsLib = !parsed.library && io.flavour === 'release' && !io.env.VIEWSESH_HOME;
+    const pMod = io.platform === 'win32' ? path.win32 : path.posix;
+    const hasAbsHomeEnv = Boolean(io.env.VIEWSESH_HOME && pMod.isAbsolute(io.env.VIEWSESH_HOME));
+    const usingSettingsLib = !parsed.library && io.flavour === 'release' && !hasAbsHomeEnv;
     if (usingSettingsLib && settingsRes.kind === 'error') return done(EXIT_CODE.UNREADABLE, settingsRes.reason);
     if (loc.locationClass === 'network') {
       await logger.log('location.refused', { path_sha256: loc.checkedPathSha256, location_class: 'network' });
@@ -204,37 +192,39 @@ export async function runCli(argv: readonly string[], overrides?: Partial<CliIo>
     if (usingSettingsLib && settingsLib && !fs.existsSync(dbPath)) return done(EXIT_CODE.UNREADABLE, 'Configured library location holds no viewsesh.db');
     const pOpt = { migrate: parsed.migrate, waitSeconds: parsed.waitSeconds, targetSchemaVersion: io.targetSchemaVersion };
     const probe = probeLibrary(libraryDir, pOpt);
-    if (probe.status === 'refused') return done(probe.exitCode, `Cannot open library: ${probe.reason}`);
+    const errors: { code: ExitCode; message: string }[] = [];
+    if (probe.status === 'refused') errors.push({ code: probe.exitCode, message: `Cannot open library: ${probe.reason}` });
+
+    let ingestTargetAbs = '';
+    let ingestStat: fs.Stats | null = null;
     if (parsed.command === 'ingest') {
       const targetArg = parsed.positionals[0] ?? '';
-      const targetAbs = path.resolve(io.cwd, targetArg);
-      let st: fs.Stats;
+      ingestTargetAbs = path.resolve(io.cwd, targetArg);
       try {
-        st = fs.statSync(targetAbs);
+        ingestStat = fs.statSync(ingestTargetAbs);
       } catch {
-        return done(EXIT_CODE.UNREADABLE, `Cannot read target: ${targetArg}`);
+        errors.push({ code: EXIT_CODE.UNREADABLE, message: `Cannot read target: ${targetArg}` });
       }
-      if (probe.status === 'ok' && !probeWriteLock(dbPath, parsed.waitSeconds)) return done(EXIT_CODE.LOCK_TIMEOUT, `Lock timeout (${parsed.waitSeconds}s)`);
+    }
+    if (errors.length > 0) {
+      const winner = resolveExitCode(errors.map((e) => e.code));
+      const msg = errors.find((e) => e.code === winner)?.message ?? 'Cannot complete command';
+      return done(winner, msg);
+    }
+
+    if (parsed.command === 'ingest' && ingestStat) {
       const [t0, ctx, custodian] = [Date.now(), buildContext(io.version, io.buildHash), parsed.custodian ?? 'unspecified'];
-      const store = core.LibraryStore.open(dbPath);
-      let res: ReturnType<typeof core.ingestFile>;
-      try {
-        await enterLibLogs();
-        const iOpt = { context: ctx, libraryDir };
-        res = st.isDirectory() ? core.ingestDirectory(store, targetAbs, iOpt) : core.ingestFile(store, targetAbs, iOpt);
-      } finally {
-        store.close();
-      }
-      const started = `${res.acquisitionStarted.seq}:${res.acquisitionStarted.entryHash}`;
-      const m1 = { started, utc: io.now().toISOString(), method: st.isDirectory() ? ('directory' as const) : ('file' as const) };
-      recordAcquisition(dbPath, {
-        ...m1,
-        rootHex: Buffer.from(targetAbs, 'utf8').toString('hex'),
-        custodian,
-        platform: io.platform,
-        ctx,
-        wait: parsed.waitSeconds,
+      const isDir = ingestStat.isDirectory();
+      const res = runWithLockWait(parsed.waitSeconds, () => {
+        const store = core.LibraryStore.open(dbPath);
+        try {
+          const iOpt = { context: ctx, custodian, libraryDir };
+          return isDir ? core.ingestDirectory(store, ingestTargetAbs, iOpt) : core.ingestFile(store, ingestTargetAbs, iOpt);
+        } finally {
+          store.close();
+        }
       });
+      await enterLibLogs();
       await logger.log('ingest.done', { sources: res.occurrences.length, ms: Math.max(0, Date.now() - t0) });
       const ingJson = { v: JSONL_SCHEMA_VERSION, type: 'ingest', files: res.files.length, records: res.records.length, custodian };
       io.stdout(parsed.json ? serializeSafeJsonLine(ingJson) : formatTerminalText(`Ingested ${res.files.length} files, ${res.records.length} records\n`));
@@ -258,13 +248,13 @@ export async function runCli(argv: readonly string[], overrides?: Partial<CliIo>
     const sMeta = { v: JSONL_SCHEMA_VERSION, type: 'record', sessionId: shown.session.id, harness: shown.session.harness, nativeId: shown.session.nativeId };
     for (const r of shown.records) {
       const { rawBytes: _, ...rest } = r;
-      if (parsed.raw) io.stdout(Buffer.from(r.rawBytes).toString('utf8'));
+      if (parsed.raw) emitRaw(r.rawBytes);
       else if (parsed.json) io.stdout(serializeSafeJsonLine({ ...sMeta, ...rest }));
       else io.stdout(formatTerminalText(`${r.seq}\t${r.kind}\t${r.role}\t${r.tsUtc ?? 'none'}\t${r.content}\n`));
     }
     return done(EXIT_CODE.OK);
   } catch (err) {
-    return isSqliteLockError(err) ? done(EXIT_CODE.LOCK_TIMEOUT, 'Could not acquire library lock') : done(EXIT_CODE.FAILURE, 'Unexpected CLI failure');
+    return isSqliteLockError(err) ? done(EXIT_CODE.LOCK_TIMEOUT, lockMsg()) : done(EXIT_CODE.FAILURE, 'Unexpected CLI failure');
   } finally {
     const logPath = logger.currentFilePath;
     await logger.close().catch(() => undefined);

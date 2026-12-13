@@ -11,7 +11,7 @@ Generated from `rfcs/` and repository test files.
 | --- | --- | --- | --- | --- | --- |
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 37 | 201 |
-| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 99 | 99 |
+| [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 101 | 97 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 81 | 12 |
@@ -634,6 +634,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-016 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-018 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-STO-020 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-STO-021 | 0002 | `packages/cli/test/cli.test.ts` |
 | REQ-STO-024 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-STO-025 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-026 | 0002 | `packages/core/test/store.test.ts` |
@@ -642,6 +643,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-032 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-034 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-035 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-STO-036 | 0002 | `packages/cli/test/cli.test.ts` |
 | REQ-STO-040 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-STO-042 | 0002 | `packages/core/test/store.test.ts` |
 | REQ-STO-044 | 0002 | `packages/core/test/store.test.ts` |
@@ -1230,14 +1232,12 @@ Generated from `rfcs/` and repository test files.
 | REQ-STO-014 | 0002 |
 | REQ-STO-017 | 0002 |
 | REQ-STO-019 | 0002 |
-| REQ-STO-021 | 0002 |
 | REQ-STO-022 | 0002 |
 | REQ-STO-023 | 0002 |
 | REQ-STO-028 | 0002 |
 | REQ-STO-030 | 0002 |
 | REQ-STO-031 | 0002 |
 | REQ-STO-033 | 0002 |
-| REQ-STO-036 | 0002 |
 | REQ-STO-037 | 0002 |
 | REQ-STO-038 | 0002 |
 | REQ-STO-039 | 0002 |

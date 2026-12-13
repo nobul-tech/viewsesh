@@ -20,6 +20,8 @@ const ws = (s: string) => new Set(s.split(' '));
 const [MAC_NET, MAC_LOCAL] = [ws('smbfs nfs afpfs webdav'), ws('apfs hfs')];
 const LINUX_NET = ws('nfs nfs4 cifs smb3 smbfs 9p afs ceph coda ncpfs fuse.sshfs fuse.rclone fuse.gvfsd-fuse');
 const [APPEARANCES, UPDATES, EDGES, DENSITIES] = [ws('system light dark'), ws('automatic notify off'), ws('top bottom left right'), ws('compact regular')];
+const ZOOM_STEPS = new Set([50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400]);
+const FIELD_ID_RE = /^[a-z][a-z0-9._-]{0,63}$/;
 const LINUX_MAGIC = new Map<number, string>(
   '6969:nfs 517b:smbfs ff534d42:cifs fe534d42:smb3 01021997:9p 5346414f:afs 6b414653:afs 00c36400:ceph 73757245:coda 564c:ncpfs'
     .split(' ')
@@ -117,13 +119,15 @@ export function readCliSettings(settingsFile: string): SettingsReadResult {
   }
   const valid: Record<string, unknown> = {};
   if (typeof parsed.appearance === 'string' && APPEARANCES.has(parsed.appearance)) valid.appearance = parsed.appearance;
-  if (typeof parsed.zoom === 'number' && Number.isFinite(parsed.zoom) && parsed.zoom >= 50 && parsed.zoom <= 400) valid.zoom = parsed.zoom;
+  if (typeof parsed.zoom === 'number' && ZOOM_STEPS.has(parsed.zoom)) valid.zoom = parsed.zoom;
   if (typeof parsed.displayZone === 'string' && validTz(parsed.displayZone)) valid.displayZone = parsed.displayZone;
   if (typeof parsed.updates === 'string' && UPDATES.has(parsed.updates)) valid.updates = parsed.updates;
   if (isPlain(parsed.panes)) addObj(valid, 'panes', pickBools(parsed.panes, ['library', 'detail', 'statusBar']));
   if (isPlain(parsed.band)) {
     const b: Record<string, unknown> = pickBools(parsed.band, ['on']);
-    if (Array.isArray(parsed.band.fields) && parsed.band.fields.every((f) => typeof f === 'string')) b.fields = parsed.band.fields;
+    if (Array.isArray(parsed.band.fields) && parsed.band.fields.length > 0 && parsed.band.fields.every((f) => typeof f === 'string' && FIELD_ID_RE.test(f))) {
+      b.fields = parsed.band.fields;
+    }
     if (typeof parsed.band.edge === 'string' && EDGES.has(parsed.band.edge)) b.edge = parsed.band.edge;
     if (typeof parsed.band.density === 'string' && DENSITIES.has(parsed.band.density)) b.density = parsed.band.density;
     addObj(valid, 'band', b);
@@ -143,7 +147,16 @@ export function checkLibraryLocation(libraryDir: string, options: CheckOpts): Lo
   const [isWin, rp] = [options.platform === 'win32', options.deps?.realpath ?? ((t: string) => fs.realpathSync.native(t))];
   const checkedPath = resolveReal(libraryDir, isWin, rp);
   const checkedPathSha256 = hashPath(isWin ? checkedPath.toLowerCase() : checkedPath);
-  const statfs = () => (options.deps?.statfsType ? options.deps.statfsType(checkedPath) : tryOr(() => Number(fs.statfsSync(checkedPath).type), null));
+  const statfs = () => {
+    if (options.deps?.statfsType) return options.deps.statfsType(checkedPath);
+    const pMod = isWin ? path.win32 : path.posix;
+    for (let cur = checkedPath; ; ) {
+      if (fs.existsSync(cur)) return tryOr(() => Number(fs.statfsSync(cur).type), null);
+      const parent = trimSep(pMod.dirname(cur), pMod);
+      if (parent === cur) return null;
+      cur = parent;
+    }
+  };
   let [locationClass, fsType, reason, outsideWindowsProfile]: [LocationClass, string | null, string | null, boolean] = ['local', null, null, false];
 
   const netMsg = (t: string) => `Library location is on a network file system (${t})`;
