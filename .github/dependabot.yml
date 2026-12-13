@@ -12,9 +12,15 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # 2.2.2 lacks npm wrapper SLSA provenance; upgrade to 2.2.4 on 2026-12-26
+      # (docs/engineering/tool-evaluations/lefthook.md).
+      - dependency-name: "lefthook"
+        versions: ["2.2.2"]
     groups:
+      # lefthook is intentionally outside dev-tooling because allowScripts pins
+      # its exact version; bundling it causes ESTRICTALLOWSCRIPTS on other bumps.
       dev-tooling:
-        patterns: ["@biomejs/*", "typescript", "@types/*", "lefthook", "markdownlint-cli2", "re2js", "secretlint", "@secretlint/*", "release-please", "yaml"]
+        patterns: ["@biomejs/*", "typescript", "@types/*", "markdownlint-cli2", "re2js", "secretlint", "@secretlint/*", "release-please", "yaml"]
       app-runtime:
         patterns: ["electron", "@electron/*", "@electron-forge/*", "react", "react-dom", "@tanstack/*", "vite", "@vitejs/*", "pdfjs-dist", "tar"]
       test-stack:
