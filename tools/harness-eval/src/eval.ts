@@ -1,191 +1,218 @@
 // Harness evaluation runner: deterministic, live-delegated, and behavioural tiers (RFC-0014).
-import { type CliResult, finishCli, type HarnessId } from './scheduled.ts';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { CliResult, HarnessId } from './scheduled.ts';
+import { DEFAULT_MODELS_PATH, finishCli, loadModelsConfig, parseCli, resolveModel, SUPPORTED_HARNESSES, tryJson } from './scheduled.ts';
 
-type NNull = number | null;
+type NN = number | null;
+type Rec = Record<string, unknown>;
+type F1 = { kind: string; req: string; harness?: HarnessId; harnessVersion?: string; model?: string; commit?: string; runId?: string };
 export type EvalCheckResult = { id: string; ok: boolean; req: string; message: string; action?: string };
-export type EvalTierResult = { tier: 1 | 2 | 3; name: string; passed: number; failed: number; checks: EvalCheckResult[] };
-export type EvalFinding = {
-  kind: string;
-  req: string;
-  harness?: HarnessId;
-  harnessVersion?: string;
-  model?: string;
-  commit?: string;
-  runId?: string;
-  subjectId?: string;
-  measured?: number;
-  target?: number;
-  baseRate?: number;
-  message: string;
-  action: string;
-};
-export type EvalSummary = {
-  passed: number;
-  failed: number;
-  trials: number;
-  regressions: string[];
-  belowTarget: string[];
-  worseThanBase: string[];
-  costSpike: boolean;
-  costUsdTotal: NNull;
-  costUsdMean: NNull;
-  totalTokensTotal: number;
-  totalTokensMean: number;
-};
-export type EvalReport = { schemaVersion: 1; generatedAt: string; tiers: EvalTierResult[]; summary: EvalSummary; findings: EvalFinding[] };
-export type EvalCaseRuleTarget = { ruleId: string; shouldApply: boolean; adherenceTarget: number };
-export type EvalCaseSpec = {
-  id: string;
-  prompt: string;
-  startingTreeGenerator: string;
-  graders: string[];
-  targets: EvalCaseRuleTarget[];
-  model?: string;
-  allow?: string[];
-};
-export type TrialRecord = {
-  harness: HarnessId;
-  harnessVersion: string;
-  model: string;
-  effort: string;
-  commit: string;
-  caseId: string;
-  arm?: 'head' | 'base';
-  passed: boolean;
-  graderResults: Record<string, boolean>;
-  turns: number;
-  totalTokens: number;
-  costUsd: NNull;
-  costStatus: 'reported' | 'not reported';
-  durationMs: number;
-  deniedActions: string[];
-};
-export type RunCostRecord = { runId: string; harness: HarnessId; model: string; date: string; trials: number; costUsdMean: NNull; totalTokensMean: number };
-export type CaseStat = {
-  caseId: string;
-  trials: number;
-  passed: number;
-  passK: number;
-  meanPassRate: number;
-  baseMeanPassRate?: number;
-  pairedDiff?: number;
-  showsNothing: boolean;
-  regressed: boolean;
-};
-export type RuleStat = {
-  ruleId: string;
-  passK: number;
-  meanPassRate: number;
-  highestTarget: number;
-  belowTarget: boolean;
-  baseMeanPassRate?: number;
-  worseThanBase: boolean;
-  showsNothing: boolean;
-};
-export type StatsReport = {
-  cases: CaseStat[];
-  rules: RuleStat[];
-  regressions: string[];
-  belowTarget: string[];
-  worseThanBase: string[];
-  costUsdTotal: NNull;
-  costUsdMean: NNull;
-  totalTokensTotal: number;
-  totalTokensMean: number;
-};
-export type CostSpikeResult = {
-  spike: boolean;
-  checked: boolean;
-  metric: 'costUsd' | 'total_tokens';
-  currentMean: number;
-  median: NNull;
-  comparedRuns: Array<{ runId: string; value: number }>;
-  message: string;
-  action: string;
-};
-export type EvalDeps = {
-  now?: () => Date;
-  commit?: string;
-  runId?: string;
-  runTrial?: (spec: {
-    caseSpec: EvalCaseSpec;
-    harness: HarnessId;
-    model: string;
-    arm: 'head' | 'base';
-    trialIndex: number;
-    compareBase?: string;
-  }) => TrialRecord;
-  runTier2?: (opts: { root: string; harnesses: HarnessId[]; model?: string }) => EvalCheckResult[];
-  getChangedRules?: (root: string, base: string) => string[];
-  getPriorPass3?: (harness: HarnessId, model: string) => Record<string, number>;
-  getPriorCostRuns?: (harness: HarnessId, model: string) => RunCostRecord[];
-  networkProbe?: () => never;
-  harnessSpawner?: () => never;
-};
-export type EvalOptions = {
-  root: string;
-  tier?: 1 | 2 | 3 | 'all';
-  harnesses?: HarnessId[];
-  model?: string;
-  trials?: number;
-  compareBase?: string;
-  casesDir?: string;
-  resultsFile?: string;
-  deps?: EvalDeps;
-};
-
-const EMPTY_B = { total: 0, files: [] as Array<{ path: string; chars: number }> };
-const EMPTY_S: EvalSummary = {
-  passed: 0,
-  failed: 0,
-  trials: 0,
-  regressions: [],
-  belowTarget: [],
-  worseThanBase: [],
-  costSpike: false,
-  costUsdTotal: null,
-  costUsdMean: null,
-  totalTokensTotal: 0,
-  totalTokensMean: 0,
-};
-
-export function lintSkills(_root: string): { ok: boolean; checks: EvalCheckResult[] } {
-  return { ok: true, checks: [] };
+type CR = EvalCheckResult;
+export type EvalTierResult = { tier: 1 | 2 | 3; name: string; passed: number; failed: number; checks: CR[] };
+export type EvalFinding = F1 & { subjectId?: string; measured?: number; target?: number; baseRate?: number; message: string; action: string };
+type S1 = { passed: number; failed: number; trials: number; regressions: string[]; belowTarget: string[]; worseThanBase: string[]; costSpike: boolean };
+type S2 = { costUsdTotal: NN; costUsdMean: NN; totalTokensTotal: number; totalTokensMean: number };
+export type EvalReport = { schemaVersion: 1; generatedAt: string; tiers: EvalTierResult[]; summary: S1 & S2; findings: EvalFinding[] };
+type RT = { ruleId: string; shouldApply: boolean; adherenceTarget: number };
+export type EvalCaseSpec = { id: string; prompt: string; startingTreeGenerator: string; graders: string[]; targets: RT[]; model?: string; allow?: string[] };
+type T1 = { harness: HarnessId; harnessVersion: string; model: string; effort: string; commit: string; caseId: string; arm?: 'head' | 'base' };
+type T2 = { passed: boolean; graderResults: Record<string, boolean>; turns: number; totalTokens: number; costUsd: NN; costStatus: 'reported' | 'not reported' };
+export type TrialRecord = T1 & T2 & { durationMs: number; deniedActions: string[] };
+export type RunCostRecord = { runId: string; harness: HarnessId; model: string; date: string; trials: number; costUsdMean: NN; totalTokensMean: number };
+type TSpec = { caseSpec: EvalCaseSpec; harness: HarnessId; model: string; arm: 'head' | 'base'; trialIndex: number; compareBase?: string };
+type D1 = { now?: () => Date; commit?: string; runId?: string; runTrial?: (spec: TSpec) => TrialRecord; getChangedRules?: (r: string, b: string) => string[] };
+type D2 = { runTier2?: (o: { root: string; harnesses: HarnessId[]; model?: string }) => CR[]; networkProbe?: () => never; harnessSpawner?: () => never };
+type D3 = { getPriorPass3?: (h: HarnessId, m: string) => Record<string, number>; getPriorCostRuns?: (h: HarnessId, m: string) => RunCostRecord[] };
+export type EvalDeps = D1 & D2 & D3;
+type EO1 = { root: string; tier?: 1 | 2 | 3 | 'all'; harnesses?: HarnessId[]; model?: string; trials?: number; compareBase?: string };
+const USAGE = 'Usage: harness:eval [--tier 1|2|3|all] [--json] [--root <dir>] [--harness <id|all>] [--model <id>] [--trials <k>] [--compare <base>] [-h]\n';
+const BUDGET_ACT = 'Move detail to agents/rules/, trim prose keeping principles/citations, or record decision/RFI raising RFC-0005 & RFC-0014 budget.';
+const HAL = { claude: 'claude-code', 'claude-code': 'claude-code', cursor: 'cursor', agy: 'antigravity', antigravity: 'antigravity' } as const;
+const unq = (s: string) => ((s[0] === '"' && s.endsWith('"')) || (s[0] === "'" && s.endsWith("'")) ? s.slice(1, -1) : s);
+const readIf = (p: string) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null);
+const listDir = (d: string, e: string) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith(e)) : []).sort();
+const sum = <T>(a: T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0);
+const avg = <T>(a: T[], f: (x: T) => number) => sum(a, f) / a.length;
+const chk = (id: string, ok: boolean, req: string, message: string, a?: string): CR => ({ id, ok, req, message, ...(a ? { action: a } : {}) });
+const mkT = (t: 1 | 2 | 3, n: string, c: CR[], p = c.filter((x) => x.ok).length) => ({ tier: t, name: n, passed: p, failed: c.length - p, checks: c });
+function parseFm(raw: string) {
+  const [lines, fields, inv] = [raw.split(/\r?\n/), {} as Record<string, string>, [] as string[]];
+  const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+  if (end === -1) return { ok: false, bytes: 0, fields, inv };
+  let [cur, fm] = ['', lines.slice(1, end)];
+  for (const l of fm) {
+    const [t, c, ind] = [l.trim(), l.indexOf(':'), l[0] === ' ' || l[0] === '\t'];
+    if (!t || t[0] === '#') continue;
+    if (ind && cur === 'invariants' && t.startsWith('- id:')) inv.push(unq(t.slice(5).trim()));
+    else if (ind && cur && !t.startsWith('- ')) fields[cur] = `${fields[cur]} ${unq(t)}`.trim();
+    else if (!ind && c > 0) [cur, fields[l.slice(0, c).trim()]] = [l.slice(0, c).trim(), unq(l.slice(c + 1).trim()).replace(/^[|>]$/, '')];
+  }
+  return { ok: true, bytes: Buffer.byteLength(fm.join('\n'), 'utf8'), fields, inv };
 }
-export function checkAlwaysLoadedBudget(_root: string, _budget = 24_000) {
-  return {
-    ok: true,
-    budgets: { 'claude-code': EMPTY_B, cursor: EMPTY_B, antigravity: EMPTY_B } as Record<HarnessId, typeof EMPTY_B>,
-    checks: [] as EvalCheckResult[],
+export function lintSkills(root: string): { ok: boolean; checks: CR[] } {
+  const base = path.join(root, 'agents', 'skills');
+  const dirs = (fs.existsSync(base) ? fs.readdirSync(base, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? [e.name] : [])) : []).sort();
+  const checks = dirs.map((d) => {
+    const fm = parseFm(readIf(path.join(base, d, 'SKILL.md')) ?? '');
+    if (!fm.ok) return chk(`skill:${d}`, false, 'REQ-HRN-203', `skill ${d}: missing frontmatter`, `Fix agents/skills/${d}/SKILL.md.`);
+    const [n, desc, errs] = [fm.fields.name ?? '', fm.fields.description ?? '', [] as string[]];
+    if (fm.bytes > 65_536) errs.push(`frontmatter ${fm.bytes}B > 65536B`);
+    if (!n || n !== d || n.length > 64 || !/^[a-z0-9-]+$/.test(n) || n[0] === '-' || n.endsWith('-') || n.includes('--')) errs.push(`invalid name "${n}"`);
+    if (!desc || desc.length > 1024) errs.push(!desc ? 'missing description' : `description ${desc.length} > 1024`);
+    const e = errs.join('; ');
+    return chk(`skill:${d}`, !e, 'REQ-HRN-203', e ? `skill ${d}: ${e}` : `skill ${d} ok`, e ? `Fix agents/skills/${d}/SKILL.md.` : undefined);
+  });
+  return { ok: checks.every((c) => c.ok), checks };
+}
+export function checkAlwaysLoadedBudget(root: string, budget = 24_000) {
+  const rd = (r: string) => readIf(path.join(root, r));
+  const fOf = (r: string) => (rd(r) === null ? [] : [{ path: r, chars: (rd(r) ?? '').length }]);
+  const cnt = (rels: string[], files = rels.flatMap(fOf)) => ({ total: sum(files, (f) => f.chars), files });
+  const pk = (s: string, e: string, k: string, v: string) => listDir(path.join(root, s), e).filter((f) => parseFm(rd(`${s}/${f}`) ?? '').fields[k] === v);
+  const budgets = {
+    'claude-code': cnt(['CLAUDE.md', 'AGENTS.md', 'docs/design-principles.md']),
+    cursor: cnt(['AGENTS.md', 'CLAUDE.md', ...pk('.cursor/rules', '.mdc', 'alwaysApply', 'true').map((f) => `.cursor/rules/${f}`)]),
+    antigravity: cnt(['AGENTS.md', ...pk('.agents/rules', '.md', 'trigger', 'always_on').map((f) => `.agents/rules/${f}`)]),
   };
+  const checks = SUPPORTED_HARNESSES.map((h) => {
+    const [b, ok, ls] = [budgets[h], budgets[h].total <= budget, budgets[h].files.map((f) => `${f.path}: ${f.chars}`).join(', ')];
+    return chk(`budget:${h}`, ok, 'REQ-HRN-204', `${h} ${b.total}/${budget} (${ls})`, ok ? undefined : BUDGET_ACT);
+  });
+  return { ok: checks.every((c) => c.ok), budgets, checks };
 }
-export function validateCases(_root: string, _casesDir?: string): { ok: boolean; cases: EvalCaseSpec[]; checks: EvalCheckResult[] } {
-  return { ok: true, cases: [], checks: [] };
+export function validateCases(root: string, casesDir = path.join(root, 'tools', 'harness-eval', 'cases')) {
+  const rDir = path.join(root, 'agents', 'rules');
+  const hIds = (tryJson<Array<{ id?: string }>>(path.join(root, 'agents', 'hard-rules.json')) ?? []).flatMap((e) => (e?.id ? [e.id] : []));
+  const known = new Set([...hIds, ...listDir(rDir, '.md').flatMap((f) => parseFm(readIf(path.join(rDir, f)) ?? '').inv)]);
+  const [cases, checks, cov] = [[] as EvalCaseSpec[], [] as CR[], new Map<string, [boolean, boolean]>()];
+  const okS = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+  const okT = (x: Rec, a = x?.adherenceTarget) => okS(x?.ruleId) && typeof x.shouldApply === 'boolean' && typeof a === 'number' && a >= 0 && a <= 1;
+  for (const file of listDir(casesDir, '.json')) {
+    const raw = tryJson<Rec>(path.join(casesDir, file));
+    const [cid, ts, gs] = [okS(raw?.id) ? raw.id : file, Array.isArray(raw?.targets) ? raw.targets : [], Array.isArray(raw?.graders) ? raw.graders : []];
+    if (!raw || !okS(raw.id) || !okS(raw.prompt) || !okS(raw.startingTreeGenerator) || !gs.length || !gs.every(okS) || !ts.length || !ts.every(okT)) {
+      checks.push(chk(`case:${cid}`, false, 'REQ-HRN-220', `case ${cid}: missing fields`, `Fix ${file}.`));
+      continue;
+    }
+    const [unk, ok] = [(ts as RT[]).filter((t) => !known.has(t.ruleId)), (ts as RT[]).filter((t) => known.has(t.ruleId))];
+    for (const t of unk) checks.push(chk(`case-rule:${cid}:${t.ruleId}`, false, 'REQ-HRN-221', `case ${cid}: unknown ${t.ruleId}`, 'Use defined rule.'));
+    for (const t of ok) cov.set(t.ruleId, [(cov.get(t.ruleId)?.[0] ?? false) || t.shouldApply, (cov.get(t.ruleId)?.[1] ?? false) || !t.shouldApply]);
+    if (!unk.length) [cases.push(raw as unknown as EvalCaseSpec), checks.push(chk(`case:${cid}`, true, 'REQ-HRN-220', `case ${cid} valid`))];
+  }
+  for (const [id, [y, n]] of cov) if (!y || !n) checks.push(chk(`rule-cov:${id}`, false, 'REQ-HRN-221', `rule ${id}: lacks paired case`, `Add ${id} case.`));
+  return { ok: checks.every((c) => c.ok), cases, checks };
 }
-export function computeCaseStats(
-  _trials: TrialRecord[],
-  _cases: EvalCaseSpec[],
-  _opts?: { priorPass3?: Record<string, number>; compareBase?: string },
-): StatsReport {
-  return {
-    cases: [],
-    rules: [],
-    regressions: [],
-    belowTarget: [],
-    worseThanBase: [],
-    costUsdTotal: 0,
-    costUsdMean: 0,
-    totalTokensTotal: 0,
-    totalTokensMean: 0,
-  };
+export function computeCaseStats(trials: TrialRecord[], cases: EvalCaseSpec[], opts?: { priorPass3?: Record<string, number>; compareBase?: string }) {
+  const pairs = cases.flatMap((c) => {
+    const [head, base] = [trials.filter((t) => t.caseId === c.id && t.arm !== 'base'), trials.filter((t) => t.caseId === c.id && t.arm === 'base')];
+    if (!head.length) return [];
+    const [p, bp] = [head.filter((t) => t.passed).length, base.filter((t) => t.passed).length];
+    const [meanPassRate, passK, bm] = [p / head.length, p === head.length ? 1 : 0, base.length ? bp / base.length : undefined];
+    const [showsNothing, regressed] = [Boolean(base.length && p === head.length && bp === base.length), opts?.priorPass3?.[c.id] === 1 && passK < 1];
+    const x = bm !== undefined ? { baseMeanPassRate: bm, pairedDiff: meanPassRate - bm } : {};
+    return [{ c, s: { caseId: c.id, trials: head.length, passed: p, passK, meanPassRate, showsNothing, regressed, ...x } }];
+  });
+  const [caseStats, ruleIds] = [pairs.map((x) => x.s), [...new Set(pairs.flatMap(({ c }) => c.targets.map((t) => t.ruleId)))]];
+  const rules = ruleIds.map((ruleId) => {
+    const rel = pairs.flatMap(({ c, s }) => c.targets.filter((t) => t.ruleId === ruleId).map((t) => ({ s, tg: t.adherenceTarget })));
+    const [passK, m, highestTarget] = [avg(rel, (x) => x.s.passK), avg(rel, (x) => x.s.meanPassRate), Math.max(...rel.map((x) => x.tg))];
+    const bm = rel.every((x) => x.s.baseMeanPassRate !== undefined) ? avg(rel, (x) => x.s.baseMeanPassRate ?? 0) : undefined;
+    const [belowTarget, worseThanBase, showsNothing] = [m < highestTarget, bm !== undefined && m < bm, bm !== undefined && rel.every((x) => x.s.showsNothing)];
+    return { ruleId, passK, meanPassRate: m, highestTarget, belowTarget, worseThanBase, showsNothing, ...(bm === undefined ? {} : { baseMeanPassRate: bm }) };
+  });
+  const noUsd = !trials.length || trials.some((t) => t.costUsd === null || t.costStatus === 'not reported');
+  const [costUsdTotal, totalTokensTotal] = [noUsd ? null : sum(trials, (t) => t.costUsd ?? 0), sum(trials, (t) => t.totalTokens)];
+  const [costUsdMean, totalTokensMean] = [costUsdTotal === null ? null : costUsdTotal / trials.length, trials.length ? totalTokensTotal / trials.length : 0];
+  const regressions = caseStats.flatMap((c) => (c.regressed ? [c.caseId] : []));
+  const [belowTarget, worseThanBase] = [rules.flatMap((r) => (r.belowTarget ? [r.ruleId] : [])), rules.flatMap((r) => (r.worseThanBase ? [r.ruleId] : []))];
+  return { cases: caseStats, rules, regressions, belowTarget, worseThanBase, costUsdTotal, costUsdMean, totalTokensTotal, totalTokensMean };
 }
-export function detectCostSpike(_current: RunCostRecord, _priorRuns: RunCostRecord[]): CostSpikeResult {
-  return { spike: false, checked: false, metric: 'costUsd', currentMean: 0, median: null, comparedRuns: [], message: '', action: '' };
+export function detectCostSpike(cur: RunCostRecord, prior: RunCostRecord[]) {
+  const m = prior.filter((r) => r.harness === cur.harness && r.model === cur.model && r.runId !== cur.runId);
+  const l4 = m.sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 4);
+  const useUsd = cur.costUsdMean !== null && l4.length === 4 && l4.every((r) => r.costUsdMean !== null);
+  const [metric, currentMean] = [useUsd ? ('costUsd' as const) : ('total_tokens' as const), useUsd ? (cur.costUsdMean ?? 0) : cur.totalTokensMean];
+  if (l4.length < 4) return { spike: false, checked: false, metric, currentMean, median: null as NN, comparedRuns: [], message: '<4 runs.', action: '' };
+  const comparedRuns = l4.map((r) => ({ runId: r.runId, value: useUsd ? (r.costUsdMean ?? 0) : r.totalTokensMean }));
+  const s = comparedRuns.map((r) => r.value).sort((a, b) => a - b);
+  const [median, refs] = [(s[1] + s[2]) / 2, comparedRuns.map((r) => `${r.runId}=${r.value}`).join(', ')];
+  const [spike, message] = [currentMean > 2 * median, `${metric} ${cur.runId}=${currentMean} vs median ${median} (${refs})`];
+  return { spike, checked: true, metric, currentMean, median, comparedRuns, message, action: spike ? 'Name the cause in the status issue.' : '' };
 }
-export function runEval(_opts: EvalOptions): { exitCode: number; report: EvalReport; trials: TrialRecord[] } {
-  return { exitCode: -1, report: { schemaVersion: 1, generatedAt: '', tiers: [], summary: EMPTY_S, findings: [] }, trials: [] };
+export function runEval(opts: EO1 & { casesDir?: string; resultsFile?: string; deps?: EvalDeps }) {
+  const { root, tier, harnesses = ['claude-code'], model: optM, trials: k = 3, compareBase: cb, casesDir, resultsFile, deps = {} } = opts;
+  const [tList, iso] = [tier === undefined || tier === 'all' ? ([1, 2, 3] as const) : ([tier] as const), (deps.now ?? (() => new Date()))().toISOString()];
+  const [tiers, findings, allTrials, rid] = [[] as EvalTierResult[], [] as EvalFinding[], [] as TrialRecord[], deps.runId ?? 'local'];
+  const cfg = fs.existsSync(DEFAULT_MODELS_PATH) ? loadModelsConfig(DEFAULT_MODELS_PATH) : null;
+  const d1 = () => [...lintSkills(root).checks, ...checkAlwaysLoadedBudget(root).checks, ...validateCases(root, casesDir).checks];
+  if (tList.includes(1)) tiers.push(mkT(1, 'deterministic', d1()));
+  const c2 = tList.includes(2) ? (deps.runTier2?.({ root, harnesses, model: optM }) ?? []) : null;
+  if (c2) tiers.push(mkT(2, 'live', c2));
+  for (const c of c2 ?? []) if (!c.ok) findings.push({ kind: 'probe-failed', req: c.req, subjectId: c.id, message: c.message, action: c.action ?? 'Fix PR.' });
+  if (tList.includes(3)) {
+    type RD = { trials?: TrialRecord[]; priorPass3?: Record<string, number>; priorCostRuns?: RunCostRecord[] };
+    const [vCases, c3, rd] = [validateCases(root, casesDir).cases, [] as CR[], resultsFile ? tryJson<RD>(resultsFile) : null];
+    const chg = cb ? new Set(deps.getChangedRules?.(root, cb) ?? []) : null;
+    const sel = chg ? vCases.filter((c) => c.targets.some((t) => chg.has(t.ruleId))) : vCases;
+    for (const h of harnesses) {
+      const [model, ht, rt] = [optM ?? (cfg ? resolveModel(cfg, h).model : 'haiku'), rd?.trials?.filter((t) => t.harness === h) ?? [], deps.runTrial];
+      if (!ht.length && rt)
+        for (const [cs, arm] of sel.flatMap((c) => (cb ? (['head', 'base'] as const) : (['head'] as const)).map((a) => [c, a] as const)))
+          ht.push(...Array.from({ length: k }, (_, i) => rt({ caseSpec: cs, harness: h, model, arm, trialIndex: i, compareBase: cb })));
+      allTrials.push(...ht);
+      const st = computeCaseStats(ht, vCases, { priorPass3: deps.getPriorPass3?.(h, model) ?? rd?.priorPass3, compareBase: cb });
+      const ref = { harness: h, harnessVersion: ht[0]?.harnessVersion ?? 'unknown', model, commit: deps.commit ?? ht[0]?.commit ?? 'HEAD', runId: rid };
+      const addF = (kind: string, req: string, sid: string, msg: string, act: string, x: Partial<EvalFinding> = {}) => {
+        findings.push({ ...ref, kind, req, subjectId: sid, message: msg, action: act, ...x });
+        if (kind !== 'rule-shows-nothing') c3.push(chk(`${kind}:${h}:${sid}`, false, req, msg, act));
+      };
+      for (const id of st.regressions) addF('regression', 'REQ-HRN-230', id, `regression ${id}`, 'Revert or fix forward.');
+      for (const { ruleId: id, meanPassRate: m, highestTarget: tg, baseMeanPassRate: br, belowTarget: bt, worseThanBase: wb, showsNothing: sn } of st.rules) {
+        if (bt) addF('below-target', 'REQ-HRN-247', id, `${id} ${m}<${tg}`, 'Reword & compare.', { measured: m, target: tg });
+        if (wb) addF('worse-than-base', 'REQ-HRN-218', id, `${id} ${m}<${br}`, 'Revert/reword.', { measured: m, baseRate: br });
+        if (sn) addF('rule-shows-nothing', 'REQ-HRN-223', id, `${id} passed both arms`, 'Harden case or remove rule.');
+      }
+      const cur = { runId: rid, harness: h, model, date: iso, trials: ht.length, costUsdMean: st.costUsdMean, totalTokensMean: st.totalTokensMean };
+      const sp = detectCostSpike(cur, deps.getPriorCostRuns?.(h, model) ?? rd?.priorCostRuns ?? []);
+      if (sp.spike) addF('cost-spike', 'REQ-HRN-248', h, sp.message, sp.action, { measured: sp.currentMean });
+    }
+    tiers.push(mkT(3, 'behavioural', c3));
+  }
+  const { costUsdTotal, costUsdMean, totalTokensTotal, totalTokensMean } = computeCaseStats(allTrials, []);
+  const ofK = (kd: string) => findings.flatMap((f) => (f.kind === kd && f.subjectId ? [f.subjectId] : []));
+  const [passed, failed] = [sum(tiers, (t) => t.passed), sum(tiers, (t) => t.failed)];
+  const [regressions, belowTarget, worseThanBase, costSpike] = [ofK('regression'), ofK('below-target'), ofK('worse-than-base'), ofK('cost-spike').length > 0];
+  const s1: S1 = { passed, failed, trials: allTrials.length, regressions, belowTarget, worseThanBase, costSpike };
+  const summary = { ...s1, costUsdTotal, costUsdMean, totalTokensTotal, totalTokensMean };
+  return { exitCode: failed > 0 ? 1 : 0, report: { schemaVersion: 1 as const, generatedAt: iso, tiers, summary, findings }, trials: allTrials };
 }
-export function runEvalCli(_argv: string[], _deps?: EvalDeps): CliResult {
-  return { exitCode: -1, stdout: '{}', stderr: '' };
+export function runEvalCli(argv: string[], deps?: EvalDeps): CliResult {
+  let stage = 2;
+  try {
+    const v = parseCli(argv, ['json'], ['tier', 'root', 'harness', 'model', 'trials', 'compare', 'cases-dir', 'results-file']);
+    if (v.help === true) return { exitCode: 0, stdout: USAGE, stderr: '' };
+    const s = (k: string) => (typeof v[k] === 'string' ? v[k] : undefined);
+    const [rt, rh, rtr, mod] = [s('tier') ?? 'all', s('harness') ?? 'claude-code', s('trials'), s('model')];
+    const harnesses = rh === 'all' ? [...SUPPORTED_HARNESSES] : rh in HAL ? [HAL[rh as keyof typeof HAL]] : null;
+    const trials = rtr ? Number.parseInt(rtr, 10) : 3;
+    if (!['1', '2', '3', 'all'].includes(rt) || !harnesses) throw new Error(`Invalid --tier "${rt}" or --harness "${rh}".`);
+    if ((rtr !== undefined && (!/^\d+$/.test(rtr) || trials < 1)) || (mod && !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(mod))) throw new Error('Bad option.');
+    stage = 3;
+    const root = path.resolve(s('root') ?? path.resolve(import.meta.dirname, '..', '..', '..'));
+    const eo1: EO1 = { root, tier: rt === 'all' ? 'all' : (Number(rt) as 1 | 2 | 3), harnesses, model: mod, trials, compareBase: s('compare') };
+    const { exitCode, report } = runEval({ ...eo1, casesDir: s('cases-dir'), resultsFile: s('results-file'), deps });
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      const m = report.summary;
+      const lines = `### Harness evaluation figures\n- Passed: ${m.passed} | Failed: ${m.failed} | Trials: ${m.trials}\n- Cost USD: total=${m.costUsdTotal ?? 'n/a'} mean=${m.costUsdMean ?? 'n/a'}\n`;
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines, 'utf8');
+    }
+    if (v.json === true) return { exitCode, stdout: `${JSON.stringify(report, null, 2)}\n`, stderr: '' };
+    const f1 = report.tiers.flatMap((t) => t.checks.filter((c) => !c.ok).map((c) => `FAIL [${c.req}] ${c.id}: ${c.message} | ${c.action ?? ''}`));
+    const f2 = report.findings.map((f) => `FINDING [${f.req}] ${f.kind}: ${f.message} | Action: ${f.action}`);
+    return { exitCode, stdout: `${[`harness:eval: passed=${report.summary.passed} failed=${report.summary.failed}`, ...f1, ...f2].join('\n')}\n`, stderr: '' };
+  } catch (e) {
+    return { exitCode: stage, stdout: '', stderr: `harness:eval: ${(e as Error).message}\n${stage === 2 ? USAGE : ''}` };
+  }
 }
 if (import.meta.main) finishCli(runEvalCli(process.argv.slice(2)));

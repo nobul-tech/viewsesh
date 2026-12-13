@@ -49,6 +49,8 @@
     "ci:pr-metadata": "node tools/ci/src/pr-metadata.ts",
     "ci:pr-size": "node tools/ci/src/pr-size.ts",
     "gates:review": "node tools/agent-gates/src/review.ts",
+    "harness:eval": "node tools/harness-eval/src/eval.ts",
+    "harness:live": "node tools/harness-eval/src/live.ts",
     "harness:scheduled": "node tools/harness-eval/src/scheduled.ts",
     "harness:status": "node tools/harness-eval/src/status.ts",
     "repo:settings": "node tools/repo-settings/src/repo-settings.ts"

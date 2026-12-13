@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validateGateModes } from '../../agent-gates/src/review.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 
@@ -1646,6 +1647,19 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
 
   // 10. .gitattributes verification (REQ-HRN-066)
   checkGitattributes(root, expected, errors);
+
+  // 11. Observe-mode gate decisions (REQ-HRN-262)
+  const gateModesFull = absPath(root, 'agents/gate-modes.json');
+  if (fs.existsSync(gateModesFull)) {
+    try {
+      const res = validateGateModes(root, JSON.parse(fs.readFileSync(gateModesFull, 'utf8')));
+      if (!res.ok) errors.push(...res.errors);
+    } catch (err) {
+      errors.push(
+        `REQ-HRN-262 agents/gate-modes.json: invalid JSON (${err instanceof Error ? err.message : String(err)}). Fix agents/gate-modes.json before running npm run agents:sync.`,
+      );
+    }
+  }
 
   return { expected, reviewerSubagents };
 }
