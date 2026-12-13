@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { cleanGitEnv } from '../src/agy-hook.ts';
 import { formatAgyTrailers, isAntigravityEnv, readAgyFields, sessionFilePath } from '../src/attest/agy.ts';
 import { runSessionContext } from '../src/session-context.ts';
 
@@ -441,7 +442,7 @@ test('REQ-HRN-103 readSessionFile accepts both "model" (written by session-conte
   // End-to-end compatibility: runSessionContext writes the session file and formatAgyTrailers reads it.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-session-handoff-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
-  const init = spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: dir, encoding: 'utf8' });
+  const init = spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: dir, env: cleanGitEnv(), encoding: 'utf8' });
   assert.equal(init.status, 0, init.stderr);
 
   const hookRes = runSessionContext(
@@ -455,7 +456,7 @@ test('REQ-HRN-103 readSessionFile accepts both "model" (written by session-conte
   );
   assert.equal(hookRes.exitCode, 0, hookRes.stderr);
 
-  const commonDir = spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: dir, encoding: 'utf8' });
+  const commonDir = spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: dir, env: cleanGitEnv(), encoding: 'utf8' });
   assert.equal(commonDir.status, 0, commonDir.stderr);
   const resolvedCommonDir = path.resolve(dir, commonDir.stdout.trim());
 

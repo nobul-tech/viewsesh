@@ -684,7 +684,9 @@ function listFilesUnderRoots(root: string, roots: readonly string[]): string[] {
   const existingRoots = roots.filter((dir) => fs.existsSync(absPath(root, dir)));
   if (existingRoots.length === 0) return [];
   if (fs.existsSync(path.join(root, '.git'))) {
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
     const raw = execFileSync('git', ['-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...existingRoots], {
+      env,
       encoding: 'utf8',
     });
     return raw
@@ -1652,7 +1654,7 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
   const gateModesFull = absPath(root, 'agents/gate-modes.json');
   if (fs.existsSync(gateModesFull)) {
     try {
-      const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+      const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
       const runGit = (r: string, a: string[]) => {
         const x = spawnSync('git', ['-C', r, ...a], { env: cleanEnv, encoding: 'utf8', maxBuffer: 1 << 24 });
         return { status: x.error ? 1 : (x.status ?? 1), stdout: x.stdout ?? '', stderr: x.error ? x.error.message : (x.stderr ?? '') };

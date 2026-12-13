@@ -174,8 +174,12 @@ export function findRepoRoot(start: string): string {
   }
 }
 
+export function cleanGitEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(env).filter(([k]) => !/^GIT_/i.test(k)));
+}
+
 function gitRevParsePath(cwd: string, flag: '--git-common-dir' | '--git-dir'): string | null {
-  const r = spawnSync('git', ['-C', cwd, 'rev-parse', flag], { encoding: 'utf8' });
+  const r = spawnSync('git', ['-C', cwd, 'rev-parse', flag], { env: cleanGitEnv(), encoding: 'utf8' });
   if (r.error || r.status !== 0) return null;
   const out = r.stdout.trim();
   return out === '' ? null : path.resolve(cwd, out);

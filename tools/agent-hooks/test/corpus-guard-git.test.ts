@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cleanGitEnv } from '../src/agy-hook.ts';
 
 const GUARD = fileURLToPath(new URL('../src/corpus-guard.ts', import.meta.url));
 const ZERO = '0'.repeat(40);
@@ -39,6 +40,7 @@ function createHashHex(s: string): string {
 function git(cwd: string, ...args: string[]): string {
   const r = spawnSync('git', ['-c', 'user.name=fixture-user', '-c', 'user.email=fixture-user@example.com', '-c', 'commit.gpgsign=false', ...args], {
     cwd,
+    env: cleanGitEnv(),
     encoding: 'utf8',
   });
   assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
@@ -69,7 +71,7 @@ interface Run {
 }
 
 function guard(cwd: string, args: string[], input = ''): Run {
-  const env = { ...process.env };
+  const env = cleanGitEnv();
   delete env.VIEWSESH_CORPUS;
   const r = spawnSync(process.execPath, [GUARD, ...args], { cwd, input, encoding: 'utf8', env });
   return { status: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') };
@@ -197,10 +199,10 @@ test('REQ-HRN-017 a file name that is not UTF-8 is still scanned in every commit
   const dir = repo();
   write(dir, 'README.md', '# x\n');
   const base = commit(dir, 'base');
-  const blob = spawnSync('git', ['hash-object', '-w', '--stdin'], { cwd: dir, input: ccLine() + '\n', encoding: 'utf8' }).stdout.trim();
+  const blob = spawnSync('git', ['hash-object', '-w', '--stdin'], { cwd: dir, env: cleanGitEnv(), input: ccLine() + '\n', encoding: 'utf8' }).stdout.trim();
   const name = Buffer.concat([Buffer.from('docs/leak-'), Buffer.from([0xe9]), Buffer.from('.jsonl')]);
   const entry = Buffer.concat([Buffer.from(`100644 ${blob}\t`), name, Buffer.from('\n')]);
-  const r = spawnSync('git', ['update-index', '--index-info'], { cwd: dir, input: entry });
+  const r = spawnSync('git', ['update-index', '--index-info'], { cwd: dir, env: cleanGitEnv(), input: entry });
   assert.equal(r.status, 0, String(r.stderr));
   git(dir, 'commit', '-q', '-m', 'leak');
   const head = git(dir, 'rev-parse', 'HEAD');

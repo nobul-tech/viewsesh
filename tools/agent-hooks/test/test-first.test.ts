@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { gitCommonDir, gitDir } from '../src/agy-hook.ts';
+import { cleanGitEnv, gitCommonDir, gitDir } from '../src/agy-hook.ts';
 import { main as testFirstMain } from '../src/test-first.ts';
 
 const [AT, SLASH, BSL] = ['@', '/', '\\'];
@@ -33,7 +33,7 @@ type LogEntry = { time: string; branch: string; path: string; tool: string; mode
 type CaseSpec = [label: string, argv: string[], viaAgy: boolean, rel: string, stdin: string];
 
 function git(dir: string, args: string[]): string {
-  return execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  return execFileSync('git', args, { cwd: dir, env: cleanGitEnv(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 }
 
 function writeRel(root: string, rel: string, content: string): string {
@@ -503,6 +503,7 @@ test('REQ-HRN-061 REQ-HRN-273 ignores inherited GIT_* env vars including mixed-c
   process.env.Git_Index_File = path.join(outer, '.git', 'index');
   process.env.GIT_PREFIX = '';
   try {
+    assert.deepEqual(cleanGitEnv({ GIT_DIR: '/a', Git_Index_File: '/b', git_prefix: '', PATH: '/bin' }), { PATH: '/bin' });
     assert.equal(gitDir(root), path.resolve(root, '.git'));
     assert.equal(gitCommonDir(root), path.resolve(root, '.git'));
     assertDenied(

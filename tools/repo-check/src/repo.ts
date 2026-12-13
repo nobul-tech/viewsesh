@@ -43,7 +43,7 @@ export function abs(root: string, rel: string): string {
 function gitEnv(): Record<string, string | undefined> {
   const env: Record<string, string | undefined> = {};
   for (const [key, value] of Object.entries(process.env)) {
-    if (!key.startsWith('GIT_')) env[key] = value;
+    if (!/^GIT_/i.test(key)) env[key] = value;
   }
   return env;
 }

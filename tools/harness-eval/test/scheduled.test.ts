@@ -343,12 +343,8 @@ test('REQ-HRN-241: parseTierMetrics and buildPublishArtifact record real harness
 test('REQ-HRN-238, REQ-HRN-241: publishes metrics/findings on exit-1 tier findings, runs eval after live findings, and tolerates malformed JSON', () => {
   assert.doesNotThrow(() => parseTierMetrics('cursor', '{bad', '{bad', true));
   const tmp = mkTmp('viewsesh-failpub-');
-  const git = (a: string[]) =>
-    assert.equal(
-      spawnSync('git', ['-C', tmp, ...a], { env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))), encoding: 'utf8' })
-        .status,
-      0,
-    );
+  const cleanGitEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+  const git = (a: string[]) => assert.equal(spawnSync('git', ['-C', tmp, ...a], { env: cleanGitEnv(), encoding: 'utf8' }).status, 0);
   try {
     const liveOut = JSON.stringify({
       harnesses: [{ harness: 'cursor', passed: 2, failed: 1, costUsdTotal: 0.03, costUsdMean: 0.01, totalTokensTotal: 300, totalTokensMean: 100 }],
@@ -370,7 +366,7 @@ test('REQ-HRN-238, REQ-HRN-241: publishes metrics/findings on exit-1 tier findin
       ['-c', 'user.name=v', '-c', 'user.email=info@nobul.tech', 'commit', '-q', '-m', 'init'],
     ])
       git(a);
-    const sha = spawnSync('git', ['-C', tmp, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
+    const sha = spawnSync('git', ['-C', tmp, 'rev-parse', 'HEAD'], { env: cleanGitEnv(), encoding: 'utf8' }).stdout.trim();
     const published: Array<{ ran: TierRunSpec[]; metrics: unknown }> = [];
     const res = runScheduled({
       repoRoot: tmp,

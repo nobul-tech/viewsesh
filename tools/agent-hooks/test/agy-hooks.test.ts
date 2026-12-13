@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { hasViaAgy, normalizeAgyInput } from '../src/agy-hook.ts';
+import { cleanGitEnv, hasViaAgy, normalizeAgyInput } from '../src/agy-hook.ts';
 import { runCheckOnStop } from '../src/check-on-stop.ts';
 import { main as corpusGuardMain } from '../src/corpus-guard.ts';
 import { runFormatOnEdit } from '../src/format-on-edit.ts';
@@ -50,15 +50,19 @@ function agyRecord(): string {
   return JSON.stringify({ step_index: 2, source: 'MODEL', type: 'PLANNER_RESPONSE', status: 'DONE', created_at: '2026-01-01' });
 }
 
+function git(cwd: string, args: string[], capture = false): string {
+  return execFileSync('git', args, { cwd, env: cleanGitEnv(), encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'ignore'] : 'ignore' }) ?? '';
+}
+
 function makeTempGitRepo(t: { after: (fn: () => void) => void }, prefix: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  execFileSync('git', ['init', '-b', 'main'], { cwd: dir, stdio: 'ignore' });
-  execFileSync('git', ['config', 'user.email', 'info@nobul.tech'], { cwd: dir, stdio: 'ignore' });
-  execFileSync('git', ['config', 'user.name', 'viewsesh-test'], { cwd: dir, stdio: 'ignore' });
+  git(dir, ['init', '-b', 'main']);
+  git(dir, ['config', 'user.email', 'info@nobul.tech']);
+  git(dir, ['config', 'user.name', 'viewsesh-test']);
   fs.writeFileSync(path.join(dir, 'README.md'), '# test\n');
-  execFileSync('git', ['add', 'README.md'], { cwd: dir, stdio: 'ignore' });
-  execFileSync('git', ['commit', '-m', 'chore: init'], { cwd: dir, stdio: 'ignore' });
+  git(dir, ['add', 'README.md']);
+  git(dir, ['commit', '-m', 'chore: init']);
   return dir;
 }
 
@@ -318,7 +322,7 @@ test('REQ-HRN-273 REQ-HRN-279 session-context --via agy writes sanitized attesta
   const wtParent = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-wt-'));
   t.after(() => fs.rmSync(wtParent, { recursive: true, force: true }));
   const wtDir = path.join(wtParent, 'wt1');
-  execFileSync('git', ['worktree', 'add', '-b', 'feature/wt1', wtDir], { cwd: root, stdio: 'ignore' });
+  git(root, ['worktree', 'add', '-b', 'feature/wt1', wtDir]);
 
   const convId = '893905db-e5cc-48d2-b2c4-38739ec640ff';
   const subConvId = '1ca6022d-74cd-49d5-ba32-25034bee7846';
@@ -334,7 +338,7 @@ test('REQ-HRN-273 REQ-HRN-279 session-context --via agy writes sanitized attesta
   );
   assert.equal(res1.exitCode, 0);
 
-  const commonDir = path.resolve(wtDir, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: wtDir, encoding: 'utf8' }).trim());
+  const commonDir = path.resolve(wtDir, git(wtDir, ['rev-parse', '--git-common-dir'], true).trim());
   const attPath = path.join(commonDir, 'agent-attestation', `${convId}.json`);
   assert.ok(fs.existsSync(attPath), `expected attestation file at ${attPath}`);
   const attRaw = fs.readFileSync(attPath, 'utf8');
@@ -809,7 +813,7 @@ test('REQ-HRN-273 check-on-stop --via agy skips subagents and avoids infinite lo
 
 test('REQ-HRN-012 check-on-stop --via agy reports sanitized stderr error and fails open when stop-state persistence fails', (t) => {
   const root = makeTempGitRepo(t, 'viewsesh-agy-stop-err-');
-  const commonDir = path.resolve(root, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: root, encoding: 'utf8' }).trim());
+  const commonDir = path.resolve(root, git(root, ['rev-parse', '--git-common-dir'], true).trim());
   // Block agent-attestation with a regular file so mkdirSync/writeFileSync fails.
   fs.writeFileSync(path.join(commonDir, 'agent-attestation'), 'obstructing-file\n');
 
@@ -849,7 +853,7 @@ test('REQ-HRN-273 REQ-HRN-012 test-first --via agy defaults to observe when gate
   assert.equal(observeRes.exitCode, 0);
   assert.equal(observeRes.stdout, '');
 
-  const gitDir = path.resolve(root, execFileSync('git', ['rev-parse', '--git-dir'], { cwd: root, encoding: 'utf8' }).trim());
+  const gitDir = path.resolve(root, git(root, ['rev-parse', '--git-dir'], true).trim());
   const logPath = path.join(gitDir, 'viewsesh', 'test-first.jsonl');
   assert.ok(fs.existsSync(logPath), 'expected observe log entry');
   const entry = JSON.parse(fs.readFileSync(logPath, 'utf8').trim()) as Record<string, unknown>;
@@ -859,10 +863,10 @@ test('REQ-HRN-273 REQ-HRN-012 test-first --via agy defaults to observe when gate
   // Set up origin/main with enforce mode in agents/gate-modes.json.
   fs.mkdirSync(path.join(root, 'agents'), { recursive: true });
   fs.writeFileSync(path.join(root, 'agents', 'gate-modes.json'), JSON.stringify({ 'test-first': 'enforce' }));
-  execFileSync('git', ['add', 'agents/gate-modes.json'], { cwd: root, stdio: 'ignore' });
-  execFileSync('git', ['commit', '-m', 'chore: enforce test-first'], { cwd: root, stdio: 'ignore' });
-  execFileSync('git', ['update-ref', 'refs/remotes/origin/main', 'HEAD'], { cwd: root, stdio: 'ignore' });
-  execFileSync('git', ['checkout', '-b', 'feature/demo'], { cwd: root, stdio: 'ignore' });
+  git(root, ['add', 'agents/gate-modes.json']);
+  git(root, ['commit', '-m', 'chore: enforce test-first']);
+  git(root, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  git(root, ['checkout', '-b', 'feature/demo']);
 
   // No requirement test yet -> enforce denies with exit-0 protojson.
   const enforceDeny = runTestFirst(
