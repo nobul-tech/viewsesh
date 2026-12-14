@@ -153,7 +153,8 @@ export function checkProgress(root: string): ProgressResult {
     if (bullet.nestedLine !== undefined)
       add('REQ-PRC-082', `${at} holds a nested bullet at line ${bullet.nestedLine}; fold it into a one- or two-sentence overview and link to the detail`);
     const count = countSentences(bullet.text.slice(close).replace(/^\s*:\s*/, ''));
-    if (count > 2) add('REQ-PRC-082', `${at} has an overview of ${count} sentences; rewrite it in the D65ce-016 format, one or two sentences that link to the detail`);
+    if (count > 2)
+      add('REQ-PRC-082', `${at} has an overview of ${count} sentences; rewrite it in the D65ce-016 format, one or two sentences that link to the detail`);
     checked.push({ bullet, pr, sha });
   }
   const history = checked.length > 0 ? readHistory(root) : undefined;
