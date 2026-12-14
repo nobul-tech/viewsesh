@@ -91,7 +91,7 @@ export function readIngestEvent(value: unknown): IngestEvent | null {
   return event === 'invalid' ? null : event;
 }
 
-/** Checks a job-cancel request:one job ID of 1 to 128 characters (RFC-0002 REQ-STO-038, RFC-0001 REQ-SEC-002). @pre Any value. @post `{ jobId }` only, or `null`. @undefinedBehaviour None. */
+/** Checks a job-cancel request: one job ID of 1 to 128 characters (RFC-0002 REQ-STO-038, RFC-0001 REQ-SEC-002). @pre Any value. @post `{ jobId }` only, or `null`. @undefinedBehaviour None. */
 export function readJobCancelRequest(value: unknown): JobCancelRequest | null {
   const jobId = isPlainRecord(value) ? value.jobId : undefined;
   return typeof jobId === 'string' && jobId.length > 0 && jobId.length <= MAX_JOB_ID_LENGTH ? { jobId } : null;
