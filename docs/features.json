@@ -217,6 +217,14 @@
       "tests": ["tools/agent-hooks/test/test-first.test.ts", "tools/repo-check/test/harness-hooks.test.ts"]
     },
     {
+      "id": "F-HRN-070",
+      "title": "Reviewers fail stand-in-only proofs and silent validators; default-dependency coverage check (RFC-0005, D65ce-042)",
+      "requirements": ["REQ-HRN-070", "REQ-HRN-071", "REQ-HRN-072", "REQ-HRN-073", "REQ-HRN-074"],
+      "status": "failing",
+      "note": "The saved code-reviewer (v1.2) and compliance-verifier (v1.4) prompts carry REQ-HRN-070 to 073; RFC-0014 behavioural cases (REQ-HRN-236) prove them (v0.0). REQ-HRN-074 is the tools/ coverage check (v0.1). Session Commander ruling (review after, D65ce-073).",
+      "tests": []
+    },
+    {
       "id": "F-HRN-104",
       "title": "Pull request provenance check: Depends on and full Agent-Session (RFC-0007)",
       "requirements": ["REQ-HRN-104"],

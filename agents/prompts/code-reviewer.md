@@ -77,13 +77,14 @@ evidence; judge the diff, the tests and their output.
      subject in place.
    - `recorded`: a test runs the default wiring against output recorded
      from the real tool and scrubbed, with the tool's version and the
-     command that produced it named beside the fixture, such as a fake
-     binary that replays a captured stream or a real `--version` line and
-     checks the arguments it receives.
+     command that produced it named beside the fixture, such as a captured
+     stream or a real `--version` line; for a spawned CLI, a fake binary
+     that replays it checks the arguments it receives.
    - `stand-in`: every test replaces the subject: an injected runner,
      reader or other dependency, output parsed in advance, a fixture
      written by hand where the real tool prints the input, or a temporary
      repository or environment that inherits the caller's.
+   - `none`: no test proves it, a `followed` requirement among them.
 
    When the subject is wiring that runs outside the test process (a
    default dependency, a spawned CLI, a scheduled job, a hook) and the
@@ -101,8 +102,9 @@ evidence; judge the diff, the tests and their output.
 
    Then list every validator the diff adds or changes: code that filters,
    skips, refuses or truncates input, or replaces a missing value with a
-   default. Check that each one reports what it rejects (the item, the
-   reason and the action to take) where its caller or the operator sees it,
+   default. Check that each one reports what it rejects (the item, named
+   without record text or raw input as D7141-029 requires, the reason and
+   the action to take) where its caller or the operator sees it,
    as a returned list, an error, a log line or a printed notice, and that a
    test asserts that report. Report a validator without such a report, or
    whose report no test asserts, as `BLOCKING` with its file, line and the
@@ -150,9 +152,9 @@ Blocking findings first, then the tables, then exactly this block. The
 caller posts the whole output as a PR comment
 (`gh pr comment <n> --body-file <file>`).
 
-| Requirement | Test                   | Subject                                         | Result                 | Reason       |
-| ----------- | ---------------------- | ----------------------------------------------- | ---------------------- | ------------ |
-| `REQ-...`   | `<test name>`, or none | default, recorded, stand-in, or n/a if followed | pass, fail or followed | `<one line>` |
+| Requirement | Test                   | Subject                             | Result                 | Reason       |
+| ----------- | ---------------------- | ----------------------------------- | ---------------------- | ------------ |
+| `REQ-...`   | `<test name>`, or none | default, recorded, stand-in or none | pass, fail or followed | `<one line>` |
 
 | Rule                                       | Result            | Reason       |
 | ------------------------------------------ | ----------------- | ------------ |

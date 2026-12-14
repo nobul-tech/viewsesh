@@ -96,7 +96,8 @@ relying on the author's summary or self-review.
      has a test that runs its default wiring in the environment the code
      runs in, or against output recorded from the real tool and scrubbed
      (the fixture names the tool version and command that produced it, and
-     a fake binary replaying it checks the arguments it receives). Tests
+     for a spawned CLI a fake binary replaying it checks the arguments it
+     receives). Tests
      that only replace that wiring with a stand-in leave the requirement
      unproved: an injected runner, reader or other dependency, output
      parsed in advance, a hand-written fixture where the real tool prints
@@ -104,8 +105,9 @@ relying on the author's summary or self-review.
      caller's.
    - **Reported rejections (REQ-HRN-071).** Each validator the change adds
      or changes (code that filters, skips, refuses or truncates input, or
-     replaces a missing value with a default) reports the item, the reason
-     and the action where its caller or the operator sees it, also when its
+     replaces a missing value with a default) reports the item (named
+     without record text or raw input, D7141-029), the reason and the
+     action where its caller or the operator sees it, also when its
      requirement allows the drop, and a test asserts that report.
 4. **Actionable failure conditions (D40ff-008).** Inspect every new or amended
    decision, requirement, check, threshold, budget or error path that defines
