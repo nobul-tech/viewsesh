@@ -25,7 +25,7 @@ Generated from `rfcs/` and repository test files.
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 38 | 14 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 40 | 14 | 26 |
-| [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 0 | 37 |
+| [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 6 | 31 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
 
 ## Tested requirements
@@ -175,6 +175,12 @@ Generated from `rfcs/` and repository test files.
 | REQ-DED-010 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-DED-011 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
 | REQ-DED-012 | 0002 | `packages/core/test/store-dedup-verify.test.ts` |
+| REQ-DLV-070 | 0016 | `tools/ci/test/pr-api-review.test.ts` |
+| REQ-DLV-071 | 0016 | `tools/ci/test/pr-api-review.test.ts` |
+| REQ-DLV-072 | 0016 | `tools/ci/test/pr-api-review.test.ts` |
+| REQ-DLV-073 | 0016 | `tools/ci/test/pr-api-review.test.ts` |
+| REQ-DLV-074 | 0016 | `tools/ci/test/pr-api-review.test.ts` |
+| REQ-DLV-075 | 0016 | `tools/ci/test/pr-api-review.test.ts` |
 | REQ-EXP-005 | 0001 | `packages/core/test/export.test.ts` |
 | REQ-EXP-006 | 0001 | `packages/core/test/export.test.ts` |
 | REQ-EXP-007 | 0001 | `packages/core/test/export.test.ts` |

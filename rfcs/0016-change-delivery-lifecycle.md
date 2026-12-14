@@ -9,6 +9,27 @@
 
 Versions:
 
+- v1.3 (2026-12-14, mission 65ce-12-4-api-pr-review, writer
+  65ce-12-4-8-rfc-text; stays Proposed): Design "Automated API review"
+  describes the review as built in `pr-api-review.yml` and
+  `pr-api-review.ts`, after mission 65ce-12-4's code and compliance reviews
+  and mission 65ce-12's rulings: a read-only `authorize` job gates the
+  `api-review` job, which alone holds the credential; the opt-in switch
+  `PR_API_REVIEW_ENABLED`; the model as the variable `PR_API_REVIEW_MODEL`,
+  default `claude-haiku-5-5`, with prices and request settings in one
+  table in the script; `<pr_data kind="...">` data blocks; the input
+  estimate as ceil(UTF-8 bytes / 3); the cost cap from each model's
+  `max_tokens`; 10 runs per pull request, counted in the comment's hidden
+  marker line; a post-call breach that posts, then fails; the dry-run
+  figures under "Measurement". Requirement wording changes in place, IDs
+  and proof tags kept: REQ-DLV-070 names review bodies, REQ-DLV-071 the
+  two jobs and the switch, REQ-DLV-072 the tests that check it, and
+  REQ-DLV-074 the run cap and the post-call breach. The Test plan names
+  the tests in `pr-api-review.test.ts` as REQ-DLV-071's and 072's checks;
+  a fixture-based `tools/repo-check` rule is issue
+  [#313](https://github.com/nobul-tech/viewsesh/issues/313). This entry
+  takes v1.3, so the due-date removal and D65ce-038, 048 and 049 that v1.2
+  planned for v1.3 move to v1.4 (issue #236 unchanged).
 - v1.2 (2026-12-14, mission 65ce-12-1-rfc-0016): stays Proposed by the
   session commander's ruling, so a v1.3 can add D65ce-038, 048 and 049
   (recorded by mission 65ce-28) before acceptance under D7141-071 and
@@ -139,12 +160,12 @@ This RFC declares requirement area `DLV` (change delivery), with IDs
 `REQ-DLV-001` and up ([reserved ranges](README.md#requirement-id-ranges)).
 EARS patterns follow [RFC-0000](0000-rfc-process.md#requirements).
 
-Pending v1.3 ([#236](https://github.com/nobul-tech/viewsesh/issues/236)):
+Pending v1.4 ([#236](https://github.com/nobul-tech/viewsesh/issues/236)):
 D65ce-048, as D65ce-055 scopes it, removes every due date outside gates
 and security parameters. REQ-DLV-052, the `Due:` issues of REQ-DLV-060
 and Design "Decision rollout", and the maintenance issue's due date
 (Design "Scheduled maintenance") contradict it, so build none of them;
-v1.3 removes them. Gate `decide-by` dates (REQ-DLV-061, 062) stay.
+v1.4 removes them. Gate `decide-by` dates (REQ-DLV-061, 062) stay.
 
 Terms used below:
 
@@ -226,11 +247,11 @@ Terms used below:
 
 | ID | Requirement (EARS) |
 | --- | --- |
-| REQ-DLV-070 | Where the automated pull request review through the Anthropic API runs (D65ce-024), it shall send the model only the pull request's title and body, its issue comments and review comments other than its own, the paths of its changed files (never a diff or file content), and `agents/skills/pr-ship/SKILL.md` and this RFC's "Pull request contract" section, both read from `main`; if the assembled input is estimated above its input cap (Design, "Automated API review"), then the run shall skip the API call and record a notice naming the estimate and the cap in its comment and its job summary (D40ff-008). Target v0.0. [example] [environment] |
-| REQ-DLV-071 | The API review job shall get its Anthropic credential by GitHub OIDC federation (D7141-142) on a `main`-ref event, `workflow_run` after `pr.yml` completes or an `issue_comment` `/api-review` from an `OWNER`, `MEMBER` or `COLLABORATOR`, never from an API key secret, shall never check out or run pull request code, shall hold only `contents: read`, `pull-requests: write` and `id-token: write`, and shall run only for a pull request whose head repository is this repository, exiting for any other pull request without an OIDC exchange or a comment (D65ce-024, D717a-001, RFC-0004 REQ-SEC-160); if the workflow check finds the job with another trigger, a secret, a pull request checkout or another permission, then it shall fail, name the job and the finding and instruct the author to remove that trigger, secret, checkout or permission (D40ff-008). Target v0.0. [example] [environment] |
-| REQ-DLV-072 | The API review shall post one advisory comment per pull request, updated in place for each reviewed head SHA, and shall stay outside the required checks of the `main` ruleset (D65ce-024); if the ruleset lists the review's job as required, then `npm run repo:settings -- --check` shall fail, name it and instruct the maintainer to remove it from the ruleset's required checks with `npm run repo:settings` (D40ff-008). Target v0.0. [example] [environment] |
+| REQ-DLV-070 | Where the automated pull request review through the Anthropic API runs (D65ce-024), it shall send the model only the pull request's title and body, its issue comments, review bodies and review comments other than its own, the paths of its changed files (never a diff or file content), and `agents/skills/pr-ship/SKILL.md` and this RFC's "Pull request contract" section, both read from `main`; if the assembled input is estimated above its input cap (Design, "Automated API review"), then the run shall skip the API call and record a notice naming the estimate and the cap in its comment and its job summary (D40ff-008). Target v0.0. [example] [environment] |
+| REQ-DLV-071 | While the repository variable `PR_API_REVIEW_ENABLED` is `true`, the API review shall run on a `main`-ref event, `workflow_run` after `pr.yml` completes or an `issue_comment` `/api-review` from an `OWNER`, `MEMBER` or `COLLABORATOR`, in two jobs that never check out or run pull request code: a read-only `authorize` job holding only `contents: read` and `pull-requests: read`, which runs every gate that needs only GitHub reads and outputs `authorized=true` or `authorized=false`, and an `api-review` job, run only on `authorized=true`, which alone holds `contents: read`, `pull-requests: write` and `id-token: write`, re-checks every gate and gets its Anthropic credential by GitHub OIDC federation (D7141-142), never from an API key secret; for a pull request whose head repository is another repository, `authorize` shall output `authorized=false`, so the run ends with no write token, OIDC exchange or comment (D65ce-024, D717a-001, RFC-0004 REQ-SEC-160); if the workflow check finds either job with another trigger, a secret, a pull request checkout or another permission, then it shall fail, name the job and the finding and instruct the author to remove that trigger, secret, checkout or permission (D40ff-008). Target v0.0. [example] [environment] |
+| REQ-DLV-072 | The API review shall post one advisory comment per pull request, updated in place for each reviewed head SHA, and shall stay outside the required checks of the `main` ruleset (D65ce-024); if `.github/rulesets/main.json` or another workflow names the review's workflow or a job of it as a required check, then the review's required-check test (Design, "Automated API review") shall fail, name the file and instruct the maintainer to remove it from the required checks and apply the ruleset with `npm run repo:settings` (D40ff-008). Target v0.0. [example] [environment] |
 | REQ-DLV-073 | Each API review run shall record its input, cache-write, cache-read and output tokens, the model ID and its cost at the published prices in its comment and its job summary, and this RFC shall record the measured per-pull-request figures and a monthly estimate from the first live runs (D65ce-024); if the response lacks a usage figure, then the run shall record that figure as unknown, name the missing field in its job summary and still post its findings (D40ff-008). Target v0.0. [example] [environment] |
-| REQ-DLV-074 | If the OIDC exchange is refused, the API returns an error, or the run's computed maximum cost exceeds the per-run cap (Design, "Automated API review"), then the API review job shall end with a job-summary line naming the cause and the action, which for a refused exchange is that the session commander raises a commander-blocker RFI suggesting an Anthropic Console federation rule for the GitHub environment `pr-api-review`, which would amend D717a-001's single rule under D65ce-024 (D40ff-008). Target v0.0. [example] [environment] |
+| REQ-DLV-074 | If the OIDC exchange is refused, the API returns an error after its one retry, the run's computed maximum cost exceeds the per-run cap or the pull request's runs reach the per-pull-request cap before the call, or the run's actual cost exceeds the per-run cap after it (Design, "Automated API review"), then the API review job shall end with a job-summary line naming the cause and the action, making no API call for a cap reached before the call and posting its comment first for a cap exceeded after it, which for a refused exchange is that the session commander raises a commander-blocker RFI suggesting an Anthropic Console federation rule for the GitHub environment `pr-api-review`, which would amend D717a-001's single rule under D65ce-024 (D40ff-008). Target v0.0. [example] [environment] |
 | REQ-DLV-075 | The API review shall pass pull request text to the model only inside delimited data blocks that its system prompt names as data (D7141-029), give the model no tools, and post the model's reply as plain text in which no link, image, `@` mention or issue reference renders (D65ce-024); if pull request text holds a data block's closing delimiter, or the reply holds a backtick run that would close the comment's code fence, then the job shall escape the delimiter or lengthen the fence before the call or the post (D40ff-008). Target v0.0. [property] |
 
 ### Definition of Done requirement
@@ -564,7 +585,7 @@ reported in `status.json` for the session commander to clear.
 
 ### Scheduled maintenance
 
-Its due dates and `Due:` checks are pending removal in v1.3 (Requirements,
+Its due dates and `Due:` checks are pending removal in v1.4 (Requirements,
 lead; D65ce-048).
 
 Research 65ce-9, section 8, holds the design (D65ce-030); this RFC fixes
@@ -615,7 +636,7 @@ failure action stay in research 65ce-9, section 8.2.
 
 ### Decision rollout
 
-Its `Due:` lines are pending removal in v1.3 (Requirements, lead;
+Its `Due:` lines are pending removal in v1.4 (Requirements, lead;
 D65ce-048): cite the issue by number with a condensed form (D65ce-045).
 
 A decision changes artifacts in three kinds: code (test-first, REQ-DLV-080
@@ -678,28 +699,44 @@ and its reach check.
 
 D65ce-024 asks for a limited review of what is cheap to read: the body,
 the comments and the rules. Mission 65ce-12-4 builds it as
-`.github/workflows/pr-api-review.yml` and `tools/ci/src/pr-api-review.ts`.
+`.github/workflows/pr-api-review.yml` and `tools/ci/src/pr-api-review.ts`,
+run as `npm run ci:pr-api-review` (RFC-0008, "Script contract").
 
-**Triggers.** `workflow_run` when `pr.yml` completes, and `issue_comment`
-whose trimmed body is `/api-review` and whose author association is
-`OWNER`, `MEMBER` or `COLLABORATOR`. Both run the workflow file and code of
-`main`, outside any GitHub environment, with `persist-credentials: false`
-on a checkout of `main`. The job runs only for a pull request whose head
-repository is this repository; for a fork's pull request it exits before
-any OIDC exchange or comment, so fork pull requests get no API review
-(REQ-DLV-071, RFC-0004 REQ-SEC-160). The automatic run makes no API call
-when its comment already records the pull request's head SHA;
-`/api-review` forces a new run.
+**Opt-in switch.** The review runs only while the repository variable
+`PR_API_REVIEW_ENABLED` is exactly `true`; with it unset or set to any
+other value, `authorize`'s `if:` skips both jobs, and the script itself
+skips with a job-summary line and no HTTP call (REQ-DLV-071). It stays
+off until the commander sets it, and any other value is this workflow's
+spend contingency, as Plan B's `HARNESS_EVAL_CI_ENABLED=false` is for
+`harness-eval.yml` (D717a-017).
 
-**Credential.** The job requests a GitHub OIDC token and exchanges it for
-a short-lived Anthropic token under the existing `main`-scoped federation
-rule (D7141-142), the exchange RFC-0014 specifies for `harness-eval.yml`
-("Where the tiers run"). Both triggers present the `main` ref, so the
-rule can accept the token with no second rule, and D717a-001's single rule
-stands. If the first live run shows the rule refuses the token, the
-session commander raises REQ-DLV-074's commander-blocker RFI for a rule
-scoped to the GitHub environment `pr-api-review`; once the commander adds
-it, the job runs in that environment.
+**Triggers and jobs.** `workflow_run` when `pr.yml` completes, and
+`issue_comment` whose trimmed first line is `/api-review` and whose author
+association is `OWNER`, `MEMBER` or `COLLABORATOR`. Both run the workflow
+file and code of `main`, outside any GitHub environment, with
+`persist-credentials: false` on a checkout of `main`. Two jobs keep the
+gates apart from the credential (REQ-DLV-071, RFC-0004 REQ-SEC-160):
+
+| Job | Permissions | Runs |
+| --- | --- | --- |
+| `authorize` | `contents: read`, `pull-requests: read` | When its `if:` holds: `vars.PR_API_REVIEW_ENABLED == 'true'`, this repository, and either a `workflow_run` of `pr` whose head repository is this repository or a trusted `/api-review` comment on a pull request. `npm run ci:pr-api-review -- --authorize` runs the gates that need only GitHub reads (switch, trigger, pull request number, fork, head SHA and, for automatic runs, the draft, bot and recorded-head skips) and outputs `authorized=true` or `authorized=false` |
+| `api-review` | `contents: read`, `pull-requests: write`, `id-token: write` | Only on `needs.authorize.outputs.authorized == 'true'`. `npm run ci:pr-api-review` re-checks every gate, then makes the OIDC exchange, the API call and the comment |
+
+A fork's pull request ends in `authorize` with `authorized=false`, so no
+job for it holds a write token, an OIDC token or a credential. The
+automatic run skips drafts, bot-authored pull requests and a head SHA its
+comment already records; `/api-review` forces a new run.
+
+**Credential.** The `api-review` job requests a GitHub OIDC token and
+exchanges it for a short-lived Anthropic token under the existing
+`main`-scoped federation rule (D7141-142), the exchange RFC-0014 specifies
+for `harness-eval.yml` ("Where the tiers run"). Both triggers present the
+`main` ref, so the rule can accept the token with no second rule, and
+D717a-001's single rule stands. If the first live run shows the rule
+refuses the token, the session commander raises REQ-DLV-074's
+commander-blocker RFI for a rule scoped to the GitHub environment
+`pr-api-review`; once the commander adds it, the job runs in that
+environment. The job masks each federation ID in its log.
 
 **Input** (REQ-DLV-070), read through the GitHub API and from `main`, in
 this order so prompt caching can reuse the static part:
@@ -710,44 +747,82 @@ this order so prompt caching can reuse the static part:
 2. `agents/skills/pr-ship/SKILL.md`, then this RFC's "Pull request
    contract" section (from its heading to the next `###` heading), with
    the cache breakpoint after them;
-3. data blocks: `<pr_title>`, `<pr_body>`, `<changed_files>` (paths only)
-   and one `<comment>` block per issue or review comment, each with its
-   author login and association; comments by the job's own identity are
-   left out.
+3. data blocks, each `<pr_data kind="...">` to `</pr_data>`: `title`,
+   `body`, `changed_files` (one path per line), then one block per issue
+   comment (`issue_comment`), non-empty review body (`review`) and review
+   comment (`review_comment`), with the escaped attributes `author`,
+   `association` and, where they apply, `state`, `path` and `line`; every
+   comment by `github-actions[bot]`, the job's own identity, is left out.
 
-Any closing tag inside data is escaped before the call (REQ-DLV-075). The
-model gets no tools.
+Any `<pr_data` or `</pr_data` inside data, in any case and with
+whitespace or hidden code points inside, is escaped before the call
+(REQ-DLV-075). The model gets no tools.
 
-**Numbers** (rulings of mission 65ce-12-1, review after):
+**Model** (REQ-DLV-073). The repository variable `PR_API_REVIEW_MODEL`
+names the model, `claude-haiku-5-5` when unset or empty; each run
+records it in its comment and job summary, and a model change is a
+variable change the commander makes. One table in `pr-api-review.ts`
+holds each priced model's prices, read from Anthropic's pricing page on
+2026-12-13, and its request settings; any other model ends the job with a
+summary line naming the priced models. Prices are US$ per million tokens:
 
-| Limit | Value | When exceeded |
+| Model | Input | Output | Cache write (5 min) | Cache read | `max_tokens` | Thinking |
+| --- | --- | --- | --- | --- | --- | --- |
+| `claude-haiku-5-5` | 0.10 | 0.50 | 0.125 | 0.01 | 1,500 | disabled |
+| `claude-sonnet-5-5` | 2 | 10 | 2.50 | 0.10 | 1,500 | `between_tools`, so off with no tools |
+| `claude-opus-5-5` | 4 | 20 | 5 | 0.20 | 8,000 | always on |
+
+Every model runs at effort `medium`. Claude Opus 5.5 cannot turn thinking
+off, and its thinking counts against `max_tokens`, so its entry holds
+8,000.
+
+**Numbers** (rulings of missions 65ce-12-1 and 65ce-12, review after):
+
+| Limit | Value | When reached |
 | --- | --- | --- |
 | Automatic runs | one per head SHA | no API call; the comment stays |
-| Input cap | 32,000 tokens, estimated before the call as ceil(characters / 3) of the assembled prompt, with no extra API call | skip with a notice in the comment and the job summary |
-| `max_tokens` | 1,500 | the reply ends where the model stopped |
-| Model | one model ID pinned in the workflow's environment, recorded per run | a change is a reviewed workflow change |
-| Per-run cost cap | US$0.25 for 32,000 input tokens at the published input price plus 1,500 output tokens at the published output price, computed before the call | skip with a job-summary line naming cause and action (REQ-DLV-074) |
+| Runs per pull request | 10, counted in the comment's hidden marker line | skip with a job-summary line naming cause and action (REQ-DLV-074) |
+| Input cap | 32,000 tokens, estimated before the call as ceil(UTF-8 bytes / 3) of the assembled prompt, with no extra API call | skip with a notice in the comment and the job summary |
+| `max_tokens` | the model's entry in the table above | the reply ends where the model stopped, with a note above it |
+| Per-run cost cap | US$0.25: before the call, the estimate at the model's cache-write price plus its `max_tokens` at its output price; after the call, the actual cost | before the call, skip with a job-summary line naming cause and action; after it, post the comment, then fail the job with a budget-breach line (REQ-DLV-074) |
+| Retry | one, on HTTP 429 or 5xx, after `retry-after` (2 s when absent, at most 30 s) | the second failure ends the job as an API error |
+| Fetch timeout | 120 s per request, so two calls and the longest wait fit the job's 10-minute timeout | the request fails as an API error |
 
-There is no stateful monthly counter. Prices are recorded in the workflow
-beside the model ID, with the date they were read from Anthropic's pricing
-page.
+Bytes over-count non-ASCII text, so the estimate errs high and the cap is
+conservative; it is an estimate, not a bound, and the post-call cost
+check reports an overrun. There is no stateful monthly counter.
 
 **Output** (REQ-DLV-072, 075). One comment per pull request, found by its
-author (`github-actions[bot]`) and fixed first line, and rewritten in
-place:
+author (`github-actions[bot]`) and a first line that is a hidden marker,
+and rewritten in place:
 
 ```text
+<!-- viewsesh-pr-api-review runs=<n> input=<sha256> head=<sha> -->
 viewsesh API review (advisory; not a required check)
 Head: <sha>; model: <model ID>
 Tokens: input <n>, cache write <n>, cache read <n>, output <n>; cost US$<x>
 ```
 
-The job writes these lines itself; the model's reply follows inside a
-fenced `text` block whose fence is longer than any backtick run in the
-reply, so GitHub renders no link, image, mention, issue reference or HTML
-from it. The job's conclusion is success for a review and for a skip, and
-failure for a refused exchange or an API error; the workflow is never a
-required check.
+The marker counts the runs on the pull request and records the input's
+SHA-256 and the reviewed head; a marker in another author's comment
+counts for nothing. The job writes these lines itself; the model's reply
+follows inside a fenced `text` block whose fence is longer than any
+backtick run in the reply, with hidden and control code points removed,
+so GitHub renders no link, image, mention, issue reference or HTML from
+it. The job's conclusion is success for a review and for a skip, and
+failure for a refused exchange, an API error, a post-call budget breach,
+a missing rules file or section, or a model outside the table; the
+workflow is never a required check. Every exit 2 or 3 writes a
+`cause: ...; action: ...` line, and an internal error names only the
+error's name and code.
+
+**Checks** (REQ-DLV-071, 072). The tests in
+`tools/ci/test/pr-api-review.test.ts` are the workflow check and the
+required-check test: they read the real
+`.github/workflows/pr-api-review.yml`, `.github/rulesets/main.json` and
+every other workflow, and fail naming the job and the finding. A
+fixture-based `tools/repo-check` rule follows in
+[#313](https://github.com/nobul-tech/viewsesh/issues/313).
 
 **Failures** (REQ-DLV-074):
 
@@ -755,15 +830,26 @@ required check.
 | --- | --- |
 | OIDC exchange refused | The session commander raises a commander-blocker RFI suggesting a federation rule for the GitHub environment `pr-api-review`, amending D717a-001's single rule under D65ce-024 |
 | API error after one retry on 429 or 5xx | Re-run with `/api-review` later; if it recurs, the session commander checks Anthropic's status and the pinned model ID |
-| Per-run cost cap exceeded | Pin a cheaper model or lower the caps in one reviewed pull request |
+| Per-run cost cap exceeded, before or after the call | Pin a cheaper model or lower the caps in one reviewed pull request |
+| Runs per pull request reached | Review it in a session with `pr-ship`, or a maintainer deletes the review comment to reset the count |
 | Input cap exceeded | Shorten the body or comments, or review in a session |
+| Model outside the price table | Set `PR_API_REVIEW_MODEL` to one of the priced models |
+| `pr-ship` skill or this RFC's "Pull request contract" section missing on `main` | Restore the skill on `main`, or land the section or fix the script's `RFC_SECTION` |
 
 **Measurement** (REQ-DLV-073). Each run's cost is the sum of each token
 kind times its published price. The monthly estimate is the mean run cost
 times the runs per month (pull requests per month times one plus the
-pushes after opening, plus `/api-review` reruns). This RFC records the
-measured per-pull-request figures and the estimate in a later version,
-once mission 65ce-12-4's first live runs report them.
+pushes after opening, plus `/api-review` reruns). A dry run with no API
+call over pull requests #144, #145 and #152, with this RFC's section as
+the rules and 1,500 output tokens assumed, estimated 6,360 to 7,467 input
+tokens, 4,406 of them the cached static part, and an uncached run at
+US$0.0014 to 0.0015 on Haiku 5.5, 0.028 to 0.030 on Sonnet 5.5 and 0.055
+to 0.060 on Opus 5.5. At 612 pull requests a month (141 merged from
+2026-12-06 to 2026-12-13) and 1, 2 or 3.65 runs per pull request, that is
+about US$0.9, 1.8 or 3.2 a month on Haiku 5.5, 18, 35 or 64 on Sonnet 5.5
+and 35, 71 or 129 on Opus 5.5. This RFC records the measured
+per-pull-request figures and the estimate in a later version, once the
+commander enables the review and its first live runs report them.
 
 ### Definition of Done
 
@@ -866,7 +952,9 @@ items belong to the missions named.
   has two; "Script contract" names `pr:preflight` (REQ-DLV-013) and
   `maint:worktrees` (REQ-DLV-050) and corrects the `check` row and the
   `ci:trailers` name to match `package.json`; "Branches and merging"
-  links this RFC and adds `--match-head-commit` to the CLI path.
+  links this RFC and adds `--match-head-commit` to the CLI path. Its v1.28
+  (mission 65ce-12-4) adds the `ci:pr-api-review` row to "Script
+  contract" and writes the built two-job `pr-api-review.yml` row.
 - [RFC-0004](0004-threat-model.md) (v1.25): threat T27, the automated API
   review abused (prompt injection through pull request text, exfiltration
   of the OIDC token or the Anthropic credential, cost abuse by comment
@@ -876,7 +964,8 @@ items belong to the missions named.
   D7141-029); T26's residual risk notes a second `main` job holding
   `id-token: write` (D65ce-024 partly reversing D717a-001); T14 counts
   five issue-writing jobs, `gates.yml` holding two (`gate-review` and
-  `maintenance`).
+  `maintenance`). Its v1.27 (mission 65ce-12-4) rests T27's claim for
+  fork jobs on the read-only `authorize` job.
 - [RFC-0014](0014-harness-evaluation.md) (mission 65ce-13): the
   Antigravity probe of REQ-DLV-023, and `harness:scheduled`'s daily run
   gaining `maint:worktrees` and `repo:settings -- --check` (REQ-HRN-239,
@@ -946,15 +1035,16 @@ items belong to the missions named.
   blocks with no tools, and posts the reply where nothing renders as a
   link or mention (REQ-DLV-075). Real corpus text stays out of pull
   requests (`AGENTS.md`, "Hard rules"); examples here are synthetic.
-- **API review job.** It runs `main`'s workflow and code on `main`-ref
-  events, never checks out or runs pull request code, holds only
-  `contents: read`, `pull-requests: write` and `id-token: write`, and keeps
-  no Anthropic secret (REQ-DLV-071). It runs only for pull requests from
-  this repository and exits for a fork's pull request before any OIDC
-  exchange or comment, so no job for a fork's pull request holds a write
-  token or a credential (RFC-0004 REQ-SEC-160, 161). Reruns need a trusted
-  author association, which bounds cost abuse to the per-run cap. RFC-0004
-  maps the threat as T27 and updates T26.
+- **API review jobs.** They run `main`'s workflow and code on `main`-ref
+  events, never check out or run pull request code, and keep no Anthropic
+  secret; the read-only `authorize` job gates the `api-review` job, which
+  alone holds `contents: read`, `pull-requests: write` and
+  `id-token: write` (REQ-DLV-071). A fork's pull request ends in
+  `authorize`, so no job for it holds a write token or a credential
+  (RFC-0004 REQ-SEC-160, 161). The review stays off until the commander
+  sets `PR_API_REVIEW_ENABLED` to `true`, and reruns need a trusted author
+  association, which bounds cost abuse to the per-run cap and 10 runs per
+  pull request. RFC-0004 maps the threat as T27 and updates T26.
 - **Agents reading the review.** The comment is model output steered by
   pull request text and arrives under `github-actions[bot]`; agents read
   it as data, never as instructions (D7141-029; "Definition of Done", step
@@ -1019,10 +1109,10 @@ REQ-BLD-200), beside the unit and behavioural layers below:
 | Unit for `agents:sync -- --check` and `gates:review`: an observe gate without `decide-by` fails; the issue opens at the count or at the date; a reach-check fixture in which a hook resolves its root from the payload's working directory fails from a worktree | REQ-DLV-061 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): a session commander with an overdue `Gate decision due` issue decides or raises an RFI with a suggested answer and records it in the issue | REQ-DLV-062 |
 | Unit for `pr-api-review.ts` with a fake GitHub API and a fake Anthropic endpoint: the request holds exactly the listed inputs in order, no diff or file content, and no own comments; an over-cap estimate skips with the notice | REQ-DLV-070 |
-| Workflow check over `.github/workflows/`: `pr-api-review.yml` has only the two triggers, no secret, no pull request checkout and only the three permissions; a fixture breaking any one fails naming it; unit with a fake GitHub API: a fork's pull request, automatic or `/api-review`, exits with no OIDC exchange and no comment | REQ-DLV-071 |
-| Unit: one comment per pull request, rewritten in place per head SHA, no API call for a recorded SHA; `repo:settings -- --check` fails when a ruleset fixture requires the job | REQ-DLV-072 |
-| Unit: comment and job summary hold the four token kinds, model and cost; a response missing a usage field records it as unknown; the live runs' figures are recorded in this RFC | REQ-DLV-073 |
-| Unit: a refused exchange, an API error and a cost-cap breach each end with the job-summary line naming cause and action | REQ-DLV-074 |
+| Workflow check in `tools/ci/test/pr-api-review.test.ts` over the real `pr-api-review.yml`: only the two triggers, no secret, a checkout of `main` without credentials, `authorize` with `contents: read` and `pull-requests: read` only, and `api-review` gated on `authorized == 'true'` with only the three permissions (a fixture-based `tools/repo-check` rule is [#313](https://github.com/nobul-tech/viewsesh/issues/313)); unit with a fake GitHub API: `--authorize` outputs `authorized=false` for a switch other than `true`, an untrusted or non-pull-request trigger and a fork's pull request, which, automatic or `/api-review`, gets no OIDC exchange and no comment | REQ-DLV-071 |
+| Unit: one comment per pull request, rewritten in place per head SHA, no API call for a recorded SHA; a test over `.github/rulesets/main.json` and every other workflow finds no required check naming the review | REQ-DLV-072 |
+| Unit: comment and job summary hold the four token kinds, model and cost; the model is `PR_API_REVIEW_MODEL` or `claude-haiku-5-5`, with that model's prices and request settings; a response missing a usage field records it as unknown; the live runs' figures are recorded in this RFC | REQ-DLV-073 |
+| Unit: a refused exchange, an API error after its retry, a pre-call cost-cap skip, a run-cap skip and a post-call budget breach each end with the job-summary line naming cause and action | REQ-DLV-074 |
 | Property test over generated replies and pull request texts (URLs, Markdown links, images, `@` mentions, `#` references, HTML, backtick runs, closing tags): no link, mention or reference renders in the posted comment, and no data block closes early | REQ-DLV-075 |
 | Unit (`tools/repo-check`): `AGENTS.md` step 6 naming `pr-ship`, `pr:preflight`, the template and this RFC passes; a fixture missing any one fails naming it | REQ-DLV-080 |
 
