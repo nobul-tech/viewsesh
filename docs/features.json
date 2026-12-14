@@ -105,7 +105,8 @@
       "title": "Antigravity (agy / App 2.0) attestation adapter (RFC-0007 REQ-HRN-103)",
       "requirements": ["REQ-HRN-103"],
       "status": "passing",
-      "tests": ["tools/agent-hooks/test/attest-agy.test.ts"]
+      "tests": ["tools/agent-hooks/test/attest-agy.test.ts"],
+      "note": "RFC-0007's REQ-HRN-103 test row scopes the proof to the adapter, so it stays passing (Session Commander ruling on RFI 65ce-26-2-1, review after); the live commit-msg failure clause waits on #161, which wires the adapters into a commit-msg hook (v0.1). attest-agy.test.ts also guards against writes into a git hook's repository (#135, 65ce-26)."
     },
     {
       "id": "F-HRN-012",
