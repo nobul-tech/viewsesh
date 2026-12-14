@@ -17,16 +17,16 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.45 (2026-12-13): P8 cites D65ce-027 (`features:check` proves each
+v1.45 (2026-12-14): P8 cites D65ce-027 (`features:check` proves each
 requirement as its RFC tags it), P13 D65ce-018 (Forge `8.0.1`'s tree
 approved by exception), P13 and P14 D65ce-036 (macOS metadata files ignored
 everywhere), P2 and P14 D65ce-037 (folder ingest logs them as skipped), P14
-D65ce-024 and 029 (a limited API review of PR text; gates
-move to `enforce` by decision), P16 D65ce-025, 026, 028 and 030 to 035
-(repository decisions over aitools, a checked progress format, evaluation
-launches in harness RFCs, the maintenance design, the Cursor agent CLI 2.x)
-and P18 D65ce-019 to 023 (RFC-0016's delivery contract, checked before a PR
-opens); v1.44 moved to history.
+D65ce-024 and 029 (a limited API review of PR text; gates move to `enforce`
+by decision), P16 D65ce-025, 026, 028 and 030 to 035 (repository decisions
+over aitools, a checked progress format, evaluation launches in harness
+RFCs, the maintenance design, the Cursor agent CLI 2.x) and P18 D65ce-019 to
+023 (RFC-0016's delivery contract, checked before a PR opens); v1.44 moved
+to history.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 

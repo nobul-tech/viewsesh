@@ -35,7 +35,7 @@ When every item is done or carried into a later plan, this file moves to
 | D65ce-030 to 034 | Note 65ce-9 accepted; M1 now; worktree removal rule; spike branches and workflows deleted; local backlog cleaned | v0.0 |
 | D65ce-035 | Cursor agent CLI 2.x is the development harness; 1.x unsupported (product ingest unchanged) | v0.1 |
 | D65ce-036 | macOS `.DS_Store` and `._*` files ignored by every repository and tool | v0.1 |
-| D65ce-037 | Folder ingest never opens them and logs each as a `skipped` occurrence, reason `os-metadata` (RFI 65ce-17) | v0.1 |
+| D65ce-037 | Folder ingest never opens `.DS_Store` or `._*` files and records each as a `skipped` occurrence, reason `os-metadata` (updates D65ce-036; RFI 65ce-17) | v0.1 |
 
 ## Delivered this session
 
