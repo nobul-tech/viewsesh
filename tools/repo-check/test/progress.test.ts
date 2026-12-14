@@ -281,6 +281,16 @@ test('REQ-PRC-081 a SHA of 7 or 40 digits, with or without a mission, and squash
   assert.deepEqual(r.findings, []);
 });
 
+test('REQ-PRC-081 a 64-digit SHA-256 squash SHA passes and a 65-digit one fails', async (t) => {
+  const sha256 = '0123456789abcdef'.repeat(4);
+  const good = `${link(35)} (\`${sha256}\`, synth-35): Added a synthetic option.`;
+  const bad = `${link(36)} (\`${sha256}0\`, synth-36): Added a synthetic option.`;
+  const log = progressLog([good, bad]);
+  const r = await checkLog(t, log);
+  assertBullet(r, 'REQ-PRC-081', bulletLine(log, bad), 36, link(36));
+  assert.equal(findingsOf(r, 'REQ-PRC-081').length, 1, `only the 65-digit bullet fails; got ${JSON.stringify(r.findings)}`);
+});
+
 // REQ-PRC-082: one or two sentences, no nested bullet.
 
 test('REQ-PRC-082 a three-sentence overview fails naming the line, the pull request and the count', async (t) => {
