@@ -9,7 +9,7 @@ Status: Accepted | Version: v1.1 | Size: 5143 chars | Open questions: none
 
 Requirements: none
 
-Links out: none | Linked by: 0008, 0010, 0012, 0015, 0021
+Links out: none | Linked by: 0008, 0010, 0012, 0015, 0016, 0021
 
 Non-trivial changes start as a short RFC: a numbered Markdown file in `rfcs/`
 that states testable requirements before any code is written.
@@ -104,13 +104,14 @@ harness.
 
 ## RFC-0004: Threat model
 
-Status: Accepted (2026-12-10, D7141-161) | Version: v1.24 | Size: 57541 chars |
-Open questions: 1
+Status: Accepted (2026-12-10, D7141-161) | Version: v1.25 | Size: 62792 chars |
+Open questions: 2
 
 Requirements: REQ-SEC-150 to 156, 158 to 166
 
 Links out: 0001, 0002, 0003, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012,
-0013, 0014 | Linked by: 0005, 0008, 0010, 0011, 0012, 0013, 0014, 0015, 0021
+0013, 0014, 0016 | Linked by: 0005, 0008, 0010, 0011, 0012, 0013, 0014, 0015,
+0016, 0021
 
 One table names every threat to viewsesh, its users and the repository, and maps
 each to the requirements that defend against it or to the risk that remains. It
@@ -126,21 +127,26 @@ cross-checks the security requirements of
 [RFC-0013](../../rfcs/0013-application-files-and-logging.md), maps the
 repository requirements of [RFC-0005](../../rfcs/0005-agent-harness.md),
 [RFC-0007](../../rfcs/0007-agent-attestation.md),
-[RFC-0008](../../rfcs/0008-repository-build-release.md) and
-[RFC-0014](../../rfcs/0014-harness-evaluation.md), and adds requirements for two
-areas they leave open: the supply chain, and the agents that build viewsesh.
+[RFC-0008](../../rfcs/0008-repository-build-release.md),
+[RFC-0014](../../rfcs/0014-harness-evaluation.md) and
+[RFC-0016](../../rfcs/0016-change-delivery-lifecycle.md), and adds requirements
+for two areas they leave open: the supply chain, and the agents that build
+viewsesh.
 
 - Should issue and PR comments be scanned for transcript content (T15)?
+- Should the workflow lint that proves REQ-SEC-161 also fail a `workflow_run` or
+  `issue_comment` workflow that checks out, downloads artifacts of or runs the
+  t...
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.18 | Size: 180485 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.18 | Size: 190530 chars |
 Open questions: 11
 
-Requirements: REQ-HRN-001 to 017, 025 to 074, 250 to 292
+Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 250 to 292
 
-Links out: 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014, 0015 | Linked
-by: 0004, 0007, 0008, 0014, 0015
+Links out: 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014, 0015, 0016 |
+Linked by: 0004, 0007, 0008, 0014, 0015, 0016
 
 Repo-level and directory-level guides, path-scoped rules, hooks and saved doc,
 code and compliance reviewers keep every coding agent (Claude Code, Cursor,
@@ -186,12 +192,13 @@ reports a page that was edited, dropped, repeated or reordered.
 
 ## RFC-0007: Agent provenance attestation
 
-Status: Accepted (2026-12-09, D7141-078) | Version: v1.5 | Size: 52141 chars |
+Status: Accepted (2026-12-09, D7141-078) | Version: v1.6 | Size: 54787 chars |
 Open questions: 4
 
 Requirements: REQ-HRN-018 to 024, 100 to 105
 
-Links out: 0005, 0008 | Linked by: 0003, 0004, 0005, 0008, 0014, 0015
+Links out: 0005, 0008, 0016 | Linked by: 0003, 0004, 0005, 0008, 0014, 0015,
+0016
 
 Every commit an agent writes carries the same three git trailers, whatever the
 model, harness or environment: `Assisted-by` (the Linux kernel's form, for
@@ -215,13 +222,14 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.25 | Size: 292404 chars |
-Open questions: 10
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.26 | Size: 300383 chars |
+Open questions: 11
 
 Requirements: REQ-BLD-001 to 104, 110 to 139, 180 to 185, 200 to 203
 
-Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014 | Linked
-by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0021
+Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014, 0016 |
+Linked by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0016,
+0021
 
 viewsesh is one git repository of npm workspaces (D7141-057): the core, the CLI,
 the desktop app and the repository tools, installed from one lockfile with one
@@ -293,7 +301,7 @@ Open questions: 3
 Requirements: REQ-SEC-300 to 316; REQ-UPD-001 to 019
 
 Links out: 0000, 0001, 0004, 0008, 0013 | Linked by: 0001, 0002, 0004, 0005,
-0008, 0011, 0012, 0013, 0014, 0021
+0008, 0011, 0012, 0013, 0014, 0016, 0021
 
 The desktop app keeps itself up to date from the project's GitHub Releases
 (D7141-061). One short-lived update process, the product's only network client,
@@ -413,7 +421,7 @@ Open questions: 8
 Requirements: REQ-HRN-150 to 152, 200 to 249
 
 Links out: 0004, 0005, 0007, 0008, 0010, 0012 | Linked by: 0004, 0005, 0008,
-0015
+0015, 0016
 
 The harness artifacts of [RFC-0005](../../rfcs/0005-agent-harness.md) (guides,
 area rules, hooks, skills, saved prompts, permission rules) are tested in three
@@ -446,12 +454,13 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.4 | Size: 83410 chars |
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.5 | Size: 86004 chars |
 Open questions: 3
 
 Requirements: REQ-PRC-001 to 027, 080 to 083, 095 to 106
 
-Links out: 0000, 0004, 0005, 0007, 0008, 0014 | Linked by: 0005, 0021
+Links out: 0000, 0004, 0005, 0007, 0008, 0014, 0016 | Linked by: 0005, 0016,
+0021
 
 This RFC formalizes viewsesh's binding agentic engineering workflow as testable
 EARS requirements under the new `PRC` requirement area (amending
@@ -476,13 +485,36 @@ and evaluation mechanics.
 - Should REQ-PRC-026's CI `Compliance review` check expand beyond governance and
   harness paths to all product code PRs?
 
+## RFC-0016: Change delivery lifecycle
+
+Status: Proposed | Version: v1.2 | Size: 88290 chars | Open questions: 2
+
+Requirements: REQ-DLV-001 to 007, 010 to 014, 020 to 023, 030 to 032, 040 to
+044, 050 to 052, 060 to 062, 070 to 075, 080
+
+Links out: 0000, 0004, 0005, 0007, 0008, 0010, 0014, 0015, 0021 | Linked by:
+0004, 0005, 0007, 0008, 0015
+
+This RFC specifies how a viewsesh change travels from a branch to `main` and how
+its worktree and branch are retired afterwards: the software development life
+cycle (SDLC), the commander's "document it, test it, ship it". It holds the one
+pull request contract that CI code and four RFCs held in pieces, a local
+pre-flight and a hook that run CI's body checks before a pull request opens, the
+merge path, worktree and branch maintenance, how a decision rolls out into
+artifacts, how a gate moves from observe to enforce, and a limited automated
+pull request review through the Anthropic API.
+
+- What monthly ceiling should the API review stay under?
+- Should the `pr-preflight` hook also check `gh pr merge`, and the MCP merge
+  tool be denied?
+
 ## RFC-0021: Developer experience, development builds and releases
 
 Status: Proposed | Version: v1.0 | Size: 44924 chars | Open questions: 8
 
 Requirements: REQ-DEV-001 to 007, 020 to 024; REQ-DOC-001 to 012
 
-Links out: 0000, 0001, 0004, 0008, 0010, 0012, 0015 | Linked by: none
+Links out: 0000, 0001, 0004, 0008, 0010, 0012, 0015 | Linked by: 0016
 
 This RFC defines viewsesh's developer experience (DX) for the people and coding
 agents who build it: one command, `npm run dev`, that builds the desktop app in
