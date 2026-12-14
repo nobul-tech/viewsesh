@@ -43,7 +43,7 @@ const EXACT_VER = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?
 const [SHA40, REPO_SLUG, SAFE_SEG] = [/^[0-9a-f]{40}$/, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, /^[0-9A-Za-z._-]+$/];
 const USAGE =
   'Usage: node tools/ci/src/dependency-gate.ts --base <ref> [--head <ref>] [--repo <dir>] [--body-file <f> | --pr-body-file <f>] [--event-file <f>]\n' +
-  '--body-file and --pr-body-file have the same meaning; pass one.\n';
+  '--body-file and --pr-body-file have the same meaning; together they must name the same file.\n';
 
 class UpstreamApiError extends Error {
   constructor(url: string, status: number | string, detail: string) {
