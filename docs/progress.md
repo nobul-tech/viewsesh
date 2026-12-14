@@ -69,69 +69,73 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     body checks first. It proposes one PR contract, a shared parser,
     `npm run pr:preflight` and a hook on `gh pr create` in every harness
     (RFIs 65ce-7-1 to 7).
-  - [#145](https://github.com/nobul-tech/viewsesh/pull/145) (65ce-9; squash
-    SHA once merged): removed six leftover worktrees from earlier sessions
+  - [#145](https://github.com/nobul-tech/viewsesh/pull/145) (`3ef96d9`,
+    65ce-9): removed six leftover worktrees from earlier sessions
     (two merged in #49 and #50, one superseded by #77, three spent spikes;
     branches kept) and added
     [research note 65ce-9](research/65ce-9-maintenance.md): why four sessions
     passed them by, the superpowers worktree skills, and a maintenance design
     with a thin `maintainer` agent type and fifteen regular maintenance items
     (RFIs 65ce-9-1 to 7).
-- **Next** (handoff 717a section 3, whose items 8 and 9 are done above):
-  1. Wave 5F-5a (`v0.1`), now that Wave 5F-4 (#142) has merged: first
-     the folder ingest path for drops and File > Add Folder… with the Ingest
-     dialog (`F-UI-001`, `D65ce-001`); then the utility, search and index
-     workers and their main-process hosts, the E2E runner, the real
-     `utilityProcess.fork` and `autoUpdater` wiring with
-     `cleanupStaleUpdates` (`F-SEC-300`, `F-SEC-304`), the 5F-1 protocol
-     and settings fixes, the dialogs moved out of 5F-4, and the real bundled
-     documents with build-time rendering (`D65ce-004`).
-  2. Wave 5F-5b (`v0.1`): the ten Playwright, axe-core and pdfjs E2E suites
-     behind most `F-UI-*`, `F-EXP-*` and `F-SRC-*` features.
-  3. Wave 5F-6 (`v0.1`): Electron Forge `8.0.1`, nine `@electron/fuses` and
-     `forge.config.ts`, started no earlier than `2027-01-07` (`D7141-094`,
-     `D717a-014`).
-  4. `lefthook` upgrade (`v0.1`): `2.2.1` to `2.2.4` no earlier than
-     `2026-12-26`, with its `allowScripts` entry in root `package.json`.
-  5. Update signing key (`v0.1`, before its release): the maintainer's
-     offline release signing key replaces the placeholder Ed25519 update key
-     in a `Signed-off-by` commit (`REQ-SEC-311`).
-  6. Markdown cleanup (`v0.0`): the four `lint:dupes` findings and the
-     `MD060` table findings, which unlock `F-HRN-005`.
-  7. Ingest conformance (`v0.1`): the RFC-0003 conformance runner and
-     property-based tests for `REQ-ING-006`, `008`, `011`, `013`, `026` and
-     `028`, which unlock `F-ING-006` and `F-ING-012`.
-  8. Worktree cleanup (`v0.0`, `D65ce-003`): remove each remaining mission
-     worktree once its pull request merges. Separately (`v0.0`), write an
-     RFC-0015 requirement superseding `REQ-PRC-018` (worktrees kept until
-     session end), as RFI 65ce-9-2 proposes (M1 in
-     [research note 65ce-9](research/65ce-9-maintenance.md)).
-  9. RFC work for v0.2 (`D65ce-001`, `002`, `006`): single-file import in
-     RFC-0001, 0011 and 0003, and Cursor Agents and IDE sessions in RFC-0003
-     or a new RFC, each requirement targeted `v0.2`.
-  10. Review follow-ups (`v0.1`): per-node `syntax` ranges in
-      `parseContentAst`, transcript-derived labels in `session-view.ts`, the
-      `workflows.ts` permission message and `harness-eval.yml`'s
-      `models.json` change detection.
-  11. RFC-0014 harness status (`v0.0`, handoff 717a section 1): scheduled
-      Claude Code, Cursor and Antigravity evaluations and the harness
-      review, which close issues `#127` to `#130`.
-  12. Harness RFCs (`v0.1`, `D65ce-007`, `008`): a template-and-boundary
-      RFC, then one engineering RFC each for Claude Code, Cursor and
-      Antigravity, then the `agents/harnesses/<harness>.json` sources, the
-      generated `harness-matrix.md` and the requirement-level coverage check,
-      test-first, now that Wave 5F-4 has merged.
-  13. Codex (`v0.2`, `D65ce-009`): its tool evaluation, then its engineering
-      RFC.
-  14. Hidden code points (`v0.1`, `D65ce-014`, `015`): the corpus-guard rule
-      in all five modes, written test-first as an RFC-0008 requirement
-      mapped in RFC-0004 T8 and specified in RFC-0005 "Corpus guard".
-  15. RFC-0007 `commit-msg` hook (`v0.1`, `REQ-HRN-018`): fill the
-      attestation trailers that agents write by hand today (mission 65ce-5).
-  16. v0.1 release gate (`v0.1`, `D65ce-017`): REQ-UI-236's automated
-      accessibility check lands and passes before any v0.1 release; the v0.1
-      release checklist, which no file holds yet, is created and names it.
-- **Blocked:** none.
+  - [#146](https://github.com/nobul-tech/viewsesh/pull/146) (`df1eb39`,
+    65ce-10): the scheduled LaunchAgent's `PATH` gains `/usr/bin`, `/bin`,
+    `/usr/sbin` and `/sbin`, ending every run's `spawn sh ENOENT`
+    (`REQ-HRN-240`), and a new `REQ-HRN-244` test guards the session-context
+    tests against writing into a git hook's repository.
+  - [#149](https://github.com/nobul-tech/viewsesh/pull/149) (`ae12809`,
+    65ce-10): `harness-eval` records the installed version token
+    (`parseHarnessVersion`), and the status writer reports, instead of
+    dropping, each run or finding it rejects and keeps the rows of harnesses
+    a run did not publish (`REQ-HRN-239`, `241`, `242`).
+  - [#152](https://github.com/nobul-tech/viewsesh/pull/152) (`8a736cd`,
+    65ce-10): RFC-0014 v1.8 matches #146 and #149: an Actions row for
+    rejected results, the version-token read and the LaunchAgent `PATH`, with
+    no requirement ID changed.
+  - Issues: the scheduled run at 2026-12-13T23:04Z on `ae12809` closed
+    [#127](https://github.com/nobul-tech/viewsesh/issues/127) to
+    [#129](https://github.com/nobul-tech/viewsesh/issues/129) as acted on;
+    [#147](https://github.com/nobul-tech/viewsesh/issues/147) holds the
+    harness status;
+    [#148](https://github.com/nobul-tech/viewsesh/issues/148) (Antigravity)
+    and [#151](https://github.com/nobul-tech/viewsesh/issues/151) (Claude
+    Code) track failed probes; and
+    [#150](https://github.com/nobul-tech/viewsesh/issues/150) (line probe
+    found 2.x) is answered by `D65ce-035`.
+  - [#153](https://github.com/nobul-tech/viewsesh/pull/153) (`aca02cd`,
+    65ce-11): reserved the requirement ID ranges of RFC-0016 to 0021 and of
+    the missions amending RFC-0005, 0008, 0010, 0014 and 0015 in
+    [rfcs/README.md](../rfcs/README.md), so mission 65ce-13's RFCs pass
+    `trace --check`.
+  - Turn "Forge exception and RFIs": recorded `D65ce-018` to `037`
+    (decisions v1.53, principles v1.45), the
+    [session 65ce work plan](plans/65ce-work-plan.md) and the ID ranges of
+    missions 65ce-22 to 65ce-27, and launched missions 65ce-11 to 65ce-27
+    ([#155](https://github.com/nobul-tech/viewsesh/pull/155), mission
+    65ce-11; squash SHA once merged).
+  - Mission 65ce-19 deleted 5 remote and 76 local branches under note
+    65ce-9's M1 rules (`D65ce-033`, `034`), disabled 15 spike workflows,
+    removed 15 leaked attestation files and confirmed that #101's work
+    landed as #102; mission 65ce-21 found the three kept local branches
+    landed in #13, #35 and #77 and deleted them. Their ledgers and git
+    bundles of deleted branch tips (`65ce-19-deleted-refs.*`,
+    `65ce-21-deleted-refs.*`) are untracked in the session scratch
+    directory.
+  - The session commander removed 13 untracked `.DS_Store` files from the
+    main checkout, which had failed `npm run check` before every push
+    (`D65ce-036`), and filed
+    [nobul-tech/aitools#252](https://github.com/nobul-tech/aitools/issues/252):
+    the Cursor agent CLI 2.x skips project hooks in this SHA-256 repository
+    (RFI 65ce-12).
+- **Next:** [the session 65ce work plan](plans/65ce-work-plan.md) holds
+  every decision, running mission and queued item. First:
+  1. Merge missions 65ce-11 to 65ce-27 (`v0.0` and `v0.1`).
+  2. Wave 5F-5b (`v0.1`), after Wave 5F-5a (mission 65ce-24); Wave 5F-6
+     runs now as mission 65ce-27 (`D65ce-018`).
+  3. The maintenance implementation of note 65ce-9 (`v0.0`), after
+     RFC-0016's maintenance requirements merge.
+- **Blocked:** the commander's `claude auth login`, so the scheduled Claude
+  Code evaluations can sign in
+  ([#151](https://github.com/nobul-tech/viewsesh/issues/151)).
 
 ## 2026-12-12 to 2026-12-13: session 27fe3bd6 (session commander 717a)
 
