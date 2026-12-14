@@ -140,10 +140,10 @@ viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.17 | Size: 181052 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.18 | Size: 190530 chars |
 Open questions: 11
 
-Requirements: REQ-HRN-001 to 017, 025 to 069, 080 to 082, 250 to 292
+Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 250 to 292
 
 Links out: 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014, 0015, 0016 |
 Linked by: 0004, 0007, 0008, 0014, 0015, 0016
@@ -487,7 +487,7 @@ and evaluation mechanics.
 
 ## RFC-0016: Change delivery lifecycle
 
-Status: Proposed | Version: v1.2 | Size: 86472 chars | Open questions: 2
+Status: Proposed | Version: v1.2 | Size: 88290 chars | Open questions: 2
 
 Requirements: REQ-DLV-001 to 007, 010 to 014, 020 to 023, 030 to 032, 040 to
 044, 050 to 052, 060 to 062, 070 to 075, 080
