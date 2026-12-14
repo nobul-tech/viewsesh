@@ -43,9 +43,9 @@ These steps are the definition of done.
    `## Evidence`, `## Doc review` and `## Compliance review` exactly, and
    the `Depends on:` and `Agent-Session:` (full session ID, D40ff-003)
    lines. Record the [doc-reviewer.md](agents/prompts/doc-reviewer.md)
-   verdicts and, on a governed path, the
-   [compliance-verifier.md](agents/prompts/compliance-verifier.md) block
-   in the body, run `npm run pr:preflight` until it passes, then
+   verdict for each changed non-generated `.md` file and, on a governed
+   path, the [compliance-verifier.md](agents/prompts/compliance-verifier.md)
+   block in the body, run `npm run pr:preflight` until it passes, then
    `gh pr create --body-file`
    ([RFC-0016](rfcs/0016-change-delivery-lifecycle.md#pull-request-contract),
    D40ff-010).
@@ -55,9 +55,8 @@ These steps are the definition of done.
    only (D7141-103): via CLI (`npm run attest -- squash-body` with
    `--author jose@nobul.tech`, `gh pr merge --squash --author-email
    --match-head-commit`, then `attest check-commit`; D7141-104, D40ff-004),
-   via GitHub web
-   (`COMMIT_MESSAGES`) or via `.github/workflows/merge.yml` (`/merge` comment;
-   D40ff-002, D40ff-009, D717a-012;
+   via GitHub web (`COMMIT_MESSAGES`) or via `.github/workflows/merge.yml`
+   (`/merge` comment; D40ff-002, D40ff-009, D717a-012;
    [RFC-0007, "Squash merges"](rfcs/0007-agent-attestation.md#squash-merges)).
    A failed macOS or Windows run on `main` opens an issue (D7141-095).
 

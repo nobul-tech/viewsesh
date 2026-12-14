@@ -1,6 +1,6 @@
-<!-- Copy this file to your body file and keep every level-2 heading exactly
-as written. The rules for each section, the field lines and the verdict
-grammar are in RFC-0016, "Pull request contract":
+<!-- Start your PR body file from a copy of this file and keep every level-2
+heading exactly as written. The rules for each section, the field lines and
+the verdict grammar are in RFC-0016, "Pull request contract":
 https://github.com/nobul-tech/viewsesh/blob/main/rfcs/0016-change-delivery-lifecycle.md#pull-request-contract
 Run npm run pr:preflight -- --body-file <file> --title "<title>" until it
 passes, then gh pr create --body-file <file> (pr-ship skill). -->

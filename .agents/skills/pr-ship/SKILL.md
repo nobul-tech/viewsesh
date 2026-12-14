@@ -20,19 +20,21 @@ before steps 9 and 11.
 
 1. **Start the body from the template.** Copy
    `.github/PULL_REQUEST_TEMPLATE.md` to `<scratch>/pr-body.md`, keep its
-   level-2 headings exactly as written, and fill `Depends on:` and
-   `Agent-Session:` (REQ-DLV-001, 006).
-2. **Verify the branch.** Run the [`verify`](../verify/SKILL.md) skill and
-   `npm run guard -- --range origin/main..HEAD`; after an `agents/` change,
-   run `npm run agents:sync` and commit what it regenerates.
+   level-2 headings exactly as written, fill each section as the contract's
+   heading table says, and fill the `Depends on:` and `Agent-Session:`
+   lines (REQ-DLV-001, 002, 006).
+2. **Verify the branch.** After an `agents/` change, run
+   `npm run agents:sync` and commit what it regenerates. Then run the
+   [`verify`](../verify/SKILL.md) skill and
+   `npm run guard -- --range origin/main..HEAD`.
 3. **Run the reviews.** Run each reviewer the change needs, independently,
    from its saved prompt:
    [doc-reviewer.md](../../../agents/prompts/doc-reviewer.md) for each
    changed non-generated `.md` file,
    [compliance-verifier.md](../../../agents/prompts/compliance-verifier.md)
-   when a governed path changes, and
-   [code-reviewer.md](../../../agents/prompts/code-reviewer.md) for code
-   or `agents/` changes (RFC-0015 REQ-PRC-009, 010, 026). Each reviewer
+   when a governed path or code implementing an RFC requirement changes,
+   and [code-reviewer.md](../../../agents/prompts/code-reviewer.md) for
+   code or `agents/` changes (RFC-0015 REQ-PRC-009, 010, 026). Each reviewer
    returns its verdict text to you. A verdict you hold only as a chat
    remark counts as unrun: run that review again. Fix each blocking
    finding and re-run that review.
@@ -51,8 +53,8 @@ before steps 9 and 11.
    verdict with `gh pr comment <n> --body-file <file>` (REQ-DLV-007).
 8. **Watch the checks.** Run `gh pr checks <n> --watch` until `ci-ok`,
    `pr-ok` and CodeQL pass, and fix each failure. A red body or title job
-   is a process failure (RFC-0015 REQ-PRC-025): fix the body file, pass
-   step 5 again, apply it with
+   is a process failure (REQ-DLV-005; RFC-0015 REQ-PRC-025): fix the body
+   file, pass step 5 again, apply it with
    `gh pr edit <n> --body-file <scratch>/pr-body.md`, and record the miss
    and its cause in your after action review. After a new commit, re-run
    the reviews of the files it changed and step 5. Read the API review
@@ -74,16 +76,17 @@ before steps 9 and 11.
     after the CLI path;
     [RFC-0007](../../../rfcs/0007-agent-attestation.md#squash-merges)),
     and watch the post-merge `ci.yml` run on `main` to green. When
-    either fails, follow RFC-0007's "Failure recovery" or open a
-    fix-forward pull request, and report it to your delegating agent
-    (REQ-DLV-031).
+    either fails, follow RFC-0007's
+    ["Failure recovery"](../../../rfcs/0007-agent-attestation.md#failure-recovery)
+    or open a fix-forward pull request, and report it to your delegating
+    agent (REQ-DLV-031).
 11. **Retire the worktree.** Once the pull request is merged with
-    `headRefOid` equal to your branch tip, copy the worktree's `.scratch/`
-    and test-first log to the main checkout's
-    `.scratch/worktree-archive/<name>/`, then remove the worktree from the
-    main checkout and delete the local branch with `-D`, as "Worktree and
-    branch lifecycle" lists (REQ-DLV-041 to 044). GitHub deletes the
-    remote branch on merge.
+    `headRefOid` equal to your branch tip, follow steps 3 and 4 of
+    "Worktree and branch lifecycle": copy the worktree out to the main
+    checkout's `.scratch/worktree-archive/<name>/` (untracked files,
+    `.scratch/`, the test-first log and any uncommitted patch), then, from
+    the main checkout, remove the worktree and delete its local branch with
+    `-D` (REQ-DLV-041 to 044). GitHub deletes the remote branch on merge.
 
 ## Done when
 
