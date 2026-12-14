@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -476,16 +477,39 @@ test('REQ-HRN-103 readSessionFile accepts both "model" (written by session-conte
 // Leak guard (issue #135, missions 65ce-19 and 65ce-26): before PR #99 the session-context handoff test above
 // wrote `<ROOT_UUID>.json` into the real `.git/agent-attestation/` when a git hook ran the tests, because the
 // inherited GIT_DIR pointed `git rev-parse --git-common-dir` at the hook repository.
+// The child runs with this marker set, so the guard never runs inside its own child.
+const LEAK_GUARD_CHILD_MARKER = 'VIEWSESH_AGY_LEAK_GUARD_CHILD';
 const LEAK_GUARD_NAME = 'REQ-HRN-103 adapter tests run under a git hook environment write nothing into that repository common git directory';
 
 // Local copy, so the guard checks the obligation rather than the production helper (REQ-BLD-098).
 const envWithoutGit = (): NodeJS.ProcessEnv => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
 
-function listTree(dir: string): string[] {
-  return (fs.readdirSync(dir, { recursive: true }) as string[]).map((p) => p.split(path.sep).join('/')).sort();
+/** Every file under `dir`, as a forward-slash relative path mapped to the SHA-256 of its contents. */
+function snapshotTree(dir: string): Map<string, string> {
+  const files = (fs.readdirSync(dir, { recursive: true }) as string[]).filter((p) => fs.statSync(path.join(dir, p)).isFile());
+  return new Map(
+    files.map((p) => [
+      p.split(path.sep).join('/'),
+      crypto
+        .createHash('sha256')
+        .update(fs.readFileSync(path.join(dir, p)))
+        .digest('hex'),
+    ]),
+  );
 }
 
-test(LEAK_GUARD_NAME, (t) => {
+/** Paths added to or changed in `after` since `before`, sorted. */
+function treeChanges(before: Map<string, string>, after: Map<string, string>): string[] {
+  return [...after]
+    .filter(([p, h]) => before.get(p) !== h)
+    .map(([p]) => p)
+    .sort();
+}
+
+test('REQ-HRN-103 adapter tests run under a git hook environment write nothing into that repository common git directory', {
+  skip: process.env[LEAK_GUARD_CHILD_MARKER] === '1' ? 'runs only in the parent test process' : false,
+}, (t) => {
+  assert.equal(t.name, LEAK_GUARD_NAME, 'the skip pattern below names this test');
   const sentinel = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-hook-repo-'));
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-hook-home-'));
   t.after(() => {
@@ -496,23 +520,34 @@ test(LEAK_GUARD_NAME, (t) => {
   assert.equal(init.status, 0, init.stderr);
   const gitDir = path.join(sentinel, '.git');
   // The variables git exports to a hook (lefthook pre-commit and pre-push run the tests through npm run check),
-  // with HOME pointed at a temporary directory.
+  // with HOME and the git config locations outside the repository pointed at a temporary directory.
   const childEnv: NodeJS.ProcessEnv = {
     ...envWithoutGit(),
     GIT_DIR: gitDir,
     GIT_WORK_TREE: sentinel,
     GIT_INDEX_FILE: path.join(gitDir, 'index'),
+    GIT_CONFIG_NOSYSTEM: '1',
     HOME: home,
     USERPROFILE: home,
+    XDG_CONFIG_HOME: home,
+    [LEAK_GUARD_CHILD_MARKER]: '1',
   };
   delete childEnv.NODE_TEST_CONTEXT;
 
   // The hook environment is in force: git resolves the sentinel's common git directory from any working directory.
   const probe = spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: home, env: childEnv, encoding: 'utf8' });
   assert.equal(probe.status, 0, probe.stderr);
-  assert.equal(fs.realpathSync(path.resolve(home, probe.stdout.trim())), fs.realpathSync(gitDir));
+  assert.equal(fs.realpathSync.native(path.resolve(home, probe.stdout.trim())), fs.realpathSync.native(gitDir));
 
-  const before = listTree(gitDir);
+  // Must-fail proof: the snapshot sees a file written into the sentinel's agent-attestation directory.
+  const before = snapshotTree(gitDir);
+  const planted = path.join(gitDir, 'agent-attestation', `${ROOT_UUID}.json`);
+  fs.mkdirSync(path.dirname(planted), { recursive: true });
+  fs.writeFileSync(planted, '{}\n');
+  assert.deepEqual(treeChanges(before, snapshotTree(gitDir)), [`agent-attestation/${ROOT_UUID}.json`]);
+  fs.rmSync(path.dirname(planted), { recursive: true, force: true });
+  assert.deepEqual(treeChanges(before, snapshotTree(gitDir)), []);
+
   const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', `--test-skip-pattern=${LEAK_GUARD_NAME}`, import.meta.filename], {
     cwd: sentinel,
     env: childEnv,
@@ -521,6 +556,6 @@ test(LEAK_GUARD_NAME, (t) => {
   });
   assert.equal(r.status, 0, `attest-agy tests failed under the hook environment:\n${r.stdout}\n${r.stderr}`);
   assert.match(r.stdout, /^ok \d+ - REQ-HRN-103 readSessionFile accepts both/m, 'the session-context handoff test ran in the child');
-  const added = listTree(gitDir).filter((p) => !before.includes(p));
-  assert.deepEqual(added, [], `attest-agy tests wrote into the hook repository common git directory: ${added.join(', ')}`);
+  const changed = treeChanges(before, snapshotTree(gitDir));
+  assert.deepEqual(changed, [], `attest-agy tests wrote into the hook repository common git directory: ${changed.join(', ')}`);
 });
