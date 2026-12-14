@@ -80,7 +80,10 @@ const VIEWSESH_DIRS_PLACE = 'viewsesh directories in ';
 
 // The named exclusions of REQ-BLD-218 (RFC-0008 Design, "Test isolation and the leak
 // check"): files that programs outside the run write to viewsesh's directories. Each
-// addition they match is reported with its entry, and the check passes.
+// addition they match is reported with its entry, and the check passes. Both entries
+// are temporary (issue #253): they exempt the leak class this check exists for, and go
+// once every active branch has merged the test-isolation module, or give way to
+// attribution of each file to the run.
 // LEAK-X1: a product log file (RFC-0013; the core logger's LOG_FILE_NAME_PATTERN) in a
 // logs/ directory, which every run of the viewsesh CLI or app writes.
 const PRODUCT_LOG = /^viewsesh-\d{4}-\d{2}-\d{2}-(?:main|utility|cli)-[1-9]\d*(?:-(?:[2-9]|[1-9]\d+))?\.jsonl$/;
@@ -357,7 +360,7 @@ function runAfter(cwd: string, out: (s: string) => void, err: (s: string) => voi
       const entry = exclusionOf(place, p);
       if (entry !== undefined) {
         excluded += 1;
-        info.push(`REQ-BLD-218 info: ${p}: added to ${place} during the run; exclusion ${entry} (RFC-0008), so this passes\n`);
+        info.push(`REQ-BLD-218 info: ${p}: added to ${place} during the run; temporary exclusion ${entry} (RFC-0008, issue #253), so this passes\n`);
         continue;
       }
       added216 += 1;

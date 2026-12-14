@@ -959,7 +959,7 @@ add the attestation-directory check to the same step (D65ce-051). Design,
 | REQ-BLD-215 | When `check:leaks -- --before` runs, it shall record, in a state file under the OS temporary directory named for the repository's root, every path that exists in the watched places of Design, "Test isolation and the leak check". [example] |
 | REQ-BLD-216 | If `check:leaks -- --after` finds a path in a watched place that its `--before` state does not hold, then it shall exit 1 naming each added path, and print the action: find the writer by running the suspect test files one at a time with `node --import ./tools/repo-check/src/test-isolation.ts --test <file>` between `--before` and `--after`, remove the file once it is known to hold no real state, and re-run `npm run check` when a harness session or another program wrote it during the run; a `<UUID>.json` file added to `<git-common-dir>/agent-attestation/` under a UUID that is no test pattern (RFC-0005 REQ-HRN-306) shall be reported as a session started during the run, without failing (D65ce-043, D40ff-008). [example] |
 | REQ-BLD-217 | If `check:leaks -- --after` finds no readable state file recorded for the same repository root, then it shall exit 2 naming the state file and the action to run `npm run check`, or `--before` first; if git or the file system fails while either mode reads a watched place, then it shall exit 3 naming the path and the error (D40ff-008). [example] |
-| REQ-BLD-218 | If `check:leaks -- --after` finds an added path that matches an entry of the named exclusion list of Design, "Test isolation and the leak check", then it shall report the path with the entry's ID and pass on it; the list shall hold only files that programs outside the run write to viewsesh's directories, each entry with its reason (D65ce-043; the Session Commander's ruling of 2026-12-14, review after). [example] |
+| REQ-BLD-218 | If `check:leaks -- --after` finds an added path that matches an entry of the named exclusion list of Design, "Test isolation and the leak check", then it shall report the path with the entry's ID and pass on it; the list shall hold only files that programs outside the run write to viewsesh's directories, each entry with its reason and marked temporary with the issue that removes it (D65ce-043; the Session Commander's rulings of 2026-12-14, review after; issue #253). [example] |
 
 ### Traceability
 
@@ -1720,14 +1720,23 @@ the same files whenever they run. They form the named exclusion list
 (REQ-BLD-218): an added path that matches an entry is reported with the
 entry's ID, and the check passes.
 
-| Entry | Matches, under `viewsesh/` or `viewsesh-dev/` of viewsesh's directories | Reason |
-| --- | --- | --- |
-| `LEAK-X1` | a file in a `logs/` directory named as a product log, `viewsesh-<YYYY-MM-DD>-<main, utility or cli>-<pid>[-<n>].jsonl` (RFC-0013) | every run of the viewsesh app or CLI, the developer's own included, writes one |
-| `LEAK-X2` | a file in `work/viewsesh-sqlite-work-<id>/` | the core's SQLite parse worker copies a source there while it runs and removes the directory when it ends (RFC-0013's cache `work/`) |
+| Entry | Matches, under `viewsesh/` or `viewsesh-dev/` of viewsesh's directories | Reason | Lifetime |
+| --- | --- | --- | --- |
+| `LEAK-X1` | a file in a `logs/` directory named as a product log, `viewsesh-<YYYY-MM-DD>-<main, utility or cli>-<pid>[-<n>].jsonl` (RFC-0013) | every run of the viewsesh app or CLI, the developer's own included, writes one | temporary: removed, or replaced by attribution to the run, by issue #253 |
+| `LEAK-X2` | a file in `work/viewsesh-sqlite-work-<id>/` | the core's SQLite parse worker copies a source there while it runs and removes the directory when it ends (RFC-0013's cache `work/`) | temporary: as `LEAK-X1`, issue #253 |
 
-The list holds nothing else; a new entry needs a change to this RFC and its
-reason (the Session Commander's ruling on mission 65ce-31's blocker,
-2026-12-14, review after, which withdrew an earlier split by `CI`).
+Both entries exempt the very leak class this check exists for, so a run
+whose own isolation broke would pass unseen while they stand. They stay
+only until every active branch has merged the test-isolation module, or
+until the check can attribute each file to the run: a file's writer would
+be excluded only when it is no descendant of the checked run. Attribution
+is out of reach here, since `check:leaks` sees finished files from two
+separate processes, and neither a log name's pid nor a work directory
+records its ancestry; issue #253 names what it needs. The list holds
+nothing else; a new entry needs a change to this RFC and its reason (the
+Session Commander's rulings on mission 65ce-31's blocker, 2026-12-14,
+review after, which withdrew an earlier split by `CI` and made both entries
+temporary).
 
 Harness sessions start in this repository often enough that a new session
 file in `agent-attestation/` is reported without failing: in the
@@ -2796,6 +2805,8 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 - `docs/features.json` (v0.0): a feature listing REQ-BLD-210 to 218 and
   RFC-0005 REQ-HRN-306 and 307 with the two test files of
   `tools/repo-check/test/`, added by the mission that owns the file.
+- The temporary exclusions `LEAK-X1` and `LEAK-X2`, removed or replaced
+  by attribution (v0.0, issue #253).
 - The leak check in a CI job (v0.0, issue #244), the npm
   configuration variables the module leaves under the real `HOME` (v0.0,
   issue #245), and the `red-first` and `test-integrity` runners that start
