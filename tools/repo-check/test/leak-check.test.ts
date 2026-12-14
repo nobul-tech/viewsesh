@@ -77,7 +77,9 @@ function sandbox(t: TestContext): Sandbox {
     fs.mkdirSync(dir, { recursive: true });
   }
   for (const parts of HOME_PARENTS) fs.mkdirSync(path.join(home, ...parts), { recursive: true });
-  const env: NodeJS.ProcessEnv = { ...baseEnv(), HOME: home, USERPROFILE: home, TMPDIR: tmp, TEMP: tmp, TMP: tmp };
+  // CI is set by default, where every watched place fails (REQ-BLD-216); the
+  // "outside CI" tests remove it.
+  const env: NodeJS.ProcessEnv = { ...baseEnv(), CI: 'true', HOME: home, USERPROFILE: home, TMPDIR: tmp, TEMP: tmp, TMP: tmp };
   if (IS_WINDOWS) {
     env.APPDATA = path.join(home, 'AppData', 'Roaming');
     env.LOCALAPPDATA = path.join(home, 'AppData', 'Local');
@@ -252,6 +254,52 @@ test("REQ-BLD-216 a file added to HOME's AppData/Local/nobul/viewsesh fails chec
 
 test('REQ-BLD-216 a test-pattern <UUID>.json added to agent-attestation fails check:leaks --after', (t) => {
   assertAddedFileFails(t, (s) => put(path.join(s.attestation, `${TEST_PATTERN}.json`), '{}\n'), /REQ-BLD-216|REQ-HRN-306/);
+});
+
+// REQ-BLD-216: outside CI, HOME's places report without failing ----------------
+
+/** A sandbox whose child environment has no CI variable: a developer's machine. */
+function localSandbox(t: TestContext): Sandbox {
+  const s = sandbox(t);
+  delete s.env.CI;
+  return s;
+}
+
+/** Outside CI: --before, add the file, --after exits 0 and still names the file and the action. */
+function assertAddedFileReportedLocally(t: TestContext, add: (s: Sandbox) => string): void {
+  const s = localSandbox(t);
+  before(s);
+  const file = add(s);
+  const r = leak(s, ['--after']);
+  assertExit(r, 0);
+  assertNames(r, path.basename(file), ACTION_RUN_ONE, 'npm run check');
+  assert.match(r.out, /REQ-BLD-216/, `expected the output to name the requirement:\n${r.out}`);
+}
+
+test('REQ-BLD-216 outside CI, an entry added to the top level of HOME is reported with the action and passes', (t) => {
+  assertAddedFileReportedLocally(t, (s) => put(path.join(s.home, '.local-home-entry')));
+});
+
+test("REQ-BLD-216 outside CI, a file added to HOME's Library/Application Support/viewsesh is reported with the action and passes", (t) => {
+  assertAddedFileReportedLocally(t, (s) => put(path.join(s.home, 'Library', 'Application Support', 'viewsesh', 'logs', 'local-cli.jsonl')));
+});
+
+test("REQ-BLD-216 outside CI, a file added to HOME's .cache/viewsesh is reported with the action and passes", (t) => {
+  assertAddedFileReportedLocally(t, (s) => put(path.join(s.home, '.cache', 'viewsesh', 'local-cache.bin')));
+});
+
+test('REQ-BLD-216 outside CI, an untracked file added to the working tree still fails check:leaks --after', (t) => {
+  const s = localSandbox(t);
+  before(s);
+  const file = put(path.join(s.repo, 'local-untracked.txt'));
+  assertLeakReported(leak(s, ['--after']), file);
+});
+
+test('REQ-BLD-216 outside CI, a file added under the common git directory viewsesh still fails check:leaks --after', (t) => {
+  const s = localSandbox(t);
+  before(s);
+  const file = put(path.join(s.gitDir, 'viewsesh', 'harness-eval', 'local-status.json'), '{}\n');
+  assertLeakReported(leak(s, ['--after']), file);
 });
 
 // REQ-BLD-216: what passes ------------------------------------------------------
