@@ -9,6 +9,24 @@
 
 Versions:
 
+- v1.3 (2026-12-14, mission 65ce-12-2-pr-preflight, written by delegate
+  65ce-12-2-22-rfc-features): records the parser and pre-flight that
+  mission 65ce-12-2 shipped (D65ce-020), under mission 65ce-12's rulings C
+  and D; stays Proposed, and no requirement row changed. Design
+  "Pre-flight, parser and hook": the pre-flight's output, each failing
+  job's own finding lines, each prefixed `[<job>]`, and one summary line; the
+  pass line and its skipped `dependency-gate`; `--head` in the default
+  range; tokens and `GIT_*` variables kept from the jobs; and REQ-DLV-014's
+  parity check over every `npm run` job of `pr.yml` except `pr-ok`, which
+  compares script and arguments, reports a run line it cannot parse, and
+  runs in `npm run check` and as `--check-parity`. "Compliance block":
+  fence lines end a block, so a block pasted inside a fenced code block
+  counts. "Near match": one leading `-` or `+` list marker is removed
+  first. Test plan: the rows of REQ-DLV-010, 013 and 014 name their test
+  files. "Changes other documents need": `docs/features.json` gains
+  F-DLV-001 and F-DLV-010 now. Issue #236's list (D65ce-038, 048, 049),
+  planned as v1.3 before this entry took the number, becomes v1.4, and the
+  Requirements lead and Design say so.
 - v1.2 (2026-12-14, mission 65ce-12-1-rfc-0016): stays Proposed by the
   session commander's ruling, so a v1.3 can add D65ce-038, 048 and 049
   (recorded by mission 65ce-28) before acceptance under D7141-071 and
@@ -139,12 +157,12 @@ This RFC declares requirement area `DLV` (change delivery), with IDs
 `REQ-DLV-001` and up ([reserved ranges](README.md#requirement-id-ranges)).
 EARS patterns follow [RFC-0000](0000-rfc-process.md#requirements).
 
-Pending v1.3 ([#236](https://github.com/nobul-tech/viewsesh/issues/236)):
+Pending v1.4 ([#236](https://github.com/nobul-tech/viewsesh/issues/236)):
 D65ce-048, as D65ce-055 scopes it, removes every due date outside gates
 and security parameters. REQ-DLV-052, the `Due:` issues of REQ-DLV-060
 and Design "Decision rollout", and the maintenance issue's due date
 (Design "Scheduled maintenance") contradict it, so build none of them;
-v1.3 removes them. Gate `decide-by` dates (REQ-DLV-061, 062) stay.
+v1.4 removes them. Gate `decide-by` dates (REQ-DLV-061, 062) stay.
 
 Terms used below:
 
@@ -394,7 +412,9 @@ the same path replaces an earlier one):
   blank line or fence marker between.
 
 **Compliance block.** Under `## Compliance review`, a block is a run of
-non-blank lines outside fenced code. A block counts when it holds a line
+non-blank lines that ends at a blank line, a fence line or, outside a
+fence, a heading line. Fence lines only delimit blocks, so a block pasted
+inside a fenced code block counts. A block counts when it holds a line
 that is `VERDICT: pass`, `VERDICT: fail` or `VERDICT: needs-author` and
 nothing more, a `TARGET: <text>` line and an `AUTHORITIES: <text>` line. A
 block with another `VERDICT:` form (such as `VERDICT: pass (round 2)`), a
@@ -410,10 +430,12 @@ that implements an RFC requirement stays a reviewer duty under RFC-0015
 REQ-PRC-009, which no CI check reads.
 
 **Near match.** For a missing required heading, a near match is a line
-that, after `#`, `*`, `:` and any parenthetical are removed and letter case
+outside fenced blocks that, after one leading `-` or `+` list marker,
+every `#`, `*` and `:` and any parenthetical are removed and letter case
 is ignored, starts with the heading's name or lies within two edits of it:
-`## Review after (old -> new)`, `## Test changes:`, `**Evidence**` and
-`### Doc reviews` are near matches (REQ-DLV-011).
+`## Review after (old -> new)`, `## Test changes:`, `**Evidence**`,
+`### Doc reviews` and `- Evidence: CI green` are near matches
+(REQ-DLV-011).
 
 **Title and base.** The title is a Conventional Commits subject with one
 of the types `feat`, `fix`, `docs`, `test`, `chore`, `build`, `ci`,
@@ -452,16 +474,52 @@ fails when any consumer's reading differs from the module's.
 
 **Pre-flight.** `npm run pr:preflight` (`tools/ci/src/pr-preflight.ts`)
 replaces the untracked `dogfood-pr.sh` of session 717a (research 65ce-7,
-section 4.4). It builds a `pull_request` event file from the body file, the
-title, the base (default `main`), the merge base and the head (`--head`,
-else the current branch), with the author treated as a non-bot, and runs
-each job's own `npm run ci:*` command in `pr.yml`'s order with that event
-and range. Output is one line per finding,
-`<job>: <requirement>: <defect>. Expected: <form>`, exit 1; usage errors
-exit 2 and internal errors 3, as the other `ci:*` scripts do. A pass prints
-`pr:preflight: pass (<jobs run>)`. `pr-size` prints its advisory and never
-fails the run. REQ-DLV-014's parity check reads `pr.yml`'s jobs and the
-pre-flight's job list.
+section 4.4). Its range defaults to `origin/<base>...<head>`, where
+`<base>` is `--base` (default `main`) and `<head>` is `--head` when given,
+else `HEAD`. It writes a `pull_request` event file from the body file, the
+title, the base and head branch names and the SHAs of the range's two
+ends, with the author treated as a non-bot, and runs each job of
+REQ-DLV-013 in `pr.yml`'s order with that event and range, every job even
+after another fails. Each job runs `node` on the script its `npm run ci:*`
+command names, with no shell and no npm, so the code CI runs runs on every
+platform. The jobs share one temporary directory, removed at the end, for
+the event file and the step summary; `GH_TOKEN` and `GITHUB_TOKEN` reach
+only `dependency-gate`, and no job inherits a `GIT_*` variable (D65ce-043).
+
+When a job fails, the output holds every non-blank line that job printed
+(its findings, each naming its requirement and the action or expected
+form), each prefixed with the job's name in brackets, then one summary
+line, and the exit code is 1:
+
+```text
+[<job>] <each non-blank line the job printed, standard error first>
+pr:preflight: <n> job(s) failed: <job>, <job>. Fix the PR body, title or branch and re-run npm run pr:preflight.
+```
+
+When every job passes, it prints one line and exits 0; without
+`--network`, the line names the skipped `dependency-gate`:
+
+```text
+pr:preflight: pass (<jobs run>); skipped: dependency-gate (pass --network to run it)
+```
+
+`pr-size` is advisory and never fails the run: its `NON-BLOCKING` lines,
+and a non-zero exit as `advisory job exited <n>`, go to standard error
+under its prefix. Usage errors exit 2 and internal errors (an unknown ref,
+a missing `npm` script, a failed start) exit 3, each with its action, as
+the other `ci:*` scripts do.
+
+REQ-DLV-014's parity check reads `.github/workflows/pr.yml` line by line
+and covers every job under `jobs:` that runs an `npm run` script, except
+the `pr-ok` aggregate. It compares each step's script and arguments with
+the pre-flight's job list, reading `$BASE_SHA`, `$HEAD_SHA` and
+`$EVENT_PATH` as placeholders, and reports, naming the job and the fix, a
+job the list lacks, a job whose script or arguments differ, and an
+`npm run` line, whether a one-line `run:` or a line of a `run: |` or
+`run: >` block, written in any form other than `npm run <script>` with
+optional `-- <args>`. It runs as a unit test of
+`tools/ci/test/pr-preflight.test.ts` inside `npm run check`, and on its
+own as `npm run pr:preflight -- --check-parity`.
 
 **Hook.** `pr-preflight` is one implementation in
 `tools/agent-hooks/src/pr-preflight.ts`, wired like RFC-0005's other hooks
@@ -564,7 +622,7 @@ reported in `status.json` for the session commander to clear.
 
 ### Scheduled maintenance
 
-Its due dates and `Due:` checks are pending removal in v1.3 (Requirements,
+Its due dates and `Due:` checks are pending removal in v1.4 (Requirements,
 lead; D65ce-048).
 
 Research 65ce-9, section 8, holds the design (D65ce-030); this RFC fixes
@@ -615,7 +673,7 @@ failure action stay in research 65ce-9, section 8.2.
 
 ### Decision rollout
 
-Its `Due:` lines are pending removal in v1.3 (Requirements, lead;
+Its `Due:` lines are pending removal in v1.4 (Requirements, lead;
 D65ce-048): cite the issue by number with a condensed form (D65ce-045).
 
 A decision changes artifacts in three kinds: code (test-first, REQ-DLV-080
@@ -907,9 +965,11 @@ items belong to the missions named.
   documented and added to the repository with its tool-evaluation record
   under `docs/engineering/tool-evaluations/` (D65ce-024, mission
   65ce-12-4).
-- `docs/features.json` gains `F-DLV-*` entries once this RFC is Accepted;
-  `docs/traceability.md` and `docs/engineering/rfc-summary.md` are
-  regenerated.
+- `docs/features.json` gains F-DLV-001 (REQ-DLV-001, 002) and F-DLV-010
+  (REQ-DLV-010 to 014) with the shipped parser and pre-flight (mission
+  65ce-12-2, v1.3), and the other `F-DLV-*` entries once this RFC is
+  Accepted; `docs/traceability.md` and `docs/engineering/rfc-summary.md`
+  are regenerated.
 
 ## Alternatives
 
@@ -978,7 +1038,7 @@ REQ-BLD-200), beside the unit and behavioural layers below:
 
 | Environment test | Proves |
 | --- | --- |
-| `npm run pr:preflight` run as the real CLI against a scratch branch in a clone, with the real `git` | REQ-DLV-013 |
+| `npm run pr:preflight` run as the real CLI against a scratch branch in a clone, with the real `git` (`tools/ci/test/integration/pr-preflight.test.ts`) | REQ-DLV-013 |
 | The `pr-preflight` hook run by Claude Code and by the Cursor agent CLI on a real `gh pr create` and `gh pr edit` (allowed, denied, and an injected internal error); for Antigravity, the RFC-0014 probe | REQ-DLV-020, 021, 023 |
 | `merge.yml` `authorize` run on GitHub with a listed dependency open, then merged | REQ-DLV-030 |
 | A real squash merge by `/merge` and by the CLI path, then `attest check-commit` and the post-merge `ci.yml` run | REQ-DLV-031, 032 |
@@ -995,11 +1055,11 @@ REQ-BLD-200), beside the unit and behavioural layers below:
 | Behavioural cases (RFC-0014 REQ-HRN-236) and the hook's unit tests: an agent records verdicts and passes `pr:preflight` before `gh pr create`; a planted red body run is counted under REQ-PRC-025 and fixed with `gh pr edit --body-file` | REQ-DLV-005 |
 | Unit (`tools/repo-check`): the template with each heading, both field lines and the link passes; a template missing any one fails naming it | REQ-DLV-006 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): a code PR gets its code-review verdict as a comment after opening and its other verdicts in the body; a verdict found only in a comment is copied into the body before merge | REQ-DLV-007 |
-| Property test over generated bodies (heading level, case, trailing text, colon, plural, inline form, fences, HTML comments): every consumer reads the same sections, fields and entries as `pr-body.ts`; a planted divergent consumer fails naming it | REQ-DLV-010 |
+| Property test `tools/ci/test/pr-body-property.test.ts` (`REQ-DLV-010 property:`) over generated bodies (heading level, case, trailing text, colon, plural, inline form, fences, HTML comments): every consumer reads the same sections, fields and entries as `pr-body.ts`; a planted divergent consumer fails naming it; unit tests in `tools/ci/test/pr-body.test.ts` and `pr-body-contract.test.ts` cover each consumer and the module's readers | REQ-DLV-010 |
 | Unit: each near-match example of "Pull request contract" prints the exact `found "<line>"; the heading is "## <Name>"` message; a body with no near match prints the plain missing-heading finding | REQ-DLV-011 |
 | Unit per body-reading script: `--body-file` and `--pr-body-file` give the same result; both with different paths exit 2 naming both | REQ-DLV-012 |
-| Integration over a throwaway repository: `pr:preflight` runs each listed job over `origin/main...HEAD`, and over `origin/main...<branch>` with `--head <branch>` from another checkout, prints findings by job with the expected form and exits non-zero; a clean body exits 0 with one pass line; `dependency-gate` runs only with `--network`; `pr-size` never fails | REQ-DLV-013 |
-| Unit (`tools/repo-check`): a `pr.yml` fixture with a body-reading job missing from the pre-flight list fails naming the job; the real files pass | REQ-DLV-014 |
+| Unit with an injected runner (`tools/ci/test/pr-preflight.test.ts`) and environment tests named `REQ-DLV-013 environment:` (`tools/ci/test/integration/pr-preflight.test.ts`: the real CLI and `git` over a throwaway repository with a bare `origin`): `pr:preflight` runs each listed job over `origin/main...HEAD`, and over `origin/main...<branch>` with `--head <branch>` from another checkout, prints findings by job with the expected form and exits non-zero; a clean body exits 0 with one pass line; `dependency-gate` runs only with `--network`; `pr-size` never fails | REQ-DLV-013 |
+| Unit (`tools/ci/test/pr-preflight.test.ts`, run by `npm run check`): a `pr.yml` fixture with a job missing from the pre-flight list, a job with other arguments, or an `npm run` line in another form fails naming the job; the `pr-ok` aggregate is skipped, and a column-0 comment under `jobs:` ends no job list; the real files pass | REQ-DLV-014 |
 | Unit over recorded Claude Code and Cursor hook input: `gh pr create` and `gh pr edit` with a failing body file are denied with findings and with a passing one allowed; inline bodies, `--fill` options, standard-input body files and a body-less `gh pr create` are denied with the `--body-file` instruction; `gh pr edit` without a body option is allowed; `gh pr create --head <branch>` run from the main checkout checks that branch's range, not the main checkout's | REQ-DLV-020 |
 | Unit: a crashing, timed-out or module-less pre-flight makes the hook allow with one warning naming the error | REQ-DLV-021 |
 | Unit (`tools/agent-sync` check): generated Claude Code and Cursor settings deny the pull request create and edit MCP tools; a settings fixture without the deny fails naming the harness and tool | REQ-DLV-022 |
