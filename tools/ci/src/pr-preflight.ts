@@ -2,7 +2,7 @@
 // the body- and title-reading pr.yml jobs locally over a synthetic
 // pull_request event, and checks that PREFLIGHT_JOBS stays in step with
 // .github/workflows/pr.yml. Until RFC-0016 lands, the specification is
-// mission 65ce-12-2's shared contract, section 6.
+// mission 65ce-12-2's shared contract, sections 6 and 9.6.
 //
 // Each job runs `node <script> <extra tokens> <job args>` exactly as its root
 // package.json script names it (REQ-BLD-030), with no shell and no npm, so
@@ -27,10 +27,12 @@ pr.yml order, over a synthetic pull_request event built from the body file,
 the title and the range's SHAs (RFC-0016 REQ-DLV-013).
 
   --body-file <file>      PR body file (required unless --check-parity)
-  --pr-body-file <file>   same as --body-file; pass only one of the two
+  --pr-body-file <file>   same as --body-file; when both are given they must name the same file
   --title <title>         PR title (required unless --check-parity)
   --base <branch>         base branch (default: main)
-  --range <A...B|A..B>    commits to check (default: origin/<base>...HEAD)
+  --head <branch>         head branch: ends the default range and names the event's head ref
+                          (default: HEAD and the current branch)
+  --range <A...B|A..B>    commits to check (default: origin/<base>...<head>)
   --network               also run dependency-gate, which reads GitHub advisories
   --root <dir>            repository root (default: the repository holding this script)
   --check-parity          only check that PREFLIGHT_JOBS mirrors pr.yml (REQ-DLV-014)
@@ -65,14 +67,16 @@ export type RunResult = { status: number; stdout: string; stderr: string };
 
 export type Runner = (command: string, args: readonly string[], options: { cwd: string; env: NodeJS.ProcessEnv }) => RunResult;
 
-export type PreflightOptions = { root: string; bodyFile: string; title: string; base: string; range?: string; network: boolean };
+export type PreflightOptions = { root: string; bodyFile: string; title: string; base: string; head?: string; range?: string; network: boolean };
 
 export type PreflightDeps = { run?: Runner; revParse?: (root: string, ref: string) => string; env?: NodeJS.ProcessEnv };
 
 type Result = { code: number; stdout: string; stderr: string };
 
 const FETCH_ACTION = 'run "git fetch origin" or pass --range';
-const TOKEN_KEYS = ['GH_TOKEN', 'GITHUB_TOKEN'];
+const RANGE_USAGE = '--range must be <A>..<B> or <A>...<B>';
+/** Token variables only dependency-gate receives; matched whatever their letter case. */
+const TOKEN_KEYS = new Set(['GH_TOKEN', 'GITHUB_TOKEN']);
 
 /** The caller env without GIT_* variables, so git resolves refs in the given root, never in an outer repository. */
 function gitEnv(): NodeJS.ProcessEnv {
@@ -148,11 +152,14 @@ function resolveJobs(root: string): ResolvedJob[] | string {
   return resolved;
 }
 
-/** Splits A...B (else A..B) into its two refs. */
+/** Splits A...B or A..B into its two refs; undefined unless the range holds exactly one separator (`..` or `...`) with a ref on each side. */
 function splitRange(range: string): [string, string] | undefined {
-  const three = range.indexOf('...');
-  const [left, right] = three >= 0 ? [range.slice(0, three), range.slice(three + 3)] : range.split('..', 2);
-  if (left === undefined || right === undefined || left === '' || right === '' || (three < 0 && !range.includes('..'))) return undefined;
+  const runs = [...range.matchAll(/\.{2,}/g)];
+  const sep = runs.length === 1 ? runs[0] : undefined;
+  if (sep === undefined || sep[0].length > 3) return undefined;
+  const left = range.slice(0, sep.index);
+  const right = range.slice(sep.index + sep[0].length);
+  if (left === '' || right === '') return undefined;
   return [left, right];
 }
 
@@ -184,9 +191,9 @@ export function runPreflight(options: PreflightOptions, deps: PreflightDeps = {}
     return fail(2, `cannot read the body file ${options.bodyFile}: ${(e as Error).message}. Action: pass an existing --body-file.`);
   }
 
-  const range = options.range ?? `origin/${options.base}...HEAD`;
+  const range = options.range ?? `origin/${options.base}...${options.head ?? 'HEAD'}`;
   const refs = splitRange(range);
-  if (refs === undefined) return fail(2, `--range "${range}" is not A...B or A..B. Action: pass --range <base>...<head>.`);
+  if (refs === undefined) return fail(2, `${RANGE_USAGE} (got "${range}"). Action: pass --range <base>...<head>.`);
   let baseSha: string;
   let headSha: string;
   try {
@@ -197,7 +204,8 @@ export function runPreflight(options: PreflightOptions, deps: PreflightDeps = {}
     return fail(3, `cannot resolve the range "${range}" (${detail}). Action: ${FETCH_ACTION}.`);
   }
 
-  const event = buildEvent({ title: options.title, body, baseRef: options.base, baseSha, headSha, headRef: headRefOf(options.root) });
+  const headRef = options.head ?? headRefOf(options.root);
+  const event = buildEvent({ title: options.title, body, baseRef: options.base, baseSha, headSha, headRef });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-pr-preflight-'));
   try {
     const eventPath = path.join(dir, 'event.json');
@@ -216,7 +224,9 @@ export function runPreflight(options: PreflightOptions, deps: PreflightDeps = {}
         continue;
       }
       const env: NodeJS.ProcessEnv = { ...callerEnv, GITHUB_EVENT_PATH: eventPath, GITHUB_STEP_SUMMARY: summaryPath };
-      if (spec.network !== true) for (const key of TOKEN_KEYS) delete env[key];
+      if (spec.network !== true) {
+        for (const key of Object.keys(env)) if (TOKEN_KEYS.has(key.toUpperCase())) delete env[key];
+      }
       const args = [scriptPath, ...extra, ...spec.args.map(fill)];
       let result: RunResult;
       try {
@@ -226,7 +236,9 @@ export function runPreflight(options: PreflightOptions, deps: PreflightDeps = {}
       }
       ran.push(spec.job);
       if (spec.advisory === true) {
-        if (`${result.stdout}${result.stderr}`.includes('NON-BLOCKING')) errLines.push(...prefixed(spec.job, result.stderr, result.stdout));
+        // An advisory job never fails the run; its exit status and output still reach the author.
+        if (result.status !== 0) errLines.push(`[${spec.job}] advisory job exited ${result.status}`, ...prefixed(spec.job, result.stderr, result.stdout));
+        else if (`${result.stdout}${result.stderr}`.includes('NON-BLOCKING')) errLines.push(...prefixed(spec.job, result.stderr, result.stdout));
       } else if (result.status !== 0) {
         failed.push(spec.job);
         errLines.push(...prefixed(spec.job, result.stderr, result.stdout));
@@ -246,6 +258,12 @@ export function runPreflight(options: PreflightOptions, deps: PreflightDeps = {}
 
 type WorkflowStep = { job: string; script: string; args: string[] };
 
+/** One pr.yml command line holding `npm run`: its job, the trimmed command, and the step when it has the form pr:preflight mirrors. */
+type WorkflowCommand = { job: string; line: string; step?: WorkflowStep };
+
+/** The one `npm run` form pr:preflight mirrors: `npm run <script>`, optionally followed by ` -- <args>`. */
+const NPM_RUN = /^npm run (\S+)(?:\s+--\s+(.*))?$/;
+
 /** Normalizes pr.yml step args: quotes removed, $BASE_SHA / $HEAD_SHA / $EVENT_PATH turned into placeholders, split on whitespace. */
 function normalizeArgs(text: string): string[] {
   return text
@@ -255,13 +273,30 @@ function normalizeArgs(text: string): string[] {
     .filter((t) => t !== '');
 }
 
-/** Every `run: npm run <script> [-- <args>]` step of the jobs under `jobs:`, except the pr-ok aggregate. */
-function workflowSteps(text: string): WorkflowStep[] {
-  const steps: WorkflowStep[] = [];
+/**
+ * Every command line holding `npm run` in the jobs under `jobs:` (except the pr-ok aggregate), in file order:
+ * the value of a one-line `run:` key, and each line of a `run: |` or `run: >` block.
+ */
+function workflowCommands(text: string): WorkflowCommand[] {
+  const commands: WorkflowCommand[] = [];
   let inJobs = false;
   let job: string | undefined;
+  let blockIndent: number | undefined; // column of the `run:` key whose block is open
+  const command = (line: string): void => {
+    if (job === undefined || job === 'pr-ok' || !line.includes('npm run')) return;
+    const m = NPM_RUN.exec(line);
+    commands.push(m === null ? { job, line } : { job, line, step: { job, script: m[1] ?? '', args: normalizeArgs(m[2] ?? '') } });
+  };
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trimEnd();
+    if (blockIndent !== undefined) {
+      if (line.trim() === '') continue;
+      if (line.length - line.trimStart().length > blockIndent) {
+        command(line.trim());
+        continue;
+      }
+      blockIndent = undefined;
+    }
     if (/^\S/.test(line)) {
       inJobs = /^jobs:\s*(?:#.*)?$/.test(line);
       job = undefined;
@@ -273,22 +308,32 @@ function workflowSteps(text: string): WorkflowStep[] {
       job = key[1];
       continue;
     }
-    const step = /^\s+(?:-\s+)?run:\s*npm run (\S+)(?:\s+--\s+(.*))?$/.exec(line);
-    if (step !== null && job !== undefined && job !== 'pr-ok') {
-      steps.push({ job, script: step[1] ?? '', args: normalizeArgs(step[2] ?? '') });
-    }
+    const run = /^(\s+(?:-\s+)?)run:(.*)$/.exec(line);
+    if (run === null) continue;
+    const value = (run[2] ?? '').trim();
+    if (/^[|>][-+]?\d*\s*(?:#.*)?$/.test(value)) blockIndent = (run[1] ?? '').length;
+    else command(value);
   }
-  return steps;
+  return commands;
+}
+
+/** Every pr.yml step of the form `npm run <script> [-- <args>]`, in file order. */
+function workflowSteps(text: string): WorkflowStep[] {
+  return workflowCommands(text).flatMap((c) => (c.step !== undefined ? [c.step] : []));
 }
 
 function readWorkflow(root: string, workflowText?: string): string {
   return workflowText ?? fs.readFileSync(path.join(root, '.github', 'workflows', 'pr.yml'), 'utf8');
 }
 
-/** REQ-DLV-014 findings: pr.yml jobs whose npm run step PREFLIGHT_JOBS lacks or runs differently. */
+/** REQ-DLV-014 findings: pr.yml jobs whose npm run step PREFLIGHT_JOBS lacks or runs differently, and npm run lines it cannot parse. */
 export function checkParity(root: string, workflowText?: string): string[] {
   const findings: string[] = [];
-  for (const step of workflowSteps(readWorkflow(root, workflowText))) {
+  for (const { job, line, step } of workflowCommands(readWorkflow(root, workflowText))) {
+    if (step === undefined) {
+      findings.push(`REQ-DLV-014: pr.yml job "${job}" runs "${line}", which pr:preflight cannot parse; write it as "npm run <script> -- <args>"`);
+      continue;
+    }
     const mirror = PREFLIGHT_JOBS.find((j) => j.job === step.job);
     if (mirror === undefined) {
       findings.push(
@@ -317,6 +362,7 @@ export function main(argv: string[], deps: PreflightDeps = {}): number {
     ...BODY_FILE_OPTIONS,
     title: { type: 'string' },
     base: { type: 'string' },
+    head: { type: 'string' },
     range: { type: 'string' },
     network: { type: 'boolean' },
     root: { type: 'string' },
@@ -363,11 +409,15 @@ export function main(argv: string[], deps: PreflightDeps = {}): number {
   if (values.title === undefined || values.title.trim() === '') return usageError('missing required option --title');
   const base = values.base ?? 'main';
   if (base === '' || base.startsWith('-')) return usageError('--base requires a branch name');
-  if (values.range !== undefined && (values.range === '' || values.range.startsWith('-'))) return usageError('--range requires A...B or A..B');
+  if (values.head !== undefined && (values.head === '' || values.head.startsWith('-'))) return usageError('--head requires a branch name');
+  if (values.range !== undefined && (values.range.startsWith('-') || splitRange(values.range) === undefined)) {
+    return usageError(`${RANGE_USAGE} (got "${values.range}")`);
+  }
   const bodyPath = path.resolve(bodyFile);
   if (!fs.existsSync(bodyPath)) return usageError(`body file does not exist: ${bodyPath}`);
 
   const preflight: PreflightOptions = { root, bodyFile: bodyPath, title: values.title, base, network: values.network === true };
+  if (values.head !== undefined) preflight.head = values.head;
   if (values.range !== undefined) preflight.range = values.range;
   const result = runPreflight(preflight, deps);
   if (result.stdout !== '') process.stdout.write(result.stdout);
