@@ -20,7 +20,8 @@ contributor (D7141-048).
 v1.45 (2026-12-13): P8 cites D65ce-027 (`features:check` proves each
 requirement as its RFC tags it), P13 D65ce-018 (Forge `8.0.1`'s tree
 approved by exception), P13 and P14 D65ce-036 (macOS metadata files ignored
-everywhere), P14 D65ce-024 and 029 (a limited API review of PR text; gates
+everywhere), P2 and P14 D65ce-037 (folder ingest logs them as skipped), P14
+D65ce-024 and 029 (a limited API review of PR text; gates
 move to `enforce` by decision), P16 D65ce-025, 026, 028 and 030 to 035
 (repository decisions over aitools, a checked progress format, evaluation
 launches in harness RFCs, the maintenance design, the Cursor agent CLI 2.x)
@@ -45,8 +46,9 @@ A principle changes only through a new decision that supersedes its source.
   D7141-032, D7141-044, D7141-060, D7141-068, D7141-105, D7141-108,
   D7141-123, D7141-147, D7141-148, D65ce-001, D65ce-002).
 - **P2 Every line carries its provenance.** As much telemetry and metadata
-  per line as the source holds, and every displayed record traces to its
-  source (D7141-006;
+  per line as the source holds, every displayed record traces to its
+  source, and every directory entry ingest meets is recorded, even an OS
+  metadata file it skips unopened (D7141-006, D65ce-037;
   [RFC-0002](rfcs/0002-data-model-provenance-dedup.md);
   [methodology](docs/methodology.md#principles) principle 3).
 - **P3 One library, nothing stored twice.** viewsesh keeps its own
@@ -170,9 +172,9 @@ A principle changes only through a new decision that supersedes its source.
   standard for hidden bidirectional, directional-mark and zero-width code
   points, losing no fidelity or value: from v0.1 the corpus guard rejects
   them outside the generated fixtures; git, npm, CI, every tool and the
-  product's folder ingest ignore macOS `.DS_Store` and `._*` files; PRs wait
-  on fast Linux checks and local `npm run check`, while macOS and Windows run
-  post-merge or nightly.
+  product's folder ingest ignore macOS `.DS_Store` and `._*` files (ingest
+  logs each as skipped, unopened); PRs wait on fast Linux checks and local
+  `npm run check`, while macOS and Windows run post-merge or nightly.
   `lefthook` `pre-push` and CI enforce `npm run check` rather than
   turn-end `Stop` hooks, and `session-context` flags missing or stale
   `node_modules` at session start (`npm ci`). Agents run unsandboxed for now;
@@ -195,7 +197,7 @@ A principle changes only through a new decision that supersedes its source.
   D7141-152, D7141-155, D40ff-001, D40ff-005, D40ff-006, D40ff-007, D40ff-011,
   D717a-001, D717a-002, D717a-004, D717a-007, D717a-016, D717a-017, D717a-018,
   D717a-019, D65ce-012, D65ce-014, D65ce-015, D65ce-024, D65ce-029,
-  D65ce-036).
+  D65ce-036, D65ce-037).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,

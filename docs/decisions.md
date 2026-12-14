@@ -9,13 +9,14 @@ task tracking in GitHub issues, and the repo's principles, which cite these
 rows, in [design-principles.md](design-principles.md) (D7141-050).
 **Audience**: Maintainers, contributors and coding agents.
 
-v1.53 (2026-12-13): D65ce-018 to 036, session 65ce's answers in its turn
+v1.53 (2026-12-14): D65ce-018 to 037, session 65ce's answers in its turn
 "Forge exception and RFIs" (the Forge `8.0.1` dependency exception, RFC-0016
 and the PR contract, the limited Anthropic API PR review, aitools artifacts
 as suggestions a repository may overrule, progress-format and feature-proof
 checks, harness evaluation launches, the `test-first` gate to `enforce`, note
-65ce-9's maintenance design, the Cursor agent CLI 2.x and macOS metadata
-files ignored everywhere), recorded by mission 65ce-11 (D7141-051).
+65ce-9's maintenance design, the Cursor agent CLI 2.x, and macOS metadata
+files ignored everywhere and logged as skipped by folder ingest), recorded
+by mission 65ce-11 (D7141-051).
 v1.52 (2026-12-13): D65ce-014 and 015 (the commander's answers to RFIs
 65ce-6-1 and 6-2: hidden code points rejected outside the generated fixtures,
 the three directional marks added to the set), D65ce-016 (RFI 65ce-4-6:
@@ -365,3 +366,4 @@ decision, then its number in that session (D7141-051).
 | D65ce-034 | The local branch backlog is cleaned now under M1's rules (`-D` only on a merged PR's head-SHA match, then `git fetch --prune`); mission 65ce-12 decides when the scheduled maintenance applies removals by itself, with low overhead and no collisions. Target v0.0 | 2026-12-13 | commander | session 65ce (2026-12-13T23:21:40Z), RFI 65ce-9-5 ("Clean the local backlog now, and when may the schedule apply removals itself?"): "9-5) yes now.  we need to define when schedule moves things on its own.  have one of the missions previously asked for answer this question and decide whatever makes sense without too much overhead and avoiding collissions and conflicts"; mission 65ce-12 is the session commander's choice, review after |
 | D65ce-035 | The Cursor agent CLI 2.x (`agent` / `grok`) is the supported and evaluated Cursor development harness; 1.x is unsupported and removed from the harness artifacts, probes and RFC text (amends D40ff-001 and D7141-140). Scope: the development harness only. The product's `cursor-cli` ingest adapter keeps reading 1.x and 2.x transcripts (RFC-0003, D65ce-002), since users' corpora hold both. Target v0.1 | 2026-12-13 | commander | session 65ce (2026-12-13T23:21:40Z), RFI 65ce-11 (support the Cursor agent CLI 2.x as the evaluated Cursor harness, v0.1): "11) 2.x as suggested, 1.x should be removed/ignored/deleted/unsupported"; the development-harness scope, with the ingest adapter unchanged, is the session commander's reading (coordination contract 65ce, section 5), review after |
 | D65ce-036 | (cross-repo) macOS `.DS_Store` and AppleDouble `._*` files are ignored completely by every nobul-tech repository and tool: git (each repository's `.gitignore`, and a global excludes file that aitools manages on every machine), npm packaging, CI, the repository's own tools and tests that walk directories, and the product's folder ingest. Target v0.1 | 2026-12-13 | commander | session 65ce (2026-12-13T23:53:08Z), after mission 65ce-19 found untracked `.DS_Store` files failing the fixture tests: ".DS_Store and apple ._ files should be git/npm/ci/ignored completely from all of our repositories and tools.  thats a decision"; the list of places, the aitools global excludes file, the product's folder ingest and v0.1 are the session commander's reading (coordination contract 65ce, section 2), review after |
+| D65ce-037 | Updates D65ce-036 for the product's folder ingest: a `.DS_Store` or `._*` file is never claimed, opened, hashed or stored, and its directory entry is still recorded as an occurrence `skipped` with reason `os-metadata`, as RFC-0002 REQ-PRV-010 requires for every directory entry. Target v0.1 | 2026-12-14 | commander | session 65ce (2026-12-14T00:08:54Z), RFI 65ce-17 (raised by mission 65ce-25: "what does 'ignored completely' mean for `.DS_Store` and `._*` files in product folder ingest?", option A "the file is never claimed, opened, hashed or stored, but its directory entry is still logged as a skipped occurrence with the reason 'os-metadata'"): "17) A.  thats an updates decision"; v0.1 is the session commander's reading (coordination contract 65ce, section 2), review after |

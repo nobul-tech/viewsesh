@@ -35,6 +35,7 @@ When every item is done or carried into a later plan, this file moves to
 | D65ce-030 to 034 | Note 65ce-9 accepted; M1 now; worktree removal rule; spike branches and workflows deleted; local backlog cleaned | v0.0 |
 | D65ce-035 | Cursor agent CLI 2.x is the development harness; 1.x unsupported (product ingest unchanged) | v0.1 |
 | D65ce-036 | macOS `.DS_Store` and `._*` files ignored by every repository and tool | v0.1 |
+| D65ce-037 | Folder ingest never opens them and logs each as a `skipped` occurrence, reason `os-metadata` (RFI 65ce-17) | v0.1 |
 
 ## Delivered this session
 
@@ -47,7 +48,7 @@ of [progress.md](../progress.md).
 
 | Mission | Delivers | Decisions |
 | ------- | -------- | --------- |
-| 65ce-11-record-decisions-and-plan | decision rows D65ce-018 to 036, principles, this plan, ID ranges (PR #153 and its second PR), progress entry, `features.json` row | all |
+| 65ce-11-record-decisions-and-plan | decision rows D65ce-018 to 037, principles, this plan, ID ranges (PR #153 and its second PR), progress entry, `features.json` row | all |
 | 65ce-12-delivery-lifecycle-rfc | RFC-0016; RFC-0015 M1 supersession; parser, `pr:preflight`, PR hooks, `pr-ship`, `merge.yml` check, automated API PR review with cost measurement, aitools issues, decision-rollout and observe-to-enforce rules, the maintenance schedule's autonomy | D65ce-019 to 025, 029 (RFC part), 031, 034 (schedule) |
 | 65ce-13-harness-engineering-rfcs | RFC-0017 template, RFC-0018 Claude Code, RFC-0019 Cursor 2.x, RFC-0020 Antigravity, evaluation launch specs, harness JSON, matrix generator and coverage check | D65ce-007, 008, 028, 035 |
 | 65ce-14-dx-dev-environment-and-releases | research and sources catalog, `docs/research/README.md` audit, RFC-0021 developer experience, development environment and release channels, sources standard, `dev` script decision | commander item 2, D65ce-018 |
@@ -61,7 +62,7 @@ of [progress.md](../progress.md).
 | 65ce-22-attestation-leak-rca | (v0.0) research note on the attestation files leaked into `.git/agent-attestation/`, and deletion of seven named files (REQ-HRN-300 to 309, REQ-PRC-090 to 094) | RFI 65ce-14 |
 | 65ce-23-ignore-macos-metadata | `.gitignore`, npm packaging excludes, directory walkers in tools and tests, issues and `.gitignore` PRs in other nobul-tech repositories (REQ-BLD-180 to 189) | D65ce-036 |
 | 65ce-24-wave-5f-5a-desktop-ingest | Wave 5F-5a (REQ-UI-243 to 259) | D65ce-001, 004 |
-| 65ce-25-ingest-conformance | RFC-0003 conformance runner, property tests, skipping OS metadata files in folder ingest (REQ-ING-039 to 049) | D65ce-005, 036 |
+| 65ce-25-ingest-conformance | RFC-0003 conformance runner, property tests, skipping OS metadata files in folder ingest (REQ-ING-039 to 049) | D65ce-005, 036, 037 |
 | 65ce-26-attest-agy-subagent | issue #135: the Antigravity subagent trailer meets REQ-HRN-103 | REQ-HRN-103 |
 | 65ce-27-wave-5f-6-forge | Wave 5F-6: Electron Forge 8.0.1, fuses, `forge.config.ts`, approved packages (REQ-BLD-190 to 199) | D65ce-018 |
 
