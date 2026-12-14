@@ -25,7 +25,7 @@ Generated from `rfcs/` and repository test files.
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 31 | 21 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 26 | 10 | 16 |
-| [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Accepted | 37 | 0 | 37 |
+| [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 0 | 37 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
 
 ## Tested requirements
@@ -914,43 +914,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-CLI-026 | 0001 |
 | REQ-CLI-027 | 0001 |
 | REQ-DED-006 | 0002 |
-| REQ-DLV-001 | 0016 |
-| REQ-DLV-002 | 0016 |
-| REQ-DLV-003 | 0016 |
-| REQ-DLV-004 | 0016 |
-| REQ-DLV-005 | 0016 |
-| REQ-DLV-006 | 0016 |
-| REQ-DLV-007 | 0016 |
-| REQ-DLV-010 | 0016 |
-| REQ-DLV-011 | 0016 |
-| REQ-DLV-012 | 0016 |
-| REQ-DLV-013 | 0016 |
-| REQ-DLV-014 | 0016 |
-| REQ-DLV-020 | 0016 |
-| REQ-DLV-021 | 0016 |
-| REQ-DLV-022 | 0016 |
-| REQ-DLV-023 | 0016 |
-| REQ-DLV-030 | 0016 |
-| REQ-DLV-031 | 0016 |
-| REQ-DLV-032 | 0016 |
-| REQ-DLV-040 | 0016 |
-| REQ-DLV-041 | 0016 |
-| REQ-DLV-042 | 0016 |
-| REQ-DLV-043 | 0016 |
-| REQ-DLV-044 | 0016 |
-| REQ-DLV-050 | 0016 |
-| REQ-DLV-051 | 0016 |
-| REQ-DLV-052 | 0016 |
-| REQ-DLV-060 | 0016 |
-| REQ-DLV-061 | 0016 |
-| REQ-DLV-062 | 0016 |
-| REQ-DLV-070 | 0016 |
-| REQ-DLV-071 | 0016 |
-| REQ-DLV-072 | 0016 |
-| REQ-DLV-073 | 0016 |
-| REQ-DLV-074 | 0016 |
-| REQ-DLV-075 | 0016 |
-| REQ-DLV-080 | 0016 |
 | REQ-EXP-001 | 0001 |
 | REQ-EXP-002 | 0001 |
 | REQ-EXP-003 | 0001 |

@@ -23,7 +23,7 @@ Read `rfcs/0005-agent-harness.md`,
 `rfcs/0016-change-delivery-lifecycle.md#Requirements` before editing harness
 sources or tools. Check principles `P14`, `P16` to `P21` and decisions
 `D40ff-001`, `005`, `008`, `010`, `D717a-002`, `003`, `005`, `006`, `018`,
-`019`, `D65ce-007`, `008`, `009`, and `011`.
+`019`, `D65ce-007`, `008`, `009`, `011`, and `021`.
 
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in
   `agents/` and sync `.claude/`, `.cursor/`, and `.agents/` with

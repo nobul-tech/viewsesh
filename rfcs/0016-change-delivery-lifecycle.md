@@ -1,6 +1,6 @@
 # RFC-0016: Change delivery lifecycle
 
-- Status: Accepted (2026-12-14, under D7141-071, review after)
+- Status: Proposed
 - Created: 2026-12-13
 - Authors: mission 65ce-12-1-rfc-0016 for session commander 65ce (Claude
   Code), for the maintainer
@@ -9,11 +9,11 @@
 
 Versions:
 
-- v1.2 (2026-12-14, mission 65ce-12-1-rfc-0016): accepted under
-  D7141-071 by mission 65ce-12-1-rfc-0016 for the session commander
-  (review after), after one design review round (D7141-086, RFC-0015
-  REQ-PRC-012) whose verdict, accept after fixes, v1.1 applies; every
-  requirement is now frozen (D7141-041). No requirement changed. Doc
+- v1.2 (2026-12-14, mission 65ce-12-1-rfc-0016): stays Proposed by the
+  session commander's ruling, so a v1.3 can add D65ce-038, 048 and 049
+  before acceptance under D7141-071 and D7141-056; one design review
+  round (D7141-086, RFC-0015 REQ-PRC-012) is done and v1.1 applies its
+  verdict, accept after fixes. No requirement changed. Doc
   review 65ce-12-1-5-docrev-rfc0016 (cosmetic: concision, wrapping,
   section names, nested parentheses in REQ-DLV-040's citation, "session
   RFI 65ce-10"). Compliance check 65ce-12-1-6 round 1 (fixed, no

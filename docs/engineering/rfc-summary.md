@@ -487,8 +487,7 @@ and evaluation mechanics.
 
 ## RFC-0016: Change delivery lifecycle
 
-Status: Accepted (2026-12-14, under D7141-071, review after) | Version: v1.2 |
-Size: 84880 chars | Open questions: 2
+Status: Proposed | Version: v1.2 | Size: 84837 chars | Open questions: 2
 
 Requirements: REQ-DLV-001 to 007, 010 to 014, 020 to 023, 030 to 032, 040 to
 044, 050 to 052, 060 to 062, 070 to 075, 080
