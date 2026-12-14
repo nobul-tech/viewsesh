@@ -7,7 +7,7 @@
 | --- | ---: | ---: | ---: | --- |
 | `session-commander` | 233149 | 270000 | 36851 | none |
 | `mission-commander` | 190753 | 450000 | 259247 | {brief}, {named} |
-| `rfc-writer` | 512793 (max RFC) | 600000 | 87207 | {rfc}, {brief} |
+| `rfc-writer` | 512843 (max RFC) | 600000 | 87157 | {rfc}, {brief} |
 | `code-agent` | 279024 (max area) | 360000 | 80976 | {area}, {brief} |
 | `code-reviewer` | 39451 | 180000 | 140549 | {diff} |
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
@@ -81,7 +81,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0005-agent-harness.md` | 385824 | 600000 | 214176 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 204378 | 600000 | 395622 |
 | `rfcs/0007-agent-attestation.md` | 246822 | 600000 | 353178 |
-| `rfcs/0008-repository-build-release.md` | 512793 | 600000 | 87207 |
+| `rfcs/0008-repository-build-release.md` | 512843 | 600000 | 87157 |
 | `rfcs/0009-session-exports.md` | 250095 | 600000 | 349905 |
 | `rfcs/0010-updates.md` | 255064 | 600000 | 344936 |
 | `rfcs/0011-user-interface.md` | 258984 | 600000 | 341016 |
