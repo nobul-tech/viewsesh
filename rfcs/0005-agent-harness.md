@@ -15,8 +15,9 @@ Versions:
   [65ce-16](../docs/research/65ce-16-shipped-broken-harness.md), E5 and
   E9):
   - Allocates REQ-HRN-070: the code reviewer fails a requirement that
-    governs wiring run outside the test process when every test reaches
-    it through a stand-in.
+    governs wiring run outside the test process, or a parser of an
+    external tool's output (P15), when every test reaches it through a
+    stand-in.
   - Allocates REQ-HRN-071: the code reviewer blocks a validator that
     drops input without a report a test asserts. Counting a default that
     replaces a missing value as a rejection is this mission's reading of
@@ -1555,7 +1556,8 @@ only replace it (`stand-in`), or `none` when no test proves it
 (REQ-HRN-072). A `recorded` fixture names the tool version and command
 that produced it, and for a spawned CLI a fake binary that replays it
 checks the arguments it receives. A requirement that governs wiring run
-outside the test process and reads `stand-in` fails (REQ-HRN-070),
+outside the test process, or a parser of an external tool's output (P15),
+and reads `stand-in` fails (REQ-HRN-070),
 whatever its RFC's test plan names: harness-evaluation defects passed
 review with tests that proved an injected runner and output parsed in
 advance in place of the real CLI, and a temporary repository under the
