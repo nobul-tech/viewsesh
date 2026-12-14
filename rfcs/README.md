@@ -4,7 +4,7 @@ Index of viewsesh design proposals. Process: [RFC-0000](0000-rfc-process.md).
 Template: [TEMPLATE.md](TEMPLATE.md).
 
 | RFC | Title | Status |
-|-----|-------|--------|
+| --- | ----- | ------ |
 | [0000](0000-rfc-process.md) | RFC-lite process | Accepted |
 | [0001](0001-architecture.md) | Architecture | Accepted |
 | [0002](0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted |
@@ -21,6 +21,7 @@ Template: [TEMPLATE.md](TEMPLATE.md).
 | [0013](0013-application-files-and-logging.md) | Application files and logging | Accepted |
 | [0014](0014-harness-evaluation.md) | Harness evaluation | Accepted |
 | [0015](0015-agentic-development.md) | Agentic development process | Accepted |
+| [0021](0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed |
 
 ## Requirement ID ranges
 

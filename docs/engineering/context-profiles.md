@@ -5,13 +5,13 @@
 
 | Profile | Read-in-full total | Budget | Room | Placeholders |
 | --- | ---: | ---: | ---: | --- |
-| `session-commander` | 182405 | 270000 | 87595 | none |
-| `mission-commander` | 140533 | 450000 | 309467 | {brief}, {named} |
-| `rfc-writer` | 413930 (max RFC) | 600000 | 186070 | {rfc}, {brief} |
+| `session-commander` | 184467 | 270000 | 85533 | none |
+| `mission-commander` | 142595 | 450000 | 307405 | {brief}, {named} |
+| `rfc-writer` | 415992 (max RFC) | 600000 | 184008 | {rfc}, {brief} |
 | `code-agent` | 237225 (max area) | 360000 | 122775 | {area}, {brief} |
 | `code-reviewer` | 39270 | 180000 | 140730 | {diff} |
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
-| `researcher` | 29535 | 225000 | 195465 | {brief}, {named} |
+| `researcher` | 33220 | 225000 | 191780 | {brief}, {named} |
 
 ## session-commander
 
@@ -27,12 +27,12 @@ recording decisions.
 | Read-in-full file | Chars |
 | --- | ---: |
 | `docs/decisions.md` | 112052 |
-| `docs/engineering/rfc-summary.md` | 22911 |
+| `docs/engineering/rfc-summary.md` | 24852 |
 | `docs/engineering/agentic-development.md` | 41872 |
 | `rfcs/0000-rfc-process.md` | 2495 |
-| `rfcs/README.md` | 3075 |
+| `rfcs/README.md` | 3196 |
 
-Read-in-full total: 182405 chars | Budget: 270000 chars | Room: 87595 chars
+Read-in-full total: 184467 chars | Budget: 270000 chars | Room: 85533 chars
 
 ## mission-commander
 
@@ -48,11 +48,11 @@ sub-delegates.
 | Read-in-full file | Chars |
 | --- | ---: |
 | `docs/decisions.md` | 112052 |
-| `docs/engineering/rfc-summary.md` | 22911 |
+| `docs/engineering/rfc-summary.md` | 24852 |
 | `rfcs/0000-rfc-process.md` | 2495 |
-| `rfcs/README.md` | 3075 |
+| `rfcs/README.md` | 3196 |
 
-Read-in-full total: 140533 chars | Budget: 450000 chars | Room: 309467 chars
+Read-in-full total: 142595 chars | Budget: 450000 chars | Room: 307405 chars
 
 ## rfc-writer
 
@@ -67,28 +67,29 @@ Context profile for authors drafting or amending RFC specifications.
 | --- | ---: |
 | `rfcs/0000-rfc-process.md` | 2495 |
 | `rfcs/TEMPLATE.md` | 1189 |
-| `rfcs/README.md` | 3075 |
+| `rfcs/README.md` | 3196 |
 | `docs/decisions.md` | 112052 |
-| `docs/engineering/rfc-summary.md` | 22911 |
+| `docs/engineering/rfc-summary.md` | 24852 |
 
 | RFC | Total | Budget | Room |
 | --- | ---: | ---: | ---: |
-| `rfcs/0000-rfc-process.md` | 141722 | 600000 | 458278 |
-| `rfcs/0001-architecture.md` | 256289 | 600000 | 343711 |
-| `rfcs/0002-data-model-provenance-dedup.md` | 255578 | 600000 | 344422 |
-| `rfcs/0003-ingest-adapters.md` | 179894 | 600000 | 420106 |
-| `rfcs/0004-threat-model.md` | 199263 | 600000 | 400737 |
-| `rfcs/0005-agent-harness.md` | 312912 | 600000 | 287088 |
-| `rfcs/0006-exports-and-bates-numbering.md` | 154065 | 600000 | 445935 |
-| `rfcs/0007-agent-attestation.md` | 193863 | 600000 | 406137 |
-| `rfcs/0008-repository-build-release.md` | 413930 | 600000 | 186070 |
-| `rfcs/0009-session-exports.md` | 199782 | 600000 | 400218 |
-| `rfcs/0010-updates.md` | 204751 | 600000 | 395249 |
-| `rfcs/0011-user-interface.md` | 208671 | 600000 | 391329 |
-| `rfcs/0012-search.md` | 378947 | 600000 | 221053 |
-| `rfcs/0013-application-files-and-logging.md` | 240044 | 600000 | 359956 |
-| `rfcs/0014-harness-evaluation.md` | 281211 | 600000 | 318789 |
-| `rfcs/0015-agentic-development.md` | 203988 | 600000 | 396012 |
+| `rfcs/0000-rfc-process.md` | 143784 | 600000 | 456216 |
+| `rfcs/0001-architecture.md` | 258351 | 600000 | 341649 |
+| `rfcs/0002-data-model-provenance-dedup.md` | 257640 | 600000 | 342360 |
+| `rfcs/0003-ingest-adapters.md` | 181956 | 600000 | 418044 |
+| `rfcs/0004-threat-model.md` | 201325 | 600000 | 398675 |
+| `rfcs/0005-agent-harness.md` | 314974 | 600000 | 285026 |
+| `rfcs/0006-exports-and-bates-numbering.md` | 156127 | 600000 | 443873 |
+| `rfcs/0007-agent-attestation.md` | 195925 | 600000 | 404075 |
+| `rfcs/0008-repository-build-release.md` | 415992 | 600000 | 184008 |
+| `rfcs/0009-session-exports.md` | 201844 | 600000 | 398156 |
+| `rfcs/0010-updates.md` | 206813 | 600000 | 393187 |
+| `rfcs/0011-user-interface.md` | 210733 | 600000 | 389267 |
+| `rfcs/0012-search.md` | 381009 | 600000 | 218991 |
+| `rfcs/0013-application-files-and-logging.md` | 242106 | 600000 | 357894 |
+| `rfcs/0014-harness-evaluation.md` | 283273 | 600000 | 316727 |
+| `rfcs/0015-agentic-development.md` | 206050 | 600000 | 393950 |
+| `rfcs/0021-developer-experience-and-releases.md` | 186442 | 600000 | 413558 |
 
 ## code-agent
 
@@ -116,7 +117,7 @@ area.
 | `build` | `rfcs/0008-repository-build-release.md#Requirements` (53117), `rfcs/0008-repository-build-release.md#Design` (120175), `rfcs/0008-repository-build-release.md#Security and privacy` (7497) | 180789 | 360000 | 179211 |
 | `harness` | `rfcs/0005-agent-harness.md` (171190), `rfcs/0007-agent-attestation.md#Requirements` (6779), `rfcs/0014-harness-evaluation.md#Requirements` (25252), `rfcs/0015-agentic-development.md#Requirements` (18572) | 221793 | 360000 | 138207 |
 | `tests` | `rfcs/0005-agent-harness.md#Corpus guard` (5691), `rfcs/0008-repository-build-release.md#Test-first gates` (6016), `fixtures/AGENTS.md` (1758) | 13465 | 360000 | 346535 |
-| `rfcs` | `rfcs/0000-rfc-process.md` (2495), `rfcs/0008-repository-build-release.md#Amendments to RFC-0000` (1664), `rfcs/0005-agent-harness.md#RFC summary` (1873), `rfcs/TEMPLATE.md` (1189), `rfcs/README.md` (3075), `docs/engineering/rfc-summary.md` (22911), `docs/decisions.md` (112052) | 145259 | 360000 | 214741 |
+| `rfcs` | `rfcs/0000-rfc-process.md` (2495), `rfcs/0008-repository-build-release.md#Amendments to RFC-0000` (1664), `rfcs/0005-agent-harness.md#RFC summary` (1873), `rfcs/TEMPLATE.md` (1189), `rfcs/README.md` (3196), `docs/engineering/rfc-summary.md` (24852), `docs/decisions.md` (112052) | 147321 | 360000 | 212679 |
 
 ## code-reviewer
 
@@ -168,6 +169,6 @@ harness behaviour or external tools.
 
 | Read-in-full file | Chars |
 | --- | ---: |
-| `docs/research/README.md` | 29535 |
+| `docs/research/README.md` | 33220 |
 
-Read-in-full total: 29535 chars | Budget: 225000 chars | Room: 195465 chars
+Read-in-full total: 33220 chars | Budget: 225000 chars | Room: 191780 chars
