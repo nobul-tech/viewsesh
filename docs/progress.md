@@ -216,11 +216,11 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     65ce-17): `npm run check:progress` checks the newest entry's PR bullets in
     the `D65ce-016` format (RFC-0015 REQ-PRC-080 to 083, `D65ce-026`).
   - [#256](https://github.com/nobul-tech/viewsesh/pull/256) (`20b763f`,
-    65ce-29): the `[environment]` proof tag (`D65ce-039`), which
+    65ce-29): added the `[environment]` proof tag (`D65ce-039`), which
     `npm run features:check` enforces on every `passing` feature.
   - [#257](https://github.com/nobul-tech/viewsesh/pull/257) (`f750df3`,
-    65ce-30): reviewers fail a requirement proved only by a stand-in test and
-    a validator that rejects silently (RFC-0005 REQ-HRN-070 to 074,
+    65ce-30): reviewers fail stand-in-only proofs of a requirement and
+    validators that reject silently (RFC-0005 REQ-HRN-070 to 074,
     `D65ce-042`).
   - Mission 65ce-28 created the milestones `v0.0`, `v0.1` and `v0.2` (no due
     dates) and backfilled the queue: issues
@@ -244,7 +244,7 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - Missions filed follow-ups under `D65ce-075`:
     [#237](https://github.com/nobul-tech/viewsesh/issues/237) and
     [#238](https://github.com/nobul-tech/viewsesh/issues/238) (65ce-30's
-    F-HRN-070 cases), [#244](https://github.com/nobul-tech/viewsesh/issues/244)
+    F-HRN-070 follow-ups), [#244](https://github.com/nobul-tech/viewsesh/issues/244)
     to [#246](https://github.com/nobul-tech/viewsesh/issues/246) and
     [#253](https://github.com/nobul-tech/viewsesh/issues/253) (65ce-31's test
     isolation), [#247](https://github.com/nobul-tech/viewsesh/issues/247) to
@@ -282,7 +282,8 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     test-first gate fails open on Windows for cross-worktree writes; mission
     65ce-17's continuation fixes it under the ruling `D65ce-075` lets stand,
     once [#265](https://github.com/nobul-tech/viewsesh/issues/265) (the gate
-    misreads template literals in a REQ test call) is fixed.
+    misreads `${}` template literals and misses a test file's REQ tests) is
+    fixed.
   - [#239](https://github.com/nobul-tech/viewsesh/issues/239) (`v0.0`): the
     progress check also requires each Next and Blocked item to cite its
     issue with a condensed form (REQ-PRC-099).

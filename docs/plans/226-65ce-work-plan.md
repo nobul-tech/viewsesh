@@ -56,8 +56,8 @@ own; the file takes its issue's number (RFC-0015 REQ-PRC-100). v1.0
 ## Delivered this session
 
 Merged pull requests: #134, #136, #138 to #146, #149, #152 to #154, #156
-to #158, #160, #163 to #165, #167, #169 to #171, #180, #182, #192 to #194,
-then #197 to #199, #256 and #257.
+to #158, #160, #163 to #165, #167, #169 to #171, #180, #182, #192 to #194, #197
+to #199, #256 and #257.
 Details: the 65ce entry of [progress.md](../progress.md).
 
 ## Missions
@@ -121,12 +121,10 @@ and what blocks it.
   from test or agent runs collect in the maintainer's real state folder;
   tests write only to temporary directories.
 - [#258](https://github.com/nobul-tech/viewsesh/issues/258),
-  [#259](https://github.com/nobul-tech/viewsesh/issues/259),
-  [#264](https://github.com/nobul-tech/viewsesh/issues/264) and
-  [#277](https://github.com/nobul-tech/viewsesh/issues/277): RFC-0008 alone
+  [#259](https://github.com/nobul-tech/viewsesh/issues/259) and
+  [#264](https://github.com/nobul-tech/viewsesh/issues/264): RFC-0008 alone
   exceeds the doc-reviewer budget; `check` runs no `lint:md` though RFC-0008
-  says it does; `test-integrity` flags tests a merge of `main` brought in;
-  `red-first` misses multi-ID test titles ending in a colon.
+  says it does; `test-integrity` flags tests a merge of `main` brought in.
 - [#275](https://github.com/nobul-tech/viewsesh/issues/275),
   [#278](https://github.com/nobul-tech/viewsesh/issues/278) and
   [#279](https://github.com/nobul-tech/viewsesh/issues/279): record mission
@@ -262,8 +260,10 @@ and what blocks it.
   core follow-ups: a quadratic content parse on an unmatched `[`, the RFC-0001
   round-trip property test, the parser moving into `packages/core`, and
   ingest path gaps.
-- [#266](https://github.com/nobul-tech/viewsesh/issues/266): the corpus
-  guard's `--range` reports content a merge of `origin/main` brings in.
+- [#266](https://github.com/nobul-tech/viewsesh/issues/266) and
+  [#277](https://github.com/nobul-tech/viewsesh/issues/277): the corpus
+  guard's `--range` reports content a merge of `origin/main` brings in, and
+  `red-first` reports multi-ID test titles ending in a colon as missing.
 - [#267](https://github.com/nobul-tech/viewsesh/issues/267) to
   [#274](https://github.com/nobul-tech/viewsesh/issues/274): harness and
   check follow-ups: exact launches and per-run timeouts, the
