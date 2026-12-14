@@ -289,7 +289,7 @@
       "title": "Dependency gate: registry, lockfile, evaluation record, 30-day age",
       "requirements": ["REQ-SEC-199"],
       "status": "passing",
-      "note": "Wired in .github/workflows/pr.yml (dependency-gate job, PR #107, 655ddbf; updated in PR #116, 9f495f6); tools/ci/test/dependency-gate.test.ts passes. REQ-SEC-199 (RFC-0004 v1.25, D65ce-018) supersedes REQ-SEC-166 with the version-scoped exception; the REQ-SEC-166 tests prove its unchanged part.",
+      "note": "Wired in .github/workflows/pr.yml (dependency-gate job, PR #107, 655ddbf; updated in PR #116, 9f495f6); tools/ci/test/dependency-gate.test.ts passes. REQ-SEC-199 (RFC-0004 v1.26, D65ce-018) supersedes REQ-SEC-166 with the version-scoped exception; the REQ-SEC-166 tests prove its unchanged part.",
       "tests": ["tools/ci/test/dependency-gate.test.ts"]
     },
     {
@@ -476,7 +476,7 @@
     {
       "id": "F-BLD-022",
       "title": "Build outputs: JavaScript in dist/, no .ts file shipped, the viewsesh npm package, release fuses (RFC-0008)",
-      "requirements": ["REQ-BLD-022", "REQ-BLD-023", "REQ-BLD-082", "REQ-BLD-089"],
+      "requirements": ["REQ-BLD-022", "REQ-BLD-023", "REQ-BLD-082", "REQ-BLD-089", "REQ-BLD-192"],
       "status": "failing",
       "tests": [
         "tools/repo-check/test/integration/build-output.test.ts",
@@ -657,7 +657,7 @@
       "title": "Dependency gate: the record's Platforms section, the age of added and changed lockfile entries, toolchain pin changes (RFC-0008)",
       "requirements": ["REQ-BLD-081", "REQ-BLD-194", "REQ-BLD-131"],
       "status": "passing",
-      "note": "Implemented in tools/ci/src/dependency-gate.ts and wired in .github/workflows/pr.yml (PR #107, 655ddbf; PR #116, 9f495f6); all three requirements pass in tools/ci/test/dependency-gate.test.ts. REQ-BLD-194 (RFC-0008 v1.26, D65ce-018) supersedes REQ-BLD-130 with the version-scoped exception; the REQ-BLD-130 tests prove its unchanged part.",
+      "note": "Implemented in tools/ci/src/dependency-gate.ts and wired in .github/workflows/pr.yml (PR #107, 655ddbf; PR #116, 9f495f6); all three requirements pass in tools/ci/test/dependency-gate.test.ts. REQ-BLD-194 (RFC-0008 v1.27, D65ce-018) supersedes REQ-BLD-130 with the version-scoped exception; the REQ-BLD-130 tests prove its unchanged part.",
       "tests": ["tools/ci/test/dependency-gate.test.ts"]
     },
     {
@@ -752,10 +752,10 @@
     },
     {
       "id": "F-BLD-190",
-      "title": "Electron Forge packaging under D65ce-018: version-scoped age exceptions in ci:dependency-gate and approvedPackages, macOS metadata left out of the package, the packager's Vite entries exist (RFC-0008)",
-      "requirements": ["REQ-BLD-190", "REQ-BLD-191", "REQ-BLD-192", "REQ-BLD-193"],
+      "title": "Electron Forge packaging under D65ce-018: version-scoped age exceptions in ci:dependency-gate and approvedPackages, the packager's Vite entries exist (RFC-0008)",
+      "requirements": ["REQ-BLD-190", "REQ-BLD-191", "REQ-BLD-193"],
       "status": "passing",
-      "note": "RFC-0008 v1.26 (D65ce-018, D65ce-036): the gate, check:pins and apps/desktop/forge.config.ts pass all three listed suites; npm run make on macOS arm64 read back the configured fuses (electron-forge.md, \"D65ce-018 install\").",
+      "note": "RFC-0008 v1.27 (D65ce-018): the gate (including packuments recorded from registry.npmjs.org), check:pins and the packager's Vite entries pass all three listed suites. REQ-BLD-192 ([environment], D65ce-036) is in F-BLD-022 until the packaged-app test of issue #290 lands; npm run make on macOS arm64 read back the configured fuses (electron-forge.md, \"D65ce-018 install\").",
       "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/repo-check/test/tool-pins.test.ts", "apps/desktop/test/forge-config.test.ts"]
     },
     {
@@ -2206,6 +2206,26 @@
       "status": "passing",
       "note": "D65ce-016 sets the progress-entry format and D65ce-026 enforces it: npm run check runs check:progress, and npm test runs its repository test in CI.",
       "tests": ["tools/repo-check/test/progress.test.ts"]
+    },
+    {
+      "id": "F-PRC-095",
+      "title": "Work queue of GitHub issues cited by number and condensed form in the progress log, plans and handoffs (RFC-0015)",
+      "requirements": [
+        "REQ-PRC-095",
+        "REQ-PRC-096",
+        "REQ-PRC-097",
+        "REQ-PRC-098",
+        "REQ-PRC-099",
+        "REQ-PRC-100",
+        "REQ-PRC-101",
+        "REQ-PRC-102",
+        "REQ-PRC-103",
+        "REQ-PRC-104",
+        "REQ-PRC-105",
+        "REQ-PRC-106"
+      ],
+      "status": "failing",
+      "tests": ["tools/repo-check/test/progress.test.ts", "tools/harness-eval/test/integration/prc-workflow.test.ts"]
     }
   ]
 }
