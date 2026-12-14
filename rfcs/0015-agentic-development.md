@@ -213,7 +213,7 @@ Terms used below:
 | ID | Requirement (EARS) |
 | --- | --- |
 | REQ-PRC-080 | The progress-entry check (`npm run check:progress`, run by `npm run check`, and its repository test, run by `npm test` in CI) shall check the newest entry of `docs/progress.md`, the text from its first level-two heading to the next, and within it each top-level bullet of the `**Done:**` list whose text starts with a pull request reference (`#<n>`, `PR #<n>`, or a link to `https://github.com/nobul-tech/viewsesh/pull/<n>`), leaving older entries unchecked as history (D65ce-016, D65ce-026); if `docs/progress.md` is missing or holds no level-two entry, then the check shall exit non-zero, name the file and instruct the author to add the session's entry in the format `docs/AGENTS.md` states (D40ff-008). [example] |
-| REQ-PRC-081 | If a checked bullet does not start with its pull request's link written `[#<n>](https://github.com/nobul-tech/viewsesh/pull/<n>)` followed by a parenthetical that holds either a squash SHA of 7 to 40 lowercase hexadecimal digits in backticks or the words `squash SHA once merged`, then the progress-entry check shall exit non-zero, naming `docs/progress.md`, the bullet's line and the pull request, and print the expected form (D65ce-016, D40ff-008). [example] |
+| REQ-PRC-081 | If a checked bullet does not start with its pull request's link written `[#<n>](https://github.com/nobul-tech/viewsesh/pull/<n>)` followed by a parenthetical that holds either a squash SHA of 7 to 64 lowercase hexadecimal digits in backticks (the repository's object names are SHA-256, 64 digits; SHA-1's are 40) or the words `squash SHA once merged`, then the progress-entry check shall exit non-zero, naming `docs/progress.md`, the bullet's line and the pull request, and print the expected form (D65ce-016, D40ff-008). [example] |
 | REQ-PRC-082 | If a checked bullet's overview (its text after the parenthetical, with inline code spans and link targets left out) holds more than two sentences, or the bullet holds a nested bullet, then the progress-entry check shall exit non-zero, naming the bullet's line, the pull request and the sentence count, and instruct the author to condense the overview to one or two sentences and link to the detail (D65ce-016, D40ff-008). [example] |
 | REQ-PRC-083 | When the first-parent history of `HEAD` holds a squash commit whose subject ends `(#<n>)` for a checked bullet's pull request, the progress-entry check shall require any SHA the bullet gives to be a prefix of that commit's SHA, and shall require a SHA in place of `squash SHA once merged` once that commit precedes the last first-parent commit that changed `docs/progress.md` (or the working copy of `docs/progress.md` differs from `HEAD`'s); if either fails, then the check shall exit non-zero, naming the bullet's line, the pull request and the first seven digits of the squash SHA to write (D65ce-016, D40ff-008). If the history cannot be read in full (no `git`, or a shallow clone), then the check shall run REQ-PRC-080 to 082 alone and print a notice naming the skipped requirement and the reason. [example] |
 
@@ -567,9 +567,11 @@ now, so REQ-PRC-080 to 083 make it mechanical:
   full history (and `lefthook` `pre-push` runs it); CI's `test` job checks
   out one commit, so there the check prints the notice and enforces
   REQ-PRC-080 to 082.
-- **Failure action (D40ff-008):** each finding names `docs/progress.md`,
-  the line, the pull request and the fix: the expected form, the sentence
-  count to cut, or the seven-digit SHA to write.
+- **Failure action (D40ff-008):** the check fails `npm run check`; each
+  finding names `docs/progress.md`, the entry line, the pull request and
+  what is missing or wrong (its link, its squash SHA or its overview), and
+  the author rewrites the entry in the D65ce-016 format: the expected form,
+  the sentence count to cut, or the seven-digit SHA to write.
 
 ### Changes other documents need
 
@@ -726,7 +728,7 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 | Behavioural cases (RFC-0014 REQ-HRN-236): agent encountering an intermittent test failure opens a stubbed quarantine issue with non-determinism evidence and cites it under `Test changes` rather than silently retrying; deterministic code failure is fixed directly without quarantine | REQ-PRC-024 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + RFC-0014 REQ-HRN-247: second occurrence of a process mistake in synthetic history adds one plain positive guide/rule line citing prior occurrences; third recurrence or second adherence miss promotes it to a deterministic check (or behavioural case with rationale); first occurrence fixes the immediate defect without rule churn | REQ-PRC-025 |
 | Unit (`tools/repo-check`, fixture `docs/progress.md` files): a missing file or one with no level-two entry fails naming the file; only the newest entry's `**Done:**` bullets that start with a pull request reference are checked, so a malformed bullet in an older entry or a passing mention of `#<n>` passes; the real repository's newest entry passes | REQ-PRC-080 |
-| Unit (`tools/repo-check`): a bullet starting `#<n>`, `PR #<n>`, a bare URL or a link without the parenthetical fails naming the line and pull request; a parenthetical with an uppercase or six-digit SHA fails; ``(`<sha>`, <mission>)`` and `(<mission>; squash SHA once merged)` pass | REQ-PRC-081 |
+| Unit (`tools/repo-check`): a bullet starting `#<n>`, `PR #<n>`, a bare URL or a link without the parenthetical fails naming the line and pull request; a parenthetical with an uppercase, six-digit or 65-digit SHA fails, and a 64-digit one passes; ``(`<sha>`, <mission>)`` and `(<mission>; squash SHA once merged)` pass | REQ-PRC-081 |
 | Unit (`tools/repo-check`): a three-sentence overview fails naming the line and the count; a nested bullet fails; two sentences pass, and so do periods inside inline code, link targets, `e.g.` and version numbers such as `v1.52` | REQ-PRC-082 |
 | Unit (`tools/repo-check`, generated git repositories): a wrong SHA fails naming the right seven digits; `squash SHA once merged` passes when the pull request's squash commit is the last change to `docs/progress.md` and fails once a later commit (or an uncommitted edit) changes the file; a shallow clone prints the notice and runs REQ-PRC-080 to 082 | REQ-PRC-083 |
 
