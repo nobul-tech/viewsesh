@@ -17,17 +17,17 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.46 (2026-12-14): P8 cites D65ce-039, 042, 044, 064, 068 and 073
-(`[environment]` proof, the feature audit, partly met requirements), P12
-D65ce-048, 055, 063 and 064 (no deadlines on releases or planned work; a
-proof tag added beside a frozen requirement keeps its ID), P14 D65ce-040,
-043, 051, 055, 065, 070 and 071 (test isolation, the runner's self-test, the
-`test-first` hook's reach), P15 D65ce-042 (the tooling's parsers of CLI
-output), P16 D65ce-041, 045 to 047, 049, 052 to 054, 066 and 072 (one GitHub
-issue queue cited by number and condensed form, the scope lock), P18
-D65ce-038 and 050 (environment evidence before merge), P4 D65ce-056, 058 and
-059, P5 D65ce-057, P10 D65ce-056, P13 D65ce-067 and 069, and P17 D65ce-060 to
-062; v1.45 moved to history.
+v1.46 (2026-12-14): P4 cites D65ce-056, 058 and 059, P5 D65ce-057, P8
+D65ce-039, 042, 044, 064, 068 and 073 (`[environment]` proof, the feature
+audit, partly met requirements), P10 D65ce-056, P12 D65ce-048, 055, 063 and
+064 (no deadlines on releases or planned work; RFC-0021 accepted; a proof
+tag added beside a frozen requirement keeps its ID), P13 D65ce-067 and 069,
+P14 D65ce-040, 043, 051, 055, 065, 070 and 071 (test isolation, the runner's
+self-test, the `test-first` hook's reach), P15 D65ce-042 (the tooling's
+parsers of CLI output), P16 D65ce-041, 045 to 047, 049, 052 to 054, 066 and
+072 (one GitHub issue queue cited by number and condensed form, the scope
+lock), P17 D65ce-060 to 062 and P18 D65ce-038 and 050 (environment evidence
+before merge; the `gh` token's `read:project` scope); v1.45 moved to history.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -92,7 +92,7 @@ A principle changes only through a new decision that supersedes its source.
   before legal use. A feature passes only when each requirement it lists is
   proved as its RFC tags it, so a stand-in or an example test of a
   `[property]` requirement leaves it failing, an `[environment]` requirement
-  passes only by a test where its code runs, and `npm run features:check`
+  is proved only by a test where its code runs, and `npm run features:check`
   proves it; an audit re-runs passing features whose code runs outside
   `npm test`. The product's performance is judged on the commander's Mac,
   where its targets are set and checked, while CI runs the functional tests
@@ -132,7 +132,8 @@ A principle changes only through a new decision that supersedes its source.
 
 - **P12 RFC-lite and test-driven.** A requirement ID (frozen once its RFC
   is Accepted: by the commander's word, delegated to the session commander
-  for compliant RFCs after at most two design reviews), then a failing test,
+  for compliant RFCs after at most two design reviews; an `[environment]` tag
+  added beside its proof tag keeps it), then a failing test,
   then code. Every requirement or decision defining a failure condition
   specifies the action when it triggers, and every planned or backlog item
   carries an explicit target version and no deadline (gates and security
@@ -182,14 +183,14 @@ A principle changes only through a new decision that supersedes its source.
   product's folder ingest ignore macOS `.DS_Store` and `._*` files (ingest
   logs each as skipped, unopened); every test suite runs with git variables
   stripped and a temporary `HOME`, and a leak check fails a run that writes
-  outside them; PRs wait on fast Linux checks and local
+  outside its temporary directories; PRs wait on fast Linux checks and local
   `npm run check`, while macOS and Windows run post-merge or nightly.
   `lefthook` `pre-push` and CI enforce `npm run check` rather than
   turn-end `Stop` hooks, and `session-context` flags missing or stale
   `node_modules` at session start (`npm ci`). Agents run unsandboxed for now;
   they may run `npm run repo:settings` and install and load the generated
-  macOS `launchd` plist for scheduled evals, an install counting once its
-  smoke run passes. Harness settings deny credential
+  macOS `launchd` plist for scheduled evals, an install counting only after
+  its smoke run passes. Harness settings deny credential
   reads and explicitly allow release, repo-admin and PR create/merge actions
   where required, while restrictions are enforced server-side and via
   token/identity RBAC. PR workflows stay read-only (`red-first` posts comments
