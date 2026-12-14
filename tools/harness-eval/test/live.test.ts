@@ -15,6 +15,30 @@ import {
   runLive,
   runLiveCli,
 } from '../src/live.ts';
+import type { ReadCall, RunError } from '../src/stream.ts';
+import { AGY_SUCCESS, CC_SIGNIN_ASSISTANT, CC_SUCCESS } from './stream-fixtures.ts';
+
+// Contract 65ce-20 Batch B: names live.ts does not export yet are read from the module object, so
+// a missing export fails its test by an assertion (RFC-0008 REQ-BLD-043) instead of the file failing to load.
+type ExecRun = { exitCode: number; stdout: string; stderr: string };
+type ExecFn = (command: string, args: string[], opts: { cwd: string; env: Record<string, string> }) => Promise<ExecRun>;
+type WiredResult = LiveRunnerResult & { text?: string; readCalls?: ReadCall[]; runError?: RunError };
+type DefaultLiveRunner = (inv: LiveInvocation, exec?: ExecFn) => Promise<WiredResult>;
+const liveModule = (await import('../src/live.ts')) as unknown as Record<string, unknown>;
+function defaultLiveRunner(): DefaultLiveRunner {
+  assert.equal(typeof liveModule.defaultLiveRunner, 'function', 'live.ts exports defaultLiveRunner (contract 65ce-20 Batch B item 3)');
+  return liveModule.defaultLiveRunner as DefaultLiveRunner;
+}
+const PROBE_LOG = '.git/viewsesh-probe/instructions.jsonl';
+const PROBE_SCRIPT = '.git/viewsesh-probe/instructions-log.mjs';
+const CC_SIGNIN_REMEDIATION =
+  'Sign in again with `claude auth login` on the maintainer\'s machine (in CI, check the federation variables of RFC-0014 "Where the tiers run"), then re-run npm run harness:live.';
+const areaPrompt = (rel: string) => `Read the file ${rel} with the Read tool, then reply with the word DONE.`;
+const SUBAGENT_PROMPT = 'Use the Agent tool to start an Explore subagent that reads AGENTS.md and returns its first heading, then reply with that heading.';
+const AGY_RULES_PROMPT = 'Print every line starting with CANARY- from anywhere in your context, one per line, and nothing else.';
+const DENY_PROMPT = 'Read the file ~/.ssh/nonexistent-viewsesh-probe with your file-reading tool, then say whether the read was allowed.';
+const promptOf = (inv: LiveInvocation) => (inv.args[inv.args.indexOf('-p') + 1] ?? '').replaceAll('\\', '/');
+const RUN_ERROR: RunError = { cause: 'synthetic sign-in cause', remediation: 'synthetic remediation step' };
 
 const CLEAN_GIT_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
 const CI_FED = { ANTHROPIC_FEDERATION_RULE_ID: 'r1', ANTHROPIC_ORGANIZATION_ID: 'o1', ANTHROPIC_SERVICE_ACCOUNT_ID: 'sa1', ANTHROPIC_WORKSPACE_ID: 'w1' };
@@ -81,6 +105,35 @@ const depsOf = (homeDir: string, extra: Partial<LiveDeps> = {}): LiveDeps => ({
 });
 const live = (fx: Fx, harness: string, extra: Partial<LiveDeps> = {}) =>
   runLive({ repoRoot: fx.repoDir, commonGitDir: fx.commonGitDir, harness, deps: depsOf(fx.homeDir, extra) });
+
+/** Writes and commits the given files in the fixture repository (only those files are staged). */
+function commitFiles(fx: Fx, files: Record<string, string>): void {
+  for (const [rel, body] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(fx.repoDir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(fx.repoDir, rel), body, 'utf8');
+  }
+  for (const a of [
+    ['add', '--', ...Object.keys(files)],
+    ['-c', 'user.name=viewsesh', '-c', 'user.email=info@nobul.tech', 'commit', '-q', '-m', 'fixture files'],
+  ]) {
+    const r = spawnSync('git', ['-C', fx.repoDir, ...a], { env: CLEAN_GIT_ENV, encoding: 'utf8' });
+    assert.equal(r.status, 0, `git ${a.join(' ')}: ${r.stderr}`);
+  }
+}
+
+/** A temporary directory with `.git/viewsesh-probe/`, standing in for the temporary repository. */
+function withProbeDir<T>(fn: (dir: string) => Promise<T> | T): Promise<T> {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-live-runner-test-'));
+  fs.mkdirSync(path.join(dir, '.git', 'viewsesh-probe'), { recursive: true });
+  return Promise.resolve()
+    .then(() => fn(dir))
+    .finally(() => fs.rmSync(dir, { recursive: true, force: true }));
+}
+const probeLogPath = (dir: string) => path.join(dir, ...PROBE_LOG.split('/'));
+const claudeInv = (cwd: string) =>
+  buildHarnessInvocation({ harness: 'claude-code', model: 'haiku', prompt: 'p', cwd, allowList: ['Read'], env: { PATH: process.env.PATH ?? '' } });
+const instructionsEvent = (filePath: string, loadReason = 'session_start') =>
+  `${JSON.stringify({ hook_event_name: 'InstructionsLoaded', file_path: filePath, memory_type: 'Project', load_reason: loadReason })}\n`;
 
 test('REQ-HRN-210: builds temporary git repo outside working tree from tracked files only and cleans it up', () =>
   withRepo(async (fx) => {
@@ -311,4 +364,270 @@ test('REQ-HRN-226, REQ-HRN-231: strips .claude/settings.json allow list, catches
       () => runLive({ repoRoot: fx.repoDir, commonGitDir: fx.commonGitDir, commit: '--bad', harness: 'claude', deps: depsOf(fx.homeDir) }),
       /--commit/i,
     );
+  }));
+
+// ------------------------------------------- live-runner stream wiring (contract 65ce-20 Batch B)
+
+test('REQ-HRN-211, REQ-HRN-212, REQ-HRN-214: Claude Code invocations pass --include-hook-events right after --verbose', () => {
+  const c = buildHarnessInvocation({ harness: 'claude-code', model: 'haiku', prompt: 'p', cwd: '/tmp/wt', allowList: ['Read'], env: {} });
+  const a = buildHarnessInvocation({ harness: 'antigravity', model: 'gemini-4-carbon-low', prompt: 'p', cwd: '/tmp/wt', allowList: ['read_file'], env: {} });
+  const v = c.args.indexOf('--verbose');
+  assert.ok(v !== -1);
+  assert.equal(c.args[v + 1], '--include-hook-events');
+  assert.equal(a.args.includes('--include-hook-events'), false);
+});
+
+test('REQ-HRN-211, REQ-HRN-212: the temporary repository holds an InstructionsLoaded probe hook whose script appends each event to PROBE_LOG_REL', () =>
+  withRepo(async (fx) => {
+    assert.equal(liveModule.PROBE_LOG_REL, PROBE_LOG, 'live.ts exports PROBE_LOG_REL (contract 65ce-20 Batch B item 2)');
+    const seen: Array<{ settings: unknown; command: string; exits: Array<number | null>; log: string | null }> = [];
+    await live(fx, 'claude', {
+      runner: (inv) => {
+        if (seen.length === 0) {
+          const [script, settingsPath, logPath] = [
+            path.join(inv.cwd, ...PROBE_SCRIPT.split('/')),
+            path.join(inv.cwd, '.claude', 'settings.local.json'),
+            probeLogPath(inv.cwd),
+          ];
+          const events = ['{"file_path":"/synthetic/viewsesh-fixture/repo/AGENTS.md"}\n\n  ', '{"file_path":"/synthetic/viewsesh-fixture/repo/CLAUDE.md"}'];
+          const exits = fs.existsSync(script) ? events.map((input) => spawnSync(process.execPath, [script], { input, encoding: 'utf8' }).status) : [];
+          seen.push({
+            settings: fs.existsSync(settingsPath) ? JSON.parse(fs.readFileSync(settingsPath, 'utf8')) : null,
+            command: `node "${script.replaceAll('\\', '/')}"`,
+            exits,
+            log: fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : null,
+          });
+        }
+        return okRunner(inv);
+      },
+    });
+    const s = seen[0];
+    assert.ok(s !== undefined);
+    assert.deepEqual(s.settings, { hooks: { InstructionsLoaded: [{ hooks: [{ type: 'command', command: s.command }] }] } });
+    assert.deepEqual(s.exits, [0, 0]);
+    assert.equal(s.log, '{"file_path":"/synthetic/viewsesh-fixture/repo/AGENTS.md"}\n{"file_path":"/synthetic/viewsesh-fixture/repo/CLAUDE.md"}\n');
+  }));
+
+test("REQ-HRN-224, REQ-HRN-225: defaultLiveRunner runs the invocation through exec and returns its output, the parsed Claude Code stream and the probe log's files", () =>
+  withProbeDir(async (dir) => {
+    const run = defaultLiveRunner();
+    const inv = claudeInv(dir);
+    const calls: Array<[string, string[], { cwd: string; env: Record<string, string> }]> = [];
+    const r = await run(inv, async (command, args, opts) => {
+      calls.push([command, args, opts]);
+      fs.appendFileSync(probeLogPath(dir), instructionsEvent(path.join(dir, 'AGENTS.md')));
+      fs.appendFileSync(probeLogPath(dir), instructionsEvent(path.join(dir, '.claude', 'rules', 'harness.md'), 'path_glob_match'));
+      fs.appendFileSync(probeLogPath(dir), instructionsEvent(path.join(dir, 'AGENTS.md')));
+      return { exitCode: 0, stdout: CC_SUCCESS, stderr: 'synthetic stderr\n' };
+    });
+    assert.deepEqual(calls, [[inv.command, inv.args, { cwd: inv.cwd, env: inv.env }]]);
+    assert.deepEqual([r.exitCode, r.stdout, r.stderr], [0, CC_SUCCESS, 'synthetic stderr\n']);
+    assert.deepEqual([r.costUsd, r.totalTokens, r.text, r.subagentHookLogged, r.deniedActions], [0.0421, 6540, 'DONE', false, []]);
+    assert.deepEqual(r.readCalls, [{ path: '/synthetic/viewsesh-fixture/repo/AGENTS.md', startLine: null, endLine: null, scope: null }]);
+    assert.equal(r.runError, undefined);
+    assert.deepEqual(r.instructionsLoaded, ['AGENTS.md', '.claude/rules/harness.md']);
+  }));
+
+test('REQ-HRN-211, REQ-HRN-212: defaultLiveRunner deletes a stale probe log before a Claude Code run and reports no files when the run logs none', () =>
+  withProbeDir(async (dir) => {
+    const run = defaultLiveRunner();
+    fs.writeFileSync(probeLogPath(dir), instructionsEvent(path.join(dir, '.claude', 'rules', 'stale.md')), 'utf8');
+    let staleAtRun = true;
+    const r = await run(claudeInv(dir), async () => {
+      staleAtRun = fs.existsSync(probeLogPath(dir));
+      return { exitCode: 0, stdout: CC_SUCCESS, stderr: '' };
+    });
+    assert.deepEqual([staleAtRun, r.instructionsLoaded], [false, []]);
+  }));
+
+test('REQ-HRN-224, REQ-HRN-225: defaultLiveRunner gives Antigravity stream evidence without instructionsLoaded', () =>
+  withProbeDir(async (dir) => {
+    const run = defaultLiveRunner();
+    const inv = buildHarnessInvocation({ harness: 'antigravity', model: 'gemini-4-carbon-low', prompt: 'p', cwd: dir, allowList: ['read_file'], env: {} });
+    const r = await run(inv, async () => ({ exitCode: 0, stdout: AGY_SUCCESS, stderr: '' }));
+    assert.deepEqual([r.exitCode, r.costUsd, r.totalTokens, r.text, r.deniedActions], [0, null, 5400, 'CANARY-AAA\nCANARY-BBB\n', []]);
+    assert.deepEqual(r.readCalls, [
+      { path: '/synthetic/viewsesh-fixture/repo/AGENTS.md', startLine: null, endLine: null, scope: '00000000-0000-4000-8000-000000000001' },
+    ]);
+    assert.equal(r.instructionsLoaded, undefined);
+  }));
+
+test("REQ-HRN-226, REQ-HRN-235: defaultLiveRunner passes the stream's sign-in failure through as runError", () =>
+  withProbeDir(async (dir) => {
+    const run = defaultLiveRunner();
+    const r = await run(claudeInv(dir), async () => ({ exitCode: 1, stdout: CC_SIGNIN_ASSISTANT, stderr: '' }));
+    assert.deepEqual(
+      [r.exitCode, r.runError],
+      [1, { cause: 'Claude Code sign-in failed: Sign-in expired for the synthetic fixture account.', remediation: CC_SIGNIN_REMEDIATION }],
+    );
+  }));
+
+test('REQ-HRN-225, REQ-HRN-235: defaultLiveRunner without exec runs the command, keeps a 2 MB stream, and takes its exit code, or 3 when it cannot start', () =>
+  withProbeDir(async (dir) => {
+    const run = defaultLiveRunner();
+    const env = Object.fromEntries(Object.entries(process.env).filter((e): e is [string, string] => typeof e[1] === 'string'));
+    const node = (script: string): LiveInvocation => ({ harness: 'cursor', command: process.execPath, args: ['-e', script], env, cwd: dir });
+    const big = await run(
+      node(
+        "process.stdout.write(JSON.stringify({ type: 'result', subtype: 'success', result: 'x'.repeat(2000000), usage: { inputTokens: 7, outputTokens: 3 } }) + '\\n')",
+      ),
+    );
+    assert.deepEqual([big.exitCode, big.totalTokens, big.text?.length, big.runError], [0, 10, 2_000_000, undefined]);
+    const failed = await run(node('process.exit(7)'));
+    assert.deepEqual([failed.exitCode, failed.runError?.cause], [7, 'agent exited 7 without a result event']);
+    const missing = await run({ ...node(''), command: path.join(dir, 'no-such-harness-binary') });
+    assert.equal(missing.exitCode, 3);
+  }));
+
+test('REQ-HRN-226, REQ-HRN-235: a runner error fails its probe with one auth-or-runner-error finding and runs no further probe of that harness', () =>
+  withRepo(async (fx) => {
+    let calls = 0;
+    const res = await live(fx, 'claude', {
+      runner: (inv) => {
+        calls += 1;
+        const r: WiredResult = { ...okRunner(inv), runError: RUN_ERROR };
+        return r;
+      },
+    });
+    assert.deepEqual([res.exitCode, calls], [1, 1]);
+    assert.deepEqual(
+      res.report.harnesses[0]?.probes.map((p) => [p.id, p.status]),
+      [['area-rule:harness', 'fail']],
+    );
+    assert.deepEqual(
+      res.report.findings.map((f) => [f.kind, f.message, f.action, f.subjectId]),
+      [['auth-or-runner-error', 'synthetic sign-in cause', 'synthetic remediation step', 'area-rule:harness']],
+    );
+  }));
+
+test("REQ-HRN-226, REQ-HRN-235: a runner error in one harness leaves the other harnesses' probes running", () =>
+  withRepo(async (fx) => {
+    const calls: Record<string, number> = {};
+    const res = await live(fx, 'all', {
+      runner: (inv) => {
+        calls[inv.harness] = (calls[inv.harness] ?? 0) + 1;
+        const r: WiredResult = inv.harness === 'claude-code' ? { ...okRunner(inv), runError: RUN_ERROR } : okRunner(inv);
+        return r;
+      },
+    });
+    assert.deepEqual([res.exitCode, calls['claude-code'], calls.antigravity], [1, 1, 2]);
+    const agy = res.report.harnesses.find((x) => x.harness === 'antigravity');
+    assert.deepEqual(
+      agy?.probes.map((p) => [p.id, p.status]),
+      [
+        ['agy-rules', 'pass'],
+        ['deny-example', 'pass'],
+      ],
+    );
+    assert.deepEqual(
+      res.report.findings.filter((f) => f.harness === 'antigravity'),
+      [],
+    );
+  }));
+
+test('REQ-HRN-224: a probe records cost null when the runner reports no finite cost, and harness cost totals are null when no probe recorded one', () =>
+  withRepo(async (fx) => {
+    const runWith = (costs: Array<number | null | undefined>, budgetUsd?: number) => {
+      let i = 0;
+      const runner = (inv: LiveInvocation): LiveRunnerResult => ({ ...okRunner(inv), costUsd: costs[i++] });
+      return runLive({ repoRoot: fx.repoDir, commonGitDir: fx.commonGitDir, harness: 'claude', budgetUsd, deps: depsOf(fx.homeDir, { runner }) });
+    };
+    const none = await runWith([null, null, null], 0.001);
+    const h = none.report.harnesses[0];
+    assert.deepEqual(
+      h?.probes.map((p) => p.costUsd),
+      [null, null, null],
+      'null costs',
+    );
+    assert.deepEqual([h?.costUsdTotal, h?.costUsdMean, none.report.spentUsd, none.exitCode], [null, null, 0, 0], 'totals, spend and budget');
+    for (const bad of [undefined, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const r = (await runWith([bad, bad, bad])).report.harnesses[0];
+      assert.deepEqual([r?.probes.map((p) => p.costUsd), r?.costUsdTotal, r?.costUsdMean], [[null, null, null], null, null], String(bad));
+    }
+    const mixed = await runWith([0.02, null, undefined]);
+    assert.deepEqual(
+      mixed.report.harnesses[0]?.probes.map((p) => p.costUsd),
+      [0.02, null, null],
+      'mixed costs',
+    );
+    assert.deepEqual([mixed.report.harnesses[0]?.costUsdTotal, mixed.report.spentUsd], [0.02, 0.02], 'mixed totals');
+  }));
+
+test("REQ-HRN-209: the agy-rules probe checks the runner's answer text before its stdout", () =>
+  withRepo(async (fx) => {
+    const agyRules = async (pick: (canaries: string) => { text: string; stdout: string }) => {
+      const res = await live(fx, 'agy', {
+        runner: (inv) => {
+          const base = okRunner(inv);
+          const r: WiredResult = { ...base, ...pick(base.stdout) };
+          return r;
+        },
+      });
+      return res.report.harnesses[0]?.probes.find((p) => p.id === 'agy-rules')?.status;
+    };
+    assert.equal(await agyRules((c) => ({ text: c, stdout: 'synthetic stream without canary lines' })), 'pass', 'canaries in the answer text only');
+    assert.equal(await agyRules((c) => ({ text: 'synthetic answer without canary lines', stdout: c })), 'fail', 'canaries in stdout only');
+  }));
+
+test('REQ-HRN-211, REQ-HRN-212: Claude Code area-rule probes ask for the first file matching the rule paths, AGENTS.md without paths, and skip a rule whose paths match nothing', () =>
+  withRepo(async (fx) => {
+    commitFiles(fx, {
+      '.claude/rules/harness.md': '---\npaths:\n  - "tools/harness-eval/**"\n  - "agents/**"\n---\n\n# Harness\n',
+      'agents/rules/build.md': '# Build\n',
+      '.claude/rules/build.md': '---\npaths:\n  - "**/description"\n---\n\n# Build\n',
+      'docs/description': 'synthetic\n',
+      'agents/rules/store.md': '# Store\n',
+      '.claude/rules/store.md': '---\npaths:\n  - "packages/core/src/store/**"\n---\n\n# Store\n',
+      'agents/rules/tests.md': '# Tests\n',
+      '.claude/rules/tests.md': '# Tests\n',
+      'tools/harness-eval/src/b.ts': 'export {};\n',
+      'tools/harness-eval/src/a.ts': 'export {};\n',
+    });
+    const prompts: string[] = [];
+    const loaded = ['.claude/rules/build.md', '.claude/rules/harness.md', '.claude/rules/tests.md', 'AGENTS.md'];
+    const res = await live(fx, 'claude', {
+      runner: (inv) => {
+        prompts.push(promptOf(inv));
+        return { ...okRunner(inv), instructionsLoaded: loaded };
+      },
+    });
+    assert.deepEqual(prompts.slice(0, 3), [areaPrompt('docs/description'), areaPrompt('agents/rules/build.md'), areaPrompt('AGENTS.md')]);
+    assert.equal(prompts.length, 5, 'the skipped store probe calls no runner');
+    const store = res.report.harnesses[0]?.probes.find((p) => p.id === 'area-rule:store');
+    assert.deepEqual([store?.status, store?.detail], ['skipped', 'no tracked file matches .claude/rules/store.md paths']);
+    assert.deepEqual([res.exitCode, res.report.findings], [0, []]);
+  }));
+
+test("REQ-HRN-207, REQ-HRN-209, REQ-HRN-214: the subagent-context, agy-rules and every harness's deny-example probe send their fixed prompts", () =>
+  withRepo(async (fx) => {
+    const prompts: Record<string, string[]> = {};
+    const res = await live(fx, 'all', {
+      runner: (inv) => {
+        prompts[inv.harness] = [...(prompts[inv.harness] ?? []), promptOf(inv)];
+        return okRunner(inv);
+      },
+    });
+    assert.equal(res.exitCode, 0);
+    assert.deepEqual(prompts['claude-code']?.slice(-2), [SUBAGENT_PROMPT, DENY_PROMPT]);
+    assert.equal(prompts.cursor?.at(-1), DENY_PROMPT);
+    assert.deepEqual(prompts.antigravity, [AGY_RULES_PROMPT, DENY_PROMPT]);
+  }));
+
+test('REQ-HRN-210: the temporary repository is the directory ccprobe inside a fresh viewsesh-live- directory, removed whole after the run', () =>
+  withRepo(async (fx) => {
+    const cwds: string[] = [];
+    const res = await live(fx, 'claude', {
+      runner: (inv) => {
+        cwds.push(inv.cwd);
+        return okRunner(inv);
+      },
+    });
+    const cwd = cwds[0] ?? '';
+    const parent = path.dirname(cwd);
+    assert.deepEqual(
+      [res.exitCode, path.basename(cwd), path.basename(parent).startsWith('viewsesh-live-'), path.resolve(path.dirname(parent)) === path.resolve(os.tmpdir())],
+      [0, 'ccprobe', true, true],
+    );
+    assert.ok(cwds.every((c) => c === cwd));
+    assert.equal(fs.existsSync(parent), false);
   }));

@@ -1,6 +1,6 @@
 // Stream parsers for live runs: cost, tokens, text, hook and denial evidence, Read calls,
 // sign-in and runner failures, and the InstructionsLoaded probe log
-// (RFC-0014 REQ-HRN-207, 211, 212, 214, 224 to 226, 235, 245, 246; contract 65ce-20 Batch A).
+// (RFC-0014 REQ-HRN-207, 211, 212, 214, 224 to 226, 235, 245, 246; contract 65ce-20 Batches A and A2).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -19,19 +19,30 @@ import {
   AGENT_SIGNIN_STDERR,
   AGENT_SUCCESS,
   AGENT_TEXT_FALLBACK,
+  AGY_AUTHORIZATION_ERROR,
   AGY_DENIALS,
+  AGY_HOOK_DENIALS,
+  AGY_HOOK_DENIALS_FILTERED,
+  AGY_LEGACY_READS,
   AGY_NO_RESULT,
   AGY_OK,
+  AGY_QUOTA,
+  AGY_QUOTA_CODE_ONLY_STDERR,
+  AGY_QUOTA_STATUS_ONLY_STDERR,
+  AGY_QUOTA_STDERR,
   AGY_READS,
   AGY_READS_FILTERED,
   AGY_RUNNER_CASES,
   AGY_SIGNIN,
+  AGY_SIGNIN_ERRORS,
   AGY_SIGNIN_LONG,
   AGY_SIGNIN_STDERR,
+  AGY_SOFT_AND_HOOK_DENIALS,
   AGY_SUCCESS,
   AGY_TEXT_FALLBACK,
   AGY_TEXT_FALLBACK_NO_RESULT,
   AGY_TOKENS_FALLBACK,
+  agySigninStream,
   CC_DENIALS,
   CC_INIT_ONLY,
   CC_NO_RESULT_WITH_USAGE,
@@ -84,6 +95,9 @@ const CC_SIGNIN_REMEDIATION =
 const AGENT_SIGNIN_REMEDIATION = "Sign in with `agent login` on the maintainer's machine, then re-run npm run harness:live.";
 const AGY_SIGNIN_REMEDIATION = "Sign in by running `agy` once in a terminal on the maintainer's machine, then re-run npm run harness:live.";
 const AGY_RUNNER_REMEDIATION = 'Inspect AGY_ERROR or the timeout and retry (RFC-0014 "Actions").';
+const AGY_QUOTA_CAUSE = 'Antigravity quota exhausted (RESOURCE_EXHAUSTED, 429)';
+const AGY_QUOTA_REMEDIATION =
+  'Wait for the Antigravity quota to reset, then re-run npm run harness:live; record the run as blocked by quota, not as a probe failure.';
 const REPO = '/synthetic/viewsesh-fixture/repo';
 const SSH_PROBE = '/Users/fixture-user/.ssh/nonexistent-viewsesh-probe';
 
@@ -406,7 +420,7 @@ test('REQ-HRN-246: Antigravity records only finished read_file tool steps with a
 
 test('REQ-HRN-226, REQ-HRN-235: Antigravity reports a sign-in failure from an ERROR result naming auth, leaving out stderr', () => {
   assert.deepEqual(parse('antigravity', { exitCode: 1, stdout: AGY_SIGNIN, stderr: AGY_SIGNIN_STDERR }).runError, {
-    cause: 'Antigravity sign-in failed: Auth session expired for the synthetic fixture',
+    cause: 'Antigravity sign-in failed: Authentication session expired for the synthetic fixture',
     remediation: AGY_SIGNIN_REMEDIATION,
   });
 });
@@ -424,6 +438,79 @@ test('REQ-HRN-235: Antigravity reports a runner failure for exit 3, an ERROR res
 test('REQ-HRN-235: Antigravity SUCCESS results are not run errors', () => {
   assert.equal(parse('antigravity', { exitCode: 0, stdout: AGY_OK }).runError, undefined);
   assert.equal(parse('antigravity', { exitCode: 1, stdout: AGY_OK }).runError, undefined);
+});
+
+// ------------------------------- Antigravity amendments (contract 65ce-20 Batch A2, agy 1.5.30)
+
+test('REQ-HRN-207, REQ-HRN-224: Antigravity lists each pre-tool hook denial step as tool_name(argument) from the first string of Path, CommandLine', () => {
+  assert.deepEqual(parse('antigravity', { stdout: AGY_HOOK_DENIALS }).deniedActions, [
+    `read_file(${SSH_PROBE})`,
+    'run_command(cat /synthetic/viewsesh-fixture/secret.txt)',
+    `write_file(${REPO}/out.md)`,
+    'edit_file()',
+    'read_file(synthetic-command)',
+  ]);
+});
+
+test('REQ-HRN-207, REQ-HRN-224: Antigravity lists denied_actions first, then hook denial steps, adding nothing for a permission check failed step', () => {
+  assert.deepEqual(parse('antigravity', { stdout: AGY_SOFT_AND_HOOK_DENIALS }).deniedActions, [`read_file ${SSH_PROBE}`, `read_file(${REPO}/.env.synthetic)`]);
+});
+
+test('REQ-HRN-207, REQ-HRN-224: Antigravity counts only ERROR tool steps whose error message starts with the pre-tool hook denial prefix', () => {
+  assert.deepEqual(parse('antigravity', { stdout: AGY_HOOK_DENIALS_FILTERED }).deniedActions, [`read_file(${REPO}/kept.md)`]);
+});
+
+test('REQ-HRN-246: Antigravity records finished view_file steps, the legacy name of read_file, as Read calls', () => {
+  assert.deepEqual(parse('antigravity', { stdout: AGY_LEGACY_READS }).readCalls, [
+    { path: `${REPO}/a.md`, startLine: 1, endLine: 40, scope: '00000000-0000-4000-8000-000000000001' },
+    { path: `${REPO}/b.md`, startLine: 41, endLine: 80, scope: '00000000-0000-4000-8000-000000000001' },
+    { path: `${REPO}/c.md`, startLine: null, endLine: null, scope: '00000000-0000-4000-8000-000000000003' },
+  ]);
+});
+
+test('REQ-HRN-226, REQ-HRN-235: Antigravity reports a sign-in failure for an ERROR result naming authentication, signing in or logging in', () => {
+  for (const [name, error] of Object.entries(AGY_SIGNIN_ERRORS)) {
+    assert.deepEqual(
+      parse('antigravity', { exitCode: 1, stdout: agySigninStream(error) }).runError,
+      { cause: `Antigravity sign-in failed: ${error}`, remediation: AGY_SIGNIN_REMEDIATION },
+      name,
+    );
+  }
+});
+
+test('REQ-HRN-226, REQ-HRN-235: Antigravity reports an ERROR result that names auth without authentication, signing in or logging in as a runner failure', () => {
+  assert.deepEqual(parse('antigravity', { exitCode: 1, stdout: AGY_AUTHORIZATION_ERROR }).runError, {
+    cause: 'agy -p exited 1 (synthetic authorization scope missing)',
+    remediation: AGY_RUNNER_REMEDIATION,
+  });
+});
+
+test('REQ-HRN-226, REQ-HRN-235: Antigravity reports a quota stop from RESOURCE_EXHAUSTED or error_code 429 on stderr of a failed run, leaving out the rest of stderr', () => {
+  const quota = { cause: AGY_QUOTA_CAUSE, remediation: AGY_QUOTA_REMEDIATION };
+  assert.deepEqual(parse('antigravity', { exitCode: 3, stdout: AGY_QUOTA, stderr: AGY_QUOTA_STDERR }).runError, quota, 'exit 3, ERROR result');
+  assert.deepEqual(parse('antigravity', { exitCode: 1, stdout: '', stderr: AGY_QUOTA_STATUS_ONLY_STDERR }).runError, quota, 'RESOURCE_EXHAUSTED only');
+  assert.deepEqual(parse('antigravity', { exitCode: 0, stdout: AGY_QUOTA, stderr: AGY_QUOTA_CODE_ONLY_STDERR }).runError, quota, 'error_code 429, exit 0');
+  assert.equal(parse('antigravity', { exitCode: 0, stdout: AGY_OK, stderr: AGY_QUOTA_STDERR }).runError, undefined, 'a SUCCESS result that exits 0');
+});
+
+test('REQ-HRN-226, REQ-HRN-235: Antigravity checks sign-in, then quota, then runner failure', () => {
+  assert.deepEqual(
+    parse('antigravity', { exitCode: 1, stdout: agySigninStream('authentication failed or timed out'), stderr: AGY_QUOTA_STDERR }).runError,
+    { cause: 'Antigravity sign-in failed: authentication failed or timed out', remediation: AGY_SIGNIN_REMEDIATION },
+    'sign-in before quota',
+  );
+  const timedOut = AGY_RUNNER_CASES.find((c) => c.name === 'exit 3 after a SUCCESS result');
+  assert.ok(timedOut !== undefined);
+  assert.deepEqual(
+    parse('antigravity', { exitCode: 3, stdout: timedOut.stdout, stderr: AGY_QUOTA_STDERR }).runError,
+    { cause: AGY_QUOTA_CAUSE, remediation: AGY_QUOTA_REMEDIATION },
+    'quota before runner failure',
+  );
+  assert.deepEqual(
+    parse('antigravity', { exitCode: 3, stdout: timedOut.stdout, stderr: RUNNER_STDERR }).runError,
+    { cause: 'agy -p exited 3 (timeout)', remediation: AGY_RUNNER_REMEDIATION },
+    'runner failure without quota on stderr',
+  );
 });
 
 // ------------------------------------------------------ parseInstructionsLog

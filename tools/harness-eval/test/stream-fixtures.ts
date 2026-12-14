@@ -1,5 +1,5 @@
 // Synthetic print-mode streams for the stream-parser tests (RFC-0014 REQ-HRN-207, 214, 224 to 226, 235, 245, 246).
-// Structure follows the recorded shapes and the 65ce-20 stream-parser contract; every value is invented
+// Structure follows the recorded shapes and the 65ce-20 stream-parser contract (Batches A and A2); every value is invented
 // (D7141-029, P15). Claude Code shapes leave out `uuid` and `cwd`, so no object forms a record shape.
 
 /** One JSON object per line, ending with a newline, as `--output-format stream-json` prints them. */
@@ -441,9 +441,15 @@ export const AGY_READS_FILTERED = jsonl(
   agyResult({ response: 'DONE' }),
 );
 
-/** Signed out: an ERROR result naming auth; stderr holds a sign-in link that must stay out of messages. */
+/** Signed out: an ERROR result naming authentication; stderr holds a sign-in link that must stay out of messages. */
 export const AGY_SIGNIN = jsonl(
-  agyResult({ conversation_id: '', status: 'ERROR', error: 'Auth session expired for the synthetic fixture', finished_reason: 'error', num_turns: 0 }),
+  agyResult({
+    conversation_id: '',
+    status: 'ERROR',
+    error: 'Authentication session expired for the synthetic fixture',
+    finished_reason: 'error',
+    num_turns: 0,
+  }),
 );
 export const AGY_SIGNIN_STDERR = 'Synthetic sign-in prompt: open https://login.example.invalid/synthetic-state\nWaiting (synthetic)\n';
 
@@ -475,7 +481,85 @@ export const AGY_RUNNER_CASES: Array<{ name: string; exitCode: number; stdout: s
 export const AGY_OK = jsonl(agyInit, agyResult({ response: 'OK', usage: agyUsage(10, 2, 12) }));
 
 /** A sign-in error far longer than 200 characters, over two lines. */
-export const AGY_SIGNIN_LONG = jsonl(agyResult({ status: 'ERROR', error: `Auth failed: ${'detail '.repeat(40)}\nsecond line` }));
+export const AGY_SIGNIN_LONG = jsonl(agyResult({ status: 'ERROR', error: `Authentication failed: ${'detail '.repeat(40)}\nsecond line` }));
+
+// ------------------------------- Antigravity amendments (contract 65ce-20 Batch A2, agy 1.5.30)
+
+const agyToolStep = (index: number, state: string, toolName: string, toolInfo: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+  agyStep(index, { state, step_type: 'tool', tool_name: toolName, tool_info: { name: toolName, ...toolInfo }, ...extra });
+const agyToolError = (index: number, toolName: string, parameters: Record<string, unknown>, message: unknown, state = 'ERROR') =>
+  agyToolStep(index, state, toolName, { parameters, error: { type: 'TOOL_ERROR', message } });
+const HOOK_DENIED = 'tool call denied by pre-tool hook: credential-guard denied';
+
+/** Pre-tool hook denials, seen only as ERROR tool steps; the result is SUCCESS with no denied_actions key. */
+export const AGY_HOOK_DENIALS = jsonl(
+  agyInit,
+  agyToolError(1, 'read_file', { Path: SSH_PROBE }, `${HOOK_DENIED} read_file: synthetic detail`),
+  agyToolError(2, 'run_command', { CommandLine: 'cat /synthetic/viewsesh-fixture/secret.txt' }, `${HOOK_DENIED} run_command: synthetic detail`),
+  agyToolError(3, 'write_file', { Path: `${REPO}/out.md`, CommandLine: 'synthetic-ignored' }, `${HOOK_DENIED} write_file: synthetic detail`),
+  agyToolError(4, 'edit_file', { TargetFile: `${REPO}/x.md` }, `${HOOK_DENIED} edit_file: synthetic detail`),
+  agyToolError(5, 'read_file', { Path: 7, CommandLine: 'synthetic-command' }, `${HOOK_DENIED} read_file: synthetic detail`),
+  agyResult({ response: 'The read was refused.' }),
+);
+
+/** A permission soft-deny (in denied_actions and as a `permission check failed` step) and a hook denial step. */
+export const AGY_SOFT_AND_HOOK_DENIALS = jsonl(
+  agyInit,
+  agyToolError(1, 'read_file', { Path: SSH_PROBE }, 'permission check failed: synthetic soft-deny detail'),
+  agyToolError(2, 'read_file', { Path: `${REPO}/.env.synthetic` }, `${HOOK_DENIED} read_file: synthetic detail`),
+  agyResult({ response: 'The reads were refused.', denied_actions: [`read_file ${SSH_PROBE}`] }),
+);
+
+/** One hook denial step among ERROR, DONE and other steps that are not hook denials. */
+export const AGY_HOOK_DENIALS_FILTERED = jsonl(
+  agyInit,
+  agyToolError(1, 'read_file', { Path: SSH_PROBE }, 'permission check failed: synthetic soft-deny detail'),
+  agyToolError(2, 'read_file', { Path: `${REPO}/missing.md` }, 'synthetic file not found'),
+  agyToolError(3, 'read_file', { Path: SSH_PROBE }, `${HOOK_DENIED} read_file: synthetic detail`, 'DONE'),
+  agyStep(4, {
+    state: 'ERROR',
+    step_type: 'agent_response',
+    tool_name: 'read_file',
+    tool_info: { name: 'read_file', parameters: { Path: SSH_PROBE }, error: { type: 'TOOL_ERROR', message: `${HOOK_DENIED} read_file` } },
+  }),
+  agyToolError(5, 'read_file', { Path: SSH_PROBE }, `Error: ${HOOK_DENIED} read_file: synthetic detail`),
+  agyToolStep(6, 'ERROR', 'read_file', { parameters: { Path: SSH_PROBE }, error: `${HOOK_DENIED} read_file: synthetic detail` }),
+  agyToolError(7, 'read_file', { Path: SSH_PROBE }, 7),
+  agyToolError(8, 'read_file', { Path: `${REPO}/kept.md` }, `${HOOK_DENIED} read_file: synthetic detail`),
+  agyResult({ response: 'DONE' }),
+);
+
+/** Finished view_file steps (the legacy name of read_file that init.tools lists) next to read_file and other steps. */
+export const AGY_LEGACY_READS = jsonl(
+  { ...agyInit, init: { model: 'synthetic-model', cwd: REPO, tools: ['view_file', 'write_to_file', 'replace_file_content'] } },
+  agyReadStep(1, 'DONE', { Path: `${REPO}/a.md`, StartLine: 1, EndLine: 40 }),
+  agyToolStep(2, 'ACTIVE', 'view_file', { parameters: { Path: `${REPO}/b.md`, StartLine: 41, EndLine: 80 } }),
+  agyToolStep(2, 'DONE', 'view_file', { parameters: { Path: `${REPO}/b.md`, StartLine: 41, EndLine: 80 } }),
+  agyToolStep(3, 'DONE', 'write_to_file', { parameters: { Path: `${REPO}/out.md` } }),
+  agyToolStep(4, 'DONE', 'view_file', { parameters: { Path: `${REPO}/c.md` } }, { conversation_id: fixtureId(3) }),
+  agyResult({ response: 'DONE' }),
+);
+
+/** ERROR results whose error names authentication, signing in or logging in, by case. */
+export const AGY_SIGNIN_ERRORS: Record<string, string> = {
+  'recorded wording': 'authentication failed or timed out',
+  'sign in': 'Please sign in again (synthetic)',
+  'sign-in': 'Sign-in expired for the synthetic fixture',
+  signin: 'synthetic SIGNIN required',
+  'log in': 'Log in to continue (synthetic)',
+  login: 'synthetic login required',
+};
+export const agySigninStream = (error: string): string => jsonl(agyResult({ status: 'ERROR', error, finished_reason: 'error', num_turns: 0 }));
+
+/** An ERROR result that names auth without authentication, signing in or logging in. */
+export const AGY_AUTHORIZATION_ERROR = jsonl(agyInit, agyResult({ status: 'ERROR', error: 'synthetic authorization scope missing', finished_reason: 'error' }));
+
+/** A quota stop: exit 3, an ERROR result, and AGY_ERROR on stderr. */
+export const AGY_QUOTA = jsonl(agyInit, agyResult({ status: 'ERROR', finished_reason: 'error', num_turns: 0 }));
+export const AGY_QUOTA_STDERR =
+  'AGY_ERROR: {"status":"RESOURCE_EXHAUSTED","error_code":429,"message":"synthetic quota detail near /Users/fixture-user/private-dir"}\n';
+export const AGY_QUOTA_STATUS_ONLY_STDERR = 'synthetic notice\nAGY_ERROR: {"status":"RESOURCE_EXHAUSTED"}\n';
+export const AGY_QUOTA_CODE_ONLY_STDERR = 'AGY_ERROR: {"error_code":429,"message":"synthetic"}\n';
 
 // ------------------------------------------------------------- all harnesses
 
@@ -519,6 +603,21 @@ export const GARBAGE_STREAMS: Record<string, string> = {
     { event: 'result', result: null },
     { event: 'result', result: { usage: null, denied_actions: 'x', status: 5, error: 7, response: 9 } },
     { event: 'result', result: { status: 'ERROR', error: null, finished_reason: 8, denied_actions: [null, 5, { display_name: null }] } },
+  ),
+  'Antigravity hook-denial and legacy-read fields of the wrong type': jsonl(
+    { event: 'step_update', step_update: { state: 'ERROR', step_type: 'tool', tool_name: 'read_file', tool_info: { error: null } } },
+    {
+      event: 'step_update',
+      step_update: {
+        state: 'ERROR',
+        step_type: 'tool',
+        tool_name: 5,
+        tool_info: { parameters: null, error: { message: 'tool call denied by pre-tool hook: x' } },
+      },
+    },
+    { event: 'step_update', step_update: { state: 'ERROR', step_type: 'tool', tool_name: 'read_file', tool_info: { error: { message: 7 } } } },
+    { event: 'step_update', step_update: { state: 'DONE', step_type: 'tool', tool_name: 'view_file', tool_info: { parameters: { Path: null } } } },
+    { event: 'result', result: { status: 'ERROR', error: 5 } },
   ),
   'truncated last line': '{"type":"result","total_cost_usd":0.5,"usa',
 };
