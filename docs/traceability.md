@@ -17,7 +17,7 @@ Generated from `rfcs/` and repository test files.
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 78 | 15 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 119 | 81 | 38 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 125 | 87 | 38 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 33 | 2 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
@@ -113,6 +113,12 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-137 | 0008 | `tools/features/test/features-check.test.ts`, `tools/trace/test/trace.test.ts` |
 | REQ-BLD-138 | 0008 | `tools/features/test/features-check.test.ts` |
 | REQ-BLD-139 | 0008 | `tools/features/test/features-check.test.ts` |
+| REQ-BLD-180 | 0008 | `tools/repo-check/test/macos-metadata.test.ts` |
+| REQ-BLD-181 | 0008 | `tools/repo-check/test/macos-metadata.test.ts` |
+| REQ-BLD-182 | 0008 | `tools/repo-check/test/integration/npm-pack-metadata.test.ts` |
+| REQ-BLD-183 | 0008 | `fixtures/synthetic/generators/test/macos-metadata.test.ts` |
+| REQ-BLD-184 | 0008 | `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/macos-metadata.test.ts`, `tools/trace/test/macos-metadata.test.ts` |
+| REQ-BLD-185 | 0008 | `tools/repo-check/test/integration/macos-metadata-commands.test.ts` |
 | REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-004 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-005 | 0001 | `packages/cli/test/cli.test.ts` |
@@ -320,10 +326,10 @@ Generated from `rfcs/` and repository test files.
 | REQ-ING-009 | 0003 | `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-010 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-011 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/ingest-record-properties.test.ts` |
-| REQ-ING-012 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
-| REQ-ING-013 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-012 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/conformance/adapters.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-ING-013 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/conformance/adapters.test.ts`, `packages/core/test/ingest-identity-properties.test.ts` |
 | REQ-ING-014 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
-| REQ-ING-015 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/router.test.ts` |
+| REQ-ING-015 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/conformance/adapters.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/router.test.ts` |
 | REQ-ING-016 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/integration/oracle.test.ts`, `packages/cli/test/cli-verify-blobs.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/verify-native-blobs.test.ts` |
 | REQ-ING-017 | 0003 | `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/cli/test/cli-verify-blobs.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/verify-native-blobs.test.ts` |
 | REQ-ING-018 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
@@ -331,15 +337,15 @@ Generated from `rfcs/` and repository test files.
 | REQ-ING-020 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/codex-adapter.test.ts` |
 | REQ-ING-022 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/router.test.ts` |
 | REQ-ING-023 | 0003 | `packages/core/test/router.test.ts` |
-| REQ-ING-024 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-ING-024 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/conformance/adapters.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-025 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-026 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/ingest-record-properties.test.ts` |
 | REQ-ING-027 | 0003 | `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-028 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/ingest-record-properties.test.ts` |
 | REQ-ING-029 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-030 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
-| REQ-ING-031 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
-| REQ-ING-032 | 0003 | `packages/core/test/claude-code-adapter.test.ts` |
+| REQ-ING-031 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/conformance/adapters.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-ING-032 | 0003 | `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/ingest-identity-properties.test.ts` |
 | REQ-ING-033 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-034 | 0003 | `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-035 | 0003 | `packages/core/test/antigravity-adapter.test.ts` |

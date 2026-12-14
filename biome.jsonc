@@ -46,7 +46,11 @@
       "!**/.viewsesh",
       "!**/.viewsesh-dev",
       "!**/.tools",
-      "!**/.vite"
+      "!**/.vite",
+      // macOS metadata files, last so no include above brings one back
+      // (D65ce-036, RFC-0008 REQ-BLD-185).
+      "!**/._*",
+      "!**/.DS_Store"
     ]
   },
   // Settings measured against the code before the first format: two-space

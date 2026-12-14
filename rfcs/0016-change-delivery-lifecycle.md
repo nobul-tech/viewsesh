@@ -19,7 +19,7 @@ Versions:
   citation, "session RFI 65ce-10"). Compliance check 65ce-12-1-6 round 1
   (fixed): REQ-DLV-071 and 072 name the author's remedy; REQ-DLV-044
   cites the ruling made under D65ce-034; RFC-0021 linked; RFC-0008's
-  amendment renumbered v1.24 after merging `main`; owners named for the
+  amendment renumbered v1.25 after merging `main`; owners named for the
   `compliance-verifier.md` and `agentic-development.md` follow-ups.
   Compliance check round 2: RFC-0015 REQ-PRC-018 stays binding and
   unmarked until the pull request that accepts this RFC marks it
@@ -787,7 +787,7 @@ requirement, such as documentation or RFC text, skips steps 2 and 3
 | 65ce-7-6 | The commander's answer: a limited Anthropic API review | D65ce-024 | REQ-DLV-070 to 075; "Automated API review" |
 | 65ce-7-7 | An aitools issue reconciling `/delegate` | D65ce-025 (recorded by mission 65ce-11) | No DLV requirement; mission 65ce-12 files the issue |
 | 65ce-9-1 | Adopt the maintenance design | D65ce-030 | REQ-DLV-040 to 052; "Scheduled maintenance" |
-| 65ce-9-2 | Write M1 now | D65ce-031 | REQ-DLV-040 to 044; RFC-0015 REQ-PRC-018 superseded |
+| 65ce-9-2 | Write M1 now | D65ce-031 | REQ-DLV-040 to 044; RFC-0015 REQ-PRC-018 superseded on acceptance |
 | 65ce-9-3 | Any agent removes a finished mission's done worktree | D65ce-032 | REQ-DLV-044 |
 | 65ce-9-4 | Delete the spent remote branches and spike workflows | D65ce-033 | One-time cleanup by mission 65ce-19; REQ-DLV-043 keeps remote deletions to the commander's order |
 | 65ce-9-5 | Clean the backlog now; when the schedule removes by itself | D65ce-034 | REQ-DLV-051; "Worktree and branch lifecycle" |
@@ -797,6 +797,7 @@ requirement, such as documentation or RFC text, skips steps 2 and 3
 
 ### Changes other documents need
 
+Every item below targets v0.0 unless it names another version (D717a-005).
 Accepted rows stay frozen (D7141-041); a changed requirement gets a
 superseding row. Mission 65ce-12-1 makes the RFC amendments; the other
 items belong to the missions named.
@@ -833,7 +834,7 @@ items belong to the missions named.
   `#pull-request-contract`, record that REQ-HRN-104 stays the one grammar
   for both fields, with the code's character set, and name REQ-DLV-032
   for `--match-head-commit`.
-- [RFC-0008](0008-repository-build-release.md) (v1.24): the `pr.yml` row
+- [RFC-0008](0008-repository-build-release.md) (v1.25): the `pr.yml` row
   of "CI workflows" lists `pr-base`, `pr-title`, `pr-provenance`,
   `pr-metadata`, `pr-size`, `red-first`, `test-integrity`,
   `features-diff`, `doc-review`, `dependency-gate` and `pr-ok`; a new
@@ -880,6 +881,10 @@ items belong to the missions named.
   (65ce-12-3), `pr-api-review.ts` and its workflow (65ce-12-4),
   `tools/agent-hooks/src/pr-preflight.ts` and the `agents/` deny sources
   (65ce-12-5), and `tools/maint/` (queued after this RFC merges).
+- An Anthropic API skill, if one exists, is evaluated, adopted,
+  documented and added to the repository with its tool-evaluation record
+  under `docs/engineering/tool-evaluations/` (D65ce-024, mission
+  65ce-12-4).
 - `docs/features.json` gains `F-DLV-*` entries once this RFC is Accepted;
   `docs/traceability.md` and `docs/engineering/rfc-summary.md` are
   regenerated.

@@ -13,7 +13,8 @@ Versions:
 
 - v1.6 (2026-12-13, mission 65ce-12-1-rfc-0016; by pull request,
   D7141-056): links [RFC-0016](0016-change-delivery-lifecycle.md), which
-  now governs the pull request body and the merge path (D65ce-019,
+  will govern the pull request body and the merge path once accepted
+  (D65ce-019,
   recorded by mission 65ce-11). "Squash merges" links RFC-0016 "Merging"
   and "Pull request contract" and names the CLI path's
   `--match-head-commit` as RFC-0016 REQ-DLV-032. "Pull request provenance
@@ -296,10 +297,12 @@ corresponding `VIEWSESH_AGENT_*` variables (or start a fresh session so
 
 ### Squash merges
 
-[RFC-0016, "Merging"](0016-change-delivery-lifecycle.md#merging) governs
-when a pull request merges and by which path (RFC-0016 REQ-DLV-030 to 032),
-and [RFC-0016, "Pull request contract"](0016-change-delivery-lifecycle.md#pull-request-contract)
-governs the pull request body. This section holds the squash commit each
+Once accepted (it is Proposed), [RFC-0016, "Merging"](0016-change-delivery-lifecycle.md#merging)
+governs when a pull request merges and by which path (RFC-0016
+REQ-DLV-030 to 032), and
+[RFC-0016, "Pull request contract"](0016-change-delivery-lifecycle.md#pull-request-contract)
+the pull request body; until then this RFC and RFC-0008 do. This section
+holds the squash commit each
 path lands and the `attest` commands that build and check it.
 
 Pull requests merge by squash only (D7141-103): one commit per pull
@@ -351,7 +354,7 @@ agent commit, here and in REQ-HRN-105, is a commit that carries
 2. `gh pr merge` takes those three values, so GitHub sets the author the
    tool chose, not the merging account's default email, and refuses the
    merge if the branch moved after the body was built: `--match-head-commit`
-   takes the `head` line, as RFC-0016 REQ-DLV-032 requires on the CLI path,
+   takes the `head` line, as RFC-0016 REQ-DLV-032 (Proposed) asks of the CLI path,
    so a push after review cannot merge unreviewed. For a pull request
    with any agent commit, `<author-email>` is `<a>` (`jose@nobul.tech`).
 3. `check-commit` checks the commit the merge adds to `main`

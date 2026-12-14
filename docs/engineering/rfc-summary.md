@@ -81,7 +81,7 @@ Open questions: 6
 
 Requirements: REQ-ING-001 to 040; REQ-SEC-100 to 109
 
-Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0012
+Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0008, 0012
 
 An adapter turns one harness's files into the records of
 [RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md). viewsesh v0.1 ships
@@ -141,7 +141,7 @@ viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.17 | Size: 180863 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.17 | Size: 181052 chars |
 Open questions: 11
 
 Requirements: REQ-HRN-001 to 017, 025 to 069, 080 to 082, 250 to 292
@@ -193,7 +193,7 @@ reports a page that was edited, dropped, repeated or reordered.
 
 ## RFC-0007: Agent provenance attestation
 
-Status: Accepted (2026-12-09, D7141-078) | Version: v1.6 | Size: 54703 chars |
+Status: Accepted (2026-12-09, D7141-078) | Version: v1.6 | Size: 54787 chars |
 Open questions: 4
 
 Requirements: REQ-HRN-018 to 024, 100 to 105
@@ -223,13 +223,14 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.24 | Size: 285573 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.25 | Size: 293322 chars |
 Open questions: 11
 
-Requirements: REQ-BLD-001 to 104, 110 to 139
+Requirements: REQ-BLD-001 to 104, 110 to 139, 180 to 185
 
-Links out: 0000, 0001, 0004, 0005, 0007, 0010, 0012, 0013, 0014, 0016 | Linked
-by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0016, 0021
+Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014, 0016 |
+Linked by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0016,
+0021
 
 viewsesh is one git repository of npm workspaces (D7141-057): the core, the CLI,
 the desktop app and the repository tools, installed from one lockfile with one
@@ -454,7 +455,7 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.3 | Size: 64570 chars |
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.3 | Size: 64640 chars |
 Open questions: 3
 
 Requirements: REQ-PRC-001 to 027
@@ -487,7 +488,7 @@ and evaluation mechanics.
 
 ## RFC-0016: Change delivery lifecycle
 
-Status: Proposed | Version: v1.2 | Size: 85123 chars | Open questions: 2
+Status: Proposed | Version: v1.2 | Size: 85428 chars | Open questions: 2
 
 Requirements: REQ-DLV-001 to 007, 010 to 014, 020 to 023, 030 to 032, 040 to
 044, 050 to 052, 060 to 062, 070 to 075, 080

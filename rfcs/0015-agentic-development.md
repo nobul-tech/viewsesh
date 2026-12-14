@@ -454,8 +454,9 @@ REQ-DLV-005 and REQ-DLV-007, D65ce-022).
   CodeQL), all required independent reviews and any prerequisite PR listed
   in `Depends on:` are satisfied (D7141-016, D7141-087, D7141-095,
   D7141-103). The merge path (squash by `/merge`, CLI or GitHub web, with
-  attestation by RFC-0007) lives in
-  [RFC-0016, "Merging"](0016-change-delivery-lifecycle.md#merging).
+  attestation by RFC-0007) moves to
+  [RFC-0016, "Merging"](0016-change-delivery-lifecycle.md#merging) once
+  RFC-0016 is accepted; until then RFC-0007 and RFC-0008 hold it.
 
 ### Failure remedies and oracle discipline
 

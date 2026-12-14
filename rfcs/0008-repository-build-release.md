@@ -19,13 +19,14 @@
   orchestrator 717a-2-decisions-allow-rules; v1.21 by mission
   717a-8-macos-signing; v1.22 by mission
   717a-26-unified-rfc-amendments-and-decisions; v1.23 by mission
-  65ce-18-features-proof-check; v1.24 by mission 65ce-12-1-rfc-0016
+  65ce-18-features-proof-check; v1.24 by mission
+  65ce-23-ignore-macos-metadata; v1.25 by mission 65ce-12-1-rfc-0016
 - Supersedes:
 - Superseded by:
 
 Versions:
 
-- v1.24 (2026-12-14, mission 65ce-12-1-rfc-0016, writer
+- v1.25 (2026-12-14, mission 65ce-12-1-rfc-0016, writer
   65ce-12-1-3-amend-0005-0008-0004; by pull request, D7141-056; no
   requirement changed, D7141-041): links
   [RFC-0016](0016-change-delivery-lifecycle.md), the change delivery
@@ -59,8 +60,29 @@ Versions:
   superseded REQ-HRN-262 and 282, and its issue-writing bullet is
   reworded; "Naming conventions" lists the planned
   `Repository maintenance due` title, and the `gates.yml` bullet no longer
-  calls `gate-review` its one job. Renumbered from v1.23 after merging
-  `main`, where v1.23 is mission 65ce-18's (compliance check 65ce-12-1-6).
+  calls `gate-review` its one job. Renumbered from v1.23, then v1.24,
+  after merging `main`, where those versions are missions 65ce-18's and
+  65ce-23's (compliance checks 65ce-12-1-6).
+- v1.24 (2026-12-14, mission 65ce-23-ignore-macos-metadata; by pull
+  request, D7141-056): D65ce-036 (the commander's decision, quoted in
+  [decisions.md](../docs/decisions.md)). Adds REQ-BLD-180 to 185:
+  `.gitignore` ignores `.DS_Store` and AppleDouble `._*` at every depth, a
+  check fails on a tracked one, no workspace's npm package holds one, and
+  the fixture generators, the repository tools under `tools/` and the
+  lint, format and test commands skip both. Adds Design, "macOS metadata
+  files", and its Test plan rows; no earlier requirement changed. The
+  product's folder ingest is RFC-0003's, and the Electron Forge packager's
+  ignore list belongs to REQ-BLD-190 to 199 (reserved for mission 65ce-27,
+  [RFC index](README.md)). A walker whose own filter admits no metadata
+  file keeps that filter under a guard test (REQ-BLD-184); REQ-BLD-182
+  names its fix and REQ-BLD-185 says the test commands run no metadata
+  file as a test, after reviews d0ff-3a and d0ff-3b. "Changes other
+  documents need" lists the walkers still to change. Doc review
+  d0ff-3c-doc-review: rewrote the 14 compact table dividers so `MD060`
+  passes, linked the D65ce-036 quotation to its decision row, and
+  corrected two Design claims (where the REQ-BLD-181 check runs; the
+  generators' import precedent); on re-review, cut the npm bullet's
+  restatement of REQ-BLD-182 and an undefined "open-actions list".
 - v1.23 (2026-12-13, mission 65ce-18-features-proof-check; by pull
   request, D7141-056): D65ce-027 (commander, RFI 65ce-8-2: "shouldnt we
   have a test to prove as its rfc tags it?"). Adds REQ-BLD-137 (a test
@@ -854,7 +876,7 @@ that uses them, so nothing committed fails a check.
 ### Repository and workspaces
 
 | ID | Requirement (EARS) |
-| ---- | -------------------- |
+| --- | --- |
 | REQ-BLD-001 | When `npm ci` runs at the root, it shall install every workspace of the npm workspaces `packages/*`, `apps/*` and `tools/*` that the root `package.json` declares. [example] |
 | REQ-BLD-002 | If a lockfile other than the root `package-lock.json` is tracked, then a check shall fail and name it. [example] |
 | REQ-BLD-003 | If a workspace depends on another workspace through an edge that Design, "Package boundaries" does not allow, or the workspace graph has a cycle, then a check shall fail and name the edge. [example] |
@@ -868,7 +890,7 @@ that uses them, so nothing committed fails a check.
 ### Languages and platforms
 
 | ID | Requirement (EARS) |
-| ---- | -------------------- |
+| --- | --- |
 | REQ-BLD-076 | If a tracked file is code in a language other than TypeScript, outside the exceptions of Design, "Languages", then a check shall fail and name it (D7141-058). [example] |
 | REQ-BLD-077 | If a Python file imports a module that is neither in the Python standard library nor a file of its own `test/oracles/` directory, then a check shall fail and name the import (D7141-058). [example] |
 | REQ-BLD-078 | CI shall run every Python test oracle, from the TypeScript test that uses it, in isolated mode (`-I`) under the exact Python release that `.python-version` names, on macOS, Windows and Linux. [example] |
@@ -902,7 +924,7 @@ that uses them, so nothing committed fails a check.
 ### TypeScript, lint and format
 
 | ID | Requirement (EARS) |
-| ---- | -------------------- |
+| --- | --- |
 | REQ-BLD-016 | The TypeScript configuration of every workspace and of the fixture generators shall extend the root `tsconfig.base.json`, which sets `strict`. [example] |
 | REQ-BLD-017 | `npm run typecheck` shall type-check every workspace and the fixture generators without emitting files and exit non-zero on any error. [example] |
 | REQ-BLD-018 | `npm run typecheck` shall reject TypeScript syntax that Node's type stripping cannot run, so every `.ts` entry point under `tools/` and `fixtures/synthetic/generators/` runs under Node with no build step (D7141-035). [example] |
@@ -913,7 +935,7 @@ that uses them, so nothing committed fails a check.
 ### Builds
 
 | ID | Requirement (EARS) |
-| ---- | -------------------- |
+| --- | --- |
 | REQ-BLD-022 | `npm run build` shall emit JavaScript for `packages/core` and `packages/cli` into each workspace's `dist/` directory. [example] |
 | REQ-BLD-023 | The packaged app and any published package shall contain no `.ts` file. [example] |
 | REQ-BLD-024 | Every build shall embed one generated build-identity module holding the fields of Design, "Build identity". [example] |
@@ -927,7 +949,7 @@ that uses them, so nothing committed fails a check.
 ### Tests and scripts
 
 | ID | Requirement (EARS) |
-| ---- | -------------------- |
+| --- | --- |
 | REQ-BLD-029 | The root `package.json` shall define every script of Design, "Script contract", running the steps that table gives it. [example] |
 | REQ-BLD-030 | Every CI step that checks the repository shall run an npm script of Design, "Script contract"; only the setup steps that Design, "CI workflows" lists may run anything else. [example] |
 | REQ-BLD-031 | Each test file shall be a `*.test.ts` or `*.test.tsx` file directly in the `test/` directory of its workspace or of the fixture generators (`fixtures/synthetic/generators/`) (the unit tier), or in that directory's `integration/`, `conformance/`, `e2e/` or `corpus/`; if a test file is anywhere else, then a check shall fail and name it. [example] |
@@ -944,7 +966,7 @@ These add to and refine
 [RFC-0000, "Traceability"](0000-rfc-process.md#traceability).
 
 | ID | Requirement (EARS) |
-| ---- | -------------------- |
+| --- | --- |
 | REQ-BLD-037 | `npm run trace` shall read requirement IDs from the requirement tables of `rfcs/*.md` and test IDs from the names of tests in every workspace and in the fixture generators, and shall fail on a test name that cites an ID no RFC defines. [example] |
 | REQ-BLD-038 | If an ID is defined in more than one requirement table, then `npm run trace` shall fail and name it. [example] |
 | REQ-BLD-039 | If an ID lies outside the range that [README.md](README.md#requirement-id-ranges) reserves for the RFC that defines it, then `npm run trace` shall fail and name it. [example] |
@@ -1018,7 +1040,7 @@ which run earlier, make test-first work the easy path for an agent
 ### Rulesets and settings
 
 | ID | Requirement (EARS) |
-| ---- | -------------------- |
+| --- | --- |
 | REQ-BLD-056 | The committed rulesets under `.github/rulesets/` shall hold exactly the rules of Design, "Rulesets". [example] |
 | REQ-BLD-057 | `npm run repo:settings` shall apply the committed rulesets and the settings file `.github/settings.json` to the repository. [example] |
 | REQ-BLD-058 | `npm run repo:settings -- --check` shall report every difference between the committed and the live rulesets and settings, and exit non-zero when there is one. [example] |
@@ -1065,6 +1087,20 @@ which run earlier, make test-first work the easy path for an agent
 | REQ-BLD-070 | `.github/CODEOWNERS` shall have its own line for each path of the tier-3 list in `agents/risk-tiers.json`, the path list that [agentic development, section G](../docs/engineering/agentic-development.md#g-parallel-agents-and-risk) keeps in `agents/` (created with the scaffolding). [example] |
 | REQ-BLD-071 | If the installed Node release differs from `.node-version`, then the bootstrap scripts (`scripts/bootstrap.sh`, `scripts/bootstrap.ps1`) shall exit non-zero, naming the required release and the official Node.js download page. [example] |
 | REQ-BLD-072 | When the installed Node release matches `.node-version`, the bootstrap scripts shall run `npm ci` and `npm run smoke`, and exit zero only if both pass. [example] |
+
+### macOS metadata files
+
+D65ce-036; Design, "macOS metadata files". "A metadata file" is a file
+named `.DS_Store` or whose name starts with `._` (an AppleDouble file).
+
+| ID | Requirement (EARS) |
+| --- | --- |
+| REQ-BLD-180 | The root `.gitignore` shall ignore every metadata file at every depth of the repository, whatever the user's global git excludes hold (D65ce-036). [example] |
+| REQ-BLD-181 | If a tracked file is a metadata file, then a check shall fail, name its path and print `git rm --cached <path>` as the remedy, so `npm run check` and CI's `check` job stop it before a merge (D65ce-036, D40ff-008). [example] |
+| REQ-BLD-182 | When `npm pack` packs a workspace whose directory holds metadata files at its root and in each directory its `files` field names, the package shall hold none of them; a failing test is fixed by a `files` exclusion or an `.npmignore` line before the change merges (D65ce-036, D40ff-008). [example] |
+| REQ-BLD-183 | When the fixture generators list a directory (the stale-file listing of `generate.ts` and the copy of a case's `input/` tree for a test), they shall skip every metadata file, so one neither enters a test's input nor counts as a stale fixture (D65ce-036). [example] |
+| REQ-BLD-184 | When a repository tool under `tools/` lists a directory of the repository, it shall skip every metadata file, through the one predicate of `tools/repo-check/src/macos-metadata.ts` wherever its own name filter would admit one, so one changes no check result, generated file or output (D65ce-036). [example] |
+| REQ-BLD-185 | `npm run format:check`, `npm run lint` and `npm run lint:md` shall read no metadata file, and `npm test` and `npm run test:unit` shall run none as a test file, so an untracked one fails none of them (D65ce-036). [example] |
 
 ## Design
 
@@ -1207,7 +1243,7 @@ and the CLI's lookup agree.
 ### Package boundaries
 
 | Workspace | May depend on | Published |
-| ----------- | --------------- | ----------- |
+| --- | --- | --- |
 | `packages/core` | no workspace | no |
 | `packages/cli` | `packages/core` | its build, as `viewsesh` (REQ-BLD-082, 083) |
 | `apps/desktop` | `packages/core`, `packages/cli` (the `--cli` entry point, D7141-040) | no; ships as the app |
@@ -1227,7 +1263,7 @@ exceptions in the rows below: the bootstrap twins, the JavaScript files a
 tool requires, and the packaged app's one-line launchers.
 
 | Language | Where | Why |
-| ---------- | ------- | ----- |
+| --- | --- | --- |
 | TypeScript | Everywhere else | D7141-035, D7141-058 |
 | Python 3, standard library only | `<workspace>/test/oracles/*.py` and `fixtures/synthetic/generators/test/oracles/*.py`, run only by the TypeScript test that uses it (REQ-BLD-077, 078) | An oracle in the language of the code it checks is less independent (RFC-0002 REQ-PRV-029; agentic development, "Differential oracle") |
 | Bash and PowerShell | `scripts/bootstrap.sh`, `scripts/bootstrap.ps1` | They run before Node exists (D7141-035, REQ-BLD-005, D7141-083) |
@@ -1498,7 +1534,7 @@ their records too.
 ### Build identity
 
 | Field | Value |
-| ------- | ------- |
+| --- | --- |
 | `version` | The root `package.json` version |
 | `build_hash` | The full git commit ID the build was made from, 64 hex characters since the repository uses SHA-256 object names ("Bring-up"), with `-dirty` appended in dev and test builds of a changed tree (REQ-BLD-028 forbids it in release builds) |
 | `build_date` | The commit time of that commit, in UTC (REQ-BLD-027) |
@@ -1552,7 +1588,7 @@ runner or linter can change without changing the contract.
 
 | Script | Steps |
 | --- | --- |
-| `check` | `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `check:pins`; aim: under 60 s. At v1.24 `package.json` lacks `lint:md` here (Unresolved questions) |
+| `check` | `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `check:pins`; aim: under 60 s. At v1.25 `package.json` lacks `lint:md` here (Unresolved questions) |
 | `check:full` | `check`, then `test` and `test:e2e` |
 | `test` | Unit, integration and conformance tiers, Python oracles included (REQ-BLD-032, 078) |
 | `test:unit`, `test:e2e` | One tier; `test:e2e` builds the app first |
@@ -1910,7 +1946,7 @@ D7141-065, amended for squash commits by D7141-104, D40ff-004 and D40ff-009,
 with RFC-0007 v1.4:
 
 | Author | Commits as | Trailers |
-| -------- | ------------ | ---------- |
+| --- | --- | --- |
 | Agent | `info@nobul.tech`, the repository's local identity (D7141-022) | The RFC-0007 attestation; never `Signed-off-by` |
 | Person, the maintainer included | Their own address | `Signed-off-by` with that address (`git commit -s`) |
 | Bot on `.github/bot-authors.json` | Its own author identity | Neither |
@@ -1948,7 +1984,7 @@ branch with `git merge` under the agent identity instead.
 ### Rulesets
 
 | Ruleset | Rules |
-| --------- | ------- |
+| --- | --- |
 | `main` | Pull request required; required checks `ci-ok`, `pr-ok` and CodeQL, all on Linux, and no job of `platforms.yml`, `pins.yml`, `gates.yml`, `harness-eval.yml` or `merge.yml`, which do not gate pull requests (D7141-095); conversations resolved; force pushes and deletion blocked; squash merges only (D7141-103) and linear history required; required approvals 0 while there is one maintainer (D7141-062); no bypass actor |
 | `v*` tags | Creation only by the identity `release.yml` tags with (GitHub Actions as the ruleset's bypass actor, or the release tool's GitHub App if that App creates the tag); update and deletion blocked; only `release.yml` requests `contents: write` |
 
@@ -2215,7 +2251,7 @@ per artifact, keyed by build hash, OS and architecture, since one commit's
 artifacts share a build hash.
 
 | OS | Architecture | Artifacts | Smoke runner (REQ-BLD-062) |
-| ---- | -------------- | ----------- | ---------------------------- |
+| --- | --- | --- | --- |
 | macOS | arm64 (D7141-085: Apple silicon only) | `.zip`; `.dmg` once its maker passes | `xcode-27` |
 | Windows | x64 | `.zip`; the Squirrel.Windows installer (`-setup.exe`) and its `-full.nupkg` package once the maker passes | `windows-2025` (Windows Server; Windows 11 by a recorded manual run, "Supported platforms") |
 | Windows | arm64 | as for x64 | `windows-11-arm` |
@@ -2429,7 +2465,7 @@ for what is tested
 ([principle P8](../docs/design-principles.md#evidence)):
 
 | OS | Versions | Architectures | CI runner | Smoke-tested by |
-| ---- | ---------- | --------------- | ----------- | ----------------- |
+| --- | --- | --- | --- | --- |
 | macOS | 27 Golden Gate, the current release | arm64 | `xcode-27` (macOS 27.0.1) | CI |
 | Windows | 11, the two newest feature updates (25H2 and 26H2 on 2026-12-09; D7141-101) | x64 | none: GitHub's standard x64 Windows runners run Windows Server | a recorded manual run per release on the newest feature update; the older one (25H2 on 2026-12-09) stays untested on x64, and the release notes say so (REQ-BLD-085) |
 | Windows | 11, as above | arm64 | `windows-11-arm` (25H2, build 26200) | CI for 25H2; a recorded manual run per release for 26H2 |
@@ -2483,6 +2519,51 @@ notification: hashing, manifest, store, dedup and adapter code in
 `tools/agent-hooks/`, `fixtures/`, `.github/`, `.gitignore` and
 `.gitattributes`. The list lives in `agents/risk-tiers.json` (REQ-BLD-070);
 this is its first content.
+
+### macOS metadata files
+
+macOS writes `.DS_Store` into every folder Finder opens, and AppleDouble
+`._<name>` files beside files copied to a volume without extended
+attributes. On 2026-12-13, untracked `.DS_Store` files in two fixture
+`input/` folders of the main checkout entered the trees the Antigravity
+adapter tests build, so ten tests failed, `npm run check` failed and every
+`lefthook` pre-push from that checkout stopped. The commander's D65ce-036
+answers it: git, npm, CI and the repository's tools ignore both everywhere.
+
+- **git.** `.gitignore` lists `.DS_Store` and `._*`; a pattern without a
+  slash matches at every depth, so both stay untracked in every checkout,
+  whether or not a machine has a global excludes file (REQ-BLD-180).
+  aitools manages each machine's global excludes file (D65ce-036).
+- **CI.** The unit test of REQ-BLD-181's check runs it over the
+  repository in `npm run check`, so a forced add fails locally, at
+  `lefthook` pre-push and in the `check` job, naming the path and the
+  `git rm --cached` that removes it.
+- **npm.** npm's packer leaves both names out of every package by
+  default, and REQ-BLD-182 holds that for every workspace and names the
+  fix, so the CLI's npm package (REQ-BLD-082) needs no `.npmignore` entry.
+- **Tools and tests.** `tools/repo-check/src/macos-metadata.ts` holds the
+  one predicate the directory walkers of the repository tools use
+  (REQ-BLD-184); the fixture generators import it by relative path, as
+  their oracle test imports `tools/repo-check/src/oracle-runner.ts`
+  (REQ-BLD-183). A walker whose own filter already admits no name
+  starting with `.` (a `^\d{4}-` pattern, directories only) keeps that
+  filter, and a guard test holds it. Biome's `files.includes` and
+  markdownlint's `ignores` name both patterns, since neither is set to
+  read `.gitignore`; Node's test runner globs and the TypeScript compiler
+  skip dot-files already (REQ-BLD-185). A walker that reads only a
+  temporary directory its own test made needs no change. A walker in a
+  file another mission owns gets the same one-line skip, with its
+  REQ-BLD-184 test, from that owner; until the last one lands, the
+  REQ-BLD-184 feature in `docs/features.json` stays `failing` and names
+  each walker left, its owner and its target version, and
+  `features:check` counts it among the failing features (D40ff-008).
+  Product tests under `packages/` and `apps/` that select repository files
+  by suffix get the same skip from their owners; REQ-BLD-185 covers the
+  test runner's own file selection.
+- **Other macOS files.** `.Spotlight-V100/`, `.Trashes/`, `.fseventsd/`
+  and `.AppleDouble/` sit only at a volume's root or on network shares,
+  and no tool here has met one; they join the list when a test shows one
+  breaks a tool.
 
 ### Changes other documents need
 
@@ -2647,6 +2728,14 @@ REQ-HRN-151 `pins.yml` >48h schedule check), and sync updates in RFC-0001,
 
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 
+- macOS metadata files (v0.1, D65ce-036): the REQ-BLD-184 skip and test in
+  `tools/repo-check/src/tool-pins.ts` (mission 65ce-23, after mission
+  65ce-27's Forge pull request merges) and `tools/repo-check/src/workflows.ts`
+  (mission 65ce-24), which turn `F-BLD-184` `passing`; the same skip in
+  the `apps/desktop` tests that select repository files by suffix
+  (mission 65ce-24); folder ingest in [RFC-0003](0003-ingest-adapters.md)
+  (D65ce-037, mission 65ce-25); and each machine's global excludes file
+  in aitools (nobul-tech/aitools#253).
 - [RFC-0012](0012-search.md) (v0.1, D717a-005): update REQ-SRC-118, 173
   and 174 and its Test plan row from superseded REQ-BLD-065 to
   REQ-BLD-118, 121, 124, 125 and 127.
@@ -2977,6 +3066,12 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit: release notes generated from a matrix result with a CI row, a manual-run row and a row with no run give each row's status | REQ-BLD-085 |
 | Unit over `.github/dependabot.yml` and `.github/CODEOWNERS`: daily schedule, `cooldown.default-days: 30` (REQ-SEC-166, no `cooldown.exclude`), `ignore: version-update:semver-major`, split npm groups (`dev-tooling`, `app-runtime`, `test-stack`, `search-runtime`), `zizmorcore/zizmor-action` excluded, and actionable error output on mismatch; an unowned path fails; every tier-3 path has its own line | REQ-BLD-069, 070, 129 |
 | `bootstrap` job per OS before Node setup: with a wrong Node release it exits non-zero naming `.node-version`; with the right one it runs `npm ci` and the smoke test, and a failing smoke test makes it exit non-zero | REQ-BLD-071, 072 |
+| Unit over a generated repository holding a copy of the root `.gitignore`, with an empty global excludes file: `.DS_Store` and `._x` at the root, one directory down and three down, and `._x.ts` beside a source file, are each ignored by a `.gitignore` line; a `.DS_Store.md` and `x._y` are not | REQ-BLD-180 |
+| Unit over generated repositories: a tracked `.DS_Store` and a tracked `docs/._a.md` each fail, naming the path and `git rm --cached`; untracked ones and `x._y` pass; the repository itself passes | REQ-BLD-181 |
+| Integration: for each workspace, its `package.json` and a copy of each directory its `files` field names, with both files planted at the root and in each of those directories, packed with `npm pack --dry-run --json --ignore-scripts` in a temporary directory, lists neither | REQ-BLD-182 |
+| Unit with both files planted in a temporary case's `input/` and fixture tree: `materializeCase` makes the case's files only, and `staleFiles` reports neither | REQ-BLD-183 |
+| Unit per directory walker of `tools/` (the predicate itself; each walker over a temporary tree with both files planted beside the files it reads): its result is the same as without them | REQ-BLD-184 |
+| Integration: Biome's format check and lint, markdownlint and `node --test` over a temporary tree with `._a.ts`, `._a.md`, `._a.test.ts` and `.DS_Store` planted beside clean files report and run only the clean files | REQ-BLD-185 |
 
 ## Unresolved questions
 
@@ -3041,7 +3136,7 @@ v1.20 closes one more. The commander's D717a-001 settled "How does the CI
 review action (D7141-017) get Anthropic access?": CI keeps only the single
 `main`-scoped Anthropic OIDC federation rule, and pull request reviews
 stay session-driven with no CI review action and no second federation rule
-("CI workflows"; narrowing D7141-142). v1.24: D65ce-024 partly reverses
+("CI workflows"; narrowing D7141-142). v1.25: D65ce-024 partly reverses
 that answer with one advisory API review under the same rule ("CI
 workflows", RFC-0016 REQ-DLV-070 to 075).
 
@@ -3114,7 +3209,7 @@ v1.22 closes one more: D717a-014 bars unapproved `<30d` transitives in v0.0.
   answer: no; the review writes its figures into the validation report,
   which the maintainer reads before he approves `publish` in the
   `release` environment (REQ-BLD-064), so his approval is the gate.
-- How does `package.json` close its `lint:md` gap? At v1.24 its `check`
+- How does `package.json` close its `lint:md` gap? At v1.25 its `check`
   script lacks `lint:md`, which the `check` row above and REQ-BLD-029
   require, and neither the `lefthook` hooks nor any workflow runs
   markdownlint, which RFC-0005 REQ-HRN-013 requires and its "Hooks"

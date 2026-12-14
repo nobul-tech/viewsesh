@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+import { isMacosMetadata } from '../../../../tools/repo-check/src/macos-metadata.ts';
 import type { BuiltAtTest } from './case.ts';
 
 /** Builds a SQLite database at `dbPath` by running the SQL text of `sqlPath`. */
@@ -20,8 +21,10 @@ export function buildSqlite(sqlPath: string, dbPath: string): void {
   }
 }
 
+// macOS metadata files are never a case's input (REQ-BLD-183, D65ce-036).
 function walk(dir: string, rel: string, out: string[]): void {
   for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+    if (isMacosMetadata(e.name)) continue;
     const r = rel === '' ? e.name : `${rel}/${e.name}`;
     if (e.isDirectory()) walk(dir, r, out);
     else if (e.isFile()) out.push(r);
