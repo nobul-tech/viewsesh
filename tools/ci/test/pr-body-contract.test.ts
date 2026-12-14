@@ -1,0 +1,438 @@
+// Contract tests for the PR-body consumers (RFC-0016 REQ-DLV-010, REQ-DLV-011
+// and REQ-DLV-012; D65ce-020): every check that reads a PR body finds its
+// sections as tools/ci/src/pr-body.ts does, reports near matches of a missing
+// heading, and accepts both body-file flag spellings. Until RFC-0016 lands, the
+// specification is mission 65ce-12-2's shared contract, sections 3 and 5.
+// Consumer exports that do not exist yet are read from namespace imports and
+// checked to be functions before use, so a missing export fails by assertion.
+// The PR 140 body comes from note 65ce-7, section 3.2.
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { TestContext } from 'node:test';
+import { test } from 'node:test';
+import { checkPrComplianceReview, checkPrDocReviews, parseComplianceVerdicts, parseDocReviewVerdicts } from '../../md-lint/src/pr-review-check.ts';
+import { checkPrTemplate } from '../../repo-check/src/codeowners.ts';
+import * as featuresDiff from '../src/features-diff.ts';
+import { parsePrBody, REQUIRED_SECTIONS, type SectionName } from '../src/pr-body.ts';
+import * as prMetadata from '../src/pr-metadata.ts';
+import type { Finding } from '../src/pr-metadata.ts';
+import * as redFirst from '../src/red-first.ts';
+import * as testIntegrity from '../src/test-integrity.ts';
+import { cleanEnv, fixtureRepo, REPO_ROOT, tempDir, writeFiles } from './git-fixture.ts';
+
+const SESSION = '893905db-e5cc-48d2-b2c4-38739ec640ff';
+const FENCE = '```';
+const ROW = '- `tools/ci/test/a.test.ts`: renamed for clarity';
+const RFC_PATH = 'rfcs/0016-change-delivery-lifecycle.md';
+const TEMPLATE = '.github/PULL_REQUEST_TEMPLATE.md';
+const TEMPLATE_REMEDIATION = `update ${TEMPLATE} to include required headings, prompts and current thresholds`;
+const BODY_FLAGS = ['--body-file', '--pr-body-file'] as const;
+const BOTH_FLAGS_MESSAGE = 'pass only one of --body-file or --pr-body-file';
+const UNKNOWN_OPTION_RE = /unknown (?:option|argument)/i;
+const DROPPED_ENV = new Set(['GITHUB_EVENT_PATH', 'GITHUB_STEP_SUMMARY', 'GH_TOKEN', 'GITHUB_TOKEN']);
+
+/** Joins lines into a body with a final newline. */
+const body = (...lines: string[]): string => `${lines.join('\n')}\n`;
+
+/** A function the module exports under `name`; fails by assertion while the export is missing. */
+function exported<T>(mod: object, name: string): T {
+  const value: unknown = Reflect.get(mod, name);
+  assert.equal(typeof value, 'function', `${name} is exported as a function`);
+  return value as T;
+}
+
+// REQ-DLV-010: the Test changes readers (contract section 5).
+
+/** What a reader found: whether the section is there and its non-blank lines, trimmed. */
+type Verdict = { present: boolean; lines: string[] };
+type Case = { name: string; body: string; want: Verdict };
+
+const ABSENT: Verdict = { present: false, lines: [] };
+const nonBlank = (lines: readonly string[]): string[] => lines.map((line) => line.trim()).filter((line) => line !== '');
+
+function textVerdict(text: string): Verdict {
+  const lines = nonBlank(text.split('\n'));
+  return { present: lines.length > 0, lines };
+}
+
+function parserVerdict(text: string, name: SectionName): Verdict {
+  const lines = parsePrBody(text).sections.get(name);
+  return lines === undefined ? ABSENT : { present: true, lines: nonBlank(lines) };
+}
+
+/** A complete PR body whose Test changes part is `variant`, placed between Review after and Evidence. */
+function withTestChanges(...variant: string[]): string {
+  return body(
+    '## Summary',
+    'Adds the contract test.',
+    'Depends on: none',
+    `Agent-Session: ${SESSION}`,
+    '## Review after',
+    'None',
+    ...variant,
+    '## Evidence',
+    'npm run check passes.',
+  );
+}
+
+const TEST_CHANGES_CASES: readonly Case[] = [
+  {
+    name: 'the exact heading, with a level-3 heading inside and the next level-2 heading outside',
+    body: withTestChanges('## Test changes', ROW, '### Sub', 'Sub line.'),
+    want: { present: true, lines: [ROW, '### Sub', 'Sub line.'] },
+  },
+  { name: 'a level-2 heading with a colon', body: withTestChanges('## Test changes:', ROW), want: ABSENT },
+  { name: 'a level-3 heading', body: withTestChanges('### Test changes', ROW), want: ABSENT },
+  { name: 'a lowercase heading', body: withTestChanges('## test changes', ROW), want: ABSENT },
+  { name: 'an inline field line', body: withTestChanges('Test changes: `tools/ci/test/a.test.ts` renamed for clarity'), want: ABSENT },
+  { name: 'the exact heading inside a fenced block', body: withTestChanges(`${FENCE}md`, '## Test changes', ROW, FENCE), want: ABSENT },
+  { name: 'the exact heading inside an HTML comment', body: withTestChanges('<!--', '## Test changes', ROW, '-->'), want: ABSENT },
+];
+
+/** Checks the case table against parsePrBody first, then against `reader`. */
+function assertReaderAgrees(reader: (text: string) => Verdict, label: string): void {
+  for (const c of TEST_CHANGES_CASES) {
+    assert.deepEqual(parserVerdict(c.body, 'Test changes'), c.want, `parsePrBody on ${c.name}`);
+    assert.deepEqual(reader(c.body), c.want, `${label} on ${c.name}`);
+  }
+}
+
+test('REQ-DLV-010 red-first testChangesLines agrees with parsePrBody on every Test changes heading form', () => {
+  const testChangesLines = exported<(text: string) => string[]>(redFirst, 'testChangesLines');
+  assertReaderAgrees((text) => {
+    const lines = testChangesLines(text);
+    return { present: lines.length > 0, lines };
+  }, 'red-first testChangesLines');
+});
+
+test('REQ-DLV-010 test-integrity extractTestChanges agrees with parsePrBody on every Test changes heading form', () => {
+  const extractTestChanges = exported<(text: string) => string>(testIntegrity, 'extractTestChanges');
+  assertReaderAgrees((text) => textVerdict(extractTestChanges(text)), 'test-integrity extractTestChanges');
+});
+
+test('REQ-DLV-010 features-diff extractTestChangesSection agrees with parsePrBody on every Test changes heading form', () => {
+  const extractTestChangesSection = exported<(text: string) => string>(featuresDiff, 'extractTestChangesSection');
+  assertReaderAgrees((text) => textVerdict(extractTestChangesSection(text)), 'features-diff extractTestChangesSection');
+});
+
+test('REQ-DLV-010 pr-metadata sectionFindings agrees with parsePrBody on every Test changes heading form', () => {
+  const sectionFindings = exported<(text: string) => Finding[]>(prMetadata, 'sectionFindings');
+  const [exact] = TEST_CHANGES_CASES;
+  assert.ok(exact !== undefined);
+  assert.deepEqual(sectionFindings(exact.body), [], 'the exact heading leaves no REQ-PRC-003 finding');
+  for (const c of TEST_CHANGES_CASES) {
+    const findings = sectionFindings(c.body);
+    assert.ok(
+      findings.every((f) => f.req === 'REQ-PRC-003'),
+      `only REQ-PRC-003 findings on ${c.name}`,
+    );
+    const missing = findings.some((f) => f.defect.startsWith('missing required section "## Test changes"'));
+    assert.equal(parsePrBody(c.body).sections.has('Test changes'), c.want.present, `parsePrBody on ${c.name}`);
+    assert.equal(!missing, c.want.present, `pr-metadata sectionFindings on ${c.name}`);
+  }
+});
+
+// REQ-DLV-010: the review checks and the template check (contract section 5).
+
+test('REQ-DLV-010 pr-review-check parseDocReviewVerdicts reads one-line rows only under the exact Doc review heading', () => {
+  const row = '- docs/guide.md: pass';
+  const cases: { name: string; body: string; want: [string, string][] }[] = [
+    { name: 'the exact heading', body: body('## Summary', 'Text.', '## Doc review', row, '## Compliance review', 'None'), want: [['docs/guide.md', 'pass']] },
+    { name: 'a plural heading', body: body('## Summary', 'Text.', '## Doc reviews', row), want: [] },
+    { name: 'a level-3 heading', body: body('## Summary', 'Text.', '### Doc review', row), want: [] },
+    { name: 'a lowercase heading', body: body('## Summary', 'Text.', '## doc review', row), want: [] },
+    { name: 'the exact heading inside a fenced block', body: body('## Summary', 'Text.', FENCE, '## Doc review', row, FENCE), want: [] },
+    { name: 'the exact heading inside an HTML comment', body: body('## Summary', 'Text.', '<!--', '## Doc review', row, '-->'), want: [] },
+  ];
+  for (const c of cases) {
+    assert.equal(parsePrBody(c.body).sections.has('Doc review'), c.want.length > 0, `parsePrBody on ${c.name}`);
+    assert.deepEqual([...parseDocReviewVerdicts(c.body)], c.want, `parseDocReviewVerdicts on ${c.name}`);
+  }
+  const block = body('## Doc reviews', 'FILE: docs/guide.md', 'VERDICT: pass');
+  assert.deepEqual([...parseDocReviewVerdicts(block)], [['docs/guide.md', 'pass']], 'a FILE and VERDICT block counts under any heading');
+});
+
+test('REQ-DLV-010 pr-review-check parseComplianceVerdicts reads blocks only under the exact Compliance review heading', () => {
+  const block = ['VERDICT: pass', `TARGET: ${RFC_PATH}`, 'AUTHORITIES: RFC-0000, D65ce-019'];
+  const found = [{ verdict: 'pass', target: RFC_PATH, authorities: 'RFC-0000, D65ce-019' }];
+  const cases: { name: string; body: string; want: typeof found }[] = [
+    { name: 'the exact heading', body: body('## Summary', 'Text.', '## Compliance review', ...block), want: found },
+    { name: 'a plural heading', body: body('## Summary', 'Text.', '## Compliance reviews', ...block), want: [] },
+    { name: 'a level-3 heading', body: body('## Summary', 'Text.', '### Compliance review', ...block), want: [] },
+    { name: 'a lowercase heading', body: body('## Summary', 'Text.', '## compliance review', ...block), want: [] },
+    { name: 'the exact heading inside an HTML comment', body: body('## Summary', 'Text.', '<!--', '## Compliance review', ...block, '-->'), want: [] },
+  ];
+  for (const c of cases) {
+    assert.equal(parsePrBody(c.body).sections.has('Compliance review'), c.want.length > 0, `parsePrBody on ${c.name}`);
+    assert.deepEqual(parseComplianceVerdicts(c.body), c.want, `parseComplianceVerdicts on ${c.name}`);
+  }
+});
+
+/** A valid PR template with `replace` applied to its lines. */
+function templateText(replace: Record<string, string | null> = {}): string {
+  const lines = [
+    '## Summary',
+    'Depends on: none',
+    'Agent-Session: <full session ID>',
+    '## Test changes',
+    '## Review after',
+    '## Evidence',
+    '## Doc review',
+    '## Compliance review',
+    'Soft size limits: 1500 changed lines, 800 for Tier-3 paths.',
+  ];
+  return body(
+    ...lines.flatMap((line) => {
+      const next = replace[line];
+      if (next === undefined) return [line];
+      return next === null ? [] : [next];
+    }),
+  );
+}
+
+/** The template findings of a temporary repository root holding `text` as its PR template. */
+function templateFindings(t: TestContext, text: string): { req: string; message: string }[] {
+  const root = tempDir(t, 'viewsesh-pr-body-contract-template-');
+  writeFiles(root, { [TEMPLATE]: text });
+  return checkPrTemplate(root).findings.map((f) => ({ req: f.req, message: f.message }));
+}
+
+test('REQ-DLV-010 repo-check checkPrTemplate requires the six exact headings parsePrBody finds', (t) => {
+  const cases: { name: string; text: string; want: string[] }[] = [
+    { name: 'the six exact headings', text: templateText(), want: [] },
+    { name: 'a heading with extra text', text: templateText({ '## Review after': '## Review after (old -> new)' }), want: ['Review after'] },
+    { name: 'a level-3 heading', text: templateText({ '## Test changes': '### Test changes' }), want: ['Test changes'] },
+    { name: 'a lowercase heading', text: templateText({ '## Evidence': '## evidence' }), want: ['Evidence'] },
+  ];
+  for (const c of cases) {
+    const parsed = parsePrBody(c.text);
+    assert.deepEqual(
+      REQUIRED_SECTIONS.filter((name) => !parsed.sections.has(name)),
+      c.want,
+      `parsePrBody on ${c.name}`,
+    );
+    const reported = templateFindings(t, c.text).flatMap((f) => {
+      const m = /^missing required heading "## ([^"]+)"/.exec(f.message);
+      return m === null ? [] : [m[1]];
+    });
+    assert.deepEqual(reported, c.want, `checkPrTemplate on ${c.name}`);
+  }
+});
+
+test('REQ-DLV-010 every PR-body consumer imports pr-body.ts and keeps no heading regex or comment stripper of its own', () => {
+  const consumers: [string, string][] = [
+    ['tools/ci/src/pr-metadata.ts', './pr-body.ts'],
+    ['tools/ci/src/red-first.ts', './pr-body.ts'],
+    ['tools/ci/src/test-integrity.ts', './pr-body.ts'],
+    ['tools/ci/src/features-diff.ts', './pr-body.ts'],
+    ['tools/ci/src/dependency-gate.ts', './pr-body.ts'],
+    ['tools/md-lint/src/pr-review-check.ts', '../../ci/src/pr-body.ts'],
+    ['tools/repo-check/src/codeowners.ts', '../../ci/src/pr-body.ts'],
+  ];
+  const forbidden = ["indexOf('<!--'", 'indexOf("<!--"', '#{1,6}'];
+  const defects: string[] = [];
+  for (const [rel, specifier] of consumers) {
+    const source = fs.readFileSync(path.join(REPO_ROOT, ...rel.split('/')), 'utf8');
+    if (!source.includes(`from '${specifier}'`) && !source.includes(`from "${specifier}"`)) defects.push(`${rel} does not import ${specifier}`);
+    for (const text of forbidden) if (source.includes(text)) defects.push(`${rel} contains ${text}`);
+  }
+  assert.deepEqual(defects, []);
+});
+
+// REQ-DLV-011: near matches in the consumers' messages (contract sections 3 and 5).
+
+test('REQ-DLV-011 pr-metadata sectionFindings names the near match of the Review after heading of PR 140', () => {
+  const sectionFindings = exported<(text: string) => Finding[]>(prMetadata, 'sectionFindings');
+  const pr140 = body(
+    '## Summary',
+    'Moves the update checks.',
+    'Depends on: none',
+    '## Test changes',
+    'None',
+    '## Review after (old -> new)',
+    '- rfcs/0010-updates.md v1.4 -> v1.5',
+    '## Evidence',
+    'npm run check passes.',
+  );
+  assert.deepEqual(sectionFindings(pr140), [
+    {
+      req: 'REQ-PRC-003',
+      defect: 'missing required section "## Review after": found "## Review after (old -> new)"; the heading is "## Review after"',
+      action: 'Populate "## Review after" (or write "None") before merging.',
+    },
+  ]);
+});
+
+test('REQ-DLV-011 checkPrDocReviews ends a missing-verdict reason with the near match of the Doc review heading', () => {
+  const action = 'Run agents/prompts/doc-reviewer.md independently on docs/guide.md and record its verdict (pass or fixed) in the PR body under ## Doc review.';
+  const plural = checkPrDocReviews({
+    changedFiles: ['docs/guide.md'],
+    prBody: body('## Summary', 'Adds a guide.', '## Doc reviews', '- docs/guide.md: pass'),
+    root: REPO_ROOT,
+  });
+  assert.deepEqual(plural.findings, [
+    {
+      file: 'docs/guide.md',
+      reason: 'docs/guide.md changed in this pull request without a doc-review verdict in the PR body; found "## Doc reviews"; the heading is "## Doc review"',
+      action,
+    },
+  ]);
+  const exact = checkPrDocReviews({
+    changedFiles: ['docs/guide.md'],
+    prBody: body('## Summary', 'Adds a guide.', '## Doc review', '- docs/other.md: pass', '### Doc reviews'),
+    root: REPO_ROOT,
+  });
+  assert.deepEqual(exact.findings, [
+    { file: 'docs/guide.md', reason: 'docs/guide.md changed in this pull request without a doc-review verdict in the PR body', action },
+  ]);
+});
+
+test('REQ-DLV-011 checkPrComplianceReview ends a missing-verdict reason with the near match of the Compliance review heading', () => {
+  const result = checkPrComplianceReview({
+    changedFiles: [RFC_PATH],
+    prBody: body('## Summary', 'Adds RFC-0016.', '## Compliance reviews', 'VERDICT: pass', `TARGET: ${RFC_PATH}`, 'AUTHORITIES: RFC-0000'),
+    root: REPO_ROOT,
+  });
+  assert.deepEqual(result.findings, [
+    {
+      triggerFiles: [RFC_PATH],
+      reason: `PR touches compliance-gated path(s) (${RFC_PATH}) without a passing compliance-verifier verdict block in the PR body; found "## Compliance reviews"; the heading is "## Compliance review"`,
+      action:
+        'Run agents/prompts/compliance-verifier.md independently, resolve any blocking findings, and record its VERDICT: pass block (TARGET: and AUTHORITIES:) under ## Compliance review.',
+    },
+  ]);
+});
+
+test('REQ-DLV-011 checkPrTemplate names a missing heading with its near match', (t) => {
+  assert.deepEqual(templateFindings(t, templateText({ '## Review after': '## Review after (old -> new)' })), [
+    {
+      req: 'REQ-PRC-005',
+      message: `missing required heading "## Review after": found "## Review after (old -> new)"; the heading is "## Review after"; ${TEMPLATE_REMEDIATION}`,
+    },
+  ]);
+  assert.deepEqual(templateFindings(t, templateText({ '## Evidence': null })), [
+    { req: 'REQ-PRC-005', message: `missing required heading "## Evidence"; ${TEMPLATE_REMEDIATION}` },
+  ]);
+});
+
+// REQ-DLV-012: both body-file flag spellings in every script that reads a PR body
+// (contract section 5). Each script runs offline against a throwaway repository
+// with arguments that make it exit at once.
+
+type Run = { status: number | null; stdout: string; stderr: string };
+
+const script = (...rel: string[]): string => path.join(REPO_ROOT, 'tools', ...rel);
+const PR_METADATA = script('ci', 'src', 'pr-metadata.ts');
+const RED_FIRST = script('ci', 'src', 'red-first.ts');
+const TEST_INTEGRITY = script('ci', 'src', 'test-integrity.ts');
+const FEATURES_DIFF = script('ci', 'src', 'features-diff.ts');
+const DEPENDENCY_GATE = script('ci', 'src', 'dependency-gate.ts');
+const PR_REVIEW_CHECK = script('md-lint', 'src', 'pr-review-check.ts');
+
+const VALID_BODY = body(
+  '## Summary',
+  'Adds the contract test.',
+  'Depends on: none',
+  `Agent-Session: ${SESSION}`,
+  '## Test changes',
+  'None',
+  '## Review after',
+  'None',
+  '## Evidence',
+  'npm run check passes.',
+  '## Doc review',
+  '- docs/guide.md: pass',
+  '## Compliance review',
+  'None',
+);
+
+function runScript(file: string, args: readonly string[]): Run {
+  const env = Object.fromEntries(Object.entries(cleanEnv()).filter(([key]) => !DROPPED_ENV.has(key)));
+  const r = spawnSync(process.execPath, [file, ...args], { cwd: REPO_ROOT, env, encoding: 'utf8', timeout: 60_000 });
+  assert.equal(r.error, undefined, `script did not run: ${r.error?.message ?? ''}`);
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr };
+}
+
+const show = (r: Run): string => `status=${r.status}\nstdout=${r.stdout}\nstderr=${r.stderr}`;
+
+/** A PR body file holding VALID_BODY, removed after the test. */
+function bodyFile(t: TestContext): string {
+  const file = path.join(tempDir(t, 'viewsesh-pr-body-contract-'), 'pr-body.md');
+  fs.writeFileSync(file, VALID_BODY);
+  return file;
+}
+
+/** Arguments that compare HEAD with itself in a throwaway repository. */
+function gitRangeArgs(t: TestContext): string[] {
+  return ['--base', 'HEAD', '--head', 'HEAD', '--repo', fixtureRepo(t)];
+}
+
+/** Runs `file` once with each flag spelling; both are accepted and mean the same. */
+function assertAcceptsBothFlags(file: string, args: readonly string[], bodyPath: string): void {
+  const runs = BODY_FLAGS.map((flag) => ({ flag, run: runScript(file, [...args, flag, bodyPath]) }));
+  for (const { flag, run } of runs) {
+    assert.doesNotMatch(run.stderr, UNKNOWN_OPTION_RE, `${flag}: ${show(run)}`);
+    assert.notEqual(run.status, 2, `${flag}: ${show(run)}`);
+    assert.equal(run.status, 0, `${flag}: ${show(run)}`);
+  }
+  assert.deepEqual(runs[1]?.run, runs[0]?.run, 'both spellings give the same result');
+}
+
+/** Runs `file` with both flag spellings together; a usage error that names both. */
+function assertRejectsBothFlags(file: string, args: readonly string[], bodyPath: string): void {
+  const run = runScript(file, [...args, '--body-file', bodyPath, '--pr-body-file', bodyPath]);
+  assert.doesNotMatch(run.stderr, UNKNOWN_OPTION_RE, show(run));
+  assert.equal(run.status, 2, show(run));
+  assert.ok(run.stderr.includes(BOTH_FLAGS_MESSAGE), show(run));
+}
+
+test('REQ-DLV-012 pr-metadata accepts --body-file and --pr-body-file with the same meaning', (t) => {
+  assertAcceptsBothFlags(PR_METADATA, [], bodyFile(t));
+});
+
+test('REQ-DLV-012 pr-metadata rejects --body-file and --pr-body-file together', (t) => {
+  assertRejectsBothFlags(PR_METADATA, [], bodyFile(t));
+});
+
+test('REQ-DLV-012 red-first accepts --body-file and --pr-body-file with the same meaning', (t) => {
+  assertAcceptsBothFlags(RED_FIRST, gitRangeArgs(t), bodyFile(t));
+});
+
+test('REQ-DLV-012 red-first rejects --body-file and --pr-body-file together', (t) => {
+  assertRejectsBothFlags(RED_FIRST, gitRangeArgs(t), bodyFile(t));
+});
+
+test('REQ-DLV-012 test-integrity accepts --body-file and --pr-body-file with the same meaning', (t) => {
+  assertAcceptsBothFlags(TEST_INTEGRITY, gitRangeArgs(t), bodyFile(t));
+});
+
+test('REQ-DLV-012 test-integrity rejects --body-file and --pr-body-file together', (t) => {
+  assertRejectsBothFlags(TEST_INTEGRITY, gitRangeArgs(t), bodyFile(t));
+});
+
+test('REQ-DLV-012 features-diff accepts --body-file and --pr-body-file with the same meaning', (t) => {
+  assertAcceptsBothFlags(FEATURES_DIFF, gitRangeArgs(t), bodyFile(t));
+});
+
+test('REQ-DLV-012 features-diff rejects --body-file and --pr-body-file together', (t) => {
+  assertRejectsBothFlags(FEATURES_DIFF, gitRangeArgs(t), bodyFile(t));
+});
+
+test('REQ-DLV-012 dependency-gate accepts --body-file and --pr-body-file with the same meaning', (t) => {
+  assertAcceptsBothFlags(DEPENDENCY_GATE, gitRangeArgs(t), bodyFile(t));
+});
+
+test('REQ-DLV-012 dependency-gate rejects --body-file and --pr-body-file together', (t) => {
+  assertRejectsBothFlags(DEPENDENCY_GATE, gitRangeArgs(t), bodyFile(t));
+});
+
+test('REQ-DLV-012 pr-review-check accepts --body-file and --pr-body-file with the same meaning', (t) => {
+  assertAcceptsBothFlags(PR_REVIEW_CHECK, ['--file', 'docs/guide.md'], bodyFile(t));
+});
+
+test('REQ-DLV-012 pr-review-check rejects --body-file and --pr-body-file together', (t) => {
+  assertRejectsBothFlags(PR_REVIEW_CHECK, ['--file', 'docs/guide.md'], bodyFile(t));
+});
