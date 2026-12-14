@@ -1641,7 +1641,7 @@ lists, besides the test its other tag asks for; an environment test also
 proves `[example]` (REQ-BLD-201). `features:check` runs those files on
 its own host (REQ-BLD-049), where the helper skips an environment test for
 another OS and the skipped test passes, so only the run on the test's own
-OS shows that it works; when that run fails on `main`, `platforms.yml`
+OS shows that it works. When that run fails on `main`, `platforms.yml`
 opens its failure issue (REQ-BLD-095, D7141-095).
 
 ### CI workflows

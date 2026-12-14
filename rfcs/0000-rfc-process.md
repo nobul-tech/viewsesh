@@ -15,9 +15,10 @@ Versions:
   already named and `[environment]` beside them for a requirement whose
   subject runs outside the test process, each with the test that proves
   it and that test's name (RFC-0008 REQ-BLD-137 to 139, 200 to 202). A
-  retag keeps the requirement's ID (D65ce-064, recorded by mission
-  65ce-28). Earlier changes to this RFC are RFC-0008's "Amendments to
-  RFC-0000". Doc review 65ce-29-A-docrev: wording only.
+  retag keeps the requirement's ID ("Requirements", "Proof tags";
+  D65ce-064, recorded by mission 65ce-28). Earlier changes to this RFC are
+  RFC-0008's "Amendments to RFC-0000". Doc review 65ce-29-A-docrev:
+  wording only.
 - v1.0 (2026-12-08): first version, accepted by the session commander
   (D7141-076).
 
@@ -66,8 +67,7 @@ export, `UI`, `CLI`, `SEC` security, `HRN` agent harness, `DOC` docs.
 While an RFC is Proposed, its IDs may change. Once it is Accepted, IDs are
 never reused or renumbered: a changed requirement gets a new ID and the old
 one is marked superseded, while an `[environment]` retag keeps its ID
-("Proof tags"). Reserved ID ranges are listed in
-[README.md](README.md).
+("Proof tags"). Reserved ID ranges are listed in [README.md](README.md).
 
 ## Proof tags
 

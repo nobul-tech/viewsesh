@@ -5,7 +5,7 @@
 
 ## RFC-0000: RFC-lite process
 
-Status: Accepted | Version: v1.1 | Size: 5111 chars | Open questions: none
+Status: Accepted | Version: v1.1 | Size: 5143 chars | Open questions: none
 
 Requirements: none
 
