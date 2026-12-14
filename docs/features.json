@@ -2181,6 +2181,14 @@
       "requirements": ["REQ-PRC-018", "REQ-PRC-019", "REQ-PRC-020", "REQ-PRC-021", "REQ-PRC-022", "REQ-PRC-023", "REQ-PRC-027", "REQ-PRC-024", "REQ-PRC-025"],
       "status": "failing",
       "tests": ["tools/harness-eval/test/integration/prc-workflow.test.ts"]
+    },
+    {
+      "id": "F-PRC-080",
+      "title": "Progress entry format check (RFC-0015)",
+      "requirements": ["REQ-PRC-080", "REQ-PRC-081", "REQ-PRC-082", "REQ-PRC-083"],
+      "status": "passing",
+      "note": "D65ce-016 sets the progress-entry format and D65ce-026 enforces it: npm run check runs check:progress, and npm test runs its repository test in CI.",
+      "tests": ["tools/repo-check/test/progress.test.ts"]
     }
   ]
 }
