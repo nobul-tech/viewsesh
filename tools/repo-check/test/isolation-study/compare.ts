@@ -23,7 +23,12 @@ export function snapshot(method: Method, { root, git }: Pick<Input, 'root' | 'gi
       const path = join(dir, child.name);
       const full = join(root, path);
       const kind = child.isDirectory() ? 'dir' : child.isFile() ? 'file' : null;
-      if (!kind) throw new Error('Unsupported fixture entry');
+      if (!kind) {
+        throw new Error(
+          `Unsupported fixture entry ${JSON.stringify(path)}. Links and special files are unsupported. ` +
+            'Regenerate the fixture using only regular files and directories.',
+        );
+      }
       const row = [path, kind];
       if (method === 'metadata') {
         const st = lstatSync(full, { bigint: true });
