@@ -56,8 +56,8 @@ own; the file takes its issue's number (RFC-0015 REQ-PRC-100). v1.0
 ## Delivered this session
 
 Merged pull requests: #134, #136, #138 to #146, #149, #152 to #154, #156
-to #158, #160, #163 to #165, #167, #169 to #171, #180, #182, #192 to #194
-and #197 to #199.
+to #158, #160, #163 to #165, #167, #169 to #171, #180, #182, #192 to #194,
+then #197 to #199 and #256.
 Details: the 65ce entry of [progress.md](../progress.md).
 
 ## Missions
@@ -81,7 +81,7 @@ Details: the 65ce entry of [progress.md](../progress.md).
 | 65ce-26-attest-agy-subagent | issue #135 closed (#163) | REQ-HRN-103 | done |
 | 65ce-27-wave-5f-6-forge | Wave 5F-6 (#206, PR #228) | D65ce-018, 067, 069 | running |
 | 65ce-28-decisions-queue-and-progress | ID ranges (#170), D65ce-038 to 073 (#199) and 075 to 079, the queue model in RFC-0015, milestones and issues #200 to #227, #239 to #243 and #252, this plan | D65ce-045 to 047 | running |
-| 65ce-29-environment-proof-tag | the `[environment]` tag and its check (PR #256) | D65ce-039, 064 | running |
+| 65ce-29-environment-proof-tag | the `[environment]` tag and its check (#256, merged) | D65ce-039, 064 | running |
 | 65ce-30-reviewer-rules | reviewer rules for stand-in tests and rejection reports; follow-ups #237, #238 | D65ce-042 | running |
 | 65ce-31-test-isolation | test isolation and the leak check; follow-ups #244 to #246, #253 | D65ce-043, 051 | running |
 
