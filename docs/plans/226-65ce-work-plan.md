@@ -82,8 +82,8 @@ Details: the 65ce entry of [progress.md](../progress.md).
 | 65ce-27-wave-5f-6-forge | Wave 5F-6 (#206) | D65ce-018, 067, 069 | running |
 | 65ce-28-decisions-queue-and-progress | ID ranges (#170), D65ce-038 to 073 (#199) and 075 to 079, the queue model in RFC-0015, milestones and issues #200 to #227 and #239 to #243, this plan | D65ce-045 to 047 | running |
 | 65ce-29-environment-proof-tag | the `[environment]` tag and its check | D65ce-039, 064 | running |
-| 65ce-30-reviewer-rules | reviewer rules for stand-in tests and rejection reports | D65ce-042 | running |
-| 65ce-31-test-isolation | test isolation and the leak check | D65ce-043, 051 | running |
+| 65ce-30-reviewer-rules | reviewer rules for stand-in tests and rejection reports; follow-ups #237, #238 | D65ce-042 | running |
+| 65ce-31-test-isolation | test isolation and the leak check; follow-ups #244 to #246 | D65ce-043, 051 | running |
 
 ## Open work
 
@@ -94,8 +94,10 @@ and what blocks it.
 ### v0.0
 
 - [#229](https://github.com/nobul-tech/viewsesh/issues/229): the
-  `platforms` workflow failed on `main` at `14099cc` (#197); find the macOS
-  or Windows failure.
+  `platforms` workflow failed on `main` at `14099cc` (#197): the
+  `test-first` gate fails open on Windows for cross-worktree writes, and
+  mission 65ce-17's continuation fixes it under the ruling D65ce-075 lets
+  stand.
 - [#239](https://github.com/nobul-tech/viewsesh/issues/239) and
   [#240](https://github.com/nobul-tech/viewsesh/issues/240): the progress
   check requires an issue and condensed form on each Next and Blocked item
@@ -103,11 +105,23 @@ and what blocks it.
   101).
 - [#232](https://github.com/nobul-tech/viewsesh/issues/232): every PR test
   job sets up the pinned Python, recorded in RFC-0008.
-
+- [#237](https://github.com/nobul-tech/viewsesh/issues/237): behavioural
+  cases prove RFC-0005's reviewer rules REQ-HRN-070 to 073 (F-HRN-070) once
+  mission 65ce-30's PR merges and tier 3 has a trial runner.
+- [#244](https://github.com/nobul-tech/viewsesh/issues/244) to
+  [#246](https://github.com/nobul-tech/viewsesh/issues/246): test-isolation
+  follow-ups: the leak check in CI, `npm_config_*` values under the real
+  `HOME`, and `red-first` and `test-integrity` running without the isolation
+  module (D65ce-043).
+- [#249](https://github.com/nobul-tech/viewsesh/issues/249): CLI log files
+  from test or agent runs collect in the maintainer's real state folder;
+  tests write only to temporary directories.
 - [#200](https://github.com/nobul-tech/viewsesh/issues/200): mission 65ce-12
   writes RFC-0016 (PR contract, parser and `pr:preflight`, PR hook, merging,
   M1, maintenance, rollout, the limited API review, environment evidence);
-  it is accepted once v1.3 carries D65ce-038, 048, 049 and #172's answer.
+  it is accepted once v1.3 carries D65ce-038, 048, 049 and #172's answer;
+  [#236](https://github.com/nobul-tech/viewsesh/issues/236) lists that
+  v1.3's changes, its due-date clauses removed first.
 - [#202](https://github.com/nobul-tech/viewsesh/issues/202): build note
   65ce-9's M2 to M6, M10 and M11 test-first, with RFC-0015's queue checks,
   once RFC-0016's maintenance requirements merge.
@@ -210,6 +224,18 @@ and what blocks it.
 - [#241](https://github.com/nobul-tech/viewsesh/issues/241) and
   [#242](https://github.com/nobul-tech/viewsesh/issues/242): the monthly
   progress-log roll (REQ-PRC-104) and `npm run status` (REQ-PRC-105).
+- [#238](https://github.com/nobul-tech/viewsesh/issues/238): a
+  default-dependency coverage check (RFC-0005 REQ-HRN-074).
+- [#252](https://github.com/nobul-tech/viewsesh/issues/252): settle whether
+  an adapter takes a new version for a record change before any release
+  (RFC-0003 REQ-ING-021 against D65ce-077 and 078).
+- [#247](https://github.com/nobul-tech/viewsesh/issues/247),
+  [#248](https://github.com/nobul-tech/viewsesh/issues/248),
+  [#250](https://github.com/nobul-tech/viewsesh/issues/250) and
+  [#251](https://github.com/nobul-tech/viewsesh/issues/251): CLI findings:
+  export reads the whole library for a few sessions, an interrupted ingest
+  may leave records unindexed, logs are hard to find, and ingest indexes only
+  at the end.
 
 ### v0.2
 

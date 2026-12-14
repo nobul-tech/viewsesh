@@ -213,8 +213,8 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     moves to 0.1.1, so F-ING-006 is `passing`; with #169 that closes
     [#209](https://github.com/nobul-tech/viewsesh/issues/209).
   - [#198](https://github.com/nobul-tech/viewsesh/pull/198) (`54bb7a7`,
-    65ce-17): `npm run check:progress` checks this entry's PR bullets in the
-    D65ce-016 format (RFC-0015 REQ-PRC-080 to 083, `D65ce-026`).
+    65ce-17): `npm run check:progress` checks the newest entry's PR bullets in
+    the `D65ce-016` format (RFC-0015 REQ-PRC-080 to 083, `D65ce-026`).
   - Mission 65ce-28 created the milestones `v0.0`, `v0.1` and `v0.2` (no due
     dates) and backfilled the queue: issues
     [#200](https://github.com/nobul-tech/viewsesh/issues/200) to
@@ -225,19 +225,22 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     queue requirements, and a type and milestone on every open issue but the
     harness status issue #147 (`D65ce-047`). It filed
     [nobul-tech/aitools#256](https://github.com/nobul-tech/aitools/issues/256):
-    `/handoff` cites each open item by issue number and condensed form.
+    `/handoff` cites each open item by issue number and condensed form; under
+    `D65ce-075` it filed
+    [#252](https://github.com/nobul-tech/viewsesh/issues/252): when an
+    adapter takes a new version before any release (RFC-0003 REQ-ING-021).
   - Mission 65ce-25 finished; its follow-ups are
     [#230](https://github.com/nobul-tech/viewsesh/issues/230) to
     [#235](https://github.com/nobul-tech/viewsesh/issues/235), and its four
-    rulings are `D65ce-076` to `079`. Features on `main`: 43 passing, 76
-    failing, of 119.
+    rulings are `D65ce-076` to `079`. Features on `main` after #198: 44
+    passing, 76 failing, of 120.
   - The commander decided `D65ce-038` to `064` and `075` on 2026-12-14:
     prevention from note 65ce-16, the issue queue, no deadlines on release
     versions while gate and security deadlines stay, the answers to
     RFC-0021's questions, `[environment]` retags that keep their IDs, and,
     under the scope lock, bugs filed as issues rather than fixed while each
-    mission still lands its own PR; #199 and this entry's PR recorded them in
-    [decisions.md](decisions.md).
+    mission still lands its own PR; #199 and mission 65ce-28's queue PR
+    recorded them in [decisions.md](decisions.md).
   - The commander locked the scope to the missions in flight, so new work
     becomes issues: [#172](https://github.com/nobul-tech/viewsesh/issues/172)
     to [#179](https://github.com/nobul-tech/viewsesh/issues/179) and
@@ -252,12 +255,14 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
 - **Next:** land the PRs of the missions in flight (the
   [work plan](plans/226-65ce-work-plan.md) lists each with its issue and
   every open item by milestone), then:
-  - [#200](https://github.com/nobul-tech/viewsesh/issues/200) (`v0.0`):
-    mission 65ce-12's RFC-0016, accepted once v1.3 carries `D65ce-038`,
-    `048`, `049` and #172's answer; maintenance (#202) follows it.
+  - [#200](https://github.com/nobul-tech/viewsesh/issues/200) and
+    [#236](https://github.com/nobul-tech/viewsesh/issues/236) (`v0.0`):
+    mission 65ce-12's RFC-0016, accepted once a v1.3 drops its due-date
+    clauses and carries `D65ce-038`, `048`, `049` and #172's answer;
+    maintenance (#202) follows it.
   - [#229](https://github.com/nobul-tech/viewsesh/issues/229) (`v0.0`): the
-    `platforms` workflow failed on `main` at `14099cc` (#197); find the
-    macOS or Windows failure and file or fix it under `D65ce-075`.
+    test-first gate fails open on Windows for cross-worktree writes; mission
+    65ce-17's continuation fixes it under the ruling `D65ce-075` lets stand.
   - [#239](https://github.com/nobul-tech/viewsesh/issues/239) (`v0.0`): the
     progress check also requires each Next and Blocked item to cite its
     issue with a condensed form (REQ-PRC-099).
