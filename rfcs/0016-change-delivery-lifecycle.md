@@ -13,10 +13,10 @@ Versions:
   65ce-12-2-22-rfc-features): records the parser and pre-flight that
   mission 65ce-12-2 shipped (D65ce-020), under mission 65ce-12's rulings C
   and D; stays Proposed, and no requirement row changed. Design
-  "Pre-flight, parser and hook": the pre-flight's output, each failing
-  job's own finding lines, each prefixed `[<job>]`, and one summary line; the
-  pass line and its skipped `dependency-gate`; `--head` in the default
-  range; tokens and `GIT_*` variables kept from the jobs; and REQ-DLV-014's
+  "Pre-flight, parser and hook": the pre-flight's failure output (each
+  failing job's own lines, each prefixed `[<job>]`, then one summary line);
+  the pass line and its skipped `dependency-gate`; `--head` in the default
+  range; tokens and `GIT_*` variables withheld from the jobs; and REQ-DLV-014's
   parity check over every `npm run` job of `pr.yml` except `pr-ok`, which
   compares script and arguments, reports a run line it cannot parse, and
   runs in `npm run check` and as `--check-parity`. "Compliance block":
@@ -480,11 +480,12 @@ else `HEAD`. It writes a `pull_request` event file from the body file, the
 title, the base and head branch names and the SHAs of the range's two
 ends, with the author treated as a non-bot, and runs each job of
 REQ-DLV-013 in `pr.yml`'s order with that event and range, every job even
-after another fails. Each job runs `node` on the script its `npm run ci:*`
-command names, with no shell and no npm, so the code CI runs runs on every
-platform. The jobs share one temporary directory, removed at the end, for
-the event file and the step summary; `GH_TOKEN` and `GITHUB_TOKEN` reach
-only `dependency-gate`, and no job inherits a `GIT_*` variable (D65ce-043).
+after another fails. Each job runs `node` on the file that its `ci:*`
+script in the root `package.json` names, with no shell and no npm, so CI's
+own code runs on every platform. The jobs share one temporary directory,
+removed at the end, for the event file and the step summary; `GH_TOKEN`
+and `GITHUB_TOKEN` reach only `dependency-gate`, and no job inherits a
+`GIT_*` variable (D65ce-043).
 
 When a job fails, the output holds every non-blank line that job printed
 (its findings, each naming its requirement and the action or expected
