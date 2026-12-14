@@ -19,7 +19,7 @@ Versions:
   citation, "session RFI 65ce-10"). Compliance check 65ce-12-1-6 round 1
   (fixed): REQ-DLV-071 and 072 name the author's remedy; REQ-DLV-044
   cites the ruling made under D65ce-034; RFC-0021 linked; RFC-0008's
-  amendment renumbered v1.25 after merging `main`; owners named for the
+  amendment renumbered v1.26 after merging `main`; owners named for the
   `compliance-verifier.md` and `agentic-development.md` follow-ups.
   Compliance check round 2: RFC-0015 REQ-PRC-018 stays binding and
   unmarked until the pull request that accepts this RFC marks it
@@ -852,7 +852,7 @@ items belong to the missions named.
   `#pull-request-contract`, record that REQ-HRN-104 stays the one grammar
   for both fields, with the code's character set, and name REQ-DLV-032
   for `--match-head-commit`.
-- [RFC-0008](0008-repository-build-release.md) (v1.25): the `pr.yml` row
+- [RFC-0008](0008-repository-build-release.md) (v1.26): the `pr.yml` row
   of "CI workflows" lists `pr-base`, `pr-title`, `pr-provenance`,
   `pr-metadata`, `pr-size`, `red-first`, `test-integrity`,
   `features-diff`, `doc-review`, `dependency-gate` and `pr-ok`; a new
