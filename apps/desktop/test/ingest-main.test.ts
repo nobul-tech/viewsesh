@@ -227,6 +227,38 @@ test('REQ-STO-022 writing-job queue runs one job at a time in enqueue order and 
   assert.deepEqual(syncEvents, ['queued:m-1', 'queued:m-2', 'started:m-1', 'failed:m-1:sync-boom', 'started:m-2', 'done:m-2']);
 });
 
+test('REQ-STO-022 a throwing job-event listener or drained callback is reported through onError and stops neither the queue nor the other observers', async () => {
+  const wj = await loadJobs();
+  const runner = fakeRunner();
+  const errors: Array<{ where: string; message: string }> = [];
+  const queue = wj.createWritingJobQueue({
+    run: runner.run,
+    newId: counter(),
+    onError: (where, error) => void errors.push({ where, message: error instanceof Error ? error.message : String(error) }),
+  });
+  const events: string[] = [];
+  queue.onJobEvent((e) => {
+    if (e.type === 'queued') throw new Error('listener-boom');
+  });
+  queue.onJobEvent((e) => void events.push(fmt(e)));
+  let drained = 0;
+  queue.onWritingJobsDrained(() => {
+    throw new Error('drain-boom');
+  });
+  queue.onWritingJobsDrained(() => {
+    drained += 1;
+  });
+  queue.enqueue('ingest', {});
+  await until(() => runner.calls.length === 1, 'job-1 to start despite the throwing listener');
+  runner.calls[0]!.resolve({});
+  await until(() => drained === 1, 'the second drained callback despite the first throwing');
+  assert.deepEqual(events, ['queued:job-1', 'started:job-1', 'done:job-1']);
+  assert.deepEqual(errors, [
+    { where: 'job-event-listener', message: 'listener-boom' },
+    { where: 'drained-callback', message: 'drain-boom' },
+  ]);
+});
+
 test('REQ-STO-037 writing-job queue lists the running job first, then the queued jobs in order', async () => {
   const { queue, runner } = await newQueue();
   queue.enqueue('ingest', {});
@@ -442,7 +474,7 @@ test('REQ-UI-013 REQ-UI-015 REQ-UI-065 the folder dialog answers null when cance
   assert.deepEqual(await s.invoke(CH.dialog, 2), { kind: 'refused', reason: 'empty' });
   assert.deepEqual(await s.invoke(CH.dialog, 2), { kind: 'refused', reason: 'not-a-folder' });
   assert.deepEqual(s.dialogWindows, [2, 2, 2, 2, 2]);
-  assert.deepEqual(s.queued, [], 'choosing a folder enqueues nothing until its ingest starts');
+  assert.deepEqual([...s.queued], [], 'choosing a folder enqueues nothing until its ingest starts');
   assert.deepEqual(await s.invoke(CH.start, 2, { token, custodian: 'custodian-b' }), { jobId: 'job-1' });
   assert.deepEqual(s.queued[0]?.payload, { root: real(d.folder), custodian: 'custodian-b', custodianSource: 'operator' });
 });
