@@ -324,7 +324,7 @@ test('REQ-ING-039, REQ-ING-040: .DS_Store and ._* files at any depth are never c
   td((d) => {
     const src = p.join(d, 'src');
     for (const rel of meta) wf(src, rel, rel.endsWith('.DS_Store') ? dsStore : appleDouble);
-    nearMisses.forEach((rel, i) => wf(src, rel, ccLine(`u-near-${i}`)));
+    for (const [i, rel] of nearMisses.entries()) wf(src, rel, ccLine(`u-near-${i}`));
     const spy = spyFs();
     const dbPath = p.join(d, 'lib', 'viewsesh.db');
     const res = ws(dbPath, (s) => R.ingestDirectory(s, src, { context: CTX, credentialOptIn: true, fsOps: spy.fsOps }));
@@ -341,11 +341,24 @@ test('REQ-ING-039, REQ-ING-040: .DS_Store and ._* files at any depth are never c
       a.ok(occ && occ.outcome === 'stored' && occ.fileSha256 !== null && occ.adapter === 'claude-code', `${rel} was not claimed`);
     }
     const inspect = new DatabaseSync(dbPath, { readOnly: true });
-    const rows = inspect.prepare('SELECT path, outcome, reason, file_id FROM occurrence').all() as { path: string; outcome: string; reason: string | null; file_id: number | null }[];
+    const rows = inspect.prepare('SELECT path, outcome, reason, file_id FROM occurrence').all() as {
+      path: string;
+      outcome: string;
+      reason: string | null;
+      file_id: number | null;
+    }[];
     inspect.close();
-    for (const rel of meta) a.deepEqual(rows.filter((r) => r.path === rel).map((r) => [r.outcome, r.reason, r.file_id]), [['skipped', 'os-metadata', null]], rel);
+    for (const rel of meta)
+      a.deepEqual(
+        rows.filter((r) => r.path === rel).map((r) => [r.outcome, r.reason, r.file_id]),
+        [['skipped', 'os-metadata', null]],
+        rel,
+      );
     const fileSpy = spyFs();
     const one = ws(p.join(d, 'lib-file', 'viewsesh.db'), (s) => R.ingestFile(s, p.join(src, '._s.jsonl'), { context: CTX, fsOps: fileSpy.fsOps }));
-    a.deepEqual([fileSpy.opened.size, one.files.length, one.occurrences.map((o) => [o.relPath, o.outcome, o.reason])], [0, 0, [['._s.jsonl', 'skipped', 'os-metadata']]]);
+    a.deepEqual(
+      [fileSpy.opened.size, one.files.length, one.occurrences.map((o) => [o.relPath, o.outcome, o.reason])],
+      [0, 0, [['._s.jsonl', 'skipped', 'os-metadata']]],
+    );
   });
 });
