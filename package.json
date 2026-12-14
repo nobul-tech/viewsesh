@@ -58,7 +58,9 @@
     "harness:live": "node tools/harness-eval/src/live.ts",
     "harness:scheduled": "node tools/harness-eval/src/scheduled.ts",
     "harness:status": "node tools/harness-eval/src/status.ts",
-    "repo:settings": "node tools/repo-settings/src/repo-settings.ts"
+    "repo:settings": "node tools/repo-settings/src/repo-settings.ts",
+    "package": "npm run package -w @viewsesh/desktop",
+    "make": "npm run make -w @viewsesh/desktop"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.7",

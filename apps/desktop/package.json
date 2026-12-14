@@ -2,9 +2,15 @@
   "name": "@viewsesh/desktop",
   "version": "0.0.0",
   "private": true,
+  "productName": "viewsesh",
   "type": "module",
+  "main": ".vite/build/main.mjs",
   "engines": {
     "node": ">=26"
+  },
+  "scripts": {
+    "package": "electron-forge package",
+    "make": "electron-forge make"
   },
   "dependencies": {
     "@tanstack/react-virtual": "3.14.26",

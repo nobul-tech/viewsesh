@@ -46,7 +46,9 @@
       "!**/.viewsesh",
       "!**/.viewsesh-dev",
       "!**/.tools",
-      "!**/.vite"
+      "!**/.vite",
+      // Electron Forge's package and make output (npm run package, npm run make).
+      "!**/apps/desktop/out"
     ]
   },
   // Settings measured against the code before the first format: two-space
