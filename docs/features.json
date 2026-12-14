@@ -1333,6 +1333,13 @@
       "tests": ["packages/core/test/conformance/adapters.test.ts"]
     },
     {
+      "id": "F-ING-039",
+      "title": "macOS metadata files skipped at ingest (RFC-0003, D65ce-036)",
+      "requirements": ["REQ-ING-039", "REQ-ING-040"],
+      "status": "passing",
+      "tests": ["packages/core/test/router.test.ts"]
+    },
+    {
       "id": "F-SEC-100",
       "title": "Ingest adapter security: credential-list precedence, leading-dot forms, key detection and hostile payloads (RFC-0003)",
       "requirements": [
