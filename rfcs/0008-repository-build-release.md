@@ -37,12 +37,17 @@ Versions:
   fails naming each file a run added to the working tree, the common git
   directory or the real `HOME`, apart from two named exclusions for files
   that programs outside the run write to viewsesh's directories (the
-  Session Commander's ruling on the mission's blocker, review after); no CI
-  job runs the check yet (issue #244). `features:check` runs under the same
-  module. Adds Design, "Test isolation
-  and the leak check", and updates "Script contract", "Changes other
-  documents need" and "Test plan". RFC-0005 v1.17's REQ-HRN-306 and 307
-  (D65ce-051) add the attestation-directory check to the same step.
+  Session Commander's rulings on the mission's blocker, review after); no
+  CI job runs the check yet (issue #244). `features:check` runs under the
+  same module. Adds Design, "Test isolation and the leak check", and
+  updates "Script contract", "Changes other documents need" and "Test
+  plan". RFC-0005 v1.17's REQ-HRN-306 and 307 (D65ce-051) add the
+  attestation-directory check to the same step. Doc review
+  65ce-31-3a-docrev-rfc8, no requirement changed: this entry rewrapped and
+  says "rulings", as REQ-BLD-218 does; the `check:leaks` row names the
+  paths `--after` reports without failing; Design says plainly that CI
+  runs no leak check yet; the issue #245 item names the `npm_config_*`
+  values.
 - v1.24 (2026-12-14, mission 65ce-23-ignore-macos-metadata; by pull
   request, D7141-056): D65ce-036 (the commander's decision, quoted in
   [decisions.md](../docs/decisions.md)). Adds REQ-BLD-180 to 185:
@@ -1593,7 +1598,7 @@ runner or linter can change without changing the contract.
 | `check:full` | `check`, then `test` and `test:e2e` |
 | `test` | Unit, integration and conformance tiers, Python oracles included (REQ-BLD-032, 078), under the test-isolation module (REQ-BLD-210) |
 | `test:unit`, `test:e2e` | One tier; `test:unit` under the test-isolation module (REQ-BLD-210); `test:e2e` builds the app first |
-| `check:leaks` | `--before` records the watched places of "Test isolation and the leak check"; `--after` fails on each path added since, and on each misnamed file in `<git-common-dir>/agent-attestation/` (REQ-BLD-215 to 218; RFC-0005 REQ-HRN-306, 307) |
+| `check:leaks` | `--before` records the watched places of "Test isolation and the leak check"; `--after` fails on each path added since, apart from the session files and named exclusions it reports, and on each misnamed file in `<git-common-dir>/agent-attestation/` (REQ-BLD-215 to 218; RFC-0005 REQ-HRN-306, 307) |
 | `smoke` | The bootstrap smoke test: `test:unit`, then the CLI's `--help` and the app's `--smoke` launch mode ([agentic development, section F](../docs/engineering/agentic-development.md#f-reproducible-environments)) once they exist |
 | `test:corpus` | Corpus tier, opt-in (REQ-BLD-033, 034; RFC-0004 REQ-SEC-156) |
 | `lint`, `format`, `format:check`, `typecheck` | REQ-BLD-016 to 021 |
@@ -1681,15 +1686,15 @@ their work directories there, and the leak check leaves it alone. The
 temporary home holds no `~/.gitconfig`, so a test that commits sets git's
 identity in its own temporary repository. `features:check`, which runs
 each `passing` feature's test files, itself runs under the module, so the
-files it starts inherit the isolated environment. A suite that needs the real
-`HOME` goes to the Session Commander or the maintainer as a finding with a
-suggested exemption. A test runner other than `node --test`, such as the
-end-to-end tier's, loads the same module when it arrives.
+files it starts inherit the isolated environment. A suite that needs the
+real `HOME` goes to the Session Commander or the maintainer as a finding
+with a suggested exemption. A test runner other than `node --test`, such
+as the end-to-end tier's, loads the same module when it arrives.
 
 `tools/repo-check/src/leak-check.ts` (`npm run check:leaks`) proves the
 result wherever `npm run check` runs: on the developer's machine and under
 lefthook's `pre-push`. CI runs no `npm run check` until the `check` job of
-"CI workflows" lands, so it runs the leak check nowhere yet (issue #244).
+"CI workflows" lands, so CI runs no leak check yet (issue #244).
 `--before` lists the watched places into a state file,
 `viewsesh-leak-check/<first 16 hex digits of the SHA-256 of the
 repository root's real path>.json` under `os.tmpdir()`; `--after` lists
@@ -2807,8 +2812,8 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   `tools/repo-check/test/`, added by the mission that owns the file.
 - The temporary exclusions `LEAK-X1` and `LEAK-X2`, removed or replaced
   by attribution (v0.0, issue #253).
-- The leak check in a CI job (v0.0, issue #244), the npm
-  configuration variables the module leaves under the real `HOME` (v0.0,
+- The leak check in a CI job (v0.0, issue #244), the `npm_config_*`
+  values that still point into the real `HOME` under the module (v0.0,
   issue #245), and the `red-first` and `test-integrity` runners that start
   `node --test` without the module (v0.0, issue #246).
 - The end-to-end tier (v0.1, Wave 5F-5a): its runner loads

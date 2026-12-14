@@ -10,15 +10,15 @@ Versions:
 
 - v1.17 (2026-12-14, mission 65ce-31-test-isolation), by pull request
   (D7141-056): D65ce-051 (commander, RFI 65ce-30: "30) yes as suggested")
-  adopts P3 of note
-  [65ce-22](../docs/research/65ce-22-attestation-leaks.md) into
-  [RFC-0008](0008-repository-build-release.md)'s leak check (REQ-BLD-214 to
-  217, D65ce-043). Adds REQ-HRN-306 (`check:leaks -- --after` fails naming
-  each file in `<git-common-dir>/agent-attestation/` that is not
-  `<UUID>.json`, or is named with a test-pattern UUID, with the command
-  that removes it) and REQ-HRN-307 (session files older than 30 days
-  reported as information only), and the Hooks paragraph and Test plan
-  rows that go with them. Note 65ce-22's P1 and P2 are issue #177.
+  adopts P3 of note [65ce-22](../docs/research/65ce-22-attestation-leaks.md)
+  into [RFC-0008](0008-repository-build-release.md)'s leak check
+  (REQ-BLD-214 to 217, D65ce-043). Adds REQ-HRN-306, under which
+  `check:leaks -- --after` fails on each file in
+  `<git-common-dir>/agent-attestation/` that is not a `<UUID>.json` session
+  file or has a test-pattern UUID, naming the command that removes it, and
+  REQ-HRN-307, which reports session files older than 30 days as
+  information only; with them, a Hooks paragraph and two Test plan rows.
+  Note 65ce-22's P1 and P2 are tracked in issue #177.
 - v1.16 (2026-12-13, mission 65ce-4-budgets-and-decisions), by pull request
   (D7141-056); no requirement row changes (D7141-041):
   - Raises the `mission-commander`, `doc-reviewer`, `researcher` and
@@ -1293,17 +1293,17 @@ and directing the agent to run `npm ci` (within REQ-HRN-290's
 15,000-character cap and REQ-HRN-056's facts-only rule); when dependencies
 match or `package-lock.json` is absent, it emits no dependency line.
 
-Every file `session-context` writes for a real session is
-`agent-attestation/<UUID>.json`, a harness session ID. The last step of
-`npm run check`, RFC-0008's `check:leaks -- --after`, lists every other
-name there, and a test-pattern UUID (`00000000-...`), and fails naming each
-with the command that removes it (REQ-HRN-306). Such a file came from a
-probe, a test or a retired hook (note
-[65ce-22](../docs/research/65ce-22-attestation-leaks.md), section 3), so
-the session commander removes it at once, after checking that it holds no
-live session's values. The same step reports session files older than 30 days, as
-information only (REQ-HRN-307): no requirement prunes them yet, and the
-check deletes nothing.
+Each file `session-context` writes for a real session is
+`agent-attestation/<UUID>.json`, named by its harness session ID. The last
+step of `npm run check`, RFC-0008's `check:leaks -- --after`, fails on any
+other name there and on a test-pattern UUID (`00000000-...`), naming each
+file with the command that removes it (REQ-HRN-306). Every such file found
+so far came from a probe, a test or a retired hook (note
+[65ce-22](../docs/research/65ce-22-attestation-leaks.md), sections 3 and
+4), so the session commander removes it at once, after checking that it
+holds no live session's values. The same step reports session files older
+than 30 days as information only (REQ-HRN-307): no requirement prunes them
+yet, and the check deletes nothing.
 
 Cursor also runs the hooks wired in `.claude/settings.json`, with
 Cursor-shaped input, so the Claude Code wiring passes `--via claude` and
