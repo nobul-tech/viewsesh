@@ -3,7 +3,7 @@
 Where work stands: each entry lists done, next and blocked. Entry order,
 format and when to add one: [docs/AGENTS.md](AGENTS.md).
 
-## 2026-12-13: session 00401494 (session commander 65ce)
+## 2026-12-13 to 2026-12-14: session 00401494 (session commander 65ce)
 
 - **Done:**
   - Picked up session 717a's handoff in Claude Code and launched missions
@@ -106,12 +106,12 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     the missions amending RFC-0005, 0008, 0010, 0014 and 0015 in
     [rfcs/README.md](../rfcs/README.md), so mission 65ce-13's RFCs pass
     `trace --check`.
-  - Turn "Forge exception and RFIs": recorded `D65ce-018` to `037`
-    (decisions v1.53, principles v1.45), the
+  - [#160](https://github.com/nobul-tech/viewsesh/pull/160) (`eb95e39`,
+    65ce-11, superseding #155, whose merge commit lacked trailers): recorded
+    `D65ce-018` to `037` (decisions v1.53, principles v1.45), the
     [session 65ce work plan](plans/65ce-work-plan.md) and the ID ranges of
-    missions 65ce-22 to 65ce-27, and launched missions 65ce-11 to 65ce-27
-    ([#160](https://github.com/nobul-tech/viewsesh/pull/160), mission
-    65ce-11; squash SHA once merged).
+    missions 65ce-22 to 65ce-27, the missions launched in the turn "Forge
+    exception and RFIs".
   - Mission 65ce-19 deleted 5 remote and 76 local branches under note
     65ce-9's M1 rules (`D65ce-033`, `034`), disabled 15 spike workflows,
     removed 15 leaked attestation files and confirmed that #101's work
@@ -126,16 +126,144 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     [nobul-tech/aitools#252](https://github.com/nobul-tech/aitools/issues/252):
     the Cursor agent CLI 2.x skips project hooks in this SHA-256 repository
     (RFI 65ce-12).
-- **Next:** [the session 65ce work plan](plans/65ce-work-plan.md) holds
-  every decision, running mission and queued item. First:
-  1. Merge missions 65ce-11 to 65ce-27 (`v0.0` and `v0.1`).
-  2. Wave 5F-5b (`v0.1`), after Wave 5F-5a (mission 65ce-24); Wave 5F-6
-     runs now as mission 65ce-27 (`D65ce-018`).
-  3. The maintenance implementation of note 65ce-9 (`v0.0`), after
-     RFC-0016's maintenance requirements merge.
-- **Blocked:** the commander's `claude auth login`, so the scheduled Claude
-  Code evaluations can sign in
-  ([#151](https://github.com/nobul-tech/viewsesh/issues/151)).
+  - [#154](https://github.com/nobul-tech/viewsesh/pull/154) (`41de637`,
+    65ce-16):
+    [research note 65ce-16](research/65ce-16-shipped-broken-harness.md)
+    finds that four harness defects shipped under TDD because each test
+    proved a stand-in rather than the place the code runs; its proposals E1
+    to E11 became `D65ce-038` to `044`.
+  - [#156](https://github.com/nobul-tech/viewsesh/pull/156) (`f4c58ca`,
+    65ce-15): [research note 65ce-15](research/65ce-15-progress-tracking.md)
+    recommends one queue of GitHub issues with a milestone per target
+    version, cited by number and a condensed form in this log, plans and
+    handoffs, and no tracker such as Linear before a v0.2 review
+    (`D65ce-045` to `049`).
+  - [#158](https://github.com/nobul-tech/viewsesh/pull/158) (`116fbef`,
+    65ce-22): [research note 65ce-22](research/65ce-22-attestation-leaks.md)
+    traces seven unexplained files in `.git/agent-attestation/` to hooks run
+    by hand and one orphaned stop file, then deleted them; hooks run by hand
+    can still write there until
+    [#177](https://github.com/nobul-tech/viewsesh/issues/177).
+  - [#157](https://github.com/nobul-tech/viewsesh/pull/157) (`12a00d8`,
+    65ce-18): `features:check` proves each passing feature's requirements as
+    their RFCs tag them, reading `property:` test names (`REQ-BLD-137` to
+    `139`, `D65ce-027`); F-HRN-004, F-HRN-006, F-CLI-100 and F-SEC-350 went
+    `failing`, leaving 39 passing and 77 failing of 116.
+  - [#163](https://github.com/nobul-tech/viewsesh/pull/163) (`1be3817`,
+    65ce-26): closed #135, whose trailers an Antigravity subagent typed by
+    hand while the adapter is correct, and guarded the attest-agy tests
+    against writing into a hook's repository; follow-up
+    [#161](https://github.com/nobul-tech/viewsesh/issues/161) adds a
+    `commit-msg` hook.
+  - [#164](https://github.com/nobul-tech/viewsesh/pull/164) (`ff9b867`,
+    65ce-14): [research note 65ce-14](research/65ce-14-dx-and-releases.md)
+    (115 sources) and
+    [RFC-0021](../rfcs/0021-developer-experience-and-releases.md), Proposed,
+    define `npm run dev`, release channels and a sources standard;
+    `D65ce-063` accepts RFC-0021 once a v1.1 applies `D65ce-056` to `062`
+    and passes a compliance check
+    ([#173](https://github.com/nobul-tech/viewsesh/issues/173)).
+  - [#165](https://github.com/nobul-tech/viewsesh/pull/165) (`8c087a1`,
+    65ce-25): core folder ingest skips `.DS_Store` and `._*` files unopened
+    and records each as a `skipped` occurrence (`REQ-ING-039`, `040`,
+    `D65ce-037`); new feature F-ING-039 is `passing`, leaving 40 passing and
+    77 failing of 117.
+  - [#167](https://github.com/nobul-tech/viewsesh/pull/167) (`b732387`,
+    65ce-25): property tests for `REQ-ING-006`, `011`, `026` and `028`
+    found and fixed two SQLite parse-worker defects; F-ING-006 stays
+    failing on a raw-number path collision in the Claude Code parser.
+  - [#170](https://github.com/nobul-tech/viewsesh/pull/170) (`50a2025`,
+    65ce-28): reserved the requirement ID ranges of missions 65ce-28 to 31.
+  - [#180](https://github.com/nobul-tech/viewsesh/pull/180) (`41c3071`,
+    65ce-20): the live harness runner parses each harness's print-mode
+    stream for cost, tokens, hook evidence, denials and sign-in or quota
+    failures, which now become one `auth-or-runner-error` finding;
+    F-HRN-210 and F-HRN-220 stay failing.
+  - The commander decided `D65ce-038` to `064` on 2026-12-14: prevention
+    from note 65ce-16, the issue queue, no deadlines on release versions
+    while gate and security deadlines stay, the answers to RFC-0021's
+    questions, and `[environment]` retags that keep their IDs. Mission
+    65ce-28 records them in [decisions.md](decisions.md).
+  - The commander locked the scope to the missions in flight, so new work
+    becomes issues: [#172](https://github.com/nobul-tech/viewsesh/issues/172)
+    to [#179](https://github.com/nobul-tech/viewsesh/issues/179) and
+    [#183](https://github.com/nobul-tech/viewsesh/issues/183) to
+    [#190](https://github.com/nobul-tech/viewsesh/issues/190) here, and
+    [nobul-tech/aitools#253](https://github.com/nobul-tech/aitools/issues/253)
+    (machine-wide macOS metadata ignores) and
+    [nobul-tech/aitools#254](https://github.com/nobul-tech/aitools/issues/254)
+    (an Antigravity subagent's `Agent-Session`). Missions 65ce-11, 14, 15,
+    16, 18, 20, 22 and 26 finished; 65ce-12, 13, 17, 23 to 25 and 27 to 31
+    run.
+- **Next:** land the PRs of the missions in flight (the
+  [work plan](plans/65ce-work-plan.md) lists each), then:
+  - [#173](https://github.com/nobul-tech/viewsesh/issues/173) (`v0.0`):
+    RFC-0021 v1.1 applies `D65ce-056` to `062` and is accepted, and its
+    amendments land in RFC-0008, 0010, 0001, 0004 and the RFC template.
+  - [#172](https://github.com/nobul-tech/viewsesh/issues/172) (`v0.0`):
+    research whether a dedicated auditor checks what the repository claims,
+    document its how, when and who, then audit passing features where their
+    code runs.
+  - [#161](https://github.com/nobul-tech/viewsesh/issues/161) (`v0.1`): a
+    `commit-msg` hook computes the attestation trailers and `check-commit`
+    rejects a subagent whose `agent` equals its `Agent-Session`.
+  - [#178](https://github.com/nobul-tech/viewsesh/issues/178) and
+    [#179](https://github.com/nobul-tech/viewsesh/issues/179) (`v0.1`):
+    retag requirements that run outside the test process with
+    `[environment]`, keeping their IDs, and add `dependsOn` to
+    `features.json`.
+  - [#183](https://github.com/nobul-tech/viewsesh/issues/183) (`v0.1`):
+    `agents:sync` prunes a generated directory that holds only macOS
+    metadata files.
+  - [#168](https://github.com/nobul-tech/viewsesh/issues/168) (`v0.1`):
+    packaging re-signs the finished Apple silicon bundle ad hoc, so
+    `codesign --verify --deep` passes.
+  - [#185](https://github.com/nobul-tech/viewsesh/issues/185) and
+    [#186](https://github.com/nobul-tech/viewsesh/issues/186) (`v0.1`): a
+    scheduled scan checks pinned versions for known advisories, and a
+    version-scoped `approvedPackages` entry must cite a decision already on
+    the merge base.
+  - [#189](https://github.com/nobul-tech/viewsesh/issues/189) (`v0.1`): the
+    live runner's home-directory redaction covers Windows user names that
+    contain a space.
+- **Blocked:**
+  - [#151](https://github.com/nobul-tech/viewsesh/issues/151): scheduled
+    Claude Code evaluations wait for the commander's `claude auth login`,
+    and so does [#190](https://github.com/nobul-tech/viewsesh/issues/190):
+    checking the Claude Code hook event shapes against a real binary.
+  - [#148](https://github.com/nobul-tech/viewsesh/issues/148): the
+    maintainer's Antigravity quota is spent until about 2026-12-17T19:26Z,
+    so `agy` evaluation runs fail until then.
+  - [#166](https://github.com/nobul-tech/viewsesh/issues/166): live probes
+    of the `enforce` test-first gate wait for each CLI to sign in to a test
+    home directory.
+  - [#174](https://github.com/nobul-tech/viewsesh/issues/174) waits on
+    #173: the RFC-0021 docs check for Sources, `S<n>` IDs, quotes, index
+    rows and offline links.
+  - [#175](https://github.com/nobul-tech/viewsesh/issues/175) waits on Wave
+    5F-5a's first host entry (mission 65ce-24): `npm run dev` with watch
+    builds loaded through `app://`.
+  - [#176](https://github.com/nobul-tech/viewsesh/issues/176) waits on
+    mission 65ce-13's RFCs: the scheduled harness runner's self-test,
+    verify-install, heartbeat and fixture sentinels.
+  - [#177](https://github.com/nobul-tech/viewsesh/issues/177) waits on
+    mission 65ce-12's hook PR: a `session-context` probe mode and
+    attestation files only for UUID session IDs.
+  - [#184](https://github.com/nobul-tech/viewsesh/issues/184) waits on PR
+    #171 and mission 65ce-27's Forge PR: the remaining macOS-metadata skips,
+    then F-BLD-184 `passing`.
+  - [#187](https://github.com/nobul-tech/viewsesh/issues/187) and
+    [#188](https://github.com/nobul-tech/viewsesh/issues/188) wait on
+    mission 65ce-27's Forge PR: live citations of the superseded
+    `REQ-SEC-166` and `REQ-BLD-130` move to their successors, and the
+    packaged app leaves out `.ts` files under `.vite/`.
+  - Five `.gitignore` PRs (`D65ce-036`) in other nobul-tech repositories
+    wait for the commander's review:
+    [nobul-ops#3](https://github.com/nobul-tech/nobul-ops/pull/3),
+    [nobulai-tools#1](https://github.com/nobul-tech/nobulai-tools/pull/1),
+    [axit-web#1](https://github.com/nobul-tech/axit-web/pull/1),
+    [aiauth#5](https://github.com/nobul-tech/aiauth/pull/5) and
+    [aitools-self-awareness#1](https://github.com/nobul-tech/aitools-self-awareness/pull/1).
 
 ## 2026-12-12 to 2026-12-13: session 27fe3bd6 (session commander 717a)
 
