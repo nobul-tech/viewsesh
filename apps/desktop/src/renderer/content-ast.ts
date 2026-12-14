@@ -429,6 +429,7 @@ function markedOffsets(text: string, marked: string): Int32Array {
     let e = i + w;
     while (e < text.length && text.codePointAt(e) === cp) e += w;
     const close = marked.indexOf(']', j);
+    // Unreached arm: `renderStringWithMarkers` writes every marker as `[...]`, so a `]` always follows `j`.
     [i, j] = [e, close === -1 ? marked.length : close + 1];
   }
   m2t[j] = i;
@@ -450,11 +451,13 @@ function buildSourceMap(text: string, marked: string, sp: Spans): SourceRange[] 
   }
   const push = (a: number, b: number, r: Readonly<{ kind: 'text' | 'syntax'; node: string; field?: SourceField }>): void => {
     const [s, e] = [m2t[a] ?? -1, m2t[b] ?? -1];
+    // Unreached guard: spans start and end only between characters or markers (syntax never splits a marker), so `s >= 0` and `e > s` always hold.
     if (s >= 0 && e > s) out.push({ start: s, end: e, ...r });
   };
   let pos = 0;
   const syntaxTo = (end: number): void => {
     for (let s = pos, k = pos + 1; k <= end; k += 1) {
+      // Unreached arm `m2t[k] < 0`: every marker lies in a text range, so a syntax stretch holds no offset inside a marker.
       if (k < end && (owner[k] === owner[s] || (m2t[k] ?? -1) < 0)) continue;
       push(s, k, { kind: 'syntax', node: keys[owner[s] ?? -1] ?? '' });
       s = k;
