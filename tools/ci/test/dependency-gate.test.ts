@@ -1,5 +1,5 @@
 // Offline unit tests for `npm run ci:dependency-gate`
-// (RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081; RFC-0004 REQ-SEC-166; D717a-013, D717a-014, D40ff-008).
+// (RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190; RFC-0004 REQ-SEC-166; D717a-013, D717a-014, D40ff-008, D65ce-018).
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -503,4 +503,116 @@ test('REQ-BLD-130 verifies first-install young approved package publisher agains
   );
   assert.equal(rNoBaseline.exitCode, 1);
   assert.ok(rNoBaseline.violations.some((v) => v.includes('electron') && /publisher unverified/i.test(v)));
+});
+
+// REQ-BLD-190 (D65ce-018): version-scoped approvedPackages entries approve exactly the versions they list.
+const PLAT_REC = '# Record\n\n## Platforms\n\nTested on macOS, Windows, and Linux.\n';
+const scoped = (rec: string, versions: string[]): Record<string, unknown> => ({ record: REC(rec), versions, reason: 'D65ce-018' });
+const pinsWith = (extra: Record<string, unknown>): string => {
+  const pins = JSON.parse(baseFiles()['.github/tool-pins.json']) as { approvedPackages: Record<string, unknown> };
+  Object.assign(pins.approvedPackages, extra);
+  return JSON.stringify(pins);
+};
+// YOUNG_ISO is published 2026-12-10T00:00:00Z; 30 days later it is eligible at 2027-01-09T00:00:00Z.
+const [PUB_YOUNG, ELIG_YOUNG] = [/2026-12-10T00:00:00(?:\.000)?Z/, /2027-01-09T00:00:00(?:\.000)?Z/];
+
+function makeGitRepoOnBase(t: test.TestContext, baseUpdates: Record<string, string>, headUpdates: Record<string, string>): RepoCtx {
+  const setup = makeGitRepo(t, baseUpdates);
+  for (const [rel, body] of Object.entries(headUpdates)) {
+    const abs = path.join(setup.repo, ...rel.split('/'));
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, body, 'utf8');
+  }
+  git(setup.repo, ['add', '.']);
+  git(setup.repo, ['commit', '-m', 'chore: pr head']);
+  return { repo: setup.repo, base: setup.head, head: git(setup.repo, ['rev-parse', 'HEAD']) };
+}
+
+test('REQ-BLD-190: passes a <30d transitive version that a version-scoped approvedPackages entry lists', async (t) => {
+  const ctx = makeGitRepo(t, {
+    '.github/tool-pins.json': pinsWith({ tar: scoped('tar', ['8.0.2']) }),
+    [REC('tar')]: PLAT_REC,
+    'package-lock.json': lockJson({ yaml: '2.9.0' }, { yaml: '2.9.0', 'helper-dep': '1.0.0', tar: '8.0.2' }),
+  });
+  const res = await run(ctx, { [`${NPM}/tar`]: pack('tar', { '8.0.1': OLD_ISO, '8.0.2': YOUNG_ISO }, { '8.0.1': m('isaacs'), '8.0.2': m('isaacs') }) });
+  assert.equal(res.exitCode, 0, res.violations.join('\n'));
+  assert.equal(res.checkedNpm, 1);
+});
+
+test('REQ-BLD-190: passes a <30d direct version that a version-scoped approvedPackages entry lists', async (t) => {
+  const ctx = makeGitRepo(t, {
+    '.github/tool-pins.json': pinsWith({ 'cross-spawn': scoped('cross-spawn', ['7.1.2']) }),
+    [REC('cross-spawn')]: PLAT_REC,
+    'package.json': JSON.stringify({ name: '@viewsesh/repo', packageManager: 'npm@12.2.2', devDependencies: { yaml: '2.9.0', 'cross-spawn': '7.1.2' } }),
+    'package-lock.json': lockJson({ yaml: '2.9.0', 'cross-spawn': '7.1.2' }, { yaml: '2.9.0', 'helper-dep': '1.0.0', 'cross-spawn': '7.1.2' }),
+  });
+  const res = await run(ctx, {
+    [`${NPM}/cross-spawn`]: pack('cross-spawn', { '7.0.6': OLD_ISO, '7.1.2': YOUNG_ISO }, { '7.0.6': m('satazor'), '7.1.2': m('satazor') }),
+  });
+  assert.equal(res.exitCode, 0, res.violations.join('\n'));
+  assert.equal(res.checkedNpm, 1);
+});
+
+test('REQ-BLD-190: rejects a <30d direct version its version-scoped entry does not list, even when an advisory meets D7141-070', async (t) => {
+  const ctx = makeGitRepoOnBase(
+    t,
+    { '.github/tool-pins.json': pinsWith({ yaml: scoped('yaml', ['2.8.4', '2.9.0']) }) },
+    { 'package-lock.json': lockJson({ yaml: '2.9.1' }, { yaml: '2.9.1', 'helper-dep': '1.0.0' }) },
+  );
+  const res = await run(ctx, {
+    [`${NPM}/yaml`]: pack(
+      'yaml',
+      { '2.8.4': OLD_ISO, '2.9.0': OLD_ISO, '2.9.1': YOUNG_ISO },
+      { '2.8.4': m('alice'), '2.9.0': m('alice'), '2.9.1': { _npmUser: { trustedPublisher: { id: 'gh' } }, ...m('alice') } },
+    ),
+    [`${GH}/advisories?ecosystem=npm&affects=yaml`]: ghsa('yaml', '2.9.1'),
+    'https://api.osv.dev/v1/query': { body: {} },
+  });
+  assert.equal(res.exitCode, 1);
+  assert.ok(
+    res.violations.some((v) => v.includes('yaml@2.9.1') && PUB_YOUNG.test(v) && ELIG_YOUNG.test(v) && v.includes('2.8.4') && v.includes('2.9.0')),
+    res.violations.join('\n'),
+  );
+});
+
+test('REQ-BLD-190: rejects a <30d transitive version its version-scoped entry does not list, even when an advisory meets D7141-070', async (t) => {
+  const ctx = makeGitRepoOnBase(
+    t,
+    {
+      '.github/tool-pins.json': pinsWith({ tar: scoped('tar', ['8.0.2']) }),
+      [REC('tar')]: PLAT_REC,
+      'package-lock.json': lockJson({ yaml: '2.9.0' }, { yaml: '2.9.0', 'helper-dep': '1.0.0', tar: '8.0.2' }),
+    },
+    { 'package-lock.json': lockJson({ yaml: '2.9.0' }, { yaml: '2.9.0', 'helper-dep': '1.0.0', tar: '8.0.3' }) },
+  );
+  const res = await run(ctx, {
+    [`${NPM}/tar`]: pack(
+      'tar',
+      { '8.0.2': '2026-12-01T00:00:00Z', '8.0.3': YOUNG_ISO },
+      { '8.0.2': m('isaacs'), '8.0.3': { _npmUser: { trustedPublisher: { id: 'gh' } }, ...m('isaacs') } },
+    ),
+    [`${GH}/advisories?ecosystem=npm&affects=tar`]: ghsa('tar', '8.0.3'),
+    'https://api.osv.dev/v1/query': { body: {} },
+  });
+  assert.equal(res.exitCode, 1);
+  assert.ok(
+    res.violations.some((v) => v.includes('tar@8.0.3') && PUB_YOUNG.test(v) && ELIG_YOUNG.test(v) && v.includes('8.0.2')),
+    res.violations.join('\n'),
+  );
+});
+
+test('REQ-BLD-190: passes >=30d direct and transitive versions their version-scoped entries do not list', async (t) => {
+  const ctx = makeGitRepo(t, {
+    '.github/tool-pins.json': pinsWith({ 'cross-spawn': scoped('cross-spawn', ['7.1.2']), tar: scoped('tar', ['8.0.2']) }),
+    [REC('cross-spawn')]: PLAT_REC,
+    [REC('tar')]: PLAT_REC,
+    'package.json': JSON.stringify({ name: '@viewsesh/repo', packageManager: 'npm@12.2.2', devDependencies: { yaml: '2.9.0', 'cross-spawn': '7.0.6' } }),
+    'package-lock.json': lockJson({ yaml: '2.9.0', 'cross-spawn': '7.0.6' }, { yaml: '2.9.0', 'helper-dep': '1.0.0', 'cross-spawn': '7.0.6', tar: '7.5.1' }),
+  });
+  const res = await run(ctx, {
+    [`${NPM}/cross-spawn`]: pack('cross-spawn', { '7.0.6': OLD_ISO, '7.1.2': YOUNG_ISO }, { '7.0.6': m('satazor'), '7.1.2': m('satazor') }),
+    [`${NPM}/tar`]: pack('tar', { '7.5.1': OLD_ISO, '8.0.2': YOUNG_ISO }, { '7.5.1': m('isaacs'), '8.0.2': m('isaacs') }),
+  });
+  assert.equal(res.exitCode, 0, res.violations.join('\n'));
+  assert.equal(res.checkedNpm, 2);
 });
