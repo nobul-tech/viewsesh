@@ -12,9 +12,9 @@ type GateMode = 'observe' | 'enforce';
 type Harness = 'agy' | 'claude' | 'cursor';
 
 const SOURCE_FILE_RE = /^((?:packages|apps|tools)\/[^/]+)\/src\/.+/;
-/** Tools that read files in Claude Code, Cursor, the agent CLI 2.x and Antigravity; they never reach the log. */
 /** A tool name the log may hold as written; any other name logs as "unknown" (REQ-HRN-044). */
 const SAFE_TOOL_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
+/** Tools that read files in Claude Code, Cursor, the agent CLI 2.x and Antigravity; they never reach the log. */
 const READ_TOOL_RE = /^(?:Read|Grep|Glob|LS|NotebookRead|read_file|grep|list_dir|view_file|codebase_search|grep_search|find_by_name|file_search)$/;
 // `root` is the checkout that holds the written file (REQ-HRN-061 to 064): a linked worktree's
 // root when the file is in one, whatever checkout the payload cwd names.
