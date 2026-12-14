@@ -75,7 +75,15 @@ export function countSentences(overview: string): number {
   return ends.length + (/[A-Za-z0-9]/.test(tail) ? 1 : 0);
 }
 
-type History = { squash: Map<number, { sha: string; index: number }>; lastChange: number; dirty: boolean };
+/** What REQ-PRC-083 needs of the history of HEAD. */
+type History = {
+  /** Each pull request's squash commit: the newest ancestor of HEAD whose subject ends `(#<n>)`. */
+  squash: Map<number, string>;
+  /** True when the change under check edits docs/progress.md (working copy, index, or its own commits). */
+  edits: boolean;
+  /** True when a squash commit precedes the last change to docs/progress.md. */
+  stale: (sha: string) => boolean;
+};
 
 /** Runs git in `root` without the inherited GIT_* variables a git hook (lefthook) sets; status is null when git did not run. */
 function runGit(root: string, args: string[]): { status: number | null; out: string } {
@@ -84,7 +92,16 @@ function runGit(root: string, args: string[]): { status: number | null; out: str
   return { status: r.error === undefined ? r.status : null, out: r.stdout ?? '' };
 }
 
-/** First-parent history of HEAD, or the notice to print when it cannot be read in full (REQ-PRC-083). */
+/** Whether the change under check edits docs/progress.md: beyond the working copy, the commits after the merge base with origin/main, or all of HEAD without one. */
+function branchEdits(root: string, last: string): boolean {
+  const origin = runGit(root, ['rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main^{commit}']);
+  if (origin.status !== 0) return last !== '';
+  const base = runGit(root, ['merge-base', 'HEAD', origin.out.trim()]);
+  if (base.status !== 0) return last !== '';
+  return runGit(root, ['diff', '--quiet', base.out.trim(), 'HEAD', '--', FILE]).status === 1;
+}
+
+/** The history of HEAD across merge parents, or the notice to print when it cannot be read in full (REQ-PRC-083). */
 function readHistory(root: string): History | string {
   const skipped = 'REQ-PRC-083 skipped';
   const ran = 'REQ-PRC-080 to 082 ran alone';
@@ -93,21 +110,20 @@ function readHistory(root: string): History | string {
     return `${skipped}: no git history at ${root} (not a git repository, or git is unavailable); ${ran}. Action: run the check in a git clone.`;
   if (shallow.out.trim() === 'true')
     return `${skipped}: shallow clone, so squash commits cannot be read; ${ran}. Action: run \`git fetch --unshallow\` and rerun to check squash SHAs.`;
-  const log = runGit(root, ['log', '--first-parent', '--format=%H%x09%s', 'HEAD']);
-  const changed = runGit(root, ['log', '--first-parent', '-1', '--format=%H', 'HEAD', '--', FILE]);
+  const log = runGit(root, ['log', '--format=%H%x09%s', 'HEAD']);
+  const changed = runGit(root, ['log', '-1', '--format=%H', 'HEAD', '--', FILE]);
   const diff = runGit(root, ['diff', '--quiet', 'HEAD', '--', FILE]);
   if (log.status !== 0 || changed.status !== 0 || (diff.status !== 0 && diff.status !== 1))
     return `${skipped}: git could not read the history of HEAD at ${root}; ${ran}. Action: check that HEAD has a commit and rerun.`;
-  const squash = new Map<number, { sha: string; index: number }>();
-  const shas = log.out.split('\n').filter(Boolean);
-  shas.forEach((row, index) => {
+  const squash = new Map<number, string>();
+  for (const row of log.out.split('\n').filter(Boolean)) {
     const [sha, subject = ''] = row.split('\t');
     const m = /\(#(\d+)\)\s*$/.exec(subject);
-    if (m && !squash.has(Number(m[1]))) squash.set(Number(m[1]), { sha, index });
-  });
-  const last = changed.out.trim();
-  const lastChange = last === '' ? shas.length : shas.findIndex((row) => row.startsWith(last));
-  return { squash, lastChange, dirty: diff.status === 1 };
+    if (m && !squash.has(Number(m[1]))) squash.set(Number(m[1]), sha);
+  }
+  const [last, dirty] = [changed.out.trim(), diff.status === 1];
+  const stale = (sha: string): boolean => dirty || (last !== '' && sha !== last && runGit(root, ['merge-base', '--is-ancestor', sha, last]).status === 0);
+  return { squash, edits: dirty || branchEdits(root, last), stale };
 }
 
 /** Checks the newest entry of docs/progress.md against RFC-0015 REQ-PRC-080 to 083. */
@@ -163,13 +179,16 @@ export function checkProgress(root: string): ProgressResult {
     for (const { bullet, pr, sha } of checked) {
       const merged = history.squash.get(pr);
       if (merged === undefined) continue;
-      const write = merged.sha.slice(0, 7);
+      const write = merged.slice(0, 7);
       const at = `${FILE} line ${bullet.line}: #${pr}`;
+      let problem: string | undefined;
       if (sha !== undefined) {
-        if (!merged.sha.startsWith(sha))
-          add('REQ-PRC-083', `${at} gives \`${sha}\`, which is not a prefix of its squash commit; write \`${write}\` in the parenthetical`);
-      } else if (merged.index > history.lastChange || history.dirty)
-        add('REQ-PRC-083', `${at} still reads "squash SHA once merged" after a later change to ${FILE}; write \`${write}\` in its place`);
+        if (!merged.startsWith(sha)) problem = `${at} gives \`${sha}\`, which is not a prefix of its squash commit; write \`${write}\` in the parenthetical`;
+      } else if (history.stale(merged)) problem = `${at} still reads "squash SHA once merged" after a later change to ${FILE}; write \`${write}\` in its place`;
+      if (problem === undefined) continue;
+      // Only a change that edits docs/progress.md fails on it; any other run notes it for the next edit (RFC-0015 REQ-PRC-083).
+      if (history.edits) add('REQ-PRC-083', problem);
+      else notices.push(`REQ-PRC-083 notice (this change leaves ${FILE} alone, so the next change to it fixes this): ${problem}`);
     }
   }
   return result();
