@@ -52,8 +52,8 @@ to the missions in flight; new work becomes an issue (D65ce-072).
 ## Delivered this session
 
 Merged pull requests: #134, #136, #138 to #146, #149, #152 to #154, #156
-to #158, #160, #163 to #165, #167, #169 to #171, #180, #182, #192, #194 and
-PR #199.
+to #158, #160, #163 to #165, #167, #169 to #171, #180, #182, #192 to #194
+and #199.
 Details: the 65ce entry of [progress.md](../progress.md).
 
 ## Missions
@@ -73,7 +73,7 @@ Details: the 65ce entry of [progress.md](../progress.md).
 | 65ce-22-attestation-leak-rca | research note 65ce-22 (#158) | D65ce-051 | done |
 | 65ce-23-ignore-macos-metadata | macOS metadata ignored in git, npm, CI and tools (#171) | D65ce-036 | done |
 | 65ce-24-wave-5f-5a-desktop-ingest | Wave 5F-5a (#204) | D65ce-001, 004, 057 | running |
-| 65ce-25-ingest-conformance | conformance runner and property tests (#165, #167, #169, #182; #209) | D65ce-005, 037 | running |
+| 65ce-25-ingest-conformance | conformance runner and property tests; F-ING-006 and F-ING-012 passing (#165, #167, #169, #182, #193) | D65ce-005, 037 | running |
 | 65ce-26-attest-agy-subagent | issue #135 closed (#163) | REQ-HRN-103 | done |
 | 65ce-27-wave-5f-6-forge | Wave 5F-6 (#206) | D65ce-018, 067, 069 | running |
 | 65ce-28-decisions-queue-and-progress | ID ranges (#170), D65ce-038 to 073 (#199), the queue model in RFC-0015, milestones and issues #200 to #227, this plan | D65ce-045 to 047 | running |
@@ -142,10 +142,9 @@ holds the detail, its milestone and what blocks it.
   [#150](https://github.com/nobul-tech/viewsesh/issues/150).
 - [#203](https://github.com/nobul-tech/viewsesh/issues/203): the
   `maintainer` profile and subagent (M7).
-- [#209](https://github.com/nobul-tech/viewsesh/issues/209) and
-  [#221](https://github.com/nobul-tech/viewsesh/issues/221): property tests
-  so F-ING-006, F-ING-012, F-HRN-004, F-HRN-006, F-CLI-100 and F-SEC-350 pass
-  as their RFCs tag them.
+- [#221](https://github.com/nobul-tech/viewsesh/issues/221): property tests
+  so F-HRN-004, F-HRN-006, F-CLI-100 and F-SEC-350 pass as their RFCs tag
+  them.
 - [#213](https://github.com/nobul-tech/viewsesh/issues/213): a corpus-guard
   rule rejects hidden code points outside the generated fixtures.
 - [#214](https://github.com/nobul-tech/viewsesh/issues/214) and
@@ -196,10 +195,11 @@ holds the detail, its milestone and what blocks it.
 
 ### Closed since v1.0
 
-These v1.0 queued items are done: 17 (`pins.yml` ran on 2026-12-13 with
-success), 19 (issue #135, closed by PR #163), 23 (macOS metadata in
-fixtures and ingest: PRs #165 and #171) and 25 (mission 65ce-19's
-leftovers). Item 18 is RFC-0016's M1 (#200).
+These v1.0 queued items are done: 8 (ingest conformance: F-ING-012 and
+F-ING-006 passing by PRs #169 and #193, closing #209), 17 (`pins.yml` ran on
+2026-12-13 with success), 19 (issue #135, closed by PR #163), 23 (macOS
+metadata in fixtures and ingest: PRs #165 and #171) and 25 (mission
+65ce-19's leftovers). Item 18 is RFC-0016's M1 (#200).
 
 ## Commander actions
 

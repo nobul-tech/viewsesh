@@ -195,6 +195,10 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     65ce-25): the RFC-0003 identity conformance runner, checked against a
     standard-library Python oracle, and property tests of `REQ-ING-013`
     set F-ING-012 `passing`; they found no adapter defect.
+  - [#193](https://github.com/nobul-tech/viewsesh/pull/193) (`90da552`,
+    65ce-25): every raw JSON number gets its own path and `cursor-cli`
+    moves to 0.1.1, so F-ING-006 is `passing`; with #169 that closes
+    [#209](https://github.com/nobul-tech/viewsesh/issues/209).
   - [#194](https://github.com/nobul-tech/viewsesh/pull/194) (`c9106f2`,
     65ce-17): `gates.yml` makes gate decisions fall due weekly, with checks
     on the workflow (`D65ce-029`).
