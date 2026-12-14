@@ -98,6 +98,9 @@ const CRED_EXACT = words(
 );
 const STORE_DB_NAMES = words('store.db store.db-wal store.db-shm store.db-journal');
 const SESSION_SQLITE_NAMES = words('session.sqlite session.sqlite-wal session.sqlite-shm session.sqlite-journal');
+/** Rule and occurrence reason for macOS folder metadata (`.DS_Store`) and AppleDouble (`._*`) files, which ingest never claims or opens (RFC-0003 REQ-ING-039, REQ-ING-040; D65ce-036, D65ce-037). */
+const OS_METADATA_RULE = 'os-metadata';
+const isOsMetadata = (base: string): boolean => base === '.DS_Store' || base.startsWith('._');
 const UTF8_FATAL = new TextDecoder('utf-8', { fatal: true });
 const cmpByte = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const fsA: FS1 = { readdirSync: (p) => fs.readdirSync(p), readlinkSync: fs.readlinkSync, openSync: fs.openSync, closeSync: fs.closeSync };
@@ -134,14 +137,15 @@ function matchCredential(base: string, relSegs: string[], absSegs: string[]): SN
   return [absSegs, relSegs].some((a) => a.slice(-3).join('/').toLowerCase() === '.gemini/config/config.json') ? '.gemini/config/config.json' : null;
 }
 
-/** Classifies a directory entry purely from its relative path, absolute path, and sibling filenames without opening the file (RFC-0003 REQ-ING-003, REQ-ING-015, REQ-SEC-101, REQ-SEC-106, REQ-SEC-107; RFC-0002 REQ-PRV-011, REQ-PRV-054).
+/** Classifies a directory entry purely from its relative path, absolute path, and sibling filenames without opening the file (RFC-0003 REQ-ING-003, REQ-ING-015, REQ-ING-039, REQ-SEC-101, REQ-SEC-106, REQ-SEC-107; RFC-0002 REQ-PRV-011, REQ-PRV-054).
  * @pre `relPath` is the POSIX-style path relative to the chosen root; `absPath` is the entry's full path; optional `siblings` lists filenames in the same directory.
- * @post Returns a deterministic `ClaimDecision` applying RFC-0003 precedence (credential list, sidecars, preserved files, then remaining rows in table order) without performing any I/O.
+ * @post Returns a deterministic `ClaimDecision` applying RFC-0003 precedence (macOS metadata names, credential list, sidecars, preserved files, then remaining rows in table order) without performing any I/O; a `.DS_Store` or `._*` name is unclaimed with rule `os-metadata` and outcome `skipped`.
  * @undefinedBehaviour None; empty or unrecognized paths return an unclaimed decision. */
 export function classifyPath(relPath: string, absPath: string, siblings?: ReadonlySet<string>): ClaimDecision {
   const [s, absSegs] = [normSegs(relPath), normSegs(absPath)];
   const segs = s.length >= 2 ? s : absSegs;
   const [n, base] = [segs.length, segs[segs.length - 1] ?? ''];
+  if (isOsMetadata(base)) return dec('unclaimed', null, OS_METADATA_RULE, 'skipped');
   const [p1, p2, p3, p4, p5] = [segs[n - 2], segs[n - 3], segs[n - 4], segs[n - 5], segs[n - 6]];
   const cred = matchCredential(base, s, absSegs);
   if (cred) return dec('excluded-credential', null, cred, 'excluded (credential list)');
@@ -381,7 +385,7 @@ function runIngestEntries(
       return mkOcc(e, e.type === 'dir' ? (e.skipReason ? 'skipped' : 'directory') : (e.skipReason ?? 'skipped'), null, e.skipReason);
     const c = e.claim ?? classifyPath(e.relPath, e.absPath);
     if (c.kind === 'unclaimed' || (c.kind === 'excluded-credential' && !options.credentialOptIn))
-      return mkOcc(e, c.outcome, c.rule, c.kind === 'excluded-credential' ? c.rule : null);
+      return mkOcc(e, c.outcome, c.rule, c.kind === 'excluded-credential' || c.rule === OS_METADATA_RULE ? c.rule : null);
     const { ok, bytes, reason } = readFileSafely(e.absPath, { dev: e.dev ?? 0n, ino: e.ino ?? 0n, size: e.size ?? 0n }, options.fsOps);
     if (!ok || !bytes) return mkOcc(e, 'unreadable', c.rule, reason ?? 'read failed');
     if (c.kind === 'source-set') {

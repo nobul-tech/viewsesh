@@ -12,18 +12,18 @@ Generated from `rfcs/` and repository test files.
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 146 | 92 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
-| [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
+| [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 49 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 95 | 81 | 14 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 95 | 83 | 12 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 127 | 81 | 46 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 127 | 89 | 38 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 33 | 2 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 142 | 204 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
-| [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 31 | 21 |
+| [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 38 | 14 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 27 | 10 | 17 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
 
@@ -112,6 +112,14 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-137 | 0008 | `tools/features/test/features-check.test.ts`, `tools/trace/test/trace.test.ts` |
 | REQ-BLD-138 | 0008 | `tools/features/test/features-check.test.ts` |
 | REQ-BLD-139 | 0008 | `tools/features/test/features-check.test.ts` |
+| REQ-BLD-210 | 0008 | `tools/repo-check/test/test-isolation.test.ts` |
+| REQ-BLD-211 | 0008 | `tools/repo-check/test/test-isolation.test.ts` |
+| REQ-BLD-212 | 0008 | `tools/repo-check/test/test-isolation.test.ts` |
+| REQ-BLD-213 | 0008 | `tools/repo-check/test/test-isolation.test.ts` |
+| REQ-BLD-214 | 0008 | `tools/repo-check/test/leak-check.test.ts` |
+| REQ-BLD-215 | 0008 | `tools/repo-check/test/leak-check.test.ts` |
+| REQ-BLD-216 | 0008 | `tools/repo-check/test/leak-check.test.ts` |
+| REQ-BLD-217 | 0008 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-004 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-005 | 0001 | `packages/cli/test/cli.test.ts` |
@@ -244,21 +252,26 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-152 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-203 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-206 | 0014 | `tools/harness-eval/test/eval.test.ts` |
+| REQ-HRN-207 | 0014 | `tools/harness-eval/test/live.test.ts`, `tools/harness-eval/test/stream.test.ts` |
 | REQ-HRN-208 | 0014 | `tools/harness-eval/test/status.test.ts`, `tools/repo-check/test/workflows.test.ts` |
+| REQ-HRN-209 | 0014 | `tools/harness-eval/test/live.test.ts` |
 | REQ-HRN-210 | 0014 | `tools/harness-eval/test/live.test.ts` |
+| REQ-HRN-211 | 0014 | `tools/harness-eval/test/live.test.ts`, `tools/harness-eval/test/stream.test.ts` |
+| REQ-HRN-212 | 0014 | `tools/harness-eval/test/live.test.ts`, `tools/harness-eval/test/stream.test.ts` |
+| REQ-HRN-214 | 0014 | `tools/harness-eval/test/live.test.ts`, `tools/harness-eval/test/stream.test.ts` |
 | REQ-HRN-216 | 0014 | `tools/harness-eval/test/live.test.ts` |
 | REQ-HRN-218 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-220 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-221 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-222 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-223 | 0014 | `tools/harness-eval/test/eval.test.ts` |
-| REQ-HRN-224 | 0014 | `tools/harness-eval/test/eval.test.ts` |
-| REQ-HRN-225 | 0014 | `tools/harness-eval/test/live.test.ts` |
-| REQ-HRN-226 | 0014 | `tools/harness-eval/test/live.test.ts` |
+| REQ-HRN-224 | 0014 | `tools/harness-eval/test/eval.test.ts`, `tools/harness-eval/test/live.test.ts`, `tools/harness-eval/test/stream.test.ts` |
+| REQ-HRN-225 | 0014 | `tools/harness-eval/test/live.test.ts`, `tools/harness-eval/test/stream.test.ts` |
+| REQ-HRN-226 | 0014 | `tools/harness-eval/test/live.test.ts`, `tools/harness-eval/test/stream.test.ts` |
 | REQ-HRN-230 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-231 | 0014 | `tools/harness-eval/test/live.test.ts` |
 | REQ-HRN-232 | 0014 | `tools/harness-eval/test/live.test.ts` |
-| REQ-HRN-235 | 0014 | `tools/harness-eval/test/eval.test.ts`, `tools/harness-eval/test/live.test.ts` |
+| REQ-HRN-235 | 0014 | `tools/harness-eval/test/eval.test.ts`, `tools/harness-eval/test/live.test.ts`, `tools/harness-eval/test/stream.test.ts` |
 | REQ-HRN-237 | 0014 | `tools/harness-eval/test/live.test.ts` |
 | REQ-HRN-238 | 0014 | `tools/harness-eval/test/scheduled.test.ts`, `tools/harness-eval/test/status.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-239 | 0014 | `tools/harness-eval/test/scheduled.test.ts` |
@@ -267,6 +280,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-242 | 0014 | `tools/harness-eval/test/scheduled.test.ts`, `tools/harness-eval/test/status.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-243 | 0014 | `tools/harness-eval/test/status.test.ts` |
 | REQ-HRN-244 | 0014 | `tools/agent-hooks/test/session-context-git-env.test.ts`, `tools/agent-hooks/test/session-context.test.ts` |
+| REQ-HRN-245 | 0014 | `tools/harness-eval/test/stream.test.ts` |
+| REQ-HRN-246 | 0014 | `tools/harness-eval/test/stream.test.ts` |
 | REQ-HRN-247 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-248 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-249 | 0014 | `tools/harness-eval/test/status.test.ts`, `tools/repo-check/test/workflows.test.ts` |
@@ -304,17 +319,19 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-290 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-291 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-292 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
+| REQ-HRN-306 | 0005 | `tools/repo-check/test/leak-check.test.ts` |
+| REQ-HRN-307 | 0005 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-ING-001 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-002 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/router.test.ts` |
 | REQ-ING-003 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/router.test.ts` |
 | REQ-ING-004 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/router.test.ts` |
 | REQ-ING-005 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
-| REQ-ING-006 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-ING-006 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/ingest-record-properties.test.ts` |
 | REQ-ING-007 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
-| REQ-ING-008 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-ING-008 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/ingest-record-properties.test.ts` |
 | REQ-ING-009 | 0003 | `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-010 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
-| REQ-ING-011 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-ING-011 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/ingest-record-properties.test.ts` |
 | REQ-ING-012 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-013 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `packages/core/test/claude-code-adapter.test.ts` |
 | REQ-ING-014 | 0003 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
@@ -328,9 +345,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-ING-023 | 0003 | `packages/core/test/router.test.ts` |
 | REQ-ING-024 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-025 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
-| REQ-ING-026 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-ING-026 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/ingest-record-properties.test.ts` |
 | REQ-ING-027 | 0003 | `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
-| REQ-ING-028 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-ING-028 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/ingest-record-properties.test.ts` |
 | REQ-ING-029 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-030 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-031 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
@@ -341,6 +358,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-ING-036 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/codex-adapter.test.ts` |
 | REQ-ING-037 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-038 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-ING-039 | 0003 | `packages/core/test/router.test.ts` |
+| REQ-ING-040 | 0003 | `packages/core/test/router.test.ts` |
 | REQ-LOG-001 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-002 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-003 | 0013 | `packages/core/test/logging.test.ts` |
@@ -911,14 +930,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-125 | 0008 |
 | REQ-BLD-126 | 0008 |
 | REQ-BLD-127 | 0008 |
-| REQ-BLD-210 | 0008 |
-| REQ-BLD-211 | 0008 |
-| REQ-BLD-212 | 0008 |
-| REQ-BLD-213 | 0008 |
-| REQ-BLD-214 | 0008 |
-| REQ-BLD-215 | 0008 |
-| REQ-BLD-216 | 0008 |
-| REQ-BLD-217 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-008 | 0001 |
 | REQ-CLI-026 | 0001 |
@@ -968,12 +979,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-201 | 0014 |
 | REQ-HRN-202 | 0014 |
 | REQ-HRN-205 | 0014 |
-| REQ-HRN-207 | 0014 |
-| REQ-HRN-209 | 0014 |
-| REQ-HRN-211 | 0014 |
-| REQ-HRN-212 | 0014 |
 | REQ-HRN-213 | 0014 |
-| REQ-HRN-214 | 0014 |
 | REQ-HRN-215 | 0014 |
 | REQ-HRN-217 | 0014 |
 | REQ-HRN-219 | 0014 |
@@ -983,12 +989,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-233 | 0014 |
 | REQ-HRN-234 | 0014 |
 | REQ-HRN-236 | 0014 |
-| REQ-HRN-245 | 0014 |
-| REQ-HRN-246 | 0014 |
 | REQ-HRN-266 | 0005 |
 | REQ-HRN-267 | 0005 |
-| REQ-HRN-306 | 0005 |
-| REQ-HRN-307 | 0005 |
 | REQ-ING-021 | 0003 |
 | REQ-LOG-009 | 0013 |
 | REQ-LOG-011 | 0013 |

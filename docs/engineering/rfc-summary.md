@@ -76,10 +76,10 @@ kept and every place it was found is recorded. Two roots answer two questions:
 
 ## RFC-0003: Ingest adapters
 
-Status: Accepted (2026-12-10, D7141-160) | Version: v1.6 | Size: 38172 chars |
+Status: Accepted (2026-12-10, D7141-160) | Version: v1.7 | Size: 40539 chars |
 Open questions: 6
 
-Requirements: REQ-ING-001 to 038; REQ-SEC-100 to 109
+Requirements: REQ-ING-001 to 040; REQ-SEC-100 to 109
 
 Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0012
 
@@ -135,7 +135,7 @@ areas they leave open: the supply chain, and the agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.17 | Size: 174180 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.17 | Size: 174239 chars |
 Open questions: 11
 
 Requirements: REQ-HRN-001 to 017, 025 to 069, 250 to 292, 306 to 307
@@ -216,7 +216,7 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.24 | Size: 290391 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.24 | Size: 290481 chars |
 Open questions: 10
 
 Requirements: REQ-BLD-001 to 104, 110 to 139, 210 to 217
