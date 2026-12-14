@@ -11,7 +11,7 @@
 # request holds a write token):
 #   1. `authorize`: read-only (`contents: read`, `pull-requests: read`).
 #      `npm run ci:pr-api-review -- --authorize` runs the gates that need only
-#      GitHub reads (kill switch, trigger, PR number, fork, head SHA, and for
+#      GitHub reads (opt-in switch, trigger, PR number, fork, head SHA, and for
 #      workflow_run the draft, bot and recorded-head skips) and outputs
 #      authorized=true|false.
 #   2. `api-review`: runs only when authorize says true. `npm run
@@ -19,8 +19,9 @@
 #      comments and changed-file paths (never a diff or file contents), gets
 #      its Anthropic credential by GitHub OIDC federation (no API key, no
 #      secret), and creates or updates one advisory comment per pull request.
-# It is never a required check. Set the repository variable
-# PR_API_REVIEW_ENABLED to false to turn it off.
+# It is never a required check. It is opt-in: it runs only when the
+# repository variable PR_API_REVIEW_ENABLED is exactly true. The repository
+# variable PR_API_REVIEW_MODEL picks the model (claude-haiku-5-5 when unset).
 name: pr-api-review
 
 on:
@@ -40,7 +41,7 @@ jobs:
   authorize:
     name: authorize
     if: >-
-      vars.PR_API_REVIEW_ENABLED != 'false' &&
+      vars.PR_API_REVIEW_ENABLED == 'true' &&
       github.repository == 'nobul-tech/viewsesh' &&
       ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository) ||
@@ -90,6 +91,6 @@ jobs:
           ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
           ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
           ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
-          PR_API_REVIEW_MODEL: claude-opus-5-5 # pinned here, not a repository variable (RFC-0016 Numbers, "Model")
+          PR_API_REVIEW_MODEL: ${{ vars.PR_API_REVIEW_MODEL }}
           PR_API_REVIEW_ENABLED: ${{ vars.PR_API_REVIEW_ENABLED }}
         run: npm run ci:pr-api-review

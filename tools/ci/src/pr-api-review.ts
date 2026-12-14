@@ -82,24 +82,47 @@ export const MARKER_PREFIX = '<!-- viewsesh-pr-api-review';
 export const RFC_PATH = 'rfcs/0016-change-delivery-lifecycle.md';
 export const RFC_SECTION = 'Pull request contract';
 export const PR_SHIP_PATH = 'agents/skills/pr-ship/SKILL.md';
-export const DEFAULT_MODEL = 'claude-opus-5-5';
+/** The cheapest priced model, used when PR_API_REVIEW_MODEL is unset or empty (design 8 item 2). */
+export const DEFAULT_MODEL = 'claude-haiku-5-5';
 export const INPUT_CAP_TOKENS = 32000;
-export const MAX_OUTPUT_TOKENS = 8000;
-export const MAX_RUN_USD = 0.5;
+/** Per-run cost cap in US dollars (RFC-0016 v1.2 Numbers). */
+export const MAX_RUN_USD = 0.25;
 export const MAX_RUNS_PER_PR = 10;
 /** Per-request fetch timeout: two Messages calls plus the longest retry wait stay under the 10-minute job timeout (design 7 item 1). */
 export const FETCH_TIMEOUT_MS = 120000;
 
+/** One model's prices (USD per million tokens) and request settings. */
+export interface ModelEntry {
+  input: number;
+  output: number;
+  cacheWrite: number;
+  cacheRead: number;
+  /** Output limit sent as max_tokens; also the worst-case output in the per-run cap check. */
+  maxTokens: number;
+  /** The `thinking` request value, or undefined to leave the key out. */
+  thinking?: { type: string };
+  effort: 'medium';
+}
+
 /**
- * USD per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing
- * (read 2026-12-13; Haiku 5.5 for prompts up to 100,000 tokens). Read at call
- * time, so an entry added later is priced.
+ * The one model table (design 8 item 3). Prices from
+ * https://platform.claude.com/docs/en/about-claude/pricing (read 2026-12-13;
+ * Haiku 5.5 for prompts up to 100,000 tokens). Haiku 5.5 accepts disabled
+ * thinking and Sonnet 5.5 turns it off with between_tools at effort high or
+ * below; Opus 5.5 cannot turn thinking off and its thinking counts against
+ * max_tokens, so it keeps 8,000 and sends no thinking key.
  */
-export const PRICES: Record<string, { input: number; output: number; cacheWrite: number; cacheRead: number }> = {
-  'claude-opus-5-5': { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
-  'claude-sonnet-5-5': { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
-  'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01 },
+export const MODELS: Record<string, ModelEntry> = {
+  'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01, maxTokens: 1500, thinking: { type: 'disabled' }, effort: 'medium' },
+  'claude-sonnet-5-5': { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1, maxTokens: 1500, thinking: { type: 'between_tools' }, effort: 'medium' },
+  'claude-opus-5-5': { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2, maxTokens: 8000, effort: 'medium' },
 };
+
+function modelEntry(model: string): ModelEntry {
+  const entry = Object.hasOwn(MODELS, model) ? MODELS[model] : undefined;
+  if (entry === undefined) throw new Error(`no published price for ${model}`);
+  return entry;
+}
 
 const GITHUB_API_DEFAULT = 'https://api.github.com';
 const ANTHROPIC_API = 'https://api.anthropic.com';
@@ -340,13 +363,16 @@ export function buildRequest(
   }
   const staticText = staticTextOf(rules);
   const userText = blocks.join('\n');
+  // max_tokens, effort and thinking come from the model table; no tools, tool_choice or sampling keys (design 8 item 3).
+  const entry = modelEntry(opts.model);
   const body: Record<string, unknown> = {
     model: opts.model,
-    max_tokens: MAX_OUTPUT_TOKENS,
-    output_config: { effort: 'medium' },
+    max_tokens: entry.maxTokens,
+    output_config: { effort: entry.effort },
     system: [{ type: 'text', text: staticText, cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: userText }],
   };
+  if (entry.thinking !== undefined) body.thinking = { ...entry.thinking };
   return {
     body,
     staticText,
@@ -357,8 +383,7 @@ export function buildRequest(
 }
 
 export function computeCost(model: string, usage: Usage): number {
-  const p = PRICES[model];
-  if (p === undefined) throw new Error(`no published price for ${model}`);
+  const p = modelEntry(model);
   return (
     (usage.input_tokens * p.input +
       usage.output_tokens * p.output +
@@ -466,12 +491,11 @@ function readRules(ctx: Ctx, rfcSectionFile: string | undefined): { prShip: stri
   return { prShip, rfcSection };
 }
 
-function priceOf(ctx: Ctx, model: string): { input: number; output: number; cacheWrite: number; cacheRead: number } {
-  const p = PRICES[model];
-  if (p === undefined) {
-    throw fail(ctx, `no published price for ${model}`, `set PR_API_REVIEW_MODEL to one of ${Object.keys(PRICES).join(', ')}`);
+function priceOf(ctx: Ctx, model: string): ModelEntry {
+  if (!Object.hasOwn(MODELS, model)) {
+    throw fail(ctx, `no published price for ${model}`, `set PR_API_REVIEW_MODEL to one of ${Object.keys(MODELS).join(', ')}`);
   }
-  return p;
+  return MODELS[model];
 }
 
 async function call(ctx: Ctx, req: HttpRequest, what: string): Promise<HttpResponse> {
@@ -505,7 +529,7 @@ function dryRun(ctx: Ctx, rawFile: string | undefined, sectionFile: string | und
     estimatedUserTokens: userTokens,
     estimatedTokens: total,
     overCap: total > INPUT_CAP_TOKENS,
-    worstCaseUsd: (total * p.cacheWrite) / 1e6 + (MAX_OUTPUT_TOKENS * p.output) / 1e6,
+    worstCaseUsd: (total * p.cacheWrite) / 1e6 + (p.maxTokens * p.output) / 1e6,
     estimatedUsdNoCache: (total * p.input) / 1e6 + (ESTIMATE_OUTPUT_TOKENS * p.output) / 1e6,
     estimatedUsdCacheHit: (staticTokens * p.cacheRead) / 1e6 + (userTokens * p.input) / 1e6 + (ESTIMATE_OUTPUT_TOKENS * p.output) / 1e6,
   };
@@ -704,7 +728,7 @@ interface Gated {
 }
 
 /**
- * The gates that need only GitHub reads (design 7 item 1): kill switch,
+ * The gates that need only GitHub reads (design 7 item 1): opt-in switch,
  * trigger rules, PR number, the PR fetch, head SHA shape, fork check, and in
  * auto mode the draft, bot and recorded-head skips. Both --authorize and the
  * full run use it; it makes no OIDC request, Anthropic call or GitHub write
@@ -713,7 +737,8 @@ interface Gated {
  */
 async function gates(ctx: Ctx, withComments: boolean): Promise<Gated> {
   const env = ctx.io.env;
-  if (env.PR_API_REVIEW_ENABLED === 'false') throw skip(ctx, 'disabled by PR_API_REVIEW_ENABLED=false');
+  // Opt-in: only exactly "true" runs (design 8 item 1); --dry-run never reaches here.
+  if (env.PR_API_REVIEW_ENABLED !== 'true') throw skip(ctx, 'PR_API_REVIEW_ENABLED is not true');
   for (const name of FEDERATION_VARS) {
     const value = setVar(env, name);
     if (value !== undefined) ctx.io.stdout(`::add-mask::${value}`);
@@ -812,7 +837,8 @@ async function review(ctx: Ctx): Promise<number> {
       `cause: the review already ran ${previousRuns} times on this pull request (cap ${MAX_RUNS_PER_PR}); action: review it in a session with pr-ship, or a maintainer deletes the review comment to reset the count`,
     );
   }
-  const worstCase = (built.estimatedTokens * price.cacheWrite) / 1e6 + (MAX_OUTPUT_TOKENS * price.output) / 1e6;
+  // The worst case uses the model's own max_tokens (design 8 item 4).
+  const worstCase = (built.estimatedTokens * price.cacheWrite) / 1e6 + (price.maxTokens * price.output) / 1e6;
   if (worstCase > MAX_RUN_USD) {
     throw skip(
       ctx,
