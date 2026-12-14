@@ -1,0 +1,40 @@
+# Gate decision reviews (RFC-0008 "CI workflows", REQ-BLD-050; RFC-0005 "Gate decisions", REQ-HRN-263, 264; D7141-139, D7141-152, D65ce-029).
+# Weekly at 06:17 UTC on Mondays and on demand, the gate-review job counts each
+# observe-mode gate's trigger and opens or comments on `Gate decision due: <gate>`
+# when a count reaches its threshold. It runs no harness.
+name: gates
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: gates-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  gate-review:
+    name: gate-review
+    if: github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # list mutation-full runs, download mutant lists and read job run times (RFC-0008, "CI workflows")
+      issues: write # open or comment on Gate decision due: <gate> (RFC-0005 REQ-HRN-264)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history: the feature-prs trigger counts first-parent commits on main after since
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - name: Fetch gh (SHA-256 pinned)
+        run: npm run ci:fetch-tool -- gh
+      - name: Open or comment on the gate decision issues (REQ-HRN-264)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: npm run gates:review -- --issues

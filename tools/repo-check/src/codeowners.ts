@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { nearMatchMessage, parsePrBody, REQUIRED_SECTIONS, stripHtmlComments } from '../../ci/src/pr-body.ts';
+import { isMacosMetadata } from './macos-metadata.ts';
 import { abs, isObject, readManifest } from './repo.ts';
 import type { CheckResult, Finding } from './types.ts';
 
@@ -194,7 +195,7 @@ function listTrackedPaths(root: string): string[] {
   const out: string[] = [];
   const walk = (dir: string, prefix: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === '.git' || entry.name === 'node_modules') continue;
+      if (entry.name === '.git' || entry.name === 'node_modules' || isMacosMetadata(entry.name)) continue;
       const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
       if (entry.isDirectory()) walk(path.join(dir, entry.name), rel);
       else if (entry.isFile()) out.push(rel);

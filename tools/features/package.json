@@ -2,7 +2,7 @@
   "name": "@viewsesh/features",
   "version": "0.0.0",
   "private": true,
-  "description": "Verifies that passing features in docs/features.json have existing, passing tests (RFC-0008 REQ-BLD-049)",
+  "description": "Verifies that passing features in docs/features.json have existing, passing tests that prove each requirement as its RFC tags it (RFC-0008 REQ-BLD-049, 137 to 139)",
   "license": "MIT",
   "type": "module",
   "engines": {

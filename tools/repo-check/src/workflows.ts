@@ -14,7 +14,12 @@
 // - REQ-BLD-053: no `run`, in a workflow or a composite action, holds a
 //   `${{` expression; values reach scripts through `env:`.
 // - REQ-BLD-095: `issues: write` only on platforms.yml's report-failure job,
-//   which keeps its conditions and needs every other job.
+//   which keeps its conditions and needs every other job (and on the other
+//   issue-writing jobs RFC-0008 lists, gates.yml's gate-review among them).
+// - REQ-BLD-050 and RFC-0005 REQ-HRN-264 for gates.yml: weekly and manual
+//   events, a main-only versioned Linux job, and one gate-review job with
+//   exactly contents: read, actions: read and issues: write that checks out
+//   full history and runs npm run gates:review -- --issues (D65ce-029).
 //
 // Files are parsed with `yaml` 2.9.1 at its defaults (unique keys, strict);
 // a file that does not parse is one REQ-BLD-030 finding and is skipped.
@@ -41,6 +46,7 @@ const REQ_119 = 'REQ-BLD-119';
 const REQ_HRN_150 = 'REQ-HRN-150';
 const REQ_HRN_208 = 'REQ-HRN-208';
 const REQ_HRN_242 = 'REQ-HRN-242';
+const REQ_HRN_264 = 'REQ-HRN-264';
 const REQ_SEC_152 = 'REQ-SEC-152';
 const REQ_SEC_160 = 'REQ-SEC-160';
 const REQ_SEC_161 = 'REQ-SEC-161';
@@ -62,6 +68,11 @@ const MERGE = '.github/workflows/merge.yml';
 const PINS_WF = '.github/workflows/pins.yml';
 const HARNESS_EVAL_WF = '.github/workflows/harness-eval.yml';
 const RELEASE_WF = '.github/workflows/release.yml';
+const GATES_WF = '.github/workflows/gates.yml';
+const GATE_JOB = 'gate-review';
+const GATES_CRON = '17 6 * * 1';
+const GATES_COMMAND = 'npm run gates:review -- --issues';
+const GATES_IF = "github.ref == 'refs/heads/main' && github.repository == 'nobul-tech/viewsesh'";
 const HARNESS_EXEC_RE = /\b(?:harness:live|harness:eval|claude|agent|agy)\b/;
 const DEPENDABOT = '.github/dependabot.yml';
 const REQUIRED_NPM_GROUPS: readonly string[] = ['dev-tooling', 'app-runtime', 'test-stack', 'search-runtime'];
@@ -748,7 +759,8 @@ function checkWorkflow(run: Run, workflow: Parsed): boolean {
     const allowIssues =
       (rel === PLATFORMS && job.id === REPORT_JOB) ||
       (rel === HARNESS_EVAL_WF && job.id === 'harness-status') ||
-      (rel === RELEASE_WF && job.id === 'harness-review');
+      (rel === RELEASE_WF && job.id === 'harness-review') ||
+      (rel === GATES_WF && job.id === GATE_JOB);
     checkPermissions(run, rel, where(rel, job), job.value.permissions, allowIssues);
     if (runsOnPr && normalizeExpr(str(job.value.if)) !== "github.event_name == 'push'") {
       const writePerm = firstWritePermission(job.value.permissions, rel === CODEQL && job.id === 'codeql');
@@ -1003,6 +1015,97 @@ function checkReleaseWorkflow(run: Run, workflow: Parsed): void {
   }
 }
 
+/** REQ-BLD-050 for `.github/workflows/gates.yml`: weekly (Monday 06:17 UTC) and manual events only; each job runs only for main of nobul-tech/viewsesh, on a versioned Linux runner. */
+function checkGatesEvents(run: Run, workflow: Parsed): void {
+  const rel = workflow.rel;
+  const triggers = workflowTriggers(workflow.value);
+  for (const key of triggers) {
+    if (key !== 'schedule' && key !== 'workflow_dispatch') {
+      report(run, REQ_050, rel, `${rel}: unexpected trigger ${key} under on:; gates.yml runs on schedule and workflow_dispatch only, so remove ${key}`);
+    }
+  }
+  const onVal = workflow.value.on;
+  const schedule = isObject(onVal) && Array.isArray(onVal.schedule) ? onVal.schedule.filter(isObject) : [];
+  if (schedule.length === 0) {
+    report(run, REQ_050, rel, `${rel}: on: lacks a schedule; add schedule: with cron: '${GATES_CRON}' (Mondays 06:17 UTC)`);
+  }
+  for (const entry of schedule) {
+    if (entry.cron !== GATES_CRON) {
+      report(run, REQ_050, rel, `${rel}: schedule cron '${String(entry.cron)}' is not '${GATES_CRON}'; set cron: '${GATES_CRON}' (Mondays 06:17 UTC)`);
+    }
+  }
+  if (!triggers.includes('workflow_dispatch')) {
+    report(run, REQ_050, rel, `${rel}: on: lacks workflow_dispatch; add workflow_dispatch under on:`);
+  }
+  for (const job of jobsOf(workflow.value)) {
+    const at = where(rel, job);
+    const condition = normalizeExpr(str(job.value.if));
+    const mainOnly =
+      condition.includes("github.ref == 'refs/heads/main'") && condition.includes("github.repository == 'nobul-tech/viewsesh'") && !condition.includes('||');
+    if (!mainOnly) report(run, REQ_050, rel, `${at}: if must run the job only for main of nobul-tech/viewsesh; set if: ${GATES_IF}`);
+    const runners = runnersOf(job);
+    if (runners.length === 0) report(run, REQ_050, rel, `${at}: runs-on names no runner; use ubuntu-24.04 or ubuntu-26.04`);
+    for (const label of runners) {
+      if (!LINUX_RUNNER.test(label)) report(run, REQ_050, rel, `${at}: runner ${label} is not a versioned Linux runner; use ubuntu-24.04 or ubuntu-26.04`);
+    }
+  }
+}
+
+/** RFC-0005 REQ-HRN-264 for `.github/workflows/gates.yml`: its one job, gate-review, as RFC-0008 "CI workflows" gives it (D65ce-029). */
+function checkGatesJob(run: Run, workflow: Parsed): void {
+  const rel = workflow.rel;
+  const jobs = jobsOf(workflow.value);
+  for (const job of jobs) {
+    if (job.id !== GATE_JOB) {
+      report(run, REQ_HRN_264, rel, `${where(rel, job)}: unexpected job ${job.id}; gates.yml holds one job, ${GATE_JOB}, so remove ${job.id}`);
+    }
+  }
+  const gate = jobs.find((j) => j.id === GATE_JOB);
+  if (gate === undefined) {
+    report(run, REQ_HRN_264, rel, `${rel}: missing ${GATE_JOB} job; add ${GATE_JOB} running ${GATES_COMMAND}`);
+    return;
+  }
+  const at = where(rel, gate);
+  if (!exactPerms(gate.value.permissions, { contents: 'read', actions: 'read', issues: 'write' })) {
+    report(run, REQ_HRN_264, rel, `${at}: permissions must be exactly contents: read, actions: read and issues: write`);
+  }
+  const checkouts = gate.steps.filter((s) => (str(s.uses) ?? '').startsWith('actions/checkout@'));
+  if (checkouts.length === 0) {
+    report(run, REQ_HRN_264, rel, `${at}: missing actions/checkout step; add one with fetch-depth: 0 and persist-credentials: false`);
+  }
+  for (const step of checkouts) {
+    const w = isObject(step.with) ? step.with : undefined;
+    if (w?.['fetch-depth'] !== 0) {
+      report(run, REQ_HRN_264, rel, `${at}: actions/checkout must set fetch-depth: 0, the full history the feature-prs trigger counts`);
+    }
+    if (w?.['persist-credentials'] !== false) {
+      report(run, REQ_HRN_264, rel, `${at}: actions/checkout must set persist-credentials: false`);
+    }
+  }
+  const reviewSteps = gate.steps.filter((s) =>
+    (str(s.run) ?? '')
+      .split('\n')
+      .map((l) => l.trim().replace(TRAILING_COMMENT, ''))
+      .includes(GATES_COMMAND),
+  );
+  if (reviewSteps.length === 0) {
+    report(run, REQ_HRN_264, rel, `${at}: missing ${GATES_COMMAND} step; add it with GH_TOKEN in its env:`);
+  }
+  for (const step of reviewSteps) {
+    if (!isObject(step.env) || !Object.hasOwn(step.env, 'GH_TOKEN')) {
+      report(
+        run,
+        REQ_HRN_264,
+        rel,
+        `${at}: the ${GATES_COMMAND} step lacks GH_TOKEN in its env; set GH_TOKEN to the workflow token (github.token) under the step's env:`,
+      );
+    }
+  }
+  if (gate.steps.some((s) => HARNESS_EXEC_RE.test(str(s.run) ?? ''))) {
+    report(run, REQ_HRN_264, rel, `${at}: ${GATE_JOB} must run no harness; remove harness execution steps`);
+  }
+}
+
 function checkDependabotEcosystem(run: Run, updates: Json[], eco: 'npm' | 'github-actions'): void {
   const fail = (msg: string) => report(run, REQ_129, DEPENDABOT, `${DEPENDABOT}: ${msg}; ${DEPENDABOT_REMEDIATION}`);
   const entry = updates.find((u) => u['package-ecosystem'] === eco);
@@ -1091,6 +1194,10 @@ export function checkWorkflows(root: string): CheckResult {
     if (rel === PINS_WF) checkPinsWorkflow(run, workflow);
     if (rel === HARNESS_EVAL_WF) checkHarnessEvalWorkflow(run, workflow);
     if (rel === RELEASE_WF) checkReleaseWorkflow(run, workflow);
+    if (rel === GATES_WF) {
+      checkGatesEvents(run, workflow);
+      checkGatesJob(run, workflow);
+    }
   }
   if (!workflowRels.includes(PLATFORMS)) report(run, REQ_095, PLATFORMS, `${PLATFORMS} is missing; its ${REPORT_JOB} job opens the failure issue`);
   if (hasNodeJob) checkSetupAction(run, actions, actionRels);

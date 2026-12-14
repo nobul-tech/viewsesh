@@ -7,9 +7,9 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 67 |
-| Requirement still untested | 11 |
-| Review alone | 8 |
+| Requirement with passing test | 66 |
+| Requirement still untested | 12 |
+| Review alone | 9 |
 | Unenforced | 2 |
 
 ## Hard rules
@@ -95,7 +95,7 @@
 | `harness` | `HRN-1` | `REQ-HRN-006` | passing | Edit generated Claude Code, Cursor, and Antigravity artifacts through agents/ and regenerate with npm run agents:sync. |
 | `harness` | `HRN-2` | `REQ-HRN-044` | passing | Keep raw hook input, email addresses, and home paths out of every hook log and attestation output. |
 | `harness` | `HRN-3` | `REQ-HRN-274` | passing | Fail closed on internal errors in corpus-guard and Antigravity credential-guard, returning exit-0 JSON deny under --via agy. |
-| `harness` | `HRN-4` | `REQ-HRN-282` | passing | Maintain first-class parity across Claude Code, Cursor, and Antigravity for rules, hooks, subagents, credential denies, and allow intent. |
+| `harness` | `HRN-4` | `REQ-HRN-080` | untested | Maintain first-class parity across Claude Code, Cursor, and Antigravity for rules, hooks, subagents, credential denies, and allow intent. |
 | `harness` | `HRN-5` | `REQ-HRN-067` | passing | Write every agent-facing instruction in plain, positive prose without uppercase booster words or negated openings. |
 | `tests` | `TST-1` | `REQ-HRN-030` | passing | Generate every committed fixture from fixtures/synthetic/generators/ and keep MANIFEST.json SHA-256 entries current. |
 | `tests` | `TST-2` | `REQ-HRN-031` | passing | Embed the designated synthetic marker inside every committed transcript record under fixtures/synthetic/. |
@@ -109,3 +109,4 @@
 | `rfcs` | `RFC-5` | `review` | review | Name the mission and changes in every new RFC version entry while keeping earlier version entries unchanged. |
 | `rfcs` | `RFC-6` | `review` | review | Keep exact EARS wording in requirement rows and write all other new RFC prose in plain, positive phrasing (D7141-125). |
 | `rfcs` | `RFC-7` | `unenforced` | unenforced | Limit design review of any RFC to at most two rounds before acceptance or escalation (D7141-086). |
+| `rfcs` | `RFC-8` | `review` | review | Tag each requirement [example] or [property], and add [environment] beside that tag when its subject runs outside the test process (RFC-0000, Proof tags). |
