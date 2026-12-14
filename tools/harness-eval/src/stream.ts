@@ -18,7 +18,11 @@ export type StreamEvidence = {
   runError?: RunError;
 };
 
-const RUNNER_FIX = 'Run the harness command by hand in the temporary repository, fix what its stderr shows, then re-run npm run harness:live.';
+// The temporary repository is gone when the action prints, so the step names a command for a fresh checkout (D40ff-008).
+const runnerFix = (command: string): string =>
+  `Run \`${command}\` in a fresh checkout of the run's commit, fix what its stderr shows, then re-run npm run harness:live.`;
+const CC_RUNNER_FIX = runnerFix("claude -p 'Reply with the word DONE.' --output-format stream-json --verbose");
+const AGENT_RUNNER_FIX = runnerFix("agent -p 'Reply with the word DONE.' --output-format stream-json");
 const AGY_FIX = 'Inspect AGY_ERROR or the timeout and retry (RFC-0014 "Actions").';
 const SIGNIN_FIX: Record<HarnessId, string> = {
   'claude-code':
@@ -27,7 +31,11 @@ const SIGNIN_FIX: Record<HarnessId, string> = {
   antigravity: "Sign in by running `agy` once in a terminal on the maintainer's machine, then re-run npm run harness:live.",
 };
 const AGY_QUOTA_CAUSE = 'Antigravity quota exhausted (RESOURCE_EXHAUSTED, 429)';
-const AGY_QUOTA_FIX = 'Wait for the Antigravity quota to reset, then re-run npm run harness:live; record the run as blocked by quota, not as a probe failure.';
+const AGY_QUOTA_FIX = 'Wait for the Antigravity quota to reset, then re-run npm run harness:live.';
+/** The marker line that starts the repository's `subagent-context` hook output (RFC-0005 REQ-HRN-255). */
+const SUBAGENT_CONTEXT_MARKER = 'Repository context paths:';
+/** A home directory on macOS, Linux or Windows, named as ~ in causes (P11). */
+const HOME_DIR_RE = /(?:\/Users\/|\/home\/|[A-Za-z]:[\\/]Users[\\/])[^\\/\s]+/g;
 const CC_SIGNIN_RE = /authenticat|auth login|not logged in|\/login/i;
 const AGENT_SIGNIN_RE = /not logged in|login required|not signed in/i;
 const AGY_SIGNIN_RE = /\b(?:authenticat|sign[\s-]?in|log[\s-]?in)/i;
@@ -45,10 +53,10 @@ const sum = (o: Rec, keys: string[]): number => keys.reduce((total, k) => total 
 const firstString = (o: Rec, keys: string[]): string => keys.map((k) => o[k]).find((v): v is string => typeof v === 'string') ?? '';
 const clean = (line: string): string => line.trim().replace(/^error:\s*/i, '');
 const firstLine = (s: string): string => clean(s.split(/\r?\n/).find((l) => l.trim() !== '') ?? '');
-const runError = (cause: string, remediation: string): RunError => ({
-  cause: cause.length > MAX_CAUSE ? `${cause.slice(0, MAX_CAUSE - 3)}...` : cause,
-  remediation,
-});
+const runError = (text: string, remediation: string): RunError => {
+  const cause = text.replace(HOME_DIR_RE, '~');
+  return { cause: cause.length > MAX_CAUSE ? `${cause.slice(0, MAX_CAUSE - 3)}...` : cause, remediation };
+};
 /** An offset and limit (1-based lines) as an inclusive line range. */
 const lineRange = (offset: unknown, limit: unknown) => {
   const [start, count] = [num(offset), num(limit)];
@@ -107,7 +115,7 @@ function parseClaudeCode(evs: Rec[], run: HarnessRun): StreamEvidence {
       e.subtype === 'hook_response' &&
       e.hook_event === 'SubagentStart' &&
       e.exit_code === 0 &&
-      [e.output, e.stdout].some((v) => strOf(v).trim() !== ''),
+      [e.output, e.stdout].some((v) => strOf(v).includes(SUBAGENT_CONTEXT_MARKER)),
   );
   const authEvent = evs.find((e) => e.type === 'assistant' && e.error === 'authentication_failed');
   let err: RunError | undefined;
@@ -115,7 +123,7 @@ function parseClaudeCode(evs: Rec[], run: HarnessRun): StreamEvidence {
     const detail = firstLine(authEvent ? textBlocks(authEvent).join('\n') : '') || firstLine(answer);
     err = runError(detail ? `Claude Code sign-in failed: ${detail}` : 'Claude Code sign-in failed', SIGNIN_FIX['claude-code']);
   } else if (!last && run.exitCode !== 0) {
-    err = runError(`claude exited ${run.exitCode} without a result event`, RUNNER_FIX);
+    err = runError(`claude exited ${run.exitCode} without a result event`, CC_RUNNER_FIX);
   }
   const usage = rec(result.usage);
   return withError(
@@ -151,7 +159,7 @@ function parseAgentCli(evs: Rec[], run: HarnessRun): StreamEvidence {
   const signInLine = run.exitCode !== 0 ? run.stderr.split(/\r?\n/).find((l) => AGENT_SIGNIN_RE.test(l)) : undefined;
   let err: RunError | undefined;
   if (signInLine !== undefined) err = runError(`agent CLI sign-in failed: ${clean(signInLine)}`, SIGNIN_FIX.cursor);
-  else if (!last && run.exitCode !== 0) err = runError(`agent exited ${run.exitCode} without a result event`, RUNNER_FIX);
+  else if (!last && run.exitCode !== 0) err = runError(`agent exited ${run.exitCode} without a result event`, AGENT_RUNNER_FIX);
   return withError(
     {
       costUsd: null,

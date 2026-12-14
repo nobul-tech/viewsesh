@@ -257,7 +257,9 @@ export async function runLive(opts: RunO): Promise<{ exitCode: number; report: L
               const detail = `no tracked file matches .claude/rules/${a}.md paths`;
               probes.push({ id: `area-rule:${a}`, kind: 'area-rule', status: 'skipped', detail, costUsd: null, totalTokens: 0 });
             } else {
-              await step(`area-rule:${a}`, ['Read'], PROMPT.area(file), (r) => r.instructionsLoaded?.join().includes(`${a}.md`), `.claude/rules/${a}.md`);
+              // REQ-HRN-212: only the repository's own rule passes, not a same-named user-scope file.
+              const rule = `.claude/rules/${a}.md`;
+              await step(`area-rule:${a}`, ['Read'], PROMPT.area(file), (r) => r.instructionsLoaded?.includes(rule), rule);
             }
           }
           await step('subagent-context', ['Read', 'Agent'], PROMPT.subagent, (r) => r.subagentHookLogged);
