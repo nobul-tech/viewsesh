@@ -52,7 +52,8 @@ Versions:
   action, and REQ-BLD-213, whose subject is a git hook's environment, is
   tagged `[environment]` (RFC-0000 "Proof tags"), its environment test
   tracked by issue #276. Numbered v1.26 because mission 65ce-29's v1.25
-  reached `main` first.
+  reached `main` first. On doc re-review, REQ-BLD-217's exit-3 action
+  reads as one clause, as REQ-BLD-216's does.
 - v1.25 (2026-12-14, mission 65ce-29-environment-proof-tag; by pull
   request, D7141-056): D65ce-039 (the commander, RFI 65ce-19: "19) yes as
   suggested, decision"; recorded by mission 65ce-28) and
@@ -986,7 +987,7 @@ add the attestation-directory check to the same step (D65ce-051). Design,
 | REQ-BLD-214 | `npm run check` shall run `npm run check:leaks -- --before` as its first step and `npm run check:leaks -- --after` as its last step. [example] |
 | REQ-BLD-215 | When `check:leaks -- --before` runs, it shall record, in a state file under the OS temporary directory named for the repository's root, every path that exists in the watched places of Design, "Test isolation and the leak check". [example] |
 | REQ-BLD-216 | If `check:leaks -- --after` finds a path in a watched place that its `--before` state does not hold, then it shall exit 1 naming each added path, and print the action: find the writer by running the suspect test files one at a time with `node --import ./tools/repo-check/src/test-isolation.ts --test <file>` between `--before` and `--after`, remove the file once it is known to hold no real state, and re-run `npm run check` when a harness session or another program wrote it during the run; a `<UUID>.json` file added to `<git-common-dir>/agent-attestation/` under a UUID that is no test pattern (RFC-0005 REQ-HRN-306) shall be reported as a session started during the run, without failing (D65ce-043, D40ff-008). [example] |
-| REQ-BLD-217 | If `check:leaks -- --after` finds no readable state file recorded for the same repository root, then it shall exit 2 naming the state file and the action to run `npm run check`, or `--before` first; if git or the file system fails while either mode reads a watched place, then it shall exit 3 naming the path, the error and the action to make the path readable, and the state directory writable, then run `npm run check` again (D40ff-008). [example] |
+| REQ-BLD-217 | If `check:leaks -- --after` finds no readable state file recorded for the same repository root, then it shall exit 2 naming the state file and the action to run `npm run check`, or `--before` first; if git or the file system fails while either mode reads a watched place, then it shall exit 3 naming the path, the error and the action: make the path readable and the state directory writable, then run `npm run check` again (D40ff-008). [example] |
 | REQ-BLD-218 | If `check:leaks -- --after` finds an added path that matches an entry of the named exclusion list of Design, "Test isolation and the leak check", then it shall report the path with the entry's ID and pass on it; the list shall hold only files that programs outside the run write to viewsesh's directories, each entry with its reason and marked temporary with the issue that removes it (D65ce-043; the Session Commander's rulings of 2026-12-14, review after; issue #253). [example] |
 
 ### Traceability
@@ -2851,8 +2852,10 @@ D65ce-041): [RFC-0000](0000-rfc-process.md) v1.1 ("Proof tags"),
 Made by mission 65ce-31-test-isolation in v1.26 (D65ce-043, D65ce-051):
 [RFC-0005](0005-agent-harness.md) v1.17 (REQ-HRN-306 and 307),
 [AGENTS.md](../AGENTS.md) (the `npm run check` and `npm test` rows of
-"Commands") and the tests area rule `agents/rules/tests.md` (invariant
-`TST-6`).
+"Commands"), the tests area rule `agents/rules/tests.md` (invariant
+`TST-6`) and `docs/features.json` (`F-BLD-210` lists REQ-BLD-210 to 218
+and RFC-0005 REQ-HRN-306 and 307, `failing` until issue #276's environment
+test of REQ-BLD-213 lands; the Session Commander's grant).
 
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 
@@ -2862,10 +2865,8 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 - REQ-BLD-202 and 203 (v0.1): the retagging (issue #178; a retag keeps
   the ID, D65ce-064) and `dependsOn` (issue #179), each proved by its
   "Test plan" row.
-- REQ-BLD-213's environment test under a real git hook (v0.1, issue #276).
-- `docs/features.json` (v0.0): a feature listing REQ-BLD-210 to 218 and
-  RFC-0005 REQ-HRN-306 and 307 with the two test files of
-  `tools/repo-check/test/`, added by the mission that owns the file.
+- REQ-BLD-213's environment test under a real git hook (v0.1, issue #276),
+  which turns `F-BLD-210` `passing`.
 - The temporary exclusions `LEAK-X1` and `LEAK-X2`, removed or replaced
   by attribution (v0.0, issue #253).
 - The leak check in a CI job (v0.0, issue #244), the `npm_config_*`

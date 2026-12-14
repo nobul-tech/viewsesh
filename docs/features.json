@@ -742,6 +742,26 @@
       ]
     },
     {
+      "id": "F-BLD-210",
+      "title": "Every test process runs with no GIT_* variables and a temporary HOME, and npm run check ends with a leak check of the working tree, the common git directory and the real HOME (RFC-0008, RFC-0005 REQ-HRN-306, 307; D65ce-043, D65ce-051)",
+      "requirements": [
+        "REQ-BLD-210",
+        "REQ-BLD-211",
+        "REQ-BLD-212",
+        "REQ-BLD-213",
+        "REQ-BLD-214",
+        "REQ-BLD-215",
+        "REQ-BLD-216",
+        "REQ-BLD-217",
+        "REQ-BLD-218",
+        "REQ-HRN-306",
+        "REQ-HRN-307"
+      ],
+      "status": "failing",
+      "note": "Failing until REQ-BLD-213's [environment] proof, a test under a real git pre-push hook, lands (issue #276, target v0.1, D717a-005). Every other listed requirement passes the tests listed here.",
+      "tests": ["tools/repo-check/test/test-isolation.test.ts", "tools/repo-check/test/leak-check.test.ts"]
+    },
+    {
       "id": "F-UI-001",
       "title": "Ingest and library: dropping folders, progress, library list, workspace boundary and storage (RFC-0001)",
       "requirements": [
