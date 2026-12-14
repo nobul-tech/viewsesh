@@ -1,5 +1,6 @@
 // Dependency and toolchain pin age gate (`npm run ci:dependency-gate`):
 // RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081; RFC-0004 REQ-SEC-166; D717a-013, D717a-014, D40ff-008.
+// Body-file flags come from the shared PR-body module pr-body.ts (RFC-0016 REQ-DLV-010, 012).
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -7,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { type ActionStepRef, isSafeEvalRecordPath, parseWorkflowActionUses } from '../../repo-check/src/tool-pins.ts';
+import { BODY_FILE_OPTIONS, bodyFileFromArgs } from './pr-body.ts';
 
 export interface GateDeps {
   fetch?: typeof globalThis.fetch;
@@ -39,7 +41,10 @@ const [AGE_MS, MAX_RETRIES, MAX_TAG_PAGES] = [30 * 86_400_000, 3, 5];
 const [GH, RAW, NPM] = ['https://api.github.com', 'https://raw.githubusercontent.com', 'https://registry.npmjs.org'];
 const EXACT_VER = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const [SHA40, REPO_SLUG, SAFE_SEG] = [/^[0-9a-f]{40}$/, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, /^[0-9A-Za-z._-]+$/];
-const USAGE = 'Usage: node tools/ci/src/dependency-gate.ts --base <ref> [--head <ref>] [--repo <dir>] [--pr-body-file <f>] [--event-file <f>]\n';
+const USAGE =
+  'Usage: node tools/ci/src/dependency-gate.ts --base <ref> [--head <ref>] [--repo <dir>] [--body-file <f> | --pr-body-file <f>] [--event-file <f>]\n' +
+  '--body-file and --pr-body-file have the same meaning; pass one.\n';
+const HEADING_TITLE_BREAKS = new Set(['\r', '\u{2028}', '\u{2029}']);
 
 class UpstreamApiError extends Error {
   constructor(url: string, status: number | string, detail: string) {
@@ -132,6 +137,16 @@ async function fetchJson(url: string, init: RequestInit | undefined, deps: Fetch
   throw lastErr ?? new UpstreamApiError(url, 'unknown', 'exhausted retries');
 }
 
+/** A trimmed tool-evaluation record line read as an ATX heading (one to six hashes, whitespace, a title on one line), by a character loop. */
+function recordHeading(trimmed: string): { level: number; title: string } | undefined {
+  let level = 0;
+  while (level < trimmed.length && trimmed[level] === '#') level += 1;
+  if (level < 1 || level > 6 || level >= trimmed.length || trimmed[level].trim() !== '') return undefined;
+  const title = trimmed.slice(level).trim();
+  if (title === '' || [...title].some((ch) => HEADING_TITLE_BREAKS.has(ch))) return undefined;
+  return { level, title };
+}
+
 function checkPlatforms(repo: string, rev: string, env: NodeJS.ProcessEnv, label: string, recPath: string | undefined, add: (m: string) => void): void {
   if (!recPath) {
     add(`${label}: missing record in .github/tool-pins.json. Remediation: run /tool-eval and register ${label}.`);
@@ -149,10 +164,10 @@ function checkPlatforms(repo: string, rev: string, env: NodeJS.ProcessEnv, label
   let [inPlat, lvl] = [false, 0];
   const lines: string[] = [];
   for (const raw of text.split('\n')) {
-    const hm = /^(#{1,6})\s+(.+)$/.exec(raw.trim());
+    const hm = recordHeading(raw.trim());
     if (hm) {
-      if (hm[2].trim().toLowerCase() === 'platforms') [inPlat, lvl] = [true, hm[1].length];
-      else if (inPlat && hm[1].length <= lvl) break;
+      if (hm.title.toLowerCase() === 'platforms') [inPlat, lvl] = [true, hm.level];
+      else if (inPlat && hm.level <= lvl) break;
     } else if (inPlat) lines.push(raw.toLowerCase());
   }
   const body = lines.join('\n');
@@ -619,7 +634,7 @@ export async function main(argv: string[], cwd = process.cwd(), env: NodeJS.Proc
         base: { type: 'string' },
         head: { type: 'string' },
         repo: { type: 'string' },
-        'pr-body-file': { type: 'string' },
+        ...BODY_FILE_OPTIONS,
         'event-file': { type: 'string' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -630,8 +645,14 @@ export async function main(argv: string[], cwd = process.cwd(), env: NodeJS.Proc
   if (values.help === true) return done(out, USAGE, 0);
   const base = str(values.base);
   if (!base) return done(err, `dependency-gate: missing required --base <ref>\n${USAGE}`, 2);
+  let bodyFile: string | undefined;
+  try {
+    bodyFile = str(bodyFileFromArgs(values));
+  } catch (e) {
+    return done(err, `dependency-gate: ${(e as Error).message}\n${USAGE}`, 2);
+  }
   let prBody = '';
-  if (str(values['pr-body-file'])) prBody = fs.readFileSync(path.resolve(cwd, str(values['pr-body-file']) ?? ''), 'utf8');
+  if (bodyFile) prBody = fs.readFileSync(path.resolve(cwd, bodyFile), 'utf8');
   else if (str(values['event-file']) && fs.existsSync(path.resolve(cwd, str(values['event-file']) ?? ''))) {
     const ev = JSON.parse(fs.readFileSync(path.resolve(cwd, str(values['event-file']) ?? ''), 'utf8')) as { pull_request?: { body?: unknown } };
     prBody = typeof ev.pull_request?.body === 'string' ? ev.pull_request.body : '';

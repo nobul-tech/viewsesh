@@ -1,16 +1,18 @@
 // `npm run ci:red-first`: checks that every added requirement-named test fails
 // by AssertionError at its first PR commit and passes at HEAD, or is listed
 // under "Test changes" with a reason (RFC-0008 REQ-BLD-043, REQ-BLD-128; D40ff-008, D717a-016).
+// The PR body is read through the shared parser in pr-body.ts (RFC-0016 REQ-DLV-010, 012).
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { BODY_FILE_OPTIONS, bodyFileFromArgs, parsePrBody } from './pr-body.ts';
 
 const USAGE = `Usage: node tools/ci/src/red-first.ts --base <ref> [options]
   --base <ref>  base ref (required) | --head <ref>  head ref (default: HEAD) | --repo <dir>  repo dir (default: cwd)
-  --pr-body-file <path>  PR body markdown | --event-file <path>  GitHub event JSON (pull_request.body)
+  --body-file <path> | --pr-body-file <path>  PR body markdown (same meaning; pass one) | --event-file <path>  GitHub event JSON (pull_request.body)
   --summary-file <path>  summary output (else GITHUB_STEP_SUMMARY) | --comment-file <path>  PR comment output
   -h, --help  print this help | Exit codes: 0 pass, 1 violation, 2 usage, 3 git/internal error
 `;
@@ -33,7 +35,7 @@ const OPTIONS = {
   base: { type: 'string' },
   head: { type: 'string' },
   repo: { type: 'string' },
-  'pr-body-file': { type: 'string' },
+  ...BODY_FILE_OPTIONS,
   'event-file': { type: 'string' },
   'summary-file': { type: 'string' },
   'comment-file': { type: 'string' },
@@ -116,38 +118,9 @@ function git(repo: string, args: string[], env: NodeJS.ProcessEnv, allowFail = f
   throw new Error(`git ${args.join(' ')}: ${r.error?.message ?? ((r.stderr ?? '').trim() || `exit ${r.status ?? r.signal}`)}`);
 }
 
-function stripHtmlComments(text: string): string {
-  let out = '';
-  for (let i = 0; i < text.length; ) {
-    const start = text.indexOf('<!--', i);
-    if (start === -1) return out + text.slice(i);
-    out += text.slice(i, start);
-    const end = text.indexOf('-->', start + 4);
-    if (end === -1) return out;
-    i = end + 3;
-  }
-  return out;
-}
-
-function testChangesLines(body: string): string[] {
-  const out: string[] = [];
-  let sectionLevel = 0;
-  for (const raw of stripHtmlComments(body).split(/\r?\n/)) {
-    const line = raw.trim();
-    const hm = /^(#{1,6})\s+(.*)$/.exec(line);
-    if (hm !== null) {
-      const level = (hm[1] ?? '#').length;
-      const title = (hm[2] ?? '').trim();
-      if (/^test changes:?$/i.test(title)) {
-        sectionLevel = level;
-        continue;
-      }
-      if (sectionLevel > 0 && level <= sectionLevel) break;
-      continue;
-    }
-    if (sectionLevel > 0 && line.length > 0) out.push(line);
-  }
-  return out;
+/** REQ-DLV-010: the non-blank trimmed lines of the exact `## Test changes` section; level 3 to 6 headings inside it stay as lines. */
+export function testChangesLines(body: string): string[] {
+  return (parsePrBody(body).sections.get('Test changes') ?? []).map((line) => line.trim()).filter((line) => line !== '');
 }
 
 function checkExemption(section: string[], item: AddedTest): Exemption {
@@ -352,13 +325,19 @@ export async function main(argv: string[], cwd: string = process.cwd(), env: Nod
   if (!v.base) return usageErr('missing required option --base');
   const repo = path.resolve(cwd, v.repo ?? '.');
   if (!fs.existsSync(repo) || !fs.statSync(repo).isDirectory()) return usageErr(`--repo ${repo} is not a directory`);
-  if (v['pr-body-file'] !== undefined && v['event-file'] !== undefined) {
-    return usageErr('--pr-body-file and --event-file are mutually exclusive');
+  let bodyFile: string | undefined;
+  try {
+    bodyFile = bodyFileFromArgs(v);
+  } catch (e) {
+    return usageErr((e as Error).message);
+  }
+  if (bodyFile !== undefined && v['event-file'] !== undefined) {
+    return usageErr('--body-file (or --pr-body-file) and --event-file are mutually exclusive');
   }
   let body = '';
   let ev: PrEvent | undefined;
   try {
-    if (v['pr-body-file'] !== undefined) body = fs.readFileSync(path.resolve(cwd, v['pr-body-file']), 'utf8');
+    if (bodyFile !== undefined) body = fs.readFileSync(path.resolve(cwd, bodyFile), 'utf8');
     else if (v['event-file'] !== undefined) {
       ev = JSON.parse(fs.readFileSync(path.resolve(cwd, v['event-file']), 'utf8')) as PrEvent;
       body = typeof ev.pull_request?.body === 'string' ? ev.pull_request.body : '';
