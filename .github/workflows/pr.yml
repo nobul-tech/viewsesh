@@ -112,6 +112,12 @@ jobs:
       - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
       - name: Install dependencies
         run: npm ci
+      # The standard-library Python test oracles run from the TypeScript
+      # tests, under the exact release .python-version names (REQ-BLD-078,
+      # D7141-058); no Python package is installed.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
       - name: Check red-first test commits
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -133,6 +139,12 @@ jobs:
       - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
       - name: Install dependencies
         run: npm ci
+      # The standard-library Python test oracles run from the TypeScript
+      # tests, under the exact release .python-version names (REQ-BLD-078,
+      # D7141-058); no Python package is installed.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
       - name: Check test integrity across commits
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

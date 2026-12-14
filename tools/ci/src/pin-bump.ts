@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
 import { parseWorkflowActionUses } from '../../repo-check/src/tool-pins.ts';
 import { mintAppJwt } from './merge.ts';
 
@@ -71,9 +72,10 @@ const mkChange = (s: RunCtx, pin: string, v: [string, string], rec: string, pubM
   securityFix: s.nowMs < pubMs + AGE_MS,
   files,
 });
-const listWorkflows = (root: string): string[] => {
+/** The workflow files under `.github/workflows/`, repository-relative and sorted. */
+export const listWorkflows = (root: string): string[] => {
   const d = path.join(root, '.github', 'workflows');
-  return (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => /\.ya?ml$/.test(f)) : []).sort().map((f) => `.github/workflows/${f}`);
+  return (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => /\.ya?ml$/.test(f) && !isMacosMetadata(f)) : []).sort().map((f) => `.github/workflows/${f}`);
 };
 const readRel = (root: string, rel: string): string | undefined =>
   fs.existsSync(path.join(root, ...rel.split('/'))) ? fs.readFileSync(path.join(root, ...rel.split('/')), 'utf8') : undefined;

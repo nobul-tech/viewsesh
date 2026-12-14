@@ -65,5 +65,8 @@ out/
 release/
 
 # OS files
+# macOS Finder settings and AppleDouble files, at every depth (D65ce-036,
+# RFC-0008 REQ-BLD-180). Kept last so no negation above re-includes one.
 .DS_Store
+._*
 Thumbs.db
