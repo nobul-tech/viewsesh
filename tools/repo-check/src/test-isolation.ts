@@ -25,17 +25,26 @@ import path from 'node:path';
 const HOME_PREFIX = 'viewsesh-test-home-';
 const XDG_HOMES = new Set(['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME']);
 
-for (const key of Object.keys(process.env)) {
-  if (/^GIT_/i.test(key) || XDG_HOMES.has(key.toUpperCase())) delete process.env[key];
+/**
+ * Steps 1 to 3 on `env` for the temporary home `home`: removes every GIT_* and
+ * XDG_*_HOME variable, and points HOME (and on win32 USERPROFILE, APPDATA and
+ * LOCALAPPDATA) at the home. The platform and the environment are arguments so the
+ * Windows variables are testable on every OS (REQ-BLD-211).
+ */
+export function applyIsolation(home: string, env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): void {
+  for (const key of Object.keys(env)) {
+    if (/^GIT_/i.test(key) || XDG_HOMES.has(key.toUpperCase())) delete env[key];
+  }
+  env.HOME = home;
+  if (platform === 'win32') {
+    env.USERPROFILE = home;
+    env.APPDATA = path.win32.join(home, 'AppData', 'Roaming');
+    env.LOCALAPPDATA = path.win32.join(home, 'AppData', 'Local');
+  }
 }
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), HOME_PREFIX));
-process.env.HOME = home;
-if (process.platform === 'win32') {
-  process.env.USERPROFILE = home;
-  process.env.APPDATA = path.join(home, 'AppData', 'Roaming');
-  process.env.LOCALAPPDATA = path.join(home, 'AppData', 'Local');
-}
+applyIsolation(home);
 
 process.on('exit', () => {
   try {
