@@ -6,6 +6,7 @@ paths:
 rfcs:
   - "rfcs/0005-agent-harness.md#Corpus guard"
   - "rfcs/0008-repository-build-release.md#Test-first gates"
+  - "rfcs/0008-repository-build-release.md#Test isolation"
 decisions: ["D7141-003", "D7141-010", "D7141-014", "D7141-058", "D7141-088"]
 principles: ["P8", "P12", "P14", "P15"]
 read-first:
@@ -26,12 +27,16 @@ invariants:
   - id: TST-5
     rule: "Restrict Python test oracles to Python 3 standard-library modules and local test/oracles/ helpers run in isolated mode."
     check: REQ-BLD-077
+  - id: TST-6
+    rule: "Run tests through the test scripts, which load tools/repo-check/src/test-isolation.ts, and report a suite that needs the real HOME as a finding with a suggested exemption."
+    check: REQ-BLD-210
 ---
 
 # Fixtures and tests
 
-Read `fixtures/AGENTS.md`, `rfcs/0005-agent-harness.md#Corpus guard`, and
-`rfcs/0008-repository-build-release.md#Test-first gates` before editing
+Read `fixtures/AGENTS.md`, `rfcs/0005-agent-harness.md#Corpus guard`,
+`rfcs/0008-repository-build-release.md#Test-first gates`, and
+`rfcs/0008-repository-build-release.md#Test isolation` before editing
 fixtures or tests. Check `D7141-003`, `010`, `014`, `058`, and `088` (`P8`,
 `P12`, `P14`, `P15`).
 
@@ -48,3 +53,8 @@ fixtures or tests. Check `D7141-003`, `010`, `014`, `058`, and `088` (`P8`,
 - `TST-5` (`REQ-BLD-077`): Write independent oracles in stdlib-only Python 3
   invoked with `-I` (`REQ-BLD-078`) and assert against requirement obligations
   rather than production helpers (`REQ-BLD-098`).
+- `TST-6` (`REQ-BLD-210`): Run tests through the `npm` test scripts, which
+  load `tools/repo-check/src/test-isolation.ts` (a temporary `HOME`, no
+  `GIT_*` variables); set git's identity in a test's own temporary
+  repository, and report a suite that needs the real `HOME` as a finding
+  with a suggested exemption.

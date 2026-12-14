@@ -8,7 +8,7 @@
 | Category | Count |
 | --- | ---: |
 | Requirement with passing test | 67 |
-| Requirement still untested | 11 |
+| Requirement still untested | 12 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -102,6 +102,7 @@
 | `tests` | `TST-3` | `REQ-BLD-043` | passing | Name every requirement test with its REQ-* ID and commit the failing test before writing production code. |
 | `tests` | `TST-4` | `REQ-BLD-045` | passing | Preserve existing passing tests and assertion counts, documenting any required test edit under Test changes in the PR body. |
 | `tests` | `TST-5` | `REQ-BLD-077` | untested | Restrict Python test oracles to Python 3 standard-library modules and local test/oracles/ helpers run in isolated mode. |
+| `tests` | `TST-6` | `REQ-BLD-210` | untested | Run tests through the test scripts, which load tools/repo-check/src/test-isolation.ts, and report a suite that needs the real HOME as a finding with a suggested exemption. |
 | `rfcs` | `RFC-1` | `review` | review | Assign a new requirement ID when revising a requirement in an Accepted RFC, starting the superseded row with Superseded by and the new ID (D7141-041). |
 | `rfcs` | `RFC-2` | `REQ-BLD-039` | passing | Allocate each new requirement ID inside the range reserved for its RFC in rfcs/README.md. |
 | `rfcs` | `RFC-3` | `REQ-BLD-038` | passing | Define each requirement ID in exactly one requirement table across the repository. |

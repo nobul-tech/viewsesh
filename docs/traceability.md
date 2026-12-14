@@ -14,10 +14,10 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 81 | 12 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 95 | 81 | 14 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 119 | 81 | 38 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 127 | 81 | 46 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 33 | 2 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
@@ -911,6 +911,14 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-125 | 0008 |
 | REQ-BLD-126 | 0008 |
 | REQ-BLD-127 | 0008 |
+| REQ-BLD-210 | 0008 |
+| REQ-BLD-211 | 0008 |
+| REQ-BLD-212 | 0008 |
+| REQ-BLD-213 | 0008 |
+| REQ-BLD-214 | 0008 |
+| REQ-BLD-215 | 0008 |
+| REQ-BLD-216 | 0008 |
+| REQ-BLD-217 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-008 | 0001 |
 | REQ-CLI-026 | 0001 |
@@ -979,6 +987,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-246 | 0014 |
 | REQ-HRN-266 | 0005 |
 | REQ-HRN-267 | 0005 |
+| REQ-HRN-306 | 0005 |
+| REQ-HRN-307 | 0005 |
 | REQ-ING-021 | 0003 |
 | REQ-LOG-009 | 0013 |
 | REQ-LOG-011 | 0013 |
