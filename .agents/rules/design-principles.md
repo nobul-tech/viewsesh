@@ -133,7 +133,7 @@ A principle changes only through a new decision that supersedes its source.
 - **P12 RFC-lite and test-driven.** A requirement ID (frozen once its RFC
   is Accepted: by the commander's word, delegated to the session commander
   for compliant RFCs after at most two design reviews; an `[environment]` tag
-  added beside its proof tag keeps it), then a failing test,
+  added beside the requirement's proof tag keeps the ID), then a failing test,
   then code. Every requirement or decision defining a failure condition
   specifies the action when it triggers, and every planned or backlog item
   carries an explicit target version and no deadline (gates and security
