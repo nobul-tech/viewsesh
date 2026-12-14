@@ -28,3 +28,6 @@ Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
   (`D40ff-008`).
 - `RFC-7` (`unenforced`): Complete design review in at most two rounds before
   acceptance or escalation.
+- `RFC-8` (`REQ-BLD-201`): Tag each requirement `[example]` or `[property]`,
+  adding `[environment]` beside that tag when its subject runs outside the
+  test process (`rfcs/0000-rfc-process.md#Proof tags`).

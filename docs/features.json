@@ -516,10 +516,12 @@
         "REQ-BLD-049",
         "REQ-BLD-137",
         "REQ-BLD-138",
-        "REQ-BLD-139"
+        "REQ-BLD-139",
+        "REQ-BLD-200",
+        "REQ-BLD-201"
       ],
       "status": "passing",
-      "note": "REQ-BLD-128 (RFC-0008 v1.22, D717a-016) supersedes REQ-BLD-044 and unblocks read-only pr.yml red-first (REQ-SEC-160); package.json and .github/workflows/pr.yml wire ci:red-first, ci:test-integrity, ci:features-diff and features:check, and all listed test suites pass. REQ-BLD-137 to 139 (RFC-0008 v1.23, D65ce-027) make features:check prove each requirement as its RFC tags it.",
+      "note": "REQ-BLD-128 (RFC-0008 v1.22, D717a-016) supersedes REQ-BLD-044 and unblocks read-only pr.yml red-first (REQ-SEC-160); package.json and .github/workflows/pr.yml wire ci:red-first, ci:test-integrity, ci:features-diff and features:check, and all listed test suites pass. REQ-BLD-137 to 139 (RFC-0008 v1.23, D65ce-027) make features:check prove each requirement as its RFC tags it. REQ-BLD-200 and 201 (RFC-0008 v1.24, D65ce-039) add the [environment] tag and its environment tests.",
       "tests": [
         "tools/ci/test/red-first.test.ts",
         "tools/ci/test/test-integrity.test.ts",

@@ -17,6 +17,11 @@ selection detail in research (`docs/research/`). **Audience**: Maintainers,
 contributors and coding agents reading background context on this
 repository's practices.
 
+v1.21 (2026-12-14, mission 65ce-29-environment-proof-tag): section A's
+requirements row names `[environment]` beside the proof tag (RFC-0000 v1.1,
+D65ce-039), and section C's feature-list row names the proof-tag checks of
+`features:check` (RFC-0008 REQ-BLD-137 to 139, 200, 201).
+
 v1.20 (2026-12-13, mission 65ce-4-budgets-and-decisions): the "Session
 start" row cites REQ-HRN-290, which supersedes REQ-HRN-010 (D65ce-011).
 Doc review 65ce-4-7d: the "Unattended runs", "Agent hooks" and "Git
@@ -158,9 +163,9 @@ status, is a candidate until it passes tool evaluation.
 ### A. Specification: RFC-lite plus testable requirements
 
 | Practice | What we do | Enforced by | Status |
-|----------|-----------|-------------|--------|
+| --- | --- | --- | --- |
 | RFC-lite | Every non-trivial feature starts as a numbered RFC in `rfcs/`, copied from [the template](../../rfcs/TEMPLATE.md) | PR template; [RFC-0000](../../rfcs/0000-rfc-process.md) | adopt |
-| Requirements with explicit obligations | EARS sentences with IDs ([RFC-0000](../../rfcs/0000-rfc-process.md#requirements)), each with the obligations and the `[property]` or `[example]` tag that [the template](../../rfcs/TEMPLATE.md#requirements) lists; each unwanted behaviour uses the EARS unwanted form | RFC template; review | adopt |
+| Requirements with explicit obligations | EARS sentences with IDs ([RFC-0000](../../rfcs/0000-rfc-process.md#requirements)), each with the obligations and the proof tag (`[example]` or `[property]`, and `[environment]` beside it where it applies) that [the template](../../rfcs/TEMPLATE.md#requirements) lists; each unwanted behaviour uses the EARS unwanted form | RFC template; review | adopt |
 | Contracts before tests | Before testing an exported function in `packages/core`, the agent writes its contract (pre-conditions, post-conditions, undefined behaviour) as a TSDoc block citing the requirement ID; each test names the clause it checks | code reviewer | adopt |
 | Requirement-to-test traceability | Each test name starts with the requirement ID it proves ([RFC-0000](../../rfcs/0000-rfc-process.md#traceability)) | `npm run trace` in CI | plan (scaffold) |
 | Decision log | Settled decisions with date, author and source | [`docs/decisions.md`](../decisions.md) | adopt |
@@ -180,8 +185,8 @@ status, is a candidate until it passes tool evaluation.
 Agents lose memory between sessions and machines. The repo carries the state.
 
 | Practice | What we do | Enforced by | Status |
-|----------|-----------|-------------|--------|
-| Feature list | `docs/features.json`: each feature with ID, requirement IDs, status and the tests that prove it | the `features-diff` CI job fails a PR that removes a feature or edits its requirement IDs or test paths, unless the PR body lists the change under "Test changes"; `npm run features:check` fails while a `passing` feature has a missing or failing test ([RFC-0008](../../rfcs/0008-repository-build-release.md) REQ-BLD-048, 049) | adopt |
+| --- | --- | --- | --- |
+| Feature list | `docs/features.json`: each feature with ID, requirement IDs, status and the tests that prove it | the `features-diff` CI job fails a PR that removes a feature or edits its requirement IDs or test paths, unless the PR body lists the change under "Test changes"; `npm run features:check` fails while a `passing` feature has a missing or failing test, or lacks a test of the kind each listed requirement's proof tag names ([RFC-0008](../../rfcs/0008-repository-build-release.md) REQ-BLD-048, 049, 137 to 139, 200, 201) | adopt |
 | Progress log | `docs/progress.md`: dated entries of what was done, what is next, what is blocked | definition of done | adopt |
 | Execution plans | Work spanning more than one session gets `docs/plans/<issue>-<slug>.md` (steps, progress, decisions, requirement IDs), moved to `docs/plans/completed/` when done. Technical debt lives in GitHub issues under a label | definition of done | adopt |
 | Bootstrap script | `scripts/bootstrap.sh` and `scripts/bootstrap.ps1` check that the installed Node is the `.node-version` release, and if not exit non-zero, naming the required release and the official Node.js download page; then they run `npm ci` and `npm run smoke` (REQ-BLD-071, 072). They check the toolchain and leave installing it to whoever sets up the machine (RFC-0008 v1.2, "Unresolved questions") | the `bootstrap` CI job on all three OSes | adopt |

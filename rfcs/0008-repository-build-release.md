@@ -19,12 +19,27 @@
   orchestrator 717a-2-decisions-allow-rules; v1.21 by mission
   717a-8-macos-signing; v1.22 by mission
   717a-26-unified-rfc-amendments-and-decisions; v1.23 by mission
-  65ce-18-features-proof-check
+  65ce-18-features-proof-check; v1.24 by mission
+  65ce-29-environment-proof-tag
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.24 (2026-12-14, mission 65ce-29-environment-proof-tag; by pull
+  request, D7141-056): D65ce-039 (the commander, RFI 65ce-19: "19) yes as
+  suggested, decision"; recorded by mission 65ce-28) and
+  [note 65ce-16](../docs/research/65ce-16-shipped-broken-harness.md), E2
+  and E8. Adds REQ-BLD-200 (a test named `<ID> environment: ...` is an
+  environment test), REQ-BLD-201 (`features:check` fails a `passing`
+  feature whose `[environment]` requirement has no environment test in
+  its listed files) and two v0.1 rows: REQ-BLD-202 (retag the
+  requirements whose subject runs outside the test process) and
+  REQ-BLD-203 (`dependsOn` in `docs/features.json`), each with its
+  failure action (D40ff-008). RFC-0000 v1.1 defines the tag ("Proof
+  tags"); this version updates "Test-first gates", "Amendments to
+  RFC-0000", "Script contract", "Changes other documents need",
+  "Alternatives" and "Test plan".
 - v1.23 (2026-12-13, mission 65ce-18-features-proof-check; by pull
   request, D7141-056): D65ce-027 (commander, RFI 65ce-8-2: "shouldnt we
   have a test to prove as its rfc tags it?"). Adds REQ-BLD-137 (a test
@@ -930,7 +945,7 @@ which run earlier, make test-first work the easy path for an agent
 | `verify` skill and script | before a commit or push | failing checks and requirement tests | RFC-0005 REQ-HRN-058 to 060 |
 | `tdd` skill | when an agent chooses it | tests shaped by the code the agent plans | RFC-0005 REQ-HRN-059 |
 | `red-first` | each pull request | a requirement test that never failed by an assertion | REQ-BLD-043, 128 |
-| `test-integrity`, `features-diff`, `features:check` | each pull request | an undeclared change to a passing test, fewer assertions, added skips; feature edits; a `passing` feature whose requirement has no test of the kind its tag names | REQ-BLD-045 to 049, 137 to 139 |
+| `test-integrity`, `features-diff`, `features:check` | each pull request | an undeclared change to a passing test, fewer assertions, added skips; feature edits; a `passing` feature whose requirement has no test of the kind its tag names, an environment test for `[environment]` included | REQ-BLD-045 to 049, 137 to 139, 200, 201 |
 | Code reviewer | each pull request | a declared change that weakens a failing test; a test that checks the code against itself | REQ-BLD-097, 098 |
 | `mutation` | each pull request, once its tool is approved | tests that pass whatever the changed code does | REQ-BLD-099 to 102 |
 | Behavioural evals | on a rule, model or harness change | how often agents actually work test-first | [RFC-0014](0014-harness-evaluation.md) |
@@ -1070,7 +1085,8 @@ RFC-0000 is read with these changes:
   `passing` only while each requirement it lists has a test of its tag's
   kind in the files the feature lists (REQ-BLD-138, 139; D65ce-027, P8).
   This adds to RFC-0000's "Test names start with the requirement ID they
-  prove".
+  prove". RFC-0000 v1.1 now holds the tags in its own "Proof tags"
+  section, with `[environment]` beside them (REQ-BLD-200, 201; D65ce-039).
 
 ### Repository model
 
@@ -1534,7 +1550,7 @@ runner or linter can change without changing the contract.
 | `gates:review` | RFC-0005 REQ-HRN-263: each observe-mode gate's count and threshold; `-- --issues`, in `gates.yml`'s `gate-review` job, opens or comments on `Gate decision due: <gate>` (REQ-HRN-264) |
 | `guard` | Corpus guard (RFC-0005 REQ-HRN-007, 017) |
 | `trace` | RFC-0000; REQ-BLD-037 to 042 |
-| `features:check` | REQ-BLD-049, 137 to 139 |
+| `features:check` | REQ-BLD-049, 137 to 139, 200, 201 |
 | `build`, `package` | REQ-BLD-022 to 028, 082; `package` for the host OS and architecture |
 | `repo:settings` | REQ-BLD-056 to 058 |
 | `attest` | RFC-0007: `squash-body` builds the subject, body and author of a pull request's squash commit (REQ-HRN-023, 100); `check-commit` checks one commit on `main` after the merge using Option B multi-paragraph parsing and App-login PR-author fallback (REQ-HRN-102) |
@@ -1575,6 +1591,21 @@ that kind only in the files the feature lists, the files it runs; a
 property test also proves an `[example]` requirement. It checks no
 requirement its RFC marks superseded, which owes no test (REQ-BLD-041), and
 no `failing` feature (REQ-BLD-138, 139).
+
+An environment test is named the same way with `environment:` after its
+IDs (REQ-BLD-200), as in `test('REQ-HRN-240 environment: the printed
+LaunchAgent runs under launchd', ...)`, and runs the code where it really
+runs ([RFC-0000, "Proof tags"](0000-rfc-process.md#proof-tags)). It lives
+in the tier that reaches its environment (REQ-BLD-031): `e2e/` for the
+packaged app, or a unit or integration file that skips other OSes through
+the platform-skip helper (REQ-BLD-080) for an OS service such as launchd,
+which `platforms.yml` runs on that OS (REQ-BLD-079). `features:check`
+reads `[environment]` beside a row's `[example]` or `[property]` tag and
+looks for an environment test of that requirement in the files the feature
+lists, besides the test its other tag asks for; an environment test also
+proves `[example]` (REQ-BLD-201). It runs those files on the host it runs
+on (REQ-BLD-049), where an environment test skipped by the helper passes,
+so the run that proves the test works is the one on its own OS.
 
 ### CI workflows
 
@@ -2579,7 +2610,21 @@ Made by mission 717a-26-unified-rfc-amendments-and-decisions in v1.22
 REQ-HRN-151 `pins.yml` >48h schedule check), and sync updates in RFC-0001,
 0005, 0012 and 0015.
 
+Made by mission 65ce-29-environment-proof-tag in v1.24 (D65ce-039,
+D65ce-041): [RFC-0000](0000-rfc-process.md) v1.1 ("Proof tags"),
+[the RFC template](TEMPLATE.md) (`[environment]` beside the tag),
+`agents/rules/rfcs.md` (invariant RFC-8), `agents/prompts/rfc-writer.md`,
+[agentic development](../docs/engineering/agentic-development.md) (the
+template row and the `features:check` row) and `docs/features.json`
+(`F-BLD-043` lists REQ-BLD-200 and 201).
+
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
+
+- `agents/prompts/compliance-verifier.md` (v0.0, mission 65ce-30): its RFC
+  conformance step checks `[environment]` beside the tag where RFC-0000
+  "Proof tags" asks for it.
+- REQ-BLD-202 and 203 (v0.1): the retagging and `dependsOn`, each with its
+  test row; queued as issues by mission 65ce-28.
 
 - [RFC-0012](0012-search.md) (v0.1, D717a-005): update REQ-SRC-118, 173
   and 174 and its Test plan row from superseded REQ-BLD-065 to
@@ -2719,6 +2764,15 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   update manifest (RFC-0010 REQ-SEC-311), so combining both in one local
   command (`npm run release:sign`) keeps Apple credentials off GitHub
   without adding a manual step.
+- A recorded evidence file as proof of an `[environment]` requirement
+  ([note 65ce-16](../docs/research/65ce-16-shipped-broken-harness.md),
+  E2): rejected for `features:check`; a file shows one run, while a test
+  runs again after each change. A pull request's run where the code lives
+  goes in its body (D65ce-038).
+- A new `test/environment/` tier (note 65ce-16, E2): rejected for now; the
+  `e2e/` tier and the platform-skip helper already place each environment
+  test where its environment is (REQ-BLD-031, 080), and the name marks its
+  kind.
 
 ## Security and privacy
 
@@ -2875,6 +2929,10 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit: a removed feature and changed test paths each fail `features-diff` unless listed; a `passing` feature with a missing test fails `features:check` | REQ-BLD-048, 049 |
 | Unit over generated test files: `scanTestFile` gives `property` for a name whose text after its IDs begins `property:` (with and without a comma or colon after the IDs, and for each of several leading IDs) and `example` for every other name, including one that only mentions the word property later; `docs/traceability.md` generated over a fixture is unchanged by the field | REQ-BLD-137 |
 | Unit over generated RFCs, tests and features: a `passing` feature whose `[property]` requirement has only example tests in its listed files, or a property test only in a file it does not list, fails `features:check` naming the feature, requirement, tag and fix, and passes once a listed file holds a property test; an `[example]` requirement named by no listed test, a requirement without a proof tag and one no RFC defines each fail naming feature, requirement and fix; an `[example]` requirement proved only by a property test passes; a proof tag inside an inline code span is not read as a tag; a superseded requirement and every requirement of a `failing` feature are not checked | REQ-BLD-138, 139 |
+| Unit over generated test files: `scanTestFile` gives `environment` for a name whose text after its IDs begins `environment:` (every separator form and several leading IDs), and `property` or `example` as before for the rest, including names that mention the word later or use a longer word; `docs/traceability.md` generated over a fixture is unchanged by the kind | REQ-BLD-200 |
+| Unit over generated RFCs, tests and features: a `passing` feature whose `[environment]` requirement has only example or property tests in its listed files, or an environment test only in a file it does not list, fails `features:check` naming the feature, requirement, tag and fix, and passes once a listed file holds an environment test, which also proves the `[example]` beside it; a row tagged `[property]` and `[environment]` needs a test of each kind; an `[environment]` mention in a code span is not a tag; superseded rows and `failing` features owe no environment test; a row tagged `[environment]` alone fails REQ-BLD-139 naming the missing tag | REQ-BLD-200, 201 |
+| v0.1, unit over the committed RFCs: the rows REQ-BLD-202 names carry `[environment]` beside their proof tag | REQ-BLD-202 |
+| v0.1, unit over generated features: a `passing` feature whose `dependsOn` names a `failing` feature, or an ID the file does not hold, fails `features:check` naming both and the fix, and passes once the named feature passes | REQ-BLD-203 |
 | Behavioural cases of [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-236), accepted at a pass^3 of 1: the code reviewer over throwaway repositories fails a pull request whose "Test changes" entry loosens an assertion of a test that failed at the commit before, and passes it when the entry cites a superseding requirement; it fails a claimed requirement whose test computes its expected value by calling the code under test, and passes one whose expected value is a literal from the requirement or the test's own input (a round trip) | REQ-BLD-097, 098 |
 | Unit over generated repositories, with the mutation tool's runner faked by recorded reports: `npm run mutation` mutates exactly the changed lines of `packages/core/src/` files and prints one line per surviving or uncovered mutant with file, line, mutator and requirement IDs; the job writes them to its summary, and to a comment when its token may write one; with `enforce` at the base, a survivor on a changed tier-3 line fails unless listed under "Surviving mutants" with a reason, and one outside tier 3 passes; with `observe` or no key at the base, nothing fails, whatever the head's file says; `-- --all` covers every `src/` file and groups mutants by requirement ID | REQ-BLD-099 to 102 |
 | Integration, with the scaffolding that builds `tools/agent-gates`: RFC-0005's REQ-HRN-263 and 264 test reads the mutant-list artifacts that `npm run mutation` writes with the faked runner (file, line, mutator and requirement IDs; no record text), so the two sides of that contract cannot drift ("Mutation gate decision") | REQ-BLD-100, 102; RFC-0005 REQ-HRN-263, 264 |

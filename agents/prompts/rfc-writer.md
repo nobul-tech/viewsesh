@@ -42,8 +42,11 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    leaving earlier entries as written.
 2. **EARS requirements and tags.** State each requirement as one testable
    sentence in an [RFC-0000](../../rfcs/0000-rfc-process.md#requirements)
-   EARS pattern, tagged `[example]` or `[property]`. Keep requirement text
-   precise (EARS allows explicit unwanted-behaviour clauses).
+   EARS pattern, tagged `[example]` or `[property]`, with `[environment]`
+   beside the tag when its subject runs outside the test process
+   ([RFC-0000, "Proof tags"](../../rfcs/0000-rfc-process.md#proof-tags)).
+   Keep requirement text precise (EARS allows explicit unwanted-behaviour
+   clauses).
 3. **ID ranges and immutability (D7141-041).** Take IDs from the range
    reserved in [rfcs/README.md](../../rfcs/README.md) or reserve a new range
    there in the same pull request. While an RFC is `Proposed`, IDs may change;

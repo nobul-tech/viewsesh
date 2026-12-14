@@ -22,10 +22,12 @@ EARS patterns and area codes: [RFC-0000](0000-rfc-process.md#requirements).
 Each requirement states, where applicable: invariants, what must not happen,
 edge cases, tie-breaking and error handling. Tag it `[property]` (proved by
 a property-based test over generated inputs) or `[example]` (proved by
-named example cases).
+named example cases), and add `[environment]` beside that tag when its
+subject runs outside the test process, proved by a test that runs it where
+it really runs ([proof tags](0000-rfc-process.md#proof-tags)).
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-AREA-001 | When ..., viewsesh shall ... [example] |
 
 ## Design
