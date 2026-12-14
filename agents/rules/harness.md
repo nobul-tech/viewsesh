@@ -15,7 +15,8 @@ rfcs:
   - "rfcs/0007-agent-attestation.md#Requirements"
   - "rfcs/0014-harness-evaluation.md#Requirements"
   - "rfcs/0015-agentic-development.md#Requirements"
-decisions: ["D7141-016", "D7141-019", "D7141-020", "D7141-021", "D7141-023", "D7141-048", "D7141-050", "D7141-064", "D7141-065", "D7141-125", "D7141-138", "D7141-151", "D7141-152", "D40ff-001", "D40ff-003", "D40ff-005", "D40ff-008", "D40ff-010", "D717a-002", "D717a-003", "D717a-005", "D717a-006", "D717a-018", "D717a-019", "D65ce-007", "D65ce-008", "D65ce-009", "D65ce-011"]
+  - "rfcs/0016-change-delivery-lifecycle.md#Requirements"
+decisions: ["D7141-016", "D7141-019", "D7141-020", "D7141-021", "D7141-023", "D7141-048", "D7141-050", "D7141-064", "D7141-065", "D7141-125", "D7141-138", "D7141-151", "D7141-152", "D40ff-001", "D40ff-003", "D40ff-005", "D40ff-008", "D40ff-010", "D717a-002", "D717a-003", "D717a-005", "D717a-006", "D717a-018", "D717a-019", "D65ce-007", "D65ce-008", "D65ce-009", "D65ce-011", "D65ce-021"]
 principles: ["P14", "P16", "P17", "P18", "P19", "P20", "P21"]
 read-first: []
 invariants:
@@ -30,7 +31,7 @@ invariants:
     check: REQ-HRN-274
   - id: HRN-4
     rule: "Maintain first-class parity across Claude Code, Cursor, and Antigravity for rules, hooks, subagents, credential denies, and allow intent."
-    check: REQ-HRN-282
+    check: REQ-HRN-080
   - id: HRN-5
     rule: "Write every agent-facing instruction in plain, positive prose without uppercase booster words or negated openings."
     check: REQ-HRN-067
@@ -40,11 +41,12 @@ invariants:
 
 Read `rfcs/0005-agent-harness.md`,
 `rfcs/0007-agent-attestation.md#Requirements`,
-`rfcs/0014-harness-evaluation.md#Requirements`, and
-`rfcs/0015-agentic-development.md#Requirements` before editing harness sources
-or tools. Check principles `P14`, `P16` to `P21` and decisions `D40ff-001`,
-`005`, `008`, `010`, `D717a-002`, `003`, `005`, `006`, `018`, `019`,
-`D65ce-007`, `008`, `009`, and `011`.
+`rfcs/0014-harness-evaluation.md#Requirements`,
+`rfcs/0015-agentic-development.md#Requirements`, and
+`rfcs/0016-change-delivery-lifecycle.md#Requirements` before editing harness
+sources or tools. Check principles `P14`, `P16` to `P21` and decisions
+`D40ff-001`, `005`, `008`, `010`, `D717a-002`, `003`, `005`, `006`, `018`,
+`019`, `D65ce-007`, `008`, `009`, `011`, and `021`.
 
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in
   `agents/` and sync `.claude/`, `.cursor/`, and `.agents/` with
@@ -54,7 +56,8 @@ or tools. Check principles `P14`, `P16` to `P21` and decisions `D40ff-001`,
 - `HRN-3` (`REQ-HRN-274`): Fail closed on internal errors in `corpus-guard`
   (`REQ-HRN-012`) and Antigravity `credential-guard`, printing an exit-0 JSON
   deny under `--via agy`.
-- `HRN-4` (`REQ-HRN-282`): Preserve credential-read denies (`REQ-SEC-155`,
-  `164`) and uniform allow intent across Claude Code, Cursor, and Antigravity.
+- `HRN-4` (`REQ-HRN-080`): Preserve credential-read denies (`REQ-SEC-155`,
+  `164`) and uniform allow intent across Claude Code, Cursor, and Antigravity,
+  keeping the GitHub MCP pull-request denies of `REQ-DLV-022`.
 - `HRN-5` (`REQ-HRN-067`): Run `npm run lint:instructions` and keep
   always-loaded context within the 36,000-character budget (`REQ-HRN-289`).
