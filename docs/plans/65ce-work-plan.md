@@ -39,9 +39,9 @@ When every item is done or carried into a later plan, this file moves to
 ## Delivered this session
 
 Pull requests #134, #136, #138 to #146, #149, #152 and #153 merged. Closed
-issues #127 to #129 and #137; open issues #130, #135, #147, #148, #150 and
-\#151. Cross-repo: aitools#251 and aitools#252. Details: the 65ce entry of
-[progress.md](../progress.md).
+issues #127 to #129 and #137. Issues #130, #135, #147, #148, #150 and #151
+stay open. Cross-repo: aitools#251 and aitools#252. Details: the 65ce entry
+of [progress.md](../progress.md).
 
 ## Missions launched 2026-12-13 (turn "Forge exception and RFIs")
 

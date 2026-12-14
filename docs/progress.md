@@ -128,8 +128,8 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
 - **Next:** [the session 65ce work plan](plans/65ce-work-plan.md) holds
   every decision, running mission and queued item. First:
   1. Merge missions 65ce-11 to 65ce-27 (`v0.0` and `v0.1`).
-  2. Wave 5F-5b (`v0.1`), after Wave 5F-5a (mission 65ce-24) and 5F-6
-     (mission 65ce-27, no longer date-gated by `D65ce-018`).
+  2. Wave 5F-5b (`v0.1`), after Wave 5F-5a (mission 65ce-24); Wave 5F-6
+     runs now as mission 65ce-27 (`D65ce-018`).
   3. The maintenance implementation of note 65ce-9 (`v0.0`), after
      RFC-0016's maintenance requirements merge.
 - **Blocked:** the commander's `claude auth login`, so the scheduled Claude

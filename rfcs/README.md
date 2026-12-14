@@ -58,7 +58,7 @@ the mission it names, or marks it unassigned:
 | `REQ-ING` | 0003 |
 | `REQ-ING-039` to `049` | 0003 (ingest conformance and skipping OS metadata files, mission 65ce-25) |
 | `REQ-DOC-001` to `049` | 0021 (sources: how they are stored, indexed and cited; mission 65ce-14) |
-| `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `299` | 0005 |
+| `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `309` | 0005 |
 | `REQ-HRN-070` to `079` | 0005 (unassigned; no 65ce mission owns it) |
 | `REQ-HRN-080` to `099` | 0005 (PR hooks and `pr-ship`, mission 65ce-12) |
 | `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, mission 65ce-13) |

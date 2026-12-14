@@ -21,11 +21,11 @@ v1.45 (2026-12-13): P8 cites D65ce-027 (`features:check` proves each
 requirement as its RFC tags it), P13 D65ce-018 (Forge `8.0.1`'s tree
 approved by exception), P13 and P14 D65ce-036 (macOS metadata files ignored
 everywhere), P14 D65ce-024 and 029 (a limited API review of PR text; gates
-move to `enforce` by decision), P16 D65ce-025, 026, 028 and 030
-to 035 (repository decisions over aitools, a checked progress format,
-evaluation launches in harness RFCs, the maintenance design, the Cursor
-agent CLI 2.x) and P18 D65ce-019 to 023 (RFC-0016's delivery contract,
-checked before a PR opens); v1.44 moved to history.
+move to `enforce` by decision), P16 D65ce-025, 026, 028 and 030 to 035
+(repository decisions over aitools, a checked progress format, evaluation
+launches in harness RFCs, the maintenance design, the Cursor agent CLI 2.x)
+and P18 D65ce-019 to 023 (RFC-0016's delivery contract, checked before a PR
+opens); v1.44 moved to history.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -169,9 +169,10 @@ A principle changes only through a new decision that supersedes its source.
   twins, tool-required JS, one-line launchers), and tracked files follow one
   standard for hidden bidirectional, directional-mark and zero-width code
   points, losing no fidelity or value: from v0.1 the corpus guard rejects
-  them outside the generated fixtures; git, npm, CI and every tool ignore
-  macOS `.DS_Store` and `._*` files; PRs wait on fast Linux checks and local
-  `npm run check`, while macOS and Windows run post-merge or nightly.
+  them outside the generated fixtures; git, npm, CI, every tool and the
+  product's folder ingest ignore macOS `.DS_Store` and `._*` files; PRs wait
+  on fast Linux checks and local `npm run check`, while macOS and Windows run
+  post-merge or nightly.
   `lefthook` `pre-push` and CI enforce `npm run check` rather than
   turn-end `Stop` hooks, and `session-context` flags missing or stale
   `node_modules` at session start (`npm ci`). Agents run unsandboxed for now;
