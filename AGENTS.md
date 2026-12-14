@@ -44,8 +44,9 @@ These steps are the definition of done.
    the `Depends on:` and `Agent-Session:` (full session ID, D40ff-003)
    lines. Record the [doc-reviewer.md](agents/prompts/doc-reviewer.md)
    verdict for each changed non-generated `.md` file and, on a governed
-   path, the [compliance-verifier.md](agents/prompts/compliance-verifier.md)
-   block in the body, run `npm run pr:preflight` until it passes, then
+   path or code implementing an RFC requirement, the
+   [compliance-verifier.md](agents/prompts/compliance-verifier.md) block in
+   the body, run `npm run pr:preflight` until it passes, then
    `gh pr create --body-file`
    ([RFC-0016](rfcs/0016-change-delivery-lifecycle.md#pull-request-contract),
    D40ff-010).
