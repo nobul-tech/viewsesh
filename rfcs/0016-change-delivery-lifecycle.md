@@ -13,7 +13,10 @@ Versions:
   D7141-071 by mission 65ce-12-1-rfc-0016 for the session commander
   (review after), after one design review round (D7141-086, RFC-0015
   REQ-PRC-012) whose verdict, accept after fixes, v1.1 applies; every
-  requirement is now frozen (D7141-041). No requirement changed.
+  requirement is now frozen (D7141-041). No requirement changed. Doc
+  review 65ce-12-1-5-docrev-rfc0016 (cosmetic: concision, wrapping,
+  section names, nested parentheses in REQ-DLV-040's citation, "session
+  RFI 65ce-10").
 - v1.1 (2026-12-13, mission 65ce-12-1-rfc-0016): design review
   65ce-12-1-4-designrev-r1, round 1 (accept after fixes), applied by
   delegate 65ce-12-1-1-rfc16-writer; no ID changed. B1: REQ-DLV-061 and
@@ -89,26 +92,26 @@ The commander settled the direction on 2026-12-13 (session 65ce); these
 decisions are recorded by mission 65ce-11 in
 [docs/decisions.md](../docs/decisions.md):
 
-- D65ce-019 (recorded by mission 65ce-11): a new RFC templates and defines
-  the change-delivery lifecycle, amending existing RFCs where needed.
-- D65ce-020 (recorded by mission 65ce-11): the shared PR-body parser and
-  `npm run pr:preflight` are documented, tested and shipped.
-- D65ce-021 (recorded by mission 65ce-11): a hook gates `gh pr create` and
-  `gh pr edit` in every supported harness, and the GitHub MCP tools that
-  create or edit pull requests are denied.
-- D65ce-022 (recorded by mission 65ce-11): verdicts go in the body before
-  the pull request opens; a red body run is a process failure; only the
-  code-review verdict is also a comment.
-- D65ce-023 (recorded by mission 65ce-11): `pr-ship` is rewritten around
-  `npm run pr:preflight` and named in `AGENTS.md` step 6.
-- D65ce-024 (recorded by mission 65ce-11): a limited automated pull request
-  review through the Anthropic API, partly reversing D717a-001.
-- D65ce-029 (recorded by mission 65ce-11): `test-first` moves to `enforce`,
-  and this RFC specifies decision rollout and gate modes.
-- D65ce-030 to 034 (recorded by mission 65ce-11): note 65ce-9's
-  recommendations are accepted; M1 is written now; any agent may remove a
-  finished mission's done worktree; spent spike branches go; this RFC
-  decides when the schedule removes by itself.
+- D65ce-019: a new RFC templates and defines the change-delivery
+  lifecycle, amending existing RFCs where needed.
+- D65ce-020: the shared PR-body parser and `npm run pr:preflight` are
+  documented, tested and shipped.
+- D65ce-021: a hook gates `gh pr create` and `gh pr edit` in every
+  supported harness, and the GitHub MCP tools that create or edit pull
+  requests are denied.
+- D65ce-022: verdicts go in the body before the pull request opens; a red
+  body run is a process failure; only the code-review verdict is also a
+  comment.
+- D65ce-023: `pr-ship` is rewritten around `npm run pr:preflight` and
+  named in `AGENTS.md` step 6.
+- D65ce-024: a limited automated pull request review through the
+  Anthropic API, partly reversing D717a-001.
+- D65ce-029: `test-first` moves to `enforce`, and this RFC specifies
+  decision rollout and gate modes.
+- D65ce-030 to 034: note 65ce-9's recommendations are accepted; M1 is
+  written now; any agent may remove a finished mission's done worktree;
+  spent spike branches go; this RFC decides when the schedule removes by
+  itself.
 
 It builds on D7141-016, D7141-041, D7141-071, D7141-086, D7141-087,
 D7141-092, D7141-103, D7141-104 and D7141-142, D40ff-002, D40ff-003,
@@ -174,7 +177,7 @@ Terms used below:
 
 | ID | Requirement (EARS) |
 | --- | --- |
-| REQ-DLV-040 | Every agent mission that edits repository files shall work in its own git worktree, or the worktree of the mission that delegated to it, under `.scratch/worktrees/<mission>` on a `feature/`, `fix/` or `docs/` branch created from a freshly fetched `origin/main`, open its pull request against `main` with no stacked base, and leave the main checkout's branch and tracked files unchanged; with REQ-DLV-041 to 044 it supersedes RFC-0015 REQ-PRC-018 (D65ce-031 (recorded by mission 65ce-11), D65ce-003); if an agent finds edits in the main checkout or another mission's work in its worktree, then it shall stop without reverting another mission's files and report the collision to its delegating agent (D40ff-008). Target v0.0. [example] |
+| REQ-DLV-040 | Every agent mission that edits repository files shall work in its own git worktree, or the worktree of the mission that delegated to it, under `.scratch/worktrees/<mission>` on a `feature/`, `fix/` or `docs/` branch created from a freshly fetched `origin/main`, open its pull request against `main` with no stacked base, and leave the main checkout's branch and tracked files unchanged; with REQ-DLV-041 to 044 it supersedes RFC-0015 REQ-PRC-018 (D65ce-031, recorded by mission 65ce-11; D65ce-003); if an agent finds edits in the main checkout or another mission's work in its worktree, then it shall stop without reverting another mission's files and report the collision to its delegating agent (D40ff-008). Target v0.0. [example] |
 | REQ-DLV-041 | A mission worktree shall count as done when `gh` reports its pull request merged or closed with the pull request's head SHA equal to the worktree branch's tip, or, for a spike or abandoned mission, when a decision, tool-evaluation record or progress entry names its result or its successor (D65ce-030, D65ce-031); if neither holds, then the worktree shall stay, and a sweep that finds it shall report it with the reason (D40ff-008). Target v0.0. [example] |
 | REQ-DLV-042 | Before a done worktree is removed, the remover shall copy every file that `git status --porcelain -uall` lists as untracked, together with its `.scratch/` directory (every file under it that `git status --porcelain -uall --ignored` lists included), and its test-first log (`viewsesh/test-first.jsonl` under the worktree's git directory, RFC-0005 REQ-HRN-064) to the main checkout's `.scratch/worktree-archive/<name>/`, and save its uncommitted changes there as a patch file (D65ce-031); if a copy or the patch fails, then that worktree's removal shall stop, and the remover shall report the worktree and the failing step (D40ff-008). Target v0.0. [example] |
 | REQ-DLV-043 | When a done worktree's copy-out (REQ-DLV-042) succeeds, the remover shall run `git worktree remove <absolute path>` from outside that worktree and then `git worktree prune`, delete its local branch with `git branch -D` only when the branch tip equals the merged pull request's head SHA, prune remote-tracking refs with `git fetch --prune`, pass `--force` to `git worktree remove` only for a worktree whose copy-out completed, and leave remote branches to `delete_branch_on_merge` or the commander's order (D65ce-031, D65ce-033); if any step fails, then the remover shall stop for that worktree, keep its branch and report the failed command with its output (D40ff-008). Target v0.0. [example] |
@@ -307,7 +310,7 @@ AUTHORITIES: RFC-0016, RFC-0015 REQ-PRC-026
 ```
 
 **Headings.** A section is the lines after its level-2 heading up to the
-next heading of level 2 or above; HTML comments are removed first, so the
+next level-1 or level-2 heading; HTML comments are removed first, so the
 template's comments count as empty. Heading text matches with letter case
 ignored and nothing else added (REQ-DLV-001).
 
@@ -428,14 +431,14 @@ fails when any consumer's reading differs from the module's.
 replaces the untracked `dogfood-pr.sh` of session 717a (research 65ce-7,
 section 4.4). It builds a `pull_request` event file from the body file, the
 title, the base (default `main`), the merge base and the head (`--head`,
-else the current branch), with the
-author treated as a non-bot, and runs each job's own `npm run ci:*` command
-in `pr.yml`'s order with that event and range. Output is one line per
-finding, `<job>: <requirement>: <defect>. Expected: <form>`, exit 1; usage
-errors exit 2 and internal errors 3, as the other `ci:*` scripts do. A pass
-prints `pr:preflight: pass (<jobs run>)`. `pr-size` prints its advisory and
-never fails the run. REQ-DLV-014's parity check reads `pr.yml`'s jobs and
-the pre-flight's job list.
+else the current branch), with the author treated as a non-bot, and runs
+each job's own `npm run ci:*` command in `pr.yml`'s order with that event
+and range. Output is one line per finding,
+`<job>: <requirement>: <defect>. Expected: <form>`, exit 1; usage errors
+exit 2 and internal errors 3, as the other `ci:*` scripts do. A pass prints
+`pr:preflight: pass (<jobs run>)`. `pr-size` prints its advisory and never
+fails the run. REQ-DLV-014's parity check reads `pr.yml`'s jobs and the
+pre-flight's job list.
 
 **Hook.** `pr-preflight` is one implementation in
 `tools/agent-hooks/src/pr-preflight.ts`, wired like RFC-0005's other hooks
@@ -450,11 +453,9 @@ the pre-flight's job list.
 The hook reads only the command line and the named body file. It passes
 the command's `--title` (`-t`), `--base` (`-B`) and `--head` (`-H`) when
 present; without a title, `pr-title` runs in CI only. The pre-flight range
-is `origin/main...<head>`, `<head>` being `--head` when given and the
-current branch otherwise, since agents often run `gh` from the main
-checkout with `--head <branch>`. The hook gates
-earlier; it adds no rule that `pr.yml` lacks, so it ships in `enforce`
-(Gate modes).
+follows `--head` (REQ-DLV-013), since agents often run `gh` from the main
+checkout with `--head <branch>`. The hook gates earlier; it adds no rule
+that `pr.yml` lacks, so it ships in `enforce` ("Gate modes").
 
 **One path.** The deny rules of REQ-DLV-022 name the pull request create
 and edit tools of the GitHub MCP server configured as `github`
@@ -667,10 +668,9 @@ rule (D7141-142), the exchange RFC-0014 specifies for `harness-eval.yml`
 ("Where the tiers run"). Both triggers present the `main` ref, so the
 rule can accept the token with no second rule, and D717a-001's single rule
 stands. If the first live run shows the rule refuses the token, the
-session commander raises a commander-blocker RFI suggesting an Anthropic
-Console federation rule for a GitHub environment `pr-api-review`, which
-would amend D717a-001's single rule under D65ce-024; once the commander
-adds it, the job runs in that environment (REQ-DLV-074).
+session commander raises REQ-DLV-074's commander-blocker RFI for a rule
+scoped to the GitHub environment `pr-api-review`; once the commander adds
+it, the job runs in that environment.
 
 **Input** (REQ-DLV-070), read through the GitHub API and from `main`, in
 this order so prompt caching can reuse the static part:
@@ -751,7 +751,7 @@ requirement, such as documentation or RFC text, skips steps 2 and 3
    Linux CI jobs pass on the pull request (D7141-095).
 5. **Recorded:** `docs/features.json` is updated, a feature set to
    `passing` only when each requirement it lists is proved as its RFC tags
-   it (D65ce-027 (recorded by mission 65ce-11)), and `docs/progress.md`
+   it (D65ce-027, recorded by mission 65ce-11), and `docs/progress.md`
    has an entry (RFC-0015 REQ-PRC-021).
 6. **Reviewed and opened:** the body starts from the template, holds every
    doc-review and compliance verdict, passes `npm run pr:preflight`, and
@@ -784,9 +784,9 @@ requirement, such as documentation or RFC text, skips steps 2 and 3
 | 65ce-9-3 | Any agent removes a finished mission's done worktree | D65ce-032 | REQ-DLV-044 |
 | 65ce-9-4 | Delete the spent remote branches and spike workflows | D65ce-033 | One-time cleanup by mission 65ce-19; REQ-DLV-043 keeps remote deletions to the commander's order |
 | 65ce-9-5 | Clean the backlog now; when the schedule removes by itself | D65ce-034 | REQ-DLV-051; "Worktree and branch lifecycle" |
-| 65ce-9-6 | Fix F1, investigate F3 | none this turn | Done by mission 65ce-10: PR #146 (`df1eb39`) put `/bin` on the LaunchAgent `PATH` and guarded the `session-context` tests against leaks |
+| 65ce-9-6 | Fix F1, investigate F3 | none | Done by mission 65ce-10: PR #146 (`df1eb39`) put `/bin` on the LaunchAgent `PATH` and guarded the `session-context` tests against leaks |
 | 65ce-9-7 | Open the overdue `test-first` decision | D65ce-029 | REQ-DLV-061, 062; mission 65ce-17 builds `gates.yml` |
-| 65ce-10 | Decide `test-first`, add `gates.yml`, specify rollout and gate moves | D65ce-029 | REQ-DLV-060 to 062; "Decision rollout"; "Gate modes" |
+| Session RFI 65ce-10 | Decide `test-first`, add `gates.yml`, specify rollout and gate moves | D65ce-029 | REQ-DLV-060 to 062; "Decision rollout"; "Gate modes" |
 
 ### Changes other documents need
 
@@ -801,12 +801,11 @@ items belong to the missions named.
   RFC-0016 row, and its own row drops the PR body grammar, merge path and
   worktree lifecycle; "Pull request metadata and bot exemptions" points
   to RFC-0007 for the two fields and here for the rest of the grammar, and
-  keeps the bot exemptions; the worktree bullet
-  of "Delegation, worktrees, progress and handoff" links
-  `#worktree-and-branch-lifecycle`; "Review matrix" notes verdicts are
-  recorded before opening (REQ-DLV-005); the first "Unresolved questions"
-  item is answered by REQ-DLV-010; REQ-PRC-025 counts red body runs by
-  REQ-DLV-005.
+  keeps the bot exemptions; the worktree bullet of "Delegation, worktrees,
+  progress and handoff" links `#worktree-and-branch-lifecycle`; "Review
+  matrix and compliance verification" notes verdicts are recorded before
+  opening (REQ-DLV-005); the first "Unresolved questions" item is answered
+  by REQ-DLV-010; REQ-PRC-025 counts red body runs by REQ-DLV-005.
 - [RFC-0005](0005-agent-harness.md) (v1.17): the hooks table gains
   `pr-preflight` (REQ-DLV-020 to 023); the settings description notes the
   GitHub MCP pull request deny (REQ-DLV-022); REQ-HRN-264 is superseded

@@ -105,7 +105,7 @@ harness.
 
 ## RFC-0004: Threat model
 
-Status: Accepted (2026-12-10, D7141-161) | Version: v1.25 | Size: 62386 chars |
+Status: Accepted (2026-12-10, D7141-161) | Version: v1.25 | Size: 62792 chars |
 Open questions: 2
 
 Requirements: REQ-SEC-150 to 156, 158 to 166
@@ -128,9 +128,11 @@ cross-checks the security requirements of
 [RFC-0013](../../rfcs/0013-application-files-and-logging.md), maps the
 repository requirements of [RFC-0005](../../rfcs/0005-agent-harness.md),
 [RFC-0007](../../rfcs/0007-agent-attestation.md),
-[RFC-0008](../../rfcs/0008-repository-build-release.md) and
-[RFC-0014](../../rfcs/0014-harness-evaluation.md), and adds requirements for two
-areas they leave open: the supply chain, and the agents that build viewsesh.
+[RFC-0008](../../rfcs/0008-repository-build-release.md),
+[RFC-0014](../../rfcs/0014-harness-evaluation.md) and
+[RFC-0016](../../rfcs/0016-change-delivery-lifecycle.md), and adds requirements
+for two areas they leave open: the supply chain, and the agents that build
+viewsesh.
 
 - Should issue and PR comments be scanned for transcript content (T15)?
 - Should the workflow lint that proves REQ-SEC-161 also fail a `workflow_run` or
@@ -139,7 +141,7 @@ areas they leave open: the supply chain, and the agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.17 | Size: 180661 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.17 | Size: 180863 chars |
 Open questions: 11
 
 Requirements: REQ-HRN-001 to 017, 025 to 069, 080 to 082, 250 to 292
@@ -191,7 +193,7 @@ reports a page that was edited, dropped, repeated or reordered.
 
 ## RFC-0007: Agent provenance attestation
 
-Status: Accepted (2026-12-09, D7141-078) | Version: v1.6 | Size: 54594 chars |
+Status: Accepted (2026-12-09, D7141-078) | Version: v1.6 | Size: 54703 chars |
 Open questions: 4
 
 Requirements: REQ-HRN-018 to 024, 100 to 105
@@ -221,7 +223,7 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.23 | Size: 279716 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.23 | Size: 280129 chars |
 Open questions: 11
 
 Requirements: REQ-BLD-001 to 104, 110 to 136
@@ -452,7 +454,7 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.3 | Size: 64307 chars |
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.3 | Size: 64335 chars |
 Open questions: 3
 
 Requirements: REQ-PRC-001 to 027
@@ -485,7 +487,7 @@ and evaluation mechanics.
 ## RFC-0016: Change delivery lifecycle
 
 Status: Accepted (2026-12-14, under D7141-071, review after) | Version: v1.2 |
-Size: 84371 chars | Open questions: 2
+Size: 84165 chars | Open questions: 2
 
 Requirements: REQ-DLV-001 to 007, 010 to 014, 020 to 023, 030 to 032, 040 to
 044, 050 to 052, 060 to 062, 070 to 075, 080

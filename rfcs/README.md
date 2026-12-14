@@ -1,7 +1,8 @@
 # RFCs
 
-Index of viewsesh design proposals. Process: [RFC-0000](0000-rfc-process.md).
-Template: [TEMPLATE.md](TEMPLATE.md).
+Index of viewsesh design proposals and the requirement ID ranges reserved for
+each. Process: [RFC-0000](0000-rfc-process.md). Template:
+[TEMPLATE.md](TEMPLATE.md).
 
 | RFC | Title | Status |
 | --- | ----- | ------ |
@@ -71,7 +72,7 @@ the mission it names, or marks it unassigned:
 | `REQ-PRC-001` and up | 0015 (agentic development process; the area is declared there) |
 | `REQ-PRC-028` to `079` | 0015 (change delivery and M1, mission 65ce-12) |
 | `REQ-PRC-080` to `089` | 0015 (gate enforcement and the progress-format check, mission 65ce-17) |
-| `REQ-DLV-001` and up | 0016 (change-delivery lifecycle; the area is declared there) |
+| `REQ-DLV-001` and up | 0016 (change delivery lifecycle; the area is declared there) |
 | `REQ-HEN-001` and up | 0017 (harness engineering template; the area is declared there) |
 | `REQ-HCC-001` and up | 0018 (Claude Code harness; the area is declared there) |
 | `REQ-HCU-001` and up | 0019 (Cursor agent CLI 2.x harness; the area is declared there) |

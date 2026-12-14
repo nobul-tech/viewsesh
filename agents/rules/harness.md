@@ -57,6 +57,7 @@ sources or tools. Check principles `P14`, `P16` to `P21` and decisions
   (`REQ-HRN-012`) and Antigravity `credential-guard`, printing an exit-0 JSON
   deny under `--via agy`.
 - `HRN-4` (`REQ-HRN-080`): Preserve credential-read denies (`REQ-SEC-155`,
-  `164`) and uniform allow intent across Claude Code, Cursor, and Antigravity.
+  `164`) and uniform allow intent across Claude Code, Cursor, and Antigravity,
+  keeping the GitHub MCP pull-request denies of `REQ-DLV-022`.
 - `HRN-5` (`REQ-HRN-067`): Run `npm run lint:instructions` and keep
   always-loaded context within the 36,000-character budget (`REQ-HRN-289`).
