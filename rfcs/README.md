@@ -27,7 +27,7 @@ Template: [TEMPLATE.md](TEMPLATE.md).
 
 Reserved so that RFCs and missions written in parallel never collide; a row
 that repeats part of a wider row for the same RFC sets that part aside for
-the mission it names, or marks it unassigned:
+the mission it names:
 
 | Range | RFC |
 | ----- | --- |
@@ -64,12 +64,13 @@ the mission it names, or marks it unassigned:
 | `REQ-HRN-080` to `099` | 0005 (PR hooks and `pr-ship`, mission 65ce-12) |
 | `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, mission 65ce-13) |
 | `REQ-HRN-300` to `309` | 0005 (attestation leaks, mission 65ce-22) |
+| `REQ-HRN-306` to `307` | 0005 (the attestation directory check, mission 65ce-31) |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
 | `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation; carved from 0005's range; `200` to `249` full) |
 | `REQ-HRN-153` to `169` | 0014 (harness amendments, mission 65ce-13) |
 | `REQ-BLD-001` and up | 0008 (repository, build, CI and release; the area is declared there) |
 | `REQ-BLD-137` to `139` | 0008 (feature proof check, mission 65ce-18) |
-| `REQ-BLD-140` to `159` | 0008 (development environment and releases, mission 65ce-14) |
+| `REQ-BLD-140` to `159` | 0008 (development builds and releases, mission 65ce-14) |
 | `REQ-BLD-160` to `179` | 0008 (change delivery, mission 65ce-12) |
 | `REQ-BLD-180` to `189` | 0008 (macOS metadata files ignored, mission 65ce-23) |
 | `REQ-BLD-190` to `199` | 0008 (Electron Forge, Wave 5F-6, mission 65ce-27) |
