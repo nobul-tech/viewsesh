@@ -59,7 +59,8 @@ Versions:
   superseded REQ-HRN-262 and 282, and its issue-writing bullet is
   reworded; "Naming conventions" lists the planned
   `Repository maintenance due` title, and the `gates.yml` bullet no longer
-  calls `gate-review` its one job.
+  calls `gate-review` its one job. Renumbered from v1.23 after merging
+  `main`, where v1.23 is mission 65ce-18's (compliance check 65ce-12-1-6).
 - v1.23 (2026-12-13, mission 65ce-18-features-proof-check; by pull
   request, D7141-056): D65ce-027 (commander, RFI 65ce-8-2: "shouldnt we
   have a test to prove as its rfc tags it?"). Adds REQ-BLD-137 (a test

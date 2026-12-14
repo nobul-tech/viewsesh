@@ -11,16 +11,19 @@ Versions:
 
 - v1.2 (2026-12-14, mission 65ce-12-1-rfc-0016): stays Proposed by the
   session commander's ruling, so a v1.3 can add D65ce-038, 048 and 049
-  before acceptance under D7141-071 and D7141-056; one design review
-  round (D7141-086, RFC-0015 REQ-PRC-012) is done and v1.1 applies its
-  verdict, accept after fixes. No requirement changed. Doc
-  review 65ce-12-1-5-docrev-rfc0016 (cosmetic: concision, wrapping,
-  section names, nested parentheses in REQ-DLV-040's citation, "session
-  RFI 65ce-10"). Compliance check 65ce-12-1-6 round 1 (fixed, no
-  requirement meaning changed): REQ-DLV-071 and 072 name the author's
-  remedy; RFC-0021 linked; RFC-0008's amendment renumbered v1.24 after
-  merging `main`; owners named for the `compliance-verifier.md` and
-  `agentic-development.md` follow-ups.
+  (recorded by mission 65ce-28) before acceptance under D7141-071 and
+  D7141-056; one design review round (D7141-086, RFC-0015 REQ-PRC-012) is
+  done and v1.1 applies its verdict, accept after fixes. No requirement's
+  meaning changed. Doc review 65ce-12-1-5-docrev-rfc0016 (cosmetic:
+  concision, wrapping, section names, nested parentheses in REQ-DLV-040's
+  citation, "session RFI 65ce-10"). Compliance check 65ce-12-1-6 round 1
+  (fixed): REQ-DLV-071 and 072 name the author's remedy; REQ-DLV-044
+  cites the ruling made under D65ce-034; RFC-0021 linked; RFC-0008's
+  amendment renumbered v1.24 after merging `main`; owners named for the
+  `compliance-verifier.md` and `agentic-development.md` follow-ups.
+  Compliance check round 2: RFC-0015 REQ-PRC-018 stays binding and
+  unmarked until the pull request that accepts this RFC marks it
+  superseded by REQ-DLV-040.
 - v1.1 (2026-12-13, mission 65ce-12-1-rfc-0016): design review
   65ce-12-1-4-designrev-r1, round 1 (accept after fixes), applied by
   delegate 65ce-12-1-1-rfc16-writer; no ID changed. B1: REQ-DLV-061 and
@@ -798,18 +801,20 @@ Accepted rows stay frozen (D7141-041); a changed requirement gets a
 superseding row. Mission 65ce-12-1 makes the RFC amendments; the other
 items belong to the missions named.
 
-- [RFC-0015](0015-agentic-development.md) (v1.3): REQ-PRC-018 becomes
-  `Superseded by REQ-DLV-040 (v1.3)` with its old text, and Design notes
-  that REQ-DLV-040 to 044 replace it together (D65ce-031); its Test plan
-  row marks the supersession; "Boundaries with other RFCs" gains an
-  RFC-0016 row, and its own row drops the PR body grammar, merge path and
-  worktree lifecycle; "Pull request metadata and bot exemptions" points
-  to RFC-0007 for the two fields and here for the rest of the grammar, and
-  keeps the bot exemptions; the worktree bullet of "Delegation, worktrees,
-  progress and handoff" links `#worktree-and-branch-lifecycle`; "Review
-  matrix and compliance verification" notes verdicts are recorded before
-  opening (REQ-DLV-005); the first "Unresolved questions" item is answered
-  by REQ-DLV-010; REQ-PRC-025 counts red body runs by REQ-DLV-005.
+- [RFC-0015](0015-agentic-development.md) (v1.3): Design notes that
+  REQ-DLV-040 to 044 will replace REQ-PRC-018 together (D65ce-031); the
+  pull request that accepts this RFC marks the row
+  `Superseded by REQ-DLV-040 (v<n>)` with its old text and marks its Test
+  plan row, so REQ-PRC-018 binds until then; "Boundaries with other
+  RFCs" gains an RFC-0016 row, and its own row drops the PR body
+  grammar, merge path and worktree lifecycle; "Pull request metadata and
+  bot exemptions" points to RFC-0007 for the two fields and here for the
+  rest of the grammar, and keeps the bot exemptions; the worktree bullet
+  of "Delegation, worktrees, progress and handoff" links
+  `#worktree-and-branch-lifecycle`; "Review matrix and compliance
+  verification" notes verdicts are recorded before opening (REQ-DLV-005);
+  the first "Unresolved questions" item is answered by REQ-DLV-010;
+  REQ-PRC-025 counts red body runs by REQ-DLV-005.
 - [RFC-0005](0005-agent-harness.md) (v1.17): the hooks table gains
   `pr-preflight` (REQ-DLV-020 to 023); the settings description notes the
   GitHub MCP pull request deny (REQ-DLV-022); REQ-HRN-264 is superseded

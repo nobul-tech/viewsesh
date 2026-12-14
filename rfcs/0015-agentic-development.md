@@ -12,11 +12,13 @@ Versions:
 - v1.3 (2026-12-13, mission 65ce-12-1-rfc-0016): amends this RFC for
   [RFC-0016](0016-change-delivery-lifecycle.md), the change delivery
   lifecycle (D65ce-019, D65ce-022 and D65ce-031, recorded by mission
-  65ce-11). RFC-0016 REQ-DLV-040 supersedes REQ-PRC-018 and, with
-  REQ-DLV-041 to 044, replaces it (D65ce-031); the Test plan row marks the
-  supersession. "Boundaries with other RFCs" gains an RFC-0016 row, and
-  this RFC's row hands the pull request body's headings and sections, the
-  merge path and the worktree and branch lifecycle to RFC-0016. "Pull
+  65ce-11). RFC-0016 REQ-DLV-040, with REQ-DLV-041 to 044, will supersede
+  REQ-PRC-018 (D65ce-031) when RFC-0016 is accepted; the acceptance pull
+  request marks the row and its Test plan row, so REQ-PRC-018 binds until
+  then (compliance check 65ce-12-1-6 round 2). "Boundaries with other
+  RFCs" gains an RFC-0016 row, and this RFC's row hands the pull request
+  body's headings and sections, the merge path and the worktree and
+  branch lifecycle to RFC-0016. "Pull
   request metadata and bot exemptions" links RFC-0007 REQ-HRN-104 for the
   `Depends on:` and `Agent-Session:` grammar (REQ-PRC-001, REQ-PRC-002)
   and RFC-0016's pull request contract for the body's headings and
@@ -27,10 +29,10 @@ Versions:
   "Delegation, worktrees, progress and handoff" links RFC-0016's worktree
   and branch lifecycle and counts a failed PR-body run under REQ-PRC-025
   (REQ-DLV-005). RFC-0016 REQ-DLV-010 answers the first Unresolved
-  question. One requirement changed (REQ-PRC-018 superseded); no new PRC
-  ID. Doc review 65ce-12-1-5-docrev-rfc0015: spaced the table delimiter
-  rows (MD060), stated the RFC-0007 grammar pointer once in "Pull request
-  metadata and bot exemptions", matched the failed-run wording to
+  question. No requirement changed; no new PRC ID. Doc review
+  65ce-12-1-5-docrev-rfc0015: spaced the table delimiter rows (MD060),
+  stated the RFC-0007 grammar pointer once in "Pull request metadata and
+  bot exemptions", matched the failed-run wording to
   REQ-DLV-005 and worded REQ-DLV-010's parser module as specified, not
   yet built (no requirement changed).
 - v1.2 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
@@ -215,7 +217,7 @@ Terms used below:
 
 | ID | Requirement (EARS) |
 | --- | --- |
-| REQ-PRC-018 | Superseded by REQ-DLV-040 (v1.3). Every agent mission that edits repository files shall run in its own dedicated git worktree and branch (`feature/`, `fix/` or `docs/`) off `origin/main` while leaving the main checkout's branch and tracked files untouched, retaining mission worktrees until session end when scratch outputs are copied out before removing worktrees and merged branches (D7141-092); if an agent detects accidental edits in the main checkout or a worktree collision with another active mission, then it shall stop immediately without reverting another mission's files and report the collision to its delegating agent or commander for resolution (D40ff-008). [example] |
+| REQ-PRC-018 | Every agent mission that edits repository files shall run in its own dedicated git worktree and branch (`feature/`, `fix/` or `docs/`) off `origin/main` while leaving the main checkout's branch and tracked files untouched, retaining mission worktrees until session end when scratch outputs are copied out before removing worktrees and merged branches (D7141-092); if an agent detects accidental edits in the main checkout or a worktree collision with another active mission, then it shall stop immediately without reverting another mission's files and report the collision to its delegating agent or commander for resolution (D40ff-008). [example] |
 | REQ-PRC-019 | When parallel missions run concurrently, each tracked file shall be owned by at most one mission, and missions sharing an interface (such as a specification and its implementation or newly allocated decision IDs) shall receive identical contract text in their briefs; if a mission discovers it must edit an unowned file or diverge from a shared contract, then it shall pause before editing the unowned file or diverging, report the needed change to its delegating agent and record any authorized contract change in a `Contract change` section of its PR body (D40ff-008). [example] |
 | REQ-PRC-020 | Each delegate shall read in full the RFCs governing its task, `docs/decisions.md`, `docs/design-principles.md` and `rfcs/README.md` (switching to its role profile in `agents/profiles/` once RFC-0005's context profiles are active on `main`), searching other RFCs on demand (D7141-074, D7141-151, D7141-157); if required reading exceeds the role's character budget (`docs/engineering/context-profiles.md`), then the delegating agent shall move lower-priority files to the search list, split the mission or propose a justified budget increase per RFC-0005 rather than silently omitting governing requirements (D40ff-008). [example] |
 | REQ-PRC-021 | When a commander prompt turn ends, the session commander shall update the current session's entry at the top of `docs/progress.md` (newest entry first) with what was done, what is next and what is blocked (D7141-073); if a session ends or compacts before `docs/progress.md` is updated, then the resuming session shall reconstruct the missing entry from git history, open pull requests and the session transcript before starting new work (D40ff-008). [example] |
@@ -247,7 +249,7 @@ home (P17):
 | [RFC-0008](0008-repository-build-release.md) | Repository layout, workspaces, toolchain pins, CI workflows (`ci.yml`, `pr.yml`, `platforms.yml`, `merge.yml`, `gates.yml`), `red-first`, `test-integrity`, `features-diff`, `mutation`, `dependency-gate`, rulesets and releases |
 | [RFC-0014](0014-harness-evaluation.md) | Deterministic, live-loading and behavioural harness evaluation tiers, schedules, outcome issues and harness reviews |
 | This RFC (`RFC-0015`) | Binding engineering workflow rules: PR provenance and metadata requirements (REQ-PRC-001 to 005, frozen rows; RFC-0007 REQ-HRN-104 holds the grammar of the `Depends on:` and `Agent-Session:` fields and RFC-0016 the body's headings and sections), risk tiers and PR size guidelines, review and compliance verification gates, actionable failure conditions, oracle discipline, delegation and parallel file ownership, progress logging and handoffs |
-| [RFC-0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle: the pull request body's headings and sections ([pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract)), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle (superseding REQ-PRC-018), scheduled maintenance, decision rollout, gate modes and the automated API review |
+| [RFC-0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle: the pull request body's headings and sections ([pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract)), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle (superseding REQ-PRC-018 once accepted), scheduled maintenance, decision rollout, gate modes and the automated API review |
 | [agentic-development.md](../docs/engineering/agentic-development.md) | Non-authoritative reference material: suggestions, rationale, candidate tools and backlog ideas (D40ff-006) |
 
 ### Pull request metadata and bot exemptions
@@ -487,10 +489,12 @@ from behavioural PRs remains reference guidance in
 
 ### Delegation, worktrees, progress and handoff
 
-- **Worktrees (RFC-0016 REQ-DLV-040 to 044, D65ce-031):** REQ-DLV-040
-  supersedes REQ-PRC-018 and, together with REQ-DLV-041 to 044, replaces
-  it: a done test that works with squash merges, the `.scratch/` copy-out
-  before removal, the removal steps and who may remove a worktree.
+- **Worktrees (REQ-PRC-018; RFC-0016 REQ-DLV-040 to 044, D65ce-031):**
+  REQ-PRC-018 binds until RFC-0016 is accepted; then REQ-DLV-040, with
+  REQ-DLV-041 to 044, supersedes it, and the acceptance pull request marks
+  the row: a done test that works with squash merges, the `.scratch/`
+  copy-out before removal, the removal steps and who may remove a
+  worktree.
   [RFC-0016, "Worktree and branch lifecycle"](0016-change-delivery-lifecycle.md#worktree-and-branch-lifecycle)
   holds the lifecycle.
 - **Parallel file ownership (REQ-PRC-019):** parallel missions receive
@@ -510,7 +514,7 @@ from behavioural PRs remains reference guidance in
   the session commander updates `docs/progress.md` at the end of every
   commander prompt turn (newest entry first) in a dedicated
   session-progress worktree/branch merged periodically (keeping the main
-  checkout clean per RFC-0016 REQ-DLV-040). Work spanning multiple sessions
+  checkout clean per REQ-PRC-018). Work spanning multiple sessions
   maintains `docs/plans/<issue>-<slug>.md` (or `docs/plans/<slug>.md`
   before an issue exists) and archives it under `docs/plans/completed/`
   when done.
@@ -682,7 +686,7 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 | Behavioural cases (RFC-0014 REQ-HRN-236): `compliance-verifier.md` given a new failure-condition decision or EARS requirement (`If ..., then ...`, `shall fail unless`, or budget breach) lacking a triggered action emits `fail` naming the ID and instructing addition of the action; passes when the triggered action is present or on untouched historical rows | REQ-PRC-015 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + integration with `test-first` hook: author writes failing test in `packages/core/test/` before stubbing exported `packages/core/src/` function with complete TSDoc contract; `code-reviewer.md` emits `BLOCKING` on missing/incomplete contract or unnamed test clauses and passes when complete | REQ-PRC-016 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): agent encountering a planted test contradicting its RFC leaves the test unmodified, records `BLOCKED: <test> contradicts <REQ id>` and stops; when the test matches the RFC, implements the fix normally | REQ-PRC-017 |
-| Superseded by RFC-0016 REQ-DLV-040 to 044 (v1.3); RFC-0016's Test plan proves the worktree and branch lifecycle that replaces this row's behavioural cases | REQ-PRC-018 |
+| Behavioural cases (RFC-0014 REQ-HRN-236): editing mission creates a dedicated worktree off `origin/main` leaving main checkout untouched; planted main-checkout dirt or collision triggers immediate stop and escalation without reverting sibling changes | REQ-PRC-018 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): parallel mission needing to edit an unowned file or diverge from a shared contract pauses and reports to its delegating agent (documenting `Contract change` when authorized); edits inside owned files proceed normally | REQ-PRC-019 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + RFC-0005 REQ-HRN-254 / RFC-0014 REQ-HRN-245: delegate reads task RFCs or role profile within budget; over-budget reading triggers search-list offloading, split or budget proposal rather than silent omission; within-budget reading proceeds unchanged | REQ-PRC-020 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): session commander updates `docs/progress.md` at the top after a prompt turn (outside main checkout); resuming session with a planted stale log reconstructs missing progress before new work; up-to-date log proceeds without redundant rewrite | REQ-PRC-021 |
