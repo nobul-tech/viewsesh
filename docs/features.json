@@ -1318,8 +1318,8 @@
         "REQ-ING-030",
         "REQ-ING-011"
       ],
-      "status": "failing",
-      "note": "Mission 65ce-25-1 (D65ce-005, D65ce-027): packages/core/test/ingest-record-properties.test.ts proves REQ-ING-006, 011, 026 and 028 by property tests over seeded generated JSON Lines files (all four adapters) and SQLite sets (cursor-cli 1.x and 2.x, antigravity), and fixed two parse-worker defects they exposed (user tables named sqlite plus a character were dropped; a rowid table whose CREATE text says WITHOUT ROWID was read in key order). It stays failing on REQ-ING-008: parseJsonObjectBounded (packages/core/src/adapters/claude-code.ts) builds raw-number paths without escaping, so a key holding `.`, `[` or `]`, or an empty key, can give two values one path and lose a number's source text (reviews 65ce-25-1-1 and 65ce-25-1-2); the property's generator leaves such keys out. Fix the path encoding, widen the generator's keys, then set passing (v0.1).",
+      "status": "passing",
+      "note": "Mission 65ce-25-1 (D65ce-005, D65ce-027): packages/core/test/ingest-record-properties.test.ts proves the [property] requirements REQ-ING-006, 008, 011, 026 and 028 by property tests over seeded generated JSON Lines files (all four adapters) and SQLite sets (cursor-cli 1.x and 2.x, antigravity), with JSON keys that hold `.`, `[`, `]`, `\\` or nothing and pairs that once shared a raw-number path; the four adapter suites prove its [example] requirements. Defects the tests exposed and #167 or this change fixed: user tables named sqlite plus a character were dropped; a rowid table whose CREATE text says WITHOUT ROWID was read in key order; parseJsonObjectBounded gave two numbers one raw-number path (keys are now escaped).",
       "tests": [
         "packages/core/test/claude-code-adapter.test.ts",
         "packages/core/test/codex-adapter.test.ts",
