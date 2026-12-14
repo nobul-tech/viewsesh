@@ -9,7 +9,7 @@
 | --- | ---: |
 | Requirement with passing test | 67 |
 | Requirement still untested | 11 |
-| Review alone | 8 |
+| Review alone | 9 |
 | Unenforced | 2 |
 
 ## Hard rules
@@ -109,3 +109,4 @@
 | `rfcs` | `RFC-5` | `review` | review | Name the mission and changes in every new RFC version entry while keeping earlier version entries unchanged. |
 | `rfcs` | `RFC-6` | `review` | review | Keep exact EARS wording in requirement rows and write all other new RFC prose in plain, positive phrasing (D7141-125). |
 | `rfcs` | `RFC-7` | `unenforced` | unenforced | Limit design review of any RFC to at most two rounds before acceptance or escalation (D7141-086). |
+| `rfcs` | `RFC-8` | `review` | review | Tag each requirement [example] or [property], and add [environment] beside that tag when its subject runs outside the test process (RFC-0000, Proof tags). |
