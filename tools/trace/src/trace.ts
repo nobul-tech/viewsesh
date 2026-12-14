@@ -1,4 +1,4 @@
-// Requirement traceability check and generator (RFC-0000, RFC-0008 REQ-BLD-037 to 042, 137).
+// Requirement traceability check and generator (RFC-0000, RFC-0008 REQ-BLD-037 to 042, 137, 200).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url';
 export type RfcStatus = 'Proposed' | 'Accepted' | 'Implemented' | 'Rejected' | 'Superseded';
 export type FindingCode = 'REQ-BLD-037' | 'REQ-BLD-038' | 'REQ-BLD-039' | 'REQ-BLD-040' | 'REQ-BLD-041';
 export type Finding = { code: FindingCode; message: string; action: string };
-// REQ-BLD-137: a test is a property test of its leading IDs when the rest of its name begins `property:`.
-export type ProofKind = 'property' | 'example';
+// REQ-BLD-137, 200: a test is a property test of its leading IDs when the rest of its name begins `property:`,
+// and an environment test when it begins `environment:`.
+export type ProofKind = 'property' | 'example' | 'environment';
 export type TestIdMatch = { id: string; file: string; line: number; kind: ProofKind };
 export type TraceOptions = { root: string; check?: boolean; write?: boolean };
 export type TraceResult = { exitCode: 0 | 1 | 2 | 3; findings: Finding[]; untestedAccepted: string[]; markdown: string; stdout: string; stderr: string };
@@ -166,8 +167,12 @@ function extractLeadingIds(title: string): { ids: string[]; rest: string } {
   return { ids, rest: s.slice(pos) };
 }
 
-// REQ-BLD-137: after the leading IDs and any spaces, commas or colons, `property:` marks a property test.
-const proofKind = (rest: string): ProofKind => (/^[\s,:]*property:/.test(rest) ? 'property' : 'example');
+// REQ-BLD-137, 200: after the leading IDs and any spaces, commas or colons, `property:` marks a property test
+// and `environment:` an environment test.
+const proofKind = (rest: string): ProofKind => {
+  if (/^[\s,:]*property:/.test(rest)) return 'property';
+  return /^[\s,:]*environment:/.test(rest) ? 'environment' : 'example';
+};
 
 export function scanTestFile(source: string, filePath: string): TestIdMatch[] {
   const tokens = lexSource(source);
