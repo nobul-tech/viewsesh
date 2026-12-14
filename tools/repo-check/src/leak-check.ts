@@ -75,6 +75,13 @@ const GIT_NAMES = new Set([
 ]);
 const ATTESTATION = 'agent-attestation';
 const GIT_VIEWSESH = 'viewsesh';
+const HOME_PLACE = 'HOME';
+const VIEWSESH_DIRS_PLACE = 'viewsesh directories in ';
+
+/** True for the real HOME's top level and viewsesh's directories there, which fail only when CI is set (REQ-BLD-216). */
+function isHomePlace(place: string): boolean {
+  return place === HOME_PLACE || place.startsWith(VIEWSESH_DIRS_PLACE);
+}
 
 /** True for a name git writes in its common directory, or one of the two directories listed on their own. */
 function isGitName(name: string): boolean {
@@ -213,10 +220,10 @@ function listPlaces(cwd: string): Places {
     'common git directory': topLevel(commonDir, (name) => !isGitName(name)),
     [ATTESTATION]: filesUnder(attestation),
     [`common git directory ${GIT_VIEWSESH}`]: filesUnder(path.join(commonDir, GIT_VIEWSESH)),
-    HOME: topLevel(home),
+    [HOME_PLACE]: topLevel(home),
   };
   for (const parent of viewseshParents(home)) {
-    listings[`viewsesh directories in ${parent}`] = [...filesUnder(path.join(parent, 'viewsesh')), ...filesUnder(path.join(parent, 'viewsesh-dev'))];
+    listings[`${VIEWSESH_DIRS_PLACE}${parent}`] = [...filesUnder(path.join(parent, 'viewsesh')), ...filesUnder(path.join(parent, 'viewsesh-dev'))];
   }
   for (const key of Object.keys(listings)) listings[key].sort();
   return { root, commonDir, attestation, home, listings };
@@ -319,13 +326,22 @@ function runAfter(cwd: string, out: (s: string) => void, err: (s: string) => voi
     if (now - mtime > OLD_DAYS * DAY_MS) oldSessions.push(path.basename(p));
   }
 
-  // REQ-BLD-216: every path added to a watched place since --before.
+  // REQ-BLD-216: every path added to a watched place since --before. Outside CI,
+  // other programs on the machine also write to HOME's places, so additions there
+  // are reported with the action and fail only when CI is set.
+  const ci = process.env.CI !== undefined && process.env.CI !== '';
+  let reportedHome = 0;
   for (const [place, paths] of Object.entries(places.listings)) {
     const before = new Set(state.listings[place] ?? []);
     for (const p of paths) {
       if (before.has(p)) continue;
       if (place === ATTESTATION && !misnamed.has(p)) {
         info.push(`REQ-BLD-216 info: ${p}: a session file added during the run; a harness session started, so this passes\n`);
+        continue;
+      }
+      if (!ci && isHomePlace(place)) {
+        reportedHome += 1;
+        info.push(`REQ-BLD-216 info: ${p}: added to ${place} during the run; reported, not failed, outside CI, where other programs also write there\n`);
         continue;
       }
       added216 += 1;
@@ -352,9 +368,14 @@ function runAfter(cwd: string, out: (s: string) => void, err: (s: string) => voi
   }
 
   for (const line of info) out(line);
+  if (reportedHome > 0) out(ACTION_216);
   if (errors.length === 0) {
     const count = Object.values(places.listings).reduce((n, l) => n + l.length, 0);
-    out(`check:leaks --after: OK, nothing added to the watched places since --before (${count} paths listed)\n`);
+    const summary =
+      reportedHome > 0
+        ? `OK outside CI, with ${reportedHome} addition(s) to HOME's places reported above`
+        : 'OK, nothing added to the watched places since --before';
+    out(`check:leaks --after: ${summary} (${count} paths listed)\n`);
     return 0;
   }
   for (const line of errors) err(line);

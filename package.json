@@ -30,7 +30,7 @@
     "guard": "node tools/agent-hooks/src/corpus-guard.ts",
     "agents:sync": "node tools/agent-sync/src/sync.ts",
     "trace": "node tools/trace/src/trace.ts",
-    "features:check": "node tools/features/src/features-check.ts",
+    "features:check": "node --import ./tools/repo-check/src/test-isolation.ts tools/features/src/features-check.ts",
     "check:threat-table": "node tools/repo-check/src/threat-table.ts",
     "check:readme-platforms": "node tools/repo-check/src/readme-platforms.ts",
     "check:codeowners": "node tools/repo-check/src/codeowners.ts",
