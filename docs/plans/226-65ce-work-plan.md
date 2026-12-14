@@ -1,18 +1,19 @@
 # Session 65ce work plan
 
+One list of this session's decisions, delivered work, missions and open
+work, so no detail is lost across missions and sessions (D65ce-030).
+Decisions live in [decisions.md](../decisions.md); this plan points to them.
+It is [issue #226](https://github.com/nobul-tech/viewsesh/issues/226) and
+moves to `docs/plans/completed/` when that issue closes. The scope is locked
+to the missions in flight; new work and every bug found become issues
+(D65ce-072, D65ce-075).
+
 v1.1 (2026-12-14), mission 65ce-28: open work now lives in the issue queue
 (D65ce-045), so this plan cites each open item as its issue number with a
 condensed form of the issue body (D65ce-046) and keeps no open item of its
 own; the file takes its issue's number (RFC-0015 REQ-PRC-100). v1.0
 (2026-12-13), Session Commander 65ce (session
 `00401494-29b9-4f51-a7ad-c2526cd165ce`).
-
-One list of this session's decisions, delivered work, missions and open
-work, so no detail is lost across missions and sessions (D65ce-030).
-Decisions live in [decisions.md](../decisions.md); this plan points to them.
-It is [issue #226](https://github.com/nobul-tech/viewsesh/issues/226) and
-moves to `docs/plans/completed/` when that issue closes. The scope is locked
-to the missions in flight; new work becomes an issue (D65ce-072).
 
 ## Decisions this session
 
@@ -41,19 +42,22 @@ to the missions in flight; new work becomes an issue (D65ce-072).
 | D65ce-030 to 034 | Note 65ce-9 accepted; M1 now; worktree removal rule; spike branches and workflows deleted; local backlog cleaned | v0.0 |
 | D65ce-035 | Cursor agent CLI 2.x is the development harness; 1.x unsupported (product ingest unchanged) | v0.1 |
 | D65ce-036, 037 | macOS `.DS_Store` and `._*` files ignored everywhere; folder ingest records each as skipped, unopened | v0.1 |
-| D65ce-038 to 044 | Note 65ce-16's prevention: environment evidence before merge, the `[environment]` tag, the runner's self-test, untested default wiring, test isolation, the feature audit | v0.0, v0.1 |
+| D65ce-038 to 044 | Note 65ce-16's prevention: environment evidence before merge, the `[environment]` tag, the runner's self-test, missions amend their docs and read the source report, untested default wiring, test isolation, the feature audit | v0.0, v0.1 |
 | D65ce-045 to 050 | One issue queue cited by number and condensed form; milestones and backfill; no due dates; queue checks in maintenance; `read:project` | v0.0 |
 | D65ce-051 to 053 | Attestation-leak fixes; Cursor 2.x's 48,000 budget; its SHA-256 hooks gap | v0.0, v0.1 |
 | D65ce-054, 055 | An auditor, researched first; deadlines stay only for gates and security | v0.0 |
 | D65ce-056 to 064 | RFC-0021: `app://` development builds, `npm run dev`, a side-by-side beta, no staged rollouts, sources rules, acceptance at v1.1; retags keep their IDs | v0.0 to v0.2 |
 | D65ce-065 to 071, 073 | Session commander rulings, review after: temp-repo object format, the editor's `.cursor/` files, the 5F-5a and 5F-6 file split, F-HRN-011, REQ-SEC-199, `test-first`'s reach, partly met requirements | v0.0, v0.1 |
 | D65ce-072 | Scope locked to the missions in flight; new work becomes issues | standing |
+| D65ce-074 | Held for RFC-0016's acceptance (#200) | v0.0 |
+| D65ce-075 | Under the scope lock, bugs become issues, not fixes; missions still land their own passing PRs | standing |
+| D65ce-076 to 079 | Mission 65ce-25's ingest rulings: raw numbers in the parsed output, adapter version bumps, the last member of a repeated key | v0.1 |
 
 ## Delivered this session
 
 Merged pull requests: #134, #136, #138 to #146, #149, #152 to #154, #156
 to #158, #160, #163 to #165, #167, #169 to #171, #180, #182, #192 to #194
-and #199.
+and #197 to #199.
 Details: the 65ce entry of [progress.md](../progress.md).
 
 ## Missions
@@ -66,27 +70,39 @@ Details: the 65ce entry of [progress.md](../progress.md).
 | 65ce-14-dx-dev-environment-and-releases | research note 65ce-14 and RFC-0021 (#164) | commander item 2, D65ce-056 to 063 | done |
 | 65ce-15-progress-tracking-research | research note 65ce-15 (#156) | D65ce-026, 045 to 049 | done |
 | 65ce-16-rca-shipped-broken-harness | research note 65ce-16 (#154) | D65ce-038 to 044 | done |
-| 65ce-17-enforce-gates-now | `test-first` to `enforce`, `gates.yml` (#194), progress-format check | D65ce-026, 029, 070, 071 | running |
+| 65ce-17-enforce-gates-now | `test-first` to `enforce` (#197), `gates.yml` (#194), progress-format check (#198) | D65ce-026, 029, 070, 071 | running |
 | 65ce-18-features-proof-check | `features:check` proves requirements as tagged (#157) | D65ce-027 | done |
 | 65ce-19, 65ce-21 | branch, workflow and leaked-file cleanup | D65ce-033, 034 | done |
 | 65ce-20-harness-runner-stream-parser | the live runner parses each harness's stream (#180) | REQ-HRN-224 to 226, 235 | done |
 | 65ce-22-attestation-leak-rca | research note 65ce-22 (#158) | D65ce-051 | done |
 | 65ce-23-ignore-macos-metadata | macOS metadata ignored in git, npm, CI and tools (#171) | D65ce-036 | done |
 | 65ce-24-wave-5f-5a-desktop-ingest | Wave 5F-5a (#204) | D65ce-001, 004, 057 | running |
-| 65ce-25-ingest-conformance | conformance runner and property tests; F-ING-006 and F-ING-012 passing (#165, #167, #169, #182, #193) | D65ce-005, 037 | running |
+| 65ce-25-ingest-conformance | conformance runner and property tests; F-ING-006 and F-ING-012 passing (#165, #167, #169, #182, #193); follow-ups #230 to #235 | D65ce-005, 037, 076 to 079 | done |
 | 65ce-26-attest-agy-subagent | issue #135 closed (#163) | REQ-HRN-103 | done |
 | 65ce-27-wave-5f-6-forge | Wave 5F-6 (#206) | D65ce-018, 067, 069 | running |
-| 65ce-28-decisions-queue-and-progress | ID ranges (#170), D65ce-038 to 073 (#199), the queue model in RFC-0015, milestones and issues #200 to #227, this plan | D65ce-045 to 047 | running |
+| 65ce-28-decisions-queue-and-progress | ID ranges (#170), D65ce-038 to 073 (#199) and 075 to 079, the queue model in RFC-0015, milestones and issues #200 to #227 and #239 to #243, this plan | D65ce-045 to 047 | running |
 | 65ce-29-environment-proof-tag | the `[environment]` tag and its check | D65ce-039, 064 | running |
 | 65ce-30-reviewer-rules | reviewer rules for stand-in tests and rejection reports | D65ce-042 | running |
 | 65ce-31-test-isolation | test isolation and the leak check | D65ce-043, 051 | running |
 
 ## Open work
 
-Each item is one issue, cited as its number and condensed form; the issue
-holds the detail, its milestone and what blocks it.
+Each open item is an issue, cited by its number and condensed form;
+related issues share a bullet. The issue holds the detail, its milestone
+and what blocks it.
 
 ### v0.0
+
+- [#229](https://github.com/nobul-tech/viewsesh/issues/229): the
+  `platforms` workflow failed on `main` at `14099cc` (#197); find the macOS
+  or Windows failure.
+- [#239](https://github.com/nobul-tech/viewsesh/issues/239) and
+  [#240](https://github.com/nobul-tech/viewsesh/issues/240): the progress
+  check requires an issue and condensed form on each Next and Blocked item
+  (REQ-PRC-099), and behavioural cases cover the queue (REQ-PRC-095 to
+  101).
+- [#232](https://github.com/nobul-tech/viewsesh/issues/232): every PR test
+  job sets up the pinned Python, recorded in RFC-0008.
 
 - [#200](https://github.com/nobul-tech/viewsesh/issues/200): mission 65ce-12
   writes RFC-0016 (PR contract, parser and `pr:preflight`, PR hook, merging,
@@ -120,11 +136,11 @@ holds the detail, its milestone and what blocks it.
 - [#130](https://github.com/nobul-tech/viewsesh/issues/130),
   [#148](https://github.com/nobul-tech/viewsesh/issues/148),
   [#151](https://github.com/nobul-tech/viewsesh/issues/151),
-  [#162](https://github.com/nobul-tech/viewsesh/issues/162),
   [#166](https://github.com/nobul-tech/viewsesh/issues/166) and
-  [#190](https://github.com/nobul-tech/viewsesh/issues/190): harness
-  evaluation and gate items that wait on sign-ins and quota (see the
-  progress entry's Blocked list).
+  [#190](https://github.com/nobul-tech/viewsesh/issues/190): the harness
+  review, then probes and live gate checks that wait on the Claude Code
+  sign-in, the Antigravity quota and test-home sign-ins (see the progress
+  entry's Blocked list).
 
 ### v0.1
 
@@ -184,6 +200,16 @@ holds the detail, its milestone and what blocks it.
   `CITATION.cff`).
 - [#227](https://github.com/nobul-tech/viewsesh/issues/227): the open minor
   findings of the RFC-0001 and RFC-0002 v1.6 design review.
+- [#230](https://github.com/nobul-tech/viewsesh/issues/230),
+  [#231](https://github.com/nobul-tech/viewsesh/issues/231),
+  [#233](https://github.com/nobul-tech/viewsesh/issues/233) to
+  [#235](https://github.com/nobul-tech/viewsesh/issues/235): mission
+  65ce-25's ingest follow-ups (the OS-metadata skip in the methodology and
+  RFC-0002, identity readings and a CR-only fixture, one escaped field-path
+  grammar, edge cases) and `npm run check`'s 200 s against its 60 s budget.
+- [#241](https://github.com/nobul-tech/viewsesh/issues/241) and
+  [#242](https://github.com/nobul-tech/viewsesh/issues/242): the monthly
+  progress-log roll (REQ-PRC-104) and `npm run status` (REQ-PRC-105).
 
 ### v0.2
 
@@ -192,6 +218,9 @@ holds the detail, its milestone and what blocks it.
   single-file import RFCs and the Cursor Agents and IDE sessions RFC.
 - [#216](https://github.com/nobul-tech/viewsesh/issues/216): Codex as a
   supported development harness.
+- [#243](https://github.com/nobul-tech/viewsesh/issues/243): review the
+  tracker choice (Linear, Plane, GitHub Projects or a repository-native
+  tool) and record the outcome as a decision (REQ-PRC-106).
 
 ### Closed since v1.0
 
@@ -206,6 +235,11 @@ metadata in fixtures and ingest: PRs #165 and #171) and 25 (mission
 - Run `claude auth login` in a terminal so the scheduled Claude Code
   evaluations can sign in (#151).
 - Create any Anthropic federation rule mission 65ce-12 names for the
-  automated PR review (D65ce-024).
+  automated PR review (D65ce-024; #200).
 - Review the five `.gitignore` pull requests in other nobul-tech
-  repositories listed in the progress entry (D65ce-036).
+  repositories (D65ce-036):
+  [nobul-ops#3](https://github.com/nobul-tech/nobul-ops/pull/3),
+  [nobulai-tools#1](https://github.com/nobul-tech/nobulai-tools/pull/1),
+  [axit-web#1](https://github.com/nobul-tech/axit-web/pull/1),
+  [aiauth#5](https://github.com/nobul-tech/aiauth/pull/5) and
+  [aitools-self-awareness#1](https://github.com/nobul-tech/aitools-self-awareness/pull/1).

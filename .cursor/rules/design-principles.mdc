@@ -17,18 +17,10 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.46 (2026-12-14): P4 cites D65ce-056, 058 and 059, P5 D65ce-057, P8
-D65ce-039, 042, 044, 064, 068 and 073 (`[environment]` proof, the feature
-audit, partly met requirements), P10 D65ce-056, P12 D65ce-048, 055, 063 and
-064 (no deadlines on releases or planned work; RFC-0021's acceptance terms;
-a proof tag added beside a frozen requirement keeps its ID), P13 D65ce-067
-and 069, P14 D65ce-040, 043, 051, 055, 065, 070 and 071 (test isolation, the
-runner's self-test, the `test-first` hook's reach), P15 D65ce-042 (the
-tooling's parsers of CLI output), P16 D65ce-041, 045 to 047, 049, 052 to 054,
-066 and 072 (one GitHub issue queue cited by number and condensed form, the
-scope lock), P17 D65ce-060 to 062 and P18 D65ce-038 and 050 (environment
-evidence before merge; the `gh` token's `read:project` scope); v1.45 moved to
-history.
+v1.47 (2026-12-14): P16 cites D65ce-075 (under the scope lock a bug becomes
+an issue, while missions still land their own passing PRs) and P2 D65ce-076
+to 079 (how the parsed output carries raw numbers and when an adapter's
+version moves); v1.46 moved to history.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -50,7 +42,8 @@ A principle changes only through a new decision that supersedes its source.
 - **P2 Every line carries its provenance.** As much telemetry and metadata
   per line as the source holds, every displayed record traces to its
   source, and every directory entry ingest meets is recorded, even an OS
-  metadata file it skips unopened (D7141-006, D65ce-037;
+  metadata file it skips unopened (D7141-006, D65ce-037, D65ce-076,
+  D65ce-077, D65ce-078, D65ce-079;
   [RFC-0002](rfcs/0002-data-model-provenance-dedup.md);
   [methodology](docs/methodology.md#principles) principle 3).
 - **P3 One library, nothing stored twice.** viewsesh keeps its own
@@ -235,8 +228,9 @@ A principle changes only through a new decision that supersedes its source.
   one- or two-sentence overview, in a checked format. Open work lives in one
   queue of GitHub issues with a milestone per target version, and the
   progress log, plans and handoffs cite each item by issue number with a
-  one- to three-sentence condensed form; new work becomes an issue while the
-  scope is locked to the missions in flight. This repository's
+  one- to three-sentence condensed form; while the scope is locked to the
+  missions in flight, new work and every bug found become issues, and each
+  mission still lands its own PR passing. This repository's
   decisions and RFCs override aitools and superpowers artifacts.
   Harness artifacts, RFCs and docs treat Claude Code, Cursor (its agent CLI
   2.x) and Antigravity (App and `agy` CLI) as equal first-class harnesses (or
@@ -249,7 +243,8 @@ A principle changes only through a new decision that supersedes its source.
   D65ce-008, D65ce-009, D65ce-011, D65ce-013, D65ce-016, D65ce-025,
   D65ce-026, D65ce-028, D65ce-030, D65ce-031, D65ce-032, D65ce-033,
   D65ce-034, D65ce-035, D65ce-041, D65ce-045, D65ce-046, D65ce-047,
-  D65ce-049, D65ce-052, D65ce-053, D65ce-054, D65ce-066, D65ce-072;
+  D65ce-049, D65ce-052, D65ce-053, D65ce-054, D65ce-066, D65ce-072,
+  D65ce-075;
   [RFC-0005](rfcs/0005-agent-harness.md)).
 - **P17 Markdown is readable, concise and links instead of copying**;
   cosmetic fixes are made, never deferred, and an independent reviewer
