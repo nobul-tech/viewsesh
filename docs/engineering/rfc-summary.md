@@ -134,10 +134,10 @@ areas they leave open: the supply chain, and the agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.16 | Size: 171190 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.18 | Size: 180485 chars |
 Open questions: 11
 
-Requirements: REQ-HRN-001 to 017, 025 to 069, 250 to 292
+Requirements: REQ-HRN-001 to 017, 025 to 074, 250 to 292
 
 Links out: 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014, 0015 | Linked
 by: 0004, 0007, 0008, 0014, 0015
@@ -215,7 +215,7 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.26 | Size: 299365 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.26 | Size: 299436 chars |
 Open questions: 10
 
 Requirements: REQ-BLD-001 to 104, 110 to 139, 180 to 185, 190 to 194, 200 to 203

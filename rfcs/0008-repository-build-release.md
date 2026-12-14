@@ -42,7 +42,8 @@ Versions:
   other documents need" lists the other files the change touches. Live
   citations move from REQ-BLD-130 to REQ-BLD-194 and from RFC-0004
   REQ-SEC-166 to REQ-SEC-199 (RFC-0004 v1.25). Table divider rows are
-  respaced for MD060 (whitespace only).
+  respaced for MD060 (whitespace only). Numbered v1.26 because mission
+  65ce-29's v1.25 reached `main` first.
 - v1.25 (2026-12-14, mission 65ce-29-environment-proof-tag; by pull
   request, D7141-056): D65ce-039 (the commander, RFI 65ce-19: "19) yes as
   suggested, decision"; recorded by mission 65ce-28) and
