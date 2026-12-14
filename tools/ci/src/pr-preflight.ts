@@ -4,15 +4,62 @@
 // .github/workflows/pr.yml. Until RFC-0016 lands, the specification is
 // mission 65ce-12-2's shared contract, section 6.
 //
-// RED stub: the exported names and types of contract section 6 with neutral
-// bodies, so tools/ci/test/pr-preflight.test.ts fails by assertion. The
-// implementer replaces the bodies.
+// Each job runs `node <script> <extra tokens> <job args>` exactly as its root
+// package.json script names it (REQ-BLD-030), with no shell and no npm, so
+// the same code CI runs runs here on every platform. The command never posts
+// to GitHub: the event carries `number: null` and GH_TOKEN / GITHUB_TOKEN
+// reach only dependency-gate, which runs only with --network.
+
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { BODY_FILE_OPTIONS, bodyFileFromArgs } from './pr-body.ts';
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
+
+const USAGE = `Usage: npm run pr:preflight -- --body-file <file> --title <title> [options]
+       npm run pr:preflight -- --check-parity [--root <dir>]
+
+Runs the body- and title-reading jobs of .github/workflows/pr.yml locally, in
+pr.yml order, over a synthetic pull_request event built from the body file,
+the title and the range's SHAs (RFC-0016 REQ-DLV-013).
+
+  --body-file <file>      PR body file (required unless --check-parity)
+  --pr-body-file <file>   same as --body-file; pass only one of the two
+  --title <title>         PR title (required unless --check-parity)
+  --base <branch>         base branch (default: main)
+  --range <A...B|A..B>    commits to check (default: origin/<base>...HEAD)
+  --network               also run dependency-gate, which reads GitHub advisories
+  --root <dir>            repository root (default: the repository holding this script)
+  --check-parity          only check that PREFLIGHT_JOBS mirrors pr.yml (REQ-DLV-014)
+  -h, --help              show this help
+
+Exit codes: 0 pass, 1 findings, 2 usage error, 3 internal error (unknown ref,
+missing npm script, spawn failure).
+`;
 
 /** One pr.yml job that pr:preflight runs: its root package.json script and args, with {BASE_SHA}, {HEAD_SHA} and {EVENT_PATH} placeholders. */
 export type PreflightJob = { job: string; script: string; args: readonly string[]; advisory?: true; network?: true };
 
+const RANGE2 = ['--range', '{BASE_SHA}..{HEAD_SHA}'] as const;
+const RANGE3 = ['--range', '{BASE_SHA}...{HEAD_SHA}'] as const;
+const EVENT = ['--base', '{BASE_SHA}', '--head', '{HEAD_SHA}', '--event-file', '{EVENT_PATH}'] as const;
+
 /** The pr.yml jobs pr:preflight runs, in pr.yml order. */
-export const PREFLIGHT_JOBS: readonly PreflightJob[] = [];
+export const PREFLIGHT_JOBS: readonly PreflightJob[] = [
+  { job: 'pr-base', script: 'ci:pr-metadata', args: ['--base-only'] },
+  { job: 'pr-title', script: 'ci:pr-title', args: [] },
+  { job: 'pr-provenance', script: 'ci:pr-provenance', args: RANGE2 },
+  { job: 'pr-metadata', script: 'ci:pr-metadata', args: RANGE2 },
+  { job: 'pr-size', script: 'ci:pr-size', args: RANGE3, advisory: true },
+  { job: 'red-first', script: 'ci:red-first', args: EVENT },
+  { job: 'test-integrity', script: 'ci:test-integrity', args: EVENT },
+  { job: 'features-diff', script: 'ci:features-diff', args: EVENT },
+  { job: 'doc-review', script: 'ci:doc-review', args: RANGE3 },
+  { job: 'dependency-gate', script: 'ci:dependency-gate', args: EVENT, network: true },
+];
 
 export type RunResult = { status: number; stdout: string; stderr: string };
 
@@ -22,8 +69,39 @@ export type PreflightOptions = { root: string; bodyFile: string; title: string; 
 
 export type PreflightDeps = { run?: Runner; revParse?: (root: string, ref: string) => string; env?: NodeJS.ProcessEnv };
 
+type Result = { code: number; stdout: string; stderr: string };
+
+const FETCH_ACTION = 'run "git fetch origin" or pass --range';
+const TOKEN_KEYS = ['GH_TOKEN', 'GITHUB_TOKEN'];
+
+/** The caller env without GIT_* variables, so git resolves refs in the given root, never in an outer repository. */
+function gitEnv(): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+}
+
+const defaultRun: Runner = (command, args, options) => {
+  const r = spawnSync(command, [...args], { cwd: options.cwd, env: options.env, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  if (r.error !== undefined) throw r.error;
+  const signal = r.signal !== null ? `terminated by signal ${r.signal}\n` : '';
+  return { status: r.status ?? 1, stdout: r.stdout ?? '', stderr: `${r.stderr ?? ''}${signal}` };
+};
+
+function defaultRevParse(root: string, ref: string): string {
+  const r = spawnSync('git', ['-C', root, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { encoding: 'utf8', env: gitEnv() });
+  const sha = (r.stdout ?? '').trim();
+  if (r.error !== undefined) throw r.error;
+  if (r.status !== 0 || sha === '') throw new Error(`git rev-parse could not resolve "${ref}" in ${root}`);
+  return sha;
+}
+
+function headRefOf(root: string): string {
+  const r = spawnSync('git', ['-C', root, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', env: gitEnv() });
+  const ref = r.status === 0 ? (r.stdout ?? '').trim() : '';
+  return ref === '' ? 'HEAD' : ref;
+}
+
 /** The synthetic pull_request event the CI scripts read from GITHUB_EVENT_PATH. */
-export function buildEvent(_input: {
+export function buildEvent(input: {
   title: string;
   body: string;
   baseRef: string;
@@ -31,20 +109,277 @@ export function buildEvent(_input: {
   headSha: string;
   headRef: string;
 }): Record<string, unknown> {
-  return {};
+  return {
+    pull_request: {
+      title: input.title,
+      body: input.body,
+      number: null,
+      user: { login: 'pr-preflight' },
+      base: { ref: input.baseRef, sha: input.baseSha },
+      head: { ref: input.headRef, sha: input.headSha },
+    },
+  };
+}
+
+type ResolvedJob = { spec: PreflightJob; scriptPath: string; extra: string[] };
+
+/** Resolves every job's npm script to `node <path> <tokens>`; returns an error message naming the script when one is missing or not of that form. */
+function resolveJobs(root: string): ResolvedJob[] | string {
+  let scripts: Record<string, unknown>;
+  const pkgPath = path.join(root, 'package.json');
+  try {
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { scripts?: Record<string, unknown> };
+    scripts = pkg.scripts ?? {};
+  } catch (e) {
+    return `cannot read ${pkgPath}: ${(e as Error).message}. Action: run pr:preflight from the repository root or pass --root.`;
+  }
+  const resolved: ResolvedJob[] = [];
+  for (const spec of PREFLIGHT_JOBS) {
+    const text = scripts[spec.script];
+    if (typeof text !== 'string') {
+      return `package.json has no script "${spec.script}" (job ${spec.job}). Action: restore "${spec.script}" in the root package.json or update PREFLIGHT_JOBS in tools/ci/src/pr-preflight.ts.`;
+    }
+    const m = /^node (\S+)(.*)$/.exec(text);
+    if (m === null) {
+      return `package.json script "${spec.script}" (job ${spec.job}) is "${text}", not "node <file> [args]". Action: make the script run node on one file, as REQ-BLD-030 requires.`;
+    }
+    resolved.push({ spec, scriptPath: path.resolve(root, m[1] ?? ''), extra: (m[2] ?? '').split(/\s+/).filter((t) => t !== '') });
+  }
+  return resolved;
+}
+
+/** Splits A...B (else A..B) into its two refs. */
+function splitRange(range: string): [string, string] | undefined {
+  const three = range.indexOf('...');
+  const [left, right] = three >= 0 ? [range.slice(0, three), range.slice(three + 3)] : range.split('..', 2);
+  if (left === undefined || right === undefined || left === '' || right === '' || (three < 0 && !range.includes('..'))) return undefined;
+  return [left, right];
+}
+
+function prefixed(job: string, ...texts: string[]): string[] {
+  return texts
+    .flatMap((t) => t.split(/\r?\n/))
+    .filter((line) => line.trim() !== '')
+    .map((line) => `[${job}] ${line}`);
+}
+
+function lines(out: string[]): string {
+  return out.length === 0 ? '' : `${out.join('\n')}\n`;
 }
 
 /** Runs every PREFLIGHT_JOBS job (dependency-gate only with network) and reports the result. */
-export function runPreflight(_options: PreflightOptions, _deps?: PreflightDeps): { code: number; stdout: string; stderr: string } {
-  return { code: 0, stdout: '', stderr: '' };
+export function runPreflight(options: PreflightOptions, deps: PreflightDeps = {}): Result {
+  const run = deps.run ?? defaultRun;
+  const revParse = deps.revParse ?? defaultRevParse;
+  const callerEnv = deps.env ?? process.env;
+  const fail = (code: number, message: string): Result => ({ code, stdout: '', stderr: `pr:preflight: ${message}\n` });
+
+  const jobs = resolveJobs(options.root);
+  if (typeof jobs === 'string') return fail(3, jobs);
+
+  let body: string;
+  try {
+    body = fs.readFileSync(options.bodyFile, 'utf8');
+  } catch (e) {
+    return fail(2, `cannot read the body file ${options.bodyFile}: ${(e as Error).message}. Action: pass an existing --body-file.`);
+  }
+
+  const range = options.range ?? `origin/${options.base}...HEAD`;
+  const refs = splitRange(range);
+  if (refs === undefined) return fail(2, `--range "${range}" is not A...B or A..B. Action: pass --range <base>...<head>.`);
+  let baseSha: string;
+  let headSha: string;
+  try {
+    baseSha = revParse(options.root, refs[0]);
+    headSha = revParse(options.root, refs[1]);
+  } catch (e) {
+    const detail = ((e as Error).message ?? '').split(/\r?\n/)[0];
+    return fail(3, `cannot resolve the range "${range}" (${detail}). Action: ${FETCH_ACTION}.`);
+  }
+
+  const event = buildEvent({ title: options.title, body, baseRef: options.base, baseSha, headSha, headRef: headRefOf(options.root) });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-pr-preflight-'));
+  try {
+    const eventPath = path.join(dir, 'event.json');
+    fs.writeFileSync(eventPath, `${JSON.stringify(event, null, 2)}\n`, 'utf8');
+    const summaryPath = path.join(dir, 'summary.md');
+    const placeholders: Record<string, string> = { BASE_SHA: baseSha, HEAD_SHA: headSha, EVENT_PATH: eventPath };
+    const fill = (arg: string): string => arg.replace(/\{(BASE_SHA|HEAD_SHA|EVENT_PATH)\}/g, (_m, name: string) => placeholders[name] ?? '');
+
+    const ran: string[] = [];
+    const skipped: string[] = [];
+    const failed: string[] = [];
+    const errLines: string[] = [];
+    for (const { spec, scriptPath, extra } of jobs) {
+      if (spec.network === true && !options.network) {
+        skipped.push(spec.job);
+        continue;
+      }
+      const env: NodeJS.ProcessEnv = { ...callerEnv, GITHUB_EVENT_PATH: eventPath, GITHUB_STEP_SUMMARY: summaryPath };
+      if (spec.network !== true) for (const key of TOKEN_KEYS) delete env[key];
+      const args = [scriptPath, ...extra, ...spec.args.map(fill)];
+      let result: RunResult;
+      try {
+        result = run(process.execPath, args, { cwd: options.root, env });
+      } catch (e) {
+        return fail(3, `job ${spec.job} could not start node (${(e as Error).message}). Action: check the Node install and re-run npm run pr:preflight.`);
+      }
+      ran.push(spec.job);
+      if (spec.advisory === true) {
+        if (`${result.stdout}${result.stderr}`.includes('NON-BLOCKING')) errLines.push(...prefixed(spec.job, result.stderr, result.stdout));
+      } else if (result.status !== 0) {
+        failed.push(spec.job);
+        errLines.push(...prefixed(spec.job, result.stderr, result.stdout));
+      }
+    }
+
+    if (failed.length > 0) {
+      errLines.push(`pr:preflight: ${failed.length} job(s) failed: ${failed.join(', ')}. Fix the PR body, title or branch and re-run npm run pr:preflight.`);
+      return { code: 1, stdout: '', stderr: lines(errLines) };
+    }
+    const skip = skipped.length > 0 ? `; skipped: ${skipped.join(', ')} (pass --network to run it)` : '';
+    return { code: 0, stdout: `pr:preflight: pass (${ran.join(', ')})${skip}\n`, stderr: lines(errLines) };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+
+type WorkflowStep = { job: string; script: string; args: string[] };
+
+/** Normalizes pr.yml step args: quotes removed, $BASE_SHA / $HEAD_SHA / $EVENT_PATH turned into placeholders, split on whitespace. */
+function normalizeArgs(text: string): string[] {
+  return text
+    .replace(/["']/g, '')
+    .replace(/\$\{?(BASE_SHA|HEAD_SHA|EVENT_PATH)\}?/g, '{$1}')
+    .split(/\s+/)
+    .filter((t) => t !== '');
+}
+
+/** Every `run: npm run <script> [-- <args>]` step of the jobs under `jobs:`, except the pr-ok aggregate. */
+function workflowSteps(text: string): WorkflowStep[] {
+  const steps: WorkflowStep[] = [];
+  let inJobs = false;
+  let job: string | undefined;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trimEnd();
+    if (/^\S/.test(line)) {
+      inJobs = /^jobs:\s*(?:#.*)?$/.test(line);
+      job = undefined;
+      continue;
+    }
+    if (!inJobs) continue;
+    const key = /^ {2}([A-Za-z0-9_.-]+):\s*(?:#.*)?$/.exec(line);
+    if (key !== null) {
+      job = key[1];
+      continue;
+    }
+    const step = /^\s+(?:-\s+)?run:\s*npm run (\S+)(?:\s+--\s+(.*))?$/.exec(line);
+    if (step !== null && job !== undefined && job !== 'pr-ok') {
+      steps.push({ job, script: step[1] ?? '', args: normalizeArgs(step[2] ?? '') });
+    }
+  }
+  return steps;
+}
+
+function readWorkflow(root: string, workflowText?: string): string {
+  return workflowText ?? fs.readFileSync(path.join(root, '.github', 'workflows', 'pr.yml'), 'utf8');
 }
 
 /** REQ-DLV-014 findings: pr.yml jobs whose npm run step PREFLIGHT_JOBS lacks or runs differently. */
-export function checkParity(_root: string, _workflowText?: string): string[] {
-  return [];
+export function checkParity(root: string, workflowText?: string): string[] {
+  const findings: string[] = [];
+  for (const step of workflowSteps(readWorkflow(root, workflowText))) {
+    const mirror = PREFLIGHT_JOBS.find((j) => j.job === step.job);
+    if (mirror === undefined) {
+      findings.push(
+        `REQ-DLV-014: pr.yml job "${step.job}" runs "npm run ${step.script}" but pr:preflight does not; add it to PREFLIGHT_JOBS in tools/ci/src/pr-preflight.ts`,
+      );
+      continue;
+    }
+    const same = mirror.script === step.script && mirror.args.length === step.args.length && mirror.args.every((a, i) => a === step.args[i]);
+    if (!same) {
+      const yml = `npm run ${step.script}${step.args.length > 0 ? ` -- ${step.args.join(' ')}` : ''}`;
+      const ours = [mirror.script, ...mirror.args].join(' ');
+      findings.push(`REQ-DLV-014: pr.yml job "${step.job}" runs "${yml}" but pr:preflight runs "${ours}"; make PREFLIGHT_JOBS match pr.yml`);
+    }
+  }
+  return findings;
+}
+
+function usageError(message: string): number {
+  process.stderr.write(`pr:preflight: ${message}\n\n${USAGE}`);
+  return 2;
 }
 
 /** The command line; returns the exit code (0 pass, 1 findings, 2 usage error, 3 internal error). */
-export function main(_argv: string[], _deps?: PreflightDeps): number {
-  return 0;
+export function main(argv: string[], deps: PreflightDeps = {}): number {
+  const options = {
+    ...BODY_FILE_OPTIONS,
+    title: { type: 'string' },
+    base: { type: 'string' },
+    range: { type: 'string' },
+    network: { type: 'boolean' },
+    root: { type: 'string' },
+    'check-parity': { type: 'boolean' },
+    help: { type: 'boolean', short: 'h' },
+  } as const;
+  let values: ReturnType<typeof parseArgs<{ args: string[]; options: typeof options; strict: true; allowPositionals: false }>>['values'];
+  let bodyFile: string | undefined;
+  try {
+    values = parseArgs({ args: argv, options, strict: true, allowPositionals: false }).values;
+    bodyFile = bodyFileFromArgs(values);
+  } catch (e) {
+    return usageError((e as Error).message);
+  }
+  if (values.help === true) {
+    process.stdout.write(USAGE);
+    return 0;
+  }
+  if (values.root === '') return usageError('--root requires a non-empty value');
+  const root = values.root !== undefined ? path.resolve(values.root) : REPO_ROOT;
+
+  if (values['check-parity'] === true) {
+    let findings: string[];
+    let jobs: number;
+    try {
+      const text = readWorkflow(root);
+      findings = checkParity(root, text);
+      jobs = new Set(workflowSteps(text).map((s) => s.job)).size;
+    } catch (e) {
+      process.stderr.write(
+        `pr:preflight: cannot read .github/workflows/pr.yml under ${root}: ${(e as Error).message}. Action: pass --root <repository root>.\n`,
+      );
+      return 3;
+    }
+    if (findings.length > 0) {
+      process.stderr.write(`${findings.join('\n')}\n`);
+      return 1;
+    }
+    process.stdout.write(`pr:preflight: parity clean (${jobs} jobs)\n`);
+    return 0;
+  }
+
+  if (bodyFile === undefined || bodyFile === '') return usageError('missing required option --body-file (or --pr-body-file)');
+  if (values.title === undefined || values.title.trim() === '') return usageError('missing required option --title');
+  const base = values.base ?? 'main';
+  if (base === '' || base.startsWith('-')) return usageError('--base requires a branch name');
+  if (values.range !== undefined && (values.range === '' || values.range.startsWith('-'))) return usageError('--range requires A...B or A..B');
+  const bodyPath = path.resolve(bodyFile);
+  if (!fs.existsSync(bodyPath)) return usageError(`body file does not exist: ${bodyPath}`);
+
+  const preflight: PreflightOptions = { root, bodyFile: bodyPath, title: values.title, base, network: values.network === true };
+  if (values.range !== undefined) preflight.range = values.range;
+  const result = runPreflight(preflight, deps);
+  if (result.stdout !== '') process.stdout.write(result.stdout);
+  if (result.stderr !== '') process.stderr.write(result.stderr);
+  return result.code;
+}
+
+if (import.meta.main) {
+  try {
+    process.exitCode = main(process.argv.slice(2));
+  } catch (e) {
+    process.stderr.write(`pr:preflight: internal error: ${(e as Error).message}. Action: re-run with the same arguments and report the error if it repeats.\n`);
+    process.exitCode = 3;
+  }
 }
