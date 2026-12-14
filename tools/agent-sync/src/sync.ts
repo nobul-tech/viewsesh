@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateGateModes } from '../../agent-gates/src/review.ts';
+import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 
@@ -465,6 +466,7 @@ function listFilesRecursive(root: string, relDir: string): string[] {
   const walk = (currentRel: string): void => {
     const entries = fs.readdirSync(absPath(root, currentRel), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
+      if (isMacosMetadata(entry.name)) continue;
       const childRel = `${currentRel}/${entry.name}`;
       if (entry.isDirectory()) {
         walk(childRel);
@@ -690,6 +692,7 @@ function listFilesUnderRoots(root: string, roots: readonly string[]): string[] {
   const out: string[] = [];
   const walk = (rel: string): void => {
     for (const e of fs.readdirSync(absPath(root, rel), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (isMacosMetadata(e.name)) continue;
       if (e.isDirectory()) {
         if (!SKIP_WALK_DIRS.has(e.name)) walk(`${rel}/${e.name}`);
       } else if (e.isFile() || e.isSymbolicLink()) out.push(`${rel}/${e.name}`);
@@ -1123,7 +1126,7 @@ function validateAndGenerateFullMode(root: string, parsedRules: Map<string, Pars
   const validReq = new Set<string>();
   if (fs.existsSync(rfcsDir)) {
     for (const e of fs.readdirSync(rfcsDir, { withFileTypes: true })) {
-      if (!e.isFile() || !e.name.endsWith('.md')) continue;
+      if (!e.isFile() || !e.name.endsWith('.md') || isMacosMetadata(e.name)) continue;
       for (const m of stripFrontmatterAndCodeBlocks(fs.readFileSync(absPath(root, `rfcs/${e.name}`), 'utf8')).matchAll(/^\|\s*(REQ-[A-Z]+-\d{3,})\s*\|/gm))
         validReq.add(m[1]);
     }
@@ -1186,7 +1189,7 @@ function validateAndGenerateProfiles(
   const profiles = new Map<string, ParsedProfile>();
   for (const e of fs
     .readdirSync(dir, { withFileTypes: true })
-    .filter((x) => x.isFile() && x.name.endsWith('.md'))
+    .filter((x) => x.isFile() && x.name.endsWith('.md') && !isMacosMetadata(x.name))
     .sort((a, b) => a.name.localeCompare(b.name))) {
     const rel = `agents/profiles/${e.name}`;
     const base = e.name.slice(0, -3);
@@ -1421,7 +1424,7 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
   if (fs.existsSync(rulesDir)) {
     const ruleEntries = fs
       .readdirSync(rulesDir, { withFileTypes: true })
-      .filter((e) => e.isFile() && e.name.endsWith('.md'))
+      .filter((e) => e.isFile() && e.name.endsWith('.md') && !isMacosMetadata(e.name))
       .sort((a, b) => a.name.localeCompare(b.name));
 
     for (const entry of ruleEntries) {

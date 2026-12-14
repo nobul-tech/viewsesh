@@ -7,7 +7,7 @@ rfcs:
   - "rfcs/0005-agent-harness.md#Corpus guard"
   - "rfcs/0008-repository-build-release.md#Test-first gates"
   - "rfcs/0008-repository-build-release.md#Test isolation"
-decisions: ["D7141-003", "D7141-010", "D7141-014", "D7141-058", "D7141-088"]
+decisions: ["D7141-003", "D7141-010", "D7141-014", "D7141-058", "D7141-088", "D65ce-043"]
 principles: ["P8", "P12", "P14", "P15"]
 read-first:
   - "fixtures/AGENTS.md"
@@ -37,8 +37,8 @@ invariants:
 Read `fixtures/AGENTS.md`, `rfcs/0005-agent-harness.md#Corpus guard`,
 `rfcs/0008-repository-build-release.md#Test-first gates`, and
 `rfcs/0008-repository-build-release.md#Test isolation` before editing
-fixtures or tests. Check `D7141-003`, `010`, `014`, `058`, and `088` (`P8`,
-`P12`, `P14`, `P15`).
+fixtures or tests. Check `D7141-003`, `010`, `014`, `058`, `088`, and
+`D65ce-043` (`P8`, `P12`, `P14`, `P15`).
 
 - `TST-1` (`REQ-HRN-030`): Build every committed fixture data file under
   `fixtures/synthetic/` from its deterministic generator and regenerate

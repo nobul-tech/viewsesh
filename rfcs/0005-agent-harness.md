@@ -9,8 +9,8 @@
 Versions:
 
 - v1.17 (2026-12-14, mission 65ce-31-test-isolation), by pull request
-  (D7141-056): D65ce-051 (commander, RFI 65ce-30: "30) yes as suggested";
-  recorded by mission 65ce-28) adopts P3 of note
+  (D7141-056): D65ce-051 (commander, RFI 65ce-30: "30) yes as suggested")
+  adopts P3 of note
   [65ce-22](../docs/research/65ce-22-attestation-leaks.md) into
   [RFC-0008](0008-repository-build-release.md)'s leak check (REQ-BLD-214 to
   217, D65ce-043). Adds REQ-HRN-306 (`check:leaks -- --after` fails naming
@@ -18,8 +18,7 @@ Versions:
   `<UUID>.json`, or is named with a test-pattern UUID, with the command
   that removes it) and REQ-HRN-307 (session files older than 30 days
   reported as information only), and the Hooks paragraph and Test plan
-  rows that go with them. Note 65ce-22's P1 and P2 stay with the mission
-  D65ce-051 names.
+  rows that go with them. Note 65ce-22's P1 and P2 are issue #177.
 - v1.16 (2026-12-13, mission 65ce-4-budgets-and-decisions), by pull request
   (D7141-056); no requirement row changes (D7141-041):
   - Raises the `mission-commander`, `doc-reviewer`, `researcher` and

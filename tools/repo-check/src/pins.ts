@@ -18,6 +18,7 @@
 import fs from 'node:fs';
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import type { YAMLMap } from 'yaml';
+import { isMacosMetadata } from './macos-metadata.ts';
 import { abs, isObject } from './repo.ts';
 import type { CheckResult, Finding } from './types.ts';
 
@@ -294,7 +295,7 @@ function workflowFiles(root: string): string[] {
     throw err;
   }
   return names
-    .filter((name) => /\.ya?ml$/.test(name))
+    .filter((name) => /\.ya?ml$/.test(name) && !isMacosMetadata(name))
     .sort()
     .map((name) => `${WORKFLOWS}/${name}`);
 }

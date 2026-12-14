@@ -81,7 +81,7 @@ Open questions: 6
 
 Requirements: REQ-ING-001 to 040; REQ-SEC-100 to 109
 
-Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0012
+Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0008, 0012
 
 An adapter turns one harness's files into the records of
 [RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md). viewsesh v0.1 ships
@@ -135,7 +135,7 @@ areas they leave open: the supply chain, and the agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.17 | Size: 174239 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.17 | Size: 174185 chars |
 Open questions: 11
 
 Requirements: REQ-HRN-001 to 017, 025 to 069, 250 to 292, 306 to 307
@@ -216,13 +216,13 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.24 | Size: 290481 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.25 | Size: 300090 chars |
 Open questions: 10
 
-Requirements: REQ-BLD-001 to 104, 110 to 139, 210 to 217
+Requirements: REQ-BLD-001 to 104, 110 to 139, 180 to 185, 210 to 217
 
-Links out: 0000, 0001, 0004, 0005, 0007, 0010, 0012, 0013, 0014 | Linked by:
-0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0021
+Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014 | Linked
+by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0021
 
 viewsesh is one git repository of npm workspaces (D7141-057): the core, the CLI,
 the desktop app and the repository tools, installed from one lockfile with one

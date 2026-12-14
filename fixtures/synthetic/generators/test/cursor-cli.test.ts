@@ -15,6 +15,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { isMacosMetadata } from '../../../../tools/repo-check/src/macos-metadata.ts';
 import { cases } from '../cursor-cli.ts';
 import { materializeCase } from '../lib/build.ts';
 import { renderCase, type CaseSpec } from '../lib/case.ts';
@@ -341,7 +342,13 @@ describe('cursor-cli cases (RFC-0003 test plan)', () => {
   });
 
   it('REQ-BLD-006: the generator sources read no clock, random source, locale or environment', () => {
-    const sources = [path.join(GEN_DIR, 'cursor-cli.ts'), ...fs.readdirSync(path.join(GEN_DIR, 'cursor-cli')).map((f) => path.join(GEN_DIR, 'cursor-cli', f))];
+    const sources = [
+      path.join(GEN_DIR, 'cursor-cli.ts'),
+      ...fs
+        .readdirSync(path.join(GEN_DIR, 'cursor-cli'))
+        .filter((f) => !isMacosMetadata(f))
+        .map((f) => path.join(GEN_DIR, 'cursor-cli', f)),
+    ];
     for (const f of sources) {
       const text = fs.readFileSync(f, 'utf8');
       for (const re of [/Date\.now/, /Math\.random/, /new Date\(\)/, /os\.EOL/, /path\.sep/, /localeCompare/, /\bIntl\b/, /process\.env/, /toLocale/]) {
