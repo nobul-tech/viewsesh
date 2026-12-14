@@ -184,19 +184,19 @@ function assertNearMatch(run: Run, label: string): void {
   assert.equal(lines.at(-1), FAILED_LINE, `${label}: the last line names the failed job`);
 }
 
-test('REQ-DLV-013 integration: a clean body on the feature branch exits 0 with the one pass line, with and without --head', () => {
+test('REQ-DLV-013 environment: a clean body on the feature branch exits 0 with the one pass line, with and without --head', () => {
   const { branch, cleanBody } = fx();
   assertClean(preflight(branch, cleanBody), 'on the branch');
   assertClean(preflight(branch, cleanBody, ['--head', FEATURE]), 'on the branch with --head');
 });
 
-test('REQ-DLV-013 integration: a Review after heading with trailing text exits 1 with a pr-metadata near-match line, with and without --head', () => {
+test('REQ-DLV-013 environment: a Review after heading with trailing text exits 1 with a pr-metadata near-match line, with and without --head', () => {
   const { branch, nearBody } = fx();
   assertNearMatch(preflight(branch, nearBody), 'on the branch');
   assertNearMatch(preflight(branch, nearBody, ['--head', FEATURE]), 'on the branch with --head');
 });
 
-test('REQ-DLV-013 integration: from a second checkout on main, --head names the feature branch and gives the same result as on the branch', () => {
+test('REQ-DLV-013 environment: from a second checkout on main, --head names the feature branch and gives the same result as on the branch', () => {
   const { branch, mainCheckout, cleanBody, nearBody } = fx();
   assert.equal(git(mainCheckout, ['rev-parse', '--abbrev-ref', 'HEAD']), 'main', 'the second checkout is on main');
   for (const [name, bodyFile, expectedCode] of [

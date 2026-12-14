@@ -142,8 +142,16 @@ function options(root: string, bodyFile: string, extra: Partial<PreflightOptions
   return { root, bodyFile, title: TITLE, base: 'main', network: false, ...extra };
 }
 
+/** PreflightDeps with the contract 10.2 branch-name reader (undefined: unreadable), so these tests typecheck before and after it lands. */
+type HeadRefDeps = PreflightDeps & { headRefOf?: (root: string) => string | undefined };
+
+/** The branch name the injected reader of deps() returns, so a fixture root outside git raises no unreadable-branch warning. */
+const FIXTURE_BRANCH = 'feature/fixture';
+
 function deps(run: Runner, refs: Record<string, string> = MAIN_REFS, env?: NodeJS.ProcessEnv): PreflightDeps {
-  return env === undefined ? { run, revParse: fakeRevParse(refs).revParse } : { run, revParse: fakeRevParse(refs).revParse, env };
+  const d: HeadRefDeps = { run, revParse: fakeRevParse(refs).revParse, headRefOf: () => FIXTURE_BRANCH };
+  if (env !== undefined) d.env = env;
+  return d;
 }
 
 function nonBlankLines(text: string): string[] {
@@ -621,6 +629,80 @@ test('REQ-DLV-013 GH_TOKEN and GITHUB_TOKEN keys in any letter case reach only d
   }
 });
 
+// REQ-DLV-013, contract v1.2 sections 10.2 and 10.3: the unreadable branch
+// name is reported, and jobs run without inherited GIT_* variables.
+
+const UNREADABLE_BRANCH_WARNING =
+  'pr:preflight: warning: could not read the current branch name; the event\'s head.ref is "HEAD". Pass --head <branch> to name it.';
+
+test('REQ-DLV-013 without --head an unreadable branch name keeps head.ref HEAD and adds one warning line, leaving the exit code as it was', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const readerRoots: string[] = [];
+  const unreadable = (r: string): string | undefined => {
+    readerRoots.push(r);
+    return undefined;
+  };
+
+  const passing = fakeRunner();
+  const passDeps: HeadRefDeps = { ...deps(passing.run), headRefOf: unreadable };
+  const r1 = runPreflight(options(root, bodyFile), passDeps);
+  assert.deepEqual(
+    nonBlankLines(r1.stderr).filter((line) => line === UNREADABLE_BRANCH_WARNING),
+    [UNREADABLE_BRANCH_WARNING],
+    `stderr holds the warning once: ${r1.stderr}`,
+  );
+  assert.equal(r1.code, 0, 'the warning leaves a passing run passing');
+  assert.deepEqual(nonBlankLines(r1.stdout), [PASS_LINE]);
+  assert.deepEqual(headOf(callFor(passing.calls, 'red-first')), { ref: 'HEAD', sha: HEAD_SHA });
+  assert.ok(readerRoots.length > 0, 'the injected branch-name reader is called');
+  for (const r of readerRoots) assert.equal(path.resolve(r), path.resolve(root), 'the branch-name reader gets the root');
+
+  const failing = fakeRunner({ 'pr-title': { status: 1, stdout: '', stderr: 'pr-title: synthetic title defect\n' } });
+  const failDeps: HeadRefDeps = { ...deps(failing.run), headRefOf: unreadable };
+  const r2 = runPreflight(options(root, bodyFile), failDeps);
+  assert.equal(r2.code, 1, 'the warning leaves a failing run failing');
+  assert.ok(nonBlankLines(r2.stderr).includes(UNREADABLE_BRANCH_WARNING), `stderr holds the warning: ${r2.stderr}`);
+});
+
+test('REQ-DLV-013 with --head, or with a readable current branch name, no warning is added and head.ref names that branch', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  const opts: HeadOptions = { ...options(root, bodyFile), head: FEATURE_BRANCH };
+  const headDeps: HeadRefDeps = { ...deps(run, { 'origin/main': BASE_SHA, [FEATURE_BRANCH]: HEAD_SHA }), headRefOf: () => undefined };
+  const result = runPreflight(opts, headDeps);
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(result.stderr, '', 'no warning when --head names the branch');
+  assert.deepEqual(headOf(callFor(calls, 'red-first')), { ref: FEATURE_BRANCH, sha: HEAD_SHA });
+
+  // Without --head, the injected reader's name becomes head.ref and nothing is reported.
+  const named = fakeRunner();
+  const namedDeps: HeadRefDeps = { ...deps(named.run), headRefOf: () => 'feature/read-name' };
+  const r2 = runPreflight(options(root, bodyFile), namedDeps);
+  assert.equal(r2.code, 0, r2.stderr);
+  assert.equal(r2.stderr, '', 'a readable branch name raises no warning');
+  assert.deepEqual(headOf(callFor(named.calls, 'red-first')), { ref: 'feature/read-name', sha: HEAD_SHA });
+});
+
+test('REQ-DLV-013 GIT_ variables of the caller env in any letter case reach no job, while the rest of the caller env reaches every job', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  const env: NodeJS.ProcessEnv = {
+    PATH: process.env.PATH ?? '',
+    GIT_DIR: '/synthetic/outer/.git',
+    git_work_tree: '/synthetic/outer',
+    Git_Index_File: '/synthetic/outer/.git/index',
+    VIEWSESH_PREFLIGHT_PROBE: 'kept',
+  };
+  runPreflight(options(root, bodyFile, { network: true }), deps(run, MAIN_REFS, env));
+  assert.equal(calls.length, 10, `expected ten runs; runs: ${calls.map((c) => c.job).join(', ') || 'none'}`);
+  for (const call of calls) {
+    assert.equal(call.env.VIEWSESH_PREFLIGHT_PROBE, 'kept', `${call.job} gets the caller env`);
+    assert.equal(call.env.PATH, env.PATH, `${call.job} gets PATH`);
+    const gitKeys = Object.keys(call.env).filter((k) => k.toUpperCase().startsWith('GIT_'));
+    assert.deepEqual(gitKeys, [], `${call.job} gets no GIT_ variable`);
+  }
+});
+
 // REQ-DLV-014: parity with .github/workflows/pr.yml.
 
 const PR_YML = path.join(REPO_ROOT, '.github', 'workflows', 'pr.yml');
@@ -712,6 +794,25 @@ test('REQ-DLV-014 an npm run line inside a run block that pr:preflight cannot pa
     jobWithRun('pr-block', ['        run: |', '          echo "synthetic block step"', `          ${literal}`]) +
     jobWithRun('pr-folded', ['        run: >', `          ${folded}`]);
   assert.deepEqual(checkParity(REPO_ROOT, text), [unparsableFinding('pr-block', literal), unparsableFinding('pr-folded', folded)]);
+});
+
+test('REQ-DLV-014 a column-0 comment under jobs ends no job list: a later job running an npm script pr:preflight lacks is one finding naming it', () => {
+  const comment = '# Synthetic column-0 comment between jobs.\n';
+  assert.deepEqual(checkParity(REPO_ROOT, `${prYml()}${comment}${EXTRA_JOB}`), [EXTRA_FINDING], 'comment before the appended job');
+
+  // The same comment right under "jobs:", ahead of every real job, hides none of them.
+  const original = prYml();
+  const commentedJobs = original.replace(/^jobs:[ \t]*\n/m, `jobs:\n${comment}\n`);
+  assert.notEqual(commentedJobs, original, 'the jobs: line was found');
+  const changedArgs = commentedJobs.replace(
+    'run: npm run ci:doc-review -- --range "$BASE_SHA...$HEAD_SHA"',
+    'run: npm run ci:doc-review -- --range "$BASE_SHA..$HEAD_SHA"',
+  );
+  assert.notEqual(changedArgs, commentedJobs, 'the doc-review run line was found and changed');
+  const findings = checkParity(REPO_ROOT, `${changedArgs}${comment}${EXTRA_JOB}`);
+  assert.equal(findings.length, 2, `findings: ${JSON.stringify(findings)}`);
+  assert.ok((findings[0] ?? '').startsWith('REQ-DLV-014: pr.yml job "doc-review" runs "npm run ci:doc-review -- '), `finding 0: ${findings[0]}`);
+  assert.equal(findings[1], EXTRA_FINDING);
 });
 
 test('REQ-DLV-014 main --check-parity prints the clean line and exits 0', () => {

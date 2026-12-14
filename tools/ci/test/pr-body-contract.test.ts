@@ -226,18 +226,22 @@ test('REQ-DLV-010 repo-check checkPrTemplate requires the six exact headings par
 });
 
 test('REQ-DLV-010 every PR-body consumer imports pr-body.ts and keeps no heading regex or comment stripper of its own', () => {
-  const consumers: [string, string][] = [
-    ['tools/ci/src/pr-metadata.ts', './pr-body.ts'],
-    ['tools/ci/src/red-first.ts', './pr-body.ts'],
-    ['tools/ci/src/test-integrity.ts', './pr-body.ts'],
-    ['tools/ci/src/features-diff.ts', './pr-body.ts'],
-    ['tools/ci/src/dependency-gate.ts', './pr-body.ts'],
-    ['tools/md-lint/src/pr-review-check.ts', '../../ci/src/pr-body.ts'],
-    ['tools/repo-check/src/codeowners.ts', '../../ci/src/pr-body.ts'],
+  const stripper = ["indexOf('<!--'", 'indexOf("<!--"'];
+  const all = [...stripper, '#{1,6}'];
+  // dependency-gate.ts reads only the body text; its own heading parse reads
+  // tool-evaluation records, never a PR body, so only the comment-stripper
+  // checks apply to it (contract section 10.5).
+  const consumers: [string, string, readonly string[]][] = [
+    ['tools/ci/src/pr-metadata.ts', './pr-body.ts', all],
+    ['tools/ci/src/red-first.ts', './pr-body.ts', all],
+    ['tools/ci/src/test-integrity.ts', './pr-body.ts', all],
+    ['tools/ci/src/features-diff.ts', './pr-body.ts', all],
+    ['tools/ci/src/dependency-gate.ts', './pr-body.ts', stripper],
+    ['tools/md-lint/src/pr-review-check.ts', '../../ci/src/pr-body.ts', all],
+    ['tools/repo-check/src/codeowners.ts', '../../ci/src/pr-body.ts', all],
   ];
-  const forbidden = ["indexOf('<!--'", 'indexOf("<!--"', '#{1,6}'];
   const defects: string[] = [];
-  for (const [rel, specifier] of consumers) {
+  for (const [rel, specifier, forbidden] of consumers) {
     const source = fs.readFileSync(path.join(REPO_ROOT, ...rel.split('/')), 'utf8');
     if (!source.includes(`from '${specifier}'`) && !source.includes(`from "${specifier}"`)) defects.push(`${rel} does not import ${specifier}`);
     for (const text of forbidden) if (source.includes(text)) defects.push(`${rel} contains ${text}`);
