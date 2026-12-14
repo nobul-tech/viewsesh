@@ -1,5 +1,5 @@
 // Offline unit tests for `npm run ci:dependency-gate`
-// (RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190; RFC-0004 REQ-SEC-166; D717a-013, D717a-014, D40ff-008, D65ce-018).
+// (RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190, REQ-BLD-194; RFC-0004 REQ-SEC-166; D717a-013, D717a-014, D40ff-008, D65ce-018).
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -528,7 +528,7 @@ function makeGitRepoOnBase(t: test.TestContext, baseUpdates: Record<string, stri
   return { repo: setup.repo, base: setup.head, head: git(setup.repo, ['rev-parse', 'HEAD']) };
 }
 
-test('REQ-BLD-190: passes a <30d transitive version that a version-scoped approvedPackages entry lists', async (t) => {
+test('REQ-BLD-190 REQ-BLD-194: passes a <30d transitive version that a version-scoped approvedPackages entry lists', async (t) => {
   const ctx = makeGitRepo(t, {
     '.github/tool-pins.json': pinsWith({ tar: scoped('tar', ['8.0.2']) }),
     [REC('tar')]: PLAT_REC,
@@ -539,7 +539,7 @@ test('REQ-BLD-190: passes a <30d transitive version that a version-scoped approv
   assert.equal(res.checkedNpm, 1);
 });
 
-test('REQ-BLD-190: passes a <30d direct version that a version-scoped approvedPackages entry lists', async (t) => {
+test('REQ-BLD-190 REQ-BLD-194: passes a <30d direct version that a version-scoped approvedPackages entry lists', async (t) => {
   const ctx = makeGitRepo(t, {
     '.github/tool-pins.json': pinsWith({ 'cross-spawn': scoped('cross-spawn', ['7.1.2']) }),
     [REC('cross-spawn')]: PLAT_REC,
@@ -553,7 +553,7 @@ test('REQ-BLD-190: passes a <30d direct version that a version-scoped approvedPa
   assert.equal(res.checkedNpm, 1);
 });
 
-test('REQ-BLD-190: rejects a <30d direct version its version-scoped entry does not list, even when an advisory meets D7141-070', async (t) => {
+test('REQ-BLD-190 REQ-BLD-194: rejects a <30d direct version its version-scoped entry does not list, even when an advisory meets D7141-070', async (t) => {
   const ctx = makeGitRepoOnBase(
     t,
     { '.github/tool-pins.json': pinsWith({ yaml: scoped('yaml', ['2.8.4', '2.9.0']) }) },
@@ -575,7 +575,7 @@ test('REQ-BLD-190: rejects a <30d direct version its version-scoped entry does n
   );
 });
 
-test('REQ-BLD-190: rejects a <30d transitive version its version-scoped entry does not list, even when an advisory meets D7141-070', async (t) => {
+test('REQ-BLD-190 REQ-BLD-194: rejects a <30d transitive version its version-scoped entry does not list, even when an advisory meets D7141-070', async (t) => {
   const ctx = makeGitRepoOnBase(
     t,
     {
@@ -601,7 +601,7 @@ test('REQ-BLD-190: rejects a <30d transitive version its version-scoped entry do
   );
 });
 
-test('REQ-BLD-190: passes >=30d direct and transitive versions their version-scoped entries do not list', async (t) => {
+test('REQ-BLD-190 REQ-BLD-194: passes >=30d direct and transitive versions their version-scoped entries do not list', async (t) => {
   const ctx = makeGitRepo(t, {
     '.github/tool-pins.json': pinsWith({ 'cross-spawn': scoped('cross-spawn', ['7.1.2']), tar: scoped('tar', ['8.0.2']) }),
     [REC('cross-spawn')]: PLAT_REC,

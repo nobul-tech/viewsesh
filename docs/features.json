@@ -645,9 +645,9 @@
     {
       "id": "F-BLD-081",
       "title": "Dependency gate: the record's Platforms section, the age of added and changed lockfile entries, toolchain pin changes (RFC-0008)",
-      "requirements": ["REQ-BLD-081", "REQ-BLD-130", "REQ-BLD-131"],
+      "requirements": ["REQ-BLD-081", "REQ-BLD-194", "REQ-BLD-131"],
       "status": "passing",
-      "note": "Implemented in tools/ci/src/dependency-gate.ts and wired in .github/workflows/pr.yml (PR #107, 655ddbf; PR #116, 9f495f6); all three requirements pass in tools/ci/test/dependency-gate.test.ts.",
+      "note": "Implemented in tools/ci/src/dependency-gate.ts and wired in .github/workflows/pr.yml (PR #107, 655ddbf; PR #116, 9f495f6); all three requirements pass in tools/ci/test/dependency-gate.test.ts. REQ-BLD-194 (RFC-0008 v1.24, D65ce-018) supersedes REQ-BLD-130 with the version-scoped exception; the REQ-BLD-130 tests prove its unchanged part.",
       "tests": ["tools/ci/test/dependency-gate.test.ts"]
     },
     {
@@ -717,7 +717,7 @@
       "title": "Electron Forge packaging under D65ce-018: version-scoped age exceptions in ci:dependency-gate and approvedPackages, macOS metadata left out of the package, the packager's Vite entries exist (RFC-0008)",
       "requirements": ["REQ-BLD-190", "REQ-BLD-191", "REQ-BLD-192", "REQ-BLD-193"],
       "status": "passing",
-      "note": "RFC-0008 v1.23 (D65ce-018, D65ce-036): the gate, check:pins and apps/desktop/forge.config.ts pass all three listed suites; npm run make on macOS arm64 read back the configured fuses (electron-forge.md, \"D65ce-018 install\").",
+      "note": "RFC-0008 v1.24 (D65ce-018, D65ce-036): the gate, check:pins and apps/desktop/forge.config.ts pass all three listed suites; npm run make on macOS arm64 read back the configured fuses (electron-forge.md, \"D65ce-018 install\").",
       "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/repo-check/test/tool-pins.test.ts", "apps/desktop/test/forge-config.test.ts"]
     },
     {

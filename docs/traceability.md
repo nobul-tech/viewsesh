@@ -103,7 +103,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-120 | 0008 | `apps/desktop/test/signed-build.test.ts`, `tools/build-info/test/build-info.test.ts` |
 | REQ-BLD-128 | 0008 | `tools/ci/test/red-first.test.ts` |
 | REQ-BLD-129 | 0008 | `tools/repo-check/test/workflows.test.ts` |
-| REQ-BLD-130 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-131 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-132 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |
 | REQ-BLD-133 | 0008 | `tools/ci/test/pin-bump.test.ts`, `tools/repo-check/test/workflows.test.ts` |
@@ -117,6 +116,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-191 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |
 | REQ-BLD-192 | 0008 | `apps/desktop/test/forge-config.test.ts` |
 | REQ-BLD-193 | 0008 | `apps/desktop/test/forge-config.test.ts` |
+| REQ-BLD-194 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-004 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-005 | 0001 | `packages/cli/test/cli.test.ts` |

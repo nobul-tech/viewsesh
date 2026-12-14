@@ -216,10 +216,10 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.24 | Size: 281613 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.24 | Size: 283493 chars |
 Open questions: 10
 
-Requirements: REQ-BLD-001 to 104, 110 to 139, 190 to 193
+Requirements: REQ-BLD-001 to 104, 110 to 139, 190 to 194
 
 Links out: 0000, 0001, 0004, 0005, 0007, 0010, 0012, 0013, 0014 | Linked by:
 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015

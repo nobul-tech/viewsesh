@@ -1,5 +1,5 @@
 // Dependency and toolchain pin age gate (`npm run ci:dependency-gate`):
-// RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190; RFC-0004 REQ-SEC-166; D717a-013, D717a-014, D40ff-008, D65ce-018.
+// RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190, REQ-BLD-194; RFC-0004 REQ-SEC-166; D717a-013, D717a-014, D40ff-008, D65ce-018.
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
