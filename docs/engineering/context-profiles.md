@@ -76,7 +76,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0000-rfc-process.md` | 161872 | 600000 | 438128 |
 | `rfcs/0001-architecture.md` | 276439 | 600000 | 323561 |
 | `rfcs/0002-data-model-provenance-dedup.md` | 275728 | 600000 | 324272 |
-| `rfcs/0003-ingest-adapters.md` | 202427 | 600000 | 397573 |
+| `rfcs/0003-ingest-adapters.md` | 202411 | 600000 | 397589 |
 | `rfcs/0004-threat-model.md` | 219413 | 600000 | 380587 |
 | `rfcs/0005-agent-harness.md` | 333062 | 600000 | 266938 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 174215 | 600000 | 425785 |
@@ -103,7 +103,7 @@ area.
 
 | Area | Counted files | Total | Budget | Room |
 | --- | --- | ---: | ---: | ---: |
-| `ingest` | `rfcs/0003-ingest-adapters.md` (40555), `rfcs/0002-data-model-provenance-dedup.md#Acquisition` (5091), `rfcs/0002-data-model-provenance-dedup.md#Adapter upgrades` (2887), `rfcs/0002-data-model-provenance-dedup.md#Hostile input` (8865), `docs/methodology.md` (19420) | 76818 | 360000 | 283182 |
+| `ingest` | `rfcs/0003-ingest-adapters.md` (40539), `rfcs/0002-data-model-provenance-dedup.md#Acquisition` (5091), `rfcs/0002-data-model-provenance-dedup.md#Adapter upgrades` (2887), `rfcs/0002-data-model-provenance-dedup.md#Hostile input` (8865), `docs/methodology.md` (19420) | 76802 | 360000 | 283198 |
 | `store` | `rfcs/0002-data-model-provenance-dedup.md#Storage and records` (4468), `rfcs/0002-data-model-provenance-dedup.md#Dedup and versions` (1857), `rfcs/0002-data-model-provenance-dedup.md#Library, writers and schema` (4940), `rfcs/0001-architecture.md#Ingest and library` (8423), `docs/methodology.md` (19420) | 39108 | 360000 | 320892 |
 | `provenance` | `rfcs/0002-data-model-provenance-dedup.md#Integrity and custody` (7320), `rfcs/0002-data-model-provenance-dedup.md#Hash definitions` (2748), `rfcs/0001-architecture.md#Provenance band` (1759), `docs/methodology.md` (19420) | 31247 | 360000 | 328753 |
 | `search` | `rfcs/0012-search.md` (237225) | 237225 | 360000 | 122775 |

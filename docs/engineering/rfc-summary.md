@@ -76,7 +76,7 @@ kept and every place it was found is recorded. Two roots answer two questions:
 
 ## RFC-0003: Ingest adapters
 
-Status: Accepted (2026-12-10, D7141-160) | Version: v1.7 | Size: 40555 chars |
+Status: Accepted (2026-12-10, D7141-160) | Version: v1.7 | Size: 40539 chars |
 Open questions: 6
 
 Requirements: REQ-ING-001 to 040; REQ-SEC-100 to 109
