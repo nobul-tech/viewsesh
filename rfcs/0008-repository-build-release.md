@@ -18,12 +18,24 @@
   mission 40ff-11-rfc7-8-merge; v1.20 by mission 104d-2-rfc8-rfc10 of
   orchestrator 717a-2-decisions-allow-rules; v1.21 by mission
   717a-8-macos-signing; v1.22 by mission
-  717a-26-unified-rfc-amendments-and-decisions
+  717a-26-unified-rfc-amendments-and-decisions; v1.23 by mission
+  65ce-23-ignore-macos-metadata
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.23 (2026-12-13, mission 65ce-23-ignore-macos-metadata; by pull
+  request, D7141-056): D65ce-036 (the commander: ".DS_Store and apple ._
+  files should be git/npm/ci/ignored completely from all of our
+  repositories and tools.  thats a decision"). Adds REQ-BLD-180 to 185:
+  `.gitignore` ignores `.DS_Store` and AppleDouble `._*` at every depth, a
+  check fails on a tracked one, no workspace's npm package holds one, and
+  the fixture generators, the repository tools under `tools/` and the
+  lint, format and test commands skip both. Adds Design, "macOS metadata
+  files", and its Test plan rows; no earlier requirement changed. The
+  product's folder ingest is RFC-0003's, and the Electron Forge packager's
+  ignore list is REQ-BLD-190 to 199's.
 - v1.22 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions;
   by pull request, D7141-041, D7141-056): D717a-012 to 017 and research
   [717a-5](../docs/research/717a-5-age-gated-dep-updates.md). Adds
@@ -1014,6 +1026,20 @@ which run earlier, make test-first work the easy path for an agent
 | REQ-BLD-070 | `.github/CODEOWNERS` shall have its own line for each path of the tier-3 list in `agents/risk-tiers.json`, the path list that [agentic development, section G](../docs/engineering/agentic-development.md#g-parallel-agents-and-risk) keeps in `agents/` (created with the scaffolding). [example] |
 | REQ-BLD-071 | If the installed Node release differs from `.node-version`, then the bootstrap scripts (`scripts/bootstrap.sh`, `scripts/bootstrap.ps1`) shall exit non-zero, naming the required release and the official Node.js download page. [example] |
 | REQ-BLD-072 | When the installed Node release matches `.node-version`, the bootstrap scripts shall run `npm ci` and `npm run smoke`, and exit zero only if both pass. [example] |
+
+### macOS metadata files
+
+D65ce-036; Design, "macOS metadata files". "A metadata file" is a file
+named `.DS_Store` or whose name starts with `._` (an AppleDouble file).
+
+| ID | Requirement (EARS) |
+| --- | --- |
+| REQ-BLD-180 | The root `.gitignore` shall ignore every metadata file at every depth of the repository, whatever the user's global git excludes hold (D65ce-036). [example] |
+| REQ-BLD-181 | If a tracked file is a metadata file, then a check shall fail, name its path and print `git rm --cached <path>` as the remedy, so `npm run check` and CI's `check` job stop it before a merge (D65ce-036, D40ff-008). [example] |
+| REQ-BLD-182 | When `npm pack` packs a workspace whose directory holds metadata files at its root and in each directory its `files` field names, the package shall hold none of them (D65ce-036). [example] |
+| REQ-BLD-183 | When the fixture generators list a directory (the stale-file listing of `generate.ts` and the copy of a case's `input/` tree for a test), they shall skip every metadata file, so one neither enters a test's input nor counts as a stale fixture (D65ce-036). [example] |
+| REQ-BLD-184 | When a repository tool under `tools/` lists a directory of the repository, it shall skip every metadata file through the one predicate of `tools/repo-check/src/macos-metadata.ts`, so one changes no check result, generated file or output (D65ce-036). [example] |
+| REQ-BLD-185 | `npm run format:check`, `npm run lint`, `npm run lint:md`, `npm test` and `npm run test:unit` shall read no metadata file, so an untracked one fails none of them (D65ce-036). [example] |
 
 ## Design
 
@@ -2374,6 +2400,43 @@ notification: hashing, manifest, store, dedup and adapter code in
 `.gitattributes`. The list lives in `agents/risk-tiers.json` (REQ-BLD-070);
 this is its first content.
 
+### macOS metadata files
+
+macOS writes `.DS_Store` into every folder Finder opens, and AppleDouble
+`._<name>` files beside files copied to a volume without extended
+attributes. On 2026-12-13, untracked `.DS_Store` files in two fixture
+`input/` folders of the main checkout entered the trees the Antigravity
+adapter tests build, so ten tests failed, `npm run check` failed and every
+`lefthook` pre-push from that checkout stopped. The commander's D65ce-036
+answers it: git, npm, CI and the repository's tools ignore both everywhere.
+
+- **git.** `.gitignore` lists `.DS_Store` and `._*`; a pattern without a
+  slash matches at every depth, so both stay untracked in every checkout,
+  whether or not a machine has a global excludes file (REQ-BLD-180). The
+  global excludes file each machine gets is aitools' (D65ce-036).
+- **CI.** The tracked-file check of REQ-BLD-181 runs in `npm run check`,
+  so a forced add fails locally, at `lefthook` pre-push and in the `check`
+  job, naming the path and the `git rm --cached` that removes it.
+- **npm.** npm's packer leaves both names out of every package by
+  default, and REQ-BLD-182 holds that for every workspace, so the CLI's
+  npm package (REQ-BLD-082) needs no `.npmignore` entry. Should a test
+  find one in a package, the workspace gains a `files` exclusion or an
+  `.npmignore` line for it before the change merges.
+- **Tools and tests.** `tools/repo-check/src/macos-metadata.ts` holds the
+  one predicate every directory walker of the repository tools uses
+  (REQ-BLD-184); the fixture generators import it by relative path, as
+  they import the platform-skip helper (REQ-BLD-183). Biome's
+  `files.includes` and markdownlint's `ignores` name both patterns, since
+  neither is set to read `.gitignore`; Node's test runner globs and the TypeScript
+  compiler skip dot-files already (REQ-BLD-185). A walker that reads
+  only a temporary directory its own test made needs no change. A walker
+  in a file another mission owns gets the same one-line skip from that
+  owner.
+- **Other macOS files.** `.Spotlight-V100/`, `.Trashes/`, `.fseventsd/`
+  and `.AppleDouble/` sit only at a volume's root or on network shares,
+  and no tool here has met one; they join the list when a test shows one
+  breaks a tool.
+
 ### Changes other documents need
 
 Made with v1.1 (mission 7141-38, review after): RFC-0001 v1.7
@@ -2863,6 +2926,12 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit: release notes generated from a matrix result with a CI row, a manual-run row and a row with no run give each row's status | REQ-BLD-085 |
 | Unit over `.github/dependabot.yml` and `.github/CODEOWNERS`: daily schedule, `cooldown.default-days: 30` (REQ-SEC-166, no `cooldown.exclude`), `ignore: version-update:semver-major`, split npm groups (`dev-tooling`, `app-runtime`, `test-stack`, `search-runtime`), `zizmorcore/zizmor-action` excluded, and actionable error output on mismatch; an unowned path fails; every tier-3 path has its own line | REQ-BLD-069, 070, 129 |
 | `bootstrap` job per OS before Node setup: with a wrong Node release it exits non-zero naming `.node-version`; with the right one it runs `npm ci` and the smoke test, and a failing smoke test makes it exit non-zero | REQ-BLD-071, 072 |
+| Unit over a generated repository holding a copy of the root `.gitignore`, with an empty global excludes file: `.DS_Store` and `._x` at the root, one directory down and three down, and `._x.ts` beside a source file, are each ignored by a `.gitignore` line; a `.DS_Store.md` and `x._y` are not | REQ-BLD-180 |
+| Unit over generated repositories: a tracked `.DS_Store` and a tracked `docs/._a.md` each fail, naming the path and `git rm --cached`; untracked ones and `x._y` pass; the repository itself passes | REQ-BLD-181 |
+| Integration: for each workspace, its `package.json` and a copy of each directory its `files` field names, with both files planted at the root and in each of those directories, packed with `npm pack --dry-run --json --ignore-scripts` in a temporary directory, lists neither | REQ-BLD-182 |
+| Unit with both files planted in a temporary case's `input/` and fixture tree: `materializeCase` makes the case's files only, and `staleFiles` reports neither | REQ-BLD-183 |
+| Unit per directory walker of `tools/` (the predicate itself; each walker over a temporary tree with both files planted beside the files it reads): its result is the same as without them | REQ-BLD-184 |
+| Integration: Biome's format check and lint, markdownlint and `node --test` over a temporary tree with `._a.ts`, `._a.md`, `._a.test.ts` and `.DS_Store` planted beside clean files report and run only the clean files | REQ-BLD-185 |
 
 ## Unresolved questions
 
