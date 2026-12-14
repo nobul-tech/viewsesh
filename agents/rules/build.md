@@ -12,6 +12,7 @@ paths:
   - "apps/*/AGENTS.md"
   - "apps/*/CLAUDE.md"
   - "apps/*/vite.*.config.mts"
+  - "apps/*/forge.config.ts"
   - "apps/desktop/index.html"
   - "biome.jsonc"
   - "lefthook.yml"

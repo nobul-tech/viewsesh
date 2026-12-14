@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: "Repository toolchain, package configs, CI workflows, dependency pins, and release rules. (paths: package.json, packages/*/package.json, packages/*/tsconfig.json, packages/*/AGENTS.md, packages/*/CLAUDE.md, packages/core/src/index.ts, apps/*/package.json, apps/*/tsconfig.json, apps/*/AGENTS.md, apps/*/CLAUDE.md, apps/*/vite.*.config.mts, apps/desktop/index.html, biome.jsonc, lefthook.yml, tsconfig.base.json, scripts/**, .github/**, tools/build-info/**, tools/ci/**, tools/repo-check/**, tools/repo-settings/**, tools/trace/**, tools/features/**)"
+description: "Repository toolchain, package configs, CI workflows, dependency pins, and release rules. (paths: package.json, packages/*/package.json, packages/*/tsconfig.json, packages/*/AGENTS.md, packages/*/CLAUDE.md, packages/core/src/index.ts, apps/*/package.json, apps/*/tsconfig.json, apps/*/AGENTS.md, apps/*/CLAUDE.md, apps/*/vite.*.config.mts, apps/*/forge.config.ts, apps/desktop/index.html, biome.jsonc, lefthook.yml, tsconfig.base.json, scripts/**, .github/**, tools/build-info/**, tools/ci/**, tools/repo-check/**, tools/repo-settings/**, tools/trace/**, tools/features/**)"
 ---
 
 <!-- Generated from agents/rules/build.md (REQ-HRN-269);

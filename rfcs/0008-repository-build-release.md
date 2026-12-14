@@ -818,7 +818,7 @@ that uses them, so nothing committed fails a check.
 ### Repository and workspaces
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-BLD-001 | When `npm ci` runs at the root, it shall install every workspace of the npm workspaces `packages/*`, `apps/*` and `tools/*` that the root `package.json` declares. [example] |
 | REQ-BLD-002 | If a lockfile other than the root `package-lock.json` is tracked, then a check shall fail and name it. [example] |
 | REQ-BLD-003 | If a workspace depends on another workspace through an edge that Design, "Package boundaries" does not allow, or the workspace graph has a cycle, then a check shall fail and name the edge. [example] |
@@ -832,7 +832,7 @@ that uses them, so nothing committed fails a check.
 ### Languages and platforms
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-BLD-076 | If a tracked file is code in a language other than TypeScript, outside the exceptions of Design, "Languages", then a check shall fail and name it (D7141-058). [example] |
 | REQ-BLD-077 | If a Python file imports a module that is neither in the Python standard library nor a file of its own `test/oracles/` directory, then a check shall fail and name the import (D7141-058). [example] |
 | REQ-BLD-078 | CI shall run every Python test oracle, from the TypeScript test that uses it, in isolated mode (`-I`) under the exact Python release that `.python-version` names, on macOS, Windows and Linux. [example] |
@@ -868,7 +868,7 @@ that uses them, so nothing committed fails a check.
 ### TypeScript, lint and format
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-BLD-016 | The TypeScript configuration of every workspace and of the fixture generators shall extend the root `tsconfig.base.json`, which sets `strict`. [example] |
 | REQ-BLD-017 | `npm run typecheck` shall type-check every workspace and the fixture generators without emitting files and exit non-zero on any error. [example] |
 | REQ-BLD-018 | `npm run typecheck` shall reject TypeScript syntax that Node's type stripping cannot run, so every `.ts` entry point under `tools/` and `fixtures/synthetic/generators/` runs under Node with no build step (D7141-035). [example] |
@@ -879,7 +879,7 @@ that uses them, so nothing committed fails a check.
 ### Builds
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-BLD-022 | `npm run build` shall emit JavaScript for `packages/core` and `packages/cli` into each workspace's `dist/` directory. [example] |
 | REQ-BLD-023 | The packaged app and any published package shall contain no `.ts` file. [example] |
 | REQ-BLD-024 | Every build shall embed one generated build-identity module holding the fields of Design, "Build identity". [example] |
@@ -895,7 +895,7 @@ that uses them, so nothing committed fails a check.
 ### Tests and scripts
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-BLD-029 | The root `package.json` shall define every script of Design, "Script contract", running the steps that table gives it. [example] |
 | REQ-BLD-030 | Every CI step that checks the repository shall run an npm script of Design, "Script contract"; only the setup steps that Design, "CI workflows" lists may run anything else. [example] |
 | REQ-BLD-031 | Each test file shall be a `*.test.ts` or `*.test.tsx` file directly in the `test/` directory of its workspace or of the fixture generators (`fixtures/synthetic/generators/`) (the unit tier), or in that directory's `integration/`, `conformance/`, `e2e/` or `corpus/`; if a test file is anywhere else, then a check shall fail and name it. [example] |
@@ -912,7 +912,7 @@ These add to and refine
 [RFC-0000, "Traceability"](0000-rfc-process.md#traceability).
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-BLD-037 | `npm run trace` shall read requirement IDs from the requirement tables of `rfcs/*.md` and test IDs from the names of tests in every workspace and in the fixture generators, and shall fail on a test name that cites an ID no RFC defines. [example] |
 | REQ-BLD-038 | If an ID is defined in more than one requirement table, then `npm run trace` shall fail and name it. [example] |
 | REQ-BLD-039 | If an ID lies outside the range that [README.md](README.md#requirement-id-ranges) reserves for the RFC that defines it, then `npm run trace` shall fail and name it. [example] |
@@ -983,7 +983,7 @@ which run earlier, make test-first work the easy path for an agent
 ### Rulesets and settings
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-BLD-056 | The committed rulesets under `.github/rulesets/` shall hold exactly the rules of Design, "Rulesets". [example] |
 | REQ-BLD-057 | `npm run repo:settings` shall apply the committed rulesets and the settings file `.github/settings.json` to the repository. [example] |
 | REQ-BLD-058 | `npm run repo:settings -- --check` shall report every difference between the committed and the live rulesets and settings, and exit non-zero when there is one. [example] |
@@ -1163,7 +1163,7 @@ and the CLI's lookup agree.
 ### Package boundaries
 
 | Workspace | May depend on | Published |
-|-----------|---------------|-----------|
+| --- | --- | --- |
 | `packages/core` | no workspace | no |
 | `packages/cli` | `packages/core` | its build, as `viewsesh` (REQ-BLD-082, 083) |
 | `apps/desktop` | `packages/core`, `packages/cli` (the `--cli` entry point, D7141-040) | no; ships as the app |
@@ -1183,7 +1183,7 @@ exceptions in the rows below: the bootstrap twins, the JavaScript files a
 tool requires, and the packaged app's one-line launchers.
 
 | Language | Where | Why |
-|----------|-------|-----|
+| --- | --- | --- |
 | TypeScript | Everywhere else | D7141-035, D7141-058 |
 | Python 3, standard library only | `<workspace>/test/oracles/*.py` and `fixtures/synthetic/generators/test/oracles/*.py`, run only by the TypeScript test that uses it (REQ-BLD-077, 078) | An oracle in the language of the code it checks is less independent (RFC-0002 REQ-PRV-029; agentic development, "Differential oracle") |
 | Bash and PowerShell | `scripts/bootstrap.sh`, `scripts/bootstrap.ps1` | They run before Node exists (D7141-035, REQ-BLD-005, D7141-083) |
@@ -1465,7 +1465,7 @@ their records too.
 ### Build identity
 
 | Field | Value |
-|-------|-------|
+| --- | --- |
 | `version` | The root `package.json` version |
 | `build_hash` | The full git commit ID the build was made from, 64 hex characters since the repository uses SHA-256 object names ("Bring-up"), with `-dirty` appended in dev and test builds of a changed tree (REQ-BLD-028 forbids it in release builds) |
 | `build_date` | The commit time of that commit, in UTC (REQ-BLD-027) |
@@ -1842,7 +1842,7 @@ D7141-065, amended for squash commits by D7141-104, D40ff-004 and D40ff-009,
 with RFC-0007 v1.4:
 
 | Author | Commits as | Trailers |
-|--------|------------|----------|
+| --- | --- | --- |
 | Agent | `info@nobul.tech`, the repository's local identity (D7141-022) | The RFC-0007 attestation; never `Signed-off-by` |
 | Person, the maintainer included | Their own address | `Signed-off-by` with that address (`git commit -s`) |
 | Bot on `.github/bot-authors.json` | Its own author identity | Neither |
@@ -1880,7 +1880,7 @@ branch with `git merge` under the agent identity instead.
 ### Rulesets
 
 | Ruleset | Rules |
-|---------|-------|
+| --- | --- |
 | `main` | Pull request required; required checks `ci-ok`, `pr-ok` and CodeQL, all on Linux, and no job of `platforms.yml`, `pins.yml`, `gates.yml`, `harness-eval.yml` or `merge.yml`, which do not gate pull requests (D7141-095); conversations resolved; force pushes and deletion blocked; squash merges only (D7141-103) and linear history required; required approvals 0 while there is one maintainer (D7141-062); no bypass actor |
 | `v*` tags | Creation only by the identity `release.yml` tags with (GitHub Actions as the ruleset's bypass actor, or the release tool's GitHub App if that App creates the tag); update and deletion blocked; only `release.yml` requests `contents: write` |
 
@@ -2132,7 +2132,7 @@ per artifact, keyed by build hash, OS and architecture, since one commit's
 artifacts share a build hash.
 
 | OS | Architecture | Artifacts | Smoke runner (REQ-BLD-062) |
-|----|--------------|-----------|----------------------------|
+| --- | --- | --- | --- |
 | macOS | arm64 (D7141-085: Apple silicon only) | `.zip`; `.dmg` once its maker passes | `xcode-27` |
 | Windows | x64 | `.zip`; the Squirrel.Windows installer (`-setup.exe`) and its `-full.nupkg` package once the maker passes | `windows-2025` (Windows Server; Windows 11 by a recorded manual run, "Supported platforms") |
 | Windows | arm64 | as for x64 | `windows-11-arm` |
@@ -2346,7 +2346,7 @@ for what is tested
 ([principle P8](../docs/design-principles.md#evidence)):
 
 | OS | Versions | Architectures | CI runner | Smoke-tested by |
-|----|----------|---------------|-----------|-----------------|
+| --- | --- | --- | --- | --- |
 | macOS | 27 Golden Gate, the current release | arm64 | `xcode-27` (macOS 27.0.1) | CI |
 | Windows | 11, the two newest feature updates (25H2 and 26H2 on 2026-12-09; D7141-101) | x64 | none: GitHub's standard x64 Windows runners run Windows Server | a recorded manual run per release on the newest feature update; the older one (25H2 on 2026-12-09) stays untested on x64, and the release notes say so (REQ-BLD-085) |
 | Windows | 11, as above | arm64 | `windows-11-arm` (25H2, build 26200) | CI for 25H2; a recorded manual run per release for 26H2 |

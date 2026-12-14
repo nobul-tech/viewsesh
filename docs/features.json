@@ -473,6 +473,7 @@
         "tools/repo-check/test/integration/build-output.test.ts",
         "packages/cli/test/integration/npm-package.test.ts",
         "apps/desktop/test/fuses.test.ts",
+        "apps/desktop/test/forge-config.test.ts",
         "apps/desktop/test/e2e/packaging.test.ts"
       ]
     },
@@ -614,7 +615,7 @@
       "title": "Product name, app ID and user-data directory from one core module, in every packaged app (RFC-0008)",
       "requirements": ["REQ-BLD-075"],
       "status": "failing",
-      "tests": ["apps/desktop/test/e2e/packaging.test.ts", "tools/repo-check/test/lint-rules.test.ts"]
+      "tests": ["apps/desktop/test/e2e/packaging.test.ts", "tools/repo-check/test/lint-rules.test.ts", "apps/desktop/test/forge-config.test.ts"]
     },
     {
       "id": "F-BLD-076",
@@ -697,6 +698,14 @@
       "status": "passing",
       "note": "Updated for RFC-0008 v1.22 REQ-BLD-134 to 136 (/merge-only trigger per D717a-012 and workflows: write scope per D717a-015, superseding REQ-BLD-113 to 115); both listed suites pass.",
       "tests": ["tools/ci/test/merge.test.ts", "tools/repo-check/test/workflows.test.ts"]
+    },
+    {
+      "id": "F-BLD-190",
+      "title": "Electron Forge packaging under D65ce-018: version-scoped age exceptions in ci:dependency-gate and approvedPackages, macOS metadata left out of the package, the packager's Vite entries exist (RFC-0008)",
+      "requirements": ["REQ-BLD-190", "REQ-BLD-191", "REQ-BLD-192", "REQ-BLD-193"],
+      "status": "passing",
+      "note": "RFC-0008 v1.23 (D65ce-018, D65ce-036): the gate, check:pins and apps/desktop/forge.config.ts pass all three listed suites; npm run make on macOS arm64 read back the configured fuses (electron-forge.md, \"D65ce-018 install\").",
+      "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/repo-check/test/tool-pins.test.ts", "apps/desktop/test/forge-config.test.ts"]
     },
     {
       "id": "F-UI-001",
