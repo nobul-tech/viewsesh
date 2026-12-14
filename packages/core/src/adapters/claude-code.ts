@@ -122,7 +122,7 @@ function pyJsonDumps(v: unknown): string | null {
 
 /** Parses a single JSON object string iteratively in linear time while enforcing nesting and value caps, null-prototype objects, raw numbers, and duplicate-key byte offsets (REQ-SEC-055, REQ-SEC-058, REQ-SEC-082, REQ-SEC-083, REQ-ING-022).
  * @pre `text` is a decoded UTF-8 JSON line; `lineOffset` is its non-negative file byte offset; `limits` specifies positive `nesting` and `jsonValues` caps.
- * @post Returns `{ ok: true, value, dups, rawNumbers, spans }` on valid JSON objects with O(n) UTF-8 byte offsets, or `{ ok: false, kind: 'limit' | 'syntax' }`.
+ * @post Returns `{ ok: true, value, dups, rawNumbers, spans }` on valid JSON objects with O(n) UTF-8 byte offsets, or `{ ok: false, kind: 'limit' | 'syntax' }`. `rawNumbers` maps the path of each number `value` holds to its source text (REQ-ING-008): keys joined by `.` (a top-level key has no leading dot), array indexes as `[i]`, and `\`, `.`, `[` and `]` inside a key escaped with `\`; a repeated key keeps its last member, as `value` does.
  * @undefinedBehaviour Never throws or mutates `Object.prototype`; non-object JSON roots return `{ ok: false, kind: 'syntax' }`. */
 export function parseJsonObjectBounded(text: string, lineOffset: number, limits: R.ParseLimits): JsonParseOut {
   const len = text.length;
@@ -144,6 +144,12 @@ export function parseJsonObjectBounded(text: string, lineOffset: number, limits:
     }
     return null;
   };
+  // A repeated key replaces its earlier member, whose raw numbers leave with it; each replaced value is walked once.
+  const forget = (v: unknown, rp: string): void => {
+    if (typeof v === 'number') Reflect.deleteProperty(rawNumbers, rp);
+    else if (Array.isArray(v)) v.forEach((x, i) => void forget(x, `${rp}[${i}]`));
+    else if (isObj(v)) for (const k of Object.keys(v)) forget(v[k], `${rp}.${escKey(k)}`);
+  };
   const attach = (val: unknown, start: number, end: number, rawNum?: string): readonly [string, string] => {
     const top = stack[stack.length - 1];
     if (!top) {
@@ -152,6 +158,7 @@ export function parseJsonObjectBounded(text: string, lineOffset: number, limits:
     }
     const p = top.o ? (top.p ? `${top.p}.${top.k ?? ''}` : (top.k ?? '')) : `${top.p}[${top.i}]`;
     const rp = top.o ? (stack.length > 1 ? `${top.rp}.${escKey(top.k ?? '')}` : escKey(top.k ?? '')) : `${top.rp}[${top.i}]`;
+    if (top.o && Object.hasOwn(top.t, top.k ?? '')) forget((top.t as Obj)[top.k ?? ''], rp);
     if (rawNum !== undefined) rawNumbers[rp] = rawNum;
     if (top.o) {
       if (end > start) spans.push([p, start, end]);
