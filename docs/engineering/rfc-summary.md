@@ -5,8 +5,7 @@
 
 ## RFC-0000: RFC-lite process
 
-Status: Accepted | Version: unversioned | Size: 2495 chars | Open questions:
-none
+Status: Accepted | Version: v1.1 | Size: 5143 chars | Open questions: none
 
 Requirements: none
 
@@ -135,7 +134,7 @@ areas they leave open: the supply chain, and the agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.17 | Size: 174236 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.17 | Size: 174279 chars |
 Open questions: 11
 
 Requirements: REQ-HRN-001 to 017, 025 to 069, 250 to 292, 306 to 307
@@ -216,10 +215,10 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.25 | Size: 302574 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.26 | Size: 310350 chars |
 Open questions: 10
 
-Requirements: REQ-BLD-001 to 104, 110 to 139, 180 to 185, 210 to 218
+Requirements: REQ-BLD-001 to 104, 110 to 139, 180 to 185, 200 to 203, 210 to 218
 
 Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014 | Linked
 by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0021

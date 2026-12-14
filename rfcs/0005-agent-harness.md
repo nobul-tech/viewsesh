@@ -12,10 +12,11 @@ Versions:
   (D7141-056): D65ce-051 (commander, RFI 65ce-30: "30) yes as suggested")
   adopts P3 of note [65ce-22](../docs/research/65ce-22-attestation-leaks.md)
   into [RFC-0008](0008-repository-build-release.md)'s leak check
-  (REQ-BLD-214 to 217, D65ce-043). Adds REQ-HRN-306, under which
+  (REQ-BLD-214 to 218, D65ce-043). Adds REQ-HRN-306, under which
   `check:leaks -- --after` fails on each file in
-  `<git-common-dir>/agent-attestation/` that is not a `<UUID>.json` session
-  file or has a test-pattern UUID, naming the command that removes it, and
+  `<git-common-dir>/agent-attestation/`, macOS metadata files aside
+  (D65ce-036), that is not a `<UUID>.json` session file or has a
+  test-pattern UUID, naming the command that removes it, and
   REQ-HRN-307, which reports session files older than 30 days as
   information only; with them, a Hooks paragraph and two Test plan rows.
   Note 65ce-22's P1 and P2 are tracked in issue #177.

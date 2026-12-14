@@ -390,7 +390,7 @@ test('REQ-BLD-217 check:leaks --after with a state file recorded for another rep
   assertNames(r, path.basename(state));
 });
 
-test('REQ-BLD-217 check:leaks --before exits 3 naming the path and the error when a watched directory cannot be read', {
+test('REQ-BLD-217 check:leaks --before exits 3 naming the path, the error and the action when a watched directory cannot be read', {
   skip: IS_WINDOWS ? 'POSIX permission bits make the directory unreadable' : IS_ROOT ? 'root reads any directory' : false,
 }, (t) => {
   const s = sandbox(t);
@@ -400,12 +400,13 @@ test('REQ-BLD-217 check:leaks --before exits 3 naming the path and the error whe
     assertExit(r, 3);
     assertNames(r, 'agent-attestation');
     assert.match(r.out, /\b(EACCES|EPERM)\b/, `expected the output to hold the error:\n${r.out}`);
+    assert.match(r.out, /Action:[^\n]*readable[^\n]*npm run check/, `expected the output to hold the action:\n${r.out}`);
   } finally {
     fs.chmodSync(s.attestation, 0o755);
   }
 });
 
-test('REQ-BLD-217 check:leaks --after exits 3 naming the path and the error when a watched directory cannot be read', {
+test('REQ-BLD-217 check:leaks --after exits 3 naming the path, the error and the action when a watched directory cannot be read', {
   skip: IS_WINDOWS ? 'POSIX permission bits make the directory unreadable' : IS_ROOT ? 'root reads any directory' : false,
 }, (t) => {
   const s = sandbox(t);
@@ -416,6 +417,7 @@ test('REQ-BLD-217 check:leaks --after exits 3 naming the path and the error when
     assertExit(r, 3);
     assertNames(r, 'agent-attestation');
     assert.match(r.out, /\b(EACCES|EPERM)\b/, `expected the output to hold the error:\n${r.out}`);
+    assert.match(r.out, /Action:[^\n]*readable[^\n]*npm run check/, `expected the output to hold the action:\n${r.out}`);
   } finally {
     fs.chmodSync(s.attestation, 0o755);
   }
