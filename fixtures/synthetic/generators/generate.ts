@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { isMacosMetadata } from '../../../tools/repo-check/src/macos-metadata.ts';
 import { renderCase, type CaseSpec } from './lib/case.ts';
 import { buildManifest } from './lib/manifest.ts';
 import { cases as antigravity } from './antigravity.ts';
@@ -46,7 +47,8 @@ function listFiles(root: string, rel: string, out: string[]): void {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const r = rel === '' ? e.name : `${rel}/${e.name}`;
     if (rel === '' && (e.name === 'generators' || NOT_GENERATED.has(e.name) || e.name === MANIFEST)) continue;
-    if (e.name === '.DS_Store') continue;
+    // macOS metadata files are never stale fixtures (REQ-BLD-183, D65ce-036).
+    if (isMacosMetadata(e.name)) continue;
     if (e.isDirectory()) listFiles(root, r, out);
     else out.push(r);
   }
