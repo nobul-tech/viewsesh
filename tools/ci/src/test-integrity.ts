@@ -1,5 +1,6 @@
 // `npm run ci:test-integrity`: RFC-0008 REQ-BLD-045 (passing test edits/removals),
 // REQ-BLD-046 (assertion-count drops), REQ-BLD-047 (added .only/.skip/todo).
+// The PR body is read through the shared parser in pr-body.ts (RFC-0016 REQ-DLV-010, 012).
 // Exit codes: 0 clean/help, 1 violations, 2 usage error, 3 git/internal error.
 
 import { spawnSync } from 'node:child_process';
@@ -7,11 +8,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { BODY_FILE_OPTIONS, bodyFileFromArgs, parsePrBody } from './pr-body.ts';
 import { parseTapTitle } from './red-first.ts';
 
 const USAGE =
-  'Usage: node tools/ci/src/test-integrity.ts --base <ref> [--head <ref>] [--repo <dir>] [--pr-body-file <path>] [--event-file <path>] [-h|--help]\n' +
+  'Usage: node tools/ci/src/test-integrity.ts --base <ref> [--head <ref>] [--repo <dir>] [--body-file <path> | --pr-body-file <path>] [--event-file <path>] [-h|--help]\n' +
+  '--body-file and --pr-body-file have the same meaning; pass one.\n' +
   'Exit codes: 0 clean/help, 1 violations, 2 usage error, 3 git/internal error.\n';
+const NO_TEST_CHANGES_RE = /^(?:none|n\/a|no test changes?)$/i;
 
 const TEST_FILE_RE = /(?:^|\/)[^/]+\.(?:test|spec)\.[cm]?[jt]sx?$/i;
 const ASSERT_RE = /\b(?:assert(?:\.[A-Za-z_$][\w$]*)?|expect)\s*\(/g;
@@ -30,32 +34,13 @@ function git(cwd: string, args: string[], mustPass = true): { status: number | n
 
 const gitLines = (cwd: string, args: string[]): string[] => git(cwd, args).stdout.split(/\r?\n/).filter(Boolean);
 
-function extractTestChanges(body: string): string {
-  let clean = body;
-  for (let s = clean.indexOf('<!--'); s !== -1; s = clean.indexOf('<!--')) {
-    const e = clean.indexOf('-->', s + 4);
-    clean = e === -1 ? clean.slice(0, s) : clean.slice(0, s) + clean.slice(e + 3);
-  }
-  let level = -1;
-  const kept: string[] = [];
-  for (const line of clean.replace(/\r\n/g, '\n').split('\n')) {
-    const trimmed = line.trim();
-    const h = /^(#{1,6})\s+(\S.*)$/.exec(trimmed);
-    if (level >= 0) {
-      if (h !== null && (level === 0 || h[1].length <= level)) break;
-      kept.push(line);
-    } else if (h !== null && h[2].split('#')[0].trim().toLowerCase() === 'test changes') level = h[1].length;
-    else {
-      const m = /^(?:\*\*test changes\*\*|test changes)\s*:\s*(.*)$/i.exec(trimmed);
-      if (m === null) continue;
-      level = 0;
-      if (m[1].trim().length > 0) kept.push(m[1]);
-    }
-  }
-  let text = kept.join('\n').trim();
+/** REQ-DLV-010: the exact `## Test changes` section, trimmed; empty when absent or when it only says none, n/a or no test changes. */
+export function extractTestChanges(body: string): string {
+  const declared = (parsePrBody(body).sections.get('Test changes') ?? []).join('\n').trim();
+  let text = declared;
   if (text.startsWith('-') || text.startsWith('*')) text = text.slice(1).trim();
   if (text.endsWith('.')) text = text.slice(0, -1).trim();
-  return /^(?:none|n\/a|no test changes?)$/i.test(text) ? '' : kept.join('\n').trim();
+  return NO_TEST_CHANGES_RE.test(text) ? '' : declared;
 }
 
 /** Blanks comments, regexes and string/template text to spaces while keeping 1-to-1 indices and quotes. */
@@ -253,7 +238,7 @@ const OPTIONS = {
   base: { type: 'string' },
   head: { type: 'string' },
   repo: { type: 'string' },
-  'pr-body-file': { type: 'string' },
+  ...BODY_FILE_OPTIONS,
   'event-file': { type: 'string' },
   help: { type: 'boolean', short: 'h' },
 } as const;
@@ -271,10 +256,11 @@ export function main(argv: string[], cwd: string = process.cwd()): number {
       process.stdout.write(USAGE);
       return 0;
     }
-    if (values['pr-body-file'] !== undefined && values['event-file'] !== undefined) {
-      return err2('--pr-body-file and --event-file are mutually exclusive');
+    const bodyFile = bodyFileFromArgs(values);
+    if (bodyFile !== undefined && values['event-file'] !== undefined) {
+      return err2('--body-file (or --pr-body-file) and --event-file are mutually exclusive');
     }
-    if (values['pr-body-file'] !== undefined) prBody = fs.readFileSync(path.resolve(cwd, values['pr-body-file']), 'utf8');
+    if (bodyFile !== undefined) prBody = fs.readFileSync(path.resolve(cwd, bodyFile), 'utf8');
     else if (values['event-file'] !== undefined) {
       const ev = JSON.parse(fs.readFileSync(path.resolve(cwd, values['event-file']), 'utf8')) as { pull_request?: { body?: unknown } };
       if (typeof ev.pull_request?.body === 'string') prBody = ev.pull_request.body;
