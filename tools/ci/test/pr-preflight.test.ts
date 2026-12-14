@@ -453,25 +453,34 @@ test('REQ-DLV-013 a job whose npm script is missing from package.json exits 3 na
 
 test('REQ-DLV-013 main accepts --body-file and --pr-body-file alike', (t) => {
   const { root, bodyFile } = fixtureRoot(t);
-  for (const flag of ['--body-file', '--pr-body-file']) {
+  // The same file under both flags is one body file (contract 9.3, REQ-DLV-012).
+  const flagSets: [string, string[]][] = [
+    ['--body-file', ['--body-file', bodyFile]],
+    ['--pr-body-file', ['--pr-body-file', bodyFile]],
+    ['both flags, one path', ['--body-file', bodyFile, '--pr-body-file', bodyFile]],
+  ];
+  for (const [name, flags] of flagSets) {
     const { run, calls } = fakeRunner();
-    const code = main([flag, bodyFile, '--title', TITLE, '--root', root], deps(run));
-    assert.equal(code, 0, flag);
+    const code = main([...flags, '--title', TITLE, '--root', root], deps(run));
+    assert.equal(code, 0, name);
     assert.deepEqual(
       calls.map((c) => c.job),
       JOBS_WITHOUT_NETWORK,
-      flag,
+      name,
     );
     const ev = JSON.parse(callFor(calls, 'features-diff').event ?? '{}') as { pull_request?: { body?: unknown; title?: unknown } };
-    assert.equal(ev.pull_request?.body, BODY, flag);
-    assert.equal(ev.pull_request?.title, TITLE, flag);
+    assert.equal(ev.pull_request?.body, BODY, name);
+    assert.equal(ev.pull_request?.title, TITLE, name);
   }
 });
 
 test('REQ-DLV-013 main exits 2 for both body-file flags, a missing --title or a missing body file, and runs no job', (t) => {
   const { root, bodyFile } = fixtureRoot(t);
+  // Both flags are a usage error only when they name different files (contract 9.3, REQ-DLV-012).
+  const otherBodyFile = path.join(path.dirname(bodyFile), 'other-pr-body.md');
+  fs.writeFileSync(otherBodyFile, BODY);
   const cases: [string, string[]][] = [
-    ['both flags', ['--body-file', bodyFile, '--pr-body-file', bodyFile, '--title', TITLE, '--root', root]],
+    ['both flags, two paths', ['--body-file', bodyFile, '--pr-body-file', otherBodyFile, '--title', TITLE, '--root', root]],
     ['no --title', ['--body-file', bodyFile, '--root', root]],
     ['no body file', ['--title', TITLE, '--root', root]],
   ];
@@ -493,6 +502,123 @@ test('REQ-DLV-013 buildEvent returns the synthetic pull_request event', () => {
       head: { ref: 'feature/synthetic', sha: HEAD_SHA },
     },
   });
+});
+
+// REQ-DLV-013, contract v1.1 section 9.6: --head, --range validation, the
+// advisory job's exit status and token keys in any letter case.
+
+/** PreflightOptions with the v1.1 `head` field, so these tests typecheck before and after it lands. */
+type HeadOptions = PreflightOptions & { head?: string };
+
+const FEATURE_BRANCH = 'feature/synthetic';
+const RANGE_USAGE = '--range must be <A>..<B> or <A>...<B>';
+const PREFLIGHT_SCRIPT = path.join(REPO_ROOT, 'tools', 'ci', 'src', 'pr-preflight.ts');
+
+function headOf(call: Call): unknown {
+  const ev = JSON.parse(call.event ?? '{}') as { pull_request?: { head?: unknown } };
+  return ev.pull_request?.head;
+}
+
+test('REQ-DLV-013 --head sets the default range to origin/<base>...<head> and the event head.ref to the branch', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const main1 = fakeRunner();
+  const opts: HeadOptions = { ...options(root, bodyFile), head: FEATURE_BRANCH };
+  const r1 = runPreflight(opts, deps(main1.run, { 'origin/main': BASE_SHA, [FEATURE_BRANCH]: HEAD_SHA }));
+  assert.equal(r1.code, 0, r1.stderr);
+  assert.deepEqual(callFor(main1.calls, 'pr-metadata').args.slice(1), ['--range', `${BASE_SHA}..${HEAD_SHA}`]);
+  assert.deepEqual(callFor(main1.calls, 'pr-size').args.slice(1), ['--range', `${BASE_SHA}...${HEAD_SHA}`]);
+  assert.deepEqual(headOf(callFor(main1.calls, 'red-first')), { ref: FEATURE_BRANCH, sha: HEAD_SHA });
+
+  const dev = fakeRunner();
+  const devOpts: HeadOptions = { ...options(root, bodyFile, { base: 'dev' }), head: FEATURE_BRANCH };
+  const r2 = runPreflight(devOpts, deps(dev.run, { 'origin/dev': DEV_SHA, [FEATURE_BRANCH]: HEAD_SHA }));
+  assert.equal(r2.code, 0, r2.stderr);
+  assert.deepEqual(callFor(dev.calls, 'pr-metadata').args.slice(1), ['--range', `${DEV_SHA}..${HEAD_SHA}`]);
+  assert.deepEqual(headOf(callFor(dev.calls, 'red-first')), { ref: FEATURE_BRANCH, sha: HEAD_SHA });
+});
+
+test('REQ-DLV-013 main passes --head through: the default range ends at the branch and the event head.ref names it', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  const code = main(
+    ['--body-file', bodyFile, '--title', TITLE, '--root', root, '--head', FEATURE_BRANCH],
+    deps(run, { 'origin/main': BASE_SHA, [FEATURE_BRANCH]: HEAD_SHA }),
+  );
+  assert.equal(code, 0);
+  assert.deepEqual(
+    calls.map((c) => c.job),
+    JOBS_WITHOUT_NETWORK,
+  );
+  assert.deepEqual(callFor(calls, 'pr-metadata').args.slice(1), ['--range', `${BASE_SHA}..${HEAD_SHA}`]);
+  assert.deepEqual(headOf(callFor(calls, 'features-diff')), { ref: FEATURE_BRANCH, sha: HEAD_SHA });
+});
+
+test('REQ-DLV-013 --range with zero or two separators or an empty side exits 2 with the --range usage message', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const ranges = [
+    'synthetic-base',
+    'synthetic-base...synthetic-mid...synthetic-head',
+    'synthetic-base..synthetic-mid..synthetic-head',
+    'synthetic-base..synthetic-mid...synthetic-head',
+    '...synthetic-head',
+    'synthetic-base..',
+  ];
+  for (const range of ranges) {
+    const r = spawnSync(process.execPath, [PREFLIGHT_SCRIPT, '--body-file', bodyFile, '--title', TITLE, '--root', root, '--range', range], {
+      cwd: root,
+      env: cleanEnv(),
+      encoding: 'utf8',
+    });
+    assert.equal(r.error, undefined, `${range}: pr:preflight did not run`);
+    assert.equal(r.status, 2, `${range}: ${r.stdout}${r.stderr}`);
+    assert.ok(r.stderr.includes(RANGE_USAGE), `${range}: stderr names the --range form: ${r.stderr}`);
+  }
+});
+
+test('REQ-DLV-013 an advisory job that exits non-zero without NON-BLOCKING adds an exited line and its prefixed lines to stderr, and the run passes', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const crashed = fakeRunner({
+    'pr-size': { status: 3, stdout: 'ci:pr-size: synthetic partial output\n', stderr: 'ci:pr-size: internal error: synthetic failure\n' },
+  });
+  const r1 = runPreflight(options(root, bodyFile), deps(crashed.run));
+  assert.equal(r1.code, 0, r1.stderr);
+  assert.deepEqual(nonBlankLines(r1.stdout), [PASS_LINE]);
+  const lines = nonBlankLines(r1.stderr);
+  for (const expected of [
+    '[pr-size] advisory job exited 3',
+    '[pr-size] ci:pr-size: internal error: synthetic failure',
+    '[pr-size] ci:pr-size: synthetic partial output',
+  ]) {
+    assert.ok(lines.includes(expected), `stderr holds "${expected}": ${r1.stderr}`);
+  }
+
+  const quiet = fakeRunner({ 'pr-size': { status: 0, stdout: 'ci:pr-size: 12 changed lines\n', stderr: '' } });
+  const r2 = runPreflight(options(root, bodyFile), deps(quiet.run));
+  assert.equal(r2.code, 0);
+  assert.equal(r2.stderr, '', 'an advisory job that exits 0 without NON-BLOCKING adds nothing');
+});
+
+test('REQ-DLV-013 GH_TOKEN and GITHUB_TOKEN keys in any letter case reach only dependency-gate', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  const env: NodeJS.ProcessEnv = {
+    PATH: process.env.PATH ?? '',
+    gh_token: 'synthetic-lower-gh-token-value',
+    Github_Token: 'synthetic-mixed-github-token-value',
+    VIEWSESH_PREFLIGHT_PROBE: 'kept',
+  };
+  runPreflight(options(root, bodyFile, { network: true }), deps(run, MAIN_REFS, env));
+  assert.equal(calls.length, 10, `expected ten runs; runs: ${calls.map((c) => c.job).join(', ') || 'none'}`);
+  for (const call of calls) {
+    assert.equal(call.env.VIEWSESH_PREFLIGHT_PROBE, 'kept', `${call.job} gets the caller env`);
+    const tokenKeys = Object.keys(call.env).filter((k) => ['GH_TOKEN', 'GITHUB_TOKEN'].includes(k.toUpperCase()));
+    if (call.job === 'dependency-gate') {
+      assert.equal(call.env.gh_token, 'synthetic-lower-gh-token-value');
+      assert.equal(call.env.Github_Token, 'synthetic-mixed-github-token-value');
+    } else {
+      assert.deepEqual(tokenKeys, [], `${call.job} gets no token key in any letter case`);
+    }
+  }
 });
 
 // REQ-DLV-014: parity with .github/workflows/pr.yml.
@@ -550,6 +676,42 @@ test('REQ-DLV-014 the pr-ok aggregate job is ignored', () => {
   // A step appended to the last job, pr-ok, then a new job: only the new job is a finding.
   const prOkStep = ['      - name: Extra aggregate step', '        run: npm run ci:pr-ok-extra', ''].join('\n');
   assert.deepEqual(checkParity(REPO_ROOT, prYml() + prOkStep + EXTRA_JOB), [EXTRA_FINDING]);
+});
+
+/** The contract 9.6 finding for a pr.yml line holding `npm run` that pr:preflight cannot parse. */
+function unparsableFinding(job: string, line: string): string {
+  return `REQ-DLV-014: pr.yml job "${job}" runs "${line}", which pr:preflight cannot parse; write it as "npm run <script> -- <args>"`;
+}
+
+/** A pr.yml job with one step whose run text is `runLines` (a one-line `run:` or a block). */
+function jobWithRun(job: string, runLines: string[]): string {
+  return [`  ${job}:`, `    name: ${job}`, '    runs-on: ubuntu-26.04', '    steps:', `      - name: ${job} step`, ...runLines, ''].join('\n');
+}
+
+test('REQ-DLV-014 a run line holding npm run in another form than npm run <script> -- <args> is one finding naming the job', () => {
+  const flags = 'npm run ci:pr-extra --range "$BASE_SHA..$HEAD_SHA"';
+  const chained = 'npm ci && npm run ci:pr-chained';
+  const text = prYml() + jobWithRun('pr-extra', [`        run: ${flags}`]) + jobWithRun('pr-chained', [`        run: ${chained}`]);
+  const findings = checkParity(REPO_ROOT, text);
+  assert.equal(findings.length, 2, `findings: ${JSON.stringify(findings)}`);
+  // The quoted line is the trimmed pr.yml line, read as written with or without its "run:" key.
+  for (const [i, job, command] of [
+    [0, 'pr-extra', flags],
+    [1, 'pr-chained', chained],
+  ] as const) {
+    const finding = findings[i] ?? '';
+    assert.ok([unparsableFinding(job, `run: ${command}`), unparsableFinding(job, command)].includes(finding), `finding ${i}: ${finding}`);
+  }
+});
+
+test('REQ-DLV-014 an npm run line inside a run block that pr:preflight cannot parse is one finding naming the job', () => {
+  const literal = 'npm run ci:pr-block --range "$BASE_SHA..$HEAD_SHA"';
+  const folded = 'npm ci && npm run ci:pr-folded';
+  const text =
+    prYml() +
+    jobWithRun('pr-block', ['        run: |', '          echo "synthetic block step"', `          ${literal}`]) +
+    jobWithRun('pr-folded', ['        run: >', `          ${folded}`]);
+  assert.deepEqual(checkParity(REPO_ROOT, text), [unparsableFinding('pr-block', literal), unparsableFinding('pr-folded', folded)]);
 });
 
 test('REQ-DLV-014 main --check-parity prints the clean line and exits 0', () => {
