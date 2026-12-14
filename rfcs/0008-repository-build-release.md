@@ -53,7 +53,10 @@ Versions:
   tagged `[environment]` (RFC-0000 "Proof tags"), its environment test
   tracked by issue #276. Numbered v1.26 because mission 65ce-29's v1.25
   reached `main` first. On doc re-review, REQ-BLD-217's exit-3 action
-  reads as one clause, as REQ-BLD-216's does.
+  reads as one clause, as REQ-BLD-216's does. Doc review
+  65ce-31-e-1b-docrev-rfc8, no requirement's meaning changed: REQ-BLD-215
+  reorders a phrase so the state file, not the OS temporary directory, is
+  what is named for the repository's root.
 - v1.25 (2026-12-14, mission 65ce-29-environment-proof-tag; by pull
   request, D7141-056): D65ce-039 (the commander, RFI 65ce-19: "19) yes as
   suggested, decision"; recorded by mission 65ce-28) and
@@ -985,7 +988,7 @@ add the attestation-directory check to the same step (D65ce-051). Design,
 | REQ-BLD-212 | When a process that loaded the test-isolation module exits, the module shall remove the temporary home it created; if the removal fails, then it shall print the directory, the error and the action to remove the directory by hand on stderr, and leave the exit code unchanged (D40ff-008). [example] |
 | REQ-BLD-213 | While a test runs under the test-isolation module started with the variables a git hook exports (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`) naming another repository, a file the test writes under the common git directory of its own temporary repository, resolved with `git rev-parse --git-common-dir`, shall land in that temporary repository and leave the other repository's git directory unchanged (note 65ce-16, defect 2). [example] [environment] |
 | REQ-BLD-214 | `npm run check` shall run `npm run check:leaks -- --before` as its first step and `npm run check:leaks -- --after` as its last step. [example] |
-| REQ-BLD-215 | When `check:leaks -- --before` runs, it shall record, in a state file under the OS temporary directory named for the repository's root, every path that exists in the watched places of Design, "Test isolation and the leak check". [example] |
+| REQ-BLD-215 | When `check:leaks -- --before` runs, it shall record, in a state file named for the repository's root under the OS temporary directory, every path that exists in the watched places of Design, "Test isolation and the leak check". [example] |
 | REQ-BLD-216 | If `check:leaks -- --after` finds a path in a watched place that its `--before` state does not hold, then it shall exit 1 naming each added path, and print the action: find the writer by running the suspect test files one at a time with `node --import ./tools/repo-check/src/test-isolation.ts --test <file>` between `--before` and `--after`, remove the file once it is known to hold no real state, and re-run `npm run check` when a harness session or another program wrote it during the run; a `<UUID>.json` file added to `<git-common-dir>/agent-attestation/` under a UUID that is no test pattern (RFC-0005 REQ-HRN-306) shall be reported as a session started during the run, without failing (D65ce-043, D40ff-008). [example] |
 | REQ-BLD-217 | If `check:leaks -- --after` finds no readable state file recorded for the same repository root, then it shall exit 2 naming the state file and the action to run `npm run check`, or `--before` first; if git or the file system fails while either mode reads a watched place, then it shall exit 3 naming the path, the error and the action: make the path readable and the state directory writable, then run `npm run check` again (D40ff-008). [example] |
 | REQ-BLD-218 | If `check:leaks -- --after` finds an added path that matches an entry of the named exclusion list of Design, "Test isolation and the leak check", then it shall report the path with the entry's ID and pass on it; the list shall hold only files that programs outside the run write to viewsesh's directories, each entry with its reason and marked temporary with the issue that removes it (D65ce-043; the Session Commander's rulings of 2026-12-14, review after; issue #253). [example] |
@@ -1772,7 +1775,7 @@ entry's ID, and the check passes.
 | `LEAK-X1` | a file in a `logs/` directory named as a product log, `viewsesh-<YYYY-MM-DD>-<main, utility or cli>-<pid>[-<n>].jsonl` (RFC-0013) | every run of the viewsesh app or CLI, the developer's own included, writes one | temporary: removed, or replaced by attribution to the run, by issue #253 |
 | `LEAK-X2` | a file in `work/viewsesh-sqlite-work-<id>/` | the core's SQLite parse worker copies a source there while it runs and removes the directory when it ends (RFC-0013's cache `work/`) | temporary: as `LEAK-X1`, issue #253 |
 
-Both entries exempt the very leak class this check exists for, so a run
+Both entries exempt the leak class this check exists for, so a run
 whose own isolation broke would pass unseen while they stand. They stay
 only until every active branch has merged the test-isolation module, or
 until the check can attribute each file to the run: a file's writer would

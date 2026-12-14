@@ -532,7 +532,7 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-291 | When an agent session starts, the `session-context` hook shall also print each profile's ID, path and read-in-full total, as `docs/engineering/context-profiles.md` gives them, within REQ-HRN-290's 15,000 characters (D65ce-011). [example] |
 | REQ-HRN-292 | When a top-level agent session starts in a repository containing `package-lock.json`, `session-context` shall verify `node_modules/` presence and compare `package-lock.json` against `node_modules/.package-lock.json` in under 10 ms (ignoring the root `""` entry and uninstalled optional platform entries in `package-lock.json`); if `node_modules/` or `node_modules/.package-lock.json` is missing, unreadable or stale relative to `package-lock.json`, then `session-context` shall emit one factual status line naming the condition and directing the agent to run `npm ci` (staying within REQ-HRN-290's 15,000-character cap and REQ-HRN-056's facts-only rule, and emitting no dependency status line when dependencies match or `package-lock.json` is absent; on an unexpected I/O error the hook reports a sanitized stderr message and fails open per REQ-HRN-012 and REQ-HRN-044) (D717a-019, D65ce-011, D40ff-008). [example] |
 | REQ-HRN-306 | If, when `npm run check:leaks -- --after` runs (RFC-0008 REQ-BLD-216), `<git-common-dir>/agent-attestation/` holds a file, other than a macOS `.DS_Store` or `._*` file (D65ce-036), whose name is not a lowercase RFC 9562 UUID followed by `.json`, or whose UUID is a test pattern (its first group `00000000`), then the check shall exit 1 naming each such file with the command that removes it, for the session commander to run at once after checking that the file holds no live session's values (note 65ce-22, P3; D65ce-051, D40ff-008). [example] |
-| REQ-HRN-307 | When `npm run check:leaks -- --after` runs, it shall report as information the `<UUID>.json` files in `<git-common-dir>/agent-attestation/` last modified more than 30 days before, with their count and the names of up to ten, without changing its exit status and without deleting any of them (note 65ce-22, P3; D65ce-051). [example] |
+| REQ-HRN-307 | When `npm run check:leaks -- --after` runs, it shall report as information the `<UUID>.json` files in `<git-common-dir>/agent-attestation/` last modified more than 30 days before the run, with their count and the names of up to ten, without changing its exit status and without deleting any of them (note 65ce-22, P3; D65ce-051). [example] |
 
 ## Design
 
@@ -1330,9 +1330,10 @@ match or `package-lock.json` is absent, it emits no dependency line.
 Each file `session-context` writes for a real session is
 `agent-attestation/<UUID>.json`, named by its harness session ID. The last
 step of `npm run check`, RFC-0008's `check:leaks -- --after`, fails on any
-other name there and on a test-pattern UUID (`00000000-...`), naming each
-file with the command that removes it (REQ-HRN-306). Every such file found
-so far came from a probe, a test or a retired hook (note
+other name there, macOS metadata files aside (D65ce-036), and on a
+test-pattern UUID (`00000000-...`), naming each file with the command that
+removes it (REQ-HRN-306). Every such file found so far came from a probe, a
+test or a retired hook (note
 [65ce-22](../docs/research/65ce-22-attestation-leaks.md), sections 3 and
 4), so the session commander removes it at once, after checking that it
 holds no live session's values. The same step reports session files older
