@@ -712,6 +712,34 @@
       "tests": ["tools/ci/test/merge.test.ts", "tools/repo-check/test/workflows.test.ts"]
     },
     {
+      "id": "F-BLD-180",
+      "title": "macOS metadata files ignored by git, npm, CI, the fixture generators and the lint, format and test commands (RFC-0008, D65ce-036)",
+      "requirements": ["REQ-BLD-180", "REQ-BLD-181", "REQ-BLD-182", "REQ-BLD-183", "REQ-BLD-185"],
+      "status": "passing",
+      "note": "The product's folder ingest is RFC-0003's (D65ce-037); the repository-tool walkers are F-BLD-184.",
+      "tests": [
+        "tools/repo-check/test/macos-metadata.test.ts",
+        "tools/repo-check/test/integration/npm-pack-metadata.test.ts",
+        "tools/repo-check/test/integration/macos-metadata-commands.test.ts",
+        "fixtures/synthetic/generators/test/macos-metadata.test.ts"
+      ]
+    },
+    {
+      "id": "F-BLD-184",
+      "title": "Repository-tool directory walkers skip macOS metadata files (RFC-0008, D65ce-036)",
+      "requirements": ["REQ-BLD-184"],
+      "status": "failing",
+      "note": "Failing until the last two walkers skip metadata files with their REQ-BLD-184 tests (target v0.1, D717a-005): tools/repo-check/src/tool-pins.ts collectYamlFiles (mission 65ce-23, after 65ce-27's Forge PR merges, Session Commander ruling 2026-12-14) and tools/repo-check/src/workflows.ts workflowFiles (mission 65ce-24). Every other walker passes the tests listed here.",
+      "tests": [
+        "tools/repo-check/test/macos-metadata.test.ts",
+        "tools/md-lint/test/macos-metadata.test.ts",
+        "tools/trace/test/macos-metadata.test.ts",
+        "tools/ci/test/macos-metadata.test.ts",
+        "tools/agent-sync/test/macos-metadata.test.ts",
+        "tools/harness-eval/test/macos-metadata.test.ts"
+      ]
+    },
+    {
       "id": "F-UI-001",
       "title": "Ingest and library: dropping folders, progress, library list, workspace boundary and storage (RFC-0001)",
       "requirements": [

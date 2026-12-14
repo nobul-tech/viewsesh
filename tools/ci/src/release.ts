@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
 
 export type CheckOutcome = { ok: boolean; errors: string[] };
 export type TagValidationOptions = { tag: string; repoRoot: string; ref?: string };
@@ -37,7 +38,9 @@ const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const stat = (p: string, k: 'isFile' | 'isDirectory'): boolean => fs.existsSync(p) && fs.statSync(p)[k]();
 const sha256 = (p: string): string => createHash('sha256').update(fs.readFileSync(p)).digest('hex');
-const listFiles = (dir: string, skip = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isFile() && d.name !== skip ? [d.name] : []));
+// macOS metadata files are never release assets (RFC-0008 REQ-BLD-184, D65ce-036).
+const listFiles = (dir: string, skip = '') =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isFile() && d.name !== skip && !isMacosMetadata(d.name) ? [d.name] : []));
 const writeOut = (p: string, d: string): number => {
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, d, 'utf8');
