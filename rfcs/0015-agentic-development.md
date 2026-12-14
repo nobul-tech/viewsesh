@@ -15,12 +15,14 @@ Versions:
   65ce-11). REQ-PRC-018 is superseded by RFC-0016 REQ-DLV-040, which
   replaces it together with REQ-DLV-041 to 044 (D65ce-031); its Test plan
   row marks the supersession. "Boundaries with other RFCs" gains an
-  RFC-0016 row, and this RFC's row hands the pull request body grammar, the
-  merge path and the worktree and branch lifecycle to RFC-0016. "Pull
-  request metadata and bot exemptions" links RFC-0016's pull request
-  contract for the body grammar and RFC-0007 REQ-HRN-104 as the one
-  `Depends on:` and `Agent-Session:` grammar, keeping REQ-PRC-001 to 005 as
-  frozen rows and keeping the bot exemptions. "Review matrix and compliance
+  RFC-0016 row, and this RFC's row hands the pull request body's headings
+  and sections, the merge path and the worktree and branch lifecycle to
+  RFC-0016. "Pull request metadata and bot exemptions" links RFC-0007
+  REQ-HRN-104 for the grammar of the `Depends on:` and `Agent-Session:`
+  fields (REQ-PRC-001, REQ-PRC-002) and RFC-0016's pull request contract for
+  the body's headings and sections (REQ-PRC-003, REQ-PRC-005), keeping
+  REQ-PRC-001 to 005 as frozen rows and keeping the bot exemptions (design
+  review round 1, NB7). "Review matrix and compliance
   verification" records verdicts in the body before opening and links
   RFC-0016 "Merging" for the merge path; "Delegation, worktrees, progress
   and handoff" links RFC-0016's worktree and branch lifecycle and counts a
@@ -240,8 +242,8 @@ home (P17):
 | [RFC-0007](0007-agent-attestation.md) | Commit and squash trailers (`Assisted-by`, `Agent-Session`, `Agent-Attestation`, `Signed-off-by`), DCO rules, `attest squash-body`, `attest check-commit` and multi-paragraph squash verification |
 | [RFC-0008](0008-repository-build-release.md) | Repository layout, workspaces, toolchain pins, CI workflows (`ci.yml`, `pr.yml`, `platforms.yml`, `merge.yml`, `gates.yml`), `red-first`, `test-integrity`, `features-diff`, `mutation`, `dependency-gate`, rulesets and releases |
 | [RFC-0014](0014-harness-evaluation.md) | Deterministic, live-loading and behavioural harness evaluation tiers, schedules, outcome issues and harness reviews |
-| This RFC (`RFC-0015`) | Binding engineering workflow rules: PR provenance and metadata requirements (REQ-PRC-001 to 005, frozen rows whose exact grammar RFC-0016 holds), risk tiers and PR size guidelines, review and compliance verification gates, actionable failure conditions, oracle discipline, delegation and parallel file ownership, progress logging and handoffs |
-| [RFC-0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle: the pull request body grammar ([pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract)), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle (superseding REQ-PRC-018), scheduled maintenance, decision rollout, gate modes and the automated API review |
+| This RFC (`RFC-0015`) | Binding engineering workflow rules: PR provenance and metadata requirements (REQ-PRC-001 to 005, frozen rows; RFC-0007 REQ-HRN-104 holds the grammar of the `Depends on:` and `Agent-Session:` fields and RFC-0016 the body's headings and sections), risk tiers and PR size guidelines, review and compliance verification gates, actionable failure conditions, oracle discipline, delegation and parallel file ownership, progress logging and handoffs |
+| [RFC-0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle: the pull request body's headings and sections ([pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract)), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle (superseding REQ-PRC-018), scheduled maintenance, decision rollout, gate modes and the automated API review |
 | [agentic-development.md](../docs/engineering/agentic-development.md) | Non-authoritative reference material: suggestions, rationale, candidate tools and backlog ideas (D40ff-006) |
 
 ### Pull request metadata and bot exemptions
@@ -254,10 +256,12 @@ contract scripts `npm run ci:pr-metadata` and `npm run ci:pr-size`
 (REQ-BLD-030), so editing a PR body re-triggers them immediately.
 
 [RFC-0016, "Pull request contract"](0016-change-delivery-lifecycle.md#pull-request-contract)
-holds the exact body grammar these checks read: the section headings and
-what each section holds, the review verdict lines, the template and the
-order of reviews, pre-flight and opening. REQ-PRC-001 to 005 stay as frozen
-rows (D7141-041), and RFC-0016 states the grammar they check.
+holds the body's headings and sections these checks read (REQ-PRC-003,
+REQ-PRC-005): what each section holds, the review verdict lines, the
+template and the order of reviews, pre-flight and opening. RFC-0007
+REQ-HRN-104 holds the grammar of the two fields `Depends on:` and
+`Agent-Session:` (REQ-PRC-001, REQ-PRC-002; next bullet). REQ-PRC-001 to
+005 stay as frozen rows (D7141-041).
 
 - **`Depends on:` and `Agent-Session:` (REQ-PRC-001, REQ-PRC-002):** one
   grammar, RFC-0007 REQ-HRN-104 (Design,

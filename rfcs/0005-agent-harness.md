@@ -20,10 +20,16 @@ Versions:
     ("Harness permissions and allow rules", Layout, Test plan).
   - Hooks: the table gains the planned pull-request hook of RFC-0016
     REQ-DLV-020 to 023.
-  - "Gate decisions": links RFC-0016's due date, reach check and one-PR
-    move (REQ-DLV-061, 062) and records that D65ce-029 (recorded by
-    mission 65ce-11) moved `test-first` to `enforce` by the commander's
-    word, overriding the evidence default.
+  - Supersedes REQ-HRN-264 with REQ-HRN-081, which opens
+    `Gate decision due: <gate>` at the `decide-after` threshold or the
+    `decide-by` date, whichever comes first, and REQ-HRN-262 with
+    REQ-HRN-082, which also requires `decide-by` for every observe gate
+    (RFC-0016 REQ-DLV-061; design review 65ce-12-1-4, round 1).
+  - "Gate decisions": the `gate-modes.json` example and text gain
+    `decide-by`; links RFC-0016's due date, reach check and one-PR move
+    (REQ-DLV-061, 062) and records that D65ce-029 (recorded by mission
+    65ce-11) moved `test-first` to `enforce` by the commander's word,
+    overriding the evidence default. Layout and Test plan follow.
   - Skills: the table gains `pr-ship`, rewritten around
     `npm run pr:preflight` (D65ce-023, recorded by mission 65ce-11) and
     governed by RFC-0016.
@@ -477,9 +483,11 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-259 | If an RFC lacks a part that Design, "RFC summary" requires for its entry, then `npm run agents:sync` shall fail and name the RFC and the part. [example] |
 | REQ-HRN-260 | If an entry of `docs/engineering/rfc-summary.md` is longer than 3,500 characters, or the whole file longer than 40,000, then `npm run agents:sync` shall fail and print the size of each entry. [example] |
 | REQ-HRN-261 | `agents/rules/` shall hold the area rule `rfcs.md`, whose `paths` is `rfcs/**` and whose `read-first` and invariants are those Design, "Area rules" gives it. [example] |
-| REQ-HRN-262 | If a gate of `agents/gate-modes.json` (`test-first`, `mutation`) whose mode is `observe` lacks, under `decisions`, a `since` that names a commit on `main` or a `decide-after` that names one trigger of Design, "Gate decisions" with a positive count, then `npm run agents:sync` shall fail and name the gate. [example] |
+| REQ-HRN-262 | Superseded by REQ-HRN-082 (v1.17). If a gate of `agents/gate-modes.json` (`test-first`, `mutation`) whose mode is `observe` lacks, under `decisions`, a `since` that names a commit on `main` or a `decide-after` that names one trigger of Design, "Gate decisions" with a positive count, then `npm run agents:sync` shall fail and name the gate. [example] |
 | REQ-HRN-263 | `npm run gates:review` shall count, for each gate whose mode is `observe`, the events of its trigger on `main` after its `since` commit (Design, "Gate decisions"), and print each gate's count and threshold. [example] |
-| REQ-HRN-264 | When a gate's count reaches its `decide-after` threshold, `npm run gates:review -- --issues` shall open an issue titled `Gate decision due: <gate>`, or comment on the open issue with that title, whose body names the count, the commits or runs counted, the predetermined action, the owner and the due date seven days after the issue opened; below the threshold, it shall open and comment on none. [example] |
+| REQ-HRN-264 | Superseded by REQ-HRN-081 (v1.17). When a gate's count reaches its `decide-after` threshold, `npm run gates:review -- --issues` shall open an issue titled `Gate decision due: <gate>`, or comment on the open issue with that title, whose body names the count, the commits or runs counted, the predetermined action, the owner and the due date seven days after the issue opened; below the threshold, it shall open and comment on none. [example] |
+| REQ-HRN-081 | When a gate's count reaches its `decide-after` threshold or the date in its `decisions.<gate>.decide-by` field (`YYYY-MM-DD`, UTC) arrives, whichever comes first, `npm run gates:review -- --issues` shall open an issue titled `Gate decision due: <gate>`, or comment on the open issue with that title, whose body names the count, the commits or runs counted, the `decide-by` date, the predetermined action, the owner and the due date seven days after the issue opened; below the threshold and before the date, it shall open and comment on none; if it cannot read a gate's entry or a GitHub API call fails, then it shall exit non-zero, name the gate and the failed step, and direct the operator to fix the entry or rerun `npm run gates:review -- --issues`, so the `gate-review` run shows the cause. Target v0.0. ([RFC-0016](0016-change-delivery-lifecycle.md) REQ-DLV-061; D65ce-029, D40ff-008) [example] |
+| REQ-HRN-082 | If a gate of `agents/gate-modes.json` (such as `test-first` and `mutation`) whose mode is `observe` lacks, under `decisions`, a `since` that names a commit on `main`, a `decide-after` that names one trigger of Design, "Gate decisions" with a positive count, or a `decide-by` that is a valid `YYYY-MM-DD` date, then `npm run agents:sync` shall fail, name the gate and each missing or invalid field, and direct the author to add it to `agents/gate-modes.json`. Target v0.0. ([RFC-0016](0016-change-delivery-lifecycle.md) REQ-DLV-061; D65ce-029, D40ff-008) [example] |
 | REQ-HRN-265 | If the root `AGENTS.md`, the root `CLAUDE.md` or `docs/design-principles.md` holds more than one version entry (a paragraph that starts `v<major>.<minor>`), or `docs/design-principles.md` does not link `docs/design-principles-history.md`, then `npm run agents:sync -- --check` shall fail and name the file. [example] |
 | REQ-HRN-266 | If a change touches `agents/prompts/`, `agents/rules/`, `agents/skills/`, `agents/profiles/`, `agents/hard-rules.json`, `agents/gate-modes.json` or `REVIEW.md`, then the code reviewer shall name each such file in its verdict block's `NON-BLOCKING` line as a rules change reviewed with the base copy. [example] |
 | REQ-HRN-267 | When a change touches `agents/profiles/code-reviewer.md`, the code reviewer that reviews it shall run with that profile as it stands at the change's base commit. [example] |
@@ -525,7 +533,7 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | `agents/profiles/*.md` | Source of the context profiles (REQ-HRN-250) | yes |
 | `agents/hard-rules.json` | The ID and check of each hard rule of the root `AGENTS.md` (REQ-HRN-051) | yes |
 | `agents/skills/<name>/` | Source of project skills (REQ-HRN-058, 284) | yes |
-| `agents/gate-modes.json` | The mode, `observe` or `enforce`, of the `test-first` hook (REQ-HRN-062) and of RFC-0008's `mutation` job, and each gate's decision trigger (REQ-HRN-262) | yes |
+| `agents/gate-modes.json` | The mode, `observe` or `enforce`, of the `test-first` hook (REQ-HRN-062) and of RFC-0008's `mutation` job, and each gate's decision trigger and due date (REQ-HRN-082) | yes |
 | `agents/deny-examples.json` | Calls each credential deny rule denies and allows and each checked-in `permissions.allow` rule allows ([RFC-0014](0014-harness-evaluation.md) REQ-HRN-202) | yes |
 | `agents/instructions-allow.json` | Allowed exceptions to `lint:instructions`, each with a reason (REQ-HRN-067) | yes |
 | `agents/prompts/*.md` | Saved prompts: `doc-reviewer.md`, `code-reviewer.md`, `compliance-verifier.md`, `rfc-writer.md` (D40ff-010, REQ-HRN-284) | yes |
@@ -539,7 +547,7 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | `.claude/workflows/doc-review.js` | Runs the doc reviewer over many files in parallel | yes |
 | `tools/agent-hooks/` | Hook implementations and tests | yes |
 | `tools/agent-sync/` | Generator and tests | yes |
-| `tools/agent-gates/` | `npm run gates:review` and its tests (REQ-HRN-263, 264) | yes |
+| `tools/agent-gates/` | `npm run gates:review` and its tests (REQ-HRN-263, 081) | yes |
 | `tools/md-lint/` | markdownlint wrapper, `lint:dupes`, `lint:instructions` and the PR-body review check | yes |
 | `tools/harness-eval/` | The evaluation tiers and their cases ([RFC-0014](0014-harness-evaluation.md)) | yes |
 | `.guard-allow` | Corpus guard exceptions, each with a reason (REQ-HRN-038) | yes |
@@ -1131,9 +1139,11 @@ limit of about 25,000 tokens ([RFC-0014](0014-harness-evaluation.md),
 ### Gate decisions
 
 A gate that starts in observe mode enforces only by a later decision
-(D7141-139). Each gate has a trigger that makes the decision due, so its
-observe-mode evidence is read and acted on (D7141-152).
-`agents/gate-modes.json` holds:
+(D7141-139). Each gate has a trigger that makes the decision due, and a
+date by which it falls due whatever the count, so its observe-mode
+evidence is read and acted on (D7141-152;
+[RFC-0016, "Gate modes"](0016-change-delivery-lifecycle.md#gate-modes),
+REQ-DLV-061). `agents/gate-modes.json` holds:
 
 ```json
 {
@@ -1142,11 +1152,13 @@ observe-mode evidence is read and acted on (D7141-152).
   "decisions": {
     "test-first": {
       "since": "<commit on main>",
-      "decide-after": { "feature-prs": 10 }
+      "decide-after": { "feature-prs": 10 },
+      "decide-by": "<YYYY-MM-DD>"
     },
     "mutation": {
       "since": "<commit on main>",
-      "decide-after": { "nightly-runs": 14 }
+      "decide-after": { "nightly-runs": 14 },
+      "decide-by": "<YYYY-MM-DD>"
     }
   }
 }
@@ -1155,29 +1167,31 @@ observe-mode evidence is read and acted on (D7141-152).
 Each gate's mode stays the string value of its key, as REQ-HRN-062 and
 RFC-0008 REQ-BLD-101 read it. `since` names the commit on `main` after
 which events count; the pull request that sets a gate's mode or trigger
-sets `since` to its base commit. Only a gate in observe mode needs the
-two fields (REQ-HRN-262); CI checks out with full history, so
-`agents:sync -- --check` tests with `git merge-base --is-ancestor` that
-`since` is on `main`.
+sets `since` to its base commit and `decide-by` to a UTC date. Only a gate
+in observe mode needs the three fields (REQ-HRN-082, superseding
+REQ-HRN-262); CI checks out with full history, so `agents:sync -- --check`
+tests with `git merge-base --is-ancestor` that `since` is on `main`.
 
 | Trigger | Counts | Gate |
 | --------- | -------- | ------ |
 | `feature-prs` | first-parent commits on `main` after `since` whose subject starts `feat:`, one per squash-merged pull request (D7141-103) | `test-first`: ten (D7141-139) |
 | `nightly-runs` | completed runs of `platforms.yml`'s `mutation-full` job on `main` after `since`, none before its tool is approved | `mutation`: fourteen, the session commander's reading of D7141-139's "nightly baseline", review after ([RFC-0008](0008-repository-build-release.md) holds its job) |
 
-`npm run gates:review` (REQ-HRN-263, 264) counts each observe-mode gate
-and prints its count and threshold. RFC-0008's weekly `gates.yml` runs it
-with `--issues`: when a count reaches its threshold, it opens
-`Gate decision due: <gate>`, or comments on the open issue, listing the
-commits or runs counted and stating:
+`npm run gates:review` (REQ-HRN-263, 081, superseding 264) counts each
+observe-mode gate and prints its count, threshold and `decide-by` date.
+RFC-0008's weekly `gates.yml` runs it with `--issues`: when a count
+reaches its threshold or the `decide-by` date arrives, whichever comes
+first, it opens `Gate decision due: <gate>`, or comments on the open
+issue, listing the commits or runs counted and stating:
 
 - **Action**: in one pull request, record the decision in
   `docs/decisions.md` and set the gate in `agents/gate-modes.json`:
-  `enforce`, or `observe` with a new `since` and `decide-after` and the
-  reason; when the evidence leaves the choice open, ask the commander by
-  RFI. That pull request closes the issue ("Closes #n"), since a moved
-  `since` drops the count below the threshold and `gates:review` leaves
-  the issue alone from then on.
+  `enforce`, or `observe` with a new `since`, `decide-after` and
+  `decide-by` and the reason; when the evidence leaves the choice open, ask
+  the commander by RFI. That pull request closes the issue ("Closes #n"),
+  since a moved `since` drops the count below the threshold, a later
+  `decide-by` moves the date, and `gates:review` leaves the issue alone
+  from then on.
 - **Owner**: the session commander, the agent that leads the next session
   in the repository, review after; `session-context` reports the open
   issue ([RFC-0014](0014-harness-evaluation.md)).
@@ -1198,11 +1212,11 @@ is `observe` with a new trigger that counts only pull requests carrying
 it. RFC-0008 gives the mutation gate's evidence and default.
 
 [RFC-0016, "Gate modes"](0016-change-delivery-lifecycle.md#gate-modes)
-(REQ-DLV-061, 062) adds to this mechanism: a decision due date beside each
-evidence threshold, the `Gate decision due` issue when either is reached,
-the move to `enforce` as one pull request that changes the mode and cites
-its decision, and the reach check that the gate sees the writes it
-governs in every harness and working directory before that move. D65ce-029
+(REQ-DLV-061, 062) adds to this mechanism the `decide-by` date (held here
+by REQ-HRN-081 and 082), the move to `enforce` as one pull request that
+changes the mode and cites its decision, the reach check that the gate
+sees the writes it governs in every harness and working directory before
+that move, and the overdue rule. D65ce-029
 moved `test-first` to `enforce` by the commander's word, overriding the
 owner's evidence default above (D7141-139); mission 65ce-17 changes
 `agents/gate-modes.json` and builds `gates.yml`.
@@ -1844,6 +1858,11 @@ missions of RFC-0016, "Changes other documents need"):
   65ce-12-5).
 - `agents/skills/pr-ship/SKILL.md`: rewritten around
   `npm run pr:preflight` (D65ce-023, mission 65ce-12-6).
+- `agents/gate-modes.json`, `tools/agent-gates/`, `tools/agent-sync/` and
+  their tests (mission 65ce-17): `decide-by` for every observe gate, the
+  date trigger in `gates:review`, the `decide-by` check in `agents:sync`,
+  and the gates tests renamed from REQ-HRN-262 and 264 to REQ-HRN-082 and
+  081.
 - `docs/engineering/context-profiles.md`, `docs/engineering/rfc-summary.md`
   and `docs/traceability.md`: regenerated.
 
@@ -1988,8 +2007,8 @@ fulfils is proved by its behavioural cases.
 | Unit: `session-context` with a generated `context-profiles.md` prints each profile's ID, path and total, and its whole output stays under 15,000 characters | REQ-HRN-291 |
 | Unit: the generated `code-reviewer` and `doc-reviewer` subagents across all supported harnesses (`.claude/agents/`, `.cursor/agents/` and, alongside REQ-HRN-271, `.agents/agents/`) hold the saved prompt, then the profile body, matching their snapshots; omitting a profile body fails `agents:sync -- --check`, naming the file and directing `npm run agents:sync` | REQ-HRN-283 |
 | Unit over generated RFC trees: `rfc-summary.md` matches its snapshot, entries in number order with every field, ranges joined, the first eight question sentences cut at 160 characters and the count of all, links both ways; an RFC lacking its title line, status line or Summary fails, named with the part; one with no versions or questions shows "unversioned" and none; a 3,501-character entry and a 40,001-character file each fail, with each entry's size, and entries at the caps pass | REQ-HRN-258 to 260 |
-| Unit: a `gate-modes.json` whose gate lacks `since` or `decide-after`, names an unknown trigger, a zero count, or a commit not on `main` fails, named; the file of "Gate decisions" passes, and a gate in `enforce` mode without `since` or `decide-after` passes | REQ-HRN-262 |
-| Integration over throwaway repositories, with a recorded GitHub API: `feat:` first-parent commits after `since` count and `fix:` and `docs:` ones do not; only completed `mutation-full` runs on `main` count; a gate in `enforce` is skipped; at the threshold, `--issues` opens one issue with the count, the commits or runs, the action, the owner and a due date seven days on, and comments while it is open; below the threshold it opens and comments on none; without `--issues` it only prints | REQ-HRN-263, 264 |
+| Unit: a `gate-modes.json` whose observe gate lacks `since`, `decide-after` or `decide-by`, names an unknown trigger, a zero count, a commit not on `main` or a `decide-by` that is no valid `YYYY-MM-DD` date fails, naming the gate and field; the file of "Gate decisions" passes, and a gate in `enforce` mode without the three fields passes | REQ-HRN-082 (superseding 262) |
+| Integration over throwaway repositories, with a recorded GitHub API: `feat:` first-parent commits after `since` count and `fix:` and `docs:` ones do not; only completed `mutation-full` runs on `main` count; a gate in `enforce` is skipped; at the threshold, or with an injected clock on the `decide-by` date below the threshold, `--issues` opens one issue with the count, the commits or runs, the `decide-by` date, the action, the owner and a due date seven days on, and comments while it is open; below the threshold and before the date it opens and comments on none; an unreadable gate entry or a failing API call exits non-zero naming the gate and step; without `--issues` it only prints | REQ-HRN-263, 081 (superseding 264) |
 | Unit over generated trees: a principles file with two version entries fails, as does one with a single entry and no link to the history file; an `AGENTS.md` or `CLAUDE.md` with two version paragraphs fails, and one with none or one passes; the files of "Always-loaded text" pass | REQ-HRN-265 |
 | Live probes of [RFC-0014](0014-harness-evaluation.md): each profile reaches its kind of agent in Claude Code, Cursor and Antigravity | the Claude Code, Cursor and Antigravity columns of "Context profiles", by RFC-0014's requirements |
 | Unit over generated `agents/` trees: `.agents/rules/design-principles.md` generates with `trigger: always_on`, rewritten root-relative links and body matching `docs/design-principles.md` while leaving `AGENTS.md` unchanged; each rule of `agents/rules/` generates `.agents/rules/<name>.md` with `trigger: model_decision` and its `paths` in `description`, and a source rule missing frontmatter or `paths` fails naming the rule and remediation step; each skill under `agents/skills/` copies to `.agents/skills/<name>/`; `.agents/agents/{doc-reviewer,code-reviewer,compliance-verifier}.md` generate with `model: inherit`, the exact `tools` allowlists of "Antigravity subagents" and matching profile bodies; `.agents/hooks.json` matches its snapshot with separate `"viewsesh-credential-guard"` and `"viewsesh-harness"` blocks, zero `Stop` hooks, `../tools/agent-hooks/src/<hook>.ts --via agy` paths and no POSIX shell syntax | REQ-HRN-268 to 271, 280, 286 |

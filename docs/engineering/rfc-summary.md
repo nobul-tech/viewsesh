@@ -105,7 +105,7 @@ harness.
 
 ## RFC-0004: Threat model
 
-Status: Accepted (2026-12-10, D7141-161) | Version: v1.25 | Size: 61565 chars |
+Status: Accepted (2026-12-10, D7141-161) | Version: v1.25 | Size: 62386 chars |
 Open questions: 2
 
 Requirements: REQ-SEC-150 to 156, 158 to 166
@@ -139,10 +139,10 @@ areas they leave open: the supply chain, and the agents that build viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.17 | Size: 177662 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.17 | Size: 180661 chars |
 Open questions: 11
 
-Requirements: REQ-HRN-001 to 017, 025 to 069, 080, 250 to 292
+Requirements: REQ-HRN-001 to 017, 025 to 069, 080 to 082, 250 to 292
 
 Links out: 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014, 0015, 0016 |
 Linked by: 0004, 0007, 0008, 0014, 0015, 0016
@@ -221,7 +221,7 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.23 | Size: 278140 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.23 | Size: 279716 chars |
 Open questions: 11
 
 Requirements: REQ-BLD-001 to 104, 110 to 136
@@ -452,7 +452,7 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.3 | Size: 63960 chars |
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.3 | Size: 64307 chars |
 Open questions: 3
 
 Requirements: REQ-PRC-001 to 027
@@ -484,7 +484,8 @@ and evaluation mechanics.
 
 ## RFC-0016: Change delivery lifecycle
 
-Status: Proposed | Version: v1.0 | Size: 77429 chars | Open questions: 3
+Status: Accepted (2026-12-14, under D7141-071, review after) | Version: v1.2 |
+Size: 84371 chars | Open questions: 2
 
 Requirements: REQ-DLV-001 to 007, 010 to 014, 020 to 023, 030 to 032, 040 to
 044, 050 to 052, 060 to 062, 070 to 075, 080
@@ -502,7 +503,5 @@ artifacts, how a gate moves from observe to enforce, and a limited automated
 pull request review through the Anthropic API.
 
 - What monthly ceiling should the API review stay under?
-- Should the `gates.yml` `maintenance` job hold `issues: write` beside
-  `gate-review`?
 - Should the `pr-preflight` hook also check `gh pr merge`, and the MCP merge
   tool be denied?
