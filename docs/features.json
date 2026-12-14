@@ -2037,7 +2037,12 @@
         "REQ-HRN-209"
       ],
       "status": "failing",
-      "tests": ["tools/harness-eval/test/integration/live-probes.test.ts", "tools/agent-hooks/test/session-context.test.ts"]
+      "tests": [
+        "tools/harness-eval/test/integration/live-probes.test.ts",
+        "tools/agent-hooks/test/session-context.test.ts",
+        "tools/harness-eval/test/stream.test.ts",
+        "tools/harness-eval/test/live.test.ts"
+      ]
     },
     {
       "id": "F-HRN-220",
@@ -2070,7 +2075,9 @@
       "tests": [
         "tools/harness-eval/test/cases.test.ts",
         "tools/harness-eval/test/integration/behavioural-eval.test.ts",
-        "tools/repo-check/test/workflows.test.ts"
+        "tools/repo-check/test/workflows.test.ts",
+        "tools/harness-eval/test/stream.test.ts",
+        "tools/harness-eval/test/live.test.ts"
       ]
     },
     {
