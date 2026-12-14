@@ -148,13 +148,14 @@ export const CC_USER_SCOPE_SUBAGENT_HOOK = jsonl(
 
 /** Hook events that are not evidence of the subagent hook, by case. */
 export const CC_SUBAGENT_HOOK_NEGATIVE: Record<string, string> = {
-  'a SessionStart hook response': jsonl(ccInit, ccHook('SessionStart', { output: 'synthetic block', stdout: 'synthetic block' })),
-  'a non-zero exit code': jsonl(ccInit, ccHook('SubagentStart', { exit_code: 1, output: 'synthetic block', stdout: 'synthetic block' })),
-  'the exit code as a string': jsonl(ccInit, ccHook('SubagentStart', { exit_code: '0', output: 'synthetic block', stdout: 'synthetic block' })),
+  'a SessionStart hook response': jsonl(ccInit, ccHook('SessionStart', { output: SUBAGENT_CONTEXT_OUTPUT, stdout: SUBAGENT_CONTEXT_OUTPUT })),
+  // These four and the SessionStart case carry the real subagent-context output, so each fails on its own condition, not on the marker (code review 0355-5).
+  'a non-zero exit code': jsonl(ccInit, ccHook('SubagentStart', { exit_code: 1, output: SUBAGENT_CONTEXT_OUTPUT, stdout: SUBAGENT_CONTEXT_OUTPUT })),
+  'the exit code as a string': jsonl(ccInit, ccHook('SubagentStart', { exit_code: '0', output: SUBAGENT_CONTEXT_OUTPUT, stdout: SUBAGENT_CONTEXT_OUTPUT })),
   'blank output and stdout': jsonl(ccInit, ccHook('SubagentStart', { output: '  \n', stdout: '\t' })),
   'no output or stdout field': jsonl(ccInit, ccHook('SubagentStart', { output: undefined, stdout: undefined })),
-  'a hook_started event': jsonl(ccInit, ccHook('SubagentStart', { subtype: 'hook_started', output: 'synthetic block', stdout: 'synthetic block' })),
-  'a non-system event': jsonl(ccInit, ccHook('SubagentStart', { type: 'user', output: 'synthetic block', stdout: 'synthetic block' })),
+  'a hook_started event': jsonl(ccInit, ccHook('SubagentStart', { subtype: 'hook_started', output: SUBAGENT_CONTEXT_OUTPUT, stdout: SUBAGENT_CONTEXT_OUTPUT })),
+  'a non-system event': jsonl(ccInit, ccHook('SubagentStart', { type: 'user', output: SUBAGENT_CONTEXT_OUTPUT, stdout: SUBAGENT_CONTEXT_OUTPUT })),
 };
 
 /** permission_denials in the Agent SDK `SDKPermissionDenial` shape. */

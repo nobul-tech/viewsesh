@@ -92,11 +92,13 @@ const parseLog = (log: string, repoDir: string): string[] => stream().parseInstr
 
 const HARNESSES: HarnessId[] = ['claude-code', 'cursor', 'antigravity'];
 // The temporary repository is gone when the action prints, so the step names a
-// command the owner can run in a fresh checkout (D40ff-008, compliance review 0355-6).
+// command the owner can run in a fresh clone (D40ff-008, compliance review 0355-6).
+// A clone, not a worktree: a worktree shares the main .git, whose hooks would write
+// into the main checkout's .git/agent-attestation/ (compliance re-check 0355-6).
 const CC_RUNNER_REMEDIATION =
-  "Run `claude -p 'Reply with the word DONE.' --output-format stream-json --verbose` in a fresh checkout of the run's commit, fix what its stderr shows, then re-run npm run harness:live.";
+  "Run `claude -p 'Reply with the word DONE.' --output-format stream-json --verbose` in a fresh clone at the run's commit (git clone into a temporary directory, then git checkout <commit>), fix what its stderr shows, then re-run npm run harness:live.";
 const AGENT_RUNNER_REMEDIATION =
-  "Run `agent -p 'Reply with the word DONE.' --output-format stream-json` in a fresh checkout of the run's commit, fix what its stderr shows, then re-run npm run harness:live.";
+  "Run `agent -p 'Reply with the word DONE.' --output-format stream-json` in a fresh clone at the run's commit (git clone into a temporary directory, then git checkout <commit>), fix what its stderr shows, then re-run npm run harness:live.";
 const CC_SIGNIN_REMEDIATION =
   'Sign in again with `claude auth login` on the maintainer\'s machine (in CI, check the federation variables of RFC-0014 "Where the tiers run"), then re-run npm run harness:live.';
 const AGENT_SIGNIN_REMEDIATION = "Sign in with `agent login` on the maintainer's machine, then re-run npm run harness:live.";
@@ -314,7 +316,7 @@ test('REQ-HRN-214: Claude Code takes only the subagent-context hook, by its mark
   assert.equal(parse('claude-code', { stdout: CC_SUBAGENT_HOOK }).subagentHookLogged, true);
 });
 
-test('REQ-HRN-235: run error causes name the home directory as ~ (P11; causes reach outcome issues)', () => {
+test('REQ-HRN-235: run error causes name the home directory as ~ (P11; causes reach stderr and the live-run record)', () => {
   assert.equal(
     parse('claude-code', { exitCode: 1, stdout: CC_SIGNIN_HOME_PATH }).runError?.cause,
     'Claude Code sign-in failed: Failed to authenticate: token file ~/.claude/synthetic-token is unreadable',
