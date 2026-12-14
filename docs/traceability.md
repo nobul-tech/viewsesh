@@ -278,7 +278,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-261 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-262 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-263 | 0005 | `tools/agent-gates/test/review.test.ts` |
-| REQ-HRN-264 | 0005 | `tools/agent-gates/test/review.test.ts` |
+| REQ-HRN-264 | 0005 | `tools/agent-gates/test/review.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-265 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-268 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-269 | 0005 | `tools/agent-sync/test/sync.test.ts` |
