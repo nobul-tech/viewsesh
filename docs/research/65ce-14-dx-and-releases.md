@@ -174,8 +174,9 @@ development-environment section (S7).
 - One pinned toolchain file read by people and CI (S11, S12, S14);
   `actions/setup-node` reads `.nvmrc`, `.node-version` and others through
   `node-version-file` (S29). viewsesh pins `.node-version` 26.15.0,
-  `packageManager` `npm@12.2.2` and `engines.node` `>=26` (S89, S113), and
-  CI installs Node from the pinned archive checked by SHA-256 (S98).
+  `packageManager` `npm@12.2.2` and `engines.node` `>=26` (S89, S97,
+  S113), and CI installs Node from the pinned archive checked by SHA-256
+  (S98).
 - A frozen install: `npm ci` fails on a lockfile mismatch and never
   rewrites it (S28). `devEngines` with `onFail: error` stops `install`,
   `ci` and `run` on the wrong runtime or package manager, while `engines`
@@ -249,7 +250,7 @@ watch output once it exists. viewsesh's Vite configs already write
 
 Whether `electron-forge start` can run the Vite plugin without its dev
 server is stated in neither S15 nor S16: unknown. Forge is not installed
-on `main` to test it.
+on `main` to test it (S89, S95).
 
 ### 4.3 Flavours, not `app.isPackaged`
 
@@ -411,13 +412,11 @@ forward only (RFC-0010 REQ-UPD-018, S84), which puts it in that group.
 
 ### 5.7 What the repository already says and does
 
-- **Channels in the RFCs.** The latest release is the newest
-  non-prerelease, non-draft release, and the release workflow sets
-  `make_latest` explicitly; prereleases and drafts are never latest, so
-  v0.1 has one channel; v0.2 plans delta
-  packages, in-app attestation checks, staged rollouts and a beta channel,
-  each by its own change to RFC-0010; electron-updater is rejected (S84,
-  S113). Model mirror releases are prereleases, never latest (RFC-0008
+- **Channels in the RFCs.** RFC-0010 has the release workflow set
+  `make_latest` explicitly and gives v0.1 one channel (section 5.3); v0.2
+  plans delta packages, in-app attestation checks, staged rollouts and a
+  beta channel, each by its own change to RFC-0010; electron-updater is
+  rejected (S84, S113). Model mirror releases are prereleases, never latest (RFC-0008
   REQ-BLD-103); one SemVer version and `v<version>` tags for the
   repository (REQ-BLD-059); `0.x` until the first stable release, with
   release-please draft releases and forced tag creation (S85).
@@ -462,11 +461,11 @@ forward only (RFC-0010 REQ-UPD-018, S84), which puts it in that group.
   header): this note's inference, not a source's design (RFI 65ce-14-4).
 - **Code today.** `release.yml` runs on tags `v*.*.*` and on dispatch;
   `tools/ci/src/release.ts`'s tag pattern accepts SemVer pre-releases, so
-  `v0.1.0-rc.1` passes validation (S88, S113). Whether GitHub's `v*.*.*`
-  tag filter matches a hyphenated tag is likely but was not verified. No
-  step sets `prerelease` or `make_latest`; the `publish` job ends at
-  rendering release notes. The root version is `0.0.0` and no
-  release-please configuration file exists yet (S89).
+  `v0.1.0-rc.1` passes validation (S88, S113). GitHub's `v*.*.*` tag
+  filter probably matches a hyphenated tag; not verified. No step sets
+  `prerelease` or `make_latest`; the `publish` job ends at rendering
+  release notes. The root version is `0.0.0` and no release-please
+  configuration file exists yet (S89).
 
 ### 5.8 D65ce-018 and the first general release
 
@@ -524,8 +523,8 @@ it, can follow as soon as they land (S91).
   of 2013 pages, and 54% of Wikipedia pages hold a dead reference link
   (S71). Perma.cc reports about 70% of legal-journal citation links no
   longer pointing to the same material (S73, secondhand for S72). S71
-  counts only hard errors, so pages that changed under a citation come on
-  top.
+  counts only hard errors, so pages that changed under a citation add to
+  these losses.
 - Mitigations, in the sources' order: a stable or versioned identifier
   (S63, S69, S83: a GitHub permalink pins a commit); an archive copy made
   when citing (S69, S73, S74); access date and version recorded so a
@@ -557,7 +556,7 @@ recommended one, and RFC-0008 leaves it to a separate governance change
 
 ### 6.5 Link checking (facts only; any install needs `/tool-eval`)
 
-| | lychee (S79, S80) | markdown-link-check (S81) |
+| Property | lychee (S79, S80) | markdown-link-check (S81) |
 | --- | --- | --- |
 | Language, delivery | Rust; prebuilt binaries for Linux, macOS, Windows; GitHub Action; library | Node; npm package; Docker image |
 | Inputs | Markdown, HTML, other formats, websites | Markdown |
@@ -580,7 +579,7 @@ limits fits a scheduled job (RFI 65ce-14-7).
 ### 6.6 Quoting
 
 U.S. fair use is judged case by case on four factors; no fixed amount is
-safe, and taking a work's "heart" can fail (S82). Wikipedia's citation
+safe, and taking a work's core can fail (S82). Wikipedia's citation
 template allows only brief quotations (S70). The session's rule of one
 quote per source, under 15 words, is therefore a project policy stricter
 than any legal line, not a legal threshold; the standard says so and
@@ -601,16 +600,19 @@ D7141-053, and a short quote helps a later reader re-find the passage
 | `rfcs/0010-updates.md` (S84) | `## Sources` | `S1` to `S27` | URL; method for non-browser entries; who read some | `(S1)` | bare URLs without titles; one date for all; no versions or archives |
 | `rfcs/0012-search.md` (S105) | `## Sources` | none; `S1` to `S8` in its text name spikes | prose: document, version, sections, date, who read | links to notes and decisions | `S<n>` means spikes here but sources elsewhere |
 
-Beyond the sample (S106, S107, S108, S115): note 65ce-6's `## 10. Sources`
-gives author, title, version and URL per entry with one read line, the
-best web entries in the notes but without IDs; note 65ce-9 also uses
-"Method and sources", 7141-12 "Sources added by this mission", and
-7141-1, 7141-67 S6 and 7141-80 have no sources heading (their evidence is
-the corpus and local probes); `rfcs/TEMPLATE.md` has no sources section
-and 4 of 16 RFCs (0010, 0011, 0012, 0013) add one by hand; RFC-0000 names
-area `DOC` and `rfcs/README.md` shows `REQ-DOC` with none yet; the
-research index covered all 41 notes on `main` and states no citation
-format.
+Beyond the sample (S106, S107, S108, S115):
+
+- Note 65ce-6's `## 10. Sources` gives author, title, version and URL per
+  entry with one read line: the best web entries in the notes, but
+  without IDs.
+- Note 65ce-9 also uses "Method and sources", 7141-12 "Sources added by
+  this mission", and 7141-1, 7141-67 S6 and 7141-80 have no sources
+  heading (their evidence is the corpus and local probes).
+- `rfcs/TEMPLATE.md` has no sources section, and 4 of 16 RFCs (0010,
+  0011, 0012, 0013) add one by hand; RFC-0000 names area `DOC`, and
+  `rfcs/README.md` shows `REQ-DOC` with no requirement yet.
+- The research index covered all 41 notes on `main` and states no
+  citation format.
 
 ### 6.8 What is required and enforced today
 
@@ -627,12 +629,12 @@ format.
   anywhere, and nothing mechanical checks one: `tools/md-lint/src/` reads
   no sources section, ID or URL (S110). The only control is the
   doc-reviewer, a model review per changed file.
-- The brief's assumption ("notes cite sources in a `Sources` section with
-  URL, how read and date read, but no format is required and no check
-  enforces it") is verified for the format and the check, and falsified in
-  part for the rest: not every note has a `Sources` section, how read and
-  date read are usually given once per list, 7141-61's entries are bare
-  URLs, and 7141-5's inline IDs resolve to no entry.
+- Delegate 14-3's brief assumed that notes cite sources in a `Sources`
+  section with URL, how read and date read, with no required format and
+  no check. The format and check parts hold; the rest is partly false:
+  not every note has a `Sources` section, how read and date read are
+  usually given once per list, 7141-61's entries are bare URLs, and
+  7141-5's inline IDs resolve to no entry.
 
 ### 6.9 The proposed standard
 
@@ -770,9 +772,10 @@ Plan items are those of the session 65ce work plan draft, which mission
   (section 6.5). Suggest: yes (no new dependency; revisit with
   `/tool-eval` if the check grows).
 - **RFI 65ce-14-8: Accept RFC-0021 under D7141-071 after its design review
-  and compliance pass?** Recorded by the Session Commander. Suggest:
-  accept once PR review closes, then amend RFC-0008 (REQ-BLD-140 to 159)
-  and RFC-0010 (REQ-UPD-020 to 029) cross-links in the same mission.
+  and compliance pass?** The Session Commander records the acceptance.
+  Suggest: accept once PR review closes, then amend RFC-0008 (REQ-BLD-140
+  to 159) and RFC-0010 (REQ-UPD-020 to 029) cross-links in the same
+  mission.
 
 ### 9.2 Observations for later missions
 

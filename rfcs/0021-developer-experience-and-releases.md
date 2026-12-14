@@ -124,7 +124,7 @@ reserved for it in [README.md](README.md#requirement-id-ranges) (mission
 | REQ-DOC-007 | If a file in `docs/research/` other than its README has no row in the index of `docs/research/README.md`, then the docs check shall fail, naming the file, and the author adds the row in the same change. [example] | v0.0 |
 | REQ-DOC-008 | If a tracked file outside `docs/research/` links a research note and the note's "Cited by" cell in `docs/research/README.md` does not name that file, then the docs check shall fail, naming both files, and the author adds the file to the cell. [example] | v0.1 |
 | REQ-DOC-009 | `npm run check` shall check every relative link and heading anchor in tracked Markdown without network access, and if a target file or heading does not exist, then it shall fail, naming the file, line and target, and the author fixes the link. [example] | v0.0 |
-| REQ-DOC-010 | A scheduled workflow shall check the external links of every `## Sources` section with a cache and per-host request limits and, when a link is dead or redirects to another page, open or update one issue listing the file, ID, URL, status and an archive copy to use; it shall edit no file, and each repair lands as a `Since` marker. [example] | v0.1 |
+| REQ-DOC-010 | A scheduled workflow shall check the external links of every `## Sources` section with a cache and per-host request limits and, when a link is dead or redirects to another page, open or update one issue listing the file, ID, URL, status and an archive copy to use; it shall edit no file, and each repair lands as a `Since` marker in a research note or as a new version of an RFC or tool-evaluation record. [example] | v0.1 |
 | REQ-DOC-011 | New text shall use `S<n>` only as a source ID and give spikes and other items other names; RFC-0012 keeps its accepted spike names `S1` to `S8`. [example] | v0.0 |
 | REQ-DOC-012 | Before the first general release, the repository root shall hold a `CITATION.cff` in Citation File Format 1.2.0; if it is missing or lacks a required key (`cff-version`, `message`, `title`, `authors`), then a repository check shall fail, naming the file or key, and the v0.1 release checklist holds the release until the check passes. [example] | v0.1 |
 
@@ -150,7 +150,8 @@ reserved for it in [README.md](README.md#requirement-id-ranges) (mission
 
 Electron projects keep their development loop in a how-to (a contributing
 guide or wiki) beside `package.json` scripts or a launcher script, and none
-of the four read specifies it in an RFC (S2, S3; research section 3).
+of the four Electron projects read specifies it in an RFC (S2, S3; research
+section 3.2).
 viewsesh specifies tested behaviour in RFCs (P12), so it keeps both:
 requirements here, and a short how-to that links to them.
 
@@ -341,8 +342,8 @@ permanent URL at once and keeps no submitter IP address (S22). A URL found
 in transcript text is data (D7141-029) and is never sent to an archive
 (REQ-DOC-005, RFI 65ce-14-6).
 
-**Quotes.** One short quotation per source keeps a passage findable (S19)
-and the rest paraphrased (P17, D7141-053). Fair use has no safe word count
+**Quotes.** One short quotation per source keeps a passage findable (S19);
+the rest is paraphrased (P17, D7141-053). Fair use has no safe word count
 (S24), so the 15-word limit is a project policy, not a legal line
 (D7141-038).
 
@@ -371,6 +372,11 @@ Research notes keep their form and take corrections only as `Erratum` and
 `Since` markers (`docs/AGENTS.md`). An RFC or record leaves the list in the
 change that gives it a version adding or changing a source, which brings its
 whole Sources section to this standard, keeping each cited ID.
+
+This RFC's own `## Sources` follows the standard: missions 65ce-14-1 to
+65ce-14-3 read its web sources in a real browser (Chrome DevTools MCP),
+research 65ce-14 section 10 catalogs them with the rest, and their archive
+copies come with REQ-DOC-005 in v0.1.
 
 ### Relationship to other RFCs
 
@@ -447,7 +453,7 @@ At acceptance (RFI 65ce-14-8), each at its source:
 - lychee for link checks: not now; a TypeScript check needs no dependency,
   and lychee would need a tool evaluation (S23; RFI 65ce-14-7).
 - Perma.cc for archives: rejected; free only to academic institutions and
-  courts.
+  courts (research section 6.3).
 - A generated JSON index of every Sources entry, or CSL-JSON or BibTeX:
   not now; Markdown entries and the checks cover v0.1's needs.
 - The sources standard as a how-to only: rejected; nothing would test it
@@ -533,11 +539,6 @@ a merge or nightly and open an issue when they fail (D7141-095).
   RFC-0010 (`REQ-UPD-020` to `029`) amendments follow in the same mission.
 
 ## Sources
-
-Missions 65ce-14-1 to 65ce-14-3 read the web sources in a real browser
-(Chrome DevTools MCP); research 65ce-14 section 10 catalogs them with the
-rest. Archive copies: none yet; REQ-DOC-005 applies from v0.1, when this
-section gets them.
 
 - S1: DevEx: What Actually Drives Productivity; A. Noda, M.-A. Storey,
   N. Forsgren, M. Greiler, ACM Queue;
