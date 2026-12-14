@@ -36,21 +36,26 @@ These steps are the definition of done.
    and in the pull request's Linux CI jobs; macOS and Windows run after a
    merge or nightly (D7141-095).
 5. Update `docs/features.json` and add an entry to `docs/progress.md`.
-6. Open a PR against `main`. The body holds evidence (test output,
-   screenshots for UI), `Depends on:` (prerequisite PRs or `none`),
-   `Agent-Session:` (your full session ID, D40ff-003), "Test changes",
-   "Review after" (old -> new) and independent review verdicts from
-   [doc-reviewer.md](agents/prompts/doc-reviewer.md) per changed `.md` file
-   and [compliance-verifier.md](agents/prompts/compliance-verifier.md) on PRs
-   touching `rfcs/`, `docs/decisions.md`, `docs/design-principles.md`,
-   `**/AGENTS.md`, `**/CLAUDE.md`, `agents/`, `.claude/`, `.cursor/`,
-   `.agents/` or applicable code and harness changes (D40ff-010, RFC-0015).
+6. Open a PR against `main` with the
+   [`pr-ship`](agents/skills/pr-ship/SKILL.md) skill. Start the body from
+   [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md),
+   keeping the headings `## Summary`, `## Test changes`, `## Review after`,
+   `## Evidence`, `## Doc review` and `## Compliance review` exactly, and
+   the `Depends on:` and `Agent-Session:` (full session ID, D40ff-003)
+   lines. Record the [doc-reviewer.md](agents/prompts/doc-reviewer.md)
+   verdicts and, on a governed path, the
+   [compliance-verifier.md](agents/prompts/compliance-verifier.md) block
+   in the body, run `npm run pr:preflight` until it passes, then
+   `gh pr create --body-file`
+   ([RFC-0016](rfcs/0016-change-delivery-lifecycle.md#pull-request-contract),
+   D40ff-010).
 7. After pushing, watch PR checks and fix failures before reporting done.
    Get an independent review. Merge when it makes sense, once required checks
    pass and the reviewer posts a verdict (D7141-016, D7141-087), by squash
    only (D7141-103): via CLI (`npm run attest -- squash-body` with
-   `--author jose@nobul.tech`, `gh pr merge --squash --author-email`, then
-   `attest check-commit`; D7141-104, D40ff-004), via GitHub web
+   `--author jose@nobul.tech`, `gh pr merge --squash --author-email
+   --match-head-commit`, then `attest check-commit`; D7141-104, D40ff-004),
+   via GitHub web
    (`COMMIT_MESSAGES`) or via `.github/workflows/merge.yml` (`/merge` comment;
    D40ff-002, D40ff-009, D717a-012;
    [RFC-0007, "Squash merges"](rfcs/0007-agent-attestation.md#squash-merges)).
