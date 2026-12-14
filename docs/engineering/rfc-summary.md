@@ -10,7 +10,7 @@ none
 
 Requirements: none
 
-Links out: none | Linked by: 0008, 0010, 0012, 0015, 0016
+Links out: none | Linked by: 0008, 0010, 0012, 0015, 0016, 0021
 
 Non-trivial changes start as a short RFC: a numbered Markdown file in `rfcs/`
 that states testable requirements before any code is written.
@@ -25,7 +25,7 @@ REQ-SEC-001 to 049, 400 to 401; REQ-STO-001 to 009, 050 to 057; REQ-UI-001 to
 010, 013 to 121
 
 Links out: 0009, 0010, 0012, 0013 | Linked by: 0003, 0004, 0005, 0006, 0008,
-0009, 0010, 0011, 0012, 0013
+0009, 0010, 0011, 0012, 0013, 0021
 
 viewsesh is an Electron desktop app and a command-line tool over one TypeScript
 core (D7141-046). The core parses, deduplicates, stores and verifies transcripts
@@ -112,7 +112,7 @@ Requirements: REQ-SEC-150 to 156, 158 to 166
 
 Links out: 0001, 0002, 0003, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012,
 0013, 0014, 0016 | Linked by: 0005, 0008, 0010, 0011, 0012, 0013, 0014, 0015,
-0016
+0016, 0021
 
 One table names every threat to viewsesh, its users and the repository, and maps
 each to the requirements that defend against it or to the risk that remains. It
@@ -223,13 +223,13 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.23 | Size: 280129 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.24 | Size: 285462 chars |
 Open questions: 11
 
-Requirements: REQ-BLD-001 to 104, 110 to 136
+Requirements: REQ-BLD-001 to 104, 110 to 139
 
 Links out: 0000, 0001, 0004, 0005, 0007, 0010, 0012, 0013, 0014, 0016 | Linked
-by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0016
+by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0016, 0021
 
 viewsesh is one git repository of npm workspaces (D7141-057): the core, the CLI,
 the desktop app and the repository tools, installed from one lockfile with one
@@ -301,7 +301,7 @@ Open questions: 3
 Requirements: REQ-SEC-300 to 316; REQ-UPD-001 to 019
 
 Links out: 0000, 0001, 0004, 0008, 0013 | Linked by: 0001, 0002, 0004, 0005,
-0008, 0011, 0012, 0013, 0014, 0016
+0008, 0011, 0012, 0013, 0014, 0016, 0021
 
 The desktop app keeps itself up to date from the project's GitHub Releases
 (D7141-061). One short-lived update process, the product's only network client,
@@ -355,7 +355,7 @@ Requirements: REQ-SEC-450 to 473; REQ-SRC-001 to 033, 040 to 053, 060 to 066,
 356
 
 Links out: 0000, 0001, 0002, 0003, 0004, 0008, 0010, 0011, 0013 | Linked by:
-0001, 0002, 0003, 0004, 0005, 0008, 0011, 0013, 0014
+0001, 0002, 0003, 0004, 0005, 0008, 0011, 0013, 0014, 0021
 
 The app and the CLI search a library in two legs. The keyword leg is
 Google-style and forgiving: exact words first, then accent and word-form
@@ -459,7 +459,8 @@ Open questions: 3
 
 Requirements: REQ-PRC-001 to 027
 
-Links out: 0000, 0004, 0005, 0007, 0008, 0014, 0016 | Linked by: 0005, 0016
+Links out: 0000, 0004, 0005, 0007, 0008, 0014, 0016 | Linked by: 0005, 0016,
+0021
 
 This RFC formalizes viewsesh's binding agentic engineering workflow as testable
 EARS requirements under the new `PRC` requirement area (amending
@@ -487,13 +488,13 @@ and evaluation mechanics.
 ## RFC-0016: Change delivery lifecycle
 
 Status: Accepted (2026-12-14, under D7141-071, review after) | Version: v1.2 |
-Size: 84165 chars | Open questions: 2
+Size: 84880 chars | Open questions: 2
 
 Requirements: REQ-DLV-001 to 007, 010 to 014, 020 to 023, 030 to 032, 040 to
 044, 050 to 052, 060 to 062, 070 to 075, 080
 
-Links out: 0000, 0004, 0005, 0007, 0008, 0010, 0014, 0015 | Linked by: 0004,
-0005, 0007, 0008, 0015
+Links out: 0000, 0004, 0005, 0007, 0008, 0010, 0014, 0015, 0021 | Linked by:
+0004, 0005, 0007, 0008, 0015
 
 This RFC specifies how a viewsesh change travels from a branch to `main` and how
 its worktree and branch are retired afterwards: the software development life
@@ -507,3 +508,37 @@ pull request review through the Anthropic API.
 - What monthly ceiling should the API review stay under?
 - Should the `pr-preflight` hook also check `gh pr merge`, and the MCP merge
   tool be denied?
+
+## RFC-0021: Developer experience, development builds and releases
+
+Status: Proposed | Version: v1.0 | Size: 44924 chars | Open questions: 8
+
+Requirements: REQ-DEV-001 to 007, 020 to 024; REQ-DOC-001 to 012
+
+Links out: 0000, 0001, 0004, 0008, 0010, 0012, 0015 | Linked by: 0016
+
+This RFC defines viewsesh's developer experience (DX) for the people and coding
+agents who build it: one command, `npm run dev`, that builds the desktop app in
+watch mode and runs it through the same `app://` loading path as a release; how
+development builds differ from general releases; the release channels a
+`release` build can belong to (`stable` in v0.1, release candidates as GitHub
+prereleases, `beta` in v0.2, nightlies only as workflow artifacts); and one
+standard for storing, indexing and citing the sources that research notes, tool
+evaluations and RFCs rely on. It declares the requirement area `DEV` (developer
+experience, development builds and release channels), beside the areas of
+[RFC-0000](../../rfcs/0000-rfc-process.md#requirements), and takes `REQ-DOC-001`
+to `049` of RFC-0000's `DOC` area.
+
+- **RFI 65ce-14-1: answer the Vite record's RFI 8097-3-1 with this RFC's
+  development loop?**
+- **RFI 65ce-14-2: ship `npm run dev` with Wave 5F-5a's first runnable host
+  entry (v0.1) rather than now?**
+- **RFI 65ce-14-3: is the v0.2 beta a side-by-side app (own name, application
+  ID, data and library) rather than the stable app switched to a beta feed?**
+- **RFI 65ce-14-4: what happens to RFC-0010's v0.2 staged rollouts?**
+- **RFI 65ce-14-5: reserve `S<n>` for sources in all new text (REQ-DOC-011)?**
+- **RFI 65ce-14-6: send cited public URLs to the Internet Archive for archive
+  copies (REQ-DOC-005)?**
+- **RFI 65ce-14-7: link checks as TypeScript in `tools/md-lint/` (offline in
+  `npm run check`, online on a schedule) rather than lychee?**
+- **RFI 65ce-14-8: when is this RFC accepted?**

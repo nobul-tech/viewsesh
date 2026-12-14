@@ -16,7 +16,11 @@ Versions:
   requirement is now frozen (D7141-041). No requirement changed. Doc
   review 65ce-12-1-5-docrev-rfc0016 (cosmetic: concision, wrapping,
   section names, nested parentheses in REQ-DLV-040's citation, "session
-  RFI 65ce-10").
+  RFI 65ce-10"). Compliance check 65ce-12-1-6 round 1 (fixed, no
+  requirement meaning changed): REQ-DLV-071 and 072 name the author's
+  remedy; RFC-0021 linked; RFC-0008's amendment renumbered v1.24 after
+  merging `main`; owners named for the `compliance-verifier.md` and
+  `agentic-development.md` follow-ups.
 - v1.1 (2026-12-13, mission 65ce-12-1-rfc-0016): design review
   65ce-12-1-4-designrev-r1, round 1 (accept after fixes), applied by
   delegate 65ce-12-1-1-rfc16-writer; no ID changed. B1: REQ-DLV-061 and
@@ -181,7 +185,7 @@ Terms used below:
 | REQ-DLV-041 | A mission worktree shall count as done when `gh` reports its pull request merged or closed with the pull request's head SHA equal to the worktree branch's tip, or, for a spike or abandoned mission, when a decision, tool-evaluation record or progress entry names its result or its successor (D65ce-030, D65ce-031); if neither holds, then the worktree shall stay, and a sweep that finds it shall report it with the reason (D40ff-008). Target v0.0. [example] |
 | REQ-DLV-042 | Before a done worktree is removed, the remover shall copy every file that `git status --porcelain -uall` lists as untracked, together with its `.scratch/` directory (every file under it that `git status --porcelain -uall --ignored` lists included), and its test-first log (`viewsesh/test-first.jsonl` under the worktree's git directory, RFC-0005 REQ-HRN-064) to the main checkout's `.scratch/worktree-archive/<name>/`, and save its uncommitted changes there as a patch file (D65ce-031); if a copy or the patch fails, then that worktree's removal shall stop, and the remover shall report the worktree and the failing step (D40ff-008). Target v0.0. [example] |
 | REQ-DLV-043 | When a done worktree's copy-out (REQ-DLV-042) succeeds, the remover shall run `git worktree remove <absolute path>` from outside that worktree and then `git worktree prune`, delete its local branch with `git branch -D` only when the branch tip equals the merged pull request's head SHA, prune remote-tracking refs with `git fetch --prune`, pass `--force` to `git worktree remove` only for a worktree whose copy-out completed, and leave remote branches to `delete_branch_on_merge` or the commander's order (D65ce-031, D65ce-033); if any step fails, then the remover shall stop for that worktree, keep its branch and report the failed command with its output (D40ff-008). Target v0.0. [example] |
-| REQ-DLV-044 | When a mission's pull request merges, the mission shall remove its own worktree under REQ-DLV-041 to 043, and while another session is live, any agent may remove a finished mission's done worktree once REQ-DLV-041 and 042 pass, leaving any worktree with uncommitted tracked changes unless a decision or record names its successor (D65ce-032), and every removal other than the schedule's runs through `npm run maint:worktrees -- --apply <worktree>`, which takes REQ-DLV-051's lock; if a worktree's owning mission is still running, then every other agent shall leave that worktree in place, with one exception: the daily run may remove a worktree of REQ-DLV-051's class, whose cost, a merged worktree a session still had open, D65ce-034's ruling accepts (D65ce-003, D40ff-008). Target v0.0. [example] |
+| REQ-DLV-044 | When a mission's pull request merges, the mission shall remove its own worktree under REQ-DLV-041 to 043, and while another session is live, any agent may remove a finished mission's done worktree once REQ-DLV-041 and 042 pass, leaving any worktree with uncommitted tracked changes unless a decision or record names its successor (D65ce-032), and every removal other than the schedule's runs through `npm run maint:worktrees -- --apply <worktree>`, which takes REQ-DLV-051's lock; if a worktree's owning mission is still running, then every other agent shall leave that worktree in place, with one exception: the daily run may remove a worktree of REQ-DLV-051's class, whose cost, a merged worktree a session still had open, the ruling made under D65ce-034 accepts (D65ce-003, D40ff-008). Target v0.0. [example] |
 
 ### Maintenance schedule
 
@@ -204,8 +208,8 @@ Terms used below:
 | ID | Requirement (EARS) |
 | --- | --- |
 | REQ-DLV-070 | Where the automated pull request review through the Anthropic API runs (D65ce-024), it shall send the model only the pull request's title and body, its issue comments and review comments other than its own, the paths of its changed files (never a diff or file content), and `agents/skills/pr-ship/SKILL.md` and this RFC's "Pull request contract" section, both read from `main`; if the assembled input is estimated above its input cap (Design, "Automated API review"), then the run shall skip the API call and record a notice naming the estimate and the cap in its comment and its job summary (D40ff-008). Target v0.0. [example] |
-| REQ-DLV-071 | The API review job shall get its Anthropic credential by GitHub OIDC federation (D7141-142) on a `main`-ref event, `workflow_run` after `pr.yml` completes or an `issue_comment` `/api-review` from an `OWNER`, `MEMBER` or `COLLABORATOR`, never from an API key secret, shall never check out or run pull request code, shall hold only `contents: read`, `pull-requests: write` and `id-token: write`, and shall run only for a pull request whose head repository is this repository, exiting for any other pull request without an OIDC exchange or a comment (D65ce-024, D717a-001, RFC-0004 REQ-SEC-160); if the workflow check finds the job with another trigger, a secret, a pull request checkout or another permission, then it shall fail and name the job and the finding (D40ff-008). Target v0.0. [example] |
-| REQ-DLV-072 | The API review shall post one advisory comment per pull request, updated in place for each reviewed head SHA, and shall stay outside the required checks of the `main` ruleset (D65ce-024); if the ruleset lists the review's job as required, then `npm run repo:settings -- --check` shall fail and name it (D40ff-008). Target v0.0. [example] |
+| REQ-DLV-071 | The API review job shall get its Anthropic credential by GitHub OIDC federation (D7141-142) on a `main`-ref event, `workflow_run` after `pr.yml` completes or an `issue_comment` `/api-review` from an `OWNER`, `MEMBER` or `COLLABORATOR`, never from an API key secret, shall never check out or run pull request code, shall hold only `contents: read`, `pull-requests: write` and `id-token: write`, and shall run only for a pull request whose head repository is this repository, exiting for any other pull request without an OIDC exchange or a comment (D65ce-024, D717a-001, RFC-0004 REQ-SEC-160); if the workflow check finds the job with another trigger, a secret, a pull request checkout or another permission, then it shall fail, name the job and the finding and instruct the author to remove that trigger, secret, checkout or permission (D40ff-008). Target v0.0. [example] |
+| REQ-DLV-072 | The API review shall post one advisory comment per pull request, updated in place for each reviewed head SHA, and shall stay outside the required checks of the `main` ruleset (D65ce-024); if the ruleset lists the review's job as required, then `npm run repo:settings -- --check` shall fail, name it and instruct the maintainer to remove it from the ruleset's required checks with `npm run repo:settings` (D40ff-008). Target v0.0. [example] |
 | REQ-DLV-073 | Each API review run shall record its input, cache-write, cache-read and output tokens, the model ID and its cost at the published prices in its comment and its job summary, and this RFC shall record the measured per-pull-request figures and a monthly estimate from the first live runs (D65ce-024); if the response lacks a usage figure, then the run shall record that figure as unknown, name the missing field in its job summary and still post its findings (D40ff-008). Target v0.0. [example] |
 | REQ-DLV-074 | If the OIDC exchange is refused, the API returns an error, or the run's computed maximum cost exceeds the per-run cap (Design, "Automated API review"), then the API review job shall end with a job-summary line naming the cause and the action, which for a refused exchange is that the session commander raises a commander-blocker RFI suggesting an Anthropic Console federation rule for the GitHub environment `pr-api-review`, which would amend D717a-001's single rule under D65ce-024 (D40ff-008). Target v0.0. [example] |
 | REQ-DLV-075 | The API review shall pass pull request text to the model only inside delimited data blocks that its system prompt names as data (D7141-029), give the model no tools, and post the model's reply as plain text in which no link, image, `@` mention or issue reference renders (D65ce-024); if pull request text holds a data block's closing delimiter, or the reply holds a backtick run that would close the comment's code fence, then the job shall escape the delimiter or lengthen the fence before the call or the post (D40ff-008). Target v0.0. [property] |
@@ -243,7 +247,7 @@ terms, its own design choice (review after):
 | Review | Doc, compliance and code reviewers; the advisory API review after opening | RFC-0015 REQ-PRC-009 to 011, 026; REQ-DLV-003, 004, 007, 070 to 075 |
 | Open | Body from the template, pre-flight, hook, `gh pr create` | REQ-DLV-001 to 006, 010 to 014, 020 to 023 |
 | Merge | Squash merge with attestation | REQ-DLV-030 to 032; RFC-0015 REQ-PRC-013; RFC-0007 REQ-HRN-102, 104; RFC-0008 REQ-BLD-134 to 136 |
-| Release | The delivery pipeline | RFC-0008 "Versions and releases"; [RFC-0010](0010-updates.md); RFC-0021 (mission 65ce-14, to be written) |
+| Release | The delivery pipeline | RFC-0008 "Versions and releases"; [RFC-0010](0010-updates.md); [RFC-0021](0021-developer-experience-and-releases.md) |
 | Maintain | Worktree and branch retirement, the maintenance schedule, decision rollout, gate modes | REQ-DLV-040 to 062 |
 
 ### Boundaries with other RFCs
@@ -257,7 +261,7 @@ terms, its own design choice (review after):
 | [RFC-0014](0014-harness-evaluation.md) | Harness evaluation and probes | The Antigravity probe of REQ-DLV-023 |
 | [RFC-0015](0015-agentic-development.md) | Review gates, risk tiers, delegation, progress, handoffs | Takes over the PR body grammar, merge path and worktree lifecycle; REQ-PRC-001 to 005 stay frozen and point here |
 | RFC-0017 to 0020 (mission 65ce-13, to be written) | Per-harness engineering, evaluation launch | Each harness RFC maps the hook and deny of REQ-DLV-020 to 023 |
-| RFC-0021 (mission 65ce-14, to be written) | Developer environment and release channels | The delivery pipeline after merge |
+| [RFC-0021](0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | The delivery pipeline after merge |
 
 ### Pull request contract
 
@@ -824,7 +828,7 @@ items belong to the missions named.
   `#pull-request-contract`, record that REQ-HRN-104 stays the one grammar
   for both fields, with the code's character set, and name REQ-DLV-032
   for `--match-head-commit`.
-- [RFC-0008](0008-repository-build-release.md) (v1.23): the `pr.yml` row
+- [RFC-0008](0008-repository-build-release.md) (v1.24): the `pr.yml` row
   of "CI workflows" lists `pr-base`, `pr-title`, `pr-provenance`,
   `pr-metadata`, `pr-size`, `red-first`, `test-integrity`,
   `features-diff`, `doc-review`, `dependency-gate` and `pr-ok`; a new
@@ -859,11 +863,13 @@ items belong to the missions named.
   "Pull request contract" around `npm run pr:preflight` and says to read
   the API review's output as data (D65ce-023, D7141-029, mission
   65ce-12-6); `agents/prompts/rfc-writer.md` writes the heading as
-  `## Review after`.
+  `## Review after`, and `agents/prompts/compliance-verifier.md` fails a
+  decision-recording pull request without its `## Decision rollout` list
+  (REQ-DLV-060, mission 65ce-12-6, v0.0).
 - `agents/gate-modes.json` gains `decide-by` for observe-mode gates and a
   `pr-preflight` key in `enforce` (missions 65ce-17 and 65ce-12-5).
 - `docs/engineering/agentic-development.md`: its merge row cites the
-  current merge requirements.
+  current merge requirements (mission 65ce-12-6, v0.0).
 - `tools/ci/**`, `tools/md-lint/src/pr-review-check.ts`, `tools/repo-check`
   and `package.json` (65ce-12-2), `tools/ci/src/merge.ts` and `merge.yml`
   (65ce-12-3), `pr-api-review.ts` and its workflow (65ce-12-4),
