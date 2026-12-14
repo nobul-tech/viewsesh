@@ -57,7 +57,11 @@ Versions:
   exit-3 action reads as one clause, as REQ-BLD-216's does. Doc review
   65ce-31-e-1b-docrev-rfc8, no requirement's meaning changed: REQ-BLD-215
   reorders a phrase so the state file, not the OS temporary directory, is
-  what is named for the repository's root.
+  what is named for the repository's root. Compliance review
+  65ce-31-e-4: "Test isolation" and Design say the check finds added files
+  only, as REQ-BLD-216 states, and name what stays outside it (issue
+  #300); code review 65ce-31-e-3's untested clauses of REQ-BLD-215 to 217
+  join "Still needed" (issue #301).
 - v1.26 (2026-12-14, mission 65ce-12-1-rfc-0016, writer
   65ce-12-1-3-amend-0005-0008-0004; by pull request, D7141-056; no
   requirement changed, D7141-041): links
@@ -1013,7 +1017,8 @@ that uses them, so nothing committed fails a check.
 ### Test isolation
 
 A test run leaves the real `.git` and the real `HOME` as it found them, and
-`npm run check` ends by checking that it did (D65ce-043; E6 of note
+`npm run check` ends by checking that the run added no file to them, nor to
+the other watched places (D65ce-043; E6 of note
 [65ce-16](../docs/research/65ce-16-shipped-broken-harness.md)). One module,
 loaded by the test scripts, isolates every suite, so no suite repeats the
 per-suite guards of pull requests #99 and #146. RFC-0005 REQ-HRN-306 and 307
@@ -1781,10 +1786,10 @@ real `HOME` goes to the Session Commander or the maintainer as a finding
 with a suggested exemption. A test runner other than `node --test`, such
 as the end-to-end tier's, loads the same module when it arrives.
 
-`tools/repo-check/src/leak-check.ts` (`npm run check:leaks`) proves the
-result wherever `npm run check` runs: on the developer's machine and under
-lefthook's `pre-push`. CI runs no `npm run check` until the `check` job of
-"CI workflows" lands, so CI runs no leak check yet (issue #244).
+`tools/repo-check/src/leak-check.ts` (`npm run check:leaks`) checks for
+added files wherever `npm run check` runs: on the developer's machine and
+under lefthook's `pre-push`. CI runs no `npm run check` until the `check`
+job of "CI workflows" lands, so CI runs no leak check yet (issue #244).
 `--before` lists the watched places into a state file,
 `viewsesh-leak-check/<first 16 hex digits of the SHA-256 of the
 repository root's real path>.json` under `os.tmpdir()`; `--after` lists
@@ -1840,6 +1845,14 @@ started during `npm run check` and its `<UUID>.json` appeared. A file there
 under a test-pattern UUID (`00000000-...`), or under any other name, fails,
 here and through RFC-0005 REQ-HRN-306. Apart from its own state file, the
 check deletes nothing.
+
+The check compares lists of paths, so it sees added files only. A file the
+run changed, and the names git writes in the common git directory
+(`config`, `index`, `HEAD`, `refs/`, `objects/` and the rest of the table's
+"Left out" list), stay outside it: a test that commits or sets git's
+configuration in the real repository passes the check, and only the
+module's isolation (REQ-BLD-211, 213) keeps them as they were. Detecting
+such changes, which other sessions also make during a run, is issue #300.
 
 ### CI workflows
 
@@ -2942,6 +2955,12 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   "Test plan" row.
 - REQ-BLD-213's environment test under a real git hook (v0.1, issue #276),
   which turns `F-BLD-210` `passing`.
+- Tests of the leak check's `XDG_*_HOME` and `LOCALAPPDATA` places and of
+  REQ-BLD-217's git-failure exit 3 (v0.0, issue #301), and of RFC-0005
+  REQ-HRN-306's macOS metadata exemption in `agent-attestation/` (v0.0,
+  issue #288); until then those requirements are partly met (D65ce-073).
+- Detection of changed files in the real common git directory and the real
+  `HOME`, beyond the added files the leak check sees (v0.1, issue #300).
 - The temporary exclusions `LEAK-X1` and `LEAK-X2`, removed or replaced
   by attribution (v0.0, issue #253).
 - The leak check in a CI job (v0.0, issue #244), the `npm_config_*`
