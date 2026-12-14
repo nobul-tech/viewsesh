@@ -716,7 +716,7 @@
       "title": "macOS metadata files ignored by git, npm, CI, tools and lint commands (RFC-0008, D65ce-036)",
       "requirements": ["REQ-BLD-180", "REQ-BLD-181", "REQ-BLD-182", "REQ-BLD-183", "REQ-BLD-184", "REQ-BLD-185"],
       "status": "passing",
-      "note": "Walkers in files other missions own (tools/repo-check/src/tool-pins.ts, tools/repo-check/src/workflows.ts, tools/harness-eval/src/eval.ts) take the same isMacosMetadata skip from their owners; the product's folder ingest is RFC-0003's (D65ce-037).",
+      "note": "Walkers in files other missions own (tools/repo-check/src/tool-pins.ts for 65ce-27, tools/repo-check/src/workflows.ts for 65ce-24) take the same isMacosMetadata skip from their owners; the product's folder ingest is RFC-0003's (D65ce-037).",
       "tests": [
         "tools/repo-check/test/macos-metadata.test.ts",
         "tools/repo-check/test/integration/npm-pack-metadata.test.ts",
@@ -725,7 +725,8 @@
         "tools/md-lint/test/macos-metadata.test.ts",
         "tools/trace/test/macos-metadata.test.ts",
         "tools/ci/test/macos-metadata.test.ts",
-        "tools/agent-sync/test/macos-metadata.test.ts"
+        "tools/agent-sync/test/macos-metadata.test.ts",
+        "tools/harness-eval/test/macos-metadata.test.ts"
       ]
     },
     {
