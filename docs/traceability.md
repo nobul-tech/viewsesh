@@ -17,14 +17,14 @@ Generated from `rfcs/` and repository test files.
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 81 | 12 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 125 | 87 | 38 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 129 | 89 | 40 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 33 | 2 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 142 | 204 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 38 | 14 |
-| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 27 | 10 | 17 |
+| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 31 | 14 | 17 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
 
 ## Tested requirements
@@ -118,6 +118,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-183 | 0008 | `fixtures/synthetic/generators/test/macos-metadata.test.ts` |
 | REQ-BLD-184 | 0008 | `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/macos-metadata.test.ts`, `tools/trace/test/macos-metadata.test.ts` |
 | REQ-BLD-185 | 0008 | `tools/repo-check/test/integration/macos-metadata-commands.test.ts` |
+| REQ-BLD-200 | 0008 | `tools/features/test/features-check.test.ts`, `tools/trace/test/trace.test.ts` |
+| REQ-BLD-201 | 0008 | `tools/features/test/features-check.test.ts` |
 | REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-004 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-005 | 0001 | `packages/cli/test/cli.test.ts` |
@@ -401,6 +403,10 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-008 | 0015 | `tools/ci/test/pr-size.test.ts` |
 | REQ-PRC-016 | 0015 | `packages/cli/test/cli-verify-blobs.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/verify-native-blobs.test.ts` |
 | REQ-PRC-026 | 0015 | `tools/md-lint/test/pr-review-check.test.ts` |
+| REQ-PRC-080 | 0015 | `tools/repo-check/test/progress.test.ts` |
+| REQ-PRC-081 | 0015 | `tools/repo-check/test/progress.test.ts` |
+| REQ-PRC-082 | 0015 | `tools/repo-check/test/progress.test.ts` |
+| REQ-PRC-083 | 0015 | `tools/repo-check/test/progress.test.ts` |
 | REQ-PRV-001 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-PRV-002 | 0002 | `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PRV-006 | 0002 | `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
@@ -771,7 +777,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-025 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-026 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts`, `packages/cli/test/cli.test.ts`, `packages/core/test/render-perf.test.ts` |
 | REQ-UI-027 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts`, `packages/core/test/render-perf.test.ts` |
-| REQ-UI-028 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-028 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-029 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-034 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
 | REQ-UI-035 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
@@ -820,7 +826,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-099 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-100 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-101 | 0001 | `apps/desktop/test/session-view.test.ts` |
-| REQ-UI-102 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-102 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-103 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-104 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-106 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
@@ -927,6 +933,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-125 | 0008 |
 | REQ-BLD-126 | 0008 |
 | REQ-BLD-127 | 0008 |
+| REQ-BLD-202 | 0008 |
+| REQ-BLD-203 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-008 | 0001 |
 | REQ-CLI-026 | 0001 |
