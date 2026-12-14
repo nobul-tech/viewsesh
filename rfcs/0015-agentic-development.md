@@ -12,10 +12,13 @@ Versions:
 - v1.3 (2026-12-13, mission 65ce-17-enforce-gates-now; by pull request,
   D7141-056): new requirements REQ-PRC-080 to 083 under "Progress entry
   format" and Design "Progress entry format check", with their Test plan
-  rows: a check in `npm run check` and CI fails a newest
-  `docs/progress.md` entry whose pull request bullets break the D65ce-016
-  format (linked number, squash SHA once merged, one- or two-sentence
-  overview), as D65ce-026 orders; no earlier requirement changed.
+  rows: a check in `npm run check` and CI fails when the pull request
+  bullets of the newest `docs/progress.md` entry break the D65ce-016 format
+  (linked number, squash SHA once merged, one- or two-sentence overview),
+  as D65ce-026 orders; no earlier requirement changed. Doc review
+  65ce-17-r7-progress-docrev: reworded the Design lead, the CI case of
+  "Squash SHA" (the repository test skips REQ-PRC-083 on a one-commit
+  checkout) and the failure action (no requirement changed).
 - v1.2 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
   updates "Bot exemptions" to record that automated `pin-bump` runs touch only
   JSON, version and workflow files under D717a-013, leaving REQ-PRC-011
@@ -540,8 +543,8 @@ from behavioural PRs remains reference guidance in
 D65ce-016 sets the format of a `docs/progress.md` entry: each pull request
 as its linked number and, once merged, its squash SHA, with a one- or
 two-sentence overview that links to detail instead of copying it.
-`docs/AGENTS.md` states it for authors. D65ce-026 enforces it with a check
-now, so REQ-PRC-080 to 083 make it mechanical:
+`docs/AGENTS.md` states it for authors. D65ce-026 orders a check that
+enforces it, and REQ-PRC-080 to 083 specify that check:
 
 - **Scope (REQ-PRC-080):** only the newest entry is checked. A session
   updates its own entry every prompt turn (REQ-PRC-021), so the entry under
@@ -564,14 +567,14 @@ now, so REQ-PRC-080 to 083 make it mechanical:
   `squash SHA once merged`: its squash commit is the last change to
   `docs/progress.md`, so it precedes none. The next change to the file
   fills in the SHA, as D65ce-016 asks. `npm run check` runs locally with
-  full history (and `lefthook` `pre-push` runs it); CI's `test` job checks
-  out one commit, so there the check prints the notice and enforces
-  REQ-PRC-080 to 082.
+  full history (and `lefthook` `pre-push` runs it). CI's `test` job runs
+  the check through its repository test on a one-commit checkout, so there
+  it enforces REQ-PRC-080 to 082 and skips REQ-PRC-083 with the notice.
 - **Failure action (D40ff-008):** the check fails `npm run check`; each
-  finding names `docs/progress.md`, the entry line, the pull request and
-  what is missing or wrong (its link, its squash SHA or its overview), and
-  the author rewrites the entry in the D65ce-016 format: the expected form,
-  the sentence count to cut, or the seven-digit SHA to write.
+  finding names `docs/progress.md`, the entry line, the pull request, what
+  is missing or wrong (its link, its squash SHA or its overview) and the
+  fix (the expected form, the sentence count to cut or the seven-digit SHA
+  to write), and the author rewrites the entry in the D65ce-016 format.
 
 ### Changes other documents need
 
