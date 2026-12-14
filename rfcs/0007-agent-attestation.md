@@ -4,12 +4,31 @@
 - Created: 2026-12-08
 - Authors: session commander 7141 (Claude Code), for the maintainer; v1.4 by
   mission 40ff-11-rfc7-8-merge; v1.5 by mission
-  717a-26-unified-rfc-amendments-and-decisions
+  717a-26-unified-rfc-amendments-and-decisions; v1.6 by mission
+  65ce-12-1-rfc-0016
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.6 (2026-12-13, mission 65ce-12-1-rfc-0016; by pull request,
+  D7141-056): links [RFC-0016](0016-change-delivery-lifecycle.md), which
+  will govern the pull request body and the merge path once accepted
+  (D65ce-019,
+  recorded by mission 65ce-11). "Squash merges" links RFC-0016 "Merging"
+  and "Pull request contract" and names the CLI path's
+  `--match-head-commit` as RFC-0016 REQ-DLV-032. "Pull request provenance
+  metadata" records that REQ-HRN-104's grammar stays the one grammar for
+  `Depends on:` and `Agent-Session:`, linked by RFC-0015 REQ-PRC-001 and
+  REQ-PRC-002 and by RFC-0016, and states it as the shared check enforces
+  it: the token characters `[A-Za-z0-9._-]`, the `+` list marker, notes
+  without nested parentheses and RFC-0015 REQ-PRC-002's commit-trailer
+  match. This settles the wording difference that research
+  [65ce-7](../docs/research/65ce-7-pr-process.md), section 5, found
+  between this RFC and RFC-0015, and replaces that section's two em-dashes
+  with colons. No requirement changed. Doc review
+  65ce-12-1-5-docrev-rfc0007, no requirement changed: table delimiter rows
+  and code spans fixed for markdownlint (MD060, MD038).
 - v1.5 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions; by
   pull request, D7141-056): REQ-HRN-100 is superseded by REQ-HRN-105 so
   `attest squash-body` accepts an allow-listed bot pull request carrying human
@@ -174,7 +193,7 @@ RFC-0008 REQ-BLD-111 (superseding REQ-BLD-054) rules which author addresses
 pass, and REQ-BLD-055 identifies bot pull requests and their commits.
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| --- | --- |
 | REQ-HRN-018 | When an agent creates a commit, the `commit-msg` hook shall add `Assisted-by`, `Agent-Session` and `Agent-Attestation` trailers in the format below. [example] |
 | REQ-HRN-019 | The hook shall take each value from the harness (hook input, environment or settings) where the harness exposes it; if only the agent's declaration supplies a value, then the hook shall list that key under `self`; if neither supplies it, then the hook shall omit the key. It shall never invent a value. [property] |
 | REQ-HRN-020 | If a commit carries `Agent-Attestation` and `Signed-off-by`, then CI shall fail: agents never certify the DCO. [example] |
@@ -200,11 +219,12 @@ Agent-Attestation: v=1; harness=claude-code/2.1.339; model=claude-opus-5-5; effo
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ```
 
-`Agent-Attestation` is `key=value` pairs separated by `; `. Parsers ignore
-unknown keys, so harnesses and projects can add keys without a version bump.
+`Agent-Attestation` is `key=value` pairs separated by `;` and a space.
+Parsers ignore unknown keys, so harnesses and projects can add keys without
+a version bump.
 
 | Key | Value | Required |
-|-----|-------|----------|
+| --- | --- | --- |
 | `v` | Schema version, `1` | yes |
 | `harness` | `<name>/<version>`: `claude-code`, `cursor-cli`, `cursor-ide`, `codex`, `gemini-cli`, `agy`, `antigravity-app`, `copilot` | yes |
 | `model` | Model ID as the harness reports it | yes |
@@ -247,7 +267,7 @@ verified `SessionStart` stdin `rootConversationId` on `agy` CLI (unknown on
 App 2.0) (D40ff-001, REQ-HRN-103):
 
 | Signal | Observed value | Trailer mapping |
-|--------|----------------|-----------------|
+| --- | --- | --- |
 | `ANTIGRAVITY_AGENT` | `1` | Deterministic harness presence marker |
 | `ANTIGRAVITY_LS_VERSION` | `cli-1.5.28` or `hub-2.39.0` | `harness=agy/<ver>` (`cli-`) or `harness=antigravity-app/<ver>` (`hub-`) |
 | `ANTIGRAVITY_CONVERSATION_ID` | `<uuid>` | `Agent-Session` for top-level sessions; `agent` when `role=subagent` (unless overridden via `VIEWSESH_AGENT_AGENT` under `self`); if missing or empty, accepts `VIEWSESH_AGENT_SESSION` under `self` |
@@ -276,6 +296,14 @@ corresponding `VIEWSESH_AGENT_*` variables (or start a fresh session so
 (D40ff-008).
 
 ### Squash merges
+
+Once accepted (it is Proposed), [RFC-0016, "Merging"](0016-change-delivery-lifecycle.md#merging)
+governs when a pull request merges and by which path (RFC-0016
+REQ-DLV-030 to 032), and
+[RFC-0016, "Pull request contract"](0016-change-delivery-lifecycle.md#pull-request-contract)
+the pull request body; until then this RFC and RFC-0008 do. This section
+holds the squash commit each
+path lands and the `attest` commands that build and check it.
 
 Pull requests merge by squash only (D7141-103): one commit per pull
 request on `main`. Rebase merges and merge commits are no longer used;
@@ -325,14 +353,16 @@ agent commit, here and in REQ-HRN-105, is a commit that carries
    `subject: <subject>`, `author-email: <author-email>` and `head: <sha>`.
 2. `gh pr merge` takes those three values, so GitHub sets the author the
    tool chose, not the merging account's default email, and refuses the
-   merge if the branch moved after the body was built. For a pull request
+   merge if the branch moved after the body was built: `--match-head-commit`
+   takes the `head` line, as RFC-0016 REQ-DLV-032 (Proposed) asks of the CLI path,
+   so a push after review cannot merge unreviewed. For a pull request
    with any agent commit, `<author-email>` is `<a>` (`jose@nobul.tech`).
 3. `check-commit` checks the commit the merge adds to `main`
    (REQ-HRN-102). CI runs the same check on every push to `main`.
 
-The subject is the pull request's title, then ` (#<number>)`, as GitHub's
-own squash subject reads, so every commit on `main` names its pull
-request.
+The subject is the pull request's title, then a space and `(#<number>)`,
+as GitHub's own squash subject reads, so every commit on `main` names its
+pull request.
 
 A commit's full subject comes from `gh`'s output. GitHub cuts a long
 `messageHeadline` at about 70 characters and ends it with `…` (U+2026),
@@ -567,21 +597,34 @@ Depends on: #55 (merged), #57 (merged)
 Agent-Session: 893905db-e5cc-48d2-b2c4-38739ec640ff
 ```
 
-Grammar checked by RFC-0008's `pr-provenance` job in `pr.yml`
-(`npm run ci:pr-provenance`, matching each line case-insensitively after
-stripping optional leading Markdown list markers `- ` or `* ` and bold
-framing `**`):
+This section is the one grammar for the `Depends on:` and `Agent-Session:`
+lines. RFC-0015 REQ-PRC-001 and REQ-PRC-002 and
+[RFC-0016, "Pull request contract"](0016-change-delivery-lifecycle.md#pull-request-contract)
+link it, and RFC-0016 holds the rest of the pull request body. One shared
+check enforces it for RFC-0008's `pr-provenance` job in `pr.yml`
+(`npm run ci:pr-provenance`) and for RFC-0015's `pr-metadata` job. It
+matches each line case-insensitively after stripping an optional leading
+Markdown list marker (`-`, `*` or `+`, then a space) and bold framing `**`,
+and it ignores text inside HTML comments:
 
-- **`Depends on:`** — value must be non-empty and either `none`
-  (case-insensitive) or one or more `#<digits>` pull request references
-  (separated by commas or whitespace, with optional status notes such as
-  `(merged)`).
-- **`Agent-Session:`** — first whitespace-delimited token must be a full
-  session ID: either a standard UUID (`8-4-4-4-12` hex digits) or an opaque
-  harness session ID of at least 16 non-whitespace characters (rejecting
-  4- to 8-character truncated prefixes). An optional trailing parenthetical
-  note (such as `(mission 40ff-11-rfc7-8-merge)`) may follow the ID when a
-  subagent files the pull request on behalf of a top-level session.
+- **`Depends on:`**: the value is `none` (case-insensitive) or one or more
+  pull request references `#<number>` (a number with no leading zero),
+  separated by commas, whitespace or both. Each reference may carry one
+  non-empty status note in parentheses, without nested parentheses, such
+  as `#55 (merged)`.
+- **`Agent-Session:`**: the first whitespace-delimited token is a full
+  session ID, either a standard UUID (`8-4-4-4-12` hex digits) or an opaque
+  token matching `^[A-Za-z0-9._-]{16,}$`, which keeps paths and email
+  addresses out (REQ-HRN-024) and rejects 4- to 8-character truncated
+  prefixes. One non-empty note in parentheses, without nested parentheses
+  (such as `(mission 40ff-11-rfc7-8-merge)`), may follow the ID when a
+  subagent files the pull request on behalf of a top-level session. When
+  any commit in the pull request carries an `Agent-Session` trailer, the
+  token equals at least one of them (RFC-0015 REQ-PRC-002).
+
+Version 1.5 described the opaque token as any 16 non-whitespace characters
+and named two list markers. The shared check and RFC-0015 REQ-PRC-002 use
+the form above, which v1.6 records here.
 
 Allow-listed bot pull requests (RFC-0008 REQ-BLD-055) are exempt. When a
 pull request with any agent commit omits either line or fails this grammar,
@@ -592,7 +635,7 @@ lines (D40ff-008).
 ### DCO
 
 | Author | Commits as | Trailers |
-|--------|------------|----------|
+| --- | --- | --- |
 | Agent | The agent identity `info@nobul.tech`, the repository's local identity (D7141-022) | The attestation; never `Signed-off-by` |
 | Person, the maintainer included | Their own address | `Signed-off-by` with that address, certifying the DCO |
 | Bot on the allow-list (RFC-0008 REQ-BLD-055) | Its own author identity | Neither |
@@ -641,7 +684,7 @@ commit's author by GitHub login, so CI needs no hardcoded personal address.
 ## Test plan
 
 | Layer | Proves |
-|-------|--------|
+| --- | --- |
 | Unit: each harness adapter fed recorded hook input and environment; a commit in a worktree created after the session started, and two sessions in one checkout, each get their own session's values | REQ-HRN-018, 019 |
 | Property-based: generated value sets never yield an invented key, and never a path, host or email | REQ-HRN-019, 024 |
 | Unit and CI over generated pull-request ranges: each trailer combination; an agent-identity commit with and without the attestation; a person's commit signed off under their own address; an allow-listed bot's commit with neither trailer; a range that excludes an older failing commit | REQ-HRN-020 to 022 |
@@ -649,7 +692,7 @@ commit's author by GitHub login, so CI needs no hardcoded personal address.
 | Unit and command line over recorded `gh pr view` output: `squash-body`'s author, taken from the first `authors` entry and never a co-author: the `--author` address for agents' commits and for an agent's and a person's commits; the person's address for one person's signed-off commits and the bot's for one allow-listed bot, `--author` ignored for both; for allow-listed bot commit(s) plus one person's signed-off commits, that person's address with every distinct carried trailer preserved and `--author` ignored; a pull request with any agent commit and no `--author` exits 2 naming `--author jose@nobul.tech` and writes no file, but commits at fault are reported first; exit 1, each commit at fault named by short SHA and rule with recovery guidance and no file written, for several people (every commit), a commit with neither trailer, both trailers, the agent identity without attestation, and a person's commit signed off under another address (only the commits at fault); addresses matched in another case, a `Signed-off-by` address taken from inside `<` and `>` and none from a sign-off without them, and the bot list read from the repository's `.github/bot-authors.json` by default; `--agent-email` sets the identity for the per-commit faults; the `gh` path, driven in-process with a fake `gh`: a commit count that differs from `gh api`'s exits 3, and so does `gh` failing; a pull request that lists no commits exits 1; usage errors exit 2: no `<pr>`, an extra or non-numeric `<pr>`, no `--body-file`, an option without its value, with an empty value or given twice, an unknown option or command, while `--name=value` is accepted; exit 3 for an unreadable or malformed pull request JSON, one of the wrong shape or for another number, an unreadable or malformed bot list, and a body file that cannot be written; `--help` exits 0; tests remove the temporary directories they create | REQ-HRN-105 |
 | Unit and command line over generated git repositories, with a fake `gh`: each rule of `check-commit` passes and fails; trailers read from every valid trailer-block paragraph after paragraph 0 (multi-paragraph GitHub web `COMMIT_MESSAGES` squash bodies pass even when non-trailer prose or another commit follows an earlier trailer block; subject lines and non-trailer paragraphs never yield trailers; blank and title-only bodies fail loudly for non-bot commits while allow-listed bot commits stay exempt); on exit 1, stdout prints the findings, summary and recovery action steps ("Failure recovery"); a commit with `Agent-Attestation` by another address passes with `--author-login` when GitHub resolves its author to that login, or when `--author-login` matches a `"merge_app": true` entry in `.github/bot-authors.json` and paginated `commits/<sha>/pulls` returns a merged pull request (`merged_at != null`) whose `merge_commit_sha` equals `<sha>` and whose `user.login` matches the commit author, and fails without `--author-login`, with an unrelated login, with a non-`merge_app` bot like `dependabot[bot]`, or when no merged pull request matches `<sha>`; a `gh` failure or an empty login exits 3; an agent squash commit with `Signed-off-by` passes, by the agent identity, by `--author-login` or by the App-merged pull request's author; addresses matched in another case and a `Signed-off-by` address taken from inside `<` and `>`; `--agent-email` overrides the default; the named revision is checked, not `HEAD`; usage errors (no `<rev>`, an unknown option, an option without its value or with an empty one, `--author-login` included, a `<rev>` that starts with `-`, which never reaches `git`) exit 2, and an unknown revision or a run outside a git repository 3; workflow check: the `trailers` job runs `check-commit` on a push to `main` with `contents: read`, `pull-requests: read`, `--author-login "$ACTOR"` and `GH_TOKEN` from its `env:`, and `ci-ok` needs it | REQ-HRN-102 |
 | Unit: `tools/agent-hooks/src/attest/agy.ts` fed recorded `ANTIGRAVITY_*` env vars and `SessionStart` files: `cli-1.5.28` yields `agy/1.5.28`, `hub-2.39.0` yields `antigravity-app/2.39.0`; top-level session sets `role=session` and `Agent-Session=ANTIGRAVITY_CONVERSATION_ID`; subagent (`conversationId != rootConversationId`, both non-empty) sets `role=subagent`, `agent=ANTIGRAVITY_CONVERSATION_ID` and `Agent-Session=rootConversationId`; malformed or empty `ANTIGRAVITY_SOURCE_METADATA` falls back to `role=session`; `env` is `ci` when `CI` is set and `local` otherwise (overridable via `VIEWSESH_AGENT_ENV` under `self`); `modelName` with effort suffix keeps the full slug in `model` and sets `effort`, while `"auto"` is omitted; `ANTIGRAVITY_APP_DATA_DIR` and internal paths/IDs never appear in any trailer; missing/unrecognized `ANTIGRAVITY_LS_VERSION`, missing `ANTIGRAVITY_CONVERSATION_ID` or missing/unreadable session file omits only unavailable keys and marks `VIEWSESH_AGENT_*` fallbacks under `self`; absent required fields (`harness`, `model`, `Agent-Session`) fail `commit-msg` naming the missing fields and actionable recovery steps | REQ-HRN-103 |
-| Unit over generated pull request bodies for `ci:pr-provenance`: a body with `Depends on: #55 (merged), #57 (merged)` (or `Depends on: none`, with or without `- `, `* ` or `**` Markdown framing) and `Agent-Session: <full-uuid>` (or >=16-char opaque ID, with optional trailing parenthetical mission note) passes; a body omitting `Depends on:`, giving an empty or invalid `Depends on:`, omitting `Agent-Session:`, or supplying a 4- to 8-char truncated session ID fails and prints the instruction to edit the pull request body; allow-listed bot pull requests (REQ-BLD-055) pass without either line | REQ-HRN-104 |
+| Unit over generated pull request bodies for `ci:pr-provenance`: a body with `Depends on: #55 (merged), #57 (merged)` (or `Depends on: none`, with or without a `-` or `*` list marker or `**` Markdown framing) and `Agent-Session: <full-uuid>` (or >=16-char opaque ID, with optional trailing parenthetical mission note) passes; a body omitting `Depends on:`, giving an empty or invalid `Depends on:`, omitting `Agent-Session:`, or supplying a 4- to 8-char truncated session ID fails and prints the instruction to edit the pull request body; allow-listed bot pull requests (REQ-BLD-055) pass without either line | REQ-HRN-104 |
 
 ## Unresolved questions
 

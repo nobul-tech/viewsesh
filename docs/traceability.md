@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 100 | 83 | 17 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 100 | 80 | 20 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 138 | 98 | 40 |
@@ -25,6 +25,7 @@ Generated from `rfcs/` and repository test files.
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 38 | 14 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 40 | 14 | 26 |
+| [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 0 | 37 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
 
 ## Tested requirements
@@ -304,9 +305,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-259 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-260 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-261 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-262 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-263 | 0005 | `tools/agent-gates/test/review.test.ts` |
-| REQ-HRN-264 | 0005 | `tools/agent-gates/test/review.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-265 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-268 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-269 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -318,7 +317,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-279 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-280 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-281 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-282 | 0005 | `tools/repo-check/test/harness-permissions.test.ts` |
 | REQ-HRN-283 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-284 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-285 | 0005 | `tools/repo-check/test/harness-hooks.test.ts` |
@@ -996,6 +994,9 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-072 | 0005 |
 | REQ-HRN-073 | 0005 |
 | REQ-HRN-074 | 0005 |
+| REQ-HRN-080 | 0005 |
+| REQ-HRN-081 | 0005 |
+| REQ-HRN-082 | 0005 |
 | REQ-HRN-200 | 0014 |
 | REQ-HRN-201 | 0014 |
 | REQ-HRN-202 | 0014 |
