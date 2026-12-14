@@ -38,6 +38,8 @@ export interface HttpRequest {
 export interface HttpResponse {
   status: number;
   text: string;
+  /** Response headers with lower-case names, when the transport gives them. */
+  headers?: Record<string, string>;
 }
 
 export interface ReviewIo {
@@ -51,6 +53,8 @@ export interface ReviewIo {
   appendFile(absPath: string, data: string): void;
   stdout(line: string): void;
   stderr(line: string): void;
+  /** Waits before the one Messages API retry. */
+  sleep(ms: number): Promise<void>;
 }
 
 /** GitHub REST JSON, unmodified. */
@@ -79,7 +83,7 @@ export const RFC_PATH = 'rfcs/0016-change-delivery-lifecycle.md';
 export const RFC_SECTION = 'Pull request contract';
 export const PR_SHIP_PATH = 'agents/skills/pr-ship/SKILL.md';
 export const DEFAULT_MODEL = 'claude-opus-5-5';
-export const INPUT_CAP_TOKENS = 30000;
+export const INPUT_CAP_TOKENS = 32000;
 export const MAX_OUTPUT_TOKENS = 8000;
 export const MAX_RUN_USD = 0.5;
 export const MAX_RUNS_PER_PR = 10;
@@ -114,6 +118,23 @@ const PR_NUMBER_RE = /^[1-9][0-9]*$/;
 const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const MARKER_RE = /^<!-- viewsesh-pr-api-review runs=([0-9]+) input=([0-9a-f]{64}) head=([0-9a-f]{40}(?:[0-9a-f]{24})?) -->$/;
 const ERROR_TYPE_RE = /^[a-z_]{1,64}$/;
+const ADVISORY_LINE = 'viewsesh API review (advisory; not a required check)';
+const USAGE_FIELDS = ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens'] as const;
+/** Wait before the one Messages API retry when retry-after is absent or not a number. */
+const RETRY_DEFAULT_MS = 2000;
+const RETRY_MAX_MS = 30000;
+
+/** The hidden code point ranges of design 4.4 step 4, also allowed inside a pr_data tag's gaps. */
+const HIDDEN_RANGES: readonly [number, number][] = [
+  [0x200b, 0x200f],
+  [0x202a, 0x202e],
+  [0x2060, 0x2064],
+  [0x2066, 0x2069],
+  [0xfeff, 0xfeff],
+];
+const HIDDEN_CLASS = HIDDEN_RANGES.map(([a, b]) => `\\u{${a.toString(16)}}-\\u{${b.toString(16)}}`).join('');
+/** A `<` that starts a pr_data tag, with whitespace or hidden code points allowed around the optional `/`. */
+const PR_DATA_TAG_START = new RegExp(`<(?=[\\s${HIDDEN_CLASS}]*\\/?[\\s${HIDDEN_CLASS}]*pr_data)`, 'giu');
 
 const INSTRUCTIONS = [
   'You review the text of one GitHub pull request in the viewsesh repository against the pull request rules that follow these instructions.',
@@ -215,9 +236,12 @@ export function extractSection(markdown: string, heading: string): string | unde
   return start === -1 ? undefined : lines.slice(start).join('\n');
 }
 
-/** Neutralizes every `<` that would open or close a pr_data block. */
+/**
+ * Neutralizes every `<` that would open or close a pr_data block, including
+ * one whose gaps hold hidden code points a reader may drop (D7141-029).
+ */
 export function escapeData(value: string): string {
-  return value.replace(/<(?=\s*\/?\s*pr_data)/gi, '&lt;');
+  return value.replace(PR_DATA_TAG_START, '&lt;');
 }
 
 function escapeAttr(value: string): string {
@@ -334,7 +358,7 @@ export function computeCost(model: string, usage: Usage): number {
 function dropped(cp: number): boolean {
   if (cp === 0x09 || cp === 0x0a) return false;
   if (cp < 0x20 || (cp >= 0x7f && cp <= 0x9f)) return true;
-  return (cp >= 0x200b && cp <= 0x200f) || (cp >= 0x202a && cp <= 0x202e) || (cp >= 0x2060 && cp <= 0x2064) || (cp >= 0x2066 && cp <= 0x2069) || cp === 0xfeff;
+  return HIDDEN_RANGES.some(([a, b]) => cp >= a && cp <= b);
 }
 
 /** Returns the text inside a `text` fence that no line of it can close. */
@@ -601,19 +625,62 @@ async function anthropicToken(ctx: Ctx): Promise<string> {
   return accessToken;
 }
 
-function commentBody(runs: number, inputHash: string, head: string, model: string, usage: Usage, cost: number, stopReason: string, modelText: string): string {
-  const lines = [
-    `${MARKER_PREFIX} runs=${runs} input=${inputHash} head=${head} -->`,
-    '## Automated pull request text review',
-    '',
-    'Advisory (D65ce-024): this review read the pull request text, its comments and the changed-file names only, and it is not a required check.',
-    '',
-    `Model ${model}; tokens: input ${usage.input_tokens}, output ${usage.output_tokens}, cache write ${usage.cache_creation_input_tokens}, cache read ${usage.cache_read_input_tokens}; cost ${usd(cost)} USD.`,
-    '',
-  ];
+/** Usage figures as reported: a field that is absent or not a number is undefined (REQ-DLV-073). */
+type ReportedUsage = Record<(typeof USAGE_FIELDS)[number], number | undefined>;
+
+function reportedUsage(value: unknown): ReportedUsage {
+  const u = rec(value);
+  const pick = (name: (typeof USAGE_FIELDS)[number]): number | undefined => {
+    const v = u[name];
+    return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+  };
+  return {
+    input_tokens: pick('input_tokens'),
+    cache_creation_input_tokens: pick('cache_creation_input_tokens'),
+    cache_read_input_tokens: pick('cache_read_input_tokens'),
+    output_tokens: pick('output_tokens'),
+  };
+}
+
+function figure(value: number | undefined): string {
+  return value === undefined ? 'unknown' : String(value);
+}
+
+/** Lines 1 to 3 of every review comment: the marker, the advisory line, and the head and model. */
+function commentHeader(runs: number, inputHash: string, head: string, model: string): string[] {
+  return [`${MARKER_PREFIX} runs=${runs} input=${inputHash} head=${head} -->`, ADVISORY_LINE, `Head: ${head}; model: ${model}`];
+}
+
+function commentBody(header: string[], tokensLine: string, stopReason: string, modelText: string): string {
+  const lines = [...header, tokensLine, ''];
   if (stopReason === 'max_tokens') lines.push('Note: the model stopped at its max_tokens limit, so the review below is cut short.', '');
   if (stopReason === 'refusal') lines.push('Note: the model refused to complete this review (stop reason refusal).', '');
   return `${lines.join('\n')}\n${sanitizeOutput(modelText)}`;
+}
+
+/** The wait before the one retry: retry-after seconds times 1000, default 2,000, at most 30,000 (design 6 item 5). */
+function retryDelay(res: HttpResponse): number {
+  const value = (res.headers?.['retry-after'] ?? '').trim();
+  if (!/^[0-9]+(\.[0-9]+)?$/.test(value)) return RETRY_DEFAULT_MS;
+  return Math.min(RETRY_MAX_MS, Math.round(Number(value) * 1000));
+}
+
+function retryable(status: number): boolean {
+  return status === 429 || (status >= 500 && status <= 599);
+}
+
+/** Creates the review comment, or updates the marker comment when one exists (REQ-DLV-072). */
+async function upsertComment(
+  ctx: Ctx,
+  w: { api: string; repo: string; prNumber: string; token: string; markerId: number | undefined },
+  body: string,
+): Promise<HttpResponse> {
+  const payload = JSON.stringify({ body });
+  const req: HttpRequest =
+    w.markerId === undefined
+      ? { method: 'POST', url: `${w.api}/repos/${w.repo}/issues/${w.prNumber}/comments`, headers: githubHeaders(w.token), body: payload }
+      : { method: 'PATCH', url: `${w.api}/repos/${w.repo}/issues/comments/${w.markerId}`, headers: githubHeaders(w.token), body: payload };
+  return call(ctx, req, 'the review comment write');
 }
 
 async function review(ctx: Ctx): Promise<number> {
@@ -635,6 +702,8 @@ async function review(ctx: Ctx): Promise<number> {
 
   const raw = await fetchRaw(ctx, api, repo, target.prNumber, ghToken);
   const pr = rec(raw.pr);
+  // A fork's head repository differs or is gone; both triggers stop here (design 6 item 2).
+  if (text(rec(rec(pr.head).repo).full_name) !== repo) throw skip(ctx, 'fork pull request');
   const head = text(rec(pr.head).sha);
   if (!SHA_RE.test(head)) {
     ctx.io.stderr(`${SELF}: the pull request head SHA is not 40 or 64 lowercase hex digits`);
@@ -660,16 +729,24 @@ async function review(ctx: Ctx): Promise<number> {
   if (target.mode === 'auto') {
     if (pr.draft === true) throw skip(ctx, 'the pull request is a draft (comment /api-review to review it)');
     if (text(rec(pr.user).type) === 'Bot') throw skip(ctx, 'the pull request author is a bot');
-    if (marker !== undefined && marker.input === built.inputHash) throw skip(ctx, 'the input is unchanged since the last review');
-  }
-  const cap = INPUT_CAP_TOKENS.toLocaleString('en-US');
-  if (built.estimatedTokens > INPUT_CAP_TOKENS) {
-    const notice = `input of an estimated ${built.estimatedTokens.toLocaleString('en-US')} tokens is over the ${cap}-token input cap; review this pull request in a session with pr-ship`;
-    ctx.io.stdout(`::notice::${notice}`);
-    summary(ctx, `${SELF}: skipped: ${notice}`);
-    return 0;
+    // One automatic run per head SHA (design 6 item 3); /api-review always runs.
+    if (marker !== undefined && marker.head === head) throw skip(ctx, `the review comment already records head ${head}`);
   }
   const previousRuns = marker?.runs ?? 0;
+  const writeTo = { api, repo, prNumber: target.prNumber, token: ghToken, markerId };
+  const cap = INPUT_CAP_TOKENS.toLocaleString('en-US');
+  if (built.estimatedTokens > INPUT_CAP_TOKENS) {
+    // Over the cap: tell the PR, keep the run count, record this head so the automatic run does not repeat (design 6 item 4).
+    const estimate = built.estimatedTokens.toLocaleString('en-US');
+    const notice = `Not reviewed: the input is an estimated ${estimate} tokens, over the ${cap}-token input cap. Action: shorten the body or comments, or review this pull request in a session with pr-ship.`;
+    ctx.io.stdout(`::notice::${notice}`);
+    summary(ctx, `${SELF}: skipped: event ${target.event}, PR #${target.prNumber}, head ${head}: ${notice}`);
+    const written = await upsertComment(ctx, writeTo, [...commentHeader(previousRuns, built.inputHash, head, model), notice].join('\n'));
+    if (written.status < 200 || written.status > 299) {
+      throw fail(ctx, `GitHub refused the input cap notice comment write (HTTP ${written.status})`, 'comment /api-review to retry');
+    }
+    return 0;
+  }
   if (previousRuns >= MAX_RUNS_PER_PR) {
     throw fail(
       ctx,
@@ -687,16 +764,18 @@ async function review(ctx: Ctx): Promise<number> {
   }
 
   const accessToken = await anthropicToken(ctx);
-  const res = await call(
-    ctx,
-    {
-      method: 'POST',
-      url: `${ANTHROPIC_API}/v1/messages`,
-      headers: { authorization: `Bearer ${accessToken}`, 'anthropic-version': ANTHROPIC_VERSION, 'content-type': 'application/json' },
-      body: JSON.stringify(built.body),
-    },
-    'the Anthropic Messages API',
-  );
+  const messagesRequest: HttpRequest = {
+    method: 'POST',
+    url: `${ANTHROPIC_API}/v1/messages`,
+    headers: { authorization: `Bearer ${accessToken}`, 'anthropic-version': ANTHROPIC_VERSION, 'content-type': 'application/json' },
+    body: JSON.stringify(built.body),
+  };
+  let res = await call(ctx, messagesRequest, 'the Anthropic Messages API');
+  if (retryable(res.status)) {
+    // One retry for 429 and 5xx only (design 6 item 5).
+    await ctx.io.sleep(retryDelay(res));
+    res = await call(ctx, messagesRequest, 'the Anthropic Messages API');
+  }
   if (res.status < 200 || res.status > 299) {
     throw fail(ctx, `Anthropic API error (HTTP ${res.status} ${errorType(res.text)})`, 'comment /api-review to retry; if it persists, check status.claude.com');
   }
@@ -707,22 +786,22 @@ async function review(ctx: Ctx): Promise<number> {
     .filter((b) => b.type === 'text')
     .map((b) => text(b.text))
     .join('\n');
-  const u = rec(message.usage);
-  const usage: Usage = {
-    input_tokens: num(u.input_tokens),
-    output_tokens: num(u.output_tokens),
-    cache_creation_input_tokens: num(u.cache_creation_input_tokens),
-    cache_read_input_tokens: num(u.cache_read_input_tokens),
-  };
-  const cost = computeCost(model, usage);
+  const reported = reportedUsage(message.usage);
+  const missing = USAGE_FIELDS.filter((name) => reported[name] === undefined);
+  // The cost counts the known figures only, marked (partial) when any is missing (design 6 item 6).
+  const cost = computeCost(model, {
+    input_tokens: reported.input_tokens ?? 0,
+    output_tokens: reported.output_tokens ?? 0,
+    cache_creation_input_tokens: reported.cache_creation_input_tokens ?? 0,
+    cache_read_input_tokens: reported.cache_read_input_tokens ?? 0,
+  });
+  const costText = `US$${usd(cost)}${missing.length > 0 ? ' (partial)' : ''}`;
+  const tokens = `input ${figure(reported.input_tokens)}, cache write ${figure(reported.cache_creation_input_tokens)}, cache read ${figure(reported.cache_read_input_tokens)}, output ${figure(reported.output_tokens)}`;
   const runs = previousRuns + 1;
-  const body = JSON.stringify({ body: commentBody(runs, built.inputHash, head, model, usage, cost, text(message.stop_reason), modelText) });
-  const write: HttpRequest =
-    markerId === undefined
-      ? { method: 'POST', url: `${api}/repos/${repo}/issues/${target.prNumber}/comments`, headers: githubHeaders(ghToken), body }
-      : { method: 'PATCH', url: `${api}/repos/${repo}/issues/comments/${markerId}`, headers: githubHeaders(ghToken), body };
-  const written = await call(ctx, write, 'the review comment write');
-  const figures = `event ${target.event}, PR #${target.prNumber}, head ${head}, model ${model}, tokens input ${usage.input_tokens}, output ${usage.output_tokens}, cache write ${usage.cache_creation_input_tokens}, cache read ${usage.cache_read_input_tokens}, cost ${usd(cost)} USD, run ${runs}`;
+  const body = commentBody(commentHeader(runs, built.inputHash, head, model), `Tokens: ${tokens}; cost ${costText}`, text(message.stop_reason), modelText);
+  const written = await upsertComment(ctx, writeTo, body);
+  for (const name of missing) summary(ctx, `${SELF}: usage field missing: ${name}`);
+  const figures = `event ${target.event}, PR #${target.prNumber}, head ${head}, model ${model}, tokens ${tokens}, cost ${costText}, run ${runs}`;
   if (written.status < 200 || written.status > 299) {
     summary(ctx, `${SELF}: ${figures}, outcome: comment not written`);
     throw fail(ctx, `GitHub refused the review comment write (HTTP ${written.status})`, 'comment /api-review to retry');
@@ -775,7 +854,8 @@ function processIo(): ReviewIo {
     repoRoot: REPO_ROOT,
     async http(req) {
       const response = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body, signal: AbortSignal.timeout(300_000) });
-      return { status: response.status, text: await response.text() };
+      // Headers iterate with lower-case names.
+      return { status: response.status, text: await response.text(), headers: Object.fromEntries(response.headers) };
     },
     readFile: (absPath) => fs.readFileSync(absPath, 'utf8'),
     appendFile: (absPath, data) => {
@@ -787,6 +867,10 @@ function processIo(): ReviewIo {
     stderr: (line) => {
       process.stderr.write(`${line}\n`);
     },
+    sleep: (ms) =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, ms);
+      }),
   };
 }
 

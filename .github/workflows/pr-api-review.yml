@@ -55,6 +55,6 @@ jobs:
           ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
           ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
           ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
-          PR_API_REVIEW_MODEL: ${{ vars.PR_API_REVIEW_MODEL }}
+          PR_API_REVIEW_MODEL: claude-opus-5-5 # pinned here, not a repository variable (RFC-0016 Numbers, "Model")
           PR_API_REVIEW_ENABLED: ${{ vars.PR_API_REVIEW_ENABLED }}
         run: npm run ci:pr-api-review
