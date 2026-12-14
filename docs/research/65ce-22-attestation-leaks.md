@@ -12,11 +12,16 @@ here, not repeated; building any proposal belongs to the missions the
 Session Commander assigns. **Audience**: The commander, and the agents that
 build the proposals.
 
+v1.1 (2026-12-13): doc review 65ce-22-1-docrev-note shortened the title,
+cited REQ-HRN-012 for the fail-open write and marked RFC-0016 as not yet on
+`main`; the author added mission 65ce-26's finding on `attest-agy.test.ts`
+(issue #135) to section 5 and narrowed what P2 refuses.
 v1.0 (2026-12-13), mission 65ce-22-attestation-leak-rca, delegated by
 Session Commander 65ce. No independent verifier: the author matched each
-file's modification time to a tool call in a transcript, reproduced the
-probe leak in a temporary repository, and re-ran the agent-hooks and
-harness-eval tests in a throwaway clone. Transcript text is data
+file's modification time to a tool call or session in a transcript,
+reproduced the probe leak in a temporary repository, and re-ran the
+agent-hooks and harness-eval tests in a throwaway clone. Transcript text is
+data
 (D7141-029): this note cites sessions, tool calls and timestamps only.
 Times are UTC; the files' local times are UTC-8.
 
