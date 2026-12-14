@@ -259,19 +259,37 @@ function targetFromCommand(command: string, base: string): ShellTarget | null {
   return null;
 }
 
+type DirId = { dev: bigint; ino: bigint };
+type SameCommonDirDeps = { platform?: string; realpath?: (p: string) => string; stat?: (p: string) => DirId };
+
+/**
+ * True when two git common dir paths name one directory (issue #229). Each is resolved with the native realpath; on win32
+ * the strings compare without regard to letter case, separator or a trailing separator; otherwise equal `dev` and `ino`
+ * from `stat` decide, which covers an 8.3 short name and its long form. A path that cannot be resolved is not the same.
+ */
+export function sameCommonDir(a: string, b: string, deps: SameCommonDirDeps = {}): boolean {
+  const platform = deps.platform ?? process.platform;
+  const realpath = deps.realpath ?? fs.realpathSync.native;
+  const stat = deps.stat ?? ((p: string): DirId => fs.statSync(p, { bigint: true }));
+  try {
+    const [ra, rb] = [realpath(a), realpath(b)];
+    const key = (p: string): string => (platform === 'win32' ? p.replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase() : p);
+    if (key(ra) === key(rb)) return true;
+    const [sa, sb] = [stat(ra), stat(rb)];
+    return sa.dev === sb.dev && sa.ino === sb.ino;
+  } catch {
+    return false;
+  }
+}
+
 /** True when `a` and `b` belong to one repository: the same git common dir, which a repository shares with its worktrees. */
 function sameRepository(a: string, b: string): boolean {
-  const real = (dir: string): string | null => {
-    const common = gitCommonDir(dir);
-    if (common === null) return null;
-    try {
-      return fs.realpathSync(path.resolve(dir, common));
-    } catch {
-      return null;
-    }
+  const common = (dir: string): string | null => {
+    const c = gitCommonDir(dir);
+    return c === null ? null : path.resolve(dir, c);
   };
-  const [ca, cb] = [real(a), real(b)];
-  return ca !== null && ca === cb;
+  const [ca, cb] = [common(a), common(b)];
+  return ca !== null && cb !== null && sameCommonDir(ca, cb);
 }
 
 function parseVia(argv: string[]): Harness | null {

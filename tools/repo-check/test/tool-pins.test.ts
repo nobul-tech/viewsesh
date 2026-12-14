@@ -1,4 +1,4 @@
-// Tests for single-source toolchain pins check (RFC-0008 REQ-BLD-132, D717a-013, D40ff-008).
+// Tests for single-source toolchain pins check (RFC-0008 REQ-BLD-132, REQ-BLD-191, D717a-013, D40ff-008, D65ce-018).
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -193,4 +193,75 @@ test('REQ-BLD-132 rejects Node archive/sqlite drift, missing version files, reco
   assert.ok(findings.some((f) => f.path === '.github/workflows/broken.yml' && f.message.includes('YAML')));
   assert.ok(findings.some((f) => f.path === '.python-version'));
   assert.ok(findings.some((f) => f.path === 'package.json' && f.message.includes('packageManager')));
+});
+
+// REQ-BLD-191 (D65ce-018): approvedPackages values are a record path or exactly { record, versions, reason }.
+const scopedValue = (over: JsonObj = {}): JsonObj => ({ record: REC('typescript'), versions: ['7.0.2'], reason: 'D65ce-018', ...over });
+
+test('REQ-BLD-191: accepts a record-path value and a version-scoped object value in approvedPackages', (t) => {
+  const dir = makeFixture(t, (pins) => {
+    (pins.approvedPackages as JsonObj).typescript = scopedValue();
+  });
+  assert.deepEqual(checkToolPins(dir).findings, []);
+  const [out, err]: [string[], string[]] = [[], []];
+  assert.equal(runCli(['--root', dir], { stdout: (s) => out.push(s), stderr: (s) => err.push(s) }), 0, err.join(''));
+  assert.match(out.join(''), /tool-pins: OK/);
+});
+
+test('REQ-BLD-191: rejects approvedPackages objects of another shape, naming the key and the field', (t) => {
+  const dir = makeFixture(t, (pins) => {
+    const { record: _omit, ...noRecord } = scopedValue();
+    const { versions: _omitVersions, ...noVersions } = scopedValue();
+    Object.assign(pins.approvedPackages as JsonObj, {
+      'no-record': noRecord,
+      'unsafe-record': scopedValue({ record: '../README.md' }),
+      'no-versions': noVersions,
+      'empty-versions': scopedValue({ versions: [] }),
+      'range-versions': scopedValue({ versions: ['7.0.2', '^7.0.3'] }),
+      'partial-versions': scopedValue({ versions: ['7.0'] }),
+      'string-versions': scopedValue({ versions: '7.0.2' }),
+      'free-text-reason': scopedValue({ reason: 'approved by the commander' }),
+      'short-reason': scopedValue({ reason: 'D65ce-18' }),
+      'extra-field': scopedValue({ note: 'Electron Forge tree' }),
+    });
+  });
+  const messages = checkToolPins(dir).findings.map((f) => f.message);
+  for (const want of [
+    'approvedPackages.no-record.record',
+    'approvedPackages.unsafe-record.record',
+    'approvedPackages.no-versions.versions',
+    'approvedPackages.empty-versions.versions',
+    'approvedPackages.range-versions.versions',
+    'approvedPackages.partial-versions.versions',
+    'approvedPackages.string-versions.versions',
+    'approvedPackages.free-text-reason.reason',
+    'approvedPackages.short-reason.reason',
+    'approvedPackages.extra-field.note',
+  ]) {
+    assert.ok(
+      messages.some((msg) => msg.includes(want)),
+      `expected a finding naming ${want}; got:\n${messages.join('\n')}`,
+    );
+  }
+});
+
+test('REQ-BLD-191 rejects a non-string item in approvedPackages versions, naming the key path and the item', (t) => {
+  const dir = makeFixture(t, (pins) => {
+    (pins.approvedPackages as JsonObj).typescript = scopedValue({ versions: ['7.0.2', 7] });
+  });
+  const messages = checkToolPins(dir).findings.map((f) => f.message);
+  const forKey = messages.filter((msg) => msg.includes('approvedPackages.typescript.versions'));
+  // Exactly one finding for the list: the number 7 (named as a lone 7, not the 7 of 7.0.2), while the valid 7.0.2 passes.
+  assert.equal(forKey.length, 1, `expected one finding naming approvedPackages.typescript.versions; got:\n${messages.join('\n')}`);
+  assert.match(forKey[0], /(?<![\w.])7(?![\w.])/);
+  assert.doesNotMatch(forKey[0], /7\.0\.2/);
+});
+
+test('REQ-BLD-191: check:pins CLI exits non-zero naming the key and the field of a malformed approvedPackages object', (t) => {
+  const dir = makeFixture(t, (pins) => {
+    (pins.approvedPackages as JsonObj).typescript = scopedValue({ note: 'Electron Forge tree' });
+  });
+  const err: string[] = [];
+  assert.notEqual(runCli(['--root', dir], { stdout: () => {}, stderr: (s) => err.push(s) }), 0);
+  assert.match(err.join(''), /approvedPackages\.typescript\.note/);
 });

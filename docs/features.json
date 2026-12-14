@@ -287,9 +287,9 @@
     {
       "id": "F-SEC-151",
       "title": "Dependency gate: registry, lockfile, evaluation record, 30-day age",
-      "requirements": ["REQ-SEC-166"],
+      "requirements": ["REQ-SEC-199"],
       "status": "passing",
-      "note": "Wired in .github/workflows/pr.yml (dependency-gate job, PR #107, 655ddbf; updated in PR #116, 9f495f6); tools/ci/test/dependency-gate.test.ts passes.",
+      "note": "Wired in .github/workflows/pr.yml (dependency-gate job, PR #107, 655ddbf; updated in PR #116, 9f495f6); tools/ci/test/dependency-gate.test.ts passes. REQ-SEC-199 (RFC-0004 v1.26, D65ce-018) supersedes REQ-SEC-166 with the version-scoped exception; the REQ-SEC-166 tests prove its unchanged part.",
       "tests": ["tools/ci/test/dependency-gate.test.ts"]
     },
     {
@@ -476,12 +476,14 @@
     {
       "id": "F-BLD-022",
       "title": "Build outputs: JavaScript in dist/, no .ts file shipped, the viewsesh npm package, release fuses (RFC-0008)",
-      "requirements": ["REQ-BLD-022", "REQ-BLD-023", "REQ-BLD-082", "REQ-BLD-089"],
+      "requirements": ["REQ-BLD-022", "REQ-BLD-023", "REQ-BLD-082", "REQ-BLD-089", "REQ-BLD-192"],
       "status": "failing",
+      "note": "REQ-BLD-023, 089 and 192 ([environment]) wait for environment tests of the packaged app (issue #290); .ts files under .vite/ are #188.",
       "tests": [
         "tools/repo-check/test/integration/build-output.test.ts",
         "packages/cli/test/integration/npm-package.test.ts",
         "apps/desktop/test/fuses.test.ts",
+        "apps/desktop/test/forge-config.test.ts",
         "apps/desktop/test/e2e/packaging.test.ts"
       ]
     },
@@ -637,7 +639,7 @@
       "title": "Product name, app ID and user-data directory from one core module, in every packaged app (RFC-0008)",
       "requirements": ["REQ-BLD-075"],
       "status": "failing",
-      "tests": ["apps/desktop/test/e2e/packaging.test.ts", "tools/repo-check/test/lint-rules.test.ts"]
+      "tests": ["apps/desktop/test/e2e/packaging.test.ts", "tools/repo-check/test/lint-rules.test.ts", "apps/desktop/test/forge-config.test.ts"]
     },
     {
       "id": "F-BLD-076",
@@ -654,9 +656,9 @@
     {
       "id": "F-BLD-081",
       "title": "Dependency gate: the record's Platforms section, the age of added and changed lockfile entries, toolchain pin changes (RFC-0008)",
-      "requirements": ["REQ-BLD-081", "REQ-BLD-130", "REQ-BLD-131"],
+      "requirements": ["REQ-BLD-081", "REQ-BLD-194", "REQ-BLD-131"],
       "status": "passing",
-      "note": "Implemented in tools/ci/src/dependency-gate.ts and wired in .github/workflows/pr.yml (PR #107, 655ddbf; PR #116, 9f495f6); all three requirements pass in tools/ci/test/dependency-gate.test.ts.",
+      "note": "Implemented in tools/ci/src/dependency-gate.ts and wired in .github/workflows/pr.yml (PR #107, 655ddbf; PR #116, 9f495f6); all three requirements pass in tools/ci/test/dependency-gate.test.ts. REQ-BLD-194 (RFC-0008 v1.27, D65ce-018) supersedes REQ-BLD-130 with the version-scoped exception; the REQ-BLD-130 tests prove its unchanged part.",
       "tests": ["tools/ci/test/dependency-gate.test.ts"]
     },
     {
@@ -748,6 +750,14 @@
         "tools/agent-sync/test/macos-metadata.test.ts",
         "tools/harness-eval/test/macos-metadata.test.ts"
       ]
+    },
+    {
+      "id": "F-BLD-190",
+      "title": "Electron Forge packaging under D65ce-018: version-scoped age exceptions in ci:dependency-gate and approvedPackages, the packager's Vite entries exist (RFC-0008)",
+      "requirements": ["REQ-BLD-190", "REQ-BLD-191", "REQ-BLD-193"],
+      "status": "passing",
+      "note": "RFC-0008 v1.27 (D65ce-018): the gate (including packuments recorded from registry.npmjs.org), check:pins and the packager's Vite entries pass all three listed suites. REQ-BLD-192 ([environment], D65ce-036) is in F-BLD-022 until the packaged-app test of issue #290 lands; npm run make on macOS arm64 read back the configured fuses (electron-forge.md, \"D65ce-018 install\").",
+      "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/repo-check/test/tool-pins.test.ts", "apps/desktop/test/forge-config.test.ts"]
     },
     {
       "id": "F-UI-001",
