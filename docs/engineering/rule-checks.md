@@ -7,8 +7,8 @@
 
 | Category | Count |
 | --- | ---: |
-| Requirement with passing test | 67 |
-| Requirement still untested | 11 |
+| Requirement with passing test | 66 |
+| Requirement still untested | 12 |
 | Review alone | 8 |
 | Unenforced | 2 |
 
@@ -95,7 +95,7 @@
 | `harness` | `HRN-1` | `REQ-HRN-006` | passing | Edit generated Claude Code, Cursor, and Antigravity artifacts through agents/ and regenerate with npm run agents:sync. |
 | `harness` | `HRN-2` | `REQ-HRN-044` | passing | Keep raw hook input, email addresses, and home paths out of every hook log and attestation output. |
 | `harness` | `HRN-3` | `REQ-HRN-274` | passing | Fail closed on internal errors in corpus-guard and Antigravity credential-guard, returning exit-0 JSON deny under --via agy. |
-| `harness` | `HRN-4` | `REQ-HRN-282` | passing | Maintain first-class parity across Claude Code, Cursor, and Antigravity for rules, hooks, subagents, credential denies, and allow intent. |
+| `harness` | `HRN-4` | `REQ-HRN-080` | untested | Maintain first-class parity across Claude Code, Cursor, and Antigravity for rules, hooks, subagents, credential denies, and allow intent. |
 | `harness` | `HRN-5` | `REQ-HRN-067` | passing | Write every agent-facing instruction in plain, positive prose without uppercase booster words or negated openings. |
 | `tests` | `TST-1` | `REQ-HRN-030` | passing | Generate every committed fixture from fixtures/synthetic/generators/ and keep MANIFEST.json SHA-256 entries current. |
 | `tests` | `TST-2` | `REQ-HRN-031` | passing | Embed the designated synthetic marker inside every committed transcript record under fixtures/synthetic/. |
