@@ -33,7 +33,7 @@ type SU1 = Readonly<{ method: 'usage-last-of-group'; messageGroups: number; inpu
 export type SplitUsageTotal = SU1 & Readonly<{ cacheCreationInputTokens: number; cacheReadInputTokens: number }>;
 
 type Obj = Record<string, unknown>;
-type Frame = { o: boolean; t: Obj | unknown[]; seen: Set<string> | null; p: string; k: string | null; i: number; s: number; st: string };
+type Frame = { o: boolean; t: Obj | unknown[]; seen: Set<string> | null; p: string; rp: string; k: string | null; i: number; s: number; st: string };
 type Span = readonly [string, number, number];
 /** Result of bounded iterative JSON object parsing (REQ-SEC-055, REQ-SEC-058, REQ-SEC-082, REQ-SEC-083). */
 export type JsonParseOut =
@@ -59,6 +59,8 @@ const E2 = { harnessVersion: null, sessionId: null, agentId: null, isSidechain: 
 const E3 = { requestId: null, requestRef: null, model: null, usage: null, toolCalls: [], toolResults: [], uninterpreted: [], uninterpretedPaths: [] } as const;
 const emptyRec = (lineNo: number, byteOffset: number, recordSha256: string): R.ParsedRecord =>
   Object.assign({}, E1, E2, E3, { lineNo, byteOffset, recordSha256, rawNumbers: Object.create(null) as Record<string, string>, data: null });
+// A raw-number path escapes `\`, `.`, `[` and `]` inside each key with `\`, so no two values share one path (REQ-ING-008).
+const escKey = (k: string): string => k.replace(/[\\.[\]]/g, '\\$&');
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -142,14 +144,15 @@ export function parseJsonObjectBounded(text: string, lineOffset: number, limits:
     }
     return null;
   };
-  const attach = (val: unknown, start: number, end: number, rawNum?: string): string => {
+  const attach = (val: unknown, start: number, end: number, rawNum?: string): readonly [string, string] => {
     const top = stack[stack.length - 1];
     if (!top) {
       [root, hasRoot] = [val, true];
-      return '';
+      return ['', ''];
     }
     const p = top.o ? (top.p ? `${top.p}.${top.k ?? ''}` : (top.k ?? '')) : `${top.p}[${top.i}]`;
-    if (rawNum !== undefined) rawNumbers[p] = rawNum;
+    const rp = top.o ? (stack.length > 1 ? `${top.rp}.${escKey(top.k ?? '')}` : escKey(top.k ?? '')) : `${top.rp}[${top.i}]`;
+    if (rawNum !== undefined) rawNumbers[rp] = rawNum;
     if (top.o) {
       if (end > start) spans.push([p, start, end]);
       defineProp(top.t as Obj, top.k ?? '', val);
@@ -158,7 +161,7 @@ export function parseJsonObjectBounded(text: string, lineOffset: number, limits:
       (top.t as unknown[]).push(val);
       [top.i, top.st] = [top.i + 1, ','];
     }
-    return p;
+    return [p, rp];
   };
   while (true) {
     while (pos < len && (text.charCodeAt(pos) === 32 || text.charCodeAt(pos) === 9 || text.charCodeAt(pos) === 10 || text.charCodeAt(pos) === 13)) pos += 1;
@@ -202,7 +205,8 @@ export function parseJsonObjectBounded(text: string, lineOffset: number, limits:
       const [s, o] = [pos, c === 123];
       const t = o ? (Object.create(null) as Obj) : ([] as unknown[]);
       pos += 1;
-      stack.push({ o, t, seen: o ? new Set() : null, p: attach(t, s, s), k: null, i: 0, s, st: o ? 'k0' : 'v0' });
+      const [p, rp] = attach(t, s, s);
+      stack.push({ o, t, seen: o ? new Set() : null, p, rp, k: null, i: 0, s, st: o ? 'k0' : 'v0' });
     } else if (c === 34) {
       const s = readStr();
       if (!s) return SYNTAX;
