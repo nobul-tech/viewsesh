@@ -42,7 +42,7 @@ Versions:
   CI job runs the check yet (issue #244). `features:check` runs under the
   same module. Adds Design, "Test isolation and the leak check", and
   updates "Script contract", "Changes other documents need" and "Test
-  plan". RFC-0005 v1.17's REQ-HRN-306 and 307 (D65ce-051) add the
+  plan". RFC-0005 v1.19's REQ-HRN-306 and 307 (D65ce-051) add the
   attestation-directory check to the same step. Doc review
   65ce-31-3a-docrev-rfc8, no requirement changed: this entry rewrapped and
   says "rulings", as REQ-BLD-218 does; the `check:leaks` row names the
@@ -2850,7 +2850,7 @@ D65ce-041): [RFC-0000](0000-rfc-process.md) v1.1 ("Proof tags"),
 `docs/features.json` (`F-BLD-043` lists REQ-BLD-200 and 201).
 
 Made by mission 65ce-31-test-isolation in v1.26 (D65ce-043, D65ce-051):
-[RFC-0005](0005-agent-harness.md) v1.17 (REQ-HRN-306 and 307),
+[RFC-0005](0005-agent-harness.md) v1.19 (REQ-HRN-306 and 307),
 [AGENTS.md](../AGENTS.md) (the `npm run check` and `npm test` rows of
 "Commands"), the tests area rule `agents/rules/tests.md` (invariant
 `TST-6`) and `docs/features.json` (`F-BLD-210` lists REQ-BLD-210 to 218

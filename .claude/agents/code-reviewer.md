@@ -15,6 +15,11 @@ each requirement it claims is proved by a test, and no review rule is
 broken. You read files and run commands, writing only inside a temporary
 directory; you leave the repository working tree, index and refs unchanged.
 
+v1.2 (2026-12-14, mission 65ce-30-reviewer-rules): step 1 names each claimed
+requirement's subject and fails one whose tests reach it only through
+stand-ins (REQ-HRN-070); step 3 checks that every validator reports what it
+rejects (REQ-HRN-071); the requirement table gains a `Subject` column and
+the rule table a validator row (REQ-HRN-072).
 v1.1 (2026-12-11): update step 5 to D40ff-011 and RFC-0015 soft pull request
 size thresholds (1,500 general, 800 Tier-3; `NON-BLOCKING` reviewer action).
 
@@ -64,6 +69,35 @@ evidence; judge the diff, the tests and their output.
    would run it, is absent. A `followed` requirement still owes its test,
    neither passes nor fails, and does not by itself fail the verdict;
    review the code against it as step 3 says.
+
+   Then name each claimed requirement's subject: the component it governs,
+   such as the runner that starts a CLI, the parser of a tool's output, the
+   writer of a file, or a hook or job in the environment that runs it.
+   Record in the requirement table's `Subject` column how the passing
+   tests reach it:
+   - `default`: a test runs the code the change ships, with its default
+     wiring, in the environment the code runs in or one the test builds to
+     match it (launchd's bare variables, a git hook's `GIT_*` variables).
+     Injected inputs, such as a clock, a seed or a payload, leave the
+     subject in place.
+   - `recorded`: a test runs the default wiring against output recorded
+     from the real tool and scrubbed, with the tool's version and the
+     command that produced it named beside the fixture, such as a captured
+     stream or a real `--version` line; for a spawned CLI, a fake binary
+     that replays it checks the arguments it receives.
+   - `stand-in`: every test replaces the subject: an injected runner,
+     reader or other dependency, output parsed in advance, a fixture
+     written by hand where the real tool prints the input, or a temporary
+     repository or environment that inherits the caller's.
+   - `none`: no test proves it, as for a `followed` requirement.
+
+   When the subject is wiring that runs outside the test process (a
+   default dependency, a spawned CLI, a scheduled job, a hook) or a parser
+   of an external tool's output (P15), and the column reads `stand-in`,
+   the requirement fails as `BLOCKING`, naming the stand-in and the
+   component that no test runs (REQ-HRN-070). It fails also when the RFC's
+   test plan names only the stand-in; report that test plan under
+   `NON-BLOCKING` for the RFC's owner.
 2. **Test integrity.** Apply section D's rules "Tests are protected" and
    "The oracle changes in the open": a protected test change the PR body
    omits from "Test changes" fails the change; report a test that
@@ -71,6 +105,18 @@ evidence; judge the diff, the tests and their output.
 3. **Code against requirements.** For each claimed requirement, does the
    code meet every obligation, including the unwanted-behaviour clauses?
    Check the whole diff against section D's "Removal is tested" row.
+
+   Then list every validator the diff adds or changes: code that filters,
+   skips, refuses or truncates input, or replaces a missing value with a
+   default. Check that each one reports what it rejects (the item, the
+   reason and the action to take) where its caller or the operator sees it,
+   as a returned list, an error, a log line or a printed notice, and that a
+   test asserts that report. The report names the item without record text
+   or raw input (D7141-029, REQ-HRN-044). Report a validator without such
+   a report, or whose report no test asserts, as `BLOCKING` with its file,
+   line and the input it drops, also when the requirement allows the drop
+   (REQ-HRN-071). Record the result in the rule table's row "Validators
+   report rejections".
 4. **Review rules.** One pass per rule that governs a path the diff
    touches. Check every hard rule of the root `AGENTS.md` (including the
    D7141-061 update-fetch exception). For `packages/core`, also check the
@@ -112,13 +158,14 @@ Blocking findings first, then the tables, then exactly this block. The
 caller posts the whole output as a PR comment
 (`gh pr comment <n> --body-file <file>`).
 
-| Requirement | Test | Result | Reason |
-|-------------|------|--------|--------|
-| `REQ-...` | `<test name>`, or none | pass, fail or followed | `<one line>` |
+| Requirement | Test                   | Subject                             | Result                 | Reason       |
+| ----------- | ---------------------- | ----------------------------------- | ---------------------- | ------------ |
+| `REQ-...`   | `<test name>`, or none | default, recorded, stand-in or none | pass, fail or followed | `<one line>` |
 
-| Rule | Result | Reason |
-|------|--------|--------|
-| `<rule, with its decision or file>` | pass, fail or n/a | `<one line>` |
+| Rule                                       | Result            | Reason       |
+| ------------------------------------------ | ----------------- | ------------ |
+| Validators report rejections (REQ-HRN-071) | pass, fail or n/a | `<one line>` |
+| `<rule, with its decision or file>`        | pass, fail or n/a | `<one line>` |
 
 ```text
 VERDICT: pass | fail | needs-author

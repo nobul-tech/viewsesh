@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 95 | 83 | 12 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 100 | 83 | 17 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 138 | 98 | 40 |
@@ -991,6 +991,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-060 | 0005 |
 | REQ-HRN-065 | 0005 |
 | REQ-HRN-068 | 0005 |
+| REQ-HRN-070 | 0005 |
+| REQ-HRN-071 | 0005 |
+| REQ-HRN-072 | 0005 |
+| REQ-HRN-073 | 0005 |
+| REQ-HRN-074 | 0005 |
 | REQ-HRN-200 | 0014 |
 | REQ-HRN-201 | 0014 |
 | REQ-HRN-202 | 0014 |
