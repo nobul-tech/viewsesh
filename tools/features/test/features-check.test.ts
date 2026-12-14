@@ -591,3 +591,37 @@ test('REQ-BLD-138 REQ-BLD-139: superseded requirements and every requirement of 
     },
   );
 });
+
+test('REQ-BLD-139: a proof tag inside an inline code span is a mention, not a tag, and each finding names the absent tag or the missing definition', async () => {
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'rfcs/0001-sample.md': rfcMarkdown('0001', [
+        ['REQ-TST-001', 'If a row is tagged `[property]`, then the check shall say so. [example]'],
+        ['REQ-TST-002', 'The check shall name `[example]` and `[property]` in its messages.'],
+      ]),
+      'docs/features.json': featuresJson([
+        proofFeat('F-SPN-001', 'passing', ['REQ-TST-001'], ['tools/ex/test/span.test.ts']),
+        proofFeat('F-SPN-002', 'passing', ['REQ-TST-002'], ['tools/ex/test/span.test.ts']),
+        proofFeat('F-SPN-003', 'passing', ['REQ-TST-097'], ['tools/ex/test/span.test.ts']),
+      ]),
+      'tools/ex/test/span.test.ts': testSource(['REQ-TST-001 example case', 'REQ-TST-002 example case', 'REQ-TST-097 example case']),
+    },
+    async (root) => {
+      const result = await checkFeatures(root, OK_RUNNER);
+      assert.deepEqual(
+        result.findings.filter((f) => f.featureId === 'F-SPN-001'),
+        [],
+        'a [property] mention in a code span does not make an [example] row a [property] one',
+      );
+      const found = findingsFor(result, 'REQ-BLD-139');
+      assert.deepEqual(found.map((f) => f.featureId).sort(), ['F-SPN-002', 'F-SPN-003'], JSON.stringify(result.findings));
+      const untagged = found.find((f) => f.featureId === 'F-SPN-002');
+      assertNamesFeatureRequirementAndFix(untagged, 'F-SPN-002', 'REQ-TST-002', result.findings);
+      assert.match(untagged.message, /no proof tag/, 'names the absence of a proof tag');
+      const undefinedReq = found.find((f) => f.featureId === 'F-SPN-003');
+      assertNamesFeatureRequirementAndFix(undefinedReq, 'F-SPN-003', 'REQ-TST-097', result.findings);
+      assert.match(undefinedReq.message, /no requirement table/, 'names the missing definition');
+    },
+  );
+});
