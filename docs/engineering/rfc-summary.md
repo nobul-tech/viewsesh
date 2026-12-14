@@ -76,10 +76,10 @@ kept and every place it was found is recorded. Two roots answer two questions:
 
 ## RFC-0003: Ingest adapters
 
-Status: Accepted (2026-12-10, D7141-160) | Version: v1.6 | Size: 38172 chars |
+Status: Accepted (2026-12-10, D7141-160) | Version: v1.7 | Size: 40539 chars |
 Open questions: 6
 
-Requirements: REQ-ING-001 to 038; REQ-SEC-100 to 109
+Requirements: REQ-ING-001 to 040; REQ-SEC-100 to 109
 
 Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0012
 
@@ -223,7 +223,7 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.24 | Size: 285462 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.24 | Size: 285573 chars |
 Open questions: 11
 
 Requirements: REQ-BLD-001 to 104, 110 to 139
@@ -454,7 +454,7 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.3 | Size: 64335 chars |
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.3 | Size: 64570 chars |
 Open questions: 3
 
 Requirements: REQ-PRC-001 to 027
@@ -487,7 +487,7 @@ and evaluation mechanics.
 
 ## RFC-0016: Change delivery lifecycle
 
-Status: Proposed | Version: v1.2 | Size: 84837 chars | Open questions: 2
+Status: Proposed | Version: v1.2 | Size: 85123 chars | Open questions: 2
 
 Requirements: REQ-DLV-001 to 007, 010 to 014, 020 to 023, 030 to 032, 040 to
 044, 050 to 052, 060 to 062, 070 to 075, 080
