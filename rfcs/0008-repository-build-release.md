@@ -46,7 +46,9 @@ Versions:
   REQ-BLD-194 and from RFC-0004 REQ-SEC-166 to REQ-SEC-199 (RFC-0004
   v1.26); issue #187 tracks the citations left in other files. Numbered
   v1.27 because missions 65ce-29's v1.25 and 65ce-12-1's v1.26 reached
-  `main` first.
+  `main` first. Doc review 65ce-27-e-3, no requirement changed: REQ-BLD-130's
+  "Superseded by" note names v1.27, "Toolchain" says why `tar`'s age was
+  lifted, and two adjacent parentheses in "Builds" merge.
 - v1.26 (2026-12-14, mission 65ce-12-1-rfc-0016, writer
   65ce-12-1-3-amend-0005-0008-0004; by pull request, D7141-056; no
   requirement changed, D7141-041): links
@@ -950,7 +952,7 @@ that uses them, so nothing committed fails a check.
 | REQ-BLD-014 | Every entry of `dependencies`, `devDependencies`, `optionalDependencies` and `overrides` in every `package.json` shall name an exact version, not a range. [example] |
 | REQ-BLD-015 | If a dependency that the root `allowScripts` field does not list has an install script, then `npm ci` shall fail. [example] |
 | REQ-BLD-087 | Superseded by REQ-BLD-130 (v1.22). If a pull request adds or changes a `package-lock.json` entry, direct or transitive, whose version was published less than RFC-0004 REQ-SEC-151's age before the job runs, then the `dependency-gate` job shall fail unless that version falls under REQ-SEC-151's security-fix exception (D7141-070) and the pull request body cites the advisory or release notes that name its security fix, and shall name each such version. [example] |
-| REQ-BLD-130 | Superseded by REQ-BLD-194 (v1.26). If a pull request adds or changes a `package-lock.json` entry (direct or transitive), then `ci:dependency-gate` shall fail closed unless the package exists on npm, its full packument `time[<version>]` is at least 30 days old, and its key appears in `.github/tool-pins.json` `approvedPackages` pointing to its tool-evaluation record, or it qualifies under D7141-070 (already approved in `approvedPackages`, same major line, publisher verified via SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap, and non-withdrawn GHSA, repository-level GHSA, OSV advisory or cited release notes naming a security fix; unapproved `<30d` transitives fail in v0.0, D717a-014); on failure it shall exit 1 naming package, version, published and eligibility UTC timestamps, failed criterion and remedy (wait, run `npm install <pkg>@<ver> --min-release-age-exclude=<pkg>`, override transitive, add `/tool-eval` + `approvedPackages` or open commander approval RFI), and on upstream API error it shall retry three times with backoff then exit 2 fail closed naming endpoint and HTTP status to re-run `pr.yml` once recovered (D717a-013, D717a-014, D40ff-008). [example] |
+| REQ-BLD-130 | Superseded by REQ-BLD-194 (v1.27). If a pull request adds or changes a `package-lock.json` entry (direct or transitive), then `ci:dependency-gate` shall fail closed unless the package exists on npm, its full packument `time[<version>]` is at least 30 days old, and its key appears in `.github/tool-pins.json` `approvedPackages` pointing to its tool-evaluation record, or it qualifies under D7141-070 (already approved in `approvedPackages`, same major line, publisher verified via SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap, and non-withdrawn GHSA, repository-level GHSA, OSV advisory or cited release notes naming a security fix; unapproved `<30d` transitives fail in v0.0, D717a-014); on failure it shall exit 1 naming package, version, published and eligibility UTC timestamps, failed criterion and remedy (wait, run `npm install <pkg>@<ver> --min-release-age-exclude=<pkg>`, override transitive, add `/tool-eval` + `approvedPackages` or open commander approval RFI), and on upstream API error it shall retry three times with backoff then exit 2 fail closed naming endpoint and HTTP status to re-run `pr.yml` once recovered (D717a-013, D717a-014, D40ff-008). [example] |
 | REQ-BLD-194 | If a pull request adds or changes a `package-lock.json` entry (direct or transitive), then `ci:dependency-gate` shall fail closed unless the package exists on npm, its full packument `time[<version>]` is at least 30 days old, and its key appears in `.github/tool-pins.json` `approvedPackages` pointing to its tool-evaluation record, or it qualifies under D7141-070 (already approved in `approvedPackages`, same major line, publisher verified via SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap, and non-withdrawn GHSA, repository-level GHSA, OSV advisory or cited release notes naming a security fix; unapproved `<30d` transitives fail in v0.0, D717a-014), or a version-scoped `approvedPackages` entry lists its exact version (REQ-BLD-190, D65ce-018); on failure it shall exit 1 naming package, version, published and eligibility UTC timestamps, failed criterion and remedy (wait, run `npm install <pkg>@<ver> --min-release-age-exclude=<pkg>`, override transitive, add `/tool-eval` + `approvedPackages` or open commander approval RFI), and on upstream API error it shall retry three times with backoff then exit 2 fail closed naming endpoint and HTTP status to re-run `pr.yml` once recovered (D717a-013, D717a-014, D65ce-018, D40ff-008). [example] |
 | REQ-BLD-190 | If a pull request adds or changes a `package-lock.json` entry published less than 30 days before the job runs, and `.github/tool-pins.json` `approvedPackages` holds a version-scoped entry for its package (REQ-BLD-191), then `ci:dependency-gate` shall pass that entry when the entry's `versions` lists its exact version, and otherwise shall exit 1 naming the package, the version, its published and eligibility UTC timestamps, the versions the entry approves and the remedy (wait until the version is eligible, pin a listed version, or list the version in the entry under a commander decision ID); a version-scoped entry approves no other version, under D7141-070 included (D65ce-018, D40ff-008). [example] |
 | REQ-BLD-088 | Superseded by REQ-BLD-131 (v1.22). If a pull request changes a toolchain pin (Design, "Toolchain pins"), then the `dependency-gate` job shall fail unless the new release meets REQ-SEC-151's age, counted from its publication, or its security-fix exception with the advisory or release notes cited, and the pull request body names the pin's tool-evaluation record (D7141-080). [example] |
@@ -1442,14 +1444,14 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   approved every package of the tree that Electron Forge 8.0.1 resolves
   at install, at the exact versions the lockfile pins (D65ce-018, amending
   D717a-014 for this tree only). The install keeps `min-release-age=30`
-  and lifts it, through `--min-release-age-exclude`, only for the
-  packages whose versions 30 days old or older carry advisories: `tar`
-  (Forge's override, 8.0.2), `cross-spawn` and `minimatch`. Each package
-  the install added that was not already approved by name (97 of 103)
-  has a version-scoped `approvedPackages` entry naming its record and
-  D65ce-018 (REQ-BLD-191), and `ci:dependency-gate` accepts those versions
-  and no other version of those packages younger than 30 days
-  (REQ-BLD-190, 194). A later version of one of them passes once it is 30
+  and lifts it, through `--min-release-age-exclude`, only for `tar`, whose
+  override (Forge's, 8.0.2) it could not otherwise resolve, and for
+  `cross-spawn` and `minimatch`, whose versions 30 days old or older carry
+  advisories. Each package the install added that was not already approved
+  by name (97 of 103) has a version-scoped `approvedPackages` entry naming
+  its record and D65ce-018 (REQ-BLD-191), and `ci:dependency-gate` accepts
+  those versions and no other version of those packages younger than 30
+  days (REQ-BLD-190, 194). A later version of one of them passes once it is 30
   days old, as an unapproved transitive does (D717a-014), or sooner when a
   commander decision adds it to the entry's `versions`; known-advisory hard
   blocks still apply (D65ce-018;
@@ -1569,8 +1571,8 @@ their records too.
   (`.DS_Store`) and AppleDouble files (`._*`) out at any depth
   (REQ-BLD-192, D65ce-036), and names only entries and Vite configurations
   that exist (REQ-BLD-193). It takes the product name, executable name and
-  app ID from `@viewsesh/core/paths` (REQ-BLD-075)
-  ([Forge record](../docs/engineering/tool-evaluations/electron-forge.md),
+  app ID from `@viewsesh/core/paths` (REQ-BLD-075;
+  [Forge record](../docs/engineering/tool-evaluations/electron-forge.md),
   "First make").
   `npm run package` packages the app for the host OS and architecture
   under `apps/desktop/out/`; `npm run make` adds the makers' artifacts,

@@ -34,7 +34,7 @@ principles: ["P13", "P14", "P18"]
 read-first: []
 invariants:
   - id: BLD-1
-    rule: "Keep every package, toolchain, and GitHub Action pin exact and at least 30 days old unless citing a security advisory or listed in a decision's version-scoped approvedPackages entry."
+    rule: "Keep every package, toolchain, and GitHub Action pin exact and at least 30 days old unless citing a security advisory or listed by exact version in a version-scoped approvedPackages entry under a commander decision."
     check: REQ-SEC-199
   - id: BLD-2
     rule: "Write repository and product code in TypeScript run by Node, restricting other languages to RFC-0008 exceptions."

@@ -104,7 +104,7 @@ harness.
 
 ## RFC-0004: Threat model
 
-Status: Accepted (2026-12-10, D7141-161) | Version: v1.26 | Size: 65202 chars |
+Status: Accepted (2026-12-10, D7141-161) | Version: v1.26 | Size: 65428 chars |
 Open questions: 2
 
 Requirements: REQ-SEC-150 to 156, 158 to 166, 199
@@ -222,7 +222,7 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.27 | Size: 307779 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.27 | Size: 308004 chars |
 Open questions: 11
 
 Requirements: REQ-BLD-001 to 104, 110 to 139, 180 to 185, 190 to 194, 200 to 203

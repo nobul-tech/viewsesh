@@ -767,7 +767,8 @@ Checks of the resolved tree (S26):
 ### First make
 
 `npm run make` (the root script runs `electron-forge make` in
-`apps/desktop`) built `apps/desktop/out/make/zip/darwin/arm64/viewsesh-darwin-arm64-0.0.0.zip`
+`apps/desktop`) built
+`apps/desktop/out/make/zip/darwin/arm64/viewsesh-darwin-arm64-0.0.0.zip`
 (119,181,895 bytes, SHA-256
 `4b8b4ddfd21900e7516a7c1da1f5a549c40bdc4189853dde515aed71eb840ec7`) with
 no signing configuration (S27):
@@ -898,6 +899,6 @@ scratch (not committed):
   entry added or changed against `origin/main` with its npm `time` entry,
   and one querying the GitHub Advisory Database for each name and version;
   `npm view minimatch time`
-- S27: `npm run make`, then `electron-fuses read --app`, `codesign
-  --verify --deep --verbose=2`, `plutil -extract` and `asar list` on the
-  packaged app and on the app extracted from the zip with `ditto -x -k`
+- S27: `npm run make`, then `electron-fuses read --app`,
+  `codesign --verify --deep --verbose=2`, `plutil -extract` and `asar list`
+  on the packaged app and on the app extracted from the zip with `ditto -x -k`
