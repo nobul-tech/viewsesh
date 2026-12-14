@@ -72,11 +72,10 @@ const NUMBER_TEXTS = [
 // Strings a coercing reader would turn into another type (RFC-0003 test plan).
 const AMBIGUOUS_STRINGS = ['true', 'false', 'null', '1', '0', '-0', '1e5', '0.10', '9007199254740993', 'NaN', '[]', '{}', ' 1', '01', ''];
 const WORDS = ['lorem', 'ipsum', 'dolor', 'sit', 'amet', 'consectetur'];
-// Keys hold no `.`, `[` or `]` and none is empty: such keys can give two
-// values one raw-number path (REQ-ING-008 defect named in F-ING-006's note).
-// Add them, with a dotted key beside a nested one, once that path encoding
-// is fixed, and only then set F-ING-006 passing.
-const KEYS = ['alpha', 'beta', 'gamma', 'delta', 'n', 'v', 'k1', 'lorem', 'ipsum', 'cl\u{E9}', 'k\u{1F600}'];
+// Keys include the characters a field path uses (`.`, `[`, `]`, `\`) and the
+// empty key, so two values can share a path unless each key is escaped
+// (REQ-ING-008).
+const KEYS = ['alpha', 'beta', 'gamma', 'delta', 'n', 'v', 'k1', 'lorem', 'ipsum', 'cl\u{E9}', 'k\u{1F600}', 'a.b', 'x[0]', '[', ']', '\\', 'p\\q', ''];
 
 const s = (v: string): JNode => ({ t: 'str', v });
 const num = (text: string): JNode => ({ t: 'num', text });
@@ -120,9 +119,24 @@ function ser(n: JNode, sp: boolean): string {
   }
 }
 
-// Field paths as the adapters' catalogs write them: `a.b`, `a[0]`, `a.b[1].c`.
+// Raw-number paths: keys joined by `.`, array indexes as `[i]` (`a.b[1].c`),
+// with `\`, `.`, `[` and `]` inside a key escaped by `\`, so every path names
+// one value: the key `a.b` is `a\.b`, the key `` under `x` is `x.`.
+const escKey = (k: string): string => k.replace(/[\\.[\]]/g, '\\$&');
 const pathOf = (segs: readonly Seg[]): string =>
-  segs.reduce<string>((p, seg) => (typeof seg === 'number' ? `${p}[${seg}]` : p === '' ? seg : `${p}.${seg}`), '');
+  segs.reduce<string>((p, seg, i) => (typeof seg === 'number' ? `${p}[${seg}]` : i === 0 ? escKey(seg) : `${p}.${escKey(seg)}`), '');
+
+// A dotted key beside a nested one, an indexed key beside an array, and an
+// empty key beside its child's name: pairs that share a path unless keys are
+// escaped.
+const collidingPairs = (rng: Rng): [string, JNode][] => [
+  ['a.b', num(genNumberText(rng))],
+  ['a', obj(['b', num(genNumberText(rng))])],
+  ['x[0]', num(genNumberText(rng))],
+  ['x', arr(num(genNumberText(rng)))],
+  ['', obj(['m', num(genNumberText(rng))])],
+  ['m', num(genNumberText(rng))],
+];
 
 function leaves(n: JNode, segs: Seg[] = [], out: Leaf[] = []): Leaf[] {
   if (n.t === 'obj') for (const [k, v] of n.entries) leaves(v, [...segs, k], out);
@@ -187,7 +201,10 @@ type GenLine = { text: string; node: JNode | null };
 type JsonlCase = { adapter: JsonlAdapter; seed: string; lines: GenLine[]; offsets: number[]; result: ParsedTranscriptResult };
 
 const tsAt = (k: number): string => `2026-01-01T00:${String(Math.floor(k / 60) % 60).padStart(2, '0')}:${String(k % 60).padStart(2, '0')}.000Z`;
-const extra = (rng: Rng): JNode => ({ t: 'obj', entries: genObj(rng, 1, rng.range(1, 5)) });
+const extra = (rng: Rng): JNode => ({
+  t: 'obj',
+  entries: [...genObj(rng, 1, rng.range(1, 5)), ...(rng.int(2) === 0 ? [['pair', obj(...collidingPairs(rng))] as [string, JNode]] : [])],
+});
 const textParts = (rng: Rng): JNode => arr(...Array.from({ length: rng.range(1, 3) }, () => obj(['type', s('text')], ['text', s(rng.pick(WORDS))])));
 
 function lineObject(adapter: JsonlAdapter, rng: Rng, k: number, sessionId: string): JNode {
@@ -250,6 +267,8 @@ function genJsonlCase(adapter: JsonlAdapter, c: number): JsonlCase {
     else if (r === 1) lines.push({ text: rng.pick(MALFORMED), node: null });
     else {
       const node = r <= 3 && adapter === 'claude-code' ? splitPart(rng, k, sessionId, rng.pick(groups)) : lineObject(adapter, rng, k, sessionId);
+      // At the top level an empty key's child once shared its sibling's path.
+      if (node.t === 'obj' && rng.int(3) === 0) node.entries.push(...collidingPairs(rng));
       lines.push({ text: ser(node, rng.int(4) === 0), node });
     }
   }
