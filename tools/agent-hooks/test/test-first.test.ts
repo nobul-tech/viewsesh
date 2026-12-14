@@ -271,6 +271,25 @@ test('REQ-HRN-061 logs an unknown tool that names a source file as unknown-tool 
   assert.deepEqual([log[0].mode, log[0].decision, log[0].path, log[0].tool], ['enforce', 'unknown-tool', rel, 'apply_patch_v9']);
 });
 
+test('REQ-HRN-044 an unknown tool name outside the safe set is logged as unknown, never verbatim', (t) => {
+  const root = makeRepo(t, { gateModes: modeJson('observe'), branch: 'feature/unknown-name' });
+  const target = path.join(root, 'tools/demo/src/n.ts');
+  for (const name of [`x ${PLANTED_EMAIL}`, `${PLANTED_MAC_HOME}/tool`, 'a'.repeat(65)]) {
+    const payload = j({ hook_event_name: 'PreToolUse', cwd: root, tool_name: name, tool_input: { file_path: target } });
+    assertAllowed(runMain(['--via', 'claude'], payload), 'unsafe unknown tool name');
+  }
+  const raw = fs.readFileSync(logFilePath(root), 'utf8');
+  for (const leak of [PLANTED_EMAIL, PLANTED_MAC_HOME, 'a'.repeat(65)]) assert.equal(raw.includes(leak), false, `log must not hold ${leak}`);
+  assert.deepEqual(
+    readLog(root).map((e) => [e.decision, e.tool]),
+    [
+      ['unknown-tool', 'unknown'],
+      ['unknown-tool', 'unknown'],
+      ['unknown-tool', 'unknown'],
+    ],
+  );
+});
+
 test('REQ-HRN-061 REQ-HRN-025 skips non-source files and exits silently when --via claude receives cursor_version', (t) => {
   const root = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/skip' });
   const nonSource = [
