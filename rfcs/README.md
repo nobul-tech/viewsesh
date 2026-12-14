@@ -25,10 +25,12 @@ Template: [TEMPLATE.md](TEMPLATE.md).
 
 ## Requirement ID ranges
 
-Reserved so that RFCs written in parallel never collide:
+Reserved so that RFCs and missions written in parallel never collide; a row
+that repeats part of a wider row for the same RFC sets that part aside for
+the mission it names, or marks it unassigned:
 
 | Range | RFC |
-|-------|-----|
+| ----- | --- |
 | `REQ-SEC-001` to `049`, `400` to `449` | 0001 (components of the app) |
 | `REQ-SEC-050` to `099` | 0002 (ingest and store) |
 | `REQ-SEC-100` to `149` | 0003 |
@@ -45,6 +47,7 @@ Reserved so that RFCs written in parallel never collide:
 | `REQ-EXP-100` to `199` | 0006 |
 | `REQ-EXP-200` to `299` | 0009 (session exports) |
 | `REQ-UPD-001` and up | 0010 (updates; the area is declared there) |
+| `REQ-UPD-020` to `029` | 0010 (release-channel amendments from RFC-0021, mission 65ce-14) |
 | `REQ-SRC-001` and up | 0012 (search; the area is declared there) |
 | `REQ-PTH-001` and up, `REQ-LOG-001` and up | 0013 (application files and logging; the areas are declared there) |
 | `REQ-UI-001` to `199` | 0001 |
@@ -53,9 +56,24 @@ Reserved so that RFCs written in parallel never collide:
 | `REQ-CLI-100` to `149` | 0013 (command-line output) |
 | `REQ-PRV`, `REQ-DED` | 0002 |
 | `REQ-ING` | 0003 |
-| `REQ-DOC` | none yet: reserve with the first DOC requirement |
+| `REQ-DOC-001` to `049` | 0021 (sources: how they are stored, indexed and cited; mission 65ce-14) |
 | `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `299` | 0005 |
+| `REQ-HRN-070` to `079` | 0005 (unassigned; no 65ce mission owns it) |
+| `REQ-HRN-080` to `099` | 0005 (PR hooks and `pr-ship`, mission 65ce-12) |
+| `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, mission 65ce-13) |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
 | `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation; carved from 0005's range; `200` to `249` full) |
+| `REQ-HRN-153` to `169` | 0014 (harness amendments, mission 65ce-13) |
 | `REQ-BLD-001` and up | 0008 (repository, build, CI and release; the area is declared there) |
+| `REQ-BLD-137` to `139` | 0008 (feature proof check, mission 65ce-18) |
+| `REQ-BLD-140` to `159` | 0008 (development environment and releases, mission 65ce-14) |
+| `REQ-BLD-160` to `179` | 0008 (change delivery, mission 65ce-12) |
 | `REQ-PRC-001` and up | 0015 (agentic development process; the area is declared there) |
+| `REQ-PRC-028` to `079` | 0015 (change delivery and M1, mission 65ce-12) |
+| `REQ-PRC-080` to `089` | 0015 (gate enforcement and the progress-format check, mission 65ce-17) |
+| `REQ-DLV-001` and up | 0016 (change-delivery lifecycle; the area is declared there) |
+| `REQ-HEN-001` and up | 0017 (harness engineering template; the area is declared there) |
+| `REQ-HCC-001` and up | 0018 (Claude Code harness; the area is declared there) |
+| `REQ-HCU-001` and up | 0019 (Cursor agent CLI 2.x harness; the area is declared there) |
+| `REQ-HAG-001` and up | 0020 (Antigravity harness; the area is declared there) |
+| `REQ-DEV-001` and up | 0021 (developer experience, development environment and releases; the area is declared there) |
