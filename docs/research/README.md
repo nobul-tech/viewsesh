@@ -9,7 +9,7 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 [docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
 agents reading this repository.
 
-v1.28 (2026-12-13): row for 65ce-14 (mission
+v1.29 (2026-12-13): row for 65ce-14 (mission
 65ce-14-dx-dev-environment-and-releases, written by its delegate
 65ce-14-4-write-note from delegates 65ce-14-1 to 65ce-14-3), cited by the
 proposed RFC-0021; a "Sources" bullet under "How to read a note" points to
@@ -26,12 +26,13 @@ RFC-0014 to 717a-5 (no longer "none yet"); the decision log to 65ce-6; and
 named the answered RFIs in the 65ce-6, 65ce-7 and 65ce-9 rows. Earlier
 version entries moved, as written, to "Version history" at the end, where
 mission 65ce-14 also wrote v1.26, the entry mission 65ce-16 asked for, and
-renumbered 65ce-15's entry v1.27 to follow merge order (#154, #156); it
-credited c678-4-docrev-note and 65ce-14-6-docrev-note among those who
-touched the notes. Doc review 65ce-14-7-docrev-index added the RFCs,
-template and record note 65ce-14 plans to its Cited by cell, named the
-65ce-16 note's doc reviewer once in that row's Verification cell, and named
-the index's checks in "Sources".
+renumbered 65ce-15's entry v1.27 and 65ce-22's v1.28 to follow merge order
+(#154, #156, #158); it credited c678-4-docrev-note, 65ce-14-6-docrev-note
+and 65ce-22-1-docrev-note among those who touched the notes, and added the
+design principles to the 65ce-9 row's Cited by cell. Doc review
+65ce-14-7-docrev-index added the RFCs, template and record note 65ce-14
+plans to its Cited by cell, named the 65ce-16 note's doc reviewer once in
+that row's Verification cell, and named the index's checks in "Sources".
 
 ## How to read a note
 
@@ -70,11 +71,11 @@ the index's checks in "Sources".
   2435-8-doc-reviewer-note the 717a-5 note, 10a3-1-docrev-note the 65ce-6
   note, 65ce-7-4-docrev-note the 65ce-7 note, 65ce-9-f-docrev-note the 65ce-9
   note, 65ce-14-6-docrev-note the 65ce-14 note, c678-4-docrev-note the
-  65ce-15 note, and 65ce-16-1-docrev-note the 65ce-16 note. 7141-18 added
-  the first markers; later ones came with the decisions they cite, or from
-  leak check 7141-27, missions 7141-46, 7141-64, 7141-72, 7141-73,
-  7141-75-spike-amendments and 7141-78-results-arch, and reviewers 4647-7,
-  4647-8 and f899-2-verify.
+  65ce-15 note, 65ce-16-1-docrev-note the 65ce-16 note, and
+  65ce-22-1-docrev-note the 65ce-22 note. 7141-18 added the first markers;
+  later ones came with the decisions they cite, or from leak check 7141-27,
+  missions 7141-46, 7141-64, 7141-72, 7141-73, 7141-75-spike-amendments and
+  7141-78-results-arch, and reviewers 4647-7, 4647-8 and f899-2-verify.
 
 ## Index
 
@@ -123,15 +124,21 @@ counts the "adopt now" verdicts the verifier lowered.
 | [717a-5](717a-5-age-gated-dep-updates.md) | 717a-5-age-gated-dep-research (delegates 2435-1 to 2435-3) | 2026-12-12 | Automating and enforcing 30-day age-gated dependency, runtime, CLI binary and GitHub Actions pin updates (REQ-SEC-151, D7141-070, D7141-080, D7141-094 and D7141-117): repository and RFC audit, live Dependabot, npm 12, Renovate, advisory API and upstream feed verification, target architecture and version-targeted RFC amendment proposals | 2435-4-fact-verifier: 50 / 4 / 1, the refuted claims corrected in v1.1 | none | [RFC-0007][rfc7], [RFC-0008][rfc8], [RFC-0014][rfc14]; planned for [RFC-0001][rfc1], [RFC-0004][rfc4], [RFC-0005][rfc5], [RFC-0012][rfc12] and [RFC-0015][rfc15] |
 | [65ce-6](65ce-6-hidden-characters.md) | 65ce-6-research-hidden-chars | 2026-12-13 | Strategies for one standard on hidden bidirectional and zero-width code points in tracked files (RFI 65ce-1-2; D65ce-012, recorded by mission 65ce-4): what the repository holds at `e3a9fdb` (one such code point, the UTF-8 BOM of a generated fixture), external practice (Trojan Source, UAX #9, UTR #36, UTS #39, UTS #55, GitHub, Rust, GCC and Biome), the Claude Code Write and Edit tools' decoding of typed escapes, seven strategies and a recommendation, strategy B (RFIs 65ce-6-1 and 65ce-6-2) | no independent verifier; the author re-ran each repository scan and the tool probe; doc-reviewed | none | the [decision log][decisions] (D65ce-014 and 015, answering RFIs 65ce-6-1 and 65ce-6-2); planned for [RFC-0004][rfc4], [RFC-0005][rfc5] and [RFC-0008][rfc8] |
 | [65ce-7](65ce-7-pr-process.md) | 65ce-7-investigate-pr-process (delegates 65ce-7-1 to 65ce-7-3) | 2026-12-13 | Why the descriptions of PRs #139, #140 and #141 failed `pr.yml` (PR #140's timeline, five whys, Swiss cheese layers, comparison with #134, #136 and #138); what governs creating and merging PRs in the repository, the user scope, aitools and the 717a practice, with their contradictions, duplicates and gaps; whether an RFC states the contract (no); options with barrier analysis and a recommended design for every harness (RFIs 65ce-7-1 to 65ce-7-7) | no independent verifier; 65ce-7-2's local check runs confirm the parser findings marked verified, and the author spot-checked the parser rule and three PRs against the code and GitHub; doc-reviewed | none | none yet; planned for [RFC-0005][rfc5], [RFC-0007][rfc7], [RFC-0008][rfc8], [RFC-0015][rfc15] and RFC-0016; RFIs 65ce-7-1 to 65ce-7-7 answered 2026-12-13 by D65ce-019 to 025 (recorded by mission 65ce-11) |
-| [65ce-9](65ce-9-maintenance.md) | 65ce-9-maintenance-and-worktrees (delegates 65ce-9-a to 65ce-9-e) | 2026-12-13 | The six mission worktrees left on 2026-12-13, all removed (two merged, one superseded, three spent spikes), and why four sessions kept them (timeline, five whys, Swiss cheese layers); the superpowers skills `using-git-worktrees` and `finishing-a-development-branch` against the repository's rules, with a git probe; what the RFCs and scheduled automations say about worktree, branch and PR maintenance; whether a maintenance agent type is needed (yes, a thin one); a design (M1 to M12), fifteen regular maintenance items, RFIs 65ce-9-1 to 65ce-9-7 and four defects found on the way (F1 to F4) | no independent verifier; the author re-checked each worktree's verdict against git and GitHub before removing it and spot-checked the delegates' claims; doc-reviewed | none | none yet; planned for [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0014][rfc14], [RFC-0015][rfc15] and RFC-0016; RFIs 65ce-9-1 to 65ce-9-5 answered 2026-12-13 by D65ce-030 to 034 and 65ce-9-7 by D65ce-029 (recorded by mission 65ce-11) |
+| [65ce-9](65ce-9-maintenance.md) | 65ce-9-maintenance-and-worktrees (delegates 65ce-9-a to 65ce-9-e) | 2026-12-13 | The six mission worktrees left on 2026-12-13, all removed (two merged, one superseded, three spent spikes), and why four sessions kept them (timeline, five whys, Swiss cheese layers); the superpowers skills `using-git-worktrees` and `finishing-a-development-branch` against the repository's rules, with a git probe; what the RFCs and scheduled automations say about worktree, branch and PR maintenance; whether a maintenance agent type is needed (yes, a thin one); a design (M1 to M12), fifteen regular maintenance items, RFIs 65ce-9-1 to 65ce-9-7 and four defects found on the way (F1 to F4) | no independent verifier; the author re-checked each worktree's verdict against git and GitHub before removing it and spot-checked the delegates' claims; doc-reviewed | none | the [design principles][principles] (P16, D65ce-030); planned for [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0014][rfc14], [RFC-0015][rfc15] and RFC-0016; RFIs 65ce-9-1 to 65ce-9-5 answered 2026-12-13 by D65ce-030 to 034 and 65ce-9-7 by D65ce-029 (recorded by mission 65ce-11) |
 | [65ce-14](65ce-14-dx-and-releases.md) | 65ce-14-dx-dev-environment-and-releases (delegates 65ce-14-1 to 65ce-14-3; written by 65ce-14-4-write-note) | 2026-12-13 | What developer experience means for people and coding agents; where Electron projects define their development environment and loop (a how-to beside scripts) and how they keep it reproducible; development builds in Electron and Vite (dev server or `app://`, watch builds, flavours, fuses, separate data); release channels of six major projects, SemVer pre-releases, GitHub's prerelease and latest marks, Electron updaters, release-please's `0.x` trap and desktop beta programs, against viewsesh's signing constraint and D65ce-018; how to store, index and cite sources (RFC 7322, Wikipedia, link rot, link checkers, quoting) with a repository audit; a `dev` script (yes, in v0.1 with Wave 5F-5a), fit with the queued work and RFIs 65ce-14-1 to 65ce-14-8; the first note written to RFC-0021's proposed sources standard (115 sources, 24 ranked as core) | no independent verifier; each web source read by its delegate in a real browser; the author re-ran the repository spot checks and the cited-by audit; doc-reviewed by 65ce-14-6-docrev-note, which checked every `S<n>` citation and quotation and spot-checked sixteen facts | none | [RFC-0021][rfc21] (Proposed); planned for [RFC-0008][rfc8], [RFC-0010][rfc10], the [RFC template][template] and the [Vite record][vite], pending RFI 65ce-14-8 |
 | [65ce-15](65ce-15-progress-tracking.md) | 65ce-15-progress-tracking-research (delegates c678-1 to c678-3) | 2026-12-13 | How to track progress and to-dos (RFI 65ce-8-1, D65ce-026): where viewsesh keeps done work, next work, plans, handoffs and RFIs at `8a736cd` and what goes wrong; the state of the art (Anthropic, OpenAI, Cursor, Antigravity, spec-kit, Kiro); eight options weighed, among them Linear and Plane, GitHub issues, milestones and Projects, Beads, Backlog.md and git-bug; a recommendation (one queue of GitHub issues with a milestone per target version, T1 to T9), its split between whoever finds a to-do and the `maintainer` (regular maintenance items 16 to 19 for note 65ce-9) and RFIs 65ce-15-1 to 65ce-15-6 | no independent verifier; the author spot-checked five delegate claims in the browser and with `gh` and re-read the repository facts at `8a736cd`; doc-reviewed by c678-4-docrev-note | none | none yet; planned for [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0015][rfc15] and RFC-0016, pending RFIs 65ce-15-1 to 65ce-15-5 |
 | [65ce-16](65ce-16-shipped-broken-harness.md) | 65ce-16-rca-shipped-broken-harness | 2026-12-13 | Why four harness-evaluation defects that failed where they run (the LaunchAgent `PATH` without `/bin`, tests leaking fixture data into the real common git directory, the status writer dropping runs, the live runner that parses no stream) shipped with green test-first gates and passing reviews: timeline from sessions 717a and 65ce and seven PRs, #91 to #152, five whys, Swiss cheese layers, why each gate and reviewer passed, why D717a-007's install went unverified and why fake status went unnoticed; prevention E1 to E11 with barrier analysis and RFIs 65ce-16-1 to 65ce-16-6 | no independent verifier; the author re-read each cited PR, diff, commit, transcript step and log, and re-ran the checks in its section 9; doc-reviewed by 65ce-16-1-docrev-note, which re-checked fifteen cited facts and refined two | none | none yet; planned for RFC-0000 and the RFC template, [RFC-0008][rfc8], [RFC-0014][rfc14], [RFC-0015][rfc15] and RFC-0016's Definition of Done, pending RFIs 65ce-16-1 to 65ce-16-6 |
+| [65ce-22](65ce-22-attestation-leaks.md) | 65ce-22-attestation-leak-rca | 2026-12-13 | Where the seven unexplained files in the main checkout's `.git/agent-attestation/` came from (six manual `session-context` probes by agents, written into the common git directory every worktree shares, and one orphaned `check-on-stop` state file), their root causes (five whys, Swiss cheese layers), reproductions showing the probe leak still possible at `8a736cd` and the test leak closed, prevention proposals P1 to P5 with barrier analysis, the files' checked removal (RFI 65ce-14), and RFIs 65ce-22-1 and 65ce-22-2 | no independent verifier; the author matched each file's modification time to a transcript, reproduced the probe leak in a temporary repository and re-ran the agent-hooks and harness-eval tests in a throwaway clone; doc-reviewed | none | none yet; planned for [RFC-0005][rfc5] (reserved REQ-HRN-300 to 309), [RFC-0007][rfc7], [RFC-0015][rfc15] (reserved REQ-PRC-090 to 094) and RFC-0016, pending RFI 65ce-22-2 |
 
 ## Version history
 
 Earlier entries, newest first, as written.
 
+v1.28 (2026-12-13): row for 65ce-22 (mission 65ce-22-attestation-leak-rca);
+doc review 65ce-22-2-docrev-index added the note's RFIs to the row's summary,
+named the author in its Verification cell, as in the other rows, added
+RFC-0007 and RFI 65ce-22-2 to its Cited by cell and set each reserved ID range
+beside its RFC.
 v1.27 (2026-12-13): row for 65ce-15 (mission
 65ce-15-progress-tracking-research, delegates c678-1 to c678-3); doc review
 c678-5-docrev-index wrote the row's delegates as a range, as in the other rows,
@@ -220,6 +227,7 @@ markers and the privacy-fix exception. v1.1: row for 7141-32. v1.0 (2026-12-09),
 mission 7141-28-research-index, from the notes on `main` at commit 281dd88.
 
 [decisions]: ../decisions.md
+[principles]: ../design-principles.md
 [rfcs]: ../../rfcs/README.md
 [docs-agents]: ../AGENTS.md
 [agentic]: ../engineering/agentic-development.md
