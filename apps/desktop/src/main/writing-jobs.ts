@@ -26,14 +26,15 @@ const failureCode = (error: unknown): string => {
 };
 export type WritingJobObserverKind = 'job-event-listener' | 'drained-callback';
 
-/** Creates the writing-job queue that runs one job at a time in enqueue order through `deps.run` (RFC-0002 REQ-STO-022, 037, 038; RFC-0010 REQ-UPD-009). @pre `deps.run` settles each job's promise; `deps.newId` returns unique IDs (default `globalThis.crypto.randomUUID`); `deps.onError` logs an observer's error (default `console.error`). @post Jobs start on a later microtask, never inside `enqueue`; a failed job gives way to the next; `cancel` removes queued jobs only; drained callbacks run once when nothing runs or waits; a throwing listener or drained callback is reported and stops neither the queue nor the other observers. @undefinedBehaviour A runner that never settles holds the queue. */
+/** Creates the writing-job queue that runs one job at a time in enqueue order through `deps.run` (RFC-0002 REQ-STO-022, 037, 038; RFC-0010 REQ-UPD-009). @pre `deps.run` settles each job's promise; `deps.newId` returns unique IDs (default `globalThis.crypto.randomUUID`); `deps.onError` (required; slice 5 passes the product logger's sink) receives each observer's error. @post Jobs start on a later microtask, never inside `enqueue`; a failed job gives way to the next; `cancel` removes queued jobs only; drained callbacks run once when nothing runs or waits; a throwing listener or drained callback is reported and stops neither the queue nor the other observers. @undefinedBehaviour Throws a `TypeError` when `deps.onError` is not a function; a runner that never settles holds the queue. */
 export function createWritingJobQueue(deps: {
   run: WritingJobRunner;
   newId?: () => string;
-  onError?: (where: WritingJobObserverKind, error: unknown) => void;
+  onError: (where: WritingJobObserverKind, error: unknown) => void;
 }): WritingJobQueue {
+  if (typeof deps?.onError !== 'function') throw new TypeError('REQ-STO-022: createWritingJobQueue needs an onError sink for observer errors.');
   const newId = deps.newId ?? ((): string => globalThis.crypto.randomUUID());
-  const onError = deps.onError ?? ((where: WritingJobObserverKind, error: unknown): void => console.error(`writing-jobs: ${where} threw`, error));
+  const onError = deps.onError;
   const callSafely = (where: WritingJobObserverKind, fn: () => void): void => {
     try {
       fn();

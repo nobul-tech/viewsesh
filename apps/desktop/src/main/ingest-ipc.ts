@@ -1,4 +1,4 @@
-// Main-process folder ingest IPC: folder check, drop and dialog tokens, ingest start and file lists, ingest events (RFC-0001 REQ-UI-001, 013 to 015, 042, 063 to 065, REQ-SEC-002, 007, 012, 023 to 025).
+// Main-process folder ingest IPC: folder check, drop and dialog tokens, ingest start, file lists and cancel, ingest events per window (RFC-0001 REQ-UI-001, 013 to 015, 042, 063 to 065, REQ-SEC-002, 007, 012, 023 to 025; RFC-0002 REQ-STO-037, 038).
 import { opendir, realpath, stat } from 'node:fs/promises';
 import * as C from '../shared/ipc-contracts.ts';
 import type { createGuardedIpcRouter, IpcSecurityLogSink, PathTokenRegistry } from './ipc-guard.ts';
@@ -16,7 +16,7 @@ export type IngestIpcDeps = Readonly<{
   tokens: PathTokenRegistry;
   queue: WritingJobQueue;
   showOpenDialog: (windowId: number) => Promise<Readonly<{ canceled: boolean; filePaths: readonly string[] }>>;
-  send: (channel: string, event: C.IngestEvent) => void;
+  send: (windowId: number, channel: string, event: C.IngestEvent) => void;
   listIngestFiles: (request: C.IngestFilesRequest) => Promise<C.IngestFilesAnswer>;
   fs?: FolderCheckFs;
   logSink?: IpcSecurityLogSink;
@@ -24,7 +24,7 @@ export type IngestIpcDeps = Readonly<{
 type Checked<T> = { ok: true; value: T } | { ok: false; reason: string };
 
 const NODE_FS: FolderCheckFs = { realpath, stat, opendir };
-const [MAX_DROP_PATHS, MAX_PATH_UNITS, UTF8] = [256, 4096, new TextEncoder()];
+const [MAX_PATH_UNITS, UTF8] = [4096, new TextEncoder()];
 const utf8Bytes = (s: string): number => UTF8.encode(s).byteLength;
 const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
@@ -63,7 +63,7 @@ export async function checkFolder(p: string, fsDeps: FolderCheckFs = NODE_FS): P
 
 const validateDrop = (args: readonly unknown[]): Checked<readonly string[]> => {
   const [paths] = args;
-  if (args.length !== 1 || !Array.isArray(paths) || paths.length < 1 || paths.length > MAX_DROP_PATHS) return { ok: false, reason: 'invalid-drop-paths' };
+  if (args.length !== 1 || !Array.isArray(paths) || paths.length < 1 || paths.length > C.MAX_DROP_PATHS) return { ok: false, reason: 'invalid-drop-paths' };
   return paths.every((p) => typeof p === 'string' && p.length > 0 && p.length <= MAX_PATH_UNITS)
     ? { ok: true, value: paths as string[] }
     : { ok: false, reason: 'invalid-drop-path' };
@@ -99,29 +99,25 @@ const checkFilesAnswer = (answer: unknown, limit: number): C.IngestFilesAnswer =
   }
   return { total: answer.total, relPaths: [...(relPaths as string[])] };
 };
-const toIngestEvent = (event: WritingJobEvent): C.IngestEvent | 'invalid' | null => {
+const validateCancel = (args: readonly unknown[]): Checked<C.JobCancelRequest> => {
+  const request = args.length === 1 ? C.readJobCancelRequest(args[0]) : null;
+  return request ? { ok: true, value: request } : { ok: false, reason: 'invalid-job-cancel' };
+};
+// Maps a queue event of an ingest job to the IngestEvent its window gets; `hadOutcome` says whether a valid outcome was sent before `done`.
+const toIngestEvent = (event: WritingJobEvent, hadOutcome: boolean): C.IngestEvent | 'invalid' | null => {
   const jobId = event.job.id;
   if (event.type === 'queued' || event.type === 'started' || event.type === 'cancelled') return { type: event.type, jobId };
   if (event.type === 'failed') return { type: 'failed', jobId, code: event.code };
-  if (event.type !== 'progress' || event.event.type !== 'outcome') return null;
-  const { counts, files, records, secretFiles, secretTotal } = event.event;
-  if (!isPlainObject(counts) || !Object.values(counts).every(isCount) || ![files, records, secretFiles, secretTotal].every(isCount)) return 'invalid';
-  return {
-    type: 'outcome',
-    jobId,
-    counts: Object.fromEntries(Object.entries(counts) as Array<[string, number]>),
-    files: files as number,
-    records: records as number,
-    secretFiles: secretFiles as number,
-    secretTotal: secretTotal as number,
-  };
+  if (event.type === 'done') return hadOutcome ? null : { type: 'failed', jobId, code: C.NO_OUTCOME_CODE };
+  return C.readJobProgressEvent(event.event, jobId);
 };
 
-/** Registers the folder-ingest IPC handlers on the guarded router and forwards ingest-job queue events to the window (RFC-0001 REQ-UI-001, 013 to 015, 042, 063 to 065, REQ-SEC-002, 007, 012, 023 to 025). @pre `deps.router` runs `verifyIpcSender` before each handler; `deps.tokens` is the app's one token registry. @post Raw paths enter only on `DROP_RESOLVE` and leave as tokens; ingest starts only from a `drop` or `folder-dialog` token of the same window; file lists answer only the window's own ingest jobs within REQ-SEC-012's caps; `dispose()` stops event forwarding. @undefinedBehaviour None. */
+/** Registers the folder-ingest IPC handlers on the guarded router and forwards each ingest job's queue events to the window that started it (RFC-0001 REQ-UI-001, 013 to 015, 042, 063 to 065, REQ-SEC-002, 007, 012, 023 to 025; RFC-0002 REQ-STO-037, 038). @pre `deps.router` runs `verifyIpcSender` before each handler; `deps.tokens` is the app's one token registry. @post Raw paths enter only on `DROP_RESOLVE` and leave as tokens; ingest starts only from a `drop` or `folder-dialog` token of the same window; file lists and cancels answer only the window's own ingest jobs, file lists within REQ-SEC-012's caps; a job that settles without a valid outcome is sent as failed, code `no-outcome`; `dispose()` stops event forwarding. @undefinedBehaviour None. */
 export function registerIngestIpc(deps: IngestIpcDeps): Readonly<{ dispose(): void }> {
   const { router, tokens, queue } = deps;
   const fsDeps = deps.fs ?? NODE_FS;
   const ownJobs = new Map<string, number>();
+  let startingWindow: number | undefined;
   const answerFor = (windowId: number, kind: C.DropTokenKind, check: FolderCheckResult): C.DropItemResult =>
     check.ok ? { kind: 'folder', token: tokens.issue(windowId, check.realPath, kind) } : { kind: 'refused', reason: check.reason };
 
@@ -141,20 +137,40 @@ export function registerIngestIpc(deps: IngestIpcDeps): Readonly<{ dispose(): vo
     const consumed = tokens.consume(windowId, request.token, ['drop', 'folder-dialog']);
     if (!consumed.ok) throw new Error(`REQ-SEC-024: ingest start refused (${consumed.reason}).`);
     const custodian = request.custodian !== undefined && /\S/.test(request.custodian) ? request.custodian : 'unspecified';
-    const jobId = queue.enqueue('ingest', { root: consumed.path, custodian, custodianSource: 'operator' });
-    ownJobs.set(jobId, windowId);
-    return { jobId };
+    startingWindow = windowId;
+    try {
+      const jobId = queue.enqueue('ingest', { root: consumed.path, custodian, custodianSource: 'operator' });
+      ownJobs.set(jobId, windowId);
+      return { jobId };
+    } finally {
+      startingWindow = undefined;
+    }
   });
   router.register(C.IPC_CHANNELS.INGEST_FILES, validateFiles, async ({ windowId }, request) => {
     if (ownJobs.get(request.jobId) !== windowId) throw new Error('REQ-UI-064: ingest file list refused (not an ingest job of this window).');
     return checkFilesAnswer(await deps.listIngestFiles(request), request.limit);
   });
+  router.register(
+    C.IPC_CHANNELS.JOB_CANCEL,
+    validateCancel,
+    ({ windowId }, request): C.JobCancelAnswer => ({
+      cancelled: ownJobs.get(request.jobId) === windowId && queue.cancel(request.jobId),
+    }),
+  );
 
+  const withOutcome = new Set<string>();
   const unsubscribe = queue.onJobEvent((event) => {
-    if (event.job.kind !== 'ingest') return;
-    const ingestEvent = toIngestEvent(event);
+    // The queue publishes `queued` inside `enqueue`, before INGEST_START learns the job ID, so the starting window is claimed here.
+    if (event.type === 'queued' && startingWindow !== undefined) ownJobs.set(event.job.id, startingWindow);
+    const windowId = ownJobs.get(event.job.id);
+    if (event.job.kind !== 'ingest' || windowId === undefined) return;
+    const ingestEvent = toIngestEvent(event, withOutcome.has(event.job.id));
+    if (event.type === 'done' || event.type === 'failed' || event.type === 'cancelled') withOutcome.delete(event.job.id);
     if (ingestEvent === 'invalid') deps.logSink?.logInvalidIpc?.(C.IPC_CHANNELS.INGEST_EVENT, 'invalid-ingest-event');
-    else if (ingestEvent !== null) deps.send(C.IPC_CHANNELS.INGEST_EVENT, ingestEvent);
+    else if (ingestEvent !== null) {
+      if (ingestEvent.type === 'outcome') withOutcome.add(event.job.id);
+      deps.send(windowId, C.IPC_CHANNELS.INGEST_EVENT, ingestEvent);
+    }
   });
   return { dispose: unsubscribe };
 }
