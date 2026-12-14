@@ -15,6 +15,9 @@ export type ParsedPrBody = {
   nearMisses: NearMiss[]; // every near match in body order (whether or not the section exists)
 };
 export type SectionContentDefect = { section: SectionName; defect: string };
+export type DocVerdict = 'pass' | 'fixed' | 'needs-author';
+export type ComplianceVerdict = 'pass' | 'fail' | 'needs-author';
+export type ComplianceBlock = { verdict: ComplianceVerdict; target: string; authorities: string };
 
 const DEPENDS_LINE_RE = /^(?:\*\*)?Depends\s+on(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/i;
 const SESSION_LINE_RE = /^(?:\*\*)?Agent-Session(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/i;
@@ -40,7 +43,7 @@ export function stripHtmlComments(text: string): string {
 }
 
 /** Parses one trimmed line as an ATX heading: its level and its title without the closing hash run. */
-function atxHeading(trimmed: string): { level: number; title: string } | undefined {
+function atxHeadingOfTrimmed(trimmed: string): { level: number; title: string } | undefined {
   let level = 0;
   while (level < trimmed.length && trimmed[level] === '#') level += 1;
   if (level < 1 || level > 6) return undefined;
@@ -99,7 +102,7 @@ const isSectionName = (title: string): title is SectionName => (REQUIRED_SECTION
 
 /** REQ-DLV-001: the required section an exact level-2 heading line names, or undefined. */
 export function exactSectionHeading(line: string): SectionName | undefined {
-  const heading = atxHeading(line.trim());
+  const heading = atxHeadingOfTrimmed(line.trim());
   if (heading === undefined || heading.level !== 2) return undefined;
   return isSectionName(heading.title) ? heading.title : undefined;
 }
@@ -121,7 +124,7 @@ export function parsePrBody(body: string): ParsedPrBody {
     } else if (marker !== undefined) {
       fence = marker;
     } else {
-      const heading = atxHeading(trimmed);
+      const heading = atxHeadingOfTrimmed(trimmed);
       if (heading !== undefined) {
         const exact = heading.level === 2 && isSectionName(heading.title) ? heading.title : undefined;
         if (exact !== undefined) {
@@ -197,4 +200,37 @@ export function bodyFileFromArgs(values: Record<string, unknown>): string | unde
   if (typeof bodyFile === 'string' && typeof prBodyFile === 'string') throw new Error('pass only one of --body-file or --pr-body-file');
   if (typeof bodyFile === 'string') return bodyFile;
   return typeof prBodyFile === 'string' ? prBodyFile : undefined;
+}
+
+// Contract v1.1 sections 9.4 and 9.5: neutral RED stubs (65ce-12-2-11); the
+// implementer replaces each body.
+
+/** REQ-DLV-002: the non-blank lines of the exact Test changes section, each with one list marker removed. */
+export function testChangesEntries(_parsed: ParsedPrBody): string[] {
+  return [];
+}
+
+/** REQ-DLV-002: the entry with every named item removed and separator characters trimmed at both ends. */
+export function entryReason(_entry: string, _names: readonly string[]): string {
+  return '';
+}
+
+/** REQ-DLV-002: true for text of at least five characters that is no placeholder. */
+export function isReason(_text: string): boolean {
+  return false;
+}
+
+/** REQ-DLV-010: the level and title of one ATX heading line, or undefined. */
+export function atxHeading(_line: string): { level: number; title: string } | undefined {
+  return undefined;
+}
+
+/** REQ-DLV-010: doc-review verdicts per file (entry lines and table rows under the exact Doc review section; FILE and VERDICT blocks anywhere). */
+export function docReviewEntries(_body: string): Map<string, DocVerdict> {
+  return new Map();
+}
+
+/** REQ-DLV-010: counted compliance verdict blocks under the exact Compliance review section. */
+export function complianceBlocks(_body: string): ComplianceBlock[] {
+  return [];
 }
