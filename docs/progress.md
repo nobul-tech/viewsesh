@@ -109,7 +109,7 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - [#160](https://github.com/nobul-tech/viewsesh/pull/160) (`eb95e39`,
     65ce-11, superseding #155, whose merge commit lacked trailers): recorded
     `D65ce-018` to `037` (decisions v1.53, principles v1.45), the
-    [session 65ce work plan](plans/65ce-work-plan.md) and the ID ranges of
+    [session 65ce work plan](plans/226-65ce-work-plan.md) and the ID ranges of
     missions 65ce-22 to 65ce-27, the missions launched in the turn "Forge
     exception and RFIs".
   - Mission 65ce-19 deleted 5 remote and 76 local branches under note
@@ -179,6 +179,38 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     stream for cost, tokens, hook evidence, denials and sign-in or quota
     failures, which now become one `auth-or-runner-error` finding;
     F-HRN-210 and F-HRN-220 stay failing.
+  - [#182](https://github.com/nobul-tech/viewsesh/pull/182) (`43f682d`,
+    65ce-25): `pr.yml`'s `red-first` and `test-integrity` jobs set up the
+    `.python-version` Python, so tests backed by the Python oracle run there.
+  - [#171](https://github.com/nobul-tech/viewsesh/pull/171) (`1cef5c1`,
+    65ce-23): git, npm packaging, CI and the repository's tools ignore
+    `.DS_Store` and `._*` files (`D65ce-036`); F-BLD-180 is `passing` and
+    F-BLD-184 stays failing until
+    [#184](https://github.com/nobul-tech/viewsesh/issues/184). Mission
+    65ce-23 finished.
+  - [#192](https://github.com/nobul-tech/viewsesh/pull/192) (`baf1d9a`,
+    session commander 65ce): brought this entry up to #180 and rewrote Next
+    and Blocked as issue numbers with condensed forms.
+  - [#169](https://github.com/nobul-tech/viewsesh/pull/169) (`6a9ab30`,
+    65ce-25): the RFC-0003 identity conformance runner, checked against a
+    standard-library Python oracle, and property tests of `REQ-ING-013`
+    set F-ING-012 `passing`; they found no adapter defect.
+  - [#194](https://github.com/nobul-tech/viewsesh/pull/194) (`c9106f2`,
+    65ce-17): `gates.yml` makes gate decisions fall due weekly, with checks
+    on the workflow (`D65ce-029`).
+  - [#199](https://github.com/nobul-tech/viewsesh/pull/199) (`8f4ce50`,
+    65ce-28): recorded `D65ce-038` to `073` (decisions v1.54), cited from
+    the principles (v1.46): the commander's answers to RFIs 65ce-12 and 18
+    to 42, the session commander's rulings and the scope lock
+    (`D65ce-072`).
+  - Mission 65ce-28 created the milestones `v0.0`, `v0.1` and `v0.2` (no due
+    dates) and backfilled the queue: issues
+    [#200](https://github.com/nobul-tech/viewsesh/issues/200) to
+    [#227](https://github.com/nobul-tech/viewsesh/issues/227) for the work
+    plan's queued items and both plans, and a type and milestone on every
+    open issue but the harness status issue #147 (`D65ce-047`). It filed
+    [nobul-tech/aitools#256](https://github.com/nobul-tech/aitools/issues/256):
+    `/handoff` cites each open item by issue number and condensed form.
   - The commander decided `D65ce-038` to `064` on 2026-12-14: prevention
     from note 65ce-16, the issue queue, no deadlines on release versions
     while gate and security deadlines stay, the answers to RFC-0021's
@@ -196,7 +228,16 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     16, 18, 20, 22 and 26 finished; 65ce-12, 13, 17, 23 to 25 and 27 to 31
     run.
 - **Next:** land the PRs of the missions in flight (the
-  [work plan](plans/65ce-work-plan.md) lists each), then:
+  [work plan](plans/226-65ce-work-plan.md) lists each with its issue and
+  every open item by milestone), then:
+  - [#200](https://github.com/nobul-tech/viewsesh/issues/200) (`v0.0`):
+    mission 65ce-12's RFC-0016, accepted once v1.3 carries `D65ce-038`,
+    `048`, `049` and #172's answer; maintenance (#202) follows it.
+  - [#195](https://github.com/nobul-tech/viewsesh/issues/195) (`v0.0`):
+    fold RFC-0008's amendments to RFC-0000 into RFC-0000 once mission
+    65ce-29's PR merges.
+  - [#196](https://github.com/nobul-tech/viewsesh/issues/196) (`v0.1`): the
+    rfcs rule cites `D65ce-039` once mission 65ce-29's PR merges.
   - [#173](https://github.com/nobul-tech/viewsesh/issues/173) (`v0.0`):
     RFC-0021 v1.1 applies `D65ce-056` to `062` and is accepted, and its
     amendments land in RFC-0008, 0010, 0001, 0004 and the RFC template.
@@ -249,9 +290,10 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - [#177](https://github.com/nobul-tech/viewsesh/issues/177) waits on
     mission 65ce-12's hook PR: a `session-context` probe mode and
     attestation files only for UUID session IDs.
-  - [#184](https://github.com/nobul-tech/viewsesh/issues/184) waits on PR
-    #171 and mission 65ce-27's Forge PR: the remaining macOS-metadata skips,
-    then F-BLD-184 `passing`.
+  - [#184](https://github.com/nobul-tech/viewsesh/issues/184) waits on
+    mission 65ce-27's Forge PR
+    ([#206](https://github.com/nobul-tech/viewsesh/issues/206)): the
+    remaining macOS-metadata skips, then F-BLD-184 `passing`.
   - [#187](https://github.com/nobul-tech/viewsesh/issues/187) and
     [#188](https://github.com/nobul-tech/viewsesh/issues/188) wait on
     mission 65ce-27's Forge PR: live citations of the superseded

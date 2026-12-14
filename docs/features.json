@@ -2172,6 +2172,13 @@
       "requirements": ["REQ-PRC-018", "REQ-PRC-019", "REQ-PRC-020", "REQ-PRC-021", "REQ-PRC-022", "REQ-PRC-023", "REQ-PRC-027", "REQ-PRC-024", "REQ-PRC-025"],
       "status": "failing",
       "tests": ["tools/harness-eval/test/integration/prc-workflow.test.ts"]
+    },
+    {
+      "id": "F-PRC-095",
+      "title": "Work queue of GitHub issues cited by number and condensed form in the progress log, plans and handoffs (RFC-0015)",
+      "requirements": ["REQ-PRC-095", "REQ-PRC-096", "REQ-PRC-097", "REQ-PRC-098", "REQ-PRC-099", "REQ-PRC-100", "REQ-PRC-101", "REQ-PRC-102", "REQ-PRC-103", "REQ-PRC-104", "REQ-PRC-105", "REQ-PRC-106"],
+      "status": "failing",
+      "tests": ["tools/repo-check/test/progress.test.ts", "tools/harness-eval/test/integration/prc-workflow.test.ts"]
     }
   ]
 }
