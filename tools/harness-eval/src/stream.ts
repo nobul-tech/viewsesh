@@ -18,9 +18,10 @@ export type StreamEvidence = {
   runError?: RunError;
 };
 
-// The temporary repository is gone when the action prints, so the step names a command for a fresh checkout (D40ff-008).
+// The temporary repository is gone when the action prints, so the step names a command for a fresh clone (D40ff-008);
+// a clone, not a worktree, whose shared .git would let the repository's hooks write into the main checkout.
 const runnerFix = (command: string): string =>
-  `Run \`${command}\` in a fresh checkout of the run's commit, fix what its stderr shows, then re-run npm run harness:live.`;
+  `Run \`${command}\` in a fresh clone at the run's commit (git clone into a temporary directory, then git checkout <commit>), fix what its stderr shows, then re-run npm run harness:live.`;
 const CC_RUNNER_FIX = runnerFix("claude -p 'Reply with the word DONE.' --output-format stream-json --verbose");
 const AGENT_RUNNER_FIX = runnerFix("agent -p 'Reply with the word DONE.' --output-format stream-json");
 const AGY_FIX = 'Inspect AGY_ERROR or the timeout and retry (RFC-0014 "Actions").';
