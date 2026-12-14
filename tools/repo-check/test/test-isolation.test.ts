@@ -212,18 +212,34 @@ test('REQ-BLD-211 XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_STATE_HOME and XDG_CACHE_H
   assert.deepEqual(xdgHomeKeys(view.env), []);
 });
 
-test('REQ-BLD-211 on Windows USERPROFILE names the temporary home and APPDATA and LOCALAPPDATA its AppData Roaming and Local', {
-  skip: IS_WINDOWS ? false : 'USERPROFILE, APPDATA and LOCALAPPDATA are Windows variables',
-}, (t) => {
-  const s = sandbox(t);
-  const view = probeView(
-    runProbe(s, 'plain', { APPDATA: path.join(s.outerHome, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(s.outerHome, 'AppData', 'Local') }),
-  );
-  const home = view.env.HOME;
-  assert.ok(home !== undefined && path.basename(home).startsWith(HOME_PREFIX), `HOME ${home} is the temporary home`);
-  assert.equal(view.env.USERPROFILE, home);
-  assert.equal(view.env.APPDATA, path.join(home, 'AppData', 'Roaming'));
-  assert.equal(view.env.LOCALAPPDATA, path.join(home, 'AppData', 'Local'));
+// The Windows variables are proved on every OS by calling the module's isolation with the
+// platform win32 and a synthetic environment (the Session Commander's ruling of 2026-12-14,
+// the pattern of #286); platforms.yml's Windows run proves the default wiring there.
+type ApplyIsolation = (home: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform) => void;
+
+test('REQ-BLD-211 with the platform win32 the isolation points USERPROFILE at the temporary home and APPDATA and LOCALAPPDATA at its AppData Roaming and Local', async () => {
+  const mod = (await import(MODULE_URL)) as { applyIsolation?: ApplyIsolation };
+  assert.equal(typeof mod.applyIsolation, 'function', 'tools/repo-check/src/test-isolation.ts exports applyIsolation(home, env, platform)');
+  const home = 'C:\\Users\\fixture-user\\AppData\\Local\\Temp\\viewsesh-test-home-a1b2c3';
+  const real = 'C:\\Users\\fixture-user';
+  const env: NodeJS.ProcessEnv = {
+    HOME: real,
+    USERPROFILE: real,
+    APPDATA: `${real}\\AppData\\Roaming`,
+    LOCALAPPDATA: `${real}\\AppData\\Local`,
+    GIT_DIR: 'C:\\work\\repo\\.git',
+    git_work_tree: 'C:\\work\\repo',
+    Xdg_Data_Home: `${real}\\xdg`,
+    PATH: 'C:\\Windows\\System32',
+  };
+  mod.applyIsolation?.(home, env, 'win32');
+  assert.equal(env.HOME, home);
+  assert.equal(env.USERPROFILE, home);
+  assert.equal(env.APPDATA, `${home}\\AppData\\Roaming`);
+  assert.equal(env.LOCALAPPDATA, `${home}\\AppData\\Local`);
+  assert.deepEqual(gitKeys(env as Record<string, string>), []);
+  assert.deepEqual(xdgHomeKeys(env as Record<string, string>), []);
+  assert.equal(env.PATH, 'C:\\Windows\\System32');
 });
 
 test('REQ-BLD-211 a child process started under the test-isolation module inherits its isolated environment', (t) => {
