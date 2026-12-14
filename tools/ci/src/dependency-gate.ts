@@ -1,5 +1,5 @@
 // Dependency and toolchain pin age gate (`npm run ci:dependency-gate`):
-// RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190, REQ-BLD-194; RFC-0004 REQ-SEC-166; D717a-013, D717a-014, D40ff-008, D65ce-018.
+// RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190, REQ-BLD-194; RFC-0004 REQ-SEC-166, REQ-SEC-199; D717a-013, D717a-014, D40ff-008, D65ce-018.
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -342,7 +342,7 @@ async function resolveActionRelease(
   return { reason: `tag ${ordered[0]} has no published Release. Remediation: pin a published Release tag.` };
 }
 
-/** Runs the REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190, and REQ-SEC-166 dependency and pin age gate. */
+/** Runs the REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190, REQ-BLD-194, REQ-SEC-166, and REQ-SEC-199 dependency and pin age gate. */
 export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): Promise<GateResult> {
   const deps: FetchDeps = { fetch: rawDeps?.fetch ?? globalThis.fetch, sleep: rawDeps?.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))) };
   const [env, prBody, nowMs] = [opts.env ?? process.env, opts.prBody ?? '', (rawDeps?.now ?? (() => new Date()))().getTime()];

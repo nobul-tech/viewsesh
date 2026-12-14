@@ -1401,7 +1401,7 @@ runs from the later of the two
 [Python record](../docs/engineering/tool-evaluations/python.md)).
 
 Pins stay exact, and each moves by an automated pull request (D7141-094):
-on the day a newer release of the pin's approved line meets REQ-SEC-166's
+on the day a newer release of the pin's approved line meets REQ-SEC-199's
 age, or at once for a security release under D7141-070. Dependabot opens
 them for npm and Actions (REQ-BLD-129, excluding `zizmor-action`), and its
 security updates (`.github/settings.json`, "Rulesets") open one at once
