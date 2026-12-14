@@ -337,7 +337,7 @@ function byteForm(pieces: readonly Piece[]): Uint8Array {
 
 const CASES = 300;
 
-test('REQ-UI-024 REQ-UI-026 REQ-UI-027 REQ-UI-028 REQ-UI-051 REQ-UI-102 REQ-UI-006 property: per-node source ranges of generated raw Markdown with marked code points tile the input, resolve to AST nodes, rebuild each node field through the marker transformation, and keep markers opaque', () => {
+test('REQ-UI-024 REQ-UI-026 REQ-UI-027 REQ-UI-051 REQ-UI-006 source-map precursor over generated raw Markdown with marked code points: per-node source ranges tile the input, resolve to AST nodes, rebuild each node field through the marker transformation, and keep markers opaque', () => {
   const rng = mulberry32(0x65ce2410);
   for (let c = 0; c < CASES; c += 1) {
     const text = stringForm(generateDoc(rng));
@@ -345,7 +345,7 @@ test('REQ-UI-024 REQ-UI-026 REQ-UI-027 REQ-UI-028 REQ-UI-051 REQ-UI-102 REQ-UI-0
   }
 });
 
-test('REQ-UI-024 REQ-UI-026 REQ-UI-027 REQ-UI-028 REQ-UI-051 REQ-UI-102 REQ-UI-006 property: per-node source ranges of generated Markdown decoded from record bytes (invalid UTF-8, JSON-escaped and literal markers, runs included) tile the decoded text and keep every marker whole in one text range', () => {
+test('REQ-UI-024 REQ-UI-026 REQ-UI-027 REQ-UI-051 REQ-UI-006 source-map precursor over generated Markdown decoded from record bytes: per-node source ranges (invalid UTF-8, JSON-escaped and literal markers, runs included) tile the decoded text and keep every marker whole in one text range', () => {
   const rng = mulberry32(0x7141072);
   for (let c = 0; c < CASES; c += 1) {
     const pieces = generateDoc(rng);
@@ -391,7 +391,7 @@ test('REQ-UI-060 REQ-UI-094 REQ-UI-058 REQ-UI-006 raw mode, a windowed reason, k
   assert.deepEqual(projMap(call), [{ start: 0, end: 7, kind: 'text' }], 'tool-call keeps its single coarse range');
 });
 
-test('REQ-UI-006 REQ-UI-024 REQ-UI-028 empty input gives an empty source map for every kind and form', () => {
+test('REQ-UI-006 REQ-UI-024 empty input gives an empty source map for every kind and form', () => {
   const variants: readonly ParseOpts[] = [
     { kind: 'message' },
     { kind: 'other' },
@@ -446,6 +446,38 @@ const E1 = [
   '---',
 ].join('\n');
 const E2 = ['> ``` sh', '>   run\t1', '> ```', '>  * [ ] task', '', '\t', '**unclosed'].join('\n');
+
+test('REQ-UI-051 REQ-UI-026 REQ-UI-024 REQ-UI-006 source-map example: a run of identical marked code points is one whole text range in a paragraph and in a link label and target', () => {
+  const para = 'a\u{202E}\u{202E}b';
+  const pTree = ast.parseContentAst(para, { kind: 'message' });
+  assert.deepEqual(pTree.blocks, [
+    {
+      kind: 'p',
+      children: [
+        { kind: 'text', text: 'a' },
+        { kind: 'text', text: '[U+202E x2 bytes 1..7]' },
+        { kind: 'text', text: 'b' },
+      ],
+    },
+  ]);
+  assert.deepEqual(projMap(pTree), [
+    { start: 0, end: 1, kind: 'text', node: 'b0-i0', field: 'text' },
+    { start: 1, end: 3, kind: 'text', node: 'b0-i1', field: 'text' },
+    { start: 3, end: 4, kind: 'text', node: 'b0-i2', field: 'text' },
+  ]);
+  const link = '[l\u{202E}\u{202E}](t\u{2066}\u{2066})';
+  const lTree = ast.parseContentAst(link, { kind: 'message' });
+  assert.deepEqual(lTree.blocks, [
+    { kind: 'p', children: [{ kind: 'link-inert', isImage: false, label: 'l[U+202E x2 bytes 2..8]', target: 't[U+2066 x2 bytes 11..17]' }] },
+  ]);
+  assert.deepEqual(projMap(lTree), [
+    { start: 0, end: 1, kind: 'syntax', node: 'b0-i0' },
+    { start: 1, end: 4, kind: 'text', node: 'b0-i0', field: 'label' },
+    { start: 4, end: 6, kind: 'syntax', node: 'b0-i0' },
+    { start: 6, end: 9, kind: 'text', node: 'b0-i0', field: 'target' },
+    { start: 9, end: 10, kind: 'syntax', node: 'b0-i0' },
+  ]);
+});
 
 test('REQ-UI-057 REQ-UI-007 REQ-UI-024 REQ-UI-026 REQ-UI-006 example documents keep their AST and map each node field to its exact source span', () => {
   const tx = (text: string) => ({ kind: 'text' as const, text });
