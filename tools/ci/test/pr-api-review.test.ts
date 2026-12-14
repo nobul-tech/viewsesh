@@ -12,7 +12,6 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { TestContext } from 'node:test';
 import { test } from 'node:test';
 import { parseDocument } from 'yaml';
 import {
@@ -23,7 +22,6 @@ import {
   extractSection,
   type HttpRequest,
   type HttpResponse,
-  PRICES,
   parseMarker,
   type RawPrData,
   type ReviewIo,
@@ -337,6 +335,8 @@ function makeHarness(opts: HarnessOptions = {}): Harness {
         ACTIONS_ID_TOKEN_REQUEST_TOKEN: OIDC_REQUEST_TOKEN,
         ANTHROPIC_FEDERATION_RULE_ID: RULE_ID,
         ANTHROPIC_ORGANIZATION_ID: ORG_ID,
+        // The review is opt-in: it runs only when the switch is exactly "true" (design 8 item 1).
+        PR_API_REVIEW_ENABLED: 'true',
         ...opts.env,
       };
 
@@ -749,7 +749,7 @@ test('REQ-DLV-070 runReview calls only GET on the pull, issue comments, reviews,
 test('REQ-DLV-070 an input over the 32,000-token cap skips the model with a notice naming the estimate, the cap and the action in the summary, on stdout and in the upserted PR comment; exit 0 and no OIDC or Anthropic call', async () => {
   const fx = baseFixture();
   fx.pr.body = 'x'.repeat(100_000);
-  const h = makeHarness({ fixture: fx });
+  const h = makeHarness({ fixture: fx, env: { PR_API_REVIEW_MODEL: 'claude-opus-5-5' } });
   assert.equal(await runReview([], h.io), 0, h.stderr.join('\n'));
   assert.equal(anthropicCalls(h).length, 0, 'no Anthropic call');
   assert.equal(oidcCalls(h).length, 0, 'no credential request');
@@ -873,8 +873,9 @@ test('REQ-DLV-071 the workflow runs on workflow_run after pr and issue_comment o
   const authorize = jobs.authorize;
   assert.deepEqual(authorize.permissions, { contents: 'read', 'pull-requests': 'read' }, 'authorize holds no write token (RFC-0004 REQ-SEC-160)');
   const authCond = String(authorize.if ?? '');
+  assert.equal(authCond.includes("vars.PR_API_REVIEW_ENABLED != 'false'"), false, 'the review is opt-in, not opt-out');
   for (const part of [
-    "vars.PR_API_REVIEW_ENABLED != 'false'",
+    "vars.PR_API_REVIEW_ENABLED == 'true'",
     "github.repository == 'nobul-tech/viewsesh'",
     "'pull_request'",
     'head_repository.full_name == github.repository',
@@ -889,7 +890,7 @@ test('REQ-DLV-071 the workflow runs on workflow_run after pr and issue_comment o
   const authSteps = authorize.steps as Record<string, unknown>[];
   assert.equal(String(authSteps[2].run).trim(), 'npm run ci:pr-api-review -- --authorize');
   const authEnv = authSteps[2].env as Record<string, string>;
-  assert.deepEqual(Object.keys(authEnv).sort(), ['GH_TOKEN', 'PR_API_REVIEW_ENABLED'], 'authorize gets the GitHub token and the kill switch only');
+  assert.deepEqual(Object.keys(authEnv).sort(), ['GH_TOKEN', 'PR_API_REVIEW_ENABLED'], 'authorize gets the GitHub token and the opt-in switch only');
   assert.equal(authEnv.GH_TOKEN, `\${{ github.token }}`);
   assert.equal(authEnv.PR_API_REVIEW_ENABLED, `\${{ vars.PR_API_REVIEW_ENABLED }}`);
   const authOutputs = authorize.outputs as Record<string, unknown> | undefined;
@@ -913,10 +914,10 @@ test('REQ-DLV-071 the workflow runs on workflow_run after pr and issue_comment o
     'ANTHROPIC_SERVICE_ACCOUNT_ID',
     'ANTHROPIC_WORKSPACE_ID',
     'PR_API_REVIEW_ENABLED',
+    'PR_API_REVIEW_MODEL',
   ]) {
     assert.equal(env[name], `\${{ vars.${name} }}`, `${name} comes from vars`);
   }
-  assert.equal(env.PR_API_REVIEW_MODEL, 'claude-opus-5-5', 'the model is pinned in the workflow as a literal, not read from vars');
   assert.equal(raw.includes('secrets.'), false, 'no secrets reference');
 
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
@@ -972,7 +973,7 @@ test('REQ-DLV-071 --authorize runs the GitHub-read gates and appends authorized=
   }
 });
 
-test('REQ-DLV-071 --authorize appends authorized=false and writes the skip summary line for the kill switch, an untrusted or non-PR trigger, a fork, a draft, a bot author or a recorded head', async () => {
+test('REQ-DLV-071 --authorize appends authorized=false and writes the skip summary line for an opt-in switch that is not true, an untrusted or non-PR trigger, a fork, a draft, a bot author or a recorded head', async () => {
   const fork = baseFixture();
   (fork.pr.head as Record<string, unknown>).repo = { full_name: 'someone-else/viewsesh' };
   const draft = baseFixture();
@@ -982,7 +983,8 @@ test('REQ-DLV-071 --authorize appends authorized=false and writes the skip summa
   const recorded = baseFixture();
   recorded.comments.push(markerComment(555, 2, 'b'.repeat(64), HEAD_SHA));
   const cases: { label: string; h: Harness; summary: RegExp; prNumber?: string }[] = [
-    { label: 'kill switch', h: makeHarness({ env: { PR_API_REVIEW_ENABLED: 'false' } }), summary: /skipped: disabled by PR_API_REVIEW_ENABLED=false/ },
+    { label: 'switch false', h: makeHarness({ env: { PR_API_REVIEW_ENABLED: 'false' } }), summary: /skipped: PR_API_REVIEW_ENABLED is not true/ },
+    { label: 'switch unset', h: makeHarness({ env: { PR_API_REVIEW_ENABLED: undefined } }), summary: /skipped: PR_API_REVIEW_ENABLED is not true/ },
     { label: 'untrusted /api-review', h: commentHarness('/api-review', 'CONTRIBUTOR'), summary: /skipped: / },
     {
       label: 'non-PR workflow_run',
@@ -1004,11 +1006,21 @@ test('REQ-DLV-071 --authorize appends authorized=false and writes the skip summa
   }
 });
 
-test('REQ-DLV-071 PR_API_REVIEW_ENABLED=false skips with the summary line, exit 0 and no HTTP call', async () => {
-  const h = makeHarness({ env: { PR_API_REVIEW_ENABLED: 'false' } });
-  assert.equal(await runReview([], h.io), 0);
-  assert.equal(h.httpCalls.length, 0);
-  assert.ok(h.summary().includes('skipped: disabled by PR_API_REVIEW_ENABLED=false'), h.summary());
+test('REQ-DLV-071 the review is opt-in: unless PR_API_REVIEW_ENABLED is exactly true it skips with the summary line, exit 0 and no HTTP call, and --dry-run ignores the switch', async () => {
+  for (const value of [undefined, '', 'false', 'TRUE', 'True', 'yes', '1', ' true']) {
+    const label = `PR_API_REVIEW_ENABLED=${JSON.stringify(value)}`;
+    const h = makeHarness({ env: { PR_API_REVIEW_ENABLED: value } });
+    assert.equal(await runReview([], h.io), 0, label);
+    assert.equal(h.httpCalls.length, 0, `${label}: no HTTP call`);
+    assert.ok(h.summary().includes('skipped: PR_API_REVIEW_ENABLED is not true'), `${label}: ${h.summary()}`);
+  }
+
+  const on = makeHarness({ env: { PR_API_REVIEW_ENABLED: 'true' } });
+  assert.equal(await runReview([], on.io), 0, on.stderr.join('\n'));
+  assert.equal(messagesCall(on).method, 'POST', 'exactly "true" runs the review');
+
+  const dry = await runDry(baseFixture(), []);
+  assert.equal(dry.pr, PR_NUM, '--dry-run runs with the switch unset');
 });
 
 test('REQ-DLV-071 an issue_comment runs only for /api-review on its trimmed first line by OWNER, MEMBER or COLLABORATOR on a pull request; any other comment makes no HTTP call', async () => {
@@ -1338,7 +1350,7 @@ test('REQ-DLV-072 the comment is the marker, the advisory line, the head and mod
   const fx = baseFixture();
   (fx.pr.head as Record<string, unknown>).sha = HEAD_SHA256;
   const event = workflowRunEvent({ head_sha: HEAD_SHA256, pull_requests: [{ number: PR_NUM, head: { sha: HEAD_SHA256 } }] });
-  const h = makeHarness({ fixture: fx, event });
+  const h = makeHarness({ fixture: fx, event, env: { PR_API_REVIEW_MODEL: 'claude-opus-5-5' } });
   assert.equal(await runReview([], h.io), 0, h.stderr.join('\n'));
   const lines = onlyComment(h).split('\n');
   assert.match(lines[0], markerLine(1, HEAD_SHA256));
@@ -1389,7 +1401,7 @@ test('REQ-DLV-073 computeCost applies the published per-million prices to each t
 });
 
 test('REQ-DLV-073 the comment and the job summary record the model, the four token counts and the cost, and the summary holds no PR or model text', async () => {
-  const h = makeHarness();
+  const h = makeHarness({ env: { PR_API_REVIEW_MODEL: 'claude-opus-5-5' } });
   assert.equal(await runReview([], h.io), 0, h.stderr.join('\n'));
   const lines = onlyComment(h).split('\n');
   const summary = h.summary();
@@ -1415,8 +1427,41 @@ test('REQ-DLV-073 the comment and the job summary record the model, the four tok
   assert.equal(sonnetLines[3], 'Tokens: input 987, cache write 654, cache read 456, output 321; cost US$0.0069', 'the cost uses the chosen model');
 });
 
+test('REQ-DLV-073 the model is PR_API_REVIEW_MODEL, or claude-haiku-5-5 when it is unset or empty, and the run records it with that model prices and request settings', async () => {
+  for (const value of [undefined, '']) {
+    const label = `PR_API_REVIEW_MODEL=${JSON.stringify(value)}`;
+    const h = makeHarness({ env: { PR_API_REVIEW_MODEL: value } });
+    assert.equal(await runReview([], h.io), 0, `${label}: ${h.stderr.join('\n')}`);
+    const body = requestJson(messagesCall(h));
+    assert.equal(body.model, 'claude-haiku-5-5', `${label}: the cheapest model is the default`);
+    assert.equal(body.max_tokens, 1500, `${label}: Haiku's max_tokens`);
+    assert.deepEqual(body.thinking, { type: 'disabled' }, `${label}: Haiku's thinking setting`);
+    assert.deepEqual(body.output_config, { effort: 'medium' }, `${label}: Haiku's effort`);
+    const lines = onlyComment(h).split('\n');
+    assert.equal(lines[2], `Head: ${HEAD_SHA}; model: claude-haiku-5-5`, `${label}: the comment records the model`);
+    // 987 * 0.10 + 321 * 0.50 + 654 * 0.125 + 456 * 0.01 = 345.51 per million: US$0.0003.
+    assert.equal(lines[3], 'Tokens: input 987, cache write 654, cache read 456, output 321; cost US$0.0003', `${label}: Haiku prices`);
+    assert.ok(h.summary().includes('claude-haiku-5-5'), `${label}: the summary records the model`);
+  }
+
+  const sonnet = makeHarness({ env: { PR_API_REVIEW_MODEL: 'claude-sonnet-5-5' } });
+  assert.equal(await runReview([], sonnet.io), 0, sonnet.stderr.join('\n'));
+  const sonnetBody = requestJson(messagesCall(sonnet));
+  assert.equal(sonnetBody.model, 'claude-sonnet-5-5');
+  assert.equal(sonnetBody.max_tokens, 1500);
+  assert.deepEqual(sonnetBody.thinking, { type: 'between_tools' });
+
+  const opus = makeHarness({ env: { PR_API_REVIEW_MODEL: 'claude-opus-5-5' } });
+  assert.equal(await runReview([], opus.io), 0, opus.stderr.join('\n'));
+  const opusBody = requestJson(messagesCall(opus));
+  assert.equal(opusBody.model, 'claude-opus-5-5');
+  assert.equal(opusBody.max_tokens, 8000);
+  assert.equal(Object.hasOwn(opusBody, 'thinking'), false, 'Opus takes no thinking key');
+});
+
 test('REQ-DLV-073 a usage figure that is absent or not a number shows as unknown in the comment and the summary, the summary names it, and the cost counts the known figures marked (partial)', async () => {
   const h = makeHarness({
+    env: { PR_API_REVIEW_MODEL: 'claude-opus-5-5' },
     messages: () => json(200, messageResponse({ rawUsage: { input_tokens: 987, output_tokens: 321, cache_read_input_tokens: '456' } })),
   });
   assert.equal(await runReview([], h.io), 0, h.stderr.join('\n'));
@@ -1444,8 +1489,8 @@ test('REQ-DLV-073 a usage figure that is absent or not a number shows as unknown
   );
 });
 
-test('REQ-DLV-073 --dry-run prints the input sizes, token estimates and cost estimates as one JSON object with no http call', async () => {
-  const out = await runDry(baseFixture(), []);
+test('REQ-DLV-073 --dry-run prints the input sizes, token estimates and cost estimates as one JSON object with no http call, the worst case using the model own max_tokens', async () => {
+  const out = await runDry(baseFixture(), ['--model', 'claude-opus-5-5']);
   assert.equal(out.pr, PR_NUM);
   const staticBytes = out.staticBytes as number;
   const userBytes = out.userBytes as number;
@@ -1462,8 +1507,21 @@ test('REQ-DLV-073 --dry-run prints the input sizes, token estimates and cost est
   near(out.estimatedUsdNoCache, (total * 4) / 1e6 + (1500 * 20) / 1e6, 'estimatedUsdNoCache');
   near(out.estimatedUsdCacheHit, (staticTokens * 0.2) / 1e6 + (userTokens * 4) / 1e6 + (1500 * 20) / 1e6, 'estimatedUsdCacheHit');
 
+  // Haiku's max_tokens is 1,500 (design 8 items 3 and 5).
   const haiku = await runDry(baseFixture(), ['--model', 'claude-haiku-5-5']);
-  near(haiku.worstCaseUsd, ((haiku.estimatedTokens as number) * 0.125) / 1e6 + (8000 * 0.5) / 1e6, 'haiku worstCaseUsd');
+  near(haiku.worstCaseUsd, ((haiku.estimatedTokens as number) * 0.125) / 1e6 + (1500 * 0.5) / 1e6, 'haiku worstCaseUsd');
+
+  // No --model: the default, claude-haiku-5-5.
+  const byDefault = await runDry(baseFixture(), []);
+  const defStatic = byDefault.estimatedStaticTokens as number;
+  const defUser = byDefault.estimatedUserTokens as number;
+  const defTotal = byDefault.estimatedTokens as number;
+  near(byDefault.worstCaseUsd, (defTotal * 0.125) / 1e6 + (1500 * 0.5) / 1e6, 'default worstCaseUsd');
+  near(byDefault.estimatedUsdNoCache, (defTotal * 0.1) / 1e6 + (1500 * 0.5) / 1e6, 'default estimatedUsdNoCache');
+  near(byDefault.estimatedUsdCacheHit, (defStatic * 0.01) / 1e6 + (defUser * 0.1) / 1e6 + (1500 * 0.5) / 1e6, 'default estimatedUsdCacheHit');
+
+  const sonnet = await runDry(baseFixture(), ['--model', 'claude-sonnet-5-5']);
+  near(sonnet.worstCaseUsd, ((sonnet.estimatedTokens as number) * 2.5) / 1e6 + (1500 * 10) / 1e6, 'sonnet worstCaseUsd');
 
   const big = baseFixture();
   big.pr.body = 'x'.repeat(100_000);
@@ -1558,24 +1616,52 @@ test('REQ-DLV-074 a marker at 10 runs is a skip: the summary line names the caus
   assert.match(onlyComment(ok).split('\n')[0], markerLine(10));
 });
 
-test('REQ-DLV-074 a worst-case cost above the 0.50 USD ceiling is a skip: the summary line names the cause and the cost-cap action, exit 0, with no credential request, Anthropic call or comment write', async (t: TestContext) => {
-  const model = 'test-expensive-model';
-  PRICES[model] = { input: 100, output: 100, cacheWrite: 100, cacheRead: 10 };
-  t.after(() => {
-    Reflect.deleteProperty(PRICES, model);
-  });
-  // 8,000 output tokens at 100 USD per million alone is 0.80 USD.
-  const h = makeHarness({ env: { PR_API_REVIEW_MODEL: model } });
+test('REQ-DLV-074 a worst-case cost above the US$0.25 per-run cap, using the model own max_tokens, is a skip: the summary line names the cause and the cost-cap action, exit 0, with no credential request, Anthropic call or comment write', async () => {
+  const fx = baseFixture();
+  fx.pr.body = 'x'.repeat(60_000);
+  const rfcSection = extractSection(RFC_TEXT, 'Pull request contract') ?? '';
+  const estimate = buildRequest(rawOf(fx), { prShip: PR_SHIP_TEXT, rfcSection }, { repo: REPO, model: 'claude-opus-5-5' }).estimatedTokens;
+  // Opus: estimate * 5 + 8,000 * 20 per million.
+  const opusWorst = (estimate * 5) / 1e6 + (8000 * 20) / 1e6;
+  assert.ok(opusWorst > 0.25 && opusWorst <= 0.5, `fixture sizing: the Opus worst case US$${opusWorst} lies between the new and the old cap`);
+
+  const h = makeHarness({ fixture: fx, env: { PR_API_REVIEW_MODEL: 'claude-opus-5-5' } });
   assert.equal(await runReview([], h.io), 0, 'a pre-call budget stop is a skip');
   assert.match(h.summary(), new RegExp(`cause: [^\\n]*; ${COST_CAP_ACTION}`), h.summary());
   assert.equal(oidcCalls(h).length, 0);
   assert.equal(anthropicCalls(h).length, 0);
   assert.equal(commentWrites(h).length, 0, 'no comment write');
+
+  // Haiku, the same input: estimate * 0.125 + 1,500 * 0.50 per million is far under the cap.
+  const haiku = makeHarness({ fixture: fx, env: { PR_API_REVIEW_MODEL: 'claude-haiku-5-5' } });
+  assert.equal(await runReview([], haiku.io), 0, haiku.stderr.join('\n'));
+  assert.equal(messagesCall(haiku).method, 'POST', 'the cheaper model reviews the same input');
+});
+
+test('REQ-DLV-074 the per-run cap is US$0.25: an actual cost of US$0.30 posts the comment and exits 1 with the cost-cap line; US$0.20 exits 0', async () => {
+  const over = makeHarness({
+    env: { PR_API_REVIEW_MODEL: 'claude-opus-5-5' },
+    // 75,000 * 4 per million is US$0.30.
+    messages: () =>
+      json(200, messageResponse({ usage: { input_tokens: 75_000, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } })),
+  });
+  assert.equal(await runReview([], over.io), 1, 'US$0.30 is over the US$0.25 cap');
+  assert.ok(onlyComment(over).split('\n')[3].endsWith('cost US$0.3000'), 'the comment is posted with the cost');
+  assert.match(over.summary(), new RegExp(`cause: [^\\n]*; ${COST_CAP_ACTION}`), over.summary());
+
+  const under = makeHarness({
+    env: { PR_API_REVIEW_MODEL: 'claude-opus-5-5' },
+    // 50,000 * 4 per million is US$0.20.
+    messages: () =>
+      json(200, messageResponse({ usage: { input_tokens: 50_000, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } })),
+  });
+  assert.equal(await runReview([], under.io), 0, `US$0.20 is under the cap: ${under.stderr.join('\n')}`);
 });
 
 test('REQ-DLV-074 an actual cost above the ceiling still posts the comment, then exits 1 with a budget breach line', async () => {
   // 100,000 * 4 + 8,000 * 20 per million is 0.56 USD.
   const h = makeHarness({
+    env: { PR_API_REVIEW_MODEL: 'claude-opus-5-5' },
     messages: () =>
       json(200, messageResponse({ usage: { input_tokens: 100_000, output_tokens: 8_000, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } })),
   });
@@ -1643,13 +1729,25 @@ test('REQ-DLV-075 PR text that holds pr_data tags cannot open or close a data bl
   assert.ok(r.userText.includes('path="docs/a&quot;b&lt;c&gt;&amp;d.md"'), 'attribute values are escaped');
 });
 
-test('REQ-DLV-075 the request has no tools, tool_choice, thinking or sampling keys, and PR text reaches it only inside data blocks', () => {
+test('REQ-DLV-075 the request has no tools, tool_choice or sampling keys, takes max_tokens, effort and thinking from the model table, and PR text reaches it only inside data blocks', () => {
   const r = buildRequest(rawOf(baseFixture()), RULES, { repo: REPO, model: 'claude-opus-5-5' });
-  assert.deepEqual(Object.keys(r.body).sort(), ['max_tokens', 'messages', 'model', 'output_config', 'system']);
+  assert.deepEqual(Object.keys(r.body).sort(), ['max_tokens', 'messages', 'model', 'output_config', 'system'], 'Opus: no thinking key');
   assert.equal(r.body.model, 'claude-opus-5-5');
   assert.equal(r.body.max_tokens, 8000);
   assert.deepEqual(r.body.output_config, { effort: 'medium' });
   assert.deepEqual(r.body.messages, [{ role: 'user', content: r.userText }]);
+  const table: [string, number, unknown][] = [
+    ['claude-haiku-5-5', 1500, { type: 'disabled' }],
+    ['claude-sonnet-5-5', 1500, { type: 'between_tools' }],
+  ];
+  for (const [model, maxTokens, thinking] of table) {
+    const body = buildRequest(rawOf(baseFixture()), RULES, { repo: REPO, model }).body;
+    assert.deepEqual(Object.keys(body).sort(), ['max_tokens', 'messages', 'model', 'output_config', 'system', 'thinking'], `${model}: keys`);
+    assert.equal(body.model, model);
+    assert.equal(body.max_tokens, maxTokens, `${model}: max_tokens`);
+    assert.deepEqual(body.thinking, thinking, `${model}: thinking`);
+    assert.deepEqual(body.output_config, { effort: 'medium' }, `${model}: effort`);
+  }
   const outside = r.userText
     .split('\n')
     .slice(1)
