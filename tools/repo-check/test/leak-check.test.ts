@@ -1,0 +1,445 @@
+// Tests for the leak check (RFC-0008 "Test isolation", REQ-BLD-214 to 217; Design,
+// "Test isolation and the leak check"; RFC-0005 REQ-HRN-306 and 307; D65ce-043,
+// D65ce-051).
+//
+// The check is never imported here: each test starts `node leak-check.ts` with its
+// default wiring (git from the working directory, os.homedir(), os.tmpdir()), the
+// working directory in a generated repository, HOME a temporary directory and the
+// OS temporary directory another, so nothing reaches this repository's .git or the
+// real HOME. Every fixture lives under os.tmpdir() and is removed after the test.
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import type { TestContext } from 'node:test';
+import { REPO_ROOT, fixtureRepo } from './fixture-repo.ts';
+
+const LEAK_CHECK = path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'leak-check.ts');
+const IS_WINDOWS = process.platform === 'win32';
+const IS_ROOT = typeof process.getuid === 'function' && process.getuid() === 0;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ACTION_RUN_ONE = 'node --import ./tools/repo-check/src/test-isolation.ts --test';
+
+// Lowercase RFC 9562 UUIDs whose first group is not 00000000: real session IDs.
+const SESSION_A = '3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f';
+const SESSION_B = '8d6e4f20-1c3b-4a59-b7e8-90f1a2b3c4d5';
+// A test-pattern UUID: its first group is 00000000.
+const TEST_PATTERN = '00000000-0000-4000-8000-000000000216';
+
+/** This process's environment without GIT_* (any case), the XDG_*_HOME variables and the test runner's own marker. */
+function baseEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (/^GIT_/i.test(key) || /^XDG_(CONFIG|DATA|STATE|CACHE)_HOME$/i.test(key) || key === 'NODE_TEST_CONTEXT') continue;
+    env[key] = value;
+  }
+  return env;
+}
+
+interface Sandbox {
+  repo: string;
+  gitDir: string;
+  attestation: string;
+  home: string;
+  tmp: string;
+  env: NodeJS.ProcessEnv;
+}
+
+// The parents of viewsesh's directories in a home (RFC-0013), created before --before
+// so only the files added under viewsesh/ or viewsesh-dev/ are new.
+const HOME_PARENTS = [
+  ['Library', 'Application Support'],
+  ['Library', 'Caches'],
+  ['.config'],
+  ['.local', 'share'],
+  ['.local', 'state'],
+  ['.cache'],
+  ['AppData', 'Local', 'nobul'],
+];
+
+/**
+ * A generated repository (`.viewsesh-dev/` and `ignored/` ignored), a temporary HOME
+ * and a temporary OS temporary directory, with every watched place already present.
+ */
+function sandbox(t: TestContext): Sandbox {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-leak-check-test-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+  const repo = fixtureRepo(t, { '.gitignore': '.viewsesh-dev/\nignored/\n', 'README.md': '# leak-check fixture\n' });
+  const gitDir = path.join(repo, '.git');
+  const attestation = path.join(gitDir, 'agent-attestation');
+  const home = path.join(root, 'home');
+  const tmp = path.join(root, 'tmp');
+  for (const dir of [home, tmp, attestation, path.join(gitDir, 'viewsesh'), path.join(repo, '.viewsesh-dev'), path.join(repo, 'ignored')]) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  for (const parts of HOME_PARENTS) fs.mkdirSync(path.join(home, ...parts), { recursive: true });
+  const env: NodeJS.ProcessEnv = { ...baseEnv(), HOME: home, USERPROFILE: home, TMPDIR: tmp, TEMP: tmp, TMP: tmp };
+  if (IS_WINDOWS) {
+    env.APPDATA = path.join(home, 'AppData', 'Roaming');
+    env.LOCALAPPDATA = path.join(home, 'AppData', 'Local');
+  }
+  return { repo, gitDir, attestation, home, tmp, env };
+}
+
+/** Writes `content` to `file`, making its directory. Returns `file`. */
+function put(file: string, content = 'x\n'): string {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+  return file;
+}
+
+interface Run {
+  status: number | null;
+  /** stdout and stderr joined. */
+  out: string;
+}
+
+/** Runs `node leak-check.ts <args>` in `cwd` (the sandbox repository by default). */
+function leak(s: Sandbox, args: string[], cwd = s.repo): Run {
+  const r = spawnSync(process.execPath, [LEAK_CHECK, ...args], { cwd, env: s.env, encoding: 'utf8', timeout: 60_000 });
+  return { status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? String(r.error) : ''}` };
+}
+
+function before(s: Sandbox, cwd = s.repo): void {
+  const r = leak(s, ['--before'], cwd);
+  assert.equal(r.status, 0, `check:leaks --before exited ${r.status}:\n${r.out}`);
+}
+
+/** The state file the contract names: <tmp>/viewsesh-leak-check/<first 16 hex of SHA-256(real root path)>.json. */
+function statePath(tmp: string, root: string): string {
+  const hex = crypto.createHash('sha256').update(fs.realpathSync.native(root), 'utf8').digest('hex').slice(0, 16);
+  return path.join(tmp, 'viewsesh-leak-check', `${hex}.json`);
+}
+
+function assertExit(r: Run, status: number): void {
+  assert.equal(r.status, status, `check:leaks exited ${r.status}, expected ${status}:\n${r.out}`);
+}
+
+function assertNames(r: Run, ...names: string[]): void {
+  for (const name of names) assert.ok(r.out.includes(name), `expected the output to name ${name}:\n${r.out}`);
+}
+
+function assertOmits(r: Run, ...names: string[]): void {
+  for (const name of names) assert.ok(!r.out.includes(name), `expected the output to leave out ${name}:\n${r.out}`);
+}
+
+/** Asserts `--after` failed naming `file` (by base name), the requirement and the REQ-BLD-216 action. */
+function assertLeakReported(r: Run, file: string, req: RegExp = /REQ-BLD-216/): void {
+  assertExit(r, 1);
+  assertNames(r, path.basename(file), ACTION_RUN_ONE, 'npm run check');
+  assert.match(r.out, req, `expected the output to name the requirement:\n${r.out}`);
+}
+
+/** Runs --before, adds the file `add` returns, runs --after and asserts it reports that file. */
+function assertAddedFileFails(t: TestContext, add: (s: Sandbox) => string, req?: RegExp): void {
+  const s = sandbox(t);
+  before(s);
+  const file = add(s);
+  assertLeakReported(leak(s, ['--after']), file, req);
+}
+
+function setMtimeDaysAgo(file: string, days: number): void {
+  const when = new Date(Date.now() - days * DAY_MS);
+  fs.utimesSync(file, when, when);
+}
+
+// REQ-BLD-214 --------------------------------------------------------------------
+
+test('REQ-BLD-214 npm run check runs check:leaks -- --before first and check:leaks -- --after last', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
+  const steps = (pkg.scripts.check ?? '').split('&&').map((step) => step.trim());
+  assert.equal(steps[0], 'npm run check:leaks -- --before', `the first step of check is ${steps[0]}`);
+  assert.equal(steps.at(-1), 'npm run check:leaks -- --after', `the last step of check is ${steps.at(-1)}`);
+  assert.equal(pkg.scripts['check:leaks'], 'node tools/repo-check/src/leak-check.ts');
+});
+
+// REQ-BLD-215 --------------------------------------------------------------------
+
+test('REQ-BLD-215 check:leaks --before records the existing paths in a state file under the OS temporary directory named for the repository root', (t) => {
+  const s = sandbox(t);
+  put(path.join(s.repo, 'existing-untracked.txt'));
+  put(path.join(s.home, '.existing-home-entry'));
+  before(s);
+  const state = statePath(s.tmp, s.repo);
+  assert.equal(fs.existsSync(state), true, `the state file ${state} exists after --before`);
+  const text = fs.readFileSync(state, 'utf8');
+  assert.doesNotThrow(() => JSON.parse(text), 'the state file is JSON');
+  assert.ok(text.includes('existing-untracked.txt'), 'the state records the existing untracked file');
+  assert.ok(text.includes('.existing-home-entry'), 'the state records the existing home entry');
+});
+
+test('REQ-BLD-215 check:leaks --help exits 0 and names --before and --after', (t) => {
+  const s = sandbox(t);
+  const r = leak(s, ['--help']);
+  assertExit(r, 0);
+  assertNames(r, '--before', '--after');
+});
+
+// REQ-BLD-216: a clean run ------------------------------------------------------
+
+test('REQ-BLD-216 check:leaks --after with nothing added since --before exits 0 and removes its state file', (t) => {
+  const s = sandbox(t);
+  put(path.join(s.repo, 'existing-untracked.txt'));
+  put(path.join(s.repo, '.viewsesh-dev', 'library', 'existing.db'));
+  put(path.join(s.gitDir, 'viewsesh', 'harness-eval', 'status.json'), '{}\n');
+  put(path.join(s.attestation, `${SESSION_A}.json`), '{}\n');
+  put(path.join(s.home, '.existing-home-entry'));
+  put(path.join(s.home, '.config', 'viewsesh', 'existing.json'), '{}\n');
+  before(s);
+  const r = leak(s, ['--after']);
+  assertExit(r, 0);
+  const state = statePath(s.tmp, s.repo);
+  assert.equal(fs.existsSync(state), false, `--after removed its state file ${state}`);
+});
+
+// REQ-BLD-216: an added path in each watched place fails ------------------------
+
+test('REQ-BLD-216 an untracked file added to the working tree fails check:leaks --after, named with the action', (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.repo, 'leak-untracked.txt')));
+});
+
+test("REQ-BLD-216 a file added to the repository's .viewsesh-dev fails check:leaks --after, named with the action", (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.repo, '.viewsesh-dev', 'library', 'leak-dev-library.db')));
+});
+
+test('REQ-BLD-216 a file added to the top level of the common git directory fails check:leaks --after, named with the action', (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.gitDir, 'leak-git-top.json'), '{}\n'));
+});
+
+test('REQ-BLD-216 a misnamed file added to agent-attestation fails check:leaks --after, named with the action', (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.attestation, 'leak-attestation.json'), '{}\n'), /REQ-BLD-216|REQ-HRN-306/);
+});
+
+test('REQ-BLD-216 a file added under the common git directory viewsesh fails check:leaks --after, named with the action', (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.gitDir, 'viewsesh', 'harness-eval', 'leak-status.json'), '{}\n'));
+});
+
+test('REQ-BLD-216 an entry added to the top level of HOME fails check:leaks --after, named with the action', (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.home, '.leak-home-entry')));
+});
+
+test("REQ-BLD-216 a file added to HOME's Library/Application Support/viewsesh fails check:leaks --after, named with the action", (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.home, 'Library', 'Application Support', 'viewsesh', 'leak-mac-support.db')));
+});
+
+test("REQ-BLD-216 a file added to HOME's Library/Caches/viewsesh-dev fails check:leaks --after, named with the action", (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.home, 'Library', 'Caches', 'viewsesh-dev', 'leak-mac-cache.bin')));
+});
+
+test("REQ-BLD-216 a file added to HOME's .config/viewsesh fails check:leaks --after, named with the action", (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.home, '.config', 'viewsesh', 'leak-linux-config.json'), '{}\n'));
+});
+
+test("REQ-BLD-216 a file added to HOME's .local/share/viewsesh fails check:leaks --after, named with the action", (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.home, '.local', 'share', 'viewsesh', 'leak-linux-data.db')));
+});
+
+test("REQ-BLD-216 a file added to HOME's .local/state/viewsesh-dev fails check:leaks --after, named with the action", (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.home, '.local', 'state', 'viewsesh-dev', 'leak-linux-state.log')));
+});
+
+test("REQ-BLD-216 a file added to HOME's .cache/viewsesh fails check:leaks --after, named with the action", (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.home, '.cache', 'viewsesh', 'leak-linux-cache.bin')));
+});
+
+test("REQ-BLD-216 a file added to HOME's AppData/Local/nobul/viewsesh fails check:leaks --after, named with the action", (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.home, 'AppData', 'Local', 'nobul', 'viewsesh', 'leak-windows-local.db')));
+});
+
+test('REQ-BLD-216 a test-pattern <UUID>.json added to agent-attestation fails check:leaks --after', (t) => {
+  assertAddedFileFails(t, (s) => put(path.join(s.attestation, `${TEST_PATTERN}.json`), '{}\n'), /REQ-BLD-216|REQ-HRN-306/);
+});
+
+// REQ-BLD-216: what passes ------------------------------------------------------
+
+test('REQ-BLD-216 a new <UUID>.json session file in agent-attestation is reported as a session started during the run and passes', (t) => {
+  const s = sandbox(t);
+  before(s);
+  put(path.join(s.attestation, `${SESSION_B}.json`), '{}\n');
+  const r = leak(s, ['--after']);
+  assertExit(r, 0);
+  assertNames(r, `${SESSION_B}.json`, 'REQ-BLD-216');
+  assert.match(r.out, /session/i, `expected the output to report a session:\n${r.out}`);
+});
+
+test('REQ-BLD-216 new git names ORIG_HEAD and index.lock in the common git directory pass check:leaks --after', (t) => {
+  const s = sandbox(t);
+  before(s);
+  put(path.join(s.gitDir, 'ORIG_HEAD'), '0000000000000000000000000000000000000000000000000000000000000000\n');
+  put(path.join(s.gitDir, 'index.lock'), '');
+  const r = leak(s, ['--after']);
+  assertExit(r, 0);
+  assertOmits(r, 'ORIG_HEAD', 'index.lock');
+});
+
+test('REQ-BLD-216 a new ignored file in the working tree passes check:leaks --after', (t) => {
+  const s = sandbox(t);
+  before(s);
+  put(path.join(s.repo, 'ignored', 'leak-ignored.txt'));
+  const r = leak(s, ['--after']);
+  assertExit(r, 0);
+  assertOmits(r, 'leak-ignored.txt');
+});
+
+test('REQ-BLD-216 new .DS_Store and ._x files in the working tree, the common git directory and HOME pass check:leaks --after', (t) => {
+  const s = sandbox(t);
+  before(s);
+  for (const dir of [s.repo, s.gitDir, s.home, path.join(s.home, '.config', 'viewsesh')]) {
+    put(path.join(dir, '.DS_Store'));
+    put(path.join(dir, '._x'));
+  }
+  const r = leak(s, ['--after']);
+  assertExit(r, 0);
+  assertOmits(r, '.DS_Store', '._x');
+});
+
+// REQ-BLD-217 --------------------------------------------------------------------
+
+test('REQ-BLD-217 check:leaks --after with no state file exits 2 naming the state file and the action', (t) => {
+  const s = sandbox(t);
+  const r = leak(s, ['--after']);
+  assertExit(r, 2);
+  assertNames(r, path.basename(statePath(s.tmp, s.repo)), '--before', 'npm run check');
+});
+
+test('REQ-BLD-217 check:leaks --after with an unreadable state file exits 2 naming the state file', (t) => {
+  const s = sandbox(t);
+  const state = put(statePath(s.tmp, s.repo), 'not json\n');
+  const r = leak(s, ['--after']);
+  assertExit(r, 2);
+  assertNames(r, path.basename(state));
+});
+
+test('REQ-BLD-217 check:leaks --after with a state file recorded for another repository root exits 2', (t) => {
+  const s = sandbox(t);
+  const other = fixtureRepo(t, { 'README.md': '# another root\n' });
+  before(s, other);
+  const otherState = statePath(s.tmp, other);
+  assert.equal(fs.existsSync(otherState), true, `--before in the other repository wrote ${otherState}`);
+  const state = statePath(s.tmp, s.repo);
+  fs.copyFileSync(otherState, state);
+  const r = leak(s, ['--after']);
+  assertExit(r, 2);
+  assertNames(r, path.basename(state));
+});
+
+test('REQ-BLD-217 check:leaks --before exits 3 naming the path and the error when a watched directory cannot be read', {
+  skip: IS_WINDOWS ? 'POSIX permission bits make the directory unreadable' : IS_ROOT ? 'root reads any directory' : false,
+}, (t) => {
+  const s = sandbox(t);
+  fs.chmodSync(s.attestation, 0o000);
+  try {
+    const r = leak(s, ['--before']);
+    assertExit(r, 3);
+    assertNames(r, 'agent-attestation');
+    assert.match(r.out, /\b(EACCES|EPERM)\b/, `expected the output to hold the error:\n${r.out}`);
+  } finally {
+    fs.chmodSync(s.attestation, 0o755);
+  }
+});
+
+test('REQ-BLD-217 check:leaks --after exits 3 naming the path and the error when a watched directory cannot be read', {
+  skip: IS_WINDOWS ? 'POSIX permission bits make the directory unreadable' : IS_ROOT ? 'root reads any directory' : false,
+}, (t) => {
+  const s = sandbox(t);
+  before(s);
+  fs.chmodSync(s.attestation, 0o000);
+  try {
+    const r = leak(s, ['--after']);
+    assertExit(r, 3);
+    assertNames(r, 'agent-attestation');
+    assert.match(r.out, /\b(EACCES|EPERM)\b/, `expected the output to hold the error:\n${r.out}`);
+  } finally {
+    fs.chmodSync(s.attestation, 0o755);
+  }
+});
+
+// REQ-HRN-306 --------------------------------------------------------------------
+
+const MISNAMED = ['probe.json', 'measure.json', `${SESSION_A}.stop.json`, `${SESSION_B.toUpperCase()}.JSON`, '00000000-0000-4000-8000-000000000010.json'];
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Asserts `--after` exited 1 naming each misnamed file with REQ-HRN-306 and a command that removes it. */
+function assertMisnamedReported(r: Run, names: string[]): void {
+  assertExit(r, 1);
+  assert.match(r.out, /REQ-HRN-306/, `expected the output to name REQ-HRN-306:\n${r.out}`);
+  for (const name of names) {
+    const removal = new RegExp(`\\b(rm|Remove-Item|del)\\b[^\\n]*${escapeRegExp(name)}`);
+    assert.match(r.out, removal, `expected a command that removes ${name}:\n${r.out}`);
+  }
+}
+
+test('REQ-HRN-306 misnamed files in agent-attestation before --before fail check:leaks --after, each named with a command that removes it', (t) => {
+  const s = sandbox(t);
+  for (const name of MISNAMED) put(path.join(s.attestation, name), '{}\n');
+  before(s);
+  assertMisnamedReported(leak(s, ['--after']), MISNAMED);
+});
+
+test('REQ-HRN-306 misnamed files added to agent-attestation after --before fail check:leaks --after, each named with a command that removes it', (t) => {
+  const s = sandbox(t);
+  before(s);
+  for (const name of MISNAMED) put(path.join(s.attestation, name), '{}\n');
+  assertMisnamedReported(leak(s, ['--after']), MISNAMED);
+});
+
+test('REQ-HRN-306 real <UUID>.json session files in agent-attestation pass check:leaks --after', (t) => {
+  const s = sandbox(t);
+  put(path.join(s.attestation, `${SESSION_A}.json`), '{}\n');
+  put(path.join(s.attestation, `${SESSION_B}.json`), '{}\n');
+  before(s);
+  const r = leak(s, ['--after']);
+  assertExit(r, 0);
+  assertOmits(r, 'REQ-HRN-306');
+});
+
+// REQ-HRN-307 --------------------------------------------------------------------
+
+/** A lowercase, non-test-pattern UUID numbered `n`. */
+function sessionId(n: number): string {
+  return `5e1d0c2b-9a8f-4e7d-8c6b-${n.toString(16).padStart(12, '0')}`;
+}
+
+test('REQ-HRN-307 session files last modified more than 30 days before are reported by name without failing or being deleted', (t) => {
+  const s = sandbox(t);
+  const old = [1, 2, 3].map((n) => put(path.join(s.attestation, `${sessionId(n)}.json`), '{}\n'));
+  for (const file of old) setMtimeDaysAgo(file, 31);
+  put(path.join(s.attestation, `${SESSION_A}.json`), '{}\n');
+  before(s);
+  const r = leak(s, ['--after']);
+  assertExit(r, 0);
+  assertNames(r, 'REQ-HRN-307', ...old.map((f) => path.basename(f)));
+  assertOmits(r, `${SESSION_A}.json`);
+  for (const file of old) assert.equal(fs.existsSync(file), true, `${file} is still there`);
+});
+
+test('REQ-HRN-307 the old session files report gives their count and the names of ten of them', (t) => {
+  const s = sandbox(t);
+  const old = Array.from({ length: 12 }, (_, i) => put(path.join(s.attestation, `${sessionId(i + 1)}.json`), '{}\n'));
+  for (const file of old) setMtimeDaysAgo(file, 31);
+  before(s);
+  const r = leak(s, ['--after']);
+  assertExit(r, 0);
+  assertNames(r, 'REQ-HRN-307');
+  assert.match(r.out, /\b12\b/, `expected the output to give the count 12:\n${r.out}`);
+  const named = old.filter((f) => r.out.includes(path.basename(f)));
+  assert.equal(named.length, 10, `expected ten of the twelve names; got ${named.length}:\n${r.out}`);
+  for (const file of old) assert.equal(fs.existsSync(file), true, `${file} is still there`);
+});
+
+test('REQ-HRN-307 a session file last modified 29 days before is not reported', (t) => {
+  const s = sandbox(t);
+  const recent = put(path.join(s.attestation, `${sessionId(29)}.json`), '{}\n');
+  setMtimeDaysAgo(recent, 29);
+  before(s);
+  const r = leak(s, ['--after']);
+  assertExit(r, 0);
+  assertOmits(r, path.basename(recent));
+});
