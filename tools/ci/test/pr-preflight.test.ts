@@ -1,0 +1,561 @@
+// Tests for `npm run pr:preflight` (tools/ci/src/pr-preflight.ts): RFC-0016
+// REQ-DLV-013 (run every body- or title-reading pr.yml job locally over a
+// synthetic pull_request event) and REQ-DLV-014 (parity with
+// .github/workflows/pr.yml), D65ce-020. Until RFC-0016 lands, the
+// specification is mission 65ce-12-2's shared contract, section 6. Every
+// runPreflight test injects the runner, so no CI script runs and nothing
+// reaches the network; the default revParse tests run git on a throwaway
+// repository only.
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import type { TestContext } from 'node:test';
+import { test } from 'node:test';
+import {
+  buildEvent,
+  checkParity,
+  main,
+  PREFLIGHT_JOBS,
+  type PreflightDeps,
+  type PreflightOptions,
+  type Runner,
+  type RunResult,
+  runPreflight,
+} from '../src/pr-preflight.ts';
+import { cleanEnv, commitFiles, fixtureRepo, head, REPO_ROOT, tempDir, writeFiles } from './git-fixture.ts';
+
+const BASE_SHA = '1111111111111111111111111111111111111111';
+const HEAD_SHA = '2222222222222222222222222222222222222222';
+const DEV_SHA = '3333333333333333333333333333333333333333';
+const TITLE = 'feat(ci): add a synthetic preflight title';
+const BODY = [
+  '## Summary',
+  '',
+  'Synthetic pull request body for the pr:preflight tests.',
+  '',
+  'Depends on: none',
+  'Agent-Session: 00000000-0000-4000-8000-000000000000',
+  '',
+  '## Evidence',
+  '',
+  'Synthetic evidence line.',
+  '',
+].join('\n');
+
+/** The root package.json scripts the preflight jobs name, as the repository defines them. */
+const FIXTURE_SCRIPTS: Record<string, string> = {
+  'ci:pr-metadata': 'node tools/ci/src/pr-metadata.ts',
+  'ci:pr-title': 'node tools/ci/src/pr-metadata.ts --title-only',
+  'ci:pr-provenance': 'node tools/ci/src/pr-metadata.ts --provenance-only',
+  'ci:pr-size': 'node tools/ci/src/pr-size.ts',
+  'ci:red-first': 'node tools/ci/src/red-first.ts',
+  'ci:test-integrity': 'node tools/ci/src/test-integrity.ts',
+  'ci:features-diff': 'node tools/ci/src/features-diff.ts',
+  'ci:doc-review': 'node tools/md-lint/src/pr-review-check.ts',
+  'ci:dependency-gate': 'node tools/ci/src/dependency-gate.ts',
+};
+
+/** The jobs of pr.yml that pr:preflight mirrors, in pr.yml order (pr-ok aggregates them). */
+const PR_YML_JOBS = [
+  'pr-base',
+  'pr-title',
+  'pr-provenance',
+  'pr-metadata',
+  'pr-size',
+  'red-first',
+  'test-integrity',
+  'features-diff',
+  'doc-review',
+  'dependency-gate',
+];
+const JOBS_WITHOUT_NETWORK = PR_YML_JOBS.slice(0, 9);
+
+const PASS_LINE =
+  'pr:preflight: pass (pr-base, pr-title, pr-provenance, pr-metadata, pr-size, red-first, test-integrity, features-diff, doc-review); skipped: dependency-gate (pass --network to run it)';
+const PASS_LINE_NETWORK =
+  'pr:preflight: pass (pr-base, pr-title, pr-provenance, pr-metadata, pr-size, red-first, test-integrity, features-diff, doc-review, dependency-gate)';
+const FETCH_ACTION = 'run "git fetch origin" or pass --range';
+
+type Call = { job: string; command: string; args: string[]; cwd: string; env: NodeJS.ProcessEnv; event: string | undefined };
+
+/** Names the pr.yml job a runner call belongs to, from the script file and its extra tokens. */
+function jobOf(args: readonly string[]): string {
+  const file = path.basename(args[0] ?? '');
+  if (file === 'pr-metadata.ts') {
+    if (args.includes('--base-only')) return 'pr-base';
+    if (args.includes('--title-only')) return 'pr-title';
+    if (args.includes('--provenance-only')) return 'pr-provenance';
+    return 'pr-metadata';
+  }
+  const byFile: Record<string, string> = {
+    'pr-size.ts': 'pr-size',
+    'red-first.ts': 'red-first',
+    'test-integrity.ts': 'test-integrity',
+    'features-diff.ts': 'features-diff',
+    'pr-review-check.ts': 'doc-review',
+    'dependency-gate.ts': 'dependency-gate',
+  };
+  return byFile[file] ?? `unknown:${file}`;
+}
+
+/** A runner that records each call (and the event file as it stood then) and returns the result given for its job. */
+function fakeRunner(results: Record<string, RunResult> = {}): { run: Runner; calls: Call[] } {
+  const calls: Call[] = [];
+  const run: Runner = (command, args, options) => {
+    const job = jobOf(args);
+    const eventPath = options.env.GITHUB_EVENT_PATH;
+    const event = eventPath !== undefined && fs.existsSync(eventPath) ? fs.readFileSync(eventPath, 'utf8') : undefined;
+    calls.push({ job, command, args: [...args], cwd: options.cwd, env: { ...options.env }, event });
+    return results[job] ?? { status: 0, stdout: '', stderr: '' };
+  };
+  return { run, calls };
+}
+
+/** A revParse over a fixed ref table; an unknown ref throws, as git rev-parse --verify fails. */
+function fakeRevParse(refs: Record<string, string>): { revParse: (root: string, ref: string) => string; roots: string[] } {
+  const roots: string[] = [];
+  const revParse = (root: string, ref: string): string => {
+    roots.push(root);
+    const sha = refs[ref];
+    if (sha === undefined) throw new Error(`fatal: Needed a single revision: ${ref}`);
+    return sha;
+  };
+  return { revParse, roots };
+}
+
+const MAIN_REFS = { 'origin/main': BASE_SHA, HEAD: HEAD_SHA };
+
+/** A root directory holding only a package.json with `scripts`, and a body file beside it. */
+function fixtureRoot(t: TestContext, scripts: Record<string, string> = FIXTURE_SCRIPTS): { root: string; bodyFile: string } {
+  const root = tempDir(t, 'viewsesh-preflight-root-');
+  writeFiles(root, { 'package.json': `${JSON.stringify({ name: 'viewsesh-preflight-fixture', private: true, scripts }, null, 2)}\n` });
+  const bodyDir = tempDir(t, 'viewsesh-preflight-body-');
+  const bodyFile = path.join(bodyDir, 'pr-body.md');
+  fs.writeFileSync(bodyFile, BODY);
+  return { root, bodyFile };
+}
+
+function options(root: string, bodyFile: string, extra: Partial<PreflightOptions> = {}): PreflightOptions {
+  return { root, bodyFile, title: TITLE, base: 'main', network: false, ...extra };
+}
+
+function deps(run: Runner, refs: Record<string, string> = MAIN_REFS, env?: NodeJS.ProcessEnv): PreflightDeps {
+  return env === undefined ? { run, revParse: fakeRevParse(refs).revParse } : { run, revParse: fakeRevParse(refs).revParse, env };
+}
+
+function nonBlankLines(text: string): string[] {
+  return text.split(/\r?\n/).filter((line) => line.trim() !== '');
+}
+
+function callFor(calls: Call[], job: string): Call {
+  const call = calls.find((c) => c.job === job);
+  assert.ok(call !== undefined, `expected a run of ${job}; runs: ${calls.map((c) => c.job).join(', ') || 'none'}`);
+  return call;
+}
+
+function eventPathOf(call: Call): string {
+  const eventPath = call.env.GITHUB_EVENT_PATH;
+  assert.equal(typeof eventPath, 'string', `${call.job} gets GITHUB_EVENT_PATH`);
+  return eventPath as string;
+}
+
+/** Runs `fn` with every GIT_* variable removed from process.env, so git resolves refs in the fixture, never an outer repository. */
+function withoutGitEnv<T>(fn: () => T): T {
+  const saved: Record<string, string> = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (key.startsWith('GIT_') && value !== undefined) {
+      saved[key] = value;
+      delete process.env[key];
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    Object.assign(process.env, saved);
+  }
+}
+
+// REQ-DLV-013: the job table.
+
+test('REQ-DLV-013 PREFLIGHT_JOBS lists the ten pr.yml jobs with their scripts, args and flags in pr.yml order', () => {
+  const table = PREFLIGHT_JOBS.map((j) => ({
+    job: j.job,
+    script: j.script,
+    args: [...j.args],
+    advisory: j.advisory === true,
+    network: j.network === true,
+  }));
+  const range2 = ['--range', '{BASE_SHA}..{HEAD_SHA}'];
+  const range3 = ['--range', '{BASE_SHA}...{HEAD_SHA}'];
+  const event = ['--base', '{BASE_SHA}', '--head', '{HEAD_SHA}', '--event-file', '{EVENT_PATH}'];
+  assert.deepEqual(table, [
+    { job: 'pr-base', script: 'ci:pr-metadata', args: ['--base-only'], advisory: false, network: false },
+    { job: 'pr-title', script: 'ci:pr-title', args: [], advisory: false, network: false },
+    { job: 'pr-provenance', script: 'ci:pr-provenance', args: range2, advisory: false, network: false },
+    { job: 'pr-metadata', script: 'ci:pr-metadata', args: range2, advisory: false, network: false },
+    { job: 'pr-size', script: 'ci:pr-size', args: range3, advisory: true, network: false },
+    { job: 'red-first', script: 'ci:red-first', args: event, advisory: false, network: false },
+    { job: 'test-integrity', script: 'ci:test-integrity', args: event, advisory: false, network: false },
+    { job: 'features-diff', script: 'ci:features-diff', args: event, advisory: false, network: false },
+    { job: 'doc-review', script: 'ci:doc-review', args: range3, advisory: false, network: false },
+    { job: 'dependency-gate', script: 'ci:dependency-gate', args: event, advisory: false, network: true },
+  ]);
+});
+
+// REQ-DLV-013: which jobs run, and how.
+
+test('REQ-DLV-013 without --network runPreflight runs the nine jobs in pr.yml order and skips dependency-gate', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  const result = runPreflight(options(root, bodyFile), deps(run));
+  assert.deepEqual(
+    calls.map((c) => c.job),
+    JOBS_WITHOUT_NETWORK,
+  );
+  assert.equal(result.code, 0);
+});
+
+test('REQ-DLV-013 with --network runPreflight also runs dependency-gate, last', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  const result = runPreflight(options(root, bodyFile, { network: true }), deps(run));
+  assert.deepEqual(
+    calls.map((c) => c.job),
+    PR_YML_JOBS,
+  );
+  assert.equal(result.code, 0);
+});
+
+test('REQ-DLV-013 each job runs node on the root-resolved script path with its extra tokens and the job args, in root', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  runPreflight(options(root, bodyFile, { network: true }), deps(run));
+  assert.equal(calls.length, 10, `expected ten runs; runs: ${calls.map((c) => c.job).join(', ') || 'none'}`);
+  const ev = eventPathOf(calls[0] as Call);
+  const meta = 'tools/ci/src/pr-metadata.ts';
+  const eventArgs = ['--base', BASE_SHA, '--head', HEAD_SHA, '--event-file', ev];
+  const expected: [string, string, string[]][] = [
+    ['pr-base', meta, ['--base-only']],
+    ['pr-title', meta, ['--title-only']],
+    ['pr-provenance', meta, ['--provenance-only', '--range', `${BASE_SHA}..${HEAD_SHA}`]],
+    ['pr-metadata', meta, ['--range', `${BASE_SHA}..${HEAD_SHA}`]],
+    ['pr-size', 'tools/ci/src/pr-size.ts', ['--range', `${BASE_SHA}...${HEAD_SHA}`]],
+    ['red-first', 'tools/ci/src/red-first.ts', eventArgs],
+    ['test-integrity', 'tools/ci/src/test-integrity.ts', eventArgs],
+    ['features-diff', 'tools/ci/src/features-diff.ts', eventArgs],
+    ['doc-review', 'tools/md-lint/src/pr-review-check.ts', ['--range', `${BASE_SHA}...${HEAD_SHA}`]],
+    ['dependency-gate', 'tools/ci/src/dependency-gate.ts', eventArgs],
+  ];
+  for (const [job, script, rest] of expected) {
+    const call = callFor(calls, job);
+    assert.equal(call.command, process.execPath, `${job} runs node itself, with no shell and no npm`);
+    assert.equal(path.resolve(call.args[0] ?? ''), path.resolve(root, script), `${job} script path`);
+    assert.deepEqual(call.args.slice(1), rest, `${job} args`);
+    assert.equal(path.resolve(call.cwd), path.resolve(root), `${job} cwd`);
+  }
+});
+
+test('REQ-DLV-013 every job gets GITHUB_EVENT_PATH and GITHUB_STEP_SUMMARY in one fresh temp directory removed afterwards', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  runPreflight(options(root, bodyFile, { network: true }), deps(run));
+  assert.equal(calls.length, 10, `expected ten runs; runs: ${calls.map((c) => c.job).join(', ') || 'none'}`);
+  const eventPath = eventPathOf(calls[0] as Call);
+  const dir = path.dirname(eventPath);
+  assert.equal(path.basename(eventPath), 'event.json');
+  assert.ok(path.basename(dir).startsWith('viewsesh-pr-preflight-'), `temp directory name: ${dir}`);
+  assert.equal(path.resolve(path.dirname(dir)), path.resolve(os.tmpdir()));
+  for (const call of calls) {
+    assert.equal(call.env.GITHUB_EVENT_PATH, eventPath, `${call.job} GITHUB_EVENT_PATH`);
+    assert.equal(path.resolve(call.env.GITHUB_STEP_SUMMARY ?? ''), path.resolve(dir, 'summary.md'), `${call.job} GITHUB_STEP_SUMMARY`);
+    assert.notEqual(call.event, undefined, `${call.job} finds the event file while it runs`);
+  }
+  assert.equal(fs.existsSync(dir), false, 'the temp directory is removed after the run');
+});
+
+test('REQ-DLV-013 the event file holds the body file text, the title, the base ref and both SHAs', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  runPreflight(options(root, bodyFile), deps(run));
+  const call = callFor(calls, 'red-first');
+  assert.notEqual(call.event, undefined, 'red-first finds the event file while it runs');
+  const parsed = JSON.parse(call.event as string) as { pull_request?: Record<string, unknown> };
+  const pr = parsed.pull_request;
+  assert.ok(pr !== undefined, 'the event has a pull_request object');
+  assert.equal(pr.title, TITLE);
+  assert.equal(pr.body, BODY);
+  assert.equal(pr.number, null);
+  assert.deepEqual(pr.user, { login: 'pr-preflight' });
+  assert.deepEqual(pr.base, { ref: 'main', sha: BASE_SHA });
+  const headRef = (pr.head as { ref?: unknown; sha?: unknown } | undefined)?.ref;
+  assert.equal((pr.head as { sha?: unknown } | undefined)?.sha, HEAD_SHA);
+  assert.equal(typeof headRef, 'string');
+  assert.notEqual(headRef, '');
+});
+
+test('REQ-DLV-013 GH_TOKEN and GITHUB_TOKEN reach only dependency-gate; the rest of the caller env reaches every job', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  const env: NodeJS.ProcessEnv = {
+    PATH: process.env.PATH ?? '',
+    GH_TOKEN: 'synthetic-gh-token-value',
+    GITHUB_TOKEN: 'synthetic-github-token-value',
+    VIEWSESH_PREFLIGHT_PROBE: 'kept',
+  };
+  runPreflight(options(root, bodyFile, { network: true }), deps(run, MAIN_REFS, env));
+  assert.equal(calls.length, 10, `expected ten runs; runs: ${calls.map((c) => c.job).join(', ') || 'none'}`);
+  for (const call of calls) {
+    assert.equal(call.env.VIEWSESH_PREFLIGHT_PROBE, 'kept', `${call.job} gets the caller env`);
+    if (call.job === 'dependency-gate') {
+      assert.equal(call.env.GH_TOKEN, 'synthetic-gh-token-value');
+      assert.equal(call.env.GITHUB_TOKEN, 'synthetic-github-token-value');
+    } else {
+      assert.equal(call.env.GH_TOKEN, undefined, `${call.job} gets no GH_TOKEN`);
+      assert.equal(call.env.GITHUB_TOKEN, undefined, `${call.job} gets no GITHUB_TOKEN`);
+    }
+  }
+});
+
+// REQ-DLV-013: the range.
+
+test('REQ-DLV-013 the default range resolves origin/main and HEAD in root, and --base dev resolves origin/dev', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const main1 = fakeRunner();
+  const refs = fakeRevParse(MAIN_REFS);
+  const r1 = runPreflight(options(root, bodyFile), { run: main1.run, revParse: refs.revParse });
+  assert.equal(r1.code, 0);
+  assert.deepEqual(callFor(main1.calls, 'pr-metadata').args.slice(1), ['--range', `${BASE_SHA}..${HEAD_SHA}`]);
+  assert.ok(refs.roots.length > 0, 'revParse is called');
+  for (const r of refs.roots) assert.equal(path.resolve(r), path.resolve(root), 'revParse gets the root');
+
+  const dev = fakeRunner();
+  const r2 = runPreflight(options(root, bodyFile, { base: 'dev' }), deps(dev.run, { 'origin/dev': DEV_SHA, HEAD: HEAD_SHA }));
+  assert.equal(r2.code, 0, r2.stderr);
+  assert.deepEqual(callFor(dev.calls, 'pr-metadata').args.slice(1), ['--range', `${DEV_SHA}..${HEAD_SHA}`]);
+  assert.deepEqual(callFor(dev.calls, 'pr-size').args.slice(1), ['--range', `${DEV_SHA}...${HEAD_SHA}`]);
+  const ev = JSON.parse(callFor(dev.calls, 'red-first').event ?? '{}') as { pull_request?: { base?: unknown } };
+  assert.deepEqual(ev.pull_request?.base, { ref: 'dev', sha: DEV_SHA });
+});
+
+test('REQ-DLV-013 --range A..B and --range A...B both resolve A and B', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const refs = { 'synthetic-base': BASE_SHA, 'synthetic-head': HEAD_SHA };
+  for (const range of ['synthetic-base..synthetic-head', 'synthetic-base...synthetic-head']) {
+    const { run, calls } = fakeRunner();
+    const result = runPreflight(options(root, bodyFile, { range }), deps(run, refs));
+    assert.equal(result.code, 0, `${range}: ${result.stderr}`);
+    assert.deepEqual(callFor(calls, 'pr-metadata').args.slice(1), ['--range', `${BASE_SHA}..${HEAD_SHA}`], range);
+    assert.deepEqual(callFor(calls, 'doc-review').args.slice(1), ['--range', `${BASE_SHA}...${HEAD_SHA}`], range);
+  }
+});
+
+// REQ-DLV-013: results.
+
+test('REQ-DLV-013 failing jobs are reported by job with prefixed lines and one summary line, exit 1, and every later job still runs', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner({
+    'pr-title': { status: 1, stdout: '', stderr: 'pr-title: the title is not a Conventional Commit\n' },
+    'pr-metadata': { status: 0, stdout: 'pr-metadata: ok\n', stderr: '' },
+    'doc-review': { status: 1, stdout: 'doc-review: no verdict for README.md\n\n', stderr: 'doc-review: see the Doc review section\n' },
+  });
+  const result = runPreflight(options(root, bodyFile), deps(run));
+  assert.equal(result.code, 1);
+  assert.deepEqual(nonBlankLines(result.stderr), [
+    '[pr-title] pr-title: the title is not a Conventional Commit',
+    '[doc-review] doc-review: see the Doc review section',
+    '[doc-review] doc-review: no verdict for README.md',
+    'pr:preflight: 2 job(s) failed: pr-title, doc-review. Fix the PR body, title or branch and re-run npm run pr:preflight.',
+  ]);
+  assert.deepEqual(
+    calls.map((c) => c.job),
+    JOBS_WITHOUT_NETWORK,
+  );
+  assert.equal(fs.existsSync(path.dirname(eventPathOf(calls[0] as Call))), false, 'the temp directory is removed after a failed run');
+});
+
+test('REQ-DLV-013 a pass without --network prints exactly one line naming the jobs run and the skipped dependency-gate, exit 0', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  const result = runPreflight(options(root, bodyFile), deps(run));
+  assert.deepEqual(nonBlankLines(result.stdout), [PASS_LINE]);
+  assert.equal(result.code, 0);
+  assert.equal(calls.length, 9);
+});
+
+test('REQ-DLV-013 a pass with --network prints exactly one line naming all ten jobs, exit 0', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run } = fakeRunner();
+  const result = runPreflight(options(root, bodyFile, { network: true }), deps(run));
+  assert.deepEqual(nonBlankLines(result.stdout), [PASS_LINE_NETWORK]);
+  assert.equal(result.code, 0);
+});
+
+test('REQ-DLV-013 the advisory pr-size job never fails and its NON-BLOCKING lines go to stderr prefixed [pr-size]', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const notice = 'NON-BLOCKING: 1,900 changed lines exceed the 1,500-line soft threshold';
+  const { run } = fakeRunner({ 'pr-size': { status: 1, stdout: `${notice}\n`, stderr: '' } });
+  const result = runPreflight(options(root, bodyFile), deps(run));
+  assert.deepEqual(nonBlankLines(result.stdout), [PASS_LINE]);
+  assert.ok(nonBlankLines(result.stderr).includes(`[pr-size] ${notice}`), `stderr: ${result.stderr}`);
+  assert.equal(result.code, 0);
+});
+
+// REQ-DLV-013: internal errors.
+
+test('REQ-DLV-013 an unresolvable ref exits 3 with the fetch action and runs no job', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  const result = runPreflight(options(root, bodyFile), deps(run, { HEAD: HEAD_SHA }));
+  assert.equal(result.code, 3);
+  assert.ok(result.stderr.includes(FETCH_ACTION), `stderr: ${result.stderr}`);
+  assert.deepEqual(calls, []);
+});
+
+test('REQ-DLV-013 the default revParse resolves the range with git in the root repository', (t) => {
+  const repo = fixtureRepo(t, {
+    'package.json': `${JSON.stringify({ name: 'viewsesh-preflight-fixture', private: true, scripts: FIXTURE_SCRIPTS }, null, 2)}\n`,
+  });
+  const first = head(repo);
+  const second = commitFiles(repo, { 'notes.txt': 'second commit\n' }, 'second');
+  const { bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  const result = withoutGitEnv(() => runPreflight(options(repo, bodyFile, { range: 'HEAD~1...HEAD' }), { run }));
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual(callFor(calls, 'pr-metadata').args.slice(1), ['--range', `${first}..${second}`]);
+});
+
+test('REQ-DLV-013 the default revParse exits 3 with the fetch action when origin/main is missing', (t) => {
+  const repo = fixtureRepo(t, {
+    'package.json': `${JSON.stringify({ name: 'viewsesh-preflight-fixture', private: true, scripts: FIXTURE_SCRIPTS }, null, 2)}\n`,
+  });
+  const { bodyFile } = fixtureRoot(t);
+  const { run, calls } = fakeRunner();
+  const result = withoutGitEnv(() => runPreflight(options(repo, bodyFile), { run }));
+  assert.equal(result.code, 3);
+  assert.ok(result.stderr.includes(FETCH_ACTION), `stderr: ${result.stderr}`);
+  assert.deepEqual(calls, []);
+});
+
+test('REQ-DLV-013 a job whose npm script is missing from package.json exits 3 naming the script', (t) => {
+  const scripts = { ...FIXTURE_SCRIPTS };
+  delete scripts['ci:doc-review'];
+  const { root, bodyFile } = fixtureRoot(t, scripts);
+  const { run } = fakeRunner();
+  const result = runPreflight(options(root, bodyFile), deps(run));
+  assert.equal(result.code, 3);
+  assert.ok(result.stderr.includes('ci:doc-review'), `stderr: ${result.stderr}`);
+});
+
+// REQ-DLV-013: the command line.
+
+test('REQ-DLV-013 main accepts --body-file and --pr-body-file alike', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  for (const flag of ['--body-file', '--pr-body-file']) {
+    const { run, calls } = fakeRunner();
+    const code = main([flag, bodyFile, '--title', TITLE, '--root', root], deps(run));
+    assert.equal(code, 0, flag);
+    assert.deepEqual(
+      calls.map((c) => c.job),
+      JOBS_WITHOUT_NETWORK,
+      flag,
+    );
+    const ev = JSON.parse(callFor(calls, 'features-diff').event ?? '{}') as { pull_request?: { body?: unknown; title?: unknown } };
+    assert.equal(ev.pull_request?.body, BODY, flag);
+    assert.equal(ev.pull_request?.title, TITLE, flag);
+  }
+});
+
+test('REQ-DLV-013 main exits 2 for both body-file flags, a missing --title or a missing body file, and runs no job', (t) => {
+  const { root, bodyFile } = fixtureRoot(t);
+  const cases: [string, string[]][] = [
+    ['both flags', ['--body-file', bodyFile, '--pr-body-file', bodyFile, '--title', TITLE, '--root', root]],
+    ['no --title', ['--body-file', bodyFile, '--root', root]],
+    ['no body file', ['--title', TITLE, '--root', root]],
+  ];
+  for (const [name, argv] of cases) {
+    const { run, calls } = fakeRunner();
+    assert.equal(main(argv, deps(run)), 2, name);
+    assert.deepEqual(calls, [], name);
+  }
+});
+
+test('REQ-DLV-013 buildEvent returns the synthetic pull_request event', () => {
+  assert.deepEqual(buildEvent({ title: TITLE, body: BODY, baseRef: 'main', baseSha: BASE_SHA, headSha: HEAD_SHA, headRef: 'feature/synthetic' }), {
+    pull_request: {
+      title: TITLE,
+      body: BODY,
+      number: null,
+      user: { login: 'pr-preflight' },
+      base: { ref: 'main', sha: BASE_SHA },
+      head: { ref: 'feature/synthetic', sha: HEAD_SHA },
+    },
+  });
+});
+
+// REQ-DLV-014: parity with .github/workflows/pr.yml.
+
+const PR_YML = path.join(REPO_ROOT, '.github', 'workflows', 'pr.yml');
+const EXTRA_JOB = [
+  '  pr-extra:',
+  '    name: pr-extra',
+  '    runs-on: ubuntu-26.04',
+  '    steps:',
+  '      - name: Extra body check',
+  '        run: npm run ci:pr-extra',
+  '',
+].join('\n');
+const EXTRA_FINDING =
+  'REQ-DLV-014: pr.yml job "pr-extra" runs "npm run ci:pr-extra" but pr:preflight does not; add it to PREFLIGHT_JOBS in tools/ci/src/pr-preflight.ts';
+
+/** pr.yml as committed, ending in a newline so appended lines start a new line. */
+function prYml(): string {
+  const text = fs.readFileSync(PR_YML, 'utf8');
+  return text.endsWith('\n') ? text : `${text}\n`;
+}
+
+test('REQ-DLV-014 checkParity is clean on the real pr.yml, whose ten jobs PREFLIGHT_JOBS mirrors', () => {
+  assert.deepEqual(
+    PREFLIGHT_JOBS.map((j) => j.job),
+    PR_YML_JOBS,
+  );
+  assert.deepEqual(checkParity(REPO_ROOT), []);
+});
+
+test('REQ-DLV-014 a pr.yml job running an npm script pr:preflight lacks is one finding naming the job', () => {
+  assert.deepEqual(checkParity(REPO_ROOT, prYml() + EXTRA_JOB), [EXTRA_FINDING]);
+});
+
+test('REQ-DLV-014 a pr.yml job whose args differ from PREFLIGHT_JOBS is one finding naming the job', () => {
+  const original = prYml();
+  const changed = original.replace(
+    'run: npm run ci:doc-review -- --range "$BASE_SHA...$HEAD_SHA"',
+    'run: npm run ci:doc-review -- --range "$BASE_SHA..$HEAD_SHA"',
+  );
+  assert.notEqual(changed, original, 'the doc-review run line was found and changed');
+  const findings = checkParity(REPO_ROOT, changed);
+  assert.equal(findings.length, 1, `findings: ${JSON.stringify(findings)}`);
+  const match =
+    /^REQ-DLV-014: pr\.yml job "doc-review" runs "npm run ci:doc-review -- (.+)" but pr:preflight runs "ci:doc-review --range \{BASE_SHA\}\.\.\.\{HEAD_SHA\}"; make PREFLIGHT_JOBS match pr\.yml$/.exec(
+      findings[0] ?? '',
+    );
+  assert.ok(match !== null, `finding: ${findings[0]}`);
+  const ymlArgs = match[1] ?? '';
+  assert.ok(ymlArgs.includes('--range') && ymlArgs.includes('..') && !ymlArgs.includes('...'), `pr.yml args in the finding: ${ymlArgs}`);
+});
+
+test('REQ-DLV-014 the pr-ok aggregate job is ignored', () => {
+  // A step appended to the last job, pr-ok, then a new job: only the new job is a finding.
+  const prOkStep = ['      - name: Extra aggregate step', '        run: npm run ci:pr-ok-extra', ''].join('\n');
+  assert.deepEqual(checkParity(REPO_ROOT, prYml() + prOkStep + EXTRA_JOB), [EXTRA_FINDING]);
+});
+
+test('REQ-DLV-014 main --check-parity prints the clean line and exits 0', () => {
+  const script = path.join(REPO_ROOT, 'tools', 'ci', 'src', 'pr-preflight.ts');
+  const r = spawnSync(process.execPath, [script, '--check-parity'], { cwd: REPO_ROOT, env: cleanEnv(), encoding: 'utf8' });
+  assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+  assert.deepEqual(nonBlankLines(r.stdout), ['pr:preflight: parity clean (10 jobs)']);
+  assert.equal(main(['--check-parity']), 0);
+});
