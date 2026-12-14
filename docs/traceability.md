@@ -17,7 +17,7 @@ Generated from `rfcs/` and repository test files.
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 81 | 12 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 119 | 81 | 38 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 123 | 87 | 36 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 33 | 2 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
@@ -48,6 +48,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-019 | 0008 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
 | REQ-BLD-020 | 0008 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
 | REQ-BLD-021 | 0008 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
+| REQ-BLD-023 | 0008 | `apps/desktop/test/forge-config.test.ts` |
 | REQ-BLD-024 | 0008 | `tools/build-info/test/build-info.test.ts` |
 | REQ-BLD-025 | 0008 | `tools/build-info/test/build-info.test.ts` |
 | REQ-BLD-027 | 0008 | `tools/build-info/test/build-info.test.ts` |
@@ -84,11 +85,12 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-071 | 0008 | `tools/repo-check/test/integration/bootstrap.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-072 | 0008 | `tools/repo-check/test/integration/bootstrap.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-074 | 0008 | `tools/repo-check/test/workspaces.test.ts` |
-| REQ-BLD-075 | 0008 | `apps/desktop/test/renderer-security.test.ts` |
+| REQ-BLD-075 | 0008 | `apps/desktop/test/forge-config.test.ts`, `apps/desktop/test/renderer-security.test.ts` |
 | REQ-BLD-078 | 0008 | `fixtures/synthetic/generators/test/integration/oracle.test.ts` |
 | REQ-BLD-081 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-084 | 0008 | `tools/ci/test/release.test.ts` |
 | REQ-BLD-085 | 0008 | `tools/ci/test/release.test.ts` |
+| REQ-BLD-089 | 0008 | `apps/desktop/test/fuses.test.ts` |
 | REQ-BLD-090 | 0008 | `tools/ci/test/integration/secret-scan.test.ts`, `tools/ci/test/secret-scan.test.ts` |
 | REQ-BLD-091 | 0008 | `tools/ci/test/archive.test.ts`, `tools/ci/test/fetch-tool.test.ts`, `tools/ci/test/pins.test.ts` |
 | REQ-BLD-092 | 0008 | `tools/ci/test/integration/secret-scan.test.ts`, `tools/ci/test/secret-scan.test.ts` |
@@ -111,6 +113,10 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-137 | 0008 | `tools/features/test/features-check.test.ts`, `tools/trace/test/trace.test.ts` |
 | REQ-BLD-138 | 0008 | `tools/features/test/features-check.test.ts` |
 | REQ-BLD-139 | 0008 | `tools/features/test/features-check.test.ts` |
+| REQ-BLD-190 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
+| REQ-BLD-191 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |
+| REQ-BLD-192 | 0008 | `apps/desktop/test/forge-config.test.ts` |
+| REQ-BLD-193 | 0008 | `apps/desktop/test/forge-config.test.ts` |
 | REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-004 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-005 | 0001 | `packages/cli/test/cli.test.ts` |
@@ -876,7 +882,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-013 | 0008 |
 | REQ-BLD-015 | 0008 |
 | REQ-BLD-022 | 0008 |
-| REQ-BLD-023 | 0008 |
 | REQ-BLD-026 | 0008 |
 | REQ-BLD-029 | 0008 |
 | REQ-BLD-033 | 0008 |
@@ -892,7 +897,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-080 | 0008 |
 | REQ-BLD-082 | 0008 |
 | REQ-BLD-083 | 0008 |
-| REQ-BLD-089 | 0008 |
 | REQ-BLD-097 | 0008 |
 | REQ-BLD-098 | 0008 |
 | REQ-BLD-099 | 0008 |
