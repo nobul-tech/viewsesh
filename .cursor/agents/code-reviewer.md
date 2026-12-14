@@ -92,11 +92,12 @@ evidence; judge the diff, the tests and their output.
    - `none`: no test proves it, a `followed` requirement among them.
 
    When the subject is wiring that runs outside the test process (a
-   default dependency, a spawned CLI, a scheduled job, a hook) and the
-   column reads `stand-in`, the requirement fails as `BLOCKING`, naming the
-   stand-in and the default that no test runs (REQ-HRN-070). It fails also
-   when the RFC's test plan names only the stand-in; report that test plan
-   under `NON-BLOCKING` for the RFC's owner.
+   default dependency, a spawned CLI, a scheduled job, a hook) or a parser
+   of an external tool's output (P15), and the column reads `stand-in`,
+   the requirement fails as `BLOCKING`, naming the stand-in and the
+   default that no test runs (REQ-HRN-070). It fails also when the RFC's
+   test plan names only the stand-in; report that test plan under
+   `NON-BLOCKING` for the RFC's owner.
 2. **Test integrity.** Apply section D's rules "Tests are protected" and
    "The oracle changes in the open": a protected test change the PR body
    omits from "Test changes" fails the change; report a test that

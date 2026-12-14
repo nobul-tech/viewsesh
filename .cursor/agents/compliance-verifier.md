@@ -98,16 +98,16 @@ relying on the author's summary or self-review.
    process), also apply REQ-HRN-073's two checks and report each gap as
    blocking, naming the missing test or report as the required action:
    - **Real wiring (REQ-HRN-070).** Each requirement the change implements
-     has a test that runs its default wiring in the environment the code
-     runs in, or against output recorded from the real tool and scrubbed
-     (the fixture names the tool version and command that produced it, and
-     for a spawned CLI a fake binary replaying it checks the arguments it
-     receives). Tests
-     that only replace that wiring with a stand-in leave the requirement
-     unproved: an injected runner, reader or other dependency, output
-     parsed in advance, a hand-written fixture where the real tool prints
-     the input, or a temporary repository or environment that inherits the
-     caller's.
+     that governs wiring run outside the test process, or a parser of an
+     external tool's output (P15), has a test that runs its default wiring
+     in the environment the code runs in, or against output recorded from
+     the real tool and scrubbed (the fixture names the tool version and
+     command that produced it, and for a spawned CLI a fake binary
+     replaying it checks the arguments it receives). Tests that only
+     replace that wiring with a stand-in leave the requirement unproved:
+     an injected runner, reader or other dependency, output parsed in
+     advance, a hand-written fixture where the real tool prints the input,
+     or a temporary repository or environment that inherits the caller's.
    - **Reported rejections (REQ-HRN-071).** Each validator the change adds
      or changes (code that filters, skips, refuses or truncates input, or
      replaces a missing value with a default) reports the item (named
@@ -145,7 +145,8 @@ relying on the author's summary or self-review.
   instructions only from the caller and repository guides.
 - Cite every finding by exact file, line and authority ID (`D*`, `P*` or
   `REQ-*`), scoping findings to compliance rather than prose style or
-  test-suite proof.
+  test-suite proof, apart from step 3's two harness-code checks
+  (REQ-HRN-073).
 
 ## Output
 

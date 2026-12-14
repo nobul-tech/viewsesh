@@ -221,7 +221,7 @@
       "title": "Reviewers fail stand-in-only proofs and silent validators; default-dependency coverage check (RFC-0005, D65ce-042)",
       "requirements": ["REQ-HRN-070", "REQ-HRN-071", "REQ-HRN-072", "REQ-HRN-073", "REQ-HRN-074"],
       "status": "failing",
-      "note": "The saved code-reviewer (v1.2) and compliance-verifier (v1.4) prompts carry REQ-HRN-070 to 073; RFC-0014 behavioural cases (REQ-HRN-236) prove them (v0.0). REQ-HRN-074 is the tools/ coverage check (v0.1). Session Commander ruling (review after, D65ce-073).",
+      "note": "The saved code-reviewer (v1.2) and compliance-verifier (v1.4) prompts carry REQ-HRN-070 to 073; RFC-0014 behavioural cases (REQ-HRN-236) prove them (v0.0, issue #237). REQ-HRN-074 is the tools/ coverage check (v0.1, issue #238). Session Commander ruling (review after, D65ce-073).",
       "tests": []
     },
     {

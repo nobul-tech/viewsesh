@@ -355,10 +355,9 @@ The RFC also follows:
 - D65ce-013: files a profile's placeholders resolve to count toward
   "being hit"; `doc-reviewer` rises to 300,000, `mission-commander` to
   450,000, `researcher` to 225,000 and `code-reviewer` to 180,000.
-- D65ce-042: the code reviewer fails a
-  requirement whose only tests replace its subject, every validator
-  reports what it rejects, and a coverage check over default dependencies
-  in `tools/**` lands in v0.1.
+- D65ce-042: the code reviewer fails a requirement whose only tests
+  replace its subject, every validator reports what it rejects, and a
+  coverage check over default dependencies in `tools/**` lands in v0.1.
 
 v1.6 answers the commander's questions of 2026-12-09: "as/when we start
 building with agents, how do we ensure that their work adhers to our
@@ -469,8 +468,8 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-067 | `npm run lint:instructions`, a step of `npm run check`, shall report, with file and line, each booster word and each negated opening (Design, "Plain and positive instructions") in the agent-facing files that section lists, outside quoted text, code spans, code blocks and the entries of `agents/instructions-allow.json`, and exit non-zero when it reports any (D7141-125). [example] |
 | REQ-HRN-068 | When a change touches `agents/prompts/code-reviewer.md`, the code reviewer that reviews it shall run from that prompt as it stands at the change's base commit. [example] |
 | REQ-HRN-069 | If an RFC whose status is Accepted or Implemented, other than RFC-0000, is named in the `rfcs` of no area rule, then `npm run agents:sync` shall fail and name the RFC. [example] |
-| REQ-HRN-070 | If a claimed requirement governs wiring that runs outside the test process (a default dependency, a spawned CLI, a scheduled job or a hook) and every test that proves it replaces that subject with a stand-in (an injected runner, reader or other dependency, output parsed in advance, a fixture written by hand where the real tool prints the input, or a temporary repository or environment that inherits the caller's), then the code reviewer shall fail that requirement as `BLOCKING`, naming the stand-in and the default that no test runs, whatever the RFC's test plan names, and the author shall add a test that runs the default in its real environment or against output recorded from the real tool and scrubbed (D65ce-042, D40ff-008). [example] |
-| REQ-HRN-071 | If a change adds or changes a validator (code that filters, skips, refuses or truncates input, or replaces a missing value with a default) that reports nothing of what it rejects (the item, named without record text or raw input as D7141-029 and REQ-HRN-044 require, the reason and the action) where its caller or the operator sees it, or whose report no test asserts, then the code reviewer shall report it as `BLOCKING` with its file, line and the input it drops, also when its requirement allows the drop, and the author shall add the report and a test that asserts it (D65ce-042, D40ff-008). [example] |
+| REQ-HRN-070 | If a claimed requirement governs wiring that runs outside the test process (a default dependency, a spawned CLI, a scheduled job or a hook) or a parser of an external tool's output (P15), and every test that proves it replaces that subject with a stand-in (an injected runner, reader or other dependency, output parsed in advance, a fixture written by hand where the real tool prints the input, or a temporary repository or environment that inherits the caller's), then the code reviewer shall fail that requirement as `BLOCKING`, naming the stand-in and the default that no test runs, whatever the RFC's test plan names, and the author shall add a test that runs the default in its real environment or against output recorded from the real tool and scrubbed (D65ce-042, D40ff-008). [example] |
+| REQ-HRN-071 | If a change adds or changes a validator (code that filters, skips, refuses or truncates input, or replaces a missing value with a default) whose report of what it rejects, where its caller or the operator sees it, omits the item (named without record text or raw input as D7141-029 and REQ-HRN-044 require), the reason or the action, or whose report no test asserts, then the code reviewer shall report it as `BLOCKING` with its file, line and the input it drops, also when its requirement allows the drop, and the author shall add the report and a test that asserts it (D65ce-042, D40ff-008). [example] |
 | REQ-HRN-072 | The code reviewer's requirement table shall give each claimed requirement a `Subject` value, `default`, `recorded` or `stand-in`, or `none` when no test proves it (a `followed` requirement, REQ-HRN-045, among them), saying how its passing tests reach the component the requirement governs, and its rule table shall hold a row for REQ-HRN-071's check (D65ce-042). [example] |
 | REQ-HRN-073 | When the compliance verifier checks a change to harness code (`tools/`, hooks, workflows, scheduled jobs or scripts that run outside the test process), it shall check REQ-HRN-070's and REQ-HRN-071's conditions against each requirement the change implements and each validator it adds or changes, and report each gap as blocking with the missing test or report as its required action (D65ce-042, D40ff-008). [example] |
 | REQ-HRN-074 | `npm run check` shall run a coverage check over `tools/**` (target v0.1) that runs the tests with Node's test coverage and lists each default dependency in a `src/` file (a function used as a parameter default or exported as the default of an injectable seam) that no test executes; if it lists one, then the check shall fail on Tier-3 paths and warn elsewhere, naming the file and function and directing the author to add a test that runs the default against recorded real output or in its real environment (D65ce-042, D40ff-008). [example] |
@@ -1862,11 +1861,11 @@ Still needed for v1.18, each tracked in the issue queue (D65ce-045) with
 the owner the Session Commander assigns there:
 
 - [RFC-0014](0014-harness-evaluation.md): the behavioural cases of the
-  Test plan rows for REQ-HRN-070 to 073 (v0.0), which move F-HRN-070's
-  first four requirements to proved.
-- `tools/`: the REQ-HRN-074 coverage check (v0.1), with its row in
-  [RFC-0008](0008-repository-build-release.md)'s script contract, since it
-  joins `npm run check`.
+  Test plan rows for REQ-HRN-070 to 073 (v0.0, issue #237), which move
+  F-HRN-070's first four requirements to proved.
+- `tools/`: the REQ-HRN-074 coverage check (v0.1, issue #238), with its
+  row in [RFC-0008](0008-repository-build-release.md)'s script contract,
+  since it joins `npm run check`.
 
 ## Alternatives
 
