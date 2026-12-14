@@ -1,4 +1,4 @@
-// Single-source toolchain pins and approvedPackages check (RFC-0008 REQ-BLD-132, D717a-013, D40ff-008).
+// Single-source toolchain pins and approvedPackages check (RFC-0008 REQ-BLD-132, REQ-BLD-191, D717a-013, D40ff-008, D65ce-018).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,6 +24,8 @@ const NODE_END: Readonly<Record<string, string>> = {
 };
 const [SHA40, SHA64, VER] = [/^[0-9a-f]{40}$/, /^[0-9a-f]{64}$/, /^\d+\.\d+\.\d+$/];
 const SAFE_EVAL_REC = /^docs\/engineering\/tool-evaluations\/[A-Za-z0-9._-]+\.md$/;
+const [EXACT_SEMVER, DECISION_ID] = [/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/, /^D[0-9a-f]{4}-\d{3}$/];
+const SCOPED_FIELDS: readonly string[] = ['record', 'versions', 'reason'];
 const USAGE = 'Usage: node tools/repo-check/src/tool-pins.ts [--root <dir>] [--help]\n';
 
 const str = (o: Json | undefined, k: string): string | undefined =>
@@ -83,7 +85,7 @@ function collectYamlFiles(root: string): string[] {
   return out;
 }
 
-/** Validates .github/tool-pins.json against version files, workflows, 5-platform tools, and approvedPackages (REQ-BLD-132). */
+/** Validates .github/tool-pins.json against version files, workflows, 5-platform tools, and approvedPackages (REQ-BLD-132, REQ-BLD-191). */
 export function checkToolPins(root: string): CheckResult {
   const findings: Finding[] = [];
   const checked: string[] = [PINS, '.node-version', '.python-version', 'package.json'];
@@ -191,9 +193,27 @@ export function checkToolPins(root: string): CheckResult {
   if (!cqlBundle) fail(PINS, 'actions.codeql.bundleVersion', 'missing bundleVersion');
   checkRec('actions.codeql.record', str(cql, 'record'));
 
+  // REQ-BLD-191: a value is a record path or a version-scoped object holding exactly record, versions and reason.
+  const checkApproval = (pkg: string, val: unknown): void => {
+    const key = `approvedPackages.${pkg}`;
+    if (!isObject(val)) {
+      checkRec(key, typeof val === 'string' ? val : undefined);
+      return;
+    }
+    checkRec(`${key}.record`, typeof val.record === 'string' ? val.record : undefined);
+    const vers = val.versions;
+    if (!Array.isArray(vers) || vers.length === 0) fail(PINS, `${key}.versions`, 'must be a non-empty list of exact SemVer versions');
+    else
+      for (const v of vers)
+        if (typeof v !== 'string' || !EXACT_SEMVER.test(v)) fail(PINS, `${key}.versions`, `${JSON.stringify(v)} is not an exact SemVer version`);
+    if (typeof val.reason !== 'string' || !DECISION_ID.test(val.reason))
+      fail(PINS, `${key}.reason`, 'must be the decision ID D<sid4>-<nnn> that approves the versions');
+    for (const k of Object.keys(val))
+      if (!SCOPED_FIELDS.includes(k)) fail(PINS, `${key}.${k}`, 'unexpected field; a version-scoped entry holds exactly record, versions and reason');
+  };
   const approved = obj(parsed, 'approvedPackages');
   if (!approved || Object.keys(approved).length === 0) fail(PINS, 'approvedPackages', 'missing approvedPackages map');
-  else for (const [pkg, rec] of Object.entries(approved)) checkRec(`approvedPackages.${pkg}`, typeof rec === 'string' ? rec : undefined);
+  else for (const [pkg, val] of Object.entries(approved)) checkApproval(pkg, val);
 
   const wfFiles = collectYamlFiles(root);
   checked.push(...wfFiles);
