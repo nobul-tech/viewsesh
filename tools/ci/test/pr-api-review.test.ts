@@ -1095,6 +1095,15 @@ test('REQ-DLV-074 every exit 2 or 3 names its cause and action on stderr and in 
   }
 });
 
+test('REQ-DLV-071 an internal error reports only the error name and its code, never the error message, on stderr and in the job summary', async () => {
+  const h = makeHarness({ readErrors: { [path.join(CHECKOUT_ROOT, PR_SHIP_REL)]: 'EACCES' } });
+  assert.equal(await runReview([], h.io), 3);
+  const out = `${h.stderr.join('\n')}\n${h.summary()}`;
+  assert.ok(/internal error \(Error EACCES\)/.test(out), `name and code reported: ${out}`);
+  assert.equal(out.includes('synthetic read error'), false, 'the error message stays out of stderr and the summary');
+  assert.equal(out.includes(PR_SHIP_REL), false, 'the path in the error message stays out of stderr and the summary');
+});
+
 test('REQ-DLV-071 a fork pull request, by head repository or with no head repository, skips with the summary line after the PR fetch, before any OIDC request and with no comment, on both triggers', async () => {
   const forkHeads: { name: string; repo: unknown }[] = [
     { name: 'fork head repository', repo: { full_name: 'someone-else/viewsesh', description: 'SENTINEL-FORK-DESCRIPTION' } },
