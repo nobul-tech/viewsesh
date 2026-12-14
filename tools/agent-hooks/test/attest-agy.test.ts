@@ -472,3 +472,55 @@ test('REQ-HRN-103 readSessionFile accepts both "model" (written by session-conte
   assert.equal(roundTrip.fields.effort, 'high');
   assert.deepEqual(roundTrip.fields.self, []);
 });
+
+// Leak guard (issue #135, missions 65ce-19 and 65ce-26): before PR #99 the session-context handoff test above
+// wrote `<ROOT_UUID>.json` into the real `.git/agent-attestation/` when a git hook ran the tests, because the
+// inherited GIT_DIR pointed `git rev-parse --git-common-dir` at the hook repository.
+const LEAK_GUARD_NAME = 'REQ-HRN-103 adapter tests run under a git hook environment write nothing into that repository common git directory';
+
+// Local copy, so the guard checks the obligation rather than the production helper (REQ-BLD-098).
+const envWithoutGit = (): NodeJS.ProcessEnv => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+
+function listTree(dir: string): string[] {
+  return (fs.readdirSync(dir, { recursive: true }) as string[]).map((p) => p.split(path.sep).join('/')).sort();
+}
+
+test(LEAK_GUARD_NAME, (t) => {
+  const sentinel = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-hook-repo-'));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-agy-hook-home-'));
+  t.after(() => {
+    fs.rmSync(sentinel, { recursive: true, force: true, maxRetries: 5 });
+    fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 });
+  });
+  const init = spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: sentinel, env: envWithoutGit(), encoding: 'utf8' });
+  assert.equal(init.status, 0, init.stderr);
+  const gitDir = path.join(sentinel, '.git');
+  // The variables git exports to a hook (lefthook pre-commit and pre-push run the tests through npm run check),
+  // with HOME pointed at a temporary directory.
+  const childEnv: NodeJS.ProcessEnv = {
+    ...envWithoutGit(),
+    GIT_DIR: gitDir,
+    GIT_WORK_TREE: sentinel,
+    GIT_INDEX_FILE: path.join(gitDir, 'index'),
+    HOME: home,
+    USERPROFILE: home,
+  };
+  delete childEnv.NODE_TEST_CONTEXT;
+
+  // The hook environment is in force: git resolves the sentinel's common git directory from any working directory.
+  const probe = spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: home, env: childEnv, encoding: 'utf8' });
+  assert.equal(probe.status, 0, probe.stderr);
+  assert.equal(fs.realpathSync(path.resolve(home, probe.stdout.trim())), fs.realpathSync(gitDir));
+
+  const before = listTree(gitDir);
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', `--test-skip-pattern=${LEAK_GUARD_NAME}`, import.meta.filename], {
+    cwd: sentinel,
+    env: childEnv,
+    encoding: 'utf8',
+    timeout: 120_000,
+  });
+  assert.equal(r.status, 0, `attest-agy tests failed under the hook environment:\n${r.stdout}\n${r.stderr}`);
+  assert.match(r.stdout, /^ok \d+ - REQ-HRN-103 readSessionFile accepts both/m, 'the session-context handoff test ran in the child');
+  const added = listTree(gitDir).filter((p) => !before.includes(p));
+  assert.deepEqual(added, [], `attest-agy tests wrote into the hook repository common git directory: ${added.join(', ')}`);
+});
