@@ -2041,3 +2041,286 @@ test('REQ-HRN-208 checkWorkflows and live .github/workflows/release.yml enforce 
   }
   assert.deepEqual(checkWorkflows(REPO_ROOT).findings, []);
 });
+
+// gates.yml and its gate-review job (RFC-0008, "CI workflows": the gates.yml
+// row and the "gates.yml makes RFC-0005's gate decisions due" bullet; RFC-0005,
+// "Gate decisions"; D65ce-029). Events, the main-only condition and the runner
+// report under REQ-BLD-050; the one job, its permissions, checkout and command
+// under REQ-HRN-264, the requirement the job serves (RFC-0008 follow-up F2
+// names no requirement of its own yet); `issues: write` on gate-review alone
+// under REQ-BLD-095. Every expected finding names gates.yml, the job and the
+// fix (D40ff-008). The fixture tree of the tests above holds no gates.yml and
+// still passes every rule, so only the real repository must hold the file.
+
+const REQ_050 = 'REQ-BLD-050';
+const REQ_HRN_264 = 'REQ-HRN-264';
+const GATES_WF = '.github/workflows/gates.yml';
+const GATES_NAME = 'gates.yml';
+const GATE_JOB = 'gate-review';
+const GATES_CRON = '17 6 * * 1';
+const GATES_IF_MAIN = "github.ref == 'refs/heads/main'";
+const GATES_IF_REPOSITORY = "github.repository == 'nobul-tech/viewsesh'";
+const GATES_COMMAND = 'npm run gates:review -- --issues';
+const GATES_PERM_NAMES = ['contents: read', 'actions: read', 'issues: write'];
+const GATES_PERMS = [
+  'permissions:',
+  '  contents: read',
+  '  actions: read # to list mutation-full runs and download mutant lists',
+  '  issues: write # to open or comment on Gate decision due: <gate>',
+];
+
+interface GatesOptions {
+  /** The lines under `on:`. */
+  on?: string[];
+  /** The job's `if` line; null leaves it out. */
+  ifLine?: string | null;
+  runsOn?: string;
+  perms?: string[];
+  /** The `with:` lines of the checkout step. */
+  checkoutWith?: string[];
+  /** False leaves the checkout step out. */
+  checkout?: boolean;
+  /** The step running gates:review; null leaves it out. */
+  reviewStep?: Step | null;
+  extraSteps?: Step[];
+  /** The id of the gate-review job. */
+  jobId?: string;
+  extraJobs?: Jobs;
+}
+
+function gatesOn(cron = GATES_CRON): string[] {
+  return ['  schedule:', `    - cron: '${cron}'`, '  workflow_dispatch:'];
+}
+
+const GATES_REVIEW_STEP: Step = run('Open or comment on the gate decision issues', [GATES_COMMAND], {
+  GH_TOKEN: '${{ github.token }}',
+  GH_REPO: '${{ github.repository }}',
+});
+
+function gatesJob(o: GatesOptions): Job {
+  const ifLines = o.ifLine === null ? [] : [o.ifLine ?? `if: ${GATES_IF_MAIN} && ${GATES_IF_REPOSITORY}`];
+  const review = o.reviewStep === null ? [] : [o.reviewStep ?? GATES_REVIEW_STEP];
+  const checkout =
+    o.checkout === false
+      ? []
+      : [uses(`actions/checkout@${commit('checkout')} # v7.0.1`, ...(o.checkoutWith ?? ['fetch-depth: 0', 'persist-credentials: false']))];
+  return [
+    `name: ${GATE_JOB}`,
+    ...ifLines,
+    `runs-on: ${o.runsOn ?? 'ubuntu-24.04'}`,
+    'timeout-minutes: 10',
+    ...(o.perms ?? GATES_PERMS),
+    ...steps(...checkout, SETUP, run('Install dependencies', ['npm ci']), run('Fetch gh', ['npm run ci:fetch-tool -- gh']), ...review, ...(o.extraSteps ?? [])),
+  ];
+}
+
+function gatesYml(o: GatesOptions = {}): string {
+  const lines = ['name: gates', 'on:', ...(o.on ?? gatesOn()), 'permissions: {}', 'jobs:'];
+  const jobs: Jobs = { [o.jobId ?? GATE_JOB]: gatesJob(o), ...(o.extraJobs ?? {}) };
+  for (const [id, body] of Object.entries(jobs)) lines.push(`  ${id}:`, ...block(body, '    '));
+  return `${lines.join('\n')}\n`;
+}
+
+/** The valid fixture tree with gates.yml added, and the scripts its jobs run. */
+function gatesTree(o: GatesOptions = {}, extra: Tree = {}): Tree {
+  const p = pkg() as { scripts: Record<string, string> };
+  p.scripts['gates:review'] = 'node tools/agent-gates/src/review.ts';
+  p.scripts['harness:eval'] = 'node tools/harness-eval/src/eval.ts';
+  return { ...tree(), [PKG]: json(p), [GATES_WF]: gatesYml(o), ...extra };
+}
+
+// The valid gates.yml passes every rule.
+
+test('REQ-BLD-050 a generated gates.yml whose one gate-review job is as RFC-0008 gives it passes every workflow rule, and is checked', (t) => {
+  const r = check(t, gatesTree());
+  assert.deepEqual(r.findings, []);
+  assertChecked(r, [GATES_WF]);
+});
+
+test('REQ-BLD-050 a gates.yml whose gate-review if is written as one ${{ }} expression passes every workflow rule', (t) => {
+  const r = check(t, gatesTree({ ifLine: `if: \${{ ${GATES_IF_REPOSITORY} && ${GATES_IF_MAIN} }}` }));
+  assert.deepEqual(r.findings, []);
+});
+
+test('REQ-BLD-050 a gates.yml on ubuntu-26.04 passes every workflow rule', (t) => {
+  const r = check(t, gatesTree({ runsOn: 'ubuntu-26.04' }));
+  assert.deepEqual(r.findings, []);
+});
+
+// REQ-BLD-050: schedule (Monday 06:17 UTC) and workflow_dispatch only; the job
+// runs only for main of nobul-tech/viewsesh; a versioned Linux runner.
+
+interface GatesCase {
+  what: string;
+  o: GatesOptions;
+  names: string[];
+}
+
+const GATES_050_CASES: GatesCase[] = [
+  { what: 'a push event', o: { on: [...gatesOn(), '  push:', '    branches: [main]'] }, names: [GATES_NAME, 'push'] },
+  { what: 'a pull_request event', o: { on: [...gatesOn(), '  pull_request:', '    branches: [main]'] }, names: [GATES_NAME, 'pull_request'] },
+  { what: 'a pull_request_target event', o: { on: [...gatesOn(), '  pull_request_target:'] }, names: [GATES_NAME, 'pull_request_target'] },
+  { what: 'an issue_comment event', o: { on: [...gatesOn(), '  issue_comment:', '    types: [created]'] }, names: [GATES_NAME, 'issue_comment'] },
+  { what: 'no schedule', o: { on: ['  workflow_dispatch:'] }, names: [GATES_NAME, 'schedule', GATES_CRON] },
+  { what: 'no workflow_dispatch', o: { on: ['  schedule:', `    - cron: '${GATES_CRON}'`] }, names: [GATES_NAME, 'workflow_dispatch'] },
+  { what: 'a daily cron', o: { on: gatesOn('17 6 * * *') }, names: [GATES_NAME, 'cron', GATES_CRON] },
+  { what: 'a cron at 05:17', o: { on: gatesOn('17 5 * * 1') }, names: [GATES_NAME, 'cron', GATES_CRON] },
+  { what: 'a cron on the hour', o: { on: gatesOn('0 6 * * 1') }, names: [GATES_NAME, 'cron', GATES_CRON] },
+  { what: 'a cron on Tuesday', o: { on: gatesOn('17 6 * * 2') }, names: [GATES_NAME, 'cron', GATES_CRON] },
+  { what: 'no job if', o: { ifLine: null }, names: [GATES_NAME, GATE_JOB, GATES_IF_MAIN, GATES_IF_REPOSITORY] },
+  { what: 'a job if without the main ref', o: { ifLine: `if: ${GATES_IF_REPOSITORY}` }, names: [GATES_NAME, GATE_JOB, GATES_IF_MAIN] },
+  { what: 'a job if without the repository', o: { ifLine: `if: ${GATES_IF_MAIN}` }, names: [GATES_NAME, GATE_JOB, GATES_IF_REPOSITORY] },
+  { what: 'a job if joining its parts with ||', o: { ifLine: `if: ${GATES_IF_MAIN} || ${GATES_IF_REPOSITORY}` }, names: [GATES_NAME, GATE_JOB, GATES_IF_MAIN] },
+  { what: 'an unversioned ubuntu-latest runner', o: { runsOn: 'ubuntu-latest' }, names: [GATES_NAME, GATE_JOB, 'ubuntu-latest'] },
+  { what: 'a macOS runner', o: { runsOn: 'xcode-27' }, names: [GATES_NAME, GATE_JOB, 'xcode-27'] },
+  { what: 'a Windows runner', o: { runsOn: 'windows-2025' }, names: [GATES_NAME, GATE_JOB, 'windows-2025'] },
+  { what: 'a runs-on naming no runner', o: { runsOn: '[]' }, names: [GATES_NAME, GATE_JOB, 'ubuntu-24.04'] },
+];
+
+for (const c of GATES_050_CASES) {
+  test(`REQ-BLD-050 a gates.yml with ${c.what} fails, naming gates.yml, the job and the fix`, (t) => {
+    assertFinding(check(t, gatesTree(c.o)), REQ_050, GATES_WF, ...c.names);
+  });
+}
+
+// REQ-HRN-264: gate-review is the one job, holds exactly contents: read,
+// actions: read and issues: write, checks out with full history and no
+// persisted token, and runs gates:review --issues with GH_TOKEN from env:; it
+// runs no harness.
+
+const OTHER_GATES_JOB: Job = [...head('ubuntu-24.04'), ...steps(CHECKOUT, SETUP, run('Tests', ['npm test']))];
+const REVIEW_ENV = { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' };
+
+const GATES_264_CASES: GatesCase[] = [
+  { what: 'no gate-review job', o: { jobId: 'review' }, names: [GATES_NAME, GATE_JOB] },
+  { what: 'a second job', o: { extraJobs: { lint: OTHER_GATES_JOB } }, names: [GATES_NAME, 'lint', GATE_JOB] },
+  {
+    what: 'gate-review without actions: read',
+    o: { perms: ['permissions:', '  contents: read', '  issues: write'] },
+    names: [GATES_NAME, GATE_JOB, ...GATES_PERM_NAMES],
+  },
+  {
+    what: 'gate-review without issues: write',
+    o: { perms: ['permissions:', '  contents: read', '  actions: read'] },
+    names: [GATES_NAME, GATE_JOB, ...GATES_PERM_NAMES],
+  },
+  {
+    what: 'gate-review without contents: read',
+    o: { perms: ['permissions:', '  actions: read', '  issues: write'] },
+    names: [GATES_NAME, GATE_JOB, ...GATES_PERM_NAMES],
+  },
+  {
+    what: 'gate-review with contents: write',
+    o: { perms: ['permissions:', '  contents: write', '  actions: read', '  issues: write'] },
+    names: [GATES_NAME, GATE_JOB, ...GATES_PERM_NAMES],
+  },
+  {
+    what: 'gate-review with an extra pull-requests: write',
+    o: { perms: [...GATES_PERMS, '  pull-requests: write'] },
+    names: [GATES_NAME, GATE_JOB, ...GATES_PERM_NAMES],
+  },
+  {
+    what: 'gate-review with an extra id-token: write',
+    o: { perms: [...GATES_PERMS, '  id-token: write'] },
+    names: [GATES_NAME, GATE_JOB, ...GATES_PERM_NAMES],
+  },
+  { what: 'gate-review with no permissions key', o: { perms: [] }, names: [GATES_NAME, GATE_JOB, ...GATES_PERM_NAMES] },
+  { what: 'a checkout without fetch-depth', o: { checkoutWith: ['persist-credentials: false'] }, names: [GATES_NAME, GATE_JOB, 'fetch-depth: 0'] },
+  { what: 'a shallow checkout', o: { checkoutWith: ['fetch-depth: 1', 'persist-credentials: false'] }, names: [GATES_NAME, GATE_JOB, 'fetch-depth: 0'] },
+  {
+    what: 'a checkout persisting credentials',
+    o: { checkoutWith: ['fetch-depth: 0', 'persist-credentials: true'] },
+    names: [GATES_NAME, GATE_JOB, 'persist-credentials: false'],
+  },
+  { what: 'a checkout without persist-credentials', o: { checkoutWith: ['fetch-depth: 0'] }, names: [GATES_NAME, GATE_JOB, 'persist-credentials: false'] },
+  { what: 'no checkout step', o: { checkout: false }, names: [GATES_NAME, GATE_JOB, 'actions/checkout', 'fetch-depth: 0'] },
+  { what: 'no gates:review step', o: { reviewStep: null }, names: [GATES_NAME, GATE_JOB, GATES_COMMAND] },
+  {
+    what: 'gates:review without --issues',
+    o: { reviewStep: run('Review the gates', ['npm run gates:review'], REVIEW_ENV) },
+    names: [GATES_NAME, GATE_JOB, GATES_COMMAND],
+  },
+  {
+    what: 'the gates:review step without GH_TOKEN in its env',
+    o: { reviewStep: run('Review the gates', [GATES_COMMAND], { GH_REPO: '${{ github.repository }}' }) },
+    names: [GATES_NAME, GATE_JOB, 'GH_TOKEN', 'env'],
+  },
+  {
+    what: 'a step that runs a harness',
+    o: { extraSteps: [run('Evaluate the harness', ['npm run harness:eval -- --json'])] },
+    names: [GATES_NAME, GATE_JOB, 'harness'],
+  },
+];
+
+for (const c of GATES_264_CASES) {
+  test(`REQ-HRN-264 a gates.yml with ${c.what} fails, naming gates.yml, the job and the fix`, (t) => {
+    assertFinding(check(t, gatesTree(c.o)), REQ_HRN_264, GATES_WF, ...c.names);
+  });
+}
+
+// REQ-BLD-095: `issues: write` stays allowed on gates.yml's gate-review and on
+// no other job of gates.yml.
+
+test("REQ-BLD-095 issues: write passes on gates.yml's gate-review job", (t) => {
+  assertPasses(check(t, gatesTree()), REQ_095, [GATES_WF]);
+});
+
+test('REQ-BLD-095 issues: write on gate-review and on a second gates.yml job: only the second job fails, naming it', (t) => {
+  const notify: Job = [...head('ubuntu-24.04', ['permissions:', '  contents: read', '  issues: write']), ...steps(CHECKOUT, SETUP, run('Tests', ['npm test']))];
+  const r = check(t, gatesTree({ extraJobs: { notify } }));
+  assertFinding(r, REQ_095, GATES_WF, 'notify', 'issues');
+  const onGateReview = findingsOf(r, REQ_095).filter((f) => f.path === GATES_WF && f.message.includes(GATE_JOB));
+  assert.deepEqual(onGateReview, [], `gate-review keeps issues: write; got ${JSON.stringify(r.findings)}`);
+});
+
+test('REQ-BLD-095 a job named gate-review in another workflow holding issues: write fails, naming the job', (t) => {
+  const ci = withJobs(CI, (jobs) => {
+    jobs[GATE_JOB] = [...head('ubuntu-24.04', GATES_PERMS), ...steps(CHECKOUT, SETUP, run('Gates', [GATES_COMMAND]))];
+  })[CI];
+  const r = check(t, gatesTree({}, { [CI]: ci }));
+  assertFinding(r, REQ_095, CI, GATE_JOB, 'issues');
+  assertNoFinding({ findings: r.findings.filter((f) => f.path === GATES_WF), checked: r.checked }, REQ_095);
+});
+
+// The real repository holds gates.yml as RFC-0008 gives it, and passes.
+
+test('REQ-BLD-050, REQ-HRN-264 live .github/workflows/gates.yml exists, parses, holds gate-review as RFC-0008 gives it, and the repository workflows hold no finding', () => {
+  const wfPath = path.join(REPO_ROOT, GATES_WF);
+  assert.equal(fs.existsSync(wfPath), true, `${GATES_WF} must exist (RFC-0008, "CI workflows"; D65ce-029)`);
+  const parsed = parseDocument(fs.readFileSync(wfPath, 'utf8'));
+  assert.deepEqual(parsed.errors, [], `${GATES_WF} must parse cleanly`);
+  type StepDoc = { uses?: unknown; with?: Record<string, unknown>; env?: Record<string, unknown>; run?: unknown };
+  type JobDoc = { if?: unknown; 'runs-on'?: unknown; permissions?: Record<string, unknown>; steps?: StepDoc[] };
+  const doc = parsed.toJS() as { on?: Record<string, unknown>; permissions?: unknown; jobs?: Record<string, JobDoc> };
+
+  assert.deepEqual(Object.keys(doc.on ?? {}).sort(), ['schedule', 'workflow_dispatch']);
+  const schedule = (doc.on?.schedule ?? []) as Array<{ cron?: unknown }>;
+  assert.deepEqual(
+    schedule.map((s) => s.cron),
+    [GATES_CRON],
+  );
+  assert.deepEqual(Object.keys(doc.jobs ?? {}), [GATE_JOB]);
+
+  const job = doc.jobs?.[GATE_JOB] as JobDoc;
+  const jobIf = String(job.if ?? '');
+  assert.ok(jobIf.includes(GATES_IF_MAIN) && jobIf.includes(GATES_IF_REPOSITORY), `gate-review if must hold ${GATES_IF_MAIN} and ${GATES_IF_REPOSITORY}`);
+  assert.equal(jobIf.includes('||'), false, 'gate-review if must join its conditions with &&');
+  assert.match(String(job['runs-on'] ?? ''), /^ubuntu-\d+\.\d+$/);
+  assert.deepEqual(job.permissions, { contents: 'read', actions: 'read', issues: 'write' });
+
+  const stepsList = job.steps ?? [];
+  const checkoutStep = stepsList.find((s) => typeof s.uses === 'string' && s.uses.startsWith('actions/checkout@'));
+  assert.ok(checkoutStep !== undefined, 'gate-review must check out the repository');
+  assert.equal(checkoutStep.with?.['fetch-depth'], 0);
+  assert.equal(checkoutStep.with?.['persist-credentials'], false);
+  const reviewStep = stepsList.find((s) => typeof s.run === 'string' && s.run.trim() === GATES_COMMAND);
+  assert.ok(reviewStep !== undefined, `gate-review must run ${GATES_COMMAND}`);
+  assert.equal(reviewStep.env?.GH_TOKEN, '${{ github.token }}');
+  assert.equal(
+    stepsList.some((s) => typeof s.run === 'string' && /\b(?:harness:live|harness:eval|claude|agent|agy)\b/.test(s.run)),
+    false,
+    'gate-review must run no harness',
+  );
+
+  assert.deepEqual(checkWorkflows(REPO_ROOT).findings, []);
+});

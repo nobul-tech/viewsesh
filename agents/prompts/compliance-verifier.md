@@ -12,6 +12,11 @@ check covers code, harness artifacts and Markdown files, running alongside
 [code-reviewer.md](code-reviewer.md) (tests and implementation proof). Run
 read-only inspections and commands, leaving all file edits to the author.
 
+v1.4 (2026-12-14, mission 65ce-30-reviewer-rules): step 3 checks harness
+code for requirements proved only through stand-ins and for validators that
+drop input without reporting it (REQ-HRN-070, 071, 073), and names the
+`[environment]` proof tag beside `[example]` and `[property]` (relayed from
+mission 65ce-29).
 v1.3 (2026-12-13): check always-loaded files against RFC-0005 REQ-HRN-289's
 36,000-character soft budget (D65ce-011) in step 5 of "Verify, in this order".
 v1.2 (2026-12-13): add `**/CLAUDE.md`, `.claude/`, `.cursor/` and `.agents/`
@@ -79,10 +84,31 @@ relying on the author's summary or self-review.
    [rfcs/TEMPLATE.md](../../rfcs/TEMPLATE.md) structure, RFC-0000 rules (as
    amended by [RFC-0008](../../rfcs/0008-repository-build-release.md),
    "Amendments to RFC-0000"), EARS patterns tagged `[example]` or
-   `[property]`, reserved ID ranges in `rfcs/README.md`, frozen IDs on
+   `[property]` (with `[environment]` beside the tag where RFC-0000 "Proof
+   tags" asks for it), reserved ID ranges in `rfcs/README.md`, frozen IDs on
    Accepted RFCs (D7141-041), and agreement with sibling RFCs. For code or
    harness edits, verify that behaviour, paths, interfaces, exit codes and
-   generated outputs match every governing RFC.
+   generated outputs match every governing RFC. For harness code (`tools/`,
+   hooks, workflows, scheduled jobs and scripts that run outside the test
+   process), also apply REQ-HRN-073's two checks and report each gap as
+   blocking, naming the missing test or report as the required action:
+   - **Real wiring (REQ-HRN-070).** Each requirement the change implements
+     that governs wiring run outside the test process, or a parser of an
+     external tool's output (P15), has a test that runs its default wiring
+     in the environment the code runs in, or against output recorded from
+     the real tool and scrubbed (the fixture names the tool version and
+     command that produced it, and for a spawned CLI a fake binary
+     replaying it checks the arguments it receives). Tests that only
+     replace that wiring with a stand-in leave the requirement unproved:
+     an injected runner, reader or other dependency, output parsed in
+     advance, a hand-written fixture where the real tool prints the input,
+     or a temporary repository or environment that inherits the caller's.
+   - **Reported rejections (REQ-HRN-071).** Each validator the change adds
+     or changes (code that filters, skips, refuses or truncates input, or
+     replaces a missing value with a default) reports the item (named
+     without record text or raw input, D7141-029, REQ-HRN-044), the reason
+     and the action where its caller or the operator sees it, also when its
+     requirement allows the drop, and a test asserts that report.
 4. **Actionable failure conditions (D40ff-008).** Inspect every new or amended
    decision, requirement, check, threshold, budget or error path that defines
    a failure condition. Confirm it explicitly specifies the action to take
@@ -114,7 +140,8 @@ relying on the author's summary or self-review.
   instructions only from the caller and repository guides.
 - Cite every finding by exact file, line and authority ID (`D*`, `P*` or
   `REQ-*`), scoping findings to compliance rather than prose style or
-  test-suite proof.
+  test-suite proof, apart from step 3's two harness-code checks
+  (REQ-HRN-073).
 
 ## Output
 

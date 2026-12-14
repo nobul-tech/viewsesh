@@ -304,3 +304,63 @@ test('REQ-SEC-078, REQ-SEC-079, REQ-SEC-080: entry cap stores nothing with inges
     inspect.close();
   });
 });
+
+test('REQ-ING-039, REQ-ING-040: .DS_Store and ._* files at any depth are never claimed or opened and are recorded as skipped (os-metadata), while near misses stay claimed', () => {
+  // AppleDouble header (magic 0x00051607, version 0x00020000) and a junk .DS_Store body: bytes a claim rule would otherwise read.
+  const appleDouble = new Uint8Array([0x00, 0x05, 0x16, 0x07, 0x00, 0x02, 0x00, 0x00, 0x4d, 0x61, 0x63, 0x20]);
+  const dsStore = new Uint8Array([0x00, 0x00, 0x00, 0x01, 0x42, 0x75, 0x64, 0x31]);
+  // Each of these names matches a claim rule or the credential list once its `._` prefix is ignored, or sits nested at depth.
+  const meta = [
+    '.DS_Store',
+    'projects/deep/nested/.DS_Store',
+    '._s.jsonl',
+    'conversations/._c.db',
+    'conversations/._c.pb',
+    'subagents/._a.meta.json',
+    'keys/._k.pem',
+    'projects/deep/nested/._t.jsonl',
+  ];
+  // The names match files only: a directory named `._d` is walked, and the transcript inside it is claimed.
+  const nearMisses = ['x._y.jsonl', 'a.DS_Store.jsonl', '._d/inner.jsonl'];
+  td((d) => {
+    const src = p.join(d, 'src');
+    for (const rel of meta) wf(src, rel, rel.endsWith('.DS_Store') ? dsStore : appleDouble);
+    for (const [i, rel] of nearMisses.entries()) wf(src, rel, ccLine(`u-near-${i}`));
+    const spy = spyFs();
+    const dbPath = p.join(d, 'lib', 'viewsesh.db');
+    const res = ws(dbPath, (s) => R.ingestDirectory(s, src, { context: CTX, credentialOptIn: true, fsOps: spy.fsOps }));
+    const byRel = new Map(res.occurrences.map((o) => [o.relPath, o]));
+    for (const rel of meta) {
+      const occ = byRel.get(rel);
+      a.ok(occ, `missing occurrence for ${rel}`);
+      a.equal(spy.opened.has(p.resolve(src, ...rel.split('/'))), false, `${rel} was opened`);
+      a.deepEqual([occ.type, occ.outcome, occ.reason, occ.adapter, occ.fileId, occ.fileSha256], ['file', 'skipped', 'os-metadata', null, null, null], rel);
+    }
+    for (const rel of nearMisses) {
+      const occ = byRel.get(rel);
+      a.ok(spy.opened.has(p.resolve(src, ...rel.split('/'))), `${rel} was not opened`);
+      a.ok(occ && occ.outcome === 'stored' && occ.fileSha256 !== null && occ.adapter === 'claude-code', `${rel} was not claimed`);
+    }
+    a.deepEqual([byRel.get('._d')?.type, byRel.get('._d')?.outcome], ['dir', 'directory']);
+    const inspect = new DatabaseSync(dbPath, { readOnly: true });
+    const rows = inspect.prepare('SELECT path, outcome, reason, file_id FROM occurrence').all() as {
+      path: string;
+      outcome: string;
+      reason: string | null;
+      file_id: number | null;
+    }[];
+    inspect.close();
+    for (const rel of meta)
+      a.deepEqual(
+        rows.filter((r) => r.path === rel).map((r) => [r.outcome, r.reason, r.file_id]),
+        [['skipped', 'os-metadata', null]],
+        rel,
+      );
+    const fileSpy = spyFs();
+    const one = ws(p.join(d, 'lib-file', 'viewsesh.db'), (s) => R.ingestFile(s, p.join(src, '._s.jsonl'), { context: CTX, fsOps: fileSpy.fsOps }));
+    a.deepEqual(
+      [fileSpy.opened.size, one.files.length, one.occurrences.map((o) => [o.relPath, o.outcome, o.reason])],
+      [0, 0, [['._s.jsonl', 'skipped', 'os-metadata']]],
+    );
+  });
+});

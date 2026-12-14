@@ -14,6 +14,30 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.46 (2026-12-14): P4 cites D65ce-056, 058 and 059, P5 D65ce-057, P8
+D65ce-039, 042, 044, 064, 068 and 073 (`[environment]` proof, the feature
+audit, partly met requirements), P10 D65ce-056, P12 D65ce-048, 055, 063 and
+064 (no deadlines on releases or planned work; RFC-0021's acceptance terms;
+a proof tag added beside a frozen requirement keeps its ID), P13 D65ce-067
+and 069, P14 D65ce-040, 043, 051, 055, 065, 070 and 071 (test isolation, the
+runner's self-test, the `test-first` hook's reach), P15 D65ce-042 (the
+tooling's parsers of CLI output), P16 D65ce-041, 045 to 047, 049, 052 to 054,
+066 and 072 (one GitHub issue queue cited by number and condensed form, the
+scope lock), P17 D65ce-060 to 062 and P18 D65ce-038 and 050 (environment
+evidence before merge; the `gh` token's `read:project` scope); v1.45 moved to
+history.
+
+v1.45 (2026-12-14): P8 cites D65ce-027 (`features:check` proves each
+requirement as its RFC tags it), P13 D65ce-018 (Forge `8.0.1`'s tree
+approved by exception), P13 and P14 D65ce-036 (macOS metadata files ignored
+everywhere), P2 and P14 D65ce-037 (folder ingest logs them as skipped), P14
+D65ce-024 and 029 (a limited API review of PR text; gates move to `enforce`
+by decision), P16 D65ce-025, 026, 028 and 030 to 035 (repository decisions
+over aitools, a checked progress format, evaluation launches in harness
+RFCs, the maintenance design, the Cursor agent CLI 2.x) and P18 D65ce-019 to
+023 (RFC-0016's delivery contract, checked before a PR opens); v1.44 moved
+to history.
+
 v1.44 (2026-12-13): P8 cites D65ce-017 (the automated accessibility check
 gates v0.1), P14 D65ce-014 and 015 (no hidden bidirectional, directional-mark
 or zero-width code points outside the generated fixtures) and P16 D65ce-016

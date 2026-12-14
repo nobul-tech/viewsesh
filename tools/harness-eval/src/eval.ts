@@ -1,6 +1,7 @@
 // Harness evaluation runner: deterministic, live-delegated, and behavioural tiers (RFC-0014).
 import fs from 'node:fs';
 import path from 'node:path';
+import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
 import type { CliResult, HarnessId } from './scheduled.ts';
 import { DEFAULT_MODELS_PATH, finishCli, loadModelsConfig, parseCli, resolveModel, SUPPORTED_HARNESSES, tryJson } from './scheduled.ts';
 
@@ -34,7 +35,8 @@ const BUDGET_ACT = 'Move detail to agents/rules/, trim prose keeping principles/
 const HAL = { claude: 'claude-code', 'claude-code': 'claude-code', cursor: 'cursor', agy: 'antigravity', antigravity: 'antigravity' } as const;
 const unq = (s: string) => ((s[0] === '"' && s.endsWith('"')) || (s[0] === "'" && s.endsWith("'")) ? s.slice(1, -1) : s);
 const readIf = (p: string) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null);
-const listDir = (d: string, e: string) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith(e)) : []).sort();
+// macOS metadata files are never cases or rules (RFC-0008 REQ-BLD-184, D65ce-036).
+const listDir = (d: string, e: string) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith(e) && !isMacosMetadata(f)) : []).sort();
 const sum = <T>(a: T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0);
 const avg = <T>(a: T[], f: (x: T) => number) => sum(a, f) / a.length;
 const chk = (id: string, ok: boolean, req: string, message: string, a?: string): CR => ({ id, ok, req, message, ...(a ? { action: a } : {}) });
