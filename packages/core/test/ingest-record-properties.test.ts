@@ -13,6 +13,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { Rng } from '../../../fixtures/synthetic/generators/lib/rng.ts';
 import {
+  CURSOR_CLI_ADAPTER_VERSION,
   type ParsedRecord,
   type ParsedTranscriptResult,
   parseAntigravityArtifact,
@@ -20,6 +21,9 @@ import {
   parseCodexJsonl,
   parseCursorCliArtifact,
   parseForeignSqliteInWorkerSync,
+  type SqliteColumnCell,
+  type SqliteTableDump,
+  type SqliteTableRow,
   type SqliteWorkerSuccess,
 } from '../src/index.ts';
 
@@ -138,8 +142,21 @@ const collidingPairs = (rng: Rng): [string, JNode][] => [
   ['m', num(genNumberText(rng))],
 ];
 
+// Repeated keys: a JSON object keeps each key's last member (RFC 8259 leaves
+// it open; JSON.parse and the adapters keep the last), so an earlier member's
+// numbers leave the parsed output.
+const repeatedKeys = (rng: Rng): [string, JNode][] => [
+  ['d', num(genNumberText(rng))],
+  ['d', s(rng.pick(AMBIGUOUS_STRINGS))],
+  ['e', obj(['b', num(genNumberText(rng))], ['c', arr(num(genNumberText(rng)))])],
+  ['e', s(rng.pick(WORDS))],
+  ['f', s(rng.pick(AMBIGUOUS_STRINGS))],
+  ['f', num(genNumberText(rng))],
+];
+
+// The leaves the parsed value holds: for a repeated key, its last member only.
 function leaves(n: JNode, segs: Seg[] = [], out: Leaf[] = []): Leaf[] {
-  if (n.t === 'obj') for (const [k, v] of n.entries) leaves(v, [...segs, k], out);
+  if (n.t === 'obj') n.entries.forEach(([k, v], i) => void (n.entries.findLastIndex(([k2]) => k2 === k) === i && leaves(v, [...segs, k], out)));
   else if (n.t === 'arr') n.items.forEach((v, i) => void leaves(v, [...segs, i], out));
   else out.push({ path: pathOf(segs), segs, node: n });
   return out;
@@ -163,6 +180,12 @@ function checkNumbers(rec: ParsedRecord, node: JNode, where: string): number {
     assert.equal(typeof valueAt(rec.data, leaf.segs), 'number', `${where}: number at ${leaf.path} stays a number`);
     n += 1;
   }
+  // The raw numbers are exactly the parsed value's numbers: none from a member a repeated key replaced.
+  const want = leaves(node)
+    .filter((l) => l.node.t === 'num')
+    .map((l) => l.path)
+    .sort();
+  assert.deepEqual(Object.keys(rec.rawNumbers).sort(), want, `${where}: raw numbers name exactly the parsed value's numbers`);
   return n;
 }
 
@@ -203,7 +226,11 @@ type JsonlCase = { adapter: JsonlAdapter; seed: string; lines: GenLine[]; offset
 const tsAt = (k: number): string => `2026-01-01T00:${String(Math.floor(k / 60) % 60).padStart(2, '0')}:${String(k % 60).padStart(2, '0')}.000Z`;
 const extra = (rng: Rng): JNode => ({
   t: 'obj',
-  entries: [...genObj(rng, 1, rng.range(1, 5)), ...(rng.int(2) === 0 ? [['pair', obj(...collidingPairs(rng))] as [string, JNode]] : [])],
+  entries: [
+    ...genObj(rng, 1, rng.range(1, 5)),
+    ...(rng.int(2) === 0 ? [['pair', obj(...collidingPairs(rng))] as [string, JNode]] : []),
+    ...(rng.int(2) === 0 ? [['rep', obj(...repeatedKeys(rng))] as [string, JNode]] : []),
+  ],
 });
 const textParts = (rng: Rng): JNode => arr(...Array.from({ length: rng.range(1, 3) }, () => obj(['type', s('text')], ['text', s(rng.pick(WORDS))])));
 
@@ -726,4 +753,41 @@ test('REQ-ING-028 property: generated values keep their type, a type-ambiguous s
     }
   }
   assert.ok(values > 100, `the generator made ${values} typed values`);
+});
+
+// cursor-cli adapter 0.1.0 read these identity rows' timestamps from the
+// empty key's nested `createdAt` / `createdAtMs` (5 and 7), because its raw
+// number paths gave an empty top-level key's child its sibling's path.
+test('REQ-ING-021, REQ-ING-010: a cursor-cli identity row whose empty key holds its own createdAt takes its timestamp from its top-level field, under an adapter version other than 0.1.0, which stored the nested one', () => {
+  const ident = '{"agentId":"00000000-0000-4000-8000-00000000c0de","createdAt":1700000000007,"":{"createdAt":5}}';
+  const manifest = '{"sessionId":"00000000-0000-4000-8000-00000000c0df","createdAtMs":1700000000009,"":{"createdAtMs":7}}';
+  const text = (name: string, v: string): SqliteColumnCell => ({ name, t: 'text', v: hexOf(v) });
+  const kv = (key: string, value: string): SqliteTableRow => ({ rowid: '1', withoutRowid: false, cells: [text('key', key), text('value', value)] });
+  const table = (name: string, columns: string[], rows: SqliteTableRow[]): SqliteTableDump => ({ name, withoutRowid: false, columns, rows });
+  const sets = [
+    {
+      label: 'agent CLI 1.x meta row 0',
+      key: '0',
+      tsRaw: '1700000000007',
+      dump: { tables: [table('blobs', ['id', 'data'], []), table('meta', ['key', 'value'], [kv('0', hexOf(ident))])] },
+    },
+    {
+      label: 'agent CLI 2.x agentHost:sessionManifest',
+      key: 'agentHost:sessionManifest',
+      tsRaw: '1700000000009',
+      dump: { tables: [table('ItemTable', ['key', 'value'], [kv('agentHost:sessionManifest', manifest)]), table('cursorDiskKV', ['key', 'value'], [])] },
+    },
+  ];
+  for (const set of sets) {
+    const res = parseCursorCliArtifact({ kind: 'sqlite', dump: set.dump });
+    const rec = res.records.find((r) => r.locator?.key === hexOf(set.key));
+    assert.ok(rec, `${set.label}: the identity row has a record`);
+    assert.equal(rec.tsRaw, set.tsRaw, `${set.label}: the primary timestamp comes from the row's own top-level field (REQ-ING-010)`);
+    assert.equal(res.adapterVersion, CURSOR_CLI_ADAPTER_VERSION);
+    assert.notEqual(
+      res.adapterVersion,
+      '0.1.0',
+      `${set.label}: 0.1.0 stored the nested timestamp for these bytes, so the changed record takes a new version (REQ-ING-021)`,
+    );
+  }
 });
