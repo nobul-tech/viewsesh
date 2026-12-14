@@ -18,6 +18,10 @@ Readings where the RFC is silent, stated so a reviewer can check them:
   REQ-ING-024 treats an empty identity row.
 - Codex identity comes from the first `session_meta` line whose `payload.id`
   is a non-empty string.
+- The agent CLI 1.x `meta` row `'0'` value is read with surrounding
+  whitespace removed before it is hex-decoded.
+- A set holding both the 1.x tables (`blobs`, `meta`) and the 2.x tables
+  (`ItemTable`, `cursorDiskKV`) is read as 1.x.
 
 Standard library only (D7141-058); run with `-I` (RFC-0008 REQ-BLD-078). It
 opens SQLite sets only as copies in a temporary directory, so the root is
@@ -136,12 +140,12 @@ def split_lines(data: bytes) -> list[bytes]:
     """RFC-0002 "Hash definitions": lines end at LF, a CR before LF is part of the ending, BOM not in line 1."""
     if data.startswith(BOM):
         data = data[3:]
-    if not data:
-        return []
     parts = data.split(b"\n")
-    if parts[-1] == b"":
-        parts.pop()
-    return [p[:-1] if p.endswith(b"\r") else p for p in parts]
+    tail = parts.pop()  # bytes after the last LF: a final line with no ending (any CR in it is content), or b""
+    lines = [p[:-1] if p.endswith(b"\r") else p for p in parts]
+    if tail:
+        lines.append(tail)
+    return lines
 
 
 def _reject_constant(name: str) -> Any:

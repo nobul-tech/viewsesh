@@ -10,11 +10,13 @@
 // "Identity" (RFC-0008 REQ-BLD-077, 078, 098). It then ingests a copy whose
 // files and directories are renamed, keeping every claim pattern, and
 // asserts the same outcomes, so identity comes from content, not names.
+// The cursor-cli and antigravity tests add three line-ending cases built
+// here (RFC-0002 "Hash definitions"), which the plain-transcript identity
+// hashes.
 //
 // Run: node --test packages/core/test/conformance/adapters.test.ts
 
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -114,13 +116,16 @@ function actual(root: string, libDir: string): Outcomes {
   }
 }
 
-// Names a claim pattern depends on (RFC-0003 Design, "Claim rules"), kept by the renaming.
+// Names a claim pattern depends on (RFC-0003 Design, "Claim rules"; RFC-0002
+// "Credential list", whose `.gemini/config/config.json` keeps `config`), kept by the renaming.
 const KEPT = new Set(
-  'subagents workflows tool-results brain .system_generated logs messages steps tasks annotations conversations conversations_precompact implicit meta.json prompt_history.json usage.json journal.jsonl overview.txt output.txt'.split(
+  'subagents workflows tool-results brain .system_generated logs messages steps tasks annotations conversations conversations_precompact implicit meta.json prompt_history.json usage.json journal.jsonl overview.txt output.txt config config.json'.split(
     ' ',
   ),
 );
 const SET_NAMES = /^(store\.db|session\.sqlite)(-wal|-shm|-journal)?$/;
+const CREDENTIAL_NAMES =
+  /^\.?(state\.vscdb([.-].*)?|auth\.json|credentials\.json|secrets\.json|.*\.pem|id_(rsa|dsa|ecdsa|ed25519)|oauth_creds\.json|mcp-oauth-tokens\.json|a2a-oauth-tokens\.json|unified-install-secret)$/i;
 const SUFFIXES = [
   '.md.metadata.json',
   '.meta.json',
@@ -137,24 +142,26 @@ const SUFFIXES = [
   '.log',
   '.md',
 ];
-const short = (s: string): string => createHash('sha256').update(`rename:${s}`).digest('hex').slice(0, 10);
-
-/** A new name for one path segment that keeps every claim pattern: kept names stay, others get a hashed stem. */
-function renameSegment(seg: string, isFile: boolean): string {
-  if (KEPT.has(seg) || SET_NAMES.test(seg) || seg.startsWith('.')) return seg;
-  if (!isFile) return `d${short(seg)}`;
+/**
+ * A new name for one path segment that keeps every claim pattern: kept and credential names stay,
+ * others get a numbered stem from `alias`, the same old stem always giving the same new one.
+ */
+function renameSegment(seg: string, isFile: boolean, alias: (stem: string) => string): string {
+  if (KEPT.has(seg) || SET_NAMES.test(seg) || CREDENTIAL_NAMES.test(seg) || seg.startsWith('.')) return seg;
+  if (!isFile) return `d${alias(seg)}`;
   const resolved = seg.indexOf('.md.resolved');
   const sfx = resolved > 0 ? seg.slice(resolved) : (SUFFIXES.find((s) => seg.endsWith(s) && seg.length > s.length) ?? '');
   const stem = seg.slice(0, seg.length - sfx.length);
-  return `${stem.startsWith('rollout-') ? 'rollout-' : 'r'}${short(stem)}${sfx}`;
+  return `${stem.startsWith('rollout-') ? 'rollout-' : 'r'}${alias(stem)}${sfx}`;
 }
 
 /** Copies `from` to `to` with every segment renamed; returns new path by old path. */
 function renamedCopy(from: string, to: string): Map<string, string> {
-  const map = new Map<string, string>();
+  const [map, stems] = [new Map<string, string>(), new Map<string, string>()];
+  const alias = (stem: string): string => stems.get(stem) ?? (stems.set(stem, `renamed${stems.size + 1}`).get(stem) as string);
   const walk = (rel: string, relNew: string): void => {
     for (const e of fs.readdirSync(path.join(from, rel), { withFileTypes: true })) {
-      const [r, rn] = [rel ? `${rel}/${e.name}` : e.name, `${relNew ? `${relNew}/` : ''}${renameSegment(e.name, e.isFile())}`];
+      const [r, rn] = [rel ? `${rel}/${e.name}` : e.name, `${relNew ? `${relNew}/` : ''}${renameSegment(e.name, e.isFile(), alias)}`];
       if (e.isDirectory()) walk(r, rn);
       else if (e.isFile()) {
         fs.mkdirSync(path.dirname(path.join(to, rn)), { recursive: true });
@@ -168,16 +175,59 @@ function renamedCopy(from: string, to: string): Map<string, string> {
   return map;
 }
 
-function runHarness(t: TestContext, harness: string): void {
+type EdgeCase = { name: string; files: Record<string, Buffer> };
+const MARK = 'viewsesh-synthetic-fixture';
+const BOM = Buffer.from([0xef, 0xbb, 0xbf]);
+const line = (o: Record<string, unknown>): string => JSON.stringify(o);
+
+/**
+ * Line-ending cases of RFC-0002 "Hash definitions", built here for the plain-transcript identity
+ * `<harness>:anon:<line hash of line 1>` (REQ-ING-031): a only line ending in a CR with no LF (the CR
+ * is content), a BOM with CRLF lines, and a CR inside line 1 between JSON tokens.
+ */
+function lineEndingCases(harness: 'cursor-cli' | 'antigravity'): EdgeCase[] {
+  const rec = (n: number): string =>
+    harness === 'cursor-cli'
+      ? line({ role: 'user', message: { content: `lorem ${n}`, viewsesh_fixture: MARK } })
+      : line({
+          step_index: n,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          status: 'DONE',
+          created_at: '2000-01-01T00:00:00Z',
+          content: `lorem ${n}`,
+          viewsesh_fixture: MARK,
+        });
+  const at = (id: string): string => (harness === 'cursor-cli' ? `agent-transcripts/${id}/${id}.jsonl` : `brain/${id}/.system_generated/logs/transcript.jsonl`);
+  const inner = rec(0).replace(',', ',\r');
+  return [
+    { name: 'line-endings/lone-cr', files: { [at('edge-lone-cr')]: Buffer.from(`${rec(0)}\r`) } },
+    { name: 'line-endings/bom-crlf', files: { [at('edge-bom-crlf')]: Buffer.concat([BOM, Buffer.from(`${rec(0)}\r\n${rec(1)}\r\n`)]) } },
+    { name: 'line-endings/cr-inside', files: { [at('edge-cr-inside')]: Buffer.from(`${inner}\n${rec(1)}\n`) } },
+  ];
+}
+
+function writeEdge(c: EdgeCase, root: string): void {
+  for (const [rel, bytes] of Object.entries(c.files)) {
+    fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+    fs.writeFileSync(path.join(root, rel), bytes);
+  }
+}
+
+function runHarness(t: TestContext, harness: string, edges: EdgeCase[] = []): void {
   const names = caseNames(harness);
   assert.ok(names.length > 0, `${harness}: at least one case`);
+  const all = [
+    ...names.map((n) => ({ name: n, make: (root: string) => materialize(harness, n, root) })),
+    ...edges.map((e) => ({ name: e.name, make: (root: string) => writeEdge(e, root) })),
+  ];
   let [files, identities] = [0, 0];
-  for (const name of names) {
+  for (const { name, make } of all) {
     const where = `${harness}/${name}`;
-    const dir = tmpDir(t, name);
+    const dir = tmpDir(t, name.replace('/', '-'));
     const [root, oracleRoot, renamedRoot] = [path.join(dir, 'in'), path.join(dir, 'oracle-in'), path.join(dir, 'renamed-in')];
-    materialize(harness, name, root);
-    materialize(harness, name, oracleRoot);
+    make(root);
+    make(oracleRoot);
     const want = expected(oracleRoot, where);
     assert.deepEqual(actual(root, fs.mkdtempSync(path.join(dir, 'lib-'))), want, `${where}: every file's identity outcome matches RFC-0003 Design "Identity"`);
     const map = renamedCopy(root, renamedRoot);
@@ -187,7 +237,7 @@ function runHarness(t: TestContext, harness: string): void {
     files += Object.keys(want).length;
     identities += Object.values(want).filter((v) => !['no-identity', 'preserved', 'unclaimed'].includes(v)).length;
   }
-  t.diagnostic(`${harness}: ${names.length} cases, ${files} files, ${identities} with a transcript identity`);
+  t.diagnostic(`${harness}: ${names.length} fixture cases and ${edges.length} line-ending cases, ${files} files, ${identities} with a transcript identity`);
 }
 
 test('REQ-ING-012, REQ-ING-013, REQ-ING-015 claude-code: every fixture case gets the identity RFC-0003 Design "Identity" gives, from content and not names', (t) => {
@@ -195,11 +245,11 @@ test('REQ-ING-012, REQ-ING-013, REQ-ING-015 claude-code: every fixture case gets
 });
 
 test('REQ-ING-012, REQ-ING-015, REQ-ING-024, REQ-ING-031 cursor-cli: every fixture case gets the identity RFC-0003 Design "Identity" gives, from content and not names', (t) => {
-  runHarness(t, 'cursor-cli');
+  runHarness(t, 'cursor-cli', lineEndingCases('cursor-cli'));
 });
 
 test('REQ-ING-012, REQ-ING-015, REQ-ING-024, REQ-ING-031 antigravity: every fixture case gets the identity RFC-0003 Design "Identity" gives, from content and not names', (t) => {
-  runHarness(t, 'antigravity');
+  runHarness(t, 'antigravity', lineEndingCases('antigravity'));
 });
 
 test('REQ-ING-012 codex: every fixture case gets the identity RFC-0003 Design "Identity" gives, from content and not names', (t) => {
