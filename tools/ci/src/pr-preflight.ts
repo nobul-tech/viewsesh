@@ -69,18 +69,30 @@ export type Runner = (command: string, args: readonly string[], options: { cwd: 
 
 export type PreflightOptions = { root: string; bodyFile: string; title: string; base: string; head?: string; range?: string; network: boolean };
 
-export type PreflightDeps = { run?: Runner; revParse?: (root: string, ref: string) => string; env?: NodeJS.ProcessEnv };
+/** Injected dependencies; headRefOf reads the current branch name of a root and returns undefined when it cannot. */
+export type PreflightDeps = {
+  run?: Runner;
+  revParse?: (root: string, ref: string) => string;
+  headRefOf?: (root: string) => string | undefined;
+  env?: NodeJS.ProcessEnv;
+};
 
 type Result = { code: number; stdout: string; stderr: string };
 
 const FETCH_ACTION = 'run "git fetch origin" or pass --range';
 const RANGE_USAGE = '--range must be <A>..<B> or <A>...<B>';
+const UNREADABLE_BRANCH_WARNING =
+  'pr:preflight: warning: could not read the current branch name; the event\'s head.ref is "HEAD". Pass --head <branch> to name it.';
 /** Token variables only dependency-gate receives; matched whatever their letter case. */
 const TOKEN_KEYS = new Set(['GH_TOKEN', 'GITHUB_TOKEN']);
 
-/** The caller env without GIT_* variables, so git resolves refs in the given root, never in an outer repository. */
+/** The env without GIT_* variables (any letter case), so git and every job resolve refs in the given root, never in an outer repository (D65ce-043). */
+function withoutGitVars(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(env).filter(([k]) => !k.toUpperCase().startsWith('GIT_')));
+}
+
 function gitEnv(): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+  return withoutGitVars(process.env);
 }
 
 const defaultRun: Runner = (command, args, options) => {
@@ -98,10 +110,12 @@ function defaultRevParse(root: string, ref: string): string {
   return sha;
 }
 
-function headRefOf(root: string): string {
+/** The current branch name of root (`HEAD` when detached), or undefined when git fails or prints nothing. */
+function defaultHeadRefOf(root: string): string | undefined {
   const r = spawnSync('git', ['-C', root, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', env: gitEnv() });
-  const ref = r.status === 0 ? (r.stdout ?? '').trim() : '';
-  return ref === '' ? 'HEAD' : ref;
+  if (r.error !== undefined || r.status !== 0) return undefined;
+  const ref = (r.stdout ?? '').trim();
+  return ref === '' ? undefined : ref;
 }
 
 /** The synthetic pull_request event the CI scripts read from GITHUB_EVENT_PATH. */
@@ -204,7 +218,15 @@ export function runPreflight(options: PreflightOptions, deps: PreflightDeps = {}
     return fail(3, `cannot resolve the range "${range}" (${detail}). Action: ${FETCH_ACTION}.`);
   }
 
-  const headRef = options.head ?? headRefOf(options.root);
+  const errLines: string[] = [];
+  let headRef = options.head;
+  if (headRef === undefined) {
+    headRef = (deps.headRefOf ?? defaultHeadRefOf)(options.root);
+    if (headRef === undefined) {
+      headRef = 'HEAD';
+      errLines.push(UNREADABLE_BRANCH_WARNING);
+    }
+  }
   const event = buildEvent({ title: options.title, body, baseRef: options.base, baseSha, headSha, headRef });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-pr-preflight-'));
   try {
@@ -217,13 +239,12 @@ export function runPreflight(options: PreflightOptions, deps: PreflightDeps = {}
     const ran: string[] = [];
     const skipped: string[] = [];
     const failed: string[] = [];
-    const errLines: string[] = [];
     for (const { spec, scriptPath, extra } of jobs) {
       if (spec.network === true && !options.network) {
         skipped.push(spec.job);
         continue;
       }
-      const env: NodeJS.ProcessEnv = { ...callerEnv, GITHUB_EVENT_PATH: eventPath, GITHUB_STEP_SUMMARY: summaryPath };
+      const env: NodeJS.ProcessEnv = { ...withoutGitVars(callerEnv), GITHUB_EVENT_PATH: eventPath, GITHUB_STEP_SUMMARY: summaryPath };
       if (spec.network !== true) {
         for (const key of Object.keys(env)) if (TOKEN_KEYS.has(key.toUpperCase())) delete env[key];
       }
@@ -297,6 +318,8 @@ function workflowCommands(text: string): WorkflowCommand[] {
       }
       blockIndent = undefined;
     }
+    // A blank or comment line, even at column 0, ends no job list or job (a comment may still close a run block above).
+    if (line.trim() === '' || line.trimStart().startsWith('#')) continue;
     if (/^\S/.test(line)) {
       inJobs = /^jobs:\s*(?:#.*)?$/.test(line);
       job = undefined;

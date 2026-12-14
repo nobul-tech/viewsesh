@@ -44,7 +44,6 @@ const [SHA40, REPO_SLUG, SAFE_SEG] = [/^[0-9a-f]{40}$/, /^[A-Za-z0-9_.-]+\/[A-Za
 const USAGE =
   'Usage: node tools/ci/src/dependency-gate.ts --base <ref> [--head <ref>] [--repo <dir>] [--body-file <f> | --pr-body-file <f>] [--event-file <f>]\n' +
   '--body-file and --pr-body-file have the same meaning; pass one.\n';
-const HEADING_TITLE_BREAKS = new Set(['\r', '\u{2028}', '\u{2029}']);
 
 class UpstreamApiError extends Error {
   constructor(url: string, status: number | string, detail: string) {
@@ -137,16 +136,6 @@ async function fetchJson(url: string, init: RequestInit | undefined, deps: Fetch
   throw lastErr ?? new UpstreamApiError(url, 'unknown', 'exhausted retries');
 }
 
-/** A trimmed tool-evaluation record line read as an ATX heading (one to six hashes, whitespace, a title on one line), by a character loop. */
-function recordHeading(trimmed: string): { level: number; title: string } | undefined {
-  let level = 0;
-  while (level < trimmed.length && trimmed[level] === '#') level += 1;
-  if (level < 1 || level > 6 || level >= trimmed.length || trimmed[level].trim() !== '') return undefined;
-  const title = trimmed.slice(level).trim();
-  if (title === '' || [...title].some((ch) => HEADING_TITLE_BREAKS.has(ch))) return undefined;
-  return { level, title };
-}
-
 function checkPlatforms(repo: string, rev: string, env: NodeJS.ProcessEnv, label: string, recPath: string | undefined, add: (m: string) => void): void {
   if (!recPath) {
     add(`${label}: missing record in .github/tool-pins.json. Remediation: run /tool-eval and register ${label}.`);
@@ -164,10 +153,10 @@ function checkPlatforms(repo: string, rev: string, env: NodeJS.ProcessEnv, label
   let [inPlat, lvl] = [false, 0];
   const lines: string[] = [];
   for (const raw of text.split('\n')) {
-    const hm = recordHeading(raw.trim());
+    const hm = /^(#{1,6})\s+(.+)$/.exec(raw.trim());
     if (hm) {
-      if (hm.title.toLowerCase() === 'platforms') [inPlat, lvl] = [true, hm.level];
-      else if (inPlat && hm.level <= lvl) break;
+      if (hm[2].trim().toLowerCase() === 'platforms') [inPlat, lvl] = [true, hm[1].length];
+      else if (inPlat && hm[1].length <= lvl) break;
     } else if (inPlat) lines.push(raw.toLowerCase());
   }
   const body = lines.join('\n');
