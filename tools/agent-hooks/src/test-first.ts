@@ -13,6 +13,8 @@ type Harness = 'agy' | 'claude' | 'cursor';
 
 const SOURCE_FILE_RE = /^((?:packages|apps|tools)\/[^/]+)\/src\/.+/;
 /** Tools that read files in Claude Code, Cursor, the agent CLI 2.x and Antigravity; they never reach the log. */
+/** A tool name the log may hold as written; any other name logs as "unknown" (REQ-HRN-044). */
+const SAFE_TOOL_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
 const READ_TOOL_RE = /^(?:Read|Grep|Glob|LS|NotebookRead|read_file|grep|list_dir|view_file|codebase_search|grep_search|find_by_name|file_search)$/;
 // `root` is the checkout that holds the written file (REQ-HRN-061 to 064): a linked worktree's
 // root when the file is in one, whatever checkout the payload cwd names.
@@ -291,7 +293,8 @@ export function runTestFirst(stdin: string, env: Record<string, string | undefin
     if (!isShell && !isFile) {
       // RFC-0005 "Test-first hook" names the writes it sees; an unknown tool naming a source file is logged and allowed.
       const unknown = { branch: gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD'])?.trim() ?? '', mode: readGateMode(root, mergeBase) };
-      appendLog(root, { time: new Date().toISOString(), ...unknown, path: relPath, tool: toolLabel, decision: 'unknown-tool', bypassReason: null });
+      const tool = SAFE_TOOL_RE.test(toolLabel) ? toolLabel : 'unknown';
+      appendLog(root, { time: new Date().toISOString(), ...unknown, path: relPath, tool, decision: 'unknown-tool', bypassReason: null });
       return agyAllow();
     }
     if (workspaceHasReqTest(root, workspace, mergeBase)) return agyAllow();
