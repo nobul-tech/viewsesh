@@ -9,6 +9,7 @@ task tracking in GitHub issues, and the repo's principles, which cite these
 rows, in [design-principles.md](design-principles.md) (D7141-050).
 **Audience**: Maintainers, contributors and coding agents.
 
+v1.56 (2026-12-14): D2882-001 moves Codex development support to v0.0.
 v1.55 (2026-12-14): D65ce-075 (under the scope lock, bugs become issues,
 not fixes, while missions still land their own passing PRs) and D65ce-076 to
 079 (mission 65ce-25's ingest rulings, review after), recorded by mission
@@ -427,3 +428,4 @@ decision, then its number in that session (D7141-051).
 | D65ce-077 | Under RFC-0003 REQ-ING-021, the adapter whose stored record changes takes the version bump: `cursor-cli` moves to 0.1.1, while `claude-code` stays 0.1.0. Target v0.1 | 2026-12-14 | session commander 65ce | review after; mission 65ce-25's ruling in PR #193, relayed by the session commander |
 | D65ce-078 | PR #167's parse-worker fixes kept `cursor-cli` and `antigravity` at 0.1.0, since no release carries 0.1.0 yet. Target v0.1 | 2026-12-14 | session commander 65ce | review after; mission 65ce-25's ruling in PR #167, relayed by the session commander |
 | D65ce-079 | A repeated JSON key keeps its last member in `rawNumbers`, as it does in `data`. Target v0.1 | 2026-12-14 | session commander 65ce | review after; mission 65ce-25's ruling in PR #193, relayed by the session commander |
+| D2882-001 | Codex is a supported viewsesh development harness from v0.0 alongside Claude Code, Cursor and Antigravity. This supersedes the v0.2 target in D65ce-009. [#216](https://github.com/nobul-tech/viewsesh/issues/216) tracks the tool evaluation and engineering RFC under D65ce-007, D65ce-008 and D65ce-028. The Codex transcript adapter keeps its v0.1 target (D7141-053). | 2026-12-14 | commander | session 2882: "codex is a supported dev harness in v0.0, which overrides a prior decision pushing it to 0.2." |
