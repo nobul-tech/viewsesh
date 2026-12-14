@@ -100,9 +100,13 @@ for (const ws of discoverWorkspaces(REPO_ROOT)) {
 
     const r = npm(['pack', '--dry-run', '--json', '--ignore-scripts'], dir);
     assert.equal(r.code, 0, r.output);
+    // npm 11 prints an array with one package; npm 12 an object keyed by the
+    // package name.
     const report: unknown = JSON.parse(r.stdout);
-    assert.ok(Array.isArray(report) && report.length === 1 && isObject(report[0]) && Array.isArray(report[0].files), r.stdout);
-    const listed = (report[0].files as unknown[]).map((f) => (isObject(f) && typeof f.path === 'string' ? f.path : ''));
+    const entries = Array.isArray(report) ? report : isObject(report) ? Object.values(report) : [];
+    const pkg = entries[0];
+    assert.ok(entries.length === 1 && isObject(pkg) && Array.isArray(pkg.files), r.stdout);
+    const listed = (pkg.files as unknown[]).map((f) => (isObject(f) && typeof f.path === 'string' ? f.path : ''));
     assert.ok(listed.includes('package.json'), `npm pack lists package.json: ${JSON.stringify(listed)}`);
     for (const c of controls) assert.ok(listed.includes(c), `npm pack lists the control ${c}: ${JSON.stringify(listed)}`);
     assert.deepEqual(
