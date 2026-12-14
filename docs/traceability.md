@@ -12,7 +12,7 @@ Generated from `rfcs/` and repository test files.
 | [0000](../rfcs/0000-rfc-process.md) | RFC-lite process | Accepted | 0 | 0 | 0 |
 | [0001](../rfcs/0001-architecture.md) | Architecture | Accepted | 238 | 146 | 92 |
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
-| [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
+| [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 49 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 81 | 12 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
@@ -337,6 +337,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-ING-036 | 0003 | `fixtures/synthetic/generators/test/codex.test.ts`, `packages/core/test/codex-adapter.test.ts` |
 | REQ-ING-037 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-038 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
+| REQ-ING-039 | 0003 | `packages/core/test/router.test.ts` |
+| REQ-ING-040 | 0003 | `packages/core/test/router.test.ts` |
 | REQ-LOG-001 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-002 | 0013 | `packages/core/test/logging.test.ts` |
 | REQ-LOG-003 | 0013 | `packages/core/test/logging.test.ts` |

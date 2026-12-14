@@ -76,10 +76,10 @@ kept and every place it was found is recorded. Two roots answer two questions:
 
 ## RFC-0003: Ingest adapters
 
-Status: Accepted (2026-12-10, D7141-160) | Version: v1.6 | Size: 38172 chars |
+Status: Accepted (2026-12-10, D7141-160) | Version: v1.7 | Size: 40082 chars |
 Open questions: 6
 
-Requirements: REQ-ING-001 to 038; REQ-SEC-100 to 109
+Requirements: REQ-ING-001 to 040; REQ-SEC-100 to 109
 
 Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0012
 
