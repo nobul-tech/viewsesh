@@ -15,8 +15,9 @@ Versions:
   already named, and `[environment]` beside them for a requirement whose
   subject runs outside the test process, each with the test that proves
   it and the name that marks that test (RFC-0008 REQ-BLD-137 to 139, 200
-  to 203). Earlier changes to this RFC are RFC-0008's "Amendments to
-  RFC-0000".
+  to 203), and a retag keeps the requirement's ID (D65ce-064, recorded by
+  mission 65ce-28). Earlier changes to this RFC are RFC-0008's
+  "Amendments to RFC-0000".
 - v1.0 (2026-12-08): first version, accepted by the session commander
   (D7141-076).
 
@@ -86,6 +87,9 @@ environment for a stand-in (a plist's text, an injected runner, a
 temporary repository under the caller's variables) counts as an example
 test, since its stand-in can pass while the real job fails
 ([note 65ce-16](../docs/research/65ce-16-shipped-broken-harness.md)).
+Adding `[environment]` beside an Accepted requirement's tag keeps its ID,
+and the RFC's version entry lists each requirement retagged (D65ce-064,
+recorded by mission 65ce-28).
 
 A property test and an environment test each also prove `[example]`, and
 a row tagged `[property]` and `[environment]` needs one test of each

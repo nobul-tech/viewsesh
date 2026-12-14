@@ -2623,8 +2623,8 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 - `agents/prompts/compliance-verifier.md` (v0.0, mission 65ce-30): its RFC
   conformance step checks `[environment]` beside the tag where RFC-0000
   "Proof tags" asks for it.
-- REQ-BLD-202 and 203 (v0.1): the retagging and `dependsOn`, each with its
-  test row; queued as issues by mission 65ce-28.
+- REQ-BLD-202 and 203 (v0.1): the retagging (issue #178; a retag keeps
+  the ID, D65ce-064) and `dependsOn` (issue #179), each with its test row.
 
 - [RFC-0012](0012-search.md) (v0.1, D717a-005): update REQ-SRC-118, 173
   and 174 and its Test plan row from superseded REQ-BLD-065 to
