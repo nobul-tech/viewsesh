@@ -26,6 +26,13 @@ re-checked five delegate claims (section 10). RFC-0016's maintenance section
 did not exist yet when this note was written; section 8 is written so mission
 65ce-12 can take it over as requirements.
 
+v1.1 (2026-12-13), doc review c678-4-docrev-note: the work plan's queued
+count (28 at `8e6f07a`), where the 65ce decisions, plan and contract were
+read, the Wave 5F-6 drift as it stood at `8a736cd`, dated references in
+place of "this turn", the questions row of section 3.1, Beads' release age,
+Claude Code's second task-tool switch, and RFI 65ce-15-2's wording on
+D7141-073.
+
 ## 1. Summary
 
 The commander's questions (session 65ce, 2026-12-13, RFI 65ce-8-1), answered
@@ -68,18 +75,22 @@ in order:
 - Delegates read vendor documentation, engineering posts, READMEs and two
   2026 preprints in the chrome-devtools browser on 2026-12-13, with `gh api`
   for repository metadata, and wrote working notes now in the session
-  archive (`.scratch/session-00401494-29b9-4f51-a7ad-c2526cd165ce/`, not
-  tracked). Each claim there is marked verified or unverified; only verified
-  claims are stated as fact here.
+  archive (`.scratch/session-00401494-29b9-4f51-a7ad-c2526cd165ce/`
+  `worktree-scratch-archive/65ce-15-progress-tracking-research/` in the main
+  checkout, not tracked). Each claim there is marked verified or
+  unverified; only verified claims are stated as fact here.
 - Live reads of `nobul-tech/viewsesh` with `gh` on 2026-12-13: issues,
   labels, milestones, organisation issue types and fields, issue statuses.
   `gh project list` failed: the commander's token lacks `read:project`.
 - Repository reads at `8a736cd`: `docs/progress.md`, `docs/features.json`,
-  `docs/plans/`, `docs/decisions.md`, RFC-0015, `session-context`; the 65ce
-  work plan and coordination contract; note 65ce-9; mission 65ce-17's
-  progress-format requirements on its branch (REQ-PRC-080 to 083).
-- Web sources are listed at the end with the date read. Quotes are kept to
-  one; the rest is paraphrase.
+  `docs/plans/`, `docs/decisions.md`, RFC-0015, `session-context`; note
+  65ce-9; mission 65ce-17's progress-format requirements on its branch
+  (REQ-PRC-080 to 083).
+- Not yet on `main`: decisions D65ce-018 to 035 and the 65ce work plan
+  (`docs/plans/65ce-work-plan.md`) on mission 65ce-11's branch at `8e6f07a`,
+  and the 65ce coordination contract in the session archive.
+- Web sources are listed at the end with the date read. Quotes from web
+  sources are kept to one; the rest is paraphrase.
 
 ## 3. How viewsesh tracks work today
 
@@ -88,11 +99,11 @@ in order:
 | Kind | Where | Written by | Reaches other machines and harnesses |
 | --- | --- | --- | --- |
 | Done work | `docs/progress.md` Done lists (D7141-073, D65ce-016), git history, PR bodies | session commander, every prompt turn | Yes, through git |
-| Next and blocked | `docs/progress.md` Next and Blocked lists (16 lists in 8 entries); session work plans (the 65ce plan's Queued list has 22 items); handoffs; open issues (6) | session commander | The log and plan yes; handoffs no (below) |
+| Next and blocked | `docs/progress.md` Next and Blocked lists (16 lists in 8 entries); session work plans (the 65ce plan's Queued list has 28 items); handoffs; open issues (6) | session commander | The log and plan yes; handoffs no (below) |
 | Feature status | `docs/features.json` (116 features), checked by `npm run features:check` | the author of the change | Yes |
 | Multi-session plans | `docs/plans/` (one plan; REQ-PRC-022) | the responsible agent | Yes |
 | Decisions | `docs/decisions.md` (`D<sid4>-<nnn>`) | the session commander's record of the commander's words | Yes |
-| Questions for the commander | RFIs in research notes (section 9 of each) and in session messages; "Unresolved questions" in 15 RFCs | missions | Notes yes; messages only in transcripts |
+| Questions for the commander | RFI sections of research notes and session messages; "Unresolved questions" in 15 RFCs | missions | Notes yes; messages only in transcripts |
 | Dated triggers | prose in decisions, RFCs and the log (for example `lefthook` 2.2.4 from 2026-12-26) | anyone | Yes, but nothing reads the date |
 | Session handoffs | `.scratch/handoff-2026-12-10_7141-to-cursor.md` and `.scratch/session-27fe3bd6-.../handoff-717a-to-claude-code.md` in the main checkout | departing session commander | No: `.scratch/` is ignored and never leaves the Mac |
 
@@ -100,17 +111,17 @@ in order:
 
 - **One to-do in several places, drifting apart.** Wave 5F-6 (Electron
   Forge) appears in the 717a entry and as item 3 of the 65ce entry's Next
-  list, both gated "no earlier than `2027-01-07`"; D65ce-018 removed that
-  gate this turn, and only the work plan says so. Nothing ties the copies
-  together, so the newest entry is already stale.
+  list, both gated on `2027-01-07`. D65ce-018 removed that gate on
+  2026-12-13, but at `8a736cd` both entries still carry it. Nothing ties the
+  copies together, so the newest entry went stale the day it was written.
 - **Next lists are carried forward by copying.** The 65ce entry's Next list
   opens by citing handoff 717a section 3 "whose items 8 and 9 are done
   above": a to-do is done when a reader notices it is. With no ID, no check
   can tell an open item from a finished one.
 - **One hot file.** Every prompt turn edits the top of
-  `docs/progress.md` (D7141-073). With ten missions in parallel, this turn's
-  coordination contract lets only mission 65ce-11 edit it (section 4 of the
-  contract); every other mission reports through its AAR. The log has
+  `docs/progress.md` (D7141-073). With ten missions in parallel, the 65ce
+  coordination contract of 2026-12-13 lets only mission 65ce-11 edit it
+  (its section 4); every other mission reports through its AAR. The log has
   become a serialisation point.
 - **Carry-forward state on one machine.** Both handoffs that held open work
   live in untracked `.scratch/`, against the commander's rule that working
@@ -285,19 +296,20 @@ file per task, MCP server, effectively one maintainer) and git-bug
 adds a binary to every machine and harness, and the first two write their
 own blocks into `AGENTS.md` and harness files at `init`, which conflicts with
 generating `.claude/`, `.cursor/` and `.agents/` from `agents/`. Beads'
-current release is under the 30-day age rule (P13). If the commander wants
-to-dos in git rather than on GitHub, Backlog.md is the closest fit (plain
-Markdown, no server, no account), after a full tool evaluation and with
-`init` kept away from `AGENTS.md`.
+current release (v1.4.0, 2026-12-10) is younger than P13's 30 days. If the
+commander wants to-dos in git rather than on GitHub, Backlog.md is the
+closest fit (plain Markdown, no server, no account), after a full tool
+evaluation and with `init` kept away from `AGENTS.md`.
 
 ### 6.5 Harness task tools
 
 Claude Code's task tools are off by default on the current model (Opus 5.5)
-and need `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`; its shared task lists live in
-`~/.claude/tasks/`, and its agent teams share a task list only inside one
-lead session. Cursor's plans and Antigravity's artifacts stay on one machine
-unless copied into the repository. They are good scratch space inside a
-session and the wrong place for anything another session needs.
+and need `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` or `--allowedTools TaskCreate`;
+its shared task lists live in `~/.claude/tasks/`, and its agent teams share
+a task list only inside one lead session. Cursor's plans and Antigravity's
+artifacts stay on one machine unless copied into the repository. They are
+good scratch space inside a session and the wrong place for anything another
+session needs.
 
 ### 6.6 Tools-free practices
 
@@ -326,6 +338,7 @@ follow-ups and RFIs) that would be several extra PRs per turn by estimate,
 or a single editor again. C's to-dos are not evidence and need no
 attestation; the evidence (PRs, commits, plans, decisions) stays in git and
 cites the issue number.
+
 C is also already the accepted design: note 65ce-9's M4 and M11 (D65ce-030)
 open issues for maintenance and dated triggers, and `platforms.yml` and
 `harness-eval.yml` file theirs. GitHub is the repository host the project
@@ -431,13 +444,14 @@ ranges already reserved for those missions.
   yes, T1 to T5 and T7 in v0.0, T6 and T8 in v0.1, T9's review in v0.2,
   written by mission 65ce-12 into RFC-0016 or RFC-0015 and built test-first.
 - **RFI 65ce-15-2: May progress entries list Next and Blocked as issue
-  references instead of prose (T2)?** D7141-073 is your word ("what is next
-  and what is blocked"); T2 keeps both lists and changes only what a bullet
-  holds, but it changes `docs/AGENTS.md`'s row and REQ-PRC-021. Suggest:
-  yes, recorded as a decision amending D7141-073's content, not its timing.
+  references instead of prose (T2)?** D7141-073 records your order that
+  each entry says what is next and what is blocked; T2 keeps both lists
+  and changes only what a bullet holds, but it changes `docs/AGENTS.md`'s
+  row and REQ-PRC-021. Suggest: yes, recorded as a decision amending
+  D7141-073's content, not its timing.
 - **RFI 65ce-15-3: Create the milestones `v0.0`, `v0.1` and `v0.2` and
   backfill the queue now?** That means public issues for the 65ce entry's
-  sixteen Next items, the work plan's 22 queued items (merged where they
+  sixteen Next items, the work plan's 28 queued items (merged where they
   repeat), any RFI still open after this turn's answers, and an issue for
   each of the two plans. Outward-facing, so it waits for your
   order. Suggest: yes, one small mission after T1 is written, closing each
