@@ -214,6 +214,59 @@ test('REQ-HRN-061 REQ-HRN-026 REQ-HRN-287 logs source writes in observe and deni
   });
 });
 
+// The agent CLI 2.x sends its own tool names to .claude/settings.json hooks:
+// `write` (file_path, content) and `search_replace` (file_path, old_string,
+// new_string), per aitools reference/tool-ops-grok-build.md (b2eb-1, Grok
+// Build 2.0.15). Probe 65ce-17-d found both passed ungated in enforce.
+function grokCompatFile(cwd: string, tool: 'write' | 'search_replace', filePath: string): string {
+  const ti = tool === 'write' ? { file_path: filePath, content: 'export const x = 1;\n' } : { file_path: filePath, old_string: 'a', new_string: 'b' };
+  return j({ hook_event_name: 'PreToolUse', session_id: 'grok-1', cwd, tool_name: tool, tool_input: ti });
+}
+
+test('REQ-HRN-061 gates the agent CLI 2.x Claude-compat file tools write and search_replace: logged in observe, denied in enforce', (t) => {
+  const cases = (root: string): CaseSpec[] => [
+    ['grok write --via claude', ['--via', 'claude'], false, 'tools/demo/src/w.ts', grokCompatFile(root, 'write', path.join(root, 'tools/demo/src/w.ts'))],
+    [
+      'grok search_replace --via claude',
+      ['--via', 'claude'],
+      false,
+      'packages/core/src/s.ts',
+      grokCompatFile(root, 'search_replace', path.join(root, 'packages/core/src/s.ts')),
+    ],
+    ['grok write, no --via', [], false, 'apps/desktop/src/w2.ts', grokCompatFile(root, 'write', path.join(root, 'apps/desktop/src/w2.ts'))],
+    ['grok search_replace, no --via', [], false, 'tools/demo/src/s2.ts', grokCompatFile(root, 'search_replace', path.join(root, 'tools/demo/src/s2.ts'))],
+  ];
+
+  const obsRoot = makeRepo(t, { gateModes: modeJson('observe'), branch: 'feature/grok-obs' });
+  const obs = cases(obsRoot);
+  for (const [label, argv, , , stdin] of obs) assertAllowed(runMain(argv, stdin), `observe ${label}`);
+  const obsLog = readLog(obsRoot);
+  assert.equal(obsLog.length, obs.length, 'observe logs each write');
+  obs.forEach(([, , , rel], i) => assert.deepEqual([obsLog[i].mode, obsLog[i].decision, obsLog[i].path], ['observe', 'allow', rel]));
+
+  const enfRoot = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/grok-enf' });
+  const enf = cases(enfRoot);
+  for (const [label, argv, viaAgy, rel, stdin] of enf) assertDenied(runMain(argv, stdin), viaAgy, rel, `enforce ${label}`);
+  const enfLog = readLog(enfRoot);
+  assert.equal(enfLog.length, enf.length, 'enforce logs each deny');
+  enf.forEach(([, , , rel], i) => assert.deepEqual([enfLog[i].mode, enfLog[i].decision, enfLog[i].path], ['enforce', 'deny', rel]));
+});
+
+test('REQ-HRN-061 logs an unknown tool that names a source file as unknown-tool and allows it, and leaves read tools unlogged', (t) => {
+  const root = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/unknown-tool' });
+  const rel = 'tools/demo/src/u.ts';
+  const target = path.join(root, rel);
+  const unknown = j({ hook_event_name: 'PreToolUse', cwd: root, tool_name: 'apply_patch_v9', tool_input: { file_path: target, patch: 'x' } });
+  assertAllowed(runMain(['--via', 'claude'], unknown), 'unknown tool');
+  for (const tool of ['Read', 'Grep', 'Glob', 'read_file', 'grep', 'list_dir']) {
+    const read = j({ hook_event_name: 'PreToolUse', cwd: root, tool_name: tool, tool_input: { file_path: target, path: target, target_file: target } });
+    assertAllowed(runMain(['--via', 'claude'], read), `read tool ${tool}`);
+  }
+  const log = readLog(root);
+  assert.equal(log.length, 1, `only the unknown tool is logged; got ${j(log)}`);
+  assert.deepEqual([log[0].mode, log[0].decision, log[0].path, log[0].tool], ['enforce', 'unknown-tool', rel, 'apply_patch_v9']);
+});
+
 test('REQ-HRN-061 REQ-HRN-025 skips non-source files and exits silently when --via claude receives cursor_version', (t) => {
   const root = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/skip' });
   const nonSource = [
