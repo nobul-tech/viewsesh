@@ -454,10 +454,10 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.4 | Size: 72725 chars |
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.5 | Size: 86004 chars |
 Open questions: 3
 
-Requirements: REQ-PRC-001 to 027, 080 to 083
+Requirements: REQ-PRC-001 to 027, 080 to 083, 095 to 106
 
 Links out: 0000, 0004, 0005, 0007, 0008, 0014, 0016 | Linked by: 0005, 0016,
 0021
@@ -469,8 +469,8 @@ informal authority of [agentic development](agentic-development.md), which
 becomes non-authoritative reference material (D40ff-006). It covers pull request
 provenance and metadata, risk tiers with raised soft size thresholds,
 independent review and compliance verification gates, actionable failure
-conditions, oracle discipline, delegation, worktree isolation, progress logging
-and session handoff, while linking to
+conditions, oracle discipline, delegation, worktree isolation, progress logging,
+session handoff and the work queue of GitHub issues, while linking to
 [RFC-0005](../../rfcs/0005-agent-harness.md),
 [RFC-0007](../../rfcs/0007-agent-attestation.md),
 [RFC-0008](../../rfcs/0008-repository-build-release.md) and

@@ -24,7 +24,7 @@ Generated from `rfcs/` and repository test files.
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 142 | 204 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 38 | 14 |
-| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 31 | 14 | 17 |
+| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 40 | 14 | 26 |
 | [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 0 | 37 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
 
@@ -1020,12 +1020,21 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-018 | 0015 |
 | REQ-PRC-019 | 0015 |
 | REQ-PRC-020 | 0015 |
-| REQ-PRC-021 | 0015 |
-| REQ-PRC-022 | 0015 |
 | REQ-PRC-023 | 0015 |
 | REQ-PRC-024 | 0015 |
 | REQ-PRC-025 | 0015 |
-| REQ-PRC-027 | 0015 |
+| REQ-PRC-095 | 0015 |
+| REQ-PRC-096 | 0015 |
+| REQ-PRC-097 | 0015 |
+| REQ-PRC-098 | 0015 |
+| REQ-PRC-099 | 0015 |
+| REQ-PRC-100 | 0015 |
+| REQ-PRC-101 | 0015 |
+| REQ-PRC-102 | 0015 |
+| REQ-PRC-103 | 0015 |
+| REQ-PRC-104 | 0015 |
+| REQ-PRC-105 | 0015 |
+| REQ-PRC-106 | 0015 |
 | REQ-PRV-003 | 0002 |
 | REQ-PRV-004 | 0002 |
 | REQ-PRV-005 | 0002 |

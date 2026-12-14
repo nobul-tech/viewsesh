@@ -25,7 +25,7 @@ Versions:
   unmarked until the pull request that accepts this RFC marks it
   superseded by REQ-DLV-040. Rounds 3 and 4: v0.0 as the default target
   of every follow-up, the Anthropic API skill item (D65ce-024), RFC-0015
-  amendment renumbered v1.4, and a Requirements lead that marks the
+  amendment renumbered v1.5, and a Requirements lead that marks the
   due-date clauses (REQ-DLV-052, REQ-DLV-060's `Due:` issues, the
   maintenance due date) as contradicting D65ce-048 and pending removal
   in v1.3, tracked by issue #236. Round 6 (RFC-0000 "Proof tags", rule
@@ -824,7 +824,7 @@ Accepted rows stay frozen (D7141-041); a changed requirement gets a
 superseding row. Mission 65ce-12-1 makes the RFC amendments; the other
 items belong to the missions named.
 
-- [RFC-0015](0015-agentic-development.md) (v1.4): Design notes that
+- [RFC-0015](0015-agentic-development.md) (v1.5): Design notes that
   REQ-DLV-040 to 044 will replace REQ-PRC-018 together (D65ce-031); the
   pull request that accepts this RFC marks the row
   `Superseded by REQ-DLV-040 (v<n>)` with its old text and marks its Test
