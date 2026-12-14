@@ -1,6 +1,7 @@
 // `npm run ci:test-integrity`: RFC-0008 REQ-BLD-045 (passing test edits/removals),
 // REQ-BLD-046 (assertion-count drops), REQ-BLD-047 (added .only/.skip/todo).
-// The PR body is read through the shared parser in pr-body.ts (RFC-0016 REQ-DLV-010, 012).
+// The PR body is read through the shared parser in pr-body.ts (RFC-0016 REQ-DLV-010, 012); a listed file path or
+// full test name counts only with a reason of at least five characters that is no placeholder (RFC-0016 REQ-DLV-002).
 // Exit codes: 0 clean/help, 1 violations, 2 usage error, 3 git/internal error.
 
 import { spawnSync } from 'node:child_process';
@@ -8,12 +9,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { BODY_FILE_OPTIONS, bodyFileFromArgs, parsePrBody } from './pr-body.ts';
+import { BODY_FILE_OPTIONS, bodyFileFromArgs, entryReason, isReason, parsePrBody, testChangesEntries } from './pr-body.ts';
 import { parseTapTitle } from './red-first.ts';
 
 const USAGE =
   'Usage: node tools/ci/src/test-integrity.ts --base <ref> [--head <ref>] [--repo <dir>] [--body-file <path> | --pr-body-file <path>] [--event-file <path>] [-h|--help]\n' +
-  '--body-file and --pr-body-file have the same meaning; pass one.\n' +
+  '--body-file and --pr-body-file have the same meaning; together they must name the same file.\n' +
   'Exit codes: 0 clean/help, 1 violations, 2 usage error, 3 git/internal error.\n';
 const NO_TEST_CHANGES_RE = /^(?:none|n\/a|no test changes?)$/i;
 
@@ -128,7 +129,12 @@ function extractTestBlocks(src: string, clean: string): Map<string, string> {
   return blocks;
 }
 
-function runIntegrity(repo: string, base: string, headRef: string, declared: string): string[] {
+/** REQ-DLV-002: the `## Test changes` entries that may declare a flagged item; none when the section only says none or n/a. */
+function declaredEntries(body: string): string[] {
+  return extractTestChanges(body) === '' ? [] : testChangesEntries(parsePrBody(body));
+}
+
+function runIntegrity(repo: string, base: string, headRef: string, entries: readonly string[]): string[] {
   const baseSha = git(repo, ['rev-parse', '--verify', `${base}^{commit}`]).stdout.trim();
   const headSha = git(repo, ['rev-parse', '--verify', `${headRef}^{commit}`]).stdout.trim();
   const mergeBase = git(repo, ['merge-base', baseSha, headSha]).stdout.trim();
@@ -175,12 +181,22 @@ function runIntegrity(repo: string, base: string, headRef: string, declared: str
   const violations: string[] = [];
   const seen = new Set<string>();
   const add = (req: string, file: string, msg: string, testName?: string): void => {
-    const ok = declared.length > 0 && (declared.includes(file) || (testName !== undefined && testName.length > 0 && declared.includes(testName)));
-    const key = `${req}:${file}:${testName ?? ''}`;
-    if (!seen.has(key) && !ok) {
-      seen.add(key);
-      violations.push(`ci:test-integrity: ${req} ${file}: ${msg}`);
+    const names = testName !== undefined && testName.length > 0 ? [file, testName] : [file];
+    let unreasoned: string | undefined;
+    for (const entry of entries) {
+      const named = names.find((name) => entry.includes(name));
+      if (named === undefined) continue;
+      if (isReason(entryReason(entry, names))) return;
+      unreasoned ??= named;
     }
+    const key = `${req}:${file}:${testName ?? ''}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const missing =
+      unreasoned === undefined
+        ? ''
+        : `; ${unreasoned}: listed under "## Test changes" without a reason of at least five characters (REQ-DLV-002). Action: write "- ${unreasoned}: <reason>" under "## Test changes"`;
+    violations.push(`ci:test-integrity: ${req} ${file}: ${msg}${missing}`);
   };
 
   try {
@@ -273,7 +289,7 @@ export function main(argv: string[], cwd: string = process.cwd()): number {
   if (base.length === 0) return err2('--base <ref> is required');
   if (!fs.existsSync(repo) || !fs.statSync(repo).isDirectory()) return err2(`--repo ${repo} is not a directory`);
   try {
-    const violations = runIntegrity(repo, base, values.head ?? 'HEAD', extractTestChanges(prBody));
+    const violations = runIntegrity(repo, base, values.head ?? 'HEAD', declaredEntries(prBody));
     if (violations.length === 0) return 0;
     const fix = 'Remediation: revert the change, or list each intentional change and reason under "## Test changes" in the PR body.';
     process.stderr.write(`${violations.join('\n')}\n${fix}\n`);

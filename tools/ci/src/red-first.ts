@@ -8,11 +8,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { BODY_FILE_OPTIONS, bodyFileFromArgs, parsePrBody } from './pr-body.ts';
+import { BODY_FILE_OPTIONS, bodyFileFromArgs, entryReason, isReason, parsePrBody, testChangesEntries } from './pr-body.ts';
 
 const USAGE = `Usage: node tools/ci/src/red-first.ts --base <ref> [options]
   --base <ref>  base ref (required) | --head <ref>  head ref (default: HEAD) | --repo <dir>  repo dir (default: cwd)
-  --body-file <path> | --pr-body-file <path>  PR body markdown (same meaning; pass one) | --event-file <path>  GitHub event JSON (pull_request.body)
+  --body-file <path> | --pr-body-file <path>  PR body markdown (same meaning; together they must name the same file) | --event-file <path>  GitHub event JSON (pull_request.body)
   --summary-file <path>  summary output (else GITHUB_STEP_SUMMARY) | --comment-file <path>  PR comment output
   -h, --help  print this help | Exit codes: 0 pass, 1 violation, 2 usage, 3 git/internal error
 `;
@@ -44,8 +44,6 @@ const OPTIONS = {
 
 const TEST_FILE_RE = /\.test\.[cm]?[jt]sx?$/i;
 const CALL_RE = /\b(?:test|it)(?:\.(?:only|skip|todo))?\s*\(/g;
-const PLACEHOLDER_RE = /^(?:none|n\/a|na|tbd|todo|-+)$/i;
-const PUNCT = ' \t`\'"()[]:;,./—–-';
 
 const REGEX_KW = new Set(['return', 'throw', 'case', 'in', 'of', 'typeof', 'void', 'delete', 'await', 'yield', 'else']);
 
@@ -123,17 +121,12 @@ export function testChangesLines(body: string): string[] {
   return (parsePrBody(body).sections.get('Test changes') ?? []).map((line) => line.trim()).filter((line) => line !== '');
 }
 
-function checkExemption(section: string[], item: AddedTest): Exemption {
+/** REQ-DLV-002: an entry naming the test by ID, name or file exempts it only with a reason (pr-body.ts entryReason, isReason). */
+function checkExemption(entries: readonly string[], item: AddedTest): Exemption {
   let best: Exemption = 'none';
-  for (const raw of section) {
-    const line = raw.replace(/^(?:[-*+]|\d+[.)])\s+/, '').trim();
-    if (!line.includes(item.id) && !line.includes(item.name) && !line.includes(item.file)) continue;
-    const stripped = line.replaceAll(item.name, '').replaceAll(item.id, '').replaceAll(item.file, '');
-    let [a, b] = [0, stripped.length];
-    while (a < b && PUNCT.includes(stripped[a])) a++;
-    while (b > a && PUNCT.includes(stripped[b - 1])) b--;
-    const rest = stripped.slice(a, b);
-    if (rest.length >= 5 && !PLACEHOLDER_RE.test(rest)) return 'with-reason';
+  for (const entry of entries) {
+    if (!entry.includes(item.id) && !entry.includes(item.name) && !entry.includes(item.file)) continue;
+    if (isReason(entryReason(entry, [item.name, item.id, item.file]))) return 'with-reason';
     best = 'missing-reason';
   }
   return best;
@@ -367,7 +360,7 @@ export async function main(argv: string[], cwd: string = process.cwd(), env: Nod
   } finally {
     fs.rmSync(tempRoot, { recursive: true, force: true, maxRetries: 5 });
   }
-  const section = testChangesLines(body);
+  const section = testChangesEntries(parsePrBody(body));
   const getOutcome = (sha: string, item: AddedTest) => outcomes.get(sha)?.get(item.file)?.get(item.name) ?? 'missing';
   const rows = added.map((item) => evaluateRow(item, getOutcome(item.firstCommit, item), getOutcome(headSha, item), headSha, checkExemption(section, item)));
   const md =

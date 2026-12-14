@@ -1,13 +1,14 @@
 // `npm run ci:features-diff`: fails unless declared under "Test changes" when a PR removes a feature or changes
 // its `requirements` IDs or `tests` paths in `docs/features.json` (RFC-0008 REQ-BLD-048; D40ff-008).
-// The PR body is read through the shared parser in pr-body.ts (RFC-0016 REQ-DLV-010, 012).
+// The PR body is read through the shared parser in pr-body.ts (RFC-0016 REQ-DLV-010, 012); a listed ID counts only
+// with a reason of at least five characters that is no placeholder (RFC-0016 REQ-DLV-002).
 // Exit codes: 0 clean/help, 1 violation, 2 usage error, 3 git/JSON/I/O error.
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { BODY_FILE_OPTIONS, bodyFileFromArgs, parsePrBody } from './pr-body.ts';
+import { BODY_FILE_OPTIONS, bodyFileFromArgs, entryReason, isReason, parsePrBody, testChangesEntries } from './pr-body.ts';
 
 const FEATURES_PATH = 'docs/features.json';
 const USAGE = `Usage: node tools/ci/src/features-diff.ts --base <ref> [options]
@@ -16,7 +17,7 @@ Checks docs/features.json between --base and --head (RFC-0008 REQ-BLD-048).
   --head <ref>           Head git ref (default: HEAD)
   --repo <dir>           Git repository directory (default: cwd)
   --body-file <path>     File holding the pull request body Markdown
-  --pr-body-file <path>  Same as --body-file (pass one of the two)
+  --pr-body-file <path>  Same as --body-file (together they must name the same file)
   --event-file <path>    GitHub event JSON holding pull_request.body
   -h, --help             Print this help
 Exit codes: 0 clean/help, 1 violation, 2 usage error, 3 git/JSON/internal error.
@@ -85,6 +86,7 @@ export function extractTestChangesSection(prBody: string): string {
   return (parsePrBody(prBody).sections.get('Test changes') ?? []).join('\n');
 }
 
+/** True when `token` occurs in `section` as a whole token (no letter, digit, `_`, `/` or `-` on either side). */
 function hasToken(section: string, token: string): boolean {
   for (let from = 0; ; ) {
     const idx = section.indexOf(token, from);
@@ -137,22 +139,36 @@ export function main(argv: string[], cwd: string = process.cwd()): number {
   const baseMap = readFeaturesAt(repoDir, mbRes.stdout.trim());
   const headMap = readFeaturesAt(repoDir, headCommit);
   if (baseMap === null) return 0;
-  const section = extractTestChangesSection(readPrBody(cwd, bodyFile, eventFile));
+  const entries = testChangesEntries(parsePrBody(readPrBody(cwd, bodyFile, eventFile)));
+  const unreasoned: string[] = [];
+  const declared = (item: string): boolean => {
+    const naming = entries.filter((entry) => hasToken(entry, item));
+    if (naming.some((entry) => isReason(entryReason(entry, [item])))) return true;
+    if (naming.length > 0) unreasoned.push(item);
+    return false;
+  };
   const fileDeleted = headMap === null;
-  if (fileDeleted && hasToken(section, FEATURES_PATH)) return 0;
+  if (fileDeleted && declared(FEATURES_PATH)) return 0;
   const violations: Violation[] = fileDeleted ? [{ id: FEATURES_PATH, reason: 'file deleted' }] : [];
   for (const [id, baseFeat] of baseMap) {
-    if (hasToken(section, id)) continue;
     const headFeat = headMap?.get(id);
-    if (headFeat === undefined) violations.push({ id, reason: 'removed from docs/features.json' });
-    else {
-      if (!sameList(baseFeat.requirements, headFeat.requirements)) violations.push({ id, reason: 'requirements IDs changed' });
-      if (!sameList(baseFeat.tests, headFeat.tests)) violations.push({ id, reason: 'tests paths changed' });
-    }
+    const reasons =
+      headFeat === undefined
+        ? ['removed from docs/features.json']
+        : [
+            ...(sameList(baseFeat.requirements, headFeat.requirements) ? [] : ['requirements IDs changed']),
+            ...(sameList(baseFeat.tests, headFeat.tests) ? [] : ['tests paths changed']),
+          ];
+    if (reasons.length === 0 || declared(id)) continue;
+    for (const reason of reasons) violations.push({ id, reason });
   }
   if (violations.length === 0) return 0;
   process.stderr.write(`ci:features-diff: REQ-BLD-048 violation — undeclared ${FEATURES_PATH} change(s):\n`);
   for (const v of violations) process.stderr.write(`  - ${v.id}: ${v.reason}\n`);
+  for (const item of unreasoned) {
+    process.stderr.write(`  - ${item}: listed under "## Test changes" without a reason of at least five characters (REQ-DLV-002)\n`);
+    process.stderr.write(`    Action: write "- ${item}: <reason>" under "## Test changes"\n`);
+  }
   process.stderr.write(`Remediation: list each ID (or ${FEATURES_PATH} if deleted) under "## Test changes" in the PR body with a reason, or revert.\n`);
   return 1;
 }
