@@ -321,7 +321,7 @@ for (const [name, overview] of OVERVIEW_PASSES) {
   });
 }
 
-// REQ-PRC-083: the squash SHA from first-parent history.
+// REQ-PRC-083: the squash SHA from the history of HEAD.
 
 test('REQ-PRC-083 a SHA that is not a prefix of the squash commit fails naming the line, the pull request and the seven digits to write', async (t) => {
   const { checkProgress } = await load();
@@ -380,6 +380,40 @@ test('REQ-PRC-083 squash SHA once merged fails once an uncommitted edit changes 
   const { dir, sha, log, text } = mergedRepo(t);
   writeTree(dir, { [FILE]: `${log}Synthetic later turn, not committed yet.\n` });
   assertBullet(checkProgress(dir), 'REQ-PRC-083', bulletLine(log, text), 54, sha.slice(0, 7));
+});
+
+test('REQ-PRC-083 a branch that merged origin/main after a squash commit and then edits docs/progress.md fails on the stale bullet', async (t) => {
+  const { checkProgress } = await load();
+  const dir = fixtureRepo(t, { [FILE]: progressLog(['Synthetic setup work.']), 'README.md': '# Synthetic\n' });
+  git(dir, ['checkout', '-q', '-b', 'side']);
+  commit(dir, { 'src/side.txt': 's\n' }, 'feat: synthetic side work');
+  git(dir, ['checkout', '-q', 'main']);
+  const text = `${link(61)} (synth-61; squash SHA once merged): Added a synthetic option.`;
+  const log = progressLog(['Synthetic setup work.', text]);
+  const s61 = commit(dir, { [FILE]: log, 'src/m.txt': 'm\n' }, 'feat: synthetic option and its progress entry (#61)');
+  git(dir, ['update-ref', 'refs/remotes/origin/main', s61]);
+  git(dir, ['checkout', '-q', 'side']);
+  git(dir, ['merge', '-q', '--no-edit', '--no-verify', 'main']);
+  commit(dir, { [FILE]: `${log}Synthetic later turn on the side branch.\n` }, 'docs: synthetic progress on the side branch');
+  assertBullet(checkProgress(dir), 'REQ-PRC-083', bulletLine(log, text), 61, s61.slice(0, 7));
+});
+
+test('REQ-PRC-083 a branch that leaves docs/progress.md alone prints a notice for a stale bullet, fails nothing and exits 0', async (t) => {
+  const { checkProgress, runCli } = await load();
+  const { dir, sha, log, text } = mergedRepo(t);
+  commit(dir, { [FILE]: `${log}Synthetic later turn on main.\n` }, 'docs: synthetic progress for the next turn (#62)');
+  git(dir, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  git(dir, ['checkout', '-q', '-b', 'unrelated']);
+  commit(dir, { 'src/u.txt': 'u\n' }, 'feat: unrelated synthetic work');
+  const r = checkProgress(dir);
+  assert.deepEqual(findingsOf(r, 'REQ-PRC-083'), []);
+  const lineRe = new RegExp(`\\bline ${bulletLine(log, text)}\\b`);
+  assert.ok(
+    r.notices.some((n) => n.includes('REQ-PRC-083') && lineRe.test(n) && n.includes('#54') && n.includes(sha.slice(0, 7))),
+    `expected a REQ-PRC-083 notice naming the line, #54 and ${sha.slice(0, 7)}; got ${JSON.stringify(r.notices)}`,
+  );
+  const run = capture();
+  assert.equal(runCli(['--root', dir], run.io), 0);
 });
 
 test('REQ-PRC-083 a shallow clone prints a notice naming the requirement and runs REQ-PRC-080 to 082', async (t) => {
