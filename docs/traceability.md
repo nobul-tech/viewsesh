@@ -24,7 +24,7 @@ Generated from `rfcs/` and repository test files.
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 142 | 204 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 38 | 14 |
-| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 27 | 10 | 17 |
+| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 31 | 14 | 17 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
 
 ## Tested requirements
@@ -407,6 +407,10 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-008 | 0015 | `tools/ci/test/pr-size.test.ts` |
 | REQ-PRC-016 | 0015 | `packages/cli/test/cli-verify-blobs.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/verify-native-blobs.test.ts` |
 | REQ-PRC-026 | 0015 | `tools/md-lint/test/pr-review-check.test.ts` |
+| REQ-PRC-080 | 0015 | `tools/repo-check/test/progress.test.ts` |
+| REQ-PRC-081 | 0015 | `tools/repo-check/test/progress.test.ts` |
+| REQ-PRC-082 | 0015 | `tools/repo-check/test/progress.test.ts` |
+| REQ-PRC-083 | 0015 | `tools/repo-check/test/progress.test.ts` |
 | REQ-PRV-001 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-PRV-002 | 0002 | `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PRV-006 | 0002 | `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |

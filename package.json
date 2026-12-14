@@ -15,7 +15,7 @@
     "tools/*"
   ],
   "scripts": {
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners && npm run check:pins",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners && npm run check:pins && npm run check:progress",
     "smoke": "npm run typecheck && npm run test:unit",
     "lint": "node tools/repo-check/src/lint-format.ts lint",
     "format": "biome format --write",
@@ -35,6 +35,7 @@
     "check:readme-platforms": "node tools/repo-check/src/readme-platforms.ts",
     "check:codeowners": "node tools/repo-check/src/codeowners.ts",
     "check:pins": "node tools/repo-check/src/tool-pins.ts",
+    "check:progress": "node tools/repo-check/src/progress.ts",
     "attest": "node tools/agent-hooks/src/attest/cli.ts",
     "ci:fetch-tool": "node tools/ci/src/fetch-tool.ts",
     "ci:pin-bump": "node tools/ci/src/pin-bump.ts",
