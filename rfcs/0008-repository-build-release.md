@@ -60,8 +60,11 @@ Versions:
   what is named for the repository's root. Compliance review
   65ce-31-e-4: "Test isolation" and Design say the check finds added files
   only, as REQ-BLD-216 states, and name what stays outside it (issue
-  #300); code review 65ce-31-e-3's untested clauses of REQ-BLD-215 to 217
-  join "Still needed" (issue #301).
+  #300); the untested clauses of REQ-BLD-215 to 217 (code review
+  65ce-31-e-3, issue #301) and of RFC-0005 REQ-HRN-306 (issue #288) join
+  "Still needed". Doc review 65ce-31-e-2b, no requirement changed: what
+  stays outside the check includes files below the real `HOME`'s top level,
+  and the "Test isolation" lead points to Design for it.
 - v1.26 (2026-12-14, mission 65ce-12-1-rfc-0016, writer
   65ce-12-1-3-amend-0005-0008-0004; by pull request, D7141-056; no
   requirement changed, D7141-041): links
@@ -1017,13 +1020,14 @@ that uses them, so nothing committed fails a check.
 ### Test isolation
 
 A test run leaves the real `.git` and the real `HOME` as it found them, and
-`npm run check` ends by checking that the run added no file to them, nor to
-the other watched places (D65ce-043; E6 of note
+`npm run check` ends by checking them and the other watched places for
+files the run added (D65ce-043; E6 of note
 [65ce-16](../docs/research/65ce-16-shipped-broken-harness.md)). One module,
 loaded by the test scripts, isolates every suite, so no suite repeats the
 per-suite guards of pull requests #99 and #146. RFC-0005 REQ-HRN-306 and 307
 add the attestation-directory check to the same step (D65ce-051). Design,
-"Test isolation and the leak check", gives the watched places.
+"Test isolation and the leak check", gives the watched places and what the
+check leaves out.
 
 | ID | Requirement (EARS) |
 | --- | --- |
@@ -1847,12 +1851,14 @@ here and through RFC-0005 REQ-HRN-306. Apart from its own state file, the
 check deletes nothing.
 
 The check compares lists of paths, so it sees added files only. A file the
-run changed, and the names git writes in the common git directory
-(`config`, `index`, `HEAD`, `refs/`, `objects/` and the rest of the table's
-"Left out" list), stay outside it: a test that commits or sets git's
-configuration in the real repository passes the check, and only the
-module's isolation (REQ-BLD-211, 213) keeps them as they were. Detecting
-such changes, which other sessions also make during a run, is issue #300.
+run changed, a file added below the real `HOME`'s top level outside
+viewsesh's directories, and the names git writes in the common git
+directory (`config`, `index`, `HEAD`, `refs/`, `objects/` and the rest of
+the table's "Left out" list) stay outside it: a test that commits or sets
+git's configuration in the real repository passes the check, and only the
+module's isolation (REQ-BLD-211, 213) keeps those places as they were.
+Detecting such changes, which other sessions also make during a run, is
+issue #300.
 
 ### CI workflows
 
