@@ -22,18 +22,23 @@ Electron 45.6.2 and runs `./node_modules/.bin/electron-forge`; section
 c324-18-ff-electron: RFI 8097-2-1's answer qualified on signing and
 updates; RFIs 8097-2-2 and 8097-2-3 and the install-script policy checked
 against RFC-0008 v1.1; RFC-0001 v1.7's Forge wording.
+v1.2 (2026-12-14), mission 65ce-27-wave-5f-6-forge: section "D65ce-018
+install" records the repository install that D65ce-018 allowed, its
+resolved tree and advisory checks, and the first `npm run make` of the
+app with its fuse read-back.
 
 Status: approved by the commander on 2026-12-09 (D7141-069), with its
 `tar` override, at the version this record pins. Phase 2 test: test A, as
 v1.0 wrote it, run by mission 7141-40 on macOS arm64 on 2026-12-09, with
 three results against expectation, whose causes diagnostic runs found and
 v1.1 fixes; the v1.1 test has not run yet; test B not run; not run on
-Windows or Linux (section "Phase 2 result").
+Windows or Linux (section "Phase 2 result"). Installed in the repository
+on 2026-12-14 under D65ce-018 (section "D65ce-018 install").
 
 ## Summary
 
 | Field | Value |
-|-------|-------|
+| --- | --- |
 | Packages | `@electron-forge/cli`, `@electron-forge/plugin-vite`, `@electron-forge/plugin-fuses`, `@electron-forge/maker-zip`; installers on request: `@electron-forge/maker-dmg`, `@electron-forge/maker-squirrel`, `@electron-forge/maker-deb`, `@electron-forge/maker-rpm` (all 8.0.1) |
 | Role in viewsesh | Bundles main, preload and renderer with Vite and packages the app (RFC-0001 "Versions and patches": "Vite 8 through Electron Forge 8"); flips the release fuses and writes the ASAR integrity hash (REQ-SEC-014); produces the release artifacts the packaging test runs (REQ-CLI-008, REQ-SEC-019) |
 | Latest stable | 8.0.1, published 2026-09-29 (npm `latest`) |
@@ -130,7 +135,7 @@ is a static reading; `npm audit` needs an install and was not run
 (research 7141-4 section 6.3 has the 2026-12-08 lockfile figures):
 
 | Package and version | Reached through | Advisories affecting it | Fixed in (published) |
-|---------------------|-----------------|-------------------------|----------------------|
+| --- | --- | --- | --- |
 | `tar` 7.5.24 | `core-utils` > `@electron/rebuild` 4.2.1 > `node-gyp` 12.4.0 (`tar` ^7.5.4): every install | 22 published 2026-12-01..07 (21 high, 1 medium), for example GHSA-mpg7-vg3p-wc3m, GHSA-mhqm-9wj8-w7r4, GHSA-7c32-79xj-j3jp | 8.0.0 (2026-11-28); GHSA-7c32-79xj-j3jp needs 8.0.2 (2026-11-28) |
 | `glob` 7.2.3 | maker-squirrel > `electron-winstaller` > `@electron/asar` 3.4.1; maker-deb and maker-rpm > `electron-installer-common` 0.10.4 | GHSA-c6wh-w8c3-cv3g (medium, `glob <= 14.0.5`) | 14.0.6 (2026-11-12) |
 | `image-size` 0.7.5 | maker-dmg > `electron-installer-dmg` 5.0.1 > `appdmg` 0.6.6 | GHSA-w3rx-r6r6-pgpr (high, ICNS parser loop) | 2.0.3 (2026-09-14) |
@@ -296,7 +301,7 @@ deb; built-in notarization and Windows signing hooks"). The RFC changes
 only through the session commander.
 
 | Criterion | Electron Forge 8.0.1 | electron-builder 26.18.1 | Sources |
-|-----------|----------------------|--------------------------|---------|
+| --- | --- | --- | --- |
 | Official endorsement (principle 1) | Electron's tutorial and "We recommend using Electron Forge"; Electron org | Not named in Electron's packaging pages; electron-userland org | S8, S9; EB S3 |
 | Vite 8 | plugin-vite stable, targets Vite 8, under semver | No bundler integration; plain Vite builds wired by hand, or `electron-vite` (personal account, yellow) | S7; EB S9; 7141-4 6.4 |
 | Own advisories | none | GHSA-p2f4-r6v6-j797, GHSA-7g7r-gx96-252g (high, 2026-06-16); neither affects 26.18.x | S3, S4; EB S4 |
@@ -702,6 +707,87 @@ of its example (S21, S22); Electron 45.6.2's ASAR support for
 `postPackage` hook signature (S21). The first v1.1 run settles them: a
 renderer that does not load prints `phase2 FAIL`.
 
+## D65ce-018 install
+
+D65ce-018 (the commander, 2026-12-13: "make an exception approving the
+dependencies of the forge version we have pinned so we can ship the app
+whenever we want, not wait until next year") approves every package of the
+tree that Forge 8.0.1 resolves at install, at the exact versions the
+lockfile pins. Mission 65ce-27-wave-5f-6-forge installed it on 2026-12-14
+(UTC) on macOS arm64 (Node 26.15.0, npm 12.2.2), into `apps/desktop`'s
+devDependencies, with the `tar` override of "Install method":
+
+```sh
+npm install -w @viewsesh/desktop --save-dev --save-exact --ignore-scripts @electron-forge/cli@8.0.1 @electron-forge/plugin-vite@8.0.1 @electron-forge/plugin-fuses@8.0.1 @electron-forge/maker-zip@8.0.1 @electron/fuses@2.1.3
+npm install --ignore-scripts --min-release-age-exclude=tar --min-release-age-exclude=cross-spawn --min-release-age-exclude=minimatch
+```
+
+The repository's `min-release-age=30` stayed on (S26). Under it alone, npm
+resolved `cross-spawn` 7.0.6 (GHSA-ghv9-86vm-4v8m, critical;
+GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, high) and `minimatch` 11.0.8
+(GHSA-3924-r96c-gp9w, low, which holds 11.0.6 to 11.0.9), and could not
+resolve the `tar` override at all, so the age was lifted for those three
+names only. With the age lifted for the whole install instead, 14
+versions would have been under 30 days old; with the three exclusions,
+three are:
+
+| Package | Version | Published (UTC) | Age on 2026-12-14 |
+| --- | --- | --- | --- |
+| `tar` | 8.0.2 | 2026-11-28T06:01Z | 15 days |
+| `cross-spawn` | 7.1.2 | 2026-11-29T03:57Z | 14 days |
+| `minimatch` | 11.0.13 | 2026-12-12T22:12Z | 1 day |
+
+`minimatch` 11.0.13 is the newest release, which `--min-release-age-exclude`
+takes; 11.0.10 (2026-11-30) is the oldest one no advisory holds (S26).
+
+The install added 113 lockfile entries (103 names, 112 name-version pairs),
+besides `playwright` 1.65.0 and `playwright-core`, which the same pull
+request adds for mission 65ce-24. `.github/tool-pins.json` holds a
+version-scoped `approvedPackages` entry for 97 of the names, citing this
+record and D65ce-018 (RFC-0008 REQ-BLD-191); the other six
+(`@electron-forge/cli`, `maker-zip`, `plugin-fuses`, `plugin-vite`,
+`@electron/fuses` and `tar`) were already approved by name.
+`ci:dependency-gate` accepts the listed versions and no other version of
+those 97 packages younger than 30 days (REQ-BLD-190, 194); it passed
+against `origin/main` ("OK (npm: 115, pins: 0)").
+
+Checks of the resolved tree (S26):
+
+- GitHub Advisory Database, each new entry by name and exact version
+  (`gh api "/advisories?ecosystem=npm&affects=<name>@<version>"`,
+  2026-12-14T00:06Z): no advisory for any of the 112 name-version pairs.
+- `npm audit`: only the four low findings the base already had (`katex`
+  through `markdownlint-cli2`).
+- `npm audit signatures`, before `playwright` was added: "248 packages
+  have verified registry signatures", "63 packages have verified
+  attestations" (250 and 65 with `playwright` and `playwright-core`).
+- Install scripts: none ran (`--ignore-scripts`); `allowScripts` is
+  unchanged, since the Forge base set declares none ("Provenance").
+
+### First make
+
+`npm run make` (the root script runs `electron-forge make` in
+`apps/desktop`) built `apps/desktop/out/make/zip/darwin/arm64/viewsesh-darwin-arm64-0.0.0.zip`
+(119,181,895 bytes, SHA-256
+`4b8b4ddfd21900e7516a7c1da1f5a549c40bdc4189853dde515aed71eb840ec7`) with
+no signing configuration (S27):
+
+- `electron-fuses read`, on the packaged app and on the app inside the zip:
+  RunAsNode, EnableCookieEncryption, EnableNodeOptionsEnvironmentVariable,
+  EnableNodeCliInspectArguments, LoadBrowserProcessSpecificV8Snapshot and
+  GrantFileProtocolExtraPrivileges Disabled;
+  EnableEmbeddedAsarIntegrityValidation, OnlyLoadAppFromAsar and
+  WasmTrapHandlers Enabled, as RFC-0008 ("Design", "Builds") sets them.
+- `Info.plist`: `CFBundleIdentifier` `tech.nobul.viewsesh`, `CFBundleName`
+  and `CFBundleExecutable` `viewsesh`, and an `ElectronAsarIntegrity` entry
+  for `Resources/app.asar` (SHA256).
+- `app.asar` holds `/.vite/build/`, `/.vite/renderer/` and `package.json`
+  only; no `.ts`, `.DS_Store` or `._*` file is in the app or the zip.
+- `codesign --verify --deep`: "invalid Info.plist (plist or signature have
+  been modified)", as in Phase 2 item 2. The `postPackage` re-sign of test
+  A is not in the repository configuration yet; issue #168 tracks it,
+  target v0.1.
+
 ## Sources
 
 Accessed 2026-12-09 (UTC). Registry and API queries are read-only; the
@@ -803,3 +889,15 @@ Read by delegate c324-18-ff-electron on 2026-12-09, 03:00Z to 03:12Z:
   `npm view @electron/asar@4.3.1 dependencies`,
   `npm view @electron/asar@4.3.4 dependencies` and
   `npm view @electron/packager@20.3.0 dependencies`
+
+Run by mission 65ce-27-wave-5f-6-forge on 2026-12-14 (UTC), in its session
+scratch (not committed):
+
+- S26: the install above under npm 12.2.2; `npm audit` before and after
+  each exclusion; `npm audit signatures`; a script listing each lockfile
+  entry added or changed against `origin/main` with its npm `time` entry,
+  and one querying the GitHub Advisory Database for each name and version;
+  `npm view minimatch time`
+- S27: `npm run make`, then `electron-fuses read --app`, `codesign
+  --verify --deep --verbose=2`, `plutil -extract` and `asar list` on the
+  packaged app and on the app extracted from the zip with `ditto -x -k`
