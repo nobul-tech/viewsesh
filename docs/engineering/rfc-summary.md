@@ -105,10 +105,10 @@ harness.
 
 ## RFC-0004: Threat model
 
-Status: Accepted (2026-12-10, D7141-161) | Version: v1.24 | Size: 57541 chars |
+Status: Accepted (2026-12-10, D7141-161) | Version: v1.25 | Size: 59764 chars |
 Open questions: 1
 
-Requirements: REQ-SEC-150 to 156, 158 to 166
+Requirements: REQ-SEC-150 to 156, 158 to 166, 199
 
 Links out: 0001, 0002, 0003, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012,
 0013, 0014 | Linked by: 0005, 0008, 0010, 0011, 0012, 0013, 0014, 0015

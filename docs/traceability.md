@@ -521,7 +521,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-SEC-160 | 0004 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-SEC-161 | 0004 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-SEC-164 | 0004 | `tools/agent-hooks/test/credential-guard.test.ts` |
-| REQ-SEC-166 | 0004 | `tools/ci/test/dependency-gate.test.ts` |
+| REQ-SEC-199 | 0004 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-SEC-250 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-251 | 0009 | `packages/core/test/export.test.ts` |
 | REQ-SEC-252 | 0009 | `packages/core/test/export.test.ts` |
