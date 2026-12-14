@@ -178,7 +178,7 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     questions, and `[environment]` retags that keep their IDs. Mission
     65ce-28 records them in [decisions.md](decisions.md).
   - The commander locked the scope to the missions in flight, so new work
-    becomes issues: #172 to #179, #183 and #184 here, and
+    becomes issues: #172 to #179 and #183 to #188 here, and
     [nobul-tech/aitools#253](https://github.com/nobul-tech/aitools/issues/253)
     (machine-wide macOS metadata ignores) and
     [nobul-tech/aitools#254](https://github.com/nobul-tech/aitools/issues/254)
@@ -206,6 +206,11 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     [#168](https://github.com/nobul-tech/viewsesh/issues/168) (`v0.1`):
     `agents:sync` prunes directories holding only macOS metadata, and
     packaging re-signs the finished Apple silicon bundle.
+  - [#185](https://github.com/nobul-tech/viewsesh/issues/185) and
+    [#186](https://github.com/nobul-tech/viewsesh/issues/186) (`v0.1`): a
+    scheduled scan checks pinned versions for known advisories, and a
+    version-scoped `approvedPackages` entry must cite a decision already on
+    the merge base.
 - **Blocked:**
   - [#151](https://github.com/nobul-tech/viewsesh/issues/151): scheduled
     Claude Code evaluations wait for the commander's `claude auth login`.
@@ -230,6 +235,11 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - [#184](https://github.com/nobul-tech/viewsesh/issues/184) waits on PR
     #171 and mission 65ce-27's Forge PR: the remaining macOS-metadata skips,
     then F-BLD-184 `passing`.
+  - [#187](https://github.com/nobul-tech/viewsesh/issues/187) and
+    [#188](https://github.com/nobul-tech/viewsesh/issues/188) wait on
+    mission 65ce-27's Forge PR: live citations of the superseded
+    `REQ-SEC-166` and `REQ-BLD-130` move to their successors, and the
+    packaged app leaves out `.ts` files under `.vite/`.
   - Five `.gitignore` PRs in other nobul-tech repositories wait for the
     commander's review: nobul-ops#3, nobulai-tools#1, axit-web#1, aiauth#5
     and aitools-self-awareness#1.
