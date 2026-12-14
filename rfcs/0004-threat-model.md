@@ -10,10 +10,10 @@ Versions:
 
 - v1.25 (2026-12-14, mission 65ce-27-wave-5f-6-forge; by pull request,
   D7141-041, D7141-056; Session Commander grant (2026-12-14) under
-  D65ce-041 (recorded by mission 65ce-28)): D65ce-018 (the
-  commander: "make an exception approving the dependencies of the forge
-  version we have pinned so we can ship the app whenever we want, not wait
-  until next year"). REQ-SEC-199 supersedes REQ-SEC-166, adding the
+  D65ce-041): D65ce-018 (the commander: "make an exception approving the
+  dependencies of the forge version we have pinned so we can ship the app
+  whenever we want, not wait until next year"). REQ-SEC-199 supersedes
+  REQ-SEC-166, adding the
   version-scoped `approvedPackages` exception of RFC-0008 REQ-BLD-190 and
   keeping REQ-SEC-166's D40ff-008 failure action; T13 names the exception
   and maps REQ-SEC-199 and RFC-0008 REQ-BLD-190, 191 and 194 in place of

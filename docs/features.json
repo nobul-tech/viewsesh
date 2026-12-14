@@ -647,7 +647,7 @@
       "title": "Dependency gate: the record's Platforms section, the age of added and changed lockfile entries, toolchain pin changes (RFC-0008)",
       "requirements": ["REQ-BLD-081", "REQ-BLD-194", "REQ-BLD-131"],
       "status": "passing",
-      "note": "Implemented in tools/ci/src/dependency-gate.ts and wired in .github/workflows/pr.yml (PR #107, 655ddbf; PR #116, 9f495f6); all three requirements pass in tools/ci/test/dependency-gate.test.ts. REQ-BLD-194 (RFC-0008 v1.24, D65ce-018) supersedes REQ-BLD-130 with the version-scoped exception; the REQ-BLD-130 tests prove its unchanged part.",
+      "note": "Implemented in tools/ci/src/dependency-gate.ts and wired in .github/workflows/pr.yml (PR #107, 655ddbf; PR #116, 9f495f6); all three requirements pass in tools/ci/test/dependency-gate.test.ts. REQ-BLD-194 (RFC-0008 v1.25, D65ce-018) supersedes REQ-BLD-130 with the version-scoped exception; the REQ-BLD-130 tests prove its unchanged part.",
       "tests": ["tools/ci/test/dependency-gate.test.ts"]
     },
     {
@@ -713,11 +713,39 @@
       "tests": ["tools/ci/test/merge.test.ts", "tools/repo-check/test/workflows.test.ts"]
     },
     {
+      "id": "F-BLD-180",
+      "title": "macOS metadata files ignored by git, npm, CI, the fixture generators and the lint, format and test commands (RFC-0008, D65ce-036)",
+      "requirements": ["REQ-BLD-180", "REQ-BLD-181", "REQ-BLD-182", "REQ-BLD-183", "REQ-BLD-185"],
+      "status": "passing",
+      "note": "The product's folder ingest is RFC-0003's (D65ce-037); the repository-tool walkers are F-BLD-184.",
+      "tests": [
+        "tools/repo-check/test/macos-metadata.test.ts",
+        "tools/repo-check/test/integration/npm-pack-metadata.test.ts",
+        "tools/repo-check/test/integration/macos-metadata-commands.test.ts",
+        "fixtures/synthetic/generators/test/macos-metadata.test.ts"
+      ]
+    },
+    {
+      "id": "F-BLD-184",
+      "title": "Repository-tool directory walkers skip macOS metadata files (RFC-0008, D65ce-036)",
+      "requirements": ["REQ-BLD-184"],
+      "status": "failing",
+      "note": "Failing until the last two walkers skip metadata files with their REQ-BLD-184 tests (target v0.1, D717a-005): tools/repo-check/src/tool-pins.ts collectYamlFiles (mission 65ce-23, after 65ce-27's Forge PR merges, Session Commander ruling 2026-12-14) and tools/repo-check/src/workflows.ts workflowFiles (mission 65ce-24). Every other walker passes the tests listed here.",
+      "tests": [
+        "tools/repo-check/test/macos-metadata.test.ts",
+        "tools/md-lint/test/macos-metadata.test.ts",
+        "tools/trace/test/macos-metadata.test.ts",
+        "tools/ci/test/macos-metadata.test.ts",
+        "tools/agent-sync/test/macos-metadata.test.ts",
+        "tools/harness-eval/test/macos-metadata.test.ts"
+      ]
+    },
+    {
       "id": "F-BLD-190",
       "title": "Electron Forge packaging under D65ce-018: version-scoped age exceptions in ci:dependency-gate and approvedPackages, macOS metadata left out of the package, the packager's Vite entries exist (RFC-0008)",
       "requirements": ["REQ-BLD-190", "REQ-BLD-191", "REQ-BLD-192", "REQ-BLD-193"],
       "status": "passing",
-      "note": "RFC-0008 v1.24 (D65ce-018, D65ce-036): the gate, check:pins and apps/desktop/forge.config.ts pass all three listed suites; npm run make on macOS arm64 read back the configured fuses (electron-forge.md, \"D65ce-018 install\").",
+      "note": "RFC-0008 v1.25 (D65ce-018, D65ce-036): the gate, check:pins and apps/desktop/forge.config.ts pass all three listed suites; npm run make on macOS arm64 read back the configured fuses (electron-forge.md, \"D65ce-018 install\").",
       "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/repo-check/test/tool-pins.test.ts", "apps/desktop/test/forge-config.test.ts"]
     },
     {
@@ -1299,13 +1327,14 @@
         "REQ-ING-030",
         "REQ-ING-011"
       ],
-      "status": "failing",
-      "note": "PR #124 (7ebe96d) promoted it on example tests in the four adapter suites; re-audited under D65ce-005: REQ-ING-006, 008, 011, 026 and 028 are tagged [property] (rfcs/0003-ingest-adapters.md, proved by a property-based test over generated inputs per rfcs/TEMPLATE.md) and no such test exists on main at 5e8f179, so it stays failing until those property-based tests land (v0.1).",
+      "status": "passing",
+      "note": "Mission 65ce-25-1 (D65ce-005, D65ce-027): packages/core/test/ingest-record-properties.test.ts proves the [property] requirements REQ-ING-006, 008, 011, 026 and 028 by property tests over seeded generated JSON Lines files (all four adapters) and SQLite sets (cursor-cli 1.x and 2.x, antigravity), with JSON keys that hold `.`, `[`, `]`, `\\` or nothing and pairs that once shared a raw-number path; the four adapter suites prove its [example] requirements. Defects the tests exposed and #167 or this change fixed: user tables named sqlite plus a character were dropped; a rowid table whose CREATE text says WITHOUT ROWID was read in key order; parseJsonObjectBounded gave two numbers one raw-number path (keys are now escaped).",
       "tests": [
         "packages/core/test/claude-code-adapter.test.ts",
         "packages/core/test/codex-adapter.test.ts",
         "packages/core/test/antigravity-adapter.test.ts",
-        "packages/core/test/cursor-cli-adapter.test.ts"
+        "packages/core/test/cursor-cli-adapter.test.ts",
+        "packages/core/test/ingest-record-properties.test.ts"
       ]
     },
     {
@@ -1328,9 +1357,20 @@
         "REQ-ING-020",
         "REQ-ING-036"
       ],
-      "status": "failing",
-      "note": "PR #125 (b78ec80) wired REQ-ING-016/017; 15 of 15 requirements traced to example tests in the four adapter suites, router, verify-native-blobs and cli-verify-blobs; stays failing until REQ-ING-013 gets the property-based test its [property] tag requires (sessionId and agentId) and packages/core/test/conformance/adapters.test.ts (RFC-0003 conformance runner, REQ-ING-012) lands (v0.1).",
-      "tests": ["packages/core/test/conformance/adapters.test.ts"]
+      "status": "passing",
+      "note": "Mission 65ce-25-2: the RFC-0003 conformance runner (one test per adapter over every fixture case, identities checked against the standard-library Python oracle packages/core/test/oracles/transcript_identity.py and on a renamed copy) proves REQ-ING-012; ingest-identity-properties.test.ts proves REQ-ING-013 [property] over generated sessionId and agentId multisets (ties and UTF-8 byte order included) and checks REQ-ING-032; the other 13 [example] requirements are named by tests in the listed files (PR #125, b78ec80, wired REQ-ING-016/017).",
+      "tests": [
+        "packages/core/test/conformance/adapters.test.ts",
+        "packages/core/test/ingest-identity-properties.test.ts",
+        "packages/core/test/claude-code-adapter.test.ts",
+        "packages/core/test/cursor-cli-adapter.test.ts",
+        "packages/core/test/antigravity-adapter.test.ts",
+        "packages/core/test/codex-adapter.test.ts",
+        "packages/core/test/router.test.ts",
+        "packages/core/test/verify-native-blobs.test.ts",
+        "packages/cli/test/cli-verify-blobs.test.ts",
+        "fixtures/synthetic/generators/test/integration/oracle.test.ts"
+      ]
     },
     {
       "id": "F-ING-039",
@@ -2045,7 +2085,12 @@
         "REQ-HRN-209"
       ],
       "status": "failing",
-      "tests": ["tools/harness-eval/test/integration/live-probes.test.ts", "tools/agent-hooks/test/session-context.test.ts"]
+      "tests": [
+        "tools/harness-eval/test/integration/live-probes.test.ts",
+        "tools/agent-hooks/test/session-context.test.ts",
+        "tools/harness-eval/test/stream.test.ts",
+        "tools/harness-eval/test/live.test.ts"
+      ]
     },
     {
       "id": "F-HRN-220",
@@ -2078,7 +2123,9 @@
       "tests": [
         "tools/harness-eval/test/cases.test.ts",
         "tools/harness-eval/test/integration/behavioural-eval.test.ts",
-        "tools/repo-check/test/workflows.test.ts"
+        "tools/repo-check/test/workflows.test.ts",
+        "tools/harness-eval/test/stream.test.ts",
+        "tools/harness-eval/test/live.test.ts"
       ]
     },
     {

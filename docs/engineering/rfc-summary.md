@@ -81,7 +81,7 @@ Open questions: 6
 
 Requirements: REQ-ING-001 to 040; REQ-SEC-100 to 109
 
-Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0012
+Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0008, 0012
 
 An adapter turns one harness's files into the records of
 [RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md). viewsesh v0.1 ships
@@ -105,7 +105,7 @@ harness.
 
 ## RFC-0004: Threat model
 
-Status: Accepted (2026-12-10, D7141-161) | Version: v1.25 | Size: 59908 chars |
+Status: Accepted (2026-12-10, D7141-161) | Version: v1.25 | Size: 59878 chars |
 Open questions: 1
 
 Requirements: REQ-SEC-150 to 156, 158 to 166, 199
@@ -216,13 +216,13 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.24 | Size: 284283 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.25 | Size: 292284 chars |
 Open questions: 10
 
-Requirements: REQ-BLD-001 to 104, 110 to 139, 190 to 194
+Requirements: REQ-BLD-001 to 104, 110 to 139, 180 to 185, 190 to 194
 
-Links out: 0000, 0001, 0004, 0005, 0007, 0010, 0012, 0013, 0014 | Linked by:
-0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0021
+Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014 | Linked
+by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0021
 
 viewsesh is one git repository of npm workspaces (D7141-057): the core, the CLI,
 the desktop app and the repository tools, installed from one lockfile with one

@@ -214,6 +214,102 @@ test('REQ-HRN-061 REQ-HRN-026 REQ-HRN-287 logs source writes in observe and deni
   });
 });
 
+// The agent CLI 2.x sends its own tool names to .claude/settings.json hooks:
+// `write` (file_path, content) and `search_replace` (file_path, old_string,
+// new_string), per aitools reference/tool-ops-grok-build.md (b2eb-1, Grok
+// Build 2.0.15). Probe 65ce-17-d found both passed ungated in enforce.
+function grokCompatFile(cwd: string, tool: 'write' | 'search_replace', filePath: string): string {
+  const ti = tool === 'write' ? { file_path: filePath, content: 'export const x = 1;\n' } : { file_path: filePath, old_string: 'a', new_string: 'b' };
+  return j({ hook_event_name: 'PreToolUse', session_id: 'grok-1', cwd, tool_name: tool, tool_input: ti });
+}
+
+test('REQ-HRN-061 gates the agent CLI 2.x Claude-compat file tools write and search_replace: logged in observe, denied in enforce', (t) => {
+  const cases = (root: string): CaseSpec[] => [
+    ['grok write --via claude', ['--via', 'claude'], false, 'tools/demo/src/w.ts', grokCompatFile(root, 'write', path.join(root, 'tools/demo/src/w.ts'))],
+    [
+      'grok search_replace --via claude',
+      ['--via', 'claude'],
+      false,
+      'packages/core/src/s.ts',
+      grokCompatFile(root, 'search_replace', path.join(root, 'packages/core/src/s.ts')),
+    ],
+    ['grok write, no --via', [], false, 'apps/desktop/src/w2.ts', grokCompatFile(root, 'write', path.join(root, 'apps/desktop/src/w2.ts'))],
+    ['grok search_replace, no --via', [], false, 'tools/demo/src/s2.ts', grokCompatFile(root, 'search_replace', path.join(root, 'tools/demo/src/s2.ts'))],
+  ];
+
+  const obsRoot = makeRepo(t, { gateModes: modeJson('observe'), branch: 'feature/grok-obs' });
+  const obs = cases(obsRoot);
+  for (const [label, argv, , , stdin] of obs) assertAllowed(runMain(argv, stdin), `observe ${label}`);
+  const obsLog = readLog(obsRoot);
+  assert.equal(obsLog.length, obs.length, 'observe logs each write');
+  obs.forEach(([, , , rel], i) => {
+    assert.deepEqual([obsLog[i].mode, obsLog[i].decision, obsLog[i].path], ['observe', 'allow', rel]);
+  });
+
+  const enfRoot = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/grok-enf' });
+  const enf = cases(enfRoot);
+  for (const [label, argv, viaAgy, rel, stdin] of enf) assertDenied(runMain(argv, stdin), viaAgy, rel, `enforce ${label}`);
+  const enfLog = readLog(enfRoot);
+  assert.equal(enfLog.length, enf.length, 'enforce logs each deny');
+  enf.forEach(([, , , rel], i) => {
+    assert.deepEqual([enfLog[i].mode, enfLog[i].decision, enfLog[i].path], ['enforce', 'deny', rel]);
+  });
+});
+
+test('REQ-HRN-061 logs an unknown tool that names a source file as unknown-tool and allows it, and leaves read tools unlogged', (t) => {
+  const root = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/unknown-tool' });
+  const rel = 'tools/demo/src/u.ts';
+  const target = path.join(root, rel);
+  const unknown = j({ hook_event_name: 'PreToolUse', cwd: root, tool_name: 'apply_patch_v9', tool_input: { file_path: target, patch: 'x' } });
+  assertAllowed(runMain(['--via', 'claude'], unknown), 'unknown tool');
+  for (const tool of ['Read', 'Grep', 'Glob', 'read_file', 'grep', 'list_dir']) {
+    const read = j({ hook_event_name: 'PreToolUse', cwd: root, tool_name: tool, tool_input: { file_path: target, path: target, target_file: target } });
+    assertAllowed(runMain(['--via', 'claude'], read), `read tool ${tool}`);
+  }
+  const log = readLog(root);
+  assert.equal(log.length, 1, `only the unknown tool is logged; got ${j(log)}`);
+  assert.deepEqual([log[0].mode, log[0].decision, log[0].path, log[0].tool], ['enforce', 'unknown-tool', rel, 'apply_patch_v9']);
+});
+
+test('REQ-HRN-064 skips a write into another repository than the session working directory: no decision, nothing written to its .git', (t) => {
+  // Session Commander ruling (RFI 65ce-17-r3-1): a viewsesh session writes no state into another repository's .git.
+  const session = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/session' });
+  const foreignBare = makeRepo(t, { gateModes: null, branch: 'feature/foreign' });
+  const foreignEnf = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/foreign-enf' });
+  for (const foreign of [foreignBare, foreignEnf]) {
+    const target = path.join(foreign, 'tools/demo/src/f.ts');
+    assertAllowed(runMain(['--via', 'claude'], claudeFile(session, 'Write', target)), 'claude Write into another repository');
+    assertAllowed(
+      runMain(['--via', 'claude'], j({ hook_event_name: 'PreToolUse', cwd: session, tool_name: 'Bash', tool_input: { command: `echo x > ${target}` } })),
+      'redirect',
+    );
+    assertAllowed(runMain(['--via', 'agy'], agyFile(session, 'write_file', target)), 'agy write_file into another repository');
+    assert.equal(fs.existsSync(logFilePath(foreign)), false, 'no log in the other repository');
+  }
+  assert.equal(fs.existsSync(logFilePath(session)), false, 'no log in the session repository either');
+  const own = path.join(session, 'tools/demo/src/own.ts');
+  assertDenied(runMain(['--via', 'claude'], claudeFile(session, 'Write', own)), false, 'tools/demo/src/own.ts', 'own repository still enforced');
+});
+
+test('REQ-HRN-044 an unknown tool name outside the safe set is logged as unknown, never verbatim', (t) => {
+  const root = makeRepo(t, { gateModes: modeJson('observe'), branch: 'feature/unknown-name' });
+  const target = path.join(root, 'tools/demo/src/n.ts');
+  for (const name of [`x ${PLANTED_EMAIL}`, `${PLANTED_MAC_HOME}/tool`, 'a'.repeat(65)]) {
+    const payload = j({ hook_event_name: 'PreToolUse', cwd: root, tool_name: name, tool_input: { file_path: target } });
+    assertAllowed(runMain(['--via', 'claude'], payload), 'unsafe unknown tool name');
+  }
+  const raw = fs.readFileSync(logFilePath(root), 'utf8');
+  for (const leak of [PLANTED_EMAIL, PLANTED_MAC_HOME, 'a'.repeat(65)]) assert.equal(raw.includes(leak), false, `log must not hold ${leak}`);
+  assert.deepEqual(
+    readLog(root).map((e) => [e.decision, e.tool]),
+    [
+      ['unknown-tool', 'unknown'],
+      ['unknown-tool', 'unknown'],
+      ['unknown-tool', 'unknown'],
+    ],
+  );
+});
+
 test('REQ-HRN-061 REQ-HRN-025 skips non-source files and exits silently when --via claude receives cursor_version', (t) => {
   const root = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/skip' });
   const nonSource = [
@@ -518,4 +614,152 @@ test('REQ-HRN-061 REQ-HRN-287 ignores inherited GIT_* env vars including mixed-c
       else process.env[k] = v;
     }
   }
+});
+
+// Cross-checkout writes: a session whose cwd is one checkout writes a source file that another
+// checkout of the same repository holds (a mission worktree under the main checkout's
+// .scratch/worktrees/, or one beside it). The hook judges the write in the checkout that holds
+// the written file: its root, merge base, mode, tests, bypass file and git dir.
+
+const WT_SRC = 'tools/demo/src/app.ts';
+type CrossCase = [label: string, argv: string[], viaAgy: boolean, stdin: string];
+const posix = (p: string): string => p.split(path.sep).join('/');
+
+function makeMainWithWorktree(
+  t: { after: (fn: () => void) => void },
+  opts: { baseGate: string; mainGate?: string; layout?: 'inside' | 'beside' },
+): { mainRoot: string; wtRoot: string } {
+  const mainRoot = makeRepo(t, { gateModes: opts.baseGate, files: { '.gitignore': '.scratch/\n' } });
+  let wtRoot = path.join(mainRoot, '.scratch', 'worktrees', 'm1');
+  if (opts.layout === 'beside') {
+    const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-tf-wt-')));
+    t.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+    wtRoot = path.join(parent, 'm1');
+  }
+  fs.mkdirSync(path.dirname(wtRoot), { recursive: true });
+  git(mainRoot, ['worktree', 'add', '-b', 'feature/m1', wtRoot]);
+  if (opts.mainGate !== undefined) {
+    writeRel(mainRoot, 'agents/gate-modes.json', opts.mainGate);
+    git(mainRoot, ['commit', '-am', 'chore: move the main checkout gate']);
+    git(mainRoot, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  }
+  return { mainRoot, wtRoot };
+}
+
+// Payloads with `cwd` set to one checkout and a target in `targetRoot`. `all` adds Edit,
+// agent CLI 2.x, absolute shell paths, `cp` and `git -C <dir> restore` to the core set.
+function crossCases(cwd: string, targetRoot: string, srcRel: string, all = true): CrossCase[] {
+  const full = path.join(targetRoot, ...srcRel.split('/'));
+  const rel = posix(path.relative(cwd, full));
+  const cases: CrossCase[] = [
+    ['claude Write', ['--via', 'claude'], false, claudeFile(cwd, 'Write', full)],
+    ['cursor Write', ['--via', 'cursor'], false, cursorWrite(cwd, full)],
+    ['agy write_file', ['--via', 'agy'], true, agyFile(cwd, 'write_file', full)],
+  ];
+  const cmds = [`echo x > ${rel}`];
+  if (all) {
+    cases.push(['claude Edit', ['--via', 'claude'], false, claudeFile(cwd, 'Edit', full)], ['cli2 write_file', [], false, cli2File(cwd, 'write_file', full)]);
+    cmds.push(`echo x > ${posix(full)}`, `cp README.md ${rel}`, `git -C ${posix(path.relative(cwd, targetRoot))} restore ${srcRel}`);
+  }
+  for (const cmd of cmds) {
+    for (const [label, argv, viaAgy, stdin] of shellPayloads(cwd, cmd)) cases.push([`${label}: ${cmd}`, argv, viaAgy, stdin]);
+  }
+  return cases;
+}
+
+test('REQ-HRN-061 REQ-HRN-062 REQ-HRN-064 denies in enforce a source write from the main checkout into a linked worktree and logs it in the worktree git dir', (t) => {
+  for (const layout of ['inside', 'beside'] as const) {
+    const { mainRoot, wtRoot } = makeMainWithWorktree(t, { baseGate: modeJson('enforce'), layout });
+    // A requirement-named test on the main checkout's disk belongs to another checkout.
+    writeRel(mainRoot, 'tools/demo/test/main-only.test.ts', "test('REQ-HRN-061 main checkout only', () => {});\n");
+    const cases = crossCases(mainRoot, wtRoot, WT_SRC, layout === 'inside');
+    for (const [label, argv, viaAgy, stdin] of cases) assertDenied(runMain(argv, stdin), viaAgy, WT_SRC, `${layout} ${label}`);
+    const wtLog = readLog(wtRoot);
+    assert.equal(wtLog.length, cases.length, `${layout}: one worktree log line per write`);
+    for (const e of wtLog) assert.deepEqual([e.mode, e.decision, e.branch, e.path, e.bypassReason], ['enforce', 'deny', 'feature/m1', WT_SRC, null]);
+    assert.equal(readLog(mainRoot).length, 0, `${layout}: the main checkout git dir gets no log line`);
+  }
+});
+
+test('REQ-HRN-061 REQ-HRN-064 denies in enforce a source write from a linked worktree into the main checkout and logs it in the main git dir', (t) => {
+  for (const layout of ['inside', 'beside'] as const) {
+    const { mainRoot, wtRoot } = makeMainWithWorktree(t, { baseGate: modeJson('enforce'), layout });
+    // The worktree branch's requirement-named test opens only the worktree's own workspace.
+    writeRel(wtRoot, 'tools/demo/test/app.test.ts', "test('REQ-HRN-061 worktree only', () => {});\n");
+    git(wtRoot, ['add', 'tools/demo/test/app.test.ts']);
+    git(wtRoot, ['commit', '-m', 'test: add REQ-HRN-061 in the worktree']);
+    const cases = crossCases(wtRoot, mainRoot, WT_SRC, layout === 'inside');
+    for (const [label, argv, viaAgy, stdin] of cases) assertDenied(runMain(argv, stdin), viaAgy, WT_SRC, `${layout} ${label}`);
+    const mainLog = readLog(mainRoot);
+    assert.equal(mainLog.length, cases.length, `${layout}: one main log line per write`);
+    for (const e of mainLog) assert.deepEqual([e.mode, e.decision, e.branch, e.path, e.bypassReason], ['enforce', 'deny', 'main', WT_SRC, null]);
+    assert.equal(readLog(wtRoot).length, 0, `${layout}: the worktree git dir gets no log line`);
+  }
+});
+
+test('REQ-HRN-061 allows a source write from the main checkout into a linked worktree whose branch has a requirement-named test committed, staged or on disk', (t) => {
+  const testRel = 'tools/demo/test/app.test.ts';
+  const body = "test('REQ-HRN-061 worktree test', () => {});\n";
+  const scenarios: Array<[string, (wt: string) => void]> = [
+    [
+      'committed',
+      (wt) => {
+        writeRel(wt, testRel, body);
+        git(wt, ['add', testRel]);
+        git(wt, ['commit', '-m', 'test: add REQ-HRN-061 in the worktree']);
+      },
+    ],
+    [
+      'staged',
+      (wt) => {
+        writeRel(wt, testRel, body);
+        git(wt, ['add', testRel]);
+      },
+    ],
+    ['on disk', (wt) => writeRel(wt, testRel, body)],
+  ];
+  for (const [name, setup] of scenarios) {
+    const { mainRoot, wtRoot } = makeMainWithWorktree(t, { baseGate: modeJson('enforce') });
+    setup(wtRoot);
+    for (const [label, argv, , stdin] of crossCases(mainRoot, wtRoot, WT_SRC, name === 'committed')) assertAllowed(runMain(argv, stdin), `${name} ${label}`);
+    assert.equal(readLog(wtRoot).length, 0, `${name}: an unlocked write writes no worktree log line`);
+    assert.equal(readLog(mainRoot).length, 0, `${name}: an unlocked write writes no main log line`);
+  }
+});
+
+test('REQ-HRN-062 takes the mode for a write into a linked worktree from the worktree merge base, not from the main checkout HEAD', (t) => {
+  const enf = makeMainWithWorktree(t, { baseGate: modeJson('enforce'), mainGate: modeJson('observe') });
+  const enfCases = crossCases(enf.mainRoot, enf.wtRoot, WT_SRC, false);
+  for (const [label, argv, viaAgy, stdin] of enfCases) assertDenied(runMain(argv, stdin), viaAgy, WT_SRC, `worktree enforce, main observe: ${label}`);
+  const enfLog = readLog(enf.wtRoot);
+  assert.equal(enfLog.length, enfCases.length);
+  for (const e of enfLog) assert.deepEqual([e.mode, e.decision, e.branch, e.path], ['enforce', 'deny', 'feature/m1', WT_SRC]);
+  assert.equal(readLog(enf.mainRoot).length, 0);
+
+  const obs = makeMainWithWorktree(t, { baseGate: modeJson('observe'), mainGate: modeJson('enforce') });
+  const obsCases = crossCases(obs.mainRoot, obs.wtRoot, WT_SRC, false);
+  for (const [label, argv, , stdin] of obsCases) assertAllowed(runMain(argv, stdin), `worktree observe, main enforce: ${label}`);
+  const obsLog = readLog(obs.wtRoot);
+  assert.equal(obsLog.length, obsCases.length, 'each observed write logs one worktree line');
+  for (const e of obsLog) assert.deepEqual([e.mode, e.decision, e.branch, e.path], ['observe', 'allow', 'feature/m1', WT_SRC]);
+  assertDenied(runMain(['--via', 'claude'], claudeFile(obs.mainRoot, 'Write', path.join(obs.mainRoot, WT_SRC))), false, WT_SRC, 'main checkout own write');
+  const mainLog = readLog(obs.mainRoot);
+  assert.equal(mainLog.length, 1, 'only the main checkout own write logs in the main git dir');
+  assert.deepEqual([mainLog[0].mode, mainLog[0].decision, mainLog[0].branch], ['enforce', 'deny', 'main']);
+});
+
+test('REQ-HRN-063 reads .test-first-bypass from the root of the linked worktree that holds the written file, not from the main checkout', (t) => {
+  const { mainRoot, wtRoot } = makeMainWithWorktree(t, { baseGate: modeJson('enforce') });
+  writeRel(mainRoot, '.test-first-bypass', '**/app.ts -- main checkout entry\n');
+  const cases = crossCases(mainRoot, wtRoot, WT_SRC, false);
+  for (const [label, argv, viaAgy, stdin] of cases) assertDenied(runMain(argv, stdin), viaAgy, WT_SRC, `main checkout bypass only: ${label}`);
+
+  writeRel(wtRoot, '.test-first-bypass', 'tools/demo/src/*.ts -- worktree refactor\n');
+  for (const [label, argv, , stdin] of cases) assertAllowed(runMain(argv, stdin), `worktree bypass: ${label}`);
+
+  const log = readLog(wtRoot);
+  assert.equal(log.length, 2 * cases.length);
+  for (const e of log.slice(0, cases.length)) assert.deepEqual([e.decision, e.bypassReason, e.path], ['deny', null, WT_SRC]);
+  for (const e of log.slice(cases.length)) assert.deepEqual([e.decision, e.bypassReason, e.path], ['bypass', 'worktree refactor', WT_SRC]);
+  assert.equal(readLog(mainRoot).length, 0, 'the main checkout git dir gets no log line');
 });
