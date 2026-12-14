@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { type AgyHookResult, agyAllow, agyDeny, cleanGitEnv, findRepoRoot, gitDir, parseJsonObject, sanitizeErrorMessage } from './agy-hook.ts';
+import { type AgyHookResult, agyAllow, agyDeny, cleanGitEnv, findRepoRoot, gitCommonDir, gitDir, parseJsonObject, sanitizeErrorMessage } from './agy-hook.ts';
 
 type GateMode = 'observe' | 'enforce';
 type Harness = 'agy' | 'claude' | 'cursor';
@@ -259,6 +259,21 @@ function targetFromCommand(command: string, base: string): ShellTarget | null {
   return null;
 }
 
+/** True when `a` and `b` belong to one repository: the same git common dir, which a repository shares with its worktrees. */
+function sameRepository(a: string, b: string): boolean {
+  const real = (dir: string): string | null => {
+    const common = gitCommonDir(dir);
+    if (common === null) return null;
+    try {
+      return fs.realpathSync(path.resolve(dir, common));
+    } catch {
+      return null;
+    }
+  };
+  const [ca, cb] = [real(a), real(b)];
+  return ca !== null && ca === cb;
+}
+
 function parseVia(argv: string[]): Harness | null {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -288,6 +303,8 @@ export function runTestFirst(stdin: string, env: Record<string, string | undefin
       isShell || isFile || (!isRead && toolName !== '') ? (isShell ? targetFromCommand(rawArg, base) : firstSource([rawArg], base, toolName)) : null;
     if (target === null) return agyAllow();
     const { relPath, workspace, pattern: toolLabel, root } = target;
+    // A write into another repository than the session's is left alone, so its .git stays untouched (RFI 65ce-17-r3-1).
+    if (!sameRepository(base, root)) return agyAllow();
 
     const mergeBase = mergeBaseWithOriginMain(root);
     if (!isShell && !isFile) {
