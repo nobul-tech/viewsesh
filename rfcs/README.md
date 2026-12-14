@@ -62,6 +62,7 @@ the mission it names, or marks it unassigned:
 | `REQ-HRN-070` to `079` | 0005 (unassigned; no 65ce mission owns it) |
 | `REQ-HRN-080` to `099` | 0005 (PR hooks and `pr-ship`, mission 65ce-12) |
 | `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, mission 65ce-13) |
+| `REQ-HRN-300` to `309` | 0005 (attestation leaks, mission 65ce-22) |
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
 | `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation; carved from 0005's range; `200` to `249` full) |
 | `REQ-HRN-153` to `169` | 0014 (harness amendments, mission 65ce-13) |
@@ -74,6 +75,7 @@ the mission it names, or marks it unassigned:
 | `REQ-PRC-001` and up | 0015 (agentic development process; the area is declared there) |
 | `REQ-PRC-028` to `079` | 0015 (change delivery and M1, mission 65ce-12) |
 | `REQ-PRC-080` to `089` | 0015 (gate enforcement and the progress-format check, mission 65ce-17) |
+| `REQ-PRC-090` to `094` | 0015 (attestation leaks, mission 65ce-22) |
 | `REQ-DLV-001` and up | 0016 (change-delivery lifecycle; the area is declared there) |
 | `REQ-HEN-001` and up | 0017 (harness engineering template; the area is declared there) |
 | `REQ-HCC-001` and up | 0018 (Claude Code harness; the area is declared there) |
