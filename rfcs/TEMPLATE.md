@@ -20,11 +20,10 @@ The problem, with evidence. Link the decisions it builds on
 EARS patterns and area codes: [RFC-0000](0000-rfc-process.md#requirements).
 
 Each requirement states, where applicable: invariants, what must not happen,
-edge cases, tie-breaking and error handling. Tag it `[property]` (proved by
-a property-based test over generated inputs) or `[example]` (proved by
-named example cases), and add `[environment]` beside that tag when its
-subject runs outside the test process, proved by a test that runs it where
-it really runs ([proof tags](0000-rfc-process.md#proof-tags)).
+edge cases, tie-breaking and error handling. Tag it `[example]` or
+`[property]`, and add `[environment]` beside that tag when its subject runs
+outside the test process; each tag names the kind of test that proves it
+([RFC-0000, "Proof tags"](0000-rfc-process.md#proof-tags)).
 
 | ID | Requirement (EARS) |
 | --- | --- |

@@ -12,12 +12,12 @@ Versions:
   suggested, decision"; recorded by mission 65ce-28) and
   [note 65ce-16](../docs/research/65ce-16-shipped-broken-harness.md), E2.
   Adds "Proof tags": the `[example]` and `[property]` tags the template
-  already named, and `[environment]` beside them for a requirement whose
+  already named and `[environment]` beside them for a requirement whose
   subject runs outside the test process, each with the test that proves
-  it and the name that marks that test (RFC-0008 REQ-BLD-137 to 139, 200
-  to 203), and a retag keeps the requirement's ID (D65ce-064, recorded by
-  mission 65ce-28). Earlier changes to this RFC are RFC-0008's
-  "Amendments to RFC-0000".
+  it and that test's name (RFC-0008 REQ-BLD-137 to 139, 200 to 202). A
+  retag keeps the requirement's ID (D65ce-064, recorded by mission
+  65ce-28). Earlier changes to this RFC are RFC-0008's "Amendments to
+  RFC-0000". Doc review 65ce-29-A-docrev: wording only.
 - v1.0 (2026-12-08): first version, accepted by the session commander
   (D7141-076).
 
@@ -70,8 +70,8 @@ one is marked superseded. Reserved ID ranges are listed in
 
 ## Proof tags
 
-Each requirement row ends with the tags that name the test proving it
-([template](TEMPLATE.md#requirements)). A test states its kind after its
+Each requirement row ends with the tags that name the kind of test proving
+it ([template](TEMPLATE.md#requirements)). A test states its kind after its
 leading requirement IDs (RFC-0008 REQ-BLD-137, 200):
 
 | Tag | Proved by | Test name |
@@ -95,7 +95,7 @@ A property test and an environment test each also prove `[example]`, and
 a row tagged `[property]` and `[environment]` needs one test of each
 kind. A feature stays `passing` only while every requirement it lists has
 those tests in the files the feature lists, which `npm run features:check`
-proves (RFC-0008 REQ-BLD-138, 139, 201; P8).
+checks (RFC-0008 REQ-BLD-138, 139, 201; P8).
 
 ## Traceability
 

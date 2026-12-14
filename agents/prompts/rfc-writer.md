@@ -11,6 +11,8 @@ Markdown file (`AGENTS.md`, `CLAUDE.md`, `docs/decisions.md`,
 complies with [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions,
 design principles, D7141-125 and D40ff-008 on the first pass (D40ff-010).
 
+v1.2 (2026-12-14, mission 65ce-29-environment-proof-tag): the EARS step
+names `[environment]` beside the proof tag (RFC-0000 v1.1, "Proof tags").
 v1.1 (2026-12-13): always-loaded target raised to 36,000 characters
 (`REQ-HRN-289`, D65ce-011).
 v1.0 (2026-12-10): initial saved prompt (D40ff-010).

@@ -39,7 +39,10 @@ Versions:
   failure action (D40ff-008). RFC-0000 v1.1 defines the tag ("Proof
   tags"); this version updates "Test-first gates", "Amendments to
   RFC-0000", "Script contract", "Changes other documents need",
-  "Alternatives" and "Test plan".
+  "Alternatives" and "Test plan". Doc review 65ce-29-A-docrev, no
+  requirement changed: the proof-tag bullet of "Amendments to RFC-0000"
+  links RFC-0000's "Proof tags" instead of restating it, and four
+  sentences of the touched sections read more plainly.
 - v1.23 (2026-12-13, mission 65ce-18-features-proof-check; by pull
   request, D7141-056): D65ce-027 (commander, RFI 65ce-8-2: "shouldnt we
   have a test to prove as its rfc tags it?"). Adds REQ-BLD-137 (a test
@@ -1077,16 +1080,12 @@ RFC-0000 is read with these changes:
   does not mark superseded has a passing test. This replaces RFC-0000's
   "fails when an accepted requirement has no test" and the Implemented
   meaning in its lifecycle table, "Every requirement has a passing test".
-- **Proof tags.** A requirement's `[property]` or `[example]` tag
-  ([template](TEMPLATE.md#requirements)) names the kind of test that
-  proves it, and a test declares its kind in its name: `property:` after
-  the leading requirement IDs marks a property test, and any other name an
-  example test (REQ-BLD-137; Design, "Script contract"). A feature is
-  `passing` only while each requirement it lists has a test of its tag's
-  kind in the files the feature lists (REQ-BLD-138, 139; D65ce-027, P8).
-  This adds to RFC-0000's "Test names start with the requirement ID they
-  prove". RFC-0000 v1.1 now holds the tags in its own "Proof tags"
-  section, with `[environment]` beside them (REQ-BLD-200, 201; D65ce-039).
+- **Proof tags.** RFC-0000 v1.1 states the proof tags in its own
+  ["Proof tags"](0000-rfc-process.md#proof-tags) section: the `[property]`
+  and `[example]` tags this bullet defined in v1.23 (REQ-BLD-137 to 139;
+  D65ce-027, P8), and `[environment]` beside them (REQ-BLD-200, 201;
+  D65ce-039). Design, "Script contract" says how a test's name declares
+  its kind.
 
 ### Repository model
 
@@ -1603,9 +1602,10 @@ which `platforms.yml` runs on that OS (REQ-BLD-079). `features:check`
 reads `[environment]` beside a row's `[example]` or `[property]` tag and
 looks for an environment test of that requirement in the files the feature
 lists, besides the test its other tag asks for; an environment test also
-proves `[example]` (REQ-BLD-201). It runs those files on the host it runs
-on (REQ-BLD-049), where an environment test skipped by the helper passes,
-so the run that proves the test works is the one on its own OS.
+proves `[example]` (REQ-BLD-201). `features:check` runs those files on
+its own host (REQ-BLD-049), where the helper skips an environment test for
+another OS and the skipped test passes, so only the run on the test's own
+OS shows that it works.
 
 ### CI workflows
 
@@ -2614,9 +2614,9 @@ Made by mission 65ce-29-environment-proof-tag in v1.24 (D65ce-039,
 D65ce-041): [RFC-0000](0000-rfc-process.md) v1.1 ("Proof tags"),
 [the RFC template](TEMPLATE.md) (`[environment]` beside the tag),
 `agents/rules/rfcs.md` (invariant RFC-8), `agents/prompts/rfc-writer.md`,
-[agentic development](../docs/engineering/agentic-development.md) (the
-template row and the `features:check` row) and `docs/features.json`
-(`F-BLD-043` lists REQ-BLD-200 and 201).
+[agentic development](../docs/engineering/agentic-development.md) v1.21
+(section A's requirements row and section C's feature-list row) and
+`docs/features.json` (`F-BLD-043` lists REQ-BLD-200 and 201).
 
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 
@@ -2624,8 +2624,8 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   conformance step checks `[environment]` beside the tag where RFC-0000
   "Proof tags" asks for it.
 - REQ-BLD-202 and 203 (v0.1): the retagging (issue #178; a retag keeps
-  the ID, D65ce-064) and `dependsOn` (issue #179), each with its test row.
-
+  the ID, D65ce-064) and `dependsOn` (issue #179), each proved by its
+  "Test plan" row.
 - [RFC-0012](0012-search.md) (v0.1, D717a-005): update REQ-SRC-118, 173
   and 174 and its Test plan row from superseded REQ-BLD-065 to
   REQ-BLD-118, 121, 124, 125 and 127.
@@ -2767,8 +2767,8 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 - A recorded evidence file as proof of an `[environment]` requirement
   ([note 65ce-16](../docs/research/65ce-16-shipped-broken-harness.md),
   E2): rejected for `features:check`; a file shows one run, while a test
-  runs again after each change. A pull request's run where the code lives
-  goes in its body (D65ce-038).
+  runs again after each change. A pull request records its run in the
+  code's real environment in its body instead (D65ce-038).
 - A new `test/environment/` tier (note 65ce-16, E2): rejected for now; the
   `e2e/` tier and the platform-skip helper already place each environment
   test where its environment is (REQ-BLD-031, 080), and the name marks its

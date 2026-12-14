@@ -5,7 +5,7 @@
 
 ## RFC-0000: RFC-lite process
 
-Status: Accepted | Version: v1.1 | Size: 5018 chars | Open questions: none
+Status: Accepted | Version: v1.1 | Size: 5051 chars | Open questions: none
 
 Requirements: none
 
@@ -215,7 +215,7 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.24 | Size: 284489 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.24 | Size: 284456 chars |
 Open questions: 10
 
 Requirements: REQ-BLD-001 to 104, 110 to 139, 200 to 203

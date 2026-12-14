@@ -18,9 +18,11 @@ contributors and coding agents reading background context on this
 repository's practices.
 
 v1.21 (2026-12-14, mission 65ce-29-environment-proof-tag): section A's
-requirements row names `[environment]` beside the proof tag (RFC-0000 v1.1,
-D65ce-039), and section C's feature-list row names the proof-tag checks of
-`features:check` (RFC-0008 REQ-BLD-137 to 139, 200, 201).
+requirements row names `[environment]` beside the proof tag and links
+RFC-0000's "Proof tags" (RFC-0000 v1.1; D65ce-039, recorded by mission
+65ce-28), and section C's feature-list row names the proof-tag checks of
+`features:check` (RFC-0008 REQ-BLD-137 to 139, 200, 201); both tables take
+the `| --- |` divider (`MD060`). Earlier version entries stay as written.
 
 v1.20 (2026-12-13, mission 65ce-4-budgets-and-decisions): the "Session
 start" row cites REQ-HRN-290, which supersedes REQ-HRN-010 (D65ce-011).
@@ -165,7 +167,7 @@ status, is a candidate until it passes tool evaluation.
 | Practice | What we do | Enforced by | Status |
 | --- | --- | --- | --- |
 | RFC-lite | Every non-trivial feature starts as a numbered RFC in `rfcs/`, copied from [the template](../../rfcs/TEMPLATE.md) | PR template; [RFC-0000](../../rfcs/0000-rfc-process.md) | adopt |
-| Requirements with explicit obligations | EARS sentences with IDs ([RFC-0000](../../rfcs/0000-rfc-process.md#requirements)), each with the obligations and the proof tag (`[example]` or `[property]`, and `[environment]` beside it where it applies) that [the template](../../rfcs/TEMPLATE.md#requirements) lists; each unwanted behaviour uses the EARS unwanted form | RFC template; review | adopt |
+| Requirements with explicit obligations | EARS sentences with IDs ([RFC-0000](../../rfcs/0000-rfc-process.md#requirements)), each with the obligations and its [proof tags](../../rfcs/0000-rfc-process.md#proof-tags) (`[example]` or `[property]`, with `[environment]` beside it where it applies); each unwanted behaviour uses the EARS unwanted form | RFC template; review | adopt |
 | Contracts before tests | Before testing an exported function in `packages/core`, the agent writes its contract (pre-conditions, post-conditions, undefined behaviour) as a TSDoc block citing the requirement ID; each test names the clause it checks | code reviewer | adopt |
 | Requirement-to-test traceability | Each test name starts with the requirement ID it proves ([RFC-0000](../../rfcs/0000-rfc-process.md#traceability)) | `npm run trace` in CI | plan (scaffold) |
 | Decision log | Settled decisions with date, author and source | [`docs/decisions.md`](../decisions.md) | adopt |
