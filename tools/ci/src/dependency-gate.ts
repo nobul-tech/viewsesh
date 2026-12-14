@@ -408,7 +408,7 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
           // REQ-BLD-190 (D65ce-018): a version-scoped entry approves exactly the versions it lists, D7141-070 included.
           if (!scopedVers.includes(ver))
             add(
-              `${name}@${ver}: published ${iso(pubMs as number)}, eligible ${iso(elig)}; version-scoped approvedPackages entry approves only ${scopedVers.join(', ') || 'no versions'} (REQ-BLD-190, D65ce-018). Remediation: wait until ${iso(elig)}, pin a listed version, or list ${ver} in the entry under a decision ID.`,
+              `${name}@${ver}: published ${iso(pubMs as number)}, eligible ${iso(elig)}; version-scoped approvedPackages entry approves only ${scopedVers.join(', ') || 'no versions'} (REQ-BLD-190, D65ce-018). Remediation: wait until ${iso(elig)}, pin a listed version, or list ${ver} in the entry under a commander decision ID.`,
             );
           continue;
         }

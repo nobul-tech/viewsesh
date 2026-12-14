@@ -478,6 +478,7 @@
       "title": "Build outputs: JavaScript in dist/, no .ts file shipped, the viewsesh npm package, release fuses (RFC-0008)",
       "requirements": ["REQ-BLD-022", "REQ-BLD-023", "REQ-BLD-082", "REQ-BLD-089", "REQ-BLD-192"],
       "status": "failing",
+      "note": "REQ-BLD-023, 089 and 192 ([environment]) wait for environment tests of the packaged app (issue #290); .ts files under .vite/ are #188.",
       "tests": [
         "tools/repo-check/test/integration/build-output.test.ts",
         "packages/cli/test/integration/npm-package.test.ts",
