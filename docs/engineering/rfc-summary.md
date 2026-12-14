@@ -479,7 +479,7 @@ and evaluation mechanics.
 
 ## RFC-0021: Developer experience, development builds and releases
 
-Status: Proposed | Version: v1.0 | Size: 42796 chars | Open questions: 8
+Status: Proposed | Version: v1.0 | Size: 44924 chars | Open questions: 8
 
 Requirements: REQ-DEV-001 to 007, 020 to 024; REQ-DOC-001 to 012
 

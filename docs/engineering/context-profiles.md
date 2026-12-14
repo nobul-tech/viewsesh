@@ -89,7 +89,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0013-application-files-and-logging.md` | 243647 | 600000 | 356353 |
 | `rfcs/0014-harness-evaluation.md` | 284814 | 600000 | 315186 |
 | `rfcs/0015-agentic-development.md` | 207591 | 600000 | 392409 |
-| `rfcs/0021-developer-experience-and-releases.md` | 188121 | 600000 | 411879 |
+| `rfcs/0021-developer-experience-and-releases.md` | 190249 | 600000 | 409751 |
 
 ## code-agent
 

@@ -96,7 +96,7 @@ reserved for it in [README.md](README.md#requirement-id-ranges) (mission
 | REQ-DEV-001 | When a contributor runs `npm run dev` at the repository root, the dev script shall build the main, preload and renderer bundles with the pinned Vite in watch mode into `apps/desktop/.vite/` and, once each bundle's first build completes, start the pinned Electron on `apps/desktop` with the embedded build flavour `dev` (RFC-0001 REQ-STO-003). [example] | v0.1 |
 | REQ-DEV-002 | The development build shall load its renderer only through `app://` from `apps/desktop/.vite/renderer/`, which is its renderer directory under RFC-0001 REQ-SEC-006, with RFC-0001 REQ-SEC-003, 004 and 006 applied unchanged; it shall start no development server and load no `http:` origin, `http://localhost` included. [example] | v0.1 |
 | REQ-DEV-003 | When a watch build of the renderer bundle completes, the dev script shall keep Electron running, so the change shows after a window reload; when a watch build of the main or preload bundle completes, the dev script shall restart Electron. [example] | v0.1 |
-| REQ-DEV-004 | If a watch build fails, then the dev script shall keep the last good build running, print the error with the name of the failing bundle (main, preload or renderer) and rebuild on the next change; if Electron exits with a non-zero code, then the dev script shall stop the watchers, print that code and exit non-zero; when Electron exits with code zero other than for a restart, the dev script shall stop the watchers and exit zero. [example] | v0.1 |
+| REQ-DEV-004 | If a bundle's first build fails, then the dev script shall start no Electron, print the error with the bundle's name and rebuild on the next change, starting Electron once every bundle has built; if a later watch build fails, then the dev script shall keep the last good build running, print the error with the name of the failing bundle (main, preload or renderer) and rebuild on the next change; if Electron exits with a non-zero code, then the dev script shall stop the watchers, print that code and exit non-zero; when Electron exits with code zero other than for a restart, the dev script shall stop the watchers and exit zero. [example] | v0.1 |
 | REQ-DEV-005 | `npm run dev -- --help` shall print the dev script's usage and options and exit zero; the dev script shall be TypeScript run by Node, add no dependency, and run on macOS, Windows and Linux, which a test proves by starting it with the app's `--smoke` launch mode and expecting a zero exit, on Linux for each pull request and on macOS and Windows in `platforms.yml` (D7141-095). [example] | v0.1 |
 | REQ-DEV-006 | When run with `--timings`, the dev script shall print the time from its start to the first window shown and the duration of each rebuild; targets for these times are set and judged only on the commander's Mac (D7141-149). [example] | v0.1 |
 | REQ-DEV-007 | A workflow other than `.github/workflows/release.yml` that packages the app shall build only the `dev` or `test` flavour, with updates off (RFC-0010 REQ-UPD-015), and upload its output only as workflow artifacts; if a workflow file other than `release.yml` creates a GitHub release or uploads `viewsesh-update.json`, then a repository check shall fail, naming the workflow file and step, and the author moves the step into `release.yml` or removes it. [example] | v0.1 |
@@ -105,18 +105,18 @@ reserved for it in [README.md](README.md#requirement-id-ranges) (mission
 
 | ID | Requirement (EARS) | Target |
 | --- | --- | --- |
-| REQ-DEV-020 | When the release workflow publishes a release tagged `v<version>`, it shall set the GitHub release's `prerelease` flag to true exactly when the version has a SemVer 2.0.0 pre-release part, and `make_latest` to true only when it has none; if a flag it would set disagrees with the tag, then it shall fail before publishing, naming the tag and the flag, and the maintainer fixes the tag or the workflow and reruns it. [example] | v0.1 |
+| REQ-DEV-020 | When the release workflow publishes a release tagged `v<version>`, it shall set the GitHub release's `prerelease` flag to true exactly when the version has a SemVer 2.0.0 pre-release part, and `make_latest` to true only when it has none; if a flag it would set disagrees with the tag, then it shall fail before publishing, naming the tag and the flag, and leave the release a draft; the maintainer fixes the workflow and reruns it on the same tag, which RFC-0008's tag ruleset keeps unchanged. [example] | v0.1 |
 | REQ-DEV-021 | While the root `package.json` version is below `1.0.0`, the release-please configuration shall set no `prerelease: true` for the root package; if it does, then a repository check shall fail, naming the configuration file and key, since every `0.x` release would become a prerelease that the update check (RFC-0010 REQ-UPD-001) skips, and the author removes the key. [example] | v0.1 |
-| REQ-DEV-022 | While a `release` build whose version has a pre-release part runs, the update process shall accept a signed manifest whose version has the same major, minor and patch and no pre-release part, and shall refuse one whose version has lower SemVer 2.0.0 precedence than the running version (RFC-0010 REQ-SEC-305). [property] | v0.1 |
-| REQ-DEV-023 | If a release tag's pre-release part is anything other than `alpha.N`, `beta.N` or `rc.N`, with `N` a number without leading zeros, then the release workflow shall fail before building, naming the tag and the allowed forms, and the maintainer deletes the tag and tags the release again. [example] | v0.1 |
+| REQ-DEV-022 | While a `release` build whose version has a pre-release part runs, the update process shall compare versions under RFC-0010 REQ-SEC-305, whose other checks still apply, by SemVer 2.0.0 precedence, so that a manifest version with the same major, minor and patch and no pre-release part counts as greater than the running version and a version of lower or equal precedence is rejected. [property] | v0.1 |
+| REQ-DEV-023 | When the release tool (`npm run ci:release`) computes a release version, it shall accept a pre-release part only of the form `alpha.N`, `beta.N` or `rc.N`, with `N` a number without leading zeros; if the version has any other pre-release part, then it shall fail before it opens the release pull request or creates a tag, naming the version and the allowed forms, and the maintainer corrects the release configuration and reruns it; if a release tag of another form exists anyway, then the release workflow shall fail before building, naming the tag, and the maintainer deletes its draft release, keeps the tag (RFC-0008's tag ruleset) and releases the next version. [example] | v0.1 |
 | REQ-DEV-024 | Where the beta channel exists, a beta build shall carry its own product name, application ID, user-data directory and default library location, so a beta install never opens or migrates the library of a stable install. [example] | v0.2 |
 
 ### Sources
 
 | ID | Requirement (EARS) | Target |
 | --- | --- | --- |
-| REQ-DOC-001 | Each research note, tool-evaluation record and RFC that relies on a source outside its own text, and that is created after this RFC is accepted or gets a version after it that adds or changes a source, shall end with a `## Sources` section whose entries each carry an ID `S<n>` unique within the file. [example] | v0.0 |
-| REQ-DOC-002 | Each `## Sources` entry shall give: for a web page, its title, author or publisher, URL (a permalink or versioned URL where the site offers one), the version or page date when the page shows one, the date read as `YYYY-MM-DD` and how it was read; for a repository file, its path and commit; for a command, the command and its UTC time; for a transcript, the session ID and line, kept to local files (D7141-029); and for a source that could not be read, the reason, without citing it as read. [example] | v0.0 |
+| REQ-DOC-001 | Each research note, tool-evaluation record and RFC that relies on a source outside its own text, and that is created after this RFC is accepted or gets a version after it that adds or changes a source, shall end with a `## Sources` section whose entries each carry an ID `S<n>` unique within the file; if such a file has no `## Sources` section or repeats an `S<n>`, then the docs check shall fail, naming the file, line and ID, and the author adds the section or renumbers the entry and its citations. [example] | v0.0 |
+| REQ-DOC-002 | Each `## Sources` entry shall give: for a web page, its title, author or publisher, URL (a permalink or versioned URL where the site offers one), the version or page date when the page shows one, the date read as `YYYY-MM-DD` and how it was read; for a repository file, its path and commit; for a command, the command and its UTC time; for a transcript, the session ID and line, kept to local files (D7141-029); and for a source that could not be read, the reason, without citing it as read; if an entry lacks a field its kind requires, then the docs check shall fail, naming the file, ID and missing field, and the author adds the field or, when it is unknown, writes `unknown` with the reason. [example] | v0.0 |
 | REQ-DOC-003 | If a file cites an `S<n>` that its `## Sources` section does not define, then the docs check shall fail, naming the file, line and ID, and the author adds the entry or corrects the citation. [example] | v0.0 |
 | REQ-DOC-004 | If a `## Sources` entry links a file on GitHub by a branch name rather than a commit SHA or tag, then the docs check shall fail, naming the file and URL, and the author replaces the link with its permalink. [example] | v0.0 |
 | REQ-DOC-005 | Each web entry in the `## Sources` section of an RFC or tool-evaluation record shall give an archive URL and its date made with the Internet Archive's Save Page Now, or `archive: none (<reason>)`, and no entry shall give an archive copy of a URL found in transcript text (D7141-029, P10); if a web entry has neither, then the docs check shall fail, naming the file and ID, and the author archives the page or states the reason. [example] | v0.1 |
@@ -124,8 +124,8 @@ reserved for it in [README.md](README.md#requirement-id-ranges) (mission
 | REQ-DOC-007 | If a file in `docs/research/` other than its README has no row in the index of `docs/research/README.md`, then the docs check shall fail, naming the file, and the author adds the row in the same change. [example] | v0.0 |
 | REQ-DOC-008 | If a tracked file outside `docs/research/` links a research note and the note's "Cited by" cell in `docs/research/README.md` does not name that file, then the docs check shall fail, naming both files, and the author adds the file to the cell. [example] | v0.1 |
 | REQ-DOC-009 | `npm run check` shall check every relative link and heading anchor in tracked Markdown without network access, and if a target file or heading does not exist, then it shall fail, naming the file, line and target, and the author fixes the link. [example] | v0.0 |
-| REQ-DOC-010 | A scheduled workflow shall check the external links of every `## Sources` section with a cache and per-host request limits and, when a link is dead or redirects to another page, open or update one issue listing the file, ID, URL, status and an archive copy to use; it shall edit no file, and each repair lands as a `Since` marker in a research note or as a new version of an RFC or tool-evaluation record. [example] | v0.1 |
-| REQ-DOC-011 | New text shall use `S<n>` only as a source ID and give spikes and other items other names; RFC-0012 keeps its accepted spike names `S1` to `S8`. [example] | v0.0 |
+| REQ-DOC-010 | A scheduled workflow shall check the external links of every `## Sources` section with a cache and per-host request limits and, when a link is dead or redirects to another page, open or update one issue listing the file, ID, URL, status and an archive copy to use; it shall edit no file, the maintainer (regular maintenance, research 65ce-14 section 8) owns the issue, and each repair lands as a `Since` marker in a research note or as a new version of an RFC or tool-evaluation record; if the job itself fails, then its run shall fail, naming the step and error, and the maintainer reruns it after the fix. [example] | v0.1 |
+| REQ-DOC-011 | New text shall use `S<n>` only as a source ID and give spikes and other items other names; RFC-0012 keeps its accepted spike names `S1` to `S8`; if a file under REQ-DOC-001 cites an `S<n>` whose entry is not a source, or defines a non-source item as `S<n>`, then the docs check shall fail, naming the file, line and ID, and the author renames the item. [example] | v0.0 |
 | REQ-DOC-012 | Before the first general release, the repository root shall hold a `CITATION.cff` in Citation File Format 1.2.0; if it is missing or lacks a required key (`cff-version`, `message`, `title`, `authors`), then a repository check shall fail, naming the file or key, and the v0.1 release checklist holds the release until the check passes. [example] | v0.1 |
 
 ## Design
@@ -281,7 +281,8 @@ which those requirements rule out, so a nightly stays an unsigned,
 updates-off artifact (REQ-DEV-007). Release candidates and betas run at the
 maintainer's own cadence, each signed by `npm run release:sign`.
 
-**Beta in v0.2.** A library migrates forward only (RFC-0010 REQ-UPD-018),
+**Beta in v0.2.** A library migrates forward only (RFC-0002 REQ-STO-027 and
+046 to 048, as RFC-0010 REQ-UPD-018's release notes say),
 and REQ-SEC-305 refuses a move back to a lower version, so a beta that
 shared the stable app's library could neither hand it back nor return to
 stable. Chrome's channels and Signal Beta install side by side with their
@@ -399,14 +400,21 @@ copies come with REQ-DOC-005 in v0.1.
 
 ### Changes other documents need
 
-At acceptance (RFI 65ce-14-8), each at its source:
+At acceptance (RFI 65ce-14-8), each at its source, in v0.0 unless marked:
 
 - [rfcs/README.md](README.md): this RFC's index row (this change); the
   `REQ-DEV` and `REQ-DOC-001` to `049` range rows (mission 65ce-11, PR
   #153).
 - [RFC-0008](0008-repository-build-release.md): a `dev` row in "Script
   contract"; release candidates and REQ-DEV-021 in "Versions and
-  changelog"; cross-links to this RFC (`REQ-BLD-140` to `159`).
+  changelog", naming release-please's prerelease versioning as what
+  produces `-rc.N` versions and the version check of REQ-DEV-023 in
+  `ci:release`; the `test` flavour for the `package` job of `platforms.yml`
+  (REQ-DEV-007); cross-links to this RFC (`REQ-BLD-140` to `159`).
+- [RFC-0001](0001-architecture.md): REQ-SEC-006's "packaged renderer
+  directory" read as the directory the renderer bundle is built into, so it
+  covers `apps/desktop/.vite/renderer/` in a development build (REQ-DEV-002),
+  by a design note or a superseding ID.
 - [RFC-0010](0010-updates.md): "Feed" names the release candidate path
   (REQ-DEV-022); "Versions" records RFIs 65ce-14-3 and 65ce-14-4; cross-links
   to this RFC (`REQ-UPD-020` to `029`).
@@ -519,7 +527,8 @@ a merge or nightly and open an issue when they fail (D7141-095).
 - **RFI 65ce-14-3: is the v0.2 beta a side-by-side app (own name,
   application ID, data and library) rather than the stable app switched to a
   beta feed?** Suggested answer: side by side; libraries migrate forward
-  only (RFC-0010 REQ-UPD-018) and REQ-SEC-305 refuses a move back to stable.
+  only (RFC-0002 REQ-STO-027 and 046 to 048) and REQ-SEC-305 refuses a move
+  back to stable.
 - **RFI 65ce-14-4: what happens to RFC-0010's v0.2 staged rollouts?**
   Suggested answer: drop them from RFC-0010's v0.2 plan, or replace them with
   a hold-back the client decides from signed-manifest fields, sending no
