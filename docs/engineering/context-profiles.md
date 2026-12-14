@@ -11,7 +11,7 @@
 | `code-agent` | 237225 (max area) | 360000 | 122775 | {area}, {brief} |
 | `code-reviewer` | 39270 | 180000 | 140730 | {diff} |
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
-| `researcher` | 34775 | 225000 | 190225 | {brief}, {named} |
+| `researcher` | 37243 | 225000 | 187757 | {brief}, {named} |
 
 ## session-commander
 
@@ -89,7 +89,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0013-application-files-and-logging.md` | 243647 | 600000 | 356353 |
 | `rfcs/0014-harness-evaluation.md` | 284814 | 600000 | 315186 |
 | `rfcs/0015-agentic-development.md` | 207591 | 600000 | 392409 |
-| `rfcs/0021-developer-experience-and-releases.md` | 187983 | 600000 | 412017 |
+| `rfcs/0021-developer-experience-and-releases.md` | 188121 | 600000 | 411879 |
 
 ## code-agent
 
@@ -169,6 +169,6 @@ harness behaviour or external tools.
 
 | Read-in-full file | Chars |
 | --- | ---: |
-| `docs/research/README.md` | 34775 |
+| `docs/research/README.md` | 37243 |
 
-Read-in-full total: 34775 chars | Budget: 225000 chars | Room: 190225 chars
+Read-in-full total: 37243 chars | Budget: 225000 chars | Room: 187757 chars
