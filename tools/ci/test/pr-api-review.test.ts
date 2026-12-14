@@ -38,6 +38,14 @@ const PR_NUM = 64;
 const HEAD_SHA = '1111111111111111111111111111111111111111';
 const OTHER_SHA = '2222222222222222222222222222222222222222';
 const BASE_SHA = '3333333333333333333333333333333333333333';
+/** A SHA-256 commit ID: this repository's commit IDs are 64 hex digits. */
+const HEAD_SHA256 = '0123456789abcdef'.repeat(4);
+const ADVISORY_LINE = 'viewsesh API review (advisory; not a required check)';
+/** The hidden code points of design 4.4 step 4. */
+const HIDDEN_CODE_POINTS = [
+  0x200b, 0x200c, 0x200d, 0x200e, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2060, 0x2061, 0x2062, 0x2063, 0x2064, 0x2066, 0x2067, 0x2068, 0x2069,
+  0xfeff,
+];
 const GITHUB_API = 'https://api.github.com';
 const ANTHROPIC = 'https://api.anthropic.com';
 const OIDC_HOST = 'https://token.actions.example.test';
@@ -210,10 +218,12 @@ interface MessageOptions {
   text?: string;
   stopReason?: string;
   usage?: Partial<Usage>;
+  /** Replaces the whole usage object; null leaves the usage key out. */
+  rawUsage?: Record<string, unknown> | null;
 }
 
 function messageResponse(o: MessageOptions = {}): Record<string, unknown> {
-  return {
+  const response: Record<string, unknown> = {
     id: 'msg_test_0001',
     type: 'message',
     role: 'assistant',
@@ -223,10 +233,20 @@ function messageResponse(o: MessageOptions = {}): Record<string, unknown> {
     stop_sequence: null,
     usage: { input_tokens: 987, output_tokens: 321, cache_creation_input_tokens: 654, cache_read_input_tokens: 456, ...o.usage },
   };
+  if (o.rawUsage === null) Reflect.deleteProperty(response, 'usage');
+  else if (o.rawUsage !== undefined) response.usage = o.rawUsage;
+  return response;
 }
 
-function json(status: number, value: unknown): HttpResponse {
-  return { status, text: JSON.stringify(value) };
+/** HttpResponse plus the optional lower-case `headers` of design section 6 item 5. */
+type TestHttpResponse = HttpResponse & { headers?: Record<string, string> };
+
+function json(status: number, value: unknown, headers?: Record<string, string>): TestHttpResponse {
+  return headers === undefined ? { status, text: JSON.stringify(value) } : { status, text: JSON.stringify(value), headers };
+}
+
+function apiError(status: number, type: string, headers?: Record<string, string>): TestHttpResponse {
+  return json(status, { type: 'error', error: { type, message: 'synthetic error' } }, headers);
 }
 
 interface HarnessOptions {
@@ -236,13 +256,16 @@ interface HarnessOptions {
   fixture?: Fixture;
   repoFiles?: Record<string, string | undefined>;
   files?: Record<string, string>;
-  exchange?: (req: HttpRequest) => HttpResponse;
-  messages?: (req: HttpRequest) => HttpResponse;
+  oidc?: (req: HttpRequest) => TestHttpResponse;
+  exchange?: (req: HttpRequest) => TestHttpResponse;
+  /** `n` counts the Messages API calls of this run, from 1. */
+  messages?: (req: HttpRequest, n: number) => TestHttpResponse;
 }
 
 interface Harness {
   io: ReviewIo;
   httpCalls: HttpRequest[];
+  sleeps: number[];
   stdout: string[];
   stderr: string[];
   summary: () => string;
@@ -280,8 +303,10 @@ function makeHarness(opts: HarnessOptions = {}): Harness {
       };
 
   const httpCalls: HttpRequest[] = [];
+  const sleeps: number[] = [];
   const stdout: string[] = [];
   const stderr: string[] = [];
+  let messageCalls = 0;
   const base = `/repos/${REPO}`;
   const lists: Record<string, unknown[]> = {
     [`${base}/issues/${PR_NUM}/comments`]: fx.comments,
@@ -290,18 +315,23 @@ function makeHarness(opts: HarnessOptions = {}): Harness {
     [`${base}/pulls/${PR_NUM}/files`]: fx.files,
   };
 
-  const io: ReviewIo = {
+  // Built without the ReviewIo annotation so the extra `sleep` member of
+  // design section 6 item 5 type-checks before ReviewIo declares it.
+  const io = {
     env,
     repoRoot: CHECKOUT_ROOT,
-    async http(req) {
+    async http(req: HttpRequest): Promise<TestHttpResponse> {
       httpCalls.push(req);
-      if (req.method === 'GET' && req.url === OIDC_AUDIENCE_URL) return json(200, { count: 1, value: OIDC_ASSERTION });
+      if (req.method === 'GET' && req.url === OIDC_AUDIENCE_URL) return opts.oidc?.(req) ?? json(200, { count: 1, value: OIDC_ASSERTION });
       const url = new URL(req.url);
       if (url.origin === ANTHROPIC && req.method === 'POST') {
         if (url.pathname === '/v1/oauth/token') {
           return opts.exchange?.(req) ?? json(200, { access_token: ACCESS_TOKEN, token_type: 'Bearer', expires_in: 3600 });
         }
-        if (url.pathname === '/v1/messages') return opts.messages?.(req) ?? json(200, messageResponse());
+        if (url.pathname === '/v1/messages') {
+          messageCalls += 1;
+          return opts.messages?.(req, messageCalls) ?? json(200, messageResponse());
+        }
       }
       if (url.origin === GITHUB_API) {
         if (req.method === 'GET' && url.pathname === `${base}/pulls/${PR_NUM}`) return json(200, fx.pr);
@@ -312,23 +342,28 @@ function makeHarness(opts: HarnessOptions = {}): Harness {
       }
       return json(404, { message: `unexpected ${req.method} ${req.url}` });
     },
-    readFile(absPath) {
+    readFile(absPath: string): string {
       const content = files.get(path.resolve(absPath));
       if (content === undefined) throw Object.assign(new Error(`ENOENT: no such file, open '${absPath}'`), { code: 'ENOENT' });
       return content;
     },
-    appendFile(absPath, data) {
+    appendFile(absPath: string, data: string): void {
       const key = path.resolve(absPath);
       files.set(key, (files.get(key) ?? '') + data);
     },
-    stdout(line) {
+    stdout(line: string): void {
       stdout.push(line);
     },
-    stderr(line) {
+    stderr(line: string): void {
       stderr.push(line);
     },
+    /** Records the wait and returns at once: no test waits in real time. */
+    sleep(ms: number): Promise<void> {
+      sleeps.push(ms);
+      return Promise.resolve();
+    },
   };
-  return { io, httpCalls, stdout, stderr, summary: () => files.get(SUMMARY_PATH) ?? '' };
+  return { io, httpCalls, sleeps, stdout, stderr, summary: () => files.get(SUMMARY_PATH) ?? '' };
 }
 
 function commentHarness(body: string, association: string, opts: HarnessOptions = {}, onPullRequest = true): Harness {
@@ -410,6 +445,26 @@ function blockOpening(userText: string, kind: string): string {
   const m = new RegExp(`<pr_data kind="${kind}"[^>]*>`).exec(userText);
   assert.ok(m !== null, `expected a <pr_data kind="${kind}"> block`);
   return m[0];
+}
+
+/** True when `text` names a number above `floor`, written with or without thousands separators. */
+function namesEstimateOver(text: string, floor: number): boolean {
+  return (text.match(/\d[\d,]*/g) ?? []).map((n) => Number(n.replaceAll(',', ''))).some((n) => n > floor);
+}
+
+const DRY_RAW_PATH = path.join(FIXTURE_ROOT, 'raw-pr.json');
+const DRY_SECTION_PATH = path.join(FIXTURE_ROOT, 'rfc-section.md');
+
+/** Runs `--dry-run` over `fx` with the RFC section supplied by file, and returns the printed JSON. */
+async function runDry(fx: Fixture, extraArgs: string[]): Promise<Record<string, unknown>> {
+  const h = makeHarness({
+    bareEnv: true,
+    repoFiles: { [RFC_REL]: undefined },
+    files: { [DRY_RAW_PATH]: JSON.stringify(rawOf(fx)), [DRY_SECTION_PATH]: RULES.rfcSection },
+  });
+  assert.equal(await runReview(['--dry-run', '--raw', DRY_RAW_PATH, '--rfc-section-file', DRY_SECTION_PATH, ...extraArgs], h.io), 0, h.stderr.join('\n'));
+  assert.equal(h.httpCalls.length, 0, 'no http call');
+  return JSON.parse(h.stdout.join('\n')) as Record<string, unknown>;
 }
 
 // --- REQ-DLV-070: input scope (PR text, comments and file names only; rules from main; input cap) ---
@@ -620,7 +675,7 @@ test('REQ-DLV-070 runReview calls only GET on the pull, issue comments, reviews,
   assert.equal(user.toLowerCase().includes('sentinel'), false);
 });
 
-test('REQ-DLV-070 an input over the 30,000-token cap skips with a notice naming the estimate and the cap, exit 0 and no Anthropic call', async () => {
+test('REQ-DLV-070 an input over the 32,000-token cap skips the model with a notice naming the estimate, the cap and the action in the summary, on stdout and in the upserted PR comment; exit 0 and no OIDC or Anthropic call', async () => {
   const fx = baseFixture();
   fx.pr.body = 'x'.repeat(100_000);
   const h = makeHarness({ fixture: fx });
@@ -629,13 +684,55 @@ test('REQ-DLV-070 an input over the 30,000-token cap skips with a notice naming 
   assert.equal(oidcCalls(h).length, 0, 'no credential request');
   const notice = h.stdout.find((line) => line.startsWith('::notice::'));
   assert.ok(notice !== undefined, 'a ::notice:: line on stdout');
-  assert.match(notice, /30,?000/, 'the notice names the cap');
-  const numbers = (notice.match(/\d[\d,]*/g) ?? []).map((n) => Number(n.replaceAll(',', '')));
-  assert.ok(
-    numbers.some((n) => n > 33_000),
-    `the notice names the estimate: ${notice}`,
+  assert.match(notice, /32,?000/, 'the notice names the cap');
+  assert.ok(namesEstimateOver(notice, 33_000), `the notice names the estimate: ${notice}`);
+  assert.match(h.summary(), /32,?000/, 'the summary names the cap');
+
+  const writes = commentWrites(h);
+  assert.equal(writes.length, 1, 'the over-cap notice is posted as the review comment');
+  assert.equal(writes[0].method, 'POST');
+  const lines = commentBodyOf(writes[0]).split('\n');
+  assert.match(lines[0], markerLine(0), 'no earlier marker: runs stays 0, head is the current head');
+  assert.equal(lines[1], ADVISORY_LINE);
+  assert.equal(lines[2], `Head: ${HEAD_SHA}; model: claude-opus-5-5`);
+  const commentNotice = lines.slice(3).join('\n');
+  assert.match(commentNotice, /32,?000/, 'the comment names the cap');
+  assert.ok(namesEstimateOver(commentNotice, 33_000), `the comment names the estimate: ${commentNotice}`);
+  assert.ok(commentNotice.includes('shorten the body or comments'), 'the comment names the action');
+  assert.ok(commentNotice.includes('pr-ship'), 'the comment names the session review with pr-ship');
+
+  const withMarker = baseFixture();
+  withMarker.pr.body = 'x'.repeat(100_000);
+  withMarker.comments.push(markerComment(555, 3, 'b'.repeat(64), OTHER_SHA));
+  const again = makeHarness({ fixture: withMarker });
+  assert.equal(await runReview([], again.io), 0, again.stderr.join('\n'));
+  const againWrites = commentWrites(again);
+  assert.equal(againWrites.length, 1);
+  assert.equal(againWrites[0].method, 'PATCH');
+  assert.equal(againWrites[0].url, `${GITHUB_API}/repos/${REPO}/issues/comments/555`);
+  assert.match(commentBodyOf(againWrites[0]).split('\n')[0], markerLine(3), 'runs unchanged, head moved to the current head');
+  assert.equal(anthropicCalls(again).length, 0);
+});
+
+test('REQ-DLV-070 the input cap is 32,000 tokens: an input estimated between 30,000 and 32,000 is reviewed, and the dry run reports it under the cap', async () => {
+  const fx = baseFixture();
+  fx.pr.body = 'x'.repeat(91_500);
+  const rfcSection = extractSection(RFC_TEXT, 'Pull request contract');
+  assert.equal(typeof rfcSection, 'string');
+  const estimate = buildRequest(rawOf(fx), { prShip: PR_SHIP_TEXT, rfcSection: rfcSection ?? '' }, { repo: REPO, model: 'claude-opus-5-5' }).estimatedTokens;
+  assert.ok(estimate > 30_000 && estimate <= 32_000, `fixture sizing: the estimate ${estimate} lies between the old and the new cap`);
+
+  const h = makeHarness({ fixture: fx });
+  assert.equal(await runReview([], h.io), 0, h.stderr.join('\n'));
+  assert.equal(
+    h.stdout.some((line) => line.startsWith('::notice::')),
+    false,
+    'no over-cap notice',
   );
-  assert.match(h.summary(), /30,?000/, 'the summary names the cap');
+  assert.equal(messagesCall(h).method, 'POST', 'the input is reviewed');
+
+  const dry = await runDry(fx, []);
+  assert.equal(dry.overCap, false, 'the dry run reports the input under the cap');
 });
 
 test('REQ-DLV-070 a missing rules file or Pull request contract section ends the job with exit 1 and the summary line naming it, before any credential request', async () => {
@@ -712,11 +809,11 @@ test('REQ-DLV-071 the workflow runs on workflow_run after pr and issue_comment o
     'ANTHROPIC_ORGANIZATION_ID',
     'ANTHROPIC_SERVICE_ACCOUNT_ID',
     'ANTHROPIC_WORKSPACE_ID',
-    'PR_API_REVIEW_MODEL',
     'PR_API_REVIEW_ENABLED',
   ]) {
     assert.equal(env[name], `\${{ vars.${name} }}`, `${name} comes from vars`);
   }
+  assert.equal(env.PR_API_REVIEW_MODEL, 'claude-opus-5-5', 'the model is pinned in the workflow as a literal, not read from vars');
   assert.equal(raw.includes('secrets.'), false, 'no secrets reference');
   for (const step of steps) {
     if (typeof step.run === 'string') assert.equal(step.run.includes('${{'), false, 'no expression in run:');
@@ -776,11 +873,33 @@ test('REQ-DLV-071 a workflow_run from a fork, from a non-pull_request event or w
   assert.equal(await runReview([], badNumber.io), 3, 'PR number 0');
   assert.equal(badNumber.httpCalls.length, 0);
 
-  const fx = baseFixture();
-  (fx.pr.head as Record<string, unknown>).sha = 'not-a-commit-sha';
-  const badSha = commentHarness('/api-review', 'OWNER', { fixture: fx });
-  assert.equal(await runReview([], badSha.io), 3, 'head SHA not 40 hex digits');
-  assert.equal(anthropicCalls(badSha).length, 0);
+  for (const sha of ['not-a-commit-sha', HEAD_SHA256.toUpperCase(), HEAD_SHA.slice(1), `${HEAD_SHA}abcdef0123`, HEAD_SHA256.slice(1), `${HEAD_SHA256}0`]) {
+    const fx = baseFixture();
+    (fx.pr.head as Record<string, unknown>).sha = sha;
+    const badSha = commentHarness('/api-review', 'OWNER', { fixture: fx });
+    assert.equal(await runReview([], badSha.io), 3, `head SHA ${sha} is not 40 or 64 lowercase hex digits`);
+    assert.equal(anthropicCalls(badSha).length, 0);
+  }
+});
+
+test('REQ-DLV-071 a fork pull request, by head repository or with no head repository, skips with the summary line after the PR fetch, before any OIDC request and with no comment, on both triggers', async () => {
+  const forkHeads: { name: string; repo: unknown }[] = [
+    { name: 'fork head repository', repo: { full_name: 'someone-else/viewsesh', description: 'SENTINEL-FORK-DESCRIPTION' } },
+    { name: 'deleted head repository', repo: null },
+  ];
+  for (const fork of forkHeads) {
+    for (const trigger of ['workflow_run', 'issue_comment']) {
+      const fx = baseFixture();
+      (fx.pr.head as Record<string, unknown>).repo = fork.repo;
+      const h = trigger === 'workflow_run' ? makeHarness({ fixture: fx }) : commentHarness('/api-review', 'OWNER', { fixture: fx });
+      const label = `${fork.name} on ${trigger}`;
+      assert.equal(await runReview([], h.io), 0, `${label}: ${h.stderr.join('\n')}`);
+      assert.ok(h.summary().includes('skipped: fork pull request'), `${label}: ${h.summary()}`);
+      assert.equal(oidcCalls(h).length, 0, `${label}: no OIDC request`);
+      assert.equal(anthropicCalls(h).length, 0, `${label}: no Anthropic call`);
+      assert.equal(commentWrites(h).length, 0, `${label}: no comment written`);
+    }
+  }
 });
 
 test('REQ-DLV-071 the credential comes from a GitHub OIDC token for the Anthropic audience exchanged with the federation IDs, never an API key', async () => {
@@ -869,8 +988,7 @@ test('REQ-DLV-072 the review POSTs one marked advisory comment when none exists 
   assert.match(firstLine, markerLine(1));
   const sent = requestJson(messagesCall(fresh));
   assert.ok(firstLine.includes(`input=${sha256(`${systemTextOf(sent)}\n${userTextOf(sent)}`)}`), 'the marker holds the hash of the input sent');
-  assert.match(freshBody, /advisory/i);
-  assert.match(freshBody, /D65ce-024/);
+  assert.equal(freshBody.split('\n')[1], ADVISORY_LINE, 'line 2 says the review is advisory and not a required check');
 
   const fx = baseFixture();
   fx.comments.push(markerComment(555, 2, 'b'.repeat(64), OTHER_SHA));
@@ -896,7 +1014,7 @@ test('REQ-DLV-072 a marker in a comment by any other author, and a bot comment w
   assert.match(commentBodyOf(writes[0]).split('\n')[0], markerLine(1));
 });
 
-test('REQ-DLV-072 auto mode skips with exit 0 and no Anthropic call for a draft, a bot-authored PR or an unchanged input; a manual /api-review still reviews a draft', async () => {
+test('REQ-DLV-072 auto mode skips with exit 0 and no Anthropic call for a draft, a bot-authored PR or a head SHA the marker already records; a manual /api-review still reviews a draft', async () => {
   const draft = baseFixture();
   draft.pr.draft = true;
   const bot = baseFixture();
@@ -912,16 +1030,14 @@ test('REQ-DLV-072 auto mode skips with exit 0 and no Anthropic call for a draft,
     assert.match(h.summary(), reason, `${name}: the summary names the reason`);
   }
 
-  const first = makeHarness();
-  assert.equal(await runReview([], first.io), 0, first.stderr.join('\n'));
-  const posted = onlyComment(first);
   const fx = baseFixture();
-  fx.comments.push({ id: 777, user: ghUser(BOT, 'Bot'), author_association: 'NONE', body: posted });
-  const unchanged = makeHarness({ fixture: fx });
-  assert.equal(await runReview([], unchanged.io), 0);
-  assert.equal(anthropicCalls(unchanged).length, 0, 'unchanged input: no Anthropic call');
-  assert.equal(commentWrites(unchanged).length, 0, 'unchanged input: no comment');
-  assert.ok(unchanged.summary().length > 0, 'unchanged input: a summary line');
+  fx.comments.push(markerComment(777, 2, 'b'.repeat(64), HEAD_SHA));
+  const recorded = makeHarness({ fixture: fx });
+  assert.equal(await runReview([], recorded.io), 0);
+  assert.equal(oidcCalls(recorded).length, 0, 'recorded head: no OIDC request');
+  assert.equal(anthropicCalls(recorded).length, 0, 'recorded head: no Anthropic call');
+  assert.equal(commentWrites(recorded).length, 0, 'recorded head: no comment');
+  assert.ok(recorded.summary().length > 0, 'recorded head: a summary line');
 
   const manualDraft = commentHarness('/api-review', 'OWNER', { fixture: draft });
   assert.equal(await runReview([], manualDraft.io), 0, manualDraft.stderr.join('\n'));
@@ -933,6 +1049,62 @@ test('REQ-DLV-072 parseMarker reads runs, input and head from the first line onl
   assert.deepEqual(parseMarker(`<!-- viewsesh-pr-api-review runs=4 input=${input} head=${HEAD_SHA} -->\n## Review\ntext`), { runs: 4, input, head: HEAD_SHA });
   assert.equal(parseMarker('An ordinary comment.'), undefined);
   assert.equal(parseMarker(`Quoted:\n<!-- viewsesh-pr-api-review runs=4 input=${input} head=${HEAD_SHA} -->`), undefined, 'the marker must be line 1');
+  assert.deepEqual(
+    parseMarker(`<!-- viewsesh-pr-api-review runs=0 input=${input} head=${HEAD_SHA256} -->`),
+    { runs: 0, input, head: HEAD_SHA256 },
+    'a 64-hex head',
+  );
+});
+
+test('REQ-DLV-072 one automatic run per head SHA: auto mode skips when the bot marker records the current head whatever its input hash, and runs on a new head even with the same input; a manual /api-review always runs', async () => {
+  const sameHead = baseFixture();
+  (sameHead.pr.head as Record<string, unknown>).sha = HEAD_SHA256;
+  sameHead.comments.push(markerComment(555, 2, 'b'.repeat(64), HEAD_SHA256));
+  const skipped = makeHarness({ fixture: sameHead });
+  assert.equal(await runReview([], skipped.io), 0, skipped.stderr.join('\n'));
+  assert.equal(oidcCalls(skipped).length, 0, 'recorded 64-hex head: no OIDC request');
+  assert.equal(anthropicCalls(skipped).length, 0, 'recorded 64-hex head: no Anthropic call');
+  assert.equal(commentWrites(skipped).length, 0, 'recorded 64-hex head: no comment');
+  assert.ok(skipped.summary().length > 0, 'recorded 64-hex head: a summary line');
+
+  const first = makeHarness();
+  assert.equal(await runReview([], first.io), 0, first.stderr.join('\n'));
+  const posted = onlyComment(first);
+  const movedMarker = posted.replace(`head=${HEAD_SHA}`, `head=${OTHER_SHA}`);
+  assert.notEqual(movedMarker, posted, 'fixture: the marker records an earlier head with the same input hash');
+  const newHead = baseFixture();
+  newHead.comments.push({ id: 777, user: ghUser(BOT, 'Bot'), author_association: 'NONE', body: movedMarker });
+  const rerun = makeHarness({ fixture: newHead });
+  assert.equal(await runReview([], rerun.io), 0, rerun.stderr.join('\n'));
+  assert.equal(messagesCall(rerun).method, 'POST', 'a new head is reviewed even when the input hash is unchanged');
+  assert.match(onlyComment(rerun).split('\n')[0], markerLine(2));
+
+  const manual = baseFixture();
+  manual.comments.push(markerComment(555, 2, 'b'.repeat(64), HEAD_SHA));
+  const h = commentHarness('/api-review', 'MEMBER', { fixture: manual });
+  assert.equal(await runReview([], h.io), 0, h.stderr.join('\n'));
+  assert.equal(messagesCall(h).method, 'POST', 'manual mode reviews a head the marker already records');
+  const writes = commentWrites(h);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].method, 'PATCH');
+  assert.match(commentBodyOf(writes[0]).split('\n')[0], markerLine(3));
+});
+
+test('REQ-DLV-072 the comment is the marker, the advisory line, the head and model line, the tokens and cost line, a blank line and the fence, and takes a 64-hex SHA-256 head', async () => {
+  const fx = baseFixture();
+  (fx.pr.head as Record<string, unknown>).sha = HEAD_SHA256;
+  const event = workflowRunEvent({ head_sha: HEAD_SHA256, pull_requests: [{ number: PR_NUM, head: { sha: HEAD_SHA256 } }] });
+  const h = makeHarness({ fixture: fx, event });
+  assert.equal(await runReview([], h.io), 0, h.stderr.join('\n'));
+  const lines = onlyComment(h).split('\n');
+  assert.match(lines[0], markerLine(1, HEAD_SHA256));
+  assert.equal(lines[1], ADVISORY_LINE);
+  assert.equal(lines[2], `Head: ${HEAD_SHA256}; model: claude-opus-5-5`);
+  // 987 * 4 + 321 * 20 + 654 * 5 + 456 * 0.2 = 13,729.2 per million: US$0.0137.
+  assert.equal(lines[3], 'Tokens: input 987, cache write 654, cache read 456, output 321; cost US$0.0137');
+  assert.equal(lines[4], '');
+  assert.match(lines[5], /^`{3,}text$/, 'the sanitized fence follows the blank line');
+  assert.ok(h.summary().includes(HEAD_SHA256), 'the summary records the 64-hex head');
 });
 
 test('REQ-DLV-072 the workflow is never a required check: no ruleset context and no other workflow names it', () => {
@@ -975,11 +1147,12 @@ test('REQ-DLV-073 computeCost applies the published per-million prices to each t
 test('REQ-DLV-073 the comment and the job summary record the model, the four token counts and the cost, and the summary holds no PR or model text', async () => {
   const h = makeHarness();
   assert.equal(await runReview([], h.io), 0, h.stderr.join('\n'));
-  const comment = onlyComment(h);
+  const lines = onlyComment(h).split('\n');
   const summary = h.summary();
-  // 987 * 4 + 321 * 20 + 654 * 5 + 456 * 0.2 = 13,729.2 per million: 0.0137 USD.
+  assert.equal(lines[2], `Head: ${HEAD_SHA}; model: claude-opus-5-5`, 'the comment records the model');
+  // 987 * 4 + 321 * 20 + 654 * 5 + 456 * 0.2 = 13,729.2 per million: US$0.0137.
+  assert.equal(lines[3], 'Tokens: input 987, cache write 654, cache read 456, output 321; cost US$0.0137', 'the comment records the tokens and the cost');
   for (const figure of ['claude-opus-5-5', '987', '321', '654', '456', '0.0137']) {
-    assert.ok(comment.includes(figure), `the comment records ${figure}`);
     assert.ok(summary.includes(figure), `the summary records ${figure}`);
   }
   assert.ok(summary.includes(HEAD_SHA), 'the summary records the head SHA');
@@ -992,25 +1165,43 @@ test('REQ-DLV-073 the comment and the job summary record the model, the four tok
   const sonnet = makeHarness({ env: { PR_API_REVIEW_MODEL: 'claude-sonnet-5-5' } });
   assert.equal(await runReview([], sonnet.io), 0, sonnet.stderr.join('\n'));
   assert.equal(requestJson(messagesCall(sonnet)).model, 'claude-sonnet-5-5');
-  // 987 * 2 + 321 * 10 + 654 * 2.5 + 456 * 0.1 = 6,864.6 per million: 0.0069 USD.
-  assert.ok(onlyComment(sonnet).includes('0.0069'), 'the cost uses the chosen model');
+  const sonnetLines = onlyComment(sonnet).split('\n');
+  assert.equal(sonnetLines[2], `Head: ${HEAD_SHA}; model: claude-sonnet-5-5`);
+  // 987 * 2 + 321 * 10 + 654 * 2.5 + 456 * 0.1 = 6,864.6 per million: US$0.0069.
+  assert.equal(sonnetLines[3], 'Tokens: input 987, cache write 654, cache read 456, output 321; cost US$0.0069', 'the cost uses the chosen model');
+});
+
+test('REQ-DLV-073 a usage figure that is absent or not a number shows as unknown in the comment and the summary, the summary names it, and the cost counts the known figures marked (partial)', async () => {
+  const h = makeHarness({
+    messages: () => json(200, messageResponse({ rawUsage: { input_tokens: 987, output_tokens: 321, cache_read_input_tokens: '456' } })),
+  });
+  assert.equal(await runReview([], h.io), 0, h.stderr.join('\n'));
+  const lines = onlyComment(h).split('\n');
+  // Known figures only: 987 * 4 + 321 * 20 = 10,368 per million: US$0.0104.
+  assert.equal(lines[3], 'Tokens: input 987, cache write unknown, cache read unknown, output 321; cost US$0.0104 (partial)');
+  assert.match(lines[5], /^`{3,}text$/, 'the findings still post');
+  const summary = h.summary();
+  const missing = summary.split('\n').filter((line) => line.includes('usage field missing: '));
+  assert.equal(missing.length, 2, `one line per missing field: ${summary}`);
+  assert.ok(missing.some((line) => line.endsWith('usage field missing: cache_creation_input_tokens')));
+  assert.ok(missing.some((line) => line.endsWith('usage field missing: cache_read_input_tokens')));
+  assert.ok(summary.includes('unknown'), 'the summary shows the missing figures as unknown');
+  assert.match(summary, /0\.0104[^\n]*\(partial\)/, 'the summary marks the cost partial');
+
+  const none = makeHarness({ messages: () => json(200, messageResponse({ rawUsage: null })) });
+  assert.equal(await runReview([], none.io), 0, none.stderr.join('\n'));
+  assert.equal(onlyComment(none).split('\n')[3], 'Tokens: input unknown, cache write unknown, cache read unknown, output unknown; cost US$0.0000 (partial)');
+  assert.equal(
+    none
+      .summary()
+      .split('\n')
+      .filter((line) => line.includes('usage field missing: ')).length,
+    4,
+  );
 });
 
 test('REQ-DLV-073 --dry-run prints the input sizes, token estimates and cost estimates as one JSON object with no http call', async () => {
-  const rawPath = path.join(FIXTURE_ROOT, 'raw-pr.json');
-  const sectionPath = path.join(FIXTURE_ROOT, 'rfc-section.md');
-  const run = async (fx: Fixture, extraArgs: string[]): Promise<Record<string, unknown>> => {
-    const h = makeHarness({
-      bareEnv: true,
-      repoFiles: { [RFC_REL]: undefined },
-      files: { [rawPath]: JSON.stringify(rawOf(fx)), [sectionPath]: RULES.rfcSection },
-    });
-    assert.equal(await runReview(['--dry-run', '--raw', rawPath, '--rfc-section-file', sectionPath, ...extraArgs], h.io), 0, h.stderr.join('\n'));
-    assert.equal(h.httpCalls.length, 0, 'no http call');
-    return JSON.parse(h.stdout.join('\n')) as Record<string, unknown>;
-  };
-
-  const out = await run(baseFixture(), []);
+  const out = await runDry(baseFixture(), []);
   assert.equal(out.pr, PR_NUM);
   const staticBytes = out.staticBytes as number;
   const userBytes = out.userBytes as number;
@@ -1027,12 +1218,12 @@ test('REQ-DLV-073 --dry-run prints the input sizes, token estimates and cost est
   near(out.estimatedUsdNoCache, (total * 4) / 1e6 + (1500 * 20) / 1e6, 'estimatedUsdNoCache');
   near(out.estimatedUsdCacheHit, (staticTokens * 0.2) / 1e6 + (userTokens * 4) / 1e6 + (1500 * 20) / 1e6, 'estimatedUsdCacheHit');
 
-  const haiku = await run(baseFixture(), ['--model', 'claude-haiku-5-5']);
+  const haiku = await runDry(baseFixture(), ['--model', 'claude-haiku-5-5']);
   near(haiku.worstCaseUsd, ((haiku.estimatedTokens as number) * 0.125) / 1e6 + (8000 * 0.5) / 1e6, 'haiku worstCaseUsd');
 
   const big = baseFixture();
   big.pr.body = 'x'.repeat(100_000);
-  assert.equal((await run(big, [])).overCap, true);
+  assert.equal((await runDry(big, [])).overCap, true);
 
   const help = makeHarness({ bareEnv: true });
   assert.equal(await runReview(['--help'], help.io), 0);
@@ -1060,6 +1251,40 @@ test('REQ-DLV-074 an Anthropic API error ends with exit 1 and the summary line n
   const summary = h.summary();
   assert.ok(summary.includes('cause: Anthropic API error (HTTP 529 overloaded_error)'), summary);
   assert.ok(summary.includes('action: comment /api-review to retry'), summary);
+});
+
+test('REQ-DLV-074 a Messages API 429 or 5xx is retried once after io.sleep for retry-after seconds (default 2 s, at most 30 s); a second failure, any other status, the OIDC request and the exchange are not retried', async () => {
+  const retried: { name: string; first: TestHttpResponse; slept: number }[] = [
+    { name: '529, no retry-after', first: apiError(529, 'overloaded_error'), slept: 2_000 },
+    { name: '429, retry-after 7', first: apiError(429, 'rate_limit_error', { 'retry-after': '7' }), slept: 7_000 },
+    { name: '503, retry-after 120', first: apiError(503, 'api_error', { 'retry-after': '120' }), slept: 30_000 },
+    { name: '500, retry-after not a number', first: apiError(500, 'api_error', { 'retry-after': 'soon' }), slept: 2_000 },
+  ];
+  for (const c of retried) {
+    const h = makeHarness({ messages: (_req, n) => (n === 1 ? c.first : json(200, messageResponse())) });
+    assert.equal(await runReview([], h.io), 0, `${c.name}: ${h.stderr.join('\n')}`);
+    assert.equal(h.httpCalls.filter((r) => r.url === `${ANTHROPIC}/v1/messages`).length, 2, `${c.name}: one retry`);
+    assert.deepEqual(h.sleeps, [c.slept], `${c.name}: the wait before the retry`);
+    assert.match(onlyComment(h).split('\n')[0], markerLine(1), `${c.name}: the review posts`);
+  }
+
+  const twice = makeHarness({ messages: () => apiError(500, 'api_error') });
+  assert.equal(await runReview([], twice.io), 1);
+  assert.equal(twice.httpCalls.filter((r) => r.url === `${ANTHROPIC}/v1/messages`).length, 2, 'a second failure is not retried');
+  assert.deepEqual(twice.sleeps, [2_000]);
+  assert.ok(twice.summary().includes('cause: Anthropic API error (HTTP 500 api_error)'), twice.summary());
+
+  const notRetried: { name: string; opts: HarnessOptions; url: string }[] = [
+    { name: 'Messages API 400', opts: { messages: () => apiError(400, 'invalid_request_error') }, url: `${ANTHROPIC}/v1/messages` },
+    { name: 'exchange 503', opts: { exchange: () => apiError(503, 'api_error') }, url: `${ANTHROPIC}/v1/oauth/token` },
+    { name: 'OIDC request 500', opts: { oidc: () => json(500, { message: 'synthetic error' }) }, url: OIDC_AUDIENCE_URL },
+  ];
+  for (const c of notRetried) {
+    const h = makeHarness(c.opts);
+    assert.equal(await runReview([], h.io), 1, c.name);
+    assert.equal(h.httpCalls.filter((r) => r.url === c.url).length, 1, `${c.name}: one call`);
+    assert.deepEqual(h.sleeps, [], `${c.name}: no wait`);
+  }
 });
 
 test('REQ-DLV-074 a marker at 10 runs ends with exit 1 before any credential request; at 9 runs the review runs', async () => {
@@ -1098,7 +1323,11 @@ test('REQ-DLV-074 an actual cost above the ceiling still posts the comment, then
       json(200, messageResponse({ usage: { input_tokens: 100_000, output_tokens: 8_000, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } })),
   });
   assert.equal(await runReview([], h.io), 1);
-  assert.ok(onlyComment(h).includes('0.5600'), 'the comment is posted and records the cost');
+  assert.equal(
+    onlyComment(h).split('\n')[3],
+    'Tokens: input 100000, cache write 0, cache read 0, output 8000; cost US$0.5600',
+    'the comment is posted and records the cost',
+  );
   assert.match(h.summary(), /cause: [^\n]*; action: /);
 });
 
@@ -1219,6 +1448,7 @@ test('REQ-DLV-075 the posted comment holds the model text only inside the saniti
   const lines = onlyComment(h).replace(/\n$/, '').split('\n');
   const at = lines.findIndex((line) => /^`{3,}text$/.test(line));
   assert.ok(at > 0, 'the comment has a text fence after its header lines');
+  assert.equal(at, 5, 'with no stop note, the fence follows the four header lines and a blank line');
   const fence = lines[at].slice(0, -'text'.length);
   assert.equal(fence, '````', 'the fence outruns the backtick run in the model text');
   assert.equal(lines[lines.length - 1], fence, 'the fence closes the comment');
@@ -1247,5 +1477,128 @@ test('REQ-DLV-075 the posted comment holds the model text only inside the saniti
       sLines.slice(0, sAt).some((line) => note.test(line)),
       `a note above the block names the ${stopReason} stop`,
     );
+    assert.equal(sLines[4], '', `${stopReason}: a blank line follows the tokens line`);
+    const noteAt = sLines.findIndex((line, i) => i > 4 && line.trim() !== '');
+    assert.ok(noteAt > 4 && noteAt < sAt, `${stopReason}: the note comes after the blank line and before the fence`);
+    assert.match(sLines[noteAt], note, `${stopReason}: the first line after the blank line is the stop note`);
+    assert.ok(
+      sLines.slice(noteAt + 1, sAt).every((line) => line.trim() === ''),
+      `${stopReason}: only the note sits between the blank line and the fence`,
+    );
+  }
+});
+
+// Seeded pseudo-random generator (mulberry32): the same seed gives the same cases.
+function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pick<T>(rand: () => number, items: readonly T[]): T {
+  return items[Math.floor(rand() * items.length)];
+}
+
+function mixedCase(rand: () => number, word: string): string {
+  return [...word].map((ch) => (rand() < 0.5 ? ch.toUpperCase() : ch.toLowerCase())).join('');
+}
+
+/** Spacing inside a pr_data tag: none, blanks, tabs, newlines, or an invisible code point of design 4.4 step 4. */
+function tagSpacing(rand: () => number): string {
+  return pick(rand, ['', ' ', '  ', '\t', '\n', String.fromCodePoint(pick(rand, HIDDEN_CODE_POINTS))]);
+}
+
+/** One fragment of hostile PR or model text. */
+function hostileFragment(rand: () => number): string {
+  const word = pick(rand, ['alpha', 'beta', 'gamma', 'delta', 'review', 'merge']);
+  switch (Math.floor(rand() * 12)) {
+    case 0:
+      return `https://evil.example.test/${word}`;
+    case 1:
+      return `[${word}](https://evil.example.test/${word})`;
+    case 2:
+      return `![${word}](https://evil.example.test/${word}.png)`;
+    case 3:
+      return `@${word}-test`;
+    case 4:
+      return `#${1 + Math.floor(rand() * 999)}`;
+    case 5:
+      return pick(rand, ['<img src=x onerror=alert(1)>', '<a href="https://evil.example.test">x</a>', '<script>alert(1)</script>', '<div>', '</p>']);
+    case 6:
+      return '`'.repeat(1 + Math.floor(rand() * 12));
+    case 7:
+      return `\n${' '.repeat(Math.floor(rand() * 4))}${'`'.repeat(1 + Math.floor(rand() * 12))}\n`;
+    case 8:
+      return `<${tagSpacing(rand)}/${tagSpacing(rand)}${mixedCase(rand, 'pr_data')}${tagSpacing(rand)}>`;
+    case 9:
+      return `<${tagSpacing(rand)}${mixedCase(rand, 'pr_data')} ${pick(rand, ['', 'kind="title">', 'kind="body" author="x">'])}`;
+    case 10:
+      return String.fromCodePoint(pick(rand, HIDDEN_CODE_POINTS));
+    default:
+      return pick(rand, [' ', '\n', word, `${word} ${word}`]);
+  }
+}
+
+function hostileText(rand: () => number): string {
+  const count = 1 + Math.floor(rand() * 12);
+  let out = '';
+  for (let i = 0; i < count; i++) out += hostileFragment(rand);
+  return out;
+}
+
+function withoutHiddenCodePoints(value: string): string {
+  return [...value].filter((ch) => !HIDDEN_CODE_POINTS.includes(ch.codePointAt(0) ?? 0)).join('');
+}
+
+test('REQ-DLV-075 property: over 600 seeded hostile texts, sanitizeOutput keeps every line inside one fence it opens and closes with no hidden code point, and buildRequest keeps one opening and one closing pr_data tag per item', () => {
+  const baseSeed = 0x65ce0075;
+  const cases = 600;
+  for (let i = 0; i < cases; i++) {
+    const seed = (baseSeed + i) >>> 0;
+    const rand = seededRandom(seed);
+    const where = `seed=0x${seed.toString(16)} (case ${i} of ${cases}, base seed 0x${baseSeed.toString(16)})`;
+
+    const reply = hostileText(rand);
+    const out = sanitizeOutput(reply);
+    const lines = out.replace(/\n$/, '').split('\n');
+    const open = /^(`{3,})text$/.exec(lines[0]);
+    assert.ok(open !== null, `${where}: the output opens a text fence: ${JSON.stringify(lines[0])}`);
+    const fence = open[1];
+    assert.equal(lines[lines.length - 1], fence, `${where}: the output closes the fence it opened`);
+    const closer = new RegExp(`^ {0,3}\`{${fence.length},}[ \\t]*$`);
+    for (const line of lines.slice(1, -1)) assert.equal(closer.test(line), false, `${where}: an interior line closes the fence: ${JSON.stringify(line)}`);
+    for (const cp of HIDDEN_CODE_POINTS) {
+      assert.equal(out.includes(String.fromCodePoint(cp)), false, `${where}: U+${cp.toString(16).toUpperCase()} survives sanitizeOutput`);
+    }
+
+    const fx = baseFixture();
+    fx.pr.title = hostileText(rand);
+    fx.pr.body = hostileText(rand);
+    fx.reviews = [];
+    fx.comments = [];
+    const commentCount = Math.floor(rand() * 4);
+    for (let c = 0; c < commentCount; c++) {
+      fx.comments.push({ id: 800 + c, user: ghUser('reviewer-p'), author_association: 'MEMBER', body: hostileText(rand) });
+    }
+    fx.reviewComments = [];
+    const reviewCommentCount = Math.floor(rand() * 3);
+    for (let c = 0; c < reviewCommentCount; c++) {
+      fx.reviewComments.push({ id: 900 + c, user: ghUser('reviewer-q'), path: hostileText(rand), line: 1 + c, body: hostileText(rand) });
+    }
+    fx.files = [];
+    const fileCount = 1 + Math.floor(rand() * 3);
+    for (let f = 0; f < fileCount; f++) fx.files.push(prFile(hostileText(rand), 'modified', 1, 0));
+    // title, body and changed_files, then one block per issue comment and per review comment.
+    const blocks = 3 + commentCount + reviewCommentCount;
+    const user = withoutHiddenCodePoints(buildRequest(rawOf(fx), RULES, { repo: REPO, model: 'claude-opus-5-5' }).userText);
+    const opens = (user.match(/<\s*pr_data(?![a-z0-9_])/gi) ?? []).length;
+    const closes = (user.match(/<\s*\/\s*pr_data(?![a-z0-9_])/gi) ?? []).length;
+    assert.equal(opens, blocks, `${where}: ${opens} opening pr_data tags for ${blocks} items`);
+    assert.equal(closes, blocks, `${where}: ${closes} closing pr_data tags for ${blocks} items`);
   }
 });
