@@ -468,7 +468,7 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-069 | If an RFC whose status is Accepted or Implemented, other than RFC-0000, is named in the `rfcs` of no area rule, then `npm run agents:sync` shall fail and name the RFC. [example] |
 | REQ-HRN-070 | If a claimed requirement governs wiring that runs outside the test process (a default dependency, a spawned CLI, a scheduled job or a hook) and every test that proves it replaces that subject with a stand-in (an injected runner, reader or other dependency, output parsed in advance, a fixture written by hand where the real tool prints the input, or a temporary repository or environment that inherits the caller's), then the code reviewer shall fail that requirement as `BLOCKING`, naming the stand-in and the default that no test runs, whatever the RFC's test plan names, and the author shall add a test that runs the default in its real environment or against output recorded from the real tool and scrubbed (D65ce-042, D40ff-008). [example] |
 | REQ-HRN-071 | If a change adds or changes a validator (code that filters, skips, refuses or truncates input, or replaces a missing value with a default) that reports nothing of what it rejects (the item, the reason and the action) where its caller or the operator sees it, or whose report no test asserts, then the code reviewer shall report it as `BLOCKING` with its file, line and the input it drops, also when its requirement allows the drop, and the author shall add the report and a test that asserts it (D65ce-042, D40ff-008). [example] |
-| REQ-HRN-072 | The code reviewer's requirement table shall give each claimed requirement a `Subject` value, `default`, `recorded` or `stand-in`, saying how its passing tests reach the component the requirement governs, and its rule table shall hold a row for REQ-HRN-071's check (D65ce-042). [example] |
+| REQ-HRN-072 | The code reviewer's requirement table shall give each claimed requirement a `Subject` value, `default`, `recorded` or `stand-in`, or `n/a` for a `followed` requirement (REQ-HRN-045), saying how its passing tests reach the component the requirement governs, and its rule table shall hold a row for REQ-HRN-071's check (D65ce-042). [example] |
 | REQ-HRN-073 | When the compliance verifier checks a change to harness code (`tools/`, hooks, workflows, scheduled jobs or scripts that run outside the test process), it shall check REQ-HRN-070's and REQ-HRN-071's conditions against each requirement the change implements and each validator it adds or changes, and report each gap as blocking with the missing test or report as its required action (D65ce-042, D40ff-008). [example] |
 | REQ-HRN-074 | `npm run check` shall run a coverage check over `tools/**` (target v0.1) that runs the tests with Node's test coverage and lists each default dependency in a `src/` file (a function used as a parameter default or exported as the default of an injectable seam) that no test executes; if it lists one, then the check shall fail on Tier-3 paths and warn elsewhere, naming the file and function and directing the author to add a test that runs the default against recorded real output or in its real environment (D65ce-042, D40ff-008). [example] |
 | REQ-HRN-250 | `agents/profiles/` shall hold one context profile for each profile of Design, "Context profiles", each a Markdown file whose frontmatter gives `profile` (equal to its file name), `description`, `read-full`, `search` and `budget` (in characters), and whose body holds its reading instructions. [example] |
@@ -1546,17 +1546,18 @@ its output as a pull request comment. A change to Markdown files only,
 none under `agents/`, gets the doc reviewer's verdicts instead.
 
 Since v1.18 (D65ce-042) the reviewer names each claimed requirement's
-subject, the component it governs, and records how the passing tests
-reach it: they run the default wiring (`default`), run it against output
-recorded from the real tool and scrubbed (`recorded`), or only replace it
-(`stand-in`) (REQ-HRN-072). A `recorded` fixture names the tool version
-and command that produced it, and a fake binary that replays it checks
-the arguments it receives. A requirement that governs wiring run outside
-the test process and reads `stand-in` fails (REQ-HRN-070), whatever its
-RFC's test plan names: four harness-evaluation defects passed review with
-tests that proved an injected runner, output parsed in advance and a
-temporary repository under the caller's environment in place of the real
-CLI, launchd and a git hook
+subject (the component it governs) and records in a `Subject` column how
+the passing tests reach it: they run the default wiring (`default`), run
+it against scrubbed output recorded from the real tool (`recorded`), or
+only replace it (`stand-in`) (REQ-HRN-072). A `recorded` fixture names
+the tool version and command that produced it, and a fake binary that
+replays it checks the arguments it receives. A requirement that governs
+wiring run outside the test process and reads `stand-in` fails
+(REQ-HRN-070), whatever its RFC's test plan names: four
+harness-evaluation defects passed review with tests that proved an
+injected runner, output parsed in advance and a temporary repository
+under the caller's environment in place of the real CLI, launchd and a
+git hook
 ([note 65ce-16](../docs/research/65ce-16-shipped-broken-harness.md),
 sections 3 and 4.4). Every validator reports what it rejects where its
 caller or the operator sees it, with a test that asserts the report
@@ -1565,14 +1566,15 @@ coverage check over `tools/**` lists default dependencies that no test
 executes (REQ-HRN-074), a mechanical backstop under the reviewer's
 judgement.
 
-The writing-skills baseline for v1.18 ran the v1.1 prompt over a
+The writing-skills baseline for v1.18 ran `code-reviewer.md` v1.1 over a
 throwaway repository with that shape: in a session whose delegates load
 the superpowers `test-driven-development` skill, every reviewer caught
-the stand-ins, so the rule's value lies with reviewers started without
-that context, as the reviews of #91 and #93 were. With the v1.2 prompt,
+the stand-ins, so the rule matters for reviewers started without that
+context, as those of pull requests #91 and #93 were. With v1.2,
 reviewers filled the `Subject` column as specified, failed the stand-in
-version and raised no REQ-HRN-070 finding on a version proved through
-recorded output.
+version and raised no REQ-HRN-070 finding on the version proved through
+recorded output. The runs, their fixture repositories and their verdicts
+are in the Evidence section of v1.18's pull request.
 
 ### Compliance verifier and RFC writer prompts
 
@@ -1843,7 +1845,8 @@ request; D65ce-042): `agents/prompts/code-reviewer.md` v1.2
 (REQ-HRN-070 to 072), `agents/prompts/compliance-verifier.md` v1.4
 (REQ-HRN-073, and the `[environment]` tag relayed from mission 65ce-29),
 their generated subagents in `.claude/agents/`, `.cursor/agents/` and
-`.agents/agents/`, and the regenerated `docs/engineering/rfc-summary.md`.
+`.agents/agents/`, and the regenerated `docs/engineering/rfc-summary.md`,
+`docs/engineering/context-profiles.md` and `docs/traceability.md`.
 `agents/profiles/code-reviewer.md` is unchanged: the rules need no new
 reading.
 
@@ -1852,7 +1855,7 @@ Still needed for v1.18, each by its owner:
 - `docs/decisions.md` records D65ce-042 and `docs/design-principles.md`
   cites it (mission 65ce-28).
 - `docs/features.json`: a feature for REQ-HRN-070 to 073, `failing` until
-  RFC-0014's behavioural cases above prove them (v0.0), and one for
+  their behavioural cases (Test plan) prove them (v0.0), and one for
   REQ-HRN-074 (v0.1).
 - [RFC-0014](0014-harness-evaluation.md): the behavioural cases of the
   Test plan rows for REQ-HRN-070 to 073.

@@ -18,8 +18,8 @@ directory; you leave the repository working tree, index and refs unchanged.
 v1.2 (2026-12-14, mission 65ce-30-reviewer-rules): step 1 names each claimed
 requirement's subject and fails one whose tests reach it only through
 stand-ins (REQ-HRN-070); step 3 checks that every validator reports what it
-rejects (REQ-HRN-071); the requirement table gains a `Subject` column
-(REQ-HRN-072).
+rejects (REQ-HRN-071); the requirement table gains a `Subject` column and
+the rule table a validator row (REQ-HRN-072).
 v1.1 (2026-12-11): update step 5 to D40ff-011 and RFC-0015 soft pull request
 size thresholds (1,500 general, 800 Tier-3; `NON-BLOCKING` reviewer action).
 
@@ -73,7 +73,8 @@ evidence; judge the diff, the tests and their output.
    Then name each claimed requirement's subject: the component it governs,
    such as the runner that starts a CLI, the parser of a tool's output, the
    writer of a file, or a hook or job in the environment that runs it.
-   Record in the table's `Subject` column how the passing tests reach it:
+   Record in the requirement table's `Subject` column how the passing
+   tests reach it:
    - `default`: a test runs the code the change ships, with its default
      wiring, in the environment the code runs in or one the test builds to
      match it (launchd's bare variables, a git hook's `GIT_*` variables).
@@ -92,9 +93,9 @@ evidence; judge the diff, the tests and their output.
    When the subject is wiring that runs outside the test process (a
    default dependency, a spawned CLI, a scheduled job, a hook) and the
    column reads `stand-in`, the requirement fails as `BLOCKING`, naming the
-   stand-in and the default no test runs (REQ-HRN-070). This holds when the
-   RFC's test plan names only the stand-in; report that test plan under
-   `NON-BLOCKING` for the RFC's owner.
+   stand-in and the default that no test runs (REQ-HRN-070). It fails also
+   when the RFC's test plan names only the stand-in; report that test plan
+   under `NON-BLOCKING` for the RFC's owner.
 2. **Test integrity.** Apply section D's rules "Tests are protected" and
    "The oracle changes in the open": a protected test change the PR body
    omits from "Test changes" fails the change; report a test that
@@ -105,13 +106,14 @@ evidence; judge the diff, the tests and their output.
 
    Then list every validator the diff adds or changes: code that filters,
    skips, refuses or truncates input, or replaces a missing value with a
-   default. Each one reports what it rejects (the item, the reason and the
-   action to take) where its caller or the operator sees it, as a returned
-   list, an error, a log line or a printed notice, and a test asserts that
-   report. A validator without such a report, or whose report no test
-   asserts, is `BLOCKING`, naming its file, line and the input it drops,
-   also when the requirement allows the drop (REQ-HRN-071). Record the
-   result in the rule table's row "Validators report rejections".
+   default. Check that each one reports what it rejects (the item, the
+   reason and the action to take) where its caller or the operator sees it,
+   as a returned list, an error, a log line or a printed notice, and that a
+   test asserts that report. Report a validator without such a report, or
+   whose report no test asserts, as `BLOCKING` with its file, line and the
+   input it drops, also when the requirement allows the drop (REQ-HRN-071).
+   Record the result in the rule table's row "Validators report
+   rejections".
 4. **Review rules.** One pass per rule that governs a path the diff
    touches. Check every hard rule of the root `AGENTS.md` (including the
    D7141-061 update-fetch exception). For `packages/core`, also check the
@@ -153,9 +155,9 @@ Blocking findings first, then the tables, then exactly this block. The
 caller posts the whole output as a PR comment
 (`gh pr comment <n> --body-file <file>`).
 
-| Requirement | Test                   | Subject                       | Result                 | Reason       |
-| ----------- | ---------------------- | ----------------------------- | ---------------------- | ------------ |
-| `REQ-...`   | `<test name>`, or none | default, recorded or stand-in | pass, fail or followed | `<one line>` |
+| Requirement | Test                   | Subject                                         | Result                 | Reason       |
+| ----------- | ---------------------- | ----------------------------------------------- | ---------------------- | ------------ |
+| `REQ-...`   | `<test name>`, or none | default, recorded, stand-in, or n/a if followed | pass, fail or followed | `<one line>` |
 
 | Rule                                       | Result            | Reason       |
 | ------------------------------------------ | ----------------- | ------------ |

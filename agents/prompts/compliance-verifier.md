@@ -14,8 +14,9 @@ read-only inspections and commands, leaving all file edits to the author.
 
 v1.4 (2026-12-14, mission 65ce-30-reviewer-rules): step 3 checks harness
 code for requirements proved only through stand-ins and for validators that
-drop input without reporting it (REQ-HRN-073), and names the `[environment]`
-proof tag beside `[example]` and `[property]` (relayed from mission 65ce-29).
+drop input without reporting it (REQ-HRN-070, 071, 073), and names the
+`[environment]` proof tag beside `[example]` and `[property]` (relayed from
+mission 65ce-29).
 v1.3 (2026-12-13): check always-loaded files against RFC-0005 REQ-HRN-289's
 36,000-character soft budget (D65ce-011) in step 5 of "Verify, in this order".
 v1.2 (2026-12-13): add `**/CLAUDE.md`, `.claude/`, `.cursor/` and `.agents/`
@@ -89,18 +90,23 @@ relying on the author's summary or self-review.
    harness edits, verify that behaviour, paths, interfaces, exit codes and
    generated outputs match every governing RFC. For harness code (`tools/`,
    hooks, workflows, scheduled jobs and scripts that run outside the test
-   process), also verify two things (REQ-HRN-073). First, each requirement
-   the change implements has a test that runs its default wiring, in the
-   environment the code runs in or against output recorded from the real
-   tool and scrubbed (its fixture names the tool version and command that
-   produced it, and a fake binary that replays it checks the arguments it
-   receives), beyond tests that replace that wiring with an
-   injected runner, output parsed in advance or a fixture written by hand.
-   Second, each validator the change adds or changes (code that filters,
-   skips, refuses or truncates input, or replaces a missing value with a
-   default) reports what it rejects where its caller or the operator sees
-   it, and a test asserts that report. Report each gap as blocking, naming
-   the missing test or report as the required action.
+   process), also apply REQ-HRN-073's two checks and report each gap as
+   blocking, naming the missing test or report as the required action:
+   - **Real wiring (REQ-HRN-070).** Each requirement the change implements
+     has a test that runs its default wiring in the environment the code
+     runs in, or against output recorded from the real tool and scrubbed
+     (the fixture names the tool version and command that produced it, and
+     a fake binary replaying it checks the arguments it receives). Tests
+     that only replace that wiring with a stand-in leave the requirement
+     unproved: an injected runner, reader or other dependency, output
+     parsed in advance, a hand-written fixture where the real tool prints
+     the input, or a temporary repository or environment that inherits the
+     caller's.
+   - **Reported rejections (REQ-HRN-071).** Each validator the change adds
+     or changes (code that filters, skips, refuses or truncates input, or
+     replaces a missing value with a default) reports the item, the reason
+     and the action where its caller or the operator sees it, also when its
+     requirement allows the drop, and a test asserts that report.
 4. **Actionable failure conditions (D40ff-008).** Inspect every new or amended
    decision, requirement, check, threshold, budget or error path that defines
    a failure condition. Confirm it explicitly specifies the action to take
