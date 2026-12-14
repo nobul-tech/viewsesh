@@ -706,7 +706,7 @@ test('REQ-DLV-071 the workflow runs on workflow_run after pr and issue_comment o
   assert.equal(String(steps[2].run).trim(), 'npm run ci:pr-api-review');
   const env = steps[2].env as Record<string, string>;
   assert.equal(env.GH_TOKEN, `\${{ github.token }}`);
-  assert.equal(typeof env.GITHUB_REPOSITORY, 'string');
+  assert.equal(Object.hasOwn(env, 'GITHUB_REPOSITORY'), false, 'GITHUB_REPOSITORY is the runner default, never overridden');
   for (const name of [
     'ANTHROPIC_FEDERATION_RULE_ID',
     'ANTHROPIC_ORGANIZATION_ID',
