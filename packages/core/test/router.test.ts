@@ -320,7 +320,8 @@ test('REQ-ING-039, REQ-ING-040: .DS_Store and ._* files at any depth are never c
     'keys/._k.pem',
     'projects/deep/nested/._t.jsonl',
   ];
-  const nearMisses = ['x._y.jsonl', 'a.DS_Store.jsonl'];
+  // The names match files only: a directory named `._d` is walked, and the transcript inside it is claimed.
+  const nearMisses = ['x._y.jsonl', 'a.DS_Store.jsonl', '._d/inner.jsonl'];
   td((d) => {
     const src = p.join(d, 'src');
     for (const rel of meta) wf(src, rel, rel.endsWith('.DS_Store') ? dsStore : appleDouble);
@@ -337,9 +338,10 @@ test('REQ-ING-039, REQ-ING-040: .DS_Store and ._* files at any depth are never c
     }
     for (const rel of nearMisses) {
       const occ = byRel.get(rel);
-      a.ok(spy.opened.has(p.resolve(src, rel)), `${rel} was not opened`);
+      a.ok(spy.opened.has(p.resolve(src, ...rel.split('/'))), `${rel} was not opened`);
       a.ok(occ && occ.outcome === 'stored' && occ.fileSha256 !== null && occ.adapter === 'claude-code', `${rel} was not claimed`);
     }
+    a.deepEqual([byRel.get('._d')?.type, byRel.get('._d')?.outcome], ['dir', 'directory']);
     const inspect = new DatabaseSync(dbPath, { readOnly: true });
     const rows = inspect.prepare('SELECT path, outcome, reason, file_id FROM occurrence').all() as {
       path: string;

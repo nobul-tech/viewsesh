@@ -9,17 +9,20 @@
 Versions:
 
 - v1.7 (2026-12-13, mission 65ce-25-ingest-conformance, writer
-  65ce-25-3-os-metadata-skip; by pull request, D7141-056): D65ce-036
-  (commander, 2026-12-13: ".DS_Store and apple ._ files should be
-  git/npm/ci/ignored completely from all of our repositories and tools.  thats
-  a decision") and D65ce-037 (commander, 2026-12-13, RFI 65ce-17 option
-  A: "17) A.  thats an updates decision"), both recorded by mission
-  65ce-11. Adds REQ-ING-039 (a `.DS_Store` or `._*` file is neither
-  claimed nor opened, before the credential list and every claim rule)
-  and REQ-ING-040 (its occurrence is recorded as skipped with reason
-  `os-metadata`, since RFC-0002 REQ-PRV-010 records every directory
-  entry); "Claim rules" tries the names first; one test-plan row. Table
-  separator rows take spaced pipes (markdownlint MD060, D7141-049).
+  65ce-25-3-os-metadata-skip; by pull request, D7141-056): follows
+  D65ce-036 and D65ce-037 (the commander, 2026-12-13; recorded by mission
+  65ce-11 in the [decision log](../docs/decisions.md)). Adds REQ-ING-039
+  (a `.DS_Store` or `._*` file is neither claimed nor opened, before the
+  credential list and every claim rule) and REQ-ING-040 (its occurrence is
+  recorded as skipped with reason `os-metadata`, since RFC-0002
+  REQ-PRV-010 records every directory entry); "Claim rules" tries those
+  names first, so a file the credential list also matches is skipped, not
+  stored on opt-in (REQ-SEC-107, RFC-0002 REQ-PRV-033); one test-plan
+  row. Table separator rows take spaced pipes (markdownlint MD060,
+  D7141-049). Doc review 07b6-1-doc-review-0003: the decisions are cited
+  by ID, their words kept in the decision log. Compliance review
+  07b6-2-compliance: the credential-list precedence is stated, and a
+  directory named `._d` is tested.
 - v1.6 (2026-12-10, mission 7141-83-accept, writer 745c-8): the fixes of
   conformance review 745c-3 for acceptance. Each requirement that held
   more than one obligation keeps its first, and the others move to new IDs
@@ -146,6 +149,11 @@ The format research shapes the design:
 | --- | --- |
 | REQ-ING-039 | Ingest shall neither claim nor open a file whose name is `.DS_Store` or begins with `._` (macOS folder metadata and AppleDouble files, D65ce-036), at any depth, whatever claim rule or credential-list entry its path also matches (Design, "Claim rules"). [example] |
 | REQ-ING-040 | Ingest shall record each file that REQ-ING-039 leaves unclaimed as an occurrence with the outcome `skipped` and the reason `os-metadata` (RFC-0002 REQ-PRV-010). [example] |
+
+These names come before the credential list: a file that the list also
+matches, such as `._k.pem`, is skipped rather than excluded, and credential
+opt-in stores no bytes of it (REQ-SEC-107; RFC-0002 REQ-PRV-033, "Credential
+list"; D65ce-037).
 
 ### Record mapping
 
@@ -466,7 +474,7 @@ find them (REQ-SEC-108).
 | Golden outputs stored per adapter version: a changed output under an unchanged version fails; the suite runs on the three-OS matrix under Node and Electron | REQ-ING-002, 021 |
 | Declarations: each adapter's data validates against one schema; every research-catalog path is in its catalog; every field carries one search role and one render role, `other` where the adapter states none; a field with a stated tab width keeps it and every other field has 8; every catalog marks its key and credential fields and its personal-data fields | REQ-ING-001, 037, 038, REQ-SEC-102, 108 |
 | `router/claim-patterns`: every claim pattern and credential name, `unified-install-secret` included, near misses (`store.db.bak`, `x.pb.tmp`, a database in a nested `conversations/` folder, and `conversations/store.db`, which two source-set rows match and the first in table order claims), credential names with a leading dot, in upper case and inside claimed directories, a credential name that a claim rule also matches (`.env.x.jsonl`), left unclaimed and, on opt-in, stored as bytes with no records and a `no-identity` observation, and a sidecar `journal.jsonl`; a spy asserts that no entry is opened before its claim is decided; `backup/.gemini/config/config.json` is excluded, since credential paths match as suffixes (RFC-0002, "Credential list") | REQ-ING-003, 015, REQ-SEC-101, 106, 107 |
-| `router/os-metadata` (built at test time): `.DS_Store` and `._*` files at the root and nested, among them `._s.jsonl`, `conversations/._c.db`, `conversations/._c.pb`, `subagents/._a.meta.json` and `keys/._k.pem`, which a claim rule or the credential list would otherwise match, ingested with credential opt-in; a spy shows none opened, and each is an occurrence `skipped` with reason `os-metadata`, as returned and as stored; `ingestFile` on `._s.jsonl` opens nothing; `x._y.jsonl` and `a.DS_Store.jsonl` are still claimed | REQ-ING-039, 040 |
+| `router/os-metadata` (built at test time): `.DS_Store` and `._*` files at the root and nested, among them `._s.jsonl`, `conversations/._c.db`, `conversations/._c.pb`, `subagents/._a.meta.json` and `keys/._k.pem`, which a claim rule or the credential list would otherwise match, ingested with credential opt-in; a spy shows none opened, and each is an occurrence `skipped` with reason `os-metadata`, as returned and as stored; `ingestFile` on `._s.jsonl` opens nothing; `x._y.jsonl`, `a.DS_Store.jsonl` and `._d/inner.jsonl`, in a directory named `._d`, are still claimed | REQ-ING-039, 040 |
 | Router cases in `fixtures/synthetic/router/`, and `cursor-cli/plain-transcript`: `one-per-signature`; `other-harness-role-message`; `unknown-63-then-claude-code`, whose Claude Code line is line 64 and decides the file, and `unknown-then-claude-code`, whose Claude Code line is line 65, past the window, so the file gets `no-identity`; `first-line-over-parse-limit` | REQ-ING-004, 022, 023 |
 | SQLite sets missing a required table, and sets whose identity row is missing, empty or not the only one (`cursor-cli/missing-required-table` for 1.x and 2.x, `antigravity/missing-required-table`), and with extra tables, one `WITHOUT ROWID` (`cursor-cli/extra-table`): locators and record order | REQ-ING-005, 006, 024 to 026 |
 | Claude Code cases of 7141-1 section 9.1 in `fixtures/synthetic/claude-code/`, whose inputs are named `cc-<case>.jsonl` (a directory `cc-<case>/` for `subagent` and `legacy-subagent-names`): `min-main`, `meta-records`, `attachments`, `system-subtypes`, `progress-era`, `unknown-type`, `polymorphic`, `tool-roundtrip`, `split-usage`, `api-log`, `api-log-tampered`, `subagent` and `legacy-subagent-names`; `mixed-session`, where one `sessionId` is named more often, and `mixed-session-tie`, where two are named equally often and the smaller in byte order wins; in both, each record keeps its own `sessionId` and `agentId` | REQ-ING-007, 011, 013, 016, 027, 032 |
