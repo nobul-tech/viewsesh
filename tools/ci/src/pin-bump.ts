@@ -71,7 +71,8 @@ const mkChange = (s: RunCtx, pin: string, v: [string, string], rec: string, pubM
   securityFix: s.nowMs < pubMs + AGE_MS,
   files,
 });
-const listWorkflows = (root: string): string[] => {
+/** The workflow files under `.github/workflows/`, repository-relative and sorted. */
+export const listWorkflows = (root: string): string[] => {
   const d = path.join(root, '.github', 'workflows');
   return (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => /\.ya?ml$/.test(f)) : []).sort().map((f) => `.github/workflows/${f}`);
 };
