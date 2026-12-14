@@ -14,6 +14,12 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.44 (2026-12-13): P8 cites D65ce-017 (the automated accessibility check
+gates v0.1), P14 D65ce-014 and 015 (no hidden bidirectional, directional-mark
+or zero-width code points outside the generated fixtures) and P16 D65ce-016
+(each progress entry lists its PRs with a short overview); v1.43 moved to
+history.
+
 v1.43 (2026-12-13): P16 cites D65ce-013 (placeholder files count toward a
 budget being hit); v1.42 moved to history.
 
