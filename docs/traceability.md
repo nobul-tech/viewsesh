@@ -744,8 +744,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-003 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
 | REQ-UI-004 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
 | REQ-UI-005 | 0001 | `apps/desktop/test/appearance-tokens.test.ts` |
-| REQ-UI-006 | 0001 | `apps/desktop/test/session-view.test.ts` |
-| REQ-UI-007 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-006 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-007 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-008 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-010 | 0001 | `apps/desktop/test/notices.test.ts` |
 | REQ-UI-019 | 0001 | `apps/desktop/test/session-view.test.ts` |
@@ -753,11 +753,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-021 | 0001 | `apps/desktop/test/session-view.test.ts`, `fixtures/synthetic/generators/test/claude-code.test.ts` |
 | REQ-UI-022 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-023 | 0001 | `apps/desktop/test/session-view.test.ts` |
-| REQ-UI-024 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-024 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-025 | 0001 | `apps/desktop/test/session-view.test.ts` |
-| REQ-UI-026 | 0001 | `apps/desktop/test/session-view.test.ts`, `packages/cli/test/cli.test.ts`, `packages/core/test/render-perf.test.ts` |
-| REQ-UI-027 | 0001 | `apps/desktop/test/session-view.test.ts`, `packages/core/test/render-perf.test.ts` |
-| REQ-UI-028 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-026 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts`, `packages/cli/test/cli.test.ts`, `packages/core/test/render-perf.test.ts` |
+| REQ-UI-027 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts`, `packages/core/test/render-perf.test.ts` |
+| REQ-UI-028 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-029 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-034 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
 | REQ-UI-035 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
@@ -773,13 +773,13 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-048 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
 | REQ-UI-049 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
 | REQ-UI-050 | 0001 | `apps/desktop/test/provenance-band.test.ts` |
-| REQ-UI-051 | 0001 | `apps/desktop/test/session-view.test.ts`, `packages/core/test/render-perf.test.ts` |
+| REQ-UI-051 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts`, `packages/core/test/render-perf.test.ts` |
 | REQ-UI-052 | 0001 | `apps/desktop/test/session-view.test.ts`, `packages/cli/test/cli-commands.test.ts` |
 | REQ-UI-053 | 0001 | `apps/desktop/test/session-view.test.ts` |
-| REQ-UI-057 | 0001 | `apps/desktop/test/session-view.test.ts` |
-| REQ-UI-058 | 0001 | `apps/desktop/test/session-view.test.ts` |
-| REQ-UI-059 | 0001 | `apps/desktop/test/session-view.test.ts` |
-| REQ-UI-060 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-057 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-058 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-059 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-060 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-061 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-075 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-076 | 0001 | `apps/desktop/test/session-view.test.ts` |
@@ -799,14 +799,14 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-091 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-092 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-093 | 0001 | `apps/desktop/test/session-view.test.ts` |
-| REQ-UI-094 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-094 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-095 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-096 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-097 | 0001 | `apps/desktop/test/session-view.test.ts` |
-| REQ-UI-099 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-099 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-100 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-101 | 0001 | `apps/desktop/test/session-view.test.ts` |
-| REQ-UI-102 | 0001 | `apps/desktop/test/session-view.test.ts` |
+| REQ-UI-102 | 0001 | `apps/desktop/test/content-ast-ranges.test.ts`, `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-103 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-104 | 0001 | `apps/desktop/test/session-view.test.ts` |
 | REQ-UI-106 | 0001 | `apps/desktop/test/provenance-band.test.ts` |

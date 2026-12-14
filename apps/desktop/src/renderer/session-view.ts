@@ -338,11 +338,13 @@ export function SessionView(props: SessionViewProps): ReactElement {
     const gB = [rvNode(rv.fieldValue('model', r.model, modelCls)), rvNode(ts.written), ts.display ? rvNode(ts.display) : null];
     const gC = [
       inversions.has(r.rowHash) ? span('vs-inversion-marker', 'timestamp inversion') : null,
-      r.laterAcquisitionLabel ? span('vs-later-acq', r.laterAcquisitionLabel) : null,
+      r.laterAcquisitionLabel
+        ? el('span', { className: 'vs-later-acq' }, rvNode(rv.fieldValue('later_acquisition', r.laterAcquisitionLabel, 'observed')))
+        : null,
       mismatch ? span('vs-hash-mismatch', mmMsg, 'alert') : null,
       span('vs-row-form-label', form),
       ...markers.map(obsBtn),
-      openObs ? el('div', { className: 'vs-observation-detail', role: 'region', 'data-open-observation': openObs.id }, openObs.text) : null,
+      openObs ? el('div', { className: 'vs-observation-detail', role: 'region', 'data-open-observation': openObs.id }, cv('observation', openObs.text)) : null,
     ];
     const cBase = { bytes: r.bytes, kind: r.renderKind, mode: form, tabWidth: r.tabWidth, toolCall: r.toolCall };
     const cNode = el(ContentRenderer, { ...cBase, hiddenBytes: r.hiddenBytes, hiddenLines: r.hiddenLines });
