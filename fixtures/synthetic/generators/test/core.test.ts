@@ -14,6 +14,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { memoryState, scanState } from '../../../../tools/agent-hooks/src/corpus-guard.ts';
+import { isMacosMetadata } from '../../../../tools/repo-check/src/macos-metadata.ts';
 import { renderCase, type CaseSpec } from '../lib/case.ts';
 import { jsonl, RawLine } from '../lib/jsonl.ts';
 import { encode, sqlBlob, sqlText, varint, zigzag } from '../lib/protobuf.ts';
@@ -221,7 +222,7 @@ describe('the committed tree (README rules 1 and 2; REQ-BLD-006)', () => {
     const superseded = new Set<string>();
     const rfcDir = path.join(REPO, 'rfcs');
     for (const entry of fs.readdirSync(rfcDir)) {
-      if (!entry.endsWith('.md') || entry === 'README.md') continue;
+      if (!entry.endsWith('.md') || entry === 'README.md' || isMacosMetadata(entry)) continue;
       for (const line of fs.readFileSync(path.join(rfcDir, entry), 'utf8').split('\n')) {
         const m = /^\|\s*`?(REQ-[A-Z]+-\d+)`?\s*\|\s*(.*?)\s*\|/.exec(line);
         if (m === null) continue;
