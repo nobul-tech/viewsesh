@@ -65,7 +65,7 @@ Details: the 65ce entry of [progress.md](../progress.md).
 | Mission | Delivers | Decisions | State |
 | ------- | -------- | --------- | ----- |
 | 65ce-11-record-decisions-and-plan | decision rows D65ce-018 to 037, this plan, ID ranges (#153, #160) | all | done |
-| 65ce-12-delivery-lifecycle-rfc | RFC-0016 and its tooling (#200) | D65ce-019 to 025, 029, 031, 034, 038, 049 | running |
+| 65ce-12-delivery-lifecycle-rfc | RFC-0016 and its tooling (#200, PR #255); follow-ups #236, #254 | D65ce-019 to 025, 029, 031, 034, 038, 049 | running |
 | 65ce-13-harness-engineering-rfcs | RFC-0017 to 0020, harness JSON and matrix (#201) | D65ce-007, 008, 028, 035, 052, 053 | running |
 | 65ce-14-dx-dev-environment-and-releases | research note 65ce-14 and RFC-0021 (#164) | commander item 2, D65ce-056 to 063 | done |
 | 65ce-15-progress-tracking-research | research note 65ce-15 (#156) | D65ce-026, 045 to 049 | done |
@@ -79,11 +79,11 @@ Details: the 65ce entry of [progress.md](../progress.md).
 | 65ce-24-wave-5f-5a-desktop-ingest | Wave 5F-5a (#204) | D65ce-001, 004, 057 | running |
 | 65ce-25-ingest-conformance | conformance runner and property tests; F-ING-006 and F-ING-012 passing (#165, #167, #169, #182, #193); follow-ups #230 to #235 | D65ce-005, 037, 076 to 079 | done |
 | 65ce-26-attest-agy-subagent | issue #135 closed (#163) | REQ-HRN-103 | done |
-| 65ce-27-wave-5f-6-forge | Wave 5F-6 (#206) | D65ce-018, 067, 069 | running |
-| 65ce-28-decisions-queue-and-progress | ID ranges (#170), D65ce-038 to 073 (#199) and 075 to 079, the queue model in RFC-0015, milestones and issues #200 to #227 and #239 to #243, this plan | D65ce-045 to 047 | running |
-| 65ce-29-environment-proof-tag | the `[environment]` tag and its check | D65ce-039, 064 | running |
+| 65ce-27-wave-5f-6-forge | Wave 5F-6 (#206, PR #228) | D65ce-018, 067, 069 | running |
+| 65ce-28-decisions-queue-and-progress | ID ranges (#170), D65ce-038 to 073 (#199) and 075 to 079, the queue model in RFC-0015, milestones and issues #200 to #227, #239 to #243 and #252, this plan | D65ce-045 to 047 | running |
+| 65ce-29-environment-proof-tag | the `[environment]` tag and its check (PR #256) | D65ce-039, 064 | running |
 | 65ce-30-reviewer-rules | reviewer rules for stand-in tests and rejection reports; follow-ups #237, #238 | D65ce-042 | running |
-| 65ce-31-test-isolation | test isolation and the leak check; follow-ups #244 to #246 | D65ce-043, 051 | running |
+| 65ce-31-test-isolation | test isolation and the leak check; follow-ups #244 to #246, #253 | D65ce-043, 051 | running |
 
 ## Open work
 
@@ -96,8 +96,8 @@ and what blocks it.
 - [#229](https://github.com/nobul-tech/viewsesh/issues/229): the
   `platforms` workflow failed on `main` at `14099cc` (#197): the
   `test-first` gate fails open on Windows for cross-worktree writes, and
-  mission 65ce-17's continuation fixes it under the ruling D65ce-075 lets
-  stand.
+  mission 65ce-17's continuation fixes it under the earlier ruling that
+  D65ce-075 lets stand.
 - [#239](https://github.com/nobul-tech/viewsesh/issues/239) and
   [#240](https://github.com/nobul-tech/viewsesh/issues/240): the progress
   check requires an issue and condensed form on each Next and Blocked item
@@ -109,10 +109,12 @@ and what blocks it.
   cases prove RFC-0005's reviewer rules REQ-HRN-070 to 073 (F-HRN-070) once
   mission 65ce-30's PR merges and tier 3 has a trial runner.
 - [#244](https://github.com/nobul-tech/viewsesh/issues/244) to
-  [#246](https://github.com/nobul-tech/viewsesh/issues/246): test-isolation
+  [#246](https://github.com/nobul-tech/viewsesh/issues/246) and
+  [#253](https://github.com/nobul-tech/viewsesh/issues/253): test-isolation
   follow-ups: the leak check in CI, `npm_config_*` values under the real
-  `HOME`, and `red-first` and `test-integrity` running without the isolation
-  module (D65ce-043).
+  `HOME`, `red-first` and `test-integrity` running without the isolation
+  module, and the leak check's temporary exclusions LEAK-X1 and X2 removed
+  or replaced by attribution to the run (D65ce-043).
 - [#249](https://github.com/nobul-tech/viewsesh/issues/249): CLI log files
   from test or agent runs collect in the maintainer's real state folder;
   tests write only to temporary directories.
@@ -120,8 +122,12 @@ and what blocks it.
   writes RFC-0016 (PR contract, parser and `pr:preflight`, PR hook, merging,
   M1, maintenance, rollout, the limited API review, environment evidence);
   it is accepted once v1.3 carries D65ce-038, 048, 049 and #172's answer;
-  [#236](https://github.com/nobul-tech/viewsesh/issues/236) lists that
-  v1.3's changes, its due-date clauses removed first.
+  [#236](https://github.com/nobul-tech/viewsesh/issues/236) lists v1.3's
+  changes, its due-date clauses removed first.
+- [#254](https://github.com/nobul-tech/viewsesh/issues/254): gate
+  `decide-by` dates (RFC-0005 REQ-HRN-081 and 082): each observe-mode gate
+  carries one, `agents:sync` checks it, and `gates:review` opens the
+  decision issue when it arrives.
 - [#202](https://github.com/nobul-tech/viewsesh/issues/202): build note
   65ce-9's M2 to M6, M10 and M11 test-first, with RFC-0015's queue checks,
   once RFC-0016's maintenance requirements merge.

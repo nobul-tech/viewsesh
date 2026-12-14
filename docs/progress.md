@@ -227,20 +227,31 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     [nobul-tech/aitools#256](https://github.com/nobul-tech/aitools/issues/256):
     `/handoff` cites each open item by issue number and condensed form; under
     `D65ce-075` it filed
-    [#252](https://github.com/nobul-tech/viewsesh/issues/252): when an
-    adapter takes a new version before any release (RFC-0003 REQ-ING-021).
+    [#252](https://github.com/nobul-tech/viewsesh/issues/252): settle when
+    an adapter takes a new version before any release (RFC-0003 REQ-ING-021).
   - Mission 65ce-25 finished; its follow-ups are
     [#230](https://github.com/nobul-tech/viewsesh/issues/230) to
     [#235](https://github.com/nobul-tech/viewsesh/issues/235), and its four
     rulings are `D65ce-076` to `079`. Features on `main` after #198: 44
     passing, 76 failing, of 120.
-  - The commander decided `D65ce-038` to `064` and `075` on 2026-12-14:
-    prevention from note 65ce-16, the issue queue, no deadlines on release
-    versions while gate and security deadlines stay, the answers to
-    RFC-0021's questions, `[environment]` retags that keep their IDs, and,
+  - Missions filed follow-ups under `D65ce-075`:
+    [#237](https://github.com/nobul-tech/viewsesh/issues/237) and
+    [#238](https://github.com/nobul-tech/viewsesh/issues/238) (65ce-30's
+    F-HRN-070 cases), [#244](https://github.com/nobul-tech/viewsesh/issues/244)
+    to [#246](https://github.com/nobul-tech/viewsesh/issues/246) and
+    [#253](https://github.com/nobul-tech/viewsesh/issues/253) (65ce-31's test
+    isolation), [#247](https://github.com/nobul-tech/viewsesh/issues/247) to
+    [#251](https://github.com/nobul-tech/viewsesh/issues/251) (CLI ingest,
+    export and logs) and [#254](https://github.com/nobul-tech/viewsesh/issues/254)
+    (gate decide-by dates).
+  - The commander decided `D65ce-038` to `062`, `064` and `075` on
+    2026-12-14: prevention from note 65ce-16, the issue queue, no deadlines
+    on release versions while gate and security deadlines stay, the answers
+    to RFC-0021's questions, `[environment]` retags that keep their IDs, and,
     under the scope lock, bugs filed as issues rather than fixed while each
-    mission still lands its own PR; #199 and mission 65ce-28's queue PR
-    recorded them in [decisions.md](decisions.md).
+    mission still lands its own PR; he left `063`, RFC-0021's acceptance, to
+    the session commander. #199 and mission 65ce-28's queue PR recorded them
+    in [decisions.md](decisions.md).
   - The commander locked the scope to the missions in flight, so new work
     becomes issues: [#172](https://github.com/nobul-tech/viewsesh/issues/172)
     to [#179](https://github.com/nobul-tech/viewsesh/issues/179) and
