@@ -24,7 +24,7 @@ const USAGE =
 
 /** Ways a checked bullet may start; each captures the pull request number (REQ-PRC-080). */
 const REF_RES = [new RegExp(`^\\[[^\\]]*\\]\\(${PULL_RE}(\\d+)\\)`), new RegExp(`^${PULL_RE}(\\d+)\\b`), /^(?:PR )?#(\d+)\b/];
-const SHA_RE = /`([0-9a-f]{7,40})`/;
+const SHA_RE = /`([0-9a-f]{7,64})`/;
 const NESTED_RE = /^\s*(?:[-*+]|\d+[.)])\s/;
 
 type Bullet = { line: number; text: string; nestedLine?: number };
@@ -146,14 +146,14 @@ export function checkProgress(root: string): ProgressResult {
     if (close === -1 || (sha === undefined && !/squash\s+SHA\s+once\s+merged/.test(paren))) {
       add(
         'REQ-PRC-081',
-        `${at} is not in the D65ce-016 form; start the bullet ${expected}, with a 7- to 40-digit lowercase squash SHA in backticks or "squash SHA once merged" in the parenthetical`,
+        `${at} lacks its link or squash SHA in the D65ce-016 form; rewrite the bullet to start ${expected}, with a 7- to 64-digit lowercase squash SHA in backticks or "squash SHA once merged" in the parenthetical`,
       );
       continue;
     }
     if (bullet.nestedLine !== undefined)
       add('REQ-PRC-082', `${at} holds a nested bullet at line ${bullet.nestedLine}; fold it into a one- or two-sentence overview and link to the detail`);
     const count = countSentences(bullet.text.slice(close).replace(/^\s*:\s*/, ''));
-    if (count > 2) add('REQ-PRC-082', `${at} has an overview of ${count} sentences; condense it to one or two sentences and link to the detail`);
+    if (count > 2) add('REQ-PRC-082', `${at} has an overview of ${count} sentences; rewrite it in the D65ce-016 format, one or two sentences that link to the detail`);
     checked.push({ bullet, pr, sha });
   }
   const history = checked.length > 0 ? readHistory(root) : undefined;
