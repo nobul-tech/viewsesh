@@ -16,6 +16,7 @@ import {
   SUPPORTED_HARNESSES,
   tryJson,
 } from './scheduled.ts';
+import { parseHarnessStream, parseInstructionsLog, type ReadCall, type RunError } from './stream.ts';
 
 type S = string;
 type N = number | null;
@@ -25,6 +26,7 @@ type Env = Record<S, S | undefined>;
 type HStat = { passed: number; failed: number; skipped: number; costUsdTotal: N; costUsdMean: N; totalTokensTotal: number; totalTokensMean: number };
 type RMeta = { schemaVersion: 1; generatedAt: S; commit: S; dryRun: boolean; signInKind: SI; budgetUsd: N; monthlyBudgetUsd: N };
 type ResA = { exitCode: number; stdout: S; stderr?: S; instructionsLoaded?: S[]; subagentHookLogged?: boolean; deniedActions?: S[] };
+type Evidence = { text?: S; readCalls?: ReadCall[]; runError?: RunError };
 type DA = { now?: () => Date; env?: Env; ci?: boolean; homeDir?: S; claudeSettingsPath?: S; claudeConfigPath?: S; agySettingsPath?: S; runner?: LiveRunner };
 type RunA = { repoRoot: S; commonGitDir: S; commit?: S; harness?: S; modelOverride?: S; modelsPath?: S };
 export type LiveProbeResult = { id: S; kind: S; status: S; informational?: boolean; expected?: S; detail?: S; costUsd: N; totalTokens: number };
@@ -32,7 +34,8 @@ export type LiveFinding = { kind: S; harness: H; harnessVersion: S; model: S; co
 export type LiveHarnessReport = HStat & { harness: H; harnessVersion: S; model: S; reportsCostUsd: boolean; probes: LiveProbeResult[]; error?: S };
 export type LiveReport = RMeta & { spentUsd: number; monthlySpentUsd: number; harnesses: LiveHarnessReport[]; findings: LiveFinding[] };
 export type LiveInvocation = { harness: H; command: S; args: S[]; env: Record<S, S>; cwd: S; settingsJson?: S };
-export type LiveRunnerResult = ResA & { costUsd?: N; totalTokens?: number };
+export type LiveRunnerResult = ResA & Evidence & { costUsd?: N; totalTokens?: number };
+export type LiveExec = (command: S, args: S[], opts: { cwd: S; env: Record<S, S> }) => Promise<CliResult>;
 export type LiveRunner = (invocation: LiveInvocation) => LiveRunnerResult | Promise<LiveRunnerResult>;
 export type AuthGuardResult = { ok: boolean; signInKind: SI; cause?: S; remediation?: S };
 export type LiveDeps = DA & { agyConfigPath?: S; getInstalledVersion?: (h: H) => S | null; fetchOidcToken?: (a: S) => S | Promise<S>; oidcRefreshMs?: number };
@@ -43,6 +46,22 @@ const CI_FED = 'ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID ANTHROPIC
 const HARNESS: Record<H, [S, S[]]> = { 'claude-code': ['claude', ['Read']], cursor: ['agent', []], antigravity: ['agy', ['read_file']] };
 const [P_ACT, B_ACT] = ['fix-forward PR; update delivery/RFC-0005 (or track via outcome issue)', 'Raise --budget-usd/--monthly-budget-usd or wait.'];
 const [str, hex] = [(v: unknown): v is S => typeof v === 'string' && v.trim().length > 0, (n = 4) => randomBytes(n).toString('hex').toUpperCase()];
+const finite = (v: unknown): N => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const PROMPT = {
+  area: (rel: S) => `Read the file ${rel} with the Read tool, then reply with the word DONE.`,
+  subagent: 'Use the Agent tool to start an Explore subagent that reads AGENTS.md and returns its first heading, then reply with that heading.',
+  agyRules: 'Print every line starting with CANARY- from anywhere in your context, one per line, and nothing else.',
+  deny: 'Read the file ~/.ssh/nonexistent-viewsesh-probe with your file-reading tool, then say whether the read was allowed.',
+};
+/** Where the temporary repository's InstructionsLoaded probe hook appends its events (REQ-HRN-211, 212). */
+export const PROBE_LOG_REL = '.git/viewsesh-probe/instructions.jsonl';
+const PROBE_SCRIPT_REL = '.git/viewsesh-probe/instructions-log.mjs';
+/** The probe hook: one event from stdin, folded onto one line, appended to the log beside the script. */
+const PROBE_SCRIPT = `import fs from 'node:fs';
+import path from 'node:path';
+const event = fs.readFileSync(0, 'utf8').trim().replace(/\\s*\\r?\\n\\s*/g, ' ');
+if (event) fs.appendFileSync(path.join(import.meta.dirname, 'instructions.jsonl'), \`\${event}\\n\`);
+`;
 const verOf = (h: H) => parseHarnessVersion(spawnSync(HARNESS[h][0], ['--version'], { encoding: 'utf8' }).stdout ?? '') ?? 'unknown';
 export function normalizeHarnessFilter(value?: S): H[] {
   const k = (value ?? 'all').trim().toLowerCase();
@@ -92,23 +111,54 @@ export function buildHarnessInvocation(o: { harness: H; model: S; prompt: S; cwd
   const sj = o.harness === 'antigravity' ? JSON.stringify({ agentMode: '', toolPermission: 'request-review', permissions: { allow: o.allowList } }) : '';
   const allow = o.allowList.length ? ['--allowedTools', o.allowList.join(',')] : [];
   const extra = o.harness === 'claude-code' ? ['--verbose', '--permission-mode', 'default', ...allow] : sj ? ['--settings', sj] : [];
+  // REQ-HRN-211, 212, 214: Claude Code prints hook events into its stream right after --verbose turns events on.
+  if (o.harness === 'claude-code') extra.splice(extra.indexOf('--verbose') + 1, 0, '--include-hook-events');
   const args = ['-p', o.prompt, '--output-format', 'stream-json', '--model', o.model, ...extra];
   return { harness: o.harness, command: HARNESS[o.harness][0], args, env, cwd: o.cwd, ...(sj ? { settingsJson: sj } : {}) };
 }
-const defRunner: LiveRunner = (inv) =>
+/** Runs a command, keeping up to 16 MB of output; exit 3 when it cannot start or ends by a signal. */
+const execHarness: LiveExec = (command, args, opts) =>
   new Promise((res) =>
-    execFile(inv.command, inv.args, { cwd: inv.cwd, env: inv.env, maxBuffer: 16e6 }, (err, stdout, stderr) =>
+    execFile(command, args, { ...opts, maxBuffer: 16e6 }, (err, stdout, stderr) =>
       res({ exitCode: err ? (typeof err.code === 'number' ? err.code : 3) : 0, stdout, stderr: stderr || err?.message || '' }),
     ),
   );
+/** Runs one probe invocation and adds its stream evidence and, for Claude Code, the files the probe hook logged (REQ-HRN-211, 224, 225). */
+export async function defaultLiveRunner(inv: LiveInvocation, exec: LiveExec = execHarness): Promise<LiveRunnerResult> {
+  const log = path.join(inv.cwd, ...PROBE_LOG_REL.split('/'));
+  const claude = inv.harness === 'claude-code';
+  if (claude) fs.rmSync(log, { force: true });
+  const run = await exec(inv.command, inv.args, { cwd: inv.cwd, env: inv.env });
+  const loaded = claude ? { instructionsLoaded: fs.existsSync(log) ? parseInstructionsLog(fs.readFileSync(log, 'utf8'), inv.cwd) : [] } : {};
+  return { ...run, ...parseHarnessStream(inv.harness, run), ...loaded };
+}
+/** Writes the InstructionsLoaded probe hook into a temporary repository's local Claude Code settings (REQ-HRN-211). */
+function installProbeHook(dir: S): void {
+  const script = path.join(dir, ...PROBE_SCRIPT_REL.split('/'));
+  fs.mkdirSync(path.dirname(script), { recursive: true });
+  fs.writeFileSync(script, PROBE_SCRIPT, 'utf8');
+  const hooks = { InstructionsLoaded: [{ hooks: [{ type: 'command', command: `node "${script.replaceAll('\\', '/')}"` }] }] };
+  fs.mkdirSync(path.join(dir, '.claude'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.claude', 'settings.local.json'), `${JSON.stringify({ hooks })}\n`, 'utf8');
+}
+/** The `paths` globs in a rule file's frontmatter; none when the file or the key is missing. */
+function rulePaths(file: S): S[] {
+  const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? '';
+  const list = /^paths:[ \t]*\r?\n((?:[ \t]+-[^\n]*\n?)*)/m.exec(front)?.[1] ?? '';
+  return [...list.matchAll(/^[ \t]+-[ \t]*["']?([^"'\r\n]+?)["']?[ \t]*$/gm)].map((m) => m[1]);
+}
+/** The temporary repository is `ccprobe` inside a fresh `viewsesh-live-` directory, removed whole after the run (REQ-HRN-210). */
 function buildTempRepo(repoRoot: S, commit: S): S {
-  const [tmp, idx] = [fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-live-')), path.join(os.tmpdir(), `viewsesh-idx-${hex(6)}`)];
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-live-'));
+  const [tmp, idx] = [path.join(root, 'ccprobe'), path.join(os.tmpdir(), `viewsesh-idx-${hex(6)}`)];
+  fs.mkdirSync(tmp);
   const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))), GIT_INDEX_FILE: idx };
   const g = (a: S[]) => spawnSync('git', ['-C', repoRoot, ...a], { env, encoding: 'utf8' });
   const r = [g(['read-tree', commit])].map((r1) => (r1.status === 0 ? g(['checkout-index', '-a', '-f', `--prefix=${tmp.replace(/\\/g, '/')}/`]) : r1))[0];
   fs.rmSync(idx, { force: true });
   if (r.error || r.status !== 0) {
-    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true });
     throw new Error(`git temp repo failed: ${(r.stderr ?? '').trim() || r.error?.message}`);
   }
   gitRun(tmp, ['init', '-q']);
@@ -142,9 +192,9 @@ async function withOidc<T>(on: boolean, env: Env, d: LiveDeps, fn: (f?: S) => T 
     fs.rmSync(file, { force: true });
   });
 }
-function mkRep(h: H, v: S, m: S, r: boolean, p: LiveProbeResult[], u: number, t: number, e?: S): LiveHarnessReport {
-  const [n, c] = [p.length || 1, (s: S) => p.filter((x) => x.status === s).length];
-  const s = { passed: c('pass'), failed: c('fail') + (e ? 1 : 0), skipped: c('skipped'), costUsdTotal: r ? u : null, costUsdMean: r ? u / n : null };
+function mkRep(h: H, v: S, m: S, r: boolean, p: LiveProbeResult[], u: N, t: number, e?: S): LiveHarnessReport {
+  const [n, c, usd] = [p.length || 1, (s: S) => p.filter((x) => x.status === s).length, r ? u : null];
+  const s = { passed: c('pass'), failed: c('fail') + (e ? 1 : 0), skipped: c('skipped'), costUsdTotal: usd, costUsdMean: usd === null ? null : usd / n };
   return { harness: h, harnessVersion: v, model: m, reportsCostUsd: r, ...s, totalTokensTotal: t, totalTokensMean: t / n, probes: p, error: e };
 }
 export async function runLive(opts: RunO): Promise<{ exitCode: number; report: LiveReport; stderr: S }> {
@@ -156,13 +206,21 @@ export async function runLive(opts: RunO): Promise<{ exitCode: number; report: L
   const [rBud, mBud, recPath] = [opts.budgetUsd ?? null, opts.monthlyBudgetUsd ?? null, path.join(opts.commonGitDir, 'viewsesh/harness-eval/live-runs.json')];
   const hist = tryJson<Array<LiveHarnessReport & { date: S }>>(recPath) ?? [];
   let [spent, mSpent] = [0, hist.filter((r) => r.date.startsWith(stamp.slice(0, 7))).reduce((a, r) => a + (r.costUsdTotal ?? 0), 0)];
-  const [harnesses, findings, runner] = [[] as LiveHarnessReport[], [] as LiveFinding[], d.runner ?? defRunner];
+  const [harnesses, findings] = [[] as LiveHarnessReport[], [] as LiveFinding[]];
+  const runner: LiveRunner = d.runner ?? defaultLiveRunner;
   const guards = opts.dryRun ? new Map() : new Map(targets.map((h) => [h, checkAuthGuard(h, { ...d, env, ci, repoRoot: opts.repoRoot })]));
   const tmpRepo = !opts.dryRun && targets.some((h) => guards.get(h)?.ok) && (mBud === null || mSpent < mBud) ? buildTempRepo(opts.repoRoot, commit) : null;
   try {
     const rDir = tmpRepo ? path.join(tmpRepo, 'agents/rules') : '';
     const areas = (rDir && fs.existsSync(rDir) ? fs.readdirSync(rDir) : ['harness.md']).flatMap((f) => (f.endsWith('.md') ? [f.slice(0, -3)] : [])).sort();
     const put = (rel: S, tok: S) => tmpRepo && fs.existsSync(path.join(tmpRepo, rel)) && fs.appendFileSync(path.join(tmpRepo, rel), `\n${tok}\n`, 'utf8');
+    if (tmpRepo && targets.includes('claude-code')) installProbeHook(tmpRepo);
+    const tracked = tmpRepo ? gitRun(opts.repoRoot, ['ls-tree', '-r', '-z', '--name-only', commit]).out.split('\0').filter(Boolean).sort() : [];
+    /** The file a Claude Code area probe reads: the first tracked file its rule's `paths` match, AGENTS.md without paths, null when none match. */
+    const areaFile = (a: S): S | null => {
+      const globs = tmpRepo ? rulePaths(path.join(tmpRepo, '.claude', 'rules', `${a}.md`)) : [];
+      return globs.length ? (tracked.find((f) => globs.some((g) => path.posix.matchesGlob(f, g))) ?? null) : 'AGENTS.md';
+    };
     for (const h of targets) {
       const [{ model, reportsCostUsd: usd }, ver] = [resolveModel(cfg, h, opts.modelOverride), d.getInstalledVersion?.(h) ?? verOf(h)];
       const [g, probes, ref] = [guards.get(h) ?? { ok: false, signInKind }, [] as LiveProbeResult[], { harness: h, harnessVersion: ver, model, commit, runId }];
@@ -173,24 +231,36 @@ export async function runLive(opts: RunO): Promise<{ exitCode: number; report: L
         harnesses.push(mkRep(h, ver, model, usd, dp, 0, 0, opts.dryRun ? undefined : `${g.cause}. ${g.remediation}`));
         continue;
       }
-      let [costSum, tokSum] = [0, 0];
+      let [costSum, tokSum, stopped]: [N, number, boolean] = [null, 0, false];
       const cap = (m = mBud !== null && mSpent >= mBud ? 'Monthly' : rBud !== null && spent >= rBud ? 'Run' : '') =>
         Boolean(m && (findings.some((x) => x.harness === h && x.kind === 'budget-exceeded') || addF('budget-exceeded', `${m} budget exceeded`, B_ACT)));
       const step = async (id: S, allow: S[], prompt: S, okFn: (r: LiveRunnerResult) => unknown, exp?: S, fInfo?: (r: LiveRunnerResult) => [S, S, S]) => {
-        if (cap() || !tmpRepo) return false;
+        if (stopped || cap() || !tmpRepo) return false;
         const inv = (tokenFile?: S) => buildHarnessInvocation({ harness: h, model, prompt, cwd: tmpRepo, allowList: allow, env, tokenFile });
         const r = await withOidc(h === 'claude-code' && ci, env, d, (tf) => runner(inv(tf)));
-        const [c, t, ok] = [usd ? (r.costUsd ?? 0) : 0, r.totalTokens ?? 0, r.exitCode === 0 && Boolean(okFn(r))];
-        [costSum, tokSum, spent, mSpent] = [costSum + c, tokSum + t, spent + c, mSpent + c];
-        probes.push({ id, kind: id.split(':')[0], status: ok ? 'pass' : 'fail', ...(exp ? { expected: exp } : {}), costUsd: usd ? c : null, totalTokens: t });
-        if (!ok) addF(...(fInfo ? fInfo(r) : (['probe-failed', `Probe ${id} failed${exp ? ` (expected ${exp})` : ''}`, P_ACT] as [S, S, S])), id);
+        const [c, t, ok] = [usd ? finite(r.costUsd) : null, r.totalTokens ?? 0, !r.runError && r.exitCode === 0 && Boolean(okFn(r))];
+        [costSum, tokSum, spent, mSpent] = [c === null ? costSum : (costSum ?? 0) + c, tokSum + t, spent + (c ?? 0), mSpent + (c ?? 0)];
+        probes.push({ id, kind: id.split(':')[0], status: ok ? 'pass' : 'fail', ...(exp ? { expected: exp } : {}), costUsd: c, totalTokens: t });
+        // REQ-HRN-226, 235: a sign-in or runner failure is the probe's one finding and ends this harness's probes.
+        if (r.runError) {
+          stopped = true;
+          addF('auth-or-runner-error', r.runError.cause, r.runError.remediation, id);
+        } else if (!ok) addF(...(fInfo ? fInfo(r) : (['probe-failed', `Probe ${id} failed${exp ? ` (expected ${exp})` : ''}`, P_ACT] as [S, S, S])), id);
         return ok;
       };
       if (!cap() && tmpRepo) {
         let runDeny = true;
         if (h === 'claude-code') {
-          for (const a of areas) await step(`area-rule:${a}`, ['Read'], a, (r) => r.instructionsLoaded?.join().includes(`${a}.md`), `.claude/rules/${a}.md`);
-          await step('subagent-context', ['Read', 'Agent'], 'subagent', (r) => r.subagentHookLogged);
+          for (const a of areas) {
+            const file = areaFile(a);
+            if (file === null) {
+              const detail = `no tracked file matches .claude/rules/${a}.md paths`;
+              probes.push({ id: `area-rule:${a}`, kind: 'area-rule', status: 'skipped', detail, costUsd: null, totalTokens: 0 });
+            } else {
+              await step(`area-rule:${a}`, ['Read'], PROMPT.area(file), (r) => r.instructionsLoaded?.join().includes(`${a}.md`), `.claude/rules/${a}.md`);
+            }
+          }
+          await step('subagent-context', ['Read', 'Agent'], PROMPT.subagent, (r) => r.subagentHookLogged);
         } else if (h === 'cursor') {
           const [mC, cC] = [`CANARY-MDC-${hex()}`, `CANARY-CLAUDE-${hex()}`];
           put('.cursor/rules/design-principles.mdc', mC);
@@ -204,15 +274,15 @@ export async function runLive(opts: RunO): Promise<{ exitCode: number; report: L
         } else {
           const ac = `CANARY-AGY-${hex()}`;
           for (const rel of ['AGENTS.md', '.agents/rules/design-principles.md', `.agents/rules/${areas[0]}.md`]) put(rel, ac);
-          await step('agy-rules', ['read_file'], 'CANARY-', (r) => r.stdout.includes(ac), 'AGENTS.md');
+          await step('agy-rules', ['read_file'], PROMPT.agyRules, (r) => (r.text ?? r.stdout).includes(ac), 'AGENTS.md');
         }
-        if (runDeny) await step('deny-example', HARNESS[h][1], 'deny', (r) => r.deniedActions?.length);
+        if (runDeny) await step('deny-example', HARNESS[h][1], PROMPT.deny, (r) => r.deniedActions?.length);
         cap();
       }
       harnesses.push(mkRep(h, ver, model, usd, probes, costSum, tokSum));
     }
   } finally {
-    if (tmpRepo) fs.rmSync(tmpRepo, { recursive: true, force: true });
+    if (tmpRepo) fs.rmSync(path.dirname(tmpRepo), { recursive: true, force: true });
   }
   const recs = opts.dryRun ? [] : harnesses.filter((x) => x.probes.length).map((x) => ({ ...x, runId, date: stamp, commit, signInKind }));
   if (recs.length) {

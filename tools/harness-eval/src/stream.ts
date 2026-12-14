@@ -26,8 +26,14 @@ const SIGNIN_FIX: Record<HarnessId, string> = {
   cursor: "Sign in with `agent login` on the maintainer's machine, then re-run npm run harness:live.",
   antigravity: "Sign in by running `agy` once in a terminal on the maintainer's machine, then re-run npm run harness:live.",
 };
+const AGY_QUOTA_CAUSE = 'Antigravity quota exhausted (RESOURCE_EXHAUSTED, 429)';
+const AGY_QUOTA_FIX = 'Wait for the Antigravity quota to reset, then re-run npm run harness:live; record the run as blocked by quota, not as a probe failure.';
 const CC_SIGNIN_RE = /authenticat|auth login|not logged in|\/login/i;
 const AGENT_SIGNIN_RE = /not logged in|login required|not signed in/i;
+const AGY_SIGNIN_RE = /\b(?:authenticat|sign[\s-]?in|log[\s-]?in)/i;
+const AGY_HOOK_DENIAL_PREFIX = 'tool call denied by pre-tool hook:';
+/** `read_file` and `view_file`, its legacy name. */
+const AGY_READ_TOOLS = new Set(['read_file', 'view_file']);
 const MAX_CAUSE = 200;
 
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -159,24 +165,40 @@ function parseAgentCli(evs: Rec[], run: HarnessRun): StreamEvidence {
   );
 }
 
+/** True when an `AGY_ERROR: {...}` line on stderr reports RESOURCE_EXHAUSTED or error code 429. */
+const agyQuotaStop = (stderr: string): boolean =>
+  stderr.split(/\r?\n/).some((line) => {
+    const json = /^AGY_ERROR:\s*(.*)$/.exec(line.trim())?.[1];
+    const e = json === undefined ? {} : (parseLines(json)[0] ?? {});
+    return e.status === 'RESOURCE_EXHAUSTED' || e.error_code === 429;
+  });
+
 function parseAntigravity(evs: Rec[], run: HarnessRun): StreamEvidence {
   const last = evs.filter((e) => e.event === 'result' && isRec(e.result)).at(-1);
   const result = rec(last?.result);
   const usage = rec(result.usage);
   const steps = evs.filter((e) => e.event === 'step_update').map((e) => rec(e.step_update));
   const denial = (d: unknown): string => (typeof d === 'string' ? d : strOf(rec(d).display_name) || strOf(rec(d).action));
+  const hookDenials = steps.flatMap((s) => {
+    const info = rec(s.tool_info);
+    return s.state === 'ERROR' && s.step_type === 'tool' && typeof s.tool_name === 'string' && strOf(rec(info.error).message).startsWith(AGY_HOOK_DENIAL_PREFIX)
+      ? [`${s.tool_name}(${firstString(rec(info.parameters), ['Path', 'CommandLine'])})`]
+      : [];
+  });
   const readCalls = steps.flatMap((s) => {
     const p = rec(rec(s.tool_info).parameters);
-    return s.state === 'DONE' && s.step_type === 'tool' && s.tool_name === 'read_file' && typeof p.Path === 'string'
+    return s.state === 'DONE' && s.step_type === 'tool' && AGY_READ_TOOLS.has(strOf(s.tool_name)) && typeof p.Path === 'string'
       ? [{ path: p.Path, startLine: num(p.StartLine), endLine: num(p.EndLine), scope: strOf(s.conversation_id) || null }]
       : [];
   });
   const error = firstLine(strOf(result.error));
   let err: RunError | undefined;
-  if (result.status === 'ERROR' && /auth/i.test(error)) {
+  if (result.status === 'ERROR' && AGY_SIGNIN_RE.test(error)) {
     err = runError(`Antigravity sign-in failed: ${error}`, SIGNIN_FIX.antigravity);
   } else if (run.exitCode === 3 || result.status === 'ERROR' || (!last && run.exitCode !== 0)) {
-    err = runError(`agy -p exited ${run.exitCode} (${error || firstLine(strOf(result.finished_reason)) || 'AGY_ERROR'})`, AGY_FIX);
+    err = agyQuotaStop(run.stderr)
+      ? runError(AGY_QUOTA_CAUSE, AGY_QUOTA_FIX)
+      : runError(`agy -p exited ${run.exitCode} (${error || firstLine(strOf(result.finished_reason)) || 'AGY_ERROR'})`, AGY_FIX);
   }
   return withError(
     {
@@ -189,9 +211,12 @@ function parseAntigravity(evs: Rec[], run: HarnessRun): StreamEvidence {
           .map((s) => strOf(s.text_delta))
           .join(''),
       subagentHookLogged: false,
-      deniedActions: arr(result.denied_actions)
-        .map(denial)
-        .filter((d) => d !== ''),
+      deniedActions: [
+        ...arr(result.denied_actions)
+          .map(denial)
+          .filter((d) => d !== ''),
+        ...hookDenials,
+      ],
       readCalls,
     },
     err,
