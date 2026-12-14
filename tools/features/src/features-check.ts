@@ -1,5 +1,6 @@
 // `npm run features:check`: verifies every `passing` feature in `docs/features.json`
-// has existing, passing tests (RFC-0008 REQ-BLD-049; D40ff-008).
+// has existing, passing tests (RFC-0008 REQ-BLD-049) that prove each listed requirement
+// as its RFC tags it (REQ-BLD-137 to 139; D65ce-027; D40ff-008).
 // CLI: node tools/features/src/features-check.ts [--root <dir>] [--help] (exit 0/1/2/3).
 
 import { spawn } from 'node:child_process';
@@ -8,9 +9,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { parseArgs } from 'node:util';
+import { type ProofKind, parseRfcs, type ReqDef, scanTestFile } from '../../trace/src/trace.ts';
 
 export type FeatureEntry = { id: string; title?: string; requirements: string[]; status: 'passing' | 'failing'; tests: string[]; note?: string };
-export type FeatureFinding = { req: 'REQ-BLD-049'; featureId?: string; path: string; message: string };
+export type FeatureFinding = { req: 'REQ-BLD-049' | 'REQ-BLD-138' | 'REQ-BLD-139'; featureId?: string; path: string; message: string };
 export type TestRunResult = { code: number; output: string; durationMs: number };
 export type TestFileRunner = (absPath: string, root: string) => Promise<TestRunResult>;
 export type CheckFeaturesOptions = { runTestFile?: TestFileRunner; concurrency?: number };
@@ -76,6 +78,67 @@ export function runNodeTestFile(absPath: string, root: string): Promise<TestRunR
   });
 }
 
+type ProofTarget = { featureId: string; requirements: readonly string[]; files: ReadonlyArray<{ absPath: string; relPosix: string }> };
+
+// A row's proof tag; a tag inside an inline code span is a mention, and [property] governs a row with both (RFC-0008 "Script contract").
+function proofTag(def: ReqDef): ProofKind | undefined {
+  const text = def.text.replace(/`[^`]*`/g, '');
+  if (text.includes('[property]')) return 'property';
+  return text.includes('[example]') ? 'example' : undefined;
+}
+
+// REQ-BLD-138, 139: each requirement of a passing feature needs a test of its tag's kind in the files the feature lists.
+function checkProofs(resolvedRoot: string, targets: readonly ProofTarget[]): FeatureFinding[] {
+  if (targets.length === 0) return [];
+  const defsById = new Map<string, ReqDef[]>();
+  if (statKind(path.join(resolvedRoot, 'rfcs'), 'dir')) {
+    for (const def of parseRfcs(resolvedRoot).flatMap((r) => r.reqs)) defsById.set(def.id, [...(defsById.get(def.id) ?? []), def]);
+  }
+  const kindsByFile = new Map<string, Map<string, Set<ProofKind>>>();
+  const kindsIn = (file: { absPath: string; relPosix: string }): Map<string, Set<ProofKind>> => {
+    let kinds = kindsByFile.get(file.relPosix);
+    if (kinds === undefined) {
+      kinds = new Map();
+      for (const m of scanTestFile(fs.readFileSync(file.absPath, 'utf8'), file.relPosix)) kinds.set(m.id, (kinds.get(m.id) ?? new Set()).add(m.kind));
+      kindsByFile.set(file.relPosix, kinds);
+    }
+    return kinds;
+  };
+  const findings: FeatureFinding[] = [];
+  for (const { featureId: fid, requirements, files } of targets) {
+    const listed = files.length > 0 ? files.map((f) => f.relPosix).join(', ') : 'the files it lists';
+    const setFailing = `or set ${fid} to "failing".`;
+    const add = (req: 'REQ-BLD-138' | 'REQ-BLD-139', message: string): void => {
+      findings.push({ req, featureId: fid, path: FEATURES_REL, message });
+    };
+    for (const reqId of new Set(requirements)) {
+      const defs = defsById.get(reqId) ?? [];
+      const def = defs.find((d) => !d.superseded);
+      if (def === undefined && defs.length > 0) continue;
+      if (def === undefined) {
+        const msg = `passing feature ${fid} lists ${reqId}, which no requirement table in rfcs/ defines.`;
+        add('REQ-BLD-139', `${msg} Action: define ${reqId} with a proof tag in its RFC, ${setFailing}`);
+        continue;
+      }
+      const tag = proofTag(def);
+      const where = `${def.file}:${def.line}`;
+      const kinds = new Set<ProofKind>();
+      for (const file of files) for (const kind of kindsIn(file).get(reqId) ?? []) kinds.add(kind);
+      if (tag === undefined) {
+        const msg = `passing feature ${fid} lists ${reqId}, whose row at ${where} carries no proof tag.`;
+        add('REQ-BLD-139', `${msg} Action: tag ${reqId} [property] or [example] in ${def.file}, ${setFailing}`);
+      } else if (tag === 'property' && !kinds.has('property')) {
+        const msg = `passing feature ${fid} lists ${reqId}, tagged [property] at ${where}, and no test in ${listed} is a property test of it.`;
+        add('REQ-BLD-138', `${msg} Action: add a test named "${reqId} property: ..." that runs over generated inputs to one of ${listed}, ${setFailing}`);
+      } else if (tag === 'example' && kinds.size === 0) {
+        const msg = `passing feature ${fid} lists ${reqId}, tagged [example] at ${where}, and no test in ${listed} is named with it.`;
+        add('REQ-BLD-139', `${msg} Action: add a test named with ${reqId} to one of ${listed}, list the file that holds one, ${setFailing}`);
+      }
+    }
+  }
+  return findings;
+}
+
 function loadFeaturesArray(resolvedRoot: string): { features: unknown[] } | { error: string } {
   let rawText: string;
   try {
@@ -109,6 +172,7 @@ export async function checkFeatures(root: string, options?: CheckFeaturesOptions
   };
   const seenIds = new Set<string>();
   const uniqueTests = new Map<string, { absPath: string; featureIds: string[] }>();
+  const proofTargets: ProofTarget[] = [];
   let passingFeatures = 0;
   let skippedFailingFeatures = 0;
   for (let i = 0; i < loaded.features.length; i++) {
@@ -144,6 +208,8 @@ export async function checkFeatures(root: string, options?: CheckFeaturesOptions
     }
     passingFeatures++;
     const tests = entry.tests as string[];
+    const proofFiles: { absPath: string; relPosix: string }[] = [];
+    proofTargets.push({ featureId: id, requirements: entry.requirements as string[], files: proofFiles });
     if (tests.length === 0) {
       add(FEATURES_REL, `passing feature ${id} lists no tests. Action: add test path(s) for ${id} or set status to "failing".`, id);
       continue;
@@ -160,6 +226,7 @@ export async function checkFeatures(root: string, options?: CheckFeaturesOptions
         add(safe.relPosix, `passing feature ${id} references missing test ${safe.relPosix}. Action: restore it or set ${id} to "failing".`, id);
         continue;
       }
+      proofFiles.push(safe);
       const existing = uniqueTests.get(safe.relPosix);
       if (existing !== undefined) {
         if (!existing.featureIds.includes(id)) existing.featureIds.push(id);
@@ -192,6 +259,7 @@ export async function checkFeatures(root: string, options?: CheckFeaturesOptions
       }
     }
   }
+  findings.push(...checkProofs(resolvedRoot, proofTargets));
   const executedTests = testEntries.map(([rel]) => rel);
   return { findings, passingFeatures, skippedFailingFeatures, executedTests, durationMs: Math.round(performance.now() - start) };
 }
