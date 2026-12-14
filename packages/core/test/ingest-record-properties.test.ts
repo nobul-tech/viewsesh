@@ -603,6 +603,13 @@ test('REQ-ING-006, REQ-ING-011 property: generated JSON Lines files give one rec
     });
   }
   assert.ok(lines > JSONL_ADAPTERS.length * JSONL_CASES, `the generator made ${lines} lines`);
+  // The corpus holds the cases the requirements name.
+  const all = jsonlCases();
+  const has = (what: string, ok: (jc: JsonlCase) => boolean) => assert.ok(all.some(ok), `the generated corpus holds ${what}`);
+  has('a repeated line', (jc) => jc.lines.some((a, i) => a.node !== null && jc.lines.findIndex((b) => b.text === a.text) !== i));
+  has('a malformed line', (jc) => jc.lines.some((l) => l.node === null));
+  has('a split API response', (jc) => jc.adapter === 'claude-code' && jc.lines.filter((l) => l.text.includes('"id":"msg_')).length > 1);
+  has('a BOM', (jc) => jc.offsets[0] === 3);
 });
 
 test('REQ-ING-006, REQ-ING-026, REQ-ING-011 property: generated SQLite sets give one record per row of each non-sqlite_* table, in table-name byte order then rowid or primary-key order, none merged, reordered or dropped (cursor-cli 1.x and 2.x, antigravity)', () => {
@@ -628,6 +635,38 @@ test('REQ-ING-006, REQ-ING-026, REQ-ING-011 property: generated SQLite sets give
     });
   }
   assert.ok(rows > FAMILIES.length * SQLITE_SETS, `the generator made ${rows} rows`);
+  // The corpus holds the cases the requirements name.
+  const sets = sqliteCases();
+  const tables = sets.flatMap((sc) => sc.tables.filter((t) => t.rows.length > 1));
+  const has = (what: string, ok: boolean) => assert.ok(ok, `the generated corpus holds ${what}`);
+  has(
+    'a required WITHOUT ROWID table',
+    tables.some((t) => t.withoutRowid && t.kv !== null),
+  );
+  has(
+    'a WITHOUT ROWID table keyed in another column order',
+    tables.some((t) => t.withoutRowid && t.pkCols.length === 2),
+  );
+  has(
+    'a rowid table whose CREATE text says WITHOUT ROWID',
+    tables.some((t) => !t.withoutRowid && /without rowid/i.test(t.ddl)),
+  );
+  has(
+    'a user table named sqlite plus a character',
+    tables.some((t) => /^sqlite[^_]/i.test(t.name)),
+  );
+  has(
+    "SQLite's own sqlite_sequence",
+    tables.some((t) => t.ddl.includes('AUTOINCREMENT')),
+  );
+  has(
+    'a repeated row',
+    tables.some((t) => new Set(t.rows.map((r) => JSON.stringify(r.values, (_, v) => (typeof v === 'bigint' ? `${v}n` : v)))).size < t.rows.length),
+  );
+  has(
+    'names in U+E000 to U+FFFF and above U+FFFF in one set',
+    sets.some((sc) => sc.tables.some((t) => t.name.startsWith('\u{E000}')) && sc.tables.some((t) => t.name.startsWith('\u{10000}'))),
+  );
 });
 
 test('REQ-ING-008 property: generated JSON numbers keep their source text in every adapter that reads JSON (JSON Lines lines and cursor-cli SQLite values)', () => {
