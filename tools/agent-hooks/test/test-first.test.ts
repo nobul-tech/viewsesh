@@ -242,14 +242,18 @@ test('REQ-HRN-061 gates the agent CLI 2.x Claude-compat file tools write and sea
   for (const [label, argv, , , stdin] of obs) assertAllowed(runMain(argv, stdin), `observe ${label}`);
   const obsLog = readLog(obsRoot);
   assert.equal(obsLog.length, obs.length, 'observe logs each write');
-  obs.forEach(([, , , rel], i) => assert.deepEqual([obsLog[i].mode, obsLog[i].decision, obsLog[i].path], ['observe', 'allow', rel]));
+  obs.forEach(([, , , rel], i) => {
+    assert.deepEqual([obsLog[i].mode, obsLog[i].decision, obsLog[i].path], ['observe', 'allow', rel]);
+  });
 
   const enfRoot = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/grok-enf' });
   const enf = cases(enfRoot);
   for (const [label, argv, viaAgy, rel, stdin] of enf) assertDenied(runMain(argv, stdin), viaAgy, rel, `enforce ${label}`);
   const enfLog = readLog(enfRoot);
   assert.equal(enfLog.length, enf.length, 'enforce logs each deny');
-  enf.forEach(([, , , rel], i) => assert.deepEqual([enfLog[i].mode, enfLog[i].decision, enfLog[i].path], ['enforce', 'deny', rel]));
+  enf.forEach(([, , , rel], i) => {
+    assert.deepEqual([enfLog[i].mode, enfLog[i].decision, enfLog[i].path], ['enforce', 'deny', rel]);
+  });
 });
 
 test('REQ-HRN-061 logs an unknown tool that names a source file as unknown-tool and allows it, and leaves read tools unlogged', (t) => {
