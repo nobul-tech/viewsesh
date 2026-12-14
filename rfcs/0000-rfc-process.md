@@ -65,7 +65,8 @@ export, `UI`, `CLI`, `SEC` security, `HRN` agent harness, `DOC` docs.
 
 While an RFC is Proposed, its IDs may change. Once it is Accepted, IDs are
 never reused or renumbered: a changed requirement gets a new ID and the old
-one is marked superseded. Reserved ID ranges are listed in
+one is marked superseded, while an `[environment]` retag keeps its ID
+("Proof tags"). Reserved ID ranges are listed in
 [README.md](README.md).
 
 ## Proof tags

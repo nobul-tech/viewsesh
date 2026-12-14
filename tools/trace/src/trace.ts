@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
 
 export type RfcStatus = 'Proposed' | 'Accepted' | 'Implemented' | 'Rejected' | 'Superseded';
 export type FindingCode = 'REQ-BLD-037' | 'REQ-BLD-038' | 'REQ-BLD-039' | 'REQ-BLD-040' | 'REQ-BLD-041';
@@ -307,7 +308,7 @@ function discoverTestFiles(root: string): string[] {
   const walk = (dir: string): void => {
     if (!isDir(dir)) return;
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (e.name === 'node_modules') continue;
+      if (e.name === 'node_modules' || isMacosMetadata(e.name)) continue;
       const full = path.join(dir, e.name);
       if (e.isDirectory()) walk(full);
       else if (e.isFile() && (e.name.endsWith('.test.ts') || e.name.endsWith('.test.tsx'))) found.add(toPosix(path.relative(root, full)));
