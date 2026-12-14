@@ -45,6 +45,7 @@
     "ci:release": "node tools/ci/src/release.ts",
     "build-info": "node tools/build-info/src/build-info.ts",
     "ci:merge": "node tools/ci/src/merge.ts",
+    "ci:pr-api-review": "node tools/ci/src/pr-api-review.ts",
     "ci:red-first": "node tools/ci/src/red-first.ts",
     "ci:test-integrity": "node tools/ci/src/test-integrity.ts",
     "ci:features-diff": "node tools/ci/src/features-diff.ts",

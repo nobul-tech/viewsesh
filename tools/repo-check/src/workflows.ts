@@ -139,6 +139,7 @@ const CONTRACT_SCRIPTS: ReadonlySet<string> = new Set([
   'ci:versions',
   'ci:release',
   'ci:merge',
+  'ci:pr-api-review',
   'ci:red-first',
   'ci:test-integrity',
   'ci:features-diff',

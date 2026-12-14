@@ -1,0 +1,60 @@
+# Automated, advisory pull request text review through the Anthropic API
+# (RFC-0016 REQ-DLV-070 to 075; D65ce-024, D7141-029, D7141-142; RFC-0004
+# REQ-SEC-160, 161).
+#
+# Runs from main after the pr workflow completes for a same-repository pull
+# request, or when OWNER, MEMBER or COLLABORATOR comments /api-review on a
+# pull request. It checks out ref: main only and never checks out or runs
+# pull request code. `npm run ci:pr-api-review` reads the PR title, body,
+# comments and changed-file names (never a diff or file contents), gets its
+# Anthropic credential by GitHub OIDC federation (no API key, no secret), and
+# creates or updates one advisory comment per pull request. It is never a
+# required check. Set the repository variable PR_API_REVIEW_ENABLED to false
+# to turn it off.
+name: pr-api-review
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] runs from main after pr completes; checks out ref: main only and never runs PR code (REQ-SEC-161)
+    workflows: [pr]
+    types: [completed]
+  issue_comment: # zizmor: ignore[dangerous-triggers] /api-review by OWNER, MEMBER or COLLABORATOR only; checks out ref: main only (REQ-SEC-161)
+    types: [created]
+
+permissions: {}
+
+concurrency:
+  group: pr-api-review-${{ github.event.issue.number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  api-review:
+    name: api-review
+    if: >-
+      vars.PR_API_REVIEW_ENABLED != 'false' &&
+      github.repository == 'nobul-tech/viewsesh' &&
+      ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request') ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request != null &&
+      startsWith(github.event.comment.body, '/api-review') &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write # to create or update the one advisory review comment (REQ-DLV-072)
+      id-token: write # for the GitHub OIDC token exchanged for the Anthropic credential (REQ-DLV-071, D7141-142)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - name: Review the pull request text
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+          PR_API_REVIEW_MODEL: ${{ vars.PR_API_REVIEW_MODEL }}
+          PR_API_REVIEW_ENABLED: ${{ vars.PR_API_REVIEW_ENABLED }}
+        run: npm run ci:pr-api-review
