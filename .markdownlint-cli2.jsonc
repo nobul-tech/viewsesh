@@ -40,6 +40,9 @@
     "**/.tools/**",
     // Synthetic fixture data stays byte for byte (REQ-BLD-006, REQ-HRN-030);
     // fixtures/synthetic/README.md at the top level remains checked.
-    "fixtures/synthetic/*/**"
+    "fixtures/synthetic/*/**",
+    // macOS metadata files (D65ce-036, RFC-0008 REQ-BLD-185).
+    "**/._*",
+    "**/.DS_Store"
   ]
 }

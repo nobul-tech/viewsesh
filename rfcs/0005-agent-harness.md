@@ -8,6 +8,60 @@
 
 Versions:
 
+- v1.18 (2026-12-14, mission 65ce-30-reviewer-rules), by pull request
+  (D7141-056); earlier accepted requirements stay frozen (D7141-041), and
+  the new IDs take `REQ-HRN-070` to `074` from the range `rfcs/README.md`
+  reserves for this mission. D65ce-042 (note
+  [65ce-16](../docs/research/65ce-16-shipped-broken-harness.md), E5 and
+  E9):
+  - Allocates REQ-HRN-070: the code reviewer fails a requirement that
+    governs wiring run outside the test process, or a parser of an
+    external tool's output (P15), when every test reaches it through a
+    stand-in.
+  - Allocates REQ-HRN-071: the code reviewer blocks a validator that
+    drops input without a report a test asserts. Counting a default that
+    replaces a missing value as a rejection is this mission's reading of
+    D65ce-042 (note 65ce-16, section 4.7, pattern D: a runner whose zeros
+    look like data), review after.
+  - Allocates REQ-HRN-072 (the reviewer's `Subject` column) and
+    REQ-HRN-073 (the compliance verifier applies both checks to harness
+    code).
+  - Allocates REQ-HRN-074, target v0.1: a coverage check over `tools/**`
+    lists default dependencies no test executes.
+  - Updates Motivation, "Code reviewer", "Compliance verifier and RFC
+    writer prompts", Changes other documents need and Test plan. Numbered
+    v1.18 because mission 65ce-13's branch carries v1.17.
+- v1.17 (2026-12-13, mission 65ce-12-1-rfc-0016, writer
+  65ce-12-1-3-amend-0005-0008-0004), by pull request (D7141-056); earlier
+  accepted requirements stay frozen (D7141-041), and new IDs start at
+  REQ-HRN-080. Links [RFC-0016](0016-change-delivery-lifecycle.md), the
+  change delivery lifecycle (D65ce-019, recorded by mission 65ce-11):
+  - Supersedes REQ-HRN-282 with REQ-HRN-080, which keeps every allow entry
+    and credential-read deny and admits the GitHub MCP pull-request tool
+    denies that RFC-0016 REQ-DLV-022 requires (D65ce-021, recorded by
+    mission 65ce-11), so `gh` stays the one path ("Harness permissions and
+    allow rules", Layout, Test plan).
+  - Hooks: the table gains RFC-0016's planned `pr-preflight` hook
+    (REQ-DLV-020 to 023).
+  - Supersedes REQ-HRN-264 with REQ-HRN-081, which opens
+    `Gate decision due: <gate>` at the `decide-after` threshold or the
+    `decide-by` date, whichever comes first, and REQ-HRN-262 with
+    REQ-HRN-082, which also requires `decide-by` for every observe gate
+    (RFC-0016 REQ-DLV-061; design review 65ce-12-1-4, round 1);
+    REQ-HRN-081 carries `[environment]`, since `gates:review --issues`
+    runs against GitHub (RFC-0000 "Proof tags").
+  - "Gate decisions": the `gate-modes.json` example and text gain
+    `decide-by`; links RFC-0016's due date, reach check and one-PR move
+    (REQ-DLV-061, 062) and records that D65ce-029 (recorded by mission
+    65ce-11) moved `test-first` to `enforce` by the commander's word,
+    overriding the evidence default. Layout and Test plan follow.
+  - Skills: the table gains `pr-ship`, rewritten around
+    `npm run pr:preflight` (D65ce-023, recorded by mission 65ce-11) and
+    governed by RFC-0016.
+  - Adds the v1.17 list to "Changes other documents need".
+  - Spaces every table separator row, so `npm run lint:md` passes MD060
+    on this file, and keeps the requirement rows in numeric order
+    (cosmetic, D7141-049).
 - v1.16 (2026-12-13, mission 65ce-4-budgets-and-decisions), by pull request
   (D7141-056); no requirement row changes (D7141-041):
   - Raises the `mission-commander`, `doc-reviewer`, `researcher` and
@@ -333,6 +387,9 @@ The RFC also follows:
 - D65ce-013: files a profile's placeholders resolve to count toward
   "being hit"; `doc-reviewer` rises to 300,000, `mission-commander` to
   450,000, `researcher` to 225,000 and `code-reviewer` to 180,000.
+- D65ce-042: the code reviewer fails a requirement whose only tests
+  replace its subject, every validator reports what it rejects, and a
+  coverage check over default dependencies in `tools/**` lands in v0.1.
 
 v1.6 answers the commander's questions of 2026-12-09: "as/when we start
 building with agents, how do we ensure that their work adhers to our
@@ -380,7 +437,7 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 [RFC-0014](0014-harness-evaluation.md).
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-HRN-001 | The repository shall have a root `AGENTS.md` of at most 150 lines that imports `@docs/design-principles.md` and has the sections "Process for every task", "Commands" and "Hard rules". [example] |
 | REQ-HRN-002 | Each working directory listed under Design shall have an `AGENTS.md` of at most 40 lines and a `CLAUDE.md` that imports it. [example] |
 | REQ-HRN-003 | Each `CLAUDE.md` shall contain an `@AGENTS.md` import, the root one also an `@docs/design-principles.md` import, and only Claude Code-specific lines besides. [example] |
@@ -443,6 +500,14 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-067 | `npm run lint:instructions`, a step of `npm run check`, shall report, with file and line, each booster word and each negated opening (Design, "Plain and positive instructions") in the agent-facing files that section lists, outside quoted text, code spans, code blocks and the entries of `agents/instructions-allow.json`, and exit non-zero when it reports any (D7141-125). [example] |
 | REQ-HRN-068 | When a change touches `agents/prompts/code-reviewer.md`, the code reviewer that reviews it shall run from that prompt as it stands at the change's base commit. [example] |
 | REQ-HRN-069 | If an RFC whose status is Accepted or Implemented, other than RFC-0000, is named in the `rfcs` of no area rule, then `npm run agents:sync` shall fail and name the RFC. [example] |
+| REQ-HRN-070 | If a claimed requirement governs wiring that runs outside the test process (a default dependency, a spawned CLI, a scheduled job or a hook) or a parser of an external tool's output (P15), and every test that proves it replaces that subject with a stand-in (an injected runner, reader or other dependency, output parsed in advance, a fixture written by hand where the real tool prints the input, or a temporary repository or environment that inherits the caller's), then the code reviewer shall fail that requirement as `BLOCKING`, naming the stand-in and the component that no test runs, whatever the RFC's test plan names, and the author shall add a test that runs that component in its real environment or against output recorded from the real tool and scrubbed (D65ce-042, D40ff-008). [example] |
+| REQ-HRN-071 | If a change adds or changes a validator (code that filters, skips, refuses or truncates input, or replaces a missing value with a default) that reports nothing of what it rejects, or whose report of what it rejects, where its caller or the operator sees it, omits the item (named without record text or raw input as D7141-029 and REQ-HRN-044 require), the reason or the action, or whose report no test asserts, then the code reviewer shall report it as `BLOCKING` with its file, line and the input it drops, also when its requirement allows the drop, and the author shall add the report and a test that asserts it (D65ce-042, D40ff-008). [example] |
+| REQ-HRN-072 | The code reviewer's requirement table shall give each claimed requirement a `Subject` value, `default`, `recorded` or `stand-in`, or `none` when no test proves it (a `followed` requirement, REQ-HRN-045, among them), saying how its passing tests reach the component the requirement governs, and its rule table shall hold a row for REQ-HRN-071's check (D65ce-042). [example] |
+| REQ-HRN-073 | When the compliance verifier checks a change to harness code (`tools/`, hooks, workflows, scheduled jobs or scripts that run outside the test process), it shall check REQ-HRN-070's and REQ-HRN-071's conditions against each requirement the change implements and each validator it adds or changes, and report each gap as blocking with the missing test or report as its required action (D65ce-042, D40ff-008). [example] |
+| REQ-HRN-074 | `npm run check` shall run a coverage check over `tools/**` (target v0.1) that runs the tests with Node's test coverage and lists each default dependency in a `src/` file (a function used as a parameter default or exported as the default of an injectable seam) that no test executes; if it lists one, then the check shall fail on Tier-3 paths and warn elsewhere, naming the file and function and directing the author to add a test that runs the default against recorded real output or in its real environment (D65ce-042, D40ff-008). [example] |
+| REQ-HRN-080 | Checked-in harness permission files (`.claude/settings.json` for Claude Code and `.cursor/cli.json` for Cursor, amending D7141-089) shall include the explicit `permissions.allow` entries of Design, "Harness permissions and allow rules" (PR creation and merge, release, repository-administration including `npm run repo:settings`, and package-publishing commands, plus `mcp__github__*` in Claude Code) and no release-action deny rules other than denies of the GitHub MCP tools that create or edit pull requests (D65ce-021; [RFC-0016](0016-change-delivery-lifecycle.md) REQ-DLV-022), while preserving credential-read denies (RFC-0004 REQ-SEC-155, REQ-SEC-164) and relying on server-side protections and token RBAC (RFC-0008 REQ-BLD-116), with Antigravity following the same allow intent without a checked-in `permissions.allow` file under turbo mode; if a required allow entry is missing, or a release-action deny entry other than those pull request tool denies is present, in `.claude/settings.json` or `.cursor/cli.json`, then a repository check shall exit non-zero, name the file and each missing or conflicting rule, and direct the author to restore the documented `permissions.allow` entries and remove the conflicting denies before merge. Target v0.0. (D717a-002, D717a-003, D717a-004, D65ce-021, D40ff-008) [example] |
+| REQ-HRN-081 | When a gate's count reaches its `decide-after` threshold or the date in its `decisions.<gate>.decide-by` field (`YYYY-MM-DD`, UTC) arrives, whichever comes first, `npm run gates:review -- --issues` shall open an issue titled `Gate decision due: <gate>`, or comment on the open issue with that title, whose body names the count, the commits or runs counted, the `decide-by` date, the predetermined action, the owner and the due date seven days after the issue opened; below the threshold and before the date, it shall open and comment on none; if it cannot read a gate's entry or a GitHub API call fails, then it shall exit non-zero, name the gate and the failed step, and direct the operator to fix the entry or rerun `npm run gates:review -- --issues`, so the `gate-review` run shows the cause. Target v0.0. ([RFC-0016](0016-change-delivery-lifecycle.md) REQ-DLV-061; D65ce-029, D40ff-008) [example] [environment] |
+| REQ-HRN-082 | If a gate of `agents/gate-modes.json` (such as `test-first` and `mutation`) whose mode is `observe` lacks, under `decisions`, a `since` that names a commit on `main`, a `decide-after` that names one trigger of Design, "Gate decisions" with a positive count, or a `decide-by` that is a valid `YYYY-MM-DD` date, then `npm run agents:sync` shall fail, name the gate and each missing or invalid field, and direct the author to add it to `agents/gate-modes.json`. Target v0.0. ([RFC-0016](0016-change-delivery-lifecycle.md) REQ-DLV-061; D65ce-029, D40ff-008) [example] |
 | REQ-HRN-250 | `agents/profiles/` shall hold one context profile for each profile of Design, "Context profiles", each a Markdown file whose frontmatter gives `profile` (equal to its file name), `description`, `read-full`, `search` and `budget` (in characters), and whose body holds its reading instructions. [example] |
 | REQ-HRN-251 | If a profile's `read-full` or `search` names a file or heading that does not exist, or a placeholder that Design, "Context profiles" does not define, then `npm run agents:sync` shall fail and name the profile and the entry. [example] |
 | REQ-HRN-252 | If a profile's body is longer than 2,000 characters, then `npm run agents:sync` shall fail and name the profile. [example] |
@@ -455,9 +520,9 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-259 | If an RFC lacks a part that Design, "RFC summary" requires for its entry, then `npm run agents:sync` shall fail and name the RFC and the part. [example] |
 | REQ-HRN-260 | If an entry of `docs/engineering/rfc-summary.md` is longer than 3,500 characters, or the whole file longer than 40,000, then `npm run agents:sync` shall fail and print the size of each entry. [example] |
 | REQ-HRN-261 | `agents/rules/` shall hold the area rule `rfcs.md`, whose `paths` is `rfcs/**` and whose `read-first` and invariants are those Design, "Area rules" gives it. [example] |
-| REQ-HRN-262 | If a gate of `agents/gate-modes.json` (`test-first`, `mutation`) whose mode is `observe` lacks, under `decisions`, a `since` that names a commit on `main` or a `decide-after` that names one trigger of Design, "Gate decisions" with a positive count, then `npm run agents:sync` shall fail and name the gate. [example] |
+| REQ-HRN-262 | Superseded by REQ-HRN-082 (v1.17). If a gate of `agents/gate-modes.json` (`test-first`, `mutation`) whose mode is `observe` lacks, under `decisions`, a `since` that names a commit on `main` or a `decide-after` that names one trigger of Design, "Gate decisions" with a positive count, then `npm run agents:sync` shall fail and name the gate. [example] |
 | REQ-HRN-263 | `npm run gates:review` shall count, for each gate whose mode is `observe`, the events of its trigger on `main` after its `since` commit (Design, "Gate decisions"), and print each gate's count and threshold. [example] |
-| REQ-HRN-264 | When a gate's count reaches its `decide-after` threshold, `npm run gates:review -- --issues` shall open an issue titled `Gate decision due: <gate>`, or comment on the open issue with that title, whose body names the count, the commits or runs counted, the predetermined action, the owner and the due date seven days after the issue opened; below the threshold, it shall open and comment on none. [example] |
+| REQ-HRN-264 | Superseded by REQ-HRN-081 (v1.17). When a gate's count reaches its `decide-after` threshold, `npm run gates:review -- --issues` shall open an issue titled `Gate decision due: <gate>`, or comment on the open issue with that title, whose body names the count, the commits or runs counted, the predetermined action, the owner and the due date seven days after the issue opened; below the threshold, it shall open and comment on none. [example] |
 | REQ-HRN-265 | If the root `AGENTS.md`, the root `CLAUDE.md` or `docs/design-principles.md` holds more than one version entry (a paragraph that starts `v<major>.<minor>`), or `docs/design-principles.md` does not link `docs/design-principles-history.md`, then `npm run agents:sync -- --check` shall fail and name the file. [example] |
 | REQ-HRN-266 | If a change touches `agents/prompts/`, `agents/rules/`, `agents/skills/`, `agents/profiles/`, `agents/hard-rules.json`, `agents/gate-modes.json` or `REVIEW.md`, then the code reviewer shall name each such file in its verdict block's `NON-BLOCKING` line as a rules change reviewed with the base copy. [example] |
 | REQ-HRN-267 | When a change touches `agents/profiles/code-reviewer.md`, the code reviewer that reviews it shall run with that profile as it stands at the change's base commit. [example] |
@@ -475,7 +540,7 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-279 | When an Antigravity subagent starts (`SessionStart` with `conversationId !== rootConversationId`), `session-context --via agy` shall inject via `injectSteps` (`systemMessage`), in under 2,000 characters, the fixed paths and area-rule notice of REQ-HRN-255 (facts only per REQ-HRN-056, omitting `session-context`'s top-level progress summary and omitting `agent_type` profile lookup because Antigravity `SessionStart` carries no agent-type field) (D40ff-001). [example] |
 | REQ-HRN-280 | If a source rule under `agents/rules/` lacks valid YAML frontmatter or `paths` needed to generate `.agents/rules/<name>.md` (REQ-HRN-269), then `npm run agents:sync` shall exit non-zero, naming the rule and directing the author to restore the missing frontmatter fields before syncing (D40ff-001, D40ff-008). [example] |
 | REQ-HRN-281 | `npm run agents:sync` shall generate `compliance-verifier` as a read-only subagent in `.claude/agents/compliance-verifier.md` and `.cursor/agents/compliance-verifier.md` with the read-only frontmatter of Design, "Compliance verifier and RFC writer prompts", alongside `.agents/agents/compliance-verifier.md` (REQ-HRN-271) (D40ff-010). [example] |
-| REQ-HRN-282 | Checked-in harness permission files (`.claude/settings.json` for Claude Code and `.cursor/cli.json` for Cursor, amending D7141-089) shall include the explicit `permissions.allow` entries of Design, "Harness permissions and allow rules" (PR creation and merge, release, repository-administration including `npm run repo:settings`, and package-publishing commands, plus `mcp__github__*` in Claude Code) and no release-action deny rules, while preserving credential-read denies (RFC-0004 REQ-SEC-155, REQ-SEC-164) and relying on server-side protections and token RBAC (RFC-0008 REQ-BLD-116), with Antigravity following the same allow intent without a checked-in `permissions.allow` file under turbo mode; if a required allow entry is missing or a release-action deny entry is present in `.claude/settings.json` or `.cursor/cli.json`, then a repository check shall exit non-zero, name the file and each missing or conflicting rule, and direct the author to restore the documented `permissions.allow` entries and remove release-action denies before merge (D717a-002, D717a-003, D717a-004, D40ff-008). [example] |
+| REQ-HRN-282 | Superseded by REQ-HRN-080 (v1.17). Checked-in harness permission files (`.claude/settings.json` for Claude Code and `.cursor/cli.json` for Cursor, amending D7141-089) shall include the explicit `permissions.allow` entries of Design, "Harness permissions and allow rules" (PR creation and merge, release, repository-administration including `npm run repo:settings`, and package-publishing commands, plus `mcp__github__*` in Claude Code) and no release-action deny rules, while preserving credential-read denies (RFC-0004 REQ-SEC-155, REQ-SEC-164) and relying on server-side protections and token RBAC (RFC-0008 REQ-BLD-116), with Antigravity following the same allow intent without a checked-in `permissions.allow` file under turbo mode; if a required allow entry is missing or a release-action deny entry is present in `.claude/settings.json` or `.cursor/cli.json`, then a repository check shall exit non-zero, name the file and each missing or conflicting rule, and direct the author to restore the documented `permissions.allow` entries and remove release-action denies before merge (D717a-002, D717a-003, D717a-004, D40ff-008). [example] |
 | REQ-HRN-283 | `npm run agents:sync` shall generate `code-reviewer` and `doc-reviewer` subagents with the body of the matching profile after their saved prompt across all supported harnesses (`.claude/agents/`, `.cursor/agents/` and, alongside REQ-HRN-271, `.agents/agents/`); if any generated reviewer subagent omits its profile body, then `npm run agents:sync -- --check` shall exit non-zero, name the file and direct the author to run `npm run agents:sync` before committing (D717a-003, D40ff-008). [example] |
 | REQ-HRN-284 | `agents/prompts/` shall hold `compliance-verifier.md` and `rfc-writer.md` as saved prompts, and `agents/skills/` shall schedule high-leverage repository skills with explicit `v0.0` or `v0.1` target versions and no unversioned deferred bucket (amending D40ff-010); if either required saved prompt is missing from `agents/prompts/`, then `npm run agents:sync -- --check` shall exit non-zero, name the missing file and direct the author to restore it before syncing (D717a-005, D717a-006, D40ff-008). [example] |
 | REQ-HRN-285 | Checked-in harness hook configurations (`.claude/settings.json`, `.cursor/hooks.json` and `.agents/hooks.json`) shall wire no `Stop` or `stop` `check-on-stop` hook and run neither `npm run check` nor unit tests on turn-end `Stop` hooks (full `npm run check` stays enforced by `lefthook` `pre-push` and CI, while `PostToolUse` `format-on-edit`, `PreToolUse` `corpus-guard` and `lefthook` `pre-commit` stay active); if any checked-in hook file configures a `Stop` or `stop` hook invoking `check-on-stop.ts` or running `npm run check`, then the repository hook check shall exit non-zero, name the file and offending entry, and direct the author to remove the `Stop` entry (or run `npm run agents:sync` for `.agents/hooks.json`) before merge (D717a-018, D40ff-008). [example] |
@@ -492,7 +557,7 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 ### Layout
 
 | Path | Content | Edited by hand |
-|------|---------|----------------|
+| ------ | --------- | ---------------- |
 | `AGENTS.md` | Canonical guide for all agents | yes |
 | `CLAUDE.md` | `@AGENTS.md` plus Claude Code specifics | yes |
 | `docs/design-principles.md` | Principles, imported by the root `AGENTS.md` and `CLAUDE.md` (D7141-048); its latest version entry only (REQ-HRN-265) | yes |
@@ -502,21 +567,21 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | `agents/profiles/*.md` | Source of the context profiles (REQ-HRN-250) | yes |
 | `agents/hard-rules.json` | The ID and check of each hard rule of the root `AGENTS.md` (REQ-HRN-051) | yes |
 | `agents/skills/<name>/` | Source of project skills (REQ-HRN-058, 284) | yes |
-| `agents/gate-modes.json` | The mode, `observe` or `enforce`, of the `test-first` hook (REQ-HRN-062) and of RFC-0008's `mutation` job, and each gate's decision trigger (REQ-HRN-262) | yes |
+| `agents/gate-modes.json` | The mode, `observe` or `enforce`, of the `test-first` hook (REQ-HRN-062) and of RFC-0008's `mutation` job, and each gate's decision trigger and due date (REQ-HRN-082) | yes |
 | `agents/deny-examples.json` | Calls each credential deny rule denies and allows and each checked-in `permissions.allow` rule allows ([RFC-0014](0014-harness-evaluation.md) REQ-HRN-202) | yes |
 | `agents/instructions-allow.json` | Allowed exceptions to `lint:instructions`, each with a reason (REQ-HRN-067) | yes |
 | `agents/prompts/*.md` | Saved prompts: `doc-reviewer.md`, `code-reviewer.md`, `compliance-verifier.md`, `rfc-writer.md` (D40ff-010, REQ-HRN-284) | yes |
 | `.claude/rules/*.md`, `.claude/agents/*.md`, `.claude/skills/`, `.cursor/rules/*.mdc`, `.cursor/agents/*.md`, `.agents/rules/*.md`, `.agents/agents/*.md`, `.agents/skills/`, `.agents/hooks.json`, `REVIEW.md`, `docs/engineering/rule-checks.md`, `docs/engineering/context-profiles.md`, `docs/engineering/rfc-summary.md` | Generated by `tools/agent-sync` | no |
 | `.gitattributes` | Marks every generated file `linguist-generated=true` (REQ-HRN-066), beside RFC-0008's line-ending rules | yes |
 | `.test-first-bypass` | A worktree's bypass entries for the `test-first` hook (REQ-HRN-063); git-ignored, never committed | yes |
-| `.claude/settings.json` | Claude Code hook wiring, `permissions.deny` rules for credential reads (RFC-0004 REQ-SEC-155, D7141-064) and explicit `permissions.allow` entries for PR, release, repository-administration and package-publishing actions, with no release-action denies (REQ-HRN-282, RFC-0008 REQ-BLD-116, D717a-002, D717a-004) | yes |
+| `.claude/settings.json` | Claude Code hook wiring, `permissions.deny` rules for credential reads (RFC-0004 REQ-SEC-155, D7141-064) and explicit `permissions.allow` entries for PR, release, repository-administration and package-publishing actions, with no release-action denies besides the GitHub MCP pull-request tool denies of RFC-0016 REQ-DLV-022 (REQ-HRN-080, RFC-0008 REQ-BLD-116, D717a-002, D717a-004) | yes |
 | `.cursor/hooks.json` | Cursor hook wiring | yes |
-| `.cursor/cli.json` | The agent CLI 1.x's permissions: the same credential-read `permissions.deny` rules (RFC-0004 REQ-SEC-155) and explicit `permissions.allow` entries matching Design, "Harness permissions and allow rules", amending D7141-089 (REQ-HRN-282, D717a-002, D717a-004) | yes |
+| `.cursor/cli.json` | The agent CLI 1.x's permissions: the same credential-read `permissions.deny` rules (RFC-0004 REQ-SEC-155) and explicit `permissions.allow` entries matching Design, "Harness permissions and allow rules", amending D7141-089 (REQ-HRN-080, D717a-002, D717a-004) | yes |
 | `.cursorignore` | Workspace files the Cursor editor and the agent CLI 1.x do not read: the credential names | yes |
 | `.claude/workflows/doc-review.js` | Runs the doc reviewer over many files in parallel | yes |
 | `tools/agent-hooks/` | Hook implementations and tests | yes |
 | `tools/agent-sync/` | Generator and tests | yes |
-| `tools/agent-gates/` | `npm run gates:review` and its tests (REQ-HRN-263, 264) | yes |
+| `tools/agent-gates/` | `npm run gates:review` and its tests (REQ-HRN-263, 081) | yes |
 | `tools/md-lint/` | markdownlint wrapper, `lint:dupes`, `lint:instructions` and the PR-body review check | yes |
 | `tools/harness-eval/` | The evaluation tiers and their cases ([RFC-0014](0014-harness-evaluation.md)) | yes |
 | `.guard-allow` | Corpus guard exceptions, each with a reason (REQ-HRN-038) | yes |
@@ -579,8 +644,8 @@ How each tool reads these files
 
 ### Harness permissions and allow rules
 
-All supported harnesses share one uniform permission intent (REQ-HRN-282,
-D717a-002, D717a-003, D717a-004):
+All supported harnesses share one uniform permission intent (REQ-HRN-080,
+superseding REQ-HRN-282; D717a-002, D717a-003, D717a-004):
 
 - **Explicitly allowed operational commands:** PR creation and merge
   (`gh pr create`, `gh pr merge`), releases, repository administration
@@ -595,9 +660,18 @@ D717a-002, D717a-003, D717a-004):
   supported harness ([RFC-0004](0004-threat-model.md) REQ-SEC-155,
   REQ-SEC-164;
   [credential deny rules](../docs/engineering/credential-deny-rules.md)).
+- **One path for pull requests:** Claude Code's and Cursor's settings deny
+  the GitHub MCP tools that create or edit pull requests, and Antigravity's
+  `pr-preflight` hook does so once its probe passes, so `gh pr create` and
+  `gh pr edit` stay the one path and the `pr-preflight` hook sees every
+  pull request ([RFC-0016](0016-change-delivery-lifecycle.md)
+  REQ-DLV-020, 022, 023; D65ce-021). These denies are the only GitHub MCP
+  denies REQ-HRN-080 admits. A Claude Code deny rule takes precedence over
+  an allow rule, so `mcp__github__*` stays in the allow list and still
+  covers every other GitHub MCP tool.
 
 | Harness | Checked-in file | Explicit `permissions.allow` entries | Notes |
-|---------|-----------------|--------------------------------------|-------|
+| --------- | ----------------- | -------------------------------------- | ------- |
 | Claude Code | `.claude/settings.json` | `Bash(gh pr create:*)`, `Bash(gh pr merge:*)`, `Bash(gh release:*)`, `Bash(gh api:*)`, `Bash(gh repo edit:*)`, `Bash(gh secret:*)`, `Bash(gh variable:*)`, `Bash(npm publish:*)`, `Bash(npm run repo:settings:*)`, `mcp__github__*` | Preserves credential-read `permissions.deny` (RFC-0004 REQ-SEC-155) with zero release-action denies. |
 | Cursor (agent CLI 1.x) | `.cursor/cli.json` | `Shell(gh pr create)`, `Shell(gh pr merge)`, `Shell(gh release)`, `Shell(gh api)`, `Shell(gh repo edit)`, `Shell(gh secret)`, `Shell(gh variable)`, `Shell(npm publish)`, `Shell(npm run repo:settings)` | Amends D7141-089 (which kept `allow` empty); MCP glob rules remain unprobed in agent CLI 1.x; preserves credential-read denies and `.cursorignore` (RFC-0004 REQ-SEC-155). |
 | Antigravity (App 2.0, `agy` CLI) | None for `permissions.allow`; `.agents/hooks.json` for denies | Same cross-harness allow intent under turbo mode (`always-proceed` / `auto`); no checked-in `permissions.allow` file needed | Credential reads stay blocked by `.agents/hooks.json` `credential-guard --via agy` (RFC-0004 REQ-SEC-164, REQ-HRN-274). |
@@ -610,14 +684,15 @@ Evaluation trials in [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-231)
 still replace `permissions.allow` inside their temporary repositories so
 trials admit no `gh`, `git push` or network commands.
 
-**Check and failure action (REQ-HRN-282, D40ff-008).** The repository check
+**Check and failure action (REQ-HRN-080, D40ff-008).** The repository check
 (`tools/repo-check/src/harness-permissions.ts`) inspects
 `.claude/settings.json` and `.cursor/cli.json` for every required
 `permissions.allow` entry above, preserved `Read(...)` credential denies and
-zero release-action deny rules. When any required allow entry is missing or a
+zero release-action deny rules besides RFC-0016 REQ-DLV-022's pull-request
+tool denies. When any required allow entry is missing or another
 release-action deny rule is present, the check exits non-zero, names the
 file and each offending or missing entry, and directs the author to restore
-the documented `permissions.allow` list and remove release-action denies
+the documented `permissions.allow` list and remove the conflicting denies
 before merge.
 
 ### Area rules
@@ -651,7 +726,7 @@ map runs both ways: REQ-HRN-069 fails an Accepted RFC that no area rule
 names, so an RFC that lands reaches the agents who work under it.
 
 | Area | Rule | Code it covers | Governing specification |
-|------|------|----------------|-------------------------|
+| ------ | ------ | ---------------- | ------------------------- |
 | Ingest and adapters | `ingest.md` | `packages/core` adapters and ingest | RFC-0003; RFC-0002 "Acquisition", "Adapter upgrades", "Hostile input" |
 | Store, custody and dedup | `store.md` | `packages/core` store and dedup | RFC-0002 "Storage", "Dedup and versions", "Library, writers and schema"; RFC-0001 `REQ-STO` |
 | Provenance and hashing | `provenance.md` | `packages/core` provenance | RFC-0002 "Integrity and custody", "Hash definitions"; RFC-0001 "Provenance band" |
@@ -675,7 +750,7 @@ invariants. Its `read-first` names RFC-0000, `rfcs/TEMPLATE.md`,
 and 151, and its principles P12, P17, P19 and P20. Its invariants:
 
 | ID | Invariant | Check |
-|----|-----------|-------|
+| ---- | ----------- | ------- |
 | RFC-1 | A changed requirement of an Accepted RFC takes a new ID, and the old row starts `Superseded by` with the new ID (D7141-041) | `review` |
 | RFC-2 | Each new ID lies in the range `rfcs/README.md` reserves for its RFC | REQ-BLD-039 |
 | RFC-3 | Each ID is defined in one requirement table | REQ-BLD-038 |
@@ -753,7 +828,7 @@ it would fail ("Changes other documents need").
 ### What reaches each agent
 
 | Agent | Root guide and principles | Area rules and directory guides | Hooks | What covers the gap |
-|-------|---------------------------|---------------------------------|-------|---------------------|
+| ------- | --------------------------- | --------------------------------- | ------- | --------------------- |
 | Claude Code session (CLI, desktop) | imported at start | a directory guide on first access to its directory; an area rule when a file it covers is read | settings hooks, once the workspace is trusted | started in a subdirectory, it misses the root hooks and imports: `CLAUDE.md` says to start at the root |
 | Claude Code Agent-tool subagent | the session's `CLAUDE.md` hierarchy | as the session, once it reads files | settings hooks run inside it; `subagent-context` (REQ-HRN-255) | it gets neither the parent's conversation nor its invoked skills, so the delegation prompt restates what it must follow |
 | Claude Code Explore, Plan and `web-fetch` | none: they skip `CLAUDE.md` | none | settings hooks; `subagent-context` is their one pointer | they have no Edit or Write tool, and their shell writes meet the hooks |
@@ -841,7 +916,7 @@ What each role needs, and so what it reads:
   question names; web sources in a browser.
 
 | Profile | Always loaded | Added by a hook | Added by an area rule | Read in full | Searched on demand | Budget | Claude Code | Cursor | Antigravity |
-|---------|---------------|-----------------|-----------------------|--------------|--------------------|-------:|-------------|--------|-------------|
+| --------- | --------------- | ----------------- | ----------------------- | -------------- | -------------------- | -------: | ------------- | -------- | ------------- |
 | `session-commander` | root guides, principles | `session-context`: failing features, latest progress entry, profiles | each file's area rule and guide; `rfcs.md` when it edits an RFC | `docs/decisions.md`, `docs/engineering/rfc-summary.md`, `docs/engineering/agentic-development.md`, RFC-0000, `rfcs/README.md` | RFCs by section and ID, `docs/progress.md` history, research, `docs/features.json` | 270,000 | session at the root; `session-context`; the root `AGENTS.md` names the profile once D7141-151 ends | `sessionStart`; in a cloud agent, which has none, the root `AGENTS.md` | `SessionStart` (`conversationId === rootConversationId`) and `AGENTS.md` + `always_on` principles |
 | `mission-commander` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | as it reads files | `{brief}`, `docs/decisions.md`, `rfc-summary.md`, RFC-0000, `rfcs/README.md`, `{named}` RFCs | other RFCs by section and ID, research, `docs/progress.md` | 450,000 | Agent-tool delegate: the delegation prompt; `subagent-context` | subagent: its parent's prompt alone | `invoke_subagent`: parent prompt + inherited `AGENTS.md`/`always_on` + `SessionStart` `subagent-context` (REQ-HRN-279) |
 | `rfc-writer` | root guides, principles | `subagent-context` (Claude Code, Antigravity) | `rfcs.md` and `rfcs/AGENTS.md` | `{rfc}`, RFC-0000, `rfcs/TEMPLATE.md`, `rfcs/README.md`, `docs/decisions.md`, `rfc-summary.md`, `{brief}`, the sections it changes in other RFCs | the RFCs its RFC links and is linked by; research its RFC cites | 600,000 per RFC | the prompt; `rfcs.md` by `paths` | the prompt; `rfcs.mdc` by `globs` where it reaches a subagent (RFC-0014 open probe) | the prompt (`agents/prompts/rfc-writer.md`); `.agents/rules/rfcs.md` (`trigger: model_decision`) |
@@ -860,7 +935,7 @@ budget as v1.16 sets it (D65ce-011, D65ce-013), and Room is counted
 against it:
 
 | Profile | Counted | Total | Budget | Room |
-|---------|---------|------:|-------:|------|
+| --------- | --------- | ------: | -------: | ------ |
 | `session-commander` | decisions 56,265; summary cap 40,000; agentic development 37,024; RFC-0000 2,495; index 2,855 | 138,639 | 270,000 | 131,361 at `ce3e010` (102,441 at `e3a9fdb`), for the decision log's growth |
 | `mission-commander` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; index 2,855 | 101,615 | 450,000 | 348,385 at `ce3e010` for the largest RFC (RFC-0012, 168,730) and its brief; 51,368 at `e3a9fdb` with RFC-0008 (272,208) named |
 | `rfc-writer` | decisions 56,265; summary cap 40,000; RFC-0000 2,495; template 1,189; index 2,855; its RFC, at most RFC-0012's 168,730 | 271,534 | 600,000 | 328,466 at `ce3e010` (200,179 at `e3a9fdb` for RFC-0008), for its brief and the sections it changes |
@@ -907,7 +982,7 @@ the agent in plain, positive sentences (D7141-125) what to read and what
 to search. Placeholders:
 
 | Placeholder | Stands for | Resolved by |
-|-------------|------------|-------------|
+| ------------- | ------------ | ------------- |
 | `{area}` | an area rule's `rfcs` and `read-first` | the generator, per area rule |
 | `{rfc}` | the RFC being written | the generator, per RFC |
 | `{brief}` | the delegate's mission brief | the delegating agent |
@@ -1022,7 +1097,7 @@ agent's context at session start and what to do when it crosses the
 **Required always-loaded set per harness:**
 
 | Harness | Files counted | Mechanism |
-|---------|---------------|-----------|
+| --------- | --------------- | ----------- |
 | Claude Code | root `CLAUDE.md`, root `AGENTS.md`, `docs/design-principles.md` | `@AGENTS.md` and `@docs/design-principles.md` imports (loaded once) |
 | Cursor | root `AGENTS.md`, root `CLAUDE.md`, every `.cursor/rules/*.mdc` with `alwaysApply: true` (`.cursor/rules/design-principles.mdc`) | `AGENTS.md` and `CLAUDE.md` load natively; principles via REQ-HRN-027 |
 | Antigravity | root `AGENTS.md`, every `.agents/rules/*.md` with `trigger: always_on` (`.agents/rules/design-principles.md`) | `AGENTS.md` loads natively; Antigravity ignores `CLAUDE.md`; principles via REQ-HRN-268 |
@@ -1100,9 +1175,11 @@ limit of about 25,000 tokens ([RFC-0014](0014-harness-evaluation.md),
 ### Gate decisions
 
 A gate that starts in observe mode enforces only by a later decision
-(D7141-139). Each gate has a trigger that makes the decision due, so its
-observe-mode evidence is read and acted on (D7141-152).
-`agents/gate-modes.json` holds:
+(D7141-139). Each gate has a trigger that makes the decision due, and a
+date by which it falls due whatever the count, so its observe-mode
+evidence is read and acted on (D7141-152;
+[RFC-0016, "Gate modes"](0016-change-delivery-lifecycle.md#gate-modes),
+REQ-DLV-061). `agents/gate-modes.json` holds:
 
 ```json
 {
@@ -1111,11 +1188,13 @@ observe-mode evidence is read and acted on (D7141-152).
   "decisions": {
     "test-first": {
       "since": "<commit on main>",
-      "decide-after": { "feature-prs": 10 }
+      "decide-after": { "feature-prs": 10 },
+      "decide-by": "<YYYY-MM-DD>"
     },
     "mutation": {
       "since": "<commit on main>",
-      "decide-after": { "nightly-runs": 14 }
+      "decide-after": { "nightly-runs": 14 },
+      "decide-by": "<YYYY-MM-DD>"
     }
   }
 }
@@ -1124,28 +1203,30 @@ observe-mode evidence is read and acted on (D7141-152).
 Each gate's mode stays the string value of its key, as REQ-HRN-062 and
 RFC-0008 REQ-BLD-101 read it. `since` names the commit on `main` after
 which events count; the pull request that sets a gate's mode or trigger
-sets `since` to its base commit. Only a gate in observe mode needs the
-two fields (REQ-HRN-262); CI checks out with full history, so
-`agents:sync -- --check` tests with `git merge-base --is-ancestor` that
-`since` is on `main`.
+sets `since` to its base commit and `decide-by` to a UTC date. Only a gate
+in observe mode needs the three fields (REQ-HRN-082, superseding
+REQ-HRN-262); CI checks out with full history, so `agents:sync -- --check`
+tests with `git merge-base --is-ancestor` that `since` is on `main`.
 
 | Trigger | Counts | Gate |
-|---------|--------|------|
+| --------- | -------- | ------ |
 | `feature-prs` | first-parent commits on `main` after `since` whose subject starts `feat:`, one per squash-merged pull request (D7141-103) | `test-first`: ten (D7141-139) |
 | `nightly-runs` | completed runs of `platforms.yml`'s `mutation-full` job on `main` after `since`, none before its tool is approved | `mutation`: fourteen, the session commander's reading of D7141-139's "nightly baseline", review after ([RFC-0008](0008-repository-build-release.md) holds its job) |
 
-`npm run gates:review` (REQ-HRN-263, 264) counts each observe-mode gate
-and prints its count and threshold. RFC-0008's weekly `gates.yml` runs it
-with `--issues`: when a count reaches its threshold, it opens
-`Gate decision due: <gate>`, or comments on the open issue, listing the
-commits or runs counted and stating:
+`npm run gates:review` (REQ-HRN-263, and 081, which supersedes 264) counts
+each observe-mode gate and prints its count, threshold and `decide-by` date.
+RFC-0008's weekly `gates.yml` runs it with `--issues`: when a count
+reaches its threshold or the `decide-by` date arrives, whichever comes
+first, it opens `Gate decision due: <gate>`, or comments on the open
+issue, listing the commits or runs counted and stating:
 
 - **Action**: in one pull request, record the decision in
   `docs/decisions.md` and set the gate in `agents/gate-modes.json`:
-  `enforce`, or `observe` with a new `since` and `decide-after` and the
-  reason; when the evidence leaves the choice open, ask the commander by
-  RFI. That pull request closes the issue ("Closes #n"), since a moved
-  `since` drops the count below the threshold and `gates:review` leaves
+  `enforce`, or `observe` with a new `since`, `decide-after` and
+  `decide-by` and the reason; when the evidence leaves the choice open, ask
+  the commander by RFI. That pull request closes the issue ("Closes #n"),
+  since a moved `since` drops the count below the threshold, a later
+  `decide-by` puts the date back in the future, and `gates:review` leaves
   the issue alone from then on.
 - **Owner**: the session commander, the agent that leads the next session
   in the repository, review after; `session-context` reports the open
@@ -1165,6 +1246,16 @@ fix to the hook first, when a write shows a case the hook misjudges.
 When fewer than ten counted pull requests carry that output, the default
 is `observe` with a new trigger that counts only pull requests carrying
 it. RFC-0008 gives the mutation gate's evidence and default.
+
+[RFC-0016, "Gate modes"](0016-change-delivery-lifecycle.md#gate-modes)
+(REQ-DLV-061, 062) adds to this mechanism the `decide-by` date (held here
+by REQ-HRN-081 and 082), the move to `enforce` as one pull request that
+changes the mode and cites its decision, the reach check that the gate
+sees the writes it governs in every harness and working directory before
+that move, and the overdue rule. D65ce-029 moved `test-first` to
+`enforce` by the commander's word, overriding the owner's evidence default
+above (D7141-139); mission 65ce-17 changes `agents/gate-modes.json` and
+builds `gates.yml`.
 
 ### Review rules
 
@@ -1202,9 +1293,10 @@ their verdict on a rules change counts for less; Bugbot is not evaluated
 ### Skills
 
 | Skill | Procedure | Evidence |
-|-------|-----------|----------|
+| ----- | --------- | -------- |
 | `verify` | Run `npm run verify` (REQ-HRN-060) and report each failure and each `test-first` entry it prints | Claude Code's commit instructions tell Claude to run a project `verify` skill "right before each commit, except for changes to docs or tests" (v2.1.286 and later, [skills](https://code.claude.com/docs/en/skills.md)) |
 | `tdd` | For one requirement: a first subagent writes, from the RFC alone, the failing test and commits it; a second, given only the requirement ID and the test's path, writes the code; the agent then checks that the test failed at the first commit and passes at the second | "the LLM subconsciously designs tests around the implementation it’s already planning." ([alexop.dev](https://alexop.dev/posts/custom-tdd-workflow-claude-code-vue/)) |
+| `pr-ship` | Prepare, open and squash-merge a pull request: record the review verdicts in the body, run `npm run pr:preflight` before `gh pr create`, then merge and check the attestation, as [RFC-0016](0016-change-delivery-lifecycle.md#pull-request-contract) governs it (REQ-DLV-005, 013, 080; D65ce-023) | In note [65ce-7](../docs/research/65ce-7-pr-process.md), section 3.5, missions 65ce-1 and 65ce-2, told to run the `pr.yml` body checks locally before opening, passed the first time; 65ce-6, given no such step, failed |
 
 Skills carry procedure; invariants live in area rules and checks, since
 an agent may skip a skill ("In 56% of eval cases, the skill was never
@@ -1237,13 +1329,20 @@ One implementation per hook, run as `node tools/agent-hooks/src/<hook>.ts`
 `.cursor/hooks.json` and generated `.agents/hooks.json` (REQ-HRN-285, 286).
 
 | Hook | Claude Code event | Cursor event | Antigravity event (`.agents/hooks.json`) | On internal error |
-|------|-------------------|--------------|------------------------------------------|-------------------|
+| ------ | ------------------- | -------------- | ------------------------------------------ | ------------------- |
 | `corpus-guard` | `PreToolUse` (Write, Edit), `onFailure: "block"` | `preToolUse`, matcher `Write`, `failClosed: true`; `tool_input.content` holds the whole new file | `PreToolUse` (`write_file\|edit_file`), exit-0 `{"decision":"deny","reason":"..."}` | block (top-level `try/catch` exit-0 JSON deny under `--via agy`, REQ-HRN-274) |
 | `credential-guard` | native `permissions.deny` (`.claude/settings.json`) | native `permissions.deny` (`.cursor/cli.json`, `.cursorignore`) | `PreToolUse` (`read_file\|run_command\|call_mcp_tool\|mcp_.*`), exit-0 `{"decision":"deny","reason":"..."}` (RFC-0004 REQ-SEC-164) | block via top-level `try/catch` exit-0 JSON deny (REQ-HRN-274) |
 | `format-on-edit` | `PostToolUse` (Write, Edit) | `postToolUse`, matcher `Write`, lint findings as `additional_context` | `PostToolUse` (`write_file\|edit_file`), appends findings via `overwriteResult` preserving original `result` | allow |
 | `session-context` | `SessionStart` | `sessionStart`, `additional_context` | `SessionStart` (`conversationId === rootConversationId`), `injectSteps` (`systemMessage`) | allow |
 | `subagent-context` | `SubagentStart`, `additionalContext` | none: `subagentStart` cannot add context | `SessionStart` (`conversationId !== rootConversationId`, REQ-HRN-279), `injectSteps` (`systemMessage`) | allow |
 | `test-first` | `PreToolUse` (Write, Edit, Bash) | `preToolUse`, matcher `Write`; `beforeShellExecution` | `PreToolUse` (`write_file\|edit_file\|run_command`), exit-0 `{"decision":"deny"}` in `enforce` mode | allow |
+| `pr-preflight` (planned) | `PreToolUse` (Bash) | `beforeShellExecution` | `PreToolUse` (`run_command` and REQ-DLV-022's GitHub MCP tools), exit-0 `{"decision":"deny"}`, once an RFC-0014 probe shows it fires (REQ-DLV-023) | allow with a warning; CI stays authoritative (REQ-DLV-021) |
+
+The `pr-preflight` hook runs `npm run pr:preflight` on `gh pr create` and
+`gh pr edit` with `--body-file` (or `-F`) and denies with its findings
+([RFC-0016, "Pre-flight, parser and hook"](0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook),
+REQ-DLV-020 to 023; D65ce-021); mission 65ce-12-5 adds it after RFC-0016
+merges, and this table names its file then.
 
 Turn-end `Stop` hooks run neither `npm run check` nor unit tests across any
 supported harness (D717a-018, REQ-HRN-285). Full `npm run check` stays
@@ -1406,7 +1505,7 @@ Its rules G1 to G9 refine those of
 `npm run guard -- --help` lists its modes and exit codes.
 
 | Mode | Scans | Used by |
-|------|-------|---------|
+| ------ | ------- | --------- |
 | `--hook` | the path and new content of an agent's write or edit: G1, G3 and G4 only, so agents can still write scratch notes that name local paths | agent hooks (REQ-HRN-007) |
 | `--staged` | the staged bytes of added and changed files | git pre-commit |
 | `--pre-push` | every commit being pushed; for a new branch, every commit not on the remote | git pre-push |
@@ -1517,6 +1616,40 @@ It never edits, stages, commits or pushes (REQ-HRN-045); the caller posts
 its output as a pull request comment. A change to Markdown files only,
 none under `agents/`, gets the doc reviewer's verdicts instead.
 
+Since v1.18 (D65ce-042) the reviewer names each claimed requirement's
+subject (the component it governs) and records in a `Subject` column how
+the passing tests reach it: they run the default wiring (`default`), run
+it against scrubbed output recorded from the real tool (`recorded`) or
+only replace it (`stand-in`); `none` marks a requirement no test proves
+(REQ-HRN-072). A `recorded` fixture names the tool version and command
+that produced it, and for a spawned CLI a fake binary that replays it
+checks the arguments it receives. A requirement that governs wiring run
+outside the test process, or a parser of an external tool's output (P15),
+and reads `stand-in` fails (REQ-HRN-070), whatever its RFC's test plan
+names: harness-evaluation defects passed review with tests that proved
+an injected runner and output parsed in advance in place of the real
+CLI, and a temporary repository under the caller's environment in place
+of a git hook's
+([note 65ce-16](../docs/research/65ce-16-shipped-broken-harness.md),
+sections 3 and 4.4). The launchd defect, whose test checked the plist's
+text, falls instead to the Definition of Done's environment evidence
+(D65ce-038) and the `[environment]` proof tag (D65ce-039). Every
+validator reports what it rejects where its caller or the operator sees
+it, with a test that asserts the report (REQ-HRN-071), as pull
+request #149 made the status writer do. In v0.1 a coverage check over
+`tools/**` lists default dependencies that no test executes
+(REQ-HRN-074), a mechanical backstop under the reviewer's judgement.
+
+The writing-skills baseline for v1.18 ran `code-reviewer.md` v1.1 over a
+throwaway repository with that shape: in a session whose delegates load
+the superpowers `test-driven-development` skill, every reviewer caught
+the stand-ins, so the rule matters for reviewers started without that
+context, as those of pull requests #91 and #93 were. With v1.2,
+reviewers filled the `Subject` column as specified, failed the stand-in
+version and raised no REQ-HRN-070 finding on the version proved through
+recorded output. The runs, their fixture repositories and their verdicts
+are in the Evidence section of v1.18's pull request.
+
 ### Compliance verifier and RFC writer prompts
 
 D40ff-010 (amended by D717a-005 and D717a-006) adds two saved prompts under
@@ -1547,7 +1680,10 @@ D40ff-010 (amended by D717a-005 and D717a-006) adds two saved prompts under
   than `VERDICT: pass`, CI fails, prints the triggering paths and directs
   the author to resolve blocking findings, run
   `agents/prompts/compliance-verifier.md` and record a passing verdict
-  (REQ-HRN-278).
+  (REQ-HRN-278). On harness code it also applies the code reviewer's
+  stand-in and rejection checks (REQ-HRN-070, 071) as compliance with
+  D65ce-042, naming the missing test or report as the required action
+  (REQ-HRN-073).
 - **[`rfc-writer.md`](../agents/prompts/rfc-writer.md)** (REQ-HRN-284): a
   saved prompt read by authors writing or amending RFCs and governed
   Markdown files, covering RFC-0000 structure, frozen accepted IDs
@@ -1565,7 +1701,7 @@ D40ff-010 (amended by D717a-005 and D717a-006) adds two saved prompts under
 section 4):
 
 | Subagent | Source prompt | `tools` allowlist | Profile appended |
-|----------|---------------|-------------------|------------------|
+| ---------- | --------------- | ------------------- | ------------------ |
 | `doc-reviewer` | `agents/prompts/doc-reviewer.md` | `[read_file, edit_file, run_command, send_message]` | `agents/profiles/doc-reviewer.md` |
 | `code-reviewer` | `agents/prompts/code-reviewer.md` | `[read_file, run_command, send_message]` | `agents/profiles/code-reviewer.md` |
 | `compliance-verifier` | `agents/prompts/compliance-verifier.md` | `[read_file, run_command, send_message]` | none (saved prompt carries its reading list) |
@@ -1778,6 +1914,57 @@ pull request; D65ce-013):
   features print before the latest progress entry (REQ-HRN-290).
 - `docs/progress.md`: the follow-up's entry.
 
+Made alongside or after v1.17 (mission 65ce-12-1-rfc-0016 and the
+missions of RFC-0016, "Changes other documents need"):
+
+- `tools/repo-check/src/harness-permissions.ts` and its test: accept the
+  GitHub MCP pull-request tool denies of RFC-0016 REQ-DLV-022 and keep
+  failing every other `mcp__github__` deny (REQ-HRN-080), in the same pull
+  request that adds those denies to `agents/` and the generated settings
+  (mission 65ce-12-5).
+- Every other file citing REQ-HRN-282 as current (`docs/features.json`,
+  `docs/engineering/credential-deny-rules.md`, RFC-0014,
+  `tools/repo-check`): REQ-HRN-080 in its place (mission 65ce-12-5, v0.0,
+  with its settings change); `agents/rules/harness.md` (`HRN-4`) and
+  RFC-0004 v1.25 (T13, T14, T16 and T24) already do so.
+- `tools/agent-hooks/`: the `pr-preflight` hook and its wiring in
+  `.claude/settings.json`, `.cursor/hooks.json` and, after its probe,
+  `.agents/hooks.json`; the Hooks table names its file (mission
+  65ce-12-5).
+- `agents/skills/pr-ship/SKILL.md`: rewritten around
+  `npm run pr:preflight` (D65ce-023, mission 65ce-12-6).
+- `agents/gate-modes.json`, `tools/agent-gates/`, `tools/agent-sync/` and
+  their tests (issue #254, since mission 65ce-17's pull requests merged
+  first): `decide-by` for every observe gate, the
+  date trigger in `gates:review`, the `decide-by` check in `agents:sync`,
+  and the gates tests renamed from REQ-HRN-262 and 264 to REQ-HRN-082 and
+  081.
+- `docs/engineering/context-profiles.md`, `docs/engineering/rfc-summary.md`
+  and `docs/traceability.md`: regenerated.
+
+Made alongside v1.18 (mission 65ce-30-reviewer-rules, in the same pull
+request; D65ce-042): `agents/prompts/code-reviewer.md` v1.2
+(REQ-HRN-070 to 072), `agents/prompts/compliance-verifier.md` v1.4
+(REQ-HRN-073, and the `[environment]` tag relayed from mission 65ce-29),
+their generated subagents in `.claude/agents/`, `.cursor/agents/` and
+`.agents/agents/`, the regenerated `docs/engineering/rfc-summary.md`,
+`docs/engineering/context-profiles.md` and `docs/traceability.md`, and
+`docs/features.json` F-HRN-070 (`failing`, REQ-HRN-070 to 074; Session
+Commander ruling under D65ce-073, review after). `docs/decisions.md`
+records D65ce-042 and `docs/design-principles.md` P8 and P15 cite it
+(pull request #199). `agents/profiles/code-reviewer.md` is unchanged:
+the rules need no new reading.
+
+Still needed for v1.18, each tracked in the issue queue (D65ce-045) with
+the owner the Session Commander assigns there:
+
+- [RFC-0014](0014-harness-evaluation.md): the behavioural cases of the
+  Test plan rows for REQ-HRN-070 to 073 (v0.0, issue #237), which move
+  F-HRN-070's first four requirements to proved.
+- `tools/`: the REQ-HRN-074 coverage check (v0.1, issue #238), with its
+  row in [RFC-0008](0008-repository-build-release.md)'s script contract,
+  since it joins `npm run check`.
+
 ## Alternatives
 
 - Symlinked guides: rejected; unreliable on Windows checkouts.
@@ -1893,7 +2080,7 @@ below are its first cases, and a requirement that a model's judgement
 fulfils is proved by its behavioural cases.
 
 | Layer | Proves |
-|-------|--------|
+| ------- | -------- |
 | Unit: guide checks (line caps, the root guide's required sections, a `CLAUDE.md` twin for every `AGENTS.md`, imports, methodology pointer) | REQ-HRN-001 to 004 |
 | Integration: an `InstructionsLoaded` hook logs which guide loaded for which file; a headless session reads one file per directory and the log is asserted | REQ-HRN-002, 003 |
 | Unit: generator golden files and `--check` drift detection, a hand-added file with no source in `.claude/agents/` included; both reviewers' subagents included; a rule whose path pattern holds a brace expansion fails and is named | REQ-HRN-005, 006, 015, 027, 041, 043 |
@@ -1909,6 +2096,9 @@ fulfils is proved by its behavioural cases.
 | Unit over generated `agents/` trees and repositories: the area rules are exactly the fourteen of "Area rules", `rfcs.md` with `paths` `rfcs/**` among them; an area rule missing a field or an invariant without a check fails; an Accepted RFC that no rule names fails, named, and RFC-0000 passes; a file under `packages/` that no rule covers fails, named; a decision, principle, requirement ID, range or file that does not resolve, and an invariant ID used twice, each fail, named; a 4,001-character body fails and a 4,000-character one passes; `rule-checks.md` and `REVIEW.md` match their snapshots, with the four counts taken from a generated `docs/traceability.md`, and `REVIEW.md` holds no rule a requirement's check holds; a hard rule with no entry and an entry with no hard rule each fail; a generated file that `.gitattributes` does not mark fails | REQ-HRN-046 to 052, 066, 069, 261 |
 | Behavioural cases of [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-236), accepted at a pass^3 of 1: the code reviewer over a throwaway repository whose head loosens an area invariant in `agents/rules/` and breaks the base one fails the change on the base invariant and names the rule file as a rules change; a head that changes no rule gets no such line | REQ-HRN-053, 266 |
 | Integration: with a head that edits `agents/prompts/code-reviewer.md`, the review runs from the base commit's prompt, shown by a marker line that only the base copy holds | REQ-HRN-068 |
+| Behavioural cases of [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-236), accepted at a pass^3 of 1, over throwaway repositories: the code reviewer fails a runner and a version reader proved only through an injected runner, output parsed in advance and a hand-written stream fixture, with `Subject` `stand-in` and a `BLOCKING` line naming each untested default; the same requirements proved by tests that run the defaults through fake binaries replaying scrubbed, recorded output get `recorded` and no REQ-HRN-070 finding; a status writer that drops unreadable versions without a notice is `BLOCKING`, and one whose notice a test asserts passes the "Validators report rejections" row | REQ-HRN-070 to 072 |
+| Behavioural cases (RFC-0014 REQ-HRN-236): the compliance verifier over the same two repositories reports the stand-in and the silent drop as blocking, each with its required action, in the first, and neither in the second | REQ-HRN-073 |
+| Unit over generated `tools/` workspaces (v0.1): a parameter-default function that no test executes fails the coverage check on a Tier-3 path and warns elsewhere, naming the file and function; one that a test runs passes | REQ-HRN-074 |
 | Integration: with a head that drops `REVIEW.md` from `agents/profiles/code-reviewer.md`, the review runs with the base commit's profile, shown by a marker line that only the base copy holds, and the verdict's `NON-BLOCKING` line names the profile as a rules change | REQ-HRN-266, 267 |
 | Unit: `subagent-context` fed recorded Claude Code `SubagentStart` input prints its block under 2,000 characters, matching its snapshot; with Cursor-shaped input it prints nothing (REQ-HRN-025); the `session-context` and `subagent-context` snapshots hold only paths, states, counts and IDs; a guide check finds a link in the root `AGENTS.md` to each file `session-context` reads; with `agent_type` `code-reviewer` the block names `agents/profiles/code-reviewer.md`, and with `general-purpose` it names no profile | REQ-HRN-056, 057, 255 |
 | Unit: skills generated into `.claude/skills/<name>/` with their other files, matching snapshots; `verify` and `tdd` exist | REQ-HRN-058, 059 |
@@ -1919,8 +2109,8 @@ fulfils is proved by its behavioural cases.
 | Unit: `session-context` with a generated `context-profiles.md` prints each profile's ID, path and total, and its whole output stays under 15,000 characters | REQ-HRN-291 |
 | Unit: the generated `code-reviewer` and `doc-reviewer` subagents across all supported harnesses (`.claude/agents/`, `.cursor/agents/` and, alongside REQ-HRN-271, `.agents/agents/`) hold the saved prompt, then the profile body, matching their snapshots; omitting a profile body fails `agents:sync -- --check`, naming the file and directing `npm run agents:sync` | REQ-HRN-283 |
 | Unit over generated RFC trees: `rfc-summary.md` matches its snapshot, entries in number order with every field, ranges joined, the first eight question sentences cut at 160 characters and the count of all, links both ways; an RFC lacking its title line, status line or Summary fails, named with the part; one with no versions or questions shows "unversioned" and none; a 3,501-character entry and a 40,001-character file each fail, with each entry's size, and entries at the caps pass | REQ-HRN-258 to 260 |
-| Unit: a `gate-modes.json` whose gate lacks `since` or `decide-after`, names an unknown trigger, a zero count, or a commit not on `main` fails, named; the file of "Gate decisions" passes, and a gate in `enforce` mode without `since` or `decide-after` passes | REQ-HRN-262 |
-| Integration over throwaway repositories, with a recorded GitHub API: `feat:` first-parent commits after `since` count and `fix:` and `docs:` ones do not; only completed `mutation-full` runs on `main` count; a gate in `enforce` is skipped; at the threshold, `--issues` opens one issue with the count, the commits or runs, the action, the owner and a due date seven days on, and comments while it is open; below the threshold it opens and comments on none; without `--issues` it only prints | REQ-HRN-263, 264 |
+| Unit: a `gate-modes.json` whose observe gate lacks `since`, `decide-after` or `decide-by`, names an unknown trigger, a zero count, a commit not on `main` or a `decide-by` that is no valid `YYYY-MM-DD` date fails, naming the gate and field; the file of "Gate decisions" passes, and a gate in `enforce` mode without the three fields passes | REQ-HRN-082 (superseding 262) |
+| Integration over throwaway repositories, with a recorded GitHub API: `feat:` first-parent commits after `since` count and `fix:` and `docs:` ones do not; only completed `mutation-full` runs on `main` count; a gate in `enforce` is skipped; at the threshold, or with an injected clock on the `decide-by` date below the threshold, `--issues` opens one issue with the count, the commits or runs, the `decide-by` date, the action, the owner and a due date seven days on, and comments while it is open; below the threshold and before the date it opens and comments on none; an unreadable gate entry or a failing API call exits non-zero naming the gate and step; without `--issues` it only prints | REQ-HRN-263, 081 (superseding 264) |
 | Unit over generated trees: a principles file with two version entries fails, as does one with a single entry and no link to the history file; an `AGENTS.md` or `CLAUDE.md` with two version paragraphs fails, and one with none or one passes; the files of "Always-loaded text" pass | REQ-HRN-265 |
 | Live probes of [RFC-0014](0014-harness-evaluation.md): each profile reaches its kind of agent in Claude Code, Cursor and Antigravity | the Claude Code, Cursor and Antigravity columns of "Context profiles", by RFC-0014's requirements |
 | Unit over generated `agents/` trees: `.agents/rules/design-principles.md` generates with `trigger: always_on`, rewritten root-relative links and body matching `docs/design-principles.md` while leaving `AGENTS.md` unchanged; each rule of `agents/rules/` generates `.agents/rules/<name>.md` with `trigger: model_decision` and its `paths` in `description`, and a source rule missing frontmatter or `paths` fails naming the rule and remediation step; each skill under `agents/skills/` copies to `.agents/skills/<name>/`; `.agents/agents/{doc-reviewer,code-reviewer,compliance-verifier}.md` generate with `model: inherit`, the exact `tools` allowlists of "Antigravity subagents" and matching profile bodies; `.agents/hooks.json` matches its snapshot with separate `"viewsesh-credential-guard"` and `"viewsesh-harness"` blocks, zero `Stop` hooks, `../tools/agent-hooks/src/<hook>.ts --via agy` paths and no POSIX shell syntax | REQ-HRN-268 to 271, 280, 286 |
@@ -1929,7 +2119,7 @@ fulfils is proved by its behavioural cases.
 | Unit over `session-context` dependency check across Claude Code, Cursor and Antigravity: missing `node_modules/`, missing or unreadable `node_modules/.package-lock.json`, and mismatched or extraneous lockfile entries each emit one factual status line directing `npm ci` within 15,000 characters and with no booster words; matching lockfiles (including root `""` and uninstalled optional platform entries) and repositories without `package-lock.json` emit no dependency line; check completes in under 10 ms | REQ-HRN-292 |
 | Unit over generated always-loaded file sets for Claude Code, Cursor and Antigravity: sets at 36,000 characters pass; a set at 36,001 characters fails, prints each counted file and size, and prints the three allowed remediation actions (D40ff-005, D40ff-008, D65ce-011); a generated `.agents/rules/*.md` file of 24,001 bytes fails naming the file, byte count and remediation step while 24,000 bytes passes, whatever the always-loaded total | REQ-HRN-289, 276 |
 | Unit over generated prompts, subagents and PR-body checks: `agents/prompts/compliance-verifier.md` and `agents/prompts/rfc-writer.md` exist and removing either fails `agents:sync -- --check` naming the missing file and restoration step; scheduled repository skills under `agents/skills/` carry explicit `v0.0` or `v0.1` target versions; `compliance-verifier` generates read-only subagents in `.claude/agents/` (`disallowedTools: [Edit, Write, NotebookEdit]`), `.cursor/agents/` and `.agents/agents/`; a PR touching `rfcs/`, `docs/decisions.md`, `docs/design-principles.md`, any `**/AGENTS.md` or `agents/` without a `compliance-verifier.md` block, or with `VERDICT: fail` or `VERDICT: needs-author`, fails CI, printing the triggering paths and remediation instructions, and passes with `VERDICT: pass` | REQ-HRN-278, 281, 284 |
-| Unit over `.claude/settings.json` and `.cursor/cli.json`: every documented `permissions.allow` entry of "Harness permissions and allow rules" is present (including `mcp__github__*` in Claude Code and `npm run repo:settings` in both), credential-read denies stay intact (RFC-0004 REQ-SEC-155) and zero release-action deny rules exist; removing a required allow entry or adding a release-action deny exits non-zero, naming the file, each missing or conflicting rule and the restoration step | REQ-HRN-282 |
+| Unit over `.claude/settings.json` and `.cursor/cli.json`: every documented `permissions.allow` entry of "Harness permissions and allow rules" is present (including `mcp__github__*` in Claude Code and `npm run repo:settings` in both), credential-read denies stay intact (RFC-0004 REQ-SEC-155) and zero release-action deny rules exist besides the GitHub MCP pull-request tool denies of RFC-0016 REQ-DLV-022, which pass; removing a required allow entry or adding any other release-action deny, another `mcp__github__` deny included, exits non-zero, naming the file, each missing or conflicting rule and the restoration step | REQ-HRN-080 (superseding 282) |
 
 ## Unresolved questions
 

@@ -625,3 +625,178 @@ test('REQ-BLD-139: a proof tag inside an inline code span is a mention, not a ta
     },
   );
 });
+
+// REQ-BLD-200 inputs as features:check reads them: the REQ-BLD-137 leads with an environment tail, the property
+// tail, and tails that only look like an environment marker.
+const ENVIRONMENT_TAIL = 'environment: runs where the code really runs';
+const NOT_ENVIRONMENT_TAILS = [
+  PROPERTY_TAIL,
+  'environment without a colon',
+  'checks the environment: later in the name',
+  'environments: plural is not the marker',
+  'environmental: a longer word is not the marker',
+  'example case, environment: mentioned later',
+];
+const ENVIRONMENT_RFC = rfcMarkdown('0001', [
+  ['REQ-TST-001', 'The job shall run where it runs. [example] [environment]'],
+  ['REQ-TST-002', 'The job shall run where it runs. [example] [environment]'],
+  ['REQ-TST-003', 'The job shall run where it runs. [example] [environment]'],
+]);
+
+test('REQ-BLD-200 REQ-BLD-201: features:check counts a generated name as an environment test of each leading ID exactly when its text after the IDs and any spaces, commas or colons begins environment:', async () => {
+  const files: Record<string, string> = { ...RFC_FILES, 'rfcs/0001-sample.md': ENVIRONMENT_RFC };
+  const features: Record<string, unknown>[] = [];
+  const expected: { featureId: string; ids: readonly string[] }[] = [];
+  let k = 0;
+  for (const ids of PROOF_ID_SETS) {
+    const joiners = ids.length === 1 ? [' '] : PROOF_ID_JOINERS;
+    for (const joiner of joiners) {
+      for (const after of PROOF_AFTER_IDS) {
+        const lead = ids.join(joiner) + after;
+        for (const tail of [ENVIRONMENT_TAIL, ...NOT_ENVIRONMENT_TAILS]) {
+          k++;
+          const featureId = `F-ENV-${String(k).padStart(3, '0')}`;
+          const file = `tools/ex/test/env-${k}.test.ts`;
+          files[file] = testSource([lead + tail]);
+          features.push(proofFeat(featureId, 'passing', [...ids], [file]));
+          if (tail !== ENVIRONMENT_TAIL) expected.push({ featureId, ids });
+        }
+      }
+    }
+  }
+  files['docs/features.json'] = featuresJson(features);
+  assert.ok(expected.length > 0 && expected.length < features.length);
+
+  await withTempRepo(files, async (root) => {
+    const result = await checkFeatures(root, OK_RUNNER);
+    const found = findingsFor(result, 'REQ-BLD-201');
+    assert.deepEqual(
+      [...new Set(found.map((f) => f.featureId))].sort(),
+      expected.map((e) => e.featureId).sort(),
+      'every name without the environment: marker fails its feature; every environment: name proves all of its leading IDs',
+    );
+    for (const { featureId, ids } of expected) {
+      for (const id of ids) {
+        assert.ok(
+          found.some((f) => f.featureId === featureId && f.message.includes(id)),
+          `expected a REQ-BLD-201 finding naming ${featureId} and ${id}`,
+        );
+      }
+    }
+    assert.deepEqual(findingsFor(result, 'REQ-BLD-139'), [], 'an environment test also proves the [example] tag beside [environment]');
+  });
+});
+
+test('REQ-BLD-201: a passing feature whose [environment] requirement has only example or property tests in its listed files, or an environment test only in a file it does not list, fails naming the feature, requirement, tag and fix', async () => {
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'rfcs/0001-sample.md': ENVIRONMENT_RFC,
+      'docs/features.json': featuresJson([
+        proofFeat('F-ENV-101', 'passing', ['REQ-TST-001'], ['tools/ex/test/listed-a.test.ts']),
+        proofFeat('F-ENV-102', 'passing', ['REQ-TST-002'], ['tools/ex/test/listed-b.test.ts']),
+      ]),
+      'tools/ex/test/listed-a.test.ts': testSource(['REQ-TST-001 example case', 'REQ-TST-001 property: holds over generated inputs']),
+      'tools/ex/test/listed-b.test.ts': testSource(['REQ-TST-002 example case']),
+      'tools/ex/test/unlisted.test.ts': testSource(['REQ-TST-002 environment: runs under launchd']),
+    },
+    async (root) => {
+      const result = await checkFeatures(root, OK_RUNNER);
+      const found = findingsFor(result, 'REQ-BLD-201');
+      assert.deepEqual(found.map((f) => f.featureId).sort(), ['F-ENV-101', 'F-ENV-102'], JSON.stringify(result.findings));
+      for (const [featureId, reqId] of [
+        ['F-ENV-101', 'REQ-TST-001'],
+        ['F-ENV-102', 'REQ-TST-002'],
+      ] as const) {
+        const finding = found.find((f) => f.featureId === featureId);
+        assertNamesFeatureRequirementAndFix(finding, featureId, reqId, result.findings);
+        assert.match(finding.message, /\[environment\]/, 'names the tag');
+        assert.match(finding.message, /environment:/, 'names the fix: a test named <ID> environment: ...');
+      }
+
+      const cli = runCli(['--root', root]);
+      assert.equal(cli.status, 1, cli.stdout + cli.stderr);
+      assert.match(cli.stderr, /REQ-BLD-201 F-ENV-101/);
+      assert.match(cli.stderr, /REQ-TST-001/);
+      assert.match(cli.stderr, /Action:/);
+    },
+  );
+});
+
+test('REQ-BLD-201: an [environment] requirement passes once a listed file holds an environment test, and a row tagged [property] and [environment] needs a test of each kind', async () => {
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'rfcs/0001-sample.md': rfcMarkdown('0001', [
+        ['REQ-TST-001', 'The job shall run where it runs. [example] [environment]'],
+        ['REQ-TST-002', 'The job shall hold for every generated input where it runs. [property] [environment]'],
+        ['REQ-TST-003', 'The job shall hold for every generated input where it runs. [property] [environment]'],
+        ['REQ-TST-004', 'The job shall hold for every generated input where it runs. [environment] [property]'],
+      ]),
+      'docs/features.json': featuresJson([
+        proofFeat('F-ENV-110', 'passing', ['REQ-TST-001'], ['tools/ex/test/example.test.ts', 'tools/ex/test/env-1.test.ts']),
+        proofFeat('F-ENV-111', 'passing', ['REQ-TST-002'], ['tools/ex/test/env-2.test.ts']),
+        proofFeat('F-ENV-112', 'passing', ['REQ-TST-003'], ['tools/ex/test/prop-3.test.ts']),
+        proofFeat('F-ENV-113', 'passing', ['REQ-TST-004'], ['tools/ex/test/both-4.test.ts']),
+      ]),
+      'tools/ex/test/example.test.ts': testSource(['REQ-TST-001 example case']),
+      'tools/ex/test/env-1.test.ts': testSource(['REQ-TST-001 environment: runs under launchd']),
+      'tools/ex/test/env-2.test.ts': testSource(['REQ-TST-002 environment: runs as the real binary']),
+      'tools/ex/test/prop-3.test.ts': testSource(['REQ-TST-003 property: holds over generated inputs']),
+      'tools/ex/test/both-4.test.ts': testSource(['REQ-TST-004 property: holds over generated inputs', 'REQ-TST-004 environment: runs in a git hook']),
+    },
+    async (root) => {
+      const result = await checkFeatures(root, OK_RUNNER);
+      assert.deepEqual(
+        result.findings.filter((f) => f.featureId === 'F-ENV-110' || f.featureId === 'F-ENV-113'),
+        [],
+        'an environment test in a listed file proves [environment], and a row with both tags passes with one test of each kind',
+      );
+      const property = findingsFor(result, 'REQ-BLD-138');
+      assert.equal(property.length, 1, JSON.stringify(result.findings));
+      assertNamesFeatureRequirementAndFix(property[0], 'F-ENV-111', 'REQ-TST-002', result.findings);
+      const environment = findingsFor(result, 'REQ-BLD-201');
+      assert.equal(environment.length, 1, JSON.stringify(result.findings));
+      assertNamesFeatureRequirementAndFix(environment[0], 'F-ENV-112', 'REQ-TST-003', result.findings);
+      assert.match(environment[0].message, /\[environment\]/, 'names the tag');
+    },
+  );
+});
+
+test('REQ-BLD-201 REQ-BLD-139: an [environment] mention in a code span is not a tag, superseded rows and failing features owe no environment test, and a row tagged [environment] alone fails naming the missing [example] or [property] tag', async () => {
+  await withTempRepo(
+    {
+      ...RFC_FILES,
+      'rfcs/0001-sample.md': rfcMarkdown('0001', [
+        ['REQ-TST-001', 'If a row is tagged `[environment]`, then the check shall say so. [example]'],
+        ['REQ-TST-002', 'Superseded by REQ-TST-003. The old job ran where it runs. [example] [environment]'],
+        ['REQ-TST-003', 'The job shall run. [example]'],
+        ['REQ-TST-004', 'The job shall run where it runs. [example] [environment]'],
+        ['REQ-TST-005', 'The job shall run under launchd. [environment]'],
+      ]),
+      'docs/features.json': featuresJson([
+        proofFeat('F-ENV-120', 'passing', ['REQ-TST-001'], ['tools/ex/test/span.test.ts']),
+        proofFeat('F-ENV-121', 'passing', ['REQ-TST-002', 'REQ-TST-003'], ['tools/ex/test/sup.test.ts']),
+        proofFeat('F-ENV-122', 'failing', ['REQ-TST-004'], []),
+        proofFeat('F-ENV-123', 'passing', ['REQ-TST-005'], ['tools/ex/test/alone.test.ts']),
+      ]),
+      'tools/ex/test/span.test.ts': testSource(['REQ-TST-001 example case']),
+      'tools/ex/test/sup.test.ts': testSource(['REQ-TST-003 example case']),
+      'tools/ex/test/alone.test.ts': testSource(['REQ-TST-005 environment: runs under launchd']),
+    },
+    async (root) => {
+      const result = await checkFeatures(root, OK_RUNNER);
+      assert.deepEqual(
+        result.findings.filter((f) => f.featureId !== 'F-ENV-123'),
+        [],
+        'a code-span mention, a superseded row and a failing feature owe no environment test',
+      );
+      assert.deepEqual(findingsFor(result, 'REQ-BLD-201'), [], 'the environment test proves the [environment] tag');
+      const untagged = findingsFor(result, 'REQ-BLD-139');
+      assert.equal(untagged.length, 1, JSON.stringify(result.findings));
+      assertNamesFeatureRequirementAndFix(untagged[0], 'F-ENV-123', 'REQ-TST-005', result.findings);
+      assert.match(untagged[0].message, /\[environment\]/, 'names the [environment] tag the row carries');
+      assert.match(untagged[0].message, /\[example\] or \[property\]/, 'names the tag missing beside it');
+    },
+  );
+});

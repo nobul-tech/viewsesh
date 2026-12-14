@@ -5,9 +5,9 @@ import { parseJsonObjectBounded, SECRET_PATTERN_LIST_VERSION, scanSecrets } from
 
 /** Semantic version of the Cursor CLI ingest adapter (REQ-ING-001, REQ-ING-021).
  * @pre None; immutable SemVer constant.
- * @post Exposes the exact SemVer 2.0.0 version string `'0.1.0'`.
+ * @post Exposes the exact SemVer 2.0.0 version string `'0.1.1'`: 0.1.1 reads an identity row's `createdAt` or `createdAtMs` from its own top-level field where 0.1.0 could read an empty key's nested one.
  * @undefinedBehaviour None. */
-export const CURSOR_CLI_ADAPTER_VERSION = '0.1.0';
+export const CURSOR_CLI_ADAPTER_VERSION = '0.1.1';
 
 const CAT_TEXT =
   'meta.0.agentId;string;harness;other meta.0.latestRootBlobId;string;harness;other meta.0.name;string;text;other;p meta.0.mode;string;harness;other ' +
