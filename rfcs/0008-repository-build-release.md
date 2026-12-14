@@ -30,17 +30,16 @@ Versions:
   D7141-056): D65ce-043 (commander, RFI 65ce-22: "22) yes as suggested")
   and E6 of note
   [65ce-16](../docs/research/65ce-16-shipped-broken-harness.md). Adds "Test
-  isolation" with REQ-BLD-210 to 217: every `node --test` script loads
+  isolation" with REQ-BLD-210 to 218: every `node --test` script loads
   `tools/repo-check/src/test-isolation.ts`, which removes inherited `GIT_*`
   variables and gives each test process a temporary `HOME` that it removes
   at exit, and `npm run check` starts and ends with `check:leaks`, which
   fails naming each file a run added to the working tree, the common git
-  directory or the real `HOME`. Additions to the real `HOME` fail where
-  `CI` is set and are reported, with the same action, elsewhere, since
-  other programs on a developer's machine write there too (the Session
-  Commander's ruling on the mission's blocker, review after); no CI job
-  runs the check yet (issue #244).
-  `features:check` runs under the same module. Adds Design, "Test isolation
+  directory or the real `HOME`, apart from two named exclusions for files
+  that programs outside the run write to viewsesh's directories (the
+  Session Commander's ruling on the mission's blocker, review after); no CI
+  job runs the check yet (issue #244). `features:check` runs under the same
+  module. Adds Design, "Test isolation
   and the leak check", and updates "Script contract", "Changes other
   documents need" and "Test plan". RFC-0005 v1.17's REQ-HRN-306 and 307
   (D65ce-051) add the attestation-directory check to the same step.
@@ -958,8 +957,9 @@ add the attestation-directory check to the same step (D65ce-051). Design,
 | REQ-BLD-213 | While a test runs under the test-isolation module started with the variables a git hook exports (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`) naming another repository, a file the test writes under the common git directory of its own temporary repository, resolved with `git rev-parse --git-common-dir`, shall land in that temporary repository and leave the other repository's git directory unchanged (note 65ce-16, defect 2). [example] |
 | REQ-BLD-214 | `npm run check` shall run `npm run check:leaks -- --before` as its first step and `npm run check:leaks -- --after` as its last step. [example] |
 | REQ-BLD-215 | When `check:leaks -- --before` runs, it shall record, in a state file under the OS temporary directory named for the repository's root, every path that exists in the watched places of Design, "Test isolation and the leak check". [example] |
-| REQ-BLD-216 | If `check:leaks -- --after` finds a path in a watched place that its `--before` state does not hold, then it shall exit 1 naming each added path, and print the action: find the writer by running the suspect test files one at a time with `node --import ./tools/repo-check/src/test-isolation.ts --test <file>` between `--before` and `--after`, remove the file once it is known to hold no real state, and re-run `npm run check` when a harness session or another program wrote it during the run; a `<UUID>.json` file added to `<git-common-dir>/agent-attestation/` under a UUID that is no test pattern (RFC-0005 REQ-HRN-306) shall be reported as a session started during the run, without failing; and while `CI` is unset, a path added to the real `HOME`'s top level or to viewsesh's directories there shall be reported with the same name and action, without failing (D65ce-043, as the Session Commander narrowed it on 2026-12-14, review after; D40ff-008). [example] |
+| REQ-BLD-216 | If `check:leaks -- --after` finds a path in a watched place that its `--before` state does not hold, then it shall exit 1 naming each added path, and print the action: find the writer by running the suspect test files one at a time with `node --import ./tools/repo-check/src/test-isolation.ts --test <file>` between `--before` and `--after`, remove the file once it is known to hold no real state, and re-run `npm run check` when a harness session or another program wrote it during the run; a `<UUID>.json` file added to `<git-common-dir>/agent-attestation/` under a UUID that is no test pattern (RFC-0005 REQ-HRN-306) shall be reported as a session started during the run, without failing (D65ce-043, D40ff-008). [example] |
 | REQ-BLD-217 | If `check:leaks -- --after` finds no readable state file recorded for the same repository root, then it shall exit 2 naming the state file and the action to run `npm run check`, or `--before` first; if git or the file system fails while either mode reads a watched place, then it shall exit 3 naming the path and the error (D40ff-008). [example] |
+| REQ-BLD-218 | If `check:leaks -- --after` finds an added path that matches an entry of the named exclusion list of Design, "Test isolation and the leak check", then it shall report the path with the entry's ID and pass on it; the list shall hold only files that programs outside the run write to viewsesh's directories, each entry with its reason (D65ce-043; the Session Commander's ruling of 2026-12-14, review after). [example] |
 
 ### Traceability
 
@@ -1593,7 +1593,7 @@ runner or linter can change without changing the contract.
 | `check:full` | `check`, then `test` and `test:e2e` |
 | `test` | Unit, integration and conformance tiers, Python oracles included (REQ-BLD-032, 078), under the test-isolation module (REQ-BLD-210) |
 | `test:unit`, `test:e2e` | One tier; `test:unit` under the test-isolation module (REQ-BLD-210); `test:e2e` builds the app first |
-| `check:leaks` | `--before` records the watched places of "Test isolation and the leak check"; `--after` fails on each path added since, and on each misnamed file in `<git-common-dir>/agent-attestation/` (REQ-BLD-215 to 217; RFC-0005 REQ-HRN-306, 307) |
+| `check:leaks` | `--before` records the watched places of "Test isolation and the leak check"; `--after` fails on each path added since, and on each misnamed file in `<git-common-dir>/agent-attestation/` (REQ-BLD-215 to 218; RFC-0005 REQ-HRN-306, 307) |
 | `smoke` | The bootstrap smoke test: `test:unit`, then the CLI's `--help` and the app's `--smoke` launch mode ([agentic development, section F](../docs/engineering/agentic-development.md#f-reproducible-environments)) once they exist |
 | `test:corpus` | Corpus tier, opt-in (REQ-BLD-033, 034; RFC-0004 REQ-SEC-156) |
 | `lint`, `format`, `format:check`, `typecheck` | REQ-BLD-016 to 021 |
@@ -1694,7 +1694,7 @@ lefthook's `pre-push`. CI runs no `npm run check` until the `check` job of
 `viewsesh-leak-check/<first 16 hex digits of the SHA-256 of the
 repository root's real path>.json` under `os.tmpdir()`; `--after` lists
 them again, compares, removes its state file and reports (REQ-BLD-214 to
-217). Both find the repository root and the common git directory with
+218). Both find the repository root and the common git directory with
 `git rev-parse` from the working directory, with `GIT_*` removed, and the
 home with `os.homedir()` in the check's own environment, which is the real
 one. The watched places:
@@ -1705,24 +1705,29 @@ one. The watched places:
 | The repository's `.viewsesh-dev/` (RFC-0013's development library) | every file, recursively | none | fails |
 | The common git directory | its top-level entries | the names git writes: `HEAD`, `config`, `description`, `index`, `packed-refs`, `shallow`, `hooks`, `info`, `logs`, `objects`, `refs`, `worktrees`, `modules`, `lfs`, `rr-cache`, `rebase-apply`, `rebase-merge`, `sequencer`, `COMMIT_EDITMSG`, `TAG_EDITMSG`, `SQUASH_MSG`, `MERGE_MSG`, `MERGE_MODE`, `MERGE_RR`, `AUTO_MERGE`, `gc.log`, `gc.pid`, and names ending in `_HEAD` or `.lock` or starting with `BISECT_`, `fsmonitor--daemon` or `sharedindex.`; `agent-attestation` and `viewsesh`, listed in the next row | fails |
 | `<git-common-dir>/agent-attestation/` and `<git-common-dir>/viewsesh/` | every file, recursively | none | fails, except a session file in `agent-attestation/`, which is reported |
-| The real `HOME` | its top-level entries | none | fails where `CI` is set; reported otherwise |
-| viewsesh's directories (RFC-0013) | every file, recursively, under `viewsesh/` and `viewsesh-dev/` in each of the real `HOME`'s `Library/Application Support/` and `Library/Caches/` (macOS's), `.config/`, `.local/share/`, `.local/state/` and `.cache/` (Linux's) and `AppData/Local/nobul/` (Windows's), on every OS, and in the `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` directories and under the `nobul\` of the `LOCALAPPDATA` that the check's environment names | none | fails where `CI` is set; reported otherwise |
+| The real `HOME` | its top-level entries | none | fails |
+| viewsesh's directories (RFC-0013) | every file, recursively, under `viewsesh/` and `viewsesh-dev/` in each of the real `HOME`'s `Library/Application Support/` and `Library/Caches/` (macOS's), `.config/`, `.local/share/`, `.local/state/` and `.cache/` (Linux's) and `AppData/Local/nobul/` (Windows's), on every OS, and in the `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` directories and under the `nobul\` of the `LOCALAPPDATA` that the check's environment names | none | fails, except a named exclusion below, which is reported |
 
 In every place, macOS `.DS_Store` and `._*` files are left out (D65ce-036).
 
-An added path fails the check (REQ-BLD-216). Programs outside the run also
-write to these places, so the failure action asks for a re-run when one
-did. On a developer's machine they write to the real `HOME` steadily: on
-the commander's Mac on 2026-12-14, other worktrees' test runs without this
-module added a CLI log to `Library/Application Support/viewsesh/logs/`
-about once a minute, and the real app writes there whenever it runs. So
-while `CI` is unset, additions to the real `HOME`'s top level and to
-viewsesh's directories there are reported with the same names and action,
-and the check passes; where `CI` is set, nothing else writes there and they
-fail, once a CI job runs the check (issue #244): until then an addition to
-the real `HOME` is reported and fails nowhere. The working tree,
-`.viewsesh-dev/` and the common git directory fail everywhere (the Session
-Commander's ruling on mission 65ce-31's blocker, 2026-12-14, review after).
+An added path fails the check (REQ-BLD-216), on a developer's machine as
+anywhere else. Programs outside the run also write to these places, so the
+failure action asks for a re-run when one did. Two kinds of file in
+viewsesh's directories come from such programs steadily: on the
+commander's Mac on 2026-12-14, other worktrees' test runs without this
+module added a CLI log about once a minute, and the real app and CLI write
+the same files whenever they run. They form the named exclusion list
+(REQ-BLD-218): an added path that matches an entry is reported with the
+entry's ID, and the check passes.
+
+| Entry | Matches, under `viewsesh/` or `viewsesh-dev/` of viewsesh's directories | Reason |
+| --- | --- | --- |
+| `LEAK-X1` | a file in a `logs/` directory named as a product log, `viewsesh-<YYYY-MM-DD>-<main, utility or cli>-<pid>[-<n>].jsonl` (RFC-0013) | every run of the viewsesh app or CLI, the developer's own included, writes one |
+| `LEAK-X2` | a file in `work/viewsesh-sqlite-work-<id>/` | the core's SQLite parse worker copies a source there while it runs and removes the directory when it ends (RFC-0013's cache `work/`) |
+
+The list holds nothing else; a new entry needs a change to this RFC and its
+reason (the Session Commander's ruling on mission 65ce-31's blocker,
+2026-12-14, review after, which withdrew an earlier split by `CI`).
 
 Harness sessions start in this repository often enough that a new session
 file in `agent-attestation/` is reported without failing: in the
@@ -2788,10 +2793,10 @@ Made by mission 65ce-31-test-isolation in v1.25 (D65ce-043, D65ce-051):
 
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 
-- `docs/features.json` (v0.0): a feature listing REQ-BLD-210 to 217 and
+- `docs/features.json` (v0.0): a feature listing REQ-BLD-210 to 218 and
   RFC-0005 REQ-HRN-306 and 307 with the two test files of
   `tools/repo-check/test/`, added by the mission that owns the file.
-- The leak check where `CI` is set (v0.0, issue #244), the npm
+- The leak check in a CI job (v0.0, issue #244), the npm
   configuration variables the module leaves under the real `HOME` (v0.0,
   issue #245), and the `red-first` and `test-integrity` runners that start
   `node --test` without the module (v0.0, issue #246).
@@ -3098,7 +3103,8 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit over the live root `package.json`: every script running `node --test` loads the test-isolation module with `--import`, and the failure message names each script that does not and the flag to add; `check`'s first step is `check:leaks -- --before` and its last `check:leaks -- --after` | REQ-BLD-210, 214 |
 | Unit, spawning `node --import` of the module under an environment holding `GIT_DIR`, `git_work_tree`, `XDG_CONFIG_HOME` and the real `HOME`: the child sees no `GIT_*` variable in any case, a `HOME` it created under `os.tmpdir()` that `os.homedir()` returns, no `XDG_*_HOME`, and on Windows `USERPROFILE`, `APPDATA` and `LOCALAPPDATA` under that home; a grandchild it spawns sees the same; after exit the directory is gone; with the directory made unremovable (a read-only subdirectory on macOS and Linux, a file held open on Windows) the child prints the directory, the error and the action on stderr and keeps its exit code | REQ-BLD-211, 212 |
 | Unit, running `node --import <module> --test` over a generated test file under a sentinel repository's `GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE`: the test's write under its own repository's `git rev-parse --git-common-dir` lands there, and the sentinel's git directory is byte-identical before and after | REQ-BLD-213 |
-| Unit, spawning `check:leaks` with the working directory in a generated repository and `HOME` a temporary directory (the default wiring, no overrides): `--before` then `--after` with nothing added exits 0 and removes its state file; a file added to each watched place (an untracked file, `.viewsesh-dev/`, the common git directory's top level, `agent-attestation/`, `viewsesh/`, the home's top level and each OS's viewsesh directories in it) makes `--after` exit 1 naming it and the action with `CI` set; with `CI` unset, an addition to the home's top level or its viewsesh directories is reported with the action and exits 0, while one to the working tree or the common git directory still exits 1; a new git name (`ORIG_HEAD`, `index.lock`), an ignored file, `.DS_Store` and `._x` pass; a new `<UUID>.json` session file in `agent-attestation/` is reported and passes, while a test-pattern UUID fails; `--after` with no state file, or one recorded for another root, exits 2; an unreadable watched directory exits 3; `--help` exits 0 | REQ-BLD-215 to 217 |
+| Unit, spawning `check:leaks` with the working directory in a generated repository and `HOME` a temporary directory (the default wiring, no overrides): `--before` then `--after` with nothing added exits 0 and removes its state file; a file added to each watched place (an untracked file, `.viewsesh-dev/`, the common git directory's top level, `agent-attestation/`, `viewsesh/`, the home's top level and each OS's viewsesh directories in it) makes `--after` exit 1 naming it and the action, with `CI` set and unset; a new git name (`ORIG_HEAD`, `index.lock`), an ignored file, `.DS_Store` and `._x` pass; a new `<UUID>.json` session file in `agent-attestation/` is reported and passes, while a test-pattern UUID fails; `--after` with no state file, or one recorded for another root, exits 2; an unreadable watched directory exits 3; `--help` exits 0 | REQ-BLD-215 to 217 |
+| Unit, as above, with `CI` set and unset: a product log file added to `logs/` in a viewsesh directory and a file added to `work/viewsesh-sqlite-work-<id>/` in a viewsesh cache are each reported with `LEAK-X1` or `LEAK-X2` and exit 0; a file in `logs/` not named as a product log, and a product-log name in `.viewsesh-dev/`, still exit 1 | REQ-BLD-218 |
 | Unit over generated RFCs, tests and features: an unknown ID in a test name; an ID in two tables; an ID outside its RFC's range; a stale `docs/traceability.md` with `--check`; an untested requirement of an Implemented RFC and of a `passing` feature each fail; one of an Accepted RFC is listed and passes; a superseded requirement with no test passes and is not listed, in an Accepted RFC, in an Implemented RFC and in a `passing` feature; a requirement whose only test is in the fixture generators counts as tested | REQ-BLD-037 to 042 |
 | Unit over generated git histories and pull request event files: a test failing by assertion at its first commit and passing at the head passes `red-first`, writes commits to job summary, and posts a comment only when token holds `pull-requests: write` (omitting comment on fork PRs, REQ-SEC-160; summary I/O fails, comment API logs warning, D717a-016); an import error or passing-first test fails unless listed; a test that went red, then green, then lost an assertion fails `test-integrity`, as do edited base tests, removed assertions and added `.skip` unless listed | REQ-BLD-043, 045 to 047, 128 |
 | Unit: a removed feature and changed test paths each fail `features-diff` unless listed; a `passing` feature with a missing test fails `features:check` | REQ-BLD-048, 049 |

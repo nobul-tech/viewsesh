@@ -78,9 +78,26 @@ const GIT_VIEWSESH = 'viewsesh';
 const HOME_PLACE = 'HOME';
 const VIEWSESH_DIRS_PLACE = 'viewsesh directories in ';
 
-/** True for the real HOME's top level and viewsesh's directories there, which fail only when CI is set (REQ-BLD-216). */
-function isHomePlace(place: string): boolean {
-  return place === HOME_PLACE || place.startsWith(VIEWSESH_DIRS_PLACE);
+// The named exclusions of REQ-BLD-218 (RFC-0008 Design, "Test isolation and the leak
+// check"): files that programs outside the run write to viewsesh's directories. Each
+// addition they match is reported with its entry, and the check passes.
+// LEAK-X1: a product log file (RFC-0013; the core logger's LOG_FILE_NAME_PATTERN) in a
+// logs/ directory, which every run of the viewsesh CLI or app writes.
+const PRODUCT_LOG = /^viewsesh-\d{4}-\d{2}-\d{2}-(?:main|utility|cli)-[1-9]\d*(?:-(?:[2-9]|[1-9]\d+))?\.jsonl$/;
+// LEAK-X2: a SQLite parse worker's copy in work/viewsesh-sqlite-work-*/, which the core
+// removes when the worker ends.
+const SQLITE_WORK_PREFIX = 'viewsesh-sqlite-work-';
+
+/** The REQ-BLD-218 exclusion entry an added path matches, or undefined. */
+function exclusionOf(place: string, p: string): string | undefined {
+  if (!place.startsWith(VIEWSESH_DIRS_PLACE)) return undefined;
+  const segs = path.relative(place.slice(VIEWSESH_DIRS_PLACE.length), p).split(path.sep);
+  if (segs[0] !== 'viewsesh' && segs[0] !== 'viewsesh-dev') return undefined;
+  if (segs.length >= 3 && segs[segs.length - 2] === 'logs' && PRODUCT_LOG.test(segs[segs.length - 1])) return 'LEAK-X1';
+  for (let i = 1; i + 2 < segs.length; i += 1) {
+    if (segs[i] === 'work' && segs[i + 1].startsWith(SQLITE_WORK_PREFIX)) return 'LEAK-X2';
+  }
+  return undefined;
 }
 
 /** True for a name git writes in its common directory, or one of the two directories listed on their own. */
@@ -326,11 +343,9 @@ function runAfter(cwd: string, out: (s: string) => void, err: (s: string) => voi
     if (now - mtime > OLD_DAYS * DAY_MS) oldSessions.push(path.basename(p));
   }
 
-  // REQ-BLD-216: every path added to a watched place since --before. Outside CI,
-  // other programs on the machine also write to HOME's places, so additions there
-  // are reported with the action and fail only when CI is set.
-  const ci = process.env.CI !== undefined && process.env.CI !== '';
-  let reportedHome = 0;
+  // REQ-BLD-216: every path added to a watched place since --before, except a new
+  // session file (reported) and the named exclusions of REQ-BLD-218 (reported).
+  let excluded = 0;
   for (const [place, paths] of Object.entries(places.listings)) {
     const before = new Set(state.listings[place] ?? []);
     for (const p of paths) {
@@ -339,9 +354,10 @@ function runAfter(cwd: string, out: (s: string) => void, err: (s: string) => voi
         info.push(`REQ-BLD-216 info: ${p}: a session file added during the run; a harness session started, so this passes\n`);
         continue;
       }
-      if (!ci && isHomePlace(place)) {
-        reportedHome += 1;
-        info.push(`REQ-BLD-216 info: ${p}: added to ${place} during the run; reported, not failed, outside CI, where other programs also write there\n`);
+      const entry = exclusionOf(place, p);
+      if (entry !== undefined) {
+        excluded += 1;
+        info.push(`REQ-BLD-218 info: ${p}: added to ${place} during the run; exclusion ${entry} (RFC-0008), so this passes\n`);
         continue;
       }
       added216 += 1;
@@ -368,13 +384,10 @@ function runAfter(cwd: string, out: (s: string) => void, err: (s: string) => voi
   }
 
   for (const line of info) out(line);
-  if (reportedHome > 0) out(ACTION_216);
   if (errors.length === 0) {
     const count = Object.values(places.listings).reduce((n, l) => n + l.length, 0);
     const summary =
-      reportedHome > 0
-        ? `OK outside CI, with ${reportedHome} addition(s) to HOME's places reported above`
-        : 'OK, nothing added to the watched places since --before';
+      excluded > 0 ? `OK, with ${excluded} addition(s) matching a named exclusion reported above` : 'OK, nothing added to the watched places since --before';
     out(`check:leaks --after: ${summary} (${count} paths listed)\n`);
     return 0;
   }
