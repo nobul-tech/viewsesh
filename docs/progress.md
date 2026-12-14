@@ -110,7 +110,7 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     (decisions v1.53, principles v1.45), the
     [session 65ce work plan](plans/65ce-work-plan.md) and the ID ranges of
     missions 65ce-22 to 65ce-27, and launched missions 65ce-11 to 65ce-27
-    ([#155](https://github.com/nobul-tech/viewsesh/pull/155), mission
+    ([#160](https://github.com/nobul-tech/viewsesh/pull/160), mission
     65ce-11; squash SHA once merged).
   - Mission 65ce-19 deleted 5 remote and 76 local branches under note
     65ce-9's M1 rules (`D65ce-033`, `034`), disabled 15 spike workflows,
