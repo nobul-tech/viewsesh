@@ -245,6 +245,18 @@ test('REQ-BLD-191: rejects approvedPackages objects of another shape, naming the
   }
 });
 
+test('REQ-BLD-191 rejects a non-string item in approvedPackages versions, naming the key path and the item', (t) => {
+  const dir = makeFixture(t, (pins) => {
+    (pins.approvedPackages as JsonObj).typescript = scopedValue({ versions: ['7.0.2', 7] });
+  });
+  const messages = checkToolPins(dir).findings.map((f) => f.message);
+  const forKey = messages.filter((msg) => msg.includes('approvedPackages.typescript.versions'));
+  // Exactly one finding for the list: the number 7 (named as a lone 7, not the 7 of 7.0.2), while the valid 7.0.2 passes.
+  assert.equal(forKey.length, 1, `expected one finding naming approvedPackages.typescript.versions; got:\n${messages.join('\n')}`);
+  assert.match(forKey[0], /(?<![\w.])7(?![\w.])/);
+  assert.doesNotMatch(forKey[0], /7\.0\.2/);
+});
+
 test('REQ-BLD-191: check:pins CLI exits non-zero naming the key and the field of a malformed approvedPackages object', (t) => {
   const dir = makeFixture(t, (pins) => {
     (pins.approvedPackages as JsonObj).typescript = scopedValue({ note: 'Electron Forge tree' });
