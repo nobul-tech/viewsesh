@@ -12,6 +12,8 @@ type GateMode = 'observe' | 'enforce';
 type Harness = 'agy' | 'claude' | 'cursor';
 
 const SOURCE_FILE_RE = /^((?:packages|apps|tools)\/[^/]+)\/src\/.+/;
+/** Tools that read files in Claude Code, Cursor, the agent CLI 2.x and Antigravity; they never reach the log. */
+const READ_TOOL_RE = /^(?:Read|Grep|Glob|LS|NotebookRead|read_file|grep|list_dir|view_file|codebase_search|grep_search|find_by_name|file_search)$/;
 // `root` is the checkout that holds the written file (REQ-HRN-061 to 064): a linked worktree's
 // root when the file is in one, whatever checkout the payload cwd names.
 type ShellTarget = { relPath: string; workspace: string; pattern: string; root: string };
@@ -276,13 +278,22 @@ export function runTestFirst(stdin: string, env: Record<string, string | undefin
     const [toolName, ta] = [isAgy ? str(tc.name) : str(raw.tool_name) || str(raw.toolName), isAgy ? rec(tc.args) : rec(raw.tool_input ?? raw.toolInput)];
     const base = str(raw.cwd) || str(raw.workspaceRoot) || ws0 || env.CLAUDE_PROJECT_DIR || env.CURSOR_PROJECT_DIR || process.cwd();
     const isShell = /^(?:Bash|PowerShell|Shell|run_terminal_command|run_command)$/.test(toolName) || event === 'beforeShellExecution';
-    const isFile = /^(?:Write|Edit|MultiEdit|write_file|edit_file)$/.test(toolName);
+    // `write` and `search_replace` are the agent CLI 2.x names for Write and StrReplace (aitools tool-ops-grok-build.md).
+    const isFile = /^(?:Write|Edit|MultiEdit|write_file|edit_file|write|search_replace)$/.test(toolName);
+    const isRead = READ_TOOL_RE.test(toolName);
     const rawArg = isShell ? str(ta.CommandLine) || str(ta.command) || str(raw.command) : str(ta.Path) || str(ta.path) || str(ta.file_path) || str(ta.filePath);
-    const target = isShell ? targetFromCommand(rawArg, base) : isFile ? firstSource([rawArg], base, toolName) : null;
+    const target =
+      isShell || isFile || (!isRead && toolName !== '') ? (isShell ? targetFromCommand(rawArg, base) : firstSource([rawArg], base, toolName)) : null;
     if (target === null) return agyAllow();
     const { relPath, workspace, pattern: toolLabel, root } = target;
 
     const mergeBase = mergeBaseWithOriginMain(root);
+    if (!isShell && !isFile) {
+      // RFC-0005 "Test-first hook" names the writes it sees; an unknown tool naming a source file is logged and allowed.
+      const unknown = { branch: gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD'])?.trim() ?? '', mode: readGateMode(root, mergeBase) };
+      appendLog(root, { time: new Date().toISOString(), ...unknown, path: relPath, tool: toolLabel, decision: 'unknown-tool', bypassReason: null });
+      return agyAllow();
+    }
     if (workspaceHasReqTest(root, workspace, mergeBase)) return agyAllow();
 
     const mode = readGateMode(root, mergeBase);
