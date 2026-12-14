@@ -1306,9 +1306,20 @@
         "REQ-ING-020",
         "REQ-ING-036"
       ],
-      "status": "failing",
-      "note": "PR #125 (b78ec80) wired REQ-ING-016/017; 15 of 15 requirements traced to example tests in the four adapter suites, router, verify-native-blobs and cli-verify-blobs; stays failing until REQ-ING-013 gets the property-based test its [property] tag requires (sessionId and agentId) and packages/core/test/conformance/adapters.test.ts (RFC-0003 conformance runner, REQ-ING-012) lands (v0.1).",
-      "tests": ["packages/core/test/conformance/adapters.test.ts"]
+      "status": "passing",
+      "note": "Mission 65ce-25-2: the RFC-0003 conformance runner (one test per adapter over every fixture case, identities checked against the standard-library Python oracle packages/core/test/oracles/transcript_identity.py and on a renamed copy) proves REQ-ING-012; ingest-identity-properties.test.ts proves REQ-ING-013 [property] over generated sessionId and agentId multisets (ties and UTF-8 byte order included) and checks REQ-ING-032; the other 13 [example] requirements are named by tests in the listed files (PR #125, b78ec80, wired REQ-ING-016/017).",
+      "tests": [
+        "packages/core/test/conformance/adapters.test.ts",
+        "packages/core/test/ingest-identity-properties.test.ts",
+        "packages/core/test/claude-code-adapter.test.ts",
+        "packages/core/test/cursor-cli-adapter.test.ts",
+        "packages/core/test/antigravity-adapter.test.ts",
+        "packages/core/test/codex-adapter.test.ts",
+        "packages/core/test/router.test.ts",
+        "packages/core/test/verify-native-blobs.test.ts",
+        "packages/cli/test/cli-verify-blobs.test.ts",
+        "fixtures/synthetic/generators/test/integration/oracle.test.ts"
+      ]
     },
     {
       "id": "F-SEC-100",
