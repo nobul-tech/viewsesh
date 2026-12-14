@@ -44,7 +44,8 @@ Versions:
   d0ff-3c-doc-review: rewrote the 14 compact table dividers so `MD060`
   passes, linked the D65ce-036 quotation to its decision row, and
   corrected two Design claims (where the REQ-BLD-181 check runs; the
-  generators' import precedent).
+  generators' import precedent); on re-review, cut the npm bullet's
+  restatement of REQ-BLD-182 and an undefined "open-actions list".
 - v1.23 (2026-12-13, mission 65ce-18-features-proof-check; by pull
   request, D7141-056): D65ce-027 (commander, RFI 65ce-8-2: "shouldnt we
   have a test to prove as its rfc tags it?"). Adds REQ-BLD-137 (a test
@@ -2467,10 +2468,8 @@ answers it: git, npm, CI and the repository's tools ignore both everywhere.
   `lefthook` pre-push and in the `check` job, naming the path and the
   `git rm --cached` that removes it.
 - **npm.** npm's packer leaves both names out of every package by
-  default, and REQ-BLD-182 holds that for every workspace, so the CLI's
-  npm package (REQ-BLD-082) needs no `.npmignore` entry. Should a test
-  find one in a package, the workspace gains a `files` exclusion or an
-  `.npmignore` line for it before the change merges.
+  default, and REQ-BLD-182 holds that for every workspace and names the
+  fix, so the CLI's npm package (REQ-BLD-082) needs no `.npmignore` entry.
 - **Tools and tests.** `tools/repo-check/src/macos-metadata.ts` holds the
   one predicate the directory walkers of the repository tools use
   (REQ-BLD-184); the fixture generators import it by relative path, as
@@ -2485,8 +2484,8 @@ answers it: git, npm, CI and the repository's tools ignore both everywhere.
   file another mission owns gets the same one-line skip, with its
   REQ-BLD-184 test, from that owner; until the last one lands, the
   REQ-BLD-184 feature in `docs/features.json` stays `failing` and names
-  each walker left, its owner and its target version, so `features:check`
-  and the session's open-actions list keep it visible (D40ff-008).
+  each walker left, its owner and its target version, and
+  `features:check` counts it among the failing features (D40ff-008).
   Product tests under `packages/` and `apps/` that select repository files
   by suffix get the same skip from their owners; REQ-BLD-185 covers the
   test runner's own file selection.
