@@ -7,7 +7,7 @@
 | --- | ---: | ---: | ---: | --- |
 | `session-commander` | 225985 | 270000 | 44015 | none |
 | `mission-commander` | 184113 | 450000 | 265887 | {brief}, {named} |
-| `rfc-writer` | 485392 (max RFC) | 600000 | 114608 | {rfc}, {brief} |
+| `rfc-writer` | 485931 (max RFC) | 600000 | 114069 | {rfc}, {brief} |
 | `code-agent` | 237225 (max area) | 360000 | 122775 | {area}, {brief} |
 | `code-reviewer` | 39270 | 180000 | 140730 | {diff} |
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
@@ -81,7 +81,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0005-agent-harness.md` | 359487 | 600000 | 240513 |
 | `rfcs/0006-exports-and-bates-numbering.md` | 197645 | 600000 | 402355 |
 | `rfcs/0007-agent-attestation.md` | 237443 | 600000 | 362557 |
-| `rfcs/0008-repository-build-release.md` | 485392 | 600000 | 114608 |
+| `rfcs/0008-repository-build-release.md` | 485931 | 600000 | 114069 |
 | `rfcs/0009-session-exports.md` | 243362 | 600000 | 356638 |
 | `rfcs/0010-updates.md` | 248331 | 600000 | 351669 |
 | `rfcs/0011-user-interface.md` | 252251 | 600000 | 347749 |
@@ -114,7 +114,7 @@ area.
 | `cli` | `rfcs/0001-architecture.md#Command line` (4188), `rfcs/0013-application-files-and-logging.md#Requirements` (24097) | 28285 | 360000 | 331715 |
 | `updates` | `rfcs/0010-updates.md` (63029) | 63029 | 360000 | 296971 |
 | `app-security` | `rfcs/0004-threat-model.md` (57541) | 57541 | 360000 | 302459 |
-| `build` | `rfcs/0008-repository-build-release.md#Requirements` (60553), `rfcs/0008-repository-build-release.md#Design` (132359), `rfcs/0008-repository-build-release.md#Security and privacy` (7497) | 200409 | 360000 | 159591 |
+| `build` | `rfcs/0008-repository-build-release.md#Requirements` (60553), `rfcs/0008-repository-build-release.md#Design` (132853), `rfcs/0008-repository-build-release.md#Security and privacy` (7497) | 200903 | 360000 | 159097 |
 | `harness` | `rfcs/0005-agent-harness.md` (174185), `rfcs/0007-agent-attestation.md#Requirements` (6779), `rfcs/0014-harness-evaluation.md#Requirements` (25252), `rfcs/0015-agentic-development.md#Requirements` (18572) | 224788 | 360000 | 135212 |
 | `tests` | `rfcs/0005-agent-harness.md#Corpus guard` (5691), `rfcs/0008-repository-build-release.md#Test-first gates` (7768), `rfcs/0008-repository-build-release.md#Test isolation` (3989), `fixtures/AGENTS.md` (1758) | 19206 | 360000 | 340794 |
 | `rfcs` | `rfcs/0000-rfc-process.md` (2495), `rfcs/0008-repository-build-release.md#Amendments to RFC-0000` (2246), `rfcs/0005-agent-harness.md#RFC summary` (1873), `rfcs/TEMPLATE.md` (1189), `rfcs/README.md` (5520), `docs/engineering/rfc-summary.md` (24900), `docs/decisions.md` (151198) | 189421 | 360000 | 170579 |

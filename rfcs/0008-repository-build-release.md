@@ -38,7 +38,8 @@ Versions:
   directory or the real `HOME`. Additions to the real `HOME` fail where
   `CI` is set and are reported, with the same action, elsewhere, since
   other programs on a developer's machine write there too (the Session
-  Commander's ruling on the mission's blocker, review after).
+  Commander's ruling on the mission's blocker, review after); no CI job
+  runs the check yet (issue #244).
   `features:check` runs under the same module. Adds Design, "Test isolation
   and the leak check", and updates "Script contract", "Changes other
   documents need" and "Test plan". RFC-0005 v1.17's REQ-HRN-306 and 307
@@ -1686,8 +1687,10 @@ suggested exemption. A test runner other than `node --test`, such as the
 end-to-end tier's, loads the same module when it arrives.
 
 `tools/repo-check/src/leak-check.ts` (`npm run check:leaks`) proves the
-result where it matters: on the developer's machine, under lefthook, and
-in CI. `--before` lists the watched places into a state file,
+result wherever `npm run check` runs: on the developer's machine and under
+lefthook's `pre-push`. CI runs no `npm run check` until the `check` job of
+"CI workflows" lands, so it runs the leak check nowhere yet (issue #244).
+`--before` lists the watched places into a state file,
 `viewsesh-leak-check/<first 16 hex digits of the SHA-256 of the
 repository root's real path>.json` under `os.tmpdir()`; `--after` lists
 them again, compares, removes its state file and reports (REQ-BLD-214 to
@@ -1715,10 +1718,11 @@ module added a CLI log to `Library/Application Support/viewsesh/logs/`
 about once a minute, and the real app writes there whenever it runs. So
 while `CI` is unset, additions to the real `HOME`'s top level and to
 viewsesh's directories there are reported with the same names and action,
-and the check passes; where `CI` is set, on every pull request and push,
-nothing else writes there and they fail. The working tree, `.viewsesh-dev/`
-and the common git directory fail everywhere (the Session Commander's
-ruling on mission 65ce-31's blocker, 2026-12-14, review after).
+and the check passes; where `CI` is set, nothing else writes there and they
+fail, once a CI job runs the check (issue #244): until then an addition to
+the real `HOME` is reported and fails nowhere. The working tree,
+`.viewsesh-dev/` and the common git directory fail everywhere (the Session
+Commander's ruling on mission 65ce-31's blocker, 2026-12-14, review after).
 
 Harness sessions start in this repository often enough that a new session
 file in `agent-attestation/` is reported without failing: in the
@@ -2787,6 +2791,10 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 - `docs/features.json` (v0.0): a feature listing REQ-BLD-210 to 217 and
   RFC-0005 REQ-HRN-306 and 307 with the two test files of
   `tools/repo-check/test/`, added by the mission that owns the file.
+- The leak check where `CI` is set (v0.0, issue #244), the npm
+  configuration variables the module leaves under the real `HOME` (v0.0,
+  issue #245), and the `red-first` and `test-integrity` runners that start
+  `node --test` without the module (v0.0, issue #246).
 - The end-to-end tier (v0.1, Wave 5F-5a): its runner loads
   `tools/repo-check/src/test-isolation.ts` or gives each run the same
   environment ("Test isolation and the leak check").
