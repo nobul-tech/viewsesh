@@ -106,8 +106,8 @@ relying on the author's summary or self-review.
    - **Reported rejections (REQ-HRN-071).** Each validator the change adds
      or changes (code that filters, skips, refuses or truncates input, or
      replaces a missing value with a default) reports the item (named
-     without record text or raw input, D7141-029), the reason and the
-     action where its caller or the operator sees it, also when its
+     without record text or raw input, D7141-029, REQ-HRN-044), the reason
+     and the action where its caller or the operator sees it, also when its
      requirement allows the drop, and a test asserts that report.
 4. **Actionable failure conditions (D40ff-008).** Inspect every new or amended
    decision, requirement, check, threshold, budget or error path that defines

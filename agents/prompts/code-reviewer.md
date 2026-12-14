@@ -84,13 +84,13 @@ evidence; judge the diff, the tests and their output.
      reader or other dependency, output parsed in advance, a fixture
      written by hand where the real tool prints the input, or a temporary
      repository or environment that inherits the caller's.
-   - `none`: no test proves it, a `followed` requirement among them.
+   - `none`: no test proves it, as for a `followed` requirement.
 
    When the subject is wiring that runs outside the test process (a
    default dependency, a spawned CLI, a scheduled job, a hook) or a parser
    of an external tool's output (P15), and the column reads `stand-in`,
    the requirement fails as `BLOCKING`, naming the stand-in and the
-   default that no test runs (REQ-HRN-070). It fails also when the RFC's
+   component that no test runs (REQ-HRN-070). It fails also when the RFC's
    test plan names only the stand-in; report that test plan under
    `NON-BLOCKING` for the RFC's owner.
 2. **Test integrity.** Apply section D's rules "Tests are protected" and
@@ -103,15 +103,15 @@ evidence; judge the diff, the tests and their output.
 
    Then list every validator the diff adds or changes: code that filters,
    skips, refuses or truncates input, or replaces a missing value with a
-   default. Check that each one reports what it rejects (the item, named
-   without record text or raw input as D7141-029 requires, the reason and
-   the action to take) where its caller or the operator sees it,
+   default. Check that each one reports what it rejects (the item, the
+   reason and the action to take) where its caller or the operator sees it,
    as a returned list, an error, a log line or a printed notice, and that a
-   test asserts that report. Report a validator without such a report, or
-   whose report no test asserts, as `BLOCKING` with its file, line and the
-   input it drops, also when the requirement allows the drop (REQ-HRN-071).
-   Record the result in the rule table's row "Validators report
-   rejections".
+   test asserts that report. The report names the item without record text
+   or raw input (D7141-029, REQ-HRN-044). Report a validator without such
+   a report, or whose report no test asserts, as `BLOCKING` with its file,
+   line and the input it drops, also when the requirement allows the drop
+   (REQ-HRN-071). Record the result in the rule table's row "Validators
+   report rejections".
 4. **Review rules.** One pass per rule that governs a path the diff
    touches. Check every hard rule of the root `AGENTS.md` (including the
    D7141-061 update-fetch exception). For `packages/core`, also check the

@@ -21,8 +21,8 @@ Versions:
   - Allocates REQ-HRN-071: the code reviewer blocks a validator that
     drops input without a report a test asserts. Counting a default that
     replaces a missing value as a rejection is this mission's reading of
-    D65ce-042 (note 65ce-16, pattern D: zeros that look like data), review
-    after.
+    D65ce-042 (note 65ce-16, section 4.7, pattern D: a runner whose zeros
+    look like data), review after.
   - Allocates REQ-HRN-072 (the reviewer's `Subject` column) and
     REQ-HRN-073 (the compliance verifier applies both checks to harness
     code).
@@ -469,8 +469,8 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-067 | `npm run lint:instructions`, a step of `npm run check`, shall report, with file and line, each booster word and each negated opening (Design, "Plain and positive instructions") in the agent-facing files that section lists, outside quoted text, code spans, code blocks and the entries of `agents/instructions-allow.json`, and exit non-zero when it reports any (D7141-125). [example] |
 | REQ-HRN-068 | When a change touches `agents/prompts/code-reviewer.md`, the code reviewer that reviews it shall run from that prompt as it stands at the change's base commit. [example] |
 | REQ-HRN-069 | If an RFC whose status is Accepted or Implemented, other than RFC-0000, is named in the `rfcs` of no area rule, then `npm run agents:sync` shall fail and name the RFC. [example] |
-| REQ-HRN-070 | If a claimed requirement governs wiring that runs outside the test process (a default dependency, a spawned CLI, a scheduled job or a hook) or a parser of an external tool's output (P15), and every test that proves it replaces that subject with a stand-in (an injected runner, reader or other dependency, output parsed in advance, a fixture written by hand where the real tool prints the input, or a temporary repository or environment that inherits the caller's), then the code reviewer shall fail that requirement as `BLOCKING`, naming the stand-in and the default that no test runs, whatever the RFC's test plan names, and the author shall add a test that runs the default in its real environment or against output recorded from the real tool and scrubbed (D65ce-042, D40ff-008). [example] |
-| REQ-HRN-071 | If a change adds or changes a validator (code that filters, skips, refuses or truncates input, or replaces a missing value with a default) whose report of what it rejects, where its caller or the operator sees it, omits the item (named without record text or raw input as D7141-029 and REQ-HRN-044 require), the reason or the action, or whose report no test asserts, then the code reviewer shall report it as `BLOCKING` with its file, line and the input it drops, also when its requirement allows the drop, and the author shall add the report and a test that asserts it (D65ce-042, D40ff-008). [example] |
+| REQ-HRN-070 | If a claimed requirement governs wiring that runs outside the test process (a default dependency, a spawned CLI, a scheduled job or a hook) or a parser of an external tool's output (P15), and every test that proves it replaces that subject with a stand-in (an injected runner, reader or other dependency, output parsed in advance, a fixture written by hand where the real tool prints the input, or a temporary repository or environment that inherits the caller's), then the code reviewer shall fail that requirement as `BLOCKING`, naming the stand-in and the component that no test runs, whatever the RFC's test plan names, and the author shall add a test that runs that component in its real environment or against output recorded from the real tool and scrubbed (D65ce-042, D40ff-008). [example] |
+| REQ-HRN-071 | If a change adds or changes a validator (code that filters, skips, refuses or truncates input, or replaces a missing value with a default) that reports nothing of what it rejects, or whose report of what it rejects, where its caller or the operator sees it, omits the item (named without record text or raw input as D7141-029 and REQ-HRN-044 require), the reason or the action, or whose report no test asserts, then the code reviewer shall report it as `BLOCKING` with its file, line and the input it drops, also when its requirement allows the drop, and the author shall add the report and a test that asserts it (D65ce-042, D40ff-008). [example] |
 | REQ-HRN-072 | The code reviewer's requirement table shall give each claimed requirement a `Subject` value, `default`, `recorded` or `stand-in`, or `none` when no test proves it (a `followed` requirement, REQ-HRN-045, among them), saying how its passing tests reach the component the requirement governs, and its rule table shall hold a row for REQ-HRN-071's check (D65ce-042). [example] |
 | REQ-HRN-073 | When the compliance verifier checks a change to harness code (`tools/`, hooks, workflows, scheduled jobs or scripts that run outside the test process), it shall check REQ-HRN-070's and REQ-HRN-071's conditions against each requirement the change implements and each validator it adds or changes, and report each gap as blocking with the missing test or report as its required action (D65ce-042, D40ff-008). [example] |
 | REQ-HRN-074 | `npm run check` shall run a coverage check over `tools/**` (target v0.1) that runs the tests with Node's test coverage and lists each default dependency in a `src/` file (a function used as a parameter default or exported as the default of an injectable seam) that no test executes; if it lists one, then the check shall fail on Tier-3 paths and warn elsewhere, naming the file and function and directing the author to add a test that runs the default against recorded real output or in its real environment (D65ce-042, D40ff-008). [example] |
@@ -1551,26 +1551,26 @@ none under `agents/`, gets the doc reviewer's verdicts instead.
 Since v1.18 (D65ce-042) the reviewer names each claimed requirement's
 subject (the component it governs) and records in a `Subject` column how
 the passing tests reach it: they run the default wiring (`default`), run
-it against scrubbed output recorded from the real tool (`recorded`), or
-only replace it (`stand-in`), or `none` when no test proves it
+it against scrubbed output recorded from the real tool (`recorded`) or
+only replace it (`stand-in`); `none` marks a requirement no test proves
 (REQ-HRN-072). A `recorded` fixture names the tool version and command
 that produced it, and for a spawned CLI a fake binary that replays it
 checks the arguments it receives. A requirement that governs wiring run
 outside the test process, or a parser of an external tool's output (P15),
-and reads `stand-in` fails (REQ-HRN-070),
-whatever its RFC's test plan names: harness-evaluation defects passed
-review with tests that proved an injected runner and output parsed in
-advance in place of the real CLI, and a temporary repository under the
-caller's environment in place of a git hook's
+and reads `stand-in` fails (REQ-HRN-070), whatever its RFC's test plan
+names: harness-evaluation defects passed review with tests that proved
+an injected runner and output parsed in advance in place of the real
+CLI, and a temporary repository under the caller's environment in place
+of a git hook's
 ([note 65ce-16](../docs/research/65ce-16-shipped-broken-harness.md),
-sections 3 and 4.4); the launchd defect, whose test checked the plist's
-text, falls to the environment step and `[environment]` tag of D65ce-038
-and 039 instead. Every validator reports what it rejects where its
-caller or the operator sees it, with a test that asserts the report
-(REQ-HRN-071), as pull request #149 made the status writer do. In v0.1 a
-coverage check over `tools/**` lists default dependencies that no test
-executes (REQ-HRN-074), a mechanical backstop under the reviewer's
-judgement.
+sections 3 and 4.4). The launchd defect, whose test checked the plist's
+text, falls instead to the Definition of Done's environment evidence
+(D65ce-038) and the `[environment]` proof tag (D65ce-039). Every
+validator reports what it rejects where its caller or the operator sees
+it, with a test that asserts the report (REQ-HRN-071), as pull
+request #149 made the status writer do. In v0.1 a coverage check over
+`tools/**` lists default dependencies that no test executes
+(REQ-HRN-074), a mechanical backstop under the reviewer's judgement.
 
 The writing-skills baseline for v1.18 ran `code-reviewer.md` v1.1 over a
 throwaway repository with that shape: in a session whose delegates load
