@@ -1,0 +1,54 @@
+// Experiments for #300 and #301 extend the proposed REQ-BLD-215 and REQ-BLD-216.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const driver = fileURLToPath(new URL('./isolation-study/driver.ts', import.meta.url));
+
+test('Experiment #300 #301 compare Git state and attributed writes across object formats', { timeout: 300_000 }, (t) => {
+  const temp = realpathSync(tmpdir());
+  for (let dir = temp; ; dir = dirname(dir)) {
+    assert(!existsSync(join(dir, '.git')), 'Choose a temporary directory outside any checkout');
+    if (dirname(dir) === dir) break;
+  }
+  const observed = [];
+  const expected = [];
+  for (const format of ['sha1', 'sha256']) {
+    const cwd = mkdtempSync(join(temp, 'git-isolation-'));
+    t.after(() => rmSync(cwd, { recursive: true, force: true, maxRetries: 5 }));
+    const home = join(cwd, 'home');
+    mkdirSync(home);
+    // Only pass the OS variables needed by Git. Strip NODE_TEST_CONTEXT, GIT_* and XDG_*.
+    const env = {
+      PATH: process.env.PATH,
+      SystemRoot: process.env.SystemRoot,
+      ComSpec: process.env.ComSpec,
+      HOME: home,
+      USERPROFILE: home,
+      APPDATA: join(home, 'AppData', 'Roaming'),
+      LOCALAPPDATA: join(home, 'AppData', 'Local'),
+      TEMP: cwd,
+      TMP: cwd,
+      TMPDIR: cwd,
+    };
+    const child = spawnSync(process.execPath, [driver, format], { cwd, env, encoding: 'utf8', timeout: 140_000 });
+    assert.equal(child.status, 0, child.error?.message ?? child.stderr);
+    const lines = child.stdout.trim().split(/\r?\n/);
+    assert.equal(lines.length, 16, format);
+    for (const line of lines) {
+      const { name, expected: want, actual } = JSON.parse(line);
+      t.diagnostic(format + ' ' + JSON.stringify({ name, violation: want.attributed, ...actual }));
+      assert.ok(actual.watcher === null || typeof actual.watcher === 'boolean', name);
+      assert.equal(typeof actual.metadata, 'boolean', name);
+      const { porcelain, entries, contents, attributed } = actual;
+      observed.push({ format, name, porcelain, entries, contents, attributed, metadata: want.metadata === undefined ? undefined : actual.metadata });
+      expected.push({ format, name, metadata: undefined, ...want });
+    }
+  }
+  const missing = !existsSync(new URL('./isolation-study/compare.ts', import.meta.url));
+  assert.deepEqual(observed, expected, missing ? 'compare.ts is absent. The clean baseline missed the seeded changes.' : 'Unexpected observation');
+});
