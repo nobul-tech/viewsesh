@@ -516,10 +516,12 @@
         "REQ-BLD-049",
         "REQ-BLD-137",
         "REQ-BLD-138",
-        "REQ-BLD-139"
+        "REQ-BLD-139",
+        "REQ-BLD-200",
+        "REQ-BLD-201"
       ],
       "status": "passing",
-      "note": "REQ-BLD-128 (RFC-0008 v1.22, D717a-016) supersedes REQ-BLD-044 and unblocks read-only pr.yml red-first (REQ-SEC-160); package.json and .github/workflows/pr.yml wire ci:red-first, ci:test-integrity, ci:features-diff and features:check, and all listed test suites pass. REQ-BLD-137 to 139 (RFC-0008 v1.23, D65ce-027) make features:check prove each requirement as its RFC tags it.",
+      "note": "REQ-BLD-128 (RFC-0008 v1.22, D717a-016) supersedes REQ-BLD-044 and unblocks read-only pr.yml red-first (REQ-SEC-160); package.json and .github/workflows/pr.yml wire ci:red-first, ci:test-integrity, ci:features-diff and features:check, and all listed test suites pass. REQ-BLD-137 to 139 (RFC-0008 v1.23, D65ce-027) make features:check prove each requirement as its RFC tags it. REQ-BLD-200 and 201 (RFC-0008 v1.25, D65ce-039) add the [environment] tag and its environment tests.",
       "tests": [
         "tools/ci/test/red-first.test.ts",
         "tools/ci/test/test-integrity.test.ts",
@@ -710,6 +712,34 @@
       "status": "passing",
       "note": "Updated for RFC-0008 v1.22 REQ-BLD-134 to 136 (/merge-only trigger per D717a-012 and workflows: write scope per D717a-015, superseding REQ-BLD-113 to 115); both listed suites pass.",
       "tests": ["tools/ci/test/merge.test.ts", "tools/repo-check/test/workflows.test.ts"]
+    },
+    {
+      "id": "F-BLD-180",
+      "title": "macOS metadata files ignored by git, npm, CI, the fixture generators and the lint, format and test commands (RFC-0008, D65ce-036)",
+      "requirements": ["REQ-BLD-180", "REQ-BLD-181", "REQ-BLD-182", "REQ-BLD-183", "REQ-BLD-185"],
+      "status": "passing",
+      "note": "The product's folder ingest is RFC-0003's (D65ce-037); the repository-tool walkers are F-BLD-184.",
+      "tests": [
+        "tools/repo-check/test/macos-metadata.test.ts",
+        "tools/repo-check/test/integration/npm-pack-metadata.test.ts",
+        "tools/repo-check/test/integration/macos-metadata-commands.test.ts",
+        "fixtures/synthetic/generators/test/macos-metadata.test.ts"
+      ]
+    },
+    {
+      "id": "F-BLD-184",
+      "title": "Repository-tool directory walkers skip macOS metadata files (RFC-0008, D65ce-036)",
+      "requirements": ["REQ-BLD-184"],
+      "status": "failing",
+      "note": "Failing until the last two walkers skip metadata files with their REQ-BLD-184 tests (target v0.1, D717a-005): tools/repo-check/src/tool-pins.ts collectYamlFiles (mission 65ce-23, after 65ce-27's Forge PR merges, Session Commander ruling 2026-12-14) and tools/repo-check/src/workflows.ts workflowFiles (mission 65ce-24). Every other walker passes the tests listed here.",
+      "tests": [
+        "tools/repo-check/test/macos-metadata.test.ts",
+        "tools/md-lint/test/macos-metadata.test.ts",
+        "tools/trace/test/macos-metadata.test.ts",
+        "tools/ci/test/macos-metadata.test.ts",
+        "tools/agent-sync/test/macos-metadata.test.ts",
+        "tools/harness-eval/test/macos-metadata.test.ts"
+      ]
     },
     {
       "id": "F-UI-001",
@@ -1290,13 +1320,14 @@
         "REQ-ING-030",
         "REQ-ING-011"
       ],
-      "status": "failing",
-      "note": "PR #124 (7ebe96d) promoted it on example tests in the four adapter suites; re-audited under D65ce-005: REQ-ING-006, 008, 011, 026 and 028 are tagged [property] (rfcs/0003-ingest-adapters.md, proved by a property-based test over generated inputs per rfcs/TEMPLATE.md) and no such test exists on main at 5e8f179, so it stays failing until those property-based tests land (v0.1).",
+      "status": "passing",
+      "note": "Mission 65ce-25-1 (D65ce-005, D65ce-027): packages/core/test/ingest-record-properties.test.ts proves the [property] requirements REQ-ING-006, 008, 011, 026 and 028 by property tests over seeded generated JSON Lines files (all four adapters) and SQLite sets (cursor-cli 1.x and 2.x, antigravity), with JSON keys that hold `.`, `[`, `]`, `\\` or nothing and pairs that once shared a raw-number path; the four adapter suites prove its [example] requirements. Defects the tests exposed and #167 or this change fixed: user tables named sqlite plus a character were dropped; a rowid table whose CREATE text says WITHOUT ROWID was read in key order; parseJsonObjectBounded gave two numbers one raw-number path (keys are now escaped).",
       "tests": [
         "packages/core/test/claude-code-adapter.test.ts",
         "packages/core/test/codex-adapter.test.ts",
         "packages/core/test/antigravity-adapter.test.ts",
-        "packages/core/test/cursor-cli-adapter.test.ts"
+        "packages/core/test/cursor-cli-adapter.test.ts",
+        "packages/core/test/ingest-record-properties.test.ts"
       ]
     },
     {
@@ -1319,9 +1350,27 @@
         "REQ-ING-020",
         "REQ-ING-036"
       ],
-      "status": "failing",
-      "note": "PR #125 (b78ec80) wired REQ-ING-016/017; 15 of 15 requirements traced to example tests in the four adapter suites, router, verify-native-blobs and cli-verify-blobs; stays failing until REQ-ING-013 gets the property-based test its [property] tag requires (sessionId and agentId) and packages/core/test/conformance/adapters.test.ts (RFC-0003 conformance runner, REQ-ING-012) lands (v0.1).",
-      "tests": ["packages/core/test/conformance/adapters.test.ts"]
+      "status": "passing",
+      "note": "Mission 65ce-25-2: the RFC-0003 conformance runner (one test per adapter over every fixture case, identities checked against the standard-library Python oracle packages/core/test/oracles/transcript_identity.py and on a renamed copy) proves REQ-ING-012; ingest-identity-properties.test.ts proves REQ-ING-013 [property] over generated sessionId and agentId multisets (ties and UTF-8 byte order included) and checks REQ-ING-032; the other 13 [example] requirements are named by tests in the listed files (PR #125, b78ec80, wired REQ-ING-016/017).",
+      "tests": [
+        "packages/core/test/conformance/adapters.test.ts",
+        "packages/core/test/ingest-identity-properties.test.ts",
+        "packages/core/test/claude-code-adapter.test.ts",
+        "packages/core/test/cursor-cli-adapter.test.ts",
+        "packages/core/test/antigravity-adapter.test.ts",
+        "packages/core/test/codex-adapter.test.ts",
+        "packages/core/test/router.test.ts",
+        "packages/core/test/verify-native-blobs.test.ts",
+        "packages/cli/test/cli-verify-blobs.test.ts",
+        "fixtures/synthetic/generators/test/integration/oracle.test.ts"
+      ]
+    },
+    {
+      "id": "F-ING-039",
+      "title": "macOS metadata files skipped at ingest (RFC-0003, D65ce-036)",
+      "requirements": ["REQ-ING-039", "REQ-ING-040"],
+      "status": "passing",
+      "tests": ["packages/core/test/router.test.ts"]
     },
     {
       "id": "F-SEC-100",
@@ -2029,7 +2078,12 @@
         "REQ-HRN-209"
       ],
       "status": "failing",
-      "tests": ["tools/harness-eval/test/integration/live-probes.test.ts", "tools/agent-hooks/test/session-context.test.ts"]
+      "tests": [
+        "tools/harness-eval/test/integration/live-probes.test.ts",
+        "tools/agent-hooks/test/session-context.test.ts",
+        "tools/harness-eval/test/stream.test.ts",
+        "tools/harness-eval/test/live.test.ts"
+      ]
     },
     {
       "id": "F-HRN-220",
@@ -2062,7 +2116,9 @@
       "tests": [
         "tools/harness-eval/test/cases.test.ts",
         "tools/harness-eval/test/integration/behavioural-eval.test.ts",
-        "tools/repo-check/test/workflows.test.ts"
+        "tools/repo-check/test/workflows.test.ts",
+        "tools/harness-eval/test/stream.test.ts",
+        "tools/harness-eval/test/live.test.ts"
       ]
     },
     {
@@ -2125,6 +2181,14 @@
       "requirements": ["REQ-PRC-018", "REQ-PRC-019", "REQ-PRC-020", "REQ-PRC-021", "REQ-PRC-022", "REQ-PRC-023", "REQ-PRC-027", "REQ-PRC-024", "REQ-PRC-025"],
       "status": "failing",
       "tests": ["tools/harness-eval/test/integration/prc-workflow.test.ts"]
+    },
+    {
+      "id": "F-PRC-080",
+      "title": "Progress entry format check (RFC-0015)",
+      "requirements": ["REQ-PRC-080", "REQ-PRC-081", "REQ-PRC-082", "REQ-PRC-083"],
+      "status": "passing",
+      "note": "D65ce-016 sets the progress-entry format and D65ce-026 enforces it: npm run check runs check:progress, and npm test runs its repository test in CI.",
+      "tests": ["tools/repo-check/test/progress.test.ts"]
     }
   ]
 }

@@ -5,8 +5,7 @@
 
 ## RFC-0000: RFC-lite process
 
-Status: Accepted | Version: unversioned | Size: 2495 chars | Open questions:
-none
+Status: Accepted | Version: v1.1 | Size: 5143 chars | Open questions: none
 
 Requirements: none
 
@@ -76,12 +75,12 @@ kept and every place it was found is recorded. Two roots answer two questions:
 
 ## RFC-0003: Ingest adapters
 
-Status: Accepted (2026-12-10, D7141-160) | Version: v1.6 | Size: 38172 chars |
+Status: Accepted (2026-12-10, D7141-160) | Version: v1.7 | Size: 40539 chars |
 Open questions: 6
 
-Requirements: REQ-ING-001 to 038; REQ-SEC-100 to 109
+Requirements: REQ-ING-001 to 040; REQ-SEC-100 to 109
 
-Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0012
+Links out: 0001, 0002, 0007, 0012 | Linked by: 0004, 0005, 0008, 0012
 
 An adapter turns one harness's files into the records of
 [RFC-0002](../../rfcs/0002-data-model-provenance-dedup.md). viewsesh v0.1 ships
@@ -216,13 +215,13 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.23 | Size: 277543 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.25 | Size: 292404 chars |
 Open questions: 10
 
-Requirements: REQ-BLD-001 to 104, 110 to 139
+Requirements: REQ-BLD-001 to 104, 110 to 139, 180 to 185, 200 to 203
 
-Links out: 0000, 0001, 0004, 0005, 0007, 0010, 0012, 0013, 0014 | Linked by:
-0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0021
+Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014 | Linked
+by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0021
 
 viewsesh is one git repository of npm workspaces (D7141-057): the core, the CLI,
 the desktop app and the repository tools, installed from one lockfile with one
@@ -447,10 +446,10 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.2 | Size: 62266 chars |
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.3 | Size: 70333 chars |
 Open questions: 3
 
-Requirements: REQ-PRC-001 to 027
+Requirements: REQ-PRC-001 to 027, 080 to 083
 
 Links out: 0000, 0004, 0005, 0007, 0008, 0014 | Linked by: 0005, 0021
 

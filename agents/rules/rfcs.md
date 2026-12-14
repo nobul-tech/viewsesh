@@ -36,6 +36,9 @@ invariants:
   - id: RFC-7
     rule: "Limit design review of any RFC to at most two rounds before acceptance or escalation (D7141-086)."
     check: unenforced
+  - id: RFC-8
+    rule: "Tag each requirement [example] or [property], and add [environment] beside that tag when its subject runs outside the test process (RFC-0000, Proof tags)."
+    check: review
 ---
 
 # RFC writing
@@ -60,3 +63,7 @@ Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
   (`D40ff-008`).
 - `RFC-7` (`unenforced`): Complete design review in at most two rounds before
   acceptance or escalation.
+- `RFC-8` (`review`): Tag each requirement `[example]` or `[property]`,
+  adding `[environment]` beside that tag when its subject runs outside the
+  test process (`rfcs/0000-rfc-process.md#Proof tags`); `features:check`
+  then holds `passing` features to those tags (`REQ-BLD-138`, `139`, `201`).
