@@ -8,6 +8,8 @@ moves to `docs/plans/completed/` when that issue closes. The scope is locked
 to the missions in flight; new work and every bug found become issues
 (D65ce-072, D65ce-075).
 
+v1.2 (2026-12-14), session 2882: move #216 to v0.0 under D2882-001.
+
 v1.1 (2026-12-14), mission 65ce-28: open work now lives in the issue queue
 (D65ce-045), so this plan cites each open item as its issue number with a
 condensed form of the issue body (D65ce-046) and keeps no open item of its
@@ -26,7 +28,7 @@ own; the file takes its issue's number (RFC-0015 REQ-PRC-100). v1.0
 | D65ce-005 | F-ING-006 re-audited, back to failing | v0.1 |
 | D65ce-006 | CLI single-file ingest stays in v0.1, specified in v0.2 | v0.1, v0.2 |
 | D65ce-007, 008 | Per-harness engineering RFCs; two-step requirement-to-harness mapping and generated matrix | v0.1 |
-| D65ce-009 | Codex supported in v0.2 | v0.2 |
+| D65ce-009 | Codex development support, retargeted by D2882-001 | v0.0 (was v0.2) |
 | D65ce-010 | REQ-UPD-009 test waits deterministically | v0.0 |
 | D65ce-011, 013 | Context budgets being hit raised by 50%; placeholder files count | v0.0 |
 | D65ce-012, 014, 015 | One standard for hidden code points: strategy B plus LRM, RLM, ALM | v0.1 |
@@ -93,6 +95,8 @@ and what blocks it.
 
 ### v0.0
 
+- [#216](https://github.com/nobul-tech/viewsesh/issues/216): evaluate
+  Codex and specify its development harness in an engineering RFC.
 - [#229](https://github.com/nobul-tech/viewsesh/issues/229): the
   `platforms` workflow failed on `main` at `14099cc` (#197): the
   `test-first` gate fails open on Windows for cross-worktree writes, and
@@ -278,8 +282,6 @@ and what blocks it.
 - [#210](https://github.com/nobul-tech/viewsesh/issues/210) and
   [#211](https://github.com/nobul-tech/viewsesh/issues/211): the
   single-file import RFCs and the Cursor Agents and IDE sessions RFC.
-- [#216](https://github.com/nobul-tech/viewsesh/issues/216): Codex as a
-  supported development harness.
 - [#243](https://github.com/nobul-tech/viewsesh/issues/243): review the
   tracker choice (Linear, Plane, GitHub Projects or a repository-native
   tool) and record the outcome as a decision (REQ-PRC-106).

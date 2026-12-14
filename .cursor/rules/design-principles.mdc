@@ -17,10 +17,8 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.47 (2026-12-14): P16 cites D65ce-075 (under the scope lock a bug becomes
-an issue, while missions still land their own passing PRs) and P2 D65ce-076
-to 079 (how the parsed output carries raw numbers and when an adapter's
-version moves); v1.46 moved to history.
+v1.48 (2026-12-14) updates P16 to include Codex as a supported development
+harness in v0.0 (D2882-001). The v1.47 entry moved to history.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -232,19 +230,20 @@ A principle changes only through a new decision that supersedes its source.
   missions in flight, new work and every bug found become issues, and each
   mission still lands its own PR passing. This repository's
   decisions and RFCs override aitools and superpowers artifacts.
-  Harness artifacts, RFCs and docs treat Claude Code, Cursor (its agent CLI
-  2.x) and Antigravity (App and `agy` CLI) as equal first-class harnesses (or
-  name a generic harness), adding Codex in v0.2 and others when a maintainer
-  uses them. Shared requirements stay in RFC-0005, 0014 and 0015, each
-  harness gets its own engineering RFC with its exact evaluation launch, and
-  a generated, checked matrix maps each artifact to each harness (D7141-019,
+  In v0.0, harness artifacts, RFCs and docs treat Claude Code, Cursor (its
+  agent CLI 2.x), Antigravity (App and `agy` CLI) and Codex as equal
+  first-class development harnesses (or name a generic harness). Add others
+  when a maintainer uses them. Shared requirements stay in RFC-0005, 0014
+  and 0015. Each harness gets its own engineering RFC with its exact
+  evaluation launch, and a generated, checked matrix maps each artifact to
+  each harness (D7141-019,
   D7141-048, D7141-073, D7141-074, D7141-092, D7141-140, D7141-151,
   D7141-157, D40ff-001, D40ff-005, D717a-003, D65ce-003, D65ce-007,
   D65ce-008, D65ce-009, D65ce-011, D65ce-013, D65ce-016, D65ce-025,
   D65ce-026, D65ce-028, D65ce-030, D65ce-031, D65ce-032, D65ce-033,
   D65ce-034, D65ce-035, D65ce-041, D65ce-045, D65ce-046, D65ce-047,
   D65ce-049, D65ce-052, D65ce-053, D65ce-054, D65ce-066, D65ce-072,
-  D65ce-075;
+  D65ce-075, D2882-001;
   [RFC-0005](rfcs/0005-agent-harness.md)).
 - **P17 Markdown is readable, concise and links instead of copying**;
   cosmetic fixes are made, never deferred, and an independent reviewer

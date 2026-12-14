@@ -14,6 +14,11 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.47 (2026-12-14): P16 cites D65ce-075 (under the scope lock a bug becomes
+an issue, while missions still land their own passing PRs) and P2 D65ce-076
+to 079 (how the parsed output carries raw numbers and when an adapter's
+version moves); v1.46 moved to history.
+
 v1.46 (2026-12-14): P4 cites D65ce-056, 058 and 059, P5 D65ce-057, P8
 D65ce-039, 042, 044, 064, 068 and 073 (`[environment]` proof, the feature
 audit, partly met requirements), P10 D65ce-056, P12 D65ce-048, 055, 063 and

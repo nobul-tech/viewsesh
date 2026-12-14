@@ -3,6 +3,18 @@
 Where work stands: each entry lists done, next and blocked. Entry order,
 format and when to add one: [docs/AGENTS.md](AGENTS.md).
 
+## 2026-12-14: session 01a2767a (Codex, 2882)
+
+- **Done:**
+  - Recorded [D2882-001](decisions.md) in the decision log and updated
+    [P16](design-principles.md#agents-and-documentation) to include Codex
+    among the supported development harnesses from v0.0.
+- **Next:**
+  - [#216](https://github.com/nobul-tech/viewsesh/issues/216) (v0.0):
+    record the Codex tool evaluation and write its engineering RFC,
+    including the evaluation launch and coverage of shared requirements.
+- **Blocked:** None.
+
 ## 2026-12-13 to 2026-12-14: session 00401494 (session commander 65ce)
 
 - **Done:**

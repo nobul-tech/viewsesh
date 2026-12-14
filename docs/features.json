@@ -14,7 +14,7 @@
       "title": "Rule and prompt generator for Claude Code, Cursor and Antigravity",
       "requirements": ["REQ-HRN-005", "REQ-HRN-006", "REQ-HRN-015", "REQ-HRN-027", "REQ-HRN-043"],
       "status": "passing",
-      "tests": ["tools/agent-sync/test/sync.test.ts"]
+      "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-sync/test/harness-scope.test.ts"]
     },
     {
       "id": "F-HRN-003",
@@ -131,7 +131,7 @@
         "REQ-HRN-289"
       ],
       "status": "passing",
-      "tests": ["tools/agent-sync/test/sync.test.ts"]
+      "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-sync/test/harness-scope.test.ts"]
     },
     {
       "id": "F-HRN-014",
