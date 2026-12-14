@@ -232,7 +232,8 @@ async function runIsolatedWorker(): Promise<void> {
     if (req.probeSql) db.prepare(req.probeSql).all();
     const verRow = db.prepare('SELECT sqlite_version() AS v').get() as { v: Str };
     emit({ t: 'meta', sqliteVersion: String(verRow.v), hardening, workerPid: process.pid });
-    const rawTables = db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as RecU[];
+    // SQLite's own tables are those whose names start `sqlite_` (any case); `_` is escaped, since LIKE reads it as any character (REQ-ING-006).
+    const rawTables = db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'").all() as RecU[];
     for (const tbl of rawTables.map((t) => ({ name: String(t.name), sql: String(t.sql ?? '') })).sort((a, b) => cmpByte(a.name, b.name))) {
       const qName = quoteIdent(tbl.name);
       const cols = (db.prepare(`PRAGMA table_info(${qName})`).all() as RecU[]).map((r) => ({ name: String(r.name), pk: Number(r.pk ?? 0) }));

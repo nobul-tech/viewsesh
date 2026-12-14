@@ -655,8 +655,10 @@ test('REQ-ING-028 property: generated values keep their type, a type-ambiguous s
     for (const t of sc.tables) {
       const dumped = sc.dump.tables.find((d) => d.name === t.name);
       assert.ok(dumped, `seed ${sc.seed}: table ${JSON.stringify(t.name)} is read`);
-      const want = expectedRows([t]).map(({ row }) => t.columns.map((c, j) => expectedCell(c, row.values[j])));
-      const got = dumped.rows.map((r) => r.cells.map((c) => ({ name: c.name, t: c.t, v: c.v })));
+      // Compared as sorted lists, so this property holds apart from row order (REQ-ING-026).
+      const asSorted = (rows: Cell[][]): string[] => rows.map((r) => JSON.stringify(r)).sort();
+      const want = asSorted(t.rows.map((row) => t.columns.map((c, j) => expectedCell(c, row.values[j]))));
+      const got = asSorted(dumped.rows.map((r) => r.cells.map((c) => ({ name: c.name, t: c.t, v: c.v }))));
       assert.deepEqual(got, want, `seed ${sc.seed} table ${JSON.stringify(t.name)}: every cell keeps its storage class and value`);
       values += want.length;
     }
