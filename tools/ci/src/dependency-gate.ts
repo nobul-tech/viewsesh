@@ -1,5 +1,5 @@
 // Dependency and toolchain pin age gate (`npm run ci:dependency-gate`):
-// RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081; RFC-0004 REQ-SEC-166; D717a-013, D717a-014, D40ff-008.
+// RFC-0008 REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190, REQ-BLD-194; RFC-0004 REQ-SEC-166, REQ-SEC-199; D717a-013, D717a-014, D40ff-008, D65ce-018.
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -51,6 +51,13 @@ const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && 
 const own = (o: Json | undefined, k: string): unknown => (o && Object.hasOwn(o, k) ? o[k] : undefined);
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined);
 const iso = (ms: number): string => new Date(ms).toISOString();
+/** Reads an approvedPackages value: a record path, or a version-scoped { record, versions, reason } object (REQ-BLD-191). */
+const approvalOf = (app: Json, name: string): { record?: string; versions?: string[] } | undefined => {
+  if (!Object.hasOwn(app, name)) return undefined;
+  const v = app[name];
+  if (!isObj(v)) return { record: str(v) };
+  return { record: str(v.record), versions: Array.isArray(v.versions) ? v.versions.filter((x): x is string => typeof x === 'string') : [] };
+};
 const parseDateMs = (raw: string | undefined): number | undefined => {
   if (!raw) return undefined;
   const ms = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T23:59:59.000Z` : raw);
@@ -335,7 +342,7 @@ async function resolveActionRelease(
   return { reason: `tag ${ordered[0]} has no published Release. Remediation: pin a published Release tag.` };
 }
 
-/** Runs the REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, and REQ-SEC-166 dependency and pin age gate. */
+/** Runs the REQ-BLD-130, REQ-BLD-131, REQ-BLD-081, REQ-BLD-190, REQ-BLD-194, REQ-SEC-166, and REQ-SEC-199 dependency and pin age gate. */
 export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): Promise<GateResult> {
   const deps: FetchDeps = { fetch: rawDeps?.fetch ?? globalThis.fetch, sleep: rawDeps?.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))) };
   const [env, prBody, nowMs] = [opts.env ?? process.env, opts.prBody ?? '', (rawDeps?.now ?? (() => new Date()))().getTime()];
@@ -358,8 +365,8 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
 
   const basePins = readJsonAt(opts.repo, mergeBase, '.github/tool-pins.json', env) ?? {};
   const headPins = readJsonAt(opts.repo, opts.head, '.github/tool-pins.json', env) ?? {};
-  const baseApp = isObj(basePins.approvedPackages) ? (basePins.approvedPackages as Record<string, string>) : {};
-  const headApp = isObj(headPins.approvedPackages) ? (headPins.approvedPackages as Record<string, string>) : {};
+  const baseApp: Json = isObj(basePins.approvedPackages) ? basePins.approvedPackages : {};
+  const headApp: Json = isObj(headPins.approvedPackages) ? headPins.approvedPackages : {};
   const get = (url: string): Promise<HttpResp> => fetchJson(url, undefined, deps, ghToken);
 
   try {
@@ -376,7 +383,8 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
         checkedNpm += 1;
         const { name, version: ver } = entry;
         const prev = prevEntry?.version ?? baseLock.byName.get(name)?.[0];
-        const [isDirect, recPath] = [headLock.directs.has(name), Object.hasOwn(headApp, name) ? str(headApp[name]) : undefined];
+        const approval = approvalOf(headApp, name);
+        const [isDirect, recPath, scopedVers] = [headLock.directs.has(name), approval?.record, approval?.versions];
         if (!ver || !EXACT_VER.test(ver)) {
           add(`${name}@${String(ver)} (${lockPath}): missing or non-exact lockfile version. Remediation: pin exact SemVer.`);
           continue;
@@ -396,6 +404,14 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
         const elig = (pubMs as number) + AGE_MS;
         if (nowMs >= elig) continue;
         const rem = `wait until ${iso(elig)}, run \`npm install ${name}@${ver} --min-release-age-exclude=${name}\`, override transitive, add /tool-eval + approvedPackages, or open RFI`;
+        if (scopedVers) {
+          // REQ-BLD-190 (D65ce-018): a version-scoped entry approves exactly the versions it lists, D7141-070 included.
+          if (!scopedVers.includes(ver))
+            add(
+              `${name}@${ver}: published ${iso(pubMs as number)}, eligible ${iso(elig)}; version-scoped approvedPackages entry approves only ${scopedVers.join(', ') || 'no versions'} (REQ-BLD-190, D65ce-018). Remediation: wait until ${iso(elig)}, pin a listed version, or list ${ver} in the entry under a decision ID.`,
+            );
+          continue;
+        }
         if (!isDirect && !recPath) {
           add(
             `${name}@${ver}: published ${iso(pubMs as number)}, eligible ${iso(elig)}; unapproved <30d transitive rejected in v0.0 (D717a-014). Remediation: ${rem}.`,
@@ -541,7 +557,7 @@ export async function runDependencyGate(opts: GateOptions, rawDeps?: GateDeps): 
       if (baseUses.has(key) || seen.has(key)) continue;
       seen.add(key);
       checkedPins += 1;
-      const rec = Object.hasOwn(headApp, u.ownerRepo) ? str(headApp[u.ownerRepo]) : undefined;
+      const rec = approvalOf(headApp, u.ownerRepo)?.record;
       if (!rec && fail(`${u.ownerRepo}@${u.sha}: Action missing from .github/tool-pins.json approvedPackages. Remediation: add /tool-eval + tool-pins.json.`))
         continue;
       checkPlatforms(opts.repo, opts.head, env, `${u.ownerRepo}@${u.sha}`, rec, add);
