@@ -548,3 +548,74 @@ test('REQ-BLD-137 scanTestFile gives kind property for a name whose text after i
     expected,
   );
 });
+
+// REQ-BLD-200 inputs: the REQ-BLD-137 leads with an environment tail, and tails that only look like one.
+const ENVIRONMENT_TAIL = 'environment: runs where the code really runs';
+const NOT_ENVIRONMENT_TAILS = [
+  'environment without a colon',
+  'checks the environment: later in the name',
+  'environments: plural is not the marker',
+  'environmental: a longer word is not the marker',
+  'example case, environment: mentioned later',
+];
+
+type EnvironmentCase = { name: string; ids: readonly string[]; kind: 'property' | 'example' | 'environment' };
+
+function generateEnvironmentCases(): EnvironmentCase[] {
+  const cases: EnvironmentCase[] = [];
+  for (const ids of PROOF_ID_SETS) {
+    const joiners = ids.length === 1 ? [' '] : PROOF_ID_JOINERS;
+    for (const joiner of joiners) {
+      for (const after of PROOF_AFTER_IDS) {
+        const lead = ids.join(joiner) + after;
+        cases.push({ name: lead + ENVIRONMENT_TAIL, ids, kind: 'environment' });
+        cases.push({ name: lead + PROPERTY_TAIL, ids, kind: 'property' });
+        for (const tail of NOT_ENVIRONMENT_TAILS) cases.push({ name: lead + tail, ids, kind: 'example' });
+      }
+    }
+  }
+  return cases;
+}
+
+test('REQ-BLD-200 scanTestFile gives kind environment for a name whose text after its leading IDs and any spaces, commas or colons begins environment:, keeps property and example for the rest, and leaves docs/traceability.md unchanged', (t) => {
+  // docs/traceability.md is the same whether the tests are environment or example tests.
+  const rows: ReadonlyArray<[string, string]> = [
+    ['REQ-TST-001', 'The job shall run where it runs.'],
+    ['REQ-TST-002', 'The hook shall run where it runs.'],
+    ['REQ-TST-003', 'The binary shall run where it runs.'],
+  ];
+  const repoWithNames = (names: readonly string[]): string =>
+    makeRepo(t, {
+      rfcs: { '0001-sample.md': makeRfc('0001', 'Sample', 'Accepted', rows) },
+      files: {
+        'tools/sample/package.json': '{"name":"@test/sample","private":true}\n',
+        'tools/sample/test/a.test.ts': names.map((n) => `test('${n}', () => {});`).join('\n') + '\n',
+      },
+    });
+  const environmentRoot = repoWithNames(['REQ-TST-001 environment: runs under launchd', 'REQ-TST-002, REQ-TST-003: environment: runs as the real binary']);
+  const exampleRoot = repoWithNames(['REQ-TST-001 example one', 'REQ-TST-002, REQ-TST-003: example two']);
+  const environmentRun = runTrace({ root: environmentRoot });
+  const exampleRun = runTrace({ root: exampleRoot });
+  assert.strictEqual(environmentRun.exitCode, 0, environmentRun.stderr);
+  assert.strictEqual(exampleRun.exitCode, 0, exampleRun.stderr);
+  assert.strictEqual(
+    fs.readFileSync(path.join(environmentRoot, 'docs', 'traceability.md'), 'utf8'),
+    fs.readFileSync(path.join(exampleRoot, 'docs', 'traceability.md'), 'utf8'),
+    'reading the environment kind must leave docs/traceability.md unchanged',
+  );
+
+  // scanTestFile reads the kind from each generated name, for test, it and describe and every quote style.
+  const cases = generateEnvironmentCases();
+  const callees = ['test', 'it', 'describe'];
+  const quotes = ["'", '"', '`'];
+  const src =
+    cases.map((c, i) => `${callees[i % callees.length]}(${quotes[i % quotes.length]}${c.name}${quotes[i % quotes.length]}, () => {});`).join('\n') + '\n';
+  const expected = cases.flatMap((c, i) => c.ids.map((id) => ({ id, line: i + 1, kind: c.kind })));
+  assert.ok(['environment', 'property', 'example'].every((k) => expected.some((e) => e.kind === k)));
+
+  const matches = scanTestFile(src, 'tools/sample/test/generated.test.ts');
+  assert.deepStrictEqual(
+    matches.map((m) => ({ id: m.id, line: m.line, kind: (m as TestIdMatch & { kind?: string }).kind })),
+    expected,
+  );
+});

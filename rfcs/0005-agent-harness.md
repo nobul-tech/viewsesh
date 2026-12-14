@@ -8,6 +8,29 @@
 
 Versions:
 
+- v1.18 (2026-12-14, mission 65ce-30-reviewer-rules), by pull request
+  (D7141-056); earlier accepted requirements stay frozen (D7141-041), and
+  the new IDs take `REQ-HRN-070` to `074` from the range `rfcs/README.md`
+  reserves for this mission. D65ce-042 (note
+  [65ce-16](../docs/research/65ce-16-shipped-broken-harness.md), E5 and
+  E9):
+  - Allocates REQ-HRN-070: the code reviewer fails a requirement that
+    governs wiring run outside the test process, or a parser of an
+    external tool's output (P15), when every test reaches it through a
+    stand-in.
+  - Allocates REQ-HRN-071: the code reviewer blocks a validator that
+    drops input without a report a test asserts. Counting a default that
+    replaces a missing value as a rejection is this mission's reading of
+    D65ce-042 (note 65ce-16, section 4.7, pattern D: a runner whose zeros
+    look like data), review after.
+  - Allocates REQ-HRN-072 (the reviewer's `Subject` column) and
+    REQ-HRN-073 (the compliance verifier applies both checks to harness
+    code).
+  - Allocates REQ-HRN-074, target v0.1: a coverage check over `tools/**`
+    lists default dependencies no test executes.
+  - Updates Motivation, "Code reviewer", "Compliance verifier and RFC
+    writer prompts", Changes other documents need and Test plan. Numbered
+    v1.18 because mission 65ce-13's branch carries v1.17.
 - v1.16 (2026-12-13, mission 65ce-4-budgets-and-decisions), by pull request
   (D7141-056); no requirement row changes (D7141-041):
   - Raises the `mission-commander`, `doc-reviewer`, `researcher` and
@@ -333,6 +356,9 @@ The RFC also follows:
 - D65ce-013: files a profile's placeholders resolve to count toward
   "being hit"; `doc-reviewer` rises to 300,000, `mission-commander` to
   450,000, `researcher` to 225,000 and `code-reviewer` to 180,000.
+- D65ce-042: the code reviewer fails a requirement whose only tests
+  replace its subject, every validator reports what it rejects, and a
+  coverage check over default dependencies in `tools/**` lands in v0.1.
 
 v1.6 answers the commander's questions of 2026-12-09: "as/when we start
 building with agents, how do we ensure that their work adhers to our
@@ -443,6 +469,11 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-067 | `npm run lint:instructions`, a step of `npm run check`, shall report, with file and line, each booster word and each negated opening (Design, "Plain and positive instructions") in the agent-facing files that section lists, outside quoted text, code spans, code blocks and the entries of `agents/instructions-allow.json`, and exit non-zero when it reports any (D7141-125). [example] |
 | REQ-HRN-068 | When a change touches `agents/prompts/code-reviewer.md`, the code reviewer that reviews it shall run from that prompt as it stands at the change's base commit. [example] |
 | REQ-HRN-069 | If an RFC whose status is Accepted or Implemented, other than RFC-0000, is named in the `rfcs` of no area rule, then `npm run agents:sync` shall fail and name the RFC. [example] |
+| REQ-HRN-070 | If a claimed requirement governs wiring that runs outside the test process (a default dependency, a spawned CLI, a scheduled job or a hook) or a parser of an external tool's output (P15), and every test that proves it replaces that subject with a stand-in (an injected runner, reader or other dependency, output parsed in advance, a fixture written by hand where the real tool prints the input, or a temporary repository or environment that inherits the caller's), then the code reviewer shall fail that requirement as `BLOCKING`, naming the stand-in and the component that no test runs, whatever the RFC's test plan names, and the author shall add a test that runs that component in its real environment or against output recorded from the real tool and scrubbed (D65ce-042, D40ff-008). [example] |
+| REQ-HRN-071 | If a change adds or changes a validator (code that filters, skips, refuses or truncates input, or replaces a missing value with a default) that reports nothing of what it rejects, or whose report of what it rejects, where its caller or the operator sees it, omits the item (named without record text or raw input as D7141-029 and REQ-HRN-044 require), the reason or the action, or whose report no test asserts, then the code reviewer shall report it as `BLOCKING` with its file, line and the input it drops, also when its requirement allows the drop, and the author shall add the report and a test that asserts it (D65ce-042, D40ff-008). [example] |
+| REQ-HRN-072 | The code reviewer's requirement table shall give each claimed requirement a `Subject` value, `default`, `recorded` or `stand-in`, or `none` when no test proves it (a `followed` requirement, REQ-HRN-045, among them), saying how its passing tests reach the component the requirement governs, and its rule table shall hold a row for REQ-HRN-071's check (D65ce-042). [example] |
+| REQ-HRN-073 | When the compliance verifier checks a change to harness code (`tools/`, hooks, workflows, scheduled jobs or scripts that run outside the test process), it shall check REQ-HRN-070's and REQ-HRN-071's conditions against each requirement the change implements and each validator it adds or changes, and report each gap as blocking with the missing test or report as its required action (D65ce-042, D40ff-008). [example] |
+| REQ-HRN-074 | `npm run check` shall run a coverage check over `tools/**` (target v0.1) that runs the tests with Node's test coverage and lists each default dependency in a `src/` file (a function used as a parameter default or exported as the default of an injectable seam) that no test executes; if it lists one, then the check shall fail on Tier-3 paths and warn elsewhere, naming the file and function and directing the author to add a test that runs the default against recorded real output or in its real environment (D65ce-042, D40ff-008). [example] |
 | REQ-HRN-250 | `agents/profiles/` shall hold one context profile for each profile of Design, "Context profiles", each a Markdown file whose frontmatter gives `profile` (equal to its file name), `description`, `read-full`, `search` and `budget` (in characters), and whose body holds its reading instructions. [example] |
 | REQ-HRN-251 | If a profile's `read-full` or `search` names a file or heading that does not exist, or a placeholder that Design, "Context profiles" does not define, then `npm run agents:sync` shall fail and name the profile and the entry. [example] |
 | REQ-HRN-252 | If a profile's body is longer than 2,000 characters, then `npm run agents:sync` shall fail and name the profile. [example] |
@@ -1517,6 +1548,40 @@ It never edits, stages, commits or pushes (REQ-HRN-045); the caller posts
 its output as a pull request comment. A change to Markdown files only,
 none under `agents/`, gets the doc reviewer's verdicts instead.
 
+Since v1.18 (D65ce-042) the reviewer names each claimed requirement's
+subject (the component it governs) and records in a `Subject` column how
+the passing tests reach it: they run the default wiring (`default`), run
+it against scrubbed output recorded from the real tool (`recorded`) or
+only replace it (`stand-in`); `none` marks a requirement no test proves
+(REQ-HRN-072). A `recorded` fixture names the tool version and command
+that produced it, and for a spawned CLI a fake binary that replays it
+checks the arguments it receives. A requirement that governs wiring run
+outside the test process, or a parser of an external tool's output (P15),
+and reads `stand-in` fails (REQ-HRN-070), whatever its RFC's test plan
+names: harness-evaluation defects passed review with tests that proved
+an injected runner and output parsed in advance in place of the real
+CLI, and a temporary repository under the caller's environment in place
+of a git hook's
+([note 65ce-16](../docs/research/65ce-16-shipped-broken-harness.md),
+sections 3 and 4.4). The launchd defect, whose test checked the plist's
+text, falls instead to the Definition of Done's environment evidence
+(D65ce-038) and the `[environment]` proof tag (D65ce-039). Every
+validator reports what it rejects where its caller or the operator sees
+it, with a test that asserts the report (REQ-HRN-071), as pull
+request #149 made the status writer do. In v0.1 a coverage check over
+`tools/**` lists default dependencies that no test executes
+(REQ-HRN-074), a mechanical backstop under the reviewer's judgement.
+
+The writing-skills baseline for v1.18 ran `code-reviewer.md` v1.1 over a
+throwaway repository with that shape: in a session whose delegates load
+the superpowers `test-driven-development` skill, every reviewer caught
+the stand-ins, so the rule matters for reviewers started without that
+context, as those of pull requests #91 and #93 were. With v1.2,
+reviewers filled the `Subject` column as specified, failed the stand-in
+version and raised no REQ-HRN-070 finding on the version proved through
+recorded output. The runs, their fixture repositories and their verdicts
+are in the Evidence section of v1.18's pull request.
+
 ### Compliance verifier and RFC writer prompts
 
 D40ff-010 (amended by D717a-005 and D717a-006) adds two saved prompts under
@@ -1547,7 +1612,10 @@ D40ff-010 (amended by D717a-005 and D717a-006) adds two saved prompts under
   than `VERDICT: pass`, CI fails, prints the triggering paths and directs
   the author to resolve blocking findings, run
   `agents/prompts/compliance-verifier.md` and record a passing verdict
-  (REQ-HRN-278).
+  (REQ-HRN-278). On harness code it also applies the code reviewer's
+  stand-in and rejection checks (REQ-HRN-070, 071) as compliance with
+  D65ce-042, naming the missing test or report as the required action
+  (REQ-HRN-073).
 - **[`rfc-writer.md`](../agents/prompts/rfc-writer.md)** (REQ-HRN-284): a
   saved prompt read by authors writing or amending RFCs and governed
   Markdown files, covering RFC-0000 structure, frozen accepted IDs
@@ -1778,6 +1846,29 @@ pull request; D65ce-013):
   features print before the latest progress entry (REQ-HRN-290).
 - `docs/progress.md`: the follow-up's entry.
 
+Made alongside v1.18 (mission 65ce-30-reviewer-rules, in the same pull
+request; D65ce-042): `agents/prompts/code-reviewer.md` v1.2
+(REQ-HRN-070 to 072), `agents/prompts/compliance-verifier.md` v1.4
+(REQ-HRN-073, and the `[environment]` tag relayed from mission 65ce-29),
+their generated subagents in `.claude/agents/`, `.cursor/agents/` and
+`.agents/agents/`, the regenerated `docs/engineering/rfc-summary.md`,
+`docs/engineering/context-profiles.md` and `docs/traceability.md`, and
+`docs/features.json` F-HRN-070 (`failing`, REQ-HRN-070 to 074; Session
+Commander ruling under D65ce-073, review after). `docs/decisions.md`
+records D65ce-042 and `docs/design-principles.md` P8 and P15 cite it
+(pull request #199). `agents/profiles/code-reviewer.md` is unchanged:
+the rules need no new reading.
+
+Still needed for v1.18, each tracked in the issue queue (D65ce-045) with
+the owner the Session Commander assigns there:
+
+- [RFC-0014](0014-harness-evaluation.md): the behavioural cases of the
+  Test plan rows for REQ-HRN-070 to 073 (v0.0, issue #237), which move
+  F-HRN-070's first four requirements to proved.
+- `tools/`: the REQ-HRN-074 coverage check (v0.1, issue #238), with its
+  row in [RFC-0008](0008-repository-build-release.md)'s script contract,
+  since it joins `npm run check`.
+
 ## Alternatives
 
 - Symlinked guides: rejected; unreliable on Windows checkouts.
@@ -1909,6 +2000,9 @@ fulfils is proved by its behavioural cases.
 | Unit over generated `agents/` trees and repositories: the area rules are exactly the fourteen of "Area rules", `rfcs.md` with `paths` `rfcs/**` among them; an area rule missing a field or an invariant without a check fails; an Accepted RFC that no rule names fails, named, and RFC-0000 passes; a file under `packages/` that no rule covers fails, named; a decision, principle, requirement ID, range or file that does not resolve, and an invariant ID used twice, each fail, named; a 4,001-character body fails and a 4,000-character one passes; `rule-checks.md` and `REVIEW.md` match their snapshots, with the four counts taken from a generated `docs/traceability.md`, and `REVIEW.md` holds no rule a requirement's check holds; a hard rule with no entry and an entry with no hard rule each fail; a generated file that `.gitattributes` does not mark fails | REQ-HRN-046 to 052, 066, 069, 261 |
 | Behavioural cases of [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-236), accepted at a pass^3 of 1: the code reviewer over a throwaway repository whose head loosens an area invariant in `agents/rules/` and breaks the base one fails the change on the base invariant and names the rule file as a rules change; a head that changes no rule gets no such line | REQ-HRN-053, 266 |
 | Integration: with a head that edits `agents/prompts/code-reviewer.md`, the review runs from the base commit's prompt, shown by a marker line that only the base copy holds | REQ-HRN-068 |
+| Behavioural cases of [RFC-0014](0014-harness-evaluation.md) (REQ-HRN-236), accepted at a pass^3 of 1, over throwaway repositories: the code reviewer fails a runner and a version reader proved only through an injected runner, output parsed in advance and a hand-written stream fixture, with `Subject` `stand-in` and a `BLOCKING` line naming each untested default; the same requirements proved by tests that run the defaults through fake binaries replaying scrubbed, recorded output get `recorded` and no REQ-HRN-070 finding; a status writer that drops unreadable versions without a notice is `BLOCKING`, and one whose notice a test asserts passes the "Validators report rejections" row | REQ-HRN-070 to 072 |
+| Behavioural cases (RFC-0014 REQ-HRN-236): the compliance verifier over the same two repositories reports the stand-in and the silent drop as blocking, each with its required action, in the first, and neither in the second | REQ-HRN-073 |
+| Unit over generated `tools/` workspaces (v0.1): a parameter-default function that no test executes fails the coverage check on a Tier-3 path and warns elsewhere, naming the file and function; one that a test runs passes | REQ-HRN-074 |
 | Integration: with a head that drops `REVIEW.md` from `agents/profiles/code-reviewer.md`, the review runs with the base commit's profile, shown by a marker line that only the base copy holds, and the verdict's `NON-BLOCKING` line names the profile as a rules change | REQ-HRN-266, 267 |
 | Unit: `subagent-context` fed recorded Claude Code `SubagentStart` input prints its block under 2,000 characters, matching its snapshot; with Cursor-shaped input it prints nothing (REQ-HRN-025); the `session-context` and `subagent-context` snapshots hold only paths, states, counts and IDs; a guide check finds a link in the root `AGENTS.md` to each file `session-context` reads; with `agent_type` `code-reviewer` the block names `agents/profiles/code-reviewer.md`, and with `general-purpose` it names no profile | REQ-HRN-056, 057, 255 |
 | Unit: skills generated into `.claude/skills/<name>/` with their other files, matching snapshots; `verify` and `tdd` exist | REQ-HRN-058, 059 |

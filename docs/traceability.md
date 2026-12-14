@@ -14,17 +14,17 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 81 | 12 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 98 | 81 | 17 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 125 | 87 | 38 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 129 | 89 | 40 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 33 | 2 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 142 | 204 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 38 | 14 |
-| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 31 | 14 | 17 |
+| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 40 | 14 | 26 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
 
 ## Tested requirements
@@ -118,6 +118,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-183 | 0008 | `fixtures/synthetic/generators/test/macos-metadata.test.ts` |
 | REQ-BLD-184 | 0008 | `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/macos-metadata.test.ts`, `tools/trace/test/macos-metadata.test.ts` |
 | REQ-BLD-185 | 0008 | `tools/repo-check/test/integration/macos-metadata-commands.test.ts` |
+| REQ-BLD-200 | 0008 | `tools/features/test/features-check.test.ts`, `tools/trace/test/trace.test.ts` |
+| REQ-BLD-201 | 0008 | `tools/features/test/features-check.test.ts` |
 | REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-004 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-005 | 0001 | `packages/cli/test/cli.test.ts` |
@@ -931,6 +933,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-125 | 0008 |
 | REQ-BLD-126 | 0008 |
 | REQ-BLD-127 | 0008 |
+| REQ-BLD-202 | 0008 |
+| REQ-BLD-203 | 0008 |
 | REQ-CLI-001 | 0001 |
 | REQ-CLI-008 | 0001 |
 | REQ-CLI-026 | 0001 |
@@ -976,6 +980,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-060 | 0005 |
 | REQ-HRN-065 | 0005 |
 | REQ-HRN-068 | 0005 |
+| REQ-HRN-070 | 0005 |
+| REQ-HRN-071 | 0005 |
+| REQ-HRN-072 | 0005 |
+| REQ-HRN-073 | 0005 |
+| REQ-HRN-074 | 0005 |
 | REQ-HRN-200 | 0014 |
 | REQ-HRN-201 | 0014 |
 | REQ-HRN-202 | 0014 |
@@ -1010,12 +1019,21 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-018 | 0015 |
 | REQ-PRC-019 | 0015 |
 | REQ-PRC-020 | 0015 |
-| REQ-PRC-021 | 0015 |
-| REQ-PRC-022 | 0015 |
 | REQ-PRC-023 | 0015 |
 | REQ-PRC-024 | 0015 |
 | REQ-PRC-025 | 0015 |
-| REQ-PRC-027 | 0015 |
+| REQ-PRC-095 | 0015 |
+| REQ-PRC-096 | 0015 |
+| REQ-PRC-097 | 0015 |
+| REQ-PRC-098 | 0015 |
+| REQ-PRC-099 | 0015 |
+| REQ-PRC-100 | 0015 |
+| REQ-PRC-101 | 0015 |
+| REQ-PRC-102 | 0015 |
+| REQ-PRC-103 | 0015 |
+| REQ-PRC-104 | 0015 |
+| REQ-PRC-105 | 0015 |
+| REQ-PRC-106 | 0015 |
 | REQ-PRV-003 | 0002 |
 | REQ-PRV-004 | 0002 |
 | REQ-PRV-005 | 0002 |
