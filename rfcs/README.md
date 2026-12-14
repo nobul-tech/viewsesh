@@ -21,6 +21,7 @@ Template: [TEMPLATE.md](TEMPLATE.md).
 | [0013](0013-application-files-and-logging.md) | Application files and logging | Accepted |
 | [0014](0014-harness-evaluation.md) | Harness evaluation | Accepted |
 | [0015](0015-agentic-development.md) | Agentic development process | Accepted |
+| [0021](0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed |
 
 ## Requirement ID ranges
 
