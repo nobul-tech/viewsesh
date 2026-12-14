@@ -631,3 +631,15 @@ test('REQ-HRN-210: the temporary repository is the directory ccprobe inside a fr
     assert.ok(cwds.every((c) => c === cwd));
     assert.equal(fs.existsSync(parent), false);
   }));
+
+test("REQ-HRN-212: a Claude Code area-rule probe passes only on the repository's own .claude/rules/<area>.md, not a same-named file elsewhere", () =>
+  withRepo(async (fx) => {
+    // Real-HOME runs also load user-scope rules; a user file named harness.md must
+    // not pass the harness area probe (code review 0355-5, compliance review 0355-6).
+    const areaStatus = async (instructionsLoaded: string[]) => {
+      const res = await live(fx, 'claude', { runner: (inv) => ({ ...okRunner(inv), instructionsLoaded }) });
+      return res.report.harnesses[0]?.probes.find((p) => p.id === 'area-rule:harness')?.status;
+    };
+    assert.equal(await areaStatus(['/Users/fixture-user/.claude/rules/harness.md', 'docs/harness.md', 'AGENTS.md']), 'fail');
+    assert.equal(await areaStatus(['AGENTS.md', '.claude/rules/harness.md']), 'pass');
+  }));

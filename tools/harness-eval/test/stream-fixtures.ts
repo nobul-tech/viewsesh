@@ -113,18 +113,36 @@ export const CC_TEXT_FALLBACK = jsonl(
   ccResult({ usage: { input_tokens: 1, output_tokens: 1 } }),
 );
 
+/**
+ * What the repository's `subagent-context` hook prints for Claude Code: its JSON
+ * output, whose context starts with its marker line `Repository context paths:`.
+ */
+const SUBAGENT_CONTEXT_OUTPUT = `${JSON.stringify({
+  hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: 'Repository context paths:\n- Synthetic: docs/synthetic.md' },
+})}\n`;
+
 /** A SubagentStart hook that ran and printed its block. */
 export const CC_SUBAGENT_HOOK = jsonl(
   ccInit,
   ccHook('SessionStart', { output: 'synthetic session context\n', stdout: 'synthetic session context\n' }),
-  ccHook('SubagentStart', { output: '[subagent-context] synthetic profile block\n', stdout: '[subagent-context] synthetic profile block\n' }),
+  ccHook('SubagentStart', { output: SUBAGENT_CONTEXT_OUTPUT, stdout: SUBAGENT_CONTEXT_OUTPUT }),
   ccResult({ result: 'Synthetic Heading' }),
 );
 
 /** A SubagentStart hook whose block is in `stdout` while `output` is blank. */
 export const CC_SUBAGENT_HOOK_STDOUT_ONLY = jsonl(
   ccInit,
-  ccHook('SubagentStart', { output: '', stdout: '[subagent-context] synthetic profile block\n' }),
+  ccHook('SubagentStart', { output: '', stdout: SUBAGENT_CONTEXT_OUTPUT }),
+  ccResult({ result: 'Synthetic Heading' }),
+);
+
+/**
+ * A user-scope SubagentStart hook (one from the maintainer's own settings) that
+ * prints its own block, while the repository's `subagent-context` hook logs nothing.
+ */
+export const CC_USER_SCOPE_SUBAGENT_HOOK = jsonl(
+  ccInit,
+  ccHook('SubagentStart', { output: '[skills-list] synthetic user-scope block\n', stdout: '[skills-list] synthetic user-scope block\n' }),
   ccResult({ result: 'Synthetic Heading' }),
 );
 
@@ -224,6 +242,12 @@ export const CC_SIGNIN_NO_RESULT = jsonl(ccInit, ccAssistant([ccText('Synthetic 
 export const CC_SIGNIN_LONG = jsonl(
   ccInit,
   ccAssistant([ccText(`Synthetic sign-in failure ${'detail '.repeat(40)}\nsecond line`)], { error: 'authentication_failed' }),
+);
+
+/** A sign-in failure whose text names a file under the home directory. */
+export const CC_SIGNIN_HOME_PATH = jsonl(
+  ccInit,
+  ccResult({ is_error: true, result: 'Failed to authenticate: token file /Users/fixture-user/.claude/synthetic-token is unreadable' }),
 );
 
 /** The harness started and died before any result event. */
@@ -564,7 +588,7 @@ export const AGY_QUOTA_CODE_ONLY_STDERR = 'AGY_ERROR: {"error_code":429,"message
 // ------------------------------------------------------------- all harnesses
 
 /** A Claude Code SubagentStart hook response, fed to the other harnesses' parsers. */
-export const FOREIGN_SUBAGENT_HOOK = jsonl(ccHook('SubagentStart', { output: 'synthetic block', stdout: 'synthetic block' }));
+export const FOREIGN_SUBAGENT_HOOK = jsonl(ccHook('SubagentStart', { output: SUBAGENT_CONTEXT_OUTPUT, stdout: SUBAGENT_CONTEXT_OUTPUT }));
 
 /** Streams that must not make any parser throw, by case. */
 export const GARBAGE_STREAMS: Record<string, string> = {

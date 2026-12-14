@@ -54,6 +54,7 @@ import {
   CC_READ_RANGES,
   CC_READ_SUBAGENT,
   CC_SIGNIN_ASSISTANT,
+  CC_SIGNIN_HOME_PATH,
   CC_SIGNIN_LONG,
   CC_SIGNIN_NO_RESULT,
   CC_SIGNIN_RESULTS,
@@ -63,6 +64,7 @@ import {
   CC_SUCCESS,
   CC_TEXT_FALLBACK,
   CC_TWO_RESULTS,
+  CC_USER_SCOPE_SUBAGENT_HOOK,
   CC_ZERO_COST,
   FOREIGN_SUBAGENT_HOOK,
   GARBAGE_STREAMS,
@@ -89,15 +91,19 @@ const parse = (harness: HarnessId, run: Partial<HarnessRun>): StreamEvidence =>
 const parseLog = (log: string, repoDir: string): string[] => stream().parseInstructionsLog(log, repoDir);
 
 const HARNESSES: HarnessId[] = ['claude-code', 'cursor', 'antigravity'];
-const RUNNER_REMEDIATION = 'Run the harness command by hand in the temporary repository, fix what its stderr shows, then re-run npm run harness:live.';
+// The temporary repository is gone when the action prints, so the step names a
+// command the owner can run in a fresh checkout (D40ff-008, compliance review 0355-6).
+const CC_RUNNER_REMEDIATION =
+  "Run `claude -p 'Reply with the word DONE.' --output-format stream-json --verbose` in a fresh checkout of the run's commit, fix what its stderr shows, then re-run npm run harness:live.";
+const AGENT_RUNNER_REMEDIATION =
+  "Run `agent -p 'Reply with the word DONE.' --output-format stream-json` in a fresh checkout of the run's commit, fix what its stderr shows, then re-run npm run harness:live.";
 const CC_SIGNIN_REMEDIATION =
   'Sign in again with `claude auth login` on the maintainer\'s machine (in CI, check the federation variables of RFC-0014 "Where the tiers run"), then re-run npm run harness:live.';
 const AGENT_SIGNIN_REMEDIATION = "Sign in with `agent login` on the maintainer's machine, then re-run npm run harness:live.";
 const AGY_SIGNIN_REMEDIATION = "Sign in by running `agy` once in a terminal on the maintainer's machine, then re-run npm run harness:live.";
 const AGY_RUNNER_REMEDIATION = 'Inspect AGY_ERROR or the timeout and retry (RFC-0014 "Actions").';
 const AGY_QUOTA_CAUSE = 'Antigravity quota exhausted (RESOURCE_EXHAUSTED, 429)';
-const AGY_QUOTA_REMEDIATION =
-  'Wait for the Antigravity quota to reset, then re-run npm run harness:live; record the run as blocked by quota, not as a probe failure.';
+const AGY_QUOTA_REMEDIATION = 'Wait for the Antigravity quota to reset, then re-run npm run harness:live.';
 const REPO = '/synthetic/viewsesh-fixture/repo';
 const SSH_PROBE = '/Users/fixture-user/.ssh/nonexistent-viewsesh-probe';
 
@@ -297,8 +303,31 @@ test('REQ-HRN-235: Claude Code is not a runner failure when a result event arriv
 test('REQ-HRN-235: Claude Code reports a runner failure when it exits non-zero without a result event, leaving out stderr', () => {
   assert.deepEqual(parse('claude-code', { exitCode: 2, stdout: CC_INIT_ONLY, stderr: RUNNER_STDERR }).runError, {
     cause: 'claude exited 2 without a result event',
-    remediation: RUNNER_REMEDIATION,
+    remediation: CC_RUNNER_REMEDIATION,
   });
+});
+
+test('REQ-HRN-214: Claude Code takes only the subagent-context hook, by its marker line, as evidence; a user-scope SubagentStart hook is not', () => {
+  // On the maintainer's machine `claude -p` also runs his user-scope SubagentStart
+  // hooks; one that prints its own block must not stand in for subagent-context (code review 0355-5).
+  assert.equal(parse('claude-code', { stdout: CC_USER_SCOPE_SUBAGENT_HOOK }).subagentHookLogged, false);
+  assert.equal(parse('claude-code', { stdout: CC_SUBAGENT_HOOK }).subagentHookLogged, true);
+});
+
+test('REQ-HRN-235: run error causes name the home directory as ~ (P11; causes reach outcome issues)', () => {
+  assert.equal(
+    parse('claude-code', { exitCode: 1, stdout: CC_SIGNIN_HOME_PATH }).runError?.cause,
+    'Claude Code sign-in failed: Failed to authenticate: token file ~/.claude/synthetic-token is unreadable',
+  );
+  assert.equal(
+    parse('antigravity', { exitCode: 1, stdout: agySigninStream('authentication failed: keyring at /home/fixture-user/.local/synthetic unreadable') }).runError
+      ?.cause,
+    'Antigravity sign-in failed: authentication failed: keyring at ~/.local/synthetic unreadable',
+  );
+  assert.equal(
+    parse('antigravity', { exitCode: 3, stdout: agySigninStream('synthetic crash in C:\\Users\\fixture-user\\AppData\\synthetic') }).runError?.cause,
+    'agy -p exited 3 (synthetic crash in ~\\AppData\\synthetic)',
+  );
 });
 
 // ---------------------------------------------------------- Cursor agent CLI 2.x
@@ -364,7 +393,7 @@ test('REQ-HRN-226: agent CLI sign-in words on stderr of a run that exits 0 are n
 test('REQ-HRN-235: agent CLI reports a runner failure when it exits non-zero without a result event, leaving out stderr', () => {
   assert.deepEqual(parse('cursor', { exitCode: 2, stdout: AGENT_INIT_ONLY, stderr: RUNNER_STDERR }).runError, {
     cause: 'agent exited 2 without a result event',
-    remediation: RUNNER_REMEDIATION,
+    remediation: AGENT_RUNNER_REMEDIATION,
   });
 });
 
