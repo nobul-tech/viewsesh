@@ -4,12 +4,28 @@
 - Created: 2026-12-08
 - Authors: session commander 7141 (Claude Code), for the maintainer; v1.4 by
   mission 40ff-11-rfc7-8-merge; v1.5 by mission
-  717a-26-unified-rfc-amendments-and-decisions
+  717a-26-unified-rfc-amendments-and-decisions; v1.6 by mission
+  65ce-12-1-rfc-0016
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.6 (2026-12-13, mission 65ce-12-1-rfc-0016; by pull request,
+  D7141-056): links [RFC-0016](0016-change-delivery-lifecycle.md), which
+  now governs the pull request body and the merge path (D65ce-019,
+  recorded by mission 65ce-11). "Squash merges" links RFC-0016 "Merging"
+  and "Pull request contract" and names the CLI path's
+  `--match-head-commit` as RFC-0016 REQ-DLV-032. "Pull request provenance
+  metadata" records that REQ-HRN-104's grammar stays the one grammar for
+  `Depends on:` and `Agent-Session:`, linked by RFC-0015 REQ-PRC-001 and
+  REQ-PRC-002 and by RFC-0016, and states it as the shared check enforces
+  it: the token characters `[A-Za-z0-9._-]`, the `+` list marker, notes
+  without nested parentheses and RFC-0015 REQ-PRC-002's commit-trailer
+  match. This settles the wording difference that research
+  [65ce-7](../docs/research/65ce-7-pr-process.md), section 5, found
+  between this RFC and RFC-0015, and replaces two em-dashes there with
+  ASCII punctuation. No requirement changed.
 - v1.5 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions; by
   pull request, D7141-056): REQ-HRN-100 is superseded by REQ-HRN-105 so
   `attest squash-body` accepts an allow-listed bot pull request carrying human
@@ -277,6 +293,12 @@ corresponding `VIEWSESH_AGENT_*` variables (or start a fresh session so
 
 ### Squash merges
 
+[RFC-0016, "Merging"](0016-change-delivery-lifecycle.md#merging) governs
+when a pull request merges and by which path (RFC-0016 REQ-DLV-030 to 032),
+and [RFC-0016, "Pull request contract"](0016-change-delivery-lifecycle.md#pull-request-contract)
+governs the pull request body. This section holds the squash commit each
+path lands and the `attest` commands that build and check it.
+
 Pull requests merge by squash only (D7141-103): one commit per pull
 request on `main`. Rebase merges and merge commits are no longer used;
 pull requests #1 to #4 merged by rebase before the decision and stay as
@@ -325,7 +347,9 @@ agent commit, here and in REQ-HRN-105, is a commit that carries
    `subject: <subject>`, `author-email: <author-email>` and `head: <sha>`.
 2. `gh pr merge` takes those three values, so GitHub sets the author the
    tool chose, not the merging account's default email, and refuses the
-   merge if the branch moved after the body was built. For a pull request
+   merge if the branch moved after the body was built: `--match-head-commit`
+   takes the `head` line, as RFC-0016 REQ-DLV-032 requires on the CLI path,
+   so a push after review cannot merge unreviewed. For a pull request
    with any agent commit, `<author-email>` is `<a>` (`jose@nobul.tech`).
 3. `check-commit` checks the commit the merge adds to `main`
    (REQ-HRN-102). CI runs the same check on every push to `main`.
@@ -567,21 +591,34 @@ Depends on: #55 (merged), #57 (merged)
 Agent-Session: 893905db-e5cc-48d2-b2c4-38739ec640ff
 ```
 
-Grammar checked by RFC-0008's `pr-provenance` job in `pr.yml`
-(`npm run ci:pr-provenance`, matching each line case-insensitively after
-stripping optional leading Markdown list markers `- ` or `* ` and bold
-framing `**`):
+This section is the one grammar for the `Depends on:` and `Agent-Session:`
+lines. RFC-0015 REQ-PRC-001 and REQ-PRC-002 and
+[RFC-0016, "Pull request contract"](0016-change-delivery-lifecycle.md#pull-request-contract)
+link it, and RFC-0016 holds the rest of the pull request body. One shared
+check enforces it for RFC-0008's `pr-provenance` job in `pr.yml`
+(`npm run ci:pr-provenance`) and for RFC-0015's `pr-metadata` job. It
+matches each line case-insensitively after stripping an optional leading
+Markdown list marker (`-`, `*` or `+`, then a space) and bold framing `**`,
+and it ignores text inside HTML comments:
 
-- **`Depends on:`** — value must be non-empty and either `none`
-  (case-insensitive) or one or more `#<digits>` pull request references
-  (separated by commas or whitespace, with optional status notes such as
-  `(merged)`).
-- **`Agent-Session:`** — first whitespace-delimited token must be a full
-  session ID: either a standard UUID (`8-4-4-4-12` hex digits) or an opaque
-  harness session ID of at least 16 non-whitespace characters (rejecting
-  4- to 8-character truncated prefixes). An optional trailing parenthetical
-  note (such as `(mission 40ff-11-rfc7-8-merge)`) may follow the ID when a
-  subagent files the pull request on behalf of a top-level session.
+- **`Depends on:`**: the value is `none` (case-insensitive) or one or more
+  pull request references `#<number>` (a number with no leading zero),
+  separated by commas, whitespace or both. Each reference may carry one
+  non-empty status note in parentheses, without nested parentheses, such
+  as `#55 (merged)`.
+- **`Agent-Session:`**: the first whitespace-delimited token is a full
+  session ID, either a standard UUID (`8-4-4-4-12` hex digits) or an opaque
+  token matching `^[A-Za-z0-9._-]{16,}$`, which keeps paths and email
+  addresses out (REQ-HRN-024) and rejects 4- to 8-character truncated
+  prefixes. One non-empty note in parentheses, without nested parentheses
+  (such as `(mission 40ff-11-rfc7-8-merge)`), may follow the ID when a
+  subagent files the pull request on behalf of a top-level session. When
+  any commit in the pull request carries an `Agent-Session` trailer, the
+  token equals at least one of them (RFC-0015 REQ-PRC-002).
+
+Version 1.5 described the opaque token as any 16 non-whitespace characters
+and named two list markers. The shared check and RFC-0015 REQ-PRC-002 use
+the form above, which v1.6 records here.
 
 Allow-listed bot pull requests (RFC-0008 REQ-BLD-055) are exempt. When a
 pull request with any agent commit omits either line or fails this grammar,

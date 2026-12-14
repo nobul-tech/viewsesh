@@ -21,6 +21,7 @@ Template: [TEMPLATE.md](TEMPLATE.md).
 | [0013](0013-application-files-and-logging.md) | Application files and logging | Accepted |
 | [0014](0014-harness-evaluation.md) | Harness evaluation | Accepted |
 | [0015](0015-agentic-development.md) | Agentic development process | Accepted |
+| [0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed |
 
 ## Requirement ID ranges
 

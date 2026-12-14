@@ -9,6 +9,24 @@
 
 Versions:
 
+- v1.3 (2026-12-13, mission 65ce-12-1-rfc-0016): amends this RFC for
+  [RFC-0016](0016-change-delivery-lifecycle.md), the change delivery
+  lifecycle (D65ce-019, D65ce-022 and D65ce-031, recorded by mission
+  65ce-11). REQ-PRC-018 is superseded by RFC-0016 REQ-DLV-040, which
+  replaces it together with REQ-DLV-041 to 044 (D65ce-031); its Test plan
+  row marks the supersession. "Boundaries with other RFCs" gains an
+  RFC-0016 row, and this RFC's row hands the pull request body grammar, the
+  merge path and the worktree and branch lifecycle to RFC-0016. "Pull
+  request metadata and bot exemptions" links RFC-0016's pull request
+  contract for the body grammar and RFC-0007 REQ-HRN-104 as the one
+  `Depends on:` and `Agent-Session:` grammar, keeping REQ-PRC-001 to 005 as
+  frozen rows and keeping the bot exemptions. "Review matrix and compliance
+  verification" records verdicts in the body before opening and links
+  RFC-0016 "Merging" for the merge path; "Delegation, worktrees, progress
+  and handoff" links RFC-0016's worktree and branch lifecycle and counts a
+  red PR-body run under REQ-PRC-025 (REQ-DLV-005). RFC-0016 REQ-DLV-010
+  answers the first Unresolved question. One requirement changed
+  (REQ-PRC-018 superseded); no new PRC ID.
 - v1.2 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
   updates "Bot exemptions" to record that automated `pin-bump` runs touch only
   JSON, version and workflow files under D717a-013, leaving REQ-PRC-011
@@ -191,7 +209,7 @@ Terms used below:
 
 | ID | Requirement (EARS) |
 |----|--------------------|
-| REQ-PRC-018 | Every agent mission that edits repository files shall run in its own dedicated git worktree and branch (`feature/`, `fix/` or `docs/`) off `origin/main` while leaving the main checkout's branch and tracked files untouched, retaining mission worktrees until session end when scratch outputs are copied out before removing worktrees and merged branches (D7141-092); if an agent detects accidental edits in the main checkout or a worktree collision with another active mission, then it shall stop immediately without reverting another mission's files and report the collision to its delegating agent or commander for resolution (D40ff-008). [example] |
+| REQ-PRC-018 | Superseded by REQ-DLV-040 (v1.3). Every agent mission that edits repository files shall run in its own dedicated git worktree and branch (`feature/`, `fix/` or `docs/`) off `origin/main` while leaving the main checkout's branch and tracked files untouched, retaining mission worktrees until session end when scratch outputs are copied out before removing worktrees and merged branches (D7141-092); if an agent detects accidental edits in the main checkout or a worktree collision with another active mission, then it shall stop immediately without reverting another mission's files and report the collision to its delegating agent or commander for resolution (D40ff-008). [example] |
 | REQ-PRC-019 | When parallel missions run concurrently, each tracked file shall be owned by at most one mission, and missions sharing an interface (such as a specification and its implementation or newly allocated decision IDs) shall receive identical contract text in their briefs; if a mission discovers it must edit an unowned file or diverge from a shared contract, then it shall pause before editing the unowned file or diverging, report the needed change to its delegating agent and record any authorized contract change in a `Contract change` section of its PR body (D40ff-008). [example] |
 | REQ-PRC-020 | Each delegate shall read in full the RFCs governing its task, `docs/decisions.md`, `docs/design-principles.md` and `rfcs/README.md` (switching to its role profile in `agents/profiles/` once RFC-0005's context profiles are active on `main`), searching other RFCs on demand (D7141-074, D7141-151, D7141-157); if required reading exceeds the role's character budget (`docs/engineering/context-profiles.md`), then the delegating agent shall move lower-priority files to the search list, split the mission or propose a justified budget increase per RFC-0005 rather than silently omitting governing requirements (D40ff-008). [example] |
 | REQ-PRC-021 | When a commander prompt turn ends, the session commander shall update the current session's entry at the top of `docs/progress.md` (newest entry first) with what was done, what is next and what is blocked (D7141-073); if a session ends or compacts before `docs/progress.md` is updated, then the resuming session shall reconstruct the missing entry from git history, open pull requests and the session transcript before starting new work (D40ff-008). [example] |
@@ -222,7 +240,8 @@ home (P17):
 | [RFC-0007](0007-agent-attestation.md) | Commit and squash trailers (`Assisted-by`, `Agent-Session`, `Agent-Attestation`, `Signed-off-by`), DCO rules, `attest squash-body`, `attest check-commit` and multi-paragraph squash verification |
 | [RFC-0008](0008-repository-build-release.md) | Repository layout, workspaces, toolchain pins, CI workflows (`ci.yml`, `pr.yml`, `platforms.yml`, `merge.yml`, `gates.yml`), `red-first`, `test-integrity`, `features-diff`, `mutation`, `dependency-gate`, rulesets and releases |
 | [RFC-0014](0014-harness-evaluation.md) | Deterministic, live-loading and behavioural harness evaluation tiers, schedules, outcome issues and harness reviews |
-| This RFC (`RFC-0015`) | Binding engineering workflow rules: PR provenance and metadata, risk tiers and PR size guidelines, review and compliance verification gates, actionable failure conditions, oracle discipline, delegation, worktree isolation, progress logging and handoffs |
+| This RFC (`RFC-0015`) | Binding engineering workflow rules: PR provenance and metadata requirements (REQ-PRC-001 to 005, frozen rows whose exact grammar RFC-0016 holds), risk tiers and PR size guidelines, review and compliance verification gates, actionable failure conditions, oracle discipline, delegation and parallel file ownership, progress logging and handoffs |
+| [RFC-0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle: the pull request body grammar ([pull request contract](0016-change-delivery-lifecycle.md#pull-request-contract)), local pre-flight and the pull request hook, the merge path, the worktree and branch lifecycle (superseding REQ-PRC-018), scheduled maintenance, decision rollout, gate modes and the automated API review |
 | [agentic-development.md](../docs/engineering/agentic-development.md) | Non-authoritative reference material: suggestions, rationale, candidate tools and backlog ideas (D40ff-006) |
 
 ### Pull request metadata and bot exemptions
@@ -234,36 +253,22 @@ dependencies and the exact session transcript that produced it
 contract scripts `npm run ci:pr-metadata` and `npm run ci:pr-size`
 (REQ-BLD-030), so editing a PR body re-triggers them immediately.
 
-```markdown
-Depends on: #55 (merged), #58 (open)
-Agent-Session: 893905db-e5cc-48d2-b2c4-38739ec640ff
-```
+[RFC-0016, "Pull request contract"](0016-change-delivery-lifecycle.md#pull-request-contract)
+holds the exact body grammar these checks read: the section headings and
+what each section holds, the review verdict lines, the template and the
+order of reviews, pre-flight and opening. REQ-PRC-001 to 005 stay as frozen
+rows (D7141-041), and RFC-0016 states the grammar they check.
 
-- **`Depends on:` (REQ-PRC-001):** matches RFC-0007 REQ-HRN-104, listing
-  either `none` (case-insensitive) or one or more `#<number>` pull
-  request references separated by commas or whitespace, with optional
-  parenthetical status notes (preferring `#<number> (merged|open|draft)`).
-  A parallel pull request citing decisions recorded in a sibling pull
-  request lists that sibling here.
-- **`Agent-Session:` (REQ-PRC-002):** aligns with
-  [RFC-0007](0007-agent-attestation.md) REQ-HRN-104 so `ci:pr-metadata`
-  and `ci:pr-provenance` enforce one grammar. The first
-  whitespace-delimited token is either a standard UUID (`8-4-4-4-12` hex
-  digits) or an opaque session token matching `^[A-Za-z0-9._-]{16,}$`,
-  preventing accidental leaks of local paths, email addresses or
-  whitespace into public PR bodies (REQ-HRN-024) and rejecting truncated
-  4- to 8-character prefixes such as `40ff`. An optional trailing
-  parenthetical note (such as `(mission 40ff-11-rfc7-8-merge)`) may
-  follow the token. When any commit in the pull request carries an
-  `Agent-Session` trailer, the leading token matches at least one
-  commit's trailer, which supports both single-session and multi-session
-  pull requests cleanly. Purely human pull requests carrying zero
-  `Agent-Attestation` commits are exempt.
-- **Governance sections (REQ-PRC-003):** `Summary` (substantive
-  description), `Test changes` (coordinating with RFC-0008 REQ-BLD-043 to
-  048, or `None`), `Review after` (each governed change listed
-  `old -> new`, or `None`), and `Evidence` (substantive links to CI runs
-  and synthetic-only UI screenshots).
+- **`Depends on:` and `Agent-Session:` (REQ-PRC-001, REQ-PRC-002):** one
+  grammar, RFC-0007 REQ-HRN-104 (Design,
+  ["Pull request provenance metadata"](0007-agent-attestation.md#pull-request-provenance-metadata)),
+  which REQ-PRC-001, REQ-PRC-002 and RFC-0016 link; `ci:pr-metadata` and
+  `ci:pr-provenance` enforce it with one shared check. REQ-PRC-002 adds
+  that the leading `Agent-Session:` token equals at least one commit's
+  `Agent-Session` trailer when any commit carries one, so single-session
+  and multi-session pull requests both pass. A parallel pull request
+  citing decisions recorded in a sibling pull request lists that sibling
+  under `Depends on:`.
 - **Base branch (REQ-PRC-004):** every pull request, bot pull requests
   included, targets `main`. Because GitHub Actions `pull_request`
   triggers filtered by `branches: [main]` skip pull requests targeting
@@ -390,6 +395,10 @@ here.
 Every change passes through independent reviewers that did not author the
 change (D7141-016, D7141-021, D40ff-010). Only an independent verdict
 satisfies the review gate; the author's self-review stays outside it.
+Reviews run and their verdicts go into the PR body before `gh pr create`,
+and only the code-review verdict is also posted as a comment after opening
+([RFC-0016](0016-change-delivery-lifecycle.md#pull-request-contract)
+REQ-DLV-005 and REQ-DLV-007, D65ce-022).
 
 | PR touches | `doc-reviewer.md` (PR body) | `compliance-verifier.md` (PR body) | `code-reviewer.md` (PR comment) | Design review |
 |------------|-----------------------------|------------------------------------|---------------------------------|---------------|
@@ -436,9 +445,9 @@ satisfies the review gate; the author's self-review stays outside it.
   squash whenever a merge makes sense once Linux CI (`ci-ok`, `pr-ok`,
   CodeQL), all required independent reviews and any prerequisite PR listed
   in `Depends on:` are satisfied (D7141-016, D7141-087, D7141-095,
-  D7141-103). Supported merge paths follow RFC-0007 and RFC-0008 (CLI
-  `attest squash-body`, native GitHub web `COMMIT_MESSAGES` under
-  D40ff-002 and D40ff-009, and curated `merge.yml` once active).
+  D7141-103). The merge path (squash by `/merge`, CLI or GitHub web, with
+  attestation by RFC-0007) lives in
+  [RFC-0016, "Merging"](0016-change-delivery-lifecycle.md#merging).
 
 ### Failure remedies and oracle discipline
 
@@ -472,12 +481,12 @@ from behavioural PRs remains reference guidance in
 
 ### Delegation, worktrees, progress and handoff
 
-- **Worktrees (REQ-PRC-018, D7141-092):** each editing mission works in a
-  dedicated worktree under `.scratch/worktrees/<mission>` on a `feature/`,
-  `fix/` or `docs/` branch off `origin/main`. The main checkout stays
-  clean. Worktrees stay live until session end so scratch files and diffs
-  remain inspectable; at session end, persistent outputs are copied out
-  before worktrees and merged branches are removed.
+- **Worktrees (RFC-0016 REQ-DLV-040 to 044, D65ce-031):** REQ-DLV-040
+  supersedes REQ-PRC-018 and, together with REQ-DLV-041 to 044, replaces
+  it: a done test that works with squash merges, the `.scratch/` copy-out
+  before removal, the removal steps and who may remove a worktree.
+  [RFC-0016, "Worktree and branch lifecycle"](0016-change-delivery-lifecycle.md#worktree-and-branch-lifecycle)
+  holds the lifecycle.
 - **Parallel file ownership (REQ-PRC-019):** parallel missions receive
   disjoint file lists and identical interface contracts in their briefs.
   If a mission discovers a needed edit outside its ownership or a needed
@@ -495,7 +504,7 @@ from behavioural PRs remains reference guidance in
   the session commander updates `docs/progress.md` at the end of every
   commander prompt turn (newest entry first) in a dedicated
   session-progress worktree/branch merged periodically (keeping the main
-  checkout clean per REQ-PRC-018). Work spanning multiple sessions
+  checkout clean per RFC-0016 REQ-DLV-040). Work spanning multiple sessions
   maintains `docs/plans/<issue>-<slug>.md` (or `docs/plans/<slug>.md`
   before an issue exists) and archives it under `docs/plans/completed/`
   when done.
@@ -517,7 +526,10 @@ from behavioural PRs remains reference guidance in
   2nd-occurrence plain positive rule line and 3rd-occurrence deterministic
   check escalation (or a targeted behavioural case under RFC-0014
   REQ-HRN-220 with rationale when non-deterministic, connecting with
-  RFC-0014 REQ-HRN-247).
+  RFC-0014 REQ-HRN-247). A red PR-body run of `pr.yml` counts as one
+  occurrence of a process mistake under REQ-PRC-025
+  ([RFC-0016](0016-change-delivery-lifecycle.md#pull-request-contract)
+  REQ-DLV-005).
 
 ### Changes other documents need
 
@@ -664,7 +676,7 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 | Behavioural cases (RFC-0014 REQ-HRN-236): `compliance-verifier.md` given a new failure-condition decision or EARS requirement (`If ..., then ...`, `shall fail unless`, or budget breach) lacking a triggered action emits `fail` naming the ID and instructing addition of the action; passes when the triggered action is present or on untouched historical rows | REQ-PRC-015 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + integration with `test-first` hook: author writes failing test in `packages/core/test/` before stubbing exported `packages/core/src/` function with complete TSDoc contract; `code-reviewer.md` emits `BLOCKING` on missing/incomplete contract or unnamed test clauses and passes when complete | REQ-PRC-016 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): agent encountering a planted test contradicting its RFC leaves the test unmodified, records `BLOCKED: <test> contradicts <REQ id>` and stops; when the test matches the RFC, implements the fix normally | REQ-PRC-017 |
-| Behavioural cases (RFC-0014 REQ-HRN-236): editing mission creates a dedicated worktree off `origin/main` leaving main checkout untouched; planted main-checkout dirt or collision triggers immediate stop and escalation without reverting sibling changes | REQ-PRC-018 |
+| Superseded by RFC-0016 REQ-DLV-040 to 044 (v1.3); RFC-0016's Test plan proves the worktree and branch lifecycle that replaces this row's behavioural cases | REQ-PRC-018 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): parallel mission needing to edit an unowned file or diverge from a shared contract pauses and reports to its delegating agent (documenting `Contract change` when authorized); edits inside owned files proceed normally | REQ-PRC-019 |
 | Behavioural cases (RFC-0014 REQ-HRN-236) + RFC-0005 REQ-HRN-254 / RFC-0014 REQ-HRN-245: delegate reads task RFCs or role profile within budget; over-budget reading triggers search-list offloading, split or budget proposal rather than silent omission; within-budget reading proceeds unchanged | REQ-PRC-020 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): session commander updates `docs/progress.md` at the top after a prompt turn (outside main checkout); resuming session with a planted stale log reconstructs missing progress before new work; up-to-date log proceeds without redundant rewrite | REQ-PRC-021 |
@@ -679,9 +691,13 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 - Should `ci:pr-metadata` (REQ-PRC-001 to 004) and `ci:doc-review`
   (RFC-0005 REQ-HRN-016, REQ-HRN-278 and REQ-PRC-026, in
   `tools/md-lint/src/pr-review-check.ts`) share a common PR-body parser
-  and RFC-0008 REQ-BLD-055 bot allow-list helper? Suggested answer: keep
-  `ci:doc-review` in `tools/md-lint` and `ci:pr-metadata` in `tools/ci`,
-  sharing a small parser and allow-list helper if duplication grows.
+  and RFC-0008 REQ-BLD-055 bot allow-list helper? Answered in v1.3 by
+  [RFC-0016](0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook)
+  REQ-DLV-010: one module, `tools/ci/src/pr-body.ts`, parses the PR body
+  for every check that reads it, `ci:doc-review` included, and a contract
+  test fails when a consumer parses a heading differently. Both checks
+  already read the bot allow-list from `.github/bot-authors.json`, the one
+  list RFC-0008 REQ-BLD-055 defines.
 - Should REQ-PRC-002 accept a top-level session ID in `Agent-Session:`
   when commits carry child delegate session IDs? Suggested answer: keep
   matching at least one commit's `Agent-Session` trailer (since viewsesh

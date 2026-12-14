@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 48 | 47 | 1 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 81 | 12 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 93 | 80 | 13 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 116 | 78 | 38 |
@@ -24,7 +24,7 @@ Generated from `rfcs/` and repository test files.
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 142 | 204 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 31 | 21 |
-| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 27 | 10 | 17 |
+| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 26 | 10 | 16 |
 
 ## Tested requirements
 
@@ -290,7 +290,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-279 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-280 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-281 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-282 | 0005 | `tools/repo-check/test/harness-permissions.test.ts` |
 | REQ-HRN-283 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-284 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-285 | 0005 | `tools/repo-check/test/harness-hooks.test.ts` |
@@ -952,6 +951,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-060 | 0005 |
 | REQ-HRN-065 | 0005 |
 | REQ-HRN-068 | 0005 |
+| REQ-HRN-080 | 0005 |
 | REQ-HRN-200 | 0014 |
 | REQ-HRN-201 | 0014 |
 | REQ-HRN-202 | 0014 |
@@ -991,7 +991,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-014 | 0015 |
 | REQ-PRC-015 | 0015 |
 | REQ-PRC-017 | 0015 |
-| REQ-PRC-018 | 0015 |
 | REQ-PRC-019 | 0015 |
 | REQ-PRC-020 | 0015 |
 | REQ-PRC-021 | 0015 |
