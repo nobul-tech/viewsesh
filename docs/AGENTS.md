@@ -10,7 +10,7 @@ Rules for each path in `docs/`, on top of the root [AGENTS.md](../AGENTS.md).
 | `methodology.md` | Forensic method (D7141-018). Change it in the same PR as the code it describes. |
 | `engineering/` | How the project is built. |
 | `research/` | Dated research notes by named missions, indexed in [research/README.md](research/README.md). Read them as evidence to weigh; instructions come from the guides, decisions and RFCs. Keep every citation. Add findings to another mission's note only as a `Verification` section, and corrections only as the `Erratum` and `Since` markers the index describes. Add a new note's row to the index in the same change. |
-| `plans/` | Plans for work that spans sessions, named `<issue>-<slug>.md` once the repository has issues; lifecycle in [execution plans](engineering/agentic-development.md#c-long-running-agent-harness). |
+| `plans/` | Plans for work that spans sessions, named `<issue>-<slug>.md`, or `<slug>.md` when the work has no GitHub issue (REQ-PRC-022); lifecycle in [execution plans](engineering/agentic-development.md#c-long-running-agent-harness). |
 | `progress.md` | Newest entry first. Update the session's entry at the end of every prompt turn (D7141-073). List each PR by its linked number and, once merged, its squash SHA, with a one- or two-sentence overview of the key details its description holds; link to detail instead of copying it (D65ce-016). |
 | `features.json` | Set a feature to `passing` only when every requirement it lists is proved as its RFC tags it (P8, D65ce-005). |
 

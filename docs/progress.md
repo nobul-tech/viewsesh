@@ -85,7 +85,8 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - [#149](https://github.com/nobul-tech/viewsesh/pull/149) (`ae12809`,
     65ce-10): `harness-eval` records the installed version token
     (`parseHarnessVersion`), and the status writer reports, instead of
-    dropping, each run or finding it rejects (`REQ-HRN-239`, `241`, `242`).
+    dropping, each run or finding it rejects and keeps the rows of harnesses
+    a run did not publish (`REQ-HRN-239`, `241`, `242`).
   - [#152](https://github.com/nobul-tech/viewsesh/pull/152) (`8a736cd`,
     65ce-10): RFC-0014 v1.8 matches #146 and #149: an Actions row for
     rejected results, the version-token read and the LaunchAgent `PATH`, with
@@ -100,27 +101,35 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     Code) track failed probes; and
     [#150](https://github.com/nobul-tech/viewsesh/issues/150) (line probe
     found 2.x) is answered by `D65ce-035`.
-  - [#153](https://github.com/nobul-tech/viewsesh/pull/153) (65ce-11;
-    squash SHA once merged): reserved the requirement ID ranges of RFC-0016
-    to 0021 and of the missions amending RFC-0005, 0008, 0010, 0014 and 0015
-    in [rfcs/README.md](../rfcs/README.md), so mission 65ce-13's RFCs pass
+  - [#153](https://github.com/nobul-tech/viewsesh/pull/153) (`aca02cd`,
+    65ce-11): reserved the requirement ID ranges of RFC-0016 to 0021 and of
+    the missions amending RFC-0005, 0008, 0010, 0014 and 0015 in
+    [rfcs/README.md](../rfcs/README.md), so mission 65ce-13's RFCs pass
     `trace --check`.
-  - Turn "Forge exception and RFIs": recorded `D65ce-018` to `035`
-    (decisions v1.53, principles v1.45) and the
-    [session 65ce work plan](plans/65ce-work-plan.md), and launched
-    missions 65ce-11 to 65ce-20 (mission 65ce-11's second PR; its squash SHA
-    once merged).
-  - Mission 65ce-19 cleaned spike branches, their workflow registrations,
-    the local branch backlog and stale tracking refs under M1's rules
-    (`D65ce-033`, `034`); its ledger (`65ce-19-actions.tsv`,
-    `65ce-19-deleted-refs.tsv`), the git bundle of deleted branch tips
-    (`65ce-19-deleted-refs.bundle`) and its scripts are untracked in the
-    session scratch directory. Leftovers are in the work plan.
+  - Turn "Forge exception and RFIs": recorded `D65ce-018` to `036`
+    (decisions v1.53, principles v1.45), the
+    [session 65ce work plan](plans/65ce-work-plan.md) and the ID ranges of
+    missions 65ce-23 to 65ce-27, and launched missions 65ce-11 to 65ce-27
+    (SECOND_PR_LINK, mission 65ce-11; squash SHA once merged).
+  - Mission 65ce-19 deleted 5 remote and 76 local branches under note
+    65ce-9's M1 rules (`D65ce-033`, `034`), disabled 15 spike workflows,
+    removed 15 leaked attestation files and confirmed that #101's work
+    landed as #102; mission 65ce-21 found the three kept local branches
+    landed in #13, #35 and #77 and deleted them. Their ledgers and git
+    bundles of deleted branch tips (`65ce-19-deleted-refs.*`,
+    `65ce-21-deleted-refs.*`) are untracked in the session scratch
+    directory.
+  - The session commander removed 13 untracked `.DS_Store` files from the
+    main checkout, which had failed `npm run check` before every push
+    (`D65ce-036`), and filed
+    [nobul-tech/aitools#252](https://github.com/nobul-tech/aitools/issues/252):
+    the Cursor agent CLI 2.x skips project hooks in this SHA-256 repository
+    (RFI 65ce-12).
 - **Next:** [the session 65ce work plan](plans/65ce-work-plan.md) holds
   every decision, running mission and queued item. First:
-  1. Merge missions 65ce-12 to 65ce-20 (`v0.0` and `v0.1`).
-  2. Wave 5F-5a, 5F-5b and 5F-6 (`v0.1`); 5F-6 is no longer date-gated
-     (`D65ce-018`).
+  1. Merge missions 65ce-11 to 65ce-27 (`v0.0` and `v0.1`).
+  2. Wave 5F-5b (`v0.1`), after Wave 5F-5a (mission 65ce-24) and 5F-6
+     (mission 65ce-27, no longer date-gated by `D65ce-018`).
   3. The maintenance implementation of note 65ce-9 (`v0.0`), after
      RFC-0016's maintenance requirements merge.
 - **Blocked:** the commander's `claude auth login`, so the scheduled Claude
