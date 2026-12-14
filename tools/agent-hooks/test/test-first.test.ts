@@ -271,6 +271,26 @@ test('REQ-HRN-061 logs an unknown tool that names a source file as unknown-tool 
   assert.deepEqual([log[0].mode, log[0].decision, log[0].path, log[0].tool], ['enforce', 'unknown-tool', rel, 'apply_patch_v9']);
 });
 
+test('REQ-HRN-064 skips a write into another repository than the session working directory: no decision, nothing written to its .git', (t) => {
+  // Session Commander ruling (RFI 65ce-17-r3-1): a viewsesh session writes no state into another repository's .git.
+  const session = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/session' });
+  const foreignBare = makeRepo(t, { gateModes: null, branch: 'feature/foreign' });
+  const foreignEnf = makeRepo(t, { gateModes: modeJson('enforce'), branch: 'feature/foreign-enf' });
+  for (const foreign of [foreignBare, foreignEnf]) {
+    const target = path.join(foreign, 'tools/demo/src/f.ts');
+    assertAllowed(runMain(['--via', 'claude'], claudeFile(session, 'Write', target)), 'claude Write into another repository');
+    assertAllowed(
+      runMain(['--via', 'claude'], j({ hook_event_name: 'PreToolUse', cwd: session, tool_name: 'Bash', tool_input: { command: `echo x > ${target}` } })),
+      'redirect',
+    );
+    assertAllowed(runMain(['--via', 'agy'], agyFile(session, 'write_file', target)), 'agy write_file into another repository');
+    assert.equal(fs.existsSync(logFilePath(foreign)), false, 'no log in the other repository');
+  }
+  assert.equal(fs.existsSync(logFilePath(session)), false, 'no log in the session repository either');
+  const own = path.join(session, 'tools/demo/src/own.ts');
+  assertDenied(runMain(['--via', 'claude'], claudeFile(session, 'Write', own)), false, 'tools/demo/src/own.ts', 'own repository still enforced');
+});
+
 test('REQ-HRN-044 an unknown tool name outside the safe set is logged as unknown, never verbatim', (t) => {
   const root = makeRepo(t, { gateModes: modeJson('observe'), branch: 'feature/unknown-name' });
   const target = path.join(root, 'tools/demo/src/n.ts');
