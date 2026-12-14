@@ -1038,7 +1038,7 @@ named `.DS_Store` or whose name starts with `._` (an AppleDouble file).
 | REQ-BLD-181 | If a tracked file is a metadata file, then a check shall fail, name its path and print `git rm --cached <path>` as the remedy, so `npm run check` and CI's `check` job stop it before a merge (D65ce-036, D40ff-008). [example] |
 | REQ-BLD-182 | When `npm pack` packs a workspace whose directory holds metadata files at its root and in each directory its `files` field names, the package shall hold none of them (D65ce-036). [example] |
 | REQ-BLD-183 | When the fixture generators list a directory (the stale-file listing of `generate.ts` and the copy of a case's `input/` tree for a test), they shall skip every metadata file, so one neither enters a test's input nor counts as a stale fixture (D65ce-036). [example] |
-| REQ-BLD-184 | When a repository tool under `tools/` lists a directory of the repository, it shall skip every metadata file through the one predicate of `tools/repo-check/src/macos-metadata.ts`, so one changes no check result, generated file or output (D65ce-036). [example] |
+| REQ-BLD-184 | When a repository tool under `tools/` lists a directory of the repository, it shall skip every metadata file, through the one predicate of `tools/repo-check/src/macos-metadata.ts` wherever its own name filter would admit one, so one changes no check result, generated file or output (D65ce-036). [example] |
 | REQ-BLD-185 | `npm run format:check`, `npm run lint`, `npm run lint:md`, `npm test` and `npm run test:unit` shall read no metadata file, so an untracked one fails none of them (D65ce-036). [example] |
 
 ## Design
@@ -2423,9 +2423,11 @@ answers it: git, npm, CI and the repository's tools ignore both everywhere.
   find one in a package, the workspace gains a `files` exclusion or an
   `.npmignore` line for it before the change merges.
 - **Tools and tests.** `tools/repo-check/src/macos-metadata.ts` holds the
-  one predicate every directory walker of the repository tools uses
+  one predicate the directory walkers of the repository tools use
   (REQ-BLD-184); the fixture generators import it by relative path, as
-  they import the platform-skip helper (REQ-BLD-183). Biome's
+  they import the platform-skip helper (REQ-BLD-183). A walker whose own
+  filter already admits no name starting with `.` (a `^\d{4}-` pattern,
+  directories only) keeps that filter, and a guard test holds it. Biome's
   `files.includes` and markdownlint's `ignores` name both patterns, since
   neither is set to read `.gitignore`; Node's test runner globs and the TypeScript
   compiler skip dot-files already (REQ-BLD-185). A walker that reads
