@@ -12,7 +12,9 @@ type GateMode = 'observe' | 'enforce';
 type Harness = 'agy' | 'claude' | 'cursor';
 
 const SOURCE_FILE_RE = /^((?:packages|apps|tools)\/[^/]+)\/src\/.+/;
-type ShellTarget = { relPath: string; workspace: string; pattern: string };
+// `root` is the checkout that holds the written file (REQ-HRN-061 to 064): a linked worktree's
+// root when the file is in one, whatever checkout the payload cwd names.
+type ShellTarget = { relPath: string; workspace: string; pattern: string; root: string };
 
 function gitOut(root: string, args: string[]): string | null {
   const r = spawnSync('git', ['-C', root, ...args], { env: cleanGitEnv(), encoding: 'utf8' });
@@ -127,18 +129,13 @@ function appendLog(root: string, record: Record<string, unknown>): void {
   fs.appendFileSync(logFile, JSON.stringify(record) + '\n', 'utf8');
 }
 
-function firstSource(paths: readonly string[], base: string, root: string, pattern: string): ShellTarget | null {
+function firstSource(paths: readonly string[], base: string, pattern: string): ShellTarget | null {
   for (const raw of paths) {
-    const src =
-      raw && raw !== '-'
-        ? SOURCE_FILE_RE.exec(
-            path
-              .relative(root, path.resolve(base, raw.replaceAll('\\', '/')))
-              .split(path.sep)
-              .join('/'),
-          )
-        : null;
-    if (src) return { relPath: src[0], workspace: src[1], pattern };
+    if (!raw || raw === '-') continue;
+    const abs = path.resolve(base, raw.replaceAll('\\', '/'));
+    const root = findRepoRoot(path.dirname(abs));
+    const src = SOURCE_FILE_RE.exec(path.relative(root, abs).split(path.sep).join('/'));
+    if (src) return { relPath: src[0], workspace: src[1], pattern, root };
   }
   return null;
 }
@@ -190,9 +187,9 @@ function parseShellSegments(cmd: string): Array<[string[], string[], string[]]> 
   return segs;
 }
 
-function targetFromCommand(command: string, base: string, root: string): ShellTarget | null {
+function targetFromCommand(command: string, base: string): ShellTarget | null {
   for (const [args, redirOut, redirIn] of parseShellSegments(command)) {
-    let found = firstSource(redirOut, base, root, 'redirect');
+    let found = firstSource(redirOut, base, 'redirect');
     if (found) return found;
     const i0 = args.findIndex((a) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(a));
     let effBase = base;
@@ -205,10 +202,10 @@ function targetFromCommand(command: string, base: string, root: string): ShellTa
       }
       [cmd, rest] = [`git ${rest[i] ?? ''}`, rest.slice(i + 1)];
     }
-    if (cmd === 'tee') found = firstSource(parseFlags(rest)[1], effBase, root, 'tee');
+    if (cmd === 'tee') found = firstSource(parseFlags(rest)[1], effBase, 'tee');
     else if (cmd === 'sed') {
       const [fl, pos] = parseFlags(rest, '-e -f --expression --file');
-      if (fl.some(([f]) => /^--in-place$|^-(?![ef-])[^-]*i/.test(f))) found = firstSource(pos, effBase, root, 'sed -i');
+      if (fl.some(([f]) => /^--in-place$|^-(?![ef-])[^-]*i/.test(f))) found = firstSource(pos, effBase, 'sed -i');
     } else if (cmd === 'perl') {
       let [inP, hasE, i] = [false, false, 0];
       while (i < rest.length && rest[i].startsWith('-') && rest[i] !== '-') {
@@ -221,13 +218,13 @@ function targetFromCommand(command: string, base: string, root: string): ShellTa
           if (ei !== -1) [hasE, i] = [true, i + (ei === a.length - 1 ? 1 : 0)];
         }
       }
-      if (inP) found = firstSource(rest.slice(hasE ? i : i + 1), effBase, root, 'perl -i');
+      if (inP) found = firstSource(rest.slice(hasE ? i : i + 1), effBase, 'perl -i');
     } else if (cmd === 'cp' || cmd === 'mv' || cmd === 'install') {
       const [fl, pos] = parseFlags(rest, cmd === 'install' ? '-t --target-directory -m -o -g -S -Z' : '-t --target-directory -S --suffix');
       const tDir = fl.find(([f]) => f === '-t' || f === '--target-directory')?.[1] ?? '';
       const [dst, srcs] = tDir !== '' ? [tDir, pos] : pos.length >= 2 ? [pos[pos.length - 1], pos.slice(0, -1)] : ['', []];
       const out = dst !== '' ? [dst, ...srcs.map((s) => path.join(dst, path.basename(s)))] : [];
-      found = firstSource(cmd === 'mv' ? [...out, ...pos] : out, effBase, root, cmd);
+      found = firstSource(cmd === 'mv' ? [...out, ...pos] : out, effBase, cmd);
     } else if (cmd === 'patch' || cmd === 'git apply') {
       const isPatch = cmd === 'patch';
       const [fl, pos] = parseFlags(rest, isPatch ? '-i --input -d --directory -p --strip -o -r -B -Y -z -F -V' : '--include --directory -p');
@@ -245,13 +242,13 @@ function targetFromCommand(command: string, base: string, root: string): ShellTa
             if (strip === null && (pts[0] === 'a' || pts[0] === 'b')) paths.push(pts.slice(1).join('/'));
           }
         }
-        found = firstSource(paths, dir === '' ? effBase : path.resolve(effBase, dir), root, cmd);
+        found = firstSource(paths, dir === '' ? effBase : path.resolve(effBase, dir), cmd);
       }
     } else if (cmd === 'git checkout' || cmd === 'git restore') {
       const [fl, pos] = parseFlags(rest, '-s --source --conflict -t --track --pathspec-from-file');
       const hasF = (s: string, l: string): boolean => fl.some(([f]) => f === l || (!f.startsWith('--') && f.includes(s)));
       const ok = cmd === 'git checkout' ? !fl.some(([f]) => f === '-b' || f === '-B' || f === '--orphan') : !hasF('S', '--staged') || hasF('W', '--worktree');
-      if (ok) found = firstSource(pos, effBase, root, cmd);
+      if (ok) found = firstSource(pos, effBase, cmd);
     }
     if (found) return found;
   }
@@ -278,13 +275,12 @@ export function runTestFirst(stdin: string, env: Record<string, string | undefin
     const [isAgy, ws0] = [via === 'agy' || (via === null && Object.keys(tc).length > 0), Array.isArray(raw.workspace_roots) ? str(raw.workspace_roots[0]) : ''];
     const [toolName, ta] = [isAgy ? str(tc.name) : str(raw.tool_name) || str(raw.toolName), isAgy ? rec(tc.args) : rec(raw.tool_input ?? raw.toolInput)];
     const base = str(raw.cwd) || str(raw.workspaceRoot) || ws0 || env.CLAUDE_PROJECT_DIR || env.CURSOR_PROJECT_DIR || process.cwd();
-    const root = findRepoRoot(base);
     const isShell = /^(?:Bash|PowerShell|Shell|run_terminal_command|run_command)$/.test(toolName) || event === 'beforeShellExecution';
     const isFile = /^(?:Write|Edit|MultiEdit|write_file|edit_file)$/.test(toolName);
     const rawArg = isShell ? str(ta.CommandLine) || str(ta.command) || str(raw.command) : str(ta.Path) || str(ta.path) || str(ta.file_path) || str(ta.filePath);
-    const target = isShell ? targetFromCommand(rawArg, base, root) : isFile ? firstSource([rawArg], base, root, toolName) : null;
+    const target = isShell ? targetFromCommand(rawArg, base) : isFile ? firstSource([rawArg], base, toolName) : null;
     if (target === null) return agyAllow();
-    const { relPath, workspace, pattern: toolLabel } = target;
+    const { relPath, workspace, pattern: toolLabel, root } = target;
 
     const mergeBase = mergeBaseWithOriginMain(root);
     if (workspaceHasReqTest(root, workspace, mergeBase)) return agyAllow();
