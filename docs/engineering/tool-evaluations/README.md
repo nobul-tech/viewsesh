@@ -1,15 +1,21 @@
 # Tool evaluations
 
-**Intent**: **Purpose**: Index the `/tool-eval` records of the tools and
-packages viewsesh depends on, so a pull request that adds a dependency can name
-its record (REQ-SEC-151) and the commander can see what awaits his Phase 2
-approval. **Scope**: One row per record in this directory: tool, pinned version,
-verdict, use, date and status. NOT the evaluations themselves (each
-`<tool>.md`). NOT the evaluation criteria (aitools
-`reference/tool-evaluation-criteria.md`). **Audience**: The commander,
-contributors and agents adding a dependency.
+**Intent**: **Purpose**: Index the `/tool-eval` records of the tools,
+packages and agent skills viewsesh depends on, so each dependency a pull
+request adds can point to its record (REQ-SEC-166) and the commander can see
+what awaits his Phase 2 approval. **Scope**: One row per record in this
+directory: tool, pinned version, verdict, use, date and status. NOT the
+evaluations themselves (each `<tool>.md`). NOT the evaluation criteria
+(aitools `reference/tool-evaluation-criteria.md`). **Audience**: The
+commander, contributors and agents adding a dependency.
 
-v1.23 (2026-12-12), independent doc review 39bc-5-docrev-toolevals: the
+v1.24 (2026-12-13), mission 65ce-12-4-1-tool-eval: section "Agent skills"
+with the `claude-api` skill row (D65ce-024, adopted by reference); table
+separator rows in the compact style markdownlint's MD060 asks for; doc
+review 65ce-12-4-5-doc-review-readme: REQ-SEC-166 in place of REQ-SEC-151,
+which it supersedes (D717a-013); the Intent names agent skills; "Agent
+skills" says what "Pinned" holds for a skill. v1.23
+(2026-12-12), independent doc review 39bc-5-docrev-toolevals: the
 GitHub Actions row records `setup-node` giving way in pull request #47
 (`23d9bdb`); the Node.js row scopes 24.22.3 to RFC-0008 v1.4 and cites
 `23d9bdb`; the yaml row records its pull request #47 pin in `tools/repo-check`;
@@ -83,7 +89,7 @@ verdict, use in viewsesh, sourced facts, hard blocks and yellow flags,
 install methods per platform and for GitHub-hosted CI, the recommended
 method, the Phase 2 test command, a Platforms section naming the evidence
 on macOS, Windows and Linux (RFC-0008 REQ-BLD-081) and the alternatives.
-"Pinned" is the version a PR should add: the newest one that REQ-SEC-151's
+"Pinned" is the version a PR should add: the newest one that REQ-SEC-166's
 30-day minimum allowed on the record's date, unless the record gives a
 reason for another. A tool is approved only when the commander says so at
 its Phase 2 gate (aitools tool-lifecycle rule); its status says whether its
@@ -92,7 +98,7 @@ Phase 2 test has run and how it went.
 ## Leak guards and first CI
 
 | Tool | Pinned | Verdict | Use | Date | Status |
-|------|--------|---------|-----|------|--------|
+| --- | --- | --- | --- | --- | --- |
 | [gitleaks](gitleaks.md) | 8.30.1 | recommend with disclosure | Secret scan in CI and the first-push leak check (D7141-010, REQ-SEC-154) | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 (session commander 7141) |
 | [secretlint](secretlint.md) | 13.1.0, preset 13.1.0 | recommend with disclosure | Pre-commit secret scan (REQ-SEC-154) | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 (7141-40) |
 | [lefthook](lefthook.md) | 2.2.1 | recommend with disclosure | Git hooks (REQ-HRN-017) | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 (7141-40) |
@@ -109,7 +115,7 @@ Phase 2 test has run and how it went.
 ## Releases and exports
 
 | Tool | Pinned | Verdict | Use | Date | Status |
-|------|--------|---------|-----|------|--------|
+| --- | --- | --- | --- | --- | --- |
 | [npm sbom](npm-sbom.md) | npm 12.2.2 | recommend with disclosure | Release SBOM (REQ-SEC-153) | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 with npm 11.16.0 (7141-40); 12.2.2 untested |
 | [pdfjs-dist](pdfjs-dist.md) | 6.5.438 | recommend with disclosure | PDF text extraction for `verify`, v0.2 (RFC-0006: REQ-EXP-108, REQ-SEC-200) | 2026-12-09 | approved (D7141-063); Phase 2 passed with `@napi-rs/canvas` 1.2.1 (7141-40); 1.1.0 untested |
 | [Attestation Action](attest-action.md) | `actions/attest` v4.2.2 (SHA-pinned) | approve only by explicit exception (advisories in bundled npm packages) | `release.yml`: SLSA provenance and SBOM attestations (REQ-SEC-153) | 2026-12-09 | approved by explicit exception (D7141-119, RFI 7141-98); Phase 2 passed 2026-12-09 on `ubuntu-24.04` (D7141-120, RFI 7141-99: run 48400269212, transparency-log entry 4316975267), verified again on macOS arm64 with `gh` 2.106.0 (305f-7-records-v2); verification not run on Windows |
@@ -121,7 +127,7 @@ Records by mission 7141-31-stack-eval; axe-core's by 305f-5-axe-core;
 `@types/node`'s by 305f-12-types-node.
 
 | Tool | Pinned | Verdict | Use | Date | Status |
-|------|--------|---------|-----|------|--------|
+| --- | --- | --- | --- | --- | --- |
 | [Electron](electron.md) | 45.6.2 (security-release exception, D7141-070) | recommend | Desktop shell; `node:sqlite` (RFC-0001, REQ-STO-005) | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 (7141-40) |
 | [@electron/fuses](electron-fuses.md) | 2.1.3 | recommend with disclosure | Release fuses and the packaging test (REQ-SEC-014) | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 (7141-40) |
 | [@electron/asar](electron-asar.md) | none direct (4.3.1 eligible) | not recommended as a direct dependency | Comes in through the packager | 2026-12-09 | not named in D7141-069; comes in through Electron Forge |
@@ -136,3 +142,12 @@ Records by mission 7141-31-stack-eval; axe-core's by 305f-5-axe-core;
 | [Playwright](playwright.md) | 1.65.0 | recommend with disclosure (Electron API is experimental) | E2E, screenshots, HTML-export tests | 2026-12-09 | approved (D7141-069); export project passed, Electron project failed as v1.0 wrote it (7141-40); fixed in record v1.1 (7141-42), not yet re-run |
 | [axe-core](axe-core.md) | 4.14.0 (4.14.1 from 2026-12-16T11:56:28Z) | recommend with disclosure (MPL-2.0; bundled code npm audit cannot see) | Test-only: the automated accessibility check, `axe.source` injected into each view (RFC-0011 REQ-UI-236) | 2026-12-09 | approved (D7141-115, RFI 7141-96); Phase 2 passed 2026-12-09 on macOS arm64 with Electron 45.6.2, injected by `executeJavaScript` and by Playwright 1.65.0's `page.evaluate` (305f-5-axe-core); not run on Windows or Linux |
 | [Biome](biome.md) | 2.6.6 (2.6.7 from 2026-12-11T21:44Z) | recommend with disclosure | Lint and format for TypeScript, JSON and CSS | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 once v1.1 enabled `noDangerouslySetInnerHtml` explicitly (7141-40, rerun by 7141-42); record fixes applied (7141-42) |
+
+## Agent skills
+
+Skills that agents load from outside the repository. None is a package
+dependency; "Pinned" names the copy each harness loads.
+
+| Tool | Pinned | Verdict | Use | Date | Status |
+| --- | --- | --- | --- | --- | --- |
+| [`claude-api` skill](claude-api-skill.md) | Claude Code bundled copy; public copy `anthropics/skills` at `c82f95b` (Apache-2.0) for Cursor and Antigravity | adopt by reference; vendor no copy (repository gates fail and a project copy would replace Claude Code's bundled skill) | Reference for agents writing Anthropic API code, starting with the API review job (D65ce-024, RFC-0016) | 2026-12-13 | adopted by reference under D65ce-024 (65ce-12-4-1); loaded in Claude Code 2.1.345 on macOS arm64; not run in Cursor or Antigravity, or on Windows or Linux; vendoring awaits the commander |
