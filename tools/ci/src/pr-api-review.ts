@@ -902,7 +902,11 @@ export async function runReview(argv: string[], io: ReviewIo): Promise<number> {
   } catch (e) {
     if (e instanceof Stop) return e.code;
     try {
-      return stopWith(ctx, 3, `internal error (${(e as Error).name}: ${String((e as Error).message).split('\n')[0]})`).code;
+      // Name and code only: a message can carry a path or text (D7141-029).
+      const err = e as { name?: unknown; code?: unknown };
+      const name = typeof err.name === 'string' && /^[A-Za-z]{1,40}$/.test(err.name) ? err.name : 'Error';
+      const code = typeof err.code === 'string' && /^[A-Z0-9_]{1,32}$/.test(err.code) ? ` ${err.code}` : '';
+      return stopWith(ctx, 3, `internal error (${name}${code})`).code;
     } catch {
       io.stderr(`${SELF}: cause: internal error; action: ${RERUN_ACTION}`);
       return 3;
