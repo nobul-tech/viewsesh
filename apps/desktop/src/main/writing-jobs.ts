@@ -24,30 +24,35 @@ const failureCode = (error: unknown): string => {
   const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
   return typeof code === 'string' && CODE_RE.test(code) ? code : 'job-failed';
 };
-// A listener or drain callback that throws must stop neither the queue nor the others (interfaces v1.0 section 2, item 7); its error is dropped here by design.
-const callSafely = (fn: () => void): void => {
-  try {
-    fn();
-  } catch {
-    // Intentionally ignored: the queue's progress outranks one observer's failure.
-  }
-};
+export type WritingJobObserverKind = 'job-event-listener' | 'drained-callback';
 
-/** Creates the writing-job queue that runs one job at a time in enqueue order through `deps.run` (RFC-0002 REQ-STO-022, 037, 038; RFC-0010 REQ-UPD-009). @pre `deps.run` settles each job's promise; `deps.newId` returns unique IDs (default `globalThis.crypto.randomUUID`). @post Jobs start on a later microtask, never inside `enqueue`; a failed job gives way to the next; `cancel` removes queued jobs only; drained callbacks run once when nothing runs or waits. @undefinedBehaviour A runner that never settles holds the queue. */
-export function createWritingJobQueue(deps: { run: WritingJobRunner; newId?: () => string }): WritingJobQueue {
+/** Creates the writing-job queue that runs one job at a time in enqueue order through `deps.run` (RFC-0002 REQ-STO-022, 037, 038; RFC-0010 REQ-UPD-009). @pre `deps.run` settles each job's promise; `deps.newId` returns unique IDs (default `globalThis.crypto.randomUUID`); `deps.onError` logs an observer's error (default `console.error`). @post Jobs start on a later microtask, never inside `enqueue`; a failed job gives way to the next; `cancel` removes queued jobs only; drained callbacks run once when nothing runs or waits; a throwing listener or drained callback is reported and stops neither the queue nor the other observers. @undefinedBehaviour A runner that never settles holds the queue. */
+export function createWritingJobQueue(deps: {
+  run: WritingJobRunner;
+  newId?: () => string;
+  onError?: (where: WritingJobObserverKind, error: unknown) => void;
+}): WritingJobQueue {
   const newId = deps.newId ?? ((): string => globalThis.crypto.randomUUID());
+  const onError = deps.onError ?? ((where: WritingJobObserverKind, error: unknown): void => console.error(`writing-jobs: ${where} threw`, error));
+  const callSafely = (where: WritingJobObserverKind, fn: () => void): void => {
+    try {
+      fn();
+    } catch (error) {
+      onError(where, error);
+    }
+  };
   const waiting: WritingJob[] = [];
   const listeners = new Set<(event: WritingJobEvent) => void>();
   let [running, scheduled, drained]: [WritingJob | null, boolean, Array<() => void>] = [null, false, []];
   const publish = (event: WritingJobEvent): void => {
-    for (const listener of [...listeners]) callSafely(() => listener(event));
+    for (const listener of [...listeners]) callSafely('job-event-listener', () => listener(event));
   };
   const isIdle = (): boolean => running === null && waiting.length === 0;
   const fireDrained = (): void => {
     if (!isIdle()) return;
     const callbacks = drained;
     drained = [];
-    for (const cb of callbacks) callSafely(cb);
+    for (const cb of callbacks) callSafely('drained-callback', cb);
   };
   const finish = (event: WritingJobEvent): void => {
     running = null;
