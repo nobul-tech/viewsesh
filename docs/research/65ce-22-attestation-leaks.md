@@ -1,4 +1,4 @@
-# Unexplained files in the real attestation directory: origin, root cause and prevention
+# Unexplained attestation files: origin, root cause and prevention
 
 **Intent**: **Purpose**: Record where each of the seven unexplained files in
 the main checkout's `.git/agent-attestation/` came from, why the writes
@@ -6,11 +6,11 @@ reached the real common git directory, whether they can recur on `main`,
 how to prevent them, and the files' removal (RFI 65ce-14). **Scope**: The
 seven files mission 65ce-19 kept on 2026-12-13, the code that writes to that
 directory at `8a736cd`, and the transcripts and git history that date each
-write. The test leak through a git hook's `GIT_DIR` (PRs #99 and #146) is
-[research 65ce-16](65ce-16-shipped-broken-harness.md)'s and is linked, not
-repeated; building any proposal belongs to the missions the Session
-Commander assigns. **Audience**: The commander, and the agents that build
-the proposals.
+write. The test leak through a git hook's `GIT_DIR` (PRs #99 and #146)
+belongs to [research 65ce-16](65ce-16-shipped-broken-harness.md), linked
+here, not repeated; building any proposal belongs to the missions the
+Session Commander assigns. **Audience**: The commander, and the agents that
+build the proposals.
 
 v1.0 (2026-12-13), mission 65ce-22-attestation-leak-rca, delegated by
 Session Commander 65ce. No independent verifier: the author matched each
@@ -72,8 +72,9 @@ Times are UTC; the files' local times are UTC-8.
 
 `session-context` (`tools/agent-hooks/src/session-context.ts`,
 `writeAttestationFile`) writes `{conversationId, rootConversationId?,
-model?}`, indented by two spaces, to `<git-common-dir>/agent-attestation/<session
-ID>.json` (RFC-0007 "Filling the values", REQ-HRN-103). The six probe files
+model?}`, indented by two spaces, to
+`<git-common-dir>/agent-attestation/<session ID>.json` (RFC-0007 "Filling
+the values", REQ-HRN-103). The six probe files
 have that shape, without a `model`, because the probes sent none.
 
 | File | Modified (UTC) | Content | Written by | Ruling |
@@ -87,8 +88,8 @@ have that shape, without a `model`, because the probes sent none.
 | `50ee2b75-1917-43bb-9498-98e9a7ea1340.stop.json` | 2026-12-13 06:20:37 (2026-12-12 22:20:37 local) | `lastFailureHash` (a SHA-256) | The `check-on-stop` hook (`--via agy`, `stopStateFilePath` at `8533159^`) for Antigravity session `50ee2b75-1917-43bb-9498-98e9a7ea1340`, whose transcript runs 06:01 to 06:34Z in this repository. The hook records the hash of a failing `npm run check` and deletes the file only after a passing one; PR #109 (`8533159`, 07:15Z) removed the hook | real hook state, orphaned: no code at `8a736cd` reads it |
 
 Mission 65ce-19 recorded `child.json` as "child/root": that is its
-content, `child` with root `root`. The file sits at the top of the
-directory, like the others. `measure.py` had also run at 19:29Z; the
+content (`child` with root `root`), not a path; the file sits at the top
+of the directory, like the others. `measure.py` had also run at 19:29Z; the
 20:45Z run rewrote both files.
 
 ## 4. Root cause
@@ -115,8 +116,9 @@ Five whys:
 4. **Why could they not get the output without the write?** The hook's one
    entry point both builds the context and records attestation values, with
    no probe or dry-run mode. It accepts any token matching
-   `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$` as a session ID, and its write fails
-   open in silence (REQ-HRN-012).
+   `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$` as a session ID, and it reports
+   nothing about the write: a success prints nothing, and its `catch`
+   swallows a failure (citing REQ-HRN-012's fail-open).
 5. **Why did nothing catch it?** Isolation was specified for tests (strip
    `GIT_*`, temporary repositories: PRs #99 and #146) but not for agents
    who run hooks by hand. No rule tells them to, and nothing lists the
@@ -179,8 +181,16 @@ exports (`GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE` pointing at a
 sentinel repository). Both passed 266 of 266. Neither added a file to the
 clone's `.git` (outside `objects/`, `refs/` and `logs/`) or to the
 sentinel's `.git`, so PRs #99 and #146 hold. These are the suites whose
-fixtures mission 65ce-19 removed. A test that runs a hook by hand with the
-live repository as `cwd` would still leak, which P2 guards against.
+fixtures mission 65ce-19 removed. Mission 65ce-26 (issue #135) confirmed
+the same for `attest-agy.test.ts` on its own: before PR #99 its
+`session-context` handoff test, run under a git hook's `GIT_DIR`, wrote
+`00000000-0000-4000-8000-000000000010.json` into the hook repository's
+common git directory; at `41de637` it writes nothing there. Its #135 PR
+adds a guard test for that file, proved red against the code before #99.
+That test and #146's are the existing barriers against the test leak, so
+this note proposes no third. A test that runs a hook with the live
+repository as `cwd` and a non-UUID fixture ID would still be refused by
+P2; one with a UUID fixture ID would not, and only P3 would find its file.
 
 **The stop-state leak: no.** `check-on-stop` is gone since PR #109; no code
 at `8a736cd` writes or reads `*.stop.json`.
@@ -198,7 +208,7 @@ that own the files under the coordination contract.
 | -- | -------- | --------------- | -------- | ------ | -------------- | ------------- |
 | P1 | **Probe mode.** `session-context --probe` (and the same flag on every hook that writes state) prints exactly what a real run prints and writes nothing; `measure.py`-style scripts and agents use it. A test runs the hook with `--probe` against a temporary repository and asserts its common git directory is byte-identical before and after | Structural: removes the trigger (prevention) | `tools/agent-hooks/src/session-context.ts` and its test; RFC-0005 | v0.0 | The test fails naming each file written | REQ-HRN-300 to 302 (RFC-0005) |
 | P2 | **Write only harness-shaped session IDs.** `writeAttestationFile` writes only when the ID is a lowercase RFC 9562 UUID that is not an all-zero test pattern (`00000000-...`), the shape of all 368 real files. Before it lands, an RFC-0014 probe confirms the shape for each harness (this note saw UUIDs from Claude Code and Antigravity sessions; the Cursor agent CLI 2.x shape is unchecked). On any other ID it writes nothing and prints one line naming the ID and pointing to `--probe` | Structural (prevention), and detection through the notice | `session-context.ts`, its tests (fixture IDs become UUIDs); RFC-0005, RFC-0007 REQ-HRN-103's session file | v0.0 | The hook prints the notice; a test feeds `measure`, `child` and `00000000-0000-4000-8000-000000000010` and asserts no file | REQ-HRN-303 to 305 (RFC-0005) |
-| P3 | **Directory check.** `npm run check` (or the maintenance pass of note 65ce-9) lists files in `<git-common-dir>/agent-attestation/` that are not `<UUID>.json`, and real files older than 30 days, naming each with the command that removes it. It extends 65ce-16's E6 (test isolation check) to this directory rather than duplicating it | Audit | `tools/repo-check/**` or the maintenance tool of RFC-0016; note 65ce-9's regular maintenance items | v0.0 | The check fails naming each path; owner: the session commander, at once | REQ-HRN-306 to 307 (RFC-0005), or within mission 65ce-12's RFC-0016 range |
+| P3 | **Directory check.** `npm run check` (or the maintenance pass of note 65ce-9) lists files in `<git-common-dir>/agent-attestation/` that are not `<UUID>.json`, and real files older than 30 days, naming each with the command that removes it. It extends 65ce-16's E6 (test isolation check) to this directory rather than duplicating it | Audit | `tools/repo-check/**` or the maintenance tool of RFC-0016 (mission 65ce-12, not yet on `main`); note 65ce-9's regular maintenance items | v0.0 | The check fails naming each path; owner: the session commander, at once | REQ-HRN-306 to 307 (RFC-0005), or within mission 65ce-12's RFC-0016 range |
 | P4 | **Rule for running hooks by hand.** An agent that runs a repository hook by hand uses its probe mode, or runs it in a throwaway clone (`git clone --no-local`), which has its own `.git`; a linked worktree is not isolated, because it shares the common git directory. It also removes, in the same session, any state file it created | Behavioural (prevention); holds only with P1 to P3 | `agents/rules/harness.md` (HRN rule), synced to `.claude/`, `.cursor/`, `.agents/` | v0.0 | `lint:instructions` and doc review; P3 catches what the rule misses | REQ-PRC-090 to 091 (RFC-0015) |
 | P5 | **Retire state with its hook.** A PR that removes a hook that writes state lists the state paths and removes or migrates them, and the PR body records it; RFC-0016's decision propagation covers it | Process (prevention) | RFC-0016 (mission 65ce-12); PR template | v0.0 | Code review fails the PR naming the state paths left | within mission 65ce-12's RFC-0016 range |
 
@@ -218,7 +228,8 @@ Barrier analysis, replaying the 2026-12-13 timeline with each in place:
 - **P4:** behavioural; it would have helped only an agent that read the
   rule, so it is kept as the explanation behind P1 to P3, not as a
   barrier on its own. Until it lands, session 65ce's coordination contract
-  carries it for that session's missions (section 4, "Hook probes").
+  (local session scratch, not tracked; its section 4, "Hook probes")
+  carries it for that session's missions.
 - **P5:** it would have removed `50ee2b75...stop.json` (and the five test
   `.stop.json` files) in PR #109.
 
@@ -259,7 +270,7 @@ the session file of a real session.
   REQ-HRN-300 to 309 (RFC-0005) and REQ-PRC-090 to 094 (RFC-0015). P5
   stays in mission 65ce-12's RFC-0016 range.
 - **RFI 65ce-22-2: Who builds P1 to P3, and when?** `tools/agent-hooks/**`
-  belongs to mission 65ce-12 this turn, and P3 overlaps 65ce-16's E6 and
+  belongs to mission 65ce-12 on 2026-12-13, and P3 overlaps 65ce-16's E6 and
   note 65ce-9's maintenance items. Suggest: one small mission after
   65ce-12's hook PR merges builds P1 and P2 test-first, and P3 joins E6's
   check (why: P1 and P2 remove the trigger, and P3 gives one check, not
@@ -286,5 +297,5 @@ the session file of a real session.
   (`agent-acee3f838bd8cb619`); Antigravity conversation
   `50ee2b75-1917-43bb-9498-98e9a7ea1340` (06:01 to 06:34Z, 2026-12-13).
 - [Research 65ce-9](65ce-9-maintenance.md) F3 and M9;
-  [research 65ce-16](65ce-16-shipped-broken-harness.md) defect 2, E6 and E7
-  (on its branch until it merges).
+  [research 65ce-16](65ce-16-shipped-broken-harness.md) defect 2, E6 and
+  E7.
