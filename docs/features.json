@@ -1291,12 +1291,13 @@
         "REQ-ING-011"
       ],
       "status": "failing",
-      "note": "PR #124 (7ebe96d) promoted it on example tests in the four adapter suites; re-audited under D65ce-005: REQ-ING-006, 008, 011, 026 and 028 are tagged [property] (rfcs/0003-ingest-adapters.md, proved by a property-based test over generated inputs per rfcs/TEMPLATE.md) and no such test exists on main at 5e8f179, so it stays failing until those property-based tests land (v0.1).",
+      "note": "Mission 65ce-25-1 (D65ce-005, D65ce-027): packages/core/test/ingest-record-properties.test.ts proves REQ-ING-006, 011, 026 and 028 by property tests over seeded generated JSON Lines files (all four adapters) and SQLite sets (cursor-cli 1.x and 2.x, antigravity), and fixed two parse-worker defects they exposed (user tables named sqlite plus a character were dropped; a rowid table whose CREATE text says WITHOUT ROWID was read in key order). It stays failing on REQ-ING-008: parseJsonObjectBounded (packages/core/src/adapters/claude-code.ts) builds raw-number paths without escaping, so a key holding `.`, `[` or `]`, or an empty key, can give two values one path and lose a number's source text (reviews 65ce-25-1-1 and 65ce-25-1-2); the property's generator leaves such keys out. Fix the path encoding, widen the generator's keys, then set passing (v0.1).",
       "tests": [
         "packages/core/test/claude-code-adapter.test.ts",
         "packages/core/test/codex-adapter.test.ts",
         "packages/core/test/antigravity-adapter.test.ts",
-        "packages/core/test/cursor-cli-adapter.test.ts"
+        "packages/core/test/cursor-cli-adapter.test.ts",
+        "packages/core/test/ingest-record-properties.test.ts"
       ]
     },
     {
@@ -1322,6 +1323,13 @@
       "status": "failing",
       "note": "PR #125 (b78ec80) wired REQ-ING-016/017; 15 of 15 requirements traced to example tests in the four adapter suites, router, verify-native-blobs and cli-verify-blobs; stays failing until REQ-ING-013 gets the property-based test its [property] tag requires (sessionId and agentId) and packages/core/test/conformance/adapters.test.ts (RFC-0003 conformance runner, REQ-ING-012) lands (v0.1).",
       "tests": ["packages/core/test/conformance/adapters.test.ts"]
+    },
+    {
+      "id": "F-ING-039",
+      "title": "macOS metadata files skipped at ingest (RFC-0003, D65ce-036)",
+      "requirements": ["REQ-ING-039", "REQ-ING-040"],
+      "status": "passing",
+      "tests": ["packages/core/test/router.test.ts"]
     },
     {
       "id": "F-SEC-100",
