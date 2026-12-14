@@ -36,7 +36,8 @@ Versions:
   REQ-BLD-194, which supersedes REQ-BLD-130 by adding the version-scoped
   exception to the gate's rule, with their test rows. "Toolchain" records
   the install that landed in place of the 2027-01-07 wait, "Builds"
-  describes the packager, and "Script contract" adds `make`. Live
+  describes the packager, "Script contract" adds `make`, and "Changes
+  other documents need" lists the other files the change touches. Live
   citations move from REQ-BLD-130 to REQ-BLD-194 and from RFC-0004
   REQ-SEC-166 to REQ-SEC-199 (RFC-0004 v1.25). Table divider rows are
   respaced for MD060 (whitespace only).
@@ -1466,11 +1467,14 @@ their records too.
   ([Forge record](../docs/engineering/tool-evaluations/electron-forge.md),
   "Phase 2 result").
 - The packager is `apps/desktop/forge.config.ts`, read by Electron Forge
-  with its Vite plugin. It packs only the plugin's `.vite/` output, leaves
-  macOS Finder metadata (`.DS_Store`) and AppleDouble files (`._*`) out at
-  any depth (REQ-BLD-192, D65ce-036), and names only entries and Vite
-  configurations that exist (REQ-BLD-193). It takes the product name,
-  executable name and app ID from `@viewsesh/core/paths` (REQ-BLD-075).
+  with its Vite plugin. It packs only the plugin's `.vite/` output, beside
+  the `package.json` the packager adds, leaves macOS Finder metadata
+  (`.DS_Store`) and AppleDouble files (`._*`) out at any depth
+  (REQ-BLD-192, D65ce-036), and names only entries and Vite configurations
+  that exist (REQ-BLD-193). It takes the product name, executable name and
+  app ID from `@viewsesh/core/paths` (REQ-BLD-075)
+  ([Forge record](../docs/engineering/tool-evaluations/electron-forge.md),
+  "First make").
   `npm run package` packages the app for the host OS and architecture
   under `apps/desktop/out/`; `npm run make` adds the makers' artifacts,
   the `.zip` today, under `apps/desktop/out/make/` ("Release artifacts").
@@ -2609,6 +2613,14 @@ Made by mission 717a-26-unified-rfc-amendments-and-decisions in v1.22
 [RFC-0014](0014-harness-evaluation.md) v1.6 (REQ-HRN-150 Plan B toggle and
 REQ-HRN-151 `pins.yml` >48h schedule check), and sync updates in RFC-0001,
 0005, 0012 and 0015.
+
+Made by mission 65ce-27-wave-5f-6-forge in v1.24 (D65ce-018, D65ce-036):
+[RFC-0004](0004-threat-model.md) v1.25 (REQ-SEC-199 superseding
+REQ-SEC-166; T13 maps REQ-SEC-199 and REQ-BLD-190, 191 and 194), the
+[Forge record](../docs/engineering/tool-evaluations/electron-forge.md)
+v1.2 ("D65ce-018 install"), `agents/rules/build.md` and
+`agents/hard-rules.json` (`BLD-1` and `HR-7` check REQ-SEC-199), and
+`docs/features.json`.
 
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 

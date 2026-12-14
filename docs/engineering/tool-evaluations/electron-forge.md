@@ -743,13 +743,13 @@ takes; 11.0.10 (2026-11-30) is the oldest one no advisory holds (S26).
 The install added 113 lockfile entries (103 names, 112 name-version pairs),
 besides `playwright` 1.65.0 and `playwright-core`, which the same pull
 request adds for mission 65ce-24. `.github/tool-pins.json` holds a
-version-scoped
-`approvedPackages` entry for 97 of them, citing this record and D65ce-018
-(RFC-0008 REQ-BLD-191); the other six (`@electron-forge/cli`, `maker-zip`,
-`plugin-fuses`, `plugin-vite`, `@electron/fuses` and `tar`) were already
-approved by name. `ci:dependency-gate` accepts the listed versions and no
-other version younger than 30 days (REQ-BLD-190); it passed against
-`origin/main` ("OK (npm: 115, pins: 0)").
+version-scoped `approvedPackages` entry for 97 of the names, citing this
+record and D65ce-018 (RFC-0008 REQ-BLD-191); the other six
+(`@electron-forge/cli`, `maker-zip`, `plugin-fuses`, `plugin-vite`,
+`@electron/fuses` and `tar`) were already approved by name.
+`ci:dependency-gate` accepts the listed versions and no other version of
+those 97 packages younger than 30 days (REQ-BLD-190, 194); it passed
+against `origin/main` ("OK (npm: 115, pins: 0)").
 
 Checks of the resolved tree (S26):
 
