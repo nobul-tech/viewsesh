@@ -57,7 +57,7 @@ own; the file takes its issue's number (RFC-0015 REQ-PRC-100). v1.0
 
 Merged pull requests: #134, #136, #138 to #146, #149, #152 to #154, #156
 to #158, #160, #163 to #165, #167, #169 to #171, #180, #182, #192 to #194,
-then #197 to #199 and #256.
+then #197 to #199, #256 and #257.
 Details: the 65ce entry of [progress.md](../progress.md).
 
 ## Missions
@@ -70,7 +70,7 @@ Details: the 65ce entry of [progress.md](../progress.md).
 | 65ce-14-dx-dev-environment-and-releases | research note 65ce-14 and RFC-0021 (#164) | commander item 2, D65ce-056 to 063 | done |
 | 65ce-15-progress-tracking-research | research note 65ce-15 (#156) | D65ce-026, 045 to 049 | done |
 | 65ce-16-rca-shipped-broken-harness | research note 65ce-16 (#154) | D65ce-038 to 044 | done |
-| 65ce-17-enforce-gates-now | `test-first` to `enforce` (#197), `gates.yml` (#194), progress-format check (#198) | D65ce-026, 029, 070, 071 | running |
+| 65ce-17-enforce-gates-now | `test-first` to `enforce` (#197), `gates.yml` (#194), progress-entry check (#198) | D65ce-026, 029, 070, 071 | running |
 | 65ce-18-features-proof-check | `features:check` proves requirements as tagged (#157) | D65ce-027 | done |
 | 65ce-19, 65ce-21 | branch, workflow and leaked-file cleanup | D65ce-033, 034 | done |
 | 65ce-20-harness-runner-stream-parser | the live runner parses each harness's stream (#180) | REQ-HRN-224 to 226, 235 | done |
@@ -82,7 +82,7 @@ Details: the 65ce entry of [progress.md](../progress.md).
 | 65ce-27-wave-5f-6-forge | Wave 5F-6 (#206, PR #228) | D65ce-018, 067, 069 | running |
 | 65ce-28-decisions-queue-and-progress | ID ranges (#170), D65ce-038 to 073 (#199) and 075 to 079, the queue model in RFC-0015, milestones and issues #200 to #227, #239 to #243 and #252, this plan | D65ce-045 to 047 | running |
 | 65ce-29-environment-proof-tag | the `[environment]` tag and its check (#256, merged) | D65ce-039, 064 | running |
-| 65ce-30-reviewer-rules | reviewer rules for stand-in tests and rejection reports; follow-ups #237, #238 | D65ce-042 | running |
+| 65ce-30-reviewer-rules | reviewer rules for stand-in tests and rejection reports (#257, merged); follow-ups #237, #238 | D65ce-042 | running |
 | 65ce-31-test-isolation | test isolation and the leak check; follow-ups #244 to #246, #253 | D65ce-043, 051 | running |
 
 ## Open work
@@ -97,7 +97,9 @@ and what blocks it.
   `platforms` workflow failed on `main` at `14099cc` (#197): the
   `test-first` gate fails open on Windows for cross-worktree writes, and
   mission 65ce-17's continuation fixes it under the earlier ruling that
-  D65ce-075 lets stand.
+  D65ce-075 lets stand; it waits on
+  [#265](https://github.com/nobul-tech/viewsesh/issues/265), the gate
+  misreading template literals in a REQ test call.
 - [#239](https://github.com/nobul-tech/viewsesh/issues/239) and
   [#240](https://github.com/nobul-tech/viewsesh/issues/240): the progress
   check requires an issue and condensed form on each Next and Blocked item
@@ -118,6 +120,19 @@ and what blocks it.
 - [#249](https://github.com/nobul-tech/viewsesh/issues/249): CLI log files
   from test or agent runs collect in the maintainer's real state folder;
   tests write only to temporary directories.
+- [#258](https://github.com/nobul-tech/viewsesh/issues/258),
+  [#259](https://github.com/nobul-tech/viewsesh/issues/259),
+  [#264](https://github.com/nobul-tech/viewsesh/issues/264) and
+  [#277](https://github.com/nobul-tech/viewsesh/issues/277): RFC-0008 alone
+  exceeds the doc-reviewer budget; `check` runs no `lint:md` though RFC-0008
+  says it does; `test-integrity` flags tests a merge of `main` brought in;
+  `red-first` misses multi-ID test titles ending in a colon.
+- [#275](https://github.com/nobul-tech/viewsesh/issues/275),
+  [#278](https://github.com/nobul-tech/viewsesh/issues/278) and
+  [#279](https://github.com/nobul-tech/viewsesh/issues/279): record mission
+  65ce-13's six harness-engineering rulings and the session commander's
+  rulings on #229's fix and the leak check, review after; P14 says CI runs
+  `npm run check`, but CI runs only `npm test` and the guards.
 - [#200](https://github.com/nobul-tech/viewsesh/issues/200): mission 65ce-12
   writes RFC-0016 (PR contract, parser and `pr:preflight`, PR hook, merging,
   M1, maintenance, rollout, the limited API review, environment evidence);
@@ -242,6 +257,21 @@ and what blocks it.
   export reads the whole library for a few sessions, an interrupted ingest
   may leave records unindexed, logs are hard to find, and ingest indexes only
   at the end.
+- [#260](https://github.com/nobul-tech/viewsesh/issues/260) to
+  [#263](https://github.com/nobul-tech/viewsesh/issues/263): desktop and
+  core follow-ups: a quadratic content parse on an unmatched `[`, the RFC-0001
+  round-trip property test, the parser moving into `packages/core`, and
+  ingest path gaps.
+- [#266](https://github.com/nobul-tech/viewsesh/issues/266): the corpus
+  guard's `--range` reports content a merge of `origin/main` brings in.
+- [#267](https://github.com/nobul-tech/viewsesh/issues/267) to
+  [#274](https://github.com/nobul-tech/viewsesh/issues/274): harness and
+  check follow-ups: exact launches and per-run timeouts, the
+  Cursor evaluation model, Cursor `Read` deny twins, RFC-0014 v1.9's live
+  probes, `check` under 60 s, the coverage check on every Accepted RFC, and
+  Antigravity's user-scope files.
+- [#276](https://github.com/nobul-tech/viewsesh/issues/276): an environment
+  test for REQ-BLD-213 under a real git hook (D65ce-039).
 
 ### v0.2
 

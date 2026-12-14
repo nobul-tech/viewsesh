@@ -218,6 +218,10 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - [#256](https://github.com/nobul-tech/viewsesh/pull/256) (`20b763f`,
     65ce-29): the `[environment]` proof tag (`D65ce-039`), which
     `npm run features:check` enforces on every `passing` feature.
+  - [#257](https://github.com/nobul-tech/viewsesh/pull/257) (`f750df3`,
+    65ce-30): reviewers fail a requirement proved only by a stand-in test and
+    a validator that rejects silently (RFC-0005 REQ-HRN-070 to 074,
+    `D65ce-042`).
   - Mission 65ce-28 created the milestones `v0.0`, `v0.1` and `v0.2` (no due
     dates) and backfilled the queue: issues
     [#200](https://github.com/nobul-tech/viewsesh/issues/200) to
@@ -235,8 +239,8 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - Mission 65ce-25 finished; its follow-ups are
     [#230](https://github.com/nobul-tech/viewsesh/issues/230) to
     [#235](https://github.com/nobul-tech/viewsesh/issues/235), and its four
-    rulings are `D65ce-076` to `079`. Features on `main` after #256: 44
-    passing, 76 failing, of 120.
+    rulings are `D65ce-076` to `079`. Features on `main` after #257: 44
+    passing, 77 failing, of 121.
   - Missions filed follow-ups under `D65ce-075`:
     [#237](https://github.com/nobul-tech/viewsesh/issues/237) and
     [#238](https://github.com/nobul-tech/viewsesh/issues/238) (65ce-30's
@@ -276,7 +280,9 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     maintenance (#202) follows it.
   - [#229](https://github.com/nobul-tech/viewsesh/issues/229) (`v0.0`): the
     test-first gate fails open on Windows for cross-worktree writes; mission
-    65ce-17's continuation fixes it under the ruling `D65ce-075` lets stand.
+    65ce-17's continuation fixes it under the ruling `D65ce-075` lets stand,
+    once [#265](https://github.com/nobul-tech/viewsesh/issues/265) (the gate
+    misreads template literals in a REQ test call) is fixed.
   - [#239](https://github.com/nobul-tech/viewsesh/issues/239) (`v0.0`): the
     progress check also requires each Next and Blocked item to cite its
     issue with a condensed form (REQ-PRC-099).
