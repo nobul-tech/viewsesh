@@ -1,11 +1,12 @@
 // Experiments for #300 and #301 extend the proposed REQ-BLD-215 and REQ-BLD-216.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { snapshot } from './isolation-study/compare.ts';
 
 const driver = fileURLToPath(new URL('./isolation-study/driver.ts', import.meta.url));
 
@@ -51,4 +52,21 @@ test('Experiment #300 #301 compare Git state and attributed writes across object
   }
   const missing = !existsSync(new URL('./isolation-study/compare.ts', import.meta.url));
   assert.deepEqual(observed, expected, missing ? 'compare.ts is absent. The clean baseline missed the seeded changes.' : 'Unexpected observation');
+});
+
+// REQ-HRN-071 and REQ-HRN-073 require a diagnostic naming the rejected item, reason and recovery action.
+test('Experiment #300 #301 explain how to replace an unsupported fixture link', (t) => {
+  const temp = realpathSync(tmpdir());
+  for (let dir = temp; ; dir = dirname(dir)) {
+    assert(!existsSync(join(dir, '.git')), 'Choose a temporary directory outside any checkout');
+    if (dirname(dir) === dir) break;
+  }
+  const root = mkdtempSync(join(temp, 'git-isolation-link-'));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+  const target = join(root, 'target');
+  mkdirSync(target);
+  symlinkSync(target, join(root, 'linked'), process.platform === 'win32' ? 'junction' : 'dir');
+  assert.throws(() => snapshot('entries', { root, git: () => assert.fail('Entry enumeration needs no Git commands') }), {
+    message: 'Unsupported fixture entry "linked". Links and special files are unsupported. Regenerate the fixture using only regular files and directories.',
+  });
 });
