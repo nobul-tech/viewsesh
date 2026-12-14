@@ -72,6 +72,10 @@ const NUMBER_TEXTS = [
 // Strings a coercing reader would turn into another type (RFC-0003 test plan).
 const AMBIGUOUS_STRINGS = ['true', 'false', 'null', '1', '0', '-0', '1e5', '0.10', '9007199254740993', 'NaN', '[]', '{}', ' 1', '01', ''];
 const WORDS = ['lorem', 'ipsum', 'dolor', 'sit', 'amet', 'consectetur'];
+// Keys hold no `.`, `[` or `]` and none is empty: such keys can give two
+// values one raw-number path (REQ-ING-008 defect named in F-ING-006's note).
+// Add them, with a dotted key beside a nested one, once that path encoding
+// is fixed, and only then set F-ING-006 passing.
 const KEYS = ['alpha', 'beta', 'gamma', 'delta', 'n', 'v', 'k1', 'lorem', 'ipsum', 'cl\u{E9}', 'k\u{1F600}'];
 
 const s = (v: string): JNode => ({ t: 'str', v });
