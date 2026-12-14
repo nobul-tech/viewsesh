@@ -2078,6 +2078,8 @@ interface GatesOptions {
   perms?: string[];
   /** The `with:` lines of the checkout step. */
   checkoutWith?: string[];
+  /** False leaves the checkout step out. */
+  checkout?: boolean;
   /** The step running gates:review; null leaves it out. */
   reviewStep?: Step | null;
   extraSteps?: Step[];
@@ -2098,20 +2100,17 @@ const GATES_REVIEW_STEP: Step = run('Open or comment on the gate decision issues
 function gatesJob(o: GatesOptions): Job {
   const ifLines = o.ifLine === null ? [] : [o.ifLine ?? `if: ${GATES_IF_MAIN} && ${GATES_IF_REPOSITORY}`];
   const review = o.reviewStep === null ? [] : [o.reviewStep ?? GATES_REVIEW_STEP];
+  const checkout =
+    o.checkout === false
+      ? []
+      : [uses(`actions/checkout@${commit('checkout')} # v7.0.1`, ...(o.checkoutWith ?? ['fetch-depth: 0', 'persist-credentials: false']))];
   return [
     `name: ${GATE_JOB}`,
     ...ifLines,
     `runs-on: ${o.runsOn ?? 'ubuntu-24.04'}`,
     'timeout-minutes: 10',
     ...(o.perms ?? GATES_PERMS),
-    ...steps(
-      uses(`actions/checkout@${commit('checkout')} # v7.0.1`, ...(o.checkoutWith ?? ['fetch-depth: 0', 'persist-credentials: false'])),
-      SETUP,
-      run('Install dependencies', ['npm ci']),
-      run('Fetch gh', ['npm run ci:fetch-tool -- gh']),
-      ...review,
-      ...(o.extraSteps ?? []),
-    ),
+    ...steps(...checkout, SETUP, run('Install dependencies', ['npm ci']), run('Fetch gh', ['npm run ci:fetch-tool -- gh']), ...review, ...(o.extraSteps ?? [])),
   ];
 }
 
@@ -2175,6 +2174,7 @@ const GATES_050_CASES: GatesCase[] = [
   { what: 'an unversioned ubuntu-latest runner', o: { runsOn: 'ubuntu-latest' }, names: [GATES_NAME, GATE_JOB, 'ubuntu-latest'] },
   { what: 'a macOS runner', o: { runsOn: 'xcode-27' }, names: [GATES_NAME, GATE_JOB, 'xcode-27'] },
   { what: 'a Windows runner', o: { runsOn: 'windows-2025' }, names: [GATES_NAME, GATE_JOB, 'windows-2025'] },
+  { what: 'a runs-on naming no runner', o: { runsOn: '[]' }, names: [GATES_NAME, GATE_JOB, 'ubuntu-24.04'] },
 ];
 
 for (const c of GATES_050_CASES) {
@@ -2233,6 +2233,7 @@ const GATES_264_CASES: GatesCase[] = [
     names: [GATES_NAME, GATE_JOB, 'persist-credentials: false'],
   },
   { what: 'a checkout without persist-credentials', o: { checkoutWith: ['fetch-depth: 0'] }, names: [GATES_NAME, GATE_JOB, 'persist-credentials: false'] },
+  { what: 'no checkout step', o: { checkout: false }, names: [GATES_NAME, GATE_JOB, 'actions/checkout', 'fetch-depth: 0'] },
   { what: 'no gates:review step', o: { reviewStep: null }, names: [GATES_NAME, GATE_JOB, GATES_COMMAND] },
   {
     what: 'gates:review without --issues',
