@@ -58,7 +58,7 @@ of [progress.md](../progress.md).
 | 65ce-19-branch-and-workflow-cleanup | done: 5 remote and 76 local branches deleted, 15 spike workflows disabled, 15 leaked attestation files removed, #101's work confirmed landed as #102 | D65ce-033, 034 |
 | 65ce-20-harness-runner-stream-parser | the real runner parses stream-json for Claude Code, agent CLI 2.x and Antigravity | REQ-HRN-224, 225, 226, 235, 245, 246 |
 | 65ce-21-kept-branches-check | done: the three kept local branches landed in #13, #35 and #77, and were deleted | RFI 65ce-13, D65ce-034 |
-| 65ce-22-attestation-leak-rca | research note on the attestation files leaked into `.git/agent-attestation/`, and deletion of seven named files (REQ-HRN-300 to 309, REQ-PRC-090 to 094) | RFI 65ce-14 |
+| 65ce-22-attestation-leak-rca | (v0.0) research note on the attestation files leaked into `.git/agent-attestation/`, and deletion of seven named files (REQ-HRN-300 to 309, REQ-PRC-090 to 094) | RFI 65ce-14 |
 | 65ce-23-ignore-macos-metadata | `.gitignore`, npm packaging excludes, directory walkers in tools and tests, issues and `.gitignore` PRs in other nobul-tech repositories (REQ-BLD-180 to 189) | D65ce-036 |
 | 65ce-24-wave-5f-5a-desktop-ingest | Wave 5F-5a (REQ-UI-243 to 259) | D65ce-001, 004 |
 | 65ce-25-ingest-conformance | RFC-0003 conformance runner, property tests, skipping OS metadata files in folder ingest (REQ-ING-039 to 049) | D65ce-005, 036 |
@@ -164,7 +164,8 @@ of [progress.md](../progress.md).
 27. RFI 65ce-7-6's own question, a `Depends on:` check in `merge.yml`
     (v0.0): mission 65ce-12 builds it as note 65ce-7's P7, whose suggestions
     the commander's RFI 65ce-7-4 answer (D65ce-022's source) treats as
-    accepted; his answer under the 7-6 number became D65ce-024.
+    accepted; his answer under the 7-6 number became D65ce-024 (mission
+    65ce-11's reading, review after).
 28. Requirement ID ranges (v0.0, session commander): `REQ-HRN-070` to `079`
     (RFC-0005) is unassigned; once the missions with mission rows in
     [rfcs/README.md](../../rfcs/README.md) merge, fold those rows back into
