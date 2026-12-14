@@ -70,3 +70,33 @@ test('Experiment #300 #301 explain how to replace an unsupported fixture link', 
     message: 'Unsupported fixture entry "linked". Links and special files are unsupported. Regenerate the fixture using only regular files and directories.',
   });
 });
+
+for (const scenario of ['matching directory', 'different directory', 'linked .git'] as const) {
+  test('Experiment #300 private Git directory check for ' + scenario, async (t) => {
+    const temp = realpathSync(tmpdir());
+    for (let dir = temp; ; dir = dirname(dir)) {
+      assert(!existsSync(join(dir, '.git')), 'Choose a temporary directory outside any checkout');
+      if (dirname(dir) === dir) break;
+    }
+    const base = mkdtempSync(join(temp, 'git-isolation-private-'));
+    t.after(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
+    const root = join(base, 'fixture');
+    const expected = join(root, '.git');
+    const other = join(base, 'other');
+    mkdirSync(root);
+    mkdirSync(other);
+    if (scenario === 'linked .git') symlinkSync(other, expected, process.platform === 'win32' ? 'junction' : 'dir');
+    else mkdirSync(expected);
+
+    const { assertPrivateGitDirectory } = await import(new URL('./isolation-study/benchmark.ts', import.meta.url).href);
+    assert.equal(typeof assertPrivateGitDirectory, 'function', 'Missing private Git directory check');
+    if (scenario === 'matching directory') {
+      assert.doesNotThrow(() => assertPrivateGitDirectory(root, realpathSync.native(expected)));
+    } else {
+      assert.throws(() => assertPrivateGitDirectory(root, other), {
+        message:
+          'Invalid fixture Git directory .git. Expected a private directory matching Git’s reported path. Regenerate the fixture in a fresh temporary directory.',
+      });
+    }
+  });
+}
