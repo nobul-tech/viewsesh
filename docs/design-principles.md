@@ -9,11 +9,10 @@ in [rfcs/](../rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.44 (2026-12-13): P8 cites D65ce-017 (the automated accessibility check
-gates v0.1), P14 D65ce-014 and 015 (no hidden bidirectional, directional-mark
-or zero-width code points outside the generated fixtures) and P16 D65ce-016
-(each progress entry lists its PRs with a short overview); v1.43 moved to
-history.
+v1.47 (2026-12-14): P16 cites D65ce-075 (under the scope lock a bug becomes
+an issue, while missions still land their own passing PRs) and P2 D65ce-076
+to 079 (how the parsed output carries raw numbers and when an adapter's
+version moves); v1.46 moved to history.
 
 Earlier entries: [design-principles-history.md](design-principles-history.md).
 
@@ -33,8 +32,10 @@ A principle changes only through a new decision that supersedes its source.
   D7141-032, D7141-044, D7141-060, D7141-068, D7141-105, D7141-108,
   D7141-123, D7141-147, D7141-148, D65ce-001, D65ce-002).
 - **P2 Every line carries its provenance.** As much telemetry and metadata
-  per line as the source holds, and every displayed record traces to its
-  source (D7141-006;
+  per line as the source holds, every displayed record traces to its
+  source, and every directory entry ingest meets is recorded, even an OS
+  metadata file it skips unopened (D7141-006, D65ce-037, D65ce-076,
+  D65ce-077, D65ce-078, D65ce-079;
   [RFC-0002](../rfcs/0002-data-model-provenance-dedup.md);
   [methodology](methodology.md#principles) principle 3).
 - **P3 One library, nothing stored twice.** viewsesh keeps its own
@@ -59,12 +60,13 @@ A principle changes only through a new decision that supersedes its source.
   D7141-059, D7141-061, D7141-085, D7141-090, D7141-100, D7141-101,
   D7141-106, D7141-109, D7141-111, D7141-114, D7141-123, D7141-126,
   D7141-127, D7141-128, D7141-131, D7141-132, D7141-133, D7141-135,
-  D7141-146, D7141-150, D7141-154, D40ff-005).
+  D7141-146, D7141-150, D7141-154, D40ff-005, D65ce-056, D65ce-058,
+  D65ce-059).
 - **P5 One core under an Electron app and a CLI, in one repository.** In v0.1
   the CLI's `--json` output is the one programmatic interface, and the CLI
   already ingests a single file; v0.2 adds a read-only MCP server over stdio
   for agents, specified in its own RFC (D7141-040, D7141-046, D7141-057,
-  D7141-118, D65ce-006; [RFC-0001](../rfcs/0001-architecture.md)).
+  D7141-118, D65ce-006, D65ce-057; [RFC-0001](../rfcs/0001-architecture.md)).
 
 ## Evidence
 
@@ -75,13 +77,17 @@ A principle changes only through a new decision that supersedes its source.
 - **P8 Claim only what is tested**, and have an outside practitioner review
   before legal use. A feature passes only when each requirement it lists is
   proved as its RFC tags it, so a stand-in or an example test of a
-  `[property]` requirement leaves it failing. The product's performance is
-  judged on the commander's Mac, where its targets are set and checked, while
-  CI runs the functional tests on every platform and replaces fixed delays
-  with event waits when they flake. The automated accessibility check
-  described in the accessibility statement lands and passes before any v0.1
-  release (D7141-030, D7141-038, D7141-149, D65ce-004, D65ce-005, D65ce-010,
-  D65ce-017; methodology principle 5).
+  `[property]` requirement leaves it failing, an `[environment]` requirement
+  is proved only by a test where its code runs, and `npm run features:check`
+  proves it; an audit re-runs passing features whose code runs outside
+  `npm test`. The product's performance is judged on the commander's Mac,
+  where its targets are set and checked, while CI runs the functional tests
+  on every platform and replaces fixed delays with event waits when they
+  flake. The automated accessibility check described in the accessibility
+  statement lands and passes before any v0.1 release (D7141-030, D7141-038,
+  D7141-149, D65ce-004, D65ce-005, D65ce-010, D65ce-017, D65ce-027,
+  D65ce-039, D65ce-042, D65ce-044, D65ce-064, D65ce-068, D65ce-073;
+  methodology principle 5).
 - **P9 Report, delete nothing before v0.2.** Secrets are flagged without
   blocking, and redaction is a logged v0.2 overlay. Nothing stored is deleted in
   v0.1; v0.2 supports deleting content, and the indexes are designed for it from
@@ -96,7 +102,7 @@ A principle changes only through a new decision that supersedes its source.
   only through an allow-listed renderer that builds every element itself, shows
   any HTML in the text as text and leaves everything the text names unloaded;
   code and command output keep their layout, uncoloured in v0.1, and the raw
-  text is one toggle away (D7141-029, D7141-072, D7141-091;
+  text is one toggle away (D7141-029, D7141-072, D7141-091, D65ce-056;
   [hard rules](../AGENTS.md#hard-rules)).
 - **P11 Public from day 1**, so the repository holds only what may be public:
   the project's one published contact address is `info@nobul.tech`,
@@ -112,10 +118,12 @@ A principle changes only through a new decision that supersedes its source.
 
 - **P12 RFC-lite and test-driven.** A requirement ID (frozen once its RFC
   is Accepted: by the commander's word, delegated to the session commander
-  for compliant RFCs after at most two design reviews), then a failing test,
+  for compliant RFCs after at most two design reviews; an `[environment]` tag
+  added beside the requirement's proof tag keeps the ID), then a failing test,
   then code. Every requirement or decision defining a failure condition
   specifies the action when it triggers, and every planned or backlog item
-  carries an explicit target version. Saved prompts guide compliant RFC and
+  carries an explicit target version and no deadline (gates and security
+  parameters keep theirs). Saved prompts guide compliant RFC and
   governed Markdown writing
   ([rfc-writer.md](../agents/prompts/rfc-writer.md)) and verify code, harness
   and Markdown compliance with RFCs, decisions, principles and failure actions
@@ -124,17 +132,19 @@ A principle changes only through a new decision that supersedes its source.
   (D7141-003, D7141-041, D7141-056, D7141-071, D7141-076, D7141-078,
   D7141-086, D7141-097, D7141-098, D7141-099, D7141-107, D7141-158,
   D7141-159, D7141-160, D7141-161, D7141-162, D40ff-008, D40ff-010,
-  D717a-005, D717a-006, D717a-008, D717a-009, D717a-010, D717a-011;
+  D717a-005, D717a-006, D717a-008, D717a-009, D717a-010, D717a-011,
+  D65ce-048, D65ce-055, D65ce-063, D65ce-064;
   [RFC-0000](../rfcs/0000-rfc-process.md)).
 - **P13 Built like a top-tier open-source project**: MIT, open-source and
   free tools first, evaluated and approved (open advisories only by explicit
   exception), pinned exactly (live pins and approvals in
   `.github/tool-pins.json`), 30+ days old unless fixing a published advisory
-  (v0.0 requires explicit approval for unapproved `<30d` transitive fixes),
-  and updated by automated PRs via down-scoped `viewsesh-bot` tokens. Windows
-  and Linux builds are unsigned for now; macOS releases are signed, notarized
-  and stapled on the commander's Mac, keeping credentials out of GitHub
-  secrets. Tool approvals, pin exceptions, release tooling and spikes live in
+  (v0.0 requires explicit approval for unapproved `<30d` transitive fixes;
+  Electron Forge `8.0.1`'s tree is approved by exception), and updated by
+  automated PRs via down-scoped `viewsesh-bot` tokens. Windows and Linux
+  builds are unsigned for now; macOS releases are signed, notarized and
+  stapled on the commander's Mac, keeping credentials out of GitHub secrets.
+  Tool approvals, pin exceptions, release tooling and spikes live in
   [RFC-0008](../rfcs/0008-repository-build-release.md),
   [tool evaluations](engineering/tool-evaluations/README.md) and
   `agents/rules/build.md` (D7141-002, D7141-009, D7141-012, D7141-045,
@@ -142,7 +152,8 @@ A principle changes only through a new decision that supersedes its source.
   D7141-082, D7141-090, D7141-093, D7141-094, D7141-110, D7141-112,
   D7141-113, D7141-115, D7141-117, D7141-119, D7141-120, D7141-121,
   D7141-122, D7141-136, D7141-141, D7141-144, D7141-145, D7141-153,
-  D7141-156, D40ff-005, D717a-013, D717a-014, D717a-015).
+  D7141-156, D40ff-005, D717a-013, D717a-014, D717a-015, D65ce-018,
+  D65ce-036, D65ce-067, D65ce-069).
 - **P14 The tooling gets the product's discipline.** Binding engineering
   practices and soft PR size thresholds (1,500 general and 800 tier-3 changed
   lines excluding generated files and fixtures, with `NON-BLOCKING` reviewer
@@ -154,35 +165,45 @@ A principle changes only through a new decision that supersedes its source.
   twins, tool-required JS, one-line launchers), and tracked files follow one
   standard for hidden bidirectional, directional-mark and zero-width code
   points, losing no fidelity or value: from v0.1 the corpus guard rejects
-  them outside the generated fixtures; PRs wait on fast Linux checks and local
+  them outside the generated fixtures; git, npm, CI, every tool and the
+  product's folder ingest ignore macOS `.DS_Store` and `._*` files (ingest
+  logs each as skipped, unopened); every test suite runs with git variables
+  stripped and a temporary `HOME`, and a leak check fails a run that writes
+  outside its temporary directories; PRs wait on fast Linux checks and local
   `npm run check`, while macOS and Windows run post-merge or nightly.
   `lefthook` `pre-push` and CI enforce `npm run check` rather than
   turn-end `Stop` hooks, and `session-context` flags missing or stale
   `node_modules` at session start (`npm ci`). Agents run unsandboxed for now;
   they may run `npm run repo:settings` and install and load the generated
-  macOS `launchd` plist for scheduled evals. Harness settings deny credential
+  macOS `launchd` plist for scheduled evals, an install counting only after
+  its smoke run passes. Harness settings deny credential
   reads and explicitly allow release, repo-admin and PR create/merge actions
   where required, while restrictions are enforced server-side and via
   token/identity RBAC. PR workflows stay read-only (`red-first` posts comments
   only with write access). CI trials the single `main`-scoped Anthropic OIDC
-  rule (session-driven reviews; Plan B `HARNESS_EVAL_CI_ENABLED=false` uses
-  local `launchd`) and keeps keys and harness tokens out of CI secrets. Every
-  harness artifact is evaluated on a schedule with actionable outcomes, owner
-  and deadline; eval, gate, cost and oracle details live in
-  [RFC-0014](../rfcs/0014-harness-evaluation.md), `agents/rules/harness.md`
-  and `agents/rules/build.md` (D7141-015, D7141-020, D7141-035, D7141-052,
-  D7141-058, D7141-064, D7141-083, D7141-089, D7141-095, D7141-102, D7141-124,
-  D7141-137, D7141-139, D7141-142, D7141-143, D7141-152, D7141-155, D40ff-001,
-  D40ff-005, D40ff-006, D40ff-007, D40ff-011, D717a-001, D717a-002, D717a-004,
-  D717a-007, D717a-016, D717a-017, D717a-018, D717a-019, D65ce-012,
-  D65ce-014, D65ce-015).
+  rule (session-driven code reviews; Plan B `HARNESS_EVAL_CI_ENABLED=false`
+  uses local `launchd`) and keeps keys and harness tokens out of CI secrets; a
+  limited Anthropic API review reads PR text and rules, never code, measured
+  per PR. Every harness artifact is evaluated on a schedule with actionable
+  outcomes, owner and deadline, and a gate moves from `observe` to `enforce`
+  by decision (`test-first` enforces); eval, gate, cost and oracle details
+  live in [RFC-0014](../rfcs/0014-harness-evaluation.md),
+  `agents/rules/harness.md` and `agents/rules/build.md` (D7141-015,
+  D7141-020, D7141-035, D7141-052, D7141-058, D7141-064, D7141-083, D7141-089,
+  D7141-095, D7141-102, D7141-124, D7141-137, D7141-139, D7141-142, D7141-143,
+  D7141-152, D7141-155, D40ff-001, D40ff-005, D40ff-006, D40ff-007, D40ff-011,
+  D717a-001, D717a-002, D717a-004, D717a-007, D717a-016, D717a-017, D717a-018,
+  D717a-019, D65ce-012, D65ce-014, D65ce-015, D65ce-024, D65ce-029,
+  D65ce-036, D65ce-037, D65ce-040, D65ce-043, D65ce-051, D65ce-055,
+  D65ce-065, D65ce-070, D65ce-071).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,
   D7141-026, D7141-027, D7141-034, D7141-039, D7141-042, D7141-088). With
   no real output, fixtures are built from the vendor's open source, and
   field maps name vendor fields as facts, copying no vendor text
-  (D7141-053).
+  (D7141-053). The tooling's parsers of external CLI output are tested
+  against recorded real output too (D65ce-042).
 
 ## Agents and documentation
 
@@ -191,26 +212,45 @@ A principle changes only through a new decision that supersedes its source.
   always-loaded context, reading budgets and over-budget actions; single-area
   detail moves to `agents/rules/` while every principle and citation stays here.
   Work is delegated, delegates read task RFCs (or role profiles once on `main`),
-  a worktree is removed once its work is done and left to its owner while in
-  progress, and the progress log updates every prompt turn, listing each PR
-  by linked number and squash SHA with a one- or two-sentence overview.
-  Harness artifacts, RFCs and docs treat Claude Code, Cursor and Antigravity
-  (App and `agy` CLI) as equal first-class harnesses (or name a generic
-  harness), adding Codex in v0.2 and others when a maintainer uses them. Shared
-  requirements stay in RFC-0005, 0014 and 0015, each harness gets its own
-  engineering RFC, and a generated, checked matrix maps each artifact to each
-  harness (D7141-019, D7141-048, D7141-073, D7141-074, D7141-092, D7141-140,
-  D7141-151, D7141-157, D40ff-001, D40ff-005, D717a-003, D65ce-003,
-  D65ce-007, D65ce-008, D65ce-009, D65ce-011, D65ce-013, D65ce-016;
+  a worktree is removed once its work is done (by any agent, after its
+  scratch is copied out) and left to its owner while in progress, branches
+  and worktrees follow the maintenance design of
+  [note 65ce-9](research/65ce-9-maintenance.md), and the progress log updates
+  every prompt turn, listing each PR by linked number and squash SHA with a
+  one- or two-sentence overview, in a checked format. Open work lives in one
+  queue of GitHub issues with a milestone per target version, and the
+  progress log, plans and handoffs cite each item by issue number with a
+  one- to three-sentence condensed form; while the scope is locked to the
+  missions in flight, new work and every bug found become issues, and each
+  mission still lands its own PR passing. This repository's
+  decisions and RFCs override aitools and superpowers artifacts.
+  Harness artifacts, RFCs and docs treat Claude Code, Cursor (its agent CLI
+  2.x) and Antigravity (App and `agy` CLI) as equal first-class harnesses (or
+  name a generic harness), adding Codex in v0.2 and others when a maintainer
+  uses them. Shared requirements stay in RFC-0005, 0014 and 0015, each
+  harness gets its own engineering RFC with its exact evaluation launch, and
+  a generated, checked matrix maps each artifact to each harness (D7141-019,
+  D7141-048, D7141-073, D7141-074, D7141-092, D7141-140, D7141-151,
+  D7141-157, D40ff-001, D40ff-005, D717a-003, D65ce-003, D65ce-007,
+  D65ce-008, D65ce-009, D65ce-011, D65ce-013, D65ce-016, D65ce-025,
+  D65ce-026, D65ce-028, D65ce-030, D65ce-031, D65ce-032, D65ce-033,
+  D65ce-034, D65ce-035, D65ce-041, D65ce-045, D65ce-046, D65ce-047,
+  D65ce-049, D65ce-052, D65ce-053, D65ce-054, D65ce-066, D65ce-072,
+  D65ce-075;
   [RFC-0005](../rfcs/0005-agent-harness.md)).
 - **P17 Markdown is readable, concise and links instead of copying**;
   cosmetic fixes are made, never deferred, and an independent reviewer
   checks every file across all supported harnesses, a generated file through
   its source; dated research, tool records and generated files are exempt
   from the duplicate-sentence check (D7141-021, D7141-023, D7141-033,
-  D7141-049, D7141-079, D7141-081, D717a-003).
+  D7141-049, D7141-079, D7141-081, D717a-003, D65ce-060, D65ce-061,
+  D65ce-062).
 - **P18 Agents merge, review and attest.** Agents merge by squash only, when
-  it makes sense, after an independent verdict and required CI. Each PR lands
+  it makes sense, after an independent verdict and required CI. Each PR
+  follows RFC-0016's delivery contract, checked by `npm run pr:preflight` and
+  a hook before it opens, with review verdicts in its body and, for harness,
+  hook and workflow changes, evidence of the change working where it runs;
+  every claim to the commander carries its evidence. Each PR lands
   on `main` as one commit carrying its attestations: `attest check-commit`
   accepts valid trailers anywhere in a multi-paragraph `COMMIT_MESSAGES`
   squash body, failing loudly with a recovery action on blank or title-only
@@ -223,7 +263,9 @@ A principle changes only through a new decision that supersedes its source.
   ID. Agents reach GitHub via the commander's authenticated tools until they
   have their own token (D7141-016, D7141-017, D7141-031, D7141-033, D7141-065,
   D7141-084, D7141-087, D7141-103, D7141-104, D40ff-002, D40ff-003, D40ff-004,
-  D40ff-009, D717a-012; [RFC-0007](../rfcs/0007-agent-attestation.md)).
+  D40ff-009, D717a-012, D65ce-019, D65ce-020, D65ce-021, D65ce-022,
+  D65ce-023, D65ce-038, D65ce-050;
+  [RFC-0007](../rfcs/0007-agent-attestation.md)).
 - **P19 Settled words stay settled.** Decisions are logged as
   `D<sid4>-<nnn>` with their source and stay uncontradicted, agent decisions
   are marked for review after, wider decisions are labelled `(user)` or

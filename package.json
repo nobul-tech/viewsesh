@@ -15,7 +15,7 @@
     "tools/*"
   ],
   "scripts": {
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners && npm run check:pins",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners && npm run check:pins && npm run check:progress",
     "smoke": "npm run typecheck && npm run test:unit",
     "lint": "node tools/repo-check/src/lint-format.ts lint",
     "format": "biome format --write",
@@ -35,6 +35,7 @@
     "check:readme-platforms": "node tools/repo-check/src/readme-platforms.ts",
     "check:codeowners": "node tools/repo-check/src/codeowners.ts",
     "check:pins": "node tools/repo-check/src/tool-pins.ts",
+    "check:progress": "node tools/repo-check/src/progress.ts",
     "attest": "node tools/agent-hooks/src/attest/cli.ts",
     "ci:fetch-tool": "node tools/ci/src/fetch-tool.ts",
     "ci:pin-bump": "node tools/ci/src/pin-bump.ts",
@@ -59,17 +60,21 @@
     "harness:live": "node tools/harness-eval/src/live.ts",
     "harness:scheduled": "node tools/harness-eval/src/scheduled.ts",
     "harness:status": "node tools/harness-eval/src/status.ts",
-    "repo:settings": "node tools/repo-settings/src/repo-settings.ts"
+    "repo:settings": "node tools/repo-settings/src/repo-settings.ts",
+    "package": "npm run package -w @viewsesh/desktop",
+    "make": "npm run make -w @viewsesh/desktop"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.7",
     "@types/node": "26.6.6",
     "lefthook": "2.2.1",
     "markdownlint-cli2": "0.24.1",
+    "playwright": "1.65.0",
     "typescript": "7.0.2"
   },
   "overrides": {
-    "re2js": "2.8.7"
+    "re2js": "2.8.7",
+    "tar": "8.0.2"
   },
   "allowScripts": {
     "fsevents@2.3.3": false,

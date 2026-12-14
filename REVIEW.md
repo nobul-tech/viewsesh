@@ -88,10 +88,11 @@ Paths: `apps/desktop/src/main/**`, `apps/desktop/src/preload/**`,
 Paths: `package.json`, `packages/*/package.json`, `packages/*/tsconfig.json`,
 `packages/*/AGENTS.md`, `packages/*/CLAUDE.md`, `packages/core/src/index.ts`,
 `apps/*/package.json`, `apps/*/tsconfig.json`, `apps/*/AGENTS.md`,
-`apps/*/CLAUDE.md`, `apps/*/vite.*.config.mts`, `apps/desktop/index.html`,
-`biome.jsonc`, `lefthook.yml`, `tsconfig.base.json`, `scripts/**`, `.github/**`,
-`tools/build-info/**`, `tools/ci/**`, `tools/repo-check/**`,
-`tools/repo-settings/**`, `tools/trace/**`, `tools/features/**`
+`apps/*/CLAUDE.md`, `apps/*/vite.*.config.mts`, `apps/*/forge.config.ts`,
+`apps/desktop/index.html`, `biome.jsonc`, `lefthook.yml`, `tsconfig.base.json`,
+`scripts/**`, `.github/**`, `tools/build-info/**`, `tools/ci/**`,
+`tools/repo-check/**`, `tools/repo-settings/**`, `tools/trace/**`,
+`tools/features/**`
 
 - None.
 
@@ -122,3 +123,6 @@ Paths: `rfcs/**`
   other new RFC prose in plain, positive phrasing (D7141-125).
 - `RFC-7` (`unenforced`): Limit design review of any RFC to at most two rounds
   before acceptance or escalation (D7141-086).
+- `RFC-8` (`review`): Tag each requirement [example] or [property], and add
+  [environment] beside that tag when its subject runs outside the test process
+  (RFC-0000, Proof tags).

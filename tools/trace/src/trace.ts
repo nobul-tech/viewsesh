@@ -1,20 +1,24 @@
-// Requirement traceability check and generator (RFC-0000, RFC-0008 REQ-BLD-037 to 042).
+// Requirement traceability check and generator (RFC-0000, RFC-0008 REQ-BLD-037 to 042, 137, 200).
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
 
 export type RfcStatus = 'Proposed' | 'Accepted' | 'Implemented' | 'Rejected' | 'Superseded';
 export type FindingCode = 'REQ-BLD-037' | 'REQ-BLD-038' | 'REQ-BLD-039' | 'REQ-BLD-040' | 'REQ-BLD-041';
 export type Finding = { code: FindingCode; message: string; action: string };
-export type TestIdMatch = { id: string; file: string; line: number };
+// REQ-BLD-137, 200: a test is a property test of its leading IDs when the rest of its name begins `property:`,
+// and an environment test when it begins `environment:`.
+export type ProofKind = 'property' | 'example' | 'environment';
+export type TestIdMatch = { id: string; file: string; line: number; kind: ProofKind };
 export type TraceOptions = { root: string; check?: boolean; write?: boolean };
 export type TraceResult = { exitCode: 0 | 1 | 2 | 3; findings: Finding[]; untestedAccepted: string[]; markdown: string; stdout: string; stderr: string };
 export type CliIo = { stdout?: (text: string) => void; stderr?: (text: string) => void };
 
 type RangeRule = { area: string; min: number; max: number; raw: string };
-type ReqDef = { id: string; rfcNum: string; file: string; line: number; superseded: boolean; status: RfcStatus };
-type RfcDoc = { num: string; file: string; title: string; status: RfcStatus; reqs: ReqDef[] };
+export type ReqDef = { id: string; rfcNum: string; file: string; line: number; superseded: boolean; status: RfcStatus; text: string };
+export type RfcDoc = { num: string; file: string; title: string; status: RfcStatus; reqs: ReqDef[] };
 type Token = { kind: 'ident' | 'string' | 'punct' | 'other'; value: string; line: number };
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -141,23 +145,35 @@ function lexSource(source: string): Token[] {
   return tokens;
 }
 
-function extractLeadingIds(title: string): string[] {
+// Returns the leading requirement IDs of a test name and the text that follows them.
+function extractLeadingIds(title: string): { ids: string[]; rest: string } {
   const s = title.trimStart();
-  if (!s.startsWith('REQ-')) return [];
+  if (!s.startsWith('REQ-')) return { ids: [], rest: s };
   const idRe = /^REQ-[A-Z]+-\d+(?=$|[^A-Za-z0-9_-])/;
   const sepRe = /^(?:\s*,\s*(?:and\s+)?|\s*\/\s*|\s+and\s+|\s+)/i;
   const first = idRe.exec(s);
-  if (!first) return [/^REQ-[^\s:,/)]*/.exec(s)?.[0] ?? 'REQ-'];
+  if (!first) {
+    const bad = /^REQ-[^\s:,/)]*/.exec(s)?.[0] ?? 'REQ-';
+    return { ids: [bad], rest: s.slice(bad.length) };
+  }
   const ids = [first[0]];
-  for (let pos = first[0].length; pos < s.length; ) {
+  let pos = first[0].length;
+  while (pos < s.length) {
     const sep = sepRe.exec(s.slice(pos));
     const next = sep ? idRe.exec(s.slice(pos + sep[0].length)) : null;
     if (!sep || !next) break;
     ids.push(next[0]);
     pos += sep[0].length + next[0].length;
   }
-  return ids;
+  return { ids, rest: s.slice(pos) };
 }
+
+// REQ-BLD-137, 200: after the leading IDs and any spaces, commas or colons, `property:` marks a property test
+// and `environment:` an environment test.
+const proofKind = (rest: string): ProofKind => {
+  if (/^[\s,:]*property:/.test(rest)) return 'property';
+  return /^[\s,:]*environment:/.test(rest) ? 'environment' : 'example';
+};
 
 export function scanTestFile(source: string, filePath: string): TestIdMatch[] {
   const tokens = lexSource(source);
@@ -169,7 +185,9 @@ export function scanTestFile(source: string, filePath: string): TestIdMatch[] {
     if (tok.kind !== 'ident' || (tok.value !== 'test' && tok.value !== 'it' && tok.value !== 'describe')) continue;
     if (prev?.kind === 'punct' && (prev.value === '.' || prev.value === '?.')) continue;
     if (tokens[i + 1].kind !== 'punct' || tokens[i + 1].value !== '(' || tokens[i + 2].kind !== 'string') continue;
-    for (const id of extractLeadingIds(tokens[i + 2].value)) matches.push({ id, file, line: tok.line });
+    const { ids, rest } = extractLeadingIds(tokens[i + 2].value);
+    const kind = proofKind(rest);
+    for (const id of ids) matches.push({ id, file, line: tok.line, kind });
   }
   return matches;
 }
@@ -221,7 +239,8 @@ function parseRanges(readmeText: string): Map<string, RangeRule[]> {
   return ranges;
 }
 
-function parseRfcs(root: string): RfcDoc[] {
+// Reads every requirement-table row of rfcs/NNNN-*.md; `features:check` reads proof tags from `text` (REQ-BLD-138, 139).
+export function parseRfcs(root: string): RfcDoc[] {
   const rfcsDir = path.join(root, 'rfcs');
   const names = fs
     .readdirSync(rfcsDir)
@@ -257,7 +276,15 @@ function parseRfcs(root: string): RfcDoc[] {
           const cells = splitRow(lines[i]);
           const id = (cells[0] ?? '').replace(/^`|`$/g, '').trim();
           if (VALID_REQ_ID.test(id))
-            reqs.push({ id, rfcNum: num, file, line: i + 1, superseded: /^Superseded by\b/i.test(cells[1] ?? ''), status: status ?? 'Proposed' });
+            reqs.push({
+              id,
+              rfcNum: num,
+              file,
+              line: i + 1,
+              superseded: /^Superseded by\b/i.test(cells[1] ?? ''),
+              status: status ?? 'Proposed',
+              text: cells[1] ?? '',
+            });
         }
         i -= 1;
       }
@@ -281,7 +308,7 @@ function discoverTestFiles(root: string): string[] {
   const walk = (dir: string): void => {
     if (!isDir(dir)) return;
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (e.name === 'node_modules') continue;
+      if (e.name === 'node_modules' || isMacosMetadata(e.name)) continue;
       const full = path.join(dir, e.name);
       if (e.isDirectory()) walk(full);
       else if (e.isFile() && (e.name.endsWith('.test.ts') || e.name.endsWith('.test.tsx'))) found.add(toPosix(path.relative(root, full)));
