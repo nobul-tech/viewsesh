@@ -1,13 +1,24 @@
 // PR-body doc-review and compliance-review check: RFC-0005 REQ-HRN-016,
 // REQ-HRN-278; RFC-0015 REQ-PRC-026; RFC-0008 REQ-BLD-055; D7141-081, D40ff-010.
-// Section headings, comment stripping, near matches and the body-file flags come
-// from the shared PR-body parser (RFC-0016 REQ-DLV-010, 011, 012; D65ce-020).
+// Section headings, near matches, doc review entries, compliance blocks and the
+// body-file flags come from the shared PR-body parser (RFC-0016 REQ-DLV-010,
+// 011, 012; D65ce-020).
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bodyFileFromArgs, nearMatchMessage, parsePrBody, type SectionName, stripHtmlComments } from '../../ci/src/pr-body.ts';
+import {
+  bodyFileFromArgs,
+  type ComplianceBlock,
+  type ComplianceVerdict,
+  complianceBlocks,
+  type DocVerdict,
+  docReviewEntries,
+  nearMatchMessage,
+  parsePrBody,
+  type SectionName,
+} from '../../ci/src/pr-body.ts';
 import { isGeneratedMarkdownPath, toPosix } from './generated.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -16,11 +27,10 @@ const RELEASE_ROLES: ReadonlySet<string> = new Set(['release', 'release-tool', '
 const COMPLIANCE_TRIGGER_PREFIXES: readonly string[] = ['rfcs/', 'agents/', '.claude/', '.cursor/', '.agents/'];
 const COMPLIANCE_TRIGGER_EXACT: ReadonlySet<string> = new Set(['docs/decisions.md', 'docs/design-principles.md']);
 
-export type DocVerdict = 'pass' | 'fixed' | 'needs-author';
-export type ComplianceVerdict = 'pass' | 'fail' | 'needs-author';
+export type { ComplianceVerdict, DocVerdict };
 export type PrReviewMode = 'all' | 'doc-only' | 'compliance-only';
 
-export type ComplianceVerdictBlock = { verdict: ComplianceVerdict; target: string; authorities: string };
+export type ComplianceVerdictBlock = ComplianceBlock;
 export type PrComplianceReviewFinding = { triggerFiles: string[]; reason: string; action: string };
 export type PrComplianceReviewResult = {
   ok: boolean;
@@ -68,70 +78,9 @@ function nearMatchSuffix(prBody: string, name: SectionName): string {
   return near === undefined ? '' : `; ${nearMatchMessage(near)}`;
 }
 
-/** Normalizes a path string taken from a PR body (stripping backticks, quotes, and leading `./`). */
-function cleanBodyPath(raw: string): string {
-  const trimmed = raw.trim().replace(/^['"`]+|['"`]+$/g, '');
-  return toPosix(trimmed);
-}
-
-/** Extracts doc-review verdicts per file from a PR body (full verdict blocks and one-line/table rows under ## Doc review). */
+/** Doc-review verdicts per file from a PR body: the shared parser's doc review entries (REQ-HRN-016, REQ-DLV-010). */
 export function parseDocReviewVerdicts(prBody: string): Map<string, DocVerdict> {
-  const verdicts = new Map<string, DocVerdict>();
-  const lines = stripHtmlComments(prBody).replace(/\r\n/g, '\n').split('\n');
-
-  // Pass 1: one-line and Markdown table entries inside the exact `## Doc review` section (REQ-DLV-001, REQ-DLV-003).
-  const listEntryRe = /^\s*(?:[-*+]|\d+[.)])?\s*`?([A-Za-z0-9_./-]+\.md)`?\s*(?:[:—–-]|->|\()\s*(?:VERDICT:\s*)?`?(pass|fixed|needs-author)`?\b/i;
-  const tableEntryRe = /^\s*\|\s*`?([A-Za-z0-9_./-]+\.md)`?\s*\|\s*(?:VERDICT:\s*)?`?(pass|fixed|needs-author)`?\s*(?:\||$)/i;
-
-  for (const line of parsePrBody(prBody).sections.get('Doc review') ?? []) {
-    if (/^\s*(?:VERDICT|FILE):/i.test(line)) continue;
-    const match = tableEntryRe.exec(line) ?? listEntryRe.exec(line);
-    if (match !== null) {
-      const mdPath = cleanBodyPath(match[1] ?? '');
-      const verdict = (match[2] ?? '').toLowerCase() as DocVerdict;
-      verdicts.set(mdPath, verdict);
-    }
-  }
-
-  // Pass 2: structured doc-reviewer.md blocks (`VERDICT: ...` paired with `FILE: ...` within a block).
-  let pendingVerdict: { verdict: DocVerdict; line: number } | undefined;
-  let pendingFile: { file: string; line: number } | undefined;
-
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = (lines[i] ?? '').trim();
-    if (line === '' || line.startsWith('```') || line.startsWith('~~~')) {
-      pendingVerdict = undefined;
-      pendingFile = undefined;
-      continue;
-    }
-
-    const vMatch = /^VERDICT:\s*(pass|fixed|needs-author)\b/i.exec(line);
-    if (vMatch !== null) {
-      const verdict = (vMatch[1] ?? '').toLowerCase() as DocVerdict;
-      if (pendingFile !== undefined && i - pendingFile.line <= 6) {
-        verdicts.set(pendingFile.file, verdict);
-        pendingFile = undefined;
-        pendingVerdict = undefined;
-      } else {
-        pendingVerdict = { verdict, line: i };
-      }
-      continue;
-    }
-
-    const fMatch = /^FILE:\s*(.+)$/i.exec(line);
-    if (fMatch !== null) {
-      const file = cleanBodyPath(fMatch[1] ?? '');
-      if (pendingVerdict !== undefined && i - pendingVerdict.line <= 6) {
-        verdicts.set(file, pendingVerdict.verdict);
-        pendingVerdict = undefined;
-        pendingFile = undefined;
-      } else {
-        pendingFile = { file, line: i };
-      }
-    }
-  }
-
-  return verdicts;
+  return docReviewEntries(prBody);
 }
 
 /** Returns the matching `.github/bot-authors.json` entry for `prAuthorLogin`, or `undefined` (REQ-BLD-055). */
@@ -170,51 +119,9 @@ export function isComplianceTriggerPath(relPath: string): boolean {
   return base === 'AGENTS.md' || base === 'CLAUDE.md' || COMPLIANCE_TRIGGER_EXACT.has(p) || COMPLIANCE_TRIGGER_PREFIXES.some((pre) => p.startsWith(pre));
 }
 
-/** Extracts `compliance-verifier.md` verdict blocks inside the exact `## Compliance review` section (`REQ-HRN-278`, `REQ-PRC-026`, REQ-DLV-001). */
+/** `compliance-verifier.md` verdict blocks under the exact `## Compliance review` section: the shared parser's compliance blocks (REQ-HRN-278, REQ-PRC-026, REQ-DLV-010). */
 export function parseComplianceVerdicts(prBody: string): ComplianceVerdictBlock[] {
-  const results: ComplianceVerdictBlock[] = [];
-  let inFence = false;
-  let blk: { verdict?: ComplianceVerdict; target?: string; authorities?: string; foreign: boolean } = { foreign: false };
-  const flush = (): void => {
-    if (!blk.foreign && blk.verdict !== undefined && blk.target !== undefined && blk.authorities !== undefined) {
-      results.push({ verdict: blk.verdict, target: blk.target, authorities: blk.authorities });
-    }
-    blk = { foreign: false };
-  };
-
-  // The section's own level-3 to level-6 headings end a block, as every heading did before (block rules unchanged).
-  for (const raw of parsePrBody(prBody).sections.get('Compliance review') ?? []) {
-    const line = raw.trim();
-    if (line.startsWith('```') || line.startsWith('~~~')) {
-      flush();
-      inFence = !inFence;
-      continue;
-    }
-    if (!inFence && line.startsWith('#')) {
-      flush();
-      continue;
-    }
-    if (line === '') {
-      flush();
-      continue;
-    }
-    const vMatch = /^VERDICT:\s*(pass|fail|needs-author)\s*$/i.exec(line);
-    if (vMatch !== null) {
-      if (blk.verdict !== undefined) flush();
-      blk.verdict = (vMatch[1] ?? '').toLowerCase() as ComplianceVerdict;
-      continue;
-    }
-    if (/^(?:VERDICT|FILE|CHANGE):/i.test(line)) {
-      blk.foreign = true;
-      continue;
-    }
-    const tMatch = /^TARGET:\s*(\S.*)$/i.exec(line);
-    if (tMatch !== null) blk.target = (tMatch[1] ?? '').trim();
-    const aMatch = /^AUTHORITIES:\s*(\S.*)$/i.exec(line);
-    if (aMatch !== null) blk.authorities = (aMatch[1] ?? '').trim();
-  }
-  flush();
-  return results;
+  return complianceBlocks(prBody);
 }
 
 /** Verifies compliance-gated PRs carry a passing `compliance-verifier.md` verdict block and zero failing verdicts (REQ-HRN-278, REQ-PRC-026). */
@@ -356,7 +263,7 @@ Options:
   --event <file>        GitHub Actions pull_request event JSON (reads PR body
                         and pull_request.user.login, never GITHUB_ACTOR).
   --body-file <file>    File containing the pull request body text.
-  --pr-body-file <file> Same as --body-file (pass only one of the two).
+  --pr-body-file <file> Same as --body-file (together they must name the same file).
   --author <login>      Pull request author login (overrides event JSON).
   --files <a,b,...>     Comma-separated list of changed file paths.
   --file <path>         One changed file path (repeatable).
