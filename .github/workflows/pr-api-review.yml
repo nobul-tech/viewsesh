@@ -5,12 +5,22 @@
 # Runs from main after the pr workflow completes for a same-repository pull
 # request, or when OWNER, MEMBER or COLLABORATOR comments /api-review on a
 # pull request. It checks out ref: main only and never checks out or runs
-# pull request code. `npm run ci:pr-api-review` reads the PR title, body,
-# comments and changed-file names (never a diff or file contents), gets its
-# Anthropic credential by GitHub OIDC federation (no API key, no secret), and
-# creates or updates one advisory comment per pull request. It is never a
-# required check. Set the repository variable PR_API_REVIEW_ENABLED to false
-# to turn it off.
+# pull request code.
+#
+# Two jobs (design 7 item 1; RFC-0004 REQ-SEC-160: no job for a fork's pull
+# request holds a write token):
+#   1. `authorize`: read-only (`contents: read`, `pull-requests: read`).
+#      `npm run ci:pr-api-review -- --authorize` runs the gates that need only
+#      GitHub reads (kill switch, trigger, PR number, fork, head SHA, and for
+#      workflow_run the draft, bot and recorded-head skips) and outputs
+#      authorized=true|false.
+#   2. `api-review`: runs only when authorize says true. `npm run
+#      ci:pr-api-review` re-checks every gate, reads the PR title, body,
+#      comments and changed-file paths (never a diff or file contents), gets
+#      its Anthropic credential by GitHub OIDC federation (no API key, no
+#      secret), and creates or updates one advisory comment per pull request.
+# It is never a required check. Set the repository variable
+# PR_API_REVIEW_ENABLED to false to turn it off.
 name: pr-api-review
 
 on:
@@ -27,15 +37,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  api-review:
-    name: api-review
+  authorize:
+    name: authorize
     if: >-
       vars.PR_API_REVIEW_ENABLED != 'false' &&
       github.repository == 'nobul-tech/viewsesh' &&
-      ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request') ||
+      ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request != null &&
-      startsWith(github.event.comment.body, '/api-review') &&
+      contains(github.event.comment.body, '/api-review') &&
       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # to read the PR and its comments for the gates (REQ-DLV-071)
+    outputs:
+      authorized: ${{ steps.authorize.outputs.authorized }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node # zizmor: ignore[self-repository] RFC-0008 names this form; see ci.yml
+      - id: authorize
+        name: Run the read-only review gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_API_REVIEW_ENABLED: ${{ vars.PR_API_REVIEW_ENABLED }}
+        run: npm run ci:pr-api-review -- --authorize
+
+  api-review:
+    name: api-review
+    needs: [authorize]
+    if: needs.authorize.outputs.authorized == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

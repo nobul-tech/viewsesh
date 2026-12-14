@@ -87,6 +87,8 @@ export const INPUT_CAP_TOKENS = 32000;
 export const MAX_OUTPUT_TOKENS = 8000;
 export const MAX_RUN_USD = 0.5;
 export const MAX_RUNS_PER_PR = 10;
+/** Per-request fetch timeout: two Messages calls plus the longest retry wait stay under the 10-minute job timeout (design 7 item 1). */
+export const FETCH_TIMEOUT_MS = 120000;
 
 /**
  * USD per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing
@@ -124,8 +126,18 @@ const USAGE_FIELDS = ['input_tokens', 'cache_creation_input_tokens', 'cache_read
 const RETRY_DEFAULT_MS = 2000;
 const RETRY_MAX_MS = 30000;
 
-/** The hidden code point ranges of design 4.4 step 4, also allowed inside a pr_data tag's gaps. */
+// Action texts, exact (RFC-0016 Failures table; design 7 items 2, 3 and 5).
+const EXCHANGE_ACTION =
+  "the session commander raises a commander-blocker RFI suggesting an Anthropic Console federation rule for the GitHub environment pr-api-review, which would amend D717a-001's single rule under D65ce-024; once the commander adds it, the job runs in that environment";
+const API_ERROR_ACTION = "re-run with /api-review later; if it recurs, the session commander checks Anthropic's status and the pinned model ID";
+const COST_CAP_ACTION = 'pin a cheaper model or lower the caps in one reviewed pull request';
+const INPUT_CAP_ACTION = 'shorten the body or comments, or review in a session';
+const USAGE_ACTION = 'run it from pr-api-review.yml on workflow_run or issue_comment, or use --dry-run';
+const RERUN_ACTION = 're-run the job; if it recurs, the session commander opens an issue naming the run URL';
+
+/** The hidden code point ranges of design 4.4 step 4 plus U+061C (design 7 item 6), also allowed inside a pr_data tag's gaps. */
 const HIDDEN_RANGES: readonly [number, number][] = [
+  [0x061c, 0x061c],
   [0x200b, 0x200f],
   [0x202a, 0x202e],
   [0x2060, 0x2064],
@@ -153,7 +165,9 @@ const USAGE = [
   'GITHUB_EVENT_NAME (workflow_run or issue_comment) and GITHUB_EVENT_PATH.',
   '',
   'Options:',
-  '  --dry-run                  Build the request from --raw, print the input sizes,',
+  '  --authorize                Run only the GitHub-read gates and append authorized=true|false',
+  '                             and pr_number to GITHUB_OUTPUT (the read-only authorize job)',
+  '  --dry-run                 Build the request from --raw, print the input sizes,',
   '                             token estimates and cost estimates as JSON; no network',
   '  --raw <file>               RawPrData JSON for --dry-run',
   '  --rfc-section-file <file>  Text of the Pull request contract section (dry run)',
@@ -275,14 +289,12 @@ export function buildRequest(
   const blocks: string[] = [`Pull request #${num(pr.number)} in ${opts.repo}, head ${text(rec(pr.head).sha)}.`];
   blocks.push(block('title', [], text(pr.title)));
   blocks.push(block('body', [['author', text(rec(pr.user).login)]], text(pr.body)));
-  const fileLines = raw.files.map((f) => {
-    const file = rec(f);
-    return `${text(file.status)} ${text(file.filename)} (+${num(file.additions)} -${num(file.deletions)})`;
-  });
-  blocks.push(block('changed_files', [], fileLines.join('\n')));
+  // The paths of the changed files only, one per line (REQ-DLV-070).
+  blocks.push(block('changed_files', [], raw.files.map((f) => text(rec(f).filename)).join('\n')));
   for (const c of raw.comments) {
     const comment = rec(c);
-    if (excluded.has(num(comment.id))) continue;
+    // The job's own identity writes no input: every github-actions[bot] comment is left out (design 7 item 7).
+    if (excluded.has(num(comment.id)) || text(rec(comment.user).login) === REVIEW_BOT) continue;
     blocks.push(
       block(
         'issue_comment',
@@ -303,6 +315,7 @@ export function buildRequest(
         'review',
         [
           ['author', text(rec(review.user).login)],
+          ['association', text(review.author_association)],
           ['state', text(review.state)],
         ],
         reviewBody,
@@ -317,6 +330,7 @@ export function buildRequest(
         'review_comment',
         [
           ['author', text(rec(reviewComment.user).login)],
+          ['association', text(reviewComment.author_association)],
           ['path', text(reviewComment.path)],
           ['line', line],
         ],
@@ -354,7 +368,7 @@ export function computeCost(model: string, usage: Usage): number {
   );
 }
 
-/** Hidden format code points (U+200B to U+200F, U+202A to U+202E, U+2060 to U+2064, U+2066 to U+2069, U+FEFF) and control characters other than tab and newline. */
+/** Hidden format code points (HIDDEN_RANGES: U+061C, U+200B to U+200F, U+202A to U+202E, U+2060 to U+2064, U+2066 to U+2069, U+FEFF) and control characters other than tab and newline. */
 function dropped(cp: number): boolean {
   if (cp === 0x09 || cp === 0x0a) return false;
   if (cp < 0x20 || (cp >= 0x7f && cp <= 0x9f)) return true;
@@ -394,6 +408,8 @@ class Stop {
 interface Ctx {
   io: ReviewIo;
   summaryPath: string | undefined;
+  /** The PR number once the event names a valid one (for --authorize's pr_number output). */
+  prNumber?: string;
 }
 
 function summary(ctx: Ctx, line: string): void {
@@ -406,6 +422,15 @@ function fail(ctx: Ctx, cause: string, action: string): Stop {
   summary(ctx, `${SELF}: ${line}`);
   ctx.io.stderr(`::error::${line}`);
   return new Stop(1);
+}
+
+/** Ends with exit 2 or 3 and the cause-and-action line on stderr and in the summary (design 7 item 5, D40ff-008). */
+function stopWith(ctx: Ctx, code: 2 | 3, cause: string): Stop {
+  const line = `cause: ${cause}; action: ${code === 2 ? USAGE_ACTION : RERUN_ACTION}`;
+  summary(ctx, `${SELF}: ${line}`);
+  ctx.io.stderr(`::error::${line}`);
+  if (code === 2) ctx.io.stderr(USAGE);
+  return new Stop(code);
 }
 
 function skip(ctx: Ctx, reason: string): Stop {
@@ -424,8 +449,8 @@ function setVar(env: Record<string, string | undefined>, name: string): string |
 }
 
 function readRules(ctx: Ctx, rfcSectionFile: string | undefined): { prShip: string; rfcSection: string } {
-  const action = "land RFC-0016's Pull request contract section or fix RFC_SECTION";
-  const read = (abs: string, label: string): string => {
+  const rfcAction = "land RFC-0016's Pull request contract section or fix RFC_SECTION";
+  const read = (abs: string, label: string, action: string): string => {
     try {
       return ctx.io.readFile(abs);
     } catch (e) {
@@ -433,11 +458,11 @@ function readRules(ctx: Ctx, rfcSectionFile: string | undefined): { prShip: stri
       throw e;
     }
   };
-  const prShip = read(path.resolve(ctx.io.repoRoot, PR_SHIP_PATH), PR_SHIP_PATH);
-  if (rfcSectionFile !== undefined) return { prShip, rfcSection: read(path.resolve(rfcSectionFile), rfcSectionFile) };
-  const rfc = read(path.resolve(ctx.io.repoRoot, RFC_PATH), RFC_PATH);
+  const prShip = read(path.resolve(ctx.io.repoRoot, PR_SHIP_PATH), PR_SHIP_PATH, `restore ${PR_SHIP_PATH} on main`);
+  if (rfcSectionFile !== undefined) return { prShip, rfcSection: read(path.resolve(rfcSectionFile), rfcSectionFile, rfcAction) };
+  const rfc = read(path.resolve(ctx.io.repoRoot, RFC_PATH), RFC_PATH, rfcAction);
   const rfcSection = extractSection(rfc, RFC_SECTION);
-  if (rfcSection === undefined) throw fail(ctx, `${RFC_PATH} section ${RFC_SECTION} missing on main`, action);
+  if (rfcSection === undefined) throw fail(ctx, `${RFC_PATH} section ${RFC_SECTION} missing on main`, rfcAction);
   return { prShip, rfcSection };
 }
 
@@ -453,15 +478,12 @@ async function call(ctx: Ctx, req: HttpRequest, what: string): Promise<HttpRespo
   try {
     return await ctx.io.http(req);
   } catch (e) {
-    throw fail(ctx, `network error on ${what} (${(e as Error).name})`, 'comment /api-review to retry');
+    throw fail(ctx, `network error on ${what} (${(e as Error).name})`, 're-run with /api-review later');
   }
 }
 
 function dryRun(ctx: Ctx, rawFile: string | undefined, sectionFile: string | undefined, modelArg: string | undefined): number {
-  if (rawFile === undefined) {
-    ctx.io.stderr(`${SELF}: --dry-run needs --raw <file>\n${USAGE}`);
-    return 2;
-  }
+  if (rawFile === undefined) throw stopWith(ctx, 2, '--dry-run needs --raw <file>');
   const model = modelArg ?? DEFAULT_MODEL;
   const p = priceOf(ctx, model);
   const rules = readRules(ctx, sectionFile);
@@ -502,15 +524,17 @@ function targetOf(ctx: Ctx, repo: string): Target {
   const env = ctx.io.env;
   const event = env.GITHUB_EVENT_NAME ?? '';
   if (event !== 'workflow_run' && event !== 'issue_comment') {
-    ctx.io.stderr(`${SELF}: unsupported event ${JSON.stringify(event)}; runs on workflow_run or issue_comment\n${USAGE}`);
-    throw new Stop(2);
+    throw stopWith(ctx, 2, `unsupported event ${JSON.stringify(event)}; it runs on workflow_run or issue_comment`);
   }
   const eventPath = setVar(env, 'GITHUB_EVENT_PATH');
-  if (eventPath === undefined) {
-    ctx.io.stderr(`${SELF}: GITHUB_EVENT_PATH is unset; run in GitHub Actions or use --dry-run\n${USAGE}`);
-    throw new Stop(2);
+  if (eventPath === undefined) throw stopWith(ctx, 2, 'GITHUB_EVENT_PATH is unset');
+  let eventText: string;
+  try {
+    eventText = ctx.io.readFile(eventPath);
+  } catch (e) {
+    throw stopWith(ctx, 3, `the event file is unreadable (${(e as NodeJS.ErrnoException).code ?? (e as Error).name})`);
   }
-  const payload = rec(parseJson(ctx.io.readFile(eventPath)));
+  const payload = rec(parseJson(eventText));
   let prNumber: unknown;
   let mode: Target['mode'];
   if (event === 'issue_comment') {
@@ -538,10 +562,8 @@ function targetOf(ctx: Ctx, repo: string): Target {
     mode = 'auto';
   }
   const n = String(prNumber);
-  if (!PR_NUMBER_RE.test(n)) {
-    ctx.io.stderr(`${SELF}: invalid pull request number ${JSON.stringify(n)} in the event`);
-    throw new Stop(3);
-  }
+  if (!PR_NUMBER_RE.test(n)) throw stopWith(ctx, 3, `invalid pull request number ${JSON.stringify(n)} in the event`);
+  ctx.prNumber = n;
   return { mode, event, prNumber: n };
 }
 
@@ -565,16 +587,6 @@ async function githubList(ctx: Ctx, base: string, token: string, what: string): 
     if (value.length < 100) return items;
   }
   throw fail(ctx, `${what} returned more than ${MAX_PAGES} pages of 100`, 'review this pull request in a session with pr-ship');
-}
-
-async function fetchRaw(ctx: Ctx, api: string, repo: string, n: string, token: string): Promise<RawPrData> {
-  const r = `${api}/repos/${repo}`;
-  const pr = await githubGet(ctx, `${r}/pulls/${n}`, token, 'GET pulls');
-  const comments = await githubList(ctx, `${r}/issues/${n}/comments`, token, 'GET issue comments');
-  const reviews = await githubList(ctx, `${r}/pulls/${n}/reviews`, token, 'GET reviews');
-  const reviewComments = await githubList(ctx, `${r}/pulls/${n}/comments`, token, 'GET review comments');
-  const files = await githubList(ctx, `${r}/pulls/${n}/files`, token, 'GET files');
-  return { pr, comments, reviews, reviewComments, files };
 }
 
 /** Exchanges a GitHub OIDC token for an Anthropic access token (REQ-DLV-071, D7141-142). */
@@ -616,11 +628,7 @@ async function anthropicToken(ctx: Ctx): Promise<string> {
   );
   const accessToken = text(rec(parseJson(exchange.text)).access_token);
   if (exchange.status < 200 || exchange.status > 299 || accessToken === '') {
-    throw fail(
-      ctx,
-      `Anthropic refused the credential exchange (HTTP ${exchange.status} ${errorType(exchange.text)})`,
-      'the commander checks the Claude Console authentication history for the deny reason and, if the main-scoped rule refuses this workflow, adds a federation rule for GitHub environment pr-api-review in the Anthropic Console',
-    );
+    throw fail(ctx, `Anthropic refused the credential exchange (HTTP ${exchange.status} ${errorType(exchange.text)})`, EXCHANGE_ACTION);
   }
   return accessToken;
 }
@@ -683,7 +691,27 @@ async function upsertComment(
   return call(ctx, req, 'the review comment write');
 }
 
-async function review(ctx: Ctx): Promise<number> {
+interface Gated {
+  repo: string;
+  api: string;
+  ghToken: string;
+  target: Target;
+  pr: Rec;
+  comments: unknown[];
+  head: string;
+  marker: { runs: number; input: string; head: string } | undefined;
+  markerId: number | undefined;
+}
+
+/**
+ * The gates that need only GitHub reads (design 7 item 1): kill switch,
+ * trigger rules, PR number, the PR fetch, head SHA shape, fork check, and in
+ * auto mode the draft, bot and recorded-head skips. Both --authorize and the
+ * full run use it; it makes no OIDC request, Anthropic call or GitHub write
+ * and reads no rules file. `withComments` fetches the issue comments even in
+ * manual mode (the full run needs them as input).
+ */
+async function gates(ctx: Ctx, withComments: boolean): Promise<Gated> {
   const env = ctx.io.env;
   if (env.PR_API_REVIEW_ENABLED === 'false') throw skip(ctx, 'disabled by PR_API_REVIEW_ENABLED=false');
   for (const name of FEDERATION_VARS) {
@@ -691,27 +719,23 @@ async function review(ctx: Ctx): Promise<number> {
     if (value !== undefined) ctx.io.stdout(`::add-mask::${value}`);
   }
   const repo = env.GITHUB_REPOSITORY ?? '';
-  if (!REPO_RE.test(repo)) {
-    ctx.io.stderr(`${SELF}: GITHUB_REPOSITORY ${JSON.stringify(repo)} is not owner/name\n${USAGE}`);
-    return 2;
-  }
+  if (!REPO_RE.test(repo)) throw stopWith(ctx, 2, `GITHUB_REPOSITORY ${JSON.stringify(repo)} is not owner/name`);
   const target = targetOf(ctx, repo);
   const ghToken = setVar(env, 'GH_TOKEN');
-  if (ghToken === undefined) throw fail(ctx, 'GH_TOKEN unset', 'set GH_TOKEN from github.token on the review step');
+  if (ghToken === undefined) throw fail(ctx, 'GH_TOKEN unset', 'set GH_TOKEN from github.token on the step');
   const api = setVar(env, 'GITHUB_API_URL') ?? GITHUB_API_DEFAULT;
+  const base = `${api}/repos/${repo}`;
 
-  const raw = await fetchRaw(ctx, api, repo, target.prNumber, ghToken);
-  const pr = rec(raw.pr);
+  const pr = rec(await githubGet(ctx, `${base}/pulls/${target.prNumber}`, ghToken, 'GET pulls'));
   // A fork's head repository differs or is gone; both triggers stop here (design 6 item 2).
   if (text(rec(rec(pr.head).repo).full_name) !== repo) throw skip(ctx, 'fork pull request');
   const head = text(rec(pr.head).sha);
-  if (!SHA_RE.test(head)) {
-    ctx.io.stderr(`${SELF}: the pull request head SHA is not 40 or 64 lowercase hex digits`);
-    return 3;
-  }
+  if (!SHA_RE.test(head)) throw stopWith(ctx, 3, 'the pull request head SHA is not 40 or 64 lowercase hex digits');
+  const comments =
+    withComments || target.mode === 'auto' ? await githubList(ctx, `${base}/issues/${target.prNumber}/comments`, ghToken, 'GET issue comments') : [];
   let markerId: number | undefined;
   let marker: { runs: number; input: string; head: string } | undefined;
-  for (const c of raw.comments) {
+  for (const c of comments) {
     const comment = rec(c);
     if (text(rec(comment.user).login) !== REVIEW_BOT) continue;
     const parsed = parseMarker(text(comment.body));
@@ -720,46 +744,79 @@ async function review(ctx: Ctx): Promise<number> {
     marker = parsed;
     break;
   }
-
-  const rules = readRules(ctx, undefined);
-  const model = setVar(env, 'PR_API_REVIEW_MODEL') ?? DEFAULT_MODEL;
-  const price = priceOf(ctx, model);
-  const built = buildRequest(raw, rules, { repo, model, excludeCommentIds: markerId === undefined ? [] : [markerId] });
-
   if (target.mode === 'auto') {
     if (pr.draft === true) throw skip(ctx, 'the pull request is a draft (comment /api-review to review it)');
     if (text(rec(pr.user).type) === 'Bot') throw skip(ctx, 'the pull request author is a bot');
     // One automatic run per head SHA (design 6 item 3); /api-review always runs.
     if (marker !== undefined && marker.head === head) throw skip(ctx, `the review comment already records head ${head}`);
   }
+  return { repo, api, ghToken, target, pr, comments, head, marker, markerId };
+}
+
+/** `--authorize`: the read-only gate job; appends authorized=true|false and pr_number to GITHUB_OUTPUT (design 7 item 1). */
+async function authorize(ctx: Ctx): Promise<number> {
+  const outputPath = setVar(ctx.io.env, 'GITHUB_OUTPUT');
+  if (outputPath === undefined) throw stopWith(ctx, 2, 'GITHUB_OUTPUT is unset; --authorize writes its result there');
+  const record = (authorized: boolean): void => {
+    const lines = [`authorized=${authorized}`];
+    if (ctx.prNumber !== undefined) lines.push(`pr_number=${ctx.prNumber}`);
+    ctx.io.appendFile(outputPath, `${lines.join('\n')}\n`);
+  };
+  try {
+    const g = await gates(ctx, false);
+    record(true);
+    summary(ctx, `${SELF}: authorized: event ${g.target.event}, PR #${g.target.prNumber}, head ${g.head}`);
+    return 0;
+  } catch (e) {
+    record(false);
+    throw e;
+  }
+}
+
+async function review(ctx: Ctx): Promise<number> {
+  const env = ctx.io.env;
+  const { repo, api, ghToken, target, pr, comments, head, marker, markerId } = await gates(ctx, true);
+  const base = `${api}/repos/${repo}`;
+  const raw: RawPrData = {
+    pr,
+    comments,
+    reviews: await githubList(ctx, `${base}/pulls/${target.prNumber}/reviews`, ghToken, 'GET reviews'),
+    reviewComments: await githubList(ctx, `${base}/pulls/${target.prNumber}/comments`, ghToken, 'GET review comments'),
+    files: await githubList(ctx, `${base}/pulls/${target.prNumber}/files`, ghToken, 'GET files'),
+  };
+
+  const rules = readRules(ctx, undefined);
+  const model = setVar(env, 'PR_API_REVIEW_MODEL') ?? DEFAULT_MODEL;
+  const price = priceOf(ctx, model);
+  const built = buildRequest(raw, rules, { repo, model, excludeCommentIds: markerId === undefined ? [] : [markerId] });
+
   const previousRuns = marker?.runs ?? 0;
   const writeTo = { api, repo, prNumber: target.prNumber, token: ghToken, markerId };
-  const cap = INPUT_CAP_TOKENS.toLocaleString('en-US');
   if (built.estimatedTokens > INPUT_CAP_TOKENS) {
     // Over the cap: tell the PR, keep the run count, record this head so the automatic run does not repeat (design 6 item 4).
     const estimate = built.estimatedTokens.toLocaleString('en-US');
-    const notice = `Not reviewed: the input is an estimated ${estimate} tokens, over the ${cap}-token input cap. Action: shorten the body or comments, or review this pull request in a session with pr-ship.`;
+    const cap = INPUT_CAP_TOKENS.toLocaleString('en-US');
+    const notice = `cause: the input is an estimated ${estimate} tokens, over the ${cap}-token input cap, so it was not reviewed; action: ${INPUT_CAP_ACTION}`;
     ctx.io.stdout(`::notice::${notice}`);
     summary(ctx, `${SELF}: skipped: event ${target.event}, PR #${target.prNumber}, head ${head}: ${notice}`);
     const written = await upsertComment(ctx, writeTo, [...commentHeader(previousRuns, built.inputHash, head, model), notice].join('\n'));
     if (written.status < 200 || written.status > 299) {
-      throw fail(ctx, `GitHub refused the input cap notice comment write (HTTP ${written.status})`, 'comment /api-review to retry');
+      throw fail(ctx, `GitHub refused the input cap notice comment write (HTTP ${written.status})`, 're-run with /api-review later');
     }
     return 0;
   }
+  // Pre-call budget stops are skips: summary line, exit 0, no OIDC request, Anthropic call or comment write (design 7 item 4).
   if (previousRuns >= MAX_RUNS_PER_PR) {
-    throw fail(
+    throw skip(
       ctx,
-      `the review already ran ${previousRuns} times on this pull request (cap ${MAX_RUNS_PER_PR})`,
-      'review it in a session with pr-ship, or a maintainer deletes the review comment to reset the count',
+      `cause: the review already ran ${previousRuns} times on this pull request (cap ${MAX_RUNS_PER_PR}); action: review it in a session with pr-ship, or a maintainer deletes the review comment to reset the count`,
     );
   }
   const worstCase = (built.estimatedTokens * price.cacheWrite) / 1e6 + (MAX_OUTPUT_TOKENS * price.output) / 1e6;
   if (worstCase > MAX_RUN_USD) {
-    throw fail(
+    throw skip(
       ctx,
-      `worst-case cost ${usd(worstCase)} USD is above the ${MAX_RUN_USD.toFixed(2)} USD ceiling for ${model}`,
-      'lower the input or raise the ceiling by a decision',
+      `cause: worst-case cost US$${usd(worstCase)} is above the US$${MAX_RUN_USD.toFixed(2)} per-run cap for ${model}; action: ${COST_CAP_ACTION}`,
     );
   }
 
@@ -777,7 +834,7 @@ async function review(ctx: Ctx): Promise<number> {
     res = await call(ctx, messagesRequest, 'the Anthropic Messages API');
   }
   if (res.status < 200 || res.status > 299) {
-    throw fail(ctx, `Anthropic API error (HTTP ${res.status} ${errorType(res.text)})`, 'comment /api-review to retry; if it persists, check status.claude.com');
+    throw fail(ctx, `Anthropic API error (HTTP ${res.status} ${errorType(res.text)})`, API_ERROR_ACTION);
   }
   const message = rec(parseJson(res.text));
   const content = Array.isArray(message.content) ? message.content : [];
@@ -804,56 +861,62 @@ async function review(ctx: Ctx): Promise<number> {
   const figures = `event ${target.event}, PR #${target.prNumber}, head ${head}, model ${model}, tokens ${tokens}, cost ${costText}, run ${runs}`;
   if (written.status < 200 || written.status > 299) {
     summary(ctx, `${SELF}: ${figures}, outcome: comment not written`);
-    throw fail(ctx, `GitHub refused the review comment write (HTTP ${written.status})`, 'comment /api-review to retry');
+    throw fail(ctx, `GitHub refused the review comment write (HTTP ${written.status})`, 're-run with /api-review later');
   }
   summary(ctx, `${SELF}: ${figures}, outcome: comment ${markerId === undefined ? 'posted' : 'updated'}`);
   if (cost > MAX_RUN_USD) {
-    throw fail(ctx, `the run cost ${usd(cost)} USD, above the ${MAX_RUN_USD.toFixed(2)} USD ceiling`, 'lower the input cap or raise the ceiling by a decision');
+    // Post-call breach: the comment is already posted; the job still fails (design 7 item 4).
+    throw fail(ctx, `the run cost ${costText}, above the US$${MAX_RUN_USD.toFixed(2)} per-run cap`, COST_CAP_ACTION);
   }
   return 0;
 }
 
 export async function runReview(argv: string[], io: ReviewIo): Promise<number> {
-  let values: { 'dry-run'?: boolean; raw?: string; 'rfc-section-file'?: string; model?: string; help?: boolean };
-  try {
-    values = parseArgs({
-      args: argv,
-      options: {
-        'dry-run': { type: 'boolean' },
-        raw: { type: 'string' },
-        'rfc-section-file': { type: 'string' },
-        model: { type: 'string' },
-        help: { type: 'boolean' },
-      },
-      strict: true,
-      allowPositionals: false,
-    }).values;
-  } catch (e) {
-    io.stderr(`${SELF}: ${(e as Error).message}\n${USAGE}`);
-    return 2;
-  }
-  if (values.help === true) {
-    io.stdout(USAGE);
-    return 0;
-  }
   const ctx: Ctx = { io, summaryPath: io.env.GITHUB_STEP_SUMMARY };
   try {
+    let values: { 'dry-run'?: boolean; authorize?: boolean; raw?: string; 'rfc-section-file'?: string; model?: string; help?: boolean };
+    try {
+      values = parseArgs({
+        args: argv,
+        options: {
+          'dry-run': { type: 'boolean' },
+          authorize: { type: 'boolean' },
+          raw: { type: 'string' },
+          'rfc-section-file': { type: 'string' },
+          model: { type: 'string' },
+          help: { type: 'boolean' },
+        },
+        strict: true,
+        allowPositionals: false,
+      }).values;
+    } catch (e) {
+      throw stopWith(ctx, 2, `bad arguments (${(e as Error).message.split('\n')[0]})`);
+    }
+    if (values.help === true) {
+      io.stdout(USAGE);
+      return 0;
+    }
     if (values['dry-run'] === true) return dryRun(ctx, values.raw, values['rfc-section-file'], values.model);
+    if (values.authorize === true) return await authorize(ctx);
     return await review(ctx);
   } catch (e) {
     if (e instanceof Stop) return e.code;
-    io.stderr(`${SELF}: internal error: ${(e as Error).message}`);
-    return 3;
+    try {
+      return stopWith(ctx, 3, `internal error (${(e as Error).name}: ${String((e as Error).message).split('\n')[0]})`).code;
+    } catch {
+      io.stderr(`${SELF}: cause: internal error; action: ${RERUN_ACTION}`);
+      return 3;
+    }
   }
 }
 
-/** Real process-backed I/O: global fetch, node:fs and process streams. */
+/** Real process-backed I/O: global fetch with FETCH_TIMEOUT_MS, node:fs and process streams. */
 function processIo(): ReviewIo {
   return {
     env: process.env,
     repoRoot: REPO_ROOT,
     async http(req) {
-      const response = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body, signal: AbortSignal.timeout(300_000) });
+      const response = await fetch(req.url, { method: req.method, headers: req.headers, body: req.body, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
       // Headers iterate with lower-case names.
       return { status: response.status, text: await response.text(), headers: Object.fromEntries(response.headers) };
     },
