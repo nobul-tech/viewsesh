@@ -21,20 +21,20 @@
       "title": "Corpus guard hook",
       "requirements": ["REQ-HRN-007", "REQ-HRN-011", "REQ-HRN-012"],
       "status": "passing",
-      "tests": ["tools/agent-hooks/test/corpus-guard.test.ts"],
-      "note": "Wired across Claude Code, Cursor and Antigravity (PR #90, 4df6080); all corpus-guard hook tests pass."
+      "tests": ["tools/agent-hooks/test/corpus-guard.test.ts", "tools/agent-hooks/test/format-on-edit.test.ts"],
+      "note": "Wired across Claude Code, Cursor and Antigravity (PR #90, 4df6080); all corpus-guard hook tests pass. REQ-HRN-011's tests are in format-on-edit.test.ts, listed so features:check finds them (REQ-BLD-139, D65ce-027)."
     },
     {
       "id": "F-HRN-004",
       "title": "Format, session-context, stale-deps check and Stop-hook removal",
       "requirements": ["REQ-HRN-008", "REQ-HRN-025", "REQ-HRN-026", "REQ-HRN-028", "REQ-HRN-044", "REQ-HRN-285", "REQ-HRN-290", "REQ-HRN-292"],
-      "status": "passing",
+      "status": "failing",
       "tests": [
         "tools/agent-hooks/test/format-on-edit.test.ts",
         "tools/agent-hooks/test/session-context.test.ts",
         "tools/repo-check/test/harness-hooks.test.ts"
       ],
-      "note": "Removed check-on-stop Stop hook across Claude Code, Cursor and Antigravity (D717a-018, REQ-HRN-285) and added <10 ms SessionStart stale-deps check in session-context (D717a-019, REQ-HRN-288); output cap raised to 15,000 characters (D65ce-011, REQ-HRN-290 and 292 supersede 010 and 288); all three suites pass."
+      "note": "Removed check-on-stop Stop hook across Claude Code, Cursor and Antigravity (D717a-018, REQ-HRN-285) and added <10 ms SessionStart stale-deps check in session-context (D717a-019, REQ-HRN-288); output cap raised to 15,000 characters (D65ce-011, REQ-HRN-290 and 292 supersede 010 and 288); all three suites pass. Set back to failing under D65ce-027: REQ-HRN-044 is tagged [property] (rfcs/0005-agent-harness.md) and its listed tests are example tests only, so it stays failing until a REQ-HRN-044 property test over generated hook inputs lands (v0.1)."
     },
     {
       "id": "F-HRN-005",
@@ -60,8 +60,8 @@
         "REQ-HRN-039",
         "REQ-HRN-040"
       ],
-      "status": "passing",
-      "note": "Wired in lefthook.yml pre-commit (PR #98, 40ca9d7) and the CI guard job; all three listed suites pass.",
+      "status": "failing",
+      "note": "Wired in lefthook.yml pre-commit (PR #98, 40ca9d7) and the CI guard job; all three listed suites pass. Set back to failing under D65ce-027: REQ-HRN-032 is tagged [property] (rfcs/0005-agent-harness.md) and its listed tests are fixed-case example tests only, so it stays failing until a REQ-HRN-032 property test over generated record shapes and wrappings lands (v0.1).",
       "tests": ["tools/agent-hooks/test/corpus-guard-git.test.ts", "tools/agent-hooks/test/corpus-guard.test.ts", "tools/repo-check/test/lefthook.test.ts"]
     },
     {
@@ -105,7 +105,8 @@
       "title": "Antigravity (agy / App 2.0) attestation adapter (RFC-0007 REQ-HRN-103)",
       "requirements": ["REQ-HRN-103"],
       "status": "passing",
-      "tests": ["tools/agent-hooks/test/attest-agy.test.ts"]
+      "tests": ["tools/agent-hooks/test/attest-agy.test.ts"],
+      "note": "RFC-0007's REQ-HRN-103 test row scopes the proof to the adapter, so it stays passing (Session Commander ruling on RFI 65ce-26-2-1, review after); the live commit-msg failure clause waits on #161, which wires the adapters into a commit-msg hook (v0.1). attest-agy.test.ts also guards against writes into a git hook's repository (#135, 65ce-26)."
     },
     {
       "id": "F-HRN-012",
@@ -506,14 +507,26 @@
     {
       "id": "F-BLD-043",
       "title": "Test-first gates: red-first, test-integrity, features-diff and features:check (RFC-0008)",
-      "requirements": ["REQ-BLD-043", "REQ-BLD-128", "REQ-BLD-045", "REQ-BLD-046", "REQ-BLD-047", "REQ-BLD-048", "REQ-BLD-049"],
+      "requirements": [
+        "REQ-BLD-043",
+        "REQ-BLD-128",
+        "REQ-BLD-045",
+        "REQ-BLD-046",
+        "REQ-BLD-047",
+        "REQ-BLD-048",
+        "REQ-BLD-049",
+        "REQ-BLD-137",
+        "REQ-BLD-138",
+        "REQ-BLD-139"
+      ],
       "status": "passing",
-      "note": "REQ-BLD-128 (RFC-0008 v1.22, D717a-016) supersedes REQ-BLD-044 and unblocks read-only pr.yml red-first (REQ-SEC-160); package.json and .github/workflows/pr.yml wire ci:red-first, ci:test-integrity, ci:features-diff and features:check, and all four listed test suites pass.",
+      "note": "REQ-BLD-128 (RFC-0008 v1.22, D717a-016) supersedes REQ-BLD-044 and unblocks read-only pr.yml red-first (REQ-SEC-160); package.json and .github/workflows/pr.yml wire ci:red-first, ci:test-integrity, ci:features-diff and features:check, and all listed test suites pass. REQ-BLD-137 to 139 (RFC-0008 v1.23, D65ce-027) make features:check prove each requirement as its RFC tags it.",
       "tests": [
         "tools/ci/test/red-first.test.ts",
         "tools/ci/test/test-integrity.test.ts",
         "tools/ci/test/features-diff.test.ts",
-        "tools/features/test/features-check.test.ts"
+        "tools/features/test/features-check.test.ts",
+        "tools/trace/test/trace.test.ts"
       ]
     },
     {
@@ -1458,8 +1471,8 @@
         "REQ-CLI-110",
         "REQ-CLI-111"
       ],
-      "status": "passing",
-      "note": "Implemented in @viewsesh/cli (PR #117, 7c499cc); all 14 RFC-0013 CLI stream, formatting, verbosity, --allow-synced and diagnostics requirements pass in packages/cli/test/cli.test.ts.",
+      "status": "failing",
+      "note": "Implemented in @viewsesh/cli (PR #117, 7c499cc); all 14 RFC-0013 CLI stream, formatting, verbosity, --allow-synced and diagnostics requirements pass in packages/cli/test/cli.test.ts. Set back to failing under D65ce-027: REQ-CLI-106 and REQ-CLI-107 are tagged [property] (rfcs/0013-application-files-and-logging.md) and one example test covers them, so it stays failing until property tests over generated stream, environment and flag combinations and stderr lines land (v0.1).",
       "tests": ["packages/cli/test/cli.test.ts"]
     },
     {
@@ -1581,8 +1594,8 @@
       "id": "F-SEC-350",
       "title": "User interface security: release menus, OS chrome isolation and settings IPC validation (RFC-0011)",
       "requirements": ["REQ-SEC-350", "REQ-SEC-353", "REQ-SEC-351", "REQ-SEC-352"],
-      "status": "passing",
-      "note": "Implemented in apps/desktop/src/main/{window-menu,ipc-guard,index}.ts (Wave 5F-1, 717a-49) and verified by apps/desktop/test/ui-security.test.ts.",
+      "status": "failing",
+      "note": "Implemented in apps/desktop/src/main/{window-menu,ipc-guard,index}.ts (Wave 5F-1, 717a-49) and verified by apps/desktop/test/ui-security.test.ts. Set back to failing under D65ce-027: REQ-SEC-351 and REQ-SEC-352 are tagged [property] (rfcs/0011-user-interface.md) and their tests check fixed hostile lists only, so it stays failing until property tests over generated transcript-derived values and settings messages land (v0.1).",
       "tests": ["apps/desktop/test/ui-security.test.ts"]
     },
     {
