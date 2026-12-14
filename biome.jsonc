@@ -47,6 +47,8 @@
       "!**/.viewsesh-dev",
       "!**/.tools",
       "!**/.vite",
+      // Electron Forge's package and make output (npm run package, npm run make).
+      "!**/apps/desktop/out",
       // macOS metadata files, last so no include above brings one back
       // (D65ce-036, RFC-0008 REQ-BLD-185).
       "!**/._*",

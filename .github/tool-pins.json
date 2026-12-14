@@ -18,12 +18,102 @@
     }
   },
   "approvedPackages": {
+    "@alcalzone/ansi-tokenize": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["0.3.1"],
+      "reason": "D65ce-018"
+    },
     "@biomejs/biome": "docs/engineering/tool-evaluations/biome.md",
     "@electron-forge/cli": "docs/engineering/tool-evaluations/electron-forge.md",
+    "@electron-forge/core": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["8.0.1"],
+      "reason": "D65ce-018"
+    },
+    "@electron-forge/core-utils": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["8.0.1"],
+      "reason": "D65ce-018"
+    },
+    "@electron-forge/maker-base": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["8.0.1"],
+      "reason": "D65ce-018"
+    },
     "@electron-forge/maker-zip": "docs/engineering/tool-evaluations/electron-forge.md",
+    "@electron-forge/multi-logger": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["8.0.1"],
+      "reason": "D65ce-018"
+    },
+    "@electron-forge/plugin-base": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["8.0.1"],
+      "reason": "D65ce-018"
+    },
     "@electron-forge/plugin-fuses": "docs/engineering/tool-evaluations/electron-forge.md",
     "@electron-forge/plugin-vite": "docs/engineering/tool-evaluations/electron-forge.md",
+    "@electron-forge/publisher-base": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["8.0.1"],
+      "reason": "D65ce-018"
+    },
+    "@electron-forge/shared-types": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["8.0.1"],
+      "reason": "D65ce-018"
+    },
+    "@electron-forge/tracer": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["8.0.1"],
+      "reason": "D65ce-018"
+    },
+    "@electron/asar": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["4.3.2"],
+      "reason": "D65ce-018"
+    },
     "@electron/fuses": "docs/engineering/tool-evaluations/electron-fuses.md",
+    "@electron/notarize": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["3.1.2"],
+      "reason": "D65ce-018"
+    },
+    "@electron/osx-sign": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.7.2"],
+      "reason": "D65ce-018"
+    },
+    "@electron/packager": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["20.3.0"],
+      "reason": "D65ce-018"
+    },
+    "@electron/rebuild": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["4.2.1"],
+      "reason": "D65ce-018"
+    },
+    "@electron/universal": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["3.0.6"],
+      "reason": "D65ce-018"
+    },
+    "@electron/windows-sign": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.1.0"],
+      "reason": "D65ce-018"
+    },
+    "@isaacs/nonrecursive-glob-match": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["1.1.0"],
+      "reason": "D65ce-018"
+    },
+    "@malept/cross-spawn-promise": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.0.0"],
+      "reason": "D65ce-018"
+    },
     "@secretlint/secretlint-rule-preset-recommend": "docs/engineering/tool-evaluations/secretlint.md",
     "@tanstack/react-virtual": "docs/engineering/tool-evaluations/tanstack-react-virtual.md",
     "@types/node": "docs/engineering/tool-evaluations/types-node.md",
@@ -31,27 +121,422 @@
     "@types/react-dom": "docs/engineering/tool-evaluations/react.md",
     "@vitejs/plugin-react": "docs/engineering/tool-evaluations/vite.md",
     "@vitest/coverage-v8": "docs/engineering/tool-evaluations/vitest.md",
+    "@xmldom/xmldom": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["0.9.12"],
+      "reason": "D65ce-018"
+    },
+    "abbrev": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["4.0.0"],
+      "reason": "D65ce-018"
+    },
     "actions/attest": "docs/engineering/tool-evaluations/attest-action.md",
     "actions/checkout": "docs/engineering/tool-evaluations/github-actions.md",
     "actions/setup-node": "docs/engineering/tool-evaluations/github-actions.md",
     "actions/setup-python": "docs/engineering/tool-evaluations/github-actions.md",
+    "ansi-escapes": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["7.3.0"],
+      "reason": "D65ce-018"
+    },
+    "ansi-styles": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["6.2.3", "7.0.0"],
+      "reason": "D65ce-018"
+    },
+    "auto-bind": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["5.0.1"],
+      "reason": "D65ce-018"
+    },
     "axe-core": "docs/engineering/tool-evaluations/axe-core.md",
+    "balanced-match": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["4.0.4"],
+      "reason": "D65ce-018"
+    },
+    "base64-js": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["1.5.1"],
+      "reason": "D65ce-018"
+    },
+    "brace-expansion": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["5.0.13"],
+      "reason": "D65ce-018"
+    },
+    "chalk": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["5.6.2"],
+      "reason": "D65ce-018"
+    },
+    "chrome-trace-event": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["1.0.4"],
+      "reason": "D65ce-018"
+    },
+    "cli-boxes": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["4.0.1"],
+      "reason": "D65ce-018"
+    },
+    "cli-cursor": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["4.0.0", "5.0.0"],
+      "reason": "D65ce-018"
+    },
+    "cli-truncate": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["6.2.0"],
+      "reason": "D65ce-018"
+    },
+    "code-excerpt": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["4.0.0"],
+      "reason": "D65ce-018"
+    },
+    "commander": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["11.1.0", "9.5.0"],
+      "reason": "D65ce-018"
+    },
+    "convert-to-spaces": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.0.1"],
+      "reason": "D65ce-018"
+    },
+    "cross-spawn": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["7.1.2"],
+      "reason": "D65ce-018"
+    },
+    "cross-zip": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["4.1.0"],
+      "reason": "D65ce-018"
+    },
     "electron": "docs/engineering/tool-evaluations/electron.md",
+    "env-paths": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.2.1"],
+      "reason": "D65ce-018"
+    },
+    "environment": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["1.1.0"],
+      "reason": "D65ce-018"
+    },
+    "err-code": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.0.3"],
+      "reason": "D65ce-018"
+    },
+    "es-toolkit": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["1.53.2"],
+      "reason": "D65ce-018"
+    },
+    "escape-string-regexp": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.0.0"],
+      "reason": "D65ce-018"
+    },
+    "exponential-backoff": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["3.1.3"],
+      "reason": "D65ce-018"
+    },
+    "filename-reserved-regex": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["3.0.0"],
+      "reason": "D65ce-018"
+    },
+    "filenamify": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["6.0.0"],
+      "reason": "D65ce-018"
+    },
+    "flora-colossus": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["3.0.2"],
+      "reason": "D65ce-018"
+    },
+    "galactus": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.0.2"],
+      "reason": "D65ce-018"
+    },
     "github/codeql-action": "docs/engineering/tool-evaluations/codeql-action.md",
+    "glob": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["14.0.6"],
+      "reason": "D65ce-018"
+    },
+    "indent-string": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["5.0.0"],
+      "reason": "D65ce-018"
+    },
+    "ink": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["7.1.1"],
+      "reason": "D65ce-018"
+    },
+    "is-fullwidth-code-point": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["5.1.0"],
+      "reason": "D65ce-018"
+    },
+    "is-in-ci": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.0.0"],
+      "reason": "D65ce-018"
+    },
+    "isbinaryfile": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["4.0.10"],
+      "reason": "D65ce-018"
+    },
+    "isexe": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.0.0", "4.0.0"],
+      "reason": "D65ce-018"
+    },
+    "jiti": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.7.0"],
+      "reason": "D65ce-018"
+    },
+    "junk": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["4.0.1"],
+      "reason": "D65ce-018"
+    },
     "lefthook": "docs/engineering/tool-evaluations/lefthook.md",
+    "listr2": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["11.4.1"],
+      "reason": "D65ce-018"
+    },
+    "log-update": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["8.0.0"],
+      "reason": "D65ce-018"
+    },
+    "lru-cache": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["11.5.3"],
+      "reason": "D65ce-018"
+    },
     "markdownlint-cli2": "docs/engineering/tool-evaluations/markdownlint-cli2.md",
+    "mimic-fn": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.1.0"],
+      "reason": "D65ce-018"
+    },
+    "mimic-function": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["5.0.1"],
+      "reason": "D65ce-018"
+    },
+    "minimatch": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["11.0.13"],
+      "reason": "D65ce-018"
+    },
+    "minipass": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["7.1.3"],
+      "reason": "D65ce-018"
+    },
+    "node-abi": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["4.40.0"],
+      "reason": "D65ce-018"
+    },
+    "node-api-version": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["0.2.1"],
+      "reason": "D65ce-018"
+    },
+    "node-gyp": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["12.4.0"],
+      "reason": "D65ce-018"
+    },
+    "nopt": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["9.0.0"],
+      "reason": "D65ce-018"
+    },
+    "onetime": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["5.1.2", "7.0.0"],
+      "reason": "D65ce-018"
+    },
+    "patch-console": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.0.0"],
+      "reason": "D65ce-018"
+    },
+    "path-key": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["3.1.1"],
+      "reason": "D65ce-018"
+    },
+    "path-scurry": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["3.0.0"],
+      "reason": "D65ce-018"
+    },
     "pdfjs-dist": "docs/engineering/tool-evaluations/pdfjs-dist.md",
+    "pe-library": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["1.0.1"],
+      "reason": "D65ce-018"
+    },
     "playwright": "docs/engineering/tool-evaluations/playwright.md",
+    "plist": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["3.1.1"],
+      "reason": "D65ce-018"
+    },
+    "postject": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["1.0.0-alpha.6"],
+      "reason": "D65ce-018"
+    },
+    "proc-log": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["6.1.0"],
+      "reason": "D65ce-018"
+    },
+    "promise-retry": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.0.1"],
+      "reason": "D65ce-018"
+    },
     "re2js": "docs/engineering/tool-evaluations/markdownlint-cli2.md",
     "react": "docs/engineering/tool-evaluations/react.md",
     "react-dom": "docs/engineering/tool-evaluations/react.md",
+    "react-reconciler": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["0.33.0"],
+      "reason": "D65ce-018"
+    },
+    "read-binary-file-arch": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["1.0.6"],
+      "reason": "D65ce-018"
+    },
     "release-please": "docs/engineering/tool-evaluations/release-please.md",
+    "resedit": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.0.3"],
+      "reason": "D65ce-018"
+    },
+    "restore-cursor": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["4.0.0", "5.1.0"],
+      "reason": "D65ce-018"
+    },
+    "retry": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["0.12.0"],
+      "reason": "D65ce-018"
+    },
+    "scheduler": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["0.27.0"],
+      "reason": "D65ce-018"
+    },
     "secretlint": "docs/engineering/tool-evaluations/secretlint.md",
+    "shebang-command": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.0.0"],
+      "reason": "D65ce-018"
+    },
+    "shebang-regex": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["3.0.0"],
+      "reason": "D65ce-018"
+    },
+    "signal-exit": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["3.0.7", "4.1.0"],
+      "reason": "D65ce-018"
+    },
+    "slice-ansi": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["10.0.1", "9.0.1"],
+      "reason": "D65ce-018"
+    },
+    "stack-utils": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.0.6"],
+      "reason": "D65ce-018"
+    },
+    "tagged-tag": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["1.0.0"],
+      "reason": "D65ce-018"
+    },
     "tar": "docs/engineering/tool-evaluations/electron-forge.md",
+    "terminal-size": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["4.0.1"],
+      "reason": "D65ce-018"
+    },
+    "type-fest": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["5.10.0"],
+      "reason": "D65ce-018"
+    },
     "typescript": "docs/engineering/tool-evaluations/typescript.md",
+    "undici": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["6.29.1"],
+      "reason": "D65ce-018"
+    },
     "vite": "docs/engineering/tool-evaluations/vite.md",
     "vitest": "docs/engineering/tool-evaluations/vitest.md",
+    "which": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["2.0.2", "6.0.1"],
+      "reason": "D65ce-018"
+    },
+    "widest-line": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["6.0.0"],
+      "reason": "D65ce-018"
+    },
+    "wrap-ansi": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["10.0.2"],
+      "reason": "D65ce-018"
+    },
+    "ws": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["8.23.0"],
+      "reason": "D65ce-018"
+    },
+    "xmlbuilder": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["15.1.1"],
+      "reason": "D65ce-018"
+    },
     "yaml": "docs/engineering/tool-evaluations/yaml.md",
+    "yargs-parser": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["22.0.0"],
+      "reason": "D65ce-018"
+    },
+    "yoga-layout": {
+      "record": "docs/engineering/tool-evaluations/electron-forge.md",
+      "versions": ["3.2.1"],
+      "reason": "D65ce-018"
+    },
     "zizmorcore/zizmor-action": "docs/engineering/tool-evaluations/zizmor.md"
   },
   "node": {
