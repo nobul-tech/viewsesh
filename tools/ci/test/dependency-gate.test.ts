@@ -516,9 +516,11 @@ const pinsWith = (extra: Record<string, unknown>): string => {
 // YOUNG_ISO is published 2026-12-10T00:00:00Z; 30 days later it is eligible at 2027-01-09T00:00:00Z.
 const [PUB_YOUNG, ELIG_YOUNG] = [/2026-12-10T00:00:00(?:\.000)?Z/, /2027-01-09T00:00:00(?:\.000)?Z/];
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// REQ-BLD-190's remedy: wait until the version is eligible, pin a listed version, or list the version in the entry under a decision ID.
+// REQ-BLD-190's remedy: wait until the version is eligible, pin a listed version, or list the version in the entry under a commander decision ID.
 const remedy190 = (eligIso: string, ver: string): RegExp =>
-  new RegExp(`Remediation: wait until ${escapeRe(eligIso)}, pin a listed version, or list ${escapeRe(ver)} in the entry under a decision ID`);
+  new RegExp(
+    `Remediation: wait until ${escapeRe(eligIso)}, pin a listed version, or list ${escapeRe(ver)} in the entry under a commander decision ID`,
+  );
 
 function makeGitRepoOnBase(t: test.TestContext, baseUpdates: Record<string, string>, headUpdates: Record<string, string>): RepoCtx {
   const setup = makeGitRepo(t, baseUpdates);
