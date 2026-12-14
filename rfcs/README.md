@@ -60,7 +60,7 @@ the mission it names, or marks it unassigned:
 | `REQ-ING-039` to `049` | 0003 (ingest conformance and skipping OS metadata files, mission 65ce-25) |
 | `REQ-DOC-001` to `049` | 0021 (sources: how they are stored, indexed and cited; mission 65ce-14) |
 | `REQ-HRN-001` to `017`, `025` to `099`, `170` to `199`, `250` to `309` | 0005 |
-| `REQ-HRN-070` to `079` | 0005 (unassigned; no 65ce mission owns it) |
+| `REQ-HRN-070` to `079` | 0005 (reviewer rules, mission 65ce-30) |
 | `REQ-HRN-080` to `099` | 0005 (PR hooks and `pr-ship`, mission 65ce-12) |
 | `REQ-HRN-170` to `199`, `293` to `299` | 0005 (harness amendments, mission 65ce-13) |
 | `REQ-HRN-300` to `309` | 0005 (attestation leaks, mission 65ce-22) |
@@ -73,13 +73,16 @@ the mission it names, or marks it unassigned:
 | `REQ-BLD-160` to `179` | 0008 (change delivery, mission 65ce-12) |
 | `REQ-BLD-180` to `189` | 0008 (macOS metadata files ignored, mission 65ce-23) |
 | `REQ-BLD-190` to `199` | 0008 (Electron Forge, Wave 5F-6, mission 65ce-27) |
+| `REQ-BLD-200` to `209` | 0008 (the `[environment]` proof tag, mission 65ce-29) |
+| `REQ-BLD-210` to `219` | 0008 (test isolation and the leak check, mission 65ce-31) |
 | `REQ-PRC-001` and up | 0015 (agentic development process; the area is declared there) |
 | `REQ-PRC-028` to `079` | 0015 (change delivery and M1, mission 65ce-12) |
 | `REQ-PRC-080` to `089` | 0015 (gate enforcement and the progress-format check, mission 65ce-17) |
 | `REQ-PRC-090` to `094` | 0015 (attestation leaks, mission 65ce-22) |
+| `REQ-PRC-095` to `119` | 0015 (the issue queue and the progress log's form, mission 65ce-28) |
 | `REQ-DLV-001` and up | 0016 (change-delivery lifecycle; the area is declared there) |
 | `REQ-HEN-001` and up | 0017 (harness engineering template; the area is declared there) |
 | `REQ-HCC-001` and up | 0018 (Claude Code harness; the area is declared there) |
 | `REQ-HCU-001` and up | 0019 (Cursor agent CLI 2.x harness; the area is declared there) |
 | `REQ-HAG-001` and up | 0020 (Antigravity harness; the area is declared there) |
-| `REQ-DEV-001` and up | 0021 (developer experience, development environment and releases; the area is declared there) |
+| `REQ-DEV-001` and up | 0021 (developer experience, development builds and releases; the area is declared there) |
