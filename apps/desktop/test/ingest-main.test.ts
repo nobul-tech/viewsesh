@@ -22,6 +22,7 @@ const CH = {
   start: 'viewsesh:ingest-start',
   files: 'viewsesh:ingest-files',
   event: 'viewsesh:ingest-event',
+  cancel: 'viewsesh:job-cancel',
 } as const;
 const HEX32 = /^[0-9a-f]{32}$/;
 const TOKEN = 'a'.repeat(32);
@@ -65,11 +66,16 @@ function fakeRunner(): { calls: RunCall[]; run: WJ.WritingJobRunner } {
   return { calls, run };
 }
 const fmt = (e: WJ.WritingJobEvent): string => `${e.type}:${e.job.id}${e.type === 'failed' ? `:${e.code}` : ''}`;
+// An onError sink that records observer errors, so a test run prints none (contract v1.1 section 4.1: onError is required).
+const errorSink = (): { errors: string[]; onError: (where: string, error: unknown) => void } => {
+  const errors: string[] = [];
+  return { errors, onError: (where, error) => void errors.push(`${where}:${error instanceof Error ? error.message : String(error)}`) };
+};
 
 async function newQueue(): Promise<{ queue: WJ.WritingJobQueue; runner: ReturnType<typeof fakeRunner>; events: string[] }> {
   const wj = await loadJobs();
   const runner = fakeRunner();
-  const queue = wj.createWritingJobQueue({ run: runner.run, newId: counter() });
+  const queue = wj.createWritingJobQueue({ run: runner.run, newId: counter(), onError: errorSink().onError });
   const events: string[] = [];
   queue.onJobEvent((e) => void events.push(fmt(e)));
   return { queue, runner, events };
@@ -105,6 +111,9 @@ const denyListing = (deny: string): II.FolderCheckFs => ({
   },
 });
 
+// True when every forwarded message went to a numeric window id on the ingest-event channel with an event object.
+const sentToWindows = (sent: ReadonlyArray<{ windowId: unknown; channel: unknown; event: unknown }>): boolean =>
+  sent.length > 0 && sent.every((m) => typeof m.windowId === 'number' && m.channel === CH.event && typeof m.event === 'object' && m.event !== null);
 type DropAnswer = ReadonlyArray<Readonly<{ kind: string; token?: string; reason?: string }>>;
 type Handler = (event: ipc.IpcEventLike, ...args: unknown[]) => unknown;
 type DialogResult = Readonly<{ canceled: boolean; filePaths: readonly string[] }>;
@@ -128,12 +137,12 @@ async function setupIngest(opts: SetupOptions = {}) {
   const router = ipc.createGuardedIpcRouter({ handle: (channel, fn) => void handlers.set(channel, fn) }, windows, logSink);
   const tokens = ipc.createPathTokenRegistry({ logSink });
   const runner = fakeRunner();
-  const queue = wj.createWritingJobQueue({ run: runner.run, newId: counter() });
+  const queue = wj.createWritingJobQueue({ run: runner.run, newId: counter(), onError: errorSink().onError });
   const queued: WJ.WritingJob[] = [];
   queue.onJobEvent((e) => {
     if (e.type === 'queued') queued.push(e.job);
   });
-  const [sent, dialogWindows, fileRequests] = [[] as Array<{ channel: string; event: unknown }>, [] as number[], [] as unknown[]];
+  const [sent, dialogWindows, fileRequests] = [[] as Array<{ windowId: number; channel: string; event: unknown }>, [] as number[], [] as unknown[]];
   const reg = ii.registerIngestIpc({
     router,
     tokens,
@@ -142,7 +151,7 @@ async function setupIngest(opts: SetupOptions = {}) {
       dialogWindows.push(windowId);
       return opts.dialog ? opts.dialog() : { canceled: true, filePaths: [] };
     },
-    send: (channel, event) => void sent.push({ channel, event }),
+    send: (windowId, channel, event) => void sent.push({ windowId, channel, event }),
     listIngestFiles: async (request) => {
       fileRequests.push(request);
       return (opts.files ? opts.files(request) : { total: 0, relPaths: [] }) as C.IngestFilesAnswer;
@@ -171,7 +180,8 @@ async function setupIngest(opts: SetupOptions = {}) {
 test('REQ-STO-022 writing-job queue runs one job at a time in enqueue order and goes on after a failed job', async () => {
   const wj = await loadJobs();
   const runner = fakeRunner();
-  const queue = wj.createWritingJobQueue({ run: runner.run, newId: counter() });
+  const sink = errorSink();
+  const queue = wj.createWritingJobQueue({ run: runner.run, newId: counter(), onError: sink.onError });
   const events: string[] = [];
   queue.onJobEvent(() => {
     throw new Error('a listener that throws');
@@ -219,12 +229,20 @@ test('REQ-STO-022 writing-job queue runs one job at a time in enqueue order and 
       return Promise.resolve({});
     },
     newId: counter('m-'),
+    onError: sink.onError,
   });
   q2.onJobEvent((e) => void syncEvents.push(fmt(e)));
   q2.enqueue('migrate', {});
   q2.enqueue('location-change', {});
   await until(() => syncEvents.includes('done:m-2'), 'm-2 to finish after m-1 threw synchronously');
   assert.deepEqual(syncEvents, ['queued:m-1', 'queued:m-2', 'started:m-1', 'failed:m-1:sync-boom', 'started:m-2', 'done:m-2']);
+  assert.ok(sink.errors.length > 0 && sink.errors.every((e) => e === 'job-event-listener:a listener that throws'), 'each listener error reached onError');
+});
+
+test('REQ-STO-022 createWritingJobQueue refuses to start without an onError sink', async () => {
+  const wj = await loadJobs();
+  const create = wj.createWritingJobQueue as (deps: unknown) => WJ.WritingJobQueue;
+  for (const onError of [undefined, null, 'console']) assert.throws(() => create({ run: fakeRunner().run, onError }), /onError/, `onError ${String(onError)}`);
 });
 
 test('REQ-STO-022 a throwing job-event listener or drained callback is reported through onError and stops neither the queue nor the other observers', async () => {
@@ -546,8 +564,8 @@ test('REQ-UI-064 REQ-SEC-012 ingest file lists answer only for the window own in
   const req = { jobId: 'job-1', outcome: 'ingested', offset: 0, limit: 2 };
   assert.deepEqual(await s.invoke(CH.files, 1, req), { total: 3, relPaths: ['a.txt', 'dir/b.txt'] });
   assert.deepEqual(s.fileRequests, [req]);
-  for (const jobId of ['job-2', 'job-3', 'job-9']) await assert.rejects(s.invoke(CH.files, 1, { ...req, jobId }), `job ${jobId}`);
-  await assert.rejects(s.invoke(CH.files, 2, req), 'the job of another window');
+  for (const jobId of ['job-2', 'job-3', 'job-9']) await assert.rejects(s.invoke(CH.files, 1, { ...req, jobId }), /REQ-UI-064/, `job ${jobId}`);
+  await assert.rejects(s.invoke(CH.files, 2, req), /REQ-UI-064/, 'the job of another window');
   const badRequests: unknown[] = [
     { ...req, outcome: 'Ingested' },
     { ...req, outcome: 'a'.repeat(65) },
@@ -577,10 +595,10 @@ test('REQ-UI-064 REQ-SEC-012 ingest file lists answer only for the window own in
   ];
   for (const bad of badAnswers) {
     next = bad;
-    await assert.rejects(s.invoke(CH.files, 1, req), `answer ${JSON.stringify(bad).slice(0, 60)}`);
+    await assert.rejects(s.invoke(CH.files, 1, req), /REQ-SEC-012/, `answer ${JSON.stringify(bad).slice(0, 60)}`);
   }
   next = { total: 17, relPaths: Array.from({ length: 17 }, () => 'a'.repeat(KIB256)) };
-  await assert.rejects(s.invoke(CH.files, 1, { ...req, limit: 500 }), 'over 4 MiB in total');
+  await assert.rejects(s.invoke(CH.files, 1, { ...req, limit: 500 }), /REQ-SEC-012/, 'over 4 MiB in total');
   const atCap = { total: 16, relPaths: Array.from({ length: 16 }, () => 'b'.repeat(KIB256)) };
   next = atCap;
   assert.deepEqual(await s.invoke(CH.files, 1, { ...req, limit: 500 }), atCap);
@@ -623,7 +641,7 @@ test('REQ-UI-014 queue events of ingest jobs reach the window as ingest events, 
   await until(() => s.runner.calls.length === 4, 'job-4 to start');
   s.reg.dispose();
   s.queue.enqueue('ingest', { root: 'after-dispose' });
-  const sent = (event: Record<string, unknown>) => ({ channel: CH.event, event });
+  const sent = (event: Record<string, unknown>) => ({ windowId: 1, channel: CH.event, event });
   assert.deepEqual(s.sent, [
     sent({ type: 'queued', jobId: 'job-1' }),
     sent({ type: 'started', jobId: 'job-1' }),
@@ -637,6 +655,125 @@ test('REQ-UI-014 queue events of ingest jobs reach the window as ingest events, 
     sent({ type: 'started', jobId: 'job-4' }),
   ]);
   assert.equal(s.invalid.filter((i) => i.channel === CH.event && i.reason === 'invalid-ingest-event').length, malformed.length);
+});
+
+test('REQ-UI-014 an ingest job that settles without a valid outcome reaches its window as failed with code no-outcome', async (t) => {
+  const d = sourceTree(t);
+  const s = await setupIngest();
+  const tokens = await s.drop(
+    1,
+    Array.from({ length: 3 }, () => d.folder),
+  );
+  for (const token of tokens) await s.invoke(CH.start, 1, { token });
+  await until(() => s.runner.calls.length === 1, 'job-1 to start');
+  s.runner.calls[0]!.resolve({ ok: true });
+  await until(() => s.runner.calls.length === 2, 'job-2 to start');
+  s.runner.calls[1]!.emit({ type: 'outcome', counts: { ingested: -1 }, files: 1, records: 1, secretFiles: 0, secretTotal: 0 });
+  s.runner.calls[1]!.resolve({ ok: true });
+  await until(() => s.runner.calls.length === 3, 'job-3 to start');
+  s.runner.calls[2]!.emit({ type: 'outcome', counts: {}, files: 0, records: 0, secretFiles: 0, secretTotal: 0 });
+  s.runner.calls[2]!.resolve({ ok: true });
+  await until(() => !s.queue.hasActiveOrQueuedWritingJob(), 'the queue to drain');
+  assert.ok(sentToWindows(s.sent), 'send(windowId, channel, event)');
+  const terminal = s.sent.map((m) => m.event as { type: string; jobId: string; code?: string }).filter((e) => e.type === 'failed' || e.type === 'outcome');
+  assert.deepEqual(
+    terminal.map((e) => [e.jobId, e.type, e.code]),
+    [
+      ['job-1', 'failed', 'no-outcome'],
+      ['job-2', 'failed', 'no-outcome'],
+      ['job-3', 'outcome', undefined],
+    ],
+  );
+});
+
+test('REQ-STO-037 waiting and progress events of an ingest job reach its window rebuilt field by field, malformed ones logged and dropped', async (t) => {
+  const d = sourceTree(t);
+  const s = await setupIngest();
+  const [token] = await s.drop(2, [d.folder]);
+  await s.invoke(CH.start, 2, { token });
+  await until(() => s.runner.calls.length === 1, 'job-1 to start');
+  const job = s.runner.calls[0]!;
+  job.emit({ type: 'waiting', holder: 'cli' });
+  job.emit({ type: 'progress', done: 3, total: 10, extra: 'dropped' });
+  job.emit({ type: 'progress', done: 4, total: null });
+  const malformed: Array<Record<string, unknown>> = [
+    { type: 'progress', done: -1, total: 10 },
+    { type: 'progress', done: 1.5, total: 10 },
+    { type: 'progress', done: '3', total: 10 },
+    { type: 'progress', done: 3, total: -2 },
+    { type: 'progress', done: 3, total: '10' },
+    { type: 'progress', done: 3 },
+  ];
+  for (const bad of malformed) job.emit(bad);
+  assert.ok(sentToWindows(s.sent), 'send(windowId, channel, event)');
+  const events = (type: string) => s.sent.filter((m) => (m.event as { type: string }).type === type);
+  assert.deepEqual(events('waiting'), [{ windowId: 2, channel: CH.event, event: { type: 'waiting', jobId: 'job-1' } }]);
+  assert.deepEqual(events('progress'), [
+    { windowId: 2, channel: CH.event, event: { type: 'progress', jobId: 'job-1', done: 3, total: 10 } },
+    { windowId: 2, channel: CH.event, event: { type: 'progress', jobId: 'job-1', done: 4, total: null } },
+  ]);
+  assert.equal(s.invalid.filter((i) => i.channel === CH.event && i.reason === 'invalid-ingest-event').length, malformed.length);
+});
+
+test('REQ-UI-014 each ingest job events reach only the window that started it, and an ingest job started elsewhere reaches none', async (t) => {
+  const d = sourceTree(t);
+  const s = await setupIngest();
+  const [t1] = await s.drop(1, [d.folder]);
+  const [t2] = await s.drop(2, [d.folder2]);
+  await s.invoke(CH.start, 1, { token: t1 });
+  await s.invoke(CH.start, 2, { token: t2 });
+  s.queue.enqueue('ingest', { root: 'not-from-this-module' });
+  await until(() => s.runner.calls.length === 1, 'job-1 to start');
+  s.runner.calls[0]!.reject(withCode('parse-failed'));
+  await until(() => s.runner.calls.length === 2, 'job-2 to start');
+  s.runner.calls[1]!.reject(withCode('parse-failed'));
+  await until(() => s.runner.calls.length === 3, 'job-3 to start');
+  s.runner.calls[2]!.reject(withCode('parse-failed'));
+  await until(() => !s.queue.hasActiveOrQueuedWritingJob(), 'the queue to drain');
+  const byWindow = (w: number) =>
+    s.sent.filter((m) => m.windowId === w).map((m) => `${(m.event as { type: string }).type}:${(m.event as { jobId: string }).jobId}`);
+  assert.deepEqual(byWindow(1), ['queued:job-1', 'started:job-1', 'failed:job-1']);
+  assert.deepEqual(byWindow(2), ['queued:job-2', 'started:job-2', 'failed:job-2']);
+  assert.equal(
+    s.sent.some((m) => (m.event as { jobId: string }).jobId === 'job-3'),
+    false,
+    'a job this module did not start is sent to no window',
+  );
+});
+
+test('REQ-STO-038 REQ-SEC-002 job cancel cancels only a queued ingest job of the asking window', async (t) => {
+  const d = sourceTree(t);
+  const s = await setupIngest();
+  const tokens = await s.drop(
+    1,
+    Array.from({ length: 3 }, () => d.folder),
+  );
+  for (const token of tokens) await s.invoke(CH.start, 1, { token });
+  s.queue.enqueue('ingest', { root: 'not-from-this-module' });
+  await until(() => s.runner.calls.length === 1, 'job-1 to start');
+  assert.equal(C.IPC_CHANNELS.JOB_CANCEL, CH.cancel);
+  assert.deepEqual(await s.invoke(CH.cancel, 2, { jobId: 'job-2' }), { cancelled: false }, 'another window cannot cancel the job');
+  assert.deepEqual(await s.invoke(CH.cancel, 1, { jobId: 'job-1' }), { cancelled: false }, 'the running job cannot be cancelled');
+  assert.deepEqual(await s.invoke(CH.cancel, 1, { jobId: 'job-4' }), { cancelled: false }, 'a job this module did not start');
+  assert.deepEqual(await s.invoke(CH.cancel, 1, { jobId: 'job-9' }), { cancelled: false }, 'an unknown job');
+  assert.deepEqual(await s.invoke(CH.cancel, 1, { jobId: 'job-2' }), { cancelled: true });
+  assert.deepEqual(await s.invoke(CH.cancel, 1, { jobId: 'job-2' }), { cancelled: false }, 'a cancelled job is gone');
+  assert.deepEqual(
+    s.queue.list().map((j) => [j.id, j.state]),
+    [
+      ['job-1', 'running'],
+      ['job-3', 'queued'],
+      ['job-4', 'queued'],
+    ],
+  );
+  assert.deepEqual(
+    s.sent.filter((m) => (m.event as { type: string }).type === 'cancelled'),
+    [{ windowId: 1, channel: CH.event, event: { type: 'cancelled', jobId: 'job-2' } }],
+  );
+  for (const bad of [[], [null], [{}], [{ jobId: 7 }], [{ jobId: '' }], [{ jobId: 'j'.repeat(129) }], ['job-3']])
+    await assert.rejects(s.invoke(CH.cancel, 1, ...bad), /REQ-SEC-002/, JSON.stringify(bad));
+  await assert.rejects(s.invokeEvent(CH.cancel, fromWindow(3), { jobId: 'job-3' }), /REQ-SEC-002/, 'an export window');
+  assert.equal(s.queue.list().length, 3);
 });
 
 test('REQ-SEC-002 the ingest event channel stays out of the main window allow-list while ingest file lists are allowed', () => {
@@ -740,7 +877,7 @@ test('REQ-UI-015 resolveDrop rejects a drop-resolution answer that is not one va
   ];
   for (const answer of bad) {
     next = answer;
-    await assert.rejects(p.api.resolveDrop([file]), JSON.stringify(answer));
+    await assert.rejects(p.api.resolveDrop([file]), /REQ-UI-015/, JSON.stringify(answer));
   }
   next = [{ kind: 'refused', reason: 'unreadable' }];
   assert.deepEqual(await p.api.resolveDrop([file]), [{ kind: 'refused', reason: 'unreadable', name: 'proj' }]);
@@ -792,10 +929,105 @@ test('REQ-UI-064 REQ-SEC-012 listIngestFiles checks the request and the answer a
     { ...req, offset: -1 },
     { ...req, jobId: 7 },
   ];
-  for (const bad of badRequests) await assert.rejects(p.api.listIngestFiles(bad as unknown as C.IngestFilesRequest), JSON.stringify(bad));
+  for (const bad of badRequests) await assert.rejects(p.api.listIngestFiles(bad as unknown as C.IngestFilesRequest), /REQ-SEC-002/, JSON.stringify(bad));
   assert.equal(p.invoked.length, 1, 'a rejected request is never sent');
   for (const bad of [{ total: -1, relPaths: [] }, { total: 1, relPaths: 'a.txt' }, { total: 1, relPaths: [3] }, null]) {
     next = bad;
-    await assert.rejects(p.api.listIngestFiles(req), JSON.stringify(bad));
+    await assert.rejects(p.api.listIngestFiles(req), /REQ-SEC-012/, JSON.stringify(bad));
+  }
+});
+
+test('REQ-UI-013 REQ-UI-015 pickIngestFolder returns the dialog token, null when cancelled, or the refusal with its reason, while pickFolder keeps returning null for a refusal', async () => {
+  let next: unknown;
+  const p = preload(() => next);
+  assert.equal(typeof p.api.pickIngestFolder, 'function', 'the bridge offers pickIngestFolder');
+  const cases: Array<[unknown, unknown]> = [
+    [TOKEN, TOKEN],
+    [null, null],
+    ...C.DROP_REFUSALS.map((reason): [unknown, unknown] => [
+      { kind: 'refused', reason },
+      { kind: 'refused', reason },
+    ]),
+    [
+      { kind: 'refused', reason: 'empty', extra: 'dropped' },
+      { kind: 'refused', reason: 'empty' },
+    ],
+  ];
+  for (const [answer, expected] of cases) {
+    next = answer;
+    assert.deepEqual(await p.api.pickIngestFolder(), expected, JSON.stringify(answer));
+  }
+  assert.ok(
+    p.invoked.every((i) => i.channel === CH.dialog && i.args.length === 0),
+    'it invokes only the folder dialog, with no arguments',
+  );
+  for (const bad of ['A'.repeat(32), '/tmp/chosen', { kind: 'refused', reason: 'too-big' }, { kind: 'folder', token: TOKEN }, 42, {}, undefined]) {
+    next = bad;
+    await assert.rejects(p.api.pickIngestFolder(), /REQ-UI-015/, JSON.stringify(bad));
+  }
+  next = { kind: 'refused', reason: 'empty' };
+  assert.equal(await p.api.pickFolder(), null, 'pickFolder keeps its behaviour');
+  next = TOKEN;
+  assert.equal(await p.api.pickFolder(), TOKEN);
+});
+
+test('REQ-UI-001 resolveDrop sends more than 256 paths in chunks of at most 256 and joins the answers in drop order', async () => {
+  const reasons = C.DROP_REFUSALS;
+  const reasonOf = (p: string): string => reasons[Number(p.slice(p.lastIndexOf('/') + 1)) % reasons.length] ?? 'missing';
+  const p = preload((channel, args) => (channel === CH.drop ? (args[0] as string[]).map((path) => ({ kind: 'refused', reason: reasonOf(path) })) : null));
+  assert.equal(typeof p.api.resolveDrop, 'function', 'the bridge offers resolveDrop');
+  const files = Array.from({ length: 600 }, (_, i) => new FakeFile(`f${i}`));
+  for (const [i, file] of files.entries()) p.paths.set(file, i === 300 ? '' : `/drop/${i}`);
+  const results = await p.api.resolveDrop(files);
+  assert.deepEqual(
+    p.invoked.map((i) => (i.args[0] as string[]).length),
+    [256, 256, 87],
+  );
+  assert.deepEqual(
+    p.invoked.flatMap((i) => i.args[0] as string[]),
+    files.flatMap((_, i) => (i === 300 ? [] : [`/drop/${i}`])),
+  );
+  assert.equal(results.length, 600);
+  for (const [i, r] of results.entries()) {
+    const expected = i === 300 ? 'not-a-folder' : reasonOf(`/drop/${i}`);
+    assert.deepEqual(r, { kind: 'refused', reason: expected, name: `f${i}` }, `item ${i}`);
+  }
+});
+
+test('REQ-STO-037 onIngestEvent passes waiting and progress events and drops malformed ones', () => {
+  const p = preload(() => undefined);
+  const got: unknown[] = [];
+  p.api.onIngestEvent((e) => void got.push(e));
+  const valid = [
+    { type: 'waiting', jobId: 'job-1' },
+    { type: 'progress', jobId: 'job-1', done: 3, total: 10 },
+    { type: 'progress', jobId: 'job-1', done: 0, total: null },
+  ];
+  const invalid = [
+    { type: 'waiting' },
+    { type: 'progress', jobId: 'job-1', done: -1, total: 10 },
+    { type: 'progress', jobId: 'job-1', done: 3 },
+    { type: 'progress', jobId: 'job-1', done: 3, total: '10' },
+  ];
+  for (const e of [...valid, ...invalid]) p.emit(CH.event, e);
+  assert.deepEqual(got, valid);
+});
+
+test('REQ-STO-038 cancelJob sends only a string job id on the job-cancel channel and returns the answer', async () => {
+  let next: unknown = { cancelled: true };
+  const p = preload(() => next);
+  assert.equal(typeof p.api.cancelJob, 'function', 'the bridge offers cancelJob');
+  assert.equal(await p.api.cancelJob('job-2'), true);
+  next = { cancelled: false };
+  assert.equal(await p.api.cancelJob('job-1'), false);
+  assert.deepEqual(p.invoked, [
+    { channel: CH.cancel, args: [{ jobId: 'job-2' }] },
+    { channel: CH.cancel, args: [{ jobId: 'job-1' }] },
+  ]);
+  for (const bad of [7, '', null, { jobId: 'job-1' }]) await assert.rejects(p.api.cancelJob(bad as unknown as string), /REQ-STO-038/, JSON.stringify(bad));
+  assert.equal(p.invoked.length, 2, 'a rejected id is never sent');
+  for (const bad of [null, {}, { cancelled: 'yes' }, true]) {
+    next = bad;
+    await assert.rejects(p.api.cancelJob('job-3'), /REQ-STO-038/, JSON.stringify(bad));
   }
 });
