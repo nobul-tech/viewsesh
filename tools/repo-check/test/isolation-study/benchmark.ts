@@ -3,12 +3,35 @@
 // warm-up, validation, logging, cleanup, or watcher wait in the timed region.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { snapshot } from './compare.ts';
 
 const methods = ['porcelain', 'entries', 'metadata', 'contents'] as const;
+
+// Windows may spell the temporary directory differently in Git and Node.
+// Reject links before canonicalizing, then check both path and directory identity.
+export function assertPrivateGitDirectory(root: string, actual: string) {
+  const expected = join(root, '.git');
+  try {
+    const local = lstatSync(expected, { bigint: true });
+    const reported = lstatSync(actual, { bigint: true });
+    if (
+      local.isDirectory() &&
+      reported.isDirectory() &&
+      relative(realpathSync.native(expected), realpathSync.native(actual)) === '' &&
+      local.dev === reported.dev &&
+      local.ino === reported.ino
+    )
+      return;
+  } catch {
+    // Do not expose absolute fixture paths from filesystem errors.
+  }
+  throw new Error(
+    'Invalid fixture Git directory .git. Expected a private directory matching Git’s reported path. Regenerate the fixture in a fresh temporary directory.',
+  );
+}
 
 function measure(base: string, files: number, bytesPerFile: number) {
   const root = mkdtempSync(join(base, 'repo-'));
@@ -48,7 +71,7 @@ function measure(base: string, files: number, bytesPerFile: number) {
       { cwd: root, env, timeout: 30_000, encoding: 'utf8' },
     );
   git('init', '-q', '--template=', '-b', 'main');
-  assert.equal(relative(join(root, '.git'), realpathSync(git('rev-parse', '--absolute-git-dir').trim())), '');
+  assertPrivateGitDirectory(root, git('rev-parse', '--absolute-git-dir').trim());
   const payload = Buffer.alloc(bytesPerFile, 65);
   const paths = new Set<string>();
   for (let i = 0; i < files; ++i) {
@@ -96,7 +119,7 @@ function measure(base: string, files: number, bytesPerFile: number) {
 }
 
 export function run() {
-  const temp = realpathSync(tmpdir());
+  const temp = realpathSync.native(tmpdir());
   for (let dir = temp; ; dir = dirname(dir)) {
     assert(!existsSync(join(dir, '.git')), 'Temporary directory inside a checkout');
     if (dirname(dir) === dir) break;

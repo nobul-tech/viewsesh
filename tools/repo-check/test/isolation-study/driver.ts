@@ -15,6 +15,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import { assertPrivateGitDirectory } from './benchmark.ts';
 
 type Receipt = { actor: 'test' | 'other'; path: string };
 type Input = { root: string; git: (...args: string[]) => string; act: () => Promise<Receipt[]> };
@@ -32,9 +33,9 @@ const clean: Observe = async ({ act }) => {
   return { porcelain: false, entries: false, metadata: false, contents: false, watcher: false, attributed: false };
 };
 
-const base = realpathSync(process.cwd());
+const base = realpathSync.native(process.cwd());
 const home = join(base, 'home');
-assert.equal(relative(realpathSync(process.env.HOME ?? ''), home), '');
+assert.equal(relative(realpathSync.native(process.env.HOME ?? ''), realpathSync.native(home)), '');
 for (let dir = base; ; dir = dirname(dir)) {
   assert(!existsSync(join(dir, '.git')), 'The driver requires a disposable working directory');
   if (dirname(dir) === dir) break;
@@ -78,7 +79,7 @@ function setup() {
       { cwd: root, env, timeout: 30_000, encoding: 'utf8' },
     );
   git('init', '-q', '--template=', '--object-format=' + format, '-b', 'main');
-  assert.equal(relative(file('.git'), realpathSync(git('rev-parse', '--absolute-git-dir').trim())), '');
+  assertPrivateGitDirectory(root, git('rev-parse', '--absolute-git-dir').trim());
   assert.equal(git('rev-parse', '--show-object-format').trim(), format);
   writeFileSync(file('tracked'), 'base');
   writeFileSync(file('second'), 'next');
