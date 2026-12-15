@@ -403,6 +403,43 @@ test('REQ-PRC-026 exempts allow-listed bots from compliance review and fails lou
   assert.throws(() => checkPrComplianceReview(badInput), /invalid JSON/i);
 });
 
+test('REQ-DLV-003 REQ-HRN-071 a hyphenated verdict token cannot supply a passing doc review', () => {
+  const file = 'docs/a.md';
+  const check = (entry: string) => checkPrReviews({ changedFiles: [file], prBody: `## Doc review\n${entry}` });
+  for (const entry of [
+    '- docs/a.md: pass (links checked)',
+    '- docs/a.md: `fixed` - corrected links',
+    '| docs/a.md | PASS | Links checked |',
+    'FILE: docs/a.md\nVERDICT: fixed (links corrected)',
+  ]) {
+    assert.equal(check(entry).ok, true, entry);
+  }
+  const accepted = [];
+  for (const token of ['pass-pending', 'fixed-partially', 'PASS-PENDING']) {
+    for (const entry of [
+      `- ${file}: ${token}`,
+      `- ${file}: VERDICT: \`${token}\``,
+      `| ${file} | ${token} |`,
+      `FILE: ${file}\nVERDICT: ${token}`,
+      `VERDICT: ${token}\nFILE: ${file}`,
+    ]) {
+      const result = check(entry);
+      if (result.ok) {
+        accepted.push(entry);
+        continue;
+      }
+      const report = formatPrReviewsReport(result);
+      assert.ok(report.includes(file), report);
+      assert.match(report, /line\s+[23]\b/i);
+      assert.match(report, /invalid|malformed|unrecognized|unknown/i);
+      assert.match(report, /pass or fixed/i);
+      assert.match(report, /doc-reviewer\.md/);
+      assert.ok(!report.includes(token), 'diagnostics must omit the rejected text');
+    }
+  }
+  assert.deepEqual(accepted, [], 'verdict prefixes accepted as complete tokens');
+});
+
 test('REQ-DLV-003 the latest doc verdict wins across bullets, tables and FILE blocks', () => {
   const file = 'docs/a.md';
   const forms = [

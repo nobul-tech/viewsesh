@@ -753,6 +753,31 @@ test('REQ-DLV-014 parity reports an extra job with deeper indentation or quoted 
   }
 });
 
+test('REQ-DLV-014 REQ-HRN-071 quoted run keys expose unmirrored body checks in direct and named steps', () => {
+  const missed = [];
+  for (const key of ['run', '"run"', "'run'"]) {
+    for (const prefix of ['      - ', '      - name: Review body\n        ']) {
+      for (const command of ['npm run ci:doc-review', '|\n          npm run ci:doc-review', '>\n          npm run ci:doc-review']) {
+        const step = `${prefix}${key}: ${command}`;
+        const job = (id: string) => `  ${id}:\n    runs-on: ubuntu-latest\n    steps:\n${step}`;
+        const workflow = ['jobs:', job('pr-extra'), job('pr-ok'), ''].join('\n');
+        const findings = checkParity(REPO_ROOT, workflow);
+        if (findings.length === 0) {
+          missed.push(step);
+          continue;
+        }
+        assert.equal(findings.length, 1, workflow);
+        const finding = findings[0]!;
+        assert.match(finding, /pr-extra/);
+        assert.match(finding, /ci:doc-review/);
+        assert.match(finding, /add.*PREFLIGHT_JOBS/i);
+        assert.doesNotMatch(finding, /pr-ok/);
+      }
+    }
+  }
+  assert.deepEqual(missed, [], 'steps skipped by checkParity');
+});
+
 test('REQ-DLV-014 a pr.yml job whose args differ from PREFLIGHT_JOBS is one finding naming the job', () => {
   const original = prYml();
   const changed = original.replace(
