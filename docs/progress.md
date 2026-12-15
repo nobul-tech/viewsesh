@@ -42,6 +42,10 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     recovered the test isolation and leak checks from 65ce-31 at
     `f1a5bbd`. Both formatting and lint now use temporary homes to
     keep first-run Biome cache writes out of the user profile.
+  - [#336](https://github.com/nobul-tech/viewsesh/pull/336) (`6c7b18d5`)
+    aligned the Windows leak test's working directory with its read grant
+    so both modes reach the restricted home directory
+    ([#335](https://github.com/nobul-tech/viewsesh/issues/335)).
   - Recorded D2882-028 on matching mission titles and D2882-029 on
     compaction fidelity. The [Desktop trials](research/2882-90-desktop-trials.md)
     distinguish guide delivery, skill discovery and body receipt.
