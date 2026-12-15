@@ -99,7 +99,7 @@ function fixture(t: TestContext) {
     assert.match(out.stderr + out.stdout, /item|input|reading|receipt|token|scope|source|manifest|selector|session/i);
     assert.equal(pre('git push').permissionDecision, 'deny');
   }
-  return { cwd, write, git, hook, pre, start, read, finish, reject };
+  return { cwd, env, write, git, hook, pre, start, read, finish, reject };
 }
 
 test('REQ-HCD-020 declares both compact transitions and a repository reading baseline', () => {
@@ -302,4 +302,26 @@ test('REQ-HCD-021 preserves an operator-staged 44-file baseline in full and chec
   for (const item of items) assert.ok(text.includes(fs.readFileSync(path.join(f.cwd, item.path), 'utf8')), item.id);
   f.write(items[43].path, secret);
   f.reject();
+});
+
+test('REQ-HCD-020 environment: generated compact commands invalidate completed reading in the active checkout', (t) => {
+  const f = fixture(t);
+  const generated = JSON.parse(fs.readFileSync(path.join(root, '.codex/hooks.json'), 'utf8')).hooks;
+  for (const area of ['agent-hooks', 'agent-sync', 'harness-eval']) {
+    const rel = path.join('tools', area, 'src');
+    fs.cpSync(path.join(root, rel), path.join(f.cwd, rel), { recursive: true });
+  }
+  const nested = path.join(f.cwd, 'docs');
+  for (const hook_event_name of ['PreCompact', 'PostCompact']) {
+    const binding = generated[hook_event_name]?.[0]?.hooks[0];
+    assert.ok(binding, hook_event_name);
+    f.start();
+    f.finish();
+    assert.equal(f.pre('git push').permissionDecision, undefined);
+    const input = JSON.stringify({ hook_event_name, session_id: session, turn_id: 'compact', cwd: nested, trigger: 'auto' });
+    const command = process.platform === 'win32' ? binding.commandWindows : binding.command;
+    const result = spawnSync(command, { shell: true, cwd: nested, env: { ...f.env, CODEX_THREAD_ID: session }, encoding: 'utf8', input, timeout: 15000 });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(f.pre('git push').permissionDecision, 'deny');
+  }
 });

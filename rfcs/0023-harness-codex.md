@@ -106,7 +106,7 @@ read principles total 27,981 characters against the 36,000 reference
 budget in [RFC-0005](0005-agent-harness.md) REQ-HRN-289. Apply its
 over-budget actions separately from the CLI's 32,768 project byte limit.
 
-#### Required reading
+**Required reading**
 
 Apply the [shared recovery design](0017-harness-engineering.md#reading-recovery).
 Keep `agents/codex-reading.json` as the repository baseline alongside
@@ -140,6 +140,14 @@ unclassified shell commands, external tool mutations and publication in
 the existing checks. On a missing event or an unobservable operation,
 stop dependent work and perform the same recovery manually. A receipt
 shows acknowledgement only. Verify the next action separately.
+
+Check the seven root sources and the five rules and three skills in
+the baseline before generating hooks. Read the first 60 progress lines
+and the `features` key of the feature index. Read the other entries in
+full. Add every applicable area guide, profile and mission source to
+the local requirements before work. Extend those selectors whenever a
+brief requires more. On missing coverage, restore the baseline, run
+`npm run agents:sync` and repeat the revision and hook inventory checks.
 
 ### Sign-in
 

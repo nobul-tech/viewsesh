@@ -56,6 +56,34 @@
           }
         ]
       }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel || printf /dev/null)/tools/agent-hooks/src/codex.ts\"",
+            "commandWindows": "for /f \"delims=\" %R in ('git rev-parse --show-toplevel') do node \"%R/tools/agent-hooks/src/codex.ts\"",
+            "timeout": 30,
+            "additionalContextLimit": 12000
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel || printf /dev/null)/tools/agent-hooks/src/codex.ts\"",
+            "commandWindows": "for /f \"delims=\" %R in ('git rev-parse --show-toplevel') do node \"%R/tools/agent-hooks/src/codex.ts\"",
+            "timeout": 30,
+            "additionalContextLimit": 12000
+          }
+        ]
+      }
     ]
   }
 }
