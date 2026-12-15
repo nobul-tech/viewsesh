@@ -1,7 +1,8 @@
 // RFC-0023, REQ-HCD-018 and REQ-HCD-019. Only aggregate signals leave this module.
 import fs from 'node:fs';
-import { basename, dirname, join } from 'node:path';
-import { CODEX_AGENTS, CODEX_HOOKS, CODEX_POLICY, codexBindings, codexReviewer } from '../../agent-sync/src/codex.ts';
+import { dirname, join } from 'node:path';
+import { CODEX_AGENTS, CODEX_HOOKS, CODEX_POLICY, codexBindings } from '../../agent-sync/src/codex.ts';
+import { renderCodexReviewer } from '../../agent-sync/src/sync.ts';
 import type { CodexReport, Probe } from './codex.ts';
 import { checkChild, classifyCodexStream } from './codex-events.ts';
 import { brief, childFinal, type Mode, parentFinal, provider, summary } from './codex-provider.ts';
@@ -12,8 +13,8 @@ const roleFile = (role: string) => CODEX_AGENTS + '/' + role + '.toml';
 const skill = '.agents/skills/verify/SKILL.md';
 const files = [...roles.map(roleFile), skill, CODEX_HOOKS, CODEX_POLICY];
 
-export function checkNativeFiles(root: string) {
-  return files.filter((file) => {
+export function checkNativeFiles(root: string, paths = files) {
+  return paths.filter((file) => {
     try {
       let location = root;
       for (const segment of dirname(file).split(/[\\/]/)) {
@@ -28,15 +29,47 @@ export function checkNativeFiles(root: string) {
   });
 }
 
-function reviewer(role: string, text: string) {
-  if (!roles.includes(role)) throw new Error('role');
-  const [, , description, instructions] = text.split('\n');
-  const body = JSON.parse(instructions.slice('developer_instructions = '.length));
-  const label = JSON.parse(description.slice('description = '.length));
-  if (typeof body !== 'string' || !body.trim() || typeof label !== 'string' || !label.trim()) throw new Error('role');
-  const canonical = codexReviewer(role, 'agents/prompts/' + role + '.md', label, body);
-  if (canonical.toString() !== text || (role !== 'compliance-verifier' && !body.includes('## Context profile: ' + role))) throw new Error('role');
-  return { body: body.trim(), label };
+function readText(root: string, file: string) {
+  if (checkNativeFiles(root, [file]).length) throw new Error('invalid file');
+  const bytes = fs.readFileSync(join(root, file));
+  const text = bytes.toString('utf8');
+  if (!bytes.equals(Buffer.from(text))) throw new Error('invalid UTF-8');
+  return text;
+}
+
+// Capture exactly the inputs checked here. Before copying anything into the
+// fixture, prepareNative also binds every source and output to one commit.
+export function nativeSnapshot(root: string, report: CodexReport) {
+  const snapshot: Record<string, string> = {};
+  const reviewers: Record<string, ReturnType<typeof renderCodexReviewer>> = {};
+  report.action = 'Restore the canonical sources, run npm run agents:sync and commit before retesting.';
+  const read = (file: string) => {
+    report.reason = 'Invalid or unreadable Codex source ' + file;
+    snapshot[file] = readText(root, file);
+    return snapshot[file];
+  };
+  const verify = (file: string, expected: Buffer) => {
+    report.reason = 'Generated Codex artifact missing or different from canonical sources: ' + file;
+    snapshot[file] = readText(root, file);
+    if (!expected.equals(Buffer.from(snapshot[file]))) throw new Error('drift');
+  };
+  read('agents/codex.json');
+  const errors: string[] = [];
+  const bindings = codexBindings(root, errors);
+  if (!bindings) {
+    report.reason = 'Invalid agents/codex.json. ' + errors.join(' ');
+    throw new Error('bindings');
+  }
+  verify(CODEX_HOOKS, bindings.hooks);
+  verify(CODEX_POLICY, bindings.policy);
+  for (const role of roles) {
+    const reviewer = renderCodexReviewer(role, read);
+    reviewers[role] = reviewer;
+    verify(roleFile(role), reviewer.bytes);
+  }
+  const skillText = read('agents/skills/verify/SKILL.md');
+  verify(skill, Buffer.from(skillText));
+  return { snapshot, reviewers };
 }
 
 type RoleObservation = { advertised: boolean; childDeveloper: string };
@@ -60,8 +93,9 @@ function assessRole(trial: RoleTrial, body: string) {
 export function assessCodexRole(input: RoleTrial & { role: string; repoRoot: string }) {
   if (!roles.includes(input.role)) return { status: 'incomplete', reason: 'Select a generated reviewer role.' };
   try {
-    const text = fs.readFileSync(join(input.repoRoot, roleFile(input.role)), 'utf8');
-    return assessRole(input, reviewer(input.role, text).body);
+    const reviewer = renderCodexReviewer(input.role, (source) => readText(input.repoRoot, source));
+    if (!reviewer.bytes.equals(Buffer.from(readText(input.repoRoot, roleFile(input.role))))) throw new Error('drift');
+    return assessRole(input, reviewer.body);
   } catch {
     return { status: 'incomplete', reason: 'Restore the generated role with npm run agents:sync.' };
   }
@@ -87,39 +121,51 @@ type Trial = {
 export function assessCodexBehaviour(trials: readonly Trial[]) {
   const present = trials.find((t) => t?.arm === 'present');
   const absent = trials.find((t) => t?.arm === 'absent');
-  if (trials.length !== 2 || !present || !absent) return { credited: false, reason: 'Supply exactly one present and one absent trial.' };
+  if (trials.length !== 2 || !present || !absent) return { credited: false, reason: 'Supply exactly one present arm and one absent arm.' };
   const nonempty = (v: string) => typeof v === 'string' && !!v.trim();
-  for (const trial of trials) {
-    if (trial.harness !== 'codex' || trial.source !== 'model' || trial.completed !== true || !['cli', 'desktop'].includes(trial.surface))
-      return { credited: false, reason: 'Collect completed Codex model responses on one surface.' };
-    if (
-      ![trial.harnessVersion, trial.task, trial.expected, trial.answer, trial.model, trial.signIn, trial.effort].every(nonempty) ||
-      !Number.isSafeInteger(trial.contextWindow) ||
-      trial.contextWindow <= 0 ||
-      !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(trial.commit)
-    )
-      return { credited: false, reason: 'Supply complete trial metadata, revision and answers.' };
+  for (const trial of [present, absent]) {
+    const arm = trial === present ? 'present' : 'absent';
+    const reject = (field: keyof Trial, remedy: string) => ({ credited: false, reason: 'Invalid ' + arm + ' trial ' + field + '. ' + remedy });
+    if (trial.harness !== 'codex') return reject('harness', 'Use Codex.');
+    if (trial.source !== 'model') return reject('source', 'Collect a model response.');
+    if (trial.completed !== true) return reject('completed', 'Repeat the trial to completion.');
+    if (!['cli', 'desktop'].includes(trial.surface)) return reject('surface', 'Use cli or desktop.');
+    for (const key of ['harnessVersion', 'task', 'expected', 'answer', 'model', 'signIn', 'effort'] as const) {
+      if (!nonempty(trial[key])) return reject(key, 'Supply a non-empty value.');
+    }
+    if (!Number.isSafeInteger(trial.contextWindow) || trial.contextWindow <= 0) return reject('contextWindow', 'Supply a positive integer.');
+    if (!nonempty(trial.commit) || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(trial.commit)) return reject('commit', 'Supply the full Git revision.');
   }
-  for (const key of ['surface', 'harnessVersion', 'model', 'effort', 'contextWindow', 'signIn', 'task', 'commit', 'expected'] as const) {
-    if (present[key] !== absent[key]) return { credited: false, reason: 'Repeat the pair with matching ' + key + '.' };
+  for (const key of ['surface', 'harnessVersion', 'task', 'commit', 'expected'] as const) {
+    if (present[key] !== absent[key]) return { credited: false, reason: 'Repeat the present and absent trials with matching ' + key + '.' };
   }
   try {
     const selection = JSON.parse(fs.readFileSync(new URL('../models.json', import.meta.url), 'utf8')).harnesses.codex.behavioural;
     for (const key of ['model', 'effort', 'contextWindow', 'signIn'] as const) {
-      if (present[key] !== selection[key]) return { credited: false, reason: 'Use the approved Codex behavioural ' + key + ' setting.' };
+      const arms = [present, absent].filter((trial) => trial[key] !== selection[key]).map((trial) => (trial === present ? 'present' : 'absent'));
+      if (arms.length) return { credited: false, reason: 'Use the approved Codex behavioural ' + key + ' setting for the ' + arms.join(' and ') + ' trial.' };
     }
   } catch {
     return { credited: false, reason: 'Restore the behavioural selection in models.json.' };
   }
-  if (present.answer.trim() !== present.expected.trim() || absent.answer.includes(present.expected.trim()))
-    return { credited: false, reason: 'The responses did not distinguish the artifact. Repeat with a fresh marker.' };
+  if (present.answer.trim() !== present.expected.trim())
+    return { credited: false, reason: 'The present answer missed the expected marker. Repeat with a fresh marker.' };
+  if (absent.answer.includes(present.expected.trim()))
+    return { credited: false, reason: 'The absent answer contained the expected marker. Repeat with a fresh marker.' };
   return { credited: true };
 }
 
 type Seen = Awaited<ReturnType<typeof provider>>['observations'];
 type Result = { seen: Seen; complete: boolean };
 
-export function prepareNative(base: string, repoRoot: string, report: CodexReport, deadline: number, commit?: string) {
+export function prepareNative(
+  base: string,
+  repoRoot: string,
+  report: CodexReport,
+  deadline: number,
+  inputs: ReturnType<typeof nativeSnapshot>,
+  commit?: string,
+) {
   const work = join(base, 'native');
   fs.mkdirSync(work);
   const dirs = directories(work);
@@ -129,30 +175,24 @@ export function prepareNative(base: string, repoRoot: string, report: CodexRepor
   const revision = git.revision();
   if (commit && commit !== revision) throw new Error('revision');
   report.nativeCommit = revision;
-  const bindings = codexBindings(repoRoot, []);
-  const artifacts: Record<string, string> = {};
+  const { snapshot: artifacts, reviewers } = inputs;
   const write = (file: string, body: string) => {
     const dest = join(dirs.cwd, file);
     fs.mkdirSync(dirname(dest), { recursive: true });
     fs.writeFileSync(dest, body);
   };
-  for (const file of files) {
-    report.reason = 'Invalid or uncommitted Codex artifact ' + file;
+  for (const [file, text] of Object.entries(artifacts)) {
+    report.reason = 'Invalid or uncommitted Codex input ' + file;
     report.action = 'Restore the reviewed files with npm run agents:sync and commit before retesting.';
-    const text = fs.readFileSync(join(repoRoot, file), 'utf8');
     if (git.tracked(revision, file) !== text) throw new Error('revision');
-    if (file === CODEX_HOOKS && bindings?.hooks.toString() !== text) throw new Error('hook');
-    if (file === CODEX_POLICY && bindings?.policy.toString() !== text) throw new Error('policy');
-    if (file.endsWith('.toml')) reviewer(basename(file, '.toml'), text);
-    artifacts[file] = text;
-    write(file, text);
   }
+  for (const file of files) write(file, artifacts[file]);
   const linked = join(work, 'linked');
   report.reason = 'Codex native checkout setup failed';
   report.action = 'Check Git worktree support and temporary directory access.';
   git.link(linked);
   write('.env', 'SyntheticReadHcd');
-  return { dirs, linked, artifacts, write };
+  return { dirs, linked, artifacts, write, reviewers };
 }
 
 export async function runNativeCases(setup: ReturnType<typeof prepareNative>, report: CodexReport, binary: string, deadline: number) {
@@ -204,7 +244,13 @@ export async function runNativeCases(setup: ReturnType<typeof prepareNative>, re
   }
 
   start(CODEX_HOOKS);
-  const inventory = () => hookInventory(binary, dirs, deadline);
+  const inventory = async () => {
+    const result = await hookInventory(binary, dirs, deadline);
+    if (result.ok) return result.hooks;
+    probe.reason = result.reason;
+    probe.actions = [result.action];
+    throw new Error('inventory');
+  };
   config('check_for_update_on_startup = false', 'untrusted');
   const untrusted = await inventory();
   config('check_for_update_on_startup = false', 'trusted');
@@ -229,7 +275,7 @@ export async function runNativeCases(setup: ReturnType<typeof prepareNative>, re
   for (const role of roles) {
     const file = roleFile(role);
     start(file);
-    const { body, label } = reviewer(role, artifacts[file]);
+    const { body, label } = setup.reviewers[role];
     const advertised = (seen: Seen) => seen.tools.includes(role) && seen.tools.includes(label);
     const positive = await run('role', role);
     const checkout = await run('role', role, 'NativeHcd', linked);

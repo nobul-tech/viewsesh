@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { dirname, join } from 'node:path';
 import { checkChild, classifyCodexStream, evaluateCodexMarkers } from './codex-events.ts';
-import { checkNativeFiles, prepareNative, runNativeCases } from './codex-native.ts';
+import { checkNativeFiles, nativeSnapshot, prepareNative, runNativeCases } from './codex-native.ts';
 import { brief, childFinal, type Mode, parentFinal, provider, summary } from './codex-provider.ts';
 import { directories, invoke, prepareGit, remaining, temporaryRoot, verifyBinary } from './codex-sandbox.ts';
 
@@ -193,7 +193,7 @@ async function trial(report: CodexReport, dirs: ReturnType<typeof directories>, 
   if (probe.status === 'incomplete') throw new Error('permission effect');
 }
 
-async function runCases(base: string, options: Options, report: CodexReport, deadline: number) {
+async function runCases(base: string, options: Options, report: CodexReport, deadline: number, snapshot: ReturnType<typeof nativeSnapshot>) {
   const dirs = directories(base);
   report.reason = 'Codex binary, fingerprint, version or sandbox unavailable';
   report.action = 'Select the evaluated Codex CLI build on macOS arm64 and verify sandbox-exec.';
@@ -203,7 +203,7 @@ async function runCases(base: string, options: Options, report: CodexReport, dea
   report.action = 'Check the source checkout, Git object format support and temporary directory access.';
   const git = prepareGit(options.repoRoot ?? process.cwd(), dirs, deadline);
   report.objectFormat = git.format;
-  const native = prepareNative(base, options.repoRoot ?? process.cwd(), report, deadline, options.commit);
+  const native = prepareNative(base, options.repoRoot ?? process.cwd(), report, deadline, snapshot, options.commit);
   inputs(dirs.cwd, dirs.codexHome);
   const linked = join(base, 'linked');
   git.link(linked);
@@ -285,12 +285,13 @@ export async function runCodexProbe(options: Options = {}): Promise<CodexReport>
       reason: 'The selected Codex commit must resolve to the checked-out revision.',
       action: 'Check the checkout or select its current HEAD.',
     };
-  report.reason = 'Codex platform or temporary isolation unavailable';
-  report.action = 'Use macOS arm64 with a writable temporary directory.';
   try {
+    const snapshot = nativeSnapshot(options.repoRoot ?? process.cwd(), report);
+    report.reason = 'Codex platform or temporary isolation unavailable';
+    report.action = 'Use macOS arm64 with a writable temporary directory.';
     const base = temporaryRoot();
     try {
-      await runCases(base, options, report, deadline);
+      await runCases(base, options, report, deadline, snapshot);
     } finally {
       fs.rmSync(base, { recursive: true, force: true });
     }

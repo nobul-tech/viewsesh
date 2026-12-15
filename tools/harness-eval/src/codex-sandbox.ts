@@ -103,6 +103,41 @@ export function prepareGit(repoRoot: string, dirs: Dirs, deadline: number) {
   };
 }
 
+const inventoryLimit = 1_048_576;
+type Hook = { sourcePath: string; eventName: string; enabled: boolean; trustStatus: string; command: string };
+const invalidInventory = (problem: string, action: string) => ({ ok: false as const, reason: 'Codex hooks/list inventory ' + problem, action });
+const oversizedInventory = () => invalidInventory('exceeds the 1 MiB limit', 'Reduce the inventory size and rerun the probe.');
+const malformedInventory = () => invalidInventory('has a missing or malformed reply', 'Check the CLI build and hooks/list schema, then rerun the probe.');
+
+export function classifyHookInventory(stdout: string) {
+  if (Buffer.byteLength(stdout) > inventoryLimit) return oversizedInventory();
+  try {
+    const replies = stdout
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+      .filter((response) => response.id !== undefined);
+    const [init, reply] = replies;
+    if (replies.length !== 2 || init.id !== 1 || typeof init.result?.userAgent !== 'string' || init.error || reply.id !== 2 || reply.error)
+      return malformedInventory();
+    const data = reply.result?.data;
+    if (!Array.isArray(data) || data.length !== 1) return malformedInventory();
+    const { hooks, warnings } = data[0];
+    if (!Array.isArray(warnings) || !Array.isArray(hooks)) return malformedInventory();
+    if (warnings.length) return invalidInventory('reported warnings', 'Review the hook declarations and trust state locally, then retry.');
+    for (const hook of hooks) {
+      if (
+        typeof hook?.enabled !== 'boolean' ||
+        ![hook.sourcePath, hook.eventName, hook.trustStatus, hook.command].every((value) => typeof value === 'string' && value.trim())
+      )
+        return malformedInventory();
+    }
+    return { ok: true as const, hooks: hooks as Hook[] };
+  } catch {
+    return malformedInventory();
+  }
+}
+
 // Read the CLI's project inventory in the disposable home without granting
 // hook trust. The app server needs no connection, even to the fixture.
 export async function hookInventory(binary: string, dirs: Dirs, deadline: number) {
@@ -128,29 +163,33 @@ export async function hookInventory(binary: string, dirs: Dirs, deadline: number
   let size = 0;
   child.stdout.on('data', (chunk: Buffer) => {
     size += chunk.length;
-    if (size > 1_048_576) stop();
+    if (size > inventoryLimit) stop();
   });
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
   child.stdin.on('error', stop);
   child.on('error', () => child.stdout.destroy());
   const send = (method: string, params: object, id?: number) => child.stdin.write(JSON.stringify({ method, params, id }) + '\n');
-  async function result(id: number) {
+  try {
+    send('initialize', { clientInfo: { name: 'fixture', version: '1.0.0' }, capabilities: { experimentalApi: true } }, 1);
+    let stdout = '';
+    let initialized = false;
     for (;;) {
       const line = await lines.next();
       if (timedOut) throw new Error('deadline');
-      if (line.done || size > 1_048_576) throw new Error('inventory');
-      const response = JSON.parse(line.value);
-      if (response.id === id) return response.result;
+      if (size > inventoryLimit) return oversizedInventory();
+      if (line.done) return malformedInventory();
+      stdout += line.value + '\n';
+      try {
+        const response = JSON.parse(line.value);
+        if (response.id === undefined) continue;
+        if (initialized || response.id !== 1 || !response.result) return classifyHookInventory(stdout);
+        initialized = true;
+        send('initialized', {});
+        send('hooks/list', { cwds: [dirs.cwd] }, 2);
+      } catch {
+        return malformedInventory();
+      }
     }
-  }
-  try {
-    send('initialize', { clientInfo: { name: 'fixture', version: '1.0.0' }, capabilities: { experimentalApi: true } }, 1);
-    if (!(await result(1))) throw new Error('initialize');
-    send('initialized', {});
-    send('hooks/list', { cwds: [dirs.cwd] }, 2);
-    const list = (await result(2)).data[0];
-    if (!Array.isArray(list.hooks) || list.warnings.length) throw new Error('inventory');
-    return list.hooks as { sourcePath: string; eventName: string; enabled: boolean; trustStatus: string; command: string }[];
   } finally {
     clearTimeout(timer);
     stop();
