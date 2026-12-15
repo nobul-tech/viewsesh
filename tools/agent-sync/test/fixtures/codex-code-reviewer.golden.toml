@@ -1,0 +1,4 @@
+# Generated from agents/prompts/code-reviewer.md by npm run agents:sync.
+name = "code-reviewer"
+description = "Review as code-reviewer."
+developer_instructions = "Prompt for code-reviewer.\n\nProfile for code-reviewer.\n"
