@@ -844,3 +844,40 @@ test('REQ-HCD-003 a Codex model needs all nine cells, a launch and a generated c
   writeRel(dir, file, harnessJson(bad));
   assertError(runSync(dir, { check: true }), 'gap needs a control', ['REQ-HEN-005'], ['codex', 'hooks', 'compensatingControl']);
 });
+
+test('REQ-BLD-184 the harness walker skips AppleDouble JSON entries', (t) => {
+  const tree = matrixTree({ extra: { 'agents/harnesses/._alpha.json': 'not a harness' } });
+  assertOk(syncTree(t, tree), 'AppleDouble metadata');
+});
+
+test('REQ-HEN-006 a missing or non-string registry model cannot satisfy launch equality', (t) => {
+  for (const model of [undefined, null, 15, '', '   ']) {
+    const registry = JSON.parse(modelsJson(MODELS));
+    registry.harnesses.alpha.model = model;
+    const tree = matrixTree({ extra: { 'tools/harness-eval/models.json': harnessJson(registry) } });
+    assertError(syncTree(t, tree), 'bad registry model', ['REQ-HEN-006'], ['alpha', 'models.json', 'model', 'Correct']);
+  }
+});
+
+test('REQ-HRN-071 malformed harness inputs name the item and action without disclosing the value', (t) => {
+  const secret = 'SYNTHETIC_SENTINEL';
+  const cases: [string, TreeOptions][] = [
+    ['schemaVersion', { edit: (h) => Object.assign(h.alpha, { schemaVersion: secret }) }],
+    ['harness', { edit: (h) => Object.assign(h.alpha, { harness: secret }) }],
+    ['model', { edit: (h) => Object.assign(launchOf(h, 'alpha'), { model: secret }) }],
+    ['enforcement', { edit: (h) => Object.assign(cellOf(h, 'alpha', 'skills'), { enforcement: secret }) }],
+    ['probe', { edit: (h) => Object.assign(cellOf(h, 'alpha', 'skills'), { probe: secret }) }],
+    ['rfc', { edit: (h) => Object.assign(h.alpha, { rfc: secret }) }],
+    ['JSON', { extra: { 'agents/harnesses/alpha.json': secret } }],
+    ['JSON', { extra: { 'tools/harness-eval/models.json': secret } }],
+  ];
+  for (const [field, options] of cases) {
+    const result = syncTree(t, matrixTree(options));
+    assert.equal(result.ok, false, field);
+    const errors = result.errors.join('\n');
+    assert.ok(errors.includes(field), field);
+    assert.match(errors, /alpha|models\.json/);
+    assert.match(errors, /Correct|Set|Fill|Write/);
+    assert.equal(errors.includes(secret), false, field);
+  }
+});
