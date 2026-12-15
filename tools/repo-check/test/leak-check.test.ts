@@ -360,7 +360,96 @@ test('REQ-BLD-216 new .DS_Store and ._x files in the working tree, the common gi
   assertOmits(r, '.DS_Store', '._x');
 });
 
+// Compare calls to the shared predicate in the real child, without replacing
+// its implementation. Only the two files in agent-attestation change.
+test('REQ-BLD-184, REQ-HRN-306 the leak check uses the shared metadata predicate in agent-attestation', (t) => {
+  const s = sandbox(t);
+  function callsAfter(): number {
+    const coverage = fs.mkdtempSync(path.join(s.tmp, 'coverage-'));
+    const r = leak({ ...s, env: { ...s.env, NODE_V8_COVERAGE: coverage } }, ['--after']);
+    assertExit(r, 0);
+    assertOmits(r, '.DS_Store', '._probe.json', 'REQ-HRN-306');
+    const url = new URL('../src/macos-metadata.ts', import.meta.url).href;
+    type Script = { url: string; functions: { functionName: string; ranges: { count: number }[] }[] };
+    for (const file of fs.readdirSync(coverage)) {
+      const { result } = JSON.parse(fs.readFileSync(path.join(coverage, file), 'utf8')) as { result: Script[] };
+      const shared = result.find((script) => script.url === url);
+      if (shared) return shared.functions.find((fn) => fn.functionName === 'isMacosMetadata')?.ranges[0].count ?? 0;
+    }
+    return 0;
+  }
+  before(s);
+  const clean = callsAfter();
+  before(s);
+  put(path.join(s.attestation, '.DS_Store'));
+  put(path.join(s.attestation, '._probe.json'));
+  assert.ok(callsAfter() >= clean + 2, 'pass both added files through macos-metadata.ts');
+});
+
 // REQ-BLD-217 --------------------------------------------------------------------
+
+// The validator's diagnostics support REQ-HRN-071 and REQ-HRN-073. The
+// reviewer and compliance verifier themselves require separate behavioural tests.
+test('REQ-BLD-217 invalid check:leaks arguments report the count or position and remedy without echoing input', (t) => {
+  const s = sandbox(t);
+  for (const args of [['--probe-MARKER81'], [], ['--before', '--after']]) {
+    const r = leak(s, args);
+    assertExit(r, 2);
+    assertOmits(r, 'MARKER81');
+    assertNames(r, '--before', '--after', '--help');
+    assert.match(r.out, /expect|exactly one|invalid|requires?|unknown/i);
+    assert.match(r.out, /(?:run|use|see).*--help/i);
+    assert.match(r.out, new RegExp(`\\b${args.length}\\b`), r.out);
+  }
+});
+
+function rejectState(s: Sandbox, content: string, reason: RegExp): void {
+  const file = put(statePath(s.tmp, s.repo), content);
+  const r = leak(s, ['--after']);
+  assertExit(r, 2);
+  assertNames(r, path.basename(file), 'REQ-BLD-217', '--before', 'npm run check');
+  assertOmits(r, 'MARKER81');
+  assert.match(r.out, reason, r.out);
+}
+
+test('REQ-BLD-217 invalid JSON reports the state file and recovery without a parser excerpt', (t) => {
+  const s = sandbox(t);
+  before(s);
+  rejectState(s, 'MARKER81 invalid state', /\bJSON\b/);
+});
+
+test('REQ-BLD-217 foreign state reports a root mismatch and recovery without the foreign root', (t) => {
+  const s = sandbox(t);
+  before(s);
+  const state = JSON.parse(fs.readFileSync(statePath(s.tmp, s.repo), 'utf8'));
+  rejectState(s, JSON.stringify({ ...state, root: path.join(s.tmp, 'MARKER81') }), /mismatch|another|different|foreign|does not match/i);
+});
+
+test('REQ-BLD-217 state requires all watched listings as a record of string arrays', (t) => {
+  const s = sandbox(t);
+  // Keep every listing empty: accepting a broken snapshot would silently pass.
+  const emptyHome = fs.mkdtempSync(path.join(s.tmp, 'empty-'));
+  s.env.HOME = emptyHome;
+  s.env.USERPROFILE = emptyHome;
+  if (IS_WINDOWS) {
+    s.env.APPDATA = path.join(emptyHome, 'AppData', 'Roaming');
+    s.env.LOCALAPPDATA = path.join(emptyHome, 'AppData', 'Local');
+  }
+  before(s);
+  const state = JSON.parse(fs.readFileSync(statePath(s.tmp, s.repo), 'utf8')) as { root: string; listings: Record<string, string[]> };
+  function reject(listings: unknown): void {
+    rejectState(s, JSON.stringify({ ...state, listings }), /listing|shape|format|missing|invalid/i);
+  }
+  reject([]);
+  reject({});
+  reject({ ...state.listings, 'working tree': 'MARKER81' });
+  reject({ ...state.listings, 'working tree': [1] });
+  for (const key of Object.keys(state.listings)) {
+    const partial = { ...state.listings };
+    delete partial[key];
+    reject(partial);
+  }
+});
 
 test('REQ-BLD-217 check:leaks --after with no state file exits 2 naming the state file and the action', (t) => {
   const s = sandbox(t);
