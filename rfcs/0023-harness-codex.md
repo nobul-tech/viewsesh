@@ -8,6 +8,9 @@
 
 Versions:
 
+- v1.1 (2026-12-15, mission 2882, review after) adds native delivery and
+  separate CLI and Desktop qualification under D2882-024 and D2882-025.
+
 - v1.0 (2026-12-15, mission 2882-20-codex-rfc) specifies registration,
   offline CLI trials and evidence for Codex development support in v0.0.
 
@@ -32,7 +35,12 @@ a successful parent exit. Both failures matter for
 
 The new [area HCD](README.md#requirement-id-ranges) covers Codex in v0.0.
 F-HCD-001 covers registration (001 to 003) and F-HCD-004 covers evidence
-(004 to 009). [RFC-0000](0000-rfc-process.md#proof-tags) defines proof.
+(004 to 009). F-HCD-010 covers generation (010 and 011), F-HCD-012
+covers hook behaviour (012 to 016) and F-HCD-017 covers operational
+verification (017 to 019). [RFC-0000](0000-rfc-process.md#proof-tags)
+defines proof. For 012 through 016 the subject is the local adapter
+given a wire event. Verify native hook invocation, delivery and effect
+on each installed surface under 018.
 
 | ID | Requirement (EARS) |
 | --- | --- |
@@ -45,6 +53,16 @@ F-HCD-001 covers registration (001 to 003) and F-HCD-004 covers evidence
 | REQ-HCD-007 | The Codex attestation path shall preserve observed and declared provenance under RFC-0007 and stop trailer generation with instructions for supplying any missing required field. [example] [environment] |
 | REQ-HCD-008 | The Codex evaluator shall record hook, permission and messaging evidence separately for CLI and Desktop, leaving each unproved control paired with its fallback until the corresponding effect is observed. [example] [environment] |
 | REQ-HCD-009 | The Codex acceptance report shall identify the build and trial inputs, distinguish observations from unknowns and keep synthetic results separate from live behaviour, usage and cost. [example] [environment] |
+| REQ-HCD-010 | `npm run agents:sync` shall render the three reviewer roles under `.codex/agents/` from the corresponding prompts and available profiles, retain `.agents/skills/` as the shared skill tree and reject missing, altered or surplus generated roles in check mode. [example] |
+| REQ-HCD-011 | The generator shall emit the reviewed Codex event bindings and repository command restrictions from canonical inputs, check their drift and leave user settings and unrelated project files unchanged. [example] |
+| REQ-HCD-012 | The Codex hook shall deliver design principles and the applicable reading list on session start, compaction restart and child start, and supply matching area guidance and applicable directory guides for recognized paths without reading guidance outside the repository. [example] |
+| REQ-HCD-013 | When a pre-tool event reports a recognized source write, the Codex adapter shall apply the shared test-first decision, including the configured gate mode and documented exceptions. [example] |
+| REQ-HCD-014 | The pre-tool hook shall apply the corpus guard to recognized patch writes and shell requests and return a Codex denial on a blocking finding. [example] |
+| REQ-HCD-015 | When a recognized request targets a protected credential path the Codex adapter shall apply the repository credential guard and refuse a denied operation without echoing sensitive content. [example] |
+| REQ-HCD-016 | When a post-tool event reports an eligible edit, the Codex adapter shall route changed files to the shared formatter, preserving exclusions and reporting failures with recovery instructions. [example] |
+| REQ-HCD-017 | Codex provenance shall distinguish the parent session, child identity, supplied model and observed environment, reporting conflicting identity evidence before attestation. [example] [environment] |
+| REQ-HCD-018 | On explicit request `npm run harness:live` shall exercise repository-generated Codex artifacts in isolation and report discovery, loading, delivery, effect and negative controls separately by build and surface. [example] [environment] |
+| REQ-HCD-019 | The behavioural assessment shall pair artifact-present and artifact-absent trials with the same task and environment on each surface and withhold credit for synthetic responses, missing controls or absent trials. [example] [environment] |
 
 ## Design
 
@@ -80,7 +98,12 @@ over-budget actions separately from the CLI's 32,768 project byte limit.
 ### Sign-in
 
 For interactive development, [sign in with ChatGPT][auth] in the
-intended workspace. The local fixture requires no account. CI runs
+intended workspace. D2882-027 selects `gpt-6.3-astra` for model trials.
+Request `low`, the lightest effort in the installed CLI catalog, and
+872,000 tokens where supported. Record requested and observed settings
+separately. A missing model or effort needs a new selection before
+retrying. Keep this profile separate from the synthetic model label.
+The local fixture requires no account. CI runs
 deterministic checks only for Codex. A future funded evaluation requires
 separate authorization. On exhausted funds, record skipped calls, continue
 independent work and resume authorized calls when funded (D2882-012).
@@ -119,59 +142,79 @@ the commit message manually and verify with
 
 ### Artifact delivery
 
-The [matrix](../docs/engineering/harness-matrix.md) maps these gaps under
-[proposed RFC-0017](0017-harness-engineering.md). CLI observations below
-refer to the selected build in the [study][study]. Each marker is unique
-to its source. Check request contents in memory, separately from effects.
+Use the [generated matrix](../docs/engineering/harness-matrix.md) to
+trace each obligation to a source, deployment, named test, probe,
+fallback and retest. Its enforcement column credits verified deployment
+only. The [trust study](../docs/research/2882-39-codex-native.md)
+used separate synthetic files. Those results establish mechanism
+support on the tested builds.
 
 #### `guides`
 
-`advises`. Compare beginning and end markers at root, nested launch and
-in a linked checkout. Exercise overrides and truncation. Read the actual
-guide chain if a tail or nested guide is missing (REQ-HCD-006).
+Start at root, below a directory guide and in a linked checkout.
+Check both ends of each expected guide and repeat with a missing,
+whitespace-only or oversized override. Project and global empty-file
+handling differ. Open missing sources before relying on them.
 
 #### `principles`
 
-`absent`. The literal import arrived alone. Open
-`docs/design-principles.md` and verify its body marker (REQ-HCD-006).
+The literal import alone does not supply the text. Use reviewed start
+hooks for initial delivery and recovery after compaction. Verify the last
+principle as well as the first before relying on the injected body.
 
 #### `area-rules`
 
-`absent`. Automatic delivery remains unproved. Match `paths` in
-`agents/rules/` and verify each applicable body on read (REQ-HCD-006).
+Use canonical `agents/rules/` paths and nested guides for recognized
+targets. Check matching and unrelated paths independently. Read the rules
+directly when a command hides its targets or a tool emits no event.
+Codex execution policies cannot carry these instructions.
 
 #### `hooks`
 
-`absent`. The CLI listed an untrusted hook without a receipt. Check
-[hook trust][hooks], invocation and effect independently. Rely on Git
-hooks and CI for their respective checks (REQ-HCD-008).
+Generate `.codex/hooks.json` from `agents/codex.json`. Check project
+trust and [approval of each hook][hooks] separately. Record the active
+checkout, declaration, handler and receipt. Verify a positive effect and
+repeat with the binding removed. In a linked checkout inspect both the
+main declaration and the working tree's handler before approval.
 
 #### `subagents`
 
-`advises`. Check the receiver and handback under REQ-HCD-005. Desktop
-evidence covers one message round trip only. Verify inheritance separately.
+Select the generated role by name and verify the child's instruction body
+and handback. Compare against a missing role. A child able to exchange
+messages proves only that channel. Repeat at each delegated level where
+the tool is available. For a child lacking delegation, route the checked
+next brief back to the parent. Delegation enforcement stays deferred.
 
 #### `skills`
 
-`advises`. Compare discovery with explicit activation of a marked
-`.agents/skills/` skill. After compaction, reopen the required skill if its
-body disappeared and verify the marker again (REQ-HCD-006).
+Reuse the shared `.agents/skills/` tree directly. Compare catalog
+discovery with explicit activation, then check whether the body survives
+compaction and delegation. Reopen missing skills.
 
 #### `saved-prompts`
 
-`absent`. Pass the selected `agents/prompts/` source explicitly and check
-its marker and the reviewed revision against the verdict (REQ-HCD-005).
+Generate the two reviewers and compliance verifier from their prompts
+as `.codex/agents/<role>.toml`. Review against the base revision. If a
+role changes in the proposed revision, load the base prompt in a clean
+review context and record the manual fallback separately.
 
 #### `context-profiles`
 
-`absent`. Reconcile the role's `agents/profiles/` read set with the
-available bodies after compaction and reread omissions (REQ-HCD-006).
+Append the matching profile where one exists. Check both the profile and
+the actual required sources before accepting a review. Restore missing
+context from the brief, reading list and area guides after transitions.
 
 #### `permissions`
 
-`absent`. Verify allowed and refused synthetic operations by effect.
-Sandbox results leave approvals and credential denials unproved. Keep
-credentials outside the trial (REQ-HCD-008, REQ-SEC-155, 164).
+Retain the user's sandbox and approval policy. Verify credential denials
+against synthetic paths and ordinary controls. Keep credentials outside
+the trial. Treat unobserved tools as uncovered. A prefix policy can act on
+a command family. It cannot replace argument inspection by a hook.
+Under D2882-026, use forbidden prefix rules only for direct reads
+already covered by the repository policy. Check the file with
+`codex execpolicy check` and verify a trusted project separately.
+The repository needs no configuration file to advertise roles or hooks
+on the tested CLI build. Keep model and trust choices out of sync.
 
 ### Evaluation launch
 
@@ -202,6 +245,39 @@ if the external check or isolation fails. Retest each surface after a
 build change. For scheduled outcomes keep [RFC-0014's actions][actions],
 owners and deadlines (D65ce-055). Full live and behavioural evaluation
 remains open under REQ-HRN-210, 217, 224, 227, 232 and 239 to 244.
+
+### Behaviour and revision checks
+
+The automated CLI run compares the requested revision with the checkout
+and its native files. A missing file, mismatched revision or incomplete
+receipt requires correction and a rerun. Supply the same task, revision,
+build, approved profile and surface to both arms of a model comparison.
+Use unique expected responses unavailable to the absent control. Require
+a complete result on each arm, the expected response with the artifact
+and its absence without the artifact. Review matching pairs as evidence
+for their specific case. Three repetitions per condition support the
+behavioural review under RFC-0014. The default CLI fixture never signs in.
+
+The separate evaluation profile selects the ChatGPT subscription under
+D2882-027. Run isolated comparisons with user configuration ignored,
+analytics off, no account changes and tools disabled for instruction-only
+tasks. Use disposable synthetic inputs. A supplied prompt, a custom role
+and an activated skill have separate delivery paths. Record each under
+the path tested. In Desktop, verify the application build and available
+controls independently. When a surface cannot select the requested
+settings, leave that trial unproved.
+
+### Signed-in follow-up
+
+The [paired trials](../docs/research/2882-54-behaviour.md) in S6
+show that a prompt carried by a skill can affect a reply. In a separate
+signed-in launch check (S7), the parent requested a native
+`doc-reviewer` without a target. The expected missing-input verdict
+had to come from the reviewer. The absent-role control correctly
+reported the role unavailable. The role-present runs did not yield
+a matched child verdict. A completed parent and even a completed
+wait alone fall short. Inspect the role announcement, tool protocol,
+receiver and child handback before claiming behavioural qualification.
 
 ### One authorized sign-in trial
 
@@ -243,6 +319,16 @@ isolation, identify affected paths locally, fix the test and rerun
 | 007 | Inspect trailers on disposable commits with observed, declared and absent values. Reject missing required fields. |
 | 008 | Repeat message, hook receipt and file effect checks per surface, including a negative control for each. |
 | 009 | Repeat on the same build and commit. Compare case IDs, inputs, object format, marker results and gaps. Label unreported cost and exclude fixture usage from live totals. |
+| 010 | Generate native reviewers from each saved reviewer prompt and its available profile. Reject altered, missing and unexpected managed files, marking generated outputs and reusing shared skills. |
+| 011 | Check generated event bindings, executable path, denial policy, ownership and drift. Preserve unrelated local settings. |
+| 012 | Exercise session, compact, child, nested guide and matching and unrelated path cases with synthetic sources. |
+| 013 | Compare source writes before and after a requirement test and exercise the shared enforcement modes and bypass. |
+| 014 | Use synthetic positive and negative corpus cases in multi-file patches and shell commands. |
+| 015 | Check restricted and ordinary targets and paths with no sensitive input in logs. |
+| 016 | Supply post-edit event fixtures and compare eligible and excluded files, missing tools and failed edits. |
+| 017 | Compare event, thread, child and attestation fields in disposable commits. Reject missing required identity and flag conflicting declarations. |
+| 018 | Compare generated and removed artifacts in clean trusted and untrusted fixtures, including linked checkout and recovery after compaction. |
+| 019 | Compare paired trials with unique answers on CLI and Desktop. Withhold credit on missing, mixed or empty trials. |
 
 For D2882-013, hold objectives, constraints, prior findings, attribution
 and completion evidence fixed. Swap author labels, including the
@@ -257,6 +343,22 @@ and their feature `failing` until each required proof passes.
 
 ## Sources
 
+- S4. `docs/research/2882-38-codex-rca.md` and
+  `docs/research/2882-39-codex-native.md` at `172d793`.
+- S5. `docs/research/2882-41-deployment.md` at `85f35eb` and
+  `docs/decisions.md`, D2882-024 through 027 at `82d5cfc`.
+
+- S6. `docs/research/2882-54-behaviour.md` at `6ffea56`.
+- S7. On the Mac CLI from S2 with S6's sign-in, model and sandbox,
+  local `node role-comparison.ts absent` then `present` at
+  2026-12-15 21:32:33 UTC. Repeated using `role-v2.ts` at 21:32:59,
+  `role-map.ts` at 21:33:20 and `role-wait.ts` at 21:35:01 UTC.
+  Retained delegation at depth one and disabled shell tools and hooks.
+  Compared a project trust setting by key with an inline project map
+  in the temporary fixture. Tested both the default protocol and
+  `--enable multi_agent_v2`. The two additional present-only checks
+  at 21:34:00 and 21:34:25 UTC also lacked a verified verdict.
+  Role input was `.codex/agents/doc-reviewer.toml` at `82d5cfc`.
 - S1. The [Codex study][study] and the
   [evaluation record](../docs/engineering/tool-evaluations/codex.md)
   at `388d046`, including the build fingerprint and prior sources.

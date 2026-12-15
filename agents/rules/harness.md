@@ -5,6 +5,7 @@ paths:
   - ".claude/**"
   - ".cursor/**"
   - ".agents/**"
+  - ".codex/**"
   - "tools/agent-hooks/**"
   - "tools/agent-sync/**"
   - "tools/agent-gates/**"
@@ -18,12 +19,12 @@ rfcs:
   - "rfcs/0016-change-delivery-lifecycle.md#Requirements"
   - "rfcs/0017-harness-engineering.md"
   - "rfcs/0023-harness-codex.md#Requirements"
-decisions: ["D7141-016", "D7141-019", "D7141-020", "D7141-021", "D7141-023", "D7141-048", "D7141-050", "D7141-064", "D7141-065", "D7141-125", "D7141-138", "D7141-151", "D7141-152", "D40ff-001", "D40ff-003", "D40ff-005", "D40ff-008", "D40ff-010", "D717a-002", "D717a-003", "D717a-005", "D717a-006", "D717a-018", "D717a-019", "D65ce-007", "D65ce-008", "D65ce-009", "D65ce-011", "D65ce-021", "D2882-001"]
+decisions: ["D7141-016", "D7141-019", "D7141-020", "D7141-021", "D7141-023", "D7141-048", "D7141-050", "D7141-064", "D7141-065", "D7141-125", "D7141-138", "D7141-151", "D7141-152", "D40ff-001", "D40ff-003", "D40ff-005", "D40ff-008", "D40ff-010", "D717a-002", "D717a-003", "D717a-005", "D717a-006", "D717a-018", "D717a-019", "D65ce-007", "D65ce-008", "D65ce-009", "D65ce-011", "D65ce-021", "D2882-001", "D2882-024", "D2882-025"]
 principles: ["P14", "P16", "P17", "P18", "P19", "P20", "P21"]
 read-first: []
 invariants:
   - id: HRN-1
-    rule: "Edit generated Claude Code, Cursor, and Antigravity artifacts through agents/ and regenerate with npm run agents:sync."
+    rule: "Edit generated Claude Code, Cursor, Antigravity and Codex artifacts through agents/ and regenerate with npm run agents:sync."
     check: REQ-HRN-006
   - id: HRN-2
     rule: "Keep raw hook input, email addresses, and home paths out of every hook log and attestation output."
@@ -32,7 +33,7 @@ invariants:
     rule: "Fail closed on internal errors in corpus-guard and Antigravity credential-guard, returning exit-0 JSON deny under --via agy."
     check: REQ-HRN-274
   - id: HRN-4
-    rule: "Maintain first-class parity across Claude Code, Cursor, and Antigravity for rules, hooks, subagents, credential denies, and allow intent."
+    rule: "Maintain first-class parity across Claude Code, Cursor, Antigravity and Codex for rules, hooks, subagents, credential denies, and allow intent."
     check: REQ-HRN-080
   - id: HRN-5
     rule: "Write every agent-facing instruction in plain, positive prose without uppercase booster words or negated openings."
@@ -55,7 +56,7 @@ For Codex changes, read `rfcs/0017-harness-engineering.md` and
 hosted trials and Desktop evidence separate in the harness matrix.
 
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in
-  `agents/` and sync `.claude/`, `.cursor/`, and `.agents/` with
+  `agents/` and sync `.claude/`, `.cursor/`, `.agents/` and `.codex/` with
   `npm run agents:sync`.
 - `HRN-2` (`REQ-HRN-044`): Strip raw payloads, emails, and home paths from hook
   logs and `REQ-HRN-024` attestations across all supported harnesses.
@@ -63,7 +64,7 @@ hosted trials and Desktop evidence separate in the harness matrix.
   (`REQ-HRN-012`) and Antigravity `credential-guard`, printing an exit-0 JSON
   deny under `--via agy`.
 - `HRN-4` (`REQ-HRN-080`): Preserve credential-read denies (`REQ-SEC-155`,
-  `164`) and uniform allow intent across Claude Code, Cursor, and Antigravity,
+  `164`) and uniform allow intent across Claude Code, Cursor, Antigravity and Codex,
   keeping the GitHub MCP pull-request denies of `REQ-DLV-022`.
 - `HRN-5` (`REQ-HRN-067`): Run `npm run lint:instructions` and keep
   always-loaded context within the 36,000-character budget (`REQ-HRN-289`).

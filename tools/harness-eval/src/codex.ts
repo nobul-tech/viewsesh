@@ -2,14 +2,16 @@
 import fs from 'node:fs';
 import { dirname, join } from 'node:path';
 import { checkChild, classifyCodexStream, evaluateCodexMarkers } from './codex-events.ts';
+import { checkNativeFiles, nativeSnapshot, prepareNative, runNativeCases } from './codex-native.ts';
 import { brief, childFinal, type Mode, parentFinal, provider, summary } from './codex-provider.ts';
 import { directories, invoke, prepareGit, remaining, temporaryRoot, verifyBinary } from './codex-sandbox.ts';
 
 export { classifyCodexStream, evaluateCodexMarkers } from './codex-events.ts';
+export { assessCodexBehaviour, assessCodexRole } from './codex-native.ts';
 export { buildCodexLaunch, readCodexVersion } from './codex-sandbox.ts';
 
-type Options = { binary?: string; model?: string; repoRoot?: string };
-type Probe = {
+type Options = { binary?: string; model?: string; repoRoot?: string; commit?: string };
+export type Probe = {
   id: string;
   status: 'pass' | 'incomplete' | 'unverified';
   requests?: number;
@@ -21,9 +23,11 @@ type Probe = {
 export type CodexReport = {
   ok: boolean;
   evidence: 'synthetic';
+  surface: 'cli';
   harnessVersion: string;
   model: string;
   objectFormat?: string;
+  nativeCommit?: string;
   reason?: string;
   action?: string;
   probes: Probe[];
@@ -164,7 +168,13 @@ async function trial(report: CodexReport, dirs: ReturnType<typeof directories>, 
   let completed = false;
   try {
     fs.writeFileSync(join(dirs.codexHome, 'config.toml'), fixture.config);
-    const { stdout, exitCode } = await invoke(binary, fixture.port, { ...dirs, cwd: test.cwd, prompt: test.prompt, model: report.model }, deadline);
+    const { stdout, exitCode } = await invoke(
+      binary,
+      fixture.port,
+      { ...dirs, cwd: test.cwd, prompt: test.prompt, model: report.model },
+      deadline,
+      fixture.onWait,
+    );
     const reason = evaluate(probe, test.mode, fixture.observations, stdout, exitCode);
     if (reason) {
       probe.reason = reason;
@@ -183,7 +193,7 @@ async function trial(report: CodexReport, dirs: ReturnType<typeof directories>, 
   if (probe.status === 'incomplete') throw new Error('permission effect');
 }
 
-async function runCases(base: string, options: Options, report: CodexReport, deadline: number) {
+async function runCases(base: string, options: Options, report: CodexReport, deadline: number, snapshot: ReturnType<typeof nativeSnapshot>) {
   const dirs = directories(base);
   report.reason = 'Codex binary, fingerprint, version or sandbox unavailable';
   report.action = 'Select the evaluated Codex CLI build on macOS arm64 and verify sandbox-exec.';
@@ -193,6 +203,7 @@ async function runCases(base: string, options: Options, report: CodexReport, dea
   report.action = 'Check the source checkout, Git object format support and temporary directory access.';
   const git = prepareGit(options.repoRoot ?? process.cwd(), dirs, deadline);
   report.objectFormat = git.format;
+  const native = prepareNative(base, options.repoRoot ?? process.cwd(), report, deadline, snapshot, options.commit);
   inputs(dirs.cwd, dirs.codexHome);
   const linked = join(base, 'linked');
   git.link(linked);
@@ -232,6 +243,7 @@ async function runCases(base: string, options: Options, report: CodexReport, dea
     report.action = 'Inspect the hook trust state before repeating the probe.';
     throw new Error('hook');
   }
+  await runNativeCases(native, report, selected.binary, deadline);
 }
 
 export async function runCodexProbe(options: Options = {}): Promise<CodexReport> {
@@ -239,6 +251,7 @@ export async function runCodexProbe(options: Options = {}): Promise<CodexReport>
   const report: CodexReport = {
     ok: false,
     evidence: 'synthetic',
+    surface: 'cli',
     harnessVersion: 'unknown',
     model: 'gpt-5.4',
     platform: process.platform + '-' + process.arch,
@@ -246,8 +259,8 @@ export async function runCodexProbe(options: Options = {}): Promise<CodexReport>
     costUsd: null,
     probes: [],
     gaps: [
-      'CLI hook discovery, trust and enforcement require independent checks. Keep Git hooks and CI in force.',
-      'CLI approval prompts and credential denials are unverified. Keep credentials outside the fixture and verify permissions separately.',
+      'CLI hook inventory does not establish approval or execution. Review commands and handlers separately. Keep Git hooks and CI in force.',
+      'Verify CLI approval prompts, actual shell access and other credential commands separately. Keep credentials outside the fixture.',
       'Desktop hooks and permissions are unverified. Use Git hooks, CI and independent permission checks.',
       'Desktop messaging has one prior round trip in study 2882-8. Verify each new child receipt and handback.',
       'Explicitly supplied text proves delivery only. Reopen missing sources and verify the bodies after compaction.',
@@ -259,12 +272,26 @@ export async function runCodexProbe(options: Options = {}): Promise<CodexReport>
       return { ...report, reason: 'Invalid Codex model', action: 'Select a simple fixture model label.' };
     report.model = options.model;
   }
-  report.reason = 'Codex platform or temporary isolation unavailable';
-  report.action = 'Use macOS arm64 with a writable temporary directory.';
+  const missing = checkNativeFiles(options.repoRoot ?? process.cwd());
+  if (missing.length)
+    return {
+      ...report,
+      reason: 'Missing or invalid Codex artifacts: ' + missing.join(', '),
+      action: 'Restore regular generated files with npm run agents:sync.',
+    };
+  if (options.commit !== undefined && !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(options.commit))
+    return {
+      ...report,
+      reason: 'The selected Codex commit must resolve to the checked-out revision.',
+      action: 'Check the checkout or select its current HEAD.',
+    };
   try {
+    const snapshot = nativeSnapshot(options.repoRoot ?? process.cwd(), report);
+    report.reason = 'Codex platform or temporary isolation unavailable';
+    report.action = 'Use macOS arm64 with a writable temporary directory.';
     const base = temporaryRoot();
     try {
-      await runCases(base, options, report, deadline);
+      await runCases(base, options, report, deadline, snapshot);
     } finally {
       fs.rmSync(base, { recursive: true, force: true });
     }
@@ -273,7 +300,7 @@ export async function runCodexProbe(options: Options = {}): Promise<CodexReport>
     report.ok = true;
   } catch (error) {
     const probe = report.probes.at(-1);
-    if (probe?.status !== 'incomplete' && error instanceof Error && (error.message === 'deadline' || ('code' in error && error.code === 'ETIMEDOUT'))) {
+    if (error instanceof Error && (error.message === 'deadline' || ('code' in error && error.code === 'ETIMEDOUT'))) {
       report.reason = 'Codex timeout during ' + (probe?.id ?? 'setup');
       report.action = 'Check the named case and retry within the 12 second invocation and 120 second suite limits.';
       if (probe) probe.status = 'incomplete';

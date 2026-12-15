@@ -9,6 +9,10 @@
 
 Versions:
 
+- v1.6 (2026-12-15, mission 2882, review after)
+  extends governance checks to native Codex files
+  under REQ-PRC-120 (D2882-024). Earlier rows retain their IDs.
+
 - v1.5 (2026-12-14, mission 65ce-12-1-rfc-0016; renumbered from v1.3 and v1.4, which
   missions 65ce-17 and 65ce-28 hold): amends this RFC for
   [RFC-0016](0016-change-delivery-lifecycle.md), the change delivery lifecycle
@@ -284,6 +288,7 @@ Design, "Work queue".
 | REQ-PRC-104 | When a month begins, the `maintainer` skill's monthly pass shall move the `docs/progress.md` entries older than the previous month to `docs/progress/<yyyy-mm>.md`, linked from the top of `docs/progress.md` (D65ce-045); if the monthly pass finds such an entry still in `docs/progress.md`, then it shall list the file in the maintenance issue with the move as its action (D40ff-008). Target v0.1. [example] |
 | REQ-PRC-105 | When `npm run status` runs, it shall print the features by status from `docs/features.json`, the open issues per milestone and the plans in `docs/plans/`, reading the cached issue list with `--offline` (D65ce-045); if it cannot read a source, then it shall exit non-zero naming the source and the command that refreshes it (D40ff-008). Target v0.1. [example] |
 | REQ-PRC-106 | The queue shall stay in GitHub issues, with no Linear, Plane, GitHub Projects board or repository-native tracker adopted before a v0.2 review whose outcome is recorded as a decision (D65ce-045); if an agent proposes such a tracker before then, then the proposal shall become an issue in milestone `v0.2` for that review (D40ff-008). Target v0.2. [example] |
+| REQ-PRC-120 | The repository shall require the independent verdict of REQ-PRC-026 for non-exempt pull requests touching `.codex/**`, cover that tree in the harness workflow and classify command policy, configuration and hook sources and outputs as tier 3 with corresponding code ownership. [example] |
 
 ## Design
 
@@ -469,7 +474,7 @@ REQ-DLV-005 and REQ-DLV-007, D65ce-022).
 | PR touches | `doc-reviewer.md` (PR body) | `compliance-verifier.md` (PR body) | `code-reviewer.md` (PR comment) | Design review |
 | --- | --- | --- | --- | --- |
 | Product, tool, script or CI code (`packages/`, `apps/`, `tools/`, `.github/`, `scripts/`) | For every changed non-generated `.md` | Required when implementing or changing an RFC requirement (REQ-PRC-009) | Required (full depth on Tier 3) | Optional |
-| Harness artifacts (`agents/`, `.claude/`, `.cursor/`, `.agents/`) | For every non-generated `.md` | Required (CI-gated by REQ-PRC-026) | Required (base copy per RFC-0005 REQ-HRN-053, 068, 267) | Optional |
+| Harness artifacts (`agents/`, `.claude/`, `.cursor/`, `.agents/`, `.codex/`) | For every non-generated `.md` | Required (CI-gated by REQ-PRC-026 and REQ-PRC-120) | Required (base copy per RFC-0005 REQ-HRN-053, 068, 267) | Optional |
 | `rfcs/*.md` (new or amended RFC) | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | 1 to 2 rounds max (D7141-086) |
 | `docs/decisions.md`, `docs/design-principles.md`, `**/AGENTS.md`, `**/CLAUDE.md` | Required | Required (CI-gated by REQ-PRC-026) | Exempt unless code or harness files also changed | Optional |
 | Other non-generated `.md` (`docs/`, `README.md`) | Required | When governed by an RFC or decision | Exempt | Optional |
@@ -832,6 +837,7 @@ stubbed `gh` outputs and synthetic prior-state fixtures.
 
 | Layer | Proves |
 | --- | --- |
+| Check review triggers, non-triggers, workflow paths, risk mapping and ownership for native artifacts. | REQ-PRC-120 |
 | Unit and CI (`ci:pr-metadata` in `pr.yml` over fixture payloads): missing, empty or malformed `Depends on:` exits non-zero naming the defect and remediation; `Depends on: none`, `#55 (merged), #58 (open)` and `#55` (matching RFC-0007 REQ-HRN-104) pass; allow-listed bot PRs (RFC-0008 REQ-BLD-055) pass exempt | REQ-PRC-001 |
 | Unit and CI (`ci:pr-metadata` in `pr.yml`): agent PR missing `Agent-Session:`, using a 4- to 8-char prefix, containing `/`, `@` or disallowed characters in the token, or matching no commit's `Agent-Session` trailer exits non-zero naming the defect and remediation; valid UUID or >=16-char opaque token (with optional trailing parenthetical note) matching at least one commit trailer (single-session and multi-session PRs) passes; human-only PR without `Agent-Attestation` passes exempt | REQ-PRC-002 |
 | Unit and CI (`ci:pr-metadata` in `pr.yml`): non-bot PR missing or leaving blank any of `Summary`, `Test changes`, `Review after` or `Evidence`, or filling `Summary` or `Evidence` with `None`, exits non-zero naming each failing section and remediation; substantive `Summary`/`Evidence` with `None` in `Test changes`/`Review after` passes; bot PRs exempt | REQ-PRC-003 |

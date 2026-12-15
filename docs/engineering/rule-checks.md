@@ -23,7 +23,7 @@
 | `HR-5` | `REQ-HRN-033` | passing | The project's published contact is `info@nobul.tech`; `jose@nobul.tech` is the commander's viewsesh and merging address and may be logged; other personal addresses stay out of tracked files (D7141-055, D7141-077, D40ff-004). |
 | `HR-6` | `review` | review | Describe viewsesh output only by what it does and how it is tested, leaving admissibility and forensic soundness to those who judge them (D7141-038). |
 | `HR-7` | `REQ-SEC-199` | passing | Add a dependency only with a tool evaluation in its PR ([records](tool-evaluations/README.md)). |
-| `HR-8` | `REQ-HRN-006` | passing | Change generated files in `.claude/`, `.cursor/` and `.agents/` through their source: edit `agents/` and run `npm run agents:sync`. |
+| `HR-8` | `REQ-HRN-006` | passing | Change generated files in `.claude/`, `.cursor/`, `.agents/` and `.codex/` through their source: edit `agents/` and run `npm run agents:sync`. |
 | `HR-9` | `REQ-BLD-076` | untested | Write code in TypeScript, run by Node; independent test oracles may be Python 3 with the standard library only. |
 
 ## Area invariants
@@ -92,10 +92,10 @@
 | `build` | `BLD-3` | `REQ-HRN-102` | passing | Squash-merge every pull request with valid RFC-0007 attestation trailers verified by attest check-commit on main. |
 | `build` | `BLD-4` | `REQ-BLD-116` | passing | Enforce release, branch, and environment restrictions through server-side rulesets and token RBAC rather than harness denies. |
 | `build` | `BLD-5` | `REQ-BLD-030` | passing | Invoke every CI repository check through an RFC-0008 npm script tested across macOS, Windows, and Linux. |
-| `harness` | `HRN-1` | `REQ-HRN-006` | passing | Edit generated Claude Code, Cursor, and Antigravity artifacts through agents/ and regenerate with npm run agents:sync. |
+| `harness` | `HRN-1` | `REQ-HRN-006` | passing | Edit generated Claude Code, Cursor, Antigravity and Codex artifacts through agents/ and regenerate with npm run agents:sync. |
 | `harness` | `HRN-2` | `REQ-HRN-044` | passing | Keep raw hook input, email addresses, and home paths out of every hook log and attestation output. |
 | `harness` | `HRN-3` | `REQ-HRN-274` | passing | Fail closed on internal errors in corpus-guard and Antigravity credential-guard, returning exit-0 JSON deny under --via agy. |
-| `harness` | `HRN-4` | `REQ-HRN-080` | untested | Maintain first-class parity across Claude Code, Cursor, and Antigravity for rules, hooks, subagents, credential denies, and allow intent. |
+| `harness` | `HRN-4` | `REQ-HRN-080` | untested | Maintain first-class parity across Claude Code, Cursor, Antigravity and Codex for rules, hooks, subagents, credential denies, and allow intent. |
 | `harness` | `HRN-5` | `REQ-HRN-067` | passing | Write every agent-facing instruction in plain, positive prose without uppercase booster words or negated openings. |
 | `tests` | `TST-1` | `REQ-HRN-030` | passing | Generate every committed fixture from fixtures/synthetic/generators/ and keep MANIFEST.json SHA-256 entries current. |
 | `tests` | `TST-2` | `REQ-HRN-031` | passing | Embed the designated synthetic marker inside every committed transcript record under fixtures/synthetic/. |

@@ -10,7 +10,7 @@ import { isGeneratedMarkdownPath, toPosix } from './generated.ts';
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const DEFAULT_BOT_AUTHORS = '.github/bot-authors.json';
 const RELEASE_ROLES: ReadonlySet<string> = new Set(['release', 'release-tool', 'release-please']);
-const COMPLIANCE_TRIGGER_PREFIXES: readonly string[] = ['rfcs/', 'agents/', '.claude/', '.cursor/', '.agents/'];
+const COMPLIANCE_TRIGGER_PREFIXES: readonly string[] = ['rfcs/', 'agents/', '.claude/', '.cursor/', '.agents/', '.codex/'];
 const COMPLIANCE_TRIGGER_EXACT: ReadonlySet<string> = new Set(['docs/decisions.md', 'docs/design-principles.md']);
 
 export type DocVerdict = 'pass' | 'fixed' | 'needs-author';
@@ -327,10 +327,11 @@ export function formatPrDocReviewReport(result: PrDocReviewResult): string {
 }
 
 /** Runs PR doc-review (`REQ-HRN-016`) and compliance-review (`REQ-HRN-278`, `REQ-PRC-026`) checks per mode. */
-export function checkPrReviews(input: PrDocReviewInput & { mode?: PrReviewMode }): PrReviewsResult {
+export function checkPrReviews(input: PrDocReviewInput & { mode?: PrReviewMode; removedCodexFiles?: string[] }): PrReviewsResult {
   const mode = input.mode ?? 'all';
   const doc = mode === 'compliance-only' ? undefined : checkPrDocReviews(input);
-  const compliance = mode === 'doc-only' ? undefined : checkPrComplianceReview(input);
+  const changedFiles = [...input.changedFiles, ...(input.removedCodexFiles ?? [])];
+  const compliance = mode === 'doc-only' ? undefined : checkPrComplianceReview({ ...input, changedFiles });
   return {
     ok: (doc?.ok ?? true) && (compliance?.ok ?? true),
     mode,
@@ -357,18 +358,25 @@ export function formatPrReviewsReport(result: PrReviewsResult): string {
   return `${lines.join('\n')}\n`;
 }
 
-function changedFilesFromGitRange(root: string, range: string): string[] {
-  const r = spawnSync('git', ['-C', root, 'diff', '--name-only', '--diff-filter=ACMR', range], {
+function changedFilesFromGitRange(root: string, range: string) {
+  // Splitting moves into removal and addition keeps the original Codex path visible (REQ-PRC-120).
+  const r = spawnSync('git', ['-C', root, 'diff', '--name-status', '-z', '--no-renames', '--diff-filter=ADMT', range, '--'], {
     encoding: 'utf8',
     maxBuffer: 1 << 24,
   });
   if (r.status !== 0) {
     throw new Error(`git diff failed for range ${range}: ${(r.stderr ?? '').trim()}`);
   }
-  return (r.stdout ?? '')
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l !== '');
+  const fields = r.stdout.split('\0');
+  const changedFiles: string[] = [];
+  const removedCodexFiles: string[] = [];
+  for (let i = 0; i + 1 < fields.length; i += 2) {
+    const status = fields[i];
+    const file = fields[i + 1];
+    if (status === 'A' || status === 'M') changedFiles.push(file);
+    else if (file.startsWith('.codex/')) removedCodexFiles.push(file);
+  }
+  return { changedFiles, removedCodexFiles };
 }
 
 const USAGE = `Usage: node tools/md-lint/src/pr-review-check.ts [options]
@@ -385,7 +393,7 @@ Options:
   --author <login>      Pull request author login (overrides event JSON).
   --files <a,b,...>     Comma-separated list of changed file paths.
   --file <path>         One changed file path (repeatable).
-  --range <base..head>  Read changed files from git diff --diff-filter=ACMR.
+  --range <base..head>  Read changed files from git diff, including Codex removals for compliance.
   --bot-authors <file>  Path to bot-authors.json (default: .github/bot-authors.json).
   --doc-only            Run doc-review check (REQ-HRN-016) only.
   --compliance-only     Run compliance-review check (REQ-HRN-278/REQ-PRC-026) only.
@@ -516,14 +524,12 @@ function main(args: string[]): number {
     prBody = fs.readFileSync(parsed.bodyFile, 'utf8');
   }
 
-  const changedFiles = [...parsed.files];
-  if (parsed.range !== undefined) {
-    changedFiles.push(...changedFilesFromGitRange(parsed.root, parsed.range));
-  }
+  const range = parsed.range === undefined ? undefined : changedFilesFromGitRange(parsed.root, parsed.range);
 
   const result = checkPrReviews({
     root: parsed.root,
-    changedFiles,
+    changedFiles: [...parsed.files, ...(range?.changedFiles ?? [])],
+    removedCodexFiles: range?.removedCodexFiles,
     prBody,
     prAuthorLogin,
     botAuthorsPath: parsed.botAuthorsPath,

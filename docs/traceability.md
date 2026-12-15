@@ -23,12 +23,12 @@ Generated from `rfcs/` and repository test files.
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 142 | 204 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
-| [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 38 | 14 |
-| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 40 | 14 | 26 |
+| [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 53 | 40 | 13 |
+| [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 41 | 15 | 26 |
 | [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 0 | 37 |
-| [0017](../rfcs/0017-harness-engineering.md) | Harness engineering template and boundary | Proposed | 11 | 7 | 4 |
+| [0017](../rfcs/0017-harness-engineering.md) | Harness engineering template and boundary | Proposed | 12 | 8 | 4 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
-| [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 9 | 9 | 0 |
+| [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 19 | 19 | 0 |
 
 ## Tested requirements
 
@@ -85,7 +85,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-066 | 0008 | `tools/ci/test/release.test.ts` |
 | REQ-BLD-067 | 0008 | `tools/repo-check/test/readme-platforms.test.ts` |
 | REQ-BLD-069 | 0008 | `tools/repo-check/test/codeowners.test.ts` |
-| REQ-BLD-070 | 0008 | `tools/repo-check/test/codeowners.test.ts` |
+| REQ-BLD-070 | 0008 | `tools/md-lint/test/codex-review.test.ts`, `tools/repo-check/test/codeowners.test.ts` |
 | REQ-BLD-071 | 0008 | `tools/repo-check/test/integration/bootstrap.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-072 | 0008 | `tools/repo-check/test/integration/bootstrap.test.ts`, `tools/repo-check/test/workflows.test.ts` |
 | REQ-BLD-074 | 0008 | `tools/repo-check/test/workspaces.test.ts` |
@@ -211,6 +211,16 @@ Generated from `rfcs/` and repository test files.
 | REQ-HCD-007 | 0023 | `tools/agent-hooks/test/attest-codex.test.ts` |
 | REQ-HCD-008 | 0023 | `tools/harness-eval/test/codex-receipts.test.ts` |
 | REQ-HCD-009 | 0023 | `tools/harness-eval/test/codex-probe.test.ts` |
+| REQ-HCD-010 | 0023 | `tools/agent-sync/test/codex-native.test.ts` |
+| REQ-HCD-011 | 0023 | `tools/agent-sync/test/codex-native.test.ts`, `tools/agent-sync/test/codex-policy.test.ts` |
+| REQ-HCD-012 | 0023 | `tools/agent-hooks/test/codex.test.ts` |
+| REQ-HCD-013 | 0023 | `tools/agent-hooks/test/codex.test.ts` |
+| REQ-HCD-014 | 0023 | `tools/agent-hooks/test/codex.test.ts` |
+| REQ-HCD-015 | 0023 | `tools/agent-hooks/test/codex.test.ts`, `tools/agent-sync/test/codex-policy.test.ts` |
+| REQ-HCD-016 | 0023 | `tools/agent-hooks/test/codex.test.ts` |
+| REQ-HCD-017 | 0023 | `tools/agent-hooks/test/codex-identity.test.ts` |
+| REQ-HCD-018 | 0023 | `tools/harness-eval/test/codex-drift.test.ts`, `tools/harness-eval/test/codex-evidence.test.ts` |
+| REQ-HCD-019 | 0023 | `tools/harness-eval/test/codex-evidence.test.ts` |
 | REQ-HEN-001 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
 | REQ-HEN-003 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
 | REQ-HEN-004 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
@@ -218,6 +228,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HEN-006 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
 | REQ-HEN-007 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
 | REQ-HEN-011 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HEN-012 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
 | REQ-HRN-001 | 0005 | `tools/agent-sync/test/guides.test.ts` |
 | REQ-HRN-005 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-006 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -276,6 +287,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-150 | 0014 | `tools/repo-check/test/workflows.test.ts` |
 | REQ-HRN-151 | 0014 | `tools/harness-eval/test/status.test.ts` |
 | REQ-HRN-152 | 0014 | `tools/harness-eval/test/eval.test.ts` |
+| REQ-HRN-200 | 0014 | `tools/agent-sync/test/codex-native.test.ts`, `tools/agent-sync/test/codex-policy.test.ts` |
 | REQ-HRN-203 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-206 | 0014 | `tools/harness-eval/test/eval.test.ts` |
 | REQ-HRN-207 | 0014 | `tools/harness-eval/test/live.test.ts`, `tools/harness-eval/test/stream.test.ts` |
@@ -342,6 +354,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-290 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-291 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-292 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
+| REQ-HRN-310 | 0014 | `tools/harness-eval/test/codex-evidence.test.ts` |
 | REQ-ING-001 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-002 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/router.test.ts` |
 | REQ-ING-003 | 0003 | `fixtures/synthetic/generators/test/antigravity.test.ts`, `fixtures/synthetic/generators/test/codex.test.ts`, `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/router.test.ts` |
@@ -430,6 +443,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-PRC-081 | 0015 | `tools/repo-check/test/progress.test.ts` |
 | REQ-PRC-082 | 0015 | `tools/repo-check/test/progress.test.ts` |
 | REQ-PRC-083 | 0015 | `tools/repo-check/test/progress.test.ts` |
+| REQ-PRC-120 | 0015 | `tools/md-lint/test/codex-review.test.ts` |
 | REQ-PRV-001 | 0002 | `packages/core/test/router.test.ts` |
 | REQ-PRV-002 | 0002 | `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-PRV-006 | 0002 | `fixtures/synthetic/generators/test/cursor-cli.test.ts`, `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
@@ -1008,7 +1022,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-080 | 0005 |
 | REQ-HRN-081 | 0005 |
 | REQ-HRN-082 | 0005 |
-| REQ-HRN-200 | 0014 |
 | REQ-HRN-201 | 0014 |
 | REQ-HRN-202 | 0014 |
 | REQ-HRN-205 | 0014 |

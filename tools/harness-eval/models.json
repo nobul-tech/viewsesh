@@ -19,7 +19,13 @@
     "codex": {
       "model": "gpt-5.4",
       "reportsCostUsd": false,
-      "rationale": "Fixture label for the explicit offline Codex CLI probe (RFC-0023)."
+      "rationale": "Fixture label for the explicit offline Codex CLI probe (RFC-0023).",
+      "behavioural": {
+        "model": "gpt-6.3-astra",
+        "effort": "low",
+        "contextWindow": 872000,
+        "signIn": "chatgpt"
+      }
     }
   }
 }

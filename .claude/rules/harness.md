@@ -4,6 +4,7 @@ paths:
   - ".claude/**"
   - ".cursor/**"
   - ".agents/**"
+  - ".codex/**"
   - "tools/agent-hooks/**"
   - "tools/agent-sync/**"
   - "tools/agent-gates/**"
@@ -30,7 +31,7 @@ For Codex changes, read `rfcs/0017-harness-engineering.md` and
 hosted trials and Desktop evidence separate in the harness matrix.
 
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in
-  `agents/` and sync `.claude/`, `.cursor/`, and `.agents/` with
+  `agents/` and sync `.claude/`, `.cursor/`, `.agents/` and `.codex/` with
   `npm run agents:sync`.
 - `HRN-2` (`REQ-HRN-044`): Strip raw payloads, emails, and home paths from hook
   logs and `REQ-HRN-024` attestations across all supported harnesses.
@@ -38,7 +39,7 @@ hosted trials and Desktop evidence separate in the harness matrix.
   (`REQ-HRN-012`) and Antigravity `credential-guard`, printing an exit-0 JSON
   deny under `--via agy`.
 - `HRN-4` (`REQ-HRN-080`): Preserve credential-read denies (`REQ-SEC-155`,
-  `164`) and uniform allow intent across Claude Code, Cursor, and Antigravity,
+  `164`) and uniform allow intent across Claude Code, Cursor, Antigravity and Codex,
   keeping the GitHub MCP pull-request denies of `REQ-DLV-022`.
 - `HRN-5` (`REQ-HRN-067`): Run `npm run lint:instructions` and keep
   always-loaded context within the 36,000-character budget (`REQ-HRN-289`).
