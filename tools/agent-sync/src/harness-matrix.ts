@@ -4,6 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
 import { escapeCell, generatedComment, toggleFence, wrapText } from './sync.ts';
 
 /** Repository path of the generated harness matrix (REQ-HEN-007). */
@@ -101,7 +102,7 @@ function readJson(full: string): { ok: true; value: unknown } | { ok: false; rea
   try {
     return { ok: true, value: JSON.parse(fs.readFileSync(full, 'utf8')) };
   } catch (err) {
-    return { ok: false, reason: err instanceof Error ? err.message : String(err) };
+    return { ok: false, reason: err instanceof SyntaxError ? 'malformed JSON' : 'unreadable file' };
   }
 }
 
@@ -123,7 +124,7 @@ function harnessFileNames(root: string): string[] {
   if (!fs.existsSync(dir)) return [];
   return fs
     .readdirSync(dir)
-    .filter((f) => f.endsWith('.json'))
+    .filter((f) => !isMacosMetadata(f) && f.endsWith('.json'))
     .sort();
 }
 
@@ -223,7 +224,7 @@ function checkHarnessRfc(root: string, rel: string, errors: string[]): void {
   const found = design.filter((l) => /^#{3,4}\s/.test(l)).map((l) => l.trim().replace(/\s+/g, ' '));
   const at = FIXED_HEADINGS.findIndex((heading, i) => found[i] !== heading);
   if (at !== -1) {
-    const actual = found[at] === undefined ? 'the end of ## Design' : `"${found[at]}"`;
+    const actual = found[at] === undefined ? 'the end of ## Design' : 'a different heading';
     errors.push(
       `REQ-HEN-003 ${rel}: heading "${FIXED_HEADINGS[at]}" is missing or misplaced (found ${actual} in its place). Add or reorder it as RFC-0017 Design, "Fixed sections", lists.`,
     );
@@ -249,7 +250,7 @@ function checkCell(file: string, key: string, type: string, raw: unknown, known:
   const filledOrMissing = (field: string): string | undefined => (field in raw && !isFilled(raw[field]) ? field : undefined);
   const isGap = 'gap' in raw || 'compensatingControl' in raw;
   if ('enforcement' in raw && !ENFORCEMENT.has(raw.enforcement as string)) {
-    return fail('enforcement', `${JSON.stringify(raw.enforcement)} is not blocks, advises or absent`);
+    return fail('enforcement', 'use blocks, advises or absent');
   }
   if (isGap) {
     for (const field of ['enforcement', 'gap', 'compensatingControl']) if (!isFilled(raw[field])) return fail(field, 'a gap cell needs it non-empty');
@@ -265,7 +266,7 @@ function checkCell(file: string, key: string, type: string, raw: unknown, known:
   if (isFilled(raw.probe) && !known.has(raw.probe)) {
     return fail(
       'probe',
-      `${raw.probe} is an unknown probe; name an unsuperseded requirement of RFC-0014's Live-loading tier or a harness RFC requirement whose text names ${LIVE_COMMAND}`,
+      `unknown probe; name an unsuperseded requirement of RFC-0014's Live-loading tier or a harness RFC requirement whose text names ${LIVE_COMMAND}`,
     );
   }
   const cell: Cell = { enforcement: raw.enforcement as string };
@@ -311,8 +312,10 @@ function checkLaunch(file: string, key: string, raw: unknown, model: unknown, er
     if (!isFilled(env.launchAgent)) fail(field('environment.launchAgent'), 'needs a non-empty string');
   }
   if ('isolationGap' in raw && !isFilled(raw.isolationGap)) fail(field('isolationGap'), 'present but empty; remove it or name the gap');
-  if (isFilled(raw.model) && typeof model === 'string' && raw.model !== model) {
-    fail(field('model'), `${raw.model} differs from ${model}, the model ${MODELS_PATH} names for ${key}`);
+  if (!isFilled(model)) {
+    fail(field('model'), `${MODELS_PATH} needs a non-empty model for ${key}`);
+  } else if (isFilled(raw.model) && raw.model !== model) {
+    fail(field('model'), `model differs from the ${MODELS_PATH} entry for ${key}`);
   }
   if (errors.length > before || !isObject(env)) return undefined;
   const text = (name: string): string => raw[name] as string;
@@ -346,20 +349,18 @@ function checkHarnessFile(root: string, key: string, model: unknown, known: Set<
   }
   const h = parsed.value;
   if (h.schemaVersion !== 1) {
-    errors.push(
-      `REQ-HEN-004 ${file}: field schemaVersion is ${JSON.stringify(h.schemaVersion)}, not 1. Set schemaVersion to 1 and follow RFC-0017 Design, "Harness file".`,
-    );
+    errors.push(`REQ-HEN-004 ${file}: field schemaVersion requires version 1. Set schemaVersion to 1 and follow RFC-0017 Design, "Harness file".`);
     return undefined;
   }
   if (h.harness !== key) {
-    errors.push(`REQ-HEN-004 ${file}: field harness is ${JSON.stringify(h.harness)}, not ${key}, the file name's key. Set harness to ${key}.`);
+    errors.push(`REQ-HEN-004 ${file}: field harness must match ${key}, the file name's key. Set harness to ${key}.`);
   }
   for (const name of ['name', 'versionLine', 'verifiedVersion']) {
     if (!isFilled(h[name])) errors.push(`REQ-HEN-004 ${file}: field ${name} is missing or empty. Set ${name} to a non-empty string.`);
   }
   const rfc = h.rfc;
   if (!isFilled(rfc) || !isRfcPath(rfc) || !fs.existsSync(absPath(root, rfc))) {
-    const cause = !isFilled(rfc) ? 'field rfc is missing or empty' : `field rfc names ${rfc}, which is no file in rfcs/`;
+    const cause = !isFilled(rfc) ? 'field rfc is missing or empty' : 'field rfc must name an existing file in rfcs/';
     errors.push(
       `REQ-HEN-001 REQ-HEN-011 ${file}: harness ${key} has no harness RFC: ${cause}. Write the harness RFC from ${TEMPLATE_PATH} and name it in rfc.`,
     );
