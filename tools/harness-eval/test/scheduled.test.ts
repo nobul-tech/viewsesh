@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import * as sched from '../src/scheduled.ts';
 import {
   buildPublishArtifact,
   buildTierCommand,
@@ -18,10 +19,10 @@ import {
   runScheduled,
   runScheduledCli,
   type ScheduledDeps,
+  type ScheduledRun,
   syncDefaultStatus,
   type TierRunSpec,
 } from '../src/scheduled.ts';
-import * as sched from '../src/scheduled.ts';
 import { type GitHubComment, type GitHubIssue, type IssuesClient, parseRunArtifact } from '../src/status.ts';
 
 const mkTmp = (p: string): string => fs.mkdtempSync(path.join(os.tmpdir(), p));
@@ -139,7 +140,7 @@ test('REQ-HRN-239: runScheduled handles --dry-run, live/stale scheduled.lock, CI
   const commonGitDir = path.join(tmp, '.git');
   const lockPath = path.join(commonGitDir, 'viewsesh', 'harness-eval', 'scheduled.lock');
   try {
-    const ran: TierRunSpec[] = [];
+    const ran: ScheduledRun[] = [];
     const deps: ScheduledDeps = {
       now: () => new Date('2026-12-13T10:17:00Z'),
       fetchOrigin: () => ({ ok: true }),

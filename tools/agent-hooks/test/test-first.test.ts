@@ -12,6 +12,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { cleanGitEnv, gitCommonDir, gitDir } from '../src/agy-hook.ts';
+import * as testFirstModule from '../src/test-first.ts';
 import { main as testFirstMain } from '../src/test-first.ts';
 
 const [AT, SLASH, BSL] = ['@', '/', '\\'];
@@ -269,6 +270,46 @@ test('REQ-HRN-061 logs an unknown tool that names a source file as unknown-tool 
   const log = readLog(root);
   assert.equal(log.length, 1, `only the unknown tool is logged; got ${j(log)}`);
   assert.deepEqual([log[0].mode, log[0].decision, log[0].path, log[0].tool], ['enforce', 'unknown-tool', rel, 'apply_patch_v9']);
+});
+
+// Issue #229: on the Windows runner the session's common dir and a linked
+// worktree's arrive as different strings for one directory (drive-letter case,
+// separators, 8.3 short names), so the other-repository rule skipped writes it
+// must judge. The comparison is a pure function with injected platform,
+// realpath and stat, so these cases run on every OS.
+type StatId = { dev: bigint; ino: bigint };
+type SameCommonDir = (a: string, b: string, deps?: { platform?: string; realpath?: (p: string) => string; stat?: (p: string) => StatId }) => boolean;
+function sameCommonDirFn(): SameCommonDir {
+  const fn = (testFirstModule as Record<string, unknown>).sameCommonDir;
+  assert.equal(typeof fn, 'function', 'tools/agent-hooks/src/test-first.ts exports sameCommonDir');
+  return fn as SameCommonDir;
+}
+const identity = (p: string): string => p;
+const noStat = (): StatId => {
+  throw new Error('no stat in this case');
+};
+
+test('REQ-HRN-064 on win32 one common dir written with another drive-letter case and separators is the same repository', () => {
+  const same = sameCommonDirFn();
+  const deps = { platform: 'win32', realpath: identity, stat: noStat };
+  assert.equal(same('D:\\a\\_temp\\viewsesh-tf-a\\.git', 'd:/a/_temp/viewsesh-tf-a/.git', deps), true);
+  assert.equal(same('C:\\r\\.git\\', 'C:/R/.git', deps), true, 'a trailing separator and letter case do not split one directory on win32');
+  assert.equal(same('C:\\r\\.git', 'C:\\other\\.git', deps), false);
+});
+
+test('REQ-HRN-064 two path strings that stat to one directory (an 8.3 short name and its long form) are the same repository', () => {
+  const same = sameCommonDirFn();
+  const stat = (p: string): StatId => (p.includes('VIEWSE~1') || p.includes('viewsesh-tf-long') ? { dev: 7n, ino: 42n } : { dev: 7n, ino: 43n });
+  const deps = { platform: 'win32', realpath: identity, stat };
+  assert.equal(same('D:\\a\\_temp\\VIEWSE~1\\.git', 'D:/a/_temp/viewsesh-tf-long/.git', deps), true);
+  assert.equal(same('D:\\a\\_temp\\VIEWSE~1\\.git', 'D:\\a\\_temp\\viewsesh-tf-other\\.git', deps), false, 'a different directory stays another repository');
+});
+
+test('REQ-HRN-064 on POSIX letter case still separates two repositories when stat finds two directories', () => {
+  const same = sameCommonDirFn();
+  const stat = (p: string): StatId => (p === '/tmp/A/.git' ? { dev: 1n, ino: 10n } : { dev: 1n, ino: 11n });
+  assert.equal(same('/tmp/A/.git', '/tmp/a/.git', { platform: 'linux', realpath: identity, stat }), false);
+  assert.equal(same('/tmp/a/.git', '/tmp/a/.git', { platform: 'linux', realpath: identity, stat: noStat }), true);
 });
 
 test('REQ-HRN-064 skips a write into another repository than the session working directory: no decision, nothing written to its .git', (t) => {

@@ -8,7 +8,8 @@
 
 Versions:
 
-- v1.19 (2026-12-14, mission 65ce-31-test-isolation), by pull request
+- v1.20 (2026-12-15, missions 65ce-31-test-isolation and
+  2882-56-isolation), by pull request
   (D7141-056): D65ce-051 (commander, RFI 65ce-30: "30) yes as suggested")
   adopts P3 of note [65ce-22](../docs/research/65ce-22-attestation-leaks.md)
   into [RFC-0008](0008-repository-build-release.md)'s leak check
@@ -19,9 +20,7 @@ Versions:
   test-pattern UUID, naming the command that removes it, and
   REQ-HRN-307, which reports session files older than 30 days as
   information only; with them, a Hooks paragraph and two Test plan rows.
-  Note 65ce-22's P1 and P2 are tracked in issue #177. Numbered v1.19
-  because mission 65ce-30's v1.18 reached `main` first and mission
-  65ce-12-1's v1.17 followed it there.
+  Note 65ce-22's P1 and P2 are tracked in issue #177.
 - v1.18 (2026-12-14, mission 65ce-30-reviewer-rules), by pull request
   (D7141-056); earlier accepted requirements stay frozen (D7141-041), and
   the new IDs take `REQ-HRN-070` to `074` from the range `rfcs/README.md`

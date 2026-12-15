@@ -3,6 +3,47 @@
 Where work stands: each entry lists done, next and blocked. Entry order,
 format and when to add one: [docs/AGENTS.md](AGENTS.md).
 
+## 2026-12-14 to 2026-12-15: session 01a2767a (Codex, 2882)
+
+- **Done:**
+  - [#323](https://github.com/nobul-tech/viewsesh/pull/323) (`b43aeb2`)
+    recorded D2882-001 and carried Codex development support from v0.0
+    into P16 and the generated rules.
+  - [#324](https://github.com/nobul-tech/viewsesh/pull/324) (`388d046`)
+    added the [Codex evaluation](engineering/tool-evaluations/codex.md),
+    the [capability study](research/2882-8-codex-capabilities.md) and the
+    [bootstrap plan](plans/216-codex-bootstrap.md).
+  - Recorded [D2882-002 through D2882-013](decisions.md) and the
+    [current API planning figures](engineering/agentic-development.md#k-process-health).
+    Removed private repository names from the current log and plan.
+  - Compared Git isolation checks in a
+    [six-job experiment](https://github.com/nobul-tech/viewsesh/actions/runs/49424867966).
+    Combined observations flagged every seeded change and every external
+    write. The experiment branch stays separate from product code.
+  - Recovered the [harness template](../rfcs/0017-harness-engineering.md)
+    and matrix generator from 65ce-13. Added the proposed
+    [Codex RFC](../rfcs/0023-harness-codex.md), an explicit local probe,
+    opt-in scheduling and a manual attestation command.
+  - A separate signed-in smoke trial on a disposable repository returned
+    its root guide marker. The fixture trials use a local response source.
+  - Recovered the test isolation and leak checks from 65ce-31 at
+    `f1a5bbd`. In a disposable macOS clone, `npm run format:check` created
+    `Library/Caches/dev.biomejs.biome` under a fresh home. The additions
+    check reported the new top-level `Library` directory.
+- **Next:**
+  - [#216](https://github.com/nobul-tech/viewsesh/issues/216) (v0.0):
+    verify the remaining permission, hook and Desktop effects before
+    promoting F-HCD-004. Keep synthetic reports separate from live runs.
+  - [#201](https://github.com/nobul-tech/viewsesh/issues/201) (v0.1):
+    reconcile the shared harness template, individual RFCs and generated
+    matrix with the current decisions before the remaining design review.
+  - [#329](https://github.com/nobul-tech/viewsesh/issues/329) (v0.0):
+    specify and enforce Git state preservation under D2882-007, including
+    the `red-first` and `test-integrity` jobs.
+  - [#300](https://github.com/nobul-tech/viewsesh/issues/300) (v0.1):
+    check for changes to existing home files.
+- **Blocked:** None.
+
 ## 2026-12-13 to 2026-12-14: session 00401494 (session commander 65ce)
 
 - **Done:**
@@ -353,13 +394,8 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     the same Forge PR: live citations of the superseded
     `REQ-SEC-166` and `REQ-BLD-130` move to their successors, and the
     packaged app leaves out `.ts` files under `.vite/`.
-  - Five `.gitignore` PRs (`D65ce-036`) in other nobul-tech repositories
-    wait for the commander's review:
-    [nobul-ops#3](https://github.com/nobul-tech/nobul-ops/pull/3),
-    [nobulai-tools#1](https://github.com/nobul-tech/nobulai-tools/pull/1),
-    [axit-web#1](https://github.com/nobul-tech/axit-web/pull/1),
-    [aiauth#5](https://github.com/nobul-tech/aiauth/pull/5) and
-    [aitools-self-awareness#1](https://github.com/nobul-tech/aitools-self-awareness/pull/1).
+  - Five `.gitignore` PRs in other nobul-tech repositories awaited
+    the commander's review (D65ce-036, D2882-009).
 
 ## 2026-12-12 to 2026-12-13: session 27fe3bd6 (session commander 717a)
 

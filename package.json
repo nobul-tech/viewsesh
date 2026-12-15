@@ -60,17 +60,21 @@
     "harness:live": "node tools/harness-eval/src/live.ts",
     "harness:scheduled": "node tools/harness-eval/src/scheduled.ts",
     "harness:status": "node tools/harness-eval/src/status.ts",
-    "repo:settings": "node tools/repo-settings/src/repo-settings.ts"
+    "repo:settings": "node tools/repo-settings/src/repo-settings.ts",
+    "package": "npm run package -w @viewsesh/desktop",
+    "make": "npm run make -w @viewsesh/desktop"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.7",
     "@types/node": "26.6.6",
     "lefthook": "2.2.1",
     "markdownlint-cli2": "0.24.1",
+    "playwright": "1.65.0",
     "typescript": "7.0.2"
   },
   "overrides": {
-    "re2js": "2.8.7"
+    "re2js": "2.8.7",
+    "tar": "8.0.2"
   },
   "allowScripts": {
     "fsevents@2.3.3": false,

@@ -22,7 +22,9 @@ Template: [TEMPLATE.md](TEMPLATE.md).
 | [0014](0014-harness-evaluation.md) | Harness evaluation | Accepted |
 | [0015](0015-agentic-development.md) | Agentic development process | Accepted |
 | [0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed |
+| [0017](0017-harness-engineering.md) | Harness engineering template and boundary | Proposed |
 | [0021](0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed |
+| [0023](0023-harness-codex.md) | Codex harness | Proposed |
 
 ## Requirement ID ranges
 
@@ -88,3 +90,4 @@ the mission it names:
 | `REQ-HCU-001` and up | 0019 (Cursor agent CLI 2.x harness; the area is declared there) |
 | `REQ-HAG-001` and up | 0020 (Antigravity harness; the area is declared there) |
 | `REQ-DEV-001` and up | 0021 (developer experience, development builds and releases; the area is declared there) |
+| `REQ-HCD-001` and up | 0023 (Codex development harness, D2882-001) |

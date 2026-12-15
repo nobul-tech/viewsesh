@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { type CliResult, DAY_MS, finishCli, gitRun, type HarnessId, parseCli, SUPPORTED_HARNESSES, tryJson } from './scheduled.ts';
+import { type CliResult, DAY_MS, finishCli, gitRun, type HarnessId, LIVE_HARNESSES, parseCli, tryJson } from './scheduled.ts';
 
 export const STATUS_ISSUE_TITLE = 'Harness evaluation status';
 export const HARNESS_EVAL_LABEL = 'harness-eval';
@@ -43,7 +43,6 @@ export type StatusSnapshot = {
 
 const [W_RE, V_RE, ID_RE] = [/^[a-z0-9][a-z0-9-]{0,31}$/, /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/, /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/];
 const [C_RE, D_RE] = [/^[0-9a-f]{7,64}$/, /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)?$/];
-const HARNESS_SET = new Set<string>(['claude-code', 'cursor', 'antigravity']);
 const SPECS = {
   'probe-failed': 'Harness evaluation: probe failed ({h})|fix-forward PR; update delivery/RFC-0005 if release-caused|session commander|7|0',
   'line-probe-2x': 'Harness evaluation: line probe found 2.x|restore 1.x link or RFI commander (D7141-140)|maintainer|7|0',
@@ -58,7 +57,7 @@ const SPECS = {
 } as const;
 const USAGE = 'Usage: harness:status [--issues [--artifact <file>] [--models-changed] | --release <tag> | --offline] [--root <dir>] [-h]\n';
 
-const isH = (v: unknown): v is HarnessId => typeof v === 'string' && HARNESS_SET.has(v);
+const isH = (v: unknown): v is HarnessId => LIVE_HARNESSES.some((h) => h === v);
 const okStr = (v: unknown, re: RegExp): SNull => (typeof v === 'string' && re.test(v) ? v : null);
 const okNum = (v: unknown): NNull => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
 const optNum = (v: unknown): NNull => (v === null ? null : okNum(v));
@@ -208,7 +207,7 @@ export function upsertStatusComment(client: IssuesClient, artifact: RunArtifact)
 }
 function parseHarnesses(client: IssuesClient): Record<HarnessId, HarnessEntry> {
   const blank = (h: HarnessId): HarnessEntry => ({ harness: h, lastRunDate: null, commit: null, harnessVersion: null, model: null, writer: null });
-  const out = Object.fromEntries(SUPPORTED_HARNESSES.map((h) => [h, blank(h)])) as Record<HarnessId, HarnessEntry>;
+  const out = Object.fromEntries(LIVE_HARNESSES.map((h) => [h, blank(h)])) as Record<HarnessId, HarnessEntry>;
   const status = client.listIssues('open').find((i) => i.title === STATUS_ISSUE_TITLE);
   if (!status) return out;
   for (const c of client.listComments(status.number)) {
@@ -240,7 +239,7 @@ function collectTracked(open: GitHubIssue[]): IssueEntry[] {
 export function checkOverdueHarnesses(client: IssuesClient, now: Date) {
   const [harnesses, open] = [parseHarnesses(client), client.listIssues('open')];
   const [opened, commented, skipped]: [GitHubIssue[], number[], HarnessId[]] = [[], [], []];
-  for (const h of SUPPORTED_HARNESSES) {
+  for (const h of LIVE_HARNESSES) {
     const last = harnesses[h].lastRunDate;
     if (isFresh8d(last, now)) skipped.push(h);
     else {
@@ -309,7 +308,7 @@ export function formatOfflineStatusReport(statusPath: string, now: Date = new Da
   const lines = [`Harness status (age ${age}):`];
   for (const i of snap.openIssues ?? [])
     lines.push(`- #${i.number} ${i.outcome} | owner: ${i.owner} | due: ${i.dueDate ?? 'none'}${i.dueDate && i.dueDate < today ? ' OVERDUE' : ''}`);
-  for (const h of SUPPORTED_HARNESSES) {
+  for (const h of LIVE_HARNESSES) {
     const last = snap.harnesses?.[h]?.lastRunDate ?? null;
     if (!isFresh8d(last, now)) lines.push(`- ${h}: overdue (>8d; last=${last ?? 'none'})`);
   }

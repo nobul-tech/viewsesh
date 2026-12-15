@@ -5,7 +5,7 @@ with per-line provenance for legal use. This is the canonical guide for every
 coding agent. Tool-specific files (`CLAUDE.md`, `.claude/`, `.cursor/`,
 `.agents/`) only add to it.
 
-Design principles, in every agent's context (D7141-048):
+Read the design principles in full at session start (D7141-048).
 
 @docs/design-principles.md
 
@@ -20,11 +20,17 @@ Design principles, in every agent's context (D7141-048):
   [RFC-0015](rfcs/0015-agentic-development.md), D40ff-006).
 - [docs/methodology.md](docs/methodology.md): required before changing
   ingest, store or export code, hashing included (D7141-018).
-- The `AGENTS.md` of the directory you work in.
+- Each `AGENTS.md` from the root to the files you work on and the rules
+  whose `paths` cover those files in [agents/rules/](agents/rules/).
 - [docs/progress.md](docs/progress.md) and
   [docs/features.json](docs/features.json): where work stands.
 
 ## Process for every task
+
+Apply the same standard of evidence to every author's work, including
+your own. Before judging, check the original objective, constraints,
+known findings, completion and attribution. Credit prior discoveries and
+distinguish facts from inferences (D2882-013).
 
 These steps are the definition of done.
 

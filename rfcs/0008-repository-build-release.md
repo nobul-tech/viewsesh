@@ -21,55 +21,43 @@
   717a-26-unified-rfc-amendments-and-decisions; v1.23 by mission
   65ce-18-features-proof-check; v1.24 by mission
   65ce-23-ignore-macos-metadata; v1.25 by mission
-  65ce-29-environment-proof-tag; v1.26 by mission 65ce-12-1-rfc-0016;
-  v1.27 by mission 65ce-31-test-isolation
+  65ce-29-environment-proof-tag; v1.26 by mission 65ce-12-1-rfc-0016; v1.27 by
+  mission 65ce-27-wave-5f-6-forge; v1.29 by missions 65ce-31-test-isolation
+  and 2882-56-isolation
 - Supersedes:
 - Superseded by:
 
 Versions:
 
-- v1.27 (2026-12-14, mission 65ce-31-test-isolation; by pull request,
-  D7141-056): D65ce-043 (commander, RFI 65ce-22: "22) yes as suggested")
-  and E6 of note
-  [65ce-16](../docs/research/65ce-16-shipped-broken-harness.md). Adds "Test
-  isolation" with REQ-BLD-210 to 218: every `node --test` script loads
-  `tools/repo-check/src/test-isolation.ts`, which removes inherited `GIT_*`
-  variables and gives each test process a temporary `HOME` that it removes
-  at exit, and `npm run check` starts and ends with `check:leaks`, which
-  fails naming each file a run added to the working tree, the common git
-  directory or the real `HOME`, apart from two named exclusions for files
-  that programs outside the run write to viewsesh's directories (the
-  Session Commander's rulings on the mission's blocker, review after); no
-  CI job runs the check yet (issue #244). `features:check` runs under the
-  same module. Adds Design, "Test isolation and the leak check", and
-  updates "Script contract", "Changes other documents need" and "Test
-  plan". RFC-0005 v1.19's REQ-HRN-306 and 307 (D65ce-051) add the
-  attestation-directory check to the same step. Doc review
-  65ce-31-3a-docrev-rfc8, no requirement changed: this entry rewrapped and
-  says "rulings", as REQ-BLD-218 does; the `check:leaks` row names the
-  paths `--after` reports without failing; Design says plainly that CI
-  runs no leak check yet; the issue #245 item names the `npm_config_*`
-  values. Compliance review 65ce-31-5: REQ-BLD-217's exit 3 names its
-  action, and REQ-BLD-213, whose subject is a git hook's environment, is
-  tagged `[environment]` (RFC-0000 "Proof tags"), its environment test
-  tracked by issue #276. Numbered v1.27 because missions 65ce-29's v1.25 and
-  65ce-12-1's v1.26 reached `main` first. On doc re-review, REQ-BLD-217's
-  exit-3 action reads as one clause, as REQ-BLD-216's does. Doc review
-  65ce-31-e-1b-docrev-rfc8, no requirement's meaning changed: REQ-BLD-215
-  reorders a phrase so the state file, not the OS temporary directory, is
-  what is named for the repository's root. Compliance review
-  65ce-31-e-4: "Test isolation" and Design say the check finds added files
-  only, as REQ-BLD-216 states, and name what stays outside it (issue
-  #300); the untested clauses of REQ-BLD-215 to 217 (code review
-  65ce-31-e-3, issue #301) and of RFC-0005 REQ-HRN-306 (issue #288) join
-  "Still needed". Doc review 65ce-31-e-2b, no requirement changed: what
-  stays outside the check includes files below the real `HOME`'s top level,
-  and the "Test isolation" lead points to Design for it. After issue #303
-  (`red-first` fails a requirement test skipped on its runner's OS), the
-  Test plan row of REQ-BLD-211 and 212 proves the Windows variables on
-  every OS by calling the module's `applyIsolation` with the platform
-  `win32`, in place of a Windows-only test (the Session Commander's
-  ruling).
+- v1.29 (2026-12-15, missions 65ce-31-test-isolation and 2882-56-isolation,
+  by pull request, D7141-056) adds REQ-BLD-210 to 218 for test
+  environments and checks for added files (D65ce-043). The test scripts
+  and `features:check` load the isolation module. The leak check includes
+  RFC-0005 v1.20's attestation checks (D65ce-051) and the temporary
+  exclusions in issue #253. The script contract, design and test plan
+  record the coverage and the remaining work under issues #244, #276,
+  #288, #300, #301 and #329.
+- v1.27 (2026-12-14, mission 65ce-27-wave-5f-6-forge; by pull request,
+  D7141-041, D7141-056): D65ce-018 (the commander: "make an exception
+  approving the dependencies of the forge version we have pinned so we can
+  ship the app whenever we want, not wait until next year") and D65ce-036
+  (macOS metadata ignored by every tool). Adds REQ-BLD-190 (version-scoped
+  age exceptions in `ci:dependency-gate`, each version listed under a
+  commander decision), REQ-BLD-191 (their `approvedPackages` shape),
+  REQ-BLD-192 (macOS metadata left out of the packaged app, tagged
+  `[environment]`), REQ-BLD-193 (the packager's Vite entries exist) and
+  REQ-BLD-194, which supersedes REQ-BLD-130 by adding the version-scoped
+  exception to the gate's rule, with their test rows. "Toolchain" records
+  the install that landed in place of the 2027-01-07 wait, "Builds"
+  describes the packager, "Script contract" adds `make`, and "Changes
+  other documents need" lists the other files the change touches. This
+  RFC's and the build rule's live citations move from REQ-BLD-130 to
+  REQ-BLD-194 and from RFC-0004 REQ-SEC-166 to REQ-SEC-199 (RFC-0004
+  v1.26); issue #187 tracks the citations left in other files. Numbered
+  v1.27 because missions 65ce-29's v1.25 and 65ce-12-1's v1.26 reached
+  `main` first. Doc review 65ce-27-e-3, no requirement changed: REQ-BLD-130's
+  "Superseded by" note names v1.27, "Toolchain" says why `tar`'s age was
+  lifted, and two adjacent parentheses in "Builds" merge.
 - v1.26 (2026-12-14, mission 65ce-12-1-rfc-0016, writer
   65ce-12-1-3-amend-0005-0008-0004; by pull request, D7141-056; no
   requirement changed, D7141-041): links
@@ -973,12 +961,15 @@ that uses them, so nothing committed fails a check.
 | REQ-BLD-014 | Every entry of `dependencies`, `devDependencies`, `optionalDependencies` and `overrides` in every `package.json` shall name an exact version, not a range. [example] |
 | REQ-BLD-015 | If a dependency that the root `allowScripts` field does not list has an install script, then `npm ci` shall fail. [example] |
 | REQ-BLD-087 | Superseded by REQ-BLD-130 (v1.22). If a pull request adds or changes a `package-lock.json` entry, direct or transitive, whose version was published less than RFC-0004 REQ-SEC-151's age before the job runs, then the `dependency-gate` job shall fail unless that version falls under REQ-SEC-151's security-fix exception (D7141-070) and the pull request body cites the advisory or release notes that name its security fix, and shall name each such version. [example] |
-| REQ-BLD-130 | If a pull request adds or changes a `package-lock.json` entry (direct or transitive), then `ci:dependency-gate` shall fail closed unless the package exists on npm, its full packument `time[<version>]` is at least 30 days old, and its key appears in `.github/tool-pins.json` `approvedPackages` pointing to its tool-evaluation record, or it qualifies under D7141-070 (already approved in `approvedPackages`, same major line, publisher verified via SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap, and non-withdrawn GHSA, repository-level GHSA, OSV advisory or cited release notes naming a security fix; unapproved `<30d` transitives fail in v0.0, D717a-014); on failure it shall exit 1 naming package, version, published and eligibility UTC timestamps, failed criterion and remedy (wait, run `npm install <pkg>@<ver> --min-release-age-exclude=<pkg>`, override transitive, add `/tool-eval` + `approvedPackages` or open commander approval RFI), and on upstream API error it shall retry three times with backoff then exit 2 fail closed naming endpoint and HTTP status to re-run `pr.yml` once recovered (D717a-013, D717a-014, D40ff-008). [example] |
+| REQ-BLD-130 | Superseded by REQ-BLD-194 (v1.27). If a pull request adds or changes a `package-lock.json` entry (direct or transitive), then `ci:dependency-gate` shall fail closed unless the package exists on npm, its full packument `time[<version>]` is at least 30 days old, and its key appears in `.github/tool-pins.json` `approvedPackages` pointing to its tool-evaluation record, or it qualifies under D7141-070 (already approved in `approvedPackages`, same major line, publisher verified via SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap, and non-withdrawn GHSA, repository-level GHSA, OSV advisory or cited release notes naming a security fix; unapproved `<30d` transitives fail in v0.0, D717a-014); on failure it shall exit 1 naming package, version, published and eligibility UTC timestamps, failed criterion and remedy (wait, run `npm install <pkg>@<ver> --min-release-age-exclude=<pkg>`, override transitive, add `/tool-eval` + `approvedPackages` or open commander approval RFI), and on upstream API error it shall retry three times with backoff then exit 2 fail closed naming endpoint and HTTP status to re-run `pr.yml` once recovered (D717a-013, D717a-014, D40ff-008). [example] |
+| REQ-BLD-194 | If a pull request adds or changes a `package-lock.json` entry (direct or transitive), then `ci:dependency-gate` shall fail closed unless the package exists on npm, its full packument `time[<version>]` is at least 30 days old, and its key appears in `.github/tool-pins.json` `approvedPackages` pointing to its tool-evaluation record, or it qualifies under D7141-070 (already approved in `approvedPackages`, same major line, publisher verified via SLSA provenance / OIDC `trustedPublisher` or prior-version `maintainers` overlap, and non-withdrawn GHSA, repository-level GHSA, OSV advisory or cited release notes naming a security fix; unapproved `<30d` transitives fail in v0.0, D717a-014), or a version-scoped `approvedPackages` entry lists its exact version (REQ-BLD-190, D65ce-018); on failure it shall exit 1 naming package, version, published and eligibility UTC timestamps, failed criterion and remedy (wait, run `npm install <pkg>@<ver> --min-release-age-exclude=<pkg>`, override transitive, add `/tool-eval` + `approvedPackages` or open commander approval RFI), and on upstream API error it shall retry three times with backoff then exit 2 fail closed naming endpoint and HTTP status to re-run `pr.yml` once recovered (D717a-013, D717a-014, D65ce-018, D40ff-008). [example] |
+| REQ-BLD-190 | If a pull request adds or changes a `package-lock.json` entry published less than 30 days before the job runs, and `.github/tool-pins.json` `approvedPackages` holds a version-scoped entry for its package (REQ-BLD-191), then `ci:dependency-gate` shall pass that entry when the entry's `versions` lists its exact version, and otherwise shall exit 1 naming the package, the version, its published and eligibility UTC timestamps, the versions the entry approves and the remedy (wait until the version is eligible, pin a listed version, or list the version in the entry under a commander decision ID); a version-scoped entry approves no other version, under D7141-070 included (D65ce-018, D40ff-008). [example] |
 | REQ-BLD-088 | Superseded by REQ-BLD-131 (v1.22). If a pull request changes a toolchain pin (Design, "Toolchain pins"), then the `dependency-gate` job shall fail unless the new release meets REQ-SEC-151's age, counted from its publication, or its security-fix exception with the advisory or release notes cited, and the pull request body names the pin's tool-evaluation record (D7141-080). [example] |
 | REQ-BLD-131 | If a pull request changes a toolchain pin (Design, "Toolchain pins"), then `ci:dependency-gate` shall fail closed unless its key maps to a tool-evaluation record in `.github/tool-pins.json` and its new release meets RFC-0004 REQ-SEC-166's 30-day age or D7141-070 security-fix exception: peeled Action tag Release `published_at` (rejecting untagged commits), `codeql-action` `src/defaults.json` `bundleVersion` age `max(action, bundle)`, `zizmor-action` `support/locks/` compatibility with pinned `zizmor` CLI and `max(action, pypi)` age, Node `max(index.json date 23:59:59Z, published_at)`, Python `max(tagger date, python.org release_date)`, npm packument `time` and CLI Release `published_at`; on failure it shall exit 1 naming pin, timestamps, eligibility UTC and remedy (pin an eligible release, cite advisory or update `tool-pins.json`), and on API error retry three times then exit 2 fail closed (D7141-080, D717a-013, D40ff-008). [example] |
 | REQ-BLD-091 | `npm run ci:fetch-tool -- <name>` shall download only the release binary that `.github/tool-pins.json` names for that tool and the runner's OS and architecture, and if its SHA-256 differs from the pinned value, shall exit non-zero and leave no file at its destination. [example] |
 | REQ-BLD-093 | Superseded by REQ-BLD-132 (v1.22). If a value that a workflow pins (a tool's version or SHA-256, a version an Action is told to install, the floor job's Node) differs from `.github/tool-pins.json`, or a release binary's or Node archive's version or SHA-256 there differs from the one its tool-evaluation record pins, then a check shall fail and name the value. [example] |
 | REQ-BLD-132 | The repository shall maintain `.github/tool-pins.json` as the single machine-validated source of truth for live toolchain pins and `approvedPackages` (Node 26 and floor 24 with 5-platform SHA-256 and bundled `sqlite`, Python 3.15, npm, atomic `zizmor` Action SHA and `with.version`, `codeql` bundle tracking, and 5-platform `gh`, `gitleaks` and `actionlint` entries with archive `path` templates), leaving human-authored `docs/engineering/tool-evaluations/*.md` records unedited by `ci:pin-bump`; if a workflow pin, version file or structured `tool-pins.json` field disagrees or omits a required platform, `path` template or record path, then a repository check shall exit non-zero naming the mismatched key and file and direct the author to reconcile `.github/tool-pins.json` or the workflow (D717a-013, D40ff-008). [example] |
+| REQ-BLD-191 | Each value of `.github/tool-pins.json` `approvedPackages` shall be either a tool-evaluation record path or a version-scoped object holding exactly `record` (a tool-evaluation record path), `versions` (a non-empty list of exact SemVer versions) and `reason` (the ID, `D<sid4>-<nnn>`, of the commander decision that approves those versions); if a value has another shape, then `npm run check:pins` shall exit non-zero naming the key and the field (D65ce-018, D40ff-008). [example] |
 | REQ-BLD-094 | Superseded by REQ-BLD-133 (v1.22). Each day, the `pin-bump` job (`npm run ci:pin-bump`) shall, for `.node-version`, the floor Node, `.python-version`, `packageManager` and each entry of `.github/tool-pins.json`, open or update one pull request that moves the pin to the newest release of its approved line that meets RFC-0004 REQ-SEC-151's age, or to a newer security release of that line under D7141-070 with its advisory or release notes cited in the body; that pull request shall take each SHA-256 it pins from the release's published checksums, move the matching pin in the tool-evaluation record and in each workflow that repeats it, and name that record in its body; it shall open none for a pin already there (D7141-094). [example] |
 | REQ-BLD-133 | Each day on an off-hour schedule (`pins.yml`, plus `workflow_dispatch` on `main`), `ci:pin-bump` shall open or update one pull request per eligible pin moving `.node-version`, floor Node, `.python-version`, `packageManager`, atomic `zizmorcore/zizmor-action` SHA + `with.version`, and CLI binaries in `.github/tool-pins.json` and workflows (leaving `models.json` untouched per D7141-117 and editing zero `.md` files per D717a-013) to the newest approved-line release meeting 30-day age or D7141-070 security fast-track, using `max(index.json date 23:59:59Z, published_at)` and `deps/sqlite/sqlite3.h` for Node, `python.org` plus `actions/python-versions` readiness for Python, and `asset.digest` cross-checked against `*_checksums.txt` for CLI binaries, using a `viewsesh-bot` token scoped to `contents: write`, `pull-requests: write` and `workflows: write` (D717a-015); if App secrets are unset, it shall exit 0 listing pending bumps in the job summary; if `actions/python-versions` lags a CI platform, it shall skip Python cleanly and retry next day; if a checksum mismatches or `workflows: write` returns HTTP 403, it shall fail closed without opening a PR and print expected vs actual SHA-256 or App permission remediation (D7141-094, D717a-013, D717a-015, D40ff-008). [example] |
 | REQ-BLD-104 | `npm run ci:versions` shall print the Node release it runs under, the SQLite release that Node bundles and the Python release it finds, and shall exit non-zero, naming each difference, when Node differs from `.node-version` (with `--floor`, from the floor release that `.github/tool-pins.json` names), SQLite from the release `tool-pins.json` records for that Node, or Python's minor version from that of `.python-version`. [example] |
@@ -1007,6 +998,8 @@ that uses them, so nothing committed fails a check.
 | REQ-BLD-028 | If the working tree has uncommitted changes to tracked files, or untracked files that are not ignored, then a release build shall fail. [example] |
 | REQ-BLD-082 | `npm run build` shall produce in `packages/cli/dist/npm/` a package named `viewsesh` that bundles the core, depends on no `@viewsesh` package and holds no `.ts` file. [example] |
 | REQ-BLD-089 | The packager configuration of release builds shall set every fuse of the pinned Electron's fuse schema to the value Design, "Builds" gives it, with `strictlyRequireAllFuses: true`, so packaging fails when an Electron release adds a fuse the configuration does not set. [example] |
+| REQ-BLD-192 | The packager configuration shall leave out of the packaged app every file or directory, at any depth, named `.DS_Store` or whose name starts with `._` (D65ce-036). [example] [environment] |
+| REQ-BLD-193 | If a Vite entry or Vite configuration file that the packager configuration's build or renderer list names does not exist in `apps/desktop`, then `npm run check` shall fail and name it (D40ff-008). [example] |
 
 ### Tests and scripts
 
@@ -1024,12 +1017,11 @@ that uses them, so nothing committed fails a check.
 
 ### Test isolation
 
-A test run leaves the real `.git` and the real `HOME` as it found them, and
-`npm run check` ends by checking them and the other watched places for
-files the run added (D65ce-043; E6 of note
-[65ce-16](../docs/research/65ce-16-shipped-broken-harness.md)). One module,
-loaded by the test scripts, isolates every suite, so no suite repeats the
-per-suite guards of pull requests #99 and #146. RFC-0005 REQ-HRN-306 and 307
+Test scripts load a common module to isolate the test environment.
+`npm run check` checks for files added in selected places, including the
+real `.git` and `HOME` (D65ce-043, E6 of note
+[65ce-16](../docs/research/65ce-16-shipped-broken-harness.md)).
+RFC-0005 REQ-HRN-306 and 307
 add the attestation-directory check to the same step (D65ce-051). Design,
 "Test isolation and the leak check", gives the watched places and what the
 check leaves out.
@@ -1386,7 +1378,7 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   (RFC-0002 REQ-PRV-022). The core and the CLI keep a 24.x floor
   (RFC-0001 REQ-CLI-006), pinned in `tool-pins.json`: at this version
   24.24.0, the 24.x security release of 2026-12-09, which bundles SQLite
-  3.54.1 and enters before REQ-SEC-166's age under D7141-070 (D7141-112).
+  3.54.1 and enters before REQ-SEC-199's age under D7141-070 (D7141-112).
   It replaces 24.22.3, which 16 Node CVEs and OpenSSL 3.5.9's advisories
   affect, and 24.15.0, which advisories in Node and in its bundled undici,
   OpenSSL and SQLite affect. The floor follows each 24.x security release
@@ -1424,14 +1416,14 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   source; npm 12 is unverified, and this order works either way); the job
   then switches to the floor release for the core and CLI tests only.
 - **npm.** `packageManager` is `npm@12.2.2`, set by the scaffolding pull
-  request with the lockfile; 12.2.2 meets REQ-SEC-166's age (the
+  request with the lockfile; 12.2.2 meets REQ-SEC-199's age (the
   [npm sbom record](../docs/engineering/tool-evaluations/npm-sbom.md)
   pins it). `.github/actions/setup-node` installs it with
   `--min-release-age-exclude=npm` before `npm ci` on every Node job
   (including `floor`, REQ-BLD-013) and checks `npm --version` (REQ-BLD-009,
   "CI workflows"). `.npmrc`: `engine-strict=true`, `save-exact=true`,
   `strict-allow-scripts=true`, `min-release-age=30`. The age matches
-  REQ-SEC-166, not 7141-5's 7 days, and it also governs transitive
+  REQ-SEC-199, not 7141-5's 7 days, and it also governs transitive
   dependencies (mission 7141-29's AAR, proposal 4).
 - **Install scripts.** `allowScripts` lists:
 
@@ -1453,11 +1445,11 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   allowed when it is a patch or minor release of an approved package, with
   the same major and publisher, and a published advisory or its release
   notes name a security fix; the pull request cites the advisory or the
-  release notes (D7141-070, RFC-0004 REQ-SEC-166; Electron 45.6.2's fixes
+  release notes (D7141-070, RFC-0004 REQ-SEC-199; Electron 45.6.2's fixes
   are named only in release notes,
   [Electron record](../docs/engineering/tool-evaluations/electron.md)).
   Install via `npm install <pkg>@<ver> --min-release-age-exclude=<pkg>`
-  (`npm@12.2.2`); `ci:dependency-gate` enforces REQ-BLD-130 (D717a-014).
+  (`npm@12.2.2`); `ci:dependency-gate` enforces REQ-BLD-194 (D717a-014).
 - **Runtimes, tools and Actions** follow the age rule too ("Toolchain
   pins").
 - **TypeScript.** `tsconfig.base.json` sets `strict`, `noEmit` for type
@@ -1478,19 +1470,25 @@ Mac, his Windows machine and an Ubuntu container, and its record's
   REQ-UI-008's `RenderValue` rule is the type checker's (RFC-0001 v1.7),
   so neither ESLint nor a TypeScript 6 pin is needed
   ([Biome record](../docs/engineering/tool-evaluations/biome.md)).
-- **The packager pull request** lands on or after 2027-01-07. Under
-  `min-release-age=30`, npm would have resolved `@electron/asar` 4.3.1
-  under Forge on 2026-12-09; its ranges give `glob` 13.0.7 and
-  `minimatch` 10.2.6, both held by advisories. Only `@electron/asar`
-  4.3.4 (30 days old on 2026-12-24) reaches `glob` 14 and `minimatch` 11;
-  the first versions no advisory holds, `glob` 14.0.9 and `minimatch`
-  11.0.12 (published 2026-12-08), turn 30 days old on 2027-01-07, counted
-  to the timestamp, and `tar` 8.0.2, Forge's override, on 2026-12-28
-  ([Forge record](../docs/engineering/tool-evaluations/electron-forge.md),
-  RFI 8097-2-2;
-  [asar record](../docs/engineering/tool-evaluations/electron-asar.md),
-  "Advisories"). D7141-070's exception covers approved packages, which
-  these are not. Spikes use Forge in throwaway directories until then.
+- **The packager pull request** landed under D65ce-018 instead of waiting
+  for 2027-01-07, the day the first advisory-free `glob` and `minimatch`
+  of 2026-12-09's resolution would have turned 30 days old. The commander
+  approved every package of the tree that Electron Forge 8.0.1 resolves
+  at install, at the exact versions the lockfile pins (D65ce-018, amending
+  D717a-014 for this tree only). The install keeps `min-release-age=30`
+  and lifts it, through `--min-release-age-exclude`, only for `tar`, whose
+  override (Forge's, 8.0.2) it could not otherwise resolve, and for
+  `cross-spawn` and `minimatch`, whose versions 30 days old or older carry
+  advisories. Each package the install added that was not already approved
+  by name (97 of 103) has a version-scoped `approvedPackages` entry naming
+  its record and D65ce-018 (REQ-BLD-191), and `ci:dependency-gate` accepts
+  those versions and no other version of those packages younger than 30
+  days (REQ-BLD-190, 194). A later version of one of them passes once it is 30
+  days old, as an unapproved transitive does (D717a-014), or sooner when a
+  commander decision adds it to the entry's `versions`; known-advisory hard
+  blocks still apply (D65ce-018;
+  [Forge record](../docs/engineering/tool-evaluations/electron-forge.md),
+  RFI 8097-2-2 and "D65ce-018 install").
 - **Line endings.** `.gitattributes` sets `* text=auto eol=lf` and
   `fixtures/synthetic/** -text` (7141-5 section 5); mission 7141-26 writes
   the file. Committed test vectors and golden outputs (RFC-0002
@@ -1510,7 +1508,7 @@ Mac, his Windows machine and an Ubuntu container, and its record's
 
 ### Toolchain pins
 
-Each pin below follows REQ-SEC-166's age rule and D7141-070's exception
+Each pin below follows REQ-SEC-199's age rule and D7141-070's exception
 and needs a tool-evaluation record (D7141-080), and the `dependency-gate`
 job checks every change to one (REQ-BLD-131). `.github/tool-pins.json`
 holds live pins and `approvedPackages` as single machine source (REQ-BLD-132).
@@ -1535,14 +1533,14 @@ runs from the later of the two
 [Python record](../docs/engineering/tool-evaluations/python.md)).
 
 Pins stay exact, and each moves by an automated pull request (D7141-094):
-on the day a newer release of the pin's approved line meets REQ-SEC-166's
+on the day a newer release of the pin's approved line meets REQ-SEC-199's
 age, or at once for a security release under D7141-070. Dependabot opens
 them for npm and Actions (REQ-BLD-129, excluding `zizmor-action`), and its
 security updates (`.github/settings.json`, "Rulesets") open one at once
 for a dependency an advisory names, since the cooldown applies only to
 version updates (GitHub's Dependabot options reference, "cooldown", read
 by mission 7141-53); Dependabot injects global `--min-release-age=0`, and
-`ci:dependency-gate` (REQ-BLD-130) enforces the 30-day rule on
+`ci:dependency-gate` (REQ-BLD-194) enforces the 30-day rule on
 it. A security release whose fix only its release notes name gets no
 Dependabot security update; an agent opens its pull request under
 D7141-070 ("Toolchain", "The security-fix exception"). The daily
@@ -1554,7 +1552,7 @@ request opened with the workflow's own token starts no workflow runs
 ("Bot pull requests"); until the maintainer creates that App (D7141-122),
 `pins.yml` does not run, and agents move these pins by hand under the
 same rules. Each such pull request passes the dependency gate like any
-other (REQ-BLD-130, 131); with zero `.md` edits, agents merge it (D7141-087). A
+other (REQ-BLD-131, 194); with zero `.md` edits, agents merge it (D7141-087). A
 new major line needs its own evaluation and approval first.
 
 The search model's manifest is not a pin the `pin-bump` job moves; a
@@ -1599,6 +1597,18 @@ their records too.
   builds the finished bundle is re-signed ad hoc after packaging
   ([Forge record](../docs/engineering/tool-evaluations/electron-forge.md),
   "Phase 2 result").
+- The packager is `apps/desktop/forge.config.ts`, read by Electron Forge
+  with its Vite plugin. It packs only the plugin's `.vite/` output, beside
+  the `package.json` the packager adds, leaves macOS Finder metadata
+  (`.DS_Store`) and AppleDouble files (`._*`) out at any depth
+  (REQ-BLD-192, D65ce-036), and names only entries and Vite configurations
+  that exist (REQ-BLD-193). It takes the product name, executable name and
+  app ID from `@viewsesh/core/paths` (REQ-BLD-075;
+  [Forge record](../docs/engineering/tool-evaluations/electron-forge.md),
+  "First make").
+  `npm run package` packages the app for the host OS and architecture
+  under `apps/desktop/out/`; `npm run make` adds the makers' artifacts,
+  the `.zip` today, under `apps/desktop/out/make/` ("Release artifacts").
 - Files and logs ([RFC-0013](0013-application-files-and-logging.md)): the
   Squirrel maker's `name` is `viewsesh` (Naming conventions), and the
   macOS `Info.plist` describes why viewsesh reads the Desktop, Documents
@@ -1692,7 +1702,7 @@ runner or linter can change without changing the contract.
 | `guard` | Corpus guard (RFC-0005 REQ-HRN-007, 017) |
 | `trace` | RFC-0000; REQ-BLD-037 to 042 |
 | `features:check` | REQ-BLD-049, 137 to 139, 200, 201; runs under the test-isolation module ("Test isolation and the leak check") |
-| `build`, `package` | REQ-BLD-022 to 028, 082; `package` for the host OS and architecture |
+| `build`, `package`, `make` | REQ-BLD-022 to 028, 082, 089, 192; `package` and `make` for the host OS and architecture, `make` adding the makers' artifacts ("Builds") |
 | `repo:settings` | REQ-BLD-056 to 058 |
 | `attest` | RFC-0007: `squash-body` builds the subject, body and author of a pull request's squash commit (REQ-HRN-023, 100); `check-commit` checks one commit on `main` after the merge using Option B multi-paragraph parsing and App-login PR-author fallback (REQ-HRN-102) |
 | `ci:check` | `check`, timed for REQ-BLD-110 |
@@ -1705,7 +1715,7 @@ runner or linter can change without changing the contract.
 | `ci:release` | Runs the pinned release-please CLI with the release tool's GitHub App token: the release pull request, then a draft release with forced tag creation (D7141-122) |
 | `release:sign` | Local macOS signing, notarization, stapling, verification, `SHA256SUMS` and `viewsesh-update.json` update, Ed25519 manifest signing and draft upload (`tools/ci/src/release-sign.ts`, invoked as `npm run release:sign -- <tag>`); runs only on the maintainer's Mac, never in CI, passes only the Developer ID identity selector and `viewsesh-notary` profile name to Apple's tools, and optionally dispatches `release.yml` Stage 2 with `--ref <tag>` (REQ-BLD-118, 122 to 126; "macOS signing"; D7141-153, D7141-156) |
 | `ci:merge` | Runs `.github/workflows/merge.yml`'s `/merge`-only squash-merge stages: `--authorize` (read-only actor, PR state and live `main` required-check verification, and the `Depends on:` gate of [RFC-0016](0016-change-delivery-lifecycle.md#merging) REQ-DLV-030), `--report-block` (remediation comment) and `--execute` (`attest squash-body`, `head` SHA match, `viewsesh-bot` token without `workflows: write` and REST squash-merge; REQ-BLD-134 to 136, D40ff-009, D717a-012, D717a-015) |
-| `ci:pr-metadata`, `ci:pr-size`, `ci:red-first`, `ci:test-integrity`, `ci:features-diff`, `ci:pr-title`, `ci:pr-provenance`, `ci:doc-review`, `ci:dependency-gate` | The `pr.yml` jobs of "CI workflows"; `ci:pr-metadata` runs `pr-base` (`--base-only`) and `pr-metadata` (RFC-0015 REQ-PRC-001 to 004), `ci:pr-size` is RFC-0015 REQ-PRC-007, `ci:pr-provenance` is RFC-0007 REQ-HRN-104 (`Depends on:` and full `Agent-Session:`), `ci:doc-review` is RFC-0005 REQ-HRN-016, `ci:dependency-gate` RFC-0004 REQ-SEC-166 and REQ-BLD-081, 130 and 131. `ci.yml`'s `trailers` job runs `attest -- check-commit` |
+| `ci:pr-metadata`, `ci:pr-size`, `ci:red-first`, `ci:test-integrity`, `ci:features-diff`, `ci:pr-title`, `ci:pr-provenance`, `ci:doc-review`, `ci:dependency-gate` | The `pr.yml` jobs of "CI workflows"; `ci:pr-metadata` runs `pr-base` (`--base-only`) and `pr-metadata` (RFC-0015 REQ-PRC-001 to 004), `ci:pr-size` is RFC-0015 REQ-PRC-007, `ci:pr-provenance` is RFC-0007 REQ-HRN-104 (`Depends on:` and full `Agent-Session:`), `ci:doc-review` is RFC-0005 REQ-HRN-016, `ci:dependency-gate` RFC-0004 REQ-SEC-199 and REQ-BLD-081, 131, 190 and 194. `ci.yml`'s `trailers` job runs `attest -- check-commit` |
 | `pr:preflight`, planned | Runs every body- or title-reading `pr.yml` job locally with the code CI runs, before `gh pr create` ([RFC-0016](0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook) REQ-DLV-013, 014) |
 | `maint:worktrees`, planned | The scheduled worktree and branch maintenance, report-only in CI ([RFC-0016](0016-change-delivery-lifecycle.md#scheduled-maintenance) REQ-DLV-050, 051) |
 
@@ -1860,10 +1870,10 @@ run changed, a file added below the real `HOME`'s top level outside
 viewsesh's directories, and the names git writes in the common git
 directory (`config`, `index`, `HEAD`, `refs/`, `objects/` and the rest of
 the table's "Left out" list) stay outside it: a test that commits or sets
-git's configuration in the real repository passes the check, and only the
-module's isolation (REQ-BLD-211, 213) keeps those places as they were.
-Detecting such changes, which other sessions also make during a run, is
-issue #300.
+git's configuration in the real repository passes the check. Clearing
+inherited variables still leaves the working directory and absolute
+paths available. Issue #329 tracks protection of the real repository's
+Git state in v0.0 (D2882-007).
 
 ### CI workflows
 
@@ -2137,7 +2147,7 @@ The owner's default, the session commander's reading (review after):
 | Trailers (RFC-0007 REQ-HRN-021, 022; REQ-BLD-111) | exempt | exempt |
 | PR provenance (RFC-0007 REQ-HRN-104) | exempt | exempt |
 | Doc review (RFC-0005 REQ-HRN-016) | applies | `CHANGELOG.md` exempt, as generated; `pin-bump` edits zero `.md` files (REQ-BLD-132, 133, D717a-013) |
-| Dependency gate (REQ-SEC-166, REQ-BLD-081, 130, 131) | applies; record resolved by exact key in `.github/tool-pins.json` `approvedPackages` | applies |
+| Dependency gate (REQ-SEC-199, REQ-BLD-081, 131, 190, 194) | applies; record resolved by exact key in `.github/tool-pins.json` `approvedPackages` | applies |
 | Test-first gates (REQ-BLD-043 to 049) | apply | apply |
 
 `.github/bot-authors.json` lists each bot's commit author identity:
@@ -2948,13 +2958,21 @@ D65ce-041): [RFC-0000](0000-rfc-process.md) v1.1 ("Proof tags"),
 (section A's requirements row and section C's feature-list row) and
 `docs/features.json` (`F-BLD-043` lists REQ-BLD-200 and 201).
 
-Made by mission 65ce-31-test-isolation in v1.27 (D65ce-043, D65ce-051):
-[RFC-0005](0005-agent-harness.md) v1.19 (REQ-HRN-306 and 307),
+Made by mission 65ce-27-wave-5f-6-forge in v1.27 (D65ce-018, D65ce-036):
+[RFC-0004](0004-threat-model.md) v1.26 (REQ-SEC-199 superseding
+REQ-SEC-166; T13 maps REQ-SEC-199 and REQ-BLD-190, 191 and 194), the
+[Forge record](../docs/engineering/tool-evaluations/electron-forge.md)
+v1.2 ("D65ce-018 install"), `agents/rules/build.md` and
+`agents/hard-rules.json` (`BLD-1` and `HR-7` check REQ-SEC-199), and
+`docs/features.json`.
+
+Made by missions 65ce-31-test-isolation and 2882-56-isolation in v1.29
+(D65ce-043, D65ce-051):
+[RFC-0005](0005-agent-harness.md) v1.20 (REQ-HRN-306 and 307),
 [AGENTS.md](../AGENTS.md) (the `npm run check` and `npm test` rows of
 "Commands"), the tests area rule `agents/rules/tests.md` (invariant
 `TST-6`) and `docs/features.json` (`F-BLD-210` lists REQ-BLD-210 to 218
-and RFC-0005 REQ-HRN-306 and 307, `failing` until issue #276's environment
-test of REQ-BLD-213 lands; the Session Commander's grant).
+and RFC-0005 REQ-HRN-306 and 307, `failing` pending the proof below).
 
 Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 
@@ -2964,14 +2982,13 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
 - REQ-BLD-202 and 203 (v0.1): the retagging (issue #178; a retag keeps
   the ID, D65ce-064) and `dependsOn` (issue #179), each proved by its
   "Test plan" row.
-- REQ-BLD-213's environment test under a real git hook (v0.1, issue #276),
-  which turns `F-BLD-210` `passing`.
+- REQ-BLD-213's environment test under a real git hook (v0.1, issue #276).
 - Tests of the leak check's `XDG_*_HOME` and `LOCALAPPDATA` places and of
   REQ-BLD-217's git-failure exit 3 (v0.0, issue #301), and of RFC-0005
   REQ-HRN-306's macOS metadata exemption in `agent-attestation/` (v0.0,
   issue #288); until then those requirements are partly met (D65ce-073).
-- Detection of changed files in the real common git directory and the real
-  `HOME`, beyond the added files the leak check sees (v0.1, issue #300).
+- Preservation of existing Git state (v0.0, issue #329, D2882-007).
+  Detection of changes to existing home files stays at v0.1 (issue #300).
 - The temporary exclusions `LEAK-X1` and `LEAK-X2`, removed or replaced
   by attribution (v0.0, issue #253).
 - The leak check in a CI job (v0.0, issue #244), the `npm_config_*`
@@ -3164,11 +3181,11 @@ Still needed (v0.0 unless marked v0.1/v0.2 below; D717a-005):
   (D7141-052), so the agent could change the figures behind an issue,
   though not the issue itself (RFC-0004 T14 and T26).
 - Install scripts run only for listed packages (REQ-BLD-015), new versions
-  wait out REQ-SEC-166's age rule locally (`.npmrc`) and in Dependabot
+  wait out REQ-SEC-199's age rule locally (`.npmrc`) and in Dependabot
   (REQ-BLD-129), and no Python package is installed at all (REQ-BLD-077).
   `--min-release-age=0` lifts the local rule for a whole install, so the
   `dependency-gate` job checks every version a lockfile adds or changes,
-  transitive ones included (REQ-BLD-130, D717a-014), and every toolchain pin
+  transitive ones included (REQ-BLD-194, D717a-014), and every toolchain pin
   (REQ-BLD-131, D7141-080). An Action's age is its release's publication,
   never its commit's date, which the commit's author writes. Release
   binaries arrive only through `ci:fetch-tool`, checked against pinned
@@ -3274,7 +3291,9 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit: `.node-version` and `packageManager` are exact releases; workflow check: every Node job but `bootstrap` downloads the official Node archive of `.node-version`'s release and checks its SHA-256 against `tool-pins.json`, installs the `packageManager` npm, then checks that `npm --version` prints that release on each OS, and installs Node no other way; a generated archive with one changed byte fails the setup step; the `floor` job switches to the `tool-pins.json` floor release only after `npm ci`; the `electron` job's test steps run under Electron, checked by a test that fails unless `process.versions.electron` is the pinned release; the `floor` job's floor release comes the same way, checked against its `tool-pins.json` SHA-256 | REQ-BLD-008, 009, 010, 013 |
 | Unit: each workspace's `engines.node`, core's and CLI's equal to `>=` the `tool-pins.json` floor; a range in any of the four dependency fields fails | REQ-BLD-011, 012, 014 |
 | A generated package with an install script outside `allowScripts`: `npm ci` fails; on the macOS runner, `npm ci` of the real lockfile passes with the `fsevents` entry | REQ-BLD-015 |
-| Unit over recorded full packuments, advisories and lockfile diffs: `<30d` direct or unapproved transitive (D717a-014) or unlisted `approvedPackages` entry exits 1 with eligibility UTC and remedy; `<30d` patch/minor of an approved package passes only with same major, SLSA/OIDC `trustedPublisher` or prior `maintainers` overlap, and non-withdrawn GHSA, repo-GHSA, OSV or release notes; API error retries 3x then exits 2 fail closed | REQ-BLD-130 |
+| Unit over recorded full packuments, advisories and lockfile diffs: `<30d` direct or unapproved transitive (D717a-014) or unlisted `approvedPackages` entry exits 1 with eligibility UTC and remedy; `<30d` patch/minor of an approved package passes only with same major, SLSA/OIDC `trustedPublisher` or prior `maintainers` overlap, and non-withdrawn GHSA, repo-GHSA, OSV or release notes; API error retries 3x then exits 2 fail closed; the version-scoped exception is REQ-BLD-190's row | REQ-BLD-194 |
+| Unit over generated lockfile diffs and packuments, some recorded from registry.npmjs.org: a `<30d` transitive and a `<30d` direct version that a version-scoped entry lists pass; a `<30d` version it does not list, or any `<30d` version when the entry lists none, exits 1 naming the package, the version, both UTC timestamps, the listed versions and the remedy, even when an advisory would meet D7141-070; a `>=30d` version it does not list passes | REQ-BLD-190 |
+| Unit over generated `.github/tool-pins.json` files: a record-path value and a version-scoped object pass; an object with a missing or unsafe `record`, an empty or non-exact `versions`, a `reason` that is no decision ID, or an extra field each exit non-zero naming the key and the field | REQ-BLD-191 |
 | Unit over generated PRs per "Toolchain pins" row: peeled Action tag Release `published_at` (untagged fails), `codeql-action` `src/defaults.json` `bundleVersion` `max(action, bundle)`, `zizmor-action` `support/locks/` compatibility, Node `max(index.json, published_at)`, Python `max(tagger, python.org)`, npm `time`, CLI `published_at` and `tool-pins.json` record map; `<30d` or unmapped exits 1 with remedy; API error retries 3x then exits 2 | REQ-BLD-131 |
 | Unit over generated workflows, version files and `.github/tool-pins.json`: single machine source covering `approvedPackages`, Node 26/floor 24 (5 platforms + `sqlite`), Python 3.15, npm, atomic `zizmor` Action SHA + `with.version`, `codeql` bundle, and 5-platform `gh`/`gitleaks`/`actionlint` with archive `path` templates; any mismatch or missing field exits non-zero naming key and file; human `.md` records stay unedited by `ci:pin-bump` | REQ-BLD-132 |
 | Unit with recorded feeds and injected clock: daily `ci:pin-bump` moves eligible pins (Node via `max(index.json, published_at)` + `deps/sqlite/sqlite3.h`, Python via `python.org` + `actions/python-versions`, CLI via `asset.digest` + `*_checksums.txt`, atomic `zizmor-action` SHA + `with.version`), leaves `models.json` untouched (D7141-117) and edits zero `.md` files (D717a-013), uses `viewsesh-bot` (`contents`/`pull-requests`/`workflows: write`, D717a-015); unset App secrets exits 0 with pending summary; lagging `python-versions` skips cleanly; checksum mismatch or HTTP 403 fails closed | REQ-BLD-133 |
@@ -3284,6 +3303,8 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit after `npm run build`: `dist/` holds JavaScript for core and CLI; the packaged app and a packed CLI hold no `.ts` file | REQ-BLD-022, 023 |
 | Unit over generated commits: the module holds the four fields; two builds of one commit and flavour from a clean tree are equal; no host, user or path string appears; a modified file and an unignored new file each fail a release build; a lint rule finds no other source of the version or build hash in the app or the CLI | REQ-BLD-024 to 028 |
 | Unit over the release packager configuration: every fuse of the pinned Electron's schema is set, with `strictlyRequireAllFuses: true`; flipping fuses on a generated binary whose fuse wire holds one more fuse fails; the packaging test reads every fuse of that schema back from the artifact with `@electron/fuses` | REQ-BLD-089 |
+| Unit over the packager configuration's ignore rule: `.DS_Store` and `._*` paths at the top, inside `.vite/` and several levels down are left out, with either separator; Vite's `.vite/` output is kept. Environment test (issue #290): a packaged app built with that configuration holds no such file | REQ-BLD-192 |
+| Unit over the packager configuration: every Vite build entry and every build and renderer configuration file it names exists in `apps/desktop`, and the test names any that does not | REQ-BLD-193 |
 | Unit after `npm run build`: `packages/cli/dist/npm/package.json` names `viewsesh` and lists no `@viewsesh` dependency, and the package holds no `.ts` file; the packed package runs `viewsesh --help` under the floor Node release on three OSes | REQ-BLD-082 |
 | Unit: each contract script runs the steps its row names; a generated workflow with a checking `run:` step that is no contract script fails, as does a binary download in a `run:` step, and each exempt step of "CI workflows" passes (the pinned zizmor Action, the `ci-ok` step) | REQ-BLD-029, 030 |
 | Unit: a test file outside the tier directories fails, and one in `fixtures/synthetic/generators/test/` passes; `npm test` over a fixture with one test per tier, in a workspace and in the generators, runs exactly the unit, integration and conformance tests | REQ-BLD-031, 032 |
@@ -3335,7 +3356,7 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Workflow check of `release.yml`: npm publishing happens only in `publish`, with provenance and the release's version | REQ-BLD-083 |
 | Unit: a generated asset list with one misnamed asset fails the name check before `publish`, naming it; the update-feed names, a `-setup.exe` and `-full.nupkg` pair and the four SBOM names (`desktop` and `cli`, `cdx` and `spdx`) pass, and `viewsesh-<version>-sbom.json` fails | REQ-BLD-084 |
 | Unit: release notes generated from a matrix result with a CI row, a manual-run row and a row with no run give each row's status | REQ-BLD-085 |
-| Unit over `.github/dependabot.yml` and `.github/CODEOWNERS`: daily schedule, `cooldown.default-days: 30` (REQ-SEC-166, no `cooldown.exclude`), `ignore: version-update:semver-major`, split npm groups (`dev-tooling`, `app-runtime`, `test-stack`, `search-runtime`), `zizmorcore/zizmor-action` excluded, and actionable error output on mismatch; an unowned path fails; every tier-3 path has its own line | REQ-BLD-069, 070, 129 |
+| Unit over `.github/dependabot.yml` and `.github/CODEOWNERS`: daily schedule, `cooldown.default-days: 30` (REQ-SEC-199, no `cooldown.exclude`), `ignore: version-update:semver-major`, split npm groups (`dev-tooling`, `app-runtime`, `test-stack`, `search-runtime`), `zizmorcore/zizmor-action` excluded, and actionable error output on mismatch; an unowned path fails; every tier-3 path has its own line | REQ-BLD-069, 070, 129 |
 | `bootstrap` job per OS before Node setup: with a wrong Node release it exits non-zero naming `.node-version`; with the right one it runs `npm ci` and the smoke test, and a failing smoke test makes it exit non-zero | REQ-BLD-071, 072 |
 | Unit over a generated repository holding a copy of the root `.gitignore`, with an empty global excludes file: `.DS_Store` and `._x` at the root, one directory down and three down, and `._x.ts` beside a source file, are each ignored by a `.gitignore` line; a `.DS_Store.md` and `x._y` are not | REQ-BLD-180 |
 | Unit over generated repositories: a tracked `.DS_Store` and a tracked `docs/._a.md` each fail, naming the path and `git rm --cached`; untracked ones and `x._y` pass; the repository itself passes | REQ-BLD-181 |

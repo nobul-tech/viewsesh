@@ -11,6 +11,7 @@ paths:
   - "apps/*/AGENTS.md"
   - "apps/*/CLAUDE.md"
   - "apps/*/vite.*.config.mts"
+  - "apps/*/forge.config.ts"
   - "apps/desktop/index.html"
   - "biome.jsonc"
   - "lefthook.yml"
@@ -36,8 +37,8 @@ tools. Check principles `P13`, `P14`, and `P18` plus decisions `D7141-058`,
 `070`, `094`, `095`, `103`, `156`, `D40ff-002`, `009`, `D717a-002`, `004`, and
 `012` to `016`.
 
-- `BLD-1` (`REQ-SEC-166`): Pin dependencies, tool binaries, and Actions by
-  exact version or full commit SHA (`REQ-SEC-152`, `REQ-BLD-130`, `131`),
+- `BLD-1` (`REQ-SEC-199`): Pin dependencies, tool binaries, and Actions by
+  exact version or full commit SHA (`REQ-SEC-152`, `REQ-BLD-194`, `131`),
   mapping every approved package and pin to its tool-evaluation record in
   `.github/tool-pins.json` (`REQ-BLD-132`).
 - `BLD-2` (`REQ-BLD-076`): Keep scripts in TypeScript executed by Node, using

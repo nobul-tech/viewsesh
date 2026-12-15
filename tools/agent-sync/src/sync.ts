@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateGateModes } from '../../agent-gates/src/review.ts';
 import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
+import { buildHarnessMatrix, checkHarnessMatrixColumns, HARNESS_MATRIX_PATH } from './harness-matrix.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 
@@ -505,11 +506,11 @@ function readOptionalProfileBody(root: string, profilePath: string, errors: stri
   return parsed.body.trim();
 }
 
-function generatedComment(source: string, req: string): string {
+export function generatedComment(source: string, req: string): string {
   return `<!-- Generated from ${source} (${req});\n     edit the source and run npm run agents:sync. -->`;
 }
 
-function toggleFence(line: string, fence: string | undefined): { next: string | undefined; isFence: boolean } {
+export function toggleFence(line: string, fence: string | undefined): { next: string | undefined; isFence: boolean } {
   const fm = /^\s*(`{3,}|~{3,})/.exec(line);
   if (fm === null) return { next: fence, isFence: false };
   const m = fm[1][0];
@@ -528,7 +529,7 @@ function mdTable(headers: string[], aligns: ('l' | 'r')[], rows: string[][]): st
   return [`| ${headers.join(' | ')} |`, `| ${aligns.map((a) => (a === 'r' ? '---:' : '---')).join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`)];
 }
 
-function wrapText(text: string, width = 80, firstPrefix = '', contPrefix = ''): string {
+export function wrapText(text: string, width = 80, firstPrefix = '', contPrefix = ''): string {
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return firstPrefix.trimEnd();
   const lines: string[] = [];
@@ -545,7 +546,7 @@ function wrapText(text: string, width = 80, firstPrefix = '', contPrefix = ''): 
 }
 
 const NON_SENTENCE_ABBREV = /(?:^|[\s(])(?:e\.g|i\.e|etc|vs|cf|approx|no|fig|eq|vol|rev|v\d+(?:\.\d+)*|[a-z])$/i;
-const escapeCell = (s: string): string => s.replace(/\s+/g, ' ').trim().replaceAll('|', '\\|');
+export const escapeCell = (s: string): string => s.replace(/\s+/g, ' ').trim().replaceAll('|', '\\|');
 const slugifyHeading = (s: string): string =>
   s
     .trim()
@@ -1643,6 +1644,9 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
   // 9. Antigravity hooks.json (REQ-HRN-286)
   expected.set('.agents/hooks.json', Buffer.from(generateAgyHooksJson(), 'utf8'));
 
+  const matrix = buildHarnessMatrix(root, errors);
+  if (matrix !== undefined) expected.set(HARNESS_MATRIX_PATH, Buffer.from(matrix, 'utf8'));
+
   // 10. .gitattributes verification (REQ-HRN-066)
   checkGitattributes(root, expected, errors);
 
@@ -1907,7 +1911,7 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
 
   for (const [rel, expectedBuf] of expected) {
     const full = absPath(root, rel);
-    const reqTag = reviewerSubagents.has(rel) ? 'REQ-HRN-006 REQ-HRN-283' : 'REQ-HRN-006';
+    const reqTag = rel === HARNESS_MATRIX_PATH ? 'REQ-HEN-007' : reviewerSubagents.has(rel) ? 'REQ-HRN-006 REQ-HRN-283' : 'REQ-HRN-006';
     if (!fs.existsSync(full)) {
       errors.push(`${reqTag} ${rel}: generated file is missing. Run npm run agents:sync to generate it.`);
       continue;
@@ -1926,6 +1930,7 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
     }
   }
 
+  checkHarnessMatrixColumns(root, errors);
   checkVersionEntries(root, errors);
   const alwaysLoaded = computeAlwaysLoadedStats(root, expected);
   checkAlwaysLoadedBudgets(alwaysLoaded, errors);
