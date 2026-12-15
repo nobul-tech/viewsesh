@@ -14,6 +14,9 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.48 (2026-12-14) updates P16 to include Codex as a supported development
+harness in v0.0 (D2882-001). The v1.47 entry moved to history.
+
 v1.47 (2026-12-14): P16 cites D65ce-075 (under the scope lock a bug becomes
 an issue, while missions still land their own passing PRs) and P2 D65ce-076
 to 079 (how the parsed output carries raw numbers and when an adapter's

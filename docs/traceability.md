@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 98 | 78 | 20 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 98 | 79 | 19 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 133 | 95 | 38 |
@@ -200,6 +200,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-221 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-222 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-226 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-HRN-001 | 0005 | `tools/agent-sync/test/guides.test.ts` |
 | REQ-HRN-005 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-006 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-007 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
@@ -968,7 +969,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-223 | 0009 |
 | REQ-EXP-224 | 0009 |
 | REQ-EXP-225 | 0009 |
-| REQ-HRN-001 | 0005 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
 | REQ-HRN-004 | 0005 |

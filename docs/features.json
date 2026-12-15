@@ -7,7 +7,8 @@
       "title": "Root and directory agent guides",
       "requirements": ["REQ-HRN-001", "REQ-HRN-002", "REQ-HRN-003", "REQ-HRN-004"],
       "status": "failing",
-      "tests": ["tools/agent-sync/test/guides.test.ts"]
+      "tests": ["tools/agent-sync/test/guides.test.ts"],
+      "note": "The root guide test checks REQ-HRN-001, an explicit direction to read the principles and the D2882-013 citation. It checks the file only. REQ-HRN-002 to 004 and live delivery need separate evidence."
     },
     {
       "id": "F-HRN-002",
@@ -189,7 +190,7 @@
       "title": "Root AGENTS.md links every file printed by session-context (RFC-0005)",
       "requirements": ["REQ-HRN-057"],
       "status": "failing",
-      "note": "Targeted for v0.0 (RFC-0005); awaits tools/agent-sync/test/guides.test.ts and linking docs/engineering/context-profiles.md from root AGENTS.md.",
+      "note": "Targeted for v0.0 (RFC-0005). The guide suite still needs a REQ-HRN-057 test and the root guide needs the docs/engineering/context-profiles.md link.",
       "tests": ["tools/agent-sync/test/guides.test.ts"]
     },
     {

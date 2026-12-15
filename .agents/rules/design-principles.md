@@ -17,8 +17,8 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.48 (2026-12-14) updates P16 to include Codex as a supported development
-harness in v0.0 (D2882-001). The v1.47 entry moved to history.
+v1.49 (2026-12-15, mission 2882-6) updates P8, P11, P14 and P16 for
+D2882-002 to 013. The v1.48 entry moved to history.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -85,9 +85,11 @@ A principle changes only through a new decision that supersedes its source.
   proved as its RFC tags it, so a stand-in or an example test of a
   `[property]` requirement leaves it failing, an `[environment]` requirement
   is proved only by a test where its code runs, and `npm run features:check`
-  proves it; an audit re-runs passing features whose code runs outside
-  `npm test`. The product's performance is judged on the commander's Mac,
-  where its targets are set and checked, while CI runs the functional tests
+  proves it. When a sibling mission owes proof for a Proposed RFC, a
+  `followed` verdict names that mission and the missing proof (D2882-008).
+  An audit re-runs passing features whose code runs outside `npm test`.
+  The commander's Mac is where product performance targets are set and
+  checked, while CI runs the functional tests
   on every platform and replaces fixed delays with event waits when they
   flake. The automated accessibility check described in the accessibility
   statement lands and passes before any v0.1 release (D7141-030, D7141-038,
@@ -114,8 +116,9 @@ A principle changes only through a new decision that supersedes its source.
   the project's one published contact address is `info@nobul.tech`,
   `jose@nobul.tech` is the commander's viewsesh address and may be logged,
   every other personal address stays out of tracked files, security settings
-  are on, and the history starts clean. Release builds leave Electron's crash
-  reporter unstarted and crash handling to the OS, and logs name paths by
+  are on, and the history starts clean. Remove private names from current
+  docs while preserving history (D2882-009). Release builds leave Electron's
+  crash reporter unstarted and crash handling to the OS. Logs name paths by
   plain SHA-256, documented as pseudonymous (D7141-010, D7141-014, D7141-022,
   D7141-055, D7141-066, D7141-067, D7141-075, D7141-077, D7141-130,
   D7141-134, D40ff-004; `AGENTS.md` hard rules).
@@ -175,8 +178,11 @@ A principle changes only through a new decision that supersedes its source.
   product's folder ingest ignore macOS `.DS_Store` and `._*` files (ingest
   logs each as skipped, unopened); every test suite runs with git variables
   stripped and a temporary `HOME`, and a leak check fails a run that writes
-  outside its temporary directories; PRs wait on fast Linux checks and local
-  `npm run check`, while macOS and Windows run post-merge or nightly.
+  outside its temporary directories. In v0.0, isolation covers unauthorized
+  creation, modification and deletion in the real repository's Git state,
+  including file contents and directory entries (D2882-007).
+  PRs wait on fast Linux checks and local `npm run check`, while macOS
+  and Windows run post-merge or nightly.
   `lefthook` `pre-push` and CI enforce `npm run check` rather than
   turn-end `Stop` hooks, and `session-context` flags missing or stale
   `node_modules` at session start (`npm ci`). Agents run unsandboxed for now;
@@ -187,11 +193,16 @@ A principle changes only through a new decision that supersedes its source.
   where required, while restrictions are enforced server-side and via
   token/identity RBAC. PR workflows stay read-only (`red-first` posts comments
   only with write access). CI trials the single `main`-scoped Anthropic OIDC
-  rule (session-driven code reviews; Plan B `HARNESS_EVAL_CI_ENABLED=false`
-  uses local `launchd`) and keeps keys and harness tokens out of CI secrets; a
-  limited Anthropic API review reads PR text and rules, never code, measured
-  per PR. Every harness artifact is evaluated on a schedule with actionable
-  outcomes, owner and deadline, and a gate moves from `observe` to `enforce`
+  rule (Plan B `HARNESS_EVAL_CI_ENABLED=false` uses local `launchd`) and
+  keeps keys and harness tokens out of CI secrets. Code review stays in
+  sessions. The planned advisory Anthropic API review uses Haiku 5.5 by
+  default, reads PR text and rules only and measures cost per PR.
+  Define API policy in a shared budget RFC and a harness-independent skill.
+  Adopt Anthropic's skill by reference. Providers enforce spending limits.
+  Use monthly estimates for planning, retain per-run controls and continue
+  independent work when funds run out. Every harness artifact is evaluated
+  on a schedule with actionable outcomes, owner and deadline.
+  A gate moves from `observe` to `enforce`
   by decision (`test-first` enforces); eval, gate, cost and oracle details
   live in [RFC-0014](rfcs/0014-harness-evaluation.md),
   `agents/rules/harness.md` and `agents/rules/build.md` (D7141-015,
@@ -201,7 +212,8 @@ A principle changes only through a new decision that supersedes its source.
   D717a-001, D717a-002, D717a-004, D717a-007, D717a-016, D717a-017, D717a-018,
   D717a-019, D65ce-012, D65ce-014, D65ce-015, D65ce-024, D65ce-029,
   D65ce-036, D65ce-037, D65ce-040, D65ce-043, D65ce-051, D65ce-055,
-  D65ce-065, D65ce-070, D65ce-071).
+  D65ce-065, D65ce-070, D65ce-071, D2882-003, D2882-004, D2882-005,
+  D2882-010, D2882-012).
 - **P15 Formats are verified on real harness output**: the commander's
   corpus, kept forever, from which local QA samples a handful of sessions
   at a time, and throwaway sessions recorded for test data (D7141-014,
@@ -226,24 +238,27 @@ A principle changes only through a new decision that supersedes its source.
   one- or two-sentence overview, in a checked format. Open work lives in one
   queue of GitHub issues with a milestone per target version, and the
   progress log, plans and handoffs cite each item by issue number with a
-  one- to three-sentence condensed form; while the scope is locked to the
-  missions in flight, new work and every bug found become issues, and each
-  mission still lands its own PR passing. This repository's
-  decisions and RFCs override aitools and superpowers artifacts.
+  one- to three-sentence condensed form. The scope lock and its rule to
+  file bugs instead of fixing them applied only to session 65ce. Verify that
+  the superseded RFC-0016 branch's work is preserved before deleting the
+  branch (D2882-006). Repository decisions and RFCs override aitools and
+  superpowers artifacts.
   In v0.0, harness artifacts, RFCs and docs treat Claude Code, Cursor (its
   agent CLI 2.x), Antigravity (App and `agy` CLI) and Codex as equal
   first-class development harnesses (or name a generic harness). Add others
-  when a maintainer uses them. Shared requirements stay in RFC-0005, 0014
-  and 0015. Each harness gets its own engineering RFC with its exact
-  evaluation launch, and a generated, checked matrix maps each artifact to
-  each harness (D7141-019,
+  when a maintainer uses them. Codex onboarding is the first demonstration
+  of the improved engineering process. Judge work on the evidence regardless
+  of author and test that swapping author labels leaves findings unchanged.
+  Shared requirements stay in RFC-0005, 0014 and 0015. Each harness gets
+  its own engineering RFC with its exact evaluation launch, and a generated,
+  checked matrix maps each artifact to each harness (D7141-019,
   D7141-048, D7141-073, D7141-074, D7141-092, D7141-140, D7141-151,
   D7141-157, D40ff-001, D40ff-005, D717a-003, D65ce-003, D65ce-007,
   D65ce-008, D65ce-009, D65ce-011, D65ce-013, D65ce-016, D65ce-025,
   D65ce-026, D65ce-028, D65ce-030, D65ce-031, D65ce-032, D65ce-033,
   D65ce-034, D65ce-035, D65ce-041, D65ce-045, D65ce-046, D65ce-047,
   D65ce-049, D65ce-052, D65ce-053, D65ce-054, D65ce-066, D65ce-072,
-  D65ce-075, D2882-001;
+  D65ce-075, D2882-001, D2882-002, D2882-011, D2882-013;
   [RFC-0005](rfcs/0005-agent-harness.md)).
 - **P17 Markdown is readable, concise and links instead of copying**;
   cosmetic fixes are made, never deferred, and an independent reviewer
