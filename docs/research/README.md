@@ -9,8 +9,8 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 [docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
 agents reading this repository.
 
-v1.32 (2026-12-15, mission 2882-53) records acceptance of the sources
-standard. See [history](#version-history).
+v1.33 (2026-12-15, mission 2882-93) indexes the Desktop guide and skill
+trials. See [history](#version-history).
 
 ## How to read a note
 
@@ -109,13 +109,17 @@ counts the "adopt now" verdicts the verifier lowered.
 | [65ce-22](65ce-22-attestation-leaks.md) | 65ce-22-attestation-leak-rca | 2026-12-13 | Where the seven unexplained files in the main checkout's `.git/agent-attestation/` came from (six manual `session-context` probes by agents, written into the common git directory every worktree shares, and one orphaned `check-on-stop` state file), their root causes (five whys, Swiss cheese layers), reproductions showing the probe leak still possible at `8a736cd` and the test leak closed, prevention proposals P1 to P5 with barrier analysis, the files' checked removal (RFI 65ce-14), and RFIs 65ce-22-1 and 65ce-22-2 | no independent verifier; the author matched each file's modification time to a transcript, reproduced the probe leak in a temporary repository and re-ran the agent-hooks and harness-eval tests in a throwaway clone; doc-reviewed | none | none yet; planned for [RFC-0005][rfc5] (reserved REQ-HRN-300 to 309), [RFC-0007][rfc7], [RFC-0015][rfc15] (reserved REQ-PRC-090 to 094) and RFC-0016, pending RFI 65ce-22-2 |
 | [2882-8](2882-8-codex-capabilities.md) | 2882-8-capability-research | 2026-12-15 | Codex CLI discovery, compaction and delegation with a synthetic provider, plus a Desktop message exchange | 2882-11 independently reproduced the nine CLI rows. | None | [Codex evaluation](../engineering/tool-evaluations/codex.md), [bootstrap plan](../plans/216-codex-bootstrap.md) |
 | [2882-38](2882-38-codex-rca.md) | 2882-38-rca | 2026-12-15 | Why native artifacts went unassigned in Codex onboarding | Reproduction in a detached checkout. | None | [Plan](../plans/216-codex-bootstrap.md), [Progress](../progress.md), [RFC-0023](../../rfcs/0023-harness-codex.md) |
-| [2882-39](2882-39-codex-native.md) | 2882-39-capabilities | 2026-12-15 | Codex CLI trust, hooks, role delivery and worktree differences on two builds | Controlled trials with both Git object formats. | None | [RFC-0023](../../rfcs/0023-harness-codex.md), [Tool evaluation](../engineering/tool-evaluations/codex.md) |
+| [2882-39](2882-39-codex-native.md) | 2882-39-capabilities | 2026-12-15 | Codex CLI trust, hooks, role delivery and worktree differences on two builds | Controlled trials with both Git object formats. | None | [RFC-0023](../../rfcs/0023-harness-codex.md), [Tool evaluation](../engineering/tool-evaluations/codex.md), [Plan](../plans/216-codex-bootstrap.md) |
 | [2882-41](2882-41-deployment.md) | 2882-41 | 2026-12-15 | Measured generated files and removed-file controls | Two CLI builds. | None | [Plan](../plans/216-codex-bootstrap.md), [Progress](../progress.md), [RFC-0023](../../rfcs/0023-harness-codex.md), [Tool evaluation](../engineering/tool-evaluations/codex.md), [Matrix](../engineering/harness-matrix.md) |
 | [2882-54](2882-54-behaviour.md) | 2882-54-live | 2026-12-15 | Signed-in guide and skill comparisons | Thirty CLI trials in fifteen pairs. | None | [Plan](../plans/216-codex-bootstrap.md), [RFC-0023](../../rfcs/0023-harness-codex.md) |
-| [2882-49](2882-49-codex-desktop.md) | 2882-49-desktop | 2026-12-15 | Desktop child context and CLI replication | Host and receiver checked separately. | None | [Matrix](../engineering/harness-matrix.md) |
+| [2882-49](2882-49-codex-desktop.md) | 2882-49-desktop | 2026-12-15 | Desktop child context and CLI replication | Host and receiver checked separately. | None | [Plan](../plans/216-codex-bootstrap.md) |
 | [2882-52](2882-52-capabilities-and-roles.md) | 2882-52-access | 2026-12-15 | Advisory roles, test conditions and revocation | Exploratory. No permission changes. | None | [Bootstrap plan](../plans/216-codex-bootstrap.md) |
+| [2882-90](2882-90-desktop-trials.md) | 2882-90-desktop-trials, 2882-93-desktop-evidence | 2026-12-15 | Desktop root guide effect and skill listing without a body receipt | 2882-93 checked all twelve summaries and both fixture changes. | None | [Matrix](../engineering/harness-matrix.md), [Codex definition](../../agents/harnesses/codex.json), [Plan](../plans/216-codex-bootstrap.md), [RFC-0023](../../rfcs/0023-harness-codex.md), [Progress](../progress.md) |
 
 ## Version history
+
+v1.32 (2026-12-15, mission 2882-53) records acceptance of the sources
+standard. See [history](#version-history).
 
 v1.31 (2026-12-15), session 2882, indexes the Codex root cause analysis
 and project trust experiments. See [history](#version-history).

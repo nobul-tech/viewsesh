@@ -21,6 +21,21 @@ For Codex changes, read `rfcs/0017-harness-engineering.md` and
 `rfcs/0023-harness-codex.md`. Keep CLI fixture observations,
 hosted trials and Desktop evidence separate in the harness matrix.
 
+At every level, start each new delegate's assignment and sidebar title
+with the mission number and descriptive name from its brief (D2882-028).
+For example, use `2882-93 — Desktop evidence and mission titles`. Where
+`task_name` accepts only a restricted identifier, join the session
+prefix, mission number and descriptive words with underscores, as in
+`2882_93_desktop_evidence_and_mission_titles`. Keep the role separate.
+Check the displayed title where possible and correct a mismatch using
+the harness title control. If that control or the display is unavailable,
+report the name supplied and what remains unverified. Keep the original
+mission identity when resuming work. Pass this rule to each delegate.
+
+Prioritize compaction hooks that preserve context fidelity across all
+supported harnesses (D2882-029). Check for missing instructions after
+compaction and reopen the required sources before resuming work.
+
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in
   `agents/` and sync `.claude/`, `.cursor/`, `.agents/` and `.codex/` with
   `npm run agents:sync`.

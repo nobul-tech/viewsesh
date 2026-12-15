@@ -7,6 +7,9 @@ Codex has development support under [D2882-001](../decisions.md). Its
 offline CLI probe and identifies the remaining live evidence. The
 transcript adapter has a separate v0.1 target under D7141-053.
 
+v1.3 (2026-12-15, mission 2882-93) records Desktop trial limits,
+mission naming and the compaction priority (D2882-028, D2882-029).
+
 v1.2 (2026-12-15, session 2882) records decision propagation, native
 delivery and acceptance after the [RCA](../research/2882-38-codex-rca.md).
 
@@ -25,11 +28,42 @@ proceed separately. Preserve all earlier branches until verified transfer.
 | D65ce-007, 008 and 028, D2882-025 | RFC-0005 REQ-HRN-283, shared skills, canonical prompts and profiles, Codex generator and command bindings | Remove each artifact in turn, check drift and repeat with the actual CLI. [Deployment evidence](../research/2882-41-deployment.md) records the effects and limits. |
 | D2882-026, RFI 2882-9 | RFC-0004 credential intent, RFC-0023 native policies, RFC-0015 REQ-PRC-120, tier 3 ownership and workflow triggers | Check ordinary and protected cases. Recheck the complete chain after any change to trust or permissions. |
 | D2882-027, RFI 2882-10 | Behavioural registry profile, REQ-HCD-019, RFC-0014 REQ-HRN-310 | Compare matched model trials. A synthetic response or an empty tier supplies no behavioural evidence. |
+| D2882-028 | P16, [harness rule](../../agents/rules/harness.md) and RFC-0023 | Match each new delegate's title to its brief. Verify the saved title and the sidebar display separately. |
 | D2882-007, 008 and 013 | Disposable projects, evidence by requirement and neutral review | Compare author-swapped verdicts. Record gaps and their owners even when a scoped change passes. |
 
 The [signed-in comparisons](../research/2882-54-behaviour.md) used
 marked guides and skills. The case carrying a reviewer prompt through
 a skill does not qualify the native reviewer. Verify that separately.
+
+The [Desktop trials](../research/2882-90-desktop-trials.md#paired-results)
+matched all six root guide expectations. The sample skill appeared only
+when installed, with zero body receipts in three attempts by typed name.
+Keep F-HCD-004 and F-HCD-017 failing under #216. Repeat with explicit
+skill selection, then check recovery and the remaining controls on the
+installed app before claiming qualification.
+
+For mission 2882-93, the parent checked the saved Desktop title with
+`read_thread`. It matched `2882-93 — Desktop evidence and mission titles`.
+The visible sidebar label remains unverified. This check gives no
+evidence about how Desktop chose earlier generic labels.
+
+### Compaction priority
+
+[Issue #334](https://github.com/nobul-tech/viewsesh/issues/334) tracks
+D2882-029's priority for hooks that preserve context fidelity across
+Claude Code, Cursor, Antigravity and Codex. The [Codex CLI study][compact] and
+[independent repeat][repeat] found that forced compaction lost an active
+skill body even though the low-usage control retained it. These synthetic
+CLI results leave Desktop recovery open.
+
+One proposed check compares the required instructions and active skills
+before and after compaction on each surface, with an uncompacted control.
+The decision sets the priority only. Hook design, proof and enforcement
+remain open. Until recovery is verified, reopen missing sources before
+continuing.
+
+[compact]: ../research/2882-39-codex-native.md#roles-recovery-and-provenance
+[repeat]: ../research/2882-49-codex-desktop.md#independent-cli-repeat
 
 ### Contributor setup
 

@@ -48,7 +48,7 @@
         "tools/harness-eval/test/codex-evidence.test.ts",
         "tools/harness-eval/test/codex-drift.test.ts"
       ],
-      "note": "CLI and Desktop need independent evidence for each lifecycle stage under #216."
+      "note": "The Desktop guide trials matched all six expected replies. The typed skill token gave no body receipt in three installed cases. CLI and Desktop still need independent qualification under #216."
     },
     {
       "id": "F-HEN-012",
