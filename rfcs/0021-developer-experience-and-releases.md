@@ -255,6 +255,11 @@ compares as text, so `rc11` would sort below `rc2` (S11).
 pre-major version a GitHub prerelease (S14). viewsesh stays `0.x` until its
 first stable release (RFC-0008 "Versions and changelog"), so the setting
 would hide every release from the update check (REQ-DEV-021).
+For a candidate, validate the explicit version before passing it to
+release-please as a one-run `release-as` override. The pinned base strategy
+parses this value directly (S28). The prerelease strategy alone can drop
+the suffix when the prerelease flag is off (S29). Keep the override out
+of the next general release.
 
 **The signing constraint.** Every build that updates needs a manifest signed
 on the maintainer's machine (RFC-0010 REQ-SEC-311, D7141-090), and a macOS
@@ -350,7 +355,8 @@ scheduled online check in v0.1. Both use the existing toolchain.
 | `CITATION.cff` keys | REQ-DOC-012 | `npm run check` | v0.1 |
 
 A legacy list in `tools/md-lint/` names every file that predates acceptance.
-REQ-DOC-001 to 007 and 009 skip listed files. REQ-DOC-011 applies to new
+REQ-DOC-001 to 006 skip listed files. REQ-DOC-007 covers every note.
+REQ-DOC-009 checks every tracked Markdown file. REQ-DOC-011 applies to new
 text, so existing spike names stay intact (D65ce-060).
 Research notes keep their form and take corrections only as `Erratum` and
 `Since` markers (`docs/AGENTS.md`). An RFC or record leaves the list in the
@@ -588,3 +594,7 @@ set the acceptance condition for 65ce-14-8 under D7141-071.
   `8a736cdb851d50f85131116272dd92e087df2e30a4990209e1401860038e9ec5`.
 - S27: `apps/desktop/package.json` and `apps/desktop/vite.main.config.mts`
   at commit `2b358c5922b6058089da2bf6043481ba13b5f9f14502f671dc27d08086adc60d`.
+- S28. Google, [release-please base strategy](https://github.com/googleapis/release-please/blob/v17.11.2/src/strategies/base.ts#L525-L530),
+  v17.11.2. Read the source text through the web on 2026-12-15.
+- S29. Google, [release-please prerelease strategy](https://github.com/googleapis/release-please/blob/v17.11.2/src/versioning-strategies/prerelease.ts#L226-L234),
+  v17.11.2. Read the source text through the web on 2026-12-15.

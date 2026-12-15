@@ -1132,7 +1132,7 @@ which run earlier, make test-first work the easy path for an agent
 | ID | Requirement (EARS) |
 | --- | --- |
 | REQ-BLD-140 | When the `package` job of `platforms.yml` builds an artifact, it shall embed the `test` flavour with updates off and retain the package only as a workflow artifact (RFC-0021 REQ-DEV-007). [example] [environment] |
-| REQ-BLD-141 | When the maintainer selects a release candidate, `ci:release` shall use release-please's prerelease versioning to produce a version ending in `-rc.N` and validate it under RFC-0021 REQ-DEV-023 before opening a release pull request or creating a tag. [example] [environment] |
+| REQ-BLD-141 | When the maintainer selects a release candidate, `ci:release` shall validate the explicit `X.Y.Z-rc.N` version under RFC-0021 REQ-DEV-023 before any write, then use a one-run `release-as` override to produce the candidate pull request and tag. [example] [environment] |
 
 ### Maintenance
 
@@ -2330,7 +2330,7 @@ sections 3 and 9.3; D7141-122; its
 
 [RFC-0021](0021-developer-experience-and-releases.md#release-channels)
 separates the version from the GitHub publication flags. A candidate uses
-release-please's prerelease versioning (REQ-BLD-141). Keep the root
+a validated `release-as` override (REQ-BLD-141). Keep the root
 `prerelease: true` setting out of the configuration below `1.0.0`
 (REQ-DEV-021). Both `ci:release` and Stage 1 enforce the pre-release forms
 and recovery steps in REQ-DEV-023. Stage 2 publishes `vX.Y.Z-rc.N` as a
@@ -3198,7 +3198,7 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit over `release:sign` local preflight (faked probes, never touching login keychain): invocation with `CI=true`, non-`darwin` platform, non-draft tag, missing tool, locked keychain, missing identity/profile (using only `security show-keychain-info`, `security find-identity -v -p codesigning`, `notarytool history`) or missing/unreadable Ed25519 key exits non-zero before downloading or modifying any draft asset and prints the exact missing prerequisite or setup step | REQ-BLD-126 |
 | Workflow check of `release.yml` Stage 2 and unit over Stage 2 gate script: fails closed when `github.ref !== refs/tags/<tag>`, `inputs.tag` is malformed or non-draft, or any non-macOS draft asset (or the unsigned macOS draft asset when `macosSigned: false`, or Stage 1's macOS build-record workflow artifact when `macosSigned: true`) fails `gh attestation verify` against Stage 1's attestation at `refs/tags/<tag>`; verifies Stage 1 keeps the build record off the draft release (REQ-BLD-084), Stage 2 never re-attests Stage 1 assets, passes `inputs.tag` via `env:` only, checks `signedBuild` against `.github/release-config.json`, runs macOS smoke (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run, updates/verifies release notes (REQ-BLD-066, 085, RFC-0010 REQ-UPD-018), and verifies REQ-UPD-017, REQ-SEC-315 and REQ-BLD-084 before `publish` | REQ-BLD-127 |
 | Environment test in `platforms.yml` reads the packaged identity and update mode and checks that only a workflow artifact was uploaded | REQ-BLD-140 |
-| Environment test runs `ci:release` with the pinned CLI in an isolated repository, checks the candidate version on the pull request and tag, and verifies an invalid suffix stops both writes | REQ-BLD-141 |
+| Run the pinned release tool in an isolated repository. Check `0.1.0-rc.1` on the candidate PR and `v0.1.0-rc.1` on its tag. Reject an invalid suffix before either write and verify the next general release omits the override. | REQ-BLD-141 |
 | Unit over generated release events and a generated model manifest: a `models-*` release that is not a prerelease, and one with an asset the manifest does not list, each fail the workflow before publishing; a prerelease whose assets are exactly the manifest's files publishes | REQ-BLD-103 |
 | The first release's hosted run, recorded in the validation report: every artifact exists per OS and architecture, publishing waited for the smoke jobs and the maintainer's approval | REQ-BLD-061, 062, 064 |
 | Unit over generated repositories and recorded GitHub API responses for `tools/repo-check` and `npm run repo:settings -- --check`: committed `.github/rulesets/*.json`, `release` protected-environment rules and absence of release-action deny entries in checked-in harness settings pass; a missing or drifted server-side ruleset, a missing or drifted `release`-environment reviewer rule, or a checked-in release-action deny entry in any supported harness settings file (Claude Code, Cursor, Antigravity or any harness added later) makes the check exit non-zero, name each missing, drifted or conflicting item and print the remediation action (`npm run repo:settings` or updating the environment, token or harness settings before publishing) | REQ-BLD-116 |
