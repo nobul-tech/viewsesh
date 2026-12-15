@@ -920,6 +920,14 @@ test('REQ-HEN-012 operational qualification requires per-surface deployment evid
   const original = { ...h, artifacts: cells, qualification: { cli: surface, desktop: structuredClone(surface) } };
   const dir = createFixtureRepo(t, { ...tree, [file]: harnessJson(original) });
   assertOk(runSync(dir, { check: false }), 'complete synthetic qualification');
+  const undeployed = structuredClone(original);
+  undeployed.artifacts.hooks.artifact = '.codex/hooks.json';
+  writeRel(dir, file, harnessJson(undeployed));
+  assertOk(runSync(dir, { check: false }), 'regeneration can precede deployment');
+  assertError(runSync(dir, { check: true }), 'missing deployed hooks', ['REQ-HEN-012'], ['codex', 'cli', 'desktop', 'hooks.artifact', /restore|agents:sync/i]);
+  writeRel(dir, file, harnessJson(original));
+  assertOk(runSync(dir, { check: false }), 'restore complete qualification');
+  assertOk(runSync(dir, { check: true }), 'deployed artifacts pass the check');
   const check = (field: string, edit: (value: typeof original) => void) => {
     const copy = structuredClone(original);
     edit(copy);
