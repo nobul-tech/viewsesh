@@ -101,7 +101,7 @@ function patch(...parts: string[]): string {
 }
 
 test('REQ-HCD-012 supplies principle text and repository reading paths at startup, after compaction and to children', (t) => {
-  const { invoke } = fixture(t);
+  const { invoke, cwd } = fixture(t);
   const child = context(invoke('SubagentStart', { agent_id: 'fixture-child', agent_type: 'code-reviewer', permission_mode: 'default' }));
   assert.match(child, /agents\/profiles\/code-reviewer\.md/);
   for (const text of [child, context(invoke('SessionStart', { source: 'startup' })), context(invoke('SessionStart', { source: 'compact' }))]) {
@@ -109,6 +109,12 @@ test('REQ-HCD-012 supplies principle text and repository reading paths at startu
     assert.match(text, /docs\/decisions\.md/);
     assert.match(text, /rfcs\/README\.md/);
     assert.match(text, /agents\/rules\//);
+  }
+  fs.unlinkSync(path.join(cwd, 'docs/design-principles.md'));
+  for (const event of ['SessionStart', 'SubagentStart']) {
+    const warning = invoke(event, { source: 'startup', agent_type: 'code-reviewer' }).systemMessage ?? '';
+    assert.match(warning, /context unavailable/i);
+    assert.match(warning, /read.*AGENTS\.md.*docs\/design-principles\.md/i);
   }
 });
 
@@ -189,7 +195,9 @@ test('REQ-HCD-016 formats each eligible change while preserving exclusions and f
   const ugly = 'export const   value=1\n';
   for (const file of files) write(file, ugly);
   const changes = patch(...files.flatMap((file) => ['*** Add File: ' + file, '+' + ugly.trim()]));
-  post(changes, 'Failed to apply patch', 1);
+  const unsuccessful = post(changes, 'Failed to apply patch', 1);
+  assert.match(unsuccessful.systemMessage ?? '', /patch.*unconfirmed/i);
+  assert.match(unsuccessful.systemMessage ?? '', /check.*retry.*format/i);
   for (const file of files) assert.equal(read(file), ugly);
   post(changes, 'Success. Updated the following files:\n' + files.map((file) => 'A ' + file).join('\n'), 0);
   for (const file of ['one.ts', 'two.ts']) assert.equal(read(file), 'export const value = 1;\n');
@@ -222,6 +230,10 @@ test('REQ-HCD-012 routes quoted shell read paths to the relevant area and nested
   const unrelated = pre('Bash', 'cat other.txt');
   allowed(unrelated);
   assert.doesNotMatch(JSON.stringify(unrelated), /Shell (?:area|directory) marker/);
+  write('agents/rules/notes.md', sentinel);
+  const warning = pre('Bash', 'cat "notes/deep/read me.txt"').systemMessage ?? '';
+  assert.match(warning, /area guidance unavailable/i);
+  assert.match(warning, /check.*agents\/rules\/.*AGENTS\.md/i);
 });
 
 test('REQ-HCD-012 REQ-HCD-016 warns on external guidance and format targets without changing their files', (t) => {
