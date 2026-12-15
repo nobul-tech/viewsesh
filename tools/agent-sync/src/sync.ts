@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateGateModes } from '../../agent-gates/src/review.ts';
 import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
-import { CODEX_AGENTS, CODEX_HOOKS, checkCodexPaths, codexHooks, codexReviewer } from './codex.ts';
+import { CODEX_AGENTS, CODEX_HOOKS, CODEX_POLICY, checkCodexPaths, codexBindings, codexReviewer } from './codex.ts';
 import { buildHarnessMatrix, checkHarnessMatrixColumns, HARNESS_MATRIX_PATH } from './harness-matrix.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -1579,7 +1579,7 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
   validateAndGenerateProfiles(root, fullMode, parsedRules, indexedRfcs, expected, errors);
 
   // 8. Subagents from agents/prompts/ (REQ-HRN-005, 015, 041, 271, 281, 283, REQ-HCD-010)
-  const codex = codexHooks(root, errors);
+  const codex = codexBindings(root, errors);
   for (const spec of SUBAGENTS) {
     const promptFull = absPath(root, spec.sourcePrompt);
     if (!fs.existsSync(promptFull)) {
@@ -1649,10 +1649,11 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
     }
   }
 
-  // 9. Hook bindings (REQ-HRN-286, REQ-HCD-011)
+  // 9. Hook bindings and command restrictions (REQ-HRN-286, REQ-HCD-011)
   expected.set('.agents/hooks.json', Buffer.from(generateAgyHooksJson(), 'utf8'));
   if (codex !== undefined) {
-    expected.set(CODEX_HOOKS, codex);
+    expected.set(CODEX_HOOKS, codex.hooks);
+    expected.set(CODEX_POLICY, codex.policy);
     checkCodexPaths(root, expected, errors, listFilesRecursive);
   }
 
