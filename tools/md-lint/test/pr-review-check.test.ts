@@ -403,6 +403,30 @@ test('REQ-PRC-026 exempts allow-listed bots from compliance review and fails lou
   assert.throws(() => checkPrComplianceReview(badInput), /invalid JSON/i);
 });
 
+function reviewCli(dir: string, parent: NodeJS.ProcessEnv) {
+  return (args: string[], env = parent) => spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, ...args], { encoding: 'utf8', env });
+}
+
+test('REQ-BLD-055 REQ-HRN-278 REQ-PRC-026 local review fixtures are independent of the parent PR author', (t) => {
+  const dir = makeTempTree(t, {
+    '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
+    'body.md': '## Summary\nSynthetic local review.\n',
+    'bot.json': JSON.stringify({ pull_request: { user: { login: 'dependabot[bot]' } } }),
+    'human.json': JSON.stringify({ pull_request: { user: { login: 'synthetic-human' } } }),
+  });
+  for (const event of ['human.json', 'bot.json']) {
+    const parent = { ...process.env, GITHUB_EVENT_PATH: path.join(dir, event) };
+    const runCli = reviewCli(dir, parent);
+    const files = ['--files', 'agents/risk-tiers.json'];
+    const local = runCli(['--body-file', path.join(dir, 'body.md'), ...files]);
+    assert.equal(local.status, 1, `local body under ${event}: ${local.stdout}${local.stderr}`);
+    assert.match(local.stderr, /compliance-verifier\.md/);
+    assert.equal(runCli(['--event', path.join(dir, 'bot.json'), ...files]).status, 0);
+    assert.equal(runCli(['--event', path.join(dir, 'human.json'), ...files]).status, 1);
+    assert.equal(parent.GITHUB_EVENT_PATH, path.join(dir, event));
+  }
+});
+
 test('REQ-HRN-278 REQ-PRC-026 CLI runs doc and compliance checks by default, supports mode flags, and honors PR author over GITHUB_ACTOR', (t) => {
   const dir = makeTempTree(t, {
     '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE,
@@ -412,7 +436,7 @@ test('REQ-HRN-278 REQ-PRC-026 CLI runs doc and compliance checks by default, sup
     'bot-event.json': JSON.stringify({ pull_request: { user: { login: 'dependabot[bot]' }, body: 'Bump deps.' } }),
     'human-event.json': JSON.stringify({ pull_request: { user: { login: 'nobul-jose' }, body: 'Update settings.' } }),
   });
-  const runCli = (args: string[], env = process.env) => spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, ...args], { encoding: 'utf8', env });
+  const runCli = reviewCli(dir, process.env);
 
   const missingComp = runCli(['--body-file', path.join(dir, 'doc-only.md'), '--files', 'rfcs/0015-agentic-development.md']);
   assert.equal(missingComp.status, 1);
