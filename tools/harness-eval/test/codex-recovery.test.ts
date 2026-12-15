@@ -214,7 +214,15 @@ function checkout(t: TestContext) {
   git('-C', origin, '-c', 'user.name=Fixture', '-c', 'user.email=info@nobul.tech', 'commit', '-q', '-m', 'replay');
   git('clone', '-q', '--no-local', origin, repo);
   const commit = git('-C', repo, 'rev-parse', 'HEAD');
-  env.PATH = git('--exec-path');
+  if (process.platform === 'win32') {
+    // Git for Windows sets its DLL and helper search paths in the git.exe
+    // launcher. The libexec directory alone may lack that launcher.
+    const launcher = env.PATH.split(path.delimiter).find((dir) => path.isAbsolute(dir) && fs.existsSync(path.join(dir, 'git.exe')));
+    assert.ok(launcher, 'Git for Windows must be on PATH');
+    env.PATH = env.SystemRoot ? [launcher, path.join(env.SystemRoot, 'System32')].join(path.delimiter) : launcher;
+  } else {
+    env.PATH = git('--exec-path');
+  }
   const dir = stateDir(repo);
   return { home, env, repo, commit, argv, output, dir, file: path.join(dir, 'codex-synthetic.json') };
 }
