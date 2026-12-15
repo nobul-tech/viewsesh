@@ -117,6 +117,7 @@ const CONTRACT_SCRIPTS: ReadonlySet<string> = new Set([
   'test',
   'test:unit',
   'test:e2e',
+  'test:git-preservation',
   'smoke',
   'test:corpus',
   'lint',

@@ -55,7 +55,8 @@ async function run(suite: string): Promise<void> {
 
 const [suite, ...extra] = process.argv.slice(2);
 if ((suite !== 'test' && suite !== 'test:unit') || extra.length > 0) {
-  console.error('REQ-BLD-219: run npm run test:protected -- test:unit or npm run test:protected -- test.');
+  const reason = extra.length > 0 ? 'Unexpected arguments' : 'Missing or invalid suite';
+  console.error(`REQ-BLD-219: ${reason}. Use npm run test:protected -- test:unit or npm run test:protected -- test.`);
   process.exitCode = 2;
 } else {
   try {
