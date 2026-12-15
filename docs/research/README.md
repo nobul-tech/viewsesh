@@ -114,7 +114,7 @@ counts the "adopt now" verdicts the verifier lowered.
 | [2882-54](2882-54-behaviour.md) | 2882-54-live | 2026-12-15 | Signed-in guide and skill comparisons | Thirty CLI trials in fifteen pairs. | None | [Plan](../plans/216-codex-bootstrap.md), [RFC-0023](../../rfcs/0023-harness-codex.md) |
 | [2882-49](2882-49-codex-desktop.md) | 2882-49-desktop | 2026-12-15 | Desktop child context and CLI replication | Host and receiver checked separately. | None | [Plan](../plans/216-codex-bootstrap.md) |
 | [2882-52](2882-52-capabilities-and-roles.md) | 2882-52-access | 2026-12-15 | Advisory roles, test conditions and revocation | Exploratory. No permission changes. | None | [Bootstrap plan](../plans/216-codex-bootstrap.md) |
-| [2882-90](2882-90-desktop-trials.md) | 2882-90-desktop-trials, 2882-93-desktop-evidence | 2026-12-15 | Desktop root guide effect and skill listing without a body receipt | 2882-93 checked all twelve summaries and both fixture changes. | None | [Matrix](../engineering/harness-matrix.md), [Codex definition](../../agents/harnesses/codex.json), [Plan](../plans/216-codex-bootstrap.md), [RFC-0023](../../rfcs/0023-harness-codex.md) |
+| [2882-90](2882-90-desktop-trials.md) | 2882-90-desktop-trials, 2882-93-desktop-evidence | 2026-12-15 | Desktop root guide effect and skill listing without a body receipt | 2882-93 checked all twelve summaries and both fixture changes. | None | [Matrix](../engineering/harness-matrix.md), [Codex definition](../../agents/harnesses/codex.json), [Plan](../plans/216-codex-bootstrap.md), [RFC-0023](../../rfcs/0023-harness-codex.md), [Progress](../progress.md) |
 
 ## Version history
 

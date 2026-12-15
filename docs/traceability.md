@@ -14,10 +14,10 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 98 | 79 | 19 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 100 | 81 | 19 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 135 | 95 | 40 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 144 | 104 | 40 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
 | [0010](../rfcs/0010-updates.md) | Updates | Accepted | 36 | 33 | 3 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
@@ -49,8 +49,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-016 | 0008 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
 | REQ-BLD-017 | 0008 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
 | REQ-BLD-018 | 0008 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
-| REQ-BLD-019 | 0008 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
-| REQ-BLD-020 | 0008 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
+| REQ-BLD-019 | 0008 | `tools/repo-check/test/cold-home.test.ts`, `tools/repo-check/test/typecheck-lint-format.test.ts` |
+| REQ-BLD-020 | 0008 | `tools/repo-check/test/cold-home.test.ts`, `tools/repo-check/test/typecheck-lint-format.test.ts` |
 | REQ-BLD-021 | 0008 | `tools/repo-check/test/typecheck-lint-format.test.ts` |
 | REQ-BLD-023 | 0008 | `apps/desktop/test/forge-config.test.ts` |
 | REQ-BLD-024 | 0008 | `tools/build-info/test/build-info.test.ts` |
@@ -120,7 +120,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-181 | 0008 | `tools/repo-check/test/macos-metadata.test.ts` |
 | REQ-BLD-182 | 0008 | `tools/repo-check/test/integration/npm-pack-metadata.test.ts` |
 | REQ-BLD-183 | 0008 | `fixtures/synthetic/generators/test/macos-metadata.test.ts` |
-| REQ-BLD-184 | 0008 | `tools/agent-sync/test/harness-matrix.test.ts`, `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/macos-metadata.test.ts`, `tools/trace/test/macos-metadata.test.ts` |
+| REQ-BLD-184 | 0008 | `tools/agent-sync/test/harness-matrix.test.ts`, `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/leak-check.test.ts`, `tools/repo-check/test/macos-metadata.test.ts`, `tools/trace/test/macos-metadata.test.ts` |
 | REQ-BLD-185 | 0008 | `tools/repo-check/test/integration/macos-metadata-commands.test.ts` |
 | REQ-BLD-190 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-191 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |
@@ -129,6 +129,15 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-194 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-200 | 0008 | `tools/features/test/features-check.test.ts`, `tools/trace/test/trace.test.ts` |
 | REQ-BLD-201 | 0008 | `tools/features/test/features-check.test.ts` |
+| REQ-BLD-210 | 0008 | `tools/repo-check/test/test-isolation.test.ts` |
+| REQ-BLD-211 | 0008 | `tools/repo-check/test/test-isolation.test.ts` |
+| REQ-BLD-212 | 0008 | `tools/repo-check/test/test-isolation.test.ts` |
+| REQ-BLD-213 | 0008 | `tools/repo-check/test/test-isolation.test.ts` |
+| REQ-BLD-214 | 0008 | `tools/repo-check/test/leak-check.test.ts` |
+| REQ-BLD-215 | 0008 | `tools/repo-check/test/leak-check.test.ts` |
+| REQ-BLD-216 | 0008 | `tools/repo-check/test/cold-home.test.ts`, `tools/repo-check/test/leak-check.test.ts` |
+| REQ-BLD-217 | 0008 | `tools/repo-check/test/leak-check.test.ts` |
+| REQ-BLD-218 | 0008 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-004 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-005 | 0001 | `packages/cli/test/cli.test.ts` |
@@ -354,6 +363,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-290 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-291 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
 | REQ-HRN-292 | 0005 | `tools/agent-hooks/test/session-context.test.ts` |
+| REQ-HRN-306 | 0005 | `tools/repo-check/test/leak-check.test.ts` |
+| REQ-HRN-307 | 0005 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-HRN-310 | 0014 | `tools/harness-eval/test/codex-evidence.test.ts` |
 | REQ-ING-001 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts` |
 | REQ-ING-002 | 0003 | `packages/core/test/antigravity-adapter.test.ts`, `packages/core/test/claude-code-adapter.test.ts`, `packages/core/test/codex-adapter.test.ts`, `packages/core/test/cursor-cli-adapter.test.ts`, `packages/core/test/router.test.ts` |

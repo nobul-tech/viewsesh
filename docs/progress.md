@@ -33,11 +33,22 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     [matrix](engineering/harness-matrix.md) and
     [deployment check](research/2882-41-deployment.md) separate
     CLI evidence from open Desktop proof.
-  - Accepted [RFC-0021](../rfcs/0021-developer-experience-and-releases.md)
-    v1.1 under D65ce-063 after independent compliance review. Updated
+  - [#332](https://github.com/nobul-tech/viewsesh/pull/332) (`f8e85e2b`)
+    accepted [RFC-0021](../rfcs/0021-developer-experience-and-releases.md)
+    v1.1 under D65ce-063 after independent compliance review and updated
     the companion specifications for development builds, releases
     and source citations. The six feature groups still need proof.
+  - [#333](https://github.com/nobul-tech/viewsesh/pull/333) (`32ea3650`)
+    recovered the test isolation and leak checks from 65ce-31 at
+    `f1a5bbd`. Both formatting and lint now use temporary homes to
+    keep first-run Biome cache writes out of the user profile.
+  - Recorded D2882-028 on matching mission titles and D2882-029 on
+    compaction fidelity. The [Desktop trials](research/2882-90-desktop-trials.md)
+    distinguish guide delivery, skill discovery and body receipt.
 - **Next:**
+  - [#334](https://github.com/nobul-tech/viewsesh/issues/334) prioritizes
+    preserving decisions, open questions and mission state through
+    compaction in all supported harnesses.
   - [#174](https://github.com/nobul-tech/viewsesh/issues/174) tracks the
     v0.0 source, quotation, research index and offline link checks.
     [#225](https://github.com/nobul-tech/viewsesh/issues/225) tracks the
@@ -55,9 +66,11 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - [#201](https://github.com/nobul-tech/viewsesh/issues/201) (v0.1):
     reconcile the shared harness template, individual RFCs and generated
     matrix with the current decisions before the remaining design review.
-  - [#300](https://github.com/nobul-tech/viewsesh/issues/300): specify
-    and enforce Git state preservation in v0.0 under D2882-007. The
-    broader issue also tracks home-directory changes.
+  - [#329](https://github.com/nobul-tech/viewsesh/issues/329) (v0.0):
+    specify and enforce Git state preservation under D2882-007, including
+    the `red-first` and `test-integrity` jobs.
+  - [#300](https://github.com/nobul-tech/viewsesh/issues/300) (v0.1):
+    check for changes to existing home files.
 - **Blocked:** None.
 
 ## 2026-12-13 to 2026-12-14: session 00401494 (session commander 65ce)

@@ -48,7 +48,7 @@
         "tools/harness-eval/test/codex-evidence.test.ts",
         "tools/harness-eval/test/codex-drift.test.ts"
       ],
-      "note": "CLI and Desktop need independent evidence for each lifecycle stage under #216."
+      "note": "The Desktop guide trials matched all six expected replies. The typed skill token gave no body receipt in three installed cases. CLI and Desktop still need independent qualification under #216."
     },
     {
       "id": "F-HEN-012",
@@ -612,7 +612,7 @@
       "title": "TypeScript, lint and format: strict base configuration, typecheck of Node-runnable syntax, lint, format check, a test per requirement-enforcing lint rule (RFC-0008)",
       "requirements": ["REQ-BLD-016", "REQ-BLD-017", "REQ-BLD-018", "REQ-BLD-019", "REQ-BLD-020", "REQ-BLD-021"],
       "status": "passing",
-      "tests": ["tools/repo-check/test/typecheck-lint-format.test.ts"]
+      "tests": ["tools/repo-check/test/typecheck-lint-format.test.ts", "tools/repo-check/test/cold-home.test.ts"]
     },
     {
       "id": "F-BLD-022",
@@ -899,6 +899,26 @@
       "status": "passing",
       "note": "RFC-0008 v1.27 (D65ce-018): the gate (including packuments recorded from registry.npmjs.org), check:pins and the packager's Vite entries pass all three listed suites. REQ-BLD-192 ([environment], D65ce-036) is in F-BLD-022 until the packaged-app test of issue #290 lands; npm run make on macOS arm64 read back the configured fuses (electron-forge.md, \"D65ce-018 install\").",
       "tests": ["tools/ci/test/dependency-gate.test.ts", "tools/repo-check/test/tool-pins.test.ts", "apps/desktop/test/forge-config.test.ts"]
+    },
+    {
+      "id": "F-BLD-210",
+      "title": "Every test process runs with no GIT_* variables and a temporary HOME, and npm run check ends with a leak check of the working tree, the common git directory and the real HOME (RFC-0008, RFC-0005 REQ-HRN-306, 307; D65ce-043, D65ce-051)",
+      "requirements": [
+        "REQ-BLD-210",
+        "REQ-BLD-211",
+        "REQ-BLD-212",
+        "REQ-BLD-213",
+        "REQ-BLD-214",
+        "REQ-BLD-215",
+        "REQ-BLD-216",
+        "REQ-BLD-217",
+        "REQ-BLD-218",
+        "REQ-HRN-306",
+        "REQ-HRN-307"
+      ],
+      "status": "failing",
+      "note": "REQ-BLD-213 still needs the real pre-push environment proof (#276). Tests cover #288's metadata exclusion and #301's XDG, LOCALAPPDATA and Git error cases. The additions check leaves preservation of existing Git state to #329.",
+      "tests": ["tools/repo-check/test/test-isolation.test.ts", "tools/repo-check/test/leak-check.test.ts", "tools/repo-check/test/cold-home.test.ts"]
     },
     {
       "id": "F-UI-001",

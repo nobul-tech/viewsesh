@@ -90,7 +90,8 @@ test('REQ-BLD-185 markdownlint with the repository configuration reads no plante
 function scriptGlobs(name: string): string[] {
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
   const script = manifest.scripts[name];
-  assert.ok(script?.startsWith('node --test '), `the ${name} script runs node --test: ${script}`);
+  // The test scripts load the test-isolation module before --test (REQ-BLD-210).
+  assert.match(script ?? '', /^node (?:--import \.\/tools\/repo-check\/src\/test-isolation\.ts )?--test /, `the ${name} script runs node --test: ${script}`);
   return [...script.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 }
 

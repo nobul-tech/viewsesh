@@ -131,6 +131,8 @@ test('REQ-BLD-032 the root test script runs exactly the unit, integration and co
   const tree: Tree = {
     'package.json': json({ name: '@viewsesh/repo', private: true, type: 'module', workspaces: [...WORKSPACE_GLOBS] }),
     'tools/a/package.json': manifest('tools/a'),
+    // The root test script loads the test-isolation module by its relative path (REQ-BLD-210).
+    'tools/repo-check/src/test-isolation.ts': fs.readFileSync(path.join(REPO_ROOT, 'tools', 'repo-check', 'src', 'test-isolation.ts'), 'utf8'),
   };
   for (const [owner, testDir] of [
     ['tools', 'tools/a/test'],

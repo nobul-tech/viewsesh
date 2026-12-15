@@ -140,10 +140,10 @@ viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.19 | Size: 191199 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.20 | Size: 194536 chars |
 Open questions: 11
 
-Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 250 to 292
+Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 250 to 292, 306 to 307
 
 Links out: 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014, 0015, 0016,
 0023 | Linked by: 0004, 0007, 0008, 0014, 0015, 0016, 0023
@@ -222,10 +222,11 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.28 | Size: 309845 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.29 | Size: 327706 chars |
 Open questions: 11
 
-Requirements: REQ-BLD-001 to 104, 110 to 141, 180 to 185, 190 to 194, 200 to 203
+Requirements: REQ-BLD-001 to 104, 110 to 141, 180 to 185, 190 to 194, 200 to
+203, 210 to 218
 
 Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014, 0016,
 0021 | Linked by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015,
@@ -552,7 +553,7 @@ to `049` of RFC-0000's `DOC` area.
 
 ## RFC-0023: Codex harness
 
-Status: Proposed | Version: v1.1 | Size: 23862 chars | Open questions: none
+Status: Proposed | Version: v1.2 | Size: 25049 chars | Open questions: none
 
 Requirements: REQ-HCD-001 to 019
 
