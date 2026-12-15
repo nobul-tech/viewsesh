@@ -14,11 +14,11 @@
       "delivery": "Root to launch directory, then explicit guide reads",
       "probe": "REQ-HCD-018",
       "enforcement": "advises",
-      "gap": "Nested guides and truncated tails can be absent.",
-      "compensatingControl": "Check both ends of the chain and open missing guides.",
-      "failure": "Withhold qualification. Check both ends of the chain and open missing guides.",
+      "gap": "Nested guides and truncated tails can be absent",
+      "compensatingControl": "Check both ends of the chain and open missing guides",
+      "failure": "Withhold qualification. Check both ends of the chain and open missing guides",
       "target": "v0.0 (#216)",
-      "retest": "Launch at root and below an override in both worktrees.",
+      "retest": "Launch at root and below an override in both worktrees",
       "verifiedVersion": "0.178.0-alpha.5"
     },
     "principles": {
@@ -28,12 +28,13 @@
       "test": "tools/agent-hooks/test/codex.test.ts",
       "delivery": "SessionStart and SubagentStart context",
       "probe": "REQ-HCD-018",
-      "enforcement": "absent",
-      "gap": "The literal import alone leaves principles unread.",
-      "compensatingControl": "Read the canonical principles in full.",
-      "failure": "Withhold qualification. Read the canonical principles in full.",
+      "enforcement": "advises",
+      "gap": "The literal import alone leaves principles unread",
+      "compensatingControl": "Read the canonical principles in full",
+      "failure": "Withhold qualification. Read the canonical principles in full",
       "target": "v0.0 (#216)",
-      "retest": "Compare context with and without reviewed hooks after compaction."
+      "retest": "Compare context with and without reviewed hooks after compaction",
+      "verifiedVersion": "0.178.0-alpha.5"
     },
     "area-rules": {
       "source": "agents/rules/harness.md",
@@ -42,12 +43,13 @@
       "test": "tools/agent-hooks/test/codex.test.ts",
       "delivery": "Match canonical paths on recognized hook events",
       "probe": "REQ-HCD-018",
-      "enforcement": "absent",
-      "gap": "Opaque commands and unobserved tools may omit area instructions.",
-      "compensatingControl": "Read the applicable path rules and directory guides.",
-      "failure": "Withhold qualification. Read the applicable path rules and directory guides.",
+      "enforcement": "advises",
+      "gap": "Opaque commands and unobserved tools may omit area instructions",
+      "compensatingControl": "Read the applicable path rules and directory guides",
+      "failure": "Withhold qualification. Read the applicable path rules and directory guides",
       "target": "v0.0 (#216)",
-      "retest": "Compare matching and unrelated paths and a nested guide."
+      "retest": "Compare matching and unrelated paths and a nested guide",
+      "verifiedVersion": "0.178.0-alpha.5"
     },
     "hooks": {
       "source": "agents/codex.json",
@@ -56,12 +58,13 @@
       "test": "tools/agent-sync/test/codex-native.test.ts",
       "delivery": "Reviewed project command hooks",
       "probe": "REQ-HCD-018",
-      "enforcement": "absent",
-      "gap": "Trust changes or main and linked checkout differences can suppress effects.",
-      "compensatingControl": "Inspect both trees and require Git checks and CI.",
-      "failure": "Withhold qualification. Inspect both trees and require Git checks and CI.",
+      "enforcement": "blocks",
+      "gap": "A protected shell read was refused after approval. Patch effects and formatter execution still need deployment proof",
+      "compensatingControl": "Inspect both trees and require Git checks and CI",
+      "failure": "Withhold qualification. Inspect both trees and require Git checks and CI",
       "target": "v0.0 (#216)",
-      "retest": "Verify a tool decision before and after changing the declaration."
+      "retest": "Verify a tool decision before and after changing the declaration",
+      "verifiedVersion": "0.178.0-alpha.5"
     },
     "subagents": {
       "source": "agents/prompts/code-reviewer.md",
@@ -70,12 +73,13 @@
       "test": "tools/agent-sync/test/codex-native.test.ts",
       "delivery": "Named role with generated developer instructions",
       "probe": "REQ-HCD-018",
-      "enforcement": "absent",
-      "gap": "A generic child result cannot establish selection of the requested reviewer.",
-      "compensatingControl": "Check role, revision, receiver and independent handback.",
-      "failure": "Withhold qualification. Check role, revision, receiver and independent handback.",
+      "enforcement": "advises",
+      "gap": "A generic child result cannot establish selection of the requested reviewer",
+      "compensatingControl": "Check role, revision, receiver and independent handback",
+      "failure": "Withhold qualification. Check role, revision, receiver and independent handback",
       "target": "v0.0 (#216)",
-      "retest": "Compare child requests with and without the role."
+      "retest": "Compare child requests with and without the role",
+      "verifiedVersion": "0.178.0-alpha.5"
     },
     "skills": {
       "source": "agents/skills/verify/SKILL.md",
@@ -85,11 +89,11 @@
       "delivery": "Discover shared skills and activate by name",
       "probe": "REQ-HCD-018",
       "enforcement": "advises",
-      "gap": "Skill bodies can disappear after compaction or delegation.",
-      "compensatingControl": "Reopen each required skill and confirm receipt.",
-      "failure": "Withhold qualification. Reopen each required skill and confirm receipt.",
+      "gap": "Skill bodies can disappear after compaction or delegation",
+      "compensatingControl": "Reopen each required skill and confirm receipt",
+      "failure": "Withhold qualification. Reopen each required skill and confirm receipt",
       "target": "v0.0 (#216)",
-      "retest": "Activate, compact and repeat in a fresh child.",
+      "retest": "Activate, compact and repeat in a fresh child",
       "verifiedVersion": "0.178.0-alpha.5"
     },
     "saved-prompts": {
@@ -99,12 +103,13 @@
       "test": "tools/agent-sync/test/codex-native.test.ts",
       "delivery": "Render the saved verifier prompt in its native role",
       "probe": "REQ-HCD-018",
-      "enforcement": "absent",
-      "gap": "A role description can appear without a completed verification.",
-      "compensatingControl": "Supply the base prompt and verify the verdict against the revision.",
-      "failure": "Withhold qualification. Supply the base prompt and verify the verdict against the revision.",
+      "enforcement": "advises",
+      "gap": "A role description can appear without a completed verification",
+      "compensatingControl": "Supply the base prompt and verify the verdict against the revision",
+      "failure": "Withhold qualification. Supply the base prompt and verify the verdict against the revision",
       "target": "v0.0 (#216)",
-      "retest": "Compare child instruction markers with the role removed."
+      "retest": "Compare child instruction markers with the role removed",
+      "verifiedVersion": "0.178.0-alpha.5"
     },
     "context-profiles": {
       "source": "agents/profiles/doc-reviewer.md",
@@ -113,26 +118,28 @@
       "test": "tools/agent-sync/test/codex-native.test.ts",
       "delivery": "Append each matching reviewer profile to its prompt",
       "probe": "REQ-HCD-018",
-      "enforcement": "absent",
-      "gap": "The profile can arrive while required source bodies are absent.",
-      "compensatingControl": "Reconcile the actual reads with the assigned profile and budget.",
-      "failure": "Withhold qualification. Reconcile the actual reads with the assigned profile and budget.",
+      "enforcement": "advises",
+      "gap": "The profile can arrive while required source bodies are absent",
+      "compensatingControl": "Reconcile the actual reads with the assigned profile and budget",
+      "failure": "Withhold qualification. Reconcile the actual reads with the assigned profile and budget",
       "target": "v0.0 (#216)",
-      "retest": "Check prompt and profile separately after a child launch."
+      "retest": "Check prompt and profile separately after a child launch",
+      "verifiedVersion": "0.178.0-alpha.5"
     },
     "permissions": {
-      "source": "tools/agent-hooks/src/credential-guard.ts",
-      "artifact": ".codex/hooks.json",
-      "requirement": "REQ-HCD-015",
-      "test": "tools/agent-hooks/test/codex.test.ts",
-      "delivery": "PreToolUse routes recognized requests to the credential guard",
+      "source": "agents/codex.json",
+      "artifact": ".codex/rules/viewsesh.rules",
+      "requirement": "REQ-HCD-011",
+      "test": "tools/agent-sync/test/codex-policy.test.ts",
+      "delivery": "Four direct credential read prefixes plus the approved pre-tool adapter",
       "probe": "REQ-HCD-018",
-      "enforcement": "absent",
-      "gap": "Missing trust or tool coverage leaves controls unproved.",
-      "compensatingControl": "Keep credentials out of probes and refuse dependent operations pending review.",
-      "failure": "Withhold qualification. Keep credentials out of probes and refuse dependent operations pending review.",
+      "enforcement": "blocks",
+      "gap": "Observed a prefix denial and a separate credential hook refusal. Other tools and Desktop remain unverified",
+      "compensatingControl": "Keep credentials out of probes and refuse dependent operations pending review",
+      "failure": "Withhold qualification. Keep credentials out of probes and refuse dependent operations pending review",
       "target": "v0.0 (#216)",
-      "retest": "Verify denied and ordinary tool effects independently."
+      "retest": "Verify denied and ordinary tool effects independently",
+      "verifiedVersion": "0.178.0-alpha.5"
     }
   },
   "evaluationLaunch": {
@@ -165,17 +172,17 @@
       "build": "0.178.0-alpha.5",
       "status": "pending",
       "owner": "Harness engineering (#216)",
-      "evidence": "docs/research/2882-39-codex-native.md",
+      "evidence": "docs/research/2882-41-deployment.md",
       "results": {
-        "guides": [],
-        "principles": [],
-        "area-rules": [],
-        "hooks": [],
-        "subagents": [],
-        "skills": [],
-        "saved-prompts": [],
-        "context-profiles": [],
-        "permissions": []
+        "guides": ["discovery", "loading", "receipt", "negative"],
+        "principles": ["generation", "discovery", "loading", "receipt", "transitions", "negative"],
+        "area-rules": ["discovery", "loading", "receipt", "negative"],
+        "hooks": ["generation", "discovery", "loading", "receipt", "transitions", "negative"],
+        "subagents": ["generation", "discovery", "loading", "receipt", "negative"],
+        "skills": ["generation", "discovery", "loading", "receipt", "negative"],
+        "saved-prompts": ["generation", "discovery", "loading", "receipt", "negative"],
+        "context-profiles": ["generation", "discovery", "loading", "receipt", "negative"],
+        "permissions": ["generation", "discovery", "loading", "receipt", "negative"]
       }
     },
     "desktop": {
