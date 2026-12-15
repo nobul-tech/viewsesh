@@ -190,3 +190,53 @@ test('REQ-HCD-002 Codex uses its own prior run for artifact and version changes'
   deps.getInstalledVersion = (h: string) => (h === 'codex' ? '0.178.0-alpha.6' : version);
   assert.deepEqual(codexRuns(), [first]);
 });
+
+test('REQ-HCD-001 missing or malformed Codex model rows tell the operator how to correct them', (t) => {
+  const file = path.join(temporaryRoot(t), 'models.json');
+  const config = JSON.parse(fs.readFileSync(DEFAULT_MODELS_PATH, 'utf8'));
+  for (const row of [undefined, { model: 'bad id', reportsCostUsd: false, rationale: 'Offline fixture' }]) {
+    config.harnesses.codex = row;
+    fs.writeFileSync(file, JSON.stringify(config));
+    assert.throws(
+      () => loadModelsConfig(file),
+      (error: Error) => {
+        assert.match(error.message, /codex/i);
+        assert.match(error.message, /\b(fix|provide|set|repair|restore)\b/i);
+        return true;
+      },
+    );
+  }
+});
+
+test('REQ-HCD-001 environment: the eval CLI redirects an unavailable Codex tier 3 request to tier 2', (t) => {
+  const root = temporaryRoot(t);
+  const env = { HOME: root, USERPROFILE: root, SystemRoot: process.env.SystemRoot, PATH: root };
+  const script = path.resolve(import.meta.dirname, '../src/eval.ts');
+  const result = spawnSync(process.execPath, [script, '--root', root, '--harness', 'codex', '--tier', '3'], {
+    cwd: root,
+    env,
+    encoding: 'utf8',
+    timeout: 15_000,
+  });
+  assert.ok(result.status !== null && result.status > 0);
+  assert.match(result.stderr, /tier 3/i);
+  assert.match(result.stderr, /tier 2/i);
+});
+
+test('REQ-HCD-002 publication excludes synthetic Codex runs and retains other scheduled results', (t) => {
+  const options = { ...schedule(t, recent), includeCodex: true };
+  const published: string[] = [];
+  options.deps.publishResults = (ran) => published.push(...ran.map((r) => r.harness));
+  const result = runScheduled(options);
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(result.ran.map((r) => r.harness).sort(), ['antigravity', 'codex', 'cursor']);
+  assert.deepEqual(published.sort(), ['antigravity', 'cursor']);
+  options.deps.getLastLocalRun = (h: string) => (h === 'codex' ? null : { commit: 'aaaa111', harnessVersion: version, date: recent });
+  options.deps.publishResults = () => assert.fail('a synthetic-only run must stay local');
+  const isolated = runScheduled(options);
+  assert.equal(isolated.exitCode, 0);
+  assert.deepEqual(
+    isolated.ran.map((r) => r.harness),
+    ['codex'],
+  );
+});
