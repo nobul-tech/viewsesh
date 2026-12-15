@@ -8,6 +8,10 @@
 
 Versions:
 
+- v1.2 (2026-12-15, mission 2882-93-desktop-evidence) distinguishes
+  Desktop guide behaviour from skill discovery and applies D2882-028
+  to delegated missions. Requirement IDs and proof tags stay unchanged.
+
 - v1.1 (2026-12-15, mission 2882, review after) adds native delivery and
   separate CLI and Desktop qualification under D2882-024 and D2882-025.
 
@@ -121,6 +125,12 @@ probe leaves development permissions unchanged (D7141-052, D717a-002).
 The study found guide markers in a spawned child's request. The parent's
 prompt and active skill body were missing. Send a complete brief with
 scope, revision, paths, permissions, sources and return criteria.
+Use the brief's mission number and descriptive name for the delegate
+title at every depth (D2882-028). Follow the
+[harness rule](../agents/rules/harness.md) for restricted identifiers
+and title checks. A matching title alone proves neither receipt nor
+role selection.
+
 For a single spawn, match the successful `collab_tool_call` to its one
 receiver, the brief marker in the child's request and that child's reply.
 A parent echo cannot establish a receipt. Retry incomplete work with a
@@ -279,6 +289,17 @@ a matched child verdict. A completed parent and even a completed
 wait alone fall short. Inspect the role announcement, tool protocol,
 receiver and child handback before claiming behavioural qualification.
 
+### Desktop worktree trials
+
+The [Desktop comparisons][desktop] support behaviour and a negative
+control for one root guide marker (S8). The skill catalog tracked
+presence and absence, but typing
+`$viewsesh-sample` produced no body receipt. Credit discovery alone
+for skills. Test interactive selection separately and read the required
+skill directly when its body is missing. Keep Desktop pending under
+REQ-HCD-006, 008, 009, 018 and 019. These trials leave trusted hook
+effects, permissions and child delivery open.
+
 ### One authorized sign-in trial
 
 On 2026-12-15 at 20:06 UTC, the evaluated Mac CLI used an existing
@@ -343,6 +364,9 @@ and their feature `failing` until each required proof passes.
 
 ## Sources
 
+- S8. `docs/research/2882-90-desktop-trials.md` at `7872f046`,
+  paired results and method for the Desktop comparison.
+
 - S4. `docs/research/2882-38-codex-rca.md` and
   `docs/research/2882-39-codex-native.md` at `172d793`.
 - S5. `docs/research/2882-41-deployment.md` at `85f35eb` and
@@ -373,6 +397,7 @@ and their feature `failing` until each required proof passes.
   2026-12-15. Local observations apply to the evaluated CLI build.
 
 [study]: ../docs/research/2882-8-codex-capabilities.md
+[desktop]: ../docs/research/2882-90-desktop-trials.md#paired-results
 [actions]: 0014-harness-evaluation.md#actions
 [guides]: https://learn.chatgpt.com/docs/agent-configuration/agents-md
 [auth]: https://learn.chatgpt.com/docs/auth
