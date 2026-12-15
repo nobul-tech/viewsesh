@@ -20,8 +20,8 @@ import { checkPrComplianceReview, checkPrDocReviews, parseComplianceVerdicts, pa
 import { checkPrTemplate } from '../../repo-check/src/codeowners.ts';
 import * as featuresDiff from '../src/features-diff.ts';
 import { complianceBlocks, docReviewEntries, parsePrBody, REQUIRED_SECTIONS, type SectionName } from '../src/pr-body.ts';
-import * as prMetadata from '../src/pr-metadata.ts';
 import type { Finding } from '../src/pr-metadata.ts';
+import * as prMetadata from '../src/pr-metadata.ts';
 import * as redFirst from '../src/red-first.ts';
 import * as testIntegrity from '../src/test-integrity.ts';
 import { cleanEnv, commitFiles, fixtureRepo, head, newBranch, REPO_ROOT, tempDir, writeFiles } from './git-fixture.ts';
@@ -632,6 +632,90 @@ function featuresDoc(ids: readonly string[]): string {
   }));
   return `${JSON.stringify({ version: 1, features }, null, 2)}\n`;
 }
+
+/** Compare the same synthetic changes against independent PR body declarations. */
+function declarations(t: TestContext, script: string, initial: Record<string, string>, changes: Record<string, string>) {
+  const repo = fixtureRepo(t, { 'package.json': PKG, ...initial });
+  const base = head(repo);
+  newBranch(repo, 'feature/declarations');
+  const tip = commitFiles(repo, changes, 'test: synthetic changes');
+  return (entry: string) => runScript(script, ['--repo', repo, '--base', base, '--head', tip, '--body-file', textFile(t, testChanges(entry))]);
+}
+
+function assertRejectedEntries(run: (entry: string) => Run, entries: string[], items: string[]): void {
+  const accepted = [];
+  for (const entry of entries) {
+    const result = run(entry);
+    if (result.status === 0) {
+      accepted.push(entry);
+      continue;
+    }
+    assert.equal(result.status, 1, show(result));
+    for (const item of items) assert.ok(result.stderr.includes(item), show(result));
+    assert.match(result.stderr, /Test changes/);
+    assert.match(result.stderr, /reason/i);
+  }
+  assert.deepEqual(accepted, [], 'each flagged item needs its own complete name and reason');
+}
+
+test('REQ-DLV-002 features-diff rejects adjacent feature IDs as reasons for each other', (t) => {
+  const ids = ['F-TST-001', 'F-TST-002'];
+  const run = declarations(t, FEATURES_DIFF, { 'docs/features.json': featuresDoc(ids) }, { 'docs/features.json': featuresDoc([]) });
+  const declared = run('- F-TST-001: retired fixture\n- F-TST-002: merged coverage');
+  assert.equal(declared.status, 0, show(declared));
+  assertRejectedEntries(run, ['- F-TST-001 F-TST-002', '- F-TST-001 F-TST-002: retired together', '- F-TST-0010: different feature'], ids);
+});
+
+const syntheticTest = (name: string, skip = false): string => `import { test } from 'node:test';\ntest${skip ? '.skip' : ''}('${name}', () => {});\n`;
+
+test('REQ-DLV-002 test-integrity rejects adjacent test paths or names as reasons', (t) => {
+  const files = { 'test/new.test.ts': syntheticTest('new example', true), 'test/old.test.ts': syntheticTest('old example', true) };
+  const run = declarations(t, TEST_INTEGRITY, {}, files);
+  const declared = run('- new example: temporary skip\n- `test/old.test.ts`: temporary skip');
+  assert.equal(declared.status, 0, show(declared));
+  assertRejectedEntries(run, ['- test/new.test.ts test/old.test.ts', '- new example old example'], Object.keys(files));
+});
+
+test('REQ-DLV-002 test-integrity requires complete file paths and test names', (t) => {
+  const file = 'test/new.test.ts';
+  const run = declarations(t, TEST_INTEGRITY, {}, { [file]: syntheticTest('new example', true) });
+  const declared = run('- test/new.test.ts: temporary skip');
+  assert.equal(declared.status, 0, show(declared));
+  assertRejectedEntries(
+    run,
+    [
+      '- different/test/new.test.ts: temporary skip',
+      '- test/new.test.ts.bak: temporary skip',
+      '- renew example: temporary skip',
+      '- new examples: temporary skip',
+    ],
+    [file],
+  );
+});
+
+test('REQ-DLV-002 red-first rejects adjacent requirement IDs and test paths as reasons', (t) => {
+  const files = { 'test/a.test.ts': syntheticTest('REQ-DEMO-011 first'), 'test/b.test.ts': syntheticTest('REQ-DEMO-012 second') };
+  const run = declarations(t, RED_FIRST, {}, files);
+  const declared = run('- REQ-DEMO-011: previously covered\n- REQ-DEMO-012 second: existing coverage');
+  assert.equal(declared.status, 0, show(declared));
+  assertRejectedEntries(run, ['- REQ-DEMO-011 REQ-DEMO-012', '- test/a.test.ts test/b.test.ts'], ['REQ-DEMO-011 first', 'REQ-DEMO-012 second']);
+});
+
+test('REQ-DLV-002 red-first requires complete test paths and requirement IDs', (t) => {
+  const run = declarations(t, RED_FIRST, {}, { 'test/new.test.ts': syntheticTest('REQ-DEMO-011 first') });
+  const declared = run('- `test/new.test.ts`: existing coverage');
+  assert.equal(declared.status, 0, show(declared));
+  assertRejectedEntries(
+    run,
+    [
+      '- different/test/new.test.ts: existing coverage',
+      '- test/new.test.ts.bak: existing coverage',
+      '- REQ-DEMO-0110: existing coverage',
+      '- OTHER-REQ-DEMO-011: existing coverage',
+    ],
+    ['REQ-DEMO-011 first'],
+  );
+});
 
 test('REQ-DLV-002 features-diff fails a removed feature listed under Test changes without a reason of five characters', (t) => {
   const repo = fixtureRepo(t, { 'docs/features.json': featuresDoc(['F-TST-001', 'F-TST-002']) });
