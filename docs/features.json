@@ -2330,6 +2330,14 @@
       "tests": ["tools/ci/test/pr-body.test.ts", "tools/ci/test/pr-body-contract.test.ts"]
     },
     {
+      "id": "F-DLV-003",
+      "title": "Per-file document review and governed compliance verdicts",
+      "requirements": ["REQ-DLV-003", "REQ-DLV-004"],
+      "status": "passing",
+      "note": "Shared readers, rejected lines, required review blocks and the Codex path trigger are checked by the review CLI tests.",
+      "tests": ["tools/md-lint/test/pr-review-check.test.ts", "tools/md-lint/test/codex-review.test.ts"]
+    },
+    {
       "id": "F-DLV-010",
       "title": "Shared PR-body parser, near-match messages, body-file flags and npm run pr:preflight (RFC-0016)",
       "requirements": ["REQ-DLV-010", "REQ-DLV-011", "REQ-DLV-012", "REQ-DLV-013", "REQ-DLV-014"],

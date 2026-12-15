@@ -33,7 +33,13 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     [matrix](engineering/harness-matrix.md). The
     [deployment check](research/2882-41-deployment.md) distinguishes
     observed CLI effects from outstanding operational proof.
+  - Recovered the [preflight and parser](../rfcs/0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook)
+    from `45d0015`. Corrected the checkout comparison, linked CLI entry
+    points, field and fence parsing and rejected review diagnostics.
 - **Next:**
+  - [#200](https://github.com/nobul-tech/viewsesh/issues/200) and
+    [#236](https://github.com/nobul-tech/viewsesh/issues/236) track the
+    remaining delivery lifecycle decisions and RFC-0016 acceptance.
   - [#216](https://github.com/nobul-tech/viewsesh/issues/216) (v0.0):
     verify the remaining permission, hook and Desktop effects before
     promoting F-HCD-004. Keep synthetic reports separate from live runs.

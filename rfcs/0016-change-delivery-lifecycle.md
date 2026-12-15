@@ -9,6 +9,12 @@
 
 Versions:
 
+- v1.4 (2026-12-15, mission 2882-57, review after) recovers the
+  proposed v1.3 implementation from `45d0015`, checks the selected
+  revision and unifies fence handling. The earlier description of
+  shipping referred to that branch. This RFC remains Proposed.
+  Issues #295 to #298 record the original review findings.
+
 - v1.3 (2026-12-14, mission 65ce-12-2-pr-preflight, written by delegate
   65ce-12-2-22-rfc-features): records the parser and pre-flight that
   mission 65ce-12-2 shipped (D65ce-020), under mission 65ce-12's rulings C
@@ -471,6 +477,11 @@ own rule and message and asks the module for the parts. The contract test
 of REQ-DLV-010 generates bodies from heading variants (level, case,
 trailing text, colon, plural, inline form, fence placement, comments) and
 fails when any consumer's reading differs from the module's.
+Include plain field lines, mixed fences and the template reader. An
+inner fence shorter than the opening fence cannot terminate the block.
+Identify rejected review lines and incomplete compliance blocks in
+the output. Continue applying RFC-0015 REQ-PRC-120 to removed or moved
+Codex files.
 
 **Pre-flight.** `npm run pr:preflight` (`tools/ci/src/pr-preflight.ts`)
 replaces the untracked `dogfood-pr.sh` of session 717a (research 65ce-7,
@@ -486,6 +497,15 @@ own code runs on every platform. The jobs share one temporary directory,
 removed at the end, for the event file and the step summary; `GH_TOKEN`
 and `GITHUB_TOKEN` reach only `dependency-gate`, and no job inherits a
 `GIT_*` variable (D65ce-043).
+
+Before running jobs, compare their tracked scripts and the enumerated
+shared parser, workflow and configuration inputs with the requested
+revision. If the comparison fails or an input differs, stop with exit 3
+and direct the author to a clean checkout of that revision. This check
+covers the inputs listed by `checkCheckout` in `tools/ci/src/pr-preflight.ts`.
+It leaves dependency installation and the complete transitive import
+graph to independent build verification. Exercise each CLI through a
+linked directory and verify its output as well as its exit code.
 
 When a job fails, the output holds every non-blank line that job printed
 (its findings, each naming its requirement and the action or expected
