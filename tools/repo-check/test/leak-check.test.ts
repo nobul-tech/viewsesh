@@ -2,11 +2,11 @@
 // "Test isolation and the leak check"; RFC-0005 REQ-HRN-306 and 307; D65ce-043,
 // D65ce-051).
 //
-// The check is never imported here: each test starts `node leak-check.ts` with its
-// default wiring (git from the working directory, os.homedir(), os.tmpdir()), the
-// working directory in a generated repository, HOME a temporary directory and the
-// OS temporary directory another, so nothing reaches this repository's .git or the
-// real HOME. Every fixture lives under os.tmpdir() and is removed after the test.
+// Each CLI test starts Node with the check's default wiring (git from the
+// working directory, os.homedir(), os.tmpdir()). The working directory is a
+// generated repository or a separate temporary directory for Git errors.
+// HOME and the OS temporary directory are separate temporary directories.
+// Every fixture lives under os.tmpdir() and is removed after the test.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -286,6 +286,32 @@ test('REQ-BLD-216 with CI unset, an untracked file added to the working tree fai
   assertLeakReported(leak(s, ['--after']), file);
 });
 
+test('REQ-BLD-215, REQ-BLD-216 check:leaks records and compares XDG and LOCALAPPDATA paths outside HOME with and without CI', (t) => {
+  for (const s of [sandbox(t), localSandbox(t)]) {
+    const dirs: string[] = [];
+    for (const key of ['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME', 'LOCALAPPDATA']) {
+      const base = path.join(s.tmp, key);
+      s.env[key] = base;
+      const parent = key === 'LOCALAPPDATA' ? path.join(base, 'nobul') : base;
+      for (const app of ['viewsesh', 'viewsesh-dev']) dirs.push(path.join(parent, app, 'nested'));
+    }
+    const existing = dirs.map((dir) => put(path.join(dir, 'existing.txt')));
+    before(s);
+    const state = JSON.parse(fs.readFileSync(statePath(s.tmp, s.repo), 'utf8')) as { listings: Record<string, string[]> };
+    const recorded = Object.values(state.listings).flat();
+    for (const file of existing) assert.ok(recorded.includes(file), `missing from --before: ${file}`);
+    put(path.join(s.tmp, 'LOCALAPPDATA', 'viewsesh', 'outside-nobul.txt'));
+    assertExit(leak(s, ['--after']), 0);
+
+    before(s);
+    const added = dirs.map((dir) => put(path.join(dir, 'new.txt')));
+    const r = leak(s, ['--after']);
+    assertExit(r, 1);
+    assertNames(r, 'REQ-BLD-216', ...added, ACTION_RUN_ONE, 'npm run check');
+    assertOmits(r, 'existing.txt', 'outside-nobul.txt');
+  }
+});
+
 // REQ-BLD-218: the named exclusions report without failing ----------------------
 
 /** --before, add the file, --after exits 0 and names the file and the exclusion entry. */
@@ -479,40 +505,88 @@ test('REQ-BLD-217 check:leaks --after with a state file recorded for another rep
   assertNames(r, path.basename(state));
 });
 
-test('REQ-BLD-217 check:leaks --before exits 3 naming the path, the error and the action when a watched directory cannot be read', {
-  skip: IS_WINDOWS ? 'POSIX permission bits make the directory unreadable' : IS_ROOT ? 'root reads any directory' : false,
-}, (t) => {
+test('REQ-BLD-217 check:leaks reports the path, Git failure and remedy in both modes outside a repository', (t) => {
   const s = sandbox(t);
-  fs.chmodSync(s.attestation, 0o000);
-  try {
-    const r = leak(s, ['--before']);
+  const cwd = fs.mkdtempSync(path.join(s.tmp, 'outside-repo-'));
+  for (const mode of ['--before', '--after']) {
+    const r = leak(s, [mode], cwd);
     assertExit(r, 3);
-    assertNames(r, 'agent-attestation');
-    assert.match(r.out, /\b(EACCES|EPERM)\b/, `expected the output to hold the error:\n${r.out}`);
-    assert.match(r.out, /Action:[^\n]*readable[^\n]*npm run check/, `expected the output to hold the action:\n${r.out}`);
-  } finally {
-    fs.chmodSync(s.attestation, 0o755);
+    assertNames(r, 'REQ-BLD-217', mode, path.basename(cwd), 'git rev-parse');
+    assert.match(r.out, /git rev-parse[^\n]*failed/i);
+    assert.match(r.out, /Action:[^\n]*readable[^\n]*writable[^\n]*npm run check/);
   }
 });
 
-test('REQ-BLD-217 check:leaks --after exits 3 naming the path, the error and the action when a watched directory cannot be read', {
-  skip: IS_WINDOWS ? 'POSIX permission bits make the directory unreadable' : IS_ROOT ? 'root reads any directory' : false,
-}, (t) => {
+// Deny HOME in the CLI process even on Windows and as root, where chmod
+// cannot reliably prevent a read. Git still runs against the fixture.
+function assertRestrictedRead(s: Sandbox, mode: '--before' | '--after'): void {
+  const args = [
+    '--permission',
+    '--allow-child-process',
+    '--allow-fs-read=' + REPO_ROOT,
+    '--allow-fs-read=' + fs.realpathSync.native(s.repo),
+    '--allow-fs-read=' + s.tmp,
+    '--allow-fs-write=' + s.tmp,
+    LEAK_CHECK,
+    mode,
+  ];
+  const r = spawnSync(process.execPath, args, { cwd: s.repo, env: s.env, encoding: 'utf8', timeout: 60_000 });
+  assert.ifError(r.error);
+  assert.equal(r.status, 3, r.stderr);
+  assert.ok(r.stderr.includes(mode) && r.stderr.includes(s.home), r.stderr);
+  assert.match(r.stderr, /REQ-BLD-217[^\n]*--allow-fs-read/, r.stderr);
+  assert.match(r.stderr, /Action:[^\n]*readable[^\n]*writable[^\n]*npm run check/, r.stderr);
+}
+
+test('REQ-BLD-217 check:leaks --before exits 3 naming the path, the error and the action when a watched directory cannot be read', (t) => {
+  const s = sandbox(t);
+  assertRestrictedRead(s, '--before');
+  if (!IS_WINDOWS && !IS_ROOT) {
+    fs.chmodSync(s.attestation, 0o000);
+    try {
+      const r = leak(s, ['--before']);
+      assertExit(r, 3);
+      assertNames(r, 'agent-attestation');
+      assert.match(r.out, /\b(EACCES|EPERM)\b/, `expected the output to hold the error:\n${r.out}`);
+      assert.match(r.out, /Action:[^\n]*readable[^\n]*npm run check/, `expected the output to hold the action:\n${r.out}`);
+    } finally {
+      fs.chmodSync(s.attestation, 0o755);
+    }
+  }
+});
+
+test('REQ-BLD-217 check:leaks --after exits 3 naming the path, the error and the action when a watched directory cannot be read', (t) => {
   const s = sandbox(t);
   before(s);
-  fs.chmodSync(s.attestation, 0o000);
-  try {
-    const r = leak(s, ['--after']);
-    assertExit(r, 3);
-    assertNames(r, 'agent-attestation');
-    assert.match(r.out, /\b(EACCES|EPERM)\b/, `expected the output to hold the error:\n${r.out}`);
-    assert.match(r.out, /Action:[^\n]*readable[^\n]*npm run check/, `expected the output to hold the action:\n${r.out}`);
-  } finally {
-    fs.chmodSync(s.attestation, 0o755);
+  assertRestrictedRead(s, '--after');
+  if (!IS_WINDOWS && !IS_ROOT) {
+    fs.chmodSync(s.attestation, 0o000);
+    try {
+      const r = leak(s, ['--after']);
+      assertExit(r, 3);
+      assertNames(r, 'agent-attestation');
+      assert.match(r.out, /\b(EACCES|EPERM)\b/, `expected the output to hold the error:\n${r.out}`);
+      assert.match(r.out, /Action:[^\n]*readable[^\n]*npm run check/, `expected the output to hold the action:\n${r.out}`);
+    } finally {
+      fs.chmodSync(s.attestation, 0o755);
+    }
   }
 });
 
 // REQ-HRN-306 --------------------------------------------------------------------
+
+test('REQ-HRN-306, REQ-BLD-215 existing metadata in agent-attestation stays out of the snapshot and the report', (t) => {
+  const s = sandbox(t);
+  const names = ['.DS_Store', '._probe.json'];
+  for (const name of names) put(path.join(s.attestation, name));
+  before(s);
+  const text = fs.readFileSync(statePath(s.tmp, s.repo), 'utf8');
+  for (const name of names) assert.ok(!text.includes(name), `metadata in --before state: ${name}`);
+  const r = leak(s, ['--after']);
+  assertExit(r, 0);
+  assertOmits(r, ...names, 'REQ-HRN-306');
+  for (const name of names) assert.ok(fs.existsSync(path.join(s.attestation, name)));
+});
 
 const MISNAMED = ['probe.json', 'measure.json', `${SESSION_A}.stop.json`, `${SESSION_B.toUpperCase()}.JSON`, '00000000-0000-4000-8000-000000000010.json'];
 
