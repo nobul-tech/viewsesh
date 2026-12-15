@@ -186,17 +186,17 @@
       }
     },
     "desktop": {
-      "build": "26.513.20950",
+      "build": "26.1212.32238 (41890)",
       "status": "pending",
       "owner": "Harness engineering (#216)",
-      "evidence": "docs/plans/216-codex-bootstrap.md",
+      "evidence": "docs/research/2882-49-codex-desktop.md",
       "results": {
-        "guides": [],
+        "guides": ["discovery", "loading", "receipt"],
         "principles": [],
         "area-rules": [],
         "hooks": [],
         "subagents": [],
-        "skills": [],
+        "skills": ["discovery"],
         "saved-prompts": [],
         "context-profiles": [],
         "permissions": []

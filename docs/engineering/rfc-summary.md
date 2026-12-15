@@ -564,7 +564,7 @@ to `049` of RFC-0000's `DOC` area.
 
 ## RFC-0023: Codex harness
 
-Status: Proposed | Version: v1.1 | Size: 22293 chars | Open questions: none
+Status: Proposed | Version: v1.1 | Size: 23636 chars | Open questions: none
 
 Requirements: REQ-HCD-001 to 019
 

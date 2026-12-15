@@ -11,7 +11,7 @@
 | `code-agent` | 316781 (max area) | 360000 | 43219 | {area}, {brief} |
 | `code-reviewer` | 39533 | 180000 | 140467 | {diff} |
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
-| `researcher` | 40400 | 225000 | 184600 | {brief}, {named} |
+| `researcher` | 40607 | 225000 | 184393 | {brief}, {named} |
 
 ## session-commander
 
@@ -92,7 +92,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0016-change-delivery-lifecycle.md` | 290747 | 600000 | 309253 |
 | `rfcs/0017-harness-engineering.md` | 237259 | 600000 | 362741 |
 | `rfcs/0021-developer-experience-and-releases.md` | 247381 | 600000 | 352619 |
-| `rfcs/0023-harness-codex.md` | 224750 | 600000 | 375250 |
+| `rfcs/0023-harness-codex.md` | 226093 | 600000 | 373907 |
 
 ## code-agent
 
@@ -172,6 +172,6 @@ harness behaviour or external tools.
 
 | Read-in-full file | Chars |
 | --- | ---: |
-| `docs/research/README.md` | 40400 |
+| `docs/research/README.md` | 40607 |
 
-Read-in-full total: 40400 chars | Budget: 225000 chars | Room: 184600 chars
+Read-in-full total: 40607 chars | Budget: 225000 chars | Room: 184393 chars

@@ -265,6 +265,18 @@ the path tested. In Desktop, verify the application build and available
 controls independently. When a surface cannot select the requested
 settings, leave that trial unproved.
 
+### Signed-in follow-up
+
+The [paired trials](../docs/research/2882-54-behaviour.md) in S6
+show that a prompt carried by a skill can affect a reply. In a separate
+signed-in launch check (S7), the parent requested a native
+`doc-reviewer` without a target. The expected missing-input verdict
+had to come from the reviewer. The absent-role control correctly
+reported the role unavailable. The role-present runs did not yield
+a matched child verdict. A completed parent and even a completed
+wait alone fall short. Inspect the role announcement, tool protocol,
+receiver and child handback before claiming behavioural qualification.
+
 ### One authorized sign-in trial
 
 On 2026-12-15 at 20:06 UTC, the evaluated Mac CLI used an existing
@@ -334,6 +346,17 @@ and their feature `failing` until each required proof passes.
 - S5. `docs/research/2882-41-deployment.md` at `85f35eb` and
   `docs/decisions.md`, D2882-024 through 027 at `82d5cfc`.
 
+- S6. `docs/research/2882-54-behaviour.md` at `6ffea56`.
+- S7. On the Mac CLI from S2 with S6's sign-in, model and sandbox,
+  local `node role-comparison.ts absent` then `present` at
+  2026-12-15 21:32:33 UTC. Repeated using `role-v2.ts` at 21:32:59,
+  `role-map.ts` at 21:33:20 and `role-wait.ts` at 21:35:01 UTC.
+  Retained delegation at depth one and disabled shell tools and hooks.
+  Compared a project trust setting by key with an inline project map
+  in the temporary fixture. Tested both the default protocol and
+  `--enable multi_agent_v2`. The two additional present-only checks
+  at 21:34:00 and 21:34:25 UTC also lacked a verified verdict.
+  Role input was `.codex/agents/doc-reviewer.toml` at `82d5cfc`.
 - S1. The [Codex study][study] and the
   [evaluation record](../docs/engineering/tool-evaluations/codex.md)
   at `388d046`, including the build fingerprint and prior sources.

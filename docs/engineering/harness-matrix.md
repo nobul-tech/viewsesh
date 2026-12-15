@@ -27,7 +27,7 @@ Pending migration under #201: `claude-code`, `cursor`, `antigravity`.
 | Surface | Build | Status | Owner | Evidence | Independent review |
 | --- | --- | --- | --- | --- | --- |
 | cli | 0.178.0-alpha.5 | pending | Harness engineering (#216) | docs/research/2882-41-deployment.md | pending |
-| desktop | 26.513.20950 | pending | Harness engineering (#216) | docs/plans/216-codex-bootstrap.md | pending |
+| desktop | 26.1212.32238 (41890) | pending | Harness engineering (#216) | docs/research/2882-49-codex-desktop.md | pending |
 
 | Artifact type | Source | Artifact | Requirement | Test | Failure action | Gap target | Retest |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -43,12 +43,12 @@ Pending migration under #201: `claude-code`, `cursor`, `antigravity`.
 
 | Verified stages | cli | desktop |
 | --- | --- | --- |
-| guides | discovery, loading, receipt, negative | none |
+| guides | discovery, loading, receipt, negative | discovery, loading, receipt |
 | principles | generation, discovery, loading, receipt, transitions, negative | none |
 | area-rules | discovery, loading, receipt, negative | none |
 | hooks | generation, discovery, loading, receipt, transitions, negative | none |
 | subagents | generation, discovery, loading, receipt, negative | none |
-| skills | generation, discovery, loading, receipt, negative | none |
+| skills | generation, discovery, loading, receipt, negative | discovery |
 | saved-prompts | generation, discovery, loading, receipt, negative | none |
 | context-profiles | generation, discovery, loading, receipt, negative | none |
 | permissions | generation, discovery, loading, receipt, negative | none |
