@@ -415,6 +415,7 @@ export function runAttest(argv: string[], io: AttestIo): number {
         io.err(`${SELF}: ${result.error}`);
         return 2;
       }
+      if (result.warning) io.err(`${SELF}: ${result.warning}`);
       io.out(result.block);
       return 0;
     }

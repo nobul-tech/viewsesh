@@ -3,7 +3,7 @@
 viewsesh is a cross-platform desktop viewer for AI coding-agent transcripts,
 with per-line provenance for legal use. This is the canonical guide for every
 coding agent. Tool-specific files (`CLAUDE.md`, `.claude/`, `.cursor/`,
-`.agents/`) only add to it.
+`.agents/`, `.codex/`) only add to it.
 
 Read the design principles in full at session start (D7141-048).
 
@@ -50,7 +50,7 @@ These steps are the definition of done.
    and [compliance-verifier.md](agents/prompts/compliance-verifier.md) on PRs
    touching `rfcs/`, `docs/decisions.md`, `docs/design-principles.md`,
    `**/AGENTS.md`, `**/CLAUDE.md`, `agents/`, `.claude/`, `.cursor/`,
-   `.agents/` or applicable code and harness changes (D40ff-010, RFC-0015).
+   `.agents/`, `.codex/` or applicable code and harness changes (D40ff-010, RFC-0015).
 7. After pushing, watch PR checks and fix failures before reporting done.
    Get an independent review. Merge when it makes sense, once required checks
    pass and the reviewer posts a verdict (D7141-016, D7141-087), by squash
@@ -75,7 +75,7 @@ Work that spans sessions keeps its plan in `docs/plans/<issue>-<slug>.md`.
 | `npm run attest -- squash-body <pr> --body-file <file> --author <a>` / `check-commit <sha> --author-login <login>` | Build a squash message (`--author jose@nobul.tech`, D7141-104, D40ff-004); check a commit on `main` ([RFC-0007](rfcs/0007-agent-attestation.md)) |
 | `npm run guard -- --staged` | Corpus guard over the staged files; `lefthook` `pre-commit` runs it; `--help` lists the other modes |
 | `npm run test:corpus` | Opt-in tier over a real local corpus (`VIEWSESH_CORPUS=<path>`) |
-| `npm run agents:sync` | Regenerate `.claude/`, `.cursor/` and `.agents/` files from `agents/` |
+| `npm run agents:sync` | Regenerate `.claude/`, `.cursor/`, `.agents/` and `.codex/` files from `agents/` |
 | `npm run lint:md` | markdownlint, then `lint:dupes` (sentences repeated across files) |
 
 Commands and the Layout directories arrive with the scaffolding;
@@ -115,7 +115,7 @@ Commands and the Layout directories arrive with the scaffolding;
   admissibility and forensic soundness to those who judge them (D7141-038).
 - Add a dependency only with a tool evaluation in its PR
   ([records](docs/engineering/tool-evaluations/README.md)).
-- Change generated files in `.claude/`, `.cursor/` and `.agents/` through
+- Change generated files in `.claude/`, `.cursor/`, `.agents/` and `.codex/` through
   their source: edit `agents/` and run `npm run agents:sync`.
 - Write code in TypeScript, run by Node; independent test oracles may be
   Python 3 with the standard library only. The only other code allowed is

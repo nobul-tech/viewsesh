@@ -1,0 +1,33 @@
+# Generated from agents/codex.json by npm run agents:sync.
+
+prefix_rule(
+    pattern = ["cat", ".env"],
+    decision = "forbidden",
+    justification = "Keep credentials outside agent reads. Use a synthetic file instead.",
+    match = [["cat", ".env"]],
+    not_match = [["cat", "README.md"]],
+)
+
+prefix_rule(
+    pattern = ["cat", "auth.json"],
+    decision = "forbidden",
+    justification = "Keep credentials outside agent reads. Use a synthetic file instead.",
+    match = [["cat", "auth.json"]],
+    not_match = [["cat", "README.md"]],
+)
+
+prefix_rule(
+    pattern = ["cat", "credentials.json"],
+    decision = "forbidden",
+    justification = "Keep credentials outside agent reads. Use a synthetic file instead.",
+    match = [["cat", "credentials.json"]],
+    not_match = [["cat", "README.md"]],
+)
+
+prefix_rule(
+    pattern = ["cat", "secrets.json"],
+    decision = "forbidden",
+    justification = "Keep credentials outside agent reads. Use a synthetic file instead.",
+    match = [["cat", "secrets.json"]],
+    not_match = [["cat", "README.md"]],
+)

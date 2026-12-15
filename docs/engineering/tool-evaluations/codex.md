@@ -4,13 +4,15 @@ This record helps contributors choose between OpenAI's desktop app and
 Codex CLI for viewsesh development. It gives maintainers the evidence for
 the tool evaluation in [#216](https://github.com/nobul-tech/viewsesh/issues/216).
 
-v1.0 (2026-12-15), mission 2882-7-tool-eval.
+v1.1 (2026-12-15), mission 2882, adds deployment evidence to v1.0
+from 2882-7-tool-eval.
 
 ## Verdict
 
 **Recommend with disclosure for local development.** Codex is a first-class
 development harness from v0.0 ([D2882-001][decisions]). The signed Mac app
-bundles a prerelease CLI. The local checks below cover that build alone.
+bundles a prerelease CLI. The initial signature and argument checks
+cover that bundle and its CLI.
 Phase 2 remains partial. This evaluation adds no dependency, toolchain pin,
 installer or CI job. The v0.1 transcript adapter follows
 [RFC-0003](../../../rfcs/0003-ingest-adapters.md) separately.
@@ -23,8 +25,15 @@ and JSON Lines events for repeatable evaluations [S2, S3]. The
 [capability probes][probes] found that a synthetic `AGENTS.override.md`
 loaded, while an `@docs/design-principles.md` reference did not expand.
 Read the [principles](../../design-principles.md) and relevant rules
-explicitly. The engineering RFC will specify the exact launch and artifact
-coverage under D65ce-007, D65ce-008 and D65ce-028.
+explicitly when a context check finds missing text. The launch and
+required evidence are in [RFC-0023](../../../rfcs/0023-harness-codex.md).
+The [trust study](../../research/2882-39-codex-native.md) and
+[deployment tests](../../research/2882-41-deployment.md) measured two
+CLI builds [S20]. On the newer build, generated roles delivered their
+instructions, the approved adapter supplied area context and both
+the prefix policy and the adapter returned a refusal. Check the
+application separately. The older CLI advertised the roles but the same
+fixture failed to confirm receipt by its children.
 
 ## Facts and provenance
 
@@ -63,7 +72,8 @@ SHA-256 fingerprint identifies the tested file only [S3].
 - **Authentication and cost.** ChatGPT sign-in uses workspace permissions
   and plan allowances. Extra usage can cost more. An API key bills the
   API account separately and changes which data controls apply [S11, S12].
-  Prefer subscription sign-in for local evaluations (D7141-124, D7141-143).
+  Use the existing ChatGPT sign-in for Codex model trials (D2882-027,
+  D7141-124, D7141-143).
   If API funds run out, report skipped calls, continue independent work
   and resume paid checks when funded (D2882-004, D2882-005, D2882-012).
 
@@ -154,6 +164,8 @@ HTTPS or GitHub API. No archive was submitted to an external service.
 - S17 Homebrew, [Codex cask at 0.177.4][cask].
 - S18 OpenAI, [Installing and building at 0.177.4][build].
 - S19 OpenAI, [Windows sandbox][native].
+- S20 Repository studies `docs/research/2882-39-codex-native.md` at
+  `172d793` and `docs/research/2882-41-deployment.md` at `85f35eb`.
 
 [decisions]: ../../decisions.md
 [probes]: ../../research/2882-8-codex-capabilities.md

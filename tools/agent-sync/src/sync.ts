@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateGateModes } from '../../agent-gates/src/review.ts';
 import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
+import { CODEX_AGENTS, CODEX_HOOKS, CODEX_POLICY, checkCodexPaths, codexBindings, codexReviewer } from './codex.ts';
 import { buildHarnessMatrix, checkHarnessMatrixColumns, HARNESS_MATRIX_PATH } from './harness-matrix.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -494,16 +495,40 @@ function pruneEmptyDirs(root: string, relDir: string): void {
   }
 }
 
-function readOptionalProfileBody(root: string, profilePath: string, errors: string[]): string | undefined {
-  const full = absPath(root, profilePath);
-  if (!fs.existsSync(full)) return undefined;
-  const raw = fs.readFileSync(full, 'utf8');
-  const parsed = parseFrontmatter(raw);
+// Share the prompt/profile rendering with the isolated Codex deployment
+// check. The caller supplies only canonical source text, never role TOML.
+function renderReviewer(spec: SubagentSpec, prompt: string, readProfile: (source: string) => string | undefined, errors: string[]) {
+  const parsed = parseFrontmatter(prompt);
   if (!parsed.valid) {
-    errors.push(`REQ-HRN-271 ${profilePath}: ${parsed.reason}. Restore valid YAML frontmatter before running npm run agents:sync.`);
+    errors.push(`REQ-HRN-271 ${spec.sourcePrompt}: ${parsed.reason}. Restore valid YAML frontmatter before running npm run agents:sync.`);
     return undefined;
   }
-  return parsed.body.trim();
+  const desc =
+    typeof parsed.fields.description === 'string' && parsed.fields.description.trim() !== '' ? parsed.fields.description.trim() : `${spec.name} subagent.`;
+  let body = parsed.body.trimEnd();
+  let hasProfile = false;
+  const profile = spec.profilePath ? readProfile(spec.profilePath) : undefined;
+  if (profile !== undefined) {
+    const context = parseFrontmatter(profile);
+    if (!context.valid) {
+      errors.push(`REQ-HRN-271 ${spec.profilePath}: ${context.reason}. Restore valid YAML frontmatter before running npm run agents:sync.`);
+    } else if (context.body.trim()) {
+      body += '\n\n' + demoteHeadingsIfH1(context.body.trim());
+      hasProfile = true;
+    }
+  }
+  return { desc, body: body + '\n', hasProfile };
+}
+
+export function renderCodexReviewer(name: string, read: (source: string) => string) {
+  const spec = SUBAGENTS.find((entry) => entry.name === name);
+  if (!spec) throw new Error('Unknown Codex reviewer. Check the role name.');
+  const prompt = read(spec.sourcePrompt);
+  const rendered = renderReviewer(spec, prompt, read, []);
+  if (!rendered?.body.trim() || (spec.profilePath && !rendered.hasProfile))
+    throw new Error('Invalid reviewer prompt or profile. Restore the canonical sources.');
+  const { desc, body } = rendered;
+  return { label: desc, body: body.trim(), bytes: codexReviewer(name, spec.sourcePrompt, desc, body) };
 }
 
 export function generatedComment(source: string, req: string): string {
@@ -1577,7 +1602,8 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
   // 7. Context profiles (REQ-HRN-250..254)
   validateAndGenerateProfiles(root, fullMode, parsedRules, indexedRfcs, expected, errors);
 
-  // 8. Subagents from agents/prompts/ (REQ-HRN-005, 015, 041, 271, 281, 283)
+  // 8. Subagents from agents/prompts/ (REQ-HRN-005, 015, 041, 271, 281, 283, REQ-HCD-010)
+  const codex = codexBindings(root, errors);
   for (const spec of SUBAGENTS) {
     const promptFull = absPath(root, spec.sourcePrompt);
     if (!fs.existsSync(promptFull)) {
@@ -1586,25 +1612,22 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
       }
       continue;
     }
-    const rawPrompt = fs.readFileSync(promptFull, 'utf8');
-    const parsed = parseFrontmatter(rawPrompt);
-    if (!parsed.valid) {
-      errors.push(`REQ-HRN-271 ${spec.sourcePrompt}: ${parsed.reason}. Restore valid YAML frontmatter before running npm run agents:sync.`);
-      continue;
+    const rendered = renderReviewer(
+      spec,
+      fs.readFileSync(promptFull, 'utf8'),
+      (source) => {
+        const file = absPath(root, source);
+        return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : undefined;
+      },
+      errors,
+    );
+    if (!rendered) continue;
+    const { desc, body, hasProfile } = rendered;
+    if (hasProfile) {
+      reviewerSubagents.add(`.agents/agents/${spec.name}.md`);
+      reviewerSubagents.add(`.claude/agents/${spec.name}.md`);
+      reviewerSubagents.add(`.cursor/agents/${spec.name}.md`);
     }
-    const desc =
-      typeof parsed.fields.description === 'string' && parsed.fields.description.trim() !== '' ? parsed.fields.description.trim() : `${spec.name} subagent.`;
-    let body = parsed.body.trimEnd();
-    if (spec.profilePath !== undefined) {
-      const profileBody = readOptionalProfileBody(root, spec.profilePath, errors);
-      if (profileBody !== undefined && profileBody !== '') {
-        body = `${body}\n\n${demoteHeadingsIfH1(profileBody)}`;
-        reviewerSubagents.add(`.agents/agents/${spec.name}.md`);
-        reviewerSubagents.add(`.claude/agents/${spec.name}.md`);
-        reviewerSubagents.add(`.cursor/agents/${spec.name}.md`);
-      }
-    }
-    body = `${body}\n`;
 
     const agyAgent =
       '---\n' +
@@ -1639,10 +1662,21 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
       `${generatedComment(spec.sourcePrompt, spec.claudeCursorReq)}\n\n` +
       body;
     expected.set(`.cursor/agents/${spec.name}.md`, Buffer.from(cursorAgent, 'utf8'));
+
+    if (codex !== undefined) {
+      const target = `${CODEX_AGENTS}/${spec.name}.toml`;
+      if (spec.profilePath !== undefined) reviewerSubagents.add(target);
+      expected.set(target, codexReviewer(spec.name, spec.sourcePrompt, desc, body));
+    }
   }
 
-  // 9. Antigravity hooks.json (REQ-HRN-286)
+  // 9. Hook bindings and command restrictions (REQ-HRN-286, REQ-HCD-011)
   expected.set('.agents/hooks.json', Buffer.from(generateAgyHooksJson(), 'utf8'));
+  if (codex !== undefined) {
+    expected.set(CODEX_HOOKS, codex.hooks);
+    expected.set(CODEX_POLICY, codex.policy);
+    checkCodexPaths(root, expected, errors, listFilesRecursive);
+  }
 
   const matrix = buildHarnessMatrix(root, errors);
   if (matrix !== undefined) expected.set(HARNESS_MATRIX_PATH, Buffer.from(matrix, 'utf8'));
@@ -1878,6 +1912,7 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
     };
   }
 
+  const generatedDirs = expected.has(CODEX_HOOKS) ? [...GENERATED_DIRS, CODEX_AGENTS] : GENERATED_DIRS;
   if (!options.check) {
     const written: string[] = [];
     const removed: string[] = [];
@@ -1892,14 +1927,14 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
       }
     }
 
-    for (const genDir of GENERATED_DIRS) {
+    for (const genDir of generatedDirs) {
       for (const rel of listFilesRecursive(root, genDir)) {
         if (!expected.has(rel)) {
           fs.rmSync(absPath(root, rel));
           removed.push(rel);
         }
       }
-      pruneEmptyDirs(root, genDir);
+      if (genDir !== CODEX_AGENTS) pruneEmptyDirs(root, genDir);
     }
 
     const alwaysLoaded = computeAlwaysLoadedStats(root, expected);
@@ -1922,7 +1957,7 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
     }
   }
 
-  for (const genDir of GENERATED_DIRS) {
+  for (const genDir of generatedDirs) {
     for (const rel of listFilesRecursive(root, genDir)) {
       if (!expected.has(rel)) {
         errors.push(`REQ-HRN-006 ${rel}: unmanaged file in generated directory has no source. Remove it or add its source and run npm run agents:sync.`);
@@ -1947,8 +1982,8 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
 
 const USAGE = `Usage: node tools/agent-sync/src/sync.ts [--check] [--root <dir>] [--help]
 
-Generates and verifies Claude Code, Cursor and Antigravity harness artifacts
-from docs/design-principles.md and agents/ (RFC-0005).
+Generates and verifies Claude Code, Cursor, Antigravity and Codex harness
+artifacts from docs/design-principles.md and agents/ (RFC-0005, RFC-0023).
 
 Options:
   --check       Verify generated files, version entries, always-loaded budgets

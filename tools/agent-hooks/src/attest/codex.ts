@@ -1,7 +1,7 @@
 // Manual Codex attestation (REQ-HCD-007, RFC-0007). Only the thread ID
 // comes from Codex. Track declarations independently of their values.
 
-type CodexTrailers = { ok: true; block: string } | { ok: false; error: string };
+type CodexTrailers = { ok: true; block: string; warning?: string } | { ok: false; error: string };
 
 const OS = `${process.platform}-${process.arch}`;
 const CODEX_VERSION = /^codex\/\d+(?:\.\d+)*(?:[-+][A-Za-z0-9]+(?:[.+-][A-Za-z0-9]+)*)?$/;
@@ -17,7 +17,8 @@ export function formatCodexTrailers(env: NodeJS.ProcessEnv): CodexTrailers {
   const ci = env.CI?.trim().toLowerCase();
   const runEnv = env.VIEWSESH_AGENT_ENV ?? (ci && ci !== '0' && ci !== 'false' ? 'ci' : 'local');
   const observed = env.CODEX_THREAD_ID;
-  const session = observed ?? env.VIEWSESH_AGENT_SESSION;
+  const declared = env.VIEWSESH_AGENT_SESSION;
+  const session = observed ?? declared;
 
   const errors: string[] = [];
   if (!harness || !CODEX_VERSION.test(harness)) errors.push('set VIEWSESH_AGENT_HARNESS to codex/<version>');
@@ -32,6 +33,8 @@ export function formatCodexTrailers(env: NodeJS.ProcessEnv): CodexTrailers {
   if (role !== 'session' && role !== 'subagent') errors.push('set VIEWSESH_AGENT_ROLE to session or subagent');
   if (agent !== undefined && (role !== 'subagent' || !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(agent))) {
     errors.push('set VIEWSESH_AGENT_AGENT to a mission ID with VIEWSESH_AGENT_ROLE=subagent or remove it');
+  } else if (agent !== undefined && agent === session) {
+    errors.push('set VIEWSESH_AGENT_AGENT to a child ID distinct from the parent session or remove it');
   }
   if (errors.length) return { ok: false, error: 'Missing or invalid Codex provenance. Before retrying, ' + errors.join(', then ') + '.' };
 
@@ -50,5 +53,9 @@ export function formatCodexTrailers(env: NodeJS.ProcessEnv): CodexTrailers {
   }
   if (observed === undefined) self.push('session');
   parts.push(`self=${self.join(',')}`);
-  return { ok: true, block: `Assisted-by: codex:${model}\nAgent-Session: ${session}\nAgent-Attestation: ${parts.join('; ')}` };
+  const block = `Assisted-by: codex:${model}\nAgent-Session: ${session}\nAgent-Attestation: ${parts.join('; ')}`;
+  if (observed !== undefined && declared !== undefined && observed !== declared) {
+    return { ok: true, block, warning: 'Using CODEX_THREAD_ID. Correct or remove the conflicting VIEWSESH_AGENT_SESSION fallback.' };
+  }
+  return { ok: true, block };
 }

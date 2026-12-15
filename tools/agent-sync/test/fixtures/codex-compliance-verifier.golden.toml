@@ -1,0 +1,4 @@
+# Generated from agents/prompts/compliance-verifier.md by npm run agents:sync.
+name = "compliance-verifier"
+description = "Review as compliance-verifier."
+developer_instructions = "Prompt for compliance-verifier.\n"
