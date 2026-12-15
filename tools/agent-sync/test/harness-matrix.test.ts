@@ -859,9 +859,11 @@ test('REQ-HEN-006 a missing or non-string registry model cannot satisfy launch e
   }
 });
 
-test('REQ-HRN-071 malformed harness inputs name the item and action without disclosing the value', (t) => {
+// These cases test the actual matrix rejections. The reviewer obligation is separate (REQ-HRN-071).
+test('REQ-HEN-004 REQ-HEN-005 REQ-HEN-006 malformed inputs name the item and remedy without disclosing values', (t) => {
   const secret = 'SYNTHETIC_SENTINEL';
   const cases: [string, TreeOptions][] = [
+    ['args', { edit: (h) => Object.assign(launchOf(h, 'alpha'), { args: ['<prompt>', '', '<model>'] }) }],
     ['schemaVersion', { edit: (h) => Object.assign(h.alpha, { schemaVersion: secret }) }],
     ['harness', { edit: (h) => Object.assign(h.alpha, { harness: secret }) }],
     ['model', { edit: (h) => Object.assign(launchOf(h, 'alpha'), { model: secret }) }],
