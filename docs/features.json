@@ -913,12 +913,18 @@
         "REQ-BLD-216",
         "REQ-BLD-217",
         "REQ-BLD-218",
+        "REQ-BLD-219",
         "REQ-HRN-306",
         "REQ-HRN-307"
       ],
       "status": "failing",
       "note": "REQ-BLD-213 still needs the real pre-push environment proof (#276). Tests cover #288's metadata exclusion and #301's XDG, LOCALAPPDATA and Git error cases. The additions check leaves preservation of existing Git state to #329.",
-      "tests": ["tools/repo-check/test/test-isolation.test.ts", "tools/repo-check/test/leak-check.test.ts", "tools/repo-check/test/cold-home.test.ts"]
+      "tests": [
+        "tools/repo-check/test/test-isolation.test.ts",
+        "tools/repo-check/test/leak-check.test.ts",
+        "tools/repo-check/test/cold-home.test.ts",
+        "tools/repo-check/test/git-preservation.test.ts"
+      ]
     },
     {
       "id": "F-UI-001",

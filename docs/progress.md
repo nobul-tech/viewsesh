@@ -41,6 +41,9 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - Recovered the test isolation and leak checks from 65ce-31 at
     `f1a5bbd`. Both formatting and lint now use temporary homes to
     keep first-run Biome cache writes out of the user profile.
+  - Specified REQ-BLD-219 and reproduced unauthorized writes by a test
+    and its child in disposable SHA-1 and SHA-256 repositories, with and
+    without a linked worktree. The clean controls passed.
 - **Next:**
   - [#174](https://github.com/nobul-tech/viewsesh/issues/174) tracks the
     v0.0 source, quotation, research index and offline link checks.
@@ -60,7 +63,7 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     reconcile the shared harness template, individual RFCs and generated
     matrix with the current decisions before the remaining design review.
   - [#329](https://github.com/nobul-tech/viewsesh/issues/329) (v0.0):
-    specify and enforce Git state preservation under D2882-007, including
+    enforce Git state preservation under D2882-007, including
     the `red-first` and `test-integrity` jobs.
   - [#300](https://github.com/nobul-tech/viewsesh/issues/300) (v0.1):
     check for changes to existing home files.
