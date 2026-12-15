@@ -1,0 +1,193 @@
+// RFC-0023 REQ-HCD-012 to 016. Codex reports apply_patch even when its
+// matcher used Edit or Write. Successful checks leave permission undecided.
+import fs from 'node:fs';
+import path from 'node:path';
+import { findRepoRoot, parseJsonObject } from './agy-hook.ts';
+import { areaContext, localFile, startContext } from './codex-context.ts';
+import { runHook as runCorpusGuard } from './corpus-guard.ts';
+import { matchCredentialPath, runCredentialGuard } from './credential-guard.ts';
+import { runFormatOnEdit } from './format-on-edit.ts';
+import { parseShellSegments, runTestFirst } from './test-first.ts';
+
+type Event = Record<string, unknown>;
+type Change = { file: string; operation: 'Add' | 'Update' | 'Delete'; lines: string[] };
+
+function deny(permissionDecisionReason: string) {
+  return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason } };
+}
+
+function context(hookEventName: string, additionalContext: string) {
+  return additionalContext ? { hookSpecificOutput: { hookEventName, additionalContext } } : {};
+}
+
+function commandOf(event: Event): string {
+  const command = (event.tool_input as { command?: unknown } | null)?.command;
+  if (typeof command !== 'string' || !command.trim()) throw new Error('missing tool command');
+  return command;
+}
+
+// Inspect added lines only. A move has two targets for credential and
+// test-first checks, but only the destination receives the new content.
+function changes(command: string): Change[] {
+  const lines = command.trim().split(/\r?\n/);
+  if (lines.shift() !== '*** Begin Patch' || lines.pop() !== '*** End Patch') throw new Error('invalid patch delimiters');
+  const files: Change[] = [];
+  for (const line of lines) {
+    const header = /^\*\*\* (Add|Update|Delete) File: (.+)$/.exec(line);
+    const move = /^\*\*\* Move to: (.+)$/.exec(line);
+    const current = files.at(-1);
+    if (header) {
+      files.push({ file: header[2].trim(), operation: header[1] as Change['operation'], lines: [] });
+    } else if (move && current?.operation === 'Update') {
+      current.operation = 'Delete';
+      files.push({ file: move[1].trim(), operation: 'Update', lines: [] });
+    } else if (!current || (line.startsWith('***') && line !== '*** End of File')) {
+      throw new Error('invalid patch header');
+    } else if (line.startsWith('+')) {
+      current.lines.push(line.slice(1));
+    }
+  }
+  if (!files.length || files.some(({ file }) => !file)) throw new Error('missing patch target');
+  return files;
+}
+
+function shellPaths(command: string) {
+  const reads = new Set<string>();
+  const writes = new Set<string>();
+  for (const [[program, ...args], output, input] of parseShellSegments(command)) {
+    for (const file of input) reads.add(file);
+    for (const file of output) writes.add(file);
+    const name = path.basename(program ?? '').replace(/\.exe$/i, '');
+    const operands = args.filter((arg) => arg && !arg.startsWith('-'));
+    if (name === 'tee') {
+      for (const file of operands) writes.add(file);
+    } else if (['cp', 'mv', 'install'].includes(name) && operands.length > 1) {
+      writes.add(operands[operands.length - 1]);
+    } else if (['cat', 'head', 'tail', 'less', 'more', 'wc', 'type', 'Get-Content', 'bat'].includes(name)) {
+      for (const file of operands) reads.add(file);
+    } else if (['sed', 'rg', 'grep', 'awk', 'perl'].includes(name)) {
+      for (const file of operands.slice(1)) reads.add(file);
+    }
+  }
+  return { reads, writes };
+}
+
+const protectedTarget = 'Credential guard (REQ-SEC-164) blocked this request. Keep credentials outside agent tool calls.';
+const guideWarning =
+  'Path guidance unavailable for an external or unsafe target. Check the checkout and read applicable agents/rules/ and directory AGENTS.md files.';
+const testWarning = 'Test-first check failed. Run npm run check and verify the workspace test before continuing.';
+const testDenial =
+  'Test-first blocked the source write (REQ-HRN-061). Add a requirement-named test in the workspace or document a reason in .test-first-bypass.';
+
+function pre(event: Event, root: string) {
+  const tool = event.tool_name;
+  const cwd = process.cwd();
+  const files = new Set<string>();
+  const warnings = new Set<string>();
+  const credentialDeny = (name: string, args: unknown) => {
+    const result = runCredentialGuard(JSON.stringify({ cwd, toolCall: { name, args } }), process.env);
+    return result.stdout !== '';
+  };
+  const safe = (file: string, existing = false) => {
+    if (localFile(root, file, existing)) return true;
+    warnings.add(guideWarning);
+    return false;
+  };
+  const checkTest = (request: string) => {
+    const result = runTestFirst(request, process.env, [], (file) => safe(file, true));
+    if (result.stderr && result.exitCode === 0) warnings.add(testWarning);
+    return result.exitCode !== 0;
+  };
+  let writes: Change[];
+  if (tool === 'Bash') {
+    const command = commandOf(event);
+    if (credentialDeny('run_command', { CommandLine: command })) return deny(protectedTarget);
+    const paths = shellPaths(command);
+    for (const file of paths.reads) files.add(path.resolve(file));
+    writes = Array.from(paths.writes, (file) => ({ file, operation: 'Update', lines: [command] }));
+    if (checkTest(JSON.stringify({ cwd, tool_name: 'Bash', tool_input: { command } }))) return deny(testDenial);
+  } else if (tool === 'apply_patch') {
+    writes = changes(commandOf(event));
+    if (writes.some(({ file }) => matchCredentialPath(file, process.env, cwd))) return deny(protectedTarget);
+  } else {
+    if (typeof tool === 'string' && tool.startsWith('mcp__') && credentialDeny('call_mcp_tool', { Arguments: event.tool_input })) return deny(protectedTarget);
+    return {};
+  }
+
+  for (const { file, operation, lines } of writes) {
+    const target = path.resolve(file);
+    files.add(target);
+    const request = JSON.stringify({
+      cwd,
+      tool_name: operation === 'Add' ? 'Write' : 'Edit',
+      tool_input: { file_path: target, [operation === 'Add' ? 'content' : 'new_string']: lines.join('\n') },
+    });
+    if (operation !== 'Delete') {
+      const result = runCorpusGuard(request, process.env);
+      if (result.exitCode !== 0) {
+        const id = /: (G[134]) /.exec(result.stderr)?.[1] ?? 'REQ-HRN-012';
+        return deny('Corpus guard blocked the write (' + id + '). Check the target and use marked synthetic fixtures under fixtures/synthetic/.');
+      }
+    }
+    if (tool === 'apply_patch' && checkTest(request)) return deny(testDenial);
+  }
+
+  let guidance = '';
+  try {
+    guidance = areaContext(
+      root,
+      [...files].filter((file) => safe(file)),
+    );
+  } catch {
+    warnings.add('Area guidance unavailable. Check agents/rules/ and directory AGENTS.md files before editing.');
+  }
+  return { ...context('PreToolUse', guidance), ...(warnings.size ? { systemMessage: [...warnings].join('\n') } : {}) };
+}
+
+const formatWarning = 'Post-edit checks failed. Run npm ci and npm run check, then review the changed files.';
+
+function post(event: Event, root: string) {
+  if (event.tool_name !== 'apply_patch') return {};
+  const result = typeof event.tool_response === 'string' ? parseJsonObject(event.tool_response) : event.tool_response;
+  const metadata = (result as { metadata?: { exit_code?: number } })?.metadata;
+  if (metadata?.exit_code !== 0) return { systemMessage: 'Patch success unconfirmed. Check the edit and retry before formatting.' };
+  const warnings = new Set<string>();
+  for (const { file, operation } of changes(commandOf(event))) {
+    if (operation === 'Delete') continue;
+    const target = path.resolve(file);
+    if (!localFile(root, target, true) || matchCredentialPath(target, process.env)) {
+      warnings.add('Skipped formatting an unsafe or missing patch target. Check the file inside the checkout and run npm run check.');
+      continue;
+    }
+    const request = JSON.stringify({ cwd: root, tool_input: { file_path: target } });
+    const response = runFormatOnEdit(request, process.env, {
+      onFailure(tool, reason) {
+        warnings.add(reason === 'missing' ? tool + ' unavailable. Run npm ci and retry.' : tool + ' failed. Run npm run check and fix the reported errors.');
+      },
+    });
+    // Shared diagnostics can quote source. Relay only the action and fixed reminders.
+    if (response.stderr) warnings.add(formatWarning);
+    if (response.stdout.includes('REQ-HRN-028')) warnings.add('Check docs/decisions.md and docs/design-principles.md together (REQ-HRN-028).');
+  }
+  return warnings.size ? { systemMessage: [...warnings].join('\n') } : {};
+}
+
+function run() {
+  let name: unknown;
+  try {
+    const event = parseJsonObject(fs.readFileSync(0, 'utf8'));
+    name = event.hook_event_name;
+    const root = findRepoRoot(process.cwd());
+    if (name === 'SessionStart' || name === 'SubagentStart') return context(name, startContext(root, name === 'SubagentStart' ? event.agent_type : undefined));
+    if (name === 'PreToolUse') return pre(event, root);
+    if (name === 'PostToolUse') return post(event, root);
+    return {};
+  } catch {
+    if (name === 'SessionStart' || name === 'SubagentStart')
+      return { systemMessage: 'Start context unavailable. Read AGENTS.md and docs/design-principles.md in full.' };
+    if (name === 'PostToolUse') return { systemMessage: formatWarning };
+    return deny('Pre-tool guard could not check the command or patch (REQ-HRN-012). Check the event format and run npm run check before retrying.');
+  }
+}
+
+if (import.meta.main) process.stdout.write(JSON.stringify(run()) + '\n');

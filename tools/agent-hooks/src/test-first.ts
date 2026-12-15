@@ -157,7 +157,8 @@ function parseFlags(args: readonly string[], valSpec = ''): [Array<[string, stri
   return [fl, pos];
 }
 
-function parseShellSegments(cmd: string): Array<[string[], string[], string[]]> {
+/** Literal arguments, output redirections and input redirections, by shell segment. */
+export function parseShellSegments(cmd: string): Array<[string[], string[], string[]]> {
   const segs: Array<[string[], string[], string[]]> = [[[], [], []]];
   let [cur, hasTok, bucket, quote] = ['', false, 0, ''];
   const flush = (end = false): void => {
@@ -191,7 +192,7 @@ function parseShellSegments(cmd: string): Array<[string[], string[], string[]]> 
   return segs;
 }
 
-function targetFromCommand(command: string, base: string): ShellTarget | null {
+function targetFromCommand(command: string, base: string, canReadPatch?: (file: string) => boolean): ShellTarget | null {
   for (const [args, redirOut, redirIn] of parseShellSegments(command)) {
     let found = firstSource(redirOut, base, 'redirect');
     if (found) return found;
@@ -238,7 +239,9 @@ function targetFromCommand(command: string, base: string): ShellTarget | null {
         const strip = pf ? Number(pf[1] || pf[0].slice(2)) || 0 : isPatch ? null : 1;
         const paths = isPatch ? [...pos] : fl.filter(([f]) => f === '--include').map(([, v]) => v);
         for (const f of [...redirIn, ...(isPatch ? fl.filter(([f]) => f === '-i' || f === '--input').map(([, v]) => v) : []), ...pos]) {
-          for (const line of (f !== '' && f !== '-' ? (readUtf8(path.resolve(effBase, f)) ?? '') : '').split(/\r?\n/)) {
+          const file = path.resolve(effBase, f);
+          if (!f || f === '-' || (canReadPatch && !canReadPatch(file))) continue;
+          for (const line of (readUtf8(file) ?? '').split(/\r?\n/)) {
             const p = line.startsWith('+++ ') || line.startsWith('--- ') ? line.slice(4).split('\t')[0].trim().replace(/^"|"$/g, '') : '';
             if (p === '' || p === '/dev/null') continue;
             const pts = p.replaceAll('\\', '/').split('/');
@@ -301,7 +304,12 @@ function parseVia(argv: string[]): Harness | null {
   return null;
 }
 
-export function runTestFirst(stdin: string, env: Record<string, string | undefined> = {}, argv: string[] = []): AgyHookResult {
+export function runTestFirst(
+  stdin: string,
+  env: Record<string, string | undefined> = {},
+  argv: string[] = [],
+  canReadPatch?: (file: string) => boolean,
+): AgyHookResult {
   try {
     const raw = parseJsonObject(stdin);
     const via = parseVia(argv);
@@ -318,7 +326,11 @@ export function runTestFirst(stdin: string, env: Record<string, string | undefin
     const isRead = READ_TOOL_RE.test(toolName);
     const rawArg = isShell ? str(ta.CommandLine) || str(ta.command) || str(raw.command) : str(ta.Path) || str(ta.path) || str(ta.file_path) || str(ta.filePath);
     const target =
-      isShell || isFile || (!isRead && toolName !== '') ? (isShell ? targetFromCommand(rawArg, base) : firstSource([rawArg], base, toolName)) : null;
+      isShell || isFile || (!isRead && toolName !== '')
+        ? isShell
+          ? targetFromCommand(rawArg, base, canReadPatch)
+          : firstSource([rawArg], base, toolName)
+        : null;
     if (target === null) return agyAllow();
     const { relPath, workspace, pattern: toolLabel, root } = target;
     // A write into another repository than the session's is left alone, so its .git stays untouched (RFI 65ce-17-r3-1).

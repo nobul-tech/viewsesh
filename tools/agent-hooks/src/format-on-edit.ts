@@ -35,6 +35,7 @@ function detectHarness(via: Harness | null, raw: Record<string, unknown>): Harne
 export interface FormatOnEditDeps {
   runBiome?: (repoRoot: string, filePath: string) => string[];
   runMarkdownLint?: (repoRoot: string, filePath: string) => string[];
+  onFailure?: (tool: 'Biome' | 'Markdown lint', reason: 'missing' | 'failed') => void;
 }
 
 const BIOME_EXT_RE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|json|jsonc|css)$/i;
@@ -61,23 +62,28 @@ function resolveBiomeConfig(repoRoot: string): { biomeBin: string; configPath: s
   return { biomeBin, configPath };
 }
 
-function defaultRunBiome(repoRoot: string, filePath: string): string[] {
+function defaultRunBiome(repoRoot: string, filePath: string, onFailure?: FormatOnEditDeps['onFailure']): string[] {
   const resolved = resolveBiomeConfig(repoRoot);
-  if (resolved === null) return [];
+  if (resolved === null) {
+    onFailure?.('Biome', 'missing');
+    return [];
+  }
   const { biomeBin, configPath } = resolved;
   const common = ['--colors=off', '--no-errors-on-unmatched', ...(configPath !== null ? [`--config-path=${configPath}`] : [])];
 
-  spawnSync(process.execPath, [biomeBin, 'format', '--write', ...common, filePath], {
+  const format = spawnSync(process.execPath, [biomeBin, 'format', '--write', ...common, filePath], {
     cwd: repoRoot,
     encoding: 'utf8',
     timeout: 15_000,
   });
 
+  if (format.status !== 0) onFailure?.('Biome', 'failed');
   const lint = spawnSync(process.execPath, [biomeBin, 'lint', `--max-diagnostics=${MAX_DIAGNOSTIC_LINES}`, ...common, filePath], {
     cwd: repoRoot,
     encoding: 'utf8',
     timeout: 15_000,
   });
+  if (lint.status !== 0) onFailure?.('Biome', 'failed');
   if (lint.status === 0 || lint.status === null) return [];
   const raw = `${lint.stdout ?? ''}\n${lint.stderr ?? ''}`;
   return raw
@@ -87,11 +93,14 @@ function defaultRunBiome(repoRoot: string, filePath: string): string[] {
     .slice(0, MAX_DIAGNOSTIC_LINES);
 }
 
-function defaultRunMarkdownLint(repoRoot: string, filePath: string): string[] {
+function defaultRunMarkdownLint(repoRoot: string, filePath: string, onFailure?: FormatOnEditDeps['onFailure']): string[] {
   const localBin = path.join(repoRoot, 'node_modules', 'markdownlint-cli2', 'markdownlint-cli2-bin.mjs');
   const fallbackBin = path.join(HOOK_REPO_ROOT, 'node_modules', 'markdownlint-cli2', 'markdownlint-cli2-bin.mjs');
   const bin = fs.existsSync(localBin) ? localBin : fs.existsSync(fallbackBin) ? fallbackBin : null;
-  if (bin === null) return [];
+  if (bin === null) {
+    onFailure?.('Markdown lint', 'missing');
+    return [];
+  }
   const localCfg = path.join(repoRoot, '.markdownlint-cli2.jsonc');
   const fallbackCfg = path.join(HOOK_REPO_ROOT, '.markdownlint-cli2.jsonc');
   const configPath = fs.existsSync(localCfg) ? localCfg : fs.existsSync(fallbackCfg) ? fallbackCfg : null;
@@ -103,6 +112,7 @@ function defaultRunMarkdownLint(repoRoot: string, filePath: string): string[] {
     encoding: 'utf8',
     timeout: 15_000,
   });
+  if (r.status !== 0) onFailure?.('Markdown lint', 'failed');
   if (r.status === 0 || r.status === null) return [];
   const raw = `${r.stdout ?? ''}\n${r.stderr ?? ''}`;
   return raw
@@ -137,13 +147,13 @@ export function runFormatOnEdit(stdin: string, env: Record<string, string | unde
     if (fs.existsSync(absPath)) {
       if (BIOME_EXT_RE.test(absPath) && (!insideRepo || !isSkippedByBiome(relPosix))) {
         const biomeFn = deps.runBiome ?? defaultRunBiome;
-        const findings = biomeFn(repoRoot, absPath);
+        const findings = biomeFn(repoRoot, absPath, deps.onFailure);
         if (findings.length > 0) {
           notes.push(`Biome lint findings (${relPosix || path.basename(absPath)}):\n${findings.join('\n')}`);
         }
       } else if (MARKDOWN_EXT_RE.test(absPath)) {
         const mdFn = deps.runMarkdownLint ?? defaultRunMarkdownLint;
-        const findings = mdFn(repoRoot, absPath);
+        const findings = mdFn(repoRoot, absPath, deps.onFailure);
         if (findings.length > 0) {
           notes.push(`Markdown lint findings (${relPosix || path.basename(absPath)}):\n${findings.join('\n')}`);
         }
