@@ -348,6 +348,23 @@ synthetic and live results separate and repeat after build, policy,
 context or artifact changes. A generated table can validate references.
 Reviewers must check what the references establish.
 
+In each harness file, `qualification` maps surface names to `build`,
+`status` (`pending` or `operational`), `owner`, an `evidence` file and
+`results`. Report both `cli` and `desktop` for Codex. Match its CLI to
+`verifiedVersion`. List credited stages for every type, using `generation`,
+`discovery`, `loading`, `receipt`, `behaviour`, `transitions` and `negative`.
+Keep an empty list for a type with no credit. An operational record
+requires all stages, a `review` file and closed gaps. Resolve a limitation
+through the reviewed control and record what it actually covers before
+closing the gap.
+
+Each artifact cell adds a `source`, `artifact`, `requirement`, `test` and
+`failure` response. Name a primary example for families of files and
+check the full family in the referenced tests. Supply `delivery` and
+a live `probe` from the harness RFC even with a gap. The check rejects
+dry-run probes. Include `target` and `retest` for gaps. Check deployed
+files in check mode so a clean generation can create missing outputs.
+
 ### Coverage check
 
 The check runs in `npm run agents:sync -- --check`, beside the harness-file

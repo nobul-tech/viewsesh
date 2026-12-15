@@ -4,7 +4,8 @@ This record helps contributors choose between OpenAI's desktop app and
 Codex CLI for viewsesh development. It gives maintainers the evidence for
 the tool evaluation in [#216](https://github.com/nobul-tech/viewsesh/issues/216).
 
-v1.0 (2026-12-15), mission 2882-7-tool-eval.
+v1.1 (2026-12-15), mission 2882, adds deployment evidence to v1.0
+from 2882-7-tool-eval.
 
 ## Verdict
 
@@ -23,8 +24,15 @@ and JSON Lines events for repeatable evaluations [S2, S3]. The
 [capability probes][probes] found that a synthetic `AGENTS.override.md`
 loaded, while an `@docs/design-principles.md` reference did not expand.
 Read the [principles](../../design-principles.md) and relevant rules
-explicitly. The engineering RFC will specify the exact launch and artifact
-coverage under D65ce-007, D65ce-008 and D65ce-028.
+explicitly when a context check finds missing text. The launch and
+required evidence are in [RFC-0023](../../../rfcs/0023-harness-codex.md).
+The [trust study](../../research/2882-39-codex-native.md) and
+[deployment tests](../../research/2882-41-deployment.md) measured two
+CLI builds [S20]. On the newer build, generated roles delivered their
+instructions, the approved adapter supplied area context and both
+the prefix policy and the adapter returned a refusal. Check the
+application separately. The older CLI advertised the roles but the same
+fixture failed to confirm receipt by its children.
 
 ## Facts and provenance
 
@@ -154,6 +162,8 @@ HTTPS or GitHub API. No archive was submitted to an external service.
 - S17 Homebrew, [Codex cask at 0.177.4][cask].
 - S18 OpenAI, [Installing and building at 0.177.4][build].
 - S19 OpenAI, [Windows sandbox][native].
+- S20 Repository studies `docs/research/2882-39-codex-native.md` at
+  `172d793` and `docs/research/2882-41-deployment.md` at `85f35eb`.
 
 [decisions]: ../../decisions.md
 [probes]: ../../research/2882-8-codex-capabilities.md

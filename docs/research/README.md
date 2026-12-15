@@ -111,6 +111,7 @@ counts the "adopt now" verdicts the verifier lowered.
 | [2882-38](2882-38-codex-rca.md) | 2882-38-rca | 2026-12-15 | Why native artifacts went unassigned in Codex onboarding | Reproduction in a detached checkout. | None | [Qualification](../../rfcs/0017-harness-engineering.md#operational-qualification) |
 | [2882-39](2882-39-codex-native.md) | 2882-39-capabilities | 2026-12-15 | Codex CLI trust, hooks, role delivery and worktree differences on two builds | Controlled trials with both Git object formats. | None | [Codex engineering](../../rfcs/0023-harness-codex.md) |
 | [2882-41](2882-41-deployment.md) | 2882-41 | 2026-12-15 | Measured generated files and removed-file controls | Two CLI builds. | None | [Matrix](../engineering/harness-matrix.md) |
+| [2882-54](2882-54-behaviour.md) | 2882-54-live | 2026-12-15 | Signed-in guide and skill comparisons | Thirty CLI trials in fifteen pairs. | None | [Plan](../plans/216-codex-bootstrap.md) |
 
 ## Version history
 

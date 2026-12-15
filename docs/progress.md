@@ -20,12 +20,19 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     [six-job experiment](https://github.com/nobul-tech/viewsesh/actions/runs/49424867966).
     Combined observations flagged every seeded change and every external
     write. The experiment branch stays separate from product code.
-  - Recovered the [harness template](../rfcs/0017-harness-engineering.md)
+  - [#326](https://github.com/nobul-tech/viewsesh/pull/326) (`2b358c5`)
+    recovered the [harness template](../rfcs/0017-harness-engineering.md)
     and matrix generator from 65ce-13. Added the proposed
     [Codex RFC](../rfcs/0023-harness-codex.md), an explicit local probe,
     opt-in scheduling and a manual attestation command.
   - A separate signed-in smoke trial on a disposable repository returned
     its root guide marker. The fixture trials use a local response source.
+  - Traced the native delivery omission in the
+    [root cause analysis](research/2882-38-codex-rca.md). Added reviewer
+    generation, policy, hooks and separate CLI and Desktop evidence in the
+    [matrix](engineering/harness-matrix.md). The
+    [deployment check](research/2882-41-deployment.md) distinguishes
+    observed CLI effects from outstanding operational proof.
 - **Next:**
   - [#216](https://github.com/nobul-tech/viewsesh/issues/216) (v0.0):
     verify the remaining permission, hook and Desktop effects before

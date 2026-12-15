@@ -244,6 +244,27 @@ build change. For scheduled outcomes keep [RFC-0014's actions][actions],
 owners and deadlines (D65ce-055). Full live and behavioural evaluation
 remains open under REQ-HRN-210, 217, 224, 227, 232 and 239 to 244.
 
+### Behaviour and revision checks
+
+The automated CLI run compares the requested revision with the checkout
+and its native files. A missing file, mismatched revision or incomplete
+receipt requires correction and a rerun. Supply the same task, revision,
+build, approved profile and surface to both arms of a model comparison.
+Use unique expected responses unavailable to the absent control. Require
+a complete result on each arm, the expected response with the artifact
+and its absence without the artifact. Review matching pairs as evidence
+for their specific case. Three repetitions per condition support the
+behavioural review under RFC-0014. The default CLI fixture never signs in.
+
+The separate evaluation profile selects the ChatGPT subscription under
+D2882-027. Run isolated comparisons with user configuration ignored,
+analytics off, no account changes and tools disabled for instruction-only
+tasks. Use disposable synthetic inputs. A supplied prompt, a custom role
+and an activated skill have separate delivery paths. Record each under
+the path tested. In Desktop, verify the application build and available
+controls independently. When a surface cannot select the requested
+settings, leave that trial unproved.
+
 ### One authorized sign-in trial
 
 On 2026-12-15 at 20:06 UTC, the evaluated Mac CLI used an existing
@@ -307,6 +328,11 @@ None for the offline trial. Keep unverified cases visible under #216
 and their feature `failing` until each required proof passes.
 
 ## Sources
+
+- S4. `docs/research/2882-38-codex-rca.md` and
+  `docs/research/2882-39-codex-native.md` at `172d793`.
+- S5. `docs/research/2882-41-deployment.md` at `85f35eb` and
+  `docs/decisions.md`, D2882-024 through 027 at `82d5cfc`.
 
 - S1. The [Codex study][study] and the
   [evaluation record](../docs/engineering/tool-evaluations/codex.md)
