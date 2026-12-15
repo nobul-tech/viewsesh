@@ -8,6 +8,9 @@
 
 Versions:
 
+- v1.3 (2026-12-15, mission 2882-101-windows-and-delivery) records why
+  the Desktop comparison leaves two guide stages unproved.
+
 - v1.2 (2026-12-15, mission 2882-93-desktop-evidence) distinguishes
   Desktop guide behaviour from skill discovery and applies D2882-028
   to delegated missions. Requirement IDs and proof tags stay unchanged.
@@ -291,9 +294,15 @@ receiver and child handback before claiming behavioural qualification.
 
 ### Desktop worktree trials
 
-The [Desktop comparisons][desktop] support behaviour and a negative
-control for one root guide marker (S8). The skill catalog tracked
-presence and absence, but typing
+In the [Desktop comparisons][desktop] (S8), all six guide replies
+matched the expected presence or absence of one root marker. All
+twelve chats completed without tool calls. The guide arms used
+different revisions (`f8e85e2b` and `781c5165`), and Desktop offered
+no context window selector. Keep guide credit at discovery, loading
+and receipt. To credit behaviour and negative controls, repeat both
+arms at one revision with the approved settings under REQ-HCD-019.
+
+The skill catalog tracked presence and absence, but typing
 `$viewsesh-sample` produced no body receipt. Credit discovery alone
 for skills. Test interactive selection separately and read the required
 skill directly when its body is missing. Keep Desktop pending under

@@ -12,7 +12,7 @@ Pending migration under #201: `claude-code`, `cursor`, `antigravity`.
 
 | Artifact type | Codex CLI |
 | --- | --- |
-| `guides` | `advises`: Root to launch directory, then explicit guide reads; gap Desktop behaviour and negative control cover one root marker only. Nested guides and truncated tails can be absent; control Check both ends of the chain and open missing guides; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
+| `guides` | `advises`: Root to launch directory, then explicit guide reads; gap Desktop guide trials used different revisions and offered no context window selector. Behaviour and negative controls remain unproved. Nested guides and truncated tails can be absent; control Check both ends of the chain and open missing guides; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
 | `principles` | `advises`: SessionStart and SubagentStart context; gap The literal import alone leaves principles unread; control Read the canonical principles in full; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
 | `area-rules` | `advises`: Match canonical paths on recognized hook events; gap Opaque commands and unobserved tools may omit area instructions; control Read the applicable path rules and directory guides; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
 | `hooks` | `blocks`: Reviewed project command hooks; gap A protected shell read was refused after approval. Patch effects and formatter execution still need deployment proof; control Inspect both trees and require Git checks and CI; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
@@ -43,7 +43,7 @@ Pending migration under #201: `claude-code`, `cursor`, `antigravity`.
 
 | Verified stages | cli | desktop |
 | --- | --- | --- |
-| guides | discovery, loading, receipt, negative | discovery, loading, receipt, behaviour, negative |
+| guides | discovery, loading, receipt, negative | discovery, loading, receipt |
 | principles | generation, discovery, loading, receipt, transitions, negative | none |
 | area-rules | discovery, loading, receipt, negative | none |
 | hooks | generation, discovery, loading, receipt, transitions, negative | none |

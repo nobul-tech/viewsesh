@@ -92,7 +92,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0016-change-delivery-lifecycle.md` | 291265 | 600000 | 308735 |
 | `rfcs/0017-harness-engineering.md` | 237777 | 600000 | 362223 |
 | `rfcs/0021-developer-experience-and-releases.md` | 247273 | 600000 | 352727 |
-| `rfcs/0023-harness-codex.md` | 228024 | 600000 | 371976 |
+| `rfcs/0023-harness-codex.md` | 228514 | 600000 | 371486 |
 
 ## code-agent
 
