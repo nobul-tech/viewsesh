@@ -22,6 +22,8 @@
     "format:check": "node --import ./tools/repo-check/src/test-isolation.ts ./node_modules/@biomejs/biome/bin/biome format --max-diagnostics=none",
     "test": "node --import ./tools/repo-check/src/test-isolation.ts --test \"packages/*/test/*.test.ts\" \"packages/*/test/integration/*.test.ts\" \"packages/*/test/conformance/*.test.ts\" \"apps/*/test/*.test.ts\" \"apps/*/test/integration/*.test.ts\" \"apps/*/test/conformance/*.test.ts\" \"tools/*/test/*.test.ts\" \"tools/*/test/integration/*.test.ts\" \"tools/*/test/conformance/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\" \"fixtures/synthetic/generators/test/integration/*.test.ts\" \"fixtures/synthetic/generators/test/conformance/*.test.ts\"",
     "test:unit": "node --import ./tools/repo-check/src/test-isolation.ts --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\" \"tools/*/test/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\"",
+    "test:protected": "node tools/repo-check/src/git-preservation.ts",
+    "test:git-preservation": "node --import ./tools/repo-check/src/test-isolation.ts --test tools/repo-check/test/e2e/git-preservation.test.ts",
     "typecheck": "node tools/repo-check/src/typescript.ts",
     "lint:md": "node tools/md-lint/src/lint-md.ts",
     "lint:dupes": "node tools/md-lint/src/dupes.ts",
