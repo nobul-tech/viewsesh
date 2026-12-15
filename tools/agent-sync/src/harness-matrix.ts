@@ -1,10 +1,11 @@
 // Harness files and the generated harness matrix: REQ-HEN-001, 003, 004, 005,
-// 006, 007 and 011 (RFC-0017). Runs when tools/harness-eval/models.json
+// 006, 007, 011 and 012 (RFC-0017). Runs when tools/harness-eval/models.json
 // exists. Plain Node 26 built-ins only.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
+import { checkQualification, type Qualification, repositoryFile } from './qualification.ts';
 import { escapeCell, generatedComment, toggleFence, wrapText } from './sync.ts';
 
 /** Repository path of the generated harness matrix (REQ-HEN-007). */
@@ -89,7 +90,7 @@ type Launch = {
   isolationGap?: string;
 };
 
-type Harness = { key: string; name: string; cells: Map<string, Cell>; launch: Launch };
+type Harness = { key: string; name: string; cells: Map<string, Cell>; launch: Launch; qualification?: Qualification };
 
 function absPath(root: string, relPosix: string): string {
   return path.join(root, ...relPosix.split('/'));
@@ -137,7 +138,7 @@ function harnessRfcPaths(root: string): Set<string> {
     const parsed = readJson(absPath(root, `${HARNESS_DIR}/${file}`));
     if (!parsed.ok || !isObject(parsed.value)) continue;
     const rfc = parsed.value.rfc;
-    if (isFilled(rfc) && isRfcPath(rfc) && fs.existsSync(absPath(root, rfc))) paths.add(rfc);
+    if (isFilled(rfc) && isRfcPath(rfc) && repositoryFile(root, rfc)) paths.add(rfc);
   }
   return paths;
 }
@@ -193,7 +194,7 @@ export function loadKnownProbes(root: string): Set<string> {
   const known = new Set<string>();
   const rfcsDir = absPath(root, 'rfcs');
   const rfc0014 = fs.existsSync(rfcsDir) ? fs.readdirSync(rfcsDir).find((f) => /^0014-.*\.md$/.test(f)) : undefined;
-  if (rfc0014 !== undefined) {
+  if (rfc0014 !== undefined && repositoryFile(root, `rfcs/${rfc0014}`)) {
     const lines = unfencedLines(fs.readFileSync(path.join(rfcsDir, rfc0014), 'utf8'));
     const live = sectionLines(lines, /^###\s+Live-loading tier\s*$/, 3) ?? [];
     for (const row of requirementRows(live)) if (!row.text.startsWith('Superseded by')) known.add(row.id);
@@ -359,7 +360,7 @@ function checkHarnessFile(root: string, key: string, model: unknown, known: Set<
     if (!isFilled(h[name])) errors.push(`REQ-HEN-004 ${file}: field ${name} is missing or empty. Set ${name} to a non-empty string.`);
   }
   const rfc = h.rfc;
-  if (!isFilled(rfc) || !isRfcPath(rfc) || !fs.existsSync(absPath(root, rfc))) {
+  if (!isFilled(rfc) || !isRfcPath(rfc) || !repositoryFile(root, rfc)) {
     const cause = !isFilled(rfc) ? 'field rfc is missing or empty' : 'field rfc must name an existing file in rfcs/';
     errors.push(
       `REQ-HEN-001 REQ-HEN-011 ${file}: harness ${key} has no harness RFC: ${cause}. Write the harness RFC from ${TEMPLATE_PATH} and name it in rfc.`,
@@ -392,8 +393,19 @@ function checkHarnessFile(root: string, key: string, model: unknown, known: Set<
     }
   }
   const launch = checkLaunch(file, key, h.evaluationLaunch, model, errors);
+  let qualification: Qualification | undefined;
+  if ('qualification' in h || fs.existsSync(absPath(root, 'rfcs/0017-harness-engineering.md'))) {
+    const requirements = new Map<string, string>();
+    if (isFilled(rfc) && checkedRfcs.has(rfc)) {
+      const lines = unfencedLines(fs.readFileSync(absPath(root, rfc), 'utf8'));
+      for (const row of requirementRows(sectionLines(lines, /^##\s+Requirements\s*$/, 2) ?? [])) {
+        if (/^REQ-[A-Z]+-\d+$/.test(row.id) && !row.text.startsWith('Superseded by')) requirements.set(row.id, row.text);
+      }
+    }
+    qualification = checkQualification(root, key, h, ARTIFACT_TYPES, requirements, errors);
+  }
   if (errors.length > before || launch === undefined) return undefined;
-  return { key, name: h.name as string, cells, launch };
+  return { key, name: h.name as string, cells, launch, qualification };
 }
 
 /** REQ-HEN-001, 003 to 006, 011: every harness file; returns the harnesses in models.json order when all are valid. */
@@ -452,6 +464,28 @@ function renderEnvironment(l: Launch): string {
 
 const row = (cells: readonly string[]): string => `| ${cells.join(' | ')} |`;
 
+function renderQualification(name: string, q: Qualification): string[] {
+  const textRow = (cells: string[]) => row(cells.map((cell) => escapeCell(prose(cell))));
+  const lines = [
+    '',
+    `## Operational qualification: ${name}`,
+    '',
+    row(['Surface', 'Build', 'Status', 'Owner', 'Evidence', 'Independent review']),
+    row(['---', '---', '---', '---', '---', '---']),
+  ];
+  for (const [surface, s] of q.surfaces) lines.push(textRow([surface, s.build, s.status, s.owner, s.evidence, s.review ?? 'pending']));
+  lines.push(
+    '',
+    row(['Artifact type', 'Source', 'Artifact', 'Requirement', 'Test', 'Failure action', 'Gap target', 'Retest']),
+    row(['---', '---', '---', '---', '---', '---', '---', '---']),
+  );
+  for (const [type, c] of q.obligations) lines.push(textRow([type, c.source, c.artifact, c.requirement, c.test, c.failure, c.target ?? '—', c.retest ?? '—']));
+  const surfaces = [...q.surfaces.values()];
+  lines.push('', textRow(['Verified stages', ...q.surfaces.keys()]), row(['---', ...surfaces.map(() => '---')]));
+  for (const type of ARTIFACT_TYPES) lines.push(textRow([type, ...surfaces.map((surface) => surface.results[type].join(', ') || 'none')]));
+  return lines;
+}
+
 /** REQ-HEN-007: the matrix text for valid harnesses, in models.json order. */
 function renderMatrix(harnesses: readonly Harness[], waiting: readonly string[]): string {
   const lines = [
@@ -469,6 +503,7 @@ function renderMatrix(harnesses: readonly Harness[], waiting: readonly string[])
     ...ARTIFACT_TYPES.map((type) => row([`\`${type}\``, ...harnesses.map((h) => renderCell(h.cells.get(type) as Cell))])),
   ];
   for (const h of harnesses) {
+    if (h.qualification) lines.push(...renderQualification(h.name, h.qualification));
     const l = h.launch;
     const values: [string, string][] = [
       ['When', prose(l.when.join('; '))],
@@ -503,12 +538,23 @@ export function buildHarnessMatrix(root: string, errors: string[]): string | und
 export function checkHarnessMatrixColumns(root: string, errors: string[]): void {
   const matrixFull = absPath(root, HARNESS_MATRIX_PATH);
   const models = readModels(root, []);
-  if (models === undefined || !fs.existsSync(matrixFull)) return;
+  if (models === undefined) return;
   const expected: { key: string; name: string }[] = [];
   for (const key of models.keys()) {
     const parsed = readJson(absPath(root, `${HARNESS_DIR}/${key}.json`));
-    if (parsed.ok && isObject(parsed.value) && isFilled(parsed.value.name)) expected.push({ key, name: escapeCell(parsed.value.name) });
+    if (!parsed.ok || !isObject(parsed.value) || !isFilled(parsed.value.name)) continue;
+    expected.push({ key, name: escapeCell(parsed.value.name) });
+    const { artifacts, qualification } = parsed.value;
+    if (isObject(qualification) && isObject(artifacts)) {
+      for (const type of ARTIFACT_TYPES) {
+        const cell = artifacts[type];
+        if (isObject(cell) && !repositoryFile(root, cell.artifact)) {
+          errors.push(`REQ-HEN-012 ${key} [${Object.keys(qualification).join(', ')}].${type}.artifact: restore the deployed file or run npm run agents:sync.`);
+        }
+      }
+    }
   }
+  if (!fs.existsSync(matrixFull)) return;
   const lines = unfencedLines(fs.readFileSync(matrixFull, 'utf8'));
   const header = (sectionLines(lines, /^##\s+Artifact delivery\s*$/, 2) ?? []).find((l) => l.trim().startsWith('|'));
   const action = 'Run npm run agents:sync to regenerate it.';
