@@ -403,6 +403,75 @@ test('REQ-PRC-026 exempts allow-listed bots from compliance review and fails lou
   assert.throws(() => checkPrComplianceReview(badInput), /invalid JSON/i);
 });
 
+test('REQ-DLV-003 REQ-HRN-071 review reports each unparsed entry and requires a positive verdict per file', (t) => {
+  const root = makeTempTree(t, { '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE });
+  const files = ['docs/a.md', 'docs/b.md'];
+  const check = (entry: string) => checkPrReviews({ root, changedFiles: files, prBody: `## Doc review\n- docs/a.md: pass\n${entry}` });
+  for (const verdict of ['pass', 'fixed']) {
+    for (const marker of ['', '- ', '* ', '+ ', '1. ', '2) ']) {
+      for (const separator of [':', '-', '->', '(', '\u2013', '\u2014']) {
+        const line = `${marker}\`docs/b.md\` ${separator} VERDICT: \`${verdict}\``;
+        assert.equal(check(line).ok, true, line);
+      }
+    }
+    assert.equal(check(`| docs/b.md | ${verdict} |`).ok, true);
+    assert.equal(check(`## Other\nFILE: docs/b.md\nVERDICT: ${verdict}`).ok, true);
+    assert.equal(check(`## Other\nVERDICT: ${verdict}\nFILE: docs/b.md`).ok, true);
+  }
+  for (const invalid of ['', '- docs/b.md: needs-author', '- docs/b!.md: fixed']) {
+    const result = check(invalid);
+    assert.equal(result.ok, false, invalid);
+    assert.deepEqual(
+      result.doc?.findings.map((f) => f.file),
+      ['docs/b.md'],
+    );
+    assert.match(formatPrReviewsReport(result), /doc-reviewer\.md/);
+  }
+  const exempt = checkPrReviews({ root, changedFiles: ['docs/traceability.md', 'CHANGELOG.md'], prBody: '', prAuthorLogin: 'viewsesh-release[bot]' });
+  assert.equal(exempt.ok, true);
+  const report = formatPrReviewsReport(check('- docs/b.md: synthetic-private-note\n- docs/b!.md: fixed'));
+  assert.doesNotMatch(report, /synthetic-private-note/);
+  assert.match(report, /line\s+3\b/i);
+  assert.match(report, /line\s+4\b/i);
+  assert.match(report, /ignored|unparsed|invalid|malformed|unrecognized/i);
+  assert.match(report, /pass or fixed/i);
+});
+
+test('REQ-DLV-004 REQ-HRN-071 compliance reports each rejected block without quoting the raw PR text', () => {
+  const changedFiles = ['rfcs/0015-agentic-development.md', 'agents/risk-tiers.json'];
+  const check = (prBody: string) => checkPrReviews({ changedFiles, prBody, mode: 'compliance-only' });
+  assert.equal(check(VALID_COMPLIANCE_BLOCK).ok, true);
+  for (const verdict of ['fail', 'needs-author']) {
+    const result = check(`${VALID_COMPLIANCE_BLOCK}\n\nVERDICT: ${verdict}\nTARGET: PR\nAUTHORITIES: RFC-0016`);
+    assert.equal(result.ok, false, verdict);
+    assert.ok(formatPrReviewsReport(result).includes(verdict));
+  }
+  const blocks = [
+    'VERDICT: pass (round 2)\nTARGET: PR\nAUTHORITIES: RFC-0016',
+    'VERDICT: pass\nAUTHORITIES: RFC-0016',
+    'VERDICT: pass\nTARGET: PR',
+    'VERDICT: pass\nTARGET: PR\nAUTHORITIES: RFC-0016\nFILE: synthetic-private-note',
+    'VERDICT: pass\nTARGET: PR\nAUTHORITIES: RFC-0016\nCHANGE: synthetic-private-note',
+  ];
+  for (const block of [...blocks, 'VERDICT: pass\n\nTARGET: PR\nAUTHORITIES: RFC-0016']) {
+    const result = check(`## Compliance review\n${block}`);
+    assert.equal(result.ok, false, block);
+    const report = formatPrReviewsReport(result);
+    for (const file of changedFiles) assert.ok(report.includes(file), report);
+    assert.match(report, /compliance-verifier\.md/);
+  }
+  const report = formatPrReviewsReport(check(`## Compliance review\n${blocks.join('\n\n')}`));
+  assert.doesNotMatch(report, /synthetic-private-note/);
+  for (const [i, reason] of ['VERDICT', 'TARGET', 'AUTHORITIES', 'FILE', 'CHANGE'].entries()) {
+    const marker = new RegExp(`(?:block\\s+${i + 1}\\b|line\\s+${[2, 6, 9, 12, 17][i]}\\b)`, 'i');
+    assert.ok(
+      report.split('\n').some((line) => marker.test(line) && line.includes(reason)),
+      report,
+    );
+  }
+  assert.match(report, /VERDICT: pass/);
+});
+
 function reviewCli(dir: string, parent: NodeJS.ProcessEnv) {
   return (args: string[], env = parent) => spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, ...args], { encoding: 'utf8', env });
 }
