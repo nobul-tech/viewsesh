@@ -9,8 +9,8 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 [docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
 agents reading this repository.
 
-v1.32 (2026-12-15, mission 2882-53) records acceptance of the sources
-standard. See [history](#version-history).
+v1.34 (2026-12-15, mission 2882-100-reading-recovery) indexes the
+recovery comparison. See [history](#version-history).
 
 ## How to read a note
 
@@ -114,8 +114,12 @@ counts the "adopt now" verdicts the verifier lowered.
 | [2882-54](2882-54-behaviour.md) | 2882-54-live | 2026-12-15 | Signed-in guide and skill comparisons | Thirty CLI trials in fifteen pairs. | None | [Plan](../plans/216-codex-bootstrap.md), [RFC-0023](../../rfcs/0023-harness-codex.md) |
 | [2882-49](2882-49-codex-desktop.md) | 2882-49-desktop | 2026-12-15 | Desktop child context and CLI replication | Host and receiver checked separately. | None | [Matrix](../engineering/harness-matrix.md) |
 | [2882-52](2882-52-capabilities-and-roles.md) | 2882-52-access | 2026-12-15 | Advisory roles, test conditions and revocation | Exploratory. No permission changes. | None | [Bootstrap plan](../plans/216-codex-bootstrap.md) |
+| [2882-100](2882-100-reading-recovery.md) | 2882-100-reading-recovery | 2026-12-15 | Reading across compaction and child launch on four harnesses | Installed CLI and local adapter observations. Desktop hook effects pending. | None | [RFC-0017](../../rfcs/0017-harness-engineering.md), [RFC-0023](../../rfcs/0023-harness-codex.md) |
 
 ## Version history
+
+v1.32 (2026-12-15, mission 2882-53) records acceptance of the sources
+standard. See [history](#version-history).
 
 v1.31 (2026-12-15), session 2882, indexes the Codex root cause analysis
 and project trust experiments. See [history](#version-history).
