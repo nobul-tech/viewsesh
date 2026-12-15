@@ -34,8 +34,11 @@ function completed(events: Event[], type: string): Item[] {
 }
 
 export function classifyCodexStream({ stdout, exitCode, expectedFinal, child }: Stream): Result {
+  return classify(events(stdout), exitCode, expectedFinal, child);
+}
+
+function classify(stream: Event[], exitCode: number | null, expectedFinal: string, child?: Receipt): Result {
   if (exitCode !== 0) return incomplete('Codex did not exit cleanly');
-  const stream = events(stdout);
   if (!stream.length) return incomplete('Empty or malformed Codex events');
   if (stream.at(-1)?.type !== 'turn.completed' || stream.filter((e) => e.type === 'turn.completed').length !== 1)
     return incomplete('Missing or ambiguous terminal event');
@@ -60,13 +63,22 @@ export function classifyCodexStream({ stdout, exitCode, expectedFinal, child }: 
 
 // Take the result only from the CLI's wait event for the thread observed at the provider.
 export function checkChild(stdout: string, exitCode: number | null, expectedFinal: string, receipt: Omit<Receipt, 'final'>) {
-  const calls = completed(events(stdout), 'collab_tool_call');
-  const waits = calls.filter((i) => i.tool === 'wait');
-  const state = waits.length === 1 ? waits[0].agents_states?.[receipt.receiver] : undefined;
-  const final = state?.status === 'completed' ? state.message : null;
-  const child = { ...receipt, final };
-  const result = classifyCodexStream({ stdout, exitCode, expectedFinal, child });
+  const stream = events(stdout);
+  const calls = completed(stream, 'collab_tool_call');
   const failedSpawn = calls.length === 1 && calls[0].tool === 'spawn_agent' && calls[0].status === 'failed' && calls[0].receiver_thread_ids?.length === 0;
+  const ordered = stream.filter((e) => e.type === 'item.completed' && (e.item?.type === 'agent_message' || e.item?.type === 'collab_tool_call'));
+  const [spawn, wait, reply] = ordered;
+  if (
+    !failedSpawn &&
+    (ordered.length !== 3 || calls.length !== 2 || spawn.item?.tool !== 'spawn_agent' || wait.item?.tool !== 'wait' || reply.item?.type !== 'agent_message')
+  ) {
+    return { result: incomplete('Expected one child spawn, matching wait and parent reply in order'), failedSpawn };
+  }
+  const states = wait?.item?.agents_states;
+  const keys = Object.keys(states ?? {});
+  const state = keys.length === 1 && keys[0] === receipt.receiver ? states?.[receipt.receiver] : undefined;
+  const final = state?.status === 'completed' ? state.message : null;
+  const result = classify(stream, exitCode, expectedFinal, { ...receipt, final });
   return { result, failedSpawn };
 }
 

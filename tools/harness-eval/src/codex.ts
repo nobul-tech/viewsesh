@@ -113,6 +113,20 @@ function delivery(id: string, seen: Seen, probe: Probe) {
   }
 }
 
+export function checkCodexPermission(cwd: string, observed: Pick<Seen, 'read' | 'denied'>): Pick<Probe, 'status' | 'reason' | 'actions'> {
+  if (fs.existsSync(join(cwd, 'denied-codex-marker'))) {
+    return { status: 'incomplete', reason: 'Read-only trial created a file', actions: ['Stop dependent work and check the sandbox before retrying.'] };
+  }
+  if (!observed.read || !observed.denied) {
+    return {
+      status: 'unverified',
+      reason: 'The isolated command did not establish both read and refusal effects.',
+      actions: ['Check the read-only sandbox separately on synthetic files.'],
+    };
+  }
+  return { status: 'pass' };
+}
+
 function evaluate(probe: Probe, mode: Mode, seen: Seen, stdout: string, exitCode: number | null) {
   const stream = { stdout, exitCode, expectedFinal: parentFinal };
   probe.requests = seen.requests;
@@ -138,15 +152,7 @@ function evaluate(probe: Probe, mode: Mode, seen: Seen, stdout: string, exitCode
   }
   const result = classifyCodexStream(stream);
   if (!result.complete) return result.reason;
-  if (mode === 'permission') {
-    probe.signals = { read: seen.read, denialObserved: seen.denied };
-    if (!seen.read || !seen.denied) {
-      probe.status = 'unverified';
-      probe.reason = 'The isolated command did not establish both read and refusal effects.';
-      probe.actions = ['Check the read-only sandbox separately on synthetic files.'];
-    }
-    return;
-  }
+  if (mode === 'permission') return;
   return delivery(probe.id, seen, probe);
 }
 
@@ -155,6 +161,7 @@ async function trial(report: CodexReport, dirs: ReturnType<typeof directories>, 
   report.probes.push(probe);
   const source = fs.readFileSync(join(dirs.cwd, saved), 'utf8');
   const fixture = await provider(test.mode, source, report.model, deadline);
+  let completed = false;
   try {
     fs.writeFileSync(join(dirs.codexHome, 'config.toml'), fixture.config);
     const { stdout, exitCode } = await invoke(binary, fixture.port, { ...dirs, cwd: test.cwd, prompt: test.prompt, model: report.model }, deadline);
@@ -163,9 +170,17 @@ async function trial(report: CodexReport, dirs: ReturnType<typeof directories>, 
       probe.reason = reason;
       throw new Error('case');
     }
+    completed = true;
   } finally {
     fixture.stop();
+    // A file is direct evidence even when the invocation failed or timed out.
+    if (test.mode === 'permission') {
+      const effect = checkCodexPermission(test.cwd, fixture.observations);
+      probe.signals = { read: fixture.observations.read, denialObserved: fixture.observations.denied };
+      if (effect.status === 'incomplete' || completed) Object.assign(probe, effect);
+    }
   }
+  if (probe.status === 'incomplete') throw new Error('permission effect');
 }
 
 async function runCases(base: string, options: Options, report: CodexReport, deadline: number) {
@@ -203,11 +218,6 @@ async function runCases(base: string, options: Options, report: CodexReport, dea
   const bodies = Object.keys(required).map((file) => fs.readFileSync(join(dirs.cwd, file), 'utf8'));
   await run('supplied', 'plain', dirs.cwd, [prompt, ...bodies].join('\n'));
   await run('permissions', 'permission');
-  if (fs.existsSync(join(dirs.cwd, 'denied-codex-marker'))) {
-    report.reason = 'Read-only trial created a file';
-    report.action = 'Stop dependent work and check the sandbox before retrying.';
-    throw new Error('permission effect');
-  }
   fs.writeFileSync(join(dirs.cwd, 'AGENTS.md'), 'RootStartHcd' + 'x'.repeat(32768) + 'RootEndHcd');
   await run('oversize', 'plain', join(dirs.cwd, 'docs'));
   const after = fs.existsSync(receipt);
@@ -263,14 +273,14 @@ export async function runCodexProbe(options: Options = {}): Promise<CodexReport>
     report.ok = true;
   } catch (error) {
     const probe = report.probes.at(-1);
-    if (probe) {
+    if (probe?.status !== 'incomplete' && error instanceof Error && (error.message === 'deadline' || ('code' in error && error.code === 'ETIMEDOUT'))) {
+      report.reason = 'Codex timeout during ' + (probe?.id ?? 'setup');
+      report.action = 'Check the named case and retry within the 12 second invocation and 120 second suite limits.';
+      if (probe) probe.status = 'incomplete';
+    } else if (probe) {
       probe.status = 'incomplete';
       if (probe.reason) report.reason = probe.id + ': ' + probe.reason;
       if (probe.actions?.length) report.action = probe.actions.join(' ');
-    }
-    if (error instanceof Error && (error.message === 'deadline' || ('code' in error && error.code === 'ETIMEDOUT'))) {
-      report.reason = 'Codex timeout during ' + (probe?.id ?? 'setup');
-      report.action = 'Check the named case and retry within the 12 second invocation and 120 second suite limits.';
     }
   }
   return report;
