@@ -364,10 +364,10 @@ Research notes keep their form and take corrections only as `Erratum` and
 change that gives it a version adding or changing a source, which brings its
 whole Sources section to this standard, keeping each cited ID.
 
-This RFC's own `## Sources` follows the standard: missions 65ce-14-1 to
-65ce-14-3 read its web sources in a real browser (Chrome DevTools MCP),
-research 65ce-14 section 10 catalogs them with the rest, and their archive
-copies come with REQ-DOC-005 in v0.1.
+Missions 65ce-14-1 to 65ce-14-3 read S1 to S25 in a browser using
+Chrome DevTools MCP. Research 65ce-14 section 10 catalogs those sources.
+Session 2882 read the pinned release tool source for S28 and S29 through
+web text extraction. REQ-DOC-005 adds public archive copies in v0.1.
 
 ### Relationship to other RFCs
 
