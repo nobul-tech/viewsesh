@@ -48,7 +48,7 @@
         "tools/harness-eval/test/codex-evidence.test.ts",
         "tools/harness-eval/test/codex-drift.test.ts"
       ],
-      "note": "CLI and Desktop need independent evidence for each lifecycle stage under #216."
+      "note": "The Desktop guide trials matched all six expected replies. The typed skill token gave no body receipt in three installed cases. CLI and Desktop still need independent qualification under #216."
     },
     {
       "id": "F-HCD-020",
@@ -925,7 +925,7 @@
         "REQ-HRN-307"
       ],
       "status": "failing",
-      "note": "REQ-BLD-213 still needs the real pre-push environment proof (#276). Tests cover #288's metadata exclusion and #301's XDG, LOCALAPPDATA and Git error cases. The additions check leaves preservation of existing Git state to #329.",
+      "note": "REQ-BLD-213 still needs the real pre-push environment proof (#276). Tests cover #288's metadata exclusion and #301's XDG, LOCALAPPDATA and Git error cases. Both REQ-BLD-217 permission tests use the repository's real path as the working directory so Windows can reach the denied HOME read (#335). The additions check leaves preservation of existing Git state to #329.",
       "tests": ["tools/repo-check/test/test-isolation.test.ts", "tools/repo-check/test/leak-check.test.ts", "tools/repo-check/test/cold-home.test.ts"]
     },
     {

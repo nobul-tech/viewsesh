@@ -8,9 +8,16 @@
 
 Versions:
 
-- v1.3 (2026-12-15, mission 2882-100-reading-recovery) specifies scoped
+- v1.4 (2026-12-15, mission 2882-100-reading-recovery) specifies scoped
   reading, acknowledgement and recovery for #334 under D2882-030 and
   the command policy transition under D2882-031 and D2882-032.
+
+- v1.3 (2026-12-15, mission 2882-101-windows-and-delivery) records why
+  the Desktop comparison leaves two guide stages unproved.
+
+- v1.2 (2026-12-15, mission 2882-93-desktop-evidence) distinguishes
+  Desktop guide behaviour from skill discovery and applies D2882-028
+  to delegated missions. Requirement IDs and proof tags stay unchanged.
 
 - v1.1 (2026-12-15, mission 2882, review after) adds native delivery and
   separate CLI and Desktop qualification under D2882-024 and D2882-025.
@@ -237,6 +244,12 @@ probe leaves development permissions unchanged (D7141-052, D717a-002).
 The study found guide markers in a spawned child's request. The parent's
 prompt and active skill body were missing. Send a complete brief with
 scope, revision, paths, permissions, sources and return criteria.
+Use the brief's mission number and descriptive name for the delegate
+title at every depth (D2882-028). Follow the
+[harness rule](../agents/rules/harness.md) for restricted identifiers
+and title checks. A matching title alone proves neither receipt nor
+role selection.
+
 For a single spawn, match the successful `collab_tool_call` to its one
 receiver, the brief marker in the child's request and that child's reply.
 A parent echo cannot establish a receipt. Retry incomplete work with a
@@ -325,13 +338,14 @@ context from the brief, reading list and area guides after transitions.
 Retain the user's sandbox and approval policy. Verify credential denials
 against synthetic paths and ordinary controls. Keep credentials outside
 the trial. Treat unobserved tools as uncovered. Under D2882-031, rules
-mean instructional guidance from the repository. Under D2882-032,
-use guides and hooks for new Codex work. The previously shipped
-`.codex/rules/viewsesh.rules` command policy remains unchanged pending
-transition. Preserve D2882-026 credential protection. Before retiring
-that file, harness engineering must verify equivalent denials and
-ordinary controls on each supported surface, including the case where
-hooks have no approval. Keep the gap open under #216 until then.
+mean instructional guidance from the repository. Use guides and hooks
+for new Codex work. D2882-032 retires Codex `.rules` command policies
+for future work. The proposed transition keeps the previously shipped
+`.codex/rules/viewsesh.rules` file unchanged to preserve D2882-026
+credential protection. Before retiring that file, harness engineering
+must verify equivalent denials and ordinary controls on each supported
+surface, including the case where hooks have no approval. Keep the gap
+open under #216 until then.
 The repository needs no configuration file to advertise roles or hooks
 on the tested CLI build. Keep model and trust choices out of sync.
 
@@ -397,6 +411,23 @@ reported the role unavailable. The role-present runs did not yield
 a matched child verdict. A completed parent and even a completed
 wait alone fall short. Inspect the role announcement, tool protocol,
 receiver and child handback before claiming behavioural qualification.
+
+### Desktop worktree trials
+
+In the [Desktop comparisons][desktop] (S8), all six guide replies
+matched the expected presence or absence of one root marker. All
+twelve chats completed without tool calls. The guide arms used
+different revisions (`f8e85e2b` and `781c5165`), and Desktop offered
+no context window selector. Keep guide credit at discovery, loading
+and receipt. To credit behaviour and negative controls, repeat both
+arms at one revision with the approved settings under REQ-HCD-019.
+
+The skill catalog tracked presence and absence, but typing
+`$viewsesh-sample` produced no body receipt. Credit discovery alone
+for skills. Test interactive selection separately and read the required
+skill directly when its body is missing. Keep Desktop pending under
+REQ-HCD-006, 008, 009, 018 and 019. These trials leave trusted hook
+effects, permissions and child delivery open.
 
 ### One authorized sign-in trial
 
@@ -466,6 +497,9 @@ and their feature `failing` until each required proof passes.
 - S9. `docs/research/2882-100-reading-recovery.md` at `05281501`,
   CLI and direct adapter checks.
 
+- S8. `docs/research/2882-90-desktop-trials.md` at `7872f046`,
+  paired results and method for the Desktop comparison.
+
 - S4. `docs/research/2882-38-codex-rca.md` and
   `docs/research/2882-39-codex-native.md` at `172d793`.
 - S5. `docs/research/2882-41-deployment.md` at `85f35eb` and
@@ -496,6 +530,7 @@ and their feature `failing` until each required proof passes.
   2026-12-15. Local observations apply to the evaluated CLI build.
 
 [study]: ../docs/research/2882-8-codex-capabilities.md
+[desktop]: ../docs/research/2882-90-desktop-trials.md#paired-results
 [actions]: 0014-harness-evaluation.md#actions
 [guides]: https://learn.chatgpt.com/docs/agent-configuration/agents-md
 [auth]: https://learn.chatgpt.com/docs/auth

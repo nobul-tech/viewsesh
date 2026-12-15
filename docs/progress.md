@@ -42,12 +42,22 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     v1.1 under D65ce-063 after independent compliance review and updated
     the companion specifications for development builds, releases
     and source citations. The six feature groups still need proof.
-  - Recovered the test isolation and leak checks from 65ce-31 at
+  - [#333](https://github.com/nobul-tech/viewsesh/pull/333) (`32ea3650`)
+    recovered the test isolation and leak checks from 65ce-31 at
     `f1a5bbd`. Both formatting and lint now use temporary homes to
     keep first-run Biome cache writes out of the user profile.
+  - [#336](https://github.com/nobul-tech/viewsesh/pull/336) (`6c7b18d5`)
+    aligned the Windows leak test's working directory with its read grant
+    so both modes reach the restricted home directory
+    ([#335](https://github.com/nobul-tech/viewsesh/issues/335)).
+  - [#337](https://github.com/nobul-tech/viewsesh/pull/337) (`20abfa65`)
+    recorded D2882-028 on matching mission titles and D2882-029 on
+    compaction fidelity. The [Desktop trials](research/2882-90-desktop-trials.md)
+    distinguish guide delivery, skill discovery and body receipt.
 - **Next:**
-  - [#334](https://github.com/nobul-tech/viewsesh/issues/334) (v0.0)
-    tracks fidelity across compaction. Check a model's next action after
+  - [#334](https://github.com/nobul-tech/viewsesh/issues/334) tracks
+    preservation of decisions, open questions and mission state through
+    compaction in every supported harness. Check the next action after
     recovery on each surface, including when native events are missing.
   - [#174](https://github.com/nobul-tech/viewsesh/issues/174) tracks the
     v0.0 source, quotation, research index and offline link checks.
