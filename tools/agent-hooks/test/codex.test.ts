@@ -208,3 +208,71 @@ test('REQ-HCD-016 gives recovery instructions when formatter dependencies are mi
   assert.match(warning.systemMessage ?? warning.hookSpecificOutput?.additionalContext ?? '', /npm ci/);
   assert.equal(read('example.ts'), 'export const   value=1\n');
 });
+
+test('REQ-HCD-012 routes quoted shell read paths to the relevant area and nested guide only', (t) => {
+  const { pre, write } = fixture(t);
+  write('agents/rules/notes.md', '---\npaths:\n  - "notes/**"\n---\n\nShell area marker.\n');
+  write('notes/deep/AGENTS.md', 'Shell directory marker.\n');
+  write('notes/deep/read me.txt', sentinel);
+  write('other.txt', 'Ordinary text.\n');
+  const response = pre('Bash', 'cat "notes/deep/read me.txt"');
+  allowed(response);
+  assert.match(context(response), /Shell area marker/);
+  assert.match(context(response), /Shell directory marker/);
+  const unrelated = pre('Bash', 'cat other.txt');
+  allowed(unrelated);
+  assert.doesNotMatch(JSON.stringify(unrelated), /Shell (?:area|directory) marker/);
+});
+
+test('REQ-HCD-012 REQ-HCD-016 warns on external guidance and format targets without changing their files', (t) => {
+  const { pre, post, write, read, cwd } = fixture(t);
+  const input = 'export const   value=1\n';
+  write('../external/AGENTS.md', sentinel);
+  write('../external/item.ts', input);
+  fs.symlinkSync(path.resolve(cwd, '../external'), path.join(cwd, 'external'), 'junction');
+  for (const file of ['../external/item.ts', 'external/item.ts']) {
+    const changes = patch('*** Add File: ' + file, '+' + input.trim());
+    const responses = [pre('Bash', 'cat ' + file), pre('apply_patch', changes), post(changes, 'Success. Updated the following files:\nA ' + file, 0)];
+    for (const response of responses) {
+      assert.match(response.systemMessage ?? '', /repository|checkout|workspace|outside|unsafe|link/i);
+      assert.match(response.systemMessage ?? '', /check|review|inspect|retry|read|use /i);
+    }
+    assert.equal(read('../external/item.ts'), input);
+  }
+});
+
+test('REQ-HCD-012 REQ-HCD-013 checks a local patch for source writes without inspecting external patch contents', (t) => {
+  const { pre, write, cwd } = fixture(t);
+  const diff = '--- a/' + source + '\n+++ b/' + source + '\n@@ -1 +1 @@\n-old\n+new\n';
+  write('changes.diff', diff);
+  write('../external/changes.diff', diff);
+  fs.symlinkSync(path.resolve(cwd, '../external'), path.join(cwd, 'external'), 'junction');
+  for (const file of ['../external/changes.diff', 'external/changes.diff']) {
+    const response = pre('Bash', 'git apply ' + file);
+    assert.match(response.systemMessage ?? '', /patch|repository|checkout|workspace|outside|unsafe|link/i);
+    assert.doesNotMatch(JSON.stringify(response), /REQ-HRN-061|example\.ts/);
+    assert.equal(fs.existsSync(path.join(cwd, log)), false, 'an external patch reached the source gate');
+  }
+  denied(pre('Bash', 'git apply changes.diff'), /REQ-HRN-061/);
+});
+
+test('REQ-HCD-013 denies an incomplete patch with recovery guidance before checking writes', (t) => {
+  const { pre } = fixture(t);
+  const incomplete = '*** Begin Patch\n*** Add File: note.txt\n+' + sentinel;
+  const response = pre('apply_patch', incomplete);
+  denied(response, /patch/i);
+  assert.match(response.hookSpecificOutput?.permissionDecisionReason ?? '', /check|fix|correct|repair|retry|resubmit|review|provide|supply|inspect|use /i);
+  allowed(pre('apply_patch', patch('*** Add File: note.txt', '+ordinary text')));
+});
+
+test('REQ-HCD-016 reports formatter failure with recovery even when the subsequent lint command succeeds', (t) => {
+  const { post, write, read } = fixture(t);
+  // The installed Biome refuses to format a parse error. Disabling lint isolates that failure.
+  const input = 'export const bad = ;\n';
+  write('example.ts', input);
+  write('biome.jsonc', '{"linter":{"enabled":false}}\n');
+  const warning = post(patch('*** Add File: example.ts', '+' + input.trim()), 'Success. Updated the following files:\nA example.ts', 0);
+  assert.match(warning.systemMessage ?? '', /fail|biome|format/i);
+  assert.match(warning.systemMessage ?? '', /npm (?:run check|ci)/);
+  assert.equal(read('example.ts'), input);
+});
