@@ -9,8 +9,8 @@ in [rfcs/](../rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.49 (2026-12-15, mission 2882-6) updates P8, P11, P14 and P16 for
-D2882-002 to 013. The v1.48 entry moved to history.
+v1.50 (2026-12-15, mission 2882) clarifies P16 for D2882-024 and
+D2882-025. See history for v1.49.
 
 Earlier entries: [design-principles-history.md](design-principles-history.md).
 
@@ -238,7 +238,11 @@ A principle changes only through a new decision that supersedes its source.
   In v0.0, harness artifacts, RFCs and docs treat Claude Code, Cursor (its
   agent CLI 2.x), Antigravity (App and `agy` CLI) and Codex as equal
   first-class development harnesses (or name a generic harness). Add others
-  when a maintainer uses them. Codex onboarding is the first demonstration
+  when a maintainer uses them. Generate native artifacts from shared
+  sources and verify their delivery and behaviour on each supported
+  surface. For Codex, qualify CLI and Desktop independently and record
+  their limits (D2882-024, D2882-025).
+  Codex onboarding is the first demonstration
   of the improved engineering process. Judge work on the evidence regardless
   of author and test that swapping author labels leaves findings unchanged.
   Shared requirements stay in RFC-0005, 0014 and 0015. Each harness gets

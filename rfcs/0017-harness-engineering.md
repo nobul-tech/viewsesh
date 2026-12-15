@@ -9,6 +9,9 @@
 
 Versions:
 
+- v1.2 (2026-12-15, mission 2882, review after) separates artifact
+  registration from operational qualification by surface (D2882-024).
+
 - v1.1 (2026-12-15, mission 2882, review after) carries forward the
   proposed template at 34f37b3. It separates development support from
   evaluation enrollment, defines the v0.0 Codex migration and leaves the
@@ -100,6 +103,7 @@ action that fixes it (D40ff-008).
 | REQ-HEN-009 | Each entry of `agents/requirement-checks.json` `checks` shall hold a non-empty `id`, `kind` (`probe`, `ci`, `review` or `release-gate`), `ref` and `reason` (Design, "Coverage check"); if an entry lacks a field, holds another kind, repeats an ID, names an ID that is not an unsuperseded requirement of an Accepted RFC in scope, names a requirement that now has a test named with its ID, has a `probe` ref that is an unknown probe, or has a `ci` ref whose workflow file or job does not exist, then the check shall fail, naming the entry as stale or invalid and directing the author to remove or correct it. [example] |
 | REQ-HEN-010 | The coverage check's scope shall be the RFC numbers in `agents/requirement-checks.json` `scope`, which starts at RFC-0005, 0007, 0014, 0015 and 0017 to 0020 and 0023 and shall hold every Accepted RFC before the v0.1 release (D65ce-008, D717a-005); an RFC joins or leaves the scope only by a change to that list, and a change that adds an RFC brings, in the same change, the declared checks or `failing`-feature listings its untested Accepted requirements need, a `failing` feature that lists a requirement counting as its declared check; if `scope` names an RFC that `rfcs/` lacks, then the check shall fail, naming the number and directing the author to correct the list, and if the v0.1 release's harness review (RFC-0014 REQ-HRN-208) finds an Accepted RFC missing from `scope`, then the release waits while the session commander adds that RFC with its checks (D40ff-008). [example] |
 | REQ-HEN-011 | When a change adds a harness to `tools/harness-eval/models.json`, that change shall add its harness RFC, its harness file and its matrix column, and when a change removes a harness from `models.json`, that change shall remove its harness file and its matrix column and record the removal and its decision in the harness RFC's version list; if `models.json` and the harness files, harness RFCs or matrix columns disagree, then the check shall fail, naming the harness and each missing or leftover part. [example] |
+| REQ-HEN-012 | For each surface governed by “Operational qualification”, the matrix check shall reject missing artifact ownership, source, requirement, test, runtime record or recovery action and any operational claim with unresolved evidence, naming the harness, surface and missing proof. [example] |
 
 ## Design
 
@@ -322,6 +326,28 @@ with the generated-file comment the other generated documents carry
 A harness RFC links the matrix for its coverage of the shared
 requirements and holds the reasons behind its own column.
 
+### Operational qualification
+
+For newly added harnesses, starting with Codex CLI and Codex Desktop,
+assess each of the nine artifact types on every supported surface.
+The other three harnesses follow with their migration under #201.
+Registration alone establishes no operational result.
+
+Use the canonical source, generated file or shared artifact, test and
+runtime evidence to trace each obligation. For each surface record the
+build, delivery path and owner. Missing proof leaves the surface pending.
+An implementation gap requires an owner, fallback, residual risk, target
+and retest. A native capability demonstrated on that build needs a
+delivery path. A verified limitation requires independent review of the
+evidence and compensating control before any exception can close.
+
+To qualify, verify generation, discovery, loading, receipt, behaviour,
+transitions and negative controls at the tested revision. Confirm the
+test covers the deployed artifact. Review evidence independently, keep
+synthetic and live results separate and repeat after build, policy,
+context or artifact changes. A generated table can validate references.
+Reviewers must check what the references establish.
+
 ### Coverage check
 
 The check runs in `npm run agents:sync -- --check`, beside the harness-file
@@ -435,6 +461,7 @@ asserting the requirement ID and the names the message gives.
 | REQ-HEN-009 | Unit: an entry missing each field, kind `manual`, a repeated ID, an ID outside scope, an ID that has a test, an unknown `probe` ref and a `ci` ref to a missing job each fail naming the entry |
 | REQ-HEN-010 | Unit: `scope` naming a missing RFC fails; adding an RFC to `scope` brings its requirements under REQ-HEN-008, and a requirement listed by a `failing` feature passes as declared; a test over the repository's own file asserts the starting list; release gate: the v0.1 release's harness review checks that `scope` holds every Accepted RFC, declared as a `release-gate` entry in `agents/requirement-checks.json` |
 | REQ-HEN-011 | Unit: a fourth `models.json` harness without RFC, harness file or matrix column fails naming each part; with all three it passes and the matrix gains a column; removing a harness while its file or column stays fails |
+| REQ-HEN-012 | Exercise the repository matrix with an empty proof, removed source, incomplete surface, gap-only replacement, stale build, unknown test and a complete synthetic qualification. |
 
 ## Unresolved questions
 

@@ -8,6 +8,9 @@
 
 Versions:
 
+- v1.1 (2026-12-15, mission 2882, review after) adds native delivery and
+  separate CLI and Desktop qualification under D2882-024 and D2882-025.
+
 - v1.0 (2026-12-15, mission 2882-20-codex-rfc) specifies registration,
   offline CLI trials and evidence for Codex development support in v0.0.
 
@@ -32,7 +35,10 @@ a successful parent exit. Both failures matter for
 
 The new [area HCD](README.md#requirement-id-ranges) covers Codex in v0.0.
 F-HCD-001 covers registration (001 to 003) and F-HCD-004 covers evidence
-(004 to 009). [RFC-0000](0000-rfc-process.md#proof-tags) defines proof.
+(004 to 009). F-HCD-010 covers generation (010 and 011), F-HCD-012
+covers hook behaviour (012 to 016) and F-HCD-017 covers operational
+verification (017 to 019). [RFC-0000](0000-rfc-process.md#proof-tags)
+defines proof.
 
 | ID | Requirement (EARS) |
 | --- | --- |
@@ -45,6 +51,16 @@ F-HCD-001 covers registration (001 to 003) and F-HCD-004 covers evidence
 | REQ-HCD-007 | The Codex attestation path shall preserve observed and declared provenance under RFC-0007 and stop trailer generation with instructions for supplying any missing required field. [example] [environment] |
 | REQ-HCD-008 | The Codex evaluator shall record hook, permission and messaging evidence separately for CLI and Desktop, leaving each unproved control paired with its fallback until the corresponding effect is observed. [example] [environment] |
 | REQ-HCD-009 | The Codex acceptance report shall identify the build and trial inputs, distinguish observations from unknowns and keep synthetic results separate from live behaviour, usage and cost. [example] [environment] |
+| REQ-HCD-010 | `npm run agents:sync` shall render the three reviewer roles under `.codex/agents/` from the corresponding prompts and available profiles, retain `.agents/skills/` as the shared skill tree and reject missing, altered or surplus generated roles in check mode. [example] |
+| REQ-HCD-011 | The generator shall emit the reviewed Codex event bindings and repository command restrictions from canonical inputs, check their drift and leave user settings and unrelated project files unchanged. [example] |
+| REQ-HCD-012 | When Codex supplies a session, compaction restart or child start event, the hook shall deliver the design principles and applicable reading list. On a recognized path it shall supply matching area guidance and applicable directory guides without reading paths outside the repository. [example] |
+| REQ-HCD-013 | On a recognized source write the Codex pre-tool hook shall apply the shared test-first decision, including the configured gate mode and documented exceptions. [example] |
+| REQ-HCD-014 | The pre-tool hook shall apply the corpus guard to recognized patch writes and shell requests and return a Codex denial on a blocking finding. [example] |
+| REQ-HCD-015 | When a recognized request targets a protected credential path the Codex adapter shall apply the repository credential guard and refuse a denied operation without echoing sensitive content. [example] |
+| REQ-HCD-016 | After an eligible edit the Codex adapter shall route changed files to the shared formatter, preserving exclusions and reporting failures with recovery instructions. [example] |
+| REQ-HCD-017 | Codex provenance shall distinguish the parent session, child identity, supplied model and observed environment, reporting conflicting identity evidence before attestation. [example] [environment] |
+| REQ-HCD-018 | On explicit request `npm run harness:live` shall exercise repository-generated Codex artifacts in isolation and report discovery, loading, delivery, effect and negative controls separately by build and surface. [example] [environment] |
+| REQ-HCD-019 | The behavioural assessment shall pair artifact-present and artifact-absent trials with the same task and environment on each surface and withhold credit for synthetic responses, missing controls or absent trials. [example] [environment] |
 
 ## Design
 
@@ -243,6 +259,16 @@ isolation, identify affected paths locally, fix the test and rerun
 | 007 | Inspect trailers on disposable commits with observed, declared and absent values. Reject missing required fields. |
 | 008 | Repeat message, hook receipt and file effect checks per surface, including a negative control for each. |
 | 009 | Repeat on the same build and commit. Compare case IDs, inputs, object format, marker results and gaps. Label unreported cost and exclude fixture usage from live totals. |
+| 010 | Generate native reviewers from each saved reviewer prompt and its available profile. Reject altered, missing and unexpected managed files, marking generated outputs and reusing shared skills. |
+| 011 | Check generated event bindings, executable path, denial policy, ownership and drift. Preserve unrelated local settings. |
+| 012 | Exercise session, compact, child, nested guide and matching and unrelated path cases with synthetic sources. |
+| 013 | Compare source writes before and after a requirement test and exercise the shared enforcement modes and bypass. |
+| 014 | Use synthetic positive and negative corpus cases in multi-file patches and shell commands. |
+| 015 | Check restricted and ordinary targets and paths with no sensitive input in logs. |
+| 016 | Use actual post-edit events and compare eligible and excluded files, missing tools and failed edits. |
+| 017 | Compare event, thread, child and attestation fields in disposable commits. Reject missing or conflicting identity. |
+| 018 | Compare generated and removed artifacts in clean trusted and untrusted fixtures, including linked checkout and recovery after compaction. |
+| 019 | Compare paired trials with unique answers on CLI and Desktop. Withhold credit on missing, mixed or empty trials. |
 
 For D2882-013, hold objectives, constraints, prior findings, attribution
 and completion evidence fixed. Swap author labels, including the
