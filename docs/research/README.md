@@ -9,9 +9,8 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 [docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
 agents reading this repository.
 
-v1.30 (2026-12-15), session 2882, adds the Codex capability study and
-links its tool evaluation and recovery plan. The previous entry moved
-to [version history](#version-history).
+v1.31 (2026-12-15), session 2882, indexes the Codex root cause analysis
+and project trust experiments. See [history](#version-history).
 
 ## How to read a note
 
@@ -109,8 +108,14 @@ counts the "adopt now" verdicts the verifier lowered.
 | [65ce-16](65ce-16-shipped-broken-harness.md) | 65ce-16-rca-shipped-broken-harness | 2026-12-13 | Why four harness-evaluation defects that failed where they run (the LaunchAgent `PATH` without `/bin`, tests leaking fixture data into the real common git directory, the status writer dropping runs, the live runner that parses no stream) shipped with green test-first gates and passing reviews: timeline from sessions 717a and 65ce and seven PRs, #91 to #152, five whys, Swiss cheese layers, why each gate and reviewer passed, why D717a-007's install went unverified and why fake status went unnoticed; prevention E1 to E11 with barrier analysis and RFIs 65ce-16-1 to 65ce-16-6 | no independent verifier; the author re-read each cited PR, diff, commit, transcript step and log, and re-ran the checks in its section 9; doc-reviewed by 65ce-16-1-docrev-note, which re-checked fifteen cited facts and refined two | none | none yet; planned for RFC-0000 and the RFC template, [RFC-0008][rfc8], [RFC-0014][rfc14], [RFC-0015][rfc15] and RFC-0016's Definition of Done, pending RFIs 65ce-16-1 to 65ce-16-6 |
 | [65ce-22](65ce-22-attestation-leaks.md) | 65ce-22-attestation-leak-rca | 2026-12-13 | Where the seven unexplained files in the main checkout's `.git/agent-attestation/` came from (six manual `session-context` probes by agents, written into the common git directory every worktree shares, and one orphaned `check-on-stop` state file), their root causes (five whys, Swiss cheese layers), reproductions showing the probe leak still possible at `8a736cd` and the test leak closed, prevention proposals P1 to P5 with barrier analysis, the files' checked removal (RFI 65ce-14), and RFIs 65ce-22-1 and 65ce-22-2 | no independent verifier; the author matched each file's modification time to a transcript, reproduced the probe leak in a temporary repository and re-ran the agent-hooks and harness-eval tests in a throwaway clone; doc-reviewed | none | none yet; planned for [RFC-0005][rfc5] (reserved REQ-HRN-300 to 309), [RFC-0007][rfc7], [RFC-0015][rfc15] (reserved REQ-PRC-090 to 094) and RFC-0016, pending RFI 65ce-22-2 |
 | [2882-8](2882-8-codex-capabilities.md) | 2882-8-capability-research | 2026-12-15 | Codex CLI discovery, compaction and delegation with a synthetic provider, plus a Desktop message exchange | 2882-11 independently reproduced the nine CLI rows. | None | [Codex evaluation](../engineering/tool-evaluations/codex.md), [bootstrap plan](../plans/216-codex-bootstrap.md) |
+| [2882-38](2882-38-codex-rca.md) | 2882-38-rca | 2026-12-15 | Why native artifacts went unassigned in Codex onboarding | Reproduction in a detached checkout. | None | [Qualification](../../rfcs/0017-harness-engineering.md#operational-qualification) |
+| [2882-39](2882-39-codex-native.md) | 2882-39-capabilities | 2026-12-15 | Codex CLI trust, hooks, role delivery and worktree differences on two builds | Controlled trials with both Git object formats. | None | [Codex engineering](../../rfcs/0023-harness-codex.md) |
 
 ## Version history
+
+v1.30 (2026-12-15), session 2882, adds the Codex capability study and
+links its tool evaluation and recovery plan. The previous entry moved
+to [version history](#version-history).
 
 Earlier entries, newest first, as written.
 
