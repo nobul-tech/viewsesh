@@ -403,6 +403,77 @@ test('REQ-PRC-026 exempts allow-listed bots from compliance review and fails lou
   assert.throws(() => checkPrComplianceReview(badInput), /invalid JSON/i);
 });
 
+test('REQ-DLV-003 the latest doc verdict wins across bullets, tables and FILE blocks', () => {
+  const file = 'docs/a.md';
+  const forms = [
+    (v: string) => `## Doc review\n- ${file}: ${v}`,
+    (v: string) => `## Doc review\n| ${file} | ${v} |`,
+    (v: string) => `FILE: ${file}\nVERDICT: ${v}`,
+    (v: string) => `VERDICT: ${v}\nFILE: ${file}`,
+  ];
+  const wrong = [];
+  for (const first of forms) {
+    for (const last of forms) {
+      for (const [before, after] of [
+        ['pass', 'needs-author'],
+        ['needs-author', 'fixed'],
+      ] as const) {
+        const prBody = `${first(before)}\n\n${last(after)}`;
+        const result = checkPrReviews({ changedFiles: [file], prBody });
+        if (result.ok !== (after !== 'needs-author') || result.doc?.verdicts.get(file) !== after) wrong.push(prBody);
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('REQ-HRN-071 REQ-DLV-003 malformed and incomplete doc blocks report their line and remedy alongside a valid entry', () => {
+  const check = (block: string) => checkPrReviews({ changedFiles: ['docs/a.md'], prBody: `## Doc review\n- docs/a.md: pass\n\n${block}` });
+  const pair = (gap: string) => `FILE: docs/a.md\n${gap}VERDICT: needs-author`;
+  assert.equal(check(pair('note\n'.repeat(5))).ok, false, 'a verdict six lines later counts');
+  for (const gap of ['\n', '```\n', 'note\n'.repeat(6)]) {
+    assert.equal(check(pair(gap)).ok, true, 'a blank line, fence or excessive gap breaks the pair');
+  }
+  for (const block of [
+    'FILE: docs/a.md\nVERDICT: synthetic-private-note',
+    'VERDICT: synthetic-private-note\nFILE: docs/a.md',
+    'FILE: docs/a.md',
+    'VERDICT: needs-author',
+    'FILE:\nVERDICT: pass',
+    'FILE: docs/a.md\nVERDICT:',
+  ]) {
+    const result = check(block);
+    assert.equal(result.ok, true, 'a rejected pair leaves the valid entry in force');
+    const report = formatPrReviewsReport(result);
+    assert.doesNotMatch(report, /synthetic-private-note/);
+    assert.match(report, /line\s+[45]\b/i);
+    assert.match(report, /missing|invalid|malformed|incomplete|unpaired|expected|without|unknown/i);
+    assert.match(report, /FILE/i);
+    assert.match(report, /VERDICT/i);
+    assert.match(report, /use|write|add|supply|provide|record|include/i);
+  }
+});
+
+test('REQ-DLV-004 REQ-HRN-278 REQ-PRC-026 conflicting verdicts in one block cannot hide a non-passing review', () => {
+  const file = 'agents/risk-tiers.json';
+  const details = 'TARGET: branch\nAUTHORITIES: RFC-0016';
+  const pass = `VERDICT: pass\n${details}`;
+  const check = (block: string) => checkPrReviews({ changedFiles: [file], prBody: `## Compliance review\n${block}` });
+  assert.equal(check(`${pass}\n\n${pass}`).ok, true);
+  for (const verdict of ['fail', 'needs-author']) {
+    for (const lines of [`VERDICT: ${verdict}\nVERDICT: pass`, `VERDICT: pass\nVERDICT: ${verdict}`]) {
+      for (const rest of ['', `\n\n${pass}`]) {
+        const result = check(`${lines}\n${details}${rest}`);
+        assert.equal(result.ok, false, lines);
+        const report = formatPrReviewsReport(result);
+        assert.ok(report.includes(file), report);
+        assert.ok(report.includes(verdict), report);
+        assert.match(report, /compliance-verifier\.md/);
+      }
+    }
+  }
+});
+
 test('REQ-DLV-003 REQ-HRN-071 review reports each unparsed entry and requires a positive verdict per file', (t) => {
   const root = makeTempTree(t, { '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE });
   const files = ['docs/a.md', 'docs/b.md'];
