@@ -65,9 +65,9 @@ test('REQ-HRN-200 REQ-HCD-010 REQ-HCD-011 match reviewed Codex reviewer and hook
   const root = fixture(t);
   const golden = (file: string) => path.join(import.meta.dirname, 'fixtures', `codex-${file}`);
   for (const role of roles) {
-    t.assert.fileSnapshot(read(root, `.codex/agents/${role}.toml`), golden(`${role}.golden.toml`));
+    t.assert.fileSnapshot(read(root, `.codex/agents/${role}.toml`), golden(`${role}.golden.toml`), { serializers: [String] });
   }
-  t.assert.fileSnapshot(read(root, hooks), golden('hooks.golden.json'));
+  t.assert.fileSnapshot(read(root, hooks), golden('hooks.golden.json'), { serializers: [String] });
 });
 
 test('REQ-HCD-010 renders only native reviewer roles with the matching prompt, profile and shared skills', (t) => {
