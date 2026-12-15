@@ -9,6 +9,9 @@
 
 Versions:
 
+- v1.10 (2026-12-15, mission 2882-53-rfc21, #173) adds candidate
+  discovery (REQ-UPD-020) and records the separate v0.2 beta and removal
+  of staged rollouts (D65ce-058, D65ce-059). Repairs table spacing.
 - v1.9 (2026-12-12, mission 717a-8-macos-signing; by pull request,
   D7141-056), no requirement ID or obligation changed: Motivation adds
   D7141-153, D7141-156 and D717a-005; "Install routes", "Verification
@@ -211,7 +214,7 @@ for v0.1; Design, "Versions" says what v0.2 adds.
 ### Checking and settings
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-UPD-001 | The desktop app shall look for updates only by reading the signed update manifest of the project's latest GitHub release (Design, "Feed"). [example] |
 | REQ-UPD-002 | While updates are on, the app shall check 60 s after it starts and then 24 hours after the previous check while it runs, and never more than once an hour. [example] |
 | REQ-UPD-003 | The settings shall offer three update modes, automatic (the default), notify only and off; a change shall take effect without a restart, and a change away from automatic shall delete any update not yet handed to the installer. [example] |
@@ -222,7 +225,7 @@ for v0.1; Design, "Versions" says what v0.2 adds.
 ### Installing
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-UPD-007 | The app shall take the automatic route only where Design, "Install routes" gives it one for the running build and the mode is automatic, and the notify route otherwise. [example] |
 | REQ-UPD-008 | When the automatic route has downloaded and verified an update, the app shall show a non-blocking "Restart to update to `<version>`" control, and shall hand the update to the platform installer only when the user restarts with that control or quits the app while the mode is automatic. [example] |
 | REQ-UPD-009 | While a writing job of RFC-0002, "One writer" (an ingest, reparse, export, verification, hand-over, migration or location change), runs or is queued, the app shall not restart to install an update; a restart the user asks for shall wait until that work ends, and the app shall say that it waits. [example] |
@@ -233,11 +236,12 @@ for v0.1; Design, "Versions" says what v0.2 adds.
 | REQ-UPD-014 | The CLI shall never check for, download or install updates, under plain Node or in the packaged `--cli` mode. [example] |
 | REQ-UPD-015 | Dev and test builds shall have updates off, except a test build given a test feed (REQ-SEC-303). [example] |
 | REQ-UPD-019 | If a download stops before it completes, then the next check shall continue it from the bytes already written, where the server accepts range requests, and shall discard a partial file older than 7 days. [example] |
+| REQ-UPD-020 | When a release candidate checks for updates, the app shall use the same latest-release feed as stable and offer the corresponding general release once it is latest and passes the existing manifest and route checks (REQ-SEC-305, RFC-0021 REQ-DEV-022). [example] [environment] |
 
 ### Publishing
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-UPD-016 | Each release shall publish, as assets of its GitHub release, the update manifest, its signature file and every file the manifest names. [example] |
 | REQ-UPD-017 | If a manifest entry's size or SHA-256 differs from the asset it names or from `SHA256SUMS` (RFC-0004 REQ-SEC-153), or the signature file lacks a valid signature by each key that REQ-SEC-312 requires or holds a signature by any other key, then the release workflow shall fail before publishing. [example] |
 | REQ-UPD-018 | Each release's notes shall state, for each artifact, whether installs of it reach the next release by the automatic or the notify route, how to reinstall the previous release, and whether this release raises the library's schema version, so that the previous release cannot open a library it has migrated (RFC-0002 REQ-STO-027 and 046 to 048). [example] |
@@ -245,7 +249,7 @@ for v0.1; Design, "Versions" says what v0.2 adds.
 ### Security
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-SEC-300 | Only the update process (Design, "Process") shall open network connections; it shall hold no library handle and receive from the main process only the running version, platform, architecture, install route, highest verified version under the build's key and its download directory. [example] |
 | REQ-SEC-301 | The update process shall connect only by HTTPS on port 443 to `github.com` and `release-assets.githubusercontent.com`, matched exactly against the parsed URL's host in lower-case ASCII, follow at most 5 redirects, each to one of those hosts, and refuse any other host, reporting it to the main process only as its SHA-256. [property] |
 | REQ-SEC-302 | Each update request shall be a GET with no body that sends only the headers `Host`, `User-Agent: viewsesh-updater`, `Accept: */*` and, for a resumed download, `Range`, and shall carry no library, transcript, path, locale or usage data. [example] |
@@ -409,6 +413,12 @@ text (REQ-SEC-303, 305); `local_name` must match REQ-SEC-316's pattern
 before it names a file. `key` serves the release workflow (REQ-SEC-312,
 315); the app does not act on it. Prereleases and drafts are never latest
 (S25), so v0.1 has one channel.
+
+A user installs a candidate by hand. Its `-rc.N` tag stays off the stable
+feed ([RFC-0021](0021-developer-experience-and-releases.md#release-channels),
+REQ-DEV-020). Under REQ-UPD-020 the candidate follows that feed, where
+`X.Y.Z` outranks `X.Y.Z-rc.N` (REQ-DEV-022). The highest verified version
+still applies. A failed verification follows REQ-UPD-011.
 
 ### Process
 
@@ -609,7 +619,7 @@ updates off (REQ-UPD-003, 004), which also discards a downloaded update.
 Prices as published on 2026-12-09 (S10, S15 to S17).
 
 | OS | What background updates need | Cost | Account | Without it |
-|----|------------------------------|------|---------|------------|
+| ---- | ------------------------------ | ------ | --------- | ------------ |
 | macOS | Developer ID signature and notarization | 99 USD per membership year | Apple Developer Program: the commander is enrolled (D7141-090) | for builds before the first signed one: notify route only; users open each new version by hand with "Open Anyway" |
 | Windows | nothing for Squirrel itself; a signature for SmartScreen and Smart App Control reputation | SignPath Foundation: free for open-source projects; Azure Artifact Signing: 9.99 USD a month (Basic); OV certificate about 150 to 300 USD a year | SignPath: application after the first release, certificate issued to SignPath Foundation, manual approval per release; Artifact Signing: Azure subscription, identity validation in 1 to 30 business days, individuals in the US or Canada only | each unsigned version starts with no SmartScreen reputation, and Smart App Control can block it |
 | Linux | the signed apt repository (v0.2, D7141-090) | free on GitHub within its limits (S18); a GPG key (D7141-100) | none beyond GitHub | notify route only |
@@ -630,14 +640,17 @@ follows Microsoft (S9, S15, S19).
 ### Versions
 
 | OS | v0.1 | v0.2 |
-|----|------|------|
+| ---- | ------ | ------ |
 | Windows (Squirrel) | automatic if the spikes pass, else notify | automatic if the spikes passed or builds are signed (SignPath or Artifact Signing, decided after v0.1), else notify |
 | macOS (arm64) | automatic if v0.1 is Developer ID signed and notarized, else notify | automatic from the first signed and notarized build |
 | Linux (`.deb`) | notify | the signed apt repository, through the system's updater |
 | Portable `.zip` | notify | notify |
 
-Planned for v0.2 (D717a-005), each by its own change to this RFC: delta
-packages, in-app attestation checks, staged rollouts and a beta channel.
+The v0.2 plan retains delta packages and in-app attestation checks, each
+by its own amendment (D717a-005). The beta installs beside stable with its
+own product name, application ID, user data and library (D65ce-058,
+RFC-0021 REQ-DEV-024). Its v0.2 amendment will specify discovery. D65ce-059
+removes staged rollouts from the plan.
 
 ### Linux in v0.2
 
@@ -759,8 +772,9 @@ network run stay per artifact on each artifact's own runner (RFC-0008
 REQ-BLD-062).
 
 | Layer | Proves |
-|-------|--------|
+| ------- | -------- |
 | Unit with an injected clock and settings: first check at 60 s, then every 24 hours, never twice within an hour; each mode; the variable and the file each override the setting and are named; no check before the first-run notice; a change away from automatic deletes a pending update | REQ-UPD-001 to 005 |
+| On each OS install a release candidate with the isolated repository fixed at build time (REQ-SEC-303). Use its default latest feed and signed artifacts. Verify the stable upgrade, rejection of lower and equal versions and invalid signatures, continued operation, log and About results and retry on the next scheduled check (REQ-UPD-011). | REQ-UPD-020, REQ-DEV-022 |
 | E2E on each OS: the variable and the file stop checks when the app is started from the OS shell (Finder, Start menu, desktop launcher) | REQ-UPD-004 |
 | DOM tests: About shows version, build hash, mode and its source, last check time and result | REQ-UPD-006 |
 | Unit per OS over install layouts (Squirrel, a macOS bundle with and without the Developer ID build constant, an ad hoc signed bundle counting as unsigned, and each location the Squirrel.Mac spike finds it cannot update from, `.deb`, portable `.zip`): the route of Design, "Install routes" | REQ-UPD-007 |

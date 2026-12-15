@@ -23,6 +23,8 @@ v1.1's `allowScripts` omits `fsevents`.
 v1.2 (2026-12-13), mission 717a-49-wave5f1-desktop-shell-and-security:
 names macOS explicitly beside Windows and Linux in "Platforms" to satisfy
 REQ-BLD-081 (`ci:dependency-gate`).
+v1.3 (2026-12-15), mission 2882-53-rfc21, #173, records D65ce-056's
+answer to RFI 8097-3-1. The approved versions stay fixed.
 
 Status: approved by the commander on 2026-12-09 (D7141-069), at the
 version this record pins. Phase 2 test: run by mission 7141-40 on macOS
@@ -35,7 +37,7 @@ arm64 on 2026-12-09, passed, except that npm's output did not show whether
 | Field | Value |
 | ----- | ----- |
 | Packages | dev: `vite`, `@vitejs/plugin-react`; through them `rolldown` and `lightningcss` (native, as per-platform optional packages), `postcss`, and on macOS the optional `fsevents` |
-| Role in viewsesh | Bundler for the renderer (RFC-0001 "Versions and patches": "Vite 8 through Electron Forge 8"), and for the main, utility and preload bundles where the packager does not build them; the dev server is a development tool only |
+| Role in viewsesh | Bundler for the renderer (RFC-0001 "Versions and patches": "Vite 8 through Electron Forge 8"), and for the main, utility and preload bundles where the packager does not build them; development uses watch builds (D65ce-056) |
 | Latest stable | `vite` 8.4.2, published 2026-12-08; `@vitejs/plugin-react` 6.3.1, published 2026-12-02 (npm `latest`) |
 | Eligible today (REQ-SEC-151) | `vite` 8.3.7 (2026-11-09T10:25Z); `@vitejs/plugin-react` 6.3.0 (2026-11-09T06:12Z) |
 | Licence | MIT (npm and GitHub agree, both packages) |
@@ -145,8 +147,8 @@ repos/<owner>/<repo>/security-advisories` at the same time:
 
 Verified: every Vite 8 advisory is a dev-server issue, and
 production loads built files from `app://` with no dev server (REQ-SEC-004,
-REQ-SEC-006). The dev server still runs on developer machines, which hold
-the real corpus (D7141-029).
+REQ-SEC-006). D65ce-056 keeps the development server off machines where
+contributors may work with a local corpus (D7141-029).
 
 ### Platforms
 
@@ -182,12 +184,9 @@ and Linux arm64 are unverified in practice.
   over `http://localhost` with a WebSocket for hot reload. REQ-SEC-003
   cancels every request whose scheme is not `app:`, `data:` or `blob:`,
   and the CSP has `connect-src 'none'`, so a window that meets RFC-0001
-  cannot load from the dev server. Either development builds also load
-  `vite build --watch` output through `app://` (no dev server, no hot
-  reload, none of the dev-server advisories), or RFC-0001 gains a
-  development-flavour exception (REQ-STO-003 defines the flavours): RFI
-  8097-3-1.
-- If the dev server is used, the safe settings (server options page):
+  cannot load from the dev server. Development uses the same protections.
+- Settings to review under any future development-server design (server
+  options page):
   - `server.host` stays at its default, `'localhost'`; never `--host`.
   - `server.allowedHosts` and `server.cors` are never `true` (the page
     marks both DANGER).
@@ -261,16 +260,14 @@ Against the ranked principles:
 7. Maintenance: patch releases usually every week (release page).
 8. Build time: native Rolldown bundler; not measured here.
 
-### Open questions
+### Resolved questions
 
-Raised with the session commander. RFI 8097-3-1 still needs his answer;
-RFC-0008 v1.1 answers RFI 8097-3-2.
-
-- RFI 8097-3-1: Vite's dev server (`http://localhost` and a WebSocket)
-  cannot serve a window that meets REQ-SEC-003 and REQ-SEC-004. Suggested
-  answer: development builds load `vite build --watch` output through
-  `app://`, with no dev server and no hot reload; revisit only if the lost
-  hot reload hurts.
+- RFI 8097-3-1, answered by D65ce-056. In v0.1 the development window
+  loads `vite build --watch` output through `app://` and picks up renderer
+  changes on reload. A Vite development server and hot module replacement
+  would need their own security design in a later version
+  ([RFC-0021](../../../rfcs/0021-developer-experience-and-releases.md),
+  REQ-DEV-002).
 - RFI 8097-3-2, answered by RFC-0008 v1.1 ("Toolchain"): `.npmrc` sets
   `min-release-age=30`, which "also governs transitive dependencies", not
   the 7 days suggested below. v1.0's text, kept as history: (the same

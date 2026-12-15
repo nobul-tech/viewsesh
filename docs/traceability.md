@@ -17,9 +17,9 @@ Generated from `rfcs/` and repository test files.
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 98 | 79 | 19 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 133 | 95 | 38 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 135 | 95 | 40 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
-| [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 33 | 2 |
+| [0010](../rfcs/0010-updates.md) | Updates | Accepted | 36 | 33 | 3 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 142 | 204 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
@@ -27,7 +27,7 @@ Generated from `rfcs/` and repository test files.
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 41 | 15 | 26 |
 | [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 0 | 37 |
 | [0017](../rfcs/0017-harness-engineering.md) | Harness engineering template and boundary | Proposed | 12 | 8 | 4 |
-| [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
+| [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted | 24 | 0 | 24 |
 | [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 19 | 19 | 0 |
 
 ## Tested requirements
@@ -968,6 +968,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-125 | 0008 |
 | REQ-BLD-126 | 0008 |
 | REQ-BLD-127 | 0008 |
+| REQ-BLD-140 | 0008 |
+| REQ-BLD-141 | 0008 |
 | REQ-BLD-202 | 0008 |
 | REQ-BLD-203 | 0008 |
 | REQ-CLI-001 | 0001 |
@@ -975,6 +977,30 @@ Generated from `rfcs/` and repository test files.
 | REQ-CLI-026 | 0001 |
 | REQ-CLI-027 | 0001 |
 | REQ-DED-006 | 0002 |
+| REQ-DEV-001 | 0021 |
+| REQ-DEV-002 | 0021 |
+| REQ-DEV-003 | 0021 |
+| REQ-DEV-004 | 0021 |
+| REQ-DEV-005 | 0021 |
+| REQ-DEV-006 | 0021 |
+| REQ-DEV-007 | 0021 |
+| REQ-DEV-020 | 0021 |
+| REQ-DEV-021 | 0021 |
+| REQ-DEV-022 | 0021 |
+| REQ-DEV-023 | 0021 |
+| REQ-DEV-024 | 0021 |
+| REQ-DOC-001 | 0021 |
+| REQ-DOC-002 | 0021 |
+| REQ-DOC-003 | 0021 |
+| REQ-DOC-004 | 0021 |
+| REQ-DOC-005 | 0021 |
+| REQ-DOC-006 | 0021 |
+| REQ-DOC-007 | 0021 |
+| REQ-DOC-008 | 0021 |
+| REQ-DOC-009 | 0021 |
+| REQ-DOC-010 | 0021 |
+| REQ-DOC-011 | 0021 |
+| REQ-DOC-012 | 0021 |
 | REQ-EXP-001 | 0001 |
 | REQ-EXP-002 | 0001 |
 | REQ-EXP-003 | 0001 |
@@ -1502,3 +1528,4 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-236 | 0011 |
 | REQ-UPD-016 | 0010 |
 | REQ-UPD-018 | 0010 |
+| REQ-UPD-020 | 0010 |

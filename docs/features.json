@@ -95,6 +95,54 @@
       "note": "The v0.0 slice checks the Codex column. The remaining harness definitions, shared coverage check and release gate belong to #201 and #273."
     },
     {
+      "id": "F-DEV-001",
+      "title": "Desktop development command and watch builds",
+      "requirements": ["REQ-DEV-001", "REQ-DEV-002", "REQ-DEV-003", "REQ-DEV-004", "REQ-DEV-005", "REQ-DEV-006"],
+      "status": "failing",
+      "tests": [],
+      "note": "RFC-0021 v0.1. Issue #175 covers the real Vite and Electron loop and platform smoke tests."
+    },
+    {
+      "id": "F-DEV-007",
+      "title": "Workflow artifacts and release publication",
+      "requirements": ["REQ-DEV-007", "REQ-DEV-020", "REQ-DEV-021", "REQ-DEV-023", "REQ-BLD-140", "REQ-BLD-141"],
+      "status": "failing",
+      "tests": [],
+      "note": "RFC-0021 and RFC-0008 v0.1. Packaging, publication and candidate version checks await implementation and evidence in the release tools and workflows."
+    },
+    {
+      "id": "F-DEV-022",
+      "title": "Updates from a release candidate to stable",
+      "requirements": ["REQ-DEV-022", "REQ-UPD-020"],
+      "status": "failing",
+      "tests": [],
+      "note": "RFC-0021 and RFC-0010 v0.1. SemVer properties and a candidate checking the stable feed need separate tests."
+    },
+    {
+      "id": "F-DEV-024",
+      "title": "Separate beta installation and library",
+      "requirements": ["REQ-DEV-024"],
+      "status": "failing",
+      "tests": [],
+      "note": "RFC-0021 v0.2. Verify both installations together before claiming isolation."
+    },
+    {
+      "id": "F-DOC-001",
+      "title": "Sources, research index and offline Markdown links",
+      "requirements": ["REQ-DOC-001", "REQ-DOC-002", "REQ-DOC-003", "REQ-DOC-004", "REQ-DOC-006", "REQ-DOC-007", "REQ-DOC-009", "REQ-DOC-011"],
+      "status": "failing",
+      "tests": [],
+      "note": "RFC-0021 v0.0. Issue #174 covers the TypeScript checks and their integration into npm run check."
+    },
+    {
+      "id": "F-DOC-005",
+      "title": "Public archives, citations and scheduled link checks",
+      "requirements": ["REQ-DOC-005", "REQ-DOC-008", "REQ-DOC-010", "REQ-DOC-012"],
+      "status": "failing",
+      "tests": [],
+      "note": "RFC-0021 v0.1. Issue #225 covers the remaining source checks, scheduled workflow and CITATION.cff."
+    },
+    {
       "id": "F-HRN-001",
       "title": "Root and directory agent guides",
       "requirements": ["REQ-HRN-001", "REQ-HRN-002", "REQ-HRN-003", "REQ-HRN-004"],
