@@ -8,7 +8,7 @@ name: harness-eval
 on:
   push:
     branches: [main]
-    paths: ['agents/**', '**/AGENTS.md', '**/CLAUDE.md', 'docs/design-principles.md', 'REVIEW.md', '.claude/**', '.cursor/**', '.cursorignore', '.agents/**', 'docs/engineering/context-profiles.md', 'docs/engineering/rfc-summary.md', 'docs/engineering/agentic-development.md', 'tools/agent-hooks/**', 'tools/agent-sync/**', 'tools/agent-gates/**', 'tools/md-lint/**', 'tools/harness-eval/**', '.github/workflows/harness-eval.yml']
+    paths: ['agents/**', '**/AGENTS.md', '**/CLAUDE.md', 'docs/design-principles.md', 'REVIEW.md', '.claude/**', '.cursor/**', '.cursorignore', '.agents/**', '.codex/**', 'docs/engineering/context-profiles.md', 'docs/engineering/rfc-summary.md', 'docs/engineering/agentic-development.md', 'tools/agent-hooks/**', 'tools/agent-sync/**', 'tools/agent-gates/**', 'tools/md-lint/**', 'tools/harness-eval/**', '.github/workflows/harness-eval.yml']
   schedule:
     - cron: '17 5 * * 1'
   workflow_dispatch:

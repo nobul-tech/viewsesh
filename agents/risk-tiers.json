@@ -16,7 +16,17 @@
         "ingest-and-parsers": ["packages/core/src/ingest/**", "packages/core/src/adapters/**"],
         "electron-security": ["apps/desktop/src/main/**", "apps/desktop/src/preload/**"],
         "leak-guards-and-hooks": ["tools/agent-hooks/**", "fixtures/**", ".guard-allow", ".gitignore", ".gitattributes"],
-        "credential-deny-and-harness-hooks": [".claude/settings.json", ".cursor/cli.json", ".cursor/hooks.json", ".cursorignore", ".agents/hooks.json"],
+        "credential-deny-and-harness-hooks": [
+          ".claude/settings.json",
+          ".cursor/cli.json",
+          ".cursor/hooks.json",
+          ".cursorignore",
+          ".agents/hooks.json",
+          "agents/codex.json",
+          ".codex/config.toml",
+          ".codex/hooks.json",
+          ".codex/rules/**"
+        ],
         "ci-and-rulesets": [".github/**"]
       }
     },

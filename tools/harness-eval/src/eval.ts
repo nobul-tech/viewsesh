@@ -22,7 +22,7 @@ type Rec = Record<string, unknown>;
 type F1 = { kind: string; req: string; harness?: HarnessId; harnessVersion?: string; model?: string; commit?: string; runId?: string };
 export type EvalCheckResult = { id: string; ok: boolean; req: string; message: string; action?: string };
 type CR = EvalCheckResult;
-export type EvalTierResult = { tier: 1 | 2 | 3; name: string; passed: number; failed: number; checks: CR[] };
+export type EvalTierResult = { tier: 1 | 2 | 3; name: string; passed: number; failed: number; checks: CR[]; status?: 'incomplete'; action?: string };
 export type EvalFinding = F1 & { subjectId?: string; measured?: number; target?: number; baseRate?: number; message: string; action: string };
 type S1 = { passed: number; failed: number; trials: number; regressions: string[]; belowTarget: string[]; worseThanBase: string[]; costSpike: boolean };
 type S2 = { costUsdTotal: NN; costUsdMean: NN; totalTokensTotal: number; totalTokensMean: number };
@@ -52,7 +52,16 @@ const listDir = (d: string, e: string) => (fs.existsSync(d) ? fs.readdirSync(d).
 const sum = <T>(a: T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0);
 const avg = <T>(a: T[], f: (x: T) => number) => sum(a, f) / a.length;
 const chk = (id: string, ok: boolean, req: string, message: string, a?: string): CR => ({ id, ok, req, message, ...(a ? { action: a } : {}) });
-const mkT = (t: 1 | 2 | 3, n: string, c: CR[], p = c.filter((x) => x.ok).length) => ({ tier: t, name: n, passed: p, failed: c.length - p, checks: c });
+function mkT(tier: 1 | 2 | 3, name: string, checks: CR[], evidenceCount = checks.length): EvalTierResult {
+  const passed = checks.filter((check) => check.ok).length;
+  const result = { tier, name, passed, failed: checks.length - passed, checks };
+  if (tier === 1 || evidenceCount > 0) return result;
+  const action =
+    tier === 2
+      ? 'Run npm run harness:live -- --harness <id> to collect live checks.'
+      : 'Supply recorded trials for the selected harness with --results-file <file>.';
+  return { ...result, status: 'incomplete', action };
+}
 function parseFm(raw: string) {
   const [lines, fields, inv] = [raw.split(/\r?\n/), {} as Record<string, string>, [] as string[]];
   const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
@@ -203,7 +212,8 @@ export function runEval(opts: EO1 & { casesDir?: string; resultsFile?: string; d
       const sp = detectCostSpike(cur, deps.getPriorCostRuns?.(h, model) ?? rd?.priorCostRuns ?? []);
       if (sp.spike) addF('cost-spike', 'REQ-HRN-248', h, sp.message, sp.action, { measured: sp.currentMean });
     }
-    tiers.push(mkT(3, 'behavioural', c3));
+    // Behavioural checks contain findings only. Successful trials can yield no checks.
+    tiers.push(mkT(3, 'behavioural', c3, allTrials.length));
   }
   const { costUsdTotal, costUsdMean, totalTokensTotal, totalTokensMean } = computeCaseStats(allTrials, []);
   const ofK = (kd: string) => findings.flatMap((f) => (f.kind === kd && f.subjectId ? [f.subjectId] : []));
@@ -212,7 +222,8 @@ export function runEval(opts: EO1 & { casesDir?: string; resultsFile?: string; d
   const s1: S1 = { passed, failed, trials: allTrials.length, regressions, belowTarget, worseThanBase, costSpike };
   const summary = { ...s1, costUsdTotal, costUsdMean, totalTokensTotal, totalTokensMean };
   const report: EvalReport = { schemaVersion: 1, generatedAt: iso, tiers, summary, cases: allCases, rules: allRules, trials: allTrials, findings };
-  return { exitCode: failed > 0 ? 1 : 0, report, trials: allTrials };
+  const missingEvidence = tiers.length === 1 && tiers[0].status === 'incomplete';
+  return { exitCode: failed > 0 || missingEvidence ? 1 : 0, report, trials: allTrials };
 }
 export async function runEvalCli(argv: string[], deps?: EvalDeps): Promise<CliResult> {
   let stage = 2;
@@ -251,7 +262,8 @@ export async function runEvalCli(argv: string[], deps?: EvalDeps): Promise<CliRe
     const { exitCode, report } = runEval({ ...eo1, casesDir: s('cases-dir'), resultsFile: s('results-file'), deps });
     const [m, sf] = [report.summary, process.env.GITHUB_STEP_SUMMARY];
     const sumMd = `### Harness eval\n- Passed: ${m.passed} | Failed: ${m.failed} | Trials: ${m.trials} | Cost USD: ${m.costUsdTotal ?? 'n/a'} (mean ${m.costUsdMean ?? 'n/a'})\n`;
-    if (sf) fs.appendFileSync(sf, sumMd, 'utf8');
+    const incomplete = report.tiers.filter((t) => t.status === 'incomplete').map((t) => `Tier ${t.tier} (${t.name}) incomplete. ${t.action}`);
+    if (sf) fs.appendFileSync(sf, sumMd + incomplete.map((line) => `- ${line}\n`).join(''), 'utf8');
     if (v.json === true) return { exitCode, stdout: `${JSON.stringify(report, null, 2)}\n`, stderr: '' };
     const f1 = report.tiers.flatMap((t) => t.checks.filter((c) => !c.ok).map((c) => `FAIL [${c.req}] ${c.id}: ${c.message} | ${c.action ?? ''}`));
     const f2 = report.findings.map(
@@ -263,7 +275,7 @@ export async function runEvalCli(argv: string[], deps?: EvalDeps): Promise<CliRe
     const rs = report.rules.map((r) => `RULE [${r.harness}/${r.model}] ${r.ruleId}: pass^k=${r.passK} mean=${r.meanPassRate} target=${r.highestTarget}`);
     return {
       exitCode,
-      stdout: `${[`harness:eval: passed=${report.summary.passed} failed=${report.summary.failed}`, ...cs, ...rs, ...f1, ...f2].join('\n')}\n`,
+      stdout: `${[`harness:eval: passed=${report.summary.passed} failed=${report.summary.failed}`, ...incomplete, ...cs, ...rs, ...f1, ...f2].join('\n')}\n`,
       stderr: '',
     };
   } catch (e) {
