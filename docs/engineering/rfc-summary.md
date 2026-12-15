@@ -531,7 +531,7 @@ every Accepted requirement in scope to a test or a declared check.
 ## RFC-0021: Developer experience, development builds and releases
 
 Status: Accepted (2026-12-15, D65ce-063, D7141-071) | Version: v1.1 | Size:
-44244 chars | Open questions: none
+44274 chars | Open questions: none
 
 Requirements: REQ-DEV-001 to 007, 020 to 024; REQ-DOC-001 to 012
 

@@ -91,7 +91,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0015-agentic-development.md` | 285868 | 600000 | 314132 |
 | `rfcs/0016-change-delivery-lifecycle.md` | 288154 | 600000 | 311846 |
 | `rfcs/0017-harness-engineering.md` | 231820 | 600000 | 368180 |
-| `rfcs/0021-developer-experience-and-releases.md` | 244108 | 600000 | 355892 |
+| `rfcs/0021-developer-experience-and-releases.md` | 244138 | 600000 | 355862 |
 | `rfcs/0023-harness-codex.md` | 215176 | 600000 | 384824 |
 
 ## code-agent
@@ -120,7 +120,7 @@ area.
 | `build` | `rfcs/0021-developer-experience-and-releases.md#Requirements` (10773), `rfcs/0008-repository-build-release.md#Requirements` (62245), `rfcs/0008-repository-build-release.md#Design` (133964), `rfcs/0008-repository-build-release.md#Security and privacy` (7576) | 214558 | 360000 | 145442 |
 | `harness` | `rfcs/0005-agent-harness.md` (190530), `rfcs/0007-agent-attestation.md#Requirements` (6765), `rfcs/0014-harness-evaluation.md#Requirements` (25252), `rfcs/0015-agentic-development.md#Requirements` (28500), `rfcs/0016-change-delivery-lifecycle.md#Requirements` (24718), `rfcs/0017-harness-engineering.md` (31956), `rfcs/0023-harness-codex.md#Requirements` (2408) | 310129 | 360000 | 49871 |
 | `tests` | `rfcs/0005-agent-harness.md#Corpus guard` (5697), `rfcs/0008-repository-build-release.md#Test-first gates` (9851), `fixtures/AGENTS.md` (1758) | 17306 | 360000 | 342694 |
-| `rfcs` | `rfcs/0021-developer-experience-and-releases.md#Sources standard` (3860), `rfcs/0000-rfc-process.md` (5143), `rfcs/0008-repository-build-release.md#Amendments to RFC-0000` (2030), `rfcs/0005-agent-harness.md#RFC summary` (1873), `rfcs/TEMPLATE.md` (1550), `rfcs/README.md` (5832), `docs/engineering/rfc-summary.md` (27048), `docs/decisions.md` (160291) | 207627 | 360000 | 152373 |
+| `rfcs` | `rfcs/0021-developer-experience-and-releases.md#Sources standard` (3890), `rfcs/0000-rfc-process.md` (5143), `rfcs/0008-repository-build-release.md#Amendments to RFC-0000` (2030), `rfcs/0005-agent-harness.md#RFC summary` (1873), `rfcs/TEMPLATE.md` (1550), `rfcs/README.md` (5832), `docs/engineering/rfc-summary.md` (27048), `docs/decisions.md` (160291) | 207657 | 360000 | 152343 |
 
 ## code-reviewer
 

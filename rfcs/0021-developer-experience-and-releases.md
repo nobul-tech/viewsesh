@@ -330,9 +330,10 @@ pages cited in RFCs and tool evaluations. If a page is private or a save
 fails, record the reason. Keep transcript URLs local and out of archive
 submissions and scheduled checks (D7141-029, D65ce-061).
 
-**Quotes.** One short quotation per source keeps a passage findable (S19);
-the rest is paraphrased (P17, D7141-053). Fair use has no safe word count
-(S24). The project limits quotations to fewer than 15 words (D7141-038).
+**Quotes.** One short quotation per source keeps a passage findable (S19).
+Paraphrase the rest. The project limits quotations to fewer than 15 words
+(REQ-DOC-006, research 65ce-14 section 6.6). This editorial limit makes
+no claim about fair use (S24).
 
 **Citing viewsesh.** A `CITATION.cff` at the repository root gives
 GitHub's "Cite this repository" link with APA and BibTeX forms (S25), which
@@ -594,7 +595,7 @@ set the acceptance condition for 65ce-14-8 under D7141-071.
   `8a736cdb851d50f85131116272dd92e087df2e30a4990209e1401860038e9ec5`.
 - S27: `apps/desktop/package.json` and `apps/desktop/vite.main.config.mts`
   at commit `2b358c5922b6058089da2bf6043481ba13b5f9f14502f671dc27d08086adc60d`.
-- S28. Google, [release-please base strategy](https://github.com/googleapis/release-please/blob/v17.11.2/src/strategies/base.ts#L525-L530),
+- S28: Google, [release-please base strategy](https://github.com/googleapis/release-please/blob/v17.11.2/src/strategies/base.ts#L525-L530),
   v17.11.2. Read the source text through the web on 2026-12-15.
-- S29. Google, [release-please prerelease strategy](https://github.com/googleapis/release-please/blob/v17.11.2/src/versioning-strategies/prerelease.ts#L226-L234),
+- S29: Google, [release-please prerelease strategy](https://github.com/googleapis/release-please/blob/v17.11.2/src/versioning-strategies/prerelease.ts#L226-L234),
   v17.11.2. Read the source text through the web on 2026-12-15.
