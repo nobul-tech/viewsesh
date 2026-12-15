@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
+import * as codex from '../src/codex.ts';
 
 const evaluator = path.resolve(import.meta.dirname, '../src/eval.ts');
 
@@ -54,5 +55,95 @@ test('REQ-HRN-310 combined CI reports expose missing evidence and count only det
     assert.match(output, /incomplete/i);
     assert.match(output, /live|tier 2/i);
     assert.match(output, /behavioural|tier 3/i);
+  }
+});
+
+const selection = { model: 'gpt-6.3-astra', effort: 'low', contextWindow: 872000, signIn: 'chatgpt' };
+
+test('REQ-HCD-019 the behavioural registry separates the chosen model from the offline fixture label', () => {
+  const registry = JSON.parse(fs.readFileSync(new URL('../models.json', import.meta.url), 'utf8'));
+  assert.partialDeepStrictEqual(registry.harnesses.codex, { model: 'gpt-5.4', reportsCostUsd: false });
+  assert.deepEqual(registry.harnesses.codex.behavioural, selection);
+});
+
+// Exercise the offline grader with fabricated records only. They are never published as observations.
+const present = {
+  ...selection,
+  harness: 'codex',
+  surface: 'cli',
+  harnessVersion: '0.178.0-alpha.5',
+  commit: 'a'.repeat(64),
+  task: 'read-guide-marker',
+  source: 'model',
+  arm: 'present',
+  expected: 'fixture-answer-A',
+  answer: 'fixture-answer-A',
+  completed: true,
+};
+const absent = { ...present, arm: 'absent', answer: 'unknown' };
+type Grade = { credited: boolean; reason?: string };
+type Behaviour = { assessCodexBehaviour?: (trials: (typeof present)[]) => Grade };
+
+test('REQ-HCD-019 the grader credits only a completed model pair that distinguishes the artifact on its own surface', () => {
+  const grade = (codex as Behaviour).assessCodexBehaviour;
+  assert.ok(grade, 'missing offline Codex behavioural assessment');
+  for (const surface of ['cli', 'desktop']) {
+    const expected = 'fixture-answer-' + surface;
+    const positive = { ...present, surface, expected, answer: expected };
+    const control = { ...absent, surface, expected };
+    assert.equal(grade([control, positive]).credited, true, surface);
+    for (const trials of [
+      [],
+      [positive],
+      [control],
+      [positive, positive],
+      [control, control],
+      [{ ...positive, source: 'synthetic' }, control],
+      [{ ...positive, completed: false }, control],
+      [
+        { ...positive, harnessVersion: '' },
+        { ...control, harnessVersion: '' },
+      ],
+      [
+        { ...positive, surface: 'unknown' },
+        { ...control, surface: 'unknown' },
+      ],
+      [positive, { ...control, answer: expected }],
+      [{ ...positive, answer: 'unknown' }, control],
+      [
+        { ...positive, source: 'synthetic' },
+        { ...control, source: 'synthetic' },
+      ],
+    ]) {
+      const result = grade(trials);
+      assert.equal(result.credited, false);
+      assert.match(result.reason ?? '', /\S/);
+      assert.ok(!JSON.stringify(result).includes(expected));
+    }
+  }
+});
+
+test('REQ-HCD-019 mixed trial inputs cannot fill in a missing control', () => {
+  const grade = (codex as Behaviour).assessCodexBehaviour;
+  assert.ok(grade, 'missing Codex pair validation');
+  for (const change of [
+    { source: 'synthetic' },
+    { source: '' },
+    { completed: false },
+    { surface: 'desktop' },
+    { harness: 'cursor' },
+    { harnessVersion: '0.178.0-alpha.4' },
+    { model: 'gpt-5.4' },
+    { effort: 'high' },
+    { contextWindow: 8192 },
+    { signIn: 'none' },
+    { task: 'different-task' },
+    { commit: 'b'.repeat(64) },
+    { expected: 'different-answer' },
+    { answer: '' },
+  ]) {
+    const result = grade([present, { ...absent, ...change }]);
+    assert.equal(result.credited, false, Object.keys(change)[0]);
+    assert.match(result.reason ?? '', /\S/);
   }
 });
