@@ -13,6 +13,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMacosMetadata } from './macos-metadata.ts';
+import { isObject } from './repo.ts';
 
 export type CliIo = { stdout?: (text: string) => void; stderr?: (text: string) => void };
 
@@ -117,11 +119,6 @@ function isGitName(name: string): boolean {
   );
 }
 
-/** macOS .DS_Store and AppleDouble ._* files, left out in every place (D65ce-036). */
-function isMacosMetadata(name: string): boolean {
-  return name === '.DS_Store' || name.startsWith('._');
-}
-
 /** A failure to read a watched place (or to write the state file): exit 3 naming the path. */
 class ReadError extends Error {
   readonly where: string;
@@ -193,7 +190,7 @@ function untrackedFiles(root: string): string[] {
     if (xy.includes('R') || xy.includes('C')) i += 1;
     if (xy !== '??') continue;
     const rel = t.slice(3);
-    if (isMacosMetadata(path.posix.basename(rel.replace(/\/$/, '')))) continue;
+    if (isMacosMetadata(rel.replace(/\/$/, ''))) continue;
     out.push(path.join(root, ...rel.split('/')));
   }
   return out;
@@ -261,35 +258,31 @@ interface State {
 }
 
 function readState(file: string, root: string): State {
-  const retry = 'run `npm run check`, or `npm run check:leaks -- --before` first';
   let text: string;
   try {
     text = fs.readFileSync(file, 'utf8');
   } catch (err) {
     const code = (err as { code?: unknown }).code;
     const why = code === 'ENOENT' ? 'no state file' : `cannot read the state file (${err instanceof Error ? err.message : String(err)})`;
-    throw new StateError(`${why} ${file} for ${root}.\n  Action: ${retry}.`);
+    throw new StateError(`${why} ${file} for ${root}.`);
   }
   let value: unknown;
   try {
     value = JSON.parse(text);
-  } catch (err) {
-    throw new StateError(`the state file ${file} is not JSON (${err instanceof Error ? err.message : String(err)}).\n  Action: ${retry}.`);
+  } catch {
+    throw new StateError(`the state file ${file} is not valid JSON.`);
   }
-  const state = value as Partial<State> | null;
-  const listings = state?.listings;
-  const valid =
-    typeof state === 'object' &&
-    state !== null &&
-    typeof state.root === 'string' &&
-    typeof listings === 'object' &&
-    listings !== null &&
-    Object.values(listings).every((l) => Array.isArray(l) && l.every((p) => typeof p === 'string'));
-  if (!valid) throw new StateError(`the state file ${file} does not hold a root and its listings.\n  Action: ${retry}.`);
-  if (state.root !== root) {
-    throw new StateError(`the state file ${file} was recorded for ${state.root}, not for ${root}.\n  Action: ${retry} in ${root}.`);
+  if (!isObject(value) || typeof value.root !== 'string' || !isObject(value.listings)) {
+    throw new StateError(`the state file ${file} requires a root and a listings object.`);
   }
-  return { root: state.root, listings: listings as Record<string, string[]> };
+  if (value.root !== root) {
+    throw new StateError(`the state file ${file} was recorded for a different repository root.`);
+  }
+  const listings = value.listings;
+  if (!Object.values(listings).every((l) => Array.isArray(l) && l.every((p) => typeof p === 'string'))) {
+    throw new StateError(`the state file ${file} requires an array of paths for each listing.`);
+  }
+  return { root, listings: listings as Record<string, string[]> };
 }
 
 /** The command that removes `file` on this OS, its path quoted. */
@@ -318,6 +311,11 @@ function runAfter(cwd: string, out: (s: string) => void, err: (s: string) => voi
   const file = stateFilePath(root);
   const state = readState(file, root);
   const places = listPlaces(cwd);
+  for (const place of Object.keys(places.listings)) {
+    if (!Object.hasOwn(state.listings, place)) {
+      throw new StateError(`the state file ${file} is missing a watched listing.`);
+    }
+  }
 
   const errors: string[] = [];
   const info: string[] = [];
@@ -350,7 +348,7 @@ function runAfter(cwd: string, out: (s: string) => void, err: (s: string) => voi
   // session file (reported) and the named exclusions of REQ-BLD-218 (reported).
   let excluded = 0;
   for (const [place, paths] of Object.entries(places.listings)) {
-    const before = new Set(state.listings[place] ?? []);
+    const before = new Set(state.listings[place]);
     for (const p of paths) {
       if (before.has(p)) continue;
       if (place === ATTESTATION && !misnamed.has(p)) {
@@ -408,14 +406,14 @@ export function runCli(argv: readonly string[], io?: CliIo, cwd: string = proces
     return 0;
   }
   if (argv.length !== 1 || (argv[0] !== '--before' && argv[0] !== '--after')) {
-    err(`check:leaks: expected exactly one of --before or --after, got ${argv.length === 0 ? 'none' : argv.join(' ')}.\n  Action: run with --help.\n`);
+    err(`check:leaks: invalid arguments (count ${argv.length}). Expected exactly one of --before or --after.\n  Action: run with --help.\n`);
     return 2;
   }
   try {
     return argv[0] === '--before' ? runBefore(cwd, out) : runAfter(cwd, out, err);
   } catch (e) {
     if (e instanceof StateError) {
-      err(`check:leaks --after (REQ-BLD-217): ${e.message}\n`);
+      err(`check:leaks --after (REQ-BLD-217): ${e.message}\n  Action: run \`npm run check\`, or \`npm run check:leaks -- --before\` first.\n`);
       return 2;
     }
     if (e instanceof ReadError) {
