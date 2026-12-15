@@ -27,17 +27,32 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     opt-in scheduling and a manual attestation command.
   - A separate signed-in smoke trial on a disposable repository returned
     its root guide marker. The fixture trials use a local response source.
-  - Traced the native delivery omission in the
-    [root cause analysis](research/2882-38-codex-rca.md). Added reviewer
-    generation, policy, hooks and separate CLI and Desktop evidence in the
-    [matrix](engineering/harness-matrix.md). The
-    [deployment check](research/2882-41-deployment.md) distinguishes
-    observed CLI effects from outstanding operational proof.
+  - [#331](https://github.com/nobul-tech/viewsesh/pull/331) (`dae33cd`)
+    traced the omission in the [RCA](research/2882-38-codex-rca.md)
+    and added reviewer generation, policy and hooks. The
+    [matrix](engineering/harness-matrix.md) and
+    [deployment check](research/2882-41-deployment.md) separate
+    CLI evidence from open Desktop proof.
+  - [#332](https://github.com/nobul-tech/viewsesh/pull/332) (`f8e85e2b`)
+    accepted [RFC-0021](../rfcs/0021-developer-experience-and-releases.md)
+    v1.1 under D65ce-063 after independent compliance review and updated
+    the companion specifications for development builds, releases
+    and source citations. The six feature groups still need proof.
   - Recovered the test isolation and leak checks from 65ce-31 at
-    `f1a5bbd`. In a disposable macOS clone, `npm run format:check` created
-    `Library/Caches/dev.biomejs.biome` under a fresh home. The additions
-    check reported the new top-level `Library` directory.
+    `f1a5bbd`. Both formatting and lint now use temporary homes to
+    keep first-run Biome cache writes out of the user profile.
 - **Next:**
+  - [#174](https://github.com/nobul-tech/viewsesh/issues/174) tracks the
+    v0.0 source, quotation, research index and offline link checks.
+    [#225](https://github.com/nobul-tech/viewsesh/issues/225) tracks the
+    v0.1 archive, online link and citation work.
+  - [#175](https://github.com/nobul-tech/viewsesh/issues/175) owns the
+    development command for the first runnable desktop host. Its
+    implementation remains with the desktop team.
+  - [#327](https://github.com/nobul-tech/viewsesh/issues/327) tracks
+    automated candidate release and upgrade checks for v0.1.
+    [#328](https://github.com/nobul-tech/viewsesh/issues/328) covers
+    independent installations and libraries for the v0.2 beta.
   - [#216](https://github.com/nobul-tech/viewsesh/issues/216) (v0.0):
     verify the remaining permission, hook and Desktop effects before
     promoting F-HCD-004. Keep synthetic reports separate from live runs.

@@ -49,3 +49,10 @@ Which test layers prove which requirements (see
 ## Unresolved questions
 
 Each with a suggested answer.
+
+## Sources
+
+End with an entry for each source cited as `(S<n>)`. Assign IDs unique
+within the RFC. Use the fields for each source type and follow the quote,
+permalink and public archive rules in
+[RFC-0021](0021-developer-experience-and-releases.md#sources-standard).

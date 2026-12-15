@@ -22,8 +22,8 @@
   65ce-18-features-proof-check; v1.24 by mission
   65ce-23-ignore-macos-metadata; v1.25 by mission
   65ce-29-environment-proof-tag; v1.26 by mission 65ce-12-1-rfc-0016; v1.27 by
-  mission 65ce-27-wave-5f-6-forge; v1.29 by missions 65ce-31-test-isolation
-  and 2882-56-isolation
+  mission 65ce-27-wave-5f-6-forge, v1.28 by mission 2882-53-rfc21,
+  v1.29 by missions 65ce-31-test-isolation and 2882-56-isolation
 - Supersedes:
 - Superseded by:
 
@@ -31,12 +31,16 @@ Versions:
 
 - v1.29 (2026-12-15, missions 65ce-31-test-isolation and 2882-56-isolation,
   by pull request, D7141-056) adds REQ-BLD-210 to 218 for test
-  environments and checks for added files (D65ce-043). The test scripts
-  and `features:check` load the isolation module. The leak check includes
+  environments and checks for added files (D65ce-043). The test scripts,
+  format and lint checks and `features:check` load the isolation module. The leak check includes
   RFC-0005 v1.20's attestation checks (D65ce-051) and the temporary
   exclusions in issue #253. The script contract, design and test plan
   record the coverage and the remaining work under issues #244, #276,
   #288, #300, #301 and #329.
+- v1.28 (2026-12-15, mission 2882-53-rfc21, #173) adds the v0.1
+  development command, platform packaging flavour and release-candidate
+  versioning (REQ-BLD-140, 141) under
+  [RFC-0021](0021-developer-experience-and-releases.md).
 - v1.27 (2026-12-14, mission 65ce-27-wave-5f-6-forge; by pull request,
   D7141-041, D7141-056): D65ce-018 (the commander: "make an exception
   approving the dependencies of the forge version we have pinned so we can
@@ -808,19 +812,15 @@ checked or released, so the scaffolding cannot start test-first.
 He answered v1.0's open questions at turn 45 (2026-12-09): "i defer to you
 on repo management.  define the naming conventions in the RFCs" and "idk
 if i want to be locked into npm.  what about bazel? ... all code should be
-cross-platform ready for windows mac linux" (D7141-057); "typescript and
-python are cross platform so that works for me.  std lib only to preserve
-cross platform.  all cli/app scripts should be written and tested and
-evaled for all platforms.  please make sure that is captured in the RFCs"
-(D7141-058); "latest versions only for mac and windows 11.  for linux
-ubuntu the latest kernel build or whatever 24 and perhaps also 22?"
-(D7141-059); "43) 0" (D7141-062); and that he wants to commit under his
-own address "without issues" (D7141-065, D7141-077). At turn 46 he
+cross-platform ready for windows mac linux" (D7141-057). The
+[decision log](../docs/decisions.md) records his cross-platform script and
+test requirements (D7141-058) and initial OS list (D7141-059). He also
+specified zero required approvals (D7141-062) and asked to commit under
+his own address "without issues" (D7141-065, D7141-077). At turn 46 he
 approved the app stack ("59) all ten approved", D7141-069) and an
 exception to the dependency age rule for security fixes ("60) approved",
-D7141-070), and delegated RFC acceptance: "i defer approval of all rfcs
-to you.  i want all ot my decissions captured and all design principles
-followed." (D7141-071). At turn 48 he approved Node 26 and Python 3.15
+D7141-070) and delegated RFC acceptance under D7141-071. At turn 48 he
+approved Node 26 and Python 3.15
 ("49-1) approved.", D7141-082) and D7141-058's exceptions ("73)
 approved", D7141-083), kept agents on his own GitHub access for now
 ("75) for now just use the authenticated gh cli or github
@@ -1158,6 +1158,13 @@ which run earlier, make test-first work the easy path for an agent
 | REQ-BLD-083 | Where the CLI is published to npm, the release workflow shall publish the package of REQ-BLD-082 only from its `publish` job, with an npm provenance attestation, at the release's version. [example] |
 | REQ-BLD-084 | If a release asset's name is neither a release-asset name (the pattern, `SHA256SUMS`, the SBOM names or the npm tarball) nor an update-feed name of Design, "Naming conventions", then the release workflow shall fail before publishing and name the asset. [example] |
 | REQ-BLD-085 | The release notes of each release shall state, for each row of Design, "Supported platforms", whether that release's artifact passed the smoke suite there in CI, in a recorded manual run, or not at all. [example] |
+
+### Development builds and release candidates (v0.1)
+
+| ID | Requirement (EARS) |
+| --- | --- |
+| REQ-BLD-140 | When the `package` job of `platforms.yml` builds an artifact, it shall embed the `test` flavour with updates off and retain the package only as a workflow artifact (RFC-0021 REQ-DEV-007). [example] [environment] |
+| REQ-BLD-141 | When the maintainer selects a release candidate, `ci:release` shall validate the explicit `X.Y.Z-rc.N` version under RFC-0021 REQ-DEV-023 before any write, then use a one-run `release-as` override to produce the candidate pull request and tag. [example] [environment] |
 
 ### Maintenance
 
@@ -1686,6 +1693,7 @@ runner or linter can change without changing the contract.
 | Script | Steps |
 | --- | --- |
 | `check` | `check:leaks -- --before` first, then `format:check`, `lint`, `typecheck`, `test:unit`, `lint:md`, `lint:instructions`, the corpus guard over the tree (`guard -- --tree`), `agents:sync -- --check`, `trace -- --check`, `features:check`, the threat-table check (`check:threat-table`, RFC-0004 REQ-SEC-150, 159), `check:readme-platforms`, `check:codeowners`, `check:pins`, and `check:leaks -- --after` last (REQ-BLD-214); aim: under 60 s. At v1.26 `package.json` lacks `lint:md` here (Unresolved questions) |
+| `dev` (v0.1) | Watch the three Vite builds, then launch Electron in the `dev` flavour through `app://` (RFC-0021 REQ-DEV-001 to 006, D65ce-056, D65ce-057) |
 | `check:full` | `check`, then `test` and `test:e2e` |
 | `test` | Unit, integration and conformance tiers, Python oracles included (REQ-BLD-032, 078), under the test-isolation module (REQ-BLD-210) |
 | `test:unit`, `test:e2e` | One tier; `test:unit` under the test-isolation module (REQ-BLD-210); `test:e2e` builds the app first |
@@ -1958,7 +1966,7 @@ Every OS stays tested, only not before a merge.
 | | `electron` (the conformance tier and RFC-0001's REQ-STO-005 capability test under Electron's Node; RFC-0002 REQ-PRV-022's Node and Electron roots) | the platform matrix |
 | | `capability` (REQ-STO-005 under the `.node-version` Node) | the platform matrix |
 | | `e2e` | three OSes; Linux under a virtual display, with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
-| | `package` (artifacts kept 7 days) | three OSes |
+| | `package` (`test` flavour, artifacts kept 7 days, REQ-BLD-140) | three OSes |
 | | `bootstrap` (REQ-BLD-071, 072) | three OSes, before any Node setup step |
 | | `file-tree` ([RFC-0013](0013-application-files-and-logging.md)'s file-tree probe over the `package` job's artifact with fresh roots, its sentinel test, and its location checks against a loopback SMB share on Windows and loopback NFS and SMB mounts on Linux) | three OSes; on Linux with `chrome-sandbox` root-owned and mode 4755 ("Builds") |
 | | `report-failure` (after a job that fails, times out or never gets a runner, on `main` of `nobul-tech/viewsesh` only, not in a run cancelled as a whole; `contents: read` and `issues: write`, the workflow's only job with `issues: write`; checkout, Node setup and `ci:fetch-tool gh`, then the pinned `gh`; REQ-BLD-095, D7141-113) | Linux |
@@ -2461,6 +2469,17 @@ as a dev dependency and run by `ci:release` with a GitHub App token the
 maintainer creates, with draft releases and forced tag creation (7141-5
 sections 3 and 9.3; D7141-122; its
 [record](../docs/engineering/tool-evaluations/release-please.md)).
+
+[RFC-0021](0021-developer-experience-and-releases.md#release-channels)
+separates the version from the GitHub publication flags. A candidate uses
+a validated `release-as` override (REQ-BLD-141). Keep the root
+`prerelease: true` setting out of the configuration below `1.0.0`
+(REQ-DEV-021). Both `ci:release` and Stage 1 enforce the pre-release forms
+and recovery steps in REQ-DEV-023. Stage 2 publishes `vX.Y.Z-rc.N` as a
+prerelease with `make_latest` false and promotes the general release to
+latest (REQ-DEV-020). A backport keeps `make_latest` false (RFC-0010).
+Only `release.yml` creates GitHub releases or uploads update manifests in
+CI (REQ-DEV-007). The separate `models-*` tag format keeps REQ-BLD-103.
 
 ### Release artifacts
 
@@ -3349,6 +3368,8 @@ parse YAML with `yaml` 2.9.1 (D7141-136); the rulesets are JSON.
 | Unit over `release:sign` credential isolation (faked commands, synthetic keys only, never touching login keychain): verifies only identity name and `--keychain-profile viewsesh-notary` reach Apple tools, no secret-reading `security` command (`find-generic-password -w`, `export`, `dump-keychain -d`) runs, and stdout/stderr/logs/uploads contain zero Ed25519 private-key bytes | REQ-BLD-123 |
 | Unit over `release:sign` local preflight (faked probes, never touching login keychain): invocation with `CI=true`, non-`darwin` platform, non-draft tag, missing tool, locked keychain, missing identity/profile (using only `security show-keychain-info`, `security find-identity -v -p codesigning`, `notarytool history`) or missing/unreadable Ed25519 key exits non-zero before downloading or modifying any draft asset and prints the exact missing prerequisite or setup step | REQ-BLD-126 |
 | Workflow check of `release.yml` Stage 2 and unit over Stage 2 gate script: fails closed when `github.ref !== refs/tags/<tag>`, `inputs.tag` is malformed or non-draft, or any non-macOS draft asset (or the unsigned macOS draft asset when `macosSigned: false`, or Stage 1's macOS build-record workflow artifact when `macosSigned: true`) fails `gh attestation verify` against Stage 1's attestation at `refs/tags/<tag>`; verifies Stage 1 keeps the build record off the draft release (REQ-BLD-084), Stage 2 never re-attests Stage 1 assets, passes `inputs.tag` via `env:` only, checks `signedBuild` against `.github/release-config.json`, runs macOS smoke (REQ-BLD-062, RFC-0012 REQ-SRC-118) and RFC-0010 network run, updates/verifies release notes (REQ-BLD-066, 085, RFC-0010 REQ-UPD-018), and verifies REQ-UPD-017, REQ-SEC-315 and REQ-BLD-084 before `publish` | REQ-BLD-127 |
+| Environment test in `platforms.yml` reads the packaged identity and update mode and checks that only a workflow artifact was uploaded | REQ-BLD-140 |
+| Run the pinned release tool in an isolated repository. Check `0.1.0-rc.1` on the candidate PR and `v0.1.0-rc.1` on its tag. Reject an invalid suffix before either write and verify the next general release omits the override. | REQ-BLD-141 |
 | Unit over generated release events and a generated model manifest: a `models-*` release that is not a prerelease, and one with an asset the manifest does not list, each fail the workflow before publishing; a prerelease whose assets are exactly the manifest's files publishes | REQ-BLD-103 |
 | The first release's hosted run, recorded in the validation report: every artifact exists per OS and architecture, publishing waited for the smoke jobs and the maintainer's approval | REQ-BLD-061, 062, 064 |
 | Unit over generated repositories and recorded GitHub API responses for `tools/repo-check` and `npm run repo:settings -- --check`: committed `.github/rulesets/*.json`, `release` protected-environment rules and absence of release-action deny entries in checked-in harness settings pass; a missing or drifted server-side ruleset, a missing or drifted `release`-environment reviewer rule, or a checked-in release-action deny entry in any supported harness settings file (Claude Code, Cursor, Antigravity or any harness added later) makes the check exit non-zero, name each missing, drifted or conflicting item and print the remediation action (`npm run repo:settings` or updating the environment, token or harness settings before publishing) | REQ-BLD-116 |
