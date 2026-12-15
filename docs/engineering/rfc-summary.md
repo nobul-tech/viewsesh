@@ -140,7 +140,7 @@ viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.20 | Size: 194363 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.20 | Size: 194536 chars |
 Open questions: 11
 
 Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 250 to 292, 306 to 307
@@ -222,7 +222,7 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.29 | Size: 327724 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.29 | Size: 327706 chars |
 Open questions: 11
 
 Requirements: REQ-BLD-001 to 104, 110 to 141, 180 to 185, 190 to 194, 200 to

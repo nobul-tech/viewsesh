@@ -120,7 +120,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-181 | 0008 | `tools/repo-check/test/macos-metadata.test.ts` |
 | REQ-BLD-182 | 0008 | `tools/repo-check/test/integration/npm-pack-metadata.test.ts` |
 | REQ-BLD-183 | 0008 | `fixtures/synthetic/generators/test/macos-metadata.test.ts` |
-| REQ-BLD-184 | 0008 | `tools/agent-sync/test/harness-matrix.test.ts`, `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/macos-metadata.test.ts`, `tools/trace/test/macos-metadata.test.ts` |
+| REQ-BLD-184 | 0008 | `tools/agent-sync/test/harness-matrix.test.ts`, `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/leak-check.test.ts`, `tools/repo-check/test/macos-metadata.test.ts`, `tools/trace/test/macos-metadata.test.ts` |
 | REQ-BLD-185 | 0008 | `tools/repo-check/test/integration/macos-metadata-commands.test.ts` |
 | REQ-BLD-190 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-191 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |

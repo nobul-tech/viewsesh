@@ -917,7 +917,7 @@
         "REQ-HRN-307"
       ],
       "status": "failing",
-      "note": "Failing until REQ-BLD-213's [environment] proof, a test under a real git pre-push hook, lands (issue #276, target v0.1, D717a-005). REQ-BLD-215 to 217 and REQ-HRN-306 are partly met until issues #301 and #288 add tests of their remaining clauses (D65ce-073); every other listed requirement passes the tests listed here.",
+      "note": "REQ-BLD-213 still needs the real pre-push environment proof (#276). Tests cover #288's metadata exclusion and #301's XDG, LOCALAPPDATA and Git error cases. The additions check leaves preservation of existing Git state to #329.",
       "tests": ["tools/repo-check/test/test-isolation.test.ts", "tools/repo-check/test/leak-check.test.ts", "tools/repo-check/test/cold-home.test.ts"]
     },
     {
