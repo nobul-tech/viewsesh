@@ -26,7 +26,21 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     opt-in scheduling and a manual attestation command.
   - A separate signed-in smoke trial on a disposable repository returned
     its root guide marker. The fixture trials use a local response source.
+  - Updated [RFC-0021](../rfcs/0021-developer-experience-and-releases.md)
+    and its companion specifications for development builds, releases
+    and source citations. The six feature groups still need proof.
 - **Next:**
+  - [#174](https://github.com/nobul-tech/viewsesh/issues/174) tracks the
+    v0.0 source, quotation, research index and offline link checks.
+    [#225](https://github.com/nobul-tech/viewsesh/issues/225) tracks the
+    v0.1 archive, online link and citation work.
+  - [#175](https://github.com/nobul-tech/viewsesh/issues/175) owns the
+    development command for the first runnable desktop host. Its
+    implementation remains with the desktop team.
+  - [#327](https://github.com/nobul-tech/viewsesh/issues/327) tracks
+    automated candidate release and upgrade checks for v0.1.
+    [#328](https://github.com/nobul-tech/viewsesh/issues/328) covers
+    independent installations and libraries for the v0.2 beta.
   - [#216](https://github.com/nobul-tech/viewsesh/issues/216) (v0.0):
     verify the remaining permission, hook and Desktop effects before
     promoting F-HCD-004. Keep synthetic reports separate from live runs.

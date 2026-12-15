@@ -33,9 +33,11 @@ alwaysApply: false
 
 # Build, release, and CI
 
-Read `rfcs/0008-repository-build-release.md` (`REQ-BLD-001` to `104`, `110` to
-`136`) before editing root or package configuration, workflows, or repository
-tools. Check principles `P13`, `P14`, and `P18` plus decisions `D7141-058`,
+Read `rfcs/0008-repository-build-release.md` before editing repository
+configuration, workflows or build tools. For development builds and
+release channels, also read `rfcs/0021-developer-experience-and-releases.md`
+(`REQ-DEV-001` to `007` and `020` to `024`, `D65ce-056` to `059`).
+Check principles `P13`, `P14`, and `P18` plus decisions `D7141-058`,
 `070`, `094`, `095`, `103`, `156`, `D40ff-002`, `009`, `D717a-002`, `004`, and
 `012` to `016`.
 

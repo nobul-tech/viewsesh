@@ -17,9 +17,9 @@ Generated from `rfcs/` and repository test files.
 | [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 98 | 79 | 19 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
-| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 133 | 95 | 38 |
+| [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 135 | 95 | 40 |
 | [0009](../rfcs/0009-session-exports.md) | Session exports | Accepted | 42 | 34 | 8 |
-| [0010](../rfcs/0010-updates.md) | Updates | Accepted | 35 | 33 | 2 |
+| [0010](../rfcs/0010-updates.md) | Updates | Accepted | 36 | 33 | 3 |
 | [0011](../rfcs/0011-user-interface.md) | User interface | Accepted | 47 | 39 | 8 |
 | [0012](../rfcs/0012-search.md) | Search | Accepted | 346 | 142 | 204 |
 | [0013](../rfcs/0013-application-files-and-logging.md) | Application files and logging | Accepted | 130 | 73 | 57 |
@@ -954,6 +954,8 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-125 | 0008 |
 | REQ-BLD-126 | 0008 |
 | REQ-BLD-127 | 0008 |
+| REQ-BLD-140 | 0008 |
+| REQ-BLD-141 | 0008 |
 | REQ-BLD-202 | 0008 |
 | REQ-BLD-203 | 0008 |
 | REQ-CLI-001 | 0001 |
@@ -1489,3 +1491,4 @@ Generated from `rfcs/` and repository test files.
 | REQ-UI-236 | 0011 |
 | REQ-UPD-016 | 0010 |
 | REQ-UPD-018 | 0010 |
+| REQ-UPD-020 | 0010 |

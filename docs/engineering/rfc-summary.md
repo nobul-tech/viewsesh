@@ -16,15 +16,15 @@ that states testable requirements before any code is written.
 
 ## RFC-0001: Architecture
 
-Status: Accepted (2026-12-10, D7141-158) | Version: v1.19 | Size: 114567 chars |
-Open questions: 6
+Status: Accepted (2026-12-10, D7141-158) | Version: unversioned | Size: 115223
+chars | Open questions: 6
 
 Requirements: REQ-CLI-001, 003 to 028; REQ-EXP-001 to 009, 011 to 025;
 REQ-SEC-001 to 049, 400 to 401; REQ-STO-001 to 009, 050 to 057; REQ-UI-001 to
 010, 013 to 121
 
-Links out: 0009, 0010, 0012, 0013 | Linked by: 0003, 0004, 0005, 0006, 0008,
-0009, 0010, 0011, 0012, 0013, 0021
+Links out: 0009, 0010, 0012, 0013, 0021 | Linked by: 0003, 0004, 0005, 0006,
+0008, 0009, 0010, 0011, 0012, 0013, 0021
 
 viewsesh is an Electron desktop app and a command-line tool over one TypeScript
 core (D7141-046). The core parses, deduplicates, stores and verifies transcripts
@@ -104,14 +104,14 @@ harness.
 
 ## RFC-0004: Threat model
 
-Status: Accepted (2026-12-10, D7141-161) | Version: v1.26 | Size: 65428 chars |
+Status: Accepted (2026-12-10, D7141-161) | Version: v1.27 | Size: 65698 chars |
 Open questions: 2
 
 Requirements: REQ-SEC-150 to 156, 158 to 166, 199
 
 Links out: 0001, 0002, 0003, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012,
-0013, 0014, 0016 | Linked by: 0005, 0008, 0010, 0011, 0012, 0013, 0014, 0015,
-0016, 0021
+0013, 0014, 0016, 0021 | Linked by: 0005, 0008, 0010, 0011, 0012, 0013, 0014,
+0015, 0016, 0021
 
 One table names every threat to viewsesh, its users and the repository, and maps
 each to the requirements that defend against it or to the risk that remains. It
@@ -222,14 +222,14 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.27 | Size: 308004 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.28 | Size: 309820 chars |
 Open questions: 11
 
-Requirements: REQ-BLD-001 to 104, 110 to 139, 180 to 185, 190 to 194, 200 to 203
+Requirements: REQ-BLD-001 to 104, 110 to 141, 180 to 185, 190 to 194, 200 to 203
 
-Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014, 0016 |
-Linked by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015, 0016,
-0021
+Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014, 0016,
+0021 | Linked by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015,
+0016, 0021
 
 viewsesh is one git repository of npm workspaces (D7141-057): the core, the CLI,
 the desktop app and the repository tools, installed from one lockfile with one
@@ -295,13 +295,13 @@ and custody fields it can hold.
 
 ## RFC-0010: Updates
 
-Status: Accepted (2026-12-09, D7141-097) | Version: v1.9 | Size: 63029 chars |
+Status: Accepted (2026-12-09, D7141-097) | Version: v1.10 | Size: 64475 chars |
 Open questions: 3
 
-Requirements: REQ-SEC-300 to 316; REQ-UPD-001 to 019
+Requirements: REQ-SEC-300 to 316; REQ-UPD-001 to 020
 
-Links out: 0000, 0001, 0004, 0008, 0013 | Linked by: 0001, 0002, 0004, 0005,
-0008, 0011, 0012, 0013, 0014, 0016, 0021
+Links out: 0000, 0001, 0004, 0008, 0013, 0021 | Linked by: 0001, 0002, 0004,
+0005, 0008, 0011, 0012, 0013, 0014, 0016, 0021
 
 The desktop app keeps itself up to date from the project's GitHub Releases
 (D7141-061). One short-lived update process, the product's only network client,
@@ -530,11 +530,12 @@ every Accepted requirement in scope to a test or a declared check.
 
 ## RFC-0021: Developer experience, development builds and releases
 
-Status: Proposed | Version: v1.0 | Size: 44924 chars | Open questions: 8
+Status: Proposed | Version: v1.1 | Size: 43345 chars | Open questions: none
 
 Requirements: REQ-DEV-001 to 007, 020 to 024; REQ-DOC-001 to 012
 
-Links out: 0000, 0001, 0004, 0008, 0010, 0012, 0015 | Linked by: 0016
+Links out: 0000, 0001, 0004, 0008, 0010, 0012, 0015 | Linked by: 0001, 0004,
+0008, 0010, 0016
 
 This RFC defines viewsesh's developer experience (DX) for the people and coding
 agents who build it: one command, `npm run dev`, that builds the desktop app in
@@ -547,20 +548,6 @@ evaluations and RFCs rely on. It declares the requirement area `DEV` (developer
 experience, development builds and release channels), beside the areas of
 [RFC-0000](../../rfcs/0000-rfc-process.md#requirements), and takes `REQ-DOC-001`
 to `049` of RFC-0000's `DOC` area.
-
-- **RFI 65ce-14-1: answer the Vite record's RFI 8097-3-1 with this RFC's
-  development loop?**
-- **RFI 65ce-14-2: ship `npm run dev` with Wave 5F-5a's first runnable host
-  entry (v0.1) rather than now?**
-- **RFI 65ce-14-3: is the v0.2 beta a side-by-side app (own name, application
-  ID, data and library) rather than the stable app switched to a beta feed?**
-- **RFI 65ce-14-4: what happens to RFC-0010's v0.2 staged rollouts?**
-- **RFI 65ce-14-5: reserve `S<n>` for sources in all new text (REQ-DOC-011)?**
-- **RFI 65ce-14-6: send cited public URLs to the Internet Archive for archive
-  copies (REQ-DOC-005)?**
-- **RFI 65ce-14-7: link checks as TypeScript in `tools/md-lint/` (offline in
-  `npm run check`, online on a schedule) rather than lychee?**
-- **RFI 65ce-14-8: when is this RFC accepted?**
 
 ## RFC-0023: Codex harness
 

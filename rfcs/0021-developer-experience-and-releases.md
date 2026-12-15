@@ -14,7 +14,7 @@ Versions:
   to 8 under [D65ce-056 to D65ce-063](../docs/decisions.md). Aligns the
   watch entry with Forge, keeps beta data separate, drops staged rollouts
   and specifies public archives and TypeScript checks. Adds environment
-  proof for REQ-DEV-001 to 007, 020, 023, 024 and REQ-DOC-009, 010
+  proof for REQ-DEV-001 to 007, 020, 022, 023, 024 and REQ-DOC-009, 010
   (RFC-0000 v1.1). Acceptance requires independent compliance verification.
 - v1.0 (2026-12-13, mission 65ce-14-5-write-rfc21 of mission
   65ce-14-dx-dev-environment-and-releases): first version, from
@@ -95,7 +95,7 @@ reserved for it in [README.md](README.md#requirement-id-ranges) (mission
 | --- | --- | --- |
 | REQ-DEV-020 | When the release workflow publishes a release tagged `v<version>`, it shall set the GitHub release's `prerelease` flag to true exactly when the version has a SemVer 2.0.0 pre-release part, and set `make_latest` to true for the current general release and false for prereleases and backports (RFC-0010); if a flag it would set disagrees with the tag or backport status, then it shall fail before publishing, naming the tag and the flag, and leave the release a draft; the maintainer fixes the workflow and reruns it on the same tag, which RFC-0008's tag ruleset keeps unchanged. [example] [environment] | v0.1 |
 | REQ-DEV-021 | While the root `package.json` version is below `1.0.0`, the release-please configuration shall set no `prerelease: true` for the root package; if it does, then a repository check shall fail, naming the configuration file and key, since every `0.x` release would become a prerelease that the update check (RFC-0010 REQ-UPD-001) skips, and the author removes the key. [example] | v0.1 |
-| REQ-DEV-022 | While a `release` build whose version has a pre-release part runs, the update process shall compare versions under RFC-0010 REQ-SEC-305, whose other checks still apply, by SemVer 2.0.0 precedence, so that a manifest version with the same major, minor and patch and no pre-release part counts as greater than the running version and a version of lower or equal precedence is rejected with RFC-0010 REQ-UPD-011's reporting and retry. [property] | v0.1 |
+| REQ-DEV-022 | While a `release` build whose version has a pre-release part runs, the update process shall compare versions under RFC-0010 REQ-SEC-305, whose other checks still apply, by SemVer 2.0.0 precedence, so that a manifest version with the same major, minor and patch and no pre-release part counts as greater than the running version and a version of lower or equal precedence is rejected with RFC-0010 REQ-UPD-011's reporting and retry. [property] [environment] | v0.1 |
 | REQ-DEV-023 | When the release tool (`npm run ci:release`) computes a release version, it shall accept a pre-release part only of the form `alpha.N`, `beta.N` or `rc.N`, with `N` a number without leading zeros; if the version has any other pre-release part, then it shall fail before it opens the release pull request or creates a tag, naming the version and the allowed forms, and the maintainer corrects the release configuration and reruns it; if a release tag of another form exists anyway, then the release workflow shall fail before building, naming the tag, and the maintainer deletes its draft release, keeps the tag (RFC-0008's tag ruleset) and releases the next version. [example] [environment] | v0.1 |
 | REQ-DEV-024 | Where the beta channel exists, a beta build shall carry its own product name, application ID, user-data directory and default library location, so a beta install never opens or migrates the library of a stable install. [example] [environment] | v0.2 |
 
@@ -468,7 +468,8 @@ a merge or nightly and open an issue when they fail (D7141-095).
 | Repository check over fixture workflows: a release or feed upload outside `release.yml` fails, naming file and step | unit | REQ-DEV-007 |
 | Flag computation for candidates, current general releases and backports; a mismatch fails before publishing | unit | REQ-DEV-020 |
 | Repository check over fixture release-please configurations | unit | REQ-DEV-021 |
-| Generated pairs of SemVer versions: a candidate accepts its stable version and refuses every lower one | property | REQ-DEV-022 |
+| Generated SemVer pairs cover stable, lower and equal precedence | property | REQ-DEV-022 |
+| Installed release candidate on each OS, following [RFC-0010's update test](0010-updates.md#test-plan) for acceptance, rejection, reporting and retry | environment | REQ-DEV-022 |
 | Tag validation over allowed and refused pre-release forms | unit | REQ-DEV-023 |
 | Packaging test of a beta build's name, application ID and paths | packaging (v0.2) | REQ-DEV-024 |
 | Docs check over fixture Markdown, each rule passing and failing once, then over the tree | unit; `npm run check` | REQ-DOC-001 to 007, 009, 011 |

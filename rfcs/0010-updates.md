@@ -774,7 +774,7 @@ REQ-BLD-062).
 | Layer | Proves |
 | ------- | -------- |
 | Unit with an injected clock and settings: first check at 60 s, then every 24 hours, never twice within an hour; each mode; the variable and the file each override the setting and are named; no check before the first-run notice; a change away from automatic deletes a pending update | REQ-UPD-001 to 005 |
-| Environment test on each OS with an installed candidate and signed test feed checks the stable upgrade, a stale manifest and a rejected signature | REQ-UPD-020 |
+| On each OS install a release candidate with the isolated repository fixed at build time (REQ-SEC-303). Use its default latest feed and signed artifacts. Verify the stable upgrade, rejection of lower and equal versions and invalid signatures, continued operation, log and About results and retry on the next scheduled check (REQ-UPD-011). | REQ-UPD-020, REQ-DEV-022 |
 | E2E on each OS: the variable and the file stop checks when the app is started from the OS shell (Finder, Start menu, desktop launcher) | REQ-UPD-004 |
 | DOM tests: About shows version, build hash, mode and its source, last check time and result | REQ-UPD-006 |
 | Unit per OS over install layouts (Squirrel, a macOS bundle with and without the Developer ID build constant, an ad hoc signed bundle counting as unsigned, and each location the Squirrel.Mac spike finds it cannot update from, `.deb`, portable `.zip`): the route of Design, "Install routes" | REQ-UPD-007 |
