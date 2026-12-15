@@ -1,11 +1,41 @@
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { parse } from 'yaml';
 import { checkPrComplianceReview } from '../src/pr-review-check.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
+
+test('REQ-PRC-120 removing a hook or moving it out of the managed tree still requires compliance review', (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'native-review-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, HOME: cwd, USERPROFILE: cwd, GIT_CONFIG_NOSYSTEM: '1' };
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=info@nobul.tech', ...args], { cwd, env, stdio: 'pipe' });
+  git('init', '-q', '-b', 'main');
+  fs.mkdirSync(path.join(cwd, '.github'));
+  fs.copyFileSync(path.join(root, '.github/bot-authors.json'), path.join(cwd, '.github/bot-authors.json'));
+  fs.mkdirSync(path.join(cwd, '.codex'));
+  fs.writeFileSync(path.join(cwd, '.codex/hooks.json'), '{}\n');
+  fs.writeFileSync(path.join(cwd, 'body.txt'), 'A synthetic removal without review.');
+  git('add', '.');
+  git('commit', '-qm', 'base');
+  git('mv', '.codex/hooks.json', 'moved.json');
+  git('commit', '-qm', 'move');
+  git('rm', 'moved.json');
+  git('commit', '-qm', 'remove');
+  for (const range of ['HEAD~2..HEAD', 'HEAD~2..HEAD~1']) {
+    const run = spawnSync(
+      process.execPath,
+      [path.join(root, 'tools/md-lint/src/pr-review-check.ts'), '--root', cwd, '--body-file', path.join(cwd, 'body.txt'), '--range', range],
+      { cwd, env, encoding: 'utf8' },
+    );
+    assert.equal(run.status, 1, range + ' ' + run.stderr);
+    assert.match(run.stderr, /\.codex\/hooks\.json/);
+  }
+});
 const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
 const policy = ['.codex/config.toml', '.codex/hooks.json', '.codex/rules/default.rules'];
 
