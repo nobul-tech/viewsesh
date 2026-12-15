@@ -179,6 +179,9 @@ export function generateBodies(count: number, seed = 0x65ce0012): GeneratedBody[
       const j = next(k + 1);
       [blocks[k], blocks[j]] = [blocks[j] ?? [], blocks[k] ?? []];
     }
+    const fence = i % 2 === 0 ? '~~~~' : '````';
+    const inner = i % 4 < 2 ? '```' : '~~~';
+    blocks.push(['## Notes', fence, inner, 'Depends on: invalid', 'Agent-Session: short', fence]);
     bodies.push({ body: `${blocks.map((lines) => lines.join('\n')).join('\n\n')}\n`, variants });
   }
   return bodies;
@@ -200,14 +203,14 @@ function moduleTemplateHeadings(text: string): string[] {
   });
 }
 
-/** The required-heading messages checkPrTemplate prints with `text` as the PR template under `root`, remediation removed. */
-function templateHeadings(root: string, text: string): string[] {
+/** Read the required-heading or field messages, with the remediation removed. */
+function templateMessages(root: string, text: string, kind: 'heading' | 'prompt'): string[] {
   const file = path.join(root, ...TEMPLATE.split('/'));
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text);
   return checkPrTemplate(root)
     .findings.map((f) => f.message)
-    .filter((message) => message.startsWith('missing required heading'))
+    .filter((message) => message.startsWith(`missing required ${kind}`))
     .map((message) => {
       const cut = message.lastIndexOf('; update ');
       return cut === -1 ? message : message.slice(0, cut);
@@ -217,7 +220,7 @@ function templateHeadings(root: string, text: string): string[] {
 const sortedEntries = (map: Map<string, string>): [string, string][] => [...map].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 
 /**
- * The seven PR-body readings of contract section 9.7, each with the reading
+ * The PR-body readings of contract section 9.7, each with the reading
  * pr-body.ts gives for the same body. `templateRoot` is a scratch directory
  * that the template check reads its PR template from.
  */
@@ -249,7 +252,24 @@ export function prBodyConsumers(templateRoot: string): Consumer[] {
       read: (b) => parseComplianceVerdicts(b),
       expect: (b) => complianceBlocks(b),
     },
-    { name: 'repo-check checkPrTemplate', part: 'required headings', read: (b) => templateHeadings(templateRoot, b), expect: moduleTemplateHeadings },
+    {
+      name: 'repo-check checkPrTemplate',
+      part: 'required headings',
+      read: (b) => templateMessages(templateRoot, b, 'heading'),
+      expect: moduleTemplateHeadings,
+    },
+    {
+      name: 'repo-check checkPrTemplate',
+      part: 'Depends on: and Agent-Session:',
+      read: (b) => templateMessages(templateRoot, b, 'prompt'),
+      expect: (b) => {
+        const { depends, sessions } = parsePrBody(b);
+        const missing = [];
+        if (!depends.length) missing.push('missing required prompt "Depends on:"');
+        if (!sessions.length) missing.push('missing required prompt "Agent-Session:"');
+        return missing;
+      },
+    },
   ];
 }
 

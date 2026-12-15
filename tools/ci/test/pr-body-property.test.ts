@@ -7,9 +7,13 @@
 // generator and the comparison live in ./pr-body-consumers.ts.
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
+import { parseComplianceVerdicts, parseDocReviewVerdicts } from '../../md-lint/src/pr-review-check.ts';
 import { parsePrBody, REQUIRED_SECTIONS, stripHtmlComments } from '../src/pr-body.ts';
-import { tempDir } from './git-fixture.ts';
+import { cleanEnv, REPO_ROOT, tempDir } from './git-fixture.ts';
 import { type Consumer, compareConsumers, formatDivergence, generateBodies, OPENING_VARIANTS, prBodyConsumers, VARIANT_KINDS } from './pr-body-consumers.ts';
 
 const BODY_COUNT = 420;
@@ -42,6 +46,54 @@ test('REQ-DLV-010 property: every PR-body consumer reads the sections, fields an
     prBodyConsumers(tempDir(t, 'viewsesh-pr-body-property-')),
   );
   assert.equal(divergences.length, 0, divergences.slice(0, SHOWN).map(formatDivergence).join('\n\n'));
+});
+
+test('REQ-DLV-010 property: metadata and provenance agree on field presence across generated mixed fences', (t) => {
+  const file = path.join(tempDir(t, 'viewsesh-fields-'), 'body.md');
+  const env = cleanEnv();
+  delete env.GITHUB_EVENT_PATH;
+  const seen = new Set<string>();
+  for (const { body } of generateBodies(BODY_COUNT)) {
+    const { depends, sessions } = parsePrBody(body);
+    assert.ok(!depends.includes('invalid') && !sessions.includes('short'), `parser read fenced fields in\n${body}`);
+    // Run both CLI modes once per combination of present fields.
+    const fields = [depends.length > 0, sessions.length > 0];
+    const key = fields.join(',');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    fs.writeFileSync(file, body);
+    for (const mode of [[], ['--provenance-only']]) {
+      const args = [path.join(REPO_ROOT, 'tools/ci/src/pr-metadata.ts'), '--body-file', file, ...mode];
+      const { status, stderr } = spawnSync(process.execPath, args, { encoding: 'utf8', env });
+      const label = `pr-metadata ${mode.join(' ')} reading Depends on: and Agent-Session: in\n${body}\n${stderr}`;
+      assert.ok(status === 0 || status === 1, label);
+      assert.deepEqual(
+        ['Depends on:', 'Agent-Session:'].map((name) => !stderr.includes(`missing ${name} field`)),
+        fields,
+        label,
+      );
+      assert.doesNotMatch(stderr, /"invalid"|"short"/, label);
+      if (mode.length > 0) assert.equal(status, fields.every(Boolean) ? 0 : 1, label);
+    }
+  }
+  assert.equal(seen.size, 4);
+});
+
+test('REQ-DLV-010 property: review readers treat a shorter or different fence inside a block as literal text', () => {
+  for (const ch of ['~', '`']) {
+    for (const width of [4, 5, 6]) {
+      const fence = ch.repeat(width);
+      for (const inner of [fence.slice(1), (ch === '~' ? '`' : '~').repeat(width)]) {
+        const doc = ['## Doc review', fence, 'FILE: docs/a.md', inner, 'VERDICT: fixed', fence].join('\n');
+        const compliance = ['## Compliance review', fence, 'VERDICT: pass', inner, '### literal', 'TARGET: branch', 'AUTHORITIES: RFC-0016', fence].join('\n');
+        assert.deepEqual(
+          { docs: [...parseDocReviewVerdicts(doc)], blocks: parseComplianceVerdicts(compliance) },
+          { docs: [['docs/a.md', 'fixed']], blocks: [{ verdict: 'pass', target: 'branch', authorities: 'RFC-0016' }] },
+          `doc-review FILE and VERDICT in\n${doc}\ncompliance block in\n${compliance}`,
+        );
+      }
+    }
+  }
 });
 
 // A planted consumer with a heading rule of its own: it opens Test changes
