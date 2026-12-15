@@ -17,9 +17,9 @@
   "scripts": {
     "check": "npm run check:leaks -- --before && npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run lint:instructions && npm run guard -- --tree && npm run agents:sync -- --check && npm run trace -- --check && npm run features:check && npm run check:threat-table && npm run check:readme-platforms && npm run check:codeowners && npm run check:pins && npm run check:progress && npm run check:leaks -- --after",
     "smoke": "npm run typecheck && npm run test:unit",
-    "lint": "node tools/repo-check/src/lint-format.ts lint",
+    "lint": "node --import ./tools/repo-check/src/test-isolation.ts tools/repo-check/src/lint-format.ts lint",
     "format": "biome format --write",
-    "format:check": "biome format --max-diagnostics=none",
+    "format:check": "node --import ./tools/repo-check/src/test-isolation.ts ./node_modules/@biomejs/biome/bin/biome format --max-diagnostics=none",
     "test": "node --import ./tools/repo-check/src/test-isolation.ts --test \"packages/*/test/*.test.ts\" \"packages/*/test/integration/*.test.ts\" \"packages/*/test/conformance/*.test.ts\" \"apps/*/test/*.test.ts\" \"apps/*/test/integration/*.test.ts\" \"apps/*/test/conformance/*.test.ts\" \"tools/*/test/*.test.ts\" \"tools/*/test/integration/*.test.ts\" \"tools/*/test/conformance/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\" \"fixtures/synthetic/generators/test/integration/*.test.ts\" \"fixtures/synthetic/generators/test/conformance/*.test.ts\"",
     "test:unit": "node --import ./tools/repo-check/src/test-isolation.ts --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\" \"tools/*/test/*.test.ts\" \"fixtures/synthetic/generators/test/*.test.ts\"",
     "typecheck": "node tools/repo-check/src/typescript.ts",
