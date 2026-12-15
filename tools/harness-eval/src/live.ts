@@ -4,23 +4,27 @@ import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { CliResult, HarnessId as H } from './scheduled.ts';
+import { type CodexReport, runCodexProbe } from './codex.ts';
+import type { CliResult, HarnessId as H, RegisteredHarnessId } from './scheduled.ts';
 import {
   DEFAULT_MODELS_PATH,
   finishCli,
   gitRun,
   loadModelsConfig,
+  normalizeHarnessFilter,
   parseCli,
   parseHarnessVersion,
   resolveModel,
-  SUPPORTED_HARNESSES,
+  selectsCodex,
   tryJson,
 } from './scheduled.ts';
 import { parseHarnessStream, parseInstructionsLog, type ReadCall, type RunError } from './stream.ts';
 
+export { normalizeHarnessFilter };
+
 type S = string;
 type N = number | null;
-type SI = 'subscription' | 'oidc-federation';
+type SI = 'subscription' | 'oidc-federation' | 'none';
 type Rec = Record<S, unknown>;
 type Env = Record<S, S | undefined>;
 type HStat = { passed: number; failed: number; skipped: number; costUsdTotal: N; costUsdMean: N; totalTokensTotal: number; totalTokensMean: number };
@@ -30,9 +34,17 @@ type Evidence = { text?: S; readCalls?: ReadCall[]; runError?: RunError };
 type DA = { now?: () => Date; env?: Env; ci?: boolean; homeDir?: S; claudeSettingsPath?: S; claudeConfigPath?: S; agySettingsPath?: S; runner?: LiveRunner };
 type RunA = { repoRoot: S; commonGitDir: S; commit?: S; harness?: S; modelOverride?: S; modelsPath?: S };
 export type LiveProbeResult = { id: S; kind: S; status: S; informational?: boolean; expected?: S; detail?: S; costUsd: N; totalTokens: number };
-export type LiveFinding = { kind: S; harness: H; harnessVersion: S; model: S; commit: S; runId: S; subjectId?: S; message: S; action: S };
-export type LiveHarnessReport = HStat & { harness: H; harnessVersion: S; model: S; reportsCostUsd: boolean; probes: LiveProbeResult[]; error?: S };
-export type LiveReport = RMeta & { spentUsd: number; monthlySpentUsd: number; harnesses: LiveHarnessReport[]; findings: LiveFinding[] };
+export type LiveFinding = { kind: S; harness: RegisteredHarnessId; harnessVersion: S; model: S; commit: S; runId: S; subjectId?: S; message: S; action: S };
+export type LiveHarnessReport = HStat &
+  Partial<Omit<CodexReport, 'probes'>> & {
+    harness: RegisteredHarnessId;
+    harnessVersion: S;
+    model: S;
+    reportsCostUsd: boolean;
+    probes: LiveProbeResult[];
+    error?: S;
+  };
+export type LiveReport = RMeta & { evidence?: 'synthetic'; spentUsd: number; monthlySpentUsd: number; harnesses: LiveHarnessReport[]; findings: LiveFinding[] };
 export type LiveInvocation = { harness: H; command: S; args: S[]; env: Record<S, S>; cwd: S; settingsJson?: S };
 export type LiveRunnerResult = ResA & Evidence & { costUsd?: N; totalTokens?: number };
 export type LiveExec = (command: S, args: S[], opts: { cwd: S; env: Record<S, S> }) => Promise<CliResult>;
@@ -40,7 +52,8 @@ export type LiveRunner = (invocation: LiveInvocation) => LiveRunnerResult | Prom
 export type AuthGuardResult = { ok: boolean; signInKind: SI; cause?: S; remediation?: S };
 export type LiveDeps = DA & { agyConfigPath?: S; getInstalledVersion?: (h: H) => S | null; fetchOidcToken?: (a: S) => S | Promise<S>; oidcRefreshMs?: number };
 type RunO = RunA & { budgetUsd?: N; monthlyBudgetUsd?: N; dryRun?: boolean; deps?: LiveDeps };
-const USAGE = 'Usage: harness:live [--dry-run] [--json] [--harness <claude|cursor|agy|all>] [--model <id>] [--budget-usd <n>] [--monthly-budget-usd <n>]\n';
+const USAGE =
+  'Usage: harness:live [--dry-run] [--json] [--harness <claude|cursor|agy|codex|all>] [--model <id>] [--budget-usd <n>] [--monthly-budget-usd <n>]\n';
 const BAD_C = 'ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_PROFILE CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_VERTEX CLAUDE_CODE_USE_FOUNDRY'.split(' ');
 const CI_FED = 'ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID ANTHROPIC_SERVICE_ACCOUNT_ID ANTHROPIC_WORKSPACE_ID'.split(' ');
 const HARNESS: Record<H, [S, S[]]> = { 'claude-code': ['claude', ['Read']], cursor: ['agent', []], antigravity: ['agy', ['read_file']] };
@@ -63,12 +76,6 @@ const event = fs.readFileSync(0, 'utf8').trim().replace(/\\s*\\r?\\n\\s*/g, ' ')
 if (event) fs.appendFileSync(path.join(import.meta.dirname, 'instructions.jsonl'), \`\${event}\\n\`);
 `;
 const verOf = (h: H) => parseHarnessVersion(spawnSync(HARNESS[h][0], ['--version'], { encoding: 'utf8' }).stdout ?? '') ?? 'unknown';
-export function normalizeHarnessFilter(value?: S): H[] {
-  const k = (value ?? 'all').trim().toLowerCase();
-  const m: Record<S, H> = { claude: 'claude-code', 'claude-code': 'claude-code', cursor: 'cursor', agy: 'antigravity', antigravity: 'antigravity' };
-  if (!k || k === 'all' || m[k]) return !k || k === 'all' ? [...SUPPORTED_HARNESSES] : [m[k]];
-  throw new Error(`Invalid --harness "${value}". Use claude, claude-code, cursor, agy, antigravity, or all.`);
-}
 export function checkAuthGuard(h: H, o: LiveDeps & { bare?: boolean; repoRoot?: S; passedAgySettings?: Rec } = {}): AuthGuardResult {
   const [env, home, has] = [o.env ?? process.env, o.homeDir ?? os.homedir(), (k: S) => str((o.env ?? process.env)[k])];
   const [ci, jp] = [o.ci ?? env.GITHUB_ACTIONS === 'true', (p: S | undefined, ...g: S[]) => tryJson<Rec>(p ?? path.join(home, ...g))];
@@ -192,16 +199,59 @@ async function withOidc<T>(on: boolean, env: Env, d: LiveDeps, fn: (f?: S) => T 
     fs.rmSync(file, { force: true });
   });
 }
-function mkRep(h: H, v: S, m: S, r: boolean, p: LiveProbeResult[], u: N, t: number, e?: S): LiveHarnessReport {
+function mkRep(h: RegisteredHarnessId, v: S, m: S, r: boolean, p: LiveProbeResult[], u: N, t: number, e?: S): LiveHarnessReport {
   const [n, c, usd] = [p.length || 1, (s: S) => p.filter((x) => x.status === s).length, r ? u : null];
-  const s = { passed: c('pass'), failed: c('fail') + (e ? 1 : 0), skipped: c('skipped'), costUsdTotal: usd, costUsdMean: usd === null ? null : usd / n };
+  const s = {
+    passed: c('pass'),
+    failed: c('fail') + (e ? 1 : 0),
+    skipped: c('skipped') + c('unverified'),
+    costUsdTotal: usd,
+    costUsdMean: usd === null ? null : usd / n,
+  };
   return { harness: h, harnessVersion: v, model: m, reportsCostUsd: r, ...s, totalTokensTotal: t, totalTokensMean: t / n, probes: p, error: e };
+}
+// REQ-HCD-004, 009: never enter the subscription runner, its auth checks or its usage history.
+async function runSyntheticCodex(opts: RunO, model: S, commit: S, stamp: S, ci: boolean) {
+  const dryRun = Boolean(opts.dryRun);
+  if (!dryRun && ci) throw new Error('Codex synthetic probes run locally. Use --dry-run in CI.');
+  const result = dryRun ? null : await runCodexProbe({ model, repoRoot: opts.repoRoot });
+  const version = result?.harnessVersion ?? 'unknown';
+  const probes = (result?.probes ?? [{ id: 'codex:dry-run', status: 'skipped' }]).map((p) => ({
+    ...p,
+    kind: 'synthetic',
+    costUsd: null,
+    totalTokens: 0,
+  }));
+  const findings: LiveFinding[] = [];
+  if (result && !result.ok) {
+    const message = result.reason ?? 'Incomplete Codex probe';
+    const action = result.action ?? 'Check the named probe and retry locally.';
+    findings.push({ kind: 'probe-failed', harness: 'codex', harnessVersion: version, model, commit, runId: `synthetic-${stamp}`, message, action });
+  }
+  const harness = { ...result, ...mkRep('codex', version, model, false, probes, null, 0, findings[0]?.message) };
+  const report: LiveReport = {
+    schemaVersion: 1,
+    generatedAt: stamp,
+    commit,
+    dryRun,
+    signInKind: 'none',
+    evidence: 'synthetic',
+    budgetUsd: null,
+    monthlyBudgetUsd: null,
+    spentUsd: 0,
+    monthlySpentUsd: 0,
+    harnesses: [harness],
+    findings,
+  };
+  const stderr = findings.map((f) => `codex: ${f.message}. Action: ${f.action}\n`).join('');
+  return { exitCode: findings.length ? 1 : 0, report, stderr };
 }
 export async function runLive(opts: RunO): Promise<{ exitCode: number; report: LiveReport; stderr: S }> {
   const [cfg, d, env] = [loadModelsConfig(opts.modelsPath ?? DEFAULT_MODELS_PATH), opts.deps ?? {}, opts.deps?.env ?? process.env];
   const [targets, stamp, ci] = [normalizeHarnessFilter(opts.harness), (d.now ?? (() => new Date()))().toISOString(), d.ci ?? env.GITHUB_ACTIONS === 'true'];
   if (opts.commit?.startsWith('-')) throw new Error(`Invalid --commit "${opts.commit}".`);
   const commit = gitRun(opts.repoRoot, ['rev-parse', '--verify', `${opts.commit ?? 'HEAD'}^{commit}`]).out || opts.commit || 'HEAD';
+  if (selectsCodex(targets)) return runSyntheticCodex(opts, resolveModel(cfg, 'codex', opts.modelOverride).model, commit, stamp, ci);
   const [signInKind, runId]: [SI, S] = [ci ? 'oidc-federation' : 'subscription', `live-${stamp.replace(/\D/g, '').slice(0, 14)}`];
   const [rBud, mBud, recPath] = [opts.budgetUsd ?? null, opts.monthlyBudgetUsd ?? null, path.join(opts.commonGitDir, 'viewsesh/harness-eval/live-runs.json')];
   const hist = tryJson<Array<LiveHarnessReport & { date: S }>>(recPath) ?? [];
@@ -222,7 +272,10 @@ export async function runLive(opts: RunO): Promise<{ exitCode: number; report: L
       return globs.length ? (tracked.find((f) => globs.some((g) => path.posix.matchesGlob(f, g))) ?? null) : 'AGENTS.md';
     };
     for (const h of targets) {
-      const [{ model, reportsCostUsd: usd }, ver] = [resolveModel(cfg, h, opts.modelOverride), d.getInstalledVersion?.(h) ?? verOf(h)];
+      const [{ model, reportsCostUsd: usd }, ver] = [
+        resolveModel(cfg, h, opts.modelOverride),
+        d.getInstalledVersion?.(h) ?? (opts.dryRun ? 'unknown' : verOf(h)),
+      ];
       const [g, probes, ref] = [guards.get(h) ?? { ok: false, signInKind }, [] as LiveProbeResult[], { harness: h, harnessVersion: ver, model, commit, runId }];
       const addF = (kind: S, message: S, action: S, subjectId?: S) => findings.push({ ...ref, kind, ...(subjectId ? { subjectId } : {}), message, action });
       if (opts.dryRun || !g.ok) {
@@ -309,7 +362,9 @@ export async function runLiveCli(argv: S[], env: { repoRoot?: S; commonGitDir?: 
     const commonGitDir = env.commonGitDir ?? (gitRun(repoRoot, ['rev-parse', '--path-format=absolute', '--git-common-dir']).out || path.join(repoRoot, '.git'));
     const a: RunA = { repoRoot, commonGitDir, commit: s('commit'), harness: s('harness'), modelOverride: s('model'), modelsPath: s('models') };
     const o = await runLive({ ...a, budgetUsd, monthlyBudgetUsd, dryRun: v['dry-run'] === true, deps: env.deps });
-    const out = v.json ? JSON.stringify(o.report) : o.report.harnesses.map((h) => `${h.harness} (${h.model}): ${h.passed} pass, ${h.failed} fail`).join('\n');
+    const out = v.json
+      ? JSON.stringify(o.report)
+      : o.report.harnesses.map((h) => `${h.harness} (${h.model}): ${o.report.evidence ? 'synthetic ' : ''}${h.passed} pass, ${h.failed} fail`).join('\n');
     return { exitCode: o.exitCode, stdout: `${out}\n`, stderr: o.stderr };
   } catch (e) {
     return { exitCode: stage, stdout: '', stderr: `harness:live: ${(e as Error).message}\n${stage === 2 ? USAGE : ''}` };

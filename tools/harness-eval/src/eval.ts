@@ -2,8 +2,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
+import { runLiveCli } from './live.ts';
 import type { CliResult, HarnessId } from './scheduled.ts';
-import { DEFAULT_MODELS_PATH, finishCli, loadModelsConfig, parseCli, resolveModel, SUPPORTED_HARNESSES, tryJson } from './scheduled.ts';
+import {
+  DEFAULT_MODELS_PATH,
+  finishCli,
+  LIVE_HARNESSES,
+  loadModelsConfig,
+  normalizeHarnessFilter,
+  parseCli,
+  resolveModel,
+  selectsCodex,
+  tryJson,
+} from './scheduled.ts';
 
 type NN = number | null;
 type Rec = Record<string, unknown>;
@@ -30,9 +41,9 @@ type D2 = { runTier2?: (o: { root: string; harnesses: HarnessId[]; model?: strin
 type D3 = { getPriorPass3?: (h: HarnessId, m: string) => Record<string, number>; getPriorCostRuns?: (h: HarnessId, m: string) => RunCostRecord[] };
 export type EvalDeps = D1 & D2 & D3;
 type EO1 = { root: string; tier?: 1 | 2 | 3 | 'all'; harnesses?: HarnessId[]; model?: string; trials?: number; compareBase?: string };
-const USAGE = 'Usage: harness:eval [--tier 1|2|3|all] [--json] [--root <dir>] [--harness <id|all>] [--model <id>] [--trials <k>] [--compare <base>] [-h]\n';
+const USAGE =
+  'Usage: harness:eval [--dry-run] [--tier 1|2|3|all] [--json] [--root <dir>] [--harness <id|all>] [--model <id>] [--trials <k>] [--compare <base>] [-h]\n';
 const BUDGET_ACT = 'Move detail to agents/rules/, trim prose keeping principles/citations, or record decision/RFI raising RFC-0005 & RFC-0014 budget.';
-const HAL = { claude: 'claude-code', 'claude-code': 'claude-code', cursor: 'cursor', agy: 'antigravity', antigravity: 'antigravity' } as const;
 const unq = (s: string) => ((s[0] === '"' && s.endsWith('"')) || (s[0] === "'" && s.endsWith("'")) ? s.slice(1, -1) : s);
 const readIf = (p: string) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null);
 // macOS metadata files are never cases or rules (RFC-0008 REQ-BLD-184, D65ce-036).
@@ -80,7 +91,7 @@ export function checkAlwaysLoadedBudget(root: string, budget = 36_000) {
     cursor: cnt(['AGENTS.md', 'CLAUDE.md', ...pk('.cursor/rules', '.mdc', 'alwaysApply', 'true').map((f) => `.cursor/rules/${f}`)]),
     antigravity: cnt(['AGENTS.md', ...pk('.agents/rules', '.md', 'trigger', 'always_on').map((f) => `.agents/rules/${f}`)]),
   };
-  const checks = SUPPORTED_HARNESSES.map((h) => {
+  const checks = LIVE_HARNESSES.map((h) => {
     const [b, ok, ls] = [budgets[h], budgets[h].total <= budget, budgets[h].files.map((f) => `${f.path}: ${f.chars}`).join(', ')];
     return chk(`budget:${h}`, ok, 'REQ-HRN-152', `${h} ${b.total}/${budget} (${ls})`, ok ? undefined : BUDGET_ACT);
   });
@@ -202,19 +213,30 @@ export function runEval(opts: EO1 & { casesDir?: string; resultsFile?: string; d
   const report: EvalReport = { schemaVersion: 1, generatedAt: iso, tiers, summary, cases: allCases, rules: allRules, trials: allTrials, findings };
   return { exitCode: failed > 0 ? 1 : 0, report, trials: allTrials };
 }
-export function runEvalCli(argv: string[], deps?: EvalDeps): CliResult {
+export async function runEvalCli(argv: string[], deps?: EvalDeps): Promise<CliResult> {
   let stage = 2;
   try {
-    const v = parseCli(argv, ['json'], ['tier', 'root', 'harness', 'model', 'trials', 'compare', 'cases-dir', 'results-file']);
+    const v = parseCli(argv, ['json', 'dry-run'], ['tier', 'root', 'harness', 'model', 'trials', 'compare', 'cases-dir', 'results-file']);
     if (v.help === true) return { exitCode: 0, stdout: USAGE, stderr: '' };
     const s = (k: string) => (typeof v[k] === 'string' ? v[k] : undefined);
     const [rt, rh, rtr, mod] = [s('tier') ?? 'all', s('harness') ?? 'claude-code', s('trials'), s('model')];
-    const harnesses = rh === 'all' ? [...SUPPORTED_HARNESSES] : rh in HAL ? [HAL[rh as keyof typeof HAL]] : null;
+    const harnesses = normalizeHarnessFilter(rh);
     const trials = rtr ? Number.parseInt(rtr, 10) : 3;
-    if (!['1', '2', '3', 'all'].includes(rt) || !harnesses) throw new Error(`Invalid --tier "${rt}" or --harness "${rh}".`);
+    if (!['1', '2', '3', 'all'].includes(rt)) throw new Error(`Invalid --tier "${rt}".`);
     if ((rtr !== undefined && (!/^\d+$/.test(rtr) || trials < 1)) || (mod && !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(mod))) throw new Error('Bad option.');
-    stage = 3;
     const root = path.resolve(s('root') ?? path.resolve(import.meta.dirname, '..', '..', '..'));
+    if (v['dry-run']) {
+      const cfg = loadModelsConfig();
+      const plan = harnesses.map((harness) => ({ harness, ...resolveModel(cfg, harness, mod) }));
+      const stdout = v.json ? JSON.stringify({ dryRun: true, harnesses: plan }) : plan.map((h) => `${h.harness} (${h.model})`).join('\n');
+      return { exitCode: 0, stdout: `${stdout}\n`, stderr: '' };
+    }
+    if (selectsCodex(harnesses)) {
+      if (rt !== '2') throw new Error('Codex tier 3 is unavailable. Use --tier 2 for the local synthetic probe.');
+      const args = ['--harness', 'codex', '--root', root, ...(mod === undefined ? [] : ['--model', mod])];
+      return runLiveCli(v.json ? [...args, '--json'] : args);
+    }
+    stage = 3;
     const eo1: EO1 = { root, tier: rt === 'all' ? 'all' : (Number(rt) as 1 | 2 | 3), harnesses, model: mod, trials, compareBase: s('compare') };
     const { exitCode, report } = runEval({ ...eo1, casesDir: s('cases-dir'), resultsFile: s('results-file'), deps });
     const [m, sf] = [report.summary, process.env.GITHUB_STEP_SUMMARY];
@@ -238,4 +260,4 @@ export function runEvalCli(argv: string[], deps?: EvalDeps): CliResult {
     return { exitCode: stage, stdout: '', stderr: `harness:eval: ${(e as Error).message}\n${stage === 2 ? USAGE : ''}` };
   }
 }
-if (import.meta.main) finishCli(runEvalCli(process.argv.slice(2)));
+if (import.meta.main) finishCli(await runEvalCli(process.argv.slice(2)));

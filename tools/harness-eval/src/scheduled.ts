@@ -4,11 +4,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { readCodexVersion } from './codex.ts';
 import type { HarnessRunSummary, IssuesClient, RunArtifact, StatusSnapshot } from './status.ts';
 import { checkOverdueHarnesses, createGhClient, formatRejected, runStatusIssues, syncStatusSnapshot } from './status.ts';
 
-export const SUPPORTED_HARNESSES = ['claude-code', 'cursor', 'antigravity'] as const;
-export type HarnessId = (typeof SUPPORTED_HARNESSES)[number];
+// Live status, usage accounting and the 'all' selector cover the RFC-0014 harnesses only.
+export const LIVE_HARNESSES = ['claude-code', 'cursor', 'antigravity'] as const;
+export type HarnessId = (typeof LIVE_HARNESSES)[number];
+export const SUPPORTED_HARNESSES = [...LIVE_HARNESSES, 'codex'] as const;
+export type RegisteredHarnessId = (typeof SUPPORTED_HARNESSES)[number];
 export const LAUNCHD_LABEL = 'tech.nobul.viewsesh.harness-scheduled';
 export const DEFAULT_MODELS_PATH = path.resolve(import.meta.dirname, '..', 'models.json');
 export const DAY_MS = 86_400_000;
@@ -16,21 +20,35 @@ export const DAY_MS = 86_400_000;
 type SNull = string | null;
 type LastRun = { commit: string; harnessVersion: string; date: string };
 type EnvPaths = { repoRoot: string; commonGitDir: string; nodePath: string; npmCliPath: string; pathDirs: string[] };
-export type ModelsConfig = { schemaVersion: 1; harnesses: Record<HarnessId, { model: string; reportsCostUsd: boolean; rationale: string }> };
-export type DueDecision = { due: boolean; reasons: Array<'no-prior-run' | 'artifact-changed' | 'version-changed' | 'age-7d'>; compareBase: SNull };
+export type ModelsConfig = { schemaVersion: 1; harnesses: Record<RegisteredHarnessId, { model: string; reportsCostUsd: boolean; rationale: string }> };
+export type DueDecision = {
+  due: boolean;
+  reasons: Array<'no-prior-run' | 'artifact-changed' | 'version-changed' | 'age-7d'>;
+  compareBase: SNull;
+};
 export type TierRunSpec = { harness: HarnessId; model: string; commit: string; compareBase: SNull };
+export type ScheduledRun = TierRunSpec | (Omit<TierRunSpec, 'harness'> & { harness: 'codex' });
 type RM = 'harness' | 'harnessVersion' | 'model' | 'commit' | 'runId' | 'date' | 'nodeVersionMismatch';
 export type TierMetrics = Omit<HarnessRunSummary, RM> & { findings: RunArtifact['findings'] };
 type MM = Partial<Record<HarnessId, TierMetrics>>;
 export type CliResult = { exitCode: number; stdout: string; stderr: string };
 type Ok = { ok: boolean; error?: string };
-type HF<T> = (h: HarnessId) => T;
+type HF<T> = (h: RegisteredHarnessId) => T;
 type D1 = { now?: () => Date; isPidAlive?: (p: number) => boolean; fetchOrigin?: (r: string) => Ok; syncStatus?: () => void };
 type D2 = { getOriginMainCommit?: (r: string) => string; getOriginNodeVersion?: (r: string) => SNull; getCiClaudeLastRunDate?: () => SNull };
 type D3 = { getLastLocalRun?: HF<LastRun | null>; getChangedFiles?: (r: string, a: string, b: string) => string[]; getInstalledVersion?: HF<SNull> };
-type D4 = { runTiers?: (s: TierRunSpec) => Ok & { metrics?: TierMetrics }; publishResults?: (ran: TierRunSpec[], mis: SNull, metrics?: MM) => unknown };
+type TierOutcome = Ok & { metrics?: TierMetrics; syntheticVersion?: string };
+type D4 = { runTiers?: (s: ScheduledRun) => TierOutcome; publishResults?: (ran: TierRunSpec[], mis: SNull, metrics?: MM) => unknown };
 export type ScheduledDeps = D1 & D2 & D3 & D4;
-type SchedOpts = { repoRoot: string; commonGitDir: string; modelsPath?: string; modelOverride?: string; dryRun?: boolean; deps?: ScheduledDeps };
+type SchedOpts = {
+  repoRoot: string;
+  commonGitDir: string;
+  modelsPath?: string;
+  modelOverride?: string;
+  dryRun?: boolean;
+  includeCodex?: boolean;
+  deps?: ScheduledDeps;
+};
 
 const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const EXACT_ART = new Set([
@@ -42,8 +60,10 @@ const EXACT_ART = new Set([
   'docs/engineering/agentic-development.md',
   '.github/workflows/harness-eval.yml',
 ]);
-const PFX_ART = 'agents/ .claude/ .cursor/ .agents/ tools/agent-hooks/ tools/agent-sync/ tools/agent-gates/ tools/md-lint/ tools/harness-eval/'.split(' ');
-const USAGE = 'Usage: harness:scheduled [--print-launchd [--at HH:MM]] [--dry-run] [--model <id>] [--models <path>] [--root <dir>] [-h]\n';
+const PFX_ART = 'agents/ .claude/ .cursor/ .agents/ .codex/ tools/agent-hooks/ tools/agent-sync/ tools/agent-gates/ tools/md-lint/ tools/harness-eval/'.split(
+  ' ',
+);
+const USAGE = 'Usage: harness:scheduled [--print-launchd [--at HH:MM]] [--dry-run] [--include-codex] [--model <id>] [--models <path>] [--root <dir>] [-h]\n';
 const xml = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
 
 const CLEAN_GIT_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
@@ -70,7 +90,7 @@ export function finishCli(r: CliResult): void {
   process.exitCode = r.exitCode;
 }
 export function loadModelsConfig(filePath: string = DEFAULT_MODELS_PATH): ModelsConfig {
-  if (!fs.existsSync(filePath)) throw new Error(`Missing models.json at ${filePath}. Define schemaVersion 1 for claude-code, cursor, and antigravity.`);
+  if (!fs.existsSync(filePath)) throw new Error(`Missing models.json at ${filePath}. Define schemaVersion 1 for ${SUPPORTED_HARNESSES.join(', ')}.`);
   const raw = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Record<string, unknown>;
   if (!raw || typeof raw !== 'object' || raw.schemaVersion !== 1 || !raw.harnesses || typeof raw.harnesses !== 'object')
     throw new Error(`Invalid models.json at ${filePath}: expected schemaVersion 1 and harnesses map.`);
@@ -79,12 +99,28 @@ export function loadModelsConfig(filePath: string = DEFAULT_MODELS_PATH): Models
   for (const h of SUPPORTED_HARNESSES) {
     const e = src[h] as Record<string, unknown> | undefined;
     const [m, r] = [typeof e?.model === 'string' && MODEL_RE.test(e.model) ? e.model : '', typeof e?.rationale === 'string' ? e.rationale.trim() : ''];
-    if (!m || !r || typeof e?.reportsCostUsd !== 'boolean') throw new Error(`Invalid models.json at ${filePath}: invalid entry for "${h}".`);
+    const invalid = `Invalid models.json entry for "${h}".`;
+    if (!e) throw new Error(`${invalid} Restore the missing registry row.`);
+    if (!m) throw new Error(`${invalid} Provide a valid model identifier.`);
+    if (!r) throw new Error(`${invalid} Provide a non-empty rationale.`);
+    if (h === 'codex' && e.reportsCostUsd !== false) throw new Error(`${invalid} Set reportsCostUsd to false for synthetic trials.`);
+    if (typeof e.reportsCostUsd !== 'boolean') throw new Error(`${invalid} Set reportsCostUsd to a boolean.`);
     harnesses[h] = { model: m, reportsCostUsd: e.reportsCostUsd, rationale: r };
   }
   return { schemaVersion: 1, harnesses };
 }
-export function resolveModel(config: ModelsConfig, harness: HarnessId, override?: string): { model: string; reportsCostUsd: boolean } {
+type Selection = HarnessId[] | ['codex'];
+export function normalizeHarnessFilter(value?: string): Selection {
+  const k = (value ?? 'all').trim().toLowerCase();
+  if (!k || k === 'all') return [...LIVE_HARNESSES];
+  if (k === 'codex') return ['codex'];
+  if (k === 'claude' || k === 'claude-code') return ['claude-code'];
+  if (k === 'agy' || k === 'antigravity') return ['antigravity'];
+  if (k === 'cursor') return ['cursor'];
+  throw new Error(`Invalid --harness "${value}". Use claude, claude-code, cursor, agy, antigravity, codex, or all.`);
+}
+export const selectsCodex = (selection: Selection): selection is ['codex'] => selection[0] === 'codex';
+export function resolveModel(config: ModelsConfig, harness: RegisteredHarnessId, override?: string): { model: string; reportsCostUsd: boolean } {
   if (override !== undefined && !MODEL_RE.test(override)) throw new Error(`Invalid --model "${override}". Provide a valid model identifier.`);
   return { model: override ?? config.harnesses[harness].model, reportsCostUsd: config.harnesses[harness].reportsCostUsd };
 }
@@ -163,12 +199,13 @@ function acquireLock(lockPath: string, now: Date, checkAlive: (pid: number) => b
   const beat = () => fs.promises.writeFile(lockPath, payload(new Date().toISOString()), 'utf8').catch((e: unknown) => logs.push(String(e)));
   return setInterval(() => void beat(), 3_600_000).unref();
 }
-const HARNESS_BIN: Record<HarnessId, string> = { 'claude-code': 'claude', cursor: 'agent', antigravity: 'agy' };
+const HARNESS_BIN: Record<RegisteredHarnessId, string> = { 'claude-code': 'claude', cursor: 'agent', antigravity: 'agy', codex: 'codex' };
 // The version token of `--version` output's first line ("2.1.346 (Claude Code)" -> "2.1.346"), the form the
 // status writer accepts (REQ-HRN-239, 241; incident 65ce-10: raw lines made it drop claude-code and cursor runs).
 const VERSION_TOKEN_RE = /\d+(?:\.\d+)+(?:-[0-9A-Za-z.]+)?(?:\+[0-9A-Za-z.]+)?/;
 export const parseHarnessVersion = (raw: string): SNull => VERSION_TOKEN_RE.exec(raw.trim().split(/\r?\n/)[0] ?? '')?.[0].slice(0, 64) ?? null;
-function defaultInstalledVersion(h: HarnessId): SNull {
+function defaultInstalledVersion(h: RegisteredHarnessId): SNull {
+  if (h === 'codex') return readCodexVersion();
   const r = spawnSync(HARNESS_BIN[h], ['--version'], { encoding: 'utf8', timeout: 10_000 });
   return r.error === undefined && r.status === 0 ? parseHarnessVersion(r.stdout ?? '') : null;
 }
@@ -226,13 +263,33 @@ export function buildPublishArtifact(o: Pub1 & { nodeVersionMismatch: SNull; get
   });
   return { schemaVersion: 1, writer: 'harness-scheduled', generatedAt: o.iso, runs, findings };
 }
-function runDefaultTiers(repoRoot: string, spec: TierRunSpec, reportsCostUsd = true): Ok & { metrics?: TierMetrics } {
+function runScheduledCodex(wt: string, model: string): TierOutcome {
+  // The synthetic tier is identical in both commands. Run it once, without parsing live metrics.
+  const script = path.join(wt, 'tools', 'harness-eval', 'src', 'live.ts');
+  const args = [script, '--harness', 'codex', '--model', model, '--json'];
+  const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, GITHUB_ACTIONS: process.env.GITHUB_ACTIONS, HOME: wt, USERPROFILE: wt };
+  const r = spawnSync(process.execPath, args, { cwd: wt, encoding: 'utf8', env });
+  const error = 'Codex synthetic trial incomplete. Check the selected build and rerun npm run harness:live -- --harness codex --json locally.';
+  if (r.status !== 0) return { ok: false, error };
+  try {
+    const report = JSON.parse(r.stdout);
+    const entry = report?.harnesses?.[0];
+    if (report?.evidence === 'synthetic' && entry?.harness === 'codex' && entry.ok === true && entry.model === model && entry.harnessVersion) {
+      return { ok: true, syntheticVersion: entry.harnessVersion };
+    }
+  } catch {
+    return { ok: false, error };
+  }
+  return { ok: false, error };
+}
+function runDefaultTiers(repoRoot: string, spec: ScheduledRun, reportsCostUsd = true): TierOutcome {
   const wt = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-eval-run-'));
   let added = false;
   try {
     const a = gitRun(repoRoot, ['worktree', 'add', '--detach', wt, spec.commit]);
     if (!a.ok) return { ok: false, error: `Failed to checkout ${spec.commit}: ${a.err}. Verify origin/main and retry.` };
     added = true;
+    if (spec.harness === 'codex') return runScheduledCodex(wt, spec.model);
     const pkg = tryJson<{ scripts?: Record<string, string> }>(path.join(wt, 'package.json'));
     if (!pkg?.scripts?.['harness:live'] || !pkg?.scripts?.['harness:eval'])
       return { ok: false, error: 'origin/main lacks harness:live and harness:eval scripts. Land the live/behavioural tier PR or run with --dry-run.' };
@@ -271,13 +328,15 @@ function runDefaultTiers(repoRoot: string, spec: TierRunSpec, reportsCostUsd = t
 }
 function createDefaultDeps(repoRoot: string, commonGitDir: string, now: Date, cfg: ModelsConfig) {
   const [evalDir, iso] = [path.join(commonGitDir, 'viewsesh', 'harness-eval'), now.toISOString()];
+  const codexFile = path.join(evalDir, 'codex-synthetic.json');
   const [statusFile, localFile] = [path.join(evalDir, 'status.json'), path.join(evalDir, 'last-local-runs.json')];
   let ghClient: ReturnType<typeof createGhClient> | null = null;
   const [client, snapH] = [() => (ghClient ??= createGhClient(repoRoot)), (h: HarnessId) => tryJson<StatusSnapshot>(statusFile)?.harnesses?.[h]];
   return {
     syncStatus: () => void syncDefaultStatus(client(), commonGitDir, now),
     getCiClaudeLastRunDate: () => (snapH('claude-code')?.writer === 'harness-status' ? (snapH('claude-code')?.lastRunDate ?? null) : null),
-    getLastLocalRun: (h: HarnessId): LastRun | null => {
+    getLastLocalRun: (h: RegisteredHarnessId): LastRun | null => {
+      if (h === 'codex') return tryJson<LastRun>(codexFile);
       const hit = tryJson<Partial<Record<HarnessId, LastRun>>>(localFile)?.[h];
       const e = snapH(h);
       if (hit) return hit;
@@ -286,7 +345,14 @@ function createDefaultDeps(repoRoot: string, commonGitDir: string, now: Date, cf
         : null;
     },
     getInstalledVersion: defaultInstalledVersion,
-    runTiers: (spec: TierRunSpec) => runDefaultTiers(repoRoot, spec, cfg.harnesses[spec.harness].reportsCostUsd),
+    runTiers: (spec: ScheduledRun) => {
+      const outcome = runDefaultTiers(repoRoot, spec, cfg.harnesses[spec.harness].reportsCostUsd);
+      if (spec.harness === 'codex' && outcome.ok && outcome.syntheticVersion) {
+        const record = { ...spec, date: iso, evidence: 'synthetic', harnessVersion: outcome.syntheticVersion };
+        fs.writeFileSync(codexFile, `${JSON.stringify(record)}\n`, 'utf8');
+      }
+      return outcome;
+    },
     publishResults: (ran: TierRunSpec[], mis: SNull, metricsByHarness: MM = {}) => {
       const prev = tryJson<Partial<Record<HarnessId, LastRun>>>(localFile) ?? {};
       const runId = `local-${iso.replace(/\D/g, '').slice(0, 14)}`;
@@ -304,8 +370,9 @@ function createDefaultDeps(repoRoot: string, commonGitDir: string, now: Date, cf
 export function runScheduled(opts: SchedOpts) {
   const [cfg, d] = [loadModelsConfig(opts.modelsPath ?? DEFAULT_MODELS_PATH), opts.deps ?? {}];
   const now = (d.now ?? (() => new Date()))();
-  const [def, logs, ran, skipped] = [createDefaultDeps(opts.repoRoot, opts.commonGitDir, now, cfg), [] as string[], [] as TierRunSpec[], [] as HarnessId[]];
-  const decisions: Partial<Record<HarnessId, DueDecision>> = {};
+  const def = createDefaultDeps(opts.repoRoot, opts.commonGitDir, now, cfg);
+  const [logs, ran, skipped] = [[] as string[], [] as ScheduledRun[], [] as RegisteredHarnessId[]];
+  const decisions: Partial<Record<RegisteredHarnessId, DueDecision>> = {};
   const base = { exitCode: 0, locked: false, fetchFailed: false, nodeVersionMismatch: null as SNull, decisions, ran, skipped, logs };
   const ret = (exitCode: number, locked: boolean, fetchFailed: boolean, nodeVersionMismatch: SNull) => ({
     ...base,
@@ -330,7 +397,8 @@ export function runScheduled(opts: SchedOpts) {
     if (!opts.dryRun) (d.syncStatus ?? def.syncStatus)();
     const ci = (d.getCiClaudeLastRunDate ?? def.getCiClaudeLastRunDate)();
     const freshCi = ci !== null && Number.isFinite(Date.parse(ci)) && now.getTime() - Date.parse(ci) <= 8 * DAY_MS;
-    const targets: HarnessId[] = freshCi ? ['cursor', 'antigravity'] : ['cursor', 'antigravity', 'claude-code'];
+    const targets: RegisteredHarnessId[] = freshCi ? ['cursor', 'antigravity'] : ['cursor', 'antigravity', 'claude-code'];
+    if (opts.includeCodex) targets.push('codex');
     const gitDiff = (r: string, a: string, b: string) =>
       gitRun(r, ['diff', '--name-only', `${a}..${b}`])
         .out.split(/\r?\n/)
@@ -348,18 +416,19 @@ export function runScheduled(opts: SchedOpts) {
       decisions[h] = dec;
       if (!dec.due) skipped.push(h);
       else if (!opts.dryRun) {
-        const spec: TierRunSpec = { harness: h, model: resolveModel(cfg, h, opts.modelOverride).model, commit, compareBase: dec.compareBase };
+        const spec: ScheduledRun = { harness: h, model: resolveModel(cfg, h, opts.modelOverride).model, commit, compareBase: dec.compareBase };
         const res = (d.runTiers ?? def.runTiers)(spec);
         ran.push(spec);
-        if (res.metrics) metrics[h] = res.metrics;
+        if (h !== 'codex' && res.metrics) metrics[h] = res.metrics;
         if (!res.ok) {
           exitCode = 1;
           logs.push(`Tier run failed for ${h}: ${res.error ?? 'non-zero exit'}`);
         }
       }
     }
-    if (!opts.dryRun && ran.length > 0 && (exitCode === 0 || Object.keys(metrics).length > 0)) {
-      const notes = (d.publishResults ?? def.publishResults)(ran, mismatch, metrics);
+    const liveRuns = ran.filter((spec) => spec.harness !== 'codex');
+    if (!opts.dryRun && liveRuns.length > 0 && (exitCode === 0 || Object.keys(metrics).length > 0)) {
+      const notes = (d.publishResults ?? def.publishResults)(liveRuns, mismatch, metrics);
       const rejectedLines = Array.isArray(notes) ? notes.filter((n): n is string => typeof n === 'string') : [];
       logs.push(...rejectedLines);
       // Rejected results end the run as a failed check, so `launchctl list` shows it (D40ff-008).
@@ -373,7 +442,7 @@ export function runScheduled(opts: SchedOpts) {
 }
 export function runScheduledCli(argv: string[], env: Partial<EnvPaths> & { uid?: number; deps?: ScheduledDeps } = {}): CliResult {
   try {
-    const v = parseCli(argv, ['print-launchd', 'dry-run'], ['at', 'model', 'models', 'root']);
+    const v = parseCli(argv, ['print-launchd', 'dry-run', 'include-codex'], ['at', 'model', 'models', 'root']);
     if (v.help === true) return { exitCode: 0, stdout: USAGE, stderr: '' };
     const s = (k: string) => (typeof v[k] === 'string' ? v[k] : undefined);
     const repoRoot = path.resolve(s('root') ?? env.repoRoot ?? path.resolve(import.meta.dirname, '..', '..', '..'));
@@ -384,7 +453,16 @@ export function runScheduledCli(argv: string[], env: Partial<EnvPaths> & { uid?:
       const [uid, pathDirs] = [env.uid ?? (typeof process.getuid === 'function' ? process.getuid() : 501), env.pathDirs ?? discoverPathDirs(nodePath)];
       return { exitCode: 0, stdout: renderLaunchd({ repoRoot, commonGitDir, nodePath, npmCliPath, pathDirs, uid, hour, minute }).output, stderr: '' };
     }
-    const r = runScheduled({ repoRoot, commonGitDir, modelsPath: s('models'), modelOverride: s('model'), dryRun: v['dry-run'] === true, deps: env.deps });
+    const includeCodex = v['include-codex'] === true;
+    const r = runScheduled({
+      repoRoot,
+      commonGitDir,
+      modelsPath: s('models'),
+      modelOverride: s('model'),
+      includeCodex,
+      dryRun: v['dry-run'] === true,
+      deps: env.deps,
+    });
     const stdout = `${JSON.stringify({ ran: r.ran, skipped: r.skipped, locked: r.locked, decisions: r.decisions })}\n`;
     return { exitCode: r.exitCode, stdout, stderr: r.logs.length ? `${r.logs.join('\n')}\n` : '' };
   } catch (e) {
