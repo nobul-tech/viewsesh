@@ -262,7 +262,7 @@ function validHarnesses(): Harnesses {
         environment: { set: { ALPHA_TRUST: '0', HOME: 'empty run directory' }, unset: ['ALPHA_*', 'API_KEY'], launchAgent: 'launchd PATH only' },
         signIn: 'Subscription login, checked before each run',
         model: 'alpha-small',
-        allowList: 'One --allow flag per entry',
+        allowList: 'Per-probe list in the fixture configuration',
         timeouts: '300 seconds per session',
         outputFormat: 'stream-json',
         workingDirectory: 'Temporary repository, SHA-256',

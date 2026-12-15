@@ -3,6 +3,42 @@
   "note": "Status changes to passing only when every listed test passes. Source of requirements: rfcs/.",
   "features": [
     {
+      "id": "F-HCD-001",
+      "title": "Codex evaluation registration, local opt-in selection and generated artifact column",
+      "requirements": ["REQ-HCD-001", "REQ-HCD-002", "REQ-HCD-003"],
+      "status": "passing",
+      "tests": ["tools/harness-eval/test/codex-registration.test.ts", "tools/agent-sync/test/harness-matrix.test.ts"],
+      "note": "RFC-0023. Dry runs, scheduler selection and the generated matrix are separate from behavioural evidence."
+    },
+    {
+      "id": "F-HCD-004",
+      "title": "Codex CLI evidence, recovery, provenance and per-surface verification",
+      "requirements": ["REQ-HCD-004", "REQ-HCD-005", "REQ-HCD-006", "REQ-HCD-007", "REQ-HCD-008", "REQ-HCD-009"],
+      "status": "failing",
+      "tests": ["tools/harness-eval/test/codex-probe.test.ts", "tools/agent-hooks/test/attest-codex.test.ts"],
+      "note": "The local fixture exercises the evaluated CLI. Trusted hook and permission effects, Desktop and full environment evidence remain open under #216. Manual trailers are verified independently."
+    },
+    {
+      "id": "F-HEN-001",
+      "title": "Harness template and generated matrix, including staged coverage under #201",
+      "requirements": [
+        "REQ-HEN-001",
+        "REQ-HEN-002",
+        "REQ-HEN-003",
+        "REQ-HEN-004",
+        "REQ-HEN-005",
+        "REQ-HEN-006",
+        "REQ-HEN-007",
+        "REQ-HEN-008",
+        "REQ-HEN-009",
+        "REQ-HEN-010",
+        "REQ-HEN-011"
+      ],
+      "status": "failing",
+      "tests": ["tools/agent-sync/test/harness-matrix.test.ts"],
+      "note": "The v0.0 slice checks the Codex column. The remaining harness definitions, shared coverage check and release gate belong to #201 and #273."
+    },
+    {
       "id": "F-HRN-001",
       "title": "Root and directory agent guides",
       "requirements": ["REQ-HRN-001", "REQ-HRN-002", "REQ-HRN-003", "REQ-HRN-004"],

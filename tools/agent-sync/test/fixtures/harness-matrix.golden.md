@@ -4,7 +4,7 @@
 # Harness matrix
 
 The tables below come from `agents/harnesses/<harness>.json`, one file per
-supported harness, as RFC-0017 specifies.
+enrolled harness, as RFC-0017 specifies.
 
 ## Artifact delivery
 
@@ -30,7 +30,7 @@ supported harness, as RFC-0017 specifies.
 | Environment | set: `ALPHA_TRUST=0`, `HOME=empty run directory`; unset: `ALPHA_*`, `API_KEY`; LaunchAgent: launchd PATH only |
 | Sign-in | Subscription login, checked before each run |
 | Model | `alpha-small` |
-| Allow list | One --allow flag per entry |
+| Allow list | Per-probe list in the fixture configuration |
 | Timeouts | 300 seconds per session |
 | Output format | stream-json |
 | Working directory | Temporary repository, SHA-256 |

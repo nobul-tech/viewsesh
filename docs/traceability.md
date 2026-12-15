@@ -26,7 +26,9 @@ Generated from `rfcs/` and repository test files.
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 38 | 14 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 40 | 14 | 26 |
 | [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 0 | 37 |
+| [0017](../rfcs/0017-harness-engineering.md) | Harness engineering template and boundary | Proposed | 11 | 7 | 4 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
+| [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 9 | 8 | 1 |
 
 ## Tested requirements
 
@@ -200,6 +202,21 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-221 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-222 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-226 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-HCD-001 | 0023 | `tools/harness-eval/test/codex-registration.test.ts` |
+| REQ-HCD-002 | 0023 | `tools/harness-eval/test/codex-registration.test.ts` |
+| REQ-HCD-003 | 0023 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HCD-004 | 0023 | `tools/harness-eval/test/codex-probe.test.ts` |
+| REQ-HCD-005 | 0023 | `tools/harness-eval/test/codex-probe.test.ts` |
+| REQ-HCD-006 | 0023 | `tools/harness-eval/test/codex-probe.test.ts` |
+| REQ-HCD-007 | 0023 | `tools/agent-hooks/test/attest-codex.test.ts` |
+| REQ-HCD-009 | 0023 | `tools/harness-eval/test/codex-probe.test.ts` |
+| REQ-HEN-001 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HEN-003 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HEN-004 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HEN-005 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HEN-006 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HEN-007 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HEN-011 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
 | REQ-HRN-001 | 0005 | `tools/agent-sync/test/guides.test.ts` |
 | REQ-HRN-005 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-006 | 0005 | `tools/agent-sync/test/sync.test.ts` |

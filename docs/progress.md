@@ -9,6 +9,10 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - [#323](https://github.com/nobul-tech/viewsesh/pull/323) (`b43aeb2`)
     recorded D2882-001 and carried Codex development support from v0.0
     into P16 and the generated rules.
+  - [#324](https://github.com/nobul-tech/viewsesh/pull/324) (`388d046`)
+    added the [Codex evaluation](engineering/tool-evaluations/codex.md),
+    the [capability study](research/2882-8-codex-capabilities.md) and the
+    [bootstrap plan](plans/216-codex-bootstrap.md).
   - Recorded [D2882-002 through D2882-013](decisions.md) and the
     [current API planning figures](engineering/agentic-development.md#k-process-health).
     Removed private repository names from the current log and plan.
@@ -16,13 +20,16 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     [six-job experiment](https://github.com/nobul-tech/viewsesh/actions/runs/49424867966).
     Combined observations flagged every seeded change and every external
     write. The experiment branch stays separate from product code.
-  - Evaluated Codex, tested local discovery and reviewed the three
-    65ce-13 branches in an independent clone. The
-    [bootstrap plan](plans/216-codex-bootstrap.md) records the evidence.
+  - Recovered the [harness template](../rfcs/0017-harness-engineering.md)
+    and matrix generator from 65ce-13. Added the proposed
+    [Codex RFC](../rfcs/0023-harness-codex.md), an explicit local probe,
+    opt-in scheduling and a manual attestation command.
+  - A separate signed-in smoke trial on a disposable repository returned
+    its root guide marker. The fixture trials use a local response source.
 - **Next:**
   - [#216](https://github.com/nobul-tech/viewsesh/issues/216) (v0.0):
-    write the Codex engineering RFC from the evaluation and probe results.
-    Verify the launch and map the evidence for each artifact.
+    verify the remaining permission, hook and Desktop effects before
+    promoting F-HCD-004. Keep synthetic reports separate from live runs.
   - [#201](https://github.com/nobul-tech/viewsesh/issues/201) (v0.1):
     reconcile the shared harness template, individual RFCs and generated
     matrix with the current decisions before the remaining design review.

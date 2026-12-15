@@ -3,8 +3,37 @@
 This is the v0.0 plan for [#216](https://github.com/nobul-tech/viewsesh/issues/216).
 It records the Codex evaluation and the changes the engineering RFC needs.
 Codex has development support under [D2882-001](../decisions.md). Its
-evaluation runner still needs a launch specification and live evidence.
-The transcript adapter has a separate v0.1 target under D7141-053.
+[engineering proposal](../../rfcs/0023-harness-codex.md) specifies an
+offline CLI probe and identifies the remaining live evidence. The
+transcript adapter has a separate v0.1 target under D7141-053.
+
+v1.1 (2026-12-15, session 2882) records the first integration below.
+The recovery observations that follow describe the earlier branch tips.
+
+## Wave 1 integration
+
+- [#216](https://github.com/nobul-tech/viewsesh/issues/216) owns the
+  Codex definition, root guidance, local selection and offline probe.
+  REQ-HCD-001 to 003 cover registration. REQ-HCD-004 to 009 cover
+  evidence, including an explicit `npm run attest -- codex-trailers`
+  path. Missing effects stay visible in F-HCD-004.
+- [#201](https://github.com/nobul-tech/viewsesh/issues/201) owns the
+  remaining three harness definitions and shared coverage check. This
+  change carries forward the template from `34f37b3` and the generator,
+  golden file and test cases from `73f8356`. The
+  [generated matrix](../engineering/harness-matrix.md) names the keys
+  pending migration.
+- To preview selection run
+  `npm run harness:live -- --harness codex --dry-run --json`.
+  To exercise the evaluated Mac CLI, omit `--dry-run`. The local fixture
+  uses fixed responses. Check the status and gaps for each probe.
+  The CLI version, digest and supported platform must match the
+  [evaluation](../engineering/tool-evaluations/codex.md).
+- A separate, authorized ChatGPT trial checked a single root marker on
+  2026-12-15. Its scope and requested settings appear in RFC-0023. It
+  grants no standing permission for future hosted trials.
+
+## Original recovery baseline
 
 v1.0 (2026-12-15, session 2882). First demonstration of D2882-002. The
 baseline is `b43aeb2`. The three 65ce-13 revisions below are local commits.
