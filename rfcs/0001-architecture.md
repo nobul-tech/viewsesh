@@ -6,9 +6,12 @@
 - Supersedes:
 - Superseded by:
 
-Versions (2026-12-08 unless dated; v1.1 to v1.6: design review rounds by
-mission 7141-19):
+Version history (entries without dates are from 2026-12-08, with design
+review by mission 7141-19 in v1.1 to v1.6):
 
+- v1.20 (2026-12-15, mission 2882-53-rfc21, #173) clarifies the renderer
+  directory in development builds under D65ce-056 and fixes Markdown table
+  spacing and the display of REQ-UI-031's message. Obligations stand.
 - v1.19 (2026-12-13, mission 717a-26-unified-rfc-amendments-and-decisions):
   aligns "Versions and patches" and "Unresolved questions" with D7141-069,
   D7141-070, D7141-094, D717a-013 and RFC-0008 REQ-BLD-129: Electron 45.x
@@ -358,7 +361,7 @@ Terms:
 ### Ingest and library
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-UI-001 | When a user drops a folder on the window, the app shall ingest it. [example] |
 | REQ-UI-013 | When a user chooses a folder in the folder dialog, the app shall ingest it. [example] |
 | REQ-UI-042 | When an ingest starts, the app shall offer an optional custodian field, defaulting to "unspecified" and never blocking the ingest. [example] |
@@ -408,7 +411,7 @@ Terms:
 ### Session view
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-UI-002 | The session view shall show one row per record, unparsed records included. [property] |
 | REQ-UI-075 | The session view shall show each transcript in source order, never sorted by time. [property] |
 | REQ-UI-076 | The session view shall show subagent transcripts as collapsible subtrees anchored at the record that spawned them (a derived link). [property] |
@@ -469,7 +472,7 @@ Terms:
 | REQ-UI-029 | The app shall word every integrity indicator as a statement about bytes since ingest. [example] |
 | REQ-UI-104 | The app shall never use "authentic", "verified evidence", "admissible" or "forensically sound" (D7141-038). [example] |
 | REQ-UI-030 | When a user searches, the app shall search as RFC-0012 specifies, link each result to its record, and label each result derived with the method or methods that found it (RFC-0012 REQ-SRC-010, 141). [example] |
-| REQ-UI-031 | If a search finds nothing, then the app shall say "no match by <methods>", naming each method that ran (RFC-0012 REQ-SRC-017), never that the text is absent. [example] |
+| REQ-UI-031 | If a search finds nothing, then the app shall say `"no match by <methods>"`, naming each method that ran (RFC-0012 REQ-SRC-017), never that the text is absent. [example] |
 | REQ-UI-046 | If a search reaches its time bound (RFC-0002 REQ-SEC-096, 097), then the app shall say the search was incomplete, naming each leg that did not finish (RFC-0012 REQ-SRC-234), and show the results found so far, never "no match". [example] |
 | REQ-UI-009 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a window whose content area is 1280 by 800 CSS px on the reference machine, all rows in the viewport shall be painted with gutters and the band filled within 1 s of the open-session request. [example] |
 | REQ-UI-105 | While a session of 100,000 records with corpus-like line sizes (p50 1.7 KB, p99 70 KB, ten 2 MB lines; the `fixtures/perf/` profile) is open in a window whose content area is 1280 by 800 CSS px on the reference machine, the renderer's main-thread work per frame shall stay under 96% of the frame interval at p95 (16 ms at 60 Hz, 8 ms at 120 Hz) during a scripted scroll at 5,000 px/s for 10 s. [example] |
@@ -480,7 +483,7 @@ Terms:
 ### Provenance band (D7141-032)
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-UI-003 | While the band is on (the default), it shall show the harness and native session ID, the transcript identity, the source file name and band hash, the locators of the first and last fully visible records, the session content root in full, the viewsesh version and build hash, and the render time in UTC. [example] |
 | REQ-UI-034 | When a frame is painted, the band shall describe that frame's rows. [property] |
 | REQ-UI-106 | While the band cannot describe a painted frame's rows, it shall show an "updating" marker in place of the range. [property] |
@@ -503,7 +506,7 @@ Terms:
 ### Notices and bundled documents
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-UI-010 | When the app first runs, it shall show each supported harness's documented local retention (Claude Code: 30 days by default through `cleanupPeriodDays`, sessions started or continued in Claude Desktop or Cowork exempt by default; others: unknown) with a link to the bundled "Preserving agent sessions" document. [example] |
 | REQ-UI-110 | When the app first runs, it shall read or change no harness setting. [example] |
 | REQ-UI-056 | Bundled documents (the methodology, "Preserving agent sessions") shall be rendered to HTML at build time. [example] |
@@ -514,7 +517,7 @@ Terms:
 ### Exports (v0.1 ranges; whole sessions in RFC-0009, productions in RFC-0006)
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-EXP-001 | When a user exports the visible area, the app shall write a PNG of it with the band. [example] |
 | REQ-EXP-002 | When a user exports a range as PDF, the app shall render each chunk (REQ-EXP-015) in a new hidden export window that is closed after its print, without virtualization, at a fixed width and scale. [example] |
 | REQ-EXP-015 | When a user exports a range as PDF, the app shall lay it out and print it in chunks of at most 4 Mi rendered code units (a marker counts its rendered length, and at least 16). [example] |
@@ -543,7 +546,7 @@ Terms:
 ### Command line
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-CLI-001 | The CLI shall provide `ingest`, `list`, `show`, `verify` (with `--session <selector>`, RFC-0002 REQ-PRV-045), `reparse [--harness <name>]` (RFC-0002 REQ-PRV-041, 063, 064), `handover`, `export` (RFC-0009 REQ-EXP-221: HTML, Markdown and JSON; PNG and PDF stay in the app), `search` and `index` (RFC-0012 REQ-SRC-090, 238), and `diagnostics` (RFC-0013 REQ-CLI-110). [example] |
 | REQ-CLI-009 | Each CLI command that writes to the library, a migration included, shall accept `--wait <seconds>` (RFC-0002 REQ-STO-021). [example] |
 | REQ-CLI-010 | Each CLI command that opens the library shall accept `--migrate` (RFC-0002 REQ-STO-026). [example] |
@@ -578,7 +581,7 @@ IDs REQ-SEC-001 to 049 and 400 to 449
 ([ranges](README.md#requirement-id-ranges)).
 
 | ID | Requirement (EARS) |
-|----|--------------------|
+| ---- | -------------------- |
 | REQ-SEC-001 | Every window shall run with context isolation and the sandbox on, Node integration off and spellcheck off. [example] |
 | REQ-SEC-004 | The app:// protocol shall send the CSP `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'` as a response header. [example] |
 | REQ-SEC-005 | Every window shall block navigation and new windows. [example] |
@@ -720,6 +723,14 @@ project's GitHub Releases, and it never runs for the CLI (RFC-0010,
 and index processes are not it, and their exits write no custody entry
 (RFC-0012 REQ-SRC-188, 219).
 
+### Renderer directory
+
+The packaged renderer directory in REQ-SEC-006 means the directory holding
+the renderer bundle. For a watch build it is `apps/desktop/.vite/renderer/`
+([RFC-0021](0021-developer-experience-and-releases.md), REQ-DEV-002).
+The same real-path check, 404 response, request filter and content security
+policy apply to both builds (REQ-SEC-003, 004, 006).
+
 ### Session view rendering
 
 - One session per view: each transcript in source order, subagents as
@@ -749,7 +760,7 @@ markers, the tree the view draws. The adapter's field map says what each
 field is (RFC-0003, "Field maps and catalogs"):
 
 | Content | Renders as |
-|---------|-----------|
+| --------- | ----------- |
 | Message text (user, assistant, system) | Markdown (REQ-UI-057, 092 to 094) |
 | Tool call | tool name, indented arguments, a command line as a code block (REQ-UI-061) |
 | Tool result | code blocks (REQ-UI-058, 095 to 098, 119); command output with SGR styles (REQ-UI-059) |
@@ -1080,7 +1091,7 @@ second exits.
 ## Test plan
 
 | Layer | Proves |
-|-------|--------|
+| ------- | -------- |
 | Spike 7141-65 (drop path): `webUtils.getPathForFile` returned dropped directories' paths through CDP drops on macOS, Ubuntu and Windows; a manual drag per OS before release (next row) | REQ-UI-001 (gate, passed for CDP drops) |
 | E2E through Playwright on the three OSes: CDP `Input.dispatchDragEvent` drops of a folder, two folders, a file, an empty, an unreadable and a missing folder reach the preload's drop API, which resolves each with `webUtils.getPathForFile`; a page-built `new File()` gets no token; one manual drag per OS recorded in the validation report; the dialog path | REQ-UI-001, 013, 015, 065, REQ-SEC-015, 026, 401 |
 | E2E: custodian field and `--custodian` give two custodians for the same fixture from two paths | REQ-UI-023, 042, 063, REQ-CLI-007, 013 |

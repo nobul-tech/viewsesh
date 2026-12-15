@@ -3,10 +3,11 @@ description: RFC authoring, requirement ID ranges, versioning, and review rules.
 paths:
   - "rfcs/**"
 rfcs:
+  - "rfcs/0021-developer-experience-and-releases.md#Sources standard"
   - "rfcs/0000-rfc-process.md"
   - "rfcs/0008-repository-build-release.md#Amendments to RFC-0000"
   - "rfcs/0005-agent-harness.md#RFC summary"
-decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D7141-125", "D7141-151"]
+decisions: ["D7141-003", "D7141-041", "D7141-056", "D7141-071", "D7141-086", "D7141-125", "D7141-151", "D65ce-060", "D65ce-061", "D65ce-062", "D65ce-063"]
 principles: ["P12", "P17", "P19", "P20"]
 read-first:
   - "rfcs/0000-rfc-process.md"
@@ -47,7 +48,9 @@ Read `rfcs/0000-rfc-process.md`, `rfcs/TEMPLATE.md`, `rfcs/README.md`,
 `docs/engineering/rfc-summary.md`, `docs/decisions.md`, and
 `agents/prompts/rfc-writer.md` before drafting or amending an RFC. Check
 `D7141-003`, `041`, `056`, `071`, `086`, `125`, and `151` (`P12`, `P17`, `P19`,
-`P20`).
+`P20`). For citations, follow the Sources standard in
+`rfcs/0021-developer-experience-and-releases.md` (`REQ-DOC-001` to `012`,
+`D65ce-060` to `062`).
 
 - `RFC-1` (`review`): Allocate a fresh ID for any changed Accepted requirement
   and mark the prior row `Superseded by <new-id>`.

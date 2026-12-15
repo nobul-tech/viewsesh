@@ -26,10 +26,11 @@ paths:
   - "tools/trace/**"
   - "tools/features/**"
 rfcs:
+  - "rfcs/0021-developer-experience-and-releases.md#Requirements"
   - "rfcs/0008-repository-build-release.md#Requirements"
   - "rfcs/0008-repository-build-release.md#Design"
   - "rfcs/0008-repository-build-release.md#Security and privacy"
-decisions: ["D7141-035", "D7141-057", "D7141-058", "D7141-063", "D7141-070", "D7141-083", "D7141-093", "D7141-094", "D7141-095", "D7141-103", "D7141-104", "D7141-112", "D7141-113", "D7141-153", "D7141-156", "D40ff-002", "D40ff-004", "D40ff-009", "D717a-002", "D717a-004", "D717a-012", "D717a-013", "D717a-014", "D717a-015", "D717a-016"]
+decisions: ["D7141-035", "D7141-057", "D7141-058", "D7141-063", "D7141-070", "D7141-083", "D7141-093", "D7141-094", "D7141-095", "D7141-103", "D7141-104", "D7141-112", "D7141-113", "D7141-153", "D7141-156", "D40ff-002", "D40ff-004", "D40ff-009", "D717a-002", "D717a-004", "D717a-012", "D717a-013", "D717a-014", "D717a-015", "D717a-016", "D65ce-056", "D65ce-057", "D65ce-058", "D65ce-059"]
 principles: ["P13", "P14", "P18"]
 read-first: []
 invariants:
@@ -52,9 +53,11 @@ invariants:
 
 # Build, release, and CI
 
-Read `rfcs/0008-repository-build-release.md` (`REQ-BLD-001` to `104`, `110` to
-`136`) before editing root or package configuration, workflows, or repository
-tools. Check principles `P13`, `P14`, and `P18` plus decisions `D7141-058`,
+Read `rfcs/0008-repository-build-release.md` before editing repository
+configuration, workflows or build tools. For development builds and
+release channels, also read `rfcs/0021-developer-experience-and-releases.md`
+(`REQ-DEV-001` to `007` and `020` to `024`, `D65ce-056` to `059`).
+Check principles `P13`, `P14`, and `P18` plus decisions `D7141-058`,
 `070`, `094`, `095`, `103`, `156`, `D40ff-002`, `009`, `D717a-002`, `004`, and
 `012` to `016`.
 

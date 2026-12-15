@@ -10,6 +10,12 @@
 
 Versions:
 
+- v1.1 (2026-12-15, mission 2882-53-rfc21, #173) resolves RFIs 65ce-14-1
+  to 8 under [D65ce-056 to D65ce-063](../docs/decisions.md). Aligns the
+  watch entry with Forge, keeps beta data separate, drops staged rollouts
+  and specifies public archives and TypeScript checks. Adds environment
+  proof for REQ-DEV-001 to 007, 020, 023, 024 and REQ-DOC-009, 010
+  (RFC-0000 v1.1). Acceptance requires independent compliance verification.
 - v1.0 (2026-12-13, mission 65ce-14-5-write-rfc21 of mission
   65ce-14-dx-dev-environment-and-releases): first version, from
   [research 65ce-14](../docs/research/65ce-14-dx-and-releases.md) and the
@@ -38,38 +44,20 @@ pipeline) belongs to RFC-0016, which this RFC links to and leaves undefined.
 
 ## Motivation
 
-The commander asked (2026-12-13, session 65ce): "think about, propose and
-write RFCs that define our DX and development environment/releases vs
-general releases.  where is this typically done? what is best-practices?"
-He also asked how sources are stored, indexed and cited, and: "should we
-define and ship a dev script that runs the vite builds plus electrion . ?"
-[Research 65ce-14](../docs/research/65ce-14-dx-and-releases.md) answers
-each question (sections 1 to 8); this RFC turns its answers into
-requirements.
+The commander asked how to run a development build, distinguish it from a
+release and keep the evidence behind design decisions usable over time.
+[Research 65ce-14](../docs/research/65ce-14-dx-and-releases.md) found three
+gaps at `8a736cd` (S26).
 
-Today, at `origin/main` `8a736cd` (S26):
-
-- **No way to run the app from source.** `AGENTS.md` "Commands" has no run
-  step; no file under `apps/desktop/` imports `electron`,
-  `bootstrapMainProcess` takes injected Electron primitives, and
-  `apps/desktop/package.json` has no `main` (research section 7). The Vite
-  record's RFI 8097-3-1, how development builds load the renderer, is still
-  open ([vite.md](../docs/engineering/tool-evaluations/vite.md), "Open
-  questions").
-- **Channels are implied, not defined.** RFC-0010 has one channel because
-  prereleases are never latest ("Feed") and plans a beta channel and staged
-  rollouts for v0.2 ("Versions"); RFC-0008 builds three flavours ("Build
-  identity"). Nothing says what a release candidate or a nightly is, and
-  release-please's `prerelease: true` would mark every `0.x` release a
-  prerelease, leaving the update check nothing to read (research section 5).
-- **No sources standard.** Notes, records and RFCs cite sources in several
-  shapes; one note's inline IDs resolve to no entry; `S<n>` names sources in
-  RFC-0010 and spikes in RFC-0012; `rfcs/TEMPLATE.md` has no Sources slot;
-  and no check reads a Sources section (research section 6).
-- **D65ce-018** (recorded by mission 65ce-11) approves Electron Forge
-  8.0.1's dependency tree, so Wave 5F-6 packaging can start now and the
-  first release candidate and general release wait only on the work in
-  Design, "Release channels".
+- **Development.** The app lacked a runnable entry and the Vite record
+  left renderer loading open. A contributor needs a command that repeats
+  the checks the release renderer faces (research sections 4 and 7).
+- **Releases.** Build flavours alone did not say which versions users
+  receive. Marking every `0.x` release as a prerelease would hide every
+  update from the stable feed (research section 5).
+- **Sources.** Citation formats varied across notes, records and RFCs.
+  Some citations lacked a matching entry. The RFC template offered no
+  place for sources and the checks missed broken links (research section 6).
 
 Decisions this builds on: D7141-003 and D7141-041 (RFC-lite, IDs frozen
 once Accepted), D7141-014 and D7141-029 (real transcripts stay local and are
@@ -93,23 +81,23 @@ reserved for it in [README.md](README.md#requirement-id-ranges) (mission
 
 | ID | Requirement (EARS) | Target |
 | --- | --- | --- |
-| REQ-DEV-001 | When a contributor runs `npm run dev` at the repository root, the dev script shall build the main, preload and renderer bundles with the pinned Vite in watch mode into `apps/desktop/.vite/` and, once each bundle's first build completes, start the pinned Electron on `apps/desktop` with the embedded build flavour `dev` (RFC-0001 REQ-STO-003). [example] | v0.1 |
-| REQ-DEV-002 | The development build shall load its renderer only through `app://` from `apps/desktop/.vite/renderer/`, which is its renderer directory under RFC-0001 REQ-SEC-006, with RFC-0001 REQ-SEC-003, 004 and 006 applied unchanged; it shall start no development server and load no `http:` origin, `http://localhost` included. [example] | v0.1 |
-| REQ-DEV-003 | When a watch build of the renderer bundle completes, the dev script shall keep Electron running, so the change shows after a window reload; when a watch build of the main or preload bundle completes, the dev script shall restart Electron. [example] | v0.1 |
-| REQ-DEV-004 | If a bundle's first build fails, then the dev script shall start no Electron, print the error with the bundle's name and rebuild on the next change, starting Electron once every bundle has built; if a later watch build fails, then the dev script shall keep the last good build running, print the error with the name of the failing bundle (main, preload or renderer) and rebuild on the next change; if Electron exits with a non-zero code, then the dev script shall stop the watchers, print that code and exit non-zero; when Electron exits with code zero other than for a restart, the dev script shall stop the watchers and exit zero. [example] | v0.1 |
-| REQ-DEV-005 | `npm run dev -- --help` shall print the dev script's usage and options and exit zero; the dev script shall be TypeScript run by Node, add no dependency, and run on macOS, Windows and Linux, which a test proves by starting it with the app's `--smoke` launch mode and expecting a zero exit, on Linux for each pull request and on macOS and Windows in `platforms.yml` (D7141-095). [example] | v0.1 |
-| REQ-DEV-006 | When run with `--timings`, the dev script shall print the time from its start to the first window shown and the duration of each rebuild; targets for these times are set and judged only on the commander's Mac (D7141-149). [example] | v0.1 |
-| REQ-DEV-007 | A workflow other than `.github/workflows/release.yml` that packages the app shall build only the `dev` or `test` flavour, with updates off (RFC-0010 REQ-UPD-015), and upload its output only as workflow artifacts; if a workflow file other than `release.yml` creates a GitHub release or uploads `viewsesh-update.json`, then a repository check shall fail, naming the workflow file and step, and the author moves the step into `release.yml` or removes it. [example] | v0.1 |
+| REQ-DEV-001 | When a contributor runs `npm run dev` at the repository root, the dev script shall build the main, preload and renderer bundles with the pinned Vite in watch mode into `apps/desktop/.vite/` and, once each bundle's first build completes, start the pinned Electron on `apps/desktop` with the embedded build flavour `dev` (RFC-0001 REQ-STO-003). [example] [environment] | v0.1 |
+| REQ-DEV-002 | The development build shall load its renderer only through `app://` from `apps/desktop/.vite/renderer/`, which is its renderer directory under RFC-0001 REQ-SEC-006, with RFC-0001 REQ-SEC-003, 004 and 006 applied unchanged; it shall start no development server and load no `http:` origin, `http://localhost` included. [example] [environment] | v0.1 |
+| REQ-DEV-003 | When a watch build of the renderer bundle completes, the dev script shall keep Electron running, so the change shows after a window reload; when a watch build of the main or preload bundle completes, the dev script shall restart Electron. [example] [environment] | v0.1 |
+| REQ-DEV-004 | If a bundle's first build fails, then the dev script shall start no Electron, print the error with the bundle's name and rebuild on the next change, starting Electron once every bundle has built; if a later watch build fails, then the dev script shall keep the last good build running, print the error with the name of the failing bundle (main, preload or renderer) and rebuild on the next change; if Electron exits with a non-zero code, then the dev script shall stop the watchers, print that code and exit non-zero; when Electron exits with code zero other than for a restart, the dev script shall stop the watchers and exit zero. [example] [environment] | v0.1 |
+| REQ-DEV-005 | `npm run dev -- --help` shall print the dev script's usage and options and exit zero; the dev script shall be TypeScript run by Node, add no dependency, and run on macOS, Windows and Linux, which a test proves by starting it with the app's `--smoke` launch mode and expecting a zero exit, on Linux for each pull request and on macOS and Windows in `platforms.yml` (D7141-095). [example] [environment] | v0.1 |
+| REQ-DEV-006 | When run with `--timings`, the dev script shall print the time from its start to the first window shown and the duration of each rebuild; targets for these times are set and judged only on the commander's Mac (D7141-149). [example] [environment] | v0.1 |
+| REQ-DEV-007 | A workflow other than `.github/workflows/release.yml` that packages the app shall build only the `dev` or `test` flavour, with updates off (RFC-0010 REQ-UPD-015), and upload its output only as workflow artifacts; if a workflow file other than `release.yml` creates a GitHub release or uploads `viewsesh-update.json`, then a repository check shall fail, naming the workflow file and step, and the author moves the step into `release.yml` or removes it. [example] [environment] | v0.1 |
 
 ### Release channels
 
 | ID | Requirement (EARS) | Target |
 | --- | --- | --- |
-| REQ-DEV-020 | When the release workflow publishes a release tagged `v<version>`, it shall set the GitHub release's `prerelease` flag to true exactly when the version has a SemVer 2.0.0 pre-release part, and `make_latest` to true only when it has none; if a flag it would set disagrees with the tag, then it shall fail before publishing, naming the tag and the flag, and leave the release a draft; the maintainer fixes the workflow and reruns it on the same tag, which RFC-0008's tag ruleset keeps unchanged. [example] | v0.1 |
+| REQ-DEV-020 | When the release workflow publishes a release tagged `v<version>`, it shall set the GitHub release's `prerelease` flag to true exactly when the version has a SemVer 2.0.0 pre-release part, and set `make_latest` to true for the current general release and false for prereleases and backports (RFC-0010); if a flag it would set disagrees with the tag or backport status, then it shall fail before publishing, naming the tag and the flag, and leave the release a draft; the maintainer fixes the workflow and reruns it on the same tag, which RFC-0008's tag ruleset keeps unchanged. [example] [environment] | v0.1 |
 | REQ-DEV-021 | While the root `package.json` version is below `1.0.0`, the release-please configuration shall set no `prerelease: true` for the root package; if it does, then a repository check shall fail, naming the configuration file and key, since every `0.x` release would become a prerelease that the update check (RFC-0010 REQ-UPD-001) skips, and the author removes the key. [example] | v0.1 |
-| REQ-DEV-022 | While a `release` build whose version has a pre-release part runs, the update process shall compare versions under RFC-0010 REQ-SEC-305, whose other checks still apply, by SemVer 2.0.0 precedence, so that a manifest version with the same major, minor and patch and no pre-release part counts as greater than the running version and a version of lower or equal precedence is rejected. [property] | v0.1 |
-| REQ-DEV-023 | When the release tool (`npm run ci:release`) computes a release version, it shall accept a pre-release part only of the form `alpha.N`, `beta.N` or `rc.N`, with `N` a number without leading zeros; if the version has any other pre-release part, then it shall fail before it opens the release pull request or creates a tag, naming the version and the allowed forms, and the maintainer corrects the release configuration and reruns it; if a release tag of another form exists anyway, then the release workflow shall fail before building, naming the tag, and the maintainer deletes its draft release, keeps the tag (RFC-0008's tag ruleset) and releases the next version. [example] | v0.1 |
-| REQ-DEV-024 | Where the beta channel exists, a beta build shall carry its own product name, application ID, user-data directory and default library location, so a beta install never opens or migrates the library of a stable install. [example] | v0.2 |
+| REQ-DEV-022 | While a `release` build whose version has a pre-release part runs, the update process shall compare versions under RFC-0010 REQ-SEC-305, whose other checks still apply, by SemVer 2.0.0 precedence, so that a manifest version with the same major, minor and patch and no pre-release part counts as greater than the running version and a version of lower or equal precedence is rejected with RFC-0010 REQ-UPD-011's reporting and retry. [property] | v0.1 |
+| REQ-DEV-023 | When the release tool (`npm run ci:release`) computes a release version, it shall accept a pre-release part only of the form `alpha.N`, `beta.N` or `rc.N`, with `N` a number without leading zeros; if the version has any other pre-release part, then it shall fail before it opens the release pull request or creates a tag, naming the version and the allowed forms, and the maintainer corrects the release configuration and reruns it; if a release tag of another form exists anyway, then the release workflow shall fail before building, naming the tag, and the maintainer deletes its draft release, keeps the tag (RFC-0008's tag ruleset) and releases the next version. [example] [environment] | v0.1 |
+| REQ-DEV-024 | Where the beta channel exists, a beta build shall carry its own product name, application ID, user-data directory and default library location, so a beta install never opens or migrates the library of a stable install. [example] [environment] | v0.2 |
 
 ### Sources
 
@@ -119,12 +107,12 @@ reserved for it in [README.md](README.md#requirement-id-ranges) (mission
 | REQ-DOC-002 | Each `## Sources` entry shall give: for a web page, its title, author or publisher, URL (a permalink or versioned URL where the site offers one), the version or page date when the page shows one, the date read as `YYYY-MM-DD` and how it was read; for a repository file, its path and commit; for a command, the command and its UTC time; for a transcript, the session ID and line, kept to local files (D7141-029); and for a source that could not be read, the reason, without citing it as read; if an entry lacks a field its kind requires, then the docs check shall fail, naming the file, ID and missing field, and the author adds the field or, when it is unknown, writes `unknown` with the reason. [example] | v0.0 |
 | REQ-DOC-003 | If a file cites an `S<n>` that its `## Sources` section does not define, then the docs check shall fail, naming the file, line and ID, and the author adds the entry or corrects the citation. [example] | v0.0 |
 | REQ-DOC-004 | If a `## Sources` entry links a file on GitHub by a branch name rather than a commit SHA or tag, then the docs check shall fail, naming the file and URL, and the author replaces the link with its permalink. [example] | v0.0 |
-| REQ-DOC-005 | Each web entry in the `## Sources` section of an RFC or tool-evaluation record shall give an archive URL and its date made with the Internet Archive's Save Page Now, or `archive: none (<reason>)`, and no entry shall give an archive copy of a URL found in transcript text (D7141-029, P10); if a web entry has neither, then the docs check shall fail, naming the file and ID, and the author archives the page or states the reason. [example] | v0.1 |
+| REQ-DOC-005 | Each web entry in the `## Sources` section of an RFC or tool-evaluation record shall give an Internet Archive Save Page Now URL and archive date for a public page or `archive: none (<reason>)`, with only public pages eligible for submission and every URL from transcript text excluded (D65ce-061, D7141-029, P10); if a web entry has neither, then the docs check shall fail, naming the file and ID, and the author archives an eligible page or states the reason. [example] | v0.1 |
 | REQ-DOC-006 | A file under REQ-DOC-001 shall quote each source at most once, in quotation marks and in fewer than 15 words, and paraphrase the rest; if the docs check finds a quotation of 15 or more words, or two quotations cited to one `S<n>`, then it shall fail, naming the file, line and ID, and the author shortens or paraphrases it. [example] | v0.0 |
 | REQ-DOC-007 | If a file in `docs/research/` other than its README has no row in the index of `docs/research/README.md`, then the docs check shall fail, naming the file, and the author adds the row in the same change. [example] | v0.0 |
 | REQ-DOC-008 | If a tracked file outside `docs/research/` links a research note and the note's "Cited by" cell in `docs/research/README.md` does not name that file, then the docs check shall fail, naming both files, and the author adds the file to the cell. [example] | v0.1 |
-| REQ-DOC-009 | `npm run check` shall check every relative link and heading anchor in tracked Markdown without network access, and if a target file or heading does not exist, then it shall fail, naming the file, line and target, and the author fixes the link. [example] | v0.0 |
-| REQ-DOC-010 | A scheduled workflow shall check the external links of every `## Sources` section with a cache and per-host request limits and, when a link is dead or redirects to another page, open or update one issue listing the file, ID, URL, status and an archive copy to use; it shall edit no file, the maintainer (regular maintenance, research 65ce-14 section 8) owns the issue, and each repair lands as a `Since` marker in a research note or as a new version of an RFC or tool-evaluation record; if the job itself fails, then its run shall fail, naming the step and error, and the maintainer reruns it after the fix. [example] | v0.1 |
+| REQ-DOC-009 | `npm run check` shall check every relative link and heading anchor in tracked Markdown without network access, and if a target file or heading does not exist, then it shall fail, naming the file, line and target, and the author fixes the link. [example] [environment] | v0.0 |
+| REQ-DOC-010 | A scheduled workflow shall check the public external links of every `## Sources` section, excluding transcript URLs, with a cache and per-host request limits and, when a link is dead or redirects to another page, open or update one issue listing the file, ID, URL, status and an archive copy or the reason none is available; it shall edit no file, the maintainer (regular maintenance, research 65ce-14 section 8) owns the issue, and each repair lands as a `Since` marker in a research note or as a new version of an RFC or tool-evaluation record; if the job itself fails, then its run shall fail, naming the step and error, and the maintainer reruns it after the fix. [example] [environment] | v0.1 |
 | REQ-DOC-011 | New text shall use `S<n>` only as a source ID and give spikes and other items other names; RFC-0012 keeps its accepted spike names `S1` to `S8`; if a file under REQ-DOC-001 cites an `S<n>` whose entry is not a source, or defines a non-source item as `S<n>`, then the docs check shall fail, naming the file, line and ID, and the author renames the item. [example] | v0.0 |
 | REQ-DOC-012 | Before the first general release, the repository root shall hold a `CITATION.cff` in Citation File Format 1.2.0; if it is missing or lacks a required key (`cff-version`, `message`, `title`, `authors`), then a repository check shall fail, naming the file or key, and the v0.1 release checklist holds the release until the check passes. [example] | v0.1 |
 
@@ -162,9 +150,9 @@ requirements here, and a short how-to that links to them.
 | Build flavours and build identity | RFC-0001 REQ-STO-003; RFC-0008 | this RFC, "Development builds versus general releases" |
 | Packaging, signing and the release workflow | RFC-0008 | RFC-0008 "macOS signing" |
 | Update feed and install routes | RFC-0010 | RFC-0010 "Feed", "Install routes" |
-| Channel model | This RFC, REQ-DEV-007 and 020 to 024 | RFC-0008 and RFC-0010 cross-links at acceptance |
+| Channel model | This RFC, REQ-DEV-007 and 020 to 024 | RFC-0008 and RFC-0010 cross-links |
 | Change lifecycle (pull requests, merging, Definition of Done) | RFC-0016; RFC-0015 | `AGENTS.md` "Process for every task" |
-| Sources standard | This RFC, REQ-DOC-001 to 012 | `docs/research/README.md` "How to read a note"; `rfcs/TEMPLATE.md` `## Sources` at acceptance |
+| Sources standard | This RFC, REQ-DOC-001 to 012 | `docs/research/README.md` "How to read a note"; `rfcs/TEMPLATE.md` `## Sources` |
 
 ### Development loop
 
@@ -180,8 +168,7 @@ D7141-058). It:
    on each change to a bundled file (S6).
 2. Once each bundle has built once, starts the pinned Electron on
    `apps/desktop`, whose `package.json` `main` then names
-   `.vite/build/main.js`, where Forge's Vite layout places the main bundle
-   (S4).
+   `.vite/build/main.mjs` (S27).
 3. On a renderer rebuild, leaves Electron running: the change shows after a
    window reload. On a main or preload rebuild, stops Electron and starts it
    again. VS Code and GitHub Desktop work this way, with a watch build, a
@@ -206,14 +193,11 @@ WebSocket (S4), as electron-vite does (research section 4). RFC-0001
 REQ-SEC-003 cancels every request whose scheme is not `app:`, `data:` or
 `blob:`, and REQ-SEC-004's content security policy holds
 `connect-src 'none'`, so a window that meets them cannot load from that
-server. Electron's own checklist says "You should serve local pages from a
-custom protocol instead of the file:// protocol." (S8). A
-development-only exception would make the development build test a
-different loading path from the one a release uses, against dev/prod parity
-(S10), and would open a listening port that Vite's own options page marks
-risky when widened (S7). The cost is hot module replacement: a renderer
-change needs a window reload. This answers RFI 8097-3-1 as its suggested
-answer does (Unresolved questions, RFI 65ce-14-1).
+server. Electron recommends a custom protocol for local pages (S8).
+Opening a port would change the release loading path (S10) and widen
+access if configured too broadly (S7). In v0.1 a contributor reloads the
+window after a renderer change. A later development server needs its own
+security design before use (D65ce-056, RFI 8097-3-1).
 
 **Forge (D65ce-018, Wave 5F-6).** RFC-0008's script contract names
 behaviour, not a tool. `electron-forge start` with the Vite plugin starts the
@@ -222,9 +206,8 @@ serves `package` and `make`. If Forge later proves able to start the app
 without its development server, `dev` may run it with no change to these
 requirements.
 
-**When it ships.** With Wave 5F-5a's first runnable Electron host entry
-(v0.1, plan item 2 of the session 65ce work plan): today a dev script would
-start an Electron that opens no window (research section 7; RFI 65ce-14-2).
+**When it ships.** Issue #175 pairs the command with Wave 5F-5a's first
+runnable Electron host in v0.1 (D65ce-057).
 
 ### Development builds versus general releases
 
@@ -250,7 +233,7 @@ libraries, the update path and the signing keys.
 | --- | --- | --- | --- | --- |
 | `stable` | `vX.Y.Z`, the latest GitHub release | v0.1 | download, or an update | RFC-0010 |
 | Release candidate | `vX.Y.Z-rc.N`, a GitHub prerelease | v0.1 | by hand from its release page | offered `vX.Y.Z` once it ships (REQ-DEV-022) |
-| `beta` | `vX.Y.Z-beta.N`, a GitHub prerelease, as a side-by-side app | v0.2 | its own download (RFI 65ce-14-3) | a discovery path that RFC-0010's v0.2 change defines |
+| `beta` | `vX.Y.Z-beta.N`, a GitHub prerelease, as a side-by-side app | v0.2 | its own download (D65ce-058) | a discovery path that RFC-0010's v0.2 change defines |
 | Nightly | none: a `dev` or `test` workflow artifact | v0.1, where a workflow packages | a workflow run's artifacts | none |
 
 `alpha.N` stays a valid pre-release identifier (REQ-DEV-023) for builds
@@ -269,8 +252,8 @@ compares as text, so `rc11` would sort below `rc2` (S11).
 
 **The `0.x` trap.** release-please's `prerelease: true` marks every
 pre-major version a GitHub prerelease (S14). viewsesh stays `0.x` until its
-first stable release (RFC-0008 "Versions and changelog"), so the key would
-hide every release from the update check (REQ-DEV-021).
+first stable release (RFC-0008 "Versions and changelog"), so the setting
+would hide every release from the update check (REQ-DEV-021).
 
 **The signing constraint.** Every build that updates needs a manifest signed
 on the maintainer's machine (RFC-0010 REQ-SEC-311, D7141-090), and a macOS
@@ -287,17 +270,16 @@ and REQ-SEC-305 refuses a move back to a lower version, so a beta that
 shared the stable app's library could neither hand it back nor return to
 stable. Chrome's channels and Signal Beta install side by side with their
 own identity and data (S16, S17); viewsesh's beta does the same
-(REQ-DEV-024). The latest-release read skips prereleases, and RFC-0010
-rejects the REST API for checks, so the beta's discovery path is RFC-0010's
-v0.2 change to make.
+(REQ-DEV-024, D65ce-058). The latest-release read skips prereleases.
+RFC-0010 rules out the REST API for checks and leaves beta discovery to
+its v0.2 amendment.
 
 **Staged rollouts.** Electron places percentage rollouts in the update
 server (S13), and electron-builder's rollout percentage sits inside the
 signed feed file, so each change means signing the feed again (S15).
 viewsesh's releases are immutable, its manifest is signed per release on
 the maintainer's machine, and the product sends no telemetry to watch a
-cohort, so RFC-0010's v0.2 staged rollouts need a new design or removal
-(RFI 65ce-14-4).
+cohort. D65ce-059 drops staged rollouts from v0.2.
 
 **The road to `v0.1.0` (D65ce-018).** With Forge 8.0.1's tree approved,
 nothing on the path is date-gated. A `v0.1.0-rc.1` prerelease, then
@@ -336,26 +318,25 @@ verification, corrections and "Cited by" files (REQ-DOC-007, 008), and the
 tool-evaluation README indexes the records. A generated index of every
 entry is an alternative (Alternatives).
 
-**Archive.** About a quarter of the pages seen from 2013 to 2023 were gone by
-October 2023 (S21), so a public page that supports a requirement or decision
-gets an archive copy when cited, made with Save Page Now, which returns a
-permanent URL at once and keeps no submitter IP address (S22). A URL found
-in transcript text is data (D7141-029) and is never sent to an archive
-(REQ-DOC-005, RFI 65ce-14-6).
+**Archive.** About a quarter of the pages seen from 2013 to 2023 were gone
+by October 2023 (S21). From v0.1, use Save Page Now (S22) for public
+pages cited in RFCs and tool evaluations. If a page is private or a save
+fails, record the reason. Keep transcript URLs local and out of archive
+submissions and scheduled checks (D7141-029, D65ce-061).
 
 **Quotes.** One short quotation per source keeps a passage findable (S19);
 the rest is paraphrased (P17, D7141-053). Fair use has no safe word count
-(S24), so the 15-word limit is a project policy, not a legal line
-(D7141-038).
+(S24). The project limits quotations to fewer than 15 words (D7141-038).
 
 **Citing viewsesh.** A `CITATION.cff` at the repository root gives
 GitHub's "Cite this repository" link with APA and BibTeX forms (S25), which
 suits a tool meant for legal use; it lands before the first general release
 (REQ-DOC-012).
 
-**Checks.** The docs check is TypeScript in `tools/md-lint/`, run by
-`npm run lint:md`, which `npm run check` runs; it adds no dependency
-(D7141-058) and reads no network.
+**Checks.** Use TypeScript in `tools/md-lint/` for both link checks
+(D65ce-062). Issue #174 runs the offline check through `npm run check`
+even while #159 tracks the missing `lint:md` step. Issue #225 adds the
+scheduled online check in v0.1. Both use the existing toolchain.
 
 | Check | Requirements | Runs in | Target |
 | --- | --- | --- | --- |
@@ -367,8 +348,9 @@ suits a tool meant for legal use; it lands before the first general release
 | External links, cached and rate-limited | REQ-DOC-010 | a scheduled workflow | v0.1 |
 | `CITATION.cff` keys | REQ-DOC-012 | `npm run check` | v0.1 |
 
-A legacy list in `tools/md-lint/` names every file that predates this RFC's
-acceptance; the checks of REQ-DOC-001 to 007 and 009 skip a listed file.
+A legacy list in `tools/md-lint/` names every file that predates acceptance.
+REQ-DOC-001 to 007 and 009 skip listed files. REQ-DOC-011 applies to new
+text, so existing spike names stay intact (D65ce-060).
 Research notes keep their form and take corrections only as `Erratum` and
 `Since` markers (`docs/AGENTS.md`). An RFC or record leaves the list in the
 change that gives it a version adding or changing a source, which brings its
@@ -390,56 +372,36 @@ copies come with REQ-DOC-005 in v0.1.
   mechanisms of REQ-DEV-007, 020, 021 and 023 live in its workflows and
   `tools/ci`; its amendments take `REQ-BLD-140` to `159`.
 - [RFC-0010](0010-updates.md): the feed, REQ-SEC-305's precedence and the
-  v0.2 beta channel and staged rollouts; its amendments take `REQ-UPD-020`
-  to `029`.
+  separate v0.2 beta. Its release-channel amendments use the range
+  `REQ-UPD-020` to `029`.
 - [RFC-0012](0012-search.md): keeps its spike names `S1` to `S8`
   (REQ-DOC-011).
 - [RFC-0015](0015-agentic-development.md): the binding agentic process;
   `npm run check` before every push.
 - RFC-0016 (mission 65ce-12): the change lifecycle and its terms.
 
-### Changes other documents need
+### Companion changes
 
-At acceptance (RFI 65ce-14-8), each at its source, in v0.0 unless marked:
+The v0.0 amendment (#173) connects this design to RFC-0001's renderer
+directory, [RFC-0004](0004-threat-model.md) threats T13 and T21,
+[RFC-0008](0008-repository-build-release.md#versions-and-changelog)
+(REQ-BLD-140, 141) and [RFC-0010](0010-updates.md#feed) (REQ-UPD-020).
+The [RFC template](TEMPLATE.md#sources), build and RFC area rules and
+[Vite record](../docs/engineering/tool-evaluations/vite.md) carry the
+authoring and development decisions. The [research index][index] points
+authors to this standard.
 
-- [rfcs/README.md](README.md): this RFC's index row (this change); the
-  `REQ-DEV` and `REQ-DOC-001` to `049` range rows (mission 65ce-11, PR
-  #153).
-- [RFC-0008](0008-repository-build-release.md): a `dev` row in "Script
-  contract"; release candidates and REQ-DEV-021 in "Versions and
-  changelog", naming release-please's prerelease versioning as what
-  produces `-rc.N` versions and the version check of REQ-DEV-023 in
-  `ci:release`; the `test` flavour for the `package` job of `platforms.yml`
-  (REQ-DEV-007); cross-links to this RFC (`REQ-BLD-140` to `159`).
-- [RFC-0001](0001-architecture.md): REQ-SEC-006's "packaged renderer
-  directory" read as the directory the renderer bundle is built into, so it
-  covers `apps/desktop/.vite/renderer/` in a development build (REQ-DEV-002),
-  by a design note or a superseding ID.
-- [RFC-0010](0010-updates.md): "Feed" names the release candidate path
-  (REQ-DEV-022); "Versions" records RFIs 65ce-14-3 and 65ce-14-4; cross-links
-  to this RFC (`REQ-UPD-020` to `029`).
-- [RFC-0004](0004-threat-model.md): maps REQ-DEV-007 and REQ-DEV-020 to its
-  release-publication threats.
-- [rfcs/TEMPLATE.md](TEMPLATE.md): a `## Sources` section after
-  "Unresolved questions".
-- `agents/rules/build.md` and `agents/rules/rfcs.md`: list this RFC, so an
-  area rule names every Accepted RFC (RFC-0005 REQ-HRN-069).
-- [vite.md](../docs/engineering/tool-evaluations/vite.md): RFI 8097-3-1
-  answered.
-- [docs/research/README.md](../docs/research/README.md): a pointer to the
-  sources standard in "How to read a note" (mission 65ce-14, this change).
-- `AGENTS.md` "Commands": `lint:md` names the docs check when it lands
-  (v0.0), and a `npm run dev` row when it ships (v0.1).
-- [CONTRIBUTING.md](../CONTRIBUTING.md): a "Development" section linking
-  this RFC when `npm run dev` ships (v0.1).
-- `docs/decisions.md` and `docs/design-principles.md`: the acceptance
-  decision and its principle citation (D7141-050, D7141-056).
+When #174 ships in v0.0, add the docs check to `AGENTS.md` "Commands".
+When #175 ships in v0.1, add the development command there and link its
+requirements from [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+[index]: ../docs/research/README.md
 
 ## Alternatives
 
-- A Vite development server with hot module replacement: rejected; RFC-0001
-  REQ-SEC-003 and 004 block its origin and WebSocket, and an exception would
-  test a different loading path (S4, S8).
+- Vite's server and hot module replacement stay out of v0.1. A future
+  security design would need to account for its origin and WebSocket under
+  REQ-SEC-003 and 004 (D65ce-056, S4, S8).
 - `electron-forge start` as `dev`: not now; it starts the development
   server (S5). It may replace the runner later with no requirement change.
 - electron-vite: not an approved tool (D7141-069).
@@ -448,18 +410,19 @@ At acceptance (RFI 65ce-14-8), each at its source, in v0.0 unless marked:
 - A development container as the default environment: rejected for now; a
   desktop GUI and a contributor's local real corpus (D7141-014) fit a native
   setup pinned by `.node-version` and the bootstrap twins.
-- Shipping `npm run dev` now: rejected; nothing runs yet (RFI 65ce-14-2).
+- Shipping the command before the host would leave it unable to open a
+  window (D65ce-057).
 - A self-updating nightly channel: rejected; it would need signing in CI
   (RFC-0010 REQ-SEC-311, RFC-0008 REQ-BLD-119 and 126).
 - A beta that switches the stable app to a beta feed: rejected for v0.2
-  (RFI 65ce-14-3).
+  (D65ce-058).
 - Staged rollouts by editing the feed: rejected; releases are immutable and
-  manifests signed per release (RFI 65ce-14-4).
+  manifests signed per release (D65ce-059).
 - Remote or dynamic feature flags: rejected; they need a configuration
   source on the network, which D7141-061 rules out. Static, committed toggles
   keyed by build flavour stay open.
-- lychee for link checks: not now; a TypeScript check needs no dependency,
-  and lychee would need a tool evaluation (S23; RFI 65ce-14-7).
+- A TypeScript link check avoids adding lychee and its tool evaluation
+  (S23, D65ce-062).
 - Perma.cc for archives: rejected; free only to academic institutions and
   courts (research section 6.3).
 - A generated JSON index of every Sources entry, or CSL-JSON or BibTeX:
@@ -476,7 +439,7 @@ At acceptance (RFI 65ce-14-8), each at its source, in v0.0 unless marked:
 - **Development builds stay away from evidence and keys.** They use their
   own library and have updates off (REQ-STO-003, REQ-UPD-015); a real corpus
   used in local development stays local (D7141-014, D7141-029).
-- **No CI-built artifact enters the update path.** REQ-DEV-007 keeps every
+- **Only the release workflow publishes updates.** REQ-DEV-007 keeps every
   workflow but `release.yml` from publishing a release or a feed, and
   nightlies are unsigned and updates-off.
 - **Channels keep the update checks.** Release candidates and betas pass the
@@ -503,7 +466,7 @@ a merge or nightly and open an issue when they fail (D7141-095).
 | `--help` output and exit code; the workspace adds no dependency | unit; `ci:dependency-gate` | REQ-DEV-005 |
 | `--timings` with an injected clock | unit | REQ-DEV-006 |
 | Repository check over fixture workflows: a release or feed upload outside `release.yml` fails, naming file and step | unit | REQ-DEV-007 |
-| Flag computation over tags with and without a pre-release part; a mismatch fails before publishing | unit | REQ-DEV-020 |
+| Flag computation for candidates, current general releases and backports; a mismatch fails before publishing | unit | REQ-DEV-020 |
 | Repository check over fixture release-please configurations | unit | REQ-DEV-021 |
 | Generated pairs of SemVer versions: a candidate accepts its stable version and refuses every lower one | property | REQ-DEV-022 |
 | Tag validation over allowed and refused pre-release forms | unit | REQ-DEV-023 |
@@ -513,39 +476,33 @@ a merge or nightly and open an issue when they fail (D7141-095).
 | Link job with injected HTTP responses and a fake issue client; no file written | unit | REQ-DOC-010 |
 | `CITATION.cff` check over fixture files | unit | REQ-DOC-012 |
 
+For each `[environment]` row, use the
+[RFC-0000 proof names](0000-rfc-process.md#proof-tags). The following
+checks exercise the actual commands and jobs alongside the unit cases.
+
+| Environment | Evidence | Requirements |
+| --- | --- | --- |
+| Pinned Vite and Electron on each OS | Launch, reload, restart, break and repair builds, inspect origins and ports, check exits, help and timings | REQ-DEV-001 to 006 |
+| Platform and release workflows in an isolated test repository | Inspect artifact identity and publication flags, exercise the CLI on valid and invalid tags and verify failed runs leave releases unpublished | REQ-DEV-007, 020, 023 |
+| Beta and stable installed together | Check names, application IDs and data paths and verify the stable library stays untouched | REQ-DEV-024 |
+| Offline `npm run check` | Run with valid and broken relative links and anchors and confirm the file and line in each failure | REQ-DOC-009 |
+| Scheduled workflow in a test repository | Use controlled public test pages, check issue creation and update, and verify the tree stays unchanged | REQ-DOC-010 |
+
 ## Unresolved questions
 
-- **RFI 65ce-14-1: answer the Vite record's RFI 8097-3-1 with this RFC's
-  development loop?** The answer reads: development builds load
-  `vite build --watch` output through `app://`, with no development server
-  and no hot module replacement. Suggested answer: yes; REQ-SEC-003, 004
-  and 006 hold with no exception, and VS Code and GitHub Desktop work this
-  way (S2, S3).
-- **RFI 65ce-14-2: ship `npm run dev` with Wave 5F-5a's first runnable host
-  entry (v0.1) rather than now?** Suggested answer: yes; today it would
-  start an Electron that opens no window.
-- **RFI 65ce-14-3: is the v0.2 beta a side-by-side app (own name,
-  application ID, data and library) rather than the stable app switched to a
-  beta feed?** Suggested answer: side by side; libraries migrate forward
-  only (RFC-0002 REQ-STO-027 and 046 to 048) and REQ-SEC-305 refuses a move
-  back to stable.
-- **RFI 65ce-14-4: what happens to RFC-0010's v0.2 staged rollouts?**
-  Suggested answer: drop them from RFC-0010's v0.2 plan, or replace them with
-  a hold-back the client decides from signed-manifest fields, sending no
-  identifier; decide in RFC-0010's v0.2 change.
-- **RFI 65ce-14-5: reserve `S<n>` for sources in all new text
-  (REQ-DOC-011)?** Suggested answer: yes.
-- **RFI 65ce-14-6: send cited public URLs to the Internet Archive for
-  archive copies (REQ-DOC-005)?** Suggested answer: yes, from v0.1, public
-  pages only, never URLs from transcripts.
-- **RFI 65ce-14-7: link checks as TypeScript in `tools/md-lint/` (offline in
-  `npm run check`, online on a schedule) rather than lychee?** Suggested
-  answer: yes; no new dependency, and a tool evaluation of lychee if the
-  check grows.
-- **RFI 65ce-14-8: when is this RFC accepted?** Suggested answer: by the
-  Session Commander under D7141-071, once its pull request's design review
-  and compliance pass close, then the RFC-0008 (`REQ-BLD-140` to `159`) and
-  RFC-0010 (`REQ-UPD-020` to `029`) amendments follow in the same mission.
+None. The commander answered RFIs 65ce-14-1 to 7. The session commander
+set the acceptance condition for 65ce-14-8 under D7141-071.
+
+| RFI | Decision | Outcome |
+| --- | --- | --- |
+| 65ce-14-1 | D65ce-056 | Load watch builds through `app://` in v0.1. A future server needs its own security design. |
+| 65ce-14-2 | D65ce-057 | Ship `npm run dev` with Wave 5F-5a (#175). |
+| 65ce-14-3 | D65ce-058 | Install beta beside stable with separate identity and data. |
+| 65ce-14-4 | D65ce-059 | Drop staged rollouts from v0.2. |
+| 65ce-14-5 | D65ce-060 | Reserve `S<n>` for sources in new text. |
+| 65ce-14-6 | D65ce-061 | Archive only public pages from v0.1, excluding transcript URLs. |
+| 65ce-14-7 | D65ce-062 | Check links offline and on schedule with TypeScript. |
+| 65ce-14-8 | D65ce-063 | Accept v1.1 after it records these answers and passes compliance. Until then the author resolves findings and requests another check. |
 
 ## Sources
 
@@ -627,3 +584,5 @@ a merge or nightly and open an issue when they fail (D7141-095).
   `tools/ci/src/release.ts` and
   `docs/engineering/tool-evaluations/vite.md`, at commit
   `8a736cdb851d50f85131116272dd92e087df2e30a4990209e1401860038e9ec5`.
+- S27: `apps/desktop/package.json` and `apps/desktop/vite.main.config.mts`
+  at commit `2b358c5922b6058089da2bf6043481ba13b5f9f14502f671dc27d08086adc60d`.
