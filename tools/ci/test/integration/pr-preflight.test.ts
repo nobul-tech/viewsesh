@@ -208,3 +208,49 @@ test('REQ-DLV-013 environment: from a second checkout on main, --head names the 
     assert.deepEqual(preflight(mainCheckout, bodyFile, ['--head', FEATURE]), onBranch, `${name}: the second checkout with --head matches the branch`);
   }
 });
+
+test('REQ-DLV-013 environment: a symlinked --root runs the same checks and rejects a malformed body', () => {
+  const { top, branch, cleanBody, nearBody } = fx();
+  const linked = path.join(top, 'linked-checkout');
+  fs.symlinkSync(branch, linked, process.platform === 'win32' ? 'junction' : 'dir');
+  assertClean(preflight(linked, cleanBody), 'through a directory link');
+  assertNearMatch(preflight(linked, nearBody), 'through a directory link');
+});
+
+test('REQ-DLV-013 environment: CI entry points run when invoked through a directory link', () => {
+  const { top, branch } = fx();
+  const linked = path.join(top, 'linked-jobs');
+  fs.symlinkSync(REPO_ROOT, linked, process.platform === 'win32' ? 'junction' : 'dir');
+  const skipped = [];
+  for (const script of ['tools/ci/src/pr-metadata.ts', 'tools/ci/src/pr-size.ts', 'tools/ci/src/dependency-gate.ts', 'tools/md-lint/src/pr-review-check.ts']) {
+    const result = spawnSync(process.execPath, [path.join(linked, script), '--help'], { cwd: branch, env: cleanEnv(), encoding: 'utf8' });
+    assert.equal(result.status, 0, `${script}: ${result.stderr}`);
+    if (!result.stdout.includes(script)) skipped.push(script);
+  }
+  assert.deepEqual(skipped, [], 'CLI entry points that omitted their usage output');
+});
+
+test('REQ-DLV-013 environment: preflight rejects mismatched CI scripts without executing the requested revision', () => {
+  const { top, branch, mainCheckout, cleanBody } = fx();
+  const ref = 'feature/different-metadata';
+  const candidate = path.join(top, 'candidate');
+  git(branch, ['worktree', 'add', '-q', '-b', ref, candidate, FEATURE]);
+  const script = 'tools/ci/src/pr-metadata.ts';
+  const marker = path.join(top, 'executed');
+  writeFiles(candidate, { [script]: `import fs from 'node:fs';\nfs.writeFileSync(${JSON.stringify(marker)}, 'ran');\n` });
+  git(candidate, ['add', '--', script]);
+  git(candidate, ['commit', '-q', '-m', 'test: change metadata behavior']);
+  const sha = git(candidate, ['rev-parse', 'HEAD']);
+  for (const args of [
+    ['--head', ref],
+    ['--range', `origin/main...${ref}`],
+  ]) {
+    const run = preflight(mainCheckout, cleanBody, args);
+    assert.equal(fs.existsSync(marker), false, 'preflight ran code from another revision');
+    assert.ok(run.code === 1 || run.code === 3, `${args.join(' ')}: ${run.stdout}${run.stderr}`);
+    assert.ok(run.stderr.includes(ref) || run.stderr.includes(sha.slice(0, 7)), run.stderr);
+    assert.ok(run.stderr.includes(script), run.stderr);
+    assert.match(run.stderr, /check out|checkout|worktree|switch/i);
+    assert.match(run.stderr, /re-?run|run .*preflight/i);
+  }
+});
