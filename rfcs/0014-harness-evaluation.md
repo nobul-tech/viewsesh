@@ -9,6 +9,9 @@
 
 Versions:
 
+- v1.9 (2026-12-15, mission 2882, review after) distinguishes empty tiers from passing evaluations
+  under REQ-HRN-310 (D2882-024). Earlier rows retain their IDs.
+
 - v1.8 (2026-12-13, mission 65ce-10-5-rfc14-v1-8 of mission
   65ce-10-harness-local-fixes; by pull request, D7141-056): applies the
   session commander's ruling on RFI 65ce-10-A (review after), with no
@@ -508,6 +511,7 @@ workflow's runs, which it reads from the `harness-eval` job's artifact.
 | REQ-HRN-208 | When the `harness-review` job of `release.yml` runs `npm run harness:status -- --release <tag>`, it shall open an issue titled `Harness review due: <UTC date>` naming the release, or comment on the open issue whose title starts `Harness review due:`, naming the release, its body as REQ-HRN-249 gives it. [example] |
 | REQ-HRN-150 | When repository variable `HARNESS_EVAL_CI_ENABLED` is set to `false` (Plan B contingency, D717a-017), `.github/workflows/harness-eval.yml` shall skip its `harness-eval` OIDC job (zero Anthropic OIDC token exchanges and zero CI API spend) while keeping `harness-status` active (offline deterministic checks continue in `ci.yml`), and `npm run harness:scheduled` on the maintainer's Mac (`launchd`, D717a-007) shall run Claude Code's live and behavioural tiers on existing subscriptions alongside Cursor and Antigravity without deploying a public-repo self-hosted runner; if CI API spend exceeds budget or the commander triggers fallback, then the session commander or maintainer shall set `HARNESS_EVAL_CI_ENABLED=false` (via `gh variable set HARNESS_EVAL_CI_ENABLED --body false`), confirm the LaunchAgent is loaded and record the switch in the status issue (D40ff-008, D717a-017). [example] |
 | REQ-HRN-151 | Each run of `npm run harness:status` and `npm run harness:scheduled` shall record the timestamp and workflow state of `.github/workflows/pins.yml`'s last successful run (RFC-0008 REQ-BLD-133) in `viewsesh/harness-eval/status.json`; if more than 48 hours have elapsed since that run (catching GitHub's 60-day public-repo schedule disablement) or no successful run is recorded, then `session-context` shall flag `pins.yml` overdue uniformly across Claude Code, Cursor and Antigravity (D717a-003), assigning owner `session commander` with a 7-day deadline (D7141-152) and printing `gh workflow enable pins.yml` and `gh workflow run pins.yml` (D40ff-008). [example] |
+| REQ-HRN-310 | When a requested live tier has no checks or a requested behavioural tier has no trials, the evaluator shall report that tier as incomplete with an action to obtain evidence, fail an explicit single-tier run and exclude empty tiers from passing evidence in combined reports. Dry runs remain selection previews. [example] |
 
 ## Design
 
@@ -1515,6 +1519,7 @@ Still to make, each by its own pull request:
 
 | Layer | Proves |
 | ------- | -------- |
+| Compare empty explicit tiers, a combined run, dry runs and runs with measured results. | REQ-HRN-310 |
 | Unit: a generator fixture tree per generated kind, compared with its snapshot; an edited snapshot fails | REQ-HRN-200 |
 | Unit: the list of guard rules is read from the guards' own rule tables, and a rule with no must-fail test fails the suite, as does a proof whose input fails only another rule | REQ-HRN-201 |
 | Unit: every credential deny rule lacking a denied or an allowed example fails, and every checked-in `permissions.allow` rule in `.claude/settings.json` and `.cursor/cli.json` (RFC-0005 REQ-HRN-282; Antigravity requires no checked-in allow file under turbo mode) lacking an allowed example fails; each example is matched as its harness documents (or by running `credential-guard --via agy` over recorded `PreToolUse` payloads matching `.agents/hooks.json`); a planted example that fails its rule exits non-zero, naming the rule, example and fix (D40ff-008, D717a-002, D717a-003) | REQ-HRN-202 |
