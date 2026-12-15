@@ -42,13 +42,15 @@ const PATH_QUOTES: ReadonlySet<string> = new Set(['`', "'", '"']);
 // Doc review entry grammar of RFC-0016 "Doc review entries" (the code at 8a736cd, pr-review-check.ts), matched
 // against trimmed lines so no two whitespace runs sit side by side (linear time).
 const BT = '`';
+// A verdict can end the line or precede a note. A word boundary alone also matches inside "pass-pending".
+const DOC_VERDICT_END = /(?=$|\s|[),.:;!?](?:\s|$))/.source;
 const DOC_LIST_ENTRY_RE = new RegExp(
-  `^(?:[-*+]|\\d+[.)])?\\s*${BT}?([A-Za-z0-9_./-]+\\.md)${BT}?\\s*(?:[:${DASHES}-]|->|\\()\\s*(?:VERDICT:\\s*)?${BT}?(pass|fixed|needs-author)${BT}?\\b`,
+  `^(?:[-*+]|\\d+[.)])?\\s*${BT}?([A-Za-z0-9_./-]+\\.md)${BT}?\\s*(?:[:${DASHES}-]|->|\\()\\s*(?:VERDICT:\\s*)?${BT}?(pass|fixed|needs-author)${BT}?${DOC_VERDICT_END}`,
   'i',
 );
 const DOC_TABLE_ENTRY_RE = /^\|\s*`?([A-Za-z0-9_./-]+\.md)`?\s*\|\s*(?:VERDICT:\s*)?`?(pass|fixed|needs-author)`?\s*(?:\||$)/i;
 const DOC_BLOCK_LINE_RE = /^(?:VERDICT|FILE):/i;
-const DOC_VERDICT_RE = /^VERDICT:\s*(pass|fixed|needs-author)\b/i;
+const DOC_VERDICT_RE = new RegExp(`^VERDICT:\\s*(pass|fixed|needs-author)${DOC_VERDICT_END}`, 'i');
 const DOC_FILE_RE = /^FILE:\s*(.+)$/i;
 const DOC_BLOCK_SPAN = 6;
 // Compliance block grammar of RFC-0016 "Compliance block".

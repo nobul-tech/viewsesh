@@ -364,7 +364,7 @@ function workflowCommands(text: string): WorkflowCommand[] {
       job = key?.[2];
       continue;
     }
-    const run = /^(\s+(?:-\s+)?)run:(.*)$/.exec(line);
+    const run = /^(\s+(?:-\s+)?)(?:run|'run'|"run")\s*:(.*)$/.exec(line);
     if (run === null) continue;
     const value = (run[2] ?? '').trim();
     if (/^[|>][-+]?\d*\s*(?:#.*)?$/.test(value)) blockIndent = (run[1] ?? '').length;
