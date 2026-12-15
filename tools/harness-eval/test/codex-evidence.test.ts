@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -268,4 +268,55 @@ test('REQ-HCD-019 mixed trial inputs cannot fill in a missing control', () => {
     assert.equal(result.credited, false, Object.keys(change)[0]);
     assert.match(result.reason ?? '', /\S/);
   }
+});
+
+test('REQ-HCD-018 harness:live rejects a different or unknown commit before crediting native receipts', (t) => {
+  const { home } = isolated(t);
+  const root = path.join(home, 'repo');
+  fs.mkdirSync(root);
+  const env = { HOME: home, USERPROFILE: home, SystemRoot: process.env.SystemRoot, GIT_CONFIG_NOSYSTEM: '1', PATH: process.env.PATH };
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: root, env, encoding: 'utf8' }).trim();
+  const format = git('-C', source, 'rev-parse', '--show-object-format');
+  git('init', '--quiet', '--object-format=' + format);
+  const commit = () => git('-c', 'user.name=Fixture', '-c', 'user.email=info@nobul.tech', 'commit', '--quiet', '--allow-empty', '-m', 'test: fixture');
+  commit();
+  const previous = git('rev-parse', 'HEAD');
+  for (const file of [...native, 'agents/codex.json']) {
+    const target = path.join(root, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(path.join(source, file), target);
+  }
+  git('add', '.');
+  commit();
+  if (process.platform === 'darwin' && (process.env.VIEWSESH_CODEX_NATIVE !== '1' || process.env.GITHUB_ACTIONS === 'true')) {
+    env.PATH = git('--exec-path');
+  }
+  for (const revision of [previous, '0'.repeat(previous.length)]) {
+    const result = spawnSync(process.execPath, [live, '--harness', 'codex', '--root', root, '--json', '--commit', revision], {
+      env,
+      cwd: root,
+      encoding: 'utf8',
+      timeout: 130000,
+    });
+    assert.equal(result.status, 1, result.error?.message ?? result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.match(report.findings[0]?.message ?? '', /commit|revision/i);
+    assert.match(report.findings[0]?.action ?? '', /select|check|restore/i);
+    assert.equal(report.harnesses[0]?.passed, 0);
+  }
+});
+
+test('REQ-HCD-019 two matching trials outside the approved behavioural selection earn no credit', () => {
+  const grade = (codex as Behaviour).assessCodexBehaviour;
+  assert.ok(grade, 'missing Codex pair validation');
+  const credited: string[] = [];
+  for (const override of [{ signIn: 'none' }, { model: 'gpt-5.4' }, { effort: 'medium' }, { contextWindow: 8192 }]) {
+    const result = grade([
+      { ...present, ...override },
+      { ...absent, ...override },
+    ]);
+    if (result.credited) credited.push(...Object.keys(override));
+    else assert.match(result.reason ?? '', /\S/);
+  }
+  assert.deepEqual(credited, []);
 });
