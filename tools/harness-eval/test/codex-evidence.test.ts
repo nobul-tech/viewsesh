@@ -372,3 +372,33 @@ test('REQ-HRN-310 harness:eval counts only valid trials for a selected case and 
     assert.match(diagnostic, /trial|case|harness/i);
   }
 });
+
+test('REQ-HCD-019 rejected trial diagnostics identify the arm, field and remedy without exposing answers or inputs', () => {
+  const sentinel = 'private-trial-value';
+  for (const arm of ['absent', 'present']) {
+    for (const [field, value] of Object.entries({
+      harness: sentinel,
+      source: sentinel,
+      completed: false,
+      surface: sentinel,
+      harnessVersion: '',
+      model: '',
+      effort: '',
+      signIn: '',
+      task: '',
+      contextWindow: -1,
+      commit: sentinel,
+      expected: '',
+      answer: arm === 'present' ? sentinel : absent.expected,
+    })) {
+      const trials = [absent, present].map((trial) => (trial.arm === arm ? { ...trial, [field]: value } : trial));
+      const result = codex.assessCodexBehaviour(trials);
+      assert.equal(result.credited, false);
+      assert.ok(!JSON.stringify(result).includes(sentinel) && !JSON.stringify(result).includes(present.expected));
+      const reason = result.reason ?? '';
+      assert.ok(reason.toLowerCase().includes(arm), 'identify ' + arm + ' for ' + field);
+      assert.ok(reason.toLowerCase().includes(field.toLowerCase()), 'identify field ' + field);
+      assert.match(reason, /supply|repeat|provide|rerun|use|check|correct|collect|replace|set|restore|retry|fix/i);
+    }
+  }
+});
