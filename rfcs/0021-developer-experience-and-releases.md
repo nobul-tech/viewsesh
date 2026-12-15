@@ -1,6 +1,6 @@
 # RFC-0021: Developer experience, development builds and releases
 
-- Status: Proposed
+- Status: Accepted (2026-12-15, D65ce-063, D7141-071)
 - Created: 2026-12-13
 - Authors: mission 65ce-14-5-write-rfc21 of mission
   65ce-14-dx-dev-environment-and-releases, for Session Commander 65ce
@@ -15,7 +15,8 @@ Versions:
   watch entry with Forge, keeps beta data separate, drops staged rollouts
   and specifies public archives and TypeScript checks. Adds environment
   proof for REQ-DEV-001 to 007, 020, 022, 023, 024 and REQ-DOC-009, 010
-  (RFC-0000 v1.1). Acceptance requires independent compliance verification.
+  (RFC-0000 v1.1). Independent compliance passed at `ae2a2c8` after
+  adding the installed-candidate proof (D65ce-063).
 - v1.0 (2026-12-13, mission 65ce-14-5-write-rfc21 of mission
   65ce-14-dx-dev-environment-and-releases): first version, from
   [research 65ce-14](../docs/research/65ce-14-dx-and-releases.md) and the

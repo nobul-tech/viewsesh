@@ -26,8 +26,9 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     opt-in scheduling and a manual attestation command.
   - A separate signed-in smoke trial on a disposable repository returned
     its root guide marker. The fixture trials use a local response source.
-  - Updated [RFC-0021](../rfcs/0021-developer-experience-and-releases.md)
-    and its companion specifications for development builds, releases
+  - Accepted [RFC-0021](../rfcs/0021-developer-experience-and-releases.md)
+    v1.1 under D65ce-063 after independent compliance review. Updated
+    the companion specifications for development builds, releases
     and source citations. The six feature groups still need proof.
 - **Next:**
   - [#174](https://github.com/nobul-tech/viewsesh/issues/174) tracks the

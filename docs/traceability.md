@@ -27,7 +27,7 @@ Generated from `rfcs/` and repository test files.
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 40 | 14 | 26 |
 | [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 0 | 37 |
 | [0017](../rfcs/0017-harness-engineering.md) | Harness engineering template and boundary | Proposed | 11 | 7 | 4 |
-| [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
+| [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted | 24 | 0 | 24 |
 | [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 9 | 9 | 0 |
 
 ## Tested requirements
@@ -963,6 +963,30 @@ Generated from `rfcs/` and repository test files.
 | REQ-CLI-026 | 0001 |
 | REQ-CLI-027 | 0001 |
 | REQ-DED-006 | 0002 |
+| REQ-DEV-001 | 0021 |
+| REQ-DEV-002 | 0021 |
+| REQ-DEV-003 | 0021 |
+| REQ-DEV-004 | 0021 |
+| REQ-DEV-005 | 0021 |
+| REQ-DEV-006 | 0021 |
+| REQ-DEV-007 | 0021 |
+| REQ-DEV-020 | 0021 |
+| REQ-DEV-021 | 0021 |
+| REQ-DEV-022 | 0021 |
+| REQ-DEV-023 | 0021 |
+| REQ-DEV-024 | 0021 |
+| REQ-DOC-001 | 0021 |
+| REQ-DOC-002 | 0021 |
+| REQ-DOC-003 | 0021 |
+| REQ-DOC-004 | 0021 |
+| REQ-DOC-005 | 0021 |
+| REQ-DOC-006 | 0021 |
+| REQ-DOC-007 | 0021 |
+| REQ-DOC-008 | 0021 |
+| REQ-DOC-009 | 0021 |
+| REQ-DOC-010 | 0021 |
+| REQ-DOC-011 | 0021 |
+| REQ-DOC-012 | 0021 |
 | REQ-EXP-001 | 0001 |
 | REQ-EXP-002 | 0001 |
 | REQ-EXP-003 | 0001 |

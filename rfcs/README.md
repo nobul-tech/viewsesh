@@ -23,7 +23,7 @@ Template: [TEMPLATE.md](TEMPLATE.md).
 | [0015](0015-agentic-development.md) | Agentic development process | Accepted |
 | [0016](0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed |
 | [0017](0017-harness-engineering.md) | Harness engineering template and boundary | Proposed |
-| [0021](0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed |
+| [0021](0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted |
 | [0023](0023-harness-codex.md) | Codex harness | Proposed |
 
 ## Requirement ID ranges
