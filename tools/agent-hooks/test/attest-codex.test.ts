@@ -98,3 +98,23 @@ test('REQ-HCD-007 environment: invalid session or model values stay out of trail
     assert.match(result.stderr, /session|thread|model/i);
   }
 });
+
+test('REQ-HCD-007 environment: rejected declarations identify the field and remedy without echoing values', (t) => {
+  const { trailers } = fixture(t);
+  const invalid = {
+    HARNESS: 'other/1.0',
+    ENV: 'unknown',
+    ROLE: 'unknown',
+    AGENT: '/synthetic/private-sentinel',
+    EFFORT: 'invalid;mode=private-sentinel',
+  };
+  for (const [key, value] of Object.entries(invalid)) {
+    const field = 'VIEWSESH_AGENT_' + key;
+    const result = trailers({ ...declarations, CODEX_THREAD_ID: observed, VIEWSESH_AGENT_ROLE: 'subagent', [field]: value });
+    assert.notEqual(result.status, 0, field);
+    assert.equal(result.stdout, '');
+    assert.ok(result.stderr.includes(field), field);
+    assert.match(result.stderr, /set|provide|supply|declare|remove/i);
+    assert.doesNotMatch(result.stderr, /private-sentinel|other\/1\.0/);
+  }
+});
