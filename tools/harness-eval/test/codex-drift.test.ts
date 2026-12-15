@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import * as sandbox from '../src/codex-sandbox.ts';
 import { runCodexProbe } from '../src/codex.ts';
+import * as sandbox from '../src/codex-sandbox.ts';
 
 const checkout = path.resolve(import.meta.dirname, '../../..');
 const sentinel = 'private-fixture-value';
@@ -56,9 +56,10 @@ function fixture(t: TestContext) {
     assert.equal(report.ok, false);
     assert.deepEqual(report.probes, []);
     assert.ok(!JSON.stringify(report).includes(sentinel));
-    assert.ok(report.reason && report.reason.includes(file), 'identify ' + file + ' before testing the CLI or platform');
+    const reason = report.reason ?? '';
+    assert.ok(reason.includes(file), 'identify ' + file + ' before testing the CLI or platform');
     assert.match(report.action ?? '', /agents:sync|restore|repair|regenerate/i);
-    return report.reason;
+    return reason;
   };
 }
 

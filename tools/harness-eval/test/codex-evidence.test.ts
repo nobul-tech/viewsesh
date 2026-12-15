@@ -402,3 +402,20 @@ test('REQ-HCD-019 rejected trial diagnostics identify the arm, field and remedy 
     }
   }
 });
+
+test('REQ-HRN-310 a combined report identifies malformed evidence by row without reproducing its contents', (t) => {
+  const { home, evaluate } = isolated(t);
+  const file = path.join(home, 'invalid.json');
+  const marker = 'synthetic-invalid-record';
+  fs.writeFileSync(file, JSON.stringify({ trials: [{ harness: 'claude-code', caseId: marker }] }));
+  const result = evaluate('--results-file', file, '--json');
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.summary.trials, 0);
+  assert.equal(report.summary.passed, report.tiers[0].passed);
+  incomplete(report.tiers[2], 3);
+  const diagnostic = JSON.stringify([report.tiers[2], report.findings]);
+  assert.match(diagnostic, /(?:trial|row|record)s?\s*(?:\[|#|:)?\s*[01]\b/i);
+  assert.match(diagnostic, /invalid|missing|malformed|unknown|unmatched|unrecognized/i);
+  assert.ok(!result.stdout.includes(marker) && !result.stderr.includes(marker));
+});
