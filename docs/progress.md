@@ -38,9 +38,14 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     v1.1 under D65ce-063 after independent compliance review and updated
     the companion specifications for development builds, releases
     and source citations. The six feature groups still need proof.
-  - Recovered the test isolation and leak checks from 65ce-31 at
+  - [#333](https://github.com/nobul-tech/viewsesh/pull/333) (`32ea3650`)
+    recovered the test isolation and leak checks from 65ce-31 at
     `f1a5bbd`. Both formatting and lint now use temporary homes to
     keep first-run Biome cache writes out of the user profile.
+  - For [#335](https://github.com/nobul-tech/viewsesh/issues/335), the
+    leak check tests now start Node in the same directory path they grant
+    it permission to read. A short Windows path had stopped both tests
+    at `.git` before they reached the restricted home directory.
 - **Next:**
   - [#174](https://github.com/nobul-tech/viewsesh/issues/174) tracks the
     v0.0 source, quotation, research index and offline link checks.
