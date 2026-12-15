@@ -197,6 +197,34 @@ test('REQ-DLV-001 parsePrBody keeps a fence open until a closer of the same char
   assert.deepEqual(content(parsed, 'Evidence'), ['Ran the tests.']);
 });
 
+test('REQ-DLV-001 a marker followed by text keeps headings and fields fenced until a bare closer', () => {
+  for (const marker of ['~~~~', '````']) {
+    for (const suffix of ['txt', '  txt']) {
+      for (const extra of ['', marker[0]]) {
+        const run = marker + extra;
+        const parsed = parsePrBody(
+          body(
+            marker,
+            run + suffix,
+            '## Summary',
+            'Depends on: none',
+            'Agent-Session: hidden',
+            run + ' \t',
+            '## Evidence',
+            'Depends on: #14',
+            `Agent-Session: ${SESSION}`,
+          ),
+        );
+        assert.deepEqual(
+          { headings: sectionNames(parsed), depends: parsed.depends, sessions: parsed.sessions },
+          { headings: ['Evidence'], depends: ['#14'], sessions: [SESSION] },
+          `inside ${marker}, encountered ${run}${suffix}`,
+        );
+      }
+    }
+  }
+});
+
 test('REQ-DLV-001 parsePrBody treats the rest of the body as fenced after an unclosed fence', () => {
   const parsed = parsePrBody(body('## Summary', 'Text.', FENCE, '## Evidence', 'Depends on: #5'));
   assert.deepEqual(content(parsed, 'Summary'), ['Text.', FENCE, '## Evidence', 'Depends on: #5']);

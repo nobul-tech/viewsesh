@@ -736,6 +736,23 @@ test('REQ-DLV-014 a pr.yml job running an npm script pr:preflight lacks is one f
   assert.deepEqual(checkParity(REPO_ROOT, prYml() + EXTRA_JOB), [EXTRA_FINDING]);
 });
 
+test('REQ-DLV-014 parity reports an extra job with deeper indentation or quoted keys and exempts pr-ok', () => {
+  for (const [indent, quote] of [
+    ['    ', ''],
+    ['  ', '"'],
+    ['  ', "'"],
+  ] as const) {
+    const job = (id: string) =>
+      [`${indent}${quote}${id}${quote}:`, `${indent}    runs-on: ubuntu-latest`, `${indent}    steps:`, `${indent}      - run: npm run ci:${id}`].join('\n');
+    const workflow = ['jobs:', job('pr-ok'), job('pr-extra'), ''].join('\n');
+    const findings = checkParity(REPO_ROOT, workflow);
+    assert.equal(findings.length, 1, workflow);
+    assert.match(findings[0]!, /pr-extra/);
+    assert.doesNotMatch(findings[0]!, /pr-ok/);
+    assert.match(findings[0]!, /add|write|change|use |fix/i);
+  }
+});
+
 test('REQ-DLV-014 a pr.yml job whose args differ from PREFLIGHT_JOBS is one finding naming the job', () => {
   const original = prYml();
   const changed = original.replace(
