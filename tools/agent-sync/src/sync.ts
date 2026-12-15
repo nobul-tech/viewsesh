@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateGateModes } from '../../agent-gates/src/review.ts';
 import { isMacosMetadata } from '../../repo-check/src/macos-metadata.ts';
+import { CODEX_AGENTS, CODEX_HOOKS, checkCodexPaths, codexHooks, codexReviewer } from './codex.ts';
 import { buildHarnessMatrix, checkHarnessMatrixColumns, HARNESS_MATRIX_PATH } from './harness-matrix.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -1577,7 +1578,8 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
   // 7. Context profiles (REQ-HRN-250..254)
   validateAndGenerateProfiles(root, fullMode, parsedRules, indexedRfcs, expected, errors);
 
-  // 8. Subagents from agents/prompts/ (REQ-HRN-005, 015, 041, 271, 281, 283)
+  // 8. Subagents from agents/prompts/ (REQ-HRN-005, 015, 041, 271, 281, 283, REQ-HCD-010)
+  const codex = codexHooks(root, errors);
   for (const spec of SUBAGENTS) {
     const promptFull = absPath(root, spec.sourcePrompt);
     if (!fs.existsSync(promptFull)) {
@@ -1639,10 +1641,20 @@ function buildExpectedArtifacts(root: string, errors: string[]): { expected: Map
       `${generatedComment(spec.sourcePrompt, spec.claudeCursorReq)}\n\n` +
       body;
     expected.set(`.cursor/agents/${spec.name}.md`, Buffer.from(cursorAgent, 'utf8'));
+
+    if (codex !== undefined) {
+      const target = `${CODEX_AGENTS}/${spec.name}.toml`;
+      if (spec.profilePath !== undefined) reviewerSubagents.add(target);
+      expected.set(target, codexReviewer(spec.name, spec.sourcePrompt, desc, body));
+    }
   }
 
-  // 9. Antigravity hooks.json (REQ-HRN-286)
+  // 9. Hook bindings (REQ-HRN-286, REQ-HCD-011)
   expected.set('.agents/hooks.json', Buffer.from(generateAgyHooksJson(), 'utf8'));
+  if (codex !== undefined) {
+    expected.set(CODEX_HOOKS, codex);
+    checkCodexPaths(root, expected, errors, listFilesRecursive);
+  }
 
   const matrix = buildHarnessMatrix(root, errors);
   if (matrix !== undefined) expected.set(HARNESS_MATRIX_PATH, Buffer.from(matrix, 'utf8'));
@@ -1878,6 +1890,7 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
     };
   }
 
+  const generatedDirs = expected.has(CODEX_HOOKS) ? [...GENERATED_DIRS, CODEX_AGENTS] : GENERATED_DIRS;
   if (!options.check) {
     const written: string[] = [];
     const removed: string[] = [];
@@ -1892,14 +1905,14 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
       }
     }
 
-    for (const genDir of GENERATED_DIRS) {
+    for (const genDir of generatedDirs) {
       for (const rel of listFilesRecursive(root, genDir)) {
         if (!expected.has(rel)) {
           fs.rmSync(absPath(root, rel));
           removed.push(rel);
         }
       }
-      pruneEmptyDirs(root, genDir);
+      if (genDir !== CODEX_AGENTS) pruneEmptyDirs(root, genDir);
     }
 
     const alwaysLoaded = computeAlwaysLoadedStats(root, expected);
@@ -1922,7 +1935,7 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
     }
   }
 
-  for (const genDir of GENERATED_DIRS) {
+  for (const genDir of generatedDirs) {
     for (const rel of listFilesRecursive(root, genDir)) {
       if (!expected.has(rel)) {
         errors.push(`REQ-HRN-006 ${rel}: unmanaged file in generated directory has no source. Remove it or add its source and run npm run agents:sync.`);
@@ -1947,8 +1960,8 @@ export function runSync(root: string, options: SyncOptions): SyncResult {
 
 const USAGE = `Usage: node tools/agent-sync/src/sync.ts [--check] [--root <dir>] [--help]
 
-Generates and verifies Claude Code, Cursor and Antigravity harness artifacts
-from docs/design-principles.md and agents/ (RFC-0005).
+Generates and verifies Claude Code, Cursor, Antigravity and Codex harness
+artifacts from docs/design-principles.md and agents/ (RFC-0005, RFC-0023).
 
 Options:
   --check       Verify generated files, version entries, always-loaded budgets
