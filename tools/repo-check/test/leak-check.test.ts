@@ -520,17 +520,19 @@ test('REQ-BLD-217 check:leaks reports the path, Git failure and remedy in both m
 // Deny HOME in the CLI process even on Windows and as root, where chmod
 // cannot reliably prevent a read. Git still runs against the fixture.
 function assertRestrictedRead(s: Sandbox, mode: '--before' | '--after'): void {
+  // Windows TEMP can use a short path. Resolve .git from the same path we grant.
+  const cwd = fs.realpathSync.native(s.repo);
   const args = [
     '--permission',
     '--allow-child-process',
     '--allow-fs-read=' + REPO_ROOT,
-    '--allow-fs-read=' + fs.realpathSync.native(s.repo),
+    '--allow-fs-read=' + cwd,
     '--allow-fs-read=' + s.tmp,
     '--allow-fs-write=' + s.tmp,
     LEAK_CHECK,
     mode,
   ];
-  const r = spawnSync(process.execPath, args, { cwd: s.repo, env: s.env, encoding: 'utf8', timeout: 60_000 });
+  const r = spawnSync(process.execPath, args, { cwd, env: s.env, encoding: 'utf8', timeout: 60_000 });
   assert.ifError(r.error);
   assert.equal(r.status, 3, r.stderr);
   assert.ok(r.stderr.includes(mode) && r.stderr.includes(s.home), r.stderr);
