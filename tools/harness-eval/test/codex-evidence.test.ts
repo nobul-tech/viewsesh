@@ -320,3 +320,55 @@ test('REQ-HCD-019 two matching trials outside the approved behavioural selection
   }
   assert.deepEqual(credited, []);
 });
+
+test('REQ-HRN-310 harness:eval counts only valid trials for a selected case and harness', (t) => {
+  const { home, evaluate } = isolated(t);
+  const file = path.join(home, 'invalid.json');
+  const cases = path.join(home, 'cases');
+  fs.mkdirSync(cases);
+  const spec = {
+    id: 'fixture-case',
+    prompt: 'Fixture',
+    startingTreeGenerator: 'fixture',
+    graders: ['g'],
+    targets: [{ ruleId: 'HRN-1', shouldApply: true, adherenceTarget: 1 }],
+  };
+  fs.writeFileSync(path.join(cases, 'fixture.json'), JSON.stringify(spec));
+  const valid = {
+    harness: 'claude-code',
+    caseId: spec.id,
+    harnessVersion: '2.1.340',
+    model: 'haiku',
+    effort: 'medium',
+    commit: 'a'.repeat(64),
+    arm: 'head',
+    passed: true,
+    graderResults: { g: true },
+    turns: 1,
+    totalTokens: 12,
+    costUsd: 0.01,
+    costStatus: 'reported',
+    durationMs: 100,
+    deniedActions: [],
+  };
+  const args = ['--tier', '3', '--results-file', file, '--json', '--cases-dir', cases];
+  fs.writeFileSync(file, JSON.stringify({ trials: [valid] }));
+  const accepted = evaluate(...args);
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.equal(JSON.parse(accepted.stdout).summary.trials, 1);
+  for (const trial of [{ harness: 'claude-code' }, { ...valid, caseId: 'unregistered' }, { ...valid, harness: 'cursor' }, { ...valid, passed: 'true' }]) {
+    fs.writeFileSync(file, JSON.stringify({ trials: [trial] }));
+    const preview = evaluate(...args, '--dry-run');
+    assert.equal(preview.status, 0, preview.stderr);
+    assert.equal(JSON.parse(preview.stdout).dryRun, true);
+    const result = evaluate(...args);
+    assert.equal(result.status, 1, result.stderr);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.summary.trials, 0);
+    assert.deepEqual(report.trials, []);
+    incomplete(report.tiers[0], 3);
+    const diagnostic = JSON.stringify([report.tiers, report.findings]);
+    assert.match(diagnostic, /invalid|missing|malformed|unknown|unmatched|no matching|unrecognized|not selected|does not match/i);
+    assert.match(diagnostic, /trial|case|harness/i);
+  }
+});
