@@ -6,8 +6,8 @@
 - Supersedes:
 - Superseded by:
 
-Version history (entries without dates are from 2026-12-08, with design
-review by mission 7141-19 in v1.1 to v1.6):
+Versions (undated entries refer to 2026-12-08, with design review by
+mission 7141-19 for v1.1 through v1.6)
 
 - v1.20 (2026-12-15, mission 2882-53-rfc21, #173) clarifies the renderer
   directory in development builds under D65ce-056 and fixes Markdown table

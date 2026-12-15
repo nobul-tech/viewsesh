@@ -16,8 +16,8 @@ that states testable requirements before any code is written.
 
 ## RFC-0001: Architecture
 
-Status: Accepted (2026-12-10, D7141-158) | Version: unversioned | Size: 115223
-chars | Open questions: 6
+Status: Accepted (2026-12-10, D7141-158) | Version: v1.20 | Size: 115215 chars |
+Open questions: 6
 
 Requirements: REQ-CLI-001, 003 to 028; REQ-EXP-001 to 009, 011 to 025;
 REQ-SEC-001 to 049, 400 to 401; REQ-STO-001 to 009, 050 to 057; REQ-UI-001 to
