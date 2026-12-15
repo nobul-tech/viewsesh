@@ -9,16 +9,12 @@
 
 Versions:
 
-- v1.4 (2026-12-15, mission 2882-57, review after) recovers the
-  proposed v1.3 implementation from `45d0015`, checks the selected
-  revision and unifies fence handling. The earlier description of
-  shipping referred to that branch. This RFC remains Proposed.
-  Issues #295 to #298 record the original review findings.
-
 - v1.3 (2026-12-14, mission 65ce-12-2-pr-preflight, written by delegate
-  65ce-12-2-22-rfc-features): records the parser and pre-flight that
-  mission 65ce-12-2 shipped (D65ce-020), under mission 65ce-12's rulings C
-  and D; stays Proposed, and no requirement row changed. Design
+  65ce-12-2-22-rfc-features, revised 2026-12-15 by mission 2882-57)
+  records the parser and pre-flight recovered from `45d0015` under
+  D65ce-020 and mission 65ce-12's rulings C and D. The revision checks
+  the selected checkout and unifies fence handling (issues #295 to #298).
+  This RFC stays Proposed and keeps all requirement rows. Design
   "Pre-flight, parser and hook": the pre-flight's failure output (each
   failing job's own lines, each prefixed `[<job>]`, then one summary line);
   the pass line and its skipped `dependency-gate`; `--head` in the default
@@ -428,10 +424,12 @@ block with another `VERDICT:` form (such as `VERDICT: pass (round 2)`), a
 The check passes with at least one counted `pass` block and no counted
 block of another verdict (REQ-DLV-004).
 
-**Governed paths.** The one list (REQ-DLV-004, RFC-0015 REQ-PRC-026; other
-documents link here): any file under `rfcs/`, `agents/`, `.claude/`,
-`.cursor/` or `.agents/`; `docs/decisions.md`; `docs/design-principles.md`;
-and every file named `AGENTS.md` or `CLAUDE.md`. Compliance review of code
+**Governed paths.** Apply REQ-DLV-004 and RFC-0015 REQ-PRC-026 and
+REQ-PRC-120 to files under `rfcs/`, `agents/`, `.claude/`, `.cursor/`,
+`.agents/` and `.codex/`, plus `docs/decisions.md`,
+`docs/design-principles.md` and every file named `AGENTS.md` or
+`CLAUDE.md`. Include removals and moves out of `.codex/`.
+Compliance review of code
 that implements an RFC requirement stays a reviewer duty under RFC-0015
 REQ-PRC-009, which no CI check reads.
 
