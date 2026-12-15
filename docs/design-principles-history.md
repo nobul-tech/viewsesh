@@ -14,6 +14,9 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.50 (2026-12-15, mission 2882) clarifies P16 for D2882-024 through
+D2882-027. See history for v1.49.
+
 v1.49 (2026-12-15, mission 2882-6) updates P8, P11, P14 and P16 for
 D2882-002 to 013. The v1.48 entry moved to history.
 

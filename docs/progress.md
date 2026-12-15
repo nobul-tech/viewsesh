@@ -6,6 +6,10 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
 ## 2026-12-14 to 2026-12-15: session 01a2767a (Codex, 2882)
 
 - **Done:**
+  - Added a [shared reading design](../rfcs/0017-harness-engineering.md#reading-recovery)
+    and a [Codex reader](../rfcs/0023-harness-codex.md#loading-order).
+    In the local comparison a child and a compacted session each had to
+    acknowledge the material again.
   - [#323](https://github.com/nobul-tech/viewsesh/pull/323) (`b43aeb2`)
     recorded D2882-001 and carried Codex development support from v0.0
     into P16 and the generated rules.
@@ -42,6 +46,9 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     `f1a5bbd`. Both formatting and lint now use temporary homes to
     keep first-run Biome cache writes out of the user profile.
 - **Next:**
+  - [#334](https://github.com/nobul-tech/viewsesh/issues/334) (v0.0)
+    tracks fidelity across compaction. Check a model's next action after
+    recovery on each surface, including when native events are missing.
   - [#174](https://github.com/nobul-tech/viewsesh/issues/174) tracks the
     v0.0 source, quotation, research index and offline link checks.
     [#225](https://github.com/nobul-tech/viewsesh/issues/225) tracks the

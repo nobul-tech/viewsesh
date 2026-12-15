@@ -17,8 +17,8 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.50 (2026-12-15, mission 2882) clarifies P16 for D2882-024 through
-D2882-027. See history for v1.49.
+v1.51 (2026-12-15, mission 2882-100-reading-recovery) updates P16 for
+scoped reading and rules (D2882-030 to D2882-032). See history for v1.50.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -248,7 +248,12 @@ A principle changes only through a new decision that supersedes its source.
   first-class development harnesses (or name a generic harness). Add others
   when a maintainer uses them. Generate native artifacts from shared
   sources and verify their delivery and behaviour on each supported
-  surface. For Codex, qualify CLI and Desktop independently and record
+  surface. Compaction hooks restore an extensible list specifying what
+  to read from each source. Reopen missing selections before dependent
+  work (D2882-030). Rules are instructional guidance. Use guides and
+  hooks for new Codex work and preserve credential protection through
+  the transition away from command policies (D2882-031, D2882-032).
+  For Codex, qualify CLI and Desktop independently and record
   their limits. Carry over repository restrictions and use the approved
   sign-in and evaluation profile for model trials (D2882-024, D2882-025,
   D2882-026, D2882-027). Codex onboarding is the first demonstration of

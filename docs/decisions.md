@@ -9,6 +9,9 @@ task tracking in GitHub issues, and the repo's principles, which cite these
 rows, in [design-principles.md](design-principles.md) (D7141-050).
 **Audience**: Maintainers, contributors and coding agents.
 
+v1.59 (2026-12-15, mission 2882-100-reading-recovery) records
+D2882-030 through D2882-032 on reading scope and instructional rules.
+
 v1.58 (2026-12-15, mission 2882) records D2882-024 through 027.
 IDs 014 through 023 are reserved for prior session decisions.
 
@@ -451,3 +454,6 @@ decision, then its number in that session (D7141-051).
 | D2882-025 | Generate repository-managed native Codex outputs through `npm run agents:sync` from canonical sources, sharing compatible artifacts. Keep `AGENTS.md` canonical. Check drift and runtime delivery independently (D65ce-007, D65ce-008, D65ce-028). | 2026-12-15 | commander | session 2882, RCA and corrective action order section 3 "Codex-native repository artifacts follow the same canonical-source and generation architecture as the other supported harnesses." |
 | D2882-026 | Apply existing viewsesh restrictions where Codex supports them. Preserve credential controls and avoid new permission grants. Role-based changes require their own decision. | 2026-12-15 | commander | session 2882, RFI 2882-9 "apply exieting repo restrictions whre codex supports." |
 | D2882-027 | For Codex harness engineering, tests and evaluations use the existing ChatGPT sign-in and GPT-6.3 Astra Light without a session trial-count cap. Respect provider limits and stop affected trials on exhaustion. This replaces the medium effort of the earlier smoke trial for future tests. Keep API budgets and the synthetic fixture separate. | 2026-12-15 | commander | session 2882, RFI 2882-10 "yes, unlimited, us astra 6.3 light for testing.  these are decisioms for harness tesring/engineering/evals" |
+| D2882-030 | Compaction hooks carry an extensible required reading list. Specify what to read for each file, database query, pull request or session item. Include verbatim prompt turns when needed, along with questions, decisions, findings, tasks, objectives, missions and operational learning. Select the full item, tagged sections, lines or keys such as title, body and comments. For missing material, pause dependent work and restore the required selection. | 2026-12-15 | commander | Session 2882, 22:56 and 22:58 UTC, reading decision and scope amendment. The recovery action is the agent's interpretation, review after. |
+| D2882-031 | In viewsesh, rules mean instructional guidance for agents, as in Claude Code, Antigravity and Cursor. Use that meaning across harnesses. | 2026-12-15 | commander | Session 2882, 23:30 UTC, terminology decision and confirmation. |
+| D2882-032 | Retire the use of Codex command policies going forward. Preserve existing credential restrictions under D2882-026. Keep the previously shipped file unchanged pending a verified transition. | 2026-12-15 | commander | Session 2882, 23:30 UTC, command policy decision and confirmation. Transition sequencing is the agent's interpretation, review after. |
