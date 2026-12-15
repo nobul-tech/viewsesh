@@ -60,7 +60,9 @@ No user-scope aitools install is needed for generation or checks. Keep
 personal instructions, role preferences and login outside the repository.
 The project's delegation brief and session reporting conventions remain
 explicit responsibilities when the harness does not inherit them.
-Mandatory delegation hooks remain deferred.
+Mandatory delegation hooks remain deferred. The
+[role and capability study](../research/2882-52-capabilities-and-roles.md)
+proposes a separate pilot within existing authority.
 
 ### Scope across RFCs
 

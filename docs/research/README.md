@@ -113,6 +113,7 @@ counts the "adopt now" verdicts the verifier lowered.
 | [2882-41](2882-41-deployment.md) | 2882-41 | 2026-12-15 | Measured generated files and removed-file controls | Two CLI builds. | None | [Matrix](../engineering/harness-matrix.md) |
 | [2882-54](2882-54-behaviour.md) | 2882-54-live | 2026-12-15 | Signed-in guide and skill comparisons | Thirty CLI trials in fifteen pairs. | None | [Plan](../plans/216-codex-bootstrap.md) |
 | [2882-49](2882-49-codex-desktop.md) | 2882-49-desktop | 2026-12-15 | Desktop child context and CLI replication | Host and receiver checked separately. | None | [Matrix](../engineering/harness-matrix.md) |
+| [2882-52](2882-52-capabilities-and-roles.md) | 2882-52-access | 2026-12-15 | Advisory roles, test conditions and revocation | Exploratory. No permission changes. | None | [Bootstrap plan](../plans/216-codex-bootstrap.md) |
 
 ## Version history
 
