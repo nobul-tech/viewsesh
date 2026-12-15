@@ -1,13 +1,15 @@
 # Tool evaluations
 
-**Intent**: **Purpose**: Index the `/tool-eval` records of the tools and
-packages viewsesh depends on, so a pull request that adds a dependency can name
-its record (REQ-SEC-151) and the commander can see what awaits his Phase 2
-approval. **Scope**: One row per record in this directory: tool, pinned version,
-verdict, use, date and status. NOT the evaluations themselves (each
-`<tool>.md`). NOT the evaluation criteria (aitools
-`reference/tool-evaluation-criteria.md`). **Audience**: The commander,
-contributors and agents adding a dependency.
+This index covers the `/tool-eval` records of the tools and packages used
+to build viewsesh and the harnesses used to develop it. A pull
+request that adds a dependency can name its record (REQ-SEC-199), and the
+commander can see what awaits his Phase 2 approval. Contributors and agents
+can follow each link for the evidence behind the verdict and status.
+The records apply the criteria in aitools `reference/tool-evaluation-criteria.md`.
+
+v1.24 (2026-12-15), mission 2882-7-tool-eval, adds the Codex development
+harness, updates the dependency gate reference and aligns table separators
+with the Markdown lint rule.
 
 v1.23 (2026-12-12), independent doc review 39bc-5-docrev-toolevals: the
 GitHub Actions row records `setup-node` giving way in pull request #47
@@ -83,16 +85,22 @@ verdict, use in viewsesh, sourced facts, hard blocks and yellow flags,
 install methods per platform and for GitHub-hosted CI, the recommended
 method, the Phase 2 test command, a Platforms section naming the evidence
 on macOS, Windows and Linux (RFC-0008 REQ-BLD-081) and the alternatives.
-"Pinned" is the version a PR should add: the newest one that REQ-SEC-151's
+For a dependency, "Pinned" gives the newest version that REQ-SEC-199's
 30-day minimum allowed on the record's date, unless the record gives a
 reason for another. A tool is approved only when the commander says so at
 its Phase 2 gate (aitools tool-lifecycle rule); its status says whether its
 Phase 2 test has run and how it went.
 
+## Development harnesses
+
+| Tool | Pinned | Verdict | Use | Date | Status |
+| ---- | ------ | ------- | --- | ---- | ------ |
+| [Codex](codex.md) | none | recommend with disclosure | Desktop and CLI for development from v0.0 (D2882-001) | 2026-12-15 | Phase 2 partial on macOS arm64 with the bundled CLI 0.178.0-alpha.5. Windows, Linux and standalone CLI 0.177.4 untested. Engineering RFC pending under [#216](https://github.com/nobul-tech/viewsesh/issues/216). |
+
 ## Leak guards and first CI
 
 | Tool | Pinned | Verdict | Use | Date | Status |
-|------|--------|---------|-----|------|--------|
+| ---- | ------ | ------- | --- | ---- | ------ |
 | [gitleaks](gitleaks.md) | 8.30.1 | recommend with disclosure | Secret scan in CI and the first-push leak check (D7141-010, REQ-SEC-154) | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 (session commander 7141) |
 | [secretlint](secretlint.md) | 13.1.0, preset 13.1.0 | recommend with disclosure | Pre-commit secret scan (REQ-SEC-154) | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 (7141-40) |
 | [lefthook](lefthook.md) | 2.2.1 | recommend with disclosure | Git hooks (REQ-HRN-017) | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 (7141-40) |
@@ -109,7 +117,7 @@ Phase 2 test has run and how it went.
 ## Releases and exports
 
 | Tool | Pinned | Verdict | Use | Date | Status |
-|------|--------|---------|-----|------|--------|
+| ---- | ------ | ------- | --- | ---- | ------ |
 | [npm sbom](npm-sbom.md) | npm 12.2.2 | recommend with disclosure | Release SBOM (REQ-SEC-153) | 2026-12-09 | approved (D7141-063); Phase 2 passed 2026-12-09 with npm 11.16.0 (7141-40); 12.2.2 untested |
 | [pdfjs-dist](pdfjs-dist.md) | 6.5.438 | recommend with disclosure | PDF text extraction for `verify`, v0.2 (RFC-0006: REQ-EXP-108, REQ-SEC-200) | 2026-12-09 | approved (D7141-063); Phase 2 passed with `@napi-rs/canvas` 1.2.1 (7141-40); 1.1.0 untested |
 | [Attestation Action](attest-action.md) | `actions/attest` v4.2.2 (SHA-pinned) | approve only by explicit exception (advisories in bundled npm packages) | `release.yml`: SLSA provenance and SBOM attestations (REQ-SEC-153) | 2026-12-09 | approved by explicit exception (D7141-119, RFI 7141-98); Phase 2 passed 2026-12-09 on `ubuntu-24.04` (D7141-120, RFI 7141-99: run 48400269212, transparency-log entry 4316975267), verified again on macOS arm64 with `gh` 2.106.0 (305f-7-records-v2); verification not run on Windows |
@@ -121,7 +129,7 @@ Records by mission 7141-31-stack-eval; axe-core's by 305f-5-axe-core;
 `@types/node`'s by 305f-12-types-node.
 
 | Tool | Pinned | Verdict | Use | Date | Status |
-|------|--------|---------|-----|------|--------|
+| ---- | ------ | ------- | --- | ---- | ------ |
 | [Electron](electron.md) | 45.6.2 (security-release exception, D7141-070) | recommend | Desktop shell; `node:sqlite` (RFC-0001, REQ-STO-005) | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 (7141-40) |
 | [@electron/fuses](electron-fuses.md) | 2.1.3 | recommend with disclosure | Release fuses and the packaging test (REQ-SEC-014) | 2026-12-09 | approved (D7141-069); Phase 2 passed 2026-12-09 (7141-40) |
 | [@electron/asar](electron-asar.md) | none direct (4.3.1 eligible) | not recommended as a direct dependency | Comes in through the packager | 2026-12-09 | not named in D7141-069; comes in through Electron Forge |

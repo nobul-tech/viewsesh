@@ -5,7 +5,7 @@ import { test } from 'node:test';
 test('REQ-HRN-001 root guide includes the required sections, principles import and reading instructions', () => {
   const guide = readFileSync(new URL('../../../AGENTS.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
   const lines = guide.replace(/\n$/, '').split('\n');
-  assert.ok(lines.length <= 150, `AGENTS.md has ${lines.length} lines, limit 150`);
+  assert.ok(lines.length <= 150, `AGENTS.md has ${lines.length} lines. Shorten it to 150 or fewer and rerun this test.`);
   assert.ok(lines.includes('@docs/design-principles.md'), 'Restore the principles import in AGENTS.md');
   for (const heading of ['Process for every task', 'Commands', 'Hard rules']) {
     assert.ok(lines.includes(`## ${heading}`), `Restore the "${heading}" section in AGENTS.md`);

@@ -17,6 +17,8 @@ selection detail in research (`docs/research/`). **Audience**: Maintainers,
 contributors and coding agents reading background context on this
 repository's practices.
 
+v1.22 (2026-12-15, session 2882) adds monthly API planning guidance to K.
+
 v1.21 (2026-12-14, mission 65ce-29-environment-proof-tag): section A's
 requirements row names `[environment]` beside the proof tag and links
 RFC-0000's "Proof tags" (RFC-0000 v1.1; D65ce-039, recorded by mission
@@ -175,7 +177,7 @@ status, is a candidate until it passes tool evaluation.
 ### B. Context engineering
 
 | Practice | What we do | Enforced by | Status |
-|----------|-----------|-------------|--------|
+| ---------- | ----------- | ------------- | -------- |
 | `AGENTS.md` as the canonical agent guide | At most 150 lines, with the design-principles import and the sections "Process for every task", "Commands" and "Hard rules" (REQ-HRN-001), holding only what an agent would miss by reading the rest of the repository: commands, non-standard rules, hard rules, definition of done. Changes only by PR with a reason. `CLAUDE.md` imports it and adds Claude Code specifics only (REQ-HRN-003); every other vendor file holds a pointer at most | review; guide tests (F-HRN-001); `lint:md` | adopt |
 | Nested guides | Each working directory in [RFC-0005](../../rfcs/0005-agent-harness.md#layout) has its own guide pair: `AGENTS.md` (at most 40 lines) and an importing `CLAUDE.md` (REQ-HRN-002) | guide tests (F-HRN-001) | adopt |
 | Progressive disclosure | Guides point to `docs/` and RFCs instead of inlining them | review | adopt |
@@ -200,7 +202,7 @@ Agents lose memory between sessions and machines. The repo carries the state.
 ### D. Test strategy: tests are the oracle
 
 | Layer | What it proves | Tooling | Status |
-|-------|----------------|---------|--------|
+| ------- | ---------------- | --------- | -------- |
 | Unit | Functions behave per requirement | Vitest | adopt; Vitest approved (D7141-069) |
 | Property-based | Parser and dedup invariants hold for generated inputs (idempotent ingest, order independence, dedup keeps every distinct record); each property test names its requirement | fast-check | eval |
 | Fuzz | Parsers return records or parse errors on malformed input (truncated lines, invalid UTF-8, huge lines, deep nesting), and each fuzz case ends inside the CI time box | fast-check generators, time-boxed in CI | eval |
@@ -246,7 +248,7 @@ Test integrity rules for agents:
 ### E. Fast, deterministic feedback loops
 
 | Practice | What we do | Enforced by | Status |
-|----------|-----------|-------------|--------|
+| ---------- | ----------- | ------------- | -------- |
 | One check command | `npm run check` finishes in under 60 s; `npm run check:full` adds `npm test` and E2E ([commands](../../AGENTS.md#commands)) | package scripts | adopt |
 | Same checks everywhere | Local hooks, agent hooks and CI call the same scripts, and CI keeps all its logic in those scripts | CI config review | adopt |
 | Agent hooks | Corpus guard, format on edit and session context, which also flags stale dependencies (D717a-019); the check-on-stop hook is removed (D717a-018). One TypeScript implementation each, tested like product code (D7141-020). A convenience layer; git hooks and CI are the guarantee ([RFC-0005](../../rfcs/0005-agent-harness.md#hooks)) | `.claude/settings.json`, `.cursor/hooks.json`, `.agents/hooks.json` | adopt |
@@ -259,7 +261,7 @@ Test integrity rules for agents:
 ### F. Reproducible environments
 
 | Practice | What we do | Enforced by | Status |
-|----------|-----------|-------------|--------|
+| ---------- | ----------- | ------------- | -------- |
 | Pinned toolchain | `.node-version` and `packageManager` in `package.json`; `.python-version` for the test oracles; lockfile committed; `npm ci`. Pins stay exact, and an automated pull request moves each to the newest release the day it meets REQ-SEC-151's 30-day age, or at once for a security release (D7141-070); agents merge it (D7141-094) | CI; Dependabot for npm and Actions; the `pin-bump` job for the other pins (REQ-BLD-094) | adopt |
 | Languages | Product, CLI, app and repository code is TypeScript; independent test oracles are Python 3 with the standard library only, under `<workspace>/test/oracles/`; the only other code is the bootstrap twins, JavaScript files a tool requires (on the language check's allow-list) and the one-line packaged launchers (D7141-058, D7141-083) | a check fails on code in another language (REQ-BLD-076) and on a Python import outside the standard library (REQ-BLD-077); CI runs every oracle with `-I` under the `.python-version` release on all three OSes (REQ-BLD-078) | adopt |
 | Per-worktree app state | In development and test the app keeps its store and logs under `VIEWSESH_DATA_DIR` (default `<worktree>/.viewsesh-dev/`), separate from the default app-data directory; one JSON-lines log per run; a `--smoke` launch mode for the bootstrap smoke test | `app.setPath('userData', ...)` in dev and test builds; E2E | adopt |
@@ -269,7 +271,7 @@ Test integrity rules for agents:
 ### G. Parallel agents and risk
 
 | Practice | What we do | Enforced by | Status |
-|----------|-----------|-------------|--------|
+| ---------- | ----------- | ------------- | -------- |
 | Worktree per agent | Each agent works only in its own git worktree and branch; the main checkout stays as the maintainer left it | agent guide | adopt |
 | File ownership | Each file is edited by at most one parallel task at a time; shared interfaces get one contract text in both tasks | task planning | adopt |
 | Risk tiers | Tier 3: hashing, manifest, dedup, parsers, Electron security, leak guards. Tier 2: the rest of the product and the docs site. Tier 1: typos and grouped dependency updates with green CI. Review depth follows the tier | path list in `agents/risk-tiers.json` ([RFC-0015](../../rfcs/0015-agentic-development.md) REQ-PRC-006; RFC-0008 REQ-BLD-070); code reviewer | adopt |
@@ -279,7 +281,7 @@ Test integrity rules for agents:
 ### H. Review
 
 | Practice | What we do | Enforced by | Status |
-|----------|-----------|-------------|--------|
+| ---------- | ----------- | ------------- | -------- |
 | Review rules | `AGENTS.md` (root and `packages/core`) lists the invariants, each with its safe path: transcript text renders only as text or as the allow-listed elements the one content renderer builds ([RFC-0001](../../rfcs/0001-architecture.md) REQ-UI-007, 057); hashes are computed over the original source bytes; ingest only reads a source; dedup keeps every record whose bytes differ and every location that held a copy; timestamps keep the original text beside the parsed instant; the product's one network access is the update process fetching its own updates (D7141-061); fixtures are synthetic. PRs touching acquisition, hashing, time, dedup or export are also checked against `docs/methodology.md` | code reviewer, one pass per rule on PRs touching the paths it governs | adopt |
 | Code reviewer | Saved prompt `agents/prompts/code-reviewer.md`, generated as a subagent that leaves the working tree, index and refs unchanged (REQ-HRN-041, 045). It starts a fresh session with the diff, the requirement IDs and the review rules, reads test diffs first, reports pass or fail per rule and per requirement, or `followed` for a requirement whose test arrives with the scaffolding, and skips style. Only the independent verdict counts; the author's self-critique stays out of the review. Verdict posted as a PR comment | `npm run agents:sync`; merge gate (D7141-016) | adopt |
 | Doc review | Every changed `.md` file is reviewed with [`agents/prompts/doc-reviewer.md`](../../agents/prompts/doc-reviewer.md); verdicts go in the PR body | CI PR-body check (REQ-HRN-016) | adopt |
@@ -292,7 +294,7 @@ Test integrity rules for agents:
 ### I. Security: the product and the agents that build it
 
 | Practice | What we do | Enforced by | Status |
-|----------|-----------|-------------|--------|
+| ---------- | ----------- | ------------- | -------- |
 | Threat model | An RFC models transcripts as hostile input to the product: script injection into the renderer (and from there to the host), size and decompression bombs, path traversal, query injection in search, terminal escapes, invisible or bidirectional Unicode (Trojan Source), which the viewer makes visible. It also models the agents that build viewsesh: transcripts can carry prompt injection, and an agent session holds private data, reaches the network and can push to a public repository. Each threat gets a `REQ-SEC-*` requirement and a failing test before its defence | [RFC-0004](../../rfcs/0004-threat-model.md) | adopt (RFC-0004, Accepted, D7141-161) |
 | Corpus handling | Agents read real corpus records under the terms of [D7141-029](../decisions.md); corpus-tier output is aggregate and content-free | corpus guard; corpus-tier output format; review | adopt |
 | Credential deny rules | Checked-in agent settings deny reads of SSH keys, cloud credentials and `.env` files (D7141-064, D40ff-001, D717a-003, REQ-SEC-164; [what they deny and miss](credential-deny-rules.md)) | `.claude/settings.json` `permissions.deny`; `.cursor/cli.json`; `.cursorignore`; `.agents/hooks.json` (`credential-guard`) | adopt |
@@ -306,7 +308,7 @@ Test integrity rules for agents:
 ### J. Provenance of the work
 
 | Practice | What we do | Enforced by | Status |
-|----------|-----------|-------------|--------|
+| ---------- | ----------- | ------------- | -------- |
 | Agent attestation | Agent commits use the project identity (D7141-022) and carry a standard attestation of harness, model, settings such as effort when known, environment and OS, plus `Agent-Session` (D7141-031, D7141-033). Only people add `Signed-off-by`; agents' commits carry the attestation in its place. A squash commit of a pull request with any agent commit is by the address the commander chose for the merging account (D7141-104), in place of the project identity: its attestations record the agents, and it keeps the sign-offs of the people whose commits it squashed ([RFC-0007, "Squash merges"](../../rfcs/0007-agent-attestation.md#squash-merges), REQ-HRN-101) | trailers written by agents until the `commit-msg` hook exists ([RFC-0007](../../rfcs/0007-agent-attestation.md) REQ-HRN-018); the `trailers` CI job on `main` (REQ-HRN-101) | adopt (trailers); plan (`commit-msg` hook, v0.1) |
 | Conventional Commits | Commit messages and pull request titles follow Conventional Commits | the `pr-title` job for titles (RFC-0008 REQ-BLD-052); review for commits | adopt |
 | AI contribution policy | `CONTRIBUTING.md` asks outside contributors to disclose the tool and extent of AI help, keep a human responsible, and send AI-assisted PRs only against accepted issues | PR template; review | adopt |
@@ -316,8 +318,22 @@ Test integrity rules for agents:
 
 ### K. Process health
 
+Monthly API planning guidance as of 2026-12-15
+([D2882-004 and D2882-005](../decisions.md)):
+
+| Provider | Approximate monthly spend to plan for |
+| -------- | ------------------------------------- |
+| Anthropic | US$200 |
+| OpenAI | US$500 |
+
+Use this table for estimates. Provider settings and available funds govern
+actual spending. Revise the figures and date here when plans change.
+Keep per-run controls separate. If a provider reports exhausted funds,
+stop affected calls, report the work left outstanding and continue
+independent work (D2882-012).
+
 | Practice | What we do | Status |
-|----------|-----------|--------|
+| ---------- | ----------- | -------- |
 | Flaky test quarantine | A flaky test is quarantined with an issue within one day, in place of being retried silently | adopt |
 | Mistake to rule | The second time agents make the same mistake, one line goes into the nearest `AGENTS.md` or the review rules; the third time it becomes a lint rule, structural test or hook. The PR cites the earlier occurrences. A rule the behavioural tier finds below its adherence target counts as a miss: within 14 days the session commander rewords it and compares the two wordings; at the second miss (the first below-target result after that comparison) it turns the rule into a check ([RFC-0014](../../rfcs/0014-harness-evaluation.md#actions) REQ-HRN-247) | adopt |
 | Feedback flywheel | Each session's report (after action review or progress entry) names the friction the agent hit and any harness change it proposes; at each release the maintainer reviews them and removes rules as well as adding them | adopt |
@@ -330,7 +346,7 @@ Test integrity rules for agents:
 Confirmed by research and scheduled; each starts when its trigger is met.
 
 | Practice | What we do | Trigger |
-|----------|-----------|---------|
+| ---------- | ----------- | --------- |
 | Evaluator agent | Agrees done criteria in the issue before code, then drives the Electron app on synthetic folders and fails work that misses a threshold; records before and after videos for UI fixes | after the E2E layer |
 | Agentic property hunts | Once per release an agent writes property tests for one module against its RFC and files candidate bugs for triage | after fast-check passes evaluation |
 | Debug protocol | Project skill: reproduce with a failing test, list hypotheses, add temporary structured logs, confirm one cause, fix, remove the logs; real-corpus failures get a synthetic reproduction first | first hard parser bug |

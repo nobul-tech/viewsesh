@@ -9,30 +9,9 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 [docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
 agents reading this repository.
 
-v1.29 (2026-12-13): row for 65ce-14 (mission
-65ce-14-dx-dev-environment-and-releases, written by its delegate
-65ce-14-4-write-note from delegates 65ce-14-1 to 65ce-14-3), cited by the
-proposed RFC-0021; a "Sources" bullet under "How to read a note" points to
-RFC-0021's proposed sources standard. 65ce-14-4-write-note checked every
-row's Cited by cell against mission 65ce-14's cited-by script and a search
-by note ID on `origin/main` at `41de637`, and added RFC-0008 and eleven
-tool-evaluation records to 7141-4; RFC-0005, RFC-0008, RFC-0010 and
-seventeen records to 7141-5; RFC-0014 to 7141-13 and 7141-14; RFC-0008,
-RFC-0013 and the Electron and Node records to 7141-32; RFC-0005's area
-rules, RFC-0011 and the search area rule to 7141-61; RFC-0008 to the 7141-65
-drop path; RFC-0002 to 7141-67 S8; agentic resources to 7141-71; RFC-0005 to
-7141-80; the credential deny rules to 40ff-1; RFC-0007, RFC-0008 and
-RFC-0014 to 717a-5 (no longer "none yet"); the decision log to 65ce-6; and
-named the answered RFIs in the 65ce-6, 65ce-7 and 65ce-9 rows. Earlier
-version entries moved, as written, to "Version history" at the end, where
-mission 65ce-14 also wrote v1.26, the entry mission 65ce-16 asked for, and
-renumbered 65ce-15's entry v1.27 and 65ce-22's v1.28 to follow merge order
-(#154, #156, #158); it credited c678-4-docrev-note, 65ce-14-6-docrev-note
-and 65ce-22-1-docrev-note among those who touched the notes, and added the
-design principles to the 65ce-9 row's Cited by cell. Doc review
-65ce-14-7-docrev-index added the RFCs, template and record note 65ce-14
-plans to its Cited by cell, named the 65ce-16 note's doc reviewer once in
-that row's Verification cell, and named the index's checks in "Sources".
+v1.30 (2026-12-15), session 2882, adds the Codex capability study and
+links its tool evaluation and recovery plan. The previous entry moved
+to [version history](#version-history).
 
 ## How to read a note
 
@@ -129,10 +108,36 @@ counts the "adopt now" verdicts the verifier lowered.
 | [65ce-15](65ce-15-progress-tracking.md) | 65ce-15-progress-tracking-research (delegates c678-1 to c678-3) | 2026-12-13 | How to track progress and to-dos (RFI 65ce-8-1, D65ce-026): where viewsesh keeps done work, next work, plans, handoffs and RFIs at `8a736cd` and what goes wrong; the state of the art (Anthropic, OpenAI, Cursor, Antigravity, spec-kit, Kiro); eight options weighed, among them Linear and Plane, GitHub issues, milestones and Projects, Beads, Backlog.md and git-bug; a recommendation (one queue of GitHub issues with a milestone per target version, T1 to T9), its split between whoever finds a to-do and the `maintainer` (regular maintenance items 16 to 19 for note 65ce-9) and RFIs 65ce-15-1 to 65ce-15-6 | no independent verifier; the author spot-checked five delegate claims in the browser and with `gh` and re-read the repository facts at `8a736cd`; doc-reviewed by c678-4-docrev-note | none | none yet; planned for [RFC-0005][rfc5], [RFC-0008][rfc8], [RFC-0015][rfc15] and RFC-0016, pending RFIs 65ce-15-1 to 65ce-15-5 |
 | [65ce-16](65ce-16-shipped-broken-harness.md) | 65ce-16-rca-shipped-broken-harness | 2026-12-13 | Why four harness-evaluation defects that failed where they run (the LaunchAgent `PATH` without `/bin`, tests leaking fixture data into the real common git directory, the status writer dropping runs, the live runner that parses no stream) shipped with green test-first gates and passing reviews: timeline from sessions 717a and 65ce and seven PRs, #91 to #152, five whys, Swiss cheese layers, why each gate and reviewer passed, why D717a-007's install went unverified and why fake status went unnoticed; prevention E1 to E11 with barrier analysis and RFIs 65ce-16-1 to 65ce-16-6 | no independent verifier; the author re-read each cited PR, diff, commit, transcript step and log, and re-ran the checks in its section 9; doc-reviewed by 65ce-16-1-docrev-note, which re-checked fifteen cited facts and refined two | none | none yet; planned for RFC-0000 and the RFC template, [RFC-0008][rfc8], [RFC-0014][rfc14], [RFC-0015][rfc15] and RFC-0016's Definition of Done, pending RFIs 65ce-16-1 to 65ce-16-6 |
 | [65ce-22](65ce-22-attestation-leaks.md) | 65ce-22-attestation-leak-rca | 2026-12-13 | Where the seven unexplained files in the main checkout's `.git/agent-attestation/` came from (six manual `session-context` probes by agents, written into the common git directory every worktree shares, and one orphaned `check-on-stop` state file), their root causes (five whys, Swiss cheese layers), reproductions showing the probe leak still possible at `8a736cd` and the test leak closed, prevention proposals P1 to P5 with barrier analysis, the files' checked removal (RFI 65ce-14), and RFIs 65ce-22-1 and 65ce-22-2 | no independent verifier; the author matched each file's modification time to a transcript, reproduced the probe leak in a temporary repository and re-ran the agent-hooks and harness-eval tests in a throwaway clone; doc-reviewed | none | none yet; planned for [RFC-0005][rfc5] (reserved REQ-HRN-300 to 309), [RFC-0007][rfc7], [RFC-0015][rfc15] (reserved REQ-PRC-090 to 094) and RFC-0016, pending RFI 65ce-22-2 |
+| [2882-8](2882-8-codex-capabilities.md) | 2882-8-capability-research | 2026-12-15 | Codex CLI discovery, compaction and delegation with a synthetic provider, plus a Desktop message exchange | 2882-11 independently reproduced the nine CLI rows. | None | [Codex evaluation](../engineering/tool-evaluations/codex.md), [bootstrap plan](../plans/216-codex-bootstrap.md) |
 
 ## Version history
 
 Earlier entries, newest first, as written.
+
+v1.29 (2026-12-13): row for 65ce-14 (mission
+65ce-14-dx-dev-environment-and-releases, written by its delegate
+65ce-14-4-write-note from delegates 65ce-14-1 to 65ce-14-3), cited by the
+proposed RFC-0021; a "Sources" bullet under "How to read a note" points to
+RFC-0021's proposed sources standard. 65ce-14-4-write-note checked every
+row's Cited by cell against mission 65ce-14's cited-by script and a search
+by note ID on `origin/main` at `41de637`, and added RFC-0008 and eleven
+tool-evaluation records to 7141-4; RFC-0005, RFC-0008, RFC-0010 and
+seventeen records to 7141-5; RFC-0014 to 7141-13 and 7141-14; RFC-0008,
+RFC-0013 and the Electron and Node records to 7141-32; RFC-0005's area
+rules, RFC-0011 and the search area rule to 7141-61; RFC-0008 to the 7141-65
+drop path; RFC-0002 to 7141-67 S8; agentic resources to 7141-71; RFC-0005 to
+7141-80; the credential deny rules to 40ff-1; RFC-0007, RFC-0008 and
+RFC-0014 to 717a-5 (no longer "none yet"); the decision log to 65ce-6; and
+named the answered RFIs in the 65ce-6, 65ce-7 and 65ce-9 rows. Earlier
+version entries moved, as written, to "Version history" at the end, where
+mission 65ce-14 also wrote v1.26, the entry mission 65ce-16 asked for, and
+renumbered 65ce-15's entry v1.27 and 65ce-22's v1.28 to follow merge order
+(#154, #156, #158); it credited c678-4-docrev-note, 65ce-14-6-docrev-note
+and 65ce-22-1-docrev-note among those who touched the notes, and added the
+design principles to the 65ce-9 row's Cited by cell. Doc review
+65ce-14-7-docrev-index added the RFCs, template and record note 65ce-14
+plans to its Cited by cell, named the 65ce-16 note's doc reviewer once in
+that row's Verification cell, and named the index's checks in "Sources".
 
 v1.28 (2026-12-13): row for 65ce-22 (mission 65ce-22-attestation-leak-rca);
 doc review 65ce-22-2-docrev-index added the note's RFIs to the row's summary,

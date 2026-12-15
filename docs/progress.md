@@ -3,16 +3,32 @@
 Where work stands: each entry lists done, next and blocked. Entry order,
 format and when to add one: [docs/AGENTS.md](AGENTS.md).
 
-## 2026-12-14: session 01a2767a (Codex, 2882)
+## 2026-12-14 to 2026-12-15: session 01a2767a (Codex, 2882)
 
 - **Done:**
-  - Recorded [D2882-001](decisions.md) in the decision log and updated
-    [P16](design-principles.md#agents-and-documentation) to include Codex
-    among the supported development harnesses from v0.0.
+  - [#323](https://github.com/nobul-tech/viewsesh/pull/323) (`b43aeb2`)
+    recorded D2882-001 and carried Codex development support from v0.0
+    into P16 and the generated rules.
+  - Recorded [D2882-002 through D2882-013](decisions.md) and the
+    [current API planning figures](engineering/agentic-development.md#k-process-health).
+    Removed private repository names from the current log and plan.
+  - Compared Git isolation checks in a
+    [six-job experiment](https://github.com/nobul-tech/viewsesh/actions/runs/49424867966).
+    Combined observations flagged every seeded change and every external
+    write. The experiment branch stays separate from product code.
+  - Evaluated Codex, tested local discovery and reviewed the three
+    65ce-13 branches in an independent clone. The
+    [bootstrap plan](plans/216-codex-bootstrap.md) records the evidence.
 - **Next:**
   - [#216](https://github.com/nobul-tech/viewsesh/issues/216) (v0.0):
-    record the Codex tool evaluation and write its engineering RFC,
-    including the evaluation launch and coverage of shared requirements.
+    write the Codex engineering RFC from the evaluation and probe results.
+    Verify the launch and map the evidence for each artifact.
+  - [#201](https://github.com/nobul-tech/viewsesh/issues/201) (v0.1):
+    reconcile the shared harness template, individual RFCs and generated
+    matrix with the current decisions before the remaining design review.
+  - [#300](https://github.com/nobul-tech/viewsesh/issues/300): specify
+    and enforce Git state preservation in v0.0 under D2882-007. The
+    broader issue also tracks home-directory changes.
 - **Blocked:** None.
 
 ## 2026-12-13 to 2026-12-14: session 00401494 (session commander 65ce)
@@ -365,13 +381,8 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     the same Forge PR: live citations of the superseded
     `REQ-SEC-166` and `REQ-BLD-130` move to their successors, and the
     packaged app leaves out `.ts` files under `.vite/`.
-  - Five `.gitignore` PRs (`D65ce-036`) in other nobul-tech repositories
-    wait for the commander's review:
-    [nobul-ops#3](https://github.com/nobul-tech/nobul-ops/pull/3),
-    [nobulai-tools#1](https://github.com/nobul-tech/nobulai-tools/pull/1),
-    [axit-web#1](https://github.com/nobul-tech/axit-web/pull/1),
-    [aiauth#5](https://github.com/nobul-tech/aiauth/pull/5) and
-    [aitools-self-awareness#1](https://github.com/nobul-tech/aitools-self-awareness/pull/1).
+  - Five `.gitignore` PRs in other nobul-tech repositories awaited
+    the commander's review (D65ce-036, D2882-009).
 
 ## 2026-12-12 to 2026-12-13: session 27fe3bd6 (session commander 717a)
 

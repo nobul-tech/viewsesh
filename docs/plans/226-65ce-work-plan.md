@@ -4,9 +4,11 @@ One list of this session's decisions, delivered work, missions and open
 work, so no detail is lost across missions and sessions (D65ce-030).
 Decisions live in [decisions.md](../decisions.md); this plan points to them.
 It is [issue #226](https://github.com/nobul-tech/viewsesh/issues/226) and
-moves to `docs/plans/completed/` when that issue closes. The scope is locked
-to the missions in flight; new work and every bug found become issues
-(D65ce-072, D65ce-075).
+moves to `docs/plans/completed/` when that issue closes. The scope lock
+applied to session 65ce (D65ce-072, D65ce-075, D2882-011).
+
+v1.3 (2026-12-15), session 2882: clarify the scope lock, remove private
+names (D2882-009) and link the [Codex recovery plan](216-codex-bootstrap.md).
 
 v1.2 (2026-12-14), session 2882: move #216 to v0.0 under D2882-001.
 
@@ -63,6 +65,10 @@ to #199, #256 and #257.
 Details: the 65ce entry of [progress.md](../progress.md).
 
 ## Missions
+
+This table records the earlier session's working state. Its remaining
+missions stopped at handoff. For the 65ce-13 branches and their review
+status, see [the recovery record](216-codex-bootstrap.md).
 
 | Mission | Delivers | Decisions | State |
 | ------- | -------- | --------- | ----- |
@@ -300,10 +306,5 @@ metadata in fixtures and ingest: PRs #165 and #171) and 25 (mission
   evaluations can sign in (#151).
 - Create any Anthropic federation rule mission 65ce-12 names for the
   automated PR review (D65ce-024; #200).
-- Review the five `.gitignore` pull requests in other nobul-tech
-  repositories (D65ce-036):
-  [nobul-ops#3](https://github.com/nobul-tech/nobul-ops/pull/3),
-  [nobulai-tools#1](https://github.com/nobul-tech/nobulai-tools/pull/1),
-  [axit-web#1](https://github.com/nobul-tech/axit-web/pull/1),
-  [aiauth#5](https://github.com/nobul-tech/aiauth/pull/5) and
-  [aitools-self-awareness#1](https://github.com/nobul-tech/aitools-self-awareness/pull/1).
+- Review the five `.gitignore` PRs in other nobul-tech repositories
+  (D65ce-036, D2882-009).
