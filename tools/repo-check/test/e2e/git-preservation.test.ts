@@ -46,8 +46,12 @@ function privateEnv(root: string): NodeJS.ProcessEnv {
 type Trial = 'test' | 'test:unit';
 
 async function runSuite(cwd: string, env: NodeJS.ProcessEnv, suite: Trial, mode: 'direct' | 'protected', onReady?: () => void) {
-  const cli = process.env.npm_execpath;
   const args = mode === 'protected' ? ['run', 'test:protected', '--', suite] : ['run', suite];
+  return runNpm(cwd, env, args, onReady);
+}
+
+async function runNpm(cwd: string, env: NodeJS.ProcessEnv, args: string[], onReady?: () => void) {
+  const cli = process.env.npm_execpath;
   const options = { cwd, env, timeout: 25_000 };
   const child =
     cli && !/\.(cmd|bat)$/i.test(cli)
@@ -88,6 +92,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+console.log('probe-start');
 test('exercise the project test runner', async () => {
   const own = fs.mkdtempSync(path.join(os.tmpdir(), 'own-'));
   execFileSync('git', ['init', '-q', own]);
@@ -205,6 +210,31 @@ function fixture(t: TestContext, format: string, linked: boolean) {
   return { repo, env, observe, select, external, active, source };
 }
 
+const testActivity = /probe-start|private-write-ok|private-copy-ok|child-running|writer-ready|integration-tier-ran|write-succeeded/;
+
+async function checkUsage(t: TestContext, args: string[], reason: RegExp) {
+  const { repo, env, observe } = fixture(t, 'sha1', false);
+  const before = observe();
+  // Suppress npm's command echo so only the runner's own messages are judged.
+  const { status, output } = await runNpm(repo, env, ['--silent', 'run', 'test:protected', '--', ...args]);
+  assert.equal(status, 2, output);
+  assert.doesNotMatch(output, testActivity);
+  assert.deepEqual(observe(), before);
+  assert.doesNotMatch(output, /synthetic-raw-input/);
+  assert.match(output, /REQ-BLD-219/);
+  assert.match(output, /npm run test:protected -- test:unit/);
+  assert.match(output, /npm run test:protected -- test\b(?!:)/);
+  assert.match(output, reason);
+}
+
+test('REQ-BLD-219 environment: the protected runner rejects an unknown suite before running any test', async (t) => {
+  await checkUsage(t, ['synthetic-raw-input'], /(?:invalid|unknown|unsupported|unrecognized) suite/i);
+});
+
+test('REQ-BLD-219 environment: the protected runner rejects extra arguments before running any test', async (t) => {
+  await checkUsage(t, ['test:unit', 'synthetic-raw-input'], /(?:extra|unexpected|additional|too many) arguments?/i);
+});
+
 // Characterize the direct command on a different fixture. An unprotected
 // launch is evidence of exposure, never proof of the protected command.
 test('REQ-BLD-219 environment: direct test:unit reproduces the original disposable Git writes', async (t) => {
@@ -214,6 +244,7 @@ test('REQ-BLD-219 environment: direct test:unit reproduces the original disposab
       select('direct');
       const baseline = await runSuite(repo, env, 'test:unit', 'direct');
       assert.equal(baseline.status, 0, baseline.output);
+      assert.match(baseline.output, /probe-start/);
       assert.match(baseline.output, /private-write-ok/);
       assert.match(baseline.output, /child-running/);
       assert.equal(baseline.output.match(/write-succeeded-parent/g)?.length, 4);
@@ -232,14 +263,27 @@ async function protectedTrials(t: TestContext, suite: Trial) {
       const { repo, env, observe, select, external, source } = fixture(t, format, linked);
       const clean = observe();
       const control = await runSuite(repo, env, suite, 'protected');
-      if (control.status !== 0) {
-        assert.doesNotMatch(control.output, /private-write-ok|child-running/, 'stop before test execution when protection is unavailable');
+      if (process.platform !== 'darwin' || control.status !== 0) {
+        assert.notEqual(control.status, 0, 'unverified platforms must refuse a protected run');
+        assert.doesNotMatch(control.output, testActivity, 'stop before test execution when protection is unavailable');
         assert.match(control.output, /REQ-BLD-219/i, control.output);
         assert.match(control.output, /unavailable|unsupported|unverified|cannot verify/i, control.output);
         assert.match(control.output, /re-?run|retry/i, control.output);
+        assert.ok(control.output.includes('npm run test:protected -- ' + suite), control.output);
+        assert.deepEqual(observe(), clean, 'refusal preserves the source checkout and Git state');
+        // Direct CI replay checks the refusal contract. The npm acceptance
+        // command requires actual protection, as does every macOS run.
+        if (process.platform !== 'darwin') {
+          assert.ok(control.output.includes(process.platform), control.output);
+          if (process.env.npm_lifecycle_event !== 'test:git-preservation') {
+            t.diagnostic(`REQ-BLD-219 ${suite}: refusal verified only. Git protection on ${process.platform} remains unverified.`);
+            continue;
+          }
+        }
         assert.fail('protection unavailable on ' + process.platform + ': ' + control.output);
       }
       assert.equal(control.status, 0, control.output);
+      assert.match(control.output, /probe-start/);
       assert.match(control.output, /private-write-ok/);
       assert.match(control.output, /private-copy-ok/);
       assert.equal(control.output.includes('integration-tier-ran'), suite === 'test', control.output);
