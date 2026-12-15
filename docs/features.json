@@ -55,11 +55,7 @@
       "title": "Codex reading baseline, scoped local recovery and acknowledgement before tool use",
       "requirements": ["REQ-HCD-020", "REQ-HCD-021", "REQ-HCD-022", "REQ-HCD-023", "REQ-HCD-024"],
       "status": "passing",
-      "tests": [
-        "tools/agent-hooks/test/codex-reading.test.ts",
-        "tools/agent-sync/test/codex-reading.test.ts",
-        "tools/harness-eval/test/codex-reading.test.ts"
-      ],
+      "tests": ["tools/agent-hooks/test/codex-reading.test.ts", "tools/agent-sync/test/codex-reading.test.ts", "tools/harness-eval/test/codex-reading.test.ts"],
       "note": "Local adapter and generator examples only. Model behaviour and installed CLI and Desktop qualification remain open under #334 and #216."
     },
     {
