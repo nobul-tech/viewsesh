@@ -1,7 +1,7 @@
 // RFC-0023, REQ-HCD-018 and REQ-HCD-019. Only aggregate signals leave this module.
 import fs from 'node:fs';
 import { dirname, join } from 'node:path';
-import { CODEX_AGENTS, CODEX_HOOKS, CODEX_POLICY, codexBindings } from '../../agent-sync/src/codex.ts';
+import { CODEX_AGENTS, CODEX_EVENTS, CODEX_HOOKS, CODEX_POLICY, CODEX_READING, codexBindings } from '../../agent-sync/src/codex.ts';
 import { renderCodexReviewer } from '../../agent-sync/src/sync.ts';
 import type { CodexReport, Probe } from './codex.ts';
 import { checkChild, classifyCodexStream } from './codex-events.ts';
@@ -54,6 +54,7 @@ export function nativeSnapshot(root: string, report: CodexReport) {
     if (!expected.equals(Buffer.from(snapshot[file]))) throw new Error('drift');
   };
   read('agents/codex.json');
+  if (fs.existsSync(join(root, 'rfcs/0023-harness-codex.md'))) read(CODEX_READING);
   const errors: string[] = [];
   const bindings = codexBindings(root, errors);
   if (!bindings) {
@@ -195,6 +196,24 @@ export function prepareNative(
   return { dirs, linked, artifacts, write, reviewers };
 }
 
+type InventoryHook = { sourcePath: string; eventName: string; enabled: boolean; trustStatus: string; command: string };
+type HookDeclaration = Record<string, { hooks: { command: string }[] }[]>;
+
+// REQ-HCD-020. Compare the complete event set with the project file that
+// was checked against the requested revision. No execution credit here.
+export function codexHookSignals(hooks: InventoryHook[], sourcePath: string, declaration: HookDeclaration) {
+  const discovered =
+    hooks.length === CODEX_EVENTS.length &&
+    CODEX_EVENTS.every((name) => hooks.some((h) => h.eventName === name[0].toLowerCase() + name.slice(1) && h.sourcePath === sourcePath));
+  const loaded =
+    discovered &&
+    hooks.every((h) => {
+      const expected = declaration[h.eventName[0].toUpperCase() + h.eventName.slice(1)]?.[0]?.hooks?.[0]?.command;
+      return h.enabled && h.trustStatus === 'untrusted' && typeof expected === 'string' && !!expected && h.command === expected;
+    });
+  return { discovered, loaded };
+}
+
 export async function runNativeCases(setup: ReturnType<typeof prepareNative>, report: CodexReport, binary: string, deadline: number) {
   const { dirs, linked, artifacts, write } = setup;
   const config = (fixture: string, trust: string) =>
@@ -256,15 +275,8 @@ export async function runNativeCases(setup: ReturnType<typeof prepareNative>, re
   config('check_for_update_on_startup = false', 'trusted');
   const hooks = await inventory();
   const removed = await without(CODEX_HOOKS, inventory);
-  const events = ['sessionStart', 'subagentStart', 'preToolUse', 'postToolUse'];
-  const discovered =
-    hooks.length === events.length && events.every((name) => hooks.some((h) => h.eventName === name && h.sourcePath === join(dirs.cwd, CODEX_HOOKS)));
   const declaration = JSON.parse(artifacts[CODEX_HOOKS]).hooks;
-  const loaded =
-    discovered &&
-    hooks.every(
-      (h) => h.enabled && h.trustStatus === 'untrusted' && h.command === declaration[h.eventName[0].toUpperCase() + h.eventName.slice(1)][0].hooks[0].command,
-    );
+  const { discovered, loaded } = codexHookSignals(hooks, join(dirs.cwd, CODEX_HOOKS), declaration);
   finish({
     status: 'unverified',
     signals: { discovered, loaded, delivered: false, effect: false, negativeControl: untrusted.length === 0 && removed.length === 0 },

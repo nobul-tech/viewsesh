@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "root-guide",
+      "kind": "file",
+      "path": "AGENTS.md",
+      "scope": "full"
+    },
+    {
+      "id": "principles",
+      "kind": "file",
+      "path": "docs/design-principles.md",
+      "scope": "full"
+    },
+    {
+      "id": "rfc-process",
+      "kind": "file",
+      "path": "rfcs/0000-rfc-process.md",
+      "scope": "full"
+    },
+    {
+      "id": "decisions",
+      "kind": "file",
+      "path": "docs/decisions.md",
+      "scope": "full"
+    },
+    {
+      "id": "practice",
+      "kind": "file",
+      "path": "docs/engineering/agentic-development.md",
+      "scope": "full"
+    },
+    {
+      "id": "features",
+      "kind": "file",
+      "path": "docs/features.json",
+      "scope": {
+        "keys": ["features"]
+      }
+    },
+    {
+      "id": "progress",
+      "kind": "file",
+      "path": "docs/progress.md",
+      "scope": {
+        "lines": [1, 60]
+      }
+    },
+    {
+      "id": "rule-build",
+      "kind": "file",
+      "path": "agents/rules/build.md",
+      "scope": "full"
+    },
+    {
+      "id": "rule-harness",
+      "kind": "file",
+      "path": "agents/rules/harness.md",
+      "scope": "full"
+    },
+    {
+      "id": "rule-provenance",
+      "kind": "file",
+      "path": "agents/rules/provenance.md",
+      "scope": "full"
+    },
+    {
+      "id": "rule-rfcs",
+      "kind": "file",
+      "path": "agents/rules/rfcs.md",
+      "scope": "full"
+    },
+    {
+      "id": "rule-tests",
+      "kind": "file",
+      "path": "agents/rules/tests.md",
+      "scope": "full"
+    },
+    {
+      "id": "skill-pr-ship",
+      "kind": "file",
+      "path": "agents/skills/pr-ship/SKILL.md",
+      "scope": "full"
+    },
+    {
+      "id": "skill-tdd",
+      "kind": "file",
+      "path": "agents/skills/tdd/SKILL.md",
+      "scope": "full"
+    },
+    {
+      "id": "skill-verify",
+      "kind": "file",
+      "path": "agents/skills/verify/SKILL.md",
+      "scope": "full"
+    }
+  ]
+}
