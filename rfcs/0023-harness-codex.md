@@ -8,6 +8,9 @@
 
 Versions:
 
+- v1.3 (2026-12-15, mission 2882-100-reading-recovery) specifies scoped
+  reading, acknowledgement and recovery for #334 under D2882-030.
+
 - v1.1 (2026-12-15, mission 2882, review after) adds native delivery and
   separate CLI and Desktop qualification under D2882-024 and D2882-025.
 
@@ -42,6 +45,9 @@ defines proof. For 012 through 016 the subject is the local adapter
 given a wire event. Verify native hook invocation, delivery and effect
 on each installed surface under 018.
 
+F-HCD-020 covers 020 to 024 at the generator and local adapter boundary.
+Use 006, 018 and 019 for installed and behavioural proof on each surface.
+
 | ID | Requirement (EARS) |
 | --- | --- |
 | REQ-HCD-001 | When invoked with `--harness codex --dry-run --json`, each of `npm run harness:live` and `npm run harness:eval` shall report only the validated Codex registry entry with any explicit model override, keeping Codex out of default and `all` selections. [example] [environment] |
@@ -63,6 +69,11 @@ on each installed surface under 018.
 | REQ-HCD-017 | Codex provenance shall distinguish the parent session, child identity, supplied model and observed environment, reporting conflicting identity evidence before attestation. [example] [environment] |
 | REQ-HCD-018 | On explicit request `npm run harness:live` shall exercise repository-generated Codex artifacts in isolation and report discovery, loading, delivery, effect and negative controls separately by build and surface. [example] [environment] |
 | REQ-HCD-019 | The behavioural assessment shall pair artifact-present and artifact-absent trials with the same task and environment on each surface and withhold credit for synthetic responses, missing controls or absent trials. [example] [environment] |
+| REQ-HCD-020 | The Codex generator shall bind manual and automatic PreCompact and PostCompact events alongside session and child starts and preserve the repository reading baseline during local additions. [example] |
+| REQ-HCD-021 | The Codex reader shall present the ordered union of repository, inherited and local reading items in bounded batches according to each explicit selector, preserving verbatim text and treating snapshots as data. [example] |
+| REQ-HCD-022 | Until the caller acknowledges every batch in order for the current context, the Codex adapter shall deny guarded requests with a recovery command while preserving read-only recovery and existing restrictions. [example] |
+| REQ-HCD-023 | On a start, compact transition, new child, checkout, revision, list or source change, the Codex adapter shall require fresh acknowledgements for the affected context and retain inherited reading obligations. [example] |
+| REQ-HCD-024 | If a reading item, selector or receipt is missing, unsafe, ambiguous, stale or unsupported, then the Codex reader shall withhold completion, identify the failing item or step and give a repair action without exposing private inputs. [example] |
 
 ## Design
 
@@ -94,6 +105,41 @@ when choosing files. At `388d046`, root `AGENTS.md` and the explicitly
 read principles total 27,981 characters against the 36,000 reference
 budget in [RFC-0005](0005-agent-harness.md) REQ-HRN-289. Apply its
 over-budget actions separately from the CLI's 32,768 project byte limit.
+
+#### Required reading
+
+Apply the [shared recovery design](0017-harness-engineering.md#reading-recovery).
+Keep `agents/codex-reading.json` as the repository baseline alongside
+`agents/codex.json`. Add local requirements under the ignored path
+`.scratch/session-<id>/reading.json`. Each list has `version: 1` and
+ordered `items`. Give each item a unique `id`, a `kind` (`file`, `pr`,
+`query`, `session` or `prompt`), an approved relative `path` and a
+`scope`. Use `full`, one-based inclusive `{"lines":[2,4]}`, a unique
+Markdown `{"section":"Heading"}` including its subsections, or ordered
+JSON `{"keys":["title","comments.0.body"]}` with zero-based indices.
+Supply the source byte digest as `sha256` for local snapshots. Keep
+transcripts outside the reader. Stage only the selected prompt turns,
+bounded query results or approved external copies under the session.
+
+At the checkout root, run `node tools/agent-hooks/src/codex.ts read`
+in the active `CODEX_THREAD_ID`. Read the entire `text` in each JSON
+response, then repeat with its trailing `token` as the single extra
+argument. Stop on `complete: true`. Keep tokens out of summaries and
+handoffs. After a truncated response, request the outstanding text again
+without a token. Treat a refreshed list or changed input as a fresh read.
+Repair invalid or missing material at its source and restart. Preserve the
+previous obligations on extension. A child receives the parent's list and
+its own progress. Bind progress to this checkout, revision, identity,
+context generation and source bytes. Replace state atomically.
+
+Use both compact events to retire progress and `SessionStart` with
+`source: compact` to restore the reading instructions. Repeat on startup,
+resume, clear, fork and child launch. While incomplete, gate patch writes,
+unclassified shell commands, external tool mutations and publication in
+`PreToolUse`. Permit the reader and narrowly classified inspections after
+the existing checks. On a missing event or an unobservable operation,
+stop dependent work and perform the same recovery manually. A receipt
+shows acknowledgement only. Verify the next action separately.
 
 ### Sign-in
 
@@ -329,6 +375,7 @@ isolation, identify affected paths locally, fix the test and rerun
 | 017 | Compare event, thread, child and attestation fields in disposable commits. Reject missing required identity and flag conflicting declarations. |
 | 018 | Compare generated and removed artifacts in clean trusted and untrusted fixtures, including linked checkout and recovery after compaction. |
 | 019 | Compare paired trials with unique answers on CLI and Desktop. Withhold credit on missing, mixed or empty trials. |
+| 020 to 024 | Check the generated events and baseline. Drive the adapter with isolated events and the reader with synthetic snapshots. Compare complete and incomplete reads, replay, stale inputs, missing selectors, compact restarts, children and guarded tool effects. |
 
 For D2882-013, hold objectives, constraints, prior findings, attribution
 and completion evidence fixed. Swap author labels, including the
