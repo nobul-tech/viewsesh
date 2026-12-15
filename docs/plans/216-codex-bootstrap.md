@@ -7,6 +7,75 @@ Codex has development support under [D2882-001](../decisions.md). Its
 offline CLI probe and identifies the remaining live evidence. The
 transcript adapter has a separate v0.1 target under D7141-053.
 
+v1.2 (2026-12-15, session 2882) records decision propagation, native
+delivery and acceptance after the [RCA](../research/2882-38-codex-rca.md).
+
+## Native delivery and qualification
+
+[#216](https://github.com/nobul-tech/viewsesh/issues/216) tracks v0.0
+qualification for both surfaces. It now includes the native work missing
+from the first plan. The shared template reached main in
+[#326](https://github.com/nobul-tech/viewsesh/pull/326). The remaining
+[#201](https://github.com/nobul-tech/viewsesh/issues/201) migration can
+proceed separately. Preserve all earlier branches until verified transfer.
+
+| Decision and source | Propagation | Evidence and next action |
+| --- | --- | --- |
+| D2882-001 and 002, clarified by 024 | P16, RFC-0017 REQ-HEN-012, RFC-0023 REQ-HCD-010 to 019 and the [matrix](../engineering/harness-matrix.md) | Separate support policy, generated artifacts and operational evidence. Keep each unproved surface pending. |
+| D65ce-007, 008 and 028, D2882-025 | RFC-0005 REQ-HRN-283, shared skills, canonical prompts and profiles, Codex generator and command bindings | Remove each artifact in turn, check drift and repeat with the actual CLI. [Deployment evidence](../research/2882-41-deployment.md) records the effects and limits. |
+| D2882-026, RFI 2882-9 | RFC-0004 credential intent, RFC-0023 native policies, RFC-0015 REQ-PRC-120, tier 3 ownership and workflow triggers | Check ordinary and protected cases. Recheck the complete chain after any change to trust or permissions. |
+| D2882-027, RFI 2882-10 | Behavioural registry profile, REQ-HCD-019, RFC-0014 REQ-HRN-310 | Compare matched model trials. A synthetic response or an empty tier supplies no behavioural evidence. |
+| D2882-007, 008 and 013 | Disposable projects, evidence by requirement and neutral review | Compare author-swapped verdicts. Record gaps and their owners even when a scoped change passes. |
+
+The [signed-in comparisons](../research/2882-54-behaviour.md) used
+marked guides and skills. The case carrying a reviewer prompt through
+a skill does not qualify the native reviewer. Verify that separately.
+
+### Contributor setup
+
+1. Bootstrap the repository with its platform script. Use the evaluated
+   binary in the [tool record](../engineering/tool-evaluations/codex.md).
+   Check `codex --version`, `codex login status` for model trials and
+   `npm run agents:sync -- --check`. Repair drift in canonical sources.
+2. Review project trust, the generated declarations and the exact
+   handler in the active checkout. Compare the main and linked trees.
+   Review individual commands in the harness before trusting hooks.
+   Leave unfamiliar definitions inactive. Run checks manually and
+   record missing enforcement if the surface lacks review controls.
+3. Start a new session from the intended directory. Inspect the root and
+   applicable directory guides, design principles, area rules and role
+   profile. After compaction, check the last principle and reopen any
+   missing profile, active skill or required source. Give each child
+   its complete task, applicable requirements, evidence and return path.
+4. Run the explicit local probe below. For the additional installed
+   binary test, set `VIEWSESH_CODEX_NATIVE=1` for
+   `node --test tools/harness-eval/test/codex-evidence.test.ts` on the
+   supported Mac. Inspect each result including negative controls.
+   Check the emitted environment and commit before crediting a run.
+5. Generate provenance with `npm run attest -- codex-trailers` and the
+   declarations in RFC-0023. Verify the session, child and self-declared
+   fields and run `attest check-commit` on the actual commit.
+
+No user-scope aitools install is needed for generation or checks. Keep
+personal instructions, role preferences and login outside the repository.
+The project's delegation brief and session reporting conventions remain
+explicit responsibilities when the harness does not inherit them.
+Mandatory delegation hooks remain deferred. The
+[role and capability study](../research/2882-52-capabilities-and-roles.md)
+proposes a separate pilot within existing authority.
+
+### Scope across RFCs
+
+RFC-0000 governs new IDs and proof tags. The credentials and product
+boundary in RFC-0004, trailer format in RFC-0007, branch and CI process
+in RFC-0008 and proposed preflight in RFC-0016 remain applicable.
+The [baseline comparison](../engineering/harness-parity.md) evaluates
+the unmerged RFC-0018 to 0020 work without changing its ownership.
+Directory-specific instructions stay in their guides. Desktop harness
+evaluation entails no change to the desktop viewer.
+
+## Prior bootstrap
+
 v1.1 (2026-12-15, session 2882) records the first integration below.
 The recovery observations that follow describe the earlier branch tips.
 

@@ -14,6 +14,9 @@ fixtures/synthetic/** -text
 .claude/agents/** linguist-generated=true
 .claude/rules/** linguist-generated=true
 .claude/skills/** linguist-generated=true
+.codex/agents/*.toml linguist-generated=true
+.codex/hooks.json linguist-generated=true
+.codex/rules/viewsesh.rules linguist-generated=true
 .cursor/agents/** linguist-generated=true
 .cursor/rules/** linguist-generated=true
 REVIEW.md linguist-generated=true
