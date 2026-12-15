@@ -14,7 +14,7 @@ function isolated(t: TestContext) {
   const summary = path.join(home, 'summary.md');
   const env = { HOME: home, USERPROFILE: home, SystemRoot: process.env.SystemRoot, PATH: home, GITHUB_STEP_SUMMARY: summary };
   const evaluate = (...args: string[]) => spawnSync(process.execPath, [evaluator, ...args], { cwd: home, env, encoding: 'utf8', timeout: 15000 });
-  return { evaluate, summary };
+  return { evaluate, summary, home };
 }
 
 function incomplete(tier: { tier: number; passed: number; status: string; action?: string }, expected: number) {
@@ -55,6 +55,128 @@ test('REQ-HRN-310 combined CI reports expose missing evidence and count only det
     assert.match(output, /incomplete/i);
     assert.match(output, /live|tier 2/i);
     assert.match(output, /behavioural|tier 3/i);
+  }
+});
+
+const source = path.resolve(import.meta.dirname, '../../..');
+const live = path.resolve(import.meta.dirname, '../src/live.ts');
+const roleFiles = ['code-reviewer', 'doc-reviewer', 'compliance-verifier'].map((role) => '.codex/agents/' + role + '.toml');
+const activated = [...roleFiles, '.agents/skills/verify/SKILL.md'];
+const native = [...activated, '.codex/hooks.json', '.codex/rules/viewsesh.rules'];
+const success = { discovered: true, loaded: true, delivered: true, effect: true, negativeControl: true };
+
+type RoleObservations = {
+  role: string;
+  repoRoot: string;
+  advertised: boolean;
+  childDeveloper: string;
+  childUser: string;
+  parent: string;
+  childCompleted: boolean;
+  control?: { advertised: boolean; childDeveloper: string };
+};
+type Receipt = { status: string; signals: Record<string, boolean>; reason?: string; actions?: string[] };
+type Roles = { assessCodexRole?: (observations: RoleObservations) => Receipt };
+
+test('REQ-HCD-018 native receipt needs the role and profile in child instructions, handback and a distinct negative control', () => {
+  const assess = (codex as Roles).assessCodexRole;
+  assert.ok(assess, 'missing generated-role receipt assessment');
+  for (const file of roleFiles) {
+    const role = path.basename(file, '.toml');
+    const toml = fs.readFileSync(path.join(source, file), 'utf8');
+    const instructions: string = JSON.parse(toml.split('developer_instructions = ')[1].trim());
+    const observed = {
+      role,
+      repoRoot: source,
+      advertised: true,
+      childDeveloper: instructions,
+      childUser: '',
+      childCompleted: true,
+      parent: '',
+      control: { advertised: false, childDeveloper: '' },
+    };
+    assert.partialDeepStrictEqual(assess(observed), { status: 'pass', signals: success });
+    const profile = instructions.indexOf('## Context profile: ');
+    if (role !== 'compliance-verifier') assert.ok(profile > 0, file);
+    for (const change of [
+      { advertised: false },
+      { childCompleted: false },
+      { childDeveloper: '', parent: instructions },
+      { childDeveloper: '', childUser: instructions },
+      { control: undefined },
+      { control: { advertised: true, childDeveloper: '' } },
+      { control: { advertised: false, childDeveloper: instructions } },
+      ...(profile > 0 ? [{ childDeveloper: instructions.slice(0, profile) }, { childDeveloper: instructions.slice(profile) }] : []),
+    ]) {
+      const rejected = assess({ ...observed, ...change });
+      assert.equal(rejected.status, 'incomplete', file);
+      assert.match(rejected.reason ?? '', /\S/);
+      assert.ok(!JSON.stringify(rejected).includes(instructions.slice(0, 40)));
+    }
+  }
+});
+
+function nativeRun(root: string, home: string, launch: boolean) {
+  const env = {
+    HOME: home,
+    USERPROFILE: home,
+    SystemRoot: process.env.SystemRoot,
+    GIT_CONFIG_NOSYSTEM: '1',
+    PATH: launch ? process.env.PATH : home,
+  };
+  return spawnSync(process.execPath, [live, '--harness', 'codex', '--root', root, '--json'], {
+    env,
+    cwd: home,
+    encoding: 'utf8',
+    timeout: launch ? 130000 : 15000,
+  });
+}
+
+// Request the installed, fingerprinted CLI only for the local acceptance run.
+// CI and the default test command exercise the entry point with no binary on PATH.
+function installedProbe(home: string) {
+  const result = nativeRun(source, home, true);
+  assert.equal(result.status, 0, result.error?.message ?? result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.partialDeepStrictEqual(report, { evidence: 'synthetic', signInKind: 'none', spentUsd: 0 });
+  const [entry] = report.harnesses;
+  assert.equal(entry.harness, 'codex');
+  assert.equal(entry.harnessVersion, '0.178.0-alpha.5');
+  for (const file of native) {
+    const probe: Receipt = entry.probes.find((p: { id: string }) => p.id === 'native:' + file);
+    assert.ok(probe, file);
+    for (const key of Object.keys(success)) assert.equal(typeof probe.signals[key], 'boolean', file + ' ' + key);
+    if (activated.includes(file) || probe.status === 'pass') {
+      assert.partialDeepStrictEqual(probe, { status: 'pass', signals: success });
+    } else {
+      assert.equal(probe.status, 'unverified');
+      assert.ok(probe.actions?.some((action) => action.trim()));
+      assert.equal(probe.signals.effect, false);
+    }
+  }
+  assert.equal(entry.surface, 'cli');
+  assert.ok(!result.stdout.includes(home));
+}
+
+test('REQ-HCD-018 harness:live checks each deployed file by name before a local trial', (t) => {
+  const { home } = isolated(t);
+  if (process.env.VIEWSESH_CODEX_NATIVE === '1' && process.env.GITHUB_ACTIONS !== 'true') installedProbe(home);
+  const root = path.join(home, 'source');
+  for (const file of native) {
+    const target = path.join(root, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(path.join(source, file), target);
+  }
+  for (const file of native) {
+    const target = path.join(root, file);
+    fs.unlinkSync(target);
+    const result = nativeRun(root, home, false);
+    assert.equal(result.status, 1, result.error?.message ?? result.stderr);
+    const [finding] = JSON.parse(result.stdout).findings;
+    assert.ok(finding.message.includes(file), 'name the missing ' + file);
+    assert.match(finding.action, /agents:sync|restore/i);
+    assert.ok(!result.stderr.includes(home));
+    fs.copyFileSync(path.join(source, file), target);
   }
 });
 
