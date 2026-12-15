@@ -14,6 +14,7 @@ import {
   resolveModel,
   selectsCodex,
   tryJson,
+  validateModelOverride,
 } from './scheduled.ts';
 
 type NN = number | null;
@@ -222,8 +223,18 @@ export async function runEvalCli(argv: string[], deps?: EvalDeps): Promise<CliRe
     const [rt, rh, rtr, mod] = [s('tier') ?? 'all', s('harness') ?? 'claude-code', s('trials'), s('model')];
     const harnesses = normalizeHarnessFilter(rh);
     const trials = rtr ? Number.parseInt(rtr, 10) : 3;
-    if (!['1', '2', '3', 'all'].includes(rt)) throw new Error(`Invalid --tier "${rt}".`);
-    if ((rtr !== undefined && (!/^\d+$/.test(rtr) || trials < 1)) || (mod && !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(mod))) throw new Error('Bad option.');
+    validateModelOverride(mod);
+    if (!['1', '2', '3', 'all'].includes(rt)) throw new Error('Invalid --tier. Use 1, 2, 3, or all.');
+    if (selectsCodex(harnesses)) {
+      if (rt !== '2' && (!v['dry-run'] || s('tier') !== undefined)) {
+        const reason = rt === 'all' ? 'tier 1 and tier 3 are unavailable' : `tier ${rt} is unavailable`;
+        throw new Error(`Codex ${reason}. Use --tier 2 for the local synthetic probe.`);
+      }
+      for (const key of ['trials', 'compare', 'cases-dir', 'results-file']) {
+        if (s(key) !== undefined) throw new Error(`Unsupported --${key} for Codex tier 2. Omit this option for the local synthetic probe.`);
+      }
+    }
+    if (rtr !== undefined && (!/^\d+$/.test(rtr) || trials < 1)) throw new Error('Invalid --trials. Provide a positive integer.');
     const root = path.resolve(s('root') ?? path.resolve(import.meta.dirname, '..', '..', '..'));
     if (v['dry-run']) {
       const cfg = loadModelsConfig();
@@ -232,7 +243,6 @@ export async function runEvalCli(argv: string[], deps?: EvalDeps): Promise<CliRe
       return { exitCode: 0, stdout: `${stdout}\n`, stderr: '' };
     }
     if (selectsCodex(harnesses)) {
-      if (rt !== '2') throw new Error('Codex tier 3 is unavailable. Use --tier 2 for the local synthetic probe.');
       const args = ['--harness', 'codex', '--root', root, ...(mod === undefined ? [] : ['--model', mod])];
       return runLiveCli(v.json ? [...args, '--json'] : args);
     }

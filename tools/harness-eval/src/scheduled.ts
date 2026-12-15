@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { readCodexVersion } from './codex.ts';
+import type { LiveReport } from './live.ts';
 import type { HarnessRunSummary, IssuesClient, RunArtifact, StatusSnapshot } from './status.ts';
 import { checkOverdueHarnesses, createGhClient, formatRejected, runStatusIssues, syncStatusSnapshot } from './status.ts';
 
@@ -23,7 +24,7 @@ type EnvPaths = { repoRoot: string; commonGitDir: string; nodePath: string; npmC
 export type ModelsConfig = { schemaVersion: 1; harnesses: Record<RegisteredHarnessId, { model: string; reportsCostUsd: boolean; rationale: string }> };
 export type DueDecision = {
   due: boolean;
-  reasons: Array<'no-prior-run' | 'artifact-changed' | 'version-changed' | 'age-7d'>;
+  reasons: Array<'no-prior-run' | 'artifact-changed' | 'version-changed' | 'version-unverified' | 'age-7d'>;
   compareBase: SNull;
 };
 export type TierRunSpec = { harness: HarnessId; model: string; commit: string; compareBase: SNull };
@@ -90,11 +91,14 @@ export function finishCli(r: CliResult): void {
   process.exitCode = r.exitCode;
 }
 export function loadModelsConfig(filePath: string = DEFAULT_MODELS_PATH): ModelsConfig {
-  if (!fs.existsSync(filePath)) throw new Error(`Missing models.json at ${filePath}. Define schemaVersion 1 for ${SUPPORTED_HARNESSES.join(', ')}.`);
-  const raw = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Record<string, unknown>;
-  if (!raw || typeof raw !== 'object' || raw.schemaVersion !== 1 || !raw.harnesses || typeof raw.harnesses !== 'object')
-    throw new Error(`Invalid models.json at ${filePath}: expected schemaVersion 1 and harnesses map.`);
+  if (!fs.existsSync(filePath)) throw new Error(`Missing models.json. Restore schemaVersion 1 for ${SUPPORTED_HARNESSES.join(', ')}.`);
+  const raw = tryJson<Record<string, unknown>>(filePath);
+  if (!raw) throw new Error('Malformed or unreadable models.json. Provide a readable JSON registry.');
+  if (raw.schemaVersion !== 1 || !raw.harnesses || typeof raw.harnesses !== 'object' || Array.isArray(raw.harnesses))
+    throw new Error('Invalid models.json. Set schemaVersion to 1 and provide a harnesses map.');
   const src = raw.harnesses as Record<string, unknown>;
+  if (Object.keys(src).some((key) => !SUPPORTED_HARNESSES.some((h) => h === key)))
+    throw new Error(`Unsupported harness key in models.json. Use only ${SUPPORTED_HARNESSES.join(', ')}.`);
   const harnesses = {} as ModelsConfig['harnesses'];
   for (const h of SUPPORTED_HARNESSES) {
     const e = src[h] as Record<string, unknown> | undefined;
@@ -112,16 +116,22 @@ export function loadModelsConfig(filePath: string = DEFAULT_MODELS_PATH): Models
 type Selection = HarnessId[] | ['codex'];
 export function normalizeHarnessFilter(value?: string): Selection {
   const k = (value ?? 'all').trim().toLowerCase();
-  if (!k || k === 'all') return [...LIVE_HARNESSES];
+  if (k === 'all') return [...LIVE_HARNESSES];
   if (k === 'codex') return ['codex'];
   if (k === 'claude' || k === 'claude-code') return ['claude-code'];
   if (k === 'agy' || k === 'antigravity') return ['antigravity'];
   if (k === 'cursor') return ['cursor'];
-  throw new Error(`Invalid --harness "${value}". Use claude, claude-code, cursor, agy, antigravity, codex, or all.`);
+  throw new Error('Invalid --harness. Use claude, claude-code, cursor, agy, antigravity, codex, or all.');
 }
 export const selectsCodex = (selection: Selection): selection is ['codex'] => selection[0] === 'codex';
+export function validateModelOverride(override?: string): void {
+  if (override !== undefined && !MODEL_RE.test(override))
+    throw new Error(
+      'Invalid --model. Provide a model ID of 1 to 128 characters starting with a letter or digit and using letters, digits, dot, underscore, colon or hyphen.',
+    );
+}
 export function resolveModel(config: ModelsConfig, harness: RegisteredHarnessId, override?: string): { model: string; reportsCostUsd: boolean } {
-  if (override !== undefined && !MODEL_RE.test(override)) throw new Error(`Invalid --model "${override}". Provide a valid model identifier.`);
+  validateModelOverride(override);
   return { model: override ?? config.harnesses[harness].model, reportsCostUsd: config.harnesses[harness].reportsCostUsd };
 }
 export function parseAtTime(at: string): { hour: number; minute: number } {
@@ -263,33 +273,70 @@ export function buildPublishArtifact(o: Pub1 & { nodeVersionMismatch: SNull; get
   });
   return { schemaVersion: 1, writer: 'harness-scheduled', generatedAt: o.iso, runs, findings };
 }
-function runScheduledCodex(wt: string, model: string): TierOutcome {
+type CodexRun = Extract<ScheduledRun, { harness: 'codex' }>;
+
+// The report comes from a different checkout. Validate its identity, outcome
+// and accounting before letting it postpone the next local trial.
+function invalidCodexReport(report: LiveReport, spec: CodexRun, version: string): string | null {
+  if (report?.schemaVersion !== 1 || report.dryRun !== false || report.commit !== spec.commit) return 'run or commit mismatch';
+  if (report.evidence !== 'synthetic' || report.signInKind !== 'none' || report.spentUsd !== 0 || report.monthlySpentUsd !== 0)
+    return 'unexpected sign-in, cost or evidence';
+  if (!Array.isArray(report.findings) || report.findings.length || !Array.isArray(report.harnesses) || report.harnesses.length !== 1)
+    return 'unexpected findings or harness count';
+  const entry = report.harnesses[0];
+  if (entry?.harness !== 'codex' || entry.evidence !== 'synthetic' || entry.model !== spec.model || entry.harnessVersion !== version)
+    return 'harness, model or version mismatch';
+  if (
+    entry.usage !== null ||
+    entry.costUsd !== null ||
+    entry.reportsCostUsd !== false ||
+    entry.costUsdTotal !== null ||
+    entry.costUsdMean !== null ||
+    entry.totalTokensTotal !== 0 ||
+    entry.totalTokensMean !== 0
+  )
+    return 'unexpected usage or cost';
+  if (entry.ok !== true || entry.failed !== 0 || !Array.isArray(entry.probes) || !entry.probes.length) return 'incomplete trial';
+  const ids = new Set<string>();
+  let passed = 0;
+  for (const p of entry.probes) {
+    if (typeof p?.id !== 'string' || !p.id.trim() || ids.has(p.id) || p.kind !== 'synthetic' || p.costUsd !== null || p.totalTokens !== 0)
+      return 'invalid probe';
+    ids.add(p.id);
+    if (p.status === 'pass') passed++;
+    else if (p.status !== 'unverified') return 'incomplete probe';
+  }
+  return passed > 0 && passed === entry.passed && ids.size - passed === entry.skipped ? null : 'probe totals mismatch';
+}
+function runScheduledCodex(wt: string, spec: CodexRun, version: SNull): TierOutcome {
   // The synthetic tier is identical in both commands. Run it once, without parsing live metrics.
+  if (!version) return { ok: false, error: 'Codex version unverified. Select the evaluated CLI build and retry locally.' };
   const script = path.join(wt, 'tools', 'harness-eval', 'src', 'live.ts');
-  const args = [script, '--harness', 'codex', '--model', model, '--json'];
+  const args = [script, '--harness', 'codex', '--model', spec.model, '--json'];
   const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, GITHUB_ACTIONS: process.env.GITHUB_ACTIONS, HOME: wt, USERPROFILE: wt };
   const r = spawnSync(process.execPath, args, { cwd: wt, encoding: 'utf8', env });
-  const error = 'Codex synthetic trial incomplete. Check the selected build and rerun npm run harness:live -- --harness codex --json locally.';
-  if (r.status !== 0) return { ok: false, error };
+  const reject = (reason: string) => ({
+    ok: false,
+    error: `Invalid Codex synthetic report (${reason}). Check the selected build and rerun npm run harness:live -- --harness codex --json locally.`,
+  });
+  if (r.status !== 0) return reject('runner failed');
+  let report: LiveReport;
   try {
-    const report = JSON.parse(r.stdout);
-    const entry = report?.harnesses?.[0];
-    if (report?.evidence === 'synthetic' && entry?.harness === 'codex' && entry.ok === true && entry.model === model && entry.harnessVersion) {
-      return { ok: true, syntheticVersion: entry.harnessVersion };
-    }
+    report = JSON.parse(r.stdout);
   } catch {
-    return { ok: false, error };
+    return reject('malformed JSON');
   }
-  return { ok: false, error };
+  const reason = invalidCodexReport(report, spec, version);
+  return reason ? reject(reason) : { ok: true, syntheticVersion: version };
 }
-function runDefaultTiers(repoRoot: string, spec: ScheduledRun, reportsCostUsd = true): TierOutcome {
+function runDefaultTiers(repoRoot: string, spec: ScheduledRun, version: SNull, reportsCostUsd = true): TierOutcome {
   const wt = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-eval-run-'));
   let added = false;
   try {
     const a = gitRun(repoRoot, ['worktree', 'add', '--detach', wt, spec.commit]);
     if (!a.ok) return { ok: false, error: `Failed to checkout ${spec.commit}: ${a.err}. Verify origin/main and retry.` };
     added = true;
-    if (spec.harness === 'codex') return runScheduledCodex(wt, spec.model);
+    if (spec.harness === 'codex') return runScheduledCodex(wt, spec, version);
     const pkg = tryJson<{ scripts?: Record<string, string> }>(path.join(wt, 'package.json'));
     if (!pkg?.scripts?.['harness:live'] || !pkg?.scripts?.['harness:eval'])
       return { ok: false, error: 'origin/main lacks harness:live and harness:eval scripts. Land the live/behavioural tier PR or run with --dry-run.' };
@@ -326,7 +373,25 @@ function runDefaultTiers(repoRoot: string, spec: ScheduledRun, reportsCostUsd = 
     fs.rmSync(wt, { recursive: true, force: true });
   }
 }
-function createDefaultDeps(repoRoot: string, commonGitDir: string, now: Date, cfg: ModelsConfig) {
+const commitPattern = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
+function readCodexHistory(file: string, now: Date, logs: string[]): LastRun | null {
+  if (!fs.existsSync(file)) return null;
+  const record = tryJson<LastRun & CodexRun & { evidence: string }>(file);
+  const invalid = (reason: string) => {
+    logs.push(`Invalid codex-synthetic.json (${reason}). Rerun npm run harness:scheduled -- --include-codex to replace the local history.`);
+    return null;
+  };
+  if (!record) return invalid('unreadable or malformed JSON');
+  if (record.harness !== 'codex' || record.evidence !== 'synthetic') return invalid('expected a synthetic Codex run');
+  if (typeof record.model !== 'string' || !MODEL_RE.test(record.model)) return invalid('model');
+  if (typeof record.commit !== 'string' || !commitPattern.test(record.commit)) return invalid('commit');
+  if (record.compareBase !== null && (typeof record.compareBase !== 'string' || !commitPattern.test(record.compareBase))) return invalid('compareBase');
+  if (typeof record.harnessVersion !== 'string' || !/^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(record.harnessVersion)) return invalid('harnessVersion');
+  const at = typeof record.date === 'string' ? Date.parse(record.date) : Number.NaN;
+  if (!Number.isFinite(at) || at > now.getTime() || new Date(at).toISOString() !== record.date.replace(/(:\d\d)Z$/, '$1.000Z')) return invalid('date');
+  return record;
+}
+function createDefaultDeps(repoRoot: string, commonGitDir: string, now: Date, cfg: ModelsConfig, logs: string[]) {
   const [evalDir, iso] = [path.join(commonGitDir, 'viewsesh', 'harness-eval'), now.toISOString()];
   const codexFile = path.join(evalDir, 'codex-synthetic.json');
   const [statusFile, localFile] = [path.join(evalDir, 'status.json'), path.join(evalDir, 'last-local-runs.json')];
@@ -336,7 +401,7 @@ function createDefaultDeps(repoRoot: string, commonGitDir: string, now: Date, cf
     syncStatus: () => void syncDefaultStatus(client(), commonGitDir, now),
     getCiClaudeLastRunDate: () => (snapH('claude-code')?.writer === 'harness-status' ? (snapH('claude-code')?.lastRunDate ?? null) : null),
     getLastLocalRun: (h: RegisteredHarnessId): LastRun | null => {
-      if (h === 'codex') return tryJson<LastRun>(codexFile);
+      if (h === 'codex') return readCodexHistory(codexFile, now, logs);
       const hit = tryJson<Partial<Record<HarnessId, LastRun>>>(localFile)?.[h];
       const e = snapH(h);
       if (hit) return hit;
@@ -345,8 +410,8 @@ function createDefaultDeps(repoRoot: string, commonGitDir: string, now: Date, cf
         : null;
     },
     getInstalledVersion: defaultInstalledVersion,
-    runTiers: (spec: ScheduledRun) => {
-      const outcome = runDefaultTiers(repoRoot, spec, cfg.harnesses[spec.harness].reportsCostUsd);
+    runTiers: (spec: ScheduledRun, version: SNull) => {
+      const outcome = runDefaultTiers(repoRoot, spec, version, cfg.harnesses[spec.harness].reportsCostUsd);
       if (spec.harness === 'codex' && outcome.ok && outcome.syntheticVersion) {
         const record = { ...spec, date: iso, evidence: 'synthetic', harnessVersion: outcome.syntheticVersion };
         fs.writeFileSync(codexFile, `${JSON.stringify(record)}\n`, 'utf8');
@@ -368,10 +433,11 @@ function createDefaultDeps(repoRoot: string, commonGitDir: string, now: Date, cf
   };
 }
 export function runScheduled(opts: SchedOpts) {
+  validateModelOverride(opts.modelOverride);
   const [cfg, d] = [loadModelsConfig(opts.modelsPath ?? DEFAULT_MODELS_PATH), opts.deps ?? {}];
   const now = (d.now ?? (() => new Date()))();
-  const def = createDefaultDeps(opts.repoRoot, opts.commonGitDir, now, cfg);
   const [logs, ran, skipped] = [[] as string[], [] as ScheduledRun[], [] as RegisteredHarnessId[]];
+  const def = createDefaultDeps(opts.repoRoot, opts.commonGitDir, now, cfg, logs);
   const decisions: Partial<Record<RegisteredHarnessId, DueDecision>> = {};
   const base = { exitCode: 0, locked: false, fetchFailed: false, nodeVersionMismatch: null as SNull, decisions, ran, skipped, logs };
   const ret = (exitCode: number, locked: boolean, fetchFailed: boolean, nodeVersionMismatch: SNull) => ({
@@ -410,6 +476,12 @@ export function runScheduled(opts: SchedOpts) {
       const lastRun = (d.getLastLocalRun ?? def.getLastLocalRun)(h);
       const changedFiles = lastRun ? diff(opts.repoRoot, lastRun.commit, commit) : [];
       const installedVersion = (d.getInstalledVersion ?? def.getInstalledVersion)(h);
+      if (h === 'codex' && !installedVersion) {
+        logs.push('Codex version unverified. Select the evaluated binary on PATH and rerun npm run harness:scheduled -- --include-codex.');
+        decisions.codex = { due: true, reasons: ['version-unverified'], compareBase: null };
+        if (!opts.dryRun) exitCode = 1;
+        continue;
+      }
       if (installedVersion === null)
         logs.push(`Installed version of ${h} unreadable from '${HARNESS_BIN[h]} --version'; check the binary on PATH and rerun npm run harness:scheduled.`);
       const dec = evaluateHarnessDue({ lastRun, changedFiles, installedVersion, now });
@@ -417,7 +489,7 @@ export function runScheduled(opts: SchedOpts) {
       if (!dec.due) skipped.push(h);
       else if (!opts.dryRun) {
         const spec: ScheduledRun = { harness: h, model: resolveModel(cfg, h, opts.modelOverride).model, commit, compareBase: dec.compareBase };
-        const res = (d.runTiers ?? def.runTiers)(spec);
+        const res = (d.runTiers ?? def.runTiers)(spec, installedVersion);
         ran.push(spec);
         if (h !== 'codex' && res.metrics) metrics[h] = res.metrics;
         if (!res.ok) {

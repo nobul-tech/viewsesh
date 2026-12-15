@@ -17,6 +17,7 @@ import {
   resolveModel,
   selectsCodex,
   tryJson,
+  validateModelOverride,
 } from './scheduled.ts';
 import { parseHarnessStream, parseInstructionsLog, type ReadCall, type RunError } from './stream.ts';
 
@@ -355,6 +356,7 @@ export async function runLiveCli(argv: S[], env: { repoRoot?: S; commonGitDir?: 
     if (v.help === true) return { exitCode: 0, stdout: USAGE, stderr: '' };
     const s = (k: S) => (typeof v[k] === 'string' ? v[k] : undefined);
     normalizeHarnessFilter(s('harness'));
+    validateModelOverride(s('model'));
     const [budgetUsd, monthlyBudgetUsd] = [v['budget-usd'], v['monthly-budget-usd']].map((x) => (typeof x === 'string' ? Number(x) : null));
     if ([budgetUsd, monthlyBudgetUsd].some((n) => n !== null && (!Number.isFinite(n) || n < 0))) throw new Error('Invalid budget.');
     stage = 3;
