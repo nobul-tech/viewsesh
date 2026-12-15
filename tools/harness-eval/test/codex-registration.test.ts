@@ -30,10 +30,23 @@ test('REQ-HCD-001 the loader identifies missing or malformed Codex entries', (t)
   const file = path.join(temporaryRoot(t), 'models.json');
   const config = JSON.parse(fs.readFileSync(DEFAULT_MODELS_PATH, 'utf8'));
   const valid = { model: 'fixture-2', reportsCostUsd: false, rationale: 'Offline fixture' };
-  for (const row of [undefined, { ...valid, model: 'bad id' }, { ...valid, reportsCostUsd: 'false' }, { ...valid, rationale: ' ' }]) {
+  for (const [row, field] of [
+    [undefined, /codex/i],
+    [{ ...valid, model: 'bad id' }, /\bmodel\b/i],
+    [{ ...valid, reportsCostUsd: 'false' }, /reportsCostUsd/],
+    [{ ...valid, reportsCostUsd: true }, /reportsCostUsd/],
+    [{ ...valid, rationale: ' ' }, /rationale/],
+  ] as const) {
     config.harnesses.codex = row;
     fs.writeFileSync(file, JSON.stringify(config));
-    assert.throws(() => loadModelsConfig(file), /codex/i);
+    assert.throws(
+      () => loadModelsConfig(file),
+      (error: Error) => {
+        assert.match(error.message, /codex/i);
+        assert.match(error.message, field);
+        return true;
+      },
+    );
   }
   config.harnesses.codex = valid;
   fs.writeFileSync(file, JSON.stringify(config));
@@ -83,7 +96,7 @@ test('REQ-HCD-001 environment: eval CLI selects Codex only on request and previe
 
 const recent = '2026-12-14T00:00:00Z';
 const version = '0.178.0-alpha.5';
-function schedule(t: TestContext, ciDate: string) {
+function schedule(t: TestContext, ciDate: string | null) {
   const repoRoot = temporaryRoot(t);
   const deps: ScheduledDeps = {
     now: () => new Date('2026-12-15T00:00:00Z'),
@@ -117,6 +130,32 @@ function checkRotation(t: TestContext, ciDate: string, expected: string[]) {
 test('REQ-HCD-002 fresh CI keeps Claude Code in CI when opting into Codex', (t) => checkRotation(t, recent, ['antigravity', 'cursor']));
 test('REQ-HCD-002 stale CI retains Claude Code fallback when opting into Codex', (t) =>
   checkRotation(t, '2026-12-01T00:00:00Z', ['antigravity', 'claude-code', 'cursor']));
+
+test('REQ-HCD-002 fresh, stale and missing CI all apply the same Codex due conditions', (t) => {
+  for (const ciDate of [null, recent, '2026-12-01T00:00:00Z']) {
+    const env = schedule(t, ciDate);
+    const preview = (...flags: string[]) => {
+      const result = runScheduledCli(['--dry-run', ...flags], env);
+      assert.equal(result.exitCode, 0, result.stderr);
+      return JSON.parse(result.stdout).decisions;
+    };
+    const initial = preview();
+    assert.equal(initial.codex, undefined);
+    assert.equal('claude-code' in initial, ciDate !== recent);
+    const decision = () => preview('--include-codex').codex;
+    assert.deepEqual(decision(), { due: true, reasons: ['no-prior-run'], compareBase: null });
+    const prior = { commit: 'aaaa111', harnessVersion: version, date: recent };
+    env.deps.getLastLocalRun = () => prior;
+    assert.deepEqual(decision(), { due: false, reasons: [], compareBase: null });
+    env.deps.getChangedFiles = () => ['.codex/config.toml'];
+    assert.deepEqual(decision(), { due: true, reasons: ['artifact-changed'], compareBase: 'aaaa111' });
+    env.deps.getChangedFiles = () => [];
+    env.deps.getLastLocalRun = () => ({ ...prior, harnessVersion: '0.178.0-alpha.4' });
+    assert.deepEqual(decision(), { due: true, reasons: ['version-changed'], compareBase: null });
+    env.deps.getLastLocalRun = () => ({ ...prior, date: '2026-12-08T00:00:00Z' });
+    assert.deepEqual(decision(), { due: true, reasons: ['age-7d'], compareBase: null });
+  }
+});
 
 test('REQ-HCD-002 file triggers include Codex configuration on both path styles', () => {
   assert.equal(isHarnessArtifact('.codex/config.toml'), true);
