@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { BODY_FILE_OPTIONS, bodyFileFromArgs, entryReason, isReason, parsePrBody, testChangesEntries } from './pr-body.ts';
+import { BODY_FILE_OPTIONS, bodyFileFromArgs, declarationsByName, entryReason, isReason, parsePrBody, testChangesEntries } from './pr-body.ts';
 import { parseTapTitle } from './red-first.ts';
 
 const USAGE =
@@ -178,25 +178,12 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
     return passed;
   };
 
-  const violations: string[] = [];
-  const seen = new Set<string>();
+  const flagged = new Map<string, { message: string; names: string[] }>();
   const add = (req: string, file: string, msg: string, testName?: string): void => {
-    const names = testName !== undefined && testName.length > 0 ? [file, testName] : [file];
-    let unreasoned: string | undefined;
-    for (const entry of entries) {
-      const named = names.find((name) => entry.includes(name));
-      if (named === undefined) continue;
-      if (isReason(entryReason(entry, names))) return;
-      unreasoned ??= named;
-    }
     const key = `${req}:${file}:${testName ?? ''}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    const missing =
-      unreasoned === undefined
-        ? ''
-        : `; ${unreasoned}: listed under "## Test changes" without a reason of at least five characters (REQ-DLV-002). Action: write "- ${unreasoned}: <reason>" under "## Test changes"`;
-    violations.push(`ci:test-integrity: ${req} ${file}: ${msg}${missing}`);
+    if (flagged.has(key)) return;
+    const names = testName ? [testName, file] : [file];
+    flagged.set(key, { message: `ci:test-integrity: ${req} ${file}: ${msg}`, names });
   };
 
   try {
@@ -247,6 +234,20 @@ function runIntegrity(repo: string, base: string, headRef: string, entries: read
       fs.rmSync(wtDir, { recursive: true, force: true, maxRetries: 5 });
     }
   }
+  const violations: string[] = [];
+  const declarations = declarationsByName(
+    entries,
+    [...flagged.values()].flatMap(({ names }) => names),
+  );
+  for (const { message, names } of flagged.values()) {
+    if (names.some((name) => declarations.get(name)?.some((entry) => isReason(entryReason(entry, names))))) continue;
+    const unreasoned = names.find((name) => declarations.has(name));
+    const missing =
+      unreasoned === undefined
+        ? ''
+        : `; ${unreasoned}: listed under "## Test changes" without a reason of at least five characters (REQ-DLV-002). Action: write "- ${unreasoned}: <reason>" under "## Test changes"`;
+    violations.push(message + missing);
+  }
   return violations;
 }
 
@@ -291,7 +292,7 @@ export function main(argv: string[], cwd: string = process.cwd()): number {
   try {
     const violations = runIntegrity(repo, base, values.head ?? 'HEAD', declaredEntries(prBody));
     if (violations.length === 0) return 0;
-    const fix = 'Remediation: revert the change, or list each intentional change and reason under "## Test changes" in the PR body.';
+    const fix = 'Remediation: revert the change, or list each intentional change and reason on its own line under "## Test changes" in the PR body.';
     process.stderr.write(`${violations.join('\n')}\n${fix}\n`);
     return 1;
   } catch (e) {

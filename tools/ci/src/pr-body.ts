@@ -205,7 +205,7 @@ function* bodyLines(body: string) {
   for (const { raw, number } of visibleLines(body.replaceAll('\r\n', '\n'))) {
     const line = raw.trim();
     const marker = fenceMarker(line);
-    const boundary = marker !== undefined && (fence === undefined || (marker.ch === fence.ch && marker.len >= fence.len));
+    const boundary = marker !== undefined && (fence === undefined || (marker.ch === fence.ch && marker.len >= fence.len && marker.len === line.length));
     if (boundary) fence = fence === undefined ? marker : undefined;
     const plain = !boundary && fence === undefined;
     const heading = plain ? atxHeading(line) : undefined;
@@ -301,6 +301,38 @@ export function testChangesEntries(parsed: ParsedPrBody): string[] {
   return entries;
 }
 
+/** Match a complete path, ID or test name, including punctuation within the name. */
+function namesItem(entry: string, name: string): boolean {
+  const continuation = /[\p{L}\p{N}_.\\/-]/u;
+  for (let at = entry.indexOf(name); at !== -1; at = entry.indexOf(name, at + 1)) {
+    if (!continuation.test(entry[at - 1] ?? '') && !continuation.test(entry[at + name.length] ?? '')) return true;
+  }
+  return false;
+}
+
+/**
+ * REQ-DLV-002: assign each Test changes line to a single declared name. Prefer a full
+ * test title over its leading requirement ID. A reason can refer to another item
+ * after the canonical "name:" prefix, but a list of items cannot share a reason.
+ */
+export function declarationsByName(entries: readonly string[], names: Iterable<string>): Map<string, string[]> {
+  const candidates = [...new Set(names)].filter(Boolean).sort((a, b) => b.length - a.length);
+  const declarations = new Map<string, string[]>();
+  for (const entry of entries) {
+    const matches = candidates.filter((name) => namesItem(entry, name));
+    const label = entry.replace(/^[`'"]/, '');
+    const explicit = matches.find((name) => label.startsWith(name) && /^[`'"]?\s*:/.test(label.slice(name.length)));
+    const item = explicit ?? matches[0];
+    if (item === undefined) continue;
+    const others = matches.filter((name) => !item.includes(name));
+    if (others.length > 0 && (explicit === undefined || !isReason(entryReason(entry, [item, ...others])))) continue;
+    const lines = declarations.get(item) ?? [];
+    lines.push(entry);
+    declarations.set(item, lines);
+  }
+  return declarations;
+}
+
 /** REQ-DLV-002: the entry with every occurrence of each non-empty name removed, then separator characters trimmed at both ends. */
 export function entryReason(entry: string, names: readonly string[]): string {
   let text = entry;
@@ -335,52 +367,53 @@ function cleanBodyPath(raw: string): string {
 
 /**
  * REQ-DLV-010, RFC-0016 "Doc review entries": doc-review verdicts per file. Entry lines and table rows count only
- * inside the exact Doc review section; `FILE:`/`VERDICT:` blocks count anywhere in the comment-stripped body and
- * override an entry line for the same path. A later entry for a path replaces an earlier one.
+ * inside the exact Doc review section; `FILE:`/`VERDICT:` blocks count anywhere in the comment-stripped body.
+ * Apply each completed entry in source order so the latest verdict for a path wins across formats.
  */
 export function docReviewEntries(body: string, rejected: string[] = []): Map<string, DocVerdict> {
   const verdicts = new Map<string, DocVerdict>();
-  const lines = [...bodyLines(body)];
-  for (const { line, number, section, boundary, heading } of lines) {
-    if (section !== 'Doc review' || boundary || heading !== undefined || DOC_BLOCK_LINE_RE.test(line)) continue;
-    const match = DOC_TABLE_ENTRY_RE.exec(line) ?? DOC_LIST_ENTRY_RE.exec(line);
-    if (match !== null) verdicts.set(cleanBodyPath(match[1] ?? ''), (match[2] ?? '').toLowerCase() as DocVerdict);
-    else if (line.toLowerCase().includes('.md'))
-      rejected.push(`Doc review line ${number}: invalid path or verdict. Use "- <path>.md: pass" with pass or fixed.`);
-  }
-
-  let pendingVerdict: { verdict: DocVerdict; line: number } | undefined;
-  let pendingFile: { file: string; line: number } | undefined;
-  for (const [i, { line, boundary }] of lines.entries()) {
+  let pending: { number: number; file?: string; verdict?: DocVerdict; inDocSection: boolean } | undefined;
+  const reject = (number: number, reason: string): void => {
+    rejected.push(`Doc review line ${number}: ${reason}. Use FILE: <path> and VERDICT: pass or fixed within six lines, without a blank line or fence between.`);
+  };
+  const finish = (): void => {
+    // A lone VERDICT elsewhere can belong to the compliance or code reviewer.
+    if (pending && (pending.file !== undefined || pending.inDocSection)) reject(pending.number, 'incomplete FILE/VERDICT pair');
+    pending = undefined;
+  };
+  for (const { line, number, section, boundary, heading } of bodyLines(body)) {
+    if (pending && number - pending.number > DOC_BLOCK_SPAN) finish();
     if (line === '' || boundary) {
-      pendingVerdict = undefined;
-      pendingFile = undefined;
+      finish();
       continue;
     }
-    const verdictMatch = DOC_VERDICT_RE.exec(line);
-    if (verdictMatch !== null) {
-      const verdict = (verdictMatch[1] ?? '').toLowerCase() as DocVerdict;
-      if (pendingFile !== undefined && i - pendingFile.line <= DOC_BLOCK_SPAN) {
-        verdicts.set(pendingFile.file, verdict);
-        pendingFile = undefined;
-        pendingVerdict = undefined;
-      } else {
-        pendingVerdict = { verdict, line: i };
+    const inDocSection = section === 'Doc review';
+    if (!DOC_BLOCK_LINE_RE.test(line)) {
+      if (inDocSection && heading === undefined) {
+        const match = DOC_TABLE_ENTRY_RE.exec(line) ?? DOC_LIST_ENTRY_RE.exec(line);
+        if (match !== null) verdicts.set(cleanBodyPath(match[1] ?? ''), (match[2] ?? '').toLowerCase() as DocVerdict);
+        else if (line.toLowerCase().includes('.md'))
+          rejected.push(`Doc review line ${number}: invalid path or verdict. Use "- <path>.md: pass" with pass or fixed.`);
       }
       continue;
     }
-    const fileMatch = DOC_FILE_RE.exec(line);
-    if (fileMatch !== null) {
-      const file = cleanBodyPath(fileMatch[1] ?? '');
-      if (pendingVerdict !== undefined && i - pendingVerdict.line <= DOC_BLOCK_SPAN) {
-        verdicts.set(file, pendingVerdict.verdict);
-        pendingVerdict = undefined;
-        pendingFile = undefined;
-      } else {
-        pendingFile = { file, line: i };
-      }
+    const file = cleanBodyPath(DOC_FILE_RE.exec(line)?.[1] ?? '');
+    const verdict = DOC_VERDICT_RE.exec(line)?.[1]?.toLowerCase() as DocVerdict | undefined;
+    if (!file && !verdict) {
+      if (inDocSection || pending?.file || /^FILE:/i.test(line)) reject(number, 'invalid FILE or VERDICT');
+      pending = undefined;
+    } else if (file && pending?.verdict) {
+      verdicts.set(file, pending.verdict);
+      pending = undefined;
+    } else if (verdict && pending?.file) {
+      verdicts.set(pending.file, verdict);
+      pending = undefined;
+    } else {
+      finish();
+      pending = { number, file, verdict, inDocSection };
     }
   }
+  finish();
   return verdicts;
 }
 
@@ -411,10 +444,10 @@ export function complianceBlocks(body: string, rejected: string[] = []): Complia
       continue;
     }
     const verdictMatch = COMPLIANCE_VERDICT_RE.exec(line);
-    if (verdictMatch !== null && block.verdict !== undefined) flush();
     block.start ??= number;
     if (verdictMatch !== null) {
-      block.verdict = (verdictMatch[1] ?? '').toLowerCase() as ComplianceVerdict;
+      // Only a block boundary ends the review. A second verdict cannot cancel a failure.
+      if (block.verdict === undefined || block.verdict === 'pass') block.verdict = (verdictMatch[1] ?? '').toLowerCase() as ComplianceVerdict;
       continue;
     }
     if (COMPLIANCE_FOREIGN_RE.test(line)) {

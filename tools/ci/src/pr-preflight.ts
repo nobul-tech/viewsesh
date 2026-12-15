@@ -331,6 +331,7 @@ function workflowCommands(text: string): WorkflowCommand[] {
   const commands: WorkflowCommand[] = [];
   let inJobs = false;
   let job: string | undefined;
+  let jobIndent: number | undefined;
   let blockIndent: number | undefined; // column of the `run:` key whose block is open
   const command = (line: string): void => {
     if (job === undefined || job === 'pr-ok' || !line.includes('npm run')) return;
@@ -350,14 +351,17 @@ function workflowCommands(text: string): WorkflowCommand[] {
     // A blank or comment line, even at column 0, ends no job list or job (a comment may still close a run block above).
     if (line.trim() === '' || line.trimStart().startsWith('#')) continue;
     if (/^\S/.test(line)) {
-      inJobs = /^jobs:\s*(?:#.*)?$/.test(line);
+      inJobs = /^(?:jobs|'jobs'|"jobs"):\s*(?:#.*)?$/.test(line);
+      jobIndent = undefined;
       job = undefined;
       continue;
     }
     if (!inJobs) continue;
-    const key = /^ {2}([A-Za-z0-9_.-]+):\s*(?:#.*)?$/.exec(line);
-    if (key !== null) {
-      job = key[1];
+    const indent = line.length - line.trimStart().length;
+    jobIndent ??= indent;
+    if (indent === jobIndent) {
+      const key = /^(["']?)([A-Za-z0-9_.-]+)\1:\s*(?:#.*)?$/.exec(line.trimStart());
+      job = key?.[2];
       continue;
     }
     const run = /^(\s+(?:-\s+)?)run:(.*)$/.exec(line);

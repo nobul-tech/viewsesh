@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { BODY_FILE_OPTIONS, bodyFileFromArgs, entryReason, isReason, parsePrBody, testChangesEntries } from './pr-body.ts';
+import { BODY_FILE_OPTIONS, bodyFileFromArgs, declarationsByName, entryReason, isReason, parsePrBody, testChangesEntries } from './pr-body.ts';
 
 const FEATURES_PATH = 'docs/features.json';
 const USAGE = `Usage: node tools/ci/src/features-diff.ts --base <ref> [options]
@@ -86,18 +86,6 @@ export function extractTestChangesSection(prBody: string): string {
   return (parsePrBody(prBody).sections.get('Test changes') ?? []).join('\n');
 }
 
-/** True when `token` occurs in `section` as a whole token (no letter, digit, `_`, `/` or `-` on either side). */
-function hasToken(section: string, token: string): boolean {
-  for (let from = 0; ; ) {
-    const idx = section.indexOf(token, from);
-    if (idx === -1) return false;
-    const before = idx > 0 ? (section[idx - 1] ?? '') : '';
-    const after = section[idx + token.length] ?? '';
-    if (!/[A-Za-z0-9_/-]/.test(before) && !/[A-Za-z0-9_/-]/.test(after)) return true;
-    from = idx + 1;
-  }
-}
-
 function readPrBody(cwd: string, prBodyFile: string | undefined, eventFile: string | undefined): string {
   if (prBodyFile !== undefined) return fs.readFileSync(path.resolve(cwd, prBodyFile), 'utf8');
   if (eventFile === undefined) return '';
@@ -140,9 +128,10 @@ export function main(argv: string[], cwd: string = process.cwd()): number {
   const headMap = readFeaturesAt(repoDir, headCommit);
   if (baseMap === null) return 0;
   const entries = testChangesEntries(parsePrBody(readPrBody(cwd, bodyFile, eventFile)));
+  const declarations = declarationsByName(entries, headMap === null ? [FEATURES_PATH] : baseMap.keys());
   const unreasoned: string[] = [];
   const declared = (item: string): boolean => {
-    const naming = entries.filter((entry) => hasToken(entry, item));
+    const naming = declarations.get(item) ?? [];
     if (naming.some((entry) => isReason(entryReason(entry, [item])))) return true;
     if (naming.length > 0) unreasoned.push(item);
     return false;
@@ -169,7 +158,9 @@ export function main(argv: string[], cwd: string = process.cwd()): number {
     process.stderr.write(`  - ${item}: listed under "## Test changes" without a reason of at least five characters (REQ-DLV-002)\n`);
     process.stderr.write(`    Action: write "- ${item}: <reason>" under "## Test changes"\n`);
   }
-  process.stderr.write(`Remediation: list each ID (or ${FEATURES_PATH} if deleted) under "## Test changes" in the PR body with a reason, or revert.\n`);
+  process.stderr.write(
+    `Remediation: list each ID (or ${FEATURES_PATH} if deleted) on its own line under "## Test changes" in the PR body with a reason, or revert.\n`,
+  );
   return 1;
 }
 

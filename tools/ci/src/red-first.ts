@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { BODY_FILE_OPTIONS, bodyFileFromArgs, entryReason, isReason, parsePrBody, testChangesEntries } from './pr-body.ts';
+import { BODY_FILE_OPTIONS, bodyFileFromArgs, declarationsByName, entryReason, isReason, parsePrBody, testChangesEntries } from './pr-body.ts';
 
 const USAGE = `Usage: node tools/ci/src/red-first.ts --base <ref> [options]
   --base <ref>  base ref (required) | --head <ref>  head ref (default: HEAD) | --repo <dir>  repo dir (default: cwd)
@@ -122,11 +122,13 @@ export function testChangesLines(body: string): string[] {
 }
 
 /** REQ-DLV-002: an entry naming the test by ID, name or file exempts it only with a reason (pr-body.ts entryReason, isReason). */
-function checkExemption(entries: readonly string[], item: AddedTest): Exemption {
+function checkExemption(declarations: ReadonlyMap<string, string[]>, item: AddedTest): Exemption {
   let best: Exemption = 'none';
-  for (const entry of entries) {
-    if (!entry.includes(item.id) && !entry.includes(item.name) && !entry.includes(item.file)) continue;
-    if (isReason(entryReason(entry, [item.name, item.id, item.file]))) return 'with-reason';
+  const names = [item.name, item.id, item.file];
+  for (const name of names) {
+    const entries = declarations.get(name);
+    if (!entries) continue;
+    if (entries.some((entry) => isReason(entryReason(entry, names)))) return 'with-reason';
     best = 'missing-reason';
   }
   return best;
@@ -361,8 +363,14 @@ export async function main(argv: string[], cwd: string = process.cwd(), env: Nod
     fs.rmSync(tempRoot, { recursive: true, force: true, maxRetries: 5 });
   }
   const section = testChangesEntries(parsePrBody(body));
+  const declarations = declarationsByName(
+    section,
+    added.flatMap(({ name, id, file }) => [name, id, file]),
+  );
   const getOutcome = (sha: string, item: AddedTest) => outcomes.get(sha)?.get(item.file)?.get(item.name) ?? 'missing';
-  const rows = added.map((item) => evaluateRow(item, getOutcome(item.firstCommit, item), getOutcome(headSha, item), headSha, checkExemption(section, item)));
+  const rows = added.map((item) =>
+    evaluateRow(item, getOutcome(item.firstCommit, item), getOutcome(headSha, item), headSha, checkExemption(declarations, item)),
+  );
   const md =
     '<!-- viewsesh-red-first -->\n## Red-first check (REQ-BLD-043, REQ-BLD-128)\n\n' +
     (rows.length === 0
