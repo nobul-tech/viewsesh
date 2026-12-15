@@ -32,10 +32,10 @@ Versions:
 - v1.29 (2026-12-15, missions 65ce-31-test-isolation and 2882-56-isolation,
   by pull request, D7141-056) adds REQ-BLD-210 to 218 for test
   environments and checks for added files (D65ce-043). The test scripts,
-  format and lint checks and `features:check` load the isolation module. The leak check includes
-  RFC-0005 v1.20's attestation checks (D65ce-051) and the temporary
-  exclusions in issue #253. The script contract, design and test plan
-  record the coverage and the remaining work under issues #244, #276,
+  format and lint checks and `features:check` load the isolation module.
+  The leak check includes RFC-0005 v1.20's attestation checks (D65ce-051)
+  and the temporary exclusions in issue #253. The script contract, design
+  and test plan record coverage and remaining work under #244, #276,
   #288, #300, #301 and #329.
 - v1.28 (2026-12-15, mission 2882-53-rfc21, #173) adds the v0.1
   development command, platform packaging flavour and release-candidate
