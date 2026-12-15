@@ -69,9 +69,9 @@ Work that spans sessions keeps its plan in `docs/plans/<issue>-<slug>.md`.
 | Command | Does |
 | --------- | ------ |
 | `scripts/bootstrap.sh` / `scripts/bootstrap.ps1` | Check the toolchain (Node per `.node-version`), install dependencies (`npm ci`), run the smoke test |
-| `npm run check` | Format, lint, typecheck, unit tests, guards (under 60 s); `lefthook` `pre-push` and CI run it |
+| `npm run check` | Format, lint, typecheck, unit tests and guards (under 60 s), wrapped in a leak check that fails on files the run adds to the working tree, viewsesh's app directories, the real `HOME`'s top level or the real `.git` outside git's own files ([RFC-0008](rfcs/0008-repository-build-release.md#test-isolation-and-the-leak-check)); `lefthook` `pre-push` runs it, and CI runs its test and guard steps until a `check` job lands (issue #244) |
 | `npm run check:full` | `check`, then `npm test` and the end-to-end tests |
-| `npm test` | The unit, integration and conformance tiers only (end-to-end tests run in `check:full`, corpus tests in `test:corpus`); today `node --test` over `packages/`, `tools/` and the fixture generators |
+| `npm test` | The unit, integration and conformance tiers only (end-to-end tests run in `check:full`, corpus tests in `test:corpus`); today `node --test` over `packages/`, `tools/` and the fixture generators, each test process with a temporary `HOME` and no `GIT_*` variables |
 | `npm run attest -- squash-body <pr> --body-file <file> --author <a>` / `check-commit <sha> --author-login <login>` | Build a squash message (`--author jose@nobul.tech`, D7141-104, D40ff-004); check a commit on `main` ([RFC-0007](rfcs/0007-agent-attestation.md)) |
 | `npm run guard -- --staged` | Corpus guard over the staged files; `lefthook` `pre-commit` runs it; `--help` lists the other modes |
 | `npm run test:corpus` | Opt-in tier over a real local corpus (`VIEWSESH_CORPUS=<path>`) |

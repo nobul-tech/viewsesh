@@ -8,6 +8,20 @@
 
 Versions:
 
+- v1.20 (2026-12-15, missions 65ce-31-test-isolation and
+  2882-56-isolation), by pull request
+  (D7141-056): D65ce-051 (commander, RFI 65ce-30: "30) yes as suggested")
+  adopts P3 of note [65ce-22](../docs/research/65ce-22-attestation-leaks.md)
+  into [RFC-0008](0008-repository-build-release.md)'s leak check
+  (REQ-BLD-214 to 218, D65ce-043). Adds REQ-HRN-306, under which
+  `check:leaks -- --after` fails on each file in
+  `<git-common-dir>/agent-attestation/`, macOS metadata files aside
+  (D65ce-036), that is not a `<UUID>.json` session file or has a
+  test-pattern UUID, naming the command that removes it, and
+  REQ-HRN-307, which reports session files older than 30 days as
+  information only; with them, a Hooks paragraph and two Test plan rows.
+  Note 65ce-22's P1 and P2 are tracked in issue #177.
+
 - v1.19 (2026-12-15, mission 2882, review after) maps the existing
   cross-harness reviewer obligation to Codex (D2882-025).
 
@@ -554,6 +568,8 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 | REQ-HRN-290 | When an agent session starts, the context hook shall print the failing features from `docs/features.json` and the latest `docs/progress.md` entry, in under 15,000 characters and without repeating instruction files; if that text would reach 15,000 characters, then the hook shall cut it to fit and end it with a truncation marker (D65ce-011, D40ff-008). [example] |
 | REQ-HRN-291 | When an agent session starts, the `session-context` hook shall also print each profile's ID, path and read-in-full total, as `docs/engineering/context-profiles.md` gives them, within REQ-HRN-290's 15,000 characters (D65ce-011). [example] |
 | REQ-HRN-292 | When a top-level agent session starts in a repository containing `package-lock.json`, `session-context` shall verify `node_modules/` presence and compare `package-lock.json` against `node_modules/.package-lock.json` in under 10 ms (ignoring the root `""` entry and uninstalled optional platform entries in `package-lock.json`); if `node_modules/` or `node_modules/.package-lock.json` is missing, unreadable or stale relative to `package-lock.json`, then `session-context` shall emit one factual status line naming the condition and directing the agent to run `npm ci` (staying within REQ-HRN-290's 15,000-character cap and REQ-HRN-056's facts-only rule, and emitting no dependency status line when dependencies match or `package-lock.json` is absent; on an unexpected I/O error the hook reports a sanitized stderr message and fails open per REQ-HRN-012 and REQ-HRN-044) (D717a-019, D65ce-011, D40ff-008). [example] |
+| REQ-HRN-306 | If, when `npm run check:leaks -- --after` runs (RFC-0008 REQ-BLD-216), `<git-common-dir>/agent-attestation/` holds a file, other than a macOS `.DS_Store` or `._*` file (D65ce-036), whose name is not a lowercase RFC 9562 UUID followed by `.json`, or whose UUID is a test pattern (its first group `00000000`), then the check shall exit 1 naming each such file with the command that removes it, for the session commander to run at once after checking that the file holds no live session's values (note 65ce-22, P3; D65ce-051, D40ff-008). [example] |
+| REQ-HRN-307 | When `npm run check:leaks -- --after` runs, it shall report as information the `<UUID>.json` files in `<git-common-dir>/agent-attestation/` last modified more than 30 days before the run, with their count and the names of up to ten, without changing its exit status and without deleting any of them (note 65ce-22, P3; D65ce-051). [example] |
 
 ## Design
 
@@ -1391,6 +1407,19 @@ and directing the agent to run `npm ci` (within REQ-HRN-290's
 15,000-character cap and REQ-HRN-056's facts-only rule); when dependencies
 match or `package-lock.json` is absent, it emits no dependency line.
 
+Each file `session-context` writes for a real session is
+`agent-attestation/<UUID>.json`, named by its harness session ID. The last
+step of `npm run check`, RFC-0008's `check:leaks -- --after`, fails on any
+other name there, macOS metadata files aside (D65ce-036), and on a
+test-pattern UUID (`00000000-...`), naming each file with the command that
+removes it (REQ-HRN-306). Every such file found so far came from a probe, a
+test or a retired hook (note
+[65ce-22](../docs/research/65ce-22-attestation-leaks.md), sections 3 and
+4), so the session commander removes it at once, after checking that it
+holds no live session's values. The same step reports session files older
+than 30 days as information only (REQ-HRN-307): no requirement prunes them
+yet, and the check deletes nothing.
+
 Cursor also runs the hooks wired in `.claude/settings.json`, with
 Cursor-shaped input, so the Claude Code wiring passes `--via claude` and
 the hook steps aside in Cursor (REQ-HRN-025).
@@ -2129,6 +2158,8 @@ fulfils is proved by its behavioural cases.
 | Unit over hooks fed recorded Antigravity camelCase stdin payloads (`--via agy`): `PreToolUse` denials emit exit 0 with `{"decision":"deny","reason":"..."}` and only documented protojson keys; `corpus-guard` and `credential-guard` deny planted transcript and credential fixtures case-insensitively and, on an injected internal exception, still exit 0 with `{"decision":"deny","reason":"..."}` naming the error (with no raw input, email or home path) and remediation step; `SessionStart` dispatches top-level `session-context` when `conversationId === rootConversationId` and injects the fixed paths and area-rule notice (under 2,000 characters, facts only, no `agent_type` lookup) via `injectSteps` when `conversationId !== rootConversationId`; `PostToolUse` appends lint findings via `overwriteResult` preserving `result`; no `Stop` continuation fields or emitters remain | REQ-HRN-274, 279, 287 |
 | Unit over `.claude/settings.json`, `.cursor/hooks.json` and `.agents/hooks.json`: configuring a `Stop` or `stop` hook invoking `check-on-stop.ts` or running `npm run check` fails `checkHarnessHooks` naming the file, entry and removal/sync action; repository hook files pass with zero `Stop` hooks | REQ-HRN-285, 286, 287 |
 | Unit over `session-context` dependency check across Claude Code, Cursor and Antigravity: missing `node_modules/`, missing or unreadable `node_modules/.package-lock.json`, and mismatched or extraneous lockfile entries each emit one factual status line directing `npm ci` within 15,000 characters and with no booster words; matching lockfiles (including root `""` and uninstalled optional platform entries) and repositories without `package-lock.json` emit no dependency line; check completes in under 10 ms | REQ-HRN-292 |
+| Unit, spawning RFC-0008's `check:leaks -- --after` in a generated repository: files named `probe.json`, `measure.json`, `<UUID>.stop.json`, `<UUID>.JSON` with an upper-case UUID and `00000000-0000-4000-8000-000000000010.json` in `agent-attestation/` each make it exit 1 naming the file and a remove command, present before `--before` or added after it; real `<UUID>.json` files pass. Under `agent-attestation/`, `.DS_Store` and `._x` present at baseline or added later stay out of the snapshot and report. Verify use of the shared macOS metadata predicate | REQ-HRN-306 |
+| Unit, as above: `<UUID>.json` files whose modification time is set 31 days back are reported with their count and at most ten names, leave the exit status 0, and are still there afterwards; one set 29 days back is not reported | REQ-HRN-307 |
 | Unit over generated always-loaded file sets for Claude Code, Cursor and Antigravity: sets at 36,000 characters pass; a set at 36,001 characters fails, prints each counted file and size, and prints the three allowed remediation actions (D40ff-005, D40ff-008, D65ce-011); a generated `.agents/rules/*.md` file of 24,001 bytes fails naming the file, byte count and remediation step while 24,000 bytes passes, whatever the always-loaded total | REQ-HRN-289, 276 |
 | Unit over generated prompts, subagents and PR-body checks: `agents/prompts/compliance-verifier.md` and `agents/prompts/rfc-writer.md` exist and removing either fails `agents:sync -- --check` naming the missing file and restoration step; scheduled repository skills under `agents/skills/` carry explicit `v0.0` or `v0.1` target versions; `compliance-verifier` generates read-only subagents in `.claude/agents/` (`disallowedTools: [Edit, Write, NotebookEdit]`), `.cursor/agents/` and `.agents/agents/`; a PR touching `rfcs/`, `docs/decisions.md`, `docs/design-principles.md`, any `**/AGENTS.md` or `agents/` without a `compliance-verifier.md` block, or with `VERDICT: fail` or `VERDICT: needs-author`, fails CI, printing the triggering paths and remediation instructions, and passes with `VERDICT: pass` | REQ-HRN-278, 281, 284 |
 | Unit over `.claude/settings.json` and `.cursor/cli.json`: every documented `permissions.allow` entry of "Harness permissions and allow rules" is present (including `mcp__github__*` in Claude Code and `npm run repo:settings` in both), credential-read denies stay intact (RFC-0004 REQ-SEC-155) and zero release-action deny rules exist besides the GitHub MCP pull-request tool denies of RFC-0016 REQ-DLV-022, which pass; removing a required allow entry or adding any other release-action deny, another `mcp__github__` deny included, exits non-zero, naming the file, each missing or conflicting rule and the restoration step | REQ-HRN-080 (superseding 282) |

@@ -38,6 +38,10 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     v1.1 under D65ce-063 after independent compliance review and updated
     the companion specifications for development builds, releases
     and source citations. The six feature groups still need proof.
+  - [#333](https://github.com/nobul-tech/viewsesh/pull/333) (`32ea3650`)
+    recovered the test isolation and leak checks from 65ce-31 at
+    `f1a5bbd`. Both formatting and lint now use temporary homes to
+    keep first-run Biome cache writes out of the user profile.
   - Recovered the [preflight and parser](../rfcs/0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook)
     from `45d0015`. Corrected the checkout comparison, linked CLI entry
     points, field and fence parsing and rejected review diagnostics.
@@ -62,9 +66,11 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - [#201](https://github.com/nobul-tech/viewsesh/issues/201) (v0.1):
     reconcile the shared harness template, individual RFCs and generated
     matrix with the current decisions before the remaining design review.
-  - [#300](https://github.com/nobul-tech/viewsesh/issues/300): specify
-    and enforce Git state preservation in v0.0 under D2882-007. The
-    broader issue also tracks home-directory changes.
+  - [#329](https://github.com/nobul-tech/viewsesh/issues/329) (v0.0):
+    specify and enforce Git state preservation under D2882-007, including
+    the `red-first` and `test-integrity` jobs.
+  - [#300](https://github.com/nobul-tech/viewsesh/issues/300) (v0.1):
+    check for changes to existing home files.
 - **Blocked:** None.
 
 ## 2026-12-13 to 2026-12-14: session 00401494 (session commander 65ce)
