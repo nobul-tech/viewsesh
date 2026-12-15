@@ -219,7 +219,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HCD-015 | 0023 | `tools/agent-hooks/test/codex.test.ts`, `tools/agent-sync/test/codex-policy.test.ts` |
 | REQ-HCD-016 | 0023 | `tools/agent-hooks/test/codex.test.ts` |
 | REQ-HCD-017 | 0023 | `tools/agent-hooks/test/codex-identity.test.ts` |
-| REQ-HCD-018 | 0023 | `tools/harness-eval/test/codex-evidence.test.ts` |
+| REQ-HCD-018 | 0023 | `tools/harness-eval/test/codex-drift.test.ts`, `tools/harness-eval/test/codex-evidence.test.ts` |
 | REQ-HCD-019 | 0023 | `tools/harness-eval/test/codex-evidence.test.ts` |
 | REQ-HEN-001 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
 | REQ-HEN-003 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |

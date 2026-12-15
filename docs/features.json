@@ -43,7 +43,11 @@
       "title": "Codex provenance, deployed inputs and controlled model comparisons",
       "requirements": ["REQ-HCD-017", "REQ-HCD-018", "REQ-HCD-019"],
       "status": "failing",
-      "tests": ["tools/agent-hooks/test/codex-identity.test.ts", "tools/harness-eval/test/codex-evidence.test.ts"],
+      "tests": [
+        "tools/agent-hooks/test/codex-identity.test.ts",
+        "tools/harness-eval/test/codex-evidence.test.ts",
+        "tools/harness-eval/test/codex-drift.test.ts"
+      ],
       "note": "CLI and Desktop need independent evidence for each lifecycle stage under #216."
     },
     {
