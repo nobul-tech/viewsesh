@@ -89,7 +89,7 @@ Context profile for authors drafting or amending RFC specifications.
 | `rfcs/0013-application-files-and-logging.md` | 300331 | 600000 | 299669 |
 | `rfcs/0014-harness-evaluation.md` | 342114 | 600000 | 257886 |
 | `rfcs/0015-agentic-development.md` | 288627 | 600000 | 311373 |
-| `rfcs/0016-change-delivery-lifecycle.md` | 296397 | 600000 | 303603 |
+| `rfcs/0016-change-delivery-lifecycle.md` | 296635 | 600000 | 303365 |
 | `rfcs/0017-harness-engineering.md` | 236811 | 600000 | 363189 |
 | `rfcs/0021-developer-experience-and-releases.md` | 246307 | 600000 | 353693 |
 | `rfcs/0023-harness-codex.md` | 225871 | 600000 | 374129 |

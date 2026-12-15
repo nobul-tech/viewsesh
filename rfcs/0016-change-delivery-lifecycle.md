@@ -399,7 +399,10 @@ naming its repository path and the verdict `pass` or `fixed`;
 `needs-author` fails. The canonical form is a list line under
 `## Doc review`, `- <path>: <verdict>`. The code at `8a736cd` accepts
 exactly these forms (verdict words in any letter case; a later entry for
-the same path replaces an earlier one):
+the same path replaces an earlier one). Use a complete verdict word.
+A list or block may give an explanation separated from the verdict by
+whitespace or closing punctuation. A compound word such as
+`pass-pending` carries no passing verdict.
 
 - **Entry line**, under `## Doc review`: an optional marker (`-`, `*`,
   `+`, a number with `.` or `)`, or none); the path, a run of `A-Z`,
@@ -533,9 +536,10 @@ the other `ci:*` scripts do.
 
 REQ-DLV-014's parity check reads `.github/workflows/pr.yml` line by line
 and covers every job under `jobs:` that runs an `npm run` script, except
-the `pr-ok` aggregate. It compares each step's script and arguments with
-the pre-flight's job list, reading `$BASE_SHA`, `$HEAD_SHA` and
-`$EVENT_PATH` as placeholders, and reports, naming the job and the fix, a
+the `pr-ok` aggregate. Check plain and quoted job names and `run` keys.
+Compare each step's script and arguments with
+the pre-flight's job list. Read `$BASE_SHA`, `$HEAD_SHA` and
+`$EVENT_PATH` as placeholders. Report, naming the job and the fix, a
 job the list lacks, a job whose script or arguments differ, and an
 `npm run` line, whether a one-line `run:` or a line of a `run: |` or
 `run: >` block, written in any form other than `npm run <script>` with
@@ -1130,9 +1134,9 @@ REQ-BLD-200), beside the unit and behavioural layers below:
   and `rfcs/0014-harness-evaluation.md` at `f8e85e2b`.
 - S4. `.github/workflows/pr.yml` at `f8e85e2b`, and
   `tools/ci/src/pr-preflight.ts`, `tools/ci/src/pr-body.ts` and
-  `tools/md-lint/src/pr-review-check.ts` at `f27a5b8c`.
+  `tools/md-lint/src/pr-review-check.ts` at `493c40dc`.
 - S5. `tools/ci/test/pr-body-contract.test.ts`,
   `tools/ci/test/pr-body-property.test.ts`,
   `tools/ci/test/pr-preflight.test.ts`,
   `tools/ci/test/integration/pr-preflight.test.ts` and
-  `tools/md-lint/test/pr-review-check.test.ts` at `f27a5b8c`.
+  `tools/md-lint/test/pr-review-check.test.ts` at `493c40dc`.
