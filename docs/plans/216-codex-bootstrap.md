@@ -1,0 +1,185 @@
+# Codex bootstrap and recovery of the harness work
+
+This is the v0.0 plan for [#216](https://github.com/nobul-tech/viewsesh/issues/216).
+It records the Codex evaluation and the changes the engineering RFC needs.
+Codex has development support under [D2882-001](../decisions.md). Its
+[engineering proposal](../../rfcs/0023-harness-codex.md) specifies an
+offline CLI probe and identifies the remaining live evidence. The
+transcript adapter has a separate v0.1 target under D7141-053.
+
+v1.1 (2026-12-15, session 2882) records the first integration below.
+The recovery observations that follow describe the earlier branch tips.
+
+## Wave 1 integration
+
+- [#216](https://github.com/nobul-tech/viewsesh/issues/216) owns the
+  Codex definition, root guidance, local selection and offline probe.
+  REQ-HCD-001 to 003 cover registration. REQ-HCD-004 to 009 cover
+  evidence, including an explicit `npm run attest -- codex-trailers`
+  path. Missing effects stay visible in F-HCD-004.
+- [#201](https://github.com/nobul-tech/viewsesh/issues/201) owns the
+  remaining three harness definitions and shared coverage check. This
+  change carries forward the template from `34f37b3` and the generator,
+  golden file and test cases from `73f8356`. The
+  [generated matrix](../engineering/harness-matrix.md) names the keys
+  pending migration.
+- To preview selection run
+  `npm run harness:live -- --harness codex --dry-run --json`.
+  To exercise the evaluated Mac CLI, omit `--dry-run`. The local fixture
+  uses fixed responses. Check the status and gaps for each probe.
+  The CLI version, digest and supported platform must match the
+  [evaluation](../engineering/tool-evaluations/codex.md).
+- A separate, authorized ChatGPT trial checked a single root marker on
+  2026-12-15. Its scope and requested settings appear in RFC-0023. It
+  grants no standing permission for future hosted trials.
+
+## Original recovery baseline
+
+v1.0 (2026-12-15, session 2882). First demonstration of D2882-002. The
+baseline is `b43aeb2`. The three 65ce-13 revisions below are local commits.
+Their RFCs are Proposed. The original brief excluded Codex under D65ce-009.
+
+## What the bootstrap established
+
+- The [tool evaluation](../engineering/tool-evaluations/codex.md) recommends
+  local use with disclosures. Keep evidence for the signed Mac bundle,
+  the standalone CLI and the desktop client separate.
+- The [capability study](../research/2882-8-codex-capabilities.md) tested
+  the bundled CLI against synthetic responses. It distinguishes text
+  reaching a request from an agent acting on it. Only the messaging round
+  trip was exercised directly in the active desktop chat.
+- The root guide now directs agents to read the principles, guide chain
+  and applicable rule sources. A REQ-HRN-001 test checks the guide's
+  structure and instructions. A live test still needs to show which files
+  a particular agent actually reads.
+- A successful synthetic fourth column establishes that the generator can
+  represent another harness. The scheduler needs a corresponding change
+  before it can exercise that harness.
+
+## Recover the three contributions
+
+[#201](https://github.com/nobul-tech/viewsesh/issues/201) tracks the v0.1
+template, individual harness RFCs, matrix and Cursor migration. Keep the
+scope and test history of each branch. Compare against the current base
+again before integrating. The branch names below are local recovery points.
+
+| Work and tip | What survives | Reconciliation against the baseline |
+| --- | --- | --- |
+| `docs/65ce-13-harness-rfcs` at `34f37b3` | RFCs 0017–0020, amendments to 0005 and 0014, Cursor probe note and first review fixes | Resolve `rfcs/0005-agent-harness.md` and `rfcs/README.md`. Preserve the newer ID reservations and version history. |
+| `feature/65ce-13-harness-matrix` at `73f8356` | Harness files, matrix generation, requirement coverage and Cursor principles budget | Its common ancestor with the RFC branch is `31ac843`. Bring in the later review fixes. Reconcile `agents/rules/harness.md` with D2882-001, then regenerate its three copies. |
+| `feature/65ce-13-cursor-1x-removal` at `52d5d79` | Descends from the matrix tip. Includes the 2.x version gate, rule probe and permission changes. | Keep the Cursor editor artifacts under D65ce-066. Regenerate traceability after resolving the shared rule and RFC changes. Leave 1.x transcript ingest intact. |
+
+The first review changed the proposed contract. In particular, the latest
+REQ-HEN-006 adds `<allow-list>` for a launch that passes its list on the
+command line. The matrix implementation predates that clause. Removing
+the placeholder from the Claude Code fixture still produced a matrix.
+Add a failing case before updating the validator. Retain a positive case
+for a harness whose list travels by another mechanism.
+
+## Lessons for a fourth harness
+
+| Proposal | Existing design | Codex implication |
+| --- | --- | --- |
+| RFC-0018, REQ-HCC-006 | Claude Code uses an `InstructionsLoaded` receipt filtered by source. | Check what the Codex request actually carries with distinct markers. A listed file alone proves discovery. |
+| RFC-0019, REQ-HCU-012 to 016 | Cursor separates version selection, project hook delivery in SHA-256 repositories and the instruction budget. | Record the Codex build, object format, working directory and byte limit for each probe. Check the last marker independently. |
+| RFC-0020, REQ-HAG-004, 008 to 010 | Antigravity separates quota outcomes, home isolation, skill discovery and a hook effect. | Report an unavailable run separately from a measured failure. For a child task, verify its result independently of the parent exit code. |
+
+## Decisions at the integration boundary
+
+1. **Resolve the two replacements for REQ-HRN-282.** RFC-0005 on the
+   baseline has REQ-HRN-080. The earlier branch proposes REQ-HRN-170.
+   The handoff proposes REQ-HRN-172 to supersede both. Keep the Claude
+   settings check and the REQ-DLV-022 exception, require the retired
+   Cursor CLI file to be absent, and update HRN-4, its tests and feature
+   references together. Verify against RFC-0004 and the pending PR hook.
+   [#275](https://github.com/nobul-tech/viewsesh/issues/275) tracks the
+   earlier rulings for review after the RFC work lands.
+2. **Preserve the review boundary.** Keep the delivery in RFC-0005,
+   evaluation in RFC-0014 and process in RFC-0015. Apply D2882-013 across
+   the shared requirements. Compare verdicts on the same evidence under
+   swapped author labels, including the reviewer's own. Record severity
+   and evidence differences for independent review. The D2882-008
+   `followed` case needs the sibling mission and missing proof recorded
+   in the reviewer contract before use. Keep the current REQ-HRN-045
+   wording until its replacement is accepted.
+3. **Make acceptance explicit.** With the four RFCs Proposed, the
+   REQ-HEN-002 review entry in `agents/requirement-checks.json` fails
+   REQ-HEN-009. In a disposable simulation, changing all four statuses
+   to Accepted cleared that finding. This only tests the check's
+   precondition. Align the entry with the actual acceptance decision.
+   Use the remaining design review round for the reconciled text.
+   Escalate unresolved blockers under REQ-PRC-012.
+4. **Register Codex coherently.** In RFC-0017 distinguish supported
+   development tools from the list of runnable evaluations. Remove the
+   superseded release parenthesis in REQ-HEN-011 and keep its general
+   rule. When adding `codex` to `tools/harness-eval/models.json`, include
+   its engineering RFC, JSON definition and generated column together.
+   Also align the runner's supported IDs, CLI selection, invocation,
+   parsing and status reporting. The existing runner ignored a synthetic
+   fourth key even though the generator recognized it.
+
+## Codex requirements to carry into the RFC
+
+Use the fixed sections of proposed RFC-0017. Reserve an RFC number and
+requirement range in the index when drafting. The requirements below are
+inputs to that review. They assign no new IDs to Accepted specifications.
+
+| Matrix cell | Evidence and acceptance check for Codex |
+| --- | --- |
+| `guides` | For root, nested launch and linked worktree, compare distinct beginning and ending markers. Exercise overrides and the project byte limit. Flag truncation and name the missing guide. |
+| `principles` | Record the explicit read separately from a literal import. If the body marker is absent, direct the agent to the canonical file before work. |
+| `area-rules` | Choose source rules by their `paths`. Require evidence of reading the relevant body. Record gaps for automatically selected rules separately on each surface. |
+| `hooks` | Distinguish discovery, trust, invocation and effect using a harmless receipt and a negative control. A missing receipt leaves enforcement unverified. Delegation enforcement stays deferred. |
+| `subagents` | Check launch status, receiver identity, the child's input and its handback. A failed launch or missing receipt leaves the trial incomplete even when the parent exits zero. |
+| `skills` | Compare discovery, explicit activation and recovery after compaction. Reopen the required skill when its body is missing. |
+| `saved-prompts` | Give the reviewer the applicable base revision and require its verdict against that revision. Verify the prompt reached the reviewer. |
+| `context-profiles` | Reconcile the role's read set after compaction. Account for bytes loaded by the CLI separately from the repository's character budgets. |
+| `permissions` | Exercise allowed and refused synthetic operations, recording actual effects. Distinguish a sandbox restriction from an approval decision. |
+
+For each delivered cell attach the tested surface, version and live probe.
+In the JSON, pair each gap with a compensating control (REQ-HEN-005).
+In the RFC's “Gaps and compensating controls” section, give the failure
+action, owner and target version for planned work. Keep the deadlines
+for gate and security outcomes. Keep desktop observations distinct from
+`codex exec` evidence. The schema's single launch per key can describe a
+CLI evaluation. Keep desktop-only gaps visible in the RFC and matrix.
+
+The launch table needs the trigger, location, executable and arguments,
+environment, sign-in, model, allow list, timeout, event format and working
+directory. [#267](https://github.com/nobul-tech/viewsesh/issues/267) covers
+the comparison with the runner. [#268](https://github.com/nobul-tech/viewsesh/issues/268)
+covers per-invocation deadlines. Match the checkout's Git object format
+and isolate the temporary home. Verify the source of attestation fields
+under RFC-0007, preserving self-declarations and missing values. Keep
+unavailable provider funds distinct from a failed behavioural trial.
+
+## Reproducing the recovery checks
+
+Run in an independent disposable clone that contains the named local
+commits. The original three worktrees stay with their owners. On
+2026-12-15 with Node 26.15.0 and Apple Git 2.54.0, these checks produced
+the following results.
+
+- `git merge-tree --write-tree --name-only --no-messages b43aeb2 <tip>`
+  reported two, six and seven conflicting paths respectively, including
+  generated files. Merging `34f37b3` with either implementation tip in the
+  simulation produced no textual conflicts.
+- At `73f8356`, the matrix, coverage and Cursor CLI suites in
+  `tools/agent-sync/test/` passed 68 tests. Running those again at
+  `52d5d79` with the live, status, harness permissions and repository
+  settings suites passed 162 in total. These are overlapping runs.
+- In a copy of `73f8356`, call `buildHarnessMatrix` and
+  `checkHarnessMatrixColumns` from `tools/agent-sync/src/harness-matrix.ts`.
+  Add a synthetic `codex` model, then its file, its placeholder RFC with
+  the required headings and launch rows, and finally the generated column.
+  Each missing artifact produced its own finding. All nine cells with
+  declared gaps and controls passed. Removing the skills control failed
+  REQ-HEN-005. The harness was never invoked.
+- Include `reportsCostUsd` and `rationale` in the synthetic fourth entry
+  for the runner. Pass the four-key registry to `loadModelsConfig` in
+  `tools/harness-eval/src/scheduled.ts`. It returned three keys at
+  `73f8356`. The file is unchanged at `52d5d79`.
+
+The checks covered the existing branch tips and controlled variations.
+Final integration, live cross-harness evaluation and release readiness
+remain separate proof obligations.

@@ -3,18 +3,59 @@
   "note": "Status changes to passing only when every listed test passes. Source of requirements: rfcs/.",
   "features": [
     {
+      "id": "F-HCD-001",
+      "title": "Codex evaluation registration, local opt-in selection and generated artifact column",
+      "requirements": ["REQ-HCD-001", "REQ-HCD-002", "REQ-HCD-003"],
+      "status": "passing",
+      "tests": [
+        "tools/harness-eval/test/codex-registration.test.ts",
+        "tools/harness-eval/test/codex-recovery.test.ts",
+        "tools/agent-sync/test/harness-matrix.test.ts"
+      ],
+      "note": "RFC-0023. Dry runs, scheduler selection and the generated matrix are separate from behavioural evidence."
+    },
+    {
+      "id": "F-HCD-004",
+      "title": "Codex CLI evidence, recovery, provenance and per-surface verification",
+      "requirements": ["REQ-HCD-004", "REQ-HCD-005", "REQ-HCD-006", "REQ-HCD-007", "REQ-HCD-008", "REQ-HCD-009"],
+      "status": "failing",
+      "tests": ["tools/harness-eval/test/codex-probe.test.ts", "tools/harness-eval/test/codex-receipts.test.ts", "tools/agent-hooks/test/attest-codex.test.ts"],
+      "note": "The local fixture exercises the evaluated CLI. Trusted hook and permission effects, Desktop and full environment evidence remain open under #216. Manual trailers are verified independently."
+    },
+    {
+      "id": "F-HEN-001",
+      "title": "Harness template and generated matrix, including staged coverage under #201",
+      "requirements": [
+        "REQ-HEN-001",
+        "REQ-HEN-002",
+        "REQ-HEN-003",
+        "REQ-HEN-004",
+        "REQ-HEN-005",
+        "REQ-HEN-006",
+        "REQ-HEN-007",
+        "REQ-HEN-008",
+        "REQ-HEN-009",
+        "REQ-HEN-010",
+        "REQ-HEN-011"
+      ],
+      "status": "failing",
+      "tests": ["tools/agent-sync/test/harness-matrix.test.ts"],
+      "note": "The v0.0 slice checks the Codex column. The remaining harness definitions, shared coverage check and release gate belong to #201 and #273."
+    },
+    {
       "id": "F-HRN-001",
       "title": "Root and directory agent guides",
       "requirements": ["REQ-HRN-001", "REQ-HRN-002", "REQ-HRN-003", "REQ-HRN-004"],
       "status": "failing",
-      "tests": ["tools/agent-sync/test/guides.test.ts"]
+      "tests": ["tools/agent-sync/test/guides.test.ts"],
+      "note": "The root guide test checks REQ-HRN-001, an explicit direction to read the principles and the D2882-013 citation. It checks the file only. REQ-HRN-002 to 004 and live delivery need separate evidence."
     },
     {
       "id": "F-HRN-002",
       "title": "Rule and prompt generator for Claude Code, Cursor and Antigravity",
       "requirements": ["REQ-HRN-005", "REQ-HRN-006", "REQ-HRN-015", "REQ-HRN-027", "REQ-HRN-043"],
       "status": "passing",
-      "tests": ["tools/agent-sync/test/sync.test.ts"]
+      "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-sync/test/harness-scope.test.ts"]
     },
     {
       "id": "F-HRN-003",
@@ -131,7 +172,7 @@
         "REQ-HRN-289"
       ],
       "status": "passing",
-      "tests": ["tools/agent-sync/test/sync.test.ts"]
+      "tests": ["tools/agent-sync/test/sync.test.ts", "tools/agent-sync/test/harness-scope.test.ts"]
     },
     {
       "id": "F-HRN-014",
@@ -189,7 +230,7 @@
       "title": "Root AGENTS.md links every file printed by session-context (RFC-0005)",
       "requirements": ["REQ-HRN-057"],
       "status": "failing",
-      "note": "Targeted for v0.0 (RFC-0005); awaits tools/agent-sync/test/guides.test.ts and linking docs/engineering/context-profiles.md from root AGENTS.md.",
+      "note": "Targeted for v0.0 (RFC-0005). The guide suite still needs a REQ-HRN-057 test and the root guide needs the docs/engineering/context-profiles.md link.",
       "tests": ["tools/agent-sync/test/guides.test.ts"]
     },
     {

@@ -23,8 +23,10 @@ const write = (root: string, rel: string, text: string) => {
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, text, 'utf8');
 };
-const withRepo = (specs: EvalCaseSpec[] | null, fn: (dir: string) => void) => {
+const withRepo = (specs: EvalCaseSpec[] | null, fn: (dir: string) => void | Promise<void>) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viewsesh-eval-'));
+  const cleanup = () => fs.rmSync(dir, { recursive: true, force: true });
+  let pending: Promise<void> | null = null;
   try {
     if (specs !== null) {
       write(dir, 'CLAUDE.md', 'claude');
@@ -37,9 +39,10 @@ const withRepo = (specs: EvalCaseSpec[] | null, fn: (dir: string) => void) => {
       write(dir, 'agents/skills/verify/SKILL.md', '---\nname: verify\ndescription: Verify repo checks.\n---\n# Verify\n');
       for (const s of specs) write(dir, `tools/harness-eval/cases/${s.id}.json`, JSON.stringify(s));
     }
-    fn(dir);
+    pending = fn(dir) ?? null;
+    return pending?.finally(cleanup);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    if (!pending) cleanup();
   }
 };
 const C = (id: string, ruleId: string, shouldApply: boolean, adherenceTarget = 1): EvalCaseSpec => ({
@@ -250,22 +253,22 @@ test('REQ-HRN-248: detectCostSpike flags >2x median of 4 latest runs for USD and
 });
 
 test('REQ-HRN-235: CLI exits 0 clean with JSON schema, exits 1 naming failure and action, and exits 2 on bad args', () => {
-  withRepo([], (root) => {
-    const clean = runEvalCli(['--tier', '1', '--json', '--root', root]);
+  return withRepo([], async (root) => {
+    const clean = await runEvalCli(['--tier', '1', '--json', '--root', root]);
     assert.equal(clean.exitCode, 0);
     const parsed = JSON.parse(clean.stdout) as { schemaVersion: number; tiers: unknown[]; summary: { failed: number } };
     assert.deepEqual([parsed.schemaVersion, parsed.tiers.length, parsed.summary.failed], [1, 1, 0]);
-    const failed = runEvalCli(['--tier', '2', '--root', root], {
+    const failed = await runEvalCli(['--tier', '2', '--root', root], {
       runTier2: () => [{ id: 'probe-area', ok: false, req: 'REQ-HRN-212', message: 'missing rule', action: 'open a fix-forward PR' }],
     });
     assert.equal(failed.exitCode, 1);
     assert.match(`${failed.stdout}${failed.stderr}`, /probe-area[\s\S]*fix-forward PR/);
-    assert.deepEqual([runEvalCli(['--tier', '9']).exitCode, runEvalCli(['--help']).exitCode], [2, 0]);
+    assert.deepEqual([(await runEvalCli(['--tier', '9'])).exitCode, (await runEvalCli(['--help'])).exitCode], [2, 0]);
   });
 });
 
 test('REQ-HRN-222, REQ-HRN-223, REQ-HRN-224: emits per-case, per-rule, and normalized trial records in JSON and names harness/model in CLI findings', () => {
-  withRepo([C('c1-y', 'HRN-1', true, 1), C('c1-n', 'HRN-1', false, 1)], (root) => {
+  return withRepo([C('c1-y', 'HRN-1', true, 1), C('c1-n', 'HRN-1', false, 1)], async (root) => {
     const runTrial: EvalDeps['runTrial'] = ({ caseSpec, harness, model, arm, trialIndex }) =>
       T({
         caseId: caseSpec.id,
@@ -277,7 +280,7 @@ test('REQ-HRN-222, REQ-HRN-223, REQ-HRN-224: emits per-case, per-rule, and norma
         costStatus: 'reported',
       });
     const deps: EvalDeps = { getChangedRules: () => ['HRN-1'], runTrial };
-    const j = runEvalCli(['--tier', '3', '--json', '--compare', 'base1', '--harness', 'antigravity', '--trials', '2', '--root', root], deps);
+    const j = await runEvalCli(['--tier', '3', '--json', '--compare', 'base1', '--harness', 'antigravity', '--trials', '2', '--root', root], deps);
     assert.equal(j.exitCode, 1);
     const rep = JSON.parse(j.stdout) as {
       cases?: Array<{ caseId: string; pairedDiff?: number }>;
@@ -290,7 +293,7 @@ test('REQ-HRN-222, REQ-HRN-223, REQ-HRN-224: emits per-case, per-rule, and norma
     assert.equal(rep.rules?.[0]?.baseMeanPassRate, 1);
     assert.equal(rep.trials?.length, 8);
     assert.ok(rep.trials?.every((t) => t.costUsd === null && t.costStatus === 'not reported'));
-    const txt = runEvalCli(['--tier', '3', '--compare', 'base1', '--harness', 'antigravity', '--trials', '2', '--root', root], deps);
+    const txt = await runEvalCli(['--tier', '3', '--compare', 'base1', '--harness', 'antigravity', '--trials', '2', '--root', root], deps);
     assert.match(txt.stdout, /antigravity[\s\S]*gemini-4-carbon-low/);
     assert.match(txt.stdout, /c1-y[\s\S]*HRN-1/);
   });

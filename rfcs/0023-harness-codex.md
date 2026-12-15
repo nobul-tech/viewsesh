@@ -1,0 +1,278 @@
+# RFC-0023: Codex harness
+
+- Status: Proposed
+- Created: 2026-12-15
+- Authors: mission 2882-20-codex-rfc (Codex)
+- Supersedes:
+- Superseded by:
+
+Versions:
+
+- v1.0 (2026-12-15, mission 2882-20-codex-rfc) specifies registration,
+  offline CLI trials and evidence for Codex development support in v0.0.
+
+## Summary
+
+Codex joins the development harnesses under the key `codex`. A local
+fixture sends fixed responses to the installed CLI. This lets contributors
+check instruction delivery, child results and isolation without signing in
+or paying for inference. Desktop and hosted behaviour need separate proof.
+
+## Motivation
+
+[D2882-001 and D2882-002](../docs/decisions.md) move Codex engineering to
+v0.0. Transcript ingest keeps its own scope under D7141-053. The
+[bootstrap](../docs/plans/216-codex-bootstrap.md) found that a fourth
+registry entry could reach the matrix yet disappear from scheduling.
+The [capability study][study] also reproduced a failed child launch with
+a successful parent exit. Both failures matter for
+[#216](https://github.com/nobul-tech/viewsesh/issues/216).
+
+## Requirements
+
+The new [area HCD](README.md#requirement-id-ranges) covers Codex in v0.0.
+F-HCD-001 covers registration (001 to 003) and F-HCD-004 covers evidence
+(004 to 009). [RFC-0000](0000-rfc-process.md#proof-tags) defines proof.
+
+| ID | Requirement (EARS) |
+| --- | --- |
+| REQ-HCD-001 | When invoked with `--harness codex --dry-run --json`, each of `npm run harness:live` and `npm run harness:eval` shall report only the validated Codex registry entry with any explicit model override, keeping Codex out of default and `all` selections. [example] [environment] |
+| REQ-HCD-002 | The local scheduler's selection function shall consider Codex only with `--include-codex`, applying REQ-HRN-239's due conditions including changes under `.codex/` whether the CI run is fresh, stale or missing. [example] |
+| REQ-HCD-003 | The Codex column of the generated harness matrix shall match all nine artifact cells and the launch in `agents/harnesses/codex.json` under proposed RFC-0017. [example] |
+| REQ-HCD-004 | When explicitly requested, the Codex probe shall run the selected CLI only under “Evaluation launch” and stop with a named condition and recovery action if a precondition fails or a limit expires. [example] [environment] |
+| REQ-HCD-005 | If the event stream lacks a successful terminal result or an expected child has a failed call, no receiver, no matching receipt or no final result, then the Codex classifier shall return incomplete with the reason even on exit zero. [example] |
+| REQ-HCD-006 | The Codex probe shall check the markers in “Artifact delivery” at launch, on explicit activation and after compaction, naming each missing input and the read needed to recover it. [example] [environment] |
+| REQ-HCD-007 | The Codex attestation path shall preserve observed and declared provenance under RFC-0007 and stop trailer generation with instructions for supplying any missing required field. [example] [environment] |
+| REQ-HCD-008 | The Codex evaluator shall record hook, permission and messaging evidence separately for CLI and Desktop, leaving each unproved control paired with its fallback until the corresponding effect is observed. [example] [environment] |
+| REQ-HCD-009 | The Codex acceptance report shall identify the build and trial inputs, distinguish observations from unknowns and keep synthetic results separate from live behaviour, usage and cost. [example] [environment] |
+
+## Design
+
+### Harness and versions
+
+The [tool evaluation](../docs/engineering/tool-evaluations/codex.md)
+identifies the first supported trial build, `codex-cli 0.178.0-alpha.5`
+on macOS arm64. Compare `codex --version` on the resolved executable
+with the selected build before each run. On mismatch, select the intended
+binary or repeat acceptance on the new build before crediting it
+(REQ-HRN-217). A bundle version identifies a different component.
+
+In `tools/harness-eval/models.json`, require a model, rationale and
+`reportsCostUsd: false` for Codex. Reject a missing or malformed entry by
+name and field so the author can repair it before retrying. A dry run
+reports the effective model in `harnesses` with `dryRun: true`. It starts
+no trial. Count only previous Codex runs of the same kind when deciding
+whether a trial is due. Preserve other harnesses' defaults and the CI
+fallback. Shared evaluation and process rules stay in
+[RFC-0014](0014-harness-evaluation.md) and
+[RFC-0015](0015-agentic-development.md).
+
+### Loading order
+
+The [guide chain][guides] starts with global guidance, then one file per
+directory from project root to launch directory, preferring a nonempty
+`AGENTS.override.md` over `AGENTS.md`. Open guides below that directory
+when choosing files. At `388d046`, root `AGENTS.md` and the explicitly
+read principles total 27,981 characters against the 36,000 reference
+budget in [RFC-0005](0005-agent-harness.md) REQ-HRN-289. Apply its
+over-budget actions separately from the CLI's 32,768 project byte limit.
+
+### Sign-in
+
+For interactive development, [sign in with ChatGPT][auth] in the
+intended workspace. The local fixture requires no account. CI runs
+deterministic checks only for Codex. A future funded evaluation requires
+separate authorization. On exhausted funds, record skipped calls, continue
+independent work and resume authorized calls when funded (D2882-012).
+
+### Permission model
+
+Subject to managed requirements, [CLI overrides][config] take precedence
+over trusted project `.codex/config.toml` files (nearest wins), selected
+profile, user configuration and system defaults. The trial uses a fresh
+configuration, `approval_policy = "never"` and read-only access. This
+probe leaves development permissions unchanged (D7141-052, D717a-002).
+
+### Subagent channel
+
+The study found guide markers in a spawned child's request. The parent's
+prompt and active skill body were missing. Send a complete brief with
+scope, revision, paths, permissions, sources and return criteria.
+For a single spawn, match the successful `collab_tool_call` to its one
+receiver, the brief marker in the child's request and that child's reply.
+A parent echo cannot establish a receipt. Retry incomplete work with a
+fresh brief after checking the failed step.
+
+### Attestation adapter
+
+Run `npm run attest -- codex-trailers`. Take the full session ID from
+`CODEX_THREAD_ID`, falling back to `VIEWSESH_AGENT_SESSION`. Declare
+`VIEWSESH_AGENT_HARNESS=codex/<version>` and `VIEWSESH_AGENT_MODEL` from
+the actual session. Optional `EFFORT`, `ENV`, `ROLE` and `AGENT` use the
+same `VIEWSESH_AGENT_` prefix. Mark declarations under `self` and omit
+unknown optional fields. Keep fixture labels out of author provenance.
+On error, supply the named fields and retry. Add the three trailers to
+the commit message manually and verify with
+`npm run attest -- check-commit <sha>` under
+[RFC-0007](0007-agent-attestation.md#filling-the-values), REQ-HRN-018 to
+024. This path works independently of a `commit-msg` hook.
+
+### Artifact delivery
+
+The [matrix](../docs/engineering/harness-matrix.md) maps these gaps under
+[proposed RFC-0017](0017-harness-engineering.md). CLI observations below
+refer to the selected build in the [study][study]. Each marker is unique
+to its source. Check request contents in memory, separately from effects.
+
+#### `guides`
+
+`advises`. Compare beginning and end markers at root, nested launch and
+in a linked checkout. Exercise overrides and truncation. Read the actual
+guide chain if a tail or nested guide is missing (REQ-HCD-006).
+
+#### `principles`
+
+`absent`. The literal import arrived alone. Open
+`docs/design-principles.md` and verify its body marker (REQ-HCD-006).
+
+#### `area-rules`
+
+`absent`. Automatic delivery remains unproved. Match `paths` in
+`agents/rules/` and verify each applicable body on read (REQ-HCD-006).
+
+#### `hooks`
+
+`absent`. The CLI listed an untrusted hook without a receipt. Check
+[hook trust][hooks], invocation and effect independently. Rely on Git
+hooks and CI for their respective checks (REQ-HCD-008).
+
+#### `subagents`
+
+`advises`. Check the receiver and handback under REQ-HCD-005. Desktop
+evidence covers one message round trip only. Verify inheritance separately.
+
+#### `skills`
+
+`advises`. Compare discovery with explicit activation of a marked
+`.agents/skills/` skill. After compaction, reopen the required skill if its
+body disappeared and verify the marker again (REQ-HCD-006).
+
+#### `saved-prompts`
+
+`absent`. Pass the selected `agents/prompts/` source explicitly and check
+its marker and the reviewed revision against the verdict (REQ-HCD-005).
+
+#### `context-profiles`
+
+`absent`. Reconcile the role's `agents/profiles/` read set with the
+available bodies after compaction and reread omissions (REQ-HCD-006).
+
+#### `permissions`
+
+`absent`. Verify allowed and refused synthetic operations by effect.
+Sandbox results leave approvals and credential denials unproved. Keep
+credentials outside the trial (REQ-HCD-008, REQ-SEC-155, 164).
+
+### Evaluation launch
+
+Use `npm run harness:live -- --harness codex --json` for the local probe.
+`npm run harness:eval -- --harness codex --tier 2 --json` replays that
+probe. Report tier 3 as unavailable. Both commands use the same isolated
+fixture. The command row below gives its internal argument list.
+
+| Row | Codex CLI |
+| --- | --- |
+| When | Explicit local probe. With `--include-codex`, select on first run, after at least seven days, or on artifact or version change (REQ-HRN-239). |
+| Where | Maintainer's Mac. The default LaunchAgent and CI start no Codex sessions (REQ-HRN-233, 240). |
+| Command and flags | `codex --no-daemon exec --json --ephemeral --sandbox read-only --model <model> <prompt>` |
+| Environment | Start empty, set fresh temporary `HOME`, `CODEX_HOME`, `TMPDIR`, controlled `PATH`, `SHELL`, `LANG` and `GIT_CONFIG_NOSYSTEM=1`. Drop inherited Git and provider variables, including under launchd. |
+| Sign-in | None. A synthetic Responses provider on `127.0.0.1` is the sole permitted network destination. Stop if isolation is unavailable (REQ-HCD-004). |
+| Model | `gpt-5.4` or explicit `--model`, a fixture label only (REQ-HRN-232). |
+| Allow list | Fixed fixture messages and named probe calls only, supplied by the local provider. No CLI allow-list argument. |
+| Timeouts | 12 seconds per invocation, 120 seconds per set. Stop at the first limit, record incomplete and check the named case before retrying (REQ-HCD-004). |
+| Output format | Parse JSON Lines from stdout. Require the expected final message, `turn.completed` and exit zero in addition to child receipts (REQ-HCD-005). |
+| Working directory | Independent temporary Git repository outside the checkout, matching its object format, with synthetic files. Create linked cases from that repository before launch (D65ce-065). |
+
+### Gaps and compensating controls
+
+The session commander owns v0.0 follow-up under #216. On a missing input
+or handback, apply the cell's fallback and repeat the check. On an
+unverified hook or permission, keep the gap open and stop dependent work
+if the external check or isolation fails. Retest each surface after a
+build change. For scheduled outcomes keep [RFC-0014's actions][actions],
+owners and deadlines (D65ce-055). Full live and behavioural evaluation
+remains open under REQ-HRN-210, 217, 224, 227, 232 and 239 to 244.
+
+### One authorized sign-in trial
+
+On 2026-12-15 at 20:06 UTC, the evaluated Mac CLI used an existing
+ChatGPT sign-in and a new SHA-256 repository. Only its root guide
+contained a random marker. One read-only ephemeral request asked the
+model to return that marker without calling tools. The final reply
+matched exactly. The CLI reported zero tool events, zero error events,
+`turn.completed` and exit 0. No account settings changed.
+
+This was a separately authorized observation. The routine probe above
+uses only the local fixture. The trial requested `gpt-6.3-astra`,
+medium reasoning effort and the 872,000-token maximum listed by the
+installed CLI. Its catalog listed 95 percent effective context. Neither
+the actual capacity nor the served model and effort were independently
+confirmed by the event stream. This trial checked guide delivery only.
+
+## Alternatives
+
+- Launch by default. Registration alone cannot authorize provider use.
+- Grade parent exit alone. It missed a failed launch in the study.
+
+## Security and privacy
+
+Disable updates and analytics in the fixture. Keep raw requests, events,
+credentials and personal paths out of reports. Preserve the real Git
+directory, including file contents and entries. On a test change there, fail
+isolation, identify affected paths locally, fix the test and rerun
+(D2882-007). Product networking and stored transcripts stay unchanged.
+
+## Test plan
+
+| IDs (REQ-HCD) | Evidence |
+| --- | --- |
+| 001, 002 | Exercise both actual dry-run commands, invalid rows, model overrides and defaults. Unit-test opt-in and all due conditions on each CI branch. |
+| 003 | Regenerate and check the column. Remove a control or alter the launch and require a named finding. |
+| 004, 005 | Run the CLI against the [synthetic procedure][study]. Check timeout and isolation failures. Replay scrubbed CLI events with missing, failed and complete handbacks. |
+| 006 | Compare root, nested, linked and oversized guide cases, explicit skill use and forced compaction with a low-usage control. |
+| 007 | Inspect trailers on disposable commits with observed, declared and absent values. Reject missing required fields. |
+| 008 | Repeat message, hook receipt and file effect checks per surface, including a negative control for each. |
+| 009 | Repeat on the same build and commit. Compare case IDs, inputs, object format, marker results and gaps. Label unreported cost and exclude fixture usage from live totals. |
+
+For D2882-013, hold objectives, constraints, prior findings, attribution
+and completion evidence fixed. Swap author labels, including the
+reviewer's own. If findings or severity change, request independent
+review before using the verdict. Credit earlier discoveries separately
+from new defects.
+
+## Unresolved questions
+
+None for the offline trial. Keep unverified cases visible under #216
+and their feature `failing` until each required proof passes.
+
+## Sources
+
+- S1. The [Codex study][study] and the
+  [evaluation record](../docs/engineering/tool-evaluations/codex.md)
+  at `388d046`, including the build fingerprint and prior sources.
+- S2. On macOS arm64, 2026-12-15 20:06 UTC, `codex login status`,
+  `codex debug models` and the app server's `model/list` preceded
+  `codex --no-daemon exec --ignore-user-config --ephemeral --json`
+  with a read-only sandbox, the model and context settings above,
+  ChatGPT sign-in, shell and multi-agent features disabled and a
+  request to avoid tools.
+- S3. OpenAI's [instructions][guides], [authentication][auth],
+  [configuration][config] and [hooks][hooks] guides, read online
+  2026-12-15. Local observations apply to the evaluated CLI build.
+
+[study]: ../docs/research/2882-8-codex-capabilities.md
+[actions]: 0014-harness-evaluation.md#actions
+[guides]: https://learn.chatgpt.com/docs/agent-configuration/agents-md
+[auth]: https://learn.chatgpt.com/docs/auth
+[config]: https://learn.chatgpt.com/docs/config-file/config-basic
+[hooks]: https://learn.chatgpt.com/docs/hooks

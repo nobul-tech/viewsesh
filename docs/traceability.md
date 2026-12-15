@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 98 | 78 | 20 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 98 | 79 | 19 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 133 | 95 | 38 |
@@ -26,7 +26,9 @@ Generated from `rfcs/` and repository test files.
 | [0014](../rfcs/0014-harness-evaluation.md) | Harness evaluation | Accepted | 52 | 38 | 14 |
 | [0015](../rfcs/0015-agentic-development.md) | Agentic development process | Accepted | 40 | 14 | 26 |
 | [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 7 | 30 |
+| [0017](../rfcs/0017-harness-engineering.md) | Harness engineering template and boundary | Proposed | 11 | 7 | 4 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
+| [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 9 | 9 | 0 |
 
 ## Tested requirements
 
@@ -118,7 +120,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-181 | 0008 | `tools/repo-check/test/macos-metadata.test.ts` |
 | REQ-BLD-182 | 0008 | `tools/repo-check/test/integration/npm-pack-metadata.test.ts` |
 | REQ-BLD-183 | 0008 | `fixtures/synthetic/generators/test/macos-metadata.test.ts` |
-| REQ-BLD-184 | 0008 | `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/macos-metadata.test.ts`, `tools/trace/test/macos-metadata.test.ts` |
+| REQ-BLD-184 | 0008 | `tools/agent-sync/test/harness-matrix.test.ts`, `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/macos-metadata.test.ts`, `tools/trace/test/macos-metadata.test.ts` |
 | REQ-BLD-185 | 0008 | `tools/repo-check/test/integration/macos-metadata-commands.test.ts` |
 | REQ-BLD-190 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-191 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |
@@ -207,6 +209,23 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-221 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-222 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-226 | 0009 | `packages/core/test/export.test.ts` |
+| REQ-HCD-001 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
+| REQ-HCD-002 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
+| REQ-HCD-003 | 0023 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HCD-004 | 0023 | `tools/harness-eval/test/codex-probe.test.ts` |
+| REQ-HCD-005 | 0023 | `tools/harness-eval/test/codex-probe.test.ts`, `tools/harness-eval/test/codex-receipts.test.ts` |
+| REQ-HCD-006 | 0023 | `tools/harness-eval/test/codex-probe.test.ts` |
+| REQ-HCD-007 | 0023 | `tools/agent-hooks/test/attest-codex.test.ts` |
+| REQ-HCD-008 | 0023 | `tools/harness-eval/test/codex-receipts.test.ts` |
+| REQ-HCD-009 | 0023 | `tools/harness-eval/test/codex-probe.test.ts` |
+| REQ-HEN-001 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HEN-003 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HEN-004 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HEN-005 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HEN-006 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HEN-007 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HEN-011 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
+| REQ-HRN-001 | 0005 | `tools/agent-sync/test/guides.test.ts` |
 | REQ-HRN-005 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-006 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-007 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
@@ -223,7 +242,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-024 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
 | REQ-HRN-025 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
 | REQ-HRN-026 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts`, `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/test-first.test.ts`, `tools/repo-check/test/harness-hooks.test.ts` |
-| REQ-HRN-027 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-027 | 0005 | `tools/agent-sync/test/harness-scope.test.ts`, `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-028 | 0005 | `tools/agent-hooks/test/agy-hooks.test.ts`, `tools/agent-hooks/test/format-on-edit.test.ts` |
 | REQ-HRN-029 | 0005 | `tools/agent-hooks/test/corpus-guard.test.ts` |
 | REQ-HRN-030 | 0005 | `fixtures/synthetic/generators/test/claude-code.test.ts`, `fixtures/synthetic/generators/test/core.test.ts`, `tools/agent-hooks/test/corpus-guard-git.test.ts`, `tools/agent-hooks/test/corpus-guard.test.ts` |
@@ -311,7 +330,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-261 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-263 | 0005 | `tools/agent-gates/test/review.test.ts` |
 | REQ-HRN-265 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-268 | 0005 | `tools/agent-sync/test/sync.test.ts` |
+| REQ-HRN-268 | 0005 | `tools/agent-sync/test/harness-scope.test.ts`, `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-269 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-270 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-271 | 0005 | `tools/agent-sync/test/sync.test.ts` |
@@ -975,7 +994,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-223 | 0009 |
 | REQ-EXP-224 | 0009 |
 | REQ-EXP-225 | 0009 |
-| REQ-HRN-001 | 0005 |
 | REQ-HRN-002 | 0005 |
 | REQ-HRN-003 | 0005 |
 | REQ-HRN-004 | 0005 |
