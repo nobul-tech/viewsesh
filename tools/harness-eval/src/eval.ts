@@ -166,6 +166,75 @@ export function detectCostSpike(cur: RunCostRecord, prior: RunCostRecord[]) {
   const [spike, message] = [currentMean > 2 * median, `${metric} ${cur.runId}=${currentMean} vs median ${median} (${refs})`];
   return { spike, checked: true, metric, currentMean, median, comparedRuns, message, action: spike ? 'Name the cause in the status issue.' : '' };
 }
+type TrialPlan = { harness: HarnessId; model: string; reportsCostUsd: boolean };
+const nonnegative = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+
+// Check imported evidence before it contributes to case scores, costs or tier completeness.
+// Return only fixed reasons or the fields of a trial, never arbitrary properties from the file.
+function recordedTrial(raw: unknown, plans: TrialPlan[], cases: EvalCaseSpec[], compareBase?: string, commit?: string): TrialRecord | string {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return 'invalid trial object';
+  const {
+    harness,
+    harnessVersion,
+    model,
+    effort,
+    caseId,
+    arm,
+    passed,
+    graderResults,
+    turns,
+    totalTokens,
+    costUsd,
+    costStatus,
+    durationMs,
+    deniedActions,
+    commit: revision,
+  } = raw as Partial<TrialRecord>;
+  const plan = plans.find((p) => p.harness === harness);
+  if (!plan) return 'missing or unselected harness';
+  const spec = cases.find((c) => c.id === caseId);
+  if (!spec) return 'missing or unselected caseId';
+  if (model !== plan.model) return 'model does not match the selected harness model';
+  if (typeof harnessVersion !== 'string' || !/^[a-zA-Z0-9._+-]{1,64}$/.test(harnessVersion)) return 'invalid harnessVersion';
+  if (typeof effort !== 'string' || !/^[a-zA-Z0-9._-]+$/.test(effort)) return 'invalid effort';
+  if (typeof revision !== 'string' || !/^[a-f0-9]{7,64}$/.test(revision)) return 'invalid commit';
+  if (arm !== undefined && arm !== 'head' && !(arm === 'base' && compareBase)) return 'invalid or unselected arm';
+  if (arm !== 'base' && commit && revision !== commit) return 'commit does not match the selected head';
+  if (typeof passed !== 'boolean') return 'invalid passed flag';
+  if (
+    !graderResults ||
+    typeof graderResults !== 'object' ||
+    Array.isArray(graderResults) ||
+    Object.keys(graderResults).length !== spec.graders.length ||
+    !spec.graders.every((id) => typeof graderResults[id] === 'boolean')
+  )
+    return 'invalid graderResults for selected case';
+  if (passed && Object.values(graderResults).includes(false)) return 'passed flag does not match graderResults';
+  if (!nonnegative(turns) || !Number.isSafeInteger(turns)) return 'invalid turns';
+  if (!nonnegative(totalTokens) || !Number.isSafeInteger(totalTokens)) return 'invalid totalTokens';
+  if (!nonnegative(durationMs)) return 'invalid durationMs';
+  if (costStatus !== 'reported' && costStatus !== 'not reported') return 'invalid costStatus';
+  if (costUsd === undefined || (costStatus === 'reported' ? !nonnegative(costUsd) : costUsd !== null)) return 'invalid costUsd for costStatus';
+  if (!Array.isArray(deniedActions) || !deniedActions.every((action) => typeof action === 'string')) return 'invalid deniedActions';
+  return {
+    harness: plan.harness,
+    harnessVersion,
+    model,
+    effort,
+    caseId: spec.id,
+    arm,
+    passed,
+    graderResults,
+    turns,
+    totalTokens,
+    costUsd,
+    costStatus,
+    durationMs,
+    deniedActions,
+    commit: revision,
+  };
+}
+
 export function runEval(opts: EO1 & { casesDir?: string; resultsFile?: string; deps?: EvalDeps }) {
   const { root, tier, harnesses = ['claude-code'], model: optM, trials: k = 3, compareBase: cb, casesDir, resultsFile, deps = {} } = opts;
   const [tList, iso] = [tier === undefined || tier === 'all' ? ([1, 2, 3] as const) : ([tier] as const), (deps.now ?? (() => new Date()))().toISOString()];
@@ -178,18 +247,37 @@ export function runEval(opts: EO1 & { casesDir?: string; resultsFile?: string; d
   if (c2) tiers.push(mkT(2, 'live', c2));
   for (const c of c2 ?? []) if (!c.ok) findings.push({ kind: 'probe-failed', req: c.req, subjectId: c.id, message: c.message, action: c.action ?? 'Fix PR.' });
   if (tList.includes(3)) {
-    type RD = { trials?: TrialRecord[]; priorPass3?: Record<string, number>; priorCostRuns?: RunCostRecord[] };
+    type RD = { trials?: unknown[]; priorPass3?: Record<string, number>; priorCostRuns?: RunCostRecord[] };
     const [vCases, c3, rd] = [validateCases(root, casesDir).cases, [] as CR[], resultsFile ? tryJson<RD>(resultsFile) : null];
     const chg = cb ? new Set(deps.getChangedRules?.(root, cb) ?? []) : null;
     const sel = chg ? vCases.filter((c) => c.targets.some((t) => chg.has(t.ruleId))) : vCases;
-    for (const h of harnesses) {
-      const [resM, rt] = [cfg ? resolveModel(cfg, h, optM) : { model: optM ?? 'haiku', reportsCostUsd: h !== 'antigravity' }, deps.runTrial];
-      const [model, repUsd] = [resM.model, resM.reportsCostUsd];
+    const plans = harnesses.map((harness) => ({
+      harness,
+      ...(cfg ? resolveModel(cfg, harness, optM) : { model: optM ?? 'haiku', reportsCostUsd: harness !== 'antigravity' }),
+    }));
+    const recorded: TrialRecord[] = [];
+    const reject = (item: string, reason: string) => {
+      const action = 'Supply complete trials matching the selected cases, harness and model in --results-file, then rerun.';
+      findings.push({ kind: 'invalid-trial', req: 'REQ-HRN-310', message: `${item}: ${reason}`, action });
+    };
+    if (resultsFile && (!Array.isArray(rd?.trials) || !rd.trials.length)) {
+      reject('--results-file', 'missing or invalid trials array');
+    } else if (rd?.trials) {
+      // Offline replay has no changed-rule provider. Its case directory supplies the selection.
+      const replayCases = deps.getChangedRules ? sel : vCases;
+      for (const [i, raw] of rd.trials.entries()) {
+        const trial = recordedTrial(raw, plans, replayCases, cb, deps.commit);
+        if (typeof trial === 'string') reject(`trials[${i}]`, trial);
+        else recorded.push(trial);
+      }
+    }
+    for (const { harness: h, model, reportsCostUsd: repUsd } of plans) {
+      const rt = deps.runTrial;
       const norm = (t: TrialRecord): TrialRecord => {
         const noUsd = !repUsd || t.costUsd === null || t.costStatus === 'not reported';
         return { ...t, costUsd: noUsd ? null : t.costUsd, costStatus: noUsd ? 'not reported' : 'reported', deniedActions: [...(t.deniedActions ?? [])] };
       };
-      const ht = (rd?.trials?.filter((t) => t.harness === h) ?? []).map(norm);
+      const ht = recorded.filter((t) => t.harness === h).map(norm);
       if (!ht.length && rt)
         for (const [cs, arm] of sel.flatMap((c) => (cb ? (['head', 'base'] as const) : (['head'] as const)).map((a) => [c, a] as const)))
           ht.push(...Array.from({ length: k }, (_, i) => norm(rt({ caseSpec: cs, harness: h, model, arm, trialIndex: i, compareBase: cb }))));
