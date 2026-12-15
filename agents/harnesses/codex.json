@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "harness": "codex",
+  "name": "Codex CLI",
+  "rfc": "rfcs/0023-harness-codex.md",
+  "versionLine": "0.178.0-alpha.5",
+  "verifiedVersion": "0.178.0-alpha.5",
+  "artifacts": {
+    "guides": {
+      "enforcement": "advises",
+      "delivery": "Root through launch directory, with directory overrides",
+      "verifiedVersion": "0.178.0-alpha.5",
+      "gap": "Nested guides outside the launch chain and truncated tails may be absent",
+      "compensatingControl": "Check both markers and open each applicable guide"
+    },
+    "principles": {
+      "enforcement": "absent",
+      "gap": "The CLI received the import literally",
+      "compensatingControl": "Read docs/design-principles.md and verify its marker"
+    },
+    "area-rules": {
+      "enforcement": "absent",
+      "gap": "Automatic rule delivery remains unverified",
+      "compensatingControl": "Match paths and read the canonical rule under agents/rules"
+    },
+    "hooks": {
+      "enforcement": "absent",
+      "gap": "Discovery of an untrusted hook gave no execution receipt",
+      "compensatingControl": "Require a receipt and a demonstrated effect. Rely on Git checks and CI meanwhile"
+    },
+    "subagents": {
+      "enforcement": "advises",
+      "delivery": "CLI child launch with explicit task",
+      "verifiedVersion": "0.178.0-alpha.5",
+      "gap": "Active skills and parent instructions may be missing. Desktop evidence covers a message exchange",
+      "compensatingControl": "Pass the full brief. Check launch, receiver, child input and result"
+    },
+    "skills": {
+      "enforcement": "advises",
+      "delivery": "Skill name discovered under .agents/skills, body observed on explicit activation",
+      "verifiedVersion": "0.178.0-alpha.5",
+      "gap": "An explicitly activated body disappeared after synthetic compaction",
+      "compensatingControl": "Reopen the skill and check the body marker on resumption"
+    },
+    "saved-prompts": {
+      "enforcement": "absent",
+      "gap": "Automatic reviewer prompt loading is unverified",
+      "compensatingControl": "Pass the base revision and prompt explicitly. Check the verdict against that revision"
+    },
+    "context-profiles": {
+      "enforcement": "absent",
+      "gap": "A compacted summary can omit required context",
+      "compensatingControl": "Check the assigned profile and reopen missing sources"
+    },
+    "permissions": {
+      "enforcement": "absent",
+      "gap": "CLI sandbox evidence leaves project-specific controls and desktop approvals unverified",
+      "compensatingControl": "Keep credentials outside fixtures. Verify allowed and refused effects independently"
+    }
+  },
+  "evaluationLaunch": {
+    "when": ["Explicit local request", "Opt-in scheduler when due (--include-codex)"],
+    "where": "macOS arm64, offline fixture only",
+    "command": "codex",
+    "args": ["--no-daemon", "exec", "--json", "--ephemeral", "--sandbox", "read-only", "--model", "<model>", "<prompt>"],
+    "environment": {
+      "set": {
+        "HOME": "<temporary home>",
+        "CODEX_HOME": "<temporary Codex home>",
+        "TMPDIR": "<temporary directory>",
+        "PATH": "<controlled system path>",
+        "LANG": "en_US.UTF-8",
+        "SHELL": "/bin/sh",
+        "GIT_CONFIG_NOSYSTEM": "1"
+      },
+      "unset": ["All inherited variables"],
+      "launchAgent": "Default schedule excludes Codex. Explicit local opt-in only."
+    },
+    "signIn": "None for the isolated synthetic provider on 127.0.0.1",
+    "model": "gpt-5.4",
+    "allowList": "Fixed synthetic responses and named probe calls only. Read-only sandbox, loopback provider.",
+    "timeouts": "12 seconds per CLI, 120 seconds per set. Stop and check the named case on timeout.",
+    "outputFormat": "JSON Lines. Check the final message, turn completion, exit code and any expected child receipt and result.",
+    "workingDirectory": "Disposable Git repository matching the checkout object format, with synthetic files and a private home."
+  }
+}

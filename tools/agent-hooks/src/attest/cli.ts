@@ -17,7 +17,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { CHECK_COMMIT_RECOVERY, checkCommit, needsLogin, needsMergeAppPr } from './check-commit.ts';
-import { buildSquash, checkCommitCount, toPrView, type PrView } from './squash.ts';
+import { formatCodexTrailers } from './codex.ts';
+import { buildSquash, checkCommitCount, type PrView, toPrView } from './squash.ts';
 
 const SELF = 'attest';
 
@@ -36,6 +37,7 @@ const USAGE = `Usage: ${SELF} squash-body <pr> --body-file <file> [--author <add
                      [--agent-email <address>] [--pr-json <file>] [--bots <file>]
        ${SELF} check-commit <rev> [--author-login <login>]
                      [--agent-email <address>] [--bots <file>]
+       ${SELF} codex-trailers
        ${SELF} --help
 
 squash-body   Builds the squash commit of pull request <pr> (RFC-0007,
@@ -52,6 +54,12 @@ check-commit  Checks one commit's author and trailers (REQ-HRN-102), as CI
               attested commit's author resolves to, and when --author-login
               matches a "merge_app": true bot entry, falls back to the
               merged pull request's author via paginated commits/<sha>/pulls.
+codex-trailers  Prints three trailers to append to a commit message.
+              Set VIEWSESH_AGENT_HARNESS=codex/<version> and
+              VIEWSESH_AGENT_MODEL to the actual model ID. Supply the full
+              session ID in VIEWSESH_AGENT_SESSION if CODEX_THREAD_ID is
+              absent. Optional VIEWSESH_AGENT_ fields are EFFORT, ENV,
+              ROLE and AGENT (for subagents). Verify with check-commit.
 
 Options (each also as --name=value):
   --body-file <file>       where squash-body writes the message body
@@ -88,6 +96,7 @@ export type ProcResult = { status: number; stdout: string; stderr: string };
  * `writeFile` throw on failure, as `fs` does.
  */
 export type AttestIo = {
+  env?: NodeJS.ProcessEnv;
   runGh(args: string[]): ProcResult;
   runGit(args: string[], cwd: string): ProcResult;
   readFile(path: string): string;
@@ -399,6 +408,16 @@ export function runAttest(argv: string[], io: AttestIo): number {
     }
     if (command === 'squash-body') return squashBody(rest, io);
     if (command === 'check-commit') return checkCommitCmd(rest, io);
+    if (command === 'codex-trailers') {
+      if (rest.length) throw new UsageError('run codex-trailers without arguments');
+      const result = formatCodexTrailers(io.env ?? {});
+      if (!result.ok) {
+        io.err(`${SELF}: ${result.error}`);
+        return 2;
+      }
+      io.out(result.block);
+      return 0;
+    }
     throw new UsageError(command === undefined ? 'missing command' : `unknown command ${JSON.stringify(command)}`);
   } catch (e) {
     if (e instanceof UsageError) {
@@ -421,6 +440,7 @@ function spawnRun(cmd: string, args: string[], cwd: string): ProcResult {
 /** The real I/O: `gh` and `git` spawned in the working directory, files through `fs`. */
 export function processIo(cwd: string): AttestIo {
   return {
+    env: process.env,
     runGh: (args) => spawnRun('gh', args, cwd),
     runGit: (args, dir) => spawnRun('git', args, dir),
     readFile: (p) => fs.readFileSync(p, 'utf8'),

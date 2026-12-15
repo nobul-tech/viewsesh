@@ -9,7 +9,7 @@ Status: Accepted | Version: v1.1 | Size: 5143 chars | Open questions: none
 
 Requirements: none
 
-Links out: none | Linked by: 0008, 0010, 0012, 0015, 0016, 0021
+Links out: none | Linked by: 0008, 0010, 0012, 0015, 0016, 0017, 0021, 0023
 
 Non-trivial changes start as a short RFC: a numbered Markdown file in `rfcs/`
 that states testable requirements before any code is written.
@@ -146,7 +146,7 @@ Open questions: 11
 Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 250 to 292
 
 Links out: 0001, 0003, 0004, 0007, 0008, 0010, 0012, 0013, 0014, 0015, 0016 |
-Linked by: 0004, 0007, 0008, 0014, 0015, 0016
+Linked by: 0004, 0007, 0008, 0014, 0015, 0016, 0023
 
 Repo-level and directory-level guides, path-scoped rules, hooks and saved doc,
 code and compliance reviewers keep every coding agent (Claude Code, Cursor,
@@ -198,7 +198,7 @@ Open questions: 4
 Requirements: REQ-HRN-018 to 024, 100 to 105
 
 Links out: 0005, 0008, 0016 | Linked by: 0003, 0004, 0005, 0008, 0014, 0015,
-0016
+0016, 0023
 
 Every commit an agent writes carries the same three git trailers, whatever the
 model, harness or environment: `Assisted-by` (the Linux kernel's form, for
@@ -421,7 +421,7 @@ Open questions: 8
 Requirements: REQ-HRN-150 to 152, 200 to 249
 
 Links out: 0004, 0005, 0007, 0008, 0010, 0012 | Linked by: 0004, 0005, 0008,
-0015, 0016
+0015, 0016, 0023
 
 The harness artifacts of [RFC-0005](../../rfcs/0005-agent-harness.md) (guides,
 area rules, hooks, skills, saved prompts, permission rules) are tested in three
@@ -460,7 +460,7 @@ Open questions: 3
 Requirements: REQ-PRC-001 to 027, 080 to 083, 095 to 106
 
 Links out: 0000, 0004, 0005, 0007, 0008, 0014, 0016 | Linked by: 0005, 0016,
-0021
+0021, 0023
 
 This RFC formalizes viewsesh's binding agentic engineering workflow as testable
 EARS requirements under the new `PRC` requirement area (amending
@@ -508,6 +508,26 @@ pull request review through the Anthropic API.
 - Should the `pr-preflight` hook also check `gh pr merge`, and the MCP merge
   tool be denied?
 
+## RFC-0017: Harness engineering template and boundary
+
+Status: Proposed | Version: v1.1 | Size: 31956 chars | Open questions: 4
+
+Requirements: REQ-HEN-001 to 011
+
+Links out: 0000, 0023 | Linked by: 0023
+
+Each supported development harness gets its own engineering RFC, and this RFC is
+their template and boundary: what a harness RFC holds, the Design sections it
+has, the per-harness JSON file the generated harness matrix is built from, the
+exact evaluation launch each harness records, and the coverage check that holds
+every Accepted requirement in scope to a test or a declared check.
+
+- Should the coverage scope grow to every Accepted RFC?
+- Should the check compare the values of a harness RFC's "Evaluation launch"
+  table with its harness file?
+- Should `review` and `release-gate` refs resolve to IDs?
+- What status does a removed harness's RFC take?
+
 ## RFC-0021: Developer experience, development builds and releases
 
 Status: Proposed | Version: v1.0 | Size: 44924 chars | Open questions: 8
@@ -541,3 +561,16 @@ to `049` of RFC-0000's `DOC` area.
 - **RFI 65ce-14-7: link checks as TypeScript in `tools/md-lint/` (offline in
   `npm run check`, online on a schedule) rather than lychee?**
 - **RFI 65ce-14-8: when is this RFC accepted?**
+
+## RFC-0023: Codex harness
+
+Status: Proposed | Version: v1.0 | Size: 15312 chars | Open questions: none
+
+Requirements: REQ-HCD-001 to 009
+
+Links out: 0000, 0005, 0007, 0014, 0015, 0017 | Linked by: 0017
+
+Codex joins the development harnesses under the key `codex`. A local fixture
+sends fixed responses to the installed CLI. This lets contributors check
+instruction delivery, child results and isolation without signing in or paying
+for inference. Desktop and hosted behaviour need separate proof.
