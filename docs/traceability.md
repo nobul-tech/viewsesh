@@ -28,7 +28,7 @@ Generated from `rfcs/` and repository test files.
 | [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 0 | 37 |
 | [0017](../rfcs/0017-harness-engineering.md) | Harness engineering template and boundary | Proposed | 11 | 7 | 4 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Proposed | 24 | 0 | 24 |
-| [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 9 | 8 | 1 |
+| [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 9 | 9 | 0 |
 
 ## Tested requirements
 
@@ -120,7 +120,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-181 | 0008 | `tools/repo-check/test/macos-metadata.test.ts` |
 | REQ-BLD-182 | 0008 | `tools/repo-check/test/integration/npm-pack-metadata.test.ts` |
 | REQ-BLD-183 | 0008 | `fixtures/synthetic/generators/test/macos-metadata.test.ts` |
-| REQ-BLD-184 | 0008 | `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/macos-metadata.test.ts`, `tools/trace/test/macos-metadata.test.ts` |
+| REQ-BLD-184 | 0008 | `tools/agent-sync/test/harness-matrix.test.ts`, `tools/agent-sync/test/macos-metadata.test.ts`, `tools/ci/test/macos-metadata.test.ts`, `tools/harness-eval/test/macos-metadata.test.ts`, `tools/md-lint/test/macos-metadata.test.ts`, `tools/repo-check/test/macos-metadata.test.ts`, `tools/trace/test/macos-metadata.test.ts` |
 | REQ-BLD-185 | 0008 | `tools/repo-check/test/integration/macos-metadata-commands.test.ts` |
 | REQ-BLD-190 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-191 | 0008 | `tools/repo-check/test/tool-pins.test.ts` |
@@ -202,13 +202,14 @@ Generated from `rfcs/` and repository test files.
 | REQ-EXP-221 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-222 | 0009 | `packages/cli/test/cli-commands.test.ts` |
 | REQ-EXP-226 | 0009 | `packages/core/test/export.test.ts` |
-| REQ-HCD-001 | 0023 | `tools/harness-eval/test/codex-registration.test.ts` |
-| REQ-HCD-002 | 0023 | `tools/harness-eval/test/codex-registration.test.ts` |
+| REQ-HCD-001 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
+| REQ-HCD-002 | 0023 | `tools/harness-eval/test/codex-recovery.test.ts`, `tools/harness-eval/test/codex-registration.test.ts` |
 | REQ-HCD-003 | 0023 | `tools/agent-sync/test/harness-matrix.test.ts` |
 | REQ-HCD-004 | 0023 | `tools/harness-eval/test/codex-probe.test.ts` |
-| REQ-HCD-005 | 0023 | `tools/harness-eval/test/codex-probe.test.ts` |
+| REQ-HCD-005 | 0023 | `tools/harness-eval/test/codex-probe.test.ts`, `tools/harness-eval/test/codex-receipts.test.ts` |
 | REQ-HCD-006 | 0023 | `tools/harness-eval/test/codex-probe.test.ts` |
 | REQ-HCD-007 | 0023 | `tools/agent-hooks/test/attest-codex.test.ts` |
+| REQ-HCD-008 | 0023 | `tools/harness-eval/test/codex-receipts.test.ts` |
 | REQ-HCD-009 | 0023 | `tools/harness-eval/test/codex-probe.test.ts` |
 | REQ-HEN-001 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
 | REQ-HEN-003 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |

@@ -292,8 +292,8 @@ function checkLaunch(file: string, key: string, raw: unknown, model: unknown, er
   const field = (name: string): string => `evaluationLaunch.${name}`;
   if (!Array.isArray(raw.when) || raw.when.length === 0 || !raw.when.every(isFilled)) fail(field('when'), 'needs a non-empty array of non-empty strings');
   for (const name of strings) if (!isFilled(raw[name])) fail(field(name), 'needs a non-empty string');
-  if (!Array.isArray(raw.args) || raw.args.length === 0 || !raw.args.every((a) => typeof a === 'string')) {
-    fail(field('args'), 'needs a non-empty array of strings');
+  if (!Array.isArray(raw.args) || raw.args.length === 0 || !raw.args.every(isFilled)) {
+    fail(field('args'), 'needs an array of non-empty arguments');
   } else {
     const placeholders = ['<prompt>', '<model>'];
     if (raw.allowListOnCommandLine === true) placeholders.push('<allow-list>');
