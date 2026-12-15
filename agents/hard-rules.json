@@ -36,7 +36,7 @@
   },
   {
     "id": "HR-8",
-    "sentence": "Change generated files in `.claude/`, `.cursor/` and `.agents/` through their source: edit `agents/` and run `npm run agents:sync`.",
+    "sentence": "Change generated files in `.claude/`, `.cursor/`, `.agents/` and `.codex/` through their source: edit `agents/` and run `npm run agents:sync`.",
     "check": "REQ-HRN-006"
   },
   {

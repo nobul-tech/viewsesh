@@ -96,7 +96,12 @@ over-budget actions separately from the CLI's 32,768 project byte limit.
 ### Sign-in
 
 For interactive development, [sign in with ChatGPT][auth] in the
-intended workspace. The local fixture requires no account. CI runs
+intended workspace. D2882-027 selects `gpt-6.3-astra` for model trials.
+Request `low`, the lightest effort in the installed CLI catalog, and
+872,000 tokens where supported. Record requested and observed settings
+separately. A missing model or effort needs a new selection before
+retrying. Keep this profile separate from the synthetic model label.
+The local fixture requires no account. CI runs
 deterministic checks only for Codex. A future funded evaluation requires
 separate authorization. On exhausted funds, record skipped calls, continue
 independent work and resume authorized calls when funded (D2882-012).
@@ -135,59 +140,79 @@ the commit message manually and verify with
 
 ### Artifact delivery
 
-The [matrix](../docs/engineering/harness-matrix.md) maps these gaps under
-[proposed RFC-0017](0017-harness-engineering.md). CLI observations below
-refer to the selected build in the [study][study]. Each marker is unique
-to its source. Check request contents in memory, separately from effects.
+Use the [generated matrix](../docs/engineering/harness-matrix.md) to
+trace each obligation to a source, deployment, named test, probe,
+fallback and retest. Its enforcement column credits verified deployment
+only. The [trust study](../docs/research/2882-39-codex-native.md)
+used separate synthetic files. Those results establish mechanism
+support on the tested builds.
 
 #### `guides`
 
-`advises`. Compare beginning and end markers at root, nested launch and
-in a linked checkout. Exercise overrides and truncation. Read the actual
-guide chain if a tail or nested guide is missing (REQ-HCD-006).
+Start at root, below a directory guide and in a linked checkout.
+Check both ends of each expected guide and repeat with a missing,
+whitespace-only or oversized override. Project and global empty-file
+handling differ. Open missing sources before relying on them.
 
 #### `principles`
 
-`absent`. The literal import arrived alone. Open
-`docs/design-principles.md` and verify its body marker (REQ-HCD-006).
+The literal import alone does not supply the text. Use reviewed start
+hooks for initial delivery and recovery after compaction. Verify the last
+principle as well as the first before relying on the injected body.
 
 #### `area-rules`
 
-`absent`. Automatic delivery remains unproved. Match `paths` in
-`agents/rules/` and verify each applicable body on read (REQ-HCD-006).
+Use canonical `agents/rules/` paths and nested guides for recognized
+targets. Check matching and unrelated paths independently. Read the rules
+directly when a command hides its targets or a tool emits no event.
+Codex execution policies cannot carry these instructions.
 
 #### `hooks`
 
-`absent`. The CLI listed an untrusted hook without a receipt. Check
-[hook trust][hooks], invocation and effect independently. Rely on Git
-hooks and CI for their respective checks (REQ-HCD-008).
+Generate `.codex/hooks.json` from `agents/codex.json`. Check project
+trust and [approval of each hook][hooks] separately. Record the active
+checkout, declaration, handler and receipt. Verify a positive effect and
+repeat with the binding removed. In a linked checkout inspect both the
+main declaration and the working tree's handler before approval.
 
 #### `subagents`
 
-`advises`. Check the receiver and handback under REQ-HCD-005. Desktop
-evidence covers one message round trip only. Verify inheritance separately.
+Select the generated role by name and verify the child's instruction body
+and handback. Compare against a missing role. A child able to exchange
+messages proves only that channel. Repeat at each delegated level where
+the tool is available. For a child lacking delegation, route the checked
+next brief back to the parent. Delegation enforcement stays deferred.
 
 #### `skills`
 
-`advises`. Compare discovery with explicit activation of a marked
-`.agents/skills/` skill. After compaction, reopen the required skill if its
-body disappeared and verify the marker again (REQ-HCD-006).
+Reuse the shared `.agents/skills/` tree directly. Compare catalog
+discovery with explicit activation, then check whether the body survives
+compaction and delegation. Reopen missing skills.
 
 #### `saved-prompts`
 
-`absent`. Pass the selected `agents/prompts/` source explicitly and check
-its marker and the reviewed revision against the verdict (REQ-HCD-005).
+Generate the two reviewers and compliance verifier from their prompts
+as `.codex/agents/<role>.toml`. Review against the base revision. If a
+role changes in the proposed revision, load the base prompt in a clean
+review context and record the manual fallback separately.
 
 #### `context-profiles`
 
-`absent`. Reconcile the role's `agents/profiles/` read set with the
-available bodies after compaction and reread omissions (REQ-HCD-006).
+Append the matching profile where one exists. Check both the profile and
+the actual required sources before accepting a review. Restore missing
+context from the brief, reading list and area guides after transitions.
 
 #### `permissions`
 
-`absent`. Verify allowed and refused synthetic operations by effect.
-Sandbox results leave approvals and credential denials unproved. Keep
-credentials outside the trial (REQ-HCD-008, REQ-SEC-155, 164).
+Retain the user's sandbox and approval policy. Verify credential denials
+against synthetic paths and ordinary controls. Keep credentials outside
+the trial. Treat unobserved tools as uncovered. A prefix policy can act on
+a command family. It cannot replace argument inspection by a hook.
+Under D2882-026, use forbidden prefix rules only for direct reads
+already covered by the repository policy. Check the file with
+`codex execpolicy check` and verify a trusted project separately.
+The repository needs no configuration file to advertise roles or hooks
+on the tested CLI build. Keep model and trust choices out of sync.
 
 ### Evaluation launch
 

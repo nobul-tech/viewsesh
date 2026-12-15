@@ -98,7 +98,7 @@ Paths: `package.json`, `packages/*/package.json`, `packages/*/tsconfig.json`,
 
 ## harness
 
-Paths: `agents/**`, `.claude/**`, `.cursor/**`, `.agents/**`,
+Paths: `agents/**`, `.claude/**`, `.cursor/**`, `.agents/**`, `.codex/**`,
 `tools/agent-hooks/**`, `tools/agent-sync/**`, `tools/agent-gates/**`,
 `tools/md-lint/**`, `tools/harness-eval/**`
 
