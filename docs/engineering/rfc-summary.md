@@ -415,7 +415,7 @@ uniform.
 
 ## RFC-0014: Harness evaluation
 
-Status: Accepted (2026-12-12, D717a-010) | Version: v1.9 | Size: 140096 chars |
+Status: Accepted (2026-12-12, D717a-010) | Version: v1.9 | Size: 140105 chars |
 Open questions: 8
 
 Requirements: REQ-HRN-150 to 152, 200 to 249, 310
@@ -454,7 +454,7 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.6 | Size: 86622 chars |
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.6 | Size: 86618 chars |
 Open questions: 3
 
 Requirements: REQ-PRC-001 to 027, 080 to 083, 095 to 106, 120
@@ -564,7 +564,7 @@ to `049` of RFC-0000's `DOC` area.
 
 ## RFC-0023: Codex harness
 
-Status: Proposed | Version: v1.1 | Size: 23636 chars | Open questions: none
+Status: Proposed | Version: v1.1 | Size: 23862 chars | Open questions: none
 
 Requirements: REQ-HCD-001 to 019
 

@@ -11,7 +11,8 @@ from 2882-7-tool-eval.
 
 **Recommend with disclosure for local development.** Codex is a first-class
 development harness from v0.0 ([D2882-001][decisions]). The signed Mac app
-bundles a prerelease CLI. The local checks below cover that build alone.
+bundles a prerelease CLI. The initial signature and argument checks
+cover that bundle and its CLI.
 Phase 2 remains partial. This evaluation adds no dependency, toolchain pin,
 installer or CI job. The v0.1 transcript adapter follows
 [RFC-0003](../../../rfcs/0003-ingest-adapters.md) separately.
@@ -71,7 +72,8 @@ SHA-256 fingerprint identifies the tested file only [S3].
 - **Authentication and cost.** ChatGPT sign-in uses workspace permissions
   and plan allowances. Extra usage can cost more. An API key bills the
   API account separately and changes which data controls apply [S11, S12].
-  Prefer subscription sign-in for local evaluations (D7141-124, D7141-143).
+  Use the existing ChatGPT sign-in for Codex model trials (D2882-027,
+  D7141-124, D7141-143).
   If API funds run out, report skipped calls, continue independent work
   and resume paid checks when funded (D2882-004, D2882-005, D2882-012).
 

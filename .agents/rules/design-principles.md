@@ -17,8 +17,8 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.50 (2026-12-15, mission 2882) clarifies P16 for D2882-024 and
-D2882-025. See history for v1.49.
+v1.50 (2026-12-15, mission 2882) clarifies P16 for D2882-024 through
+D2882-027. See history for v1.49.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -249,9 +249,10 @@ A principle changes only through a new decision that supersedes its source.
   when a maintainer uses them. Generate native artifacts from shared
   sources and verify their delivery and behaviour on each supported
   surface. For Codex, qualify CLI and Desktop independently and record
-  their limits (D2882-024, D2882-025).
-  Codex onboarding is the first demonstration
-  of the improved engineering process. Judge work on the evidence regardless
+  their limits. Carry over repository restrictions and use the approved
+  sign-in and evaluation profile for model trials (D2882-024, D2882-025,
+  D2882-026, D2882-027). Codex onboarding is the first demonstration of
+  the improved engineering process. Judge work on the evidence regardless
   of author and test that swapping author labels leaves findings unchanged.
   Shared requirements stay in RFC-0005, 0014 and 0015. Each harness gets
   its own engineering RFC with its exact evaluation launch, and a generated,
