@@ -7,7 +7,6 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   bodyFileFromArgs,
   type ComplianceBlock,
@@ -38,6 +37,7 @@ export type PrComplianceReviewResult = {
   exemptBot: boolean;
   triggerFiles: string[];
   verdicts: ComplianceVerdictBlock[];
+  rejected: string[];
   findings: PrComplianceReviewFinding[];
 };
 export type PrReviewsResult = { ok: boolean; mode: PrReviewMode; doc?: PrDocReviewResult; compliance?: PrComplianceReviewResult };
@@ -61,6 +61,7 @@ export type PrDocReviewResult = {
   checkedFiles: string[];
   exemptFiles: string[];
   verdicts: Map<string, DocVerdict>;
+  rejected: string[];
   findings: PrDocReviewFinding[];
 };
 
@@ -128,8 +129,9 @@ export function parseComplianceVerdicts(prBody: string): ComplianceVerdictBlock[
 export function checkPrComplianceReview(input: PrDocReviewInput): PrComplianceReviewResult {
   const exemptBot = findBotAuthor(input.root ?? REPO_ROOT, input.prAuthorLogin, input.botAuthorsPath) !== undefined;
   const triggerFiles = [...new Set(input.changedFiles.map(toPosix).filter(isComplianceTriggerPath))].sort();
-  const verdicts = parseComplianceVerdicts(input.prBody);
-  if (triggerFiles.length === 0 || exemptBot) return { ok: true, required: false, exemptBot, triggerFiles, verdicts, findings: [] };
+  const rejected: string[] = [];
+  const verdicts = complianceBlocks(input.prBody, rejected);
+  if (triggerFiles.length === 0 || exemptBot) return { ok: true, required: false, exemptBot, triggerFiles, verdicts, rejected: [], findings: [] };
 
   const findings: PrComplianceReviewFinding[] = [];
   const nonPassing = verdicts.filter((v) => v.verdict !== 'pass');
@@ -148,14 +150,15 @@ export function checkPrComplianceReview(input: PrDocReviewInput): PrComplianceRe
         'Run agents/prompts/compliance-verifier.md independently, resolve any blocking findings, and record its VERDICT: pass block (TARGET: and AUTHORITIES:) under ## Compliance review.',
     });
   }
-  return { ok: findings.length === 0, required: true, exemptBot: false, triggerFiles, verdicts, findings };
+  return { ok: findings.length === 0, required: true, exemptBot: false, triggerFiles, verdicts, rejected, findings };
 }
 
 /** Verifies every changed non-exempt Markdown file has a passing doc-review verdict in `prBody` (REQ-HRN-016). */
 export function checkPrDocReviews(input: PrDocReviewInput): PrDocReviewResult {
   const root = input.root ?? REPO_ROOT;
   const releaseToolPr = isReleaseToolAuthor(root, input.prAuthorLogin, input.botAuthorsPath);
-  const verdicts = parseDocReviewVerdicts(input.prBody);
+  const rejected: string[] = [];
+  const verdicts = docReviewEntries(input.prBody, rejected);
   const nearSuffix = nearMatchSuffix(input.prBody, 'Doc review');
 
   const mdFiles = [...new Set(input.changedFiles.map(toPosix).filter((f) => f.toLowerCase().endsWith('.md')))].sort();
@@ -194,17 +197,14 @@ export function checkPrDocReviews(input: PrDocReviewInput): PrDocReviewResult {
     checkedFiles,
     exemptFiles,
     verdicts,
+    rejected: checkedFiles.length === 0 ? [] : rejected,
     findings,
   };
 }
 
 /** Formats PR doc-review check output with actionable D40ff-008 guidance. */
 export function formatPrDocReviewReport(result: PrDocReviewResult): string {
-  if (result.ok) {
-    return `ci:doc-review: clean (${result.checkedFiles.length} checked, ${result.exemptFiles.length} exempt)\n`;
-  }
-  const lines = result.findings.map((f) => `REQ-HRN-016 ${f.file}: ${f.reason}. Action: ${f.action}`);
-  return `${lines.join('\n')}\n`;
+  return formatPrReviewsReport({ ok: result.ok, mode: 'doc-only', doc: result });
 }
 
 /** Runs PR doc-review (`REQ-HRN-016`) and compliance-review (`REQ-HRN-278`, `REQ-PRC-026`) checks per mode. */
@@ -222,13 +222,13 @@ export function checkPrReviews(input: PrDocReviewInput & { mode?: PrReviewMode }
 
 /** Formats combined PR doc-review and compliance-review output with actionable D40ff-008 guidance. */
 export function formatPrReviewsReport(result: PrReviewsResult): string {
+  const lines = [...(result.doc?.rejected ?? []), ...(result.compliance?.rejected ?? [])];
   if (result.ok) {
-    if (result.doc !== undefined && result.compliance === undefined) return formatPrDocReviewReport(result.doc);
     const compLabel = result.compliance?.exemptBot ? 'exempt (bot)' : result.compliance?.required ? 'pass' : 'not required';
-    if (result.doc === undefined) return `ci:compliance-review: clean (${result.compliance?.triggerFiles.length ?? 0} trigger path(s), ${compLabel})\n`;
-    return `ci:doc-review: clean (${result.doc.checkedFiles.length} checked, ${result.doc.exemptFiles.length} exempt; compliance: ${compLabel})\n`;
+    const summary = result.compliance === undefined ? '' : `; compliance: ${compLabel}`;
+    if (result.doc === undefined) lines.push(`ci:compliance-review: clean (${result.compliance?.triggerFiles.length ?? 0} trigger path(s), ${compLabel})`);
+    else lines.push(`ci:doc-review: clean (${result.doc.checkedFiles.length} checked, ${result.doc.exemptFiles.length} exempt${summary})`);
   }
-  const lines: string[] = [];
   if (result.doc !== undefined && !result.doc.ok) {
     lines.push(...result.doc.findings.map((f) => `REQ-HRN-016 ${f.file}: ${f.reason}. Action: ${f.action}`));
   }
@@ -432,7 +432,7 @@ function main(args: string[]): number {
   return 1;
 }
 
-if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (err) {

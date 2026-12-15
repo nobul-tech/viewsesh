@@ -5,7 +5,6 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { BODY_FILE_OPTIONS, bodyFileFromArgs, type ParsedPrBody, parsePrBody, type SectionName, sectionContentDefects } from './pr-body.ts';
 
@@ -263,7 +262,7 @@ function main(args: string[]): number {
   return writeOut(process.stderr, `${findings.map((f) => `${f.req}: ${f.defect}. Action: ${f.action}`).join('\n')}\n`, 1);
 }
 
-if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (err) {

@@ -166,6 +166,30 @@ function resolveJobs(root: string): ResolvedJob[] | string {
   return resolved;
 }
 
+/** Compare local jobs and their shared source and configuration with the requested revision before starting any job. */
+function checkCheckout(root: string, sha: string, jobs: ResolvedJob[]): string | undefined {
+  const inputs = new Set([
+    'package.json',
+    '.github/workflows/pr.yml',
+    '.github/bot-authors.json',
+    'agents/risk-tiers.json',
+    '.gitattributes',
+    'tools/ci/src/pr-body.ts',
+    'tools/ci/src/pr-preflight.ts',
+    'tools/md-lint/src/generated.ts',
+    'tools/repo-check/src/macos-metadata.ts',
+    'tools/repo-check/src/tool-pins.ts',
+    'tools/repo-check/src/repo.ts',
+    ...jobs.map(({ scriptPath }) => path.relative(root, scriptPath)),
+  ]);
+  const args = ['-C', root, 'diff', '--name-only', '--no-renames', '-z', sha, '--', ...inputs];
+  const result = spawnSync('git', args, { encoding: 'utf8', env: gitEnv() });
+  const action = `Check out ${sha} in a clean worktree and re-run npm run pr:preflight there.`;
+  if (result.status !== 0) return `cannot compare CI scripts with ${sha}: ${result.error?.message ?? result.stderr.trim()}. ${action}`;
+  const changed = result.stdout.split('\0').filter(Boolean);
+  return changed.length === 0 ? undefined : `CI inputs differ from ${sha}: ${changed.join(', ')}. ${action}`;
+}
+
 /** Splits A...B or A..B into its two refs; undefined unless the range holds exactly one separator (`..` or `...`) with a ref on each side. */
 function splitRange(range: string): [string, string] | undefined {
   const runs = [...range.matchAll(/\.{2,}/g)];
@@ -216,6 +240,11 @@ export function runPreflight(options: PreflightOptions, deps: PreflightDeps = {}
   } catch (e) {
     const detail = ((e as Error).message ?? '').split(/\r?\n/)[0];
     return fail(3, `cannot resolve the range "${range}" (${detail}). Action: ${FETCH_ACTION}.`);
+  }
+
+  if (deps.run === undefined) {
+    const mismatch = checkCheckout(options.root, headSha, jobs);
+    if (mismatch !== undefined) return fail(3, mismatch);
   }
 
   const errLines: string[] = [];

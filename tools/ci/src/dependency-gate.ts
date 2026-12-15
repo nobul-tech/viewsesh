@@ -5,7 +5,6 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { type ActionStepRef, isSafeEvalRecordPath, parseWorkflowActionUses } from '../../repo-check/src/tool-pins.ts';
 import { BODY_FILE_OPTIONS, bodyFileFromArgs } from './pr-body.ts';
@@ -668,7 +667,7 @@ export async function main(argv: string[], cwd = process.cwd(), env: NodeJS.Proc
   return res.exitCode;
 }
 
-if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   main(process.argv.slice(2)).then(
     (c) => {
       process.exitCode = c;

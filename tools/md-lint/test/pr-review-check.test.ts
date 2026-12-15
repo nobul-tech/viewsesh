@@ -473,7 +473,9 @@ test('REQ-DLV-004 REQ-HRN-071 compliance reports each rejected block without quo
 });
 
 function reviewCli(dir: string, parent: NodeJS.ProcessEnv) {
-  return (args: string[], env = parent) => spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, ...args], { encoding: 'utf8', env });
+  const local = { ...parent };
+  delete local.GITHUB_EVENT_PATH;
+  return (args: string[], env = local) => spawnSync(process.execPath, [PR_CHECK_CLI, '--root', dir, ...args], { encoding: 'utf8', env });
 }
 
 test('REQ-BLD-055 REQ-HRN-278 REQ-PRC-026 local review fixtures are independent of the parent PR author', (t) => {

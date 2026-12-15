@@ -172,7 +172,8 @@ export function checkPrTemplate(root: string): CheckResult {
     const near = parsed.nearMisses.find((miss) => miss.section === name);
     add(`missing required heading "## ${name}"${near === undefined ? '' : `: ${nearMatchMessage(near)}`}`);
   }
-  for (const p of ['Depends on:', 'Agent-Session:']) if (!stripped.includes(p)) add(`missing required prompt "${p}"`);
+  if (parsed.depends.length === 0) add('missing required prompt "Depends on:"');
+  if (parsed.sessions.length === 0) add('missing required prompt "Agent-Session:"');
   const allNums = extractNumbers(stripped);
   if (!allNums.has(general)) add(`expected general threshold ${general} from ${RISK_TIERS}`);
   if (!allNums.has(tier3)) add(`expected Tier-3 threshold ${tier3} from ${RISK_TIERS}`);

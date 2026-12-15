@@ -61,23 +61,32 @@ const isBlank = (ch: string | undefined): boolean => ch === ' ' || ch === '\t';
 const isSpace = (ch: string | undefined): boolean => ch !== undefined && ch !== '' && ch.trim() === '';
 const isDigit = (ch: string | undefined): boolean => ch !== undefined && ch >= '0' && ch <= '9' && ch.length === 1;
 
-/** REQ-DLV-001: removes every `<!--` ... `-->` span; an unclosed `<!--` removes the rest of the text. */
-export function stripHtmlComments(text: string): string {
-  let out = '';
-  let from = 0;
-  for (;;) {
-    const open = text.indexOf('<!--', from);
-    if (open === -1) return out + text.slice(from);
-    out += text.slice(from, open);
-    const close = text.indexOf('-->', open + 4);
-    if (close === -1) return out;
-    from = close + 3;
+/** Retain source line numbers even when a multi-line HTML comment joins two pieces of text. */
+function* visibleLines(text: string) {
+  let raw = '';
+  let comment = false;
+  let number = 1;
+  for (const [index, part] of text.split('\n').entries()) {
+    if (raw === '') number = index + 1;
+    let from = 0;
+    for (;;) {
+      const at = part.indexOf(comment ? '-->' : '<!--', from);
+      if (!comment) raw += part.slice(from, at === -1 ? undefined : at);
+      if (at === -1) break;
+      from = at + (comment ? 3 : 4);
+      comment = !comment;
+    }
+    if (!comment) {
+      yield { raw, number };
+      raw = '';
+    }
   }
+  if (comment) yield { raw, number };
 }
 
-/** The body after comment removal and CRLF normalization, split into lines. */
-function bodyLines(body: string): string[] {
-  return stripHtmlComments(body).split('\r\n').join('\n').split('\n');
+/** REQ-DLV-001: removes every HTML comment, including an unclosed one at the end. */
+export function stripHtmlComments(text: string): string {
+  return Array.from(visibleLines(text), ({ raw }) => raw).join('\n');
 }
 
 /** REQ-DLV-010: the level and title of one ATX heading line (trimmed first), or undefined. */
@@ -189,38 +198,37 @@ export function exactSectionHeading(line: string): SectionName | undefined {
   return exactSectionOf(atxHeading(line));
 }
 
+/** One fence and section grammar for fields, doc entries and compliance blocks. */
+function* bodyLines(body: string) {
+  let fence: ReturnType<typeof fenceMarker>;
+  let section: SectionName | undefined;
+  for (const { raw, number } of visibleLines(body.replaceAll('\r\n', '\n'))) {
+    const line = raw.trim();
+    const marker = fenceMarker(line);
+    const boundary = marker !== undefined && (fence === undefined || (marker.ch === fence.ch && marker.len >= fence.len));
+    if (boundary) fence = fence === undefined ? marker : undefined;
+    const plain = !boundary && fence === undefined;
+    const heading = plain ? atxHeading(line) : undefined;
+    if (heading !== undefined && heading.level <= 2) section = exactSectionOf(heading);
+    yield { raw, line, number, boundary, plain, heading, section };
+  }
+}
+
 /** REQ-DLV-001, REQ-DLV-011: parses a PR body into required sections, fields and near matches. */
 export function parsePrBody(body: string): ParsedPrBody {
   const sections = new Map<SectionName, string[]>();
   const depends: string[] = [];
   const sessions: string[] = [];
   const nearMisses: NearMiss[] = [];
-  let fence: { ch: string; len: number } | undefined;
-  let current: SectionName | undefined;
-
-  for (const raw of bodyLines(body)) {
-    const trimmed = raw.trim();
-    const marker = fenceMarker(trimmed);
-    if (fence !== undefined) {
-      if (marker !== undefined && marker.ch === fence.ch && marker.len >= fence.len) fence = undefined;
-    } else if (marker !== undefined) {
-      fence = marker;
-    } else if (trimmed !== '') {
-      const heading = atxHeading(trimmed);
-      const exact = exactSectionOf(heading);
-      if (exact !== undefined) {
-        current = exact;
-        if (!sections.has(exact)) sections.set(exact, []);
+  for (const { raw, line: trimmed, plain, heading, section } of bodyLines(body)) {
+    if (plain && trimmed !== '') {
+      if (heading?.level === 2 && section !== undefined) {
+        if (!sections.has(section)) sections.set(section, []);
         continue;
       }
       const near = nearMatchSection(trimmed);
       if (near !== undefined) nearMisses.push({ section: near, line: trimmed });
-      if (heading !== undefined) {
-        if (heading.level <= 2) {
-          current = undefined;
-          continue;
-        }
-      } else {
+      if (heading === undefined) {
         const text = stripBullet(trimmed);
         const dependsMatch = DEPENDS_LINE_RE.exec(text);
         if (dependsMatch !== null) depends.push((dependsMatch[1] ?? '').trim());
@@ -228,7 +236,7 @@ export function parsePrBody(body: string): ParsedPrBody {
         if (sessionMatch !== null) sessions.push((sessionMatch[1] ?? '').trim());
       }
     }
-    if (current !== undefined) sections.get(current)?.push(raw);
+    if (section !== undefined) sections.get(section)?.push(raw);
   }
   return { sections, depends, sessions, nearMisses };
 }
@@ -325,30 +333,26 @@ function cleanBodyPath(raw: string): string {
   return relative.startsWith('/') ? relative.slice(1) : relative;
 }
 
-/** True when a trimmed line delimits a doc-reviewer block (blank or a fence marker), as the code at 8a736cd reads it. */
-const endsDocBlock = (trimmed: string): boolean => trimmed === '' || trimmed.startsWith('```') || trimmed.startsWith('~~~');
-
 /**
  * REQ-DLV-010, RFC-0016 "Doc review entries": doc-review verdicts per file. Entry lines and table rows count only
  * inside the exact Doc review section; `FILE:`/`VERDICT:` blocks count anywhere in the comment-stripped body and
  * override an entry line for the same path. A later entry for a path replaces an earlier one.
  */
-export function docReviewEntries(body: string): Map<string, DocVerdict> {
+export function docReviewEntries(body: string, rejected: string[] = []): Map<string, DocVerdict> {
   const verdicts = new Map<string, DocVerdict>();
-
-  for (const raw of parsePrBody(body).sections.get('Doc review') ?? []) {
-    const line = raw.trim();
-    if (DOC_BLOCK_LINE_RE.test(line)) continue;
+  const lines = [...bodyLines(body)];
+  for (const { line, number, section, boundary, heading } of lines) {
+    if (section !== 'Doc review' || boundary || heading !== undefined || DOC_BLOCK_LINE_RE.test(line)) continue;
     const match = DOC_TABLE_ENTRY_RE.exec(line) ?? DOC_LIST_ENTRY_RE.exec(line);
     if (match !== null) verdicts.set(cleanBodyPath(match[1] ?? ''), (match[2] ?? '').toLowerCase() as DocVerdict);
+    else if (line.toLowerCase().includes('.md'))
+      rejected.push(`Doc review line ${number}: invalid path or verdict. Use "- <path>.md: pass" with pass or fixed.`);
   }
 
-  const lines = bodyLines(body);
   let pendingVerdict: { verdict: DocVerdict; line: number } | undefined;
   let pendingFile: { file: string; line: number } | undefined;
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = (lines[i] ?? '').trim();
-    if (endsDocBlock(line)) {
+  for (const [i, { line, boundary }] of lines.entries()) {
+    if (line === '' || boundary) {
       pendingVerdict = undefined;
       pendingFile = undefined;
       continue;
@@ -386,36 +390,35 @@ export function docReviewEntries(body: string): Map<string, DocVerdict> {
  * count. It counts with a bare `VERDICT: pass|fail|needs-author` line, a `TARGET:` line and an `AUTHORITIES:` line,
  * and is ignored when it holds another `VERDICT:` form, a `FILE:` line or a `CHANGE:` line.
  */
-export function complianceBlocks(body: string): ComplianceBlock[] {
+export function complianceBlocks(body: string, rejected: string[] = []): ComplianceBlock[] {
   const results: ComplianceBlock[] = [];
-  let inFence = false;
-  let block: { verdict?: ComplianceVerdict; target?: string; authorities?: string; foreign: boolean } = { foreign: false };
+  let block: Partial<ComplianceBlock> & { start?: number; foreign?: string } = {};
   const flush = (): void => {
-    if (!block.foreign && block.verdict !== undefined && block.target !== undefined && block.authorities !== undefined) {
+    if (block.foreign === undefined && block.verdict !== undefined && block.target !== undefined && block.authorities !== undefined) {
       results.push({ verdict: block.verdict, target: block.target, authorities: block.authorities });
+    } else if (block.start !== undefined) {
+      const missing = [!block.verdict && 'VERDICT', !block.target && 'TARGET', !block.authorities && 'AUTHORITIES'].filter(Boolean);
+      rejected.push(
+        `Compliance review line ${block.start}: ignored block (${block.foreign ?? `missing ${missing.join(', ')}`}). Use VERDICT: pass, TARGET: and AUTHORITIES: on consecutive lines.`,
+      );
     }
-    block = { foreign: false };
+    block = {};
   };
 
-  for (const raw of parsePrBody(body).sections.get('Compliance review') ?? []) {
-    const line = raw.trim();
-    if (line.startsWith('```') || line.startsWith('~~~')) {
-      flush();
-      inFence = !inFence;
-      continue;
-    }
-    if (line === '' || (!inFence && atxHeading(line) !== undefined)) {
+  for (const { line, number, boundary, heading, section } of bodyLines(body)) {
+    if (section !== 'Compliance review' || boundary || line === '' || heading !== undefined) {
       flush();
       continue;
     }
     const verdictMatch = COMPLIANCE_VERDICT_RE.exec(line);
+    if (verdictMatch !== null && block.verdict !== undefined) flush();
+    block.start ??= number;
     if (verdictMatch !== null) {
-      if (block.verdict !== undefined) flush();
       block.verdict = (verdictMatch[1] ?? '').toLowerCase() as ComplianceVerdict;
       continue;
     }
     if (COMPLIANCE_FOREIGN_RE.test(line)) {
-      block.foreign = true;
+      block.foreign = `unexpected ${line.slice(0, line.indexOf(':')).toUpperCase()} form`;
       continue;
     }
     const targetMatch = COMPLIANCE_TARGET_RE.exec(line);
