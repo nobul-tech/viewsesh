@@ -20,7 +20,59 @@
       "requirements": ["REQ-HCD-004", "REQ-HCD-005", "REQ-HCD-006", "REQ-HCD-007", "REQ-HCD-008", "REQ-HCD-009"],
       "status": "failing",
       "tests": ["tools/harness-eval/test/codex-probe.test.ts", "tools/harness-eval/test/codex-receipts.test.ts", "tools/agent-hooks/test/attest-codex.test.ts"],
-      "note": "The local fixture exercises the evaluated CLI. Trusted hook and permission effects, Desktop and full environment evidence remain open under #216. Manual trailers are verified independently."
+      "note": "The local fixture exercises the evaluated CLI. Full tool coverage, Desktop and environment evidence remain open under #216. Manual trailers are verified independently."
+    },
+    {
+      "id": "F-HCD-010",
+      "title": "Native Codex reviewers, event bindings and command policy",
+      "requirements": ["REQ-HCD-010", "REQ-HCD-011"],
+      "status": "passing",
+      "tests": ["tools/agent-sync/test/codex-native.test.ts", "tools/agent-sync/test/codex-policy.test.ts"],
+      "note": "Generated artifact checks only. Loading and effects are separate under #216."
+    },
+    {
+      "id": "F-HCD-012",
+      "title": "Codex context delivery and tool event handling",
+      "requirements": ["REQ-HCD-012", "REQ-HCD-013", "REQ-HCD-014", "REQ-HCD-015", "REQ-HCD-016"],
+      "status": "passing",
+      "tests": ["tools/agent-hooks/test/codex.test.ts"],
+      "note": "Adapter examples use temporary projects. Native execution by build belongs to #216."
+    },
+    {
+      "id": "F-HCD-017",
+      "title": "Codex provenance, deployed inputs and controlled model comparisons",
+      "requirements": ["REQ-HCD-017", "REQ-HCD-018", "REQ-HCD-019"],
+      "status": "failing",
+      "tests": [
+        "tools/agent-hooks/test/codex-identity.test.ts",
+        "tools/harness-eval/test/codex-evidence.test.ts",
+        "tools/harness-eval/test/codex-drift.test.ts"
+      ],
+      "note": "CLI and Desktop need independent evidence for each lifecycle stage under #216."
+    },
+    {
+      "id": "F-HEN-012",
+      "title": "Per-surface operational qualification checks",
+      "requirements": ["REQ-HEN-012"],
+      "status": "passing",
+      "tests": ["tools/agent-sync/test/harness-matrix.test.ts"],
+      "note": "The matrix checks declarations and references. Independent review judges their evidence."
+    },
+    {
+      "id": "F-PRC-120",
+      "title": "Review native Codex changes and protect policy files",
+      "requirements": ["REQ-PRC-120"],
+      "status": "passing",
+      "tests": ["tools/md-lint/test/codex-review.test.ts"],
+      "note": "Repository governance and workflow coverage."
+    },
+    {
+      "id": "F-HRN-310",
+      "title": "Empty evaluation tiers report incomplete evidence",
+      "requirements": ["REQ-HRN-310"],
+      "status": "passing",
+      "tests": ["tools/harness-eval/test/codex-evidence.test.ts"],
+      "note": "Explicit empty tiers fail. Combined runs report skipped proof separately."
     },
     {
       "id": "F-HEN-001",

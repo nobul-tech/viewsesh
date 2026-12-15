@@ -215,7 +215,8 @@ function mkRep(h: RegisteredHarnessId, v: S, m: S, r: boolean, p: LiveProbeResul
 async function runSyntheticCodex(opts: RunO, model: S, commit: S, stamp: S, ci: boolean) {
   const dryRun = Boolean(opts.dryRun);
   if (!dryRun && ci) throw new Error('Codex synthetic probes run locally. Use --dry-run in CI.');
-  const result = dryRun ? null : await runCodexProbe({ model, repoRoot: opts.repoRoot });
+  const head = dryRun || !opts.commit ? commit : gitRun(opts.repoRoot, ['rev-parse', '--verify', 'HEAD^{commit}']).out;
+  const result = dryRun ? null : await runCodexProbe({ model, repoRoot: opts.repoRoot, commit: head === commit ? commit : '' });
   const version = result?.harnessVersion ?? 'unknown';
   const probes = (result?.probes ?? [{ id: 'codex:dry-run', status: 'skipped' }]).map((p) => ({
     ...p,

@@ -34,6 +34,10 @@
 /.cursor/hooks.json @nobul-jose
 /.cursorignore @nobul-jose
 /.agents/hooks.json @nobul-jose
+/agents/codex.json @nobul-jose
+/.codex/config.toml @nobul-jose
+/.codex/hooks.json @nobul-jose
+/.codex/rules/** @nobul-jose
 
 # ci-and-rulesets
 /.github/** @nobul-jose

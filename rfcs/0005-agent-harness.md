@@ -21,6 +21,10 @@ Versions:
   REQ-HRN-307, which reports session files older than 30 days as
   information only; with them, a Hooks paragraph and two Test plan rows.
   Note 65ce-22's P1 and P2 are tracked in issue #177.
+
+- v1.19 (2026-12-15, mission 2882, review after) maps the existing
+  cross-harness reviewer obligation to Codex (D2882-025).
+
 - v1.18 (2026-12-14, mission 65ce-30-reviewer-rules), by pull request
   (D7141-056); earlier accepted requirements stay frozen (D7141-041), and
   the new IDs take `REQ-HRN-070` to `074` from the range `rfcs/README.md`
@@ -570,6 +574,15 @@ REQ-HRN-018 to 024 and 100 to 149 belong to
 ## Design
 
 ### Layout
+
+Keep `AGENTS.md` and shared sources canonical. For each native output
+give the generator an owner, an input and an expected path independent
+of the evaluation registry. Verify the generated file and exercise that
+file in a clean project. The three destinations named in REQ-HRN-283
+remain in force. [RFC-0023](0023-harness-codex.md#artifact-delivery)
+extends the same prompt and profile contract to Codex TOML reviewers.
+Codex reuses the existing shared skills. Its command rules govern
+execution. Path instructions come from the area rules.
 
 | Path | Content | Edited by hand |
 | ------ | --------- | ---------------- |

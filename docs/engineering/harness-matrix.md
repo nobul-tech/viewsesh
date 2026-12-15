@@ -12,15 +12,46 @@ Pending migration under #201: `claude-code`, `cursor`, `antigravity`.
 
 | Artifact type | Codex CLI |
 | --- | --- |
-| `guides` | `advises`: Root through launch directory, with directory overrides; gap Nested guides outside the launch chain and truncated tails may be absent; control Check both markers and open each applicable guide; verified 0.178.0-alpha.5 |
-| `principles` | `absent`: gap The CLI received the import literally; control Read docs/design-principles.md and verify its marker |
-| `area-rules` | `absent`: gap Automatic rule delivery remains unverified; control Match paths and read the canonical rule under agents/rules |
-| `hooks` | `absent`: gap Discovery of an untrusted hook gave no execution receipt; control Require a receipt and a demonstrated effect. Rely on Git checks and CI meanwhile |
-| `subagents` | `advises`: CLI child launch with explicit task; gap Active skills and parent instructions may be missing. Desktop evidence covers a message exchange; control Pass the full brief. Check launch, receiver, child input and result; verified 0.178.0-alpha.5 |
-| `skills` | `advises`: Skill name discovered under .agents/skills, body observed on explicit activation; gap An explicitly activated body disappeared after synthetic compaction; control Reopen the skill and check the body marker on resumption; verified 0.178.0-alpha.5 |
-| `saved-prompts` | `absent`: gap Automatic reviewer prompt loading is unverified; control Pass the base revision and prompt explicitly. Check the verdict against that revision |
-| `context-profiles` | `absent`: gap A compacted summary can omit required context; control Check the assigned profile and reopen missing sources |
-| `permissions` | `absent`: gap CLI sandbox evidence leaves project-specific controls and desktop approvals unverified; control Keep credentials outside fixtures. Verify allowed and refused effects independently |
+| `guides` | `advises`: Root to launch directory, then explicit guide reads; gap Nested guides and truncated tails can be absent; control Check both ends of the chain and open missing guides; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
+| `principles` | `advises`: SessionStart and SubagentStart context; gap The literal import alone leaves principles unread; control Read the canonical principles in full; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
+| `area-rules` | `advises`: Match canonical paths on recognized hook events; gap Opaque commands and unobserved tools may omit area instructions; control Read the applicable path rules and directory guides; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
+| `hooks` | `blocks`: Reviewed project command hooks; gap A protected shell read was refused after approval. Patch effects and formatter execution still need deployment proof; control Inspect both trees and require Git checks and CI; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
+| `subagents` | `advises`: Named role with generated developer instructions; gap A generic child result cannot establish selection of the requested reviewer; control Check role, revision, receiver and independent handback; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
+| `skills` | `advises`: Discover shared skills and activate by name; gap Skill bodies can disappear after compaction or delegation; control Reopen each required skill and confirm receipt; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
+| `saved-prompts` | `advises`: Render the saved verifier prompt in its native role; gap A role description can appear without a completed verification; control Supply the base prompt and verify the verdict against the revision; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
+| `context-profiles` | `advises`: Append each matching reviewer profile to its prompt; gap The profile can arrive while required source bodies are absent; control Reconcile the actual reads with the assigned profile and budget; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
+| `permissions` | `blocks`: Four direct credential read prefixes plus the approved pre-tool adapter; gap Observed a prefix denial and a separate credential hook refusal. Other tools and Desktop remain unverified; control Keep credentials out of probes and refuse dependent operations pending review; verified 0.178.0-alpha.5; probe REQ-HCD-018 |
+
+## Operational qualification: Codex CLI
+
+| Surface | Build | Status | Owner | Evidence | Independent review |
+| --- | --- | --- | --- | --- | --- |
+| cli | 0.178.0-alpha.5 | pending | Harness engineering (#216) | docs/research/2882-41-deployment.md | pending |
+| desktop | 26.1212.32238 (41890) | pending | Harness engineering (#216) | docs/research/2882-49-codex-desktop.md | pending |
+
+| Artifact type | Source | Artifact | Requirement | Test | Failure action | Gap target | Retest |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| guides | AGENTS.md | AGENTS.md | REQ-HCD-006 | tools/harness-eval/test/codex-probe.test.ts | Withhold qualification. Check both ends of the chain and open missing guides | v0.0 (#216) | Launch at root and below an override in both worktrees |
+| principles | docs/design-principles.md | .codex/hooks.json | REQ-HCD-012 | tools/agent-hooks/test/codex.test.ts | Withhold qualification. Read the canonical principles in full | v0.0 (#216) | Compare context with and without reviewed hooks after compaction |
+| area-rules | agents/rules/harness.md | tools/agent-hooks/src/codex.ts | REQ-HCD-012 | tools/agent-hooks/test/codex.test.ts | Withhold qualification. Read the applicable path rules and directory guides | v0.0 (#216) | Compare matching and unrelated paths and a nested guide |
+| hooks | agents/codex.json | .codex/hooks.json | REQ-HCD-011 | tools/agent-sync/test/codex-native.test.ts | Withhold qualification. Inspect both trees and require Git checks and CI | v0.0 (#216) | Verify a tool decision before and after changing the declaration |
+| subagents | agents/prompts/code-reviewer.md | .codex/agents/code-reviewer.toml | REQ-HCD-010 | tools/agent-sync/test/codex-native.test.ts | Withhold qualification. Check role, revision, receiver and independent handback | v0.0 (#216) | Compare child requests with and without the role |
+| skills | agents/skills/verify/SKILL.md | .agents/skills/verify/SKILL.md | REQ-HCD-006 | tools/harness-eval/test/codex-probe.test.ts | Withhold qualification. Reopen each required skill and confirm receipt | v0.0 (#216) | Activate, compact and repeat in a fresh child |
+| saved-prompts | agents/prompts/compliance-verifier.md | .codex/agents/compliance-verifier.toml | REQ-HCD-010 | tools/agent-sync/test/codex-native.test.ts | Withhold qualification. Supply the base prompt and verify the verdict against the revision | v0.0 (#216) | Compare child instruction markers with the role removed |
+| context-profiles | agents/profiles/doc-reviewer.md | .codex/agents/doc-reviewer.toml | REQ-HCD-010 | tools/agent-sync/test/codex-native.test.ts | Withhold qualification. Reconcile the actual reads with the assigned profile and budget | v0.0 (#216) | Check prompt and profile separately after a child launch |
+| permissions | agents/codex.json | .codex/rules/viewsesh.rules | REQ-HCD-011 | tools/agent-sync/test/codex-policy.test.ts | Withhold qualification. Keep credentials out of probes and refuse dependent operations pending review | v0.0 (#216) | Verify denied and ordinary tool effects independently |
+
+| Verified stages | cli | desktop |
+| --- | --- | --- |
+| guides | discovery, loading, receipt, negative | discovery, loading, receipt |
+| principles | generation, discovery, loading, receipt, transitions, negative | none |
+| area-rules | discovery, loading, receipt, negative | none |
+| hooks | generation, discovery, loading, receipt, transitions, negative | none |
+| subagents | generation, discovery, loading, receipt, negative | none |
+| skills | generation, discovery, loading, receipt, negative | discovery |
+| saved-prompts | generation, discovery, loading, receipt, negative | none |
+| context-profiles | generation, discovery, loading, receipt, negative | none |
+| permissions | generation, discovery, loading, receipt, negative | none |
 
 ## Evaluation launch: Codex CLI
 

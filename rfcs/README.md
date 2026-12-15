@@ -71,6 +71,7 @@ the mission it names:
 | `REQ-HRN-018` to `024`, `100` to `149` | 0007 |
 | `REQ-HRN-150` to `169`, `200` to `249` | 0014 (harness evaluation; carved from 0005's range; `200` to `249` full) |
 | `REQ-HRN-153` to `169` | 0014 (harness amendments, mission 65ce-13) |
+| `REQ-HRN-310` to `310` | 0014 (empty evaluation results) |
 | `REQ-BLD-001` and up | 0008 (repository, build, CI and release; the area is declared there) |
 | `REQ-BLD-137` to `139` | 0008 (feature proof check, mission 65ce-18) |
 | `REQ-BLD-140` to `159` | 0008 (development builds and releases, mission 65ce-14) |
@@ -84,6 +85,7 @@ the mission it names:
 | `REQ-PRC-080` to `089` | 0015 (gate enforcement and the progress-format check, mission 65ce-17) |
 | `REQ-PRC-090` to `094` | 0015 (attestation leaks, mission 65ce-22) |
 | `REQ-PRC-095` to `119` | 0015 (the issue queue and the progress log's form, mission 65ce-28) |
+| `REQ-PRC-120` to `120` | 0015 (native harness change review) |
 | `REQ-DLV-001` and up | 0016 (change-delivery lifecycle; the area is declared there) |
 | `REQ-HEN-001` and up | 0017 (harness engineering template; the area is declared there) |
 | `REQ-HCC-001` and up | 0018 (Claude Code harness; the area is declared there) |

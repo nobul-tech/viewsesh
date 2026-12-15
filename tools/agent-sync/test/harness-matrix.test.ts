@@ -883,3 +883,85 @@ test('REQ-HEN-004 REQ-HEN-005 REQ-HEN-006 malformed inputs name the item and rem
     assert.equal(errors.includes(secret), false, field);
   }
 });
+
+test('REQ-HEN-012 operational qualification requires per-surface deployment evidence and rejects gap-only replacement', (t) => {
+  const file = 'agents/harnesses/codex.json';
+  const tree = matrixTree({
+    models: [['codex', 'delta-mini']],
+    extra: {
+      'rfcs/0104-harness-delta.md': DELTA_RFC,
+      'rfcs/0017-harness-engineering.md': '# Harness engineering',
+      'tools/demo/test/native.test.ts': "test('REQ-HDE-001 probe', () => {});",
+      'docs/evidence.md': 'Measured in a synthetic project.',
+    },
+  });
+  for (const key of ['alpha', 'beta', 'gamma']) delete tree[`agents/harnesses/${key}.json`];
+  const h = deltaHarness();
+  h.harness = 'codex';
+  const cells = h.artifacts as Record<string, Json>;
+  for (const type of Object.keys(cells))
+    cells[type] = {
+      ...delivered('Native ' + type, 'advises', '1.4.0', 'REQ-HDE-001'),
+      source: 'AGENTS.md',
+      artifact: 'AGENTS.md',
+      requirement: 'REQ-HDE-001',
+      test: 'tools/demo/test/native.test.ts',
+      failure: 'Stop and restore the deployment.',
+    };
+  const proofs = ['generation', 'discovery', 'loading', 'receipt', 'behaviour', 'transitions', 'negative'];
+  const surface = {
+    build: '1.4.0',
+    status: 'operational',
+    owner: 'test owner',
+    evidence: 'docs/evidence.md',
+    results: Object.fromEntries(Object.keys(cells).map((k) => [k, [...proofs]])),
+    review: 'docs/evidence.md',
+  };
+  const original = { ...h, artifacts: cells, qualification: { cli: surface, desktop: structuredClone(surface) } };
+  const dir = createFixtureRepo(t, { ...tree, [file]: harnessJson(original) });
+  assertOk(runSync(dir, { check: false }), 'complete synthetic qualification');
+  const undeployed = structuredClone(original);
+  undeployed.artifacts.hooks.artifact = '.codex/hooks.json';
+  writeRel(dir, file, harnessJson(undeployed));
+  assertOk(runSync(dir, { check: false }), 'regeneration can precede deployment');
+  assertError(runSync(dir, { check: true }), 'missing deployed hooks', ['REQ-HEN-012'], ['codex', 'cli', 'desktop', 'hooks.artifact', /restore|agents:sync/i]);
+  writeRel(dir, file, harnessJson(original));
+  assertOk(runSync(dir, { check: false }), 'restore complete qualification');
+  assertOk(runSync(dir, { check: true }), 'deployed artifacts pass the check');
+  const check = (field: string, edit: (value: typeof original) => void) => {
+    const copy = structuredClone(original);
+    edit(copy);
+    writeRel(dir, file, harnessJson(copy));
+    assertError(runSync(dir, { check: false }), field, ['REQ-HEN-012'], ['codex', field]);
+  };
+  check('qualification', (x) => Reflect.deleteProperty(x, 'qualification'));
+  check('desktop', (x) => Reflect.deleteProperty(x.qualification, 'desktop'));
+  check('owner', (x) => {
+    x.qualification.desktop.owner = '';
+  });
+  check('behaviour', (x) => {
+    x.qualification.desktop.results.hooks = proofs.filter((p) => p !== 'behaviour');
+  });
+  check('build', (x) => {
+    x.qualification.cli.build = '1.3.0';
+  });
+  check('evidence', (x) => {
+    x.qualification.cli.evidence = 'missing.md';
+  });
+  check('source', (x) => {
+    x.artifacts.hooks.source = 'absent.json';
+  });
+  check('test', (x) => {
+    x.artifacts.guides.test = 'docs/evidence.md';
+  });
+  check('hooks', (x) => {
+    x.artifacts.hooks = { enforcement: 'absent', gap: 'none', compensatingControl: 'read' };
+  });
+  check('probe', (x) => {
+    x.artifacts.hooks.probe = 'REQ-HRN-210';
+  });
+  check('review', (x) => {
+    x.qualification.desktop.review = '';
+  });
+  assert.match(readMatrix(dir), /desktop.*operational/);
+});
