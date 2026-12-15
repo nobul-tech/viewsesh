@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { findRepoRoot, parseJsonObject } from './agy-hook.ts';
 import { areaContext, localFile, startContext } from './codex-context.ts';
+import { read, readingDenial, startReading } from './codex-reading.ts';
 import { runHook as runCorpusGuard } from './corpus-guard.ts';
 import { matchCredentialPath, runCredentialGuard } from './credential-guard.ts';
 import { runFormatOnEdit } from './format-on-edit.ts';
@@ -178,16 +179,34 @@ function run() {
     const event = parseJsonObject(fs.readFileSync(0, 'utf8'));
     name = event.hook_event_name;
     const root = findRepoRoot(process.cwd());
-    if (name === 'SessionStart' || name === 'SubagentStart') return context(name, startContext(root, name === 'SubagentStart' ? event.agent_type : undefined));
-    if (name === 'PreToolUse') return pre(event, root);
+    if (name === 'SessionStart' || name === 'SubagentStart') {
+      const recovery = startReading(root, event);
+      try {
+        const existing = startContext(root, name === 'SubagentStart' ? event.agent_type : undefined);
+        return context(name, [recovery, existing].filter(Boolean).join('\n\n'));
+      } catch {
+        return { ...context(name, recovery), systemMessage: 'Start context unavailable. Read AGENTS.md and docs/design-principles.md in full.' };
+      }
+    }
+    if (name === 'PreCompact' || name === 'PostCompact') {
+      const systemMessage = startReading(root, event);
+      return systemMessage ? { systemMessage } : {};
+    }
+    if (name === 'PreToolUse') {
+      const checked = pre(event, root);
+      if (checked.hookSpecificOutput && 'permissionDecision' in checked.hookSpecificOutput) return checked;
+      const reason = readingDenial(root, event);
+      return reason ? deny(reason) : checked;
+    }
     if (name === 'PostToolUse') return post(event, root);
     return {};
   } catch {
-    if (name === 'SessionStart' || name === 'SubagentStart')
-      return { systemMessage: 'Start context unavailable. Read AGENTS.md and docs/design-principles.md in full.' };
     if (name === 'PostToolUse') return { systemMessage: formatWarning };
     return deny('Pre-tool guard could not check the command or patch (REQ-HRN-012). Check the event format and run npm run check before retrying.');
   }
 }
 
-if (import.meta.main) process.stdout.write(JSON.stringify(run()) + '\n');
+if (import.meta.main) {
+  if (process.argv[2] === 'read') read(process.argv.slice(3));
+  else process.stdout.write(JSON.stringify(run()) + '\n');
+}
