@@ -1,11 +1,12 @@
 // PR metadata & provenance gate (`ci:pr-metadata`, `ci:pr-title`, `ci:pr-provenance`):
 // RFC-0015 REQ-PRC-001..004, RFC-0007 REQ-HRN-104, RFC-0008 REQ-BLD-052, REQ-BLD-055.
+// The PR body is read through the shared parser in pr-body.ts (RFC-0016 REQ-DLV-010, 011, 012).
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { BODY_FILE_OPTIONS, bodyFileFromArgs, type ParsedPrBody, parsePrBody, type SectionName, sectionContentDefects } from './pr-body.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const TITLE_RE = /^(feat|fix|docs|test|chore|build|ci|perf|refactor|revert|style)(\([A-Za-z0-9][A-Za-z0-9._/,-]*\))?!?: \S.*$/;
@@ -13,25 +14,10 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const SESSION_TOKEN_CHARS_RE = /^[A-Za-z0-9._-]+$/;
 const OPAQUE_SESSION_RE = /^[A-Za-z0-9._-]{16,}$/;
 const TRAILER_RE = /^[A-Za-z0-9][A-Za-z0-9-]*:\s+\S/;
-const HEADING_RE = /^(#{1,6})\s+(.+?)\s*#*$/;
-const DEPENDS_LINE_RE = /^(?:\*\*)?Depends\s+on(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/i;
-const SESSION_LINE_RE = /^(?:\*\*)?Agent-Session(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/i;
-const NONE_RE = /^(?:[-*+]\s+)?(?:none|n\/a)\.?$/i;
-const STR_FLAGS = ['root', 'event', 'base', 'title', 'body-file', 'author', 'range', 'bot-authors'] as const;
+const STR_FLAGS = ['root', 'event', 'base', 'title', 'author', 'range', 'bot-authors'] as const;
+const NONE_ALLOWED: ReadonlySet<SectionName> = new Set<SectionName>(['Test changes', 'Review after']);
 
 export type Finding = { req: string; defect: string; action: string };
-
-/** Removes HTML comments iteratively via indexOf (CodeQL-safe). */
-export function stripHtmlComments(text: string): string {
-  let out = text;
-  for (;;) {
-    const open = out.indexOf('<!--');
-    if (open === -1) return out;
-    const close = out.indexOf('-->', open + 4);
-    if (close === -1) return out.slice(0, open);
-    out = `${out.slice(0, open)}${out.slice(close + 3)}`;
-  }
-}
 
 /** True when `login` matches `.github/bot-authors.json` (never reads GITHUB_ACTOR). */
 export function isAllowListedBot(root: string, login: string | undefined, botAuthorsPath?: string): boolean {
@@ -73,50 +59,6 @@ export function readCommitProvenance(root: string, range: string): { hasAgentAtt
     }
   }
   return { hasAgentAttestation, commitSessions };
-}
-
-const stripBullet = (line: string): string => line.trim().replace(/^[-*+]\s+/, '');
-
-function parseBody(body: string): { depends: string[]; sessions: string[]; sections: Map<string, string[]> } {
-  const depends: string[] = [];
-  const sessions: string[] = [];
-  const sections = new Map<string, string[]>();
-  const wanted = new Set(['summary', 'test changes', 'review after', 'evidence']);
-  let fence: { ch: string; len: number } | undefined;
-  let cur: { key: string; level: number } | undefined;
-
-  for (const raw of stripHtmlComments(body).replace(/\r\n/g, '\n').split('\n')) {
-    const trimmed = raw.trim();
-    const fm = /^(`{3,}|~{3,})/.exec(trimmed);
-    if (fm !== null) {
-      const mk = fm[1] ?? '';
-      if (fence === undefined) fence = { ch: mk[0] ?? '`', len: mk.length };
-      else if (mk[0] === fence.ch && mk.length >= fence.len) fence = undefined;
-      if (cur !== undefined) sections.get(cur.key)?.push(raw);
-      continue;
-    }
-    if (fence === undefined) {
-      const hm = HEADING_RE.exec(trimmed);
-      if (hm !== null) {
-        const level = (hm[1] ?? '#').length;
-        const title = (hm[2] ?? '').trim().toLowerCase();
-        if (wanted.has(title)) {
-          cur = { key: title, level };
-          if (!sections.has(title)) sections.set(title, []);
-          continue;
-        }
-        if (cur !== undefined && level <= cur.level) cur = undefined;
-      } else {
-        const cleaned = stripBullet(raw);
-        const dm = DEPENDS_LINE_RE.exec(cleaned);
-        if (dm !== null) depends.push((dm[1] ?? '').trim());
-        const sm = SESSION_LINE_RE.exec(cleaned);
-        if (sm !== null) sessions.push((sm[1] ?? '').trim());
-      }
-    }
-    if (cur !== undefined) sections.get(cur.key)?.push(raw);
-  }
-  return { depends, sessions, sections };
 }
 
 const isSpace = (ch: string | undefined): boolean => ch === ' ' || ch === '\t';
@@ -210,37 +152,32 @@ function checkProvenanceFields(
   }
 }
 
+/** REQ-PRC-003 findings for the parsed body's section defects (REQ-DLV-002, REQ-DLV-011 messages). */
+function sectionFindingsOf(parsed: ParsedPrBody): Finding[] {
+  return sectionContentDefects(parsed).map(({ section, defect }) => ({
+    req: 'REQ-PRC-003',
+    defect,
+    action: NONE_ALLOWED.has(section)
+      ? `Populate "## ${section}" (or write "None") before merging.`
+      : `Populate "## ${section}" with substantive text (not "None") before merging.`,
+  }));
+}
+
+/** REQ-PRC-003: the Summary, Test changes, Review after and Evidence findings of a PR body, read through pr-body.ts. */
+export function sectionFindings(body: string): Finding[] {
+  return sectionFindingsOf(parsePrBody(body));
+}
+
 function checkBodyRules(body: string, prov: { hasAgentAttestation: boolean; commitSessions: Set<string> }, provenanceOnly: boolean, findings: Finding[]): void {
-  const { depends, sessions, sections } = parseBody(body);
-  checkProvenanceFields(depends, sessions, prov, provenanceOnly, findings);
+  const parsed = parsePrBody(body);
+  checkProvenanceFields(parsed.depends, parsed.sessions, prov, provenanceOnly, findings);
   if (provenanceOnly) return;
-  const add = (req: string, defect: string, action: string): void => void findings.push({ req, defect, action });
-  const specs: [string, string, boolean][] = [
-    ['summary', 'Summary', false],
-    ['test changes', 'Test changes', true],
-    ['review after', 'Review after', true],
-    ['evidence', 'Evidence', false],
-  ];
-  for (const [key, label, allowNone] of specs) {
-    const act = allowNone
-      ? `Populate "## ${label}" (or write "None") before merging.`
-      : `Populate "## ${label}" with substantive text (not "None") before merging.`;
-    const rawLines = sections.get(key);
-    if (rawLines === undefined) {
-      add('REQ-PRC-003', `missing required section "## ${label}"`, act);
-      continue;
-    }
-    const trimmedLines = rawLines.map((l) => l.trim());
-    const content = trimmedLines.filter(
-      (l) => l !== '' && (key !== 'summary' || (!DEPENDS_LINE_RE.test(stripBullet(l)) && !SESSION_LINE_RE.test(stripBullet(l)))),
-    );
-    if (content.length === 0) add('REQ-PRC-003', `section "## ${label}" is empty`, act);
-    else if (!allowNone && content.every((l) => NONE_RE.test(l))) add('REQ-PRC-003', `section "## ${label}" cannot be "None"`, act);
-  }
+  findings.push(...sectionFindingsOf(parsed));
 }
 
 const USAGE = `Usage: node tools/ci/src/pr-metadata.ts [options]
-Options: --root <dir> --event <file> --base <branch> --title <title> --body-file <file>
+Options: --root <dir> --event <file> --base <branch> --title <title>
+         --body-file <file> | --pr-body-file <file> (same meaning; pass one)
          --author <login> --range <base..head> --bot-authors <file>
          --base-only | --title-only | --provenance-only | --help (-h)
 Exit codes: 0 clean, 1 findings, 2 usage error, 3 internal error.
@@ -260,25 +197,30 @@ function main(args: string[]): number {
     'title-only': { type: 'boolean' },
     'provenance-only': { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
+    ...BODY_FILE_OPTIONS,
   };
   for (const k of STR_FLAGS) options[k] = { type: 'string' };
+  let bodyFileArg: string | undefined;
   try {
     values = parseArgs({ args, strict: true, allowPositionals: false, options }).values;
+    bodyFileArg = bodyFileFromArgs(values);
   } catch (err) {
     return usageError(err instanceof Error ? err.message : String(err));
   }
   if (values.help === true) return writeOut(process.stdout, USAGE, 0);
   const str = (k: string): string | undefined => (typeof values[k] === 'string' ? (values[k] as string) : undefined);
-  for (const k of STR_FLAGS) if (values[k] === '') return usageError(`--${k} requires a non-empty value`);
+  for (const k of [...STR_FLAGS, ...Object.keys(BODY_FILE_OPTIONS)]) if (values[k] === '') return usageError(`--${k} requires a non-empty value`);
+  const bodyFlag = values['body-file'] !== undefined ? '--body-file' : '--pr-body-file';
   const [baseOnly, titleOnly, provOnly] = [values['base-only'] === true, values['title-only'] === true, values['provenance-only'] === true];
   if (Number(baseOnly) + Number(titleOnly) + Number(provOnly) > 1) return usageError('--base-only, --title-only, and --provenance-only are mutually exclusive');
   const range = str('range');
   if (range?.startsWith('-')) return usageError('--range must not start with "-"');
   const res = (k: string): string | undefined => (str(k) !== undefined ? path.resolve(str(k) ?? '') : undefined);
-  const [root, eventPath, bodyFile, botAuthors] = [res('root') ?? REPO_ROOT, res('event'), res('body-file'), res('bot-authors')];
+  const [root, eventPath, botAuthors] = [res('root') ?? REPO_ROOT, res('event'), res('bot-authors')];
+  const bodyFile = bodyFileArg !== undefined ? path.resolve(bodyFileArg) : undefined;
   const fileChecks: [string, string | undefined][] = [
     ['--event', eventPath],
-    ['--body-file', bodyFile],
+    [bodyFlag, bodyFile],
     ['--bot-authors', botAuthors],
   ];
   for (const [f, p] of fileChecks) if (p !== undefined && !fs.existsSync(p)) return usageError(`${f} file does not exist: ${p}`);
@@ -312,7 +254,7 @@ function main(args: string[]): number {
     }
   }
   if (!baseOnly && !titleOnly && !isAllowListedBot(root, author, botAuthors)) {
-    if (body === undefined) return usageError('missing PR body: pass --body-file or --event');
+    if (body === undefined) return usageError('missing PR body: pass --body-file (or --pr-body-file) or --event');
     const prov = range !== undefined ? readCommitProvenance(root, range) : { hasAgentAttestation: true, commitSessions: new Set<string>() };
     checkBodyRules(body, prov, provOnly, findings);
   }
@@ -320,7 +262,7 @@ function main(args: string[]): number {
   return writeOut(process.stderr, `${findings.map((f) => `${f.req}: ${f.defect}. Action: ${f.action}`).join('\n')}\n`, 1);
 }
 
-if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (err) {

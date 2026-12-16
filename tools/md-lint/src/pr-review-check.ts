@@ -1,10 +1,23 @@
 // PR-body doc-review and compliance-review check: RFC-0005 REQ-HRN-016,
 // REQ-HRN-278; RFC-0015 REQ-PRC-026; RFC-0008 REQ-BLD-055; D7141-081, D40ff-010.
+// Section headings, near matches, doc review entries, compliance blocks and the
+// body-file flags come from the shared PR-body parser (RFC-0016 REQ-DLV-010,
+// 011, 012; D65ce-020).
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {
+  bodyFileFromArgs,
+  type ComplianceBlock,
+  type ComplianceVerdict,
+  complianceBlocks,
+  type DocVerdict,
+  docReviewEntries,
+  nearMatchMessage,
+  parsePrBody,
+  type SectionName,
+} from '../../ci/src/pr-body.ts';
 import { isGeneratedMarkdownPath, toPosix } from './generated.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -13,11 +26,10 @@ const RELEASE_ROLES: ReadonlySet<string> = new Set(['release', 'release-tool', '
 const COMPLIANCE_TRIGGER_PREFIXES: readonly string[] = ['rfcs/', 'agents/', '.claude/', '.cursor/', '.agents/', '.codex/'];
 const COMPLIANCE_TRIGGER_EXACT: ReadonlySet<string> = new Set(['docs/decisions.md', 'docs/design-principles.md']);
 
-export type DocVerdict = 'pass' | 'fixed' | 'needs-author';
-export type ComplianceVerdict = 'pass' | 'fail' | 'needs-author';
+export type { ComplianceVerdict, DocVerdict };
 export type PrReviewMode = 'all' | 'doc-only' | 'compliance-only';
 
-export type ComplianceVerdictBlock = { verdict: ComplianceVerdict; target: string; authorities: string };
+export type ComplianceVerdictBlock = ComplianceBlock;
 export type PrComplianceReviewFinding = { triggerFiles: string[]; reason: string; action: string };
 export type PrComplianceReviewResult = {
   ok: boolean;
@@ -25,6 +37,7 @@ export type PrComplianceReviewResult = {
   exemptBot: boolean;
   triggerFiles: string[];
   verdicts: ComplianceVerdictBlock[];
+  rejected: string[];
   findings: PrComplianceReviewFinding[];
 };
 export type PrReviewsResult = { ok: boolean; mode: PrReviewMode; doc?: PrDocReviewResult; compliance?: PrComplianceReviewResult };
@@ -48,6 +61,7 @@ export type PrDocReviewResult = {
   checkedFiles: string[];
   exemptFiles: string[];
   verdicts: Map<string, DocVerdict>;
+  rejected: string[];
   findings: PrDocReviewFinding[];
 };
 
@@ -57,98 +71,17 @@ type BotAuthorEntry = {
   merge_app?: unknown;
 };
 
-/** Removes HTML comments iteratively so nested or crafted markers cannot bypass stripping. */
-function stripHtmlComments(body: string): string {
-  let out = body;
-  for (;;) {
-    const open = out.indexOf('<!--');
-    if (open === -1) return out;
-    const close = out.indexOf('-->', open + 4);
-    if (close === -1) return out.slice(0, open);
-    out = `${out.slice(0, open)}${out.slice(close + 3)}`;
-  }
+/** REQ-DLV-011: `; <near-match message>` when the body lacks the exact `## <name>` section but has a near match, else ''. */
+function nearMatchSuffix(prBody: string, name: SectionName): string {
+  const parsed = parsePrBody(prBody);
+  if (parsed.sections.has(name)) return '';
+  const near = parsed.nearMisses.find((miss) => miss.section === name);
+  return near === undefined ? '' : `; ${nearMatchMessage(near)}`;
 }
 
-/** Normalizes a path string taken from a PR body (stripping backticks, quotes, and leading `./`). */
-function cleanBodyPath(raw: string): string {
-  const trimmed = raw.trim().replace(/^['"`]+|['"`]+$/g, '');
-  return toPosix(trimmed);
-}
-
-/** Extracts doc-review verdicts per file from a PR body (full verdict blocks and one-line/table rows under ## Doc review). */
+/** Doc-review verdicts per file from a PR body: the shared parser's doc review entries (REQ-HRN-016, REQ-DLV-010). */
 export function parseDocReviewVerdicts(prBody: string): Map<string, DocVerdict> {
-  const verdicts = new Map<string, DocVerdict>();
-  const cleaned = stripHtmlComments(prBody).replace(/\r\n/g, '\n');
-  const lines = cleaned.split('\n');
-
-  // Pass 1: one-line and Markdown table entries strictly inside a Doc review heading section.
-  const headingRe = /^(#{1,6})\s+(.*)$/;
-  const docReviewHeadingRe = /^doc\s+reviews?$/i;
-  const listEntryRe = /^\s*(?:[-*+]|\d+[.)])?\s*`?([A-Za-z0-9_./-]+\.md)`?\s*(?:[:—–-]|->|\()\s*(?:VERDICT:\s*)?`?(pass|fixed|needs-author)`?\b/i;
-  const tableEntryRe = /^\s*\|\s*`?([A-Za-z0-9_./-]+\.md)`?\s*\|\s*(?:VERDICT:\s*)?`?(pass|fixed|needs-author)`?\s*(?:\||$)/i;
-
-  let docReviewLevel = 0;
-  for (const line of lines) {
-    const hMatch = headingRe.exec(line.trim());
-    if (hMatch !== null) {
-      const level = (hMatch[1] ?? '#').length;
-      const title = (hMatch[2] ?? '').trim();
-      if (docReviewHeadingRe.test(title)) {
-        docReviewLevel = level;
-      } else if (docReviewLevel > 0 && level <= docReviewLevel) {
-        docReviewLevel = 0;
-      }
-      continue;
-    }
-    if (docReviewLevel === 0) continue;
-    if (/^\s*(?:VERDICT|FILE):/i.test(line)) continue;
-    const match = tableEntryRe.exec(line) ?? listEntryRe.exec(line);
-    if (match !== null) {
-      const mdPath = cleanBodyPath(match[1] ?? '');
-      const verdict = (match[2] ?? '').toLowerCase() as DocVerdict;
-      verdicts.set(mdPath, verdict);
-    }
-  }
-
-  // Pass 2: structured doc-reviewer.md blocks (`VERDICT: ...` paired with `FILE: ...` within a block).
-  let pendingVerdict: { verdict: DocVerdict; line: number } | undefined;
-  let pendingFile: { file: string; line: number } | undefined;
-
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = (lines[i] ?? '').trim();
-    if (line === '' || line.startsWith('```') || line.startsWith('~~~')) {
-      pendingVerdict = undefined;
-      pendingFile = undefined;
-      continue;
-    }
-
-    const vMatch = /^VERDICT:\s*(pass|fixed|needs-author)\b/i.exec(line);
-    if (vMatch !== null) {
-      const verdict = (vMatch[1] ?? '').toLowerCase() as DocVerdict;
-      if (pendingFile !== undefined && i - pendingFile.line <= 6) {
-        verdicts.set(pendingFile.file, verdict);
-        pendingFile = undefined;
-        pendingVerdict = undefined;
-      } else {
-        pendingVerdict = { verdict, line: i };
-      }
-      continue;
-    }
-
-    const fMatch = /^FILE:\s*(.+)$/i.exec(line);
-    if (fMatch !== null) {
-      const file = cleanBodyPath(fMatch[1] ?? '');
-      if (pendingVerdict !== undefined && i - pendingVerdict.line <= 6) {
-        verdicts.set(file, pendingVerdict.verdict);
-        pendingVerdict = undefined;
-        pendingFile = undefined;
-      } else {
-        pendingFile = { file, line: i };
-      }
-    }
-  }
-
-  return verdicts;
+  return docReviewEntries(prBody);
 }
 
 /** Returns the matching `.github/bot-authors.json` entry for `prAuthorLogin`, or `undefined` (REQ-BLD-055). */
@@ -187,69 +120,18 @@ export function isComplianceTriggerPath(relPath: string): boolean {
   return base === 'AGENTS.md' || base === 'CLAUDE.md' || COMPLIANCE_TRIGGER_EXACT.has(p) || COMPLIANCE_TRIGGER_PREFIXES.some((pre) => p.startsWith(pre));
 }
 
-/** Extracts `compliance-verifier.md` verdict blocks inside a `Compliance review` heading section (`REQ-HRN-278`, `REQ-PRC-026`). */
+/** `compliance-verifier.md` verdict blocks under the exact `## Compliance review` section: the shared parser's compliance blocks (REQ-HRN-278, REQ-PRC-026, REQ-DLV-010). */
 export function parseComplianceVerdicts(prBody: string): ComplianceVerdictBlock[] {
-  const results: ComplianceVerdictBlock[] = [];
-  const headingRe = /^(#{1,6})\s+(.*)$/;
-  const complianceHeadingRe = /^compliance\s+reviews?$/i;
-  let sectionLevel = 0;
-  let inFence = false;
-  let blk: { verdict?: ComplianceVerdict; target?: string; authorities?: string; foreign: boolean } = { foreign: false };
-  const flush = (): void => {
-    if (!blk.foreign && blk.verdict !== undefined && blk.target !== undefined && blk.authorities !== undefined) {
-      results.push({ verdict: blk.verdict, target: blk.target, authorities: blk.authorities });
-    }
-    blk = { foreign: false };
-  };
-
-  for (const raw of stripHtmlComments(prBody).replace(/\r\n/g, '\n').split('\n')) {
-    const line = raw.trim();
-    if (line.startsWith('```') || line.startsWith('~~~')) {
-      flush();
-      inFence = !inFence;
-      continue;
-    }
-    if (!inFence) {
-      const hMatch = headingRe.exec(line);
-      if (hMatch !== null) {
-        flush();
-        const level = (hMatch[1] ?? '#').length;
-        const title = (hMatch[2] ?? '').trim();
-        if (complianceHeadingRe.test(title)) sectionLevel = level;
-        else if (sectionLevel > 0 && level <= sectionLevel) sectionLevel = 0;
-        continue;
-      }
-    }
-    if (sectionLevel === 0) continue;
-    if (line === '') {
-      flush();
-      continue;
-    }
-    const vMatch = /^VERDICT:\s*(pass|fail|needs-author)\s*$/i.exec(line);
-    if (vMatch !== null) {
-      if (blk.verdict !== undefined) flush();
-      blk.verdict = (vMatch[1] ?? '').toLowerCase() as ComplianceVerdict;
-      continue;
-    }
-    if (/^(?:VERDICT|FILE|CHANGE):/i.test(line)) {
-      blk.foreign = true;
-      continue;
-    }
-    const tMatch = /^TARGET:\s*(\S.*)$/i.exec(line);
-    if (tMatch !== null) blk.target = (tMatch[1] ?? '').trim();
-    const aMatch = /^AUTHORITIES:\s*(\S.*)$/i.exec(line);
-    if (aMatch !== null) blk.authorities = (aMatch[1] ?? '').trim();
-  }
-  flush();
-  return results;
+  return complianceBlocks(prBody);
 }
 
 /** Verifies compliance-gated PRs carry a passing `compliance-verifier.md` verdict block and zero failing verdicts (REQ-HRN-278, REQ-PRC-026). */
 export function checkPrComplianceReview(input: PrDocReviewInput): PrComplianceReviewResult {
   const exemptBot = findBotAuthor(input.root ?? REPO_ROOT, input.prAuthorLogin, input.botAuthorsPath) !== undefined;
   const triggerFiles = [...new Set(input.changedFiles.map(toPosix).filter(isComplianceTriggerPath))].sort();
-  const verdicts = parseComplianceVerdicts(input.prBody);
-  if (triggerFiles.length === 0 || exemptBot) return { ok: true, required: false, exemptBot, triggerFiles, verdicts, findings: [] };
+  const rejected: string[] = [];
+  const verdicts = complianceBlocks(input.prBody, rejected);
+  if (triggerFiles.length === 0 || exemptBot) return { ok: true, required: false, exemptBot, triggerFiles, verdicts, rejected: [], findings: [] };
 
   const findings: PrComplianceReviewFinding[] = [];
   const nonPassing = verdicts.filter((v) => v.verdict !== 'pass');
@@ -263,19 +145,21 @@ export function checkPrComplianceReview(input: PrDocReviewInput): PrComplianceRe
   } else if (!verdicts.some((v) => v.verdict === 'pass')) {
     findings.push({
       triggerFiles,
-      reason: `PR touches compliance-gated path(s) (${triggerFiles.join(', ')}) without a passing compliance-verifier verdict block in the PR body`,
+      reason: `PR touches compliance-gated path(s) (${triggerFiles.join(', ')}) without a passing compliance-verifier verdict block in the PR body${nearMatchSuffix(input.prBody, 'Compliance review')}`,
       action:
         'Run agents/prompts/compliance-verifier.md independently, resolve any blocking findings, and record its VERDICT: pass block (TARGET: and AUTHORITIES:) under ## Compliance review.',
     });
   }
-  return { ok: findings.length === 0, required: true, exemptBot: false, triggerFiles, verdicts, findings };
+  return { ok: findings.length === 0, required: true, exemptBot: false, triggerFiles, verdicts, rejected, findings };
 }
 
 /** Verifies every changed non-exempt Markdown file has a passing doc-review verdict in `prBody` (REQ-HRN-016). */
 export function checkPrDocReviews(input: PrDocReviewInput): PrDocReviewResult {
   const root = input.root ?? REPO_ROOT;
   const releaseToolPr = isReleaseToolAuthor(root, input.prAuthorLogin, input.botAuthorsPath);
-  const verdicts = parseDocReviewVerdicts(input.prBody);
+  const rejected: string[] = [];
+  const verdicts = docReviewEntries(input.prBody, rejected);
+  const nearSuffix = nearMatchSuffix(input.prBody, 'Doc review');
 
   const mdFiles = [...new Set(input.changedFiles.map(toPosix).filter((f) => f.toLowerCase().endsWith('.md')))].sort();
   const checkedFiles: string[] = [];
@@ -296,7 +180,7 @@ export function checkPrDocReviews(input: PrDocReviewInput): PrDocReviewResult {
     if (verdict === undefined) {
       findings.push({
         file,
-        reason: `${file} changed in this pull request without a doc-review verdict in the PR body`,
+        reason: `${file} changed in this pull request without a doc-review verdict in the PR body${nearSuffix}`,
         action: `Run agents/prompts/doc-reviewer.md independently on ${file} and record its verdict (pass or fixed) in the PR body under ## Doc review.`,
       });
     } else if (verdict === 'needs-author') {
@@ -313,17 +197,14 @@ export function checkPrDocReviews(input: PrDocReviewInput): PrDocReviewResult {
     checkedFiles,
     exemptFiles,
     verdicts,
+    rejected: checkedFiles.length === 0 ? [] : rejected,
     findings,
   };
 }
 
 /** Formats PR doc-review check output with actionable D40ff-008 guidance. */
 export function formatPrDocReviewReport(result: PrDocReviewResult): string {
-  if (result.ok) {
-    return `ci:doc-review: clean (${result.checkedFiles.length} checked, ${result.exemptFiles.length} exempt)\n`;
-  }
-  const lines = result.findings.map((f) => `REQ-HRN-016 ${f.file}: ${f.reason}. Action: ${f.action}`);
-  return `${lines.join('\n')}\n`;
+  return formatPrReviewsReport({ ok: result.ok, mode: 'doc-only', doc: result });
 }
 
 /** Runs PR doc-review (`REQ-HRN-016`) and compliance-review (`REQ-HRN-278`, `REQ-PRC-026`) checks per mode. */
@@ -342,13 +223,13 @@ export function checkPrReviews(input: PrDocReviewInput & { mode?: PrReviewMode; 
 
 /** Formats combined PR doc-review and compliance-review output with actionable D40ff-008 guidance. */
 export function formatPrReviewsReport(result: PrReviewsResult): string {
+  const lines = [...(result.doc?.rejected ?? []), ...(result.compliance?.rejected ?? [])];
   if (result.ok) {
-    if (result.doc !== undefined && result.compliance === undefined) return formatPrDocReviewReport(result.doc);
     const compLabel = result.compliance?.exemptBot ? 'exempt (bot)' : result.compliance?.required ? 'pass' : 'not required';
-    if (result.doc === undefined) return `ci:compliance-review: clean (${result.compliance?.triggerFiles.length ?? 0} trigger path(s), ${compLabel})\n`;
-    return `ci:doc-review: clean (${result.doc.checkedFiles.length} checked, ${result.doc.exemptFiles.length} exempt; compliance: ${compLabel})\n`;
+    const summary = result.compliance === undefined ? '' : `; compliance: ${compLabel}`;
+    if (result.doc === undefined) lines.push(`ci:compliance-review: clean (${result.compliance?.triggerFiles.length ?? 0} trigger path(s), ${compLabel})`);
+    else lines.push(`ci:doc-review: clean (${result.doc.checkedFiles.length} checked, ${result.doc.exemptFiles.length} exempt${summary})`);
   }
-  const lines: string[] = [];
   if (result.doc !== undefined && !result.doc.ok) {
     lines.push(...result.doc.findings.map((f) => `REQ-HRN-016 ${f.file}: ${f.reason}. Action: ${f.action}`));
   }
@@ -390,6 +271,7 @@ Options:
   --event <file>        GitHub Actions pull_request event JSON (reads PR body
                         and pull_request.user.login, never GITHUB_ACTOR).
   --body-file <file>    File containing the pull request body text.
+  --pr-body-file <file> Same as --body-file (together they must name the same file).
   --author <login>      Pull request author login (overrides event JSON).
   --files <a,b,...>     Comma-separated list of changed file paths.
   --file <path>         One changed file path (repeatable).
@@ -406,6 +288,7 @@ type CliOptions = {
   root: string;
   eventPath?: string;
   bodyFile?: string;
+  bodyFlag?: string;
   author?: string;
   files: string[];
   range?: string;
@@ -416,6 +299,7 @@ type CliOptions = {
 function parseArgs(args: string[]): CliOptions | { help: true } | { error: string } {
   const opts: CliOptions = { root: REPO_ROOT, files: [], mode: 'all' };
   const needValue = (val: string | undefined): string | undefined => (val === undefined || val === '' ? undefined : val);
+  const bodyValues: Record<string, string> = {};
   let docOnly = false;
   let complianceOnly = false;
 
@@ -432,10 +316,10 @@ function parseArgs(args: string[]): CliOptions | { help: true } | { error: strin
       if (v === undefined) return { error: '--event requires a file path' };
       opts.eventPath = path.resolve(v);
       i += 1;
-    } else if (arg === '--body-file') {
+    } else if (arg === '--body-file' || arg === '--pr-body-file') {
       const v = needValue(args[i + 1]);
-      if (v === undefined) return { error: '--body-file requires a file path' };
-      opts.bodyFile = path.resolve(v);
+      if (v === undefined) return { error: `${arg} requires a file path` };
+      bodyValues[arg.slice(2)] = v;
       i += 1;
     } else if (arg === '--author') {
       const v = needValue(args[i + 1]);
@@ -476,6 +360,16 @@ function parseArgs(args: string[]): CliOptions | { help: true } | { error: strin
     }
   }
   if (docOnly && complianceOnly) return { error: '--doc-only and --compliance-only are mutually exclusive' };
+  let bodyFile: string | undefined;
+  try {
+    bodyFile = bodyFileFromArgs(bodyValues);
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+  if (bodyFile !== undefined) {
+    opts.bodyFile = path.resolve(bodyFile);
+    opts.bodyFlag = bodyValues['body-file'] !== undefined ? '--body-file' : '--pr-body-file';
+  }
   opts.mode = docOnly ? 'doc-only' : complianceOnly ? 'compliance-only' : 'all';
   return opts;
 }
@@ -496,7 +390,7 @@ function main(args: string[]): number {
     return 2;
   }
   if (parsed.bodyFile !== undefined && !fs.existsSync(parsed.bodyFile)) {
-    process.stderr.write(`--body-file does not exist: ${parsed.bodyFile}\n\n${USAGE}`);
+    process.stderr.write(`${parsed.bodyFlag ?? '--body-file'} does not exist: ${parsed.bodyFile}\n\n${USAGE}`);
     return 2;
   }
   if (parsed.files.length === 0 && parsed.range === undefined) {
@@ -544,7 +438,7 @@ function main(args: string[]): number {
   return 1;
 }
 
-if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (err) {

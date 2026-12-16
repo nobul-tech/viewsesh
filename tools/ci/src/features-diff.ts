@@ -1,11 +1,14 @@
 // `npm run ci:features-diff`: fails unless declared under "Test changes" when a PR removes a feature or changes
 // its `requirements` IDs or `tests` paths in `docs/features.json` (RFC-0008 REQ-BLD-048; D40ff-008).
+// The PR body is read through the shared parser in pr-body.ts (RFC-0016 REQ-DLV-010, 012); a listed ID counts only
+// with a reason of at least five characters that is no placeholder (RFC-0016 REQ-DLV-002).
 // Exit codes: 0 clean/help, 1 violation, 2 usage error, 3 git/JSON/I/O error.
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { BODY_FILE_OPTIONS, bodyFileFromArgs, declarationsByName, entryReason, isReason, parsePrBody, testChangesEntries } from './pr-body.ts';
 
 const FEATURES_PATH = 'docs/features.json';
 const USAGE = `Usage: node tools/ci/src/features-diff.ts --base <ref> [options]
@@ -13,7 +16,8 @@ Checks docs/features.json between --base and --head (RFC-0008 REQ-BLD-048).
   --base <ref>           Base git ref (required)
   --head <ref>           Head git ref (default: HEAD)
   --repo <dir>           Git repository directory (default: cwd)
-  --pr-body-file <path>  File holding the pull request body Markdown
+  --body-file <path>     File holding the pull request body Markdown
+  --pr-body-file <path>  Same as --body-file (together they must name the same file)
   --event-file <path>    GitHub event JSON holding pull_request.body
   -h, --help             Print this help
 Exit codes: 0 clean/help, 1 violation, 2 usage error, 3 git/JSON/internal error.
@@ -26,7 +30,7 @@ const OPTIONS = {
   base: { type: 'string' },
   head: { type: 'string' },
   repo: { type: 'string' },
-  'pr-body-file': { type: 'string' },
+  ...BODY_FILE_OPTIONS,
   'event-file': { type: 'string' },
   help: { type: 'boolean', short: 'h' },
 } as const;
@@ -77,56 +81,9 @@ function readFeaturesAt(repo: string, commit: string): Map<string, Feature> | nu
 
 const sameList = (a: string[], b: string[]): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
 
-function stripHtmlComments(text: string): string {
-  let out = text;
-  for (;;) {
-    const open = out.indexOf('<!--');
-    if (open === -1) return out;
-    const close = out.indexOf('-->', open + 4);
-    if (close === -1) return out.slice(0, open);
-    out = `${out.slice(0, open)}${out.slice(close + 3)}`;
-  }
-}
-
-function extractTestChangesSection(prBody: string): string {
-  const kept: string[] = [];
-  let sectionLevel = 0;
-  let fence = '';
-  for (const line of stripHtmlComments(prBody).replace(/\r\n/g, '\n').split('\n')) {
-    const trimmed = line.trim();
-    const fenceMatch = /^(`{3,}|~{3,})/.exec(trimmed);
-    if (fenceMatch !== null) {
-      const ch = (fenceMatch[1] ?? '')[0] ?? '';
-      fence = fence === '' ? ch : ch === fence ? '' : fence;
-    } else if (fence === '') {
-      const heading = /^(#{1,6})\s+(\S.*)$/.exec(trimmed);
-      if (heading !== null) {
-        const level = (heading[1] ?? '#').length;
-        const rawTitle = (heading[2] ?? '').trim();
-        let [a, b] = [0, rawTitle.length];
-        while (b > a && (rawTitle[b - 1] === '#' || rawTitle[b - 1] === ' ' || rawTitle[b - 1] === '\t')) b--;
-        while (a < b && (rawTitle[a] === '`' || rawTitle[a] === "'" || rawTitle[a] === '"')) a++;
-        while (b > a && (rawTitle[b - 1] === '`' || rawTitle[b - 1] === "'" || rawTitle[b - 1] === '"' || rawTitle[b - 1] === ':')) b--;
-        const title = rawTitle.slice(a, b).trim();
-        if (/^test\s+changes$/i.test(title)) sectionLevel = level;
-        else if (sectionLevel > 0 && level <= sectionLevel) sectionLevel = 0;
-        continue;
-      }
-    }
-    if (sectionLevel > 0) kept.push(line);
-  }
-  return kept.join('\n');
-}
-
-function hasToken(section: string, token: string): boolean {
-  for (let from = 0; ; ) {
-    const idx = section.indexOf(token, from);
-    if (idx === -1) return false;
-    const before = idx > 0 ? (section[idx - 1] ?? '') : '';
-    const after = section[idx + token.length] ?? '';
-    if (!/[A-Za-z0-9_/-]/.test(before) && !/[A-Za-z0-9_/-]/.test(after)) return true;
-    from = idx + 1;
-  }
+/** REQ-DLV-010: the lines of the exact `## Test changes` section joined with newlines; empty when the section is absent. */
+export function extractTestChangesSection(prBody: string): string {
+  return (parsePrBody(prBody).sections.get('Test changes') ?? []).join('\n');
 }
 
 function readPrBody(cwd: string, prBodyFile: string | undefined, eventFile: string | undefined): string {
@@ -145,19 +102,21 @@ function usageError(msg: string): number {
 
 export function main(argv: string[], cwd: string = process.cwd()): number {
   let parsed: ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: false; strict: true }>>;
+  let bodyFile: string | undefined;
   try {
     parsed = parseArgs({ args: argv, options: OPTIONS, allowPositionals: false, strict: true });
+    bodyFile = bodyFileFromArgs(parsed.values);
   } catch (e) {
     return usageError((e as Error).message);
   }
-  const { base, head = 'HEAD', repo = '.', 'pr-body-file': bodyFile, 'event-file': eventFile, help } = parsed.values;
+  const { base, head = 'HEAD', repo = '.', 'event-file': eventFile, help } = parsed.values;
   if (help === true) {
     process.stdout.write(USAGE);
     return 0;
   }
   const baseRef = base?.trim() ?? '';
   if (baseRef === '' || (bodyFile !== undefined && eventFile !== undefined)) {
-    return usageError('--base <ref> is required; --pr-body-file and --event-file are mutually exclusive');
+    return usageError('--base <ref> is required; --body-file (or --pr-body-file) and --event-file are mutually exclusive');
   }
   const repoDir = path.resolve(cwd, repo);
   if (!fs.existsSync(repoDir) || !fs.statSync(repoDir).isDirectory()) return usageError(`repository "${repoDir}" is not a directory`);
@@ -168,23 +127,40 @@ export function main(argv: string[], cwd: string = process.cwd()): number {
   const baseMap = readFeaturesAt(repoDir, mbRes.stdout.trim());
   const headMap = readFeaturesAt(repoDir, headCommit);
   if (baseMap === null) return 0;
-  const section = extractTestChangesSection(readPrBody(cwd, bodyFile, eventFile));
+  const entries = testChangesEntries(parsePrBody(readPrBody(cwd, bodyFile, eventFile)));
+  const declarations = declarationsByName(entries, headMap === null ? [FEATURES_PATH] : baseMap.keys());
+  const unreasoned: string[] = [];
+  const declared = (item: string): boolean => {
+    const naming = declarations.get(item) ?? [];
+    if (naming.some((entry) => isReason(entryReason(entry, [item])))) return true;
+    if (naming.length > 0) unreasoned.push(item);
+    return false;
+  };
   const fileDeleted = headMap === null;
-  if (fileDeleted && hasToken(section, FEATURES_PATH)) return 0;
+  if (fileDeleted && declared(FEATURES_PATH)) return 0;
   const violations: Violation[] = fileDeleted ? [{ id: FEATURES_PATH, reason: 'file deleted' }] : [];
   for (const [id, baseFeat] of baseMap) {
-    if (hasToken(section, id)) continue;
     const headFeat = headMap?.get(id);
-    if (headFeat === undefined) violations.push({ id, reason: 'removed from docs/features.json' });
-    else {
-      if (!sameList(baseFeat.requirements, headFeat.requirements)) violations.push({ id, reason: 'requirements IDs changed' });
-      if (!sameList(baseFeat.tests, headFeat.tests)) violations.push({ id, reason: 'tests paths changed' });
-    }
+    const reasons =
+      headFeat === undefined
+        ? ['removed from docs/features.json']
+        : [
+            ...(sameList(baseFeat.requirements, headFeat.requirements) ? [] : ['requirements IDs changed']),
+            ...(sameList(baseFeat.tests, headFeat.tests) ? [] : ['tests paths changed']),
+          ];
+    if (reasons.length === 0 || declared(id)) continue;
+    for (const reason of reasons) violations.push({ id, reason });
   }
   if (violations.length === 0) return 0;
   process.stderr.write(`ci:features-diff: REQ-BLD-048 violation — undeclared ${FEATURES_PATH} change(s):\n`);
   for (const v of violations) process.stderr.write(`  - ${v.id}: ${v.reason}\n`);
-  process.stderr.write(`Remediation: list each ID (or ${FEATURES_PATH} if deleted) under "## Test changes" in the PR body with a reason, or revert.\n`);
+  for (const item of unreasoned) {
+    process.stderr.write(`  - ${item}: listed under "## Test changes" without a reason of at least five characters (REQ-DLV-002)\n`);
+    process.stderr.write(`    Action: write "- ${item}: <reason>" under "## Test changes"\n`);
+  }
+  process.stderr.write(
+    `Remediation: list each ID (or ${FEATURES_PATH} if deleted) on its own line under "## Test changes" in the PR body with a reason, or revert.\n`,
+  );
   return 1;
 }
 

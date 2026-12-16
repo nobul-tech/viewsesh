@@ -55,13 +55,17 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     and a [Codex reader](../rfcs/0023-harness-codex.md#loading-order).
     In the local comparison a child and a compacted session each had to
     acknowledge the material again.
-  - Specified REQ-BLD-219 and reproduced unauthorized writes by a test
-    and its child in disposable SHA-1 and SHA-256 repositories, with and
-    without a linked worktree. The clean controls passed.
-  - Added the [macOS runner](../rfcs/0008-repository-build-release.md#protecting-git-state)
-    for explicit unit and wider suite runs in a private checkout.
-    Preparation failures now identify the cause and a recovery step.
+  - [#339](https://github.com/nobul-tech/viewsesh/pull/339) (`d92ec227`)
+    added the [macOS runner](../rfcs/0008-repository-build-release.md#protecting-git-state)
+    after reproducing Git writes by tests and children in disposable
+    repositories. Explicit runs now use a private checkout.
+  - Recovered the [preflight and parser](../rfcs/0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook)
+    from `45d0015`. Corrected checkout and review checks and compared
+    the local job list with the decoded workflow steps.
 - **Next:**
+  - [#200](https://github.com/nobul-tech/viewsesh/issues/200) and
+    [#236](https://github.com/nobul-tech/viewsesh/issues/236) track the
+    remaining delivery lifecycle decisions and RFC-0016 acceptance.
   - [#334](https://github.com/nobul-tech/viewsesh/issues/334) tracks
     preservation of decisions, open questions and mission state through
     compaction in every supported harness. Check the next action after

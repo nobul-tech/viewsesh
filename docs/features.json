@@ -2403,6 +2403,36 @@
       ],
       "status": "failing",
       "tests": ["tools/repo-check/test/progress.test.ts", "tools/harness-eval/test/integration/prc-workflow.test.ts"]
+    },
+    {
+      "id": "F-DLV-001",
+      "title": "Pull request body sections, fields and content rules (RFC-0016)",
+      "requirements": ["REQ-DLV-001", "REQ-DLV-002"],
+      "status": "passing",
+      "note": "tools/ci/src/pr-body.ts reads the six exact level-2 sections and both fields for every body check, and pr-metadata, red-first, test-integrity and features-diff apply the content and reason rules through it (mission 65ce-12-2, D65ce-020); both listed suites pass.",
+      "tests": ["tools/ci/test/pr-body.test.ts", "tools/ci/test/pr-body-contract.test.ts"]
+    },
+    {
+      "id": "F-DLV-003",
+      "title": "Per-file document review and governed compliance verdicts",
+      "requirements": ["REQ-DLV-003", "REQ-DLV-004"],
+      "status": "passing",
+      "note": "Shared readers, rejected lines, required review blocks and the Codex path trigger are checked by the review CLI tests.",
+      "tests": ["tools/md-lint/test/pr-review-check.test.ts", "tools/md-lint/test/codex-review.test.ts"]
+    },
+    {
+      "id": "F-DLV-010",
+      "title": "Shared PR-body parser, near-match messages, body-file flags and npm run pr:preflight (RFC-0016)",
+      "requirements": ["REQ-DLV-010", "REQ-DLV-011", "REQ-DLV-012", "REQ-DLV-013", "REQ-DLV-014"],
+      "status": "passing",
+      "note": "Every body-reading check imports tools/ci/src/pr-body.ts, and npm run pr:preflight runs pr.yml's body checks locally (mission 65ce-12-2, D65ce-020). REQ-DLV-010 [property] is proved by the REQ-DLV-010 property test over generated bodies; REQ-DLV-013 [environment] by tests that run the real CLI and git over a throwaway repository with a bare origin; REQ-DLV-014's parity test runs in npm run check. All five listed suites pass.",
+      "tests": [
+        "tools/ci/test/pr-body.test.ts",
+        "tools/ci/test/pr-body-contract.test.ts",
+        "tools/ci/test/pr-body-property.test.ts",
+        "tools/ci/test/pr-preflight.test.ts",
+        "tools/ci/test/integration/pr-preflight.test.ts"
+      ]
     }
   ]
 }
