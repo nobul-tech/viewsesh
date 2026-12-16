@@ -23,6 +23,7 @@
           ".cursorignore",
           ".agents/hooks.json",
           "agents/codex.json",
+          "agents/codex-reading.json",
           ".codex/config.toml",
           ".codex/hooks.json",
           ".codex/rules/**"

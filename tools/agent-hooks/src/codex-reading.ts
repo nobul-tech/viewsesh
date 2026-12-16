@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CODEX_READING } from '../../agent-sync/src/codex.ts';
 import { cleanGitEnv, findRepoRoot } from './agy-hook.ts';
-import { digest, ReadingProblem, readFile, requireReading, selections } from './codex-reading-sources.ts';
+import { digest, manifest, ReadingProblem, readFile, requireReading, selections } from './codex-reading-sources.ts';
 
 const command = 'node tools/agent-hooks/src/codex.ts read';
 const recovery =
@@ -16,6 +16,7 @@ const recovery =
 const nonce = () => randomBytes(32).toString('hex');
 const directory = (id: string) => '.scratch/session-' + id;
 const statePath = (id: string) => directory(id) + '/codex-reading-state.json';
+const generationPath = (id: string) => directory(id) + '/codex-reading-generation';
 const present = (file: string) => fs.lstatSync(file, { throwIfNoEntry: false }) !== undefined;
 type Event = Record<string, unknown>;
 
@@ -62,27 +63,36 @@ type State = {
   progress?: Progress;
 };
 
-function load(root: string, id: string, fresh = false): State {
+function load(root: string, id: string, reset?: { generation: string; initialize: boolean }): State {
   ensureDirectory(root, directory(id));
   const file = statePath(id);
   if (!present(path.join(root, file))) {
-    requireReading(fresh, 'missing session receipt. Restart the session from the intended checkout');
-    return { generation: nonce() };
+    requireReading(reset?.initialize, 'missing session receipt. Restore the original session state or reattach the child through its parent');
+    return { generation: reset.generation };
   }
   const { state, checksum } = JSON.parse(readFile(root, file).toString('utf8'));
   requireReading(
     checksum === digest(JSON.stringify([root, id, state])) && state?.generation,
     'invalid session receipt. Restore this session in its original checkout',
   );
+  if (!reset) {
+    requireReading(
+      readFile(root, generationPath(id)).toString('utf8') === state.generation,
+      'interrupted session transition. Restart the session to restore reading',
+    );
+  }
   return state;
 }
 
-function save(root: string, id: string, state: State) {
-  const target = path.join(root, statePath(id));
+function replace(target: string, text: string) {
   const temporary = target + '.' + nonce();
-  const checksum = digest(JSON.stringify([root, id, state]));
-  fs.writeFileSync(temporary, JSON.stringify({ state, checksum }), { flag: 'wx', mode: 0o600 });
+  fs.writeFileSync(temporary, text, { flag: 'wx', mode: 0o600 });
   fs.renameSync(temporary, target);
+}
+
+function save(root: string, id: string, state: State) {
+  const checksum = digest(JSON.stringify([root, id, state]));
+  replace(path.join(root, statePath(id)), JSON.stringify({ state, checksum }));
 }
 
 function lineage(root: string, id: string, self: State, parent?: string) {
@@ -106,9 +116,8 @@ function revision(root: string) {
 function material(root: string, id: string, self: State, parent?: string) {
   const chain = lineage(root, id, self, parent);
   const ids = new Set<string>();
-  const baseline = selections(root, '', ids);
-  const pages = [...baseline.items];
-  const versions = [root, revision(root), baseline.policy];
+  const layers = [manifest(root, '', ids)];
+  const versions = [root, revision(root)];
   for (const [depth, [owner, state]] of chain.entries()) {
     versions.push(owner, state.generation);
     if (!present(path.join(root, directory(owner), 'reading.json'))) {
@@ -120,20 +129,17 @@ function material(root: string, id: string, self: State, parent?: string) {
       state.added = [];
       save(root, owner, state);
     }
-    const layer = selections(root, directory(owner), ids, 'session layer ' + (depth + 1));
-    const added = layer.items.map((item) => item.obligation);
-    requireReading(
-      state.added.every((entry) => added.includes(entry)),
-      'missing prior reading item at session layer ' + (depth + 1),
-    );
-    if (state.added.length !== added.length) {
-      state.added = added;
+    const layer = manifest(root, directory(owner), ids, 'session layer ' + (depth + 1));
+    const missing = state.added.findIndex((entry) => !layer.obligations.includes(entry));
+    requireReading(missing === -1, layer.label + ' missing prior reading item ' + (missing + 1));
+    if (state.added.length !== layer.obligations.length) {
+      state.added = layer.obligations;
       save(root, owner, state);
     }
-    versions.push(layer.policy);
-    pages.push(...layer.items);
+    layers.push(layer);
   }
-  const fingerprint = digest(JSON.stringify([...versions, ...pages.map((item) => item.bytes)]));
+  const pages = layers.flatMap((layer) => selections(root, layer));
+  const fingerprint = digest(JSON.stringify([versions, layers.map((layer) => layer.policy), pages.map((item) => item.bytes)]));
   return { pages, fingerprint };
 }
 
@@ -161,12 +167,23 @@ export function startReading(root: string, event: Event): string {
     const child = event.hook_event_name === 'SubagentStart';
     const id = child || event.agent_id != null ? identity(event.agent_id) : session;
     const parent = session === id ? undefined : session;
+    requireReading(!child || parent, 'invalid child session');
+    // Retire progress before waiting for the writer. An interrupted reset
+    // leaves a generation mismatch even if a reader saves progress later.
+    ensureDirectory(root, '.scratch');
+    ensureDirectory(root, directory(id));
+    const generation = nonce();
+    const marker = path.join(root, generationPath(id));
+    const existing = present(marker);
+    if (existing) readFile(root, generationPath(id));
+    const initialize = child || (event.hook_event_name === 'SessionStart' && event.source !== 'compact' && !existing);
+    replace(marker, generation);
     locked(root, () => {
-      const state = load(root, id, true);
-      requireReading(!child || parent, 'invalid child session');
+      requireReading(readFile(root, generationPath(id)).toString('utf8') === generation, 'superseded session transition');
+      const state = load(root, id, { generation, initialize });
       if (parent && !state.parent) state.parent = parent;
       delete state.progress;
-      state.generation = nonce();
+      state.generation = generation;
       save(root, id, state);
       material(root, id, state, parent);
     });

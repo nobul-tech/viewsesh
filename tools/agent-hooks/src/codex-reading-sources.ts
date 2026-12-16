@@ -35,18 +35,12 @@ function parse(text: string): unknown {
   return value;
 }
 
-function keys(text: string, names: unknown): string {
-  requireReading(Array.isArray(names) && names.length > 0 && new Set(names).size === names.length, 'invalid key list');
+function keys(text: string, names: string[]): string {
   parse(text);
   // Locate the original spans in validated JSON. Reserializing selected
   // objects would lose formatting, key order and large integer precision.
   const tokens = /"(?:\\.|[^"\\])*"|[[\]{}]|[^\s,:[\]{}"]+/g;
-  const wanted = new Set(
-    names.map((name) => {
-      requireReading(typeof name === 'string' && name.split('.').every(Boolean), 'invalid key');
-      return JSON.stringify(name.split('.'));
-    }),
-  );
+  const wanted = new Set(names.map((name) => JSON.stringify(name.split('.'))));
   const found = new Map<string, string>();
   const part: string[] = [];
   let size = 0;
@@ -78,8 +72,7 @@ function keys(text: string, names: unknown): string {
   return Array.from(wanted, (name) => found.get(name)).join('\n');
 }
 
-function section(lines: string[], title: unknown): string {
-  requireReading(typeof title === 'string' && title.trim(), 'invalid section title');
+function section(lines: string[], title: string): string {
   let start = -1;
   let level = 0;
   let end = lines.length;
@@ -106,17 +99,36 @@ function section(lines: string[], title: unknown): string {
   return lines.slice(start, end).join('');
 }
 
-function select(text: string, scope: unknown): string {
-  if (scope === 'full') return text;
+type Scope = 'full' | { keys: string[] } | { section: string } | { lines: [number, number] };
+
+// Only a well-formed selector can be retained as a session obligation.
+function checkScope(scope: unknown): asserts scope is Scope {
+  if (scope === 'full') return;
   requireReading(object(scope) && Object.keys(scope).length === 1, 'missing or ambiguous selector');
+  if ('keys' in scope) {
+    const names = scope.keys;
+    requireReading(Array.isArray(names) && names.length > 0 && new Set(names).size === names.length, 'invalid key list');
+    requireReading(
+      names.every((name) => typeof name === 'string' && name.split('.').every(Boolean)),
+      'invalid key',
+    );
+  } else if ('section' in scope) {
+    requireReading(typeof scope.section === 'string' && scope.section.trim(), 'invalid section title');
+  } else {
+    const range = scope.lines;
+    requireReading(Array.isArray(range) && range.length === 2 && range.every(Number.isSafeInteger), 'unsupported selector');
+    requireReading(range[0] > 0 && range[0] <= range[1], 'invalid line range');
+  }
+}
+
+function select(text: string, scope: Scope): string {
+  if (scope === 'full') return text;
   if ('keys' in scope) return keys(text, scope.keys);
   const lines = text.match(/[^\r\n]*(?:\r\n?|\n|$)/g) ?? [];
   if (lines.at(-1) === '') lines.pop();
   if ('section' in scope) return section(lines, scope.section);
-  const range = scope.lines;
-  requireReading(Array.isArray(range) && range.length === 2 && range.every(Number.isSafeInteger), 'unsupported selector');
-  const [first, last] = range;
-  requireReading(first > 0 && first <= last && last <= lines.length, 'line range outside source');
+  const [first, last] = scope.lines;
+  requireReading(last <= lines.length, 'line range outside source');
   return lines.slice(first - 1, last).join('');
 }
 
@@ -129,8 +141,7 @@ export function readFile(root: string, relative: string, limit = 128 * 1024): Bu
 
 const decode = (bytes: Buffer) => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
 const kinds = ['file', 'pr', 'query', 'session', 'prompt'];
-type Item = { id: string; kind: string; path: string; scope: unknown; sha256?: string };
-type Selection = { kind: string; text: string; bytes: string; obligation: string };
+type Item = { id: string; kind: string; path: string; scope: Scope; sha256?: string };
 
 function item(value: unknown, ids: Set<string>, directory: string): Item {
   requireReading(object(value) && Object.keys(value).every((key) => ['id', 'kind', 'path', 'scope', 'sha256'].includes(key)), 'unsupported item fields');
@@ -148,23 +159,32 @@ function item(value: unknown, ids: Set<string>, directory: string): Item {
   requireReading(!local || !/^(?:reading\.json|codex-reading-.*)$/i.test(file.slice(directory.length + 1)), 'reserved reading file');
   requireReading(!local || sha256 !== undefined, 'missing snapshot pin');
   requireReading(sha256 === undefined || (typeof sha256 === 'string' && /^[a-f0-9]{64}$/.test(sha256)), 'invalid source pin');
-  return value as Item;
+  checkScope(value.scope);
+  return { id, kind, path: file, scope: value.scope, sha256 };
 }
 
-function source(root: string, entry: Item): Selection {
+function source(root: string, entry: Item) {
   requireReading(!matchCredentialPath(entry.path, process.env, root), 'protected source');
   const raw = readFile(root, entry.path, 1024 * 1024);
   const bytes = digest(raw);
   requireReading(entry.sha256 === undefined || bytes === entry.sha256, 'stale source pin');
   const text = select(decode(raw), entry.scope);
   requireReading(text.length > 0, 'empty reading selection');
-  // A new pin refreshes the same obligation. Replacing the source or
-  // narrowing its selector must not retire the previous requirement.
-  const obligation = digest(JSON.stringify([entry.id, entry.kind, entry.path, entry.scope]));
-  return { kind: entry.kind, text, bytes, obligation };
+  return { kind: entry.kind, text, bytes };
 }
 
-export function selections(root: string, directory: string, ids: Set<string>, label = 'repository') {
+function checked<T>(label: string, index: number, fn: () => T): T {
+  try {
+    return fn();
+  } catch (error) {
+    const reason = error instanceof ReadingProblem ? error.message : 'unreadable source';
+    throw new ReadingProblem(label + ' item ' + (index + 1) + ' has ' + reason);
+  }
+}
+
+// Capture the complete declaration before opening any selected source.
+// A refreshed snapshot pin leaves the source and its selector unchanged.
+export function manifest(root: string, directory: string, ids: Set<string>, label = 'repository') {
   const name = directory ? directory + '/reading.json' : CODEX_READING;
   const raw = readFile(root, name);
   if (!directory) {
@@ -174,17 +194,19 @@ export function selections(root: string, directory: string, ids: Set<string>, la
   const list = parse(decode(raw));
   requireReading(object(list) && list.version === 1 && Object.keys(list).length === 2 && Array.isArray(list.items), 'invalid reading manifest');
   requireReading(list.items.length > 0 && list.items.length <= 512, 'empty or oversized reading manifest');
+  const items = list.items.map((value, index) => checked(label, index, () => item(value, ids, directory)));
+  const obligations = items.map((entry) => digest(JSON.stringify([entry.id, entry.kind, entry.path, entry.scope])));
+  return { label, policy: digest(raw), obligations, items };
+}
+
+export function selections(root: string, layer: ReturnType<typeof manifest>) {
   let total = 0;
-  const items = list.items.map((value, index) => {
-    try {
-      const selected = source(root, item(value, ids, directory));
+  return layer.items.map((entry, index) =>
+    checked(layer.label, index, () => {
+      const selected = source(root, entry);
       total += selected.text.length;
       requireReading(total <= 8 * 1024 * 1024, 'reading selections exceed size limit');
       return selected;
-    } catch (error) {
-      const reason = error instanceof ReadingProblem ? error.message : 'unreadable source';
-      throw new ReadingProblem(label + ' item ' + (index + 1) + ' has ' + reason);
-    }
-  });
-  return { policy: digest(raw), items };
+    }),
+  );
 }

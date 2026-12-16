@@ -202,16 +202,30 @@ type HookDeclaration = Record<string, { hooks: { command: string }[] }[]>;
 // REQ-HCD-020. Compare the complete event set with the project file that
 // was checked against the requested revision. No execution credit here.
 export function codexHookSignals(hooks: InventoryHook[], sourcePath: string, declaration: HookDeclaration) {
-  const discovered =
-    hooks.length === CODEX_EVENTS.length &&
-    CODEX_EVENTS.every((name) => hooks.some((h) => h.eventName === name[0].toLowerCase() + name.slice(1) && h.sourcePath === sourcePath));
-  const loaded =
-    discovered &&
-    hooks.every((h) => {
-      const expected = declaration[h.eventName[0].toUpperCase() + h.eventName.slice(1)]?.[0]?.hooks?.[0]?.command;
-      return h.enabled && h.trustStatus === 'untrusted' && typeof expected === 'string' && !!expected && h.command === expected;
-    });
-  return { discovered, loaded };
+  const discovery: string[] = [];
+  const loading: string[] = [];
+  // Use only canonical names in diagnostics, including on malformed inventories.
+  for (const name of CODEX_EVENTS) {
+    const matches = hooks.filter((hook) => hook.eventName === name[0].toLowerCase() + name.slice(1));
+    if (matches.length !== 1) {
+      discovery.push(name + (matches.length ? ' has duplicate entries' : ' is missing'));
+      continue;
+    }
+    const hook = matches[0];
+    if (hook.sourcePath !== sourcePath) discovery.push(name + ' has a different source path');
+    const expected = declaration[name]?.[0]?.hooks?.[0]?.command;
+    if (typeof expected !== 'string' || !expected || hook.command !== expected) loading.push(name + ' has a different handler command');
+    if (hook.enabled !== true) loading.push(name + ' is disabled');
+    if (hook.trustStatus !== 'untrusted') loading.push(name + ' has unexpected trust status');
+  }
+  if (hooks.length > CODEX_EVENTS.length) discovery.push('Unexpected additional hook entry');
+  if (!discovery.length && !loading.length) return { discovered: true, loaded: true };
+  return {
+    discovered: !discovery.length,
+    loaded: false,
+    reason: 'Codex hook inventory (REQ-HCD-020): ' + [...discovery, ...loading].join(', ') + '.',
+    actions: ['Check the checkout, regenerate with npm run agents:sync and rerun in a clean fixture with the reviewed hooks enabled and untrusted.'],
+  };
 }
 
 export async function runNativeCases(setup: ReturnType<typeof prepareNative>, report: CodexReport, binary: string, deadline: number) {
@@ -276,12 +290,12 @@ export async function runNativeCases(setup: ReturnType<typeof prepareNative>, re
   const hooks = await inventory();
   const removed = await without(CODEX_HOOKS, inventory);
   const declaration = JSON.parse(artifacts[CODEX_HOOKS]).hooks;
-  const { discovered, loaded } = codexHookSignals(hooks, join(dirs.cwd, CODEX_HOOKS), declaration);
+  const { discovered, loaded, reason, actions } = codexHookSignals(hooks, join(dirs.cwd, CODEX_HOOKS), declaration);
   finish({
     status: 'unverified',
     signals: { discovered, loaded, delivered: false, effect: false, negativeControl: untrusted.length === 0 && removed.length === 0 },
-    reason: 'The CLI inventory checks project discovery only. Hook trust and execution remain unverified.',
-    actions: ['Review the declaration and handler in both checkouts before approval. Verify receipts separately and retain Git and CI checks.'],
+    reason: reason ?? 'The CLI inventory checks project discovery only. Hook trust and execution remain unverified.',
+    actions: actions ?? ['Review the declaration and handler in both checkouts before approval. Verify receipts separately and retain Git and CI checks.'],
   });
 
   for (const role of roles) {
