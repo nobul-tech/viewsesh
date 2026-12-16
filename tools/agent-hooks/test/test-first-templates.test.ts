@@ -158,3 +158,23 @@ test('REQ-HRN-061 a regular expression cannot turn literal tail text into a requ
     invoke('claude', event, 'deny');
   }
 });
+
+function checkSlashContext(t: TestContext, expressions: string[]) {
+  const { write, invoke, file } = fixture(t, 'agent-hooks/test-first');
+  const event = { hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: file, content: 'export {};' } };
+  for (const expression of expressions) {
+    const prefix = 'let v = 4; const obj = { of: 3, return: 2 }; const text = `${' + expression + '} / ';
+    write(prefix + call + '`;');
+    invoke('claude', event, 'deny');
+    write(prefix + '`;\n' + call);
+    invoke('claude', event, 'allow');
+  }
+}
+
+test('REQ-HRN-061 division after a postfix operator or keyword property leaves slash text in the template', (t) => {
+  checkSlashContext(t, ['v / 2', 'v++ / 2', 'v-- / 2', 'obj.of / 2', 'obj.return / 2']);
+});
+
+test('REQ-HRN-061 a regular expression after an if condition keeps braces in its character class', (t) => {
+  checkSlashContext(t, ['(() => { if (v) /[{]/.test("x"); return v; })()', '(() => { if ((v)) /[{]/.test("x"); return v; })()']);
+});
