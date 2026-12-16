@@ -85,6 +85,12 @@ under #334 and the separate Codex qualification under
 - S2. `docs/research/2882-49-codex-desktop.md` at `dae33cd2`.
 - S3. OpenAI, [Hooks](https://learn.chatgpt.com/docs/hooks), session,
   child and compaction fields. Read online on 2026-12-15.
+  (Erratum v1.1, mission 2882-100. For S3 and S5 through S7 I used
+  the Codex web tool to open the vendor pages and find the cited
+  sections on 2026-12-15. I rechecked page titles and redirects on
+  2026-12-16 UTC using the same tool. The retrieved sections showed
+  no publication date or page version. A separate interactive browser
+  check was unavailable.)
 - S4. On macOS at 2026-12-15 23:41:58 UTC, `codex --version` returned
   `codex-cli 0.178.0-alpha.5`. With the installed ChatGPT bundle's
   `Contents/Info.plist` as `PLIST`, `defaults read "$PLIST" CFBundleShortVersionString`
@@ -92,11 +98,14 @@ under #334 and the separate Codex qualification under
   returned `41890`.
 - S5. Anthropic, [Hooks reference](https://code.claude.com/docs/en/hooks),
   compact and start sections. Read online on 2026-12-15.
+  (Erratum v1.1. See S3 for the web tool method and dates.)
 - S6. SpaceXSI, [Agents Window hooks](https://docs.grok.com/build/agents-window/hooks),
   reached from [Cursor hooks](https://cursor.com/docs/agent/hooks).
   Read the event list and compact entry online on 2026-12-15.
+  (Erratum v1.1. See S3 for the web tool method and dates.)
 - S7. Google, [Hooks](https://antigravity.google/docs/hooks/), event
   table and session start. Read online on 2026-12-15.
+  (Erratum v1.1. See S3 for the web tool method and dates.)
 - S8. `tools/agent-hooks/test/codex-reading.test.ts`,
   `tools/agent-sync/test/codex-reading.test.ts` and
   `tools/harness-eval/test/codex-reading.test.ts` at `f4b9a81f`.

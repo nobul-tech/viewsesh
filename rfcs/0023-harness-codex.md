@@ -8,6 +8,10 @@
 
 Versions:
 
+- v1.5 (2026-12-15, mission 2882-100-reading-recovery) identifies the
+  OpenAI guides in S3 and records how their titles and contents were
+  checked. Requirements and proof tags stay unchanged.
+
 - v1.4 (2026-12-15, mission 2882-100-reading-recovery) specifies scoped
   reading, acknowledgement and recovery for #334 under D2882-030 and
   the command policy transition under D2882-031 and D2882-032.
@@ -525,9 +529,16 @@ and their feature `failing` until each required proof passes.
   with a read-only sandbox, the model and context settings above,
   ChatGPT sign-in, shell and multi-agent features disabled and a
   request to avoid tools.
-- S3. OpenAI's [instructions][guides], [authentication][auth],
-  [configuration][config] and [hooks][hooks] guides, read online
-  2026-12-15. Local observations apply to the evaluated CLI build.
+- S3. OpenAI, ChatGPT Learn, [Custom instructions with AGENTS.md][guides],
+  [Authentication][auth], [Config basics][config] and [Hooks][hooks].
+  The original 2026-12-15 entry recorded online access. Its exact method
+  is unknown because the entry omitted the tool. On 2026-12-16 UTC
+  mission 2882-100 opened the four pages in the Codex web tool and
+  searched the page text for overrides, sign-in, precedence and
+  compaction. No page date or version appeared in the retrieved sections.
+  An interactive browser check was unavailable. Archive: none (no
+  submission to an external archive). Local observations apply to the
+  evaluated CLI build.
 
 [study]: ../docs/research/2882-8-codex-capabilities.md
 [desktop]: ../docs/research/2882-90-desktop-trials.md#paired-results
