@@ -74,10 +74,19 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     the proof-tag exception (#196), historical rulings (#278) and CI
     coverage (#279). Wave 1 covers Codex engineering and leaves desktop
     viewer work for a later session.
-  - Specified [PR title checks](../rfcs/0016-change-delivery-lifecycle.md#title-checks)
+  - [#347](https://github.com/nobul-tech/viewsesh/pull/347) (`90fb54c3`)
+    specified [PR title checks](../rfcs/0016-change-delivery-lifecycle.md#title-checks)
     for creation and edits. The proposal keeps CI responsible for
     checking the stored title on every edit.
+  - Fixed the test-first hook's handling of template literals
+    ([#265](https://github.com/nobul-tech/viewsesh/issues/265) and
+    [#294](https://github.com/nobul-tech/viewsesh/issues/294)). It finds
+    requirement tests after interpolation and ignores test calls written
+    as text inside a template.
 - **Next:**
+  - [#348](https://github.com/nobul-tech/viewsesh/issues/348) tracks
+    the separate trace scanner. A regular expression at the start of a
+    template substitution can still reverse its test detection.
   - [#200](https://github.com/nobul-tech/viewsesh/issues/200) and
     [#236](https://github.com/nobul-tech/viewsesh/issues/236) track the
     remaining delivery lifecycle decisions and RFC-0016 acceptance.

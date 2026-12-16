@@ -7,6 +7,9 @@ It is [issue #226](https://github.com/nobul-tech/viewsesh/issues/226) and
 moves to `docs/plans/completed/` when that issue closes. The scope lock
 applied to session 65ce (D65ce-072, D65ce-075, D2882-011).
 
+v1.5 (2026-12-16, mission 2882-110-test-first) records the scanner fix
+for #265 and #294.
+
 v1.4 (2026-12-16, mission 2882-109-governance) reconciles the handoff,
 merged work and remaining dependencies with the issue queue.
 
@@ -110,9 +113,7 @@ and what blocks it.
   independent qualification of Codex CLI and Desktop. For
   [#334](https://github.com/nobul-tech/viewsesh/issues/334), verify the
   next action after compaction on each supported harness.
-- [#265](https://github.com/nobul-tech/viewsesh/issues/265) covers the
-  test-first scanner's misreading of template literals.
-  [#284](https://github.com/nobul-tech/viewsesh/issues/284) asks for a
+- [#284](https://github.com/nobul-tech/viewsesh/issues/284) asks for a
   diagnostic when the hook skips a write to another repository.
 - [#239](https://github.com/nobul-tech/viewsesh/issues/239) and
   [#240](https://github.com/nobul-tech/viewsesh/issues/240): the progress
@@ -313,6 +314,11 @@ metadata in fixtures and ingest: PRs #165 and #171) and 25 (mission
 PR #286 fixed #229's Windows path comparison. PR #332 closed #173 by
 accepting RFC-0021 v1.1. Session 2882 reconciled RFC writing guidance
 (#196), historical rulings (#278) and P14's description of CI (#279).
+
+For [#265](https://github.com/nobul-tech/viewsesh/issues/265) and
+[#294](https://github.com/nobul-tech/viewsesh/issues/294), the test-first
+hook now recognizes tests after template literals (REQ-HRN-061).
+The untracked test from 65ce-12-5 remained unchanged during verification.
 
 ## Commander actions
 
