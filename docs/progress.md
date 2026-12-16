@@ -6,6 +6,12 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
 ## 2026-12-14 to 2026-12-15: session 01a2767a (Codex, 2882)
 
 - **Done:**
+  - Compared [CLI](research/2882-107-cli-recovery.md) and
+    [Desktop](research/2882-108-desktop-recovery.md) reading behaviour.
+    The CLI picked up a fresh correction on forced restart. Desktop
+    trials showed manual recovery but no confirmed compaction.
+  - Removed an unsupported setting from the two Codex compact events.
+    The installed CLI inventory check now completes without the warning.
   - [#323](https://github.com/nobul-tech/viewsesh/pull/323) (`b43aeb2`)
     recorded D2882-001 and carried Codex development support from v0.0
     into P16 and the generated rules.
@@ -59,9 +65,9 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     added the [macOS runner](../rfcs/0008-repository-build-release.md#protecting-git-state)
     after reproducing Git writes by tests and children in disposable
     repositories. Explicit runs now use a private checkout.
-  - Recovered the [preflight and parser](../rfcs/0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook)
-    from `45d0015`. Corrected checkout and review checks and compared
-    the local job list with the decoded workflow steps.
+  - [#341](https://github.com/nobul-tech/viewsesh/pull/341) (`ccad3541`)
+    recovered the [preflight and parser](../rfcs/0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook)
+    from `45d0015`. It compares local checks with decoded workflow steps.
 - **Next:**
   - [#200](https://github.com/nobul-tech/viewsesh/issues/200) and
     [#236](https://github.com/nobul-tech/viewsesh/issues/236) track the

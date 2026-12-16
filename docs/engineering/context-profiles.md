@@ -11,7 +11,7 @@
 | `code-agent` | 324804 (max area) | 360000 | 35196 | {area}, {brief} |
 | `code-reviewer` | 39927 | 180000 | 140073 | {diff} |
 | `doc-reviewer` | 0 | 300000 | 300000 | {file} |
-| `researcher` | 42356 | 225000 | 182644 | {brief}, {named} |
+| `researcher` | 43075 | 225000 | 181925 | {brief}, {named} |
 
 ## session-commander
 
@@ -172,6 +172,6 @@ harness behaviour or external tools.
 
 | Read-in-full file | Chars |
 | --- | ---: |
-| `docs/research/README.md` | 42356 |
+| `docs/research/README.md` | 43075 |
 
-Read-in-full total: 42356 chars | Budget: 225000 chars | Room: 182644 chars
+Read-in-full total: 43075 chars | Budget: 225000 chars | Room: 181925 chars

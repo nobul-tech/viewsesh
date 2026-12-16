@@ -240,7 +240,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HCD-017 | 0023 | `tools/agent-hooks/test/codex-identity.test.ts` |
 | REQ-HCD-018 | 0023 | `tools/harness-eval/test/codex-drift.test.ts`, `tools/harness-eval/test/codex-evidence.test.ts` |
 | REQ-HCD-019 | 0023 | `tools/harness-eval/test/codex-evidence.test.ts` |
-| REQ-HCD-020 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts`, `tools/agent-sync/test/codex-reading.test.ts`, `tools/harness-eval/test/codex-reading.test.ts` |
+| REQ-HCD-020 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts`, `tools/agent-sync/test/codex-native.test.ts`, `tools/agent-sync/test/codex-reading.test.ts`, `tools/harness-eval/test/codex-reading.test.ts` |
 | REQ-HCD-021 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts` |
 | REQ-HCD-022 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts` |
 | REQ-HCD-023 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts` |

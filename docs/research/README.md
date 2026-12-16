@@ -9,8 +9,8 @@ and the [RFCs][rfcs], and the rules for adding to a note in
 [docs/AGENTS.md][docs-agents]. **Audience**: Contributors, reviewers and coding
 agents reading this repository.
 
-v1.34 (2026-12-15, mission 2882-100-reading-recovery) indexes the
-recovery comparison. See [history](#version-history).
+v1.35 (2026-12-16, mission 2882-101) indexes the CLI and Desktop
+recovery trials. See [history](#version-history).
 
 ## How to read a note
 
@@ -116,8 +116,13 @@ counts the "adopt now" verdicts the verifier lowered.
 | [2882-52](2882-52-capabilities-and-roles.md) | 2882-52-access | 2026-12-15 | Advisory roles, test conditions and revocation | Exploratory. No permission changes. | None | [Bootstrap plan](../plans/216-codex-bootstrap.md) |
 | [2882-90](2882-90-desktop-trials.md) | 2882-90-desktop-trials, 2882-93-desktop-evidence | 2026-12-15 | Desktop root guide effect and skill listing without a body receipt | 2882-93 checked all twelve summaries and both fixture changes. | None | [Matrix](../engineering/harness-matrix.md), [Codex definition](../../agents/harnesses/codex.json), [Plan](../plans/216-codex-bootstrap.md), [RFC-0023](../../rfcs/0023-harness-codex.md), [Progress](../progress.md) |
 | [2882-100](2882-100-reading-recovery.md) | 2882-100-reading-recovery | 2026-12-15 | Reading across compaction and child launch on four harnesses | Installed CLI and local adapter observations. Desktop hook effects pending. | Erratum v1.1 records the web access method for S3 and S5 through S7. | [RFC-0017](../../rfcs/0017-harness-engineering.md), [RFC-0023](../../rfcs/0023-harness-codex.md) |
+| [2882-107](2882-107-cli-recovery.md) | 2882-107-cli-recovery | 2026-12-16 | CLI recovery and installed hook inventory | Checked commands and marker pairs separately. Reading completion remains open. | None | [Plan](../plans/216-codex-bootstrap.md), [Progress](../progress.md) |
+| [2882-108](2882-108-desktop-recovery.md) | 2882-108-desktop-recovery | 2026-12-16 | Desktop startup, manual reading and compaction attempts | Supplied adapter events and observed Desktop actions differ. Automatic recovery remains unverified. | None | [Plan](../plans/216-codex-bootstrap.md), [Progress](../progress.md) |
 
 ## Version history
+
+v1.34 (2026-12-15, mission 2882-100-reading-recovery) indexes the
+recovery comparison. See [history](#version-history).
 
 v1.33 (2026-12-15, mission 2882-93) indexes the Desktop guide and skill
 trials. See [history](#version-history).

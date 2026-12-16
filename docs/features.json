@@ -20,7 +20,7 @@
       "requirements": ["REQ-HCD-004", "REQ-HCD-005", "REQ-HCD-006", "REQ-HCD-007", "REQ-HCD-008", "REQ-HCD-009"],
       "status": "failing",
       "tests": ["tools/harness-eval/test/codex-probe.test.ts", "tools/harness-eval/test/codex-receipts.test.ts", "tools/agent-hooks/test/attest-codex.test.ts"],
-      "note": "The local fixture exercises the evaluated CLI. Full tool coverage, Desktop and environment evidence remain open under #216. Manual trailers are verified independently."
+      "note": "At 700c128c the CLI applied a fresh correction in three forced restarts but could not save reading progress in a read-only shell. Desktop ran an early command before acknowledgement. Recovery and full tool coverage stay open under #334 and #216. Manual trailers are verified independently."
     },
     {
       "id": "F-HCD-010",
@@ -55,7 +55,12 @@
       "title": "Codex reading baseline, scoped local recovery and acknowledgement before tool use",
       "requirements": ["REQ-HCD-020", "REQ-HCD-021", "REQ-HCD-022", "REQ-HCD-023", "REQ-HCD-024"],
       "status": "passing",
-      "tests": ["tools/agent-hooks/test/codex-reading.test.ts", "tools/agent-sync/test/codex-reading.test.ts", "tools/harness-eval/test/codex-reading.test.ts"],
+      "tests": [
+        "tools/agent-hooks/test/codex-reading.test.ts",
+        "tools/agent-sync/test/codex-reading.test.ts",
+        "tools/agent-sync/test/codex-native.test.ts",
+        "tools/harness-eval/test/codex-reading.test.ts"
+      ],
       "note": "Local adapter and generator examples only. Model behaviour and installed CLI and Desktop qualification remain open under #334 and #216."
     },
     {
