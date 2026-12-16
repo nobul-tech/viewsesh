@@ -12,6 +12,7 @@
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -306,105 +307,87 @@ export function runPreflight(options: PreflightOptions, deps: PreflightDeps = {}
   }
 }
 
-type WorkflowStep = { job: string; script: string; args: string[] };
-
-/** One pr.yml command line holding `npm run`: its job, the trimmed command, and the step when it has the form pr:preflight mirrors. */
-type WorkflowCommand = { job: string; line: string; step?: WorkflowStep };
-
-/** The one `npm run` form pr:preflight mirrors: `npm run <script>`, optionally followed by ` -- <args>`. */
-const NPM_RUN = /^npm run (\S+)(?:\s+--\s+(.*))?$/;
-
-/** Normalizes pr.yml step args: quotes removed, $BASE_SHA / $HEAD_SHA / $EVENT_PATH turned into placeholders, split on whitespace. */
-function normalizeArgs(text: string): string[] {
-  return text
-    .replace(/["']/g, '')
-    .replace(/\$\{?(BASE_SHA|HEAD_SHA|EVENT_PATH)\}?/g, '{$1}')
-    .split(/\s+/)
-    .filter((t) => t !== '');
+/** Load the existing repo-check pin only for parity. The offline job runner needs no YAML installation. */
+function workflowJobs(text: string): Map<string, unknown> | string {
+  const { parseDocument } = createRequire(new URL('../../repo-check/package.json', import.meta.url))('yaml') as typeof import('yaml');
+  try {
+    const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
+    const error = doc.errors[0] ?? doc.warnings[0];
+    if (error) return `invalid YAML (${error.code} at offset ${error.pos[0]}); fix the workflow`;
+    // Preserve order, resolve anchors with the parser's alias limit and avoid object property coercion.
+    const workflow: unknown = doc.toJS({ mapAsMap: true });
+    const jobs = workflow instanceof Map ? workflow.get('jobs') : undefined;
+    if (!(jobs instanceof Map) || jobs.size === 0) return 'missing or invalid jobs; define a non-empty jobs mapping';
+    return jobs;
+  } catch {
+    return 'cannot decode YAML; fix the workflow syntax and aliases';
+  }
 }
 
-/**
- * Every command line holding `npm run` in the jobs under `jobs:` (except the pr-ok aggregate), in file order:
- * the value of a one-line `run:` key, and each line of a `run: |` or `run: >` block.
- */
-function workflowCommands(text: string): WorkflowCommand[] {
-  const commands: WorkflowCommand[] = [];
-  let inJobs = false;
-  let job: string | undefined;
-  let jobIndent: number | undefined;
-  let blockIndent: number | undefined; // column of the `run:` key whose block is open
-  const command = (line: string): void => {
-    if (job === undefined || job === 'pr-ok' || !line.includes('npm run')) return;
-    const m = NPM_RUN.exec(line);
-    commands.push(m === null ? { job, line } : { job, line, step: { job, script: m[1] ?? '', args: normalizeArgs(m[2] ?? '') } });
-  };
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trimEnd();
-    if (blockIndent !== undefined) {
-      if (line.trim() === '') continue;
-      if (line.length - line.trimStart().length > blockIndent) {
-        command(line.trim());
+/** Compare one decoded run line with the script and literal argument list used locally. */
+function commandFinding(job: string, line: string): string | undefined {
+  const match = /^npm[ \t]+run[ \t]+([\w:./-]+)(?:[ \t]+--[ \t]+(.+))?$/.exec(line);
+  const script = match?.[1];
+  if (!script) return unparsedCommand(job, line);
+  const args: string[] = [];
+  const variable = /\$\{(\w+)\}|\$(\w+)/g;
+  for (const token of match[2]?.split(/[ \t]+/) ?? []) {
+    // Accept a quoted argument only as a whole word. A single-quoted variable is a literal.
+    const arg = token.replace(/^"([^"]+)"$/, '$1').replace(/^'([\w./-]+)'$/, '$1');
+    if (!/^[\w./-]+$/.test(arg.replace(variable, 'x'))) return unparsedCommand(job, line);
+    args.push(arg.replace(variable, (_m, braced, plain) => `{${braced ?? plain}}`));
+  }
+  const mirror = PREFLIGHT_JOBS.find((j) => j.job === job);
+  if (!mirror) {
+    return `REQ-DLV-014: pr.yml job "${job}" runs "npm run ${script}" but pr:preflight does not; add it to PREFLIGHT_JOBS in tools/ci/src/pr-preflight.ts`;
+  }
+  if (mirror.script === script && mirror.args.length === args.length && mirror.args.every((a, i) => a === args[i])) return undefined;
+  const yml = `npm run ${script}${args.length > 0 ? ` -- ${args.join(' ')}` : ''}`;
+  const ours = [mirror.script, ...mirror.args].join(' ');
+  return `REQ-DLV-014: pr.yml job "${job}" runs "${yml}" but pr:preflight runs "${ours}"; make PREFLIGHT_JOBS match pr.yml`;
+}
+
+function unparsedCommand(job: string, line: string): string {
+  return `REQ-DLV-014: pr.yml job "${job}" runs "${line}", which pr:preflight cannot parse; write it as "npm run <script> -- <args>"`;
+}
+
+function parityReport(text: string): { findings: string[]; jobs: number } {
+  const jobs = workflowJobs(text);
+  if (typeof jobs === 'string') return { findings: [`REQ-DLV-014: pr.yml ${jobs}`], jobs: 0 };
+  const findings: string[] = [];
+  const checked = new Set<string>();
+  for (const [job, spec] of jobs) {
+    if (job === 'pr-ok') continue;
+    const steps: unknown = spec instanceof Map ? spec.get('steps') : undefined;
+    if (!Array.isArray(steps) || steps.length === 0) {
+      findings.push(`REQ-DLV-014: pr.yml job "${job}" has missing or invalid steps; define a non-empty steps list`);
+      continue;
+    }
+    for (const [index, step] of steps.entries()) {
+      if (step instanceof Map && step.has('uses') && !step.has('run')) continue;
+      const run: unknown = step instanceof Map ? step.get('run') : undefined;
+      if (typeof run !== 'string' || !run.trim()) {
+        findings.push(`REQ-DLV-014: pr.yml job "${job}" step ${index + 1} has an invalid run value; write a run command or use an action`);
         continue;
       }
-      blockIndent = undefined;
+      for (const line of run.replace(/\\\r?\n/g, '').split(/\r?\n/)) {
+        if (!/\bnpm\b/.test(line) || !/\brun\b/.test(line)) continue;
+        checked.add(job);
+        const finding = commandFinding(job, line.trim());
+        if (finding) findings.push(finding);
+      }
     }
-    // A blank or comment line, even at column 0, ends no job list or job (a comment may still close a run block above).
-    if (line.trim() === '' || line.trimStart().startsWith('#')) continue;
-    if (/^\S/.test(line)) {
-      inJobs = /^(?:jobs|'jobs'|"jobs"):\s*(?:#.*)?$/.test(line);
-      jobIndent = undefined;
-      job = undefined;
-      continue;
-    }
-    if (!inJobs) continue;
-    const indent = line.length - line.trimStart().length;
-    jobIndent ??= indent;
-    if (indent === jobIndent) {
-      const key = /^(["']?)([A-Za-z0-9_.-]+)\1:\s*(?:#.*)?$/.exec(line.trimStart());
-      job = key?.[2];
-      continue;
-    }
-    const run = /^(\s+(?:-\s+)?)(?:run|'run'|"run")\s*:(.*)$/.exec(line);
-    if (run === null) continue;
-    const value = (run[2] ?? '').trim();
-    if (/^[|>][-+]?\d*\s*(?:#.*)?$/.test(value)) blockIndent = (run[1] ?? '').length;
-    else command(value);
   }
-  return commands;
-}
-
-/** Every pr.yml step of the form `npm run <script> [-- <args>]`, in file order. */
-function workflowSteps(text: string): WorkflowStep[] {
-  return workflowCommands(text).flatMap((c) => (c.step !== undefined ? [c.step] : []));
+  return { findings, jobs: checked.size };
 }
 
 function readWorkflow(root: string, workflowText?: string): string {
   return workflowText ?? fs.readFileSync(path.join(root, '.github', 'workflows', 'pr.yml'), 'utf8');
 }
 
-/** REQ-DLV-014 findings: pr.yml jobs whose npm run step PREFLIGHT_JOBS lacks or runs differently, and npm run lines it cannot parse. */
+/** REQ-DLV-014 findings for missing, mismatched or unreadable workflow commands. */
 export function checkParity(root: string, workflowText?: string): string[] {
-  const findings: string[] = [];
-  for (const { job, line, step } of workflowCommands(readWorkflow(root, workflowText))) {
-    if (step === undefined) {
-      findings.push(`REQ-DLV-014: pr.yml job "${job}" runs "${line}", which pr:preflight cannot parse; write it as "npm run <script> -- <args>"`);
-      continue;
-    }
-    const mirror = PREFLIGHT_JOBS.find((j) => j.job === step.job);
-    if (mirror === undefined) {
-      findings.push(
-        `REQ-DLV-014: pr.yml job "${step.job}" runs "npm run ${step.script}" but pr:preflight does not; add it to PREFLIGHT_JOBS in tools/ci/src/pr-preflight.ts`,
-      );
-      continue;
-    }
-    const same = mirror.script === step.script && mirror.args.length === step.args.length && mirror.args.every((a, i) => a === step.args[i]);
-    if (!same) {
-      const yml = `npm run ${step.script}${step.args.length > 0 ? ` -- ${step.args.join(' ')}` : ''}`;
-      const ours = [mirror.script, ...mirror.args].join(' ');
-      findings.push(`REQ-DLV-014: pr.yml job "${step.job}" runs "${yml}" but pr:preflight runs "${ours}"; make PREFLIGHT_JOBS match pr.yml`);
-    }
-  }
-  return findings;
+  return parityReport(readWorkflow(root, workflowText)).findings;
 }
 
 function usageError(message: string): number {
@@ -444,9 +427,7 @@ export function main(argv: string[], deps: PreflightDeps = {}): number {
     let findings: string[];
     let jobs: number;
     try {
-      const text = readWorkflow(root);
-      findings = checkParity(root, text);
-      jobs = new Set(workflowSteps(text).map((s) => s.job)).size;
+      ({ findings, jobs } = parityReport(readWorkflow(root)));
     } catch (e) {
       process.stderr.write(
         `pr:preflight: cannot read .github/workflows/pr.yml under ${root}: ${(e as Error).message}. Action: pass --root <repository root>.\n`,
