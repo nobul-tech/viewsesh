@@ -511,11 +511,11 @@ pull request review through the Anthropic API.
 
 ## RFC-0017: Harness engineering template and boundary
 
-Status: Proposed | Version: v1.2 | Size: 34802 chars | Open questions: 4
+Status: Proposed | Version: v1.3 | Size: 37945 chars | Open questions: 4
 
 Requirements: REQ-HEN-001 to 012
 
-Links out: 0000, 0023 | Linked by: none
+Links out: 0000, 0023 | Linked by: 0023
 
 Each supported development harness gets its own engineering RFC, and this RFC is
 their template and boundary: what a harness RFC holds, the Design sections it
@@ -553,11 +553,11 @@ to `049` of RFC-0000's `DOC` area.
 
 ## RFC-0023: Codex harness
 
-Status: Proposed | Version: v1.3 | Size: 25539 chars | Open questions: none
+Status: Proposed | Version: v1.6 | Size: 34093 chars | Open questions: none
 
-Requirements: REQ-HCD-001 to 019
+Requirements: REQ-HCD-001 to 024
 
-Links out: 0000, 0005, 0007, 0014, 0015 | Linked by: 0005, 0017
+Links out: 0000, 0005, 0007, 0014, 0015, 0017 | Linked by: 0005, 0017
 
 Codex joins the development harnesses under the key `codex`. A local fixture
 sends fixed responses to the installed CLI. This lets contributors check

@@ -64,7 +64,7 @@ test('REQ-PRC-120 REQ-BLD-070 Codex policy and its canonical source have tier 3 
   const owners = read('.github/CODEOWNERS')
     .split(/\r?\n/)
     .map((line) => line.trim().split(/\s+/));
-  for (const file of [...policy, 'agents/codex.json']) {
+  for (const file of [...policy, 'agents/codex.json', 'agents/codex-reading.json']) {
     const matches = patterns.filter((pattern) => path.posix.matchesGlob(file, pattern));
     assert.ok(matches.length > 0, 'include in tier 3: ' + file);
     for (const pattern of matches) {
@@ -74,4 +74,12 @@ test('REQ-PRC-120 REQ-BLD-070 Codex policy and its canonical source have tier 3 
       );
     }
   }
+});
+
+test('REQ-PRC-120 REQ-BLD-070 Codex reading configuration has an explicit tier 3 assignment and owner', () => {
+  const file = 'agents/codex-reading.json';
+  const categories: Record<string, string[]> = JSON.parse(read('agents/risk-tiers.json')).tiers.tier3.categories;
+  assert.ok(categories['credential-deny-and-harness-hooks']?.includes(file), 'missing tier 3 reading source');
+  assert.match(read('.github/CODEOWNERS'), /^\/?agents\/codex-reading\.json[ \t]+@\S+/m);
+  assert.equal(checkPrComplianceReview({ root, changedFiles: [file], prBody: '', prAuthorLogin: 'nobul-jose' }).required, true);
 });

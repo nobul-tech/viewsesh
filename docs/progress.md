@@ -6,6 +6,10 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
 ## 2026-12-14 to 2026-12-15: session 01a2767a (Codex, 2882)
 
 - **Done:**
+  - Added a [shared reading design](../rfcs/0017-harness-engineering.md#reading-recovery)
+    and a [Codex reader](../rfcs/0023-harness-codex.md#loading-order).
+    In the local comparison a child and a compacted session each had to
+    acknowledge the material again.
   - [#323](https://github.com/nobul-tech/viewsesh/pull/323) (`b43aeb2`)
     recorded D2882-001 and carried Codex development support from v0.0
     into P16 and the generated rules.
@@ -46,13 +50,15 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     aligned the Windows leak test's working directory with its read grant
     so both modes reach the restricted home directory
     ([#335](https://github.com/nobul-tech/viewsesh/issues/335)).
-  - Recorded D2882-028 on matching mission titles and D2882-029 on
+  - [#337](https://github.com/nobul-tech/viewsesh/pull/337) (`20abfa65`)
+    recorded D2882-028 on matching mission titles and D2882-029 on
     compaction fidelity. The [Desktop trials](research/2882-90-desktop-trials.md)
     distinguish guide delivery, skill discovery and body receipt.
 - **Next:**
-  - [#334](https://github.com/nobul-tech/viewsesh/issues/334) prioritizes
-    preserving decisions, open questions and mission state through
-    compaction in all supported harnesses.
+  - [#334](https://github.com/nobul-tech/viewsesh/issues/334) tracks
+    preservation of decisions, open questions and mission state through
+    compaction in every supported harness. Check the next action after
+    recovery on each surface, including when native events are missing.
   - [#174](https://github.com/nobul-tech/viewsesh/issues/174) tracks the
     v0.0 source, quotation, research index and offline link checks.
     [#225](https://github.com/nobul-tech/viewsesh/issues/225) tracks the

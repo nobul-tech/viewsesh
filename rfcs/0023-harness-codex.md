@@ -8,6 +8,17 @@
 
 Versions:
 
+- v1.6 (2026-12-16, mission 2882-101-windows-and-delivery) aligns the
+  delegation guidance with D2882-033. Requirement IDs stay unchanged.
+
+- v1.5 (2026-12-15, mission 2882-100-reading-recovery) identifies the
+  OpenAI guides in S3 and records how their titles and contents were
+  checked. Requirements and proof tags stay unchanged.
+
+- v1.4 (2026-12-15, mission 2882-100-reading-recovery) specifies scoped
+  reading, acknowledgement and recovery for #334 under D2882-030 and
+  the command policy transition under D2882-031 and D2882-032.
+
 - v1.3 (2026-12-15, mission 2882-101-windows-and-delivery) records why
   the Desktop comparison leaves two guide stages unproved.
 
@@ -49,6 +60,9 @@ defines proof. For 012 through 016 the subject is the local adapter
 given a wire event. Verify native hook invocation, delivery and effect
 on each installed surface under 018.
 
+F-HCD-020 covers 020 to 024 at the generator and local adapter boundary.
+Use 006, 018 and 019 for installed and behavioural proof on each surface.
+
 | ID | Requirement (EARS) |
 | --- | --- |
 | REQ-HCD-001 | When invoked with `--harness codex --dry-run --json`, each of `npm run harness:live` and `npm run harness:eval` shall report only the validated Codex registry entry with any explicit model override, keeping Codex out of default and `all` selections. [example] [environment] |
@@ -70,6 +84,11 @@ on each installed surface under 018.
 | REQ-HCD-017 | Codex provenance shall distinguish the parent session, child identity, supplied model and observed environment, reporting conflicting identity evidence before attestation. [example] [environment] |
 | REQ-HCD-018 | On explicit request `npm run harness:live` shall exercise repository-generated Codex artifacts in isolation and report discovery, loading, delivery, effect and negative controls separately by build and surface. [example] [environment] |
 | REQ-HCD-019 | The behavioural assessment shall pair artifact-present and artifact-absent trials with the same task and environment on each surface and withhold credit for synthetic responses, missing controls or absent trials. [example] [environment] |
+| REQ-HCD-020 | The Codex generator shall bind manual and automatic PreCompact and PostCompact events alongside session and child starts and preserve the repository reading baseline during local additions. [example] |
+| REQ-HCD-021 | The Codex reader shall present the ordered union of repository, inherited and local reading items in bounded batches according to each explicit selector, preserving verbatim text and treating snapshots as data. [example] |
+| REQ-HCD-022 | Until the caller acknowledges every batch in order for the current context, the Codex adapter shall deny guarded requests with a recovery command while preserving read-only recovery and existing restrictions. [example] |
+| REQ-HCD-023 | On a start, compact transition, new child, checkout, revision, list or source change, the Codex adapter shall require fresh acknowledgements for the affected context and retain inherited reading obligations. [example] |
+| REQ-HCD-024 | If a reading item, selector or receipt is missing, unsafe, ambiguous, stale or unsupported, then the Codex reader shall withhold completion, identify the failing item or step and give a repair action without exposing private inputs. [example] |
 
 ## Design
 
@@ -101,6 +120,110 @@ when choosing files. At `388d046`, root `AGENTS.md` and the explicitly
 read principles total 27,981 characters against the 36,000 reference
 budget in [RFC-0005](0005-agent-harness.md) REQ-HRN-289. Apply its
 over-budget actions separately from the CLI's 32,768 project byte limit.
+
+For required reading, apply the
+[shared recovery design](0017-harness-engineering.md#reading-recovery).
+Keep `agents/codex-reading.json` as the repository baseline alongside
+`agents/codex.json`. Add local requirements under the ignored path
+`.scratch/session-<id>/reading.json`. Each list has `version: 1` and
+ordered `items`. Give each item a unique `id`, a `kind` (`file`, `pr`,
+`query`, `session` or `prompt`), an approved relative `path` and a
+`scope`. Use `full`, one-based inclusive `{"lines":[2,4]}`, a unique
+ATX heading `{"section":"Heading"}` including its subsections, or ordered
+JSON `{"keys":["title","comments.0.body"]}` with zero-based indices.
+Supply the source byte digest as `sha256` for local snapshots. Keep
+transcripts outside the reader. Stage only the selected prompt turns,
+bounded query results or approved external copies under the session.
+
+Before launch, an authorized operator prepares the local list in the
+active checkout. For an ID first known at startup, add the list before
+beginning reading. Check the directory is ignored and accessible only
+to the intended user. Keep the active sandbox and trust settings.
+
+1. Enumerate the assigned files, including nested and hidden text files.
+   Compare the count, byte lengths and digests to the approved list.
+   Keep every original item. Add new items when a folder grows. Verify
+   both original and active checkout copies when revisions differ.
+2. Copy each approved snapshot as UTF-8 text under
+   `.scratch/session-<id>/sources/`. Use simple numbered filenames such
+   as `001.txt`. For each copy, compute the lowercase SHA-256 hex digest
+   of its exact bytes and compare it with the approved source. Keep
+   credentials, raw databases, session logs and links outside this tree.
+3. Write `reading.json` with the checkout-relative paths, selectors and
+   matching digests. Replace it atomically. To refresh a snapshot, retain
+   its ID, kind, path and selector and update its pin. To require more,
+   append an item with a new ID. Stage a tagged excerpt or selected
+   record as a pinned file when no native selector represents it. Ask
+   the owner to resolve missing or conflicting records before proceeding.
+
+For example, the following local list selects the RFC process table
+section and a pinned synthetic prompt containing exactly `abc` with
+no trailing newline. Replace `demo` with the actual session ID.
+
+```json
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "proof",
+      "kind": "file",
+      "path": "rfcs/0000-rfc-process.md",
+      "scope": { "section": "Proof tags" }
+    },
+    {
+      "id": "turn",
+      "kind": "prompt",
+      "path": ".scratch/session-demo/sources/001.txt",
+      "scope": "full",
+      "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    }
+  ]
+}
+```
+
+At the checkout root, run `node tools/agent-hooks/src/codex.ts read`
+in the active `CODEX_THREAD_ID`. Read the entire `text` in each JSON
+response, then repeat with its trailing `token` as the single extra
+argument. Stop on `complete: true`. Keep tokens out of summaries and
+handoffs. After a truncated response, request the outstanding text again
+without a token. Treat a refreshed list or changed input as a fresh read.
+Repair invalid or missing material at its source and restart. Preserve the
+previous obligations on extension. A child receives the parent's list and
+its own progress. Bind progress to this checkout, revision, identity,
+context generation and source bytes. Replace state atomically.
+
+Keep a list within 128 KiB and 512 items. Each source fits in 1 MiB.
+One layer selects up to 8,388,608 UTF-16 units, with at most 32 layers
+of sessions. Each page carries at most 8,192 bytes of escaped text.
+These limits bound processing. Plan capacity separately for the full
+context and the task. Split oversized selections into approved parts
+without omitting any text. If a limit or an unwritable scratch path
+prevents recovery, report it and pause guarded actions until the owner
+resolves the problem. Manual review leaves the gate closed.
+
+Use both compact events to retire progress and `SessionStart` with
+`source: compact` to restore the reading instructions. Repeat on startup,
+resume, clear, fork and child launch. While incomplete, gate patch writes,
+unclassified shell commands, external tool mutations and publication in
+`PreToolUse`. Permit the reader and narrowly classified inspections after
+the existing checks. On a missing event or an unobservable operation,
+stop dependent work and perform the same recovery manually. A receipt
+shows acknowledgement only. Verify the next action separately.
+
+The [local comparison](../docs/research/2882-100-reading-recovery.md)
+(S9) tested this guard with an external reader. Verify the tool result,
+not just the parent exit code. When a child tool event lacks a separate
+identity, record its coverage as unknown and verify the child by hand.
+On a new checkout or fork with no recorded ancestry, transfer the complete
+list and approved snapshots before resuming. Leave prior receipts behind.
+
+Check the seven root sources and the five rules and three skills in
+the baseline before generating hooks. Read the first 60 progress lines
+and the `features` key of the feature index. Read the other entries in
+full. Add every applicable area guide, profile and mission source to
+the local requirements before work. Extend those selectors whenever a
+brief requires more. On missing coverage, restore the baseline, run
+`npm run agents:sync` and repeat the revision and hook inventory checks.
 
 ### Sign-in
 
@@ -196,7 +319,8 @@ Select the generated role by name and verify the child's instruction body
 and handback. Compare against a missing role. A child able to exchange
 messages proves only that channel. Repeat at each delegated level where
 the tool is available. For a child lacking delegation, route the checked
-next brief back to the parent. Delegation enforcement stays deferred.
+next brief back to the parent. D2882-033 calls for delegation checks
+and enforcement. The choice of controls remains open.
 
 #### `skills`
 
@@ -221,11 +345,15 @@ context from the brief, reading list and area guides after transitions.
 
 Retain the user's sandbox and approval policy. Verify credential denials
 against synthetic paths and ordinary controls. Keep credentials outside
-the trial. Treat unobserved tools as uncovered. A prefix policy can act on
-a command family. It cannot replace argument inspection by a hook.
-Under D2882-026, use forbidden prefix rules only for direct reads
-already covered by the repository policy. Check the file with
-`codex execpolicy check` and verify a trusted project separately.
+the trial. Treat unobserved tools as uncovered. Under D2882-031, rules
+mean instructional guidance from the repository. Use guides and hooks
+for new Codex work. D2882-032 retires Codex `.rules` command policies
+for future work. The proposed transition keeps the previously shipped
+`.codex/rules/viewsesh.rules` file unchanged to preserve D2882-026
+credential protection. Before retiring that file, harness engineering
+must verify equivalent denials and ordinary controls on each supported
+surface, including the case where hooks have no approval. Keep the gap
+open under #216 until then.
 The repository needs no configuration file to advertise roles or hooks
 on the tested CLI build. Keep model and trust choices out of sync.
 
@@ -350,7 +478,7 @@ isolation, identify affected paths locally, fix the test and rerun
 | 008 | Repeat message, hook receipt and file effect checks per surface, including a negative control for each. |
 | 009 | Repeat on the same build and commit. Compare case IDs, inputs, object format, marker results and gaps. Label unreported cost and exclude fixture usage from live totals. |
 | 010 | Generate native reviewers from each saved reviewer prompt and its available profile. Reject altered, missing and unexpected managed files, marking generated outputs and reusing shared skills. |
-| 011 | Check generated event bindings, executable path, denial policy, ownership and drift. Preserve unrelated local settings. |
+| 011 | Check generated bindings, executable path, ownership and drift. Preserve existing restrictions and unrelated settings. |
 | 012 | Exercise session, compact, child, nested guide and matching and unrelated path cases with synthetic sources. |
 | 013 | Compare source writes before and after a requirement test and exercise the shared enforcement modes and bypass. |
 | 014 | Use synthetic positive and negative corpus cases in multi-file patches and shell commands. |
@@ -359,6 +487,7 @@ isolation, identify affected paths locally, fix the test and rerun
 | 017 | Compare event, thread, child and attestation fields in disposable commits. Reject missing required identity and flag conflicting declarations. |
 | 018 | Compare generated and removed artifacts in clean trusted and untrusted fixtures, including linked checkout and recovery after compaction. |
 | 019 | Compare paired trials with unique answers on CLI and Desktop. Withhold credit on missing, mixed or empty trials. |
+| 020 to 024 | Check the generated events and baseline. Drive the adapter with isolated events and the reader with synthetic snapshots. Compare complete and incomplete reads, replay, stale inputs, missing selectors, compact restarts, children and guarded tool effects. |
 
 For D2882-013, hold objectives, constraints, prior findings, attribution
 and completion evidence fixed. Swap author labels, including the
@@ -372,6 +501,9 @@ None for the offline trial. Keep unverified cases visible under #216
 and their feature `failing` until each required proof passes.
 
 ## Sources
+
+- S9. `docs/research/2882-100-reading-recovery.md` at `05281501`,
+  CLI and direct adapter checks.
 
 - S8. `docs/research/2882-90-desktop-trials.md` at `7872f046`,
   paired results and method for the Desktop comparison.
@@ -401,9 +533,16 @@ and their feature `failing` until each required proof passes.
   with a read-only sandbox, the model and context settings above,
   ChatGPT sign-in, shell and multi-agent features disabled and a
   request to avoid tools.
-- S3. OpenAI's [instructions][guides], [authentication][auth],
-  [configuration][config] and [hooks][hooks] guides, read online
-  2026-12-15. Local observations apply to the evaluated CLI build.
+- S3. OpenAI, ChatGPT Learn, [Custom instructions with AGENTS.md][guides],
+  [Authentication][auth], [Config basics][config] and [Hooks][hooks].
+  The original 2026-12-15 entry recorded online access. Its exact method
+  is unknown because the entry omitted the tool. On 2026-12-16 UTC
+  mission 2882-100 opened the four pages in the Codex web tool and
+  searched the page text for overrides, sign-in, precedence and
+  compaction. No page date or version appeared in the retrieved sections.
+  An interactive browser check was unavailable. Archive: none (no
+  submission to an external archive). Local observations apply to the
+  evaluated CLI build.
 
 [study]: ../docs/research/2882-8-codex-capabilities.md
 [desktop]: ../docs/research/2882-90-desktop-trials.md#paired-results

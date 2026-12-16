@@ -7,6 +7,9 @@ Codex has development support under [D2882-001](../decisions.md). Its
 offline CLI probe and identifies the remaining live evidence. The
 transcript adapter has a separate v0.1 target under D7141-053.
 
+v1.4 (2026-12-16, mission 2882-101) records the delegation decision
+and the outcome of the proposed pilot.
+
 v1.3 (2026-12-15, mission 2882-93) records Desktop trial limits,
 mission naming and the compaction priority (D2882-028, D2882-029).
 
@@ -58,9 +61,11 @@ CLI results leave Desktop recovery open.
 
 One proposed check compares the required instructions and active skills
 before and after compaction on each surface, with an uncompacted control.
-The decision sets the priority only. Hook design, proof and enforcement
-remain open. Until recovery is verified, reopen missing sources before
-continuing.
+The [shared design](../../rfcs/0017-harness-engineering.md#reading-recovery)
+and [Codex loading order](../../rfcs/0023-harness-codex.md#loading-order)
+describe the local reader and its checks. Verify installed hook effects and
+the model's next action on each surface. Until then, reopen missing sources
+before continuing.
 
 [compact]: ../research/2882-39-codex-native.md#roles-recovery-and-provenance
 [repeat]: ../research/2882-49-codex-desktop.md#independent-cli-repeat
@@ -94,9 +99,11 @@ No user-scope aitools install is needed for generation or checks. Keep
 personal instructions, role preferences and login outside the repository.
 The project's delegation brief and session reporting conventions remain
 explicit responsibilities when the harness does not inherit them.
-Mandatory delegation hooks remain deferred. The
+D2882-033 sets the direction for delegation through RFCs, harnesses,
+prompts and lint checks. The implementation and timing remain open.
+The commander declined the pilot in RFI 2882-12. The
 [role and capability study](../research/2882-52-capabilities-and-roles.md)
-proposes a separate pilot within existing authority.
+remains a research record.
 
 ### Scope across RFCs
 
@@ -232,7 +239,7 @@ inputs to that review. They assign no new IDs to Accepted specifications.
 | `guides` | For root, nested launch and linked worktree, compare distinct beginning and ending markers. Exercise overrides and the project byte limit. Flag truncation and name the missing guide. |
 | `principles` | Record the explicit read separately from a literal import. If the body marker is absent, direct the agent to the canonical file before work. |
 | `area-rules` | Choose source rules by their `paths`. Require evidence of reading the relevant body. Record gaps for automatically selected rules separately on each surface. |
-| `hooks` | Distinguish discovery, trust, invocation and effect using a harmless receipt and a negative control. A missing receipt leaves enforcement unverified. Delegation enforcement stays deferred. |
+| `hooks` | Distinguish discovery, trust, invocation and effect using a harmless receipt and a negative control. A missing receipt leaves enforcement unverified. |
 | `subagents` | Check launch status, receiver identity, the child's input and its handback. A failed launch or missing receipt leaves the trial incomplete even when the parent exits zero. |
 | `skills` | Compare discovery, explicit activation and recovery after compaction. Reopen the required skill when its body is missing. |
 | `saved-prompts` | Give the reviewer the applicable base revision and require its verdict against that revision. Verify the prompt reached the reviewer. |
