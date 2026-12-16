@@ -61,7 +61,8 @@ test('REQ-HCD-020 compares both compact events in native hook inventory to the r
   }
 });
 
-test('REQ-HCD-020 REQ-HRN-071 REQ-HRN-073 rejected compact bindings identify the event, cause and remedy privately', () => {
+// REQ-HRN-071 and REQ-HRN-073 govern the independent review of these diagnostics.
+test('REQ-HCD-020 rejected compact bindings identify the event, cause and remedy privately', () => {
   const { hooks, assess } = inventory();
   const sentinel = 'private-inventory-value';
   for (const event of ['preCompact', 'postCompact']) {

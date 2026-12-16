@@ -8,6 +8,9 @@
 
 Versions:
 
+- v1.6 (2026-12-16, mission 2882-101-windows-and-delivery) aligns the
+  delegation guidance with D2882-033. Requirement IDs stay unchanged.
+
 - v1.5 (2026-12-15, mission 2882-100-reading-recovery) identifies the
   OpenAI guides in S3 and records how their titles and contents were
   checked. Requirements and proof tags stay unchanged.
@@ -316,7 +319,8 @@ Select the generated role by name and verify the child's instruction body
 and handback. Compare against a missing role. A child able to exchange
 messages proves only that channel. Repeat at each delegated level where
 the tool is available. For a child lacking delegation, route the checked
-next brief back to the parent. Delegation enforcement stays deferred.
+next brief back to the parent. D2882-033 calls for delegation checks
+and enforcement. The choice of controls remains open.
 
 #### `skills`
 

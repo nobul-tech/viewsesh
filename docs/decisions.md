@@ -9,6 +9,9 @@ task tracking in GitHub issues, and the repo's principles, which cite these
 rows, in [design-principles.md](design-principles.md) (D7141-050).
 **Audience**: Maintainers, contributors and coding agents.
 
+v1.60 (2026-12-16, mission 2882-101-windows-and-delivery) records
+D2882-033 on engineering support for delegation.
+
 v1.59 (2026-12-15, mission 2882-100-reading-recovery) records
 D2882-030 through D2882-032 on reading scope and instructional rules.
 
@@ -459,3 +462,4 @@ decision, then its number in that session (D7141-051).
 | D2882-030 | Compaction hooks carry an extensible required reading list. Specify what to read for each file, database query, pull request or session item. Include verbatim prompt turns when needed, along with questions, decisions, findings, tasks, objectives, missions and operational learning. Select the full item, tagged sections, lines or keys such as title, body and comments. For missing material, pause dependent work and restore the required selection. | 2026-12-15 | commander | Session 2882, 22:56:50 UTC, “compaction hooks should contain a required reading list of items in context” and 22:58:03 UTC, “the reading list should also specify what of each item to read”. The recovery action is the agent's interpretation, review after. |
 | D2882-031 | In viewsesh, rules mean instructional guidance for agents, as in Claude Code, Antigravity and Cursor. Use that meaning across harnesses. | 2026-12-15 | commander | Session 2882, 23:30:27 UTC, “rules in viewsesh will mean harness rules as defined in used in the 3 referenced harnesses.” Confirmed at 23:30:40 UTC. |
 | D2882-032 | Retire Codex `.rules` command-policy files for future work. Preserve existing credential restrictions under D2882-026. Keep the previously shipped file unchanged pending a verified transition. | 2026-12-15 | commander | Session 2882, 23:30:27 UTC, “we will not be using codex rules” and 23:30:40 UTC, “the last prompt message is a decision/decisiions”. Transition sequencing is the agent's interpretation, review after. |
+| D2882-033 | Encourage, guide, define, structure, enforce and check delegation through RFCs, harness engineering, prompts and lint checks. This supersedes the deferral in RFI 2882-6. The mechanism and rollout remain open. | 2026-12-16 | commander | Session 2882, 00:04:42 UTC, “delegation should be encouraged, steered, defined, structured,enforced and checked through rfcs, harness, prompt, and lint engineering.” |

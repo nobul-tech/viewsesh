@@ -17,8 +17,8 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.52 (2026-12-15, mission 2882-100-reading-recovery) updates P16 for
-scoped reading and rules (D2882-030 to D2882-032). See history for v1.51.
+v1.53 (2026-12-16, mission 2882-101-windows-and-delivery) updates P16
+for delegation (D2882-033). See history for v1.52.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -231,9 +231,12 @@ A principle changes only through a new decision that supersedes its source.
   detail moves to `agents/rules/` while every principle and citation stays here.
   At every level, name delegates in the sidebar with the mission number
   and descriptive name from the brief (D2882-028). Work is delegated,
-  and delegates read task RFCs (or role profiles once on `main`). A
-  worktree is removed once its work is done (by any agent, after its
-  scratch is copied out) and left to its owner while in progress. Branches
+  and delegates read task RFCs (or role profiles once on `main`).
+  Use RFCs, harnesses, prompts and lint checks to encourage and guide
+  delegation, define its structure and enforce and check its requirements
+  (D2882-033). A worktree is removed once its work is done (by any agent,
+  after its scratch is copied out) and left to its owner while in progress.
+  Branches
   and worktrees follow the maintenance design of
   [note 65ce-9](docs/research/65ce-9-maintenance.md), and the progress log updates
   every prompt turn, listing each PR by linked number and squash SHA with a
