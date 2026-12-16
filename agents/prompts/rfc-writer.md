@@ -11,6 +11,9 @@ Markdown file (`AGENTS.md`, `CLAUDE.md`, `docs/decisions.md`,
 complies with [RFC-0000](../../rfcs/0000-rfc-process.md), settled decisions,
 design principles, D7141-125 and D40ff-008 on the first pass (D40ff-010).
 
+v1.3 (2026-12-16, mission 2882-109-governance) clarifies the retag
+exception in step 3 (D65ce-064).
+
 v1.2 (2026-12-14, mission 65ce-29-environment-proof-tag): the EARS step
 names `[environment]` beside the proof tag (RFC-0000 v1.1, "Proof tags").
 v1.1 (2026-12-13): always-loaded target raised to 36,000 characters
@@ -53,7 +56,9 @@ v1.0 (2026-12-10): initial saved prompt (D40ff-010).
    reserved in [rfcs/README.md](../../rfcs/README.md) or reserve a new range
    there in the same pull request. While an RFC is `Proposed`, IDs may change;
    once `Accepted`, keep existing IDs frozen, allocate fresh IDs for changes
-   and additions and mark each replaced row `Superseded by` the new ID.
+   and additions and start each replaced row with `Superseded by` the new ID.
+   If the only change adds `[environment]` beside the existing proof tag,
+   keep the ID and list each retagged ID in the version entry (D65ce-064).
 4. **Actionable failure conditions (D40ff-008).** Pair every failure
    condition, error exit, budget cap, threshold or gate with the exact action
    to take when it triggers (who acts, what runs or changes and how recovery

@@ -3,7 +3,7 @@
 Where work stands: each entry lists done, next and blocked. Entry order,
 format and when to add one: [docs/AGENTS.md](AGENTS.md).
 
-## 2026-12-14 to 2026-12-15: session 01a2767a (Codex, 2882)
+## 2026-12-14 to 2026-12-16: session 01a2767a (Codex, 2882)
 
 - **Done:**
   - [#323](https://github.com/nobul-tech/viewsesh/pull/323) (`b43aeb2`)
@@ -59,31 +59,45 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     added the [macOS runner](../rfcs/0008-repository-build-release.md#protecting-git-state)
     after reproducing Git writes by tests and children in disposable
     repositories. Explicit runs now use a private checkout.
-  - Recovered the [preflight and parser](../rfcs/0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook)
-    from `45d0015`. Corrected checkout and review checks and compared
-    the local job list with the decoded workflow steps.
+  - [#341](https://github.com/nobul-tech/viewsesh/pull/341) (`ccad3541`)
+    recovered the [preflight and parser](../rfcs/0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook)
+    from `45d0015`. It checks the checkout, review verdicts and local
+    job list against the workflow.
+  - Reconciled the [65ce handoff](plans/226-65ce-work-plan.md) and
+    [decisions](decisions.md) D2882-014 to 023 and 034 to 044. Clarified
+    the proof-tag exception (#196), historical rulings (#278) and CI
+    coverage (#279). Wave 1 covers Codex engineering. Desktop viewer work
+    remains outside this session.
 - **Next:**
   - [#200](https://github.com/nobul-tech/viewsesh/issues/200) and
     [#236](https://github.com/nobul-tech/viewsesh/issues/236) track the
     remaining delivery lifecycle decisions and RFC-0016 acceptance.
+  - [#314](https://github.com/nobul-tech/viewsesh/issues/314) tracks
+    RFC changes before the PR hook implementation. Require a title on
+    creation and allow edits with an unchanged title (D2882-044).
+  - [#342](https://github.com/nobul-tech/viewsesh/issues/342) tracks
+    delegation checks from the initial brief through verified handback.
+    [#343](https://github.com/nobul-tech/viewsesh/issues/343) covers
+    the shared API policy RFC and harness-independent skill.
+  - [#244](https://github.com/nobul-tech/viewsesh/issues/244) tracks
+    CI leak checks. [#253](https://github.com/nobul-tech/viewsesh/issues/253)
+    covers removing temporary exclusions or attributing writes.
   - [#334](https://github.com/nobul-tech/viewsesh/issues/334) tracks
     preservation of decisions, open questions and mission state through
-    compaction in every supported harness. Check the next action after
-    recovery on each surface, including when native events are missing.
+    compaction in every supported harness. The initial live trials left
+    CLI skill recovery and automatic Desktop enforcement unproved.
   - [#174](https://github.com/nobul-tech/viewsesh/issues/174) tracks the
     v0.0 source, quotation, research index and offline link checks.
     [#225](https://github.com/nobul-tech/viewsesh/issues/225) tracks the
     v0.1 archive, online link and citation work.
-  - [#175](https://github.com/nobul-tech/viewsesh/issues/175) owns the
-    development command for the first runnable desktop host. Its
-    implementation remains with the desktop team.
   - [#327](https://github.com/nobul-tech/viewsesh/issues/327) tracks
     automated candidate release and upgrade checks for v0.1.
     [#328](https://github.com/nobul-tech/viewsesh/issues/328) covers
     independent installations and libraries for the v0.2 beta.
   - [#216](https://github.com/nobul-tech/viewsesh/issues/216) (v0.0):
-    verify the remaining permission, hook and Desktop effects before
-    promoting F-HCD-004. Keep synthetic reports separate from live runs.
+    the installed CLI warned about `additionalContextLimit` on both
+    compaction events at `700c128c`, failing the inventory check.
+    Correct the bindings and verify the files on CLI and Desktop.
   - [#201](https://github.com/nobul-tech/viewsesh/issues/201) (v0.1):
     reconcile the shared harness template, individual RFCs and generated
     matrix with the current decisions before the remaining design review.
@@ -92,7 +106,11 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     the `red-first` and `test-integrity` jobs.
   - [#300](https://github.com/nobul-tech/viewsesh/issues/300) (v0.1):
     check for changes to existing home files.
-- **Blocked:** None.
+- **Blocked:**
+  - [#275](https://github.com/nobul-tech/viewsesh/issues/275) awaits
+    the sibling RFCs in #201 before recording the harness rulings.
+  - [#175](https://github.com/nobul-tech/viewsesh/issues/175) ties
+    the development command to the first runnable desktop host (#204).
 
 ## 2026-12-13 to 2026-12-14: session 00401494 (session commander 65ce)
 
@@ -313,6 +331,18 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     65ce-30): reviewers fail stand-in-only proofs of a requirement and
     validators that reject silently (RFC-0005 REQ-HRN-070 to 074,
     `D65ce-042`).
+  - [#281](https://github.com/nobul-tech/viewsesh/pull/281) (`295573a7`)
+    added the issue queue to RFC-0015 and recorded D65ce-075 to 079.
+    It linked the work plan to #226 and added issue summaries.
+  - [#255](https://github.com/nobul-tech/viewsesh/pull/255) (`22a4c63e`)
+    proposed RFC-0016 v1.2 for change delivery and aligned RFC-0015,
+    RFC-0005, RFC-0007, RFC-0008 and RFC-0004 with the proposal.
+  - [#286](https://github.com/nobul-tech/viewsesh/pull/286) (`9968359f`)
+    fixed #229 by recognizing short and long Windows paths to the same
+    Git directory when checking writes across worktrees.
+  - [#299](https://github.com/nobul-tech/viewsesh/pull/299) (`afb2c598`)
+    replaced #228 with the Electron Forge 8.0.1 configuration, nine
+    fuses and tests of the version-specific dependency exception.
   - Mission 65ce-28 created the milestones `v0.0`, `v0.1` and `v0.2` (no due
     dates) and backfilled the queue: issues
     [#200](https://github.com/nobul-tech/viewsesh/issues/200) to
@@ -359,22 +389,18 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     (machine-wide macOS metadata ignores) and
     [nobul-tech/aitools#254](https://github.com/nobul-tech/aitools/issues/254)
     (an Antigravity subagent's `Agent-Session`). Missions 65ce-11, 14, 15,
-    16, 18, 20, 22, 23, 25 and 26 finished; 65ce-12, 13, 17, 24 and 27 to
-    31 run.
-- **Next:** land the PRs of the missions in flight (the
-  [work plan](plans/226-65ce-work-plan.md) lists each with its issue and
-  every open item by milestone), then:
+    16, 17, 18, 20, 22, 23 and 25 to 30 finished. Missions 65ce-12, 13,
+    24 and 31 handed off their remaining work. PRs #280 and #287 closed
+    without merging and #293 replaced them.
+- **Next:** At handoff, the following work remained. See the
+  [work plan](plans/226-65ce-work-plan.md) for later changes.
   - [#200](https://github.com/nobul-tech/viewsesh/issues/200) and
     [#236](https://github.com/nobul-tech/viewsesh/issues/236) (`v0.0`):
-    mission 65ce-12's RFC-0016, accepted once a v1.3 drops its due-date
+    mission 65ce-12's RFC-0016, pending a v1.4 that drops its due-date
     clauses and carries `D65ce-038`, `048`, `049` and #172's answer;
     maintenance (#202) follows it.
-  - [#229](https://github.com/nobul-tech/viewsesh/issues/229) (`v0.0`): the
-    test-first gate fails open on Windows for cross-worktree writes; mission
-    65ce-17's continuation fixes it under the ruling `D65ce-075` lets stand,
-    once [#265](https://github.com/nobul-tech/viewsesh/issues/265) (the gate
-    misreads `${}` template literals and misses a test file's REQ tests) is
-    fixed.
+  - [#265](https://github.com/nobul-tech/viewsesh/issues/265) (`v0.0`):
+    the scanner can miss requirement tests after a template literal.
   - [#239](https://github.com/nobul-tech/viewsesh/issues/239) (`v0.0`): the
     progress check also requires each Next and Blocked item to cite its
     issue with a condensed form (REQ-PRC-099).
@@ -412,7 +438,14 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - [#189](https://github.com/nobul-tech/viewsesh/issues/189) (`v0.1`): the
     live runner's home-directory redaction covers Windows user names that
     contain a space.
-- **Blocked:**
+  - [#184](https://github.com/nobul-tech/viewsesh/issues/184),
+    [#187](https://github.com/nobul-tech/viewsesh/issues/187) and
+    [#188](https://github.com/nobul-tech/viewsesh/issues/188) cover
+    the remaining metadata skips, superseded citations and TypeScript
+    files in packaged builds after the Forge change.
+- **Blocked:** These were the conditions reported in session 65ce.
+  Later probe results are in
+  [#147](https://github.com/nobul-tech/viewsesh/issues/147).
   - [#151](https://github.com/nobul-tech/viewsesh/issues/151): scheduled
     Claude Code evaluations wait for the commander's `claude auth login`,
     and so does [#190](https://github.com/nobul-tech/viewsesh/issues/190):
@@ -435,15 +468,6 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - [#177](https://github.com/nobul-tech/viewsesh/issues/177) waits on
     mission 65ce-12's hook PR: a `session-context` probe mode and
     attestation files only for UUID session IDs.
-  - [#184](https://github.com/nobul-tech/viewsesh/issues/184) waits on
-    mission 65ce-27's Forge PR for Wave 5F-6
-    ([#206](https://github.com/nobul-tech/viewsesh/issues/206)): the
-    remaining macOS-metadata skips, then F-BLD-184 `passing`.
-  - [#187](https://github.com/nobul-tech/viewsesh/issues/187) and
-    [#188](https://github.com/nobul-tech/viewsesh/issues/188) wait on
-    the same Forge PR: live citations of the superseded
-    `REQ-SEC-166` and `REQ-BLD-130` move to their successors, and the
-    packaged app leaves out `.ts` files under `.vite/`.
   - Five `.gitignore` PRs in other nobul-tech repositories awaited
     the commander's review (D65ce-036, D2882-009).
 

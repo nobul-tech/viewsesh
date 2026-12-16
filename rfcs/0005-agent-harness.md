@@ -8,6 +8,11 @@
 
 Versions:
 
+- v1.21 (2026-12-16, mission 2882-109-governance) aligns the RFC writing
+  invariants with the proof tags in RFC-0000 (D65ce-039, D65ce-064)
+  and distinguishes required CI enforcement from current coverage
+  (D2882-043). Accepted requirement rows stay unchanged.
+
 - v1.20 (2026-12-15, missions 65ce-31-test-isolation and
   2882-56-isolation), by pull request
   (D7141-056): D65ce-051 (commander, RFI 65ce-30: "30) yes as suggested")
@@ -774,18 +779,20 @@ The `rfcs` rule serves RFC writers, who need the process, the ID ranges
 and the decisions every RFC must meet (P12) more than any one area's
 invariants. Its `read-first` names RFC-0000, `rfcs/TEMPLATE.md`,
 `rfcs/README.md`, `docs/engineering/rfc-summary.md` and
-`docs/decisions.md`; its decisions are D7141-003, 041, 056, 071, 086, 125
-and 151, and its principles P12, P17, P19 and P20. Its invariants:
+`docs/decisions.md`. Its decisions are D7141-003, 041, 056, 071, 086, 125,
+151, D65ce-039 and D65ce-060 to 064. Its principles are P12, P17, P19
+and P20. The rule carries these invariants.
 
 | ID | Invariant | Check |
 | ---- | ----------- | ------- |
-| RFC-1 | A changed requirement of an Accepted RFC takes a new ID, and the old row starts `Superseded by` with the new ID (D7141-041) | `review` |
+| RFC-1 | A changed requirement of an Accepted RFC takes a new ID, and the old row starts `Superseded by` with the new ID (D7141-041). Adding only `[environment]` beside the existing proof tag preserves the ID. List each such retag in the version entry (D65ce-064). | `review` |
 | RFC-2 | Each new ID lies in the range `rfcs/README.md` reserves for its RFC | REQ-BLD-039 |
 | RFC-3 | Each ID is defined in one requirement table | REQ-BLD-038 |
 | RFC-4 | The RFC keeps the parts its summary entry needs ("RFC summary") | REQ-HRN-259 |
 | RFC-5 | Each version entry names its mission and what changed, and earlier entries stay as written | `review` |
 | RFC-6 | Requirement text keeps precise EARS prohibitions; other new text is plain and positive, as "Plain and positive instructions" asks (D7141-125) | `review` |
 | RFC-7 | An RFC gets at most two rounds of design review (D7141-086) | `unenforced` |
+| RFC-8 | Tag each row `[example]` or `[property]` and add `[environment]` for subjects that run outside the test process (RFC-0000, Proof tags, D65ce-039). | `review` |
 
 Logging cuts across areas, so `files-logging.md` attaches to the logger's
 own paths, and checks carry its rule everywhere else: a lint rule that
@@ -861,7 +868,7 @@ it would fail ("Changes other documents need").
 | Claude Code Agent-tool subagent | the session's `CLAUDE.md` hierarchy | as the session, once it reads files | settings hooks run inside it; `subagent-context` (REQ-HRN-255) | it gets neither the parent's conversation nor its invoked skills, so the delegation prompt restates what it must follow |
 | Claude Code Explore, Plan and `web-fetch` | none: they skip `CLAUDE.md` | none | settings hooks; `subagent-context` is their one pointer | they have no Edit or Write tool, and their shell writes meet the hooks |
 | Claude Code on the web | as a session | as a session | project hooks, without the user's `~/.claude/settings.json` | the maintainer's user-level guards are absent; git hooks and CI stay the guarantee (REQ-HRN-017) |
-| Cursor editor and agent CLI 1.x | `AGENTS.md` and `CLAUDE.md`; the principles through their always-apply rule (REQ-HRN-027) | nested `AGENTS.md` and the `.mdc` area rule when a file they cover is in context | `.cursor/hooks.json`, and the `.claude/settings.json` hooks, which step aside (REQ-HRN-025) | `lefthook` `pre-push` and CI enforce `npm run check` (REQ-HRN-285) |
+| Cursor editor and agent CLI 1.x | `AGENTS.md` and `CLAUDE.md`; the principles through their always-apply rule (REQ-HRN-027) | nested `AGENTS.md` and the `.mdc` area rule when a file they cover is in context | `.cursor/hooks.json`, and the `.claude/settings.json` hooks, which step aside (REQ-HRN-025) | local `npm run check` and the CI checks described under Hooks (REQ-HRN-285, D2882-043) |
 | Cursor subagent | a clean context and its parent's prompt; always-apply rules reached a subagent in one probe (7141-14, probe 3) | unverified ([RFC-0014](0014-harness-evaluation.md) open probe) | project hooks; `subagentStart` cannot add context | the saved prompts and the parent's prompt carry the rules |
 | Cursor cloud agent | repository rules | as the editor | `.cursor/hooks.json`, but no `sessionStart` and no user hooks | `AGENTS.md` links what `session-context` prints (REQ-HRN-057) |
 | Antigravity session (App 2.0, `agy` CLI) | `AGENTS.md` and `.agents/rules/design-principles.md` (`trigger: always_on`, REQ-HRN-268); ignores `CLAUDE.md` | `.agents/rules/<area>.md` (`trigger: model_decision` with `paths` in `description`, REQ-HRN-269); skips subfolder `AGENTS.md` below workspace root unless started there | `.agents/hooks.json` (`cwd` is `.agents/`; runs even from a subdirectory); `SessionStart`, `PreToolUse`, `PostToolUse` (zero `Stop` hooks, REQ-HRN-285, 286) | `PreToolUse` workspace hooks fail open on non-zero exit or timeout, so `corpus-guard` and `credential-guard` catch internal errors to return exit-0 JSON deny (REQ-HRN-274), and git hooks plus CI stay the guarantee (REQ-HRN-017) |
@@ -1373,10 +1380,12 @@ REQ-DLV-020 to 023; D65ce-021); mission 65ce-12-5 adds it after RFC-0016
 merges, and this table names its file then.
 
 Turn-end `Stop` hooks run neither `npm run check` nor unit tests across any
-supported harness (D717a-018, REQ-HRN-285). Full `npm run check` stays
-enforced by `lefthook` `pre-push` and CI (`ci.yml`), while `PostToolUse`
-`format-on-edit`, `PreToolUse` `corpus-guard` and `lefthook` `pre-commit`
-(`corpus-guard` and `secret-scan`) handle per-edit and per-commit safety.
+supported harness (D717a-018, REQ-HRN-285). Run the full check locally
+before pushing. Lefthook also configures it for `pre-push`. CI runs tests
+and guards separately. Full CI enforcement remains outstanding (#244,
+D2882-043). Per-edit and per-commit checks include `PostToolUse`
+`format-on-edit`, `PreToolUse` `corpus-guard` and Lefthook `pre-commit`
+(`corpus-guard` and `secret-scan`).
 
 `format-on-edit` also gives REQ-HRN-028's reminder after a write to
 `docs/decisions.md` or `docs/design-principles.md` (in Cursor as
@@ -1468,9 +1477,9 @@ section 6):
   and misses the root `@` imports: `@AGENTS.md` (probes D, E) and
   `@docs/design-principles.md` (session commander probe, 2026-12-08).
   `CLAUDE.md` tells agents to start at the repository root.
-- `PostToolUse` does not fire for files written through Bash, so `lefthook`
-  `pre-push` and CI run `npm run check` over the whole working tree
-  (D717a-018).
+- `PostToolUse` does not fire for files written through Bash. Run
+  `npm run check` over the working tree before pushing (D717a-018,
+  D2882-043).
 
 The guarantee against committed transcripts (D7141-010) is REQ-HRN-017:
 git hooks (lefthook) run `corpus-guard` and markdownlint on staged files,
@@ -2076,7 +2085,7 @@ the owner the Session Commander assigns there:
 - Running `npm run check` or unit tests on turn-end `Stop` hooks: retired
   (D717a-018, REQ-HRN-285); running full checks on every turn end adds
   latency and spurious blocks on multi-step or mid-edit turns, while
-  `lefthook` `pre-push` and CI already enforce `npm run check` and
+  pre-push and CI checks cover delivery (D2882-043) and
   `format-on-edit`, `corpus-guard` and `pre-commit` guard edits and commits.
 - Raw byte equality between `package-lock.json` and
   `node_modules/.package-lock.json`: rejected; npm's hidden lockfile omits

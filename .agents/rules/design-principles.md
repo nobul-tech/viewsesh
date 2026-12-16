@@ -17,8 +17,8 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.53 (2026-12-16, mission 2882-101-windows-and-delivery) updates P16
-for delegation (D2882-033). See history for v1.52.
+v1.54 (2026-12-16, mission 2882-109-governance) updates P8, P12, P14,
+P16, P18 and P19 for D2882-014 to 023 and 034 to 044. See history for v1.53.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -81,12 +81,15 @@ A principle changes only through a new decision that supersedes its source.
 - **P7 Integrity anyone can check offline**, against hashes kept outside the
   library (D7141-011; methodology principle 4).
 - **P8 Claim only what is tested**, and have an outside practitioner review
-  before legal use. A feature passes only when each requirement it lists is
+  before legal use. Report specification, implementation, test coverage,
+  successful runs, proof and operational verification separately (D2882-019).
+  A feature passes only when each requirement it lists is
   proved as its RFC tags it, so a stand-in or an example test of a
   `[property]` requirement leaves it failing, an `[environment]` requirement
   is proved only by a test where its code runs, and `npm run features:check`
   proves it. When a sibling mission owes proof for a Proposed RFC, a
   `followed` verdict names that mission and the missing proof (D2882-008).
+  Track deferred proof in a failing feature and an issue (D2882-038).
   An audit re-runs passing features whose code runs outside `npm test`.
   The commander's Mac is where product performance targets are set and
   checked, while CI runs the functional tests
@@ -129,7 +132,11 @@ A principle changes only through a new decision that supersedes its source.
   is Accepted: by the commander's word, delegated to the session commander
   for compliant RFCs after at most two design reviews; an `[environment]` tag
   added beside the requirement's proof tag keeps the ID), then a failing test,
-  then code. Every requirement or decision defining a failure condition
+  then code. Keep verification independent on every harness (D2882-021).
+  Test platform differences explicitly. Keep scanner exceptions specific
+  to the approved edits and preserve test order and review (D2882-034,
+  D2882-035, D2882-040, D2882-041, D2882-042).
+  Every requirement or decision defining a failure condition
   specifies the action when it triggers, and every planned or backlog item
   carries an explicit target version and no deadline (gates and security
   parameters keep theirs). Saved prompts guide compliant RFC and
@@ -176,15 +183,20 @@ A principle changes only through a new decision that supersedes its source.
   points, losing no fidelity or value: from v0.1 the corpus guard rejects
   them outside the generated fixtures; git, npm, CI, every tool and the
   product's folder ingest ignore macOS `.DS_Store` and `._*` files (ingest
-  logs each as skipped, unopened); every test suite runs with git variables
-  stripped and a temporary `HOME`, and a leak check fails a run that writes
-  outside its temporary directories. In v0.0, isolation covers unauthorized
-  creation, modification and deletion in the real repository's Git state,
-  including file contents and directory entries (D2882-007).
-  PRs wait on fast Linux checks and local `npm run check`, while macOS
-  and Windows run post-merge or nightly.
-  `lefthook` `pre-push` and CI enforce `npm run check` rather than
-  turn-end `Stop` hooks, and `session-context` flags missing or stale
+  logs each as skipped, unopened). Strip inherited Git variables and use
+  a temporary `HOME` for every test suite. In v0.0, prevent tests and
+  descendants from creating, changing or deleting real Git state without
+  authorization, including file contents and directory entries. Verify
+  protection independently (D2882-007, D2882-017). The local leak check
+  fails on additions in watched locations, with temporary exceptions for
+  product logs and SQLite worker copies (#253, D2882-036, D2882-037).
+  Run `npm run check` on the exact revision before each push. Lefthook
+  configures it for `pre-push`. Keep the full check and unit tests off
+  turn-end `Stop` hooks.
+  Fast Linux checks gate PRs. CI runs `npm test` and guards separately.
+  Full CI enforcement, including the leak check, remains a goal (#244,
+  D2882-043). macOS and Windows run after merge or nightly.
+  The `session-context` hook flags missing or stale
   `node_modules` at session start (`npm ci`). Agents run unsandboxed for now;
   they may run `npm run repo:settings` and install and load the generated
   macOS `launchd` plist for scheduled evals, an install counting only after
@@ -200,7 +212,9 @@ A principle changes only through a new decision that supersedes its source.
   Define API policy in a shared budget RFC and a harness-independent skill.
   Adopt Anthropic's skill by reference. Providers enforce spending limits.
   Use monthly estimates for planning, retain per-run controls and continue
-  independent work when funds run out. Every harness artifact is evaluated
+  independent work when funds run out (D2882-016). Measure engineering
+  effectiveness, cost and rework before simplifying governance (D2882-015,
+  D2882-022). Every harness artifact is evaluated
   on a schedule with actionable outcomes, owner and deadline.
   A gate moves from `observe` to `enforce`
   by decision (`test-first` enforces); eval, gate, cost and oracle details
@@ -231,13 +245,15 @@ A principle changes only through a new decision that supersedes its source.
   detail moves to `agents/rules/` while every principle and citation stays here.
   At every level, name delegates in the sidebar with the mission number
   and descriptive name from the brief (D2882-028). Work is delegated,
-  and delegates read task RFCs (or role profiles once on `main`).
+  and delegates read task RFCs (or role profiles once on `main`). Name
+  affected feature and requirement IDs in each prompt and brief. Verify
+  that ownership continues through review, authorized delivery, CI,
+  remediation, analysis and handback (D2882-018).
   Use RFCs, harnesses, prompts and lint checks to encourage and guide
   delegation, define its structure and enforce and check its requirements
   (D2882-033). A worktree is removed once its work is done (by any agent,
   after its scratch is copied out) and left to its owner while in progress.
-  Branches
-  and worktrees follow the maintenance design of
+  Branches and worktrees follow the maintenance design of
   [note 65ce-9](docs/research/65ce-9-maintenance.md), and the progress log updates
   every prompt turn, listing each PR by linked number and squash SHA with a
   one- or two-sentence overview, in a checked format. Open work lives in one
@@ -264,8 +280,12 @@ A principle changes only through a new decision that supersedes its source.
   their limits. Carry over repository restrictions and use the approved
   sign-in and evaluation profile for model trials (D2882-024, D2882-025,
   D2882-026, D2882-027). Codex onboarding is the first demonstration of
-  the improved engineering process. Judge work on the evidence regardless
-  of author and test that swapping author labels leaves findings unchanged.
+  the improved engineering process. Session 2882 puts Codex engineering
+  in Wave 1 and leaves desktop viewer development outside that scope
+  (D2882-023). In analytical replies, put executive bullets and sub-bullets
+  after the detail and immediately before all open RFIs (D2882-014).
+  Judge all authors by the same evidence and test that exchanging author
+  labels leaves findings unchanged.
   Shared requirements stay in RFC-0005, 0014 and 0015. Each harness gets
   its own engineering RFC with its exact evaluation launch, and a generated,
   checked matrix maps each artifact to each harness (D7141-019,
@@ -285,11 +305,14 @@ A principle changes only through a new decision that supersedes its source.
   D7141-049, D7141-079, D7141-081, D717a-003, D65ce-060, D65ce-061,
   D65ce-062).
 - **P18 Agents merge, review and attest.** Agents merge by squash only, when
-  it makes sense, after an independent verdict and required CI. Each PR
-  follows RFC-0016's delivery contract, checked by `npm run pr:preflight` and
-  a hook before it opens, with review verdicts in its body and, for harness,
-  hook and workflow changes, evidence of the change working where it runs;
-  every claim to the commander carries its evidence. Each PR lands
+  it makes sense, after an independent verdict and required CI. Coordinate
+  changes that share RFCs or generated files (D2882-039). Record review
+  verdicts in the PR body before opening. For harness, hook and workflow
+  changes, include evidence from the environment where the change runs.
+  Proposed RFC-0016 calls for local `npm run pr:preflight` and a hook.
+  Specify title handling before implementing it. Require a title on
+  creation and accept edits that leave it unchanged (D2882-044).
+  Every claim to the commander carries its evidence. Each PR lands
   on `main` as one commit carrying its attestations: `attest check-commit`
   accepts valid trailers anywhere in a multi-paragraph `COMMIT_MESSAGES`
   squash body, failing loudly with a recovery action on blank or title-only
@@ -305,10 +328,11 @@ A principle changes only through a new decision that supersedes its source.
   D40ff-009, D717a-012, D65ce-019, D65ce-020, D65ce-021, D65ce-022,
   D65ce-023, D65ce-038, D65ce-050;
   [RFC-0007](rfcs/0007-agent-attestation.md)).
-- **P19 Settled words stay settled.** Decisions are logged as
-  `D<sid4>-<nnn>` with their source and stay uncontradicted, agent decisions
-  are marked for review after, wider decisions are labelled `(user)` or
-  `(cross-repo)`, failure conditions specify the action when triggered, and
+- **P19 Settled words stay settled.** Carry decisions into affected
+  specifications, code, guidance, tests, issues and active work (D2882-020).
+  Log decisions as `D<sid4>-<nnn>` with their source. Preserve their
+  meaning. Mark agent decisions for review after and wider decisions as
+  `(user)` or `(cross-repo)`. Pair failure conditions with actions.
   Cursor and its agent CLI keep those names whatever the vendor calls them
   (D7141-036, D7141-051, D7141-096, D40ff-008; [decisions.md](docs/decisions.md)).
 - **P20 Principles and decisions check each other.** Every decision is

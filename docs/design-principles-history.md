@@ -14,6 +14,9 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.53 (2026-12-16, mission 2882-101-windows-and-delivery) updates P16
+for delegation (D2882-033). See history for v1.52.
+
 v1.52 (2026-12-15, mission 2882-100-reading-recovery) updates P16 for
 scoped reading and rules (D2882-030 to D2882-032). See history for v1.51.
 

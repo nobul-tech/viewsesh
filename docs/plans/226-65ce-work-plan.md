@@ -7,6 +7,9 @@ It is [issue #226](https://github.com/nobul-tech/viewsesh/issues/226) and
 moves to `docs/plans/completed/` when that issue closes. The scope lock
 applied to session 65ce (D65ce-072, D65ce-075, D2882-011).
 
+v1.4 (2026-12-16, mission 2882-109-governance) reconciles the handoff,
+merged work and remaining dependencies with the issue queue.
+
 v1.3 (2026-12-15), session 2882: clarify the scope lock, remove private
 names (D2882-009) and link the [Codex recovery plan](216-codex-bootstrap.md).
 
@@ -52,46 +55,48 @@ own; the file takes its issue's number (RFC-0015 REQ-PRC-100). v1.0
 | D65ce-054, 055 | An auditor, researched first; deadlines stay only for gates and security | v0.0 |
 | D65ce-056 to 064 | RFC-0021: `app://` development builds, `npm run dev`, a side-by-side beta, no staged rollouts, sources rules, acceptance at v1.1; retags keep their IDs | v0.0 to v0.2 |
 | D65ce-065 to 071, 073 | Session commander rulings, review after: temp-repo object format, the editor's `.cursor/` files, the 5F-5a and 5F-6 file split, F-HRN-011, REQ-SEC-199, `test-first`'s reach, partly met requirements | v0.0, v0.1 |
-| D65ce-072 | Scope locked to the missions in flight; new work becomes issues | standing |
+| D65ce-072 | Scope locked to the missions in flight; new work becomes issues | session 65ce |
 | D65ce-074 | Held for RFC-0016's acceptance (#200) | v0.0 |
-| D65ce-075 | Under the scope lock, bugs become issues, not fixes; missions still land their own passing PRs | standing |
+| D65ce-075 | Under the scope lock, bugs become issues, not fixes; missions still land their own passing PRs | session 65ce |
 | D65ce-076 to 079 | Mission 65ce-25's ingest rulings: raw numbers in the parsed output, adapter version bumps, the last member of a repeated key | v0.1 |
 
 ## Delivered this session
 
 Merged pull requests: #134, #136, #138 to #146, #149, #152 to #154, #156
 to #158, #160, #163 to #165, #167, #169 to #171, #180, #182, #192 to #194, #197
-to #199, #256 and #257.
+to #199, #255 to #257, #281, #286 and #299.
 Details: the 65ce entry of [progress.md](../progress.md).
 
 ## Missions
 
-This table records the earlier session's working state. Its remaining
-missions stopped at handoff. For the 65ce-13 branches and their review
-status, see [the recovery record](216-codex-bootstrap.md).
+The state column records the end of session 65ce. Later work appears in
+the [recovery record](216-codex-bootstrap.md) and below. The
+[decision log](../decisions.md) records the session commander's rulings
+on the Windows fix, temporary exceptions and merge order (D2882-034
+through D2882-042).
 
 | Mission | Delivers | Decisions | State |
 | ------- | -------- | --------- | ----- |
 | 65ce-11-record-decisions-and-plan | decision rows D65ce-018 to 037, this plan, ID ranges (#153, #160) | all | done |
-| 65ce-12-delivery-lifecycle-rfc | RFC-0016 and its tooling (#200, PR #255); follow-ups #236, #254 | D65ce-019 to 025, 029, 031, 034, 038, 049 | running |
-| 65ce-13-harness-engineering-rfcs | RFC-0017 to 0020, harness JSON and matrix (#201) | D65ce-007, 008, 028, 035, 052, 053 | running |
+| 65ce-12-delivery-lifecycle-rfc | RFC-0016 and its tooling (#200, PR #255); follow-ups #236, #254 | D65ce-019 to 025, 029, 031, 034, 038, 049 | proposal merged, tooling handed off |
+| 65ce-13-harness-engineering-rfcs | RFC-0017 to 0020, harness JSON and matrix (#201) | D65ce-007, 008, 028, 035, 052, 053 | handed off |
 | 65ce-14-dx-dev-environment-and-releases | research note 65ce-14 and RFC-0021 (#164) | commander item 2, D65ce-056 to 063 | done |
 | 65ce-15-progress-tracking-research | research note 65ce-15 (#156) | D65ce-026, 045 to 049 | done |
 | 65ce-16-rca-shipped-broken-harness | research note 65ce-16 (#154) | D65ce-038 to 044 | done |
-| 65ce-17-enforce-gates-now | `test-first` to `enforce` (#197), `gates.yml` (#194), progress-entry check (#198) | D65ce-026, 029, 070, 071 | running |
+| 65ce-17-enforce-gates-now | `test-first` to `enforce` (#197), `gates.yml` (#194), progress-entry check (#198), Windows fix (#286) | D65ce-026, 029, 070, 071 | done |
 | 65ce-18-features-proof-check | `features:check` proves requirements as tagged (#157) | D65ce-027 | done |
 | 65ce-19, 65ce-21 | branch, workflow and leaked-file cleanup | D65ce-033, 034 | done |
 | 65ce-20-harness-runner-stream-parser | the live runner parses each harness's stream (#180) | REQ-HRN-224 to 226, 235 | done |
 | 65ce-22-attestation-leak-rca | research note 65ce-22 (#158) | D65ce-051 | done |
 | 65ce-23-ignore-macos-metadata | macOS metadata ignored in git, npm, CI and tools (#171) | D65ce-036 | done |
-| 65ce-24-wave-5f-5a-desktop-ingest | Wave 5F-5a (#204) | D65ce-001, 004, 057 | running |
+| 65ce-24-wave-5f-5a-desktop-ingest | Wave 5F-5a (#204) | D65ce-001, 004, 057 | handed off with #304 and #293 open |
 | 65ce-25-ingest-conformance | conformance runner and property tests; F-ING-006 and F-ING-012 passing (#165, #167, #169, #182, #193); follow-ups #230 to #235 | D65ce-005, 037, 076 to 079 | done |
 | 65ce-26-attest-agy-subagent | issue #135 closed (#163) | REQ-HRN-103 | done |
-| 65ce-27-wave-5f-6-forge | Wave 5F-6 (#206, PR #228) | D65ce-018, 067, 069 | running |
-| 65ce-28-decisions-queue-and-progress | ID ranges (#170), D65ce-038 to 073 (#199) and 075 to 079, the queue model in RFC-0015, milestones and issues #200 to #227, #239 to #243 and #252, this plan | D65ce-045 to 047 | running |
-| 65ce-29-environment-proof-tag | the `[environment]` tag and its check (#256, merged) | D65ce-039, 064 | running |
-| 65ce-30-reviewer-rules | reviewer rules for stand-in tests and rejection reports (#257, merged); follow-ups #237, #238 | D65ce-042 | running |
-| 65ce-31-test-isolation | test isolation and the leak check; follow-ups #244 to #246, #253 | D65ce-043, 051 | running |
+| 65ce-27-wave-5f-6-forge | Forge configuration (#206, PR #299 replaced #228) | D65ce-018, 067, 069 | done |
+| 65ce-28-decisions-queue-and-progress | ID ranges (#170), D65ce-038 to 073 (#199) and 075 to 079, the queue model in RFC-0015, milestones and issues #200 to #227, #239 to #243 and #252, this plan (#281) | D65ce-045 to 047 | done |
+| 65ce-29-environment-proof-tag | the `[environment]` tag and its check (#256) | D65ce-039, 064 | done |
+| 65ce-30-reviewer-rules | reviewer rules for stand-in tests and rejection reports (#257); follow-ups #237, #238 | D65ce-042 | done |
+| 65ce-31-test-isolation | test isolation and the leak check; follow-ups #244 to #246, #253 | D65ce-043, 051 | handed off |
 
 ## Open work
 
@@ -101,15 +106,14 @@ and what blocks it.
 
 ### v0.0
 
-- [#216](https://github.com/nobul-tech/viewsesh/issues/216): evaluate
-  Codex and specify its development harness in an engineering RFC.
-- [#229](https://github.com/nobul-tech/viewsesh/issues/229): the
-  `platforms` workflow failed on `main` at `14099cc` (#197): the
-  `test-first` gate fails open on Windows for cross-worktree writes, and
-  mission 65ce-17's continuation fixes it under the earlier ruling that
-  D65ce-075 lets stand; it waits on
-  [#265](https://github.com/nobul-tech/viewsesh/issues/265), the gate
-  misreading template literals in a REQ test call.
+- [#216](https://github.com/nobul-tech/viewsesh/issues/216) tracks
+  independent qualification of Codex CLI and Desktop. For
+  [#334](https://github.com/nobul-tech/viewsesh/issues/334), verify the
+  next action after compaction on each supported harness.
+- [#265](https://github.com/nobul-tech/viewsesh/issues/265) covers the
+  test-first scanner's misreading of template literals.
+  [#284](https://github.com/nobul-tech/viewsesh/issues/284) asks for a
+  diagnostic when the hook skips a write to another repository.
 - [#239](https://github.com/nobul-tech/viewsesh/issues/239) and
   [#240](https://github.com/nobul-tech/viewsesh/issues/240): the progress
   check requires an issue and condensed form on each Next and Blocked item
@@ -119,7 +123,7 @@ and what blocks it.
   job sets up the pinned Python, recorded in RFC-0008.
 - [#237](https://github.com/nobul-tech/viewsesh/issues/237): behavioural
   cases prove RFC-0005's reviewer rules REQ-HRN-070 to 073 (F-HRN-070) once
-  mission 65ce-30's PR merges and tier 3 has a trial runner.
+  tier 3 has a trial runner. The prompts landed in #257.
 - [#244](https://github.com/nobul-tech/viewsesh/issues/244) to
   [#246](https://github.com/nobul-tech/viewsesh/issues/246) and
   [#253](https://github.com/nobul-tech/viewsesh/issues/253): test-isolation
@@ -127,6 +131,10 @@ and what blocks it.
   `HOME`, `red-first` and `test-integrity` running without the isolation
   module, and the leak check's temporary exclusions LEAK-X1 and X2 removed
   or replaced by attribution to the run (D65ce-043).
+- [#329](https://github.com/nobul-tech/viewsesh/issues/329) extends Git
+  protection to ordinary tests, replays and descendants across platforms.
+  Session 2882 recovered isolation in #333, fixed the Windows fixture
+  in #336 and added explicit macOS runs in #339 (REQ-BLD-219).
 - [#249](https://github.com/nobul-tech/viewsesh/issues/249): CLI log files
   from test or agent runs collect in the maintainer's real state folder;
   tests write only to temporary directories.
@@ -135,18 +143,18 @@ and what blocks it.
   [#264](https://github.com/nobul-tech/viewsesh/issues/264): RFC-0008 alone
   exceeds the doc-reviewer budget; `check` runs no `lint:md` though RFC-0008
   says it does; `test-integrity` flags tests a merge of `main` brought in.
-- [#275](https://github.com/nobul-tech/viewsesh/issues/275),
-  [#278](https://github.com/nobul-tech/viewsesh/issues/278) and
-  [#279](https://github.com/nobul-tech/viewsesh/issues/279): record mission
-  65ce-13's six harness-engineering rulings and the session commander's
-  rulings on #229's fix and the leak check, review after; P14 says CI runs
-  `npm run check`, but CI runs only `npm test` and the guards.
-- [#200](https://github.com/nobul-tech/viewsesh/issues/200): mission 65ce-12
-  writes RFC-0016 (PR contract, parser and `pr:preflight`, PR hook, merging,
-  M1, maintenance, rollout, the limited API review, environment evidence);
-  it is accepted once v1.3 carries D65ce-038, 048, 049 and #172's answer;
-  [#236](https://github.com/nobul-tech/viewsesh/issues/236) lists v1.3's
-  changes, its due-date clauses removed first.
+- [#275](https://github.com/nobul-tech/viewsesh/issues/275) awaits the
+  sibling harness RFCs in #201. Reconcile the six original rulings and
+  the proposed REQ-HRN-172 before recording the decisions.
+- [#200](https://github.com/nobul-tech/viewsesh/issues/200) tracks
+  RFC-0016, including the PR contract, parser, preflight, PR hook,
+  merging, maintenance, rollout, API review and environment evidence.
+  [#236](https://github.com/nobul-tech/viewsesh/issues/236) tracks
+  acceptance after v1.4 addresses D65ce-038, 048, 049 and the auditor
+  question (#172). The parser and preflight landed with v1.3 in #341.
+- [#314](https://github.com/nobul-tech/viewsesh/issues/314) requires
+  specifying title handling before implementing the PR hook. Require a
+  title for creation and support body-only edits (D2882-044).
 - [#254](https://github.com/nobul-tech/viewsesh/issues/254): gate
   `decide-by` dates (RFC-0005 REQ-HRN-081 and 082): each observe-mode gate
   carries one, `agents:sync` checks it, and `gates:review` opens the
@@ -157,13 +165,13 @@ and what blocks it.
 - [#172](https://github.com/nobul-tech/viewsesh/issues/172): research and
   define the auditor role, then audit passing features where they run
   (D65ce-044, 054).
-- [#173](https://github.com/nobul-tech/viewsesh/issues/173) and
-  [#174](https://github.com/nobul-tech/viewsesh/issues/174): RFC-0021 v1.1,
-  its acceptance and amendments, then the docs check for its sources rules.
+- [#174](https://github.com/nobul-tech/viewsesh/issues/174) adds offline
+  checks for RFC-0021's sources and links after its acceptance in #332.
 - [#176](https://github.com/nobul-tech/viewsesh/issues/176) and
   [#177](https://github.com/nobul-tech/viewsesh/issues/177): the scheduled
-  runner's self-test, verify-install, heartbeat and fixture sentinels, and
-  `session-context`'s probe mode; they wait on missions 65ce-13 and 65ce-12.
+  runner's self-test, verify-install, heartbeat and fixture sentinels
+  depend on the harness RFCs. The `session-context` probe mode depends
+  on the PR hook.
 - [#215](https://github.com/nobul-tech/viewsesh/issues/215): mission 65ce-10
   follow-ups in the harness-evaluation tools.
 - [#218](https://github.com/nobul-tech/viewsesh/issues/218): the CI OIDC
@@ -180,10 +188,12 @@ and what blocks it.
   [#148](https://github.com/nobul-tech/viewsesh/issues/148),
   [#151](https://github.com/nobul-tech/viewsesh/issues/151),
   [#166](https://github.com/nobul-tech/viewsesh/issues/166) and
-  [#190](https://github.com/nobul-tech/viewsesh/issues/190): the harness
-  review, then probes and live gate checks that wait on the Claude Code
-  sign-in, the Antigravity quota and test-home sign-ins (see the progress
-  entry's Blocked list).
+  [#190](https://github.com/nobul-tech/viewsesh/issues/190) cover the
+  harness review, earlier probe failures and live gate and event checks.
+  Compare the failures with the 15 December results in
+  [#147](https://github.com/nobul-tech/viewsesh/issues/147), which
+  reported 17/17 live checks for Claude Code and 2/2 for Antigravity.
+  The same run reported 0/1 for Cursor's line probe (#325).
 
 ### v0.1
 
@@ -191,13 +201,15 @@ and what blocks it.
   [#205](https://github.com/nobul-tech/viewsesh/issues/205) and
   [#206](https://github.com/nobul-tech/viewsesh/issues/206): Waves 5F-5a
   (folder ingest first, then workers, hosts, the E2E runner and bundled
-  documents), 5F-5b (the ten E2E suites) and 5F-6 (Electron Forge 8.0.1 and
-  fuses).
+  documents), 5F-5b (the ten E2E suites) and 5F-6 (packaging).
+  Forge and fuses landed in #299. Packaged environment tests (#290) and
+  workflow artifacts and release flags (#327) still need proof.
 - [#175](https://github.com/nobul-tech/viewsesh/issues/175): `npm run dev`
   ships with 5F-5a's first host entry, loading watch builds through `app://`.
-- [#201](https://github.com/nobul-tech/viewsesh/issues/201): mission 65ce-13
-  writes the harness engineering RFCs 0017 to 0020, the harness JSON and the
-  matrix; its Cursor 2.x change also closes
+- [#201](https://github.com/nobul-tech/viewsesh/issues/201) covers the
+  sibling RFCs 0018 to 0020, harness definitions and matrix coverage
+  beyond the template and Codex column recovered in #326. The Cursor
+  migration also addresses the older line probe in
   [#150](https://github.com/nobul-tech/viewsesh/issues/150).
 - [#203](https://github.com/nobul-tech/viewsesh/issues/203): the
   `maintainer` profile and subagent (M7).
@@ -214,11 +226,9 @@ and what blocks it.
   2.2.4 once the release is 30 days old on 2026-12-26.
 - [#161](https://github.com/nobul-tech/viewsesh/issues/161): a `commit-msg`
   hook computes the attestation trailers.
-- [#178](https://github.com/nobul-tech/viewsesh/issues/178),
-  [#179](https://github.com/nobul-tech/viewsesh/issues/179) and
-  [#196](https://github.com/nobul-tech/viewsesh/issues/196): retag
-  requirements with `[environment]`, add `dependsOn`, and cite D65ce-039 in
-  the rfcs rule.
+- [#178](https://github.com/nobul-tech/viewsesh/issues/178) and
+  [#179](https://github.com/nobul-tech/viewsesh/issues/179) cover
+  `[environment]` retags and feature dependencies (`dependsOn`).
 - [#183](https://github.com/nobul-tech/viewsesh/issues/183),
   [#184](https://github.com/nobul-tech/viewsesh/issues/184),
   [#168](https://github.com/nobul-tech/viewsesh/issues/168) and
@@ -300,11 +310,14 @@ F-ING-006 passing by PRs #169 and #193, closing #209), 17 (`pins.yml` ran on
 metadata in fixtures and ingest: PRs #165 and #171) and 25 (mission
 65ce-19's leftovers). Item 18 is RFC-0016's M1 (#200).
 
+PR #286 fixed #229's Windows path comparison. PR #332 closed #173 by
+accepting RFC-0021 v1.1. Session 2882 reconciled RFC writing guidance
+(#196), historical rulings (#278) and P14's description of CI (#279).
+
 ## Commander actions
 
-- Run `claude auth login` in a terminal so the scheduled Claude Code
-  evaluations can sign in (#151).
-- Create any Anthropic federation rule mission 65ce-12 names for the
-  automated PR review (D65ce-024; #200).
+- Decide whether to activate the advisory API review once it is ready
+  for live verification (#319). Selecting Haiku in D2882-003 left
+  activation open.
 - Review the five `.gitignore` PRs in other nobul-tech repositories
   (D65ce-036, D2882-009).

@@ -322,7 +322,7 @@
         "REQ-HRN-261"
       ],
       "status": "passing",
-      "note": "All 10 area-rule, hard-rule, REVIEW.md, rule-checks.md and .gitattributes requirements are implemented in tools/agent-sync and verified by tools/agent-sync/test/sync.test.ts and npm run agents:sync -- --check.",
+      "note": "The sync suite and agents:sync -- --check cover generation and structural checks. The RFC-1 exception for adding [environment] is guidance enforced by review. Generation alone does not verify an author's choice of requirement ID.",
       "tests": ["tools/agent-sync/test/sync.test.ts"]
     },
     {
