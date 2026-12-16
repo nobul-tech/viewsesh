@@ -233,7 +233,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HCD-010 | 0023 | `tools/agent-sync/test/codex-native.test.ts` |
 | REQ-HCD-011 | 0023 | `tools/agent-sync/test/codex-native.test.ts`, `tools/agent-sync/test/codex-policy.test.ts` |
 | REQ-HCD-012 | 0023 | `tools/agent-hooks/test/codex.test.ts` |
-| REQ-HCD-013 | 0023 | `tools/agent-hooks/test/codex.test.ts` |
+| REQ-HCD-013 | 0023 | `tools/agent-hooks/test/codex.test.ts`, `tools/agent-hooks/test/test-first-templates.test.ts` |
 | REQ-HCD-014 | 0023 | `tools/agent-hooks/test/codex.test.ts` |
 | REQ-HCD-015 | 0023 | `tools/agent-hooks/test/codex.test.ts`, `tools/agent-sync/test/codex-policy.test.ts` |
 | REQ-HCD-016 | 0023 | `tools/agent-hooks/test/codex.test.ts` |
@@ -297,7 +297,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-056 | 0005 | `tools/agent-hooks/test/session-context.test.ts`, `tools/agent-hooks/test/subagent-context.test.ts` |
 | REQ-HRN-058 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-059 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-061 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |
+| REQ-HRN-061 | 0005 | `tools/agent-hooks/test/test-first-templates.test.ts`, `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-062 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-063 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |
 | REQ-HRN-064 | 0005 | `tools/agent-hooks/test/test-first.test.ts` |

@@ -35,7 +35,7 @@
       "title": "Codex context delivery and tool event handling",
       "requirements": ["REQ-HCD-012", "REQ-HCD-013", "REQ-HCD-014", "REQ-HCD-015", "REQ-HCD-016"],
       "status": "passing",
-      "tests": ["tools/agent-hooks/test/codex.test.ts"],
+      "tests": ["tools/agent-hooks/test/codex.test.ts", "tools/agent-hooks/test/test-first-templates.test.ts"],
       "note": "Adapter examples use temporary projects. Native execution by build belongs to #216."
     },
     {
@@ -367,8 +367,12 @@
       "title": "Test-first hook: observe and enforce modes, shell write detection, bypasses and sanitized logging (RFC-0005)",
       "requirements": ["REQ-HRN-061", "REQ-HRN-062", "REQ-HRN-063", "REQ-HRN-064"],
       "status": "passing",
-      "note": "test-first hook is wired in Claude Code, Cursor and Antigravity, defaults to observe when agents/gate-modes.json is absent at the merge base (REQ-HRN-062), and passes both listed suites.",
-      "tests": ["tools/agent-hooks/test/test-first.test.ts", "tools/repo-check/test/harness-hooks.test.ts"]
+      "note": "The hook uses the merge-base mode, defaulting to observe when the mode is absent. The template tests exercise the shared gate and the Codex adapter with synthetic events in temporary Git repositories. Live harness checks remain separate under #166 and #216.",
+      "tests": [
+        "tools/agent-hooks/test/test-first.test.ts",
+        "tools/agent-hooks/test/test-first-templates.test.ts",
+        "tools/repo-check/test/harness-hooks.test.ts"
+      ]
     },
     {
       "id": "F-HRN-070",
