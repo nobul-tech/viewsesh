@@ -178,3 +178,15 @@ test('REQ-HRN-061 division after a postfix operator or keyword property leaves s
 test('REQ-HRN-061 a regular expression after an if condition keeps braces in its character class', (t) => {
   checkSlashContext(t, ['(() => { if (v) /[{]/.test("x"); return v; })()', '(() => { if ((v)) /[{]/.test("x"); return v; })()']);
 });
+
+test('REQ-HRN-061 distinguishes the identifier of from the operator in a for-of loop within a template', (t) => {
+  const { write, invoke, file } = fixture(t, 'agent-hooks/test-first');
+  const event = { hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: file, content: 'export {};' } };
+  for (const expression of ['of / 2', 'obj.if() / 2', '(() => { for (const ch of /[{]/.source) return ch; })()']) {
+    const prefix = 'const of = 2; const obj = { if() { return of; } }; const text = `${' + expression + '} / ';
+    write(prefix + call + '`;');
+    invoke('claude', event, 'deny');
+    write(prefix + '`;\n' + call);
+    invoke('claude', event, 'allow');
+  }
+});
