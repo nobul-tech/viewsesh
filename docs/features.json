@@ -918,12 +918,13 @@
         "REQ-HRN-307"
       ],
       "status": "failing",
-      "note": "REQ-BLD-213 still needs the real pre-push environment proof (#276). Tests cover #288's metadata exclusion and #301's XDG, LOCALAPPDATA and Git error cases. The additions check leaves preservation of existing Git state to #329.",
+      "note": "The explicit macOS runner exercises a private checkout (#329). Ordinary test and replay paths, caught attempts and protection on Windows and Linux remain open. REQ-BLD-213 still needs real pre-push evidence (#276). Tests cover #288 and #301.",
       "tests": [
         "tools/repo-check/test/test-isolation.test.ts",
         "tools/repo-check/test/leak-check.test.ts",
         "tools/repo-check/test/cold-home.test.ts",
-        "tools/repo-check/test/git-preservation.test.ts"
+        "tools/repo-check/test/git-preservation.test.ts",
+        "tools/repo-check/test/e2e/git-preservation.test.ts"
       ]
     },
     {

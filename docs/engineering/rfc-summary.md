@@ -222,7 +222,7 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.30 | Size: 330228 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.31 | Size: 332243 chars |
 Open questions: 11
 
 Requirements: REQ-BLD-001 to 104, 110 to 141, 180 to 185, 190 to 194, 200 to

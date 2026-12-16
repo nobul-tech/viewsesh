@@ -44,6 +44,8 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
   - Specified REQ-BLD-219 and reproduced unauthorized writes by a test
     and its child in disposable SHA-1 and SHA-256 repositories, with and
     without a linked worktree. The clean controls passed.
+  - Added the [macOS runner](../rfcs/0008-repository-build-release.md#protecting-git-state)
+    for explicit unit and wider suite runs in a private checkout.
 - **Next:**
   - [#174](https://github.com/nobul-tech/viewsesh/issues/174) tracks the
     v0.0 source, quotation, research index and offline link checks.

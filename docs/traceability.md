@@ -58,7 +58,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-027 | 0008 | `tools/build-info/test/build-info.test.ts` |
 | REQ-BLD-028 | 0008 | `tools/build-info/test/build-info.test.ts` |
 | REQ-BLD-030 | 0008 | `tools/repo-check/test/workflows.test.ts` |
-| REQ-BLD-031 | 0008 | `tools/repo-check/test/test-layout.test.ts`, `tools/repo-check/test/typecheck-lint-format.test.ts` |
+| REQ-BLD-031 | 0008 | `tools/repo-check/test/git-preservation.test.ts`, `tools/repo-check/test/test-layout.test.ts`, `tools/repo-check/test/typecheck-lint-format.test.ts` |
 | REQ-BLD-032 | 0008 | `tools/repo-check/test/test-layout.test.ts` |
 | REQ-BLD-037 | 0008 | `tools/trace/test/trace.test.ts` |
 | REQ-BLD-038 | 0008 | `tools/trace/test/trace.test.ts` |
@@ -129,7 +129,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-194 | 0008 | `tools/ci/test/dependency-gate.test.ts` |
 | REQ-BLD-200 | 0008 | `tools/features/test/features-check.test.ts`, `tools/trace/test/trace.test.ts` |
 | REQ-BLD-201 | 0008 | `tools/features/test/features-check.test.ts` |
-| REQ-BLD-210 | 0008 | `tools/repo-check/test/test-isolation.test.ts` |
+| REQ-BLD-210 | 0008 | `tools/repo-check/test/git-preservation.test.ts`, `tools/repo-check/test/test-isolation.test.ts` |
 | REQ-BLD-211 | 0008 | `tools/repo-check/test/test-isolation.test.ts` |
 | REQ-BLD-212 | 0008 | `tools/repo-check/test/test-isolation.test.ts` |
 | REQ-BLD-213 | 0008 | `tools/repo-check/test/test-isolation.test.ts` |
@@ -138,7 +138,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-BLD-216 | 0008 | `tools/repo-check/test/cold-home.test.ts`, `tools/repo-check/test/leak-check.test.ts` |
 | REQ-BLD-217 | 0008 | `tools/repo-check/test/leak-check.test.ts` |
 | REQ-BLD-218 | 0008 | `tools/repo-check/test/leak-check.test.ts` |
-| REQ-BLD-219 | 0008 | `tools/repo-check/test/git-preservation.test.ts` |
+| REQ-BLD-219 | 0008 | `tools/repo-check/test/e2e/git-preservation.test.ts`, `tools/repo-check/test/git-preservation.test.ts` |
 | REQ-CLI-003 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-004 | 0001 | `packages/cli/test/cli.test.ts` |
 | REQ-CLI-005 | 0001 | `packages/cli/test/cli.test.ts` |

@@ -24,12 +24,16 @@
   65ce-29-environment-proof-tag; v1.26 by mission 65ce-12-1-rfc-0016; v1.27 by
   mission 65ce-27-wave-5f-6-forge, v1.28 by mission 2882-53-rfc21,
   v1.29 by missions 65ce-31-test-isolation and 2882-56-isolation,
-  v1.30 by mission 2882-56-isolation
+  v1.30 by mission 2882-56-isolation, v1.31 by session 2882 with missions
+  2882-96-protected-ci and 2882-101-windows-and-delivery
 - Supersedes:
 - Superseded by:
 
 Versions:
 
+- v1.31 (2026-12-15, session 2882, missions 2882-96 and 2882-101, by pull request,
+  D7141-056) describes the opt-in macOS runner and its limits for
+  REQ-BLD-219 (session 2882, RFI 13).
 - v1.30 (2026-12-15, mission 2882-56-isolation, by pull request,
   D7141-056) adds REQ-BLD-219 and its environment test plan. D2882-007
   requires Git state preservation in v0.0 (issue #329).
@@ -1702,6 +1706,8 @@ runner or linter can change without changing the contract.
 | `check:full` | `check`, then `test` and `test:e2e` |
 | `test` | Unit, integration and conformance tiers, Python oracles included (REQ-BLD-032, 078), under the test-isolation module (REQ-BLD-210) |
 | `test:unit`, `test:e2e` | One tier; `test:unit` under the test-isolation module (REQ-BLD-210); `test:e2e` builds the app first |
+| `test:protected -- test:unit`, `test:protected -- test` | Run the selected suite with a private writable checkout on macOS. Refuse unverified protection (REQ-BLD-219). |
+| `test:git-preservation` | Exercise the real write boundary on disposable Git state on macOS (REQ-BLD-219). |
 | `check:leaks` | `--before` records the watched places of "Test isolation and the leak check"; `--after` fails on each path added since, apart from the session files and named exclusions it reports, and on each misnamed file in `<git-common-dir>/agent-attestation/` (REQ-BLD-215 to 218; RFC-0005 REQ-HRN-306, 307) |
 | `smoke` | The bootstrap smoke test: `test:unit`, then the CLI's `--help` and the app's `--smoke` launch mode ([agentic development, section F](../docs/engineering/agentic-development.md#f-reproducible-environments)) once they exist |
 | `test:corpus` | Corpus tier, opt-in (REQ-BLD-033, 034; RFC-0004 REQ-SEC-156) |
@@ -1904,6 +1910,26 @@ attribution is uncertain, report the missing evidence, keep F-BLD-210
 failing and rerun under verified isolation. Preserve real changes for
 investigation and distinguish unrelated writers from the test process.
 
+On macOS, run `npm run test:protected -- test:unit` for unit tests or
+`npm run test:protected -- test` for the wider suite. The launcher uses
+`sandbox-exec` to restrict file writes to a fresh private area and
+`/dev/null`. The worker and a child each check that a readable file
+outside that area refuses a write. The worker clones Git history
+without local sharing, copies tracked and unignored working files
+and installed dependencies, then runs the selected script there (S3).
+The policy lasts for the launched processes. It leaves host settings
+unchanged. Treat this as write isolation. Keep confidential inputs out
+of test fixtures.
+
+Run `npm run test:git-preservation` on macOS to exercise the boundary
+against disposable Git state. If the boundary check fails or the host
+lacks verified protection, stop the protected run. Have the test owner
+check the reported failure and rerun on a verified macOS host. Keep
+Windows and Linux protection open. A test can catch a denied write and
+still exit successfully. Detecting and attributing every such attempt
+remains part of #329. The ordinary test scripts still use the temporary
+home setup. Their results alone leave the write boundary unverified.
+
 Include the runners that replay earlier commits. At `2b358c5`,
 `ci:red-first` and `ci:test-integrity` create temporary linked worktrees
 (S1, S2). Git registers them in the original common directory, where an
@@ -1989,7 +2015,7 @@ Every OS stays tested, only not before a merge.
 | | `ci-ok` | Linux |
 | `pr.yml`: pull request to any base (`opened`, `synchronize`, `reopened`, `edited`), so `pr-base` can reject a base other than `main` | `pr-base` (`ci:pr-metadata -- --base-only`, RFC-0015 REQ-PRC-004), `pr-title`, `pr-provenance` (RFC-0007 REQ-HRN-104), `pr-metadata` (RFC-0015 REQ-PRC-001 to 003), `pr-size` (advisory, exits 0; RFC-0015 REQ-PRC-007), `red-first`, `test-integrity`, `features-diff`, `doc-review` (RFC-0005 REQ-HRN-016, RFC-0015 REQ-PRC-026), `dependency-gate`, and `pr-ok` over all ten; the body grammar these jobs read is [RFC-0016](0016-change-delivery-lifecycle.md#pull-request-contract)'s, and `npm run pr:preflight` runs the body- and title-reading jobs locally with the same code (RFC-0016 REQ-DLV-013, 014) | Linux |
 | `codeql.yml`: pull request, push to `main`, weekly | CodeQL for `javascript-typescript` and `actions` | Linux |
-| `platforms.yml`: push to `main`, nightly (03:17 UTC), manual (`workflow_dispatch`) | `check` and `test`, as in `ci.yml` | `xcode-27` and `windows-2025` |
+| `platforms.yml`: push to `main`, nightly (03:17 UTC), manual (`workflow_dispatch`) | `check` and `test`, as in `ci.yml`. The macOS test job also requires `npm run test:git-preservation` (REQ-BLD-219). | `xcode-27` and `windows-2025` |
 | | `floor` (REQ-BLD-013) | the platform matrix |
 | | `electron` (the conformance tier and RFC-0001's REQ-STO-005 capability test under Electron's Node; RFC-0002 REQ-PRV-022's Node and Electron roots) | the platform matrix |
 | | `capability` (REQ-STO-005 under the `.node-version` Node) | the platform matrix |
@@ -3563,3 +3589,6 @@ v1.22 closes one more: D717a-014 bars unapproved `<30d` transitives in v0.0.
 
 - S1: `tools/ci/src/red-first.ts` at `2b358c5`, function `runAtCommit`.
 - S2: `tools/ci/src/test-integrity.ts` at `2b358c5`, worktree creation.
+- S3: `tools/repo-check/src/git-preservation.ts` and
+  `tools/repo-check/src/git-preservation-worker.ts` at `cd4d10bd`,
+  launcher and worker for the two explicit suites.
