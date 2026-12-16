@@ -92,24 +92,34 @@ function readBypassReason(root: string, relPath: string): string | null {
 }
 
 function hasReqTestCall(s: string): boolean {
+  // Each template substitution has its own brace depth, including in nested templates.
+  const interpolationBraces: number[] = [];
   for (let i = 0, state = 0, prev = ''; i < s.length; ) {
     const c = s[i];
+    const resumeTemplate = c === '}' && interpolationBraces.at(-1) === 0;
     if (/\s/.test(c)) i += 1;
     else if (s.startsWith('//', i)) i = s.indexOf('\n', i + 2) + 1 || s.length;
     else if (s.startsWith('/*', i)) i = s.indexOf('*/', i + 2) === -1 ? s.length : s.indexOf('*/', i + 2) + 2;
-    else if (c === "'" || c === '"' || c === '`') {
+    else if (c === "'" || c === '"' || c === '`' || resumeTemplate) {
+      if (resumeTemplate) interpolationBraces.pop();
+      const quote = resumeTemplate ? '`' : c;
       let v = '';
-      for (i += 1; i < s.length && s[i] !== c && (c === '`' || s[i] !== '\n') && !(c === '`' && s[i] === '$' && s[i + 1] === '{'); ) {
+      for (i += 1; i < s.length && s[i] !== quote && (quote === '`' || s[i] !== '\n') && !(quote === '`' && s.startsWith('${', i)); ) {
         const esc = s[i] === '\\' && i + 1 < s.length;
         [v, i] = [v + s[esc ? i + 1 : i], i + (esc ? 2 : 1)];
       }
-      if (state === 2 && /^REQ-[A-Z]+-\d+(?=$|[^A-Za-z0-9_-])/.test(v.trimStart())) return true;
-      [state, prev, i] = [0, c, i + (c === '`' && s[i] === '$' ? 2 : 1)];
+      if (!resumeTemplate && state === 2 && /^REQ-[A-Z]+-\d+(?=$|[^A-Za-z0-9_-])/.test(v.trimStart())) return true;
+      const interpolation = quote === '`' && s.startsWith('${', i);
+      if (interpolation) interpolationBraces.push(0);
+      [state, prev, i] = [0, quote, i + (interpolation ? 2 : 1)];
     } else if (/[A-Za-z_$]/.test(c)) {
       const start = i;
       while (i < s.length && /[A-Za-z0-9_$]/.test(s[i])) i += 1;
       [state, prev] = [prev !== '.' && /^(?:test|it|describe)$/.test(s.slice(start, i)) ? 1 : 0, s.slice(start, i)];
-    } else [state, prev, i] = [state === 1 && c === '(' ? 2 : 0, c, i + 1];
+    } else {
+      if (interpolationBraces.length && (c === '{' || c === '}')) interpolationBraces[interpolationBraces.length - 1] += c === '{' ? 1 : -1;
+      [state, prev, i] = [state === 1 && c === '(' ? 2 : 0, c, i + 1];
+    }
   }
   return false;
 }
