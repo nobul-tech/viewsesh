@@ -91,7 +91,7 @@ function readBypassReason(root: string, relPath: string): string | null {
   return null;
 }
 
-const REGEX_KEYWORDS = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'in', 'instanceof', 'new', 'of', 'await', 'yield', 'else', 'do']);
+const REGEX_KEYWORDS = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'in', 'instanceof', 'new', 'for-of', 'await', 'yield', 'else', 'do']);
 
 function canStartRegex(prev: string): boolean {
   return prev === '${' || prev === 'control)' || '([{,;:?!~=+-*/%&|^<>'.includes(prev) || REGEX_KEYWORDS.has(prev);
@@ -113,7 +113,7 @@ function hasReqTestCall(s: string): boolean {
   // Each template substitution has its own brace depth, including in nested templates.
   const interpolationBraces: number[] = [];
   // A control condition can be followed by a new statement, unlike a call or grouped expression.
-  const controlParens: boolean[] = [];
+  const controlParens: string[] = [];
   for (let i = 0, state = 0, prev = ''; i < s.length; ) {
     const c = s[i];
     const resumeTemplate = c === '}' && interpolationBraces.at(-1) === 0;
@@ -137,14 +137,16 @@ function hasReqTestCall(s: string): boolean {
       const start = i;
       while (i < s.length && /[A-Za-z0-9_$]/.test(s[i])) i += 1;
       const word = prev === '.' ? 'property' : s.slice(start, i);
-      [state, prev] = [/^(?:test|it|describe)$/.test(word) ? 1 : 0, word];
+      // Outside a for header, of can be an identifier followed by division.
+      const forOf = word === 'of' && controlParens.at(-1) === 'for' && !canStartRegex(prev) && !/^(?:const|let|var)$/.test(prev);
+      [state, prev] = [/^(?:test|it|describe)$/.test(word) ? 1 : 0, forOf ? 'for-of' : word];
     } else if ((c === '+' || c === '-') && s[i + 1] === c) {
       [state, prev, i] = [0, c + c, i + 2];
     } else {
       let token = c;
       if (interpolationBraces.length) {
         if (c === '{' || c === '}') interpolationBraces[interpolationBraces.length - 1] += c === '{' ? 1 : -1;
-        else if (c === '(') controlParens.push(/^(?:if|while|for|with)$/.test(prev));
+        else if (c === '(') controlParens.push(/^(?:if|while|for|with)$/.test(prev) ? prev : '');
         else if (c === ')' && controlParens.pop()) token = 'control)';
       }
       [state, prev, i] = [state === 1 && c === '(' ? 2 : 0, token, i + 1];
