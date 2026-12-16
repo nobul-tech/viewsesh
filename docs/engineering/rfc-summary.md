@@ -140,7 +140,7 @@ viewsesh.
 
 ## RFC-0005: Agent harness
 
-Status: Accepted (2026-12-09, D7141-098) | Version: v1.21 | Size: 195026 chars |
+Status: Accepted (2026-12-09, D7141-098) | Version: v1.22 | Size: 195172 chars |
 Open questions: 11
 
 Requirements: REQ-HRN-001 to 017, 025 to 074, 080 to 082, 250 to 292, 306 to 307
@@ -222,7 +222,7 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.31 | Size: 332243 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.32 | Size: 332461 chars |
 Open questions: 11
 
 Requirements: REQ-BLD-001 to 104, 110 to 141, 180 to 185, 190 to 194, 200 to
@@ -455,7 +455,7 @@ no subscription token (D7141-142, D7141-143).
 
 ## RFC-0015: Agentic development process
 
-Status: Accepted (2026-12-12, D717a-011) | Version: v1.6 | Size: 86618 chars |
+Status: Accepted (2026-12-12, D717a-011) | Version: v1.7 | Size: 86894 chars |
 Open questions: 3
 
 Requirements: REQ-PRC-001 to 027, 080 to 083, 095 to 106, 120
@@ -488,13 +488,13 @@ and evaluation mechanics.
 
 ## RFC-0016: Change delivery lifecycle
 
-Status: Proposed | Version: v1.3 | Size: 95336 chars | Open questions: 2
+Status: Proposed | Version: v1.3 | Size: 100109 chars | Open questions: 2
 
-Requirements: REQ-DLV-001 to 007, 010 to 014, 020 to 023, 030 to 032, 040 to
+Requirements: REQ-DLV-001 to 007, 010 to 015, 020 to 023, 030 to 032, 040 to
 044, 050 to 052, 060 to 062, 070 to 075, 080
 
-Links out: 0000, 0004, 0005, 0007, 0008, 0010, 0014, 0015, 0021 | Linked by:
-0004, 0005, 0007, 0008, 0015
+Links out: 0000, 0004, 0005, 0007, 0008, 0010, 0014, 0015, 0017, 0021, 0023 |
+Linked by: 0004, 0005, 0007, 0008, 0015, 0023
 
 This RFC specifies how a viewsesh change travels from a branch to `main` and how
 its worktree and branch are retired afterwards: the software development life
@@ -515,7 +515,7 @@ Status: Proposed | Version: v1.3 | Size: 37945 chars | Open questions: 4
 
 Requirements: REQ-HEN-001 to 012
 
-Links out: 0000, 0023 | Linked by: 0023
+Links out: 0000, 0023 | Linked by: 0016, 0023
 
 Each supported development harness gets its own engineering RFC, and this RFC is
 their template and boundary: what a harness RFC holds, the Design sections it
@@ -553,11 +553,12 @@ to `049` of RFC-0000's `DOC` area.
 
 ## RFC-0023: Codex harness
 
-Status: Proposed | Version: v1.6 | Size: 34093 chars | Open questions: none
+Status: Proposed | Version: v1.7 | Size: 34461 chars | Open questions: none
 
 Requirements: REQ-HCD-001 to 024
 
-Links out: 0000, 0005, 0007, 0014, 0015, 0017 | Linked by: 0005, 0017
+Links out: 0000, 0005, 0007, 0014, 0015, 0016, 0017 | Linked by: 0005, 0016,
+0017
 
 Codex joins the development harnesses under the key `codex`. A local fixture
 sends fixed responses to the installed CLI. This lets contributors check

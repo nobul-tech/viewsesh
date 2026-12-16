@@ -68,18 +68,22 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     [CLI](research/2882-107-cli-recovery.md) applied a fresh correction
     on forced restart, while [Desktop](research/2882-108-desktop-recovery.md)
     showed manual recovery without a confirmed compaction.
-  - Reconciled the [65ce handoff](plans/226-65ce-work-plan.md) and
-    [decisions](decisions.md) D2882-014 to 023 and 034 to 044. Clarified
+  - [#346](https://github.com/nobul-tech/viewsesh/pull/346) (`a37efaa5`)
+    reconciled the [65ce handoff](plans/226-65ce-work-plan.md) and
+    [decisions](decisions.md) D2882-014 to 023 and 034 to 044, clarifying
     the proof-tag exception (#196), historical rulings (#278) and CI
-    coverage (#279). Wave 1 covers Codex engineering. Desktop viewer work
-    remains outside this session.
+    coverage (#279). Wave 1 covers Codex engineering and leaves desktop
+    viewer work for a later session.
+  - Specified [PR title checks](../rfcs/0016-change-delivery-lifecycle.md#title-checks)
+    for creation and edits. The proposal keeps CI responsible for
+    checking the stored title on every edit.
 - **Next:**
   - [#200](https://github.com/nobul-tech/viewsesh/issues/200) and
     [#236](https://github.com/nobul-tech/viewsesh/issues/236) track the
     remaining delivery lifecycle decisions and RFC-0016 acceptance.
   - [#314](https://github.com/nobul-tech/viewsesh/issues/314) tracks
-    RFC changes before the PR hook implementation. Require a title on
-    creation and allow edits with an unchanged title (D2882-044).
+    implementation and verification of edit pre-flight and the PR hook
+    under D2882-044 in v0.0.
   - [#342](https://github.com/nobul-tech/viewsesh/issues/342) tracks
     delegation checks from the initial brief through verified handback.
     [#343](https://github.com/nobul-tech/viewsesh/issues/343) covers
