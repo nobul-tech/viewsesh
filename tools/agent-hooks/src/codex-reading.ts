@@ -164,6 +164,21 @@ function enrolled(root: string): boolean {
   return [CODEX_READING, 'agents/codex.json', '.codex/hooks.json', 'rfcs/0023-harness-codex.md'].some((p) => present(path.join(root, p)));
 }
 
+// REQ-HCD-025 and 026. Restore only complete, validated skill selections.
+// The normal reader still covers every item, including these bodies.
+function compactGuidance(pages: ReturnType<typeof material>['pages']) {
+  const bodies: string[] = [];
+  let remaining = 8192;
+  for (const page of pages) {
+    if (!page.skill) continue;
+    remaining -= Buffer.byteLength(page.text);
+    if (remaining < 0) return recovery + '\nSkill guidance exceeds the compact budget. Recover all skills with the reader above.';
+    bodies.push(page.text);
+  }
+  if (!bodies.length) return recovery;
+  return [recovery, 'Required skill references. Apply each only when its stated task matches.', ...bodies].join('\n\n');
+}
+
 // The hook process has the parent's session_id. Each child has its own
 // agent_id, which is the thread id in the shell running the reader.
 export function startReading(root: string, event: Event): string {
@@ -184,16 +199,16 @@ export function startReading(root: string, event: Event): string {
     if (existing) readFile(root, generationPath(id));
     const initialize = child || (event.hook_event_name === 'SessionStart' && event.source !== 'compact' && !existing);
     replace(marker, generation);
-    locked(root, () => {
+    return locked(root, () => {
       requireReading(readFile(root, generationPath(id)).toString('utf8') === generation, 'superseded session transition');
       const state = load(root, id, { generation, initialize });
       if (parent && !state.parent) state.parent = parent;
       delete state.progress;
       state.generation = generation;
       save(root, id, state);
-      material(root, id, state, parent);
+      const { pages } = material(root, id, state, parent);
+      return event.hook_event_name === 'SessionStart' && event.source === 'compact' ? compactGuidance(pages) : recovery;
     });
-    return recovery;
   } catch (err) {
     return report(err);
   }
