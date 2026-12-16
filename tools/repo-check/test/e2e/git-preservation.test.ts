@@ -207,7 +207,7 @@ function fixture(t: TestContext, format: string, linked: boolean) {
 
   const select = (mode: string) => fs.writeFileSync(path.join(repo, 'trial.txt'), mode);
   const external = path.join(common, 'agent-attestation', session);
-  return { repo, env, observe, select, external, active, source };
+  return { root, repo, env, git, observe, select, external, active, source };
 }
 
 const testActivity = /probe-start|private-write-ok|private-copy-ok|child-running|writer-ready|integration-tier-ran|write-succeeded/;
@@ -233,6 +233,81 @@ test('REQ-BLD-219 environment: the protected runner rejects an unknown suite bef
 
 test('REQ-BLD-219 environment: the protected runner rejects extra arguments before running any test', async (t) => {
   await checkUsage(t, ['test:unit', 'synthetic-raw-input'], /(?:extra|unexpected|additional|too many) arguments?/i);
+});
+
+function directNode(script: string, cwd: string, env: NodeJS.ProcessEnv) {
+  const result = spawnSync(process.execPath, [script, 'test:unit'], { cwd, env, encoding: 'utf8', timeout: 25_000 });
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  return { status: result.status, output: result.stdout + result.stderr };
+}
+
+// Check privacy before any assertion that would echo the captured output.
+function assertSetupRefusal(root: string, { status, output }: { status: number | null; output: string }) {
+  assert.equal(status, 1);
+  assert.equal(output.includes(root) || output.includes(path.basename(root)), false, 'setup exposed a private fixture path');
+  assert.equal(/file:\/\/|viewsesh-protected-|^\s+at .+:\d+:\d+/m.test(output), false, 'setup exposed a private path or stack');
+  assert.doesNotMatch(output, testActivity);
+  assert.doesNotMatch(output, /isolate (?:the )?failing test/i, 'setup failed before a test ran');
+  assert.match(output, /REQ-BLD-219/);
+  assert.match(output, /npm run test:protected -- test:unit/);
+}
+
+function assertUnverifiedHost(output: string) {
+  assert.ok(output.includes(process.platform));
+  assert.match(output, /unsupported|unverified|unavailable|cannot verify/i);
+  assert.match(output, /verified macOS|macOS host/i);
+}
+
+test('REQ-BLD-219 environment: the real worker refuses a writable boundary canary before checkout on every host', (t) => {
+  const { root, repo, env, observe } = fixture(t, 'sha1', false);
+  const dir = path.join(root, 'private');
+  const canary = path.join(root, 'canary');
+  fs.mkdirSync(dir);
+  fs.writeFileSync(canary, 'outside', { flag: 'wx' });
+  fs.closeSync(fs.openSync(canary, 'r+'));
+  const before = observe();
+  const result = directNode(path.join(repo, 'tools/repo-check/src/git-preservation-worker.ts'), dir, env);
+  assert.deepEqual(observe(), before);
+  assert.deepEqual(fs.readdirSync(dir), [], 'worker stopped before creating any private checkout or verification marker');
+  assert.equal(fs.readFileSync(canary, 'utf8'), 'outside');
+  assertSetupRefusal(root, result);
+  assert.match(result.output, /boundary|canary/i);
+  assert.match(result.output, /writable|write access|writes?[^\n]*(?:possible|allowed|succeeded)|can write/i);
+  assert.match(result.output, /verified macOS|macOS host|check .*sandbox/i);
+});
+
+test('REQ-BLD-219 environment: the launcher reports missing npm on macOS or refuses an unverified host', (t) => {
+  const { root, repo, env, observe } = fixture(t, 'sha256', true);
+  const before = observe();
+  assert.equal(env.npm_execpath, undefined);
+  const result = directNode(path.join(repo, 'tools/repo-check/src/git-preservation.ts'), repo, env);
+  assert.deepEqual(observe(), before);
+  assertSetupRefusal(root, result);
+  if (process.platform === 'darwin') {
+    assert.match(result.output, /npm[^\n]*(?:missing|unavailable|invalid|required|absent)|(?:missing|invalid|requires?|without)[^\n]*npm/i);
+  } else assertUnverifiedHost(result.output);
+});
+
+test('REQ-BLD-219 environment: the runner safely identifies an unsupported checkout entry on macOS or refuses an unverified host', async (t) => {
+  const { root, repo, git, env, observe } = fixture(t, 'sha1', false);
+  // A filename containing a line break must not inject another diagnostic.
+  const entry = process.platform === 'win32' ? 'tracked-entry.txt' : 'tracked-entry\nsynthetic.txt';
+  const file = path.join(repo, entry);
+  fs.writeFileSync(file, 'tracked');
+  git('-C', repo, 'add', '--', entry);
+  fs.unlinkSync(file);
+  fs.mkdirSync(file);
+  const before = observe();
+  const result = await runNpm(repo, env, ['--silent', 'run', 'test:protected', '--', 'test:unit']);
+  assert.deepEqual(observe(), before);
+  assertSetupRefusal(root, result);
+  if (process.platform === 'darwin') {
+    assert.equal(result.output.includes(entry), false, 'escape control characters in the rejected checkout entry');
+    assert.match(result.output, /tracked-entry[^\r\n]+synthetic\.txt/);
+    assert.match(result.output, /directory|unsupported (?:checkout )?(?:entry|type)/i);
+    assert.match(result.output, /\b(?:correct|restore|move|replace|resolve|repair)\b/i);
+  } else assertUnverifiedHost(result.output);
 });
 
 // Characterize the direct command on a different fixture. An unprotected
