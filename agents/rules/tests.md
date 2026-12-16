@@ -7,7 +7,7 @@ rfcs:
   - "rfcs/0005-agent-harness.md#Corpus guard"
   - "rfcs/0008-repository-build-release.md#Test-first gates"
   - "rfcs/0008-repository-build-release.md#Test isolation"
-decisions: ["D7141-003", "D7141-010", "D7141-014", "D7141-058", "D7141-088", "D65ce-043"]
+decisions: ["D7141-003", "D7141-010", "D7141-014", "D7141-058", "D7141-088", "D65ce-043", "D2882-007"]
 principles: ["P8", "P12", "P14", "P15"]
 read-first:
   - "fixtures/AGENTS.md"
@@ -30,6 +30,9 @@ invariants:
   - id: TST-6
     rule: "Run tests through the test scripts, which load tools/repo-check/src/test-isolation.ts, and report a suite that needs the real HOME as a finding with a suggested exemption."
     check: REQ-BLD-210
+  - id: TST-7
+    rule: "Exercise Git writes in disposable copies and record the limits of the explicit macOS trials."
+    check: review
 ---
 
 # Fixtures and tests
@@ -58,3 +61,8 @@ fixtures or tests. Check `D7141-003`, `010`, `014`, `058`, `088`, and
   `GIT_*` variables); set git's identity in a test's own temporary
   repository, and report a suite that needs the real `HOME` as a finding
   with a suggested exemption.
+- `TST-7` (`review`): Exercise Git writes only in disposable copies.
+  Follow [Git protection](../../rfcs/0008-repository-build-release.md#protecting-git-state)
+  for explicit macOS trials (REQ-BLD-219). Report affected paths and
+  isolate the writer before retrying. Record unsupported platforms as
+  unverified.

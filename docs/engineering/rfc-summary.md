@@ -222,11 +222,11 @@ produced them.
 
 ## RFC-0008: Repository, build and release
 
-Status: Accepted (2026-12-09, D7141-107) | Version: v1.29 | Size: 327706 chars |
+Status: Accepted (2026-12-09, D7141-107) | Version: v1.31 | Size: 332243 chars |
 Open questions: 11
 
 Requirements: REQ-BLD-001 to 104, 110 to 141, 180 to 185, 190 to 194, 200 to
-203, 210 to 218
+203, 210 to 219
 
 Links out: 0000, 0001, 0003, 0004, 0005, 0007, 0010, 0012, 0013, 0014, 0016,
 0021 | Linked by: 0002, 0004, 0005, 0007, 0010, 0011, 0012, 0013, 0014, 0015,

@@ -14,7 +14,8 @@ function temporaryRoot(t: TestContext) {
   return root;
 }
 function environment(home: string) {
-  return { HOME: home, USERPROFILE: home, PATH: home, SystemRoot: process.env.SystemRoot, GIT_CONFIG_NOSYSTEM: '1' };
+  // Keep subprocess scratch in the fixture even when this allow list replaces the protected runner's environment.
+  return { HOME: home, USERPROFILE: home, TMPDIR: home, TEMP: home, TMP: home, PATH: home, SystemRoot: process.env.SystemRoot, GIT_CONFIG_NOSYSTEM: '1' };
 }
 
 test('REQ-HCD-001 reject malformed registry JSON and unsupported harness keys without disclosing input', (t) => {

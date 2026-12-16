@@ -4,9 +4,9 @@
 # merge to `main` and nightly, and when a test job on `main` fails, times
 # out or never gets a runner, it opens one issue, or comments on it while it
 # stays open.
-# The `test` job's steps are ci.yml's; keep the two in step. Node comes from
-# ./.github/actions/setup-node, the official archive checked against the
-# SHA-256 .github/tool-pins.json pins (REQ-BLD-010, D7141-093), and tools
+# The `test` job follows ci.yml and adds a macOS write isolation trial.
+# ./.github/actions/setup-node verifies the official Node archive against
+# the SHA-256 in .github/tool-pins.json (REQ-BLD-010, D7141-093). Tools come
 # from `npm run ci:fetch-tool` (D7141-113). The setup action is called in
 # the `./` form RFC-0008 names, with zizmor's self-repository audit ignored
 # on those lines, as in ci.yml. Every Action is pinned by full
@@ -61,6 +61,9 @@ jobs:
         run: npm run ci:versions
       - name: Tests
         run: npm test
+      - name: Verify Git isolation for tests and descendants (REQ-BLD-219)
+        if: runner.os == 'macOS'
+        run: npm run test:git-preservation
 
   bootstrap:
     name: bootstrap (${{ matrix.os }})

@@ -33,3 +33,8 @@ fixtures or tests. Check `D7141-003`, `010`, `014`, `058`, `088`, and
   `GIT_*` variables); set git's identity in a test's own temporary
   repository, and report a suite that needs the real `HOME` as a finding
   with a suggested exemption.
+- `TST-7` (`review`): Exercise Git writes only in disposable copies.
+  Follow [Git protection](../../rfcs/0008-repository-build-release.md#protecting-git-state)
+  for explicit macOS trials (REQ-BLD-219). Report affected paths and
+  isolate the writer before retrying. Record unsupported platforms as
+  unverified.

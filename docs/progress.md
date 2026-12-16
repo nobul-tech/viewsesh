@@ -6,10 +6,6 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
 ## 2026-12-14 to 2026-12-15: session 01a2767a (Codex, 2882)
 
 - **Done:**
-  - Added a [shared reading design](../rfcs/0017-harness-engineering.md#reading-recovery)
-    and a [Codex reader](../rfcs/0023-harness-codex.md#loading-order).
-    In the local comparison a child and a compacted session each had to
-    acknowledge the material again.
   - [#323](https://github.com/nobul-tech/viewsesh/pull/323) (`b43aeb2`)
     recorded D2882-001 and carried Codex development support from v0.0
     into P16 and the generated rules.
@@ -54,6 +50,17 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     recorded D2882-028 on matching mission titles and D2882-029 on
     compaction fidelity. The [Desktop trials](research/2882-90-desktop-trials.md)
     distinguish guide delivery, skill discovery and body receipt.
+  - [#338](https://github.com/nobul-tech/viewsesh/pull/338) (`700c128c`)
+    added a [shared reading design](../rfcs/0017-harness-engineering.md#reading-recovery)
+    and a [Codex reader](../rfcs/0023-harness-codex.md#loading-order).
+    In the local comparison a child and a compacted session each had to
+    acknowledge the material again.
+  - Specified REQ-BLD-219 and reproduced unauthorized writes by a test
+    and its child in disposable SHA-1 and SHA-256 repositories, with and
+    without a linked worktree. The clean controls passed.
+  - Added the [macOS runner](../rfcs/0008-repository-build-release.md#protecting-git-state)
+    for explicit unit and wider suite runs in a private checkout.
+    Preparation failures now identify the cause and a recovery step.
 - **Next:**
   - [#334](https://github.com/nobul-tech/viewsesh/issues/334) tracks
     preservation of decisions, open questions and mission state through
@@ -77,7 +84,7 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     reconcile the shared harness template, individual RFCs and generated
     matrix with the current decisions before the remaining design review.
   - [#329](https://github.com/nobul-tech/viewsesh/issues/329) (v0.0):
-    specify and enforce Git state preservation under D2882-007, including
+    enforce Git state preservation under D2882-007, including
     the `red-first` and `test-integrity` jobs.
   - [#300](https://github.com/nobul-tech/viewsesh/issues/300) (v0.1):
     check for changes to existing home files.
