@@ -108,7 +108,8 @@ Paths: `agents/**`, `.claude/**`, `.cursor/**`, `.agents/**`, `.codex/**`,
 
 Paths: `fixtures/**`, `**/test/**`
 
-- None.
+- `TST-7` (`review`): Exercise Git writes in disposable copies and record the
+  limits of the explicit macOS trials.
 
 ## rfcs
 

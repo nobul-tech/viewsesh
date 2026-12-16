@@ -42,13 +42,34 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     recovered the test isolation and leak checks from 65ce-31 at
     `f1a5bbd`. Both formatting and lint now use temporary homes to
     keep first-run Biome cache writes out of the user profile.
+  - [#336](https://github.com/nobul-tech/viewsesh/pull/336) (`6c7b18d5`)
+    aligned the Windows leak test's working directory with its read grant
+    so both modes reach the restricted home directory
+    ([#335](https://github.com/nobul-tech/viewsesh/issues/335)).
+  - [#337](https://github.com/nobul-tech/viewsesh/pull/337) (`20abfa65`)
+    recorded D2882-028 on matching mission titles and D2882-029 on
+    compaction fidelity. The [Desktop trials](research/2882-90-desktop-trials.md)
+    distinguish guide delivery, skill discovery and body receipt.
+  - [#338](https://github.com/nobul-tech/viewsesh/pull/338) (`700c128c`)
+    added a [shared reading design](../rfcs/0017-harness-engineering.md#reading-recovery)
+    and a [Codex reader](../rfcs/0023-harness-codex.md#loading-order).
+    In the local comparison a child and a compacted session each had to
+    acknowledge the material again.
+  - [#339](https://github.com/nobul-tech/viewsesh/pull/339) (`d92ec227`)
+    added the [macOS runner](../rfcs/0008-repository-build-release.md#protecting-git-state)
+    after reproducing Git writes by tests and children in disposable
+    repositories. Explicit runs now use a private checkout.
   - Recovered the [preflight and parser](../rfcs/0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook)
-    from `45d0015`. Corrected the checkout comparison, linked CLI entry
-    points, field and fence parsing and rejected review diagnostics.
+    from `45d0015`. Corrected checkout and review checks and compared
+    the local job list with the decoded workflow steps.
 - **Next:**
   - [#200](https://github.com/nobul-tech/viewsesh/issues/200) and
     [#236](https://github.com/nobul-tech/viewsesh/issues/236) track the
     remaining delivery lifecycle decisions and RFC-0016 acceptance.
+  - [#334](https://github.com/nobul-tech/viewsesh/issues/334) tracks
+    preservation of decisions, open questions and mission state through
+    compaction in every supported harness. Check the next action after
+    recovery on each surface, including when native events are missing.
   - [#174](https://github.com/nobul-tech/viewsesh/issues/174) tracks the
     v0.0 source, quotation, research index and offline link checks.
     [#225](https://github.com/nobul-tech/viewsesh/issues/225) tracks the
@@ -67,7 +88,7 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     reconcile the shared harness template, individual RFCs and generated
     matrix with the current decisions before the remaining design review.
   - [#329](https://github.com/nobul-tech/viewsesh/issues/329) (v0.0):
-    specify and enforce Git state preservation under D2882-007, including
+    enforce Git state preservation under D2882-007, including
     the `red-first` and `test-integrity` jobs.
   - [#300](https://github.com/nobul-tech/viewsesh/issues/300) (v0.1):
     check for changes to existing home files.

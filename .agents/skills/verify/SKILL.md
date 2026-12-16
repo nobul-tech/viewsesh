@@ -28,6 +28,12 @@ evidence for pull request reporting
    prints for the current branch into the pull request body's "Test changes"
    section (`REQ-HRN-065`).
 
+For Git-sensitive changes, run `npm run test:git-preservation` and
+`npm run test:protected -- test` on macOS. Check
+[Git isolation](../../../rfcs/0008-repository-build-release.md#protecting-git-state)
+for coverage limits. Record each result separately from ordinary tests.
+If protection fails, stop the affected run and report the missing proof.
+
 ## Completion criteria
 
 - Every applicable command above exits 0 and appears in your verification

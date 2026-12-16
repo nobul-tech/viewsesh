@@ -4,7 +4,9 @@
     "SessionStart": "*",
     "SubagentStart": "*",
     "PreToolUse": "*",
-    "PostToolUse": "^apply_patch$"
+    "PostToolUse": "^apply_patch$",
+    "PreCompact": "*",
+    "PostCompact": "*"
   },
   "additionalContextLimit": 12000,
   "timeout": 30,

@@ -239,6 +239,10 @@ Test integrity rules for agents:
   agent leaves the test as it is, writes
   `BLOCKED: <test> contradicts <REQ id>` in the PR description and stops;
   the maintainer decides what changes.
+- **Git isolation.** A temporary home protects user configuration. Git
+  commands can still find the original checkout. Use the
+  [private runner](../../rfcs/0008-repository-build-release.md#protecting-git-state)
+  for explicit macOS trials. Run history replays in independent clones.
 - Reviewers read test diffs before implementation diffs.
 - Structural and behavioural changes go in separate PRs; a PR labelled
   `structural` keeps every assertion and fixture expectation as it was.

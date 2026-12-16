@@ -19,7 +19,7 @@ rfcs:
   - "rfcs/0016-change-delivery-lifecycle.md#Requirements"
   - "rfcs/0017-harness-engineering.md"
   - "rfcs/0023-harness-codex.md#Requirements"
-decisions: ["D7141-016", "D7141-019", "D7141-020", "D7141-021", "D7141-023", "D7141-048", "D7141-050", "D7141-064", "D7141-065", "D7141-125", "D7141-138", "D7141-151", "D7141-152", "D40ff-001", "D40ff-003", "D40ff-005", "D40ff-008", "D40ff-010", "D717a-002", "D717a-003", "D717a-005", "D717a-006", "D717a-018", "D717a-019", "D65ce-007", "D65ce-008", "D65ce-009", "D65ce-011", "D65ce-021", "D2882-001", "D2882-024", "D2882-025"]
+decisions: ["D7141-016", "D7141-019", "D7141-020", "D7141-021", "D7141-023", "D7141-048", "D7141-050", "D7141-064", "D7141-065", "D7141-125", "D7141-138", "D7141-151", "D7141-152", "D40ff-001", "D40ff-003", "D40ff-005", "D40ff-008", "D40ff-010", "D717a-002", "D717a-003", "D717a-005", "D717a-006", "D717a-018", "D717a-019", "D65ce-007", "D65ce-008", "D65ce-009", "D65ce-011", "D65ce-021", "D2882-001", "D2882-024", "D2882-025", "D2882-028", "D2882-029"]
 principles: ["P14", "P16", "P17", "P18", "P19", "P20", "P21"]
 read-first: []
 invariants:
@@ -54,6 +54,21 @@ sources or tools. Check principles `P14`, `P16` to `P21` and decisions
 For Codex changes, read `rfcs/0017-harness-engineering.md` and
 `rfcs/0023-harness-codex.md`. Keep CLI fixture observations,
 hosted trials and Desktop evidence separate in the harness matrix.
+
+At every level, start each new delegate's assignment and sidebar title
+with the mission number and descriptive name from its brief (D2882-028).
+For example, use `2882-93 — Desktop evidence and mission titles`. Where
+`task_name` accepts only a restricted identifier, join the session
+prefix, mission number and descriptive words with underscores, as in
+`2882_93_desktop_evidence_and_mission_titles`. Keep the role separate.
+Check the displayed title where possible and correct a mismatch using
+the harness title control. If that control or the display is unavailable,
+report the name supplied and what remains unverified. Keep the original
+mission identity when resuming work. Pass this rule to each delegate.
+
+Prioritize compaction hooks that preserve context fidelity across all
+supported harnesses (D2882-029). Check for missing instructions after
+compaction and reopen the required sources before resuming work.
 
 - `HRN-1` (`REQ-HRN-006`): Author rules, profiles, skills, and prompts once in
   `agents/` and sync `.claude/`, `.cursor/`, `.agents/` and `.codex/` with

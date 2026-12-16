@@ -9,6 +9,9 @@
 
 Versions:
 
+- v1.3 (2026-12-15, mission 2882-100-reading-recovery) adds the shared
+  design for preserving scoped reading across transitions (D2882-030).
+
 - v1.2 (2026-12-15, mission 2882, review after) separates artifact
   registration from operational qualification by surface (D2882-024).
 
@@ -365,6 +368,53 @@ a live `probe` from the harness RFC even with a gap. The check rejects
 dry-run probes. Include `target` and `retest` for gaps. Check deployed
 files in check mode so a clean generation can create missing outputs.
 
+### Reading recovery
+
+For [#334](https://github.com/nobul-tech/viewsesh/issues/334), design
+each adapter around the same question. Which sources and which parts of
+them does this agent need before its next action? The
+[event comparison](../docs/research/2882-100-reading-recovery.md) (S1)
+maps the proposal to each surface. Only [Codex](0023-harness-codex.md)
+gets new bindings here. Shared artifact, evaluation and process
+requirements keep their existing homes (REQ-HEN-002).
+
+1. **Specify.** Start with the repository list. Inherit each ancestor's
+   additions, then append mission inputs. Give each item an identity,
+   source, freshness check and an explicit selection. A selection can
+   name the full text, a line range, a tagged section, ordered fields
+   or individual records. Recheck recursive folders for new entries.
+   A missing or ambiguous selection needs repair by the mission owner.
+2. **Preserve.** Keep a private checkpoint of the active request and
+   corrections, authority limits, decisions, open and deferred questions,
+   objectives, tasks, mission numbers, names and owners. Include the
+   checkout and revision, last verified results, findings, failures,
+   operational learning and next safe action. A checkpoint can reference
+   exact user turns, pull request fields and comments, or a bounded
+   read-only query by identifier, result rows and columns. Treat these
+   records as data. The owner resolves conflicts against current
+   instructions and refreshes stale inputs before dependent work.
+3. **Restore.** At start, resume, compaction, delegation or checkout
+   change, recover the ordered list and reopen its selections. Each child
+   starts with fresh receipts. Bind progress to the context, ancestry,
+   revision, checkout, list and contents. Keep the index small and deliver
+   bodies in bounded pages. If a required working set exceeds the available
+   context, pause dependent actions and split the work or move to an
+   adequate context. Preserve all obligations through that handoff.
+4. **Verify.** Compare forced compaction with ordinary continuation and
+   with the binding removed. Check the first and last markers of each
+   selected body, the reply and the next action. Repeat with a lost skill,
+   an expanded list, a child and a linked checkout. Test missing and
+   contradictory state and inert instructions inside data. Separate
+   discovery, approval, invocation, presentation, acknowledgement and
+   observed behaviour. An acknowledgement alone leaves comprehension
+   and action unproved.
+
+On surfaces without a verified transition or tool gate, the mission
+owner restores the list manually and checks the evidence before work
+continues. Report the uncovered operation and residual risk, then
+repeat the comparison on the next candidate build. Keep approval,
+credential and publication controls in force throughout recovery.
+
 ### Coverage check
 
 The check runs in `npm run agents:sync -- --check`, beside the harness-file
@@ -499,3 +549,8 @@ asserting the requirement ID and the names the message gives.
   for a harness that is no longer supported. Suggested answer: the RFC
   keeps its status and records the removal and its decision in its version
   list (REQ-HEN-011); amend RFC-0000 only if a second case needs a status.
+
+## Sources
+
+- S1. `docs/research/2882-100-reading-recovery.md` at `05281501`,
+  event comparison and recovery limits.
