@@ -130,15 +130,13 @@ function material(root: string, id: string, self: State, parent?: string, observ
     }
     // Even a broken local list must be repaired, not silently dropped.
     if (!state.added) {
-      requireReading(!observe, 'changed reading manifest');
       state.added = [];
-      save(root, owner, state);
+      if (!observe) save(root, owner, state);
     }
     const layer = manifest(root, directory(owner), ids, 'session layer ' + (depth + 1));
     const missing = state.added.findIndex((entry) => !layer.obligations.includes(entry));
     requireReading(missing === -1, layer.label + ' missing prior reading item ' + (missing + 1));
-    if (state.added.length !== layer.obligations.length) {
-      requireReading(!observe, 'changed reading obligations');
+    if (!observe && state.added.length !== layer.obligations.length) {
       state.added = layer.obligations;
       save(root, owner, state);
     }
@@ -311,10 +309,12 @@ function readPage(root: string, id: string, token?: string) {
     return locked(root, () => next(root, id, token));
   }
   const { pages, fingerprint } = material(root, id, state, undefined, true);
-  requireReading(fingerprint === progress.fingerprint, 'changed reading inputs');
   const result = render(pages, progress.offset, progress.prepared.seed);
   const latest = load(root, id);
-  requireReading(latest.progress?.prepared?.seed === progress.prepared.seed, 'stale reading request');
+  requireReading(
+    fingerprint === progress.fingerprint && latest.progress?.prepared?.seed === progress.prepared.seed,
+    'changed reading inputs or request. Run a fresh reader command through PreToolUse or restart the session',
+  );
   return result;
 }
 
