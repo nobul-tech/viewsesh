@@ -55,7 +55,12 @@ function locked<T>(root: string, fn: () => T): T {
   }
 }
 
-type Progress = { fingerprint: string; offset: number; pending?: { hash: string; end: number } };
+type Progress = {
+  fingerprint: string;
+  offset: number;
+  pending?: { hash: string; end: number };
+  prepared?: { request: string; seed: string };
+};
 type State = {
   generation: string;
   parent?: string;
@@ -64,7 +69,6 @@ type State = {
 };
 
 function load(root: string, id: string, reset?: { generation: string; initialize: boolean }): State {
-  ensureDirectory(root, directory(id));
   const file = statePath(id);
   if (!present(path.join(root, file))) {
     requireReading(reset?.initialize, 'missing session receipt. Restore the original session state or reattach the child through its parent');
@@ -113,7 +117,7 @@ function revision(root: string) {
   return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], options) + execFileSync('git', ['rev-parse', '--verify', 'HEAD'], options);
 }
 
-function material(root: string, id: string, self: State, parent?: string) {
+function material(root: string, id: string, self: State, parent?: string, observe = false) {
   const chain = lineage(root, id, self, parent);
   const ids = new Set<string>();
   const layers = [manifest(root, '', ids)];
@@ -127,12 +131,12 @@ function material(root: string, id: string, self: State, parent?: string) {
     // Even a broken local list must be repaired, not silently dropped.
     if (!state.added) {
       state.added = [];
-      save(root, owner, state);
+      if (!observe) save(root, owner, state);
     }
     const layer = manifest(root, directory(owner), ids, 'session layer ' + (depth + 1));
     const missing = state.added.findIndex((entry) => !layer.obligations.includes(entry));
     requireReading(missing === -1, layer.label + ' missing prior reading item ' + (missing + 1));
-    if (state.added.length !== layer.obligations.length) {
+    if (!observe && state.added.length !== layer.obligations.length) {
       state.added = layer.obligations;
       save(root, owner, state);
     }
@@ -158,6 +162,21 @@ function enrolled(root: string): boolean {
   return [CODEX_READING, 'agents/codex.json', '.codex/hooks.json', 'rfcs/0023-harness-codex.md'].some((p) => present(path.join(root, p)));
 }
 
+// REQ-HCD-025 and 026. Restore only complete, validated skill selections.
+// The normal reader still covers every item, including these bodies.
+function compactGuidance(pages: ReturnType<typeof material>['pages']) {
+  const bodies: string[] = [];
+  let remaining = 8192;
+  for (const page of pages) {
+    if (!page.skill) continue;
+    remaining -= Buffer.byteLength(page.text);
+    if (remaining < 0) return recovery + '\nSkill guidance exceeds the compact budget. Recover all skills with the reader above.';
+    bodies.push(page.text);
+  }
+  if (!bodies.length) return recovery;
+  return [recovery, 'Required skill references. Apply each only when its stated task matches.', ...bodies].join('\n\n');
+}
+
 // The hook process has the parent's session_id. Each child has its own
 // agent_id, which is the thread id in the shell running the reader.
 export function startReading(root: string, event: Event): string {
@@ -178,31 +197,25 @@ export function startReading(root: string, event: Event): string {
     if (existing) readFile(root, generationPath(id));
     const initialize = child || (event.hook_event_name === 'SessionStart' && event.source !== 'compact' && !existing);
     replace(marker, generation);
-    locked(root, () => {
+    return locked(root, () => {
       requireReading(readFile(root, generationPath(id)).toString('utf8') === generation, 'superseded session transition');
       const state = load(root, id, { generation, initialize });
       if (parent && !state.parent) state.parent = parent;
       delete state.progress;
       state.generation = generation;
       save(root, id, state);
-      material(root, id, state, parent);
+      const { pages } = material(root, id, state, parent);
+      return event.hook_event_name === 'SessionStart' && event.source === 'compact' ? compactGuidance(pages) : recovery;
     });
-    return recovery;
   } catch (err) {
     return report(err);
   }
 }
 
-function inspection(event: Event): boolean {
-  if (event.tool_name !== 'Bash') return false;
+function shellCommand(event: Event) {
   const input = event.tool_input as { command?: unknown } | undefined;
   const value = input?.command;
-  if (typeof value !== 'string') return false;
-  return (
-    value === command ||
-    (value.startsWith(command + ' ') && /^[a-f0-9]{64}$/.test(value.slice(command.length + 1))) ||
-    /^(?:pwd|git status(?: --short| -sb)?|git rev-parse --show-toplevel|cat (?:AGENTS\.md|docs\/design-principles\.md))$/.test(value)
-  );
+  return event.tool_name === 'Bash' && typeof value === 'string' ? value : '';
 }
 
 function current(root: string, id: string, parent?: string) {
@@ -225,10 +238,17 @@ function current(root: string, id: string, parent?: string) {
 
 export function readingDenial(root: string, event: Event): string | undefined {
   try {
-    if (!enrolled(root) || inspection(event)) return;
+    if (!enrolled(root)) return;
+    const value = shellCommand(event);
+    if (/^(?:pwd|git status(?: --short| -sb)?|git rev-parse --show-toplevel|cat (?:AGENTS\.md|docs\/design-principles\.md))$/.test(value)) return;
     const session = identity(event.session_id);
     const id = event.agent_id == null ? session : identity(event.agent_id);
     return locked(root, () => {
+      const token = value.slice(command.length + 1);
+      if (value === command || (value.startsWith(command + ' ') && /^[a-f0-9]{64}$/.test(token))) {
+        next(root, id, token || undefined, session);
+        return;
+      }
       const { state, pages } = current(root, id, session);
       const consumed = pages.reduce((total, page) => total + page.text.length, 0);
       if (state.progress?.offset === consumed && !state.progress.pending) return;
@@ -248,30 +268,54 @@ function batch(text: string, offset: number) {
   return text.slice(offset, end < text.length && /[\uD800-\uDBFF]/.test(text[end - 1]) ? end - 1 : end);
 }
 
-function next(root: string, id: string, token: string | undefined) {
-  const { state, pages, fingerprint } = current(root, id);
-  const progress = state.progress ?? { fingerprint, offset: 0 };
-  if (token !== undefined) {
-    requireReading(progress.pending?.hash === digest(token), 'stale or invalid acknowledgement token');
-    progress.offset = progress.pending.end;
-    delete progress.pending;
-  }
-  let offset = progress.offset;
+function render(pages: ReturnType<typeof material>['pages'], offset: number, seed: string) {
   for (const [index, page] of pages.entries()) {
     if (offset >= page.text.length) {
       offset -= page.text.length;
       continue;
     }
     const text = batch(page.text, offset);
-    const receipt = nonce();
-    state.progress = { fingerprint, offset: progress.offset, pending: { hash: digest(receipt), end: progress.offset + text.length } };
-    // Commit the new offset only when the caller returns this batch's token.
-    save(root, id, state);
+    const receipt = digest(JSON.stringify([seed, index, offset, text]));
     return { item: index + 1, kind: page.kind, text, token: receipt };
   }
+  return { complete: true };
+}
+
+// The hook can update the receipt even when the shell is read-only. Only
+// a returned token advances the offset. A retry rotates the pending token.
+function next(root: string, id: string, token?: string, session?: string) {
+  const { state, pages, fingerprint } = current(root, id, session);
+  let offset = state.progress?.offset ?? 0;
+  if (token !== undefined) {
+    const pending = state.progress?.pending;
+    requireReading(pending?.hash === digest(token), 'stale or invalid acknowledgement token');
+    offset = pending.end;
+  }
+  const seed = nonce();
+  const result = render(pages, offset, seed);
+  const progress: Progress = { fingerprint, offset };
+  if (session) progress.prepared = { request: digest(token ?? ''), seed };
+  if (result.token) progress.pending = { hash: digest(result.token), end: offset + result.text.length };
   state.progress = progress;
   save(root, id, state);
-  return { complete: true };
+  return result;
+}
+
+function readPage(root: string, id: string, token?: string) {
+  const state = load(root, id);
+  const progress = state.progress;
+  if (progress?.prepared?.request !== digest(token ?? '')) {
+    // Direct invocation outside a pre-tool event still needs a writable checkout.
+    return locked(root, () => next(root, id, token));
+  }
+  const { pages, fingerprint } = material(root, id, state, undefined, true);
+  const result = render(pages, progress.offset, progress.prepared.seed);
+  const latest = load(root, id);
+  requireReading(
+    fingerprint === progress.fingerprint && latest.progress?.prepared?.seed === progress.prepared.seed,
+    'changed reading inputs or request. Run a fresh reader command through PreToolUse or restart the session',
+  );
+  return result;
 }
 
 export function read(args: string[]) {
@@ -279,7 +323,7 @@ export function read(args: string[]) {
     const root = findRepoRoot(process.cwd());
     const id = identity(process.env.CODEX_THREAD_ID);
     requireReading(args.length <= 1, 'unexpected reading arguments');
-    const result = locked(root, () => next(root, id, args[0]));
+    const result = readPage(root, id, args[0]);
     process.stdout.write(JSON.stringify(result) + '\n');
   } catch (error) {
     process.stderr.write(report(error) + '\n');

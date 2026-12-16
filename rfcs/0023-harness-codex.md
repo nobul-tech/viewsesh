@@ -8,6 +8,9 @@
 
 Versions:
 
+- v1.8 (2026-12-16, mission 2882-113-compaction) describes recovery in
+  read-only shells and adds 025 and 026 for selected skill guidance.
+
 - v1.7 (2026-12-16, mission 2882-111-pr-title-contract) identifies
   the shared title contract for future Codex hook trials (D2882-044).
 
@@ -63,7 +66,7 @@ defines proof. For 012 through 016 the subject is the local adapter
 given a wire event. Verify native hook invocation, delivery and effect
 on each installed surface under 018.
 
-F-HCD-020 covers 020 to 024 at the generator and local adapter boundary.
+F-HCD-020 covers 020 to 026 at the generator and local adapter boundary.
 Use 006, 018 and 019 for installed and behavioural proof on each surface.
 
 | ID | Requirement (EARS) |
@@ -92,6 +95,8 @@ Use 006, 018 and 019 for installed and behavioural proof on each surface.
 | REQ-HCD-022 | Until the caller acknowledges every batch in order for the current context, the Codex adapter shall deny guarded requests with a recovery command while preserving read-only recovery and existing restrictions. [example] |
 | REQ-HCD-023 | On a start, compact transition, new child, checkout, revision, list or source change, the Codex adapter shall require fresh acknowledgements for the affected context and retain inherited reading obligations. [example] |
 | REQ-HCD-024 | If a reading item, selector or receipt is missing, unsafe, ambiguous, stale or unsupported, then the Codex reader shall withhold completion, identify the failing item or step and give a repair action without exposing private inputs. [example] |
+| REQ-HCD-025 | When a compact restart selects complete canonical skill files whose combined bodies fit in 8,192 UTF-8 bytes, the Codex adapter shall supply their current contents as guidance alongside the recovery command. [example] |
+| REQ-HCD-026 | If the selected skill bodies on a compact restart exceed the budget in REQ-HCD-025, then the Codex adapter shall identify the overflow, direct the caller to the bounded reader and retain the acknowledgement gate. [example] |
 
 ## Design
 
@@ -194,6 +199,22 @@ Repair invalid or missing material at its source and restart. Preserve the
 previous obligations on extension. A child receives the parent's list and
 its own progress. Bind progress to this checkout, revision, identity,
 context generation and source bytes. Replace state atomically.
+
+For a read-only shell, the reviewed `PreToolUse` hook prepares each
+exact reader request under the checkout lock. A returned token accepts
+the preceding page. The shell rechecks the sources and generation,
+then renders the prepared page without writing to the checkout. A lost
+response leaves the next unread text available. Rendering the same page
+again leaves the offset unchanged. The hook rejects a second submission
+of an acknowledged token. If inputs change, issue a fresh reader command
+through the hook or restart the session. Preparing a request without
+this hook requires writable scratch.
+
+On a compact restart, restore complete `agents/skills/<name>/SKILL.md`
+selections from the validated list. Count the bodies in UTF-8 bytes.
+If they exceed 8,192 bytes together, use the reader for the whole set.
+Keep partial selections and snapshots in the reader. Apply each skill
+only to its stated task. Verify activation and the next action separately.
 
 Keep a list within 128 KiB and 512 items. Each source fits in 1 MiB.
 One layer selects up to 8,388,608 UTF-16 units, with at most 32 layers
@@ -496,6 +517,7 @@ isolation, identify affected paths locally, fix the test and rerun
 | 018 | Compare generated and removed artifacts in clean trusted and untrusted fixtures, including linked checkout and recovery after compaction. |
 | 019 | Compare paired trials with unique answers on CLI and Desktop. Withhold credit on missing, mixed or empty trials. |
 | 020 to 024 | Check the generated events and baseline. Drive the adapter with isolated events and the reader with synthetic snapshots. Compare complete and incomplete reads, replay, stale inputs, missing selectors, compact restarts, children and guarded tool effects. |
+| 025 and 026 | Compare selected and unselected skills after a change. Check both ends of each body, overflow recovery and continued denial before acknowledgement. |
 
 For D2882-013, hold objectives, constraints, prior findings, attribution
 and completion evidence fixed. Swap author labels, including the

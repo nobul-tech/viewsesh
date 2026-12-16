@@ -19,10 +19,10 @@ const list = (items: object[]) => JSON.stringify({ version: 1, items });
 const sha = (bytes: string) => createHash('sha256').update(bytes).digest('hex');
 type Reply = { text?: string; token?: string; complete?: boolean };
 
-function fixture(t: TestContext) {
+function fixture(t: TestContext, linked = false) {
   const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'codex-reading-')));
   t.after(() => fs.rmSync(temp, { recursive: true, force: true, maxRetries: 5 }));
-  const cwd = path.join(temp, 'checkout');
+  let cwd = path.join(temp, 'checkout');
   const home = path.join(temp, 'home');
   fs.mkdirSync(home);
   fs.mkdirSync(cwd);
@@ -51,10 +51,17 @@ function fixture(t: TestContext) {
   git('add', '.');
   git('commit', '-qm', 'test: synthetic base');
   git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  if (linked) {
+    const worktree = path.join(temp, 'linked');
+    git('worktree', 'add', '--quiet', '--detach', worktree, 'HEAD');
+    cwd = worktree;
+  }
   function call(args: string[], id: string, input = '') {
+    // Reuse compiled modules inside this fixture to fit the red-first replay.
+    // The write-disabled shell below still runs without a cache.
     const out = spawnSync(process.execPath, [path.join(root, adapter), ...args], {
       cwd,
-      env: { ...env, CODEX_THREAD_ID: id },
+      env: { ...env, CODEX_THREAD_ID: id, NODE_COMPILE_CACHE: path.join(temp, 'compile-cache') },
       input,
       encoding: 'utf8',
       timeout: 15000,
@@ -103,6 +110,162 @@ function fixture(t: TestContext) {
 }
 
 type ReadingFixture = ReturnType<typeof fixture>;
+
+// The approved hook and the shell run with different write permissions.
+// Include Git and scratch in the comparison since child processes can write.
+function checkoutSnapshot(cwd: string) {
+  return fs
+    .readdirSync(cwd, { recursive: true, encoding: 'utf8' })
+    .sort()
+    .map((name) => {
+      const file = path.join(cwd, name);
+      const stat = fs.statSync(file, { bigint: true });
+      return [name, stat.mode, stat.ino, stat.mtimeNs, stat.isFile() ? createHash('sha256').update(fs.readFileSync(file)).digest('hex') : null];
+    });
+}
+
+function readOnlyShell(f: ReadingFixture, id = session) {
+  const guarded = 'git rev-parse HEAD';
+  function blocked() {
+    const denial = f.pre(guarded, id);
+    assert.equal(denial.permissionDecision, 'deny');
+    assert.ok(denial.permissionDecisionReason.includes(cli));
+  }
+  function allowed() {
+    assert.equal(f.pre(guarded, id).permissionDecision, undefined);
+    assert.equal(f.git('rev-parse', 'HEAD'), f.git('rev-parse', 'origin/main'));
+  }
+  function run(token?: string) {
+    const before = checkoutSnapshot(f.cwd);
+    const args = ['--permission', '--allow-fs-read=*', '--allow-child-process', path.join(root, adapter), 'read'];
+    if (token) args.push(token);
+    const out = spawnSync(process.execPath, args, {
+      cwd: f.cwd,
+      env: { ...f.env, CODEX_THREAD_ID: id },
+      encoding: 'utf8',
+      timeout: 15000,
+    });
+    assert.equal(out.error, undefined);
+    assert.equal(out.signal, null);
+    assert.deepEqual(checkoutSnapshot(f.cwd), before, 'the shell reader changed the checkout');
+    assert.ok(!(out.stdout + out.stderr).includes(secret), 'private data escaped');
+    return out;
+  }
+  function page(token?: string) {
+    const command = token ? cli + ' ' + token : cli;
+    assert.equal(f.pre(command, id).permissionDecision, undefined, 'recovery command denied');
+    const out = run(token);
+    assert.equal(out.status, 0, out.stderr);
+    const reply: Reply = JSON.parse(out.stdout);
+    if (!reply.complete) {
+      assert.ok(reply.text && reply.token);
+      assert.ok(Buffer.byteLength(JSON.stringify(reply.text)) - 2 <= 8192);
+    }
+    return reply;
+  }
+  function finish() {
+    let text = '';
+    let token: string | undefined;
+    for (let i = 0; i < 8; i++) {
+      blocked();
+      const reply = page(token);
+      if (reply.complete === true) {
+        allowed();
+        return text;
+      }
+      text += reply.text;
+      token = reply.token;
+    }
+    assert.fail('the short fixture never completed');
+  }
+  function reject(token: string) {
+    const pre = f.pre(cli + ' ' + token, id);
+    let message: string;
+    if (pre.permissionDecision === 'deny') {
+      message = pre.permissionDecisionReason;
+    } else {
+      const out = run(token);
+      assert.notEqual(out.status, 0);
+      message = out.stderr + out.stdout;
+    }
+    expectRecovery(message, /receipt|token|acknowledg/i, /unexpected|invalid|stale|expired|match|order|replay/i);
+    assert.ok(!message.includes(token));
+    blocked();
+  }
+  return { blocked, allowed, run, page, finish, reject };
+}
+
+test('REQ-HCD-021 REQ-HCD-022 REQ-HCD-024 read-only recovery reopens lost pages and rejects replay', (t) => {
+  const f = fixture(t);
+  const shell = readOnlyShell(f);
+  const body = 'begin\n' + '🪴\n'.repeat(1800) + 'end\n';
+  f.write('AGENTS.md', body);
+  f.start();
+  shell.blocked();
+  assert.equal(f.pre('pwd').permissionDecision, undefined);
+  assert.equal(f.pre(cli + ' && git rev-parse HEAD').permissionDecision, 'deny');
+  const first = shell.page();
+  assert.ok(first.text?.includes('begin'));
+  const reopened = shell.page();
+  assert.equal(reopened.text, first.text, 'lost token skipped the first page');
+  assert.ok(reopened.token);
+  const second = shell.page(reopened.token);
+  assert.ok(second.text && second.token);
+  shell.blocked();
+  shell.reject(reopened.token);
+  assert.equal(shell.page().text, second.text, 'replay advanced the reader');
+  f.start('resume');
+  assert.ok(shell.finish().includes(body));
+  assert.match(f.pre('cat .env').permissionDecisionReason, /REQ-SEC-164/);
+});
+
+test('REQ-HCD-021 REQ-HCD-022 REQ-HCD-023 linked read-only parent and child each recover after compaction', (t) => {
+  const f = fixture(t, true);
+  const parent = readOnlyShell(f);
+  const child = 'linked-child';
+  const reader = readOnlyShell(f, child);
+  f.write(local + 'reading.json', list([{ id: 'parent', kind: 'file', path: 'docs/design-principles.md', scope: 'full' }]));
+  f.write('docs/child.md', 'child-first\nchild-last\n');
+  f.write('.scratch/session-' + child + '/reading.json', list([{ id: 'child', kind: 'file', path: 'docs/child.md', scope: 'full' }]));
+  f.start();
+  assert.match(parent.finish(), /root-first\nroot-last[\s\S]*principles marker/);
+  f.hook('SubagentStart', { agent_id: child, agent_type: 'code-reviewer' });
+  const inherited = /root-first\nroot-last[\s\S]*principles marker[\s\S]*child-first\nchild-last/;
+  assert.match(reader.finish(), inherited);
+  f.hook('PreCompact', { trigger: 'auto' }, child);
+  reader.blocked();
+  f.hook('PostCompact', { trigger: 'auto' }, child);
+  f.hook('SessionStart', { source: 'compact' }, child);
+  parent.allowed();
+  assert.match(reader.finish(), inherited);
+  f.hook('PreCompact', { trigger: 'manual' });
+  parent.blocked();
+  f.hook('PostCompact', { trigger: 'manual' });
+  f.start('compact');
+  assert.match(parent.finish(), /root-first\nroot-last[\s\S]*principles marker/);
+});
+
+test('REQ-HCD-022 REQ-HCD-023 REQ-HCD-024 read-only recovery rejects stale input and closes the gate on a failed restart', (t) => {
+  const f = fixture(t);
+  const shell = readOnlyShell(f);
+  f.start();
+  const first = shell.page();
+  assert.ok(first.token);
+  assert.equal(f.pre(cli + ' ' + first.token).permissionDecision, undefined);
+  f.write('AGENTS.md', 'replacement-first\nreplacement-last\n');
+  const race = shell.run(first.token);
+  assert.notEqual(race.status, 0, 'accepted a token after the source changed between the hook and the shell');
+  expectRecovery(race.stderr + race.stdout, /source|reading|input|receipt|token/i, /stale|changed|missing|match|invalid|unavailable|expired|current/i);
+  shell.blocked();
+  shell.reject(first.token);
+  assert.match(shell.finish(), /replacement-first\nreplacement-last/);
+  const required = { id: 'missing', kind: 'file', path: 'docs/absent.md', scope: 'full' };
+  f.write(local + 'reading.json', list([required]));
+  expectRecovery(f.start('compact').additionalContext, /item 1/i, /missing|unavailable|unsafe/i);
+  shell.blocked();
+  f.write(required.path, 'restored\n');
+  assert.match(shell.finish(), /replacement-last[\s\S]*restored/);
+});
 
 function expectRecovery(message: string, step: RegExp, cause: RegExp) {
   assert.match(message, step);

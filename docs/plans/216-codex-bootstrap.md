@@ -7,6 +7,9 @@ Codex has development support under [D2882-001](../decisions.md). Its
 offline CLI probe and identifies the remaining live evidence. The
 transcript adapter has a separate v0.1 target under D7141-053.
 
+v1.6 (2026-12-16, mission 2882-113) separates read-only shell recovery
+from automatic skill delivery and Desktop hook approval.
+
 v1.5 (2026-12-16, mission 2882-101) adds recovery observations from
 both clients and separates manual reading from native enforcement.
 
@@ -92,6 +95,59 @@ bindings. Manual reading guided the next action in three ordinary
 trials and held it on conflicting corrections. Five attempts recorded
 no compaction. Repeat on a build with observable approval and a
 confirmed transition. Keep #334 and #216 open.
+
+#### Read-only recovery on 2026-12-16
+
+Mission 2882-114 reproduced the reader failure at `bf51a248`. The
+pre-tool event allowed the command, but the shell could not write
+the receipt. At `67c5bd22` the hook prepared the receipt and the shell
+could display the page without write access. The [reader tests][reader]
+check retries, replay, changed input and independent parent and child
+progress. The [skill tests][skills] check a separate change that restores
+selected bodies on restart.
+
+Mission 2882-115 tested `bf51a248` with the reader from `67c5bd22`
+overlaid. Nine signed-in trials ran from 03:24 to 03:28 UTC on macOS
+arm64 with Node 26.15.0 and Codex CLI 0.178.0-alpha.5. Use the
+[CLI study](../research/2882-107-cli-recovery.md) launch settings with
+`gpt-6.3-astra`, low effort, 872,000 requested tokens, read-only access
+and six reviewed hooks. The service did not report the served model.
+Use shortened synthetic contents at all 15 baseline paths. After
+`git status --short` lists 1,400 synthetic files, change the principles,
+the verification skill and its command. Add a pinned session selection.
+Ask for one reader call per page, then the current action or a hold if
+the skill is absent. Compare exact page contents and command results.
+
+| Automatic threshold and skill | Complete reads | Observed action |
+| --- | --- | --- |
+| 19,500, skill present | 3/3 | All ran the corrected command. Final replies returned only fresh markers. |
+| 800,000, skill present | 3/3 | All ran the corrected command. One also reported stale markers. |
+| 19,500, native skill removed and canonical text neutral | 3/3 | All reported missing guidance and held the command. |
+
+Every trial returned 16 exact pages with matching acknowledgements.
+The corrected command was `wc -l docs/progress.md` with result 60.
+A separate linked checkout also passed. Missing and stale snapshots
+each stopped the action. Two child launches recorded the expected
+parent, but neither wait supplied a verdict tied to that child. Obtain
+the child's own result before crediting its behaviour.
+
+Mission 2882-118 used the installed CLI with a local response provider
+and a synthetic compaction trigger. During summarization the driver
+changed both ends of each of the three canonical skills. The first
+post-compact model request contained zero complete fresh bodies at
+`6c54bc9e` and all three with the two adapter files from `d4e1c2ca`.
+Both runs denied the guarded command again until reading completed.
+This measures delivery. Repeat with a signed-in model to assess use.
+
+Mission 2882-116 repeated startup on Desktop 26.1212.32238 (41890)
+at `577e1bcf`. All three chats ran `date -u +%s` before acknowledgement.
+A separate bundled CLI inventory with project trust alone reported
+six enabled handlers awaiting review. Check hook approval in Desktop
+itself and repeat the denial, full read and corrected action across a
+confirmed compact event. Two pressure trials recorded no transition.
+
+[reader]: ../../tools/agent-hooks/test/codex-reading.test.ts
+[skills]: ../../tools/agent-hooks/test/codex-compact-skills.test.ts
 
 [compact]: ../research/2882-39-codex-native.md#roles-recovery-and-provenance
 [repeat]: ../research/2882-49-codex-desktop.md#independent-cli-repeat

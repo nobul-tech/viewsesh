@@ -170,7 +170,8 @@ function source(root: string, entry: Item) {
   requireReading(entry.sha256 === undefined || bytes === entry.sha256, 'stale source pin');
   const text = select(decode(raw), entry.scope);
   requireReading(text.length > 0, 'empty reading selection');
-  return { kind: entry.kind, text, bytes };
+  const skill = entry.kind === 'file' && entry.scope === 'full' && /^agents\/skills\/[\w.-]+\/SKILL\.md$/.test(entry.path);
+  return { kind: entry.kind, text, bytes, skill };
 }
 
 function checked<T>(label: string, index: number, fn: () => T): T {

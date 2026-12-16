@@ -78,11 +78,16 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     specified [PR title checks](../rfcs/0016-change-delivery-lifecycle.md#title-checks)
     for creation and edits. The proposal keeps CI responsible for
     checking the stored title on every edit.
-  - Fixed the test-first hook's handling of template literals
+  - [#349](https://github.com/nobul-tech/viewsesh/pull/349) (`577e1bcf`)
+    fixed the test-first hook's handling of template literals
     ([#265](https://github.com/nobul-tech/viewsesh/issues/265) and
     [#294](https://github.com/nobul-tech/viewsesh/issues/294)). It finds
     requirement tests after interpolation and ignores test calls written
     as text inside a template.
+  - Moved receipt preparation into the Codex pre-tool hook and restored
+    selected skill bodies on compact restart. Before the skill change,
+    three forced [CLI trials](plans/216-codex-bootstrap.md#read-only-recovery-on-2026-12-16)
+    with shortened inputs and explicit reads took the corrected action.
 - **Next:**
   - [#348](https://github.com/nobul-tech/viewsesh/issues/348) tracks
     the separate trace scanner. A regular expression at the start of a
@@ -105,8 +110,8 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     covers removing temporary exclusions or attributing writes.
   - [#334](https://github.com/nobul-tech/viewsesh/issues/334) tracks
     preservation of decisions, open questions and mission state through
-    compaction in every supported harness. The initial live trials left
-    CLI skill recovery and automatic Desktop enforcement unproved.
+    compaction in every supported harness. Verify full-size recovery,
+    child actions and Desktop enforcement independently.
   - [#174](https://github.com/nobul-tech/viewsesh/issues/174) tracks the
     v0.0 source, quotation, research index and offline link checks.
     [#225](https://github.com/nobul-tech/viewsesh/issues/225) tracks the

@@ -20,7 +20,7 @@
       "requirements": ["REQ-HCD-004", "REQ-HCD-005", "REQ-HCD-006", "REQ-HCD-007", "REQ-HCD-008", "REQ-HCD-009"],
       "status": "failing",
       "tests": ["tools/harness-eval/test/codex-probe.test.ts", "tools/harness-eval/test/codex-receipts.test.ts", "tools/agent-hooks/test/attest-codex.test.ts"],
-      "note": "At 700c128c the CLI applied a fresh correction in three forced restarts but could not save reading progress in a read-only shell. Desktop ran an early command before acknowledgement. Recovery and full tool coverage stay open under #334 and #216. Manual trailers are verified independently."
+      "note": "With the reader from 67c5bd22 the CLI completed a shortened reading list after compaction in a read-only shell. Desktop still needs a verified restart and guarded tool effect under #334 and #216. Manual trailers are verified independently."
     },
     {
       "id": "F-HCD-010",
@@ -53,15 +53,16 @@
     {
       "id": "F-HCD-020",
       "title": "Codex reading baseline, scoped local recovery and acknowledgement before tool use",
-      "requirements": ["REQ-HCD-020", "REQ-HCD-021", "REQ-HCD-022", "REQ-HCD-023", "REQ-HCD-024"],
+      "requirements": ["REQ-HCD-020", "REQ-HCD-021", "REQ-HCD-022", "REQ-HCD-023", "REQ-HCD-024", "REQ-HCD-025", "REQ-HCD-026"],
       "status": "passing",
       "tests": [
+        "tools/agent-hooks/test/codex-compact-skills.test.ts",
         "tools/agent-hooks/test/codex-reading.test.ts",
         "tools/agent-sync/test/codex-reading.test.ts",
         "tools/agent-sync/test/codex-native.test.ts",
         "tools/harness-eval/test/codex-reading.test.ts"
       ],
-      "note": "Local adapter and generator examples only. Model behaviour and installed CLI and Desktop qualification remain open under #334 and #216."
+      "note": "Local generator and adapter examples cover read-only acknowledgement, fresh selected skill bodies and overflow. Installed behaviour has separate evidence under #334 and #216."
     },
     {
       "id": "F-HEN-012",
