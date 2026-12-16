@@ -8,6 +8,9 @@
 
 Versions:
 
+- v1.7 (2026-12-16, mission 2882-111-pr-title-contract) identifies
+  the shared title contract for future Codex hook trials (D2882-044).
+
 - v1.6 (2026-12-16, mission 2882-101-windows-and-delivery) aligns the
   delegation guidance with D2882-033. Requirement IDs stay unchanged.
 
@@ -312,6 +315,11 @@ trust and [approval of each hook][hooks] separately. Record the active
 checkout, declaration, handler and receipt. Verify a positive effect and
 repeat with the binding removed. In a linked checkout inspect both the
 main declaration and the working tree's handler before approval.
+
+For the planned PR hook, use
+[RFC-0016's title checks](0016-change-delivery-lifecycle.md#title-checks)
+as the expected outcomes. Keep CLI and Desktop coverage open until
+each surface demonstrates the allow and deny cases (#314).
 
 #### `subagents`
 

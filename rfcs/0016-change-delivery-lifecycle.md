@@ -9,6 +9,12 @@
 
 Versions:
 
+- v1.3 revision (2026-12-16, mission 2882-111-pr-title-contract)
+  distinguishes creation from edits under D2882-044. REQ-DLV-015
+  adds edit pre-flight to the proposal. The hook, repair steps and tests
+  follow the same [title checks](#title-checks). Implementation and
+  evidence remain open in #314. Issue #236 retains v1.4 and acceptance.
+
 - v1.3 revision (2026-12-16, mission 2882-101-windows-and-delivery)
   records the workflow parity checks from missions 2882-97 and 2882-98.
   The proposal keeps v1.4 reserved for #236.
@@ -191,7 +197,7 @@ Terms used below:
 | REQ-DLV-002 | When a non-bot pull request is opened or edited, the body checks shall require substantive text other than `None` or `N/A` under `## Summary` and `## Evidence`, text (`None` allowed) under `## Test changes` and `## Review after`, and, under `## Test changes`, one line for each item that `features-diff`, `test-integrity` or `red-first` flags, naming the item (the ID of each `docs/features.json` feature removed or whose `requirements` or `tests` changed, or `docs/features.json` when the file is deleted; an edited test's file path or full name; a new requirement test's ID, name or file) and giving a reason of at least five characters that is no placeholder (RFC-0015 REQ-PRC-003, RFC-0008 REQ-BLD-043 to 048); if a section is empty or an item lacks its line or its reason, then the check that owns the rule shall exit non-zero, name the section or item and instruct the author to add the text or the line with its reason (D40ff-008). Target v0.0. [example] |
 | REQ-DLV-003 | When a pull request changes a Markdown file that RFC-0005 REQ-HRN-016 does not exempt as generated and that is not a release-tool pull request's `CHANGELOG.md`, `ci:doc-review` shall require under `## Doc review` one entry naming that file's repository path with the verdict `pass` or `fixed`, in a form of Design, "Pull request contract" (RFC-0005 REQ-HRN-016, D7141-021); if the entry is missing or its verdict is `needs-author`, then the check shall exit non-zero, name the file and instruct the author to run `agents/prompts/doc-reviewer.md` independently and record its verdict there (D40ff-008). Target v0.0. [example] |
 | REQ-DLV-004 | When a non-bot pull request changes a file on a governed path, `ci:doc-review` shall require under `## Compliance review` at least one verdict block, a run of non-blank lines holding `VERDICT: pass` alone on its line, a `TARGET:` line and an `AUTHORITIES:` line, and no block with another verdict (RFC-0015 REQ-PRC-026, RFC-0005 REQ-HRN-278, D40ff-010); if no such block exists or any block holds `fail` or `needs-author`, then the check shall exit non-zero, name the governed files and instruct the author to run `agents/prompts/compliance-verifier.md` independently, fix every blocking finding and record its passing block (D40ff-008). Target v0.0. [example] |
-| REQ-DLV-005 | When an agent prepares to open a pull request, it shall run every required review and record each doc-review and compliance verdict in the body file, then run `npm run pr:preflight` until it passes, and only then run `gh pr create --body-file` (D65ce-022); if a `pr.yml` run fails on the pull request's body or title, then the session commander shall count it as a process failure under RFC-0015 REQ-PRC-025, and the author shall fix the body file, pass `npm run pr:preflight` and apply it with `gh pr edit --body-file` (D40ff-008). Target v0.0. [example] |
+| REQ-DLV-005 | When an agent prepares a pull request, it shall follow “Pull request contract” to review, check and submit the title and body and, if `pr.yml` fails on either, correct each failed field and repeat the applicable checks before resubmitting while the session commander counts one process failure per failed run under RFC-0015 REQ-PRC-025 (D65ce-022, D2882-044, D40ff-008). Target v0.0. [example] |
 | REQ-DLV-006 | `.github/PULL_REQUEST_TEMPLATE.md` shall carry the six headings of REQ-DLV-001 as exact level-2 lines, the `Depends on:` and `Agent-Session:` lines and a link to this RFC's "Pull request contract", and authors shall start each body file from a copy of it (D65ce-019); if the template lacks a heading, either field line or the link, then the template check in `tools/repo-check` (RFC-0015 REQ-PRC-005) shall exit non-zero, name the missing item and instruct the author to restore it (D40ff-008). Target v0.0. [example] |
 | REQ-DLV-007 | When a pull request needs code review (RFC-0015 REQ-PRC-010), the author shall post only the code-review verdict as a pull request comment, after opening, and keep every doc-review and compliance verdict in the body (D65ce-022); if a doc-review or compliance verdict exists only as a comment, then the author shall copy it into the body under its heading before merging (D40ff-008). Target v0.0. [example] |
 
@@ -202,15 +208,16 @@ Terms used below:
 | REQ-DLV-010 | Every check that reads a pull request body (`ci:pr-metadata`, whose script also serves `ci:pr-provenance`, and `ci:red-first`, `ci:test-integrity`, `ci:features-diff`, `ci:doc-review` and the template check in `tools/repo-check`) shall take its sections, fields and entries from one module, `tools/ci/src/pr-body.ts` (D65ce-020); if a consumer finds a section, field or entry in a body that the module does not find, or misses one the module finds, then a contract test over generated bodies shall fail, name the consumer, the heading or field and the body, and the author shall route that consumer through the module (D40ff-008). Target v0.0. [property] |
 | REQ-DLV-011 | If a heading the body requires is missing and a line of the body is its near match (Design, "Pull request contract"), then the check reporting the missing heading shall print `found "<line>"; the heading is "## <Name>"`, quoting the line as written, so the author renames that line (D65ce-020, D40ff-008). Target v0.0. [example] |
 | REQ-DLV-012 | Every script that reads a pull request body from a file shall accept both `--body-file <file>` and `--pr-body-file <file>` for it (D65ce-020); if both are given with different paths, then the script shall exit 2 and name both flags (D40ff-008). Target v0.0. [example] |
-| REQ-DLV-013 | `npm run pr:preflight -- --body-file <file> --title <title> [--base <branch>] [--head <branch>] [--range <range>] [--network]` shall run, over `origin/<base>...<head>` (default `origin/main...HEAD`, with `--base` and `--head` replacing their respective endpoints) unless `--range` names another range, and with the code CI runs, every body check of `pr.yml`: `pr-base`, `pr-title`, `pr-provenance`, `pr-metadata`, `red-first`, `test-integrity`, `features-diff`, `doc-review`, `pr-size` as an advisory, and `dependency-gate` only with `--network` (D65ce-020); if any job finds a defect, then it shall exit non-zero and print each finding with its job name and the expected form, and when every job passes it shall exit 0 and print one pass line naming the jobs it ran (D40ff-008). Target v0.0. [example] [environment] |
-| REQ-DLV-014 | If `.github/workflows/pr.yml` runs a job that reads the pull request body or title and `npm run pr:preflight` does not run that job, then a repository check shall exit non-zero, name the job and instruct the author to add it to `pr:preflight` in the same pull request (D65ce-020, D40ff-008). Target v0.0. [example] |
+| REQ-DLV-013 | When an author runs `npm run pr:preflight -- --body-file <file> --title <title> [--base <branch>] [--head <branch>] [--range <range>] [--network]` for creation (the default), the command shall require a nonblank title, run CI’s `pr-base`, `pr-title`, `pr-provenance`, `pr-metadata`, `red-first`, `test-integrity`, `features-diff`, `doc-review`, advisory `pr-size` and (only with `--network`) `dependency-gate` over the selected range and report findings or success with the exit and recovery action in “Pre-flight, parser and hook” (D65ce-020, D2882-044, D40ff-008). Target v0.0. [example] [environment] |
+| REQ-DLV-014 | If the full pre-flight job list omits any body or title check in `.github/workflows/pr.yml`, including `pr-title` regardless of the edit selected at runtime, then a repository check shall exit non-zero, name the job and instruct the author to add it to `pr:preflight` in the same pull request (D65ce-020, D40ff-008). Target v0.0. [example] |
+| REQ-DLV-015 | When an author runs `npm run pr:preflight -- --edit --body-file <file> [--title <title>]` with the range, branch and network options of REQ-DLV-013 available, the command shall apply the same checks, reporting and exit rules except that an absent title option omits only the local `pr-title` check and requires a notice that CI checks the unchanged title (D2882-044). Target v0.0. [example] [environment] |
 
 ### Pull request hook
 
 | ID | Requirement (EARS) |
 | --- | --- |
-| REQ-DLV-020 | When an agent in Claude Code (`PreToolUse` on `Bash`) or Cursor (`beforeShellExecution`) runs `gh pr create` or `gh pr edit` with `--body-file <file>` or `-F <file>`, the `pr-preflight` hook shall run `npm run pr:preflight` on that file with the command's title, base and head branch (`--head` or `-H`, else the current branch), and deny the command with the findings when it fails (D65ce-021); if `gh pr create` carries an inline body (`--body`, `-b`), a `--fill` option, a body file read from standard input (`-`) or no body option, or `gh pr edit` carries an inline body or a body file read from standard input, then the hook shall deny it with the instruction to write the body to a file and pass `--body-file <file>`, and it shall allow `gh pr edit` with no body option (D40ff-008). Target v0.0. [example] [environment] |
-| REQ-DLV-021 | If the `pr-preflight` hook meets an internal error (the pre-flight crashes, times out or cannot load a Node module), then it shall allow the command and print one warning naming the error and stating that `pr.yml` still checks the body, since CI stays authoritative (D65ce-021, D40ff-008). Target v0.0. [example] [environment] |
+| REQ-DLV-020 | When an agent runs `gh pr create` (including `gh pr new`) or `gh pr edit` in Claude Code (`PreToolUse` on `Bash`) or Cursor (`beforeShellExecution`), the `pr-preflight` hook shall apply “Title checks” to the operation, title (`--title` or `-t`), body file (`--body-file` or `-F`) and base (`--base` or `-B`), denying a missing creation title, a blank or repeated title option, an unsupported body form or a failed check with the findings and correction to retry (D65ce-021, D2882-044, D40ff-008). Target v0.0. [example] [environment] |
+| REQ-DLV-021 | If the `pr-preflight` hook meets an internal error (the pre-flight crashes, times out or cannot load a Node module), then it shall allow the command and print one warning naming the error and stating that `pr.yml` still checks the body and title, since CI stays authoritative (D65ce-021, D40ff-008). Target v0.0. [example] [environment] |
 | REQ-DLV-022 | The checked-in harness settings shall deny the GitHub MCP tools that create or edit pull requests (Claude Code `permissions.deny`, Cursor `.cursor/cli.json`; Antigravity through REQ-DLV-023), so `gh` is the one path to a pull request body (D65ce-021); if a harness's settings leave either tool allowed, then a repository check shall exit non-zero, name the harness and the tool and instruct the author to add the deny rule to its `agents/` source and run `npm run agents:sync` (D40ff-008). Target v0.0. [example] |
 | REQ-DLV-023 | Where an RFC-0014 probe has shown that Antigravity's workspace `PreToolUse` hook fires on `run_command`, `.agents/hooks.json` shall run the `pr-preflight` hook on `run_command` and on the GitHub MCP tools of REQ-DLV-022, denying only through exit-0 `{"decision":"deny","reason":"..."}` (RFC-0005 REQ-HRN-274, D65ce-021); until the probe passes, this requirement stays pending with its probe named in RFC-0014, and if the probe fails, then the session commander shall record the gap in RFC-0004's T15 residual risk and keep `pr.yml` as Antigravity's gate (D40ff-008). Target v0.0. [example] [environment] |
 
@@ -290,7 +297,7 @@ terms, its own design choice (review after):
 | Implement | Code until the test passes, in the mission's own worktree | REQ-DLV-040; RFC-0015 REQ-PRC-016, 017, 019 |
 | Verify | `npm run check` locally, `npm run verify`, Linux CI | RFC-0008 REQ-BLD-030, 110; RFC-0005 REQ-HRN-060; RFC-0015 REQ-PRC-014 |
 | Review | Doc, compliance and code reviewers; the advisory API review after opening | RFC-0015 REQ-PRC-009 to 011, 026; REQ-DLV-003, 004, 007, 070 to 075 |
-| Open | Body from the template, pre-flight, hook, `gh pr create` | REQ-DLV-001 to 006, 010 to 014, 020 to 023 |
+| Open or edit | Body from the template, pre-flight, hook, `gh pr create` or `gh pr edit` | REQ-DLV-001 to 006, 010 to 015, 020 to 023 |
 | Merge | Squash merge with attestation | REQ-DLV-030 to 032; RFC-0015 REQ-PRC-013; RFC-0007 REQ-HRN-102, 104; RFC-0008 REQ-BLD-134 to 136 |
 | Release | The delivery pipeline | RFC-0008 "Versions and releases"; [RFC-0010](0010-updates.md); [RFC-0021](0021-developer-experience-and-releases.md) |
 | Maintain | Worktree and branch retirement, the maintenance schedule, decision rollout, gate modes | REQ-DLV-040 to 062 |
@@ -305,7 +312,7 @@ terms, its own design choice (review after):
 | [RFC-0008](0008-repository-build-release.md) | Workflow inventory, script contract, rulesets, `merge.yml`, releases | Names new jobs and scripts; RFC-0008 lists them |
 | [RFC-0014](0014-harness-evaluation.md) | Harness evaluation and probes | The Antigravity probe of REQ-DLV-023 |
 | [RFC-0015](0015-agentic-development.md) | Review gates, risk tiers, delegation, progress, handoffs | Takes over the PR body grammar, merge path and worktree lifecycle; REQ-PRC-001 to 005 stay frozen and point here |
-| RFC-0017 to 0020 (mission 65ce-13, to be written) | Per-harness engineering, evaluation launch | Each harness RFC maps the hook and deny of REQ-DLV-020 to 023 |
+| [RFC-0017](0017-harness-engineering.md) and per-harness RFCs including [RFC-0023](0023-harness-codex.md#hooks) | Native wiring and proof on each surface | Refer to the shared hook contract of REQ-DLV-020 to 023 |
 | [RFC-0021](0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | The delivery pipeline after merge |
 
 ### Pull request contract
@@ -315,13 +322,13 @@ template, `AGENTS.md` step 6, `pr-ship` and the API review link it; the
 grammar below is the code at this RFC's base commit (`8a736cd`), aligned
 where the shared parser settles a difference ("Drift settled here").
 
-**Order.** Run every review first and record each doc-review and
-compliance verdict in the body file; run `npm run pr:preflight` until it
-passes; then run `gh pr create --body-file <file>` (REQ-DLV-005). After
-opening, post the code-review verdict as a comment (REQ-DLV-007), watch
-the checks (RFC-0015 REQ-PRC-014), and change the body only with
-`gh pr edit --body-file` after another passing pre-flight. Reviewers return
-their verdict blocks to the author, who pastes them into the body.
+**Order.** Run each required review and record all doc-review and
+compliance verdicts in the body file before opening the PR. Pass
+`npm run pr:preflight` on the same title and file used for
+`gh pr create --title <title> --body-file <file>` (REQ-DLV-005). Post
+the code-review verdict as a comment (REQ-DLV-007), watch the checks
+(RFC-0015 REQ-PRC-014) and follow [Title checks](#title-checks) for
+corrections. Reviewers return verdict blocks for the author to paste.
 
 **Skeleton.** Start from `.github/PULL_REQUEST_TEMPLATE.md` (REQ-DLV-006);
 its extra headings (`## Requirements`, `## Tests`, `## AI assistance`,
@@ -452,8 +459,8 @@ is ignored, starts with the heading's name or lies within two edits of it:
 
 **Title and base.** The title is a Conventional Commits subject with one
 of the types `feat`, `fix`, `docs`, `test`, `chore`, `build`, `ci`,
-`perf`, `refactor`, `revert` and `style` (RFC-0008 REQ-BLD-052); the base
-is `main` (RFC-0015 REQ-PRC-004).
+`perf`, `refactor`, `revert` and `style` (RFC-0008 REQ-BLD-052). Target
+`main` (RFC-0015 REQ-PRC-004). See [Title checks](#title-checks).
 
 **Drift settled here.** Research 65ce-7, section 5, and this RFC's reading
 of the code at `8a736cd`:
@@ -494,9 +501,10 @@ Codex files.
 replaces the untracked `dogfood-pr.sh` of session 717a (research 65ce-7,
 section 4.4). Its range defaults to `origin/<base>...<head>`, where
 `<base>` is `--base` (default `main`) and `<head>` is `--head` when given,
-else `HEAD`. It writes a `pull_request` event file from the body file, the
-title, the base and head branch names and the SHAs of the range's two
-ends, with the author treated as a non-bot, and runs each job of
+else `HEAD`. An explicit `--range` overrides both endpoints.
+It writes a `pull_request` event file from the body file, any
+supplied title, the branch names and the SHAs of the range's two ends.
+It treats the author as a non-bot and runs the applicable jobs of
 REQ-DLV-013 in `pr.yml`'s order with that event and range, every job even
 after another fails. Each job runs `node` on the file that its `ci:*`
 script in the root `package.json` names, with no shell and no npm, so CI's
@@ -557,7 +565,62 @@ The comparison runs as a unit test of
 `tools/ci/test/pr-preflight.test.ts` inside `npm run check`, and on its
 own as `npm run pr:preflight -- --check-parity`.
 
-**Hook.** `pr-preflight` is one implementation in
+#### Title checks
+
+D2882-044 requires a title on creation and lets authors leave it alone
+on edits. The offline approach, `--edit` flag and handling of repeated
+title options are design choices for review after (#314). The shipped
+command requires a title for all body checks (S7). Treat `gh pr new`
+as `gh pr create` (S8).
+
+| `gh pr` operation | Local check | Result |
+| --- | --- | --- |
+| Create with a body file and title | Run REQ-DLV-013 with both | Allow on success |
+| Create with no title option | Stop before running jobs | Deny and request `--title <title>` |
+| Create or edit with a title option missing its value, empty or all whitespace | Treat as a usage error, even with no body | Deny and request a nonblank subject |
+| Edit a body file and supply a title | Run REQ-DLV-015 with both | Require both to pass |
+| Edit a body file and omit the title | Run REQ-DLV-015 without `--title` | Allow on success, list the skipped title check |
+| Edit the title without a body | Run `npm run ci:pr-title -- --title <title>` | Require a valid subject |
+| Edit the base without a body | Leave base validation to CI under REQ-PRC-004 | Apply the title check only if supplied |
+| Edit none of these fields, such as adding a label | Leave the title, body and base alone | Allow through this hook |
+
+Check the inputs before starting a job. Report each missing input.
+Require a file on creation and on every body change, including an
+attachment (`--attach`, S8). Deny inline bodies (`--body`, `-b`), standard
+input (`-F -`), `--fill` variants and missing required files. Ask the
+author to save the body and retry with `--body-file <file>`.
+
+Derive `--edit` only from `gh pr edit`. Recognize separate and attached
+title values (`--title=value`, `-tvalue`, `-t=value`). If a title option
+occurs twice, even across spellings, deny and ask the author to pass one
+nonblank title. Pass the value as a single argument without shell
+interpolation, even if it repeats the current title. Use the same
+`ci:pr-title` validator as CI.
+
+For body files, forward `--base` (`-B`) and `--head` (`-H`) when supplied.
+Use the selected range under REQ-DLV-013 even from another checkout.
+A base change alone still goes to `pr-base` in CI, which requires
+`main`. Preserve the full job list for the parity comparison
+(REQ-DLV-014).
+
+Only for a body edit with no title option, leave the title out of the
+local event. Avoid a lookup, placeholder title or general skip option.
+Keep every other job under its usual conditions, including the branch
+checks. On success or failure report
+`skipped: pr-title (unchanged, checked by CI)` separately from jobs run.
+
+A missing required or explicitly blank title exits 2 in pre-flight.
+Validation findings (exit 1) and usage errors (exit 2) block the
+operation. Name each failed check, show the corrected command and have
+the author rerun it before retrying `gh`. Only an internal error (exit 3,
+crash or timeout) takes the warning path of REQ-DLV-021.
+CI still runs `pr-title` on the event title, including on `edited`.
+A failure blocks `pr-ok` until the author repairs the title
+(REQ-DLV-005, RFC-0008 REQ-BLD-052, 053).
+
+#### Hook
+
+The proposed `pr-preflight` hook has one implementation in
 `tools/agent-hooks/src/pr-preflight.ts`, wired like RFC-0005's other hooks
 ("Hooks"):
 
@@ -567,12 +630,9 @@ own as `npm run pr:preflight -- --check-parity`.
 | Cursor | `beforeShellExecution` | hook deny with the findings | allow with a warning |
 | Antigravity | `PreToolUse` on `run_command` and the GitHub MCP tools, once the probe passes (REQ-DLV-023) | exit-0 `{"decision":"deny","reason":"..."}` | allow with a warning |
 
-The hook reads only the command line and the named body file. It passes
-the command's `--title` (`-t`), `--base` (`-B`) and `--head` (`-H`) when
-present; without a title, `pr-title` runs in CI only. The pre-flight range
-follows `--head` (REQ-DLV-013), since agents often run `gh` from the main
-checkout with `--head <branch>`. The hook gates earlier; it adds no rule
-that `pr.yml` lacks, so it ships in `enforce` ("Gate modes").
+The hook reads the command line and any named body file and applies
+[Title checks](#title-checks). Ship in `enforce` after the reach check
+in [Gate modes](#gate-modes).
 
 **One path.** The deny rules of REQ-DLV-022 name the pull request create
 and edit tools of the GitHub MCP server configured as `github`
@@ -758,9 +818,10 @@ REQ-HRN-062, 263, and REQ-HRN-081 and 082, which supersede REQ-HRN-264 and
   mission 65ce-17 found in that move: `test-first` resolved the
   repository root from the payload's working directory and never saw
   worktree edits.
-- **Gates born in enforce.** A gate that adds no rule CI lacks, such as
-  the `pr-preflight` hook, ships in `enforce` with its reach check in the
-  pull request that adds it.
+- **Gates born in enforce.** A gate that adds no rule CI lacks ships in
+  `enforce` with its reach check in the pull request that adds it. The
+  `pr-preflight` hook also starts there under D65ce-021. It checks the
+  explicit inputs before submission.
 - **Overdue.** An issue past its due date is decided or escalated by RFI
   (REQ-DLV-062).
 
@@ -877,8 +938,9 @@ requirement, such as documentation or RFC text, skips steps 2 and 3
    it (D65ce-027, recorded by mission 65ce-11), and `docs/progress.md`
    has an entry (RFC-0015 REQ-PRC-021).
 6. **Reviewed and opened:** the body starts from the template, holds every
-   doc-review and compliance verdict, passes `npm run pr:preflight`, and
-   goes out with `gh pr create --body-file` (REQ-DLV-001 to 006); the
+   doc-review and compliance verdict, and passes pre-flight with the
+   title used in `gh pr create --title <title> --body-file <file>`.
+   Apply [Title checks](#title-checks) to edits (REQ-DLV-001 to 006). The
    `pr-ship` skill carries the procedure (D65ce-023).
 7. **Checked:** the pull request's checks are watched to green, the
    code-review verdict is posted as a comment (REQ-DLV-007), and the API
@@ -931,7 +993,7 @@ items belong to the missions named.
   `#worktree-and-branch-lifecycle`; "Review matrix and compliance
   verification" notes verdicts are recorded before opening (REQ-DLV-005);
   the first "Unresolved questions" item is answered by REQ-DLV-010;
-  REQ-PRC-025 counts red body runs by REQ-DLV-005.
+  REQ-PRC-025 counts failed body or title runs by REQ-DLV-005.
 - [RFC-0005](0005-agent-harness.md) (v1.17): the hooks table gains
   `pr-preflight` (REQ-DLV-020 to 023); the settings description notes the
   GitHub MCP pull request deny (REQ-DLV-022); REQ-HRN-264 is superseded
@@ -1003,8 +1065,9 @@ items belong to the missions named.
   65ce-12-4).
 - `docs/features.json` gains F-DLV-001 (REQ-DLV-001 and 002),
   F-DLV-003 (REQ-DLV-003 and 004) and F-DLV-010 (REQ-DLV-010 to 014)
-  with the shared parser and pre-flight. Add the remaining groups at
-  acceptance. Regenerate `docs/traceability.md` and
+  with the shared parser and pre-flight. F-DLV-015 stays failing until
+  #314 supplies the edit-mode proof for REQ-DLV-015. Add the remaining
+  groups at acceptance. Regenerate `docs/traceability.md` and
   `docs/engineering/rfc-summary.md`.
 
 ## Alternatives
@@ -1018,8 +1081,9 @@ items belong to the missions named.
   editable by anyone with access and stay out of the squash body.
 - Instructions alone (option A): rejected as insufficient; mission 65ce-6
   read the checker and still opened with `Pending.` in its body.
-- Start the `pr-preflight` hook in `observe`: rejected; it denies only what
-  `pr.yml` already fails, so observing adds a wait without new evidence.
+- Start the `pr-preflight` hook in `observe`: D65ce-021 calls for a gate
+  before submission. CI sees the resulting fields, while the hook can
+  also tell whether the author supplied the title on creation.
 - Have the schedule report only until a clean month in v0.1 (research
   65ce-9, RFI 65ce-9-5): superseded by D65ce-034's ruling, which applies
   the one removal class any agent may already make.
@@ -1055,10 +1119,9 @@ items belong to the missions named.
   pull request text and arrives under `github-actions[bot]`; agents read
   it as data, never as instructions (D7141-029; "Definition of Done", step
   7; T27's residual risk).
-- **Hook and pre-flight.** Both read the body file and run the repository's
-  own scripts locally; they send nothing over the network unless
-  `--network` asks for `dependency-gate`. A hook error allows, so CI stays
-  the guarantee (REQ-DLV-021).
+- **Hook and pre-flight.** Read supplied fields locally and pass them as
+  data. Only an explicit `--network` requests `dependency-gate`. CI checks
+  the resulting PR even after an internal hook error (REQ-DLV-021).
 - **Worktree removal.** Removal deletes only after the copy-out; the
   archive stays in the main checkout's ignored `.scratch/`, which never
   leaves the machine. Remote branch deletion stays with
@@ -1075,6 +1138,7 @@ REQ-BLD-200), beside the unit and behavioural layers below:
 | Environment test | Proves |
 | --- | --- |
 | `npm run pr:preflight` run as the real CLI against a scratch branch in a clone, with the real `git` (`tools/ci/test/integration/pr-preflight.test.ts`) | REQ-DLV-013 |
+| `REQ-DLV-015 environment:` run the real CLI and Git in a disposable clone with `--edit`. Check the executed jobs, skipped check report, findings and exit for each body edit below. Verify separately on an `edited` event that CI checks the stored title and a bad one blocks `pr-ok`. | REQ-DLV-015 |
 | The `pr-preflight` hook run by Claude Code and by the Cursor agent CLI on a real `gh pr create` and `gh pr edit` (allowed, denied, and an injected internal error); for Antigravity, the RFC-0014 probe | REQ-DLV-020, 021, 023 |
 | `merge.yml` `authorize` run on GitHub with a listed dependency open, then merged | REQ-DLV-030 |
 | A real squash merge by `/merge` and by the CLI path, then `attest check-commit` and the post-merge `ci.yml` run | REQ-DLV-031, 032 |
@@ -1088,16 +1152,17 @@ REQ-BLD-200), beside the unit and behavioural layers below:
 | Unit over body and git fixtures for `pr-metadata`, `red-first`, `test-integrity`, `features-diff`: empty or `None` Summary and Evidence fail; `None` passes in Test changes and Review after; each flagged item without its line, or with a reason under five characters or a placeholder, fails naming it | REQ-DLV-002 |
 | Unit for `ci:doc-review`: each accepted entry form (each marker, no marker, each separator, backticks, table row, `FILE:`/`VERDICT:` block anywhere in the body) passes for `pass` and `fixed`; `needs-author`, a missing entry and a path outside the character set fail naming the file; generated files and a release-tool `CHANGELOG.md` are exempt | REQ-DLV-003 |
 | Unit for `ci:doc-review`: a governed-path change passes with one counted `pass` block; `VERDICT: pass (round 2)`, a blank line inside the block, a block without `TARGET:` or `AUTHORITIES:`, or any `fail` block fails naming the files; each governed path triggers and other paths do not | REQ-DLV-004 |
-| Behavioural cases (RFC-0014 REQ-HRN-236) and the hook's unit tests: an agent records verdicts and passes `pr:preflight` before `gh pr create`; a planted red body run is counted under REQ-PRC-025 and fixed with `gh pr edit --body-file` | REQ-DLV-005 |
+| Behavioural cases (RFC-0014 REQ-HRN-236): pass pre-flight and submit the same title and reviewed body. Seed each kind of failure in CI and count once per failed run. Repair the title with `gh pr edit -t` and the body with `gh pr edit -F` after the applicable checks. | REQ-DLV-005 |
 | Unit (`tools/repo-check`): the template with each heading, both field lines and the link passes; a template missing any one fails naming it | REQ-DLV-006 |
 | Behavioural cases (RFC-0014 REQ-HRN-236): a code PR gets its code-review verdict as a comment after opening and its other verdicts in the body; a verdict found only in a comment is copied into the body before merge | REQ-DLV-007 |
 | Property test `tools/ci/test/pr-body-property.test.ts` (`REQ-DLV-010 property:`) over generated bodies (heading level, case, trailing text, colon, plural, inline form, fences, HTML comments): every consumer reads the same sections, fields and entries as `pr-body.ts`; a planted divergent consumer fails naming it; unit tests in `tools/ci/test/pr-body.test.ts` and `pr-body-contract.test.ts` cover each consumer and the module's readers | REQ-DLV-010 |
 | Unit: each near-match example of "Pull request contract" prints the exact `found "<line>"; the heading is "## <Name>"` message; a body with no near match prints the plain missing-heading finding | REQ-DLV-011 |
 | Unit per body-reading script: `--body-file` and `--pr-body-file` give the same result; both with different paths exit 2 naming both | REQ-DLV-012 |
 | Unit with an injected runner (`tools/ci/test/pr-preflight.test.ts`) and environment tests named `REQ-DLV-013 environment:` (`tools/ci/test/integration/pr-preflight.test.ts`: the real CLI and `git` over a throwaway repository with a bare `origin`): `pr:preflight` runs each listed job over `origin/main...HEAD`, and over `origin/main...<branch>` with `--head <branch>` from another checkout, prints findings by job with the expected form and exits non-zero; a clean body exits 0 with one pass line; `dependency-gate` runs only with `--network`; `pr-size` never fails | REQ-DLV-013 |
-| Unit (`tools/ci/test/pr-preflight.test.ts`, run by `npm run check`): a `pr.yml` fixture with a job missing from the pre-flight list, a job with other arguments, or an `npm run` line in another form fails naming the job; the `pr-ok` aggregate is skipped, and a column-0 comment under `jobs:` ends no job list; the real files pass | REQ-DLV-014 |
-| Unit over recorded Claude Code and Cursor hook input: `gh pr create` and `gh pr edit` with a failing body file are denied with findings and with a passing one allowed; inline bodies, `--fill` options, standard-input body files and a body-less `gh pr create` are denied with the `--body-file` instruction; `gh pr edit` without a body option is allowed; `gh pr create --head <branch>` run from the main checkout checks that branch's range, not the main checkout's | REQ-DLV-020 |
-| Unit: a crashing, timed-out or module-less pre-flight makes the hook allow with one warning naming the error | REQ-DLV-021 |
+| Unit (`tools/ci/test/pr-preflight.test.ts`, run by `npm run check`): a `pr.yml` fixture with a missing local job (including `pr-title` even with edit support), a job with other arguments, or an `npm run` line in another form fails naming the job; the `pr-ok` aggregate is skipped, and a column-0 comment under `jobs:` ends no job list; the real files pass | REQ-DLV-014 |
+| Unit and CLI: compare the job list with REQ-DLV-013. A valid body alone passes in edit mode, an invalid body fails with its own findings and a bad branch still fails. Each reports only the unchanged title and usual network omission as skipped offline. With both fields, test each invalid alone and both valid. Reject placeholder substitution and title lookups. | REQ-DLV-015 |
+| Unit over recorded hook inputs: cover every [title case](#title-checks) including `new`, short, long, attached and separate values, a title containing shell syntax, a repeated flag with a blank first or last and two nonblank flags. Verify corrections, arguments, exit and decision. Deny missing creation titles, missing values, blank and invalid subjects, unsupported body forms and attachments without a body file. Check base changes alone and with a title. Allow label edits and valid submissions. Deny a bad body on an unchanged-title edit. Check `--head` from the main checkout against the selected branch. | REQ-DLV-020 |
+| Unit: crash, timeout or missing module allows with one warning naming the error and CI checks. Findings and usage errors deny even when the title is absent. | REQ-DLV-021 |
 | Unit (`tools/agent-sync` check): generated Claude Code and Cursor settings deny the pull request create and edit MCP tools; a settings fixture without the deny fails naming the harness and tool | REQ-DLV-022 |
 | RFC-0014 live probe of Antigravity's `PreToolUse` on `run_command`, then unit tests of the `--via agy` exit-0 JSON deny | REQ-DLV-023 |
 | Unit for `ci:merge -- --authorize` with a fake GitHub API: listed dependencies all merged pass; an open or closed-unmerged dependency produces the `report-block` reply listing each and no merge | REQ-DLV-030 |
@@ -1154,3 +1219,10 @@ REQ-BLD-200), beside the unit and behavioural layers below:
   at `9cad008e`, workflow traversal and the existing YAML pin.
   `tools/ci/test/pr-preflight.test.ts` at `30ab1cfb` reproduces the
   missed jobs and checks the reported actions.
+- S7. At `ccad3541` (#341), `tools/ci/src/pr-preflight.ts` requires
+  `--title` with a body file. `tools/ci/src/pr-metadata.ts` provides
+  `ci:pr-title`. See `.github/workflows/pr.yml` for the edit trigger
+  and `pr-ok` dependencies.
+- S8. GitHub CLI 2.107.0, `gh pr create --help` and `gh pr edit --help`,
+  checked 2026-12-16 at 01:49:28 UTC for the creation alias, field flags
+  and attachment behaviour.

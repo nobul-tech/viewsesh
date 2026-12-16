@@ -9,6 +9,9 @@
 
 Versions:
 
+- v1.7 (2026-12-16, mission 2882-111-pr-title-contract) links
+  the repair for a failed title or body check to RFC-0016 (D2882-044).
+
 - v1.6 (2026-12-15, mission 2882, review after)
   extends governance checks to native Codex files
   under REQ-PRC-120 (D2882-024). Earlier rows retain their IDs.
@@ -604,7 +607,9 @@ from behavioural PRs remains reference guidance in
   RFC-0014 REQ-HRN-247). A `pr.yml` run that fails on the PR body or
   title counts as one occurrence of a process mistake under REQ-PRC-025
   ([RFC-0016](0016-change-delivery-lifecycle.md#pull-request-contract)
-  REQ-DLV-005).
+  REQ-DLV-005). The author follows the
+  [field-specific checks](0016-change-delivery-lifecycle.md#title-checks)
+  to correct and resubmit the failed fields.
 
 ### Progress entry format check
 
