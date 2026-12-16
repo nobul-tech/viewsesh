@@ -70,6 +70,44 @@ test('REQ-HRN-200 REQ-HCD-010 REQ-HCD-011 match reviewed Codex reviewer and hook
   t.assert.fileSnapshot(read(root, hooks), golden('hooks.golden.json'), { serializers: [String] });
 });
 
+test('REQ-HCD-011 REQ-HCD-020 limits additional context only on events that can emit it', (t) => {
+  const root = fixture(t);
+  const source = 'agents/codex.json';
+  const settings = JSON.parse(read(root, source));
+  // A non-default limit distinguishes propagation from a hard-coded value.
+  write(root, source, JSON.stringify({ ...settings, additionalContextLimit: 8191, timeout: 17 }));
+  sync(root);
+  const generated = read(root, hooks);
+  const events = JSON.parse(generated).hooks;
+  const capable = ['SessionStart', 'SubagentStart', 'PreToolUse', 'PostToolUse'];
+  const compact = ['PreCompact', 'PostCompact'];
+  const unexpected = [];
+  for (const event of [...capable, ...compact]) {
+    assert.equal(events[event]?.length, 1, event);
+    const [binding] = events[event];
+    assert.equal(binding.hooks.length, 1, event);
+    const [handler] = binding.hooks;
+    assert.equal(handler.type, 'command', event);
+    assert.equal(handler.timeout, 17, event);
+    if (capable.includes(event)) {
+      assert.equal(handler.additionalContextLimit, 8191, event);
+    } else {
+      assert.equal(binding.matcher, '*', event);
+      for (const command of [handler.command, handler.commandWindows]) assert.match(command, /tools\/agent-hooks\/src\/codex\.ts/, event);
+      if (Object.hasOwn(handler, 'additionalContextLimit')) unexpected.push(event);
+    }
+  }
+  assert.deepEqual(unexpected, [], 'omit additionalContextLimit on compact events to avoid CLI inventory warnings');
+  for (const event of compact) {
+    const stale = JSON.parse(generated);
+    stale.hooks[event][0].hooks[0].additionalContextLimit = 8191;
+    write(root, hooks, JSON.stringify(stale, null, 2) + '\n');
+    expectDrift(root, hooks);
+    sync(root);
+    assert.equal(read(root, hooks), generated);
+  }
+});
+
 test('REQ-HCD-010 renders only native reviewer roles with the matching prompt, profile and shared skills', (t) => {
   const root = fixture(t);
   for (const role of roles) {
