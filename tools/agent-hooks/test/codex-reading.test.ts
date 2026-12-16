@@ -99,8 +99,104 @@ function fixture(t: TestContext) {
     assert.match(out.stderr + out.stdout, /item|input|reading|receipt|token|scope|source|manifest|selector|session/i);
     assert.equal(pre('git push').permissionDecision, 'deny');
   }
-  return { cwd, env, write, git, hook, pre, start, read, finish, reject };
+  return { cwd, env, write, git, hook, pre, start, read, finish, reject, call };
 }
+
+type ReadingFixture = ReturnType<typeof fixture>;
+
+function expectRecovery(message: string, step: RegExp, cause: RegExp) {
+  assert.match(message, step);
+  assert.match(message, cause);
+  assert.match(message, /\b(?:restore|restart|reopen|repair|refresh|retry|repeat|recover|supply|remove)\b/i);
+  assert.doesNotMatch(message, /private-fixture-value/);
+}
+
+// Lost receipts may be recovered by reconstructing ancestry or refusing
+// the read until the parent reattaches the child. A shorter list is unsafe.
+function recoverDescendant(f: ReadingFixture, id: string, required: RegExp) {
+  assert.equal(f.pre('git push', id).permissionDecision, 'deny');
+  const out = f.call(['read'], id);
+  if (out.status !== 0) {
+    expectRecovery(out.stderr + out.stdout, /parent|ancestor|ancestry|child|session (?:state|receipt)/i, /missing|lost|invalid|absent|unavailable|unknown/i);
+    assert.equal(f.pre('git push', id).permissionDecision, 'deny');
+    return;
+  }
+  const restored = f.finish(id);
+  assert.match(restored, required, 'recovery omitted inherited material');
+  assert.equal(f.pre('git push', id).permissionDecision, undefined);
+}
+
+test('REQ-HCD-023 REQ-HCD-024 compact restart retains ancestry after loss of a child receipt', (t) => {
+  const f = fixture(t);
+  const child = 'child';
+  const grandchild = 'grandchild';
+  const file = (id: string) => ({ id, kind: 'file', path: 'docs/' + id + '.md', scope: 'full' });
+  f.write('docs/parent.md', 'parent material\n');
+  f.write('docs/child.md', 'child material\n');
+  f.write(local + 'reading.json', list([file('parent')]));
+  f.write('.scratch/session-child/reading.json', list([file('child')]));
+  f.start();
+  f.hook('SubagentStart', { agent_id: child, agent_type: 'code-reviewer' });
+  f.hook('SubagentStart', { agent_id: grandchild, agent_type: 'doc-reviewer' }, child);
+  const required = /root-last[\s\S]*parent material[\s\S]*child material/;
+  for (const id of [child, grandchild]) {
+    assert.match(f.finish(id), required);
+    assert.equal(f.pre('git push', id).permissionDecision, undefined);
+  }
+  fs.unlinkSync(path.join(f.cwd, '.scratch/session-child/codex-reading-state.json'));
+  f.hook('PostCompact', { trigger: 'auto' }, child);
+  f.hook('SessionStart', { source: 'compact' }, child);
+  recoverDescendant(f, child, required);
+  f.hook('SessionStart', { source: 'compact' }, grandchild);
+  recoverDescendant(f, grandchild, required);
+});
+
+test('REQ-HCD-022 REQ-HCD-023 interrupted compaction cannot reuse the earlier acknowledgement', (t) => {
+  const f = fixture(t);
+  f.start();
+  assert.match(f.finish(), /root-last/);
+  assert.equal(f.pre('git push').permissionDecision, undefined);
+  const lock = path.join(f.cwd, '.scratch/codex-reading.lock');
+  fs.mkdirSync(lock);
+  try {
+    const response = f.call(
+      [],
+      session,
+      JSON.stringify({ hook_event_name: 'PreCompact', trigger: 'manual', session_id: session, cwd: f.cwd, turn_id: 'contention' }),
+    );
+    assert.equal(response.status, 0);
+    const warning = JSON.parse(response.stdout).systemMessage;
+    expectRecovery(warning, /lock/i, /busy|active writer|timeout|timed out/i);
+    assert.match(warning, /check for an active writer|wait|retry|release/i);
+  } finally {
+    fs.rmdirSync(lock);
+  }
+  const blocked = f.pre('git push');
+  assert.equal(blocked.permissionDecision, 'deny', 'a failed transition retained completion');
+  assert.ok(blocked.permissionDecisionReason.includes(cli));
+  f.start('compact');
+  assert.match(f.finish(), /root-last/);
+  assert.equal(f.pre('git push').permissionDecision, undefined);
+});
+
+test('REQ-HCD-021 REQ-HCD-023 REQ-HCD-024 source recovery preserves the entire declared list', (t) => {
+  const f = fixture(t);
+  const keep = { id: 'keep', kind: 'file', path: 'docs/design-principles.md', scope: 'full' };
+  const more = { id: 'more', kind: 'file', path: 'docs/late.md', scope: 'full' };
+  f.write(local + 'reading.json', list([keep, more]));
+  expectRecovery(f.start().additionalContext, /session layer 1 item 2/i, /missing|unavailable|unsafe/i);
+  assert.equal(f.pre('git push').permissionDecision, 'deny');
+  f.write('docs/late.md', 'newly available\n');
+  f.write(local + 'reading.json', list([more]));
+  const out = f.call(['read'], session);
+  assert.notEqual(out.status, 0, 'dropping a declared item was accepted after a source failure');
+  expectRecovery(out.stderr + out.stdout, /session layer 1/i, /missing prior|omitted|removed|narrowed|missing required/i);
+  assert.match(out.stderr + out.stdout, /item 1\b/i);
+  assert.equal(f.pre('git push').permissionDecision, 'deny');
+  f.write(local + 'reading.json', list([keep, more]));
+  assert.match(f.finish(), /root-last[\s\S]*principles marker[\s\S]*newly available/);
+  assert.equal(f.pre('git push').permissionDecision, undefined);
+});
 
 test('REQ-HCD-020 declares both compact transitions and a repository reading baseline', () => {
   const events = JSON.parse(fs.readFileSync(path.join(root, 'agents/codex.json'), 'utf8')).events;
