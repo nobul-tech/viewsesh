@@ -91,6 +91,24 @@ function readBypassReason(root: string, relPath: string): string | null {
   return null;
 }
 
+const REGEX_KEYWORDS = new Set(['return', 'throw', 'case', 'delete', 'void', 'typeof', 'in', 'instanceof', 'new', 'of', 'await', 'yield', 'else', 'do']);
+
+function canStartRegex(prev: string): boolean {
+  return prev === '${' || '([{,;:?!~=+-*/%&|^<>'.includes(prev) || REGEX_KEYWORDS.has(prev);
+}
+
+// Braces and backticks inside a regexp belong to its pattern. A slash in a character class keeps the pattern open.
+function regexEnd(s: string, start: number): number {
+  let inClass = false;
+  for (let i = start + 1; i < s.length && s[i] !== '\n' && s[i] !== '\r'; i++) {
+    if (s[i] === '\\') i++;
+    else if (s[i] === '[') inClass = true;
+    else if (s[i] === ']') inClass = false;
+    else if (s[i] === '/' && !inClass) return i + 1;
+  }
+  return start + 1;
+}
+
 function hasReqTestCall(s: string): boolean {
   // Each template substitution has its own brace depth, including in nested templates.
   const interpolationBraces: number[] = [];
@@ -100,6 +118,7 @@ function hasReqTestCall(s: string): boolean {
     if (/\s/.test(c)) i += 1;
     else if (s.startsWith('//', i)) i = s.indexOf('\n', i + 2) + 1 || s.length;
     else if (s.startsWith('/*', i)) i = s.indexOf('*/', i + 2) === -1 ? s.length : s.indexOf('*/', i + 2) + 2;
+    else if (c === '/' && interpolationBraces.length && canStartRegex(prev)) [state, prev, i] = [0, 'regexp', regexEnd(s, i)];
     else if (c === "'" || c === '"' || c === '`' || resumeTemplate) {
       if (resumeTemplate) interpolationBraces.pop();
       const quote = resumeTemplate ? '`' : c;
@@ -111,7 +130,7 @@ function hasReqTestCall(s: string): boolean {
       if (!resumeTemplate && state === 2 && /^REQ-[A-Z]+-\d+(?=$|[^A-Za-z0-9_-])/.test(v.trimStart())) return true;
       const interpolation = quote === '`' && s.startsWith('${', i);
       if (interpolation) interpolationBraces.push(0);
-      [state, prev, i] = [0, quote, i + (interpolation ? 2 : 1)];
+      [state, prev, i] = [0, interpolation ? '${' : quote, i + (interpolation ? 2 : 1)];
     } else if (/[A-Za-z_$]/.test(c)) {
       const start = i;
       while (i < s.length && /[A-Za-z0-9_$]/.test(s[i])) i += 1;
