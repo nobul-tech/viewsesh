@@ -140,3 +140,21 @@ test('REQ-HRN-061 REQ-HCD-013 Codex distinguishes a template tail from a later r
   write(`const before = "start";\nconst text = \`\${before}\`;\n` + call);
   invoke('codex', event, 'allow');
 });
+
+test('REQ-HRN-061 a brace in a regular expression inside interpolation leaves later test calls visible', (t) => {
+  const { write, invoke, file } = fixture(t, 'agent-hooks/test-first');
+  const event = { hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: file, content: 'export {};' } };
+  for (const expression of ['"x".replace(/[{]/g, "")', '/[{]/.test("x")', '/[`]/.test("x")', '12 / 2']) {
+    write('const result = `${' + expression + '}`;\n' + call);
+    invoke('claude', event, 'allow');
+  }
+});
+
+test('REQ-HRN-061 a regular expression cannot turn literal tail text into a requirement test', (t) => {
+  const { write, invoke, file } = fixture(t, 'agent-hooks/test-first');
+  const event = { hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: file, content: 'export {};' } };
+  for (const expression of ['"x".replace(/[{]/g, "")', '/[{]/.test("x")', '/[}]/.test("x")', '12 / 2']) {
+    write('const result = `${' + expression + '} ' + call + '`;');
+    invoke('claude', event, 'deny');
+  }
+});
