@@ -139,13 +139,14 @@ export function codexBindings(root: string, errors: string[]): { hooks: Buffer; 
     command: 'node "$(git rev-parse --show-toplevel || printf /dev/null)/tools/agent-hooks/src/codex.ts"',
     commandWindows: `for /f "delims=" %R in ('git rev-parse --show-toplevel') do node "%R/tools/agent-hooks/src/codex.ts"`,
     timeout,
-    additionalContextLimit,
   };
+  // Compact events retire receipts without emitting additional context.
+  const contextHandler = { ...handler, additionalContextLimit };
   const hooks: Record<string, unknown> = {};
   for (const event of CODEX_EVENTS) {
     const matcher = events[event];
     if (matcher !== '*' && !(event === 'PostToolUse' && matcher === '^apply_patch$')) return reject(`missing or unsupported matcher for ${event}`);
-    hooks[event] = [{ matcher, hooks: [handler] }];
+    hooks[event] = [{ matcher, hooks: [event === 'PreCompact' || event === 'PostCompact' ? handler : contextHandler] }];
   }
   return {
     hooks: Buffer.from(`${JSON.stringify({ description: `Generated from ${SOURCE} by npm run agents:sync.`, hooks }, null, 2)}\n`),

@@ -7,6 +7,9 @@ Codex has development support under [D2882-001](../decisions.md). Its
 offline CLI probe and identifies the remaining live evidence. The
 transcript adapter has a separate v0.1 target under D7141-053.
 
+v1.5 (2026-12-16, mission 2882-101) adds recovery observations from
+both clients and separates manual reading from native enforcement.
+
 v1.4 (2026-12-16, mission 2882-101) records the delegation decision
 and the outcome of the proposed pilot.
 
@@ -66,6 +69,29 @@ and [Codex loading order](../../rfcs/0023-harness-codex.md#loading-order)
 describe the local reader and its checks. Verify installed hook effects and
 the model's next action on each surface. Until then, reopen missing sources
 before continuing.
+
+In [CLI trials](../research/2882-107-cli-recovery.md) at `700c128c`,
+three forced restarts picked up a correction made after launch. All
+three chose the corrected command. In a separate task, all six forced
+runs repeated the skill codes but none recorded its corrected command.
+The reader could not save progress in a read-only shell. Verify a full
+read and a fresh child independently before crediting recovery.
+
+At `cd338311`, the generator omitted the unsupported context limit on
+`PreCompact` and `PostCompact` and kept it on the other four events.
+On macOS arm64 with CLI `0.178.0-alpha.5`, the isolated
+`npm run harness:live -- --harness codex --json` run at 2026-12-16
+01:14:58 UTC exited 0. It reported discovery and loading, leaving hook
+effects unverified. At 01:15:06 UTC, `codex-evidence.test.ts` passed
+all 13 cases with the installed REQ-HCD-018 probe enabled. Both checks
+used a synthetic provider without sign-in.
+
+The [Desktop trials](../research/2882-108-desktop-recovery.md) found
+that an early command ran in all three worktrees with the reviewed
+bindings. Manual reading guided the next action in three ordinary
+trials and held it on conflicting corrections. Five attempts recorded
+no compaction. Repeat on a build with observable approval and a
+confirmed transition. Keep #334 and #216 open.
 
 [compact]: ../research/2882-39-codex-native.md#roles-recovery-and-provenance
 [repeat]: ../research/2882-49-codex-desktop.md#independent-cli-repeat

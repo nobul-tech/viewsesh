@@ -61,8 +61,13 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     repositories. Explicit runs now use a private checkout.
   - [#341](https://github.com/nobul-tech/viewsesh/pull/341) (`ccad3541`)
     recovered the [preflight and parser](../rfcs/0016-change-delivery-lifecycle.md#pre-flight-parser-and-hook)
-    from `45d0015`. It checks the checkout, review verdicts and local
-    job list against the workflow.
+    from `45d0015`. It compares local checks with decoded workflow steps.
+  - [#345](https://github.com/nobul-tech/viewsesh/pull/345) (`f0ea2db5`)
+    removed the unsupported context limit from two compact events,
+    clearing the CLI inventory warning. The
+    [CLI](research/2882-107-cli-recovery.md) applied a fresh correction
+    on forced restart, while [Desktop](research/2882-108-desktop-recovery.md)
+    showed manual recovery without a confirmed compaction.
   - Reconciled the [65ce handoff](plans/226-65ce-work-plan.md) and
     [decisions](decisions.md) D2882-014 to 023 and 034 to 044. Clarified
     the proof-tag exception (#196), historical rulings (#278) and CI
@@ -79,6 +84,9 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     delegation checks from the initial brief through verified handback.
     [#343](https://github.com/nobul-tech/viewsesh/issues/343) covers
     the shared API policy RFC and harness-independent skill.
+  - [#344](https://github.com/nobul-tech/viewsesh/issues/344) covers
+    planning for evidence, impartial evaluation and process metrics.
+    Implementation scheduling belongs to a later session.
   - [#244](https://github.com/nobul-tech/viewsesh/issues/244) tracks
     CI leak checks. [#253](https://github.com/nobul-tech/viewsesh/issues/253)
     covers removing temporary exclusions or attributing writes.
@@ -95,9 +103,8 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     [#328](https://github.com/nobul-tech/viewsesh/issues/328) covers
     independent installations and libraries for the v0.2 beta.
   - [#216](https://github.com/nobul-tech/viewsesh/issues/216) (v0.0):
-    the installed CLI warned about `additionalContextLimit` on both
-    compaction events at `700c128c`, failing the inventory check.
-    Correct the bindings and verify the files on CLI and Desktop.
+    verify deployed hook effects and child results separately on CLI and
+    Desktop. The inventory check alone leaves both surfaces unqualified.
   - [#201](https://github.com/nobul-tech/viewsesh/issues/201) (v0.1):
     reconcile the shared harness template, individual RFCs and generated
     matrix with the current decisions before the remaining design review.
