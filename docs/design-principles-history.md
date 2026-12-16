@@ -14,6 +14,15 @@ Each paragraph below is one version's entry, newest first; new entries go on
 top, as the [docs guide](AGENTS.md) directs. Principles v1.32 held v1.0 to v1.32
 in one paragraph; here each has its own, with its words unchanged.
 
+v1.52 (2026-12-15, mission 2882-100-reading-recovery) updates P16 for
+scoped reading and rules (D2882-030 to D2882-032). See history for v1.51.
+
+v1.51 (2026-12-15, mission 2882-93) adds delegate titles and the
+compaction priority to P16 (D2882-028, D2882-029). See history for v1.50.
+
+v1.50 (2026-12-15, mission 2882) clarifies P16 for D2882-024 through
+D2882-027. See history for v1.49.
+
 v1.49 (2026-12-15, mission 2882-6) updates P8, P11, P14 and P16 for
 D2882-002 to 013. The v1.48 entry moved to history.
 

@@ -28,7 +28,7 @@ Generated from `rfcs/` and repository test files.
 | [0016](../rfcs/0016-change-delivery-lifecycle.md) | Change delivery lifecycle | Proposed | 37 | 0 | 37 |
 | [0017](../rfcs/0017-harness-engineering.md) | Harness engineering template and boundary | Proposed | 12 | 8 | 4 |
 | [0021](../rfcs/0021-developer-experience-and-releases.md) | Developer experience, development builds and releases | Accepted | 24 | 0 | 24 |
-| [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 19 | 19 | 0 |
+| [0023](../rfcs/0023-harness-codex.md) | Codex harness | Proposed | 24 | 24 | 0 |
 
 ## Tested requirements
 
@@ -231,6 +231,11 @@ Generated from `rfcs/` and repository test files.
 | REQ-HCD-017 | 0023 | `tools/agent-hooks/test/codex-identity.test.ts` |
 | REQ-HCD-018 | 0023 | `tools/harness-eval/test/codex-drift.test.ts`, `tools/harness-eval/test/codex-evidence.test.ts` |
 | REQ-HCD-019 | 0023 | `tools/harness-eval/test/codex-evidence.test.ts` |
+| REQ-HCD-020 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts`, `tools/agent-sync/test/codex-reading.test.ts`, `tools/harness-eval/test/codex-reading.test.ts` |
+| REQ-HCD-021 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts` |
+| REQ-HCD-022 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts` |
+| REQ-HCD-023 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts` |
+| REQ-HCD-024 | 0023 | `tools/agent-hooks/test/codex-reading.test.ts` |
 | REQ-HEN-001 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
 | REQ-HEN-003 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |
 | REQ-HEN-004 | 0017 | `tools/agent-sync/test/harness-matrix.test.ts` |

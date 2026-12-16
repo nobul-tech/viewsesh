@@ -17,8 +17,8 @@ in [rfcs/](rfcs/README.md), the working process in
 in his user-scope instruction files. **Audience**: Every coding agent and
 contributor (D7141-048).
 
-v1.50 (2026-12-15, mission 2882) clarifies P16 for D2882-024 through
-D2882-027. See history for v1.49.
+v1.53 (2026-12-16, mission 2882-101-windows-and-delivery) updates P16
+for delegation (D2882-033). See history for v1.52.
 
 Earlier entries: [design-principles-history.md](docs/design-principles-history.md).
 
@@ -229,9 +229,14 @@ A principle changes only through a new decision that supersedes its source.
   only add to it, and these principles load in every session. RFCs define
   always-loaded context, reading budgets and over-budget actions; single-area
   detail moves to `agents/rules/` while every principle and citation stays here.
-  Work is delegated, delegates read task RFCs (or role profiles once on `main`),
-  a worktree is removed once its work is done (by any agent, after its
-  scratch is copied out) and left to its owner while in progress, branches
+  At every level, name delegates in the sidebar with the mission number
+  and descriptive name from the brief (D2882-028). Work is delegated,
+  and delegates read task RFCs (or role profiles once on `main`).
+  Use RFCs, harnesses, prompts and lint checks to encourage and guide
+  delegation, define its structure and enforce and check its requirements
+  (D2882-033). A worktree is removed once its work is done (by any agent,
+  after its scratch is copied out) and left to its owner while in progress.
+  Branches
   and worktrees follow the maintenance design of
   [note 65ce-9](docs/research/65ce-9-maintenance.md), and the progress log updates
   every prompt turn, listing each PR by linked number and squash SHA with a
@@ -248,7 +253,14 @@ A principle changes only through a new decision that supersedes its source.
   first-class development harnesses (or name a generic harness). Add others
   when a maintainer uses them. Generate native artifacts from shared
   sources and verify their delivery and behaviour on each supported
-  surface. For Codex, qualify CLI and Desktop independently and record
+  surface. Prioritize hooks that preserve context fidelity through
+  compaction in every supported harness (D2882-029).
+  Compaction hooks restore an extensible list specifying what
+  to read from each source. Reopen missing selections before dependent
+  work (D2882-030). Rules are instructional guidance. Use guides and
+  hooks for new Codex work and preserve credential protection through
+  the transition away from Codex `.rules` command policies (D2882-031, D2882-032).
+  For Codex, qualify CLI and Desktop independently and record
   their limits. Carry over repository restrictions and use the approved
   sign-in and evaluation profile for model trials (D2882-024, D2882-025,
   D2882-026, D2882-027). Codex onboarding is the first demonstration of
