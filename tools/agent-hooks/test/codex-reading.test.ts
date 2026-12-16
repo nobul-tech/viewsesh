@@ -57,9 +57,11 @@ function fixture(t: TestContext, linked = false) {
     cwd = worktree;
   }
   function call(args: string[], id: string, input = '') {
+    // Reuse compiled modules inside this fixture to fit the red-first replay.
+    // The write-disabled shell below still runs without a cache.
     const out = spawnSync(process.execPath, [path.join(root, adapter), ...args], {
       cwd,
-      env: { ...env, CODEX_THREAD_ID: id },
+      env: { ...env, CODEX_THREAD_ID: id, NODE_COMPILE_CACHE: path.join(temp, 'compile-cache') },
       input,
       encoding: 'utf8',
       timeout: 15000,
