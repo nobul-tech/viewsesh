@@ -1481,20 +1481,17 @@ section 6):
   `npm run check` over the working tree before pushing (D717a-018,
   D2882-043).
 
-The guarantee against committed transcripts (D7141-010) is REQ-HRN-017:
-git hooks (lefthook) run `corpus-guard` and markdownlint on staged files,
-and CI runs both on every pull request. The secret scan D7141-010 also
-requires is RFC-0004 REQ-SEC-154. The markdownlint configuration
-disables MD041 (first line is a heading) for `**/CLAUDE.md`, whose first
-line is the `@AGENTS.md` import, and sets MD013 (line length) to skip
-tables and code blocks, whose rows and lines cannot wrap.
+Lefthook runs the corpus guard (REQ-HRN-017) and secret scan (RFC-0004
+REQ-SEC-154) on staged files. The CI `guard` job runs both on pull
+requests (D7141-010). Run `npm run lint:md` separately (REQ-HRN-013).
+The staged checks, `npm run check` and PR workflows currently omit that
+command (#159). Markdownlint exempts `**/CLAUDE.md` from MD041 because
+the first line imports `@AGENTS.md`. MD013 skips tables and code blocks.
 
-Both tools are approved at the versions their records pin (D7141-063,
-[tool evaluations](../docs/engineering/tool-evaluations/README.md)):
-lefthook 2.2.1, which passed its Phase 2 test (mission 7141-40), and
-markdownlint-cli2 0.24.0. The lefthook wiring follows in the scaffolding;
-until then the CI `guard` job is the only automatic check, and agents run
-the guard by hand before a commit ([commands](../AGENTS.md#commands)).
+The [tool evaluations](../docs/engineering/tool-evaluations/README.md)
+record the approvals (D7141-063) and mission 7141-40's Phase 2 tests.
+The root `package.json` currently pins Lefthook 2.2.1 and
+markdownlint-cli2 0.24.1. See the [commands](../AGENTS.md#commands).
 
 ### Test-first hook
 

@@ -390,8 +390,13 @@ format and when to add one: [docs/AGENTS.md](AGENTS.md).
     [nobul-tech/aitools#254](https://github.com/nobul-tech/aitools/issues/254)
     (an Antigravity subagent's `Agent-Session`). Missions 65ce-11, 14, 15,
     16, 17, 18, 20, 22, 23 and 25 to 30 finished. Missions 65ce-12, 13,
-    24 and 31 handed off their remaining work. PRs #280 and #287 closed
-    without merging and #293 replaced them.
+    24 and 31 handed off their remaining work.
+  - [#293](https://github.com/nobul-tech/viewsesh/pull/293) (squash SHA once merged)
+    was open at handoff with main-process and preload support for folder
+    drops and File > Add Folder. It replaced the closed #280 and #287.
+  - [#304](https://github.com/nobul-tech/viewsesh/pull/304) (squash SHA once merged)
+    was open at handoff with source ranges for each renderer node and
+    markers for gutter labels.
 - **Next:** At handoff, the following work remained. See the
   [work plan](plans/226-65ce-work-plan.md) for later changes.
   - [#200](https://github.com/nobul-tech/viewsesh/issues/200) and
