@@ -841,6 +841,34 @@ test('REQ-DLV-014 missing or empty jobs require a workflow correction', (t) => {
   }
 });
 
+test('REQ-DLV-014 an unresolved jobs alias points to the YAML repair', (t) => {
+  const finding = parityRejection(t, 'on: pull_request\njobs: *unknown\n');
+  assert.match(finding, /cannot decode YAML/i);
+  assert.match(finding, /fix .*syntax and aliases/i);
+});
+
+test('REQ-DLV-014 missing, empty or non-list steps identify the job and required list', (t) => {
+  for (const spec of ['{}', '{steps: []}', '{steps: {run: npm run ci:pr-title}}']) {
+    const finding = parityRejection(t, `on: pull_request\njobs: {extra: ${spec}}\n`);
+    assert.match(finding, /job "extra".*missing or invalid steps/i);
+    assert.match(finding, /define a non-empty steps list/i);
+  }
+});
+
+test('REQ-DLV-014 a non-string run value identifies the job, step and repair', (t) => {
+  const finding = parityRejection(t, 'on: pull_request\njobs: {extra: {steps: [{run: 42}]}}\n');
+  assert.match(finding, /job "extra" step 1 .*invalid run value/i);
+  assert.match(finding, /write a run command or use an action/i);
+});
+
+test('REQ-DLV-014 an empty run after an action identifies the second step and repair', (t) => {
+  for (const value of ['""', '"  "']) {
+    const finding = parityRejection(t, `on: pull_request\njobs: {extra: {steps: [{uses: ./setup}, {run: ${value}}]}}\n`);
+    assert.match(finding, /job "extra" step 2 .*invalid run value/i);
+    assert.match(finding, /write a run command or use an action/i);
+  }
+});
+
 test('REQ-DLV-014 a pr.yml job whose args differ from PREFLIGHT_JOBS is one finding naming the job', () => {
   const original = prYml();
   const changed = original.replace(
