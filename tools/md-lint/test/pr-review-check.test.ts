@@ -403,7 +403,8 @@ test('REQ-PRC-026 exempts allow-listed bots from compliance review and fails lou
   assert.throws(() => checkPrComplianceReview(badInput), /invalid JSON/i);
 });
 
-test('REQ-DLV-003 REQ-HRN-071 a hyphenated verdict token cannot supply a passing doc review', () => {
+// REQ-HRN-071 governs review of these reports. The cases exercise the delivery checks.
+test('REQ-DLV-003 a hyphenated verdict token cannot supply a passing doc review', () => {
   const file = 'docs/a.md';
   const check = (entry: string) => checkPrReviews({ changedFiles: [file], prBody: `## Doc review\n${entry}` });
   for (const entry of [
@@ -464,7 +465,7 @@ test('REQ-DLV-003 the latest doc verdict wins across bullets, tables and FILE bl
   assert.deepEqual(wrong, []);
 });
 
-test('REQ-HRN-071 REQ-DLV-003 malformed and incomplete doc blocks report their line and remedy alongside a valid entry', () => {
+test('REQ-DLV-003 malformed and incomplete doc blocks report their line and remedy alongside a valid entry', () => {
   const check = (block: string) => checkPrReviews({ changedFiles: ['docs/a.md'], prBody: `## Doc review\n- docs/a.md: pass\n\n${block}` });
   const pair = (gap: string) => `FILE: docs/a.md\n${gap}VERDICT: needs-author`;
   assert.equal(check(pair('note\n'.repeat(5))).ok, false, 'a verdict six lines later counts');
@@ -511,7 +512,7 @@ test('REQ-DLV-004 REQ-HRN-278 REQ-PRC-026 conflicting verdicts in one block cann
   }
 });
 
-test('REQ-DLV-003 REQ-HRN-071 review reports each unparsed entry and requires a positive verdict per file', (t) => {
+test('REQ-DLV-003 review reports each unparsed entry and requires a positive verdict per file', (t) => {
   const root = makeTempTree(t, { '.github/bot-authors.json': BOT_AUTHORS_WITH_RELEASE });
   const files = ['docs/a.md', 'docs/b.md'];
   const check = (entry: string) => checkPrReviews({ root, changedFiles: files, prBody: `## Doc review\n- docs/a.md: pass\n${entry}` });
@@ -545,7 +546,7 @@ test('REQ-DLV-003 REQ-HRN-071 review reports each unparsed entry and requires a 
   assert.match(report, /pass or fixed/i);
 });
 
-test('REQ-DLV-004 REQ-HRN-071 compliance reports each rejected block without quoting the raw PR text', () => {
+test('REQ-DLV-004 compliance reports each rejected block without quoting the raw PR text', () => {
   const changedFiles = ['rfcs/0015-agentic-development.md', 'agents/risk-tiers.json'];
   const check = (prBody: string) => checkPrReviews({ changedFiles, prBody, mode: 'compliance-only' });
   assert.equal(check(VALID_COMPLIANCE_BLOCK).ok, true);

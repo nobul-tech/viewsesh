@@ -14,7 +14,7 @@ Generated from `rfcs/` and repository test files.
 | [0002](../rfcs/0002-data-model-provenance-dedup.md) | Data model, provenance and dedup | Accepted | 198 | 104 | 94 |
 | [0003](../rfcs/0003-ingest-adapters.md) | Ingest adapters | Accepted | 50 | 50 | 0 |
 | [0004](../rfcs/0004-threat-model.md) | Threat model | Accepted | 14 | 9 | 5 |
-| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 100 | 82 | 18 |
+| [0005](../rfcs/0005-agent-harness.md) | Agent harness | Accepted | 100 | 81 | 19 |
 | [0006](../rfcs/0006-exports-and-bates-numbering.md) | Exports and Bates numbering | Proposed | 11 | 0 | 11 |
 | [0007](../rfcs/0007-agent-attestation.md) | Agent provenance attestation | Accepted | 11 | 7 | 4 |
 | [0008](../rfcs/0008-repository-build-release.md) | Repository, build and release | Accepted | 144 | 104 | 40 |
@@ -298,7 +298,6 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-066 | 0005 | `tools/agent-sync/test/sync.test.ts` |
 | REQ-HRN-067 | 0005 | `tools/md-lint/test/instructions.test.ts` |
 | REQ-HRN-069 | 0005 | `tools/agent-sync/test/sync.test.ts` |
-| REQ-HRN-071 | 0005 | `tools/ci/test/pr-preflight.test.ts`, `tools/md-lint/test/pr-review-check.test.ts` |
 | REQ-HRN-102 | 0007 | `tools/agent-hooks/test/attest-check-commit.test.ts` |
 | REQ-HRN-103 | 0007 | `tools/agent-hooks/test/attest-agy.test.ts` |
 | REQ-HRN-104 | 0007 | `tools/ci/test/pr-metadata.test.ts` |
@@ -1062,6 +1061,7 @@ Generated from `rfcs/` and repository test files.
 | REQ-HRN-065 | 0005 |
 | REQ-HRN-068 | 0005 |
 | REQ-HRN-070 | 0005 |
+| REQ-HRN-071 | 0005 |
 | REQ-HRN-072 | 0005 |
 | REQ-HRN-073 | 0005 |
 | REQ-HRN-074 | 0005 |

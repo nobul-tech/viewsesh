@@ -753,7 +753,8 @@ test('REQ-DLV-014 parity reports an extra job with deeper indentation or quoted 
   }
 });
 
-test('REQ-DLV-014 REQ-HRN-071 quoted run keys expose unmirrored body checks in direct and named steps', () => {
+// REQ-HRN-071 governs review of these reports. The cases exercise the delivery checks.
+test('REQ-DLV-014 quoted run keys expose unmirrored body checks in direct and named steps', () => {
   const missed = [];
   for (const key of ['run', '"run"', "'run'"]) {
     for (const prefix of ['      - ', '      - name: Review body\n        ']) {
@@ -803,36 +804,36 @@ function assertUnmirroredTitle(t: TestContext, workflow: string): void {
   assert.match(finding, /add.*PREFLIGHT_JOBS|cannot parse.*write/i);
 }
 
-test('REQ-DLV-014 REQ-HRN-071 a space before the job colon cannot hide a title check', (t) => {
+test('REQ-DLV-014 a space before the job colon cannot hide a title check', (t) => {
   assertUnmirroredTitle(t, titleWorkflow(':', 'run: npm run ci:pr-title'));
   assertUnmirroredTitle(t, titleWorkflow(' :', 'run: npm run ci:pr-title'));
 });
 
-test('REQ-DLV-014 REQ-HRN-071 a flow mapping step cannot hide a title check', (t) => {
+test('REQ-DLV-014 a flow mapping step cannot hide a title check', (t) => {
   assertUnmirroredTitle(t, titleWorkflow(':', '{run: npm run ci:pr-title}'));
 });
 
-test('REQ-DLV-014 REQ-HRN-071 a flow mapping with an unknown script identifies the job and remedy', (t) => {
+test('REQ-DLV-014 a flow mapping with an unknown script identifies the job and remedy', (t) => {
   const finding = parityRejection(t, titleWorkflow(':', '{run: npm run ci:unknown}'));
   assert.match(finding, /job "extra".*ci:unknown.*(?:add.*PREFLIGHT_JOBS|cannot parse.*write)/i);
 });
 
-test('REQ-DLV-014 REQ-HRN-071 extra whitespace between npm and run cannot hide a title check', (t) => {
+test('REQ-DLV-014 extra whitespace between npm and run cannot hide a title check', (t) => {
   assertUnmirroredTitle(t, titleWorkflow(':', 'run: npm  run ci:pr-title'));
 });
 
-test('REQ-DLV-014 REQ-HRN-071 an ambiguous command in a flow step names the job and the supported form', (t) => {
+test('REQ-DLV-014 an ambiguous command in a flow step names the job and the supported form', (t) => {
   const finding = parityRejection(t, titleWorkflow(':', '{run: "npm run ci:pr-title && echo done"}'));
   assert.match(finding, /job "extra".*cannot parse.*write.*npm run <script>/i);
 });
 
-test('REQ-DLV-014 REQ-HRN-071 malformed YAML requires a workflow correction', (t) => {
+test('REQ-DLV-014 malformed YAML requires a workflow correction', (t) => {
   const finding = parityRejection(t, 'on: pull_request\njobs: [\n');
   assert.match(finding, /yaml/i);
   assert.match(finding, /\b(?:fix|repair|correct|restore|rewrite)\b/i);
 });
 
-test('REQ-DLV-014 REQ-HRN-071 missing or empty jobs require a workflow correction', (t) => {
+test('REQ-DLV-014 missing or empty jobs require a workflow correction', (t) => {
   for (const jobs of ['', 'jobs: {}\n']) {
     const finding = parityRejection(t, `on: pull_request\n${jobs}`);
     assert.match(finding, /jobs/i);

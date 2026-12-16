@@ -9,6 +9,10 @@
 
 Versions:
 
+- v1.3 revision (2026-12-16, mission 2882-101-windows-and-delivery)
+  records the workflow parity checks from missions 2882-97 and 2882-98.
+  The proposal keeps v1.4 reserved for #236.
+
 - v1.3 (2026-12-14, mission 65ce-12-2-pr-preflight, written by delegate
   65ce-12-2-22-rfc-features, revised 2026-12-15 by mission 2882-57)
   records the parser and pre-flight recovered from `45d0015` under
@@ -534,16 +538,22 @@ under its prefix. Usage errors exit 2 and internal errors (an unknown ref,
 a missing `npm` script, a failed start) exit 3, each with its action, as
 the other `ci:*` scripts do.
 
-REQ-DLV-014's parity check reads `.github/workflows/pr.yml` line by line
-and covers every job under `jobs:` that runs an `npm run` script, except
-the `pr-ok` aggregate. Check plain and quoted job names and `run` keys.
-Compare each step's script and arguments with
-the pre-flight's job list. Read `$BASE_SHA`, `$HEAD_SHA` and
-`$EVENT_PATH` as placeholders. Report, naming the job and the fix, a
-job the list lacks, a job whose script or arguments differ, and an
-`npm run` line, whether a one-line `run:` or a line of a `run: |` or
-`run: >` block, written in any form other than `npm run <script>` with
-optional `-- <args>`. It runs as a unit test of
+REQ-DLV-014's parity check parses `.github/workflows/pr.yml` with
+the YAML dependency pinned by `tools/repo-check` (S6). Walk the
+`jobs` mapping and each job's steps in order, except the `pr-ok`
+aggregate. This covers quoted keys, flow mappings and aliases. A
+malformed workflow, unresolved alias, missing or empty job list, invalid
+steps or empty or non-string `run` needs a diagnostic and a repair action.
+
+Compare the script and arguments of explicit `npm run` commands in
+the decoded step text with the pre-flight's job list. Accept spaces and
+tabs between words. Read `$BASE_SHA`, `$HEAD_SHA` and `$EVENT_PATH` as
+placeholders. Keep commands in the form `npm run <script>` with optional
+`-- <args>`. Name the job and the fix for a missing job, mismatched
+arguments or an unsupported command. The check reads literal commands.
+Review dynamically constructed commands separately.
+
+The comparison runs as a unit test of
 `tools/ci/test/pr-preflight.test.ts` inside `npm run check`, and on its
 own as `npm run pr:preflight -- --check-parity`.
 
@@ -1140,3 +1150,7 @@ REQ-BLD-200), beside the unit and behavioural layers below:
   `tools/ci/test/pr-preflight.test.ts`,
   `tools/ci/test/integration/pr-preflight.test.ts` and
   `tools/md-lint/test/pr-review-check.test.ts` at `493c40dc`.
+- S6. `tools/ci/src/pr-preflight.ts` and `tools/repo-check/package.json`
+  at `9cad008e`, workflow traversal and the existing YAML pin.
+  `tools/ci/test/pr-preflight.test.ts` at `30ab1cfb` reproduces the
+  missed jobs and checks the reported actions.
